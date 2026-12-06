@@ -46,7 +46,7 @@ export function FicheReviews({
                   </span>
                 ))}
               </div>
-              <blockquote className="mt-3 line-clamp-4 text-sm leading-relaxed text-ink-mid">
+              <blockquote className="mt-3 break-words text-sm leading-relaxed text-ink-mid">
                 {extract ? `“${extract}”` : ""}
               </blockquote>
               <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">

@@ -199,8 +199,7 @@
   }
   /* Un seul titre par page : celui de l'en-tete (AdminMobileHeader, qui
      reprend le texte du h1). Le h1 reste lu par les lecteurs d'ecran ;
-     le surtitre disparait ; la description tient sur une ligne et se
-     deplie d'une touche (data-expanded, pose par AdminMobileHeader). */
+     le surtitre disparait ; la description reste entiere. */
   body[data-admin] main[data-admin-main] h1 {
     position: absolute;
     width: 1px;
@@ -212,17 +211,11 @@
   body[data-admin] main[data-admin-main] :is(p, div):has(+ h1) {
     display: none;
   }
+  /* Etape 0 (dec. 2026) : la description s'affiche en entier (plus de
+     ligne unique a deplier) : aucun texte coupe, a aucune largeur. */
   body[data-admin] main[data-admin-main] h1 + p {
     margin-top: 0 !important;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-    overflow: hidden;
-    cursor: pointer;
-  }
-  body[data-admin] main[data-admin-main] h1 + p[data-expanded] {
     display: block;
-    -webkit-line-clamp: unset;
   }
   /* Filtres de statut et de type : une seule ligne qui defile dans sa
      largeur (jamais la page), marges internes de 16 px : aucun bouton ne

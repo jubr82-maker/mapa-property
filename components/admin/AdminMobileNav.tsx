@@ -68,7 +68,7 @@ export function AdminMobileHeader() {
       data-admin-mobile-header
       className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-gold bg-ink px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-bg md:hidden"
     >
-      <p className="min-w-0 truncate font-display text-xl font-bold" data-admin-mobile-title>
+      <p className="min-w-0 break-words font-display text-xl font-bold leading-tight" data-admin-mobile-title>
         {pageTitle ?? (item ? t(item.key) : t("header_title"))}
       </p>
       <AdminLogoutButton />
@@ -128,7 +128,7 @@ export function AdminMobileNav() {
                   }`}
                 >
                   <Icon className={`size-6 ${active ? "text-gold-deep" : ""}`} aria-hidden />
-                  <span className="line-clamp-1">{t(`thumb_${item.key}`)}</span>
+                  <span className="break-words text-center leading-tight">{t(`thumb_${item.key}`)}</span>
                 </Link>
               </li>
             );

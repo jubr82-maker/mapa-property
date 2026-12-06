@@ -38,16 +38,16 @@ export function AdminListCard({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-nowrap items-start justify-between gap-2">
             {titleHref ? (
-              <a href={titleHref} className="min-w-0 truncate text-[16px] font-semibold text-ink underline-offset-4 hover:underline">
+              <a href={titleHref} className="min-w-0 break-words text-[16px] font-semibold text-ink underline-offset-4 hover:underline">
                 {title}
               </a>
             ) : (
-              <p className="min-w-0 truncate text-[16px] font-semibold text-ink">{title}</p>
+              <p className="min-w-0 break-words text-[16px] font-semibold text-ink">{title}</p>
             )}
             {badge ? <span className="shrink-0">{badge}</span> : null}
           </div>
-          {meta ? <p className="truncate text-[14px] text-ink-mid">{meta}</p> : null}
-          {sub ? <p className="truncate font-mono text-[14px] text-ink-mid">{sub}</p> : null}
+          {meta ? <p className="break-words text-[14px] text-ink-mid">{meta}</p> : null}
+          {sub ? <p className="break-words font-mono text-[14px] text-ink-mid">{sub}</p> : null}
         </div>
       </div>
       {controls ? (

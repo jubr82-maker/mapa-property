@@ -267,8 +267,8 @@ export function ChatbotPanel({
                           {p.cover ? <Image src={p.cover} alt="" fill sizes="56px" className="object-cover" /> : null}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-semibold text-ink">{p.title}</span>
-                          <span className="block truncate text-xs text-ink-mid">{p.place}</span>
+                          <span className="block break-words text-sm font-semibold text-ink">{p.title}</span>
+                          <span className="block break-words text-xs text-ink-mid">{p.place}</span>
                           <span className="block text-xs font-semibold text-ink">{p.price}</span>
                         </span>
                       </a>

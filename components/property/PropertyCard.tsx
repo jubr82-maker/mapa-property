@@ -129,8 +129,8 @@ export function PropertyCard({
         <h3
           className={
             compact
-              ? "line-clamp-2 font-display text-sm font-bold leading-tight text-ink group-hover:text-gold-deep"
-              : "line-clamp-2 font-display text-xl font-bold leading-tight text-ink group-hover:text-gold-deep"
+              ? "break-words font-display text-sm font-bold leading-tight text-ink group-hover:text-gold-deep"
+              : "break-words font-display text-xl font-bold leading-tight text-ink group-hover:text-gold-deep"
           }
         >
           {title}

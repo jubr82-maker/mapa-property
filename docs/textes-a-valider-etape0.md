@@ -381,4 +381,73 @@ Bei der Vermietung beträgt die Vermittlungsgebühr eine Monatsmiete ohne MwSt.,
 - Règles LTV et taux d'endettement de ACQUISITION_RULES_BY_COUNTRY.md : non recoupés avec un autre fichier.
 - Rapport d'expertise « sous 48 heures ouvrées » (services_page.cards.estimate.body) : non repris faute de concordance avec la page Honoraires.
 
-<!-- AUTRES TEXTES ETAPE 0 -->
+## Autres textes nouveaux de l'étape 0 (français ; anglais et allemand dans messages/en.json et messages/de.json)
+
+### Qui sommes-nous : nouveau titre principal
+
+Notre agence immobilière au Luxembourg
+
+La devise « L'immobilier ne se vend pas. Il se confie. » devient le sous-titre.
+
+### Page auteur (/fr/auteur/julien-brebion)
+
+- meta_title : Julien Brebion, directeur immobilier de MAPA Property
+- meta_description : Julien Brebion, co-fondateur et directeur immobilier de MAPA Property, agence immobilière au Luxembourg, exerce dans l'immobilier depuis avril 2018.
+- role : Directeur immobilier de MAPA Property
+- p1 : Julien Brebion est co-fondateur et directeur immobilier de MAPA Property, agence immobilière luxembourgeoise fondée à Luxembourg en 2023.
+- p2 : Il exerce dans l'immobilier depuis avril 2018. Au sein de l'agence, il est aussi spécialiste de la recherche de biens en exclusivité (Exclusive Sourcing Specialist).
+- p3 : Comme toute l'agence, il travaille uniquement sous mandat signé et ne défend qu'un seul intérêt à la fois : celui du vendeur ou celui de l'acquéreur qui a mandaté MAPA Property.
+
+### Eléna : messages de limite
+
+- Votre message dépasse 500 caractères. Pouvez-vous le raccourcir ? Pour une demande détaillée, le formulaire de contact est plus adapté.
+- Nous avons beaucoup échangé. Pour aller plus loin, le plus simple est d'écrire à l'agence avec le formulaire de contact : un conseiller vous répondra.
+- Je ne peux plus répondre aux nouvelles questions aujourd'hui. Écrivez-nous avec le formulaire de contact, un conseiller vous répondra.
+
+### Admin : panne des e-mails
+
+- Les e-mails du site ne partent plus depuis le {date}. Motif : {reason}
+- le serveur mail refuse le mot de passe de la boîte d'envoi, il faut le mettre à jour dans IONOS puis dans Vercel.
+- Les demandes des visiteurs sont bien enregistrées dans l'admin, mais personne n'est prévenu par e-mail. Une fois le problème réglé, appuyez sur « Envoyer un e-mail de test » : le bandeau disparaît dès qu'un envoi réussit.
+- Demandes reçues pendant la panne
+- L'e-mail de ces demandes n'est pas parti. Ouvrez chaque fiche et recontactez la personne.
+- Dernière sauvegarde de la nuit réussie le {date}
+- Aucune sauvegarde réussie depuis plus de {hours} heures
+
+### Page de préférences e-mail
+
+- Vos préférences e-mail
+- Adresse concernée : {email}. Choisissez ce que vous souhaitez recevoir de MAPA Property.
+- Nouveaux biens à vendre ou à louer
+- Biens off-market
+- Articles du Journal
+- Actualités du marché immobilier
+- Rester inscrit pour tout
+- Enregistrer mes choix
+- Me désinscrire de tout
+- Vous êtes désinscrit de tous les e-mails. La date est enregistrée.
+
+### Pied des e-mails envoyés aux contacts
+
+Vous recevez cet e-mail suite à votre demande sur mapaproperty.lu. Gérer mes préférences ou me désinscrire : <lien personnel>
+
+### Politique de confidentialité (sous-traitants)
+
+Traitement des échanges avec l'assistante Eléna et de la recherche en texte libre (Anthropic, modèle Claude ; e-mail, téléphone, adresse, coordonnées bancaires et nom masqués avant l'envoi). À valider : Anthropic est une société américaine ; vérifier avec le conseil RGPD la mention du transfert hors Union européenne.
+
+### Titres Google modifiés
+| Page | Langue | Titre avant (caractères) | Titre après (caractères) | Motif |
+|---|---|---|---|---|
+| /biens | fr | Tous nos biens, MAPA Property (29) | Biens à vendre et à louer au Luxembourg, MAPA Property (54) | titre court |
+| /faq | de | Häufige Fragen, MAPA Property (29) | Häufige Fragen zu Immobilien in Luxemburg, MAPA Property (56) | titre court |
+| /legal/cgu | en | Terms of use, MAPA Property (27) | Terms of use of the website, MAPA Property (42) | titre court |
+| /legal/mentions-legales | en | Legal notice, MAPA Property (27) | Legal notice and publisher information, MAPA Property (53) | titre court |
+| /legal/mentions-legales | de | Impressum, MAPA Property (24) | Impressum und Angaben zum Herausgeber, MAPA Property (52) | titre court |
+| /recherches | de | Unsere aktuellen Immobiliensuchen in Luxemburg, MAPA Property (61) | Aktuelle Immobiliensuchen in Luxemburg, MAPA Property (53) | titre long |
+| /services/broker-international | en | International real estate broker in Luxembourg, MAPA Property (61) | International real estate broker, Luxembourg, MAPA Property (59) | titre long |
+| /services/rendement-locatif | en | Rental yield simulator (22) | Rental yield simulator, MAPA Property (37) | titre court |
+| /services/rendement-locatif | de | Mietrendite-Rechner (19) | Mietrendite-Rechner, MAPA Property (34) | titre court |
+| /mandats/exclusif | de | Exklusivmandat, MAPA Property (29) | Exklusiver Verkaufsauftrag in Luxemburg, MAPA Property (54) | titre court |
+| /mandats/simple | fr | Mandat Simple, MAPA Property (28) | Mandat de vente simple au Luxembourg, MAPA Property (51) | titre court |
+| /mandats/simple | en | Simple Mandate, MAPA Property (29) | Simple sales mandate in Luxembourg, MAPA Property (49) | titre court |
+

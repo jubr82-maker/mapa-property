@@ -991,7 +991,7 @@ section = "P. Admin sur telephone";
   // 3. Un seul titre par page sur telephone.
   const mh = read("components/admin/AdminMobileNav.tsx");
   check("titre unique : l'en-tete reprend le h1, masque dans la page avec son surtitre", /main\[data-admin-main\] h1/.test(mh) && /MutationObserver/.test(mh) &&
-    /main\[data-admin-main\] h1 \{\s*position: absolute;/.test(css) && /:is\(p, div\):has\(\+ h1\) \{\s*display: none;/.test(css) && /h1 \+ p \{[^}]*-webkit-line-clamp: 1;/.test(css));
+    /main\[data-admin-main\] h1 \{\s*position: absolute;/.test(css) && /:is\(p, div\):has\(\+ h1\) \{\s*display: none;/.test(css) && /h1 \+ p \{[^}]*display: block;/.test(css) && !/line-clamp/.test(css));
 
   // 4. Filtres sur une ligne, tri dans le panneau.
   const chipPages = ["app/admin/mandats/page.tsx", "app/admin/liste-attente/page.tsx", "app/admin/leads/page.tsx", "app/admin/properties/page.tsx", "app/admin/ventes-realisees/page.tsx", "app/admin/arcova/page.tsx", "app/admin/offmarket/requests/page.tsx"];
@@ -1044,7 +1044,7 @@ section = "P. Admin sur telephone";
     return ["thumb_dashboard", "thumb_leads", "thumb_properties", "thumb_activity", "thumb_menu"].every((k) => typeof n[k] === "string" && n[k].length <= 10);
   });
   const fr = JSON.parse(read("messages/fr.json")).admin_nav;
-  check("barre du bas : Accueil, Leads, Biens, Activite, Menu (trois langues, une ligne)", thumbOk && fr.thumb_dashboard === "Accueil" && fr.thumb_activity === "Activité" && /t\(`thumb_\$\{item\.key\}`\)/.test(mnav) && /line-clamp-1/.test(mnav));
+  check("barre du bas : Accueil, Leads, Biens, Activite, Menu (trois langues, une ligne)", thumbOk && fr.thumb_dashboard === "Accueil" && fr.thumb_activity === "Activité" && /t\(`thumb_\$\{item\.key\}`\)/.test(mnav) && !/line-clamp|truncate/.test(mnav));
   const clickTexts = (["fr", "en", "de"] as const).flatMap((l) => {
     const all = JSON.parse(read(`messages/${l}.json`));
     const out: string[] = [];
