@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { LongContent } from "@/components/seo/LongContent";
 import { brandedTitle } from "@/lib/meta-text";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -208,6 +209,10 @@ export default async function VillePage({
             {inSentence}
           </h1>
         </header>
+
+        {/* Etape 0 : Luxembourg-Ville, contenu factuel d'au moins 800 mots qui
+            commence par qui, quoi, ou (a relire par Julien). */}
+        {city.slug === "luxembourg-ville" ? <LongContent locale={locale} page="city_luxembourg_ville" /> : null}
 
         <p className="mt-8 text-lg leading-relaxed text-ink-mid">
           {city.intro[loc]}

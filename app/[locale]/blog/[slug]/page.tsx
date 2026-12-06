@@ -15,7 +15,7 @@ import { pickLang, type Locale } from "@/lib/types";
 import { BookletReader } from "@/components/blog/BookletReader";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
-import { blogPosting, pageAlternates } from "@/lib/seo";
+import { blogPosting, pageAlternates, isJulienAuthor, JULIEN_AUTHOR_PATH } from "@/lib/seo";
 import { FaqSection } from "@/components/faq/FaqSection";
 import { withSocial } from "@/lib/seo-page-meta";
 import { blogFaqKey } from "@/lib/faq/keys";
@@ -91,6 +91,7 @@ async function BlogPostPage({
           title={title}
           coverImage={post.cover_image}
           author={post.author}
+          authorHref={isJulienAuthor(post.author) ? `/${locale}${JULIEN_AUTHOR_PATH}` : null}
           publishedAt={post.published_at}
           primaryTag={post.primary_tag}
           // Assaini cote serveur (OWASP ASVS 5.2.1) avant injection.

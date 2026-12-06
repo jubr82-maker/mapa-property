@@ -14,6 +14,7 @@ export const BREADCRUMB_KEYS: Record<string, string> = {
   "/off-market": "offmarket",
   "/off-market/arcova": "arcova",
   "/qui-sommes-nous": "about",
+  "/auteur/julien-brebion": "author_julien",
   "/recherches": "searches",
   "/services": "services",
   "/services/acheter": "buy",

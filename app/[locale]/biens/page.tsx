@@ -93,7 +93,7 @@ export async function generateMetadata({
     });
   }
   return withSocial(locale, {
-    title: `${t("title")}, MAPA Property`,
+    title: `${t("meta_title")}, MAPA Property`,
     description: t("subtitle"),
     alternates: pageAlternates(locale, "/biens"),
   });

@@ -27,6 +27,7 @@ export default async function BlogIndexPage({
 
   const posts = await fetchAllBlogPosts();
   const t = await getTranslations({ locale, namespace: "blog_page" });
+  const ta = await getTranslations({ locale, namespace: "author_page" });
 
   return (
     <>
@@ -42,6 +43,12 @@ export default async function BlogIndexPage({
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-mid">
             {t("intro")}
+          </p>
+          {/* Etape 0 : page auteur de Julien Brebion. */}
+          <p className="mt-3 text-sm text-ink-mid">
+            <Link href="/auteur/julien-brebion" rel="author" className="underline underline-offset-4 hover:text-gold-deep">
+              {ta("author_link")}
+            </Link>
           </p>
         </header>
 

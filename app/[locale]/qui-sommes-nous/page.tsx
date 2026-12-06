@@ -50,10 +50,15 @@ async function AboutPage({
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("eyebrow")}
           </p>
+          {/* Etape 0 (dec. 2026) : titre principal explicite (qui, quoi, ou) ;
+              la devise de l'agence devient le sous-titre. */}
           <h1 className="mt-4 t-h1">
-            <span className="block">{t("h1_line1")}</span>{" "}
-            <span className="block gold-text">{t("h1_line2")}</span>
+            <span className="block">{t("h1_agency_line1")}</span>{" "}
+            <span className="block gold-text">{t("h1_agency_line2")}</span>
           </h1>
+          <p className="mt-5 font-display text-xl font-bold text-ink sm:text-2xl">
+            {t("h1_line1")} {t("h1_line2")}
+          </p>
         </header>
 
         {/* Story */}
@@ -86,7 +91,10 @@ async function AboutPage({
                   {t("director_label")}
                 </p>
                 <p className="mt-2 font-display text-xl font-bold text-ink">
-                  Julien Brebion
+                  {/* Etape 0 : lien vers la page auteur. */}
+                  <Link href="/auteur/julien-brebion" className="underline-offset-4 hover:underline">
+                    Julien Brebion
+                  </Link>
                 </p>
                 <p className="text-sm text-ink-mid">Real Estate Director</p>
                 <div className="mt-4">

@@ -36,7 +36,8 @@ export async function generateMetadata({
     namespace: `mandate_${type.replace("-", "_")}`,
   });
   return withSocial(locale, {
-    title: `${t("title")}, MAPA Property`,
+    // Etape 0 : titre Google dedie (30 a 60 caracteres) s'il existe.
+    title: `${t.has("meta_title") ? t("meta_title") : t("title")}, MAPA Property`,
     // Meta description propre (oct. 2026), 155 caracteres au plus ; le
     // texte d'introduction affiche reste inchange.
     description: t("meta_description"),

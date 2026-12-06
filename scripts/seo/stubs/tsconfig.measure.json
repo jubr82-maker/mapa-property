@@ -1,0 +1,20 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "../../..",
+    "paths": {
+      "@/*": [
+        "./*"
+      ],
+      "next-intl/server": [
+        "./scripts/seo/stubs/next-intl-server.mjs"
+      ],
+      "server-only": [
+        "./scripts/seo/stubs/server-only.mjs"
+      ],
+      "next/cache": [
+        "./scripts/seo/stubs/next-cache.mjs"
+      ]
+    }
+  }
+}

@@ -9,6 +9,8 @@ interface Props {
   title: string;
   coverImage: string | null;
   author: string | null;
+  /** Etape 0 : lien vers la page auteur (Julien Brebion), sinon texte simple. */
+  authorHref?: string | null;
   publishedAt: string | null;
   primaryTag: string | null;
   contentHtml: string;
@@ -24,6 +26,7 @@ export function BookletReader({
   title,
   coverImage,
   author,
+  authorHref,
   publishedAt,
   primaryTag,
   contentHtml,
@@ -76,7 +79,16 @@ export function BookletReader({
               </div>
             )}
             <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft sm:text-[11px]">
-              {[author, formattedDate].filter(Boolean).join(" · ")}
+              {author && authorHref ? (
+                <>
+                  <a href={authorHref} rel="author" className="underline underline-offset-4 hover:text-gold-deep">
+                    {author}
+                  </a>
+                  {formattedDate ? ` · ${formattedDate}` : ""}
+                </>
+              ) : (
+                [author, formattedDate].filter(Boolean).join(" · ")
+              )}
             </p>
           </div>
         </header>

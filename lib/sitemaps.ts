@@ -54,6 +54,7 @@ export const STATIC_PATHS = [
   "/services/rendement-locatif",
   "/services/marches-actifs",
   "/qui-sommes-nous",
+  "/auteur/julien-brebion",
   "/recherches",
   "/blog",
   "/faq",

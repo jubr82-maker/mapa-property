@@ -470,7 +470,8 @@
     "seo_sale_description": "Houses, apartments and exceptional properties for sale in Luxembourg and internationally, selected by MAPA Property.",
     "seo_rent_title": "Properties for rent in Luxembourg, MAPA Property",
     "seo_rent_h1": "Properties for rent",
-    "seo_rent_description": "Apartments and houses for rent in Luxembourg, selected by MAPA Property."
+    "seo_rent_description": "Apartments and houses for rent in Luxembourg, selected by MAPA Property.",
+    "meta_title": "Properties for sale and rent in Luxembourg"
   },
   "property": {
     "tx_sale": "Sale",
@@ -688,7 +689,8 @@
     "excluded_1": "Professional Video Pack (paid option, deductible)",
     "when_title": "When to choose Exclusive",
     "when_text": "You want to sell quickly, properly, and consistently. You appreciate having a single dedicated contact who defends your price and your privacy. Statistically the best-performing mandate, and the most cost-effective.",
-    "meta_description": "MAPA Property's reference mandate. Maximum mutual commitment, full deployment of our commercial force and confidential channels, preferred rate."
+    "meta_description": "MAPA Property's reference mandate. Maximum mutual commitment, full deployment of our commercial force and confidential channels, preferred rate.",
+    "meta_title": "Exclusive sales mandate in Luxembourg"
   },
   "mandate_semi_exclusif": {
     "title": "Semi-Exclusive Mandate",
@@ -728,7 +730,8 @@
     "excluded_3": "Priority accompanied viewings",
     "when_title": "When to choose Simple",
     "when_text": "Your property is highly sought-after and you want to maximise the number of channels active simultaneously, accepting that coordination will be less fluid. Statistically the least performing, but sometimes relevant.",
-    "meta_description": "For sought-after properties where multiple channels can run in parallel. 5% excl. VAT (+ 17% VAT), renewable term from 2 months."
+    "meta_description": "For sought-after properties where multiple channels can run in parallel. 5% excl. VAT (+ 17% VAT), renewable term from 2 months.",
+    "meta_title": "Simple sales mandate in Luxembourg"
   },
   "mandate_autonome": {
     "title": "Autonomous Mandate",
@@ -1146,7 +1149,9 @@
     "copyright": "Source: MAPA Property (https://www.mapaproperty.lu). © 2026. All rights reserved. Reproduction prohibited.",
     "coverage_eyebrow": "Where we operate",
     "coverage_text": "MAPA Property is a Luxembourg real estate agency combined with an international broking practice. Within the Grand Duchy, we cover the whole territory, with a strong presence in the centre, the south and the west. Internationally, we support our clients on request, wherever their projects take them, working with partners we select one by one, to the same standards we hold ourselves to.",
-    "meta_title": "Our real estate agency in Luxembourg, MAPA Property"
+    "meta_title": "Our real estate agency in Luxembourg, MAPA Property",
+    "h1_agency_line1": "Our real estate agency",
+    "h1_agency_line2": "in Luxembourg"
   },
   "contact_page": {
     "eyebrow": "Contact",
@@ -1506,7 +1511,7 @@
       "description": "Our published fees, stated excluding VAT: exclusive, semi-exclusive, simple and autonomous sales mandates, search mandates and rental services."
     },
     "terms_use": {
-      "title": "Terms of use, MAPA Property",
+      "title": "Terms of use of the website, MAPA Property",
       "description": "Terms of use of the mapaproperty.lu website: purpose of the site, access conditions, intellectual property, cookies and limitation of liability."
     },
     "terms_sale": {
@@ -1518,7 +1523,7 @@
       "description": "Our GDPR policy: data collected through the website, purposes, legal bases, retention periods, recipients and how to exercise your rights."
     },
     "legal_notice": {
-      "title": "Legal notice, MAPA Property",
+      "title": "Legal notice and publisher information, MAPA Property",
       "description": "Legal notice of the mapaproperty.lu website: publisher, Luxembourg registration, publication director, hosting provider and intellectual property."
     },
     "ai": {
@@ -1550,7 +1555,7 @@
       "h1_prefix_intl": "Property broker in"
     },
     "yield": {
-      "title": "Rental yield simulator",
+      "title": "Rental yield simulator, MAPA Property",
       "description": "Calculate the gross and net yield of a rental investment in Luxembourg: price, rent, charges and acquisition costs, within the legal rent cap."
     },
     "searches": {
@@ -4177,7 +4182,8 @@
     "buy": "Buy",
     "broker": "International broker",
     "searches": "Our current searches",
-    "faq": "Frequently asked questions"
+    "faq": "Frequently asked questions",
+    "author_julien": "Julien Brebion"
   },
   "not_found": {
     "eyebrow": "Error 404",
@@ -4321,7 +4327,7 @@
     "broker": {
       "eyebrow": "International",
       "title": "International real estate broker",
-      "meta_title": "International real estate broker in Luxembourg",
+      "meta_title": "International real estate broker, Luxembourg",
       "meta_description": "MAPA Property, international real estate broker: European Professional Card for France, Germany and Italy, licensed local agencies elsewhere.",
       "service_name": "International real estate broker",
       "answer": "MAPA Property acts as an international real estate broker for clients buying or selling outside Luxembourg. The agency holds the European Professional Card for real estate agents, which allows it to operate on properties located in France, Germany and Italy. Elsewhere, regulated acts are carried out by a licensed local agency that it selects, and MAPA Property remains your single point of contact through to signing.",
@@ -5829,5 +5835,134 @@
     "note": "Cost estimated from the tokens returned by Claude. Message content is never stored.",
     "overuse_title": "Unusual Claude spending: {today} today, more than {ratio} times the average",
     "overuse_text": "Average of the last {days} days: {average} per day. An e-mail is also sent. Check the detail per use below."
+  },
+  "author_page": {
+    "meta_title": "Julien Brebion, Real Estate Director at MAPA Property",
+    "meta_description": "Julien Brebion, co-founder and Real Estate Director of MAPA Property, a real estate agency in Luxembourg, has worked in real estate since April 2018.",
+    "eyebrow": "Author",
+    "role": "Real Estate Director at MAPA Property",
+    "p1": "Julien Brebion is co-founder and Real Estate Director of MAPA Property, a Luxembourg real estate agency founded in Luxembourg in 2023.",
+    "p2": "He has worked in real estate since April 2018. Within the agency, he is also the Exclusive Sourcing Specialist, in charge of finding properties offered exclusively.",
+    "p3": "Like the whole agency, he only works under a signed mandate and defends a single interest at a time: that of the seller or that of the buyer who appointed MAPA Property.",
+    "profiles_title": "Public profiles",
+    "linkedin": "LinkedIn: julien-brebion-re",
+    "instagram": "Instagram: julien_brebion",
+    "links_title": "On this site",
+    "link_blog": "The MAPA Property Journal",
+    "link_about": "About us",
+    "link_agency": "Real estate agency in Luxembourg",
+    "portrait_alt": "Julien Brebion, Real Estate Director at MAPA Property",
+    "author_link": "Julien Brebion, Real Estate Director"
+  },
+  "seo_long": {
+    "agency": [
+      {
+        "h2": "A Luxembourg real estate agency that works under mandate",
+        "p": [
+          "MAPA Property is a real estate agency based in Luxembourg that sells, lets and searches for properties across the Grand Duchy, and also supports clients abroad as an international broker. The agency was founded in Luxembourg in 2023. It brings together two partners who have worked in real estate for close to ten years, after careers in the financial sector, and who have advised several hundred clients over that period: international families, executives, investors and family offices.",
+          "The working principle is simple: MAPA Property only acts under a signed mandate and only represents one side at a time. When it acts for a seller, it defends the seller's price and terms. When it acts for a buyer, it represents that buyer alone, from the search through to the signing of the notarial deed. This is the Anglo-Saxon buyer's agent model, applied to the Luxembourg market.",
+          "The mapaproperty.lu website is available in French, English and German. Julien Brebion, co-founder, serves as Real Estate Director and Exclusive Sourcing Specialist."
+        ]
+      },
+      {
+        "h2": "Where the agency works in Luxembourg",
+        "p": [
+          "MAPA Property covers the whole of the Grand Duchy, with a strong presence in the centre, south and west of the country. Its regular coverage includes Luxembourg City and its districts, such as Belair, Limpertsberg, Kirchberg, Merl, Bonnevoie and Gasperich; the western belt around the capital (Strassen, Bertrange, Mamer, Capellen, Steinfort); the south (Esch-sur-Alzette, Differdange, Pétange, Bettembourg, Schifflange); the centre (Mersch, Walferdange, Junglinster, Ettelbruck, Diekirch); the east and the Moselle (Niederanven, Hesperange, Mondorf-les-Bains, Remich, Grevenmacher); and the north (Wiltz, Clervaux, Vianden, Echternach).",
+          "This list describes where the agency usually works, not a boundary: under mandate, it can act in any municipality in the country. The city pages on the website present the markets the agency follows and the properties currently listed in each of them.",
+          "To link a property to the right municipality or district, the agency relies on the National Register of Localities and Streets, published by the Land Registry and Topography Administration. This official register lists the country's 100 municipalities, 565 localities and the 24 districts of the City of Luxembourg."
+        ]
+      },
+      {
+        "h2": "Selling: four mandates and published fees",
+        "p": [
+          "A sale starts with a valuation, followed by the choice of a mandate. MAPA Property offers four sale mandates. Its rates are published, calculated on the net seller price and stated excluding VAT, with Luxembourg VAT of 17% added on top: 3% for the exclusive mandate, 4% for the semi-exclusive mandate, 5% for the simple mandate and 1% for the autonomous mandate.",
+          "The exclusive mandate gives the sale to MAPA Property alone and puts all of its marketing resources to work. The semi-exclusive mandate lets the seller introduce buyers from their own private circle. The simple mandate allows several agencies to work in parallel. The autonomous mandate is designed for sellers who handle viewings and negotiation themselves but want legal and notarial support.",
+          "Each mandate runs for at least two months, the duration the agency recommends, renews tacitly and can be terminated with 15 days' notice. Fees are due when the notarial deed is signed, unless otherwise agreed in writing. In between, the agency handles professional photography, off-market and then public marketing depending on the agreed strategy, buyer selection, negotiation, the preliminary sale agreement and follow-up through to completion."
+        ]
+      },
+      {
+        "h2": "Buying: listed properties, waiting list and search mandate",
+        "p": [
+          "Buyers can browse the properties listed for sale, or join the waiting list to receive new properties 24 hours before they are published. For a more targeted search, the search mandate asks MAPA Property to find the right property and manage its purchase, acting only in the buyer's interest.",
+          "In Luxembourg, search fees are 3% to 5% excluding VAT of the purchase price. An expense advance of EUR 250 excluding VAT is requested when the mandate is signed, and it is deducted in full from the fees if the purchase goes through with the agency. The advance formalises a mutual commitment: the agency stops offering the properties it identifies to other buyers, and visits and qualifies them before presenting anything.",
+          "The search mandate also opens the agency's confidential network: partner agencies, private owners and off-market sources. The Off-Market selection is available on a reasoned request, after signing a non-disclosure agreement and a check of purchasing capacity.",
+          "To plan a budget in Luxembourg, allow for around 6% registration duty, 1% transcription duty and around 1% in notary fees, an indicative total close to 8% of the price. For a primary residence, the Bëllegen Akt tax credit reduces registration duties by up to EUR 45,000 per buyer since 16 July 2026, with no age limit and no first-time buyer condition."
+        ]
+      },
+      {
+        "h2": "Letting and managing a property",
+        "p": [
+          "MAPA Property helps on both sides of the rental market: finding a home to rent among the listed properties, or letting out a property. In the second case, the agency selects tenants on a complete file, with identity and anti-money laundering checks (KYC), and prepares a compliant lease.",
+          "The letting fee is one month's rent excluding VAT, check-in report included, split equally between landlord and tenant in line with the Luxembourg residential lease law of 23 July 2024. Property management is optional and costs 6% to 8% excluding VAT of the monthly rent: it covers tenant move-ins and move-outs with all inventory reports, and putting the owner in touch with contractors when work is needed. The agency does not collect rents.",
+          "Every proposed rent complies with the Luxembourg legal cap: annual rent may not exceed 5% of the capital invested in the property, under the law of 21 September 2006 on residential leases."
+        ]
+      },
+      {
+        "h2": "Valuations based on public data",
+        "p": [
+          "The indicative online valuation is free. A valuation with a visit and a written report is free when it is linked to a potential sale mandate, and quoted separately otherwise. The online tool gives a range; visiting the property narrows it down.",
+          "The valuation tool uses data published by the Housing Observatory (Ministry of Housing) on data.public.lu under a Creative Commons Zero licence. When the actual sale price from notarial deeds is available for a municipality, it is used first. Otherwise, the agency starts from the asking price and applies a 7% discount, the gap it uses between asking price and sale price. The agency does not collect any data from commercial property portals.",
+          "Digital tools, including artificial intelligence, help cross-check market data and structure an analysis faster. Judgement on a property, a viewing or a negotiation remains the agency's own."
+        ]
+      },
+      {
+        "h2": "Beyond Luxembourg",
+        "p": [
+          "MAPA Property holds the European professional card for real estate agents, which allows it to act directly on properties located in France, Germany and Italy. Elsewhere, regulated acts are carried out by a licensed local agency selected by MAPA Property, and the agency remains the client's single point of contact until signing.",
+          "For a search in Europe, France included, fees are 3% to 8% excluding VAT of the purchase price, depending on complexity and country. Outside Europe, they are set by quotation in the mandate. After a mandate request is sent through the website, MAPA Property contacts the client personally within 48 working hours."
+        ]
+      }
+    ],
+    "city_luxembourg_ville": [
+      {
+        "h2": "Luxembourg City, a market followed district by district",
+        "p": [
+          "MAPA Property is a real estate agency based in Luxembourg that handles sales, purchases and lettings in Luxembourg City, the capital of the Grand Duchy, and in its districts. This page describes the capital's market as the agency follows it: public price data, differences between districts, rules for buying and letting, and how the agency works in this area.",
+          "As the political, financial and European capital, Luxembourg City is home to institutions such as the Court of Justice of the European Union and the European Investment Bank. Its old town and fortifications have been a UNESCO World Heritage site since 1994. The National Register of Localities and Streets divides the City of Luxembourg into 24 districts, each of which behaves as its own micro-market."
+        ]
+      },
+      {
+        "h2": "2025 prices according to the Housing Observatory",
+        "p": [
+          "The reference figures come from the Housing Observatory, which publishes on data.public.lu both the sale prices recorded in notarial deeds and asking prices. For 2025 (published in March 2026), the municipality of Luxembourg recorded 672 notarial sales of existing apartments, at an average of EUR 10,269.64 per square metre. The published range runs from EUR 6,958 to EUR 14,075 per square metre, calculated after excluding the lowest 5% and the highest 5% of sales.",
+          "For new apartments sold off-plan (VEFA), 182 notarial sales give an average of EUR 11,990.01 per square metre, within a range of EUR 8,960 to EUR 15,137 per square metre.",
+          "Asking prices measure something different: they are the prices requested when a property goes on the market, before negotiation. In 2025, 6,863 apartment listings showed an average of EUR 12,362.33 per square metre, and 818 house listings an average of EUR 8,668.66 per square metre. The Observatory does not publish sale prices per square metre for houses by municipality, because notarial deeds do not record floor area. For houses, the agency therefore starts from the asking price and applies a 7% discount.",
+          "The Observatory updates these figures every quarter and publishes them under a Creative Commons Zero licence. The agency does not collect any data from commercial property portals."
+        ]
+      },
+      {
+        "h2": "Districts with different profiles",
+        "p": [
+          "On its district pages, the agency gives price ranges per micro-market, which vary with the condition of the property and its energy class. They complement the Observatory's public averages rather than replace them.",
+          "Belair, with its townhouses built between the 1920s and the 1970s and its new developments, ranges from EUR 8,500 to EUR 16,000 per square metre. Limpertsberg, which combines period houses, the University of Luxembourg campus and the T1 tram line, ranges from EUR 8,000 to EUR 14,500. Merl, a family district home to the International School of Luxembourg and Merl Park, ranges from EUR 8,000 to EUR 14,000.",
+          "Kirchberg, the business and institutional district built since the 1960s on a 365-hectare plateau, consists mostly of recent developments rated A++ or A+ and served by the T1 tram; the agency works with a range of EUR 8,500 to EUR 14,000 per square metre there. To the south, Gasperich, reshaped by the Cloche d'Or hub and the Vauban school, ranges from EUR 7,500 to EUR 12,500, and Cessange from EUR 6,500 to EUR 10,500. Bonnevoie, close to the central station, and Hollerich, a former industrial district being converted near the A6 motorway, both range from EUR 6,500 to EUR 11,000.",
+          "To the east, Cents, 10 minutes from the airport, ranges from EUR 7,500 to EUR 12,500 per square metre, and Hamm, a wooded district home to St. George's International School, from EUR 7,000 to EUR 11,500. In the Alzette valley below the upper town, Grund (EUR 7,000 to EUR 13,500), Clausen (EUR 7,000 to EUR 13,000) and Pfaffenthal (EUR 6,500 to EUR 12,000) form a narrow market, with few transactions and distinctive older properties."
+        ]
+      },
+      {
+        "h2": "Which project suits which district",
+        "p": [
+          "For buyers, the city can be read through several lenses. The historic centre and the valley districts suit people looking for a heritage property who accept that supply is scarce. Belair, Limpertsberg, Merl, Cents and Hamm mainly serve family primary residence projects, often linked to the proximity of an international school. Kirchberg and Gasperich concentrate new-build housing, with high energy classes and rental demand driven by office employment.",
+          "For investors, the station area and Bonnevoie lend themselves to buy-to-let, and Hollerich to renovation projects. In every case, yield has to be calculated against the legal cap: annual rent may not exceed 5% of the capital invested in the property, under the law of 21 September 2006. This needs to be settled before any purchase intended for letting.",
+          "Where owners rarely sell, as in Limpertsberg, Merl or Cents, few properties reach the public market. A search mandate then gives access to properties before they are published, or to properties that will never be published."
+        ]
+      },
+      {
+        "h2": "Buying in the capital: costs and support schemes",
+        "p": [
+          "On top of the price come the acquisition costs: around 6% registration duty, 1% transcription duty and around 1% in notary fees, an indicative total close to 8% of the price. For a newly built primary residence, housing VAT can be reduced to 3%, with the benefit capped at EUR 50,000.",
+          "The Bëllegen Akt is a tax credit on registration duties of up to EUR 45,000 per buyer since 16 July 2026. It applies to a primary residence, with an occupancy requirement of two years, or four years for off-plan purchases, and with no age limit and no first-time buyer condition.",
+          "The website's simulators for borrowing capacity and financing give an initial indication using Luxembourg market rates. The final decision rests with the bank."
+        ]
+      },
+      {
+        "h2": "How MAPA Property works in Luxembourg City",
+        "p": [
+          "For sellers, the agency works under an exclusive mandate at 3% excluding VAT of the net seller price, or under its other formats: semi-exclusive at 4%, simple at 5% and autonomous at 1%, plus 17% VAT. In districts where properties rarely change hands through listings, such as Grund, Clausen or Pfaffenthal, part of the sales take place off-market, with vetted buyers and after a non-disclosure agreement.",
+          "For buyers, the search mandate costs 3% to 5% excluding VAT of the purchase price in Luxembourg, with an expense advance of EUR 250 excluding VAT that is deducted from the fees if the purchase goes through. The waiting list also lets buyers receive new properties 24 hours before they are published.",
+          "For lettings, the letting fee is one month's rent excluding VAT, split equally between landlord and tenant, and property management costs 6% to 8% excluding VAT of the monthly rent. To position a specific property, the online valuation is free and relies on the same Housing Observatory data."
+        ]
+      }
+    ]
   }
 }

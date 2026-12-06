@@ -97,16 +97,31 @@ export const homepageGraph = (locale: string) => ({
  */
 export const JULIEN_PERSON_ID = `${SITE_URL}/#julien-brebion`;
 export const JULIEN_LINKEDIN_URL = "https://www.linkedin.com/in/julien-brebion-re";
+// Etape 0 (06/12/2026, decision de Julien) : profil Instagram public ajoute
+// a l'entite Person, avec la page auteur.
+export const JULIEN_INSTAGRAM_URL = "https://www.instagram.com/julien_brebion";
+/** Page auteur de Julien Brebion (une adresse par langue : /fr, /en, /de). */
+export const JULIEN_AUTHOR_PATH = "/auteur/julien-brebion";
+const JULIEN_JOB_TITLE: Record<string, string> = {
+  fr: "Directeur immobilier",
+  en: "Real Estate Director",
+  de: "Immobiliendirektor",
+};
+
+/** Auteur d'un article = Julien Brebion ? (champ libre du blog) */
+export function isJulienAuthor(author: string | null | undefined): boolean {
+  return /julien(\s+brebion)?/i.test(String(author ?? "")) && !/,|&| et | and | und /i.test(String(author ?? ""));
+}
 
 export const personJulien = (locale: string, opts: { image?: string } = {}) => ({
   "@context": "https://schema.org",
   "@type": "Person",
   "@id": JULIEN_PERSON_ID,
   name: "Julien Brebion",
-  jobTitle: "Real Estate Director & Exclusive Sourcing Specialist",
+  jobTitle: JULIEN_JOB_TITLE[locale] ?? JULIEN_JOB_TITLE.fr,
   worksFor: { "@id": `${SITE_URL}#organization` },
-  sameAs: [JULIEN_LINKEDIN_URL],
-  url: `${SITE_URL}/${locale}/qui-sommes-nous`,
+  sameAs: [JULIEN_LINKEDIN_URL, JULIEN_INSTAGRAM_URL],
+  url: `${SITE_URL}/${locale}${JULIEN_AUTHOR_PATH}`,
   ...(opts.image ? { image: opts.image.startsWith("http") ? opts.image : `${SITE_URL}${opts.image}` } : {}),
 });
 
@@ -328,7 +343,10 @@ export const blogPosting = (p: BlogJsonLdInput) => ({
   ...(p.image ? { image: p.image } : {}),
   ...(p.publishedAt ? { datePublished: p.publishedAt } : {}),
   ...(p.updatedAt ? { dateModified: p.updatedAt } : {}),
-  ...(p.author ? { author: { "@type": "Person", name: p.author } } : {}),
+  // Etape 0 : article de Julien Brebion relie a son entite Person et a sa page auteur.
+  ...(p.author
+    ? { author: isJulienAuthor(p.author) ? { "@type": "Person", "@id": JULIEN_PERSON_ID, name: "Julien Brebion", url: `${p.url.split("/blog/")[0]}${JULIEN_AUTHOR_PATH}` } : { "@type": "Person", name: p.author } }
+    : {}),
   publisher: { "@id": `${SITE_URL}#organization` },
   mainEntityOfPage: p.url,
 });

@@ -79,6 +79,13 @@ const nextConfig: NextConfig = {
   // l'upload de photos brutes (2-10 Mo) avant compression côté client.
   // 25mb absorbe même les photos non compressées, en fallback si la
   // compression échoue côté navigateur (lib/image-compress.ts).
+  // Etape 0 (dec. 2026, Search Console du 22/11) : metadonnees toujours
+  // dans <head>, jamais envoyees en flux dans <body>. Sans ce reglage, une
+  // page rendue a la demande (liste /biens filtree) recevait sa balise
+  // canonique en fin de page, apres le rendu ; Google signalait un doublon
+  // de canonique. Les pages statiques et ISR ne changent pas (metadonnees
+  // deja calculees a la generation).
+  htmlLimitedBots: /.*/,
   experimental: {
     serverActions: {
       bodySizeLimit: "25mb",

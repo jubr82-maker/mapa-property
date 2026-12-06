@@ -470,7 +470,8 @@
     "seo_sale_description": "Häuser, Wohnungen und außergewöhnliche Immobilien zum Kauf in Luxemburg und international, ausgewählt von MAPA Property.",
     "seo_rent_title": "Immobilien zur Miete in Luxemburg, MAPA Property",
     "seo_rent_h1": "Immobilien zur Miete",
-    "seo_rent_description": "Wohnungen und Häuser zur Miete in Luxemburg, ausgewählt von MAPA Property."
+    "seo_rent_description": "Wohnungen und Häuser zur Miete in Luxemburg, ausgewählt von MAPA Property.",
+    "meta_title": "Immobilien kaufen und mieten in Luxemburg"
   },
   "property": {
     "tx_sale": "Verkauf",
@@ -688,7 +689,8 @@
     "excluded_1": "Professionelles Video-Paket (kostenpflichtige Option, anrechenbar)",
     "when_title": "Wann das Exklusivmandat wählen",
     "when_text": "Sie möchten schnell, ordentlich und konsistent verkaufen. Sie schätzen einen einzigen, dedizierten Ansprechpartner, der Ihren Preis und Ihre Diskretion verteidigt. Statistisch das leistungsfähigste Mandat, und das wirtschaftlichste.",
-    "meta_description": "Das Referenzmandat von MAPA Property: gegenseitiges Engagement, unsere gesamte Vermarktung und vertrauliche Kanäle, zu Vorzugskonditionen."
+    "meta_description": "Das Referenzmandat von MAPA Property: gegenseitiges Engagement, unsere gesamte Vermarktung und vertrauliche Kanäle, zu Vorzugskonditionen.",
+    "meta_title": "Exklusiver Verkaufsauftrag in Luxemburg"
   },
   "mandate_semi_exclusif": {
     "title": "Halb-Exklusivmandat",
@@ -728,7 +730,8 @@
     "excluded_3": "Vorrangige begleitete Besichtigungen",
     "when_title": "Wann Einfach wählen",
     "when_text": "Ihr Objekt ist sehr gefragt und Sie möchten möglichst viele Kanäle gleichzeitig aktivieren, wobei die Koordination weniger fließend ist. Statistisch am wenigsten leistungsstark, aber manchmal sinnvoll.",
-    "meta_description": "Für gefragte Objekte, bei denen mehrere Kanäle parallel laufen können. 5% zzgl. MwSt. (+ 17% MwSt.), Laufzeit ab 2 Monaten, verlängerbar."
+    "meta_description": "Für gefragte Objekte, bei denen mehrere Kanäle parallel laufen können. 5% zzgl. MwSt. (+ 17% MwSt.), Laufzeit ab 2 Monaten, verlängerbar.",
+    "meta_title": "Einfacher Verkaufsauftrag in Luxemburg"
   },
   "mandate_autonome": {
     "title": "Autonomes Mandat",
@@ -1146,7 +1149,9 @@
     "copyright": "Quelle: MAPA Property (https://www.mapaproperty.lu). © 2026. Alle Rechte vorbehalten. Vervielfältigung untersagt.",
     "coverage_eyebrow": "Wo wir tätig sind",
     "coverage_text": "MAPA Property ist eine luxemburgische Immobilienagentur mit einer zusätzlichen Tätigkeit als internationaler Broker. Im Großherzogtum decken wir das gesamte Staatsgebiet ab, mit starker Präsenz im Zentrum, im Süden und im Westen. International begleiten wir unsere Kunden auf Anfrage, überall dort, wo ihre Vorhaben es erfordern, gestützt auf Partner, die wir einzeln auswählen, nach denselben Ansprüchen, die wir uns selbst auferlegen.",
-    "meta_title": "Unsere Immobilienagentur in Luxemburg, MAPA Property"
+    "meta_title": "Unsere Immobilienagentur in Luxemburg, MAPA Property",
+    "h1_agency_line1": "Unsere Immobilienagentur",
+    "h1_agency_line2": "in Luxemburg"
   },
   "contact_page": {
     "eyebrow": "Kontakt",
@@ -1518,7 +1523,7 @@
       "description": "Unsere DSGVO-Richtlinie: über die Website erhobene Daten, Zwecke, Rechtsgrundlagen, Speicherfristen, Empfänger und Ausübung Ihrer Rechte."
     },
     "legal_notice": {
-      "title": "Impressum, MAPA Property",
+      "title": "Impressum und Angaben zum Herausgeber, MAPA Property",
       "description": "Impressum der Website mapaproperty.lu: Herausgeber, Eintragung in Luxemburg, verantwortliche Person für die Veröffentlichung, Hosting und Urheberrecht."
     },
     "ai": {
@@ -1550,11 +1555,11 @@
       "h1_prefix_intl": "Immobilienbroker in"
     },
     "yield": {
-      "title": "Mietrendite-Rechner",
+      "title": "Mietrendite-Rechner, MAPA Property",
       "description": "Berechnen Sie Brutto- und Nettorendite einer Mietinvestition in Luxemburg: Preis, Miete, Nebenkosten, Erwerbskosten und gesetzliche Mietobergrenze."
     },
     "searches": {
-      "title": "Unsere aktuellen Immobiliensuchen in Luxemburg, MAPA Property",
+      "title": "Aktuelle Immobiliensuchen in Luxemburg, MAPA Property",
       "description": "Immobilien, die Kunden von MAPA Property in Luxemburg suchen: Art, Gemeinden, Budget und Kriterien. Ihre Immobilie passt? Kontaktieren Sie uns."
     },
     "services": {
@@ -4177,7 +4182,8 @@
     "buy": "Kaufen",
     "broker": "Internationaler Broker",
     "searches": "Unsere aktuellen Suchaufträge",
-    "faq": "Häufige Fragen"
+    "faq": "Häufige Fragen",
+    "author_julien": "Julien Brebion"
   },
   "not_found": {
     "eyebrow": "Fehler 404",
@@ -5148,7 +5154,7 @@
     "page_title": "Häufige Fragen",
     "page_intro": "Antworten auf die Fragen, die uns am häufigsten gestellt werden. Bei einer Frage zu Ihrem eigenen Vorhaben schreiben Sie uns.",
     "contact": "Kontakt aufnehmen",
-    "meta_title": "Häufige Fragen",
+    "meta_title": "Häufige Fragen zu Immobilien in Luxemburg",
     "meta_description": "Antworten auf häufige Fragen zu Verkauf, Kauf, Vermietung und Bewertung einer Immobilie in Luxemburg mit MAPA Property."
   },
   "admin_faq": {
@@ -5827,5 +5833,134 @@
     "note": "Kosten geschätzt anhand der von Claude gemeldeten Token. Der Inhalt der Nachrichten wird nie gespeichert.",
     "overuse_title": "Ungewöhnliche Claude-Ausgaben: {today} heute, mehr als das {ratio}-Fache des Durchschnitts",
     "overuse_text": "Durchschnitt der letzten {days} Tage: {average} pro Tag. Eine E-Mail wird ebenfalls gesendet. Prüfen Sie unten die Details pro Verwendung."
+  },
+  "author_page": {
+    "meta_title": "Julien Brebion, Immobiliendirektor bei MAPA Property",
+    "meta_description": "Julien Brebion, Mitgründer und Immobiliendirektor von MAPA Property, Immobilienagentur in Luxemburg, ist seit April 2018 in der Immobilienbranche tätig.",
+    "eyebrow": "Autor",
+    "role": "Immobiliendirektor bei MAPA Property",
+    "p1": "Julien Brebion ist Mitgründer und Immobiliendirektor von MAPA Property, einer luxemburgischen Immobilienagentur, die 2023 in Luxemburg gegründet wurde.",
+    "p2": "Er ist seit April 2018 in der Immobilienbranche tätig. In der Agentur ist er zudem Exclusive Sourcing Specialist und sucht Immobilien, die exklusiv angeboten werden.",
+    "p3": "Wie die gesamte Agentur arbeitet er ausschließlich mit unterzeichnetem Auftrag und vertritt jeweils nur ein Interesse: das des Verkäufers oder das des Käufers, der MAPA Property beauftragt hat.",
+    "profiles_title": "Öffentliche Profile",
+    "linkedin": "LinkedIn: julien-brebion-re",
+    "instagram": "Instagram: julien_brebion",
+    "links_title": "Auf dieser Website",
+    "link_blog": "Das Journal von MAPA Property",
+    "link_about": "Über uns",
+    "link_agency": "Immobilienagentur in Luxemburg",
+    "portrait_alt": "Julien Brebion, Immobiliendirektor bei MAPA Property",
+    "author_link": "Julien Brebion, Immobiliendirektor"
+  },
+  "seo_long": {
+    "agency": [
+      {
+        "h2": "Eine luxemburgische Immobilienagentur, die nur im Auftrag handelt",
+        "p": [
+          "MAPA Property ist eine Immobilienagentur mit Sitz in Luxemburg, die im ganzen Großherzogtum Immobilien verkauft, vermietet und für ihre Kunden sucht und sie als internationaler Broker auch im Ausland begleitet. Die Agentur wurde 2023 in Luxemburg gegründet. Hinter ihr stehen zwei Partner, die seit fast zehn Jahren in der Immobilienbranche tätig sind, nach beruflichen Stationen im Finanzsektor. In dieser Zeit haben sie mehrere hundert Kunden begleitet: internationale Familien, Führungskräfte, Investoren und Family Offices.",
+          "Das Arbeitsprinzip ist klar: MAPA Property wird nur mit unterzeichnetem Mandat tätig und vertritt immer nur eine Seite. Für einen Verkäufer verteidigt die Agentur dessen Preis und Bedingungen. Für einen Käufer vertritt sie ausschließlich ihn, von der Suche bis zur Unterzeichnung der notariellen Urkunde. Es ist das angelsächsische Modell des Buyer's Agent, übertragen auf den luxemburgischen Markt.",
+          "Die Website mapaproperty.lu ist auf Französisch, Englisch und Deutsch verfügbar. Julien Brebion, Mitgründer, ist dort als Immobiliendirektor und Exclusive Sourcing Specialist tätig."
+        ]
+      },
+      {
+        "h2": "Wo die Agentur in Luxemburg tätig ist",
+        "p": [
+          "MAPA Property deckt das gesamte Großherzogtum ab, mit einer starken Präsenz im Zentrum, im Süden und im Westen des Landes. Zum regelmäßigen Tätigkeitsgebiet gehören Luxemburg-Stadt und ihre Viertel wie Belair, Limpertsberg, Kirchberg, Merl, Bonnevoie oder Gasperich, der westliche Gürtel um die Hauptstadt (Strassen, Bertrange, Mamer, Capellen, Steinfort), der Süden (Esch-sur-Alzette, Differdange, Pétange, Bettembourg, Schifflange), das Zentrum (Mersch, Walferdange, Junglinster, Ettelbruck, Diekirch), der Osten und die Mosel (Niederanven, Hesperange, Mondorf-les-Bains, Remich, Grevenmacher) sowie der Norden (Wiltz, Clervaux, Vianden, Echternach).",
+          "Diese Liste beschreibt das übliche Tätigkeitsgebiet, keine Grenze: Mit Mandat kann die Agentur in jeder Gemeinde des Landes tätig werden. Die Städteseiten der Website zeigen die beobachteten Märkte und die dort veröffentlichten Objekte.",
+          "Um ein Objekt der richtigen Gemeinde oder dem richtigen Viertel zuzuordnen, stützt sich die Agentur auf das nationale Register der Ortschaften und Straßen, das von der Katasterverwaltung (Administration du cadastre et de la topographie) veröffentlicht wird. Dieses amtliche Register verzeichnet die 100 Gemeinden des Landes, 565 Ortschaften und die 24 Viertel der Stadt Luxemburg."
+        ]
+      },
+      {
+        "h2": "Verkaufen: vier Mandate und veröffentlichte Honorare",
+        "p": [
+          "Ein Verkauf beginnt mit einer Bewertung und der Wahl eines Mandats. MAPA Property bietet vier Verkaufsmandate an. Die Sätze sind öffentlich, beziehen sich auf den Nettoverkaufspreis und verstehen sich ohne Mehrwertsteuer, zuzüglich der luxemburgischen MwSt. von 17 %: 3 % für das Exklusivmandat, 4 % für das halbexklusive Mandat, 5 % für das einfache Mandat und 1 % für das autonome Mandat.",
+          "Mit dem Exklusivmandat liegt der Verkauf allein bei MAPA Property, die dafür alle ihre Vermarktungsmittel einsetzt. Beim halbexklusiven Mandat kann der Verkäufer selbst Käufer aus seinem privaten Umfeld vorstellen. Das einfache Mandat erlaubt es, mehrere Agenturen parallel zu beauftragen. Das autonome Mandat richtet sich an Verkäufer, die Besichtigungen und Verhandlungen selbst führen und dabei juristische und notarielle Unterstützung wünschen.",
+          "Jedes Mandat läuft mindestens zwei Monate, die von der Agentur empfohlene Dauer, verlängert sich stillschweigend und ist mit einer Frist von 15 Tagen kündbar. Das Honorar wird bei Unterzeichnung der notariellen Urkunde fällig, sofern schriftlich nichts anderes vereinbart ist. Dazwischen übernimmt die Agentur professionelle Fotos, die Vermarktung zunächst off-market und dann öffentlich je nach Strategie, die Auswahl der Käufer, die Verhandlung, den Vorvertrag und die Begleitung bis zur Urkunde."
+        ]
+      },
+      {
+        "h2": "Kaufen: veröffentlichte Objekte, Warteliste und Suchmandat",
+        "p": [
+          "Käufer können die zum Verkauf veröffentlichten Objekte ansehen oder sich in die Warteliste eintragen, um neue Objekte 24 Stunden vor ihrer öffentlichen Veröffentlichung zu erhalten. Für eine gezieltere Suche beauftragt das Suchmandat MAPA Property, das passende Objekt zu finden und den Erwerb zu steuern, ausschließlich im Interesse des Käufers.",
+          "In Luxemburg betragen die Suchhonorare 3 % bis 5 % ohne MwSt. des Kaufpreises. Bei Unterzeichnung des Mandats wird ein Kostenvorschuss von 250 Euro ohne MwSt. fällig, der vollständig auf das Honorar angerechnet wird, wenn der Kauf über die Agentur zustande kommt. Der Vorschuss hält eine gegenseitige Verpflichtung fest: Die Agentur bietet die gefundenen Objekte keinen anderen Käufern mehr an und besichtigt und prüft sie, bevor sie etwas vorschlägt.",
+          "Das Suchmandat öffnet auch das vertrauliche Netzwerk der Agentur: Partneragenturen, private Eigentümer und Off-Market-Quellen. Die Off-Market-Auswahl ist auf begründete Anfrage zugänglich, nach Unterzeichnung einer Vertraulichkeitsvereinbarung und Prüfung der Kaufkapazität.",
+          "Für das Budget sind in Luxemburg rund 6 % Registrierungsgebühren, 1 % Umschreibungsgebühr und rund 1 % Notarhonorar einzuplanen, insgesamt also etwa 8 % des Preises. Für einen Hauptwohnsitz senkt die Steuergutschrift Bëllegen Akt die Registrierungsgebühren seit dem 16. Juli 2026 um bis zu 45.000 Euro pro Käufer, ohne Altersgrenze und ohne Erstkäuferbedingung."
+        ]
+      },
+      {
+        "h2": "Vermieten und verwalten lassen",
+        "p": [
+          "MAPA Property begleitet die Vermietung in beide Richtungen: eine Mietwohnung unter den veröffentlichten Objekten finden oder eine Immobilie vermieten. Im zweiten Fall wählt die Agentur die Mieter anhand vollständiger Unterlagen aus, mit Identitätsprüfung und Kontrollen zur Geldwäscheprävention (KYC), und bereitet einen rechtskonformen Mietvertrag vor.",
+          "Die Vermittlungsgebühr beträgt eine Monatsmiete ohne MwSt., einschließlich Übergabeprotokoll, und wird gemäß dem luxemburgischen Wohnraummietgesetz vom 23. Juli 2024 je zur Hälfte von Vermieter und Mieter getragen. Die Mietverwaltung ist optional und kostet 6 % bis 8 % ohne MwSt. der Monatsmiete: Sie umfasst Ein- und Auszüge der Mieter mit allen Übergabeprotokollen sowie die Vermittlung von Handwerksbetrieben, wenn Arbeiten nötig sind. Die Agentur zieht keine Mieten ein.",
+          "Jede vorgeschlagene Miete hält die gesetzliche Obergrenze ein: Die Jahresmiete darf 5 % des in die Wohnung investierten Kapitals nicht übersteigen, gemäß dem Gesetz vom 21. September 2006 über den Wohnraummietvertrag."
+        ]
+      },
+      {
+        "h2": "Bewertung auf Grundlage öffentlicher Daten",
+        "p": [
+          "Die unverbindliche Online-Bewertung ist kostenlos. Eine Bewertung mit Besichtigung und schriftlichem Bericht ist im Rahmen eines möglichen Verkaufsmandats kostenlos und sonst auf Angebot erhältlich. Das Online-Tool liefert eine Spanne, die Besichtigung macht sie genau.",
+          "Das Bewertungstool nutzt die Daten, die das Observatoire de l'Habitat (Wohnungsbauministerium) auf data.public.lu unter der Lizenz Creative Commons Zero veröffentlicht. Liegt für eine Gemeinde der tatsächliche Verkaufspreis aus notariellen Urkunden vor, wird er vorrangig verwendet. Andernfalls geht die Agentur vom Angebotspreis aus und zieht 7 % ab, den von ihr angesetzten Abstand zwischen Angebots- und Verkaufspreis. Die Agentur erhebt keine Daten von kommerziellen Immobilienportalen.",
+          "Digitale Werkzeuge, künstliche Intelligenz eingeschlossen, helfen, Marktdaten abzugleichen und eine Analyse schneller aufzubauen. Das Urteil über ein Objekt, eine Besichtigung oder eine Verhandlung bleibt bei der Agentur."
+        ]
+      },
+      {
+        "h2": "Über Luxemburg hinaus",
+        "p": [
+          "MAPA Property besitzt den Europäischen Berufsausweis für Immobilienmakler, der es ihr erlaubt, direkt bei Objekten in Frankreich, Deutschland und Italien tätig zu werden. Anderswo werden die reglementierten Handlungen von einer zugelassenen lokalen Agentur ausgeführt, die MAPA Property auswählt, und die Agentur bleibt bis zur Unterzeichnung der einzige Ansprechpartner des Kunden.",
+          "Für eine Suche in Europa, Frankreich eingeschlossen, betragen die Honorare 3 % bis 8 % ohne MwSt. des Kaufpreises, je nach Komplexität und Land. Außerhalb Europas werden sie per Angebot im Mandat festgelegt. Nach einer Mandatsanfrage über die Website meldet sich MAPA Property innerhalb von 48 Arbeitsstunden persönlich beim Kunden."
+        ]
+      }
+    ],
+    "city_luxembourg_ville": [
+      {
+        "h2": "Luxemburg-Stadt, ein Markt Viertel für Viertel",
+        "p": [
+          "MAPA Property ist eine Immobilienagentur mit Sitz in Luxemburg, die Verkauf, Kauf und Vermietung von Immobilien in Luxemburg-Stadt, der Hauptstadt des Großherzogtums, und in ihren Vierteln begleitet. Diese Seite beschreibt den Markt der Hauptstadt so, wie die Agentur ihn beobachtet: öffentliche Preisdaten, Unterschiede zwischen den Vierteln, Regeln für Kauf und Vermietung und die Arbeitsweise der Agentur vor Ort.",
+          "Als politische, finanzielle und europäische Hauptstadt beherbergt Luxemburg-Stadt unter anderem den Gerichtshof der Europäischen Union und die Europäische Investitionsbank. Altstadt und Festungsanlagen gehören seit 1994 zum UNESCO-Welterbe. Das nationale Register der Ortschaften und Straßen teilt die Stadt Luxemburg in 24 Viertel, die jeweils einen eigenen Teilmarkt bilden."
+        ]
+      },
+      {
+        "h2": "Die Preise 2025 laut Observatoire de l'Habitat",
+        "p": [
+          "Die Referenzzahlen stammen vom Observatoire de l'Habitat, das auf data.public.lu sowohl die Verkaufspreise aus notariellen Urkunden als auch die Angebotspreise veröffentlicht. Für das Jahr 2025 (Veröffentlichung März 2026) verzeichnet die Gemeinde Luxemburg 672 notarielle Verkäufe von Bestandswohnungen zu einem Durchschnittspreis von 10.269,64 Euro pro Quadratmeter. Die veröffentlichte Spanne reicht von 6.958 bis 14.075 Euro pro Quadratmeter, berechnet ohne die niedrigsten 5 % und die höchsten 5 % der Verkäufe.",
+          "Bei neuen Wohnungen, die vom Plan verkauft werden (VEFA), ergeben 182 notarielle Verkäufe einen Durchschnittspreis von 11.990,01 Euro pro Quadratmeter, in einer Spanne von 8.960 bis 15.137 Euro pro Quadratmeter.",
+          "Angebotspreise messen etwas anderes: Es sind die bei Markteinführung verlangten Preise, vor jeder Verhandlung. 2025 lagen 6.863 Wohnungsangebote im Durchschnitt bei 12.362,33 Euro pro Quadratmeter und 818 Hausangebote bei 8.668,66 Euro pro Quadratmeter. Das Observatoire veröffentlicht keine Verkaufspreise pro Quadratmeter für Häuser nach Gemeinde, weil die notariellen Urkunden keine Wohnfläche enthalten. Bei Häusern geht die Agentur deshalb vom Angebotspreis aus und zieht 7 % ab.",
+          "Das Observatoire aktualisiert diese Daten vierteljährlich und veröffentlicht sie unter der Lizenz Creative Commons Zero. Die Agentur erhebt keine Daten von kommerziellen Immobilienportalen."
+        ]
+      },
+      {
+        "h2": "Viertel mit unterschiedlichem Profil",
+        "p": [
+          "Auf ihren Viertelseiten nennt die Agentur Preisspannen je Teilmarkt, die vom Zustand der Immobilie und ihrer Energieklasse abhängen. Sie ergänzen die öffentlichen Durchschnittswerte des Observatoire, ohne sie zu ersetzen.",
+          "Belair mit seinen Herrenhäusern aus den 1920er bis 1970er Jahren und seinen Neubauprojekten reicht von 8.500 bis 16.000 Euro pro Quadratmeter. Limpertsberg, das Bürgerhäuser, den Campus der Universität Luxemburg und die Straßenbahnlinie T1 verbindet, reicht von 8.000 bis 14.500 Euro. Merl, ein Familienviertel mit der International School of Luxembourg und dem Park von Merl, reicht von 8.000 bis 14.000 Euro.",
+          "Kirchberg, das seit den 1960er Jahren auf einer 365 Hektar großen Hochebene entstandene Geschäfts- und Institutionenviertel, besteht vor allem aus neueren Projekten der Klassen A++ oder A+ und wird von der Straßenbahn T1 erschlossen; die Agentur setzt dort 8.500 bis 14.000 Euro pro Quadratmeter an. Im Süden reicht Gasperich, geprägt vom Standort Cloche d'Or und der Schule Vauban, von 7.500 bis 12.500 Euro, Cessange von 6.500 bis 10.500 Euro. Bonnevoie in der Nähe des Hauptbahnhofs und Hollerich, ein ehemaliges Industrieviertel im Umbau nahe der Autobahn A6, reichen beide von 6.500 bis 11.000 Euro.",
+          "Im Osten reicht Cents, 10 Minuten vom Flughafen entfernt, von 7.500 bis 12.500 Euro pro Quadratmeter, und Hamm, ein bewaldetes Viertel mit der St. George's International School, von 7.000 bis 11.500 Euro. Im Alzettetal unterhalb der Oberstadt bilden Grund (7.000 bis 13.500 Euro), Clausen (7.000 bis 13.000 Euro) und Pfaffenthal (6.500 bis 12.000 Euro) einen engen Markt mit wenigen Transaktionen und eigenwilligen Altbauten."
+        ]
+      },
+      {
+        "h2": "Welches Vorhaben in welchem Viertel",
+        "p": [
+          "Für Käufer lässt sich die Stadt nach mehreren Logiken lesen. Das historische Zentrum und die Talviertel sprechen alle an, die eine historische Immobilie suchen und ein knappes Angebot in Kauf nehmen. Belair, Limpertsberg, Merl, Cents oder Hamm passen vor allem zu Familien, die einen Hauptwohnsitz suchen, oft mit Blick auf die Nähe einer internationalen Schule. Kirchberg und Gasperich bündeln den Neubau, mit hohen Energieklassen und einer Mietnachfrage, die von den Büroarbeitsplätzen getragen wird.",
+          "Für Investoren eignen sich das Bahnhofsviertel und Bonnevoie für die Vermietung, Hollerich für Sanierungsprojekte. In jedem Fall wird die Rendite mit der gesetzlichen Obergrenze gerechnet: Die Jahresmiete darf 5 % des in die Wohnung investierten Kapitals nicht übersteigen, gemäß dem Gesetz vom 21. September 2006. Diese Größe gehört an den Anfang jeder Kaufentscheidung, die auf Vermietung zielt.",
+          "Wo Eigentümer selten verkaufen, wie in Limpertsberg, Merl oder Cents, kommen nur wenige Objekte auf den öffentlichen Markt. Ein Suchmandat öffnet dann den Zugang zu Objekten vor ihrer Veröffentlichung oder zu Objekten, die nie veröffentlicht werden."
+        ]
+      },
+      {
+        "h2": "Kaufen in der Hauptstadt: Nebenkosten und Förderungen",
+        "p": [
+          "Zum Kaufpreis kommen die Erwerbsnebenkosten hinzu: rund 6 % Registrierungsgebühren, 1 % Umschreibungsgebühr und rund 1 % Notarhonorar, insgesamt also etwa 8 % des Preises. Beim Neubau eines Hauptwohnsitzes kann die Mehrwertsteuer auf 3 % gesenkt werden, wobei der Vorteil auf 50.000 Euro begrenzt ist.",
+          "Der Bëllegen Akt ist eine Steuergutschrift auf die Registrierungsgebühren von höchstens 45.000 Euro pro Käufer seit dem 16. Juli 2026. Er gilt für einen Hauptwohnsitz mit einer Nutzungspflicht von zwei Jahren, vier Jahren beim Kauf vom Plan, ohne Altersgrenze und ohne Erstkäuferbedingung.",
+          "Die Rechner der Website für Kreditrahmen und Finanzierung liefern eine erste Einschätzung mit den Zinssätzen des luxemburgischen Marktes. Die endgültige Zusage gibt die Bank."
+        ]
+      },
+      {
+        "h2": "So arbeitet MAPA Property in Luxemburg-Stadt",
+        "p": [
+          "Für Verkäufer arbeitet die Agentur mit einem Exklusivmandat zu 3 % ohne MwSt. des Nettoverkaufspreises oder mit den anderen Formen: halbexklusiv zu 4 %, einfach zu 5 % und autonom zu 1 %, jeweils zuzüglich 17 % MwSt. In Vierteln, in denen Objekte selten über Anzeigen den Besitzer wechseln, wie Grund, Clausen oder Pfaffenthal, findet ein Teil der Verkäufe off-market statt, mit geprüften Käufern und nach einer Vertraulichkeitsvereinbarung.",
+          "Für Käufer kostet das Suchmandat in Luxemburg 3 % bis 5 % ohne MwSt. des Kaufpreises, mit einem Kostenvorschuss von 250 Euro ohne MwSt., der bei Kaufabschluss auf das Honorar angerechnet wird. Über die Warteliste erhalten Käufer neue Objekte außerdem 24 Stunden vor ihrer öffentlichen Veröffentlichung.",
+          "Bei der Vermietung beträgt die Vermittlungsgebühr eine Monatsmiete ohne MwSt., je zur Hälfte von Vermieter und Mieter getragen, und die Mietverwaltung kostet 6 % bis 8 % ohne MwSt. der Monatsmiete. Um ein konkretes Objekt einzuordnen, ist die Online-Bewertung kostenlos und stützt sich auf dieselben Daten des Observatoire de l'Habitat."
+        ]
+      }
+    ]
   }
 }
