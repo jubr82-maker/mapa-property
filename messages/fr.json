@@ -5715,7 +5715,8 @@
     "budget_confirm_no": "Annuler",
     "budget_confirm_needed": "Le budget Claude du mois est atteint : confirmez avant de traduire.",
     "stat_average": "Coût moyen d'une traduction",
-    "average_note": "Coût moyen calculé sur {count, plural, one {# traduction réelle} other {# traductions réelles}}."
+    "average_note": "Coût moyen calculé sur {count, plural, one {# traduction réelle} other {# traductions réelles}}.",
+    "spend_title": "Dépense Claude"
   },
   "admin_email_outage": {
     "banner": "Les e-mails du site ne partent plus depuis le {date}. Motif : {reason}",
@@ -5769,5 +5770,22 @@
     "lang_fr": "Français",
     "lang_en": "Anglais",
     "lang_de": "Allemand"
+  },
+  "admin_claude_spend": {
+    "not_ready": "Compteur indisponible : exécuter les fichiers SQL 40 et 44 dans Supabase.",
+    "remaining": "Budget du mois restant",
+    "remaining_hint": "sur un budget de {budget} par mois",
+    "today": "Dépense du jour",
+    "month": "Dépense du mois",
+    "col_usage": "Usage",
+    "col_today": "Aujourd'hui",
+    "col_month": "Ce mois",
+    "usage_elena": "Eléna",
+    "usage_traduction": "Traduction",
+    "usage_import": "Import d'annonces",
+    "usage_recherche": "Recherche intelligente",
+    "note": "Coût estimé à partir des jetons renvoyés par Claude. Le contenu des messages n'est jamais enregistré.",
+    "overuse_title": "Dépense Claude inhabituelle : {today} aujourd'hui, plus de {ratio} fois la moyenne",
+    "overuse_text": "Moyenne des {days} derniers jours : {average} par jour. Un e-mail est aussi envoyé. Vérifiez le détail par usage plus bas."
   }
 }

@@ -5,6 +5,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CLAUDE_MODEL, claudeCostUsd, remainingCreditUsd, usdToEur, type ClaudeModel } from "@/lib/claude/pricing";
 import { DEFAULT_MONTHLY_BUDGET_USD, averageTranslation } from "@/lib/claude/budget";
+import { overuseCheck, spendByUsage, OVERUSE_DAYS, type Overuse, type SpendSummary } from "@/lib/claude/spend";
 
 export type ClaudeUsageSummary = {
   ready: boolean;
@@ -20,6 +21,10 @@ export type ClaudeUsageSummary = {
   /** Cout moyen d'une traduction (toutes les traductions enregistrees). */
   avgTranslationUsd: number | null;
   translationCount: number;
+  /** Etape 0 : depense du jour et du mois par usage (Elena, traduction, import, recherche). */
+  byUsage: SpendSummary | null;
+  /** Etape 0 : depense du jour comparee a la moyenne des 7 jours precedents. */
+  overuse: Overuse | null;
 };
 
 const DEFAULT_BUDGET = { usd: DEFAULT_MONTHLY_BUDGET_USD, ready: false };
@@ -31,7 +36,7 @@ export function missingTable(error: { code?: string } | null | undefined): boole
   return !!error && (error.code === "42P01" || error.code === "PGRST205");
 }
 
-type Row = { created_at: string; cost_usd: number | string | null; request_id: string | null };
+type Row = { created_at: string; cost_usd: number | string | null; request_id: string | null; usage?: string | null };
 
 /** Totaux a partir des lignes d'appel (pur, teste). */
 export function summarize(rows: Row[], credit: { amountUsd: number; loadedOn: string } | null, now: Date, usdPerEur: number | null): ClaudeUsageSummary {
@@ -68,6 +73,8 @@ export function summarize(rows: Row[], credit: { amountUsd: number; loadedOn: st
     budget: DEFAULT_BUDGET,
     avgTranslationUsd: null,
     translationCount: 0,
+    byUsage: spendByUsage(rows, now),
+    overuse: overuseCheck(rows, now),
   };
 }
 
@@ -83,6 +90,8 @@ export const EMPTY_SUMMARY = (usdPerEur: number | null): ClaudeUsageSummary => (
   budget: DEFAULT_BUDGET,
   avgTranslationUsd: null,
   translationCount: 0,
+  byUsage: null,
+  overuse: null,
 });
 
 /** Budget mensuel enregistre (SQL 43) ; table absente : 200 $ par defaut. */
@@ -108,9 +117,10 @@ export async function loadClaudeUsage(supabase: SupabaseClient, usdPerEur: numbe
     const credit = c ? { amountUsd: Number(c.amount_usd) || 0, loadedOn: String(c.loaded_on).slice(0, 10) } : null;
     // Depuis le debut du mois (marge d'un jour pour le fuseau) ou depuis le
     // chargement du credit, le plus ancien des deux.
-    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 86_400_000);
+    // Etape 0 : au moins les 8 derniers jours (alerte de surconsommation).
+    const monthStart = new Date(Math.min(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 86_400_000, now.getTime() - (OVERUSE_DAYS + 1) * 86_400_000));
     const from = credit && new Date(`${credit.loadedOn}T00:00:00Z`).getTime() - 86_400_000 < monthStart.getTime() ? new Date(new Date(`${credit.loadedOn}T00:00:00Z`).getTime() - 86_400_000) : monthStart;
-    const rowsRes = await supabase.from("claude_usage").select("created_at, cost_usd, request_id").gte("created_at", from.toISOString()).order("created_at", { ascending: false }).limit(10000);
+    const rowsRes = await supabase.from("claude_usage").select("created_at, cost_usd, request_id, usage").gte("created_at", from.toISOString()).order("created_at", { ascending: false }).limit(10000);
     if (missingTable(rowsRes.error)) return EMPTY_SUMMARY(usdPerEur);
     if (rowsRes.error) {
       console.error("[claude/usage] lecture", { code: rowsRes.error.code });

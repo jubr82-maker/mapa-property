@@ -15,6 +15,7 @@ import { loadClaudeDeadlines } from "@/lib/claude/deadlines-store";
 import { loadEmailOutage } from "@/lib/email/outage-store";
 import { EmailOutageBanner, OutageRequestsCounter } from "@/components/admin/email/EmailOutagePanel";
 import { TestEmailButton } from "@/components/admin/email/TestEmailButton";
+import { ClaudeOveruseBanner, ClaudeSpendPanel } from "@/components/admin/ClaudeSpend";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,7 @@ export default async function AdminDashboardPage() {
       {/* Panne des e-mails (etape 0) : toujours en premier, independant de l'e-mail. */}
       <EmailOutageBanner state={emailOutage} />
       <OutageRequestsCounter state={emailOutage} />
+      <ClaudeOveruseBanner usage={claudeUsage} />
       <ClaudeAlerts alerts={alerts} usdPerEur={usdPerEur} />
       <PageHeader eyebrow={t("eyebrow")} title={t("dashboard_title")} intro={t("dashboard_intro", { date: formatDateTime(new Date()) })} />
 
@@ -67,6 +69,10 @@ export default async function AdminDashboardPage() {
             ))}
           </ul>
         )}
+      </Section>
+
+      <Section title={tc("spend_title")}>
+        <ClaudeSpendPanel usage={claudeUsage} />
       </Section>
 
       <Section title={t("email_test_title")}>

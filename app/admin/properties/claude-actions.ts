@@ -18,6 +18,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { claudeCostUsd, usdToEur } from "@/lib/claude/pricing";
 import { translateListing, type ClaudeErrorCode, type ListingTranslation } from "@/lib/claude/translate-listing";
 import { loadClaudeUsage, missingTable, recordClaudeCall, type ClaudeUsageSummary } from "@/lib/claude/usage";
+import { maybeSendOveruseAlert } from "@/lib/claude/overuse-alert";
 import { getUsdPerEur } from "@/lib/claude/usd-rate";
 import { blockingExpiry, isIsoDay } from "@/lib/claude/deadlines";
 import { loadClaudeDeadlines, saveApiKeyExpiry } from "@/lib/claude/deadlines-store";
@@ -90,6 +91,8 @@ export async function translateWithClaude(input: { title: string; description: s
   }
   const usage = await loadClaudeUsage(admin.supabase, usdPerEur);
   if (usd > 0) revalidatePath("/admin");
+  // Etape 0 : alerte de surconsommation (e-mail, au plus une fois par jour).
+  if (usd > 0) await maybeSendOveruseAlert();
 
   const failed = outcomes.find((o) => !o.call.ok || !o.translation);
   if (failed) {

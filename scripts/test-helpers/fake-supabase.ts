@@ -14,6 +14,8 @@ export type FakeDb = {
   /** Faux service exterieur (ex. API Claude) : reponse, ou undefined = refuse. */
   external?: (url: URL, init: RequestInit | undefined) => Response | Promise<Response> | undefined;
   externalCalls: { url: string; headers: Record<string, string>; body: string }[];
+  /** Cle unique par table (insertion en double refusee, code 23505). */
+  unique: Record<string, string>;
 };
 
 export const FAKE_SUPABASE_URL = "http://fake-supabase.test";
@@ -53,7 +55,7 @@ function matches(row: Row, key: string, expr: string): boolean {
 const RESERVED = new Set(["select", "order", "limit", "offset", "on_conflict", "columns"]);
 
 export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb {
-  const db: FakeDb = { tables: structuredClone(initial), missing: new Set(), rpc: {}, calls: [], blocked: [], externalCalls: [] };
+  const db: FakeDb = { tables: structuredClone(initial), missing: new Set(), rpc: {}, calls: [], blocked: [], externalCalls: [], unique: {} };
   let seq = 1000;
   process.env.NEXT_PUBLIC_SUPABASE_URL = FAKE_SUPABASE_URL;
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "fake-anon";
@@ -128,6 +130,8 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
           const hit = rows.find((x) => keys.every((k) => String(x[k]) === String(r[k])));
           if (hit) { Object.assign(hit, r); inserted.push({ ...hit }); continue; }
         }
+        const uk = db.unique[table];
+        if (uk && rows.some((x) => String(x[uk]) === String(r[uk]))) return json({ code: "23505", message: "duplicate key" }, 409);
         const row = { id: r.id ?? String(seq++), created_at: r.created_at ?? new Date().toISOString(), ...r };
         rows.push(row);
         inserted.push({ ...row });

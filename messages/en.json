@@ -5722,7 +5722,8 @@
     "budget_confirm_no": "Cancel",
     "budget_confirm_needed": "The Claude budget for the month is reached: confirm before translating.",
     "stat_average": "Average cost per translation",
-    "average_note": "Average cost based on {count, plural, one {# real translation} other {# real translations}}."
+    "average_note": "Average cost based on {count, plural, one {# real translation} other {# real translations}}.",
+    "spend_title": "Claude spending"
   },
   "admin_email_outage": {
     "banner": "Site e-mails have not been sent since {date}. Reason: {reason}",
@@ -5776,5 +5777,22 @@
     "lang_fr": "French",
     "lang_en": "English",
     "lang_de": "German"
+  },
+  "admin_claude_spend": {
+    "not_ready": "Counter unavailable: run SQL files 40 and 44 in Supabase.",
+    "remaining": "Budget left this month",
+    "remaining_hint": "out of a {budget} monthly budget",
+    "today": "Spent today",
+    "month": "Spent this month",
+    "col_usage": "Use",
+    "col_today": "Today",
+    "col_month": "This month",
+    "usage_elena": "Eléna",
+    "usage_traduction": "Translation",
+    "usage_import": "Listing import",
+    "usage_recherche": "Smart search",
+    "note": "Cost estimated from the tokens returned by Claude. Message content is never stored.",
+    "overuse_title": "Unusual Claude spending: {today} today, more than {ratio} times the average",
+    "overuse_text": "Average of the last {days} days: {average} per day. An e-mail is also sent. Check the detail per use below."
   }
 }

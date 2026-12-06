@@ -116,7 +116,7 @@ await test("le bandeau apparait (panne detectee) et le compteur se remplit", asy
   assert.ok(state.requests.every((r) => r.kind === "lead" && r.href.startsWith("/admin/leads/")));
 });
 await test("apres 'j'ai traite', le compteur repart de zero", async () => {
-  db.tables.admin_alert_acks = [{ key: "email_outage", acknowledged_at: new Date(Date.now() + 500).toISOString() }];
+  db.tables.admin_alerts = [{ key: "email_outage", acknowledged_at: new Date(Date.now() + 500).toISOString() }];
   const state = await loadEmailOutage(new Date(Date.now() + 1000), supabaseService());
   assert.equal(state.outage.active, true, "le bandeau reste tant que les e-mails ne partent pas");
   assert.equal(state.requests.length, 0);

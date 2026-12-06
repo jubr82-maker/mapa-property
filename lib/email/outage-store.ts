@@ -1,7 +1,7 @@
 // Lecture de la panne des e-mails pour l'admin (etape 0, dec. 2026).
 // Sources : email_log (journal des envois, SQL 06), demandes recues
 // (leads, estimation_requests, offmarket_requests, arcova_waitlist) et
-// admin_alert_acks (SQL 44 : "j'ai traite ces demandes"). Lecture seule,
+// admin_alerts (SQL 44 : "j'ai traite ces demandes"). Lecture seule,
 // cle de service, apres requireAdminPage(). Ne throw jamais : une table
 // absente donne simplement une liste vide.
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -87,7 +87,7 @@ export async function loadEmailOutage(now: Date = new Date(), db: SupabaseClient
   const windows = outageWindows(log, now);
   let ackedAt: string | null = null;
   try {
-    const { data } = await db.from("admin_alert_acks").select("acknowledged_at").eq("key", EMAIL_OUTAGE_ACK_KEY).maybeSingle();
+    const { data } = await db.from("admin_alerts").select("acknowledged_at").eq("key", EMAIL_OUTAGE_ACK_KEY).maybeSingle();
     ackedAt = (data as { acknowledged_at?: string } | null)?.acknowledged_at ?? null;
   } catch {
     ackedAt = null;

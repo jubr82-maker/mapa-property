@@ -37,7 +37,7 @@ export async function sendTestEmailAction(): Promise<TestEmailResult> {
 export async function acknowledgeOutageRequestsAction(): Promise<{ ok: boolean }> {
   const { user } = await assertAdminAction();
   const { error } = await supabaseService()
-    .from("admin_alert_acks")
+    .from("admin_alerts")
     .upsert({ key: EMAIL_OUTAGE_ACK_KEY, acknowledged_at: new Date().toISOString() }, { onConflict: "key" });
   if (error) {
     console.warn("[email-actions] accuse de traitement indisponible", { code: error.code });

@@ -9,6 +9,7 @@ import { recordClaudeCall } from "@/lib/claude/usage";
 import { getUsdPerEur } from "@/lib/claude/usd-rate";
 import type { ClaudeModel } from "@/lib/claude/pricing";
 import type { ClaudeUsage } from "@/lib/claude/client";
+import { maybeSendOveruseAlert } from "@/lib/claude/overuse-alert";
 
 /** Usages comptes separement sur l'accueil de l'admin. */
 export type ClaudeUsageKind = "elena" | "traduction" | "import" | "recherche";
@@ -26,6 +27,7 @@ export async function recordClaudeUsage(kind: ClaudeUsageKind, model: ClaudeMode
       propertyId: opts.propertyId ?? null,
       requestId: opts.requestId ?? randomUUID(),
     });
+    await maybeSendOveruseAlert();
   } catch {
     console.warn("[claude/record] enregistrement impossible");
   }
