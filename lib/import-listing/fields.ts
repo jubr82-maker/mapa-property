@@ -1,5 +1,5 @@
 // Import d'une annonce collee (nov. 2026). Module pur : consigne donnee a
-// Mistral (reconnaissance seulement, JSON, temperature 0) et CONTROLE de sa
+// Claude Haiku (reconnaissance seulement, JSON, temperature 0) et CONTROLE de sa
 // reponse contre le texte colle. Regle : rien n'est invente.
 //   - listes fermees (transaction, type, pays, classes energie) : valeur de
 //     la liste ET mot correspondant present dans le texte colle ;
@@ -9,7 +9,7 @@
 //     figurer tel quel dans le texte colle, sinon il est refuse ;
 //   - titre : present dans le texte colle ;
 //   - description : passage du texte colle (debut et fin reperes par
-//     Mistral, texte recopie depuis la source, jamais depuis Mistral) ;
+//     Claude, texte recopie depuis la source, jamais depuis Claude) ;
 //   - prestations : seulement si le mot figure dans le texte colle.
 // Ce qui n'est pas reconnu avec certitude reste vide et passe "a completer".
 import { LISTING_TYPES, ENERGY_CLASSES } from "@/lib/listing/families";
@@ -86,11 +86,11 @@ export type ImportValidation = {
   values: ImportedValues;
   filled: ImportField[];
   todo: ImportField[];
-  /** Valeurs proposees par Mistral et refusees (absentes du texte colle). */
+  /** Valeurs proposees par Claude et refusees (absentes du texte colle). */
   rejected: { field: string; value: string }[];
 };
 
-/** Texte envoye a Mistral : 15 000 caracteres au plus. */
+/** Texte envoye a Claude : 15 000 caracteres au plus. */
 export const SOURCE_MAX = 15000;
 
 // --- Consigne ----------------------------------------------------------------
@@ -174,7 +174,7 @@ function containsLoose(source: string, needle: string): boolean {
 
 /**
  * Passage de la description dans le texte colle, du debut a la fin donnes
- * par Mistral. Le texte rendu est celui de la SOURCE (lignes conservees).
+ * par Claude. Le texte rendu est celui de la SOURCE (lignes conservees).
  */
 export function sliceDescription(source: string, start: string | null, end: string | null): string | null {
   if (!start) return null;

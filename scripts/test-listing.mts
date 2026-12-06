@@ -448,10 +448,10 @@ test("messages : modeles des 3 langues complets, namespace hors navigateur publi
   const ns = readFileSync(join(root, "lib/i18n-client-messages.ts"), "utf8");
   assert.ok(ns.includes('"listing_model"'));
 });
-test("Mistral : consigne de redaction transmise a la traduction des annonces", () => {
-  const src = readFileSync(join(root, "app/admin/properties/translate-actions.ts"), "utf8");
-  assert.ok(src.includes('translateBatch(source, "EN", listingWritingPrompt("en"))') && src.includes('translateBatch(source, "DE", listingWritingPrompt("de"))'));
-  const tr = readFileSync(join(root, "lib/translate.ts"), "utf8");
+test("Claude : consigne de redaction transmise a la traduction des annonces (import, etape 0)", () => {
+  const src = readFileSync(join(root, "app/admin/properties/import-actions.ts"), "utf8");
+  assert.ok(src.includes('translateFields(source, "en", { extraRules: listingWritingPrompt("en") })') && src.includes('translateFields(source, "de", { extraRules: listingWritingPrompt("de") })'));
+  const tr = readFileSync(join(root, "lib/claude/translate-fields.ts"), "utf8");
   assert.ok(tr.includes("${extraRules}"));
 });
 test("SQL 17 : colonne, table, RLS admin seulement", () => {
@@ -518,7 +518,7 @@ test("trois adjectifs a la suite : regle supprimee (ecriture naturelle permise)"
   clean("Un cadre de vie spacieux, lumineux et chaleureux.");
   clean("A bright, spacious and welcoming home.", "en");
   clean("Eine helle, geräumige und moderne Wohnung.", "de");
-  assert.ok(!readFileSync(join(root, "lib/listing/writing-rules.ts"), "utf8").includes("three adjectives"), "consigne Mistral sans la regle");
+  assert.ok(!readFileSync(join(root, "lib/listing/writing-rules.ts"), "utf8").includes("three adjectives"), "consigne de traduction sans la regle");
 });
 test("typographie francaise : apostrophes, espaces, montants, surfaces", () => {
   has("L'entrée et l’escalier", "apostrophes");

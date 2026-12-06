@@ -36,11 +36,11 @@ export type ClaudeTranslateResult =
       saved: boolean;
       usage: ClaudeUsageSummary;
     }
-  | { ok: false; error: string; code?: ClaudeErrorCode | "empty" | "too_long" | "rate_local" | "key_expired" | "credit_expired" | "budget_confirm"; offerMistral: boolean; usage?: ClaudeUsageSummary; costUsd?: number };
+  | { ok: false; error: string; code?: ClaudeErrorCode | "empty" | "too_long" | "rate_local" | "key_expired" | "credit_expired" | "budget_confirm"; usage?: ClaudeUsageSummary; costUsd?: number };
 
 export async function translateWithClaude(input: { title: string; description: string; short: string; propertyId?: string | null; confirmOverBudget?: boolean }): Promise<ClaudeTranslateResult> {
   const admin = await requireAdmin();
-  if (!admin.ok) return { ...(await sessionFailure()), offerMistral: false };
+  if (!admin.ok) return { ...(await sessionFailure()) };
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_claude" });
 
   const source = {
@@ -48,30 +48,30 @@ export async function translateWithClaude(input: { title: string; description: s
     description: String(input?.description ?? "").trim(),
     short: String(input?.short ?? "").trim(),
   };
-  if (!source.title && !source.description && !source.short) return { ok: false, error: t("err_empty"), code: "empty", offerMistral: false };
+  if (!source.title && !source.description && !source.short) return { ok: false, error: t("err_empty"), code: "empty" };
   if (source.title.length > LIMITS.title || source.description.length > LIMITS.description || source.short.length > LIMITS.short) {
-    return { ok: false, error: t("err_too_long"), code: "too_long", offerMistral: false };
+    return { ok: false, error: t("err_too_long"), code: "too_long" };
   }
-  // Cle absente : aucun appel, message clair et Mistral propose.
+  // Cle absente : aucun appel, message clair.
   const apiKey = process.env.ANTHROPIC_API_KEY ?? "";
-  if (!apiKey.trim()) return { ok: false, error: t("err_no_key"), code: "no_key", offerMistral: true };
+  if (!apiKey.trim()) return { ok: false, error: t("err_no_key"), code: "no_key" };
 
   // Cle ou credit expire (dates saisies dans le tableau de bord) : aucun
   // appel, message clair au lieu de l'erreur technique de Claude.
   const expired = blockingExpiry(await loadClaudeDeadlines(admin.supabase), new Date());
   if (expired) {
-    return { ok: false, error: t(`err_${expired.kind}_expired`, { date: formatDateOnly(expired.date) }), code: `${expired.kind}_expired`, offerMistral: true };
+    return { ok: false, error: t(`err_${expired.kind}_expired`, { date: formatDateOnly(expired.date) }), code: `${expired.kind}_expired` };
   }
 
   // Budget du mois atteint (nov. 2026) : aucun appel sans confirmation de
   // Julien (le bouton la demande avant ; ce controle couvre un ecran perime).
   const before = await loadClaudeUsage(admin.supabase, null);
   if (before.ready && budgetLevel(before.monthUsd, before.budget.usd) === "over" && input?.confirmOverBudget !== true) {
-    return { ok: false, error: t("budget_confirm_needed"), code: "budget_confirm", offerMistral: false };
+    return { ok: false, error: t("budget_confirm_needed"), code: "budget_confirm" };
   }
 
   const limit = actionRateLimit(`claude-translate:${admin.user.id}`, 6, 10 * 60_000);
-  if (!limit.ok) return { ok: false, error: t("err_rate_local", { seconds: limit.retryInSeconds }), code: "rate_local", offerMistral: true };
+  if (!limit.ok) return { ok: false, error: t("err_rate_local", { seconds: limit.retryInSeconds }), code: "rate_local" };
 
   const propertyId = typeof input?.propertyId === "string" && UUID_RE.test(input.propertyId) ? input.propertyId : null;
   const usdPerEur = await getUsdPerEur();
@@ -97,7 +97,7 @@ export async function translateWithClaude(input: { title: string; description: s
     const status = failed.call.ok ? undefined : failed.call.status;
     console.error("[admin/claude] traduction", { code, status });
     // Appels factures malgre l'erreur : cout affiche avec le message.
-    return { ok: false, error: t(`err_${code}`, { status: status ?? 0 }), code, offerMistral: true, usage, costUsd: usd };
+    return { ok: false, error: t(`err_${code}`, { status: status ?? 0 }), code, usage, costUsd: usd };
   }
   const en = outcomes.find((o) => o.lang === "en")?.translation as ListingTranslation;
   const de = outcomes.find((o) => o.lang === "de")?.translation as ListingTranslation;

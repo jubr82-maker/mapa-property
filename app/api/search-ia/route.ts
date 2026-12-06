@@ -3,14 +3,16 @@ import { rateLimit } from "@/lib/rate-limit";
 import { fetchAllPropertiesWithCover } from "@/lib/data";
 import { foreignCityPlaces } from "@/lib/search/places";
 import { parseQuery } from "@/lib/search/parse-query";
-import { mistralFallback } from "@/lib/search/mistral-fallback";
+import { claudeSearchFallback } from "@/lib/search/claude-fallback";
+import { recordClaudeUsage } from "@/lib/claude/record";
+import { CLAUDE_FAST_MODEL } from "@/lib/claude/pricing";
 import { paramsFromParsed } from "@/lib/search/url";
 
 // Recherche en texte libre (nov. 2026), entierement remplacee : analyse
 // COTE SERVEUR par l'analyseur unique (lib/search/parse-query.ts) sur le
-// referentiel officiel des lieux (lib/search/places.ts) ; Mistral seulement
-// en dernier recours, si rien d'utile n'est reconnu (lib/search/mistral-
-// fallback.ts, valeurs revérifiées). Renvoie l'adresse de la liste des
+// referentiel officiel des lieux (lib/search/places.ts) ; Claude Haiku
+// seulement en dernier recours, si rien d'utile n'est reconnu, texte masque
+// (lib/search/claude-fallback.ts, valeurs reverifiees ; etape 0, dec. 2026). Renvoie l'adresse de la liste des
 // biens (sans la langue) qui applique les regles d'affichage
 // (lib/search/engine.ts) ; "off-market" renvoie vers sa page.
 export async function POST(req: Request) {
@@ -24,12 +26,13 @@ export async function POST(req: Request) {
 
   const extra = foreignCityPlaces(await fetchAllPropertiesWithCover());
   let parsed = parseQuery(query, extra);
-  let engine: "parser" | "mistral" | "none" = parsed.understood ? "parser" : "none";
+  let engine: "parser" | "claude" | "none" = parsed.understood ? "parser" : "none";
   if (!parsed.understood) {
-    const fromMistral = await mistralFallback(query, extra);
-    if (fromMistral) {
-      parsed = fromMistral;
-      engine = "mistral";
+    const fromClaude = await claudeSearchFallback(query, extra);
+    await recordClaudeUsage("recherche", CLAUDE_FAST_MODEL, fromClaude.usage);
+    if (fromClaude.parsed) {
+      parsed = fromClaude.parsed;
+      engine = "claude";
     }
   }
   if (parsed.offmarket) return NextResponse.json({ url: "/off-market", understood: true, engine });

@@ -7,7 +7,8 @@
 // sont deja remplis, confirmation AVANT l'appel. Apres : cout reel. Les
 // textes sont places dans la fiche pour relecture ; rien n'est enregistre
 // avant que Julien enregistre. Cle absente ou credit epuise : une phrase
-// claire et "Traduire avec Mistral (gratuit)".
+// claire. Etape 0 (dec. 2026) : le bouton Mistral est retire, Claude est le
+// seul outil de traduction.
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { estimateTranslationUsd } from "@/lib/claude/pricing";
@@ -25,7 +26,6 @@ export function ClaudeTranslateButton({
   usage: initialUsage,
   propertyId,
   onTranslated,
-  onMistral,
 }: {
   source: { title: string; description: string; short: string };
   /** Champs anglais et allemands deja remplis (confirmation avant l'appel). */
@@ -33,12 +33,11 @@ export function ClaudeTranslateButton({
   usage: ClaudeUsageSummary;
   propertyId: string;
   onTranslated: (en: ListingTranslation, de: ListingTranslation) => number;
-  onMistral: () => void;
 }) {
   const t = useTranslations("admin_claude");
   const [usage, setUsage] = useState(initialUsage);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string; mistral?: boolean } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const money = useMoney(usage.usdPerEur);
   const empty = !source.title.trim() && !source.description.trim() && !source.short.trim();
   const estimate = estimateTranslationUsd([source.title, source.description, source.short]);
@@ -59,12 +58,12 @@ export function ClaudeTranslateButton({
       const r = await translateWithClaude({ ...source, propertyId, confirmOverBudget });
       if (r.usage) setUsage(r.usage);
       if (!r.ok && r.code === "budget_confirm") return setAskBudget(true);
-      if (!r.ok) return setMsg({ ok: false, text: r.costUsd ? `${r.error} ${t("cost_spent", { cost: money(r.costUsd) })}` : r.error, mistral: r.offerMistral });
+      if (!r.ok) return setMsg({ ok: false, text: r.costUsd ? `${r.error} ${t("cost_spent", { cost: money(r.costUsd) })}` : r.error });
       const applied = onTranslated(r.en, r.de);
       const cost = money(r.cost.usd);
       setMsg({ ok: true, text: [t("done", { count: applied, cost }), r.saved ? "" : t("not_saved_counter")].filter(Boolean).join(" ") });
     } catch {
-      setMsg({ ok: false, text: t("err_network"), mistral: true });
+      setMsg({ ok: false, text: t("err_network") });
     } finally {
       setBusy(false);
     }
@@ -114,11 +113,6 @@ export function ClaudeTranslateButton({
       {msg && (
         <div role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-emerald-800" : "text-red-700"}`}>
           <span>{msg.text}</span>
-          {msg.mistral && (
-            <button type="button" onClick={onMistral} className="ml-2 underline underline-offset-2">
-              {t("use_mistral")}
-            </button>
-          )}
         </div>
       )}
       <ClaudeUsageLine usage={usage} />

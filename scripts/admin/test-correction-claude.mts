@@ -198,7 +198,7 @@ function fakeFetch(reply: (body: Record<string, unknown>) => { status: number; j
 }
 const SOURCE = { title: "Maison à Grass", description: "<p>Jardin sans vis-à-vis.</p><p>- Cave<br>- Garage</p>", short: "Belle maison." };
 
-await check("3a. cle absente : aucun appel, code no_key ; l'action propose Mistral", async () => {
+await check("3a. cle absente : aucun appel, code no_key, message clair (Mistral retire, etape 0)", async () => {
   const { calls, fetcher } = fakeFetch(() => ({ status: 200, json: {} }));
   const r = await callClaude({ system: "s", user: "u", maxTokens: 10 }, { apiKey: "", fetcher });
   assert.equal(r.ok, false);
@@ -207,17 +207,18 @@ await check("3a. cle absente : aucun appel, code no_key ; l'action propose Mistr
   assert.ok(out.every((o) => !o.call.ok && o.call.code === "no_key"));
   assert.equal(calls.length, 0);
   const action = read("app/admin/properties/claude-actions.ts");
-  assert.ok(/if \(!apiKey\.trim\(\)\) return \{ ok: false, error: t\("err_no_key"\), code: "no_key", offerMistral: true \}/.test(action));
+  assert.ok(/if \(!apiKey\.trim\(\)\) return \{ ok: false, error: t\("err_no_key"\), code: "no_key" \}/.test(action));
+  assert.ok(!/mistral/i.test(action));
 });
 
-await check("3b. credit epuise : code credit, message clair, Mistral propose", async () => {
+await check("3b. credit epuise : code credit, message clair, plus de bouton Mistral", async () => {
   const { fetcher } = fakeFetch(() => ({ status: 400, json: { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } } }));
   const r = await callClaude({ system: "s", user: "u", maxTokens: 10 }, { apiKey: "k", fetcher });
   assert.equal(!r.ok && r.code, "credit");
   const fr = JSON.parse(read("messages/fr.json")).admin_claude;
-  assert.ok(/épuisé/.test(fr.err_credit) && fr.use_mistral === "Traduire avec Mistral (gratuit)");
+  assert.ok(/épuisé/.test(fr.err_credit) && fr.use_mistral === undefined);
   const btn = read("components/admin/ClaudeTranslateButton.tsx");
-  assert.ok(/msg\.mistral &&/.test(btn) && /onClick=\{onMistral\}/.test(btn));
+  assert.ok(!/onMistral|msg\.mistral/.test(btn));
 });
 
 await check("3c. requete : en-tetes fixes seulement, modele unique, pas de temperature, prompt sans nom", async () => {
@@ -273,10 +274,10 @@ await check("3e. aucun appel Claude sans clic : seule l'action du bouton appelle
   assert.ok(handler.includes("focus(") && !/run\(/.test(handler), handler);
   const banner = read("components/admin/ImportSummaryBanner.tsx");
   assert.ok(/onClick=\{\(\) => window\.dispatchEvent\(new Event\(CLAUDE_TRANSLATE_EVENT\)\)\}/.test(banner));
-  // Import et enregistrement : jamais Claude.
-  for (const f of ["app/admin/properties/import-actions.ts", "app/admin/properties/actions.ts", "app/admin/properties/translate-actions.ts", "lib/translate.ts"]) {
-    assert.ok(!/claude/i.test(read(f).replace(/\/\/.*$/gm, "")), f);
-  }
+  // Enregistrement d'un bien : jamais Claude. Import (etape 0) : Claude,
+  // seulement sur le clic « Remplir l'annonce » (action importListing).
+  assert.ok(!/claude/i.test(read("app/admin/properties/actions.ts").replace(/\/\/.*$/gm, "")));
+  assert.ok(/callClaudeMessages\(/.test(read("app/admin/properties/import-actions.ts")));
   // Confirmation AVANT l'appel si des champs sont remplis.
   assert.ok(btn.indexOf("window.confirm") < btn.indexOf("await translateWithClaude"));
 });
@@ -296,9 +297,10 @@ await check("4a. type, transaction ou pays non reconnu : choix demande, aucun en
   assert.deepEqual(missingRequired({ property_type: "villa", transaction: "location", country: "FR" }), []);
   const src = read("app/admin/properties/import-actions.ts");
   const need = src.indexOf("if (needs.length) return");
-  assert.ok(need > 0 && need < src.indexOf('.from("properties").insert') && need < src.indexOf("translateBatch(source"), "le choix doit preceder traduction et enregistrement");
+  assert.ok(need > 0 && need < src.indexOf('.from("properties").insert') && need < src.indexOf("translateFields(source"), "le choix doit preceder traduction et enregistrement");
   assert.ok(!/transaction: "sale" \}/.test(src) && !/country: "LU" \}/.test(src), "valeur par defaut encore enregistree");
-  assert.ok(!/claude/i.test(src.replace(/\/\/.*$/gm, "")));
+  // Etape 0 : lecture par Claude Haiku, traduction par Claude Sonnet, Mistral retire.
+  assert.ok(!/mistral/i.test(src.replace(/\/\/.*$/gm, "")));
   const ui = read("components/admin/ListingImporter.tsx");
   assert.ok(/import_choose_type/.test(ui) && /IMPORT_TYPES/.test(ui) && /choices \}\)/.test(ui));
 });
@@ -306,7 +308,7 @@ await check("4a. type, transaction ou pays non reconnu : choix demande, aucun en
 // --- 5. Textes de l'ecran -----------------------------------------------------------------
 await check("5. textes fr, en, de presents, sans tiret long ni moyen", () => {
   const keys: Record<string, string[]> = {
-    admin_claude: ["button", "estimate", "confirm_overwrite", "done", "use_mistral", "err_no_key", "err_credit", "not_ready", "panel_title", "stat_remaining", "credit_amount", "line_remaining", "console_link"],
+    admin_claude: ["button", "estimate", "confirm_overwrite", "done", "err_no_key", "err_credit", "not_ready", "panel_title", "stat_remaining", "credit_amount", "line_remaining", "console_link"],
     admin_listing: ["fix_count", "fix_before", "fix_after", "content_title", "content_item", "content_apply", "content_apply_all", "chk_blocked_content", "chk_blocked_content_screen", "chk_template_blocked_content", "chk_live_autofix"],
     admin_properties: ["import_choose_type", "import_choose_required", "import_choose_then", "import_need_choices"],
   };

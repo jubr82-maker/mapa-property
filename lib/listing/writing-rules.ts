@@ -1,6 +1,6 @@
 // Regles de redaction des annonces (oct. 2026), une seule source pour :
 // le controle qui bloque l'enregistrement (lib/listing/writing-check.ts),
-// la consigne donnee a Mistral pour la traduction des annonces
+// la consigne donnee a Claude pour la traduction des annonces
 // (lib/translate.ts) et la liste affichee dans l'admin.
 //
 // Francais : liste fixee par Julien. Anglais et allemand : listes
@@ -162,7 +162,7 @@ export const BARE_VERB_REPLACEMENTS: Record<ListingLang, Record<string, string>>
 /** Sigles autorises en capitales dans un titre. */
 export const ALLOWED_CAPS = ["MAPA", "PAG", "PAP", "TVA", "RDC", "LU", "CPE", "WC", "HAB", "MIX", "BEP", "ZAE"];
 
-/** Consigne ajoutee a la traduction des annonces (Mistral). */
+/** Consigne ajoutee a la traduction des annonces (Claude). */
 export function listingWritingPrompt(target: ListingLang): string {
   const list = FORBIDDEN_PHRASES[target].map((p) => `"${p.replace(/\*$/, "")}"`).join(", ");
   const bare = BARE_VERBS[target].map((p) => `"${p}"`).join(", ");

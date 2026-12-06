@@ -4,13 +4,13 @@
 // annonce Apimo ou immotop (Cmd+A, Cmd+C, Cmd+V) : cette action
 //   1. extrait le texte et les adresses d'images du SEUL contenu colle
 //      (aucune page n'est jamais chargee par le site) ;
-//   2. fait reconnaitre les champs par Mistral (lib/mistral.ts, JSON,
-//      temperature 0), puis CONTROLE chaque valeur contre le texte colle
+//   2. fait reconnaitre les champs par Claude (claude-haiku-5-5, etape 0,
+//      dec. 2026 ; Mistral retire), JSON, puis CONTROLE chaque valeur contre le texte colle
 //      (lib/import-listing/fields.ts) : rien d'invente, le reste "a completer" ;
 //   3. applique les seules corrections mecaniques des regles de redaction et
 //      signale les formules interdites sans les remplacer ;
-//   4. traduit titre et description en anglais et en allemand (traduction
-//      existante de l'admin, lib/translate.ts) ;
+//   4. traduit titre et description en anglais et en allemand (Claude,
+//      claude-sonnet-5-5, lib/claude/translate-fields.ts) ;
 //   5. enregistre le bien en BROUILLON (jamais publie).
 // Les photos sont envoyees ensuite, une par une (importPastedPhoto,
 // uploadPropertyPhoto), chacune dans un appel court : l'import reste loin de
@@ -21,8 +21,10 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { dbFailure, sessionFailure } from "@/lib/admin/action-result";
 import { actionRateLimit } from "@/lib/admin/action-rate-limit";
 import { ADMIN_LOCALE } from "@/lib/datetime";
-import { mistralJson } from "@/lib/mistral";
-import { translateBatch } from "@/lib/translate";
+import { callClaudeMessages, parseJsonObject } from "@/lib/claude/client";
+import { translateFields } from "@/lib/claude/translate-fields";
+import { recordClaudeUsage } from "@/lib/claude/record";
+import { CLAUDE_FAST_MODEL, CLAUDE_MODEL } from "@/lib/claude/pricing";
 import { listingWritingPrompt } from "@/lib/listing/writing-rules";
 import { emptyListingData, sanitizeListingData, type ListingLang } from "@/lib/listing/listing-data";
 import { htmlToText } from "@/lib/listing/template-engine";
@@ -92,7 +94,16 @@ export async function importListing(input: { html?: string; text?: string; textE
   if (pasted.text.replace(/\s+/g, " ").trim().length < 40) return { ok: false, error: t("import_err_empty") };
 
   // 2. Reconnaissance puis controle contre le texte colle.
-  const raw = await mistralJson(extractionMessages(pasted.text), 1500, { timeoutMs: 60000 });
+  // Une seule lecture par Claude Haiku ; le texte colle de l'annonce
+  // (aucune donnee de client) est le seul contenu envoye.
+  const [sys, usr] = extractionMessages(pasted.text);
+  const call = await callClaudeMessages(
+    { model: CLAUDE_FAST_MODEL, system: sys.content, messages: [{ role: "user", content: usr.content }], maxTokens: 1500, effort: "low", noThinking: true, timeoutMs: 60_000 },
+    { apiKey: process.env.ANTHROPIC_API_KEY ?? "" },
+  );
+  await recordClaudeUsage("import", CLAUDE_FAST_MODEL, call.usage);
+  if (!call.ok) console.warn("[admin/import] lecture Claude indisponible", { code: call.code });
+  const raw = call.ok ? parseJsonObject(call.text) : null;
   const checked = validateExtraction(raw, pasted.text, { luPlaces: LU_PLACES });
   // Colonnes obligatoires (type de bien, transaction, pays) : choisies dans
   // la zone d'import si l'annonce ne permet pas de les reconnaitre. Sans
@@ -129,7 +140,13 @@ export async function importListing(input: { html?: string; text?: string; textE
   if (titleFr || descriptionFr) {
     try {
       const source = { title: titleFr ?? "", description: descriptionFr ?? "" };
-      [en, de] = await Promise.all([translateBatch(source, "EN", listingWritingPrompt("en")), translateBatch(source, "DE", listingWritingPrompt("de"))]);
+      const [enR, deR] = await Promise.all([
+        translateFields(source, "en", { extraRules: listingWritingPrompt("en") }),
+        translateFields(source, "de", { extraRules: listingWritingPrompt("de") }),
+      ]);
+      await Promise.all([recordClaudeUsage("import", CLAUDE_MODEL, enR.usage), recordClaudeUsage("import", CLAUDE_MODEL, deR.usage)]);
+      if (!enR.ok || !deR.ok) throw new Error("claude_translation_failed");
+      [en, de] = [enR.values, deR.values];
       translated = true;
     } catch (e) {
       console.error("[admin/import] traduction echouee", { message: e instanceof Error ? e.message.slice(0, 120) : "unknown" });

@@ -1,5 +1,5 @@
 // Base de connaissance MAPA Property pour le chatbot Eléna.
-// Injectée dans le prompt système avant chaque appel à Mistral.
+// Contexte de page (accueil, fiche, off-market) pour les messages d'accueil.
 // RÈGLE ABSOLUE : Eléna ne cite QUE des informations vérifiées dans le site.
 // Toutes les valeurs ici sont sourcées depuis :
 //   - lib/legal/honoraires.ts (barèmes officiels, lu directement, jamais recopié)

@@ -258,7 +258,7 @@ export async function POST(req: Request) {
 
   // Audit oct. 2026 (OWASP ASVS 5.1.3, 11.1.4) : seuls les roles user et
   // assistant (jamais system, reserve au serveur), les 20 derniers
-  // messages, 2000 caracteres chacun : cout Mistral par appel borne.
+  // messages, 2000 caracteres chacun : cout par appel borne.
   // Nombre de messages du visiteur dans toute la conversation (avant la
   // coupe aux 20 derniers), pour la limite de 20 messages (etape 0).
   const userMessageCount = (Array.isArray(body.messages) ? body.messages : []).filter((m) => m && m.role === "user").length;
@@ -302,12 +302,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ reply, intent: null, button: { href: `/${locale}/contact`, label: tl("limit_contact_button") }, properties: null, offerContact: false, contactDetected: null });
   }
 
-  // Nov. 2026 : Elena sans aucune liberte (lib/elena/respond.ts). Sujets
-  // verrouilles d'abord (inchanges), puis recherche de biens (analyseur et
-  // regles du site), puis reconnaissance de l'entree (Mistral : identifiant
-  // seulement), sinon l'entree par defaut et la prise de contact. La reponse
-  // affichee est TOUJOURS le texte exact d'une entree validee (table faqs,
-  // page 'elena', ou lib/elena/elena-qa.json), jamais un texte du modele.
+  // Elena (lib/elena/respond.ts) : sujets verrouilles, recherche de biens
+  // (analyseur et regles du site), hors sujet, question reconnue par regles
+  // simples (texte exact d'une entree validee), puis Claude sur le seul
+  // contenu valide, controle par le code (etape 0, dec. 2026), sinon
+  // l'entree par defaut et la prise de contact.
   const tBanner = await getTranslations({ locale, namespace: "status_banner" });
   const tChat = await getTranslations({ locale, namespace: "chatbot" });
   const [{ entries }, properties] = await Promise.all([loadElenaEntries(), fetchAllPropertiesWithCover()]);

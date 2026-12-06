@@ -166,7 +166,7 @@ export async function elenaRespond<P extends ElenaProperty>(text: string, locale
 
   // Hors sujet (nov. 2026) : une question sans rapport avec l'immobilier
   // (meteo, sport, recette...) recoit l'entree prevue, reconnue par ses
-  // formulations, sans attendre Mistral.
+  // formulations, sans appel a Claude.
   const off = offTopicEntry(deps.entries);
   if (isOffTopic(text, off)) return { reply: off.answer[l], button: buttonOf(off, l), properties: null, entryId: off.id, engine: "qa", offerContact: false };
 

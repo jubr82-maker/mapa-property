@@ -254,21 +254,21 @@ for (const f of publicWrites) {
   if (f === "app/api/chatbot/route.ts") {
     // Conception documentee : les messages ordinaires ne creent ni lead ni
     // e-mail ; Turnstile est exige a la creation du lead (handleConsent).
-    // Le cout Mistral est borne par limite par IP, plafond quotidien,
-    // messages bornes et max_tokens.
+    // Le cout de Claude est borne par limite par visiteur, plafond quotidien
+    // (40 messages, 3 dollars), messages bornes et max_tokens (etape 0).
     const consent = localFunction(src, "handleConsent") ?? "";
     const c = firstIndex(consent, /verifyTurnstile\(|verifyCaptchaIfConfigured\(/);
     const w = firstIndex(consent, WRITE);
     check(`${f} : Turnstile avant creation du lead`, c >= 0 && (w < 0 || c < w));
     const post = exportedFunctions(src).find((x) => x.name === "POST")?.body ?? "";
-    // Nov. 2026 : Mistral n'est plus appele directement par la route ; il ne
-    // sert qu'a reconnaitre l'entree, via elenaRespond (lib/elena/respond.ts,
-    // lib/elena/recognize.ts, lib/mistral.ts). Memes garanties : plafond et
-    // messages bornes AVANT cet appel, reponse du modele bornee (max_tokens).
-    const call = firstIndex(post, /elenaRespond(<[^>]*>)?\(|callMistral\(/);
-    check(`${f} : plafond quotidien verifie avant l'appel Mistral`, firstIndex(post, /checkDailyLimit\(/) >= 0 && firstIndex(post, /checkDailyLimit\(/) < call);
-    check(`${f} : messages bornes (roles, nombre, longueur) avant l'appel Mistral`, firstIndex(post, /CHATBOT_MAX_MESSAGES/) >= 0 && firstIndex(post, /CHATBOT_MAX_MESSAGES/) < call && /m\.role === "user" \|\| m\.role === "assistant"/.test(post));
-    check(`${f} : reponse Mistral bornee (max_tokens)`, /max_tokens:\s*\d+/.test(src) || (/from "@\/lib\/elena\/recognize"/.test(src) && /max_tokens: maxTokens/.test(read("lib/mistral.ts")) && /mistralJson\([\s\S]*?\n\s*30,\n\s*\)/.test(read("lib/elena/recognize.ts"))));
+    // Etape 0 (dec. 2026) : Claude (claude-haiku-5-5) est appele via
+    // elenaRespond -> generate -> askClaude (lib/elena/claude-answer.ts).
+    // Memes garanties : plafond et messages bornes AVANT cet appel, reponse
+    // du modele bornee (max_tokens), plafond de 3 dollars par jour.
+    const call = firstIndex(post, /elenaRespond(<[^>]*>)?\(/);
+    check(`${f} : plafond quotidien verifie avant l'appel Claude`, firstIndex(post, /checkDailyLimit\(/) >= 0 && firstIndex(post, /checkDailyLimit\(/) < call);
+    check(`${f} : messages bornes (roles, nombre, longueur) avant l'appel Claude`, firstIndex(post, /CHATBOT_MAX_MESSAGES/) >= 0 && firstIndex(post, /CHATBOT_MAX_MESSAGES/) < call && /m\.role === "user" \|\| m\.role === "assistant"/.test(post));
+    check(`${f} : reponse Claude bornee (max_tokens) et plafond en dollars`, /maxTokens: 700/.test(read("lib/elena/claude-answer.ts")) && /overDailyBudget\(/.test(post));
     continue;
   }
   const post = postHandlerBody(src);

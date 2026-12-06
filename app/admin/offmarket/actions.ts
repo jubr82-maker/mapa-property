@@ -14,7 +14,10 @@ import {
   type PropertyType,
   type RequestStatus,
 } from "@/lib/admin/offmarket";
-import { translateBatch } from "@/lib/translate";
+// Etape 0 (dec. 2026) : traduction par Claude (claude-sonnet-5-5), Mistral retire.
+import { translateFields } from "@/lib/claude/translate-fields";
+import { recordClaudeUsage } from "@/lib/claude/record";
+import { CLAUDE_MODEL } from "@/lib/claude/pricing";
 import { formatPrice as formatPriceShared, parseDecimalInput } from "@/lib/format/numbers";
 import { assertAdminAction } from "@/lib/admin/require-admin";
 import { getTranslations } from "next-intl/server";
@@ -133,8 +136,8 @@ async function updateWithRetry(
 
 // Auto-traduction des champs FR -> EN + DE au save.
 // Lecture des champs FR depuis le payload (title, description, short_pitch),
-// appel Mistral en parallele (2 langues), ajout des 6 colonnes _en/_de dans
-// le payload. Si Mistral fail : console.warn + payload non modifie -> les
+// appel Claude en parallele (2 langues), ajout des 6 colonnes _en/_de dans
+// le payload. Si Claude echoue : console.warn + payload non modifie -> les
 // anciennes valeurs EN/DE en DB sont preservees (updateWithRetry ne touche
 // pas ce qui n'est pas dans le payload). Jamais bloquant pour le save FR.
 //
@@ -154,7 +157,7 @@ async function attachI18nTranslations(
     fr.short_pitch = payload.short_pitch;
   }
 
-  // Sprint UI-I18N : highlights traduits par item via translateBatch.
+  // Sprint UI-I18N : highlights traduits par item via translateFields.
   // Encodage via cles hl_0, hl_1, ..., hl_N pour preserver l'ordre.
   // Si highlights est array non vide, on enrichit fr avec ces cles.
   const hlSource =
@@ -172,10 +175,11 @@ async function attachI18nTranslations(
   if (Object.keys(fr).length === 0) return;
 
   try {
-    const [en, de] = await Promise.all([
-      translateBatch(fr, "EN"),
-      translateBatch(fr, "DE"),
-    ]);
+    const [enR, deR] = await Promise.all([translateFields(fr, "en"), translateFields(fr, "de")]);
+    await Promise.all([recordClaudeUsage("traduction", CLAUDE_MODEL, enR.usage), recordClaudeUsage("traduction", CLAUDE_MODEL, deR.usage)]);
+    if (!enR.ok || !deR.ok) throw new Error(`claude_${!enR.ok ? enR.code : (deR as { code: string }).code}`);
+    const en = enR.values;
+    const de = deR.values;
     for (const key of Object.keys(fr)) {
       // Cles hl_<i> : on reconstruit l'array highlights_<lang> au passage.
       if (key.startsWith("hl_")) continue;
@@ -197,7 +201,7 @@ async function attachI18nTranslations(
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.warn(
-      `[translate] Mistral failed for offmarket: ${msg}; keeping previous EN/DE values in DB.`,
+      `[translate] Claude failed for offmarket: ${msg.slice(0, 60)}; keeping previous EN/DE values in DB.`,
     );
     // Pas de modification du payload : les colonnes _en/_de NE sont PAS
     // ajoutees -> updateWithRetry ne les touchera pas, les valeurs DB
@@ -532,7 +536,7 @@ export async function createOffmarket(formData: FormData): Promise<ActionResult>
 
   Object.assign(payload, parseCompositionFromFormData(formData));
 
-  // Sprint I18N-Mistral : auto-traduction des champs FR vers EN+DE
+  // Sprint I18N (Claude depuis dec. 2026) : auto-traduction des champs FR vers EN+DE
   // avant l'INSERT. Idempotent et tolerant (cf. attachI18nTranslations).
   await attachI18nTranslations(payload);
 
@@ -639,10 +643,10 @@ export async function updateOffmarket(id: string, formData: FormData): Promise<A
   );
   Object.assign(payload, parseCompositionFromFormData(formData));
 
-  // Sprint I18N-Mistral : auto-traduction des champs FR vers EN+DE.
+  // Sprint I18N (Claude depuis dec. 2026) : auto-traduction des champs FR vers EN+DE.
   // buildOffmarketUpdatePayload n'inclut un champ que si formData l'a
   // soumis (edition deliberee), donc attachI18nTranslations ne retraduit
-  // pas les champs inchanges -> economie de calls Mistral.
+  // pas les champs inchanges -> economie de appels Claude.
   await attachI18nTranslations(payload);
 
   const { error } = await updateWithRetry(supabase, "properties_offmarket", payload, id);

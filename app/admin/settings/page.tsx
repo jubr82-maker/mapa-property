@@ -13,7 +13,7 @@ const PROCESSORS = [
   "processor_cloudflare",
   "processor_ionos",
   "processor_apimo",
-  "processor_mistral",
+  "processor_anthropic",
   "processor_gandi",
 ] as const;
 

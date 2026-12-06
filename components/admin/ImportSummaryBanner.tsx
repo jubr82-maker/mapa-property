@@ -132,7 +132,7 @@ export function ImportSummaryBanner({ propertyId, todo }: { propertyId: string; 
       {summary && summary.recognized && !summary.translated && <p className="mt-2 text-sm text-ink-mid">{t("import_sum_not_translated")}</p>}
       {summary?.countryDefaulted && <p className="mt-2 text-sm text-red-700">{t("import_sum_country_default")}</p>}
       {summary?.transactionDefaulted && <p className="mt-2 text-sm text-red-700">{t("import_sum_tx_default")}</p>}
-      {/* Traduction de l'import : Mistral. Claude est propose ici, appele
+      {/* Traduction de l'import : Claude (etape 0). Le bouton Claude est propose ici, appele
           seulement par un clic (la fiche fait l'appel, avec le cout estime). */}
       <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-ink/10 pt-4">
         <button

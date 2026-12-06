@@ -1,6 +1,6 @@
 // Analyseur UNIQUE des recherches en texte libre (nov. 2026), francais,
 // anglais, allemand. Fonction pure : meme texte, meme resultat, aucun appel
-// reseau (Mistral, en dernier recours, est appele par la route API, jamais
+// reseau (Claude, en dernier recours, est appele par la route API, jamais
 // ici). Utilise par /api/search-ia, la page Liste des biens et Elena.
 //
 // Lieux : repertoire lib/search/places.ts (registre officiel CACLR, pages de
@@ -382,5 +382,5 @@ export function expandedTypes(types: readonly string[]): string[] {
   return [...new Set(types.flatMap((t) => expandType(t)))];
 }
 
-/** Valeurs connues (verification des reponses de Mistral, jamais inventees). */
+/** Valeurs connues (verification des reponses de Claude, jamais inventees). */
 export const KNOWN_TYPES = new Set(TYPE_WORDS.flatMap(([, t]) => t));

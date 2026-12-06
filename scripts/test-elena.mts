@@ -5,12 +5,12 @@
 //  - ou le texte d'un modele de recherche ({lieu} remplace) avec des biens,
 //  - ou une phrase figee d'un sujet verrouille (lib/chatbot/locked-topics.ts,
 //    prioritaire et inchange, construite depuis les sources du site),
-// jamais un texte invente. Mistral est remplace par un double de test : il
+// jamais un texte invente. La reconnaissance est remplacee par un double de test : il
 // ne peut que renvoyer un identifiant (valide, inconnu ou invalide), comme
 // le vrai (lib/elena/recognize.ts, validRecognizedId).
 // Lancement : node --import tsx scripts/test-elena.mts
 import { strict as assert } from "node:assert";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FILE_ENTRIES, type ElenaEntry } from "../lib/elena/qa";
 import { elenaRespond, type ElenaProperty } from "../lib/elena/respond";
@@ -33,7 +33,7 @@ const props: ElenaProperty[] = [
   { id: "c", slug: "appart-belair-3", country: "Luxembourg", city: "Belair", transaction: "sale", property_type: "appartement", price: 990000, bedrooms: 2, surface: 95, title_fr: "Appartement à Belair", cover_url: null },
 ];
 
-// Double de Mistral : recouvrement de mots avec les questions et autres
+// Double de la reconnaissance : recouvrement de mots avec les questions et autres
 // formulations ; renvoie un identifiant ou null (jamais de texte).
 function fakeRecognize(text: string, entries: ElenaEntry[]): Promise<string | null> {
   const common = new Set(["quelle", "quel", "quels", "vous", "votre", "vos", "avez", "pour", "comment", "what", "your", "have", "with", "does", "haben", "sie", "ihre", "eine", "einen", "wie"]);
@@ -127,7 +127,7 @@ await test("cas attendus : verrou, recherche, entree, defaut", async () => {
   assert.equal(country.entryId, "E101");
 });
 
-await test("Mistral : identifiant inconnu, modele ou reponse invalide = entree par defaut", async () => {
+await test("reconnaissance : identifiant inconnu, modele ou reponse invalide = entree par defaut", async () => {
   for (const bad of ["E999", "E098", "E1", "", "<script>"]) {
     const r = await elenaRespond("une question imprevue", "fr", deps(() => Promise.resolve(validRecognizedId({ id: bad }, FILE_ENTRIES))));
     assert.equal(r.entryId, "E095", bad);
@@ -139,7 +139,7 @@ await test("Mistral : identifiant inconnu, modele ou reponse invalide = entree p
   assert.ok(!recognitionList(FILE_ENTRIES).includes("E098"), "modeles jamais proposes au modele");
 });
 
-await test("hors sujet : entree prevue meme sans Mistral, un seul Nous contacter", async () => {
+await test("hors sujet : entree prevue sans appel au modele, un seul Nous contacter", async () => {
   const none = deps(() => Promise.resolve(null));
   for (const [q, l] of [["quelle météo demain", "fr"], ["what's the weather tomorrow", "en"], ["wie wird das Wetter morgen", "de"], ["une recette de cuisine ?", "fr"], ["quelle météo vendredi ?", "fr"], ["combien de buts au match de foot ?", "fr"], ["une recette de cuisine pour mes parents", "fr"]] as const) {
     const r = await elenaRespond(q, l, none);
@@ -153,7 +153,7 @@ await test("hors sujet : entree prevue meme sans Mistral, un seul Nous contacter
 
 // Conditions du vrai serveur (13/11/2026) : entrees lues dans la table faqs,
 // ou la ligne E094 a ete inseree par l'ancienne version du SQL 37 (5
-// formulations, SQL 38 pas encore execute), et Mistral ne reconnait rien.
+// formulations, SQL 38 pas encore execute), et la reconnaissance ne trouve rien.
 await test("hors sujet avec la base aux anciennes formulations : E094, aucun bouton de contact en double", async () => {
   const OLD_E094_VARIANTS = ["météo", "recette", "sport", "politique", "blague"];
   const tableEntries: ElenaEntry[] = FILE_ENTRIES.map((e) => (e.id === "E094" ? { ...e, id: "row-94", variants: OLD_E094_VARIANTS } : { ...e, id: `row-${e.id}` }));
@@ -179,12 +179,11 @@ await test("boutons : uniquement des chemins internes de la liste fermee", () =>
   for (const e of FILE_ENTRIES) if (e.button) assert.ok((ELENA_BUTTON_PATHS as readonly string[]).includes(e.button.path), `${e.id} ${e.button.path}`);
 });
 
-await test("route : aucune redaction par le modele, temperature 0, JSON strict", () => {
+await test("route : plus aucun Mistral, Claude seulement sur le contenu valide et controle (etape 0)", () => {
   const route = readFileSync(join(root, "app/api/chatbot/route.ts"), "utf8");
-  const mistral = readFileSync(join(root, "lib/mistral.ts"), "utf8");
-  assert.ok(!/buildSystemPrompt|callMistral|parseAssistantReply|fallbackReply/.test(route));
-  assert.ok(/elenaRespond/.test(route) && /recognizeEntry/.test(route));
-  assert.ok(/temperature: 0/.test(mistral) && /json_object/.test(mistral) && /MISTRAL_MODEL = "ministral-3b-2512"/.test(mistral));
+  assert.ok(!/buildSystemPrompt|callMistral|parseAssistantReply|fallbackReply|mistral/i.test(route.replace(/\/\/.*$/gm, "")));
+  assert.ok(/elenaRespond/.test(route) && /recognizeEntry/.test(route) && /askClaude\(/.test(route));
+  assert.ok(!existsSync(join(root, "lib/mistral.ts")));
 });
 
 await test("SQL 37 : colonnes, 106 entrees sans doublon, controle final", () => {
