@@ -11,6 +11,9 @@ export type FakeDb = {
   rpc: Record<string, (args: Row) => unknown>;
   calls: string[];
   blocked: string[];
+  /** Faux service exterieur (ex. API Claude) : reponse, ou undefined = refuse. */
+  external?: (url: URL, init: RequestInit | undefined) => Response | Promise<Response> | undefined;
+  externalCalls: { url: string; headers: Record<string, string>; body: string }[];
 };
 
 export const FAKE_SUPABASE_URL = "http://fake-supabase.test";
@@ -50,7 +53,7 @@ function matches(row: Row, key: string, expr: string): boolean {
 const RESERVED = new Set(["select", "order", "limit", "offset", "on_conflict", "columns"]);
 
 export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb {
-  const db: FakeDb = { tables: structuredClone(initial), missing: new Set(), rpc: {}, calls: [], blocked: [] };
+  const db: FakeDb = { tables: structuredClone(initial), missing: new Set(), rpc: {}, calls: [], blocked: [], externalCalls: [] };
   let seq = 1000;
   process.env.NEXT_PUBLIC_SUPABASE_URL = FAKE_SUPABASE_URL;
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "fake-anon";
@@ -59,6 +62,10 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     if (url.origin !== FAKE_SUPABASE_URL) {
+      const h = new Headers(init?.headers);
+      db.externalCalls.push({ url: url.href, headers: Object.fromEntries(h.entries()), body: typeof init?.body === "string" ? init.body : "" });
+      const r = db.external ? await db.external(url, init) : undefined;
+      if (r) return r;
       db.blocked.push(url.origin);
       throw new Error(`appel reseau refuse par le test : ${url.origin}`);
     }

@@ -1388,7 +1388,12 @@
     "consent_error": "La transmission a échoué. Réessayez ou utilisez notre formulaire de contact.",
     "price_per_month": "{price} / mois",
     "price_on_request": "Prix sur demande",
-    "properties_label": "Biens proposés"
+    "properties_label": "Biens proposés",
+    "limit_message_too_long": "Votre message dépasse 500 caractères. Pouvez-vous le raccourcir ? Pour une demande détaillée, le formulaire de contact est plus adapté.",
+    "limit_conversation_full": "Nous avons beaucoup échangé. Pour aller plus loin, le plus simple est d'écrire à l'agence avec le formulaire de contact : un conseiller vous répondra.",
+    "limit_budget": "Je ne peux plus répondre aux nouvelles questions aujourd'hui. Écrivez-nous avec le formulaire de contact, un conseiller vous répondra.",
+    "limit_contact_button": "Formulaire de contact",
+    "chars_left": "{count, plural, one {# caractère restant} other {# caractères restants}}"
   },
   "financing_simulator": {
     "rate_basis_fixed_over_10": "taux moyen des prêts à taux fixe de plus de 10 ans",
@@ -3620,7 +3625,8 @@
     "searches": "Recherches",
     "faq": "Questions fréquentes",
     "remuneration": "Rémunération",
-    "google_control": "Contrôle Google"
+    "google_control": "Contrôle Google",
+    "elena_questions": "Questions sans bonne réponse"
   },
   "admin_alerts": {
     "login_burst_subject": "Alerte : échecs de connexion répétés à l'admin",
@@ -5762,5 +5768,20 @@
     "backup_not_ready": "Journal des sauvegardes indisponible.",
     "backup_old_title": "Aucune sauvegarde réussie depuis plus de {hours} heures",
     "backup_old_todo": "Regardez le journal des tâches plus bas, puis lancez une sauvegarde maintenant."
+  },
+  "admin_elena_questions": {
+    "eyebrow": "Eléna",
+    "title": "Questions sans bonne réponse",
+    "intro": "Questions posées à Eléna auxquelles le contenu validé du site ne répond pas. Les données personnelles (e-mail, téléphone, adresse, IBAN, nom) sont masquées avant l'enregistrement.",
+    "open_title": "À traiter ({count})",
+    "empty": "Aucune question en attente.",
+    "not_ready": "Liste indisponible : exécuter le fichier supabase/sql/44_etape0.sql dans Supabase.",
+    "draft": "Rédiger une réponse validée",
+    "mark_handled": "C'est traité",
+    "mark_failed": "Enregistrement impossible.",
+    "done_title": "Déjà traitées",
+    "lang_fr": "Français",
+    "lang_en": "Anglais",
+    "lang_de": "Allemand"
   }
 }

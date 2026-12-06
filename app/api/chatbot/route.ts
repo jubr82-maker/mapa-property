@@ -1,7 +1,6 @@
 import { attributionColumns } from "@/lib/pilotage/attribution";
 import { recordFormEvent } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
-import { createHash } from "crypto";
 import { getTranslations } from "next-intl/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
@@ -15,6 +14,14 @@ import { recognizeEntry } from "@/lib/elena/recognize";
 import { elenaRespond, type ElenaReply } from "@/lib/elena/respond";
 import { bannerOf } from "@/lib/property-banner";
 import { formatPrice } from "@/lib/format/numbers";
+import { maskPii } from "@/lib/security/mask-pii";
+import { askClaude, type ElenaContextProperty } from "@/lib/elena/claude-answer";
+import { recordClaudeUsage, spentTodayUsd } from "@/lib/claude/record";
+import { CLAUDE_FAST_MODEL } from "@/lib/claude/pricing";
+import { conversationLimit, overDailyBudget, ELENA_DAILY_MESSAGES_PER_VISITOR } from "@/lib/elena/limits";
+import { recordUnanswered } from "@/lib/elena/unanswered";
+import { fetchAllFaqItems } from "@/lib/faq/data";
+import { visitorKey } from "@/lib/rate-limit";
 
 const CHATBOT_MAX_MESSAGES = 20;
 const CHATBOT_MAX_MESSAGE_CHARS = 2000;
@@ -49,11 +56,12 @@ const PHONE_RE = /(\+\d{1,3}[\s.-]?)?(\(?\d{2,4}\)?[\s.-]?){2,4}\d{2,4}/;
 // (le visiteur revient apres reflexion) tout en bornant tres largement le
 // cout API et le risque d'abus scripte, qui envoie generalement des
 // centaines de requetes, pas quelques dizaines.
-const CHATBOT_DAILY_LIMIT = 40;
+// Etape 0 (dec. 2026) : meme valeur, lue dans lib/elena/limits.ts.
+const CHATBOT_DAILY_LIMIT = ELENA_DAILY_MESSAGES_PER_VISITOR;
 
+/** Empreinte salee de l'adresse IP (jamais l'adresse en clair). */
 function hashVisitor(ip: string): string {
-  const salt = process.env.TRACKING_IP_SALT ?? "mapa_default_salt_change_me_2026";
-  return createHash("sha256").update(ip + salt).digest("hex").slice(0, 32);
+  return visitorKey(ip);
 }
 
 function isMissingTable(error: { code?: string } | null | undefined): boolean {
@@ -97,7 +105,7 @@ async function checkDailyLimit(visitorHash: string): Promise<boolean> {
 async function logChatbotInteraction(entry: {
   locale: string;
   pageContext: string;
-  engine: "qa" | "default" | "search" | "locked" | "consent_accept" | "consent_decline";
+  engine: "qa" | "default" | "search" | "locked" | "claude" | "limit" | "consent_accept" | "consent_decline";
   question: string;
   answer: string;
   leadCreated: boolean;
@@ -109,7 +117,9 @@ async function logChatbotInteraction(entry: {
       locale: entry.locale,
       page_context: entry.pageContext || "home",
       engine: entry.engine,
-      question: entry.question.slice(0, 2000),
+      // Etape 0 (dec. 2026) : question masquee (e-mail, telephone, adresse,
+      // IBAN, nom donne en se presentant), jamais le texte brut.
+      question: maskPii(entry.question).slice(0, 2000),
       answer: entry.answer.slice(0, 2000),
       lead_created: entry.leadCreated,
       visitor_hash: entry.visitorHash,
@@ -249,6 +259,9 @@ export async function POST(req: Request) {
   // Audit oct. 2026 (OWASP ASVS 5.1.3, 11.1.4) : seuls les roles user et
   // assistant (jamais system, reserve au serveur), les 20 derniers
   // messages, 2000 caracteres chacun : cout Mistral par appel borne.
+  // Nombre de messages du visiteur dans toute la conversation (avant la
+  // coupe aux 20 derniers), pour la limite de 20 messages (etape 0).
+  const userMessageCount = (Array.isArray(body.messages) ? body.messages : []).filter((m) => m && m.role === "user").length;
   const messages: Message[] = (Array.isArray(body.messages) ? body.messages : [])
     .filter(
       (m): m is Message =>
@@ -279,6 +292,16 @@ export async function POST(req: Request) {
 
   const lastUser = messages.filter((m) => m.role === "user").pop()?.content ?? "";
 
+  // Etape 0 (dec. 2026) : 500 caracteres par message, 20 messages par
+  // conversation. Message poli vers le formulaire de contact, sans appel.
+  const limitHit = conversationLimit(lastUser, userMessageCount);
+  if (limitHit) {
+    const tl = await getTranslations({ locale, namespace: "chatbot" });
+    const reply = tl(limitHit === "message_too_long" ? "limit_message_too_long" : "limit_conversation_full");
+    await logChatbotInteraction({ locale, pageContext, engine: "limit", question: lastUser.slice(0, 500), answer: reply, leadCreated: false, visitorHash });
+    return NextResponse.json({ reply, intent: null, button: { href: `/${locale}/contact`, label: tl("limit_contact_button") }, properties: null, offerContact: false, contactDetected: null });
+  }
+
   // Nov. 2026 : Elena sans aucune liberte (lib/elena/respond.ts). Sujets
   // verrouilles d'abord (inchanges), puis recherche de biens (analyseur et
   // regles du site), puis reconnaissance de l'entree (Mistral : identifiant
@@ -288,22 +311,60 @@ export async function POST(req: Request) {
   const tBanner = await getTranslations({ locale, namespace: "status_banner" });
   const tChat = await getTranslations({ locale, namespace: "chatbot" });
   const [{ entries }, properties] = await Promise.all([loadElenaEntries(), fetchAllPropertiesWithCover()]);
+  const priceLabel = (p: PropertyWithCover) => {
+    const b = bannerOf(p);
+    if (b?.kind === "sold") return tBanner("sold_price");
+    if (b?.kind === "rented") return tBanner("rented_price");
+    if (!p.price) return tChat("price_on_request");
+    const v = formatPrice(p.price, locale);
+    return p.transaction === "rent" ? tChat("price_per_month", { price: v }) : v;
+  };
+  // Etape 0 (dec. 2026) : Claude (claude-haiku-5-5) pour les questions que
+  // les regles ne reconnaissent pas, a partir du seul contenu valide.
+  // Plafond de 3 dollars par jour pour Elena : au-dela, plus d'appel.
+  let budgetReached = false;
+  const generate = async (text: string, l: "fr" | "en" | "de") => {
+    const apiKey = process.env.ANTHROPIC_API_KEY ?? "";
+    if (!apiKey) return null;
+    if (overDailyBudget(await spentTodayUsd("elena"))) {
+      budgetReached = true;
+      return null;
+    }
+    const faqs = await fetchAllFaqItems(l);
+    const ctxProps: ElenaContextProperty[] = properties.map((p) => ({
+      id: String(p.id),
+      title: (l === "en" ? p.title_en : l === "de" ? p.title_de : p.title_fr) || p.title_fr || "",
+      type: p.property_type ?? "",
+      transaction: p.transaction ?? "",
+      place: [p.city, p.country].filter(Boolean).join(", "),
+      price: priceLabel(p),
+      surface: p.living_surface ?? p.surface ?? null,
+      bedrooms: p.bedrooms ?? null,
+      href: `/${l}${p.paths?.[l] ?? `/biens/${p.slug ?? p.id}`}`,
+    }));
+    const history = messages.slice(0, -1).filter((m): m is { role: "user" | "assistant"; content: string } => m.role === "user" || m.role === "assistant");
+    const r = await askClaude(text, history, l, { entries, faqs, properties: ctxProps }, { apiKey });
+    await recordClaudeUsage("elena", CLAUDE_FAST_MODEL, r.usage);
+    if (r.kind !== "answer") {
+      if (r.kind === "unavailable") console.warn("[api/chatbot] Claude indisponible", { code: r.code });
+      return null;
+    }
+    return { text: r.text, entryIds: r.entryIds, propertyIds: r.propertyIds, pagePaths: r.pagePaths };
+  };
   const answer: ElenaReply = await elenaRespond<PropertyWithCover>(lastUser, locale, {
     entries,
     properties,
     recognize: recognizeEntry,
     locked: getLockedTopicsReply,
-    priceLabel: (p) => {
-      const b = bannerOf(p);
-      if (b?.kind === "sold") return tBanner("sold_price");
-      if (b?.kind === "rented") return tBanner("rented_price");
-      if (!p.price) return tChat("price_on_request");
-      const v = formatPrice(p.price, locale);
-      return p.transaction === "rent" ? tChat("price_per_month", { price: v }) : v;
-    },
+    priceLabel,
+    generate,
   });
-  const reply = answer.reply;
+  let reply = answer.reply;
   const engine = answer.engine;
+  if (answer.answered === false) {
+    if (budgetReached) reply = tChat("limit_budget");
+    else await recordUnanswered(lastUser, locale);
+  }
 
   // Point 5 — detection sans creation silencieuse. Le client affiche la
   // demande de consentement explicite ; rien n'est ecrit en base ici.

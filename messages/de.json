@@ -1388,7 +1388,12 @@
     "consent_error": "Die Übermittlung ist fehlgeschlagen. Versuchen Sie es erneut oder nutzen Sie unser Kontaktformular.",
     "price_per_month": "{price} / Monat",
     "price_on_request": "Preis auf Anfrage",
-    "properties_label": "Vorgeschlagene Immobilien"
+    "properties_label": "Vorgeschlagene Immobilien",
+    "limit_message_too_long": "Ihre Nachricht ist länger als 500 Zeichen. Können Sie sie kürzen? Für eine ausführliche Anfrage eignet sich das Kontaktformular besser.",
+    "limit_conversation_full": "Wir haben uns schon viel ausgetauscht. Am einfachsten schreiben Sie der Agentur über das Kontaktformular: Ein Berater antwortet Ihnen.",
+    "limit_budget": "Ich kann heute keine neuen Fragen mehr beantworten. Schreiben Sie uns über das Kontaktformular, ein Berater antwortet Ihnen.",
+    "limit_contact_button": "Kontaktformular",
+    "chars_left": "{count, plural, one {# Zeichen übrig} other {# Zeichen übrig}}"
   },
   "financing_simulator": {
     "rate_basis_fixed_over_10": "Durchschnittszins der Darlehen mit Zinsbindung über 10 Jahre",
@@ -3620,7 +3625,8 @@
     "searches": "Suchen",
     "faq": "Häufige Fragen",
     "remuneration": "Vergütung",
-    "google_control": "Google-Kontrolle"
+    "google_control": "Google-Kontrolle",
+    "elena_questions": "Unbeantwortete Fragen"
   },
   "admin_alerts": {
     "login_burst_subject": "Warnung: wiederholte fehlgeschlagene Admin-Anmeldungen",
@@ -5767,5 +5773,20 @@
     "backup_not_ready": "Sicherungsprotokoll nicht verfügbar.",
     "backup_old_title": "Seit mehr als {hours} Stunden keine erfolgreiche Sicherung",
     "backup_old_todo": "Prüfen Sie unten das Aufgabenprotokoll und starten Sie dann eine Sicherung."
+  },
+  "admin_elena_questions": {
+    "eyebrow": "Eléna",
+    "title": "Unbeantwortete Fragen",
+    "intro": "Fragen an Eléna, die der freigegebene Inhalt der Website nicht beantwortet. Persönliche Daten (E-Mail, Telefon, Adresse, IBAN, Name) werden vor dem Speichern maskiert.",
+    "open_title": "Zu bearbeiten ({count})",
+    "empty": "Keine offene Frage.",
+    "not_ready": "Liste nicht verfügbar: supabase/sql/44_etape0.sql in Supabase ausführen.",
+    "draft": "Freigegebene Antwort schreiben",
+    "mark_handled": "Erledigt",
+    "mark_failed": "Speichern nicht möglich.",
+    "done_title": "Bereits erledigt",
+    "lang_fr": "Französisch",
+    "lang_en": "Englisch",
+    "lang_de": "Deutsch"
   }
 }

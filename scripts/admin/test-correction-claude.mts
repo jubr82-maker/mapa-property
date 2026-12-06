@@ -258,7 +258,8 @@ await check("3d. consigne : regles de redaction, termes du Luxembourg, memes lig
 await check("3e. aucun appel Claude sans clic : seule l'action du bouton appelle l'API", () => {
   const files = walk("app").concat(walk("lib"), walk("components")).filter((f) => /\.(ts|tsx)$/.test(f));
   const endpoint = files.filter((f) => read(f).includes("api.anthropic.com"));
-  assert.deepEqual(endpoint, ["lib/claude/translate-listing.ts"]);
+  // Etape 0 (dec. 2026) : un seul client pour tous les usages de Claude.
+  assert.deepEqual(endpoint, ["lib/claude/client.ts"]);
   const users = files.filter((f) => /\btranslateListing\(/.test(read(f)) && f !== "lib/claude/translate-listing.ts");
   assert.deepEqual(users, ["app/admin/properties/claude-actions.ts"]);
   const callers = files.filter((f) => /\btranslateWithClaude\(/.test(read(f)) && f !== "app/admin/properties/claude-actions.ts");

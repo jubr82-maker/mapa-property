@@ -10,6 +10,8 @@ import { Link } from "@/i18n/navigation";
 import { ContactReveal } from "@/components/contact-reveal";
 import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { getGreetingKey, type GreetingKey } from "./chatbot-knowledge";
+import { replyText } from "@/lib/chatbot/reply";
+import { ELENA_MAX_MESSAGE_CHARS } from "@/lib/elena/limits";
 
 // Sprint ELENA-AVATAR : avatar photo de profil place dans public/.
 // 512x512, decline en 3 tailles via next/image + sizes (bulle 56/64,
@@ -121,7 +123,7 @@ export function ChatbotPanel({
           pageContext,
         }),
       });
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => null)) as {
         reply?: string;
         intent?: NavigateIntent | null;
         button?: { href: string; label: string } | null;
@@ -129,7 +131,10 @@ export function ChatbotPanel({
         offerContact?: boolean;
         contactDetected?: { email?: string; phone?: string } | null;
       };
-      const reply = json?.reply ?? "";
+      // Bulle vide (etape 0, dec. 2026) : une reponse d'erreur (429, 400,
+      // 500) n'a pas de texte ; avant, elle s'affichait comme une bulle
+      // vide. Desormais toujours un texte : limite atteinte ou erreur.
+      const reply = replyText(json?.reply, res.status, { rate: t("rate_limit_reached"), error: t("network_error") });
       // Bouton : chemin interne seulement (jamais de lien externe).
       const button = json?.button && safeInternalPath(json.button.href) ? { href: safeInternalPath(json.button.href) as string, label: json.button.label } : null;
       const properties = (json?.properties ?? []).filter((p) => safeInternalPath(p.href));
@@ -369,6 +374,10 @@ export function ChatbotPanel({
           <div ref={messagesEndRef} />
         </div>
 
+        {/* Limite de 500 caracteres (etape 0) : compteur visible a l'approche. */}
+        <p id="elena-chars-left" aria-live="polite" className={`border-t border-line bg-bg-soft px-4 pt-2 text-xs font-semibold text-gold-text ${input.length >= ELENA_MAX_MESSAGE_CHARS - 100 ? "" : "sr-only"}`}>
+          {t("chars_left", { count: ELENA_MAX_MESSAGE_CHARS - input.length })}
+        </p>
         {/* Input — coussin de securite iOS (home indicator) pour ne jamais
             masquer le bouton d'envoi. */}
         <form
@@ -380,7 +389,9 @@ export function ChatbotPanel({
             ref={inputRef}
             type="text"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => setInput(e.target.value.slice(0, ELENA_MAX_MESSAGE_CHARS))}
+            maxLength={ELENA_MAX_MESSAGE_CHARS}
+            aria-describedby="elena-chars-left"
             placeholder={t("input_placeholder")}
             disabled={pending}
             className="flex-1 rounded-full border border-line bg-bg px-4 py-2 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none disabled:opacity-50"

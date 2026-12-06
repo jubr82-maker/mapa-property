@@ -11,7 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ActionFailure, dbFailure, sessionFailure } from "@/lib/admin/action-result";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { logAdminAction } from "@/lib/pilotage/audit";
-import { faqTag } from "@/lib/faq/data";
+import { faqTag, FAQS_ALL_TAG } from "@/lib/faq/data";
 import { ELENA_FAQ_KEY, FAQ_LANGS, faqPagePaths, isFaqPageKey, type FaqLang } from "@/lib/faq/keys";
 import { isElenaButtonPath } from "@/lib/elena/button-paths";
 
@@ -44,6 +44,7 @@ const DASHES = /[–—]/;
 function revalidateFaqPages(...keys: string[]) {
   // Seulement les pages des page_key concernees (oct. 2026, quotas Vercel).
   for (const k of keys) revalidateTag(faqTag(k), { expire: 0 });
+  revalidateTag(FAQS_ALL_TAG, { expire: 0 });
   for (const k of new Set(keys)) {
     for (const p of faqPagePaths(k)) for (const l of ["fr", "en", "de"]) revalidatePath(`/${l}${p}`);
   }

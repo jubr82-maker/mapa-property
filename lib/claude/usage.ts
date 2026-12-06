@@ -3,7 +3,7 @@
 // n'est pas execute, rien ne plante : ready = false ("base pas encore
 // prete") et la traduction continue de fonctionner.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CLAUDE_MODEL, claudeCostUsd, remainingCreditUsd, usdToEur } from "@/lib/claude/pricing";
+import { CLAUDE_MODEL, claudeCostUsd, remainingCreditUsd, usdToEur, type ClaudeModel } from "@/lib/claude/pricing";
 import { DEFAULT_MONTHLY_BUDGET_USD, averageTranslation } from "@/lib/claude/budget";
 
 export type ClaudeUsageSummary = {
@@ -129,13 +129,15 @@ export async function loadClaudeUsage(supabase: SupabaseClient, usdPerEur: numbe
 /** Enregistrement d'un appel ; false si la base n'est pas prete. */
 export async function recordClaudeCall(
   supabase: SupabaseClient,
-  row: { usage: string; inputTokens: number; outputTokens: number; usdPerEur: number | null; propertyId: string | null; requestId: string },
+  row: { usage: string; inputTokens: number; outputTokens: number; usdPerEur: number | null; propertyId: string | null; requestId: string; model?: ClaudeModel },
 ): Promise<boolean> {
-  const costUsd = claudeCostUsd(row.inputTokens, row.outputTokens);
+  // Jamais le contenu du message : usage, modele, jetons et cout seulement.
+  const model = row.model ?? CLAUDE_MODEL;
+  const costUsd = claudeCostUsd(row.inputTokens, row.outputTokens, model);
   const costEur = usdToEur(costUsd, row.usdPerEur);
   const { error } = await supabase.from("claude_usage").insert({
     usage: row.usage,
-    model: CLAUDE_MODEL,
+    model,
     input_tokens: row.inputTokens,
     output_tokens: row.outputTokens,
     cost_usd: Math.round(costUsd * 1e6) / 1e6,

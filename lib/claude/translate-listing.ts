@@ -18,66 +18,17 @@ import { listingWritingPrompt } from "@/lib/listing/writing-rules";
 import { autoFixHtml, autoFixText } from "@/lib/listing/writing-autofix";
 import type { ListingLang } from "@/lib/listing/listing-data";
 
-export const CLAUDE_ENDPOINT = "https://api.anthropic.com/v1/messages";
-/** Version de l'API Messages (valeur fixe envoyee dans anthropic-version). */
-export const CLAUDE_API_VERSION = "2026-10-21";
-const TIMEOUT_MS = 170_000;
+// Appel generique : lib/claude/client.ts (etape 0, dec. 2026), partage par
+// la traduction, Elena, l'import et la recherche.
+export { CLAUDE_ENDPOINT, CLAUDE_API_VERSION, type ClaudeErrorCode, type ClaudeUsage, type ClaudeCall, type Fetcher } from "@/lib/claude/client";
+import { callClaudeMessages, type ClaudeCall, type Fetcher } from "@/lib/claude/client";
 
-export type ClaudeErrorCode = "no_key" | "credit" | "key_refused" | "rate" | "overloaded" | "refusal" | "incomplete" | "http" | "network";
-export type ClaudeUsage = { inputTokens: number; outputTokens: number };
-export type ClaudeCall = { ok: true; text: string; usage: ClaudeUsage } | { ok: false; code: ClaudeErrorCode; status?: number; usage: ClaudeUsage };
-export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
-
-const NO_USAGE: ClaudeUsage = { inputTokens: 0, outputTokens: 0 };
-
-/** Un appel a l'API Messages. Ne leve jamais : renvoie un code d'erreur. */
+/** Un appel a l'API Messages (modele de traduction). Ne leve jamais. */
 export async function callClaude(
   input: { system: string; user: string; maxTokens: number },
   opts: { apiKey?: string | null; fetcher?: Fetcher } = {},
 ): Promise<ClaudeCall> {
-  const apiKey = (opts.apiKey ?? "").trim();
-  if (!apiKey) return { ok: false, code: "no_key", usage: NO_USAGE };
-  const fetcher = opts.fetcher ?? fetch;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetcher(CLAUDE_ENDPOINT, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": CLAUDE_API_VERSION },
-      body: JSON.stringify({
-        model: CLAUDE_MODEL,
-        max_tokens: input.maxTokens,
-        output_config: { effort: "low" },
-        system: input.system,
-        messages: [{ role: "user", content: input.user }],
-      }),
-      signal: ctrl.signal,
-      cache: "no-store",
-    });
-    const body = (await res.json().catch(() => null)) as {
-      content?: { type?: string; text?: string }[];
-      stop_reason?: string;
-      usage?: { input_tokens?: number; output_tokens?: number };
-      error?: { type?: string; message?: string };
-    } | null;
-    const usage: ClaudeUsage = { inputTokens: Number(body?.usage?.input_tokens) || 0, outputTokens: Number(body?.usage?.output_tokens) || 0 };
-    if (!res.ok) {
-      const msg = `${body?.error?.type ?? ""} ${body?.error?.message ?? ""}`;
-      if (/credit|billing|balance/i.test(msg) || res.status === 402) return { ok: false, code: "credit", status: res.status, usage };
-      if (res.status === 401 || res.status === 403) return { ok: false, code: "key_refused", status: res.status, usage };
-      if (res.status === 429) return { ok: false, code: "rate", status: res.status, usage };
-      if (res.status === 529 || res.status === 503) return { ok: false, code: "overloaded", status: res.status, usage };
-      return { ok: false, code: "http", status: res.status, usage };
-    }
-    if (body?.stop_reason === "refusal") return { ok: false, code: "refusal", usage };
-    const text = (body?.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
-    if (!text.trim() || body?.stop_reason === "max_tokens") return { ok: false, code: "incomplete", usage };
-    return { ok: true, text, usage };
-  } catch {
-    return { ok: false, code: "network", usage: NO_USAGE };
-  } finally {
-    clearTimeout(timer);
-  }
+  return callClaudeMessages({ model: CLAUDE_MODEL, system: input.system, messages: [{ role: "user", content: input.user }], maxTokens: input.maxTokens, effort: "low" }, opts);
 }
 
 const LANG_NAME: Record<ListingLang, string> = { fr: "French", en: "English", de: "German" };

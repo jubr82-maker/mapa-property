@@ -1,0 +1,108 @@
+// Appel a l'API Claude (Messages), partage par tous les usages (etape 0,
+// dec. 2026) : traduction (Sonnet), Elena, import d'une annonce et
+// recherche intelligente (Haiku).
+//
+// Appel direct (fetch) a POST /v1/messages, comme depuis nov. 2026 : le
+// projet n'embarque pas la bibliotheque officielle et aucun paquet ne peut
+// etre ajoute dans ce chantier.
+//   - en-tetes : content-type, x-api-key, anthropic-version ; AUCUN autre
+//     (ni nom, ni e-mail, ni identifiant de l'agence) ;
+//   - pas de "temperature" (refusee par la version 2026-10-21 de l'API) ;
+//   - cle : ANTHROPIC_API_KEY, lue par l'appelant, jamais journalisee.
+// Ne leve jamais : renvoie un code d'erreur.
+import type { ClaudeModel } from "@/lib/claude/pricing";
+
+export const CLAUDE_ENDPOINT = "https://api.anthropic.com/v1/messages";
+/** Version de l'API Messages (valeur fixe envoyee dans anthropic-version). */
+export const CLAUDE_API_VERSION = "2026-10-21";
+const DEFAULT_TIMEOUT_MS = 170_000;
+
+export type ClaudeErrorCode = "no_key" | "credit" | "key_refused" | "rate" | "overloaded" | "refusal" | "incomplete" | "http" | "network";
+export type ClaudeUsage = { inputTokens: number; outputTokens: number };
+export type ClaudeCall = { ok: true; text: string; usage: ClaudeUsage } | { ok: false; code: ClaudeErrorCode; status?: number; usage: ClaudeUsage };
+export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
+export type ClaudeTurn = { role: "user" | "assistant"; content: string };
+
+const NO_USAGE: ClaudeUsage = { inputTokens: 0, outputTokens: 0 };
+
+export type ClaudeRequest = {
+  model: ClaudeModel;
+  system: string;
+  messages: ClaudeTurn[];
+  maxTokens: number;
+  effort?: "low" | "medium" | "high";
+  /** Haiku : reflexion coupee (acceptee jusqu'a l'effort "high"), reponses courtes. */
+  noThinking?: boolean;
+  /** Met en cache la consigne (contenu valide d'Elena, identique d'un appel a l'autre). */
+  cacheSystem?: boolean;
+  timeoutMs?: number;
+};
+
+export function claudeRequestBody(r: ClaudeRequest): Record<string, unknown> {
+  return {
+    model: r.model,
+    max_tokens: r.maxTokens,
+    output_config: { effort: r.effort ?? "low" },
+    ...(r.noThinking ? { thinking: { type: "disabled" } } : {}),
+    system: r.cacheSystem ? [{ type: "text", text: r.system, cache_control: { type: "ephemeral" } }] : r.system,
+    messages: r.messages.map((m) => ({ role: m.role, content: m.content })),
+  };
+}
+
+export async function callClaudeMessages(r: ClaudeRequest, opts: { apiKey?: string | null; fetcher?: Fetcher } = {}): Promise<ClaudeCall> {
+  const apiKey = (opts.apiKey ?? "").trim();
+  if (!apiKey) return { ok: false, code: "no_key", usage: NO_USAGE };
+  const fetcher = opts.fetcher ?? fetch;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), r.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  try {
+    const res = await fetcher(CLAUDE_ENDPOINT, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": CLAUDE_API_VERSION },
+      body: JSON.stringify(claudeRequestBody(r)),
+      signal: ctrl.signal,
+      cache: "no-store",
+    });
+    const body = (await res.json().catch(() => null)) as {
+      content?: { type?: string; text?: string }[];
+      stop_reason?: string;
+      usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
+      error?: { type?: string; message?: string };
+    } | null;
+    // Jetons lus : non caches + lus en cache + ecrits en cache (estimation
+    // haute du cout : le cache est compte au plein tarif).
+    const usage: ClaudeUsage = {
+      inputTokens: (Number(body?.usage?.input_tokens) || 0) + (Number(body?.usage?.cache_read_input_tokens) || 0) + (Number(body?.usage?.cache_creation_input_tokens) || 0),
+      outputTokens: Number(body?.usage?.output_tokens) || 0,
+    };
+    if (!res.ok) {
+      const msg = `${body?.error?.type ?? ""} ${body?.error?.message ?? ""}`;
+      if (/credit|billing|balance/i.test(msg) || res.status === 402) return { ok: false, code: "credit", status: res.status, usage };
+      if (res.status === 401 || res.status === 403) return { ok: false, code: "key_refused", status: res.status, usage };
+      if (res.status === 429) return { ok: false, code: "rate", status: res.status, usage };
+      if (res.status === 529 || res.status === 503) return { ok: false, code: "overloaded", status: res.status, usage };
+      return { ok: false, code: "http", status: res.status, usage };
+    }
+    if (body?.stop_reason === "refusal") return { ok: false, code: "refusal", usage };
+    const text = (body?.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
+    if (!text.trim() || body?.stop_reason === "max_tokens") return { ok: false, code: "incomplete", usage };
+    return { ok: true, text, usage };
+  } catch {
+    return { ok: false, code: "network", usage: NO_USAGE };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Premier objet JSON d'une reponse (tolere un texte autour). */
+export function parseJsonObject(text: string): Record<string, unknown> | null {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const o = JSON.parse(text.slice(start, end + 1));
+    return o && typeof o === "object" && !Array.isArray(o) ? (o as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}

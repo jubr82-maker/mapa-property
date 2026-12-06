@@ -2,6 +2,8 @@
 // Suffisant pour MVP. Pour production sérieuse, utiliser Upstash Redis ou
 // laisser Cloudflare Rate Limiting Rules s'en charger côté edge.
 
+import { createHash } from "node:crypto";
+
 interface Bucket {
   count: number;
   resetAt: number;
@@ -9,10 +11,17 @@ interface Bucket {
 
 const buckets = new Map<string, Bucket>();
 
+// Etape 0 (dec. 2026) : l'adresse IP n'est jamais gardee en clair, meme
+// en memoire. Cle = empreinte salee (meme sel que le suivi des visites).
+export function visitorKey(ip: string): string {
+  const salt = process.env.TRACKING_IP_SALT ?? "mapa_default_salt_change_me_2026";
+  return createHash("sha256").update(ip + salt).digest("hex").slice(0, 32);
+}
+
 const getKey = (req: Request, namespace: string): string => {
   const fwd = req.headers.get("x-forwarded-for");
   const ip = fwd ? fwd.split(",")[0].trim() : "unknown";
-  return `${namespace}:${ip}`;
+  return `${namespace}:${visitorKey(ip)}`;
 };
 
 export interface RateLimitOptions {

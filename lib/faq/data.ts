@@ -6,6 +6,8 @@ import { supabaseServer } from "@/lib/supabase-server";
 import type { FaqLang } from "@/lib/faq/keys";
 
 export const FAQS_TAG = "faqs";
+/** Toutes les questions publiees (contexte d'Elena), sans page associee. */
+export const FAQS_ALL_TAG = "faqs:all";
 
 export type FaqRow = {
   id: string;
@@ -74,4 +76,37 @@ export async function fetchFaqItems(pageKey: string, lang: FaqLang): Promise<Faq
   return rows
     .map((r) => ({ id: r.id, question: (r[`question_${lang}`] ?? "").trim(), answer: (r[`answer_${lang}`] ?? "").trim() }))
     .filter((r) => r.question && r.answer);
+}
+
+// Etape 0 (dec. 2026) : toutes les questions publiees (hors page 'elena'),
+// contenu valide fourni a Elena (lib/elena/claude-answer.ts). Meme cache de
+// 30 jours ; etiquette "faqs:all", revalidee a chaque enregistrement de FAQ
+// (app/admin/faq/actions.ts). Aucune page ne l'utilise : pas d'ecriture ISR.
+const fetchAllCached = unstable_cache(
+  async (): Promise<FaqRow[]> => {
+    const { data, error } = await supabaseServer()
+      .from("faqs")
+      .select(COLUMNS)
+      .eq("published", true)
+      .neq("page_key", "elena")
+      .order("page_key", { ascending: true })
+      .order("position", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data as FaqRow[] | null) ?? [];
+  },
+  ["faqs-all-v1"],
+  { revalidate: 2592000, tags: [FAQS_ALL_TAG] },
+);
+
+/** Toutes les questions publiees dans une langue ; erreur : liste vide. */
+export async function fetchAllFaqItems(lang: FaqLang): Promise<FaqItem[]> {
+  try {
+    const rows = await fetchAllCached();
+    return rows
+      .map((r) => ({ id: r.id, question: (r[`question_${lang}`] ?? "").trim(), answer: (r[`answer_${lang}`] ?? "").trim() }))
+      .filter((r) => r.question && r.answer);
+  } catch {
+    console.error("[faq] lecture de toutes les questions impossible");
+    return [];
+  }
 }

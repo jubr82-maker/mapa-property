@@ -7,10 +7,13 @@
 //     modele correspondant (biens trouves, aucun bien sur place avec biens
 //     proches, aucun bien, aucun pays indique, bien sous compromis, bien
 //     vendu ou loue), {lieu} remplace par le lieu reconnu ;
-//  3. reconnaissance de l'entree (Mistral, identifiant seulement) : texte
-//     EXACT de l'entree, dans la langue du visiteur, avec son bouton ;
-//  4. rien ne correspond : entree "Question dont la reponse n'est pas dans
-//     la base", puis la proposition de prise de contact existante.
+//  3. reconnaissance de l'entree par regles simples (lib/elena/recognize.ts,
+//     sans reseau) : texte EXACT de l'entree, avec son bouton ;
+//  4. Claude (etape 0, dec. 2026, lib/elena/claude-answer.ts) : reponse
+//     courte tiree UNIQUEMENT du contenu valide, controlee par le code ;
+//  5. rien ne correspond : entree "Question dont la reponse n'est pas dans
+//     la base", puis la proposition de prise de contact existante
+//     (answered = false : la question masquee est notee pour l'admin).
 // Boutons : chemins internes de la liste fermee, prefixes par la langue.
 import { parseQuery, normText, type ParsedQuery } from "@/lib/search/parse-query";
 import { criteriaFromParsed, runSearch, type SearchableProperty } from "@/lib/search/engine";
@@ -36,9 +39,11 @@ export interface ElenaReply {
   button: { href: string; label: string } | null;
   properties: ElenaCard[] | null;
   entryId: string | null;
-  engine: "locked" | "search" | "qa" | "default";
+  engine: "locked" | "search" | "qa" | "claude" | "default";
   /** Proposition de prise de contact (entree par defaut). */
   offerContact: boolean;
+  /** false : aucune bonne reponse (question notee pour l'admin). */
+  answered?: boolean;
 }
 
 export type ElenaProperty = SearchableProperty & {
@@ -59,6 +64,11 @@ export interface ElenaDeps<P extends ElenaProperty> {
   locked: (text: string, locale: string) => string | null;
   /** Prix affiche d'un bien (Vendu, Loue, loyer par mois) : textes du site. */
   priceLabel: (p: P) => string;
+  /**
+   * Reponse de Claude a partir du contenu valide (etape 0). null : pas
+   * d'information dans les sources, ou Claude indisponible ou plafond atteint.
+   */
+  generate?: (text: string, locale: ElenaLang) => Promise<{ text: string; entryIds: string[]; propertyIds: string[]; pagePaths: string[] } | null>;
 }
 
 const MAX_CARDS = 6;
@@ -169,6 +179,30 @@ export async function elenaRespond<P extends ElenaProperty>(text: string, locale
   const entry = id ? deps.entries.find((e) => e.id === id && !e.isTemplate) : undefined;
   if (entry) return { reply: entry.answer[l], button: buttonOf(entry, l), properties: null, entryId: entry.id, engine: "qa", offerContact: false };
 
+  if (deps.generate) {
+    let g: Awaited<ReturnType<NonNullable<ElenaDeps<P>["generate"]>>> = null;
+    try {
+      g = await deps.generate(text, l);
+    } catch {
+      g = null;
+    }
+    if (g && g.text.trim()) {
+      const first = g.entryIds.map((x) => deps.entries.find((e) => e.id === x)).find(Boolean);
+      const page = g.pagePaths.find((p) => localizedButtonHref(p, l));
+      const button = first?.button ? buttonOf(first, l) : page ? { href: localizedButtonHref(page, l) as string, label: "" } : null;
+      const cards = g.propertyIds.map((x) => deps.properties.find((p) => p.id === x)).filter((p): p is P => Boolean(p));
+      return {
+        reply: g.text,
+        button: button && button.label ? button : null,
+        properties: cards.length ? cardsOf(cards, l, deps) : null,
+        entryId: first?.id ?? null,
+        engine: "claude",
+        offerContact: false,
+        answered: true,
+      };
+    }
+  }
+
   const fallback = defaultEntry(deps.entries);
-  return { reply: fallback.answer[l], button: buttonOf(fallback, l), properties: null, entryId: fallback.id, engine: "default", offerContact: true };
+  return { reply: fallback.answer[l], button: buttonOf(fallback, l), properties: null, entryId: fallback.id, engine: "default", offerContact: true, answered: false };
 }

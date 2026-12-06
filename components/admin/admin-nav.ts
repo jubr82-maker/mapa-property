@@ -23,6 +23,7 @@ import {
   ScrollText,
   SearchCheck,
   MessageCircleQuestion,
+  MessageSquareWarning,
   Wallet,
   ScanSearch,
 } from "lucide-react";
@@ -56,6 +57,7 @@ export const ADMIN_NAV_GROUPS: { key: string; items: AdminNavItem[] }[] = [
       { href: "/admin/reviews", key: "reviews", icon: Star, match: "prefix" },
       { href: "/admin/blog", key: "blog", icon: BookText, match: "prefix" },
       { href: "/admin/faq", key: "faq", icon: MessageCircleQuestion, match: "prefix" },
+      { href: "/admin/elena-questions", key: "elena_questions", icon: MessageSquareWarning, match: "prefix" },
       { href: "/admin/documents", key: "documents", icon: FolderArchive, match: "prefix" },
       { href: "/admin/properties", key: "properties", icon: Building2, match: "prefix" },
       { href: "/admin/contenu", key: "content", icon: LayoutTemplate, match: "prefix" },

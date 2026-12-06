@@ -1388,7 +1388,12 @@
     "consent_error": "Sending failed. Please try again or use our contact form.",
     "price_per_month": "{price} / month",
     "price_on_request": "Price on request",
-    "properties_label": "Suggested properties"
+    "properties_label": "Suggested properties",
+    "limit_message_too_long": "Your message is longer than 500 characters. Could you shorten it? For a detailed request, the contact form is better suited.",
+    "limit_conversation_full": "We have exchanged a lot. To go further, the simplest is to write to the agency with the contact form: an advisor will reply.",
+    "limit_budget": "I can no longer answer new questions today. Write to us with the contact form, an advisor will reply.",
+    "limit_contact_button": "Contact form",
+    "chars_left": "{count, plural, one {# character left} other {# characters left}}"
   },
   "financing_simulator": {
     "rate_basis_fixed_over_10": "average rate of loans with a rate fixed for over 10 years",
@@ -3620,7 +3625,8 @@
     "searches": "Searches",
     "faq": "FAQ",
     "remuneration": "Pay",
-    "google_control": "Google check"
+    "google_control": "Google check",
+    "elena_questions": "Unanswered questions"
   },
   "admin_alerts": {
     "login_burst_subject": "Alert: repeated failed admin sign-ins",
@@ -5769,5 +5775,20 @@
     "backup_not_ready": "Backup log unavailable.",
     "backup_old_title": "No successful backup for more than {hours} hours",
     "backup_old_todo": "Check the task log below, then run a backup now."
+  },
+  "admin_elena_questions": {
+    "eyebrow": "Eléna",
+    "title": "Unanswered questions",
+    "intro": "Questions asked to Eléna that the validated site content does not answer. Personal data (e-mail, phone, address, IBAN, name) is masked before saving.",
+    "open_title": "To handle ({count})",
+    "empty": "No question waiting.",
+    "not_ready": "List unavailable: run supabase/sql/44_etape0.sql in Supabase.",
+    "draft": "Write a validated answer",
+    "mark_handled": "Handled",
+    "mark_failed": "Could not save.",
+    "done_title": "Already handled",
+    "lang_fr": "French",
+    "lang_en": "English",
+    "lang_de": "German"
   }
 }

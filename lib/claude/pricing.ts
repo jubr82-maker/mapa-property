@@ -7,22 +7,38 @@
 export const CLAUDE_MODEL = "claude-sonnet-5-5";
 
 /**
- * Tarif de Claude Sonnet 5.5, en dollars par million de jetons, releve le
- * 2026-11-16 (grille publique de l'API Claude). A mettre a jour ici si le
- * tarif ou le modele change.
+ * Modele rapide et peu couteux (etape 0, dec. 2026) : Elena, import d'une
+ * annonce, recherche intelligente. Remplace Mistral (offre gratuite fermee
+ * le 01/01/2027).
  */
+export const CLAUDE_FAST_MODEL = "claude-haiku-5-5";
+
+export type ClaudeModel = typeof CLAUDE_MODEL | typeof CLAUDE_FAST_MODEL;
+
+/**
+ * Tarifs en dollars par million de jetons (grille publique de l'API Claude),
+ * releves le 2026-11-16 (Sonnet 5.5) et le 2026-12-06 (Haiku 5.5, prompts
+ * de moins de 100 000 jetons). A mettre a jour ici si un tarif change.
+ */
+export const CLAUDE_PRICES: Record<ClaudeModel, { inputUsdPerMTok: number; outputUsdPerMTok: number; asOf: string }> = {
+  [CLAUDE_MODEL]: { inputUsdPerMTok: 2, outputUsdPerMTok: 10, asOf: "2026-11-16" },
+  [CLAUDE_FAST_MODEL]: { inputUsdPerMTok: 0.1, outputUsdPerMTok: 0.5, asOf: "2026-12-06" },
+};
+
+/** Tarif du modele de traduction (compatibilite). */
 export const CLAUDE_PRICE = {
   model: CLAUDE_MODEL,
-  inputUsdPerMTok: 2,
-  outputUsdPerMTok: 10,
-  asOf: "2026-11-16",
+  inputUsdPerMTok: CLAUDE_PRICES[CLAUDE_MODEL].inputUsdPerMTok,
+  outputUsdPerMTok: CLAUDE_PRICES[CLAUDE_MODEL].outputUsdPerMTok,
+  asOf: CLAUDE_PRICES[CLAUDE_MODEL].asOf,
 } as const;
 
 /** Cout en dollars d'un appel, a partir des jetons lus et ecrits. */
-export function claudeCostUsd(inputTokens: number, outputTokens: number): number {
+export function claudeCostUsd(inputTokens: number, outputTokens: number, model: ClaudeModel = CLAUDE_MODEL): number {
   const i = Math.max(0, Number(inputTokens) || 0);
   const o = Math.max(0, Number(outputTokens) || 0);
-  return (i * CLAUDE_PRICE.inputUsdPerMTok + o * CLAUDE_PRICE.outputUsdPerMTok) / 1_000_000;
+  const p = CLAUDE_PRICES[model] ?? CLAUDE_PRICES[CLAUDE_MODEL];
+  return (i * p.inputUsdPerMTok + o * p.outputUsdPerMTok) / 1_000_000;
 }
 
 /** Dollars vers euros (taux BCE : dollars pour 1 euro) ; null sans taux. */
