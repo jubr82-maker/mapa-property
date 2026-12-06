@@ -119,8 +119,9 @@ test("badge public : le mandat exclusif impose Exclusivite", () => {
 });
 test("fiche admin : type en premier, boutons de mandat, listes du passeport", () => {
   const src = readFileSync(join(root, "components/admin/PropertyEditForm.tsx"), "utf8");
-  const typeAt = src.indexOf('title={t("sec_type")}');
-  assert.ok(typeAt > 0 && typeAt < src.indexOf('title={t("sec_descriptions")}'), "section type avant descriptions");
+  // Etape 0 (dec. 2026) : le type est dans « 1. L'essentiel », avant les textes.
+  const typeAt = src.indexOf('title={t("part_essential")}');
+  assert.ok(typeAt > 0 && typeAt < src.indexOf('title={t("part_texts")}') && src.indexOf("data-type-select") > typeAt, "section type avant descriptions");
   assert.ok(src.includes('role="radiogroup"') && src.includes('role="radio"'), "boutons a selection unique");
   assert.ok(src.includes("<EnergySelect value={form.energy}") && src.includes("<EnergySelect value={form.thermal}"), "listes energie");
   assert.ok(src.includes("FamilyContext.Provider value={typeFamily}"), "visibilite par famille");
