@@ -1,3 +1,4 @@
+import { safeError } from "@/lib/security/safe-log";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { supabaseServer } from "./supabase-server";
@@ -33,7 +34,7 @@ export async function fetchFeaturedProperties(limit = 6): Promise<Property[]> {
     .order("featured_order", { ascending: true })
     .limit(limit);
   if (error) {
-    console.error("[data] fetchFeaturedProperties", error.message);
+    console.error("[data] fetchFeaturedProperties", safeError(error));
     return [];
   }
   return safeArray<Property>(data as Property[] | null);
@@ -68,7 +69,7 @@ export async function fetchFeaturedPropertiesWithCover(
     .order("featured_order", { ascending: true })
     .limit(limit);
   if (error) {
-    console.error("[data] fetchFeaturedPropertiesWithCover", error.message);
+    console.error("[data] fetchFeaturedPropertiesWithCover", safeError(error));
     return [];
   }
   type Row = Property & { property_images: { url: string; sort: number | null }[] | null };
@@ -149,8 +150,8 @@ export async function fetchHomeFeatured(
       .limit(limit),
   ]);
 
-  if (apimoRes.error) console.error("[data] fetchHomeFeatured apimo", apimoRes.error.message);
-  if (offmarketRes.error) console.error("[data] fetchHomeFeatured offmarket", offmarketRes.error.message);
+  if (apimoRes.error) console.error("[data] fetchHomeFeatured apimo", safeError(apimoRes.error));
+  if (offmarketRes.error) console.error("[data] fetchHomeFeatured offmarket", safeError(offmarketRes.error));
 
   type ApimoRow = {
     id: string;
@@ -378,7 +379,7 @@ export async function fetchSimilarPool(): Promise<PropertyWithCover[]> {
   try {
     return await fetchSimilarPoolCached();
   } catch (e) {
-    console.error("[data] fetchSimilarPool", e instanceof Error ? e.message : String(e));
+    console.error("[data] fetchSimilarPool", safeError(e));
     return [];
   }
 }
@@ -401,7 +402,7 @@ export async function fetchSimilarFor(target: SimilarCandidate): Promise<Propert
       { revalidate: false, tags: [PROPERTIES_SIMILAR_TAG, similarTag(target.id)] },
     )();
   } catch (e) {
-    console.error("[data] fetchSimilarFor", e instanceof Error ? e.message : String(e));
+    console.error("[data] fetchSimilarFor", safeError(e));
     return [];
   }
 }
@@ -426,7 +427,7 @@ export async function fetchOthersFor(target: SimilarCandidate & OtherCandidate):
       { revalidate: false, tags: [PROPERTIES_SIMILAR_TAG, similarTag(target.id)] },
     )();
   } catch (e) {
-    console.error("[data] fetchOthersFor", e instanceof Error ? e.message : String(e));
+    console.error("[data] fetchOthersFor", safeError(e));
     return [];
   }
 }
@@ -468,7 +469,7 @@ export async function fetchAllPropertiesWithCover(): Promise<PropertyWithCover[]
   try {
     return await fetchPropertiesWithCoverCached();
   } catch (e) {
-    console.error("[data] fetchAllPropertiesWithCover", e instanceof Error ? e.message : String(e));
+    console.error("[data] fetchAllPropertiesWithCover", safeError(e));
     return [];
   }
 }
@@ -481,7 +482,7 @@ export async function fetchPublishedProperties(): Promise<Property[]> {
     .eq("is_published", true)
     .order("created_at", { ascending: false });
   if (error) {
-    console.error("[data] fetchPublishedProperties", error.message);
+    console.error("[data] fetchPublishedProperties", safeError(error));
     return [];
   }
   return safeArray<Property>(data as Property[] | null);
@@ -496,7 +497,7 @@ export async function fetchPropertyBySlug(slug: string): Promise<Property | null
     .eq("is_published", true)
     .maybeSingle();
   if (error) {
-    console.error("[data] fetchPropertyBySlug", error.message);
+    console.error("[data] fetchPropertyBySlug", safeError(error));
     return null;
   }
   return (data as Property | null) ?? null;
@@ -533,7 +534,7 @@ async function resolvePropertyOnce(
   const note = (where: string, error: { code?: string; message: string }) => {
     if (error.code && BENIGN_PG_CODES.has(error.code)) return;
     transient = true;
-    console.error(`[data] fetchPropertyByIdOrSlug ${where}`, error.message);
+    console.error(`[data] fetchPropertyByIdOrSlug ${where}`, safeError(error));
   };
 
   // 1) Match strict slug (cas majoritaire)
@@ -625,7 +626,7 @@ export const fetchPropertyImages = cache(
       .eq("property_id", propertyId)
       .order("sort", { ascending: true });
     if (error) {
-      console.error("[data] fetchPropertyImages", error.message);
+      console.error("[data] fetchPropertyImages", safeError(error));
       return [];
     }
     return selectPublicImages(safeArray<PropertyImage>(data as PropertyImage[] | null));
@@ -643,7 +644,7 @@ export async function fetchOffmarketList(
     .select("*")
     .order("display_order", { ascending: true });
   if (error) {
-    console.error("[data] fetchOffmarketList", error.message);
+    console.error("[data] fetchOffmarketList", safeError(error));
     return [];
   }
   return mapPublicRows(data, locale);
@@ -664,7 +665,7 @@ export async function fetchOffmarketById(
     .eq("id", id)
     .maybeSingle();
   if (error) {
-    console.error("[data] fetchOffmarketById", error.message);
+    console.error("[data] fetchOffmarketById", safeError(error));
     return null;
   }
   if (!data) return null;
@@ -799,7 +800,7 @@ export async function fetchPublishedReviews(limit = 12): Promise<Review[]> {
     .order("review_date", { ascending: false })
     .limit(limit);
   if (error) {
-    console.error("[data] fetchPublishedReviews", error.message);
+    console.error("[data] fetchPublishedReviews", safeError(error));
     return [];
   }
   return safeArray<Review>(data as Review[] | null);
@@ -814,7 +815,7 @@ export async function fetchLatestBlogPosts(limit = 3): Promise<BlogPost[]> {
     .order("published_at", { ascending: false })
     .limit(limit);
   if (error) {
-    console.error("[data] fetchLatestBlogPosts", error.message);
+    console.error("[data] fetchLatestBlogPosts", safeError(error));
     return [];
   }
   return safeArray<BlogPost>(data as BlogPost[] | null).map(withLowerSlug);
@@ -828,7 +829,7 @@ export async function fetchAllBlogPosts(): Promise<BlogPost[]> {
     .eq("is_published", true)
     .order("published_at", { ascending: false });
   if (error) {
-    console.error("[data] fetchAllBlogPosts", error.message);
+    console.error("[data] fetchAllBlogPosts", safeError(error));
     return [];
   }
   return safeArray<BlogPost>(data as BlogPost[] | null).map(withLowerSlug);
@@ -859,7 +860,7 @@ export async function fetchBlogPostBySlug(slug: string): Promise<BlogPost | null
     .eq("is_published", true)
     .limit(5);
   if (error) {
-    console.error("[data] fetchBlogPostBySlug", error.message);
+    console.error("[data] fetchBlogPostBySlug", safeError(error));
     return null;
   }
   const rows = safeArray<BlogPost>(data as BlogPost[] | null).filter((p) => p.slug && blogSlugLower(p.slug) === wanted);
@@ -884,7 +885,7 @@ export async function fetchLatestInterestRates(): Promise<InterestRates | null> 
     .limit(1)
     .maybeSingle();
   if (error) {
-    console.error("[data] fetchLatestInterestRates", error.message);
+    console.error("[data] fetchLatestInterestRates", safeError(error));
     return null;
   }
   return (data as InterestRates | null) ?? null;

@@ -84,6 +84,8 @@ Rappel : sur Vercel, seul le temps où le processeur travaille est compté. L'at
 | `/biens` (filtres dans l'adresse) | chaque visite | moyen |
 | `blog/[slug]` | chaque visite (pas de cache, voir « Exceptions connues ») | moyen |
 | `services/simulateurs/financement` | chaque visite (lit les paramètres de l'adresse) | moyen |
+| `recherches/[reference]` | ISR 30 jours (`revalidate`), mais sans `generateStaticParams` : chaque référence est rendue à sa première visite, puis servie depuis le cache | faible |
+| Images (`next/image`) | une transformation par image, largeur et format à la première demande, puis 31 jours de cache (règle 7) ; aucune génération d'image de partage à la volée | faible |
 | `services/capacite-emprunt` | chaque visite (`force-dynamic` sans raison) | moyen, **corrigé** |
 | Contrôle du site (`/api/cron/controle-site`, 02:00) | chaque nuit, jusqu'à 270 s ; visite les pages du site, ce qui fait aussi travailler `proxy.ts` et les pages dynamiques | le plus lourd des tâches de nuit |
 | Contrôle Google (03:00) | chaque nuit, jusqu'à 270 s, surtout de l'attente réseau | moyen |
