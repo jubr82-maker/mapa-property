@@ -24,6 +24,8 @@ for (const f of walk(join(root, "app", "[locale]"))) {
   const src = readFileSync(f, "utf8");
   if (!src.includes("export async function generateMetadata")) continue;
   if (/test-scroll/.test(f)) continue;
+  // Etape 0 : page de preferences e-mail (jeton personnel), jamais indexee ni partagee.
+  if (/preferences-email/.test(f)) continue;
   if (!HELPERS.test(src)) missing.push(relative(root, f));
 }
 assert.deepEqual(missing, [], `pages sans balises de partage propres : ${missing.join(", ")}`);

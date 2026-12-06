@@ -216,7 +216,7 @@ await test("2. titres : tous les titres fixes des trois langues dans la regle de
   }
   // Pages signalees, mot-cle principal garde.
   assert.equal(`${msgs("fr").intent_pages.broker.meta_title}${B}`, "Broker immobilier international au Luxembourg, MAPA Property");
-  assert.equal(`${msgs("en").intent_pages.broker.meta_title}${B}`, "International real estate broker in Luxembourg, MAPA Property");
+  assert.equal(`${msgs("en").intent_pages.broker.meta_title}${B}`, "International real estate broker, Luxembourg, MAPA Property"); // etape 0 : 59 caracteres au lieu de 61
   assert.equal(`${msgs("de").intent_pages.broker.meta_title}${B}`, "Internationaler Immobilienbroker in Luxemburg, MAPA Property");
   assert.equal(msgs("en").property_list.seo_sale_title, "Properties for sale in Luxembourg and abroad, MAPA Property");
 });

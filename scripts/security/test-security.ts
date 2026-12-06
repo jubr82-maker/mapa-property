@@ -236,6 +236,9 @@ const CAPTCHA_EXEMPT: Record<string, string> = {
   "app/api/track/route.ts": "statistiques apres consentement, aucun e-mail, aucun cout",
   "app/api/track-view/route.ts": "compteur de vues, entrees bornees, aucun e-mail",
   "app/api/search-ia/route.ts": "analyse par mots-cles locale, aucun appel facture, aucune ecriture",
+  // Etape 0 (dec. 2026) : ecriture par jeton aleatoire de 24 octets seulement
+  // (impossible a deviner), aucune donnee identifiante recue, aucun e-mail.
+  "app/api/email-preferences/route.ts": "preferences par jeton imprevisible, aucun e-mail, aucun cout",
 };
 const publicWrites = walk("app/api", (p) => p.endsWith("route.ts"))
   .filter((f) => !/app\/api\/(admin|cron)\//.test(f))
