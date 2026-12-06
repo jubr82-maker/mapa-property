@@ -12,6 +12,9 @@ import { getUsdPerEur } from "@/lib/claude/usd-rate";
 import { ClaudeAlerts } from "@/components/admin/ClaudeAlerts";
 import { claudeAlerts } from "@/lib/claude/deadlines";
 import { loadClaudeDeadlines } from "@/lib/claude/deadlines-store";
+import { loadEmailOutage } from "@/lib/email/outage-store";
+import { EmailOutageBanner, OutageRequestsCounter } from "@/components/admin/email/EmailOutagePanel";
+import { TestEmailButton } from "@/components/admin/email/TestEmailButton";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +27,7 @@ export default async function AdminDashboardPage() {
   const { items, checked } = await loadDashboard();
   // Consommation Claude (SQL 40) : "base pas encore prete" tant qu'absent.
   const usdPerEur = await getUsdPerEur();
-  const [claudeUsage, claudeDeadlines] = await Promise.all([loadClaudeUsage(supabase, usdPerEur), loadClaudeDeadlines(supabase)]);
+  const [claudeUsage, claudeDeadlines, emailOutage] = await Promise.all([loadClaudeUsage(supabase, usdPerEur), loadClaudeDeadlines(supabase), loadEmailOutage()]);
   // Echeances Claude (nov. 2026) : bandeaux en haut du tableau de bord.
   const alerts = claudeAlerts(claudeDeadlines, claudeUsage.remainingUsd, new Date());
 
@@ -37,6 +40,9 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="space-y-10">
+      {/* Panne des e-mails (etape 0) : toujours en premier, independant de l'e-mail. */}
+      <EmailOutageBanner state={emailOutage} />
+      <OutageRequestsCounter state={emailOutage} />
       <ClaudeAlerts alerts={alerts} usdPerEur={usdPerEur} />
       <PageHeader eyebrow={t("eyebrow")} title={t("dashboard_title")} intro={t("dashboard_intro", { date: formatDateTime(new Date()) })} />
 
@@ -61,6 +67,10 @@ export default async function AdminDashboardPage() {
             ))}
           </ul>
         )}
+      </Section>
+
+      <Section title={t("email_test_title")}>
+        <TestEmailButton />
       </Section>
 
       <Section title={tc("panel_title")} intro={tc("panel_intro")}>

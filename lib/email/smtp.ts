@@ -152,6 +152,8 @@ export type EmailKind =
   | "backup_report"
   | "controle_report"
   | "claude_reminder"
+  | "claude_overuse"
+  | "test"
   | "other";
 
 export interface SendMailResult {

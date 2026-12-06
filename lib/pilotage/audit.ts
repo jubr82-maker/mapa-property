@@ -31,7 +31,10 @@ export type AdminAuditAction =
   | "property_search_deleted"
   | "faq_saved"
   | "faq_deleted"
-  | "faq_reordered";
+  | "faq_reordered"
+  | "email_test_sent"
+  | "email_outage_acknowledged"
+  | "elena_answer_validated";
 
 export async function logAdminAction(entry: {
   actorEmail: string | null | undefined;

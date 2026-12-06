@@ -21,6 +21,10 @@ import { LineChart } from "@/components/admin/analytics/LineChart";
 import { Card, Empty, PageHeader, Pill, Section, Stat, Table, Td, type Tone } from "@/components/admin/pilotage/ui";
 import { RunPerformanceButton } from "@/components/admin/pilotage/RunPerformanceButton";
 import { RunBackupButton } from "@/components/admin/pilotage/RunBackupButton";
+import { loadEmailOutage, loadLastBackupSuccess } from "@/lib/email/outage-store";
+import { EmailOutageBanner } from "@/components/admin/email/EmailOutagePanel";
+import { BackupFreshness } from "@/components/admin/email/BackupFreshness";
+import { TestEmailButton } from "@/components/admin/email/TestEmailButton";
 
 export const dynamic = "force-dynamic";
 // Sauvegarde a la demande (action de cette page) : jusqu'a 300 s, comme la
@@ -43,13 +47,15 @@ export default async function SantePage() {
   const usdPerEur = await getUsdPerEur();
   const [claudeUsage, claudeDeadlines] = await Promise.all([loadClaudeUsage(supabase, usdPerEur), loadClaudeDeadlines(supabase)]);
   const claude = claudeAlerts(claudeDeadlines, claudeUsage.remainingUsd, new Date());
-  const [psi, forms, emails, cron, backup, ratesRow] = await Promise.all([
+  const [psi, forms, emails, cron, backup, ratesRow, emailOutage, lastBackup] = await Promise.all([
     loadPsiHistory(90),
     loadFormHealth(14),
     loadEmailLog(100),
     loadCronRuns(30),
     loadBackupStatus(),
     fetchLatestInterestRates(),
+    loadEmailOutage(),
+    loadLastBackupSuccess(),
   ]);
   // Taux BCE (nov. 2026) : alerte si le dernier mois enregistre a plus de 3 mois.
   const ecb = effectiveRates(ratesRow);
@@ -77,7 +83,10 @@ export default async function SantePage() {
 
   return (
     <div className="space-y-12">
+      <EmailOutageBanner state={emailOutage} />
       <PageHeader eyebrow={t("eyebrow")} title={t("health_title")} intro={t("health_intro")} />
+      {/* Sauvegarde de la nuit (etape 0) : lue dans cron_runs, pas dans l'e-mail. */}
+      <BackupFreshness available={lastBackup.available} lastOk={lastBackup.lastOk} />
 
       <Section id="claude" title={tr("health_title")}>
         {claude.length ? (
@@ -228,6 +237,7 @@ export default async function SantePage() {
       </Section>
 
       <Section id="emails" title={t("emails_title")} intro={t("emails_intro")}>
+        <TestEmailButton />
         {!emails.available ? (
           <Empty>{t("emails_not_ready")}</Empty>
         ) : emails.rows.length === 0 ? (
