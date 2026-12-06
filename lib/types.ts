@@ -51,6 +51,9 @@ export interface Property {
   parking: number | null;
   year: number | null;
   energy: string | null;
+  /** Classe d'isolation thermique (passeport energetique), affichee sur la fiche (etape 0). */
+  thermal?: string | null;
+  usable_surface?: number | null;
   is_featured: boolean | null;
   featured_order: number | null;
   is_published: boolean | null;

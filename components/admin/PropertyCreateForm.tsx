@@ -19,7 +19,6 @@ import { CityPageSelect, type CityPageOption } from "@/components/admin/CityPage
 import { createProperty } from "@/app/admin/properties/actions";
 import {
   PROPERTY_TYPE_FAMILIES,
-  PROPERTY_STATES,
   TRANSACTION_TYPES,
 } from "@/lib/taxonomy/property-types";
 import { CitySuggestInput } from "@/components/admin/CitySuggestInput";
@@ -131,27 +130,12 @@ export function PropertyCreateForm({
   return (
     <form action={submit} className="space-y-8">
       <Section title={t("section_identification")}>
-        <Field label={t("field_status")}>
-          <input
-            value={t("status_draft_short")}
-            disabled
-            className={`${inputCls} bg-[#F5EFE1] cursor-not-allowed`}
-          />
-          <span className="mt-1 block text-xs text-[#3D4F63]/60">
-            {t("create_status_hint")}
-          </span>
-        </Field>
-        <Field label={t("field_internal_ref")} hint={t("hint_optional_free")}>
-          <input name="internal_ref" className={inputCls} />
-        </Field>
+        {/* Etape 0 (dec. 2026) : champ grise retire, la phrase reste ; Reference
+            interne et Etat du bien retires (lus nulle part), titres anglais et
+            allemand remplis ensuite par la traduction Claude de la fiche. */}
+        <p className="text-sm text-[#3D4F63]/80 md:col-span-2">{t("create_status_hint")}</p>
         <Field label={t("f_title_fr")} hint={t("hint_required")}>
           <input name="title_fr" required className={inputCls} />
-        </Field>
-        <Field label={t("f_title_en")} hint={t("hint_optional")}>
-          <input name="title_en" className={inputCls} />
-        </Field>
-        <Field label={t("f_title_de")} hint={t("hint_optional")}>
-          <input name="title_de" className={inputCls} />
         </Field>
       </Section>
 
@@ -181,16 +165,6 @@ export function PropertyCreateForm({
                   </option>
                 ))}
               </optgroup>
-            ))}
-          </select>
-        </Field>
-        <Field label={t("field_property_state")} hint={t("hint_optional")}>
-          <select name="property_state" defaultValue="" className={inputCls}>
-            <option value="">{t("not_specified")}</option>
-            {PROPERTY_STATES.map((s) => (
-              <option key={s.slug} value={s.slug}>
-                {s.label}
-              </option>
             ))}
           </select>
         </Field>

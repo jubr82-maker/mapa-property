@@ -29,7 +29,11 @@ export function BannerFields({
   value,
   onChange,
   preview,
+  show = "all",
 }: {
+  /** Etape 0 (dec. 2026) : « kind » = bandeau et apercu (L'essentiel),
+   * « style » = position et couleur (Options avancees). */
+  show?: "all" | "kind" | "style";
   available: boolean;
   transaction: string | null;
   value: { kind: string; position: string; color: string };
@@ -61,6 +65,7 @@ export function BannerFields({
     <div className="space-y-4 md:col-span-2" data-admin-banner>
       {!available && <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">{t("banner_unavailable")}</p>}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {show !== "style" && (
         <label className="block">
           <span className={labelCls}>{t("f_banner")}</span>
           <select
@@ -79,6 +84,9 @@ export function BannerFields({
             {value.kind !== "" && !allowed.includes(value.kind as never) && <option value={value.kind}>{value.kind}</option>}
           </select>
         </label>
+        )}
+        {show !== "kind" && (
+        <>
         <label className="block">
           <span className={labelCls}>{t("f_banner_position")}</span>
           <select
@@ -109,9 +117,12 @@ export function BannerFields({
             ))}
           </select>
         </label>
+        </>
+        )}
       </div>
-      <p className="text-xs text-[#3D4F63]/60">{t("hint_banner")}</p>
+      {show !== "style" && <p className="text-xs text-[#3D4F63]/60">{t("hint_banner")}</p>}
 
+      {show !== "style" && (
       <div>
         <p className={labelCls}>{t("banner_preview")}</p>
         <div data-banner-preview className="mt-2 w-full max-w-[360px] overflow-hidden rounded-xl border border-border-subtle bg-bg">
@@ -126,11 +137,12 @@ export function BannerFields({
           </div>
           <div className="flex flex-col gap-2 p-4">
             <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">{preview.place}</p>
-            <p className="line-clamp-2 font-display text-lg font-bold leading-tight text-ink">{preview.title}</p>
+            <p className="break-words font-display text-lg font-bold leading-tight text-ink">{preview.title}</p>
             <p className="font-display text-xl font-black tracking-tight text-ink">{price}</p>
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

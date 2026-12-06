@@ -243,12 +243,12 @@ test("donnees partielles : aucun segment orphelin, aucune ponctuation pendante",
 // Chaque famille, un et plusieurs niveaux, donnees partielles.
 const FAMILY_CASES: [string, Partial<Cols>, Record<string, unknown>, string[]][] = [
   ["penthouse", { property_type: "penthouse", terrace_surface: 60, floor: "6" }, { top_floor: true, private_elevator: true, building_levels: 6 }, ["Au dernier étage", "Terrasse panoramique de 60 m²", "Vue dégagée sur la vallée", "Ascenseur privatif", "Immeuble de 6 niveaux"]],
-  ["maison-plain-pied", { property_type: "maison-plain-pied", land_surface: 720, garden_surface: 450 }, { construction: "massive", orientation: "sw", garage_spaces: 1 }, ["Construction massive", "Terrain de 7,2 ares", "Jardin de 450 m², orienté sud-ouest", "Garage pour une voiture"]],
+  ["maison-plain-pied", { property_type: "maison-plain-pied", land_surface: 720, garden_surface: 450 }, { construction: "massive", orientation: "sw", garage_spaces: 1 }, ["Construction massive", "Terrain de 7,2 ares", "Jardin de 450 m², orienté sud-ouest", "Emplacement intérieur pour le stationnement"]],
   ["villa", { property_type: "villa", land_surface: 1200, garden_surface: 900, has_pool: true }, { landscaped_garden: true, home_automation: true }, ["cette superbe villa", "Construite en 2004", "Jardin paysager", "Piscine", "Domotique", "Terrain de 12 ares"]],
   ["chateau", { property_type: "chateau", land_surface: 45000 }, { outbuildings: 3, heritage: "national" }, ["ce superbe château", "Terrain de 4,5 hectares", "3 dépendances", "Bien protégé au titre du patrimoine culturel national", "Le château, édifié au XVIIIe siècle"]],
   ["terrain", { property_type: "terrain", land_surface: 850, year_built: null, bedrooms: 2, living_surface: 115 }, { zone_pag: "HAB-1", servicing: "full" }, ["ce superbe terrain", "Le terrain :", "Surface : 8,5 ares (850 m²)", "Zone du plan d'aménagement général (PAG) : HAB-1", "Terrain viabilisé"]],
   ["local-commercial", { property_type: "local-commercial", usable_surface: 140, floor: "0" }, { shopfront: true, shopfront_length: 8, current_rent: 4200, yield_percent: 5.2 }, ["Surface commerciale : 140 m²", "Vitrine de 8 m", "Au rez-de-chaussée", "Loyers en cours : 4 200 € par mois", "Rendement : 5,2 %"]],
-  ["garage", { property_type: "garage", year_built: null, bedrooms: null }, { garage_spaces: 2 }, ["ce superbe garage", "Garage pour 2 voitures"]],
+  ["garage", { property_type: "garage", year_built: null, bedrooms: null }, { garage_spaces: 2 }, ["ce superbe garage", "Double emplacement intérieur pour le stationnement"]],
 ];
 for (const [label, cols, facts, wants] of FAMILY_CASES) {
   test(`famille ${label} : bloc propre, donnees du bloc presentes`, () => {

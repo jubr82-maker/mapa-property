@@ -70,7 +70,17 @@ function factVisible(k: keyof ListingFacts, family: ListingFamily | null, block:
   return f.includes(family);
 }
 
+/**
+ * Partie du formulaire (etape 0, dec. 2026, tri du formulaire) :
+ *  - "texts" : textes rediges par langue et niveaux (Textes et traductions) ;
+ *  - "figures" : donnees chiffrees utiles (Le bien en chiffres), dont le
+ *    bloc de stationnement et un seul champ « Charges locatives » ;
+ *  - "advanced" : formule de situation et donnees rares (Options avancees).
+ */
+export type ListingEditorPart = "texts" | "figures" | "advanced";
+
 interface Props {
+  part: ListingEditorPart;
   data: ListingData;
   onChange: (next: ListingData) => void;
   family: ListingFamily | null;
@@ -80,7 +90,7 @@ interface Props {
   onLang: (l: ListingLang) => void;
 }
 
-export function ListingModelEditor({ data, onChange, family, block, rent, lang, onLang }: Props) {
+export function ListingModelEditor({ part, data, onChange, family, block, rent, lang, onLang }: Props) {
   const t = useTranslations("admin_listing");
   const w = data.written[lang];
 
@@ -125,32 +135,141 @@ export function ListingModelEditor({ data, onChange, family, block, rent, lang, 
       </label>
     );
 
-  return (
-    <div className="space-y-6 md:col-span-2" data-listing-editor>
-      <div role="tablist" aria-label={t("lang_tabs")} className="flex flex-wrap gap-2">
-        {LISTING_LANGS.map((l) => (
-          <button
-            key={l}
-            type="button"
-            role="tab"
-            aria-selected={l === lang}
-            onClick={() => onLang(l)}
-            className={`rounded-full border px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] ${
-              l === lang ? "border-[#3D4F63] bg-[#3D4F63] text-[#F5EFE1]" : "border-[#3D4F63]/30 text-[#3D4F63] hover:border-[#e0af6e]"
-            }`}
-          >
-            {t(`lang_${l}`)}
-          </button>
-        ))}
-      </div>
+  // Charges : un seul champ « Charges locatives » (monthly_charges) ; une
+  // ancienne valeur des charges de location est affichee tant qu'elle seule existe.
+  const chargesVisible = rent || factVisible("monthly_charges", family, block);
+  const chargesValue = data.facts.monthly_charges ?? data.facts.rent_charges ?? null;
 
+  if (part === "texts") {
+    return (
+      <div className="space-y-6 md:col-span-2" data-listing-editor="texts">
+        <div role="tablist" aria-label={t("lang_tabs")} className="flex flex-wrap gap-2">
+          {LISTING_LANGS.map((l) => (
+            <button
+              key={l}
+              type="button"
+              role="tab"
+              aria-selected={l === lang}
+              onClick={() => onLang(l)}
+              className={`rounded-full border px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] ${
+                l === lang ? "border-[#3D4F63] bg-[#3D4F63] text-[#F5EFE1]" : "border-[#3D4F63]/30 text-[#3D4F63] hover:border-[#e0af6e]"
+              }`}
+            >
+              {t(`lang_${l}`)}
+            </button>
+          ))}
+        </div>
+
+        <fieldset className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <legend className="mb-2 font-display text-sm font-bold text-[#3D4F63]">{t("written_title", { lang: t(`lang_${lang}`) })}</legend>
+          <label className="block">
+            <span className={labelCls}>{t("f_qualifier")}</span>
+            <input value={w.qualifier} onChange={(e) => setWritten("qualifier", e.target.value)} className={`mt-1 ${inputCls}`} />
+            <span className="mt-1 block text-xs text-[#3D4F63]/60">{t(`hint_qualifier_${lang}`)}</span>
+          </label>
+          <label className="block md:col-span-2">
+            <span className={labelCls}>{t("f_ambiance")}</span>
+            <textarea rows={2} value={w.ambiance} onChange={(e) => setWritten("ambiance", e.target.value)} className={`mt-1 ${inputCls}`} />
+            <span className="mt-1 block text-xs text-[#3D4F63]/60">{t(`hint_ambiance_${lang}`)}</span>
+          </label>
+          <label className="block md:col-span-2">
+            <span className={labelCls}>{t("f_highlights")}</span>
+            <textarea rows={4} value={w.highlights} onChange={(e) => setWritten("highlights", e.target.value)} className={`mt-1 ${inputCls}`} />
+            <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_highlights")}</span>
+          </label>
+          {(!family || family === "prestige") && (
+            <label className="block md:col-span-2">
+              <span className={labelCls}>{t("f_history")}</span>
+              <textarea rows={3} value={w.history} onChange={(e) => setWritten("history", e.target.value)} className={`mt-1 ${inputCls}`} />
+              <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_history")}</span>
+            </label>
+          )}
+          {(!family || block === "penthouse") && (
+            <label className="block md:col-span-2">
+              <span className={labelCls}>{t("f_view")}</span>
+              <input value={w.view} onChange={(e) => setWritten("view", e.target.value)} className={`mt-1 ${inputCls}`} />
+              <span className="mt-1 block text-xs text-[#3D4F63]/60">{t(`hint_view_${lang}`)}</span>
+            </label>
+          )}
+          {(!family || family === "commercial") && (
+            <label className="block md:col-span-2">
+              <span className={labelCls}>{t("f_affectation")}</span>
+              <input value={w.affectation} onChange={(e) => setWritten("affectation", e.target.value)} className={`mt-1 ${inputCls}`} />
+            </label>
+          )}
+        </fieldset>
+
+        {family !== "terrain" && family !== "parking" && <LevelsEditor levels={data.levels} onChange={setLevels} lang={lang} />}
+      </div>
+    );
+  }
+
+  if (part === "figures") {
+    return (
+      <div className="space-y-6 md:col-span-2" data-listing-editor="figures">
+        {(factVisible("parking_indoor", family, block) || factVisible("parking_outdoor", family, block)) && (
+          <fieldset className="grid grid-cols-1 gap-4 md:grid-cols-3" data-parking-block>
+            <legend className="mb-2 font-display text-sm font-bold text-[#3D4F63]">{t("parking_title")}</legend>
+            {numFact("parking_indoor", t("f_parking_indoor"))}
+            {numFact("parking_outdoor", t("f_parking_outdoor"))}
+            <p className="self-end py-2 text-sm text-[#3D4F63]/80" data-parking-total>
+              {t("parking_total", { count: (data.facts.parking_indoor ?? data.facts.garage_spaces ?? 0) + (data.facts.parking_outdoor ?? 0) })}
+            </p>
+          </fieldset>
+        )}
+        <fieldset className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <legend className="mb-2 font-display text-sm font-bold text-[#3D4F63]">{t("facts_title")}</legend>
+          {numFact("renovation_year", t("f_renovation_year"))}
+          {boolFact("cellar", t("f_cellar"))}
+          {boolFact("elevator", t("f_elevator"))}
+          {chargesVisible && (
+            <label className="block">
+              <span className={labelCls}>{t("f_charges_single")}</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={chargesValue ?? ""}
+                onChange={(e) => setFact("monthly_charges", e.target.value === "" ? null : Number(e.target.value))}
+                className={`mt-1 ${inputCls} font-mono`}
+                data-charges-single
+              />
+            </label>
+          )}
+          {factVisible("zone_pag", family, block) && (
+            <label className="block">
+              <span className={labelCls}>{t("f_zone_pag")}</span>
+              <input value={data.facts.zone_pag ?? ""} onChange={(e) => setFact("zone_pag", e.target.value)} className={`mt-1 ${inputCls} font-mono`} />
+            </label>
+          )}
+          {selectFact("servicing", t("f_servicing"), SERVICING_TYPES, "servicing")}
+          {numFact("current_rent", t("f_current_rent"), "1")}
+          {numFact("yield_percent", t("f_yield_percent"), "0.1")}
+        </fieldset>
+        {rent && (
+          <fieldset className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <legend className="mb-2 font-display text-sm font-bold text-[#3D4F63]">{t("rent_title")}</legend>
+            {numFact("deposit_months", t("f_deposit_months"))}
+            <label className="block">
+              <span className={labelCls}>{t("f_available_from")}</span>
+              <input
+                type="date"
+                value={data.facts.available_from ?? ""}
+                onChange={(e) => onChange({ ...data, facts: { ...data.facts, available_from: e.target.value || null, available_now: false } })}
+                className={`mt-1 ${inputCls} font-mono`}
+              />
+              <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_available_from_empty")}</span>
+            </label>
+          </fieldset>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 md:col-span-2" data-listing-editor="advanced">
       <fieldset className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <legend className="mb-2 font-display text-sm font-bold text-[#3D4F63]">{t("written_title", { lang: t(`lang_${lang}`) })}</legend>
-        <label className="block">
-          <span className={labelCls}>{t("f_qualifier")}</span>
-          <input value={w.qualifier} onChange={(e) => setWritten("qualifier", e.target.value)} className={`mt-1 ${inputCls}`} />
-          <span className="mt-1 block text-xs text-[#3D4F63]/60">{t(`hint_qualifier_${lang}`)}</span>
-        </label>
+        <legend className="mb-2 font-display text-sm font-bold text-[#3D4F63]">{t("advanced_text_title")}</legend>
         <label className="block">
           <span className={labelCls}>{t("f_location_formula")}</span>
           <select
@@ -167,92 +286,33 @@ export function ListingModelEditor({ data, onChange, family, block, rent, lang, 
           </select>
           <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_location_formula")}</span>
         </label>
-        {data.facts.location_formula === "custom" && (
-          <label className="block md:col-span-2">
-            <span className={labelCls}>{t("f_location_custom", { lang: lang.toUpperCase() })}</span>
-            <input value={w.location_custom} onChange={(e) => setWritten("location_custom", e.target.value)} className={`mt-1 ${inputCls}`} />
-            <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_location_custom")}</span>
-          </label>
-        )}
-        <label className="block md:col-span-2">
-          <span className={labelCls}>{t("f_ambiance")}</span>
-          <textarea rows={2} value={w.ambiance} onChange={(e) => setWritten("ambiance", e.target.value)} className={`mt-1 ${inputCls}`} />
-          <span className="mt-1 block text-xs text-[#3D4F63]/60">{t(`hint_ambiance_${lang}`)}</span>
-        </label>
-        <label className="block md:col-span-2">
-          <span className={labelCls}>{t("f_highlights")}</span>
-          <textarea rows={4} value={w.highlights} onChange={(e) => setWritten("highlights", e.target.value)} className={`mt-1 ${inputCls}`} />
-          <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_highlights")}</span>
-        </label>
-        {(!family || family === "prestige") && (
-          <label className="block md:col-span-2">
-            <span className={labelCls}>{t("f_history")}</span>
-            <textarea rows={3} value={w.history} onChange={(e) => setWritten("history", e.target.value)} className={`mt-1 ${inputCls}`} />
-            <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_history")}</span>
-          </label>
-        )}
-        {(!family || block === "penthouse") && (
-          <label className="block md:col-span-2">
-            <span className={labelCls}>{t("f_view")}</span>
-            <input value={w.view} onChange={(e) => setWritten("view", e.target.value)} className={`mt-1 ${inputCls}`} />
-            <span className="mt-1 block text-xs text-[#3D4F63]/60">{t(`hint_view_${lang}`)}</span>
-          </label>
-        )}
-        {(!family || family === "commercial") && (
-          <label className="block md:col-span-2">
-            <span className={labelCls}>{t("f_affectation")}</span>
-            <input value={w.affectation} onChange={(e) => setWritten("affectation", e.target.value)} className={`mt-1 ${inputCls}`} />
-          </label>
-        )}
+        {data.facts.location_formula === "custom" &&
+          LISTING_LANGS.map((l) => (
+            <label key={l} className="block md:col-span-2">
+              <span className={labelCls}>{t("f_location_custom", { lang: l.toUpperCase() })}</span>
+              <input
+                value={data.written[l].location_custom}
+                onChange={(e) => onChange({ ...data, written: { ...data.written, [l]: { ...data.written[l], location_custom: e.target.value } } })}
+                className={`mt-1 ${inputCls}`}
+              />
+              <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_location_custom")}</span>
+            </label>
+          ))}
       </fieldset>
-
-      {family !== "terrain" && family !== "parking" && <LevelsEditor levels={data.levels} onChange={setLevels} lang={lang} />}
-
       <fieldset className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <legend className="mb-2 font-display text-sm font-bold text-[#3D4F63]">{t("facts_title")}</legend>
-        {numFact("renovation_year", t("f_renovation_year"))}
-        {boolFact("cellar", t("f_cellar"))}
-        {numFact("parking_indoor", t("f_parking_indoor"))}
-        {numFact("parking_outdoor", t("f_parking_outdoor"))}
-        {numFact("monthly_charges", t("f_monthly_charges"), "0.01")}
-        {boolFact("elevator", t("f_elevator"))}
+        <legend className="mb-2 font-display text-sm font-bold text-[#3D4F63]">{t("advanced_facts_title")}</legend>
         {numFact("building_levels", t("f_building_levels"))}
         {boolFact("top_floor", t("f_top_floor"))}
         {boolFact("private_elevator", t("f_private_elevator"))}
         {selectFact("construction", t("f_construction"), CONSTRUCTION_TYPES, "construction")}
         {selectFact("orientation", t("f_orientation"), ORIENTATIONS, "orientation")}
-        {numFact("garage_spaces", t("f_garage_spaces"))}
         {boolFact("landscaped_garden", t("f_landscaped_garden"))}
         {boolFact("home_automation", t("f_home_automation"))}
         {numFact("outbuildings", t("f_outbuildings"))}
         {selectFact("heritage", t("f_heritage"), HERITAGE_TYPES, "heritage")}
-        {factVisible("zone_pag", family, block) && (
-          <label className="block">
-            <span className={labelCls}>{t("f_zone_pag")}</span>
-            <input value={data.facts.zone_pag ?? ""} onChange={(e) => setFact("zone_pag", e.target.value)} className={`mt-1 ${inputCls} font-mono`} />
-          </label>
-        )}
-        {selectFact("servicing", t("f_servicing"), SERVICING_TYPES, "servicing")}
         {boolFact("shopfront", t("f_shopfront"))}
         {numFact("shopfront_length", t("f_shopfront_length"), "0.1")}
-        {numFact("current_rent", t("f_current_rent"), "1")}
-        {numFact("yield_percent", t("f_yield_percent"), "0.1")}
       </fieldset>
-
-      {rent && (
-        <fieldset className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <legend className="mb-2 font-display text-sm font-bold text-[#3D4F63]">{t("rent_title")}</legend>
-          {numFact("rent_charges", t("f_rent_charges"), "0.01")}
-          {numFact("deposit_months", t("f_deposit_months"))}
-          {boolFact("available_now", t("f_available_now"))}
-          {!data.facts.available_now && (
-            <label className="block">
-              <span className={labelCls}>{t("f_available_from")}</span>
-              <input type="date" value={data.facts.available_from ?? ""} onChange={(e) => setFact("available_from", e.target.value || null)} className={`mt-1 ${inputCls} font-mono`} />
-            </label>
-          )}
-        </fieldset>
-      )}
     </div>
   );
 }

@@ -180,7 +180,10 @@ const BADGE_POSITIONS: readonly string[] = [
 // (CHECK constraint SQL properties_status_check, cf. migration
 // 20260904_properties_saisie_manuelle.sql). Le pont vers is_published se
 // fait ICI, jamais côté client : published -> true, tout le reste -> false.
-const PROPERTY_STATUSES = ["draft", "published", "sold", "withdrawn"] as const;
+// Etape 0 (dec. 2026) : seuls Brouillon et Publie s'enregistrent depuis le
+// formulaire. « Vendu » est le bandeau Vendu d'un bien publie ; les anciennes
+// valeurs (sold, withdrawn) restent lisibles en base et sont reprises par le SQL 44.
+const PROPERTY_STATUSES = ["draft", "published"] as const;
 
 // Colonnes INTEGER en base (douches/wc/bureaux/locaux_stockage confirmées
 // par la migration 20260904_properties_saisie_manuelle.sql ; bedrooms/

@@ -3,6 +3,9 @@ import { withPageMessages } from "@/components/i18n/withPageMessages";
 import { brandedTitle, htmlToPlainText, metaDescription } from "@/lib/meta-text";
 import { notFound, permanentRedirect } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
+import { mainSurfaceFieldOf, mainSurfaceValue, type MainSurfaceField } from "@/lib/listing/main-surface";
+
+const MAIN_SURFACE_LABEL: Record<MainSurfaceField, string> = { living_surface: "living_surface", usable_surface: "usable_surface", land_surface: "land_surface" };
 import {
   fetchOthersFor,
   fetchSimilarFor,
@@ -361,16 +364,21 @@ async function PropertyPage({
     transactionDetailLabel(property.transaction_detail) ??
     t(`tx_${property.transaction}`);
 
+  const mainField = mainSurfaceFieldOf(property.property_type);
+  const mainSurface = mainSurfaceValue(property);
   // Specs — toutes les données Supabase préservées, "—" si absent.
   const specs = [
-    { label: t("living_surface"), value: property.living_surface ? formatSurface(property.living_surface, locale) : "" },
-    { label: t("surface"), value: property.surface ? formatSurface(property.surface, locale) : "" },
+    // Etape 0 (dec. 2026) : une seule surface principale par type de bien
+    // (habitable, utile ou terrain), et la classe d'isolation thermique du
+    // passeport energetique, obligatoire dans une annonce au Luxembourg.
+    { label: t(MAIN_SURFACE_LABEL[mainField]), value: mainSurface ? formatSurface(mainSurface, locale) : "" },
     { label: t("bedrooms"), value: property.bedrooms != null ? String(property.bedrooms) : "" },
     { label: t("bathrooms"), value: property.bathrooms != null ? String(property.bathrooms) : "" },
     { label: t("energy"), value: property.energy ?? "" },
+    { label: t("insulation"), value: property.thermal ?? "" },
     { label: t("parking"), value: property.parking != null ? String(property.parking) : "" },
     { label: t("year"), value: property.year ? String(property.year) : "" },
-    { label: t("land_surface"), value: property.land_surface ? formatSurface(property.land_surface, locale) : "" },
+    { label: t("land_surface"), value: mainField !== "land_surface" && property.land_surface ? formatSurface(property.land_surface, locale) : "" },
     { label: t("terrace_surface"), value: property.terrace_surface ? formatSurface(property.terrace_surface, locale) : "" },
   ];
 

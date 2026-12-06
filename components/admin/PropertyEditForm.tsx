@@ -50,6 +50,8 @@ import { CitySuggestInput } from "@/components/admin/CitySuggestInput";
 import { LuLocalityCombobox } from "@/components/admin/LuLocalityCombobox";
 import { COUNTRIES } from "@/lib/countries";
 import { BannerFields } from "@/components/admin/BannerFields";
+import { mainSurfaceField } from "@/lib/listing/main-surface";
+import { toFormState, type FormState, type PropertyEditFormInitial } from "@/components/admin/property-form-state";
 import { isLuCountry, placeKey, resolveLuPlace, type LuPlace } from "@/lib/geo/lu-place-match";
 import { generateListing, type GeneratedListing, type ListingColumns, type ListingTemplates, type ListingVocab } from "@/lib/listing/generate";
 import {
@@ -64,8 +66,10 @@ import {
 
 // Valeurs enregistrees en base (inchangees, cf. allowlists de
 // app/admin/properties/actions.ts) ; libelles : cles admin_properties.
+// Etape 0 (dec. 2026) : « Exclusivite » retiree de la liste (le mandat
+// exclusif pose deja l'etiquette sur le site). Une valeur deja enregistree
+// reste affichee comme ancienne valeur, jamais effacee.
 const BADGE_OPTIONS = [
-  { value: "Exclusivité", key: "badge_exclusivity" },
   { value: "Nouveau", key: "badge_new" },
   { value: "Nouveau prix", key: "badge_new_price" },
   { value: "Opportunité", key: "badge_opportunity" },
@@ -79,114 +83,12 @@ const BADGE_POSITION_OPTIONS = [
   { value: "bottom-left", key: "pos_bottom_left" },
   { value: "bottom-right", key: "pos_bottom_right" },
 ] as const;
-const STATUS_OPTIONS = ["draft", "published", "sold", "withdrawn"] as const;
-
-interface PropertyEditFormInitial {
-  property_type: string | null;
-  mandate_type: string | null;
-  title_fr: string | null;
-  title_en: string | null;
-  title_de: string | null;
-  description_fr: string | null;
-  description_en: string | null;
-  description_de: string | null;
-  short_description_fr: string | null;
-  short_description_en: string | null;
-  short_description_de: string | null;
-  surface: number | null;
-  living_surface: number | null;
-  usable_surface: number | null;
-  land_surface: number | null;
-  terrace_surface: number | null;
-  balcony_surface: number | null;
-  garden_surface: number | null;
-  kitchen_surface: number | null;
-  area_total: number | null;
-  bedrooms: number | null;
-  bathrooms: number | null;
-  douches: number | null;
-  wc: number | null;
-  bureaux: number | null;
-  locaux_stockage: number | null;
-  floor: string | null;
-  has_laundry: boolean;
-  has_dressing: boolean;
-  has_pool: boolean;
-  parking: number | null;
-  energy: string | null;
-  thermal: string | null;
-  ges: string | null;
-  year: number | null;
-  year_built: number | null;
-  price: number | null;
-  price_on_demand: boolean;
-  price_min: number | null;
-  price_max: number | null;
-  amenities: string | null;
-  current_use: string | null;
-  potential_use: string | null;
-  status: string;
-  badge: string | null;
-  badge_size: string | null;
-  badge_position: string | null;
-  /** Bandeau de la premiere photo (SQL 35), null si aucun ou colonne absente. */
-  status_banner: string | null;
-  banner_position: string | null;
-  banner_color: string | null;
-}
-
-interface FormState {
-  property_type: string;
-  mandate_type: string;
-  title_fr: string;
-  title_en: string;
-  title_de: string;
-  description_fr: string;
-  description_en: string;
-  description_de: string;
-  short_description_fr: string;
-  short_description_en: string;
-  short_description_de: string;
-  surface: string;
-  living_surface: string;
-  usable_surface: string;
-  land_surface: string;
-  terrace_surface: string;
-  balcony_surface: string;
-  garden_surface: string;
-  kitchen_surface: string;
-  area_total: string;
-  bedrooms: string;
-  bathrooms: string;
-  douches: string;
-  wc: string;
-  bureaux: string;
-  locaux_stockage: string;
-  floor: string;
-  has_laundry: boolean;
-  has_dressing: boolean;
-  has_pool: boolean;
-  parking: string;
-  energy: string;
-  thermal: string;
-  ges: string;
-  year: string;
-  year_built: string;
-  price: string;
-  price_on_demand: boolean;
-  price_min: string;
-  price_max: string;
-  amenities: string;
-  current_use: string;
-  potential_use: string;
-  status: string;
-  badge: string;
-  badge_size: string;
-  badge_position: string;
-  status_banner: string;
-  banner_position: string;
-  banner_color: string;
-}
+// Etape 0 (dec. 2026) : statut reduit a Brouillon ou Publie. « Vendu »
+// devient le bandeau Vendu sur un bien publie (reste affiche jusqu'a ce que
+// Julien le retire) ; « Retire » devient Brouillon (toujours masque).
+const STATUS_OPTIONS = ["draft", "published"] as const;
+/** Etage : liste fermee (sous-sol 2 a 30e etage) ; 0 = rez-de-chaussee. */
+const FLOOR_OPTIONS = Array.from({ length: 33 }, (_, i) => String(i - 2));
 
 const NUMERIC_KEYS = [
   "surface",
@@ -212,63 +114,6 @@ const NUMERIC_KEYS = [
   "price_max",
 ] as const satisfies readonly (keyof FormState)[];
 
-function toFormState(initial: PropertyEditFormInitial): FormState {
-  const s = (v: string | null) => v ?? "";
-  const n = (v: number | null) => (v == null ? "" : String(v));
-  return {
-    property_type: s(initial.property_type),
-    mandate_type: s(initial.mandate_type),
-    title_fr: s(initial.title_fr),
-    title_en: s(initial.title_en),
-    title_de: s(initial.title_de),
-    description_fr: s(initial.description_fr),
-    description_en: s(initial.description_en),
-    description_de: s(initial.description_de),
-    short_description_fr: s(initial.short_description_fr),
-    short_description_en: s(initial.short_description_en),
-    short_description_de: s(initial.short_description_de),
-    surface: n(initial.surface),
-    living_surface: n(initial.living_surface),
-    usable_surface: n(initial.usable_surface),
-    land_surface: n(initial.land_surface),
-    terrace_surface: n(initial.terrace_surface),
-    balcony_surface: n(initial.balcony_surface),
-    garden_surface: n(initial.garden_surface),
-    kitchen_surface: n(initial.kitchen_surface),
-    area_total: n(initial.area_total),
-    bedrooms: n(initial.bedrooms),
-    bathrooms: n(initial.bathrooms),
-    douches: n(initial.douches),
-    wc: n(initial.wc),
-    bureaux: n(initial.bureaux),
-    locaux_stockage: n(initial.locaux_stockage),
-    floor: s(initial.floor),
-    has_laundry: initial.has_laundry,
-    has_dressing: initial.has_dressing,
-    has_pool: initial.has_pool,
-    parking: n(initial.parking),
-    energy: s(initial.energy),
-    thermal: s(initial.thermal),
-    ges: s(initial.ges),
-    year: n(initial.year),
-    year_built: n(initial.year_built),
-    price: n(initial.price),
-    price_on_demand: initial.price_on_demand,
-    price_min: n(initial.price_min),
-    price_max: n(initial.price_max),
-    amenities: s(initial.amenities),
-    current_use: s(initial.current_use),
-    potential_use: s(initial.potential_use),
-    status: initial.status,
-    badge: s(initial.badge),
-    badge_size: initial.badge_size ?? "M",
-    badge_position: initial.badge_position ?? "top-left",
-    status_banner: s(initial.status_banner),
-    banner_position: initial.banner_position ?? "straight",
-    banner_color: initial.banner_color ?? "sapin",
-  };
-}
-
 // Ceinture-bretelles : même si les actions sœurs (photos/vidéo) ne
 // rafraîchissent plus cette page (cf. photos/actions.ts et
 // updatePropertyVideoUrl), une saisie non envoyée reste fragile face à
@@ -280,7 +125,9 @@ function isDirty(a: FormState, b: FormState): boolean {
 
 const SEO_META_LABEL: Record<string, string> = { seo_description_fr: "seo_meta_label_fr", seo_description_en: "seo_meta_label_en", seo_description_de: "seo_meta_label_de" };
 
-const CLAUDE_TARGETS = ["title_en", "description_en", "short_description_en", "title_de", "description_de", "short_description_de"] as const;
+// Etape 0 : l'accroche (short_description) est retiree du formulaire ; ses
+// valeurs restent en base, elle n'est plus traduite (economie de credits).
+const CLAUDE_TARGETS = ["title_en", "description_en", "title_de", "description_de"] as const;
 
 const TEXT_FIELDS: { field: "title_fr" | "title_en" | "title_de" | "description_fr" | "description_en" | "description_de" | "short_description_fr" | "short_description_en" | "short_description_de"; lang: ListingLang; title: boolean; label: string }[] = [
   { field: "title_fr", lang: "fr", title: true, label: "f_title_fr" },
@@ -289,9 +136,6 @@ const TEXT_FIELDS: { field: "title_fr" | "title_en" | "title_de" | "description_
   { field: "description_fr", lang: "fr", title: false, label: "f_description_fr" },
   { field: "description_en", lang: "en", title: false, label: "f_description_en" },
   { field: "description_de", lang: "de", title: false, label: "f_description_de" },
-  { field: "short_description_fr", lang: "fr", title: false, label: "f_short_fr" },
-  { field: "short_description_en", lang: "en", title: false, label: "f_short_en" },
-  { field: "short_description_de", lang: "de", title: false, label: "f_short_de" },
 ];
 
 interface Props {
@@ -349,7 +193,6 @@ const TodoContext = createContext<ReadonlySet<string>>(new Set());
 
 const inputCls =
   "block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-mono text-sm text-[#1A1F2A] focus:border-[#e0af6e] focus:outline-none";
-const textareaCls = `${inputCls} font-sans`;
 
 function Section({
   title,
@@ -373,6 +216,20 @@ function Section({
         <h3 className="font-display text-base font-bold text-[#3D4F63]">
           {title}
         </h3>
+        <ChevronDown aria-hidden className="size-5 shrink-0 text-[#3D4F63] transition-transform group-open:rotate-180" />
+      </summary>
+      {hint && <p className="mt-1 text-xs text-[#3D4F63]/60">{hint}</p>}
+      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">{children}</div>
+    </details>
+  );
+}
+
+/** Options avancees : partie repliee par defaut (etape 0). */
+function AdvancedSection({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <details data-admin-section data-advanced className="group rounded-xl border border-[#3D4F63]/10 bg-[#F5EFE1]/30 p-5">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <h3 className="font-display text-base font-bold text-[#3D4F63]">{title}</h3>
         <ChevronDown aria-hidden className="size-5 shrink-0 text-[#3D4F63] transition-transform group-open:rotate-180" />
       </summary>
       {hint && <p className="mt-1 text-xs text-[#3D4F63]/60">{hint}</p>}
@@ -457,7 +314,6 @@ function EnergySelect({ value, onChange, labelNone, labelLegacy }: { value: stri
 export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner, listing, seo, location, todo, claudeUsage }: Props) {
   const todoSet = useMemo(() => new Set(todo ?? []), [todo]);
   const t = useTranslations("admin_properties");
-  const tn = useTranslations("admin_notices");
   // Saisie brute ; "form" (plus bas) y ajoute les textes tires du modele.
   const [rawForm, setForm] = useState<FormState>(() => toFormState(initial));
   const [baseline, setBaseline] = useState<FormState>(() => toFormState(initial));
@@ -483,9 +339,9 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
   const [luPlace, setLuPlace] = useState<LuPlace | null>(() => (prefill?.status === "ok" ? prefill.place : null));
   const [foreignCity, setForeignCity] = useState<string>(() => (isLuCountry(countryCodeOf(location.country)) ? "" : location.city ?? ""));
   const liveCity: string | null = lu ? (luPlace?.name ?? (locationTouched ? null : saved.city)) : foreignCity.trim() || null;
-  // Famille choisie avant le type ; un type hors liste (ancien import) n'a
-  // pas de famille : tous les champs restent affiches.
-  const [family, setFamily] = useState<ListingFamily | "">(() => familyOf(initial.property_type) ?? "");
+  // Un type hors liste (ancien import) n'a pas de famille : tous les champs
+  // restent affiches.
+  // Etape 0 : la famille se deduit du type (une seule liste groupee).
   const typeFamily = familyOf(rawForm.property_type);
   const legacyType = rawForm.property_type !== "" && !typeFamily ? rawForm.property_type : null;
 
@@ -602,11 +458,14 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
   function markManual(k: AutoKey) {
     setListingData((d) => (d.auto[k] === false ? d : { ...d, auto: { ...d.auto, [k]: false } }));
   }
-  function regenerate(l: ListingLang) {
-    if (!window.confirm(t("regen_confirm", { lang: l.toUpperCase() }))) return;
-    set(`title_${l}` as keyof FormState, generated[l].title as never);
-    set(`description_${l}` as keyof FormState, generated[l].html as never);
-    setListingData((d) => ({ ...d, auto: { ...d.auto, [`title_${l}`]: true, [`description_${l}`]: true } }));
+  // Etape 0 : un seul bouton « Regenerer depuis le modele » pour les trois langues.
+  function regenerateAll() {
+    if (!window.confirm(t("regen_confirm_all"))) return;
+    for (const l of LISTING_LANGS) {
+      set(`title_${l}` as keyof FormState, generated[l].title as never);
+      set(`description_${l}` as keyof FormState, generated[l].html as never);
+    }
+    setListingData((d) => ({ ...d, auto: { ...d.auto, title_fr: true, title_en: true, title_de: true, description_fr: true, description_en: true, description_de: true } }));
   }
 
   useEffect(() => {
@@ -623,8 +482,8 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
   // textes recus remplacent les champs (relecture, puis Enregistrer).
   function applyClaude(en: ListingTranslation, de: ListingTranslation): number {
     const map: [(typeof CLAUDE_TARGETS)[number], string][] = [
-      ["title_en", en.title], ["description_en", en.description], ["short_description_en", en.short],
-      ["title_de", de.title], ["description_de", de.description], ["short_description_de", de.short],
+      ["title_en", en.title], ["description_en", en.description],
+      ["title_de", de.title], ["description_de", de.description],
     ];
     let applied = 0;
     for (const [k, v] of map) {
@@ -786,6 +645,18 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
         // ancien type ou une ancienne classe hors liste n'est pas rejete ; le
         // mandat n'est jamais envoye tant que la colonne manque).
         const changed = (k: keyof FormState) => form[k] !== baseline[k];
+        // Etape 0 : surface principale du type, recopiee dans `surface`
+        // (cartes, recherche, donnees Google) ; stationnement = interieurs +
+        // exterieurs ; Prestations et Usage actuel repris des Atouts et de
+        // l'Affectation (francais). Les anciennes valeurs restent si vide.
+        const main = mainSurfaceField(typeFamily);
+        const mainValue = parseDecimalInput(form[main]);
+        const facts = listingData.facts;
+        const indoor = facts.parking_indoor ?? facts.garage_spaces ?? null;
+        const outdoor = facts.parking_outdoor ?? null;
+        const parkingTotal = listing.available && (indoor != null || outdoor != null) ? (indoor ?? 0) + (outdoor ?? 0) : numOrNull("parking");
+        const highlightsFr = listingData.written.fr.highlights.trim();
+        const affectationFr = listingData.written.fr.affectation.trim();
         const result = await updateProperty(propertyId, {
           property_type: changed("property_type") ? form.property_type : undefined,
           mandate_type: mandateAvailable && changed("mandate_type") ? form.mandate_type || null : undefined,
@@ -799,7 +670,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           short_description_fr: form.short_description_fr,
           short_description_en: form.short_description_en,
           short_description_de: form.short_description_de,
-          surface: numOrNull("surface"),
+          surface: mainValue ?? numOrNull("surface"),
           living_surface: numOrNull("living_surface"),
           usable_surface: numOrNull("usable_surface"),
           land_surface: numOrNull("land_surface"),
@@ -818,7 +689,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           has_laundry: form.has_laundry,
           has_dressing: form.has_dressing,
           has_pool: form.has_pool,
-          parking: numOrNull("parking"),
+          parking: parkingTotal,
           energy: changed("energy") ? form.energy : undefined,
           thermal: changed("thermal") ? form.thermal : undefined,
           ges: form.ges,
@@ -828,8 +699,8 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           price_on_demand: form.price_on_demand,
           price_min: numOrNull("price_min"),
           price_max: numOrNull("price_max"),
-          amenities: form.amenities,
-          current_use: form.current_use,
+          amenities: highlightsFr || form.amenities,
+          current_use: affectationFr || form.current_use,
           potential_use: form.potential_use,
           status: form.status,
           badge: form.badge.length > 0 ? form.badge : null,
@@ -869,41 +740,22 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
         </div>
       )}
 
-      <Section title={t("sec_type")} hint={t("hint_type")}>
-        <Field label={t("f_family")}>
-          <select
-            value={family}
-            onChange={(e) => {
-              const f = e.target.value as ListingFamily | "";
-              setFamily(f);
-              const types = LISTING_TYPES.filter((x) => x.family === f);
-              // Famille a un seul type (villa, terrain) : choisi d'office.
-              if (types.length === 1) set("property_type", types[0].slug);
-              else if (familyOf(form.property_type) !== f) set("property_type", legacyType ?? "");
-            }}
-            className={inputCls}
-          >
-            <option value="">{t("choose_type")}</option>
-            {LISTING_FAMILIES.map((f) => (
-              <option key={f} value={f}>
-                {t(`family_${f}`)}
-              </option>
-            ))}
-          </select>
-        </Field>
+      {/* Etape 0 (dec. 2026) : formulaire trie en six parties, un seul
+          bouton Enregistrer (decisions de Julien, docs/tri-formulaire-annonce.md). */}
+      <Section title={t("part_essential")} hint={t("hint_part_essential")}>
         <Field label={t("f_listing_type")} mark="property_type">
-          <select
-            value={form.property_type}
-            onChange={(e) => set("property_type", e.target.value)}
-            disabled={!family}
-            className={`${inputCls} disabled:opacity-50`}
-          >
+          {/* Etape 0 : Famille et Type fusionnes, une seule liste groupee par famille. */}
+          <select value={form.property_type} onChange={(e) => set("property_type", e.target.value)} className={inputCls} data-type-select>
             <option value="">{t("choose_type")}</option>
             {legacyType && <option value={legacyType}>{t("type_legacy", { value: legacyType })}</option>}
-            {LISTING_TYPES.filter((x) => x.family === family).map((x) => (
-              <option key={x.slug} value={x.slug}>
-                {t(`ptype_${x.slug}`)}
-              </option>
+            {LISTING_FAMILIES.map((f) => (
+              <optgroup key={f} label={t(`family_${f}`)}>
+                {LISTING_TYPES.filter((x) => x.family === f).map((x) => (
+                  <option key={x.slug} value={x.slug}>
+                    {t(`ptype_${x.slug}`)}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </Field>
@@ -989,25 +841,137 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
             />
           )}
         </Field>
-        {listing.available ? (
-          <Field label={t("f_city_page")} full>
-            <CityPageSelect
-              options={listing.cityPages}
-              place={liveCity}
-              value={listingData.facts.city_page ?? ""}
-              onChange={(v) => setListingData((d) => ({ ...d, facts: { ...d.facts, city_page: v || null } }))}
-              className={inputCls}
-              country={country || saved.country}
-              commune={luPlace?.commune ?? listingData.facts.city_commune ?? null}
-              luPlaces={location.luPlaces}
-            />
-          </Field>
-        ) : null}
+        <Field label={t("field_price")} mark="price">
+          <input
+            type="number"
+            min="0"
+            step="1000"
+            value={form.price}
+            onChange={(e) => set("price", e.target.value)}
+            disabled={form.price_on_demand}
+            className={`${inputCls} disabled:opacity-50`}
+          />
+        </Field>
+        <Field label={t("field_display")}>
+          <CheckboxField label={t("price_on_demand")} checked={form.price_on_demand} onChange={(v) => set("price_on_demand", v)} />
+        </Field>
+        <Field label={t("field_status")} full>
+          <div role="radiogroup" aria-label={t("field_status")} className="flex flex-wrap gap-2" data-status-buttons>
+            {STATUS_OPTIONS.map((st) => {
+              const active = form.status === st;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => set("status", st)}
+                  className={`rounded-full border px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] transition-colors ${
+                    active ? "border-[#3D4F63] bg-[#3D4F63] text-[#F5EFE1]" : "border-[#3D4F63]/30 text-[#3D4F63] hover:border-[#e0af6e]"
+                  }`}
+                >
+                  {t(`status_${st}`)}
+                </button>
+              );
+            })}
+          </div>
+          {initial.status === "sold" && baseline.status === "published" && <span className="mt-2 block text-sm font-semibold text-[#7A5428]">{t("status_was_sold")}</span>}
+          {initial.status === "withdrawn" && <span className="mt-2 block text-sm text-[#3D4F63]/80">{t("status_was_withdrawn")}</span>}
+          <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_status_two")}</span>
+        </Field>
+        <BannerFields
+          show="kind"
+          available={banner.available}
+          transaction={listing.transaction}
+          value={{ kind: form.status_banner, position: form.banner_position, color: form.banner_color }}
+          onChange={(k, v) => set(k, v)}
+          preview={{
+            coverUrl: banner.coverUrl,
+            title: form.title_fr,
+            place: [saved.country, saved.city].filter(Boolean).join(" · "),
+            price: form.price,
+            transaction: listing.transaction,
+          }}
+        />
       </Section>
 
-      <Section title={t("sec_listing")} hint={listing.available ? t("hint_listing") : t("listing_unavailable")}>
+      <Section title={t("part_figures")} hint={t("hint_part_figures")}>
+        <Field label={t(`main_surface_${mainSurfaceField(typeFamily)}`)} hint={t("hint_main_surface")} mark="surface">
+          <input
+            type="text"
+            inputMode="decimal"
+            value={form[mainSurfaceField(typeFamily)]}
+            onChange={(e) => setDecimal(mainSurfaceField(typeFamily), e.target.value)}
+            className={inputCls}
+            data-main-surface
+          />
+        </Field>
+        {mainSurfaceField(typeFamily) !== "land_surface" && (
+          <Field field="land_surface" label={t("f_land_surface")}>
+            <input type="text" inputMode="decimal" value={form.land_surface} onChange={(e) => setDecimal("land_surface", e.target.value)} className={inputCls} />
+          </Field>
+        )}
+        <Field field="terrace_surface" label={t("f_terrace")}>
+          <input type="text" inputMode="decimal" value={form.terrace_surface} onChange={(e) => setDecimal("terrace_surface", e.target.value)} className={inputCls} />
+        </Field>
+        <Field field="balcony_surface" label={t("f_balcony")}>
+          <input type="text" inputMode="decimal" value={form.balcony_surface} onChange={(e) => setDecimal("balcony_surface", e.target.value)} className={inputCls} />
+        </Field>
+        <Field field="garden_surface" label={t("f_garden")}>
+          <input type="text" inputMode="decimal" value={form.garden_surface} onChange={(e) => setDecimal("garden_surface", e.target.value)} className={inputCls} />
+        </Field>
+        <Field field="bedrooms" label={t("f_bedrooms")}>
+          <input type="number" min="0" step="1" value={form.bedrooms} onChange={(e) => set("bedrooms", e.target.value)} className={inputCls} />
+        </Field>
+        <Field field="bathrooms" label={t("f_bathrooms")}>
+          <input type="number" min="0" step="1" value={form.bathrooms} onChange={(e) => set("bathrooms", e.target.value)} className={inputCls} />
+        </Field>
+        <Field field="floor" label={t("f_floor")}>
+          {/* Etape 0 : liste fermee ; une ancienne saisie libre reste visible. */}
+          <select value={form.floor} onChange={(e) => set("floor", e.target.value)} className={inputCls} data-floor-select>
+            <option value="">{t("floor_none")}</option>
+            {form.floor !== "" && !FLOOR_OPTIONS.includes(form.floor) && <option value={form.floor}>{t("floor_legacy", { value: form.floor })}</option>}
+            {FLOOR_OPTIONS.map((f) => (
+              <option key={f} value={f}>
+                {Number(f) < 0 ? t("floor_basement", { n: -Number(f) }) : Number(f) === 0 ? t("floor_ground") : t("floor_n", { n: Number(f) })}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field field="has_pool" label={t("f_pool")}>
+          <CheckboxField label={t("present_f")} checked={form.has_pool} onChange={(v) => set("has_pool", v)} />
+        </Field>
+        <Field field="energy" label={t("f_energy")} hint={t("hint_energy")}>
+          <EnergySelect value={form.energy} onChange={(v) => set("energy", v)} labelNone={t("energy_none")} labelLegacy={t("energy_legacy", { value: form.energy })} />
+        </Field>
+        <Field field="thermal" label={t("f_thermal")} hint={t("hint_thermal_public")}>
+          <EnergySelect value={form.thermal} onChange={(v) => set("thermal", v)} labelNone={t("energy_none")} labelLegacy={t("energy_legacy", { value: form.thermal })} />
+        </Field>
+        <Field field="year" label={t("f_year")}>
+          <input type="number" min="1800" max="2100" step="1" value={form.year} onChange={(e) => set("year", e.target.value)} className={inputCls} />
+        </Field>
+        {listing.available ? (
+          <ListingModelEditor
+            part="figures"
+            data={listingData}
+            onChange={setListingData}
+            family={typeFamily}
+            block={templateBlockOf(form.property_type)}
+            rent={listing.transaction === "rent"}
+            lang={listingLang}
+            onLang={setListingLang}
+          />
+        ) : (
+          <Field field="parking" label={t("f_parking")}>
+            <input type="number" min="0" step="1" value={form.parking} onChange={(e) => set("parking", e.target.value)} className={inputCls} />
+          </Field>
+        )}
+      </Section>
+
+      <Section title={t("part_texts")} hint={listing.available ? t("hint_listing") : t("listing_unavailable")}>
         {listing.available && (
           <ListingModelEditor
+            part="texts"
             data={listingData}
             onChange={setListingData}
             family={typeFamily}
@@ -1017,18 +981,33 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
             onLang={setListingLang}
           />
         )}
-      </Section>
-
-      <Section title={t("sec_descriptions")}>
-        <div className="md:col-span-2" data-admin-translate>
-          <ClaudeTranslateButton
-            source={{ title: form.title_fr, description: form.description_fr, short: form.short_description_fr }}
-            filledCount={CLAUDE_TARGETS.filter((k) => String(form[k] ?? "").trim()).length}
-            usage={claudeUsage}
-            propertyId={propertyId}
-            onTranslated={applyClaude}
+        <Field label={t("f_title_fr")} mark="title_fr">
+          <input
+            value={form.title_fr}
+            onChange={(e) => {
+              set("title_fr", e.target.value);
+              markManual("title_fr");
+            }}
+            className={inputCls}
           />
-          <div className="mt-3 rounded-md border border-[#3D4F63]/15 bg-white px-3 py-2" data-writing-check role="status">
+        </Field>
+        <Field
+          mark="description_fr"
+          label={t("f_description_fr")}
+          hint={t("hint_description")}
+          full
+        >
+          <RichTextEditor
+            value={form.description_fr}
+            onChange={(v) => {
+              set("description_fr", v);
+              markManual("description_fr");
+            }}
+            placeholder={t("ph_description_fr")}
+          />
+        </Field>
+        <div className="md:col-span-2">
+          <div className="rounded-md border border-[#3D4F63]/15 bg-white px-3 py-2" data-writing-check role="status">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">{tl("chk_live_title")}</p>
             {textChecks.length === 0 ? (
               <p className="mt-1 text-sm text-emerald-800">{tl("chk_live_ok")}</p>
@@ -1054,7 +1033,96 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
               </>
             )}
           </div>
-          <div className="mt-3 rounded-md border border-[#3D4F63]/15 bg-white px-3 py-2" data-seo-preview>
+        </div>
+        <div className="md:col-span-2 border-t border-[#3D4F63]/15 pt-4" data-admin-translate>
+          <h4 className="font-display text-sm font-bold text-[#3D4F63]">{t("sub_translations")}</h4>
+          <ClaudeTranslateButton
+            source={{ title: form.title_fr, description: form.description_fr, short: "" }}
+            filledCount={CLAUDE_TARGETS.filter((k) => String(form[k] ?? "").trim()).length}
+            usage={claudeUsage}
+            propertyId={propertyId}
+            onTranslated={applyClaude}
+          />
+        </div>
+        <Field label={t("f_title_en")}>
+          <input
+            value={form.title_en}
+            onChange={(e) => {
+              set("title_en", e.target.value);
+              markManual("title_en");
+            }}
+            className={inputCls}
+          />
+        </Field>
+        <Field label={t("f_title_de")} full>
+          <input
+            value={form.title_de}
+            onChange={(e) => {
+              set("title_de", e.target.value);
+              markManual("title_de");
+            }}
+            className={inputCls}
+          />
+        </Field>
+
+        <Field label={t("f_description_en")} full>
+          <RichTextEditor
+            value={form.description_en}
+            onChange={(v) => {
+              set("description_en", v);
+              markManual("description_en");
+            }}
+            placeholder={t("ph_description_en")}
+          />
+        </Field>
+        <Field label={t("f_description_de")} full>
+          <RichTextEditor
+            value={form.description_de}
+            onChange={(v) => {
+              set("description_de", v);
+              markManual("description_de");
+            }}
+            placeholder={t("ph_description_de")}
+          />
+        </Field>
+
+      </Section>
+
+      <Section title={t("part_media")}>
+        <p className="text-sm text-[#3D4F63]/80 md:col-span-2" data-part-media>{t("hint_part_media")}</p>
+      </Section>
+
+      <Section title={t("part_highlight")}>
+        <Field label={t("f_badge")}>
+          <select value={form.badge} onChange={(e) => set("badge", e.target.value)} className={inputCls}>
+            <option value="">{t("badge_none")}</option>
+            {form.badge && !BADGE_OPTIONS.some((o) => o.value === form.badge) && <option value={form.badge}>{t("badge_legacy", { value: form.badge })}</option>}
+            {BADGE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {t(opt.key)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </Section>
+
+      <AdvancedSection title={t("part_advanced")} hint={t("hint_part_advanced")}>
+        {listing.available ? (
+          <Field label={t("f_city_page")} full>
+            <CityPageSelect
+              options={listing.cityPages}
+              place={liveCity}
+              value={listingData.facts.city_page ?? ""}
+              onChange={(v) => setListingData((d) => ({ ...d, facts: { ...d.facts, city_page: v || null } }))}
+              className={inputCls}
+              country={country || saved.country}
+              commune={luPlace?.commune ?? listingData.facts.city_commune ?? null}
+              luPlaces={location.luPlaces}
+            />
+          </Field>
+        ) : null}
+        <div className="md:col-span-2">
+          <div className="rounded-md border border-[#3D4F63]/15 bg-white px-3 py-2" data-seo-preview>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">{tl("seo_preview_title")}</p>
             <ul className="mt-2 space-y-3">
               {seoPreview.map((p) => (
@@ -1086,266 +1154,19 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
             {seo.photosWithoutAlt !== null && seo.photosWithoutAlt > 0 && <p className="mt-2 text-xs text-amber-800">{tl("seo_photos_no_alt", { count: seo.photosWithoutAlt })}</p>}
             <p className="mt-2 text-[11px] text-[#3D4F63]/60">{tl("seo_never_blocks")}</p>
           </div>
-          {listing.available && (
-            <div className="mt-3 flex flex-wrap items-center gap-2" data-listing-regen>
-              {LISTING_LANGS.map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => regenerate(l)}
-                  disabled={!engaged}
-                  className="rounded-full border border-[#3D4F63]/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] disabled:opacity-50"
-                >
-                  {t("regen_button", { lang: l.toUpperCase() })}
-                </button>
-              ))}
-              <span className="text-xs text-[#3D4F63]/70">
-                {LISTING_LANGS.map((l) => t(listingData.auto[`description_${l}`] ? "auto_live" : "auto_manual", { lang: l.toUpperCase() })).join(" ")}
-              </span>
-            </div>
-          )}
         </div>
-        <Field label={t("f_title_fr")} mark="title_fr">
-          <input
-            value={form.title_fr}
-            onChange={(e) => {
-              set("title_fr", e.target.value);
-              markManual("title_fr");
-            }}
-            className={inputCls}
+        {listing.available && (
+          <ListingModelEditor
+            part="advanced"
+            data={listingData}
+            onChange={setListingData}
+            family={typeFamily}
+            block={templateBlockOf(form.property_type)}
+            rent={listing.transaction === "rent"}
+            lang={listingLang}
+            onLang={setListingLang}
           />
-        </Field>
-        <Field label={t("f_title_en")}>
-          <input
-            value={form.title_en}
-            onChange={(e) => {
-              set("title_en", e.target.value);
-              markManual("title_en");
-            }}
-            className={inputCls}
-          />
-        </Field>
-        <Field label={t("f_title_de")} full>
-          <input
-            value={form.title_de}
-            onChange={(e) => {
-              set("title_de", e.target.value);
-              markManual("title_de");
-            }}
-            className={inputCls}
-          />
-        </Field>
-
-        <Field
-          mark="description_fr"
-          label={t("f_description_fr")}
-          hint={t("hint_description")}
-          full
-        >
-          <RichTextEditor
-            value={form.description_fr}
-            onChange={(v) => {
-              set("description_fr", v);
-              markManual("description_fr");
-            }}
-            placeholder={t("ph_description_fr")}
-          />
-        </Field>
-        <Field label={t("f_description_en")} full>
-          <RichTextEditor
-            value={form.description_en}
-            onChange={(v) => {
-              set("description_en", v);
-              markManual("description_en");
-            }}
-            placeholder={t("ph_description_en")}
-          />
-        </Field>
-        <Field label={t("f_description_de")} full>
-          <RichTextEditor
-            value={form.description_de}
-            onChange={(v) => {
-              set("description_de", v);
-              markManual("description_de");
-            }}
-            placeholder={t("ph_description_de")}
-          />
-        </Field>
-
-        <Field
-          label={t("f_short_fr")}
-          hint={t("hint_short")}
-        >
-          <textarea
-            rows={2}
-            value={form.short_description_fr}
-            onChange={(e) => set("short_description_fr", e.target.value)}
-            className={textareaCls}
-          />
-        </Field>
-        <Field label={t("f_short_en")}>
-          <textarea
-            rows={2}
-            value={form.short_description_en}
-            onChange={(e) => set("short_description_en", e.target.value)}
-            className={textareaCls}
-          />
-        </Field>
-        <Field label={t("f_short_de")} full>
-          <textarea
-            rows={2}
-            value={form.short_description_de}
-            onChange={(e) => set("short_description_de", e.target.value)}
-            className={textareaCls}
-          />
-        </Field>
-      </Section>
-
-      <Section title={t("sec_surfaces")} hint={t("hint_surfaces")}>
-        <Field label={t("f_surface")}>
-          <input type="text" inputMode="decimal" value={form.surface} onChange={(e) => setDecimal("surface", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="living_surface" label={t("f_living_surface")}>
-          <input type="text" inputMode="decimal" value={form.living_surface} onChange={(e) => setDecimal("living_surface", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="usable_surface" label={t("f_usable_surface")}>
-          <input type="text" inputMode="decimal" value={form.usable_surface} onChange={(e) => setDecimal("usable_surface", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="land_surface" label={t("f_land_surface")}>
-          <input type="text" inputMode="decimal" value={form.land_surface} onChange={(e) => setDecimal("land_surface", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="terrace_surface" label={t("f_terrace")}>
-          <input type="text" inputMode="decimal" value={form.terrace_surface} onChange={(e) => setDecimal("terrace_surface", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="balcony_surface" label={t("f_balcony")}>
-          <input type="text" inputMode="decimal" value={form.balcony_surface} onChange={(e) => setDecimal("balcony_surface", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="garden_surface" label={t("f_garden")}>
-          <input type="text" inputMode="decimal" value={form.garden_surface} onChange={(e) => setDecimal("garden_surface", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="kitchen_surface" label={t("f_kitchen")}>
-          <input type="text" inputMode="decimal" value={form.kitchen_surface} onChange={(e) => setDecimal("kitchen_surface", e.target.value)} className={inputCls} />
-        </Field>
-        <Field label={t("f_area_total")}>
-          <input type="number" min="0" step="0.1" value={form.area_total} onChange={(e) => set("area_total", e.target.value)} className={inputCls} />
-        </Field>
-      </Section>
-
-      <Section title={t("sec_rooms")} fields={["bedrooms", "bathrooms", "douches", "wc", "bureaux", "locaux_stockage", "floor"]}>
-        <Field field="bedrooms" label={t("f_bedrooms")}>
-          <input type="number" min="0" step="1" value={form.bedrooms} onChange={(e) => set("bedrooms", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="bathrooms" label={t("f_bathrooms")}>
-          <input type="number" min="0" step="1" value={form.bathrooms} onChange={(e) => set("bathrooms", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="douches" label={t("f_showers")}>
-          <input type="number" min="0" step="1" value={form.douches} onChange={(e) => set("douches", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="wc" label={t("f_wc")}>
-          <input type="number" min="0" step="1" value={form.wc} onChange={(e) => set("wc", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="bureaux" label={t("f_offices")}>
-          <input type="number" min="0" step="1" value={form.bureaux} onChange={(e) => set("bureaux", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="locaux_stockage" label={t("f_storage")}>
-          <input type="number" min="0" step="1" value={form.locaux_stockage} onChange={(e) => set("locaux_stockage", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="floor" label={t("f_floor")} hint={t("hint_floor")}>
-          <input value={form.floor} onChange={(e) => set("floor", e.target.value)} className={inputCls} />
-        </Field>
-      </Section>
-
-      <Section title={t("sec_equipment")} fields={["has_laundry", "has_dressing", "has_pool", "parking"]}>
-        <Field field="has_laundry" label={t("f_laundry")}>
-          <CheckboxField label={t("present_f")} checked={form.has_laundry} onChange={(v) => set("has_laundry", v)} />
-        </Field>
-        <Field field="has_dressing" label={t("f_dressing")}>
-          <CheckboxField label={t("present_m")} checked={form.has_dressing} onChange={(v) => set("has_dressing", v)} />
-        </Field>
-        <Field field="has_pool" label={t("f_pool")}>
-          <CheckboxField label={t("present_f")} checked={form.has_pool} onChange={(v) => set("has_pool", v)} />
-        </Field>
-        <Field field="parking" label={t("f_parking")}>
-          <input type="number" min="0" step="1" value={form.parking} onChange={(e) => set("parking", e.target.value)} className={inputCls} />
-        </Field>
-      </Section>
-
-      <Section title={t("sec_energy")} fields={["energy", "thermal", "ges", "year"]}>
-        <Field field="energy" label={t("f_energy")} hint={t("hint_energy")}>
-          <EnergySelect value={form.energy} onChange={(v) => set("energy", v)} labelNone={t("energy_none")} labelLegacy={t("energy_legacy", { value: form.energy })} />
-        </Field>
-        <Field field="thermal" label={t("f_thermal")}>
-          <EnergySelect value={form.thermal} onChange={(v) => set("thermal", v)} labelNone={t("energy_none")} labelLegacy={t("energy_legacy", { value: form.thermal })} />
-        </Field>
-        <Field field="ges" label={t("f_ges")}>
-          <input value={form.ges} onChange={(e) => set("ges", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="year" label={t("f_year")}>
-          <input type="number" min="1800" max="2100" step="1" value={form.year} onChange={(e) => set("year", e.target.value)} className={inputCls} />
-        </Field>
-      </Section>
-
-      <Section title={t("section_price")}>
-        <Field label={t("field_price")} mark="price">
-          <input
-            type="number"
-            min="0"
-            step="1000"
-            value={form.price}
-            onChange={(e) => set("price", e.target.value)}
-            disabled={form.price_on_demand}
-            className={`${inputCls} disabled:opacity-50`}
-          />
-        </Field>
-        <Field label={t("field_display")}>
-          <CheckboxField label={t("price_on_demand")} checked={form.price_on_demand} onChange={(v) => set("price_on_demand", v)} />
-        </Field>
-        <Field label={t("f_price_min")} hint={t("hint_price_min")}>
-          <input type="number" min="0" step="1000" value={form.price_min} onChange={(e) => set("price_min", e.target.value)} className={inputCls} />
-        </Field>
-        <Field label={t("f_price_max")}>
-          <input type="number" min="0" step="1000" value={form.price_max} onChange={(e) => set("price_max", e.target.value)} className={inputCls} />
-        </Field>
-      </Section>
-
-      <Section title={t("sec_amenities")}>
-        <Field label={t("f_amenities")} hint={t("hint_amenities")} full>
-          <textarea rows={4} value={form.amenities} onChange={(e) => set("amenities", e.target.value)} className={textareaCls} />
-        </Field>
-        <Field field="current_use" label={t("f_current_use")}>
-          <input value={form.current_use} onChange={(e) => set("current_use", e.target.value)} className={inputCls} />
-        </Field>
-        <Field field="potential_use" label={t("f_potential_use")}>
-          <input value={form.potential_use} onChange={(e) => set("potential_use", e.target.value)} className={inputCls} />
-        </Field>
-      </Section>
-
-      <Section
-        title={t("sec_status")}
-        hint={t("hint_status")}
-      >
-        <Field label={t("field_status")} full>
-          <select value={form.status} onChange={(e) => set("status", e.target.value)} className={inputCls}>
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {t(`status_${s}`)}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </Section>
-
-      <Section title={t("sec_highlight")}>
-        <Field label={t("f_badge")}>
-          <select value={form.badge} onChange={(e) => set("badge", e.target.value)} className={inputCls}>
-            <option value="">{t("badge_none")}</option>
-            {BADGE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {t(opt.key)}
-              </option>
-            ))}
-          </select>
-        </Field>
+        )}
         <Field label={t("f_badge_size")}>
           <select
             value={form.badge_size}
@@ -1375,6 +1196,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           </select>
         </Field>
         <BannerFields
+          show="style"
           available={banner.available}
           transaction={listing.transaction}
           value={{ kind: form.status_banner, position: form.banner_position, color: form.banner_color }}
@@ -1387,7 +1209,22 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
             transaction: listing.transaction,
           }}
         />
-      </Section>
+        {listing.available && (
+          <div className="md:col-span-2 flex flex-wrap items-center gap-2" data-listing-regen>
+            <button
+              type="button"
+              onClick={regenerateAll}
+              disabled={!engaged}
+              className="rounded-full border border-[#3D4F63]/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] disabled:opacity-50"
+            >
+              {t("regen_button_all")}
+            </button>
+            <span className="text-xs text-[#3D4F63]/70">
+              {LISTING_LANGS.map((l) => t(listingData.auto[`description_${l}`] ? "auto_live" : "auto_manual", { lang: l.toUpperCase() })).join(" ")}
+            </span>
+          </div>
+        )}
+      </AdvancedSection>
 
       {/* Telephone : barre d'enregistrement collee en bas de l'ecran, au-dessus
           de la navigation (admin-mobile.css, data-admin-sticky-save). */}

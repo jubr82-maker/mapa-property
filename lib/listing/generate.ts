@@ -183,7 +183,14 @@ export function listingValues(
   const bedrooms = show("bedrooms") && pos(cols.bedrooms) ? cols.bedrooms : null;
   const floorN = show("floor") ? parseFloor(cols.floor) : null;
   const land = show("land_surface") && pos(cols.land_surface) ? cols.land_surface : null;
-  const indoor = pos(f.parking_indoor) ? f.parking_indoor : null;
+  // Etape 0 (dec. 2026) : « Places de garage » fusionnees dans « Emplacements
+  // interieurs » (un seul bloc de stationnement). Avant l'execution du SQL 44,
+  // une ancienne valeur de garage compte comme emplacements interieurs.
+  const indoorRaw = pos(f.parking_indoor) ? f.parking_indoor : pos(f.garage_spaces) ? f.garage_spaces : null;
+  const indoor = indoorRaw;
+  // Un seul champ « Charges locatives » (monthly_charges) ; ancienne valeur
+  // des charges de location reprise tant que le SQL 44 n'est pas execute.
+  const chargesValue = pos(f.monthly_charges) ? f.monthly_charges : pos(f.rent_charges) ? f.rent_charges : null;
   const outdoor = pos(f.parking_outdoor) ? f.parking_outdoor : null;
   const word = (k: string, on: boolean | undefined) => (on ? vocab.word[k] ?? "" : "");
 
@@ -219,7 +226,8 @@ export function listingValues(
     stationnement_interieur: indoor ? plural(vocab.count.parking_indoor, indoor, num) : "",
     stationnement_exterieur: outdoor ? plural(vocab.count.parking_outdoor, outdoor, num) : "",
     stationnement: !indoor && !outdoor && show("parking") && pos(cols.parking) ? plural(vocab.count.parking_any, cols.parking, num) : "",
-    charges: pos(f.monthly_charges) ? formatMoney(f.monthly_charges, lang) : "",
+    // Vente : dans les prestations ; location : dans le paragraphe du loyer.
+    charges: !rent && chargesValue ? formatMoney(chargesValue, lang) : "",
     // Appartement et penthouse
     etage: floorN === null ? "" : floorN === 0 ? vocab.floor.ground : vocab.floor.n.replace("{ordinal}", ordinal(floorN, lang)),
     niveaux_immeuble: pos(f.building_levels) ? plural(vocab.count.building_levels, f.building_levels, num) : "",
@@ -235,7 +243,8 @@ export function listingValues(
     terrain_hectares: land ? (vocab.word.unit_hectares ?? "").replace("{n}", formatNumber(land / 10000, lang)) : "",
     surface_jardin: show("garden_surface") && pos(cols.garden_surface) ? formatArea(cols.garden_surface, lang) : "",
     orientation: f.orientation ? vocab.orientation[f.orientation] ?? "" : "",
-    garage: pos(f.garage_spaces) ? plural(vocab.count.garage, f.garage_spaces, num) : "",
+    // Fusionne dans stationnement_interieur (etape 0) : plus jamais ecrit deux fois.
+    garage: "",
     piscine: show("has_pool") ? word("pool", cols.has_pool) : "",
     jardin_paysager: word("landscaped", f.landscaped_garden),
     domotique: word("domotics", f.home_automation),
@@ -253,10 +262,11 @@ export function listingValues(
     rendement: pos(f.yield_percent) ? (vocab.word.unit_percent ?? "").replace("{n}", num(f.yield_percent)) : "",
     // Location
     loyer: rent && !cols.price_on_demand && pos(cols.price) ? formatMoney(cols.price, lang) : "",
-    charges_location: rent && pos(f.rent_charges) ? formatMoney(f.rent_charges, lang) : "",
+    charges_location: rent && chargesValue ? formatMoney(chargesValue, lang) : "",
     garantie: rent && pos(f.deposit_months) ? plural(vocab.count.deposit, f.deposit_months, num) : "",
     disponibilite: rent
-      ? f.available_now
+      ? // Etape 0 : « Disponible immediatement » fusionne dans la date (vide = immediatement).
+        f.available_now || !f.available_from
         ? vocab.word.available_now ?? ""
         : f.available_from
           ? (vocab.word.available_from ?? "").replace("{date}", formatDate(f.available_from, lang))
