@@ -5728,7 +5728,7 @@
   "admin_email_outage": {
     "banner": "Site e-mails have not been sent since {date}. Reason: {reason}",
     "banner_count": "{count, plural, one {# send failed} other {# sends failed}} in a row (technical code: {code}).",
-    "banner_todo": "Visitor requests are saved in the admin, but nobody is notified by e-mail. Once the problem is fixed, click « Send a test e-mail »: this banner disappears as soon as a send succeeds.",
+    "banner_todo": "Visitor requests are saved in the admin, but nobody is notified by e-mail. Once the problem is fixed, press « Send a test e-mail »: this banner disappears as soon as a send succeeds.",
     "reason_eauth": "the mail server rejects the sending mailbox password. Update it in IONOS, then in Vercel.",
     "reason_connection": "the site cannot reach the IONOS mail server. Check the server address and port in Vercel, or an IONOS outage.",
     "reason_dns": "the mail server address cannot be found. Check SMTP_HOST in Vercel.",

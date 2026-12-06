@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { createHash } from "node:crypto";
+import { safeError } from "@/lib/security/safe-log";
 
 /**
  * POST /api/track — endpoint d'ingestion tracking_events.
@@ -116,7 +117,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (err) {
-    console.error("[api/track] error:", err);
+    console.error("[api/track] error", safeError(err));
     return NextResponse.json({ ok: true }, { status: 200 }); // never fail loud
   }
 }

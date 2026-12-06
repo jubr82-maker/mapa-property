@@ -24,6 +24,7 @@ import { detectFileType } from "@/lib/security/file-type";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { uploadToR2, isR2Configured } from "@/lib/r2";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { safeError } from "@/lib/security/safe-log";
 
 const ALLOWED_CONTENT_TYPES = new Set([
   "video/mp4",
@@ -110,7 +111,7 @@ export async function POST(req: Request) {
       size: result.size,
     });
   } catch (err) {
-    console.error("[api/admin/upload-video] upload failed:", err);
+    console.error("[api/admin/upload-video] upload failed", safeError(err));
     return NextResponse.json({ error: "upload_failed" }, { status: 500 });
   }
 }

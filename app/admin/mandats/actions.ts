@@ -8,6 +8,7 @@ import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult 
 import type { DbError } from "@/lib/admin/db-error";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { safeError } from "@/lib/security/safe-log";
 
 // Messages d'erreur affiches a l'ecran (namespace "admin_mandats").
 function actionT() {
@@ -203,7 +204,7 @@ export async function updateMandat(
 
   const { error } = await sb.from(TABLE).update(cleaned).eq("id", id);
   if (error) {
-    console.error("[admin/mandats] updateMandat", error.message);
+    console.error("[admin/mandats] updateMandat", safeError(error));
     return { ok: false, error: (await dbFailure(error, "mandats")).message };
   }
 
@@ -265,7 +266,7 @@ export async function exportMandat(
     const filename = `mapa-mandat-${id.slice(0, 8)}-${datePart}.json`;
     return { ok: true, data, filename };
   } catch (e) {
-    console.error("[exportMandat]", (e as Error).message);
+    console.error("[exportMandat]", safeError(e));
     return { ok: false, error: (await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" }))("err_unexpected", { detail: (e as Error)?.message ?? String(e) }) };
   }
 }

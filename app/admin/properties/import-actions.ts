@@ -145,9 +145,12 @@ export async function importListing(input: { html?: string; text?: string; textE
         translateFields(source, "de", { extraRules: listingWritingPrompt("de") }),
       ]);
       await Promise.all([recordClaudeUsage("import", CLAUDE_MODEL, enR.usage), recordClaudeUsage("import", CLAUDE_MODEL, deR.usage)]);
-      if (!enR.ok || !deR.ok) throw new Error("claude_translation_failed");
-      [en, de] = [enR.values, deR.values];
-      translated = true;
+      if (enR.ok && deR.ok) {
+        [en, de] = [enR.values, deR.values];
+        translated = true;
+      } else {
+        console.warn("[admin/import] traduction Claude indisponible", { code: !enR.ok ? enR.code : (deR as { code: string }).code });
+      }
     } catch (e) {
       console.error("[admin/import] traduction echouee", { message: e instanceof Error ? e.message.slice(0, 120) : "unknown" });
     }

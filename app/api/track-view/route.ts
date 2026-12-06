@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { createHash } from "node:crypto";
 import { supabaseService } from "@/lib/supabase-service";
+import { safeError } from "@/lib/security/safe-log";
 
 export const runtime = "nodejs"; // node:crypto requis
 export const dynamic = "force-dynamic";
@@ -48,10 +49,10 @@ export async function POST(req: Request) {
     // Ignore unique-violation (23505) = vue déjà comptée aujourd'hui.
     // Ignore aussi 42P01 (relation absente) = table pas encore migrée.
     if (error && error.code !== "23505" && error.code !== "42P01") {
-      console.error("[track-view]", error.message);
+      console.error("[track-view]", safeError(error));
     }
   } catch (e) {
-    console.error("[track-view] exception", e);
+    console.error("[track-view] exception", safeError(e));
   }
 
   return NextResponse.json({ ok: true });

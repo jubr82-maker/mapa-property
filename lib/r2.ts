@@ -148,11 +148,25 @@ const backupR2Configured = Boolean(
     R2_BACKUP_BUCKET_NAME,
 );
 
+/**
+ * Adresse du stockage des sauvegardes (etape 0, dec. 2026). Avec
+ * R2_BACKUP_JURISDICTION=eu, le client parle a l'adresse europeenne de
+ * Cloudflare (<compte>.eu.r2.cloudflarestorage.com) : un bucket cree avec
+ * la juridiction EU n'est joignable que par elle, et ses donnees restent
+ * dans l'Union europeenne. Sans la variable, rien ne change.
+ * Marche a suivre : docs/sauvegarde.md.
+ */
+export function backupR2Endpoint(accountId: string, jurisdiction: string | undefined): string {
+  if (!accountId) return "https://invalid.r2.cloudflarestorage.com";
+  const j = String(jurisdiction ?? "").trim().toLowerCase();
+  return j === "eu" ? `https://${accountId}.eu.r2.cloudflarestorage.com` : `https://${accountId}.r2.cloudflarestorage.com`;
+}
+
+export const R2_BACKUP_ENDPOINT = backupR2Endpoint(R2_ACCOUNT_ID, process.env.R2_BACKUP_JURISDICTION);
+
 export const backupR2Client = new S3Client({
   region: "auto",
-  endpoint: R2_ACCOUNT_ID
-    ? `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
-    : "https://invalid.r2.cloudflarestorage.com",
+  endpoint: R2_BACKUP_ENDPOINT,
   credentials: {
     accessKeyId: R2_BACKUP_ACCESS_KEY_ID,
     secretAccessKey: R2_BACKUP_SECRET_ACCESS_KEY,

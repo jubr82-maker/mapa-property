@@ -128,3 +128,26 @@ tapée.
 `pnpm backup` (scripts/backup-supabase-to-r2.mjs) reste disponible depuis le
 Mac : `pg_dump` complet en SQL, compressé, non chiffré, déposé sous
 `backups/` et gardé 30 jours.
+
+## Sauvegardes verrouillées en Europe (étape 0, 06/12/2026)
+
+Faits vérifiés : base Supabase à Stockholm (eu-north-1), fonctions Vercel à Stockholm (arn1). Le bucket actuel des sauvegardes n'a pas de verrou Union européenne : son adresse ne contient pas `.eu`. Cloudflare propose une « juridiction EU » : un bucket créé avec elle garde ses données dans l'Union européenne et n'est joignable que par l'adresse `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com`.
+
+Le code sait déjà parler à cette adresse : variable `R2_BACKUP_JURISDICTION`. Si elle vaut `eu`, le client des sauvegardes (`lib/r2.ts`, fonction `backupR2Endpoint`) utilise l'adresse `.eu`. Sans cette variable, rien ne change.
+
+Marche à suivre pour Julien, dans l'ordre :
+
+1. **Créer le nouveau bucket.** Tableau de bord Cloudflare, R2, « Create bucket ». Nom : par exemple `mapa-property-backups-eu`. Dans « Location », choisir **Specify jurisdiction**, puis **European Union (EU)**. Laisser l'accès public désactivé. Créer.
+2. **Créer une clé d'accès limitée à ce bucket.** R2, « Manage R2 API Tokens », « Create API token ». Droits : **Object Read & Write**. Dans « Specify bucket(s) », choisir **uniquement** `mapa-property-backups-eu`. Durée : sans fin, ou un an avec un rappel. Créer, puis noter l'« Access Key ID » et le « Secret Access Key » dans le gestionnaire de mots de passe (entrée « MAPA, sauvegardes R2 EU »). Ils ne s'affichent qu'une fois.
+3. **Renseigner les variables dans Vercel** (Project Settings, Environment Variables, Production) :
+   - `R2_BACKUP_JURISDICTION` = `eu`
+   - `R2_BACKUP_BUCKET` = le nom du nouveau bucket
+   - `R2_BACKUP_ACCESS_KEY_ID` = la nouvelle clé
+   - `R2_BACKUP_SECRET_ACCESS_KEY` = le nouveau secret
+   - `R2_ACCOUNT_ID` ne change pas.
+   Une variable modifiée ne s'applique qu'au déploiement suivant : redéployer.
+4. **Vérifier la première sauvegarde.** Admin, Santé du site, « Lancer une sauvegarde maintenant ». Le résultat doit commencer par `ok taille=...`. Dans Cloudflare, le bucket EU doit contenir `backups/nightly/<date>.json.gz.enc` et `<date>.counts.json`. Le lendemain matin, la ligne « Dernière sauvegarde de la nuit réussie le ... » de Santé du site doit afficher la date de la nuit.
+5. **Pour restaurer depuis le Mac**, ajouter les mêmes quatre valeurs dans `.env.local` (jamais dans git).
+6. **Supprimer l'ancien bucket**, seulement après au moins 7 nuits réussies dans le nouveau : copier d'abord, si souhaité, les anciennes sauvegardes sur un disque externe (`rclone copy`), puis supprimer l'ancien bucket et révoquer l'ancienne clé d'accès dans « Manage R2 API Tokens ».
+
+Retour arrière : supprimer `R2_BACKUP_JURISDICTION` et remettre les anciennes valeurs, puis redéployer.

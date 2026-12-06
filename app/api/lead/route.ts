@@ -27,6 +27,7 @@ import { shouldDropTestLead } from "@/lib/test-email";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
 import { pushLeadToApimo } from "@/lib/apimo/push-lead";
 import { checkLeadCity } from "@/lib/lead-location";
+import { safeError } from "@/lib/security/safe-log";
 
 const isEmail = (s: unknown): s is string =>
   typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
@@ -180,7 +181,7 @@ async function handlePost(req: Request) {
     } catch (e) {
       // Filet ultime : meme un crash inattendu sur le lookup ne fait pas
       // basculer la reponse au visiteur en erreur.
-      console.error("[api/lead] apimo push best-effort failed:", (e as Error).message);
+      console.error("[api/lead] apimo push best-effort failed", safeError(e));
     }
   }
 

@@ -12,6 +12,7 @@ import { NextResponse } from "next/server";
 import { dbFailure } from "@/lib/admin/action-result";
 import { requireSalesAdmin } from "@/lib/admin/sales-auth";
 import { isSettingsTableMissing, isStartBalanceColumnMissing, parseAgentInput, parseEmployerInput } from "@/lib/admin/remuneration-reglages";
+import { safeError } from "@/lib/security/safe-log";
 
 export async function PUT(req: Request) {
   const auth = await requireSalesAdmin();
@@ -44,7 +45,7 @@ export async function PUT(req: Request) {
   const error = a.error ?? e?.error ?? null;
   if (error) {
     if (isSettingsTableMissing(error)) return NextResponse.json({ error: "settings_unavailable" }, { status: 409 });
-    console.error("[admin/remuneration/reglages] upsert error", error.code, error.message);
+    console.error("[admin/remuneration/reglages] upsert error", safeError(error));
     return NextResponse.json({ error: "db_error", message: (await dbFailure(error, "remuneration")).message }, { status: 500 });
   }
   return NextResponse.json({ ok: true });

@@ -8,6 +8,7 @@ import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult 
 import type { DbError } from "@/lib/admin/db-error";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { safeError } from "@/lib/security/safe-log";
 
 // Messages d'erreur affiches a l'ecran (namespace "admin_leads").
 function actionT() {
@@ -220,7 +221,7 @@ export async function convertLeadToMandat(
     .maybeSingle();
 
   if (leadError) {
-    console.error("[admin/leads] convertLeadToMandat", leadError.message);
+    console.error("[admin/leads] convertLeadToMandat", safeError(leadError));
     return { ok: false, error: (await dbFailure(leadError, "leads")).message };
   }
   if (!lead) return { ok: false, error: "lead_not_found" };
@@ -247,7 +248,7 @@ export async function convertLeadToMandat(
     .maybeSingle();
 
   if (existingError) {
-    console.error("[admin/leads] convertLeadToMandat", existingError.message);
+    console.error("[admin/leads] convertLeadToMandat", safeError(existingError));
     return { ok: false, error: (await dbFailure(existingError, "leads")).message };
   }
   if (existing) {
@@ -305,7 +306,7 @@ export async function convertLeadToMandat(
     .single();
 
   if (insertError) {
-    console.error("[admin/leads] convertLeadToMandat", insertError.message);
+    console.error("[admin/leads] convertLeadToMandat", safeError(insertError));
     return { ok: false, error: (await dbFailure(insertError, "leads")).message };
   }
 
@@ -370,7 +371,7 @@ export async function exportLead(
     const filename = `mapa-lead-${id.slice(0, 8)}-${datePart}.json`;
     return { ok: true, data, filename };
   } catch (e) {
-    console.error("[exportLead]", (e as Error).message);
+    console.error("[exportLead]", safeError(e));
     return { ok: false, error: (await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" }))("err_unexpected", { detail: (e as Error)?.message ?? String(e) }) };
   }
 }

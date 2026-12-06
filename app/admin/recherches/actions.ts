@@ -28,6 +28,7 @@ import {
   publicBudgetRange,
   type SearchStatus,
 } from "@/lib/searches/search";
+import { safeError } from "@/lib/security/safe-log";
 
 const tS = () => getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_searches" });
 const tL = () => getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_listing" });
@@ -197,7 +198,7 @@ export async function saveSearch(id: string | null, input: SearchFormPayload): P
   } catch (e) {
     if (e instanceof ActionFailure) return { ok: false, error: e.message };
     const detail = e instanceof Error ? e.message : String(e);
-    console.error("[admin] saveSearch", detail);
+    console.error("[admin] saveSearch", safeError(e));
     const tn = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" });
     return { ok: false, error: tn("err_unexpected", { detail: detail.slice(0, 200) || "?" }) };
   }

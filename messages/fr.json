@@ -5721,7 +5721,7 @@
   "admin_email_outage": {
     "banner": "Les e-mails du site ne partent plus depuis le {date}. Motif : {reason}",
     "banner_count": "{count, plural, one {# envoi a échoué} other {# envois ont échoué}} de suite (code technique : {code}).",
-    "banner_todo": "Les demandes des visiteurs sont bien enregistrées dans l'admin, mais personne n'est prévenu par e-mail. Une fois le problème réglé, cliquez sur « Envoyer un e-mail de test » : le bandeau disparaît dès qu'un envoi réussit.",
+    "banner_todo": "Les demandes des visiteurs sont bien enregistrées dans l'admin, mais personne n'est prévenu par e-mail. Une fois le problème réglé, appuyez sur « Envoyer un e-mail de test » : le bandeau disparaît dès qu'un envoi réussit.",
     "reason_eauth": "le serveur mail refuse le mot de passe de la boîte d'envoi, il faut le mettre à jour dans IONOS puis dans Vercel.",
     "reason_connection": "le site n'arrive pas à joindre le serveur mail d'IONOS. Vérifiez l'adresse et le port du serveur dans Vercel, ou une panne chez IONOS.",
     "reason_dns": "l'adresse du serveur mail est introuvable. Vérifiez la variable SMTP_HOST dans Vercel.",

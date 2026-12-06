@@ -13,6 +13,7 @@ import { dbFailure } from "@/lib/admin/action-result";
 import { NextResponse } from "next/server";
 import { requireSalesAdmin, parseSaleInput } from "@/lib/admin/sales-auth";
 import { isCommissionColumnMissing, parseSaleCommission } from "@/lib/admin/sale-commission";
+import { safeError } from "@/lib/security/safe-log";
 
 export async function POST(req: Request) {
   const auth = await requireSalesAdmin();
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
   if (error) {
     // Detail technique dans les journaux serveur (ASVS 7.4.1) ; a l'ecran,
     // motif traduit en clair (lib/admin/db-error.ts), admin aal2 seulement.
-    console.error("[admin/ventes-realisees] insert error", error.code, error.message);
+    console.error("[admin/ventes-realisees] insert error", safeError(error));
     return NextResponse.json(
       { error: "db_error", message: (await dbFailure(error, "ventes")).message },
       { status: 500 },

@@ -22,6 +22,7 @@ import { formatPrice as formatPriceShared, parseDecimalInput } from "@/lib/forma
 import { assertAdminAction } from "@/lib/admin/require-admin";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { safeError } from "@/lib/security/safe-log";
 
 // Messages renvoyés à l'écran (next-intl, namespace admin_offmarket).
 function adminT() {
@@ -177,7 +178,11 @@ async function attachI18nTranslations(
   try {
     const [enR, deR] = await Promise.all([translateFields(fr, "en"), translateFields(fr, "de")]);
     await Promise.all([recordClaudeUsage("traduction", CLAUDE_MODEL, enR.usage), recordClaudeUsage("traduction", CLAUDE_MODEL, deR.usage)]);
-    if (!enR.ok || !deR.ok) throw new Error(`claude_${!enR.ok ? enR.code : (deR as { code: string }).code}`);
+    if (!enR.ok || !deR.ok) {
+      // Valeurs anglaises et allemandes deja en base conservees.
+      console.warn("[translate] Claude indisponible pour l'off-market, valeurs EN/DE conservees", { code: !enR.ok ? enR.code : (deR as { code: string }).code });
+      return;
+    }
     const en = enR.values;
     const de = deR.values;
     for (const key of Object.keys(fr)) {
@@ -501,7 +506,7 @@ async function audit(
       details: details ?? null,
     });
   } catch (error) {
-    console.error("[audit] failed", error);
+    console.error("[audit] failed", safeError(error));
   }
 }
 

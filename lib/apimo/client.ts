@@ -118,18 +118,14 @@ export async function apimoFetch<T = unknown>(
       }
     }
     if (!res.ok) {
-      console.error(
-        `[apimo/client] HTTP ${status} ${method} ${path}`,
-        errorMsg ?? (data ? JSON.stringify(data).slice(0, 200) : ""),
-      );
+      // Etape 0 : jamais la reponse d'Apimo dans la console (elle peut
+      // recopier les coordonnees d'un contact envoye).
+      console.error(`[apimo/client] HTTP ${status} ${method} ${path.split("?")[0]}`);
       return { ok: false, status, data, error: errorMsg ?? `http_${status}` };
     }
     return { ok: true, status, data };
   } catch (e) {
-    console.error(
-      `[apimo/client] network error ${method} ${path}`,
-      (e as Error).message,
-    );
+    console.error(`[apimo/client] network error ${method} ${path.split("?")[0]}`, (e as Error).name);
     return { ok: false, status: 0, data: null, error: (e as Error).message };
   }
 }

@@ -5726,7 +5726,7 @@
   "admin_email_outage": {
     "banner": "Die E-Mails der Website werden seit dem {date} nicht mehr versendet. Grund: {reason}",
     "banner_count": "{count, plural, one {# Versand ist} other {# Versände sind}} nacheinander fehlgeschlagen (technischer Code: {code}).",
-    "banner_todo": "Die Anfragen der Besucher werden im Admin gespeichert, aber niemand wird per E-Mail benachrichtigt. Sobald das Problem behoben ist, klicken Sie auf « Test-E-Mail senden »: Das Banner verschwindet, sobald ein Versand gelingt.",
+    "banner_todo": "Die Anfragen der Besucher werden im Admin gespeichert, aber niemand wird per E-Mail benachrichtigt. Sobald das Problem behoben ist, tippen Sie auf « Test-E-Mail senden »: Das Banner verschwindet, sobald ein Versand gelingt.",
     "reason_eauth": "der Mailserver lehnt das Passwort des Absenderpostfachs ab. Es muss in IONOS und danach in Vercel aktualisiert werden.",
     "reason_connection": "die Website erreicht den IONOS-Mailserver nicht. Prüfen Sie Adresse und Port in Vercel oder eine Störung bei IONOS.",
     "reason_dns": "die Adresse des Mailservers wird nicht gefunden. Prüfen Sie SMTP_HOST in Vercel.",

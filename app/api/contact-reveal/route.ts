@@ -29,7 +29,8 @@ export async function POST(req: Request) {
   const ua = req.headers.get("user-agent") ?? "";
 
   if (!ua || SUSPECT_UA.test(ua)) {
-    console.log(`[contact-reveal] blocked suspect UA from ${ip} (UA: ${ua.slice(0, 80)})`);
+    // Etape 0 : ni adresse IP ni navigateur dans la console (donnees personnelles).
+    console.log("[contact-reveal] robot suspect bloque");
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
@@ -68,9 +69,7 @@ export async function POST(req: Request) {
   const phone = process.env.MAPA_PHONE ?? FALLBACK_PHONE;
   const email = process.env.MAPA_EMAIL ?? FALLBACK_EMAIL;
 
-  console.log(
-    `[contact-reveal] ${body.type}/${target} revealed to ${ip} (UA: ${ua.slice(0, 80)})`,
-  );
+  console.log(`[contact-reveal] ${body.type}/${target} revele`);
 
   if (body.type === "phone") {
     return NextResponse.json({ phone });

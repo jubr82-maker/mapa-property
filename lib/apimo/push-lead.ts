@@ -16,6 +16,7 @@ import {
   getApimoAgencyId,
   type ApimoLeadPayload,
 } from "./client";
+import { safeError } from "@/lib/security/safe-log";
 
 export interface PushLeadInput {
   firstname?: string;
@@ -90,7 +91,7 @@ export async function pushLeadToApimo(
   } catch (e) {
     // Defense en profondeur : apimoFetch attrape deja les erreurs reseau,
     // mais on garde un filet contre tout edge case (env race, build,...).
-    console.error("[apimo/push-lead] exception:", (e as Error).message);
+    console.error("[apimo/push-lead] exception", safeError(e));
     return { pushed: false, reason: `exception_${(e as Error).message}` };
   }
 }

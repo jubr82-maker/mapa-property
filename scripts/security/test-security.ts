@@ -1128,12 +1128,14 @@ section = "P. Admin sur telephone";
   const lq = read("lib/pilotage/listing-quality.ts");
   check("qualite : couverture = premiere photo du site (publicCoverUrl), plus de rang 0 exige", /if \(!publicCoverUrl\(r\.property_images\)\) issues\.push\("no_cover"\)/.test(lq) && !/sort \?\? 0\) === 0/.test(lq) &&
     /const cover = publicCoverUrl\(/.test(read("app/admin/properties/page.tsx")) && (read("lib/data.ts").match(/publicCoverUrl\(row\.property_images\)/g) ?? []).length === 3);
-  const tr = read("app/admin/properties/translate-actions.ts");
-  check("traduction : admin aal2, debit limite, aucun enregistrement en base", /const admin = await requireAdmin\(\);\s*if \(!admin\.ok\) return sessionFailure\(\);/.test(tr) && /actionRateLimit\(/.test(tr) && !/\.from\(|\.update\(|\.insert\(/.test(tr));
-  const promptSrc = read("lib/translate.ts").replace(/^\s*\/\/.*$/gm, "");
-  check("traduction : aucune mention de Julien ni de MAPA ajoutee par le code", !/julien|mapa/i.test(promptSrc) && !/julien|mapa/i.test(tr.replace(/^\s*\/\/.*$/gm, "")));
-  const pefTr = read("components/admin/PropertyEditForm.tsx");
-  check("traduction : confirmation avant de remplacer un texte deja saisi", /window\.confirm\(t\("translate_confirm_overwrite"/.test(pefTr) && /translatePropertyFromFrench\(/.test(pefTr));
+  // Etape 0 (dec. 2026) : bouton Mistral retire ; traduction par Claude
+  // (lib/claude/translate-listing.ts, lib/claude/translate-fields.ts).
+  const tr = read("app/admin/properties/claude-actions.ts");
+  check("traduction : admin aal2, debit limite", /const admin = await requireAdmin\(\);/.test(tr) && /actionRateLimit\(/.test(tr));
+  const promptSrc = (read("lib/claude/translate-listing.ts") + read("lib/claude/translate-fields.ts") + read("lib/claude/client.ts")).replace(/^\s*\/\/.*$/gm, "");
+  check("traduction : aucune mention de Julien ni de MAPA ajoutee par le code", !/julien|mapa/i.test(promptSrc));
+  const pefTr = read("components/admin/ClaudeTranslateButton.tsx");
+  check("traduction : confirmation avant de remplacer un texte deja saisi", /window\.confirm\(t\("confirm_overwrite"/.test(pefTr));
   // Titres : motif du fichier SQL 15 reproduit a l'identique en JavaScript.
   const sql15 = read("supabase/manual/execution/15_titres_mentions_vente.sql");
   check("titres : SQL rejouable, sauvegarde prealable de properties, tableau avant et apres, aucun tiret ecrit", /IF to_regclass\('public\.properties_sauvegarde_titres_20261006'\) IS NULL/.test(sql15) && /CREATE TABLE public\.properties_sauvegarde_titres_20261006 AS TABLE public\.properties/.test(sql15) && /titre_avant[\s\S]*titre_apres/.test(sql15.slice(sql15.lastIndexOf("COMMIT;"))) && !/[\u2013\u2014]/.test(sql15));

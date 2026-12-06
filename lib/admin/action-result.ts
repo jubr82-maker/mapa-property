@@ -10,6 +10,7 @@
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { dbErrorReason, type DbError } from "@/lib/admin/db-error";
+import { safeError } from "@/lib/security/safe-log";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -44,7 +45,7 @@ export async function runAction(fn: () => Promise<unknown>): Promise<ActionResul
     if (isNextControlFlow(e)) throw e;
     if (e instanceof ActionFailure) return { ok: false, error: e.message };
     const detail = e instanceof Error ? e.message : String(e);
-    console.error("[admin] action en echec", detail);
+    console.error("[admin] action en echec", safeError(e));
     return { ok: false, error: (await notices())("err_unexpected", { detail: detail.slice(0, 200) || "?" }) };
   }
 }

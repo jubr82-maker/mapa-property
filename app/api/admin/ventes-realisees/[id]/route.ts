@@ -9,6 +9,7 @@ import { dbFailure } from "@/lib/admin/action-result";
 import { NextResponse } from "next/server";
 import { requireSalesAdmin, parseSaleInput } from "@/lib/admin/sales-auth";
 import { COMMISSION_COLUMNS, isCommissionColumnMissing, parseSaleCommission } from "@/lib/admin/sale-commission";
+import { safeError } from "@/lib/security/safe-log";
 
 export async function PATCH(
   req: Request,
@@ -38,7 +39,7 @@ export async function PATCH(
       .update({ comparable_override: overrideValue })
       .eq("id", id);
     if (error) {
-      console.error("[admin/ventes-realisees/[id]] override error", error.message);
+      console.error("[admin/ventes-realisees/[id]] override error", safeError(error));
       return NextResponse.json({ error: "db_error", message: (await dbFailure(error, "ventes")).message }, { status: 500 });
     }
     return NextResponse.json({ ok: true });
@@ -73,7 +74,7 @@ export async function PATCH(
   }
 
   if (error) {
-    console.error("[admin/ventes-realisees/[id]] update error", error.message);
+    console.error("[admin/ventes-realisees/[id]] update error", safeError(error));
     return NextResponse.json({ error: "db_error", message: (await dbFailure(error, "ventes")).message }, { status: 500 });
   }
 
@@ -94,7 +95,7 @@ export async function DELETE(
     .eq("id", id);
 
   if (error) {
-    console.error("[admin/ventes-realisees/[id]] delete error", error.message);
+    console.error("[admin/ventes-realisees/[id]] delete error", safeError(error));
     return NextResponse.json({ error: "db_error", message: (await dbFailure(error, "ventes")).message }, { status: 500 });
   }
 
