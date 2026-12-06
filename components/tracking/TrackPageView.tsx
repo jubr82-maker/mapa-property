@@ -13,6 +13,9 @@ export function TrackPageView() {
   const sp = useSearchParams();
 
   useEffect(() => {
+    // Etape 0 : la page de preferences e-mail porte un jeton personnel dans
+    // son adresse ; elle n'est jamais suivie.
+    if (pathname.includes("/preferences-email/")) return;
     const qs = sp.toString();
     track("page_view", {
       pathname,

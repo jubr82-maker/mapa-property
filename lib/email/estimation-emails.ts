@@ -206,6 +206,7 @@ export async function sendEstimationEmails(
         subject: clientSubject(locale, commune),
         text: clientBody({ locale, name, commune, range: args.range }),
         kind: "estimation_client",
+        locale,
       }),
     );
   }
@@ -341,5 +342,6 @@ export async function sendEstimationRefinementEmail(
     subject: refinementSubject(locale),
     text: refinementBody(locale, args.contactName),
     kind: "estimation_refinement",
+    locale,
   });
 }

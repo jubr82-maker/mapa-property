@@ -33,7 +33,8 @@ export const REQUIRED_ALLOWED_CRAWLERS = SEARCH_AND_AI_CRAWLERS.slice(0, 10);
  * (deja en noindex) dans les trois langues. "/admin" sans barre finale
  * couvre aussi /admin lui-meme.
  */
-export const PRIVATE_PATHS = ["/admin", "/api/", "/*/test-scroll"] as const;
+// Etape 0 (dec. 2026) : pages de preferences e-mail (jeton personnel), jamais indexees.
+export const PRIVATE_PATHS = ["/admin", "/api/", "/*/test-scroll", "/*/preferences-email/"] as const;
 
 /**
  * Adresses avec parametres (oct. 2026, quotas Vercel) : suivi publicitaire

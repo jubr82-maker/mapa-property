@@ -229,6 +229,7 @@ export async function sendLeadEmails(args: SendLeadEmailsArgs): Promise<void> {
         subject: clientSubject(locale),
         text: clientBody({ locale, firstName, subjectStr }),
         kind: "lead_client",
+        locale,
       }),
     );
   }

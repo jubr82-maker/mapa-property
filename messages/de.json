@@ -5962,5 +5962,22 @@
         ]
       }
     ]
+  },
+  "email_prefs": {
+    "title": "Ihre E-Mail-Einstellungen",
+    "intro": "Betroffene Adresse: {email}. Wählen Sie, was Sie von MAPA Property erhalten möchten.",
+    "topics_title": "Themen",
+    "topic_biens": "Neue Immobilien zum Kauf oder zur Miete",
+    "topic_offmarket": "Off-Market-Immobilien",
+    "topic_journal": "Artikel des Journals",
+    "topic_marche": "Neuigkeiten vom Immobilienmarkt",
+    "keep_all": "Für alles angemeldet bleiben",
+    "save_topics": "Meine Auswahl speichern",
+    "unsubscribe_all": "Von allem abmelden",
+    "saving": "Wird gespeichert…",
+    "saved": "Ihre Auswahl ist gespeichert.",
+    "unsubscribed": "Sie sind von allen E-Mails abgemeldet. Das Datum ist gespeichert.",
+    "error": "Das Speichern hat nicht funktioniert. Bitte versuchen Sie es gleich noch einmal.",
+    "invalid": "Dieser Einstellungslink ist ungültig oder abgelaufen. Verwenden Sie den Link aus der letzten erhaltenen E-Mail."
   }
 }

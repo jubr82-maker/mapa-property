@@ -9,16 +9,17 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-export type FakeSmtp = { port: number; authAttempts: number; close: () => Promise<void> };
+export type FakeSmtp = { port: number; authAttempts: number; messages: string[]; close: () => Promise<void> };
 
 export async function startFakeSmtp(mode: "eauth" | "ok" = "eauth"): Promise<FakeSmtp> {
   const dir = mkdtempSync(join(tmpdir(), "fake-smtp-"));
   execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", join(dir, "k.pem"), "-out", join(dir, "c.pem"), "-days", "1", "-subj", "/CN=localhost"], { stdio: "ignore" });
-  const state = { authAttempts: 0 };
+  const state = { authAttempts: 0, messages: [] as string[] };
   const server = tls.createServer({ key: readFileSync(join(dir, "k.pem")), cert: readFileSync(join(dir, "c.pem")) }, (sock) => {
     sock.write("220 faux-serveur ESMTP\r\n");
     let buf = "";
     let inData = false;
+    let current: string[] = [];
     sock.on("data", (d) => {
       buf += d.toString("utf8");
       let i: number;
@@ -26,7 +27,8 @@ export async function startFakeSmtp(mode: "eauth" | "ok" = "eauth"): Promise<Fak
         const line = buf.slice(0, i);
         buf = buf.slice(i + 2);
         if (inData) {
-          if (line === ".") { inData = false; sock.write("250 2.0.0 accepte\r\n"); }
+          if (line === ".") { inData = false; state.messages.push(current.join("\n")); current = []; sock.write("250 2.0.0 accepte\r\n"); }
+          else current.push(line);
           continue;
         }
         const cmd = line.slice(0, 4).toUpperCase();
@@ -48,6 +50,7 @@ export async function startFakeSmtp(mode: "eauth" | "ok" = "eauth"): Promise<Fak
   return {
     port,
     get authAttempts() { return state.authAttempts; },
+    messages: state.messages,
     close: () => new Promise<void>((resolve) => { server.close(() => { rmSync(dir, { recursive: true, force: true }); resolve(); }); }),
   };
 }

@@ -5964,5 +5964,22 @@
         ]
       }
     ]
+  },
+  "email_prefs": {
+    "title": "Your e-mail preferences",
+    "intro": "Address concerned: {email}. Choose what you want to receive from MAPA Property.",
+    "topics_title": "Topics",
+    "topic_biens": "New properties for sale or rent",
+    "topic_offmarket": "Off-market properties",
+    "topic_journal": "Journal articles",
+    "topic_marche": "Real estate market news",
+    "keep_all": "Stay subscribed to everything",
+    "save_topics": "Save my choices",
+    "unsubscribe_all": "Unsubscribe from everything",
+    "saving": "Saving…",
+    "saved": "Your choices are saved.",
+    "unsubscribed": "You are unsubscribed from all e-mails. The date is recorded.",
+    "error": "Saving did not work. Please try again in a moment.",
+    "invalid": "This preferences link is not valid or has expired. Use the link in the last e-mail you received."
   }
 }

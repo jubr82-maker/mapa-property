@@ -5957,5 +5957,22 @@
         ]
       }
     ]
+  },
+  "email_prefs": {
+    "title": "Vos préférences e-mail",
+    "intro": "Adresse concernée : {email}. Choisissez ce que vous souhaitez recevoir de MAPA Property.",
+    "topics_title": "Sujets",
+    "topic_biens": "Nouveaux biens à vendre ou à louer",
+    "topic_offmarket": "Biens off-market",
+    "topic_journal": "Articles du Journal",
+    "topic_marche": "Actualités du marché immobilier",
+    "keep_all": "Rester inscrit pour tout",
+    "save_topics": "Enregistrer mes choix",
+    "unsubscribe_all": "Me désinscrire de tout",
+    "saving": "Enregistrement…",
+    "saved": "Vos choix sont enregistrés.",
+    "unsubscribed": "Vous êtes désinscrit de tous les e-mails. La date est enregistrée.",
+    "error": "L'enregistrement n'a pas abouti. Réessayez dans un instant.",
+    "invalid": "Ce lien de préférences n'est pas valide ou a expiré. Utilisez le lien du dernier e-mail reçu."
   }
 }

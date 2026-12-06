@@ -20,6 +20,8 @@
 //     de nom ou de contenu de message.
 
 import nodemailer, { type Transporter } from "nodemailer";
+import { emailHtml } from "@/lib/email/layout";
+import { ensurePreferenceToken, preferencesUrl, PREFERENCES_FOOTER } from "@/lib/email/preferences";
 
 const FROM_NAME = "MAPA Property";
 const FROM_ADDRESS = "site@mapagroup.org";
@@ -139,6 +141,35 @@ export interface SendMailArgs {
   replyTo?: string;
   /** Type d'e-mail pour le journal des envois (jamais le contenu). */
   kind?: EmailKind;
+  /** Langue du destinataire (mise en page, lien de preferences). */
+  locale?: string;
+  /** HTML deja mis en page ; sinon construit depuis le texte (lib/email/layout.ts). */
+  html?: string;
+}
+
+/**
+ * E-mails envoyes a un contact externe (etape 0, dec. 2026) : lien personnel
+ * de preferences en bas. Les e-mails internes (alertes, rapports) n'en ont pas.
+ */
+export const EXTERNAL_EMAIL_KINDS: readonly EmailKind[] = ["lead_client", "estimation_client", "estimation_refinement"];
+
+/** Ajoute le lien de preferences (externe) et la version HTML. */
+export async function withLayout(args: SendMailArgs): Promise<SendMailArgs> {
+  const lang = args.locale === "en" || args.locale === "de" ? args.locale : "fr";
+  let text = args.text;
+  let preferences: { url: string; label: string; note: string } | null = null;
+  const to = Array.isArray(args.to) ? args.to : [args.to];
+  if (args.kind && EXTERNAL_EMAIL_KINDS.includes(args.kind) && to.length === 1) {
+    const token = await ensurePreferenceToken(String(to[0]));
+    if (token) {
+      const f = PREFERENCES_FOOTER[lang];
+      preferences = { url: preferencesUrl(token, lang), label: f.label, note: f.note };
+      text = `${text}\n\n${f.note}\n${f.label} : ${preferences.url}`;
+    } else {
+      console.warn("[email/smtp] lien de preferences indisponible (SQL 44 a executer ?)");
+    }
+  }
+  return { ...args, text, html: args.html ?? emailHtml({ text: args.text, lang, preferences }) };
 }
 
 export type EmailKind =
@@ -174,6 +205,7 @@ async function attemptSend(
       // 5.2.3) : le sujet contient des donnees saisies par les visiteurs.
       subject: stripHeaderBreaks(args.subject),
       text: args.text,
+      ...(args.html ? { html: args.html } : {}),
     });
     return { ok: true };
   } catch (e) {
@@ -233,6 +265,8 @@ export async function sendMail(args: SendMailArgs): Promise<SendMailResult> {
     args = { ...args, to: kept };
   }
   const recipients = Array.isArray(args.to) ? args.to.length : 1;
+  // Etape 0 : version HTML (fond creme) et lien de preferences si externe.
+  args = await withLayout(args);
   const transporter = getTransporter();
   if (!transporter) {
     console.warn("[email/smtp] configuration SMTP absente", { recipients });

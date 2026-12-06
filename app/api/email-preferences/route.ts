@@ -1,0 +1,26 @@
+// Enregistrement des preferences e-mail (etape 0, dec. 2026), par jeton
+// seulement, via la fonction serveur email_preferences_set (SQL 44) : la
+// cle publique ne peut rien lire ni ecrire d'autre. Une desinscription
+// totale est enregistree avec sa date. Limite de debit par visiteur.
+import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rate-limit";
+import { supabaseServer } from "@/lib/supabase-server";
+import { cleanTopics, isPreferenceToken } from "@/lib/email/preferences";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(req: Request) {
+  const limit = rateLimit(req, { windowMs: 60_000, max: 10, namespace: "email-preferences" });
+  if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  const body = (await req.json().catch(() => ({}))) as { token?: unknown; topics?: unknown; unsubscribeAll?: unknown };
+  if (!isPreferenceToken(body.token)) return NextResponse.json({ error: "invalid_token" }, { status: 400 });
+  const unsubscribeAll = body.unsubscribeAll === true;
+  const topics = unsubscribeAll ? [] : cleanTopics(body.topics);
+  const { data, error } = await supabaseServer().rpc("email_preferences_set", { p_token: body.token, p_topics: topics, p_unsubscribe_all: unsubscribeAll });
+  if (error) {
+    console.error("[api/email-preferences] enregistrement", { code: error.code });
+    return NextResponse.json({ error: "db_error" }, { status: 500 });
+  }
+  if (data !== true) return NextResponse.json({ error: "unknown_token" }, { status: 404 });
+  return NextResponse.json({ ok: true });
+}
