@@ -85,7 +85,7 @@ export function ReviewsCarousel({ reviews }: Props) {
                       (contraste 4,5:1 au moins, verifie par le test), or
                       seulement en mode sombre ; les etoiles restent or. */}
                   <blockquote
-                    className="line-clamp-5 text-sm italic leading-relaxed text-ink md:line-clamp-none md:text-base dark:text-gold"
+                    className=" text-sm italic leading-relaxed text-ink md:text-base dark:text-gold"
                     data-review-text
                   >
                     “{reviewTextFor(r, locale)}”

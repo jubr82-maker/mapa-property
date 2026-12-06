@@ -31,7 +31,7 @@ export function TopList({ items, unit, emptyLabel = "" }: TopListProps) {
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 flex-nowrap items-center justify-between gap-3">
-                <span className="min-w-0 truncate font-sans text-sm text-[#1A1F2A]">{label}</span>
+                <span className="min-w-0 break-words font-sans text-sm text-[#1A1F2A]">{label}</span>
                 <span className="shrink-0 font-mono text-xs text-[#3D4F63]/70">
                   {new Intl.NumberFormat("fr-FR").format(item.value)}
                   {unit ? ` ${unit}` : ""}

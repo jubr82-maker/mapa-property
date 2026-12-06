@@ -284,7 +284,7 @@ export function PlaceCombobox({
                     }`}
                     style={{ top: index * ROW_HEIGHT, height: ROW_HEIGHT }}
                   >
-                    <span className="truncate">{e.label}</span>
+                    <span className="break-words">{e.label}</span>
                   </div>
                 );
               })}

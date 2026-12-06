@@ -50,6 +50,15 @@ const NAME_INTRO =
   "je m'appelle|je m’appelle|mon nom est|mon nom c'est|moi c'est|mon prénom est|mon prenom est|je suis monsieur|je suis madame|ich heiße|ich heisse|mein name ist|mein vorname ist|ich bin herr|ich bin frau|my name is|my name's|i am called|i'm called|this is mr\\.?|this is mrs\\.?|this is ms\\.?";
 const NAME_RE = new RegExp(`\\b(${NAME_INTRO})\\s+((?:[\\p{L}'’-]+)(?:\\s+(?!et\\b|and\\b|und\\b|je\\b|i\\b|ich\\b)[\\p{Lu}][\\p{L}'’-]+){0,2})`, "giu");
 
+// Fixe luxembourgeois a 6 chiffres groupes (« 51 23 45 », « 26.12.34 ») :
+// jamais un montant (un montant groupe par milliers a des groupes de 3).
+const SHORT_PHONE_RE = /(?<![\d.,])\b\d{2}[ .]\d{2}[ .]\d{2}(?:[ .]\d{1,2})?\b(?![ .]?\d)(?![\s]*(?:€|eur\b|euros?\b|m2|m²|%))/gi;
+// Presentation sans formule fixe : « I'm Anna Smith », « ich bin Peter
+// Muster », « je suis Marie Dupont » : seulement un ou deux mots a majuscule
+// (sans drapeau i : « I'm interested », « je suis interesse » restent).
+const NAME_CAP_RE = /\b(I'm|I am|Ich bin|ich bin|Je suis|je suis)\s+(\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’-]+)?)/gu;
+const NOT_A_NAME = new Set(["Luxembourg", "Luxemburg", "MAPA", "Eléna", "Elena", "Käufer", "Verkäufer", "Mieter", "Vermieter", "Eigentümer", "Interessent", "Interessentin"]);
+
 /** Remplace les donnees personnelles par des reperes neutres. */
 export function maskPii(input: string): string {
   let s = String(input ?? "");
@@ -62,7 +71,9 @@ export function maskPii(input: string): string {
   s = s.replace(POSTCODE_RE, MASK.address);
   s = s.replace(LONG_DIGITS_RE, MASK.iban);
   s = s.replace(PHONE_RE, (m) => (m.replace(/\D/g, "").length >= 8 ? MASK.phone : m));
+  s = s.replace(SHORT_PHONE_RE, MASK.phone);
   s = s.replace(NAME_RE, (_m, intro: string) => `${intro} ${MASK.name}`);
+  s = s.replace(NAME_CAP_RE, (m, intro: string, name: string) => (NOT_A_NAME.has(name.split(/\s+/)[0]) ? m : `${intro} ${MASK.name}`));
   return s;
 }
 

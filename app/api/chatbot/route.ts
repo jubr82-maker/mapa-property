@@ -22,6 +22,7 @@ import { conversationLimit, overDailyBudget, ELENA_DAILY_MESSAGES_PER_VISITOR } 
 import { recordUnanswered } from "@/lib/elena/unanswered";
 import { fetchAllFaqItems } from "@/lib/faq/data";
 import { visitorKey } from "@/lib/rate-limit";
+import { INTENT_PAGES } from "@/lib/intent-pages";
 
 const CHATBOT_MAX_MESSAGES = 20;
 const CHATBOT_MAX_MESSAGE_CHARS = 2000;
@@ -282,9 +283,13 @@ export async function POST(req: Request) {
     const withinDailyLimit = await checkDailyLimit(visitorHash);
     if (!withinDailyLimit) {
       const t = await getTranslations({ locale, namespace: "chatbot" });
+      // Etape 0 : message poli ET bouton vers le formulaire de contact.
       return NextResponse.json({
         reply: t("rate_limit_reached"),
         intent: null,
+        button: { href: `/${locale}/contact`, label: t("limit_contact_button") },
+        properties: null,
+        offerContact: false,
         contactDetected: null,
       });
     }
@@ -342,7 +347,14 @@ export async function POST(req: Request) {
       href: `/${l}${p.paths?.[l] ?? `/biens/${p.slug ?? p.id}`}`,
     }));
     const history = messages.slice(0, -1).filter((m): m is { role: "user" | "assistant"; content: string } => m.role === "user" || m.role === "assistant");
-    const r = await askClaude(text, history, l, { entries, faqs, properties: ctxProps }, { apiKey });
+    // Pages publiques : resume et questions des pages de service, textes
+    // deja publies (namespace intent_pages, lib/intent-pages.ts).
+    const ti = await getTranslations({ locale: l, namespace: "intent_pages" });
+    const pages = (Object.keys(INTENT_PAGES) as (keyof typeof INTENT_PAGES)[]).map((k) => ({
+      path: INTENT_PAGES[k].path,
+      text: [ti(`${k}.answer`), ...Array.from({ length: INTENT_PAGES[k].faqCount }, (_, i) => `${ti(`${k}.faq_q${i + 1}`)} ${ti(`${k}.faq_a${i + 1}`)}`)].join(" "),
+    }));
+    const r = await askClaude(text, history, l, { entries, faqs, properties: ctxProps, pages }, { apiKey });
     await recordClaudeUsage("elena", CLAUDE_FAST_MODEL, r.usage);
     if (r.kind !== "answer") {
       if (r.kind === "unavailable") console.warn("[api/chatbot] Claude indisponible", { code: r.code });

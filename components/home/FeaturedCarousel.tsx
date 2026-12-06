@@ -416,7 +416,7 @@ function FeaturedCard({ item }: { item: HomeFeatured }) {
         <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft">
           {[item.country, item.city].filter(Boolean).join(" · ")}
         </p>
-        <h3 className="line-clamp-2 font-display text-xl font-bold leading-tight text-ink group-hover:text-gold-deep">
+        <h3 className=" font-display text-xl font-bold leading-tight text-ink group-hover:text-gold-deep">
           {item.title ?? ""}
         </h3>
         <div className="mt-auto flex items-baseline justify-between gap-3">

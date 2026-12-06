@@ -961,7 +961,7 @@ section = "P. Admin sur telephone";
   const ui = read("components/admin/pilotage/ui.tsx");
   const tl = read("components/admin/analytics/TopList.tsx");
   check("cartes de statistiques, cartes et barres : largeur minimale nulle (texte coupe, jamais la page)",
-    /min-w-0 rounded-2xl border bg-bg-soft/.test(ui) && /<article className="min-w-0/.test(ui) && /data-admin-bars/.test(tl) && /min-w-0 truncate/.test(tl) &&
+    /min-w-0 rounded-2xl border bg-bg-soft/.test(ui) && /<article className="min-w-0/.test(ui) && /data-admin-bars/.test(tl) && /min-w-0 break-words/.test(tl) && !/truncate/.test(tl) &&
     /body\[data-admin\] main \.grid > \* \{\s*min-width: 0;/.test(css));
   // Le controle detecte une grille fautive.
   const gridProbe = 'className="grid gap-4 lg:grid-cols-2" className="grid grid-cols-1 gap-4 lg:grid-cols-2"';

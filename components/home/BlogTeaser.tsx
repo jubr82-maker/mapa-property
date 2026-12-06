@@ -58,11 +58,11 @@ export function BlogTeaser({ posts, locale }: Props) {
                       {post.primary_tag}
                     </span>
                   )}
-                  <h3 className="line-clamp-2 font-display text-lg font-bold leading-tight text-ink group-hover:text-gold-deep md:text-xl">
+                  <h3 className=" font-display text-lg font-bold leading-tight text-ink group-hover:text-gold-deep md:text-xl">
                     {title}
                   </h3>
                   {excerpt && (
-                    <p className="hidden text-sm leading-relaxed text-ink-mid sm:line-clamp-3 sm:block">
+                    <p className="hidden text-sm leading-relaxed text-ink-mid sm:block">
                       {excerpt}
                     </p>
                   )}

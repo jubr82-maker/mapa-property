@@ -1,5 +1,7 @@
 "use server";
 
+import { safeError } from "@/lib/security/safe-log";
+
 import { checkBanner } from "@/lib/property-banner";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { cardFieldsChanged, readPropertyRevalRow, revalidateHomePages, revalidatePropertyChange, type PropertyRevalRow } from "@/lib/revalidate-property";
@@ -466,7 +468,7 @@ export async function updateProperty(
     .update(update)
     .eq("id", id);
   if (error) {
-    console.error("[admin] updateProperty", error);
+    console.error("[admin] updateProperty", safeError(error));
     return { ok: false, error: (await dbFailure(error, "updateProperty")).message };
   }
   if (before) {

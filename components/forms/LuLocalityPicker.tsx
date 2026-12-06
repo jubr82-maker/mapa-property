@@ -155,7 +155,7 @@ export function LuLocalityPicker({
         className={`${triggerClassName} flex items-center justify-between gap-2 text-left`}
         data-lu-locality-trigger
       >
-        <span className={`truncate ${value ? "" : t.placeholder}`}>{value ? optionLabel(value) : texts.choose}</span>
+        <span className={`break-words ${value ? "" : t.placeholder}`}>{value ? optionLabel(value) : texts.choose}</span>
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className={`h-4 w-4 shrink-0 transition-transform ${state.open ? "rotate-180" : ""}`}>
           <path d="M5 7.5l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

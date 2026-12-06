@@ -60,6 +60,19 @@ await test("masquage : prix, surfaces et questions ordinaires intacts", () => {
   for (const s of ["Je cherche un appartement à 750 000 € de 120 m2", "budget 1 250 000 euros", "Quels sont vos honoraires ?", "Haus in Esch für 900.000 €", "3 bedrooms under 2 500 EUR"]) assert.equal(maskPii(s), s);
 });
 
+await test("masquage : fixe a 6 chiffres, « I'm », « ich bin », « je suis » suivis d'un nom", () => {
+  assert.equal(maskPii("appelez le 51 23 45"), "appelez le [téléphone]");
+  assert.equal(maskPii("I'm Anna Fictive"), "I'm [nom]");
+  assert.equal(maskPii("ich bin Peter Muster"), "ich bin [nom]");
+  assert.equal(maskPii("Je suis Marie Inventee"), "Je suis [nom]");
+  for (const s of ["I'm interested in a flat", "je suis intéressé", "Ich bin Käufer", "budget 12 500", "750 000 €"]) assert.equal(maskPii(s), s);
+});
+await test("limite de 40 messages par jour : bouton vers le formulaire de contact", () => {
+  const route = read("app/api/chatbot/route.ts");
+  const i = route.indexOf('reply: t("rate_limit_reached")');
+  assert.ok(i > 0 && route.slice(i, i + 200).includes("/contact`, label: t(\"limit_contact_button\")"));
+});
+
 // ------------------------------------------------------------ limites
 await test("limites : 500 caracteres, 20 messages, 40 par jour, 3 dollars", () => {
   assert.equal(ELENA_MAX_MESSAGE_CHARS, 500);
@@ -138,6 +151,13 @@ await test("cout : Haiku 5.5 a 0,10 $ et 0,50 $ par million de jetons", () => {
   assert.equal(Number(claudeCostUsd(1_000_000, 1_000_000, "claude-haiku-5-5").toFixed(2)), 0.6);
 });
 
+await test("pages publiques : leur contenu publie est une source citable", () => {
+  const sys = elenaSystem({ ...ctx, pages: [{ path: "/legal/honoraires", text: "Mandat exclusif : 3 % du prix net vendeur." }] }, "fr");
+  assert.ok(sys.includes("[PAGE:/legal/honoraires] Mandat exclusif : 3 % du prix net vendeur."));
+  const ok = checkAnswer({ found: true, answer: "Le mandat exclusif est a 3 %.", sources: ["PAGE:/legal/honoraires"] }, { ...ctx, pages: [{ path: "/legal/honoraires", text: "Mandat exclusif : 3 % du prix net vendeur." }] }, "fr");
+  assert.equal(ok.ok, true);
+  assert.ok(read("app/api/chatbot/route.ts").includes("INTENT_PAGES[k].path"));
+});
 // ------------------------------------------------------------ parcours Elena
 const props = [{ id: "a", slug: "x", country: "Luxembourg", city: "Testville", transaction: "sale", property_type: "maison", price: 850000, bedrooms: 3, surface: 140, title_fr: "Maison fictive", cover_url: null }];
 const base = { entries: FILE_ENTRIES, properties: props, recognize: recognizeEntry, locked: () => null, priceLabel: () => "850 000 €" };

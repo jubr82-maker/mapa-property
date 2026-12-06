@@ -80,11 +80,11 @@ export default async function BlogIndexPage({
                         {post.primary_tag}
                       </span>
                     )}
-                    <h2 className="line-clamp-2 font-display text-xl font-bold leading-tight text-ink group-hover:text-gold-deep">
+                    <h2 className=" font-display text-xl font-bold leading-tight text-ink group-hover:text-gold-deep">
                       {title}
                     </h2>
                     {excerpt && (
-                      <p className="line-clamp-3 text-sm leading-relaxed text-ink-mid">
+                      <p className=" text-sm leading-relaxed text-ink-mid">
                         {excerpt}
                       </p>
                     )}

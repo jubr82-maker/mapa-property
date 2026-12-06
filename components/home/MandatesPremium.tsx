@@ -143,7 +143,7 @@ export function MandatesPremium() {
                   </span>
                 </div>
 
-                <p className={`relative line-clamp-2 text-xs leading-relaxed md:text-sm ${
+                <p className={`relative text-xs leading-relaxed md:text-sm ${
                   isFeatured ? "text-text-contrast/85" : "text-ink-mid"
                 }`}>
                   {card.shortDesc}

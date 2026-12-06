@@ -227,7 +227,7 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
                       )}
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="truncate text-xs text-[#1A1F2A]/70">{item.name}</p>
+                      <p className="break-words text-xs text-[#1A1F2A]/70">{item.name}</p>
                       {item.kind === "document" ? (
                         <select value={item.docKind ?? "other"} onChange={(e) => update(item.id, { docKind: e.target.value as DocumentKind })} className="rounded border border-[#3D4F63]/20 bg-white px-2 py-1 text-sm">
                           {DOCUMENT_KINDS.map((k) => (

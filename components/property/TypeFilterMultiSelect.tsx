@@ -101,7 +101,7 @@ export function TypeFilterMultiSelect({ value, onChange }: Props) {
           className="flex w-full items-center justify-between gap-2 rounded-md border border-line bg-bg px-3 py-2 text-left text-sm text-ink transition-colors hover:border-gold focus:border-gold focus:outline-none data-[state=open]:border-gold"
         >
           <span
-            className={`truncate ${value.length > 0 ? "text-gold-deep" : "text-ink"}`}
+            className={`break-words ${value.length > 0 ? "text-gold-deep" : "text-ink"}`}
           >
             {triggerLabel}
           </span>

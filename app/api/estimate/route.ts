@@ -4,6 +4,7 @@ import { recordFormEvent } from "@/lib/pilotage/form-events";
 import { recordEstimationRefusal } from "@/lib/pilotage/estimation-demand";
 import { withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
+import { safeError } from "@/lib/security/safe-log";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/turnstile";
 import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
@@ -823,7 +824,7 @@ async function handlePost(req: Request) {
           evs.internal_output.methods.sales_comparison.applicable === true,
       });
     } catch (err) {
-      console.error("[api/estimate] moteur 5 methodes en echec, repli sur le modele hedoniste :", err);
+      console.error("[api/estimate] moteur 5 methodes en echec, repli sur le modele hedoniste", safeError(err));
       // Fallback gracieux : moteur hédoniste legacy.
     }
   }

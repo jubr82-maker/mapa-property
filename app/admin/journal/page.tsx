@@ -102,7 +102,7 @@ export default async function JournalPage({
               ] as const
             ).map(([k, v, tone]) => (
               <div key={k} className={`min-w-0 rounded-xl border bg-bg-soft px-3 py-2 ${tone === "warning" ? "border-amber-500/60" : "border-ink/15"}`}>
-                <dt className="truncate text-[14px] text-ink-mid">{t(k)}</dt>
+                <dt className="break-words text-[14px] text-ink-mid">{t(k)}</dt>
                 <dd className="font-display text-2xl font-bold text-ink">{v}</dd>
               </div>
             ))}
@@ -137,7 +137,7 @@ export default async function JournalPage({
                 return (
                   <li key={`d-${line.day}`} className="flex min-h-11 items-center gap-3 px-3 py-2 text-[14px]">
                     <span className="shrink-0 font-mono text-ink-mid">{shortTime(line.at).slice(0, 5)}</span>
-                    <span className="min-w-0 flex-1 truncate text-ink">{t("jline_sign_ins", { count: line.count })}</span>
+                    <span className="min-w-0 flex-1 break-words text-ink">{t("jline_sign_ins", { count: line.count })}</span>
                     <Pill tone="ok">{t("result_ok")}</Pill>
                   </li>
                 );
@@ -147,7 +147,7 @@ export default async function JournalPage({
               const row = (
                 <span className="flex min-w-0 items-center gap-3 text-[14px]">
                   <span className="shrink-0 font-mono text-ink-mid">{shortTime(e.at)}</span>
-                  <span className="min-w-0 flex-1 truncate text-ink">{shortLabel(e)}</span>
+                  <span className="min-w-0 flex-1 break-words text-ink">{shortLabel(e)}</span>
                   {e.success === null ? null : <Pill tone={e.success ? "ok" : "critical"}>{e.success ? t("result_ok") : t("result_failed")}</Pill>}
                   {e.actor ? <span className="hidden shrink-0 font-mono text-ink-mid min-[400px]:inline">{abbreviateAccount(e.actor)}</span> : null}
                 </span>

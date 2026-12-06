@@ -196,7 +196,7 @@ export default async function AdminEstimationsPage({
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {r.contact_email && (
-                      <div className="text-[#1A1F2A] truncate max-w-[180px]">{r.contact_email}</div>
+                      <div className="text-[#1A1F2A] break-words max-w-[180px]">{r.contact_email}</div>
                     )}
                     {r.contact_phone && (
                       <div className="text-[#1A1F2A]/60 font-mono text-[11px]">{r.contact_phone}</div>

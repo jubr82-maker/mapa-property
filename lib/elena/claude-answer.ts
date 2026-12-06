@@ -36,10 +36,14 @@ export type ElenaContextProperty = {
   href: string;
 };
 
+export type ElenaPage = { path: string; text: string };
+
 export type ElenaContext = {
   entries: ElenaEntry[];
   faqs: ElenaFaq[];
   properties: ElenaContextProperty[];
+  /** Contenu des pages publiques (texte deja publie sur le site). */
+  pages?: ElenaPage[];
 };
 
 export type ClaudeAnswer =
@@ -61,7 +65,8 @@ export function sourcesBlock(ctx: ElenaContext, lang: ElenaLang): string {
     .filter((e) => !e.isTemplate)
     .map((e) => `[${e.id}] Q: ${oneLine(e.question[lang] || e.question.fr)} | A: ${oneLine(e.answer[lang] || e.answer.fr)}`);
   const faqs = ctx.faqs.map((f) => `[F:${f.id}] Q: ${oneLine(f.question)} | A: ${oneLine(f.answer)}`);
-  const pages = ELENA_BUTTON_PATHS.map((p) => `[PAGE:${p}]`);
+  const pageText = new Map((ctx.pages ?? []).map((p) => [p.path, oneLine(p.text)]));
+  const pages = ELENA_BUTTON_PATHS.map((p) => (pageText.get(p) ? `[PAGE:${p}] ${pageText.get(p)}` : `[PAGE:${p}]`));
   const props = ctx.properties.map(
     (p) => `[P:${p.id}] ${oneLine(p.title)} | ${p.type} | ${p.transaction} | ${p.place} | price: ${p.price}${p.surface ? ` | ${p.surface} m2` : ""}${p.bedrooms != null ? ` | ${p.bedrooms} bedrooms` : ""}`,
   );
@@ -72,7 +77,7 @@ export function sourcesBlock(ctx: ElenaContext, lang: ElenaLang): string {
     "PUBLISHED FAQ",
     ...(faqs.length ? faqs : ["(none)"]),
     "",
-    "PUBLIC PAGES (link targets only)",
+    "PUBLIC PAGES (published content when given, otherwise link target only)",
     ...pages,
     "",
     "PUBLISHED PROPERTIES",
@@ -157,7 +162,7 @@ export function checkAnswer(p: Parsed, ctx: ElenaContext, lang: ElenaLang): { ok
       const path = s.slice(5);
       if ((ELENA_BUTTON_PATHS as readonly string[]).includes(path)) {
         pagePaths.push(path);
-        texts.push(path);
+        texts.push(path, ctx.pages?.find((p) => p.path === path)?.text ?? "");
       }
     }
   }
