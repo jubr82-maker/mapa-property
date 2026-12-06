@@ -54,7 +54,11 @@ async function CapaciteEmpruntPage({
   );
 }
 
-export const dynamic = "force-dynamic";
+// Etape 0 (dec. 2026, quotas Vercel) : la page ne lit ni l'adresse ni les
+// cookies ; elle etait rendue a chaque visite pour afficher le dernier taux
+// BCE. Desormais ISR 30 jours, regeneree des qu'un nouveau mois de taux
+// arrive (lib/pilotage/bce.ts, RATE_PAGES).
+export const revalidate = 2592000;
 
 // Traductions des composants client de la page seulement (oct. 2026, quotas Vercel).
 export default withPageMessages(CapaciteEmpruntPage, ["borrowing_capacity"]);

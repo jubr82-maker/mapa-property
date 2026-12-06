@@ -113,6 +113,7 @@ export async function refreshBceRate(opts: { fetcher?: EcbFetcher; store?: Rates
 export const RATE_PAGES = [
   "/[locale]/services/simulateurs",
   "/[locale]/services/rendement-locatif",
+  "/[locale]/services/capacite-emprunt",
   "/[locale]/biens/[slug]",
 ] as const;
 

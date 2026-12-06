@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { useLocale } from "next-intl";
 import { track } from "@/lib/tracking/track";
-import { hasStatsConsent } from "@/lib/consent/store";
 
 interface Props {
   propertyId: string;
@@ -15,8 +14,8 @@ interface Props {
 
 /**
  * Composant invisible qui :
- *  - ping `/api/track-view` (compteur vues bien — anti-doublon DB)
- *  - fire `property_view` dans le système d'events unifié (`/api/track`)
+ *  - fire `property_view` dans le système d'events unifié (`/api/track`),
+ *    qui compte aussi la vue du bien (property_views, anti-doublon DB)
  */
 export function PropertyViewTracker({
   propertyId,
@@ -29,20 +28,9 @@ export function PropertyViewTracker({
 
   useEffect(() => {
     if (!propertyId) return;
-    // Opt-in strict (RGPD) : ce fetch contournait auparavant track() /
-    // hasStatsConsent() — il écrit dans property_views, donc soumis au
-    // même consentement "Statistiques" que le reste du tracking.
-    if (hasStatsConsent()) {
-      fetch("/api/track-view", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ propertyId, locale }),
-        keepalive: true,
-      }).catch(() => {
-        /* silent */
-      });
-    }
-
+    // Etape 0 (dec. 2026, quotas Vercel) : un seul appel. /api/track compte
+    // aussi la vue du bien (property_views) a partir de property_view, avec
+    // le meme consentement "Statistiques" (track() ne part pas sans lui).
     track("property_view", {
       property_id: propertyId,
       type: type ?? undefined,

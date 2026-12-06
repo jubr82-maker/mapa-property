@@ -69,3 +69,48 @@ Estimations par jour, à fréquentation égale. « Avant » correspond aux 30 de
 **Écritures ISR.** Le délai de secours régénère au plus 244 pages en 30 jours, soit environ 300 unités par jour. Chaque modification d'un bien ajoute environ 480 unités : une quinzaine de pages, et seulement celles qui sont visitées ensuite. La cible tient jusqu'à 2 modifications de bien par jour en moyenne. Un jour de saisie importante la dépasse ponctuellement, sans risque sur la moyenne du mois.
 
 **À surveiller dans Vercel**, rubrique Usage, une semaine après la mise en ligne : les écritures ISR et le transfert depuis l'origine, qui ont le moins de marge.
+
+## Étape 0 (06/12/2026) : calcul actif
+
+Constat de Julien : 2 h 56 de calcul actif sur les 4 h autorisées en 30 jours (offre gratuite), soit environ 5 min 50 s par jour. Au-delà, Vercel peut mettre le site en pause.
+
+Rappel : sur Vercel, seul le temps où le processeur travaille est compté. L'attente d'une réponse (base Supabase, API Claude, serveur mail) ne coûte presque rien. Ce qui coûte : rendre une page HTML, compresser ou chiffrer, analyser du texte.
+
+### Ce qui consomme (analyse du code)
+
+| Source | Quand | Poids estimé |
+|---|---|---|
+| `proxy.ts` | chaque adresse de page (hors fichiers, `/api`, `/_next`), y compris les pages servies depuis le cache ; recherche du bien pour `/biens/<adresse>` | faible par appel, mais le plus fréquent |
+| `/biens` (filtres dans l'adresse) | chaque visite | moyen |
+| `blog/[slug]` | chaque visite (pas de cache, voir « Exceptions connues ») | moyen |
+| `services/simulateurs/financement` | chaque visite (lit les paramètres de l'adresse) | moyen |
+| `services/capacite-emprunt` | chaque visite (`force-dynamic` sans raison) | moyen, **corrigé** |
+| Contrôle du site (`/api/cron/controle-site`, 02:00) | chaque nuit, jusqu'à 270 s ; visite les pages du site, ce qui fait aussi travailler `proxy.ts` et les pages dynamiques | le plus lourd des tâches de nuit |
+| Contrôle Google (03:00) | chaque nuit, jusqu'à 270 s, surtout de l'attente réseau | moyen |
+| Sauvegarde (01:00) | chaque nuit : export, compression, chiffrement | moyen |
+| Tâche quotidienne (05:00) | rapports, mesure PageSpeed, taux BCE, purge | faible |
+| Suivi des visites (`/api/track`, `/api/track-view`) | à chaque page vue avec consentement ; 3 appels sur une fiche de bien | faible par appel, fréquent, **réduit** |
+| Eléna, recherche intelligente, import | à chaque message ou clic ; surtout de l'attente de Claude | faible |
+| PDF (avis de valeur, exports) | admin seulement, à la demande | faible |
+| Pages de l'admin | à chaque ouverture (rendu à la demande, normal) | faible |
+
+### Réductions appliquées
+
+| Changement | Avant | Après | Gain estimé |
+|---|---|---|---|
+| `services/capacite-emprunt` : `force-dynamic` remplacé par ISR 30 jours, régénérée par `lib/pilotage/bce.ts` (RATE_PAGES) à l'arrivée d'un nouveau mois de taux | rendu complet à chaque visite, 3 langues | servie depuis le cache, au plus 3 régénérations par mois | environ 0,1 s de calcul par visite évitée ; avec 30 visites par jour, environ 1,5 min par mois |
+| Vue d'un bien comptée dans `/api/track` (événement `property_view`) au lieu d'un appel séparé à `/api/track-view` | 3 appels de fonction par fiche vue (page_view, property_view, track-view) | 2 appels | 1 appel de moins par fiche vue avec consentement, environ 10 à 20 ms chacun ; `/api/track-view` reste en place pour les pages déjà ouvertes |
+
+Aucune régression visible pour le visiteur : même contenu, même compteur de vues (même empreinte, mêmes doublons refusés), même consentement.
+
+### À essayer d'abord sur un déploiement de test (non fait)
+
+1. **Contrôle du site une nuit sur deux, ou une fois par semaine** : c'est probablement la plus grosse part du calcul de nuit (jusqu'à 270 s qui font aussi travailler les pages). Décision de Julien : fréquence du contrôle.
+2. **Règle n° 8 de ce document dépassée** : 4 tâches de nuit dans `vercel.json` (sauvegarde, contrôle du site, contrôle Google, tâche quotidienne) pour 2 au plus. Regrouper les deux contrôles demande de vérifier qu'ils tiennent ensemble dans 300 s.
+3. **`blog/[slug]` en ISR** : demande d'abord que `proxy.ts` refuse les adresses d'articles inconnues (sinon chaque 404 crée une entrée ISR).
+4. **`/biens` en page statique avec filtres côté navigateur** : la liste des biens publiés est petite ; les filtres pourraient s'appliquer dans le navigateur. Changement important de la page, à tester.
+5. **`services/simulateurs/financement`** : lire les paramètres de l'adresse dans le navigateur pour servir la page depuis le cache.
+6. **`proxy.ts`** : ne plus l'exécuter sur les pages qui n'en ont pas besoin. Il gère les langues, les anciennes adresses et les fiches inconnues : tout changement de `matcher` doit être testé adresse par adresse.
+7. **Sauvegarde** : la compression au niveau 9 coûte plus que le niveau 6 pour un gain de taille faible. À mesurer sur une vraie sauvegarde.
+
+À surveiller dans Vercel, rubrique Usage, « Fluid Active CPU », une semaine après la mise en ligne.

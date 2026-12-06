@@ -85,6 +85,24 @@ export async function POST(req: Request) {
     }
     const supabase = supabaseService();
 
+    // Etape 0 (dec. 2026, quotas Vercel) : la vue d'un bien est comptee ICI
+    // (property_views), dans le meme appel que l'evenement property_view.
+    // Avant, la fiche appelait aussi /api/track-view : deux fonctions par
+    // vue. Meme empreinte du visiteur qu'avant (doublons refuses en base).
+    if (body.event_type === "property_view") {
+      const pid = typeof body.event_data?.property_id === "string" ? body.event_data.property_id : "";
+      if (/^[A-Za-z0-9_-]{1,100}$/.test(pid)) {
+        const ua = req.headers.get("user-agent") ?? "";
+        const { error: viewError } = await supabase.from("property_views").insert({
+          property_id: pid,
+          visitor_hash: createHash("sha256").update(`${ip}|${ua}`).digest("hex").slice(0, 32),
+          locale: body.locale === "fr" || body.locale === "en" || body.locale === "de" ? body.locale : null,
+          referer: req.headers.get("referer")?.slice(0, 500) ?? null,
+        });
+        if (viewError && viewError.code !== "23505" && viewError.code !== "42P01") console.error("[api/track] vue du bien", { code: viewError.code });
+      }
+    }
+
     await supabase.from("tracking_events").insert({
       session_id: body.session_id,
       event_type: body.event_type,
