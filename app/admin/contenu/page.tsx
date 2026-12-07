@@ -1,7 +1,7 @@
-import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ContenuTabs } from "@/components/admin/cms/ContenuTabs";
 import type { ContentRow } from "@/components/admin/cms/ContentTab";
 import type { TokenRow } from "@/components/admin/cms/FontsTab";
@@ -15,13 +15,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("meta_title") };
 }
 
-async function loadData(): Promise<{
+async function loadData(supabase: SupabaseClient): Promise<{
   content: ContentRow[];
   tokens: TokenRow[];
   warning?: boolean;
 }> {
-  const supabase = await createSupabaseServerClient();
-
   const [contentRes, tokensRes] = await Promise.all([
     supabase
       .from("site_content")
@@ -58,15 +56,10 @@ async function loadData(): Promise<{
 }
 
 export default async function AdminContenuPage() {
-  // Le layout /admin gère déjà l'auth, mais on double-check
-  // (cohérent avec les autres pages admin).
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login");
+  // Garde serveur (etape 1) : admin de la liste en double authentification.
+  const { supabase } = await requireAdminPage();
 
-  const { content, tokens, warning } = await loadData();
+  const { content, tokens, warning } = await loadData(supabase);
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_cms" });
 
   return (

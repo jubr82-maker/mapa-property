@@ -9,6 +9,7 @@ import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ActionFailure, dbFailure, sessionFailure } from "@/lib/admin/action-result";
+import { checkInput } from "@/lib/admin/input-guard";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { logAdminAction } from "@/lib/pilotage/audit";
 import { faqTag, FAQS_ALL_TAG } from "@/lib/faq/data";
@@ -64,6 +65,7 @@ export async function saveFaq(id: string | null, input: FaqPayload): Promise<Faq
   const { supabase, user } = admin;
   const tf = await t();
   try {
+    if (id !== null) await checkInput({ id });
     if (!isFaqPageKey(input?.page_key)) return { ok: false, error: tf("err_page") };
     const row: Record<string, unknown> = { page_key: input.page_key, published: input.published === true, updated_at: new Date().toISOString() };
     for (const l of FAQ_LANGS) {
@@ -126,6 +128,7 @@ export async function deleteFaq(id: string): Promise<FaqSimpleResult> {
   if (!admin.ok) return sessionFailure();
   const { supabase, user } = admin;
   try {
+    await checkInput({ id });
     const { data: cur } = await supabase.from("faqs").select("page_key").eq("id", id).maybeSingle();
     const { count, error } = await supabase.from("faqs").delete({ count: "exact" }).eq("id", id);
     if (error) throw await dbFailure(error, "deleteFaq");
@@ -144,6 +147,7 @@ export async function moveFaq(id: string, direction: "up" | "down"): Promise<Faq
   if (!admin.ok) return sessionFailure();
   const { supabase, user } = admin;
   try {
+    await checkInput({ id });
     const { data: cur, error: curErr } = await supabase.from("faqs").select("page_key").eq("id", id).maybeSingle();
     if (curErr) throw await dbFailure(curErr, "moveFaq:read");
     if (!cur) return { ok: false, error: (await t())("err_not_found") };

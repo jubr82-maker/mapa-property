@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { SimpleTable } from "@/components/admin/SimpleTable";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminBlogPage() {
+  // Garde serveur (etape 1) : admin de la liste en double authentification.
+  const { supabase } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_blog" });
-  const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("blog_posts")
     .select("id,slug,title_fr,primary_tag,published_at,is_published,cover_image")

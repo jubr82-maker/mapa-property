@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { createHash } from "node:crypto";
 import { safeError } from "@/lib/security/safe-log";
+import { boundedJson, readJsonBody } from "@/lib/validators/input";
+
+/** Texte borne, sinon null : une mesure d'audience ne stocke rien de long. */
+const text = (v: unknown, max: number): string | null => (typeof v === "string" && v ? v.replace(/\u0000/g, "").slice(0, max) : null);
 
 /**
  * POST /api/track — endpoint d'ingestion tracking_events.
@@ -55,16 +59,16 @@ function hashIp(ip: string): string {
 
 export async function POST(req: Request) {
   try {
-    const body = (await req.json().catch(() => null)) as null | {
+    const body = await readJsonBody<{
       session_id?: string;
       event_type?: string;
       event_data?: Record<string, unknown>;
       page?: string;
       referrer?: string;
       locale?: string;
-    };
+    }>(req, 16 * 1024);
 
-    if (!body || !body.session_id || !body.event_type || !VALID_EVENTS.has(body.event_type)) {
+    if (!body || !/^[\w:.-]{1,100}$/.test(String(body.session_id ?? "")) || !body.event_type || !VALID_EVENTS.has(body.event_type)) {
       return NextResponse.json({ ok: true }, { status: 200 }); // best-effort silent
     }
 
@@ -107,12 +111,12 @@ export async function POST(req: Request) {
     await supabase.from("tracking_events").insert({
       session_id: body.session_id,
       event_type: body.event_type,
-      event_data: body.event_data ?? null,
-      page: body.page ?? null,
-      referrer: body.referrer ?? null,
-      user_agent: req.headers.get("user-agent") ?? null,
+      event_data: body.event_data ? boundedJson(body.event_data, { maxKeys: 30, maxString: 300, maxItems: 20, depth: 2 }) : null,
+      page: text(body.page, 500),
+      referrer: text(body.referrer, 500),
+      user_agent: text(req.headers.get("user-agent"), 300),
       ip_hash: ipHash,
-      locale: body.locale ?? null,
+      locale: body.locale === "fr" || body.locale === "en" || body.locale === "de" ? body.locale : null,
     });
 
     return NextResponse.json({ ok: true });

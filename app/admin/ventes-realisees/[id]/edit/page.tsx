@@ -1,9 +1,9 @@
 // Page admin : edition d'une vente realisee. Server component : auth + fetch
 // de la ligne, puis SaleForm en mode edition (PATCH /api/admin/ventes-realisees/[id]).
 
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
-import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { adminLuPlaces } from "@/lib/admin/property-location";
 import { SaleForm } from "../../SaleForm";
 import { getTranslations } from "next-intl/server";
@@ -19,12 +19,9 @@ export default async function EditSalePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // Garde serveur (etape 1) : admin de la liste en double authentification.
+  const { supabase } = await requireAdminPage();
   const { id } = await params;
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect(`/admin/login?from=/admin/ventes-realisees/${id}/edit`);
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_sales" });
 
   // Nov. 2026 : commission lue si ses colonnes existent (supabase/sql/32),

@@ -46,6 +46,7 @@
 
 import sharp, { type Sharp } from "sharp";
 import heicConvert from "heic-convert";
+import { detectPhotoType } from "@/lib/security/file-type";
 
 const MAX_WIDTH = 2400;
 const WEBP_QUALITY = 85;
@@ -58,27 +59,16 @@ export interface ProcessedImage {
   height: number;
 }
 
-// Marques ISOBMFF/HEIF reconnues comme HEIC/HEIF (photos Apple et
-// conteneur generique). Detection par contenu, jamais par extension.
-const HEIF_BRANDS = new Set([
-  "heic",
-  "heix",
-  "hevc",
-  "hevx",
-  "heim",
-  "heis",
-  "hevm",
-  "hevs",
-  "mif1",
-  "msf1",
-]);
+// Etape 1 (dec. 2026) : surface maximale decodee, contre une petite image
+// qui se deplie en plusieurs milliards de points (memoire saturee).
+const MAX_PIXELS = 120_000_000;
 
-function isHeif(buffer: Buffer): boolean {
-  if (buffer.length < 12) return false;
-  const boxType = buffer.toString("ascii", 4, 8);
-  if (boxType !== "ftyp") return false;
-  const brand = buffer.toString("ascii", 8, 12).toLowerCase();
-  return HEIF_BRANDS.has(brand);
+/** Fichier refuse : son contenu n'est pas une photo d'un format accepte. */
+export class NotAPhotoError extends Error {
+  constructor() {
+    super("not_a_photo");
+    this.name = "NotAPhotoError";
+  }
 }
 
 // Table standard EXIF Orientation (1-8) -> transformation sharp
@@ -122,7 +112,12 @@ export async function processUploadedImage(
 ): Promise<ProcessedImage> {
   let pipeline: Sharp;
 
-  if (isHeif(input)) {
+  // Type lu dans le contenu (jamais le nom ni la declaration du
+  // navigateur) : SVG, PDF et tout autre fichier refuses avant sharp.
+  const kind = detectPhotoType(input);
+  if (!kind) throw new NotAPhotoError();
+
+  if (kind === "heif") {
     // Orientation lue depuis le conteneur HEIF d'origine AVANT decodage
     // (sharp lit les metadonnees du conteneur meme s'il ne sait pas
     // decoder les pixels HEVC — verifie). Best-effort : une image sans
@@ -140,13 +135,13 @@ export async function processUploadedImage(
       buffer: input,
       format: "PNG",
     });
-    pipeline = applyExifOrientation(sharp(pngBuffer), orientation);
+    pipeline = applyExifOrientation(sharp(pngBuffer, { limitInputPixels: MAX_PIXELS }), orientation);
   } else {
     // JPEG/PNG/WebP/TIFF : deja decodables nativement par sharp/libvips
     // (verifie pour TIFF et WebP ; JPEG/PNG sont le cas courant de
     // l'ecosysteme sharp). .rotate() sans argument applique directement
     // le tag EXIF Orientation s'il existe.
-    pipeline = sharp(input, { failOn: "none" }).rotate();
+    pipeline = sharp(input, { failOn: "none", limitInputPixels: MAX_PIXELS }).rotate();
   }
 
   const { data, info } = await pipeline

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
+import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
 import { insertLeadWithConsent } from "@/lib/lead-insert";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
@@ -26,6 +27,7 @@ import { INTENT_PAGES } from "@/lib/intent-pages";
 
 const CHATBOT_MAX_MESSAGES = 20;
 const CHATBOT_MAX_MESSAGE_CHARS = 2000;
+const CHATBOT_MAX_BODY_BYTES = 256 * 1024;
 
 interface Message {
   role: "user" | "assistant" | "system";
@@ -151,8 +153,9 @@ function detectContact(conversation: Message[]): { email?: string; phone?: strin
 }
 
 async function handleConsent(req: Request, body: RequestBody): Promise<Response> {
-  const locale = body.locale ?? "fr";
-  const pageContext = body.pageContext ?? "";
+  const locale = typeof body.locale === "string" && ["fr", "en", "de"].includes(body.locale) ? body.locale : "fr";
+  const pageContext = typeof body.pageContext === "string" ? body.pageContext.slice(0, 200) : "";
+  const transcript = typeof body.transcript === "string" ? body.transcript.slice(0, 2000) : "";
 
   if (body.decision !== "accept") {
     await logChatbotInteraction({
@@ -176,6 +179,9 @@ async function handleConsent(req: Request, body: RequestBody): Promise<Response>
     return NextResponse.json({ ok: false, error: "turnstile_failed" }, { status: 403 });
   }
 
+  // Coordonnees controlees cote serveur : longueur et forme.
+  const contactBad = invalidField(body as Record<string, unknown>, { email: { max: RULES.email.max, pattern: /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/ }, phone: { max: RULES.phone.max, pattern: /^[+\d\s().-]+$/ } });
+  if (contactBad) return NextResponse.json({ ok: false, error: "invalid_contact" }, { status: 400 });
   if (!body.email && !body.phone) {
     return NextResponse.json({ ok: false, error: "missing_contact" }, { status: 400 });
   }
@@ -188,7 +194,7 @@ async function handleConsent(req: Request, body: RequestBody): Promise<Response>
     {
       email: body.email ?? "no-email@chatbot.mapaproperty.lu",
       phone: body.phone ?? undefined,
-      message: (body.transcript ?? "").slice(0, 2000),
+      message: transcript,
       type: "chatbot",
       source: `chatbot:${pageContext || "home"}`,
       lang: locale,
@@ -220,7 +226,7 @@ async function handleConsent(req: Request, body: RequestBody): Promise<Response>
     contactEmail: body.email,
     phone: body.phone,
     subject: "Conversation Eléna",
-    message: (body.transcript ?? "").slice(0, 2000),
+    message: transcript,
     type: "chatbot",
     source: `chatbot:${pageContext || "home"}`,
     locale,
@@ -251,7 +257,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const body = (await req.json().catch(() => ({}))) as RequestBody;
+  const body = await readJsonBody<RequestBody>(req, CHATBOT_MAX_BODY_BYTES);
+  if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
   if (body.action === "consent") {
     return handleConsent(req, body);

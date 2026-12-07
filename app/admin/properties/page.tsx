@@ -3,7 +3,7 @@ import { publicCoverUrl } from "@/lib/property-images";
 import { dbFailure } from "@/lib/admin/action-result";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
-import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { PropertiesTable } from "@/components/admin/PropertiesTable";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 
@@ -14,8 +14,16 @@ export default async function AdminPropertiesPage({
 }: {
   searchParams: Promise<{ featured?: string; q?: string; transaction?: string; tab?: string }>;
 }) {
-  const sp = await searchParams;
-  const supabase = await createSupabaseServerClient();
+  // Garde serveur (etape 1) : admin de la liste en double authentification.
+  const { supabase } = await requireAdminPage();
+  const raw = await searchParams;
+  // Parametres d'adresse : textes bornes, transaction de la liste fermee.
+  const sp = {
+    featured: raw.featured,
+    tab: raw.tab,
+    q: typeof raw.q === "string" ? raw.q.slice(0, 200) : undefined,
+    transaction: raw.transaction === "sale" || raw.transaction === "rent" ? raw.transaction : undefined,
+  };
 
   // Onglets Actifs / Archives (oct. 2026). La colonne archived_at n'existe
   // qu'apres le SQL supabase/manual/20261005_archivage_biens.sql : sans

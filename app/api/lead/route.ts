@@ -19,6 +19,7 @@ import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
 import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
+import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import type { LeadInsert } from "@/lib/types";
 import { isPlausiblePhone } from "@/lib/countries";
@@ -45,9 +46,27 @@ async function handlePost(req: Request) {
     );
   }
 
-  const body = (await req.json().catch(() => ({}))) as Record<string, unknown> & {
+  const body = await readJsonBody<Record<string, unknown> & {
     turnstile_token?: string;
-  };
+  }>(req);
+  if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
+  const bad = invalidField(body, {
+    email: RULES.email,
+    first_name: RULES.name,
+    last_name: RULES.name,
+    phone: RULES.phone,
+    subject: RULES.subject,
+    message: RULES.message,
+    type: RULES.code,
+    source: RULES.source,
+    property_ref: RULES.ref,
+    country: RULES.code,
+    city: RULES.name,
+    city_commune: RULES.name,
+    lang: RULES.lang,
+    turnstile_token: RULES.token,
+  });
+  if (bad) return NextResponse.json({ error: "invalid_field", field: bad }, { status: 400 });
 
   if (!isEmail(body.email)) {
     return NextResponse.json({ error: "invalid_email" }, { status: 400 });

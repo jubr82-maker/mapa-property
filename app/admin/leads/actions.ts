@@ -7,6 +7,8 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult } from "@/lib/admin/action-result";
 import type { DbError } from "@/lib/admin/db-error";
 import { getTranslations } from "next-intl/server";
+import { checkInput } from "@/lib/admin/input-guard";
+import { isRowId } from "@/lib/validators/input";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { safeError } from "@/lib/security/safe-log";
 
@@ -207,6 +209,7 @@ export async function convertLeadToMandat(
 ): Promise<ConvertResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, error: "unauthorized" };
+  if (!isRowId(leadId)) return { ok: false, error: "lead_not_found" };
   // mandats reste sur le client session (RLS fonctionnelle, hors périmètre
   // de ce correctif) ; leads passe par service_role (cf. plus haut).
   const sb = admin.supabase;
@@ -340,6 +343,7 @@ export async function exportLead(
   try {
     const admin = await requireAdmin();
     if (!admin.ok) return { ok: false, error: "unauthorized" };
+    if (!isRowId(id)) return { ok: false, error: "not_found" };
     const sb = admin.supabase;
 
     const { data: lead, error: leadError } = await supabaseService()
@@ -381,29 +385,44 @@ export async function exportLead(
 export async function updateLeadNotes(id: string, notes: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => updateLeadNotesImpl(id, notes));
+  return runAction(async () => {
+    await checkInput({ id, note: notes });
+    await updateLeadNotesImpl(id, notes);
+  });
 }
 
 export async function updateWorkflowStatus(leadId: string, newStatus: string, reason?: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => updateWorkflowStatusImpl(leadId, newStatus, reason));
+  return runAction(async () => {
+    await checkInput({ id: leadId, status: newStatus ?? null, reason });
+    await updateWorkflowStatusImpl(leadId, newStatus, reason);
+  });
 }
 
 export async function addAdminNote(leadId: string, noteText: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => addAdminNoteImpl(leadId, noteText));
+  return runAction(async () => {
+    await checkInput({ id: leadId, note: noteText });
+    await addAdminNoteImpl(leadId, noteText);
+  });
 }
 
 export async function setNextFollowUp(leadId: string, date: string | null): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => setNextFollowUpImpl(leadId, date));
+  return runAction(async () => {
+    await checkInput({ id: leadId, date });
+    await setNextFollowUpImpl(leadId, date || null);
+  });
 }
 
 export async function deleteLead(id: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => deleteLeadImpl(id));
+  return runAction(async () => {
+    await checkInput({ id });
+    await deleteLeadImpl(id);
+  });
 }

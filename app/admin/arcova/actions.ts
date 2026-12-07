@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult } from "@/lib/admin/action-result";
 import type { DbError } from "@/lib/admin/db-error";
 import { getTranslations } from "next-intl/server";
+import { checkInput } from "@/lib/admin/input-guard";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 
 // Messages d'erreur affiches a l'ecran (namespace "admin_arcova").
@@ -132,17 +133,26 @@ async function setNextFollowUpImpl(id: string, date: string | null) {
 export async function updateWorkflowStatus(id: string, newStatus: string, reason?: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => updateWorkflowStatusImpl(id, newStatus, reason));
+  return runAction(async () => {
+    await checkInput({ id: id, status: newStatus ?? null, reason });
+    await updateWorkflowStatusImpl(id, newStatus, reason);
+  });
 }
 
 export async function addAdminNote(id: string, noteText: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => addAdminNoteImpl(id, noteText));
+  return runAction(async () => {
+    await checkInput({ id: id, note: noteText });
+    await addAdminNoteImpl(id, noteText);
+  });
 }
 
 export async function setNextFollowUp(id: string, date: string | null): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => setNextFollowUpImpl(id, date));
+  return runAction(async () => {
+    await checkInput({ id: id, date });
+    await setNextFollowUpImpl(id, date || null);
+  });
 }

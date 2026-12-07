@@ -15,6 +15,7 @@ import { withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
+import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import { checkHoneypot } from "@/lib/honeypot";
 import { insertLeadWithConsent } from "@/lib/lead-insert";
@@ -42,14 +43,17 @@ async function handlePost(req: Request) {
     );
   }
 
-  const body = (await req.json().catch(() => ({}))) as Record<string, unknown> & {
+  const body = await readJsonBody<Record<string, unknown> & {
     turnstile_token?: string;
     honeypot?: string;
-  };
+  }>(req);
+  if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
   if (!checkHoneypot(body.honeypot as string | undefined)) {
     return NextResponse.json({ ok: true }, { status: 200 });
   }
+  const bad = invalidField(body, { email: RULES.email, first_name: RULES.name, last_name: RULES.name, budget: RULES.subject, search: RULES.message, lang: RULES.lang, turnstile_token: RULES.token });
+  if (bad) return NextResponse.json({ error: "invalid_field", field: bad }, { status: 400 });
 
   const email = isEmail(body.email) ? body.email : undefined;
   const firstName = str(body.first_name);

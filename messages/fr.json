@@ -2229,7 +2229,13 @@
     "err_unexpected": "Erreur inattendue côté serveur : {detail}",
     "err_http": "Le serveur a refusé la demande (code {status}) sans en donner le motif.",
     "remuneration_title": "Rémunération indisponible",
-    "remuneration": "Les réglages de la rémunération ne sont pas encore activés dans la base de données : l'écran Rémunération utilise les réglages par défaut."
+    "remuneration": "Les réglages de la rémunération ne sont pas encore activés dans la base de données : l'écran Rémunération utilise les réglages par défaut.",
+    "err_input_id": "Identifiant refusé : cette fiche n'est pas valable. Rechargez la page.",
+    "err_input_status": "Statut refusé : il ne fait pas partie de la liste.",
+    "err_input_too_long": "Texte trop long : {max} caractères au plus.",
+    "err_input_date": "Date refusée : choisissez une date valable.",
+    "err_input_value": "Valeur refusée : une adresse doit commencer par https://, un nombre doit être valable.",
+    "err_input_field_too_long": "Texte trop long dans le champ « {field} » : {max} caractères au plus."
   },
   "admin_reviews": {
     "eyebrow": "Console MAPA",

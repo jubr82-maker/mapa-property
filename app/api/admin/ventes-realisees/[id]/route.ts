@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { requireSalesAdmin, parseSaleInput } from "@/lib/admin/sales-auth";
 import { COMMISSION_COLUMNS, isCommissionColumnMissing, parseSaleCommission } from "@/lib/admin/sale-commission";
 import { safeError } from "@/lib/security/safe-log";
+import { isRowId, readJsonBody } from "@/lib/validators/input";
 
 export async function PATCH(
   req: Request,
@@ -18,8 +19,10 @@ export async function PATCH(
   const { id } = await params;
   const auth = await requireSalesAdmin();
   if (!auth.ok) return auth.response;
+  if (!isRowId(id)) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
-  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const body = await readJsonBody<Record<string, unknown>>(req);
+  if (!body) return NextResponse.json({ error: "invalid" }, { status: 413 });
   const hasOverride = Object.prototype.hasOwnProperty.call(body, "comparable_override");
   const overrideValue = body.comparable_override;
   const overrideValid = overrideValue === true || overrideValue === false || overrideValue === null;
@@ -88,6 +91,7 @@ export async function DELETE(
   const { id } = await params;
   const auth = await requireSalesAdmin();
   if (!auth.ok) return auth.response;
+  if (!isRowId(id)) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
   const { error } = await auth.supabase
     .from("mapa_historical_sales")

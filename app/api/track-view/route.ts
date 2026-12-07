@@ -3,17 +3,13 @@ import { rateLimit } from "@/lib/rate-limit";
 import { createHash } from "node:crypto";
 import { supabaseService } from "@/lib/supabase-service";
 import { safeError } from "@/lib/security/safe-log";
+import { readJsonBody } from "@/lib/validators/input";
 
 export const runtime = "nodejs"; // node:crypto requis
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  let body: { propertyId?: string; locale?: string } = {};
-  try {
-    body = await req.json();
-  } catch {
-    // body vide : on tombera sur la validation ci-dessous
-  }
+  const body = (await readJsonBody<{ propertyId?: string; locale?: string }>(req, 4096)) ?? {};
 
   // Audit de securite (oct. 2026) : entrees bornees et limite de debit
   // (OWASP ASVS 5.1.3, 11.1.4) contre le remplissage de property_views.

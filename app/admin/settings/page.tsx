@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { SettingsClient } from "@/components/admin/SettingsClient";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 
@@ -18,11 +18,9 @@ const PROCESSORS = [
 ] as const;
 
 export default async function AdminSettingsPage() {
+  // Garde serveur (etape 1) : admin de la liste en double authentification.
+  const { user } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_settings" });
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   return (
     <div className="space-y-8">
@@ -35,7 +33,7 @@ export default async function AdminSettingsPage() {
         </h1>
       </header>
 
-      <SettingsClient userEmail={user?.email ?? null} />
+      <SettingsClient userEmail={user.email ?? null} />
 
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6" data-settings-listing-templates>
         <h2 className="font-display text-xl font-bold text-[#3D4F63]">{t("listing_templates_title")}</h2>

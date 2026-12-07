@@ -2229,7 +2229,13 @@
     "err_unexpected": "Unexpected server error: {detail}",
     "err_http": "The server refused the request (code {status}) without giving a reason.",
     "remuneration_title": "Pay unavailable",
-    "remuneration": "The pay settings are not yet enabled in the database: the Pay screen uses the default settings."
+    "remuneration": "The pay settings are not yet enabled in the database: the Pay screen uses the default settings.",
+    "err_input_id": "Identifier refused: this record is not valid. Reload the page.",
+    "err_input_status": "Status refused: it is not in the list.",
+    "err_input_too_long": "Text too long: {max} characters at most.",
+    "err_input_date": "Date refused: choose a valid date.",
+    "err_input_value": "Value refused: an address must start with https:// and a number must be valid.",
+    "err_input_field_too_long": "Text too long in the field \"{field}\": {max} characters at most."
   },
   "admin_reviews": {
     "eyebrow": "MAPA Console",

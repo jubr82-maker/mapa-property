@@ -75,7 +75,7 @@ async function handle(req: Request) {
   if (typeof b.content !== "string") {
     return NextResponse.json({ error: t("api_text_missing") }, { status: 400 });
   }
-  if (key.length > 200 || content.length > 20_000) {
+  if (key.length > 200 || content.length > 20_000 || (section?.length ?? 0) > 200 || (description?.length ?? 0) > 1000) {
     return NextResponse.json({ error: t("api_text_too_long") }, { status: 413 });
   }
 

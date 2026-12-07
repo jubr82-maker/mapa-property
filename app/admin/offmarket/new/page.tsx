@@ -1,10 +1,13 @@
 import { getTranslations } from "next-intl/server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { OffmarketForm } from "@/components/admin/OffmarketForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewOffmarketPage() {
+  // Garde serveur (etape 1) : admin de la liste en double authentification.
+  await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_offmarket" });
   return (
     <div className="space-y-8">

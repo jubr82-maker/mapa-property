@@ -2,6 +2,7 @@ import { withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
+import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import { checkHoneypot } from "@/lib/honeypot";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
@@ -10,21 +11,24 @@ const isEmail = (s: unknown): s is string =>
   typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 const str = (v: unknown) => (typeof v === "string" ? v : undefined);
-const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+const num = (v: unknown) => (typeof v === "number" && v >= 0 && v <= 1_000_000_000 ? v : undefined);
 
 async function handlePost(req: Request) {
   const limit = rateLimit(req, { windowMs: 60_000, max: 5, namespace: "offmarket-request" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 
-  const body = (await req.json().catch(() => ({}))) as Record<string, unknown> & {
+  const body = await readJsonBody<Record<string, unknown> & {
     captchaToken?: string;
     turnstile_token?: string;
     honeypot?: string;
-  };
+  }>(req);
+  if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
   if (!checkHoneypot(body.honeypot as string | undefined)) {
     return NextResponse.json({ ok: true }, { status: 200 });
   }
+  const bad = invalidField(body, { email: RULES.email, prenom: RULES.name, nom: RULES.name, telephone: RULES.phone, property_id: { max: 100, pattern: /^[\w-]+$/ }, pays_recherche: RULES.subject, ville_quartier: RULES.ref, criteres_precis: RULES.message, lang: RULES.lang, captchaToken: RULES.token, turnstile_token: RULES.token });
+  if (bad) return NextResponse.json({ error: "invalid_field", field: bad }, { status: 400 });
 
   if (
     !isEmail(body.email) ||

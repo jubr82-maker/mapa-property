@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { PropertyCreateForm } from "@/components/admin/PropertyCreateForm";
 import { ListingImporter } from "@/components/admin/ListingImporter";
@@ -11,6 +12,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export default async function NewPropertyPage() {
+  // Garde serveur (etape 1) : admin de la liste en double authentification.
+  await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
   // Calcule cote serveur (oct. 2026) : localites officielles du Luxembourg
   // (registre CACLR, liste legere nom + commune) et villes des pages pour

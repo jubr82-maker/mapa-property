@@ -7,9 +7,19 @@ import { dbFailure } from "@/lib/admin/action-result";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { boundedNumber, invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 
-const num = (v: unknown) =>
-  typeof v === "number" && Number.isFinite(v) ? v : undefined;
+const num = (v: unknown) => (typeof v === "number" ? boundedNumber(v, 0, 1_000_000_000) ?? undefined : undefined);
+
+const FIELD_RULES = {
+  type: RULES.ref,
+  country: RULES.ref,
+  commune: RULES.ref,
+  state: RULES.ref,
+  energy: RULES.ref,
+  contact_email: RULES.email,
+  contact_phone: RULES.phone,
+};
 
 export async function POST(req: Request) {
   const admin = await requireAdminRoute();
@@ -17,7 +27,7 @@ export async function POST(req: Request) {
   const { user } = admin;
   const supabase = supabaseService();
 
-  const body = (await req.json().catch(() => ({}))) as {
+  const body = await readJsonBody<{
     type?: string;
     country?: string;
     commune?: string;
@@ -31,7 +41,10 @@ export async function POST(req: Request) {
     price_low?: number;
     price_mid?: number;
     price_high?: number;
-  };
+  }>(req);
+  if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
+  const bad = invalidField(body as Record<string, unknown>, FIELD_RULES);
+  if (bad) return NextResponse.json({ error: "invalid_field", field: bad }, { status: 400 });
 
   const low = num(body.price_low);
   const mid = num(body.price_mid);

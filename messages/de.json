@@ -2229,7 +2229,13 @@
     "err_unexpected": "Unerwarteter Serverfehler: {detail}",
     "err_http": "Der Server hat die Anfrage abgelehnt (Code {status}), ohne einen Grund anzugeben.",
     "remuneration_title": "Vergütung nicht verfügbar",
-    "remuneration": "Die Einstellungen der Vergütung sind in der Datenbank noch nicht aktiviert: die Vergütungsseite nutzt die Standardeinstellungen."
+    "remuneration": "Die Einstellungen der Vergütung sind in der Datenbank noch nicht aktiviert: die Vergütungsseite nutzt die Standardeinstellungen.",
+    "err_input_id": "Kennung abgelehnt: Dieser Datensatz ist nicht gültig. Laden Sie die Seite neu.",
+    "err_input_status": "Status abgelehnt: Er steht nicht in der Liste.",
+    "err_input_too_long": "Text zu lang: höchstens {max} Zeichen.",
+    "err_input_date": "Datum abgelehnt: Wählen Sie ein gültiges Datum.",
+    "err_input_value": "Wert abgelehnt: Eine Adresse muss mit https:// beginnen, eine Zahl muss gültig sein.",
+    "err_input_field_too_long": "Text zu lang im Feld \"{field}\": höchstens {max} Zeichen."
   },
   "admin_reviews": {
     "eyebrow": "MAPA Konsole",

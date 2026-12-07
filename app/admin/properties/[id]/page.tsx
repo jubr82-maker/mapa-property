@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
-import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { PropertyVideoForm } from "@/components/admin/PropertyVideoForm";
 import { adminLuPlaces, foreignCitySuggestions } from "@/lib/admin/property-location";
 import { PropertyEditForm } from "@/components/admin/PropertyEditForm";
@@ -33,11 +33,12 @@ export default async function AdminPropertyEditPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ import?: string }>;
 }) {
+  // Garde serveur (etape 1) : admin de la liste en double authentification.
+  const { supabase } = await requireAdminPage();
   const { id } = await params;
   const imported = (await searchParams).import === "1";
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
   const tl = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_listing" });
-  const supabase = await createSupabaseServerClient();
 
   // Select elargi a toutes les colonnes de contenu de `properties` :
   // PropertyEditForm doit pouvoir modifier chaque champ de la fiche.

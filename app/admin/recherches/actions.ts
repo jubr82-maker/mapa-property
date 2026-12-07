@@ -11,7 +11,9 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult } from "@/lib/admin/action-result";
+import { checkInput, inputMessage } from "@/lib/admin/input-guard";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { isRowId } from "@/lib/validators/input";
 import { logAdminAction } from "@/lib/pilotage/audit";
 import { checkFields, describeIssues } from "@/lib/listing/writing-check";
 import { autoFixHtml, autoFixText, isContentCode } from "@/lib/listing/writing-autofix";
@@ -86,6 +88,7 @@ function revalidatePublic(reference?: string, ...communeLists: unknown[]) {
 export async function saveSearch(id: string | null, input: SearchFormPayload): Promise<SaveSearchResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
+  if (id !== null && !isRowId(id)) return { ok: false, error: await inputMessage("id") };
   const { supabase, user } = admin;
   const t = await tS();
   try {
@@ -217,6 +220,7 @@ export async function setSearchStatus(id: string, status: string): Promise<Actio
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
   return runAction(async () => {
+    await checkInput({ id });
     const t = await tS();
     if (!(SEARCH_STATUSES as readonly string[]).includes(status)) throw new ActionFailure(t("err_status"));
     const { data: cur, error } = await admin.supabase.from("property_searches").select("reference, status, consent_anonymous, communes").eq("id", id).maybeSingle();
@@ -241,6 +245,7 @@ export async function deleteSearch(id: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
   return runAction(async () => {
+    await checkInput({ id });
     const t = await tS();
     const { data: cur } = await admin.supabase.from("property_searches").select("reference, communes").eq("id", id).maybeSingle();
     if (!cur) throw new ActionFailure(t("err_not_found"));

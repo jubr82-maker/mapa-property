@@ -44,7 +44,7 @@ test("jamais de points de suspension ajoutes, texte repris entier", () => {
 
 test("page article : meta, og et twitter depuis blogSeoMeta, plus de meta_title francais", () => {
   const page = read("app/[locale]/blog/[slug]/page.tsx");
-  const meta = page.slice(page.indexOf("export async function generateMetadata"), page.indexOf("export default"));
+  const meta = page.slice(page.indexOf("export async function generateMetadata"), page.indexOf("async function BlogPostPage"));
   assert.ok(meta.includes("blogSeoMeta(post, locale,") && meta.includes("withSocial(locale, {") && meta.includes("title: { absolute: title },"));
   assert.ok(!/meta_title|meta_description|pickLang/.test(meta));
 });

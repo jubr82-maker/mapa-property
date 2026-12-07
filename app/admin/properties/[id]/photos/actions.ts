@@ -36,6 +36,9 @@ import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/images/limits";
 import { assertAdminAction } from "@/lib/admin/require-admin";
 import { dbFailure } from "@/lib/admin/action-result";
 import { getTranslations } from "next-intl/server";
+import { randomUUID } from "node:crypto";
+import { inputMessage } from "@/lib/admin/input-guard";
+import { isUuid } from "@/lib/validators/input";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { enhanceImage } from "@/lib/images/enhance";
 import { enhancedPathOf, isEnhancedPath, isPropertyPhotoPath, originalPathOf } from "@/lib/images/enhance-paths";
@@ -77,6 +80,8 @@ async function storePhoto(
   enhance: boolean,
   minSide = 0,
 ): Promise<UploadPhotoResult & { enhanced?: boolean }> {
+  // L'identifiant sert de dossier dans le stockage : UUID exige.
+  if (!isUuid(propertyId)) return { ok: false, error: await inputMessage("id") };
   let processed;
   try {
     processed = await processUploadedImage(input);
@@ -89,7 +94,7 @@ async function storePhoto(
   }
   try {
     const supabase = await createSupabaseServerClient();
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${processed.extension}`;
+    const filename = `${Date.now()}-${randomUUID()}.${processed.extension}`;
     const path = `${propertyId}/${filename}`;
     const { error } = await supabase.storage
       .from(BUCKET)
@@ -186,7 +191,7 @@ export type EnhancePreviewResult = { ok: true; after: string } | { ok: false; er
 
 async function downloadOriginal(propertyId: string, path: string): Promise<{ ok: true; buffer: Buffer; original: string } | { ok: false; error: string }> {
   const t = await tProps();
-  if (!isPropertyPhotoPath(propertyId, path)) return { ok: false, error: t("enhance_err_path") };
+  if (!isUuid(propertyId) || !isPropertyPhotoPath(propertyId, path)) return { ok: false, error: t("enhance_err_path") };
   const original = originalPathOf(path);
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.storage.from(BUCKET).download(original);
@@ -240,7 +245,7 @@ export async function applyPhotoEnhancement(propertyId: string, path: string, cu
 export async function revertPhotoEnhancement(propertyId: string, path: string, currentUrl: string): Promise<UploadPhotoResult> {
   await assertAdminAction();
   const t = await tProps();
-  if (!isPropertyPhotoPath(propertyId, path) || !isEnhancedPath(path)) return { ok: false, error: t("enhance_err_path") };
+  if (!isUuid(propertyId) || !isPropertyPhotoPath(propertyId, path) || !isEnhancedPath(path)) return { ok: false, error: t("enhance_err_path") };
   const original = originalPathOf(path);
   const supabase = await createSupabaseServerClient();
   const dir = original.slice(0, original.lastIndexOf("/"));
@@ -268,6 +273,11 @@ export async function savePropertyPhotos(
 ): Promise<ActionResult> {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
   await assertAdminAction();
+  if (!isUuid(propertyId)) return { ok: false, error: await inputMessage("id") };
+  const okUrl = (u: unknown) => typeof u === "string" && u.length <= 2000 && /^https?:\/\/\S+$/.test(u);
+  if (!Array.isArray(photos) || photos.length > 200 || !photos.every((p) => okUrl(p?.url)) || (Array.isArray(removed) && removed.length > 200)) {
+    return { ok: false, error: await inputMessage("value") };
+  }
   const supabase = await createSupabaseServerClient();
   const ordered = [...photos].sort((a, b) => Number(b.isCover) - Number(a.isCover) || a.order - b.order).map((p) => p.url);
   const r = await persistPropertyPhotos(supabase, propertyId, ordered, Array.isArray(removed) ? removed.filter((u) => typeof u === "string") : []);
@@ -284,6 +294,12 @@ export async function deletePropertyPhoto(
   await assertAdminAction();
   // Image hebergee ailleurs (ancienne image Apimo) : aucun fichier du site.
   if (!path) return { ok: true };
+  // Seulement un fichier du dossier de CE bien : jamais celui d'un autre
+  // bien, jamais un chemin qui remonte (etape 1, dec. 2026).
+  if (!isUuid(_propertyId)) return { ok: false, error: await inputMessage("id") };
+  if (typeof path !== "string" || path.length > 300 || path.includes("..") || !path.startsWith(`${_propertyId}/`)) {
+    return { ok: false, error: await inputMessage("value") };
+  }
   try {
     const supabase = await createSupabaseServerClient();
     // Photo amelioree (nov. 2026) : l'original et la version amelioree

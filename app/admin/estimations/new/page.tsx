@@ -1,18 +1,13 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
-import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { NewEstimationForm } from "./NewEstimationForm";
 
 // Création manuelle d'une estimation. Auth SSR obligatoire,
 // même garde que la liste / le détail.
 export default async function NewEstimationPage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login?from=/admin/estimations/new");
+  await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_estimations" });
 
   return (

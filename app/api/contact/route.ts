@@ -2,6 +2,7 @@ import { withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
+import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import { checkHoneypot } from "@/lib/honeypot";
 import { shouldDropTestLead } from "@/lib/test-email";
@@ -16,14 +17,17 @@ async function handlePost(req: Request) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
-  const body = (await req.json().catch(() => ({}))) as Record<string, unknown> & {
+  const body = await readJsonBody<Record<string, unknown> & {
     captchaToken?: string;
     honeypot?: string;
-  };
+  }>(req);
+  if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
   if (!checkHoneypot(body.honeypot as string | undefined)) {
     return NextResponse.json({ ok: true }, { status: 200 });
   }
+  const bad = invalidField(body, { email: RULES.email, name: { max: 240, pattern: RULES.name.pattern }, phone: RULES.phone, subject: RULES.subject, message: RULES.message, lang: RULES.lang, captchaToken: RULES.token });
+  if (bad) return NextResponse.json({ error: "invalid_field", field: bad }, { status: 400 });
 
   if (!isEmail(body.email)) {
     return NextResponse.json({ error: "invalid_email" }, { status: 400 });

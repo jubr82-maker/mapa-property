@@ -6,7 +6,6 @@
 //
 // Body : multipart/form-data
 //   - file : File (video mp4/webm/mov)
-//   - filename : string optionnel (sinon derive du nom du File)
 //
 // Reponse : { success: true, filename, publicUrl, size }
 //
@@ -20,8 +19,8 @@
 //   (presigned URLs), pas requis pour le 1er use case.
 
 import { NextResponse } from "next/server";
-import { detectFileType } from "@/lib/security/file-type";
-import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { randomUUID } from "node:crypto";
+import { detectVideoType } from "@/lib/security/file-type";
 import { uploadToR2, isR2Configured } from "@/lib/r2";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { safeError } from "@/lib/security/safe-log";
@@ -35,16 +34,7 @@ const ALLOWED_CONTENT_TYPES = new Set([
 const MAX_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB (limite Vercel Pro)
 
 export async function POST(req: Request) {
-  // 1. Auth admin (pattern Supabase SSR, meme que /api/admin/estimations).
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-  // Oct. 2026 : connecte ne suffit pas. Compte de la liste admin ET
-  // session aal2 (double authentification), comme le reste de l'admin.
+  // 1. Compte de la liste admin ET session aal2, avant toute lecture.
   const adminCheck = await requireAdminRoute();
   if (!adminCheck.ok) return adminCheck.response;
 
@@ -56,7 +46,10 @@ export async function POST(req: Request) {
     );
   }
 
-  // 3. Parse multipart.
+  // 3. Parse multipart (taille annoncee controlee avant de lire le corps).
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_SIZE_BYTES + 1024 * 1024) {
+    return NextResponse.json({ error: "file_too_large", max_mb: MAX_SIZE_BYTES / 1024 / 1024 }, { status: 413 });
+  }
   const form = await req.formData().catch(() => null);
   if (!form) {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
@@ -71,10 +64,8 @@ export async function POST(req: Request) {
   // Signature du contenu coherente avec le type declare (OWASP ASVS
   // 12.2.1) : conteneur ISO "ftyp" pour mp4 / mov, EBML pour webm.
   const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
-  const detected = detectFileType(head);
-  const signatureOk =
-    file.type === "video/webm" ? detected?.kind === "webm" : detected?.kind === "mp4";
-  if (!signatureOk) {
+  const detected = detectVideoType(head);
+  if (!detected || (detected.ext === "webm") !== (file.type === "video/webm")) {
     return NextResponse.json({ error: "invalid_content_type" }, { status: 415 });
   }
   if (file.size > MAX_SIZE_BYTES) {
@@ -84,26 +75,15 @@ export async function POST(req: Request) {
     );
   }
 
-  // 4. Sanitize filename : si l'admin envoie un name custom on l'utilise,
-  //    sinon on derive du File. Aucun chemin (slash interdit), extension
-  //    forcee a partir du content-type pour eviter les .exe deguises.
-  const ext =
-    file.type === "video/mp4"
-      ? "mp4"
-      : file.type === "video/webm"
-        ? "webm"
-        : "mov";
-  const rawName = String(form.get("filename") ?? file.name ?? "video");
-  const safeBase = rawName
-    .replace(/[^\w\-.]/g, "-")
-    .replace(/\.[^.]+$/, "")
-    .slice(0, 80) || "video";
-  const filename = `${safeBase}.${ext}`;
+  // 4. Nom regenere par le serveur (etape 1, dec. 2026) : jamais celui du
+  //    fichier envoye (une video existante du meme nom aurait ete remplacee).
+  //    Extension et type deduits du contenu.
+  const filename = `video-${randomUUID()}.${detected.ext}`;
 
   // 5. Upload R2 (multipart resilient via lib-storage).
   const buffer = Buffer.from(await file.arrayBuffer());
   try {
-    const result = await uploadToR2(buffer, filename, file.type);
+    const result = await uploadToR2(buffer, filename, detected.mime);
     return NextResponse.json({
       success: true,
       filename: result.filename,

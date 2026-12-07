@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ReviewForm } from "@/components/admin/ReviewForm";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 
@@ -11,8 +11,9 @@ export default async function EditReviewPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // Garde serveur (etape 1) : admin de la liste en double authentification.
+  const { supabase } = await requireAdminPage();
   const { id } = await params;
-  const supabase = await createSupabaseServerClient();
   const { data: review } = await supabase
     .from("reviews")
     .select("id,name,rating,review_date,comment,comment_en,comment_de,source_lang,is_published")

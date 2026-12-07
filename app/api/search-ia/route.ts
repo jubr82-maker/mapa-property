@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/validators/input";
 import { fetchAllPropertiesWithCover } from "@/lib/data";
 import { foreignCityPlaces } from "@/lib/search/places";
 import { parseQuery } from "@/lib/search/parse-query";
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
   // Audit oct. 2026 : limite par IP et longueur bornee (ASVS 11.1.4, 5.1.3).
   const limit = rateLimit(req, { windowMs: 60_000, max: 30, namespace: "search-ia" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
-  const { query } = (await req.json().catch(() => ({}))) as { query?: string };
+  const { query } = (await readJsonBody<{ query?: string }>(req, 8192)) ?? {};
   if (!query || typeof query !== "string" || query.length > 500) {
     return NextResponse.json({ error: "missing_query" }, { status: 400 });
   }

@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
+import { randomUUID } from "node:crypto";
+import { checkInput } from "@/lib/admin/input-guard";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { detectFileType } from "@/lib/security/file-type";
 
@@ -16,7 +18,8 @@ async function uploadDocumentImpl(formData: FormData) {
   const { user } = await assertAdminAction();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_documents" });
   const supabase = await createSupabaseServerClient();
-  const file = formData.get("file") as File | null;
+  const entry = formData.get("file");
+  const file = entry instanceof File ? entry : null;
   const title = String(formData.get("title") ?? "").trim();
   const category = String(formData.get("category") ?? "autre").trim();
   const isPublic = formData.get("is_public") === "on";
@@ -35,7 +38,7 @@ async function uploadDocumentImpl(formData: FormData) {
     throw new ActionFailure(t("err_file_type"));
   }
 
-  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${detected.ext}`;
+  const path = `${randomUUID()}.${detected.ext}`;
   const { error: upErr } = await supabase.storage
     .from("documents")
     .upload(path, file, { contentType: detected.mime, upsert: false });
@@ -101,11 +104,17 @@ export async function uploadDocument(formData: FormData): Promise<ActionResult> 
 export async function toggleDocumentPublic(id: string, isPublic: boolean): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => toggleDocumentPublicImpl(id, isPublic));
+  return runAction(async () => {
+    await checkInput({ id });
+    await toggleDocumentPublicImpl(id, isPublic === true);
+  });
 }
 
 export async function deleteDocument(id: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => deleteDocumentImpl(id));
+  return runAction(async () => {
+    await checkInput({ id });
+    await deleteDocumentImpl(id);
+  });
 }

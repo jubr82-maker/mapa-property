@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { dbFailure } from "@/lib/admin/action-result";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { ADMIN_NOTE_MAX, boundedNumber, isRowId, readJsonBody } from "@/lib/validators/input";
 
 type Status = "new" | "in_progress" | "avis_sent" | "mandate_signed" | "closed";
 const VALID_STATUS: Status[] = [
@@ -30,9 +31,11 @@ export async function PATCH(
   const { id } = await params;
   const admin = await requireAdminRoute();
   if (!admin.ok) return admin.response;
+  if (!isRowId(id)) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const supabase = supabaseService();
 
-  const body = (await req.json().catch(() => ({}))) as PatchBody;
+  const body = await readJsonBody<PatchBody>(req);
+  if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
   const update: Record<string, unknown> = {};
 
   if (body.status !== undefined) {
@@ -43,7 +46,20 @@ export async function PATCH(
   }
 
   if (typeof body.notes === "string") {
+    if (body.notes.length > ADMIN_NOTE_MAX) return NextResponse.json({ error: "invalid_field", field: "notes" }, { status: 400 });
     update.notes = body.notes;
+  }
+
+  // Nombres finis et bornes : jamais un objet quelconque dans le JSONB.
+  const weights = body.weights_used ? Object.entries(body.weights_used) : [];
+  if (weights.length > 60 || weights.some(([k, v]) => !/^[\w.-]{1,60}$/.test(k) || typeof v !== "number" || boundedNumber(v, -1_000_000, 1_000_000) === null)) {
+    return NextResponse.json({ error: "invalid_field", field: "weights_used" }, { status: 400 });
+  }
+  if (body.client_output_override) {
+    const o = body.client_output_override;
+    if ([o.price_low, o.price_mid, o.price_high].some((v) => typeof v !== "number" || boundedNumber(v, 0, 1_000_000_000) === null)) {
+      return NextResponse.json({ error: "invalid_field", field: "client_output_override" }, { status: 400 });
+    }
   }
 
   // Pour weights_used + client_output_override on doit récupérer la ligne et
@@ -115,6 +131,7 @@ export async function DELETE(
   const { id } = await params;
   const admin = await requireAdminRoute();
   if (!admin.ok) return admin.response;
+  if (!isRowId(id)) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const supabase = supabaseService();
 
   const { data: updated, error } = await supabase

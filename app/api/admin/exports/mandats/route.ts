@@ -78,7 +78,7 @@ export async function GET(req: Request) {
     ? (url.searchParams.get("section") as "vente" | "recherche" | "location")
     : null;
   const tab = url.searchParams.get("tab") ?? "all";
-  const q = url.searchParams.get("q");
+  const q = url.searchParams.get("q")?.slice(0, 200);
 
   const supabase = supabaseService();
 

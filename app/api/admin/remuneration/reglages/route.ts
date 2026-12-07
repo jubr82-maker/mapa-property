@@ -13,13 +13,14 @@ import { dbFailure } from "@/lib/admin/action-result";
 import { requireSalesAdmin } from "@/lib/admin/sales-auth";
 import { isSettingsTableMissing, isStartBalanceColumnMissing, parseAgentInput, parseEmployerInput } from "@/lib/admin/remuneration-reglages";
 import { safeError } from "@/lib/security/safe-log";
+import { readJsonBody } from "@/lib/validators/input";
 
 export async function PUT(req: Request) {
   const auth = await requireSalesAdmin();
   if (!auth.ok) return auth.response;
 
-  const body = (await req.json().catch(() => ({}))) as { agents?: unknown; employer?: unknown };
-  if (!Array.isArray(body.agents) || body.agents.length === 0 || body.agents.length > 20 || typeof body.employer !== "object" || body.employer === null) {
+  const body = await readJsonBody<{ agents?: unknown; employer?: unknown }>(req);
+  if (!body || !Array.isArray(body.agents) || body.agents.length === 0 || body.agents.length > 20 || typeof body.employer !== "object" || body.employer === null) {
     return NextResponse.json({ error: "invalid" }, { status: 400 });
   }
   const now = new Date().toISOString();

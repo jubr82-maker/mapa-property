@@ -7,6 +7,8 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult } from "@/lib/admin/action-result";
 import type { DbError } from "@/lib/admin/db-error";
 import { getTranslations } from "next-intl/server";
+import { checkInput, inputMessage } from "@/lib/admin/input-guard";
+import { boundedNumber, isIsoDateOrTime, isRowId } from "@/lib/validators/input";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { safeError } from "@/lib/security/safe-log";
 
@@ -163,6 +165,20 @@ const ALLOWED_STATUS = new Set([
   "resilie",
 ]);
 
+// Seules colonnes modifiables depuis la fiche (etape 1, dec. 2026). Avant,
+// toute cle envoyee etait ecrite telle quelle : un appel direct de l'action
+// pouvait changer lead_id ou les coordonnees du client.
+const MANDAT_TEXT_MAX = {
+  type_mandat: 40,
+  bien_adresse: 300,
+  bien_type: 120,
+  commission: 120,
+  status: 40,
+  notes: 10000,
+  admin_notes: 10000,
+} as const;
+const MANDAT_DATES = ["date_debut", "date_fin", "signed_at"] as const;
+
 /**
  * Met a jour un mandat. Nettoyage : chaines vides -> null. Whitelist
  * des valeurs sur type_mandat et status pour eviter de violer les CHECK
@@ -176,15 +192,28 @@ export async function updateMandat(
   if (!admin.ok) return { ok: false, error: "unauthorized" };
   const sb = supabaseService();
 
+  if (!isRowId(id)) return { ok: false, error: await inputMessage("id") };
+  const src = (fields ?? {}) as Record<string, unknown>;
   const cleaned: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(fields)) {
+  const isEmpty = (v: unknown) => v === null || (typeof v === "string" && v.trim() === "");
+  for (const [k, max] of Object.entries(MANDAT_TEXT_MAX)) {
+    const v = src[k];
     if (v === undefined) continue;
-    if (typeof v === "string" && v.trim() === "") {
-      cleaned[k] = null;
-    } else {
-      cleaned[k] = v;
-    }
+    if (!isEmpty(v) && (typeof v !== "string" || v.length > max)) return { ok: false, error: await inputMessage("too_long") };
+    cleaned[k] = isEmpty(v) ? null : v;
   }
+  for (const k of MANDAT_DATES) {
+    const v = src[k];
+    if (v === undefined) continue;
+    if (!isEmpty(v) && !isIsoDateOrTime(v)) return { ok: false, error: await inputMessage("date") };
+    cleaned[k] = isEmpty(v) ? null : v;
+  }
+  if (src.prix_mise_en_vente !== undefined) {
+    const n = boundedNumber(src.prix_mise_en_vente, 0, 1_000_000_000);
+    if (n === null && !isEmpty(src.prix_mise_en_vente)) return { ok: false, error: await inputMessage("value") };
+    cleaned.prix_mise_en_vente = n;
+  }
+  if (Object.keys(cleaned).length === 0) return { ok: true };
 
   // Whitelist enum-like fields contre les valeurs hors CHECK.
   if (
@@ -246,6 +275,7 @@ export async function exportMandat(
   try {
     const admin = await requireAdmin();
     if (!admin.ok) return { ok: false, error: "unauthorized" };
+    if (!isRowId(id)) return { ok: false, error: "not_found" };
     const sb = supabaseService();
     const { data: mandat, error } = await sb
       .from(TABLE)
@@ -276,23 +306,35 @@ export async function exportMandat(
 export async function updateWorkflowStatus(id: string, newStatus: string, reason?: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => updateWorkflowStatusImpl(id, newStatus, reason));
+  return runAction(async () => {
+    await checkInput({ id: id, status: newStatus ?? null, reason });
+    await updateWorkflowStatusImpl(id, newStatus, reason);
+  });
 }
 
 export async function addAdminNote(id: string, noteText: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => addAdminNoteImpl(id, noteText));
+  return runAction(async () => {
+    await checkInput({ id: id, note: noteText });
+    await addAdminNoteImpl(id, noteText);
+  });
 }
 
 export async function setNextFollowUp(id: string, date: string | null): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => setNextFollowUpImpl(id, date));
+  return runAction(async () => {
+    await checkInput({ id: id, date });
+    await setNextFollowUpImpl(id, date || null);
+  });
 }
 
 export async function deleteMandat(id: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => deleteMandatImpl(id));
+  return runAction(async () => {
+    await checkInput({ id });
+    await deleteMandatImpl(id);
+  });
 }

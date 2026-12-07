@@ -61,7 +61,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const tab = url.searchParams.get("tab") ?? "all";
   const property = url.searchParams.get("property");
-  const q = url.searchParams.get("q");
+  const q = url.searchParams.get("q")?.slice(0, 200);
 
   const supabase = supabaseService();
 

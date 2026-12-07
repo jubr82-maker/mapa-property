@@ -5,6 +5,9 @@ import { revalidateBlogChange } from "@/lib/revalidate-property";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { getTranslations } from "next-intl/server";
+import { randomUUID } from "node:crypto";
+import { checkLengths, inputMessage } from "@/lib/admin/input-guard";
+import { isIsoDateOrTime, isRowId } from "@/lib/validators/input";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { sanitizeArticleHtml } from "@/lib/security/sanitize";
 import { processUploadedImage } from "@/lib/images/process-upload";
@@ -86,6 +89,22 @@ function buildPostPayload(formData: FormData) {
   };
 }
 
+// Longueur maximale de chaque champ de l'article (500 par defaut).
+const BLOG_LIMITS: Record<string, number> = {
+  title_fr: 300, title_en: 300, title_de: 300,
+  excerpt_fr: 3000, excerpt_en: 3000, excerpt_de: 3000,
+  content_fr: 500000, content_en: 500000, content_de: 500000,
+  cover_image: 2000, seo_description_fr: 1000, seo_description_en: 1000, seo_description_de: 1000,
+};
+
+/** Saisie refusee (texte trop long, date impossible), ou null. */
+async function blogFormIssue(formData: FormData): Promise<string | null> {
+  const tooLong = await checkLengths(formData.entries(), BLOG_LIMITS, 500);
+  if (tooLong) return tooLong;
+  const date = String(formData.get("published_at") ?? "");
+  return date && !isIsoDateOrTime(date) ? inputMessage("date") : null;
+}
+
 export type BlogActionResult = { ok: true } | { ok: false; error: string };
 
 /** Motif clair d'un echec (garde ou base), jamais un message generique. */
@@ -101,6 +120,8 @@ export async function createBlogPost(formData: FormData): Promise<BlogActionResu
   // Garde serveur : admin de la liste en session aal2 ; motif clair sinon.
   const admin = await requireAdmin();
   if (!admin.ok) return blogFailure("session");
+  const issue = await blogFormIssue(formData);
+  if (issue) return { ok: false, error: issue };
   const supabase = admin.supabase;
   const { data, error } = await supabase
     .from("blog_posts")
@@ -118,6 +139,9 @@ export async function updateBlogPost(id: string, formData: FormData): Promise<Bl
   // Garde serveur : admin de la liste en session aal2 ; motif clair sinon.
   const admin = await requireAdmin();
   if (!admin.ok) return blogFailure("session");
+  if (!isRowId(id)) return { ok: false, error: await inputMessage("id") };
+  const issue = await blogFormIssue(formData);
+  if (issue) return { ok: false, error: issue };
   const supabase = admin.supabase;
   const payload = buildPostPayload(formData);
   const { data: before } = await supabase.from("blog_posts").select("slug, commune").eq("id", id).maybeSingle();
@@ -148,6 +172,7 @@ export async function deleteBlogPost(id: string): Promise<BlogActionResult> {
   // Garde serveur : admin de la liste en session aal2 ; motif clair sinon.
   const admin = await requireAdmin();
   if (!admin.ok) return blogFailure("session");
+  if (!isRowId(id)) return { ok: false, error: await inputMessage("id") };
   const supabase = admin.supabase;
   const { data: before } = await supabase.from("blog_posts").select("slug, commune").eq("id", id).maybeSingle();
   const { count, error } = await supabase.from("blog_posts").delete({ count: "exact" }).eq("id", id);
@@ -182,7 +207,7 @@ export async function uploadBlogImage(formData: FormData): Promise<UploadCoverRe
     return { ok: false, error: t("err_upload_type") };
   }
   const base = slugify(String(formData.get("slug") ?? "")).slice(0, 60) || "article";
-  const path = `${base}-${Date.now()}.${processed.extension}`;
+  const path = `${base}-${Date.now()}-${randomUUID().slice(0, 8)}.${processed.extension}`;
   try {
     const supabase = admin.supabase;
     const { error } = await supabase.storage

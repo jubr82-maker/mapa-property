@@ -9,6 +9,7 @@
 // generation est inscrite au journal de l'admin (bo_audit_log).
 import { NextResponse } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { isRowId, readJsonBody } from "@/lib/validators/input";
 import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
 import { logAdminAction } from "@/lib/pilotage/audit";
@@ -25,6 +26,7 @@ export const dynamic = "force-dynamic";
 
 async function handle(actorEmail: string | null | undefined, id: string, langRaw: unknown, annexes: AnnexMeta) {
   const lang = langRaw as ValueOpinionLang;
+  if (!isRowId(id)) return NextResponse.json({ error: "not_found" }, { status: 404 });
   if (!VALUE_OPINION_LANGS.includes(lang)) {
     return NextResponse.json({ error: "invalid_lang" }, { status: 400 });
   }
@@ -64,11 +66,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const limit = rateLimit(req, { windowMs: 10 * 60_000, max: 10, namespace: "value-opinion" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limit" }, { status: 429 });
   const { id } = await params;
-  let body: { lang?: unknown; annexes?: unknown } = {};
-  try {
-    body = (await req.json()) as typeof body;
-  } catch {
-    return NextResponse.json({ error: "invalid_body" }, { status: 400 });
-  }
+  const body = await readJsonBody<{ lang?: unknown; annexes?: unknown }>(req, 256 * 1024);
+  if (!body) return NextResponse.json({ error: "invalid_body" }, { status: 413 });
   return handle(admin.user.email, id, body.lang, sanitizeAnnexMeta(body.annexes));
 }

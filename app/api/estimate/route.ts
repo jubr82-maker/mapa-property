@@ -6,6 +6,7 @@ import { withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { safeError } from "@/lib/security/safe-log";
 import { rateLimit } from "@/lib/rate-limit";
+import { boundedJson, invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { clientIp } from "@/lib/turnstile";
 import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
 import { createHash } from "node:crypto";
@@ -483,6 +484,36 @@ function c7Cast(body: Record<string, unknown>, key: string): string | undefined 
   return typeof v === "string" && v.trim() ? v.trim() : undefined;
 }
 
+// Textes du formulaire : longueur maximale de chacun (etape 1). Le reste de
+// la demande est borne par boundedJson (nombre de cles, textes, profondeur).
+const ESTIMATE_RULES = {
+  type: RULES.code,
+  state: RULES.code,
+  country: RULES.code,
+  commune: RULES.name,
+  locality: RULES.name,
+  quartier: RULES.name,
+  energy: RULES.code,
+  energyClass: RULES.code,
+  condition: RULES.code,
+  floorType: RULES.code,
+  atypicalType: RULES.code,
+  worksLevel: RULES.code,
+  contactEmail: RULES.email,
+  contactPhone: RULES.phone,
+  contactPhoneCountry: RULES.code,
+  contactName: { max: 240, pattern: RULES.name.pattern },
+  contactFirstName: RULES.name,
+  contactLastName: RULES.name,
+  message: RULES.message,
+  sessionId: RULES.subject,
+  locale: RULES.lang,
+  captchaToken: RULES.token,
+};
+
+/** Instantane conserve : sans le jeton anti-robots, inutile et a usage unique. */
+const storedInputs = (body: unknown) => boundedJson(body, { maxString: RULES.message.max, drop: ["captchaToken"] });
+
 async function handlePost(req: Request) {
   // Audit de securite (oct. 2026) : cette route ecrit en base et envoie un
   // e-mail a l'adresse saisie. Limite de debit (OWASP ASVS 11.1.4) et
@@ -491,7 +522,11 @@ async function handlePost(req: Request) {
   if (!limit.ok) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
-  const body = (await req.json().catch(() => ({}))) as Partial<EstimateInput> & {
+  const raw = await readJsonBody(req);
+  if (!raw) return NextResponse.json({ error: "too_large" }, { status: 413 });
+  const bad = invalidField(raw, ESTIMATE_RULES);
+  if (bad) return NextResponse.json({ error: "invalid_payload", field: bad, reason: "invalid" }, { status: 400 });
+  const body = boundedJson(raw, { maxString: RULES.message.max }) as Partial<EstimateInput> & {
     captchaToken?: string;
     quartier?: string;
     // Oct. 2026 : lieu saisi (commune, quartier VDL ou localite) ; `commune`
@@ -558,7 +593,8 @@ async function handlePost(req: Request) {
     !body.type ||
     !body.state ||
     !usefulSurface ||
-    usefulSurface <= 0
+    usefulSurface <= 0 ||
+    usefulSurface > 10_000_000
   ) {
     return NextResponse.json({ error: "missing_fields" }, { status: 400 });
   }
@@ -757,7 +793,7 @@ async function handlePost(req: Request) {
       // visiteur. Garantit juste que la cascade des 4 fallbacks INSERT a le
       // temps de tenter sa chance avant le kill.
       await persistEstimationRequest({
-        inputs: body,
+        inputs: storedInputs(body),
         client_output: evs.client_output,
         internal_output: evs.internal_output,
         engine: "evs_5_methods",
@@ -848,7 +884,7 @@ async function handlePost(req: Request) {
 
   // Bug C5-bis : AWAIT obligatoire (cf. branche EVS plus haut). Same reason.
   await persistEstimationRequest({
-    inputs: body,
+    inputs: storedInputs(body),
     client_output: result.range,
     internal_output: { rate_used: rate, helps: result.helps, financing: result.financing },
     engine: "hedonic_legacy",

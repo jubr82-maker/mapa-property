@@ -20,13 +20,15 @@
 
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { sameSecret } from "@/lib/security/cron-auth";
+import { readJsonBody } from "@/lib/validators/input";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 
 const ALLOWED_PREFIXES = ["/fr/", "/en/", "/de/"];
+const MAX_PATHS = 300;
 
 function isAllowed(p: string): boolean {
-  return ALLOWED_PREFIXES.some((prefix) => p.startsWith(prefix));
+  return p.length <= 300 && ALLOWED_PREFIXES.some((prefix) => p.startsWith(prefix));
 }
 
 export async function POST(req: Request) {
@@ -36,27 +38,17 @@ export async function POST(req: Request) {
   const hasValidSecret =
     typeof secretEnv === "string" &&
     secretEnv.length > 0 &&
-    secretHeader === secretEnv;
+    sameSecret(secretHeader, secretEnv);
 
   if (!hasValidSecret) {
-    const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    }
-    // Oct. 2026 : connecte ne suffit pas. Compte de la liste admin ET
-    // session aal2 (double authentification), comme le reste de l'admin.
+    // Compte de la liste admin ET session aal2, comme le reste de l'admin.
     const adminCheck = await requireAdminRoute();
     if (!adminCheck.ok) return adminCheck.response;
   }
 
   // ---- Body : accepte { path } (legacy) ou { paths: string[] }.
-  const body = (await req.json().catch(() => ({}))) as {
-    path?: unknown;
-    paths?: unknown;
-  };
+  const body = await readJsonBody<{ path?: unknown; paths?: unknown }>(req);
+  if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
 
   const collected: string[] = [];
   if (typeof body.path === "string" && body.path.length > 0) {
@@ -70,6 +62,7 @@ export async function POST(req: Request) {
 
   // Dedupe + filter sur prefixes autorises.
   const unique = Array.from(new Set(collected));
+  if (unique.length > MAX_PATHS) return NextResponse.json({ error: "too_many_paths", max: MAX_PATHS }, { status: 400 });
   const invalid = unique.filter((p) => !isAllowed(p));
   if (invalid.length > 0) {
     return NextResponse.json(

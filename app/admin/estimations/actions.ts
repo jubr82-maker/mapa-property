@@ -9,6 +9,7 @@ import { dbFailure } from "@/lib/admin/action-result";
 import { revalidatePath } from "next/cache";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdmin } from "@/lib/admin/require-admin";
+import { isRowId } from "@/lib/validators/input";
 import { sendEstimationRefinementEmail } from "@/lib/email/estimation-emails";
 
 type RefinementResult =
@@ -42,6 +43,7 @@ export async function sendRefinement(
 ): Promise<RefinementResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, reason: "unauthorized" };
+  if (!isRowId(id)) return { ok: false, reason: "not_found" };
   const sb = supabaseService();
 
   const { data, error } = await sb

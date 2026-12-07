@@ -7,6 +7,9 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { cardFieldsChanged, readPropertyRevalRow, revalidateHomePages, revalidatePropertyChange, type PropertyRevalRow } from "@/lib/revalidate-property";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { checkInput, checkLengths, inputMessage } from "@/lib/admin/input-guard";
+import { ActionFailure } from "@/lib/admin/action-result";
+import { isRowId, isVideoUrl } from "@/lib/validators/input";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { PROPERTIES_LIST_TAG } from "@/lib/data";
@@ -215,6 +218,14 @@ function parseNumOrNull(n: number, round: boolean): number | null {
   return round ? Math.round(n) : n;
 }
 
+// Longueur maximale de chaque texte d'un bien (500 par defaut).
+const PROPERTY_LIMITS: Record<string, number> = {
+  title_fr: 300, title_en: 300, title_de: 300,
+  description_fr: 100000, description_en: 100000, description_de: 100000,
+  short_description_fr: 5000, short_description_en: 5000, short_description_de: 5000,
+  amenities: 10000, current_use: 5000, potential_use: 5000,
+};
+
 export type UpdatePropertyResult = { ok: true } | { ok: false; error: string };
 
 export async function updateProperty(
@@ -278,6 +289,9 @@ export async function updateProperty(
 ): Promise<UpdatePropertyResult> {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
   const { user: actor } = await assertAdminAction();
+  if (!isRowId(id)) return { ok: false, error: await inputMessage("id") };
+  const tooLong = await checkLengths(Object.entries(data ?? {}), PROPERTY_LIMITS, 500);
+  if (tooLong) return { ok: false, error: tooLong };
   const supabase = await createSupabaseServerClient();
   const update: Record<string, unknown> = {};
 
@@ -511,6 +525,7 @@ async function updatePropertyVideoUrlImpl(
     typeof videoUrl === "string" && videoUrl.trim().length > 0
       ? videoUrl.trim()
       : null;
+  if (normalized && !isVideoUrl(normalized)) throw new ActionFailure(await inputMessage("value"));
   const { error } = await supabase
     .from("properties")
     .update({ video_url: normalized })
@@ -565,6 +580,8 @@ export async function createProperty(
     redirect("/admin/login");
   }
 
+  const tooLong = await checkLengths(formData.entries(), PROPERTY_LIMITS, 500);
+  if (tooLong) return { ok: false, error: tooLong };
   const titleFr = str(formData.get("title_fr"));
   if (!titleFr) {
     return { ok: false, error: (await tProps())("err_title_required") };
@@ -706,6 +723,7 @@ async function readLifecycleRow(
   supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
   id: string,
 ) {
+  if (!isRowId(id)) return { row: null, error: await inputMessage("id") };
   const { data, error } = await supabase
     .from("properties")
     .select("id,slug,archived_at,video_url")
@@ -827,17 +845,26 @@ export async function purgePropertyMedia(id: string): Promise<PropertyLifecycleR
 export async function setPropertyPublished(id: string, isPublished: boolean): Promise<AdminActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => setPropertyPublishedImpl(id, isPublished));
+  return runAction(async () => {
+    await checkInput({ id });
+    await setPropertyPublishedImpl(id, isPublished === true);
+  });
 }
 
 export async function setPropertyFeatured(id: string, isFeatured: boolean): Promise<AdminActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => setPropertyFeaturedImpl(id, isFeatured));
+  return runAction(async () => {
+    await checkInput({ id });
+    await setPropertyFeaturedImpl(id, isFeatured === true);
+  });
 }
 
 export async function updatePropertyVideoUrl(propertyId: string, videoUrl: string | null): Promise<AdminActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => updatePropertyVideoUrlImpl(propertyId, videoUrl));
+  return runAction(async () => {
+    await checkInput({ id: propertyId });
+    await updatePropertyVideoUrlImpl(propertyId, videoUrl);
+  });
 }

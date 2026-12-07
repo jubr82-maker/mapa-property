@@ -48,8 +48,18 @@ export const ADMIN_PUBLIC_PATHS: ReadonlySet<string> = new Set([
  * relatif (empeche toute redirection ouverte vers un site externe).
  */
 export function safeAdminRedirect(target: string | null | undefined, fallback = "/admin"): string {
-  if (!target || !target.startsWith("/admin") || target.startsWith("//")) return fallback;
-  if (target.includes("\\") || /[\r\n]/.test(target)) return fallback;
+  if (!target || target.length > 500) return fallback;
+  // "/admin", "/admin/...", "/admin?...", "/admin#..." : jamais "/admin.autre-site"
+  // ni "/administration" ; ni barre inverse, ni caractere de controle.
+  if (!/^\/admin(?:[/?#]|$)/.test(target) || /[\\\u0000-\u001f]/.test(target)) return fallback;
+  // Remontee de dossier ("/admin/../") ou double barre : adresse recomposee
+  // par le navigateur, refusee si elle sort de l'admin.
+  try {
+    const u = new URL(target, "https://interne.invalid");
+    if (u.origin !== "https://interne.invalid" || !/^\/admin(?:\/|$)/.test(u.pathname)) return fallback;
+  } catch {
+    return fallback;
+  }
   return target;
 }
 

@@ -1,0 +1,53 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- doublure CommonJS, chargee par fake-next.ts */
+// Doublure de lib/supabase-ssr-server.ts pour les tests (voir fake-next.ts) :
+// vraie bibliotheque Supabase sur la fausse base, session choisie par le test.
+const { createClient } = require("@supabase/supabase-js");
+const s = () => globalThis.__fakeSession;
+exports.createSupabaseServerClient = async () => {
+  const c = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, "fake-anon", { auth: { persistSession: false, autoRefreshToken: false } });
+  const note = (x) => s().auth.push(x);
+  const auth = {
+    getUser: async () => ({ data: { user: s().user }, error: null }),
+    getSession: async () => ({ data: { session: s().user ? { user: s().user, access_token: "jeton-de-test" } : null }, error: null }),
+    getClaims: async () => ({ data: s().user ? { claims: { session_id: s().sessionId, aal: s().aal, iat: Math.floor(Date.now() / 1000), amr: [{ method: "password", timestamp: Math.floor(Date.now() / 1000) }] } } : null, error: null }),
+    signInWithPassword: async ({ email, password }) => {
+      note(`signIn:${email}`);
+      const r = s().signIn ? s().signIn(email, password) : { error: "invalid_credentials" };
+      if ("error" in r) return { data: { user: null, session: null }, error: { code: r.error, message: r.error } };
+      s().user = r.user;
+      s().aal = "aal1";
+      return { data: { user: r.user, session: {} }, error: null };
+    },
+    signOut: async (o) => {
+      note(`signOut:${o?.scope ?? "global"}`);
+      return { error: null };
+    },
+    resetPasswordForEmail: async (email, o) => {
+      note(`reset:${o?.redirectTo ?? ""}`);
+      return { error: null };
+    },
+    updateUser: async () => {
+      note("updateUser");
+      return { error: null };
+    },
+    mfa: {
+      getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: s().aal, nextLevel: "aal2" }, error: null }),
+      listFactors: async () => (s().factors ? { data: { totp: s().factors, all: s().factors }, error: null } : { data: null, error: { code: "unavailable" } }),
+      challenge: async () => ({ data: { id: "defi" }, error: null }),
+      verify: async () => {
+        note("mfaVerify");
+        if (!s().mfaCodeOk) return { data: null, error: { code: "invalid" } };
+        s().aal = "aal2";
+        return { data: {}, error: null };
+      },
+      enroll: async () => ({ data: null, error: { message: "test" } }),
+      unenroll: async () => {
+        note("unenroll");
+        return { error: null };
+      },
+    },
+    passkey: new Proxy({}, { get: () => async () => { note("passkey"); return { data: [], error: null }; } }),
+  };
+  Object.defineProperty(c, "auth", { value: auth });
+  return c;
+};

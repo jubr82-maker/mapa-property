@@ -9,10 +9,9 @@
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseService } from "@/lib/supabase-service";
+import { EMAIL_TOPICS, type EmailTopic } from "@/lib/email/preference-topics";
 
-/** Sujets proposes ; par defaut tout est coche. */
-export const EMAIL_TOPICS = ["biens", "offmarket", "journal", "marche"] as const;
-export type EmailTopic = (typeof EMAIL_TOPICS)[number];
+export { EMAIL_TOPICS, type EmailTopic, type PreferenceView } from "@/lib/email/preference-topics";
 
 export const PREFERENCES_PATH = "/preferences-email";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mapaproperty.lu";
@@ -54,8 +53,6 @@ export async function ensurePreferenceToken(email: string, db: SupabaseClient = 
     return null;
   }
 }
-
-export type PreferenceView = { emailMasked: string; topics: EmailTopic[]; unsubscribedAll: boolean; unsubscribedAt: string | null };
 
 /** Phrase et lien ajoutes en bas des e-mails externes (texte et HTML). */
 export const PREFERENCES_FOOTER: Record<"fr" | "en" | "de", { note: string; label: string }> = {

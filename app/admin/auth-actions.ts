@@ -14,6 +14,7 @@ import { resetAdminActivity } from "@/lib/admin/activity";
 import { logAdminAuthEvent } from "@/lib/admin/auth-log";
 import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
 import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
+import { isUuid } from "@/lib/validators/input";
 import { maybeAlertLoginBurst, sendAdminAlert } from "@/lib/pilotage/alerts";
 
 export type AuthResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -25,7 +26,15 @@ async function requestIp(): Promise<string | undefined> {
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? undefined;
 }
 
+/** Entrees de connexion : texte et longueur bornee, avant tout traitement. */
+const short = (v: unknown, max: number): string => (typeof v === "string" && v.length <= max ? v : "");
+const PASSWORD_MAX = 200;
+
 async function requestOrigin(): Promise<string> {
+  // En production, adresse fixe du site : l'en-tete Host vient du visiteur et
+  // ne doit jamais decider de la destination d'un lien de mot de passe.
+  const site = process.env.NEXT_PUBLIC_SITE_URL;
+  if (process.env.VERCEL_ENV === "production" && site) return site.replace(/\/$/, "");
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? "https";
@@ -37,9 +46,15 @@ async function captchaOk(token: string) {
   return verifyCaptchaIfConfigured(token, await requestIp());
 }
 
+/**
+ * Facteurs verifies du compte, ou null si la lecture echoue. null n'est
+ * JAMAIS traite comme "aucun facteur" : une panne refuse, elle n'ouvre rien
+ * (etape 1, dec. 2026).
+ */
 async function verifiedTotpFactors(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
-  const { data } = await supabase.auth.mfa.listFactors();
-  return (data?.totp ?? []).filter((f) => f.status === "verified");
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  if (error || !data) return null;
+  return (data.totp ?? []).filter((f) => f.status === "verified");
 }
 
 // ---------------------------------------------------------------------------
@@ -51,8 +66,9 @@ export async function loginAction(input: {
   password: string;
   captchaToken: string;
 }): Promise<AuthResult> {
-  const email = input.email.trim().toLowerCase();
-  const captcha = await captchaOk(input.captchaToken);
+  const email = short(input?.email, 254).trim().toLowerCase();
+  const password = short(input?.password, PASSWORD_MAX);
+  const captcha = await captchaOk(short(input?.captchaToken, 4096));
   if (!captcha.ok) {
     await logAdminAuthEvent({ event: "login", success: false, email, reason: captcha.reason });
     return { ok: false, error: "captcha" };
@@ -60,7 +76,7 @@ export async function loginAction(input: {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
-    password: input.password,
+    password,
   });
   if (error || !data.user) {
     await logAdminAuthEvent({ event: "login", success: false, email, reason: error?.code ?? "unknown" });
@@ -111,8 +127,8 @@ async function challengeAndVerify(
   factorId: string,
   code: string,
 ) {
-  const clean = code.replace(/\s+/g, "");
-  if (!/^\d{6}$/.test(clean)) return { error: "code" as const };
+  const clean = short(code, 20).replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(clean) || !isUuid(factorId)) return { error: "code" as const };
   const challenge = await supabase.auth.mfa.challenge({ factorId });
   if (challenge.error) return { error: "challenge" as const };
   const verify = await supabase.auth.mfa.verify({
@@ -156,7 +172,7 @@ export async function enrollStartAction(
   if (!user || !isAdminEmail(user.email)) return { ok: false, error: "forbidden" };
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   const verified = await verifiedTotpFactors(supabase);
-  if (verified.length > 0 && aal?.currentLevel !== "aal2") return { ok: false, error: "mfa_required" };
+  if ((verified === null || verified.length > 0) && aal?.currentLevel !== "aal2") return { ok: false, error: "mfa_required" };
 
   // Nettoyage des inscriptions commencees et jamais confirmees.
   const { data: list } = await supabase.auth.mfa.listFactors();
@@ -165,7 +181,7 @@ export async function enrollStartAction(
       await supabase.auth.mfa.unenroll({ factorId: f.id });
     }
   }
-  const name = friendlyName.trim().slice(0, 60) || `${user.email} ${new Date().toISOString().slice(0, 10)}`;
+  const name = short(friendlyName, 200).trim().slice(0, 60) || `${user.email} ${new Date().toISOString().slice(0, 10)}`;
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: "totp",
     friendlyName: name,
@@ -193,8 +209,9 @@ export async function enrollConfirmAction(factorId: string, code: string): Promi
 /** Retrait d'un appareil : session aal2 et jamais le dernier appareil. */
 export async function unenrollAction(factorId: string): Promise<AuthResult> {
   const { supabase, user } = await assertAdminAction();
+  if (!isUuid(factorId)) return { ok: false, error: "invalid" };
   const verified = await verifiedTotpFactors(supabase);
-  if (verified.length <= 1 && verified.some((f) => f.id === factorId)) {
+  if (verified === null || (verified.length <= 1 && verified.some((f) => f.id === factorId))) {
     return { ok: false, error: "last_factor" };
   }
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
@@ -206,7 +223,8 @@ export async function unenrollAction(factorId: string): Promise<AuthResult> {
 // Mots de passe
 // ---------------------------------------------------------------------------
 function checkNewPassword(next: string, confirm: string): string | null {
-  if (next.length < ADMIN_PASSWORD_MIN_LENGTH) return "too_short";
+  if (typeof next !== "string" || next.length < ADMIN_PASSWORD_MIN_LENGTH) return "too_short";
+  if (next.length > PASSWORD_MAX) return "mismatch";
   if (next !== confirm) return "mismatch";
   return null;
 }
@@ -231,7 +249,7 @@ export async function changePasswordAction(input: {
   );
   const { error: currentErr } = await checker.auth.signInWithPassword({
     email: user.email ?? "",
-    password: input.current,
+    password: short(input.current, PASSWORD_MAX),
   });
   if (currentErr) {
     await logAdminAuthEvent({ event: "password_change", success: false, email: user.email, reason: "wrong_current" });
@@ -250,8 +268,8 @@ export async function changePasswordAction(input: {
  * adresse de la liste admin. Reponse identique dans tous les cas.
  */
 export async function forgotPasswordAction(input: { email: string; captchaToken: string }): Promise<AuthResult> {
-  const email = input.email.trim().toLowerCase();
-  const captcha = await captchaOk(input.captchaToken);
+  const email = short(input?.email, 254).trim().toLowerCase();
+  const captcha = await captchaOk(short(input?.captchaToken, 4096));
   if (!captcha.ok) {
     await logAdminAuthEvent({ event: "reset_request", success: false, email, reason: captcha.reason });
     return { ok: false, error: "captcha" };
@@ -284,7 +302,7 @@ export async function resetPasswordAction(input: { next: string; confirm: string
   if (invalid) return { ok: false, error: invalid };
   const verified = await verifiedTotpFactors(supabase);
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (verified.length > 0 && aal?.currentLevel !== "aal2") return { ok: false, error: "mfa_required" };
+  if ((verified === null || verified.length > 0) && aal?.currentLevel !== "aal2") return { ok: false, error: "mfa_required" };
   const { error } = await supabase.auth.updateUser({ password: input.next });
   await logAdminAuthEvent({ event: "password_reset", success: !error, email: user.email, reason: error?.code });
   if (error) return { ok: false, error: error.message };

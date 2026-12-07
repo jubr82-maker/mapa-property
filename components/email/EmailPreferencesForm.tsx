@@ -5,7 +5,7 @@
 // coche. Envoi a /api/email-preferences (par jeton seulement).
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { EMAIL_TOPICS, type EmailTopic, type PreferenceView } from "@/lib/email/preferences";
+import { EMAIL_TOPICS, type EmailTopic, type PreferenceView } from "@/lib/email/preference-topics";
 
 export function EmailPreferencesForm({ token, initial }: { token: string; initial: PreferenceView }) {
   const t = useTranslations("email_prefs");

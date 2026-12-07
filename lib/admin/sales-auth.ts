@@ -17,6 +17,7 @@
 // nouvel accès.
 
 import { LU_COMMUNES } from "@/lib/geo/lu-localities";
+import { ADMIN_NOTE_MAX, isIsoDate } from "@/lib/validators/input";
 import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
 import { ADMIN_MFA_PATH } from "@/lib/admin/security-config";
@@ -121,6 +122,11 @@ export function parseSaleInput(body: Record<string, unknown>): { insert?: SaleIn
   const prix_vente = numOrNull(body.prix_vente);
 
   if (!property_type || !isSaleType(property_type) || !adresse || !commune || !date_acte || !agent || !ALLOWED_AGENTS.has(agent) || !prix_vente || prix_vente <= 0) {
+    return { error: "missing_or_invalid_fields" };
+  }
+  // Dec. 2026 : longueurs et bornes, date reelle.
+  const short = (v: unknown, max: number) => typeof v !== "string" || v.length <= max;
+  if (prix_vente > 1_000_000_000 || !isIsoDate(date_acte) || !short(adresse, 300) || !short(body.notes, ADMIN_NOTE_MAX) || !short(body.classe_energie, 80) || !short(body.etat, 80)) {
     return { error: "missing_or_invalid_fields" };
   }
   // Oct. 2026 : commune officielle du registre CACLR (nom exact), lue telle

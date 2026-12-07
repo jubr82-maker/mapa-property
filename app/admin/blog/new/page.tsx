@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { BlogPostForm } from "@/components/admin/BlogPostForm";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { BlogFaqBlock } from "@/components/admin/faq/BlogFaqBlock";
@@ -6,6 +7,8 @@ import { BlogFaqBlock } from "@/components/admin/faq/BlogFaqBlock";
 export const dynamic = "force-dynamic";
 
 export default async function NewBlogPostPage() {
+  // Garde serveur (etape 1) : admin de la liste en double authentification.
+  await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_blog" });
   return (
     <div className="space-y-8">

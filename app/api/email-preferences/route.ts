@@ -4,6 +4,7 @@
 // totale est enregistree avec sa date. Limite de debit par visiteur.
 import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/validators/input";
 import { supabaseServer } from "@/lib/supabase-server";
 import { cleanTopics, isPreferenceToken } from "@/lib/email/preferences";
 
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const limit = rateLimit(req, { windowMs: 60_000, max: 10, namespace: "email-preferences" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
-  const body = (await req.json().catch(() => ({}))) as { token?: unknown; topics?: unknown; unsubscribeAll?: unknown };
+  const body = (await readJsonBody<{ token?: unknown; topics?: unknown; unsubscribeAll?: unknown }>(req, 8192)) ?? {};
   if (!isPreferenceToken(body.token)) return NextResponse.json({ error: "invalid_token" }, { status: 400 });
   const unsubscribeAll = body.unsubscribeAll === true;
   const topics = unsubscribeAll ? [] : cleanTopics(body.topics);

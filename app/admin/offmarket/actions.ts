@@ -21,6 +21,8 @@ import { CLAUDE_MODEL } from "@/lib/claude/pricing";
 import { formatPrice as formatPriceShared, parseDecimalInput } from "@/lib/format/numbers";
 import { assertAdminAction } from "@/lib/admin/require-admin";
 import { getTranslations } from "next-intl/server";
+import { checkInput, checkLengths, inputMessage } from "@/lib/admin/input-guard";
+import { boundedJson, isRowId, isVideoUrl } from "@/lib/validators/input";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { safeError } from "@/lib/security/safe-log";
 
@@ -216,6 +218,27 @@ async function attachI18nTranslations(
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
+// Longueur maximale de chaque champ du formulaire (500 par defaut).
+const OFFMARKET_LIMITS: Record<string, number> = {
+  title: 300,
+  short_description: 3000,
+  full_description: 50000,
+  prestations: 10000,
+  video_url: 2000,
+  composition_commerces: 50000,
+  composition_bureaux: 50000,
+  composition_logements: 50000,
+};
+const PRICE_MODES = ["exact", "range", "custom", "on_request", "on_demand"] as const;
+
+/** Saisie refusee (texte trop long, adresse de video non https), ou null. */
+async function offmarketFormIssue(formData: FormData): Promise<string | null> {
+  const tooLong = await checkLengths(formData.entries(), OFFMARKET_LIMITS, 500);
+  if (tooLong) return tooLong;
+  const video = str(formData.get("video_url"));
+  return video && !isVideoUrl(video) ? inputMessage("value") : null;
+}
+
 const ALLOWED_STATUSES: OffmarketStatus[] = ["draft", "published", "sold", "withdrawn"];
 
 // parseDecimalInput tolere virgule ET point (mission "surfaces decimales,
@@ -246,12 +269,7 @@ function bool(value: FormDataEntryValue | null): boolean {
 
 function buildOffmarketPayload(formData: FormData, propertyType: PropertyType, status: OffmarketStatus, reference: string) {
   const surfaceTerrain = num(formData.get("surface_terrain"));
-  const rawPriceMode = (str(formData.get("price_mode")) ?? "exact") as
-    | "exact"
-    | "range"
-    | "custom"
-    | "on_request"
-    | "on_demand";
+  const rawPriceMode = PRICE_MODES.find((m) => m === str(formData.get("price_mode"))) ?? "exact";
   const priceOnDemandFlag = bool(formData.get("price_on_demand"));
   // POL3-5 : la case « Prix sur demande » prime et synchronise price_mode.
   //   cochée   → price_on_demand=true,  price_mode='on_demand'
@@ -446,7 +464,7 @@ function parseCompositionFromFormData(formData: FormData): {
     if (!raw) return [];
     try {
       const arr = JSON.parse(raw);
-      return Array.isArray(arr) ? arr : [];
+      return Array.isArray(arr) ? (boundedJson(arr, { maxItems: 500, maxString: 5000 }) as unknown[]) : [];
     } catch {
       return [];
     }
@@ -520,6 +538,8 @@ export async function createOffmarket(formData: FormData): Promise<ActionResult>
   if (!user) {
     redirect("/admin/login");
   }
+  const issue = await offmarketFormIssue(formData);
+  if (issue) return { ok: false, error: issue };
 
   const propertyType = str(formData.get("property_type")) as PropertyType | null;
   if (!propertyType || !PROPERTY_TYPES.includes(propertyType)) {
@@ -589,6 +609,9 @@ export async function updateOffmarket(id: string, formData: FormData): Promise<A
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/admin/login");
+  if (!isRowId(id)) return { ok: false, error: await inputMessage("id") };
+  const issue = await offmarketFormIssue(formData);
+  if (issue) return { ok: false, error: issue };
 
   const propertyType = str(formData.get("property_type")) as PropertyType | null;
   if (!propertyType || !PROPERTY_TYPES.includes(propertyType)) {
@@ -925,41 +948,62 @@ async function setRequestNextFollowUpImpl(
 export async function deleteOffmarket(id: string): Promise<AdminActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => deleteOffmarketImpl(id));
+  return runAction(async () => {
+    await checkInput({ id });
+    await deleteOffmarketImpl(id);
+  });
 }
 
 export async function duplicateOffmarket(id: string): Promise<AdminActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => duplicateOffmarketImpl(id));
+  return runAction(async () => {
+    await checkInput({ id });
+    await duplicateOffmarketImpl(id);
+  });
 }
 
 export async function updateRequestStatus(requestId: string, status: string, notes: string | null = null): Promise<AdminActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => updateRequestStatusImpl(requestId, status, notes));
+  return runAction(async () => {
+    await checkInput({ id: requestId, note: notes });
+    await updateRequestStatusImpl(requestId, status, notes);
+  });
 }
 
 export async function updateRequestNotes(requestId: string, notes: string): Promise<AdminActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => updateRequestNotesImpl(requestId, notes));
+  return runAction(async () => {
+    await checkInput({ id: requestId, note: notes });
+    await updateRequestNotesImpl(requestId, notes);
+  });
 }
 
 export async function updateRequestWorkflowStatus(id: string, newStatus: string, reason?: string): Promise<AdminActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => updateRequestWorkflowStatusImpl(id, newStatus, reason));
+  return runAction(async () => {
+    await checkInput({ id, status: newStatus ?? null, reason });
+    await updateRequestWorkflowStatusImpl(id, newStatus, reason);
+  });
 }
 
 export async function addRequestAdminNote(id: string, noteText: string): Promise<AdminActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => addRequestAdminNoteImpl(id, noteText));
+  return runAction(async () => {
+    await checkInput({ id, note: noteText });
+    await addRequestAdminNoteImpl(id, noteText);
+  });
 }
 
 export async function setRequestNextFollowUp(id: string, date: string | null): Promise<AdminActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return runAction(() => setRequestNextFollowUpImpl(id, date));
+  return runAction(async () => {
+    await checkInput({ id, date });
+    await setRequestNextFollowUpImpl(id, date || null);
+  });
 }

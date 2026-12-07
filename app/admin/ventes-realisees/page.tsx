@@ -22,8 +22,7 @@ import { LISTING_TYPES } from "@/lib/listing/families";
 import { LEGACY_SALE_TYPES } from "@/lib/admin/sale-fields";
 import { AdminFilterPanel } from "@/components/admin/AdminFilterPanel";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { adminLuPlaces } from "@/lib/admin/property-location";
 import { SaleForm } from "./SaleForm";
 import { DeleteSaleButton } from "./DeleteSaleButton";
@@ -115,11 +114,8 @@ export default async function AdminVentesRealiseesPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/admin/login?from=/admin/ventes-realisees");
+  // Garde serveur (etape 1) : admin de la liste en double authentification.
+  const { supabase } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_sales" });
   const tp = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
   const typeLabel = (v: string) =>
@@ -135,7 +131,7 @@ export default async function AdminVentesRealiseesPage({
   const agentLabel = (v: string) => agentName(saleAgentKey(v, agents.map((a) => a.key)));
 
   const params = await searchParams;
-  const communeFilter = params.commune?.trim() || undefined;
+  const communeFilter = String(params.commune ?? "").trim().slice(0, 80) || undefined;
   const agentParam = params.agent?.trim() || undefined;
   const agentFilter = agentParam && agents.some((a) => a.key === agentParam) ? agentParam : undefined;
   // Periode ; ancien lien ?year=AAAA : cette annee, de date a date.

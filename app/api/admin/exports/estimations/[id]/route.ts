@@ -2,6 +2,7 @@
 // le modèle validé.
 import { NextResponse } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { isRowId } from "@/lib/validators/input";
 import { supabaseService } from "@/lib/supabase-service";
 import { buildFichePdf, type PdfSection } from "@/lib/admin/exports/pdf";
 import { pdfResponse, exportFicheFilename } from "@/lib/admin/exports/http";
@@ -47,6 +48,7 @@ export async function GET(
   if (!admin.ok) return admin.response;
 
   const { id } = await params;
+  if (!isRowId(id)) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const supabase = supabaseService();
 
   const { data: row } = await supabase.from("estimation_requests").select("*").eq("id", id).maybeSingle();

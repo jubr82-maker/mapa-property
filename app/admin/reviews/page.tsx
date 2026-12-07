@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
 import { SimpleTable } from "@/components/admin/SimpleTable";
 import { reviewSourceText } from "@/lib/reviews";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
@@ -8,8 +8,9 @@ import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 export const dynamic = "force-dynamic";
 
 export default async function AdminReviewsPage() {
+  // Garde serveur (etape 1) : admin de la liste en double authentification.
+  const { supabase } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_reviews" });
-  const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("reviews")
     .select("id,name,rating,comment,comment_en,comment_de,source_lang,review_date,is_published")

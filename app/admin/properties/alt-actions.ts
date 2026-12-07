@@ -7,6 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult } from "@/lib/admin/action-result";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { isUuid } from "@/lib/validators/input";
 import { readPropertyRevalRow, revalidatePropertyChange } from "@/lib/revalidate-property";
 import { enhancedPathOf, isEnhancedPath, originalPathOf, swapPathInUrl } from "@/lib/images/enhance-paths";
 
@@ -28,7 +29,7 @@ export async function savePhotoAlts(propertyId: string, photos: PhotoAltInput[])
   if (!admin.ok) return sessionFailure();
   return runAction(async () => {
     const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_listing" });
-    if (!Array.isArray(photos) || photos.length > 200) throw new ActionFailure(t("alt_err_input"));
+    if (!isUuid(propertyId) || !Array.isArray(photos) || photos.length > 200) throw new ActionFailure(t("alt_err_input"));
     for (const p of photos) {
       const url = clean(p?.url, 2000);
       if (!url) continue;

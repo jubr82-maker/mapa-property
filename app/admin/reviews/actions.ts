@@ -10,7 +10,9 @@
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin/require-admin";
+import { inputMessage } from "@/lib/admin/input-guard";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { isRowId } from "@/lib/validators/input";
 import { buildReviewWrite, reviewDbErrorReason, type DbError, type ReviewFormInput } from "@/lib/reviews";
 
 export type ReviewActionResult = { ok: true } | { ok: false; error: string };
@@ -63,6 +65,7 @@ export async function updateReview(id: string, formData: FormData): Promise<Revi
   // Garde serveur : admin de la liste en session aal2 ; motif clair sinon.
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, error: (await tReviews())("err_session") };
+  if (!isRowId(id)) return { ok: false, error: await inputMessage("id") };
   const built = buildReviewWrite(readForm(formData));
   if (!built.ok) return { ok: false, error: (await tReviews())(built.error) };
   const supabase = admin.supabase;
@@ -79,6 +82,7 @@ export async function deleteReview(id: string): Promise<ReviewActionResult> {
   // Garde serveur : admin de la liste en session aal2 ; motif clair sinon.
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, error: (await tReviews())("err_session") };
+  if (!isRowId(id)) return { ok: false, error: await inputMessage("id") };
   const supabase = admin.supabase;
   const { count, error } = await supabase.from("reviews").delete({ count: "exact" }).eq("id", id);
   if (error) return dbFailure(error);

@@ -65,7 +65,7 @@ async function handle(req: Request) {
   if (typeof b.token_value !== "string" || !tokenValue) {
     return NextResponse.json({ error: t("api_value_missing") }, { status: 400 });
   }
-  if (tokenKey.length > 100 || tokenValue.length > 500) {
+  if (tokenKey.length > 100 || tokenValue.length > 500 || (description?.length ?? 0) > 1000) {
     return NextResponse.json({ error: t("api_value_too_long") }, { status: 413 });
   }
 
