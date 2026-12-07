@@ -1,0 +1,31 @@
+// Recherches en cours des clients, sur les pages ou un proprietaire s'informe
+// (vendre, estimer, mandat de recherche) : etape 1B, phase 3. Une recherche
+// dans une commune sans page ne recevait que 2 liens internes. Toutes les
+// recherches ouvertes sont listees ; sans recherche, rien ne s'affiche.
+// Rafraichi par l'etiquette property-searches a chaque enregistrement.
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { fetchPublicSearches } from "@/lib/searches/data";
+import { localizedText } from "@/lib/searches/display";
+
+export async function OpenSearches({ locale, className = "mt-16" }: { locale: string; className?: string }) {
+  const open = (await fetchPublicSearches()).filter((s) => s.status === "published");
+  if (open.length === 0) return null;
+  const t = await getTranslations({ locale, namespace: "searches_page" });
+  return (
+    <section className={className} data-open-searches>
+      <h2 className="t-h2">{t("open_title")}</h2>
+      <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-mid">{t("open_intro")}</p>
+      <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+        {open.map((s) => (
+          <li key={s.id}>
+            <Link href={`/recherches/${s.reference}`} className="block h-full rounded-md border border-line bg-bg p-4 text-left transition-colors hover:border-gold hover:text-gold-text">
+              <span className="block font-display text-lg font-bold leading-snug text-ink">{localizedText(s, "title", locale) || s.reference}</span>
+              <span className="mt-1 block text-sm text-ink-mid">{s.communes.join(", ")}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

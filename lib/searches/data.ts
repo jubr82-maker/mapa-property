@@ -6,6 +6,7 @@
 import { unstable_cache } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { cityForPlace } from "@/lib/internal-links";
+import { placeKey } from "@/lib/geo/lu-place-match";
 import { PUBLIC_SEARCH_COLUMNS, PUBLIC_SEARCH_STATUSES, type PublicSearch } from "@/lib/searches/search";
 
 export const SEARCHES_TAG = "property-searches";
@@ -56,6 +57,43 @@ export function searchesCityTag(citySlug: string): string {
 export function searchCitySlugs(communes: unknown): string[] {
   const list = Array.isArray(communes) ? communes : [];
   return [...new Set(list.map((c) => (typeof c === "string" ? cityForPlace(c)?.slug : undefined)).filter((s): s is string => Boolean(s)))];
+}
+
+/**
+ * Communes sans page de ville (etape 1B, phase 3) : cle de l'etiquette de
+ * cache, "lieu-<nom sans accents ni espaces>".
+ */
+export function searchPlaceKeys(communes: unknown): string[] {
+  const list = Array.isArray(communes) ? communes : [];
+  return [...new Set(list.filter((c): c is string => typeof c === "string" && !cityForPlace(c)).map((c) => placeKey(c)).filter(Boolean).map((k) => `lieu-${k}`))];
+}
+
+/**
+ * Recherches qui visent la localite d'un bien dont la commune n'a pas de page
+ * (Hesperange, Bettembourg...) : meme principe que fetchSearchesForCity, cache
+ * par localite. `places` : localite du bien et sa commune.
+ */
+export async function fetchSearchesForPlace(places: (string | null | undefined)[]): Promise<PublicSearch[]> {
+  const keys = searchPlaceKeys(places);
+  if (!keys.length) return [];
+  try {
+    return await unstable_cache(
+      async (): Promise<PublicSearch[]> => {
+        const { data, error } = await supabaseServer()
+          .from("property_searches")
+          .select(PUBLIC_SEARCH_COLUMNS)
+          .eq("status", "published")
+          .order("published_at", { ascending: false, nullsFirst: false });
+        if (error) throw new Error(error.message);
+        return ((data as unknown as PublicSearch[] | null) ?? []).filter((s) => searchPlaceKeys(s.communes).some((k) => keys.includes(k)));
+      },
+      ["property-searches-place-v1", ...keys],
+      { revalidate: 2592000, tags: keys.map(searchesCityTag) },
+    )();
+  } catch (e) {
+    console.error("[searches] lecture publique (localite)", e instanceof Error ? e.message : String(e));
+    return [];
+  }
 }
 
 /**

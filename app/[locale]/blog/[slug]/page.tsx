@@ -10,7 +10,7 @@ import { displayableImageSrc } from "@/lib/image-hosts";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { fetchBlogPostBySlug, fetchRelatedPool } from "@/lib/data";
-import { relatedPosts } from "@/lib/blog/related";
+import { followingPosts, relatedPosts } from "@/lib/blog/related";
 import { pickLang, type Locale } from "@/lib/types";
 import { BookletReader } from "@/components/blog/BookletReader";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -72,7 +72,11 @@ async function BlogPostPage({
   const city = cityForPlace(post.commune);
   const tx = await getTranslations({ locale, namespace: "explore" });
   // Articles lies (nov. 2026, audit SEO) : meme langue, meme ville d'abord.
-  const related = relatedPosts(post, await fetchRelatedPool(), locale);
+  // Etape 1B : puis les deux articles suivants, pour que chaque article en
+  // ligne recoive des liens, meme ancien.
+  const pool = await fetchRelatedPool();
+  const lies = relatedPosts(post, pool, locale);
+  const related = [...lies, ...followingPosts(post, pool, lies.map((b) => b.slug))];
 
   const title = pickLang(post, "title", locale as Locale);
   const content = pickLang(post, "content", locale as Locale);

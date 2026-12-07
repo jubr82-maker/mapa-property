@@ -19,7 +19,7 @@ import { checkFields, describeIssues } from "@/lib/listing/writing-check";
 import { autoFixHtml, autoFixText, isContentCode } from "@/lib/listing/writing-autofix";
 import { htmlToText } from "@/lib/listing/template-engine";
 import type { ListingLang } from "@/lib/listing/listing-data";
-import { SEARCHES_TAG, searchCitySlugs, searchesCityTag } from "@/lib/searches/data";
+import { SEARCHES_TAG, searchCitySlugs, searchPlaceKeys, searchesCityTag } from "@/lib/searches/data";
 import {
   PUBLIC_SEARCH_STATUSES,
   SEARCH_DELAYS,
@@ -75,7 +75,7 @@ const intOrNull = (v: unknown, max: number) => {
  */
 function revalidatePublic(reference?: string, ...communeLists: unknown[]) {
   revalidateTag(SEARCHES_TAG, { expire: 0 });
-  for (const slug of new Set(communeLists.flatMap((c) => searchCitySlugs(c)))) revalidateTag(searchesCityTag(slug), { expire: 0 });
+  for (const slug of new Set(communeLists.flatMap((c) => [...searchCitySlugs(c), ...searchPlaceKeys(c)]))) revalidateTag(searchesCityTag(slug), { expire: 0 });
   for (const l of ["fr", "en", "de"]) {
     revalidatePath(`/${l}/recherches`);
     if (reference) revalidatePath(`/${l}/recherches/${reference}`);

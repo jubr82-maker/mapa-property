@@ -76,7 +76,8 @@
     "cta_exclusive": "Exclusive Mandate",
     "cta_search": "Search Mandate",
     "manage_cookies": "Manage cookies",
-    "ai_mention": "Some visuals and content on this site are produced with the assistance of artificial intelligence."
+    "ai_mention": "Some visuals and content on this site are produced with the assistance of artificial intelligence.",
+    "acquisition_notice": "Purchase simulator notice"
   },
   "hero": {
     "pill": "Lux. & Intl.",
@@ -5068,7 +5069,9 @@
     "city_properties_title": "Our properties in {city}",
     "meta_description_short": "Wanted: {type} {communes}, budget {budget}. Reference {reference}. Contact MAPA Property in confidence.",
     "meta_description_min": "Wanted: {type} {communes}, budget {budget}. Reference {reference}. Confidential contact: MAPA Property.",
-    "meta_communes_more": "in {communes} and {n} other municipalities"
+    "meta_communes_more": "in {communes} and {n} other municipalities",
+    "open_title": "What our clients are looking for now",
+    "open_intro": "Do you own a property that matches one of these searches? See the criteria and contact us."
   },
   "admin_searches": {
     "eyebrow": "Management",

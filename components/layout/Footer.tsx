@@ -35,6 +35,8 @@ const colLegal = [
   { href: "/legal/cgv", key: "tos_sale" },
   { href: "/legal/rgpd", key: "privacy" },
   { href: "/legal/honoraires", key: "fees_pdf" },
+  // Etape 1B : cette page ne recevait de lien que des fiches de biens.
+  { href: "/mentions-acquisition", key: "acquisition_notice" },
   { href: "/legal/intelligence-artificielle", key: "ai_transparency" },
 ] as const;
 

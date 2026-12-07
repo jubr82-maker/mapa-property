@@ -76,7 +76,8 @@
     "cta_exclusive": "Mandat Exclusif",
     "cta_search": "Mandat Recherche",
     "manage_cookies": "Gérer les cookies",
-    "ai_mention": "Certains visuels et contenus de ce site sont produits avec l'assistance de l'intelligence artificielle."
+    "ai_mention": "Certains visuels et contenus de ce site sont produits avec l'assistance de l'intelligence artificielle.",
+    "acquisition_notice": "Mentions du simulateur d'achat"
   },
   "hero": {
     "pill": "Lux. & Intl.",
@@ -5061,7 +5062,9 @@
     "city_properties_title": "Nos biens à {city}",
     "meta_description_short": "Recherche : {type} {communes}, budget {budget}. Référence {reference}. Contactez MAPA Property en toute confidentialité.",
     "meta_description_min": "Recherche : {type} {communes}, budget {budget}. Référence {reference}. Contact confidentiel : MAPA Property.",
-    "meta_communes_more": "à {communes} et {n} autres communes"
+    "meta_communes_more": "à {communes} et {n} autres communes",
+    "open_title": "Nos clients recherchent en ce moment",
+    "open_intro": "Vous êtes propriétaire d'un bien qui correspond à l'une de ces recherches ? Consultez les critères et contactez-nous."
   },
   "admin_searches": {
     "eyebrow": "Gestion",

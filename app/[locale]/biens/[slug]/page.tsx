@@ -51,7 +51,7 @@ import { generateEnding, type ListingColumns } from "@/lib/listing/generate";
 import { publicListingTemplates } from "@/lib/listing/public-templates";
 import { propertyPathFor, propertyPaths, seoContext } from "@/lib/listing/property-paths";
 import { sanitizeListingData, type ListingLang } from "@/lib/listing/listing-data";
-import { fetchSearchesForCity } from "@/lib/searches/data";
+import { fetchSearchesForCity, fetchSearchesForPlace } from "@/lib/searches/data";
 import { SearchCard } from "@/components/searches/SearchCard";
 import { withSocial } from "@/lib/seo-page-meta";
 import type { Property } from "@/lib/types";
@@ -314,7 +314,8 @@ async function PropertyPage({
   const propertyFacts = sanitizeListingData(property.listing_data ?? null).facts;
   const propertyCity = cityForProperty({ city: property.city, country: property.country, city_page: propertyFacts.city_page, city_commune: propertyFacts.city_commune });
   const citySlug = propertyCity?.slug ?? null;
-  const citySearches = citySlug ? await fetchSearchesForCity(citySlug) : [];
+  // Commune sans page de ville : recherches qui visent la meme localite (etape 1B).
+  const citySearches = citySlug ? await fetchSearchesForCity(citySlug) : await fetchSearchesForPlace([property.city, propertyFacts.city_commune]);
   // Autres biens (nov. 2026, lib/other-properties.ts) : meme ville, villes
   // voisines, meme type ; hors biens similaires et hors le bien lui-meme.
   const others = await fetchOthersFor({

@@ -5,6 +5,7 @@ import { FadeInOnScroll } from "@/components/ui/FadeInOnScroll";
 import { IntentAnswer, IntentSections, intentMetadata } from "@/components/seo/IntentSections";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
+import { OpenSearches } from "@/components/searches/OpenSearches";
 export async function generateMetadata({
   params,
 }: {
@@ -124,6 +125,7 @@ export default async function SellPage({
         </section>
         </FadeInOnScroll>
 
+        <OpenSearches locale={locale} />
         <IntentSections locale={locale} intent="sell" faqKey="vendre" />
       </div>
     </div>

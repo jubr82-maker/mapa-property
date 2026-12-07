@@ -8,6 +8,7 @@ import { ALL_MANDATE_SLUGS, MANDATES, type MandateType } from "@/lib/mandates";
 import { LU_PLACES } from "@/lib/geo/lu-localities";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { BackButton } from "@/components/ui/BackButton";
+import { OpenSearches } from "@/components/searches/OpenSearches";
 import { pageAlternates } from "@/lib/seo";
 import { withSocial } from "@/lib/seo-page-meta";
 import { IntentAnswer, IntentSections, intentMetadata } from "@/components/seo/IntentSections";
@@ -273,6 +274,7 @@ function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateT
         </section>
         {config.slug === "recherche" && (
           <div className="mb-20">
+            <OpenSearches locale={locale} />
             <IntentSections locale={locale} intent="search" faqKey="mandat-recherche" />
           </div>
         )}
