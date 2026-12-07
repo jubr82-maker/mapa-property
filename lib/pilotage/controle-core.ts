@@ -53,6 +53,7 @@ export const CHECK_CATEGORY = {
   // Google
   g_indexed: "normal",
   g_alternate: "normal",
+  g_filtered_list: "normal",
   g_pending_discovered: "attente_google",
   g_pending_crawled: "attente_google",
   g_pending_unknown: "attente_google",
@@ -243,8 +244,9 @@ export type IndexStatus = {
  * Statut Google -> constat. Enumerations de l'API (verdict, indexingState,
  * pageFetchState) en priorite ; coverageState (texte anglais, languageCode
  * en-US) seulement pour distinguer les pages en attente.
+ * `url` : adresse inspectee (sinon l'adresse officielle que la page declare).
  */
-export function googleStatusKey(s: IndexStatus): CheckKey {
+export function googleStatusKey(s: IndexStatus, url?: string): CheckKey {
   const fetch = s.pageFetchState ?? "";
   if (s.indexingState === "BLOCKED_BY_META_TAG" || s.indexingState === "BLOCKED_BY_HTTP_HEADER") return "g_noindex";
   if (s.indexingState === "BLOCKED_BY_ROBOTS_TXT" || s.robotsTxtState === "DISALLOWED" || fetch === "BLOCKED_ROBOTS_TXT") return "g_robots";
@@ -255,6 +257,7 @@ export function googleStatusKey(s: IndexStatus): CheckKey {
   if (fetch === "ACCESS_DENIED" || fetch === "ACCESS_FORBIDDEN" || fetch === "BLOCKED_4XX") return "g_access";
   const cov = (s.coverageState ?? "").toLowerCase();
   const canonDiffers = Boolean(s.googleCanonical && s.userCanonical && pathOf(s.googleCanonical) !== pathOf(s.userCanonical));
+  if (isFilteredListOfMain(url ?? s.userCanonical, s.googleCanonical)) return "g_filtered_list";
   if (s.verdict === "PASS") return canonDiffers ? "g_canonical_other" : "g_indexed";
   if (/alternate page with proper canonical/.test(cov)) return "g_alternate";
   if (/redirect/.test(cov)) return "g_redirect";
@@ -266,7 +269,19 @@ export function googleStatusKey(s: IndexStatus): CheckKey {
   return "g_pending_other";
 }
 
-export const isIndexedKey = (k: CheckKey) => k === "g_indexed" || k === "g_canonical_other";
+/**
+ * Liste de biens filtree (/en/biens?transaction=sale) dont Google retient la
+ * liste principale de la meme langue (/en/biens) : comportement voulu.
+ */
+export function isFilteredListOfMain(url: string | undefined, googleCanonical: string | undefined): boolean {
+  if (!url || !googleCanonical) return false;
+  const [main, query] = (pathOf(url) ?? "").split("?");
+  return Boolean(query) && /^\/(fr|en|de)\/biens$/.test(main) && pathOf(googleCanonical) === main;
+}
+
+// Une liste filtree compte comme traitee : rien a soumettre, et elle n'est pas
+// « sortie de l'index » quand Google lui prefere la liste principale.
+export const isIndexedKey = (k: CheckKey) => k === "g_indexed" || k === "g_canonical_other" || k === "g_filtered_list";
 
 /**
  * Pages a soumettre : importance (0 = la plus haute) d'un chemin. Ordre choisi

@@ -5704,7 +5704,9 @@
     "track_indexed": "Indexée le {date}",
     "track_again": "Google n'est pas repassé en 14 jours : à redemander",
     "track_empty": "Aucune demande en cours.",
-    "track_done_title": "Pages indexées après une demande"
+    "track_done_title": "Pages indexées après une demande",
+    "label_g_filtered_list": "Listes filtrées",
+    "check_g_filtered_list": "Liste filtrée : Google garde la liste principale, comme prévu"
   },
   "admin_claude_reminders": {
     "not_ready": "Date de la clé : {date} par défaut. Pour la modifier et activer les e-mails de rappel, exécutez le fichier SQL 42.",

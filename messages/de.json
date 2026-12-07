@@ -5709,7 +5709,9 @@
     "track_indexed": "Indexiert am {date}",
     "track_again": "Google war seit 14 Tagen nicht da: erneut anfragen",
     "track_empty": "Keine laufende Anfrage.",
-    "track_done_title": "Nach einer Anfrage indexierte Seiten"
+    "track_done_title": "Nach einer Anfrage indexierte Seiten",
+    "label_g_filtered_list": "Gefilterte Listen",
+    "check_g_filtered_list": "Gefilterte Liste: Google behält die Hauptliste, wie vorgesehen"
   },
   "admin_claude_reminders": {
     "not_ready": "Schlüsseldatum: standardmäßig {date}. Um es zu ändern und die Erinnerungs-E-Mails zu aktivieren, SQL-Datei 42 ausführen.",

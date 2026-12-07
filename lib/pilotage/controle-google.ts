@@ -157,7 +157,7 @@ export async function stepGoogle(
         try {
           const result = await inspect(url);
           const s = result.indexStatusResult ?? {};
-          const key = googleStatusKey(s);
+          const key = googleStatusKey(s, url);
           const rich = (result.richResultsResult?.detectedItems ?? []).map((d) => d.richResultType).filter((x): x is string => Boolean(x));
           f = {
             url,

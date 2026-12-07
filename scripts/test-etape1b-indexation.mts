@@ -231,7 +231,32 @@ await test("bouton : copie, nouvel onglet, enregistrement, gris a 10 ; adresses 
   assert.match(run, /if \(kind === "google"\) await syncIndexTracking\(/);
 });
 
-// @@PHASE2@@
+// ----------------------------------------------------------------- Phase 2
+await test("liste filtree dont Google garde la liste principale : « Normal, rien a faire », avec l'explication", async () => {
+  const s = { verdict: "NEUTRAL", coverageState: "Duplicate, Google chose different canonical than user", googleCanonical: U("/en/biens"), userCanonical: U("/en/biens?transaction=sale") };
+  assert.equal(core.googleStatusKey(s, U("/en/biens?transaction=sale")), "g_filtered_list");
+  assert.equal(core.googleStatusKey(s), "g_filtered_list");
+  assert.equal(core.googleStatusKey({ ...s, verdict: "PASS" }, U("/en/biens?transaction=sale")), "g_filtered_list");
+  assert.equal(core.categoryOf("g_filtered_list"), "normal");
+  assert.equal(JSON.parse(read("messages/fr.json")).admin_controle.check_g_filtered_list, "Liste filtrée : Google garde la liste principale, comme prévu");
+  // Passage complet simule : le constat enregistre est bien celui-la.
+  const { stepGoogle, newGoogleCursor } = await import("../lib/pilotage/controle-google");
+  const c = newGoogleCursor();
+  c.phase = "inspect";
+  c.urls = [U("/en/biens?transaction=sale")];
+  const found: { key: string }[] = [];
+  await stepGoogle(c, Date.now() + 60_000, async (f) => void found.push(...f), { takeQuota: async (n) => n, previousKeys: async () => new Map([[c.urls[0], "g_indexed" as Key]]), inspect: async () => ({ indexStatusResult: s }) });
+  assert.deepEqual(found.map((f) => f.key), ["g_filtered_list"], "ni « a corriger », ni « sortie de l'index »");
+});
+
+await test("les vrais ecarts restent « A corriger »", () => {
+  const dup = (url: string, google: string) => core.googleStatusKey({ verdict: "NEUTRAL", coverageState: "Duplicate, Google chose different canonical than user", googleCanonical: U(google), userCanonical: U(url) }, U(url));
+  assert.equal(dup("/en/biens?transaction=sale", "/fr/biens"), "g_canonical_other", "autre langue");
+  assert.equal(dup("/en/biens?transaction=sale", "/en/biens?transaction=rent"), "g_canonical_other", "autre filtre");
+  assert.equal(dup("/fr/villes/mamer", "/fr/villes/strassen"), "g_canonical_other");
+  assert.equal(dup("/en/biens", "/fr/biens"), "g_canonical_other");
+  assert.equal(core.googleStatusKey({ verdict: "PASS", googleCanonical: U("/en/biens?transaction=sale"), userCanonical: U("/en/biens?transaction=sale") }, U("/en/biens?transaction=sale")), "g_indexed");
+});
 
 console.log(`\n${ok} reussis, ${ko} echoues`);
 process.exit(ko ? 1 : 0);

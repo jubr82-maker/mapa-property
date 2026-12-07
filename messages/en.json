@@ -5711,7 +5711,9 @@
     "track_indexed": "Indexed on {date}",
     "track_again": "Google has not come back in 14 days: request again",
     "track_empty": "No request in progress.",
-    "track_done_title": "Pages indexed after a request"
+    "track_done_title": "Pages indexed after a request",
+    "label_g_filtered_list": "Filtered lists",
+    "check_g_filtered_list": "Filtered list: Google keeps the main list, as expected"
   },
   "admin_claude_reminders": {
     "not_ready": "Key date: {date} by default. To change it and turn on reminder e-mails, run SQL file 42.",
