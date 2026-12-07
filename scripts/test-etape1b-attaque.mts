@@ -2,6 +2,7 @@
 // memoire (aucun reseau, jamais la vraie base).
 // Lancement : node --import tsx scripts/test-etape1b-attaque.mts
 import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 type Cell = { status: string; text: string };
@@ -136,6 +137,13 @@ await test("inventaire : toutes les tables et fonctions des fichiers SQL du proj
   for (const f of ["elena_purge_logs", "security_journal_add", "mapa_backup_catalog", "email_preferences_set"]) assert.ok(inv.functions.has(f), f);
   assert.deepEqual(inv.functions.get("rate_limit_hit"), [["p_key", "TEXT"], ["p_max", "INTEGER"], ["p_window_seconds", "INTEGER"]]);
   for (const t of ["leads", "mandats", "properties_offmarket", "mapa_historical_sales", "documents", "estimation_requests"]) assert.ok(!(t in s.PUBLIC_READ), t);
+});
+
+await test("jamais lance par la serie de tests automatiques", () => {
+  const root = join(import.meta.dirname, "..");
+  assert.ok(readFileSync(join(root, "scripts/test-tout.mjs"), "utf8").includes('"scripts/securite/test-attaque-exterieure.mjs",'));
+  const main = readFileSync(join(root, "scripts/securite/test-attaque-exterieure.mjs"), "utf8").split("async function main() {")[1];
+  assert.ok(main.indexOf("TESTS_SANS_RESEAU") < main.indexOf("readFileSync"), "refus avant toute lecture");
 });
 
 console.log(`\n${ok} reussis, ${ko} echoues`);

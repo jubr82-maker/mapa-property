@@ -160,7 +160,7 @@ export async function attack({ url, key, tables, functions, fetch = globalThis.f
     else if (all.ok) cells.read = line("ok", expected ? `lecture attendue : ${expected} (vide)` : "aucune ligne visible");
     else if (refused(all) && expected) {
       // Droits par colonne : le tout est refuse, les champs publics sont lisibles.
-      const part = await call("GET", `${path}?select=id&limit=1`);
+      const part = await call("GET", `${path}?select=${table === "city_experiences" ? "city_slug" : "id"}&limit=1`);
       row = part.ok && Array.isArray(part.json) ? (part.json[0] ?? null) : null;
       cells.read = line("ok", part.ok ? `champs publics seulement : ${expected}` : "refusée");
     } else cells.read = refused(all) ? line("ok", "refusée") : line("check", `réponse ${all.status} ${all.code}`);
@@ -311,6 +311,8 @@ export function projectInventory(root) {
 }
 
 async function main() {
+  // Jamais dans une serie de tests automatiques (scripts/test-tout.mjs).
+  if (process.env.TESTS_SANS_RESEAU) throw new Error("Ce script vise la vraie base : il se lance seul, par Julien.");
   const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const settings = publicSettings(readFileSync(join(root, ".env.local"), "utf8"));
   const { tables, functions } = projectInventory(root);

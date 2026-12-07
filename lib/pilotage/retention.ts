@@ -41,8 +41,9 @@ export async function purgeExpiredRows(now = new Date()): Promise<{ ok: boolean;
       parts.push(`${rule.table}:${count ?? 0}`);
     }
   }
-  // Purges faites par une fonction SQL (SQL 45, etape 1) : questions d'Elena
-  // de plus de 90 jours, compteurs de debit expires. Absente : ignoree.
+  // Purges faites par une fonction SQL (SQL 45 et 46) : questions d'Elena et
+  // resultats du controle de plus de 90 jours, compteurs de debit expires...
+  // Absente : ignoree.
   for (const fn of PURGE_FUNCTIONS) {
     const { data, error } = await svc.rpc(fn);
     if (error && (error.code === "PGRST202" || error.code === "42883")) parts.push(`${fn}:absente`);

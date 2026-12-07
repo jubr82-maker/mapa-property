@@ -52,7 +52,7 @@ import { annexMetaOf, assembleValueOpinion, inspectPdf, type AnnexInput } from "
 import { VALUE_OPINION_SAMPLE } from "../../lib/estimation/value-opinion-sample";
 import { estimationInputEntries } from "../../lib/estimation/display";
 import { sanitizeArticleHtml as sanitizeArticleForTest } from "../../lib/security/sanitize";
-import { RETENTION_RULES } from "../../lib/pilotage/config";
+import { PURGE_FUNCTIONS, RETENTION_RULES } from "../../lib/pilotage/config";
 import { retentionCutoff } from "../../lib/pilotage/retention";
 import { selectPublicImages, isApimoImageUrl } from "../../lib/property-images";
 import { formatRateFraction } from "../../lib/format/numbers";
@@ -642,7 +642,7 @@ section = "L. Regles d'acces et purge";
   const codeRules = RETENTION_RULES.filter((r) => !/^(controle_|seo_positions_daily)/.test(r.table)).map((r) => `${r.table}.${r.column}.${r.months}`).sort().join(",");
   check("durees de conservation identiques au bloc F", sqlRules === codeRules && codeRules === "admin_auth_log.created_at.12,chatbot_logs.created_at.6,property_views.viewed_at.13,tracking_events.created_at.13", `${codeRules} / ${sqlRules}`);
   const controleRules = RETENTION_RULES.filter((r) => /^(controle_|seo_positions_daily)/.test(r.table)).map((r) => `${r.table}.${r.column}.${r.days ?? `${r.months}m`}`).sort().join(",");
-  check("controle quotidien : 90 jours de detail, resumes 1 an", controleRules === "controle_google_quota.day.90,controle_results.created_at.90,controle_runs.started_at.12m,seo_positions_daily.day.12m", controleRules);
+  check("controle quotidien : resultats et passages purges par la fonction SQL 46 seulement", controleRules === "controle_google_quota.day.90,seo_positions_daily.day.12m" && (PURGE_FUNCTIONS as readonly string[]).includes("controle_results_purge"), controleRules);
   const ret = read("lib/pilotage/retention.ts");
   check("purge : seules les tables de RETENTION_RULES", (ret.match(/\.from\(/g) ?? []).length === 1 && /\.from\(rule\.table\)/.test(ret) && /\.lt\(rule\.column, cutoff\)/.test(ret));
   check("purge : 6 mois avant le 31 mars 2026 = 30 septembre 2025", retentionCutoff(6, new Date("2026-03-31T05:00:00Z")).toISOString() === "2025-09-30T05:00:00.000Z");

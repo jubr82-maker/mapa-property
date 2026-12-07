@@ -9,6 +9,7 @@ import { join } from "node:path";
 const root = join(import.meta.dirname, "..");
 const SKIP = new Set([
   "scripts/seo/test-rendu-build.mjs", // demande une compilation (next build) et un serveur
+  "scripts/securite/test-attaque-exterieure.mjs", // vise la vraie base : lance par Julien seulement
   "scripts/test-tout.mjs",
 ]);
 const files = [];

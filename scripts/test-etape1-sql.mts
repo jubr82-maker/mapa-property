@@ -84,7 +84,7 @@ test("executer le fichier ne modifie aucune donnee : effacements et mises a jour
   assert.ok(!/DROP (TABLE|COLUMN)/.test(sql), "aucune suppression, meme en commentaire");
 });
 test("accord avec le code du site : fonctions, parametres, colonnes, valeurs", () => {
-  for (const f of PURGE_FUNCTIONS) assert.ok(SERVER.includes(f) && /RETURNS INTEGER/.test(fnText(f)), f);
+  for (const f of PURGE_FUNCTIONS.filter((x) => x !== "controle_results_purge")) assert.ok(SERVER.includes(f) && /RETURNS INTEGER/.test(fnText(f)), f);
   const params = (file: string, fn: string) => [...(read(file).match(new RegExp(`rpc\\("${fn}", \\{([\\s\\S]*?)\\}\\)`))?.[1] ?? "").matchAll(/(p_\w+):/g)].map((m) => m[1]);
   for (const [file, fn] of [["lib/rate-limit.ts", "rate_limit_hit"], ["lib/security/journal.ts", "security_journal_add"], ["lib/security/csp-reports.ts", "csp_report_add"]]) {
     const inSql = [...(fnText(fn).match(/\(([^)]*)\)/)?.[1] ?? "").matchAll(/(p_\w+) /g)].map((m) => m[1]);

@@ -75,20 +75,19 @@ export const RETENTION_RULES: readonly RetentionRule[] = [
   { table: "property_views", column: "viewed_at", months: 13 },
   { table: "tracking_events", column: "created_at", months: 13 },
   { table: "chatbot_logs", column: "created_at", months: 6 },
-  // Controle quotidien (SQL 39, nov. 2026) : 90 jours de detail par page,
-  // resumes des passages et positions quotidiennes gardes 1 an.
-  { table: "controle_results", column: "created_at", days: 90 },
-  { table: "controle_runs", column: "started_at", months: 12 },
+  // Controle quotidien (SQL 39, nov. 2026). Les resultats par page (90 jours) et
+  // les passages (12 mois) sont purges par controle_results_purge (SQL 46), qui
+  // garde toujours le dernier controle complet : jamais de regle directe ici.
   { table: "controle_google_quota", column: "day", days: 90 },
   { table: "seo_positions_daily", column: "day", months: 12 },
 ];
 
 /**
- * Purges ecrites en SQL (SQL 45) et lancees par la tache quotidienne. Les
+ * Purges ecrites en SQL (SQL 45 et 46) et lancees par la tache quotidienne. Les
  * questions posees a Elena sont gardees 90 jours ; la regle de 6 mois ci-dessus
  * ne sert plus que si le SQL 45 n'a pas ete execute.
  */
-export const PURGE_FUNCTIONS = ["elena_purge_logs", "rate_limits_purge", "admin_connections_purge"] as const;
+export const PURGE_FUNCTIONS = ["elena_purge_logs", "rate_limits_purge", "admin_connections_purge", "controle_results_purge"] as const;
 
 /** Duree en mois civils, ou en jours. */
 export type RetentionRule = { table: string; column: string } & ({ months: number; days?: never } | { days: number; months?: never });
