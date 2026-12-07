@@ -123,11 +123,26 @@ await test("un essai local ou une preversion ne compte pas, ni en echec ni en su
 await test("vrai retour des e-mails : bandeau retire tout de suite (site en ligne, ou bouton de test)", () => {
   const s = { created_at: "2026-12-07T15:30:00.000Z", success: true, failure_reason: null };
   assert.equal(detectEmailOutage([...failing(), { ...s, kind: "lead_internal", source: "production" }], now).active, false);
-  assert.equal(detectEmailOutage([...failing(), { ...s, kind: "test", source: null }], now).active, false);
+  assert.equal(detectEmailOutage([...failing(), { ...s, kind: "test", source: "production" }], now).active, false);
+  assert.equal(detectEmailOutage([...failing(), { ...s, kind: "test", source: null }], now).active, true, "test d'origine inconnue : pas une preuve");
   assert.equal(detectEmailOutage([...failing(), { ...s, kind: "other" }, { ...s, created_at: "2026-12-07T15:40:00.000Z", kind: "other" }], now).active, false, "deux succes de suite");
 });
 await test("chaque envoi note d'ou il part", () => {
   assert.ok(read("lib/email/smtp.ts").includes('source: process.env.VERCEL_ENV ?? "local"'));
+});
+
+// ------------------------------------------------------------- photos des communes
+await test("photo masquee : remise en ligne refusee au-dela de 12, acceptee en dessous", async () => {
+  const { setCityPhotoHidden } = await import("../app/admin/pages-villes/actions");
+  const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
+  db.tables.city_photos = Array.from({ length: 13 }, (_, i) => ({ id: id(i), city_slug: "strassen", hidden: i === 12 }));
+  as("admin");
+  const refused = await setCityPhotoHidden(id(12), false);
+  assert.equal(refused.ok, false);
+  assert.equal(db.tables.city_photos[12].hidden, true);
+  assert.equal((await setCityPhotoHidden(id(0), true)).ok, true);
+  assert.equal((await setCityPhotoHidden(id(12), false)).ok, true);
+  assert.deepEqual([db.tables.city_photos[0].hidden, db.tables.city_photos[12].hidden, db.tables.city_photos.length], [true, false, 13]);
 });
 
 // ---------------------------------------------------------------- page agence

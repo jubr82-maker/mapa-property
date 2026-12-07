@@ -51,7 +51,7 @@ export function RequestIndexButton({ url, limitReached }: { url: string; limitRe
           {t("submit_button")}
         </button>
       ) : (
-        <a href={SEARCH_CONSOLE_HOME} target="_blank" rel="noopener noreferrer" onClick={onClick} className={`${BUTTON} bg-gold text-bg-contrast transition-opacity hover:opacity-85`}>
+        <a href={SEARCH_CONSOLE_HOME} target="_blank" rel="noopener noreferrer" onClick={onClick} onAuxClick={(e) => e.button === 1 && onClick()} className={`${BUTTON} bg-gold text-bg-contrast transition-opacity hover:opacity-85`}>
           {t("submit_button")}
         </a>
       )}

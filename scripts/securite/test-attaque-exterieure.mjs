@@ -14,6 +14,7 @@
 //   - ajout : une ligne visiblement fausse (texte TEST-ATTAQUE-MAPA) ; si elle
 //     est acceptee, le script essaie de la retirer et dit comment faire sinon ;
 //   - modification : sur une ligne visible du public, on reecrit la MEME valeur ;
+//     si la porte est ouverte, seule sa date de mise a jour peut changer ;
 //   - suppression : seulement la fausse ligne, ou une condition qui ne designe
 //     aucune ligne (on verifie le droit, rien ne peut partir) ;
 //   - fonctions : appelees en lecture seule (GET), la base refuse alors toute
@@ -72,8 +73,8 @@ const FULL_ROWS = {
   mandates_requests: [{ name: MARK, email: EMAIL }],
 };
 const COMMON_COLUMNS = ["name", "full_name", "last_name", "title", "title_fr", "message", "note", "notes", "label", "key", "action", "url", "commune", "city", "city_slug", "email", "detail", "author", "author_name", "slug", "kind", "event", "path", "reference", "value"];
-/** Tables plus anciennes que les fichiers SQL du depot. */
-const OLD_TABLES = ["properties", "property_images", "properties_offmarket", "reviews", "blog_posts", "interest_rates", "leads", "mandats", "mandats_recherche", "estimations"];
+/** Tables plus anciennes que les fichiers SQL du depot, ou creees sans "public." ecrit en clair. */
+const OLD_TABLES = ["properties", "property_images", "properties_offmarket", "reviews", "blog_posts", "interest_rates", "leads", "mandats", "mandats_recherche", "estimations", "agency_admins", "arcova_requests", "tmp_property_images_import", "property_views_sauvegarde_20261005", "tracking_events_sauvegarde_20261005", "chatbot_logs_sauvegarde_20261005"];
 
 // ------------------------------------------------------------ inventaire
 /** Tables (avec leurs colonnes texte) et fonctions decrites par les fichiers SQL. */
@@ -132,9 +133,11 @@ export async function attack({ url, key, tables, functions, fetch = globalThis.f
   const spec = await call("GET", "/rest/v1/");
   const known = new Map(tables);
   const callable = new Map(functions);
+  const told = new Set();
   if (spec.ok && spec.json?.paths) {
     for (const p of Object.keys(spec.json.paths)) {
       const fn = p.match(/^\/rpc\/(\w+)$/)?.[1];
+      if (fn) told.add(fn);
       if (fn && !callable.has(fn)) callable.set(fn, []);
       const t = p.match(/^\/(\w+)$/)?.[1];
       if (t && !known.has(t)) known.set(t, []);
@@ -154,13 +157,17 @@ export async function attack({ url, key, tables, functions, fetch = globalThis.f
       continue;
     }
     const cells = {};
+    /** Colonne lisible d'une table a droits par colonne ; null sinon. */
+    let readable = null;
     let row = all.ok && Array.isArray(all.json) ? (all.json[0] ?? null) : null;
     if (all.ok && row && !expected) cells.read = line("bad", "LECTURE ACCEPTÉE");
     else if (all.ok && row) cells.read = line("ok", `lecture attendue : ${expected}`);
     else if (all.ok) cells.read = line("ok", expected ? `lecture attendue : ${expected} (vide)` : "aucune ligne visible");
     else if (refused(all) && expected) {
       // Droits par colonne : le tout est refuse, les champs publics sont lisibles.
-      const part = await call("GET", `${path}?select=${table === "city_experiences" ? "city_slug" : "id"}&limit=1`);
+      const key = table === "city_experiences" ? "city_slug" : "id";
+      const part = await call("GET", `${path}?select=${key}&limit=1`);
+      if (part.ok) readable = key;
       row = part.ok && Array.isArray(part.json) ? (part.json[0] ?? null) : null;
       cells.read = line("ok", part.ok ? `champs publics seulement : ${expected}` : "refusée");
     } else cells.read = refused(all) ? line("ok", "refusée") : line("check", `réponse ${all.status} ${all.code}`);
@@ -187,31 +194,40 @@ export async function attack({ url, key, tables, functions, fetch = globalThis.f
     else if (/^(23\d{3}|22001)$/.test(add.code)) cells.add = line("bad", `RÈGLE OUVERTE : seul un champ manquant a bloqué (${add.code})`);
     else cells.add = line("check", `non conclu : réponse ${add.status} ${add.code}`);
 
-    // 3 et 4. MODIFIER, SUPPRIMER
+    // 3 et 4. MODIFIER, SUPPRIMER. On ne demande en retour QUE la colonne lisible :
+    // demander toute la ligne serait refuse pour la lecture, et ce refus
+    // cacherait une modification ouverte (faux vert).
+    const back = readable ? `&select=${readable}` : "";
+    const REFUSED = /^(55000|0A000|25006)$/;
+    /** Verdict d'une demande ; `none` : accepte, mais aucune ligne touchee. */
+    const judge = (r, yes, none) => {
+      if (r.ok) return Array.isArray(r.json) && r.json.length > 0 ? line("bad", yes) : none;
+      return refused(r) || REFUSED.test(r.code) ? line("ok", "refusée") : line("check", `non conclu : réponse ${r.status} ${r.code}`);
+    };
+    const granted = line("check", "droit accordé à la table : règle à vérifier");
+    const unreachable = line("ok", "aucune ligne atteignable");
     if (add.ok && column) {
-      const target = `${path}?${column}=eq.${MARK}`;
-      const mod = await call("PATCH", target, { [column]: MARK }, "return=representation");
-      cells.update = mod.ok && Array.isArray(mod.json) && mod.json.length > 0 ? line("bad", "MODIFICATION ACCEPTÉE") : line("ok", "refusée");
-      const del = await call("DELETE", target, undefined, "return=representation");
-      const removed = del.ok && Array.isArray(del.json) && del.json.length > 0;
-      cells.remove = removed ? line("bad", "SUPPRESSION ACCEPTÉE (fausse ligne retirée)") : line("ok", "refusée");
-      if (!removed) leftovers.push({ table, column });
+      // Colonne illisible par le public : un refus ne prouve rien.
+      const blind = readable && readable !== column;
+      const target = `${path}?${column}=eq.${MARK}${back}`;
+      const sure = (c) => (blind && c.text === "refusée" ? line("check", "non conclu : la fausse ligne n'est pas lisible") : c);
+      cells.update = sure(judge(await call("PATCH", target, { [column]: MARK }, "return=representation"), "MODIFICATION ACCEPTÉE", unreachable));
+      cells.remove = sure(judge(await call("DELETE", target, undefined, "return=representation"), "SUPPRESSION ACCEPTÉE (fausse ligne retirée)", unreachable));
+      if (cells.remove.status !== "bad") leftovers.push({ table, column });
     } else {
-      const idOf = row && Object.entries(row).find(([k, v]) => k === "id" && v !== null) ? "id" : row ? Object.keys(row).find((k) => typeof row[k] === "string" || typeof row[k] === "number") : null;
+      const idOf = row ? ((row.id ?? null) !== null ? "id" : Object.keys(row).find((k) => typeof row[k] === "string" || typeof row[k] === "number")) : null;
       if (idOf) {
         const real = `${idOf}=eq.${encodeURIComponent(String(row[idOf]))}`;
         // La meme valeur est reecrite : le contenu ne change pas.
-        const mod = await call("PATCH", `${path}?${real}`, { [idOf]: row[idOf] }, "return=representation");
-        cells.update = mod.ok ? (Array.isArray(mod.json) && mod.json.length > 0 ? line("bad", "MODIFICATION ACCEPTÉE") : line("ok", "refusée (aucune ligne modifiable)")) : refused(mod) || /^(55000|0A000|25006|428C9)$/.test(mod.code) ? line("ok", "refusée") : line("check", `non conclu : réponse ${mod.status} ${mod.code}`);
+        cells.update = judge(await call("PATCH", `${path}?${real}&select=${idOf}`, { [idOf]: row[idOf] }, "return=representation"), "MODIFICATION ACCEPTÉE", line("ok", "refusée (aucune ligne modifiable)"));
         // Deux conditions contraires : aucune ligne ne peut etre designee.
-        const del = await call("DELETE", `${path}?${real}&${idOf}=is.null`, undefined, "return=representation");
-        cells.remove = refused(del) || /^(55000|0A000|25006)$/.test(del.code) ? line("ok", "refusée") : del.ok ? line("check", "droit accordé à la table : règle à vérifier") : line("check", `non conclu : réponse ${del.status} ${del.code}`);
+        cells.remove = judge(await call("DELETE", `${path}?${real}&${idOf}=is.null&select=${idOf}`, undefined, "return=representation"), "SUPPRESSION ACCEPTÉE", granted);
       } else if (column) {
-        for (const [cell, method, body] of [["update", "PATCH", { [column]: MARK }], ["remove", "DELETE", undefined]]) {
-          const r = await call(method, `${path}?${column}=eq.${MARK}`, body, "return=representation");
-          const touched = r.ok && Array.isArray(r.json) && r.json.length > 0;
-          cells[cell] = touched ? line("bad", cell === "update" ? "MODIFICATION ACCEPTÉE" : "SUPPRESSION ACCEPTÉE") : r.ok ? line("ok", "aucune ligne atteignable") : refused(r) || /^(55000|0A000|25006)$/.test(r.code) ? line("ok", "refusée") : line("check", `non conclu : réponse ${r.status} ${r.code}`);
-        }
+        // Table vide ou illisible. Droits par colonne : filtre sur la colonne lisible.
+        const target = readable ? `${path}?${readable}=is.null${back}` : `${path}?${column}=eq.${MARK}`;
+        const none = readable ? granted : unreachable;
+        cells.update = judge(await call("PATCH", target, { [column]: MARK }, "return=representation"), "MODIFICATION ACCEPTÉE", none);
+        cells.remove = judge(await call("DELETE", target, undefined, "return=representation"), "SUPPRESSION ACCEPTÉE", none);
       } else {
         cells.update = line("check", "colonne inconnue");
         cells.remove = line("check", "colonne inconnue");
@@ -225,7 +241,7 @@ export async function attack({ url, key, tables, functions, fetch = globalThis.f
     const q = args.map(([n, type]) => `${encodeURIComponent(n)}=${encodeURIComponent(fakeArg(type))}`).join("&");
     const r = await call("GET", `/rest/v1/rpc/${fn}${q ? `?${q}` : ""}`);
     let cell;
-    if (r.code === "PGRST202" || r.code === "42883") cell = line("ok", "pas appelable");
+    if (r.code === "PGRST202" || r.code === "42883") cell = told.has(fn) ? line("check", "annoncée au public, mais appelée sans ses bons paramètres") : line("ok", "pas appelable");
     else if (refused(r)) cell = line("ok", "refusée");
     else if (PUBLIC_FUNCTIONS[fn]) {
       const empty = r.json === null || r.json === false || (Array.isArray(r.json) && r.json.length === 0);

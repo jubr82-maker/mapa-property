@@ -1,5 +1,19 @@
 # Journal du projet
 
+## 07/12/2026 : étape 1B, indexation, liens, pages villes, corrections de l'admin (branche etape1b-20261207)
+
+Décisions de ce chantier :
+- Demandes d'indexation : le clic sur « Demander à Google » enregistre la demande. Le contrôle de la nuit dit si Google est repassé et si la page est indexée. Retour dans la liste après 14 jours sans passage. 10 demandes par jour au plus.
+- Liste filtrée dont Google garde la liste principale : normal, rien à faire.
+- Au moins 3 liens internes vers chaque page que Google peut indexer, dans sa langue.
+- Pages villes : unicité mesurée par groupes de 5 mots. Aucun texte généré. Seul Julien écrit « Notre expérience ici » et ajoute des photos, dans l'admin « Pages villes ». Les ventes historiques (actes confidentiels) ne sont jamais publiées : seulement les biens publics vendus ou loués.
+- Connexions : une session n'est notée qu'une fois. Panne des e-mails : un succès isolé n'éteint plus le bandeau, et chaque envoi dit d'où il part.
+- Textes de l'agence et de « Qui sommes-nous » : faits vérifiés seulement, rien sur le parcours d'une autre personne.
+- Test d'attaque de l'extérieur prêt, lancé par Julien seulement. Il est exclu de la série de tests automatiques.
+- Contrôle de la nuit : résultats gardés 90 jours, dernier contrôle complet toujours gardé.
+- Fichier SQL unique 46_etape1b.sql, à exécuter par Julien avant la mise en ligne.
+- Rien de déployé, rien de poussé, aucun SQL exécuté. Bilan complet : docs/bilan-etape1b.md.
+
 ## 07/12/2026 : étape 1, sécurité (branche etape1-securite-20261207)
 
 Décisions de ce chantier :

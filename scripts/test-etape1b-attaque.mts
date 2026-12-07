@@ -61,7 +61,7 @@ function fake(tables: Record<string, Rule>, fns: Record<string, unknown> = {}, s
       if (t.insert === "open") return (t.rows ??= []).push(body), reply(201);
       return t.insert === "missing_field" ? reply(400, { code: "23502" }) : no();
     }
-    const hit = (t.rows ?? []).filter((r) => [...u.searchParams].every(([k, v]) => (v === "is.null" ? r[k] == null : String(r[k]) === v.replace("eq.", ""))));
+    const hit = (t.rows ?? []).filter((r) => [...u.searchParams].filter(([k]) => k !== "select").every(([k, v]) => (v === "is.null" ? r[k] == null : String(r[k]) === v.replace("eq.", ""))));
     if (method === "PATCH") return t.update ? reply(200, hit) : no();
     if (!t.removeGranted && !t.remove) return no();
     if (t.remove) t.rows = (t.rows ?? []).filter((r) => !hit.includes(r));
@@ -133,10 +133,42 @@ await test(".env.local : seules les deux valeurs publiques, jamais une cle de se
 });
 await test("inventaire : toutes les tables et fonctions des fichiers SQL du projet", () => {
   const inv = s.projectInventory(join(import.meta.dirname, ".."));
-  for (const t of ["leads", "mandats", "admin_connections", "security_journal", "mapa_historical_sales", "controle_results", "email_log", "property_search_private", "properties_offmarket", "properties_offmarket_public", "reviews"]) assert.ok(inv.tables.has(t), t);
+  for (const t of ["leads", "mandats", "admin_connections", "security_journal", "mapa_historical_sales", "controle_results", "email_log", "property_search_private", "properties_offmarket", "properties_offmarket_public", "reviews", "agency_admins", "arcova_requests", "chatbot_logs_sauvegarde_20261005"]) assert.ok(inv.tables.has(t), t);
   for (const f of ["elena_purge_logs", "security_journal_add", "mapa_backup_catalog", "email_preferences_set"]) assert.ok(inv.functions.has(f), f);
   assert.deepEqual(inv.functions.get("rate_limit_hit"), [["p_key", "TEXT"], ["p_max", "INTEGER"], ["p_window_seconds", "INTEGER"]]);
   for (const t of ["leads", "mandats", "properties_offmarket", "mapa_historical_sales", "documents", "estimation_requests"]) assert.ok(!(t in s.PUBLIC_READ), t);
+});
+
+/** Table a droits par colonne : seul un retour limite a "id" est accepte. */
+const byColumn = (open: boolean, rows: unknown[], fail = 0) => async (input: string, init: RequestInit) => {
+  const u = new URL(input);
+  const out = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+  if (u.pathname === "/rest/v1/properties" && init.method === "GET") return out(200, []);
+  if (u.pathname === "/rest/v1/" ) return out(200, { paths: { "/rpc/annoncee": {} } });
+  if (u.pathname !== "/rest/v1/property_searches") return out(404, { code: u.pathname.includes("/rpc/") ? "PGRST202" : "PGRST205" });
+  if (init.method === "POST") return fail ? new Response(null, { status: 201 }) : out(401, { code: "42501" });
+  if (fail && init.method !== "GET") return out(fail, {});
+  if (u.searchParams.get("select") !== "id") return out(401, { code: "42501" });
+  if (init.method === "GET") return out(200, u.search.includes("=in.") ? [] : rows);
+  return open ? out(200, init.method === "PATCH" && !u.search.includes("is.null") ? rows : []) : out(401, { code: "42501" });
+};
+const column = async (open: boolean, rows: unknown[], fail = 0) => {
+  const o = await s.attack({ url: "https://faux.test", key: "sb_publishable_x", fetch: byColumn(open, rows, fail), tables: new Map([["property_searches", []]]), functions: new Map() });
+  return { o, c: o.results.find((r) => r.name === "property_searches")!.cells };
+};
+await test("droits par colonne : une modification ouverte n'est pas cachee par le refus de lecture", async () => {
+  const open = (await column(true, [{ id: 4 }])).c;
+  assert.deepEqual([open.read.status, open.update.status, open.remove.status], ["ok", "bad", "check"]);
+  const empty = (await column(true, [])).c;
+  assert.deepEqual([empty.update.status, empty.remove.status], ["check", "check"], "table vide : droit signale");
+  const closed = (await column(false, [{ id: 4 }])).c;
+  assert.deepEqual([closed.update.status, closed.remove.status], ["ok", "ok"]);
+});
+await test("panne pendant l'essai, ou fonction annoncee sans ses parametres : a verifier, jamais vert", async () => {
+  const { o, c } = await column(false, [{ id: 4 }], 500);
+  assert.deepEqual([c.add.status, c.update.status, c.remove.status], ["bad", "check", "check"]);
+  assert.equal(o.leftovers.length, 1);
+  assert.equal(s.statusOf(o.results.find((r) => r.name === "annoncee()")!), "check");
 });
 
 await test("jamais lance par la serie de tests automatiques", () => {

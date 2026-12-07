@@ -42,8 +42,8 @@ const time = (iso: string) => new Date(iso).getTime();
  * finie, meme suivi de nouveaux echecs, et meme s'il venait d'ailleurs que du
  * site en ligne. Desormais :
  *   - un envoi d'une preversion ou d'un essai local ne compte pas ;
- *   - un envoi reussi compte tout de suite s'il vient du site en ligne ou du
- *     bouton "Envoyer un e-mail de test" ;
+ *   - un envoi reussi compte tout de suite s'il vient du site en ligne (le
+ *     bouton "Envoyer un e-mail de test" de l'admin en fait partie) ;
  *   - un envoi reussi d'origine inconnue (anciennes lignes) ne compte que s'il
  *     est confirme : un autre succes juste avant ou juste apres, ou 24 h sans
  *     nouvel echec.
@@ -52,7 +52,7 @@ export function reliableLog(rows: EmailLogEntry[], now: Date = new Date()): { ro
   const asc = rows.filter((r) => !r.source || r.source === "production").sort((a, b) => time(a.created_at) - time(b.created_at));
   const ignoredSuccesses: string[] = [];
   const kept = asc.filter((r, i) => {
-    if (!r.success || r.source === "production" || r.kind === "test") return true;
+    if (!r.success || r.source === "production") return true;
     const next = asc[i + 1];
     const confirmed = asc[i - 1]?.success || next?.success || (next ? time(next.created_at) : now.getTime()) - time(r.created_at) > DAY_MS;
     if (!confirmed) ignoredSuccesses.push(r.created_at);

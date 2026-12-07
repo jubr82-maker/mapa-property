@@ -131,7 +131,19 @@ export async function saveCityPhotoAlt(id: string, alts: Record<CityLang, string
 export async function setCityPhotoHidden(id: string, hidden: boolean): Promise<CityPageResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
-  return updatePhoto(admin, id, hidden === true ? "city_photo_hidden" : "city_photo_shown", async () => ({ hidden: hidden === true }));
+  return updatePhoto(admin, id, hidden === true ? "city_photo_hidden" : "city_photo_shown", async () => {
+    if (hidden === true) return { hidden: true };
+    // Remettre une photo : meme limite qu'a l'envoi, sinon la page ne la montrerait pas.
+    const photo = await admin.supabase.from("city_photos").select("city_slug").eq("id", id).maybeSingle();
+    if (photo.error) throw await dbFailure(photo.error, "city_photo_shown:read");
+    const slug = (photo.data as { city_slug: string } | null)?.city_slug;
+    if (slug) {
+      const { count, error } = await admin.supabase.from("city_photos").select("id", { count: "exact" }).eq("city_slug", slug).eq("hidden", false).neq("id", id).limit(1);
+      if (error) throw await dbFailure(error, "city_photo_shown:count");
+      if ((count ?? 0) >= CITY_PHOTOS_MAX) throw new ActionFailure((await tv())("err_too_many", { max: CITY_PHOTOS_MAX }));
+    }
+    return { hidden: false };
+  });
 }
 
 type Admin = Extract<Awaited<ReturnType<typeof requireAdmin>>, { ok: true }>;
