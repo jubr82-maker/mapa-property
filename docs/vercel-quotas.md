@@ -113,6 +113,17 @@ Aucune régression visible pour le visiteur : même contenu, même compteur de v
 4. **`/biens` en page statique avec filtres côté navigateur** : la liste des biens publiés est petite ; les filtres pourraient s'appliquer dans le navigateur. Changement important de la page, à tester.
 5. **`services/simulateurs/financement`** : lire les paramètres de l'adresse dans le navigateur pour servir la page depuis le cache.
 6. **`proxy.ts`** : ne plus l'exécuter sur les pages qui n'en ont pas besoin. Il gère les langues, les anciennes adresses et les fiches inconnues : tout changement de `matcher` doit être testé adresse par adresse.
-7. **Sauvegarde** : la compression au niveau 9 coûte plus que le niveau 6 pour un gain de taille faible. À mesurer sur une vraie sauvegarde.
+7. **Sauvegarde** : compression au niveau 6. Fait à l'étape 1, voir plus bas.
 
 À surveiller dans Vercel, rubrique Usage, « Fluid Active CPU », une semaine après la mise en ligne.
+
+## Étape 1 (07/12/2026) : réductions appliquées
+
+Un commit par réduction. Pour en annuler une seule : `git revert <commit>` (le titre du commit commence par « Etape 1, phase 9 »), puis redéployer. Les gains sont des **estimations** faites en lisant le code, sauf mention contraire : le vrai chiffre se lit dans Vercel, une semaine après.
+
+### 1. Sauvegarde compressée au niveau 6
+
+- **Avant** : niveau 9. **Après** : niveau 6. Les anciennes sauvegardes se relisent comme avant.
+- **Mesure faite sur un Mac**, avec 10,6 Mo de données inventées : 130 ms au niveau 9, 55 ms au niveau 6, fichier 2,4 % plus gros.
+- **Gain estimé** : la moitié du calcul de compression, soit quelques secondes par mois. C'est petit.
+- **À vérifier** : le lendemain, Santé du site affiche la sauvegarde de la nuit réussie, avec une taille proche de la veille.

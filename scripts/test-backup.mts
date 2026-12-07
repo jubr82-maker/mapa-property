@@ -162,6 +162,7 @@ await test("tache planifiee : garde CRON_SECRET, duree bornee, 01:00 UTC, compte
   const run = readFileSync(join(root, "lib/backup/run.ts"), "utf8");
   assert.ok(route.includes("if (!isAuthorizedCron(req))") && route.includes("export const maxDuration = 300") && route.includes('runBackupNow("nuit")'));
   assert.ok(run.includes("BACKUP_EXPORT_BUDGET_MS = 240_000") && run.includes("process.env.BACKUP_ENCRYPTION_KEY"));
+  assert.ok(readFileSync(join(root, "lib/backup/nightly.ts"), "utf8").includes("{ level: 6 }"), "compression au niveau 6 (quotas Vercel)");
   for (const src of [route, run]) assert.ok(!/console\.(log|warn|error|info)\(/.test(src), "aucune journalisation");
   const vercel = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8"));
   assert.ok(vercel.crons.some((c: { path: string; schedule: string }) => c.path === "/api/cron/backup" && c.schedule === "0 1 * * *"));
