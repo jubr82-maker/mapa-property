@@ -41,6 +41,8 @@ export type FakeSession = {
   /** Reponses d'authentification choisies par le test. */
   signIn?: (email: string, password: string) => { user: { id: string; email: string } } | { error: string };
   mfaCodeOk: boolean;
+  /** Reponse de Supabase a une Passkey (refusee par defaut). */
+  passkey?: { user: { id: string; email: string }; aal: "aal1" | "aal2" } | { error: string };
   /** Reponse de listFactors : facteurs verifies, ou null (panne). */
   factors: { id: string; status: string; factor_type: string }[] | null;
 };

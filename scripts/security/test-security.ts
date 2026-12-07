@@ -176,7 +176,9 @@ const AUTH_FLOW: Record<string, RegExp> = {
   enrollConfirmAction: /isAdminEmail\(/,
   resetPasswordAction: /isAdminEmail\(/,
   passkeyLoginStartAction: /verifyCaptchaIfConfigured\(/,
-  passkeyLoginCompleteAction: /isAdminEmail\(/,
+  // Etape 1 (dec. 2026) : la reponse de l'appareil est verifiee ici ; tentative
+  // ouverte par Turnstile exigee, puis liste admin (controlee en section J).
+  passkeyLoginCompleteAction: /attemptIsOpen\(/,
   passkeyLoginReportAction: /attemptIsOpen\(/,
 };
 const actionFiles = [...walk("app", (p) => /\.tsx?$/.test(p)), ...walk("lib", (p) => /\.tsx?$/.test(p)), ...walk("components", (p) => /\.tsx?$/.test(p))]
@@ -235,6 +237,7 @@ section = "D. Formulaires publics";
 const CAPTCHA_EXEMPT: Record<string, string> = {
   "app/api/track/route.ts": "statistiques apres consentement, aucun e-mail, aucun cout",
   "app/api/track-view/route.ts": "compteur de vues, entrees bornees, aucun e-mail",
+  "app/api/csp-report/route.ts": "envoye par le navigateur lui-meme (aucun captcha possible), regle et nom du site bloque seulement, aucun e-mail",
   "app/api/search-ia/route.ts": "analyse par mots-cles locale, aucun appel facture, aucune ecriture",
   // Etape 0 (dec. 2026) : ecriture par jeton aleatoire de 24 octets seulement
   // (impossible a deviner), aucune donnee identifiante recue, aucun e-mail.
@@ -301,7 +304,9 @@ for (const f of publicWrites) {
 // ===========================================================================
 section = "E. En-tetes (configuration)";
 const nextConfig = read("next.config.ts");
-const REQUIRED_HEADERS = ["X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy", "Strict-Transport-Security", "Content-Security-Policy"];
+// Content-Security-Policy : lib/security/csp.ts (scripts/test-etape1-entetes.mts).
+const REQUIRED_HEADERS = ["X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy", "Strict-Transport-Security"];
+check("Content-Security-Policy envoyee", nextConfig.includes("...cspHeaders(csp),"));
 for (const h of REQUIRED_HEADERS) check(`${h} declare`, new RegExp(`key:\\s*"${h}"`).test(nextConfig));
 check("en-tetes appliques a toutes les routes", /source:\s*"\/\(\.\*\)"/.test(nextConfig));
 const cspSrc = nextConfig.match(/const csp = \[([\s\S]*?)\]\.join/)?.[1] ?? "";
@@ -432,7 +437,7 @@ section = "J. Passkeys";
 {
   const src = read("app/admin/passkey-actions.ts");
   const fns = exportedFunctions(src);
-  const MANAGEMENT = ["passkeyRegisteredAction", "passkeyRenameAction", "passkeyDeleteAction"];
+  const MANAGEMENT = ["passkeyRegisterStartAction", "passkeyRegisteredAction", "passkeyRenameAction", "passkeyDeleteAction"];
   for (const n of MANAGEMENT) {
     const body = fns.find((x) => x.name === n)?.body ?? "";
     const g = firstIndex(body, /assertAdminAction\(\)/);
@@ -564,8 +569,10 @@ section = "L. Regles d'acces et purge";
   }
   const browserWriters = codeFiles.filter((f) => isClient(read(f)) && /\.from\(["'][\w-]+["']\)\s*\.(insert|upsert|update|delete|upload|remove)\(/.test(read(f)));
   check("aucune ecriture en base ni dans le stockage depuis le navigateur", browserWriters.length === 0, browserWriters.join(", "));
-  const browserClientUsers = codeFiles.filter((f) => f !== "lib/supabase-ssr.ts" && /createSupabaseBrowserClient/.test(read(f)));
-  check("client navigateur reserve a la connexion (Passkey)", browserClientUsers.join(",") === "components/admin/PasskeyClient.tsx", browserClientUsers.join(", "));
+  // Etape 1 (dec. 2026) : plus aucun client Supabase dans le navigateur ; la
+  // session admin est dans des cookies illisibles par le code de la page.
+  const browserClientUsers = codeFiles.filter((f) => /createBrowserClient|createSupabaseBrowserClient/.test(read(f)));
+  check("aucun client Supabase dans le navigateur", browserClientUsers.length === 0, browserClientUsers.join(", "));
   // Stockage : le code n'ecrit que dans property-images et documents, en session admin.
   const storageWriters = codeFiles.filter((f) => /storage\s*\.from\([^)]*\)\s*\.(upload|remove|update|move|copy)\(/.test(read(f)));
   check("stockage : ecritures seulement dans l'admin", storageWriters.length > 0 && storageWriters.every((f) => f.startsWith("app/admin/")), storageWriters.join(", "));
@@ -789,8 +796,8 @@ section = "N. Cartes, visionneuse, Passkey, region";
   check("proxy : detection de l'action serveur", /request\.method === "POST" && request\.headers\.has\("next-action"\)/.test(read("proxy.ts")));
   const pkc = read("components/admin/PasskeyClient.tsx");
   const startBody = pkc.slice(pkc.indexOf("const start = async"), pkc.indexOf("const label ="));
-  check("Passkey : chaque appel du parcours a un delai maximal", /withTimeout\(passkeyLoginStartAction/.test(startBody) && /withTimeout\(\s*supabase\.auth\.signInWithPasskey/.test(startBody) && /withTimeout\(passkeyLoginCompleteAction/.test(startBody));
-  check("Passkey : aucune attente nue d'un appel du parcours", !/await (passkeyLogin\w+Action|createSupabaseBrowserClient\(\)\.auth\.signInWithPasskey)\(/.test(startBody));
+  check("Passkey : chaque appel du parcours a un delai maximal", /withTimeout\(passkeyLoginStartAction/.test(startBody) && /withTimeout\(askPasskey\(/.test(startBody) && /withTimeout\(passkeyLoginCompleteAction/.test(startBody));
+  check("Passkey : aucune attente nue d'un appel du parcours", !/await (passkeyLogin\w+Action|askPasskey)\(/.test(startBody));
   check("Passkey : erreurs affichees et journalisees, mot de passe propose", (startBody.match(/catch \(e\)/g) ?? []).length >= 3 && /passkey_use_password/.test(pkc) && /console\.error/.test(pkc));
   check("Passkey : ceremonie annulee au delai depasse", /abort\.abort\(\)/.test(startBody));
   const pka = read("app/admin/passkey-actions.ts");

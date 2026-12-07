@@ -2201,7 +2201,15 @@
     "signout_all_button": "Sign out of all devices",
     "signout_all_confirm": "All devices will be signed out, including this one. Continue?",
     "signout_all_failed": "The sign-out did not work. Please try again.",
-    "connections_open": "See sign-ins"
+    "connections_open": "See sign-ins",
+    "csp_title": "Sources allowed on the site",
+    "csp_intro": "The site gives the browser the exact list of services it may load (photos, videos, anti-robot check, statistics). An unknown source may be missing from the list, or may be code added by an attacker.",
+    "csp_mode_report": "Current mode: watching. The new list blocks nothing, every gap is noted here.",
+    "csp_mode_strict": "Current mode: blocking. A source missing from the list does not load.",
+    "csp_not_ready": "The list of gaps will appear once SQL file 45 has been run.",
+    "csp_none": "No gap during the last {days} days.",
+    "csp_gaps": "{count, plural, one {# unknown source} other {# unknown sources}} during the last {days} days. Do not switch to blocking before checking them.",
+    "csp_gap": "{source} (rule {directive}), {count} times, seen on {date}"
   },
   "admin_notices": {
     "workflow_partial_title": "Tracking unavailable",

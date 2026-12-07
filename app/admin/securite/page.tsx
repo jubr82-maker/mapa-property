@@ -8,6 +8,7 @@ import Link from "next/link";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { ChangePasswordCard, FactorsCard, SignOutEverywhereCard } from "@/components/admin/SecurityClient";
 import { PasskeysCard, type PasskeySummary } from "@/components/admin/PasskeyClient";
+import { CspCard } from "@/components/admin/security/CspCard";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,7 @@ export default async function AdminSecurityPage() {
       <ChangePasswordCard />
       <PasskeysCard passkeys={passkeys} available={passkeysAvailable} />
       <FactorsCard factors={factors} backupName={t("factor_backup_name")} />
+      <CspCard />
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
         <h2 className="font-display text-xl font-bold text-[#3D4F63]">{t("auth_log_section")}</h2>
         <p className="mt-2 text-sm text-[#3D4F63]/70">{t("auth_log_moved")}</p>

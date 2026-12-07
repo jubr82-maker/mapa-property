@@ -1,10 +1,13 @@
 "use server";
 
-// Passkeys de l'admin (oct. 2026). La ceremonie WebAuthn se deroule dans le
-// navigateur (supabase.auth.signInWithPasskey / registerPasskey) ; ces
-// actions l'encadrent cote serveur :
-//  - avant la connexion : Turnstile ;
-//  - apres la connexion : compte de la liste admin, sinon deconnexion,
+// Passkeys de l'admin (oct. 2026, entierement cote serveur depuis l'etape 1 de
+// dec. 2026). Le navigateur n'affiche que la fenetre d'empreinte ou Face ID
+// (lib/admin/webauthn-browser.ts) : il recoit un defi et renvoie la reponse
+// signee. La session est ouverte ici, dans des cookies que le code de la page
+// ne peut pas lire (lib/admin/session-cookie.ts) :
+//  - avant la fenetre : appareil non bloque, Turnstile, puis defi Supabase ;
+//  - apres la fenetre : reponse verifiee par Supabase, compte de la liste
+//    admin, sinon deconnexion,
 //    puis journal. Le niveau d'assurance n'est JAMAIS decide ici : il est
 //    lu dans le jeton emis par Supabase, valide par getUser(). Si Supabase
 //    attribue aal1 a la session, le proxy exige ensuite le code a 6
@@ -81,8 +84,23 @@ async function closeAttempt(): Promise<void> {
   (await cookies()).delete({ name: PASSKEY_ATTEMPT_COOKIE, path: "/admin" });
 }
 
-/** Etape 1 : Turnstile verifie avant de lancer la ceremonie dans le navigateur. */
-export async function passkeyLoginStartAction(captchaToken: string): Promise<PasskeyResult> {
+/** Defi a presenter a l'appareil : donnees publiques, a usage unique. */
+type Ceremony = { challengeId: string; options: Record<string, unknown> };
+
+/** Reponse signee de l'appareil : texte JSON borne, jamais lue ni gardee ici. */
+function readCredential(json: unknown): Record<string, unknown> | null {
+  if (typeof json !== "string" || json.length > 20_000) return null;
+  try {
+    const v: unknown = JSON.parse(json);
+    return v && typeof v === "object" && !Array.isArray(v) && typeof (v as { id?: unknown }).id === "string" ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+const validChallenge = (v: unknown): v is string => typeof v === "string" && /^[\w-]{1,100}$/.test(v);
+
+/** Etape 1 : Turnstile verifie, puis defi demande a Supabase. */
+export async function passkeyLoginStartAction(captchaToken: string): Promise<PasskeyResult<Ceremony>> {
   const device = await currentDevice();
   if (await connectionRefused(device, "passkey")) {
     await logAdminAuthEvent({ event: "passkey_login", success: false, reason: "device_blocked" });
@@ -95,9 +113,15 @@ export async function passkeyLoginStartAction(captchaToken: string): Promise<Pas
     await recordConnection(device, { step: "passkey", result: "refused", reason: "captcha" });
     return { ok: false, error: "captcha" };
   }
-  await openAttempt();
   await logAdminAuthEvent({ event: "passkey_step", success: true, reason: `turnstile:ok${captcha.reason ? `:${captcha.reason}` : ""}` });
-  return { ok: true };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.passkey.startAuthentication();
+  if (error || !data) {
+    await logAdminAuthEvent({ event: "passkey_login", success: false, reason: `challenge:${error?.code ?? "unknown"}` });
+    return { ok: false, error: "challenge" };
+  }
+  await openAttempt();
+  return { ok: true, challengeId: data.challenge_id, options: data.options as unknown as Record<string, unknown> };
 }
 
 /**
@@ -125,15 +149,28 @@ export async function passkeyLoginReportAction(step: PasskeyClientStep, detail?:
 }
 
 /**
- * Etape 3 : session ouverte par la Passkey. Refus et deconnexion hors liste
- * admin. aal2 indique seulement la page suivante a l'interface ; l'acces
- * reel est decide par le proxy et les gardes serveur.
+ * Etape 3 : la reponse signee est verifiee par Supabase, qui ouvre la session.
+ * Refus et deconnexion hors liste admin. aal2 indique seulement la page
+ * suivante a l'interface ; l'acces reel est decide par le proxy et les gardes
+ * serveur.
  */
-export async function passkeyLoginCompleteAction(): Promise<PasskeyResult<{ aal2: boolean }>> {
-  await logAdminAuthEvent({ event: "passkey_step", success: true, reason: "complete:start" });
+export async function passkeyLoginCompleteAction(challengeId: string, credentialJson: string): Promise<PasskeyResult<{ aal2: boolean }>> {
+  if (!(await attemptIsOpen())) return { ok: false, error: "no_attempt" };
   await closeAttempt();
   const device = await currentDevice();
+  if (await connectionRefused(device, "passkey")) return { ok: false, error: "blocked" };
+  const credential = readCredential(credentialJson);
+  if (!credential || !validChallenge(challengeId)) return { ok: false, error: "invalid" };
+  await logAdminAuthEvent({ event: "passkey_step", success: true, reason: "complete:start" });
   const supabase = await createSupabaseServerClient();
+  const { error: verifyError } = await supabase.auth.passkey.verifyAuthentication({ challengeId, credential: credential as never });
+  if (verifyError) {
+    // Reponse refusee par Supabase : compte parmi les 5 echecs (connections.ts).
+    await logAdminAuthEvent({ event: "passkey_login", success: false, reason: `complete:refused:${verifyError.code ?? "unknown"}` });
+    await recordConnection(device, { step: "passkey", result: "refused", reason: "passkey_refused" });
+    await maybeAlertLoginBurst();
+    return { ok: false, error: "passkey" };
+  }
   const {
     data: { user },
     error: userError,
@@ -154,6 +191,7 @@ export async function passkeyLoginCompleteAction(): Promise<PasskeyResult<{ aal2
   // Niveau lu dans le jeton valide par Supabase, jamais fabrique.
   const { data: aal, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aalError) {
+    await supabase.auth.signOut({ scope: "local" });
     await logAdminAuthEvent({ event: "passkey_login", success: false, email: user.email, reason: `complete:aal_error:${aalError.code ?? "unknown"}` });
     return { ok: false, error: "aal" };
   }
@@ -168,21 +206,32 @@ export async function passkeyLoginCompleteAction(): Promise<PasskeyResult<{ aal2
 // Gestion (session admin aal2)
 // ---------------------------------------------------------------------------
 
-/**
- * Apres registerPasskey() dans le navigateur : la Passkey doit exister sur
- * le compte (verifie ici, jamais sur la seule parole du client), puis elle
- * est nommee et l'ajout est journalise.
- */
-export async function passkeyRegisteredAction(passkeyId: string, name: string): Promise<PasskeyResult> {
+/** Ajout d'une Passkey, debut : defi a presenter a l'appareil. */
+export async function passkeyRegisterStartAction(): Promise<PasskeyResult<Ceremony>> {
   const { supabase, user } = await assertAdminAction();
-  if (!validId(passkeyId)) return { ok: false, error: "invalid" };
-  const { data: list, error: listErr } = await supabase.auth.passkey.list();
-  if (listErr || !list?.some((p) => p.id === passkeyId)) {
-    await logAdminAuthEvent({ event: "passkey_add", success: false, email: user.email, reason: listErr?.code ?? "not_found" });
-    return { ok: false, error: "not_found" };
+  const { data, error } = await supabase.auth.passkey.startRegistration();
+  if (error || !data) {
+    await logAdminAuthEvent({ event: "passkey_add", success: false, email: user.email, reason: `challenge:${error?.code ?? "unknown"}` });
+    return { ok: false, error: "challenge" };
+  }
+  return { ok: true, challengeId: data.challenge_id, options: data.options as unknown as Record<string, unknown> };
+}
+
+/**
+ * Ajout d'une Passkey, fin : la reponse de l'appareil est verifiee par
+ * Supabase, puis la Passkey est nommee et l'ajout est journalise.
+ */
+export async function passkeyRegisteredAction(challengeId: string, credentialJson: string, name: string): Promise<PasskeyResult> {
+  const { supabase, user } = await assertAdminAction();
+  const credential = readCredential(credentialJson);
+  if (!credential || !validChallenge(challengeId)) return { ok: false, error: "invalid" };
+  const { data, error } = await supabase.auth.passkey.verifyRegistration({ challengeId, credential: credential as never });
+  if (error || !data) {
+    await logAdminAuthEvent({ event: "passkey_add", success: false, email: user.email, reason: error?.code ?? "refused" });
+    return { ok: false, error: "refused" };
   }
   const friendlyName = cleanName(name);
-  if (friendlyName) await supabase.auth.passkey.update({ passkeyId, friendlyName });
+  if (friendlyName) await supabase.auth.passkey.update({ passkeyId: data.id, friendlyName });
   await logAdminAuthEvent({ event: "passkey_add", success: true, email: user.email, reason: friendlyName });
   await sendAdminAlert("passkey_added", { account: user.email, device: friendlyName });
   return { ok: true };

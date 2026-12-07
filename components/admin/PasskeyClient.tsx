@@ -1,20 +1,21 @@
 "use client";
 
 // Passkeys de l'admin (oct. 2026) : connexion par empreinte ou Face ID et
-// gestion des Passkeys enregistrees. Ceremonie WebAuthn par la
-// bibliotheque Supabase dans le navigateur, encadree par les actions
-// serveur de app/admin/passkey-actions.ts (Turnstile, liste admin, aal2,
-// journal).
+// gestion des Passkeys enregistrees. Le navigateur n'affiche que la fenetre
+// d'empreinte ou Face ID ; le defi, la verification et la session passent par
+// les actions serveur de app/admin/passkey-actions.ts (Turnstile, liste admin,
+// aal2, journal).
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { createSupabaseBrowserClient } from "@/lib/supabase-ssr";
+import { askPasskey, createPasskey } from "@/lib/admin/webauthn-browser";
 import {
   passkeyDeleteAction,
   passkeyLoginCompleteAction,
   passkeyLoginReportAction,
   passkeyLoginStartAction,
   passkeyRegisteredAction,
+  passkeyRegisterStartAction,
   passkeyRenameAction,
 } from "@/app/admin/passkey-actions";
 import {
@@ -138,43 +139,34 @@ export function PasskeyLoginButton({
     } finally {
       onCaptchaUsed();
     }
-    if (!pre.ok) return fail(t(pre.error === "blocked" ? "blocked_error" : "captcha_error"));
+    if (!pre.ok) return fail(t(pre.error === "blocked" ? "blocked_error" : pre.error === "captcha" ? "captcha_error" : "passkey_login_error"));
 
-    // 2. Ceremonie WebAuthn et ouverture de la session (navigateur).
+    // 2. Fenetre d'empreinte ou Face ID (navigateur).
     setPhase("ceremony");
     await report("ceremony:start");
     const abort = new AbortController();
-    const supabase = createSupabaseBrowserClient();
+    let credential: string;
     try {
-      const { error: signInError } = await withTimeout(
-        supabase.auth.signInWithPasskey({ options: { signal: abort.signal } }),
-        PASSKEY_CEREMONY_TIMEOUT_MS,
-        "ceremony",
-        () => abort.abort(),
-      );
-      if (signInError) {
-        await report("ceremony_error", [signInError.name, signInError.code].filter(Boolean).join(":"));
-        return fail(t("passkey_login_error"), signInError);
-      }
+      credential = await withTimeout(askPasskey(pre.options, abort.signal), PASSKEY_CEREMONY_TIMEOUT_MS, "ceremony", () => abort.abort());
     } catch (e) {
-      await report(e instanceof StepTimeoutError ? "ceremony_timeout" : "ceremony_error", errorDetail(e));
-      return fail(t("passkey_step_failed", { step: t("passkey_phase_ceremony") }), e);
+      const late = e instanceof StepTimeoutError;
+      await report(late ? "ceremony_timeout" : "ceremony_error", errorDetail(e));
+      return fail(late ? t("passkey_step_failed", { step: t("passkey_phase_ceremony") }) : t("passkey_login_error"), e);
     }
     await report("ceremony:ok");
 
-    // 3. Controle serveur : session lue dans les cookies, liste admin, aal.
+    // 3. Serveur : reponse verifiee, session ouverte, liste admin, aal.
     setPhase("complete");
     let done;
     try {
-      done = await withTimeout(passkeyLoginCompleteAction(), PASSKEY_SERVER_STEP_TIMEOUT_MS, "complete");
+      done = await withTimeout(passkeyLoginCompleteAction(pre.challengeId, credential), PASSKEY_SERVER_STEP_TIMEOUT_MS, "complete");
     } catch (e) {
       await report(e instanceof StepTimeoutError ? "complete_timeout" : "complete_error", errorDetail(e));
-      await supabase.auth.signOut({ scope: "local" }).catch((err) => console.warn("[passkey] deconnexion locale", err));
       return fail(t("passkey_step_failed", { step: t("passkey_phase_complete") }), e);
     }
     if (!done.ok) {
-      await supabase.auth.signOut({ scope: "local" }).catch((err) => console.warn("[passkey] deconnexion locale", err));
-      return fail(done.error === "no_session" ? t("passkey_no_session") : t("login_error"));
+      const known = { no_session: "passkey_no_session", blocked: "blocked_error", credentials: "login_error" } as const;
+      return fail(t(known[done.error as keyof typeof known] ?? "passkey_login_error"));
     }
 
     // 4. Chargement complet de la page suivante : le proxy relit la session
@@ -227,17 +219,14 @@ export function PasskeysCard({ passkeys, available }: { passkeys: PasskeySummary
     setBusy("register");
     let res;
     try {
-      const { data, error } = await withTimeout(
-        createSupabaseBrowserClient().auth.registerPasskey(),
-        PASSKEY_CEREMONY_TIMEOUT_MS,
-        "register",
-      );
-      if (error || !data) {
-        if (error) console.error("[passkey] enregistrement refuse", errorDetail(error));
+      const pre = await withTimeout(passkeyRegisterStartAction(), PASSKEY_SERVER_STEP_TIMEOUT_MS, "register_start");
+      if (!pre.ok) {
         setBusy(null);
         return setMsg({ ok: false, text: t("passkey_add_error") });
       }
-      res = await withTimeout(passkeyRegisteredAction(data.id, name), PASSKEY_SERVER_STEP_TIMEOUT_MS, "register_save");
+      const abort = new AbortController();
+      const credential = await withTimeout(createPasskey(pre.options, abort.signal), PASSKEY_CEREMONY_TIMEOUT_MS, "register", () => abort.abort());
+      res = await withTimeout(passkeyRegisteredAction(pre.challengeId, credential, name), PASSKEY_SERVER_STEP_TIMEOUT_MS, "register_save");
     } catch (e) {
       console.error("[passkey] enregistrement interrompu", errorDetail(e), e);
       setBusy(null);

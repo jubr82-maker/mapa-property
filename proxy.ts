@@ -20,6 +20,7 @@ import { evaluateAdminIdle, parseActivityCookie, sessionStartFromClaims } from "
 import { adminPageRedirect, evaluateAdminAccess } from "@/lib/admin/admin-access";
 import { logAdminAuthEvent } from "@/lib/admin/auth-log";
 import { DEVICE_COOKIE } from "@/lib/admin/device";
+import { sessionCookieOptions } from "@/lib/admin/session-cookie";
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -60,7 +61,7 @@ export default async function middleware(request: NextRequest) {
               request.cookies.set(name, value),
             );
             cookiesToSet.forEach(({ name, value, options }) =>
-              response.cookies.set(name, value, options),
+              response.cookies.set(name, value, sessionCookieOptions(options)),
             );
           },
         },

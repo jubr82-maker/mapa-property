@@ -2201,7 +2201,15 @@
     "signout_all_button": "Alle Geräte abmelden",
     "signout_all_confirm": "Alle Geräte werden abgemeldet, auch dieses. Fortfahren?",
     "signout_all_failed": "Die Abmeldung hat nicht funktioniert. Bitte erneut versuchen.",
-    "connections_open": "Anmeldungen ansehen"
+    "connections_open": "Anmeldungen ansehen",
+    "csp_title": "Auf der Website erlaubte Quellen",
+    "csp_intro": "Die Website gibt dem Browser die genaue Liste der Dienste, die er laden darf (Fotos, Videos, Roboterschutz, Statistiken). Eine unbekannte Quelle kann in der Liste fehlen oder Code eines Angreifers sein.",
+    "csp_mode_report": "Aktueller Modus: Beobachtung. Die neue Liste blockiert nichts, jede Abweichung wird hier notiert.",
+    "csp_mode_strict": "Aktueller Modus: Sperre. Eine Quelle, die nicht in der Liste steht, wird nicht geladen.",
+    "csp_not_ready": "Die Liste der Abweichungen erscheint, sobald die SQL-Datei 45 ausgeführt wurde.",
+    "csp_none": "Keine Abweichung in den letzten {days} Tagen.",
+    "csp_gaps": "{count, plural, one {# unbekannte Quelle} other {# unbekannte Quellen}} in den letzten {days} Tagen. Wechseln Sie erst nach der Prüfung in den Sperrmodus.",
+    "csp_gap": "{source} (Regel {directive}), {count} Mal, gesehen am {date}"
   },
   "admin_notices": {
     "workflow_partial_title": "Nachverfolgung nicht verfügbar",

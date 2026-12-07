@@ -1,9 +1,13 @@
 import createNextIntlPlugin from "next-intl/plugin";
 import { IMAGE_REMOTE_PATTERNS } from "./lib/image-hosts";
+import { cspHeaders } from "./lib/security/csp";
 import type { NextConfig } from "next";
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
+// Politique qui bloque aujourd'hui. La politique stricte (liste exacte des
+// sources, lib/security/csp.ts) l'accompagne en mode "rapport seulement" et la
+// remplace avec CSP_STRICT=1 : docs/securite/en-tetes-et-cookies.md.
 const csp = [
   "default-src 'self'",
   // GA4 (gtag.js) — chargé uniquement après consentement "Statistiques"
@@ -36,13 +40,18 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=(), interest-cohort=()",
+    // Aucune page du site n'utilise ces fonctions. Les Passkeys de l'admin
+    // demandent publickey-credentials-* : permis pour le site lui-meme.
+    value:
+      "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=(), browsing-topics=(), publickey-credentials-get=(self), publickey-credentials-create=(self)",
   },
   {
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains; preload",
   },
-  { key: "Content-Security-Policy", value: csp },
+  // Fenetres ouvertes par un autre site sans lien avec les notres.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  ...cspHeaders(csp),
 ];
 
 // Perf oct. 2026 (PageSpeed : ressources mal mises en cache). Next sert

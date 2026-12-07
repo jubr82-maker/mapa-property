@@ -46,7 +46,22 @@ exports.createSupabaseServerClient = async () => {
         return { error: null };
       },
     },
-    passkey: new Proxy({}, { get: () => async () => { note("passkey"); return { data: [], error: null }; } }),
+    passkey: new Proxy({
+      startAuthentication: async () => ({ data: { challenge_id: "defi-passkey", options: { challenge: "AAAA" } }, error: null }),
+      verifyAuthentication: async () => {
+        note("passkeyVerify");
+        const r = s().passkey ?? { error: "refused" };
+        if ("error" in r) return { data: null, error: { code: r.error } };
+        s().user = r.user;
+        s().aal = r.aal;
+        return { data: {}, error: null };
+      },
+      startRegistration: async () => ({ data: { challenge_id: "defi-ajout", options: { challenge: "AAAA" } }, error: null }),
+      verifyRegistration: async () => {
+        note("passkeyAdd");
+        return { data: { id: "00000000-0000-4000-8000-0000000000b1" }, error: null };
+      },
+    }, { get: (o, k) => o[k] ?? (async () => { note("passkey"); return { data: [], error: null }; }) }),
   };
   Object.defineProperty(c, "auth", { value: auth });
   return c;

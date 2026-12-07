@@ -5,7 +5,7 @@ exports.cookies = async () => ({
   get: (name) => (s().cookies.has(name) ? { name, value: s().cookies.get(name).value } : undefined),
   has: (name) => s().cookies.has(name),
   set: (name, value, options) => s().cookies.set(name, { value, options }),
-  delete: (name) => s().cookies.delete(name),
+  delete: (name) => s().cookies.delete(typeof name === "string" ? name : name.name),
 });
 exports.headers = async () => new Headers(s().headers);
 exports.draftMode = async () => ({ isEnabled: false });

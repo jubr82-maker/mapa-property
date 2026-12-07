@@ -2201,7 +2201,15 @@
     "signout_all_button": "Déconnecter tous les appareils",
     "signout_all_confirm": "Tous les appareils vont être déconnectés, y compris celui-ci. Continuer ?",
     "signout_all_failed": "La déconnexion n'a pas fonctionné. Réessayez.",
-    "connections_open": "Voir les connexions"
+    "connections_open": "Voir les connexions",
+    "csp_title": "Sources autorisées sur le site",
+    "csp_intro": "Le site donne au navigateur la liste exacte des services qu'il peut charger (photos, vidéos, anti-robots, statistiques). Une source inconnue peut être un oubli de la liste, ou un code ajouté par un pirate.",
+    "csp_mode_report": "Mode actuel : observation. Rien n'est bloqué par la nouvelle liste, chaque écart est noté ici.",
+    "csp_mode_strict": "Mode actuel : blocage. Une source absente de la liste ne se charge pas.",
+    "csp_not_ready": "La liste des écarts apparaîtra après l'exécution du fichier SQL 45.",
+    "csp_none": "Aucun écart pendant les {days} derniers jours.",
+    "csp_gaps": "{count, plural, one {# source inconnue} other {# sources inconnues}} pendant les {days} derniers jours. Ne passez pas en mode blocage avant de les avoir vérifiées.",
+    "csp_gap": "{source} (règle {directive}), {count} fois, vue le {date}"
   },
   "admin_notices": {
     "workflow_partial_title": "Suivi indisponible",
