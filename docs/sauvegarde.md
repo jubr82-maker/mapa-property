@@ -39,6 +39,9 @@ copie chiffrée hors de Supabase, dans Cloudflare R2.
    la formule Hobby : 300 secondes), avec une cause en clair.
 3. Le résultat est écrit dans `cron_runs` (tâche `backup`) et visible dans
    l'admin, Santé du site.
+   Ensuite seulement, et dans le temps qui reste, la même tâche lance les
+   contrôles du site et de Google (étape 1, 07/12/2026). Un contrôle en
+   échec ne change rien à la sauvegarde.
 4. Lancement à la demande : admin, Santé du site, « Lancer une sauvegarde
    maintenant » (admin seulement, 5 minutes au moins entre deux
    lancements). Même sauvegarde, notée « manuelle » dans le journal.

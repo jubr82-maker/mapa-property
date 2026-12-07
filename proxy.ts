@@ -263,7 +263,12 @@ export default async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next|_vercel|.*\\..*).*)",
+    // Pages fixes exactes, avec langue (etape 1, quotas Vercel) : servies telles
+    // quelles, le proxy n'y faisait rien d'utile (la langue vient de l'adresse,
+    // les liens hreflang sont dans la page et le sitemap). Tout le reste passe
+    // ici : accueil, adresses sans langue, anciennes, inconnues, fiches, admin.
+    // Liste verifiee adresse par adresse : scripts/test-etape1-cache.mts.
+    "/((?!api|_next|_vercel|.*\\..*|(?:fr|en|de)/(?:off-market|off-market/arcova|agence-immobiliere-luxembourg|services|services/acheter|services/broker-international|services/vendre|services/louer|services/estimer|services/simulateurs|services/capacite-emprunt|services/rendement-locatif|services/marches-actifs|qui-sommes-nous|auteur/julien-brebion|recherches|blog|faq|contact|mentions-acquisition|legal/mentions-legales|legal/cgu|legal/cgv|legal/rgpd|legal/honoraires|legal/intelligence-artificielle)$).*)",
     // Anciennes fiches dont l'adresse contient un point (exclues ci-dessus).
     "/:locale(fr|en|de)/:seg(propriete|proprietes|property|properties|immobilie|immobilien|objekt|eigenschaft|bien)/:rest*",
     // Hote www. : toutes les adresses (fichiers, sitemaps, API compris)

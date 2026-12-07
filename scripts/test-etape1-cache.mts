@@ -76,6 +76,57 @@ await test("proxy : article inconnu refuse apres les redirections, avant la page
   assert.ok(at > proxy.indexOf("const blogLower = blogLowercaseRedirect(pathname);") && at < proxy.indexOf("return intlMiddleware(request);"));
 });
 
+
+// Cinquieme reduction : adresses ou le proxy ne tourne plus.
+// Next.js attend cet objet dans l'environnement global (pose par son serveur).
+(globalThis as unknown as Record<string, unknown>).AsyncLocalStorage ??= (await import("node:async_hooks")).AsyncLocalStorage;
+const { config, default: proxy } = await import("../proxy");
+const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server");
+const { STATIC_PATHS } = await import("../lib/sitemaps");
+const legacyLists = await import("../lib/legacy-redirects");
+const runs = (path: string, headers?: Record<string, string>) => unstable_doesMiddlewareMatch({ config, nextConfig: {}, url: path, headers });
+const LANGS = ["fr", "en", "de"];
+// Rendues a chaque visite, ou accueil : le proxy reste.
+const KEPT = ["", "/biens", "/services/simulateurs/financement"];
+
+await test("proxy : ne tourne plus sur les pages fixes, dans les trois langues, une par une", () => {
+  let n = 0;
+  for (const l of LANGS) {
+    for (const p of STATIC_PATHS) {
+      assert.equal(runs(`/${l}${p}`), KEPT.includes(p), `/${l}${p}`);
+      if (!KEPT.includes(p)) n++;
+    }
+  }
+  assert.equal(n, 78);
+});
+await test("proxy : tourne toujours partout ailleurs (admin, accueil, anciennes adresses, inconnues, fiches)", () => {
+  const always = [
+    "/", "/admin", "/admin/login", "/admin/leads/1", "/admin/contact", "/contact", "/faq", "/blog", "/legal/rgpd", "/it/contact",
+    ...LANGS.flatMap((l) => [
+      `/${l}/nimporte-quoi`, `/${l}/contact/autre`, `/${l}/contactx`, `/${l}/xcontact`, `/${l}/legal`, `/${l}/legal/autre`, `/${l}/services/autre`, `/${l}/test-scroll`, `/${l}/test-bandeaux`,
+      `/${l}/blog/un-article`, `/${l}/blog/Un-Article`, `/${l}/biens/un-bien`, `/${l}/off-market/00000000-0000-4000-8000-000000000001`, `/${l}/villes/steinfort`, `/${l}/mandats/simple`, `/${l}/recherches/R-1`, `/${l}/journal`,
+      ...Object.keys(legacyLists.OLD_SITE_PAGES).map((s) => `/${l}/${s}`),
+      ...[...legacyLists.OLD_LEGAL_PARENTS].flatMap((s) => Object.keys(legacyLists.OLD_LEGAL_SUBPAGES).map((x) => `/${l}/${s}/${x}`)),
+      ...[...legacyLists.OLD_PROPERTY_SEGMENTS].flatMap((s) => [`/${l}/${s}`, `/${l}/${s}/vente+maison+test+12345678`, `/${l}/${s}/vente+1.5+12345678`]),
+    ]),
+    ...Object.keys(legacyLists.V28_PAGES),
+    ...Object.keys(legacyLists.OLD_EXACT_PAGES),
+  ];
+  for (const p of always) assert.equal(runs(p), true, p);
+  for (const p of ["/api/lead", "/_next/static/x.js", "/favicon.ico", "/sitemap.xml"]) assert.equal(runs(p), false, p);
+  for (const p of ["/fr/contact", "/sitemap.xml", "/api/lead"]) assert.equal(runs(p, { host: "www.exemple.test" }), true, `www ${p}`);
+});
+await test("proxy : sur les pages retirees, il ne faisait que laisser passer (aucune redirection, aucun refus)", async () => {
+  const { NextRequest } = await import("next/server");
+  for (const l of LANGS) {
+    for (const p of STATIC_PATHS.filter((x) => !KEPT.includes(x))) {
+      const res = await proxy(new NextRequest(`https://exemple.test/${l}${p}`, { headers: { host: "exemple.test", "accept-language": l } }));
+      assert.equal(res.headers.get("x-middleware-next"), "1", `/${l}${p}`);
+      assert.equal(res.headers.get("location"), null);
+    }
+  }
+});
+
 assert.deepEqual(db.blocked, [], "aucun appel reseau");
 console.log(`${pass} reussis, ${fail} echoues`);
 process.exit(fail ? 1 : 0);

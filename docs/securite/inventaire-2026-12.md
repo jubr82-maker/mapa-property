@@ -172,3 +172,6 @@ Portes ajoutées ou changées par l'étape 1 :
 | passkeyRegisterStartAction, passkeyRegisteredAction | admin | admin complet, réponse de l'appareil vérifiée par le serveur | Passkeys du compte | session |
 | passkeyLoginStartAction, passkeyLoginCompleteAction | personne qui se connecte | Turnstile, limite commune, blocage après échecs, réponse de l'appareil vérifiée par le serveur, liste d'adresses | session | publique (session) |
 | /api/contact-reveal (POST) | public | Turnstile obligatoire, limite commune | téléphone et e-mail de l'agence | aucune |
+| /api/cron/backup | tâche de nuit | CRON_SECRET, à temps constant | sauvegarde, puis contrôles du site et de Google | service, clés R2 |
+| /api/cron/controle-site, /api/cron/controle-google | plus planifiées, gardées en secours | CRON_SECRET, à temps constant | tables controle_* | service |
+| proxy.ts | public | ne tourne plus sur 78 adresses publiques fixes, sans donnée privée ; couvre toujours tout /admin ; refuse les articles inconnus | liste des articles publiés | publique |

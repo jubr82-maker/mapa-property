@@ -82,7 +82,7 @@ Rappel : sur Vercel, seul le temps où le processeur travaille est compté. L'at
 |---|---|---|
 | `proxy.ts` | chaque adresse de page (hors fichiers, `/api`, `/_next`), y compris les pages servies depuis le cache ; recherche du bien pour `/biens/<adresse>` | faible par appel, mais le plus fréquent |
 | `/biens` (filtres dans l'adresse) | chaque visite | moyen |
-| `blog/[slug]` | chaque visite (pas de cache, voir « Exceptions connues ») | moyen |
+| `blog/[slug]` | chaque visite (pas de cache) | moyen, **corrigé à l'étape 1** |
 | `services/simulateurs/financement` | chaque visite (lit les paramètres de l'adresse) | moyen |
 | `recherches/[reference]` | ISR 30 jours (`revalidate`), mais sans `generateStaticParams` : chaque référence est rendue à sa première visite, puis servie depuis le cache | faible |
 | Images (`next/image`) | une transformation par image, largeur et format à la première demande, puis 31 jours de cache (règle 7) ; aucune génération d'image de partage à la volée | faible |
@@ -112,7 +112,7 @@ Aucune régression visible pour le visiteur : même contenu, même compteur de v
 3. **`blog/[slug]` en ISR**. Fait à l'étape 1, voir plus bas.
 4. **`/biens` en page statique avec filtres côté navigateur** : la liste des biens publiés est petite ; les filtres pourraient s'appliquer dans le navigateur. Changement important de la page, à tester.
 5. **`services/simulateurs/financement`** : lire les paramètres de l'adresse dans le navigateur pour servir la page depuis le cache.
-6. **`proxy.ts`** : ne plus l'exécuter sur les pages qui n'en ont pas besoin. Il gère les langues, les anciennes adresses et les fiches inconnues : tout changement de `matcher` doit être testé adresse par adresse.
+6. **`proxy.ts`** appliqué à moins d'adresses. Fait à l'étape 1, voir plus bas.
 7. **Sauvegarde** : compression au niveau 6. Fait à l'étape 1, voir plus bas.
 
 À surveiller dans Vercel, rubrique Usage, « Fluid Active CPU », une semaine après la mise en ligne.
@@ -152,3 +152,11 @@ Un commit par réduction. Pour en annuler une seule : `git revert <commit>` (le 
 - **Panne de la base** : l'ancienne version de l'article reste en ligne. Un article jamais visité afficherait une erreur temporaire, pas un faux « introuvable » gardé 30 jours.
 - **Gain estimé** : environ 0,1 s de calcul par visite. Avec 30 visites d'articles par jour, environ 1,5 minute par mois.
 - **À vérifier** : ouvrir un article dans les trois langues ; corriger un mot dans l'admin et recharger l'article (la correction apparaît) ; changer le titre d'un article et vérifier le bloc « articles liés » d'un autre ; ouvrir `/fr/blog/nimporte-quoi` (page introuvable) ; publier un article et l'ouvrir tout de suite (au pire, attendre 30 secondes).
+
+### 5. `proxy.ts` appliqué à moins d'adresses
+
+- **Avant** : le proxy tournait à chaque page demandée. **Après** : il ne tourne plus sur 26 pages fixes dans les trois langues, soit 78 adresses exactes (contact, questions fréquentes, pages légales, services, liste du Journal, liste des recherches, agence, off-market). Tout le reste passe encore par lui : l'admin, l'accueil, la liste et les fiches des biens, les articles, les villes, les anciennes adresses, les adresses inconnues et tout le domaine `www`.
+- **Ce qu'on perd** : deux petites choses sur ces 78 adresses. Le proxy y ajoutait un en-tête `Link` avec les autres langues : la même information est déjà dans la page et dans le sitemap. Il y posait aussi un cookie de langue : une personne arrivée par un lien direct vers `/en/contact` avec un navigateur en français, qui tape ensuite l'adresse du site sans langue, verra le français. Le choix fait avec le sélecteur de langue reste gardé.
+- **Gain estimé** : quelques millisecondes par visite de ces pages, soit **moins d'une minute par mois**. C'est petit, et il reste surtout un appel de moins par page.
+- **Nouvelle page fixe** : rien à faire, elle passe par le proxy. Pour l'en retirer, l'ajouter à la liste de `config.matcher` (le test compare la liste du proxy avec celle du sitemap).
+- **À vérifier** : ouvrir `/fr/contact`, `/en/faq` et `/de/legal/rgpd` (page dans la bonne langue) ; ouvrir `/contact` (arrive sur `/fr/contact`), `/en/our-agency` (arrive sur `/en/qui-sommes-nous`), `/fr/nimporte-quoi` (page introuvable) et `www.mapaproperty.lu/fr/contact` (arrive sans `www`).
