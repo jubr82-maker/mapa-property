@@ -22,7 +22,7 @@ export type RunRow = {
 export type ResultRow = { url: string; check_key: CheckKey; category: string; explanation: string; details: Record<string, unknown>; run_id: number };
 
 const LOCK_NAME = "controle";
-/** Un passage interrompu depuis plus longtemps est abandonne (les taches tournent toutes les 24 h). */
+/** Un passage interrompu depuis plus longtemps est abandonne (la tache de nuit tourne toutes les 24 h). */
 const RESUME_MAX_AGE_MS = 50 * 3600_000;
 
 export async function controleDbReady(): Promise<boolean> {

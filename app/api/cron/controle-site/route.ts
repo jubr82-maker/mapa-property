@@ -7,8 +7,9 @@ import { CONTROLE_TIME_BUDGET_MS } from "@/lib/pilotage/config";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-// Controle quotidien (du site), nov. 2026 : une fois par jour
-// (vercel.json, plan Hobby : jamais plus souvent). Meme protection que
+// Controle quotidien (du site), nov. 2026. N'est plus
+// planifie ici depuis l'etape 1 (quotas Vercel) : la tache de 01:00 s'en charge
+// (lib/pilotage/night-controls.ts). Route gardee en secours. Meme protection que
 // /api/cron/daily (CRON_SECRET). Arret propre a 270 s, reprise au passage
 // suivant ou au prochain clic dans l'admin (Controle Google).
 export async function GET(req: Request) {

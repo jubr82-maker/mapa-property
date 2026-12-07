@@ -498,8 +498,9 @@ section = "K. Pilotage";
   const vercel = JSON.parse(read("vercel.json")) as { crons?: { path: string; schedule: string }[] };
   // Oct. 2026 : tache quotidienne et sauvegarde nocturne, une fois par jour
   // chacune (limite de la formule Hobby).
-  // Nov. 2026 : + controle du site et controle Google (une fois par jour chacun).
-  check("quatre taches planifiees seulement (quotidienne, sauvegarde, controle du site, controle Google), une fois par jour", vercel.crons?.length === 4 && vercel.crons.map((c) => c.path).sort().join(",") === "/api/cron/backup,/api/cron/controle-google,/api/cron/controle-site,/api/cron/daily" && vercel.crons.every((c) => /^\d+ \d+ \* \* \*$/.test(c.schedule)), JSON.stringify(vercel.crons));
+  // Dec. 2026 (etape 1) : les deux controles sont lances par la tache de la
+  // sauvegarde, deux taches planifiees au plus (docs/vercel-quotas.md).
+  check("deux taches planifiees seulement (quotidienne, sauvegarde puis controles), une fois par jour", vercel.crons?.length === 2 && vercel.crons.map((c) => c.path).sort().join(",") === "/api/cron/backup,/api/cron/daily" && vercel.crons.every((c) => /^\d+ \d+ \* \* \*$/.test(c.schedule)), JSON.stringify(vercel.crons));
   check("sauvegarde nocturne : secret obligatoire", /isAuthorizedCron\(req\)/.test(read("app/api/cron/backup/route.ts")));
   check("tache quotidienne : secret obligatoire", /isAuthorizedCron\(req\)/.test(read("app/api/cron/daily/route.ts")));
   // PageSpeed : jamais a l'ouverture d'une page ni par une lecture.

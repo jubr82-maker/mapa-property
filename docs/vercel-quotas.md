@@ -108,7 +108,7 @@ Aucune régression visible pour le visiteur : même contenu, même compteur de v
 ### À essayer d'abord sur un déploiement de test (non fait)
 
 1. **Contrôle du site une nuit sur deux, ou une fois par semaine** : c'est probablement la plus grosse part du calcul de nuit (jusqu'à 270 s qui font aussi travailler les pages). Décision de Julien : fréquence du contrôle.
-2. **Règle n° 8 de ce document dépassée** : 4 tâches de nuit dans `vercel.json` (sauvegarde, contrôle du site, contrôle Google, tâche quotidienne) pour 2 au plus. Regrouper les deux contrôles demande de vérifier qu'ils tiennent ensemble dans 300 s.
+2. **Règle n° 8 de ce document** : 2 tâches de nuit au plus dans `vercel.json`. Fait à l'étape 1, voir plus bas.
 3. **`blog/[slug]` en ISR** : demande d'abord que `proxy.ts` refuse les adresses d'articles inconnues (sinon chaque 404 crée une entrée ISR).
 4. **`/biens` en page statique avec filtres côté navigateur** : la liste des biens publiés est petite ; les filtres pourraient s'appliquer dans le navigateur. Changement important de la page, à tester.
 5. **`services/simulateurs/financement`** : lire les paramètres de l'adresse dans le navigateur pour servir la page depuis le cache.
@@ -127,3 +127,11 @@ Un commit par réduction. Pour en annuler une seule : `git revert <commit>` (le 
 - **Mesure faite sur un Mac**, avec 10,6 Mo de données inventées : 130 ms au niveau 9, 55 ms au niveau 6, fichier 2,4 % plus gros.
 - **Gain estimé** : la moitié du calcul de compression, soit quelques secondes par mois. C'est petit.
 - **À vérifier** : le lendemain, Santé du site affiche la sauvegarde de la nuit réussie, avec une taille proche de la veille.
+
+### 2. Deux tâches de nuit au lieu de quatre
+
+- **Avant** : sauvegarde (01:00), contrôle du site (02:00), contrôle Google (03:00), tâche quotidienne (05:00). **Après** : sauvegarde puis contrôles (01:00), tâche quotidienne (05:00).
+- La sauvegarde passe toujours en premier et écrit son résultat avant le reste. Les contrôles utilisent le temps qui reste, 270 secondes au plus au total. Un contrôle non fini reprend la nuit suivante, au même endroit.
+- **Gain estimé** : deux démarrages de fonction en moins par nuit (quelques secondes par nuit), et surtout une limite : les contrôles ne peuvent plus occuper que 270 secondes par nuit au lieu de 540. C'est du temps d'horloge, dont une petite partie seulement est du calcul compté.
+- **À vérifier** : dans Vercel, Settings, Cron Jobs, il reste 2 tâches. Le lendemain, Santé du site, journal des tâches : une ligne « backup » réussie, puis « controle_site » ou « controle_google ». Le détail « paused » avec un compteur est normal.
+- Les anciennes adresses `/api/cron/controle-site` et `/api/cron/controle-google` existent toujours en secours, protégées par `CRON_SECRET`.

@@ -166,9 +166,46 @@ await test("reprise apres le budget de temps : arret propre, point de reprise, m
     assert.ok(src.includes("maxDuration = 300") && src.includes("CONTROLE_TIME_BUDGET_MS") && src.includes("isAuthorizedCron(req)") && src.includes(`recordCronRun("controle_${k}"`), k);
   }
   const crons = (JSON.parse(readFileSync(join(root, "vercel.json"), "utf8")) as { crons: { path: string; schedule: string }[] }).crons;
-  assert.equal(crons.find((c) => c.path === "/api/cron/controle-site")?.schedule, "0 2 * * *");
-  assert.equal(crons.find((c) => c.path === "/api/cron/controle-google")?.schedule, "0 3 * * *");
+  assert.equal(crons.some((c) => c.path.includes("controle")), false, "controles lances par la tache de la sauvegarde");
+  const night = readFileSync(join(root, "app/api/cron/backup/route.ts"), "utf8");
+  assert.ok(night.indexOf('runBackupNow("nuit")') > 0 && night.indexOf('runBackupNow("nuit")') < night.indexOf("runNightControls(startedAt"), "sauvegarde d'abord");
   for (const c of crons) assert.match(c.schedule, /^\d+ \d+ \* \* \*$/, `${c.path} : une fois par jour au plus (plan Hobby)`);
+});
+
+await test("nuit : controles dans le temps qui reste apres la sauvegarde, jamais au-dela de 270 s", async () => {
+  const { runNightControls } = await import("../lib/pilotage/night-controls");
+  const scenario = async (backupMs: number, takes: number[]) => {
+    let t = backupMs;
+    const budgets: number[] = [];
+    const records: string[] = [];
+    const r = await runNightControls(0, ["google", "site"], {
+      now: () => t,
+      run: async (_k, budgetMs) => {
+        budgets.push(budgetMs);
+        const wanted = takes[budgets.length - 1];
+        if (wanted < 0) throw new Error("lock_error");
+        t += Math.min(wanted, budgetMs);
+        return { ok: true, detail: wanted > budgetMs ? "paused" : "done" };
+      },
+      record: async (task, ok, detail) => void records.push(`${task}:${ok}:${detail}`),
+    });
+    assert.ok(t <= Math.max(backupMs, cfg.CONTROLE_TIME_BUDGET_MS), "temps total");
+    return { r, budgets, records };
+  };
+  const fast = await scenario(10_000, [100_000, 400_000]);
+  assert.deepEqual(fast.budgets, [260_000, 160_000]);
+  assert.deepEqual(fast.records, ["controle_google:true:done", "controle_site:true:paused"]);
+  const slow = await scenario(255_000, []);
+  assert.deepEqual([slow.budgets, slow.records, slow.r.map((x) => x.detail)], [[], [], ["reporte", "reporte"]], "sauvegarde longue : rien n'est lance, rien n'est signale en echec");
+  const broken = await scenario(10_000, [-1, 1000]);
+  assert.deepEqual(broken.records, ["controle_google:false:lock_error", "controle_site:true:done"], "l'erreur de l'un n'arrete pas l'autre");
+});
+
+await test("nuit : chaque controle passe en premier une nuit sur deux", async () => {
+  const { nightOrder } = await import("../lib/pilotage/night-controls");
+  const a = nightOrder(new Date("2026-12-08T01:00:00Z"));
+  const b = nightOrder(new Date("2026-12-09T01:00:00Z"));
+  assert.deepEqual([...a].reverse(), b);
 });
 
 await test("verrou : un seul controle a la fois, verrou expire repris", () => {
