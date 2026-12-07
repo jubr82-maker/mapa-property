@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { track, trackContactClick } from "@/lib/tracking/track";
-import { advisorContactLines, revealLines } from "@/lib/contact/reveal-lines";
+import type { RevealLine } from "@/lib/contact/reveal-lines";
+import { Turnstile } from "@/components/ui/Turnstile";
 
 type Variant = "compact" | "full" | "sidebar";
 type Align = "left" | "center" | "right";
@@ -20,8 +21,9 @@ interface ContactRevealProps {
   propertyTitle?: string;
 }
 
-// Coordonnees en pieces, assemblees uniquement APRES clic, jamais en SSR :
-// lib/contact/reveal-lines.ts (source unique, ordre d'affichage, test).
+// Coordonnees (etape 1, dec. 2026) : absentes du code envoye au navigateur.
+// Le clic lance Turnstile (invisible sauf doute de Cloudflare), puis le
+// serveur rend les lignes (/api/contact-reveal, lib/contact/reveal-lines.ts).
 // Le DOM rendu cote serveur ne contient que le bouton "Nous contacter".
 
 // Delai minimum entre mount et premier clic (anti-bot naif).
@@ -33,11 +35,10 @@ const MIN_CLICK_DELAY_MS = 150;
 // imprimee n'affiche telephone et e-mail que si le visiteur les a reveles
 // d'un clic sur cette page. Rien n'est ecrit dans le HTML servi.
 const REVEAL_EVENT = "mapa-contact-revealed";
-let revealedOnPage = false;
+let pageLines: RevealLine[] | null = null;
 
-function announceReveal() {
-  if (revealedOnPage) return;
-  revealedOnPage = true;
+function announceReveal(lines: RevealLine[]) {
+  pageLines = lines;
   window.dispatchEvent(new Event(REVEAL_EVENT));
 }
 
@@ -48,12 +49,30 @@ function subscribeReveal(onChange: () => void) {
 
 /** Vrai des que le visiteur a clique sur "Nous contacter" dans cette page. */
 export function useContactRevealed(): boolean {
-  return useSyncExternalStore(subscribeReveal, () => revealedOnPage, () => false);
+  return useSyncExternalStore(subscribeReveal, () => pageLines !== null, () => false);
 }
 
-/** Coordonnees de Julien, assemblees cote client uniquement. */
+/** Coordonnees de Julien (deux premieres lignes), vides avant la revelation. */
 export function advisorContact(): { phone: string; email: string } {
-  return advisorContactLines();
+  return {
+    phone: pageLines?.find((l) => l.kind === "phone")?.display ?? "",
+    email: pageLines?.find((l) => l.kind === "email")?.display ?? "",
+  };
+}
+
+async function fetchLines(token?: string): Promise<RevealLine[] | null> {
+  try {
+    const res = await fetch("/api/contact-reveal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { lines?: RevealLine[] };
+    return Array.isArray(json.lines) && json.lines.length > 0 ? json.lines : null;
+  } catch {
+    return null;
+  }
 }
 
 export function ContactReveal({
@@ -65,7 +84,9 @@ export function ContactReveal({
   propertyTitle,
 }: ContactRevealProps) {
   const t = useTranslations("contact");
-  const [revealed, setRevealed] = useState(false);
+  const [lines, setLines] = useState<RevealLine[] | null>(null);
+  const [checking, setChecking] = useState(false);
+  const revealed = lines !== null;
   const [error, setError] = useState<string | null>(null);
   const mountAtRef = useRef<number>(0);
   const honeypotRef = useRef<HTMLInputElement | null>(null);
@@ -103,11 +124,27 @@ export function ContactReveal({
     });
   }
 
-  function handleReveal() {
-    if (!guard()) return;
-    setRevealed(true);
-    announceReveal();
+  function show(next: RevealLine[]) {
+    setLines(next);
+    announceReveal(next);
     trackReveal("reveal");
+  }
+
+  async function reveal(token?: string) {
+    const next = await fetchLines(token);
+    setChecking(false);
+    if (next) show(next);
+    else setError(t("error"));
+  }
+
+  function handleReveal() {
+    if (checking || !guard()) return;
+    // Deja verifie sur cette page : pas de second controle.
+    if (pageLines) return show(pageLines);
+    setError(null);
+    setChecking(true);
+    // Sans cle publique (poste de developpement), le serveur decide seul.
+    if (!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) void reveal();
   }
 
   const isDark = theme === "dark";
@@ -174,22 +211,23 @@ export function ContactReveal({
         <button
           type="button"
           onClick={handleReveal}
+          disabled={checking}
+          aria-busy={checking}
           className={`inline-flex items-center justify-center gap-2 rounded-full border font-mono uppercase tracking-[0.2em] transition-colors duration-200 ${btnBase} ${btnSize}`}
         >
           <PhoneIcon />
-          {t("contact_button")}
+          {checking ? t("loading") : t("contact_button")}
         </button>
       ) : (
         // Sprint UI-MAI / OPTIM-1B C9 : affichage TEXTE des coordonnees
-        // apres revelation. Les valeurs sont reconstruites cote client a
-        // partir des arrays de pieces (anti-scraping SSR preserve). Chaque
+        // apres revelation, rendues par le serveur. Chaque
         // ligne est un <a> cliquable (tel: ou mailto:) avec le numero /
         // email visible en texte.
         <>
           {/* Telephone et e-mail de Julien, second telephone (sans nom ni
               libelle), e-mail du site sous ce numero : meme ligne, meme
               mise en forme pour chaque coordonnee. */}
-          {revealLines().map((line) => (
+          {lines.map((line) => (
             <ContactLine
               key={line.href}
               display={line.display}
@@ -207,6 +245,17 @@ export function ContactReveal({
             />
           ))}
         </>
+      )}
+
+      {checking && (
+        <Turnstile
+          quiet
+          onToken={(token) => void reveal(token)}
+          onUnavailable={() => {
+            setChecking(false);
+            setError(t("error"));
+          }}
+        />
       )}
 
       {error && (

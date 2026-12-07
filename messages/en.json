@@ -2192,7 +2192,9 @@
     "passkey_phase_complete": "Opening the session",
     "passkey_use_password": "Sign in with your email, password and 6-digit code.",
     "passkey_no_session": "The session opened by the passkey was not passed to the server.",
-    "event_passkey_step": "Passkey sign-in step"
+    "event_passkey_step": "Passkey sign-in step",
+    "salt_title": "View tracking is stopped: the TRACKING_IP_SALT variable is missing",
+    "salt_text": "No visit is counted until this variable exists. Add it in Vercel (Settings, Environment Variables), then redeploy the site. Forms and security limits keep working."
   },
   "admin_notices": {
     "workflow_partial_title": "Tracking unavailable",

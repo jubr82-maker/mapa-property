@@ -18,7 +18,7 @@ import { paramsFromParsed } from "@/lib/search/url";
 // (lib/search/engine.ts) ; "off-market" renvoie vers sa page.
 export async function POST(req: Request) {
   // Audit oct. 2026 : limite par IP et longueur bornee (ASVS 11.1.4, 5.1.3).
-  const limit = rateLimit(req, { windowMs: 60_000, max: 30, namespace: "search-ia" });
+  const limit = await rateLimit(req, { windowMs: 60_000, max: 30, namespace: "search-ia" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   const { query } = (await readJsonBody<{ query?: string }>(req, 8192)) ?? {};
   if (!query || typeof query !== "string" || query.length > 500) {

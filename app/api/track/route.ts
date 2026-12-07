@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
-import { createHash } from "node:crypto";
+import { rateLimit } from "@/lib/rate-limit";
+import { viewFingerprint, visitorKey } from "@/lib/security/fingerprint";
 import { safeError } from "@/lib/security/safe-log";
 import { boundedJson, readJsonBody } from "@/lib/validators/input";
 
@@ -11,8 +12,10 @@ const text = (v: unknown, max: number): string | null => (typeof v === "string" 
  * POST /api/track — endpoint d'ingestion tracking_events.
  *
  * Sécurité :
- *   - RGPD : ip_hash uniquement (sha256 IP + salt env), pas d'IP brute en BDD.
- *   - Rate limit basique : 60 events/IP/minute (mémoire process — Vercel scale ~OK pour V1).
+ *   - RGPD : empreinte avec sel secret seulement, jamais l'adresse IP. Sans
+ *     TRACKING_IP_SALT, rien n'est mesure (bandeau rouge dans Santé).
+ *   - Limite : 60 événements par visiteur et par minute, en mémoire (une
+ *     mesure d'audience ne justifie pas un appel à la base par événement).
  *   - Validation event_type contre liste fermée (cf. CHECK constraint SQL).
  *   - Best-effort : si insert échoue, retourne 200 quand même (ne casse pas l'UX client).
  */
@@ -36,27 +39,6 @@ const VALID_EVENTS = new Set([
   "sibling_carousel_click",
 ]);
 
-// Rate limit en mémoire (per Vercel function instance — best-effort, pas global)
-const RATE_LIMIT_PER_MIN = 60;
-const ipBuckets = new Map<string, { count: number; resetAt: number }>();
-
-function rateLimit(ipHash: string): boolean {
-  const now = Date.now();
-  const bucket = ipBuckets.get(ipHash);
-  if (!bucket || now > bucket.resetAt) {
-    ipBuckets.set(ipHash, { count: 1, resetAt: now + 60_000 });
-    return true;
-  }
-  if (bucket.count >= RATE_LIMIT_PER_MIN) return false;
-  bucket.count++;
-  return true;
-}
-
-function hashIp(ip: string): string {
-  const salt = process.env.TRACKING_IP_SALT ?? "mapa_default_salt_change_me_2026";
-  return createHash("sha256").update(ip + salt).digest("hex").slice(0, 32);
-}
-
 export async function POST(req: Request) {
   try {
     const body = await readJsonBody<{
@@ -76,9 +58,13 @@ export async function POST(req: Request) {
       req.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
       req.headers.get("x-real-ip") ??
       "0.0.0.0";
-    const ipHash = hashIp(ip);
+    const ipHash = visitorKey(ip);
+    const ua = req.headers.get("user-agent") ?? "";
+    const viewHash = viewFingerprint(ip, ua);
+    if (!ipHash || !viewHash) return NextResponse.json({ ok: true }, { status: 200 });
 
-    if (!rateLimit(ipHash)) {
+    const limit = await rateLimit(req, { windowMs: 60_000, max: 60, namespace: "track", shared: false });
+    if (!limit.ok) {
       return NextResponse.json({ ok: true, rate_limited: true }, { status: 200 });
     }
 
@@ -93,14 +79,13 @@ export async function POST(req: Request) {
     // Etape 0 (dec. 2026, quotas Vercel) : la vue d'un bien est comptee ICI
     // (property_views), dans le meme appel que l'evenement property_view.
     // Avant, la fiche appelait aussi /api/track-view : deux fonctions par
-    // vue. Meme empreinte du visiteur qu'avant (doublons refuses en base).
+    // vue. Doublons du jour refuses en base (index unique).
     if (body.event_type === "property_view") {
       const pid = typeof body.event_data?.property_id === "string" ? body.event_data.property_id : "";
       if (/^[A-Za-z0-9_-]{1,100}$/.test(pid)) {
-        const ua = req.headers.get("user-agent") ?? "";
         const { error: viewError } = await supabase.from("property_views").insert({
           property_id: pid,
-          visitor_hash: createHash("sha256").update(`${ip}|${ua}`).digest("hex").slice(0, 32),
+          visitor_hash: viewHash,
           locale: body.locale === "fr" || body.locale === "en" || body.locale === "de" ? body.locale : null,
           referer: req.headers.get("referer")?.slice(0, 500) ?? null,
         });

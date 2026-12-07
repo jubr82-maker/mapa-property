@@ -31,7 +31,7 @@ const str = (v: unknown): string | undefined =>
 const SUBJECT = "Liste d'attente, nouvelle inscription";
 
 async function handlePost(req: Request) {
-  const limit = rateLimit(req, {
+  const limit = await rateLimit(req, {
     windowMs: 60_000,
     max: 5,
     namespace: "waitlist",

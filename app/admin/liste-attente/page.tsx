@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DateSortToggle, parseDateSort } from "@/components/admin/DateSortToggle";
 import { AdminMobileFilterPanel } from "@/components/admin/AdminFilterPanel";
 import { supabaseService } from "@/lib/supabase-service";
+import { openLeads } from "@/lib/security/lead-crypto";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import {
   WORKFLOW_STATUSES,
@@ -79,6 +80,8 @@ export default async function AdminWaitlistPage({
   } else {
     rows = (tryNew.data ?? []) as WaitlistRow[];
   }
+
+  rows = openLeads(rows);
 
   const counts: Record<string, number> = { all: rows.length };
   for (const s of WORKFLOW_STATUSES) counts[s] = 0;

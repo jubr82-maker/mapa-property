@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { supabaseService } from "@/lib/supabase-service";
+import { openLead } from "@/lib/security/lead-crypto";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { WorkflowSelect } from "@/components/admin/WorkflowSelect";
 import { AdminNotes } from "@/components/admin/AdminNotes";
@@ -93,10 +94,10 @@ export default async function AdminLeadDetailPage({
     if (fallback.error || !fallback.data) {
       notFound();
     }
-    lead = fallback.data as LeadFull;
+    lead = openLead(fallback.data as LeadFull);
   } else {
     if (!tryFull.data) notFound();
-    lead = tryFull.data as LeadFull;
+    lead = openLead(tryFull.data as LeadFull);
   }
 
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_leads" });

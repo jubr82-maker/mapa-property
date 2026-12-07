@@ -11,7 +11,7 @@ import { cleanTopics, isPreferenceToken } from "@/lib/email/preferences";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  const limit = rateLimit(req, { windowMs: 60_000, max: 10, namespace: "email-preferences" });
+  const limit = await rateLimit(req, { windowMs: 60_000, max: 10, namespace: "email-preferences" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   const body = (await readJsonBody<{ token?: unknown; topics?: unknown; unsubscribeAll?: unknown }>(req, 8192)) ?? {};
   if (!isPreferenceToken(body.token)) return NextResponse.json({ error: "invalid_token" }, { status: 400 });

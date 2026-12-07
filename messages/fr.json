@@ -2192,7 +2192,9 @@
     "passkey_phase_complete": "Ouverture de la session",
     "passkey_use_password": "Connectez-vous avec l'e-mail, le mot de passe et le code à 6 chiffres.",
     "passkey_no_session": "La session ouverte par la Passkey n'a pas été transmise au serveur.",
-    "event_passkey_step": "Étape de connexion par Passkey"
+    "event_passkey_step": "Étape de connexion par Passkey",
+    "salt_title": "Le suivi des vues est arrêté : il manque la variable TRACKING_IP_SALT",
+    "salt_text": "Aucune visite n'est comptée tant que cette variable n'existe pas. Ajoutez-la dans Vercel (Settings, Environment Variables), puis remettez le site en ligne. Les formulaires et les limites de sécurité continuent de fonctionner."
   },
   "admin_notices": {
     "workflow_partial_title": "Suivi indisponible",

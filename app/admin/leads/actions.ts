@@ -10,6 +10,7 @@ import { getTranslations } from "next-intl/server";
 import { checkInput } from "@/lib/admin/input-guard";
 import { isRowId } from "@/lib/validators/input";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { LEAD_LOCKED, openLead } from "@/lib/security/lead-crypto";
 import { safeError } from "@/lib/security/safe-log";
 
 // Messages d'erreur affiches a l'ecran (namespace "admin_leads").
@@ -241,7 +242,9 @@ export async function convertLeadToMandat(
     subject: string | null;
     message: string | null;
   };
-  const l = lead as LeadRow;
+  const l = openLead(lead as LeadRow);
+  // Cle absente ou differente : rien n'est recopie dans le mandat.
+  if (l.phone === LEAD_LOCKED || l.message === LEAD_LOCKED) return { ok: false, error: LEAD_LOCKED };
 
   // 2. Anti-doublon : un mandat existe-t-il déjà pour ce lead_id ?
   const { data: existing, error: existingError } = await sb
@@ -367,7 +370,7 @@ export async function exportLead(
       export_type: "lead",
       exported_at,
       source: "MAPA Property - export RGPD",
-      lead,
+      lead: openLead(lead as object),
       mandat_associe,
     };
 

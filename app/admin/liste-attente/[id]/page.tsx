@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { supabaseService } from "@/lib/supabase-service";
+import { openLead } from "@/lib/security/lead-crypto";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { WorkflowSelect } from "@/components/admin/WorkflowSelect";
 import { AdminNotes } from "@/components/admin/AdminNotes";
@@ -96,10 +97,10 @@ export default async function AdminWaitlistDetailPage({
       .eq("type", "waitlist")
       .maybeSingle();
     if (fallback.error || !fallback.data) notFound();
-    item = fallback.data as WaitlistFull;
+    item = openLead(fallback.data as WaitlistFull);
   } else {
     if (!tryFull.data) notFound();
-    item = tryFull.data as WaitlistFull;
+    item = openLead(tryFull.data as WaitlistFull);
   }
 
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_waitlist" });

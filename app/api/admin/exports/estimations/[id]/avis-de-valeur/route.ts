@@ -54,7 +54,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const admin = await requireAdminRoute();
   if (!admin.ok) return admin.response;
   // 10 avis par tranche de 10 minutes : generation couteuse.
-  const limit = rateLimit(req, { windowMs: 10 * 60_000, max: 10, namespace: "value-opinion" });
+  const limit = await rateLimit(req, { windowMs: 10 * 60_000, max: 10, namespace: "value-opinion" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limit" }, { status: 429 });
   const { id } = await params;
   return handle(admin.user.email, id, new URL(req.url).searchParams.get("lang"), EMPTY_ANNEXES);
@@ -63,7 +63,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const admin = await requireAdminRoute();
   if (!admin.ok) return admin.response;
-  const limit = rateLimit(req, { windowMs: 10 * 60_000, max: 10, namespace: "value-opinion" });
+  const limit = await rateLimit(req, { windowMs: 10 * 60_000, max: 10, namespace: "value-opinion" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limit" }, { status: 429 });
   const { id } = await params;
   const body = await readJsonBody<{ lang?: unknown; annexes?: unknown }>(req, 256 * 1024);

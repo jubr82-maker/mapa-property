@@ -3,7 +3,7 @@ import { recordFormEvent } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { supabaseService } from "@/lib/supabase-service";
-import { rateLimit } from "@/lib/rate-limit";
+import { hitLimit, rateLimit } from "@/lib/rate-limit";
 import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
 import { insertLeadWithConsent } from "@/lib/lead-insert";
@@ -22,7 +22,7 @@ import { CLAUDE_FAST_MODEL } from "@/lib/claude/pricing";
 import { conversationLimit, overDailyBudget, ELENA_DAILY_MESSAGES_PER_VISITOR } from "@/lib/elena/limits";
 import { recordUnanswered } from "@/lib/elena/unanswered";
 import { fetchAllFaqItems } from "@/lib/faq/data";
-import { visitorKey } from "@/lib/rate-limit";
+import { visitorKey } from "@/lib/security/fingerprint";
 import { INTENT_PAGES } from "@/lib/intent-pages";
 
 const CHATBOT_MAX_MESSAGES = 20;
@@ -62,11 +62,6 @@ const PHONE_RE = /(\+\d{1,3}[\s.-]?)?(\(?\d{2,4}\)?[\s.-]?){2,4}\d{2,4}/;
 // Etape 0 (dec. 2026) : meme valeur, lue dans lib/elena/limits.ts.
 const CHATBOT_DAILY_LIMIT = ELENA_DAILY_MESSAGES_PER_VISITOR;
 
-/** Empreinte salee de l'adresse IP (jamais l'adresse en clair). */
-function hashVisitor(ip: string): string {
-  return visitorKey(ip);
-}
-
 function isMissingTable(error: { code?: string } | null | undefined): boolean {
   if (!error) return false;
   return error.code === "42P01" || error.code === "PGRST205";
@@ -76,7 +71,9 @@ function isMissingTable(error: { code?: string } | null | undefined): boolean {
 // migration supabase/migrations/20260930_chatbot_logs.sql est appliquee).
 // Degrade gracieusement si la table est absente : le limiteur en memoire
 // (rateLimit ci-dessus) reste la seule protection active dans ce cas.
-async function checkDailyLimit(visitorHash: string): Promise<boolean> {
+// Sans empreinte (TRACKING_IP_SALT absente), le compteur commun prend le relais.
+async function checkDailyLimit(ip: string, visitorHash: string | null): Promise<boolean> {
+  if (!visitorHash) return (await hitLimit(ip, { windowMs: 86_400_000, max: CHATBOT_DAILY_LIMIT, namespace: "chatbot-day" })).ok;
   try {
     const sb = supabaseService();
     const startOfDay = new Date();
@@ -245,7 +242,7 @@ async function handleConsent(req: Request, body: RequestBody): Promise<Response>
 }
 
 export async function POST(req: Request) {
-  const limit = rateLimit(req, {
+  const limit = await rateLimit(req, {
     windowMs: 60_000,
     max: 30,
     namespace: "chatbot",
@@ -285,9 +282,9 @@ export async function POST(req: Request) {
   }
 
   const ip = clientIp(req);
-  const visitorHash = ip ? hashVisitor(ip) : undefined;
-  if (visitorHash) {
-    const withinDailyLimit = await checkDailyLimit(visitorHash);
+  const visitorHash = (ip && visitorKey(ip)) || undefined;
+  if (ip) {
+    const withinDailyLimit = await checkDailyLimit(ip, visitorHash ?? null);
     if (!withinDailyLimit) {
       const t = await getTranslations({ locale, namespace: "chatbot" });
       // Etape 0 : message poli ET bouton vers le formulaire de contact.

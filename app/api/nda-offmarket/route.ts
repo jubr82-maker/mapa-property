@@ -15,7 +15,7 @@ const strArr = (v: unknown) =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.length <= 100).slice(0, 30) : undefined;
 
 async function handlePost(req: Request) {
-  const limit = rateLimit(req, { windowMs: 60_000, max: 5, namespace: "nda" });
+  const limit = await rateLimit(req, { windowMs: 60_000, max: 5, namespace: "nda" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 
   const body = await readJsonBody<Record<string, unknown> & {

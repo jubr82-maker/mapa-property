@@ -32,7 +32,8 @@ const { elenaRespond } = await import("../lib/elena/respond");
 const { recognizeEntry, recognizeByRules } = await import("../lib/elena/recognize");
 const { unansweredRow, recordUnanswered } = await import("../lib/elena/unanswered");
 const { replyText } = await import("../lib/chatbot/reply");
-const { visitorKey } = await import("../lib/rate-limit");
+process.env.TRACKING_IP_SALT = "sel-de-test";
+const { visitorKey } = await import("../lib/security/fingerprint");
 const { claudeCostUsd } = await import("../lib/claude/pricing");
 
 // ------------------------------------------------------------ masquage
@@ -87,12 +88,12 @@ await test("limites : 500 caracteres, 20 messages, 40 par jour, 3 dollars", () =
   assert.equal(overDailyBudget(null), false);
 });
 await test("limite par visiteur : aucune adresse IP en clair (empreinte salee)", () => {
-  const k = visitorKey("203.0.113.7");
+  const k = visitorKey("203.0.113.7")!;
   assert.match(k, /^[0-9a-f]{32}$/);
   assert.ok(!k.includes("203"));
   const route = read("app/api/chatbot/route.ts");
   assert.ok(route.includes("visitorKey(ip)"));
-  assert.ok(read("lib/rate-limit.ts").includes("visitorKey(ip)"));
+  assert.ok(read("lib/rate-limit.ts").includes('securityKey("limit", value)'));
 });
 
 // ------------------------------------------------------------ Claude

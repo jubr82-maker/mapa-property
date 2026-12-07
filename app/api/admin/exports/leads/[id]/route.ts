@@ -3,6 +3,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { isRowId } from "@/lib/validators/input";
+import { openLead } from "@/lib/security/lead-crypto";
 import { supabaseService } from "@/lib/supabase-service";
 import { buildFichePdf, type PdfSection } from "@/lib/admin/exports/pdf";
 import { pdfResponse, exportFicheFilename } from "@/lib/admin/exports/http";
@@ -79,6 +80,7 @@ export async function GET(
   if (!row) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
+  row = openLead(row);
 
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_leads" });
   const tw = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_workflow" });

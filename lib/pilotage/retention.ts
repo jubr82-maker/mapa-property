@@ -2,7 +2,7 @@
 // tache quotidienne. Supprime seulement les lignes plus anciennes que la
 // duree acceptee (RETENTION_RULES) ; une table absente est ignoree.
 import { supabaseService } from "@/lib/supabase-service";
-import { RETENTION_RULES } from "@/lib/pilotage/config";
+import { PURGE_FUNCTIONS, RETENTION_RULES } from "@/lib/pilotage/config";
 import { isMissingRelation } from "@/lib/pilotage/controle-core";
 
 /**
@@ -40,6 +40,16 @@ export async function purgeExpiredRows(now = new Date()): Promise<{ ok: boolean;
     } else {
       parts.push(`${rule.table}:${count ?? 0}`);
     }
+  }
+  // Purges faites par une fonction SQL (SQL 45, etape 1) : questions d'Elena
+  // de plus de 90 jours, compteurs de debit expires. Absente : ignoree.
+  for (const fn of PURGE_FUNCTIONS) {
+    const { data, error } = await svc.rpc(fn);
+    if (error && (error.code === "PGRST202" || error.code === "42883")) parts.push(`${fn}:absente`);
+    else if (error) {
+      ok = false;
+      parts.push(`${fn}:erreur ${error.code ?? "inconnue"}`);
+    } else parts.push(`${fn}:${typeof data === "number" ? data : 0}`);
   }
   return { ok, detail: parts.join(",") };
 }

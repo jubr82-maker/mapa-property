@@ -4,6 +4,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
 import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
+import { sealLead } from "@/lib/security/lead-crypto";
 import { checkHoneypot } from "@/lib/honeypot";
 import { shouldDropTestLead } from "@/lib/test-email";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
@@ -12,7 +13,7 @@ const isEmail = (s: unknown): s is string =>
   typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 async function handlePost(req: Request) {
-  const limit = rateLimit(req, { windowMs: 60_000, max: 5, namespace: "contact" });
+  const limit = await rateLimit(req, { windowMs: 60_000, max: 5, namespace: "contact" });
   if (!limit.ok) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
@@ -54,14 +55,14 @@ async function handlePost(req: Request) {
   const lang = typeof body.lang === "string" ? body.lang : undefined;
 
   const sb = supabaseService();
-  const { error } = await sb.from("leads").insert({
+  const { error } = await sb.from("leads").insert(sealLead({
     name: body.name,
     email: body.email,
     phone,
     subject,
     message,
     source: "contact",
-  } as never);
+  }) as never);
 
   if (error) {
     console.error("[api/contact] supabase insert", { code: error.code });

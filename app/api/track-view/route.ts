@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
-import { createHash } from "node:crypto";
+import { viewFingerprint } from "@/lib/security/fingerprint";
 import { supabaseService } from "@/lib/supabase-service";
 import { safeError } from "@/lib/security/safe-log";
 import { readJsonBody } from "@/lib/validators/input";
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
 
   // Audit de securite (oct. 2026) : entrees bornees et limite de debit
   // (OWASP ASVS 5.1.3, 11.1.4) contre le remplissage de property_views.
-  const limit = rateLimit(req, { windowMs: 60_000, max: 60, namespace: "track-view" });
+  const limit = await rateLimit(req, { windowMs: 60_000, max: 60, namespace: "track-view", shared: false });
   if (!limit.ok) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
@@ -29,10 +29,9 @@ export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "0";
   const ua = req.headers.get("user-agent") ?? "";
   const referer = req.headers.get("referer")?.slice(0, 500) ?? null;
-  const visitorHash = createHash("sha256")
-    .update(`${ip}|${ua}`)
-    .digest("hex")
-    .slice(0, 32);
+  // Sans sel secret (TRACKING_IP_SALT), aucune empreinte : la vue n'est pas comptee.
+  const visitorHash = viewFingerprint(ip, ua);
+  if (!visitorHash) return NextResponse.json({ ok: true });
 
   try {
     const sb = supabaseService();

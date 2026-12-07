@@ -4,6 +4,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
 import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
+import { sealLead } from "@/lib/security/lead-crypto";
 import { checkHoneypot } from "@/lib/honeypot";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
 
@@ -14,7 +15,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 const num = (v: unknown) => (typeof v === "number" && v >= 0 && v <= 1_000_000_000 ? v : undefined);
 
 async function handlePost(req: Request) {
-  const limit = rateLimit(req, { windowMs: 60_000, max: 5, namespace: "offmarket-request" });
+  const limit = await rateLimit(req, { windowMs: 60_000, max: 5, namespace: "offmarket-request" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 
   const body = await readJsonBody<Record<string, unknown> & {
@@ -48,7 +49,7 @@ async function handlePost(req: Request) {
   let leadId: string | null = null;
   const { data: lead } = await sb
     .from("leads")
-    .insert({
+    .insert(sealLead({
       first_name: body.prenom,
       last_name: body.nom,
       email: body.email,
@@ -58,7 +59,7 @@ async function handlePost(req: Request) {
       source: `offmarket:${body.property_id}`,
       property_ref: body.property_id,
       lang: str(body.lang),
-    } as never)
+    }) as never)
     .select("id")
     .single();
   if (lead && (lead as { id?: string }).id) {

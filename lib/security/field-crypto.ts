@@ -1,6 +1,7 @@
 // Chiffrement des donnees sensibles champ par champ (etape 0, dec. 2026).
-// Pret pour les futures fiches anti-blanchiment (KYC) et les documents du
-// CRM ; AUCUNE donnee existante n'est chiffree dans ce chantier.
+// Utilise pour le telephone et le message des leads (lib/security/lead-crypto.ts,
+// etape 1, seulement si la cle existe) ; pret pour les futures fiches
+// anti-blanchiment (KYC) et les documents du CRM.
 //
 //   - AES-256-GCM cote serveur (node:crypto), cle FIELD_ENCRYPTION_KEY :
 //     32 octets en base64 (memes formats acceptes que la cle des

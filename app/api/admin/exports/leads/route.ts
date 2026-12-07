@@ -2,6 +2,7 @@
 // app/admin/leads/page.tsx (tab/type/status/q), pas seulement la page
 // affichee (limit 500, comme la page admin elle-meme).
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { openLeads } from "@/lib/security/lead-crypto";
 import { supabaseService } from "@/lib/supabase-service";
 import { buildExcelWorkbook, type ExcelColumn } from "@/lib/admin/exports/excel";
 import { excelResponse, exportListFilename } from "@/lib/admin/exports/http";
@@ -94,6 +95,7 @@ export async function GET(req: Request) {
     leads = (fallback.data ?? []) as LeadExportRow[];
   }
 
+  leads = openLeads(leads);
   let filtered = leads;
   if (migrationApplied && tab !== "all") {
     filtered = filtered.filter((l) => (l.workflow_status ?? "new") === tab);

@@ -2,6 +2,7 @@
 // app/admin/liste-attente/page.tsx (tab/q). Table `leads` filtree
 // type='waitlist' (pas une table dediee).
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { openLeads } from "@/lib/security/lead-crypto";
 import { supabaseService } from "@/lib/supabase-service";
 import { buildExcelWorkbook, type ExcelColumn } from "@/lib/admin/exports/excel";
 import { excelResponse, exportListFilename } from "@/lib/admin/exports/http";
@@ -85,6 +86,7 @@ export async function GET(req: Request) {
     rows = (tryNew.data ?? []) as WaitlistExportRow[];
   }
 
+  rows = openLeads(rows);
   let filtered = rows;
   if (migrationApplied && tab !== "all") {
     filtered = filtered.filter((r) => (r.workflow_status ?? "new") === tab);

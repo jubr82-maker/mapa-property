@@ -34,7 +34,7 @@ const isEmail = (s: unknown): s is string =>
   typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 async function handlePost(req: Request) {
-  const limit = rateLimit(req, {
+  const limit = await rateLimit(req, {
     windowMs: 60_000,
     max: 5,
     namespace: "lead",

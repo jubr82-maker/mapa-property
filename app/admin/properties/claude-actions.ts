@@ -71,7 +71,7 @@ export async function translateWithClaude(input: { title: string; description: s
     return { ok: false, error: t("budget_confirm_needed"), code: "budget_confirm" };
   }
 
-  const limit = actionRateLimit(`claude-translate:${admin.user.id}`, 6, 10 * 60_000);
+  const limit = await actionRateLimit(`claude-translate:${admin.user.id}`, 6, 10 * 60_000);
   if (!limit.ok) return { ok: false, error: t("err_rate_local", { seconds: limit.retryInSeconds }), code: "rate_local" };
 
   const propertyId = typeof input?.propertyId === "string" && UUID_RE.test(input.propertyId) ? input.propertyId : null;

@@ -80,7 +80,7 @@ export async function importListing(input: { html?: string; text?: string; textE
   if (!admin.ok) return sessionFailure();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
 
-  const limit = actionRateLimit(`import-listing:${admin.user.id}`, 10, 10 * 60_000);
+  const limit = await actionRateLimit(`import-listing:${admin.user.id}`, 10, 10 * 60_000);
   if (!limit.ok) return { ok: false, error: t("import_err_rate", { seconds: limit.retryInSeconds }) };
 
   const html = typeof input?.html === "string" ? input.html : "";

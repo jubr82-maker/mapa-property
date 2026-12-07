@@ -13,6 +13,7 @@
 // Aucune dépendance au schéma au runtime, jamais de lead perdu.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sealLead } from "@/lib/security/lead-crypto";
 
 type Row = Record<string, unknown>;
 
@@ -69,6 +70,8 @@ export async function insertLeadWithConsent(
   let payload: Row = consentAt
     ? { ...row, rgpd_consent_at: consentAt }
     : { ...row };
+  // Telephone et message chiffres si FIELD_ENCRYPTION_KEY existe (leads seulement).
+  if (table === "leads") payload = sealLead(payload);
   let degraded = false;
 
   // Jusqu'a 3 tentatives : chaque iteration retire la colonne signalee

@@ -22,6 +22,7 @@ declare global {
           "timeout-callback"?: () => void;
           theme?: "light" | "dark" | "auto";
           size?: "normal" | "compact";
+          appearance?: "always" | "interaction-only";
         },
       ) => string;
       reset: (id?: string) => void;
@@ -37,6 +38,10 @@ interface Props {
   // CSP/adblock/réseau, erreur CF, ou pas de token sous 10 s).
   onUnavailable?: () => void;
   className?: string;
+  /** Monte seulement apres un clic (revelation du contact) : lance tout de
+   *  suite, sans place reservee, visible seulement si Cloudflare demande un
+   *  geste au visiteur. */
+  quiet?: boolean;
 }
 
 // Widget non réinitialisé après un échec (BUG diag contact 2026-09-17) :
@@ -81,7 +86,7 @@ function ensureScript(onFail: () => void) {
 }
 
 export const Turnstile = forwardRef<TurnstileHandle, Props>(function Turnstile(
-  { onToken, onUnavailable, className = "" },
+  { onToken, onUnavailable, className = "", quiet = false },
   handleRef,
 ) {
   const ref = useRef<HTMLDivElement>(null);
@@ -120,7 +125,7 @@ export const Turnstile = forwardRef<TurnstileHandle, Props>(function Turnstile(
   // jeton, le delai de secours (FALLBACK_MS) part de l'activation.
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
+    if (quiet || !el || typeof IntersectionObserver === "undefined") {
       setMounted(true);
       return;
     }
@@ -138,7 +143,7 @@ export const Turnstile = forwardRef<TurnstileHandle, Props>(function Turnstile(
       io.disconnect();
       events.forEach((ev) => window.removeEventListener(ev, activate));
     };
-  }, []);
+  }, [quiet]);
 
   useEffect(() => {
     if (!sitekey || !mounted || !ref.current) return;
@@ -156,6 +161,7 @@ export const Turnstile = forwardRef<TurnstileHandle, Props>(function Turnstile(
       widgetId.current = window.turnstile.render(ref.current, {
         sitekey,
         theme: themeRef.current === "dark" ? "dark" : "light",
+        ...(quiet ? { appearance: "interaction-only" as const, size: "compact" as const } : {}),
         callback: (token) => {
           settled.current = true;
           clearTimeout(timer);
@@ -182,7 +188,7 @@ export const Turnstile = forwardRef<TurnstileHandle, Props>(function Turnstile(
       }
     };
     // Déps minimales et stables : un seul montage par instance.
-  }, [sitekey, mounted]);
+  }, [sitekey, mounted, quiet]);
 
   if (!sitekey) return null;
 
@@ -191,7 +197,7 @@ export const Turnstile = forwardRef<TurnstileHandle, Props>(function Turnstile(
     <div
       ref={ref}
       className={className}
-      style={{ minWidth: W, minHeight: H }}
+      style={quiet ? undefined : { minWidth: W, minHeight: H }}
       aria-busy={!mounted}
     />
   );

@@ -21,7 +21,7 @@ import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
 import { maybeAlertLoginBurst, sendAdminAlert } from "@/lib/pilotage/alerts";
 import { cookies, headers } from "next/headers";
 import { randomUUID } from "node:crypto";
-import { rateLimit } from "@/lib/rate-limit";
+import { hitLimit } from "@/lib/rate-limit";
 import {
   PASSKEY_ATTEMPT_COOKIE,
   PASSKEY_ATTEMPT_MAX_AGE_SECONDS,
@@ -101,11 +101,7 @@ export async function passkeyLoginReportAction(step: PasskeyClientStep, detail?:
   if (!PASSKEY_CLIENT_STEPS.includes(step)) return { ok: false, error: "invalid" };
   if (!(await attemptIsOpen())) return { ok: false, error: "no_attempt" };
   const ip = (await requestIp()) ?? "unknown";
-  const limited = rateLimit(new Request("http://internal/passkey-report", { headers: { "x-forwarded-for": ip } }), {
-    windowMs: 10 * 60_000,
-    max: 30,
-    namespace: "passkey-report",
-  });
+  const limited = await hitLimit(ip, { windowMs: 10 * 60_000, max: 30, namespace: "passkey-report" });
   if (!limited.ok) return { ok: false, error: "rate_limited" };
   const clean = typeof detail === "string" ? detail.replace(/[^\w .:/-]/g, "").slice(0, 120) : "";
   const reason = clean ? `${step}:${clean}` : step;

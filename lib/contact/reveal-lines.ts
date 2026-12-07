@@ -1,9 +1,9 @@
 // Coordonnees revelees au clic (ContactReveal), source unique (oct. 2026).
-// Anti-collecte : les valeurs sont stockees en morceaux et assemblees dans
-// le navigateur, apres le clic du visiteur ; aucune chaine complete
-// ("+352 ...", "...@...") n'est ecrite dans ce fichier ni dans le HTML
-// servi. Module pur, sans React : lu par le composant et par
-// pnpm test:security (section M).
+// Etape 1 (dec. 2026) : SERVEUR SEULEMENT. Les valeurs ne sont rendues que
+// par /api/contact-reveal, apres Turnstile ; un composant du navigateur n'en
+// importe que le type. Elles restent ecrites en morceaux : aucune chaine
+// complete ("+352 ...", "...@...") dans ce fichier ni dans le HTML servi.
+// Module pur, lu aussi par pnpm test:security (section M).
 //
 // Ordre affiche (decision de Julien, oct. 2026) :
 //   1. telephone de Julien Brebion

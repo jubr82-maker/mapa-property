@@ -23,6 +23,7 @@ import { RunPerformanceButton } from "@/components/admin/pilotage/RunPerformance
 import { RunBackupButton } from "@/components/admin/pilotage/RunBackupButton";
 import { loadEmailOutage, loadLastBackupSuccess } from "@/lib/email/outage-store";
 import { EmailOutageBanner } from "@/components/admin/email/EmailOutagePanel";
+import { TrackingSaltBanner } from "@/components/admin/TrackingSaltBanner";
 import { BackupFreshness } from "@/components/admin/email/BackupFreshness";
 import { TestEmailButton } from "@/components/admin/email/TestEmailButton";
 
@@ -84,6 +85,7 @@ export default async function SantePage() {
   return (
     <div className="space-y-12">
       <EmailOutageBanner state={emailOutage} />
+      <TrackingSaltBanner />
       <PageHeader eyebrow={t("eyebrow")} title={t("health_title")} intro={t("health_intro")} />
       {/* Sauvegarde de la nuit (etape 0) : lue dans cron_runs, pas dans l'e-mail. */}
       <BackupFreshness available={lastBackup.available} lastOk={lastBackup.lastOk} />

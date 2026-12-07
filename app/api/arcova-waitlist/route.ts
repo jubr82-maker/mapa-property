@@ -14,7 +14,7 @@ const str = (v: unknown): string | undefined =>
   typeof v === "string" && v.trim().length > 0 ? v.trim() : undefined;
 
 async function handlePost(req: Request) {
-  const limit = rateLimit(req, { windowMs: 60_000, max: 5, namespace: "arcova" });
+  const limit = await rateLimit(req, { windowMs: 60_000, max: 5, namespace: "arcova" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 
   const body = await readJsonBody<Record<string, unknown> & {

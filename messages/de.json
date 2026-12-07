@@ -2192,7 +2192,9 @@
     "passkey_phase_complete": "Sitzung wird geöffnet",
     "passkey_use_password": "Melden Sie sich mit E-Mail, Passwort und 6-stelligem Code an.",
     "passkey_no_session": "Die per Passkey geöffnete Sitzung wurde nicht an den Server übermittelt.",
-    "event_passkey_step": "Schritt der Passkey-Anmeldung"
+    "event_passkey_step": "Schritt der Passkey-Anmeldung",
+    "salt_title": "Die Zählung der Aufrufe ist gestoppt: Die Variable TRACKING_IP_SALT fehlt",
+    "salt_text": "Kein Besuch wird gezählt, solange diese Variable fehlt. Fügen Sie sie in Vercel hinzu (Settings, Environment Variables) und stellen Sie die Website neu online. Formulare und Sicherheitsgrenzen funktionieren weiter."
   },
   "admin_notices": {
     "workflow_partial_title": "Nachverfolgung nicht verfügbar",

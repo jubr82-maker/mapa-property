@@ -733,7 +733,7 @@ section = "M. Fiche de bien et coordonnees";
   check("revelation : second numero present, sans nom", lines[2]?.kind === "phone" && lines[2].display === "+352 691 113 018" && lines[2].href === "tel:+352691113018" && lines[2].ariaKey === "aria_call_secondary");
   check("revelation : site@mapagroup.org sous le second numero, comme l'e-mail de Julien", lines.length === 4 && lines[3]?.kind === "email" && lines[3].display === `site${at}mapagroup.org` && lines[3].href === `mailto:site${at}mapagroup.org` && lines[1].kind === "email");
   check("revelation : aucune adresse admin, Julien en premier", lines[0].display === "+352 691 620 127" && lines[1].display === `j.brebion${at}mapagroup.org` && !lines.some((l) => /^admin/.test(l.display)));
-  check("revelation : chaque ligne affichee par ContactReveal apres le clic", /\{revealLines\(\)\.map\(\(line\) => \(\s*<ContactLine/.test(reveal) && /icon=\{line\.kind === "phone" \? <PhoneIcon \/> : <MailIcon \/>\}/.test(reveal) && /!revealed \?/.test(reveal));
+  check("revelation : chaque ligne affichee par ContactReveal apres le clic", /\{lines\.map\(\(line\) => \(\s*<ContactLine/.test(reveal) && /import type \{ RevealLine \}/.test(reveal) && /icon=\{line\.kind === "phone" \? <PhoneIcon \/> : <MailIcon \/>\}/.test(reveal) && /!revealed \?/.test(reveal));
   const ariaOk = (["fr", "en", "de"] as const).every((l) => {
     const c = JSON.parse(read(`messages/${l}.json`)).contact as Record<string, string>;
     return ["aria_call_julien", "aria_email_julien", "aria_call_secondary", "aria_email_secondary"].every((k) => typeof c[k] === "string" && c[k].length > 0) && !/fr[eé]d[eé]ric|mannis/i.test(c.aria_call_secondary + c.aria_email_secondary);
@@ -795,7 +795,7 @@ section = "N. Cartes, visionneuse, Passkey, region";
   check("Passkey : ceremonie annulee au delai depasse", /abort\.abort\(\)/.test(startBody));
   const pka = read("app/admin/passkey-actions.ts");
   check("Passkey : debut et reussite des etapes journalises", /reason: "turnstile:start"/.test(pka) && /turnstile:ok/.test(pka) && /reason: "complete:start"/.test(pka) && /complete:\$\{level\}/.test(pka));
-  check("Passkey : etapes du navigateur acceptees seulement pendant une tentative", /if \(!\(await attemptIsOpen\(\)\)\) return/.test(pka) && /rateLimit\(/.test(pka));
+  check("Passkey : etapes du navigateur acceptees seulement pendant une tentative", /if \(!\(await attemptIsOpen\(\)\)\) return/.test(pka) && /await hitLimit\(/.test(pka));
   check("Passkey : aal2 jamais fabrique, lu dans le jeton Supabase", /getAuthenticatorAssuranceLevel\(\)/.test(pka) && !/aal2:\s*true/.test(pka));
 }
 

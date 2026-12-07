@@ -28,7 +28,7 @@ const isEmail = (s: unknown): s is string =>
 const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 
 async function handlePost(req: Request) {
-  const limit = rateLimit(req, {
+  const limit = await rateLimit(req, {
     windowMs: 60_000,
     max: 5,
     namespace: "nda-request",

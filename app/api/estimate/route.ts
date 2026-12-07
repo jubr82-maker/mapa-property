@@ -6,10 +6,10 @@ import { withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { safeError } from "@/lib/security/safe-log";
 import { rateLimit } from "@/lib/rate-limit";
+import { visitorKey } from "@/lib/security/fingerprint";
 import { boundedJson, invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { clientIp } from "@/lib/turnstile";
 import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
-import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { estimateProperty, type EstimateInput, type EstimateResult } from "@/lib/estimate";
 import { fetchLatestInterestRates } from "@/lib/data";
@@ -399,11 +399,6 @@ function unrealisticResponse(reason: string, commune: string | undefined, mid: n
   return NextResponse.json({ error: "UNREALISTIC_ESTIMATE" }, { status: 422 });
 }
 
-function hashIp(ip: string): string {
-  const salt = process.env.TRACKING_IP_SALT ?? "mapa_default_salt_change_me_2026";
-  return createHash("sha256").update(ip + salt).digest("hex").slice(0, 32);
-}
-
 /**
  * Mapping EstimateInput (legacy, multi-pays) → EstimationInputs (nouveau moteur EVS LU).
  * Le moteur EVS est utilisé UNIQUEMENT pour country='LU'. Pour les autres pays,
@@ -518,7 +513,7 @@ async function handlePost(req: Request) {
   // Audit de securite (oct. 2026) : cette route ecrit en base et envoie un
   // e-mail a l'adresse saisie. Limite de debit (OWASP ASVS 11.1.4) et
   // anti-robots (Turnstile, exige si configure) contre l'abus et les couts.
-  const limit = rateLimit(req, { windowMs: 10 * 60_000, max: 10, namespace: "estimate" });
+  const limit = await rateLimit(req, { windowMs: 10 * 60_000, max: 10, namespace: "estimate" });
   if (!limit.ok) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
@@ -726,7 +721,7 @@ async function handlePost(req: Request) {
     req.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
     req.headers.get("x-real-ip") ??
     "0.0.0.0";
-  const ipHash = hashIp(ip);
+  const ipHash = visitorKey(ip) ?? undefined;
 
   // Tente le moteur EVS pour LU résidentiel.
   const evsInputs = mapToEvsInputs(

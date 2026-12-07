@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { supabaseService } from "@/lib/supabase-service";
+import { openLeads } from "@/lib/security/lead-crypto";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { LeadsTable } from "@/components/admin/LeadsTable";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
@@ -134,6 +135,9 @@ export default async function AdminLeadsPage({
       leads = (tryNew.data ?? []) as LeadRow[];
     }
   }
+
+  // Telephone et message dechiffres avant la recherche (lignes en clair inchangees).
+  leads = openLeads(leads);
 
   // Compteurs par statut workflow (sans filtres q/type)
   const counts: Record<string, number> = { all: leads.length };
