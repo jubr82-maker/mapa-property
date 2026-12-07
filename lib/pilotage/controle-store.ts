@@ -19,7 +19,7 @@ export type RunRow = {
   summary: Record<string, unknown> | null;
   detail: string | null;
 };
-export type ResultRow = { url: string; check_key: CheckKey; category: string; explanation: string; details: Record<string, unknown>; run_id: number };
+export type ResultRow = { url: string; check_key: CheckKey; category: string; explanation: string; details: Record<string, unknown>; run_id: number; created_at?: string };
 
 const LOCK_NAME = "controle";
 /** Un passage interrompu depuis plus longtemps est abandonne (la tache de nuit tourne toutes les 24 h). */
@@ -112,7 +112,7 @@ export async function loadRuns(kind: Kind, limit = 60): Promise<RunRow[]> {
 export async function loadResults(runId: number): Promise<ResultRow[]> {
   const out: ResultRow[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabaseService().from("controle_results").select("run_id,url,check_key,category,explanation,details").eq("run_id", runId).order("id").range(from, from + 999);
+    const { data, error } = await supabaseService().from("controle_results").select("run_id,url,check_key,category,explanation,details,created_at").eq("run_id", runId).order("id").range(from, from + 999);
     if (error || !data?.length) break;
     out.push(...(data as ResultRow[]));
     if (data.length < 1000) break;

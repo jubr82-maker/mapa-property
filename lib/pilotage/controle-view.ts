@@ -1,12 +1,13 @@
 // Page admin "Controle Google" (nov. 2026) : lecture seule des resultats
 // enregistres par les passages (aucun appel a Google a l'ouverture).
-import { CATEGORIES, sortForSubmission, type Category, type CheckKey } from "@/lib/pilotage/controle-core";
+import { CATEGORIES, type Category, type CheckKey } from "@/lib/pilotage/controle-core";
 import { controleDbReady, googleQuotaUsed, loadResults, loadRuns, lockHeld, type ResultRow, type RunRow } from "@/lib/pilotage/controle-store";
 import { googleConfigured, googleQuotaDay, type GoogleAnalytics } from "@/lib/pilotage/controle-google";
 import { loadDailyPositions, type DailyPositions } from "@/lib/pilotage/seo";
 import { luxDay } from "@/lib/pilotage/health";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { splitIndexRequests, type RequestedItem, type ToSubmitItem } from "@/lib/pilotage/index-requests";
+import { googleFactsOf } from "@/lib/pilotage/google-facts";
+import { planIndexRequests, type IndexPlan } from "@/lib/pilotage/index-requests";
 import { loadIndexRequests } from "@/lib/pilotage/index-requests-store";
 
 export type Group = { key: CheckKey; count: number; items: { url: string; explanation: string }[] };
@@ -22,12 +23,12 @@ export type ControleView =
       lastCheckAt: string | null;
       zones: Record<Category, Group[]>;
       counts: Record<Category, number>;
-      toSubmit: ToSubmitItem[];
-      /** Adresses deja demandees a Google, pas encore indexees. */
-      requested: RequestedItem[];
-      requestedToday: number;
+      /** Demandes d'indexation : liste du jour, suivi, compteur. */
+      requests: IndexPlan;
       /** Table des demandes (SQL 43) presente. */
       requestsReady: boolean;
+      /** Colonnes du suivi (SQL 46) presentes. */
+      trackingReady: boolean;
       indexHistory: { date: string; value: number }[];
       clicksHistory: { date: string; value: number }[];
       impressionsHistory: { date: string; value: number }[];
@@ -73,10 +74,13 @@ export async function loadControleView(supabase?: SupabaseClient): Promise<Contr
   const openRuns = [...siteRuns, ...googleRuns].filter((r) => r.state === "running" || r.state === "paused" || r.state === "quota");
   const rows = [...(lastSite ? await loadResults(lastSite.id) : []), ...(lastGoogle ? await loadResults(lastGoogle.id) : [])];
   const { zones, counts } = groupResults(rows);
-  const pending = sortForSubmission(rows.filter((r) => SUBMIT_KEYS.has(r.check_key)).map((r) => ({ url: r.url, key: r.check_key })));
-  const googleState = new Map((lastGoogle ? rows.filter((r) => r.run_id === lastGoogle.id) : []).map((r) => [r.url, r.check_key] as const));
-  const memo = supabase ? await loadIndexRequests(supabase) : { ready: false, requests: [] };
-  const { toSubmit, requested, requestedToday } = splitIndexRequests(pending, googleState, memo.requests, luxDay(new Date()));
+  // Dernier etat connu de chaque adresse : le controle termine, puis les
+  // adresses deja revues par un controle Google en cours (plus recentes).
+  const openGoogle = openRuns.find((r) => r.kind === "google" && r.id > (lastGoogle?.id ?? 0));
+  const facts = googleFactsOf([...(lastGoogle ? rows.filter((r) => r.run_id === lastGoogle.id) : []), ...(openGoogle ? await loadResults(openGoogle.id) : [])]);
+  const pending = [...facts].filter(([, f]) => SUBMIT_KEYS.has(f.key)).map(([url, f]) => ({ url, key: f.key }));
+  const memo = supabase ? await loadIndexRequests(supabase) : { ready: false, tracking: false, requests: [] };
+  const requests = planIndexRequests(pending, facts, memo.requests, luxDay(new Date()));
   const doneGoogle = googleRuns.filter((r) => r.state === "done").reverse();
   const perDay = <T,>(runs: RunRow[], pick: (r: RunRow) => T | null) => {
     const m = new Map<string, T>();
@@ -98,10 +102,9 @@ export async function loadControleView(supabase?: SupabaseClient): Promise<Contr
     lastCheckAt,
     zones,
     counts,
-    toSubmit,
-    requested,
-    requestedToday,
+    requests,
     requestsReady: memo.ready,
+    trackingReady: memo.tracking,
     indexHistory: perDay(doneGoogle, (r) => (typeof r.summary?.indexed === "number" ? (r.summary.indexed as number) : null)),
     clicksHistory: perDay(doneGoogle, (r) => analyticsOf(r)?.totals.clicks ?? null),
     impressionsHistory: perDay(doneGoogle, (r) => analyticsOf(r)?.totals.impressions ?? null),

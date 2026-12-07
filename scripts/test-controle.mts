@@ -289,12 +289,12 @@ await test("bouton Search Console : accueil de la propriete, copie de l'adresse,
   assert.equal(await copyText(url, { clipboard: { writeText: async () => Promise.reject(new Error("NotAllowed")) }, legacyCopy: () => false }), false, "refus : adresse affichee a la main");
   assert.equal(await copyText(url, { clipboard: null, legacyCopy: () => { throw new Error("x"); } }), false);
   // Plus aucune construction de l'ancienne adresse inspect?...&id= dans le code, l'e-mail ou les messages.
-  const files = ["lib/pilotage/config.ts", "lib/pilotage/controle-view.ts", "lib/pilotage/controle-run.ts", "app/admin/controle-google/page.tsx", "components/admin/pilotage/CopyOpenSearchConsole.tsx", "messages/fr.json", "messages/en.json", "messages/de.json"];
+  const files = ["lib/pilotage/config.ts", "lib/pilotage/controle-view.ts", "lib/pilotage/controle-run.ts", "app/admin/controle-google/page.tsx", "components/admin/pilotage/RequestIndexButton.tsx", "messages/fr.json", "messages/en.json", "messages/de.json"];
   for (const f of files) assert.equal(/search-console\/inspect/.test(readFileSync(join(root, f), "utf8")), false, f);
   const fr = JSON.parse(readFileSync(join(root, "messages", "fr.json"), "utf8")) as Record<string, Record<string, string>>;
-  assert.equal(fr.admin_controle.submit_button, "Copier et ouvrir Search Console");
+  assert.equal(fr.admin_controle.submit_button, "Demander à Google");
   assert.equal(fr.admin_controle.submit_copied, "Adresse copiée : collez-la dans la barre du haut de Search Console");
-  const page = readFileSync(join(root, "components/admin/pilotage/CopyOpenSearchConsole.tsx"), "utf8");
+  const page = readFileSync(join(root, "components/admin/pilotage/RequestIndexButton.tsx"), "utf8");
   assert.match(page, /href=\{SEARCH_CONSOLE_HOME\}/);
   assert.match(page, /target="_blank"/);
 });

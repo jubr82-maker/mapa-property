@@ -92,67 +92,7 @@ function fakeDb(tables: Record<string, Row[]>, opts: { missing?: string[]; failO
 }
 
 // ================================================================ ETAPE 1
-const ir = await import("../lib/pilotage/index-requests");
-const irs = await import("../lib/pilotage/index-requests-store");
-const U = (p: string) => `https://mapaproperty.lu/fr/${p}`;
-const pending = [
-  { url: U("a"), key: "g_pending_discovered" as const },
-  { url: U("b"), key: "g_pending_crawled" as const },
-];
-
-await test("indexation : cochee, la ligne quitte « A soumettre » et passe dans « Deja demandees »", async () => {
-  const db = fakeDb({ index_requests: [] });
-  assert.equal(await irs.setIndexRequest(db, U("a"), true, "2026-11-18"), "ok");
-  const { requests } = await irs.loadIndexRequests(db);
-  const s = ir.splitIndexRequests(pending, new Map(pending.map((p) => [p.url, p.key])), requests, "2026-11-18");
-  assert.deepEqual(s.toSubmit.map((x) => x.url), [U("b")]);
-  assert.deepEqual(s.requested.map((x) => [x.url, x.requestedOn]), [[U("a"), "2026-11-18"]]);
-  assert.equal(s.requestedToday, 1);
-});
-
-await test("indexation : decochee, la ligne revient dans « A soumettre »", async () => {
-  const db = fakeDb({ index_requests: [{ url: U("a"), requested_on: "2026-11-18" }] });
-  assert.equal(await irs.setIndexRequest(db, U("a"), false, "2026-11-18"), "ok");
-  const { requests } = await irs.loadIndexRequests(db);
-  const s = ir.splitIndexRequests(pending, new Map(), requests, "2026-11-18");
-  assert.deepEqual(s.toSubmit.map((x) => x.url), [U("a"), U("b")]);
-  assert.equal(s.requested.length, 0);
-  assert.equal(s.requestedToday, 0);
-});
-
-await test("indexation : indexee ensuite, elle disparait de partout", () => {
-  const stillPending = pending.filter((p) => p.url !== U("a"));
-  const s = ir.splitIndexRequests(stillPending, new Map([[U("a"), "g_indexed" as const]]), [{ url: U("a"), requestedOn: "2026-11-18" }], "2026-11-20");
-  assert.ok(!s.toSubmit.some((x) => x.url === U("a")));
-  assert.ok(!s.requested.some((x) => x.url === U("a")));
-});
-
-await test("indexation : non indexee, reste « Deja demandees » 13 jours, revient apres 14 jours avec la date", () => {
-  const req = [{ url: U("a"), requestedOn: "2026-11-18" }];
-  const d13 = ir.splitIndexRequests(pending, new Map(), req, "2026-12-01");
-  assert.ok(d13.requested.some((x) => x.url === U("a")));
-  assert.ok(!d13.toSubmit.some((x) => x.url === U("a")));
-  const d14 = ir.splitIndexRequests(pending, new Map(), req, "2026-12-02");
-  const back = d14.toSubmit.find((x) => x.url === U("a"));
-  assert.equal(back?.requestedOn, "2026-11-18");
-  assert.ok(!d14.requested.some((x) => x.url === U("a")));
-  assert.equal(d14.requestedToday, 0);
-});
-
-await test("indexation : sans SQL 43, rien ne plante (lecture vide, ecriture « pas prete »)", async () => {
-  const db = fakeDb({}, { missing: ["index_requests"] });
-  assert.deepEqual(await irs.loadIndexRequests(db), { ready: false, requests: [] });
-  assert.equal(await irs.setIndexRequest(db, U("a"), true, "2026-11-18"), "not_ready");
-});
-
-await test("indexation : compteur « environ 10 » affiche en fr, en, de", () => {
-  for (const l of ["fr", "en", "de"]) {
-    const m = JSON.parse(read(`messages/${l}.json`)).admin_controle;
-    for (const k of ["requested_label", "requested_today", "requested_title", "requested_pending", "requested_again"]) assert.ok(m[k], `${l}.${k}`);
-  }
-  assert.match(JSON.parse(read("messages/fr.json")).admin_controle.requested_today, /environ \{limit\} possibles par jour/);
-  assert.equal(ir.DAILY_REQUESTS_APPROX, 10);
-});
+// Demandes d'indexation : reprises et completees dans scripts/test-etape1b-indexation.mts.
 
 // ================================================================ ETAPE 2
 const plan = await import("../lib/admin/photo-save-plan");

@@ -8,6 +8,9 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS } from "@/lib/email/smtp";
 import { categoryOf, type CheckKey, type Finding } from "@/lib/pilotage/controle-core";
 import { CONTROLE_LOCK_SECONDS } from "@/lib/pilotage/config";
+import { googleFactsOf } from "@/lib/pilotage/google-facts";
+import { syncIndexTracking } from "@/lib/pilotage/index-requests-store";
+import { supabaseService } from "@/lib/supabase-service";
 import { controleBase, newSiteCursor, stepSite, type SiteCursor } from "@/lib/pilotage/controle-site";
 import { GOOGLE_DAILY_STOP, googleConfigured, googleQuotaDay, newGoogleCursor, stepGoogle, type GoogleCursor } from "@/lib/pilotage/controle-google";
 import {
@@ -109,6 +112,8 @@ export async function runControle(kind: Kind, opts: { trigger: string; budgetMs:
     const counters = { findings, aCorriger, done: progress.done, total: progress.total };
     if (done) {
       await saveRun(runId, { state: "done", finished_at: new Date().toISOString(), counters, cursor: null, summary, detail: "ok" });
+      // Suivi des demandes d'indexation : Google est-il repasse, page indexee ?
+      if (kind === "google") await syncIndexTracking(supabaseService(), googleFactsOf(await loadResults(runId))).catch(() => 0);
       await notifyIfNeeded(kind, runId).catch(() => undefined);
       return { ok: true, detail: "done", runId, progress };
     }

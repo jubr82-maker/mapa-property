@@ -268,15 +268,23 @@ export function googleStatusKey(s: IndexStatus): CheckKey {
 
 export const isIndexedKey = (k: CheckKey) => k === "g_indexed" || k === "g_canonical_other";
 
-/** Pages a soumettre : importance (0 = la plus haute) d'un chemin. */
+/**
+ * Pages a soumettre : importance (0 = la plus haute) d'un chemin. Ordre choisi
+ * par Julien (7 decembre 2026) : accueil, services, agence, Luxembourg-Ville,
+ * qui sommes-nous, page auteur, autres villes, biens, articles, puis le reste.
+ */
 export function importanceOf(path: string): number {
   const p = path.replace(/^\/(fr|en|de)(?=\/|$)/, "") || "/";
-  const main = new Set(["/", "/biens", "/biens?transaction=sale", "/biens?transaction=rent", "/off-market", "/agence-immobiliere-luxembourg", "/qui-sommes-nous", "/contact", "/blog", "/recherches", "/faq"]);
-  if (main.has(p)) return 0;
+  if (p === "/") return 0;
   if (/^\/(services|mandats)(\/|$)/.test(p)) return 1;
-  if (/^\/villes\//.test(p)) return 2;
-  if (/^\/biens\//.test(p)) return 3;
-  return 4;
+  if (p === "/agence-immobiliere-luxembourg") return 2;
+  if (p === "/villes/luxembourg-ville") return 3;
+  if (p === "/qui-sommes-nous") return 4;
+  if (/^\/auteur\//.test(p)) return 5;
+  if (/^\/villes\//.test(p)) return 6;
+  if (/^\/(biens|off-market)(\/|\?|$)/.test(p)) return 7;
+  if (/^\/blog(\/|$)/.test(p)) return 8;
+  return 9;
 }
 
 export function sortForSubmission<T extends { url: string }>(rows: T[]): T[] {

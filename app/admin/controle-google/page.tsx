@@ -10,9 +10,9 @@ import { CATEGORIES, pathOf, type Category } from "@/lib/pilotage/controle-core"
 import { LineChart } from "@/components/admin/analytics/LineChart";
 import { PageHeader } from "@/components/admin/pilotage/ui";
 import { RunControleButton } from "@/components/admin/pilotage/RunControleButton";
-import { CopyOpenSearchConsole } from "@/components/admin/pilotage/CopyOpenSearchConsole";
+import { RequestIndexButton } from "@/components/admin/pilotage/RequestIndexButton";
 import { IndexRequestedCheckbox } from "@/components/admin/pilotage/IndexRequestedCheckbox";
-import { DAILY_REQUESTS_APPROX } from "@/lib/pilotage/index-requests";
+import { IndexTracking } from "@/components/admin/pilotage/IndexTracking";
 
 export const dynamic = "force-dynamic";
 // Un clic sur "Lancer le controle" avance le passage pendant 45 s au plus.
@@ -76,6 +76,7 @@ export default async function ControleGooglePage() {
   }
 
   const issues = v.counts.a_corriger;
+  const plan = v.requests;
   return (
     <div className="space-y-10">
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro")} />
@@ -98,56 +99,43 @@ export default async function ControleGooglePage() {
         {v.running ? <p className="text-sm text-ink-mid">{t("result_busy")}</p> : null}
       </section>
 
-      {CATEGORIES.map((c) => (
-        <Zone key={c} category={c} groups={v.zones[c]} count={v.counts[c]} t={t} />
-      ))}
-
-      {/* A soumettre a Google */}
+      {/* A soumettre aujourd'hui, puis suivi des demandes */}
       <section id="soumettre" className="scroll-mt-6 border-t border-ink/15 pt-8">
         <h2 className="font-display text-2xl font-bold text-ink">{t("submit_title")}</h2>
         <p className="mt-1 max-w-3xl text-sm text-ink-mid">{t("submit_intro")}</p>
-        <p className="mt-3 text-sm text-ink" data-requested-today>
-          {t("requested_today", { count: v.requestedToday, limit: DAILY_REQUESTS_APPROX })}
-        </p>
-        {!v.requestsReady ? <p className="mt-1 text-xs text-ink-soft">{t("requested_not_ready")}</p> : null}
-        {v.toSubmit.length === 0 ? (
-          <p className="mt-4 text-sm text-ink-soft">{t("submit_empty")}</p>
+        <div data-requested-today className={`mt-4 rounded-xl p-4 ${plan.limitReached ? "border-2 border-red-600 bg-red-600/10" : "bg-gold text-bg-contrast"}`}>
+          <p className={`break-words font-display text-xl font-bold ${plan.limitReached ? "text-red-800" : ""}`}>{t("requested_today", { count: plan.requestedToday, left: plan.remaining })}</p>
+          {plan.limitReached ? <p className="mt-1 break-words text-sm font-semibold text-red-800">{t("requested_limit")}</p> : null}
+        </div>
+        {!v.requestsReady ? (
+          <p className="mt-2 text-sm font-semibold text-red-700">{t("requested_not_ready")}</p>
+        ) : !v.trackingReady ? (
+          <p className="mt-2 text-sm font-semibold text-red-700">{t("tracking_not_ready")}</p>
+        ) : null}
+        {plan.toSubmit.length === 0 ? (
+          <p className="mt-4 text-sm text-ink-mid">{t("submit_empty")}</p>
         ) : (
           <ol className="mt-4 divide-y divide-ink/10" data-to-submit>
-            {v.toSubmit.map((s) => (
+            {plan.toSubmit.map((s) => (
               <li key={s.url} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <p className="break-all font-mono text-xs text-ink">{s.url}</p>
-                  <p className="text-xs text-ink-soft">
-                    {t(`label_${s.key}`)}
-                    {s.requestedOn ? <span className="text-ink-mid">{`, ${t("requested_again", { date: formatDateOnly(s.requestedOn) })}`}</span> : null}
-                  </p>
-                  <IndexRequestedCheckbox url={s.url} checked={false} disabled={!v.requestsReady} />
+                  <p className="text-xs text-ink-mid">{t(`label_${s.key}`)}</p>
+                  {s.requestedOn ? <p className="text-sm font-semibold text-gold-text">{`${t("attempt_next", { n: s.attempt })}, ${t("requested_again", { date: formatDateOnly(s.requestedOn) })}`}</p> : null}
+                  <IndexRequestedCheckbox url={s.url} checked={false} disabled={!v.requestsReady || plan.limitReached} />
                 </div>
-                <CopyOpenSearchConsole url={s.url} />
+                <RequestIndexButton url={s.url} limitReached={plan.limitReached} />
               </li>
             ))}
           </ol>
         )}
-        {v.requested.length > 0 ? (
-          <details className="mt-6 border-t border-ink/10 pt-3" data-already-requested>
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4">
-              <span className="font-medium text-ink">{t("requested_title")}</span>
-              <span className="shrink-0 font-mono text-xs text-ink-soft">{v.requested.length}</span>
-            </summary>
-            <ul className="mt-2 divide-y divide-ink/10">
-              {v.requested.map((r) => (
-                <li key={r.url} className="min-w-0 py-3">
-                  <p className="break-all font-mono text-xs text-ink">{r.url}</p>
-                  <p className="text-xs text-ink-mid">{t("requested_pending", { date: formatDateOnly(r.requestedOn) })}</p>
-                  <p className="text-xs text-ink-soft">{t("requested_state", { state: r.key ? t(`label_${r.key}`) : t("requested_state_unknown") })}</p>
-                  <IndexRequestedCheckbox url={r.url} checked />
-                </li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
+        {plan.later > 0 ? <p className="mt-2 text-sm text-ink-mid">{t("submit_later", { count: plan.later })}</p> : null}
+        <IndexTracking tracked={plan.tracked} />
       </section>
+
+      {CATEGORIES.map((c) => (
+        <Zone key={c} category={c} groups={v.zones[c]} count={v.counts[c]} t={t} />
+      ))}
 
       {/* Evolution */}
       <section className="border-t border-ink/15 pt-8">
