@@ -182,6 +182,22 @@ await test("cookie d'activite : envoye aussi aux routes /api/admin", async () =>
   const c = session.cookies.get(ADMIN_ACTIVITY_COOKIE);
   assert.deepEqual([c?.options?.path, c?.options?.httpOnly, c?.options?.secure], ["/", true, true]);
 });
+await test("nouveau mot de passe sans l'ancien : seulement apres le lien recu par e-mail, une fois, pour ce compte", async () => {
+  const { openRecovery, RECOVERY_COOKIE } = await import("../lib/admin/recovery");
+  const pw = "Mot-de-passe-de-test-2026!";
+  const reset = async () => (await auth.resetPasswordAction({ next: pw, confirm: pw })) as { ok: boolean; error?: string };
+  fresh();
+  as("admin");
+  assert.equal((await reset()).error, "invalid_link", "admin reste ouvert, aucun lien");
+  session.cookies.set(RECOVERY_COOKIE, { value: `${Date.now()}.00000000000000000000000000000000` });
+  assert.equal((await reset()).error, "invalid_link", "preuve inventee");
+  await openRecovery("un-autre-compte");
+  assert.equal((await reset()).error, "invalid_link", "preuve d'un autre compte");
+  assert.ok(!session.auth.includes("updateUser"));
+  await openRecovery(ADMIN.id);
+  assert.equal((await reset()).ok, true);
+  assert.equal((await reset()).error, "invalid_link", "preuve deja utilisee");
+});
 await test("compte inconnu : l'adresse saisie n'est pas gardee dans la liste", async () => {
   fresh();
   await auth.loginAction({ email: "inconnu@test.invalid", password: "faux", captchaToken: "x" });

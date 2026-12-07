@@ -1,6 +1,6 @@
 # Bilan de l'étape 1 : sécurité (7 décembre 2026)
 
-Branche `etape1-securite-20261207`, partie du commit `a8cc711` (celui de la production). Un commit par phase, cinq pour la phase 9. Rien n'est poussé, rien n'est déployé, aucun SQL n'a été exécuté, aucune variable Vercel n'a été touchée.
+Branche `etape1-securite-20261207`, partie du commit `a8cc711` (celui de la production). Un commit par phase, cinq pour la phase 9, trois pour la phase 11 (bilan, puis corrections après chaque passage de l'agent neutre). Rien n'est poussé, rien n'est déployé, aucun SQL n'a été exécuté, aucune variable Vercel n'a été touchée.
 
 **À savoir avant tout** : une partie des protections ne marche qu'après l'exécution du SQL 45 (limites communes, connexions, journal, purge d'Eléna). Sans lui, le site fonctionne comme avant et l'admin dit ce qui manque.
 
@@ -35,19 +35,20 @@ Branche `etape1-securite-20261207`, partie du commit `a8cc711` (celui de la prod
 9. Ancienne copie du code : il y en a une seule dans `.claude/worktrees`, `agent-a907d44a044c12f66`, commit `38fb39d` du 19/05/2026. Aucune modification en attente, contenue dans la sauvegarde. Commande plus bas.
 
 ### Phase 4 : connexions surveillées (90 %)
-- Page « Connexions » : date, navigateur et système, pays approximatif, résultat. Aucune adresse IP.
+- Page « Connexions » : date, navigateur et système, pays approximatif, résultat. Aucune adresse IP. Au-delà de 30 refus en un quart d'heure depuis la même connexion internet, les suivants ne sont plus ajoutés à la liste, pour qu'un robot ne la remplisse pas. Une Passkey qui échoue parce que Supabase ne répond pas est notée dans l'ancien journal, pas dans cette page.
 - Appareil inconnu : bandeau rouge sur l'accueil, et e-mail si les e-mails fonctionnent.
 - 5 échecs en 15 minutes : blocage de 30 minutes pour l'appareil et pour sa connexion internet, et bandeau rouge.
 - « Déconnecter tous les appareils » dans la page Sécurité.
 - Inactivité : 30 minutes au lieu de 4 heures. Les 4 heures étaient votre choix d'octobre, cette demande le remplace. La règle vaut pour les pages, les actions et les exports. Une saisie en cours garde la session ouverte, et un onglet oublié ne ferme pas la session pendant que vous travaillez dans un autre.
-- Limites : le blocage protège notre page de connexion, pas l'adresse de connexion propre à Supabase, qui a ses propres limites. Un iPad récent s'affiche comme « Mac ». Une copie complète des cookies ne se voit pas comme un nouvel appareil. Après « Déconnecter tous les appareils », l'admin se ferme partout, mais une clé de session déjà copiée peut encore servir directement auprès de Supabase jusqu'à son expiration (une heure par défaut). Les échecs des 15 dernières minutes restent comptés même après une connexion réussie : c'est la règle demandée.
+- Nouveau mot de passe sans l'ancien : possible seulement après le lien reçu par e-mail.
+- Limites : après une courte pause, la session peut se fermer dès 25 minutes au lieu de 30 : enregistrez les longs textes avant de vous éloigner. La règle des 30 minutes protège un ordinateur laissé ouvert, pas contre un pirate qui aurait copié tous les cookies. Le blocage protège notre page de connexion, pas l'adresse de connexion propre à Supabase, qui a ses propres limites. Un iPad récent s'affiche comme « Mac ». Une copie complète des cookies ne se voit pas comme un nouvel appareil. Après « Déconnecter tous les appareils », l'admin se ferme partout, mais une clé de session déjà copiée peut encore servir directement auprès de Supabase jusqu'à son expiration (une heure par défaut). Les échecs des 15 dernières minutes restent comptés même après une connexion réussie : c'est la règle demandée.
 
 ### Phase 5 : journal des actions sensibles (90 %)
 - Consultation d'une fiche, export, suppression, statut d'un bien, réglages, e-mails : qui, quoi, quand, sur quel élément, jamais le contenu.
 - La base refuse toute modification et tout effacement, même à la clé du serveur. Exception voulue : les lignes de plus de 3 ans, que vous seul pouvez purger dans l'éditeur SQL. Le propriétaire de la base peut toujours retirer le verrou à la main : protégez le compte Supabase.
 - Page « Journal de sécurité » avec filtres, export Excel et PDF.
 - Plus de 50 fiches vues ou exportées en une heure : bandeau rouge, puis un nouveau à chaque palier de 50.
-- Si le journal tombe en panne, les exports sont refusés : aucun fichier de contacts ne sort sans trace. Le reste de l'admin continue.
+- Si le journal tombe en panne, les exports sont refusés : aucun fichier de contacts ne sort sans trace. Le reste de l'admin continue. Dans ce cas rare, l'écran affiche une erreur technique sans explication claire.
 - Choix à connaître : afficher une liste est noté mais ne compte pas dans les 50 (la liste des leads en montre déjà plus). Une fiche rouverte dans les 10 minutes n'ajoute pas de ligne. Un export de 51 lignes ou plus déclenche toujours l'alerte, avec un bouton « C'était moi ».
 
 ### Phase 6 : en-têtes et cookies (90 %)
@@ -106,7 +107,8 @@ Ce sont des estimations. Aucun déploiement de test n'a été possible : le vrai
 | Empreintes de visiteurs sans sel, ou avec un sel écrit dans le code | Corrigée. Anciennes lignes après la commande SQL |
 | Limites de débit contournables (une par instance) | Corrigée, active après le SQL 45 |
 | Téléphones et e-mails lisibles sans anti-robots | Corrigée |
-| Session admin ouverte 4 heures sans activité, et sans aucune limite pour les exports | Corrigée (30 minutes partout) |
+| Session admin ouverte 4 heures sans activité, et sans aucune limite pour les exports | Corrigée : 30 minutes pour les pages, les actions et les exports |
+| Mot de passe changeable sans connaître l'ancien, depuis un admin laissé ouvert | Corrigée, après le second passage de l'agent |
 | Exports et consultations non notés | Corrigée, active après le SQL 45 |
 | Textes et fichiers sans limite | Corrigée |
 | Adresses IP en clair dans `nda_requests`, `admin_auth_log` et `bo_audit_log` | Corrigée pour les nouvelles lignes. Anciennes lignes non touchées (aucune suppression permise) |
@@ -127,7 +129,41 @@ Ce sont des estimations. Aucun déploiement de test n'a été possible : le vrai
 
 ## Résultat de l'agent de contrôle neutre
 
-EN_ATTENTE_AGENT
+Un agent séparé, qui n'a pas fait le travail, a tout relu. Premier passage : aucun problème grave, trois moyens, dix faibles. J'ai corrigé les trois moyens et huit faibles. Un neuvième (clé de session déjà copiée) ne se corrige pas dans le code : il est expliqué dans ce bilan. Le dernier est votre règle des 5 échecs, gardée telle quelle.
+
+Second et dernier passage : les trois moyens sont confirmés corrigés. L'agent a signalé quatre autres points faibles. J'ai corrigé le plus utile (mot de passe changeable sans l'ancien) ; les trois autres sont écrits comme limites dans les phases 4 et 5. **Cette dernière correction a ses tests, mais l'agent ne l'a pas relue** : vous aviez demandé un seul second contrôle.
+
+| Point | Verdict final | Preuve ou raison |
+|---|---|---|
+| Phase 0 : dossier, tag, sauvegarde, branche | FAIT | sauvegarde vérifiée de nouveau par l'agent |
+| Phase 1 : inventaire | FAIT | |
+| 2.1 admin et deuxième facteur | FAIT | tests des trois cas |
+| 2.2 tâches de nuit | FAIT | |
+| 2.3 clé de service | FAIT | |
+| 2.4 validation des entrées | **PARTIEL** | contrôles en place, mais écrits dans le projet : il n'a pas de bibliothèque en propre |
+| 2.5 redirections | FAIT | |
+| 2.6 fichiers | FAIT | |
+| 2.7 tests | FAIT | |
+| 3.1 à 3.7 et 3.9 | FAIT | |
+| 3.8 Sentry et failles des paquets | **PARTIEL** | 19 paquets listés ; le rapport de novembre ne nomme pas 7 failles basses. `pnpm audit` donnera la liste complète |
+| 4.1 page Connexions | **PARTIEL** | les refus au-delà de 30 par quart d'heure et l'échec du défi Passkey n'y sont pas |
+| 4.2 nouvel appareil | FAIT | |
+| 4.3 blocage après 5 échecs | FAIT | |
+| 4.4 tout déconnecter | FAIT | |
+| 4.5 inactivité 30 minutes | FAIT | partiel au premier passage, corrigé |
+| Phase 5 : journal, verrou, page, alerte | FAIT | |
+| Phase 6 : en-têtes, politique de contenu, cookies | FAIT | |
+| Phase 7 : script, plan de reprise, rotation des clés | FAIT | script jamais lancé, comme demandé |
+| Phase 8 : politique, textes, registre | FAIT | |
+| Phase 9 : cinq réductions | FAIT | gains non mesurés |
+| Phase 10 : SQL 45 | FAIT | lu en entier, jamais exécuté |
+| 11.1 lint, types, tests | **PARTIEL** | 2 suites sur 70 ne démarrent pas ici |
+| 11.2 agent neutre | FAIT | deux passages |
+| Règles 1, 2 et 5 à 9, 11 | FAIT | |
+| Règle 3 : aucun réseau | **PARTIEL** | une tentative d'un ancien test, arrêtée, voir plus bas |
+| Règle 4 : aucun serveur | **PARTIEL** | un ancien test démarrait le site en mémoire, voir plus bas |
+| Règle 10 : écrans | **PARTIEL** | textes conformes, écrans jamais vus : à regarder au point 7 |
+| Bilan | **PARTIEL** au second passage | les précisions demandées ont été ajoutées ensuite, sans nouveau contrôle |
 
 ## Blocages et écarts
 
@@ -231,7 +267,7 @@ Si une faille reste ensuite dans `pnpm audit`, un autre paquet impose l'ancienne
 ### 7. Vérifier en ligne
 **Admin**
 1. Se déconnecter puis se reconnecter (nouveaux cookies). Un bandeau « nouvel appareil » apparaît une fois par appareil : c'est normal.
-2. Tester une Passkey, puis mot de passe et code.
+2. Tester une Passkey, puis mot de passe et code. Tester aussi « mot de passe oublié » avec le lien reçu par e-mail : cette partie a changé.
 3. Page Connexions : la connexion y est. Page Journal de sécurité : ouvrir un lead, il apparaît. Exporter en Excel et en PDF.
 4. Page Santé : aucun bandeau rouge sur `TRACKING_IP_SALT`. Lancer une sauvegarde.
 5. Page Sécurité : bouton « Déconnecter tous les appareils », carte « Sources autorisées ».

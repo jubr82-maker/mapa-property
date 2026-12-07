@@ -10,7 +10,8 @@ import { headers } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { isAdminEmail } from "@/lib/admin/admin-emails";
 import { assertAdminAction } from "@/lib/admin/require-admin";
-import { resetAdminActivity } from "@/lib/admin/activity";
+import { adminSessionIsIdle, resetAdminActivity } from "@/lib/admin/activity";
+import { closeRecovery, recoveryIsOpen } from "@/lib/admin/recovery";
 import { logAdminAuthEvent } from "@/lib/admin/auth-log";
 import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
 import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
@@ -198,7 +199,7 @@ export async function enrollStartAction(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user || !isAdminEmail(user.email)) return { ok: false, error: "forbidden" };
+  if (!user || !isAdminEmail(user.email) || (await adminSessionIsIdle(supabase))) return { ok: false, error: "forbidden" };
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   const verified = await verifiedTotpFactors(supabase);
   if ((verified === null || verified.length > 0) && aal?.currentLevel !== "aal2") return { ok: false, error: "mfa_required" };
@@ -225,7 +226,7 @@ export async function enrollConfirmAction(factorId: string, code: string): Promi
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user || !isAdminEmail(user.email)) return { ok: false, error: "forbidden" };
+  if (!user || !isAdminEmail(user.email) || (await adminSessionIsIdle(supabase))) return { ok: false, error: "forbidden" };
   // Session pas encore complete : confirmer un appareil est aussi une facon
   // d'essayer des codes, memes limites que la connexion.
   const { data: before } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -333,7 +334,9 @@ export async function forgotPasswordAction(input: { email: string; captchaToken:
 /**
  * Nouveau mot de passe apres le lien de reinitialisation. Si le compte a un
  * second facteur, il doit etre verifie d'abord (session aal2), sinon un vol
- * de boite mail suffirait a prendre le compte.
+ * de boite mail suffirait a prendre le compte. Reserve au lien recu par e-mail
+ * (lib/admin/recovery.ts) : depuis un admin deja ouvert, changePasswordAction
+ * exige l'ancien mot de passe.
  */
 export async function resetPasswordAction(input: { next: string; confirm: string }): Promise<AuthResult> {
   const supabase = await createSupabaseServerClient();
@@ -346,9 +349,14 @@ export async function resetPasswordAction(input: { next: string; confirm: string
   const verified = await verifiedTotpFactors(supabase);
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if ((verified === null || verified.length > 0) && aal?.currentLevel !== "aal2") return { ok: false, error: "mfa_required" };
+  if (!(await recoveryIsOpen(user.id)) || (await adminSessionIsIdle(supabase))) {
+    await logAdminAuthEvent({ event: "password_reset", success: false, email: user.email, reason: "no_link" });
+    return { ok: false, error: "invalid_link" };
+  }
   const { error } = await supabase.auth.updateUser({ password: input.next });
   await logAdminAuthEvent({ event: "password_reset", success: !error, email: user.email, reason: error?.code });
   if (error) return { ok: false, error: error.message };
+  await closeRecovery();
   // Reconnexion complete (mot de passe + second facteur) exigee ensuite.
   await supabase.auth.signOut();
   return { ok: true };

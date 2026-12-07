@@ -57,6 +57,7 @@ Ce qui est gardé d'un rapport : la règle et le nom du site bloqué. Jamais la 
 | `sb-...-auth-token` (session Supabase) | oui | **oui, nouveau** | lax | session de connexion |
 | `mapa_admin_presence` (remplace `mapa_admin_activity`) | oui | oui | lax | déconnexion après 30 minutes, pages et exports |
 | cookie d'appareil | oui | oui | lax | reconnaître un appareil connu |
+| `mapa_admin_recovery` | oui | oui | lax | preuve du lien de mot de passe oublié, une heure, une seule fois |
 | `mapa_passkey_attempt` | oui | oui | strict | tentative de connexion par empreinte, 5 minutes |
 
 **Ce qui était faible.** La session était lisible par le code de la page, parce que la connexion par empreinte ou Face ID se terminait dans le navigateur. Un script injecté aurait pu la copier.
