@@ -201,11 +201,18 @@ await test("nuit : controles dans le temps qui reste apres la sauvegarde, jamais
   assert.deepEqual(broken.records, ["controle_google:false:lock_error", "controle_site:true:done"], "l'erreur de l'un n'arrete pas l'autre");
 });
 
-await test("nuit : chaque controle passe en premier une nuit sur deux", async () => {
+await test("nuit : Google chaque nuit, le site une fois par semaine, un passage interrompu est fini d'abord", async () => {
   const { nightOrder } = await import("../lib/pilotage/night-controls");
-  const a = nightOrder(new Date("2026-12-08T01:00:00Z"));
-  const b = nightOrder(new Date("2026-12-09T01:00:00Z"));
-  assert.deepEqual([...a].reverse(), b);
+  const now = new Date("2026-12-15T01:00:00Z");
+  const run = (state: "done" | "paused" | "failed" | "running", daysAgo: number) => ({ state, started_at: new Date(now.getTime() - daysAgo * 86400_000).toISOString() });
+  const order = (...r: ReturnType<typeof run>[]) => nightOrder(now, async () => r);
+  assert.deepEqual(await order(run("done", 1), run("done", 8)), ["google"]);
+  assert.deepEqual(await order(run("done", 6)), ["google"]);
+  assert.deepEqual(await order(run("done", 6.99)), ["site", "google"], "une semaine, a quelques minutes pres");
+  assert.deepEqual(await order(run("paused", 1), run("done", 8)), ["site", "google"], "passage a finir");
+  assert.deepEqual(await order(run("failed", 1), run("done", 8)), ["site", "google"], "passage abandonne : refait");
+  assert.deepEqual(await order(), ["site", "google"], "premier passage");
+  assert.deepEqual(await nightOrder(now, async () => Promise.reject(new Error("base"))), ["site", "google"]);
 });
 
 await test("verrou : un seul controle a la fois, verrou expire repris", () => {

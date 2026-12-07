@@ -107,7 +107,7 @@ Aucune régression visible pour le visiteur : même contenu, même compteur de v
 
 ### À essayer d'abord sur un déploiement de test (non fait)
 
-1. **Contrôle du site une nuit sur deux, ou une fois par semaine** : c'est probablement la plus grosse part du calcul de nuit (jusqu'à 270 s qui font aussi travailler les pages). Décision de Julien : fréquence du contrôle.
+1. **Contrôle du site moins souvent**. Fait à l'étape 1 (une fois par semaine), voir plus bas.
 2. **Règle n° 8 de ce document** : 2 tâches de nuit au plus dans `vercel.json`. Fait à l'étape 1, voir plus bas.
 3. **`blog/[slug]` en ISR** : demande d'abord que `proxy.ts` refuse les adresses d'articles inconnues (sinon chaque 404 crée une entrée ISR).
 4. **`/biens` en page statique avec filtres côté navigateur** : la liste des biens publiés est petite ; les filtres pourraient s'appliquer dans le navigateur. Changement important de la page, à tester.
@@ -135,3 +135,11 @@ Un commit par réduction. Pour en annuler une seule : `git revert <commit>` (le 
 - **Gain estimé** : deux démarrages de fonction en moins par nuit (quelques secondes par nuit), et surtout une limite : les contrôles ne peuvent plus occuper que 270 secondes par nuit au lieu de 540. C'est du temps d'horloge, dont une petite partie seulement est du calcul compté.
 - **À vérifier** : dans Vercel, Settings, Cron Jobs, il reste 2 tâches. Le lendemain, Santé du site, journal des tâches : une ligne « backup » réussie, puis « controle_site » ou « controle_google ». Le détail « paused » avec un compteur est normal.
 - Les anciennes adresses `/api/cron/controle-site` et `/api/cron/controle-google` existent toujours en secours, protégées par `CRON_SECRET`.
+
+### 3. Contrôle du site une fois par semaine
+
+- **Avant** : chaque nuit, toutes les pages du site étaient relues. **Après** : une fois par semaine. Google est toujours interrogé chaque nuit, sauf la nuit du contrôle du site si le temps manque.
+- **Gain estimé** : 26 relectures de moins par mois. Chacune demande plusieurs centaines de pages au site et analyse leur contenu. Avec 30 à 60 secondes de calcul par relecture, cela fait **13 à 26 minutes par mois**. C'est la plus grosse réduction de la liste, et la moins sûre : le code ne dit pas combien de calcul une relecture consomme vraiment.
+- **Ce qu'on perd** : une page cassée est signalée en 7 jours au plus au lieu de 1. Après un changement important, lancer le contrôle à la main : admin, Contrôle Google, « Lancer le contrôle maintenant ».
+- **Réglage** : `CONTROLE_SITE_EVERY_DAYS` dans `lib/pilotage/config.ts` (1 = chaque nuit).
+- **À vérifier** : dans Santé du site, « controle_site » apparaît une nuit par semaine (deux nuits de suite si le passage a été coupé), « controle_google » les autres nuits.

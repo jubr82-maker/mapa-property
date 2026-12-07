@@ -5517,7 +5517,7 @@
   "admin_controle": {
     "eyebrow": "Pilotage",
     "title": "Contrôle Google",
-    "intro": "Chaque nuit, le site est relu page par page, puis Google est interrogé sur chaque adresse des sitemaps. Les constats sont rangés en trois zones.",
+    "intro": "Une fois par semaine, le site est relu page par page. Les autres nuits, Google est interrogé sur chaque adresse des sitemaps. Les constats sont rangés en trois zones. Après un changement important, lancez le contrôle avec le bouton.",
     "status_ok": "Tout va bien",
     "status_issues": "{count, plural, one {# point à corriger} other {# points à corriger}}",
     "last_check": "Dernier contrôle terminé : {date}",

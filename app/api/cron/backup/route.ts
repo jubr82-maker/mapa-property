@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   }
   const startedAt = Date.now();
   const result = await runBackupNow("nuit");
-  const controles = await runNightControls(startedAt, nightOrder(new Date(startedAt)));
+  const controles = await runNightControls(startedAt, await nightOrder(new Date(startedAt)));
   // Jamais le contenu ni la cle dans la reponse : resultat et taille.
   return NextResponse.json({ ok: result.ok, detail: result.detail, controles });
 }

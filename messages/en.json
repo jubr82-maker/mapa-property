@@ -5524,7 +5524,7 @@
   "admin_controle": {
     "eyebrow": "Monitoring",
     "title": "Google check",
-    "intro": "Every night the site is read page by page, then Google is asked about every sitemap address. Findings are sorted into three zones.",
+    "intro": "Once a week, the site is read again page by page. On the other nights, Google is asked about every sitemap address. Findings are sorted into three zones. After an important change, start the check with the button.",
     "status_ok": "All good",
     "status_issues": "{count, plural, one {# issue to fix} other {# issues to fix}}",
     "last_check": "Last completed check: {date}",

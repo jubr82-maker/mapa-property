@@ -5522,7 +5522,7 @@
   "admin_controle": {
     "eyebrow": "Steuerung",
     "title": "Google-Kontrolle",
-    "intro": "Jede Nacht wird die Website Seite für Seite geprüft, danach wird Google zu jeder Adresse der Sitemaps befragt. Die Ergebnisse werden in drei Bereiche eingeteilt.",
+    "intro": "Einmal pro Woche wird die Website Seite für Seite neu gelesen. In den anderen Nächten wird Google zu jeder Adresse der Sitemaps befragt. Die Ergebnisse sind in drei Bereiche geordnet. Nach einer wichtigen Änderung starten Sie die Prüfung mit der Schaltfläche.",
     "status_ok": "Alles in Ordnung",
     "status_issues": "{count, plural, one {# Punkt zu beheben} other {# Punkte zu beheben}}",
     "last_check": "Letzte abgeschlossene Kontrolle: {date}",

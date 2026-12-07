@@ -99,6 +99,12 @@ export type RetentionRule = { table: string; column: string } & ({ months: numbe
  */
 /** Domaine controle (celui que Google indexe), sauf CONTROLE_SITE_BASE. */
 export const CONTROLE_PUBLIC_ORIGIN = "https://mapaproperty.lu";
+/**
+ * Le site est relu une fois par semaine au lieu de chaque nuit (etape 1,
+ * quotas Vercel) : chaque relecture fait aussi travailler les pages visitees.
+ * Pour revenir a chaque nuit : 1.
+ */
+export const CONTROLE_SITE_EVERY_DAYS = 7;
 /** Arret propre et point de reprise avant la limite de 300 s de Vercel. */
 export const CONTROLE_TIME_BUDGET_MS = 270_000;
 /** Budget d'un clic dans l'admin (la page relance jusqu'a la fin). */
