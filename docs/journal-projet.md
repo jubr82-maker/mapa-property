@@ -1,5 +1,23 @@
 # Journal du projet
 
+## 07/12/2026 : étape 1, sécurité (branche etape1-securite-20261207)
+
+Décisions de ce chantier :
+- Chaque page, route et action de l'admin vérifie elle-même le compte et le deuxième facteur, sur le serveur. Un test échoue si une nouvelle porte l'oublie. Inventaire complet dans docs/securite/inventaire-2026-12.md.
+- Connexions : page Connexions, alerte « nouvel appareil », blocage de 30 minutes après 5 échecs. Inactivité ramenée de 4 heures à 30 minutes. Session en cookies que le code de la page ne peut pas lire.
+- Journal de sécurité : qui, quoi, quand, sur quel élément, jamais le contenu. Ni modifiable ni effaçable depuis l'admin ou par la clé du serveur. Alerte au-delà de 50 fiches en une heure. Fondation du futur CRM.
+- Visiteurs : empreintes avec sel secret seulement. Sans TRACKING_IP_SALT, le suivi s'arrête et l'admin le signale. Changement d'empreinte le jour de la mise en ligne : un visiteur peut être compté deux fois ce jour-là.
+- Questions d'Eléna gardées 90 jours au lieu de 6 mois.
+- Limites de débit communes dans Supabase. Contact révélé seulement après Turnstile.
+- Leads : chiffrement du téléphone et du message prêt, inactif sans FIELD_ENCRYPTION_KEY. Ordre de mise en route dans le bilan.
+- Politique de contenu stricte en observation une semaine, puis CSP_STRICT=1.
+- La sauvegarde manuelle partait en clair sur R2 : elle est maintenant chiffrée, les anciens fichiers .sql.gz sont à supprimer par Julien.
+- Sentry retiré du code ; le paquet reste à retirer.
+- Politique de confidentialité : sous-traitants réécrits en trois langues, textes à valider. Registre des traitements en brouillon.
+- Vercel : 2 tâches de nuit au lieu de 4, contrôle du site une fois par semaine, articles en cache, proxy sur moins d'adresses, compression au niveau 6.
+- Fichier SQL unique 45_securite.sql, à exécuter par Julien avant la mise en ligne, puis une ligne après.
+- Rien de déployé, rien de poussé, aucun SQL exécuté. Bilan complet : docs/bilan-etape1.md.
+
 ## 06/12/2026 : étape 0 (branche etape0-20261206)
 
 Décisions de ce chantier :
