@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { ADMIN_LOCALE, formatDateTimeShort } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 
@@ -12,7 +13,7 @@ type MandateRow = { id: string; client_name: string | null; zones: string[] | nu
 // Gestion > Recherches (oct. 2026) : recherches en cours et mandats de
 // recherche actifs dont on peut creer une recherche publique.
 export default async function SearchesAdminPage() {
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_searches" });
   const tp = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
   const supabase = await createSupabaseServerClient();
@@ -24,6 +25,7 @@ export default async function SearchesAdminPage() {
   const rows = (searchesRes.data as Row[] | null) ?? [];
   const mandates = (mandatesRes.data as MandateRow[] | null) ?? [];
   const typeLabel = (v: string) => (tp.has(`ptype_${v}`) ? tp(`ptype_${v}`) : tp.has(`family_${v}`) ? tp(`family_${v}`) : v);
+  await logSensitive({ actor: user.email, action: "list", target: "property_searches", count: rows.length });
 
   return (
     <div className="space-y-8">

@@ -7,7 +7,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { LOGIN_BURST_THRESHOLD, LOGIN_BURST_WINDOW_MINUTES } from "@/lib/pilotage/config";
 
-export type AdminAlertKind = "login_burst" | "factor_added" | "passkey_added" | "property_deleted" | "new_device";
+export type AdminAlertKind = "login_burst" | "factor_added" | "passkey_added" | "property_deleted" | "new_device" | "mass_access";
 
 export async function sendAdminAlert(
   kind: AdminAlertKind,

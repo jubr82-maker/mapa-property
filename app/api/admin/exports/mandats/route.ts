@@ -2,6 +2,7 @@
 // app/admin/mandats/page.tsx (section/tab/q), pas seulement la page
 // affichee (limit 500, comme la page admin elle-meme).
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { buildExcelWorkbook, type ExcelColumn } from "@/lib/admin/exports/excel";
 import { excelResponse, exportListFilename } from "@/lib/admin/exports/http";
@@ -133,5 +134,6 @@ export async function GET(req: Request) {
     rows: filtered,
   });
 
+  await logSensitive({ actor: admin.user.email, action: "export", detail: "list_excel", target: "mandats", count: filtered.length });
   return excelResponse(buffer, exportListFilename("mandats"));
 }

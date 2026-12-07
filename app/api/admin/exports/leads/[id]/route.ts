@@ -2,6 +2,7 @@
 // cartouches, sections, historique, pied de page).
 import { NextResponse } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { isRowId } from "@/lib/validators/input";
 import { openLead } from "@/lib/security/lead-crypto";
 import { supabaseService } from "@/lib/supabase-service";
@@ -165,5 +166,6 @@ export async function GET(
     sections,
   });
 
+  await logSensitive({ actor: admin.user.email, action: "export", detail: "file_pdf", target: "leads", id });
   return pdfResponse(buffer, exportFicheFilename("lead", row.id));
 }

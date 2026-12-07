@@ -5,6 +5,7 @@
 import { headers } from "next/headers";
 import { supabaseService } from "@/lib/supabase-service";
 import { securityKey } from "@/lib/security/fingerprint";
+import { logSensitive } from "@/lib/security/journal";
 
 export type AdminAuthEvent =
   | "login"
@@ -23,6 +24,9 @@ export type AdminAuthEvent =
   | "logout_all"
   | "idle_logout";
 
+/** Changements du compte, recopies dans le journal non modifiable. */
+const ACCOUNT_CHANGES: readonly AdminAuthEvent[] = ["password_change", "password_reset", "factor_add", "factor_remove", "passkey_add", "passkey_rename", "passkey_remove", "logout_all"];
+
 export async function logAdminAuthEvent(entry: {
   event: AdminAuthEvent;
   success: boolean;
@@ -32,6 +36,7 @@ export async function logAdminAuthEvent(entry: {
   ip?: string | null;
   userAgent?: string | null;
 }): Promise<void> {
+  if (entry.success && ACCOUNT_CHANGES.includes(entry.event)) await logSensitive({ actor: entry.email, action: "settings", detail: entry.event, target: "account" });
   try {
     let ip: string | null = entry.ip ?? null;
     let userAgent: string | null = entry.userAgent?.slice(0, 300) ?? null;

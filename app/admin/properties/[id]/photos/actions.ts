@@ -34,6 +34,7 @@ import { persistPropertyPhotos } from "@/lib/admin/property-photos-save";
 import { processUploadedImage } from "@/lib/images/process-upload";
 import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/images/limits";
 import { assertAdminAction } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { dbFailure } from "@/lib/admin/action-result";
 import { getTranslations } from "next-intl/server";
 import { randomUUID } from "node:crypto";
@@ -291,7 +292,7 @@ export async function deletePropertyPhoto(
   path: string,
 ): Promise<ActionResult> {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
-  await assertAdminAction();
+  const { user } = await assertAdminAction();
   // Image hebergee ailleurs (ancienne image Apimo) : aucun fichier du site.
   if (!path) return { ok: true };
   // Seulement un fichier du dossier de CE bien : jamais celui d'un autre
@@ -313,6 +314,7 @@ export async function deletePropertyPhoto(
       });
       return { ok: false, error: (await tProps())("err_delete", { reason: (await dbFailure(error, "photos")).message }) };
     }
+    await logSensitive({ actor: user.email, action: "delete", detail: "property_photo", target: "properties", id: _propertyId });
     return { ok: true };
   } catch (e) {
     console.error("[admin/properties/photos] delete exception", {

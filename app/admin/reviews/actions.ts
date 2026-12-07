@@ -10,6 +10,7 @@
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { inputMessage } from "@/lib/admin/input-guard";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { isRowId } from "@/lib/validators/input";
@@ -87,6 +88,7 @@ export async function deleteReview(id: string): Promise<ReviewActionResult> {
   const { count, error } = await supabase.from("reviews").delete({ count: "exact" }).eq("id", id);
   if (error) return dbFailure(error);
   if (!count) return { ok: false, error: (await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" }))("db_not_found") };
+  await logSensitive({ actor: admin.user.email, action: "delete", target: "reviews", id });
   revalidateReviews();
   return { ok: true };
 }

@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { fetchOffmarketAdminById } from "@/lib/admin/offmarket-server";
 import { RequestRow } from "@/components/admin/RequestRow";
 
@@ -15,7 +16,7 @@ export default async function OffmarketRequestsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_offmarket" });
   // offmarket_requests : service_role (cf. app/admin/leads/page.tsx).
   // fetchOffmarketAdminById lit properties_offmarket (table publique en
@@ -31,6 +32,7 @@ export default async function OffmarketRequestsPage({
 
   if (!property) notFound();
   const requests = requestsRes.data ?? [];
+  await logSensitive({ actor: user.email, action: "list", target: "offmarket_requests", id, count: requests.length });
 
   return (
     <div className="space-y-8">

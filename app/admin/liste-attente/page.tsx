@@ -4,6 +4,7 @@ import { AdminMobileFilterPanel } from "@/components/admin/AdminFilterPanel";
 import { supabaseService } from "@/lib/supabase-service";
 import { openLeads } from "@/lib/security/lead-crypto";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import {
   WORKFLOW_STATUSES,
   type WorkflowStatus,
@@ -50,7 +51,7 @@ export default async function AdminWaitlistPage({
   const sp = await searchParams;
   const sort = parseDateSort((sp as { sort?: string }).sort);
   const tab = sp.tab && TABS.some((t) => t.key === sp.tab) ? sp.tab : "all";
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   // Lecture leads via service_role : cf. app/admin/leads/page.tsx.
   const supabase = supabaseService();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_waitlist" });
@@ -102,6 +103,7 @@ export default async function AdminWaitlistPage({
       return hay.includes(needle);
     });
   }
+  await logSensitive({ actor: user.email, action: "list", target: "waitlist", count: filtered.length });
 
   const buildTabHref = (key: string) => {
     const params = new URLSearchParams();

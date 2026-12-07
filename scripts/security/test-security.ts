@@ -1400,6 +1400,13 @@ section = "Q. Performance mobile et diffusion";
 // ===========================================================================
 async function runtime() {
   section = "I. Requetes en memoire";
+  // Sans reseau (scripts/test-tout.mjs) : cette partie demarre le site compile
+  // dans un autre processus, qui peut appeler la base. Elle se lance seule,
+  // apres une compilation : node --import tsx scripts/security/test-security.ts
+  if (process.env.TESTS_SANS_RESEAU === "1") {
+    console.log("(requetes en memoire non lancees : compilation et reseau necessaires)");
+    return;
+  }
   if (!hasBuild) {
     check("requetes en memoire", false, "build absent");
     return;

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { SearchForm } from "@/components/admin/SearchForm";
 import { loadSearch, searchModels } from "@/app/admin/recherches/load";
@@ -9,11 +10,12 @@ import { loadSearch, searchModels } from "@/app/admin/recherches/load";
 export const dynamic = "force-dynamic";
 
 export default async function EditSearchPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const { id } = await params;
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_searches" });
   const search = /^[0-9a-f-]{36}$/i.test(id) ? await loadSearch(id) : null;
   if (!search) notFound();
+  await logSensitive({ actor: user.email, action: "view", target: "property_searches", id });
   return (
     <div className="space-y-6">
       <header>

@@ -144,8 +144,9 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
       return wantReturn ? out(hit.map((r) => ({ ...r }))) : new Response(null, { status: 204 });
     }
     if (method === "DELETE") {
-      const keep = rows.filter((r) => !match(r));
-      db.tables[table] = keep;
+      const gone = rows.filter(match);
+      db.tables[table] = rows.filter((r) => !match(r));
+      if (wantReturn) return out(gone);
       return new Response(null, { status: 204 });
     }
     return json({ message: "methode non geree" }, 405);

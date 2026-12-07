@@ -25,6 +25,7 @@ import { checkInput, checkLengths, inputMessage } from "@/lib/admin/input-guard"
 import { boundedJson, isRowId, isVideoUrl } from "@/lib/validators/input";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { safeError } from "@/lib/security/safe-log";
+import { logSensitive } from "@/lib/security/journal";
 
 // Messages renvoyés à l'écran (next-intl, namespace admin_offmarket).
 function adminT() {
@@ -523,6 +524,11 @@ async function audit(
       action,
       details: details ?? null,
     });
+    // Journal de securite : le bien, jamais les demandes recues.
+    if (action.startsWith("offmarket.")) {
+      const status = typeof details?.status === "string" ? `_${details.status}` : "";
+      await logSensitive({ actor: user?.email, action: action === "offmarket.delete" ? "delete" : "property", detail: `${action.replace(".", "_")}${status}`, target: "properties_offmarket", id: propertyId });
+    }
   } catch (error) {
     console.error("[audit] failed", safeError(error));
   }

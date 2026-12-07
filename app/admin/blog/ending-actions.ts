@@ -7,6 +7,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { dbFailure, sessionFailure, ActionFailure } from "@/lib/admin/action-result";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { sanitizeArticleHtml } from "@/lib/security/sanitize";
@@ -42,6 +43,7 @@ export async function saveStandardEnding(input: EndingPayload): Promise<EndingRe
     }
     const { error } = await admin.supabase.from("blog_standard_ending").upsert(row, { onConflict: "id" });
     if (error) throw await dbFailure(error, "saveStandardEnding");
+    await logSensitive({ actor: admin.user.email, action: "settings", detail: "blog_ending", target: "settings" });
     // Etiquette seule (oct. 2026, quotas Vercel) : la fin standard n'apparait
     // que dans les articles, rendus a la demande.
     revalidateTag(BLOG_ENDING_TAG, { expire: 0 });

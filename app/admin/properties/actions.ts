@@ -24,6 +24,7 @@ import {
 import { assertAdminAction, requireAdmin } from "@/lib/admin/require-admin";
 import { dbFailure, runAction, sessionFailure, type ActionResult as AdminActionResult } from "@/lib/admin/action-result";
 import { logAdminAction } from "@/lib/pilotage/audit";
+import { logSensitive } from "@/lib/security/journal";
 import { isEnergyClass, isListingType, isMandateType } from "@/lib/listing/families";
 import { emptyListingData, sanitizeListingData, type ListingData, type ListingLang } from "@/lib/listing/listing-data";
 import { checkLocation } from "@/lib/admin/property-location";
@@ -143,13 +144,14 @@ async function setPropertyPublishedImpl(id: string, isPublished: boolean) {
 
 async function setPropertyFeaturedImpl(id: string, isFeatured: boolean) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
-  await assertAdminAction();
+  const { user } = await assertAdminAction();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase
     .from("properties")
     .update({ is_featured: isFeatured })
     .eq("id", id);
   if (error) throw await dbFailure(error, "properties");
+  await logSensitive({ actor: user.email, action: "property", detail: isFeatured ? "property_featured" : "property_unfeatured", target: "properties", id });
   revalidatePath("/admin/properties");
   // Mise en avant : seulement l'accueil (oct. 2026, quotas Vercel).
   revalidateHomePages();
@@ -472,8 +474,10 @@ export async function updateProperty(
   // Journal (oct. 2026) : ancien et nouveau prix si le prix change.
   const priceKeys = ["price", "price_on_demand", "price_min", "price_max"].filter((k) => k in update);
   let before: Record<string, unknown> | null = null;
-  if (priceKeys.length) {
-    const { data: prev } = await supabase.from("properties").select(priceKeys.join(",")).eq("id", id).maybeSingle();
+  // Statut (etape 1) : publie ou retire depuis la fiche, ecrit au journal.
+  const watched = [...priceKeys, ...["is_published", "status_banner"].filter((k) => k in update)];
+  if (watched.length) {
+    const { data: prev } = await supabase.from("properties").select(watched.join(",")).eq("id", id).maybeSingle();
     before = (prev as Record<string, unknown> | null) ?? null;
   }
   const revalBefore = await readPropertyRevalRow(supabase, id);
@@ -500,6 +504,12 @@ export async function updateProperty(
         },
       });
     }
+  }
+  if (before && "is_published" in update && before.is_published !== update.is_published) {
+    await logAdminAction({ actorEmail: actor.email, action: update.is_published ? "property_published" : "property_unpublished", targetTable: "properties", targetId: id, diff: { slug } });
+  }
+  if (before && "status_banner" in update && (before.status_banner ?? null) !== update.status_banner) {
+    await logSensitive({ actor: actor.email, action: "property", detail: "property_banner", target: "properties", id });
   }
   revalidatePath("/admin/properties");
   revalidatePath(`/admin/properties/${id}`);
@@ -816,7 +826,7 @@ export async function deleteProperty(
  */
 export async function purgePropertyMedia(id: string): Promise<PropertyLifecycleResult> {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
-  await assertAdminAction();
+  const { user } = await assertAdminAction();
   const supabase = await createSupabaseServerClient();
   const { row, error } = await readLifecycleRow(supabase, id);
   if (error || !row) return { ok: false, error: error ?? "not_found" };
@@ -837,6 +847,7 @@ export async function purgePropertyMedia(id: string): Promise<PropertyLifecycleR
     await deleteFromR2(row.video_url.slice(r2Base.length + 1));
     purged += 1;
   }
+  await logSensitive({ actor: user.email, action: "delete", detail: "property_media", target: "properties", id, count: purged });
   return { ok: true, purged };
 }
 

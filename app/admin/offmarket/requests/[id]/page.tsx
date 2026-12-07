@@ -6,6 +6,7 @@ import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { REQUEST_STATUSES } from "@/lib/admin/offmarket";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { WorkflowSelect } from "@/components/admin/WorkflowSelect";
 import { AdminNotes } from "@/components/admin/AdminNotes";
 import {
@@ -70,7 +71,7 @@ export default async function AdminOffmarketRequestDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_offmarket" });
   const supabase = supabaseService();
 
@@ -96,6 +97,7 @@ export default async function AdminOffmarketRequestDetailPage({
     if (!tryFull.data) notFound();
     item = tryFull.data as unknown as RequestFull;
   }
+  await logSensitive({ actor: user.email, action: "view", target: "offmarket_requests", id });
 
   const fullName =
     [item.prenom, item.nom].filter(Boolean).join(" ") || item.email || t("requests.anonymous");

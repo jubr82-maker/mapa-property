@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { ExcelExportButton } from "@/components/admin/ExcelExportButton";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { DateSortToggle, parseDateSort } from "@/components/admin/DateSortToggle";
@@ -46,7 +47,7 @@ export default async function AdminEstimationsPage({
 }: {
   searchParams: Promise<{ sort?: string }>;
 }) {
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const supabase = supabaseService();
   const sort = parseDateSort((await searchParams).sort);
   const tDate = await getAdminDateTimeT();
@@ -61,6 +62,7 @@ export default async function AdminEstimationsPage({
     .neq("status", "deleted") // masque les estimations supprimées (suppression logique)
     .order("created_at", { ascending: sort === "asc" })
     .limit(100);
+  await logSensitive({ actor: user.email, action: "list", target: "estimation_requests", count: (rows ?? []).length });
 
   return (
     <div className="space-y-6">

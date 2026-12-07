@@ -3,6 +3,7 @@ import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import Link from "next/link";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { EstimationDetailClient } from "./EstimationDetailClient";
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
 import { ValueOpinionGenerator } from "@/components/admin/ValueOpinionGenerator";
@@ -103,7 +104,7 @@ export default async function EstimationDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_estimations" });
   const supabase = supabaseService();
 
@@ -114,6 +115,7 @@ export default async function EstimationDetailPage({
     .single();
 
   if (error || !row) notFound();
+  await logSensitive({ actor: user.email, action: "view", target: "estimation_requests", id });
   const r = row as EstimationRow;
 
   const inputs = (r.internal_output?.inputs_snapshot ?? r.inputs) as Record<

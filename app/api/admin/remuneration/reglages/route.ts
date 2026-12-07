@@ -11,6 +11,7 @@
 import { NextResponse } from "next/server";
 import { dbFailure } from "@/lib/admin/action-result";
 import { requireSalesAdmin } from "@/lib/admin/sales-auth";
+import { logSensitive } from "@/lib/security/journal";
 import { isSettingsTableMissing, isStartBalanceColumnMissing, parseAgentInput, parseEmployerInput } from "@/lib/admin/remuneration-reglages";
 import { safeError } from "@/lib/security/safe-log";
 import { readJsonBody } from "@/lib/validators/input";
@@ -49,6 +50,7 @@ export async function PUT(req: Request) {
     console.error("[admin/remuneration/reglages] upsert error", safeError(error));
     return NextResponse.json({ error: "db_error", message: (await dbFailure(error, "remuneration")).message }, { status: 500 });
   }
+  await logSensitive({ actor: auth.userEmail, action: "settings", detail: "remuneration", target: "settings" });
   return NextResponse.json({ ok: true });
 }
 

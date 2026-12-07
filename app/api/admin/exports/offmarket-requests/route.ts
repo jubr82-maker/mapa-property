@@ -3,6 +3,7 @@
 // Aucune photo/visuel de bien off-market dans cet export (donnees
 // tabulaires uniquement, cf. politique OFF MARKET sans visuel).
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { buildExcelWorkbook, type ExcelColumn } from "@/lib/admin/exports/excel";
 import { excelResponse, exportListFilename } from "@/lib/admin/exports/http";
@@ -111,5 +112,6 @@ export async function GET(req: Request) {
     rows: filtered,
   });
 
+  await logSensitive({ actor: admin.user.email, action: "export", detail: "list_excel", target: "offmarket_requests", count: filtered.length });
   return excelResponse(buffer, exportListFilename("demandes-off-market"));
 }

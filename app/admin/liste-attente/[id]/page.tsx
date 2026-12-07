@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { supabaseService } from "@/lib/supabase-service";
 import { openLead } from "@/lib/security/lead-crypto";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { WorkflowSelect } from "@/components/admin/WorkflowSelect";
 import { AdminNotes } from "@/components/admin/AdminNotes";
 import {
@@ -75,7 +76,7 @@ export default async function AdminWaitlistDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const supabase = supabaseService();
 
   let migrationApplied = true;
@@ -102,6 +103,7 @@ export default async function AdminWaitlistDetailPage({
     if (!tryFull.data) notFound();
     item = openLead(tryFull.data as WaitlistFull);
   }
+  await logSensitive({ actor: user.email, action: "view", target: "waitlist", id });
 
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_waitlist" });
   const tw = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_workflow" });

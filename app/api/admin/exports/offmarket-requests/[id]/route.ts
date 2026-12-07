@@ -4,6 +4,7 @@
 // façon à l'ensemble du module (cf. commit 38509c1).
 import { NextResponse } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { isRowId } from "@/lib/validators/input";
 import { supabaseService } from "@/lib/supabase-service";
 import { buildFichePdf, type PdfSection } from "@/lib/admin/exports/pdf";
@@ -161,5 +162,6 @@ export async function GET(
     sections,
   });
 
+  await logSensitive({ actor: admin.user.email, action: "export", detail: "file_pdf", target: "offmarket_requests", id });
   return pdfResponse(buffer, exportFicheFilename("demande-off-market", row.id));
 }

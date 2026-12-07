@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { requireSalesAdmin, parseSaleInput } from "@/lib/admin/sales-auth";
 import { COMMISSION_COLUMNS, isCommissionColumnMissing, parseSaleCommission } from "@/lib/admin/sale-commission";
 import { safeError } from "@/lib/security/safe-log";
+import { logSensitive } from "@/lib/security/journal";
 import { isRowId, readJsonBody } from "@/lib/validators/input";
 
 export async function PATCH(
@@ -103,6 +104,7 @@ export async function DELETE(
     return NextResponse.json({ error: "db_error", message: (await dbFailure(error, "ventes")).message }, { status: 500 });
   }
 
+  await logSensitive({ actor: auth.userEmail, action: "delete", target: "mapa_historical_sales", id });
   return NextResponse.json({ ok: true });
 }
 

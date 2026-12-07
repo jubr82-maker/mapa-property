@@ -2,6 +2,7 @@ import Link from "next/link";
 import { supabaseService } from "@/lib/supabase-service";
 import { openLeads } from "@/lib/security/lead-crypto";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { LeadsTable } from "@/components/admin/LeadsTable";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { DateSortToggle, parseDateSort } from "@/components/admin/DateSortToggle";
@@ -90,7 +91,7 @@ export default async function AdminLeadsPage({
   const tDate = await getAdminDateTimeT();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_leads" });
   const tw = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_workflow" });
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   // Lecture leads via service_role : table sans policy SELECT confirmée
   // pour le role authenticated (leads est en ecriture seule par conception).
   const supabase = supabaseService();
@@ -167,6 +168,7 @@ export default async function AdminLeadsPage({
       return hay.includes(needle);
     });
   }
+  await logSensitive({ actor: user.email, action: "list", target: "leads", count: filtered.length });
 
   // URL helper conservant les autres params
   const buildTabHref = (key: string) => {

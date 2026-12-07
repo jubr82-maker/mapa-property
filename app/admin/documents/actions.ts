@@ -12,6 +12,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { assertAdminAction, requireAdmin } from "@/lib/admin/require-admin";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult } from "@/lib/admin/action-result";
 import { logAdminAction } from "@/lib/pilotage/audit";
+import { logSensitive } from "@/lib/security/journal";
 
 async function uploadDocumentImpl(formData: FormData) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
@@ -66,13 +67,14 @@ async function uploadDocumentImpl(formData: FormData) {
 
 async function toggleDocumentPublicImpl(id: string, isPublic: boolean) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
-  await assertAdminAction();
+  const { user } = await assertAdminAction();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase
     .from("documents")
     .update({ is_public: isPublic })
     .eq("id", id);
   if (error) throw await dbFailure(error, "documents");
+  await logSensitive({ actor: user.email, action: "settings", detail: isPublic ? "document_public" : "document_private", target: "documents", id });
   revalidatePath("/admin/documents");
 }
 

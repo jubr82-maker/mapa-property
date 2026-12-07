@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { supabaseService } from "@/lib/supabase-service";
 import { openLead } from "@/lib/security/lead-crypto";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { WorkflowSelect } from "@/components/admin/WorkflowSelect";
 import { AdminNotes } from "@/components/admin/AdminNotes";
 import {
@@ -71,7 +72,7 @@ export default async function AdminLeadDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   // Lecture leads via service_role : cf. app/admin/leads/page.tsx.
   const supabase = supabaseService();
 
@@ -99,6 +100,7 @@ export default async function AdminLeadDetailPage({
     if (!tryFull.data) notFound();
     lead = openLead(tryFull.data as LeadFull);
   }
+  await logSensitive({ actor: user.email, action: "view", target: "leads", id });
 
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_leads" });
   const tw = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_workflow" });

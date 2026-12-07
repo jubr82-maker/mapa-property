@@ -2,6 +2,7 @@
 // donnees/tri que app/admin/estimations/page.tsx (pas de filtre sur
 // cette page a ce jour : neq status 'deleted', limit 100).
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { buildExcelWorkbook, type ExcelColumn } from "@/lib/admin/exports/excel";
 import { excelResponse, exportListFilename } from "@/lib/admin/exports/http";
@@ -74,5 +75,6 @@ export async function GET() {
     rows: (rows ?? []) as EstimationExportRow[],
   });
 
+  await logSensitive({ actor: admin.user.email, action: "export", detail: "list_excel", target: "estimation_requests", count: (rows ?? []).length });
   return excelResponse(buffer, exportListFilename("estimations"));
 }

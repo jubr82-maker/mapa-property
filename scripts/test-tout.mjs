@@ -24,7 +24,7 @@ walk("scripts");
 const word = process.argv[2];
 let bad = 0;
 for (const f of files.sort().filter((x) => !word || x.includes(word))) {
-  const r = spawnSync(process.execPath, ["--import", "./scripts/test-helpers/no-network.mjs", "--import", "tsx", f], { cwd: root, encoding: "utf8", timeout: 240_000, maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(process.execPath, ["--import", "./scripts/test-helpers/no-network.mjs", "--import", "tsx", f], { cwd: root, env: { ...process.env, TESTS_SANS_RESEAU: "1" }, encoding: "utf8", timeout: 240_000, maxBuffer: 64 * 1024 * 1024 });
   const out = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
   const ok = r.status === 0;
   if (!ok) bad++;

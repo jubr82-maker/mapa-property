@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import {
   WorkflowBadge,
   WORKFLOW_STATUSES,
@@ -65,7 +66,7 @@ export default async function AdminArcovaPage({
 }) {
   const sp = await searchParams;
   const tab = sp.tab && TABS.some((t) => t.key === sp.tab) ? sp.tab : "all";
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const supabase = supabaseService();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_arcova" });
   const tw = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_workflow" });
@@ -120,6 +121,7 @@ export default async function AdminArcovaPage({
       return hay.includes(needle);
     });
   }
+  await logSensitive({ actor: user.email, action: "list", target: "arcova_waitlist", count: filtered.length });
 
   const buildTabHref = (key: string) => {
     const params = new URLSearchParams();

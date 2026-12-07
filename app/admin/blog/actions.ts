@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { revalidateBlogChange } from "@/lib/revalidate-property";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { getTranslations } from "next-intl/server";
 import { randomUUID } from "node:crypto";
 import { checkLengths, inputMessage } from "@/lib/admin/input-guard";
@@ -178,6 +179,7 @@ export async function deleteBlogPost(id: string): Promise<BlogActionResult> {
   const { count, error } = await supabase.from("blog_posts").delete({ count: "exact" }).eq("id", id);
   if (error) return blogFailure(error);
   if (!count) return blogFailure({ code: "PGRST116" });
+  await logSensitive({ actor: admin.user.email, action: "delete", target: "blog_posts", id });
   revalidatePath("/admin/blog");
   const prev = before as { slug: string | null; commune?: string | null } | null;
   revalidateBlogChange({ slugs: [prev?.slug], communes: [prev?.commune] });

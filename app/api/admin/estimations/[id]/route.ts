@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { dbFailure } from "@/lib/admin/action-result";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { ADMIN_NOTE_MAX, boundedNumber, isRowId, readJsonBody } from "@/lib/validators/input";
 
 type Status = "new" | "in_progress" | "avis_sent" | "mandate_signed" | "closed";
@@ -159,6 +160,7 @@ export async function DELETE(
   if (!updated || updated.length === 0) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
+  await logSensitive({ actor: admin.user.email, action: "delete", target: "estimation_requests", id });
   return NextResponse.json({ ok: true });
 }
 

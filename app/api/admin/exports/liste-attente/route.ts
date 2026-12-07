@@ -2,6 +2,7 @@
 // app/admin/liste-attente/page.tsx (tab/q). Table `leads` filtree
 // type='waitlist' (pas une table dediee).
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { openLeads } from "@/lib/security/lead-crypto";
 import { supabaseService } from "@/lib/supabase-service";
 import { buildExcelWorkbook, type ExcelColumn } from "@/lib/admin/exports/excel";
@@ -106,5 +107,6 @@ export async function GET(req: Request) {
     rows: filtered,
   });
 
+  await logSensitive({ actor: admin.user.email, action: "export", detail: "list_excel", target: "waitlist", count: filtered.length });
   return excelResponse(buffer, exportListFilename("liste-attente"));
 }

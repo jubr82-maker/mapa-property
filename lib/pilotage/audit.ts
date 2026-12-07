@@ -8,6 +8,7 @@
 import { headers } from "next/headers";
 import { supabaseService } from "@/lib/supabase-service";
 import { securityKey } from "@/lib/security/fingerprint";
+import { logSensitive, type JournalAction } from "@/lib/security/journal";
 
 export type AdminAuditAction =
   | "property_price_changed"
@@ -37,6 +38,40 @@ export type AdminAuditAction =
   | "email_outage_acknowledged"
   | "elena_answer_validated";
 
+/**
+ * Actions recopiees dans le journal de securite non modifiable (etape 1, dec.
+ * 2026), sans leur contenu (diff). Liste complete exigee par le type : une
+ * nouvelle action oblige a choisir. null : sans effet sur des donnees.
+ */
+const SENSITIVE: Record<AdminAuditAction, JournalAction | null> = {
+  property_price_changed: "property",
+  property_published: "property",
+  property_unpublished: "property",
+  property_archived: "property",
+  property_restored: "property",
+  property_deleted: "delete",
+  property_created: "property",
+  document_added: "settings",
+  document_deleted: "delete",
+  settings_content_changed: "settings",
+  settings_design_changed: "settings",
+  performance_measured: null,
+  backup_run: null,
+  controle_started: null,
+  estimation_value_opinion: "export",
+  listing_template_changed: "settings",
+  property_search_created: null,
+  property_search_updated: null,
+  property_search_status: "property",
+  property_search_deleted: "delete",
+  faq_saved: null,
+  faq_deleted: "delete",
+  faq_reordered: null,
+  email_test_sent: "email",
+  email_outage_acknowledged: null,
+  elena_answer_validated: null,
+};
+
 export async function logAdminAction(entry: {
   actorEmail: string | null | undefined;
   action: AdminAuditAction;
@@ -44,6 +79,10 @@ export async function logAdminAction(entry: {
   targetId?: string | null;
   diff?: Record<string, unknown> | null;
 }): Promise<void> {
+  const sensitive = SENSITIVE[entry.action];
+  if (sensitive) {
+    await logSensitive({ actor: entry.actorEmail, action: sensitive, detail: entry.action, target: entry.targetTable ?? (sensitive === "email" ? "email" : "settings"), id: entry.targetId });
+  }
   try {
     let ip: string | null = null;
     let userAgent: string | null = null;

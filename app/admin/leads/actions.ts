@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdmin } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult } from "@/lib/admin/action-result";
 import type { DbError } from "@/lib/admin/db-error";
 import { getTranslations } from "next-intl/server";
@@ -174,6 +175,7 @@ async function deleteLeadImpl(id: string) {
   const { data, error } = await sb.from("leads").delete().eq("id", id).select("id");
   if (error) throw await saveError("update", error);
   if (!data || data.length === 0) throw new ActionFailure((await actionT())("error_not_found"));
+  await logSensitive({ actor: admin.user.email, action: "delete", target: "leads", id });
   revalidatePath("/admin/leads");
   redirect("/admin/leads");
 }
@@ -376,6 +378,7 @@ export async function exportLead(
 
     const datePart = exported_at.slice(0, 10);
     const filename = `mapa-lead-${id.slice(0, 8)}-${datePart}.json`;
+    await logSensitive({ actor: admin.user.email, action: "export", detail: "file_json", target: "leads", id });
     return { ok: true, data, filename };
   } catch (e) {
     console.error("[exportLead]", safeError(e));

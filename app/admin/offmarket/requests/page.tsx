@@ -5,6 +5,7 @@ import { REQUEST_STATUSES } from "@/lib/admin/offmarket";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import {
   WorkflowBadge,
   WORKFLOW_STATUSES,
@@ -75,7 +76,7 @@ export default async function AdminOffmarketRequestsPage({
 }) {
   const sp = await searchParams;
   const tab = sp.tab && TABS.some((x) => x.key === sp.tab) ? sp.tab : "all";
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_offmarket" });
   const supabase = supabaseService();
 
@@ -127,6 +128,7 @@ export default async function AdminOffmarketRequestsPage({
       return hay.includes(needle);
     });
   }
+  await logSensitive({ actor: user.email, action: "list", target: "offmarket_requests", count: filtered.length });
 
   const buildTabHref = (key: string) => {
     const params = new URLSearchParams();

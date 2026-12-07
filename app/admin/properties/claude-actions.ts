@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { sessionFailure, type ActionResult } from "@/lib/admin/action-result";
 import { actionRateLimit } from "@/lib/admin/action-rate-limit";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -119,6 +120,7 @@ export async function saveClaudeCredit(amountUsd: number, loadedOn: string): Pro
     .from("claude_credit")
     .upsert({ id: 1, amount_usd: Math.round(amount * 100) / 100, loaded_on: loadedOn, updated_at: new Date().toISOString() }, { onConflict: "id" });
   if (error) return { ok: false, error: missingTable(error) ? t("not_ready") : t("credit_err_save") };
+  await logSensitive({ actor: admin.user.email, action: "settings", detail: "claude_credit", target: "settings" });
   revalidatePath("/admin");
   revalidatePath("/admin/sante");
   return { ok: true };
@@ -132,6 +134,7 @@ export async function saveClaudeKeyExpiry(day: string): Promise<ActionResult> {
   if (!isIsoDay(day)) return { ok: false, error: t("key_err_date") };
   const r = await saveApiKeyExpiry(admin.supabase, day);
   if (!r.ok) return { ok: false, error: r.reason === "not_ready" ? t("key_not_ready", { date: formatDateOnly(day) }) : t("key_err_save") };
+  await logSensitive({ actor: admin.user.email, action: "settings", detail: "claude_key_expiry", target: "settings" });
   revalidatePath("/admin");
   revalidatePath("/admin/sante");
   return { ok: true };
@@ -148,6 +151,7 @@ export async function saveClaudeBudget(usd: number): Promise<ActionResult> {
     .from("claude_budget")
     .upsert({ id: 1, monthly_usd: Math.round(value * 100) / 100, updated_at: new Date().toISOString() }, { onConflict: "id" });
   if (error) return { ok: false, error: missingTable(error) ? t("budget_not_ready") : t("budget_err_save") };
+  await logSensitive({ actor: admin.user.email, action: "settings", detail: "claude_budget", target: "settings" });
   revalidatePath("/admin");
   return { ok: true };
 }

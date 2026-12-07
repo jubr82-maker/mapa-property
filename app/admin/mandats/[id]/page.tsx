@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { WorkflowSelect } from "@/components/admin/WorkflowSelect";
 import { AdminNotes } from "@/components/admin/AdminNotes";
 import {
@@ -105,7 +106,7 @@ export default async function AdminMandatDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const supabase = supabaseService();
 
   const { data, error } = await supabase
@@ -116,6 +117,7 @@ export default async function AdminMandatDetailPage({
 
   if (error || !data) notFound();
   const mandat = data as unknown as MandatFull;
+  await logSensitive({ actor: user.email, action: "view", target: "mandats", id });
 
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_mandats" });
   const tw = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_workflow" });

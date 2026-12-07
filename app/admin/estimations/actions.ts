@@ -9,6 +9,7 @@ import { dbFailure } from "@/lib/admin/action-result";
 import { revalidatePath } from "next/cache";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdmin } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { isRowId } from "@/lib/validators/input";
 import { sendEstimationRefinementEmail } from "@/lib/email/estimation-emails";
 
@@ -78,6 +79,7 @@ export async function sendRefinement(
     locale: row.locale ?? undefined,
   });
 
+  await logSensitive({ actor: admin.user.email, action: "email", detail: "estimation_refinement", target: "estimation_requests", id });
   const sentAt = new Date().toISOString();
   const { data: updated, error: updateError } = await sb
     .from("estimation_requests")

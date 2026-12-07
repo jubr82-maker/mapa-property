@@ -5,6 +5,7 @@ import { ADMIN_LOCALE, formatDateOnly, lastModifiedAt } from "@/lib/datetime";
 import { getTranslations } from "next-intl/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import {
   WorkflowBadge,
   WORKFLOW_STATUSES,
@@ -127,7 +128,7 @@ export default async function AdminMandatsPage({
     sp.tab && WORKFLOW_TABS.some((t) => t.key === sp.tab) ? sp.tab : "all";
   const sortDir: SortDir = sp.sort === "asc" ? "asc" : "desc";
 
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const supabase = supabaseService();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_mandats" });
   const tw = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_workflow" });
@@ -180,6 +181,7 @@ export default async function AdminMandatsPage({
 
   // Filtre par section active.
   const inSection = mandats.filter((m) => m.type_transaction === section);
+  await logSensitive({ actor: user.email, action: "list", target: "mandats", count: inSection.length });
 
   // Compteurs workflow DANS la section active.
   const workflowCounts: Record<string, number> = { all: inSection.length };
