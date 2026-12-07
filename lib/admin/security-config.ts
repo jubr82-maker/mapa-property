@@ -5,14 +5,18 @@
 export const ADMIN_PASSWORD_MIN_LENGTH = 14;
 
 /**
- * Deconnexion automatique apres 4 heures sans activite dans l'admin
- * (decision de Julien, 7 oct. 2026 ; 30 minutes auparavant). Garanties
+ * Deconnexion automatique apres 30 minutes sans activite dans l'admin
+ * (etape 1, 7 dec. 2026 ; 4 heures auparavant). Ecrire un long texte compte
+ * comme une activite : AdminIdleWatcher le signale au serveur. Garanties
  * inchangees : delai mesure sur la session EN COURS uniquement
  * (lib/admin/idle.ts), double authentification exigee a chaque nouvelle
  * connexion, aal2 toujours lu dans le jeton Supabase, jamais fabrique.
  * Le cookie d'activite (12 h) dure plus longtemps que ce delai.
  */
-export const ADMIN_IDLE_TIMEOUT_MINUTES = 240;
+export const ADMIN_IDLE_TIMEOUT_MINUTES = 30;
+
+/** Pendant une saisie, le navigateur signale l'activite au serveur au plus une fois par 5 minutes. */
+export const ADMIN_PRESENCE_INTERVAL_MINUTES = 5;
 
 /**
  * Cookie d'activite : "<session_id>:<horodatage ms>" de la derniere requete

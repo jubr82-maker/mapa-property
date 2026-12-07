@@ -88,7 +88,7 @@ export const RETENTION_RULES: readonly RetentionRule[] = [
  * questions posees a Elena sont gardees 90 jours ; la regle de 6 mois ci-dessus
  * ne sert plus que si le SQL 45 n'a pas ete execute.
  */
-export const PURGE_FUNCTIONS = ["elena_purge_logs", "rate_limits_purge"] as const;
+export const PURGE_FUNCTIONS = ["elena_purge_logs", "rate_limits_purge", "admin_connections_purge"] as const;
 
 /** Duree en mois civils, ou en jours. */
 export type RetentionRule = { table: string; column: string } & ({ months: number; days?: never } | { days: number; months?: never });

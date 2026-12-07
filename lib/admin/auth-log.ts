@@ -1,9 +1,10 @@
 // Journal des connexions admin (oct. 2026) : table public.admin_auth_log,
 // ecriture service_role uniquement (RLS sans regle). JAMAIS de mot de passe,
-// de code ou de jeton : evenement, e-mail saisi, resultat, motif, IP,
-// navigateur. Best effort : n'echoue jamais, ne bloque jamais la connexion.
+// de code ou de jeton : evenement, e-mail saisi, resultat, motif,
+// navigateur, et une empreinte avec sel a la place de l'adresse IP (etape 1). Best effort : n'echoue jamais, ne bloque jamais la connexion.
 import { headers } from "next/headers";
 import { supabaseService } from "@/lib/supabase-service";
+import { securityKey } from "@/lib/security/fingerprint";
 
 export type AdminAuthEvent =
   | "login"
@@ -19,6 +20,7 @@ export type AdminAuthEvent =
   | "passkey_rename"
   | "passkey_remove"
   | "logout"
+  | "logout_all"
   | "idle_logout";
 
 export async function logAdminAuthEvent(entry: {
@@ -45,7 +47,7 @@ export async function logAdminAuthEvent(entry: {
       success: entry.success,
       email: entry.email ? entry.email.trim().toLowerCase().slice(0, 200) : null,
       reason: entry.reason ? entry.reason.slice(0, 200) : null,
-      ip,
+      ip: ip ? securityKey("network", ip) : null,
       user_agent: userAgent,
     });
     if (error) console.warn("[admin-auth-log] insertion impossible", { code: error.code });

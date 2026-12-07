@@ -38,7 +38,7 @@ export function AdminLoginForm({
     const res = await loginAction({ email, password, captchaToken });
     setBusy(false);
     if (!res.ok) {
-      setError(res.error === "captcha" ? t("captcha_error") : t("login_error"));
+      setError(res.error === "blocked" ? t("blocked_error") : res.error === "captcha" ? t("captcha_error") : t("login_error"));
       setPassword("");
       turnstileRef.current?.reset();
       setCaptchaToken("");
@@ -51,7 +51,7 @@ export function AdminLoginForm({
   return (
     <form onSubmit={submit} className="space-y-4">
       {searchParams.reason === "idle" && (
-        <p className={authOkCls}>{t("idle_notice", { hours: ADMIN_IDLE_TIMEOUT_MINUTES / 60 })}</p>
+        <p className={authOkCls}>{t("idle_notice", { minutes: ADMIN_IDLE_TIMEOUT_MINUTES })}</p>
       )}
       <div>
         <label htmlFor="email" className={authLabelCls}>{t("email")}</label>

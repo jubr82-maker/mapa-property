@@ -2083,7 +2083,7 @@
     "forgot_link": "Passwort vergessen?",
     "login_error": "Falsche Zugangsdaten oder Zugriff verweigert.",
     "captcha_error": "Bot-Prüfung fehlgeschlagen. Laden Sie die Seite neu und versuchen Sie es erneut.",
-    "idle_notice": "Sie wurden nach {hours, plural, one {# Stunde} other {# Stunden}} Inaktivität abgemeldet. Melden Sie sich erneut mit Ihrem zweiten Faktor an.",
+    "idle_notice": "Sie wurden nach {minutes} Minuten ohne Aktivität abgemeldet.",
     "mfa_title": "Zwei-Faktor-Authentifizierung",
     "mfa_hint": "Geben Sie den 6-stelligen Code Ihrer Authentifizierungs-App ein.",
     "mfa_code": "Code",
@@ -2194,7 +2194,14 @@
     "passkey_no_session": "Die per Passkey geöffnete Sitzung wurde nicht an den Server übermittelt.",
     "event_passkey_step": "Schritt der Passkey-Anmeldung",
     "salt_title": "Die Zählung der Aufrufe ist gestoppt: Die Variable TRACKING_IP_SALT fehlt",
-    "salt_text": "Kein Besuch wird gezählt, solange diese Variable fehlt. Fügen Sie sie in Vercel hinzu (Settings, Environment Variables) und stellen Sie die Website neu online. Formulare und Sicherheitsgrenzen funktionieren weiter."
+    "salt_text": "Kein Besuch wird gezählt, solange diese Variable fehlt. Fügen Sie sie in Vercel hinzu (Settings, Environment Variables) und stellen Sie die Website neu online. Formulare und Sicherheitsgrenzen funktionieren weiter.",
+    "blocked_error": "Zu viele Versuche. Die Anmeldung ist vorerst gesperrt. Versuchen Sie es in 30 Minuten erneut.",
+    "signout_all_title": "Alle Geräte abmelden",
+    "signout_all_text": "Schließt den Adminbereich überall, wo Ihr Konto geöffnet ist: Telefone, Tablets, Computer und auch dieses Gerät. Bei einem verlorenen Gerät oder beim geringsten Zweifel nutzen. Danach müssen Sie sich neu anmelden.",
+    "signout_all_button": "Alle Geräte abmelden",
+    "signout_all_confirm": "Alle Geräte werden abgemeldet, auch dieses. Fortfahren?",
+    "signout_all_failed": "Die Abmeldung hat nicht funktioniert. Bitte erneut versuchen.",
+    "connections_open": "Anmeldungen ansehen"
   },
   "admin_notices": {
     "workflow_partial_title": "Nachverfolgung nicht verfügbar",
@@ -3655,7 +3662,8 @@
     "faq": "Häufige Fragen",
     "remuneration": "Vergütung",
     "google_control": "Google-Kontrolle",
-    "elena_questions": "Unbeantwortete Fragen"
+    "elena_questions": "Unbeantwortete Fragen",
+    "connections": "Anmeldungen"
   },
   "admin_alerts": {
     "login_burst_subject": "Warnung: wiederholte fehlgeschlagene Admin-Anmeldungen",
@@ -3673,7 +3681,10 @@
     "fact_reference": "Objektreferenz",
     "fact_actor": "Ausgeführt von",
     "fact_date": "Datum",
-    "footer": "Automatische Nachricht der MAPA Property Verwaltung. Protokoll: Bereich Sicherheit im Admin."
+    "footer": "Automatische Nachricht der MAPA Property Verwaltung. Protokoll: Bereich Sicherheit im Admin.",
+    "new_device_subject": "Admin: neues Gerät angemeldet",
+    "new_device_body": "Soeben erfolgte eine Anmeldung im Adminbereich mit einem bisher unbekannten Gerät. Falls Sie das nicht waren, melden Sie auf der Seite Sicherheit alle Geräte ab und ändern Sie Ihr Passwort.",
+    "fact_country": "Ungefähres Land"
   },
   "admin_summary": {
     "subject": "Wöchentliche Zusammenfassung der Verwaltung",
@@ -4159,7 +4170,10 @@
     "jshort_admin_faq_reordered": "Reihenfolge",
     "email_test_title": "E-Mail-Versand prüfen",
     "email_test": "Test-E-Mail",
-    "email_claude_overuse": "Claude-Ausgabenwarnung"
+    "email_claude_overuse": "Claude-Ausgabenwarnung",
+    "event_auth_logout_all": "Alle Geräte abgemeldet",
+    "jshort_auth_logout_all": "Alle abgemeldet",
+    "reason_device_blocked": "Gerät 30 Minuten gesperrt"
   },
   "breadcrumb": {
     "home": "Startseite",
@@ -5987,5 +6001,48 @@
     "unsubscribed": "Sie sind von allen E-Mails abgemeldet. Das Datum ist gespeichert.",
     "error": "Das Speichern hat nicht funktioniert. Bitte versuchen Sie es gleich noch einmal.",
     "invalid": "Dieser Einstellungslink ist ungültig oder abgelaufen. Verwenden Sie den Link aus der letzten erhaltenen E-Mail."
+  },
+  "admin_connections": {
+    "eyebrow": "Sicherheit",
+    "title": "Anmeldungen",
+    "intro": "Jede Anmeldung im Adminbereich, erfolgreich oder abgelehnt. Nach {failures} Fehlversuchen in {window} Minuten wird das Gerät {block} Minuten gesperrt. Keine Internetadresse wird im Klartext gespeichert.",
+    "not_ready": "Die Liste der Anmeldungen ist noch nicht bereit: Die SQL-Datei 45 muss ausgeführt werden. Die Sperre nach 5 Fehlversuchen funktioniert bereits.",
+    "week_title": "Letzte 7 Tage",
+    "stat_ok": "Erfolgreiche Anmeldungen",
+    "stat_refused": "Abgelehnte Anmeldungen",
+    "stat_blocked": "Gesperrte Geräte",
+    "stat_new": "Neue Geräte",
+    "list_title": "Letzte Anmeldungen",
+    "list_intro": "Die 200 neuesten. Das Land ist ungefähr.",
+    "empty": "Noch keine Anmeldung erfasst.",
+    "col_date": "Datum",
+    "col_device": "Gerät",
+    "col_country": "Land",
+    "col_step": "Schritt",
+    "col_result": "Ergebnis",
+    "col_account": "Konto",
+    "unknown_device": "Unbekanntes Gerät",
+    "unknown_country": "Land unbekannt",
+    "unknown_account": "Konto unbekannt",
+    "new_device": "Neu",
+    "step_password": "Passwort",
+    "step_code": "6-stelliger Code",
+    "step_passkey": "Fingerabdruck oder Gesicht",
+    "step_direct": "Sitzung ohne Anmeldeseite geöffnet",
+    "result_ok": "Erfolgreich",
+    "result_partial": "Code erwartet",
+    "result_refused": "Abgelehnt",
+    "result_blocked": "30 Min. gesperrt",
+    "banner_device": "Neues Gerät im Adminbereich angemeldet",
+    "banner_block": "Zu viele Fehlversuche: Gerät gesperrt",
+    "alert_device": "{date}: erste Anmeldung mit {device} ({country}).",
+    "alert_block": "{date}: {device} ({country}) nach 5 Fehlversuchen 30 Minuten gesperrt.",
+    "banner_todo": "Falls Sie das nicht waren: alle Geräte abmelden, dann das Passwort ändern.",
+    "ack_device": "Das war ich",
+    "ack_block": "Gesehen",
+    "ack_running": "Einen Moment",
+    "ack_failed": "Nicht gespeichert, bitte erneut versuchen.",
+    "open_connections": "Anmeldungen ansehen",
+    "open_security": "Seite Sicherheit öffnen"
   }
 }

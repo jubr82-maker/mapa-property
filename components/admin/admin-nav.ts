@@ -3,6 +3,7 @@
 // Aucun texte : cles du namespace next-intl "admin_nav".
 import {
   ShieldCheck,
+  MonitorSmartphone,
   LayoutDashboard,
   Lock,
   Mail,
@@ -67,6 +68,7 @@ export const ADMIN_NAV_GROUPS: { key: string; items: AdminNavItem[] }[] = [
     key: "group_compte",
     items: [
       { href: "/admin/settings", key: "settings", icon: Settings, match: "prefix" },
+      { href: "/admin/connexions", key: "connections", icon: MonitorSmartphone, match: "prefix" },
       { href: "/admin/securite", key: "account_security", icon: ShieldCheck, match: "prefix" },
     ],
   },

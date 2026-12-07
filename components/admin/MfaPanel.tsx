@@ -48,7 +48,7 @@ export function MfaVerify({ factors, onSuccess }: { factors: FactorSummary[]; on
     const res = await mfaVerifyAction(factorId, code);
     setBusy(false);
     if (!res.ok) {
-      setError(t("mfa_error"));
+      setError(t(res.error === "blocked" ? "blocked_error" : "mfa_error"));
       setCode("");
       return;
     }
@@ -109,7 +109,7 @@ export function MfaEnroll({ defaultName, onSuccess }: { defaultName: string; onS
     const res = await enrollConfirmAction(enrolment.factorId, code);
     setBusy(false);
     if (!res.ok) {
-      setError(t("mfa_error"));
+      setError(t(res.error === "blocked" ? "blocked_error" : "mfa_error"));
       setCode("");
       return;
     }

@@ -16,6 +16,7 @@ import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
 import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
 import { isUuid } from "@/lib/validators/input";
 import { maybeAlertLoginBurst, sendAdminAlert } from "@/lib/pilotage/alerts";
+import { connectionRefused, currentDevice, recordConnection } from "@/lib/admin/connections";
 
 export type AuthResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -68,9 +69,15 @@ export async function loginAction(input: {
 }): Promise<AuthResult> {
   const email = short(input?.email, 254).trim().toLowerCase();
   const password = short(input?.password, PASSWORD_MAX);
+  const device = await currentDevice();
+  if (await connectionRefused(device, "password")) {
+    await logAdminAuthEvent({ event: "login", success: false, email, reason: "device_blocked" });
+    return { ok: false, error: "blocked" };
+  }
   const captcha = await captchaOk(short(input?.captchaToken, 4096));
   if (!captcha.ok) {
     await logAdminAuthEvent({ event: "login", success: false, email, reason: captcha.reason });
+    await recordConnection(device, { step: "password", result: "refused", email, reason: "captcha" });
     return { ok: false, error: "captcha" };
   }
   const supabase = await createSupabaseServerClient();
@@ -80,18 +87,33 @@ export async function loginAction(input: {
   });
   if (error || !data.user) {
     await logAdminAuthEvent({ event: "login", success: false, email, reason: error?.code ?? "unknown" });
+    await recordConnection(device, { step: "password", result: "refused", email, reason: error?.code ?? "unknown" });
     await maybeAlertLoginBurst();
     return { ok: false, error: "credentials" };
   }
   if (!isAdminEmail(data.user.email)) {
     await supabase.auth.signOut();
     await logAdminAuthEvent({ event: "login", success: false, email, reason: "not_allowlisted" });
+    await recordConnection(device, { step: "password", result: "refused", email, reason: "not_allowlisted" });
     await maybeAlertLoginBurst();
     return { ok: false, error: "credentials" };
   }
   await logAdminAuthEvent({ event: "login", success: true, email, reason: captcha.reason === "captcha_not_configured" ? captcha.reason : null });
+  // Mot de passe juste : connexion a moitie faite, rien n'est encore ouvert.
+  await recordConnection(device, { step: "password", result: "partial", email });
   await resetAdminActivity(supabase);
   return { ok: true };
+}
+
+/**
+ * Ferme toutes les sessions du compte, celle-ci comprise (etape 1, dec. 2026) :
+ * telephone perdu, ordinateur prete, doute. Session admin complete exigee.
+ */
+export async function signOutEverywhereAction(): Promise<AuthResult> {
+  const { supabase, user } = await assertAdminAction();
+  const { error } = await supabase.auth.signOut({ scope: "global" });
+  await logAdminAuthEvent({ event: "logout_all", success: !error, email: user.email, reason: error?.code });
+  return error ? { ok: false, error: "signout" } : { ok: true };
 }
 
 export async function logoutAction(): Promise<void> {
@@ -147,8 +169,14 @@ export async function mfaVerifyAction(factorId: string, code: string): Promise<A
     data: { user },
   } = await supabase.auth.getUser();
   if (!user || !isAdminEmail(user.email)) return { ok: false, error: "forbidden" };
+  const device = await currentDevice();
+  if (await connectionRefused(device, "code", user.email)) {
+    await logAdminAuthEvent({ event: "mfa", success: false, email: user.email, reason: "device_blocked" });
+    return { ok: false, error: "blocked" };
+  }
   const { error } = await challengeAndVerify(supabase, factorId, code);
   await logAdminAuthEvent({ event: "mfa", success: !error, email: user.email, reason: error });
+  await recordConnection(device, { step: "code", result: error ? "refused" : "ok", email: user.email, reason: error });
   if (error) await maybeAlertLoginBurst();
   else await resetAdminActivity(supabase);
   return error ? { ok: false, error } : { ok: true };
@@ -197,8 +225,18 @@ export async function enrollConfirmAction(factorId: string, code: string): Promi
     data: { user },
   } = await supabase.auth.getUser();
   if (!user || !isAdminEmail(user.email)) return { ok: false, error: "forbidden" };
+  // Session pas encore complete : confirmer un appareil est aussi une facon
+  // d'essayer des codes, memes limites que la connexion.
+  const { data: before } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const signingIn = before?.currentLevel !== "aal2";
+  const device = await currentDevice();
+  if (await connectionRefused(device, "code", user.email)) {
+    await logAdminAuthEvent({ event: "factor_add", success: false, email: user.email, reason: "device_blocked" });
+    return { ok: false, error: "blocked" };
+  }
   const { error } = await challengeAndVerify(supabase, factorId, code);
   await logAdminAuthEvent({ event: "factor_add", success: !error, email: user.email, reason: error });
+  if (signingIn) await recordConnection(device, { step: "code", result: error ? "refused" : "ok", email: user.email, reason: error });
   if (!error) {
     await sendAdminAlert("factor_added", { account: user.email });
     await resetAdminActivity(supabase);
@@ -269,6 +307,10 @@ export async function changePasswordAction(input: {
  */
 export async function forgotPasswordAction(input: { email: string; captchaToken: string }): Promise<AuthResult> {
   const email = short(input?.email, 254).trim().toLowerCase();
+  if (await connectionRefused(await currentDevice(), "forgot")) {
+    await logAdminAuthEvent({ event: "reset_request", success: false, email, reason: "device_blocked" });
+    return { ok: false, error: "blocked" };
+  }
   const captcha = await captchaOk(short(input?.captchaToken, 4096));
   if (!captcha.ok) {
     await logAdminAuthEvent({ event: "reset_request", success: false, email, reason: captcha.reason });

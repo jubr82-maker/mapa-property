@@ -2083,7 +2083,7 @@
     "forgot_link": "Mot de passe oublié ?",
     "login_error": "Identifiants incorrects ou accès refusé.",
     "captcha_error": "Vérification anti-robot échouée. Rechargez la page et réessayez.",
-    "idle_notice": "Vous avez été déconnecté après {hours, plural, one {# heure} other {# heures}} d'inactivité. Reconnectez-vous avec votre second facteur.",
+    "idle_notice": "Vous avez été déconnecté après {minutes} minutes sans activité.",
     "mfa_title": "Double authentification",
     "mfa_hint": "Saisissez le code à 6 chiffres affiché par votre application d'authentification.",
     "mfa_code": "Code",
@@ -2194,7 +2194,14 @@
     "passkey_no_session": "La session ouverte par la Passkey n'a pas été transmise au serveur.",
     "event_passkey_step": "Étape de connexion par Passkey",
     "salt_title": "Le suivi des vues est arrêté : il manque la variable TRACKING_IP_SALT",
-    "salt_text": "Aucune visite n'est comptée tant que cette variable n'existe pas. Ajoutez-la dans Vercel (Settings, Environment Variables), puis remettez le site en ligne. Les formulaires et les limites de sécurité continuent de fonctionner."
+    "salt_text": "Aucune visite n'est comptée tant que cette variable n'existe pas. Ajoutez-la dans Vercel (Settings, Environment Variables), puis remettez le site en ligne. Les formulaires et les limites de sécurité continuent de fonctionner.",
+    "blocked_error": "Trop de tentatives. Connexion bloquée pour le moment. Réessayez dans 30 minutes.",
+    "signout_all_title": "Déconnecter tous les appareils",
+    "signout_all_text": "Ferme l'admin partout où votre compte est ouvert : téléphones, tablettes, ordinateurs, et aussi cet appareil. À faire si un appareil est perdu ou au moindre doute. Vous devrez vous reconnecter.",
+    "signout_all_button": "Déconnecter tous les appareils",
+    "signout_all_confirm": "Tous les appareils vont être déconnectés, y compris celui-ci. Continuer ?",
+    "signout_all_failed": "La déconnexion n'a pas fonctionné. Réessayez.",
+    "connections_open": "Voir les connexions"
   },
   "admin_notices": {
     "workflow_partial_title": "Suivi indisponible",
@@ -3655,7 +3662,8 @@
     "faq": "Questions fréquentes",
     "remuneration": "Rémunération",
     "google_control": "Contrôle Google",
-    "elena_questions": "Questions sans bonne réponse"
+    "elena_questions": "Questions sans bonne réponse",
+    "connections": "Connexions"
   },
   "admin_alerts": {
     "login_burst_subject": "Alerte : échecs de connexion répétés à l'admin",
@@ -3673,7 +3681,10 @@
     "fact_reference": "Référence du bien",
     "fact_actor": "Auteur",
     "fact_date": "Date",
-    "footer": "Message automatique de l'administration MAPA Property. Journal : espace Sécurité de l'admin."
+    "footer": "Message automatique de l'administration MAPA Property. Journal : espace Sécurité de l'admin.",
+    "new_device_subject": "Admin : nouvel appareil connecté",
+    "new_device_body": "Une connexion à l'admin vient d'être faite depuis un appareil encore jamais vu. Si ce n'est pas vous, déconnectez tous les appareils depuis la page Sécurité et changez votre mot de passe.",
+    "fact_country": "Pays approximatif"
   },
   "admin_summary": {
     "subject": "Résumé hebdomadaire de l'administration",
@@ -4159,7 +4170,10 @@
     "jshort_admin_faq_reordered": "Ordre des questions",
     "email_test_title": "Vérifier l'envoi des e-mails",
     "email_test": "E-mail de test",
-    "email_claude_overuse": "Alerte de dépense Claude"
+    "email_claude_overuse": "Alerte de dépense Claude",
+    "event_auth_logout_all": "Tous les appareils déconnectés",
+    "jshort_auth_logout_all": "Tout déconnecter",
+    "reason_device_blocked": "appareil bloqué 30 minutes"
   },
   "breadcrumb": {
     "home": "Accueil",
@@ -5982,5 +5996,48 @@
     "unsubscribed": "Vous êtes désinscrit de tous les e-mails. La date est enregistrée.",
     "error": "L'enregistrement n'a pas abouti. Réessayez dans un instant.",
     "invalid": "Ce lien de préférences n'est pas valide ou a expiré. Utilisez le lien du dernier e-mail reçu."
+  },
+  "admin_connections": {
+    "eyebrow": "Sécurité",
+    "title": "Connexions",
+    "intro": "Chaque connexion à l'admin, réussie ou refusée. Après {failures} échecs en {window} minutes, l'appareil est bloqué {block} minutes. Aucune adresse internet n'est gardée en clair.",
+    "not_ready": "La liste des connexions n'est pas encore prête : le fichier SQL 45 doit être exécuté. Le blocage après 5 échecs fonctionne déjà.",
+    "week_title": "Les 7 derniers jours",
+    "stat_ok": "Connexions réussies",
+    "stat_refused": "Connexions refusées",
+    "stat_blocked": "Appareils bloqués",
+    "stat_new": "Nouveaux appareils",
+    "list_title": "Dernières connexions",
+    "list_intro": "Les 200 plus récentes. Le pays est approximatif.",
+    "empty": "Aucune connexion notée pour le moment.",
+    "col_date": "Date",
+    "col_device": "Appareil",
+    "col_country": "Pays",
+    "col_step": "Étape",
+    "col_result": "Résultat",
+    "col_account": "Compte",
+    "unknown_device": "Appareil non reconnu",
+    "unknown_country": "Pays inconnu",
+    "unknown_account": "Compte inconnu",
+    "new_device": "Nouveau",
+    "step_password": "Mot de passe",
+    "step_code": "Code à 6 chiffres",
+    "step_passkey": "Empreinte ou visage",
+    "step_direct": "Session ouverte sans la page de connexion",
+    "result_ok": "Réussie",
+    "result_partial": "Code attendu",
+    "result_refused": "Refusée",
+    "result_blocked": "Bloqué 30 min",
+    "banner_device": "Nouvel appareil connecté à l'admin",
+    "banner_block": "Trop d'échecs de connexion : appareil bloqué",
+    "alert_device": "{date} : première connexion depuis {device} ({country}).",
+    "alert_block": "{date} : {device} ({country}) bloqué 30 minutes après 5 échecs.",
+    "banner_todo": "Si ce n'est pas vous : déconnectez tous les appareils, puis changez votre mot de passe.",
+    "ack_device": "C'est bien moi",
+    "ack_block": "J'ai vu",
+    "ack_running": "Un instant",
+    "ack_failed": "Non enregistré, réessayez.",
+    "open_connections": "Voir les connexions",
+    "open_security": "Ouvrir la page Sécurité"
   }
 }

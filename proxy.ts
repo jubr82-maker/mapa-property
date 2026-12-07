@@ -16,9 +16,10 @@ import {
   PASSKEY_ATTEMPT_COOKIE,
   PASSKEY_ATTEMPT_MAX_AGE_SECONDS,
 } from "@/lib/admin/security-config";
-import { evaluateAdminIdle, sessionStartFromClaims } from "@/lib/admin/idle";
+import { evaluateAdminIdle, parseActivityCookie, sessionStartFromClaims } from "@/lib/admin/idle";
 import { adminPageRedirect, evaluateAdminAccess } from "@/lib/admin/admin-access";
 import { logAdminAuthEvent } from "@/lib/admin/auth-log";
+import { DEVICE_COOKIE } from "@/lib/admin/device";
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -141,6 +142,16 @@ export default async function middleware(request: NextRequest) {
         // Meme chemin que le cookie pose, sinon il survit a la suppression.
         res.cookies.delete({ name: ADMIN_ACTIVITY_COOKIE, path: "/admin" });
         return res;
+      }
+      // Session complete jamais vue par la page de connexion : notee comme une
+      // connexion "directe" (page Connexions, alerte si l'appareil est inconnu).
+      const sid = typeof claims?.session_id === "string" ? claims.session_id : null;
+      if (aal2 && sid && !loginInProgress && parseActivityCookie(request.cookies.get(ADMIN_ACTIVITY_COOKIE)?.value).sessionId !== sid) {
+        const { deviceCookieOptions, deviceFrom, recordDirectSession } = await import("@/lib/admin/connections");
+        const known = request.cookies.get(DEVICE_COOKIE)?.value;
+        const cookie = known ?? crypto.randomUUID();
+        if (!known) response.cookies.set(DEVICE_COOKIE, cookie, deviceCookieOptions);
+        await recordDirectSession(sid, user?.email, deviceFrom({ cookie, get: (n) => request.headers.get(n) }));
       }
       response.cookies.set(ADMIN_ACTIVITY_COOKIE, idle.cookieValue, {
         httpOnly: true,

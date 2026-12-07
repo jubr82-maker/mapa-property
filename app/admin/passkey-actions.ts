@@ -22,6 +22,7 @@ import { maybeAlertLoginBurst, sendAdminAlert } from "@/lib/pilotage/alerts";
 import { cookies, headers } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { hitLimit } from "@/lib/rate-limit";
+import { connectionRefused, currentDevice, recordConnection } from "@/lib/admin/connections";
 import {
   PASSKEY_ATTEMPT_COOKIE,
   PASSKEY_ATTEMPT_MAX_AGE_SECONDS,
@@ -82,10 +83,16 @@ async function closeAttempt(): Promise<void> {
 
 /** Etape 1 : Turnstile verifie avant de lancer la ceremonie dans le navigateur. */
 export async function passkeyLoginStartAction(captchaToken: string): Promise<PasskeyResult> {
+  const device = await currentDevice();
+  if (await connectionRefused(device, "passkey")) {
+    await logAdminAuthEvent({ event: "passkey_login", success: false, reason: "device_blocked" });
+    return { ok: false, error: "blocked" };
+  }
   await logAdminAuthEvent({ event: "passkey_step", success: true, reason: "turnstile:start" });
   const captcha = await verifyCaptchaIfConfigured(captchaToken, await requestIp());
   if (!captcha.ok) {
     await logAdminAuthEvent({ event: "passkey_login", success: false, reason: `turnstile:${captcha.reason ?? "refused"}` });
+    await recordConnection(device, { step: "passkey", result: "refused", reason: "captcha" });
     return { ok: false, error: "captcha" };
   }
   await openAttempt();
@@ -111,6 +118,7 @@ export async function passkeyLoginReportAction(step: PasskeyClientStep, detail?:
   await logAdminAuthEvent({ event: failure ? "passkey_login" : "passkey_step", success: !failure, reason });
   if (failure) {
     await closeAttempt();
+    await recordConnection(await currentDevice(), { step: "passkey", result: "refused", reason: "passkey_window" });
     await maybeAlertLoginBurst();
   }
   return { ok: true };
@@ -124,6 +132,7 @@ export async function passkeyLoginReportAction(step: PasskeyClientStep, detail?:
 export async function passkeyLoginCompleteAction(): Promise<PasskeyResult<{ aal2: boolean }>> {
   await logAdminAuthEvent({ event: "passkey_step", success: true, reason: "complete:start" });
   await closeAttempt();
+  const device = await currentDevice();
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -132,11 +141,13 @@ export async function passkeyLoginCompleteAction(): Promise<PasskeyResult<{ aal2
   if (!user) {
     // Session absente des cookies lus par le serveur.
     await logAdminAuthEvent({ event: "passkey_login", success: false, reason: `complete:no_session${userError?.code ? `:${userError.code}` : ""}` });
+    await recordConnection(device, { step: "passkey", result: "refused", reason: "no_session" });
     return { ok: false, error: "no_session" };
   }
   if (!isAdminEmail(user.email)) {
     await supabase.auth.signOut();
     await logAdminAuthEvent({ event: "passkey_login", success: false, email: user.email, reason: "complete:not_allowlisted" });
+    await recordConnection(device, { step: "passkey", result: "refused", reason: "not_allowlisted" });
     await maybeAlertLoginBurst();
     return { ok: false, error: "credentials" };
   }
@@ -148,6 +159,7 @@ export async function passkeyLoginCompleteAction(): Promise<PasskeyResult<{ aal2
   }
   const level = aal?.currentLevel ?? "none";
   await logAdminAuthEvent({ event: "passkey_login", success: true, email: user.email, reason: `complete:${level}` });
+  await recordConnection(device, { step: "passkey", result: level === "aal2" ? "ok" : "partial", email: user.email });
   await resetAdminActivity(supabase);
   return { ok: true, aal2: level === "aal2" };
 }

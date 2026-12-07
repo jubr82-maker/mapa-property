@@ -7,6 +7,7 @@
 // (prix, statut) et noms de fichiers seulement.
 import { headers } from "next/headers";
 import { supabaseService } from "@/lib/supabase-service";
+import { securityKey } from "@/lib/security/fingerprint";
 
 export type AdminAuditAction =
   | "property_price_changed"
@@ -59,7 +60,8 @@ export async function logAdminAction(entry: {
       target_table: entry.targetTable ?? null,
       target_id: entry.targetId ?? null,
       diff: entry.diff ?? null,
-      ip,
+      // Empreinte avec sel, jamais l'adresse IP (etape 1, dec. 2026).
+      ip: ip ? securityKey("network", ip) : null,
       user_agent: userAgent,
     });
     if (error) console.warn("[admin-audit] insertion impossible", { code: error.code });

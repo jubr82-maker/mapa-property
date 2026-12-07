@@ -6,7 +6,7 @@
 // serveur de app/admin/passkey-actions.ts (Turnstile, liste admin, aal2,
 // journal).
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { createSupabaseBrowserClient } from "@/lib/supabase-ssr";
 import {
@@ -31,12 +31,9 @@ import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } fr
 export type PasskeySummary = { id: string; name: string | null; createdAt: string; lastUsedAt: string | null };
 
 function useWebAuthnSupported(): boolean {
-  const [supported, setSupported] = useState(false);
-  useEffect(() => {
-    setSupported(typeof window !== "undefined" && typeof window.PublicKeyCredential !== "undefined");
-  }, []);
-  return supported;
+  return useSyncExternalStore(noSubscription, () => typeof window.PublicKeyCredential !== "undefined", () => false);
 }
+const noSubscription = () => () => undefined;
 
 const secondaryBtnCls =
   "w-full rounded-md border border-[#3D4F63] px-4 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] transition-colors hover:bg-[#3D4F63]/5 disabled:opacity-50";
@@ -141,7 +138,7 @@ export function PasskeyLoginButton({
     } finally {
       onCaptchaUsed();
     }
-    if (!pre.ok) return fail(t("captcha_error"));
+    if (!pre.ok) return fail(t(pre.error === "blocked" ? "blocked_error" : "captcha_error"));
 
     // 2. Ceremonie WebAuthn et ouverture de la session (navigateur).
     setPhase("ceremony");

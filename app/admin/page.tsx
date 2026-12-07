@@ -16,6 +16,8 @@ import { loadEmailOutage } from "@/lib/email/outage-store";
 import { EmailOutageBanner, OutageRequestsCounter } from "@/components/admin/email/EmailOutagePanel";
 import { TestEmailButton } from "@/components/admin/email/TestEmailButton";
 import { ClaudeOveruseBanner, ClaudeSpendPanel } from "@/components/admin/ClaudeSpend";
+import { loadConnectionAlerts } from "@/lib/admin/connections";
+import { ConnectionAlerts } from "@/components/admin/security/ConnectionAlerts";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +30,7 @@ export default async function AdminDashboardPage() {
   const { items, checked } = await loadDashboard();
   // Consommation Claude (SQL 40) : "base pas encore prete" tant qu'absent.
   const usdPerEur = await getUsdPerEur();
-  const [claudeUsage, claudeDeadlines, emailOutage] = await Promise.all([loadClaudeUsage(supabase, usdPerEur), loadClaudeDeadlines(supabase), loadEmailOutage()]);
+  const [claudeUsage, claudeDeadlines, emailOutage, connectionAlerts] = await Promise.all([loadClaudeUsage(supabase, usdPerEur), loadClaudeDeadlines(supabase), loadEmailOutage(), loadConnectionAlerts()]);
   // Echeances Claude (nov. 2026) : bandeaux en haut du tableau de bord.
   const alerts = claudeAlerts(claudeDeadlines, claudeUsage.remainingUsd, new Date());
 
@@ -41,6 +43,8 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="space-y-10">
+      {/* Connexion inconnue ou appareil bloque (etape 1) : avant tout le reste. */}
+      <ConnectionAlerts alerts={connectionAlerts} />
       {/* Panne des e-mails (etape 0) : toujours en premier, independant de l'e-mail. */}
       <EmailOutageBanner state={emailOutage} />
       <OutageRequestsCounter state={emailOutage} />

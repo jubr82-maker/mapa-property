@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { changePasswordAction, unenrollAction, type FactorSummary } from "@/app/admin/auth-actions";
+import { changePasswordAction, signOutEverywhereAction, unenrollAction, type FactorSummary } from "@/app/admin/auth-actions";
 import { MfaEnroll } from "@/components/admin/MfaPanel";
 import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } from "@/components/admin/auth-ui";
@@ -71,6 +71,31 @@ export function ChangePasswordCard() {
           {busy ? t("submitting") : t("change_submit")}
         </button>
       </form>
+    </Card>
+  );
+}
+
+/** Ferme toutes les sessions, celle-ci comprise : retour a la page de connexion. */
+export function SignOutEverywhereCard() {
+  const t = useTranslations("admin_security");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const run = async () => {
+    if (!window.confirm(t("signout_all_confirm"))) return;
+    setBusy(true);
+    setFailed(false);
+    const res = await signOutEverywhereAction().catch(() => ({ ok: false as const }));
+    if (res.ok) return window.location.assign("/admin/login");
+    setBusy(false);
+    setFailed(true);
+  };
+  return (
+    <Card title={t("signout_all_title")}>
+      <p className="break-words text-sm text-[#3D4F63]">{t("signout_all_text")}</p>
+      {failed ? <p role="alert" className={authErrorCls}>{t("signout_all_failed")}</p> : null}
+      <button type="button" onClick={run} disabled={busy} className="min-h-11 w-full rounded-md bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-75">
+        {busy ? t("submitting") : t("signout_all_button")}
+      </button>
     </Card>
   );
 }

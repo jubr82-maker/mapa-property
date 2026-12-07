@@ -26,7 +26,7 @@ export function ForgotPasswordForm() {
     const res = await forgotPasswordAction({ email, captchaToken });
     setBusy(false);
     if (!res.ok) {
-      setError(t("captcha_error"));
+      setError(t(res.error === "blocked" ? "blocked_error" : "captcha_error"));
       turnstileRef.current?.reset();
       setCaptchaToken("");
       return;

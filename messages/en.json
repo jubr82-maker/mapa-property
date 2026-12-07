@@ -2083,7 +2083,7 @@
     "forgot_link": "Forgot your password?",
     "login_error": "Incorrect credentials or access denied.",
     "captcha_error": "Anti-bot check failed. Reload the page and try again.",
-    "idle_notice": "You were signed out after {hours, plural, one {# hour} other {# hours}} of inactivity. Sign in again with your second factor.",
+    "idle_notice": "You were signed out after {minutes} minutes without activity.",
     "mfa_title": "Two-factor authentication",
     "mfa_hint": "Enter the 6-digit code shown by your authenticator app.",
     "mfa_code": "Code",
@@ -2194,7 +2194,14 @@
     "passkey_no_session": "The session opened by the passkey was not passed to the server.",
     "event_passkey_step": "Passkey sign-in step",
     "salt_title": "View tracking is stopped: the TRACKING_IP_SALT variable is missing",
-    "salt_text": "No visit is counted until this variable exists. Add it in Vercel (Settings, Environment Variables), then redeploy the site. Forms and security limits keep working."
+    "salt_text": "No visit is counted until this variable exists. Add it in Vercel (Settings, Environment Variables), then redeploy the site. Forms and security limits keep working.",
+    "blocked_error": "Too many attempts. Sign-in is blocked for now. Try again in 30 minutes.",
+    "signout_all_title": "Sign out of all devices",
+    "signout_all_text": "Closes the admin everywhere your account is open: phones, tablets, computers, and this device too. Do this if a device is lost or if you have any doubt. You will need to sign in again.",
+    "signout_all_button": "Sign out of all devices",
+    "signout_all_confirm": "All devices will be signed out, including this one. Continue?",
+    "signout_all_failed": "The sign-out did not work. Please try again.",
+    "connections_open": "See sign-ins"
   },
   "admin_notices": {
     "workflow_partial_title": "Tracking unavailable",
@@ -3655,7 +3662,8 @@
     "faq": "FAQ",
     "remuneration": "Pay",
     "google_control": "Google check",
-    "elena_questions": "Unanswered questions"
+    "elena_questions": "Unanswered questions",
+    "connections": "Sign-ins"
   },
   "admin_alerts": {
     "login_burst_subject": "Alert: repeated failed admin sign-ins",
@@ -3673,7 +3681,10 @@
     "fact_reference": "Property reference",
     "fact_actor": "By",
     "fact_date": "Date",
-    "footer": "Automatic message from the MAPA Property admin. Log: Security space of the admin."
+    "footer": "Automatic message from the MAPA Property admin. Log: Security space of the admin.",
+    "new_device_subject": "Admin: new device signed in",
+    "new_device_body": "Someone has just signed in to the admin from a device never seen before. If this was not you, sign out of all devices from the Security page and change your password.",
+    "fact_country": "Approximate country"
   },
   "admin_summary": {
     "subject": "Weekly admin summary",
@@ -4159,7 +4170,10 @@
     "jshort_admin_faq_reordered": "Question order",
     "email_test_title": "Check that e-mails are sent",
     "email_test": "Test e-mail",
-    "email_claude_overuse": "Claude spending alert"
+    "email_claude_overuse": "Claude spending alert",
+    "event_auth_logout_all": "All devices signed out",
+    "jshort_auth_logout_all": "Sign out all",
+    "reason_device_blocked": "device blocked for 30 minutes"
   },
   "breadcrumb": {
     "home": "Home",
@@ -5989,5 +6003,48 @@
     "unsubscribed": "You are unsubscribed from all e-mails. The date is recorded.",
     "error": "Saving did not work. Please try again in a moment.",
     "invalid": "This preferences link is not valid or has expired. Use the link in the last e-mail you received."
+  },
+  "admin_connections": {
+    "eyebrow": "Security",
+    "title": "Sign-ins",
+    "intro": "Every sign-in to the admin, successful or refused. After {failures} failures in {window} minutes, the device is blocked for {block} minutes. No internet address is stored in clear.",
+    "not_ready": "The list of sign-ins is not ready yet: SQL file 45 must be run. Blocking after 5 failures already works.",
+    "week_title": "Last 7 days",
+    "stat_ok": "Successful sign-ins",
+    "stat_refused": "Refused sign-ins",
+    "stat_blocked": "Blocked devices",
+    "stat_new": "New devices",
+    "list_title": "Latest sign-ins",
+    "list_intro": "The 200 most recent. The country is approximate.",
+    "empty": "No sign-in recorded yet.",
+    "col_date": "Date",
+    "col_device": "Device",
+    "col_country": "Country",
+    "col_step": "Step",
+    "col_result": "Result",
+    "col_account": "Account",
+    "unknown_device": "Unrecognised device",
+    "unknown_country": "Unknown country",
+    "unknown_account": "Unknown account",
+    "new_device": "New",
+    "step_password": "Password",
+    "step_code": "6-digit code",
+    "step_passkey": "Fingerprint or face",
+    "step_direct": "Session opened without the sign-in page",
+    "result_ok": "Successful",
+    "result_partial": "Code pending",
+    "result_refused": "Refused",
+    "result_blocked": "Blocked 30 min",
+    "banner_device": "New device signed in to the admin",
+    "banner_block": "Too many failed sign-ins: device blocked",
+    "alert_device": "{date}: first sign-in from {device} ({country}).",
+    "alert_block": "{date}: {device} ({country}) blocked for 30 minutes after 5 failures.",
+    "banner_todo": "If this was not you: sign out of all devices, then change your password.",
+    "ack_device": "That was me",
+    "ack_block": "I have seen this",
+    "ack_running": "One moment",
+    "ack_failed": "Not saved, try again.",
+    "open_connections": "See sign-ins",
+    "open_security": "Open the Security page"
   }
 }

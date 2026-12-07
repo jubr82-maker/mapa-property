@@ -6,7 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import Link from "next/link";
 import { ADMIN_LOCALE } from "@/lib/datetime";
-import { ChangePasswordCard, FactorsCard } from "@/components/admin/SecurityClient";
+import { ChangePasswordCard, FactorsCard, SignOutEverywhereCard } from "@/components/admin/SecurityClient";
 import { PasskeysCard, type PasskeySummary } from "@/components/admin/PasskeyClient";
 
 export const dynamic = "force-dynamic";
@@ -35,12 +35,16 @@ export default async function AdminSecurityPage() {
       <header>
         <h1 className="font-display text-4xl font-bold text-[#3D4F63]">{t("security_title")}</h1>
       </header>
+      <SignOutEverywhereCard />
       <ChangePasswordCard />
       <PasskeysCard passkeys={passkeys} available={passkeysAvailable} />
       <FactorsCard factors={factors} backupName={t("factor_backup_name")} />
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
         <h2 className="font-display text-xl font-bold text-[#3D4F63]">{t("auth_log_section")}</h2>
         <p className="mt-2 text-sm text-[#3D4F63]/70">{t("auth_log_moved")}</p>
+        <Link href="/admin/connexions" className="mr-6 mt-3 inline-block font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] underline underline-offset-4 hover:no-underline">
+          {t("connections_open")}
+        </Link>
         <Link href="/admin/journal" className="mt-3 inline-block font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] underline underline-offset-4 hover:no-underline">
           {t("auth_log_open")}
         </Link>
