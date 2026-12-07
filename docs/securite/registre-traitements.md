@@ -74,7 +74,7 @@ Attention, deux écarts avec la situation d'aujourd'hui :
 
 - **But** : répondre aux questions des visiteurs et transmettre leur demande.
 - **Base légale** : intérêt légitime pour répondre ; mesures avant contrat si la personne laisse ses coordonnées.
-- **Données** : question et réponse **masquées**, langue, page, empreinte du visiteur. Tables `chatbot_logs`, `elena_unanswered`. Coordonnées laissées volontairement : table `leads`, voir traitement 1.
+- **Données** : question **masquée**, réponse d'Eléna, langue, page, empreinte du visiteur. Tables `chatbot_logs`, `elena_unanswered`. Coordonnées laissées volontairement : table `leads`, voir traitement 1.
 - **Durée** : 90 jours pour `chatbot_logs`, dès que `45_securite.sql` est exécuté (6 mois avant). `elena_unanswered` : aucune suppression automatique, questions déjà masquées.
 - **Destinataires** : équipe MAPA Property.
 - **Sous-traitants** : Supabase, Vercel, Cloudflare (anti-robots), Anthropic (transfert aux États-Unis, texte masqué).
