@@ -1,0 +1,120 @@
+# Plan de reprise : que faire en cas de problème grave (07/12/2026)
+
+À imprimer et à garder hors de l'ordinateur. Aucune valeur secrète ici.
+
+## Avant tout : trois réflexes
+
+1. **Ne rien effacer.** Les traces servent à comprendre et à prouver.
+2. **Noter l'heure** de chaque constat et de chaque action, sur papier.
+3. **Agir depuis un appareil sain.** Si l'ordinateur est suspect, utiliser un autre appareil et une autre connexion.
+
+## Qui appeler
+
+| Qui | Quand | Où trouver le contact |
+|---|---|---|
+| L'autre associé de l'agence | toujours, tout de suite | téléphone personnel, à noter ici à la main : ____________ |
+| CIRCL (centre luxembourgeois de réponse aux incidents informatiques) | piratage, vol de données, demande de rançon | circl.lu, rubrique pour signaler un incident |
+| CNPD (protection des données du Luxembourg) | des données de clients ont pu être vues, perdues ou modifiées | cnpd.public.lu, notification d'une violation de données |
+| Police grand-ducale | vol, chantage, usurpation | commissariat ou police.lu |
+| Avocat et assurance | fuite de données, perte d'argent | à noter ici à la main : ____________ |
+| Support Supabase, Vercel, Cloudflare, GitHub, IONOS | compte volé ou bloqué | depuis le site officiel, jamais depuis un lien reçu par e-mail |
+
+**Délai légal.** Une fuite de données personnelles se déclare à la CNPD **dans les 72 heures** après l'avoir découverte, sauf si elle ne présente pas de risque pour les personnes. Si le risque est élevé, les personnes concernées doivent aussi être prévenues. En cas de doute, demander à la CNPD ou à l'avocat avant la fin du délai.
+
+## Où regarder en premier
+
+- Admin, **Connexions** : une connexion, un pays ou un appareil inconnu.
+- Admin, **Journal de sécurité** : des exports ou des suppressions que vous n'avez pas faits. Filtrer, puis exporter en PDF : c'est la pièce pour le contrôle.
+- Admin, **Santé du site** : la dernière sauvegarde réussie.
+- Vercel, Deployments : un déploiement que vous n'avez pas lancé.
+- GitHub, Commits : une modification inconnue.
+
+---
+
+## Cas 1 : le site est piraté
+
+Signes : page modifiée, publicité ou redirection, alerte Google, bandeau rouge de consultation massive, connexion inconnue.
+
+1. Admin, page Sécurité : **Déconnecter tous les appareils**.
+2. Faire une capture d'écran des pages Connexions et Journal de sécurité. Exporter le journal en PDF.
+3. Supabase, Authentication, Users : vérifier qu'il n'y a que les comptes connus. Supprimer tout inconnu, changer le mot de passe du compte admin.
+4. Vercel, Deployments : choisir le dernier déploiement sain, menu « Instant Rollback » (ou « Promote to Production »). Le site public redevient sain en une minute. Les données ne bougent pas.
+5. Si l'attaque continue : Cloudflare, Security, activer le mode « Under Attack ».
+6. Changer les clés : `rotation-des-cles.md`, partie 0 puis parties 1 et 2, dans l'ordre. Le vol étant probable, supprimer les anciennes clés sans attendre.
+7. Vérifier les données : comparer le nombre de lignes de la dernière sauvegarde avec l'admin (`scripts/restauration/verifier-sauvegarde.mjs`). Des lignes manquent : passer au cas 2.
+8. Chercher la porte d'entrée (code, clé, compte) et la fermer AVANT de remettre en ligne une nouvelle version.
+9. Décider de la déclaration à la CNPD (72 heures).
+
+## Cas 2 : la base est effacée ou abîmée
+
+La sauvegarde de la nuit contient toutes les tables. Au pire, une journée de données est perdue. Les e-mails reçus à chaque demande permettent de ressaisir les demandes de la journée.
+
+1. **Stopper les dégâts.** Vercel, Settings, Cron Jobs : désactiver les tâches. Sans cela, la sauvegarde de la nuit suivante copierait la base abîmée. Les 30 dernières nuits restent gardées.
+2. Changer `SUPABASE_SERVICE_ROLE_KEY` et le mot de passe de la base si l'effacement n'est pas une erreur de votre part.
+3. Vérifier la dernière sauvegarde saine : `node --import tsx scripts/restauration/verifier-sauvegarde.mjs` (ajouter `--key` pour choisir une autre nuit).
+4. Créer un **nouveau projet Supabase vide**, région Stockholm (eu-north-1). Ne jamais restaurer par dessus la base abîmée : elle sert encore de preuve.
+5. Suivre `docs/sauvegarde.md`, « Restaurer une sauvegarde ».
+6. Exécuter les fichiers SQL du dépôt qui créent les fonctions : `supabase/manual/execution/` puis `supabase/sql/`, dans l'ordre des numéros. Finir par `45_securite.sql` : son tableau de contrôle doit afficher OK partout.
+7. Recréer le compte admin et la double authentification (les comptes de connexion ne sont pas dans la sauvegarde).
+8. Remettre les photos et documents depuis la copie mensuelle (ils ne sont pas dans la sauvegarde de nuit).
+9. Vercel : changer `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, puis redéployer. L'adresse Supabase est aussi écrite dans `lib/image-hosts.ts` : la changer dans le code.
+10. Vérifier le site, l'admin, un formulaire, puis réactiver les tâches de nuit.
+
+Si une seule table est touchée : ne pas tout restaurer. Produire le SQL dans un fichier (`--sql-out`), reprendre seulement la table, supprimer le fichier ensuite.
+
+## Cas 3 : un compte est volé
+
+Commun à tous : depuis un appareil sain, changer le mot de passe, remettre la double authentification, fermer toutes les sessions, supprimer les jetons et membres inconnus. Si l'accès est perdu, passer par le support officiel. **Vérifier d'abord la boîte e-mail de récupération.**
+
+### GitHub
+1. Settings, Sessions, puis Applications et Personal access tokens : tout retirer.
+2. Le dépôt, Settings, Collaborators et Deploy keys : retirer tout inconnu.
+3. Commits et branches : comparer avec le dossier du Mac et les bundles de `~/Backups-MAPA`. En cas de modification, repartir d'un bundle.
+4. Le code ne contient pas de secret (vérifié à chaque test). Ne changer les clés que si un déploiement suspect a eu lieu.
+
+### Vercel
+1. Account, Tokens et Team, Members : tout retirer sauf vous.
+2. Deployments : revenir au dernier déploiement sain.
+3. **Considérer toutes les variables comme lues** : changer toutes les clés (`rotation-des-cles.md`, parties 1 et 2).
+4. Settings, Domains : vérifier que mapaproperty.lu pointe toujours vers le projet.
+
+### Supabase
+1. Account, Access Tokens et Organization, Team : tout retirer sauf vous.
+2. Changer `SUPABASE_SERVICE_ROLE_KEY` et le mot de passe de la base.
+3. Exécuter la requête de contrôle de `45_securite.sql` : aucune table ne doit afficher « À CORRIGER ».
+4. **Considérer les données clients comme vues** : déclaration CNPD sous 72 heures.
+
+### Cloudflare
+1. Profile, API Tokens et Sessions : tout retirer. Account, Members : vous seulement.
+2. DNS : comparer chaque ligne avec la dernière capture. Un pirate peut y détourner le site ou les e-mails.
+3. R2 : vérifier que le bucket des sauvegardes est privé et complet, changer les clés R2. Les sauvegardes de nuit sont chiffrées : sans `BACKUP_ENCRYPTION_KEY`, elles sont illisibles.
+4. Turnstile : changer le secret.
+
+### IONOS
+1. Changer le mot de passe du compte, puis celui de **chaque** boîte.
+2. Dans chaque boîte, vérifier les règles de transfert et de suppression : un pirate s'en sert pour lire les messages en cachette.
+3. Mettre le nouveau mot de passe d'envoi dans Vercel (`SMTP_PASSWORD`), redéployer, « Envoyer un e-mail de test ».
+4. Prévenir les clients en cours de vente par téléphone : **aucun changement de compte bancaire ne se fait par e-mail**. C'est la fraude la plus fréquente dans l'immobilier.
+
+## Cas 4 : un ordinateur ou un téléphone est perdu ou volé
+
+1. Depuis un autre appareil, iCloud ou Localiser : **verrouiller**, puis effacer à distance si l'appareil ne revient pas.
+2. Admin, page Sécurité : **Déconnecter tous les appareils**.
+3. Admin, page Sécurité : supprimer la Passkey et l'appareil de double authentification concernés. Utiliser l'appareil de secours pour se connecter.
+4. Changer le mot de passe principal du gestionnaire de mots de passe.
+5. Fermer les sessions GitHub, Vercel, Supabase, Cloudflare et IONOS (partie 0 de `rotation-des-cles.md`).
+6. Si c'est le Mac de travail : son fichier `.env.local` contient des clés. Les changer toutes, parties 1 et 2. Si le disque était chiffré (FileVault) et l'ordinateur éteint ou verrouillé, le risque est faible, mais on les change quand même.
+7. Reprendre le travail : nouveau Mac, `git clone` depuis GitHub ou depuis un bundle, `.env.local` refait depuis le gestionnaire.
+8. Porter plainte. Décider de la déclaration à la CNPD si l'appareil contenait des données de clients non chiffrées.
+
+## À préparer maintenant (une heure, une seule fois)
+
+- [ ] Un **appareil de double authentification de secours** inscrit dans l'admin, rangé ailleurs.
+- [ ] Double authentification active sur GitHub, Vercel, Supabase, Cloudflare et IONOS, codes de secours imprimés et au coffre.
+- [ ] `BACKUP_ENCRYPTION_KEY` et `FIELD_ENCRYPTION_KEY` dans le gestionnaire et sur papier au coffre.
+- [ ] FileVault actif sur chaque Mac.
+- [ ] Une capture des lignes DNS de Cloudflare.
+- [ ] Copie mensuelle des photos et documents sur un disque externe.
+- [ ] Le 1er de chaque mois : `verifier-sauvegarde.mjs`.
+- [ ] Une fois par an : restaurer une sauvegarde dans un projet Supabase vide, pour de vrai.
+- [ ] Les deux lignes à remplir à la main dans « Qui appeler ».

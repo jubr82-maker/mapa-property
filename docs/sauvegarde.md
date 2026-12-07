@@ -126,8 +126,28 @@ tapée.
 ## Sauvegarde manuelle (existante)
 
 `pnpm backup` (scripts/backup-supabase-to-r2.mjs) reste disponible depuis le
-Mac : `pg_dump` complet en SQL, compressé, non chiffré, déposé sous
-`backups/` et gardé 30 jours.
+Mac : `pg_dump` complet en SQL, compressé, puis chiffré avec
+`BACKUP_ENCRYPTION_KEY` (étape 1, 07/12/2026 : avant, le fichier partait en
+clair), déposé sous `backups/` et gardé 30 jours. Sans la clé dans
+`.env.local`, la commande s'arrête avant d'exporter. Elle se restaure avec le
+même script : `--key backups/backup-<date>.sql.gz.enc`.
+
+**À faire une fois par Julien** : dans Cloudflare, R2, bucket des sauvegardes,
+dossier `backups/`, supprimer les anciens fichiers dont le nom finit par
+`.sql.gz` (sans `.enc`). Ils contiennent toute la base en clair.
+
+## Vérifier que la sauvegarde est bonne (une fois par mois)
+
+Une sauvegarde jamais relue n'est pas une sauvegarde. Dans Terminal.app :
+
+```
+cd ~/Projects-Claude/mapa-property-nextjs && node --import tsx scripts/restauration/verifier-sauvegarde.mjs 2>&1 | tee /dev/tty | pbcopy
+```
+
+Le script télécharge la dernière sauvegarde, la déchiffre en mémoire, compte les
+lignes de chaque table et compare avec le résumé de la nuit. Il n'écrit rien sur
+le disque et n'affiche aucune donnée. La dernière ligne doit être
+« RESULTAT : la sauvegarde se dechiffre et elle est complete. »
 
 ## Sauvegardes verrouillées en Europe (étape 0, 06/12/2026)
 

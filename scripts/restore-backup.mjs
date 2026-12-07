@@ -133,11 +133,15 @@ async function confirm(expected, question) {
 
 async function main() {
   const key = parseBackupKey(process.env.BACKUP_ENCRYPTION_KEY);
-  const payload = JSON.parse(gunzipSync(decryptBackup(await loadEncrypted(), key)).toString("utf8"));
-  const tables = payload.catalog.tables.length;
-  const rows = Object.values(payload.data).reduce((n, r) => n + r.length, 0);
-  log(`sauvegarde du ${payload.created_at} : ${tables} tables, ${rows} lignes`);
-  const sql = restoreSql(payload);
+  const text = gunzipSync(decryptBackup(await loadEncrypted(), key)).toString("utf8");
+  let sql = text; // sauvegarde manuelle (.sql.gz.enc) : deja du SQL
+  if (text.startsWith("{")) {
+    const payload = JSON.parse(text);
+    const tables = payload.catalog.tables.length;
+    const rows = Object.values(payload.data).reduce((n, r) => n + r.length, 0);
+    log(`sauvegarde du ${payload.created_at} : ${tables} tables, ${rows} lignes`);
+    sql = restoreSql(payload);
+  } else log("sauvegarde manuelle (pg_dump)");
 
   const sqlOut = arg("sql-out");
   if (sqlOut) {

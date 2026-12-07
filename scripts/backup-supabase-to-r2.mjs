@@ -1,14 +1,15 @@
 // Sprint Backup Supabase -> R2 (mode manuel, sans Docker).
 //
 // Dump la base Supabase via pg_dump (connexion directe Postgres pooler),
-// compresse en gzip, upload sur bucket R2 prive "mapa-property-backups",
-// rotation 30 jours.
+// compresse en gzip, chiffre (AES-256-GCM, BACKUP_ENCRYPTION_KEY, meme cle et
+// meme format que la sauvegarde de nuit), upload sur bucket R2 prive, rotation
+// 30 jours. Etape 1 (dec. 2026) : avant, ce fichier partait en clair dans R2.
 //
 // Pre-requis :
 //   - .env.local :
 //       SUPABASE_DB_URL=postgresql://postgres.dutfkblygfvhhwpzxmfz:PASSWORD@aws-1-eu-north-1.pooler.supabase.com:5432/postgres
 //       R2_ACCOUNT_ID, R2_BACKUP_ACCESS_KEY_ID, R2_BACKUP_SECRET_ACCESS_KEY,
-//       R2_BACKUP_BUCKET
+//       R2_BACKUP_BUCKET, BACKUP_ENCRYPTION_KEY
 //   - pg_dump installe : /opt/homebrew/opt/libpq/bin/pg_dump (libpq 18.4)
 //     Override possible via PG_DUMP_BIN env var.
 //
@@ -42,6 +43,7 @@ const {
   deleteBackupFromR2,
   isBackupR2Configured,
 } = await import("../lib/r2.ts");
+const { encryptBackup, parseBackupKey } = await import("../lib/backup/crypto.ts");
 
 const PROJECT_REF = "dutfkblygfvhhwpzxmfz";
 const PREFIX = "backups/";
@@ -123,6 +125,14 @@ async function main() {
     );
     process.exit(1);
   }
+  // Cle verifiee AVANT l'export : jamais de fichier en clair dans R2.
+  let encryptionKey;
+  try {
+    encryptionKey = parseBackupKey(process.env.BACKUP_ENCRYPTION_KEY);
+  } catch (e) {
+    logErr(`BACKUP_ENCRYPTION_KEY absente ou invalide dans .env.local : ${e.message}`);
+    process.exit(1);
+  }
   const dbUrl = process.env.SUPABASE_DB_URL?.trim();
   if (!dbUrl) {
     logErr(
@@ -143,7 +153,7 @@ async function main() {
   const tmpDir = join(tmpdir(), `mapa-backup-${stamp}`);
   const dumpFile = join(tmpDir, "backup.sql");
 
-  await mkdir(tmpDir, { recursive: true });
+  await mkdir(tmpDir, { recursive: true, mode: 0o700 });
   log(`tmp dir : ${tmpDir}`);
 
   try {
@@ -170,9 +180,9 @@ async function main() {
     );
 
     // --- 4. Upload R2 ---
-    const key = `${PREFIX}backup-${stamp}.sql.gz`;
+    const key = `${PREFIX}backup-${stamp}.sql.gz.enc`;
     log(`etape 4/4 : upload R2 -> ${key}`);
-    const result = await uploadBackupToR2(gzipped, key, "application/gzip");
+    const result = await uploadBackupToR2(encryptBackup(gzipped, encryptionKey), key, "application/octet-stream");
     log(`  uploaded   : ${result.key} (${result.size} bytes)`);
 
     // --- Rotation 30 jours ---
