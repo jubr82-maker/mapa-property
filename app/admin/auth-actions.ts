@@ -116,12 +116,13 @@ export async function signOutEverywhereAction(): Promise<AuthResult> {
   return error ? { ok: false, error: "signout" } : { ok: true };
 }
 
+/** Ferme la session de CET appareil (bouton ou inactivite) ; les autres restent ouverts. */
 export async function logoutAction(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
   await logAdminAuthEvent({ event: "logout", success: true, email: user?.email });
 }
 

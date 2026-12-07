@@ -66,6 +66,17 @@ export function sessionStartFromClaims(claims: { amr?: unknown } | null | undefi
   return stamps.length ? Math.min(...stamps) * 1000 : null;
 }
 
+/**
+ * Temps restant (ms) avant la fermeture pour inactivite, vu du navigateur :
+ * la plus recente des activites de cet onglet et des autres (date partagee).
+ * Une date partagee illisible ou dans le futur est ignoree.
+ */
+export function idleRemainingMs(now: number, own: number, shared: string | null, limitMs: number): number {
+  const other = Number(shared ?? 0);
+  const last = Math.max(own, Number.isFinite(other) && other <= now ? other : 0);
+  return limitMs - (now - last);
+}
+
 export function evaluateAdminIdle(input: IdleInput): IdleDecision {
   const { now, sessionId, sessionStartMs, timeoutMs, loginInProgress } = input;
   const fresh = formatActivityCookie(sessionId, now);

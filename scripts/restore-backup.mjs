@@ -43,7 +43,8 @@ function arg(name) {
 }
 const flag = (name) => process.argv.includes(`--${name}`);
 const log = (m) => console.log(`[restauration] ${m}`);
-const mask = (url) => url.replace(/(:\/\/[^:]+:)[^@]+(@)/, "$1***$2");
+/** Retire le mot de passe de toute adresse de base contenue dans un texte. */
+export const mask = (text) => String(text).replace(/(postgres(?:ql)?:\/\/[^:\s@/]+:)\S*@/g, "$1***@");
 const ident = (s) => `"${String(s).replace(/"/g, '""')}"`;
 const lit = (s) => (s === null || s === undefined ? "NULL" : `'${String(s).replace(/'/g, "''")}'`);
 
@@ -102,6 +103,16 @@ export function restoreSql(payload) {
   for (const c of all) if (c.type !== "n") out.push(`ALTER TABLE public.${ident(c.t)} ADD CONSTRAINT ${ident(c.name)} ${c.def};`);
   for (const t of payload.catalog.tables) for (const ix of t.indexes ?? []) out.push(`${ix};`);
   for (const s of payload.catalog.sequences ?? []) if (s.last_value !== null && s.last_value !== undefined) out.push(`SELECT setval('public.${ident(s.name).replace(/'/g, "''")}', ${Number(s.last_value)});`);
+  // Colonnes a numero automatique (identity) : leur compteur est recree avec la
+  // table, sous un autre nom si l'ancien est deja pris. Il repart apres le plus
+  // grand numero restaure, sinon le premier ajout echouerait.
+  for (const t of payload.catalog.tables) {
+    for (const c of t.columns) {
+      if (c.identity !== "a" && c.identity !== "d") continue;
+      const table = `public.${ident(t.name)}`;
+      out.push(`SELECT setval(pg_get_serial_sequence(${lit(table)}, ${lit(c.name)}), COALESCE((SELECT max(${ident(c.name)}) FROM ${table}), 0) + 1, false);`);
+    }
+  }
   for (const t of payload.catalog.tables) if (t.rls) out.push(`ALTER TABLE public.${ident(t.name)} ENABLE ROW LEVEL SECURITY;`);
   out.push("COMMIT;");
   // Regles d'acces : elles appellent des fonctions (is_mapa_admin...) a
@@ -175,7 +186,7 @@ async function main() {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((e) => {
-    console.error(`[restauration] ECHEC : ${e instanceof Error ? e.message : String(e)}`);
+    console.error(`[restauration] ECHEC : ${mask(e instanceof Error ? e.message : String(e))}`);
     process.exit(1);
   });
 }

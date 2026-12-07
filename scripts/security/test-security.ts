@@ -845,7 +845,10 @@ section = "O. Inactivite et nouvelle session";
   const px = read("proxy.ts");
   check("proxy : decision d'inactivite partagee et testee", /evaluateAdminIdle\(\{/.test(px) && /supabase\.auth\.getClaims\(\)/.test(px) && /sessionStartFromClaims\(claims\)/.test(px));
   check("proxy : parcours de connexion exempte (action publique, tentative Passkey)", /isServerAction && ADMIN_PUBLIC_PATHS\.has\(pathname\)/.test(px) && /PASSKEY_ATTEMPT_COOKIE/.test(px));
-  check("proxy : cookie supprime sur son propre chemin", /res\.cookies\.delete\(\{ name: ADMIN_ACTIVITY_COOKIE, path: "\/admin" \}\)/.test(px) && !/res\.cookies\.delete\(ADMIN_ACTIVITY_COOKIE\)/.test(px));
+  check("proxy : cookie supprime sur son propre chemin", /res\.cookies\.delete\(\{ name: ADMIN_ACTIVITY_COOKIE, path: ADMIN_ACTIVITY_COOKIE_PATH \}\)/.test(px) && !/res\.cookies\.delete\(ADMIN_ACTIVITY_COOKIE\)/.test(px) &&
+    // Pose et supprime avec la meme constante ; "/" pour que /api/admin le recoive (dec. 2026).
+    /path: ADMIN_ACTIVITY_COOKIE_PATH,\s*maxAge: ADMIN_ACTIVITY_COOKIE_MAX_AGE_SECONDS/.test(px) && /path: ADMIN_ACTIVITY_COOKIE_PATH/.test(read("lib/admin/activity.ts")) && /ADMIN_ACTIVITY_COOKIE_PATH = "\/"/.test(read("lib/admin/security-config.ts")));
+  check("gardes serveur : session abandonnee refusee hors du proxy", /adminSessionIsIdle\(supabase\)/.test(read("lib/admin/require-admin.ts")) && (read("lib/admin/sales-auth.ts").match(/adminSessionIsIdle\(supabase\)/g) ?? []).length === 2);
   check("proxy : deconnexion d'inactivite limitee a ce navigateur", /signOut\(\{ scope: "local" \}\)/.test(px));
   const aa = read("app/admin/auth-actions.ts");
   check("remise a zero : mot de passe, code, nouvel appareil", (aa.match(/resetAdminActivity\(supabase\)/g) ?? []).length >= 3);

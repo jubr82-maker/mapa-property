@@ -160,7 +160,12 @@ export async function passkeyLoginCompleteAction(challengeId: string, credential
   const device = await currentDevice();
   if (await connectionRefused(device, "passkey")) return { ok: false, error: "blocked" };
   const credential = readCredential(credentialJson);
-  if (!credential || !validChallenge(challengeId)) return { ok: false, error: "invalid" };
+  if (!credential || !validChallenge(challengeId)) {
+    // Reponse illisible : la tentative est fermee, le refus est note ici.
+    await logAdminAuthEvent({ event: "passkey_login", success: false, reason: "complete:invalid" });
+    await recordConnection(device, { step: "passkey", result: "refused", reason: "passkey_refused" });
+    return { ok: false, error: "invalid" };
+  }
   await logAdminAuthEvent({ event: "passkey_step", success: true, reason: "complete:start" });
   const supabase = await createSupabaseServerClient();
   const { error: verifyError } = await supabase.auth.passkey.verifyAuthentication({ challengeId, credential: credential as never });
@@ -193,6 +198,7 @@ export async function passkeyLoginCompleteAction(challengeId: string, credential
   if (aalError) {
     await supabase.auth.signOut({ scope: "local" });
     await logAdminAuthEvent({ event: "passkey_login", success: false, email: user.email, reason: `complete:aal_error:${aalError.code ?? "unknown"}` });
+    await recordConnection(device, { step: "passkey", result: "refused", email: user.email, reason: "no_session" });
     return { ok: false, error: "aal" };
   }
   const level = aal?.currentLevel ?? "none";

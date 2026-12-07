@@ -5,8 +5,9 @@
 //   - personne ne peut modifier ni effacer une ligne, meme la cle de service :
 //     c'est la base qui l'interdit, pas ce code ;
 //   - plus de 50 fiches consultees ou exportees en une heure : alerte.
-// Best effort : un journal indisponible ne bloque jamais l'admin. Avant le
-// SQL 45, rien n'est ecrit et la page du journal le dit.
+// Un journal en panne ne bloque pas le travail, sauf les EXPORTS : aucun fichier
+// de contacts ne sort sans trace (erreur levee). Avant le SQL 45, rien n'est
+// ecrit, rien n'est bloque, et la page du journal le dit.
 import { supabaseService } from "@/lib/supabase-service";
 import { sendAdminAlert } from "@/lib/pilotage/alerts";
 
@@ -52,7 +53,22 @@ export type SensitiveEntry = {
   count?: number;
 };
 
+/** Export demande alors que le journal ne peut pas etre ecrit. */
+export class JournalUnavailableError extends Error {
+  constructor() {
+    super("journal_unavailable");
+    this.name = "JournalUnavailableError";
+  }
+}
+
 export async function logSensitive(entry: SensitiveEntry): Promise<void> {
+  const written = await write(entry);
+  if (!written && entry.action === "export") throw new JournalUnavailableError();
+}
+
+/** Faux seulement si le journal existe et refuse l'ecriture. */
+async function write(entry: SensitiveEntry): Promise<boolean> {
+  let written = false;
   try {
     const actor = (entry.actor ?? "systeme").trim().toLowerCase().slice(0, 200);
     const target = code(entry.target, 60);
@@ -61,7 +77,7 @@ export async function logSensitive(entry: SensitiveEntry): Promise<void> {
     const now = Date.now();
     const key = `${actor}|${entry.action}|${target}|${id}|${count}`;
     const repeats = entry.action === "view" || entry.action === "list";
-    if (repeats && now - (recent.get(key) ?? 0) < REPEAT_MS) return;
+    if (repeats && now - (recent.get(key) ?? 0) < REPEAT_MS) return true;
     const { error } = await supabaseService().rpc("security_journal_add", {
       p_actor: actor,
       p_action: entry.action,
@@ -72,9 +88,11 @@ export async function logSensitive(entry: SensitiveEntry): Promise<void> {
     });
     if (error) {
       // PGRST202 : SQL 45 pas encore execute.
-      if (error.code !== "PGRST202") console.error("[journal-securite] ecriture impossible", { code: error.code });
-      return;
+      if (error.code === "PGRST202") return true;
+      console.error("[journal-securite] ecriture impossible", { code: error.code });
+      return false;
     }
+    written = true;
     if (repeats) {
       if (recent.size > 2000) recent.clear();
       recent.set(key, now);
@@ -83,6 +101,7 @@ export async function logSensitive(entry: SensitiveEntry): Promise<void> {
   } catch {
     console.error("[journal-securite] journal indisponible");
   }
+  return written;
 }
 
 // ------------------------------------------------- consultation massive
@@ -104,8 +123,13 @@ export function countAccessed(rows: AccessRow[]): number {
 }
 
 const ALERT_PREFIX = "consultation:";
-export const massAccessKey = (now: number) => `${ALERT_PREFIX}${new Date(now).toISOString().slice(0, 13)}`;
-export const isMassAccessKey = (v: unknown): v is string => typeof v === "string" && /^consultation:\d{4}-\d{2}-\d{2}T\d{2}$/.test(v);
+/**
+ * Une alerte par heure et par palier de 50 fiches : 51, 101, 151... Une seconde
+ * vague dans la meme heure, apres un « C'etait moi », alerte donc a nouveau.
+ */
+const massAccessStep = (total: number) => Math.floor((total - 1) / MASS_ACCESS_LIMIT);
+export const massAccessKey = (now: number, step = 1) => `${ALERT_PREFIX}${new Date(now).toISOString().slice(0, 13)}${step > 1 ? `:${step}` : ""}`;
+export const isMassAccessKey = (v: unknown): v is string => typeof v === "string" && /^consultation:\d{4}-\d{2}-\d{2}T\d{2}(:\d{1,9})?$/.test(v);
 
 async function checkMassAccess(now: number): Promise<void> {
   const svc = supabaseService();
@@ -119,9 +143,10 @@ async function checkMassAccess(now: number): Promise<void> {
   if (error) return;
   const total = countAccessed((data ?? []) as AccessRow[]);
   if (total <= MASS_ACCESS_LIMIT) return;
-  const key = massAccessKey(now);
-  const { data: known } = await svc.from("admin_alerts").select("key").eq("key", key).limit(1);
-  if ((known ?? []).length > 0) return;
+  const step = massAccessStep(total);
+  const key = massAccessKey(now, step);
+  const { data: known } = await svc.from("admin_alerts").select("key,detail").like("key", `${massAccessKey(now)}%`).limit(1000);
+  if (((known ?? []) as { detail: { total?: number } | null }[]).some((k) => massAccessStep(Number(k.detail?.total ?? 0)) >= step)) return;
   // La cle est unique : deux pages ouvertes en meme temps donnent une alerte.
   const { error: failed } = await svc.from("admin_alerts").insert({ key, detail: { total } });
   if (!failed) await sendAdminAlert("mass_access", { files: total });

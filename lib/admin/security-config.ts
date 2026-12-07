@@ -20,9 +20,13 @@ export const ADMIN_PRESENCE_INTERVAL_MINUTES = 5;
 
 /**
  * Cookie d'activite : "<session_id>:<horodatage ms>" de la derniere requete
- * admin de la session en cours (lib/admin/idle.ts).
+ * admin de la session en cours (lib/admin/idle.ts). Pose sur tout le site
+ * (etape 1, dec. 2026) : les routes /api/admin, exports compris, doivent le
+ * recevoir pour refuser une session abandonnee. Nom nouveau : l'ancien cookie,
+ * limite a /admin, expire seul et n'est plus lu.
  */
-export const ADMIN_ACTIVITY_COOKIE = "mapa_admin_activity";
+export const ADMIN_ACTIVITY_COOKIE = "mapa_admin_presence";
+export const ADMIN_ACTIVITY_COOKIE_PATH = "/";
 /**
  * Duree de vie du cookie d'activite (12 h). Son expiration ne prolonge
  * jamais une session : sans trace d'activite, la reference devient

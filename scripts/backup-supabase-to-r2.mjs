@@ -70,8 +70,9 @@ function isoNow() {
  * Mask password dans la connection string pour les logs.
  * postgresql://user:PASS@host:port/db -> postgresql://user:***@host:port/db
  */
-function maskDbUrl(url) {
-  return url.replace(/(:\/\/[^:]+:)[^@]+(@)/, "$1***$2");
+function maskDbUrl(text) {
+  // Aussi dans un message d'erreur : pg_dump y recopie toute sa ligne de commande.
+  return String(text).replace(/(postgres(?:ql)?:\/\/[^:\s@/]+:)\S*@/g, "$1***@");
 }
 
 async function resolvePgDumpBin() {
@@ -111,8 +112,8 @@ async function runPgDump({ binary, dbUrl, outFile }) {
       if (trimmed) log(`stderr: ${trimmed.split("\n").slice(0, 3).join(" | ")}`);
     }
   } catch (e) {
-    logErr(`pg_dump echec: ${e.message}`);
-    if (e.stderr) logErr(`stderr: ${e.stderr.toString().slice(0, 500)}`);
+    logErr(`pg_dump echec: ${maskDbUrl(e.message)}`);
+    if (e.stderr) logErr(`stderr: ${maskDbUrl(e.stderr).slice(0, 500)}`);
     throw e;
   }
 }
@@ -206,7 +207,7 @@ async function main() {
 
     log("OK — backup termine avec succes.");
   } catch (e) {
-    logErr(`ECHEC : ${e.message}`);
+    logErr(`ECHEC : ${maskDbUrl(e.message)}`);
     process.exitCode = 1;
   } finally {
     // Cleanup tmp dir (toujours, succes ou echec).

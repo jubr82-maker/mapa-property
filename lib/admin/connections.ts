@@ -126,13 +126,23 @@ export async function connectionRefused(d: Device, step: ConnectionStep | "forgo
   // Compteur commun et atomique : des tentatives lancees en meme temps ne
   // passent pas entre deux lectures (connexion admin, point 5 de l'etape 0).
   const limit = await hitLimit(d.networkHash, { windowMs: LOGIN_FAILURE_WINDOW_MS, max: 15, namespace: `admin-${step}` });
-  if (!limit.ok) return "blocked";
+  if (!limit.ok) return noteRefusal(d, step, account);
   // Codes seulement (le mot de passe est deja juste) : un inconnu ne peut pas
   // fermer la porte a Julien en essayant son adresse depuis ailleurs.
-  if (account && !(await hitLimit(account, { windowMs: LOGIN_FAILURE_WINDOW_MS, max: 30, namespace: `admin-${step}-compte` })).ok) return "blocked";
+  if (account && !(await hitLimit(account, { windowMs: LOGIN_FAILURE_WINDOW_MS, max: 30, namespace: `admin-${step}-compte` })).ok) return noteRefusal(d, step, account);
   const blocked = memoryBlocked(d, Date.now()) || ((await recent(d, "blocked", LOGIN_BLOCK_MS))?.length ?? 0) > 0;
-  if (!blocked) return null;
-  if (step !== "forgot") await insert(d, { step, result: "refused", account: accountOf(account), reason: "device_blocked", newDevice: false });
+  return blocked ? noteRefusal(d, step, account) : null;
+}
+
+/**
+ * Refus avant tout controle : affiche dans la page Connexions, jamais compte
+ * comme un echec. Au plus 30 lignes par quart d'heure et par connexion internet,
+ * pour qu'un robot ne remplisse pas la table.
+ */
+async function noteRefusal(d: Device, step: ConnectionStep | "forgot", account?: string | null): Promise<"blocked"> {
+  if (step !== "forgot" && (await hitLimit(d.networkHash, { windowMs: LOGIN_FAILURE_WINDOW_MS, max: 30, namespace: "admin-refus" })).ok) {
+    await insert(d, { step, result: "refused", account: accountOf(account), reason: "device_blocked", newDevice: false });
+  }
   return "blocked";
 }
 

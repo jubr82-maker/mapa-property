@@ -34,6 +34,8 @@ export type FakeSession = {
   user: { id: string; email: string } | null;
   aal: "aal1" | "aal2" | null;
   sessionId: string;
+  /** Ouverture de la session (ms) ; maintenant si absente. */
+  startedAt?: number;
   cookies: Map<string, { value: string; options?: Record<string, unknown> }>;
   headers: Record<string, string>;
   revalidated: string[];

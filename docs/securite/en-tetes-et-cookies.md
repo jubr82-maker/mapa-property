@@ -55,7 +55,7 @@ Ce qui est gardé d'un rapport : la règle et le nom du site bloqué. Jamais la 
 | Cookie | Secure | HttpOnly | SameSite | Rôle |
 |---|---|---|---|---|
 | `sb-...-auth-token` (session Supabase) | oui | **oui, nouveau** | lax | session de connexion |
-| `mapa_admin_activity` | oui | oui | lax | déconnexion après 30 minutes |
+| `mapa_admin_presence` (remplace `mapa_admin_activity`) | oui | oui | lax | déconnexion après 30 minutes, pages et exports |
 | cookie d'appareil | oui | oui | lax | reconnaître un appareil connu |
 | `mapa_passkey_attempt` | oui | oui | strict | tentative de connexion par empreinte, 5 minutes |
 
@@ -65,4 +65,6 @@ Ce qui est gardé d'un rapport : la règle et le nom du site bloqué. Jamais la 
 
 **Pourquoi `lax` et pas `strict`.** Avec `strict`, un lien reçu par e-mail (mot de passe oublié, alerte) ouvrirait l'admin sans session, et le lien de mot de passe ne fonctionnerait plus. `lax` bloque déjà les envois venus d'un autre site, et Next.js refuse en plus toute action serveur dont l'origine n'est pas le site.
 
-**À la mise en ligne.** Une session déjà ouverte garde ses anciens cookies jusqu'à son renouvellement (une heure au plus). Le plus simple : se déconnecter puis se reconnecter une fois.
+**Plusieurs onglets.** La date de la dernière activité est partagée entre les onglets de l'admin (une date seulement, dans le navigateur). Un onglet oublié ne ferme donc pas la session pendant le travail dans un autre. La fermeture pour inactivité et le bouton « Déconnexion » ne concernent que l'appareil utilisé.
+
+**À la mise en ligne.** Une session ouverte depuis plus de 30 minutes sera fermée une fois, car le cookie d'activité change de nom : il suffit de se reconnecter.

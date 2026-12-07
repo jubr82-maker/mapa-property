@@ -166,6 +166,7 @@ Portes ajoutées ou changées par l'étape 1 :
 | /admin/connexions, acknowledgeConnectionAction | admin | admin complet | admin_connections, admin_alerts | service après vérification |
 | /admin/journal-securite, acknowledgeMassAccessAction | admin | admin complet | security_journal (lecture), admin_alerts | service après vérification |
 | /api/admin/exports/journal-securite (GET) | admin | requireAdminRoute (admin complet) | security_journal | service après vérification |
+| toutes les routes /api/admin et toutes les actions admin | admin | en plus de l'admin complet : refus après 30 minutes sans activité, dans la garde elle même | inchangées | inchangée |
 | /admin/presence (GET) | admin | requireAdminRoute | aucune, garde la session ouverte pendant une saisie | session |
 | signOutEverywhereAction (page Sécurité) | admin | admin complet | sessions du compte | session |
 | /api/csp-report (POST) | public, par nature | 16 Ko au plus, 20 envois par 10 minutes et par instance, format vérifié | csp_reports : règle et nom de site seulement | service, par fonction |

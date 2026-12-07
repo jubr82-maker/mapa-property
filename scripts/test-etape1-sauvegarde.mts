@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { decryptBackup, encryptBackup } from "../lib/backup/crypto";
+import { mask, restoreSql } from "./restore-backup.mjs";
 import { compareBackup, latestPair, verify } from "./restauration/verifier-sauvegarde.mjs";
 
 let pass = 0;
@@ -72,6 +73,24 @@ await test("sauvegarde manuelle : chiffree avant l'envoi, refusee sans cle", () 
   assert.ok(keyAt > 0 && keyAt < src.indexOf("await runPgDump("), "cle verifiee avant l'export");
   assert.match(src, /uploadBackupToR2\(encryptBackup\(gzipped, encryptionKey\), key,/);
   assert.match(src, /backup-\$\{stamp\}\.sql\.gz\.enc/);
+});
+await test("restauration : le compteur des numeros automatiques repart apres le dernier numero", () => {
+  const sql = restoreSql({
+    format: "mapa-backup-v1",
+    created_at: "2026-12-07T01:00:00.000Z",
+    catalog: { sequences: [{ name: "journal_id_seq", last_value: 9 }], tables: [{ name: "journal", columns: [{ name: "id", type: "bigint", identity: "a", not_null: true }, { name: "x", type: "text" }] }] },
+    data: { journal: [{ id: 9, x: "a" }] },
+  }) as string;
+  const line = `SELECT setval(pg_get_serial_sequence('public."journal"', 'id'), COALESCE((SELECT max("id") FROM public."journal"), 0) + 1, false);`;
+  assert.ok(sql.includes(line), sql);
+  assert.ok(sql.indexOf(line) > sql.indexOf("INSERT INTO") && sql.indexOf(line) < sql.indexOf("COMMIT;"));
+});
+await test("mot de passe de la base jamais affiche dans un message d'erreur", () => {
+  const url = ["postgresql://postgres.test:", "faux-mot@de:passe", "@hote.invalid:5432/postgres"].join("");
+  const out = mask(`Command failed: /bin/pg_dump ${url} --file x\nautre ${url}`);
+  assert.ok(!/faux|passe/.test(out) && (out.match(/\*\*\*@hote\.invalid/g) ?? []).length === 2, out);
+  const src = readFileSync(new URL("./backup-supabase-to-r2.mjs", import.meta.url), "utf8");
+  assert.equal((src.match(/logErr\(`(pg_dump echec|ECHEC|stderr)[^\n]*maskDbUrl\(/g) ?? []).length, 3);
 });
 
 console.log(`${pass} reussis, ${fail} echoues`);

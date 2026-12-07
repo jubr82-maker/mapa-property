@@ -36,13 +36,14 @@ export function describeDevice(userAgent: string | null | undefined): DeviceName
   return { browser: BROWSERS.find(([, re]) => re.test(ua))?.[0] ?? null, system: SYSTEMS.find(([, re]) => re.test(ua))?.[0] ?? null };
 }
 
-/** Pays deja calcule par Cloudflare ou Vercel (en-tete), sans appel reseau. */
+/**
+ * Pays calcule par Vercel (en-tete), sans appel reseau. L'en-tete de Cloudflare
+ * n'est pas lu : le site ne passe pas par son proxy, un visiteur pourrait donc
+ * l'inventer.
+ */
 export function countryFromHeaders(get: (name: string) => string | null | undefined): string | null {
-  for (const name of ["cf-ipcountry", "x-vercel-ip-country"]) {
-    const v = (get(name) ?? "").trim().toUpperCase();
-    if (/^[A-Z]{2}$/.test(v) && v !== "XX") return v;
-  }
-  return null;
+  const v = (get("x-vercel-ip-country") ?? "").trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(v) && v !== "XX" ? v : null;
 }
 
 export function countryName(code: string | null, locale: string): string | null {

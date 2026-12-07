@@ -503,6 +503,19 @@ ORDER BY CASE resultat WHEN 'À CORRIGER' THEN 0 WHEN 'MANQUANT' THEN 1 WHEN 'À
 --   DROP POLICY IF EXISTS arcova_waitlist_insert_borne ON public.arcova_waitlist;
 --   REVOKE INSERT ON public.leads, public.arcova_waitlist FROM anon;
 --
+-- SI nda_requests, mandate_requests OU mandates_requests AFFICHE "À VÉRIFIER"
+-- avec "ajout" : regles sans aucune condition, creees en mai
+-- (supabase/migrations/20260510_night_run.sql). Le site actuel ecrit par le
+-- serveur et n'en a pas besoin. Les retirer, pour les tables qui existent :
+--   DROP POLICY IF EXISTS nda_requests_insert_public ON public.nda_requests;
+--   REVOKE INSERT ON public.nda_requests FROM anon, authenticated;
+--   DROP POLICY IF EXISTS mandate_requests_insert_public ON public.mandate_requests;
+--   REVOKE INSERT ON public.mandate_requests FROM anon, authenticated;
+--   DROP POLICY IF EXISTS anon_insert_mandates_requests ON public.mandates_requests;
+--   REVOKE INSERT ON public.mandates_requests FROM anon, authenticated;
+-- Meme origine pour arcova_waitlist, si la regle existe encore :
+--   DROP POLICY IF EXISTS arcova_waitlist_insert_public ON public.arcova_waitlist;
+--
 -- RETOUR ARRIERE (ne pas executer sauf decision). Le site continue sans ces
 -- fonctions : limites en memoire, aucun journal, aucune purge d'Elena.
 -- Le masquage et la nouvelle empreinte, une fois lances, ne se defont pas.

@@ -115,6 +115,27 @@ await test("50 fiches en une heure : pas d'alerte ; la 51e : une alerte, une seu
   assert.equal(alerts.length, 1);
   assert.equal(alerts[0].total, 51);
 });
+await test("alerte : nouvelle alerte a chaque palier de 50, meme apres « C'etait moi »", async () => {
+  fresh();
+  const out = (count: number) => J.logSensitive({ actor: ADMIN.email, action: "export", target: "leads", count });
+  await out(60);
+  const { acknowledgeMassAccessAction } = await load("app/admin/journal-securite/actions.ts");
+  await acknowledgeMassAccessAction((await J.loadMassAccessAlerts())[0].key as never);
+  await out(30);
+  assert.equal((await J.loadMassAccessAlerts()).length, 0, "90 fiches : meme palier");
+  await out(400);
+  const alerts = await J.loadMassAccessAlerts();
+  assert.deepEqual(alerts.map((a) => a.total), [490]);
+  assert.deepEqual(await acknowledgeMassAccessAction(alerts[0].key as never), { ok: true });
+});
+await test("journal en panne : aucun export ne sort sans trace, le reste de l'admin continue", async () => {
+  fresh();
+  db.rpc.security_journal_add = () => {
+    throw new Error("panne");
+  };
+  await assert.rejects(call("app/api/admin/exports/leads/route.ts"), /journal_unavailable/);
+  await openPage("app/admin/leads/[id]/page.tsx");
+});
 await test("alerte : un seul export de 51 fiches suffit ; une longue liste affichee ne suffit pas", async () => {
   fresh();
   await J.logSensitive({ actor: ADMIN.email, action: "list", target: "leads", count: 400 });

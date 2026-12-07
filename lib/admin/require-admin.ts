@@ -18,6 +18,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { isAdminEmail } from "@/lib/admin/admin-emails";
 import { evaluateAdminAccess } from "@/lib/admin/admin-access";
+import { adminSessionIsIdle } from "@/lib/admin/activity";
 import { ADMIN_MFA_PATH } from "@/lib/admin/security-config";
 
 // Oct. 2026 : double authentification OBLIGATOIRE. Un compte de la liste
@@ -39,6 +40,8 @@ async function getAdminState(): Promise<{
     return { supabase, user: null, aal2: false };
   }
   if (!user) return { supabase, user: null, aal2: false };
+  // Session abandonnee : traitee comme absente, meme hors du proxy (/api/admin).
+  if (await adminSessionIsIdle(supabase)) return { supabase, user: null, aal2: false };
   // Niveau lu dans le jeton de la session que getUser() vient de valider.
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   return { supabase, user, aal2: aal?.currentLevel === "aal2" };

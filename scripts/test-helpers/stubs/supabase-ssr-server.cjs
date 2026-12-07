@@ -9,7 +9,7 @@ exports.createSupabaseServerClient = async () => {
   const auth = {
     getUser: async () => ({ data: { user: s().user }, error: null }),
     getSession: async () => ({ data: { session: s().user ? { user: s().user, access_token: "jeton-de-test" } : null }, error: null }),
-    getClaims: async () => ({ data: s().user ? { claims: { session_id: s().sessionId, aal: s().aal, iat: Math.floor(Date.now() / 1000), amr: [{ method: "password", timestamp: Math.floor(Date.now() / 1000) }] } } : null, error: null }),
+    getClaims: async () => ({ data: s().user ? { claims: { session_id: s().sessionId, aal: s().aal, iat: Math.floor(Date.now() / 1000), amr: [{ method: "password", timestamp: Math.floor((s().startedAt ?? Date.now()) / 1000) }] } } : null, error: null }),
     signInWithPassword: async ({ email, password }) => {
       note(`signIn:${email}`);
       const r = s().signIn ? s().signIn(email, password) : { error: "invalid_credentials" };

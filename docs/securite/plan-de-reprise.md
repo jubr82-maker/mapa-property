@@ -35,7 +35,7 @@
 
 Signes : page modifiée, publicité ou redirection, alerte Google, bandeau rouge de consultation massive, connexion inconnue.
 
-1. Admin, page Sécurité : **Déconnecter tous les appareils**.
+1. Admin, page Sécurité : **Déconnecter tous les appareils**. L'admin se ferme tout de suite partout. Limite : une clé de session déjà copiée par un pirate peut encore servir directement auprès de Supabase jusqu'à son expiration (réglage « JWT expiry » de Supabase, une heure par défaut). En cas de vol certain, faire aussi l'étape 3 et la partie 1 de `rotation-des-cles.md` sans attendre.
 2. Faire une capture d'écran des pages Connexions et Journal de sécurité. Exporter le journal en PDF.
 3. Supabase, Authentication, Users : vérifier qu'il n'y a que les comptes connus. Supprimer tout inconnu, changer le mot de passe du compte admin.
 4. Vercel, Deployments : choisir le dernier déploiement sain, menu « Instant Rollback » (ou « Promote to Production »). Le site public redevient sain en une minute. Les données ne bougent pas.

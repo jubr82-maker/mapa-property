@@ -12,6 +12,7 @@ import { isTestPagePath, wwwRedirectTarget } from "@/lib/host-redirect";
 import {
   ADMIN_ACTIVITY_COOKIE,
   ADMIN_ACTIVITY_COOKIE_MAX_AGE_SECONDS,
+  ADMIN_ACTIVITY_COOKIE_PATH,
   ADMIN_IDLE_TIMEOUT_MINUTES,
   ADMIN_PUBLIC_PATHS,
   PASSKEY_ATTEMPT_COOKIE,
@@ -142,7 +143,7 @@ export default async function middleware(request: NextRequest) {
         });
         const res = redirectTo("/admin/login", { reason: "idle" });
         // Meme chemin que le cookie pose, sinon il survit a la suppression.
-        res.cookies.delete({ name: ADMIN_ACTIVITY_COOKIE, path: "/admin" });
+        res.cookies.delete({ name: ADMIN_ACTIVITY_COOKIE, path: ADMIN_ACTIVITY_COOKIE_PATH });
         return res;
       }
       // Session complete jamais vue par la page de connexion : notee comme une
@@ -159,7 +160,7 @@ export default async function middleware(request: NextRequest) {
         httpOnly: true,
         secure: true,
         sameSite: "lax",
-        path: "/admin",
+        path: ADMIN_ACTIVITY_COOKIE_PATH,
         maxAge: ADMIN_ACTIVITY_COOKIE_MAX_AGE_SECONDS,
       });
     }

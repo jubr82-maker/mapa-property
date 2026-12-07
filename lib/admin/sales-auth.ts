@@ -21,6 +21,7 @@ import { ADMIN_NOTE_MAX, isIsoDate } from "@/lib/validators/input";
 import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
 import { ADMIN_MFA_PATH } from "@/lib/admin/security-config";
+import { adminSessionIsIdle } from "@/lib/admin/activity";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { ADMIN_EMAIL_JULIEN, ADMIN_EMAIL_JBREBION } from "@/lib/admin/admin-emails";
@@ -53,6 +54,10 @@ export async function requireSalesAdmin(): Promise<RequireOk | RequireErr> {
   if (!user.email || !SALES_ALLOWED_EMAILS.has(user.email)) {
     return { ok: false, response: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
   }
+  // Dec. 2026 : session abandonnee depuis plus de 30 minutes.
+  if (await adminSessionIsIdle(supabase)) {
+    return { ok: false, response: NextResponse.json({ error: "unauthorized" }, { status: 401 }) };
+  }
   // Oct. 2026 : double authentification obligatoire (session aal2).
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal?.currentLevel !== "aal2") {
@@ -74,6 +79,7 @@ export async function requireSalesAdminPage(from: string): Promise<{ supabase: S
   } = await supabase.auth.getUser();
   if (!user) redirect(`/admin/login?from=${encodeURIComponent(from)}`);
   if (!user.email || !SALES_ALLOWED_EMAILS.has(user.email)) redirect("/admin");
+  if (await adminSessionIsIdle(supabase)) redirect(`/admin/login?from=${encodeURIComponent(from)}`);
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal?.currentLevel !== "aal2") redirect(ADMIN_MFA_PATH);
   return { supabase, userEmail: user.email };

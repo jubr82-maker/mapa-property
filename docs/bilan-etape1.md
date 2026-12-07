@@ -39,14 +39,15 @@ Branche `etape1-securite-20261207`, partie du commit `a8cc711` (celui de la prod
 - Appareil inconnu : bandeau rouge sur l'accueil, et e-mail si les e-mails fonctionnent.
 - 5 échecs en 15 minutes : blocage de 30 minutes pour l'appareil et pour sa connexion internet, et bandeau rouge.
 - « Déconnecter tous les appareils » dans la page Sécurité.
-- Inactivité : 30 minutes au lieu de 4 heures. Les 4 heures étaient votre choix d'octobre, cette demande le remplace. Une saisie en cours garde la session ouverte.
-- Limites : le blocage protège notre page de connexion, pas l'adresse de connexion propre à Supabase, qui a ses propres limites. Un iPad récent s'affiche comme « Mac ». Une copie complète des cookies ne se voit pas comme un nouvel appareil.
+- Inactivité : 30 minutes au lieu de 4 heures. Les 4 heures étaient votre choix d'octobre, cette demande le remplace. La règle vaut pour les pages, les actions et les exports. Une saisie en cours garde la session ouverte, et un onglet oublié ne ferme pas la session pendant que vous travaillez dans un autre.
+- Limites : le blocage protège notre page de connexion, pas l'adresse de connexion propre à Supabase, qui a ses propres limites. Un iPad récent s'affiche comme « Mac ». Une copie complète des cookies ne se voit pas comme un nouvel appareil. Après « Déconnecter tous les appareils », l'admin se ferme partout, mais une clé de session déjà copiée peut encore servir directement auprès de Supabase jusqu'à son expiration (une heure par défaut). Les échecs des 15 dernières minutes restent comptés même après une connexion réussie : c'est la règle demandée.
 
 ### Phase 5 : journal des actions sensibles (90 %)
 - Consultation d'une fiche, export, suppression, statut d'un bien, réglages, e-mails : qui, quoi, quand, sur quel élément, jamais le contenu.
 - La base refuse toute modification et tout effacement, même à la clé du serveur. Exception voulue : les lignes de plus de 3 ans, que vous seul pouvez purger dans l'éditeur SQL. Le propriétaire de la base peut toujours retirer le verrou à la main : protégez le compte Supabase.
 - Page « Journal de sécurité » avec filtres, export Excel et PDF.
-- Plus de 50 fiches vues ou exportées en une heure : bandeau rouge.
+- Plus de 50 fiches vues ou exportées en une heure : bandeau rouge, puis un nouveau à chaque palier de 50.
+- Si le journal tombe en panne, les exports sont refusés : aucun fichier de contacts ne sort sans trace. Le reste de l'admin continue.
 - Choix à connaître : afficher une liste est noté mais ne compte pas dans les 50 (la liste des leads en montre déjà plus). Une fiche rouverte dans les 10 minutes n'ajoute pas de ligne. Un export de 51 lignes ou plus déclenche toujours l'alerte, avec un bouton « C'était moi ».
 
 ### Phase 6 : en-têtes et cookies (90 %)
@@ -83,7 +84,7 @@ Ce sont des estimations. Aucun déploiement de test n'a été possible : le vrai
 
 ### Phase 11 : contrôles (80 %)
 - Types : aucune erreur. Lint des fichiers touchés : aucune erreur, 6 avertissements sans gravité.
-- Tests sans réseau : 69 suites sur 71. Les deux autres (`test:types`, `test:geo`) ne démarrent pas dans mon environnement, à lancer chez vous.
+- Tests sans réseau : 68 suites sur 70. Les deux autres (`test:types`, `test:geo`) ne démarrent pas dans mon environnement, à lancer chez vous.
 - Pas fait : la compilation complète et le contrôle visuel des nouveaux écrans. Ils demandent le réseau et un serveur, interdits ici.
 
 ## Failles trouvées
@@ -105,11 +106,11 @@ Ce sont des estimations. Aucun déploiement de test n'a été possible : le vrai
 | Empreintes de visiteurs sans sel, ou avec un sel écrit dans le code | Corrigée. Anciennes lignes après la commande SQL |
 | Limites de débit contournables (une par instance) | Corrigée, active après le SQL 45 |
 | Téléphones et e-mails lisibles sans anti-robots | Corrigée |
-| Session admin ouverte 4 heures sans activité | Corrigée (30 minutes) |
+| Session admin ouverte 4 heures sans activité, et sans aucune limite pour les exports | Corrigée (30 minutes partout) |
 | Exports et consultations non notés | Corrigée, active après le SQL 45 |
 | Textes et fichiers sans limite | Corrigée |
 | Adresses IP en clair dans `nda_requests`, `admin_auth_log` et `bo_audit_log` | Corrigée pour les nouvelles lignes. Anciennes lignes non touchées (aucune suppression permise) |
-| Règles de l'ancien site qui laissent le public ajouter des lignes dans `leads` et `arcova_waitlist` | **Non corrigée** : à vérifier dans le tableau du SQL 45. La commande est à la fin du fichier SQL |
+| Anciennes règles qui laissent le public ajouter des lignes dans `leads`, `arcova_waitlist`, `nda_requests`, `mandate_requests` et `mandates_requests` | **Non corrigée** : à vérifier dans le tableau du SQL 45. Les commandes sont à la fin du fichier SQL |
 | Leads en clair dans la base | Prête, **non active** : elle attend votre clé. Les copies dans `mandats`, `offmarket_requests`, `nda_requests` et `estimation_requests` resteront en clair |
 | Paquets avec des failles connues (novembre) | **Non corrigée** : demande le réseau, commandes plus bas |
 
@@ -120,6 +121,8 @@ Ce sont des estimations. Aucun déploiement de test n'a été possible : le vrai
 | Outils internes (import, traduction) : le texte de l'annonce part à Claude sans masquage, alors que l'admin disait le contraire | Textes corrigés. Ne collez jamais le nom ou le téléphone d'un propriétaire |
 | Politique de confidentialité : 7 ans de conservation et contrats signés, que rien ne prouve | Mention des contrats retirée. Durées : texte proposé, à décider |
 | Aucune suppression automatique des prospects après 3 ans | **Non corrigée** : à faire dans le futur CRM |
+| Mot de passe de la base affiché dans le terminal si la sauvegarde manuelle ou la restauration échouait | Corrigée |
+| Restauration : le premier ajout aurait échoué dans les tables à numéro automatique | Corrigée, jamais essayée sur une vraie base |
 | Module de la clé de service importé par un composant du navigateur (valeur non exposée) | Corrigée |
 
 ## Résultat de l'agent de contrôle neutre
@@ -156,9 +159,8 @@ La dernière ligne doit être « TOUT EST BON ». Sinon, arrêtez-vous là.
 ```
 pbcopy < ~/Projects-Claude/mapa-property-nextjs/supabase/sql/45_securite.sql
 ```
-- « MANQUANT » ou « À CORRIGER » : ne mettez pas en ligne, envoyez-moi le tableau.
-- « À VÉRIFIER » sur `leads` ou `arcova_waitlist` : pas bloquant, l'explication est à la fin du fichier.
-- Ligne sur le téléphone et le message des leads : si elle n'est pas OK, n'ajoutez pas `FIELD_ENCRYPTION_KEY`.
+- « MANQUANT » ou « À CORRIGER » : ne mettez pas en ligne, envoyez-moi le tableau. Une seule exception, la ligne sur le téléphone et le message des leads : « MANQUANT » n'empêche pas la mise en ligne, il dit seulement de ne pas ajouter `FIELD_ENCRYPTION_KEY`.
+- « À VÉRIFIER » sur `leads`, `arcova_waitlist`, `nda_requests`, `mandate_requests` ou `mandates_requests` : pas bloquant, l'explication et les commandes sont à la fin du fichier.
 
 ### 4. Variables dans Vercel (noms seulement)
 - **À vérifier, obligatoires** : `TRACKING_IP_SALT`, `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `CRON_SECRET`, `BACKUP_ENCRYPTION_KEY`, `NEXT_PUBLIC_SITE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.

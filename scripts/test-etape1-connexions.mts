@@ -36,6 +36,7 @@ const fresh = (keepRows = false) => {
   session.cookies.clear();
   session.headers["x-forwarded-for"] = "203.0.113.7";
   session.auth.length = 0;
+  session.startedAt = undefined;
   session.mfaCodeOk = true;
   session.signIn = (email, password) => (password === "bon-mot-de-passe" ? { user: { ...ADMIN, email } } : { error: "invalid_credentials" });
   as("anonymous");
@@ -50,6 +51,7 @@ await test("appareil : navigateur, systeme et pays en clair", () => {
   assert.equal(device.countryFromHeaders((n) => (n === "x-vercel-ip-country" ? "LU" : null)), "LU");
   assert.equal(device.countryName("LU", "fr"), "Luxembourg");
   assert.equal(device.countryFromHeaders(() => "<script>"), null);
+  assert.equal(device.countryFromHeaders((n) => (n === "cf-ipcountry" ? "LU" : null)), null, "en-tete que le visiteur peut inventer");
 });
 await test("connexion complete : mot de passe puis code, notee sans adresse IP ni secret", async () => {
   fresh();
@@ -119,6 +121,66 @@ await test("tentatives pendant le blocage : affichees, sans le prolonger", async
   for (let i = 0; i < 3; i++) await login("faux");
   assert.equal(rows().filter((r) => r.result === "blocked").length, 1);
   assert.equal(rows().filter((r) => r.reason === "device_blocked").length, 3);
+});
+await test("trop de tentatives (compteur commun) : refus note aussi, 30 lignes au plus", async () => {
+  fresh();
+  as("no_second_factor");
+  const { hitLimit } = rl;
+  const d = await conn.currentDevice();
+  for (let i = 0; i < 15; i++) await hitLimit(d.networkHash, { windowMs: device.LOGIN_FAILURE_WINDOW_MS, max: 15, namespace: "admin-code" });
+  for (let i = 0; i < 40; i++) assert.equal(((await auth.mfaVerifyAction(FACTOR, "123456")) as { error: string }).error, "blocked");
+  assert.equal(rows().filter((r) => r.reason === "device_blocked").length, 30);
+});
+await test("Passkey : reponse illisible notee comme un refus", async () => {
+  fresh();
+  session.cookies.set("mapa_passkey_attempt", { value: `x.${Date.now()}` });
+  assert.equal(((await passkey.passkeyLoginCompleteAction("defi", "pas du json")) as { error: string }).error, "invalid");
+  assert.deepEqual(rows().map((r) => [r.step, r.result, r.reason]), [["passkey", "refused", "passkey_refused"]]);
+});
+await test("deconnexion simple ou par inactivite : cet appareil seulement", async () => {
+  fresh();
+  as("admin");
+  await auth.logoutAction();
+  assert.deepEqual(session.auth.filter((a) => a.startsWith("signOut")), ["signOut:local"]);
+});
+await test("onglets : l'activite d'un autre onglet repousse la fermeture", async () => {
+  const { idleRemainingMs } = await import("../lib/admin/idle");
+  const [now, limit] = [1_000_000_000, 30 * 60_000];
+  assert.equal(idleRemainingMs(now, now - limit, null, limit), 0);
+  assert.equal(idleRemainingMs(now, now - limit, String(now - 60_000), limit), limit - 60_000);
+  for (const bad of ["abc", "", String(now + 60_000)]) assert.equal(idleRemainingMs(now, now - limit, bad, limit), 0, bad);
+});
+await test("session abandonnee 31 minutes : exports, routes, actions et ventes refuses sans passer par le proxy", async () => {
+  const { requireAdminRoute, requireAdmin, assertAdminAction, requireAdminPage } = await import("../lib/admin/require-admin");
+  const { requireSalesAdmin, requireSalesAdminPage } = await import("../lib/admin/sales-auth");
+  const { ADMIN_ACTIVITY_COOKIE } = await import("../lib/admin/security-config");
+  const route = await import("../app/api/admin/exports/leads/route");
+  const exportLeads = () => (route.GET as unknown as (r: Request) => Promise<Response>)(new Request("https://site.test/x"));
+  fresh();
+  db.tables.leads = [];
+  as("admin");
+  session.startedAt = Date.now() - 3 * 3_600_000;
+  const seen = (minutes: number) => session.cookies.set(ADMIN_ACTIVITY_COOKIE, { value: `${session.sessionId}:${Date.now() - minutes * 60_000}` });
+  seen(29);
+  assert.equal((await exportLeads()).status, 200);
+  assert.equal((await requireSalesAdmin()).ok, true);
+  session.cookies.delete(ADMIN_ACTIVITY_COOKIE);
+  assert.equal((await exportLeads()).status, 403, "session ancienne sans trace d'activite");
+  seen(31);
+  assert.equal((await exportLeads()).status, 403);
+  assert.equal((await requireAdminRoute()).ok, false);
+  assert.equal((await requireAdmin()).ok, false);
+  assert.equal((await requireSalesAdmin()).ok, false);
+  await assert.rejects(assertAdminAction(), /forbidden/);
+  await assert.rejects(requireAdminPage());
+  await assert.rejects(requireSalesAdminPage("/admin/ventes-realisees"));
+});
+await test("cookie d'activite : envoye aussi aux routes /api/admin", async () => {
+  fresh();
+  await login("bon-mot-de-passe");
+  const { ADMIN_ACTIVITY_COOKIE } = await import("../lib/admin/security-config");
+  const c = session.cookies.get(ADMIN_ACTIVITY_COOKIE);
+  assert.deepEqual([c?.options?.path, c?.options?.httpOnly, c?.options?.secure], ["/", true, true]);
 });
 await test("compte inconnu : l'adresse saisie n'est pas gardee dans la liste", async () => {
   fresh();
