@@ -17,7 +17,7 @@ import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
 import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
 import { isUuid } from "@/lib/validators/input";
 import { maybeAlertLoginBurst, sendAdminAlert } from "@/lib/pilotage/alerts";
-import { connectionRefused, currentDevice, recordConnection } from "@/lib/admin/connections";
+import { connectionRefused, currentDevice, currentSessionKey, recordConnection } from "@/lib/admin/connections";
 
 export type AuthResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -178,7 +178,7 @@ export async function mfaVerifyAction(factorId: string, code: string): Promise<A
   }
   const { error } = await challengeAndVerify(supabase, factorId, code);
   await logAdminAuthEvent({ event: "mfa", success: !error, email: user.email, reason: error });
-  await recordConnection(device, { step: "code", result: error ? "refused" : "ok", email: user.email, reason: error });
+  await recordConnection(device, { step: "code", result: error ? "refused" : "ok", email: user.email, reason: error, sessionKey: error ? null : await currentSessionKey(supabase) });
   if (error) await maybeAlertLoginBurst();
   else await resetAdminActivity(supabase);
   return error ? { ok: false, error } : { ok: true };
@@ -238,7 +238,7 @@ export async function enrollConfirmAction(factorId: string, code: string): Promi
   }
   const { error } = await challengeAndVerify(supabase, factorId, code);
   await logAdminAuthEvent({ event: "factor_add", success: !error, email: user.email, reason: error });
-  if (signingIn) await recordConnection(device, { step: "code", result: error ? "refused" : "ok", email: user.email, reason: error });
+  if (signingIn) await recordConnection(device, { step: "code", result: error ? "refused" : "ok", email: user.email, reason: error, sessionKey: error ? null : await currentSessionKey(supabase) });
   if (!error) {
     await sendAdminAlert("factor_added", { account: user.email });
     await resetAdminActivity(supabase);

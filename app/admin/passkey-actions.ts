@@ -25,7 +25,7 @@ import { maybeAlertLoginBurst, sendAdminAlert } from "@/lib/pilotage/alerts";
 import { cookies, headers } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { hitLimit } from "@/lib/rate-limit";
-import { connectionRefused, currentDevice, recordConnection } from "@/lib/admin/connections";
+import { connectionRefused, currentDevice, currentSessionKey, recordConnection } from "@/lib/admin/connections";
 import {
   PASSKEY_ATTEMPT_COOKIE,
   PASSKEY_ATTEMPT_MAX_AGE_SECONDS,
@@ -203,7 +203,7 @@ export async function passkeyLoginCompleteAction(challengeId: string, credential
   }
   const level = aal?.currentLevel ?? "none";
   await logAdminAuthEvent({ event: "passkey_login", success: true, email: user.email, reason: `complete:${level}` });
-  await recordConnection(device, { step: "passkey", result: level === "aal2" ? "ok" : "partial", email: user.email });
+  await recordConnection(device, { step: "passkey", result: level === "aal2" ? "ok" : "partial", email: user.email, sessionKey: await currentSessionKey(supabase) });
   await resetAdminActivity(supabase);
   return { ok: true, aal2: level === "aal2" };
 }

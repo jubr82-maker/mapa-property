@@ -1137,7 +1137,7 @@
     "intro": "MAPA Property: Luxemburger Immobilienagentur und internationaler Broker. Unter Mandat, im Rahmen, in Ihrem ausschließlichen Interesse.",
     "h1_line1": "Immobilien werden nicht verkauft.",
     "h1_line2": "Man vertraut sie an.",
-    "para_1": "MAPA Property vereint zwei Partner, die seit fast zehn Jahren in der Immobilienbranche tätig sind, und eine Agentur, die 2023 in Luxemburg gegründet wurde. Unsere Laufbahnen im Finanzsektor haben uns die Disziplin des geprüften Details und den Sinn für Diskretion gelehrt. Diese beiden Ansprüche prägen unsere Arbeitsweise.",
+    "para_1": "MAPA Property wurde im Januar 2023 gegründet. Julien Brebion, Immobiliendirektor und Mitgründer, ist seit April 2018 in der Immobilienbranche tätig, nach einer Laufbahn im Finanzsektor. Die Sorgfalt des geprüften Details und der Sinn für Diskretion prägen unsere Arbeitsweise.",
     "para_2": "Wir arbeiten unter Mandat, für ein einziges Interesse zur Zeit. Das ist das Modell des angelsächsischen Buyer's Agent: Wenn wir einen Käufer vertreten, verteidigen wir ausschließlich ihn, von der Suche bis zur Unterschrift. Wenn wir einen Verkäufer vertreten, verteidigen wir seinen Preis und seine Bedingungen. Diese Klarheit spüren unsere Kunden vom ersten Gespräch an.",
     "para_3": "Künstliche Intelligenz gehört zu unseren täglichen Werkzeugen. Sie hilft uns, Marktdaten abzugleichen, Objekte vor ihrer Vermarktung zu erkennen und eine Analyse in wenigen Stunden zu erstellen, wofür früher Tage nötig waren. Doch kein Algorithmus tritt an unserer Stelle durch eine Tür, liest einen Raum oder erfasst, was sich in einer Verhandlung wirklich abspielt. Die Technologie spart Zeit. Das Urteilsvermögen bleibt unseres.",
     "para_4": "Ein guter Teil unserer Tätigkeit erscheint nirgendwo. Vertrauliche Veräußerungen, Off-Market-Objekte, maßgeschneiderte Suchaufträge: Wir agieren fernab der Schaufenster, denn genau das suchen unsere Kunden bei uns. Alles geschieht in einem schriftlichen Rahmen: unterzeichnetes Mandat, definierter Auftrag, vertragliche Vertraulichkeit. Diese Disziplin erlaubt uns, rasch und gelassen voranzugehen.",
@@ -5864,7 +5864,8 @@
     "backup_never": "Keine erfolgreiche nächtliche Sicherung im Protokoll.",
     "backup_not_ready": "Sicherungsprotokoll nicht verfügbar.",
     "backup_old_title": "Seit mehr als {hours} Stunden keine erfolgreiche Sicherung",
-    "backup_old_todo": "Prüfen Sie unten das Aufgabenprotokoll und starten Sie dann eine Sicherung."
+    "backup_old_todo": "Prüfen Sie unten das Aufgabenprotokoll und starten Sie dann eine Sicherung.",
+    "banner_isolated": "Ein einzelner Versand wurde am {date} als erfolgreich vermerkt, umgeben von Fehlern: Er beendet die Störung nicht."
   },
   "admin_elena_questions": {
     "eyebrow": "Eléna",
@@ -5921,7 +5922,7 @@
       {
         "h2": "Eine luxemburgische Immobilienagentur, die nur im Auftrag handelt",
         "p": [
-          "MAPA Property ist eine Immobilienagentur mit Sitz in Luxemburg, die im ganzen Großherzogtum Immobilien verkauft, vermietet und für ihre Kunden sucht und sie als internationaler Broker auch im Ausland begleitet. Die Agentur wurde 2023 in Luxemburg gegründet. Hinter ihr stehen zwei Partner, die seit fast zehn Jahren in der Immobilienbranche tätig sind, nach beruflichen Stationen im Finanzsektor. In dieser Zeit haben sie mehrere hundert Kunden begleitet: internationale Familien, Führungskräfte, Investoren und Family Offices.",
+          "MAPA Property ist eine Immobilienagentur mit Sitz in Luxemburg, die im ganzen Großherzogtum Immobilien verkauft, vermietet und für ihre Kunden sucht und sie als internationaler Broker auch im Ausland begleitet. MAPA Property wurde im Januar 2023 gegründet. Julien Brebion, Immobiliendirektor und Mitgründer, ist seit April 2018 in der Immobilienbranche tätig, nach einer Laufbahn im Finanzsektor.",
           "Das Arbeitsprinzip ist klar: MAPA Property wird nur mit unterzeichnetem Mandat tätig und vertritt immer nur eine Seite. Für einen Verkäufer verteidigt die Agentur dessen Preis und Bedingungen. Für einen Käufer vertritt sie ausschließlich ihn, von der Suche bis zur Unterzeichnung der notariellen Urkunde. Es ist das angelsächsische Modell des Buyer's Agent, übertragen auf den luxemburgischen Markt.",
           "Die Website mapaproperty.lu ist auf Französisch, Englisch und Deutsch verfügbar. Julien Brebion, Mitgründer, ist dort als Immobiliendirektor und Exclusive Sourcing Specialist tätig."
         ]

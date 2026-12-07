@@ -238,12 +238,16 @@ async function logEmail(args: SendMailArgs, result: SendMailResult): Promise<voi
   try {
     const to = Array.isArray(args.to) ? args.to : [args.to];
     const { supabaseService } = await import("@/lib/supabase-service");
-    const { error } = await supabaseService().from("email_log").insert({
+    const row = {
       recipient_masked: to.map(maskEmail).join(", ").slice(0, 300),
       kind: args.kind ?? "other",
       success: result.ok,
       failure_reason: result.ok ? null : (result.error ?? "unknown_error").slice(0, 100),
-    });
+    };
+    // Origine de l'envoi (SQL 46) : une preversion ou un essai local ne doit
+    // jamais faire croire que les e-mails du site en ligne repartent.
+    let { error } = await supabaseService().from("email_log").insert({ ...row, source: process.env.VERCEL_ENV ?? "local" });
+    if (error && (error.code === "PGRST204" || error.code === "42703")) ({ error } = await supabaseService().from("email_log").insert(row));
     if (error) console.warn("[email/smtp] journal des envois indisponible", { code: error.code });
   } catch {
     console.warn("[email/smtp] journal des envois indisponible");

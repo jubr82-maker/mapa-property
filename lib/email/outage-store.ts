@@ -72,14 +72,12 @@ export async function loadEmailOutage(now: Date = new Date(), db: SupabaseClient
   const since = new Date(now.getTime() - OUTAGE_LOOKBACK_DAYS * 86_400_000).toISOString();
   let log: EmailLogEntry[] = [];
   try {
-    const { data, error } = await db
-      .from("email_log")
-      .select("created_at,success,failure_reason")
-      .gte("created_at", since)
-      .order("created_at", { ascending: false })
-      .limit(2000);
+    const read = (columns: string) => db.from("email_log").select(columns).gte("created_at", since).order("created_at", { ascending: false }).limit(2000);
+    // Colonne "source" ajoutee par le SQL 46 : lecture sans elle si elle manque.
+    let { data, error } = await read("created_at,success,failure_reason,kind,source");
+    if (error) ({ data, error } = await read("created_at,success,failure_reason,kind"));
     if (error) return { available: false, outage: detectEmailOutage([], now), windows: [], requests: [], ackedAt: null };
-    log = (data ?? []) as EmailLogEntry[];
+    log = (data ?? []) as unknown as EmailLogEntry[];
   } catch {
     return { available: false, outage: detectEmailOutage([], now), windows: [], requests: [], ackedAt: null };
   }

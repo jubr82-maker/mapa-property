@@ -131,7 +131,7 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
           if (hit) { Object.assign(hit, r); inserted.push({ ...hit }); continue; }
         }
         const uk = db.unique[table];
-        if (uk && rows.some((x) => String(x[uk]) === String(r[uk]))) return json({ code: "23505", message: "duplicate key" }, 409);
+        if (uk && r[uk] !== undefined && r[uk] !== null && rows.some((x) => String(x[uk]) === String(r[uk]))) return json({ code: "23505", message: "duplicate key" }, 409);
         const row = { id: r.id ?? String(seq++), created_at: r.created_at ?? new Date().toISOString(), ...r };
         rows.push(row);
         inserted.push({ ...row });

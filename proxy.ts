@@ -150,11 +150,12 @@ export default async function middleware(request: NextRequest) {
       // connexion "directe" (page Connexions, alerte si l'appareil est inconnu).
       const sid = typeof claims?.session_id === "string" ? claims.session_id : null;
       if (aal2 && sid && !loginInProgress && parseActivityCookie(request.cookies.get(ADMIN_ACTIVITY_COOKIE)?.value).sessionId !== sid) {
-        const { deviceCookieOptions, deviceFrom, recordDirectSession } = await import("@/lib/admin/connections");
+        const { deviceCookieOptions, deviceFrom, deviceIdForSession, recordDirectSession, sessionKeyOf } = await import("@/lib/admin/connections");
         const known = request.cookies.get(DEVICE_COOKIE)?.value;
-        const cookie = known ?? crypto.randomUUID();
+        const key = sessionKeyOf(sid, (n) => request.headers.get(n));
+        const cookie = known ?? deviceIdForSession(key);
         if (!known) response.cookies.set(DEVICE_COOKIE, cookie, deviceCookieOptions);
-        await recordDirectSession(sid, user?.email, deviceFrom({ cookie, get: (n) => request.headers.get(n) }));
+        await recordDirectSession(key, user?.email, deviceFrom({ cookie, get: (n) => request.headers.get(n) }));
       }
       response.cookies.set(ADMIN_ACTIVITY_COOKIE, idle.cookieValue, {
         httpOnly: true,

@@ -44,7 +44,7 @@ await test("1 echec depuis plus de 24 h sans succes : panne", () => {
   assert.equal(o.active, true);
 });
 await test("un envoi reussi met fin a la panne", () => {
-  const o = detectEmailOutage([{ created_at: at(0.5), success: true, failure_reason: null }, { created_at: at(1), success: false, failure_reason: "EAUTH" }, { created_at: at(2), success: false, failure_reason: "EAUTH" }], now);
+  const o = detectEmailOutage([{ created_at: at(0.5), success: true, failure_reason: null, source: "production" }, { created_at: at(1), success: false, failure_reason: "EAUTH" }, { created_at: at(2), success: false, failure_reason: "EAUTH" }], now);
   assert.equal(o.active, false);
 });
 await test("periodes de panne : fermee par le premier succes", () => {
@@ -82,6 +82,7 @@ process.env.SMTP_USER = "faux-compte";
 process.env.SMTP_PASSWORD = "faux-mot-de-passe";
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"; // certificat jetable du faux serveur
 delete process.env.TURNSTILE_SECRET_KEY;
+process.env.VERCEL_ENV = "production"; // envois notes comme ceux du site en ligne
 const db = installFakeSupabase({ email_log: [], leads: [], form_events: [] });
 
 const { POST } = await import("../app/api/contact/route");

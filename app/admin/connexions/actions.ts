@@ -4,7 +4,7 @@
 // Julien disparait de l'accueil. La ligne du journal, elle, reste.
 import { revalidatePath } from "next/cache";
 import { assertAdminAction } from "@/lib/admin/require-admin";
-import { connectionAlertKey } from "@/lib/admin/connections";
+import { connectionAlertKey, connectionIdsToConfirm } from "@/lib/admin/connections";
 import { supabaseService } from "@/lib/supabase-service";
 
 export async function acknowledgeConnectionAction(id: number): Promise<{ ok: boolean }> {
@@ -13,7 +13,7 @@ export async function acknowledgeConnectionAction(id: number): Promise<{ ok: boo
   const now = new Date().toISOString();
   const { error } = await supabaseService()
     .from("admin_alerts")
-    .upsert({ key: connectionAlertKey(id), acknowledged_at: now, detail: { by: user.email } }, { onConflict: "key" });
+    .upsert((await connectionIdsToConfirm(id)).map((i) => ({ key: connectionAlertKey(i), acknowledged_at: now, detail: { by: user.email } })), { onConflict: "key" });
   if (error) {
     console.error("[connexions] accuse impossible", { code: error.code });
     return { ok: false };

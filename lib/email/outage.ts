@@ -6,7 +6,14 @@
 //
 // Fonctions pures, sans reseau : testees par scripts/test-etape0-emails.mts.
 
-export type EmailLogEntry = { created_at: string; success: boolean; failure_reason: string | null };
+export type EmailLogEntry = {
+  created_at: string;
+  success: boolean;
+  failure_reason: string | null;
+  kind?: string | null;
+  /** D'ou part l'envoi (SQL 46) : production, preview, local ; absent sur les anciennes lignes. */
+  source?: string | null;
+};
 
 /** Nombre d'echecs consecutifs qui declenche l'alerte. */
 export const OUTAGE_MIN_CONSECUTIVE = 2;
@@ -21,26 +28,56 @@ export type EmailOutage = {
   reason: string | null;
   /** Nombre d'echecs consecutifs depuis le dernier envoi reussi. */
   failures: number;
+  /** Envoi isole note reussi pendant la panne (il n'y met pas fin), ISO. */
+  isolatedSuccess: string | null;
 };
 
-const byDateDesc = (a: EmailLogEntry, b: EmailLogEntry) => b.created_at.localeCompare(a.created_at);
+const DAY_MS = 24 * 3_600_000;
+const time = (iso: string) => new Date(iso).getTime();
+
+/**
+ * Journal utile, du plus ancien au plus recent (etape 1B, dec. 2026). Le
+ * 07/12/2026, tous les envois echouaient depuis le 25/11 mais le bandeau ne
+ * s'affichait pas : un seul envoi note "reussi" suffisait a declarer la panne
+ * finie, meme suivi de nouveaux echecs, et meme s'il venait d'ailleurs que du
+ * site en ligne. Desormais :
+ *   - un envoi d'une preversion ou d'un essai local ne compte pas ;
+ *   - un envoi reussi compte tout de suite s'il vient du site en ligne ou du
+ *     bouton "Envoyer un e-mail de test" ;
+ *   - un envoi reussi d'origine inconnue (anciennes lignes) ne compte que s'il
+ *     est confirme : un autre succes juste avant ou juste apres, ou 24 h sans
+ *     nouvel echec.
+ */
+export function reliableLog(rows: EmailLogEntry[], now: Date = new Date()): { rows: EmailLogEntry[]; ignoredSuccesses: string[] } {
+  const asc = rows.filter((r) => !r.source || r.source === "production").sort((a, b) => time(a.created_at) - time(b.created_at));
+  const ignoredSuccesses: string[] = [];
+  const kept = asc.filter((r, i) => {
+    if (!r.success || r.source === "production" || r.kind === "test") return true;
+    const next = asc[i + 1];
+    const confirmed = asc[i - 1]?.success || next?.success || (next ? time(next.created_at) : now.getTime()) - time(r.created_at) > DAY_MS;
+    if (!confirmed) ignoredSuccesses.push(r.created_at);
+    return confirmed;
+  });
+  return { rows: kept, ignoredSuccesses };
+}
 
 /**
  * Panne en cours : au moins 2 echecs consecutifs (les plus recents), ou un
- * echec sans aucun succes depuis plus de 24 h.
+ * echec sans aucun succes depuis plus de 24 h (succes au sens de reliableLog).
  */
 export function detectEmailOutage(rows: EmailLogEntry[], now: Date = new Date()): EmailOutage {
-  const sorted = [...rows].sort(byDateDesc);
+  const log = reliableLog(rows, now);
   const streak: EmailLogEntry[] = [];
-  for (const r of sorted) {
+  for (const r of [...log.rows].reverse()) {
     if (r.success) break;
     streak.push(r);
   }
-  if (streak.length === 0) return { active: false, since: null, reason: null, failures: 0 };
+  if (streak.length === 0) return { active: false, since: null, reason: null, failures: 0, isolatedSuccess: null };
   const since = streak[streak.length - 1].created_at;
   const hours = (now.getTime() - new Date(since).getTime()) / 3_600_000;
   const active = streak.length >= OUTAGE_MIN_CONSECUTIVE || hours > OUTAGE_MIN_HOURS;
-  return { active, since, reason: streak[0].failure_reason ?? "unknown_error", failures: streak.length };
+  const isolated = log.ignoredSuccesses.filter((d) => time(d) > time(since));
+  return { active, since, reason: streak[0].failure_reason ?? "unknown_error", failures: streak.length, isolatedSuccess: isolated[isolated.length - 1] ?? null };
 }
 
 export type OutageWindow = { from: string; to: string | null };
@@ -51,7 +88,7 @@ export type OutageWindow = { from: string; to: string | null };
  * jusqu'a maintenant si la panne dure encore, to = null).
  */
 export function outageWindows(rows: EmailLogEntry[], now: Date = new Date()): OutageWindow[] {
-  const asc = [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const asc = reliableLog(rows, now).rows;
   const windows: OutageWindow[] = [];
   let run: EmailLogEntry[] = [];
   const close = (endedBy: string | null) => {

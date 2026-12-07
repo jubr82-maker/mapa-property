@@ -1137,7 +1137,7 @@
     "intro": "MAPA Property: Luxembourg real estate agency and international broker. Under mandate, within a framework, in your sole interest.",
     "h1_line1": "Real estate isn't sold.",
     "h1_line2": "It's entrusted.",
-    "para_1": "MAPA Property brings together two partners who have practised real estate for nearly ten years, and an agency founded in Luxembourg in 2023. Our backgrounds in finance taught us the discipline of the verified detail and the value of discretion. These two principles shape the way we work.",
+    "para_1": "MAPA Property was created in January 2023. Julien Brebion, Real Estate Director and co-founder, has worked in real estate since April 2018, after a career in the financial sector. The discipline of the verified detail and a sense of discretion shape the way we work.",
     "para_2": "We work under mandate, for a single interest at a time. This is the Anglo-Saxon buyer's agent model: when we represent a buyer, we defend that buyer alone, from the search through to signing. When we represent a seller, we defend their price and their terms. Our clients sense this clarity from the very first conversation.",
     "para_3": "Artificial intelligence is part of our everyday toolkit. It helps us cross-reference market data, spot properties before they come to market, and structure an analysis in a few hours where it once took days. But no algorithm walks through a door in our place, reads a room, or senses what is really at stake in a negotiation. Technology saves time. Judgement remains ours.",
     "para_4": "A significant part of our activity never appears anywhere. Confidential sales, off-market properties, bespoke searches: we operate away from the shop window, because that is exactly what our clients come to us for. Everything runs through a written framework: signed mandate, defined brief, contractual confidentiality. This discipline lets us move quickly and with peace of mind.",
@@ -5866,7 +5866,8 @@
     "backup_never": "No successful nightly backup in the log.",
     "backup_not_ready": "Backup log unavailable.",
     "backup_old_title": "No successful backup for more than {hours} hours",
-    "backup_old_todo": "Check the task log below, then run a backup now."
+    "backup_old_todo": "Check the task log below, then run a backup now.",
+    "banner_isolated": "A single send was recorded as successful on {date}, surrounded by failures: it does not end the outage."
   },
   "admin_elena_questions": {
     "eyebrow": "Eléna",
@@ -5923,7 +5924,7 @@
       {
         "h2": "A Luxembourg real estate agency that works under mandate",
         "p": [
-          "MAPA Property is a real estate agency based in Luxembourg that sells, lets and searches for properties across the Grand Duchy, and also supports clients abroad as an international broker. The agency was founded in Luxembourg in 2023. It brings together two partners who have worked in real estate for close to ten years, after careers in the financial sector, and who have advised several hundred clients over that period: international families, executives, investors and family offices.",
+          "MAPA Property is a real estate agency based in Luxembourg that sells, lets and searches for properties across the Grand Duchy, and also supports clients abroad as an international broker. MAPA Property was created in January 2023. Julien Brebion, Real Estate Director and co-founder, has worked in real estate since April 2018, after a career in the financial sector.",
           "The working principle is simple: MAPA Property only acts under a signed mandate and only represents one side at a time. When it acts for a seller, it defends the seller's price and terms. When it acts for a buyer, it represents that buyer alone, from the search through to the signing of the notarial deed. This is the Anglo-Saxon buyer's agent model, applied to the Luxembourg market.",
           "The mapaproperty.lu website is available in French, English and German. Julien Brebion, co-founder, serves as Real Estate Director and Exclusive Sourcing Specialist."
         ]

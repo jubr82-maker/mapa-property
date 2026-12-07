@@ -1,5 +1,7 @@
 # Textes à valider, étape 0
 
+> Mise à jour du 07/12/2026 (étape 1B) : la phrase sur « deux associés » venus « du secteur financier » a été remplacée sur le site par les seuls faits vérifiés (Julien Brebion, directeur immobilier et co-fondateur, dans l'immobilier depuis avril 2018 après un parcours dans le secteur financier ; MAPA Property créée en janvier 2023). Les textes ci-dessous sont ceux de l'étape 0.
+
 Ces textes longs sont destinés à deux pages du site : la page agence (/fr/agence-immobiliere-luxembourg, /en, /de) et la page Luxembourg-Ville (/fr/villes/luxembourg-ville, /en, /de). Ils doivent être relus et validés par Julien avant toute mise en ligne. Chaque chiffre provient d'un fichier du dépôt, listé dans la partie « Sources utilisées » en fin de document. Rien n'a été ajouté qui ne figure déjà dans ces fichiers.
 
 Version JSON (même contenu, prête à intégrer) : fichier seo-long.json produit dans le dossier de travail de la session.

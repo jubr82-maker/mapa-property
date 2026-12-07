@@ -19,6 +19,7 @@ export async function EmailOutageBanner({ state }: { state: EmailOutageState }) 
         {t("banner", { date: formatDateTimeShort(state.outage.since), reason: t(outageReasonKey(state.outage.reason)) })}
       </p>
       <p className="mt-2 break-words text-sm text-ink">{t("banner_count", { count: state.outage.failures, code: state.outage.reason ?? "" })}</p>
+      {state.outage.isolatedSuccess ? <p className="mt-1 break-words text-sm text-ink">{t("banner_isolated", { date: formatDateTimeShort(state.outage.isolatedSuccess) })}</p> : null}
       <p className="mt-1 break-words text-sm text-ink">{t("banner_todo")}</p>
     </div>
   );

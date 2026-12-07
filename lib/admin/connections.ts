@@ -10,6 +10,7 @@
 // Rien ici n'accorde un acces : ces fonctions ne peuvent que refuser.
 import { randomUUID } from "node:crypto";
 import { cookies, headers } from "next/headers";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseService } from "@/lib/supabase-service";
 import { securityKey } from "@/lib/security/fingerprint";
 import { hitLimit } from "@/lib/rate-limit";
@@ -45,6 +46,26 @@ export function deviceFrom(input: { cookie?: string | null; get: (name: string) 
     networkHash,
     country: countryFromHeaders(input.get),
   };
+}
+
+/**
+ * Session ouverte sur CE navigateur et CETTE connexion internet (etape 1B) :
+ * une session copiee sur un autre appareil garde donc sa propre ligne.
+ */
+export function sessionKeyOf(sessionId: string, get: (name: string) => string | null | undefined): string {
+  const ip = get("x-forwarded-for")?.split(",")[0]?.trim() || get("x-real-ip") || "unknown";
+  return securityKey("session", `${sessionId}|${ip}|${get("user-agent") ?? ""}`);
+}
+
+/**
+ * Repere d'un navigateur qui n'en a pas encore : calcule, jamais tire au
+ * hasard. Plusieurs requetes parties en meme temps (page, prechargements)
+ * recoivent ainsi le MEME repere. Avant (07/12/2026), chacune inventait le
+ * sien et la meme connexion etait notee deux fois comme nouvel appareil.
+ */
+export function deviceIdForSession(sessionKey: string): string {
+  const h = securityKey("device-id", sessionKey);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
 }
 
 /** Options du cookie d'appareil : illisible par le code du navigateur. */
@@ -94,6 +115,7 @@ function memoryFailure(d: Device, now: number): boolean {
 /** Tests seulement. */
 export function resetConnectionMemory(): void {
   memory.clear();
+  seenSessions.clear();
 }
 
 /**
@@ -146,9 +168,10 @@ async function noteRefusal(d: Device, step: ConnectionStep | "forgot", account?:
   return "blocked";
 }
 
-async function insert(d: Device, row: { step: ConnectionStep; result: ConnectionResult; account: string | null; reason: string | null; newDevice: boolean }): Promise<void> {
+/** "duplicate" : cette session est deja notee (index unique du SQL 46). */
+async function insert(d: Device, row: { step: ConnectionStep; result: ConnectionResult; account: string | null; reason: string | null; newDevice: boolean; sessionKey?: string | null }): Promise<"ok" | "duplicate"> {
   try {
-    const { error } = await supabaseService().from("admin_connections").insert({
+    const values = {
       step: row.step,
       result: row.result,
       account: row.account,
@@ -159,11 +182,17 @@ async function insert(d: Device, row: { step: ConnectionStep; result: Connection
       device_hash: d.deviceHash,
       network_hash: d.networkHash,
       new_device: row.newDevice,
-    });
+    };
+    const write = (v: object) => supabaseService().from("admin_connections").insert(v);
+    let { error } = await write(row.sessionKey ? { ...values, session_hash: row.sessionKey } : values);
+    if (error?.code === "23505" && row.step === "direct") return "duplicate";
+    // Colonne pas encore creee (SQL 46), ou code ressaisi dans la meme session.
+    if (error && row.sessionKey && ["23505", "PGRST204", "42703"].includes(error.code)) ({ error } = await write(values));
     if (error && error.code !== "PGRST205" && error.code !== "42P01") console.warn("[admin-connexions] ecriture impossible", { code: error.code });
   } catch {
     console.warn("[admin-connexions] journal indisponible");
   }
+  return "ok";
 }
 
 /** Seul un compte de la liste admin est note ; une adresse inconnue ne l'est jamais. */
@@ -179,10 +208,11 @@ async function isNewDevice(d: Device): Promise<boolean> {
 }
 
 /** Note une tentative ; bloque l'appareil au cinquieme echec ; alerte si l'appareil est inconnu. */
-export async function recordConnection(d: Device, entry: { step: ConnectionStep; result: "ok" | "partial" | "refused"; email?: string | null; reason?: string | null }): Promise<void> {
+export async function recordConnection(d: Device, entry: { step: ConnectionStep; result: "ok" | "partial" | "refused"; email?: string | null; reason?: string | null; sessionKey?: string | null }): Promise<void> {
   const account = accountOf(entry.email);
   const fresh = entry.result === "ok" ? await isNewDevice(d) : false;
-  await insert(d, { step: entry.step, result: entry.result, account, reason: entry.reason ?? null, newDevice: fresh });
+  const written = await insert(d, { step: entry.step, result: entry.result, account, reason: entry.reason ?? null, newDevice: fresh, sessionKey: entry.result === "ok" ? entry.sessionKey : null });
+  if (written === "duplicate") return;
   if (entry.result === "refused" && !UNCOUNTED_REASONS.includes(entry.reason ?? "")) {
     const byMemory = memoryFailure(d, Date.now());
     const failures = await recent(d, "refused", LOGIN_FAILURE_WINDOW_MS);
@@ -206,11 +236,22 @@ export async function recordConnection(d: Device, entry: { step: ConnectionStep;
  * ou copiee ailleurs se voie dans la page Connexions.
  */
 const seenSessions = new Set<string>();
-export async function recordDirectSession(sessionId: string, email: string | null | undefined, d: Device): Promise<void> {
-  if (seenSessions.has(sessionId)) return;
+export async function recordDirectSession(sessionKey: string, email: string | null | undefined, d: Device): Promise<void> {
+  if (seenSessions.has(sessionKey)) return;
   if (seenSessions.size > 1000) seenSessions.clear();
-  seenSessions.add(sessionId);
-  await recordConnection(d, { step: "direct", result: "ok", email });
+  seenSessions.add(sessionKey);
+  await recordConnection(d, { step: "direct", result: "ok", email, sessionKey });
+}
+
+/** Cle de la session qui vient de s'ouvrir dans une action serveur (code, Passkey). */
+export async function currentSessionKey(supabase: SupabaseClient): Promise<string | null> {
+  try {
+    const [{ data }, h] = await Promise.all([supabase.auth.getClaims(), headers()]);
+    const sid = data?.claims?.session_id;
+    return typeof sid === "string" ? sessionKeyOf(sid, (n) => h.get(n)) : null;
+  } catch {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------- lecture
@@ -245,8 +286,33 @@ export function lastWeek(rows: ConnectionRow[], now = Date.now()): ConnectionRow
 
 export const connectionAlertKey = (id: number | string) => `connexion:${id}`;
 
+/**
+ * Une meme connexion notee deux fois avant la correction de l'etape 1B :
+ * meme compte, meme navigateur, meme pays, a moins de 10 secondes.
+ */
+const SAME_CONNECTION_MS = 10_000;
+export function sameConnection(a: ConnectionRow, b: ConnectionRow): boolean {
+  return (
+    a.new_device && b.new_device && (a.step === "direct" || b.step === "direct") && a.result === b.result &&
+    a.account === b.account && a.browser === b.browser && a.system === b.system && a.country === b.country &&
+    Math.abs(Date.parse(a.created_at) - Date.parse(b.created_at)) < SAME_CONNECTION_MS
+  );
+}
+
+/** Lignes a confirmer ensemble : celle choisie et ses doubles. */
+export async function connectionIdsToConfirm(id: number): Promise<(number | string)[]> {
+  const rows = await pendingAlerts();
+  const chosen = rows.find((r) => String(r.id) === String(id));
+  return chosen ? [...new Set([id, ...rows.filter((r) => sameConnection(r, chosen)).map((r) => r.id)].map(String))] : [id];
+}
+
 /** Appareils inconnus et blocages des 30 derniers jours, pas encore confirmes par Julien. */
 export async function loadConnectionAlerts(): Promise<ConnectionRow[]> {
+  const rows = await pendingAlerts();
+  return rows.filter((r, i) => !rows.slice(0, i).some((x) => sameConnection(x, r)));
+}
+
+async function pendingAlerts(): Promise<ConnectionRow[]> {
   try {
     const svc = supabaseService();
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
