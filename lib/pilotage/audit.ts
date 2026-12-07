@@ -36,7 +36,12 @@ export type AdminAuditAction =
   | "faq_reordered"
   | "email_test_sent"
   | "email_outage_acknowledged"
-  | "elena_answer_validated";
+  | "elena_answer_validated"
+  | "city_experience_saved"
+  | "city_photo_added"
+  | "city_photo_alt"
+  | "city_photo_hidden"
+  | "city_photo_shown";
 
 /**
  * Actions recopiees dans le journal de securite non modifiable (etape 1, dec.
@@ -70,6 +75,11 @@ const SENSITIVE: Record<AdminAuditAction, JournalAction | null> = {
   email_test_sent: "email",
   email_outage_acknowledged: null,
   elena_answer_validated: null,
+  city_experience_saved: null,
+  city_photo_added: null,
+  city_photo_alt: null,
+  city_photo_hidden: null,
+  city_photo_shown: null,
 };
 
 export async function logAdminAction(entry: {

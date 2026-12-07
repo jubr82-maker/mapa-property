@@ -14,7 +14,10 @@ import { routing } from "@/i18n/routing";
 import { fetchSearchesForCity } from "@/lib/searches/data";
 import { SearchCard } from "@/components/searches/SearchCard";
 import { PropertyCard } from "@/components/property/PropertyCard";
-import { availableFirst } from "@/lib/property-banner";
+import { CityClosedSection, CityExperienceSection, CityPricesSection } from "@/components/city/CityOwnSections";
+import { bannerOf, isClosed } from "@/lib/property-banner";
+import { fetchCityExperience } from "@/lib/city-experience";
+import { observatoirePrices } from "@/lib/observatoire-city";
 import { fetchAllBlogPosts, fetchCityPropertiesStrict } from "@/lib/data";
 import { pickLang } from "@/lib/types";
 import { FaqSection } from "@/components/faq/FaqSection";
@@ -176,6 +179,12 @@ export default async function VillePage({
   const searches = await fetchSearchesForCity(city.slug);
   // Biens publies de la commune (oct. 2026).
   const cityProperties = await fetchCityPropertiesStrict(city.slug);
+  // Etape 1B (dec. 2026) : biens disponibles d'un cote, biens vendus et loues
+  // par l'agence de l'autre (bandeau pose par Julien sur un bien public).
+  const openProperties = cityProperties.filter((p) => !isClosed(p));
+  const closedOf = (kind: "sold" | "rented") => cityProperties.filter((p) => bannerOf(p)?.kind === kind);
+  const experience = await fetchCityExperience(city.slug, loc);
+  const tp = await getTranslations({ locale, namespace: "city_page" });
   const ts = await getTranslations({ locale, namespace: "searches_page" });
   const tc = await getTranslations({ locale, namespace: "seo_pages" });
   // Articles du blog rattaches a la commune (champ commune, admin Blog).
@@ -218,6 +227,8 @@ export default async function VillePage({
           {city.intro[loc]}
         </p>
 
+        <CityExperienceSection locale={loc} city={inSentence} experience={experience} />
+
         {city.priceRange ? (
           <section className="mt-12 rounded-lg border border-line bg-bg-soft p-6">
             <h2 className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">
@@ -243,6 +254,8 @@ export default async function VillePage({
             </div>
           </section>
         ) : null}
+
+        <CityPricesSection locale={loc} title={fr(tp("prices_title", { city: inSentence }), inSentence)} prices={observatoirePrices(city)} />
 
         {city.schools && city.schools.length > 0 ? (
           <section className="mt-12">
@@ -284,11 +297,11 @@ export default async function VillePage({
           </Link>
         </section>
 
-        {cityProperties.length > 0 ? (
+        {openProperties.length > 0 ? (
           <section className="mt-16" data-city-properties>
             <h2 className="t-h2">{fr(ts("city_properties_title", { city: inSentence }), inSentence)}</h2>
             <ul className="mt-6 grid gap-5 sm:grid-cols-2">
-              {availableFirst(cityProperties).slice(0, 6).map((p) => (
+              {openProperties.slice(0, 6).map((p) => (
                 <li key={p.id}>
                   <PropertyCard property={p} locale={loc} />
                 </li>
@@ -296,6 +309,9 @@ export default async function VillePage({
             </ul>
           </section>
         ) : null}
+
+        <CityClosedSection locale={loc} kind="sold" title={fr(tp("sold_title", { city: inSentence }), inSentence)} properties={closedOf("sold")} />
+        <CityClosedSection locale={loc} kind="rented" title={fr(tp("rented_title", { city: inSentence }), inSentence)} properties={closedOf("rented")} />
 
         {searches.length > 0 ? (
           <section className="mt-16" data-city-searches>
