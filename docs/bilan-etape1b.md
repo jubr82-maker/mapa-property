@@ -2,7 +2,7 @@
 
 Branche `etape1b-20261207`, partie du commit `4addcb9` (celui de la production). Un commit par phase. Rien n'est poussé, rien n'est déployé, aucun SQL n'a été exécuté, aucune variable Vercel n'a été touchée.
 
-**À savoir avant tout** : exécutez le SQL 46 **avant** la mise en ligne. Sans lui, le site fonctionne, mais le suivi des demandes reste limité à la date, et le texte « Notre expérience ici » et les photos des communes ne peuvent pas être enregistrés.
+**À savoir avant tout** : exécutez le SQL 46 **avant** la mise en ligne. Sans lui, le site fonctionne, mais le suivi des demandes reste limité à la date, et le texte « Notre expérience ici » et les photos des communes ne peuvent pas être enregistrés. Les anciens résultats du contrôle de la nuit ne sont plus purgés du tout, et un e-mail de test réussi n'éteint pas tout de suite le bandeau rouge.
 
 ## Avancement par phase
 
@@ -40,7 +40,7 @@ Branche `etape1b-20261207`, partie du commit `4addcb9` (celui de la production).
 Les chiffres sont les mêmes en français, en anglais et en allemand. La page à 0 est « Mentions du simulateur » : elle avait déjà des liens depuis le simulateur des biens en vente, que le calcul ne voit pas.
 
 ### Phase 4 : pages villes uniques (85 %)
-- Les « 81 pages par langue » sont en fait 27 pages montrées à Google dans 3 langues, soit 81 au total. Le site a 56 pages villes par langue, dont 31 hors du Luxembourg, montrées à Google seulement si un bien y est publié.
+- Les « 81 pages par langue » sont très probablement 27 pages montrées à Google dans 3 langues, soit 81 au total : 25 pages du Luxembourg, plus les communes étrangères où un bien est publié. Le site a 56 pages villes par langue, dont 31 hors du Luxembourg, montrées à Google seulement si un bien y est publié.
 - Résultat : les pages ne sont pas des copies. La plus forte ressemblance est de 30 % (Strassen avec Mamer, en français). Le vrai point faible est leur longueur : beaucoup ont moins de 140 mots.
 - Chaque page ville affiche maintenant, si la donnée existe : biens à vendre ou à louer, biens vendus ou loués par MAPA, recherches publiées, prix officiels de l'Observatoire de l'Habitat.
 - Ventes de MAPA : seulement les biens encore publiés qui portent le bandeau « Vendu » ou « Loué ». Un bien vendu puis retiré du site n'apparaît pas : je n'ai pas trouvé en base de preuve qu'il était public. Pour montrer une vente, gardez le bien publié avec son bandeau. La table des ventes historiques vient d'actes confidentiels et rien n'y dit que le bien était public : elle n'est jamais affichée.
@@ -94,11 +94,37 @@ Un agent séparé, qui n'a pas fait le travail, a tout relu. **Premier passage**
 | Faible : un ancien e-mail de test d'origine inconnue éteignait le bandeau | Corrigé, avec test |
 | Faible : une photo remise en ligne pouvait dépasser la limite de 12 | Corrigé, avec test |
 
-SECOND_PASSAGE
+**Second et dernier passage** : aucun défaut grave. Sept défauts sur dix corrigés, un partiel (clic droit), deux non corrigés et expliqués. L'agent a demandé cinq retouches de ce bilan et de la commande du test d'attaque. Je les ai faites ensuite : **il ne les a pas relues**, car vous aviez demandé un seul second contrôle.
+
+| Point | Verdict final | Raison |
+|---|---|---|
+| 0 Sauvegarde | FAIT | |
+| 1.1 Liste du jour | FAIT | |
+| 1.2 Bouton « Demander à Google » | **PARTIEL** | ouvre l'accueil de la propriété, pas la page d'inspection |
+| 1.3 à 1.5 Suivi, compteur, tests | FAIT | |
+| 2 Faux signalement | FAIT | |
+| 3.1 à 3.3 Liens internes | FAIT, avec réserve | données de démonstration, à confirmer en ligne |
+| 4.1 Ressemblance | FAIT | |
+| 4.2 Données propres à MAPA | **PARTIEL** | une vente dont le bien a été retiré du site n'apparaît pas |
+| 4.3 et 4.4 Admin, aucun texte généré | FAIT | |
+| 5.1 Connexion en double | FAIT | |
+| 5.2 Bandeau des e-mails | FAIT, avec réserve | cause déduite du code, pas lue en base |
+| 5.3 Texte de l'agence | FAIT | |
+| 6.1 à 6.5 Test d'attaque | FAIT, avec réserve | démarré une fois par erreur, voir plus bas ; catégorie orange en plus |
+| 7 Purge | FAIT | |
+| 8 SQL 46 | FAIT à la lecture | jamais exécuté |
+| 9.1 Lint, types, tests | FAIT, avec réserve | 2 suites à relancer chez vous |
+| 9.2 Agent neutre | FAIT | deux passages |
+| Règles 1, 2, 4, 8 | Aucun manquement visible | |
+| Règle 3, aucun réseau | **PARTIEL** | une tentative par erreur, arrêtée |
+| Règle 5, outils de lecture | **PARTIEL** | Grep et Glob absents |
+| Règles 6, 7, 9, 10, 12 | FAIT | |
+| Règle 11, écrans | FAIT dans le code | rendu à l'écran jamais vu |
+| Bilan et journal | **PARTIEL** au second passage | retouches faites ensuite |
 
 ## Blocages et écarts
 
-- **Le script d'attaque a démarré une fois, par erreur.** La commande qui lance tous les tests prend chaque fichier dont le nom commence par « test- », et elle l'a pris aussi. Le réseau est coupé dans cette commande : l'appel a été arrêté avant de partir, rien n'a été lu ni envoyé. Il a lu l'adresse et la clé publique dans `.env.local`, sans les afficher. Corrigé : cette commande l'ignore, et il refuse de démarrer dans une série de tests.
+- **Le script d'attaque a démarré une fois, par erreur.** La commande qui lance tous les tests prend chaque fichier dont le nom commence par « test- », et elle l'a pris aussi. Le réseau est coupé dans cette commande : l'appel a été arrêté avant de partir, rien n'a été lu dans la base ni envoyé. Le script a seulement lu l'adresse et la clé publique dans `.env.local`, sans les afficher. Corrigé : cette commande l'ignore, et il refuse de démarrer dans une série de tests.
 - Outils de recherche Grep et Glob absents de cette session. J'ai utilisé la lecture de fichiers, la liste des fichiers de git et de petits scripts de lecture ; `ls` et `wc` ont servi une fois chacun.
 - Compilation, contrôle visuel, exécution du SQL et vrai test d'attaque : impossibles ici, ils sont dans votre liste.
 - Vu en passant, non modifié : `/mentions-acquisition` affiche les numéros légaux de l'agence, alors que la règle du projet les réserve aux mentions légales. À décider par vous.
@@ -126,17 +152,28 @@ pbcopy < ~/Projects-Claude/mapa-property-nextjs/supabase/sql/46_etape1b.sql
 Puis Supabase, SQL Editor, coller, Run. Chaque ligne doit être OK. Si seule la ligne « stockage » est MANQUANT, l'explication est à la fin du fichier et la mise en ligne reste possible. Toute autre ligne MANQUANT : ne mettez pas en ligne, envoyez-moi le tableau.
 
 ### 4. Mettre en ligne
-Relisez d'abord le nouveau texte de l'agence (phase 5, point 3, textes dans `docs/textes-a-valider-etape0.md`). Puis :
+Relisez d'abord les nouveaux textes :
+
+- **Français, page agence** : MAPA Property est une agence immobilière basée au Luxembourg qui vend, loue et recherche des biens sur l'ensemble du Grand-Duché, et qui accompagne aussi ses clients à l'étranger comme broker international. MAPA Property a été créée en janvier 2023. Julien Brebion, directeur immobilier et co-fondateur, exerce l'immobilier depuis avril 2018, après un parcours dans le secteur financier.
+- **Français, Qui sommes-nous** : MAPA Property a été créée en janvier 2023. Julien Brebion, directeur immobilier et co-fondateur, exerce l'immobilier depuis avril 2018, après un parcours dans le secteur financier. La rigueur du détail vérifié et le sens de la discrétion fondent notre façon de travailler.
+- **Anglais, page agence** : MAPA Property is a real estate agency based in Luxembourg that sells, lets and searches for properties across the Grand Duchy, and also supports clients abroad as an international broker. MAPA Property was created in January 2023. Julien Brebion, Real Estate Director and co-founder, has worked in real estate since April 2018, after a career in the financial sector.
+- **Anglais, Qui sommes-nous** : MAPA Property was created in January 2023. Julien Brebion, Real Estate Director and co-founder, has worked in real estate since April 2018, after a career in the financial sector. The discipline of the verified detail and a sense of discretion shape the way we work.
+- **Allemand, page agence** : MAPA Property ist eine Immobilienagentur mit Sitz in Luxemburg, die im ganzen Großherzogtum Immobilien verkauft, vermietet und für ihre Kunden sucht und sie als internationaler Broker auch im Ausland begleitet. MAPA Property wurde im Januar 2023 gegründet. Julien Brebion, Immobiliendirektor und Mitgründer, ist seit April 2018 in der Immobilienbranche tätig, nach einer Laufbahn im Finanzsektor.
+- **Allemand, Qui sommes-nous** : MAPA Property wurde im Januar 2023 gegründet. Julien Brebion, Immobiliendirektor und Mitgründer, ist seit April 2018 in der Immobilienbranche tätig, nach einer Laufbahn im Finanzsektor. Die Sorgfalt des geprüften Details und der Sinn für Diskretion prägen unsere Arbeitsweise.
+
+Puis :
 ```
 ( cd ~/Projects-Claude/mapa-deploy-sauvegarde && test "$(git branch --show-current)" = deploiement-sauvegarde && test -z "$(git status --porcelain)" && git tag avant-prod-20261207c && git merge --ff-only etape1b-20261207 && git tag prod-20261207c-$(git rev-parse --short HEAD) && vercel deploy --prod && git push origin deploiement-sauvegarde etape1b-20261207 avant-prod-20261207c prod-20261207c-$(git rev-parse --short HEAD) && echo "MISE EN LIGNE TERMINEE" || echo "ARRET : une etape a echoue, la suite n'a pas ete faite" ) 2>&1 | tee /dev/tty | pbcopy
 ```
+Si la dernière ligne dit « ARRET », ne relancez pas la commande (les étiquettes existent peut-être déjà) : collez-moi le résultat.
+
 Pour revenir en arrière : Vercel, Deployments, le déploiement précédent, « Promote to Production ». Le SQL 46 peut rester.
 
 ### 5. Lancer le test d'attaque de l'extérieur
 ```
 cd ~/Projects-Claude/mapa-property-nextjs && node scripts/securite/test-attaque-exterieure.mjs
 ```
-Le script copie lui-même le résultat : collez-le-moi. Rouge : une porte est ouverte, le script dit laquelle et comment retirer une fausse ligne. Les tables `leads`, `arcova_waitlist`, `nda_requests`, `mandate_requests` et `mandates_requests` peuvent être rouges si leurs anciennes règles existent encore : les commandes pour les fermer sont à la fin de `supabase/sql/45_securite.sql`.
+Le script copie lui-même le résultat avec pbcopy, même s'il s'arrête sur une erreur : collez-le-moi. Rouge : une porte est ouverte, le script dit laquelle et comment retirer une fausse ligne. Les tables `leads`, `arcova_waitlist`, `nda_requests`, `mandate_requests` et `mandates_requests` peuvent être rouges si leurs anciennes règles existent encore : les commandes pour les fermer sont à la fin de `supabase/sql/45_securite.sql`.
 
 ### 6. Vérifier en ligne
 **Admin**

@@ -344,7 +344,9 @@ async function main() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((e) => {
     // Jamais l'adresse ni la cle : seulement la cause.
-    console.error(`\nTest arrêté. ${e instanceof Error ? (e.message === "fetch failed" ? "Pas de connexion à Supabase." : e.message) : ""}`);
+    const text = `Test arrêté. ${e instanceof Error ? (e.message === "fetch failed" ? "Pas de connexion à Supabase." : e.message) : ""}`;
+    console.error(`\n${text}`);
+    if (!process.env.TESTS_SANS_RESEAU) spawnSync("pbcopy", { input: text });
     process.exitCode = 2;
   });
 }
