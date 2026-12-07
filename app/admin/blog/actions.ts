@@ -17,6 +17,7 @@ import { dbErrorReason, type DbError } from "@/lib/admin/db-error";
 import { dbFailure } from "@/lib/admin/action-result";
 import { faqTag } from "@/lib/faq/data";
 import { blogFaqKey } from "@/lib/faq/keys";
+import { BLOG_RELATED_COLUMNS } from "@/lib/data";
 
 /** Bucket public des couvertures du blog (cree par le site v28). */
 const COVER_BUCKET = "blog-covers";
@@ -106,6 +107,13 @@ async function blogFormIssue(formData: FormData): Promise<string | null> {
   return date && !isIsoDateOrTime(date) ? inputMessage("date") : null;
 }
 
+/** Un champ du bloc "articles lies" des autres articles a-t-il change ? Sans etat avant : oui, par prudence. */
+function relatedFieldsChanged(before: Record<string, unknown> | null, after: Record<string, unknown>): boolean {
+  if (!before) return true;
+  const norm = (k: string, v: unknown) => (k === "published_at" && v ? new Date(String(v)).getTime() : (v ?? null));
+  return BLOG_RELATED_COLUMNS.split(", ").some((k) => norm(k, before[k]) !== norm(k, after[k]));
+}
+
 export type BlogActionResult = { ok: true } | { ok: false; error: string };
 
 /** Motif clair d'un echec (garde ou base), jamais un message generique. */
@@ -145,7 +153,7 @@ export async function updateBlogPost(id: string, formData: FormData): Promise<Bl
   if (issue) return { ok: false, error: issue };
   const supabase = admin.supabase;
   const payload = buildPostPayload(formData);
-  const { data: before } = await supabase.from("blog_posts").select("slug, commune").eq("id", id).maybeSingle();
+  const { data: before } = await supabase.from("blog_posts").select(BLOG_RELATED_COLUMNS).eq("id", id).maybeSingle();
   const { count, error } = await supabase
     .from("blog_posts")
     .update(payload, { count: "exact" })
@@ -163,9 +171,9 @@ export async function updateBlogPost(id: string, formData: FormData): Promise<Bl
   revalidatePath("/admin/blog");
   // L'article (ancienne et nouvelle adresse), la liste, l'accueil, le
   // sitemap et les communes avant et apres ; IndexNow (oct. 2026).
-  const prev = before as { slug: string | null; commune?: string | null } | null;
-  const next = payload as { slug?: string | null; commune?: string | null };
-  revalidateBlogChange({ slugs: [prev?.slug, next.slug], communes: [prev?.commune, next.commune] });
+  const prev = before as ({ slug: string | null; commune?: string | null } & Record<string, unknown>) | null;
+  const next = payload as { slug?: string | null; commune?: string | null } & Record<string, unknown>;
+  revalidateBlogChange({ slugs: [prev?.slug, next.slug], communes: [prev?.commune, next.commune], related: relatedFieldsChanged(prev, next) });
   return { ok: true };
 }
 

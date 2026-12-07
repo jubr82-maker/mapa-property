@@ -20,7 +20,7 @@
 //     cartes change (etiquette similar-of:<bien>).
 import { revalidatePath, revalidateTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PROPERTIES_LIST_TAG, PROPERTIES_SIMILAR_TAG, cityPropertiesTag, fetchOthersFor, fetchPublishedPropertiesFresh, fetchSimilarFor, similarTag } from "@/lib/data";
+import { BLOG_RELATED_TAG, PROPERTIES_LIST_TAG, PROPERTIES_SIMILAR_TAG, cityPropertiesTag, fetchOthersFor, fetchPublishedPropertiesFresh, fetchSimilarFor, similarTag } from "@/lib/data";
 import { pickSimilar } from "@/lib/similar-properties";
 import { pickOtherProperties } from "@/lib/other-properties";
 import { localizedUrls, scheduleIndexNow } from "@/lib/indexnow";
@@ -164,8 +164,11 @@ export function revalidateHomePages(): void {
  * Article du blog modifie : liste du blog, l'article (avant et apres un
  * changement d'adresse), l'accueil (apercu du blog), le sitemap et
  * seulement les pages des communes de l'article (avant et apres).
+ * `related` : un champ montre par le bloc "articles lies" des autres articles a
+ * change (titre, adresse, commune, date, publication) ; eux seuls en dependent.
  */
-export function revalidateBlogChange(change: { slugs?: (string | null | undefined)[]; communes?: (string | null | undefined)[] } = {}): void {
+export function revalidateBlogChange(change: { slugs?: (string | null | undefined)[]; communes?: (string | null | undefined)[]; related?: boolean } = {}): void {
+  if (change.related !== false) revalidateTag(BLOG_RELATED_TAG, { expire: 0 });
   const slugs = [...new Set((change.slugs ?? []).filter((s): s is string => Boolean(s)).map(blogSlugLower))];
   for (const l of LOCALES) {
     revalidatePath(`/${l}/blog`);

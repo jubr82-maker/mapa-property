@@ -159,7 +159,8 @@ test("lectures en cache (biens, contenu, jetons, recherches, FAQ, fin d'article)
     }
   }
   // Etape 0 (dec. 2026) : + toutes les questions publiees (contexte d'Elena, lib/faq/data.ts).
-  assert.equal(total, 13, "13 lectures en cache dans le depot");
+  // Etape 1 : + bloc "articles lies" du Journal (lib/data.ts).
+  assert.equal(total, 14, "14 lectures en cache dans le depot");
 });
 
 console.log(`\n${n} PASS, ${failed} FAIL`);

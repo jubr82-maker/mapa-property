@@ -45,7 +45,7 @@ export async function saveStandardEnding(input: EndingPayload): Promise<EndingRe
     if (error) throw await dbFailure(error, "saveStandardEnding");
     await logSensitive({ actor: admin.user.email, action: "settings", detail: "blog_ending", target: "settings" });
     // Etiquette seule (oct. 2026, quotas Vercel) : la fin standard n'apparait
-    // que dans les articles, rendus a la demande.
+    // que dans les articles, gardes en cache avec cette etiquette.
     revalidateTag(BLOG_ENDING_TAG, { expire: 0 });
     revalidatePath("/admin/blog/fin-standard");
     return { ok: true };

@@ -41,8 +41,8 @@ Mis en place le 23/10/2026 (tag `sauvegarde-avant-optim-vercel-2026-10-23` pour 
 
 - **Pages rendues à chaque visite**, sans cache CDN, comme avant le 23/10/2026 :
   - `/biens`, qui lit les filtres de l'adresse ;
-  - `blog/[slug]` et `recherches/[reference]`, qui n'ont pas de `generateStaticParams`.
-  - Pour les passer en ISR, il faudrait d'abord que `proxy.ts` refuse les adresses inconnues, sinon chaque 404 créerait une entrée ISR. Non fait : ce changement est à vérifier sur un déploiement de test.
+  - `recherches/[reference]`, qui n'a pas de `generateStaticParams`. Pour la passer en ISR, il faudrait d'abord que `proxy.ts` refuse les références inconnues, sinon chaque 404 créerait une entrée ISR.
+  - `blog/[slug]` est en ISR depuis l'étape 1.
 - **Contenu et couleurs du CMS** (étiquettes `site-content`, `site-design-tokens`) : un enregistrement régénère toutes les pages. C'est nécessaire, parce que ces textes et couleurs apparaissent partout. Il vaut donc mieux grouper ces modifications.
 
 ## Consommation estimée après correction
@@ -109,7 +109,7 @@ Aucune régression visible pour le visiteur : même contenu, même compteur de v
 
 1. **Contrôle du site moins souvent**. Fait à l'étape 1 (une fois par semaine), voir plus bas.
 2. **Règle n° 8 de ce document** : 2 tâches de nuit au plus dans `vercel.json`. Fait à l'étape 1, voir plus bas.
-3. **`blog/[slug]` en ISR** : demande d'abord que `proxy.ts` refuse les adresses d'articles inconnues (sinon chaque 404 crée une entrée ISR).
+3. **`blog/[slug]` en ISR**. Fait à l'étape 1, voir plus bas.
 4. **`/biens` en page statique avec filtres côté navigateur** : la liste des biens publiés est petite ; les filtres pourraient s'appliquer dans le navigateur. Changement important de la page, à tester.
 5. **`services/simulateurs/financement`** : lire les paramètres de l'adresse dans le navigateur pour servir la page depuis le cache.
 6. **`proxy.ts`** : ne plus l'exécuter sur les pages qui n'en ont pas besoin. Il gère les langues, les anciennes adresses et les fiches inconnues : tout changement de `matcher` doit être testé adresse par adresse.
@@ -143,3 +143,12 @@ Un commit par réduction. Pour en annuler une seule : `git revert <commit>` (le 
 - **Ce qu'on perd** : une page cassée est signalée en 7 jours au plus au lieu de 1. Après un changement important, lancer le contrôle à la main : admin, Contrôle Google, « Lancer le contrôle maintenant ».
 - **Réglage** : `CONTROLE_SITE_EVERY_DAYS` dans `lib/pilotage/config.ts` (1 = chaque nuit).
 - **À vérifier** : dans Santé du site, « controle_site » apparaît une nuit par semaine (deux nuits de suite si le passage a été coupé), « controle_google » les autres nuits.
+
+### 4. Articles du Journal en cache
+
+- **Avant** : chaque visite d'un article lisait la base deux fois et refabriquait la page. **Après** : l'article est fabriqué à sa première visite, puis servi depuis le cache pendant 30 jours.
+- **Ce qui le rafraîchit** : enregistrer l'article, ses questions fréquentes ou la fin d'article standard. Changer le titre, l'adresse, la commune, la date ou la publication rafraîchit aussi le bloc « articles liés » des autres articles. Corriger seulement le texte ne touche que l'article.
+- **Adresse d'article inconnue** : page « introuvable » fabriquée à la demande, jamais gardée en cache (`lib/published-blog-slugs.ts`, appelé par `proxy.ts`).
+- **Panne de la base** : l'ancienne version de l'article reste en ligne. Un article jamais visité afficherait une erreur temporaire, pas un faux « introuvable » gardé 30 jours.
+- **Gain estimé** : environ 0,1 s de calcul par visite. Avec 30 visites d'articles par jour, environ 1,5 minute par mois.
+- **À vérifier** : ouvrir un article dans les trois langues ; corriger un mot dans l'admin et recharger l'article (la correction apparaît) ; changer le titre d'un article et vérifier le bloc « articles liés » d'un autre ; ouvrir `/fr/blog/nimporte-quoi` (page introuvable) ; publier un article et l'ouvrir tout de suite (au pire, attendre 30 secondes).

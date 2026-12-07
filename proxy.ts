@@ -7,6 +7,7 @@ import { getArchivedPropertyKeys } from "@/lib/archived-properties";
 import { getPublishedPropertyPathsByKey, isPublishedOffmarketId, lookupPublishedProperty } from "@/lib/published-property-keys";
 import { legacyPropertyDestination, resolveLegacyPath } from "@/lib/legacy-redirects";
 import { blogLowercaseRedirect } from "@/lib/blog/slug";
+import { isPublishedBlogSlug } from "@/lib/published-blog-slugs";
 import { isTestPagePath, wwwRedirectTarget } from "@/lib/host-redirect";
 import {
   ADMIN_ACTIVITY_COOKIE,
@@ -247,6 +248,14 @@ export default async function middleware(request: NextRequest) {
   if (offMatch && offMatch[2] !== "arcova") {
     const published = UUID_RE.test(offMatch[2]) ? await isPublishedOffmarketId(offMatch[2].toLowerCase()) : false;
     if (published === false) return notFoundRewrite(request, offMatch[1]);
+  }
+
+  // Article du Journal (etape 1, quotas Vercel) : servi depuis le cache, donc
+  // une adresse inconnue recoit une 404 rendue a la demande, sans entree de
+  // cache. Liste illisible : la page decide.
+  const articleMatch = pathname.match(/^\/(fr|en|de)\/blog\/([^/]+)\/?$/);
+  if (articleMatch && (await isPublishedBlogSlug(articleMatch[2])) === false) {
+    return notFoundRewrite(request, articleMatch[1]);
   }
 
   return intlMiddleware(request);

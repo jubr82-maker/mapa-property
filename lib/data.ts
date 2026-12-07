@@ -821,6 +821,25 @@ export async function fetchLatestBlogPosts(limit = 3): Promise<BlogPost[]> {
   return safeArray<BlogPost>(data as BlogPost[] | null).map(withLowerSlug);
 }
 
+/** Etiquette du bloc "articles lies" (titre, adresse, commune, date de chaque article). */
+export const BLOG_RELATED_TAG = "blog-related";
+export const BLOG_RELATED_COLUMNS = "slug, commune, published_at, is_published, title_fr, title_en, title_de";
+
+const fetchRelatedPoolCached = unstable_cache(
+  async (): Promise<BlogPost[]> => {
+    const { data, error } = await supabaseServer().from("blog_posts").select(BLOG_RELATED_COLUMNS).eq("is_published", true).order("published_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return safeArray<BlogPost>(data as unknown as BlogPost[] | null);
+  },
+  ["blog-related-v1"],
+  { revalidate: 2592000, tags: [BLOG_RELATED_TAG] },
+);
+
+/** Articles publies pour le bloc "articles lies". Leve l'erreur : un bloc vide resterait 30 jours dans la page en cache. */
+export async function fetchRelatedPool(): Promise<BlogPost[]> {
+  return (await fetchRelatedPoolCached()).map(withLowerSlug);
+}
+
 export async function fetchAllBlogPosts(): Promise<BlogPost[]> {
   const sb = supabaseServer();
   const { data, error } = await sb
@@ -848,6 +867,9 @@ function withLowerSlug(p: BlogPost): BlogPost {
  * Article par adresse, sans tenir compte des majuscules : /blog/immobilier-steinfort
  * trouve aussi un article encore enregistre "Immobilier-Steinfort".
  * Adresse renvoyee toujours en minuscules.
+ * Une erreur de lecture leve une exception (etape 1) : l'article est en cache,
+ * et un "introuvable" du a une panne de la base y resterait 30 jours. Next.js
+ * garde alors la version precedente de la page.
  */
 export async function fetchBlogPostBySlug(slug: string): Promise<BlogPost | null> {
   const wanted = blogSlugLower(slug);
@@ -861,7 +883,7 @@ export async function fetchBlogPostBySlug(slug: string): Promise<BlogPost | null
     .limit(5);
   if (error) {
     console.error("[data] fetchBlogPostBySlug", safeError(error));
-    return null;
+    throw new Error("blog_post_unavailable");
   }
   const rows = safeArray<BlogPost>(data as BlogPost[] | null).filter((p) => p.slug && blogSlugLower(p.slug) === wanted);
   // Deux articles ne different que par les majuscules : l'adresse exacte gagne.

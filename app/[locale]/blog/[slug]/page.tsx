@@ -9,7 +9,7 @@ import { siteShareImage } from "@/lib/og";
 import { displayableImageSrc } from "@/lib/image-hosts";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { fetchAllBlogPosts, fetchBlogPostBySlug } from "@/lib/data";
+import { fetchBlogPostBySlug, fetchRelatedPool } from "@/lib/data";
 import { relatedPosts } from "@/lib/blog/related";
 import { pickLang, type Locale } from "@/lib/types";
 import { BookletReader } from "@/components/blog/BookletReader";
@@ -20,6 +20,15 @@ import { FaqSection } from "@/components/faq/FaqSection";
 import { withSocial } from "@/lib/seo-page-meta";
 import { blogFaqKey } from "@/lib/faq/keys";
 import { cityForPlace } from "@/lib/internal-links";
+
+// Servi depuis le cache (etape 1, docs/vercel-quotas.md) : rien n'est construit
+// au deploiement, chaque article l'est a sa premiere visite, puis garde 30
+// jours. Enregistrer l'article, ses questions ou la fin standard dans l'admin
+// le rafraichit. Adresse inconnue : refusee par proxy.ts, jamais mise en cache.
+export const revalidate = 2592000;
+export function generateStaticParams() {
+  return [];
+}
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://mapaproperty.lu";
@@ -63,7 +72,7 @@ async function BlogPostPage({
   const city = cityForPlace(post.commune);
   const tx = await getTranslations({ locale, namespace: "explore" });
   // Articles lies (nov. 2026, audit SEO) : meme langue, meme ville d'abord.
-  const related = relatedPosts(post, await fetchAllBlogPosts(), locale);
+  const related = relatedPosts(post, await fetchRelatedPool(), locale);
 
   const title = pickLang(post, "title", locale as Locale);
   const content = pickLang(post, "content", locale as Locale);

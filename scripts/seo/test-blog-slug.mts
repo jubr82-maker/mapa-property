@@ -58,7 +58,7 @@ test("lecture : article trouve sans tenir compte des majuscules, adresse renvoye
   const fn = data.slice(data.indexOf("export async function fetchBlogPostBySlug"));
   assert.ok(fn.includes('.ilike("slug", pattern)') && fn.includes("withLowerSlug(post)"));
   assert.ok(!/\.eq\("slug", slug\)/.test(fn));
-  assert.equal((data.match(/\.map\(withLowerSlug\)/g) ?? []).length, 2, "liste du blog et derniers articles");
+  assert.equal((data.match(/\.map\(withLowerSlug\)/g) ?? []).length, 3, "liste du blog, derniers articles et articles lies");
 });
 
 test("admin : adresse enregistree en minuscules, sans accents ni espaces", () => {
