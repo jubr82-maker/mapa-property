@@ -158,3 +158,17 @@ Même sans vérification dans la page, les règles d'accès de la base (`is_mapa
 ## 8. Ce que les corrections de l'étape 1 changent
 
 Voir `docs/bilan-etape1.md` pour la liste des failles, leur niveau et leur état. La liste automatique des portes est refaite à chaque test par `scripts/test-etape1-portes.mts` : une nouvelle page admin, une nouvelle route ou une nouvelle action sans vérification fait échouer le test.
+
+Portes ajoutées ou changées par l'étape 1 :
+
+| Porte | Qui | Vérification | Données | Clé |
+|---|---|---|---|---|
+| /admin/connexions, acknowledgeConnectionAction | admin | admin complet | admin_connections, admin_alerts | service après vérification |
+| /admin/journal-securite, acknowledgeMassAccessAction | admin | admin complet | security_journal (lecture), admin_alerts | service après vérification |
+| /api/admin/exports/journal-securite (GET) | admin | requireAdminRoute (admin complet) | security_journal | service après vérification |
+| /admin/presence (GET) | admin | requireAdminRoute | aucune, garde la session ouverte pendant une saisie | session |
+| signOutEverywhereAction (page Sécurité) | admin | admin complet | sessions du compte | session |
+| /api/csp-report (POST) | public, par nature | 16 Ko au plus, 20 envois par 10 minutes et par instance, format vérifié | csp_reports : règle et nom de site seulement | service, par fonction |
+| passkeyRegisterStartAction, passkeyRegisteredAction | admin | admin complet, réponse de l'appareil vérifiée par le serveur | Passkeys du compte | session |
+| passkeyLoginStartAction, passkeyLoginCompleteAction | personne qui se connecte | Turnstile, limite commune, blocage après échecs, réponse de l'appareil vérifiée par le serveur, liste d'adresses | session | publique (session) |
+| /api/contact-reveal (POST) | public | Turnstile obligatoire, limite commune | téléphone et e-mail de l'agence | aucune |

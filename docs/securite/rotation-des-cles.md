@@ -22,11 +22,12 @@ Une clé neuve ne sert à rien si le compte qui la délivre est aux mains d'un p
 | Compte | Pourquoi dans cet ordre | Où |
 |---|---|---|
 | Boîte e-mail de récupération | elle permet de réinitialiser tous les autres comptes | le fournisseur de la boîte |
-| IONOS | e-mails de l'agence et, selon le contrat, le nom de domaine | ionos, Mon compte, Sécurité |
+| IONOS | e-mails de l'agence | ionos, Mon compte, Sécurité |
+| Gandi | nom de domaine : qui le tient peut détourner le site et les e-mails | Gandi, réglages du compte, sécurité |
 | GitHub | le code du site | Settings, Password and authentication, puis Sessions |
 | Vercel | le site et toutes les variables | Account Settings, Authentication, puis Tokens |
 | Supabase | la base des clients | Account, Security, puis Access Tokens |
-| Cloudflare | nom de domaine, protection, vidéos et sauvegardes | My Profile, Authentication, puis Sessions et API Tokens |
+| Cloudflare | anti-robots, vidéos et sauvegardes | My Profile, Authentication, puis Sessions et API Tokens |
 | Anthropic, Google Cloud, Apimo | services annexes | chaque compte |
 
 Pour chacun : nouveau mot de passe long et unique, double authentification avec une application (pas par SMS), fermer toutes les autres sessions, supprimer les jetons inconnus.

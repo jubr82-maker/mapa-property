@@ -17,11 +17,17 @@ const COPYRIGHT_EN =
 const COPYRIGHT_DE =
   "© 2026 MAPA Synergy Sàrl, MAPA Property. Richtlinie im Einklang mit der DSGVO (EU 2016/679) und dem luxemburgischen Gesetz vom 1. August 2018.";
 
+// Etape 1 (07/12/2026) : sous-traitants (partie 5) et transferts (partie 6)
+// reecrits a partir du code et des documents du depot.
+// A VERIFIER PAR JULIEN (non verifiable dans le depot) : contrat de traitement
+// signe avec chaque sous-traitant, base legale de chaque transfert hors Union
+// europeenne (clauses contractuelles d'Anthropic, certification de Vercel),
+// region des boites IONOS. Liste et textes : docs/textes-a-valider-etape1.md.
 export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
   fr: {
     eyebrow: "Légal",
     title: "Politique de protection des données (RGPD)",
-    updatedAt: "Mise à jour : 2026-09-14",
+    updatedAt: "Mise à jour : 2026-12-07",
     pdfLabel: "Télécharger le PDF officiel",
     intro: [
       "MAPA Synergy Sàrl (« MAPA Property ») accorde une importance particulière à la protection de vos données personnelles. La présente politique vous informe sur les traitements effectués via le site mapaproperty.lu, conformément au Règlement (UE) 2016/679 (RGPD) et à la loi luxembourgeoise du 1er août 2018.",
@@ -66,7 +72,11 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
         ],
         bullets: [
           "Notaires et avocats partenaires lorsque la transaction le requiert.",
-          "Sous-traitants techniques : hébergement des pages et fonctions du site (Vercel Inc.), base de données (Supabase), stockage de fichiers (Supabase et Cloudflare, Inc.), protection anti-robots des formulaires (Cloudflare, Inc.), envoi d'emails transactionnels (IONOS), traitement des échanges avec l'assistante Eléna et de la recherche en texte libre (Anthropic, modèle Claude ; e-mail, téléphone, adresse, coordonnées bancaires et nom masqués avant l'envoi), sous accords de sous-traitance conformes RGPD.",
+          "Sous-traitant, Supabase : base de données du site (demandes reçues, comptes de l'équipe, statistiques de visite) et stockage de photos et de documents, dans la région de Stockholm.",
+          "Sous-traitant, Vercel Inc. : hébergement du site. Ses fonctions, qui traitent les formulaires, sont exécutées dans la région de Stockholm.",
+          "Sous-traitant, Cloudflare, Inc. : protection anti-robots des formulaires, stockage des vidéos du site et des sauvegardes de la base. Les sauvegardes de la nuit sont chiffrées avant leur envoi, avec une clé que Cloudflare ne possède pas.",
+          "Sous-traitant, IONOS : envoi des e-mails du site (accusés de réception et notifications à l'équipe).",
+          "Sous-traitant, Anthropic (modèle Claude) : réponses de l'assistante Eléna, recherche en texte libre et outils internes de lecture et de traduction d'annonces immobilières. Dans les messages des visiteurs, l'e-mail, le téléphone, l'adresse, les coordonnées bancaires et le nom donné en se présentant sont repérés et masqués automatiquement avant l'envoi. Les outils internes envoient le texte des annonces, jamais les fiches des clients.",
           "L'équipe MAPA Property, via des exports de données réalisés depuis l'espace d'administration, pour la gestion des mandats et des demandes reçues.",
           "Autorités publiques sur réquisition légale uniquement.",
         ],
@@ -74,7 +84,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "6. Transferts hors UE",
         paragraphs: [
-          "L'hébergeur du site, Vercel Inc. (440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis), exécute les pages et fonctions du site dans la région de Stockholm. La base de données est hébergée par Supabase dans la région de Stockholm. La protection anti-robots des formulaires et le stockage de fichiers sont assurés par Cloudflare, Inc. (101 Townsend Street, San Francisco, CA 94107, États-Unis). Le nom de domaine est enregistré chez Gandi SAS, Paris, France. Les transferts vers les prestataires établis aux États-Unis sont encadrés par les garanties prévues par le RGPD, dont la certification de Vercel au cadre de protection des données entre l'Union européenne et les États-Unis.",
+          "L'hébergeur du site, Vercel Inc. (440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis), exécute les pages et fonctions du site dans la région de Stockholm. La base de données est hébergée par Supabase dans la région de Stockholm. La protection anti-robots des formulaires, le stockage des vidéos et celui des sauvegardes chiffrées sont assurés par Cloudflare, Inc. (101 Townsend Street, San Francisco, CA 94107, États-Unis). Anthropic, qui traite les messages adressés à l'assistante Eléna et la recherche en texte libre, est une société américaine : ce transfert hors de l'Union européenne est encadré par ses clauses contractuelles et porte sur un texte dont les données personnelles repérées ont été masquées. Le nom de domaine est enregistré chez Gandi SAS, Paris, France. Les transferts vers les prestataires établis aux États-Unis sont encadrés par les garanties prévues par le RGPD, dont la certification de Vercel au cadre de protection des données entre l'Union européenne et les États-Unis.",
         ],
       },
       {
@@ -129,7 +139,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
   en: {
     eyebrow: "Legal",
     title: "Privacy Policy (GDPR)",
-    updatedAt: "Updated: 2026-09-14",
+    updatedAt: "Updated: 2026-12-07",
     pdfLabel: "Download the official PDF",
     intro: [
       "The French version of this policy is the legally binding version. The English version is provided for information only.",
@@ -163,13 +173,20 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "5. Recipients",
         paragraphs: [
-          "Notaries and partner lawyers when needed; technical subprocessors: site hosting (Vercel Inc.), database (Supabase), file storage (Supabase and Cloudflare, Inc.), form anti-bot protection (Cloudflare, Inc.), transactional emails (IONOS), processing of conversations with the assistant Eléna and of free text searches (Anthropic, Claude model; e-mail, phone number, address, bank details and name masked before sending), under GDPR-compliant data processing agreements; the MAPA Property team, through data exports generated from the administration area, for managing mandates and incoming requests; public authorities upon legal request only.",
+          "Notaries and partner lawyers when needed; the MAPA Property team, through data exports generated from the administration area, for managing mandates and incoming requests; public authorities upon legal request only; and the following technical processors:",
+        ],
+        bullets: [
+          "Supabase: the site's database (incoming requests, team accounts, visit statistics) and storage of photos and documents, in the Stockholm region.",
+          "Vercel Inc.: hosting of the site. Its functions, which process the forms, run in the Stockholm region.",
+          "Cloudflare, Inc.: anti-bot protection of the forms, storage of the site's videos and of database backups. Nightly backups are encrypted before they are sent, with a key that Cloudflare does not hold.",
+          "IONOS: sending of the site's e-mails (acknowledgements and notifications to the team).",
+          "Anthropic (Claude model): answers of the assistant Eléna, free text search and internal tools that read and translate property listings. In visitors' messages, the e-mail address, phone number, address, bank details and the name given when introducing oneself are detected and masked automatically before sending. The internal tools send the text of listings, never client records.",
         ],
       },
       {
         heading: "6. Transfers outside the EU",
         paragraphs: [
-          "The site's host, Vercel Inc. (440 N Barranca Avenue #4133, Covina, CA 91723, USA), runs the site's pages and functions in the Stockholm region. The database is hosted by Supabase in the Stockholm region. Form anti-bot protection and file storage are provided by Cloudflare, Inc. (101 Townsend Street, San Francisco, CA 94107, USA). The domain name is registered with Gandi SAS, Paris, France. Transfers to providers established in the USA are covered by GDPR safeguards, including Vercel's certification under the EU-US Data Privacy Framework.",
+          "The site's host, Vercel Inc. (440 N Barranca Avenue #4133, Covina, CA 91723, USA), runs the site's pages and functions in the Stockholm region. The database is hosted by Supabase in the Stockholm region. Form anti-bot protection and the storage of videos and encrypted backups are provided by Cloudflare, Inc. (101 Townsend Street, San Francisco, CA 94107, USA). Anthropic, which processes the messages sent to the assistant Eléna and free text searches, is an American company: this transfer outside the European Union is governed by its contractual clauses and covers text in which the personal data detected has been masked. The domain name is registered with Gandi SAS, Paris, France. Transfers to providers established in the USA are covered by GDPR safeguards, including Vercel's certification under the EU-US Data Privacy Framework.",
         ],
       },
       {
@@ -214,7 +231,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
   de: {
     eyebrow: "Rechtliches",
     title: "Datenschutzerklärung (DSGVO)",
-    updatedAt: "Aktualisiert: 2026-09-14",
+    updatedAt: "Aktualisiert: 2026-12-07",
     pdfLabel: "Offizielles PDF herunterladen",
     intro: [
       "Maßgeblich ist die französische Fassung dieser Erklärung. Die deutsche Fassung dient nur zur Information.",
@@ -248,13 +265,20 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "5. Empfänger",
         paragraphs: [
-          "Partner-Notare und Anwälte; technische Auftragsverarbeiter: Hosting der Seiten und Funktionen (Vercel Inc.), Datenbank (Supabase), Dateispeicherung (Supabase und Cloudflare, Inc.), Anti-Bot-Schutz der Formulare (Cloudflare, Inc.), Versand transaktionaler E-Mails (IONOS), Verarbeitung der Gespräche mit der Assistentin Eléna und der Freitextsuche (Anthropic, Modell Claude; E-Mail, Telefonnummer, Adresse, Bankdaten und Name werden vor dem Versand maskiert), unter DSGVO-konformen AVV; das MAPA Property-Team, über Datenexporte aus dem Administrationsbereich, zur Verwaltung von Mandaten und eingehenden Anfragen; Behörden nur auf Rechtsverlangen.",
+          "Partner-Notare und Anwälte; das MAPA Property-Team, über Datenexporte aus dem Administrationsbereich, zur Verwaltung von Mandaten und eingehenden Anfragen; Behörden nur auf Rechtsverlangen; sowie folgende technische Auftragsverarbeiter:",
+        ],
+        bullets: [
+          "Supabase: Datenbank der Website (eingegangene Anfragen, Konten des Teams, Besuchsstatistik) und Speicherung von Fotos und Dokumenten, in der Region Stockholm.",
+          "Vercel Inc.: Hosting der Website. Die Funktionen, die die Formulare verarbeiten, laufen in der Region Stockholm.",
+          "Cloudflare, Inc.: Anti-Bot-Schutz der Formulare, Speicherung der Videos der Website und der Datenbanksicherungen. Die nächtlichen Sicherungen werden vor der Übertragung mit einem Schlüssel verschlüsselt, den Cloudflare nicht besitzt.",
+          "IONOS: Versand der E-Mails der Website (Eingangsbestätigungen und Benachrichtigungen an das Team).",
+          "Anthropic (Modell Claude): Antworten der Assistentin Eléna, Freitextsuche und interne Werkzeuge zum Lesen und Übersetzen von Immobilienanzeigen. In den Nachrichten der Besucher werden E-Mail-Adresse, Telefonnummer, Anschrift, Bankdaten und der bei der Vorstellung genannte Name automatisch erkannt und vor der Übertragung maskiert. Die internen Werkzeuge übertragen den Text der Anzeigen, niemals Kundendatensätze.",
         ],
       },
       {
         heading: "6. Übermittlungen außerhalb der EU",
         paragraphs: [
-          "Der Hosting-Anbieter der Website, Vercel Inc. (440 N Barranca Avenue #4133, Covina, CA 91723, USA), betreibt die Seiten und Funktionen der Website in der Region Stockholm. Die Datenbank wird von Supabase in der Region Stockholm gehostet. Der Anti-Bot-Schutz der Formulare und die Dateispeicherung werden von Cloudflare, Inc. (101 Townsend Street, San Francisco, CA 94107, USA) bereitgestellt. Der Domainname ist bei Gandi SAS, Paris, Frankreich, registriert. Übermittlungen an in den USA ansässige Anbieter unterliegen den von der DSGVO vorgesehenen Garantien, darunter die Zertifizierung von Vercel im Rahmen des Data Privacy Framework zwischen der EU und den USA.",
+          "Der Hosting-Anbieter der Website, Vercel Inc. (440 N Barranca Avenue #4133, Covina, CA 91723, USA), betreibt die Seiten und Funktionen der Website in der Region Stockholm. Die Datenbank wird von Supabase in der Region Stockholm gehostet. Der Anti-Bot-Schutz der Formulare sowie die Speicherung der Videos und der verschlüsselten Sicherungen werden von Cloudflare, Inc. (101 Townsend Street, San Francisco, CA 94107, USA) bereitgestellt. Anthropic, das die Nachrichten an die Assistentin Eléna und die Freitextsuche verarbeitet, ist ein amerikanisches Unternehmen: Diese Übermittlung außerhalb der Europäischen Union unterliegt den Vertragsklauseln von Anthropic und betrifft einen Text, in dem die erkannten personenbezogenen Daten maskiert wurden. Der Domainname ist bei Gandi SAS, Paris, Frankreich, registriert. Übermittlungen an in den USA ansässige Anbieter unterliegen den von der DSGVO vorgesehenen Garantien, darunter die Zertifizierung von Vercel im Rahmen des Data Privacy Framework zwischen der EU und den USA.",
         ],
       },
       {

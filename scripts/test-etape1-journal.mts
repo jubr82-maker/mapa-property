@@ -67,7 +67,7 @@ await test("fiche de lead : ecrite une fois avec le compte et la reference, sans
   assert.equal(journal().length, 1, "une fiche rafraichie n'ajoute pas de ligne");
   const r = journal()[0];
   assert.deepEqual([r.actor, r.action, r.target_type, r.target_id, r.item_count], [ADMIN.email, "view", "leads", ID, 1]);
-  assert.ok(!/Jeanne|Fictive|352|secret|test\.invalid/i.test(JSON.stringify({ ...r, actor: "" })));
+  assert.ok(!/Jeanne|Fictive|352|secret|test\.invalid/i.test(JSON.stringify({ ...r, actor: "", created_at: "" })));
 });
 await test("liste, export Excel, fiche PDF, export complet et suppression : chacun ecrit", async () => {
   fresh();
@@ -96,7 +96,8 @@ await test("reglage et compte : ecrits sans l'ancienne ni la nouvelle valeur", a
   await logAdminAuthEvent({ event: "password_change", success: true, email: ADMIN.email } as never);
   await logAdminAuthEvent({ event: "password_change", success: false, email: ADMIN.email } as never);
   assert.deepEqual(journal().map((r) => [r.action, r.detail, r.target_type]), [["settings", "claude_budget", "settings"], ["settings", "password_change", "account"]]);
-  assert.ok(!JSON.stringify(journal()).includes("123"));
+  // Sans la date : ses millisecondes peuvent contenir 123.
+  assert.ok(!JSON.stringify(journal().map((r) => ({ ...r, created_at: "" }))).includes("123"));
 });
 await test("texte glisse dans un identifiant : seuls les caracteres d'une reference passent", async () => {
   fresh();

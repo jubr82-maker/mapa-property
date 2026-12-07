@@ -2494,14 +2494,14 @@
     "processors_title": "Sous-traitants RGPD",
     "processor_vercel": "<b>Vercel</b> : hébergement des pages et fonctions du site (région de Stockholm)",
     "processor_supabase": "<b>Supabase</b> : base de données et connexion à l'administration (région de Stockholm), stockage de fichiers",
-    "processor_cloudflare": "<b>Cloudflare</b> : protection anti-robots des formulaires et stockage de fichiers (ni DNS ni pare-feu du site)",
+    "processor_cloudflare": "<b>Cloudflare</b> : protection anti-robots des formulaires, stockage des vidéos et des sauvegardes chiffrées (ni DNS ni pare-feu du site)",
     "processor_ionos": "<b>IONOS</b> : envoi des e-mails",
     "processor_apimo": "<b>Apimo</b> : synchronisation des biens classiques (lecture seule)",
     "processor_gandi": "<b>Gandi</b> : nom de domaine",
     "listing_templates_title": "Modèles d'annonces",
     "listing_templates_hint": "Tronc commun, blocs par famille, repères et aperçu sur un bien fictif, en français, anglais et allemand.",
     "listing_templates_open": "Ouvrir les modèles",
-    "processor_anthropic": "<b>Anthropic</b> : assistante Eléna, recherche en texte libre, lecture des annonces importées et traduction (modèle d'IA Claude ; données personnelles masquées avant l'envoi)"
+    "processor_anthropic": "<b>Anthropic</b> : assistante Eléna, recherche en texte libre, lecture des annonces importées et traduction (modèle d'IA Claude, société américaine). Les données personnelles sont masquées dans les messages des visiteurs. Le texte des annonces part tel quel : n'y mettez jamais le nom ou le téléphone d'un propriétaire."
   },
   "admin_offmarket": {
     "status": {
