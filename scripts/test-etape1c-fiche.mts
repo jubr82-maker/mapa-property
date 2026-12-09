@@ -97,7 +97,8 @@ test("regles gardees : champs grises, bandeau indisponible, mandat exclusif, pas
 test("section 6 : plus aucun champ de bandeau ni d'etiquette", () => {
   const s = form.slice(form.indexOf('t("part_advanced")'));
   assert.ok(!/f_badge|BannerFields|banner_position|badge_size/.test(s));
-  for (const k of ['t("f_city_page")', "data-seo-preview", 'part="advanced"', "regenerateAll"]) assert.ok(s.includes(k), k);
+  // Etape 1D : la page de ville est passee en partie 1 (decision de Julien).
+  for (const k of ["data-seo-preview", 'part="advanced"', "regenerateAll"]) assert.ok(s.includes(k), k);
 });
 test("textes de la fiche : trois langues, sans tiret long ni moyen", () => {
   for (const l of ["fr", "en", "de"]) {

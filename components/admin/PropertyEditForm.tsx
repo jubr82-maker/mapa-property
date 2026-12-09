@@ -841,6 +841,33 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
             />
           )}
         </Field>
+        {/* Etape 1D (dec. 2026) : page de ville puis formule de situation, juste sous la ville. */}
+        {listing.available ? (
+          <Field label={t("f_city_page")} full>
+            <CityPageSelect
+              options={listing.cityPages}
+              place={liveCity}
+              value={listingData.facts.city_page ?? ""}
+              onChange={(v) => setListingData((d) => ({ ...d, facts: { ...d.facts, city_page: v || null } }))}
+              className={inputCls}
+              country={country || saved.country}
+              commune={luPlace?.commune ?? listingData.facts.city_commune ?? null}
+              luPlaces={location.luPlaces}
+            />
+          </Field>
+        ) : null}
+        {listing.available && (
+          <ListingModelEditor
+            part="situation"
+            data={listingData}
+            onChange={setListingData}
+            family={typeFamily}
+            block={templateBlockOf(form.property_type)}
+            rent={listing.transaction === "rent"}
+            lang={listingLang}
+            onLang={setListingLang}
+          />
+        )}
         <Field label={t("field_price")} mark="price">
           <input
             type="number"
@@ -884,6 +911,19 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           {initial.status === "withdrawn" && <span className="mt-2 block text-sm text-[#3D4F63]/80">{t("status_was_withdrawn")}</span>}
           <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_status_two")}</span>
         </Field>
+        {/* Etape 1D (dec. 2026) : disponibilite d'une location, juste sous le statut. */}
+        {listing.available && (
+          <ListingModelEditor
+            part="availability"
+            data={listingData}
+            onChange={setListingData}
+            family={typeFamily}
+            block={templateBlockOf(form.property_type)}
+            rent={listing.transaction === "rent"}
+            lang={listingLang}
+            onLang={setListingLang}
+          />
+        )}
         <BannerFields
           available={banner.available}
           transaction={listing.transaction}
@@ -1147,20 +1187,6 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
 
 
       <AdvancedSection title={t("part_advanced")} hint={t("hint_part_advanced")}>
-        {listing.available ? (
-          <Field label={t("f_city_page")} full>
-            <CityPageSelect
-              options={listing.cityPages}
-              place={liveCity}
-              value={listingData.facts.city_page ?? ""}
-              onChange={(v) => setListingData((d) => ({ ...d, facts: { ...d.facts, city_page: v || null } }))}
-              className={inputCls}
-              country={country || saved.country}
-              commune={luPlace?.commune ?? listingData.facts.city_commune ?? null}
-              luPlaces={location.luPlaces}
-            />
-          </Field>
-        ) : null}
         <div className="md:col-span-2">
           <div className="rounded-md border border-[#3D4F63]/15 bg-white px-3 py-2" data-seo-preview>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">{tl("seo_preview_title")}</p>

@@ -75,9 +75,13 @@ function factVisible(k: keyof ListingFacts, family: ListingFamily | null, block:
  *  - "texts" : textes rediges par langue et niveaux (Textes et traductions) ;
  *  - "figures" : donnees chiffrees utiles (Le bien en chiffres), dont le
  *    bloc de stationnement et un seul champ « Charges locatives » ;
- *  - "advanced" : formule de situation et donnees rares (Options avancees).
+ *  - "advanced" : donnees rares (Options avancees) ;
+ *  - "situation" : formule de situation, sous la page de ville (partie 1,
+ *    etape 1D) ;
+ *  - "availability" : date de disponibilite d'une location, sous le statut
+ *    (partie 2, etape 1D).
  */
-export type ListingEditorPart = "texts" | "figures" | "advanced";
+export type ListingEditorPart = "texts" | "figures" | "advanced" | "situation" | "availability";
 
 interface Props {
   part: ListingEditorPart;
@@ -250,26 +254,33 @@ export function ListingModelEditor({ part, data, onChange, family, block, rent, 
           <fieldset className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <legend className="mb-2 font-display text-sm font-bold text-[#3D4F63]">{t("rent_title")}</legend>
             {numFact("deposit_months", t("f_deposit_months"))}
-            <label className="block">
-              <span className={labelCls}>{t("f_available_from")}</span>
-              <input
-                type="date"
-                value={data.facts.available_from ?? ""}
-                onChange={(e) => onChange({ ...data, facts: { ...data.facts, available_from: e.target.value || null, available_now: false } })}
-                className={`mt-1 ${inputCls} font-mono`}
-              />
-              <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_available_from_empty")}</span>
-            </label>
           </fieldset>
         )}
       </div>
     );
   }
 
-  return (
-    <div className="space-y-6 md:col-span-2" data-listing-editor="advanced">
-      <fieldset className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <legend className="mb-2 font-display text-sm font-bold text-[#3D4F63]">{t("advanced_text_title")}</legend>
+  // Etape 1D (dec. 2026) : disponibilite d'une location, sous le statut.
+  if (part === "availability") {
+    if (!rent) return null;
+    return (
+      <label className="block" data-listing-editor="availability">
+        <span className={labelCls}>{t("f_available_from")}</span>
+        <input
+          type="date"
+          value={data.facts.available_from ?? ""}
+          onChange={(e) => onChange({ ...data, facts: { ...data.facts, available_from: e.target.value || null, available_now: false } })}
+          className={`mt-1 ${inputCls} font-mono`}
+        />
+        <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_available_from_empty")}</span>
+      </label>
+    );
+  }
+
+  // Etape 1D (dec. 2026) : formule de situation, sous la page de ville.
+  if (part === "situation") {
+    return (
+      <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2" data-listing-editor="situation">
         <label className="block">
           <span className={labelCls}>{t("f_location_formula")}</span>
           <select
@@ -298,7 +309,12 @@ export function ListingModelEditor({ part, data, onChange, family, block, rent, 
               <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_location_custom")}</span>
             </label>
           ))}
-      </fieldset>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 md:col-span-2" data-listing-editor="advanced">
       <fieldset className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <legend className="mb-2 font-display text-sm font-bold text-[#3D4F63]">{t("advanced_facts_title")}</legend>
         {numFact("building_levels", t("f_building_levels"))}

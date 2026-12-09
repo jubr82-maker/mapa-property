@@ -1,0 +1,134 @@
+// Etape 1D (dec. 2026) : trois champs de la fiche bien deplaces. Sans reseau.
+// Lancement : node --import tsx scripts/test-etape1d-fiche.mts
+//
+// Preuve « meme requete d'enregistrement qu'en etape1c-20261209 » : le code
+// qui construit l'objet envoye (fonction save() du formulaire), l'etat du
+// formulaire, l'action serveur, le modele d'annonce et la liste des champs
+// relies a l'etat sont compares, octet pour octet, a ceux de la branche
+// etape1c-20261209 (lus dans git, en local). Les trois champs deplaces
+// gardent exactement le meme code de saisie (meme cle ecrite, meme valeur).
+// listing_data est envoye en entier, quel que soit l'endroit ou le champ est
+// affiche : la requete est donc identique, champ pour champ.
+import { strict as assert } from "node:assert";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = join(import.meta.dirname, "..");
+const BASE = "etape1c-20261209";
+const read = (p: string) => readFileSync(join(root, p), "utf8");
+const before = (p: string) => execFileSync("git", ["show", `${BASE}:${p}`], { cwd: root, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+let pass = 0;
+let fail = 0;
+const test = (name: string, fn: () => void) => {
+  try {
+    fn();
+    pass++;
+    console.log(`PASS ${name}`);
+  } catch (e) {
+    fail++;
+    console.log(`FAIL ${name}\n  ${e instanceof Error ? e.message : e}`);
+  }
+};
+
+const FORM = "components/admin/PropertyEditForm.tsx";
+const EDITOR = "components/admin/ListingModelEditor.tsx";
+const form = read(FORM);
+const formBefore = before(FORM);
+const editor = read(EDITOR);
+const editorBefore = before(EDITOR);
+const msgs = Object.fromEntries(["fr", "en", "de"].map((l) => [l, JSON.parse(read(`messages/${l}.json`))]));
+
+/** Fonction save() : construit l'objet envoye a updateProperty. */
+const saveOf = (src: string) => {
+  const a = src.indexOf("  function save(src: FormState, srcListing: ListingData) {");
+  const b = src.indexOf("\n  return (\n", a);
+  assert.ok(a > 0 && b > a, "save() introuvable");
+  return src.slice(a, b);
+};
+/** Tout le code avant le rendu (etat, calculs, enregistrement). */
+const logicOf = (src: string) => src.slice(0, src.indexOf("\n  return (\n", src.indexOf("  function save(src: FormState, srcListing: ListingData) {")));
+const setters = (src: string) => [...new Set([...src.matchAll(/\bset\("([a-z_]+)"/g)].map((m) => m[1]))].sort().join(",");
+/** Ecritures du modele d'annonce : setFact("x", ...), facts: { ...facts, x: ... }, written ... x: ... */
+const listingWrites = (src: string) =>
+  [...src.matchAll(/setFact\("([a-z_]+)"|facts: \{ \.\.\.(?:d|data)\.facts, ([a-z_]+): ([^}]*)\}|\[(?:lang|l)\]: \{ \.\.\.data\.written\[(?:lang|l)\], ([a-z_]+): /g)]
+    .map((m) => m[1] ?? (m[2] ? `${m[2]}=${m[3].trim()}` : `written.${m[4]}`))
+    .sort();
+
+test("enregistrement : save() identique a etape1c-20261209, octet pour octet", () => {
+  assert.equal(saveOf(form), saveOf(formBefore));
+});
+test("enregistrement : tout le code avant le rendu identique (etat, calculs, envoi)", () => {
+  assert.equal(logicOf(form), logicOf(formBefore));
+});
+test("etat du formulaire, action serveur et modele d'annonce inchanges", () => {
+  for (const p of ["components/admin/property-form-state.ts", "app/admin/properties/actions.ts", "lib/listing/listing-data.ts", "components/admin/CityPageSelect.tsx"]) {
+    assert.equal(read(p), before(p), p);
+  }
+});
+test("memes champs relies a l'etat du formulaire", () => {
+  assert.equal(setters(form), setters(formBefore));
+});
+test("memes ecritures du modele d'annonce (cle et valeur), seulement deplacees", () => {
+  assert.deepEqual([...listingWrites(form), ...listingWrites(editor)].sort(), [...listingWrites(formBefore), ...listingWrites(editorBefore)].sort());
+  for (const k of ["city_page=v || null", "available_from=e.target.value || null, available_now: false", "location_formula", "written.location_custom"]) {
+    assert.ok([...listingWrites(form), ...listingWrites(editor)].includes(k), k);
+  }
+});
+
+const sec = (key: string, next: string) => form.slice(form.indexOf(`t("${key}")`), form.indexOf(`t("${next}")`));
+test("partie 1 : ville, puis page de ville, puis formule de situation, puis prix", () => {
+  const s = sec("part_essential", "part_status");
+  const idx = ['t("field_city")', 't("f_city_page")', 'part="situation"', 't("field_price")'].map((k) => s.indexOf(k));
+  assert.ok(idx.every((i) => i > 0) && idx.every((i, k) => k === 0 || i > idx[k - 1]), String(idx));
+  // Rien entre la ville et la page de ville, ni entre la page de ville et la formule.
+  // Seule ouverture entre la ville et la page de ville : le champ page de ville lui-meme.
+  assert.equal((s.slice(idx[0], idx[1]).match(/<Field |<ListingModelEditor|<CheckboxField/g) ?? []).length, 1, "champ intercale avant la page de ville");
+  // Seule ouverture entre la page de ville et la formule : la formule elle-meme.
+  assert.equal((s.slice(idx[1], idx[2]).match(/<Field |<ListingModelEditor|<CheckboxField/g) ?? []).length, 1, "champ intercale avant la formule");
+});
+test("partie 2 : disponibilite juste sous le statut, avant le bandeau", () => {
+  const s = sec("part_status", "part_figures");
+  const idx = ['t("field_status")', 'part="availability"', "<BannerFields"].map((k) => s.indexOf(k));
+  assert.ok(idx.every((i) => i > 0) && idx[0] < idx[1] && idx[1] < idx[2], String(idx));
+  const between = s.slice(s.indexOf("</Field>", idx[0]), idx[1]);
+  assert.ok(!/<Field |<BannerFields/.test(between), "rien entre le statut et la disponibilite");
+});
+test("les trois champs n'apparaissent qu'une fois, plus en partie 3 ni en partie 6", () => {
+  assert.equal((form.match(/t\("f_city_page"\)/g) ?? []).length, 1);
+  assert.equal((editor.match(/t\("f_location_formula"\)/g) ?? []).length, 1);
+  assert.equal((editor.match(/t\("f_available_from"\)/g) ?? []).length, 1);
+  const adv = form.slice(form.indexOf('t("part_advanced")'));
+  assert.ok(!adv.includes("f_city_page") && !adv.includes('part="situation"') && !adv.includes('part="availability"'));
+  const advEditor = editor.slice(editor.indexOf('data-listing-editor="advanced"'));
+  assert.ok(!advEditor.includes("location_formula") && !advEditor.includes("available_from"));
+  const figEditor = editor.slice(editor.indexOf('data-listing-editor="figures"'), editor.indexOf('if (part === "availability")'));
+  assert.ok(!figEditor.includes("available_from"));
+});
+test("memes conditions d'affichage qu'avant : modele d'annonce present ; disponibilite pour une location seulement", () => {
+  assert.match(form, /\{listing\.available \? \(\s*<Field label=\{t\("f_city_page"\)\} full>/);
+  assert.match(form, /\{listing\.available && \(\s*<ListingModelEditor\s*part="situation"/);
+  assert.match(form, /\{listing\.available && \(\s*<ListingModelEditor\s*part="availability"/);
+  assert.match(editor, /if \(part === "availability"\) \{\s*if \(!rent\) return null;/);
+  for (const p of ['part="situation"', 'part="availability"']) {
+    const i = form.indexOf(p);
+    assert.match(form.slice(i, i + 400), /rent=\{listing\.transaction === "rent"\}/, p);
+  }
+});
+test("textes d'aide des parties 1, 2 et 6 mis a jour, trois langues, sans tiret long ni moyen", () => {
+  const want: Record<string, [RegExp, RegExp, RegExp]> = {
+    fr: [/page de ville, formule de situation/, /date de disponibilité d'une location/, /^(?!.*(page de ville|formule de situation)).*$/],
+    en: [/city page, location wording/, /availability date of a rental/, /^(?!.*(city page|location wording)).*$/],
+    de: [/Stadtseite, Lageformulierung/, /Verfügbarkeitsdatum einer Vermietung/, /^(?!.*(Stadtseite|Lageformulierung)).*$/],
+  };
+  for (const l of ["fr", "en", "de"]) {
+    const m = msgs[l].admin_properties;
+    assert.match(m.hint_part_essential, want[l][0], `${l} partie 1`);
+    assert.match(m.hint_part_status, want[l][1], `${l} partie 2`);
+    assert.match(m.hint_part_advanced, want[l][2], `${l} partie 6`);
+    for (const k of ["hint_part_essential", "hint_part_status", "hint_part_advanced"]) assert.ok(!/[–—]/.test(m[k]), `${l} ${k}`);
+  }
+});
+
+console.log(`\n${pass} reussis, ${fail} echoues`);
+process.exit(fail ? 1 : 0);
