@@ -22,6 +22,7 @@ import type { ListingLang } from "@/lib/listing/listing-data";
 // la traduction, Elena, l'import et la recherche.
 export { CLAUDE_ENDPOINT, CLAUDE_API_VERSION, type ClaudeErrorCode, type ClaudeUsage, type ClaudeCall, type Fetcher } from "@/lib/claude/client";
 import { callClaudeMessages, type ClaudeCall, type Fetcher } from "@/lib/claude/client";
+import { champsAnnonceVersIA } from "@/lib/conformite/versia";
 
 /** Un appel a l'API Messages (modele de traduction). Ne leve jamais. */
 export async function callClaude(
@@ -93,7 +94,8 @@ export type LangOutcome = { lang: "en" | "de"; call: ClaudeCall; translation: Li
 
 /** Traduction anglaise et allemande (deux appels en parallele). */
 export async function translateListing(source: ListingSource, opts: { apiKey?: string | null; fetcher?: Fetcher } = {}): Promise<LangOutcome[]> {
-  const user = JSON.stringify({ title: source.title, description: source.description, short: source.short });
+  // Chantier 2A : seules les cles de texte d'annonce sortent (versIA).
+  const user = JSON.stringify(champsAnnonceVersIA({ title: source.title, description: source.description, short: source.short }));
   // Sortie : environ 1,2 fois le texte source, plus la marge du JSON.
   const maxTokens = Math.min(32000, Math.max(1024, Math.ceil((user.length / 3) * 1.6) + 512));
   return Promise.all(

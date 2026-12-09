@@ -6,7 +6,7 @@
 // l'envoi (meme masquage qu'Elena). Sans reponse : on continue sans lui.
 import { CLAUDE_FAST_MODEL } from "@/lib/claude/pricing";
 import { callClaudeMessages, parseJsonObject, type ClaudeUsage, type Fetcher } from "@/lib/claude/client";
-import { maskPii } from "@/lib/security/mask-pii";
+import { texteVersIA } from "@/lib/conformite/versia";
 import { KNOWN_TYPES, parseQuery, type ParsedQuery } from "./parse-query";
 import type { Place } from "./places";
 
@@ -49,7 +49,8 @@ export async function claudeSearchFallback(
   extraPlaces?: Map<string, Place[]>,
   opts: { apiKey?: string | null; fetcher?: Fetcher } = {},
 ): Promise<{ parsed: ParsedQuery | null; usage: ClaudeUsage }> {
-  const masked = maskPii(text).slice(0, 300);
+  // Chantier 2A : texteVersIA (masquage identique a maskPii sans valeur du CRM).
+  const masked = texteVersIA(text).slice(0, 300);
   const call = await callClaudeMessages(
     { model: CLAUDE_FAST_MODEL, system: SEARCH_SYSTEM, messages: [{ role: "user", content: masked }], maxTokens: 200, effort: "low", noThinking: true, timeoutMs: 8000 },
     { apiKey: opts.apiKey ?? process.env.ANTHROPIC_API_KEY ?? "", fetcher: opts.fetcher },

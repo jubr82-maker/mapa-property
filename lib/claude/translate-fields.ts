@@ -7,6 +7,7 @@
 // personne ni de societe ajoute par le code.
 import { CLAUDE_MODEL } from "@/lib/claude/pricing";
 import { callClaudeMessages, parseJsonObject, type ClaudeUsage, type Fetcher } from "@/lib/claude/client";
+import { champsAnnonceVersIA } from "@/lib/conformite/versia";
 
 const LANG_NAME = { en: "English", de: "German" } as const;
 export type TargetLang = keyof typeof LANG_NAME;
@@ -28,7 +29,8 @@ export async function translateFields(
   target: TargetLang,
   opts: { apiKey?: string | null; fetcher?: Fetcher; extraRules?: string } = {},
 ): Promise<FieldsTranslation> {
-  const source = Object.fromEntries(Object.entries(fields).filter(([, v]) => typeof v === "string" && v.trim().length > 0)) as Record<string, string>;
+  // Chantier 2A : seules les cles de texte d'annonce sortent (versIA).
+  const source = Object.fromEntries(Object.entries(champsAnnonceVersIA(fields)).filter(([, v]) => typeof v === "string" && v.trim().length > 0)) as Record<string, string>;
   if (Object.keys(source).length === 0) return { ok: true, values: {}, usage: { inputTokens: 0, outputTokens: 0 } };
   const user = JSON.stringify(source);
   const maxTokens = Math.min(32000, Math.max(1024, Math.ceil((user.length / 3) * 1.6) + 512));

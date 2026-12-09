@@ -11,6 +11,7 @@
 //   - cle : ANTHROPIC_API_KEY, lue par l'appelant, jamais journalisee.
 // Ne leve jamais : renvoie un code d'erreur.
 import type { ClaudeModel } from "@/lib/claude/pricing";
+import { retirerValeursChiffrees } from "@/lib/conformite/versia";
 
 export const CLAUDE_ENDPOINT = "https://api.anthropic.com/v1/messages";
 /** Version de l'API Messages (valeur fixe envoyee dans anthropic-version). */
@@ -39,6 +40,8 @@ export type ClaudeRequest = {
 };
 
 export function claudeRequestBody(r: ClaudeRequest): Record<string, unknown> {
+  // Chantier 2A : derniere barriere avant toute IA (lib/conformite/versia.ts).
+  r = { ...r, system: retirerValeursChiffrees(r.system), messages: r.messages.map((m) => ({ role: m.role, content: retirerValeursChiffrees(m.content) })) };
   return {
     model: r.model,
     max_tokens: r.maxTokens,

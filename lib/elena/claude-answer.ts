@@ -19,7 +19,7 @@
 //   - longueur bornee.
 import { CLAUDE_FAST_MODEL } from "@/lib/claude/pricing";
 import { callClaudeMessages, parseJsonObject, type ClaudeTurn, type ClaudeUsage, type Fetcher } from "@/lib/claude/client";
-import { maskPii } from "@/lib/security/mask-pii";
+import { listeVersIA, texteVersIA } from "@/lib/conformite/versia";
 import { ELENA_BUTTON_PATHS } from "./button-paths";
 import type { ElenaEntry, ElenaLang } from "./qa";
 
@@ -186,11 +186,13 @@ export async function askClaude(
   ctx: ElenaContext,
   opts: { apiKey?: string | null; fetcher?: Fetcher } = {},
 ): Promise<ClaudeAnswer> {
-  const turns: ClaudeTurn[] = [...history.slice(-ELENA_HISTORY_TURNS), { role: "user" as const, content: question }].map((t): ClaudeTurn => ({ role: t.role, content: maskPii(t.content).slice(0, 600) }));
+  const turns: ClaudeTurn[] = [...history.slice(-ELENA_HISTORY_TURNS), { role: "user" as const, content: question }].map((t): ClaudeTurn => ({ role: t.role, content: texteVersIA(t.content).slice(0, 600) }));
   // Le premier message envoye doit venir du visiteur.
   while (turns.length && turns[0].role !== "user") turns.shift();
+  // Chantier 2A : biens envoyes par liste blanche (versIA), memes champs qu'avant.
+  const ctxIA: ElenaContext = { ...ctx, properties: listeVersIA("bien", ctx.properties) as ElenaContextProperty[] };
   const call = await callClaudeMessages(
-    { model: CLAUDE_FAST_MODEL, system: elenaSystem(ctx, lang), messages: turns, maxTokens: 700, effort: "low", noThinking: true, cacheSystem: true, timeoutMs: 25_000 },
+    { model: CLAUDE_FAST_MODEL, system: elenaSystem(ctxIA, lang), messages: turns, maxTokens: 700, effort: "low", noThinking: true, cacheSystem: true, timeoutMs: 25_000 },
     opts,
   );
   if (!call.ok) return { kind: "unavailable", code: call.code, usage: call.usage };
