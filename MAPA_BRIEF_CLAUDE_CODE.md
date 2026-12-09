@@ -14,7 +14,9 @@
 **HQ public** : "Luxembourg" (jamais "Dudelange" en frontal — Dudelange uniquement dans Mentions légales / CGU / CGV / Honoraires / RGPD)
 **Lieu RDV public** : "Luxembourg-Ville, sur site (dans le bien visité), à votre domicile, ou en visioconférence"
 
-Ce projet est une **refonte cosmétique** d'un site v28 existant déjà en production sur la même base Supabase. Aucune table à créer. Lecture seule + écriture uniquement dans `leads` (cf. section 7). Le v28 reste intouché.
+Ce projet est une **refonte cosmétique** d'un site v28 existant déjà en production sur la même base Supabase. Aucune table à créer. Lecture seule + écriture uniquement dans `leads` (cf. section 7).
+
+> Mise à jour décembre 2026 : `mapaproperty.lu` est désormais servi par ce projet (projet Vercel `mapa-property-nextjs`), mis en ligne par Julien depuis `~/Projects-Claude/mapa-deploy-sauvegarde`. Le site v28 n'est plus en production. Le dépôt GitHub `origin` sert de copie de sauvegarde des branches : on n'y pousse jamais `main`.
 
 ---
 
@@ -1178,7 +1180,9 @@ Créer `.env.local` avec variables section 2.
 ```bash
 git init && git add . && git commit -m "Initial MAPA Property build"
 gh repo create mapa-property --private
-git push -u origin main
+# Mise à jour décembre 2026 : ne jamais pousser main sur origin (copie de
+# sauvegarde des branches). Mise en ligne faite par Julien depuis
+# ~/Projects-Claude/mapa-deploy-sauvegarde.
 # Connecter à Vercel via dashboard, importer le repo
 # Configurer env vars dans Vercel
 # Déployer

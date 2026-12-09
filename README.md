@@ -3,16 +3,17 @@
 Site officiel — agence immobilière luxembourgeoise & broker international.
 Construit par Julien Brebion avec Claude Code (Anthropic).
 
-## Stratégie de déploiement (mai 2026)
+## Déploiement (décembre 2026)
 
-- **`beta.mapaproperty.lu`** → cette codebase Next.js, déployée sur Vercel.
-  Privée pendant la validation : `robots.txt` retourne `Disallow: /`,
-  le sitemap est vide. À utiliser pour itérer en pré-prod.
-- **`mapaproperty.lu`** → reste sur le site **v28 actuel en production**, intouché.
-- La bascule du domaine principal vers cette nouvelle codebase se fera après
-  validation complète de la beta. À ce moment-là, mettre à jour
-  `NEXT_PUBLIC_SITE_URL=https://mapaproperty.lu` dans Vercel : `robots.ts` et
-  `sitemap.ts` détectent automatiquement la chaîne `beta.` et basculent.
+- **`mapaproperty.lu`** → servi par cette codebase Next.js (projet Vercel
+  `mapa-property-nextjs`). Le site v28 n'est plus en production.
+- La mise en ligne est faite par Julien, depuis le dossier
+  `~/Projects-Claude/mapa-deploy-sauvegarde`. Jamais depuis une session Claude.
+- Le dépôt GitHub `origin` sert de copie de sauvegarde des branches. On n'y
+  pousse jamais `main`.
+- `robots.ts` et `sitemap.ts` détectent la chaîne `beta.` dans
+  `NEXT_PUBLIC_SITE_URL` : sur une adresse beta, `robots.txt` retourne
+  `Disallow: /` et le sitemap est vide.
 
 ---
 

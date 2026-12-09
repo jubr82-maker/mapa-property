@@ -10,11 +10,12 @@ Lire `node_modules/next/dist/docs/` pour les détails. Respecter les deprecation
 
 # MAPA Property — règles projet
 
-## Stratégie de déploiement (mai 2026)
+## Déploiement (décembre 2026)
 
-- `beta.mapaproperty.lu` → cette codebase Next.js (Vercel staging, robots disallow, sitemap vide).
-- `mapaproperty.lu` → site v28 en production actuelle, **intouché** — ne pas déployer dessus.
-- Bascule planifiée après validation beta. `robots.ts` et `sitemap.ts` détectent `beta.` dans `NEXT_PUBLIC_SITE_URL` et basculent automatiquement.
+- `mapaproperty.lu` → servi par cette codebase Next.js (projet Vercel `mapa-property-nextjs`). Le site v28 n'est plus en production.
+- Mise en ligne faite par Julien, depuis `~/Projects-Claude/mapa-deploy-sauvegarde`. Jamais depuis une session Claude.
+- Le dépôt GitHub `origin` sert de copie de sauvegarde des branches. On n'y pousse jamais `main`.
+- `robots.ts` et `sitemap.ts` détectent `beta.` dans `NEXT_PUBLIC_SITE_URL` : sur une adresse beta, robots disallow et sitemap vide.
 
 ## Conventions inviolables
 
