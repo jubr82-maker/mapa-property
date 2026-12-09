@@ -71,13 +71,6 @@ export function evaluerTripleAcces(input: { adminAal2: boolean; amr: unknown; ma
   return { ok: true };
 }
 
-export const MESSAGES_REFUS: Record<RefusTriple, string> = {
-  session: "Session administrateur en double authentification exigée.",
-  code_absent: "Saisissez à nouveau votre code à 6 chiffres avant l'export.",
-  code_ancien: "Votre code à 6 chiffres date de plus de 10 minutes : saisissez-le à nouveau avant l'export.",
-  passkey_absente: "Connectez-vous avec votre Passkey (empreinte ou visage) avant l'export.",
-};
-
 /** Lit les methodes du jeton de la session (valide par Supabase). */
 export async function methodesSession(supabase: SupabaseClient): Promise<unknown> {
   const { data } = await supabase.auth.getClaims();

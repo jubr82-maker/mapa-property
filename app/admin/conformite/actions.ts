@@ -4,6 +4,7 @@
 // (les ecrans viendront au chantier 2B, apres validation du design).
 // Admin seulement (liste autorisee + session aal2), verifie en premier.
 import { requireAdmin } from "@/lib/admin/require-admin";
+import { logAdminAuthEvent } from "@/lib/admin/auth-log";
 import { chargerAffaire } from "@/lib/conformite/donnees";
 import { chargerReglagesTraduction, genererDocumentsClient, type LangueDoc } from "@/lib/conformite/documents/generer";
 import { journaliser } from "@/lib/conformite/journal";
@@ -48,4 +49,24 @@ export async function envoyerDocumentsClientAction(input: { affaireId: string; p
   const r = await envoyerDocumentsAJulien(svc, { affaire: a.valeur, partieId: input.partieId, langue: docs.langue, fichiers: docs.fichiers, envoyePar: qui });
   if (!r.ok) return { ok: false, raison: r.erreur === "destinataire_refuse" || r.erreur === "partie_introuvable" ? r.erreur : "envoi_echoue" };
   return { ok: true, documents: docs.fichiers.map((f) => f.nom) };
+}
+
+/**
+ * Nouvelle saisie du code a 6 chiffres juste avant l'export AED : Supabase
+ * date alors la methode "totp" de la session (verifiee par la route
+ * d'export, moins de 10 minutes). Admin seulement, verifie en premier.
+ */
+export async function reverifierCodeAction(code: string): Promise<{ ok: true } | { ok: false; raison: "interdit" | "code" | "aucun_code" | "echec" }> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  const propre = String(code ?? "").replace(/\s+/g, "").slice(0, 6);
+  if (!/^\d{6}$/.test(propre)) return { ok: false, raison: "code" };
+  const { data } = await admin.supabase.auth.mfa.listFactors();
+  const facteur = (data?.totp ?? []).find((f) => f.status === "verified");
+  if (!facteur) return { ok: false, raison: "aucun_code" };
+  const defi = await admin.supabase.auth.mfa.challenge({ factorId: facteur.id });
+  if (defi.error) return { ok: false, raison: "echec" };
+  const verif = await admin.supabase.auth.mfa.verify({ factorId: facteur.id, challengeId: defi.data.id, code: propre });
+  await logAdminAuthEvent({ event: "mfa", success: !verif.error, email: admin.user.email, reason: verif.error ? "code" : "reverification_export" });
+  return verif.error ? { ok: false, raison: "code" } : { ok: true };
 }
