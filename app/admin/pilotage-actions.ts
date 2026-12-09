@@ -8,6 +8,8 @@ import { lastManualRunAt, runPsiMeasurements } from "@/lib/pilotage/psi";
 import { logAdminAction } from "@/lib/pilotage/audit";
 import { BACKUP_MANUAL_COOLDOWN_MINUTES, CONTROLE_CLICK_BUDGET_MS, PSI_MANUAL_COOLDOWN_MINUTES } from "@/lib/pilotage/config";
 import { runControle } from "@/lib/pilotage/controle-run";
+import { googleQuotaUsed } from "@/lib/pilotage/controle-store";
+import { googleQuotaDay } from "@/lib/pilotage/controle-google";
 import { loadCronRuns } from "@/lib/pilotage/health";
 import { runBackupNow } from "@/lib/backup/run";
 
@@ -52,6 +54,8 @@ export type ControleActionResult = {
   /** db_not_ready, busy, no_key, done, paused, quota, failed */
   detail: string;
   progress?: { done: number; total: number };
+  /** Inspections Google du jour apres l'etape (controle Google seulement). */
+  quotaUsed?: number;
 };
 
 /**
@@ -70,5 +74,8 @@ export async function runControleStepAction(kind: "site" | "google", first: bool
     await logAdminAction({ actorEmail: user.email, action: "controle_started", diff: { kind, result: r.detail } });
   }
   if (r.detail === "done" || r.detail === "no_key" || r.detail === "quota") revalidatePath("/admin/controle-google");
-  return { ok: r.ok, detail: r.detail, progress: r.progress };
+  // Etape 1C : inspections Google du jour lues apres chaque etape, pour que
+  // l'ecran affiche un seul etat a jour pendant le controle.
+  const quotaUsed = kind === "google" ? await googleQuotaUsed(googleQuotaDay()).catch(() => undefined) : undefined;
+  return { ok: r.ok, detail: r.detail, progress: r.progress, quotaUsed };
 }

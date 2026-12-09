@@ -1,6 +1,6 @@
 // Page admin "Controle Google" (nov. 2026) : lecture seule des resultats
 // enregistres par les passages (aucun appel a Google a l'ouverture).
-import { CATEGORIES, type Category, type CheckKey } from "@/lib/pilotage/controle-core";
+import { CATEGORIES, isFilteredListOfMain, pathOf, type Category, type CheckKey } from "@/lib/pilotage/controle-core";
 import { controleDbReady, googleQuotaUsed, loadResults, loadRuns, lockHeld, type ResultRow, type RunRow } from "@/lib/pilotage/controle-store";
 import { googleConfigured, googleQuotaDay, type GoogleAnalytics } from "@/lib/pilotage/controle-google";
 import { loadDailyPositions, type DailyPositions } from "@/lib/pilotage/seo";
@@ -8,7 +8,7 @@ import { luxDay } from "@/lib/pilotage/health";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { googleFactsOf } from "@/lib/pilotage/google-facts";
 import { planIndexRequests, type IndexPlan } from "@/lib/pilotage/index-requests";
-import { loadIndexRequests } from "@/lib/pilotage/index-requests-store";
+import { loadIndexPause, loadIndexRequests } from "@/lib/pilotage/index-requests-store";
 
 export type Group = { key: CheckKey; count: number; items: { url: string; explanation: string }[] };
 export type ControleView =
@@ -29,6 +29,8 @@ export type ControleView =
       requestsReady: boolean;
       /** Colonnes du suivi (SQL 46) presentes. */
       trackingReady: boolean;
+      /** Google a refuse une demande : demandes en pause jusqu'a cette heure (ISO). */
+      pausedUntil: string | null;
       indexHistory: { date: string; value: number }[];
       clicksHistory: { date: string; value: number }[];
       impressionsHistory: { date: string; value: number }[];
@@ -40,6 +42,21 @@ export type ControleView =
 /** Attente de Google qui justifie une demande d'indexation. */
 const SUBMIT_KEYS = new Set<CheckKey>(["g_pending_discovered", "g_pending_crawled", "g_pending_unknown", "g_pending_other"]);
 const MAX_ITEMS = 40;
+
+/**
+ * Etape 1C : un ancien resultat « Google choisit une autre adresse » pour une
+ * liste filtree (/en/biens?transaction=sale, Google retient /en/biens) est
+ * lu comme « Liste filtree » (Normal, rien a faire), sans attendre le
+ * prochain controle de la nuit. `explain` donne la phrase du constat.
+ */
+export function reclassifyFilteredLists(rows: ResultRow[], explain: (googleCanonical: string) => string): ResultRow[] {
+  return rows.map((r) => {
+    if (r.check_key !== "g_canonical_other") return r;
+    const gc = typeof r.details?.googleCanonical === "string" ? r.details.googleCanonical : undefined;
+    if (!isFilteredListOfMain(r.url, gc)) return r;
+    return { ...r, check_key: "g_filtered_list", category: "normal", explanation: explain(pathOf(gc as string) ?? (gc as string)) };
+  });
+}
 
 export function groupResults(rows: ResultRow[]): { zones: Record<Category, Group[]>; counts: Record<Category, number> } {
   const zones = Object.fromEntries(CATEGORIES.map((c) => [c, [] as Group[]])) as Record<Category, Group[]>;
@@ -59,7 +76,7 @@ export function groupResults(rows: ResultRow[]): { zones: Record<Category, Group
   return { zones, counts };
 }
 
-export async function loadControleView(supabase?: SupabaseClient): Promise<ControleView> {
+export async function loadControleView(supabase?: SupabaseClient, explainFiltered: (googleCanonical: string) => string = () => ""): Promise<ControleView> {
   const keyConfigured = googleConfigured();
   if (!(await controleDbReady())) return { ready: false, keyConfigured };
   const [siteRuns, googleRuns, running, positions, quotaUsed] = await Promise.all([
@@ -72,7 +89,7 @@ export async function loadControleView(supabase?: SupabaseClient): Promise<Contr
   const lastSite = siteRuns.find((r) => r.state === "done") ?? null;
   const lastGoogle = googleRuns.find((r) => r.state === "done") ?? null;
   const openRuns = [...siteRuns, ...googleRuns].filter((r) => r.state === "running" || r.state === "paused" || r.state === "quota");
-  const rows = [...(lastSite ? await loadResults(lastSite.id) : []), ...(lastGoogle ? await loadResults(lastGoogle.id) : [])];
+  const rows = reclassifyFilteredLists([...(lastSite ? await loadResults(lastSite.id) : []), ...(lastGoogle ? await loadResults(lastGoogle.id) : [])], explainFiltered);
   const { zones, counts } = groupResults(rows);
   // Dernier etat connu de chaque adresse : le controle termine, puis les
   // adresses deja revues par un controle Google en cours (plus recentes).
@@ -80,7 +97,9 @@ export async function loadControleView(supabase?: SupabaseClient): Promise<Contr
   const facts = googleFactsOf([...(lastGoogle ? rows.filter((r) => r.run_id === lastGoogle.id) : []), ...(openGoogle ? await loadResults(openGoogle.id) : [])]);
   const pending = [...facts].filter(([, f]) => SUBMIT_KEYS.has(f.key)).map(([url, f]) => ({ url, key: f.key }));
   const memo = supabase ? await loadIndexRequests(supabase) : { ready: false, tracking: false, requests: [] };
-  const requests = planIndexRequests(pending, facts, memo.requests, luxDay(new Date()));
+  const now = new Date();
+  const requests = planIndexRequests(pending, facts, memo.requests, luxDay(now), now);
+  const pausedUntil = supabase ? await loadIndexPause(supabase, now) : null;
   const doneGoogle = googleRuns.filter((r) => r.state === "done").reverse();
   const perDay = <T,>(runs: RunRow[], pick: (r: RunRow) => T | null) => {
     const m = new Map<string, T>();
@@ -104,6 +123,7 @@ export async function loadControleView(supabase?: SupabaseClient): Promise<Contr
     counts,
     requests,
     requestsReady: memo.ready,
+    pausedUntil,
     trackingReady: memo.tracking,
     indexHistory: perDay(doneGoogle, (r) => (typeof r.summary?.indexed === "number" ? (r.summary.indexed as number) : null)),
     clicksHistory: perDay(doneGoogle, (r) => analyticsOf(r)?.totals.clicks ?? null),

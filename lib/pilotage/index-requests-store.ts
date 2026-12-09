@@ -4,7 +4,7 @@
 // SQL 46 absent : les demandes restent enregistrees avec leur date seule.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMissingRelation } from "@/lib/pilotage/controle-core";
-import { DAILY_REQUEST_LIMIT, dayOf, trackingUpdates, type GoogleFact, type IndexRequest } from "@/lib/pilotage/index-requests";
+import { DAILY_REQUEST_LIMIT, REFUSAL_PAUSE_MS, dayOf, requestWindow, trackingUpdates, type GoogleFact, type IndexRequest } from "@/lib/pilotage/index-requests";
 
 type DbRow = {
   url: string;
@@ -52,18 +52,21 @@ export async function loadIndexRequests(supabase: SupabaseClient): Promise<Index
 /**
  * Demande enregistree (jour, heure, numero), ou retiree en cas d'erreur : la
  * demande precedente, s'il y en a une, est alors remise en place.
- * "limit" : 10 demandes deja enregistrees aujourd'hui.
+ * "limit" : 10 demandes deja enregistrees dans les dernieres 24 heures
+ * (etape 1C : fenetre glissante). "paused" : Google a refuse une demande
+ * (quota depasse), demandes en pause 24 heures.
  */
-export async function setIndexRequest(supabase: SupabaseClient, url: string, requested: boolean, now: Date = new Date()): Promise<"ok" | "limit" | "not_ready" | "error"> {
+export async function setIndexRequest(supabase: SupabaseClient, url: string, requested: boolean, now: Date = new Date()): Promise<"ok" | "limit" | "paused" | "not_ready" | "error"> {
   const memory = await loadIndexRequests(supabase);
   if (!memory.ready) return "not_ready";
+  if (requested && (await loadIndexPause(supabase, now))) return "paused";
   const today = dayOf(now.toISOString()) as string;
   const current = memory.requests.find((r) => r.url === url) ?? null;
   const stamp = { updated_at: now.toISOString() };
   let res: { error: { code?: string } | null };
   if (requested) {
     if (current?.requestedOn === today) return "ok";
-    if (memory.requests.filter((r) => r.requestedOn === today).length >= DAILY_REQUEST_LIMIT) return "limit";
+    if (requestWindow(memory.requests, now).count >= DAILY_REQUEST_LIMIT) return "limit";
     const tracking = memory.tracking
       ? { requested_at: now.toISOString(), request_count: (current?.count ?? 0) + 1, previous_requested_at: current ? (current.requestedAt ?? `${current.requestedOn}T12:00:00Z`) : null, last_crawl_at: null, indexed_on: null }
       : {};
@@ -94,4 +97,40 @@ export async function syncIndexTracking(supabase: SupabaseClient, facts: Map<str
     else n++;
   }
   return n;
+}
+
+// ---------------------------------------------------------------------------
+// Pause apres un refus de Google (etape 1C, dec. 2026). Enregistree dans
+// public.admin_alerts (SQL 44, lecture et ecriture reservees a
+// is_mapa_admin()), sous une cle fixe : detail.until = heure de reprise.
+// Table absente ou erreur : pas de pause (rien ne plante).
+export const INDEX_PAUSE_KEY = "controle_index_pause";
+
+/** Heure de reprise si une pause est en cours, sinon null. */
+export async function loadIndexPause(supabase: SupabaseClient, now: Date = new Date()): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.from("admin_alerts").select("detail").eq("key", INDEX_PAUSE_KEY).maybeSingle();
+    if (error || !data) return null;
+    const until = (data as { detail?: { until?: unknown } | null }).detail?.until;
+    return typeof until === "string" && Date.parse(until) > now.getTime() ? until : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Met les demandes en pause 24 heures ; rend l'heure de reprise, ou null en cas d'erreur. */
+export async function setIndexPause(supabase: SupabaseClient, url: string, now: Date = new Date()): Promise<string | null> {
+  const until = new Date(now.getTime() + REFUSAL_PAUSE_MS).toISOString();
+  try {
+    const { error } = await supabase
+      .from("admin_alerts")
+      .upsert({ key: INDEX_PAUSE_KEY, created_at: now.toISOString(), acknowledged_at: null, detail: { until, url, reason: "google_quota" } }, { onConflict: "key" });
+    if (error) {
+      if (!isMissingRelation(error.code)) console.error("[index_requests] pause", { code: error.code });
+      return null;
+    }
+    return until;
+  } catch {
+    return null;
+  }
 }

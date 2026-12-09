@@ -9,7 +9,9 @@ import { loadControleView, type Group } from "@/lib/pilotage/controle-view";
 import { CATEGORIES, pathOf, type Category } from "@/lib/pilotage/controle-core";
 import { LineChart } from "@/components/admin/analytics/LineChart";
 import { PageHeader } from "@/components/admin/pilotage/ui";
-import { RunControleButton } from "@/components/admin/pilotage/RunControleButton";
+import { ControleRunPanel } from "@/components/admin/pilotage/ControleRunPanel";
+import { GoogleRefusedButton } from "@/components/admin/pilotage/GoogleRefusedButton";
+import { dayOf, luxHourMinute } from "@/lib/pilotage/index-requests";
 import { RequestIndexButton } from "@/components/admin/pilotage/RequestIndexButton";
 import { IndexRequestedCheckbox } from "@/components/admin/pilotage/IndexRequestedCheckbox";
 import { IndexTracking } from "@/components/admin/pilotage/IndexTracking";
@@ -63,7 +65,7 @@ function Zone({ category, groups, count, t }: { category: Category; groups: Grou
 export default async function ControleGooglePage() {
   const { supabase } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_controle" });
-  const v = await loadControleView(supabase);
+  const v = await loadControleView(supabase, (googleCanonical) => t("check_g_filtered_list", { googleCanonical }));
 
   if (!v.ready) {
     return (
@@ -77,6 +79,11 @@ export default async function ControleGooglePage() {
 
   const issues = v.counts.a_corriger;
   const plan = v.requests;
+  // Etape 1C : limite sur 24 heures glissantes et pause apres un refus de Google.
+  const paused = v.pausedUntil;
+  const blocked = plan.limitReached || Boolean(paused);
+  const nowDay = dayOf(new Date().toISOString());
+  const when = (iso: string) => ({ time: luxHourMinute(iso), when: dayOf(iso) === nowDay ? "today" : "tomorrow" });
   return (
     <div className="space-y-10">
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro")} />
@@ -87,25 +94,30 @@ export default async function ControleGooglePage() {
           {issues ? t("status_issues", { count: issues }) : v.lastCheckAt ? t("status_ok") : t("never")}
         </p>
         {v.lastCheckAt ? <p className="text-sm text-ink-mid">{t("last_check", { date: formatDateTimeShort(v.lastCheckAt) })}</p> : null}
-        {v.openRuns.map((r) => (
-          <p key={r.id} className="text-sm text-ink-mid">
-            {r.state === "quota"
-              ? t("open_run_quota", { done: Number(r.counters?.done ?? 0), total: Number(r.counters?.total ?? 0) })
-              : t("open_run", { kind: t(`kind_${r.kind}`), done: Number(r.counters?.done ?? 0), total: Number(r.counters?.total ?? 0) })}
-          </p>
-        ))}
-        {!v.keyConfigured ? <p className="text-sm text-ink-mid">{t("no_key")}</p> : <p className="text-xs text-ink-soft">{t("quota_used", { used: v.quotaUsed })}</p>}
-        <RunControleButton />
-        {v.running ? <p className="text-sm text-ink-mid">{t("result_busy")}</p> : null}
+        {/* Etape 1C : un seul etat coherent (photo enregistree OU progression en direct). */}
+        <ControleRunPanel
+          openRuns={v.openRuns.map((r) => ({ id: r.id, kind: r.kind as "site" | "google", state: r.state, done: Number(r.counters?.done ?? 0), total: Number(r.counters?.total ?? 0) }))}
+          quotaUsed={v.quotaUsed}
+          keyConfigured={v.keyConfigured}
+          lockRunning={v.running}
+        />
       </section>
 
       {/* A soumettre aujourd'hui, puis suivi des demandes */}
       <section id="soumettre" className="scroll-mt-6 border-t border-ink/15 pt-8">
         <h2 className="font-display text-2xl font-bold text-ink">{t("submit_title")}</h2>
         <p className="mt-1 max-w-3xl text-sm text-ink-mid">{t("submit_intro")}</p>
-        <div data-requested-today className={`mt-4 rounded-xl p-4 ${plan.limitReached ? "border-2 border-red-600 bg-red-600/10" : "bg-gold text-bg-contrast"}`}>
-          <p className={`break-words font-display text-xl font-bold ${plan.limitReached ? "text-red-800" : ""}`}>{t("requested_today", { count: plan.requestedToday, left: plan.remaining })}</p>
-          {plan.limitReached ? <p className="mt-1 break-words text-sm font-semibold text-red-800">{t("requested_limit")}</p> : null}
+        <div data-requested-today className={`mt-4 rounded-xl p-4 ${blocked ? "border-2 border-red-600 bg-red-600/10" : "bg-gold text-bg-contrast"}`}>
+          {paused ? (
+            <>
+              <p className="break-words font-display text-xl font-bold text-red-800" data-index-paused>{t("refused_paused", when(paused))}</p>
+              <p className="mt-1 break-words text-sm font-semibold text-red-800">{t("refused_paused_hint")}</p>
+            </>
+          ) : plan.limitReached && plan.nextAllowedAt ? (
+            <p className="break-words font-display text-xl font-bold text-red-800" data-next-request>{t("requested_next_at", when(plan.nextAllowedAt))}</p>
+          ) : (
+            <p className="break-words font-display text-xl font-bold">{t("requested_24h", { count: plan.requestedLast24h, left: plan.remaining })}</p>
+          )}
         </div>
         {!v.requestsReady ? (
           <p className="mt-2 text-sm font-semibold text-red-700">{t("requested_not_ready")}</p>
@@ -122,14 +134,36 @@ export default async function ControleGooglePage() {
                   <p className="break-all font-mono text-xs text-ink">{s.url}</p>
                   <p className="text-xs text-ink-mid">{t(`label_${s.key}`)}</p>
                   {s.requestedOn ? <p className="text-sm font-semibold text-gold-text">{`${t("attempt_next", { n: s.attempt })}, ${t("requested_again", { date: formatDateOnly(s.requestedOn) })}`}</p> : null}
-                  <IndexRequestedCheckbox url={s.url} checked={false} disabled={!v.requestsReady || plan.limitReached} />
+                  <IndexRequestedCheckbox url={s.url} checked={false} disabled={!v.requestsReady || blocked} />
                 </div>
-                <RequestIndexButton url={s.url} limitReached={plan.limitReached} />
+                <div className="flex min-w-0 flex-col gap-2 sm:items-end">
+                  <RequestIndexButton url={s.url} limitReached={blocked} />
+                  <GoogleRefusedButton url={s.url} disabled={!v.requestsReady} />
+                </div>
               </li>
             ))}
           </ol>
         )}
         {plan.later > 0 ? <p className="mt-2 text-sm text-ink-mid">{t("submit_later", { count: plan.later })}</p> : null}
+        {/* Demandes des 24 dernieres heures : si Google les a refusees (quota depasse). */}
+        {plan.recent.length > 0 ? (
+          <div className="mt-6" data-recent-requests>
+            <h3 className="font-display text-lg font-bold text-ink">{t("recent_title")}</h3>
+            <p className="mt-1 max-w-3xl text-sm text-ink-mid">{t("recent_intro")}</p>
+            <ol className="mt-2 divide-y divide-ink/10">
+              {plan.recent.map((r) => (
+                <li key={r.url} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="break-all font-mono text-xs text-ink">{r.url}</p>
+                    <p className="text-xs text-ink-mid">{t("recent_at", when(r.requestedAt))}</p>
+                    <IndexRequestedCheckbox url={r.url} checked disabled={!v.requestsReady} />
+                  </div>
+                  <GoogleRefusedButton url={r.url} disabled={!v.requestsReady} />
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
         <IndexTracking tracked={plan.tracked} />
       </section>
 

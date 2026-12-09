@@ -156,13 +156,13 @@ await test("compteur du jour et blocage a 10, meme si l'ecran est perime", async
   for (let i = 0; i < 7; i++) await store.setIndexRequest(d, U(`/fr/p${i}`), true, now);
   const plan = (today: string) => store.loadIndexRequests(d).then((m) => ir.planIndexRequests(pend("/fr/z"), new Map(), m.requests, today));
   const seven = await plan("2026-12-07");
-  assert.deepEqual([seven.requestedToday, seven.remaining, seven.limitReached], [7, 3, false]);
+  assert.deepEqual([seven.requestedLast24h, seven.remaining, seven.limitReached], [7, 3, false]);
   for (let i = 7; i < 10; i++) assert.equal(await store.setIndexRequest(d, U(`/fr/p${i}`), true, now), "ok");
   assert.equal(await store.setIndexRequest(d, U("/fr/z"), true, now), "limit");
   assert.equal(d.rows.length, 10, "rien d'ecrit au-dela de 10");
   const ten = await plan("2026-12-07");
   assert.deepEqual([ten.remaining, ten.limitReached, ten.toSubmit.length], [0, true, 1], "la liste reste visible, boutons grises");
-  assert.equal((await plan("2026-12-08")).limitReached, false, "remis a zero le lendemain");
+  assert.equal((await plan("2026-12-08")).limitReached, false, "etape 1C : libre 24 heures apres les demandes (ici le lendemain a midi)");
   assert.equal(await store.setIndexRequest(d, U("/fr/p0"), false, now), "ok", "corriger une erreur reste possible");
   assert.equal((await plan("2026-12-07")).remaining, 1);
 });
@@ -173,12 +173,12 @@ await test("compteur : jour de Luxembourg, pas celui du serveur", async () => {
   assert.equal(d.rows[0].requested_on, "2026-12-08");
 });
 
-await test("textes du compteur : « 7 demandes faites aujourd'hui, 3 restantes » et message de limite", () => {
+await test("textes du compteur (etape 1C : 24 heures glissantes) et message de limite", () => {
   const t = createTranslator({ locale: "fr", messages: { x: JSON.parse(read("messages/fr.json")).admin_controle } as never, namespace: "x" as never }) as unknown as (k: string, v?: Record<string, unknown>) => string;
-  assert.equal(t("requested_today", { count: 7, left: 3 }), "7 demandes faites aujourd'hui, 3 restantes");
-  assert.equal(t("requested_today", { count: 1, left: 9 }), "1 demande faite aujourd'hui, 9 restantes");
-  assert.equal(t("requested_limit"), "Limite du jour atteinte, reprendre demain");
-  const keys = ["submit_button", "requested_today", "requested_limit", "attempt_next", "track_requested", "track_crawled", "track_indexed", "track_again", "tracking_not_ready"];
+  assert.equal(t("requested_24h", { count: 7, left: 3 }), "7 demandes faites ces dernières 24 heures, 3 restantes");
+  assert.equal(t("requested_24h", { count: 1, left: 9 }), "1 demande faite ces dernières 24 heures, 9 restantes");
+  assert.equal(t("requested_next_at", { when: "today", time: "14 h 05" }), "Prochaine demande possible vers 14 h 05");
+  const keys = ["submit_button", "requested_24h", "requested_next_at", "requested_limit_rolling", "attempt_next", "track_requested", "track_crawled", "track_indexed", "track_again", "tracking_not_ready"];
   for (const l of ["fr", "en", "de"]) for (const k of keys) assert.ok(JSON.parse(read(`messages/${l}.json`)).admin_controle[k], `${l}.${k}`);
 });
 
