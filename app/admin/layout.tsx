@@ -17,6 +17,9 @@ import { AdminMobileHeader, AdminMobileNav } from "@/components/admin/AdminMobil
 import { AdminTableCards } from "@/components/admin/AdminTableCards";
 import type { Viewport } from "next";
 import { iconUrl } from "@/lib/icons";
+import { AdminNavProvider } from "@/components/admin/AdminNavProvider";
+import { loadNavOrder } from "@/lib/admin/nav-prefs";
+import { loadPendingCounts } from "@/lib/admin/pending-counts";
 
 // Tous les namespaces admin (prefixe admin_), pour les composants clients,
 // et celui des bandeaux des biens (apercu dans la fiche admin).
@@ -124,7 +127,16 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // Etape 1C : ordre du menu de cet administrateur et pastilles « en
+  // attente », lus ensemble (comptes seulement) ; en cas d'erreur, ordre
+  // d'origine et aucune pastille, sans message a l'ecran.
+  const [navOrder, pendingCounts] = await Promise.all([
+    loadNavOrder(supabase, user.email).catch(() => null),
+    loadPendingCounts().catch(() => ({})),
+  ]);
+
   return (
+    <AdminNavProvider initialOrder={navOrder} initialCounts={pendingCounts}>
     <div className="min-h-dvh bg-bg md:grid md:grid-cols-[260px_1fr]">
       {/* Ordinateur : barre laterale. Telephone : en-tete compact et barre
           au pouce (AdminMobileNav). */}
@@ -157,5 +169,6 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
         <AdminIdleWatcher />
       </div>
     </div>
+    </AdminNavProvider>
   );
 }

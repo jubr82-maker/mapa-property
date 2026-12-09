@@ -2300,7 +2300,7 @@
   },
   "admin_blog": {
     "eyebrow": "MAPA Konsole",
-    "title": "Blog",
+    "title": "Journal-Artikel",
     "count": "{count, plural, =0 {Keine Artikel} one {# Artikel} other {# Artikel}}",
     "new_button": "+ Neuer Artikel",
     "col_title": "Titel",
@@ -3645,7 +3645,7 @@
     "waitlist": "Warteliste",
     "arcova": "ARCOVA",
     "reviews": "Bewertungen von Kunden",
-    "blog": "Blog",
+    "blog": "Journal-Artikel",
     "documents": "Dokumente",
     "properties": "Immobilien",
     "content": "Inhalte",
@@ -3676,7 +3676,17 @@
     "elena_questions": "Unbeantwortete Fragen",
     "connections": "Anmeldungen",
     "security_journal": "Sicherheitsprotokoll",
-    "city_pages": "Städteseiten"
+    "city_pages": "Städteseiten",
+    "pending_sr": "{count, plural, one {# offener Punkt} other {# offene Punkte}}",
+    "drag_handle": "Ziehen, um dieses Modul zu verschieben",
+    "drag_handle_group": "Ziehen, um diese Gruppe zu verschieben",
+    "arrange_button": "Menü ordnen",
+    "arrange_done": "Ordnen beenden",
+    "arrange_reset": "Ursprüngliche Reihenfolge wiederherstellen",
+    "arrange_item_up": "{name} nach oben",
+    "arrange_item_down": "{name} nach unten",
+    "arrange_group_up": "Gruppe {name} nach oben",
+    "arrange_group_down": "Gruppe {name} nach unten"
   },
   "admin_alerts": {
     "login_burst_subject": "Warnung: wiederholte fehlgeschlagene Admin-Anmeldungen",

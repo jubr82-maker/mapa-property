@@ -899,7 +899,8 @@ section = "P. Admin sur telephone";
   const nav = read("components/admin/admin-nav.ts");
   check("barre du bas : Tableau de bord, Leads, Biens, Activite commerciale", /ADMIN_THUMB_KEYS = \["dashboard", "leads", "properties", "activity"\]/.test(nav));
   const mnav = read("components/admin/AdminMobileNav.tsx");
-  check("menu complet : groupes Pilotage, Gestion et Compte", /ADMIN_NAV_GROUPS\.map/.test(mnav) && /group_pilotage/.test(nav) && /group_gestion/.test(nav) && /group_compte/.test(nav));
+  // Etape 1C : le menu complet suit l'ordre choisi par l'administrateur (groups du contexte).
+  check("menu complet : groupes Pilotage, Gestion et Compte", /groups\.map\(\(g, gi\)/.test(mnav) && /useAdminNav\(\)/.test(mnav) && /group_pilotage/.test(nav) && /group_gestion/.test(nav) && /group_compte/.test(nav));
   check("barre du bas : zones de 64 px et marge de la barre d'accueil", /min-h-16/.test(mnav) && /env\(safe-area-inset-bottom\)/.test(mnav));
   // Regles generales (feuille propre a l'admin).
   const css = read("app/admin/admin-mobile.css");

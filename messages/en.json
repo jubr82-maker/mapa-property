@@ -2300,7 +2300,7 @@
   },
   "admin_blog": {
     "eyebrow": "MAPA Console",
-    "title": "Blog",
+    "title": "Journal articles",
     "count": "{count, plural, =0 {No articles} one {# article} other {# articles}}",
     "new_button": "+ New article",
     "col_title": "Title",
@@ -3645,7 +3645,7 @@
     "waitlist": "Waiting list",
     "arcova": "ARCOVA",
     "reviews": "Reviews",
-    "blog": "Blog",
+    "blog": "Journal articles",
     "documents": "Documents",
     "properties": "Properties",
     "content": "Content",
@@ -3676,7 +3676,17 @@
     "elena_questions": "Unanswered questions",
     "connections": "Sign-ins",
     "security_journal": "Security log",
-    "city_pages": "City pages"
+    "city_pages": "City pages",
+    "pending_sr": "{count, plural, one {# item waiting} other {# items waiting}}",
+    "drag_handle": "Drag to move this module",
+    "drag_handle_group": "Drag to move this group",
+    "arrange_button": "Arrange the menu",
+    "arrange_done": "Finish arranging",
+    "arrange_reset": "Restore the original order",
+    "arrange_item_up": "Move {name} up",
+    "arrange_item_down": "Move {name} down",
+    "arrange_group_up": "Move the {name} group up",
+    "arrange_group_down": "Move the {name} group down"
   },
   "admin_alerts": {
     "login_burst_subject": "Alert: repeated failed admin sign-ins",

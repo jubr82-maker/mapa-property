@@ -1,0 +1,97 @@
+"use client";
+
+// Etat partage du menu de l'admin (etape 1C, dec. 2026) : ordre choisi par
+// l'administrateur (barre laterale et menu du telephone) et pastilles « en
+// attente ». Le serveur fournit l'ordre enregistre et les comptes au
+// chargement ; a chaque changement de page, les comptes sont relus en une
+// seule serie groupee (refreshPendingCountsAction). Le titre de l'onglet
+// commence par le total entre parentheses, par exemple « (5) ».
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import type { AdminNavGroup } from "@/components/admin/admin-nav";
+import { applyNavOrder, defaultNavOrder, orderOf, type NavOrder } from "@/lib/admin/nav-order";
+import { pendingTotal, titleWithCount } from "@/lib/admin/pending-format";
+import { refreshPendingCountsAction, saveNavOrderAction } from "@/app/admin/nav-actions";
+
+type NavState = {
+  groups: AdminNavGroup[];
+  counts: Record<string, number>;
+  /** Nouvel ordre affiche ; `persist` : enregistre aussi en base (fin du glisser, fleche). */
+  setGroups: (next: AdminNavGroup[], persist?: boolean) => void;
+  /** Enregistre l'ordre affiche (fin d'un glisser-deposer). */
+  persist: () => void;
+  reset: () => void;
+  arranging: boolean;
+  setArranging: (v: boolean) => void;
+};
+
+const Ctx = createContext<NavState | null>(null);
+
+export function useAdminNav(): NavState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useAdminNav hors de AdminNavProvider");
+  return v;
+}
+
+export function AdminNavProvider({ initialOrder, initialCounts, children }: { initialOrder: NavOrder | null; initialCounts: Record<string, number>; children: React.ReactNode }) {
+  const [groups, setGroupsState] = useState<AdminNavGroup[]>(() => applyNavOrder(initialOrder));
+  const [counts, setCounts] = useState<Record<string, number>>(initialCounts);
+  const [arranging, setArranging] = useState(false);
+  const latest = useRef<AdminNavGroup[]>(groups);
+
+  const save = useCallback((g: AdminNavGroup[] | null) => {
+    void saveNavOrderAction(g ? orderOf(g) : null).catch(() => undefined);
+  }, []);
+  const setGroups = useCallback(
+    (next: AdminNavGroup[], persist = true) => {
+      setGroupsState(next);
+      latest.current = next;
+      if (persist) save(next);
+    },
+    [save],
+  );
+  const persist = useCallback(() => save(latest.current), [save]);
+  const reset = useCallback(() => {
+    const def = applyNavOrder(defaultNavOrder());
+    setGroupsState(def);
+    latest.current = def;
+    save(null);
+  }, [save]);
+
+  // Comptes relus a chaque changement de page (le gabarit de l'admin ne se
+  // recharge pas lors d'une navigation interne).
+  const pathname = usePathname();
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    let live = true;
+    refreshPendingCountsAction()
+      .then((r) => {
+        if (live && r.ok) setCounts(r.counts);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [pathname]);
+
+  // Titre de l'onglet : « (5) MAPA · Administration ». Next.js remplace le
+  // titre a chaque page : il est recompose a chaque changement.
+  const total = pendingTotal(counts);
+  useEffect(() => {
+    const apply = () => {
+      const want = titleWithCount(document.title, total);
+      if (document.title !== want) document.title = want;
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [total, pathname]);
+
+  const value = useMemo<NavState>(() => ({ groups, counts, setGroups, persist, reset, arranging, setArranging }), [groups, counts, setGroups, persist, reset, arranging]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

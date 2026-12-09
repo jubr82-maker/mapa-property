@@ -32,22 +32,17 @@ import {
 } from "lucide-react";
 
 export type AdminNavItem = { href: string; key: string; icon: typeof Lock; match: "exact" | "prefix" };
+export type AdminNavGroup = { key: string; items: AdminNavItem[] };
 
-export const ADMIN_NAV_GROUPS: { key: string; items: AdminNavItem[] }[] = [
-  {
-    key: "group_pilotage",
-    items: [
-      { href: "/admin", key: "dashboard", icon: LayoutDashboard, match: "exact" },
-      { href: "/admin/activite", key: "activity", icon: Radar, match: "prefix" },
-      { href: "/admin/trafic", key: "traffic", icon: BarChart3, match: "prefix" },
-      { href: "/admin/controle-google", key: "google_control", icon: ScanSearch, match: "prefix" },
-      { href: "/admin/sante", key: "health", icon: HeartPulse, match: "prefix" },
-      { href: "/admin/journal", key: "journal", icon: ScrollText, match: "prefix" },
-    ],
-  },
+// Ordre d'origine (etape 1C, dec. 2026) : Gestion en premier, avec Biens tout
+// en haut ; puis Pilotage ; puis Compte. Chaque administrateur peut ranger
+// son menu (lib/admin/nav-order.ts, table admin_nav_prefs) ; un module ajoute
+// ici plus tard apparait a la fin de son groupe d'origine.
+export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
     key: "group_gestion",
     items: [
+      { href: "/admin/properties", key: "properties", icon: Building2, match: "prefix" },
       { href: "/admin/offmarket", key: "offmarket", icon: Lock, match: "prefix" },
       { href: "/admin/estimations", key: "estimations", icon: Calculator, match: "prefix" },
       { href: "/admin/leads", key: "leads", icon: Mail, match: "prefix" },
@@ -63,8 +58,18 @@ export const ADMIN_NAV_GROUPS: { key: string; items: AdminNavItem[] }[] = [
       { href: "/admin/faq", key: "faq", icon: MessageCircleQuestion, match: "prefix" },
       { href: "/admin/elena-questions", key: "elena_questions", icon: MessageSquareWarning, match: "prefix" },
       { href: "/admin/documents", key: "documents", icon: FolderArchive, match: "prefix" },
-      { href: "/admin/properties", key: "properties", icon: Building2, match: "prefix" },
       { href: "/admin/contenu", key: "content", icon: LayoutTemplate, match: "prefix" },
+    ],
+  },
+  {
+    key: "group_pilotage",
+    items: [
+      { href: "/admin", key: "dashboard", icon: LayoutDashboard, match: "exact" },
+      { href: "/admin/activite", key: "activity", icon: Radar, match: "prefix" },
+      { href: "/admin/trafic", key: "traffic", icon: BarChart3, match: "prefix" },
+      { href: "/admin/controle-google", key: "google_control", icon: ScanSearch, match: "prefix" },
+      { href: "/admin/sante", key: "health", icon: HeartPulse, match: "prefix" },
+      { href: "/admin/journal", key: "journal", icon: ScrollText, match: "prefix" },
     ],
   },
   {

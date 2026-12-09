@@ -2300,7 +2300,7 @@
   },
   "admin_blog": {
     "eyebrow": "Console MAPA",
-    "title": "Blog",
+    "title": "Articles du Journal",
     "count": "{count, plural, =0 {Aucun article} one {# article} other {# articles}}",
     "new_button": "+ Nouvel article",
     "col_title": "Titre",
@@ -3645,7 +3645,7 @@
     "waitlist": "Liste d'attente",
     "arcova": "ARCOVA",
     "reviews": "Avis",
-    "blog": "Blog",
+    "blog": "Articles du Journal",
     "documents": "Documents",
     "properties": "Biens",
     "content": "Contenu",
@@ -3676,7 +3676,17 @@
     "elena_questions": "Questions sans bonne réponse",
     "connections": "Connexions",
     "security_journal": "Journal de sécurité",
-    "city_pages": "Pages villes"
+    "city_pages": "Pages villes",
+    "pending_sr": "{count, plural, one {# point en attente} other {# points en attente}}",
+    "drag_handle": "Glisser pour déplacer ce module",
+    "drag_handle_group": "Glisser pour déplacer ce groupe",
+    "arrange_button": "Ranger le menu",
+    "arrange_done": "Terminer le rangement",
+    "arrange_reset": "Remettre l'ordre d'origine",
+    "arrange_item_up": "Monter {name}",
+    "arrange_item_down": "Descendre {name}",
+    "arrange_group_up": "Monter le groupe {name}",
+    "arrange_group_down": "Descendre le groupe {name}"
   },
   "admin_alerts": {
     "login_burst_subject": "Alerte : échecs de connexion répétés à l'admin",
