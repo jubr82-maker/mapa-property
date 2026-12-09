@@ -49,7 +49,7 @@ import { CityPageSelect, type CityPageOption } from "@/components/admin/CityPage
 import { CitySuggestInput } from "@/components/admin/CitySuggestInput";
 import { LuLocalityCombobox } from "@/components/admin/LuLocalityCombobox";
 import { COUNTRIES } from "@/lib/countries";
-import { BannerFields } from "@/components/admin/BannerFields";
+import { BannerFields, PropertyCardPreview } from "@/components/admin/BannerFields";
 import { mainSurfaceField } from "@/lib/listing/main-surface";
 import { toFormState, type FormState, type PropertyEditFormInitial } from "@/components/admin/property-form-state";
 import { isLuCountry, placeKey, resolveLuPlace, type LuPlace } from "@/lib/geo/lu-place-match";
@@ -740,7 +740,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
         </div>
       )}
 
-      {/* Etape 0 (dec. 2026) : formulaire trie en six parties, un seul
+      {/* Etape 0 (dec. 2026), revu a l'etape 1C : formulaire trie en six parties, un seul
           bouton Enregistrer (decisions de Julien, docs/tri-formulaire-annonce.md). */}
       <Section title={t("part_essential")} hint={t("hint_part_essential")}>
         <Field label={t("f_listing_type")} mark="property_type">
@@ -855,6 +855,11 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
         <Field label={t("field_display")}>
           <CheckboxField label={t("price_on_demand")} checked={form.price_on_demand} onChange={(v) => set("price_on_demand", v)} />
         </Field>
+      </Section>
+
+      {/* Etape 1C (dec. 2026) : statut, bandeau et etiquette commerciale reunis,
+          dans cet ordre, avec un seul apercu de la carte du bien en dessous. */}
+      <Section title={t("part_status")} hint={t("hint_part_status")}>
         <Field label={t("field_status")} full>
           <div role="radiogroup" aria-label={t("field_status")} className="flex flex-wrap gap-2" data-status-buttons>
             {STATUS_OPTIONS.map((st) => {
@@ -880,12 +885,60 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_status_two")}</span>
         </Field>
         <BannerFields
-          show="kind"
           available={banner.available}
           transaction={listing.transaction}
           value={{ kind: form.status_banner, position: form.banner_position, color: form.banner_color }}
           onChange={(k, v) => set(k, v)}
-          preview={{
+        />
+        <div className="space-y-4 md:col-span-2" data-admin-badge>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <Field label={t("f_badge")}>
+              <select value={form.badge} onChange={(e) => set("badge", e.target.value)} className={inputCls}>
+                <option value="">{t("badge_none")}</option>
+                {form.badge && !BADGE_OPTIONS.some((o) => o.value === form.badge) && <option value={form.badge}>{t("badge_legacy", { value: form.badge })}</option>}
+                {BADGE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {t(opt.key)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t("f_badge_size")}>
+              <select
+                value={form.badge_size}
+                onChange={(e) => set("badge_size", e.target.value)}
+                disabled={form.badge.length === 0}
+                className={`${inputCls} disabled:opacity-50`}
+              >
+                {BADGE_SIZE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {t(`size_${opt}`)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t("f_badge_position")}>
+              <select
+                value={form.badge_position}
+                onChange={(e) => set("badge_position", e.target.value)}
+                disabled={form.badge.length === 0}
+                className={`${inputCls} disabled:opacity-50`}
+              >
+                {BADGE_POSITION_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {t(opt.key)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <p className="text-xs text-[#3D4F63]/60">{t("hint_badge_exclusive")}</p>
+        </div>
+        <PropertyCardPreview
+          banner={{ kind: form.status_banner, position: form.banner_position, color: form.banner_color, transaction: listing.transaction }}
+          badge={{ label: form.badge, size: form.badge_size, position: form.badge_position }}
+          mandateType={mandateAvailable ? form.mandate_type : ""}
+          card={{
             coverUrl: banner.coverUrl,
             title: form.title_fr,
             place: [saved.country, saved.city].filter(Boolean).join(" · "),
@@ -1092,19 +1145,6 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
         <p className="text-sm text-[#3D4F63]/80 md:col-span-2" data-part-media>{t("hint_part_media")}</p>
       </Section>
 
-      <Section title={t("part_highlight")}>
-        <Field label={t("f_badge")}>
-          <select value={form.badge} onChange={(e) => set("badge", e.target.value)} className={inputCls}>
-            <option value="">{t("badge_none")}</option>
-            {form.badge && !BADGE_OPTIONS.some((o) => o.value === form.badge) && <option value={form.badge}>{t("badge_legacy", { value: form.badge })}</option>}
-            {BADGE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {t(opt.key)}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </Section>
 
       <AdvancedSection title={t("part_advanced")} hint={t("hint_part_advanced")}>
         {listing.available ? (
@@ -1167,48 +1207,6 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
             onLang={setListingLang}
           />
         )}
-        <Field label={t("f_badge_size")}>
-          <select
-            value={form.badge_size}
-            onChange={(e) => set("badge_size", e.target.value)}
-            disabled={form.badge.length === 0}
-            className={`${inputCls} disabled:opacity-50`}
-          >
-            {BADGE_SIZE_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {t(`size_${opt}`)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label={t("f_badge_position")} full>
-          <select
-            value={form.badge_position}
-            onChange={(e) => set("badge_position", e.target.value)}
-            disabled={form.badge.length === 0}
-            className={`${inputCls} disabled:opacity-50`}
-          >
-            {BADGE_POSITION_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {t(opt.key)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <BannerFields
-          show="style"
-          available={banner.available}
-          transaction={listing.transaction}
-          value={{ kind: form.status_banner, position: form.banner_position, color: form.banner_color }}
-          onChange={(k, v) => set(k, v)}
-          preview={{
-            coverUrl: banner.coverUrl,
-            title: form.title_fr,
-            place: [saved.country, saved.city].filter(Boolean).join(" · "),
-            price: form.price,
-            transaction: listing.transaction,
-          }}
-        />
         {listing.available && (
           <div className="md:col-span-2 flex flex-wrap items-center gap-2" data-listing-regen>
             <button

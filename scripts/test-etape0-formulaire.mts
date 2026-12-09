@@ -27,8 +27,8 @@ const form = read("components/admin/PropertyEditForm.tsx");
 const editor = read("components/admin/ListingModelEditor.tsx");
 const fr = JSON.parse(read("messages/fr.json"));
 
-await test("six parties dans l'ordre, options avancees repliees, un seul bouton Enregistrer", () => {
-  const order = ["part_essential", "part_figures", "part_texts", "part_media", "part_highlight", "part_advanced"].map((k) => form.indexOf(`t("${k}")`));
+await test("six parties dans l'ordre (etape 1C : statut, bandeau et etiquette en 2), options avancees repliees, un seul bouton Enregistrer", () => {
+  const order = ["part_essential", "part_status", "part_figures", "part_texts", "part_media", "part_advanced"].map((k) => form.indexOf(`t("${k}")`));
   assert.ok(order.every((i) => i > 0) && order.every((i, k) => k === 0 || i > order[k - 1]), String(order));
   assert.ok(/<details data-admin-section data-advanced className/.test(form) && !/<details open data-admin-section data-advanced/.test(form));
   assert.equal((form.match(/type="submit"/g) ?? []).length, 1);
