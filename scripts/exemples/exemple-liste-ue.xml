@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- EXEMPLE FABRIQUE pour les tests (chantier 2A) : noms fictifs, format de la
+     liste consolidee de l'Union europeenne (xmlFullSanctionsList_1_1). -->
+<export xmlns="http://eu.europa.ec/fpi/fsd/export" generationDate="2026-12-08T17:30:12.345+01:00" globalFileId="999999">
+  <sanctionEntity designationDetails="" unitedNationId="" euReferenceNumber="EU.9001.01" logicalId="900101">
+    <remark>Exemple fictif.</remark>
+    <regulation regulationType="regulation" organisationType="commission" publicationDate="2024-02-23" entryIntoForceDate="2024-02-23" numberTitle="2024/9999 (OJ L 999)" programme="EXA" logicalId="1"/>
+    <subjectType code="person" classificationCode="P"/>
+    <nameAlias firstName="Ivan" middleName="Petrovitch" lastName="Fiktivov" wholeName="Ivan Petrovitch Fiktivov" function="Ministre fictif" gender="M" title="" nameLanguage="" strong="true" regulationLanguage="en" logicalId="11"/>
+    <nameAlias firstName="" middleName="" lastName="" wholeName="Иван Фиктивов" function="" gender="M" title="" nameLanguage="RU" strong="true" regulationLanguage="en" logicalId="12"/>
+    <nameAlias firstName="Iwan" middleName="" lastName="Fiktiwow" wholeName="Iwan Fiktiwow" function="" gender="M" title="" nameLanguage="DE" strong="false" regulationLanguage="en" logicalId="13"/>
+    <birthdate circa="false" calendarType="GREGORIAN" city="Exempleville" zipCode="" birthdate="1961-05-04" dayOfMonth="4" monthOfYear="5" year="1961" region="" place="" countryIso2Code="00" countryDescription="UNKNOWN" regulationLanguage="en" logicalId="14"/>
+    <citizenship region="" countryIso2Code="XA" countryDescription="EXEMPLIA" regulationLanguage="en" logicalId="15"/>
+  </sanctionEntity>
+  <sanctionEntity designationDetails="" unitedNationId="" euReferenceNumber="EU.9002.02" logicalId="900202">
+    <regulation programme="EXA" logicalId="2"/>
+    <subjectType code="person" classificationCode="P"/>
+    <nameAlias firstName="Anne-Sophie" middleName="" lastName="Démonstrâtion" wholeName="Anne-Sophie Démonstrâtion" strong="true" logicalId="21"/>
+    <birthdate birthdate="" year="1975" logicalId="22"/>
+  </sanctionEntity>
+  <sanctionEntity designationDetails="" unitedNationId="" euReferenceNumber="EU.9003.03" logicalId="900303">
+    <regulation programme="EXB" logicalId="3"/>
+    <subjectType code="enterprise" classificationCode="E"/>
+    <nameAlias wholeName="Exempla Trading &amp; Shipping LLC" strong="true" logicalId="31"/>
+    <nameAlias wholeName="EXEMPLA TRADING" strong="false" logicalId="32"/>
+  </sanctionEntity>
+</export>
