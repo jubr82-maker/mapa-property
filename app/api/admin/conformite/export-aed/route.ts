@@ -14,6 +14,7 @@ import { excelResponse } from "@/lib/admin/exports/http";
 import { chargerReglagesAcces, estResponsableConformite, evaluerTripleAcces, methodesSession } from "@/lib/conformite/acces";
 import { chargerDonneesExport, construireClasseur, nomFichierExport } from "@/lib/conformite/export-aed";
 import { journaliser } from "@/lib/conformite/journal";
+import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 
 export const dynamic = "force-dynamic";
@@ -41,5 +42,8 @@ export async function POST() {
   const date = new Date();
   const donnees = await chargerDonneesExport(svc, responsable);
   const fichier = await construireClasseur({ donnees, exportId, date, responsable });
+  // Journal de securite du site aussi (alerte au-dela de 50 fiches) ; refuse
+  // l'export si ce journal est indisponible (JournalUnavailableError).
+  await logSensitive({ actor: qui, action: "export", detail: "registres_aed", target: "conformite", id: exportId, count: (donnees.dossiers ?? []).length });
   return excelResponse(fichier, nomFichierExport(date));
 }
