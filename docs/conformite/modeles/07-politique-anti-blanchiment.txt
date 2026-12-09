@@ -1,0 +1,303 @@
+Politique et procédure anti-blanchiment
+
+Lutte contre le blanchiment de capitaux et le financement du terrorisme
+
+DOCUMENT INTERNE CONFIDENTIEL
+
+Document interne. À communiquer à toute personne qui travaille sur les
+dossiers de MAPA Property.
+
+  -------------------------------------------------------------------------
+  Version                              Approuvée le  
+  ------------- ---------------------- ------------- ----------------------
+  Approuvée par                        Prochaine     
+                                       revue         
+
+  -------------------------------------------------------------------------
+
+1. Objet et champ
+
+MAPA Synergy Sàrl, qui exploite la marque MAPA Property, est un agent
+immobilier établi au Luxembourg. À ce titre, elle est soumise à la loi
+modifiée du 12 novembre 2004 relative à la lutte contre le blanchiment
+et contre le financement du terrorisme, sous la surveillance de
+l'Administration de l'enregistrement, des domaines et de la TVA (AED).
+
+• Ventes : la vigilance s'applique à l'acquéreur et au vendeur.
+
+• Locations : la vigilance s'applique au bailleur et au locataire
+lorsque le loyer mensuel est égal ou supérieur à 10 000 €.
+
+• MAPA Property peut appliquer les mêmes mesures à une location
+inférieure lorsqu'un élément du dossier le justifie.
+
+• Opérations à l'étranger réalisées avec une agence partenaire : MAPA
+Property applique la présente procédure à ses propres clients.
+
+2. Organisation et responsabilités
+
+  --------------------------------------------------------------------------
+  Rôle               Responsabilités                       Nom
+  ------------------ ------------------------------------- -----------------
+  Gérant             Approuve la politique et l'évaluation 
+                     des risques, donne les moyens         
+                     nécessaires, approuve les relations à 
+                     risque élevé et les personnes         
+                     politiquement exposées.               
+
+  Responsable        Pilote le dispositif, valide les      
+  anti-blanchiment   risques élevés, analyse les alertes,  
+                     déclare à la CRF via goAML, assure la 
+                     formation, la veille et la relation   
+                     avec l'AED.                           
+
+  Suppléant          Remplace le responsable en son        
+                     absence, notamment pour goAML et les  
+                     demandes urgentes.                    
+
+  Chargé de dossier  Recueille et vérifie les pièces,      
+                     complète le dossier de conformité,    
+                     signale toute anomalie. Ne décide     
+                     jamais seul d'un soupçon.             
+  --------------------------------------------------------------------------
+
+Décision de nomination. Le gérant nomme le responsable anti-blanchiment
+et son suppléant. Le responsable a un accès direct au gérant et à tous
+les dossiers, le temps et les moyens nécessaires, et peut suspendre une
+opération, demander toute pièce et saisir la CRF sans autorisation
+commerciale préalable.
+
+  -------------------------------------------------------------------------
+  Date d'effet                         Accès goAML   
+                                       actif depuis  
+                                       le            
+  ------------- ---------------------- ------------- ----------------------
+  Signature du                         Signature du  
+  gérant                               responsable   
+
+  -------------------------------------------------------------------------
+
+3. Acceptation des clients
+
+MAPA Property refuse d'entrer en relation, ou met fin à la relation,
+lorsqu'elle ne peut pas identifier et vérifier une partie ou ses
+bénéficiaires effectifs, comprendre l'objet et le financement de
+l'opération, ou maîtriser le risque. Un refus ou une sortie est motivé
+dans le dossier de conformité, sans jamais révéler une analyse de
+soupçon ou une déclaration.
+
+4. La procédure pas à pas
+
+  ------------------------------------------------------------------------
+  Étape           Ce qu'on fait                       Document
+  --------------- ----------------------------------- --------------------
+  1. Premier      Remettre la liste des pièces et la  Documents à fournir,
+  contact         notice données personnelles. Aucun  Notice
+                  engagement avant l'étape 3.         
+
+  2. Collecte     Recevoir le questionnaire signé et  Questionnaire client
+                  les pièces de chaque partie.        
+
+  3. Vérification Voir l'original de la pièce         Dossier de
+                  d'identité et certifier la copie.   conformité, parties
+                  Vérifier la société, ses pouvoirs   B et C
+                  et ses bénéficiaires effectifs      
+                  (RCS, RBE).                         
+
+  4. Filtrage     Sanctions, personnes politiquement  Dossier de
+                  exposées, pays à haut risque,       conformité, partie D
+                  presse.                             
+
+  5. Fonds et     Contrôler l'origine des fonds ou du Dossier de
+  risque          bien, coter le risque et le         conformité, parties
+                  motiver.                            E et F
+
+  6. Vigilance    Si le risque est élevé : mesures    Dossier de
+  renforcée       supplémentaires et accord du        conformité, partie G
+                  gérant.                             
+
+  7. Décision et  Décider, suivre les pièces          Checklist du dossier
+  suivi           manquantes, refaire le filtrage     
+                  avant l'acte.                       
+
+  8. Clôture      Dater la fin de la relation et      Checklist, Registres
+                  l'échéance de conservation.         
+  ------------------------------------------------------------------------
+
+À tout moment, un fait inhabituel déclenche le formulaire « Alerte
+interne ».
+
+5. Identification et vérification
+
+• Personne physique : nom, prénoms, date et lieu de naissance,
+nationalité, adresse, profession. Pièce d'identité officielle en cours
+de validité avec photo, vue en original ; justificatif de domicile de
+moins de trois mois.
+
+• Copie certifiée : la personne de MAPA Property qui a vu l'original
+inscrit sur la copie « Copie certifiée conforme à l'original », la date
+de la rencontre, son nom et sa signature.
+
+• Identification à distance : appliquer les exigences de la circulaire
+AED 792 quater du 26 janvier 2026. Un simple scan envoyé par e-mail ne
+suffit pas.
+
+• Pièce étrangère : elle doit être rédigée dans une langue que MAPA
+Property comprend ; sinon, demander une traduction.
+
+• Société : dénomination, forme, siège, numéro d'immatriculation,
+dirigeants, représentants et leurs pouvoirs ; extrait RCS récent et
+statuts à jour.
+
+• Bénéficiaire effectif : toute personne physique qui détient plus de 25
+% du capital ou des droits de vote, ou qui contrôle la société par un
+autre moyen. Si personne n'est identifié après des recherches
+raisonnables, retenir le dirigeant principal et documenter les
+recherches. Le RBE est consulté et comparé, mais ne remplace pas la
+vérification.
+
+• Moment : l'identification et la vérification ont lieu avant l'entrée
+en relation, et en tout cas avant le compromis, le bail ou l'acte.
+
+6. Filtrage
+
+Chaque partie, ses signataires et ses bénéficiaires effectifs sont
+filtrés avant l'entrée en relation, puis à nouveau avant l'acte si
+plusieurs semaines se sont écoulées : sanctions de l'Union européenne et
+des Nations unies, sanctions financières du Luxembourg, personnes
+politiquement exposées, pays à haut risque (listes GAFI et Union
+européenne) et presse. Chaque recherche est datée et conservée.
+
+Correspondance avec une liste de sanctions : ne rien exécuter, bloquer
+l'opération, déclarer au ministère des Finances, geler les fonds
+concernés et déclarer à la CRF.
+
+7. Évaluation du risque de chaque client
+
+Chaque partie reçoit un niveau de risque faible, moyen ou élevé, motivé
+par écrit dans le dossier de conformité. Le niveau est revu à chaque
+changement important et au plus tard avant l'acte. Pour une relation qui
+dure (par exemple une location suivie), la revue a lieu au moins tous
+les deux ans si le risque est faible, chaque année s'il est moyen et
+tous les six mois s'il est élevé.
+
+8. Vigilance renforcée
+
+Elle s'applique lorsque le risque est élevé, et toujours en présence
+d'une personne politiquement exposée, d'un lien avec un pays à haut
+risque ou d'une opération complexe, inhabituellement élevée ou sans
+raison économique apparente. Elle comprend : davantage d'informations
+sur le client et l'opération, l'origine des fonds et du patrimoine
+établie et justifiée, des sources de vérification supplémentaires,
+l'accord écrit du gérant et un suivi renforcé. Pour une personne
+politiquement exposée, ces mesures sont maintenues au moins douze mois
+après la fin de sa fonction.
+
+9. Soupçon et coopération avec la CRF
+
+• Tout collaborateur signale immédiatement un fait inhabituel au
+responsable anti-blanchiment, sur le formulaire « Alerte interne ».
+
+• Le responsable analyse et décide ; il motive par écrit sa décision,
+qu'il déclare ou non.
+
+• En cas de soupçon, la déclaration à la CRF se fait sans délai via
+goAML. L'opération n'est pas exécutée avant que la CRF ait été informée,
+et ses instructions sont respectées.
+
+• Il est interdit de révéler au client ou à un tiers qu'une déclaration
+est envisagée, faite ou qu'une analyse est en cours.
+
+• Les alertes et déclarations sont classées à part, à accès restreint,
+et jamais dans le dossier du client.
+
+10. Conservation et données personnelles
+
+Les pièces, analyses et documents qui permettent de reconstituer chaque
+opération sont conservés cinq ans après la fin de la relation ou de
+l'opération, puis supprimés ou rendus anonymes, sauf prolongation prévue
+par la loi. Chaque client reçoit la notice données personnelles. Les
+dossiers ne sont accessibles qu'aux personnes habilitées, et les données
+des clients ne sont confiées à aucun prestataire en ligne sans contrat
+de sous-traitance conforme au RGPD.
+
+11. Formation, contrôle et revue
+
+• Formation de chaque personne avant son premier dossier, puis au moins
+une fois par an ; chaque formation est notée dans les registres.
+
+• Contrôle interne au moins une fois par an sur un échantillon de
+dossiers, constats et corrections notés dans les registres.
+
+• Revue de cette politique et de l'évaluation des risques au moins une
+fois par an, et à chaque changement de la loi, des guides de l'AED ou de
+l'activité.
+
+• Réponse dans les délais à toute demande de l'AED, notamment son
+questionnaire anti-blanchiment lorsqu'elle le demande.
+
+12. Approbation
+
+  -------------------------------------------------------------------------
+  Approuvée par                        Date          
+  ------------- ---------------------- ------------- ----------------------
+  Signature                            Communiquée   
+                                       au personnel  
+                                       le            
+
+  -------------------------------------------------------------------------
+
+Annexe. Prêt pour un contrôle de l'AED
+
+  -----------------------------------------------------------------------
+  Élément                                      Prêt   Où le trouver
+  -------------------------------------------- ------ -------------------
+  Nomination du responsable et du suppléant    ☐      
+  signée                                              
+
+  Politique approuvée et communiquée           ☐      
+
+  Évaluation des risques de MAPA Property      ☐      
+  datée et approuvée                                  
+
+  Dossiers de conformité complets pour chaque  ☐      
+  vendeur et acquéreur                                
+
+  Dossiers des sociétés avec bénéficiaires     ☐      
+  effectifs et RBE                                    
+
+  Résultats de filtrage datés                  ☐      
+
+  Justificatifs d'origine des fonds et         ☐      
+  vigilances renforcées                               
+
+  Accès goAML actif et suppléant prêt          ☐      
+
+  Registres à jour : formations, contrôles,    ☐      
+  conservation, veille                                
+  -----------------------------------------------------------------------
+
+Sources. Textes officiels de référence
+
+  -----------------------------------------------------------------------
+  Texte                                        Où le consulter
+  -------------------------------------------- --------------------------
+  Loi modifiée du 12 novembre 2004 (texte      pfi.public.lu, rubrique
+  coordonné)                                   blanchiment
+
+  Guide de l'AED pour le secteur immobilier    pfi.public.lu, rubrique
+                                               blanchiment
+
+  Circulaire AED 792 quater du 26 janvier 2026 pfi.public.lu, rubrique
+  (identification et vérification)             circulaires
+
+  Fiche technique de l'AED sur les sanctions   pfi.public.lu, rubrique
+  financières internationales                  sanctions
+
+  Déclaration de soupçon : CRF et goAML        justice.public.lu
+
+  Registre des bénéficiaires effectifs         lbr.lu
+
+  Règlement (UE) 2024/1624, applicable à       eur-lex.europa.eu
+  partir du 10 juillet 2027                    
+  -----------------------------------------------------------------------

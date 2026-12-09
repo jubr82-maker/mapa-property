@@ -1,0 +1,229 @@
+Dossier de conformité
+
+Contrôles et décision pour une partie à l'opération. Un dossier par
+vendeur, acquéreur, bailleur ou locataire.
+
+DOCUMENT INTERNE CONFIDENTIEL
+
+Ne jamais remettre ni montrer au client.
+
+A. La partie et l'opération
+
+  --------------------------------------------------------------------------
+  Référence                             Date          
+                                        d'ouverture   
+  -------------- ---------------------- ------------- ----------------------
+  Nom ou                                Chargé du     
+  dénomination                          dossier       
+
+  Bien                                  Prix ou loyer 
+                                        (€)           
+  --------------------------------------------------------------------------
+
+Rôle : ☐ Vendeur ☐ Acquéreur ☐ Bailleur ☐ Locataire Type : ☐ Personne
+physique ☐ Société
+
+Rencontre : ☐ En personne ☐ À distance Objet : ☐ Résidence ☐
+Investissement ☐ Autre
+
+B. Identité vérifiée
+
+Avant toute entrée en relation. Pour une société, vérifier aussi chaque
+signataire.
+
+  ------------------------------------------------------------------------
+  Contrôle                           Fait   Date    Remarque ou référence
+  ---------------------------------- ------ ------- ----------------------
+  Pièce d'identité vue en original   ☐              
+  et copie certifiée conforme (date,                
+  nom, signature)                                   
+
+  Pièce en cours de validité et      ☐              
+  cohérente (photo, dates,                          
+  signature)                                        
+
+  Justificatif de domicile de moins  ☐              
+  de trois mois                                     
+
+  Titre de séjour (ressortissant     ☐ ☐            
+  hors Union européenne)             N/A            
+
+  Mandataire : procuration et pièce  ☐ ☐            
+  d'identité vérifiées               N/A            
+
+  Société : extrait RCS récent,      ☐ ☐            
+  statuts à jour, pouvoir du         N/A            
+  signataire                                        
+  ------------------------------------------------------------------------
+
+C. Bénéficiaires effectifs
+
+Société uniquement. Remonter la chaîne jusqu'aux personnes physiques.
+
+  ------------------------------------------------------------------------
+  Nom                     % capital ou       Identité       Conforme au
+                          votes, ou contrôle vérifiée       RBE
+  ----------------------- ------------------ -------------- --------------
+                                             ☐ Oui ☐ Non    ☐ Oui ☐ Non
+
+                                             ☐ Oui ☐ Non    ☐ Oui ☐ Non
+
+                                             ☐ Oui ☐ Non    ☐ Oui ☐ Non
+
+                                             ☐ Oui ☐ Non    ☐ Oui ☐ Non
+  ------------------------------------------------------------------------
+
+  --------------------------------------------------------------------------
+  RBE consulté                         Organigramme   ☐ Oui ☐ Non
+  le                                   reçu           
+  ------------- ---------------------- -------------- ----------------------
+
+  --------------------------------------------------------------------------
+
+Divergence avec le RBE, ou aucun bénéficiaire effectif identifié
+(dirigeant principal retenu) : explication et suite donnée :
+
+D. Filtrage sanctions et personnes politiquement exposées
+
+Chaque personne : la partie, ses signataires, ses bénéficiaires
+effectifs. Toutes les orthographes connues. Une capture par résultat.
+
+  ------------------------------------------------------------------------
+  Source consultée              Date    Résultat          Capture ou
+                                                          référence
+  ----------------------------- ------- ----------------- ----------------
+  Sanctions de l'Union                  ☐ Rien ☐ À        
+  européenne (liste consolidée)         analyser          
+
+  Sanctions des Nations unies           ☐ Rien ☐ À        
+                                        analyser          
+
+  Sanctions financières du              ☐ Rien ☐ À        
+  Luxembourg (ministère des             analyser          
+  Finances)                                               
+
+  Personnes politiquement               ☐ Rien ☐ À        
+  exposées (outil : ………)                analyser          
+
+  Pays à haut risque (listes            ☐ Rien ☐ À        
+  GAFI et Union européenne)             analyser          
+
+  Presse et recherche internet          ☐ Rien ☐ À        
+                                        analyser          
+  ------------------------------------------------------------------------
+
+Si un résultat est à analyser : ☐ Faux positif (même nom, autre
+personne) ☐ Correspondance confirmée
+
+Justification (date de naissance, nationalité, fonction comparées) :
+
+Correspondance avec une liste de sanctions : ne rien exécuter, bloquer
+l'opération, déclarer au ministère des Finances, geler les fonds
+concernés et déclarer à la CRF. Prévenir immédiatement le responsable
+anti-blanchiment.
+
+E. Origine des fonds ou du bien
+
+  ------------------------------------------------------------------------
+  Contrôle                           Réponse          Remarque
+  ---------------------------------- ---------------- --------------------
+  Questionnaire client reçu et signé ☐ Oui ☐ Non      
+
+  Acquéreur : justificatif reçu pour ☐ Oui ☐ Non ☐    
+  chaque source déclarée             N/A              
+
+  Acquéreur : le compte payeur       ☐ Oui ☐ Non ☐    
+  appartient au client               N/A              
+
+  Vendeur : titre de propriété reçu  ☐ Oui ☐ Non ☐    
+  et mode d'acquisition cohérent     N/A              
+
+  Vendeur : le compte qui reçoit le  ☐ Oui ☐ Non ☐    
+  prix est au nom du vendeur         N/A              
+
+  Montants, prix et profil du client ☐ Oui ☐ Non      
+  cohérents                                           
+  ------------------------------------------------------------------------
+
+F. Niveau de risque
+
+Un seul « Oui » suffit pour appliquer la vigilance renforcée (partie G).
+
+  -----------------------------------------------------------------------
+  Signal d'alerte                        Réponse    Précision
+  -------------------------------------- ---------- ---------------------
+  Personne politiquement exposée, membre ☐ Oui ☐    
+  de sa famille ou proche associé        Non        
+
+  Lien avec un pays à haut risque        ☐ Oui ☐    
+  (résidence, nationalité, banque,       Non        
+  origine des fonds)                                
+
+  Information défavorable sérieuse       ☐ Oui ☐    
+                                         Non        
+
+  Société ou montage complexe qui masque ☐ Oui ☐    
+  le bénéficiaire effectif               Non        
+
+  Client jamais rencontré en personne    ☐ Oui ☐    
+                                         Non        
+
+  Paiement par un tiers, prêt entre      ☐ Oui ☐    
+  particuliers, espèces ou crypto-actifs Non        
+
+  Prix anormal, urgence injustifiée ou   ☐ Oui ☐    
+  revente rapide sans raison économique  Non        
+
+  Financement incohérent avec le profil  ☐ Oui ☐    
+  ou explications floues                 Non        
+  -----------------------------------------------------------------------
+
+Risque retenu : ☐ Faible ☐ Moyen ☐ Élevé
+
+Pourquoi ce niveau (toujours motiver, surtout si le risque est élevé) :
+
+G. Vigilance renforcée
+
+Seulement si le risque est élevé.
+
+  ------------------------------------------------------------------------
+  Mesure                                      Fait   Remarque
+  ------------------------------------------- ------ ---------------------
+  Origine du patrimoine établie et justifiée  ☐      
+  (comment la fortune s'est constituée)              
+
+  Justificatifs supplémentaires obtenus et    ☐      
+  vérifiés par une autre source                      
+
+  Raison économique de l'opération comprise   ☐      
+  et documentée                                      
+
+  Accord écrit du gérant avant de poursuivre  ☐      
+  (obligatoire pour une personne                     
+  politiquement exposée)                             
+
+  Suivi renforcé jusqu'à l'acte ou au bail    ☐      
+  ------------------------------------------------------------------------
+
+H. Décision
+
+Décision : ☐ Accepter ☐ Accepter sous conditions ☐ Suspendre ☐ Refuser
+
+Conditions ou motifs :
+
+  -------------------------------------------------------------------------
+  Filtrage                             Prochaine     
+  refait avant                         revue         
+  l'acte le                                          
+  ------------- ---------------------- ------------- ----------------------
+  Alerte        ☐ Oui ☐ Non            Validé par    
+  interne                                            
+  ouverte                                            
+
+  Date                                 Signature     
+  -------------------------------------------------------------------------
+
+Une alerte interne se traite sur le formulaire séparé « Alerte interne
+», à accès restreint. Ne rien en dire au client ni à quiconque hors des
+personnes habilitées. Dossier à conserver cinq ans après la fin de la
+relation ou de l'opération.

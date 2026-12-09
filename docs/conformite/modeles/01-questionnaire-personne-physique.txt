@@ -1,0 +1,171 @@
+Questionnaire client
+
+Personne physique : vendeur, acquéreur, bailleur ou locataire
+
+Pourquoi ces questions ? Au Luxembourg, la loi contre le blanchiment
+d'argent oblige tous les agents immobiliers à connaître leurs clients
+et, selon l'opération, à vérifier l'origine des fonds. Vos réponses
+restent strictement confidentielles et ne sont transmises qu'aux
+personnes et autorités prévues par la loi.
+
+Il vous faut environ 10 minutes. Si une question ne vous concerne pas,
+indiquez simplement « Non concerné ».
+
+1. Vous
+
+Vous êtes :
+
+☐ Vendeur ☐ Acquéreur ☐ Bailleur ☐ Locataire
+
+  ----------------------------------------------------------------------------
+  Nom de                               Nom d'usage      
+  naissance                                             
+  ------------- ---------------------- ---------------- ----------------------
+  Prénoms                              Date de          
+                                       naissance        
+
+  Lieu et pays                         Nationalité(s)   
+  de naissance                                          
+
+  Adresse                              Pays de          
+                                       résidence        
+                                       fiscale          
+
+  Téléphone                            E-mail           
+
+  Profession                           Employeur ou     
+                                       activité         
+  ----------------------------------------------------------------------------
+
+Agissez-vous pour votre propre compte ?
+
+☐ Oui ☐ Non, pour le compte de : ……………………………………………………
+
+Une autre personne signera-t-elle pour vous (procuration) ?
+
+☐ Non ☐ Oui, nom et lien avec vous : ……………………………………………
+
+2. Le bien et l'opération
+
+  --------------------------------------------------------------------------
+  Adresse du                           Prix ou loyer    
+  bien                                 mensuel (€)      
+  ------------- ---------------------- ------------- -- --------------------
+  Date prévue                          Notaire (si      
+                                       connu)           
+
+  --------------------------------------------------------------------------
+
+Usage prévu du bien :
+
+☐ Résidence principale ☐ Résidence secondaire ☐ Investissement locatif ☐
+Usage professionnel
+
+3. Si vous achetez : le financement
+
+Concerne aussi la location pour un loyer de 10 000 € par mois ou plus.
+Cochez chaque source, indiquez son montant et joignez le justificatif.
+
+  -----------------------------------------------------------------------
+  Source des fonds          Montant (€) Justificatif à joindre
+  ------------------------- ----------- ---------------------------------
+  ☐ Épargne personnelle                 Relevé du compte d'épargne ou de
+                                        placement
+
+  ☐ Prêt bancaire                       Offre ou accord de prêt de la
+                                        banque
+
+  ☐ Vente d'un bien                     Acte ou compromis de vente
+  immobilier                            
+
+  ☐ Donation ou succession              Acte notarié ou déclaration de
+                                        succession
+
+  ☐ Vente d'une entreprise              Contrat de cession ou avis
+  ou de titres                          d'opéré
+
+  ☐ Revenus professionnels              Trois dernières fiches de salaire
+                                        ou dernier avis d'imposition
+
+  ☐ Autre (précisez)                    Tout document qui l'établit
+  -----------------------------------------------------------------------
+
+4. Si vous achetez : le paiement
+
+  -------------------------------------------------------------------------
+  Banque d'où                          Pays de cette 
+  partiront les                        banque        
+  fonds                                              
+  ------------- ---------------------- ------------- ----------------------
+
+  -------------------------------------------------------------------------
+
+Êtes-vous le titulaire de ce compte ?
+
+☐ Oui ☐ Non, titulaire et lien avec vous : …………………………………………
+
+Une autre personne ou société paiera-t-elle tout ou partie du prix ?
+
+☐ Non ☐ Oui, qui et pourquoi : ……………………………………………………
+
+Une partie des fonds provient-elle d'espèces, de crypto-actifs ou d'un
+prêt entre particuliers ?
+
+☐ Non ☐ Oui, précisez : ……………………………………………………………
+
+5. Si vous vendez : le bien
+
+Comment avez-vous acquis ce bien ?
+
+☐ Achat ☐ Construction ☐ Succession ☐ Donation ☐ Autre : ……………………
+
+  -------------------------------------------------------------------------------
+  Année                                  Copropriétaires   
+  d'acquisition                          éventuels         
+  --------------- ---------------------- ----------------- ----------------------
+
+  -------------------------------------------------------------------------------
+
+Le prix sera-t-il versé sur un compte à votre nom ?
+
+☐ Oui ☐ Non, titulaire et raison : …………………………………………………
+
+6. Votre situation
+
+Revenus annuels approximatifs du foyer :
+
+☐ Moins de 100 000 € ☐ De 100 000 à 250 000 € ☐ De 250 000 à 500 000 € ☐
+Plus de 500 000 €
+
+Exercez-vous, ou un membre de votre famille proche ou un proche associé
+exerce-t-il, ou a-t-il exercé ces douze derniers mois, une fonction
+publique importante ? (par exemple : chef d'État ou de gouvernement,
+ministre, parlementaire, juge d'une haute juridiction, ambassadeur,
+officier général, dirigeant d'une entreprise publique ou d'une
+organisation internationale)
+
+☐ Non ☐ Oui, fonction, pays et dates : ……………………………………………
+
+Si vous achetez : en quelques lignes, comment s'est constitué votre
+patrimoine ? (par exemple : années d'activité professionnelle, vente
+d'une entreprise, héritage)
+
+7. Déclaration et signature
+
+Je certifie que les informations ci-dessus sont exactes et complètes,
+que les fonds utilisés ont une origine licite, et je m'engage à informer
+MAPA Property de tout changement avant la signature de l'acte ou du
+bail.
+
+  -------------------------------------------------------------------------
+  Lieu et date                         Signature     
+  ------------- ---------------------- ------------- ----------------------
+
+  -------------------------------------------------------------------------
+
+  -----------------------------------------------------------------------
+  Cadre réservé à MAPA Property : pièce d'identité vue en original ☐
+  copie certifiée conforme ☐ le ……… / ……… / ……… par ……………………………
+  -----------------------------------------------------------------------
+
+  -----------------------------------------------------------------------

@@ -1,0 +1,181 @@
+Questionnaire client
+
+Société, association, fondation, fiducie ou trust
+
+Pourquoi ces questions ? La loi contre le blanchiment d'argent oblige
+les agents immobiliers à identifier chaque société cliente, les
+personnes qui la représentent et les personnes physiques qui la
+possèdent ou la contrôlent en dernier lieu (les « bénéficiaires
+effectifs »). Vos réponses restent strictement confidentielles.
+
+1. La société
+
+La société est :
+
+☐ Vendeur ☐ Acquéreur ☐ Bailleur ☐ Locataire
+
+  -------------- ---------------------- -------------- ----------------------
+  Dénomination                          Forme          
+                                        juridique      
+
+  Numéro RCS ou                         Pays et date   
+  registre                              de             
+                                        constitution   
+
+  Siège social                          Adresse        
+                                        d'activité (si 
+                                        différente)    
+
+  Activité                              Site internet  
+  réelle                                               
+
+  Téléphone                             E-mail         
+
+  Société mère                          Pays de        
+  ou groupe                             résidence      
+                                        fiscale        
+  -------------- ---------------------- -------------- ----------------------
+
+La société est-elle cotée en bourse ou soumise à une autorité de
+surveillance ?
+
+☐ Non ☐ Oui, laquelle : ……………………………………………………
+
+2. Les personnes qui signent pour la société
+
+Joignez la pièce d'identité de chacune et le document qui lui donne ce
+pouvoir.
+
+  ------------------------------------------------------------------------
+  Nom et prénom           Fonction           Pouvoir donné par
+  ----------------------- ------------------ -----------------------------
+                                             ☐ Statuts ☐ Décision ☐
+                                             Procuration
+
+                                             ☐ Statuts ☐ Décision ☐
+                                             Procuration
+
+                                             ☐ Statuts ☐ Décision ☐
+                                             Procuration
+  ------------------------------------------------------------------------
+
+3. Qui possède et contrôle la société
+
+Indiquez chaque personne physique qui détient, directement ou par
+d'autres sociétés, plus de 25 % du capital ou des droits de vote, ou qui
+contrôle la société d'une autre manière. Joignez sa pièce d'identité.
+
+  -------------------------------------------------------------------------------
+  Nom et prénom    Date de     Nationalité et  % capital % votes Autre forme de
+                   naissance   pays de                           contrôle
+                               résidence                         
+  ---------------- ----------- --------------- --------- ------- ----------------
+                                                                 
+
+                                                                 
+
+                                                                 
+
+                                                                 
+
+                                                                 
+  -------------------------------------------------------------------------------
+
+La société est-elle détenue par d'autres sociétés ?
+
+☐ Non ☐ Oui : joignez un organigramme signé et daté, jusqu'aux personnes
+physiques
+
+Une fiducie, un trust ou une fondation intervient-il dans la structure ?
+
+☐ Non ☐ Oui : constituant, trustee, protecteur et bénéficiaires à
+préciser en annexe
+
+4. L'opération
+
+  ------------- ---------------------- ------------- ----------------------
+  Adresse du                           Prix ou loyer 
+  bien                                 mensuel (€)   
+
+  Raison de                            Décision      
+  l'opération                          interne qui   
+                                       l'autorise    
+                                       (date)        
+  ------------- ---------------------- ------------- ----------------------
+
+5. Si la société achète : le financement
+
+Cochez chaque source, indiquez son montant et joignez le justificatif.
+
+  -----------------------------------------------------------------------
+  Source des fonds          Montant (€) Justificatif à joindre
+  ------------------------- ----------- ---------------------------------
+  ☐ Trésorerie de la                    Relevé bancaire et derniers
+  société                               comptes annuels
+
+  ☐ Prêt bancaire                       Offre ou accord de prêt
+
+  ☐ Apport ou prêt des                  Contrat de prêt ou décision
+  associés                              d'apport, identité du prêteur
+
+  ☐ Prêt du groupe                      Contrat de prêt intragroupe
+
+  ☐ Vente d'un actif                    Acte ou contrat de cession
+
+  ☐ Autre (précisez)                    Tout document qui l'établit
+  -----------------------------------------------------------------------
+
+  ------------- ---------------------- ------------- ----------------------
+  Banque d'où                          Pays de cette 
+  partiront les                        banque        
+  fonds                                              
+
+  ------------- ---------------------- ------------- ----------------------
+
+Une autre personne ou société paiera-t-elle tout ou partie du prix ?
+
+☐ Non ☐ Oui, qui et pourquoi : ……………………………………………………
+
+6. Si la société vend : le bien
+
+  --------------- ---------------------- --------------- ----------------------
+  Année                                  Mode            
+  d'acquisition                          d'acquisition   
+
+  --------------- ---------------------- --------------- ----------------------
+
+Le prix sera-t-il versé sur un compte au nom de la société ?
+
+☐ Oui ☐ Non, titulaire et raison : …………………………………………………
+
+7. Fonctions publiques
+
+Un dirigeant ou un bénéficiaire effectif, ou un membre de sa famille
+proche ou un proche associé, exerce-t-il ou a-t-il exercé ces douze
+derniers mois une fonction publique importante ? (chef d'État, ministre,
+parlementaire, juge d'une haute juridiction, ambassadeur, officier
+général, dirigeant d'une entreprise publique ou d'une organisation
+internationale)
+
+☐ Non ☐ Oui, qui, quelle fonction, pays et dates : ………………………………
+
+8. Déclaration et signature
+
+Le représentant soussigné certifie que les informations ci-dessus sont
+exactes et complètes, que les personnes déclarées en partie 3 sont les
+bénéficiaires effectifs de la société à ce jour, que les fonds utilisés
+ont une origine licite, et s'engage à informer MAPA Property de tout
+changement avant la signature de l'acte ou du bail.
+
+  ------------- ---------------------- ------------- ----------------------
+  Nom et                               Lieu et date  
+  fonction                                           
+
+  Signature                                          
+  ------------- ---------------------- ------------- ----------------------
+
+  -----------------------------------------------------------------------
+  Cadre réservé à MAPA Property : pièces des signataires vues en original
+  ☐ le ……… / ……… / ……… par ……………………………
+
+  -----------------------------------------------------------------------

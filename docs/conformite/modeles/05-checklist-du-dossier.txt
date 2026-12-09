@@ -1,0 +1,151 @@
+Checklist du dossier
+
+Une par opération. Elle suit l'ensemble des parties jusqu'à la clôture.
+
+DOCUMENT INTERNE CONFIDENTIEL
+
+Ne jamais remettre ni montrer au client.
+
+  -------------------------------------------------------------------------
+  Référence                            Chargé du     
+                                       dossier       
+  ------------- ---------------------- ------------- ----------------------
+  Bien                                 Date          
+                                       d'ouverture   
+
+  -------------------------------------------------------------------------
+
+Opération : ☐ Vente ☐ Location de 10 000 € par mois ou plus ☐ Location
+inférieure
+
+1. Avant tout engagement
+
+Tant qu'une case reste vide, pas de signature de compromis, de bail ni
+d'acte.
+
+  -----------------------------------------------------------------------
+  Contrôle                                                       Fait
+  -------------------------------------------------------------- --------
+  Chaque partie et chaque mandataire identifiés et vérifiés      ☐
+
+  Pouvoirs de représentation vérifiés                            ☐
+
+  Bénéficiaires effectifs identifiés et vérifiés pour chaque     ☐
+  société                                                        
+
+  Filtrage sanctions et personnes politiquement exposées fait    ☐
+  pour chaque personne, sans correspondance non résolue          
+
+  Objet de l'opération compris                                   ☐
+
+  Un dossier de conformité complété et validé pour chaque partie ☐
+
+  Aucune alerte interne en cours sur ce dossier                  ☐
+  -----------------------------------------------------------------------
+
+2. Pièces reçues par partie
+
+Cocher quand la pièce est reçue et vérifiée. Une case absente signifie
+que la pièce ne concerne pas ce rôle.
+
+  ----------------------------------------------------------------------------------
+  Pièce                                 Vendeur   Acquéreur   Bailleur   Locataire
+  ------------------------------------- --------- ----------- ---------- -----------
+  Pièce d'identité, copie certifiée     ☐         ☐           ☐          ☐
+  conforme                                                               
+
+  Justificatif de domicile              ☐         ☐           ☐          ☐
+
+  Questionnaire client signé            ☐         ☐           ☐          ☐
+
+  Notice données personnelles remise    ☐         ☐           ☐          ☐
+
+  Titre de propriété                    ☐                     ☐          
+
+  Certificat de performance énergétique ☐                     ☐          
+
+  Compte de réception du prix ou des    ☐                     ☐          
+  loyers au nom du client                                                
+
+  Documents de copropriété              ☐                                
+
+  Preuve des fonds propres                        ☐                      
+
+  Accord ou offre de prêt                         ☐                      
+
+  Justificatifs de l'origine des fonds            ☐                      ☐
+
+  Justificatifs de revenus                                               ☐
+
+  Procuration et identité du mandataire ☐         ☐           ☐          ☐
+  (si besoin)                                                            
+  ----------------------------------------------------------------------------------
+
+Si une partie est une société, en plus :
+
+  ----------------------------------------------------------------------------------
+  Pièce                                 Vendeur   Acquéreur   Bailleur   Locataire
+  ------------------------------------- --------- ----------- ---------- -----------
+  Extrait RCS récent                    ☐         ☐           ☐          ☐
+
+  Extrait RBE                           ☐         ☐           ☐          ☐
+
+  Statuts coordonnés                    ☐         ☐           ☐          ☐
+
+  Pouvoir du signataire                 ☐         ☐           ☐          ☐
+
+  Pièce d'identité de chaque            ☐         ☐           ☐          ☐
+  bénéficiaire effectif                                                  
+
+  Organigramme signé et daté (si        ☐         ☐           ☐          ☐
+  besoin)                                                                
+  ----------------------------------------------------------------------------------
+
+3. Pièces manquantes
+
+  ----------------------------------------------------------------------------
+  Pièce                 Partie      Demandée   Relance   Reçue le  Bloquante
+                                    le         le                  
+  --------------------- ----------- ---------- --------- --------- -----------
+                                                                   ☐ Oui ☐ Non
+
+                                                                   ☐ Oui ☐ Non
+
+                                                                   ☐ Oui ☐ Non
+
+                                                                   ☐ Oui ☐ Non
+
+                                                                   ☐ Oui ☐ Non
+
+                                                                   ☐ Oui ☐ Non
+  ----------------------------------------------------------------------------
+
+4. Avant la signature
+
+  ------------------------------------------------------------------------
+  Contrôle                                         Fait        Date
+  ------------------------------------------------ ----------- -----------
+  Filtrage sanctions refait pour chaque partie si  ☐           
+  plusieurs semaines se sont écoulées                          
+
+  Prix comparé au marché, écart expliqué           ☐           
+
+  Flux de paiement cohérents, aucun tiers non      ☐           
+  identifié                                                    
+
+  Vigilance renforcée approuvée par le gérant (si  ☐ ☐ N/A     
+  risque élevé)                                                
+  ------------------------------------------------------------------------
+
+5. Clôture
+
+  --------------------------------------------------------------------------
+  Date de l'acte                        Fin de la     
+  ou du bail                            relation      
+  -------------- ---------------------- ------------- ----------------------
+  Conservation                          Archivé par   
+  jusqu'au                                            
+  (fin + 5 ans)                                       
+
+  Date                                  Signature     
+  --------------------------------------------------------------------------

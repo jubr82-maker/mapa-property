@@ -1,0 +1,93 @@
+Alerte interne et déclaration de soupçon
+
+Un formulaire par alerte. Il ne se range jamais dans le dossier du
+client.
+
+DOCUMENT INTERNE CONFIDENTIEL
+
+Accès réservé au responsable anti-blanchiment et à son suppléant. Ne
+jamais remettre, montrer ni mentionner au client ou à un tiers.
+
+Rappel. Tout collaborateur qui remarque un fait inhabituel le signale
+immédiatement au responsable anti-blanchiment, sans attendre d'avoir une
+preuve. Il ne faut ni prévenir le client, ni lui laisser deviner qu'une
+vérification est en cours. L'opération suspecte ne doit pas être
+exécutée avant que la Cellule de renseignement financier (CRF) ait été
+informée.
+
+1. Le signalement
+
+  ------------- ---------------------- ------------- ----------------------
+  Référence                            Date et heure 
+  alerte                                             
+
+  Signalé par                          Référence du  
+                                       dossier       
+                                       client        
+
+  Personnes                            Opération et  
+  concernées                           montant       
+  ------------- ---------------------- ------------- ----------------------
+
+Faits observés (dates, montants, comptes, comportements) :
+
+Documents disponibles :
+
+  ------------- ---------------------- ------------- ----------------------
+  Opération     ☐ Oui ☐ Non            Échéance de   
+  suspendue                            l'opération   
+
+  ------------- ---------------------- ------------- ----------------------
+
+2. Analyse du responsable anti-blanchiment
+
+Explications déjà reçues, incohérences, éléments qui confirment ou
+écartent le soupçon :
+
+3. Décision
+
+Décision : ☐ Déclaration à la CRF ☐ Pas de déclaration
+
+Motifs (obligatoires dans les deux cas) :
+
+  -------------- ---------------------- ------------- ----------------------
+  Déclaration                           Référence     
+  goAML le                              goAML         
+
+  Instructions                          Suite donnée  
+  de la CRF                                           
+
+  Responsable                           Signature     
+  -------------- ---------------------- ------------- ----------------------
+
+La déclaration se fait sans délai via goAML. Répondre rapidement à toute
+demande de la CRF ou de l'AED. Conserver ce formulaire cinq ans, dans le
+classement à accès restreint.
+
+4. Registre des alertes
+
+Tenu par le responsable anti-blanchiment, à accès restreint.
+
+  ---------------------------------------------------------------------------
+  Référence   Date      Dossier client   Décision      Date goAML Clôture
+  ----------- --------- ---------------- ------------- ---------- -----------
+                                                                  
+
+                                                                  
+
+                                                                  
+
+                                                                  
+
+                                                                  
+
+                                                                  
+
+                                                                  
+
+                                                                  
+
+                                                                  
+
+                                                                  
+  ---------------------------------------------------------------------------

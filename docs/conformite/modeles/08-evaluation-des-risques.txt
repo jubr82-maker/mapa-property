@@ -1,0 +1,156 @@
+Évaluation des risques de MAPA Property
+
+Les risques de blanchiment et de financement du terrorisme liés à notre
+activité, revus chaque année
+
+DOCUMENT INTERNE CONFIDENTIEL
+
+Document interne. À présenter à l'AED en cas de contrôle.
+
+  ------------- ---------------------- ------------- ----------------------
+  Établie le                           Par           
+
+  Approuvée par                        Prochaine     
+  le gérant le                         revue         
+  ------------- ---------------------- ------------- ----------------------
+
+1. Notre activité
+
+  ------------- ---------------------- ------------- ----------------------
+  Société       MAPA Synergy Sàrl,     RCS           B241974
+                marque MAPA Property                 
+
+  Siège         26, rue du Commerce,   Personnes     
+                L-3450 Dudelange       travaillant   
+                                       sur les       
+                                       dossiers      
+  ------------- ---------------------- ------------- ----------------------
+
+Activités exercées :
+
+☐ Vente ☐ Location ☐ Gestion locative (sans encaissement des loyers) ☐
+Mandats de recherche ☐ Opérations à l'étranger avec agences partenaires
+
+  -----------------------------------------------------------------------
+  Chiffres de l'année écoulée                  Valeur
+  -------------------------------------------- --------------------------
+  Nombre de ventes                             
+
+  Nombre de locations, dont loyers de 10 000 € 
+  par mois ou plus                             
+
+  Part des clients sociétés                    
+
+  Part des clients non résidents               
+
+  Part des clients jamais rencontrés en        
+  personne                                     
+
+  Pays des biens et des clients                
+
+  Prix le plus élevé traité                    
+  -----------------------------------------------------------------------
+
+2. Nos risques et nos mesures
+
+Pour chaque dimension : à quel point notre activité nous expose, ce que
+nous faisons, et le risque qui reste.
+
+  -----------------------------------------------------------------------------
+  Dimension      Ce qui nous expose   Risque de  Nos mesures         Risque
+                                      départ                         restant
+  -------------- -------------------- ---------- ------------------- ----------
+  Clients        Sociétés, trusts,    ☐ Faible ☐ Questionnaire       ☐ Faible ☐
+                 personnes            Moyen ☐    client,             Moyen ☐
+                 politiquement        Élevé      vérification des    Élevé
+                 exposées,                       bénéficiaires       
+                 non-résidents,                  effectifs,          
+                 clients fortunés,               filtrage, accord du 
+                 mandataires                     gérant              
+
+  Pays           Clients, banques ou  ☐ Faible ☐ Filtrage des listes ☐ Faible ☐
+                 fonds liés à des     Moyen ☐    GAFI et Union       Moyen ☐
+                 pays à haut risque   Élevé      européenne,         Élevé
+                 ou sous sanctions ;             vigilance renforcée 
+                 biens à l'étranger                                  
+
+  Biens et       Biens de prestige,   ☐ Faible ☐ Prix comparé au     ☐ Faible ☐
+  services       off-market,          Moyen ☐    marché, raison      Moyen ☐
+                 terrains, commerces, Élevé      économique          Élevé
+                 mandats de recherche            documentée          
+
+  Opérations     Prix élevés, prix    ☐ Faible ☐ Contrôle de         ☐ Faible ☐
+                 anormaux, revente    Moyen ☐    l'origine des       Moyen ☐
+                 rapide, paiement par Élevé      fonds, compte       Élevé
+                 un tiers, prêt                  payeur au nom du    
+                 privé, crypto-actifs            client              
+
+  Canaux         Clients à distance,  ☐ Faible ☐ Identification à    ☐ Faible ☐
+                 procurations,        Moyen ☐    distance selon la   Moyen ☐
+                 apporteurs, agences  Élevé      circulaire 792      Élevé
+                 partenaires                     quater,             
+                                                 vérification des    
+                                                 mandataires         
+
+  Organisation   Petite équipe,       ☐ Faible ☐ Suppléant nommé,    ☐ Faible ☐
+                 dépendance à         Moyen ☐    formation annuelle, Moyen ☐
+                 quelques personnes   Élevé      contrôle interne    Élevé
+                                                 annuel              
+  -----------------------------------------------------------------------------
+
+3. Situations à surveiller
+
+  -------------------------------------------------------------------------
+  Situation                                 Déjà         Mesure prévue
+                                            rencontrée   
+  ----------------------------------------- ------------ ------------------
+  Paiement fractionné ou venant de tiers    ☐ Oui ☐ Non  
+  sans lien clair                                        
+
+  Société écran ou chaîne de sociétés dans  ☐ Oui ☐ Non  
+  plusieurs pays sans raison économique                  
+
+  Prix nettement au-dessus ou en dessous du ☐ Oui ☐ Non  
+  marché, ou partie du prix hors de l'acte               
+
+  Revente rapide, changement de partie ou   ☐ Oui ☐ Non  
+  de compte bancaire en fin de parcours                  
+
+  Prêt privé, donation, cession             ☐ Oui ☐ Non  
+  d'entreprise ou crypto-actifs comme                    
+  source de fonds                                        
+
+  Personne politiquement exposée ou         ☐ Oui ☐ Non  
+  procuration inhabituelle                               
+
+  Client réticent à fournir ses documents   ☐ Oui ☐ Non  
+  ou documents incohérents                               
+
+  Client indifférent au prix ou aux         ☐ Oui ☐ Non  
+  caractéristiques du bien                               
+
+  Vente annulée avec remboursement demandé  ☐ Oui ☐ Non  
+  vers un autre compte                                   
+
+  Loyer fixé juste sous 10 000 € par mois   ☐ Oui ☐ Non  
+  sans raison apparente                                  
+  -------------------------------------------------------------------------
+
+4. Conclusion
+
+Risque global de départ : ☐ Faible ☐ Moyen ☐ Élevé
+
+Risque global restant : ☐ Faible ☐ Moyen ☐ Élevé
+
+Justification :
+
+Actions prioritaires pour l'année :
+
+  ------------- ---------------------- ------------- ----------------------
+  Approuvé par                         Signature     
+
+  ------------- ---------------------- ------------- ----------------------
+
+Une moyenne ne doit jamais masquer un signal fort : une sanction, une
+personne politiquement exposée ou un soupçon imposent toujours les
+mesures prévues par la politique.
