@@ -4,7 +4,8 @@
 // Lancement : node --import tsx scripts/test-chantier2a-versia.mts
 import { strict as assert } from "node:assert";
 import { randomBytes } from "node:crypto";
-import { champsAnnonceVersIA, listeVersIA, retirerValeursChiffrees, texteVersIA, versIA } from "../lib/conformite/versia";
+import { readFileSync } from "node:fs";
+import { texteAnnonceVersIA, champsAnnonceVersIA, listeVersIA, retirerValeursChiffrees, texteVersIA, versIA } from "../lib/conformite/versia";
 import { preparerContact, sceller } from "../lib/conformite/chiffrement";
 import { maskPii } from "../lib/security/mask-pii";
 import { askClaude } from "../lib/elena/claude-answer";
@@ -180,6 +181,15 @@ await test("listeVersIA : chaque objet passe par la liste blanche", () => {
   const l = listeVersIA("contact", [contactClair, contactClair]);
   assert.equal(l.length, 2);
   aucunInterdit(JSON.stringify(l), "liste");
+});
+
+await test("import d'annonce : e-mail et telephone masques ; adresse, commune, date et prix gardes", () => {
+  const t = "Superbe maison a vendre, 12 rue de la Gare, 3450 Dudelange. Prix : 1 250 000 €. 185 m2. Disponible le 01/03/2027. Contact agence +352 621 123 456, 691.234.567 ou contact@agence-exemple.test.";
+  const o = texteAnnonceVersIA(t);
+  for (const garde of ["12 rue de la Gare, 3450 Dudelange", "1 250 000 €", "01/03/2027", "185 m2"]) assert.ok(o.includes(garde), garde);
+  for (const parti of ["621 123 456", "691.234.567", "contact@agence-exemple.test"]) assert.ok(!o.includes(parti), parti);
+  const src = readFileSync("app/admin/properties/import-actions.ts", "utf8");
+  assert.ok(/extractionMessages\(texteAnnonceVersIA\(pasted\.text\)\)/.test(src));
 });
 
 console.log(`\n${ok} reussi(s), ${ko} echec(s)`);

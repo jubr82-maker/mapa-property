@@ -135,3 +135,18 @@ export function champsAnnonceVersIA<T extends Record<string, string | null | und
   }
   return out;
 }
+
+/**
+ * Annonce collee (import) : seuls les e-mails et les telephones sont
+ * masques. L'adresse, la commune, les dates et les prix restent, car Claude
+ * doit les reconnaitre (lib/import-listing/fields.ts). Une annonce publique
+ * ne contient pas de donnee de client du CRM.
+ */
+export function texteAnnonceVersIA(texte: string): string {
+  return retirerValeursChiffrees(String(texte ?? ""))
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g, "[email]")
+    // Numero international (+352 ou 00352...) : au moins 8 chiffres.
+    .replace(/(?:\+|\b00)\d{1,3}(?:[\s.()-]*\d){7,}/g, "[téléphone]")
+    // Portable luxembourgeois sans indicatif : 621 123 456, 691.123.456.
+    .replace(/\b6[2-9]1[\s.]?\d{3}[\s.]?\d{3}\b/g, "[téléphone]");
+}
