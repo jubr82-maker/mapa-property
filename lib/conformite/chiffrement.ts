@@ -1,0 +1,149 @@
+// Chantier 2A (dec. 2026) : chiffrement des champs personnels du CRM et de
+// la conformite, avec lib/security/field-crypto.ts (AES-256-GCM, cle
+// FIELD_ENCRYPTION_KEY). Un contexte par champ ("crm_contacts.nom",
+// "kyc_dossiers.piece_numero"...) : une valeur copiee dans un autre champ ne
+// se dechiffre pas.
+//
+// Empreintes de recherche : HMAC-SHA256 du telephone normalise (format
+// international) et de l'e-mail en minuscules, avec une cle DERIVEE de
+// FIELD_ENCRYPTION_KEY (HKDF, usage "empreinte") : on detecte un doublon sans
+// rien dechiffrer, et l'empreinte ne permet pas de retrouver la valeur.
+//
+// Regles : jamais de cle ni de valeur en clair dans un journal ; sans cle,
+// on REFUSE d'ecrire (jamais de donnee personnelle stockee en clair).
+// Serveur seulement.
+import { createHmac, hkdfSync } from "node:crypto";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
+import { decryptField, encryptField, fieldKey, FieldCryptoError, isEncryptedField } from "@/lib/security/field-crypto";
+
+/** Champs chiffres, par table. Toute autre colonne reste en clair (codes, dates techniques, references). */
+export const CHAMPS_CHIFFRES = {
+  crm_contacts: ["nom", "prenom", "telephone", "email", "adresse", "date_naissance", "lieu_naissance", "nationalite"],
+  kyc_dossiers: ["piece_numero", "piece_expiration", "ppe_reponse_detail"],
+  kyc_alertes: ["faits", "operation_montant", "analyse", "motifs", "instructions_crf", "suite"],
+  crm_affaires: ["notaire"],
+} as const;
+
+export type TableChiffree = keyof typeof CHAMPS_CHIFFRES;
+export type ChampChiffre<T extends TableChiffree> = (typeof CHAMPS_CHIFFRES)[T][number];
+
+/** Contexte lie au texte chiffre : "<table>.<champ>". */
+export function contexte(table: TableChiffree, champ: string): string {
+  return `${table}.${champ}`;
+}
+
+export class ConformiteCryptoError extends Error {
+  constructor(code: "cle_absente" | "valeur_illisible") {
+    super(code);
+    this.name = "ConformiteCryptoError";
+  }
+}
+
+function cle(key?: Buffer): Buffer {
+  if (key) return key;
+  try {
+    return fieldKey();
+  } catch {
+    throw new ConformiteCryptoError("cle_absente");
+  }
+}
+
+/**
+ * Chiffre les champs personnels d'une ligne avant ecriture. Valeur vide :
+ * NULL. Valeur deja chiffree : laissee telle quelle. Sans cle : erreur
+ * (rien n'est ecrit en clair).
+ */
+export function sceller<T extends TableChiffree, R extends Record<string, unknown>>(table: T, ligne: R, opts: { key?: Buffer } = {}): R {
+  const key = cle(opts.key);
+  const out: Record<string, unknown> = { ...ligne };
+  for (const champ of CHAMPS_CHIFFRES[table]) {
+    if (!(champ in out)) continue;
+    const v = out[champ];
+    if (v === null || v === undefined || String(v).trim() === "") {
+      out[champ] = null;
+      continue;
+    }
+    if (isEncryptedField(v)) continue;
+    out[champ] = encryptField(String(v).trim(), { key, context: contexte(table, champ) });
+  }
+  return out as R;
+}
+
+/**
+ * Dechiffre les champs personnels d'une ligne lue. Une valeur illisible
+ * (mauvaise cle, valeur copiee d'un autre champ) devient null et le champ
+ * est note dans `illisibles` : jamais le texte chiffre affiche.
+ */
+export function ouvrir<T extends TableChiffree, R extends Record<string, unknown>>(
+  table: T,
+  ligne: R,
+  opts: { key?: Buffer } = {},
+): R & { illisibles?: string[] } {
+  const out: Record<string, unknown> = { ...ligne };
+  const illisibles: string[] = [];
+  let key: Buffer | undefined = opts.key;
+  for (const champ of CHAMPS_CHIFFRES[table]) {
+    const v = out[champ];
+    if (!isEncryptedField(v)) continue;
+    try {
+      key ??= cle();
+      out[champ] = decryptField(v, { key, context: contexte(table, champ) });
+    } catch (e) {
+      if (e instanceof FieldCryptoError || e instanceof ConformiteCryptoError) {
+        out[champ] = null;
+        illisibles.push(champ);
+      } else throw e;
+    }
+  }
+  if (illisibles.length) out.illisibles = illisibles;
+  return out as R & { illisibles?: string[] };
+}
+
+// ---------------------------------------------------------------------------
+// Empreintes de recherche (doublons sans dechiffrer)
+// ---------------------------------------------------------------------------
+
+const EMPREINTE_PREFIXE = "h1:";
+
+/** Cle HMAC derivee de la cle des champs : jamais la meme que celle du chiffrement. */
+export function cleEmpreinte(key?: Buffer): Buffer {
+  return Buffer.from(hkdfSync("sha256", cle(key), Buffer.from("mapa-crm", "utf8"), Buffer.from("empreinte.v1", "utf8"), 32));
+}
+
+/** Telephone au format international (+352...), sinon chiffres seuls ; vide : null. */
+export function normaliserTelephone(brut: string | null | undefined, paysParDefaut: "LU" | "FR" | "BE" | "DE" = "LU"): string | null {
+  const v = String(brut ?? "").trim();
+  if (!v) return null;
+  const tel = parsePhoneNumberFromString(v.replace(/^00/, "+"), paysParDefaut);
+  if (tel && tel.isPossible()) return tel.number;
+  const chiffres = v.replace(/\D/g, "");
+  return chiffres.length >= 6 ? chiffres : null;
+}
+
+/** E-mail en minuscules, sans espaces ; invalide : null. */
+export function normaliserEmail(brut: string | null | undefined): string | null {
+  const v = String(brut ?? "").trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : null;
+}
+
+function hmac(type: "tel" | "email", valeur: string, key?: Buffer): string {
+  return EMPREINTE_PREFIXE + createHmac("sha256", cleEmpreinte(key)).update(`${type}:${valeur}`, "utf8").digest("base64url");
+}
+
+export function empreinteTelephone(brut: string | null | undefined, opts: { key?: Buffer } = {}): string | null {
+  const n = normaliserTelephone(brut);
+  return n ? hmac("tel", n, opts.key) : null;
+}
+
+export function empreinteEmail(brut: string | null | undefined, opts: { key?: Buffer } = {}): string | null {
+  const n = normaliserEmail(brut);
+  return n ? hmac("email", n, opts.key) : null;
+}
+
+/** Ligne de contact prete a ecrire : champs chiffres et empreintes calculees. */
+export function preparerContact<R extends Record<string, unknown>>(ligne: R, opts: { key?: Buffer } = {}): R & { empreinte_telephone?: string | null; empreinte_email?: string | null } {
+  const out: Record<string, unknown> = { ...ligne };
+  if ("telephone" in ligne && !isEncryptedField(ligne.telephone)) out.empreinte_telephone = empreinteTelephone(ligne.telephone as string, opts);
+  if ("email" in ligne && !isEncryptedField(ligne.email)) out.empreinte_email = empreinteEmail(ligne.email as string, opts);
+  return sceller("crm_contacts", out, opts) as R & { empreinte_telephone?: string | null; empreinte_email?: string | null };
+}

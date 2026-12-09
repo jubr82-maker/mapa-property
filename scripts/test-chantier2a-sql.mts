@@ -1,0 +1,155 @@
+// Chantier 2A (dec. 2026) : fichier SQL 49 (jamais execute par Claude),
+// accord avec le code (listes fermees, champs chiffres). Sans reseau.
+// Lancement : node --import tsx scripts/test-chantier2a-sql.mts
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { LISTES_SQL } from "../lib/conformite/listes";
+import { CHAMPS_CHIFFRES } from "../lib/conformite/chiffrement";
+
+const sql = readFileSync(join(import.meta.dirname, "..", "supabase/sql/49_crm_conformite.sql"), "utf8");
+const code = sql.replace(/^\s*--.*$/gm, "");
+let ok = 0;
+let ko = 0;
+const test = (name: string, fn: () => void) => {
+  try {
+    fn();
+    ok++;
+    console.log(`OK   ${name}`);
+  } catch (e) {
+    ko++;
+    console.log(`FAIL ${name}\n     ${e instanceof Error ? e.message : String(e)}`);
+  }
+};
+
+const TABLES = [
+  "crm_contacts", "crm_affaires", "crm_parties", "kyc_dossiers", "kyc_beneficiaires", "kyc_pieces", "kyc_filtrages",
+  "sanctions_listes", "sanctions_entrees", "kyc_alertes", "conformite_reglages", "registre_formations",
+  "registre_controles_internes", "registre_demandes_autorites", "registre_incidents_donnees", "registre_veille",
+  "registre_reprise_dossiers", "journal_acces_conformite", "envois_documents_client", "conformite_compteurs",
+];
+
+test("listes fermees : chaque domaine SQL a exactement les valeurs de lib/conformite/listes.ts", () => {
+  const found = new Map<string, string[]>();
+  for (const m of code.matchAll(/\('(\w+)', ARRAY\[([^\]]*)\]\)/g)) {
+    found.set(m[1], [...m[2].matchAll(/'([^']*)'/g)].map((x) => x[1]));
+  }
+  for (const [nom, vals] of Object.entries(LISTES_SQL)) {
+    assert.deepEqual(found.get(nom), [...vals], `domaine ${nom}`);
+  }
+  assert.equal(found.size, Object.keys(LISTES_SQL).length, "domaine SQL en trop");
+  assert.match(code, /= 32,/, "le controle compte les 32 domaines");
+  assert.equal(Object.keys(LISTES_SQL).length, 32);
+});
+
+test("toutes les tables : creation rejouable, RLS activee, retirees au public", () => {
+  for (const t of TABLES) {
+    assert.match(code, new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${t} \\(`), t);
+    assert.ok(code.includes(`'${t}'`), `${t} dans la boucle RLS ou le controle`);
+  }
+  assert.match(code, /ENABLE ROW LEVEL SECURITY', t\)/);
+  assert.match(code, /REVOKE ALL ON public\.%I FROM PUBLIC, anon', t\)/);
+  assert.ok(!/CREATE TABLE public\./.test(code), "CREATE TABLE sans IF NOT EXISTS");
+});
+
+test("regles d'acces : seulement is_mapa_admin(), alertes seulement responsables", () => {
+  const policies = [...code.matchAll(/CREATE POLICY (\w+) ON ([\w.%]+)[^;]*;/g)].map((m) => m[0]);
+  assert.ok(policies.length >= 8);
+  for (const p of policies) assert.match(p, /is_mapa_admin\(\)|is_conformite_responsable\(\)/, p.slice(0, 80));
+  const alertes = policies.filter((p) => p.includes("public.kyc_alertes"));
+  assert.equal(alertes.length, 1);
+  assert.match(alertes[0], /is_conformite_responsable/);
+  assert.ok(!/kyc_alertes[^;]*is_mapa_admin\(\)\)\) WITH/.test(code));
+  // La liste « tout pour l'administrateur » n'inclut ni les alertes ni le journal.
+  const adminTout = code.match(/Tables de travail[\s\S]*?LOOP/)?.[0] ?? "";
+  assert.ok(!adminTout.includes("'kyc_alertes'") && !adminTout.includes("'journal_acces_conformite'"));
+  assert.match(code, /lower\(auth\.email\(\)\) IN \(lower\(COALESCE\(r\.responsable_email/);
+});
+
+test("le dossier client ne pointe jamais vers une alerte", () => {
+  const dossiers = code.match(/CREATE TABLE IF NOT EXISTS public\.kyc_dossiers \([\s\S]*?\n\);/)?.[0] ?? "";
+  assert.ok(dossiers.length > 100);
+  assert.ok(!/alerte/i.test(dossiers), "kyc_dossiers mentionne une alerte");
+});
+
+test("champs personnels : chaque champ chiffre du code refuse le clair en base", () => {
+  for (const [table, champs] of Object.entries(CHAMPS_CHIFFRES)) {
+    const bloc = code.match(new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table} \\([\\s\\S]*?\\n\\);`))?.[0] ?? "";
+    for (const c of champs) assert.match(bloc, new RegExp(`\\b${c} TEXT CHECK \\(${c} IS NULL OR ${c} LIKE 'f1:%'\\)`), `${table}.${c}`);
+  }
+});
+
+test("references : formats C, B, A, KYC (4 chiffres), AL (3 chiffres), compteur sous verrou", () => {
+  for (const re of ["'^C-[0-9]{4}-[0-9]{4,}$'", "'^A-[0-9]{4}-[0-9]{4,}$'", "'^KYC-[0-9]{4}-[0-9]{4,}$'", "'^AL-[0-9]{4}-[0-9]{3,}$'", "'^B-[0-9]{4}-[0-9]{4,}$'"]) {
+    assert.ok(code.includes(re), re);
+  }
+  assert.match(code, /ON CONFLICT \(prefixe, annee\) DO UPDATE SET dernier = c\.dernier \+ 1/);
+  assert.match(code, /\('crm_contacts', 'C', 4\)[\s\S]*\('kyc_alertes', 'AL', 3\)/);
+  assert.match(code, /length\(n::text\) >= p_chiffres/, "pas de troncature par lpad");
+  assert.match(code, /AT TIME ZONE 'Europe\/Luxembourg'/);
+});
+
+test("references : garde d'immuabilite sur les 5 tables, attribution par la base seulement", () => {
+  assert.match(code, /OLD\.reference IS NOT NULL AND NEW\.reference IS DISTINCT FROM OLD\.reference/);
+  assert.match(code, /CREATE TRIGGER mapa_garde_reference BEFORE UPDATE OF reference ON public\.properties/);
+  assert.match(code, /CREATE TRIGGER mapa_garde_reference BEFORE UPDATE OF reference ON public\.%I/);
+  assert.match(code, /CREATE TRIGGER mapa_bien_reference_apres_ajout AFTER INSERT ON public\.properties/);
+});
+
+test("biens : colonne ajoutee si absente, existant numerote, compteur recale, rien supprime", () => {
+  assert.match(code, /ALTER TABLE public\.properties ADD COLUMN IF NOT EXISTS reference TEXT;/);
+  assert.match(code, /row_number\(\) OVER \(PARTITION BY x\.annee ORDER BY x\.cree, x\.id\)/);
+  assert.match(code, /GREATEST\(c\.dernier, EXCLUDED\.dernier\)/);
+  assert.ok(!/\bDROP (TABLE|COLUMN)\b/i.test(code), "aucune suppression hors commentaires");
+  assert.ok(!/\bDELETE FROM\b/i.test(code));
+  assert.ok(!/\bTRUNCATE public\./i.test(code));
+});
+
+test("fonctions : fin de conservation +5 ans, revue 2 ans / 1 an / 6 mois", () => {
+  assert.match(code, /\(p_fin_relation \+ INTERVAL '5 years'\)::date/);
+  assert.match(code, /WHEN 'faible' THEN \(p_depuis \+ INTERVAL '2 years'\)/);
+  assert.match(code, /WHEN 'moyen' THEN \(p_depuis \+ INTERVAL '1 year'\)/);
+  assert.match(code, /WHEN 'eleve' THEN \(p_depuis \+ INTERVAL '6 months'\)/);
+  assert.match(code, /NEW\.fin_conservation := public\.mapa_fin_conservation\(NEW\.fin_relation\)/);
+});
+
+test("dossier : justification obligatoire, un signal oui impose le risque eleve, decision validee", () => {
+  assert.match(code, /kyc_dossiers_justification CHECK \(niveau_risque IS NULL OR length/);
+  assert.match(code, /kyc_dossiers_signal_eleve CHECK/);
+  assert.match(code, /kyc_dossiers_decision_validee CHECK/);
+  for (const s of ["signal_ppe", "signal_pays_haut_risque", "signal_information_defavorable", "signal_montage_complexe", "signal_jamais_rencontre", "signal_paiement_tiers", "signal_prix_anormal", "signal_financement_incoherent"]) {
+    assert.match(code, new RegExp(`${s} BOOLEAN,`), s);
+  }
+});
+
+test("journal non modifiable, envois limites a l'adresse de Julien", () => {
+  assert.match(code, /BEFORE UPDATE OR DELETE ON public\.journal_acces_conformite/);
+  assert.match(code, /BEFORE TRUNCATE ON public\.journal_acces_conformite/);
+  assert.match(code, /CHECK \(lower\(destinataire\) = 'j\.brebion@mapagroup\.org'\)/);
+});
+
+test("rejouable : fonctions remplacees, declencheurs et regles supprimes avant creation", () => {
+  const fns = [...code.matchAll(/CREATE (OR REPLACE )?FUNCTION/g)];
+  assert.ok(fns.every((m) => m[1]), "CREATE FUNCTION sans OR REPLACE");
+  const trig = [...code.matchAll(/CREATE TRIGGER (\w+)/g)].map((m) => m[1]);
+  for (const t of trig) assert.ok(code.includes(`DROP TRIGGER IF EXISTS ${t}`), t);
+  assert.ok(!/CREATE INDEX (?!IF NOT EXISTS)/.test(code.replace(/CREATE UNIQUE INDEX IF NOT EXISTS/g, "")));
+  assert.match(code, /policyname LIKE 'mapa49_%'/);
+  assert.equal((code.match(/^BEGIN;$/gm) ?? []).length, 1);
+  assert.equal((code.match(/^COMMIT;$/gm) ?? []).length, 1);
+});
+
+test("controle final : une ligne OK ou ERREUR par point", () => {
+  assert.match(code, /CASE WHEN COALESCE\(ok, false\) THEN 'OK' ELSE 'ERREUR' END AS resultat/);
+  const points = (code.match(/^\s*SELECT \d+, '/gm) ?? []).length;
+  assert.ok(points >= 14, `${points} points`);
+});
+
+test("stockage : espace conformite prive, jamais l'espace documents", () => {
+  assert.match(code, /VALUES \('conformite', 'conformite', false\)/);
+  assert.match(code, /ON CONFLICT \(id\) DO UPDATE SET public = false/);
+  assert.ok(!/bucket_id = 'documents'/.test(code));
+});
+
+console.log(`\n${ok} reussi(s), ${ko} echec(s)`);
+process.exit(ko ? 1 : 0);
