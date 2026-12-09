@@ -92,19 +92,22 @@ await test("sujet adapte a la vente et a la location", () => {
 
 await test("corps : vouvoiement, loi, liste numerotee, PDF ou Word, date de retour, confidentialite, appel, signature", () => {
   const fichiers = ["MAPA-Questionnaire-client-A-2026-0007.pdf", "MAPA-Questionnaire-client-A-2026-0007.docx", "MAPA-Pieces-a-fournir-Acquereur.pdf", "MAPA-Notice-donnees-personnelles.pdf"];
-  const c = corpsMail({ typeAffaire: "vente", dateSignature: "2027-01-20", fichiers });
+  const c = corpsMail({ typeAffaire: "vente", role: "acquereur", dateSignature: "2027-01-20", fichiers });
   assert.ok(/\bvous\b/.test(c) && !/\btu\b|\bton\b|\bta\b/.test(c));
   assert.ok(c.includes("loi contre le blanchiment"));
   for (let i = 1; i <= 4; i++) assert.ok(c.includes(`\n${i}. `), `point ${i}`);
-  assert.ok(c.includes("en PDF ou en Word"));
+  assert.ok(c.includes("sur ordinateur ou sur téléphone") && c.includes("ou en Word"));
+  assert.ok(c.includes("projet d'achat"));
   assert.ok(c.includes("lundi 18 janvier 2027"), c);
   assert.ok(c.includes("deux jours avant la signature du compromis"));
   assert.ok(c.includes("confidentielles") && c.includes("cinq ans"));
   assert.ok(c.includes("m'appeler"));
   assert.ok(c.trim().endsWith("Julien Brebion, MAPA Property"));
   assert.ok(!/[–—]/.test(c));
-  const l = corpsMail({ typeAffaire: "location_10000_plus", dateSignature: null, fichiers });
-  assert.ok(l.includes("deux jours avant la signature du bail"));
+  const l = corpsMail({ typeAffaire: "location_10000_plus", role: "locataire", dateSignature: null, fichiers });
+  assert.ok(l.includes("deux jours avant la signature du bail") && l.includes("projet de location"));
+  assert.ok(corpsMail({ typeAffaire: "vente", role: "vendeur", dateSignature: null, fichiers }).includes("la vente de votre bien"));
+  assert.ok(corpsMail({ typeAffaire: "location_inferieure", role: "bailleur", dateSignature: null, fichiers }).includes("mise en location"));
   assert.equal(dateRetourIdeale("2027-03-01")?.toISOString().slice(0, 10), "2027-02-27");
 });
 

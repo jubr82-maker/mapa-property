@@ -3,7 +3,7 @@
 // d'un mandataire. PDF seulement.
 import type { Bloc, Document } from "@/lib/conformite/documents/modele";
 import type { Textes } from "@/lib/conformite/documents/textes-fr";
-import type { TypeAffaire } from "@/lib/conformite/listes";
+import type { TypeAffaire, TypePiece } from "@/lib/conformite/listes";
 
 export type SituationPieces = {
   langue: "fr" | "en" | "de";
@@ -18,7 +18,8 @@ export type SituationPieces = {
 
 type Quand = "toujours" | "selon";
 type CleItem = keyof Textes["pieces"]["items"];
-export type LignePiece = { code: CleItem; quand: Quand };
+/** code : liste fermee TYPES_PIECE (identique a la base) ; texte : variante de libelle (location). */
+export type LignePiece = { code: TypePiece & CleItem; quand: Quand; texte?: CleItem };
 export type SectionPieces = { cle: "s1" | "s2" | "s3" | "s4" | "s5" | "s6"; intro?: "s1Intro" | "s2Intro"; note?: "s6Note"; lignes: LignePiece[] };
 
 /** Les sections et pieces qui s'appliquent a cette situation. */
@@ -75,8 +76,8 @@ export function piecesPour(s: SituationPieces): SectionPieces[] {
     out.push({
       cle: "s5",
       lignes: [
-        { code: "titre_propriete_location", quand: "toujours" },
-        { code: "certificat_energetique_location", quand: "toujours" },
+        { code: "titre_propriete", texte: "titre_propriete_location", quand: "toujours" },
+        { code: "certificat_energetique", texte: "certificat_energetique_location", quand: "toujours" },
         { code: "compte_reception_loyers", quand: "toujours" },
         { code: "reglement_copropriete", quand: "selon" },
       ],
@@ -88,7 +89,7 @@ export function piecesPour(s: SituationPieces): SectionPieces[] {
       { code: "attestation_employeur", quand: "selon" },
       { code: "garant", quand: "selon" },
     ];
-    if (s.typeAffaire === "location_10000_plus") s6.push({ code: "questionnaire_location", quand: "toujours" });
+    if (s.typeAffaire === "location_10000_plus") s6.push({ code: "questionnaire_client", texte: "questionnaire_location", quand: "toujours" });
     out.push({ cle: "s6", note: "s6Note", lignes: s6 });
   }
   return out;
@@ -116,7 +117,7 @@ export function listePieces(t: Textes, s: SituationPieces): Document {
         { libelle: t.commun.quand, largeur: 20, type: "fixe" },
       ],
       lignes: sec.lignes.map((l) => {
-        const [titre, detail] = p.items[l.code];
+        const [titre, detail] = p.items[l.texte ?? l.code];
         return [null, titre, detail, l.quand === "toujours" ? t.commun.toujours : t.commun.selonSituation];
       }),
     });

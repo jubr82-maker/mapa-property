@@ -5,10 +5,12 @@
 // Admin seulement (liste autorisee + session aal2), verifie en premier.
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { logAdminAuthEvent } from "@/lib/admin/auth-log";
-import { chargerAffaire } from "@/lib/conformite/donnees";
+import { blocageAffaire, chargerAffaire } from "@/lib/conformite/donnees";
+import { enregistrerControlePpe } from "@/lib/conformite/ppe";
+import type { Signature } from "@/lib/conformite/regles";
 import { chargerReglagesTraduction, genererDocumentsClient, type LangueDoc } from "@/lib/conformite/documents/generer";
 import { journaliser } from "@/lib/conformite/journal";
-import { estDans, LANGUES } from "@/lib/conformite/listes";
+import { estDans, LANGUES, REPONSES_PPE, RESULTATS_FILTRAGE, STATUTS_AFFAIRE, type StatutAffaire } from "@/lib/conformite/listes";
 import { envoyerDocumentsAJulien } from "@/lib/conformite/mail";
 import { supabaseService } from "@/lib/supabase-service";
 
@@ -69,4 +71,59 @@ export async function reverifierCodeAction(code: string): Promise<{ ok: true } |
   const verif = await admin.supabase.auth.mfa.verify({ factorId: facteur.id, challengeId: defi.data.id, code: propre });
   await logAdminAuthEvent({ event: "mfa", success: !verif.error, email: admin.user.email, reason: verif.error ? "code" : "reverification_export" });
   return verif.error ? { ok: false, raison: "code" } : { ok: true };
+}
+
+const SIGNATURE_DU_STATUT: Partial<Record<StatutAffaire, Signature>> = { compromis_signe: "compromis", bail_signe: "bail", acte_signe: "acte" };
+
+/**
+ * Seul chemin du site pour changer le statut d'une affaire. Passer a
+ * « compromis signe », « bail signe » ou « acte signe » est REFUSE tant que
+ * la regle de blocage donne une raison (dossier non valide, piece bloquante
+ * manquante, filtrage absent ou trop ancien, alerte ouverte...). Les raisons
+ * sont rendues en francais simple, avec les references seulement.
+ */
+export async function changerStatutAffaireAction(input: { affaireId: string; statut: string }): Promise<
+  { ok: true } | { ok: false; raison: "interdit" | "saisie" | "introuvable" | "journal" | "echec" } | { ok: false; raison: "bloque"; raisons: string[] }
+> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  if (!input || !UUID.test(String(input.affaireId)) || !estDans(STATUTS_AFFAIRE, input.statut)) return { ok: false, raison: "saisie" };
+  const svc = supabaseService();
+  const signature = SIGNATURE_DU_STATUT[input.statut];
+  if (signature) {
+    const a = await chargerAffaire(svc, input.affaireId);
+    if (!a.ok) return { ok: false, raison: "introuvable" };
+    // Alerte ouverte : comptee par la cle de service, sans dire laquelle.
+    const { count } = await svc.from("kyc_alertes").select("id", { count: "exact", head: true }).eq("affaire_id", input.affaireId).eq("statut", "ouverte");
+    const raisons = blocageAffaire(a.valeur, signature, { alerteOuverte: (count ?? 0) > 0 });
+    if (raisons.length) return { ok: false, raison: "bloque", raisons };
+  }
+  const { error } = await svc.from("crm_affaires").update({ statut: input.statut }).eq("id", input.affaireId);
+  return error ? { ok: false, raison: "echec" } : { ok: true };
+}
+
+/**
+ * Personne politiquement exposee : reponse du client, case « controle fait »
+ * et depot de la preuve PDF (chiffree, espace prive). Admin seulement.
+ */
+export async function enregistrerControlePpeAction(form: FormData): Promise<{ ok: true } | { ok: false; raison: string }> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  const dossierId = String(form.get("dossierId") ?? "");
+  const contactId = String(form.get("contactId") ?? "");
+  const reponse = String(form.get("reponse") ?? "");
+  const resultat = String(form.get("resultat") ?? "");
+  const fichier = form.get("preuve");
+  if (!UUID.test(dossierId) || !UUID.test(contactId) || !(fichier instanceof Blob)) return { ok: false, raison: "saisie" };
+  if (!estDans(REPONSES_PPE, reponse) || !estDans(RESULTATS_FILTRAGE, resultat)) return { ok: false, raison: "saisie" };
+  const r = await enregistrerControlePpe(supabaseService(), {
+    qui: admin.user.email ?? "inconnu",
+    dossierId,
+    contactId,
+    reponse,
+    resultat,
+    detail: typeof form.get("detail") === "string" ? String(form.get("detail")).slice(0, 2000) : null,
+    preuvePdf: new Uint8Array(await fichier.arrayBuffer()),
+  });
+  return r.ok ? { ok: true } : { ok: false, raison: r.erreur };
 }

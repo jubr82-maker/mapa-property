@@ -179,13 +179,17 @@ export function questionnaireSociete(t: Textes, p: Prerempli & { societe?: { den
       t: "tableau",
       id: "beneficiaires",
       colonnes: [
-        { libelle: q.beneficiaires.nom, largeur: 26, type: "texte" },
-        { libelle: q.beneficiaires.naissance, largeur: 15, type: "texte" },
-        { libelle: q.beneficiaires.nationalite, largeur: 23, type: "texte" },
-        { libelle: q.beneficiaires.pourcentage, largeur: 12, type: "texte" },
-        { libelle: q.beneficiaires.controle, largeur: 24, type: "texte" },
+        { libelle: q.beneficiaires.nom, largeur: 24, type: "texte" },
+        { libelle: q.beneficiaires.naissance, largeur: 13, type: "texte" },
+        { libelle: q.beneficiaires.nationalite, largeur: 19, type: "texte" },
+        { libelle: q.beneficiaires.pourcentage, largeur: 11, type: "texte" },
+        // Type de controle : cases de la liste fermee TYPES_CONTROLE
+        // (capital, droits_vote, autre_controle), jamais de texte libre.
+        { libelle: `${q.beneficiaires.controle} : ${q.beneficiaires.controleCapital}`, largeur: 11, type: "case" },
+        { libelle: `${q.beneficiaires.controle} : ${q.beneficiaires.controleVotes}`, largeur: 11, type: "case" },
+        { libelle: `${q.beneficiaires.controle} : ${q.beneficiaires.controleAutre}`, largeur: 11, type: "case" },
       ],
-      lignes: Array.from({ length: 4 }, () => [null, null, null, null, null]),
+      lignes: Array.from({ length: 4 }, () => [null, null, null, null, null, null, null]),
     },
     { t: "paragraphe", texte: q.typesControle, petit: true },
     { t: "choix", id: "detenue", question: q.detenue, options: ouiNon(t), precision: { id: "detenue_detail", libelle: q.detenueOui } },

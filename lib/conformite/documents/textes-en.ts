@@ -51,7 +51,7 @@ export const EN: Textes = {
     s2: "2. The property and the transaction",
     bien: { adresse: "Property address", prix: "Price or monthly rent (€)", date: "Planned date", notaire: "Notary (if known)" },
     usage: "Intended use of the property:",
-    usages: { principale: "Main residence", secondaire: "Second home", locatif: "Rental investment", professionnel: "Professional use" },
+    usages: { residence: "Residence (main or second home)", investissement: "Rental investment", autre: "Professional or other use" },
     s3: "3. If you are buying: financing",
     s3Intro: "Also applies to a rental of 10,000 € per month or more. Tick each source, give its amount and attach the supporting document.",
     sources: [
@@ -119,8 +119,8 @@ export const EN: Textes = {
     s3: "3. Beneficial owners: who owns and controls the company",
     s3Intro:
       "List each individual who holds, directly or through other companies, more than 25 % of the capital or voting rights, or who controls the company in another way. Attach their identity document.",
-    beneficiaires: { nom: "Full name", naissance: "Date of birth", nationalite: "Nationality and country of residence", pourcentage: "Percentage (%)", controle: "Type of control" },
-    typesControle: "Type of control: capital, voting rights, or other form of control (please specify).",
+    beneficiaires: { nom: "Full name", naissance: "Date of birth", nationalite: "Nationality and country of residence", pourcentage: "Percentage (%)", controle: "Type of control", controleCapital: "Capital", controleVotes: "Voting rights", controleAutre: "Other control" },
+    typesControle: "Type of control: tick capital, voting rights, or other form of control (to be detailed in an appendix).",
     detenue: "Is the company owned by other companies?",
     detenueOui: "Yes: attach a signed and dated organisation chart, up to the individuals",
     fiducie: "Is a fiducie, trust or foundation part of the structure?",
@@ -243,7 +243,7 @@ export const EN: Textes = {
       "Only what is necessary, and only: the authorised MAPA Property team, the notary, the banks and professionals needed for the transaction, and the authorities provided for by law, in particular the Financial Intelligence Unit and the Registration Duties, Estates and VAT Authority.",
     hebergement: "[PHRASE SUR L'HÉBERGEMENT À VALIDER APRÈS LE CHOIX DE L'HÉBERGEUR]",
     s4Suite:
-      "Only exception: if your project concerns a property located outside this area, your file may be passed to the authorised partner agency in the country concerned. This transfer is then protected by a decision of the European Commission recognising the country as safe (as is the case for Switzerland) or, failing that, by standard contractual clauses of the European Commission. You can obtain a copy on request.",
+      "Only exception: if your project concerns a property located abroad, your file may be passed to the authorised partner agency in the country concerned. This transfer is then protected by a decision of the European Commission recognising the country as safe (as is the case for Switzerland) or, failing that, by standard contractual clauses of the European Commission. You can obtain a copy on request.",
     s5: "5. How long do we keep it?",
     s5Texte:
       "Data relating to the fight against money laundering is kept for five years after the end of our relationship or of the transaction, as required by law, then deleted or anonymised, unless an extension is provided for by law. Other data is kept for the applicable contractual, accounting and tax periods.",

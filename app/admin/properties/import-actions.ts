@@ -38,6 +38,7 @@ import { missingRequired } from "@/lib/import-listing/required";
 import { COUNTRIES } from "@/lib/countries";
 import { mechanicalFixes, plainToHtml, remainingIssues } from "@/lib/import-listing/writing-fix";
 import { imageToken } from "@/lib/import-listing/token";
+import { texteVersIA } from "@/lib/conformite/versia";
 
 /** HTML colle accepte (deja allege par l'ecran). */
 const MAX_HTML = 4 * 1024 * 1024;
@@ -95,8 +96,10 @@ export async function importListing(input: { html?: string; text?: string; textE
 
   // 2. Reconnaissance puis controle contre le texte colle.
   // Une seule lecture par Claude Haiku ; le texte colle de l'annonce
-  // (aucune donnee de client) est le seul contenu envoye.
-  const [sys, usr] = extractionMessages(pasted.text);
+  // (aucune donnee de client) est le seul contenu envoye. Chantier 2A :
+  // telephone, e-mail et adresse eventuels sont masques avant l'envoi
+  // (texteVersIA) ; le controle ci-dessous se fait sur le texte d'origine.
+  const [sys, usr] = extractionMessages(texteVersIA(pasted.text));
   const call = await callClaudeMessages(
     { model: CLAUDE_FAST_MODEL, system: sys.content, messages: [{ role: "user", content: usr.content }], maxTokens: 1500, effort: "low", noThinking: true, timeoutMs: 60_000 },
     { apiKey: process.env.ANTHROPIC_API_KEY ?? "" },

@@ -44,7 +44,7 @@ export function dateRetourIdeale(dateSignature: string | null): Date | null {
 const dateLongue = (d: Date) => new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d);
 
 function libelleFichier(nom: string): string {
-  if (/^MAPA-Questionnaire-client-.*\.pdf$/.test(nom)) return "le questionnaire client, à remplir directement à l'écran ou à imprimer";
+  if (/^MAPA-Questionnaire-client-.*\.pdf$/.test(nom)) return "le questionnaire client, à remplir directement sur ordinateur ou sur téléphone";
   if (/^MAPA-Questionnaire-client-.*\.docx$/.test(nom)) return "le même questionnaire en version Word, si vous préférez ce format";
   if (nom.startsWith("MAPA-Pieces-a-fournir-")) return "la liste des documents à nous fournir pour votre situation";
   if (nom.startsWith("MAPA-Notice-donnees-personnelles")) return "la notice sur vos données personnelles";
@@ -52,7 +52,15 @@ function libelleFichier(nom: string): string {
 }
 
 /** Corps du message, en francais simple et au vouvoiement. */
-export function corpsMail(o: { typeAffaire: AffaireComplete["affaire"]["type_affaire"]; dateSignature: string | null; fichiers: string[] }): string {
+const ACCUEIL: Record<RoleMail, string> = {
+  acquereur: "Merci pour votre confiance dans votre projet d'achat.",
+  vendeur: "Merci pour votre confiance dans la vente de votre bien.",
+  bailleur: "Merci pour votre confiance dans la mise en location de votre bien.",
+  locataire: "Merci pour votre confiance dans votre projet de location.",
+  mandataire: "Merci pour votre aide dans ce dossier.",
+};
+
+export function corpsMail(o: { typeAffaire: AffaireComplete["affaire"]["type_affaire"]; role: RoleMail; dateSignature: string | null; fichiers: string[] }): string {
   const vente = o.typeAffaire === "vente";
   const acte = vente ? "du compromis" : "du bail";
   const retour = dateRetourIdeale(o.dateSignature);
@@ -63,16 +71,14 @@ export function corpsMail(o: { typeAffaire: AffaireComplete["affaire"]["type_aff
   const lignes = [
     "Bonjour,",
     "",
-    vente
-      ? "Merci pour votre confiance dans votre projet de vente ou d'achat."
-      : "Merci pour votre confiance dans votre projet de location.",
+    o.role === "vendeur" && !vente ? ACCUEIL.bailleur : o.role === "bailleur" && vente ? ACCUEIL.vendeur : ACCUEIL[o.role],
     "",
     "Au Luxembourg, la loi contre le blanchiment d'argent oblige tous les agents immobiliers à vérifier l'identité de leurs clients et, selon l'opération, l'origine des fonds. C'est une obligation légale qui s'applique à tous, elle ne traduit aucune méfiance à votre égard.",
     "",
     "Vous trouverez en pièces jointes :",
     ...o.fichiers.map((f, i) => `${i + 1}. ${libelleFichier(f)} (${f})`),
     "",
-    ...(aQuestionnaire ? ["Vous pouvez remplir le questionnaire au choix en PDF ou en Word, puis nous le renvoyer signé.", ""] : []),
+    ...(aQuestionnaire ? ["Vous pouvez remplir le questionnaire au choix en PDF, directement sur ordinateur ou sur téléphone, ou en Word, puis nous le renvoyer signé.", ""] : []),
     quand,
     "",
     "Vos informations restent strictement confidentielles. Elles ne servent qu'à votre dossier et ne sont transmises qu'aux personnes et autorités prévues par la loi. Nous les conservons cinq ans après la fin de l'opération, comme la loi l'impose, puis elles sont supprimées.",
@@ -108,7 +114,7 @@ export async function envoyerDocumentsAJulien(svc: SupabaseClient, e: EnvoiDocum
   const args: SendMailArgs = {
     to: DESTINATAIRE_DOCUMENTS,
     subject: sujetMail(e.affaire.affaire.type_affaire, partie.role, e.affaire.bien?.commune ?? null),
-    text: corpsMail({ typeAffaire: e.affaire.affaire.type_affaire, dateSignature: e.affaire.affaire.date_compromis_prevue, fichiers: noms }),
+    text: corpsMail({ typeAffaire: e.affaire.affaire.type_affaire, role: partie.role, dateSignature: e.affaire.affaire.date_compromis_prevue, fichiers: noms }),
     kind: "documents_client",
     locale: "fr",
     attachments: e.fichiers.map((f) => ({ filename: f.nom, content: Buffer.from(f.contenu), contentType: f.type })),

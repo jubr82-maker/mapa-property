@@ -13,7 +13,10 @@
 // on REFUSE d'ecrire (jamais de donnee personnelle stockee en clair).
 // Serveur seulement.
 import { createHmac, hkdfSync } from "node:crypto";
-import { parsePhoneNumberFromString } from "libphonenumber-js";
+// Version « core » avec les metadonnees passees explicitement : independante
+// de la facon dont l'outil de test charge le paquet (ESM ou CommonJS).
+import { parsePhoneNumberFromString } from "libphonenumber-js/core";
+import metadata from "libphonenumber-js/min/metadata";
 import { decryptField, encryptField, fieldKey, FieldCryptoError, isEncryptedField } from "@/lib/security/field-crypto";
 
 /** Champs chiffres, par table. Toute autre colonne reste en clair (codes, dates techniques, references). */
@@ -114,7 +117,7 @@ export function cleEmpreinte(key?: Buffer): Buffer {
 export function normaliserTelephone(brut: string | null | undefined, paysParDefaut: "LU" | "FR" | "BE" | "DE" = "LU"): string | null {
   const v = String(brut ?? "").trim();
   if (!v) return null;
-  const tel = parsePhoneNumberFromString(v.replace(/^00/, "+"), paysParDefaut);
+  const tel = parsePhoneNumberFromString(v.replace(/^00/, "+"), paysParDefaut, metadata);
   if (tel && tel.isPossible()) return tel.number;
   const chiffres = v.replace(/\D/g, "");
   return chiffres.length >= 6 ? chiffres : null;

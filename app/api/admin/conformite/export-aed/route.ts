@@ -11,7 +11,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { excelResponse } from "@/lib/admin/exports/http";
-import { chargerReglagesAcces, estResponsableConformite, evaluerTripleAcces, methodesSession } from "@/lib/conformite/acces";
+import { evaluerTripleAcces, methodesSession } from "@/lib/conformite/acces";
 import { chargerDonneesExport, construireClasseur, nomFichierExport } from "@/lib/conformite/export-aed";
 import { journaliser } from "@/lib/conformite/journal";
 import { logSensitive } from "@/lib/security/journal";
@@ -35,13 +35,12 @@ export async function POST() {
   }
 
   const exportId = randomUUID();
-  const responsable = estResponsableConformite(qui, await chargerReglagesAcces(svc));
-  const trace = await journaliser(svc, { qui, objet: "export_registres", action: "export", export_id: exportId, detail: responsable ? "avec registre des alertes" : "sans registre des alertes" });
+  const trace = await journaliser(svc, { qui, objet: "export_registres", action: "export", export_id: exportId, detail: "dix registres du fichier 09" });
   if (!trace) return NextResponse.json({ ok: false, refus: "journal" }, { status: 503, headers: NO_STORE });
 
   const date = new Date();
-  const donnees = await chargerDonneesExport(svc, responsable);
-  const fichier = await construireClasseur({ donnees, exportId, date, responsable });
+  const donnees = await chargerDonneesExport(svc);
+  const fichier = await construireClasseur({ donnees, exportId, date });
   // Journal de securite du site aussi (alerte au-dela de 50 fiches) ; refuse
   // l'export si ce journal est indisponible (JournalUnavailableError).
   await logSensitive({ actor: qui, action: "export", detail: "registres_aed", target: "conformite", id: exportId, count: (donnees.dossiers ?? []).length });

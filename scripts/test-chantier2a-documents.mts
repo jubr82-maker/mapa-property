@@ -11,6 +11,7 @@ import { rendrePdf } from "../lib/conformite/documents/pdf";
 import { piecesPour } from "../lib/conformite/documents/pieces";
 import { questionnairePersonne, questionnaireSociete } from "../lib/conformite/documents/questionnaires";
 import { FR } from "../lib/conformite/documents/textes-fr";
+import { OBJETS_OPERATION, TYPES_CONTROLE, TYPES_PIECE, codes as codesListe } from "../lib/conformite/listes";
 
 let ok = 0;
 let ko = 0;
@@ -85,7 +86,7 @@ await test("questionnaire personne physique : PDF a remplir, pre-rempli, cases c
   assert.ok(acq instanceof PDFCheckBox && acq.isChecked());
   assert.ok(!(form.getField("role_vendeur") as PDFCheckBox).isChecked());
   assert.ok(form.getField("ppe_oui") instanceof PDFCheckBox);
-  assert.ok(form.getField("usage_principale") instanceof PDFCheckBox);
+  assert.ok(form.getField("usage_residence") instanceof PDFCheckBox);
   assert.equal(doc.getTitle(), "Questionnaire client");
   assert.equal(doc.getAuthor(), "MAPA Property");
 });
@@ -125,7 +126,7 @@ await test("questionnaire societe : tableaux dirigeants (pouvoir de signature) e
   assert.ok(form.getField("dirigeants_0_0") instanceof PDFTextField);
   assert.ok(form.getField("dirigeants_0_2") instanceof PDFCheckBox);
   assert.ok(form.getField("beneficiaires_3_3") instanceof PDFTextField);
-  assert.ok(form.getField("beneficiaires_0_4") instanceof PDFTextField);
+  assert.ok(form.getField("beneficiaires_0_4") instanceof PDFCheckBox);
   const s = tousTextes(q.blocs).join(" ");
   assert.ok(s.includes("Pouvoir de signature") && s.includes("Type de contrôle") && s.includes("Pourcentage"));
 });
@@ -152,8 +153,8 @@ await test("pieces : selon role, type de client, pret et mandataire", () => {
   const soc = codes({ ...base, role: "acquereur", typeClient: "societe" });
   assert.ok(soc.includes("extrait_rbe:toujours") && soc.includes("comptes_annuels:selon"));
   assert.ok(!codes({ ...base, role: "vendeur", typeClient: "societe" }).includes("accord_conjoint:selon"));
-  assert.ok(!codes({ ...base, role: "locataire", typeAffaire: "location_inferieure" }).some((c) => c.startsWith("questionnaire_location")));
-  assert.ok(codes({ ...base, role: "locataire", typeAffaire: "location_10000_plus" }).includes("questionnaire_location:toujours"));
+  assert.ok(!codes({ ...base, role: "locataire", typeAffaire: "location_inferieure" }).some((c) => c.startsWith("questionnaire_client")));
+  assert.ok(codes({ ...base, role: "locataire", typeAffaire: "location_10000_plus" }).includes("questionnaire_client:toujours"));
   assert.ok(codes({ ...base, role: "bailleur", typeAffaire: "location_inferieure" }).includes("compte_reception_loyers:toujours"));
   assert.deepEqual(piecesPour({ ...base, role: "mandataire" }).map((s) => s.cle), ["s1"]);
 });
@@ -214,6 +215,30 @@ await test("dossier interne (modele 04) : numero de piece et date d'expiration, 
   assert.ok((form.getField("signaux_0_1") as PDFCheckBox).isChecked());
   assert.ok((form.getField("signaux_6_2") as PDFCheckBox).isChecked());
   assert.ok(!tousTextes(d.blocs).some((s) => /alerte interne ouverte/i.test(s)), "pas de lien vers une alerte");
+});
+
+await test("listes fermees : codes des pieces, usage du bien et type de controle identiques a la base", async () => {
+  const pieces = new Set(codesListe(TYPES_PIECE));
+  for (const role of ["vendeur", "acquereur", "bailleur", "locataire", "mandataire"] as const)
+    for (const typeClient of ["personne_physique", "societe"] as const)
+      for (const typeAffaire of ["vente", "location_10000_plus", "location_inferieure"] as const)
+        for (const s of piecesPour({ langue: "fr", role, typeClient, avecPret: true, mandataire: true, typeAffaire }))
+          for (const l of s.lignes) assert.ok(pieces.has(l.code), l.code);
+  for (const l of ["fr", "en", "de"] as const) assert.deepEqual(Object.keys(TEXTES[l].pp.usages).sort(), codesListe(OBJETS_OPERATION).sort());
+  const form = (await PDFDocument.load(await rendrePdf(questionnairePersonne(FR, { langue: "fr", referenceAffaire: null, role: null, identite: {}, bien: {} })))).getForm();
+  for (const c of codesListe(OBJETS_OPERATION)) assert.ok(form.getField(`usage_${c}`) instanceof PDFCheckBox, c);
+  const q = questionnaireSociete(FR, { langue: "fr", referenceAffaire: null, role: null, identite: {}, bien: {} });
+  const t = q.blocs.find((b) => b.t === "tableau" && b.id === "beneficiaires");
+  assert.ok(t && t.t === "tableau");
+  assert.deepEqual(t.colonnes.filter((c) => c.type === "case").length, 3);
+  assert.ok(t.colonnes.every((c) => c.type !== "texte" || !/contr/i.test(c.libelle)), "type de controle jamais en texte libre");
+  for (const c of ["capital", "droits_vote", "autre_controle"]) assert.ok(codesListe(TYPES_CONTROLE).includes(c as never));
+  const sf = (await PDFDocument.load(await rendrePdf(q))).getForm();
+  assert.ok(sf.getField("beneficiaires_0_4") instanceof PDFCheckBox && sf.getField("beneficiaires_3_6") instanceof PDFCheckBox);
+});
+
+await test("notice : plus aucun renvoi a un espace non defini", () => {
+  for (const l of ["fr", "en", "de"] as const) assert.ok(!/cet espace|this area|dieses Raums/.test(TEXTES[l].notice.s4Suite), l);
 });
 
 console.log(`\n${ok} OK, ${ko} echec(s)`);

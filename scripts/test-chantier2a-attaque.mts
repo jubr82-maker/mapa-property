@@ -68,6 +68,17 @@ await test("aucun client Supabase du navigateur ni cle publique dans la conformi
   }
 });
 
+await test("blocage applique : le statut signe passe seulement par l'action qui verifie la regle de blocage", () => {
+  const src = lire("app/admin/conformite/actions.ts");
+  const corps = src.slice(src.indexOf("export async function changerStatutAffaireAction"));
+  const i = (x: string) => corps.indexOf(x);
+  assert.ok(i("requireAdmin()") > 0 && i("requireAdmin()") < i("supabaseService()"));
+  assert.ok(i("blocageAffaire(") > 0 && i("blocageAffaire(") < i('.update({ statut'));
+  assert.ok(/if \(raisons\.length\) return/.test(corps));
+  const ecrivains = [...walk("app"), ...walk("lib")].filter((f) => /from\(["']crm_affaires["']\)\s*\.update\(/.test(lire(f)));
+  assert.deepEqual(ecrivains, ["app/admin/conformite/actions.ts"]);
+});
+
 // Fausse base : lignes en memoire, journal capture.
 const base = (reglages: { responsable_email: string | null; suppleant_email: string | null }) => {
   const journal: Record<string, unknown>[] = [];

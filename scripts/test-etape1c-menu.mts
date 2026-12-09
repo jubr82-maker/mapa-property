@@ -213,10 +213,9 @@ await test("framer-motion deja installe, licence MIT ; aucune nouvelle dependanc
   const b = JSON.parse(read("package.json"));
   // Chantier 2A (dec. 2026) : docx et exceljs installes par Julien lui-meme
   // (commit 4b9841e), seules dependances ajoutees depuis.
-  const { docx: _docx, exceljs: _exceljs, ...depsApres } = b.dependencies ?? {};
-  const { docx: _d0, exceljs: _e0, ...depsAvant } = a.dependencies ?? {};
-  assert.deepEqual([depsApres, b.devDependencies], [depsAvant, a.devDependencies]);
-  assert.match(String(_docx ?? ""), /9\.5\.1/);
+  const sans = (d: Record<string, string> = {}) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== "docx" && k !== "exceljs"));
+  assert.deepEqual([sans(b.dependencies), b.devDependencies], [sans(a.dependencies), a.devDependencies]);
+  assert.match(String(b.dependencies?.docx ?? ""), /9\.5\.1/);
 });
 
 console.log(`\n${ok} reussis, ${ko} echoues`);

@@ -53,7 +53,7 @@ export const FR = {
     s2: "2. Le bien et l'opération",
     bien: { adresse: "Adresse du bien", prix: "Prix ou loyer mensuel (€)", date: "Date prévue", notaire: "Notaire (si connu)" },
     usage: "Usage prévu du bien :",
-    usages: { principale: "Résidence principale", secondaire: "Résidence secondaire", locatif: "Investissement locatif", professionnel: "Usage professionnel" },
+    usages: { residence: "Résidence (principale ou secondaire)", investissement: "Investissement locatif", autre: "Usage professionnel ou autre" },
     s3: "3. Si vous achetez : le financement",
     s3Intro: "Concerne aussi la location pour un loyer de 10 000 € par mois ou plus. Cochez chaque source, indiquez son montant et joignez le justificatif.",
     sources: [
@@ -121,8 +121,8 @@ export const FR = {
     s3: "3. Les bénéficiaires effectifs : qui possède et contrôle la société",
     s3Intro:
       "Indiquez chaque personne physique qui détient, directement ou par d'autres sociétés, plus de 25 % du capital ou des droits de vote, ou qui contrôle la société d'une autre manière. Joignez sa pièce d'identité.",
-    beneficiaires: { nom: "Nom et prénom", naissance: "Date de naissance", nationalite: "Nationalité et pays de résidence", pourcentage: "Pourcentage (%)", controle: "Type de contrôle" },
-    typesControle: "Type de contrôle : capital, droits de vote, ou autre forme de contrôle (à préciser).",
+    beneficiaires: { nom: "Nom et prénom", naissance: "Date de naissance", nationalite: "Nationalité et pays de résidence", pourcentage: "Pourcentage (%)", controle: "Type de contrôle", controleCapital: "Capital", controleVotes: "Droits de vote", controleAutre: "Autre contrôle" },
+    typesControle: "Type de contrôle : cochez capital, droits de vote, ou autre forme de contrôle (à préciser en annexe).",
     detenue: "La société est-elle détenue par d'autres sociétés ?",
     detenueOui: "Oui : joignez un organigramme signé et daté, jusqu'aux personnes physiques",
     fiducie: "Une fiducie, un trust ou une fondation intervient-il dans la structure ?",
@@ -245,7 +245,7 @@ export const FR = {
       "Uniquement ce qui est nécessaire, et seulement : l'équipe habilitée de MAPA Property, le notaire, les banques et les professionnels nécessaires à l'opération, ainsi que les autorités prévues par la loi, notamment la Cellule de renseignement financier et l'Administration de l'enregistrement, des domaines et de la TVA.",
     hebergement: "[PHRASE SUR L'HÉBERGEMENT À VALIDER APRÈS LE CHOIX DE L'HÉBERGEUR]",
     s4Suite:
-      "Seule exception : si votre projet porte sur un bien situé hors de cet espace, votre dossier peut être transmis à l'agence partenaire habilitée du pays concerné. Ce transfert est alors protégé par une décision de la Commission européenne reconnaissant le pays comme sûr (c'est le cas de la Suisse) ou, à défaut, par des clauses contractuelles types de la Commission européenne. Vous pouvez en obtenir une copie sur simple demande.",
+      "Seule exception : si votre projet porte sur un bien situé à l'étranger, votre dossier peut être transmis à l'agence partenaire habilitée du pays concerné. Ce transfert est alors protégé par une décision de la Commission européenne reconnaissant le pays comme sûr (c'est le cas de la Suisse) ou, à défaut, par des clauses contractuelles types de la Commission européenne. Vous pouvez en obtenir une copie sur simple demande.",
     s5: "5. Combien de temps les gardons-nous ?",
     s5Texte:
       "Les données liées à la lutte contre le blanchiment sont conservées cinq ans après la fin de notre relation ou de l'opération, comme la loi l'impose, puis supprimées ou rendues anonymes, sauf prolongation prévue par la loi. Les autres données sont conservées le temps des délais contractuels, comptables et fiscaux applicables.",

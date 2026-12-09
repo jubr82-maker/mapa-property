@@ -51,7 +51,7 @@ export const DE: Textes = {
     s2: "2. Die Immobilie und das Geschäft",
     bien: { adresse: "Anschrift der Immobilie", prix: "Preis oder Monatsmiete (€)", date: "Geplantes Datum", notaire: "Notar (falls bekannt)" },
     usage: "Vorgesehene Nutzung der Immobilie:",
-    usages: { principale: "Hauptwohnsitz", secondaire: "Zweitwohnsitz", locatif: "Vermietung als Kapitalanlage", professionnel: "Berufliche Nutzung" },
+    usages: { residence: "Wohnsitz (Haupt- oder Zweitwohnsitz)", investissement: "Vermietung als Kapitalanlage", autre: "Berufliche oder sonstige Nutzung" },
     s3: "3. Wenn Sie kaufen: die Finanzierung",
     s3Intro: "Gilt auch für eine Miete ab 10 000 € pro Monat. Kreuzen Sie jede Quelle an, geben Sie den Betrag an und fügen Sie den Nachweis bei.",
     sources: [
@@ -119,8 +119,8 @@ export const DE: Textes = {
     s3: "3. Die wirtschaftlichen Eigentümer: wer die Gesellschaft besitzt und kontrolliert",
     s3Intro:
       "Geben Sie jede natürliche Person an, die direkt oder über andere Gesellschaften mehr als 25 % des Kapitals oder der Stimmrechte hält oder die Gesellschaft auf andere Weise kontrolliert. Fügen Sie ihren Ausweis bei.",
-    beneficiaires: { nom: "Name und Vorname", naissance: "Geburtsdatum", nationalite: "Staatsangehörigkeit und Wohnsitzland", pourcentage: "Anteil (%)", controle: "Art der Kontrolle" },
-    typesControle: "Art der Kontrolle: Kapital, Stimmrechte oder andere Form der Kontrolle (bitte angeben).",
+    beneficiaires: { nom: "Name und Vorname", naissance: "Geburtsdatum", nationalite: "Staatsangehörigkeit und Wohnsitzland", pourcentage: "Anteil (%)", controle: "Art der Kontrolle", controleCapital: "Kapital", controleVotes: "Stimmrechte", controleAutre: "Andere Kontrolle" },
+    typesControle: "Art der Kontrolle: Kapital, Stimmrechte oder andere Form der Kontrolle ankreuzen (in einer Anlage erläutern).",
     detenue: "Wird die Gesellschaft von anderen Gesellschaften gehalten?",
     detenueOui: "Ja: fügen Sie ein unterschriebenes und datiertes Organigramm bis zu den natürlichen Personen bei",
     fiducie: "Ist eine Fiducie, ein Trust oder eine Stiftung Teil der Struktur?",
@@ -243,7 +243,7 @@ export const DE: Textes = {
       "Nur das Nötige und nur: das befugte Team von MAPA Property, der Notar, die für das Geschäft nötigen Banken und Fachleute sowie die gesetzlich vorgesehenen Behörden, insbesondere die Zentralstelle für Verdachtsmeldungen und die Registrierungs-, Domänen- und Mehrwertsteuerverwaltung.",
     hebergement: "[PHRASE SUR L'HÉBERGEMENT À VALIDER APRÈS LE CHOIX DE L'HÉBERGEUR]",
     s4Suite:
-      "Einzige Ausnahme: Betrifft Ihr Projekt eine Immobilie außerhalb dieses Raums, kann Ihre Akte an die befugte Partneragentur des betreffenden Landes übermittelt werden. Diese Übermittlung ist dann durch einen Beschluss der Europäischen Kommission geschützt, der das Land als sicher anerkennt (wie bei der Schweiz), oder andernfalls durch Standardvertragsklauseln der Europäischen Kommission. Eine Kopie erhalten Sie auf Anfrage.",
+      "Einzige Ausnahme: Betrifft Ihr Projekt eine Immobilie im Ausland, kann Ihre Akte an die befugte Partneragentur des betreffenden Landes übermittelt werden. Diese Übermittlung ist dann durch einen Beschluss der Europäischen Kommission geschützt, der das Land als sicher anerkennt (wie bei der Schweiz), oder andernfalls durch Standardvertragsklauseln der Europäischen Kommission. Eine Kopie erhalten Sie auf Anfrage.",
     s5: "5. Wie lange bewahren wir sie auf?",
     s5Texte:
       "Daten zur Bekämpfung der Geldwäsche werden, wie gesetzlich vorgeschrieben, fünf Jahre nach Ende unserer Beziehung oder des Geschäfts aufbewahrt und dann gelöscht oder anonymisiert, sofern das Gesetz keine Verlängerung vorsieht. Andere Daten werden für die geltenden vertraglichen, buchhalterischen und steuerlichen Fristen aufbewahrt.",

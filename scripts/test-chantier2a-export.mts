@@ -6,7 +6,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import JSZip from "jszip";
 import { evaluerTripleAcces } from "../lib/conformite/acces";
-import { construireClasseur, FEUILLES, feuillesPour, nomFichierExport } from "../lib/conformite/export-aed";
+import { construireClasseur, FEUILLES, nomFichierExport } from "../lib/conformite/export-aed";
 
 let ok = 0;
 let ko = 0;
@@ -23,12 +23,13 @@ const test = async (name: string, fn: () => Promise<void> | void) => {
 
 const ID = "0f1e2d3c-4b5a-4968-8776-655443322110";
 const donnees = {
-  dossiers: [{ reference: "KYC-2026-0001", cree_le: "2026-12-01T09:00:00Z", niveau_risque: "eleve", justification_risque: "Fonction publique declaree", decision: "sous_conditions", valide_par: "responsable", valide_le: "2026-12-02T09:00:00Z", prochaine_revue: "2027-06-02", crm_parties: { role: "acquereur", crm_affaires: { reference: "A-2026-0007" }, crm_contacts: { reference: "C-2026-0001" } } }],
+  beneficiaires: [{ pourcentage: 60, type_controle: "capital", identite_verifiee: true, conforme_rbe: true, rbe_extrait_depose: true, rbe_date: "2026-11-02", societe: { reference: "C-2026-0009" }, personne: { reference: "C-2026-0010" } }],
+  vigilance: [{ reference: "KYC-2026-0001", niveau_risque: "eleve", vr_origine_patrimoine: true, vr_accord_gerant: true, vr_accord_gerant_le: "2026-12-02", crm_parties: { crm_affaires: { reference: "A-2026-0007" } } }],
+  dossiers: [{ reference: "KYC-2026-0001", fin_relation: "2026-12-20", fin_conservation: "2031-12-20", cree_le: "2026-12-01T09:00:00Z", niveau_risque: "eleve", justification_risque: "Fonction publique declaree", decision: "sous_conditions", valide_par: "responsable", valide_le: "2026-12-02T09:00:00Z", prochaine_revue: "2027-06-02", crm_parties: { role: "acquereur", crm_affaires: { reference: "A-2026-0007" }, crm_contacts: { reference: "C-2026-0001" } } }],
   filtrages: [{ fait_le: "2026-12-01T10:00:00Z", source: "sanctions_ue", version_liste: "2026-11-30T12:00:00", resultat: "aucune_correspondance", meilleur_score: 0.41, preuve_chemin: null, kyc_dossiers: { reference: "KYC-2026-0001" }, crm_contacts: { reference: "C-2026-0001" } }],
-  alertes: [{ reference: "AL-2026-001", signale_le: "2026-12-03T09:00:00Z", decision: "en_analyse", statut: "ouverte", kyc_dossiers: { reference: "KYC-2026-0001" } }],
+  alertes: [{ reference: "AL-2026-001" }],
   formations: [{ date_formation: "2026-10-01", personne: "Equipe", type_formation: "initiale", theme: "Obligations de vigilance", duree_heures: 3, formateur: null, attestation_chemin: "x" }],
   veille: [{ date_veille: "2026-11-15", source: "Journal officiel", texte_reference: "Texte fictif", resume: "f1:secret", faite_le: null }],
-  conservation: [{ reference: "KYC-2026-0001", fin_relation: "2026-12-20", fin_conservation: "2031-12-20", crm_parties: [{ crm_affaires: { reference: "A-2026-0007" } }] }],
 };
 
 const ouvrir = async (b: Buffer) => {
@@ -41,29 +42,23 @@ const ouvrir = async (b: Buffer) => {
   return { noms, core, partages, feuilles: feuilles.join("\n") };
 };
 
-await test("dix onglets pour un responsable, un par registre, alertes comprises", async () => {
-  const f = await ouvrir(await construireClasseur({ donnees, exportId: ID, date: new Date("2026-12-09T10:00:00Z"), responsable: true }));
+await test("les dix onglets du fichier 09, dans l'ordre, sans registre des alertes", async () => {
+  const f = await ouvrir(await construireClasseur({ donnees, exportId: ID, date: new Date("2026-12-09T10:00:00Z") }));
+  assert.deepEqual(f.noms, ["Dossiers", "Bénéficiaires effectifs", "Filtrage", "Vigilance renforcée", "Demandes des autorités", "Formations", "Contrôles internes", "Incidents données", "Reprise depuis 2024", "Veille réglementaire"]);
   assert.deepEqual(f.noms, FEUILLES.map((x) => x.nom));
-  assert.equal(f.noms.length, 10);
-  assert.ok(f.noms.includes("Alertes"));
-});
-
-await test("sans le role de responsable : pas d'onglet des alertes", async () => {
-  const f = await ouvrir(await construireClasseur({ donnees, exportId: ID, date: new Date(), responsable: false }));
-  assert.ok(!f.noms.includes("Alertes"));
   assert.ok(!f.partages.includes("AL-2026-001"));
-  assert.deepEqual(feuillesPour(false).map((x) => x.cle).includes("alertes"), false);
+  for (const s of ["C-2026-0010", "Plus de 25 % du capital", "Origine du patrimoine établie", "Fin de conservation (fin de relation + 5 ans)"]) assert.ok(f.partages.includes(s), s);
 });
 
 await test("identifiant unique dans les proprietes du fichier, jamais visible dans les onglets", async () => {
-  const f = await ouvrir(await construireClasseur({ donnees, exportId: ID, date: new Date(), responsable: true }));
+  const f = await ouvrir(await construireClasseur({ donnees, exportId: ID, date: new Date() }));
   assert.ok(f.core.includes(`export-${ID}`));
   assert.ok(!f.partages.includes(ID) && !f.feuilles.includes(ID));
   assert.ok(!/headerFooter|<oddHeader|<oddFooter/.test(f.feuilles), "aucun filigrane ni en-tete visible");
 });
 
 await test("references seulement, libelles des listes fermees, aucune valeur chiffree", async () => {
-  const f = await ouvrir(await construireClasseur({ donnees, exportId: ID, date: new Date(), responsable: true }));
+  const f = await ouvrir(await construireClasseur({ donnees, exportId: ID, date: new Date() }));
   for (const s of ["KYC-2026-0001", "A-2026-0007", "C-2026-0001", "Élevé", "Accepter sous conditions", "Aucune correspondance", "Sanctions de l'Union européenne", "2026-11-30T12:00:00", "Responsable du contrôle"]) {
     assert.ok(f.partages.includes(s.replace(/'/g, "&apos;")) || f.partages.includes(s), s);
   }
