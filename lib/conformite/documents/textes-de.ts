@@ -1,6 +1,7 @@
 // Chantier 2A (dec. 2026) : traduction allemande des documents client.
 // TRADUCTION A VALIDER par Julien : tant que conformite_reglages.
 // traduction_de_validee est faux, aucun document allemand n'est envoye.
+import { REFERENT_DONNEES } from "@/lib/legal/ligne-legale";
 import type { Textes } from "@/lib/conformite/documents/textes-fr";
 
 export const DE: Textes = {
@@ -223,7 +224,7 @@ export const DE: Textes = {
     responsable: [
       ["Verantwortlicher", "MAPA Synergy Sàrl, Betreiberin der Marke MAPA Property"],
       ["Anschrift", "26, rue du Commerce, L-3450 Dudelange, Luxemburg"],
-      ["Ansprechpartner Datenschutz", "Frédéric Mannis, Geschäftsführer"],
+      ["Ansprechpartner Datenschutz", REFERENT_DONNEES.de],
       ["Für alle Anfragen", "admin@mapagroup.org"],
     ],
     s2: "2. Warum verwenden wir Ihre Daten?",

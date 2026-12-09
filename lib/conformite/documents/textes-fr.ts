@@ -4,6 +4,8 @@
 // exactement la meme forme ; elles sont A VALIDER par Julien et bloquees
 // pour l'envoi tant qu'elles ne le sont pas (conformite_reglages).
 
+import { REFERENT_DONNEES } from "@/lib/legal/ligne-legale";
+
 export const FR = {
   commun: {
     roles: { vendeur: "Vendeur", acquereur: "Acquéreur", bailleur: "Bailleur", locataire: "Locataire" },
@@ -224,7 +226,7 @@ export const FR = {
     responsable: [
       ["Responsable", "MAPA Synergy Sàrl, qui exploite la marque MAPA Property"],
       ["Adresse", "26, rue du Commerce, L-3450 Dudelange, Luxembourg"],
-      ["Référent données", "Frédéric Mannis, gérant"],
+      ["Référent données", REFERENT_DONNEES.fr],
       ["Pour toute demande", "admin@mapagroup.org"],
     ],
     s2: "2. Pourquoi utilisons-nous vos données ?",

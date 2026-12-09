@@ -1,0 +1,51 @@
+"use server";
+
+// Chantier 2A (dec. 2026) : actions serveur de la conformite, SANS ecran
+// (les ecrans viendront au chantier 2B, apres validation du design).
+// Admin seulement (liste autorisee + session aal2), verifie en premier.
+import { requireAdmin } from "@/lib/admin/require-admin";
+import { chargerAffaire } from "@/lib/conformite/donnees";
+import { chargerReglagesTraduction, genererDocumentsClient, type LangueDoc } from "@/lib/conformite/documents/generer";
+import { journaliser } from "@/lib/conformite/journal";
+import { estDans, LANGUES } from "@/lib/conformite/listes";
+import { envoyerDocumentsAJulien } from "@/lib/conformite/mail";
+import { supabaseService } from "@/lib/supabase-service";
+
+/** Codes de refus : l'ecran (chantier 2B) les traduit avec next-intl. */
+export type RaisonRefusEnvoi =
+  | "interdit"
+  | "saisie"
+  | "introuvable"
+  | "partie_introuvable"
+  | "traduction_non_validee"
+  | "journal"
+  | "destinataire_refuse"
+  | "envoi_echoue";
+export type ResultatEnvoiDocuments = { ok: true; documents: string[] } | { ok: false; raison: RaisonRefusEnvoi };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Prepare les documents d'une partie (questionnaire, pieces, notice) et les
+ * envoie a Julien, qui les transmet lui-meme au client. Jamais au client.
+ */
+export async function envoyerDocumentsClientAction(input: { affaireId: string; partieId: string; langue?: string }): Promise<ResultatEnvoiDocuments> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  if (!input || !UUID.test(String(input.affaireId)) || !UUID.test(String(input.partieId))) return { ok: false, raison: "saisie" };
+  const langue: LangueDoc | undefined = input.langue === undefined ? undefined : estDans(LANGUES, input.langue) ? input.langue : "fr";
+  const qui = admin.user.email ?? "inconnu";
+  const svc = supabaseService();
+
+  const a = await chargerAffaire(svc, input.affaireId);
+  if (!a.ok) return { ok: false, raison: "introuvable" };
+  const tracee = await journaliser(svc, { qui, objet: "envoi_documents", action: "envoi", cible_reference: a.valeur.affaire.reference, cible_id: input.partieId });
+  if (!tracee) return { ok: false, raison: "journal" };
+
+  const docs = await genererDocumentsClient(a.valeur, input.partieId, { langue, reglages: await chargerReglagesTraduction(svc) });
+  if (!docs.ok) return { ok: false, raison: docs.erreur };
+
+  const r = await envoyerDocumentsAJulien(svc, { affaire: a.valeur, partieId: input.partieId, langue: docs.langue, fichiers: docs.fichiers, envoyePar: qui });
+  if (!r.ok) return { ok: false, raison: r.erreur === "destinataire_refuse" || r.erreur === "partie_introuvable" ? r.erreur : "envoi_echoue" };
+  return { ok: true, documents: docs.fichiers.map((f) => f.nom) };
+}

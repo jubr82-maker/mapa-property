@@ -576,7 +576,12 @@ section = "L. Regles d'acces et purge";
   check("aucun client Supabase dans le navigateur", browserClientUsers.length === 0, browserClientUsers.join(", "));
   // Stockage : le code n'ecrit que dans property-images et documents, en session admin.
   const storageWriters = codeFiles.filter((f) => /storage\s*\.from\([^)]*\)\s*\.(upload|remove|update|move|copy)\(/.test(read(f)));
-  check("stockage : ecritures seulement dans l'admin", storageWriters.length > 0 && storageWriters.every((f) => f.startsWith("app/admin/")), storageWriters.join(", "));
+  // Chantier 2A : la preuve PPE (PDF chiffre) est deposee par lib/conformite/ppe.ts,
+  // appele seulement cote serveur apres la verification admin, dans le
+  // seau prive "conformite".
+  const STOCKAGE_CONFORMITE = ["lib/conformite/ppe.ts"];
+  check("stockage : ecritures seulement dans l'admin", storageWriters.length > 0 && storageWriters.every((f) => f.startsWith("app/admin/") || STOCKAGE_CONFORMITE.includes(f)), storageWriters.join(", "));
+  check("stockage conformite : seau prive uniquement, jamais de lien public", STOCKAGE_CONFORMITE.every((f) => !/getPublicUrl|createSignedUrl/.test(read(f)) && /BUCKET_CONFORMITE/.test(read(f))));
   check("offmarket-photos : aucune ecriture dans le code", !codeFiles.some((f) => /storage\s*\.from\(["']offmarket-photos["']\)/.test(read(f))));
 
   // Variables revoquees : plus aucune lecture.

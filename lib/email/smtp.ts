@@ -145,6 +145,8 @@ export interface SendMailArgs {
   locale?: string;
   /** HTML deja mis en page ; sinon construit depuis le texte (lib/email/layout.ts). */
   html?: string;
+  /** Pieces jointes (chantier 2A : documents client envoyes a Julien seulement). */
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
 }
 
 /**
@@ -185,6 +187,7 @@ export type EmailKind =
   | "claude_reminder"
   | "claude_overuse"
   | "test"
+  | "documents_client"
   | "other";
 
 export interface SendMailResult {
@@ -206,6 +209,7 @@ async function attemptSend(
       subject: stripHeaderBreaks(args.subject),
       text: args.text,
       ...(args.html ? { html: args.html } : {}),
+      ...(args.attachments?.length ? { attachments: args.attachments } : {}),
     });
     return { ok: true };
   } catch (e) {

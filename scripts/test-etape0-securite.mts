@@ -69,9 +69,9 @@ await test("chiffrement : cle absente ou invalide refusee sans citer la cle", ()
   }
   assert.ok(Buffer.isBuffer(fieldKey(randomBytes(32).toString("base64"))));
 });
-await test("chiffrement : utilise par un seul module, les leads (etape 1)", () => {
-  const users = walk("app").concat(walk("lib")).filter((f) => f !== "lib/security/field-crypto.ts" && /from "[^"]*field-crypto"/.test(read(f)));
-  assert.deepEqual(users, ["lib/security/lead-crypto.ts"]);
+await test("chiffrement : utilise par les leads (etape 1) et la conformite (chantier 2A) seulement", () => {
+  const users = walk("app").concat(walk("lib")).filter((f) => f !== "lib/security/field-crypto.ts" && /from "[^"]*field-crypto"/.test(read(f))).sort();
+  assert.deepEqual(users, ["lib/conformite/chiffrement.ts", "lib/conformite/fichiers.ts", "lib/security/lead-crypto.ts"]);
 });
 await test("erreurs : seulement le code et le type, jamais le message", () => {
   const e = Object.assign(new Error('Key (email)=(fictif@test.invalid) already exists'), { code: "23505" });

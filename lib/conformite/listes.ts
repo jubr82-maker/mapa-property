@@ -360,8 +360,8 @@ export type ActionJournal = (typeof ACTIONS_JOURNAL)[number]["code"];
 
 /** Qui a valide un dossier : le responsable du controle ou son suppleant. */
 export const VALIDATEURS = liste([
-  { code: "responsable", libelle: "Responsable du contrôle (Frédéric Mannis)" },
-  { code: "suppleant", libelle: "Suppléant (Julien Brebion)" },
+  { code: "responsable", libelle: "Responsable du contrôle" },
+  { code: "suppleant", libelle: "Suppléant" },
 ]);
 export type Validateur = (typeof VALIDATEURS)[number]["code"];
 
