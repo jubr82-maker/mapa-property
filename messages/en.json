@@ -2070,7 +2070,14 @@
     "regen_confirm_all": "Replace the titles and descriptions of all three languages with the template text?",
     "part_status": "2. Status, banner and label",
     "hint_part_status": "Visibility on the site, availability date of a rental, banner on the photo and sales label. The card preview below follows each choice live.",
-    "hint_badge_exclusive": "Size and position only apply when a label is chosen. With an exclusive mandate, the \"Exclusivity\" label replaces the chosen one. With a banner, no label is shown."
+    "hint_badge_exclusive": "Size and position only apply when a label is chosen. With an exclusive mandate, the \"Exclusivity\" label replaces the chosen one. With a banner, no label is shown.",
+    "filter_to_complete": "To complete",
+    "to_complete_hint": "Published properties missing a photo, a price (without \"price on request\") or a property type from the current list.",
+    "empty_to_complete": "No published property to complete.",
+    "gaps_label": "To complete: {list}",
+    "gap_no_photo": "no photo",
+    "gap_no_price": "no price and \"price on request\" not ticked",
+    "gap_type_unclassified": "property type outside the current list (unclassified current type)"
   },
   "property_gone": {
     "title": "This property is no longer available",
@@ -2296,7 +2303,12 @@
     "err_lang": "Choose the review language: French, English or German.",
     "err_text": "Enter the review text (5000 characters at most).",
     "err_network": "The server did not respond: check the internet connection, then retry.",
-    "saved": "Review saved."
+    "saved": "Review saved.",
+    "mark_reviewed": "Mark as reviewed",
+    "mark_all_reviewed": "Mark all as reviewed",
+    "to_review_count": "{count, plural, one {# review to check} other {# reviews to check}}",
+    "reviewed_unavailable": "Review tracking is not enabled in the database yet (SQL file 48 to run).",
+    "reviewed_failed": "The review could not be marked as reviewed. Please try again."
   },
   "admin_blog": {
     "eyebrow": "MAPA Console",

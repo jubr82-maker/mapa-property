@@ -20,24 +20,50 @@
 //   security_journal admin_alerts : key 'consultation:%' et
 //                    acknowledged_at vide
 //
-// Sans notion fiable en base : pas de pastille (Avis, Liste d'attente,
-// ARCOVA, Sante, Tableau de bord, Biens ; detail au bilan de l'etape 1C).
-// Table absente ou erreur : 0, aucun message a l'ecran.
+// Etape 1D (dec. 2026) :
+//   properties       biens publies (is_published) avec au moins un manque :
+//                    aucune photo, aucun prix sans « prix sur demande »,
+//                    type hors de la liste (lib/admin/property-gaps.ts ;
+//                    memes biens que le filtre « A completer » de la page)
+//   reviews          reviews : reviewed_at vide (avis jamais relu)
+//   waitlist         leads : type = 'waitlist' et seen_at vide
+//                    (inscription jamais vue)
+//   arcova           arcova_waitlist : seen_at vide
+// Colonnes reviewed_at et seen_at : SQL 48 ; avant lui, pas de pastille.
+//
+// Sans notion fiable en base : pas de pastille (Sante, Tableau de bord ;
+// detail au bilan de l'etape 1C).
+// Table ou colonne absente, ou erreur : 0, aucun message a l'ecran.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseService } from "@/lib/supabase-service";
 import { isFilteredListOfMain, isMissingRelation } from "@/lib/pilotage/controle-core";
 import { loadConnectionAlerts } from "@/lib/admin/connections";
+import { isMissingColumn } from "@/lib/admin/seen-marks";
+import { isPropertyToComplete, PROPERTY_GAP_COLUMNS, type PropertyGapInput } from "@/lib/admin/property-gaps";
 
 export type PendingCounts = Record<string, number>;
 
 /** Cles du menu (admin-nav.ts) qui peuvent porter une pastille. */
-export const PENDING_KEYS = ["leads", "estimations", "offmarket", "mandats", "elena_questions", "google_control", "connections", "security_journal"] as const;
+export const PENDING_KEYS = [
+  "properties",
+  "leads",
+  "estimations",
+  "offmarket",
+  "mandats",
+  "waitlist",
+  "arcova",
+  "reviews",
+  "elena_questions",
+  "google_control",
+  "connections",
+  "security_journal",
+] as const;
 
 type Count = { count: number | null; error: { code?: string } | null };
 
 function settle(name: string, r: Count): number {
   if (r.error) {
-    if (!isMissingRelation(r.error.code)) console.error("[pending-counts]", name, { code: r.error.code });
+    if (!isMissingRelation(r.error.code) && !isMissingColumn(r.error.code)) console.error("[pending-counts]", name, { code: r.error.code });
     return 0;
   }
   return Math.max(0, r.count ?? 0);
@@ -73,23 +99,38 @@ export async function googleToFix(svc: SupabaseClient): Promise<number> {
   return Math.max(0, (all.count ?? 0) - filtered);
 }
 
+/** Biens publies a completer (meme calcul que le filtre « A completer » de la page Biens). */
+export async function propertiesToComplete(svc: SupabaseClient): Promise<number> {
+  const { data, error } = await svc.from("properties").select(`id,${PROPERTY_GAP_COLUMNS}`).eq("is_published", true).limit(5000);
+  if (error) return settle("properties", { count: 0, error });
+  return ((data ?? []) as unknown as PropertyGapInput[]).filter((r) => isPropertyToComplete({ ...r, is_published: true })).length;
+}
+
 export async function loadPendingCounts(svc: SupabaseClient = supabaseService()): Promise<PendingCounts> {
   const head = (table: string) => svc.from(table).select("*", { count: "exact", head: true });
-  const [leads, estimations, offmarket, mandats, elena, google, connections, journal] = await Promise.all([
+  const [properties, leads, estimations, offmarket, mandats, waitlist, arcova, reviews, elena, google, connections, journal] = await Promise.all([
+    safe("properties", () => propertiesToComplete(svc)),
     safe("leads", async () => settle("leads", await head("leads").or(NEW_OR_EMPTY))),
     safe("estimations", async () => settle("estimation_requests", await head("estimation_requests").eq("status", "new"))),
     safe("offmarket", async () => settle("offmarket_requests", await head("offmarket_requests").eq("status", "pending"))),
     safe("mandats", async () => settle("mandats", await head("mandats").or(NEW_OR_EMPTY))),
+    safe("waitlist", async () => settle("leads.waitlist", await head("leads").eq("type", "waitlist").is("seen_at", null))),
+    safe("arcova", async () => settle("arcova_waitlist", await head("arcova_waitlist").is("seen_at", null))),
+    safe("reviews", async () => settle("reviews", await head("reviews").is("reviewed_at", null))),
     safe("elena", async () => settle("elena_unanswered", await head("elena_unanswered").is("handled_at", null))),
     safe("google", () => googleToFix(svc)),
     safe("connections", async () => (await loadConnectionAlerts()).length),
     safe("journal", async () => settle("admin_alerts", await head("admin_alerts").like("key", "consultation:%").is("acknowledged_at", null))),
   ]);
   return {
+    properties,
     leads,
     estimations,
     offmarket,
     mandats,
+    waitlist,
+    arcova,
+    reviews,
     elena_questions: elena,
     google_control: google,
     connections,

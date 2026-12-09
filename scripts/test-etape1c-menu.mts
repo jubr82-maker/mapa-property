@@ -124,7 +124,10 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
     },
   } as never;
   const c = await pending.loadPendingCounts(svc);
-  assert.deepEqual(c, { leads: 120, estimations: 2, offmarket: 2, mandats: 2, elena_questions: 2, google_control: 1, connections: 0, security_journal: 2 });
+  // Etape 1D : biens a completer, liste d'attente, ARCOVA et avis ajoutes
+  // (definitions verifiees par scripts/test-etape1d-pastilles.mts ; ici le faux
+  // client renvoie 120 pour toute lecture de la table leads).
+  assert.deepEqual(c, { properties: 0, leads: 120, estimations: 2, offmarket: 2, mandats: 2, waitlist: 120, arcova: 2, reviews: 2, elena_questions: 2, google_control: 1, connections: 0, security_journal: 2 });
   const has = (s: string) => assert.ok(seen.includes(s), `${s}\n  vu : ${seen.join("\n        ")}`);
   const head = 'select("*",{"count":"exact","head":true})';
   has(`leads.${head}.or("workflow_status.is.null,workflow_status.eq.new")`);
@@ -135,7 +138,7 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
   has(`admin_alerts.${head}.like("key","consultation:%").is("acknowledged_at",null)`);
   has(`controle_results.${head}.in("run_id",[7,8]).eq("category","a_corriger")`);
   has('controle_results.select("url,check_key,gc:details->>googleCanonical").in("run_id",[7,8]).eq("category","a_corriger").eq("check_key","g_canonical_other").limit(5000)');
-  assert.ok(!seen.some((s) => /reviews|arcova_waitlist|"type","waitlist"|property_images|properties\./.test(s)), "pas de pastille sans notion fiable");
+  assert.ok(!seen.some((s) => /sante|health|dashboard/.test(s)), "pas de pastille sans notion fiable (Sante, Tableau de bord)");
 });
 await test("pastilles : table absente ou erreur = 0, aucun plantage", async () => {
   const svc = {

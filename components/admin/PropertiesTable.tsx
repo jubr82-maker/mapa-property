@@ -36,6 +36,8 @@ type Row = {
   is_featured: boolean;
   /** "Archive le ..." (lib/datetime.ts, Europe/Luxembourg), onglet Archives. */
   archived_label?: string | null;
+  /** Etape 1D, filtre « A completer » : manques ecrits en clair (cote serveur). */
+  gaps_label?: string | null;
 };
 
 /** Libelles next-intl (admin_properties), resolus cote serveur. */
@@ -394,6 +396,7 @@ function PropertyRow({
         title={row.title || t("untitled")}
         meta={essentials}
         sub={[row.slug, row.city].filter(Boolean).join(" · ")}
+        note={row.gaps_label}
         controls={
           mode === "active" ? (
             <>
@@ -428,6 +431,11 @@ function PropertyRow({
         <p className="text-xs text-[#3D4F63]/60">
           {[row.country, row.city].filter(Boolean).join(" · ")}
         </p>
+        {row.gaps_label && (
+          <p className="mt-1 max-w-xs break-words text-xs font-semibold text-amber-800" data-property-gaps>
+            {row.gaps_label}
+          </p>
+        )}
       </td>
       <td className="px-4 py-3 text-xs uppercase tracking-wide text-[#3D4F63]/80">
         {row.transaction_label}

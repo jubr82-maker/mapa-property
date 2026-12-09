@@ -2070,7 +2070,14 @@
     "regen_confirm_all": "Remplacer les titres et descriptions des trois langues par le texte du modèle ?",
     "part_status": "2. Statut, bandeau et étiquette",
     "hint_part_status": "Visibilité sur le site, date de disponibilité d'une location, bandeau posé sur la photo et étiquette commerciale. L'aperçu de la carte, en dessous, suit chaque choix en direct.",
-    "hint_badge_exclusive": "Taille et position s'appliquent seulement avec une étiquette choisie. Avec un mandat exclusif, l'étiquette « Exclusivité » remplace celle choisie. Avec un bandeau, aucune étiquette n'est affichée."
+    "hint_badge_exclusive": "Taille et position s'appliquent seulement avec une étiquette choisie. Avec un mandat exclusif, l'étiquette « Exclusivité » remplace celle choisie. Avec un bandeau, aucune étiquette n'est affichée.",
+    "filter_to_complete": "À compléter",
+    "to_complete_hint": "Biens publiés auxquels il manque une photo, un prix (sans « prix sur demande ») ou un type de bien de la liste actuelle.",
+    "empty_to_complete": "Aucun bien publié à compléter.",
+    "gaps_label": "À compléter : {list}",
+    "gap_no_photo": "aucune photo",
+    "gap_no_price": "aucun prix et « prix sur demande » non coché",
+    "gap_type_unclassified": "type de bien hors de la liste actuelle (type actuel non classé)"
   },
   "property_gone": {
     "title": "Ce bien n'est plus disponible",
@@ -2296,7 +2303,12 @@
     "err_lang": "Choisissez la langue de l'avis : français, anglais ou allemand.",
     "err_text": "Saisissez le texte de l'avis (5000 caractères au plus).",
     "err_network": "Le serveur n'a pas répondu : vérifiez la connexion internet, puis recommencez.",
-    "saved": "Avis enregistré."
+    "saved": "Avis enregistré.",
+    "mark_reviewed": "Marquer comme relu",
+    "mark_all_reviewed": "Tout marquer comme relu",
+    "to_review_count": "{count, plural, one {# avis à relire} other {# avis à relire}}",
+    "reviewed_unavailable": "Le suivi des avis relus n'est pas encore activé en base (fichier SQL 48 à exécuter).",
+    "reviewed_failed": "L'avis n'a pas pu être marqué comme relu. Réessayez."
   },
   "admin_blog": {
     "eyebrow": "Console MAPA",

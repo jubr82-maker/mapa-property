@@ -6,13 +6,14 @@ import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { PropertiesTable } from "@/components/admin/PropertiesTable";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { isPropertyToComplete, propertyGaps } from "@/lib/admin/property-gaps";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPropertiesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ featured?: string; q?: string; transaction?: string; tab?: string }>;
+  searchParams: Promise<{ featured?: string; q?: string; transaction?: string; tab?: string; todo?: string }>;
 }) {
   // Garde serveur (etape 1) : admin de la liste en double authentification.
   const { supabase } = await requireAdminPage();
@@ -23,22 +24,26 @@ export default async function AdminPropertiesPage({
     tab: raw.tab,
     q: typeof raw.q === "string" ? raw.q.slice(0, 200) : undefined,
     transaction: raw.transaction === "sale" || raw.transaction === "rent" ? raw.transaction : undefined,
+    // Etape 1D : filtre « A completer » (biens publies avec un manque),
+    // memes biens que la pastille du menu (lib/admin/property-gaps.ts).
+    todo: raw.todo === "1",
   };
 
   // Onglets Actifs / Archives (oct. 2026). La colonne archived_at n'existe
   // qu'apres le SQL supabase/manual/20261005_archivage_biens.sql : sans
   // elle, la requete filtree echoue et on retombe sur la liste complete,
   // actions d'archivage desactivees (message explicite).
-  const archivedTab = sp.tab === "archived";
+  const archivedTab = sp.tab === "archived" && !sp.todo;
   const tArchive = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
   const SELECT_BASE =
-    "id,slug,transaction,country,city,title_fr,price,surface,bedrooms,energy,is_published,is_featured,featured_order,property_images(url,sort)";
+    "id,slug,transaction,country,city,title_fr,price,surface,bedrooms,energy,is_published,is_featured,featured_order,property_images(url,sort),property_type,price_on_demand";
   const buildQuery = (withArchive: boolean) => {
     let q = supabase
       .from("properties")
       .select(withArchive ? `${SELECT_BASE},archived_at` : SELECT_BASE)
       .order(withArchive && archivedTab ? "archived_at" : "created_at", { ascending: false })
-      .limit(500);
+      .limit(sp.todo ? 5000 : 500);
+    if (sp.todo) q = q.eq("is_published", true);
     if (withArchive) q = archivedTab ? q.not("archived_at", "is", null) : q.is("archived_at", null);
     if (sp.featured === "1") q = q.eq("is_featured", true);
     if (sp.transaction) q = q.eq("transaction", sp.transaction);
@@ -59,9 +64,11 @@ export default async function AdminPropertiesPage({
     title_fr: string | null; price: number | null; surface: number | null; bedrooms: number | null;
     energy: string | null; is_published: boolean | null; is_featured: boolean | null;
     property_images: unknown; archived_at?: string | null;
+    property_type?: string | null; price_on_demand?: boolean | null;
   };
   const list = (data ?? []) as unknown as ListRow[];
   const filtered = list.filter((p) => {
+    if (sp.todo && !isPropertyToComplete(p)) return false;
     if (!sp.q) return true;
     const needle = sp.q.toLowerCase();
     const hay = `${p.slug ?? ""} ${p.title_fr ?? ""} ${p.city ?? ""}`.toLowerCase();
@@ -92,6 +99,9 @@ export default async function AdminPropertiesPage({
       archived_label: p.archived_at
         ? tArchive("archived_on", { date: formatDateTime(p.archived_at) })
         : null,
+      gaps_label: sp.todo
+        ? tArchive("gaps_label", { list: propertyGaps(p).map((g) => tArchive(`gap_${g}`)).join(", ") })
+        : null,
     };
   });
 
@@ -114,11 +124,11 @@ export default async function AdminPropertiesPage({
             <div className="mt-2"><AdminNotice kind="read_error" reason={(await dbFailure(error, "properties")).message} /></div>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link
             href="/admin/properties"
             className={`rounded-full px-4 py-2 font-mono text-xs uppercase tracking-[0.2em] ${
-              !sp.featured
+              !sp.featured && !sp.todo
                 ? "bg-[#3D4F63] text-[#F5EFE1]"
                 : "border border-[#3D4F63]/20 text-[#3D4F63]"
             }`}
@@ -134,6 +144,17 @@ export default async function AdminPropertiesPage({
             }`}
           >
             {tArchive("filter_featured")}
+          </Link>
+          <Link
+            href="/admin/properties?todo=1"
+            data-filter-to-complete
+            className={`rounded-full px-4 py-2 font-mono text-xs uppercase tracking-[0.2em] ${
+              sp.todo
+                ? "bg-[#3D4F63] text-[#F5EFE1]"
+                : "border border-[#3D4F63]/20 text-[#3D4F63]"
+            }`}
+          >
+            {tArchive("filter_to_complete")}
           </Link>
           <Link
             href="/admin/properties/new"
@@ -166,6 +187,7 @@ export default async function AdminPropertiesPage({
           {tArchive("tab_archived")}
         </Link>
       </nav>
+      {sp.todo && <p className="text-sm text-[#3D4F63]/70">{tArchive("to_complete_hint")}</p>}
       {archivedTab && rows.length === 0 ? (
         <p className="text-sm text-[#3D4F63]/70">{tArchive("empty_archived")}</p>
       ) : (
@@ -190,8 +212,9 @@ export default async function AdminPropertiesPage({
             purgeConfirm: tArchive("purge_confirm"),
             purgeDoneTemplate: tArchive.raw("purge_done") as string,
             errorTemplate: tArchive.raw("error") as string,
-            emptyList:
-              sp.q || sp.transaction || sp.featured === "1"
+            emptyList: sp.todo
+              ? tArchive("empty_to_complete")
+              : sp.q || sp.transaction || sp.featured === "1"
                 ? tArchive("empty_filtered")
                 : tArchive("empty_list"),
           }}

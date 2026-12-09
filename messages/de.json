@@ -2070,7 +2070,14 @@
     "regen_confirm_all": "Titel und Beschreibungen aller drei Sprachen durch den Vorlagentext ersetzen?",
     "part_status": "2. Status, Banner und Etikett",
     "hint_part_status": "Sichtbarkeit auf der Website, Verfügbarkeitsdatum einer Vermietung, Banner auf dem Foto und Verkaufsetikett. Die Kartenvorschau darunter folgt jeder Auswahl sofort.",
-    "hint_badge_exclusive": "Größe und Position gelten nur mit einem gewählten Etikett. Bei einem Alleinauftrag ersetzt das Etikett \"Exklusivität\" das gewählte. Mit Banner wird kein Etikett angezeigt."
+    "hint_badge_exclusive": "Größe und Position gelten nur mit einem gewählten Etikett. Bei einem Alleinauftrag ersetzt das Etikett \"Exklusivität\" das gewählte. Mit Banner wird kein Etikett angezeigt.",
+    "filter_to_complete": "Zu vervollständigen",
+    "to_complete_hint": "Veröffentlichte Objekte ohne Foto, ohne Preis (ohne „Preis auf Anfrage“) oder mit einer Objektart außerhalb der aktuellen Liste.",
+    "empty_to_complete": "Kein veröffentlichtes Objekt zu vervollständigen.",
+    "gaps_label": "Zu vervollständigen: {list}",
+    "gap_no_photo": "kein Foto",
+    "gap_no_price": "kein Preis und „Preis auf Anfrage“ nicht angekreuzt",
+    "gap_type_unclassified": "Objektart außerhalb der aktuellen Liste (nicht eingeordnete aktuelle Art)"
   },
   "property_gone": {
     "title": "Diese Immobilie ist nicht mehr verfügbar",
@@ -2296,7 +2303,12 @@
     "err_lang": "Wählen Sie die Sprache der Bewertung: Französisch, Englisch oder Deutsch.",
     "err_text": "Geben Sie den Text der Bewertung ein (höchstens 5000 Zeichen).",
     "err_network": "Der Server hat nicht geantwortet: Prüfen Sie die Internetverbindung und versuchen Sie es erneut.",
-    "saved": "Bewertung gespeichert."
+    "saved": "Bewertung gespeichert.",
+    "mark_reviewed": "Als gelesen markieren",
+    "mark_all_reviewed": "Alle als gelesen markieren",
+    "to_review_count": "{count, plural, one {# Bewertung zu lesen} other {# Bewertungen zu lesen}}",
+    "reviewed_unavailable": "Die Nachverfolgung gelesener Bewertungen ist in der Datenbank noch nicht aktiviert (SQL-Datei 48 ausführen).",
+    "reviewed_failed": "Die Bewertung konnte nicht als gelesen markiert werden. Bitte erneut versuchen."
   },
   "admin_blog": {
     "eyebrow": "MAPA Konsole",

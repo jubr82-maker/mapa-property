@@ -1,0 +1,252 @@
+// Etape 1D (dec. 2026) : nouvelles pastilles (Biens, Avis, Liste d'attente,
+// ARCOVA), filtre « A completer », avis relus, inscriptions vues. Sans reseau.
+// Lancement : node --import tsx scripts/test-etape1d-pastilles.mts
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = join(import.meta.dirname, "..");
+const read = (p: string) => readFileSync(join(root, p), "utf8");
+const gapsMod = await import("../lib/admin/property-gaps");
+const marks = await import("../lib/admin/seen-marks");
+const pending = await import("../lib/admin/pending-counts");
+const { LISTING_TYPES } = await import("../lib/listing/families");
+
+let pass = 0;
+let fail = 0;
+const test = async (name: string, fn: () => void | Promise<void>) => {
+  try {
+    await fn();
+    pass++;
+    console.log(`PASS ${name}`);
+  } catch (e) {
+    fail++;
+    console.log(`FAIL ${name}\n  ${e instanceof Error ? e.message : e}`);
+  }
+};
+
+/** Faux client Supabase : note chaque requete, reponse choisie par `answer`. */
+function fakeClient(answer: (table: string, parts: string[]) => unknown) {
+  const seen: string[] = [];
+  const client = {
+    from: (t: string) => {
+      const parts: string[] = [t];
+      const q: Record<string, unknown> = {};
+      const chain = (name: string) => (...a: unknown[]) => (parts.push(`${name}(${a.map((x) => JSON.stringify(x)).join(",")})`), q);
+      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "update", "maybeSingle"]) q[m] = chain(m);
+      q.then = (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => {
+        seen.push(parts.join("."));
+        return Promise.resolve(answer(t, parts)).then(res, rej);
+      };
+      return q;
+    },
+  } as never;
+  return { client, seen };
+}
+
+/** Console.error compte pendant fn (aucun message attendu quand la colonne manque). */
+async function errorsDuring(fn: () => Promise<unknown>): Promise<number> {
+  const orig = console.error;
+  let n = 0;
+  console.error = () => void n++;
+  try {
+    await fn();
+  } finally {
+    console.error = orig;
+  }
+  return n;
+}
+
+const TYPE_OK = LISTING_TYPES[0].slug;
+const photo = [{ url: "https://cdn.mapaproperty.lu/a.jpg", sort: 0 }];
+
+await test("biens : manques exacts (photo, prix sans prix sur demande, type hors liste)", () => {
+  const g = gapsMod.propertyGaps;
+  assert.deepEqual(g({ property_type: TYPE_OK, price: 500000, price_on_demand: false, property_images: photo }), []);
+  assert.deepEqual(g({ property_type: TYPE_OK, price: 500000, property_images: [] }), ["no_photo"]);
+  assert.deepEqual(g({ property_type: TYPE_OK, price: 500000, property_images: [{ url: " ", sort: 0 }] }), ["no_photo"], "adresse vide : pas une photo");
+  assert.deepEqual(g({ property_type: TYPE_OK, price: 500000, property_images: [{ url: "https://media.apimo.pro/x.jpg" }] }), [], "photo importee affichee par le site");
+  assert.deepEqual(g({ property_type: TYPE_OK, price: null, price_on_demand: false, property_images: photo }), ["no_price"]);
+  assert.deepEqual(g({ property_type: TYPE_OK, price: 0, price_on_demand: null, property_images: photo }), ["no_price"], "0 : pas de prix affiche");
+  assert.deepEqual(g({ property_type: TYPE_OK, price: null, price_on_demand: true, property_images: photo }), [], "prix sur demande coche");
+  assert.deepEqual(g({ property_type: "Maison de maitre", price: 1, property_images: photo }), ["type_unclassified"]);
+  assert.deepEqual(g({ property_type: "", price: 1, property_images: photo }), [], "type vide : pas « Type actuel non classe »");
+  assert.deepEqual(g({ property_type: "ancien", price: null, property_images: null }), ["no_photo", "no_price", "type_unclassified"]);
+});
+await test("biens : seuls les biens publies comptent ; meme regle que « Type actuel non classe » de la fiche", () => {
+  assert.equal(gapsMod.isPropertyToComplete({ is_published: false, property_type: "x", price: null, property_images: [] }), false);
+  assert.equal(gapsMod.isPropertyToComplete({ is_published: true, property_type: TYPE_OK, price: 1, property_images: photo }), false);
+  assert.equal(gapsMod.isPropertyToComplete({ is_published: true, property_type: TYPE_OK, price: 1, property_images: [] }), true);
+  const form = read("components/admin/PropertyEditForm.tsx");
+  assert.ok(form.includes('const legacyType = rawForm.property_type !== "" && !typeFamily ? rawForm.property_type : null;'));
+  assert.ok(form.includes("const typeFamily = familyOf(rawForm.property_type);"));
+  assert.ok(read("lib/admin/property-gaps.ts").includes('if (type !== "" && !familyOf(type)) gaps.push("type_unclassified");'));
+});
+
+await test("pastilles : definitions exactes des quatre nouvelles", async () => {
+  const { client, seen } = fakeClient((t) => {
+    if (t === "properties")
+      return {
+        data: [
+          { id: "a", property_type: TYPE_OK, price: 1, price_on_demand: false, property_images: photo },
+          { id: "b", property_type: TYPE_OK, price: 1, price_on_demand: false, property_images: [] },
+          { id: "c", property_type: "inconnu", price: 1, price_on_demand: false, property_images: photo },
+          { id: "d", property_type: TYPE_OK, price: null, price_on_demand: true, property_images: photo },
+        ],
+        error: null,
+      };
+    if (t === "controle_runs") return { data: [], error: null };
+    return { count: t === "reviews" ? 3 : t === "arcova_waitlist" ? 4 : t === "leads" ? 5 : 0, error: null };
+  });
+  const c = await pending.loadPendingCounts(client);
+  assert.equal(c.properties, 2);
+  assert.equal(c.reviews, 3);
+  assert.equal(c.arcova, 4);
+  assert.equal(c.waitlist, 5);
+  const head = 'select("*",{"count":"exact","head":true})';
+  for (const s of [
+    'properties.select("id,property_type,price,price_on_demand,property_images(url,sort)").eq("is_published",true).limit(5000)',
+    `reviews.${head}.is("reviewed_at",null)`,
+    `leads.${head}.eq("type","waitlist").is("seen_at",null)`,
+    `arcova_waitlist.${head}.is("seen_at",null)`,
+  ])
+    assert.ok(seen.includes(s), `${s}\n  vu : ${seen.join("\n        ")}`);
+  for (const k of ["properties", "reviews", "waitlist", "arcova"]) assert.ok((pending.PENDING_KEYS as readonly string[]).includes(k), k);
+  const nav = read("components/admin/admin-nav.ts");
+  for (const [href, key] of [["/admin/properties", "properties"], ["/admin/reviews", "reviews"], ["/admin/liste-attente", "waitlist"], ["/admin/arcova", "arcova"]]) {
+    assert.ok(nav.includes(`{ href: "${href}", key: "${key}"`), key);
+  }
+});
+await test("pastilles : colonne absente (SQL 48 pas execute) = pas de pastille, aucun message", async () => {
+  const { client } = fakeClient((t) => (t === "reviews" || t === "arcova_waitlist" || t === "leads" ? { count: null, error: { code: "42703" } } : t === "properties" ? { data: [], error: null } : t === "controle_runs" ? { data: [], error: null } : { count: 0, error: null }));
+  let c: Record<string, number> = {};
+  const errors = await errorsDuring(async () => {
+    c = await pending.loadPendingCounts(client);
+  });
+  assert.equal(c.reviews, 0);
+  assert.equal(c.waitlist, 0);
+  assert.equal(c.arcova, 0);
+  assert.equal(errors, 0, "aucun console.error");
+  assert.ok(marks.isMissingColumn("PGRST204") && marks.isMissingColumn("42703") && !marks.isMissingColumn("42501"));
+});
+await test("pastille Biens : memes biens que le filtre « A completer » de la page", () => {
+  const page = read("app/admin/properties/page.tsx");
+  assert.ok(page.includes('todo: raw.todo === "1"'));
+  assert.ok(page.includes("if (sp.todo && !isPropertyToComplete(p)) return false;"));
+  assert.ok(page.includes('if (sp.todo) q = q.eq("is_published", true);'));
+  assert.ok(page.includes(".limit(sp.todo ? 5000 : 500)"), "meme borne que la pastille");
+  assert.match(page, /SELECT_BASE =\s*"[^"]*property_images\(url,sort\),property_type,price_on_demand"/);
+  assert.ok(page.includes('tArchive("gaps_label", { list: propertyGaps(p).map((g) => tArchive(`gap_${g}`)).join(", ") })'), "manques ecrits en clair");
+  assert.ok(page.includes('href="/admin/properties?todo=1"') && page.includes('tArchive("filter_to_complete")'));
+  assert.ok(page.includes('const archivedTab = sp.tab === "archived" && !sp.todo;'));
+  const table = read("components/admin/PropertiesTable.tsx");
+  assert.ok(table.includes("note={row.gaps_label}") && table.includes("data-property-gaps"), "manques visibles sur ordinateur et telephone");
+  assert.ok(read("components/admin/AdminListCard.tsx").includes("break-words text-[14px] font-semibold text-amber-800"), "jamais coupe : retour a la ligne");
+});
+
+await test("inscriptions vues : seules les lignes affichees, jamais deja vues, type waitlist ; par paquets de 100", async () => {
+  const { client, seen } = fakeClient(() => ({ count: 2, error: null }));
+  const ids = Array.from({ length: 150 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+  const now = new Date("2026-12-09T10:00:00Z");
+  const n = await marks.markWaitlistSeen(client, ids, now);
+  assert.equal(n, 4);
+  assert.equal(seen.length, 2);
+  assert.ok(seen[0].startsWith('leads.update({"seen_at":"2026-12-09T10:00:00.000Z"},{"count":"exact"}).in("id",['));
+  assert.ok(seen[0].endsWith('.is("seen_at",null).eq("type","waitlist")'));
+  assert.equal((seen[0].match(/"0000/g) ?? []).length, 100);
+  assert.equal((seen[1].match(/"0000/g) ?? []).length, 50);
+  const a = fakeClient(() => ({ count: 1, error: null }));
+  await marks.markArcovaSeen(a.client, [7, 8], now);
+  assert.deepEqual(a.seen, ['arcova_waitlist.update({"seen_at":"2026-12-09T10:00:00.000Z"},{"count":"exact"}).in("id",["7","8"]).is("seen_at",null)']);
+  const none = fakeClient(() => ({ count: 0, error: null }));
+  assert.equal(await marks.markArcovaSeen(none.client, []), 0);
+  assert.equal(none.seen.length, 0, "rien d'affiche : rien de marque");
+});
+await test("inscriptions vues : colonne absente = rien, aucun message, aucune exception", async () => {
+  const { client } = fakeClient(() => ({ count: null, error: { code: "PGRST204" } }));
+  let n = -1;
+  const errors = await errorsDuring(async () => {
+    n = await marks.markWaitlistSeen(client, ["a1"]);
+  });
+  assert.equal(n, 0);
+  assert.equal(errors, 0);
+  const boom = { from: () => { throw new Error("x"); } } as never;
+  assert.equal(await errorsDuring(async () => assert.equal(await marks.markArcovaSeen(boom, ["a"]), 0)), 1);
+});
+await test("pages Liste d'attente et ARCOVA : marquent exactement les lignes affichees a l'ouverture", () => {
+  const w = read("app/admin/liste-attente/page.tsx");
+  assert.ok(w.includes("const markedSeen = await markWaitlistSeen(supabase, filtered.map((r) => r.id));"));
+  assert.ok(w.indexOf("filtered = filtered.filter") < w.indexOf("markWaitlistSeen(supabase"), "apres onglet et recherche");
+  assert.ok(w.includes("<WaitlistTable items={filtered} />"), "la table affiche toute la liste filtree");
+  assert.ok(!/slice\(/.test(read("components/admin/WaitlistTable.tsx")));
+  assert.ok(w.includes('.eq("type", "waitlist")'), "la liste d'attente lit la table leads (type waitlist)");
+  const a = read("app/admin/arcova/page.tsx");
+  assert.ok(a.includes("const shown = filtered.slice(0, 100);") && a.includes("markArcovaSeen(supabase, shown.map((i) => i.id))") && a.includes("{shown.map((i) => {"));
+  assert.ok(a.includes('.from("arcova_waitlist")'));
+  for (const p of [w, a]) assert.ok(p.includes("{markedSeen > 0 && <PendingCountsRefresh />}"), "pastille relue tout de suite");
+  // Avant le SQL 48 : lecture inchangee (aucune colonne seen_at lue).
+  assert.ok(!/select\([^)]*seen_at/.test(w) && !/select\([^)]*seen_at/.test(a));
+});
+
+await test("avis relus : un avis ou tous, date jamais remplacee ; colonne absente = motif clair", async () => {
+  const one = fakeClient(() => ({ error: null }));
+  const now = new Date("2026-12-09T10:00:00Z");
+  assert.equal(await marks.markReviewsReviewed(one.client, "12", now), "ok");
+  assert.deepEqual(one.seen, ['reviews.update({"reviewed_at":"2026-12-09T10:00:00.000Z"}).is("reviewed_at",null).eq("id","12")']);
+  const all = fakeClient(() => ({ error: null }));
+  assert.equal(await marks.markReviewsReviewed(all.client, "all", now), "ok");
+  assert.deepEqual(all.seen, ['reviews.update({"reviewed_at":"2026-12-09T10:00:00.000Z"}).is("reviewed_at",null)']);
+  const missing = fakeClient(() => ({ error: { code: "PGRST204" } }));
+  assert.equal(await errorsDuring(async () => assert.equal(await marks.markReviewsReviewed(missing.client, "all"), "missing")), 0);
+  const ids = fakeClient(() => ({ data: [{ id: 1 }, { id: "u" }], error: null }));
+  assert.deepEqual([...((await marks.loadUnreviewedIds(ids.client)) ?? [])], ["1", "u"]);
+  assert.deepEqual(ids.seen, ['reviews.select("id").is("reviewed_at",null).limit(5000)']);
+  const absent = fakeClient(() => ({ data: null, error: { code: "42703" } }));
+  assert.equal(await errorsDuring(async () => assert.equal(await marks.loadUnreviewedIds(absent.client), null)), 0);
+});
+await test("page Avis : bouton par avis jamais relu, « Tout marquer comme relu », page inchangee avant le SQL 48", () => {
+  const p = read("app/admin/reviews/page.tsx");
+  assert.ok(p.includes('.select("id,name,rating,comment,comment_en,comment_de,source_lang,review_date,is_published")'), "lecture de la liste inchangee");
+  assert.ok(p.includes("loadUnreviewedIds(supabase)"));
+  assert.ok(p.includes("const toReview = (id: string | number) => unreviewed?.has(String(id)) === true;"), "null : aucun bouton");
+  assert.equal((p.match(/\{toReview\(r\.id\) && <MarkReviewedButton id=\{String\(r\.id\)\} \/>\}/g) ?? []).length, 2, "ordinateur et telephone");
+  assert.ok(p.includes("{toReviewCount > 0 && <MarkReviewedButton all />}"));
+  const b = read("components/admin/MarkReviewedButton.tsx");
+  assert.ok(b.includes("markAllReviewsReviewedAction()") && b.includes('markReviewReviewedAction(id ?? "")') && b.includes("refreshCounts();"));
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(b) && !/whitespace-nowrap/.test(b), "couleurs du theme ; texte jamais coupe");
+});
+await test("actions Avis : garde admin ; publier ou depublier marque relu ; donnees envoyees inchangees", () => {
+  const a = read("app/admin/reviews/actions.ts");
+  for (const fn of ["markReviewReviewedAction(id: string)", "markAllReviewsReviewedAction()"]) {
+    assert.match(a, new RegExp(`export async function ${fn.replace(/[()]/g, "\\$&")}: Promise<ReviewActionResult> \\{\\s*// [^\\n]*\\n\\s*const admin = await requireAdmin\\(\\);\\s*if \\(!admin\\.ok\\)`), fn);
+  }
+  assert.ok(a.includes("if (!isRowId(id)) return { ok: false, error: await inputMessage(\"id\") };\n  return reviewedResult(await markReviewsReviewed(admin.supabase, id));"));
+  assert.ok(a.includes("export async function markReviewReviewedAction(id: string)") && a.includes("export async function markAllReviewsReviewedAction()"));
+  assert.ok(a.includes('const before = await supabase.from("reviews").select("is_published").eq("id", id).maybeSingle();'));
+  assert.ok(a.includes("if (!before.error && before.data && wasPublished !== (built.data.is_published === true)) {"));
+  assert.ok(a.indexOf("const { count, error } = await supabase.from(\"reviews\").update(built.data") < a.indexOf("await markReviewsReviewed(supabase, id);"), "apres l'enregistrement reussi");
+  assert.ok(a.includes('.update(built.data, { count: "exact" })') && a.includes('.insert({ ...built.data, source: "manuel" })'), "memes donnees qu'avant");
+});
+
+await test("textes : trois langues, sans tiret long ni moyen", () => {
+  const keys: Record<string, string[]> = {
+    admin_reviews: ["mark_reviewed", "mark_all_reviewed", "to_review_count", "reviewed_unavailable", "reviewed_failed"],
+    admin_properties: ["filter_to_complete", "to_complete_hint", "empty_to_complete", "gaps_label", "gap_no_photo", "gap_no_price", "gap_type_unclassified"],
+  };
+  for (const l of ["fr", "en", "de"]) {
+    const m = JSON.parse(read(`messages/${l}.json`));
+    for (const [ns, ks] of Object.entries(keys))
+      for (const k of ks) {
+        assert.ok(typeof m[ns][k] === "string" && m[ns][k].length > 0, `${l} ${ns}.${k}`);
+        assert.ok(!/[–—]/.test(m[ns][k]), `${l} ${ns}.${k}`);
+      }
+    assert.ok(m.admin_properties.gaps_label.includes("{list}"));
+  }
+  const fr = JSON.parse(read("messages/fr.json"));
+  assert.equal(fr.admin_reviews.mark_reviewed, "Marquer comme relu");
+  assert.equal(fr.admin_reviews.mark_all_reviewed, "Tout marquer comme relu");
+  assert.equal(fr.admin_properties.filter_to_complete, "À compléter");
+});
+
+console.log(`\n${pass} reussis, ${fail} echoues`);
+process.exit(fail ? 1 : 0);

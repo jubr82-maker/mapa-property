@@ -4,6 +4,8 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { SimpleTable } from "@/components/admin/SimpleTable";
 import { reviewSourceText } from "@/lib/reviews";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
+import { loadUnreviewedIds } from "@/lib/admin/seen-marks";
+import { MarkReviewedButton } from "@/components/admin/MarkReviewedButton";
 
 export const dynamic = "force-dynamic";
 
@@ -11,10 +13,17 @@ export default async function AdminReviewsPage() {
   // Garde serveur (etape 1) : admin de la liste en double authentification.
   const { supabase } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_reviews" });
-  const { data } = await supabase
-    .from("reviews")
-    .select("id,name,rating,comment,comment_en,comment_de,source_lang,review_date,is_published")
-    .order("review_date", { ascending: false });
+  const [{ data }, unreviewed] = await Promise.all([
+    supabase
+      .from("reviews")
+      .select("id,name,rating,comment,comment_en,comment_de,source_lang,review_date,is_published")
+      .order("review_date", { ascending: false }),
+    // Etape 1D : avis jamais relus (reviews.reviewed_at, SQL 48), lus a part :
+    // null avant le SQL 48, la page fonctionne alors comme avant, sans bouton.
+    loadUnreviewedIds(supabase),
+  ]);
+  const toReview = (id: string | number) => unreviewed?.has(String(id)) === true;
+  const toReviewCount = (data ?? []).filter((r) => toReview(r.id)).length;
 
   const rows = (data ?? []).map((r) => ({
     id: r.id,
@@ -37,10 +46,11 @@ export default async function AdminReviewsPage() {
         </span>
       ),
       actions: (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href={`/admin/reviews/${r.id}/edit`} className="rounded border border-ink/20 text-[14px] text-ink">
             {t("edit")}
           </Link>
+          {toReview(r.id) && <MarkReviewedButton id={String(r.id)} />}
         </div>
       ),
     },
@@ -56,13 +66,15 @@ export default async function AdminReviewsPage() {
       >
         {r.is_published ? t("status_published") : t("status_draft")}
       </span>,
-      <Link
-        key="edit"
-        href={`/admin/reviews/${r.id}/edit`}
-        className="rounded border border-[#3D4F63]/20 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e]"
-      >
-        {t("edit")}
-      </Link>,
+      <div key="edit" className="flex flex-wrap items-center gap-2">
+        <Link
+          href={`/admin/reviews/${r.id}/edit`}
+          className="rounded border border-[#3D4F63]/20 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e]"
+        >
+          {t("edit")}
+        </Link>
+        {toReview(r.id) && <MarkReviewedButton id={String(r.id)} />}
+      </div>,
     ],
   }));
 
@@ -78,14 +90,23 @@ export default async function AdminReviewsPage() {
           </h1>
           <p className="mt-1 text-sm text-[#3D4F63]/70">
             {t("count", { count: rows.length })}
+            {toReviewCount > 0 && (
+              <>
+                {" · "}
+                <span data-to-review-count={toReviewCount}>{t("to_review_count", { count: toReviewCount })}</span>
+              </>
+            )}
           </p>
         </div>
-        <Link
-          href="/admin/reviews/new"
-          className="rounded-full bg-[#e0af6e] px-5 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-white hover:bg-[#9d6e44]"
-        >
-          {t("new_button")}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {toReviewCount > 0 && <MarkReviewedButton all />}
+          <Link
+            href="/admin/reviews/new"
+            className="rounded-full bg-[#e0af6e] px-5 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-white hover:bg-[#9d6e44]"
+          >
+            {t("new_button")}
+          </Link>
+        </div>
       </header>
 
       <SimpleTable

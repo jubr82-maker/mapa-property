@@ -10,6 +10,7 @@ export function AdminListCard({
   titleHref,
   meta,
   sub,
+  note,
   badge,
   controls,
   actions,
@@ -20,6 +21,8 @@ export function AdminListCard({
   titleHref?: string;
   meta?: string;
   sub?: string;
+  /** Etape 1D : ligne d'alerte (ex. manques d'un bien a completer). */
+  note?: string | null;
   badge?: React.ReactNode;
   controls?: React.ReactNode;
   actions?: React.ReactNode;
@@ -48,6 +51,7 @@ export function AdminListCard({
           </div>
           {meta ? <p className="break-words text-[14px] text-ink-mid">{meta}</p> : null}
           {sub ? <p className="break-words font-mono text-[14px] text-ink-mid">{sub}</p> : null}
+          {note ? <p className="break-words text-[14px] font-semibold text-amber-800" data-admin-card-note>{note}</p> : null}
         </div>
       </div>
       {controls ? (

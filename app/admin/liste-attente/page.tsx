@@ -14,6 +14,8 @@ import { WaitlistTable } from "@/components/admin/WaitlistTable";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { markWaitlistSeen } from "@/lib/admin/seen-marks";
+import { PendingCountsRefresh } from "@/components/admin/PendingCountsRefresh";
 
 export const dynamic = "force-dynamic";
 
@@ -104,6 +106,9 @@ export default async function AdminWaitlistPage({
     });
   }
   await logSensitive({ actor: user.email, action: "list", target: "waitlist", count: filtered.length });
+  // Etape 1D : inscriptions affichees ici (et seulement elles) marquees vues,
+  // comme un message lu. Avant le SQL 48 : rien, aucun message.
+  const markedSeen = await markWaitlistSeen(supabase, filtered.map((r) => r.id));
 
   const buildTabHref = (key: string) => {
     const params = new URLSearchParams();
@@ -114,6 +119,7 @@ export default async function AdminWaitlistPage({
 
   return (
     <div className="space-y-8">
+      {markedSeen > 0 && <PendingCountsRefresh />}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">

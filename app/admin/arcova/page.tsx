@@ -11,6 +11,8 @@ import { AdminNotice } from "@/components/admin/AdminNotice";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
+import { markArcovaSeen } from "@/lib/admin/seen-marks";
+import { PendingCountsRefresh } from "@/components/admin/PendingCountsRefresh";
 
 export const dynamic = "force-dynamic";
 
@@ -122,6 +124,11 @@ export default async function AdminArcovaPage({
     });
   }
   await logSensitive({ actor: user.email, action: "list", target: "arcova_waitlist", count: filtered.length });
+  // Etape 1D : inscriptions affichees ici (et seulement elles : les 100
+  // premieres de la liste filtree, comme plus bas) marquees vues, comme un
+  // message lu. Avant le SQL 48 : rien, aucun message.
+  const shown = filtered.slice(0, 100);
+  const markedSeen = await markArcovaSeen(supabase, shown.map((i) => i.id));
 
   const buildTabHref = (key: string) => {
     const params = new URLSearchParams();
@@ -133,6 +140,7 @@ export default async function AdminArcovaPage({
 
   return (
     <div className="space-y-8">
+      {markedSeen > 0 && <PendingCountsRefresh />}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
@@ -196,7 +204,7 @@ export default async function AdminArcovaPage({
               {t("empty_selection")}
             </li>
           )}
-          {filtered.slice(0, 100).map((i) => {
+          {shown.map((i) => {
             const fullName = [i.first_name, i.last_name]
               .filter(Boolean)
               .join(" ");

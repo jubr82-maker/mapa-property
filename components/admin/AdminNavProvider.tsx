@@ -23,6 +23,8 @@ type NavState = {
   reset: () => void;
   arranging: boolean;
   setArranging: (v: boolean) => void;
+  /** Relit les comptes tout de suite (etape 1D : avis relu, inscriptions vues). */
+  refreshCounts: () => void;
 };
 
 const Ctx = createContext<NavState | null>(null);
@@ -58,6 +60,16 @@ export function AdminNavProvider({ initialOrder, initialCounts, children }: { in
     save(null);
   }, [save]);
 
+  // Relecture a la demande (etape 1D) : apres « Marquer comme relu » ou a
+  // l'ouverture d'une liste dont les lignes affichees viennent d'etre vues.
+  const refreshCounts = useCallback(() => {
+    refreshPendingCountsAction()
+      .then((r) => {
+        if (r.ok) setCounts(r.counts);
+      })
+      .catch(() => undefined);
+  }, []);
+
   // Comptes relus a chaque changement de page (le gabarit de l'admin ne se
   // recharge pas lors d'une navigation interne).
   const pathname = usePathname();
@@ -92,6 +104,9 @@ export function AdminNavProvider({ initialOrder, initialCounts, children }: { in
     return () => observer.disconnect();
   }, [total, pathname]);
 
-  const value = useMemo<NavState>(() => ({ groups, counts, setGroups, persist, reset, arranging, setArranging }), [groups, counts, setGroups, persist, reset, arranging]);
+  const value = useMemo<NavState>(
+    () => ({ groups, counts, setGroups, persist, reset, arranging, setArranging, refreshCounts }),
+    [groups, counts, setGroups, persist, reset, arranging, refreshCounts],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
