@@ -149,9 +149,7 @@ export default async function AdminPropertiesPage({
             href="/admin/properties?todo=1"
             data-filter-to-complete
             className={`rounded-full px-4 py-2 font-mono text-xs uppercase tracking-[0.2em] ${
-              sp.todo
-                ? "bg-[#3D4F63] text-[#F5EFE1]"
-                : "border border-[#3D4F63]/20 text-[#3D4F63]"
+              sp.todo ? "bg-ink text-bg" : "border border-ink/20 text-ink"
             }`}
           >
             {tArchive("filter_to_complete")}
@@ -187,7 +185,7 @@ export default async function AdminPropertiesPage({
           {tArchive("tab_archived")}
         </Link>
       </nav>
-      {sp.todo && <p className="text-sm text-[#3D4F63]/70">{tArchive("to_complete_hint")}</p>}
+      {sp.todo && <p className="text-sm text-ink/70">{tArchive("to_complete_hint")}</p>}
       {archivedTab && rows.length === 0 ? (
         <p className="text-sm text-[#3D4F63]/70">{tArchive("empty_archived")}</p>
       ) : (

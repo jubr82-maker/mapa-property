@@ -105,7 +105,7 @@ await test("pastilles : definitions exactes des quatre nouvelles", async () => {
   assert.equal(c.waitlist, 5);
   const head = 'select("*",{"count":"exact","head":true})';
   for (const s of [
-    'properties.select("id,property_type,price,price_on_demand,property_images(url,sort)").eq("is_published",true).limit(5000)',
+    'properties.select("id,property_type,price,price_on_demand,property_images(url,sort)").eq("is_published",true).is("archived_at",null).limit(5000)',
     `reviews.${head}.is("reviewed_at",null)`,
     `leads.${head}.eq("type","waitlist").is("seen_at",null)`,
     `arcova_waitlist.${head}.is("seen_at",null)`,
@@ -141,7 +141,7 @@ await test("pastille Biens : memes biens que le filtre « A completer » de la p
   assert.ok(page.includes('const archivedTab = sp.tab === "archived" && !sp.todo;'));
   const table = read("components/admin/PropertiesTable.tsx");
   assert.ok(table.includes("note={row.gaps_label}") && table.includes("data-property-gaps"), "manques visibles sur ordinateur et telephone");
-  assert.ok(read("components/admin/AdminListCard.tsx").includes("break-words text-[14px] font-semibold text-amber-800"), "jamais coupe : retour a la ligne");
+  assert.ok(read("components/admin/AdminListCard.tsx").includes("break-words text-[14px] font-semibold text-gold-text"), "jamais coupe : retour a la ligne");
 });
 
 await test("inscriptions vues : seules les lignes affichees, jamais deja vues, type waitlist ; par paquets de 100", async () => {

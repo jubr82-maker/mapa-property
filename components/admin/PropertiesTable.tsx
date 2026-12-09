@@ -432,7 +432,7 @@ function PropertyRow({
           {[row.country, row.city].filter(Boolean).join(" · ")}
         </p>
         {row.gaps_label && (
-          <p className="mt-1 max-w-xs break-words text-xs font-semibold text-amber-800" data-property-gaps>
+          <p className="mt-1 max-w-xs break-words text-xs font-semibold text-gold-text" data-property-gaps>
             {row.gaps_label}
           </p>
         )}

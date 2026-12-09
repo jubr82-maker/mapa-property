@@ -101,7 +101,14 @@ export async function googleToFix(svc: SupabaseClient): Promise<number> {
 
 /** Biens publies a completer (meme calcul que le filtre « A completer » de la page Biens). */
 export async function propertiesToComplete(svc: SupabaseClient): Promise<number> {
-  const { data, error } = await svc.from("properties").select(`id,${PROPERTY_GAP_COLUMNS}`).eq("is_published", true).limit(5000);
+  // Biens non archives, comme l'onglet Actifs de la page ; sans la colonne
+  // archived_at (SQL d'archivage pas execute), meme repli que la page.
+  const query = (withArchive: boolean) => {
+    const q = svc.from("properties").select(`id,${PROPERTY_GAP_COLUMNS}`).eq("is_published", true);
+    return (withArchive ? q.is("archived_at", null) : q).limit(5000);
+  };
+  let { data, error } = await query(true);
+  if (error && (isMissingColumn(error.code) || /archived_at/.test((error as { message?: string }).message ?? ""))) ({ data, error } = await query(false));
   if (error) return settle("properties", { count: 0, error });
   return ((data ?? []) as unknown as PropertyGapInput[]).filter((r) => isPropertyToComplete({ ...r, is_published: true })).length;
 }

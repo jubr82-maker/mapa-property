@@ -138,7 +138,11 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
   has(`admin_alerts.${head}.like("key","consultation:%").is("acknowledged_at",null)`);
   has(`controle_results.${head}.in("run_id",[7,8]).eq("category","a_corriger")`);
   has('controle_results.select("url,check_key,gc:details->>googleCanonical").in("run_id",[7,8]).eq("category","a_corriger").eq("check_key","g_canonical_other").limit(5000)');
-  assert.ok(!seen.some((s) => /sante|health|dashboard/.test(s)), "pas de pastille sans notion fiable (Sante, Tableau de bord)");
+  // Aucune lecture hors des tables des pastilles (Sante et Tableau de bord : pas de pastille).
+  const allowed = new Set(["properties", "leads", "estimation_requests", "offmarket_requests", "mandats", "arcova_waitlist", "reviews", "elena_unanswered", "admin_alerts", "controle_runs", "controle_results"]);
+  const tables = seen.map((s) => s.split(".")[0]);
+  assert.deepEqual(tables.filter((t) => !allowed.has(t)), [], "table lue hors des pastilles");
+  assert.equal(seen.length, 14, `exactement les lectures attendues (10 comptes, 2 derniers controles, 2 lectures de leurs resultats)\n  vu : ${seen.join("\n        ")}`);
 });
 await test("pastilles : table absente ou erreur = 0, aucun plantage", async () => {
   const svc = {
