@@ -5743,7 +5743,7 @@
     "requested_limit_rolling": "Limit of 10 requests in 24 hours reached: try again at the time shown at the top of the list.",
     "refused_button": "Google refused (quota exceeded)",
     "refused_paused": "Requests paused after Google refused one: resuming {when, select, today {around {time}} other {tomorrow around {time}}}",
-    "refused_paused_hint": "The refused page is back in the list. The buttons turn back on by themselves at the resume time.",
+    "refused_paused_hint": "A page refused within the last 24 h no longer counts as requested. The request buttons turn back on by themselves at the resume time.",
     "refused_paused_error": "Requests are paused after Google refused one: wait for the resume time shown at the top of the list.",
     "refused_err": "The pause could not be saved. Try again.",
     "recent_title": "Requested in the last 24 hours",

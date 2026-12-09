@@ -61,15 +61,16 @@ export async function googleToFix(svc: SupabaseClient): Promise<number> {
   if (site.error || google.error) return settle("controle_runs", { count: 0, error: site.error ?? google.error });
   const ids = [...(site.data ?? []), ...(google.data ?? [])].map((r) => (r as { id: number }).id);
   if (ids.length === 0) return 0;
-  const { data, error } = await svc
-    .from("controle_results")
-    .select("url,check_key,gc:details->>googleCanonical")
-    .in("run_id", ids)
-    .eq("category", "a_corriger")
-    .limit(5000);
-  if (error) return settle("controle_results", { count: 0, error });
-  const rows = (data ?? []) as unknown as { url: string; check_key: string; gc: string | null }[];
-  return rows.filter((r) => !(r.check_key === "g_canonical_other" && isFilteredListOfMain(r.url, r.gc ?? undefined))).length;
+  // Compte seul des points « A corriger » ; seules les lignes « canonique
+  // differente » sont lues (url et canonique) pour retirer les listes filtrees.
+  const [all, canon] = await Promise.all([
+    svc.from("controle_results").select("*", { count: "exact", head: true }).in("run_id", ids).eq("category", "a_corriger"),
+    svc.from("controle_results").select("url,check_key,gc:details->>googleCanonical").in("run_id", ids).eq("category", "a_corriger").eq("check_key", "g_canonical_other").limit(5000),
+  ]);
+  if (all.error || canon.error) return settle("controle_results", { count: 0, error: all.error ?? canon.error });
+  const rows = (canon.data ?? []) as unknown as { url: string; check_key: string; gc: string | null }[];
+  const filtered = rows.filter((r) => r.check_key === "g_canonical_other" && isFilteredListOfMain(r.url, r.gc ?? undefined)).length;
+  return Math.max(0, (all.count ?? 0) - filtered);
 }
 
 export async function loadPendingCounts(svc: SupabaseClient = supabaseService()): Promise<PendingCounts> {

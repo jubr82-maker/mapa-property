@@ -83,7 +83,10 @@ for (const width of DESKTOP_WIDTHS) {
   const issues = await page.evaluate(auditZone, zone);
   if (issues.length) failures.push(`menu ${width}px : ${issues.join(" ; ")}`);
   const aside = page.locator("aside").first();
-  if (await aside.isVisible()) await aside.screenshot({ path: path.join(OUT, `menu-ordinateur-${width}.png`) }), shots++;
+  if (await aside.isVisible()) {
+    await aside.screenshot({ path: path.join(OUT, `menu-ordinateur-${width}.png`) });
+    shots++;
+  }
   if (width === 1440) {
     await shot(page, "pastilles-tableau-de-bord-1440", { fullPage: false });
     const title = await page.title();
@@ -114,11 +117,13 @@ for (const width of DESKTOP_WIDTHS) {
       await page.reload({ waitUntil: "networkidle" });
       const reloaded = await navOrder(page);
       if (JSON.stringify(reloaded) !== JSON.stringify(after)) console.log("note : ordre non garde apres rechargement (SQL 47 pas encore execute ?)");
-      // Ranger le menu : fleches, puis ordre d'origine.
+      // Ranger le menu : fleches, puis ordre d'origine (remis en base aussi).
       await page.getByRole("button", { name: "Ranger le menu" }).click();
       await shot(page, "menu-ranger-fleches-1440", { clip: (await aside.boundingBox()) ?? undefined });
       await page.getByRole("button", { name: "Remettre l'ordre d'origine" }).click();
-      await page.waitForTimeout(500);
+      // Attendre la fin de l'enregistrement de l'ordre d'origine avant de fermer.
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(1500);
       const reset = await navOrder(page);
       if (reset[0] !== "properties") failures.push(`ordre d'origine non remis (premier module : ${reset[0]})`);
       await page.getByRole("button", { name: "Terminer le rangement" }).click();
@@ -206,7 +211,8 @@ for (const [name, opts] of [["ordinateur-1440", { viewport: { width: 1440, heigh
   if (issues.length) failures.push(`Controle Google ${name} : ${issues.slice(0, 6).join(" ; ")}`);
   const states = await page.$$eval("[data-controle-open-run], [data-controle-live]", (els) => els.length);
   const quotas = await page.$$eval("[data-controle-quota]", (els) => els.length);
-  if (quotas > 1 || states > 2) failures.push(`Controle Google : plusieurs etats affiches (${states} etats, ${quotas} compteurs)`);
+  const live = await page.$$eval("[data-controle-live]", (els) => els.length);
+  if (quotas > 1 || (live > 0 && states > live) || live > 1) failures.push(`Controle Google : plusieurs etats affiches (${states} etats, ${quotas} compteurs)`);
   await shot(page, `controle-google-${name}`, { fullPage: true });
   await ctx.close();
 }

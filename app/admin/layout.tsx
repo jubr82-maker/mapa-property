@@ -20,6 +20,7 @@ import { iconUrl } from "@/lib/icons";
 import { AdminNavProvider } from "@/components/admin/AdminNavProvider";
 import { loadNavOrder } from "@/lib/admin/nav-prefs";
 import { loadPendingCounts } from "@/lib/admin/pending-counts";
+import { adminSessionIsIdle } from "@/lib/admin/activity";
 
 // Tous les namespaces admin (prefixe admin_), pour les composants clients,
 // et celui des bandeaux des biens (apercu dans la fiche admin).
@@ -129,10 +130,12 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
 
   // Etape 1C : ordre du menu de cet administrateur et pastilles « en
   // attente », lus ensemble (comptes seulement) ; en cas d'erreur, ordre
-  // d'origine et aucune pastille, sans message a l'ecran.
+  // d'origine et aucune pastille, sans message a l'ecran. Session abandonnee
+  // depuis plus de 30 minutes : aucun compte (meme regle que requireAdmin).
+  const idle = await adminSessionIsIdle(supabase).catch(() => true);
   const [navOrder, pendingCounts] = await Promise.all([
     loadNavOrder(supabase, user.email).catch(() => null),
-    loadPendingCounts().catch(() => ({})),
+    idle ? Promise.resolve({}) : loadPendingCounts().catch(() => ({})),
   ]);
 
   return (

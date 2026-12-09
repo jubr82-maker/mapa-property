@@ -142,7 +142,8 @@ await test("un seul etat du controle : progression en direct OU etat enregistre,
   const panel = read("components/admin/pilotage/ControleRunPanel.tsx");
   assert.ok(/showLive \? \(/.test(panel), "progression en direct a la place de la photo enregistree");
   assert.ok(/r\.state === "running"\s*\?\s*t\("open_run_active"/.test(panel), "un passage qui tourne n'est plus annonce « en pause »");
-  assert.ok(/liveQuota \?\? quotaUsed/.test(panel), "inspections du jour mises a jour pendant le controle");
+  assert.ok(/\(pending \? liveQuota : null\) \?\? quotaUsed/.test(panel), "inspections du jour mises a jour pendant le controle, puis l'etat enregistre");
+  assert.ok(/const showLive = pending && live !== null;/.test(panel), "une fois le controle fini, plus de « en cours » a cote de « termine »");
   const page = read("app/admin/controle-google/page.tsx");
   assert.ok(!page.includes('t("open_run') && !page.includes('t("quota_used"') && !page.includes("<RunControleButton") && page.includes("<ControleRunPanel"), "la page ne montre plus sa propre photo a cote du panneau");
   assert.ok(/quotaUsed = kind === "google" \? await googleQuotaUsed/.test(read("app/admin/pilotage-actions.ts")));

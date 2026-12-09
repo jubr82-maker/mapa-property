@@ -5736,7 +5736,7 @@
     "requested_limit_rolling": "Limite de 10 demandes sur 24 heures atteinte : réessayez à l'heure indiquée en haut de la liste.",
     "refused_button": "Google a refusé (quota dépassé)",
     "refused_paused": "Demandes en pause après un refus de Google : reprise {when, select, today {vers {time}} other {demain vers {time}}}",
-    "refused_paused_hint": "La page refusée a repris sa place dans la liste. Les boutons se réactivent tout seuls à l'heure de reprise.",
+    "refused_paused_hint": "Une page refusée dans les dernières 24 h n'est plus comptée comme demandée. Les boutons de demande se réactivent tout seuls à l'heure de reprise.",
     "refused_paused_error": "Demandes en pause après un refus de Google : attendez l'heure de reprise indiquée en haut de la liste.",
     "refused_err": "La pause n'a pas pu être enregistrée. Réessayez.",
     "recent_title": "Demandées ces dernières 24 heures",

@@ -5741,7 +5741,7 @@
     "requested_limit_rolling": "Grenze von 10 Anträgen in 24 Stunden erreicht: versuchen Sie es zur oben in der Liste angezeigten Uhrzeit erneut.",
     "refused_button": "Google hat abgelehnt (Kontingent überschritten)",
     "refused_paused": "Anträge pausiert, nachdem Google einen abgelehnt hat: Fortsetzung {when, select, today {gegen {time}} other {morgen gegen {time}}}",
-    "refused_paused_hint": "Die abgelehnte Seite steht wieder in der Liste. Die Schaltflächen werden zur Fortsetzungszeit automatisch wieder aktiv.",
+    "refused_paused_hint": "Eine in den letzten 24 Std. abgelehnte Seite gilt nicht mehr als beantragt. Die Antragsschaltflächen werden zur Fortsetzungszeit automatisch wieder aktiv.",
     "refused_paused_error": "Anträge sind nach einer Ablehnung durch Google pausiert: warten Sie die oben in der Liste angezeigte Fortsetzungszeit ab.",
     "refused_err": "Die Pause konnte nicht gespeichert werden. Versuchen Sie es erneut.",
     "recent_title": "In den letzten 24 Stunden beantragt",

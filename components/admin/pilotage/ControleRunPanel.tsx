@@ -37,16 +37,6 @@ export function ControleRunPanel({
   const [liveQuota, setLiveQuota] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  // Nouvelle photo du serveur (apres router.refresh) : l'etat en direct s'efface.
-  const snapshot = JSON.stringify([openRuns, quotaUsed, lockRunning]);
-  const [lastSnapshot, setLastSnapshot] = useState(snapshot);
-  if (snapshot !== lastSnapshot) {
-    setLastSnapshot(snapshot);
-    if (!pending) {
-      setLive(null);
-      setLiveQuota(null);
-    }
-  }
   const run = () =>
     start(async () => {
       setMsg(null);
@@ -62,13 +52,17 @@ export function ControleRunPanel({
         }
         if (last.detail !== "done") break;
       }
+      setLive(null);
+      setLiveQuota(null);
       setMsg(t(`result_${["done", "busy", "db_not_ready", "no_key", "quota"].includes(last.detail) ? last.detail : "failed"}`));
       router.refresh();
     });
 
-  // Un seul etat : la progression en direct a la priorite sur la photo enregistree.
-  const showLive = live !== null;
-  const quota = liveQuota ?? quotaUsed;
+  // Un seul etat : pendant le controle, la progression en direct ; une fois
+  // fini, l'etat enregistre (rafraichi par revalidatePath et router.refresh),
+  // jamais « en cours » a cote de « termine ».
+  const showLive = pending && live !== null;
+  const quota = (pending ? liveQuota : null) ?? quotaUsed;
 
   return (
     <div className="space-y-4" data-controle-state>

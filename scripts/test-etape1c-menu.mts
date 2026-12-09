@@ -109,6 +109,7 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
       q.then = (res: (v: unknown) => unknown) => {
         seen.push(parts.join("."));
         if (t === "controle_runs") return Promise.resolve({ data: [{ id: parts.some((p) => p.includes('"site"')) ? 7 : 8 }], error: null }).then(res);
+        if (t === "controle_results" && parts.some((p) => p.includes('"head":true'))) return Promise.resolve({ count: 2, error: null }).then(res);
         if (t === "controle_results")
           return Promise.resolve({
             data: [
@@ -132,7 +133,8 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
   has(`mandats.${head}.or("workflow_status.is.null,workflow_status.eq.new")`);
   has(`elena_unanswered.${head}.is("handled_at",null)`);
   has(`admin_alerts.${head}.like("key","consultation:%").is("acknowledged_at",null)`);
-  has('controle_results.select("url,check_key,gc:details->>googleCanonical").in("run_id",[7,8]).eq("category","a_corriger").limit(5000)');
+  has(`controle_results.${head}.in("run_id",[7,8]).eq("category","a_corriger")`);
+  has('controle_results.select("url,check_key,gc:details->>googleCanonical").in("run_id",[7,8]).eq("category","a_corriger").eq("check_key","g_canonical_other").limit(5000)');
   assert.ok(!seen.some((s) => /reviews|arcova_waitlist|"type","waitlist"|property_images|properties\./.test(s)), "pas de pastille sans notion fiable");
 });
 await test("pastilles : table absente ou erreur = 0, aucun plantage", async () => {
