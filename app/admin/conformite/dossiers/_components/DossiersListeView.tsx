@@ -1,0 +1,98 @@
+// Chantier 2B (dec. 2026) : liste des dossiers de conformite (KYC), avec les
+// rappels (filtrage a refaire avant l'acte, revue a venir, piece d'identite
+// qui expire) et les puces de filtre. Vue sans acces base.
+import { useTranslations } from "next-intl";
+import { dateCourte, FILTRES_LISTE, TOTAL_PARTIES, type FiltreListe, type LigneDossier, type Rappel } from "@/lib/conformite/ecrans/dossier";
+
+export type DossiersListeProps = {
+  lignes: LigneDossier[];
+  rappels: Rappel[];
+  filtre: FiltreListe;
+  compteurs: Record<FiltreListe, number>;
+  aujourdhui: string;
+  sql50: boolean;
+  cleAbsente: boolean;
+};
+
+export function DossiersListeView({ lignes, rappels, filtre, compteurs, aujourdhui, sql50, cleAbsente }: DossiersListeProps) {
+  const t = useTranslations("admin_dossier");
+  const tl = useTranslations("admin_listes");
+  const colonnes = ["dossier", "contact", "affaire", "role", "avancement", "risque", "decision", "revue"] as const;
+  return (
+    <div className="k-page">
+      <header className="k-head">
+        <div className="k-stack">
+          <p className="k-lbl">{t("liste.lbl")}</p>
+          <h1 className="k-h1 k-h1-xl">{t("liste.titre")}</h1>
+          <p className="k-sub">{t("liste.intro")}</p>
+        </div>
+      </header>
+      {!sql50 ? <p className="k-note">{t("sql50")}</p> : null}
+      {cleAbsente ? <p className="k-error">{t("cle_absente")}</p> : null}
+
+      <section className="k-section" aria-labelledby="kyc-rappels">
+        <h2 className="k-h2" id="kyc-rappels">
+          {t("liste.rappels")}
+        </h2>
+        {rappels.length === 0 ? <p className="k-note">{t("liste.aucun_rappel")}</p> : null}
+        {rappels.map((r, i) => (
+          <a key={i} className="k-r k-r2 k-row-link" href={`/admin/conformite/dossiers/${r.dossier}`}>
+            <span>
+              {r.type === "filtrage"
+                ? t("liste.rappel_filtrage", { dossier: r.dossier, contact: r.contact, source: tl(`sources_filtrage.${r.source}`), jours: r.jours })
+                : r.type === "revue"
+                  ? t("liste.rappel_revue", { dossier: r.dossier, contact: r.contact, date: dateCourte(r.date) })
+                  : t("liste.rappel_expiration", { dossier: r.dossier, contact: r.contact, date: dateCourte(r.date) })}
+            </span>
+            {r.type === "filtrage" || r.date < aujourdhui ? (
+              <span className="k-todo">{t(`liste.type_${r.type}`)}</span>
+            ) : (
+              <span className="k-warn">{t(`liste.type_${r.type}`)}</span>
+            )}
+          </a>
+        ))}
+      </section>
+
+      <div className="k-wrap" role="group" aria-label={t("liste.filtres_aria")}>
+        {FILTRES_LISTE.map((f) => (
+          <a
+            key={f}
+            href={f === "tous" ? "/admin/conformite/dossiers" : `/admin/conformite/dossiers?filtre=${f}`}
+            className={f === filtre ? "k-chip k-chip-on" : f === "a_decider" && compteurs[f] > 0 ? "k-chip k-chip-orange" : "k-chip"}
+            aria-current={f === filtre ? "page" : undefined}
+          >
+            {t(`liste.filtres.${f}`)} · {compteurs[f]}
+          </a>
+        ))}
+      </div>
+
+      <div className="k-scroll">
+        <div className="k-tw k-kyc-tw">
+          <div className="k-kyc-row k-hide-sm" style={{ paddingTop: 0 }}>
+            {colonnes.map((c) => (
+              <span key={c} className="k-lbl">
+                {t(`liste.col.${c}`)}
+              </span>
+            ))}
+          </div>
+          {lignes.length === 0 ? <p className="k-note">{t(filtre === "tous" ? "liste.vide" : "liste.vide_filtre")}</p> : null}
+          {lignes.map((l) => (
+            <a key={l.reference} className="k-kyc-row k-row-link" href={`/admin/conformite/dossiers/${l.reference}`} aria-label={t("liste.ouvrir", { ref: l.reference })}>
+              <span className="k-kyc-ref">{l.reference}</span>
+              <span className="k-kyc-lines">
+                <span>{l.contact_nom || l.contact_reference}</span>
+                {l.contact_nom ? <span className="k-kyc-ref">{l.contact_reference}</span> : null}
+              </span>
+              <span className="k-kyc-ref">{l.affaire_reference ?? ""}</span>
+              <span>{l.role ? tl(`roles.${l.role}`) : ""}</span>
+              <span>{t("liste.sur", { n: l.avancement, total: TOTAL_PARTIES })}</span>
+              <span>{l.niveau_risque ? <span className={l.niveau_risque === "eleve" ? "k-todo" : l.niveau_risque === "moyen" ? "k-warn" : "k-ok"}>{tl(`niveaux_risque.${l.niveau_risque}`)}</span> : <span className="k-na">{t("liste.non_cote")}</span>}</span>
+              <span>{l.decision ? tl(`decisions.${l.decision}`) : <span className="k-todo">{t("liste.a_decider")}</span>}</span>
+              <span className="k-kyc-mono">{l.prochaine_revue ? dateCourte(l.prochaine_revue) : t("liste.sans_date")}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
