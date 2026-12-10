@@ -97,9 +97,17 @@ export function CoverageGrid({ hideHeader = false }: CoverageGridProps = {}) {
                     <span className="font-mono text-[10px] font-light uppercase tracking-[0.3em] text-gold-deep">
                       {t(`${typo.key}_label`)}
                     </span>
-                    <h3 className="font-display text-lg font-black leading-tight text-ink sm:text-xl md:text-3xl">
-                      {t(`${typo.key}_title`)}
-                    </h3>
+                    {/* Finitions (dec. 2026) : titre jamais coupe. La taille suit
+                        la largeur de la tuile (11 % de la largeur, cqw) sans
+                        depasser la taille d'origine : le mot le plus long
+                        (« Zweitwohnsitze », environ 7,6 fois la taille du
+                        texte) tient avec 17 % de marge. A 1024 px, en 30 px,
+                        il debordait. Coupure propre en dernier recours. */}
+                    <div className="@container">
+                      <h3 className="hyphens-auto font-display text-[length:min(1.125rem,11cqw)] font-black leading-tight text-ink [overflow-wrap:break-word] sm:text-[length:min(1.25rem,11cqw)] md:text-[length:min(1.875rem,11cqw)]">
+                        {t(`${typo.key}_title`)}
+                      </h3>
+                    </div>
                     {/* Desktop: hint discret "Survolez →" */}
                     <span className="hidden self-end font-mono text-xs uppercase tracking-[0.25em] text-ink-soft md:block">
                       {t("hover_hint")} →
@@ -121,9 +129,11 @@ export function CoverageGrid({ hideHeader = false }: CoverageGridProps = {}) {
                     <span className="font-mono text-[10px] font-light uppercase tracking-[0.3em] text-gold-bright">
                       {t(`${typo.key}_label`)}
                     </span>
-                    <h3 className="font-display text-base font-black leading-tight md:text-2xl">
-                      {t(`${typo.key}_title`)}
-                    </h3>
+                    <div className="@container">
+                      <h3 className="hyphens-auto font-display text-[length:min(1rem,11cqw)] font-black leading-tight [overflow-wrap:break-word] md:text-[length:min(1.5rem,11cqw)]">
+                        {t(`${typo.key}_title`)}
+                      </h3>
+                    </div>
                     <ul className="mt-1 space-y-1 text-xs text-text-contrast/85 md:mt-2 md:space-y-1.5 md:text-sm">
                       {typo.items.map((it) => (
                         <li key={it} className="flex gap-2 leading-snug">

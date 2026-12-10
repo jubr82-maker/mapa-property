@@ -332,7 +332,7 @@ function SubjectSelect({
         name="subject"
         required
         defaultValue=""
-        className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink focus:border-gold focus:outline-none"
+        className="w-full min-w-0 rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink focus:border-gold focus:outline-none"
       >
         <option value="" disabled>
           {t("subject_select")}

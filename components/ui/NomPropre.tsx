@@ -27,3 +27,26 @@ export function NomPropre({ texte, className }: { texte: string | null | undefin
   );
   return className ? <span className={className}>{morceaux}</span> : <>{morceaux}</>;
 }
+
+/**
+ * Finitions (dec. 2026) : texte courant des pages publiques (traductions).
+ * Chaque mot compose (« Grand-Duché », « Off-Market-Immobilien »,
+ * « Mondorf-les-Bains ») reste entier tant qu'il tient sur la ligne. Plus
+ * large que son cadre (long mot allemand sur un telephone de 390 px, tuile
+ * etroite), il se coupe a un trait d'union, proprement, au lieu de sortir
+ * de l'ecran (classe "mot-entier-souple", app/globals.css). A n'utiliser que
+ * pour du contenu de page, jamais dans un attribut (alt, aria-label, title).
+ */
+export function TexteEntier({ texte, className }: { texte: string | null | undefined; className?: string }) {
+  if (!texte) return null;
+  const morceaux = decouperNomPropre(texte).map((m, i) =>
+    m.entier ? (
+      <span key={i} className="mot-entier-souple">
+        {m.mot}
+      </span>
+    ) : (
+      m.mot
+    ),
+  );
+  return className ? <span className={className}>{morceaux}</span> : <>{morceaux}</>;
+}

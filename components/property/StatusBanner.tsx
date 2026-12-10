@@ -17,6 +17,16 @@ import { DIAGONAL_ANGLE, type PropertyBanner } from "@/lib/property-banner";
 //   de la plus petite carte de telephone a la fiche sur grand ecran ;
 // - non cliquable (pointer-events: none), texte accessible (aria-label).
 // Couleurs : variables --banner-* de app/globals.css (figees jour et nuit).
+//
+// Finitions (dec. 2026) : data-defilement="voulu" sur le cadre. Le ruban
+// en diagonale est volontairement plus large que la photo (160 %) et coupe
+// par le cadre : seul le ruban colore depasse, jamais son texte. Calcul
+// fait pour les 3 langues et les 3 bandeaux (police Big Shoulders, cartes
+// de 240 a 700 px, fiche de 320 a 1400 px) : le texte reste dans la photo
+// avec au moins 23 px de marge. Pour les cartes basses du telephone
+// (h-52, plus larges que hautes), la taille du texte suit aussi la hauteur
+// de la photo (cqh) : sans cela, de 470 a 640 px de large, le debut et la
+// fin du texte sortaient de la photo en diagonale.
 
 export function StatusBanner({ banner, variant }: { banner: PropertyBanner; variant: "card" | "gallery" }) {
   const t = useTranslations("status_banner");
@@ -28,6 +38,7 @@ export function StatusBanner({ banner, variant }: { banner: PropertyBanner; vari
       data-status-banner={banner.kind}
       data-banner-position={banner.position}
       data-banner-color={c}
+      data-defilement="voulu"
       className="pointer-events-none absolute inset-0 select-none overflow-hidden"
       style={{ containerType: "size" }}
     >
@@ -52,7 +63,7 @@ export function StatusBanner({ banner, variant }: { banner: PropertyBanner; vari
             aria-hidden="true"
             className="font-display font-semibold uppercase leading-none"
             style={{
-              fontSize: variant === "gallery" ? "clamp(16px, 5.4cqw, 52px)" : "clamp(11px, 6.4cqw, 34px)",
+              fontSize: variant === "gallery" ? "clamp(16px, 5.4cqw, 52px)" : "clamp(11px, min(6.4cqw, 8.5cqh), 34px)",
               letterSpacing: "0.42em",
               // L'espacement suit chaque lettre, la derniere comprise :
               // compense a gauche pour un centrage optique exact.
@@ -65,7 +76,7 @@ export function StatusBanner({ banner, variant }: { banner: PropertyBanner; vari
             aria-hidden="true"
             className="font-display font-medium leading-none"
             style={{
-              fontSize: variant === "gallery" ? "clamp(11px, 2.4cqw, 22px)" : "clamp(9px, 3.4cqw, 16px)",
+              fontSize: variant === "gallery" ? "clamp(11px, 2.4cqw, 22px)" : "clamp(9px, min(3.4cqw, 4.5cqh), 16px)",
               fontVariantCaps: "all-small-caps",
               letterSpacing: "0.5em",
               paddingLeft: "0.5em",

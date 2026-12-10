@@ -98,7 +98,10 @@ export function PhoneInput({
           }}
           onBlur={onBlur}
           aria-invalid={error ? true : undefined}
-          className={`min-w-0 flex-1 rounded-md border bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:outline-none ${
+          // Finitions (dec. 2026) : w-0 + flex-1. Sans largeur, le champ
+          // gardait sa largeur naturelle (20 caracteres) dans le calcul de
+          // la page : 401 px de page a 390 px (page Contact).
+          className={`w-0 min-w-0 flex-1 rounded-md border bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:outline-none ${
             error
               ? "border-red-500 focus:border-red-500"
               : "border-line focus:border-gold"

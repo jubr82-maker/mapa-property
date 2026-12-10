@@ -85,6 +85,13 @@ function FeaturedDesktop({ items }: Props) {
     const section = sectionRef.current;
     const track = trackRef.current;
 
+    // Finitions (dec. 2026) : epinglee, la section mesure exactement la
+    // hauteur de l'ecran et coupe ce qui depasse. Sur un ecran bas
+    // (1366 x 768, 1280 x 720), le bas des cartes (prix, surface) serait
+    // coupe : sans la place, pas d'epinglage, defilement horizontal natif
+    // de la bande (comme avec « animations reduites »).
+    if (section.scrollHeight > window.innerHeight) return;
+
     const DIVISOR = 9;
 
     outer.style.position = "relative";
@@ -195,8 +202,13 @@ function FeaturedDesktop({ items }: Props) {
 
   return (
     <div ref={outerRef}>
+      {/* Finitions (dec. 2026) : bande qui defile en largeur pendant le
+          defilement de la page (cartes hors ecran a droite, voulu).
+          data-defilement="voulu" n'excuse que la largeur : un texte coupe
+          en hauteur reste signale par l'outil de controle. */}
       <section
         ref={sectionRef}
+        data-defilement="voulu"
         className="flex min-h-screen flex-col justify-center overflow-hidden bg-bg py-5 md:py-12"
       >
         <div className="mx-auto w-full max-w-[1400px] px-6 lg:px-10">
@@ -263,8 +275,10 @@ function FeaturedMobileEmbla({ items }: Props) {
         <FeaturedHeader t={t} />
       </div>
 
-      {/* Embla : 1 card visible (92%) + peek 8% suivant via basis-[92%]. */}
-      <div ref={emblaRef} className="mt-6 overflow-hidden">
+      {/* Embla : 1 card visible (92%) + peek 8% suivant via basis-[92%].
+          Finitions (dec. 2026) : les cartes hors cadre defilent dedans
+          (data-defilement="voulu", outil de controle). */}
+      <div ref={emblaRef} data-defilement="voulu" className="mt-6 overflow-hidden">
         <div className="flex">
           {items.map((item) => (
             <div

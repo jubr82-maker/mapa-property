@@ -71,6 +71,17 @@ export function Header() {
           : "border-b border-transparent bg-bg/85 backdrop-blur-sm"
       }`}
     >
+      {/* Finitions (dec. 2026) : le menu complet ne s'affiche qu'a partir
+          de 1680 px (variante « menu: », app/globals.css) ; en dessous, le
+          burger du telephone. Calcul en allemand, langue la plus longue
+          (Archivo 17 px, majuscules, interlettrage 0,05em) : gauche
+          KAUFEN VERKAUFEN MIETEN 386 px ; droite OFF-MARKET LEISTUNGEN
+          DIE AGENTUR 480 px + 8 + bloc langue et jour/nuit 113 = 601 px ;
+          centre logo 362 + marges 96 = 458 px ; 2 espaces de 32 px :
+          1 509 px de contenu, plus 80 px de marges = 1 589 px d'ecran.
+          Seuil 1680 px et largeur maxi 1680 px (contenu 1 600 px) : 91 px
+          de marge. Avant, a 1024, 1280 et 1440 px, le logo etait ecrase
+          ou debordait. */}
       {/* BUG T8 : header élargi 1400 -> 1600px (logo inchangé 56/96px,
           la nav respire et s'éloigne du centre). */}
       {/* POL2-4 : onglets + gaps doublés (POL3-4 : taille onglets
@@ -80,16 +91,16 @@ export function Header() {
           inchangé. (C) « cluster aligné à la largeur visuelle MAPA »
           structurellement impossible pour une nav 6 onglets ×1.5 —
           documenté docs/qa/POL2-4_ALIGNEMENT_NOTE.md. */}
-      <div className="mx-auto grid h-20 max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 lg:h-28 lg:gap-8 lg:px-10">
+      <div className="mx-auto grid h-20 max-w-[1680px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 lg:h-28 lg:gap-8 lg:px-10">
         {/* Slot GAUCHE — burger (mobile, à gauche) / nav desktop
             resserrée vers le centre (POL3 : justify-end ≥lg). */}
-        <div className="flex items-center justify-start gap-1 lg:justify-end">
-          <div className="lg:hidden">
+        <div className="flex items-center justify-start gap-1 menu:justify-end">
+          <div className="menu:hidden">
             <HeaderBurger />
           </div>
           {/* Nav desktop only — POL3-P5 : lg:mt-3 baseline texte 12px
               plus basse (alignement optique vs logo, desktop). */}
-          <nav className="hidden items-center gap-2 lg:mt-3 lg:flex">
+          <nav className="hidden items-center gap-2 menu:mt-3 menu:flex">
             {/* NAV1 : onglet MANDATS retiré (tout est dans VENDRE).
                 Ordre avant logo : ACHETER, VENDRE, LOUER. */}
             {leftDropdowns.map((d) => (
@@ -101,7 +112,7 @@ export function Header() {
         {/* Slot CENTRE — logo centré sur TOUS supports (BUG 10).
             POL3-P5 : lg:px-12 → +96px de respiration autour du logo
             (push mécanique des navs latérales loin du centre). */}
-        <div className="flex justify-center lg:px-12">
+        <div className="flex justify-center menu:px-12">
           {/* POL2 : logo -20% (96->76 desktop, 56->44 mobile) +
               descendu de 8px (pt-2). */}
           <Link
@@ -123,13 +134,13 @@ export function Header() {
 
         {/* Slot DROITE — nav desktop resserrée vers le centre, FR +
             jour/nuit isolés à l'extrême droite (POL3) ; vide sur mobile */}
-        <div className="flex items-center justify-end gap-1 lg:justify-start">
-          <div className="hidden items-center gap-2 lg:flex lg:w-full">
+        <div className="flex items-center justify-end gap-1 menu:justify-start">
+          <div className="hidden items-center gap-2 menu:flex menu:w-full">
             {/* POL3-P5 : <nav> introduite à droite pour porter lg:mt-3
                 (baseline 12px plus basse) sans descendre les toggles
                 FR/dark — qui restent à leur hauteur originale via la
                 div ml-auto sœur. */}
-            <nav className="flex items-center gap-2 lg:mt-3">
+            <nav className="flex items-center gap-2 menu:mt-3">
               {/* NAV1 : ordre après logo — OFF-MARKET, SERVICES, JOURNAL.
                   Sprint C1 : whitespace-nowrap pour eviter le wrap
                   'OFF-' / 'MARKET' sur 2 lignes en viewports moyens

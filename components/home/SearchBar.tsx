@@ -108,9 +108,12 @@ export function SearchBar() {
           {/* Body */}
           <div className="px-4 py-4 sm:px-6 sm:py-5">
             {mode === "manual" ? (
+              /* Finitions (dec. 2026) : les champs passent a la ligne. Les
+                 colonnes fixes et la liste des pays (largeur du plus long
+                 nom) faisaient deborder le formulaire a 1024 px. */
               <form
                 onSubmit={submitManual}
-                className="grid gap-3 lg:grid-cols-[120px_minmax(180px,1fr)_180px_180px_140px_auto]"
+                className="flex flex-wrap items-end gap-3"
               >
                 <Select
                   label={t("country")}
@@ -130,11 +133,12 @@ export function SearchBar() {
                   value={city}
                   onChange={setCity}
                   placeholder={t("city_ph")}
+                  large
                 />
                 {/* Sprint C13-ter + ELENA-NAV C1 : multi-select 2 niveaux
                     Radix. Label externe pour alignement strict sur les
                     autres Select custom du form. */}
-                <label className="flex flex-col gap-1">
+                <label className="flex min-w-0 flex-1 basis-[180px] flex-col gap-1">
                   <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-ink-soft">
                     {t("type")}
                   </span>
@@ -166,7 +170,7 @@ export function SearchBar() {
                 />
                 <button
                   type="submit"
-                  className="gold-shine-bg inline-flex items-center justify-center gap-2 self-end rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink shadow-md shadow-gold/20 transition-transform hover:scale-[1.02]"
+                  className="gold-shine-bg inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink shadow-md shadow-gold/20 transition-transform hover:scale-[1.02]"
                 >
                   {t("search")}
                   <span aria-hidden>→</span>
@@ -232,14 +236,17 @@ function Input({
   value,
   onChange,
   placeholder,
+  large = false,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  /** Champ plus large (ville). */
+  large?: boolean;
 }) {
   return (
-    <label className="flex flex-col gap-1">
+    <label className={`flex min-w-0 flex-1 flex-col gap-1 ${large ? "basis-[200px]" : "basis-[150px]"}`}>
       <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-ink-soft">
         {label}
       </span>
@@ -248,7 +255,7 @@ function Input({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
+        className="w-full min-w-0 rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
       />
     </label>
   );
@@ -266,14 +273,14 @@ function Select({
   options: { value: string; label: string }[];
 }) {
   return (
-    <label className="flex flex-col gap-1">
+    <label className="flex min-w-0 flex-1 basis-[150px] flex-col gap-1">
       <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-ink-soft">
         {label}
       </span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink focus:border-gold focus:outline-none"
+        className="w-full min-w-0 rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink focus:border-gold focus:outline-none"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

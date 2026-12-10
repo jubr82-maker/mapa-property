@@ -70,7 +70,9 @@ export function ReviewsCarousel({ reviews }: Props) {
           <SignatureLine />
         </header>
 
-        <div ref={emblaRef} className="overflow-hidden">
+        {/* Finitions (dec. 2026) : carrousel Embla, les avis hors cadre
+            defilent dedans (data-defilement="voulu", outil de controle). */}
+        <div ref={emblaRef} data-defilement="voulu" className="overflow-hidden">
           <ul className="flex gap-3 md:gap-5">
             {reviews.map((r) => (
               <li

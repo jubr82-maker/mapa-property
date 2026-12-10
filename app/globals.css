@@ -173,6 +173,13 @@ body {
   --badge-discover:     #1F221A;
 }
 
+/* Finitions (dec. 2026) : point de rupture du menu complet du haut
+   (components/layout/Header.tsx, calcul dans le commentaire). En dessous
+   de 1680 px, le menu burger. */
+@theme {
+  --breakpoint-menu: 105rem;
+}
+
 /* Expose les variables comme tokens Tailwind */
 @theme inline {
   --color-bg:           var(--bg);
@@ -991,6 +998,17 @@ html.consent-decided [data-consent-banner] {
 }
 .mot-entier {
   white-space: nowrap;
+}
+/* Finitions (dec. 2026) : mot compose du texte courant (TexteEntier,
+   components/ui/NomPropre.tsx). Bloc en ligne : il passe entier a la
+   ligne suivante ; seulement s'il est plus large que son cadre, il se
+   coupe a l'interieur, a un trait d'union. Le soulignement d'un lien
+   continue dessus (text-decoration: inherit). */
+.mot-entier-souple {
+  display: inline-block;
+  max-width: 100%;
+  text-decoration: inherit;
+  overflow-wrap: break-word;
 }
 .date-pastille {
   display: inline-flex;

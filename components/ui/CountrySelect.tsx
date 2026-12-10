@@ -38,7 +38,7 @@ export function CountrySelect({
         value={value || DEFAULT_COUNTRY}
         onChange={(e) => onChange(e.target.value)}
         required={required}
-        className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm focus:border-gold focus:outline-none"
+        className="w-full min-w-0 rounded-md border border-line bg-bg px-4 py-2.5 text-sm focus:border-gold focus:outline-none"
       >
         {COUNTRIES.map((c) => (
           <option key={c.code} value={c.code}>

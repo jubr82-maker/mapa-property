@@ -115,7 +115,9 @@ export function FilterBar() {
       }}
       className="rounded-xl border border-line bg-bg p-5"
     >
-      <div className="grid gap-3 lg:grid-cols-[120px_minmax(180px,1fr)_140px_140px_160px_120px_auto_auto]">
+      {/* Finitions (dec. 2026) : les filtres passent a la ligne. Les 8
+          colonnes fixes faisaient 1302 px de page a 1024 et 1280 px. */}
+      <div className="flex flex-wrap items-end gap-3">
         <Field label={tSearch("country")}>
           {/* Sprint UI-MAI : pays OPTIONNEL. Premiere option vide =
               "Tous les pays" (pas de filtre). Liste ISO 3166-1 complete
@@ -133,7 +135,7 @@ export function FilterBar() {
             ))}
           </select>
         </Field>
-        <Field label={tSearch("city")}>
+        <Field label={tSearch("city")} large>
           <input
             type="text"
             value={city}
@@ -188,14 +190,14 @@ export function FilterBar() {
         </Field>
         <button
           type="submit"
-          className="self-end rounded-full bg-ink px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-bg transition-opacity hover:opacity-85"
+          className="shrink-0 whitespace-nowrap rounded-full bg-ink px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-bg transition-opacity hover:opacity-85"
         >
           {tSearch("search")}
         </button>
         <button
           type="button"
           onClick={reset}
-          className="self-end rounded-full border border-line px-5 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink-mid transition-colors hover:border-gold hover:text-gold-text"
+          className="shrink-0 whitespace-nowrap rounded-full border border-line px-5 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink-mid transition-colors hover:border-gold hover:text-gold-text"
         >
           {t("reset")}
         </button>
@@ -206,13 +208,16 @@ export function FilterBar() {
 
 function Field({
   label,
+  large = false,
   children,
 }: {
   label: string;
+  /** Champ plus large (ville). */
+  large?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1">
+    <label className={`flex min-w-0 flex-1 flex-col gap-1 ${large ? "basis-[200px]" : "basis-[150px]"}`}>
       <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-ink-soft">
         {label}
       </span>
