@@ -1,0 +1,147 @@
+"use server";
+
+// Chantier 2B (dec. 2026) : actions de l'espace conformite (maquette 7),
+// des registres manuels et des reglages. Admin seulement (liste autorisee +
+// session aal2), verifie EN PREMIER dans chaque action.
+//
+// « Verifier un nom » : recherche dans la copie LOCALE des listes de
+// sanctions (tables sanctions_listes et sanctions_entrees). Aucun acces
+// reseau : le nom ne sort jamais du serveur, il n'est ecrit ni dans le
+// journal, ni dans un log, ni dans la base.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { requireAdmin } from "@/lib/admin/require-admin";
+import { erreurSchema, nomAVerifier, REGISTRES, validerLigneRegistre, validerReglages, type ErreurRegistre, type ErreurReglages } from "@/lib/conformite/ecrans/espace";
+import { journaliser } from "@/lib/conformite/journal";
+import type { ListeSanctions } from "@/lib/conformite/listes";
+import { rechercherNom, SEUIL_PAR_DEFAUT } from "@/lib/conformite/sanctions/recherche";
+import type { EntreeSanctions } from "@/lib/conformite/sanctions/types";
+import { supabaseService } from "@/lib/supabase-service";
+
+// ---------------------------------------------------------------------------
+// Verifier un nom
+// ---------------------------------------------------------------------------
+
+export type ResultatListe = {
+  liste: ListeSanctions;
+  disponible: boolean;
+  telechargeLe: string | null;
+  resultat: "aucune_correspondance" | "a_examiner" | null;
+  correspondances: { nom: string; score: number }[];
+};
+export type ResultatVerification = { ok: true; listes: ResultatListe[] } | { ok: false; raison: "interdit" | "saisie" | "indisponible" };
+
+type EntreeChargee = Pick<EntreeSanctions, "identifiant_source" | "nom_principal" | "noms_normalises" | "dates_naissance" | "nationalites" | "type_entree">;
+
+// Copie en memoire de la version active (une par liste), rechargee si la version change.
+const cacheListes = new Map<ListeSanctions, { id: string; entrees: EntreeChargee[] }>();
+
+async function entreesActives(svc: SupabaseClient, liste: ListeSanctions): Promise<{ telechargeLe: string | null; entrees: EntreeChargee[] } | null> {
+  const { data: l, error } = await svc.from("sanctions_listes").select("id,telecharge_le").eq("liste", liste).eq("active", true).maybeSingle();
+  if (error || !l) return null;
+  const enCache = cacheListes.get(liste);
+  if (enCache && enCache.id === l.id) return { telechargeLe: (l.telecharge_le as string) ?? null, entrees: enCache.entrees };
+  const entrees: EntreeChargee[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error: e } = await svc
+      .from("sanctions_entrees")
+      .select("identifiant_source,nom_principal,noms_normalises,dates_naissance,nationalites,type_entree")
+      .eq("liste_id", l.id)
+      .order("id")
+      .range(de, de + 999);
+    if (e) return null;
+    entrees.push(...((data ?? []) as EntreeChargee[]));
+    if (!data || data.length < 1000) break;
+  }
+  cacheListes.set(liste, { id: l.id as string, entrees });
+  return { telechargeLe: (l.telecharge_le as string) ?? null, entrees };
+}
+
+/** Cherche un nom dans les listes de sanctions locales (UE et ONU). Rien n'est enregistre. */
+export async function verifierNomAction(nom: string): Promise<ResultatVerification> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  const propre = nomAVerifier(nom);
+  if (!propre) return { ok: false, raison: "saisie" };
+  const svc = supabaseService();
+  const { data: reglages } = await svc.from("conformite_reglages").select("seuil_ressemblance").eq("id", 1).maybeSingle();
+  const seuil = reglages?.seuil_ressemblance ? Number(reglages.seuil_ressemblance) : SEUIL_PAR_DEFAUT;
+  const listes: ResultatListe[] = [];
+  for (const liste of ["ue", "onu"] as const) {
+    const l = await entreesActives(svc, liste);
+    if (!l) {
+      listes.push({ liste, disponible: false, telechargeLe: null, resultat: null, correspondances: [] });
+      continue;
+    }
+    const r = rechercherNom(propre, l.entrees, { seuil });
+    listes.push({ liste, disponible: true, telechargeLe: l.telechargeLe, resultat: r.resultat, correspondances: r.correspondances.map((c) => ({ nom: c.nom_principal, score: c.score })) });
+  }
+  if (listes.every((l) => !l.disponible)) return { ok: false, raison: "indisponible" };
+  return { ok: true, listes };
+}
+
+// ---------------------------------------------------------------------------
+// Reglages (organisation et page des reglages)
+// ---------------------------------------------------------------------------
+
+export type ResultatReglages = { ok: true } | { ok: false; raison: "interdit" | ErreurReglages | "journal" | "sql" | "echec"; champ?: string };
+
+/**
+ * Met a jour les reglages de la conformite (dates, version de la politique,
+ * validation des traductions, seuil). Les adresses e-mail du responsable et
+ * du suppleant ne passent jamais : elles se changent par SQL seulement.
+ */
+export async function enregistrerReglagesAction(input: Record<string, unknown>): Promise<ResultatReglages> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  const v = validerReglages(input);
+  if (!v.ok) return { ok: false, raison: v.erreur, champ: v.champ };
+  const svc = supabaseService();
+  const trace = await journaliser(svc, { qui: admin.user.email ?? "inconnu", objet: "registre", action: "modification", detail: `conformite_reglages:${Object.keys(v.maj).join(",")}` });
+  if (!trace) return { ok: false, raison: "journal" };
+  const { error } = await svc.from("conformite_reglages").update(v.maj).eq("id", 1);
+  if (error) {
+    console.error("[conformite/reglages] mise a jour impossible", { code: error.code });
+    return { ok: false, raison: erreurSchema(error.code) ? "sql" : "echec" };
+  }
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Registres manuels
+// ---------------------------------------------------------------------------
+
+export type ResultatRegistre = { ok: true } | { ok: false; raison: "interdit" | ErreurRegistre | "affaire_introuvable" | "journal" | "sql" | "echec"; champ?: string };
+
+/** Ajoute une ligne a un registre manuel (formations, controles, demandes, incidents, veille, reprise). */
+export async function ajouterLigneRegistreAction(registre: string, valeurs: Record<string, unknown>): Promise<ResultatRegistre> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  const v = validerLigneRegistre(registre, valeurs);
+  if (!v.ok) return { ok: false, raison: v.erreur, champ: v.champ };
+  const def = REGISTRES[registre as keyof typeof REGISTRES];
+  const svc = supabaseService();
+  const ligne: Record<string, unknown> = { ...v.valeur.ligne };
+  let affaireId: string | null = null;
+  if (v.valeur.affaireReference) {
+    const { data, error } = await svc.from("crm_affaires").select("id").eq("reference", v.valeur.affaireReference).maybeSingle();
+    if (error && erreurSchema(error.code)) return { ok: false, raison: "sql" };
+    if (!data) return { ok: false, raison: "affaire_introuvable", champ: "affaire_reference" };
+    affaireId = data.id as string;
+    ligne.affaire_id = affaireId;
+  }
+  const trace = await journaliser(svc, {
+    qui: admin.user.email ?? "inconnu",
+    objet: "registre",
+    action: "creation",
+    cible_reference: v.valeur.affaireReference,
+    cible_id: affaireId,
+    detail: def.table,
+  });
+  if (!trace) return { ok: false, raison: "journal" };
+  const { error } = await svc.from(def.table).insert(ligne);
+  if (error) {
+    console.error("[conformite/registre] ajout impossible", { table: def.table, code: error.code });
+    return { ok: false, raison: erreurSchema(error.code) ? "sql" : "echec" };
+  }
+  return { ok: true };
+}

@@ -16,6 +16,7 @@ import tailwind from "@tailwindcss/postcss";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import type { ReactElement } from "react";
 import { AdminNavProvider } from "@/components/admin/AdminNavProvider";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
@@ -62,9 +63,14 @@ function messagesAdmin(): Record<string, unknown> {
 
 const COMPTES_DEMO = { properties: 2, contacts: 5, leads: 3, kyc_files: 2, internal_alerts: 1 };
 
+// Routeur sans effet : les formulaires clients appellent useRouter().
+const rien = () => {};
+const ROUTEUR_INERTE = { back: rien, forward: rien, refresh: rien, push: rien, replace: rien, prefetch: rien, hmrRefresh: rien } as never;
+
 function Cadre({ e, children }: { e: Ecran; children: ReactElement }) {
   const fond = e.fond ?? "gris";
   return (
+    <AppRouterContext.Provider value={ROUTEUR_INERTE}>
     <PathnameContext.Provider value={e.chemin ?? "/admin"}>
       <AdminNavProvider initialOrder={null} initialCounts={e.responsable === false ? { ...COMPTES_DEMO, internal_alerts: 0 } : COMPTES_DEMO} hidden={e.responsable === false ? ["internal_alerts"] : []} initialFond={fond}>
         <div data-admin-shell data-fond={fond} className="min-h-dvh bg-bg md:grid md:grid-cols-[260px_1fr]">
@@ -83,6 +89,7 @@ function Cadre({ e, children }: { e: Ecran; children: ReactElement }) {
         </div>
       </AdminNavProvider>
     </PathnameContext.Provider>
+    </AppRouterContext.Provider>
   );
 }
 
