@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { RaisonsBlocage } from "@/app/admin/_k/raisons";
+import { nomAdmin } from "@/lib/admin/nom-admin";
 import { TYPES_AFFAIRE } from "@/lib/conformite/listes";
 import type { Cellule, Etat } from "@/lib/crm/affaires-calculs";
 import type { EtatDoc, FicheAffaire, PartieFiche } from "@/lib/crm/affaires";
@@ -27,7 +28,7 @@ export function FicheView({ fiche: f }: { fiche: FicheAffaire }) {
     f.bienRef ?? t("liste.sans_bien"),
     prixAffaire(t, f.titre.type, f.prix),
     f.ouverteLe ? t("fiche.ouverte_le", { date: jour(f.ouverteLe) }) : null,
-    f.chargePar ? t("fiche.charge", { qui: f.chargePar.split("@")[0] }) : null,
+    f.chargePar ? t("fiche.charge", { qui: nomAdmin(f.chargePar) }) : null,
   ].filter(Boolean);
 
   return (
@@ -214,7 +215,7 @@ export function FicheView({ fiche: f }: { fiche: FicheAffaire }) {
                   {t("fiche.docs.tout_preparer")}
                 </Link>
                 {f.documents.map((d) => (
-                  <LigneDoc key={d.doc} t={t} tl={tl} d={d} affaireId={f.id} partie={choisie} />
+                  <LigneDoc key={d.doc} t={t} tl={tl} d={d} affaireId={f.id} affaireRef={f.reference} partie={choisie} />
                 ))}
               </>
             ) : (
@@ -231,9 +232,17 @@ export function FicheView({ fiche: f }: { fiche: FicheAffaire }) {
   );
 }
 
-function LigneDoc({ t, tl, d, affaireId, partie }: { t: T; tl: T; d: EtatDoc; affaireId: string; partie: PartieFiche }) {
-  const etat =
-    d.etat === "envoye" ? <span className="k-ok">{t("fiche.docs.envoye_le", { date: jour(d.le) })}</span> : d.etat === "pas_envoye" ? <span className="k-na">{t("fiche.docs.pas_envoye")}</span> : <span className="k-na">{t("commun.etat.sans_objet")}</span>;
+const CLE_ETAT_DOC = { envoye: "fiche.docs.envoye_le", recu: "fiche.docs.recu_signe_le", remis: "fiche.docs.remis_le" } as const;
+
+function LigneDoc({ t, tl, d, affaireId, affaireRef, partie }: { t: T; tl: T; d: EtatDoc; affaireId: string; affaireRef: string; partie: PartieFiche }) {
+  const parti = d.etat === "envoye" || d.etat === "recu" || d.etat === "remis";
+  const etat = parti ? (
+    <span className="k-ok">{t(CLE_ETAT_DOC[d.etat as keyof typeof CLE_ETAT_DOC], { date: jour(d.le) })}</span>
+  ) : d.etat === "pas_envoye" ? (
+    <span className="k-na">{t("fiche.docs.pas_envoye")}</span>
+  ) : (
+    <span className="k-na">{t("commun.etat.sans_objet")}</span>
+  );
   const note =
     d.doc === "pieces"
       ? t("fiche.docs.note.pieces", { role: tl(`roles.${partie.role}`).toLowerCase(), client: partie.societe ? "societe" : "personne", pret: partie.avecPret === null ? "inconnu" : partie.avecPret ? "oui" : "non" })
@@ -274,6 +283,11 @@ function LigneDoc({ t, tl, d, affaireId, partie }: { t: T; tl: T; d: EtatDoc; af
             ) : null}
           </>
         )}
+        {parti ? (
+          <Link href={`/admin/affaires/${affaireRef}/envoi?partie=${partie.id}`} className="k-btn k-btn-sm k-btn-ghost">
+            {t("fiche.docs.renvoyer")}
+          </Link>
+        ) : null}
       </div>
       {d.doc === "questionnaire" && actif ? <span className="k-note">{t("fiche.docs.lien_bientot")}</span> : null}
     </div>

@@ -72,6 +72,8 @@ export type FicheAlerte = {
   reference: string;
   signale_le: string;
   signale_par: string;
+  /** Prenom de l'administrateur (conformite_reglages) ou partie avant le @. */
+  signale_par_nom?: string;
   faits: string | null;
   operation_montant: string | null;
   operation_suspendue: boolean;

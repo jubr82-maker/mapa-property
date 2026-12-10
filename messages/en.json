@@ -6343,23 +6343,23 @@
     "err_network": "Connection lost while sending: nothing was saved. Check your connection."
   },
   "admin_raisons": {
-    "vente_pas_de_bail": "Deal {affaire} is a sale: no lease applies.",
-    "location_pas_de_compromis": "Deal {affaire} is a rental: it needs a lease, not a preliminary sale agreement.",
-    "role_absent": "No {role} is recorded in deal {affaire}.",
-    "dossier_non_ouvert": "The compliance file for {contact} ({role}) has not been opened.",
-    "dossier_non_valide": "File {dossier} for {contact} ({role}) has not been approved yet.",
-    "dossier_suspendu": "File {dossier} for {contact} ({role}) is suspended.",
-    "dossier_refuse": "File {dossier} for {contact} ({role}) has been rejected: the transaction cannot go ahead.",
-    "accord_gerant_risque": "High risk for {contact} ({role}): the manager's written approval is missing.",
-    "piece_identite_expiree": "The identity document of {contact} ({role}) will have expired by the signing date.",
-    "piece_manquante": "Missing document for {contact} ({role}): {piece}.",
-    "filtrage_absent": "“{source}” screening not yet done for {contact} ({role}).",
-    "filtrage_confirme": "Confirmed match on the “{source}” list for {contact} ({role}): do not proceed with anything, notify the compliance officer.",
-    "filtrage_a_examiner": "Potential match to review on the “{source}” list for {contact} ({role}).",
-    "ppe_absent": "Politically exposed person (PEP) check not yet done for {contact} ({role}).",
-    "accord_gerant_ppe": "Politically exposed person (PEP) for {contact} ({role}): the manager's written approval is missing.",
-    "filtrage_a_refaire": "The “{source}” screening for {contact} is {jours} days old: redo it before signing.",
-    "controle_interne": "An internal review is in progress: see the compliance officer before any signing."
+    "vente_pas_de_bail": "Sale: no lease for this deal.",
+    "location_pas_de_compromis": "Rental: a lease is needed, not a preliminary sale agreement.",
+    "role_absent": "{role} missing: add one to the deal.",
+    "dossier_non_ouvert": "{role}: compliance file not opened yet ({contact}).",
+    "dossier_non_valide": "{role}: file incomplete ({dossier}).",
+    "dossier_suspendu": "{role}: file suspended ({dossier}).",
+    "dossier_refuse": "{role}: file rejected, the transaction cannot go ahead ({dossier}).",
+    "accord_gerant_risque": "{role}: high risk, the manager's written approval is missing ({contact}).",
+    "piece_identite_expiree": "{role}: identity document expired by the signing date ({contact}).",
+    "piece_manquante": "{role}: {piece} missing ({contact}).",
+    "filtrage_absent": "{role}: “{source}” screening not done yet ({contact}).",
+    "filtrage_confirme": "{role}: confirmed match on the “{source}” list ({contact}). Do not proceed with anything, notify the compliance officer.",
+    "filtrage_a_examiner": "{role}: potential match to review on the “{source}” list ({contact}).",
+    "ppe_absent": "{role}: politically exposed person (PEP) check not done yet ({contact}).",
+    "accord_gerant_ppe": "{role}: politically exposed person (PEP), the manager's written approval is missing ({contact}).",
+    "filtrage_a_refaire": "“{source}” screening is {jours} days old: redo it before signing ({contact}).",
+    "controle_interne": "Internal review in progress: see the compliance officer before any signing."
   },
   "admin_listes": {
     "actions_journal": {
@@ -6942,7 +6942,7 @@
         "cellule": {
           "recue": "Received",
           "manque": "Missing",
-          "selon": "If relevant",
+          "selon": "Depending on the case",
           "sans_objet": "Not applicable",
           "non_concernee": "-"
         }
@@ -7010,7 +7010,10 @@
         "word": "Word",
         "voir": "View",
         "lien_securise": "Secure link",
-        "lien_bientot": "The secure link valid for 7 days is coming soon. For now, send the prefilled PDF."
+        "lien_bientot": "The secure link valid for 7 days is coming soon. For now, send the prefilled PDF.",
+        "recu_signe_le": "Signed copy received on {date}",
+        "remis_le": "Given on {date}",
+        "renvoyer": "Send again"
       },
       "seuil": {
         "titre": "Threshold rule",
@@ -7821,7 +7824,18 @@
     "renseigner": "Fill in",
     "blocage_inconnu_titre": "Blocking not checked.",
     "blocage_inconnu": "The deal of this party could not be read: check the blocking from the deal before any signature.",
-    "rien_ne_bloque_titre": "Nothing blocks."
+    "rien_ne_bloque_titre": "Nothing blocks.",
+    "bandeau_parties": {
+      "A": "the party and the transaction (part A)",
+      "B": "verified identity (part B)",
+      "C": "beneficial owners (part C)",
+      "D": "screening (part D)",
+      "E": "source of funds (part E)",
+      "F": "risk level (part F)",
+      "G": "enhanced due diligence (part G)",
+      "H": "your decision (part H)",
+      "FH": "your decision (parts F and H)"
+    }
   },
   "admin_contacts": {
     "titre": "Contacts",
@@ -7991,7 +8005,7 @@
     "doublons_aucun": "No possible duplicate for now.",
     "comparer": "Compare",
     "comparaison_titre": "Are these two records the same person?",
-    "comparaison_origine": "The second record comes from: {origine}.",
+    "comparaison_origine": "The second record originates from “{origine}”.",
     "comparaison_aide": "Choose, line by line, the value to keep: nothing is lost, the other value stays in the history.",
     "paire_ecartee": "These two records have already been marked as two different people.",
     "fiche_a": "Record A · {ref}",

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { formatDateTimeShort } from "@/lib/datetime";
+import { nomAdmin } from "@/lib/admin/nom-admin";
 import type { DecisionAlerte } from "@/lib/conformite/listes";
 import { enregistrerAlerteAction, preparerResumeGoamlAction } from "../actions";
 import { dateCourte, DECISIONS_PRISES, URL_GOAML, type ErreurAlerte, type FicheAlerte } from "./regles";
@@ -84,7 +85,7 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
         <h2 className="k-h2">{t("s1_titre")}</h2>
         <div className="k-r k-rkv">
           <span>{t("l_date_par")}</span>
-          <span>{t("date_par", { date: formatDateTimeShort(fiche.signale_le), qui: fiche.signale_par })}</span>
+          <span>{t("date_par", { date: formatDateTimeShort(fiche.signale_le), qui: fiche.signale_par_nom || nomAdmin(fiche.signale_par) })}</span>
         </div>
         <div className="k-r k-rkv">
           <span>{t("l_dossier")}</span>

@@ -33,7 +33,7 @@ function fakeClient(answer: (table: string, parts: string[]) => unknown) {
       const parts: string[] = [t];
       const q: Record<string, unknown> = {};
       const chain = (name: string) => (...a: unknown[]) => (parts.push(`${name}(${a.map((x) => JSON.stringify(x)).join(",")})`), q);
-      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "update", "maybeSingle", "lt"]) q[m] = chain(m);
+      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "update", "maybeSingle", "lt", "lte"]) q[m] = chain(m);
       q.then = (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => {
         seen.push(parts.join("."));
         return Promise.resolve(answer(t, parts)).then(res, rej);

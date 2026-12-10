@@ -25,6 +25,7 @@ import {
   type PartieEtat, type RaisonBlocage, type Signature, type Signaux,
 } from "@/lib/conformite/regles";
 import { filtrerPersonne } from "@/lib/conformite/sanctions/filtrer";
+import { annuaireDepuis, nomAdmin } from "@/lib/admin/nom-admin";
 
 // ===========================================================================
 // 1. Calculs purs
@@ -129,6 +130,35 @@ export function partiesEtatAffaire(a: AffaireComplete): PartieEtat[] {
 /** Raisons de blocage de l'affaire qui concernent ce contact. */
 export function raisonsDeLaPartie(raisons: RaisonBlocage[], contactReference: string): RaisonBlocage[] {
   return raisons.filter((r) => "contact" in r && r.contact === contactReference);
+}
+
+/** Ce qui reste a faire dans la grille A a H (F et H ensemble : « ta decision »). */
+export type ManqueDossier = Lettre | "FH";
+
+/** Parties A a H encore « a faire », dans l'ordre de la grille. */
+export function manquesDossier(etats: Partial<Record<Lettre, EtatPartie>>): ManqueDossier[] {
+  const a = LETTRES.filter((l) => etats[l] === "a_faire");
+  const fh = a.includes("F") && a.includes("H");
+  const out: ManqueDossier[] = [];
+  for (const l of a) {
+    if (fh && l === "F") continue;
+    out.push(fh && l === "H" ? "FH" : l);
+  }
+  return out;
+}
+
+/**
+ * Bandeau de la page d'un dossier : la raison « dossier pas encore valide
+ * (ou pas ouvert) » n'a pas de sens sur le dossier lui-meme ; elle est
+ * remplacee par les parties de la grille encore a faire. Les autres raisons
+ * (pieces, filtrage, accord du gerant...) restent.
+ */
+export function bandeauDossier(raisons: RaisonBlocage[], etats: Partial<Record<Lettre, EtatPartie>>): { manques: ManqueDossier[]; autres: RaisonBlocage[] } {
+  const surLuiMeme = (r: RaisonBlocage) => r.cle === "dossier_non_valide" || r.cle === "dossier_non_ouvert";
+  const autres = raisons.filter((r) => !surLuiMeme(r));
+  if (!raisons.some(surLuiMeme)) return { manques: [], autres };
+  const manques = manquesDossier(etats);
+  return { manques: manques.length ? manques : ["H"], autres };
 }
 
 /** Raisons de blocage d'une partie (jamais l'alerte : elle n'est pas propre a la partie). */
@@ -507,7 +537,8 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
 
   // Alerte : seulement pour le responsable et le suppleant (sinon undefined).
   const alerteOuverte = await alerteOuverteSurAffaire(svc, qui, partie.affaire_id as string);
-  const { data: reg } = await svc.from("conformite_reglages").select("responsable_nom,suppleant_nom").eq("id", 1).maybeSingle();
+  const { data: reg } = await svc.from("conformite_reglages").select("responsable_nom,suppleant_nom,responsable_email,suppleant_email").eq("id", 1).maybeSingle();
+  const annuaire = annuaireDepuis(reg as Record<string, unknown> | null);
 
   // Documents remis au client.
   const { data: envois } = await svc.from("envois_documents_client").select("documents,envoye_le,resultat").eq("partie_id", partie.id as string).order("envoye_le", { ascending: false });
@@ -528,7 +559,7 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
 
   // Journal d'acces de ce dossier et de ses pieces.
   const { data: jl } = await svc.from("journal_acces_conformite").select("qui,objet,action,le").eq("cible_reference", reference).order("le", { ascending: false }).limit(6);
-  const journal = ((jl ?? []) as JournalVue[]).map((j) => ({ qui: j.qui, objet: j.objet, action: j.action, le: j.le }));
+  const journal = ((jl ?? []) as JournalVue[]).map((j) => ({ qui: nomAdmin(j.qui, annuaire), objet: j.objet, action: j.action, le: j.le }));
 
   const signaux = signauxDe(d);
   const niveau = estDans(NIVEAUX_RISQUE, d.niveau_risque) ? d.niveau_risque : null;
@@ -584,7 +615,7 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
       partie: { role: partie.role as Role, avec_pret: (partie.avec_pret as boolean | null) ?? null, est_societe: estSociete },
       affaire: a.ok ? { reference: a.valeur.affaire.reference, type_affaire: a.valeur.affaire.type_affaire } : null,
       bien: a.ok && a.valeur.bien ? { reference: a.valeur.bien.reference, titre: a.valeur.bien.titre, prix } : a.ok ? { reference: null, titre: null, prix } : null,
-      charge_par: (typeof aff.charge_par === "string" && aff.charge_par) || (typeof contact?.charge_par === "string" && contact.charge_par) || null,
+      charge_par: nomAdmin((typeof aff.charge_par === "string" && aff.charge_par) || (typeof contact?.charge_par === "string" && contact.charge_par) || null, annuaire) || null,
       pieces,
       beneficiaires,
       filtrages,

@@ -6341,23 +6341,23 @@
     "err_network": "Verbindung beim Senden unterbrochen: Nichts wurde gespeichert. Prüfen Sie Ihre Verbindung."
   },
   "admin_raisons": {
-    "vente_pas_de_bail": "Das Geschäft {affaire} ist ein Verkauf: kein Mietvertrag.",
-    "location_pas_de_compromis": "Das Geschäft {affaire} ist eine Vermietung: Es braucht einen Mietvertrag, keinen Vorvertrag.",
-    "role_absent": "Im Geschäft {affaire} ist kein {role} erfasst.",
-    "dossier_non_ouvert": "Die Compliance-Akte von {contact} ({role}) ist nicht eröffnet.",
-    "dossier_non_valide": "Die Akte {dossier} von {contact} ({role}) ist noch nicht freigegeben.",
-    "dossier_suspendu": "Die Akte {dossier} von {contact} ({role}) ist ausgesetzt.",
-    "dossier_refuse": "Die Akte {dossier} von {contact} ({role}) ist abgelehnt: Das Geschäft kann nicht durchgeführt werden.",
-    "accord_gerant_risque": "Hohes Risiko bei {contact} ({role}): Die schriftliche Zustimmung des Geschäftsführers fehlt.",
-    "piece_identite_expiree": "Das Ausweisdokument von {contact} ({role}) ist am Tag der Unterzeichnung abgelaufen.",
-    "piece_manquante": "Fehlendes Dokument bei {contact} ({role}): {piece}.",
-    "filtrage_absent": "Abgleich „{source}“ für {contact} ({role}) noch nicht durchgeführt.",
-    "filtrage_confirme": "Bestätigter Treffer auf der Liste „{source}“ für {contact} ({role}): nichts ausführen, den Compliance-Verantwortlichen informieren.",
-    "filtrage_a_examiner": "Zu prüfender Treffer auf der Liste „{source}“ für {contact} ({role}).",
-    "ppe_absent": "Prüfung auf politisch exponierte Person (PEP) für {contact} ({role}) noch nicht durchgeführt.",
-    "accord_gerant_ppe": "Politisch exponierte Person (PEP) bei {contact} ({role}): Die schriftliche Zustimmung des Geschäftsführers fehlt.",
-    "filtrage_a_refaire": "Der Abgleich „{source}“ für {contact} ist {jours} Tage alt: vor der Unterzeichnung erneut durchführen.",
-    "controle_interne": "Eine interne Kontrolle läuft: Vor jeder Unterzeichnung den Compliance-Verantwortlichen ansprechen."
+    "vente_pas_de_bail": "Verkauf: kein Mietvertrag für dieses Geschäft.",
+    "location_pas_de_compromis": "Vermietung: Es braucht einen Mietvertrag, keinen Vorvertrag.",
+    "role_absent": "{role} fehlt: im Geschäft erfassen.",
+    "dossier_non_ouvert": "{role}: Compliance-Akte noch nicht eröffnet ({contact}).",
+    "dossier_non_valide": "{role}: Akte unvollständig ({dossier}).",
+    "dossier_suspendu": "{role}: Akte ausgesetzt ({dossier}).",
+    "dossier_refuse": "{role}: Akte abgelehnt, das Geschäft kann nicht durchgeführt werden ({dossier}).",
+    "accord_gerant_risque": "{role}: hohes Risiko, die schriftliche Zustimmung des Geschäftsführers fehlt ({contact}).",
+    "piece_identite_expiree": "{role}: Ausweisdokument am Tag der Unterzeichnung abgelaufen ({contact}).",
+    "piece_manquante": "{role}: {piece} fehlt ({contact}).",
+    "filtrage_absent": "{role}: Abgleich „{source}“ noch nicht durchgeführt ({contact}).",
+    "filtrage_confirme": "{role}: bestätigter Treffer auf der Liste „{source}“ ({contact}). Nichts ausführen, den Compliance-Verantwortlichen informieren.",
+    "filtrage_a_examiner": "{role}: zu prüfender Treffer auf der Liste „{source}“ ({contact}).",
+    "ppe_absent": "{role}: Prüfung auf politisch exponierte Person (PEP) noch nicht durchgeführt ({contact}).",
+    "accord_gerant_ppe": "{role}: politisch exponierte Person (PEP), die schriftliche Zustimmung des Geschäftsführers fehlt ({contact}).",
+    "filtrage_a_refaire": "Abgleich „{source}“ ist {jours} Tage alt: vor der Unterzeichnung erneut durchführen ({contact}).",
+    "controle_interne": "Interne Kontrolle läuft: vor jeder Unterzeichnung den Compliance-Verantwortlichen ansprechen."
   },
   "admin_listes": {
     "actions_journal": {
@@ -7008,7 +7008,10 @@
         "word": "Word",
         "voir": "Ansehen",
         "lien_securise": "Sicherer Link",
-        "lien_bientot": "Der sichere Link mit 7 Tagen Gültigkeit kommt bald. Vorerst das vorausgefüllte PDF senden."
+        "lien_bientot": "Der sichere Link mit 7 Tagen Gültigkeit kommt bald. Vorerst das vorausgefüllte PDF senden.",
+        "recu_signe_le": "Unterschrieben zurück am {date}",
+        "remis_le": "Übergeben am {date}",
+        "renvoyer": "Erneut senden"
       },
       "seuil": {
         "titre": "Schwellenregel",
@@ -7819,7 +7822,18 @@
     "renseigner": "Ausfüllen",
     "blocage_inconnu_titre": "Sperre nicht geprüft.",
     "blocage_inconnu": "Der Vorgang dieser Partei konnte nicht gelesen werden: prüfe die Sperre im Vorgang vor jeder Unterzeichnung.",
-    "rien_ne_bloque_titre": "Nichts steht entgegen."
+    "rien_ne_bloque_titre": "Nichts steht entgegen.",
+    "bandeau_parties": {
+      "A": "Partei und Geschäft (Teil A)",
+      "B": "geprüfte Identität (Teil B)",
+      "C": "wirtschaftlich Berechtigte (Teil C)",
+      "D": "Abgleich (Teil D)",
+      "E": "Herkunft der Mittel (Teil E)",
+      "F": "Risikostufe (Teil F)",
+      "G": "verstärkte Sorgfaltspflichten (Teil G)",
+      "H": "deine Entscheidung (Teil H)",
+      "FH": "deine Entscheidung (Teile F und H)"
+    }
   },
   "admin_contacts": {
     "titre": "Kontakte",
@@ -7989,7 +8003,7 @@
     "doublons_aucun": "Derzeit keine mögliche Dublette.",
     "comparer": "Vergleichen",
     "comparaison_titre": "Sind diese beiden Karteikarten dieselbe Person?",
-    "comparaison_origine": "Die zweite Karteikarte stammt aus: {origine}.",
+    "comparaison_origine": "Die zweite Karteikarte stammt aus „{origine}“.",
     "comparaison_aide": "Wählen Sie Zeile für Zeile den Wert, der bleiben soll: Nichts geht verloren, der andere Wert bleibt im Verlauf.",
     "paire_ecartee": "Diese beiden Karteikarten wurden bereits als zwei verschiedene Personen markiert.",
     "fiche_a": "Karteikarte A · {ref}",

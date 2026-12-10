@@ -9,6 +9,7 @@
 //     dans kyc_dossiers.
 // Aucun reseau hors Supabase, aucun envoi, aucune IA.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { chargerAnnuaire, nomAdmin } from "@/lib/admin/nom-admin";
 import { chargerReglagesAcces, estResponsableConformite } from "@/lib/conformite/acces";
 import { ouvrir, sceller } from "@/lib/conformite/chiffrement";
 import { ouvrirAlerte } from "@/lib/conformite/donnees";
@@ -237,6 +238,7 @@ export async function chargerFiche(svc: SupabaseClient, qui: string, reference: 
         reference: String(al.reference),
         signale_le: String(al.signale_le ?? ""),
         signale_par: String(al.signale_par ?? ""),
+        signale_par_nom: nomAdmin(String(al.signale_par ?? ""), await chargerAnnuaire(svc)),
         faits: txt("faits"),
         operation_montant: txt("operation_montant"),
         operation_suspendue: al.operation_suspendue === true,

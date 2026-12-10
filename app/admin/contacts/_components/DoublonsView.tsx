@@ -94,7 +94,7 @@ export function DoublonsView(props: DoublonsProps) {
         <h1 className="k-h1">{t("comparaison_titre")}</h1>
         <p className="kc-motifs">
           {props.motifs.length ? <strong>{motifs(props.motifs)}</strong> : null}
-          {origineB ? `${t("comparaison_origine", { origine: origineB.toLowerCase() })} ` : ""}
+          {origineB ? `${t("comparaison_origine", { origine: origineB })} ` : ""}
           {t("comparaison_aide")}
         </p>
       </header>

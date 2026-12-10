@@ -96,7 +96,7 @@ function fausseBase(h: (table: string, sel: string, f: Record<string, unknown>) 
   return { svc, lectures };
 }
 
-const REGLAGES = { responsable_email: "responsable@mapagroup.org", suppleant_email: "j.brebion@mapagroup.org" };
+const REGLAGES = { responsable_email: "responsable@mapagroup.org", suppleant_email: "j.brebion@mapagroup.org", suppleant_nom: "Paul Exemple" };
 function baseAffaire() {
   const a = affaireBloquee();
   return fausseBase((table, sel, f) => {
@@ -293,7 +293,8 @@ await test("fiche : parties, matrice des pieces, pieces manquantes, documents", 
   assert.equal(f.manquantes[0].role, "acquereur");
   assert.equal(f.documents.find((d) => d.doc === "questionnaire_societe")!.etat, "sans_objet");
   assert.deepEqual(f.controles.find((c) => c.cle === "dossiers_valides"), { cle: "dossiers_valides", etat: "a_faire", valeur: { n: 1, total: 2 } });
-  assert.equal(f.chargePar, "j.brebion@mapagroup.org");
+  // Charge par : prenom connu dans conformite_reglages, sinon la partie avant le @.
+  assert.equal(f.chargePar, "Paul");
 });
 
 await test("controles avant engagement : sans objet quand aucune societe ni mandataire, location inferieure sans dossier obligatoire", () => {

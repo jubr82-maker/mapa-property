@@ -113,7 +113,7 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
       const parts: string[] = [t];
       const q: Record<string, unknown> = {};
       const chain = (name: string) => (...a: unknown[]) => (parts.push(`${name}(${a.map((x) => JSON.stringify(x)).join(",")})`), q);
-      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "lt"]) q[m] = chain(m);
+      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "lt", "lte"]) q[m] = chain(m);
       q.then = (res: (v: unknown) => unknown) => {
         seen.push(parts.join("."));
         if (t === "controle_runs") return Promise.resolve({ data: [{ id: parts.some((p) => p.includes('"site"')) ? 7 : 8 }], error: null }).then(res);
@@ -135,8 +135,9 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
   // Etape 1D : biens a completer, liste d'attente, ARCOVA et avis ajoutes
   // (definitions verifiees par scripts/test-etape1d-pastilles.mts ; ici le faux
   // client renvoie 120 pour toute lecture de la table leads).
-  // Chantier 2B : contacts (action en retard), dossiers KYC (decision a prendre), alertes internes ouvertes.
-  assert.deepEqual(c, { properties: 0, leads: 120, estimations: 2, offmarket: 2, mandats: 2, waitlist: 120, arcova: 2, reviews: 2, elena_questions: 2, google_control: 1, connections: 0, security_journal: 2, contacts: 2, kyc_files: 2, internal_alerts: 2 });
+  // Chantier 2B : contacts (action en retard), dossiers KYC (decision a prendre), alertes internes ouvertes,
+  // affaires en cours dont la date prevue du compromis ou du bail est passee ou dans les 7 jours.
+  assert.deepEqual(c, { properties: 0, leads: 120, estimations: 2, offmarket: 2, mandats: 2, waitlist: 120, arcova: 2, reviews: 2, elena_questions: 2, google_control: 1, connections: 0, security_journal: 2, contacts: 2, kyc_files: 2, internal_alerts: 2, affaires: 2 });
   const has = (s: string) => assert.ok(seen.includes(s), `${s}\n  vu : ${seen.join("\n        ")}`);
   const head = 'select("*",{"count":"exact","head":true})';
   has(`leads.${head}.or("workflow_status.is.null,workflow_status.eq.new")`);
@@ -148,19 +149,22 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
   has(`controle_results.${head}.in("run_id",[7,8]).eq("category","a_corriger")`);
   has('controle_results.select("url,check_key,gc:details->>googleCanonical").in("run_id",[7,8]).eq("category","a_corriger").eq("check_key","g_canonical_other").limit(5000)');
   // Aucune lecture hors des tables des pastilles (Sante et Tableau de bord : pas de pastille).
-  const allowed = new Set(["properties", "leads", "estimation_requests", "offmarket_requests", "mandats", "arcova_waitlist", "reviews", "elena_unanswered", "admin_alerts", "controle_runs", "controle_results", "crm_contacts", "kyc_dossiers", "kyc_alertes"]);
+  const allowed = new Set(["properties", "leads", "estimation_requests", "offmarket_requests", "mandats", "arcova_waitlist", "reviews", "elena_unanswered", "admin_alerts", "controle_runs", "controle_results", "crm_contacts", "kyc_dossiers", "kyc_alertes", "crm_affaires"]);
   const tables = seen.map((s) => s.split(".")[0]);
   assert.deepEqual(tables.filter((t) => !allowed.has(t)), [], "table lue hors des pastilles");
   has(`kyc_dossiers.${head}.is("decision",null)`);
   has(`kyc_alertes.${head}.eq("statut","ouverte")`);
   assert.ok(seen.some((x) => x.startsWith(`crm_contacts.${head}.lt("prochaine_action_le",`) && x.endsWith('.is("fusionne_dans",null)')), "contacts : action en retard, hors fiches fusionnees");
-  assert.equal(seen.length, 17, `exactement les lectures attendues (13 comptes, 2 derniers controles, 2 lectures de leurs resultats)\n  vu : ${seen.join("\n        ")}`);
+  has(`crm_affaires.${head}.eq("statut","en_cours").lte("date_compromis_prevue","${pending.jourLuxDans(7)}")`);
+  assert.equal(pending.jourLuxDans(7, new Date("2026-12-31T23:30:00Z")), "2027-01-08", "jour de Luxembourg, puis 7 jours");
+  assert.ok(!(pending.PENDING_KEYS as readonly string[]).includes("compliance_space"), "espace conformite : pas de pastille (calcul trop lourd)");
+  assert.equal(seen.length, 18, `exactement les lectures attendues (14 comptes, 2 derniers controles, 2 lectures de leurs resultats)\n  vu : ${seen.join("\n        ")}`);
 });
 await test("pastilles : table absente ou erreur = 0, aucun plantage", async () => {
   const svc = {
     from: () => {
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "lt"]) q[m] = () => q;
+      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "lt", "lte"]) q[m] = () => q;
       q.then = (res: (v: unknown) => unknown) => Promise.resolve({ count: null, data: null, error: { code: "PGRST205" } }).then(res);
       return q;
     },

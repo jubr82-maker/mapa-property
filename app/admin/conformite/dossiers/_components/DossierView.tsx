@@ -2,10 +2,11 @@
 // Vue sans acces base : recoit ce que la page a lu (apres ouverture
 // journalisee) et l'affiche. Les formulaires sont des composants clients.
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { RaisonsBlocage } from "@/app/admin/_k/raisons";
+import { nomAdmin } from "@/lib/admin/nom-admin";
 import { PARTIES_DOSSIER, SIGNAUX, type ResultatFiltrage, type SourceFiltrage, type StatutPiece, type TypePiece } from "@/lib/conformite/listes";
-import { dateCourte, dateHeure, jourHeure, TOTAL_PARTIES, type DossierVue, type FiltrageVue, type Lettre } from "@/lib/conformite/ecrans/dossier";
+import { bandeauDossier, dateCourte, dateHeure, jourHeure, TOTAL_PARTIES, type DossierVue, type FiltrageVue, type Lettre } from "@/lib/conformite/ecrans/dossier";
 import {
   BeneficiaireForm, ChoixPuces, DecisionForm, EtatPartiePuces, FiltrageManuelForm, LancerFiltrage, OuiNonPuces, PieceIdentiteForm, PieceStatutDepot,
   PieceVueOriginalForm, PpeForm, RevueFiltrage, RisqueForm, VigilanceForm,
@@ -52,6 +53,7 @@ function Section({ lettre, d, children, sousTitre }: { lettre: Lettre; d: Dossie
 export function DossierView(d: DossierVue) {
   const t = useTranslations("admin_dossier");
   const tl = useTranslations("admin_listes");
+  const locale = useLocale();
   const id = d.dossier.id;
   const dos = d.dossier;
   const fait = PARTIES_DOSSIER.filter((p) => dos.etats[p.lettre] === "fait" || dos.etats[p.lettre] === "sans_objet").length;
@@ -131,6 +133,7 @@ export function DossierView(d: DossierVue) {
 
   const pret = d.pieces.accord_pret;
   const vigilance = dos.niveau_risque === "eleve" || dos.signaux.signal_ppe === true || dos.ppe_reponse.startsWith("oui_");
+  const bandeau = bandeauDossier(d.raisons, dos.etats);
   const roles = ["vendeur", "acquereur", "bailleur", "locataire", ...(d.partie.role === "mandataire" ? ["mandataire"] : [])];
 
   return (
@@ -161,8 +164,14 @@ export function DossierView(d: DossierVue) {
         ) : d.raisons.length ? (
           <div className="k-band k-band-orange" role="status">
             <strong>{t(d.signature === "compromis" ? "bloque_compromis" : "bloque_bail")}</strong>
-            <span>{t("manque")}</span>
-            <RaisonsBlocage raisons={d.raisons} />
+            {bandeau.manques.length ? (
+              <span>
+                {t("manque")} {new Intl.ListFormat(locale, { type: "conjunction" }).format(bandeau.manques.map((m) => t(`bandeau_parties.${m}`)))}.
+              </span>
+            ) : (
+              <span>{t("manque")}</span>
+            )}
+            <RaisonsBlocage raisons={bandeau.autres} />
           </div>
         ) : (
           <div className="k-band k-band-vert" role="status">
@@ -210,7 +219,7 @@ export function DossierView(d: DossierVue) {
             </Ligne>
             <Ligne libelle={t("a.ouvert")}>
               <span>
-                {dateCourte(dos.cree_le.slice(0, 10))} · {d.charge_par || t("non_renseigne")}
+                {dateCourte(dos.cree_le.slice(0, 10))} · {nomAdmin(d.charge_par) || t("non_renseigne")}
               </span>
             </Ligne>
           </Section>
@@ -500,7 +509,7 @@ export function DossierView(d: DossierVue) {
             {d.journal.length === 0 ? <p className="k-note">{t("cote.journal_vide")}</p> : null}
             {d.journal.map((j, i) => (
               <div key={i} className="k-r k-r2">
-                <span>{t("cote.journal_ligne", { qui: j.qui, objet: tl(`objets_journal.${j.objet}`).toLowerCase(), action: tl(`actions_journal.${j.action}`).toLowerCase() })}</span>
+                <span>{t("cote.journal_ligne", { qui: nomAdmin(j.qui), objet: tl(`objets_journal.${j.objet}`).toLowerCase(), action: tl(`actions_journal.${j.action}`).toLowerCase() })}</span>
                 <span className="k-kyc-mono">{jourHeure(j.le)}</span>
               </div>
             ))}

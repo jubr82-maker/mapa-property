@@ -9,6 +9,7 @@
 //   - SQL 50 absent (colonnes charge_par, date_acte...) : valeurs vides et
 //     drapeau sql50 = false, jamais d'exception.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { chargerAnnuaire, nomAdmin } from "@/lib/admin/nom-admin";
 import { ouvrir, sceller } from "@/lib/conformite/chiffrement";
 import { alerteOuverteSurAffaire, blocageAffaireDetail, chargerAffaire, partiesEtat, type AffaireComplete } from "@/lib/conformite/donnees";
 import type { Role, StatutAffaire, TypeAffaire, TypePiece } from "@/lib/conformite/listes";
@@ -152,7 +153,12 @@ export type PartieFiche = {
 
 export type PieceManquante = { id: string; piece: TypePiece; role: Role; partieId: string; demandeeLe: string | null; relanceLe: string | null };
 
-export type EtatDoc = { doc: CodeDoc | "questionnaire_societe"; etat: "envoye" | "pas_envoye" | "sans_objet"; le: string | null };
+/**
+ * Etat d'un document pour le client : envoye (envois_documents_client, seul
+ * etat que cette table connait), puis recu signe (questionnaire) ou remis
+ * (notice), lus dans les pieces du dossier de la partie (kyc_pieces recue).
+ */
+export type EtatDoc = { doc: CodeDoc | "questionnaire_societe"; etat: "envoye" | "recu" | "remis" | "pas_envoye" | "sans_objet"; le: string | null };
 
 export type FicheAffaire = {
   id: string;
@@ -197,7 +203,7 @@ export async function chargerFicheAffaire(svc: SupabaseClient, qui: string, ref:
   if (!r.ok) return { ok: false, erreur: "introuvable" };
   const a = r.valeur;
   const id = a.affaire.id;
-  const [{ sql50, parId }, types, alerte] = await Promise.all([complements(svc, [id]), typesBiens(svc, a.bien ? [a.bien.id] : []), alerteOuverteSurAffaire(svc, qui, id)]);
+  const [{ sql50, parId }, types, alerte, annuaire] = await Promise.all([complements(svc, [id]), typesBiens(svc, a.bien ? [a.bien.id] : []), alerteOuverteSurAffaire(svc, qui, id), chargerAnnuaire(svc)]);
   const c = parId.get(id);
   const signature = signaturePour(a.affaire.type_affaire);
   // Jamais d'alerteOuverte pour un administrateur qui n'est ni responsable ni suppleant.
@@ -224,8 +230,17 @@ export async function chargerFicheAffaire(svc: SupabaseClient, qui: string, ref:
     const e = (envois ?? []).find((x) => x.partie_id === choisie.id && x.resultat === "envoye" && ((x.documents as string[]) ?? []).some((n) => fichierDuDoc(n, doc, a.affaire.reference, choisie.role)));
     return e ? String(e.envoye_le) : null;
   };
+  // Questionnaire recu signe, notice remise : pieces recues du dossier de la partie choisie.
+  const recues = new Map<string, string>();
+  const dossierChoisi = choisie?.dossier?.id ? String(choisie.dossier.id) : null;
+  if (dossierChoisi) {
+    const { data: pr } = await svc.from("kyc_pieces").select("type_piece,date_reception").eq("dossier_id", dossierChoisi).eq("statut", "recue").in("type_piece", ["questionnaire_client", "notice_donnees_remise"]);
+    for (const x of (pr ?? []) as { type_piece: string; date_reception: string | null }[]) if (!recues.has(x.type_piece)) recues.set(x.type_piece, x.date_reception ?? "");
+  }
   const etat = (doc: CodeDoc, applicable: boolean): EtatDoc => {
     if (!choisie || !applicable) return { doc, etat: "sans_objet", le: null };
+    if (doc === "questionnaire" && recues.has("questionnaire_client")) return { doc, etat: "recu", le: recues.get("questionnaire_client") || null };
+    if (doc === "notice" && recues.has("notice_donnees_remise")) return { doc, etat: "remis", le: recues.get("notice_donnees_remise") || null };
     const le = envoiDe(doc);
     return { doc, etat: le ? "envoye" : "pas_envoye", le };
   };
@@ -245,7 +260,7 @@ export async function chargerFicheAffaire(svc: SupabaseClient, qui: string, ref:
     bienRef: a.bien?.reference ?? null,
     prix: a.affaire.prix,
     ouverteLe: c?.cree_le ?? null,
-    chargePar: c?.charge_par ?? null,
+    chargePar: nomAdmin(c?.charge_par ?? null, annuaire) || null,
     statut: a.affaire.statut as StatutAffaire,
     signature,
     dateCompromis: a.affaire.date_compromis_prevue,

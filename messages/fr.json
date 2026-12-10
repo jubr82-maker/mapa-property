@@ -6336,23 +6336,23 @@
     "err_network": "Connexion interrompue pendant l'envoi : rien n'a été enregistré. Vérifiez votre connexion."
   },
   "admin_raisons": {
-    "vente_pas_de_bail": "L'affaire {affaire} est une vente : pas de bail.",
-    "location_pas_de_compromis": "L'affaire {affaire} est une location : il faut un bail, pas un compromis.",
-    "role_absent": "Aucun {role} n'est enregistré dans l'affaire {affaire}.",
-    "dossier_non_ouvert": "Le dossier de conformité de {contact} ({role}) n'est pas ouvert.",
-    "dossier_non_valide": "Le dossier {dossier} de {contact} ({role}) n'est pas encore validé.",
-    "dossier_suspendu": "Le dossier {dossier} de {contact} ({role}) est suspendu.",
-    "dossier_refuse": "Le dossier {dossier} de {contact} ({role}) est refusé : l'opération ne peut pas se faire.",
-    "accord_gerant_risque": "Risque élevé pour {contact} ({role}) : l'accord écrit du gérant manque.",
-    "piece_identite_expiree": "La pièce d'identité de {contact} ({role}) sera expirée à la date de signature.",
-    "piece_manquante": "Pièce manquante pour {contact} ({role}) : {piece}.",
-    "filtrage_absent": "Filtrage « {source} » pas encore fait pour {contact} ({role}).",
-    "filtrage_confirme": "Correspondance confirmée sur la liste « {source} » pour {contact} ({role}) : ne rien exécuter, prévenir le responsable du contrôle.",
-    "filtrage_a_examiner": "Correspondance à examiner sur la liste « {source} » pour {contact} ({role}).",
-    "ppe_absent": "Contrôle « personne politiquement exposée » pas encore fait pour {contact} ({role}).",
-    "accord_gerant_ppe": "Personne politiquement exposée pour {contact} ({role}) : l'accord écrit du gérant manque.",
-    "filtrage_a_refaire": "Le filtrage « {source} » de {contact} date de {jours} jours : à refaire avant la signature.",
-    "controle_interne": "Un contrôle interne est en cours : voir le responsable du contrôle avant toute signature."
+    "vente_pas_de_bail": "Vente : pas de bail pour cette affaire.",
+    "location_pas_de_compromis": "Location : il faut un bail, pas un compromis.",
+    "role_absent": "{role} absent : à ajouter à l'affaire.",
+    "dossier_non_ouvert": "{role} : dossier de conformité pas encore ouvert ({contact}).",
+    "dossier_non_valide": "{role} : dossier incomplet ({dossier}).",
+    "dossier_suspendu": "{role} : dossier suspendu ({dossier}).",
+    "dossier_refuse": "{role} : dossier refusé, l'opération ne peut pas se faire ({dossier}).",
+    "accord_gerant_risque": "{role} : risque élevé, accord écrit du gérant manquant ({contact}).",
+    "piece_identite_expiree": "{role} : pièce d'identité expirée à la date de signature ({contact}).",
+    "piece_manquante": "{role} : {piece} à fournir ({contact}).",
+    "filtrage_absent": "{role} : filtrage « {source} » pas encore fait ({contact}).",
+    "filtrage_confirme": "{role} : correspondance confirmée sur la liste « {source} » ({contact}). Ne rien exécuter, prévenir le responsable du contrôle.",
+    "filtrage_a_examiner": "{role} : correspondance à examiner sur la liste « {source} » ({contact}).",
+    "ppe_absent": "{role} : contrôle « personne politiquement exposée » pas encore fait ({contact}).",
+    "accord_gerant_ppe": "{role} : personne politiquement exposée, accord écrit du gérant manquant ({contact}).",
+    "filtrage_a_refaire": "Filtrage « {source} » vieux de {jours} jours : à refaire avant la signature ({contact}).",
+    "controle_interne": "Contrôle interne en cours : voir le responsable du contrôle avant toute signature."
   },
   "admin_listes": {
     "actions_journal": {
@@ -6935,7 +6935,7 @@
         "cellule": {
           "recue": "Reçue",
           "manque": "Manque",
-          "selon": "Selon",
+          "selon": "Selon le cas",
           "sans_objet": "Sans objet",
           "non_concernee": "-"
         }
@@ -7003,7 +7003,10 @@
         "word": "Word",
         "voir": "Voir",
         "lien_securise": "Lien sécurisé",
-        "lien_bientot": "Le lien sécurisé valable 7 jours arrive bientôt. Pour l'instant, envoie le PDF prérempli."
+        "lien_bientot": "Le lien sécurisé valable 7 jours arrive bientôt. Pour l'instant, envoie le PDF prérempli.",
+        "recu_signe_le": "Reçu signé le {date}",
+        "remis_le": "Remise le {date}",
+        "renvoyer": "Renvoyer"
       },
       "seuil": {
         "titre": "Règle du seuil",
@@ -7814,7 +7817,18 @@
     "renseigner": "Renseigner",
     "blocage_inconnu_titre": "Blocage non vérifié.",
     "blocage_inconnu": "L'affaire de cette partie n'a pas pu être lue : vérifie le blocage depuis l'affaire avant toute signature.",
-    "rien_ne_bloque_titre": "Rien ne bloque."
+    "rien_ne_bloque_titre": "Rien ne bloque.",
+    "bandeau_parties": {
+      "A": "la partie et l'opération (partie A)",
+      "B": "l'identité vérifiée (partie B)",
+      "C": "les bénéficiaires effectifs (partie C)",
+      "D": "le filtrage (partie D)",
+      "E": "l'origine des fonds (partie E)",
+      "F": "le niveau de risque (partie F)",
+      "G": "la vigilance renforcée (partie G)",
+      "H": "ta décision (partie H)",
+      "FH": "ta décision (parties F et H)"
+    }
   },
   "admin_contacts": {
     "titre": "Contacts",
@@ -7984,7 +7998,7 @@
     "doublons_aucun": "Aucun doublon possible pour l'instant.",
     "comparer": "Comparer",
     "comparaison_titre": "Ces deux fiches sont-elles la même personne ?",
-    "comparaison_origine": "La seconde fiche vient de : {origine}.",
+    "comparaison_origine": "La seconde fiche a pour origine « {origine} ».",
     "comparaison_aide": "Choisissez, ligne par ligne, la valeur à garder : rien n'est perdu, l'autre valeur reste dans l'historique.",
     "paire_ecartee": "Ces deux fiches ont déjà été notées comme deux personnes différentes.",
     "fiche_a": "Fiche A · {ref}",

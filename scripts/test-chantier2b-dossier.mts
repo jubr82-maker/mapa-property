@@ -12,11 +12,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sceller } from "../lib/conformite/chiffrement";
 import * as listes from "../lib/conformite/listes";
 import {
-  aujourdhuiLux, avancement, chargerEcranDossier, correspond, deposerPiece, enregistrerDecision, enregistrerFiltrageManuel, enregistrerRisque, etatPieceIdentite,
+  aujourdhuiLux, avancement, bandeauDossier, chargerEcranDossier, manquesDossier, correspond, deposerPiece, enregistrerDecision, enregistrerFiltrageManuel, enregistrerRisque, etatPieceIdentite,
   lignePieceIdentite, modifierChoix, modifierEtatPartie, modifierOuiNon, modifierPieceIdentite, modifierStatutPiece, rappelsDossiers, resultatApresRevue,
   revoirFiltrage, validerDecision, validerRisque, type DossierVue, type LigneDossier,
 } from "../lib/conformite/ecrans/dossier";
 import { DossierView } from "../app/admin/conformite/dossiers/_components/DossierView";
+import { annuaireDepuis, nomAdmin } from "../lib/admin/nom-admin";
+import { texteRaison } from "../lib/conformite/regles";
 
 let ok = 0;
 let ko = 0;
@@ -482,6 +484,41 @@ await test("libelles des listes fermees (admin_listes) presents en fr, en et de"
     for (const [fam, items] of Object.entries(familles)) for (const { code } of items) if (typeof l[fam]?.[code] !== "string") manquantes.push(`${loc}:${fam}.${code}`);
   }
   assert.deepEqual(manquantes, []);
+});
+
+await test("bandeau du dossier : parties A a H a faire au lieu de « dossier pas encore valide », autres raisons gardees", async () => {
+  const etats = { A: "fait", B: "fait", C: "sans_objet", D: "fait", E: "a_faire", F: "a_faire", G: "sans_objet", H: "a_faire" } as const;
+  assert.deepEqual(manquesDossier(etats), ["E", "FH"]);
+  assert.deepEqual(manquesDossier({ ...etats, F: "fait" }), ["E", "H"]);
+  const piece = { cle: "piece_manquante", contact: "C-2026-0142", role: "acquereur", piece: "accord_pret" } as const;
+  const b = bandeauDossier([{ cle: "dossier_non_valide", dossier: "KYC-2026-0058", contact: "C-2026-0142", role: "acquereur" }, piece], etats);
+  assert.deepEqual(b, { manques: ["E", "FH"], autres: [piece] });
+  assert.deepEqual(bandeauDossier([piece], etats), { manques: [], autres: [piece] }, "sans raison sur le dossier lui-meme : rien de remplace");
+  assert.deepEqual(bandeauDossier([{ cle: "dossier_non_ouvert", contact: "C-2026-0142", role: "acquereur" }], { A: "fait" }).manques, ["H"]);
+  for (const l of ["fr", "en", "de"]) for (const k of ["A", "B", "C", "D", "E", "F", "G", "H", "FH"]) assert.ok((messages(l).admin_dossier.bandeau_parties as Record<string, string>)[k], `${l} ${k}`);
+  const r = await chargerEcranDossier(baseEcran().svc, "agent@exemple.lu", "KYC-2026-0058");
+  assert.ok(r.ok);
+  const html = rendre({ ...r.vue, blocageInconnu: false, raisons: b.autres.length ? [{ cle: "dossier_non_valide", dossier: "KYC-2026-0058", contact: "C-2026-0142", role: "acquereur" }, piece] : [], dossier: { ...r.vue.dossier, etats } });
+  assert.ok(!/pas encore validé/.test(html), "phrase du dossier lui-meme absente de sa page");
+  assert.ok(html.includes("l&#x27;origine des fonds (partie E) et ta décision (parties F et H)"), "liste courte des parties a faire");
+});
+
+await test("nom d'un administrateur : prenom de conformite_reglages, sinon partie avant le @", () => {
+  const a = annuaireDepuis({ responsable_email: "Resp@Exemple.lu", responsable_nom: "Paul Exemple", suppleant_email: null, suppleant_nom: "Sans Adresse" });
+  assert.deepEqual(a, { "resp@exemple.lu": "Paul" });
+  assert.equal(nomAdmin("resp@exemple.lu", a), "Paul");
+  assert.equal(nomAdmin("autre@exemple.lu", a), "autre");
+  assert.equal(nomAdmin("Julien", a), "Julien");
+  assert.equal(nomAdmin(null, a), "");
+});
+
+await test("raisons traduites : memes variables en fr, en et de ; texteRaison (2A) inchange", () => {
+  const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
+  const raisons = (l: string) => messages(l).admin_raisons as Record<string, string>;
+  const fr = raisons("fr");
+  for (const l of ["en", "de"]) for (const k of Object.keys(fr)) assert.equal(vars(raisons(l)[k]), vars(fr[k]), `${l} ${k}`);
+  for (const k of Object.keys(fr)) if (/\{role\}/.test(fr[k])) assert.ok(fr[k].startsWith("{role}"), `role en premier : ${k}`);
+  assert.equal(texteRaison({ cle: "dossier_non_valide", dossier: "KYC-2026-0058", contact: "C-2026-0142", role: "acquereur" }), "Le dossier KYC-2026-0058 de C-2026-0142 (acquéreur) n'est pas encore validé.");
 });
 
 console.log(`\n${ok} reussi(s), ${ko} echec(s)`);
