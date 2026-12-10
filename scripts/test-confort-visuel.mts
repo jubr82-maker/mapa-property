@@ -368,19 +368,23 @@ export function tableauxSansFiches(src: string): string[] {
 // Nombre et unite (« 4 % », « 1 600 000 € », « 10 km », « 2 ans »), groupes
 // de milliers, dates (« 16 juillet 2026 », « 10. Dezember 2026 »,
 // « December 10, 2026 ») et heures (« 6 h 00 ») : jamais d'espace normale,
-// toujours U+00A0. Dans messages/*.json (fr, en, de, toutes les cles) et
+// toujours U+00A0. Dans messages/*.json (fr, en, de ; sauf les textes figes
+// NAMESPACES_FIGES, motives dans scripts/insecables-regles.mjs) et
 // dans les fichiers de code qui portent des textes de pages
 // (scripts/insecables-fichiers.mjs). Correction : node
 // scripts/insecables-messages.mjs et node scripts/insecables-textes.mjs.
 {
-  const { fautesInsecables, corrigerInsecables } = await import("./insecables-regles.mjs");
+  const { fautesInsecables, corrigerInsecables, NAMESPACES_FIGES } = await import("./insecables-regles.mjs");
   const { FICHIERS_TEXTES } = await import("./insecables-fichiers.mjs");
   const fautes: string[] = [];
   const parcourir = (o: unknown, chemin: string) => {
     if (typeof o === "string") for (const f of fautesInsecables(o)) fautes.push(`${chemin} : ${f}`);
     else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) parcourir(v, chemin ? `${chemin}.${k}` : k);
   };
-  for (const l of ["fr", "en", "de"]) parcourir(JSON.parse(read(`messages/${l}.json`)), `messages/${l}.json`);
+  for (const l of ["fr", "en", "de"]) {
+    const m = JSON.parse(read(`messages/${l}.json`)) as Record<string, unknown>;
+    for (const [ns, v] of Object.entries(m)) if (!NAMESPACES_FIGES.includes(ns)) parcourir(v, `messages/${l}.json ${ns}`);
+  }
   check("messages/*.json : nombres, unites, montants, dates et heures avec espaces insecables", fautes.length === 0, `${fautes.length} faute(s)\n        ${fautes.slice(0, 20).join("\n        ")}`);
   const LITTERAL = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
   const fautesCode = FICHIERS_TEXTES.flatMap((f: string) => [...read(f).matchAll(LITTERAL)].flatMap((m) => fautesInsecables(m[0]).map((x: string) => `${f} : ${x}`)));

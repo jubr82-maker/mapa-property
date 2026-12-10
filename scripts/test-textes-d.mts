@@ -20,7 +20,9 @@ const test = (name: string, fn: () => void) => {
 };
 const grep = (pattern: string) => {
   try {
-    return execFileSync("git", ["grep", "-n", "-I", "-i", "-P", pattern, "--", ...PUBLIC], { cwd: root, encoding: "utf8" })
+    // Finitions (dec. 2026) : une espace du motif trouve aussi une espace
+    // insecable (U+00A0), desormais dans les dates et les montants.
+    return execFileSync("git", ["grep", "-n", "-I", "-i", "-P", pattern.replace(/ /g, "(?: |\u00a0)"), "--", ...PUBLIC], { cwd: root, encoding: "utf8" })
       .split("\n")
       .filter(Boolean)
       .filter((l) => !l.startsWith("lib/payroll/") && !l.startsWith("app/admin/"));
@@ -43,7 +45,8 @@ test("aucun 'loyers encaissés' ni 'selon l'usage' (et equivalents EN, DE)", () 
 });
 test("loi du 3 juillet 2025 retiree des textes publics", () => assert.deepEqual(grep("3 juillet 2025|3 July 2025|3\\. Juli 2025"), []));
 test("location : un mois de loyer HT, etat des lieux inclus, loi du 23 juillet 2024", () => {
-  const h = readFileSync(join(root, "lib/legal/honoraires.ts"), "utf8");
+  // Finitions (dec. 2026) : espaces insecables (U+00A0) dans les textes ; comparaison sur espaces normales.
+  const h = readFileSync(join(root, "lib/legal/honoraires.ts"), "utf8").replace(/\u00a0/g, " ");
   assert.ok(h.includes("un mois de loyer HT, état des lieux inclus, partagé par moitié entre le bailleur et le locataire conformément à la loi luxembourgeoise sur le bail d'habitation (loi du 23 juillet 2024)"));
   assert.ok(h.includes("6 % à 8 % HT du loyer mensuel"));
   assert.ok(h.includes("MAPA Property n'encaisse pas les loyers."));

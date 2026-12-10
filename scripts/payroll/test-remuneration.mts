@@ -176,7 +176,9 @@ const render = (p: typeof props) =>
   renderToStaticMarkup(createElement(NextIntlClientProvider as unknown as ComponentType<Record<string, unknown>>, { locale: "fr", timeZone: "Europe/Luxembourg", messages: fr, onError: (e: Error) => { throw e; } }, createElement(RemunerationScreen, p)));
 
 test("rendu de l'ecran : blocs, valeurs, alertes, bandeau ; toutes les traductions presentes", () => {
-  const html = render(props);
+  // Finitions (dec. 2026) : espaces insecables (U+00A0) dans les textes ;
+  // comparaison sur espaces normales.
+  const html = render(props).replace(/\u00a0/g, " ");
   for (const b of ["net", "commissions", "reserve", "classe2", "parametres"]) assert.ok(html.includes(`data-remuneration="${b}"`), b);
   assert.ok(html.includes("Je choisis mon net") && html.includes("Mes commissions") && html.includes("Compte de réserve") && html.includes("Estimation annuelle en classe 2"));
   assert.ok(html.includes('value="3720,00"'), "net actuel prerempli");

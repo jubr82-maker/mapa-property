@@ -98,7 +98,8 @@ await test("corps : vouvoiement, loi, liste numerotee, PDF ou Word, date de reto
   for (let i = 1; i <= 4; i++) assert.ok(c.includes(`\n${i}. `), `point ${i}`);
   assert.ok(c.includes("sur ordinateur ou sur téléphone") && c.includes("ou en Word"));
   assert.ok(c.includes("projet d'achat"));
-  assert.ok(c.includes("lundi 18 janvier 2027"), c);
+  // Finitions (dec. 2026) : date d'un seul tenant (espaces insecables).
+  assert.ok(c.includes("lundi\u00a018\u00a0janvier\u00a02027"), c);
   assert.ok(c.includes("deux jours avant la signature du compromis"));
   assert.ok(c.includes("confidentielles") && c.includes("cinq ans"));
   assert.ok(c.includes("m'appeler"));

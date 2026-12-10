@@ -4374,7 +4374,7 @@
       "faq_q1": "Où intervient MAPA Property au Luxembourg ?",
       "faq_a1": "Sur l'ensemble du territoire du Grand-Duché, avec une présence forte sur le centre, le sud et l'ouest. Les pages par ville présentent les marchés suivis par l'agence.",
       "faq_q2": "Quels sont les honoraires de l'agence ?",
-      "faq_a2": "Ils sont publics et exprimés hors TVA (17 %). Pour une vente : 3 % du prix net vendeur en mandat exclusif, 4 % en semi-exclusif, 5 % en mandat simple et 1 % en mandat autonome. Le barème complet, location et recherche comprises, figure sur la page Honoraires.",
+      "faq_a2": "Ils sont publics et exprimés hors TVA (17 %). Pour une vente : 3 % du prix net vendeur en mandat exclusif, 4 % en semi-exclusif, 5 % en mandat simple et 1 % en mandat autonome. Le barème complet, location et recherche comprises, figure sur la page Honoraires.",
       "faq_q3": "L'agence peut-elle intervenir sans mandat ?",
       "faq_a3": "Non. MAPA Property n'agit que sous mandat signé et ne défend qu'un seul intérêt à la fois : celui du vendeur ou celui de l'acquéreur qui l'a mandatée.",
       "faq_q4": "Peut-on faire estimer son bien ?",
@@ -4388,11 +4388,11 @@
       "meta_title": "Acheter un bien immobilier au Luxembourg",
       "meta_description": "Acheter au Luxembourg : biens publiés, liste d'attente, mandat de recherche et Off-Market. Frais d'acquisition, Bëllegen Akt et simulateurs de financement.",
       "service_name": "Accompagnement à l'achat immobilier au Luxembourg",
-      "answer": "Pour acheter un bien au Luxembourg avec MAPA Property, vous pouvez consulter les biens publiés à la vente, rejoindre la liste d'attente pour recevoir les nouveaux biens 24 heures avant leur diffusion publique, ou confier un mandat de recherche. Dans ce dernier cas, l'agence cherche pour vous, y compris hors marché, et ne défend que vos intérêts d'acquéreur jusqu'à l'acte authentique.",
+      "answer": "Pour acheter un bien au Luxembourg avec MAPA Property, vous pouvez consulter les biens publiés à la vente, rejoindre la liste d'attente pour recevoir les nouveaux biens 24 heures avant leur diffusion publique, ou confier un mandat de recherche. Dans ce dernier cas, l'agence cherche pour vous, y compris hors marché, et ne défend que vos intérêts d'acquéreur jusqu'à l'acte authentique.",
       "faq_q1": "Quels frais prévoir en plus du prix d'achat ?",
-      "faq_a1": "Au Luxembourg, comptez environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % du prix.",
+      "faq_a1": "Au Luxembourg, comptez environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % du prix.",
       "faq_q2": "Qu'est-ce que le Bëllegen Akt ?",
-      "faq_a2": "Un crédit d'impôt sur les droits d'enregistrement, jusqu'à 45 000 euros par acquéreur depuis le 16 juillet 2026, pour l'achat d'une résidence principale, sans condition d'âge ni de première acquisition.",
+      "faq_a2": "Un crédit d'impôt sur les droits d'enregistrement, jusqu'à 45 000 euros par acquéreur depuis le 16 juillet 2026, pour l'achat d'une résidence principale, sans condition d'âge ni de première acquisition.",
       "faq_q3": "Comment accéder aux biens qui ne sont pas publiés ?",
       "faq_a3": "La sélection Off-Market est accessible sur demande motivée, après signature d'un accord de confidentialité. Le mandat de recherche active aussi le réseau confidentiel de l'agence.",
       "faq_q4": "Combien puis-je emprunter ?",
@@ -4400,41 +4400,41 @@
     },
     "sell": {
       "meta_title": "Vendre un bien immobilier au Luxembourg",
-      "meta_description": "Vendre au Luxembourg avec MAPA Property : estimation, quatre mandats de 1 % à 5 % hors TVA, commercialisation, négociation et suivi jusqu'à l'acte.",
+      "meta_description": "Vendre au Luxembourg avec MAPA Property : estimation, quatre mandats de 1 % à 5 % hors TVA, commercialisation, négociation et suivi jusqu'à l'acte.",
       "service_name": "Vente de biens immobiliers au Luxembourg",
-      "answer": "Pour vendre votre bien au Luxembourg avec MAPA Property, vous commencez par une estimation, puis vous choisissez l'un des quatre mandats de vente : exclusif (3 % hors TVA du prix net vendeur), semi-exclusif (4 %), simple (5 %) ou autonome (1 %). L'agence assure ensuite la commercialisation, la sélection des acquéreurs, la négociation et le suivi jusqu'à l'acte notarié.",
+      "answer": "Pour vendre votre bien au Luxembourg avec MAPA Property, vous commencez par une estimation, puis vous choisissez l'un des quatre mandats de vente : exclusif (3 % hors TVA du prix net vendeur), semi-exclusif (4 %), simple (5 %) ou autonome (1 %). L'agence assure ensuite la commercialisation, la sélection des acquéreurs, la négociation et le suivi jusqu'à l'acte notarié.",
       "faq_q1": "Quel mandat de vente choisir ?",
       "faq_a1": "Le mandat exclusif confie la vente à MAPA Property seule, au taux le plus bas des trois mandats complets. Le semi-exclusif vous laisse présenter vous-même des acquéreurs de votre cercle. Le mandat simple permet de confier la vente à plusieurs agences. Le mandat autonome vous laisse gérer visites et négociation, avec un appui juridique et notarial.",
       "faq_q2": "Combien de temps dure un mandat ?",
-      "faq_a2": "À partir de deux mois, durée recommandée par MAPA Property. Il est reconductible tacitement et résiliable avec un préavis de 15 jours.",
+      "faq_a2": "À partir de deux mois, durée recommandée par MAPA Property. Il est reconductible tacitement et résiliable avec un préavis de 15 jours.",
       "faq_q3": "Quand les honoraires sont-ils dus ?",
-      "faq_a3": "À la signature de l'acte authentique, sauf disposition contraire écrite. Les taux s'entendent hors TVA (17 %), sur le prix net vendeur.",
+      "faq_a3": "À la signature de l'acte authentique, sauf disposition contraire écrite. Les taux s'entendent hors TVA (17 %), sur le prix net vendeur.",
       "faq_q4": "L'estimation est-elle payante ?",
       "faq_a4": "L'estimation indicative en ligne est gratuite. L'estimation avec visite et rapport écrit est gratuite dans le cadre d'un mandat de vente potentiel, et sur devis en dehors."
     },
     "rent": {
       "meta_title": "Louer un bien immobilier au Luxembourg",
-      "meta_description": "Louer au Luxembourg avec MAPA Property : trouver une location, louer votre bien ou confier sa gestion, dans le respect du plafond légal de 5 %.",
+      "meta_description": "Louer au Luxembourg avec MAPA Property : trouver une location, louer votre bien ou confier sa gestion, dans le respect du plafond légal de 5 %.",
       "service_name": "Location et gestion locative au Luxembourg",
-      "answer": "MAPA Property vous accompagne pour louer au Luxembourg dans les deux sens : trouver une location parmi les biens publiés, ou mettre votre bien en location avec sélection des locataires et bail conforme, et une gestion locative en option. Le loyer respecte toujours le plafond légal luxembourgeois de 5 % du capital investi par an.",
+      "answer": "MAPA Property vous accompagne pour louer au Luxembourg dans les deux sens : trouver une location parmi les biens publiés, ou mettre votre bien en location avec sélection des locataires et bail conforme, et une gestion locative en option. Le loyer respecte toujours le plafond légal luxembourgeois de 5 % du capital investi par an.",
       "faq_q1": "Quels sont les honoraires de mise en location ?",
-      "faq_a1": "Un mois de loyer HT, état des lieux inclus, partagé par moitié entre le bailleur et le locataire conformément à la loi luxembourgeoise sur le bail d'habitation (loi du 23 juillet 2024).",
+      "faq_a1": "Un mois de loyer HT, état des lieux inclus, partagé par moitié entre le bailleur et le locataire conformément à la loi luxembourgeoise sur le bail d'habitation (loi du 23 juillet 2024).",
       "faq_q2": "Combien coûte la gestion locative ?",
-      "faq_a2": "De 6 % à 8 % HT du loyer mensuel : entrées et sorties des locataires avec tous les états des lieux, et mise en relation avec des entreprises si des travaux sont nécessaires. MAPA Property n'encaisse pas les loyers.",
+      "faq_a2": "De 6 % à 8 % HT du loyer mensuel : entrées et sorties des locataires avec tous les états des lieux, et mise en relation avec des entreprises si des travaux sont nécessaires. MAPA Property n'encaisse pas les loyers.",
       "faq_q3": "Quel est le loyer maximum autorisé au Luxembourg ?",
-      "faq_a3": "Le loyer annuel ne peut pas dépasser 5 % du capital investi dans le logement (loi du 21 septembre 2006 sur le bail à usage d'habitation).",
+      "faq_a3": "Le loyer annuel ne peut pas dépasser 5 % du capital investi dans le logement (loi du 21 septembre 2006 sur le bail à usage d'habitation).",
       "faq_q4": "Comment sont choisis les locataires ?",
       "faq_a4": "Par une sélection rigoureuse sur dossier complet, avec les vérifications d'identité et de lutte contre le blanchiment (KYC), avant la signature d'un contrat de bail conforme."
     },
     "search": {
       "meta_title": "Mandat de recherche immobilière au Luxembourg",
-      "meta_description": "Mandat de recherche MAPA Property : l'agence trouve votre bien au Luxembourg ou à l'étranger et défend vos seuls intérêts. Honoraires 3 % à 5 % hors TVA.",
+      "meta_description": "Mandat de recherche MAPA Property : l'agence trouve votre bien au Luxembourg ou à l'étranger et défend vos seuls intérêts. Honoraires 3 % à 5 % hors TVA.",
       "service_name": "Mandat de recherche immobilière",
-      "answer": "Le mandat de recherche confie à MAPA Property la mission de trouver le bien que vous cherchez et de piloter son acquisition, au Luxembourg ou à l'étranger. L'agence ne défend que vos intérêts d'acquéreur. Au Luxembourg, ses honoraires sont de 3 % à 5 % hors TVA du prix d'acquisition, avec une avance sur frais de 250 euros hors TVA, déduite des honoraires si l'achat se conclut.",
+      "answer": "Le mandat de recherche confie à MAPA Property la mission de trouver le bien que vous cherchez et de piloter son acquisition, au Luxembourg ou à l'étranger. L'agence ne défend que vos intérêts d'acquéreur. Au Luxembourg, ses honoraires sont de 3 % à 5 % hors TVA du prix d'acquisition, avec une avance sur frais de 250 euros hors TVA, déduite des honoraires si l'achat se conclut.",
       "faq_q1": "Combien coûte un mandat de recherche ?",
-      "faq_a1": "Au Luxembourg, 3 % à 5 % hors TVA du prix d'acquisition. En Europe, France comprise, 3 % à 8 % hors TVA selon la complexité et le pays. Ailleurs, sur devis défini au mandat.",
+      "faq_a1": "Au Luxembourg, 3 % à 5 % hors TVA du prix d'acquisition. En Europe, France comprise, 3 % à 8 % hors TVA selon la complexité et le pays. Ailleurs, sur devis défini au mandat.",
       "faq_q2": "À quoi sert l'avance sur frais ?",
-      "faq_a2": "Elle formalise l'engagement réciproque : l'agence travaille exclusivement sur votre projet. Elle est de 250 euros hors TVA au Luxembourg, à partir de 500 euros hors TVA dans les régions limitrophes jusqu'à 100 km, sur devis ailleurs, et entièrement déduite des honoraires si la transaction se conclut avec MAPA Property.",
+      "faq_a2": "Elle formalise l'engagement réciproque : l'agence travaille exclusivement sur votre projet. Elle est de 250 euros hors TVA au Luxembourg, à partir de 500 euros hors TVA dans les régions limitrophes jusqu'à 100 km, sur devis ailleurs, et entièrement déduite des honoraires si la transaction se conclut avec MAPA Property.",
       "faq_q3": "La recherche inclut-elle les biens hors marché ?",
       "faq_a3": "Oui. Le mandat active le réseau confidentiel de l'agence : agences partenaires, propriétaires directs et sources off-market.",
       "faq_q4": "Peut-on chercher hors du Luxembourg ?",
@@ -4454,7 +4454,7 @@
       "faq_q3": "Qui réalise la transaction à l'étranger ?",
       "faq_a3": "En France, en Allemagne et en Italie, MAPA Property peut la conduire elle-même. Dans les autres pays, la négociation et la transaction sont réalisées par une agence locale habilitée, qui représente le client sur place.",
       "faq_q4": "Quels sont les honoraires à l'international ?",
-      "faq_a4": "Pour une recherche en Europe, France comprise, 3 % à 8 % hors TVA du prix d'acquisition selon la complexité et le pays. Hors d'Europe, sur devis défini au mandat."
+      "faq_a4": "Pour une recherche en Europe, France comprise, 3 % à 8 % hors TVA du prix d'acquisition selon la complexité et le pays. Hors d'Europe, sur devis défini au mandat."
     }
   },
   "value_opinion": {
@@ -4686,7 +4686,7 @@
         "parking_any": "1 emplacement de stationnement|{n} emplacements de stationnement",
         "garage": "Garage pour une voiture|Garage pour {n} voitures",
         "outbuildings": "Une dépendance|{n} dépendances",
-        "deposit": "1 mois de loyer|{n} mois de loyer"
+        "deposit": "1 mois de loyer|{n} mois de loyer"
       },
       "level": {
         "basement": "Au sous-sol :",
@@ -4713,9 +4713,9 @@
         "shopfront_len": "Vitrine de {n} m",
         "available_now": "immédiate",
         "available_from": "à partir du {date}",
-        "unit_ares": "{n} ares",
+        "unit_ares": "{n} ares",
         "unit_hectares": "{n} hectares",
-        "unit_percent": "{n} %"
+        "unit_percent": "{n} %"
       },
       "construction": {
         "massive": "Construction massive",
@@ -4812,12 +4812,12 @@
         "bedrooms_min": "1 chambre au moins|{n} chambres au moins",
         "delay": {
           "immediate": "dès que possible",
-          "3_months": "dans les 3 mois",
-          "6_months": "dans les 6 mois",
+          "3_months": "dans les 3 mois",
+          "6_months": "dans les 6 mois",
           "12_months": "dans l'année",
           "flexible": "souple"
         },
-        "unit_ares": "{n} ares",
+        "unit_ares": "{n} ares",
         "type_title": "{type}",
         "bedrooms_title": "1 chambre|{n} chambres"
       }

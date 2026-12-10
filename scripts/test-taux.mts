@@ -231,7 +231,7 @@ await test("mention de la source en fr, en, de dans tous les simulateurs et l'es
     }
   }
   const fr = JSON.parse(read("messages/fr.json"));
-  assert.equal(fr.simulators.rate_basis_fixed_over_10, "taux moyen des prêts à taux fixe de plus de 10 ans");
+  assert.equal(fr.simulators.rate_basis_fixed_over_10, "taux moyen des prêts à taux fixe de plus de 10\u00a0ans");
   assert.equal(fr.simulators_page.rates_note, "Moyennes des prêts signés, publiées avec environ deux mois de décalage. Le taux de votre banque peut être différent.");
 });
 

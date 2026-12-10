@@ -52,7 +52,7 @@ await test("page auteur : une adresse par langue, Person reliee a l'agence, Link
   assert.equal(p.url, `${p.url.split("/en/")[0]}/en/auteur/julien-brebion`);
   assert.ok(String((p.worksFor as { "@id": string })["@id"]).endsWith("#organization"));
   assert.deepEqual(p.sameAs, ["https://www.linkedin.com/in/julien-brebion-re", "https://www.instagram.com/julien_brebion"]);
-  for (const l of ["fr", "en", "de"]) assert.ok(/avril 2018|April 2018/.test(msg(l).author_page.p2), l);
+  for (const l of ["fr", "en", "de"]) assert.ok(/avril[ \u00a0]2018|April[ \u00a0]2018/.test(msg(l).author_page.p2), l);
   assert.ok(read("lib/sitemaps.ts").includes('"/auteur/julien-brebion"'));
   const ld = blogPosting({ title: "t", description: "d", url: "https://mapaproperty.lu/fr/blog/x", author: "Julien Brebion" });
   assert.equal((ld.author as { "@id": string })["@id"], JULIEN_PERSON_ID);

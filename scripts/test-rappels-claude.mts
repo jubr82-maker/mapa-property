@@ -106,7 +106,9 @@ function harness(dl: import("../lib/claude/deadlines").ClaudeDeadlines, sendOk =
         return true;
       },
       send: async (subject: string, text: string) => {
-        if (sendOk) mails.push({ subject, text });
+        // Finitions (dec. 2026) : espaces insecables dans les textes ;
+        // comparaison sur espaces normales.
+        if (sendOk) mails.push({ subject: subject.replace(/\u00a0/g, " "), text: text.replace(/\u00a0/g, " ") });
         return sendOk;
       },
     },

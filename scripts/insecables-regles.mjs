@@ -9,6 +9,12 @@
 //  - dans une date : « 16 juillet 2026 », « 10. Dezember 2026 »,
 //    « December 10, 2026 », « 1er janvier 2027 », et l'heure « 6 h 00 ».
 const NB = "\u00a0";
+
+// Textes figes, non corriges : intent_pages (FAQ recopiee mot pour mot dans
+// la base par les SQL 24 et 36 deja executes, test-faq) et listing_model
+// (modele d'annonce : texte genere, exporte vers les portails et compare
+// mot pour mot par test-listing).
+export const NAMESPACES_FIGES = ["intent_pages", "listing_model"];
 const MOIS = "janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|janv\\.|févr\\.|avr\\.|juil\\.|sept\\.|oct\\.|nov\\.|déc\\.|Januar|Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|January|February|March|May|June|July|October|December";
 const UNITES = "%|€|k€|M€|EUR\\b|euros?\\b|Euro\\b|CHF\\b|USD\\b|m²|m2\\b|m³|km\\b|ha\\b|ares?\\b|h\\b|min\\b|ans?\\b|mois\\b|jours?\\b|semaines?\\b|heures?\\b|minutes?\\b|Jahren?\\b|Jahre\\b|Monaten?\\b|Monate\\b|Tagen?\\b|Tage\\b|Wochen?\\b|Stunden?\\b|Minuten?\\b|years?\\b|months?\\b|days?\\b|weeks?\\b|hours?\\b|minutes?\\b";
 const NOMBRE_FIN = "(?:\\d|\\}|#)";

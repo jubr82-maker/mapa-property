@@ -149,7 +149,8 @@ await test("photo masquee : remise en ligne refusee au-dela de 12, acceptee en d
 await test("page agence et qui sommes-nous : faits verifies seulement, rien sur une autre personne", () => {
   for (const [l, opened, born] of [["fr", "avril 2018", "janvier 2023"], ["en", "April 2018", "January 2023"], ["de", "April 2018", "Januar 2023"]]) {
     const m = JSON.parse(read(`messages/${l}.json`));
-    for (const t of [m.seo_long.agency[0].p[0], m.about_page.para_1] as string[]) {
+    // Finitions (dec. 2026) : espaces insecables (U+00A0) dans les textes ; comparaison sur espaces normales.
+    for (const t of ([m.seo_long.agency[0].p[0], m.about_page.para_1] as string[]).map((x) => x.replace(/\u00a0/g, " "))) {
       assert.ok(t.includes("Julien Brebion") && t.includes(opened) && t.includes(born), `${l} : ${t}`);
     }
     const all = JSON.stringify([m.seo_long, m.about_page, m.intent_pages, m.author_page]);

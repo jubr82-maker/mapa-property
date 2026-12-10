@@ -174,7 +174,9 @@ await test("compteur : jour de Luxembourg, pas celui du serveur", async () => {
 });
 
 await test("textes du compteur (etape 1C : 24 heures glissantes) et message de limite", () => {
-  const t = createTranslator({ locale: "fr", messages: { x: JSON.parse(read("messages/fr.json")).admin_controle } as never, namespace: "x" as never }) as unknown as (k: string, v?: Record<string, unknown>) => string;
+  const t0 = createTranslator({ locale: "fr", messages: { x: JSON.parse(read("messages/fr.json")).admin_controle } as never, namespace: "x" as never }) as unknown as (k: string, v?: Record<string, unknown>) => string;
+  // Finitions (dec. 2026) : espaces insecables (U+00A0) dans les textes ; comparaison sur espaces normales.
+  const t = (k: string, v?: Record<string, unknown>) => t0(k, v).replace(/\u00a0/g, " ");
   assert.equal(t("requested_24h", { count: 7, left: 3 }), "7 demandes faites ces dernières 24 heures, 3 restantes");
   assert.equal(t("requested_24h", { count: 1, left: 9 }), "1 demande faite ces dernières 24 heures, 9 restantes");
   assert.equal(t("requested_next_at", { when: "today", time: "14 h 05" }), "Prochaine demande possible vers 14 h 05");

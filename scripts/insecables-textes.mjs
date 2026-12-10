@@ -1,6 +1,6 @@
 // Finitions (dec. 2026) : espaces insecables dans les textes des pages
 // ecrits dans le code (mentions legales, honoraires, aides, frais par pays,
-// villes, mandats, taux, reponses d'Elena). Seules les chaines de caracteres
+// villes, mandats, taux). Seules les chaines de caracteres
 // sont touchees, avec les regles de scripts/insecables-regles.mjs.
 // Lancement : node scripts/insecables-textes.mjs (relancer ne change plus rien).
 // La liste FICHIERS_TEXTES est aussi lue par le controle statique.

@@ -1,9 +1,11 @@
 // Finitions (dec. 2026) : fichiers de code qui portent des textes affiches
-// sur les pages publiques (ou dans les reponses d'Elena). Leurs chaines
+// sur les pages publiques (ou dans le chatbot). Leurs chaines
 // suivent les regles d'espaces insecables (scripts/insecables-regles.mjs) ;
 // controle : scripts/test-confort-visuel.mts. Hors liste volontairement :
 // les donnees du moteur d'estimation (lib/data, lib/estimation : calibrage
-// verrouille par test:engine) et les exemples de saisie des outils.
+// verrouille par test:engine), les exemples de saisie des outils, et les
+// reponses d'Elena (lib/elena/elena-qa.json) : recopiees mot pour mot dans
+// la base par le SQL 37 deja execute ; les changer demanderait un SQL.
 export const FICHIERS_TEXTES = [
   "lib/legal/honoraires.ts",
   "lib/legal/cgv.ts",
@@ -25,6 +27,5 @@ export const FICHIERS_TEXTES = [
   "lib/acquisition/countries/portugal.ts",
   "lib/acquisition/countries/spain.ts",
   "lib/acquisition/countries/switzerland.ts",
-  "lib/elena/elena-qa.json",
   "components/chatbot/chatbot-knowledge.ts",
 ];

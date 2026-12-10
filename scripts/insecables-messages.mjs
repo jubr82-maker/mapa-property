@@ -5,7 +5,7 @@
 // Lancement : node scripts/insecables-messages.mjs  (reecrit les fichiers ;
 // relancer ne change plus rien).
 import { readFileSync, writeFileSync } from "node:fs";
-import { corrigerInsecables } from "./insecables-regles.mjs";
+import { corrigerInsecables, NAMESPACES_FIGES } from "./insecables-regles.mjs";
 
 let total = 0;
 for (const l of ["fr", "en", "de"]) {
@@ -23,7 +23,7 @@ for (const l of ["fr", "en", "de"]) {
       } else if (o[k] && typeof o[k] === "object") marcher(o[k]);
     }
   };
-  marcher(m);
+  for (const [ns, v] of Object.entries(m)) if (!NAMESPACES_FIGES.includes(ns) && v && typeof v === "object") marcher(v);
   writeFileSync(f, JSON.stringify(m, null, 2) + "\n");
   console.log(`${f} : ${n} texte(s) corrige(s)`);
   total += n;
