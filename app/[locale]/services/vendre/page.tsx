@@ -6,6 +6,7 @@ import { IntentAnswer, IntentSections, intentMetadata } from "@/components/seo/I
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
 import { OpenSearches } from "@/components/searches/OpenSearches";
+import { TexteEntier } from "@/components/ui/NomPropre";
 export async function generateMetadata({
   params,
 }: {
@@ -60,7 +61,7 @@ export default async function SellPage({
                   {t(`step_${s}_title`)}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-mid">
-                  {t(`step_${s}_text`)}
+                  <TexteEntier texte={t(`step_${s}_text`)} />
                 </p>
               </li>
             ))}

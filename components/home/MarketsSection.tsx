@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { internationalRegions, luxembourgCommunes } from "@/lib/markets";
 import { SignatureLine } from "@/components/ui/SignatureLine";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // POL6 : « Marchés actifs » nettoyé — plus de listes communes /
 // villes (le détail vit sur /services/marches-actifs). On garde le
@@ -16,12 +17,12 @@ export function MarketsSection() {
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft md:text-xs">
           {t("eyebrow")}
         </p>
-        <h2 className="mt-2 t-h2">{t("title")}</h2>
+        <h2 className="mt-2 t-h2"><TexteEntier texte={t("title")} /></h2>
         <div className="flex justify-center">
           <SignatureLine />
         </div>
         <p className="mx-auto mt-2 max-w-3xl text-sm leading-relaxed text-ink-mid md:mt-3 md:text-lg">
-          {t("subtitle")}
+          <TexteEntier texte={t("subtitle")} />
         </p>
         <Link
           href="/services/marches-actifs"

@@ -521,7 +521,10 @@ body[data-admin] .k-ta, body[data-admin] .k-input, body[data-admin] .k-select {
 }
 body[data-admin] :is(.k-ta, .k-input, .k-select):focus-visible { outline: 2px solid var(--k-encre); outline-offset: 1px; }
 body[data-admin] .k-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-body[data-admin] .k-grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 32px; }
+/* Finitions (dec. 2026) : min(220px, 100 %) : dans un cadre plus etroit
+   que 220 px (dossier KYC a 768 px), une colonne pleine largeur au lieu
+   d'un debordement. */
+body[data-admin] .k-grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 20px 32px; }
 body[data-admin] .k-error { margin: 0; font-size: 14px; font-weight: 600; color: var(--k-orange-fonce); }
 body[data-admin] .k-success { margin: 0; font-size: 14px; font-weight: 600; color: var(--k-vert-texte); }
 

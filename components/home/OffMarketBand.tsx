@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { FadeInOnScroll } from "@/components/ui/FadeInOnScroll";
+import { TexteEntier } from "@/components/ui/NomPropre";
 // FadeInOnScroll (STEP3b enrichi y/scale/duration) wrap externe pour le
 // scale 0.95 → 1.0 ; FadeInOnScroll interne (delays 0/80/160) preserves.
 
@@ -32,7 +33,7 @@ export function OffMarketBand() {
           {/* Badge MANDAT EXCLUSIF copper, visible en haut */}
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-gold-deep/40 bg-gold-deep/10 px-4 py-1.5 font-mono text-xs uppercase tracking-[0.2em] text-gold-deep">
             <span aria-hidden className="size-1.5 rounded-full bg-gold-deep" />
-            {t("eyebrow") /* MANDAT EXCLUSIF type de label — eyebrow gardé ici comme étiquette badge */}
+            <span><TexteEntier texte={t("eyebrow")} /></span>{/* MANDAT EXCLUSIF type de label — eyebrow gardé ici comme étiquette badge */}
           </div>
 
           <h2 className="t-h2-contrast mt-3 text-4xl md:text-5xl lg:text-6xl">

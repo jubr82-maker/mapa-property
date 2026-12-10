@@ -11,11 +11,11 @@ interface LegalContent {
 }
 
 const COPYRIGHT_FR =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Politique conforme RGPD (UE 2016/679) et loi luxembourgeoise du 1er août 2018.";
+  "© 2026 MAPA Synergy Sàrl, MAPA Property. Politique conforme RGPD (UE 2016/679) et loi luxembourgeoise du 1er août 2018.";
 const COPYRIGHT_EN =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Policy compliant with GDPR (EU 2016/679) and Luxembourg law of 1 August 2018.";
+  "© 2026 MAPA Synergy Sàrl, MAPA Property. Policy compliant with GDPR (EU 2016/679) and Luxembourg law of 1 August 2018.";
 const COPYRIGHT_DE =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Richtlinie im Einklang mit der DSGVO (EU 2016/679) und dem luxemburgischen Gesetz vom 1. August 2018.";
+  "© 2026 MAPA Synergy Sàrl, MAPA Property. Richtlinie im Einklang mit der DSGVO (EU 2016/679) und dem luxemburgischen Gesetz vom 1. August 2018.";
 
 // Etape 1 (07/12/2026) : sous-traitants (partie 5) et transferts (partie 6)
 // reecrits a partir du code et des documents du depot.
@@ -30,7 +30,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
     updatedAt: "Mise à jour : 2026-12-07",
     pdfLabel: "Télécharger le PDF officiel",
     intro: [
-      "MAPA Synergy Sàrl (« MAPA Property ») accorde une importance particulière à la protection de vos données personnelles. La présente politique vous informe sur les traitements effectués via le site mapaproperty.lu, conformément au Règlement (UE) 2016/679 (RGPD) et à la loi luxembourgeoise du 1er août 2018.",
+      "MAPA Synergy Sàrl (« MAPA Property ») accorde une importance particulière à la protection de vos données personnelles. La présente politique vous informe sur les traitements effectués via le site mapaproperty.lu, conformément au Règlement (UE) 2016/679 (RGPD) et à la loi luxembourgeoise du 1er août 2018.",
     ],
     sections: [
       {
@@ -51,7 +51,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
         paragraphs: [
           "Gestion des demandes de contact et leads (base légale : exécution précontractuelle / consentement).",
           "Réponse aux demandes off-market sous NDA (base légale : exécution précontractuelle).",
-          "Conformité AML/KYC, selon la loi du 12 novembre 2004 (base légale : obligation légale).",
+          "Conformité AML/KYC, selon la loi du 12 novembre 2004 (base légale : obligation légale).",
           "Sécurité, prévention de la fraude et lutte contre les abus (base légale : intérêt légitime).",
           "Mesure d'audience anonyme et amélioration du site (base légale : intérêt légitime).",
           "Communication marketing personnelle, occasionnelle (base légale : consentement).",
@@ -60,9 +60,9 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "4. Durées de conservation",
         paragraphs: [
-          "Données de prospection / formulaires (demandes de contact non transformées) : 3 ans à compter du dernier contact.",
-          "Données contractuelles (mandats, dossiers KYC AED, comptabilité) : 7 ans après la fin de la relation, conformément à la réglementation LBC/FT et fiscale luxembourgeoise.",
-          "Cookies et logs techniques : 13 mois maximum.",
+          "Données de prospection / formulaires (demandes de contact non transformées) : 3 ans à compter du dernier contact.",
+          "Données contractuelles (mandats, dossiers KYC AED, comptabilité) : 7 ans après la fin de la relation, conformément à la réglementation LBC/FT et fiscale luxembourgeoise.",
+          "Cookies et logs techniques : 13 mois maximum.",
         ],
       },
       {
@@ -94,7 +94,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
         ],
         bullets: [
           "Droit d'accès et de rectification.",
-          "Droit à l'effacement (« droit à l'oubli ») dans les conditions de l'article 17 RGPD, avec un délai de réponse de 30 jours.",
+          "Droit à l'effacement (« droit à l'oubli ») dans les conditions de l'article 17 RGPD, avec un délai de réponse de 30 jours.",
           "Droit à la limitation du traitement.",
           "Droit à la portabilité de vos données dans un format structuré, lisible par machine.",
           "Droit d'opposition au traitement fondé sur l'intérêt légitime.",
@@ -106,7 +106,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "8. Comment exercer vos droits",
         paragraphs: [
           "Toute demande s'exerce par email via le bouton « Nous contacter » en bas de page (référent RGPD : Frédéric Mannis) ou par courrier à l'adresse du siège, accompagnée d'une copie d'une pièce d'identité justifiant l'identité du demandeur.",
-          "MAPA s'engage à répondre dans un délai de 30 jours, prorogeable de deux mois en cas de complexité, conformément aux articles 6, 13, 15, 16, 17 et 21 du RGPD.",
+          "MAPA s'engage à répondre dans un délai de 30 jours, prorogeable de deux mois en cas de complexité, conformément aux articles 6, 13, 15, 16, 17 et 21 du RGPD.",
         ],
       },
       {
@@ -143,7 +143,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
     pdfLabel: "Download the official PDF",
     intro: [
       "The French version of this policy is the legally binding version. The English version is provided for information only.",
-      "MAPA Synergy Sàrl (\"MAPA Property\") values your privacy. This policy informs you about data processing on mapaproperty.lu under EU Regulation 2016/679 (GDPR) and Luxembourg law of 1 August 2018.",
+      "MAPA Synergy Sàrl (\"MAPA Property\") values your privacy. This policy informs you about data processing on mapaproperty.lu under EU Regulation 2016/679 (GDPR) and Luxembourg law of 1 August 2018.",
     ],
     sections: [
       {
@@ -167,7 +167,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "4. Retention",
         paragraphs: [
-          "Prospection data / forms (untransformed leads): 3 years from last contact. Contractual data (mandates, KYC AED files, accounting): 7 years after end of relationship, per Luxembourg AML/CFT and tax regulations. Cookies and technical logs: 13 months maximum.",
+          "Prospection data / forms (untransformed leads): 3 years from last contact. Contractual data (mandates, KYC AED files, accounting): 7 years after end of relationship, per Luxembourg AML/CFT and tax regulations. Cookies and technical logs: 13 months maximum.",
         ],
       },
       {
@@ -198,7 +198,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "8. Exercise of rights",
         paragraphs: [
-          "Email via the « Contact us » button at the bottom of the page (GDPR contact: Frédéric Mannis) with proof of identity. Response within 30 days (extendable by two months for complex requests), per articles 6, 13, 15, 16, 17 and 21 GDPR.",
+          "Email via the « Contact us » button at the bottom of the page (GDPR contact: Frédéric Mannis) with proof of identity. Response within 30 days (extendable by two months for complex requests), per articles 6, 13, 15, 16, 17 and 21 GDPR.",
         ],
       },
       {
@@ -235,7 +235,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
     pdfLabel: "Offizielles PDF herunterladen",
     intro: [
       "Maßgeblich ist die französische Fassung dieser Erklärung. Die deutsche Fassung dient nur zur Information.",
-      "MAPA Synergy Sàrl („MAPA Property\") schützt Ihre Daten gemäß DSGVO (EU) 2016/679 und luxemburgischem Gesetz vom 1. August 2018.",
+      "MAPA Synergy Sàrl („MAPA Property\") schützt Ihre Daten gemäß DSGVO (EU) 2016/679 und luxemburgischem Gesetz vom 1. August 2018.",
     ],
     sections: [
       {
@@ -259,7 +259,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "4. Aufbewahrungsfristen",
         paragraphs: [
-          "Prospektionsdaten / Formulare (nicht umgewandelte Leads): 3 Jahre ab letztem Kontakt. Vertragliche Daten (Mandate, KYC-AED-Akten, Buchhaltung): 7 Jahre nach Ende der Beziehung gemäß luxemburgischer AML/CFT- und Steuerregulierung. Cookies und technische Logs: max. 13 Monate.",
+          "Prospektionsdaten / Formulare (nicht umgewandelte Leads): 3 Jahre ab letztem Kontakt. Vertragliche Daten (Mandate, KYC-AED-Akten, Buchhaltung): 7 Jahre nach Ende der Beziehung gemäß luxemburgischer AML/CFT- und Steuerregulierung. Cookies und technische Logs: max. 13 Monate.",
         ],
       },
       {
@@ -284,13 +284,13 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "7. Ihre Rechte",
         paragraphs: [
-          "Auskunft, Berichtigung, Löschung (Antwort innerhalb von 30 Tagen), Einschränkung, Übertragbarkeit, Widerspruch, Widerruf der Einwilligung, postmortale Anweisungen.",
+          "Auskunft, Berichtigung, Löschung (Antwort innerhalb von 30 Tagen), Einschränkung, Übertragbarkeit, Widerspruch, Widerruf der Einwilligung, postmortale Anweisungen.",
         ],
       },
       {
         heading: "8. Rechtsausübung",
         paragraphs: [
-          "E-Mail über die Schaltfläche « Kontakt » am Seitenende (DSGVO-Referent: Frédéric Mannis) mit Identitätsnachweis. Antwort innerhalb von 30 Tagen (verlängerbar um zwei Monate bei komplexen Anfragen), gemäß Artikel 6, 13, 15, 16, 17 und 21 DSGVO.",
+          "E-Mail über die Schaltfläche « Kontakt » am Seitenende (DSGVO-Referent: Frédéric Mannis) mit Identitätsnachweis. Antwort innerhalb von 30 Tagen (verlängerbar um zwei Monate bei komplexen Anfragen), gemäß Artikel 6, 13, 15, 16, 17 und 21 DSGVO.",
         ],
       },
       {

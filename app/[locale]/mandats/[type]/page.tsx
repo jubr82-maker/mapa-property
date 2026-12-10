@@ -8,6 +8,7 @@ import { ALL_MANDATE_SLUGS, MANDATES, type MandateType } from "@/lib/mandates";
 import { LU_PLACES } from "@/lib/geo/lu-localities";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { BackButton } from "@/components/ui/BackButton";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { OpenSearches } from "@/components/searches/OpenSearches";
 import { pageAlternates } from "@/lib/seo";
 import { withSocial } from "@/lib/seo-page-meta";
@@ -154,10 +155,10 @@ function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateT
                   0{i + 1}
                 </span>
                 <h3 className="mt-2 t-h3">
-                  {t(`highlight_${i + 1}_title`)}
+                  <TexteEntier texte={t(`highlight_${i + 1}_title`)} />
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-mid">
-                  {t(`highlight_${i + 1}_text`)}
+                  <TexteEntier texte={t(`highlight_${i + 1}_text`)} />
                 </p>
               </li>
             ))}
@@ -174,7 +175,7 @@ function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateT
                     <span aria-hidden className="mt-0.5 text-gold-deep">
                       ✓
                     </span>
-                    {t(`service_${i + 1}`)}
+                    <span><TexteEntier texte={t(`service_${i + 1}`)} /></span>
                   </li>
                 ))}
               </ul>
@@ -194,7 +195,7 @@ function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateT
                       <span aria-hidden className="mt-0.5">
                         ×
                       </span>
-                      {t(`excluded_${i + 1}`)}
+                      <span><TexteEntier texte={t(`excluded_${i + 1}`)} /></span>
                     </li>
                   ))}
                 </ul>

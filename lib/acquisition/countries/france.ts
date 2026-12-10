@@ -78,7 +78,7 @@ function computeDmtoRate(
 
   return {
     rate: DMTO_DEFAULT_OLD,
-    note: 'Ancien, taux majoré 6,32 % applicable depuis le 1er avril 2025 (83 départements concernés).',
+    note: 'Ancien, taux majoré 6,32 % applicable depuis le 1er avril 2025 (83 départements concernés).',
     department: region ?? 'France',
   };
 }

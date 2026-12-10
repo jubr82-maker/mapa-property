@@ -123,7 +123,7 @@ function resolveCcaaItpRate(
       return {
         type: 'flat',
         rate: 0.07,
-        note: 'Madrid, ITP 7 % pour résidence principale ≤ 200 000 € (régime depuis 8 avril 2025).',
+        note: 'Madrid, ITP 7 % pour résidence principale ≤ 200 000 € (régime depuis 8 avril 2025).',
       };
     }
     return {

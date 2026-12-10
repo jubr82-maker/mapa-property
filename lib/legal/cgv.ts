@@ -67,7 +67,7 @@ const sectionsFr: LegalSection[] = [
     heading: "5. Obligations du Mandataire",
     paragraphs: [
       "MAPA s'engage à exécuter la mission confiée avec diligence, loyauté et conformément aux usages de la profession. Il s'agit d'une obligation de moyens et non de résultat.",
-      "MAPA respecte la législation AML/KYC luxembourgeoise (loi du 12 novembre 2004 modifiée) et procède aux vérifications d'identité et d'origine des fonds requises.",
+      "MAPA respecte la législation AML/KYC luxembourgeoise (loi du 12 novembre 2004 modifiée) et procède aux vérifications d'identité et d'origine des fonds requises.",
       "MAPA respecte la confidentialité de toute information non publique communiquée par le Mandant.",
     ],
   },
@@ -83,7 +83,7 @@ const sectionsFr: LegalSection[] = [
     heading: "7. Honoraires",
     paragraphs: [
       "Les honoraires applicables sont précisés dans le mandat signé et dans le document Honoraires officiel MAPA Property accessible sur le site.",
-      "Les honoraires sont exprimés HT, sauf mention contraire ; la TVA luxembourgeoise applicable est de 17 % à la date des présentes.",
+      "Les honoraires sont exprimés HT, sauf mention contraire ; la TVA luxembourgeoise applicable est de 17 % à la date des présentes.",
       "L'honoraire est dû dès lors que l'intervention de MAPA Property a contribué directement ou indirectement à la conclusion de l'opération, y compris si l'acquéreur a été présenté par MAPA et que la vente se conclut postérieurement à la fin du mandat dans un délai de vingt-quatre (24) mois.",
       "Conditions de paiement : à la signature de l'acte authentique, sauf disposition contraire écrite. Tout retard entraîne, après mise en demeure, des pénalités au taux légal majoré de 5 points, ainsi qu'une indemnité forfaitaire pour frais de recouvrement.",
     ],
@@ -108,7 +108,7 @@ const sectionsFr: LegalSection[] = [
     paragraphs: [
       "Le mandat de recherche est exclusif.",
       "L'honoraire est dû en cas d'identification d'un bien correspondant aux critères convenus, et de conclusion d'une opération avec ce bien dans un délai de vingt-quatre (24) mois suivant l'identification.",
-      "Toute mission de recherche donne lieu à une avance sur frais, exigible à la signature du mandat. Elle est fixée à 250 euros hors taxes pour le Luxembourg, à un montant minimal de 500 euros hors taxes pour les régions limitrophes situées jusqu'à 100 kilomètres, et sur devis pour les autres pays selon les déplacements nécessaires.",
+      "Toute mission de recherche donne lieu à une avance sur frais, exigible à la signature du mandat. Elle est fixée à 250 euros hors taxes pour le Luxembourg, à un montant minimal de 500 euros hors taxes pour les régions limitrophes situées jusqu'à 100 kilomètres, et sur devis pour les autres pays selon les déplacements nécessaires.",
       "Cette avance est intégralement déduite des honoraires dus si la transaction se conclut avec MAPA Property. Elle reste acquise à MAPA Property si le Mandant renonce à son projet.",
     ],
   },
@@ -142,14 +142,14 @@ const sectionsFr: LegalSection[] = [
   {
     heading: "15. AML / KYC",
     paragraphs: [
-      "MAPA est tenue par la loi du 12 novembre 2004 (modifiée) à des obligations strictes de vigilance et de déclaration.",
+      "MAPA est tenue par la loi du 12 novembre 2004 (modifiée) à des obligations strictes de vigilance et de déclaration.",
       "MAPA se réserve le droit de refuser, suspendre ou résilier toute prestation si le Mandant ne fournit pas les documents requis (pièce d'identité, justificatif de domicile, origine des fonds, structure de propriété ultime).",
     ],
   },
   {
     heading: "16. Données personnelles",
     paragraphs: [
-      "Le traitement des données personnelles est encadré par notre Politique RGPD accessible sur le site, conformément au Règlement (UE) 2016/679 et à la loi luxembourgeoise du 1er août 2018.",
+      "Le traitement des données personnelles est encadré par notre Politique RGPD accessible sur le site, conformément au Règlement (UE) 2016/679 et à la loi luxembourgeoise du 1er août 2018.",
     ],
   },
   {
@@ -200,7 +200,7 @@ const sectionsFr: LegalSection[] = [
   {
     heading: "24. Anti-scraping",
     paragraphs: [
-      "Toute extraction automatisée des données du site, notamment des descriptifs de biens, photographies et prix, est strictement interdite et constitue une violation du droit sui generis du producteur de bases de données (loi du 18 avril 2001) et une atteinte aux systèmes de traitement automatisé de données (article 509-1 du Code pénal luxembourgeois).",
+      "Toute extraction automatisée des données du site, notamment des descriptifs de biens, photographies et prix, est strictement interdite et constitue une violation du droit sui generis du producteur de bases de données (loi du 18 avril 2001) et une atteinte aux systèmes de traitement automatisé de données (article 509-1 du Code pénal luxembourgeois).",
       "Toute infraction fera l'objet de poursuites civiles et pénales.",
     ],
   },
@@ -248,7 +248,7 @@ const sectionsEn: LegalSection[] = [
     heading: "5. Agent's obligations",
     paragraphs: [
       "MAPA undertakes to carry out the engagement with diligence, loyalty and in accordance with professional practice. This is an obligation of means, not of result.",
-      "MAPA complies with Luxembourg AML/KYC legislation (law of 12 November 2004, as amended) and carries out the required identity and source of funds checks.",
+      "MAPA complies with Luxembourg AML/KYC legislation (law of 12 November 2004, as amended) and carries out the required identity and source of funds checks.",
       "MAPA respects the confidentiality of any non-public information communicated by the Client.",
     ],
   },
@@ -289,7 +289,7 @@ const sectionsEn: LegalSection[] = [
     paragraphs: [
       "The search mandate is exclusive.",
       "The fee is due where a property matching the agreed criteria is identified, and a transaction concludes on that property within twenty-four (24) months of its identification.",
-      "Every search engagement carries a fee advance, payable on signature of the mandate. It is set at 250 euros excluding tax for Luxembourg, a minimum of 500 euros excluding tax for neighbouring regions within 100 kilometres, and by quotation for other countries depending on the travel required.",
+      "Every search engagement carries a fee advance, payable on signature of the mandate. It is set at 250 euros excluding tax for Luxembourg, a minimum of 500 euros excluding tax for neighbouring regions within 100 kilometres, and by quotation for other countries depending on the travel required.",
       "This advance is fully deducted from the fees due if the transaction concludes with MAPA Property. It remains retained by MAPA Property if the Client withdraws from the project.",
     ],
   },
@@ -323,14 +323,14 @@ const sectionsEn: LegalSection[] = [
   {
     heading: "15. AML / KYC",
     paragraphs: [
-      "MAPA is bound by the law of 12 November 2004 (as amended) to strict vigilance and reporting obligations.",
+      "MAPA is bound by the law of 12 November 2004 (as amended) to strict vigilance and reporting obligations.",
       "MAPA reserves the right to refuse, suspend or terminate any service if the Client fails to provide the required documents (proof of identity, proof of address, source of funds, ultimate beneficial ownership structure).",
     ],
   },
   {
     heading: "16. Personal data",
     paragraphs: [
-      "The processing of personal data is governed by our GDPR Policy available on the site, in accordance with Regulation (EU) 2016/679 and the Luxembourg law of 1 August 2018.",
+      "The processing of personal data is governed by our GDPR Policy available on the site, in accordance with Regulation (EU) 2016/679 and the Luxembourg law of 1 August 2018.",
     ],
   },
   {
@@ -381,7 +381,7 @@ const sectionsEn: LegalSection[] = [
   {
     heading: "24. Anti-scraping",
     paragraphs: [
-      "Any automated extraction of site data, in particular property descriptions, photographs and prices, is strictly prohibited and constitutes a violation of the sui generis right of the database producer (law of 18 April 2001) and an attack on automated data processing systems (article 509-1 of the Luxembourg Criminal Code).",
+      "Any automated extraction of site data, in particular property descriptions, photographs and prices, is strictly prohibited and constitutes a violation of the sui generis right of the database producer (law of 18 April 2001) and an attack on automated data processing systems (article 509-1 of the Luxembourg Criminal Code).",
       "Any infringement will be subject to civil and criminal proceedings.",
     ],
   },
@@ -429,7 +429,7 @@ const sectionsDe: LegalSection[] = [
     heading: "5. Pflichten des Mandatars",
     paragraphs: [
       "MAPA verpflichtet sich, den erteilten Auftrag mit Sorgfalt, Loyalität und gemäß den Berufsgepflogenheiten auszuführen. Es handelt sich um eine Bemühens- und keine Erfolgspflicht.",
-      "MAPA hält die luxemburgische AML/KYC-Gesetzgebung (Gesetz vom 12. November 2004 in geänderter Fassung) ein und führt die erforderlichen Identitäts- und Herkunftsprüfungen der Mittel durch.",
+      "MAPA hält die luxemburgische AML/KYC-Gesetzgebung (Gesetz vom 12. November 2004 in geänderter Fassung) ein und führt die erforderlichen Identitäts- und Herkunftsprüfungen der Mittel durch.",
       "MAPA wahrt die Vertraulichkeit aller nicht öffentlichen Informationen, die vom Mandanten mitgeteilt werden.",
     ],
   },
@@ -445,7 +445,7 @@ const sectionsDe: LegalSection[] = [
     heading: "7. Honorare",
     paragraphs: [
       "Die anwendbaren Honorare sind im unterzeichneten Mandat sowie im offiziellen, auf der Website verfügbaren Dokument Honorare von MAPA Property festgelegt.",
-      "Die Honorare verstehen sich zzgl. MwSt., sofern nicht anders angegeben; die anwendbare luxemburgische MwSt. beträgt zum Zeitpunkt dieser AGB 17 %.",
+      "Die Honorare verstehen sich zzgl. MwSt., sofern nicht anders angegeben; die anwendbare luxemburgische MwSt. beträgt zum Zeitpunkt dieser AGB 17 %.",
       "Das Honorar ist geschuldet, sobald das Eingreifen von MAPA Property direkt oder indirekt zum Abschluss des Geschäfts beigetragen hat, auch wenn der Käufer von MAPA vorgestellt wurde und der Verkauf erst nach Mandatsende, innerhalb einer Frist von vierundzwanzig (24) Monaten, zustande kommt.",
       "Zahlungsbedingungen: bei Unterzeichnung der notariellen Urkunde, sofern nicht schriftlich anders vereinbart. Jeder Verzug löst nach Mahnung Verzugszinsen zum gesetzlichen Satz zuzüglich 5 Punkten sowie eine Pauschalentschädigung für Beitreibungskosten aus.",
     ],
@@ -470,7 +470,7 @@ const sectionsDe: LegalSection[] = [
     paragraphs: [
       "Das Suchmandat ist exklusiv.",
       "Das Honorar ist geschuldet, wenn ein den vereinbarten Kriterien entsprechendes Objekt identifiziert wird und ein Geschäft mit diesem Objekt innerhalb von vierundzwanzig (24) Monaten nach dessen Identifizierung zustande kommt.",
-      "Jeder Suchauftrag zieht einen bei Mandatsunterzeichnung fälligen Vorschuss auf Kosten nach sich. Er beträgt 250 Euro netto für Luxemburg, mindestens 500 Euro netto für angrenzende Regionen bis 100 Kilometer, und für andere Länder je nach erforderlichen Reisen auf Angebot.",
+      "Jeder Suchauftrag zieht einen bei Mandatsunterzeichnung fälligen Vorschuss auf Kosten nach sich. Er beträgt 250 Euro netto für Luxemburg, mindestens 500 Euro netto für angrenzende Regionen bis 100 Kilometer, und für andere Länder je nach erforderlichen Reisen auf Angebot.",
       "Dieser Vorschuss wird vollständig von den geschuldeten Honoraren abgezogen, wenn das Geschäft mit MAPA Property abgeschlossen wird. Er verbleibt bei MAPA Property, wenn der Mandant sein Vorhaben aufgibt.",
     ],
   },
@@ -504,14 +504,14 @@ const sectionsDe: LegalSection[] = [
   {
     heading: "15. AML / KYC",
     paragraphs: [
-      "MAPA unterliegt dem Gesetz vom 12. November 2004 (in geänderter Fassung) mit strengen Sorgfalts- und Meldepflichten.",
+      "MAPA unterliegt dem Gesetz vom 12. November 2004 (in geänderter Fassung) mit strengen Sorgfalts- und Meldepflichten.",
       "MAPA behält sich das Recht vor, jede Leistung zu verweigern, auszusetzen oder zu beenden, wenn der Mandant die erforderlichen Unterlagen nicht vorlegt (Identitätsnachweis, Wohnsitznachweis, Herkunft der Mittel, Struktur des wirtschaftlich Berechtigten).",
     ],
   },
   {
     heading: "16. Personenbezogene Daten",
     paragraphs: [
-      "Die Verarbeitung personenbezogener Daten unterliegt unserer auf der Website verfügbaren DSGVO-Erklärung, gemäß der Verordnung (EU) 2016/679 und dem luxemburgischen Gesetz vom 1. August 2018.",
+      "Die Verarbeitung personenbezogener Daten unterliegt unserer auf der Website verfügbaren DSGVO-Erklärung, gemäß der Verordnung (EU) 2016/679 und dem luxemburgischen Gesetz vom 1. August 2018.",
     ],
   },
   {
@@ -562,7 +562,7 @@ const sectionsDe: LegalSection[] = [
   {
     heading: "24. Anti-Scraping",
     paragraphs: [
-      "Jede automatisierte Extraktion von Website-Daten, insbesondere Objektbeschreibungen, Fotografien und Preise, ist strikt untersagt und stellt eine Verletzung des Schutzrechts sui generis des Datenbankherstellers (Gesetz vom 18. April 2001) sowie einen Angriff auf automatisierte Datenverarbeitungssysteme dar (Artikel 509-1 des luxemburgischen Strafgesetzbuches).",
+      "Jede automatisierte Extraktion von Website-Daten, insbesondere Objektbeschreibungen, Fotografien und Preise, ist strikt untersagt und stellt eine Verletzung des Schutzrechts sui generis des Datenbankherstellers (Gesetz vom 18. April 2001) sowie einen Angriff auf automatisierte Datenverarbeitungssysteme dar (Artikel 509-1 des luxemburgischen Strafgesetzbuches).",
       "Jeder Verstoß wird zivil- und strafrechtlich verfolgt.",
     ],
   },

@@ -12,6 +12,7 @@ import {
   PieceVueOriginalForm, PpeForm, RevueFiltrage, RisqueForm, VigilanceForm,
 } from "./DossierFormulaires";
 import { formatPrice } from "@/lib/format/numbers";
+import { NomPropre } from "@/components/ui/NomPropre";
 
 const LIENS = {
   sanctions_ue: "https://sanctionsmap.eu/#/main",
@@ -212,7 +213,7 @@ export function DossierView(d: DossierVue) {
             <Ligne libelle={t("a.bien")}>
               <span>
                 {d.bien && (d.bien.reference || d.bien.titre || d.bien.prix !== null)
-                  ? [d.bien.reference, d.bien.titre, d.bien.prix !== null ? formatPrice(d.bien.prix, "fr") : null].filter(Boolean).join(" · ")
+                  ? <NomPropre texte={[d.bien.reference, d.bien.titre, d.bien.prix !== null ? formatPrice(d.bien.prix, "fr") : null].filter(Boolean).join(" · ")} />
                   : t("a.aucun_bien")}
               </span>
             </Ligne>

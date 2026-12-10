@@ -65,7 +65,7 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
       rate: VAT_NEW_RATE,
       isPercentage: true,
       notes:
-        "Logement neuf ou < 2 ans : TVA 21 % s'applique en lieu et place des droits d'enregistrement (sauf option terrain). À confirmer notaire.",
+        "Logement neuf ou < 2 ans : TVA 21 % s'applique en lieu et place des droits d'enregistrement (sauf option terrain). À confirmer notaire.",
     });
   } else {
     // ── Droits d'enregistrement selon région
@@ -79,7 +79,7 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
         rate,
         isPercentage: true,
         notes: isPrimaryAndUnique
-          ? 'Taux 3 % RP propre et unique (depuis 1er janvier 2025). Engagement de résidence dans les 3 ans.'
+          ? 'Taux 3 % RP propre et unique (depuis 1er janvier 2025). Engagement de résidence dans les 3 ans.'
           : 'Taux standard 12,5 % (résidence secondaire / investissement / non primo).',
       });
     } else if (effectiveRegion === 'Flandre') {
@@ -101,7 +101,7 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
         rate,
         isPercentage: true,
         notes: isPrimaryAndUnique
-          ? 'Taux 2 % RP propre et unique (depuis 1er janvier 2025). Engagement domicile dans les 3 ans.'
+          ? 'Taux 2 % RP propre et unique (depuis 1er janvier 2025). Engagement domicile dans les 3 ans.'
           : 'Taux standard 12 % (résidence secondaire / investissement / non primo).',
       });
 
@@ -133,7 +133,7 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
           amount: -Math.round(abatement),
           isPercentage: false,
           notes:
-            "Abattement de 200 000 € sur l'assiette si résidence principale et prix ≤ 600 000 € (perte totale si prix > 600 000 €). Engagement de résidence 5 ans.",
+            "Abattement de 200 000 € sur l'assiette si résidence principale et prix ≤ 600 000 € (perte totale si prix > 600 000 €). Engagement de résidence 5 ans.",
         });
       } else if (usage === 'primary' && price > 600_000) {
         warnings.push(

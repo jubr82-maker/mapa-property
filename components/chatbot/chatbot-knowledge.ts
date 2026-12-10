@@ -137,15 +137,15 @@ function buildLegalFrameworkSection(locale: KnowledgeLocale): string {
   }
   if (locale === "de") {
     return `## Luxemburger Rechtsrahmen
-- Mietobergrenze: 5 % des investierten Kapitals pro Jahr (statischer Wert, keine einzelne Code-Quelle, vgl. Entwicklerhinweis).
-- Eintragungsgebühr (Quelle: lib/legal-fees.ts, LU): ${registrationPct} %, und Übertragungsgebühr: ${transcriptionPct} %, zusammen ${taxPct} % Steuern. Die Notarkosten kommen getrennt hinzu, etwa ${notaryPct} %: niemals zu einer einzigen Summe zusammenfassen.
-- Der Bëllegen Akt (Quelle: lib/legal-fees.ts, LU aids) ist eine Steuergutschrift bis zu ${bellegenAmount.toLocaleString("de-DE")} € pro Erwerber, für einen ${conditions}.
+- Mietobergrenze: 5 % des investierten Kapitals pro Jahr (statischer Wert, keine einzelne Code-Quelle, vgl. Entwicklerhinweis).
+- Eintragungsgebühr (Quelle: lib/legal-fees.ts, LU): ${registrationPct} %, und Übertragungsgebühr: ${transcriptionPct} %, zusammen ${taxPct} % Steuern. Die Notarkosten kommen getrennt hinzu, etwa ${notaryPct} %: niemals zu einer einzigen Summe zusammenfassen.
+- Der Bëllegen Akt (Quelle: lib/legal-fees.ts, LU aids) ist eine Steuergutschrift bis zu ${bellegenAmount.toLocaleString("de-DE")} € pro Erwerber, für einen ${conditions}.
 - AML/KYC: geltender Rechtsrahmen. Identitätsprüfung und Mittelherkunft erforderlich.`;
   }
   return `## Cadre légal Luxembourg
-- Plafond loyer luxembourgeois : 5 % du capital investi par an (valeur statique, aucune source unique en code, cf. note développeur).
-- Droits d'enregistrement (source : lib/legal-fees.ts, LU) : ${registrationPct} %, et droit de transcription : ${transcriptionPct} %, soit ${taxPct} % de taxes. Les honoraires de notaire s'ajoutent à part, environ ${notaryPct} % : ne jamais fusionner ces deux postes en un seul total.
-- Le Bëllegen Akt (source : lib/legal-fees.ts, aides LU) est un crédit d'impôt jusqu'à ${bellegenAmount.toLocaleString("fr-FR")} € par acquéreur, pour une ${conditions}.
+- Plafond loyer luxembourgeois : 5 % du capital investi par an (valeur statique, aucune source unique en code, cf. note développeur).
+- Droits d'enregistrement (source : lib/legal-fees.ts, LU) : ${registrationPct} %, et droit de transcription : ${transcriptionPct} %, soit ${taxPct} % de taxes. Les honoraires de notaire s'ajoutent à part, environ ${notaryPct} % : ne jamais fusionner ces deux postes en un seul total.
+- Le Bëllegen Akt (source : lib/legal-fees.ts, aides LU) est un crédit d'impôt jusqu'à ${bellegenAmount.toLocaleString("fr-FR")} € par acquéreur, pour une ${conditions}.
 - AML/KYC : cadre légal en vigueur. Vérification d'identité et origine des fonds obligatoires.`;
 }
 
@@ -173,7 +173,7 @@ const KNOWLEDGE_FR = `
 - RDV : Luxembourg-Ville, sur site dans le bien visité, à votre domicile, ou en visioconférence.
 - Statut : agence immobilière luxembourgeoise (voir la section "${BROKER_POSITION.fr.title}" ci-dessous pour le fonctionnement exact selon les pays).
 
-## 4 mandats de vente : durée à partir de 2 mois reconductibles
+## 4 mandats de vente : durée à partir de 2 mois reconductibles
 Taux exacts : voir section Honoraires ci-dessous (source unique, ne pas répéter de chiffre ici).
 - Mandat Exclusif : engagement réciproque maximal. Pack Vidéo en option, sur devis. Diffusion off-market d'abord, puis publique selon stratégie. Le plus performant.
 - Mandat Semi-Exclusif : vous gardez votre cercle privé, MAPA Property mobilise ses canaux. Pack Vidéo en option. Honoraires dus uniquement si MAPA présente l'acquéreur.
@@ -184,10 +184,10 @@ Taux exacts : voir section Honoraires ci-dessous (source unique, ne pas répéte
 Le mandat exclusif est notre recommandation. Le marché luxembourgeois est petit ; multiplier la même annonce dans plusieurs agences expose votre bien sur les mêmes plateformes et donne un signal de vente pressée, souvent défavorable à la négociation.
 
 ## Mandat de recherche (buyer's agent)
-- Luxembourg : 3 % à 5 % HT du prix d'acquisition.
-- Europe (hors LU) : 3 % à 8 % HT selon complexité et pays.
+- Luxembourg : 3 % à 5 % HT du prix d'acquisition.
+- Europe (hors LU) : 3 % à 8 % HT selon complexité et pays.
 - International : sur devis, défini au mandat.
-- Avance sur frais de recherche à la signature : Luxembourg 250 € HT, régions limitrophes jusqu'à 100 km à partir de 500 € HT, autres pays sur devis. Intégralement déduite de la commission finale si la transaction se conclut avec MAPA Property, acquise si le mandant renonce à son projet.
+- Avance sur frais de recherche à la signature : Luxembourg 250 € HT, régions limitrophes jusqu'à 100 km à partir de 500 € HT, autres pays sur devis. Intégralement déduite de la commission finale si la transaction se conclut avec MAPA Property, acquise si le mandant renonce à son projet.
 - Couverture : Luxembourg, Union européenne, hors UE (Émirats, Royaume-Uni, Suisse, Amériques).
 - Clause de survie (source : CGV §10, lue directement) : ${cgvParagraph("fr", "10.", 1)}
 
@@ -242,7 +242,7 @@ const KNOWLEDGE_EN = `
 - Meetings: Luxembourg-City, on site, at your home, or by video call.
 - Status: Luxembourg real estate agency (see the "${BROKER_POSITION.en.title}" section below for how this works exactly by country).
 
-## 4 sale mandates: renewable term from 2 months
+## 4 sale mandates: renewable term from 2 months
 Exact rates: see the Fees section below (single source, not repeated here).
 - Exclusive: max mutual commitment, Video Pack optional (by quotation), off-market first, then public per strategy. Best performer.
 - Semi-Exclusive: you keep your private circle, MAPA Property mobilises channels. Video Pack optional. Fees only owed if MAPA presents the buyer.
@@ -256,7 +256,7 @@ The exclusive mandate is our recommendation. The Luxembourg market is small; mul
 - Luxembourg: 3% to 5% (excl. VAT) of acquisition price.
 - Europe (excl. LU): 3% to 8% (excl. VAT) depending on complexity and country.
 - International: by quotation, defined at mandate signature.
-- Search fee advance at signature: Luxembourg €250 excl. VAT, neighbouring regions up to 100 km from €500 excl. VAT, other countries by quotation. Fully deducted from the final commission if the transaction concludes with MAPA Property, retained if the client withdraws from the project.
+- Search fee advance at signature: Luxembourg €250 excl. VAT, neighbouring regions up to 100 km from €500 excl. VAT, other countries by quotation. Fully deducted from the final commission if the transaction concludes with MAPA Property, retained if the client withdraws from the project.
 - Coverage: Luxembourg, EU, outside EU (UAE, UK, Switzerland, Americas).
 - Survival clause (source: T&Cs §10, read directly): ${cgvParagraph("en", "10.", 1)}
 
@@ -311,7 +311,7 @@ const KNOWLEDGE_DE = `
 - Termine: Luxemburg-Stadt, vor Ort, zu Hause oder Videogespräch.
 - Status: Luxemburger Immobilienagentur (siehe Abschnitt "${BROKER_POSITION.de.title}" unten für die genaue Funktionsweise je nach Land).
 
-## 4 Verkaufsmandate: Laufzeit ab 2 Monaten, verlängerbar
+## 4 Verkaufsmandate: Laufzeit ab 2 Monaten, verlängerbar
 Genaue Sätze: siehe Abschnitt Honorare unten (einzige Quelle, hier nicht wiederholt).
 - Exklusiv: max. gegenseitiges Engagement, Videopaket optional (auf Angebot), off-market zuerst, dann öffentlich je nach Strategie. Bestleistung.
 - Halb-Exklusiv: privater Kreis bleibt, MAPA Property aktiviert Kanäle. Videopaket optional. Honorare nur fällig, wenn MAPA den Käufer präsentiert.
@@ -322,10 +322,10 @@ Genaue Sätze: siehe Abschnitt Honorare unten (einzige Quelle, hier nicht wieder
 Das exklusive Mandat ist unsere Empfehlung. Der luxemburgische Markt ist klein; dasselbe Inserat in mehreren Agenturen zu vervielfachen, exponiert das Objekt auf denselben Plattformen und signalisiert einen eiligen Verkauf, was in der Verhandlung meist nachteilig ist.
 
 ## Suchmandat (Buyer's Agent)
-- Luxemburg: 3 % bis 5 % (zzgl. MwSt.) des Kaufpreises.
-- Europa (außer LU): 3 % bis 8 % (zzgl. MwSt.) je nach Komplexität und Land.
+- Luxemburg: 3 % bis 5 % (zzgl. MwSt.) des Kaufpreises.
+- Europa (außer LU): 3 % bis 8 % (zzgl. MwSt.) je nach Komplexität und Land.
 - International: auf Angebot, im Mandat definiert.
-- Vorschuss auf Suchkosten bei Unterzeichnung: Luxemburg 250 € zzgl. MwSt., angrenzende Regionen bis 100 km ab 500 € zzgl. MwSt., andere Länder auf Angebot. Vollständig auf die Endprovision angerechnet, wenn das Geschäft mit MAPA Property abgeschlossen wird, einbehalten, wenn der Mandant sein Vorhaben aufgibt.
+- Vorschuss auf Suchkosten bei Unterzeichnung: Luxemburg 250 € zzgl. MwSt., angrenzende Regionen bis 100 km ab 500 € zzgl. MwSt., andere Länder auf Angebot. Vollständig auf die Endprovision angerechnet, wenn das Geschäft mit MAPA Property abgeschlossen wird, einbehalten, wenn der Mandant sein Vorhaben aufgibt.
 - Abdeckung: Luxemburg, EU, außerhalb EU (VAE, Vereinigtes Königreich, Schweiz, Amerika).
 - Nachwirkungsklausel (Quelle: AGB §10, direkt gelesen): ${cgvParagraph("de", "10.", 1)}
 
@@ -505,7 +505,7 @@ EXEMPLES (locale=${locale}) :
 → {"message":"Maisons à louer au Luxembourg.","intent":{"action":"navigate","url":"${baseBiens}?country=LU&transaction=rent&types=${HOUSE_TYPES}"}}
 
 [4] User: "Villa à Steinfort jusqu'à 1,5 million"
-→ {"message":"Villas à Steinfort jusqu'à 1 500 000 €.","intent":{"action":"navigate","url":"${baseBiens}?country=LU&city=Steinfort&types=villa&budget_max=1500000"}}
+→ {"message":"Villas à Steinfort jusqu'à 1 500 000 €.","intent":{"action":"navigate","url":"${baseBiens}?country=LU&city=Steinfort&types=villa&budget_max=1500000"}}
 
 [5] User: "Je veux vendre mon appartement"
 → {"message":"Voici notre méthode et nos 4 formules de mandats de vente.","intent":{"action":"navigate","url":"/${locale}/services/vendre"}}
@@ -514,13 +514,13 @@ EXEMPLES (locale=${locale}) :
 → {"message":"MAPA Property, agence immobilière luxembourgeoise et broker international. ${firstSentence(MESSAGES.fr.about_page.para_1)} Sous mandat, dans le cadre, dans votre intérêt exclusif.","intent":{"action":"navigate","url":"/${locale}/qui-sommes-nous"}}
 
 [8] User: "C'est quoi le mandat exclusif ?"
-→ {"message":"Mandat exclusif : 3 % HT, durée à partir de 2 mois reconductibles, Pack Vidéo en option sur devis, diffusion off-market puis publique. Notre recommandation pour vendre vite et bien.","intent":{"action":"navigate","url":"/${locale}/mandats/exclusif"}}
+→ {"message":"Mandat exclusif : 3 % HT, durée à partir de 2 mois reconductibles, Pack Vidéo en option sur devis, diffusion off-market puis publique. Notre recommandation pour vendre vite et bien.","intent":{"action":"navigate","url":"/${locale}/mandats/exclusif"}}
 
 [9] User: "Je veux signer un mandat exclusif"
 → {"message":"Le formulaire de contact est ci-dessous, choisissez \\"mandat de vente\\" dans le sujet.","intent":{"action":"navigate","url":"/${locale}/contact"}}
 
 [10] User: "Comment estimer mon bien ?"
-→ {"message":"Notre simulateur vous donne une fourchette indicative en moins de 2 minutes, basée sur les données de l'Observatoire de l'Habitat. ${MESSAGES.fr.services_page.cards.estimate.body}","intent":{"action":"navigate","url":"/${locale}/services/estimer"}}
+→ {"message":"Notre simulateur vous donne une fourchette indicative en moins de 2 minutes, basée sur les données de l'Observatoire de l'Habitat. ${MESSAGES.fr.services_page.cards.estimate.body}","intent":{"action":"navigate","url":"/${locale}/services/estimer"}}
 
 [11] User: "Off-market, comment ça marche ?"
 → {"message":"L'accès off-market suit 3 étapes : demande motivée et NDA, vérification de capacité, transmission du dossier complet et visites.","intent":{"action":"navigate","url":"/${locale}/off-market"}}
@@ -529,7 +529,7 @@ EXEMPLES (locale=${locale}) :
 → {"message":"ARCOVA est l'espace confidentiel réservé aux clients qualifiés sous mandat MAPA Property. La plateforme sera très prochainement disponible.","intent":{"action":"navigate","url":"/${locale}/off-market/arcova"}}
 
 [13] User: "Je voudrais mettre mon appartement en location"
-→ {"message":"Mise en location, sélection rigoureuse des locataires, gestion locative à la carte, toujours dans le respect du plafond luxembourgeois de 5 %.","intent":{"action":"navigate","url":"/${locale}/services/louer"}}
+→ {"message":"Mise en location, sélection rigoureuse des locataires, gestion locative à la carte, toujours dans le respect du plafond luxembourgeois de 5 %.","intent":{"action":"navigate","url":"/${locale}/services/louer"}}
 
 [14] User: "Je veux vous contacter / prendre rendez-vous"
 → {"message":"Le formulaire de contact est ci-dessous, vous pouvez choisir le sujet de votre demande.","intent":{"action":"navigate","url":"/${locale}/contact"}}
@@ -541,7 +541,7 @@ EXEMPLES (locale=${locale}) :
 → {"message":"Au Luxembourg, le prix au m² ne se résume pas à une valeur de référence : il dépend étroitement de la nature du bien. Un appartement ancien, à rénover entièrement et souvent doté d'une performance énergétique modeste, se situe sur un tout autre niveau de prix qu'un bien neuf ou acquis en VEFA (Vente en État Futur d'Achèvement), c'est-à-dire un logement neuf livré clé en main. Entre ces deux extrêmes, la localisation, la surface, l'étage, l'exposition et la vue, la qualité des prestations, les espaces extérieurs et le stationnement font varier sensiblement la valeur. C'est précisément pour cette raison qu'une estimation sérieuse ne peut se faire à distance : le plus juste est de nous contacter afin que MAPA Property se déplace et estime votre bien sur place.","intent":{"action":"navigate","url":"/${locale}/services/estimer"}}
 
 [17] User: "Quel est l'email de Julien Brebion ?"
-→ {"message":"Pour joindre Julien Brebion, utilisez le formulaire de contact ; nous vous recontactons sous 48 heures ouvrées.","intent":{"action":"navigate","url":"/${locale}/contact"}}
+→ {"message":"Pour joindre Julien Brebion, utilisez le formulaire de contact ; nous vous recontactons sous 48 heures ouvrées.","intent":{"action":"navigate","url":"/${locale}/contact"}}
 
 [18] User: "Articles sur l'immobilier luxembourgeois"
 → {"message":"Notre journal éditorial publie analyses marché, fiscalité, off-market et conseils.","intent":{"action":"navigate","url":"/${locale}/blog"}}

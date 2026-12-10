@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { ContactReveal } from "@/components/contact-reveal";
 import { siteContent } from "@/lib/site-content";
 import { SignatureLine } from "@/components/ui/SignatureLine";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export async function ContactCTA({ locale }: { locale: string }) {
   const t = await getTranslations({ locale, namespace: "contact_cta" });
@@ -30,7 +31,7 @@ export async function ContactCTA({ locale }: { locale: string }) {
             </h2>
             <SignatureLine />
             <p className="mt-3 max-w-xl text-xs leading-relaxed text-text-contrast/80 md:mt-5 md:text-base">
-              {description}
+              <TexteEntier texte={description} />
             </p>
           </div>
 

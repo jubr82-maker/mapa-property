@@ -28,6 +28,7 @@ import { BackupFreshness } from "@/components/admin/email/BackupFreshness";
 import { TestEmailButton } from "@/components/admin/email/TestEmailButton";
 
 import { Valeur } from "@/components/ui/Valeur";
+import { EmailJournalTable } from "@/components/admin/email/EmailJournalTable";
 import { insecable } from "@/lib/format/numbers";
 import { formatDecimal, formatWithUnit } from "@/lib/format/numbers";
 export const dynamic = "force-dynamic";
@@ -248,19 +249,7 @@ export default async function SantePage() {
         ) : emails.rows.length === 0 ? (
           <Empty>{t("emails_empty")}</Empty>
         ) : (
-          <Table head={[t("col_date"), t("col_recipient"), t("col_email_kind"), t("col_result"), t("col_reason")]}>
-            {emails.rows.map((r, i) => (
-              <tr key={i}>
-                <Td mono><Valeur type="dateHeureCourte" valeur={r.created_at} /></Td>
-                <Td mono>{r.recipient_masked ?? ""}</Td>
-                <Td>{t.has(`email_${r.kind}`) ? t(`email_${r.kind}`) : r.kind}</Td>
-                <Td>
-                  <Pill tone={r.success ? "ok" : "critical"}>{r.success ? t("result_ok") : t("result_failed")}</Pill>
-                </Td>
-                <Td mono texte>{r.failure_reason ?? ""}</Td>
-              </tr>
-            ))}
-          </Table>
+          <EmailJournalTable rows={emails.rows} t={t} />
         )}
       </Section>
     </div>

@@ -3,6 +3,7 @@
 // qui expire) et les puces de filtre. Vue sans acces base.
 import { useTranslations } from "next-intl";
 import { dateCourte, FILTRES_LISTE, TOTAL_PARTIES, type FiltreListe, type LigneDossier, type Rappel } from "@/lib/conformite/ecrans/dossier";
+import { NomPropre } from "@/components/ui/NomPropre";
 
 export type DossiersListeProps = {
   lignes: LigneDossier[];
@@ -80,7 +81,7 @@ export function DossiersListeView({ lignes, rappels, filtre, compteurs, aujourdh
             <a key={l.reference} className="k-kyc-row k-row-link" href={`/admin/conformite/dossiers/${l.reference}`} aria-label={t("liste.ouvrir", { ref: l.reference })}>
               <span className="k-kyc-ref">{l.reference}</span>
               <span className="k-kyc-lines">
-                <span>{l.contact_nom || l.contact_reference}</span>
+                <span><NomPropre texte={l.contact_nom || l.contact_reference} /></span>
                 {l.contact_nom ? <span className="k-kyc-ref">{l.contact_reference}</span> : null}
               </span>
               <span className="k-kyc-ref">{l.affaire_reference ?? ""}</span>

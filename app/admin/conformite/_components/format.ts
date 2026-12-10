@@ -3,7 +3,7 @@
 // Confort visuel (dec. 2026) : simple passage vers le module commun
 // (lib/datetime.ts, lib/format/numbers.ts), plus aucun formatage local.
 import { formatDateNumeric, formatDateOnly, formatDateTime, formatDateTimeShort } from "@/lib/datetime";
-import { formatDecimal, formatPriceCompact } from "@/lib/format/numbers";
+import { formatDecimal, formatPriceCompact, insecable } from "@/lib/format/numbers";
 
 /** Date AAAA-MM-JJ (ou horodatage) en jj/mm/aaaa. */
 export function dateCourte(s: string | null | undefined, locale: string): string {
@@ -12,15 +12,17 @@ export function dateCourte(s: string | null | undefined, locale: string): string
 
 /** Date AAAA-MM-JJ en toutes lettres : 10 décembre 2026. */
 export function dateLongue(s: string | null | undefined, locale: string): string {
-  return formatDateOnly(s, locale);
+  return insecable(formatDateOnly(s, locale));
 }
 
+// Finitions (dec. 2026) : date et heure d'un seul tenant (espaces
+// insecables) : « 10 décembre 2026 à 6 h 00 » ne se coupe jamais.
 export function dateHeure(s: string | null | undefined, locale: string): string {
-  return formatDateTime(s, locale);
+  return insecable(formatDateTime(s, locale));
 }
 
 export function dateHeureCourte(s: string | null | undefined, locale: string): string {
-  return formatDateTimeShort(s, locale);
+  return insecable(formatDateTimeShort(s, locale));
 }
 
 export function nombre(n: number, locale: string, decimales = 0): string {

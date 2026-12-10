@@ -52,7 +52,7 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "4. Anti-scraping et protection des bases de données",
         paragraphs: [
-          "Toute extraction automatisée des données du site, notamment des descriptifs de biens, photographies, prix, est strictement interdite et constitue une violation du droit sui generis du producteur de bases de données (loi du 18 avril 2001) et une atteinte aux systèmes de traitement automatisé de données (article 509-1 du Code pénal luxembourgeois).",
+          "Toute extraction automatisée des données du site, notamment des descriptifs de biens, photographies, prix, est strictement interdite et constitue une violation du droit sui generis du producteur de bases de données (loi du 18 avril 2001) et une atteinte aux systèmes de traitement automatisé de données (article 509-1 du Code pénal luxembourgeois).",
           "Toute infraction fera l'objet de poursuites civiles et pénales.",
           "L'utilisation d'outils automatisés (scrapers, bots, crawlers tiers) sans autorisation écrite est expressément interdite et entraînera le blocage immédiat ainsi que des poursuites.",
         ],
@@ -60,7 +60,7 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "5. Logging technique",
         paragraphs: [
-          "Tout accès au site fait l'objet d'un enregistrement technique (IP anonymisée, timestamp, pages consultées, user-agent). Ces données sont conservées 13 mois à des fins de sécurité, prévention des abus et conformité légale.",
+          "Tout accès au site fait l'objet d'un enregistrement technique (IP anonymisée, timestamp, pages consultées, user-agent). Ces données sont conservées 13 mois à des fins de sécurité, prévention des abus et conformité légale.",
           "Le détail du traitement et les bases légales sont précisés dans la Politique RGPD.",
         ],
       },
@@ -146,13 +146,13 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "4. Anti-scraping",
         paragraphs: [
-          "Automated extraction of site data is strictly prohibited under Luxembourg database protection law (April 18, 2001) and Article 509-1 of the Luxembourg Criminal Code. Civil and criminal proceedings will follow.",
+          "Automated extraction of site data is strictly prohibited under Luxembourg database protection law (April 18, 2001) and Article 509-1 of the Luxembourg Criminal Code. Civil and criminal proceedings will follow.",
         ],
       },
       {
         heading: "5. Technical logging",
         paragraphs: [
-          "Each visit is logged technically (anonymised IP, timestamp, pages, user-agent) and retained for 13 months for security, abuse prevention and legal compliance.",
+          "Each visit is logged technically (anonymised IP, timestamp, pages, user-agent) and retained for 13 months for security, abuse prevention and legal compliance.",
         ],
       },
       {
@@ -237,7 +237,7 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "4. Anti-Scraping und Schutz der Datenbanken",
         paragraphs: [
-          "Jede automatisierte Extraktion von Daten der Website, insbesondere Objektbeschreibungen, Fotografien und Preise, ist strikt untersagt und stellt eine Verletzung des Schutzrechts sui generis des Datenbankherstellers (Gesetz vom 18. April 2001) sowie einen Angriff auf automatisierte Datenverarbeitungssysteme dar (Artikel 509-1 des luxemburgischen Strafgesetzbuches).",
+          "Jede automatisierte Extraktion von Daten der Website, insbesondere Objektbeschreibungen, Fotografien und Preise, ist strikt untersagt und stellt eine Verletzung des Schutzrechts sui generis des Datenbankherstellers (Gesetz vom 18. April 2001) sowie einen Angriff auf automatisierte Datenverarbeitungssysteme dar (Artikel 509-1 des luxemburgischen Strafgesetzbuches).",
           "Jeder Verstoß wird zivil- und strafrechtlich verfolgt.",
           "Die Nutzung automatisierter Werkzeuge (Scraper, Bots, Crawler Dritter) ohne schriftliche Genehmigung ist ausdrücklich untersagt und führt zur sofortigen Sperrung sowie zu rechtlichen Schritten.",
         ],
@@ -245,7 +245,7 @@ export const cgu: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "5. Technisches Logging",
         paragraphs: [
-          "Jeder Zugriff auf die Website wird technisch protokolliert (anonymisierte IP-Adresse, Zeitstempel, aufgerufene Seiten, User-Agent). Diese Daten werden 13 Monate lang zu Sicherheitszwecken, zur Missbrauchsprävention und zur Einhaltung gesetzlicher Vorgaben aufbewahrt.",
+          "Jeder Zugriff auf die Website wird technisch protokolliert (anonymisierte IP-Adresse, Zeitstempel, aufgerufene Seiten, User-Agent). Diese Daten werden 13 Monate lang zu Sicherheitszwecken, zur Missbrauchsprävention und zur Einhaltung gesetzlicher Vorgaben aufbewahrt.",
           "Die Einzelheiten der Verarbeitung und die Rechtsgrundlagen sind in der Datenschutzerklärung festgelegt.",
         ],
       },

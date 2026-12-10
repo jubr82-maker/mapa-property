@@ -60,7 +60,7 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
         rate: PRIMA_CASA_IVA_RATE,
         isPercentage: true,
         notes:
-          "Taux réduit 4 % IVA pour Prima casa achetée auprès d'une entreprise constructrice. Conditions Prima casa à respecter (résidence dans 18 mois, pas d'autre RP).",
+          "Taux réduit 4 % IVA pour Prima casa achetée auprès d'une entreprise constructrice. Conditions Prima casa à respecter (résidence dans 18 mois, pas d'autre RP).",
       });
       lineItems.push({
         label: 'Imposta ipotecaria (forfait)',
@@ -83,7 +83,7 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
         rate: PRIMA_CASA_REGISTRO_RATE,
         isPercentage: true,
         notes:
-          "Taux réduit Prima casa 2 % sur valeur cadastrale (ou prix si choisi). Conditions : résidence dans 18 mois, pas d'autre RP en Italie.",
+          "Taux réduit Prima casa 2 % sur valeur cadastrale (ou prix si choisi). Conditions : résidence dans 18 mois, pas d'autre RP en Italie.",
       });
       lineItems.push({
         label: 'Imposta ipotecaria (forfait)',

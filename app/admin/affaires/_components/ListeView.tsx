@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { LigneAffaire } from "@/lib/crm/affaires";
 import { jour, prixAffaire, titreAffaire } from "./commun";
+import { NomPropre } from "@/components/ui/NomPropre";
 
 export const FILTRES = ["toutes", "en_cours", "bloquees", "signees", "abandonnees", "vente", "location_10000_plus", "location_inferieure"] as const;
 export type Filtre = (typeof FILTRES)[number];
@@ -63,7 +64,7 @@ export function ListeView({ lignes, filtre, erreur }: { lignes: LigneAffaire[]; 
           <Link key={l.reference} href={`/admin/affaires/${l.reference}`} className="k-aff-ligne">
             <span className="k-stack" style={{ gap: 4 }}>
               <span className="k-ref">{l.reference}</span>
-              <span className="k-aff-titre">{titreAffaire(t, l.titre)}</span>
+              <span className="k-aff-titre"><NomPropre texte={titreAffaire(t, l.titre)} /></span>
               <span className="k-aff-meta">
                 {[l.bienRef ?? t("liste.sans_bien"), prixAffaire(t, l.titre.type, l.prix), l.parties.length ? t("liste.parties", { refs: l.parties.join(", ") }) : t("liste.aucune_partie")].join(" · ")}
               </span>

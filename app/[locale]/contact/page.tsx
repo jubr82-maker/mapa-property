@@ -6,6 +6,7 @@ import { ContactForm } from "@/components/forms/ContactForm";
 import { ContactReveal } from "@/components/contact-reveal";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
+import { TexteEntier } from "@/components/ui/NomPropre";
 export async function generateMetadata({
   params,
 }: {
@@ -38,7 +39,7 @@ async function ContactPage({
             {t("title")}
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-mid sm:text-lg">
-            {t("intro")}
+            <TexteEntier texte={t("intro")} />
           </p>
         </header>
 
@@ -72,7 +73,7 @@ async function ContactPage({
                 {t("meeting_label")}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-ink-mid">
-                {t("meeting_value")}
+                <TexteEntier texte={t("meeting_value")} />
               </p>
             </div>
           </aside>

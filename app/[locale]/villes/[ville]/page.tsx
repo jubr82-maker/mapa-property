@@ -27,6 +27,7 @@ import { cityFaqKey } from "@/lib/faq/keys";
 import { withSocial } from "@/lib/seo-page-meta";
 import { cityForPlace } from "@/lib/internal-links";
 import { cityHasOwnContent, isCityIndexable } from "@/lib/city-indexing";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type Locale = "fr" | "en" | "de";
 
@@ -408,7 +409,7 @@ export default async function VillePage({
               {isQuartier ? (
                 <li>
                   <Link href="/villes/luxembourg-ville#quartiers" className="block rounded-md border border-line bg-bg p-4 font-display text-lg font-bold text-ink transition-colors hover:border-gold hover:text-gold-text">
-                    {tx("city_all_quartiers")}
+                    <TexteEntier texte={tx("city_all_quartiers")} />
                   </Link>
                 </li>
               ) : null}

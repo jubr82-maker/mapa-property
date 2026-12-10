@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { HoverFlipCard } from "@/components/ui/HoverFlipCard";
 import { SignatureLine } from "@/components/ui/SignatureLine";
 import { FadeInOnScroll } from "@/components/ui/FadeInOnScroll";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const typologies = [
   {
@@ -105,7 +106,7 @@ export function CoverageGrid({ hideHeader = false }: CoverageGridProps = {}) {
                         il debordait. Coupure propre en dernier recours. */}
                     <div className="@container">
                       <h3 className="hyphens-auto font-display text-[length:min(1.125rem,11cqw)] font-black leading-tight text-ink [overflow-wrap:break-word] sm:text-[length:min(1.25rem,11cqw)] md:text-[length:min(1.875rem,11cqw)]">
-                        {t(`${typo.key}_title`)}
+                        <TexteEntier texte={t(`${typo.key}_title`)} />
                       </h3>
                     </div>
                     {/* Desktop: hint discret "Survolez →" */}
@@ -131,7 +132,7 @@ export function CoverageGrid({ hideHeader = false }: CoverageGridProps = {}) {
                     </span>
                     <div className="@container">
                       <h3 className="hyphens-auto font-display text-[length:min(1rem,11cqw)] font-black leading-tight [overflow-wrap:break-word] md:text-[length:min(1.5rem,11cqw)]">
-                        {t(`${typo.key}_title`)}
+                        <TexteEntier texte={t(`${typo.key}_title`)} />
                       </h3>
                     </div>
                     <ul className="mt-1 space-y-1 text-xs text-text-contrast/85 md:mt-2 md:space-y-1.5 md:text-sm">
@@ -140,7 +141,7 @@ export function CoverageGrid({ hideHeader = false }: CoverageGridProps = {}) {
                           <span aria-hidden className="text-gold-bright">
                             ›
                           </span>
-                          {t(it)}
+                          <span><TexteEntier texte={t(it)} /></span>
                         </li>
                       ))}
                     </ul>

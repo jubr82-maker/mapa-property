@@ -44,6 +44,10 @@ body[data-admin] .k-aff-note { font-size: 13px; color: var(--k-encre-2); overflo
 body[data-admin] .k-aff-check { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--k-filet); cursor: pointer; }
 body[data-admin] .k-aff-check > * { min-width: 0; overflow-wrap: anywhere; }
 body[data-admin] .k-aff-fmts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+/* Finitions (dec. 2026) : dans une colonne etroite (390 px), l'etiquette
+   « PDF a remplir » passe a la ligne entre ses mots, jamais au milieu d'un
+   mot, au lieu de deborder. */
+body[data-admin] .k-aff-fmts > .k-fmt { white-space: normal; overflow-wrap: normal; max-width: 100%; }
 body[data-admin] .k-aff-dest { color: var(--k-orange-fonce); }
 body[data-admin] .k-aff-pj { display: flex; align-items: center; gap: 10px; font-size: 14px; min-width: 0; }
 body[data-admin] .k-aff-pj > :last-child { min-width: 0; overflow-wrap: anywhere; }

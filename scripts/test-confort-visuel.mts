@@ -362,5 +362,35 @@ export function tableauxSansFiches(src: string): string[] {
   check(`pages publiques : aucun formatage fige en francais (${publics.length} fichiers)`, figes.length === 0, figes.join("\n        "));
 }
 
+// ---------------------------------------------------------------------------
+// Finitions (dec. 2026) : espaces insecables dans les textes
+// ---------------------------------------------------------------------------
+// Nombre et unite (« 4 % », « 1 600 000 € », « 10 km », « 2 ans »), groupes
+// de milliers, dates (« 16 juillet 2026 », « 10. Dezember 2026 »,
+// « December 10, 2026 ») et heures (« 6 h 00 ») : jamais d'espace normale,
+// toujours U+00A0. Dans messages/*.json (fr, en, de, toutes les cles) et
+// dans les fichiers de code qui portent des textes de pages
+// (scripts/insecables-fichiers.mjs). Correction : node
+// scripts/insecables-messages.mjs et node scripts/insecables-textes.mjs.
+{
+  const { fautesInsecables, corrigerInsecables } = await import("./insecables-regles.mjs");
+  const { FICHIERS_TEXTES } = await import("./insecables-fichiers.mjs");
+  const fautes: string[] = [];
+  const parcourir = (o: unknown, chemin: string) => {
+    if (typeof o === "string") for (const f of fautesInsecables(o)) fautes.push(`${chemin} : ${f}`);
+    else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) parcourir(v, chemin ? `${chemin}.${k}` : k);
+  };
+  for (const l of ["fr", "en", "de"]) parcourir(JSON.parse(read(`messages/${l}.json`)), `messages/${l}.json`);
+  check("messages/*.json : nombres, unites, montants, dates et heures avec espaces insecables", fautes.length === 0, `${fautes.length} faute(s)\n        ${fautes.slice(0, 20).join("\n        ")}`);
+  const LITTERAL = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
+  const fautesCode = FICHIERS_TEXTES.flatMap((f: string) => [...read(f).matchAll(LITTERAL)].flatMap((m) => fautesInsecables(m[0]).map((x: string) => `${f} : ${x}`)));
+  check(`textes des pages dans le code (${FICHIERS_TEXTES.length} fichiers) : espaces insecables`, fautesCode.length === 0, `${fautesCode.length} faute(s)\n        ${fautesCode.slice(0, 20).join("\n        ")}`);
+  const NB = "\u00a0";
+  check("controle des espaces insecables : detecte et corrige « 4 % », « 1 600 000 € », « 16 juillet 2026 », « 6 h 00 », « {n} ans »",
+    ["4 %", "1 600 000 €", "16 juillet 2026", "10. Dezember 2026", "December 10, 2026", "à 6 h 00", "{n} ans", "€ 1,600,000"].every((t) => fautesInsecables(t).length > 0) &&
+      corrigerInsecables("1 600 000 €") === `1${NB}600${NB}000${NB}€` && corrigerInsecables("le 16 juillet 2026 à 6 h 00") === `le 16${NB}juillet${NB}2026 à 6${NB}h${NB}00` &&
+      fautesInsecables(corrigerInsecables("4 % et 17 %, le 23 juillet 2024")).length === 0 && fautesInsecables("en 2026 4 biens").length === 0);
+}
+
 console.log(`\n${ok} reussi(s), ${ko} echec(s)`);
 process.exit(ko ? 1 : 0);

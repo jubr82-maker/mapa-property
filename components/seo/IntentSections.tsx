@@ -11,6 +11,7 @@ import { INTENT_PAGES, type IntentKey } from "@/lib/intent-pages";
 import { buildPageMetadata } from "@/lib/seo-page-meta";
 import { faqPage, intentService } from "@/lib/seo";
 import { FaqSection } from "@/components/faq/FaqSection";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export async function intentMetadata(locale: string, intent: IntentKey): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: "intent_pages" });
@@ -43,7 +44,7 @@ export async function IntentAnswer({
   const t = await getTranslations({ locale, namespace: "intent_pages" });
   return (
     <p className={className} data-intent-answer={intent}>
-      {t(`${intent}.answer`)}
+      <TexteEntier texte={t(`${intent}.answer`)} />
     </p>
   );
 }
@@ -84,12 +85,12 @@ export async function IntentSections({ locale, intent, faqKey }: { locale: strin
           {faq.map((f) => (
             <details key={f.question} className="group py-4">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-ink">
-                <h3 className="text-base font-semibold">{f.question}</h3>
+                <h3 className="text-base font-semibold"><TexteEntier texte={f.question} /></h3>
                 <span aria-hidden className="text-gold-deep transition-transform group-open:rotate-45">
                   +
                 </span>
               </summary>
-              <p className="mt-2 text-base leading-relaxed text-ink-mid">{f.answer}</p>
+              <p className="mt-2 text-base leading-relaxed text-ink-mid"><TexteEntier texte={f.answer} /></p>
             </details>
           ))}
         </div>
@@ -107,7 +108,7 @@ export async function IntentSections({ locale, intent, faqKey }: { locale: strin
                 href={l.href}
                 className="inline-flex min-h-11 items-center rounded-full border border-line px-5 text-sm text-ink transition-colors hover:border-gold hover:text-gold-text"
               >
-                {t(l.key)}
+                <span><TexteEntier texte={t(l.key)} /></span>
               </Link>
             </li>
           ))}

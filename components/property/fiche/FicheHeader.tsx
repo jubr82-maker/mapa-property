@@ -11,6 +11,7 @@
 
 import { SignatureLine } from "@/components/ui/SignatureLine";
 import type { ReactNode } from "react";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function FicheHeader({
   back,
@@ -76,7 +77,7 @@ export function FicheHeader({
           </span>
           {meta && (
             <span className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">
-              {meta}
+              <TexteEntier texte={meta} />
             </span>
           )}
         </div>

@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 
 import { seoPageMetadata } from "@/lib/seo-page-meta";
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
+import { TexteEntier } from "@/components/ui/NomPropre";
 export async function generateMetadata({
   params,
 }: {
@@ -56,7 +57,7 @@ export default async function ServicesIndexPage({
           </p>
           <h1 className="mt-2 t-h1">{t("title")}</h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-mid sm:text-lg">
-            {t("intro")}
+            <TexteEntier texte={t("intro")} />
           </p>
         </header>
 
@@ -68,13 +69,13 @@ export default async function ServicesIndexPage({
                 className="group block h-full rounded-2xl border border-line bg-bg-soft p-7 transition-colors hover:border-gold hover:bg-bg"
               >
                 <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
-                  {t(`cards.${card.key}.eyebrow`)}
+                  <TexteEntier texte={t(`cards.${card.key}.eyebrow`)} />
                 </p>
                 <h2 className="mt-3 font-display text-2xl font-bold text-ink group-hover:text-gold-deep">
-                  {t(`cards.${card.key}.title`)}
+                  <TexteEntier texte={t(`cards.${card.key}.title`)} />
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-ink-mid">
-                  {t(`cards.${card.key}.body`)}
+                  <TexteEntier texte={t(`cards.${card.key}.body`)} />
                 </p>
                 <span className="mt-5 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft group-hover:text-gold-deep">
                   {t("cta_more")} →

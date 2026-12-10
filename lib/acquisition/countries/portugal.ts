@@ -154,7 +154,7 @@ export function computePortugal(input: AcquisitionInput): AcquisitionResult {
     if (price <= jovemFullExemptionCap) {
       // Isenção totale IMT
       imtTax = 0;
-      imtNote = `IMT Jovem, Isenção totale (acheteur ≤ 35 ans, primo-accédant, RP, prix ≤ ${formatPrice(Math.round(jovemFullExemptionCap), 'fr')}${isAutonomous ? `, seuils ×1,25 ${region}` : ''}).`;
+      imtNote = `IMT Jovem, Isenção totale (acheteur ≤ 35 ans, primo-accédant, RP, prix ≤ ${formatPrice(Math.round(jovemFullExemptionCap), 'fr')}${isAutonomous ? `, seuils ×1,25 ${region}` : ''}).`;
       imtRate = 0;
       imtosomptosBaseExonere = true;
     } else if (price <= jovemPartialCap) {

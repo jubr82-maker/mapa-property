@@ -73,7 +73,7 @@ export function computeGermany(input: AcquisitionInput): AcquisitionResult {
     amount: Math.round(price * grunderwerbRate),
     rate: grunderwerbRate,
     isPercentage: true,
-    notes: 'Taux fixé par chaque Land. Payable dans les 4 semaines après notification du Finanzamt.',
+    notes: 'Taux fixé par chaque Land. Payable dans les 4 semaines après notification du Finanzamt.',
   });
 
   // ── Notaire + Grundbuch (~1,75%)
@@ -94,7 +94,7 @@ export function computeGermany(input: AcquisitionInput): AcquisitionResult {
     amount: 0,
     isPercentage: false,
     notes:
-      "Commission agent 3-7 % + MwSt 19 %. Depuis décembre 2020 (§656c BGB), partage 50/50 buyer/seller obligatoire pour mandat exclusif RP. Variable selon mandat, à confirmer.",
+      "Commission agent 3-7 % + MwSt 19 %. Depuis décembre 2020 (§656c BGB), partage 50/50 buyer/seller obligatoire pour mandat exclusif RP. Variable selon mandat, à confirmer.",
   });
 
   // ── Warnings

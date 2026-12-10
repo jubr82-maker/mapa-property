@@ -61,7 +61,7 @@ export function computeAcquisitionCost(
   // ── Warning apport < 20%
   if (input.downPaymentPercent < 20 && !result.notCovered) {
     result.warnings.push(
-      "Apport inférieur à 20 % : financement à conditions strictes selon banque (LTV maximum, garanties supplémentaires, profil emprunteur exigeant). Contactez-nous pour conseil personnalisé.",
+      "Apport inférieur à 20 % : financement à conditions strictes selon banque (LTV maximum, garanties supplémentaires, profil emprunteur exigeant). Contactez-nous pour conseil personnalisé.",
     );
   }
 

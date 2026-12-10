@@ -9,6 +9,7 @@ import { fetchAllBlogPosts } from "@/lib/data";
 import { pickLang, type Locale } from "@/lib/types";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
+import { TexteEntier } from "@/components/ui/NomPropre";
 export async function generateMetadata({
   params,
 }: {
@@ -43,7 +44,7 @@ export default async function BlogIndexPage({
             {t("title")}
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-mid">
-            {t("intro")}
+            <TexteEntier texte={t("intro")} />
           </p>
           {/* Etape 0 : page auteur de Julien Brebion. */}
           <p className="mt-3 text-sm text-ink-mid">

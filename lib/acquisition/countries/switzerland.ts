@@ -93,7 +93,7 @@ export function computeSwitzerland(input: AcquisitionInput): AcquisitionResult {
     amount: 0,
     isPercentage: false,
     notes:
-      "Suisse : 1ère hypothèque jusqu'à 65 % de la valeur + 2ème hypothèque jusqu'à 15 % (à amortir sur 15 ans maximum ou avant 65 ans). Apport personnel (fonds propres) minimum 20 % RP / 40 % secondaire.",
+      "Suisse : 1ère hypothèque jusqu'à 65 % de la valeur + 2ème hypothèque jusqu'à 15 % (à amortir sur 15 ans maximum ou avant 65 ans). Apport personnel (fonds propres) minimum 20 % RP / 40 % secondaire.",
   });
 
   // ── Test d'effort (taux stressé 5%)

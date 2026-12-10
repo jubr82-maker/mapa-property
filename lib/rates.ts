@@ -189,7 +189,7 @@ export function rateBasis(years: number, type: "fixed" | "variable"): RateBasis 
   return "fixed_over_10";
 }
 
-/** "2026-09" -> "septembre 2026" / "September 2026" / "September 2026". */
+/** "2026-09" -> "septembre 2026" / "September 2026" / "September 2026". */
 export function formatRateMonth(monthIso: string, locale: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(monthIso);
   if (!match) return monthIso;

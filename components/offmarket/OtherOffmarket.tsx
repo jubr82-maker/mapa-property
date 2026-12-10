@@ -7,6 +7,7 @@ import type { PropertyOffmarket } from "@/lib/types";
 import { otherOffmarket } from "@/lib/offmarket-links";
 import { SignatureLine } from "@/components/ui/SignatureLine";
 import { OffMarketTeaser } from "@/components/offmarket/OffMarketTeaser";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export async function OtherOffmarket({
   list,
@@ -25,7 +26,7 @@ export async function OtherOffmarket({
     "inline-flex min-h-11 items-center text-base text-ink underline decoration-line underline-offset-4 transition-colors hover:text-gold-deep";
   return (
     <section className="mt-20 mb-16 print:hidden" data-offmarket-others>
-      <h2 className="font-mono text-xs uppercase tracking-[0.3em] text-ink-soft">{t("others_title")}</h2>
+      <h2 className="font-mono text-xs uppercase tracking-[0.3em] text-ink-soft"><TexteEntier texte={t("others_title")} /></h2>
       <SignatureLine width="w-8" />
       {others.length > 0 && (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -37,7 +38,11 @@ export async function OtherOffmarket({
       <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-2">
         <li>
           <Link href="/off-market" className={linkCls}>
-            {t("others_all")}
+            {/* Finitions (dec. 2026) : soulignement repris sur le span (un
+                mot compose entier, bloc en ligne, ne recoit pas celui du lien). */}
+            <span className="underline decoration-line underline-offset-4">
+              <TexteEntier texte={t("others_all")} />
+            </span>
           </Link>
         </li>
         {showArcova && (

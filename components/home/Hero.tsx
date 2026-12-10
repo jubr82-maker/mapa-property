@@ -5,6 +5,7 @@ import { ParallaxImage } from "@/components/ui/ParallaxImage";
 import { HeroScrollContainer } from "@/components/home/HeroScrollContainer";
 import { VideoR2 } from "@/components/media/VideoR2";
 import { HeroPoster, HERO_POSTER_FALLBACK } from "@/components/home/HeroPoster";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export async function Hero({ locale }: { locale: string }) {
   const t = await getTranslations({ locale, namespace: "hero" });
@@ -167,7 +168,7 @@ export async function Hero({ locale }: { locale: string }) {
           className="mapa-hero-fade-up font-mono text-[10px] uppercase tracking-[0.4em] text-white/70 sm:text-xs"
           style={{ animationDelay: "0ms" }}
         >
-          {eyebrow}
+          <TexteEntier texte={eyebrow} />
         </p>
 
         {/* STEP3c-1-bis : titre 2 lignes (titleLine3 vide en i18n par defaut,

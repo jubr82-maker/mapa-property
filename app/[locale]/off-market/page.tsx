@@ -7,6 +7,7 @@ import { OffMarketTeaser } from "@/components/offmarket/OffMarketTeaser";
 
 import { FaqSection } from "@/components/faq/FaqSection";
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
+import { TexteEntier } from "@/components/ui/NomPropre";
 // Sprint OPTIM-1B : ISR sur la page liste off-market — fetch
 // fetchOffmarketList(locale) via VIEW Supabase. Sans revalidate explicite,
 // Next.js 16 considere la page Dynamic (Supabase fetch non-cache) ->
@@ -60,10 +61,10 @@ export default async function OffMarketListPage({
 
           <div className="relative z-10 mx-auto flex h-full max-w-[1400px] flex-col items-start justify-center gap-5 px-6 pt-24 lg:px-10">
             <p className="font-mono text-[11px] uppercase tracking-[0.4em] text-gold">
-              {t("hero_eyebrow")}
+              <TexteEntier texte={t("hero_eyebrow")} />
             </p>
             <h1 className="t-h1-contrast">
-              {t("hero_title")}
+              <TexteEntier texte={t("hero_title")} />
             </h1>
             <p className="font-serif text-xl italic leading-relaxed text-text-contrast/85 sm:text-2xl">
               {t("hero_subtitle")}
@@ -92,7 +93,7 @@ export default async function OffMarketListPage({
             {t("access_eyebrow")}
           </p>
           <h2 className="mt-2 t-h2">
-            {t("access_title")}
+            <TexteEntier texte={t("access_title")} />
           </h2>
           <ul className="mt-6 grid gap-4 sm:grid-cols-3">
             <Step
@@ -126,7 +127,7 @@ export default async function OffMarketListPage({
               {t("arcova_cta_title")}
             </p>
             <div className="mt-2 max-w-xl space-y-2 text-sm text-ink-mid">
-              <p>{t("arcova_cta_p1")}</p>
+              <p><TexteEntier texte={t("arcova_cta_p1")} /></p>
               <p>{t("arcova_cta_p2")}</p>
               <p>{t("arcova_cta_p3")}</p>
             </div>
@@ -142,7 +143,7 @@ export default async function OffMarketListPage({
         {list.length === 0 ? (
           <div className="rounded-xl border border-line bg-bg-soft px-6 py-16 text-center">
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-ink-soft">
-              {t("empty")}
+              <TexteEntier texte={t("empty")} />
             </p>
           </div>
         ) : (

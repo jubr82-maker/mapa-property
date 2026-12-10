@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { envoyerDocumentsClientAction } from "@/app/admin/conformite/actions";
 import type { CodeDoc, DocPrevu } from "@/lib/crm/affaires-calculs";
 import { envoyerDocumentsChoisisAction } from "../actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export type LangueEnvoi = "fr" | "en" | "de";
 
@@ -155,7 +156,7 @@ export function EnvoiForm(p: EnvoiFormProps) {
             </div>
           </div>
           <div className="k-hr" />
-          <div className="k-mail-body">{p.corps[cle] ?? t("envoi.aucun_document")}</div>
+          <div className="k-mail-body"><TexteEntier texte={p.corps[cle] ?? t("envoi.aucun_document")} /></div>
           <div className="k-hr" />
           <div className="k-stack" style={{ gap: 8 }}>
             <span className="k-lbl">{t("envoi.pieces_jointes", { n: fichiers.length })}</span>

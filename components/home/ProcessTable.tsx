@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { FadeInOnScroll } from "@/components/ui/FadeInOnScroll";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const steps = ["one", "two", "three"] as const;
 
@@ -49,7 +50,7 @@ export function ProcessTable({ hideHeader = false }: ProcessTableProps = {}) {
                   {t(`step_${s}_title`)}
                 </h3>
                 <p className="col-span-2 text-sm leading-relaxed text-ink-mid md:col-span-1">
-                  {t(`step_${s}_text`)}
+                  <TexteEntier texte={t(`step_${s}_text`)} />
                 </p>
               </div>
             </FadeInOnScroll>

@@ -21,6 +21,7 @@ import {
   validateEmail,
   validatePhone,
 } from "@/lib/validators/contact";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const PROPERTY_TYPES = [
   "appartement",
@@ -799,7 +800,7 @@ export function EstimateForm({ places = [] }: { places?: EstimatePlace[] }) {
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-mid">
               <span>
                 {selectedPlace.quartier
-                  ? t("place_selected_quartier", { quartier: selectedPlace.quartier })
+                  ? <TexteEntier texte={t("place_selected_quartier", { quartier: selectedPlace.quartier })} />
                   : t("place_selected", { commune: selectedPlace.commune })}
               </span>
               <button
@@ -1792,7 +1793,7 @@ function ResultView({
         {basis && (
           <p className="mt-3 text-xs leading-relaxed text-ink-mid">
             {basis.quartier
-              ? t("basis_quartier", { quartier: basis.quartier })
+              ? <TexteEntier texte={t("basis_quartier", { quartier: basis.quartier })} />
               : t("basis_commune", { commune: basis.commune })}
             {basis.attached &&
               ` ${t("basis_attached", { locality: basis.locality, commune: basis.commune })}`}

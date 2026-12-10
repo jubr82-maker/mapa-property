@@ -46,16 +46,23 @@ export type EmailLogRow = {
   kind: string;
   success: boolean;
   failure_reason: string | null;
+  /** Origine (SQL 46) : production, preview, local ; absente avant le SQL 46. */
+  source?: string | null;
 };
 
 export async function loadEmailLog(limit = 100): Promise<{ available: boolean; rows: EmailLogRow[]; failuresToday: number }> {
-  const { data, error } = await supabaseService()
-    .from("email_log")
-    .select("created_at,recipient_masked,kind,success,failure_reason")
-    .order("created_at", { ascending: false })
-    .limit(limit);
+  const read = (cols: string) =>
+    supabaseService()
+      .from("email_log")
+      .select(cols)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+  // Finitions (dec. 2026) : colonne source (origine de l'envoi, SQL 46) ;
+  // sans elle (SQL 46 pas encore passe), lecture comme avant.
+  let { data, error } = await read("created_at,recipient_masked,kind,success,failure_reason,source");
+  if (error) ({ data, error } = await read("created_at,recipient_masked,kind,success,failure_reason"));
   if (error) return { available: false, rows: [], failuresToday: 0 };
-  const rows = (data ?? []) as EmailLogRow[];
+  const rows = (data ?? []) as unknown as EmailLogRow[];
   const todayKey = luxDay(new Date());
   return { available: true, rows, failuresToday: rows.filter((r) => !r.success && luxDay(r.created_at) === todayKey).length };
 }

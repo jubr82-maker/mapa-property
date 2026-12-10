@@ -10,6 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
 import { fetchOffmarketList } from "@/lib/data";
 import { OtherOffmarket } from "@/components/offmarket/OtherOffmarket";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Nov. 2026 : la page montre les opportunites off-market publiees ;
 // revalidation a la demande (app/admin/offmarket/actions.ts), minuterie de
@@ -61,12 +62,12 @@ function ArcovaContent() {
       <h1 className="t-h1">
         {t("title")}
       </h1>
-      <p className="mt-6 text-lg leading-relaxed text-ink-mid">{t("intro")}</p>
+      <p className="mt-6 text-lg leading-relaxed text-ink-mid"><TexteEntier texte={t("intro")} /></p>
 
       {/* Section : Le problème du off-market non régulé */}
       <section className="mt-14">
-        <h2 className="t-h3">{t("problem_title")}</h2>
-        <p className="mt-4 text-base leading-relaxed text-ink-mid">{t("problem_text")}</p>
+        <h2 className="t-h3"><TexteEntier texte={t("problem_title")} /></h2>
+        <p className="mt-4 text-base leading-relaxed text-ink-mid"><TexteEntier texte={t("problem_text")} /></p>
       </section>
 
       {/* Section : Les conséquences */}
@@ -83,7 +84,7 @@ function ArcovaContent() {
       </section>
 
       {/* Paragraphe transition : valorisation */}
-      <p className="mt-10 text-base leading-relaxed text-ink-mid">{t("valuation_text")}</p>
+      <p className="mt-10 text-base leading-relaxed text-ink-mid"><TexteEntier texte={t("valuation_text")} /></p>
 
       {/* Section : La réponse ARCOVA */}
       <section className="mt-12">
@@ -105,7 +106,7 @@ function ArcovaContent() {
           </li>
           <li>
             <span className="font-display font-bold text-ink">{t("protect_buyers_label")}</span>
-            <span className="text-ink-mid"> : {t("protect_buyers_text")}</span>
+            <span className="text-ink-mid"> : <TexteEntier texte={t("protect_buyers_text")} /></span>
           </li>
         </ul>
       </section>

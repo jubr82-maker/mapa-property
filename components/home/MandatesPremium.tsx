@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { MandateDetailModal, type MandateModalData } from "@/components/MandateDetailModal";
 import { track } from "@/lib/tracking/track";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type MandateId = "exclusif" | "semi" | "simple" | "autonome";
 
@@ -92,7 +93,7 @@ export function MandatesPremium() {
       <div className="mx-auto max-w-[1400px]">
         <header className="mb-8 max-w-3xl md:mb-12">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
-            {t("eyebrow")}
+            <TexteEntier texte={t("eyebrow")} />
           </p>
           <h2 className="mt-2 t-h2">
             {t("title")}
@@ -146,7 +147,7 @@ export function MandatesPremium() {
                 <p className={`relative text-xs leading-relaxed md:text-sm ${
                   isFeatured ? "text-text-contrast/85" : "text-ink-mid"
                 }`}>
-                  {card.shortDesc}
+                  <TexteEntier texte={card.shortDesc} />
                 </p>
 
                 <button

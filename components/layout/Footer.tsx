@@ -4,6 +4,7 @@ import { Logo } from "@/components/brand/Logo";
 import { ContactReveal } from "@/components/contact-reveal";
 import { ManageCookiesLink } from "@/components/consent/ManageCookiesLink";
 import { ExploreLinks } from "@/components/seo/ExploreLinks";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const colServices = [
   // Nov. 2026 (controle Google du 13/11) : lien vers la page Services.
@@ -72,7 +73,7 @@ export function Footer() {
           <FooterCol title={t("col_services")}>
             {colServices.map((l) => (
               <FooterLink key={l.href} href={l.href}>
-                {tNav(l.key)}
+                <TexteEntier texte={tNav(l.key)} />
               </FooterLink>
             ))}
           </FooterCol>
@@ -80,7 +81,7 @@ export function Footer() {
           <FooterCol title={t("col_agency")}>
             {colAgency.map((l) => (
               <FooterLink key={l.href} href={l.href}>
-                {tNav(l.key)}
+                <TexteEntier texte={tNav(l.key)} />
               </FooterLink>
             ))}
           </FooterCol>
@@ -99,7 +100,7 @@ export function Footer() {
               <span className="block font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">
                 {t("meeting")}
               </span>
-              {t("meeting_value")}
+              <TexteEntier texte={t("meeting_value")} />
             </li>
           </FooterCol>
 

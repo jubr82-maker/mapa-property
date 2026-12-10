@@ -64,7 +64,7 @@ export const mentions: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Anti-scraping et protection des bases de données",
         paragraphs: [
-          "Toute extraction automatisée des données du site, notamment des descriptifs de biens, photographies, prix, est strictement interdite et constitue une violation du droit sui generis du producteur de bases de données (loi du 18 avril 2001) et une atteinte aux systèmes de traitement automatisé de données (article 509-1 du Code pénal luxembourgeois).",
+          "Toute extraction automatisée des données du site, notamment des descriptifs de biens, photographies, prix, est strictement interdite et constitue une violation du droit sui generis du producteur de bases de données (loi du 18 avril 2001) et une atteinte aux systèmes de traitement automatisé de données (article 509-1 du Code pénal luxembourgeois).",
           "Toute infraction fera l'objet de poursuites civiles et pénales.",
         ],
       },
@@ -135,7 +135,7 @@ export const mentions: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Anti-scraping",
         paragraphs: [
-          "Automated extraction of site data is strictly prohibited and constitutes a violation of Luxembourg database protection law (April 18, 2001) and Article 509-1 of the Luxembourg Criminal Code. Civil and criminal proceedings will follow any infringement.",
+          "Automated extraction of site data is strictly prohibited and constitutes a violation of Luxembourg database protection law (April 18, 2001) and Article 509-1 of the Luxembourg Criminal Code. Civil and criminal proceedings will follow any infringement.",
         ],
       },
       {
@@ -205,7 +205,7 @@ export const mentions: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Anti-Scraping",
         paragraphs: [
-          "Die automatisierte Extraktion von Site-Daten ist strikt untersagt und stellt einen Verstoß gegen das luxemburgische Datenbankschutzrecht (Gesetz vom 18. April 2001) sowie Artikel 509-1 des luxemburgischen Strafgesetzbuches dar. Zivil- und Strafverfahren folgen.",
+          "Die automatisierte Extraktion von Site-Daten ist strikt untersagt und stellt einen Verstoß gegen das luxemburgische Datenbankschutzrecht (Gesetz vom 18. April 2001) sowie Artikel 509-1 des luxemburgischen Strafgesetzbuches dar. Zivil- und Strafverfahren folgen.",
         ],
       },
       {

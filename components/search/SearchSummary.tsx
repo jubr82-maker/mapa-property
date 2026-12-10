@@ -8,6 +8,7 @@ import { placeLabel, type Place } from "@/lib/search/places";
 import { hrefWith, placeParam, withoutItem, type SearchParamsRecord } from "@/lib/search/url";
 import type { Relaxed, SearchCriteria } from "@/lib/search/engine";
 import { formatPrice } from "@/lib/format/numbers";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type Chip = { key: string; label: string; href: string };
 
@@ -43,7 +44,7 @@ export async function SearchSummary({
                 href={`/biens?q=${encodeURIComponent(e)}`}
                 className="inline-flex min-h-11 items-center rounded-full border border-line px-4 py-2 text-sm text-ink transition-colors hover:border-gold hover:text-gold-text"
               >
-                {e}
+                <span><TexteEntier texte={e} /></span>
               </Link>
             </li>
           ))}
@@ -119,7 +120,7 @@ export async function SearchSummary({
             data-search-suggest-city
             className="inline-flex min-h-11 items-center rounded-full border border-gold/60 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.15em] text-gold-text transition-colors hover:border-gold"
           >
-            {t("suggest_city")}
+            <span><TexteEntier texte={t("suggest_city")} /></span>
           </Link>
         </p>
       )}

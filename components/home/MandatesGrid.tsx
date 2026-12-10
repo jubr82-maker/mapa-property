@@ -30,6 +30,7 @@ import { Link } from "@/i18n/navigation";
 import { HoverFlipCard } from "@/components/ui/HoverFlipCard";
 import { FadeInOnScroll } from "@/components/ui/FadeInOnScroll";
 import { SignatureLine } from "@/components/ui/SignatureLine";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Les 3 cards milieu de la pyramide (rang classique, sans halo lime).
 const middleMandates = [
@@ -213,7 +214,7 @@ export function MandatesGrid() {
           <h2 className="mt-2 t-h2">{t("acheter_title")}</h2>
           <SignatureLine />
           <p className="mt-3 max-w-3xl text-sm text-ink-mid md:text-base">
-            {t("acheter_subtitle")}
+            <TexteEntier texte={t("acheter_subtitle")} />
           </p>
         </header>
 
@@ -250,7 +251,7 @@ export function MandatesGrid() {
               {/* Centre : description + couverture */}
               <div className="max-w-xl">
                 <p className="text-sm leading-relaxed text-text-contrast/85 md:text-base">
-                  {t("recherche_text")}
+                  <TexteEntier texte={t("recherche_text")} />
                 </p>
                 <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-gold-bright/80 md:text-xs">
                   {t("recherche_coverage")}

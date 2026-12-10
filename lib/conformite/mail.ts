@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AffaireComplete } from "@/lib/conformite/donnees";
 import type { FichierGenere, LangueDoc } from "@/lib/conformite/documents/generer";
 import { sendMail, type SendMailArgs, type SendMailResult } from "@/lib/email/smtp";
+import { insecable } from "@/lib/format/numbers";
 
 export const DESTINATAIRE_DOCUMENTS = "J.Brebion@mapagroup.org";
 
@@ -41,7 +42,9 @@ export function dateRetourIdeale(dateSignature: string | null): Date | null {
   return d;
 }
 
-const dateLongue = (d: Date) => new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d);
+// Finitions (dec. 2026) : espaces insecables, la date ne se coupe jamais
+// (apercu du mail dans l'admin, et le mail lui-meme).
+const dateLongue = (d: Date) => insecable(new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d));
 
 function libelleFichier(nom: string): string {
   if (/^MAPA-Questionnaire-client-.*\.pdf$/.test(nom)) return "le questionnaire client, à remplir directement sur ordinateur ou sur téléphone";

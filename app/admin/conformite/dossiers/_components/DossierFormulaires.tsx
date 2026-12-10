@@ -16,6 +16,7 @@ import {
 import {
   DECISIONS, ETATS_PARTIE, NIVEAUX_RISQUE, REPONSES_PPE, RESULTATS_FILTRAGE, STATUTS_PIECE, TYPES_CONTROLE, TYPES_PIECE_IDENTITE, VALIDATEURS,
 } from "@/lib/conformite/listes";
+import { NomPropre } from "@/components/ui/NomPropre";
 
 type Retour = { ok: true; info?: Record<string, number> } | { ok: false; erreur: string };
 type Message = { ok: boolean; texte: string } | null;
@@ -285,7 +286,7 @@ export function BeneficiaireForm({ dossierId }: { dossierId: string }) {
       >
         <div className="k-grid-fields">
           <label className="k-field">
-            <span className="k-lbl">{t("c.reference_label")}</span>
+            <span className="k-lbl"><NomPropre texte={t("c.reference_label")} /></span>
             <input className="k-input" value={v.ref} required pattern="[Cc]-[0-9]{4}-[0-9]{4,}" autoComplete="off" onChange={(e) => setV({ ...v, ref: e.target.value })} />
           </label>
           <label className="k-field">

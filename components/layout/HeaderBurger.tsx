@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { ContactReveal } from "@/components/contact-reveal";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { SERVICES_ITEMS, RENT_ITEMS, AGENCY_ITEMS } from "@/lib/navigation";
 
 type SubItem = { href: string; key: string };
@@ -171,7 +172,7 @@ export function HeaderBurger() {
                       onClick={close}
                       className="inline-block border-b-2 border-transparent py-4 text-left font-display text-xl font-medium uppercase tracking-[0.12em] text-[#F0E6CC] transition-colors hover:border-[#e0af6e] sm:text-2xl"
                     >
-                      {t(group.label)}
+                      <TexteEntier texte={t(group.label)} />
                     </Link>
                   </li>
                 );
@@ -185,7 +186,7 @@ export function HeaderBurger() {
                     aria-expanded={isExpanded}
                     className="flex w-full items-center justify-between gap-3 py-4 text-left font-display text-xl font-medium uppercase tracking-[0.12em] text-[#F0E6CC] transition-colors hover:text-[#e0af6e] sm:text-2xl"
                   >
-                    {t(group.label)}
+                    <span><TexteEntier texte={t(group.label)} /></span>
                     <svg
                       aria-hidden
                       viewBox="0 0 24 24"
@@ -207,7 +208,7 @@ export function HeaderBurger() {
                             onClick={close}
                             className="inline-block border-b-2 border-transparent py-2 font-sans text-base text-[#F0E6CC]/80 transition-colors hover:border-[#e0af6e] hover:text-[#F0E6CC]"
                           >
-                            {t(item.key)}
+                            <TexteEntier texte={t(item.key)} />
                           </Link>
                         </li>
                       ))}

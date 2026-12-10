@@ -10,6 +10,7 @@
 import Image from "next/image";
 import { Link as IntlLink } from "@/i18n/navigation";
 import type { ReactNode } from "react";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Sprint IA-TRANSPARENCE : portrait local optimise (webp, cadrage visage),
 // remplace l'ancienne photo distante sbUrl("photos","IMG_2461.jpg").
@@ -87,7 +88,7 @@ export function FicheAdvisorColumn({
         <p className="mt-2 font-display text-base font-bold leading-snug text-white">
           {labels.exclusiveTitle}
         </p>
-        <p className="mt-2 text-xs text-white/85">{labels.exclusiveText}</p>
+        <p className="mt-2 text-xs text-white/85"><TexteEntier texte={labels.exclusiveText} /></p>
         <IntlLink
           href="/mandats/exclusif"
           className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] shadow-sm transition-transform hover:scale-[1.02]"
@@ -108,7 +109,7 @@ export function FicheAdvisorColumn({
         <p className="mt-2 font-display text-base font-bold leading-snug text-ink">
           {labels.searchTitle}
         </p>
-        <p className="mt-2 text-sm text-ink-mid">{labels.searchText}</p>
+        <p className="mt-2 text-sm text-ink-mid"><TexteEntier texte={labels.searchText} /></p>
         <IntlLink
           href={searchMandateHref}
           className="mt-4 inline-flex items-center gap-2 rounded-full bg-gold-deep px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-bg-contrast transition-colors hover:bg-gold"

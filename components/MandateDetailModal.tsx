@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@/i18n/navigation";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export type MandateModalData = {
   id: string;
@@ -134,7 +135,7 @@ export function MandateDetailModal({ mandate, open, onClose }: Props) {
                   className="mt-2 inline-block size-1.5 shrink-0 rounded-full"
                   style={{ backgroundColor: mandate.accent }}
                 />
-                <span>{b}</span>
+                <span><TexteEntier texte={b} /></span>
               </li>
             ))}
           </ul>

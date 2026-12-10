@@ -12,6 +12,7 @@ import { ExploreLinks } from "@/components/seo/ExploreLinks";
 import { indexableCities } from "@/lib/city-indexing";
 import { fetchAllPropertiesWithCover } from "@/lib/data";
 import { cityForPlace } from "@/lib/internal-links";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Nov. 2026 (audit SEO) : chaque commune pointe vers sa page de ville quand
 // elle existe (nom ou alias, cityForPlace ; pas de renvoi vers la page d'une
@@ -51,7 +52,7 @@ async function ActiveMarketsPage({
             {t("eyebrow")}
           </p>
           <h1 className="mt-2 t-h1">
-            {t("title")}
+            <TexteEntier texte={t("title")} />
           </h1>
         </header>
 
@@ -62,8 +63,8 @@ async function ActiveMarketsPage({
             {t("found_p1")}
           </p>
           <p>{t("found_p2")}</p>
-          <p>{t("found_p3")}</p>
-          <p>{t("found_p4")}</p>
+          <p><TexteEntier texte={t("found_p3")} /></p>
+          <p><TexteEntier texte={t("found_p4")} /></p>
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink-soft">
             {t("found_source")}
           </p>
@@ -82,7 +83,7 @@ async function ActiveMarketsPage({
                 {t("lu_coverage")}
               </span>
             </div>
-            <p className="mt-3 text-sm text-ink-mid">{t("lu_text")}</p>
+            <p className="mt-3 text-sm text-ink-mid"><TexteEntier texte={t("lu_text")} /></p>
             <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
               {luxembourgCommunes.map((c) => (
                 <li key={c}>
@@ -107,7 +108,7 @@ async function ActiveMarketsPage({
                 {t("intl_coverage")}
               </span>
             </div>
-            <p className="mt-3 text-sm text-ink-mid">{t("intl_text")}</p>
+            <p className="mt-3 text-sm text-ink-mid"><TexteEntier texte={t("intl_text")} /></p>
             <ul className="mt-6 space-y-4">
               {internationalRegions.map((r) => (
                 <li key={r.region}>

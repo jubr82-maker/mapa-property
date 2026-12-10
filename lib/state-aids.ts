@@ -48,7 +48,7 @@ export const STATE_AIDS_LU: StateAid[] = [
     country: "LU",
     name: "Bëllegen Akt",
     description:
-      "Crédit d'impôt jusqu'à 45 000 EUR par acquéreur (depuis le 16 juillet 2026) sur les droits d'enregistrement, pour toute résidence principale, sans condition d'âge ni de primo-accession.",
+      "Crédit d'impôt jusqu'à 45 000 EUR par acquéreur (depuis le 16 juillet 2026) sur les droits d'enregistrement, pour toute résidence principale, sans condition d'âge ni de primo-accession.",
     maxAmount: 45000,
     conditions: {
       primoAccedant: null,
@@ -59,7 +59,7 @@ export const STATE_AIDS_LU: StateAid[] = [
       locatif: false,
     },
     stackable: ["lu_tva_3"],
-    legalRef: "Communiqué du gouvernement du 16 juillet 2026 (45 000 euros par acquéreur)",
+    legalRef: "Communiqué du gouvernement du 16 juillet 2026 (45 000 euros par acquéreur)",
     appliesTo: "registration_rights",
   },
   {
@@ -67,7 +67,7 @@ export const STATE_AIDS_LU: StateAid[] = [
     country: "LU",
     name: "TVA logement super-réduite 3%",
     description:
-      "TVA super-réduite à 3% pour la construction/rénovation de la résidence principale, plafond crédit ~50 000 EUR.",
+      "TVA super-réduite à 3% pour la construction/rénovation de la résidence principale, plafond crédit ~50 000 EUR.",
     maxAmount: 50000,
     conditions: {
       primoAccedant: null,

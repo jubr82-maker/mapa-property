@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 function parseStatValue(raw: string): { number: number | null; extra: string } {
   const match = raw.match(/^(\d+(?:[.,]\d+)?)(.*)$/);
@@ -103,7 +104,7 @@ export function AnimatedStat({
         )}
       </p>
       <p className="mt-2 text-xs leading-relaxed text-text-contrast/70 md:mt-3 md:text-sm">
-        {text}
+        <TexteEntier texte={text} />
       </p>
     </div>
   );

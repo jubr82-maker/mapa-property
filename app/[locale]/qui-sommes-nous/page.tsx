@@ -9,6 +9,7 @@ import { BROKER_POSITION } from "@/lib/legal/broker-position";
 
 import { withSocial } from "@/lib/seo-page-meta";
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
+import { TexteEntier } from "@/components/ui/NomPropre";
 // Sprint IA-TRANSPARENCE : portrait local optimise (webp, cadrage buste),
 // remplace l'ancienne photo distante sbUrl("photos","IMG_2461.jpg").
 const JULIEN_PORTRAIT_SRC = "/images/julien-brebion-2026-portrait.webp";
@@ -69,7 +70,7 @@ async function AboutPage({
             </p>
             <p>{t("para_2")}</p>
             <p>{t("para_3")}</p>
-            <p>{t("para_4")}</p>
+            <p><TexteEntier texte={t("para_4")} /></p>
             <p>{t("para_5")}</p>
           </div>
 
@@ -111,7 +112,7 @@ async function AboutPage({
             {t("coverage_eyebrow")}
           </p>
           <p className="mt-4 max-w-3xl text-base leading-relaxed text-ink-mid sm:text-lg">
-            {t("coverage_text")}
+            <TexteEntier texte={t("coverage_text")} />
           </p>
         </section>
 
