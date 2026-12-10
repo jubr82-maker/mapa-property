@@ -316,5 +316,14 @@ test("libelles : plus aucune copie des types dans les messages (une seule cle pa
   }
 });
 
+test("SQL 51 : la regle listing_templates_part_check accepte exactement TEMPLATE_PARTS (dont « projet »)", () => {
+  const sql = readFileSync("supabase/sql/51_avant_mise_en_ligne.sql", "utf8").replace(/^\s*--.*$/gm, "");
+  const m = sql.match(/listing_templates_part_check\s+CHECK \(part IN \(([^)]*)\)\)/);
+  assert.ok(m, "regle presente dans le SQL 51");
+  const parts = m![1].split(",").map((x) => x.trim().replace(/^'|'$/g, ""));
+  assert.deepEqual([...parts].sort(), [...TEMPLATE_PARTS].sort());
+  assert.ok(parts.includes("projet"));
+});
+
 console.log(`\n${ok} reussi(s), ${ko} echec(s)`);
 if (ko) process.exit(1);

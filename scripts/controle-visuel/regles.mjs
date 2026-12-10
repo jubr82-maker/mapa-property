@@ -5,7 +5,7 @@
 //
 // Problemes signales :
 //  - depasse     : un element deborde de son cadre alors qu'aucun cadre de
-//                  defilement voulu (overflow auto ou scroll) ne le contient ;
+//                  defilement voulu (marque, voir CADRE_VOULU) ne le contient ;
 //  - coupe       : texte cache par ellipsis, line-clamp ou overflow hidden ;
 //  - nombre      : montant, prix au m2, surface, pourcentage ou date sur
 //                  plus d'une ligne (l'unite se retrouve seule) ;
@@ -50,11 +50,16 @@ export function detecterProblemes() {
     vus.add(cle);
     problemes.push({ type, element: chemin(el), texte: texte(el), detail });
   };
-  // Un ancetre qui defile volontairement absorbe le debordement.
+  // Un ancetre qui defile VOLONTAIREMENT en largeur absorbe le debordement.
+  // Le style calcule ne suffit pas : un panneau qui defile seulement en
+  // hauteur (overflow-y auto) a aussi overflow-x « auto » une fois calcule.
+  // Seuls comptent les cadres marques : modele de tableau (k-tab-cadre),
+  // k-scroll, classes Tailwind overflow-x-auto / overflow-x-scroll /
+  // overflow-auto, ou l'attribut data-defilement.
+  const CADRE_VOULU = ".k-tab-cadre, .k-scroll, .overflow-x-auto, .overflow-x-scroll, .overflow-auto, .overflow-scroll, [data-defilement]";
   const dansDefilement = (el) => {
     for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
-      const s = getComputedStyle(e);
-      if (/(auto|scroll)/.test(s.overflowX)) return true;
+      if (e.matches(CADRE_VOULU) && /(auto|scroll)/.test(getComputedStyle(e).overflowX)) return true;
     }
     return false;
   };
@@ -66,13 +71,39 @@ export function detecterProblemes() {
     for (const rect of r.getClientRects()) if (rect.width > 0.5 && rect.height > 0.5) tops.add(Math.round(rect.top / 4));
     return tops.size;
   };
-  const lignesSousChaine = (noeudTexte, debut, fin) => {
+  // Bout de texte qui peut s'etendre sur plusieurs noeuds (React ecrit
+  // « {n} m² » en deux noeuds) : morceaux = [{ noeud, debut }] dans l'ordre.
+  const position = (morceaux, i) => {
+    let k = morceaux.length - 1;
+    while (k > 0 && morceaux[k].debut > i) k--;
+    return [morceaux[k].noeud, i - morceaux[k].debut];
+  };
+  const lignesSousChaine = (morceaux, debut, fin) => {
     const r = document.createRange();
-    r.setStart(noeudTexte, debut);
-    r.setEnd(noeudTexte, fin);
+    const [n1, o1] = position(morceaux, debut);
+    const [n2, o2] = position(morceaux, fin);
+    r.setStart(n1, Math.min(o1, n1.textContent.length));
+    r.setEnd(n2, Math.min(o2, n2.textContent.length));
     const tops = new Set();
     for (const rect of r.getClientRects()) if (rect.width > 0.5 && rect.height > 0.5) tops.add(Math.round(rect.top / 4));
     return tops.size;
+  };
+
+  // Un texte sous el sort-il de sa boite ? (un debordement d'image ou de
+  // decor dans un cadre arrondi n'est pas un texte coupe).
+  const texteDepasse = (el, axe) => {
+    const b = el.getBoundingClientRect();
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (!n.textContent.trim() || !n.parentElement || !visible(n.parentElement)) continue;
+      const r = document.createRange();
+      r.selectNodeContents(n);
+      for (const q of r.getClientRects()) {
+        if (q.width < 0.5 || q.height < 0.5) continue;
+        if (axe === "x" ? q.right > b.right + 1 || q.left < b.left - 1 : q.bottom > b.bottom + 1 || q.top < b.top - 1) return true;
+      }
+    }
+    return false;
   };
 
   // 0. Page entiere plus large que l'ecran.
@@ -84,14 +115,17 @@ export function detecterProblemes() {
     if (ignorer(el) || !visible(el) || masqueAccessible(el)) continue;
     const s = getComputedStyle(el);
 
-    // 1. Texte coupe : ellipsis, line-clamp, overflow cache avec contenu plus grand.
+    // 1. Texte coupe : ellipsis, line-clamp, overflow cache avec contenu plus
+    //    grand. aDuTexte : texte direct ; contientTexte : texte n'importe ou
+    //    dessous (un overflow-hidden sur un parent de <span> coupe aussi).
     const aDuTexte = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim());
+    const contientTexte = aDuTexte || (el.innerText || "").trim().length > 0;
     const plusLarge = el.scrollWidth > el.clientWidth + 1;
     const plusHaut = el.scrollHeight > el.clientHeight + 1;
-    if (aDuTexte && s.textOverflow === "ellipsis" && plusLarge) ajouter("coupe", el, "ellipsis");
-    else if (aDuTexte && s.webkitLineClamp && s.webkitLineClamp !== "none" && plusHaut) ajouter("coupe", el, `line-clamp ${s.webkitLineClamp}`);
-    else if (aDuTexte && /(hidden|clip)/.test(s.overflowX) && plusLarge) ajouter("coupe", el, `overflow ${s.overflowX}`);
-    else if (aDuTexte && /(hidden|clip)/.test(s.overflowY) && plusHaut && s.height !== "auto") ajouter("coupe", el, `overflow vertical ${s.overflowY}`);
+    if (contientTexte && s.textOverflow === "ellipsis" && plusLarge) ajouter("coupe", el, "ellipsis");
+    else if (contientTexte && s.webkitLineClamp && s.webkitLineClamp !== "none" && plusHaut) ajouter("coupe", el, `line-clamp ${s.webkitLineClamp}`);
+    else if (contientTexte && /(hidden|clip)/.test(s.overflowX) && plusLarge && texteDepasse(el, "x")) ajouter("coupe", el, `overflow ${s.overflowX}`);
+    else if (contientTexte && /(hidden|clip)/.test(s.overflowY) && plusHaut && texteDepasse(el, "y")) ajouter("coupe", el, `overflow vertical ${s.overflowY}`);
 
     // 2. Depasse son cadre (hors cadre de defilement voulu).
     if (plusLarge && !/(auto|scroll|hidden|clip)/.test(s.overflowX) && !dansDefilement(el) && el !== document.body && el !== document.documentElement) {
@@ -113,23 +147,39 @@ export function detecterProblemes() {
   // l'abreviation (drapeau u). Noms propres composes (communes, rues) :
   // commencent par une majuscule.
   const COMPOSE = /\p{Lu}\p{L}*(?:-\p{L}+){1,4}/gu;
+  // Texte regroupe par bloc (ancetre non « inline » le plus proche) : un
+  // montant ecrit en plusieurs noeuds ou balises inline est lu d'un seul
+  // tenant, et une unite seule sur sa ligne est vue.
+  const blocDe = (el) => {
+    let e = el;
+    while (e && e !== document.body && /^inline/.test(getComputedStyle(e).display) && getComputedStyle(e).display !== "inline-block") e = e.parentElement;
+    return e || document.body;
+  };
+  const blocs = new Map();
   const marcheur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) {
     const parent = n.parentElement;
     if (!parent || ignorer(parent) || !visible(parent) || masqueAccessible(parent)) continue;
-    const t = n.textContent;
-    if (!t || !t.trim()) continue;
+    if (!n.textContent) continue;
+    const b = blocDe(parent);
+    if (!blocs.has(b)) blocs.set(b, { texte: "", morceaux: [] });
+    const g = blocs.get(b);
+    g.morceaux.push({ noeud: n, debut: g.texte.length });
+    g.texte += n.textContent;
+  }
+  for (const [bloc, { texte: t, morceaux }] of blocs) {
+    if (!t.trim()) continue;
     for (const re of [NOMBRE, DATE]) {
       re.lastIndex = 0;
       for (let m = re.exec(t); m; m = re.exec(t)) {
         const debut = m.index + (m[0].length - m[0].trimStart().length);
         const fin = m.index + m[0].trimEnd().length;
-        if (fin > debut && lignesSousChaine(n, debut, fin) > 1) ajouter("nombre", parent, `« ${m[0].trim()} » sur plusieurs lignes`);
+        if (fin > debut && lignesSousChaine(morceaux, debut, fin) > 1) ajouter("nombre", bloc, `« ${m[0].trim()} » sur plusieurs lignes`);
       }
     }
     COMPOSE.lastIndex = 0;
     for (let m = COMPOSE.exec(t); m; m = COMPOSE.exec(t)) {
-      if (lignesSousChaine(n, m.index, m.index + m[0].length) > 1) ajouter("mot coupe", parent, `« ${m[0]} » coupe`);
+      if (lignesSousChaine(morceaux, m.index, m.index + m[0].length) > 1) ajouter("mot coupe", bloc, `« ${m[0]} » coupe`);
     }
   }
   return problemes;

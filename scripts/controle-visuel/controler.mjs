@@ -6,7 +6,8 @@
 // A lancer par Julien (le bac a sable de Claude ne peut pas demarrer
 // Chrome), depuis ~/Projects-Claude/mapa-property-nextjs :
 //
-//   Site public (pnpm dev lance sur le port 3100) :
+//   Site public (site local lance par « pnpm dev -p 3100 » ; sinon
+//   CONTROLE_BASE=http://localhost:3000 pour le port par defaut de pnpm dev) :
 //     node scripts/controle-visuel/controler.mjs public
 //   Back-office reel (pnpm dev lance) :
 //     node scripts/controle-visuel/controler.mjs connexion   (une fois :
@@ -29,7 +30,7 @@
 //
 // Aucun site externe n'est contacte : toute requete hors du site local
 // (ou hors fichier local en mode html) est bloquee.
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -105,6 +106,14 @@ async function controler(navigateur, cibles, avecSession) {
       const url = cible.startsWith("file:") ? cible : `${BASE}${cible}`;
       try {
         const rep = await page.goto(url, { waitUntil: "networkidle", timeout: 60000 });
+        // Session expiree : l'admin renvoie vers la connexion, qui ne doit
+        // pas compter comme une page sans probleme.
+        const arrivee = new URL(page.url());
+        if (avecSession && /^\/admin\/(login|mfa)/.test(arrivee.pathname) && !/^\/admin\/(login|mfa)/.test(cible)) {
+          resultats.push({ cible, largeur, erreur: "renvoye vers la connexion (session expiree : relancer le mode connexion)", problemes: [] });
+          process.stdout.write("x");
+          continue;
+        }
         if (rep && rep.status() >= 400) {
           resultats.push({ cible, largeur, erreur: `HTTP ${rep.status()}`, problemes: [] });
           continue;
@@ -189,8 +198,10 @@ async function main() {
       morceaux.push(r.texte);
       total += r.total;
     }
-    if (mode === "admin" || mode === "tout") {
-      if (!existsSync(SESSION)) throw new Error("Pas de session admin : lancer d'abord le mode connexion.");
+    const sansSession = !existsSync(SESSION);
+    if (mode === "admin" && sansSession) throw new Error("Pas de session admin : lancer d'abord le mode connexion.");
+    if (mode === "tout" && sansSession) console.log("Pas de session admin : back-office controle sur les ecrans hors ligne (donnees fictives).");
+    if (mode === "admin" || (mode === "tout" && !sansSession)) {
       const ctx = await navigateur.newContext({ storageState: SESSION });
       const cibles = (await pagesAdmin(await ctx.newPage())).filter((c) => c.includes(FILTRE));
       await ctx.close();
@@ -201,7 +212,7 @@ async function main() {
       morceaux.push(r.texte);
       total += r.total;
     }
-    if (mode === "html") {
+    if (mode === "html" || (mode === "tout" && !existsSync(SESSION))) {
       const dossier = path.resolve(process.argv[3] ?? "docs/chantier2b/captures/html");
       const cibles = readdirSync(dossier).filter((f) => f.endsWith(".html") && f.includes(FILTRE)).sort().map((f) => pathToFileURL(path.join(dossier, f)).href);
       console.log(`Ecrans hors ligne : ${cibles.length}`);
@@ -214,10 +225,16 @@ async function main() {
   } finally {
     await navigateur.close();
   }
-  const nom = mode === "html" ? "rapport-hors-ligne.md" : mode === "admin" ? "rapport-admin.md" : mode === "public" ? "rapport-public.md" : "rapport.md";
+  // Un fichier par mode (rapport-public.md, rapport-admin.md,
+  // rapport-hors-ligne.md, rapport-tout.md), puis un seul rapport.md qui
+  // reunit les derniers resultats de chaque mode.
+  const nom = `rapport-${mode === "html" ? "hors-ligne" : mode}.md`;
   writeFileSync(path.join(SORTIE, nom), morceaux.join("\n\n---\n\n") + "\n");
   writeFileSync(path.join(SORTIE, nom.replace(/\.md$/, ".json")), JSON.stringify(bruts, null, 2) + "\n");
-  console.log(`${total} probleme(s). Rapport : ${path.relative(RACINE, path.join(SORTIE, nom))}`);
+  const parties = (mode === "tout" ? ["rapport-tout.md"] : ["rapport-public.md", "rapport-admin.md", "rapport-hors-ligne.md"]).filter((f) => existsSync(path.join(SORTIE, f)));
+  const entete = `# Controle visuel : rapport\n\nReunit : ${parties.join(", ")}. Detail et JSON dans les fichiers du meme nom.\n\n---\n\n`;
+  writeFileSync(path.join(SORTIE, "rapport.md"), entete + parties.map((f) => readFileSync(path.join(SORTIE, f), "utf8")).join("\n\n---\n\n"));
+  console.log(`${total} probleme(s). Rapport : docs/confort-visuel/rapport.md (et ${nom})`);
   if (total) process.exitCode = 1;
 }
 

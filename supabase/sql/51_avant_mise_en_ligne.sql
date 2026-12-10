@@ -8,7 +8,8 @@
 --   1. Couleurs de l'admin : valeur « creme » (Creme d'origine, la palette
 --      d'avant le chantier 2B) ajoutee au domaine admin_fond_ecran
 --      (onglet « Mes couleurs », colonne admin_nav_prefs.fond).
---   2. Types de biens : rien a ajouter pour l'instant.
+--   2. Types de biens : partie « projet » (nouvelle famille de champs du
+--      modele d'annonce) acceptee par listing_templates_part_check.
 -- Controle final : un tableau, une ligne par point, OK ou ERREUR.
 -- =====================================================================
 BEGIN;
@@ -46,11 +47,24 @@ END $$;
 
 -- ---------------------------------------------------------------------
 -- 2. Types de biens
---    Rien a ajouter pour l'instant. Aucune contrainte SQL n'existe sur
---    properties.property_type (texte libre ; la liste fermee est tenue par
---    le site, lib/taxonomy). Seule regle proche : crm_contacts_types_bien_liste
---    (SQL 50), sur les types de bien recherches par un contact.
+--    Aucune contrainte SQL n'existe sur properties.property_type (texte
+--    libre ; la liste fermee est tenue par le site, lib/taxonomy). Le CRM
+--    garde ses six types larges (crm_contacts_types_bien_liste, SQL 50).
+--    Le modele d'annonce a une nouvelle partie « projet » (famille Neuf et
+--    projets) : la regle listing_templates_part_check (SQL 18) ne la
+--    connait pas, l'enregistrement du bloc serait refuse. La nouvelle liste
+--    contient toutes les anciennes parties : aucune ligne ne change.
+--    Liste identique a TEMPLATE_PARTS (lib/listing/families.ts), verifiee
+--    par scripts/test-types-biens.mts.
 -- ---------------------------------------------------------------------
+DO $$
+BEGIN
+  IF to_regclass('public.listing_templates') IS NOT NULL THEN
+    ALTER TABLE public.listing_templates DROP CONSTRAINT IF EXISTS listing_templates_part_check;
+    ALTER TABLE public.listing_templates ADD CONSTRAINT listing_templates_part_check
+      CHECK (part IN ('title', 'tronc', 'appartement', 'maison', 'villa', 'prestige', 'terrain', 'projet', 'commercial', 'parking', 'penthouse', 'search_title', 'search'));
+  END IF;
+END $$;
 
 COMMIT;
 
@@ -84,6 +98,16 @@ points(ordre, point, ok, detail) AS (
                      WHERE p.fond IS NOT NULL
                        AND p.fond::text NOT IN ('creme', 'gris', 'blanc', 'perle', 'brume', 'sauge', 'rose')),
          (SELECT count(*) FROM public.admin_nav_prefs p WHERE p.fond IS NOT NULL)::text || ' choix enregistre(s)'
+  UNION ALL
+  SELECT 5, 'modele d''annonce : partie « projet » acceptee, anciennes parties gardees',
+         to_regclass('public.listing_templates') IS NULL
+         OR EXISTS (SELECT 1 FROM pg_constraint k
+                    WHERE k.conrelid = to_regclass('public.listing_templates') AND k.conname = 'listing_templates_part_check'
+                      AND pg_get_constraintdef(k.oid) LIKE '%''projet''%'
+                      AND pg_get_constraintdef(k.oid) LIKE '%''tronc''%'
+                      AND pg_get_constraintdef(k.oid) LIKE '%''penthouse''%'
+                      AND pg_get_constraintdef(k.oid) LIKE '%''search_title''%'),
+         CASE WHEN to_regclass('public.listing_templates') IS NULL THEN 'table absente, rien a faire' ELSE 'listing_templates_part_check' END
 )
 SELECT ordre, point, CASE WHEN ok THEN 'OK' ELSE 'ERREUR' END AS resultat, detail
 FROM points
