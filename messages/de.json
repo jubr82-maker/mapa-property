@@ -5595,7 +5595,13 @@
     "rented_signature": "DURCH MAPA PROPERTY",
     "rented_aria": "Vermietet durch MAPA Property",
     "sold_price": "Verkauft durch MAPA Property",
-    "rented_price": "Vermietet durch MAPA Property"
+    "rented_price": "Vermietet durch MAPA Property",
+    "card_per_month": "{price} / Monat",
+    "card_no_image": "Kein Foto",
+    "card_surface": "Fläche",
+    "card_bedrooms": "Zi.",
+    "card_bathrooms": "Bad",
+    "card_energy": "Energie"
   },
   "search_results": {
     "understood": "Verstanden:",

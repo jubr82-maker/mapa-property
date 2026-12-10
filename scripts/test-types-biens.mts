@@ -237,6 +237,8 @@ const EXEMPT: Record<string, string> = {
   "components/forms/EstimateForm.tsx": "modeles d'estimation",
   "app/admin/estimations/new/NewEstimationForm.tsx": "modeles d'estimation",
   "app/admin/estimations/page.tsx": "modeles d'estimation",
+  // Lancement (dec. 2026) : la liste a suivi le tableau sorti de la page.
+  "app/admin/estimations/EstimationsTableau.tsx": "modeles d'estimation",
   // Off-Market public : categories generiques du titre Google (type et zone
   // seulement, jamais le detail du bien), verifiees ci-dessous.
   "lib/offmarket-seo.ts": "categories du titre Off-Market",

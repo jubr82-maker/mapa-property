@@ -136,6 +136,24 @@ test("formulaires : Turnstile borne a la place disponible, format compact sous 3
   assert.match(p, /w-0 min-w-36 flex-1/);
 });
 
+test("ecrans hors ligne : listes admin et cartes allemandes, donnees fictives seulement", () => {
+  const e = lire("scripts/captures-2b/ecrans-listes.tsx");
+  for (const x of ["2-Zimmer-Duplex-Wohnung", "Off-Market-Wertsteigerung", "@exemple.lu", "Agent Démo", "12 rue de l'Exemple"]) assert.ok(e.includes(x), x);
+  for (const nom of ["liste-biens", "liste-demandes", "liste-estimations", "liste-mandats", "cartes-annonces-de"]) assert.ok(e.includes(`nom: "${nom}"`), nom);
+  assert.ok(!/supabase|fetch\(|@mapagroup|mapaproperty\.lu/i.test(e), "aucune lecture de la base ni adresse reelle");
+  assert.match(lire("scripts/captures-2b/construire.tsx"), /SearchParamsContext\.Provider/);
+});
+
+test("carte d'annonce : libelles traduits (plus de « Ch. » ni « \/ mois » en dur)", () => {
+  const c = lire("components/property/PropertyCard.tsx");
+  assert.ok(!/>(Ch\.|SdB\.|Surf\.|DPE|no image)</.test(c) && !c.includes("`${value} / mois`"));
+  for (const l of ["fr", "en", "de"]) {
+    const m = JSON.parse(lire(`messages/${l}.json`)).status_banner;
+    for (const k of ["card_per_month", "card_no_image", "card_surface", "card_bedrooms", "card_bathrooms", "card_energy"]) assert.ok(m[k], `${l} ${k}`);
+  }
+  assert.match(lire("components/property/PropertyPrice.tsx"), /perMonthSuffix\(locale\)/);
+});
+
 test("aucun U+2011 dans les fichiers modifies", () => {
   for (const f of ["components/layout/Header.tsx", "components/ui/NomPropre.tsx", "components/ui/Turnstile.tsx", "components/ui/PhoneInput.tsx", "lib/formatting/highlightTitles.tsx"]) {
     assert.ok(!lire(f).includes("‑"), f);

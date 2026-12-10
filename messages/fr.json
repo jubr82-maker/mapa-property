@@ -5590,7 +5590,13 @@
     "rented_signature": "PAR MAPA PROPERTY",
     "rented_aria": "Loué par MAPA Property",
     "sold_price": "Vendu par MAPA Property",
-    "rented_price": "Loué par MAPA Property"
+    "rented_price": "Loué par MAPA Property",
+    "card_per_month": "{price} / mois",
+    "card_no_image": "Pas de photo",
+    "card_surface": "Surf.",
+    "card_bedrooms": "Ch.",
+    "card_bathrooms": "SdB.",
+    "card_energy": "DPE"
   },
   "search_results": {
     "understood": "Compris :",

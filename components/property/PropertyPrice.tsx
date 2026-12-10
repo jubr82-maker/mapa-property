@@ -28,7 +28,7 @@
 // ascendante avec les imports existants depuis ce module.
 export { formatPrice, priceOnDemandLabel } from "@/lib/format/numbers";
 import { rangeText } from "@/lib/format/range";
-import { formatPrice, priceOnDemandLabel } from "@/lib/format/numbers";
+import { formatPrice, perMonthSuffix, priceOnDemandLabel } from "@/lib/format/numbers";
 
 /** Convertit une valeur tolérante (number | string | null | undefined) en
  *  nombre fini strictement positif, ou null si non exploitable. */
@@ -77,7 +77,7 @@ export function PropertyPrice({
 }) {
   let masked = false;
   let text: string;
-  const suffix = transaction === "rent" ? " / mois" : "";
+  const suffix = transaction === "rent" ? perMonthSuffix(locale) : "";
 
   const onDemandLabel = priceOnDemandLabel(locale);
 

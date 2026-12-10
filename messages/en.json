@@ -5597,7 +5597,13 @@
     "rented_signature": "BY MAPA PROPERTY",
     "rented_aria": "Let by MAPA Property",
     "sold_price": "Sold by MAPA Property",
-    "rented_price": "Let by MAPA Property"
+    "rented_price": "Let by MAPA Property",
+    "card_per_month": "{price} / month",
+    "card_no_image": "No photo",
+    "card_surface": "Area",
+    "card_bedrooms": "Bed.",
+    "card_bathrooms": "Bath.",
+    "card_energy": "Energy"
   },
   "search_results": {
     "understood": "Understood:",

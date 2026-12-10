@@ -49,6 +49,18 @@ export function priceOnDemandLabel(locale: string): string {
   return ON_DEMAND_LABEL[normalizeLocale(locale)];
 }
 
+// Suffixe des loyers (10 dec. 2026) : « / mois » etait affiche tel quel en
+// anglais et en allemand. Memes textes que status_banner.card_per_month.
+const PER_MONTH_SUFFIX: Record<UILocale, string> = {
+  fr: " / mois",
+  en: " / month",
+  de: " / Monat",
+};
+
+export function perMonthSuffix(locale: string): string {
+  return PER_MONTH_SUFFIX[normalizeLocale(locale)];
+}
+
 /** Espace insecable (U+00A0) : jamais de coupure entre un nombre et son unite. */
 export const NBSP = "\u00a0";
 

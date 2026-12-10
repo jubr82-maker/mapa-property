@@ -34,10 +34,12 @@ interface PropertyCardProps {
 // par point, ex. "500.000 €") quelle que soit la langue affichee, et
 // dupliquait components/property/PropertyPrice.tsx. Remplacee par la
 // fonction partagee, sensible a la locale reelle de la carte.
-const formatPrice = (price: number | null, transaction: string, locale: string) => {
+// Libelles de la carte traduits (status_banner.card_*, 10 dec. 2026) : la
+// carte affichait « / mois », « Ch. », « SdB. »... en francais dans les 3 langues.
+const formatPrice = (price: number | null, transaction: string, locale: string, perMonth: (price: string) => string) => {
   if (!price) return "";
   const value = formatPriceShared(price, locale);
-  return transaction === "rent" ? `${value} / mois` : value;
+  return transaction === "rent" ? perMonth(value) : value;
 };
 
 export function PropertyCard({
@@ -56,7 +58,7 @@ export function PropertyCard({
   const price =
     closed
       ? tBanner(banner?.kind === "rented" ? "rented_price" : "sold_price")
-      : formatPrice(property.price, property.transaction, locale);
+      : formatPrice(property.price, property.transaction, locale, (v) => tBanner("card_per_month", { price: v }));
   // La table properties n'a pas de cover_image_url ; on s'appuie uniquement
   // sur cover_url (calculé depuis property_images via les fetchers data.ts).
   const cover = property.cover_url;
@@ -88,7 +90,7 @@ export function PropertyCard({
           />
         ) : (
           <div className="flex size-full items-center justify-center font-mono text-xs uppercase tracking-widest text-ink-soft">
-            no image
+            {tBanner("card_no_image")}
           </div>
         )}
         {banner && <StatusBanner banner={banner} variant="card" />}
@@ -151,29 +153,29 @@ export function PropertyCard({
         {compact ? (
           property.bedrooms !== null && property.bedrooms !== undefined && (
             <p className="mt-auto pt-2 font-mono text-[10px] text-ink-mid">
-              <span className="text-ink-soft">Ch.</span> {property.bedrooms}
+              <span className="text-ink-soft">{tBanner("card_bedrooms")}</span> {property.bedrooms}
             </p>
           )
         ) : (
           <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3 font-mono text-[11px] text-ink-mid">
             {property.surface && (
               <li>
-                <span className="text-ink-soft">Surf.</span> {formatSurface(property.surface, locale)}
+                <span className="text-ink-soft">{tBanner("card_surface")}</span> {formatSurface(property.surface, locale)}
               </li>
             )}
             {property.bedrooms !== null && property.bedrooms !== undefined && (
               <li>
-                <span className="text-ink-soft">Ch.</span> {property.bedrooms}
+                <span className="text-ink-soft">{tBanner("card_bedrooms")}</span> {property.bedrooms}
               </li>
             )}
             {property.bathrooms !== null && property.bathrooms !== undefined && (
               <li>
-                <span className="text-ink-soft">SdB.</span> {property.bathrooms}
+                <span className="text-ink-soft">{tBanner("card_bathrooms")}</span> {property.bathrooms}
               </li>
             )}
             {property.energy && (
               <li>
-                <span className="text-ink-soft">DPE</span> {property.energy}
+                <span className="text-ink-soft">{tBanner("card_energy")}</span> {property.energy}
               </li>
             )}
           </ul>
