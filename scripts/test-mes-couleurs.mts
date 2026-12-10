@@ -36,7 +36,9 @@ const test = async (name: string, fn: () => void | Promise<void>) => {
 const CODES = ["creme", "gris", "blanc", "perle", "brume", "sauge", "rose"] as const;
 const PALETTE_ACTUELLE = { menu: "#E8E8E5", puce: "#DEDEDA", texte: "#111111" };
 const ATTENDU: Record<(typeof CODES)[number], { fond: string; menu: string; puce: string; texte: string }> = {
-  creme: { fond: "#F0E6CC", menu: "#E9DEC1", puce: "#E3D7B6", texte: "#1F221A" },
+  // Creme : ancienne palette (app/globals.css au tag avant-chantier2b-20261210) :
+  // fond --bg, menu sur le meme fond (bg-bg), puces --bg-deep, texte --ink.
+  creme: { fond: "#F0E6CC", menu: "#F0E6CC", puce: "#E5DBC0", texte: "#1F221A" },
   gris: { fond: "#F4F4F2", ...PALETTE_ACTUELLE },
   blanc: { fond: "#FFFFFF", ...PALETTE_ACTUELLE },
   perle: { fond: "#E9EAEC", ...PALETTE_ACTUELLE },
@@ -151,6 +153,21 @@ await test("« Creme d'origine » redonne exactement la palette d'avant le chant
   const palette = decls(bloc(css, "html:has(> body[data-admin]) {"));
   assert.equal(norm(palette["--k-theme-creme-fond"]), norm(ancien["--bg"]));
   assert.equal(norm(palette["--k-theme-creme-texte"]), norm(ancien["--ink"]));
+  // Menu : meme fond que la page, comme l'ancienne barre laterale (bg-bg) ;
+  // puces : ancienne elevation basse (--bg-deep) ; aucune valeur inventee.
+  assert.equal(norm(palette["--k-theme-creme-menu"]), norm(ancien["--bg"]), "menu sur le fond de la page");
+  assert.equal(norm(palette["--k-theme-creme-puce"]), norm(ancien["--bg-deep"]), "puces = ancien --bg-deep");
+  const valeursAnciennes = new Set(Object.values(ancien).map(norm));
+  for (const k of ["fond", "menu", "puce", "texte"]) assert.ok(valeursAnciennes.has(norm(palette[`--k-theme-creme-${k}`])), `creme ${k} tiree de l'historique`);
+  // Ancienne barre laterale : filet fin a droite (border-ink/10), lu dans git si possible.
+  let barre = "border-r border-ink/10 bg-bg";
+  try {
+    barre = execFileSync("git", ["show", "avant-chantier2b-20261210:components/admin/AdminSidebar.tsx"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  } catch {
+    // valeur figee ci-dessus
+  }
+  assert.ok(/border-r border-ink\/10/.test(barre) && /bg-bg/.test(barre), "ancienne barre : bg-bg et border-r border-ink/10");
+  assert.match(css, /body\[data-admin\]:has\(\[data-fond="creme"\]\) \[data-admin-sidebar\] \{ border-right: 1px solid rgba\(31, 34, 26, 0\.10\); \}/, "filet a droite = ink/10 d'avant");
   // Point 3 (couleurs en dur ramenees sur les gris) : coupe en creme, sans changer la priorite des regles.
   const p3 = css.slice(css.indexOf("/* 3. Anciens ecrans"), css.indexOf("4. Boite a outils"));
   const regles = p3.split("\n").filter((l) => l.startsWith("body[data-admin]"));

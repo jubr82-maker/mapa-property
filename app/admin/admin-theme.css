@@ -23,10 +23,13 @@
    apercus de la page (.k-theme-apercu). */
 html:has(> body[data-admin]) {
   /* Creme d'origine : app/globals.css avant le chantier 2B
-     (tag avant-chantier2b-20261210 : --bg #F0E6CC, --ink #1F221A). */
+     (tag avant-chantier2b-20261210 : --bg #F0E6CC, --bg-deep #E5DBC0,
+     --ink #1F221A). Menu : meme fond que la page (ancienne barre laterale
+     « bg-bg border-r border-ink/10 »). Puces : ancienne elevation basse
+     (--bg-deep). Decision de Julien du 10/12/2026. */
   --k-theme-creme-fond: #F0E6CC;
-  --k-theme-creme-menu: #E9DEC1;
-  --k-theme-creme-puce: #E3D7B6;
+  --k-theme-creme-menu: #F0E6CC;
+  --k-theme-creme-puce: #E5DBC0;
   --k-theme-creme-texte: #1F221A;
   --k-theme-gris-fond: #F4F4F2;
   --k-theme-gris-menu: #E8E8E5;
