@@ -628,7 +628,7 @@ CREATE TABLE IF NOT EXISTS public.kyc_alertes (
   operation_montant TEXT CHECK (operation_montant IS NULL OR operation_montant LIKE 'f1:%'),
   operation_suspendue BOOLEAN NOT NULL DEFAULT false,
   echeance_operation DATE,
-  analyse TEXT CHECK (analyse IS NULL OR analyse LIKE 'f1:%'),
+  "analyse" TEXT CHECK ("analyse" IS NULL OR "analyse" LIKE 'f1:%'),
   decision public.kyc_decision_alerte NOT NULL DEFAULT 'en_analyse',
   motifs TEXT CHECK (motifs IS NULL OR motifs LIKE 'f1:%'),
   declaration_goaml_le DATE,
