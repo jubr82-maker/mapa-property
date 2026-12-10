@@ -72,7 +72,7 @@ export function ThemeToggle({ className = "" }: { className?: string } = {}) {
         borderRadius: 999,
         border: "1px solid currentColor",
         background: "transparent",
-        color: "#e0af6e",
+        color: "var(--gold-text)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",

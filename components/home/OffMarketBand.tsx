@@ -15,6 +15,7 @@ export function OffMarketBand() {
     // (white/80, white/70). Badge eyebrow et puces gardent leur accent
     // cuivre citron (label/marqueurs distincts, hors corps de texte).
     <section
+      data-sur-sombre
       className="relative overflow-hidden px-6 py-10 text-[#F0E6CC] md:py-40 lg:px-10 lg:py-40"
       style={{
         backgroundColor: "var(--offmarket-bg)",

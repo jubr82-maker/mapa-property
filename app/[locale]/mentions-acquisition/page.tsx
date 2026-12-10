@@ -58,7 +58,7 @@ async function MentionsAcquisitionPage({
         <header className="mb-12">
           <p
             className="font-mono text-xs uppercase tracking-[0.3em]"
-            style={{ color: "#e0af6e" }}
+            style={{ color: "var(--gold-text)" }}
           >
             {t("eyebrow")}
           </p>

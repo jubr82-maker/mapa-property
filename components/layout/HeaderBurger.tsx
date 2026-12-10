@@ -123,6 +123,7 @@ export function HeaderBurger() {
         aria-modal="true"
         aria-label={t("menu")}
         aria-hidden={!open}
+        data-sur-sombre
         className={`fixed inset-0 z-[9999] flex flex-col overflow-y-auto backdrop-blur-md ${
           open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
         }`}

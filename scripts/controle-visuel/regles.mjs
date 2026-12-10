@@ -49,7 +49,9 @@
  * que chaque coupure suit un trait d'union deja present dans le mot.
  */
 export function coupureMotComposeExcusee(lignes, largeurMot, largeurCadre) {
-  if (lignes.length < 2) return true;
+  // Appelee seulement apres une coupure vue : si le regroupement par lettre
+  // ne trouve qu'une ligne, on ne sait pas l'expliquer, donc on signale.
+  if (lignes.length < 2) return false;
   if (!(largeurMot > largeurCadre)) return false;
   return lignes.every((l) => l.length > 0) && lignes.slice(0, -1).every((l) => l.endsWith("-"));
 }
@@ -243,7 +245,11 @@ export function detecterProblemes(excuse) {
     // 2. Depasse son cadre (hors cadre de defilement voulu).
     const cadreVoulu = el.matches(CADRE_VOULU) && /(auto|scroll)/.test(s.overflowX);
     const marque = cadreMarque(el);
-    if (plusLarge && marque && !/(hidden|clip)/.test(s.overflowX) && !dansDefilement(el) && !debordementDeCartes(el, marque, aDuTexte)) {
+    // Cadre « decor » : le controle lettre par lettre (1 bis) suffit ; la
+    // boite tournee du ruban est plus large que la photo par construction.
+    // Bande qui defile (overflow auto) : son contenu est controle element
+    // par element, pas la bande elle-meme.
+    if (plusLarge && marque && !marque.matches(DECOR) && !cadreVoulu && !/(hidden|clip)/.test(s.overflowX) && !dansDefilement(el) && !debordementDeCartes(el, marque, aDuTexte)) {
       ajouter("depasse", el, `${el.scrollWidth}px dans ${el.clientWidth}px (dans un cadre data-defilement)`);
     } else if (plusLarge && !marque && !cadreVoulu && !/(hidden|clip)/.test(s.overflowX) && !dansDefilement(el) && el !== document.body && el !== document.documentElement) {
       // Seuls comptent un enfant visible trop large ou le texte direct qui
@@ -317,9 +323,10 @@ export function detecterProblemes(excuse) {
       }
       const largeurMot = lignesMot.reduce((a, x) => a + (x.droite - x.gauche), 0);
       // Cadre : premier ancetre qui n'est pas en ligne (un mot entier en
-      // inline-block a pour cadre son bloc parent).
+      // inline-block a pour cadre son bloc parent) ; une boite
+      // display: contents n'a pas de largeur, on remonte aussi.
       let cadre = bloc;
-      while (cadre && cadre !== document.body && getComputedStyle(cadre).display.startsWith("inline")) cadre = cadre.parentElement;
+      while (cadre && cadre !== document.body && /^(inline|contents)/.test(getComputedStyle(cadre).display)) cadre = cadre.parentElement;
       const sc = getComputedStyle(cadre);
       const largeurCadre = cadre.clientWidth - parseFloat(sc.paddingLeft) - parseFloat(sc.paddingRight);
       if (typeof excuse === "function" && excuse(lignesMot.map((x) => x.texte), largeurMot, largeurCadre)) continue;

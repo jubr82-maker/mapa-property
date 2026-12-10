@@ -22,8 +22,8 @@ const test = (nom: string, fn: () => void) => {
   console.log(`PASS ${nom}`);
 };
 
-test("mot entier sur une ligne : rien a excuser", () => {
-  assert.equal(coupureMotComposeExcusee(["Zimmer-Duplex-Wohnung"], 180, 300), true);
+test("coupure vue mais une seule ligne retrouvee : signale (jamais excuse par defaut)", () => {
+  assert.equal(coupureMotComposeExcusee(["Zimmer-Duplex-Wohnung"], 180, 300), false);
 });
 
 test("mot qui tient dans son cadre mais coupe a un trait d'union : signale", () => {
@@ -60,7 +60,8 @@ test("detecterProblemes : excuse appelee seulement pour un mot deja coupe, cadre
   const src = detecterProblemes.toString();
   assert.match(src, /lignesSousChaine\(morceaux, m\.index, m\.index \+ m\[0\]\.length\) <= 1\) continue/);
   assert.match(src, /excuse\(lignesMot\.map\(\(x\) => x\.texte\), largeurMot, largeurCadre\)/);
-  assert.match(src, /display\.startsWith\("inline"\)\) cadre = cadre\.parentElement/);
+  assert.match(src, /\/\^\(inline\|contents\)\/\.test\(getComputedStyle\(cadre\)\.display\)\) cadre = cadre\.parentElement/);
+  assert.match(src, /marque && !marque\.matches\(DECOR\) && !cadreVoulu/);
   assert.match(src, /paddingLeft\) - parseFloat\(sc\.paddingRight\)/);
 });
 
