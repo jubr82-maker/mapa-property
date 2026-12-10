@@ -26,12 +26,13 @@ import { chargerReglagesAcces, estResponsableConformite } from "@/lib/conformite
 import { adminSessionIsIdle } from "@/lib/admin/activity";
 
 // Tous les namespaces admin (prefixe admin_), pour les composants clients,
-// et celui des bandeaux des biens (apercu dans la fiche admin).
+// celui des bandeaux des biens (apercu dans la fiche admin) et celui des
+// types de biens (libelles de la source unique, dec. 2026).
 
 async function adminMessages() {
   const all = (await getMessages({ locale: ADMIN_LOCALE })) as Record<string, unknown>;
   // status_banner : apercu du bandeau des biens (BannerFields, nov. 2026).
-  return Object.fromEntries(Object.entries(all).filter(([ns]) => ns.startsWith("admin_") || ns === "status_banner"));
+  return Object.fromEntries(Object.entries(all).filter(([ns]) => ns.startsWith("admin_") || ns === "status_banner" || ns === "property_types"));
 }
 
 const display = Big_Shoulders({

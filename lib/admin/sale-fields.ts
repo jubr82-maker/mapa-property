@@ -2,22 +2,17 @@
 // partage par le formulaire (app/admin/ventes-realisees/SaleForm.tsx) et la
 // validation serveur (lib/admin/sales-auth.ts).
 //
-// Types : la liste fermee des fiches de biens (lib/listing/families.ts,
-// LISTING_TYPES), memes libelles (admin_properties.ptype_*). Anciennes
-// valeurs des ventes deja enregistrees (maison, immeuble) gardees telles
-// quelles a l'edition, jamais proposees pour une nouvelle vente.
-import { LISTING_TYPES, familyOf, type ListingFamily } from "@/lib/listing/families";
-
-export const LEGACY_SALE_TYPES = ["maison", "immeuble"] as const;
-
-const LEGACY_FAMILY: Record<string, ListingFamily> = { maison: "maison", immeuble: "commercial" };
+// Types : la liste unique des types de biens (lib/taxonomy/property-types.ts),
+// memes libelles que partout (property_types). Les anciennes valeurs des
+// ventes deja enregistrees (maison, immeuble) sont des types de cette liste.
+import { familyOf, isListingType, type ListingFamily } from "@/lib/listing/families";
 
 export function isSaleType(v: unknown): v is string {
-  return typeof v === "string" && (LISTING_TYPES.some((t) => t.slug === v) || (LEGACY_SALE_TYPES as readonly string[]).includes(v));
+  return isListingType(v);
 }
 
 export function saleFamily(type: string | null | undefined): ListingFamily | null {
-  return familyOf(type) ?? (type ? LEGACY_FAMILY[type] ?? null : null);
+  return familyOf(type);
 }
 
 export type SaleField = "surface_habitable" | "surface_terrain" | "chambres" | "classe_energie" | "annee_construction" | "etat";
@@ -47,6 +42,8 @@ const RULES: Record<ListingFamily, Record<SaleField, FieldRule>> = {
     annee_construction: "hidden",
     etat: "hidden",
   },
+  // Neuf et projets : surface utile et terrain facultatifs, pas de chambres.
+  projet: { ...RESIDENTIAL, surface_habitable: "optional", chambres: "hidden" },
   parking: {
     surface_habitable: "optional",
     surface_terrain: "hidden",
@@ -66,5 +63,5 @@ export function saleFieldRules(type: string | null | undefined): Record<SaleFiel
 /** Libelle de la surface principale : habitable (logement) ou utile (autres). */
 export function surfaceLabelKey(type: string | null | undefined): "form.livingSurface" | "form.usableSurface" {
   const f = saleFamily(type);
-  return f === "commercial" || f === "parking" ? "form.usableSurface" : "form.livingSurface";
+  return f === "commercial" || f === "projet" || f === "parking" ? "form.usableSurface" : "form.livingSurface";
 }

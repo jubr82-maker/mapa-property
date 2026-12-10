@@ -1,6 +1,6 @@
 // Adresses lisibles des fiches de biens (oct. 2026) : memes mots que le
 // site (messages listing_model.vocab, listing_model.seo et
-// search.type_subtype). Sans marque "server-only" : utilise aussi par
+// property_types.type). Sans marque "server-only" : utilise aussi par
 // proxy.ts (anciennes adresses redirigees directement vers la fiche
 // actuelle). Le reste du code passe par lib/listing/property-paths.ts.
 import fr from "@/messages/fr.json";
@@ -14,9 +14,9 @@ import type { ListingVocab } from "@/lib/listing/generate";
 // garde que ces parties des messages, le proxy reste leger.
 type Ctx = { vocab: ListingVocab; seo: ListingSeoVocab; subtypes: Record<string, string> };
 const CTX: Record<ListingLang, Ctx> = {
-  fr: { vocab: fr.listing_model.vocab, seo: fr.listing_model.seo, subtypes: fr.search.type_subtype } as unknown as Ctx,
-  en: { vocab: en.listing_model.vocab, seo: en.listing_model.seo, subtypes: en.search.type_subtype } as unknown as Ctx,
-  de: { vocab: de.listing_model.vocab, seo: de.listing_model.seo, subtypes: de.search.type_subtype } as unknown as Ctx,
+  fr: { vocab: fr.listing_model.vocab, seo: fr.listing_model.seo, subtypes: fr.property_types.type } as unknown as Ctx,
+  en: { vocab: en.listing_model.vocab, seo: en.listing_model.seo, subtypes: en.property_types.type } as unknown as Ctx,
+  de: { vocab: de.listing_model.vocab, seo: de.listing_model.seo, subtypes: de.property_types.type } as unknown as Ctx,
 };
 
 export function seoContext(lang: ListingLang) {

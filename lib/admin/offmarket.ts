@@ -1,3 +1,6 @@
+import { canonicalPropertyType, isPropertyType } from "@/lib/taxonomy/property-types";
+import { familyOf } from "@/lib/listing/families";
+
 export type OffmarketStatus = "draft" | "published" | "sold" | "withdrawn";
 
 export const OFFMARKET_STATUSES: OffmarketStatus[] = [
@@ -30,35 +33,41 @@ export const OFFMARKET_TRANSACTION_LABELS: Record<OffmarketTransaction, string> 
   rent: "Location",
 };
 
-export const PROPERTY_TYPES = [
-  "maison",
-  "villa",
-  "appartement",
-  "penthouse",
-  "duplex",
-  "terrain",
-  "immeuble",
-  "bureau",
-  "commerce",
-  "hotel_particulier",
-  "mixte",
-] as const;
+// Types de bien (dec. 2026) : la liste unique des types
+// (lib/taxonomy/property-types.ts). Les anciennes valeurs de l'Off-Market
+// (hotel_particulier, mixte) sont lues comme leur slug (hotel-particulier,
+// immeuble-mixte, LEGACY_TYPE_ALIASES) : meme type, reecrit sous ce slug a
+// la prochaine sauvegarde de la fiche.
+export type PropertyType = string;
 
-export type PropertyType = (typeof PROPERTY_TYPES)[number];
+/** Type accepte a l'enregistrement d'une fiche Off-Market. */
+export function isOffmarketType(v: unknown): v is PropertyType {
+  return isPropertyType(v);
+}
 
-export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
-  maison: "Maison",
-  villa: "Villa",
-  appartement: "Appartement",
-  penthouse: "Penthouse",
-  duplex: "Duplex",
-  terrain: "Terrain",
-  immeuble: "Immeuble",
-  bureau: "Bureau",
-  commerce: "Local commercial",
-  hotel_particulier: "Hôtel particulier",
-  mixte: "Mixte",
-};
+/** Type d'une fiche enregistree (slug, ancienne valeur reconnue), ou null. */
+export function offmarketTypeOf(stored: string | null | undefined): PropertyType | null {
+  return canonicalPropertyType(stored);
+}
+
+const fam = (type: string | null | undefined) => familyOf(canonicalPropertyType(type));
+
+/** Chambres et pieces de vie : biens d'habitation (familles logement). */
+export function offmarketShowsBedrooms(type: string | null | undefined): boolean {
+  const f = fam(type);
+  return f === "appartement" || f === "maison" || f === "villa" || f === "prestige";
+}
+
+/** Bureaux et surfaces professionnelles : familles commercial et projet. */
+export function offmarketIsProfessional(type: string | null | undefined): boolean {
+  const f = fam(type);
+  return f === "commercial" || f === "projet";
+}
+
+/** Terrain : famille terrain. */
+export function offmarketIsLand(type: string | null | undefined): boolean {
+  return fam(type) === "terrain";
+}
 
 export const IMMEUBLE_SUB_TYPES = [
   "rapport",
@@ -77,30 +86,6 @@ export const IMMEUBLE_SUB_TYPE_LABELS: Record<ImmeubleSubType, string> = {
   commercial: "Immeuble commercial",
   habitation: "Immeuble d'habitation",
 };
-
-export const RESIDENTIAL_TYPES: PropertyType[] = [
-  "maison",
-  "villa",
-  "appartement",
-  "penthouse",
-  "duplex",
-  "hotel_particulier",
-];
-
-export const PROFESSIONAL_TYPES: PropertyType[] = [
-  "immeuble",
-  "bureau",
-  "commerce",
-  "mixte",
-];
-
-export const TYPES_WITH_LAND: PropertyType[] = [
-  "maison",
-  "villa",
-  "terrain",
-  "immeuble",
-  "hotel_particulier",
-];
 
 export const REQUEST_STATUSES = [
   "pending",

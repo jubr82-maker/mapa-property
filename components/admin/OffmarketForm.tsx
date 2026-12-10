@@ -6,14 +6,16 @@ import { useTranslations } from "next-intl";
 import {
   OFFMARKET_STATUSES,
   OFFMARKET_TRANSACTIONS,
-  PROPERTY_TYPES,
   IMMEUBLE_SUB_TYPES,
-  PROFESSIONAL_TYPES,
-  RESIDENTIAL_TYPES,
+  offmarketIsLand,
+  offmarketIsProfessional,
+  offmarketShowsBedrooms,
+  offmarketTypeOf,
   type OffmarketRow,
   type PropertyType,
   generateOffmarketReference,
 } from "@/lib/admin/offmarket";
+import { PropertyTypeOptions } from "@/components/admin/PropertyTypeOptions";
 import {
   createOffmarket,
   updateOffmarket,
@@ -41,7 +43,7 @@ export function OffmarketForm({
   const [busy, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [propertyType, setPropertyType] = useState<PropertyType>(
-    (row?.property_type as PropertyType) || "maison",
+    offmarketTypeOf(row?.property_type) ?? "maison",
   );
   // POL4-A1 (ELISE) : éditeur formaté TipTap pour la description complète.
   // State contrôlé + hidden input `full_description` pour rétrocompat de la
@@ -51,12 +53,11 @@ export function OffmarketForm({
   );
 
   const isImmeuble = propertyType === "immeuble";
-  const isTerrain = propertyType === "terrain";
-  const showProfessionalSurfaces = ["immeuble", "bureau", "commerce", "mixte"].includes(
-    propertyType,
-  );
-  const showBedrooms = RESIDENTIAL_TYPES.includes(propertyType);
-  const showBureaux = PROFESSIONAL_TYPES.includes(propertyType);
+  // Champs selon la famille du type (source unique, dec. 2026).
+  const isTerrain = offmarketIsLand(propertyType);
+  const showProfessionalSurfaces = offmarketIsProfessional(propertyType);
+  const showBedrooms = offmarketShowsBedrooms(propertyType);
+  const showBureaux = offmarketIsProfessional(propertyType);
 
   const submit = (formData: FormData) => {
     setError(null);
@@ -212,11 +213,7 @@ export function OffmarketForm({
                 className={inputCls}
                 required
               >
-                {PROPERTY_TYPES.map((pt) => (
-                  <option key={pt} value={pt}>
-                    {t(`propertyType.${pt}`)}
-                  </option>
-                ))}
+                <PropertyTypeOptions />
               </select>
             </Field>
             <Field label={t("form.transaction")}>

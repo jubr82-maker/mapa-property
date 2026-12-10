@@ -24,7 +24,8 @@ export default async function SearchesAdminPage() {
   const unavailable = Boolean(searchesRes.error);
   const rows = (searchesRes.data as Row[] | null) ?? [];
   const mandates = (mandatesRes.data as MandateRow[] | null) ?? [];
-  const typeLabel = (v: string) => (tp.has(`ptype_${v}`) ? tp(`ptype_${v}`) : tp.has(`family_${v}`) ? tp(`family_${v}`) : v);
+  const tt = await getTranslations({ locale: ADMIN_LOCALE, namespace: "property_types" });
+  const typeLabel = (v: string) => (tt.has(`type.${v}`) ? tt(`type.${v}`) : tp.has(`family_${v}`) ? tp(`family_${v}`) : v);
   await logSensitive({ actor: user.email, action: "list", target: "property_searches", count: rows.length });
 
   return (

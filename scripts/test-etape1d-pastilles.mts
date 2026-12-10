@@ -10,7 +10,7 @@ const read = (p: string) => readFileSync(join(root, p), "utf8");
 const gapsMod = await import("../lib/admin/property-gaps");
 const marks = await import("../lib/admin/seen-marks");
 const pending = await import("../lib/admin/pending-counts");
-const { LISTING_TYPES } = await import("../lib/listing/families");
+const { PROPERTY_TYPE_SLUGS } = await import("../lib/taxonomy/property-types");
 
 let pass = 0;
 let fail = 0;
@@ -57,7 +57,7 @@ async function errorsDuring(fn: () => Promise<unknown>): Promise<number> {
   return n;
 }
 
-const TYPE_OK = LISTING_TYPES[0].slug;
+const TYPE_OK = PROPERTY_TYPE_SLUGS[0];
 const photo = [{ url: "https://cdn.mapaproperty.lu/a.jpg", sort: 0 }];
 
 await test("biens : manques exacts (photo, prix sans prix sur demande, type hors liste)", () => {

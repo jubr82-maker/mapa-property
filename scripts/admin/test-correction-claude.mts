@@ -302,7 +302,9 @@ await check("4a. type, transaction ou pays non reconnu : choix demande, aucun en
   // Etape 0 : lecture par Claude Haiku, traduction par Claude Sonnet, Mistral retire.
   assert.ok(!/mistral/i.test(src.replace(/\/\/.*$/gm, "")));
   const ui = read("components/admin/ListingImporter.tsx");
-  assert.ok(/import_choose_type/.test(ui) && /IMPORT_TYPES/.test(ui) && /choices \}\)/.test(ui));
+  // Dec. 2026 : la liste du choix de type est celle de la source unique
+  // (PropertyTypeOptions, qui couvre les memes slugs que IMPORT_TYPES).
+  assert.ok(/import_choose_type/.test(ui) && /<PropertyTypeOptions \/>/.test(ui) && /choices \}\)/.test(ui));
 });
 
 // --- 5. Textes de l'ecran -----------------------------------------------------------------

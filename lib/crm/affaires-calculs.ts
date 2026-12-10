@@ -3,6 +3,7 @@
 // vues traduisent). Les regles viennent de lib/conformite (blocage, seuil,
 // pieces attendues, noms de fichier) : rien n'est recopie ici.
 import type { AffaireComplete } from "@/lib/conformite/donnees";
+import { crmSearchTypeOf, type CrmSearchType } from "@/lib/taxonomy/property-types";
 import { nomsFichiers } from "@/lib/conformite/documents/generer";
 import { piecesPour, type SituationPieces } from "@/lib/conformite/documents/pieces";
 import { PARTIES_DOSSIER, TYPES_PIECE, type Role, type TypeAffaire, type TypePiece } from "@/lib/conformite/listes";
@@ -15,16 +16,18 @@ export function signaturePour(type: TypeAffaire): Signature {
   return type === "vente" ? "compromis" : "bail";
 }
 
-/** Type de bien (code de TYPES_BIEN_RECHERCHE) deduit du type libre du bien. */
-export function typeBienDepuis(propertyType: string | null | undefined): "maison" | "appartement" | "terrain" | "bureau" | "commerce" | "immeuble" | null {
-  const v = String(propertyType ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (!v) return null;
-  if (/maison|villa|bungalow|ferme|chalet/.test(v)) return "maison";
-  if (/appartement|studio|penthouse|duplex|triplex|loft/.test(v)) return "appartement";
-  if (/terrain/.test(v)) return "terrain";
-  if (/bureau/.test(v)) return "bureau";
-  if (/commerce|commercial|local/.test(v)) return "commerce";
-  if (/immeuble/.test(v)) return "immeuble";
+/**
+ * Type de bien (code de TYPES_BIEN_RECHERCHE) deduit du type du bien : slug
+ * de la source unique des types ou libelle libre ("Maison", "Penthouse"),
+ * rattache par crmSearchTypeOf (lib/taxonomy/property-types.ts).
+ */
+export function typeBienDepuis(propertyType: string | null | undefined): CrmSearchType | null {
+  // Libelle libre : le plus long debut qui est un type ("Maison de ville" -> maison).
+  const mots = String(propertyType ?? "").trim().split(/[\s_-]+/).filter(Boolean);
+  for (let n = mots.length; n > 0; n--) {
+    const t = crmSearchTypeOf(mots.slice(0, n).join(" "));
+    if (t) return t;
+  }
   return null;
 }
 

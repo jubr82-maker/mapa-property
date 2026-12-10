@@ -31,10 +31,14 @@ async function defaultsFor(lang: ListingLang): Promise<Omit<LangModel, "template
   const blocks = t.raw("blocks") as Record<TemplateBlock, string>;
   const search = t.raw("search") as { title: string; body: string; vocab: SearchVocab };
   const searchDefaults = { title: search.title, body: search.body };
+  const vocab = t.raw("vocab") as ListingVocab;
+  // Types precis sans mot propre aux recherches : celui des annonces (tous
+  // les types de la taxonomie y ont leur nom, dec. 2026).
+  const searchVocab: SearchVocab = { ...search.vocab, types: { ...vocab.types, ...search.vocab.types } };
   return {
-    search: { templates: { ...searchDefaults }, defaults: searchDefaults, vocab: search.vocab },
+    search: { templates: { ...searchDefaults }, defaults: searchDefaults, vocab: searchVocab },
     defaults: { title: t.raw("title") as string, tronc: t.raw("tronc") as string, blocks },
-    vocab: t.raw("vocab") as ListingVocab,
+    vocab,
     sample: t.raw("sample") as ListingSample,
   };
 }

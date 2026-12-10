@@ -26,8 +26,6 @@ import { updateProperty } from "@/app/admin/properties/actions";
 import { parseDecimalInput } from "@/lib/format/numbers";
 import {
   ENERGY_CLASSES,
-  LISTING_FAMILIES,
-  LISTING_TYPES,
   MANDATE_TYPES,
   familyOf,
   fieldVisible,
@@ -36,6 +34,7 @@ import {
   type ListingFamily,
 } from "@/lib/listing/families";
 import { ListingModelEditor } from "@/components/admin/ListingModelEditor";
+import { PropertyTypeOptions } from "@/components/admin/PropertyTypeOptions";
 import { checkFields, describeIssues, type FieldIssues } from "@/lib/listing/writing-check";
 import { autoFixHtml, autoFixText, isContentCode } from "@/lib/listing/writing-autofix";
 import { applyAllHits, applyHit, contentHits } from "@/lib/listing/writing-suggest";
@@ -744,19 +743,11 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           bouton Enregistrer (decisions de Julien, docs/tri-formulaire-annonce.md). */}
       <Section title={t("part_essential")} hint={t("hint_part_essential")}>
         <Field label={t("f_listing_type")} mark="property_type">
-          {/* Etape 0 : Famille et Type fusionnes, une seule liste groupee par famille. */}
+          {/* Liste unique des types (dec. 2026), groupee par groupe d'affichage. */}
           <select value={form.property_type} onChange={(e) => set("property_type", e.target.value)} className={inputCls} data-type-select>
             <option value="">{t("choose_type")}</option>
             {legacyType && <option value={legacyType}>{t("type_legacy", { value: legacyType })}</option>}
-            {LISTING_FAMILIES.map((f) => (
-              <optgroup key={f} label={t(`family_${f}`)}>
-                {LISTING_TYPES.filter((x) => x.family === f).map((x) => (
-                  <option key={x.slug} value={x.slug}>
-                    {t(`ptype_${x.slug}`)}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
+            <PropertyTypeOptions />
           </select>
         </Field>
         <Field label={t("f_mandate")} hint={mandateAvailable ? t("hint_mandate") : t("mandate_unavailable")} full>

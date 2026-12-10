@@ -26,6 +26,7 @@
 // reference legale canonique est ajoutee au code.
 
 import { honoraires } from "@/lib/legal/honoraires";
+import { PARENT_TO_CHILDREN, PROPERTY_TYPES } from "@/lib/taxonomy/property-types";
 import { LEGAL_FEES } from "@/lib/legal-fees";
 import { cgv } from "@/lib/legal/cgv";
 import { BROKER_POSITION } from "@/lib/legal/broker-position";
@@ -372,23 +373,34 @@ export const getKnowledge = (locale: string): string => {
   return KNOWLEDGE_FR;
 };
 
-// Sprint ELENA-NAV, mis a jour pour la taxonomie hierarchique unique
-// (lib/taxonomy/property-types.ts). Les slugs "larges" (appartement,
-// maison, immeuble, terrain, parking) s'auto-elargissent a leurs
-// sous-types via expandType/matchesTypeQuery (lib/property-types.ts) —
-// plus besoin d'enumerer chaque sous-type ici. "local-professionnel" est
-// le seul type large qui fusionne commerce/bureau/industriel ; on garde
-// des listes precises separees pour ces 3 intentions afin de ne pas
-// perdre la distinction commerce vs bureau vs industriel dans les
-// reponses d'Elena.
+// Types de biens d'Elena (dec. 2026) : calcules depuis la source unique
+// (lib/taxonomy/property-types.ts), jamais recopies. Les slugs "larges"
+// (cles de PARENT_TO_CHILDREN) s'auto-elargissent a leurs sous-types via
+// expandType/matchesTypeQuery (lib/property-types.ts). Commerce et
+// industriel restent des listes precises separees (types dont les
+// synonymes de recherche portent ces mots) pour ne pas perdre la
+// distinction commerce vs bureau vs industriel dans les reponses.
+const typesWithTerm = (...words: string[]): string =>
+  PROPERTY_TYPES.filter((t) => words.some((w) => t.slug === w || t.terms.includes(w)))
+    .map((t) => t.slug)
+    .join(",");
 const APARTMENT_TYPES = "appartement";
 const HOUSE_TYPES = "maison";
 const LAND_TYPES = "terrain";
-const COMMERCIAL_TYPES = "commerce,local-commercial,surface-commerciale,fonds-de-commerce";
+const COMMERCIAL_TYPES = typesWithTerm("commerce", "local commercial");
 const PARKING_TYPES = "parking";
 const BUILDING_TYPES = "immeuble";
 const OFFICE_TYPES = "bureau";
-const INDUSTRIAL_TYPES = "entrepot,depot,atelier,local-industriel";
+const INDUSTRIAL_TYPES = typesWithTerm("industriel");
+const BROAD_TYPES = Object.entries(PARENT_TO_CHILDREN)
+  .map(([parent, children]) => `${parent} (inclut ${children.join("/")})`)
+  .join(" ; ");
+const PRECISE_TYPES = PROPERTY_TYPES.filter((t) => !(t.slug in PARENT_TO_CHILDREN))
+  .map((t) => t.slug)
+  .join(", ");
+const TYPE_SYNONYMS = PROPERTY_TYPES.filter((t) => t.terms.length)
+  .map((t) => `${t.terms.join(" / ")} → ${t.slug}`)
+  .join(" ; ");
 
 export const buildSystemPrompt = (locale: string, pageContext?: string) => {
   const baseBiens = `/${locale}/biens`;
@@ -417,15 +429,17 @@ ROUTES VALIDES — MAPPING INTENTION → URL :
 - country : LU (défaut), FR, BE, DE, AE, ES, PT, IT, US, GB, CH, MC, MA, etc. (ISO 2 lettres).
 - city : ex Belair, Steinfort, Luxembourg, Paris, Cannes (nom littéral).
 - types (CSV avec tirets, slugs de la taxonomie MAPA) :
-  * "appartement(s)" / "apartment(s)" / "Wohnung(en)" → types=${APARTMENT_TYPES} (large, inclut studio/penthouse/loft/duplex/triplex)
-  * "maison(s)" / "house(s)" / "Haus" / "Häuser" → types=${HOUSE_TYPES} (large, inclut villa/chalet/manoir/château/etc.)
-  * "terrain(s)" / "land" / "Grundstück(e)" → types=${LAND_TYPES} (large, inclut tous les terrain-*)
+  * "appartement(s)" / "apartment(s)" / "Wohnung(en)" → types=${APARTMENT_TYPES} (large, inclut ses sous-types)
+  * "maison(s)" / "house(s)" / "Haus" / "Häuser" → types=${HOUSE_TYPES} (large, inclut ses sous-types)
+  * "terrain(s)" / "land" / "Grundstück(e)" → types=${LAND_TYPES} (large, inclut ses sous-types)
   * "commerce(s)" / "commercial" → types=${COMMERCIAL_TYPES}
-  * "parking(s)" / "Parkplatz" → types=${PARKING_TYPES} (large, inclut garage/box)
-  * "immeuble(s)" / "building(s)" / "Gebäude" → types=${BUILDING_TYPES} (large, inclut immeuble-residentiel/de-rapport/mixte/de-bureaux/commercial/ensemble-immobilier)
+  * "parking(s)" / "Parkplatz" → types=${PARKING_TYPES} (large, inclut ses sous-types)
+  * "immeuble(s)" / "building(s)" / "Gebäude" → types=${BUILDING_TYPES} (large, inclut ses sous-types)
   * "bureau(x)" / "office(s)" / "Büro(s)" → types=${OFFICE_TYPES}
   * "industriel" / "industrial" → types=${INDUSTRIAL_TYPES}
-- Sous-types stricts (mot précis = filtrage d'UN seul type, jamais de groupe) : penthouse, studio, loft, duplex, triplex, villa (STRICT, ≠ "maison" large), chalet, chateau (sans accent), manoir, maison-individuelle, maison-jumelee, maison-mitoyenne, maison-de-maitre, hotel-particulier, propriete-domaine, garage, box, atelier, entrepot, commerce, bureau.
+- Types larges et leurs sous-types : ${BROAD_TYPES}.
+- Types précis (mot précis = filtrage d'UN seul type, jamais de groupe ; "villa" reste STRICT, ≠ "maison" large) : ${PRECISE_TYPES}.
+- Synonymes (fr, en, de, sans accents) → type : ${TYPE_SYNONYMS}.
 - budget_max=NNNN (entier sans espaces), min_bedrooms=N, min_surface=N.
 
 [B] LOCATION

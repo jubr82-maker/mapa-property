@@ -9,7 +9,7 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult as AdminActionResult } from "@/lib/admin/action-result";
 import {
   generateOffmarketReference,
-  PROPERTY_TYPES,
+  isOffmarketType,
   type OffmarketStatus,
   type PropertyType,
   type RequestStatus,
@@ -548,7 +548,7 @@ export async function createOffmarket(formData: FormData): Promise<ActionResult>
   if (issue) return { ok: false, error: issue };
 
   const propertyType = str(formData.get("property_type")) as PropertyType | null;
-  if (!propertyType || !PROPERTY_TYPES.includes(propertyType)) {
+  if (!propertyType || !isOffmarketType(propertyType)) {
     return { ok: false, error: (await adminT())("actions.invalidType") };
   }
 
@@ -620,7 +620,7 @@ export async function updateOffmarket(id: string, formData: FormData): Promise<A
   if (issue) return { ok: false, error: issue };
 
   const propertyType = str(formData.get("property_type")) as PropertyType | null;
-  if (!propertyType || !PROPERTY_TYPES.includes(propertyType)) {
+  if (!propertyType || !isOffmarketType(propertyType)) {
     return { ok: false, error: (await adminT())("actions.invalidType") };
   }
 

@@ -1,7 +1,7 @@
 // Chantier 2B (dec. 2026) : outils purs des ecrans de contacts (sans base,
 // sans reseau, sans cle). Utilisables par les pages serveur, les vues et les
 // tests. Aucun texte d'ecran ici : seulement des codes.
-import { PROPERTY_TYPE_FAMILIES } from "@/lib/taxonomy/property-types";
+import { crmSearchTypeOf } from "@/lib/taxonomy/property-types";
 import { motsDuNom, sansAccents } from "@/lib/conformite/noms";
 import type { MotifDoublon } from "@/lib/conformite/doublons";
 import type { TypeBienRecherche } from "@/lib/conformite/listes";
@@ -42,24 +42,13 @@ export const clePaire = (a: string, b: string): string => {
 // Types de bien du site vers la liste fermee de la recherche
 // ---------------------------------------------------------------------------
 
-const APPARTEMENTS = new Set(["appartement", "studio", "penthouse", "loft", "duplex", "triplex", "rez-de-jardin"]);
-const BUREAUX = new Set(["bureau", "local-professionnel"]);
-
-/** Type de bien (liste TYPES_BIEN_RECHERCHE) d'un bien du site ; inconnu : null. */
+/**
+ * Type de bien (liste TYPES_BIEN_RECHERCHE) d'un bien du site ; inconnu :
+ * null. Rattachement calcule par la source unique des types
+ * (crmSearchTypeOf, lib/taxonomy/property-types.ts).
+ */
 export function typeBienDeSlug(slug: string | null | undefined): TypeBienRecherche | null {
-  const s = String(slug ?? "").trim().toLowerCase();
-  if (!s) return null;
-  if (APPARTEMENTS.has(s)) return "appartement";
-  if (BUREAUX.has(s)) return "bureau";
-  const famille = PROPERTY_TYPE_FAMILIES.find((f) => f.types.some((t) => t.slug === s))?.label ?? "";
-  if (famille.startsWith("Résidentiel")) return "maison";
-  if (famille.startsWith("Professionnel")) return "commerce";
-  if (famille.startsWith("Immeubles")) return "immeuble";
-  if (famille.startsWith("Terrains")) return "terrain";
-  if (s.startsWith("maison") || s === "villa") return "maison";
-  if (s.startsWith("terrain")) return "terrain";
-  if (s.startsWith("immeuble")) return "immeuble";
-  return null;
+  return crmSearchTypeOf(String(slug ?? "").trim().toLowerCase());
 }
 
 // ---------------------------------------------------------------------------

@@ -28,6 +28,7 @@ export async function SearchSummary({
 }) {
   const t = await getTranslations({ locale, namespace: "search_results" });
   const tSearch = await getTranslations({ locale, namespace: "search" });
+  const tTypes = await getTranslations({ locale, namespace: "property_types" });
 
   if (criteria.notUnderstood) {
     const examples = [t("example_1"), t("example_2"), t("example_3")];
@@ -63,8 +64,8 @@ export async function SearchSummary({
   if (criteria.near) chips.push({ key: "near", label: t("chip_near"), href: hrefWith(sp, { near: null }) });
   for (const z of criteria.zones) chips.push({ key: `zone-${z}`, label: t(`zone_${z}`), href: hrefWith(sp, { zone: withoutItem(sp.zone, z) }) });
   for (const ty of criteria.types) {
-    const key = `type_${ty}`;
-    chips.push({ key: `type-${ty}`, label: t.has(key) ? t(key) : ty, href: hrefWith(sp, { types: withoutItem(sp.types ?? sp.type, ty), type: null }) });
+    const key = `type.${ty}`;
+    chips.push({ key: `type-${ty}`, label: tTypes.has(key) ? tTypes(key) : ty, href: hrefWith(sp, { types: withoutItem(sp.types ?? sp.type, ty), type: null }) });
   }
   if (criteria.transaction) chips.push({ key: "tx", label: t(`tx_${criteria.transaction}`), href: hrefWith(sp, { transaction: null }) });
   if (criteria.budgetMin !== null) chips.push({ key: "bmin", label: t("chip_budget_min", { value: formatPrice(criteria.budgetMin, locale) }), href: hrefWith(sp, { budget_min: null }) });

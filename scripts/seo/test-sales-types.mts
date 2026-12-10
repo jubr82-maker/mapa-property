@@ -3,8 +3,10 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LISTING_TYPES, familyOf } from "../../lib/listing/families";
-import { LEGACY_SALE_TYPES, isSaleType, saleFieldRules } from "../../lib/admin/sale-fields";
+import { familyOf } from "../../lib/listing/families";
+// Dec. 2026 : la liste des types vient de la source unique.
+import { PROPERTY_TYPES as LISTING_TYPES } from "../../lib/taxonomy/property-types";
+import { isSaleType, saleFieldRules } from "../../lib/admin/sale-fields";
 import { comparableGroup, isComparableSale, isResidentialGroup } from "../../lib/estimation/comparable-type";
 import { parseSaleInput } from "../../lib/admin/sales-auth";
 
@@ -26,24 +28,21 @@ test("liste fermee des fiches : types demandes presents, rien d'autre en texte l
   for (const s of NON_RESIDENTIAL) assert.ok(LISTING_TYPES.some((t) => t.slug === s), s);
   for (const s of LISTING_TYPES.map((t) => t.slug)) assert.ok(isSaleType(s), s);
   assert.ok(isSaleType("maison") && isSaleType("immeuble"), "anciennes valeurs gardees a l'edition");
-  for (const bad of ["Maison", "loft", "hangar", "", "<b>x</b>", "appartement "]) assert.equal(isSaleType(bad), false, bad);
+  for (const bad of ["Maison", "hangar", "", "<b>x</b>", "appartement "]) assert.equal(isSaleType(bad), false, bad);
 });
 
 test("memes libelles que les fiches, en FR, EN et DE", () => {
   for (const l of ["fr", "en", "de"]) {
     const m = msgs(l);
     for (const t of LISTING_TYPES) {
-      assert.ok(m.admin_properties[`ptype_${t.slug}`], `${l} ptype_${t.slug}`);
+      assert.ok(m.property_types.type[t.slug], `${l} property_types ${t.slug}`);
       assert.ok(m.listing_model.vocab.types[t.slug], `${l} vocab ${t.slug}`);
-      assert.ok(m.search.type_subtype[t.slug], `${l} type_subtype ${t.slug}`);
-      assert.ok(m.searches_page.type[t.slug], `${l} searches_page ${t.slug}`);
     }
-    for (const t of LEGACY_SALE_TYPES) assert.ok(m.admin_sales.propertyType[t], `${l} ancien type ${t}`);
     assert.ok(m.admin_sales.form.usableSurface, `${l} usableSurface`);
   }
   const form = read("app/admin/ventes-realisees/SaleForm.tsx");
-  assert.ok(form.includes("LISTING_TYPES.filter((x) => x.family === f)") && form.includes("tp(`ptype_${x.slug}`)") && !form.includes("PROPERTY_TYPES"));
-  assert.ok(read("app/admin/ventes-realisees/page.tsx").includes("tp(`ptype_${v}`)"));
+  assert.ok(form.includes("<PropertyTypeOptions />") && !form.includes("PROPERTY_TYPES"));
+  assert.ok(read("app/admin/ventes-realisees/page.tsx").includes("tp(`type.${v}`)"));
 });
 
 test("champs selon le type : sans objet masques, surface facultative hors logement", () => {

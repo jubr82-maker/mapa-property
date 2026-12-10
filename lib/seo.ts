@@ -1,4 +1,5 @@
-import { CHILD_TO_PARENT, PROPERTY_TYPE_FAMILIES } from "./taxonomy/property-types";
+import { propertyTypeDef } from "./taxonomy/property-types";
+import { propertyTypeLabel as typeLabelOf } from "./taxonomy/property-type-labels";
 import { siteLogo, siteShareImage, SITE_LOGO_SIZE } from "./og";
 
 const SITE_URL =
@@ -199,30 +200,33 @@ export const breadcrumb = (items: BreadcrumbItem[]) => ({
 // Type schema.org du logement (oct. 2026, verifie sur schema.org :
 // Apartment, House et SingleFamilyResidence sont des sous-types
 // d'Accommodation ; Place pour un terrain ou un emplacement). Jamais
-// Product.
+// Product. Dec. 2026 : calcule pour chaque type depuis la source unique
+// (lib/taxonomy/property-types.ts), par sa famille de champs :
+// - appartement : Apartment (Accommodation pour une chambre) ;
+// - maison individuelle, de plain-pied, bungalow, villa :
+//   SingleFamilyResidence ; autres maisons, prestige : House (Accommodation
+//   pour un bien atypique) ;
+// - terrain, parking et annexes : Place ;
+// - commercial et projet : Accommodation, comme avant.
 function accommodationTypeFor(
   propertyType: string | null | undefined,
 ): "House" | "Apartment" | "SingleFamilyResidence" | "Accommodation" | "Place" {
-  if (!propertyType) return "Accommodation";
-  if (["maison-individuelle", "maison-plain-pied", "villa"].includes(propertyType)) return "SingleFamilyResidence";
-  if (["terrain", "parking", "garage"].includes(propertyType)) return "Place";
-  const parent = CHILD_TO_PARENT[propertyType] ?? propertyType;
-  if (parent === "appartement") return "Apartment";
-  if (parent === "maison" || ["chateau", "propriete-domaine", "propriete-de-prestige", "maison-de-maitre"].includes(propertyType)) return "House";
-  if (parent === "terrain") return "Place";
+  const t = propertyTypeDef(propertyType);
+  if (!t) return "Accommodation";
+  if (t.family === "appartement") return t.slug === "chambre" ? "Accommodation" : "Apartment";
+  if (t.family === "villa" || t.singleFamily) return "SingleFamilyResidence";
+  if (t.family === "maison") return "House";
+  if (t.family === "prestige") return t.slug === "bien-atypique" ? "Accommodation" : "House";
+  if (t.family === "terrain" || t.family === "parking") return "Place";
   return "Accommodation";
 }
 
-/** Libellé humain du type précis (ex. "penthouse" -> "Penthouse"), depuis
- * la taxonomie MAPA — pour l'AEO/LLMO (les schema.org House/Apartment sont
- * trop grossiers pour distinguer un penthouse d'un studio). */
-function propertyTypeLabel(propertyType: string | null | undefined): string | undefined {
-  if (!propertyType) return undefined;
-  for (const family of PROPERTY_TYPE_FAMILIES) {
-    const match = family.types.find((t) => t.slug === propertyType);
-    if (match) return match.label;
-  }
-  return undefined;
+/** Libellé humain du type précis (ex. "penthouse" -> "Penthouse") dans la
+ * langue de la page, depuis la source unique — pour l'AEO/LLMO (les
+ * schema.org House/Apartment sont trop grossiers pour distinguer un
+ * penthouse d'un studio). */
+function propertyTypeLabel(propertyType: string | null | undefined, locale: string): string | undefined {
+  return propertyTypeDef(propertyType) ? typeLabelOf(propertyType, locale) : undefined;
 }
 
 interface RealEstateListingInput {
@@ -267,7 +271,7 @@ interface RealEstateListingInput {
  */
 export const realEstateListing = (p: RealEstateListingInput) => {
   const accommodationType = accommodationTypeFor(p.propertyType);
-  const typeLabel = propertyTypeLabel(p.propertyType);
+  const typeLabel = propertyTypeLabel(p.propertyType, p.locale);
   return {
     "@context": "https://schema.org",
     "@type": "RealEstateListing",

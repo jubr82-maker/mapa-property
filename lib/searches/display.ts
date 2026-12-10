@@ -50,6 +50,7 @@ const ITEM_TYPE: Record<string, string> = {
   prestige: "House",
   terrain: "Place",
   commercial: "Place",
+  projet: "Place",
   parking: "Place",
 };
 

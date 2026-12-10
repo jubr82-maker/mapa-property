@@ -4,7 +4,8 @@
 //
 // UX :
 //   - DropdownMenu Radix, largeur 320px, scroll vertical max-h 480px
-//   - 8 catégories en accordéon (collapse par défaut)
+//   - groupes de la source unique (lib/taxonomy/property-types.ts) en
+//     accordéon (collapse par défaut), libellés property_types
 //   - Header catégorie : Checkbox tri-state (indeterminate si certains
 //     sous-types cochés) + label i18n + bouton "Voir détail" / "Voir moins"
 //   - Body catégorie déplié : sous-types en liste avec Checkbox + label
@@ -34,6 +35,7 @@ interface Props {
 
 export function TypeFilterMultiSelect({ value, onChange }: Props) {
   const t = useTranslations("search");
+  const tt = useTranslations("property_types");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const selected = useMemo(() => new Set(value), [value]);
@@ -166,7 +168,7 @@ export function TypeFilterMultiSelect({ value, onChange }: Props) {
                         </Checkbox.Indicator>
                       </Checkbox.Root>
                       <span className="text-sm font-medium text-ink">
-                        {t(`type_group.${cat.groupKey}`)}
+                        {tt(`group.${cat.groupKey}`)}
                       </span>
                     </label>
                     <button
@@ -207,7 +209,7 @@ export function TypeFilterMultiSelect({ value, onChange }: Props) {
                                 </svg>
                               </Checkbox.Indicator>
                             </Checkbox.Root>
-                            <span>{t(`type_subtype.${sub.key}`)}</span>
+                            <span>{tt(`type.${sub.key}`)}</span>
                           </label>
                         );
                       })}

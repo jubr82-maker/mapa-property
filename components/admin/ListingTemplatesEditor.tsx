@@ -9,7 +9,8 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { LISTING_TYPES, MANDATE_TYPES, TEMPLATE_PARTS, type TemplatePart } from "@/lib/listing/families";
+import { MANDATE_TYPES, TEMPLATE_PARTS, type TemplatePart } from "@/lib/listing/families";
+import { PropertyTypeOptions } from "@/components/admin/PropertyTypeOptions";
 import { generateListing, listingValues, type ListingTemplates, type ListingVocab } from "@/lib/listing/generate";
 import { LISTING_LANGS, type ListingLang } from "@/lib/listing/listing-data";
 import { sampleColumns, sampleListing, type SampleTexts } from "@/lib/listing/sample";
@@ -218,11 +219,7 @@ export function ListingTemplatesEditor({ models }: { models: Record<ListingLang,
           <p className="text-xs text-[#3D4F63]/70">{t("tpl_preview_hint")}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-preview-controls>
             <select value={previewType} onChange={(e) => setPreviewType(e.target.value)} aria-label={tp("f_listing_type")} className={inputCls}>
-              {LISTING_TYPES.map((x) => (
-                <option key={x.slug} value={x.slug}>
-                  {tp(`ptype_${x.slug}`)}
-                </option>
-              ))}
+              <PropertyTypeOptions />
             </select>
             <select value={previewTx} onChange={(e) => setPreviewTx(e.target.value as "sale" | "rent")} aria-label={t("tpl_preview_tx")} className={inputCls}>
               <option value="sale">{t("tpl_tx_sale")}</option>

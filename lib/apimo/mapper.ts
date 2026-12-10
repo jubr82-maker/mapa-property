@@ -95,11 +95,14 @@ export function mapTransaction(
 }
 
 /**
- * Apimo type.id principal -> label FR (10 categories principales + variantes
- * frequentes). Source : doc Apimo + observation communaute. Le mapping est
+ * Apimo type.id principal -> slug de la source unique des types
+ * (lib/taxonomy/property-types.ts), le plus precis que la categorie Apimo
+ * permet (dec. 2026 : locaux, cave, vignoble et bateau recoivent un type
+ * de la liste). Source : doc Apimo + observation communaute. Le mapping est
  * SOUPLE (fallback "appartement"), reajustable sur les vraies donnees.
+ * Synchro Apimo desactivee : aucun bien existant ne change de type.
  */
-const APIMO_TYPE_TO_LABEL: Record<number, string> = {
+const APIMO_TYPE_TO_SLUG: Record<number, string> = {
   1: "appartement",
   2: "maison",
   3: "terrain",
@@ -107,24 +110,24 @@ const APIMO_TYPE_TO_LABEL: Record<number, string> = {
   5: "parking",
   6: "immeuble",
   7: "bureau",
-  8: "bateau",
-  9: "locaux",
-  10: "cave",
-  11: "vignoble",
+  8: "bien-atypique",
+  9: "local-professionnel",
+  10: "cave-debarras",
+  11: "domaine-viticole",
   12: "loft",
   13: "chateau",
 };
 
 export function mapPropertyType(typeId: number | undefined): string {
   if (typeId === undefined) return "appartement";
-  const label = APIMO_TYPE_TO_LABEL[typeId];
-  if (!label) {
+  const slug = APIMO_TYPE_TO_SLUG[typeId];
+  if (!slug) {
     console.warn(
       `[apimo/mapper] type.id ${typeId} inconnu, fallback "appartement".`,
     );
     return "appartement";
   }
-  return label;
+  return slug;
 }
 
 /**

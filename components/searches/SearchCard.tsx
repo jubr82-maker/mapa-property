@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { budgetLabel, criteriaList, localizedText } from "@/lib/searches/display";
 import type { PublicSearch } from "@/lib/searches/search";
+import { propertyTypeLabel } from "@/lib/taxonomy/property-type-labels";
 
 // Carte d'une recherche en cours (liste publique, page d'une commune) :
 // presentee comme une annonce, sans aucune donnee du client.
@@ -15,7 +16,7 @@ export async function SearchCard({ search, locale }: { search: PublicSearch; loc
     <article className="flex h-full flex-col rounded-2xl border border-line bg-bg p-6" data-search-card>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
-          {t(`type.${search.property_type}`)} · {t(search.transaction === "rent" ? "tx_rent" : "tx_sale")}
+          {t.has(`type.${search.property_type}`) ? t(`type.${search.property_type}`) : (propertyTypeLabel(search.property_type, locale) ?? search.property_type)} · {t(search.transaction === "rent" ? "tx_rent" : "tx_sale")}
         </p>
         {found && (
           <span className="rounded-full border border-line px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mid">{t("found_badge")}</span>

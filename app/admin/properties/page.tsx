@@ -7,13 +7,15 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { PropertiesTable } from "@/components/admin/PropertiesTable";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { isPropertyToComplete, propertyGaps } from "@/lib/admin/property-gaps";
+import { isPropertyType, PROPERTY_TYPE_GROUP_KEYS } from "@/lib/taxonomy/property-types";
+import { getTypeGroup, matchesTypeQuery } from "@/lib/property-types";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPropertiesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ featured?: string; q?: string; transaction?: string; tab?: string; todo?: string }>;
+  searchParams: Promise<{ featured?: string; q?: string; transaction?: string; tab?: string; todo?: string; type?: string }>;
 }) {
   // Garde serveur (etape 1) : admin de la liste en double authentification.
   const { supabase } = await requireAdminPage();
@@ -27,6 +29,9 @@ export default async function AdminPropertiesPage({
     // Etape 1D : filtre « A completer » (biens publies avec un manque),
     // memes biens que la pastille du menu (lib/admin/property-gaps.ts).
     todo: raw.todo === "1",
+    // Type (dec. 2026) : un type de la source unique (avec ses types precis
+    // s'il est large) ou un groupe entier ("g:<groupe>").
+    type: typeof raw.type === "string" && (isPropertyType(raw.type) || PROPERTY_TYPE_GROUP_KEYS.some((g) => raw.type === `g:${g}`)) ? raw.type : undefined,
   };
 
   // Onglets Actifs / Archives (oct. 2026). La colonne archived_at n'existe
@@ -69,6 +74,10 @@ export default async function AdminPropertiesPage({
   const list = (data ?? []) as unknown as ListRow[];
   const filtered = list.filter((p) => {
     if (sp.todo && !isPropertyToComplete(p)) return false;
+    if (sp.type) {
+      const groupKey = sp.type.startsWith("g:") ? sp.type.slice(2) : null;
+      if (groupKey ? getTypeGroup(p.property_type) !== groupKey : !matchesTypeQuery(p.property_type, sp.type)) return false;
+    }
     if (!sp.q) return true;
     const needle = sp.q.toLowerCase();
     const hay = `${p.slug ?? ""} ${p.title_fr ?? ""} ${p.city ?? ""}`.toLowerCase();

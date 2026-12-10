@@ -17,6 +17,7 @@ import {
   purgePropertyMedia,
 } from "@/app/admin/properties/actions";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
+import { PROPERTY_TYPE_GROUPS } from "@/lib/taxonomy/property-types";
 
 type Row = {
   id: string;
@@ -76,6 +77,7 @@ export function PropertiesTable({
   labels: PropertiesTableLabels;
 }) {
   const t = useTranslations("admin_properties");
+  const tt = useTranslations("property_types");
   const router = useRouter();
   const sp = useSearchParams();
   const [, startTransition] = useTransition();
@@ -92,7 +94,7 @@ export function PropertiesTable({
 
   return (
     <div className="space-y-4">
-      <AdminFilterPanel active={(sp.get("q") ? 1 : 0) + (sp.get("transaction") ? 1 : 0)}>
+      <AdminFilterPanel active={(sp.get("q") ? 1 : 0) + (sp.get("transaction") ? 1 : 0) + (sp.get("type") ? 1 : 0)}>
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#3D4F63]/15 bg-white p-4">
         <input
           type="search"
@@ -109,6 +111,25 @@ export function PropertiesTable({
           <option value="">{t("filter_transaction_all")}</option>
           <option value="sale">{t("transaction_sale")}</option>
           <option value="rent">{t("transaction_rent")}</option>
+        </select>
+        <select
+          value={sp.get("type") ?? ""}
+          onChange={(e) => setParam("type", e.target.value)}
+          aria-label={t("field_property_type")}
+          className="max-w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm"
+          data-type-filter
+        >
+          <option value="">{t("filter_type_all")}</option>
+          {PROPERTY_TYPE_GROUPS.map((g) => (
+            <optgroup key={g.key} label={tt(`group.${g.key}`)}>
+              <option value={`g:${g.key}`}>{t("filter_type_group", { group: tt(`group.${g.key}`) })}</option>
+              {g.types.map((x) => (
+                <option key={x.slug} value={x.slug}>
+                  {tt(`type.${x.slug}`)}
+                </option>
+              ))}
+            </optgroup>
+          ))}
         </select>
       </div>
       </AdminFilterPanel>

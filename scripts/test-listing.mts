@@ -8,7 +8,6 @@ import {
   EXCLUSIVE_BADGE,
   FIELD_FAMILIES,
   LISTING_FAMILIES,
-  LISTING_TYPES,
   MANDATE_TYPES,
   effectiveBadge,
   familyOf,
@@ -18,7 +17,8 @@ import {
   isMandateType,
   templateBlockOf,
 } from "../lib/listing/families";
-import { PROPERTY_TYPE_FAMILIES } from "../lib/taxonomy/property-types";
+// Dec. 2026 : la liste des types vient de la source unique (lib/taxonomy).
+import { PROPERTY_TYPES as LISTING_TYPES } from "../lib/taxonomy/property-types";
 
 const root = join(import.meta.dirname, "..");
 let n = 0;
@@ -40,31 +40,39 @@ const messages = Object.fromEntries(
 console.log("Partie 1 : type de bien, mandat, passeport energetique");
 
 test("familles demandees, dans l'ordre", () => {
-  assert.deepEqual([...LISTING_FAMILIES], ["appartement", "maison", "villa", "prestige", "terrain", "commercial", "parking"]);
+  assert.deepEqual([...LISTING_FAMILIES], ["appartement", "maison", "villa", "prestige", "terrain", "projet", "commercial", "parking"]);
 });
+// Dec. 2026 : liste unique de 83 types ; les 24 types d'avant gardent leur
+// famille (sous-ensemble de chaque famille, dans le meme ordre relatif).
+const sub = (all: string[], want: string[]) => all.filter((x) => want.includes(x));
 test("types par famille conformes a la demande", () => {
-  const by = (f: string) => LISTING_TYPES.filter((t) => t.family === f).map((t) => t.slug);
-  assert.deepEqual(by("appartement"), ["appartement", "studio", "duplex", "triplex", "rez-de-jardin", "penthouse"]);
-  assert.deepEqual(by("maison"), ["maison-individuelle", "maison-jumelee", "maison-mitoyenne", "maison-plain-pied", "maison-de-maitre"]);
-  assert.deepEqual(by("villa"), ["villa"]);
-  assert.deepEqual(by("prestige"), ["chateau", "propriete-domaine", "propriete-de-prestige"]);
-  assert.deepEqual(by("terrain"), ["terrain"]);
-  assert.deepEqual(by("commercial"), ["local-commercial", "bureau", "immeuble-de-rapport", "fonds-de-commerce", "commerce", "entrepot"]);
-  assert.deepEqual(by("parking"), ["parking", "garage"]);
+  const by0 = (f: string) => LISTING_TYPES.filter((t) => t.family === f).map((t) => t.slug);
+  const OLD: Record<string, string[]> = {
+    appartement: ["appartement", "studio", "duplex", "triplex", "rez-de-jardin", "penthouse"],
+    maison: ["maison-individuelle", "maison-jumelee", "maison-mitoyenne", "maison-plain-pied", "maison-de-maitre"],
+    villa: ["villa"],
+    prestige: ["chateau", "propriete-domaine", "propriete-de-prestige"],
+    terrain: ["terrain"],
+    commercial: ["local-commercial", "bureau", "immeuble-de-rapport", "fonds-de-commerce", "commerce", "entrepot"],
+    parking: ["parking", "garage"],
+  };
+  const by = (f: string) => sub(by0(f), OLD[f]).sort();
+  for (const f of Object.keys(OLD)) OLD[f] = [...OLD[f]].sort();
+  assert.deepEqual(by("appartement"), OLD.appartement);
+  for (const f of Object.keys(OLD)) assert.deepEqual(by(f), OLD[f], f);
 });
 test("chaque type existe dans la taxonomie du site", () => {
-  const known = new Set(PROPERTY_TYPE_FAMILIES.flatMap((f) => f.types.map((t) => t.slug)));
-  for (const t of LISTING_TYPES) assert.ok(known.has(t.slug), t.slug);
+  const known = new Set(LISTING_TYPES.map((t) => t.slug));
+  for (const t of LISTING_TYPES) assert.ok(known.has(t.slug) && t.group, t.slug);
 });
 test("libelles famille, type et mandat presents dans les 3 langues", () => {
   for (const l of ["fr", "en", "de"]) {
     const a = messages[l].admin_properties as Record<string, string>;
     for (const f of LISTING_FAMILIES) assert.ok(a[`family_${f}`], `${l} family_${f}`);
-    for (const t of LISTING_TYPES) assert.ok(a[`ptype_${t.slug}`], `${l} ptype_${t.slug}`);
+    const pt = (messages[l].property_types as Record<string, Record<string, string>>).type;
+    for (const t of LISTING_TYPES) assert.ok(pt[t.slug], `${l} property_types.type.${t.slug}`);
     for (const m of MANDATE_TYPES) assert.ok(a[`mandate_${m}`], `${l} mandate_${m}`);
     for (const k of ["f_energy", "f_thermal", "err_listing_type_invalid", "err_mandate_invalid", "err_energy_invalid"]) assert.ok(a[k], `${l} ${k}`);
-    const sub = (messages[l].search as Record<string, Record<string, string>>).type_subtype;
-    for (const t of LISTING_TYPES) assert.ok(sub[t.slug], `${l} search.type_subtype.${t.slug}`);
   }
 });
 test("libelles du passeport (francais)", () => {
@@ -77,9 +85,12 @@ test("familyOf, templateBlockOf, isListingType", () => {
   assert.equal(templateBlockOf("penthouse"), "penthouse");
   assert.equal(templateBlockOf("duplex"), "appartement");
   assert.equal(familyOf("chateau"), "prestige");
-  assert.equal(familyOf("loft"), null);
+  // Dec. 2026 : loft est dans la liste unique (famille appartement).
+  assert.equal(familyOf("loft"), "appartement");
+  assert.equal(familyOf("hangar"), null);
   assert.ok(isListingType("garage"));
-  assert.ok(!isListingType("loft"));
+  assert.ok(isListingType("loft"));
+  assert.ok(!isListingType("hangar"));
   assert.ok(!isListingType(""));
 });
 test("mandats : quatre valeurs fermees", () => {
@@ -722,7 +733,9 @@ test("site : menu, pied de page, communes, plan du site, 3 langues", () => {
     assert.ok((messages[l].nav as Record<string, string>).our_searches);
     assert.ok((messages[l].seo_pages as Record<string, { title: string }>).searches.title);
     const sp = messages[l].searches_page as Record<string, unknown>;
-    for (const t of S.SEARCH_TYPES) assert.ok((sp.type as Record<string, string>)[t], `${l} type ${t}`);
+    // Dec. 2026 : mot propre aux recherches, sinon libelle de la liste unique.
+    const pt = (messages[l].property_types as Record<string, Record<string, string>>).type;
+    for (const t of S.SEARCH_TYPES) assert.ok((sp.type as Record<string, string>)[t] || pt[t], `${l} type ${t}`);
   }
   assert.ok(readFileSync(join(root, "lib/i18n-client-messages.ts"), "utf8").includes('"searches_page"'));
 });

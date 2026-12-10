@@ -23,9 +23,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { FolderOpen, ImagePlus } from "lucide-react";
 import { importListing, type ImportChoiceField, type ImportChoices, type ImportSummary } from "@/app/admin/properties/import-actions";
-import { IMPORT_TYPES } from "@/lib/import-listing/fields";
-import { familyOf } from "@/lib/listing/families";
 import { TRANSACTION_TYPES } from "@/lib/taxonomy/property-types";
+import { PropertyTypeOptions } from "@/components/admin/PropertyTypeOptions";
 import { COUNTRIES, countryName } from "@/lib/countries";
 import { importPastedPhoto, savePropertyPhotos, uploadPropertyPhoto } from "@/app/admin/properties/[id]/photos/actions";
 import { compressImageFile } from "@/lib/image-compress";
@@ -94,14 +93,6 @@ export function ListingImporter() {
   // Colonnes obligatoires non reconnues : choisies ici avant d'enregistrer.
   const [needs, setNeeds] = useState<ImportChoiceField[]>([]);
   const [choices, setChoices] = useState<ImportChoices>({});
-  const typeGroups = useMemo(() => {
-    const groups = new Map<string, string[]>();
-    for (const slug of IMPORT_TYPES) {
-      const f = familyOf(slug) ?? "other";
-      groups.set(f, [...(groups.get(f) ?? []), slug]);
-    }
-    return [...groups.entries()];
-  }, []);
   const choicesMissing = needs.some((n) => !choices[n]);
   // Etat d'un import en cours (reprise des photos en echec).
   const [job, setJob] = useState<{ summary: ImportSummary; tasks: Task[]; done: (Done | null)[]; failures: { index: number; label: string; message: string }[] } | null>(null);
@@ -404,15 +395,7 @@ export function ListingImporter() {
                 <span className={labelCls}>{t("import_field_property_type")}</span>
                 <select value={choices.property_type ?? ""} onChange={(e) => setChoices((c) => ({ ...c, property_type: e.target.value || undefined }))} disabled={busy} className="mt-1 block min-h-11 w-full rounded-md border border-ink/20 bg-bg px-3 text-sm text-ink">
                   <option value="">{t("choose_type")}</option>
-                  {typeGroups.map(([family, slugs]) => (
-                    <optgroup key={family} label={t.has(`family_${family}`) ? t(`family_${family}`) : family}>
-                      {slugs.map((slug) => (
-                        <option key={slug} value={slug}>
-                          {t.has(`ptype_${slug}`) ? t(`ptype_${slug}`) : slug}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
+                  <PropertyTypeOptions />
                 </select>
               </label>
             )}

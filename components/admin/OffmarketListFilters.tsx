@@ -7,8 +7,8 @@ import { AdminFilterPanel } from "@/components/admin/AdminFilterPanel";
 import {
   OFFMARKET_STATUSES,
   OFFMARKET_TRANSACTIONS,
-  PROPERTY_TYPES,
 } from "@/lib/admin/offmarket";
+import { PropertyTypeOptions } from "@/components/admin/PropertyTypeOptions";
 
 export function OffmarketListFilters() {
   const t = useTranslations("admin_offmarket");
@@ -55,11 +55,7 @@ export function OffmarketListFilters() {
         className="rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm"
       >
         <option value="">{t("filters.allTypes")}</option>
-        {PROPERTY_TYPES.map((pt) => (
-          <option key={pt} value={pt}>
-            {t(`propertyType.${pt}`)}
-          </option>
-        ))}
+        <PropertyTypeOptions />
       </select>
       <select
         value={sp.get("transaction") ?? ""}

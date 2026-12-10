@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { withPageMessages } from "@/components/i18n/withPageMessages";
+import { propertyTypeLabel } from "@/lib/taxonomy/property-type-labels";
 import { notFound } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -26,6 +27,12 @@ export const revalidate = 2592000;
 
 type Params = Promise<{ locale: string; reference: string }>;
 
+// Nom du type recherche : mot propre aux recherches (familles et types
+// deja rediges, searches_page.type), sinon libelle de la source unique.
+function searchTypeName(t: { has: (k: string) => boolean; (k: string): string }, type: string, locale: string): string {
+  return t.has(`type.${type}`) ? t(`type.${type}`) : (propertyTypeLabel(type, locale) ?? type);
+}
+
 async function load(reference: string) {
   if (!isSearchReference(reference)) return null;
   return fetchPublicSearch(reference);
@@ -47,7 +54,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
         ? t("meta_communes", { communes: s.communes.join(", ") })
         : t("meta_communes_more", { communes: s.communes.slice(0, k).join(", "), n: s.communes.length - k });
   const build = (key: "meta_description" | "meta_description_short" | "meta_description_min", k: number) =>
-    t(key, { type: t(`type.${s.property_type}`), communes: communesText(k), budget: budgetLabel(s, locale, tr), reference: s.reference })
+    t(key, { type: searchTypeName(t, s.property_type, locale), communes: communesText(k), budget: budgetLabel(s, locale, tr), reference: s.reference })
       .replace(/\s+,/g, ",")
       .replace(/\s{2,}/g, " ");
   let description = build("meta_description_min", 1);
@@ -64,7 +71,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   // lieu, puis la marque s'il reste de la place (lib/searches/title.ts) ;
   // le titre complet reste le H1 de la page.
   const tpl = { type: t.raw("meta_title_type") as string, place: t.raw("meta_title_place") as string };
-  const typeLabel = (type: string) => typeInTitle(t.has(`type.${type}`) ? t(`type.${type}`) : type, locale);
+  const typeLabel = (type: string) => typeInTitle(searchTypeName(t, type, locale), locale);
   const all = await fetchPublicSearches();
   const titles = searchTitles(all.some((x) => x.reference === s.reference) ? all : [...all, s], typeLabel, tpl);
   const pageTitle = titles.get(s.reference) ?? searchTitle(s, typeLabel(s.property_type), tpl);
@@ -99,7 +106,7 @@ async function SearchPage({ params }: { params: Params }) {
           </p>
           <header className="mt-4 max-w-3xl">
             <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">
-              {t(`type.${s.property_type}`)} · {t(s.transaction === "rent" ? "tx_rent" : "tx_sale")} · {s.reference}
+              {searchTypeName(t, s.property_type, locale)} · {t(s.transaction === "rent" ? "tx_rent" : "tx_sale")} · {s.reference}
             </p>
             <h1 className="mt-2 t-h1">{title}</h1>
             {found && (

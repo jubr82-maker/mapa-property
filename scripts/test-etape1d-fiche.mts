@@ -59,7 +59,11 @@ test("enregistrement : save() identique a etape1c-20261209, octet pour octet", (
   assert.equal(saveOf(form), saveOf(formBefore));
 });
 test("enregistrement : tout le code avant le rendu identique (etat, calculs, envoi)", () => {
-  assert.equal(logicOf(form), logicOf(formBefore));
+  // Dec. 2026 : la liste des types vient de la source unique
+  // (PropertyTypeOptions) ; seules ces lignes d'import ont change. Le reste,
+  // imports compris, doit etre identique.
+  const TYPE_IMPORTS = /^ {2}LISTING_FAMILIES,\n {2}LISTING_TYPES,\n|^import \{ PropertyTypeOptions \} from "@\/components\/admin\/PropertyTypeOptions";\n/gm;
+  assert.equal(logicOf(form).replace(TYPE_IMPORTS, ""), logicOf(formBefore).replace(TYPE_IMPORTS, ""));
 });
 test("etat du formulaire, action serveur et modele d'annonce inchanges", () => {
   for (const p of ["components/admin/property-form-state.ts", "app/admin/properties/actions.ts", "lib/listing/listing-data.ts", "components/admin/CityPageSelect.tsx"]) {

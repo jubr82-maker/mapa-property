@@ -84,7 +84,11 @@ await test("stationnement : un seul bloc (interieurs, exterieurs, total), garage
   assert.ok(/parkingTotal = listing\.available && \(indoor != null \|\| outdoor != null\)/.test(form));
 });
 await test("listes fermees : type groupe par famille, etage, statut", () => {
-  assert.ok(/<optgroup key=\{f\} label=\{t\(`family_\$\{f\}`\)\}>/.test(form));
+  // Dec. 2026 : la liste groupee vient de la source unique des types
+  // (PropertyTypeOptions, une optgroup par groupe d'affichage), et non plus
+  // d'une boucle sur les familles de champs recopiee dans le formulaire.
+  assert.ok(/data-type-select[\s\S]{0,300}<PropertyTypeOptions \/>/.test(form));
+  assert.ok(/<optgroup key=\{g\.key\} label=\{t\(`group\.\$\{g\.key\}`\)\}>/.test(read("components/admin/PropertyTypeOptions.tsx")));
   assert.ok(/data-floor-select/.test(form) && /const FLOOR_OPTIONS/.test(form));
   assert.ok(!/t\("f_family"\)/.test(form), "Famille fusionnee dans Type");
 });

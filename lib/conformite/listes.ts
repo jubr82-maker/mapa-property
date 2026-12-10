@@ -9,6 +9,8 @@
 // Aucun texte libre la ou une de ces listes s'applique.
 // Fichier sans import serveur : utilisable partout (tests compris).
 
+import { CRM_SEARCH_TYPES } from "../taxonomy/property-types";
+
 export type Liste<C extends string> = readonly { code: C; libelle: string }[];
 
 function liste<const C extends string>(items: readonly { code: C; libelle: string }[]): Liste<C> {
@@ -419,15 +421,14 @@ export const PROJETS = liste([
 ]);
 export type Projet = (typeof PROJETS)[number]["code"];
 
-/** Types de bien recherches (colonne tableau, verifiee par le SQL 50). */
-export const TYPES_BIEN_RECHERCHE = liste([
-  { code: "maison", libelle: "Maison" },
-  { code: "appartement", libelle: "Appartement" },
-  { code: "terrain", libelle: "Terrain" },
-  { code: "bureau", libelle: "Bureau" },
-  { code: "commerce", libelle: "Commerce" },
-  { code: "immeuble", libelle: "Immeuble de rapport" },
-]);
+/**
+ * Types de bien recherches (colonne tableau, verifiee par le SQL 50) : les
+ * types larges de la source unique des types (CRM_SEARCH_TYPES,
+ * lib/taxonomy/property-types.ts), dans l'ordre du SQL. Liste fermee en
+ * base : un bien du site y est rattache par crmSearchTypeOf. Libelles
+ * d'ecran : admin_listes.types_bien_recherche.
+ */
+export const TYPES_BIEN_RECHERCHE = liste(CRM_SEARCH_TYPES.map((code) => ({ code, libelle: code.charAt(0).toUpperCase() + code.slice(1) })));
 export type TypeBienRecherche = (typeof TYPES_BIEN_RECHERCHE)[number]["code"];
 
 export const OPTIONS_BIEN = liste([

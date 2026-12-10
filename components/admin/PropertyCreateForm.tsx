@@ -18,9 +18,9 @@ import { useTranslations } from "next-intl";
 import { CityPageSelect, type CityPageOption } from "@/components/admin/CityPageSelect";
 import { createProperty } from "@/app/admin/properties/actions";
 import {
-  PROPERTY_TYPE_FAMILIES,
   TRANSACTION_TYPES,
 } from "@/lib/taxonomy/property-types";
+import { PropertyTypeOptions } from "@/components/admin/PropertyTypeOptions";
 import { CitySuggestInput } from "@/components/admin/CitySuggestInput";
 import { LuLocalityCombobox } from "@/components/admin/LuLocalityCombobox";
 import { COUNTRIES } from "@/lib/countries";
@@ -157,15 +157,7 @@ export function PropertyCreateForm({
             <option value="" disabled>
               {t("choose")}
             </option>
-            {PROPERTY_TYPE_FAMILIES.map((family) => (
-              <optgroup key={family.label} label={family.label}>
-                {family.types.map((pt) => (
-                  <option key={pt.slug} value={pt.slug}>
-                    {pt.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
+            <PropertyTypeOptions />
           </select>
         </Field>
       </Section>

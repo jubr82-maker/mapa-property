@@ -1,49 +1,23 @@
-// Familles et types de biens de la fiche admin (oct. 2026), type de mandat
-// et champs utiles par famille. Module pur, partage par la fiche admin,
-// les modeles d'annonces et le site.
+// Familles de champs de la fiche admin (oct. 2026, famille projet en dec.
+// 2026), type de mandat, classes energie et pieces des modeles d'annonces.
+// Module pur, partage par la fiche admin, les modeles d'annonces et le site.
 //
-// Les types reprennent les identifiants de la taxonomie du site
-// (lib/taxonomy/property-types.ts, colonne properties.property_type) :
-// "maison isolee" = maison-individuelle, "domaine" = propriete-domaine,
-// "propriete" = propriete-de-prestige. Deux types ajoutes a la taxonomie :
-// rez-de-jardin (appartement) et maison-plain-pied (maison).
-// Libelles : namespace next-intl admin_properties (family_*, ptype_*).
+// La liste des types de biens n'est PAS ici : elle vient de la source unique
+// lib/taxonomy/property-types.ts, qui donne aussi la famille de chaque type
+// (celle de son groupe, sauf exception declaree au type). familyOf la lit.
+// Libelles : namespace next-intl admin_properties (family_*) pour les
+// familles, property_types pour les groupes et les types.
+import { PROPERTY_TYPE_SLUGS, propertyTypeDef } from "../taxonomy/property-types";
 
-export const LISTING_FAMILIES = ["appartement", "maison", "villa", "prestige", "terrain", "commercial", "parking"] as const;
+export const LISTING_FAMILIES = ["appartement", "maison", "villa", "prestige", "terrain", "projet", "commercial", "parking"] as const;
 export type ListingFamily = (typeof LISTING_FAMILIES)[number];
 
 /** Bloc du modele d'annonce : la famille, sauf le penthouse (bloc propre). */
 export type TemplateBlock = ListingFamily | "penthouse";
 
-export const LISTING_TYPES: { slug: string; family: ListingFamily }[] = [
-  { slug: "appartement", family: "appartement" },
-  { slug: "studio", family: "appartement" },
-  { slug: "duplex", family: "appartement" },
-  { slug: "triplex", family: "appartement" },
-  { slug: "rez-de-jardin", family: "appartement" },
-  { slug: "penthouse", family: "appartement" },
-  { slug: "maison-individuelle", family: "maison" },
-  { slug: "maison-jumelee", family: "maison" },
-  { slug: "maison-mitoyenne", family: "maison" },
-  { slug: "maison-plain-pied", family: "maison" },
-  { slug: "maison-de-maitre", family: "maison" },
-  { slug: "villa", family: "villa" },
-  { slug: "chateau", family: "prestige" },
-  { slug: "propriete-domaine", family: "prestige" },
-  { slug: "propriete-de-prestige", family: "prestige" },
-  { slug: "terrain", family: "terrain" },
-  { slug: "local-commercial", family: "commercial" },
-  { slug: "bureau", family: "commercial" },
-  { slug: "immeuble-de-rapport", family: "commercial" },
-  { slug: "fonds-de-commerce", family: "commercial" },
-  { slug: "commerce", family: "commercial" },
-  { slug: "entrepot", family: "commercial" },
-  { slug: "parking", family: "parking" },
-  { slug: "garage", family: "parking" },
-];
-
+/** Famille de champs d'un type de la taxonomie ; type inconnu : null. */
 export function familyOf(propertyType: string | null | undefined): ListingFamily | null {
-  return LISTING_TYPES.find((t) => t.slug === propertyType)?.family ?? null;
+  return propertyTypeDef(propertyType)?.family ?? null;
 }
 
 export function templateBlockOf(propertyType: string | null | undefined): TemplateBlock | null {
@@ -51,8 +25,9 @@ export function templateBlockOf(propertyType: string | null | undefined): Templa
   return familyOf(propertyType);
 }
 
+/** Le type est-il un type de la taxonomie (liste deroulante de la fiche) ? */
 export function isListingType(v: unknown): v is string {
-  return typeof v === "string" && LISTING_TYPES.some((t) => t.slug === v);
+  return typeof v === "string" && PROPERTY_TYPE_SLUGS.includes(v);
 }
 
 /** Type de mandat (colonne properties.mandate_type). */
@@ -71,9 +46,12 @@ export function isEnergyClass(v: unknown): boolean {
 }
 
 /** Champs de la fiche admin et familles qui les utilisent. */
+// Famille projet (neuf et projets, dec. 2026) : surface utile, surface du
+// terrain, usage actuel, usage possible, parking, annee et energie. Aucun
+// champ "nombre de lots" n'existe dans la fiche.
 const RESIDENTIAL: ListingFamily[] = ["appartement", "maison", "villa", "prestige"];
-const BUILT: ListingFamily[] = ["appartement", "maison", "villa", "prestige", "commercial"];
-const WITH_LAND: ListingFamily[] = ["maison", "villa", "prestige", "terrain"];
+const BUILT: ListingFamily[] = ["appartement", "maison", "villa", "prestige", "commercial", "projet"];
+const WITH_LAND: ListingFamily[] = ["maison", "villa", "prestige", "terrain", "projet"];
 
 export const FIELD_FAMILIES: Record<string, ListingFamily[]> = {
   living_surface: RESIDENTIAL,
@@ -86,20 +64,20 @@ export const FIELD_FAMILIES: Record<string, ListingFamily[]> = {
   bedrooms: RESIDENTIAL,
   bathrooms: RESIDENTIAL,
   douches: RESIDENTIAL,
-  wc: BUILT,
+  wc: ["appartement", "maison", "villa", "prestige", "commercial"],
   bureaux: ["commercial"],
   locaux_stockage: ["commercial", "appartement", "maison", "villa", "prestige"],
   floor: ["appartement", "commercial"],
   has_laundry: RESIDENTIAL,
   has_dressing: RESIDENTIAL,
   has_pool: ["maison", "villa", "prestige"],
-  parking: ["appartement", "maison", "villa", "prestige", "commercial", "parking"],
+  parking: ["appartement", "maison", "villa", "prestige", "commercial", "projet", "parking"],
   energy: BUILT,
   thermal: BUILT,
   ges: BUILT,
   year: BUILT,
-  current_use: ["commercial", "terrain"],
-  potential_use: ["commercial", "terrain", "prestige"],
+  current_use: ["commercial", "terrain", "projet"],
+  potential_use: ["commercial", "terrain", "prestige", "projet"],
 };
 
 /** Le champ est-il utile a la famille ? Sans type choisi, tout s'affiche. */

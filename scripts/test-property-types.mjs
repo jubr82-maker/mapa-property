@@ -37,25 +37,26 @@ const ok = (m) => {
 assert.deepEqual(
   Object.keys(TYPE_GROUPS).sort(),
   [
+    "appartements",
     "immeubles_investissement",
+    "maisons",
     "neuf_projets",
     "parkings_annexes",
     "professionnel_commercial",
     "prestige_atypique",
-    "residentiel",
     "ruraux_specifiques",
     "terrains",
   ].sort(),
 );
-ok("TYPE_GROUPS a exactement les 8 familles de la taxonomie");
-assert.ok(TYPE_GROUPS.residentiel.includes("maison-jumelee"));
-ok("famille residentiel contient maison-jumelee");
+ok("TYPE_GROUPS a exactement les 9 groupes de la taxonomie (dec. 2026 : residentiel scinde en appartements et maisons)");
+assert.ok(TYPE_GROUPS.maisons.includes("maison-jumelee"));
+ok("groupe maisons contient maison-jumelee");
 assert.ok(TYPE_GROUPS.terrains.includes("terrain-agricole"));
 ok("famille terrains contient terrain-agricole");
 
 // ─── getTypeGroup ───
-assert.equal(getTypeGroup("villa"), "residentiel"); ok("villa → residentiel");
-assert.equal(getTypeGroup("MAISON"), "residentiel"); ok("MAISON (casse) → residentiel");
+assert.equal(getTypeGroup("villa"), "maisons"); ok("villa → maisons");
+assert.equal(getTypeGroup("MAISON"), "maisons"); ok("MAISON (casse) → maisons");
 assert.equal(getTypeGroup("bureau"), "professionnel_commercial"); ok("bureau → professionnel_commercial");
 assert.equal(getTypeGroup("terrain-agricole"), "terrains"); ok("terrain-agricole → terrains");
 assert.equal(getTypeGroup("garage"), "parkings_annexes"); ok("garage → parkings_annexes");
@@ -66,21 +67,21 @@ assert.equal(getTypeGroup(null), null); ok("null → null");
 // ─── expandType — hiérarchie parent/enfants ───
 assert.deepEqual(
   expandType("appartement").sort(),
-  ["appartement", "studio", "penthouse", "loft", "duplex", "triplex", "rez-de-jardin"].sort(),
+  ["appartement", "studio", "penthouse", "loft", "duplex", "triplex", "souplex", "rez-de-jardin", "appartement-terrasse"].sort(),
 );
-ok("expandType(appartement) = lui-même + 6 enfants (rez-de-jardin ajoute, oct. 2026)");
+ok("expandType(appartement) = lui-même + 8 enfants (souplex et appartement-terrasse ajoutes, dec. 2026)");
 assert.equal(matchesTypeQuery("maison-plain-pied", "maison"), true); ok("maison-plain-pied matche la requete large 'maison'");
 assert.equal(matchesTypeQuery("rez-de-jardin", "appartement"), true); ok("rez-de-jardin matche la requete large 'appartement'");
 assert.equal(expandType("penthouse").length, 1);
 assert.deepEqual(expandType("penthouse"), ["penthouse"]);
 ok("expandType(penthouse) = lui-même seul (type précis)");
-assert.deepEqual(expandType("parking").sort(), ["parking", "garage", "box"].sort());
-ok("expandType(parking) = lui-même + garage + box");
-assert.equal(expandType("terrain").length, 9);
-ok("expandType(terrain) = lui-même + 8 sous-types terrain-*");
+assert.deepEqual(expandType("parking").sort(), ["parking", "garage", "box", "emplacement-moto"].sort());
+ok("expandType(parking) = lui-même + garage + box + emplacement-moto");
+assert.equal(expandType("terrain").length, 13);
+ok("expandType(terrain) = lui-même + 12 sous-types (4 ajoutes dec. 2026)");
 assert.equal(CHILD_TO_PARENT["manoir"], "maison"); ok("CHILD_TO_PARENT[manoir] = maison");
-assert.equal(PARENT_TO_CHILDREN["local-professionnel"].length, 9);
-ok("PARENT_TO_CHILDREN[local-professionnel] a 9 enfants");
+assert.equal(PARENT_TO_CHILDREN["local-professionnel"].length, 12);
+ok("PARENT_TO_CHILDREN[local-professionnel] a 12 enfants (3 ajoutes dec. 2026)");
 
 // ─── getEquivalentTypes ───
 assert.deepEqual(getEquivalentTypes("maison").sort(), expandType("maison").sort());

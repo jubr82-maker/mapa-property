@@ -5,7 +5,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 export const dynamic = "force-dynamic";
 import {
   OFFMARKET_STATUS_TONES,
-  PROPERTY_TYPES,
+  offmarketTypeOf,
   type OffmarketStatus,
   type OffmarketTransaction,
 } from "@/lib/admin/offmarket";
@@ -26,12 +26,13 @@ export default async function AdminOffmarketListPage({
 }) {
   await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_offmarket" });
+  const tt = await getTranslations({ locale: ADMIN_LOCALE, namespace: "property_types" });
   const sp = await searchParams;
   const all = await fetchOffmarketAdminList();
 
   const filtered = all.filter((row) => {
     if (sp.status && row.status !== sp.status) return false;
-    if (sp.type && row.property_type !== sp.type) return false;
+    if (sp.type && offmarketTypeOf(row.property_type) !== sp.type) return false;
     if (sp.transaction && (row.transaction ?? "sale") !== sp.transaction) return false;
     if (sp.q) {
       const needle = sp.q.toLowerCase();
@@ -89,9 +90,7 @@ export default async function AdminOffmarketListPage({
             ) : (
               filtered.map((row) => {
                 const city = row.city_label ?? row.city_anonymized ?? "";
-                const typeKey = (PROPERTY_TYPES as readonly string[]).includes(row.property_type ?? "")
-                  ? (row.property_type as string)
-                  : null;
+                const typeKey = offmarketTypeOf(row.property_type);
                 const status = (row.status ?? "draft") as OffmarketStatus;
                 return (
                   <tr key={row.id} className="hover:bg-[#3D4F63]/5">
@@ -105,7 +104,7 @@ export default async function AdminOffmarketListPage({
                       </p>
                     </td>
                     <td className="px-4 py-3 text-xs uppercase tracking-wide text-[#3D4F63]/80">
-                      {typeKey ? t(`propertyType.${typeKey}`) : (row.property_type ?? t("propertyType.unknown"))}
+                      {typeKey ? tt(`type.${typeKey}`) : (row.property_type ?? t("propertyType.unknown"))}
                       <span className="ml-1.5 text-[#e0af6e]">
                         · {t(`transaction.${(row.transaction ?? "sale") as OffmarketTransaction}`)}
                       </span>

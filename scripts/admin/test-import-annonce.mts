@@ -208,7 +208,9 @@ await check("2e. description recopiee du texte colle (jamais du texte de Mistral
   assert.ok(d && d.startsWith("Bel appartement lumineux") && d.endsWith("Deux emplacements intérieurs"), String(d));
   assert.ok(SOURCE.includes(d as string));
   assert.equal(sliceDescription(SOURCE, "Une phrase qui n'existe pas dans l'annonce", "fin"), null);
-  assert.ok(IMPORT_TYPES.includes("appartement") && !IMPORT_TYPES.includes("loft"));
+  // Dec. 2026 : l'import propose tous les types de la liste unique (le plus
+  // precis), loft compris ; l'ancienne liste courte excluait loft.
+  assert.ok(IMPORT_TYPES.includes("appartement") && IMPORT_TYPES.includes("loft"));
 });
 
 // --- Corrections mecaniques ---------------------------------------------------

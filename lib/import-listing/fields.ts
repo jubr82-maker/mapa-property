@@ -12,13 +12,15 @@
 //     Claude, texte recopie depuis la source, jamais depuis Claude) ;
 //   - prestations : seulement si le mot figure dans le texte colle.
 // Ce qui n'est pas reconnu avec certitude reste vide et passe "a completer".
-import { LISTING_TYPES, ENERGY_CLASSES } from "@/lib/listing/families";
-import { PROPERTY_TYPE_FAMILIES, TRANSACTION_TYPES } from "@/lib/taxonomy/property-types";
+import { ENERGY_CLASSES } from "@/lib/listing/families";
+import { CHILD_TO_PARENT, PROPERTY_TYPE_SLUGS, TRANSACTION_TYPES } from "@/lib/taxonomy/property-types";
+import { propertyTypeSearchPhrases } from "@/lib/taxonomy/property-type-labels";
 import { COUNTRIES } from "@/lib/countries";
 import { resolveLuPlace, type LuPlace } from "@/lib/geo/lu-place-match";
 
 /** Types acceptes a la creation ET a la modification d'un bien. */
-export const IMPORT_TYPES: string[] = LISTING_TYPES.map((t) => t.slug).filter((s) => PROPERTY_TYPE_FAMILIES.some((f) => f.types.some((t) => t.slug === s)));
+// Types : la liste unique (lib/taxonomy/property-types.ts), dec. 2026.
+export const IMPORT_TYPES: string[] = [...PROPERTY_TYPE_SLUGS];
 export const IMPORT_TRANSACTIONS: string[] = TRANSACTION_TYPES.map((t) => t.slug);
 
 /** Champs remplis par l'import (ordre d'affichage du resume). */
@@ -101,7 +103,7 @@ Rules:
 - Only report what the listing states explicitly. When a value is not written, use null. Never guess, never compute, never convert units.
 - Copy numbers exactly as written in the text (digits only, no thousands separators, decimal point "."): price 1250000, surface 348.5.
 - "transaction": one of ${IMPORT_TRANSACTIONS.map((s) => `"${s}"`).join(", ")} ("vente" for a sale, "location" for a rent).
-- "property_type": one of ${IMPORT_TYPES.map((s) => `"${s}"`).join(", ")}.
+- "property_type": one of ${IMPORT_TYPES.map((s) => `"${s}"`).join(", ")}. Choose the most precise type the listing names (for example "maison-jumelee" for a semi-detached house, "terrain-a-batir" for a building plot); if it only names a general kind ("maison", "terrain"), use that general type.
 - "country": ISO code, one of ${COUNTRIES.map((c) => `"${c.code}"`).join(", ")}.
 - "locality": the town or district of the property, exactly as written; "commune": its municipality if written.
 - "energy" and "thermal": energy class and insulation class, one of ${ENERGY_CLASSES.map((c) => `"${c}"`).join(", ")}.
@@ -232,30 +234,36 @@ const TX_WORDS: Record<string, RegExp> = {
   "cession-de-bail": /\bcession de bail\b/,
 };
 
-const TYPE_WORDS: Record<string, RegExp> = {
-  appartement: /\b(appartement|apartment|flat|wohnung)\b/,
-  studio: /\bstudio\b/,
-  duplex: /\bduplex\b/,
-  triplex: /\btriplex\b/,
-  "rez-de-jardin": /\brez de jardin\b/,
-  penthouse: /\bpenthouse\b/,
-  "maison-individuelle": /\b(maison|house|haus|einfamilienhaus)\b/,
-  "maison-jumelee": /\b(jumelee|semi detached|doppelhaus)/,
-  "maison-mitoyenne": /\b(mitoyenne|terraced|reihenhaus)/,
-  "maison-plain-pied": /\b(plain pied|bungalow)\b/,
-  "maison-de-maitre": /\b(maison de maitre|mansion|herrenhaus)\b/,
-  villa: /\bvilla\b/,
-  chateau: /\b(chateau|castle|schloss)\b/,
-  "propriete-domaine": /\b(domaine|propriete|estate|anwesen)\b/,
-  terrain: /\b(terrain|plot|land|grundstuck|bauland)\b/,
-  "local-commercial": /\b(local commercial|commercial|gewerbe)/,
-  bureau: /\b(bureau|bureaux|office|offices|buro)\b/,
-  "fonds-de-commerce": /\bfonds de commerce\b/,
-  commerce: /\b(commerce|shop|laden|geschaft)\b/,
-  entrepot: /\b(entrepot|warehouse|lager|lagerhalle)\b/,
-  parking: /\b(parking|stellplatz)\b/,
-  garage: /\bgarage\b/,
-};
+// Mots de chaque type (libelles fr, en, de et synonymes de la source unique),
+// normalises comme le texte de l'annonce (looseKey).
+let typeWordsCache: Map<string, string[]> | null = null;
+function typeWordsBySlug(): Map<string, string[]> {
+  if (!typeWordsCache) {
+    typeWordsCache = new Map(
+      propertyTypeSearchPhrases().map((t) => [t.slug, [...t.labels, ...t.terms].map((w) => looseKey(w)).filter(Boolean)] as const),
+    );
+  }
+  return typeWordsCache;
+}
+
+/** Le texte (deja normalise par looseKey) nomme-t-il ce type ? */
+function typeNamedIn(src: string, slug: string): boolean {
+  const padded = ` ${src} `;
+  return (typeWordsBySlug().get(slug) ?? []).some((w) => padded.includes(` ${w} `));
+}
+
+/**
+ * Type retenu pour l'annonce : celui propose s'il est nomme dans le texte ;
+ * sinon son type large (ex. maison pour maison-jumelee) s'il est nomme ;
+ * sinon aucun (jamais devine).
+ */
+export function importTypeFromSource(proposed: string | null, src: string): string | null {
+  if (!proposed || !IMPORT_TYPES.includes(proposed)) return null;
+  if (typeNamedIn(src, proposed)) return proposed;
+  const parent = CHILD_TO_PARENT[proposed];
+  return parent && typeNamedIn(src, parent) ? parent : null;
+}
+
 
 const AMENITY_WORDS: Record<AmenityKey, RegExp> = {
   has_pool: /\b(piscine|pool|schwimmbad)\b/,
@@ -319,11 +327,9 @@ export function validateExtraction(raw: Record<string, unknown> | null, source: 
     reject("transaction", transaction);
     transaction = null;
   }
-  let type = str(r.property_type, 60);
-  if (type && (!IMPORT_TYPES.includes(type) || !TYPE_WORDS[type]?.test(src))) {
-    reject("property_type", type);
-    type = null;
-  }
+  const proposedType = str(r.property_type, 60);
+  const type = importTypeFromSource(proposedType, src);
+  if (proposedType && !type) reject("property_type", proposedType);
 
   // Lieu : registre officiel au Luxembourg.
   let country = str(r.country, 4)?.toUpperCase() ?? null;

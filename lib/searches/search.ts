@@ -8,7 +8,8 @@
 //   recherche est publiee avec l'accord du client ;
 // - property_search_private : nom, contact, budget exact, adresse actuelle,
 //   notes. Admin seulement, jamais lus par le site.
-import { LISTING_FAMILIES, LISTING_TYPES, familyOf, type ListingFamily } from "@/lib/listing/families";
+import { LISTING_FAMILIES, familyOf, type ListingFamily } from "@/lib/listing/families";
+import { PROPERTY_TYPE_SLUGS } from "@/lib/taxonomy/property-types";
 import { formatArea, formatMoney, formatNumber, parseTypeNoun, plural, type Gender } from "@/lib/listing/language";
 import type { ListingLang, PerLang } from "@/lib/listing/listing-data";
 import { renderTemplate, textToHtml, type TemplateValues } from "@/lib/listing/template-engine";
@@ -22,7 +23,7 @@ export const SEARCH_DELAYS = ["immediate", "3_months", "6_months", "12_months", 
 export type SearchDelay = (typeof SEARCH_DELAYS)[number];
 
 /** Type recherche : une famille entiere ("maison") ou un type precis. */
-export const SEARCH_TYPES: string[] = [...LISTING_FAMILIES, ...LISTING_TYPES.map((t) => t.slug).filter((s) => !(LISTING_FAMILIES as readonly string[]).includes(s))];
+export const SEARCH_TYPES: string[] = [...LISTING_FAMILIES, ...PROPERTY_TYPE_SLUGS.filter((s) => !(LISTING_FAMILIES as readonly string[]).includes(s))];
 
 export function isSearchType(v: unknown): v is string {
   return typeof v === "string" && SEARCH_TYPES.includes(v);

@@ -324,7 +324,10 @@ await test("documents prevus = memes fichiers que genererDocumentsClient (mandat
 await test("titre : type de bien et elision de la commune", () => {
   assert.equal(typeBienDepuis("Maison"), "maison");
   assert.equal(typeBienDepuis("Penthouse"), "appartement");
-  assert.equal(typeBienDepuis("Château"), null);
+  // Dec. 2026 : le chateau est dans le groupe Maisons de la liste unique des
+  // types (sous-type de maison) ; un mot qui n'est pas un type reste sans code.
+  assert.equal(typeBienDepuis("Château"), "maison");
+  assert.equal(typeBienDepuis("Péniche"), null);
   assert.equal(communeElidee("Esch-sur-Alzette"), true);
   assert.equal(communeElidee("Hagen"), false);
 });

@@ -41,8 +41,9 @@ const BUILT: ListingFamily[] = ["appartement", "maison", "villa", "prestige", "c
 const FACT_FAMILIES: Partial<Record<keyof ListingFacts, ListingFamily[] | "penthouse">> = {
   renovation_year: BUILT,
   cellar: ["appartement", "maison", "villa", "prestige", "commercial"],
-  parking_indoor: ["appartement", "maison", "villa", "prestige", "commercial", "parking"],
-  parking_outdoor: ["appartement", "maison", "villa", "prestige", "commercial", "parking"],
+  // Projet (dec. 2026) : stationnement seulement, parmi ces faits.
+  parking_indoor: ["appartement", "maison", "villa", "prestige", "commercial", "projet", "parking"],
+  parking_outdoor: ["appartement", "maison", "villa", "prestige", "commercial", "projet", "parking"],
   monthly_charges: ["appartement", "commercial", "parking"],
   elevator: ["appartement"],
   building_levels: ["appartement"],
@@ -195,7 +196,7 @@ export function ListingModelEditor({ part, data, onChange, family, block, rent, 
               <span className="mt-1 block text-xs text-[#3D4F63]/60">{t(`hint_view_${lang}`)}</span>
             </label>
           )}
-          {(!family || family === "commercial") && (
+          {(!family || family === "commercial" || family === "projet") && (
             <label className="block md:col-span-2">
               <span className={labelCls}>{t("f_affectation")}</span>
               <input value={w.affectation} onChange={(e) => setWritten("affectation", e.target.value)} className={`mt-1 ${inputCls}`} />
@@ -203,7 +204,7 @@ export function ListingModelEditor({ part, data, onChange, family, block, rent, 
           )}
         </fieldset>
 
-        {family !== "terrain" && family !== "parking" && <LevelsEditor levels={data.levels} onChange={setLevels} lang={lang} />}
+        {family !== "terrain" && family !== "parking" && family !== "projet" && <LevelsEditor levels={data.levels} onChange={setLevels} lang={lang} />}
       </div>
     );
   }

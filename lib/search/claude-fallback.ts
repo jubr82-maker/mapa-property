@@ -8,13 +8,14 @@ import { CLAUDE_FAST_MODEL } from "@/lib/claude/pricing";
 import { callClaudeMessages, parseJsonObject, type ClaudeUsage, type Fetcher } from "@/lib/claude/client";
 import { texteVersIA } from "@/lib/conformite/versia";
 import { KNOWN_TYPES, parseQuery, type ParsedQuery } from "./parse-query";
+import { isPropertyType, PROPERTY_TYPE_SLUGS } from "@/lib/taxonomy/property-types";
 import type { Place } from "./places";
 
 export const SEARCH_SYSTEM = `You extract the criteria of a real estate search written in French, English or German.
 Return only one JSON object with these keys, null when absent, never inventing anything:
 {"place": string|null, "type": string|null, "transaction": "sale"|"rent"|null, "budget_max": number|null, "bedrooms_min": number|null, "surface_min": number|null}
 "place" = a town, district or country name as written by the user. "luxe" is never a place.
-"type" = one word among: appartement, maison, villa, terrain, bureau, commerce, studio, penthouse, duplex, immeuble.`;
+"type" = the most precise property type named, one of: ${PROPERTY_TYPE_SLUGS.join(", ")}.`;
 
 const num = (v: unknown, min: number, max: number) => (typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? Math.round(v) : null);
 
@@ -22,7 +23,8 @@ const num = (v: unknown, min: number, max: number) => (typeof v === "number" && 
 export function parsedFromClaude(r: Record<string, unknown> | null, text: string, extraPlaces?: Map<string, Place[]>): ParsedQuery | null {
   if (!r) return null;
   const place = typeof r.place === "string" ? parseQuery(r.place, extraPlaces).places : [];
-  const typeWord = typeof r.type === "string" ? parseQuery(r.type).types.filter((t) => KNOWN_TYPES.has(t)) : [];
+  // Type : un slug de la liste unique, ou un mot relu par l'analyseur.
+  const typeWord = typeof r.type !== "string" ? [] : isPropertyType(r.type) ? [r.type] : parseQuery(r.type).types.filter((t) => KNOWN_TYPES.has(t));
   // Nombres : seulement si le texte en contient (jamais un budget invente).
   const hasNumber = /\d|million|mille|thousand|tausend|hundert|cent/i.test(text);
   const out: ParsedQuery = {

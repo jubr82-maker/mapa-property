@@ -6,11 +6,8 @@
 // première lettre en majuscule, rien d'autre : et doit être listée dans
 // le rapport de mission comme "valeur sans libellé connu".
 import { WORKFLOW_LABELS, type WorkflowStatus } from "@/components/admin/WorkflowBadge";
-import {
-  PROPERTY_TYPE_LABELS,
-  REQUEST_STATUS_LABELS,
-  type PropertyType,
-} from "@/lib/admin/offmarket";
+import { REQUEST_STATUS_LABELS, type PropertyType } from "@/lib/admin/offmarket";
+import { propertyTypeLabel as typeLabelFr } from "@/lib/taxonomy/property-type-labels";
 
 /** Première lettre en majuscule, rien d'autre : pas de remplacement des
  * underscores, pas de traduction : c'est la règle explicite du fallback. */
@@ -35,9 +32,11 @@ export function workflowStatusLabel(value: string | null | undefined): string {
 }
 
 // ---------- Type de bien (mandats, offmarket) ----------
-// Source : lib/admin/offmarket.ts:49-61 (PROPERTY_TYPE_LABELS).
+// Source : libelles francais de la source unique des types
+// (lib/taxonomy/property-type-labels.ts, property_types.type).
 export function propertyTypeLabel(value: string | null | undefined): string {
-  return lookup(PROPERTY_TYPE_LABELS as Record<string, string>, value);
+  if (!value) return "";
+  return typeLabelFr(value, "fr") ?? capitalizeFallback(value);
 }
 
 // ---------- Statut d'une demande d'accès off-market ----------

@@ -1,5 +1,5 @@
 // lib/property-types.ts — dérivé de lib/taxonomy/property-types.ts (source de
-// vérité unique). Regroupe les slugs de la taxonomie par famille
+// vérité unique). Regroupe les slugs de la taxonomie par groupe d'affichage
 // (TYPE_GROUPS) et fournit la recherche hiérarchique (matchesTypeQuery) :
 // un type LARGE (ex. "appartement") remonte lui-même ET tous ses enfants
 // (studio, penthouse, loft, duplex, triplex) ; un type PRÉCIS (ex.
@@ -10,47 +10,18 @@
 // (scripts/test-property-types.mjs).
 
 import {
-  PROPERTY_TYPE_FAMILIES,
+  PROPERTY_TYPE_GROUPS,
+  PROPERTY_TYPE_GROUP_KEYS,
   expandType,
+  type PropertyTypeGroupKey,
 } from "./taxonomy/property-types";
 
-export const FAMILY_LABEL_BY_GROUP = {
-  residentiel: "Résidentiel",
-  professionnel_commercial: "Professionnel & commercial",
-  immeubles_investissement: "Immeubles & investissement",
-  neuf_projets: "Neuf & projets",
-  terrains: "Terrains",
-  parkings_annexes: "Parkings & annexes",
-  ruraux_specifiques: "Ruraux & spécifiques",
-  prestige_atypique: "Prestige & atypique",
-} as const;
+/** Slugs de chaque groupe d'affichage, calcules depuis la taxonomie. */
+export const TYPE_GROUPS = Object.fromEntries(
+  PROPERTY_TYPE_GROUPS.map((g) => [g.key, g.types.map((t) => t.slug)] as const),
+) as unknown as Record<PropertyTypeGroupKey, readonly string[]>;
 
-function familyTypes(label: string): string[] {
-  const family = PROPERTY_TYPE_FAMILIES.find((f) => f.label === label);
-  if (!family) {
-    throw new Error(
-      `[property-types] Famille "${label}" absente de lib/taxonomy/property-types.ts.`,
-    );
-  }
-  return family.types.map((t) => t.slug);
-}
-
-export const TYPE_GROUPS = {
-  residentiel: familyTypes(FAMILY_LABEL_BY_GROUP.residentiel),
-  professionnel_commercial: familyTypes(
-    FAMILY_LABEL_BY_GROUP.professionnel_commercial,
-  ),
-  immeubles_investissement: familyTypes(
-    FAMILY_LABEL_BY_GROUP.immeubles_investissement,
-  ),
-  neuf_projets: familyTypes(FAMILY_LABEL_BY_GROUP.neuf_projets),
-  terrains: familyTypes(FAMILY_LABEL_BY_GROUP.terrains),
-  parkings_annexes: familyTypes(FAMILY_LABEL_BY_GROUP.parkings_annexes),
-  ruraux_specifiques: familyTypes(FAMILY_LABEL_BY_GROUP.ruraux_specifiques),
-  prestige_atypique: familyTypes(FAMILY_LABEL_BY_GROUP.prestige_atypique),
-} as const;
-
-export type TypeGroup = keyof typeof TYPE_GROUPS;
+export type TypeGroup = PropertyTypeGroupKey;
 
 // Normalisation : minuscules, accents retirés, espaces/underscores/
 // apostrophes -> tiret. Aligne toute variante de format (legacy Apimo,
@@ -73,8 +44,8 @@ const norm = (s: string | null | undefined): string =>
 export function getTypeGroup(type: string | null | undefined): TypeGroup | null {
   const t = norm(type);
   if (!t) return null;
-  for (const group of Object.keys(TYPE_GROUPS) as TypeGroup[]) {
-    if ((TYPE_GROUPS[group] as readonly string[]).includes(t)) return group;
+  for (const group of PROPERTY_TYPE_GROUP_KEYS) {
+    if (TYPE_GROUPS[group].includes(t)) return group;
   }
   return null;
 }

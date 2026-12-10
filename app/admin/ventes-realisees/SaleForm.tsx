@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { LISTING_FAMILIES, LISTING_TYPES } from "@/lib/listing/families";
-import { LEGACY_SALE_TYPES, saleFieldRules, surfaceLabelKey } from "@/lib/admin/sale-fields";
+import { saleFieldRules, surfaceLabelKey } from "@/lib/admin/sale-fields";
+import { PropertyTypeOptions } from "@/components/admin/PropertyTypeOptions";
 import { LuLocalityCombobox } from "@/components/admin/LuLocalityCombobox";
 import { resolveSaleCommune, type LuPlace } from "@/lib/geo/lu-place-match";
 import {
@@ -101,7 +101,6 @@ export function SaleForm({
   luPlaces: LuPlace[];
 }) {
   const t = useTranslations("admin_sales");
-  const tp = useTranslations("admin_properties");
   const tn = useTranslations("admin_notices");
   const router = useRouter();
   const [data, setData] = useState<State>({ ...emptyState, ...initial });
@@ -117,7 +116,6 @@ export function SaleForm({
 
   const rules = saleFieldRules(data.property_type);
   // Ancienne valeur d'une vente deja enregistree : gardee telle quelle.
-  const legacyType = (LEGACY_SALE_TYPES as readonly string[]).includes(data.property_type) ? data.property_type : null;
 
   // Commission : valeur saisie selon le mode (null = non renseignee).
   const percent = data.commission_mode === "pourcentage";
@@ -226,16 +224,7 @@ export function SaleForm({
             className={inputCls}
             required
           >
-            {legacyType ? <option value={legacyType}>{t(`propertyType.${legacyType}`)}</option> : null}
-            {LISTING_FAMILIES.map((f) => (
-              <optgroup key={f} label={tp(`family_${f}`)}>
-                {LISTING_TYPES.filter((x) => x.family === f).map((x) => (
-                  <option key={x.slug} value={x.slug}>
-                    {tp(`ptype_${x.slug}`)}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
+            <PropertyTypeOptions />
           </select>
         </Field>
         {rules.surface_habitable !== "hidden" ? (

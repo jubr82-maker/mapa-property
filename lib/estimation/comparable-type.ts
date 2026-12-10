@@ -4,22 +4,15 @@
 // inversement. Module pur, utilise par app/api/estimate/route.ts
 // (fetchComparablesForCommune) et teste par scripts/test-sales-types.mts.
 //
-// Groupes tires du referentiel des fiches (lib/listing/families.ts) :
-//   appartement (appartement, studio, duplex, triplex, rez-de-jardin,
-//   penthouse), maison (familles maison et villa), puis un groupe propre a
-//   chaque famille non residentielle (commercial, parking, terrain) et aux
-//   biens de prestige (chateau, domaine), jamais melanges aux maisons.
-// Anciennes valeurs des ventes (avant le referentiel commun) : maison, loft
-// et immeuble.
+// Groupes tires des familles de champs de la source unique des types
+// (lib/taxonomy/property-types.ts, lib/listing/families.ts) : appartement,
+// maison (familles maison et villa), puis un groupe propre a chaque famille
+// non residentielle (commercial, projet, parking, terrain) et aux biens de
+// prestige (chateau, domaine), jamais melanges aux maisons. Les anciennes
+// valeurs des ventes (maison, loft, immeuble) sont des types de la liste.
 import { familyOf } from "@/lib/listing/families";
 
-export type ComparableGroup = "appartement" | "maison" | "prestige" | "commercial" | "parking" | "terrain";
-
-const LEGACY_SALE_GROUPS: Record<string, ComparableGroup> = {
-  maison: "maison",
-  loft: "appartement",
-  immeuble: "commercial",
-};
+export type ComparableGroup = "appartement" | "maison" | "prestige" | "commercial" | "projet" | "parking" | "terrain";
 
 /** Groupe de comparaison d'un type de bien (vente ou estimation), ou null si inconnu. */
 export function comparableGroup(type: string | null | undefined): ComparableGroup | null {
@@ -28,8 +21,7 @@ export function comparableGroup(type: string | null | undefined): ComparableGrou
   const family = familyOf(t);
   if (family === "appartement") return "appartement";
   if (family === "maison" || family === "villa") return "maison";
-  if (family) return family;
-  return LEGACY_SALE_GROUPS[t] ?? null;
+  return family;
 }
 
 export function isResidentialGroup(g: ComparableGroup | null): boolean {

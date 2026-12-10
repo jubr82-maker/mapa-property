@@ -11,7 +11,8 @@
 // designent jamais le Luxembourg ; "Luxembourg" seul designe le pays.
 import { allKeys, keyOf, lookupExact, lookupPostal, type Place } from "./places";
 import { ZONES, ZONE_KEYS, type ZoneKey } from "./zones";
-import { expandType } from "@/lib/taxonomy/property-types";
+import { PROPERTY_TYPE_SLUGS, expandType } from "@/lib/taxonomy/property-types";
+import { propertyTypeSearchPhrases } from "@/lib/taxonomy/property-type-labels";
 
 export type Amenity = "jardin" | "terrasse" | "garage" | "ascenseur" | "piscine";
 export const AMENITIES: readonly Amenity[] = ["jardin", "terrasse", "garage", "ascenseur", "piscine"];
@@ -67,36 +68,30 @@ export function normText(s: string): string {
 }
 
 // ---------------------------------------------------------------- types
-// Mots (normalises) vers types de la taxonomie (lib/taxonomy/property-types.ts,
-// familles de lib/listing/families.ts). Le plus long d'abord.
-const TYPE_WORDS: [string, string[]][] = [
-  ["immeuble de rapport", ["immeuble-de-rapport"]],
-  ["maison de maitre", ["maison-de-maitre"]],
-  ["maison jumelee", ["maison-jumelee"]],
-  ["maison mitoyenne", ["maison-mitoyenne"]],
-  ["maison individuelle", ["maison-individuelle"]],
-  ["terrain a batir", ["terrain"]],
-  ["local commercial", ["local-commercial", "commerce", "surface-commerciale", "fonds-de-commerce"]],
-  ["fonds de commerce", ["fonds-de-commerce"]],
-  ["semi detached house", ["maison-jumelee"]],
-  ["detached house", ["maison-individuelle"]],
-  ["terraced house", ["maison-mitoyenne"]],
-  ["office space", ["bureau"]],
-  ["building plot", ["terrain"]],
-  ["appartements", ["appartement"]], ["appartement", ["appartement"]], ["apparts", ["appartement"]], ["appart", ["appartement"]], ["appt", ["appartement"]],
-  ["apartments", ["appartement"]], ["apartment", ["appartement"]], ["flats", ["appartement"]], ["flat", ["appartement"]],
-  ["wohnungen", ["appartement"]], ["wohnung", ["appartement"]], ["etagenwohnung", ["appartement"]], ["eigentumswohnung", ["appartement"]],
-  ["studios", ["studio"]], ["studio", ["studio"]], ["penthouses", ["penthouse"]], ["penthouse", ["penthouse"]],
-  ["duplex", ["duplex"]], ["triplex", ["triplex"]], ["loft", ["loft"]], ["lofts", ["loft"]],
-  ["maisons", ["maison"]], ["maison", ["maison"]], ["houses", ["maison"]], ["house", ["maison"]], ["haus", ["maison"]], ["hauser", ["maison"]], ["einfamilienhaus", ["maison-individuelle"]], ["reihenhaus", ["maison-mitoyenne"]], ["doppelhaushalfte", ["maison-jumelee"]],
-  ["villas", ["villa"]], ["villa", ["villa"]], ["chateau", ["chateau"]], ["castle", ["chateau"]], ["schloss", ["chateau"]],
-  ["terrains", ["terrain"]], ["terrain", ["terrain"]], ["grundstuck", ["terrain"]], ["grundstueck", ["terrain"]], ["bauland", ["terrain"]], ["plot", ["terrain"]], ["land", ["terrain"]],
-  ["bureaux", ["bureau"]], ["bureau", ["bureau"]], ["offices", ["bureau"]], ["office", ["bureau"]], ["buro", ["bureau"]], ["bueros", ["bureau"]], ["buero", ["bureau"]],
-  ["commerces", ["commerce", "local-commercial"]], ["commerce", ["commerce", "local-commercial"]], ["shop", ["commerce", "local-commercial"]], ["retail", ["commerce", "local-commercial"]], ["geschaft", ["commerce", "local-commercial"]], ["laden", ["commerce", "local-commercial"]], ["gewerbe", ["local-professionnel"]],
-  ["entrepot", ["entrepot"]], ["warehouse", ["entrepot"]], ["lager", ["entrepot"]],
-  ["immeubles", ["immeuble"]], ["immeuble", ["immeuble"]], ["building", ["immeuble"]], ["mehrfamilienhaus", ["immeuble"]], ["gebaude", ["immeuble"]],
-  ["parking", ["parking"]], ["stellplatz", ["parking"]], ["garage", ["garage"]], ["box", ["box"]],
-];
+// Mots (normalises) vers types de la taxonomie, calcules depuis la source
+// unique (lib/taxonomy/property-types.ts) : libelles fr, en, de des messages
+// (property_types.type) puis synonymes declares a chaque type. Un meme mot
+// peut designer plusieurs types (union). Le plus long d'abord.
+type TypeWord = { word: string; types: string[]; re: RegExp };
+let typeWordsCache: TypeWord[] | null = null;
+function typeWords(): TypeWord[] {
+  if (typeWordsCache) return typeWordsCache;
+  const map = new Map<string, string[]>();
+  const add = (raw: string, slug: string) => {
+    const k = normText(raw);
+    if (!k) return;
+    const list = map.get(k) ?? [];
+    if (!list.includes(slug)) list.push(slug);
+    map.set(k, list);
+  };
+  const all = propertyTypeSearchPhrases();
+  for (const t of all) for (const l of t.labels) add(l, t.slug);
+  for (const t of all) for (const w of t.terms) add(w, t.slug);
+  typeWordsCache = [...map.entries()]
+    .sort((x, y) => y[0].length - x[0].length)
+    .map(([word, types]) => ({ word, types, re: phrase([word]) }));
+  return typeWordsCache;
+}
 
 // ---------------------------------------------------------------- autres mots
 const RENT_WORDS = ["a louer", "louer", "location", "locations", "loue", "louez", "to rent", "for rent", "to let", "rent", "rental", "renting", "mieten", "miete", "zu vermieten", "vermietung", "zur miete"];
@@ -234,8 +229,35 @@ function editDistance(a: string, b: string, max: number): number {
   return d[a.length][b.length];
 }
 
-const VOCAB = new Set([
-  ...TYPE_WORDS.flatMap(([w]) => w.split(" ")),
+// Mots d'une autre categorie (prix, equipements, transaction, proximite,
+// zones) : un type dont le libelle en contient un ("Propriete de prestige",
+// "Appartement-terrasse", "Rental building") est lu avant eux.
+const OTHER_WORDS = [
+  ...LUXURY_WORDS,
+  ...AMENITY_WORDS.map(([w]) => w),
+  ...RENT_WORDS,
+  ...SALE_WORDS,
+  ...NEAR_WORDS,
+  ...ZONE_KEYS.flatMap((z) => [...ZONES[z].words]),
+];
+let earlyCache: TypeWord[] | null = null;
+function earlyTypeWords(): TypeWord[] {
+  if (!earlyCache) {
+    const other = phrase(OTHER_WORDS);
+    earlyCache = typeWords().filter((t) => {
+      other.lastIndex = 0;
+      return other.test(` ${t.word} `);
+    });
+  }
+  return earlyCache;
+}
+
+let vocabCache: Set<string> | null = null;
+function vocab(): Set<string> {
+  return (vocabCache ??= new Set([...typeWords().flatMap((t) => t.word.split(" ")), ...VOCAB_BASE]));
+}
+
+const VOCAB_BASE = new Set([
   ...RENT_WORDS.flatMap((w) => w.split(" ")),
   ...SALE_WORDS.flatMap((w) => w.split(" ")),
   ...AMENITY_WORDS.flatMap(([w]) => w.split(" ")),
@@ -272,6 +294,10 @@ export function parseQuery(input: string, extraPlaces?: Map<string, Place[]>): P
   consume(w, phrase(OFFMARKET_WORDS), () => {
     out.offmarket = true;
   });
+  const addTypes = (types: readonly string[]) => {
+    for (const t of types) if (!out.types.includes(t)) out.types.push(t);
+  };
+  for (const tw of earlyTypeWords()) consume(w, new RegExp(tw.re.source, "g"), () => addTypes(tw.types));
   parseNumbers(w);
   consume(w, phrase(LUXURY_WORDS), () => {
     out.luxury = true;
@@ -304,7 +330,13 @@ export function parseQuery(input: string, extraPlaces?: Map<string, Place[]>): P
 
   // Equipements ("avec garage", "with garden", "mit Garten") : avant les
   // types ; "garage" seul, sans autre type, reste un type (plus bas).
-  const hasOtherType = TYPE_WORDS.some(([word, types]) => !types.includes("garage") && phrase([word]).test(w.text));
+  const hasOtherType =
+    out.types.some((t) => t !== "garage") ||
+    typeWords().some((tw) => {
+      if (tw.types.includes("garage")) return false;
+      tw.re.lastIndex = 0;
+      return tw.re.test(w.text);
+    });
   consume(w, /(?<![a-z])(?:avec|with|mit|et|and|und)\s+(?:un |une |a |an |einem |einer |einen )?(garage|parking)(?![a-z])/g, () => {
     if (!out.amenities.includes("garage")) out.amenities.push("garage");
   });
@@ -320,11 +352,7 @@ export function parseQuery(input: string, extraPlaces?: Map<string, Place[]>): P
   }
 
   // Types (le plus long d'abord).
-  for (const [word, types] of TYPE_WORDS) {
-    consume(w, phrase([word]), () => {
-      for (const t of types) if (!out.types.includes(t)) out.types.push(t);
-    });
-  }
+  for (const tw of typeWords()) consume(w, new RegExp(tw.re.source, "g"), () => addTypes(tw.types));
 
   // Lieux : n-grammes exacts (5 mots au plus), puis tolerance aux fautes.
   const tokens = w.text.split(/[^a-z0-9']+/).map((t) => t.replace(/^[a-z]'/, "")).filter(Boolean);
@@ -334,7 +362,7 @@ export function parseQuery(input: string, extraPlaces?: Map<string, Place[]>): P
     for (let n = Math.min(5, tokens.length - i); n >= 1; n--) {
       const span = tokens.slice(i, i + n);
       if (n === 1 && (span[0].length < 3 || /^\d+$/.test(span[0]))) continue;
-      if (n === 1 && (STOP.has(span[0]) || VOCAB.has(span[0])) && !writtenAsName(raw, span[0])) continue;
+      if (n === 1 && (STOP.has(span[0]) || vocab().has(span[0])) && !writtenAsName(raw, span[0])) continue;
       const k = keyOf(span.join(" "));
       const noSur = keyOf(span.filter((t) => t !== "sur" && t !== "s").join(" "));
       const hits = lookupExact(k, extraPlaces).length ? lookupExact(k, extraPlaces) : lookupExact(noSur, extraPlaces);
@@ -348,7 +376,7 @@ export function parseQuery(input: string, extraPlaces?: Map<string, Place[]>): P
   const keys = allKeys(extraPlaces);
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
-    if (used[i] || t.length < 5 || STOP.has(t) || VOCAB.has(t) || /\d/.test(t)) continue;
+    if (used[i] || t.length < 5 || STOP.has(t) || vocab().has(t) || /\d/.test(t)) continue;
     const max = t.length >= 8 ? 2 : 1;
     let best: { key: string; d: number } | null = null;
     for (const k of keys) {
@@ -383,4 +411,4 @@ export function expandedTypes(types: readonly string[]): string[] {
 }
 
 /** Valeurs connues (verification des reponses de Claude, jamais inventees). */
-export const KNOWN_TYPES = new Set(TYPE_WORDS.flatMap(([, t]) => t));
+export const KNOWN_TYPES: ReadonlySet<string> = new Set(PROPERTY_TYPE_SLUGS);

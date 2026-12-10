@@ -1,6 +1,6 @@
 // Adresses lisibles des fiches de biens (oct. 2026), cote serveur : memes
 // mots que le site (messages listing_model.vocab, listing_model.seo et
-// search.type_subtype), lus une fois depuis les fichiers de messages.
+// property_types.type), lus une fois depuis les fichiers de messages.
 import "server-only";
 import { photoAlt, typeName } from "@/lib/listing/listing-seo";
 import { seoContext } from "@/lib/listing/property-paths-core";

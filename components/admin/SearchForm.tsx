@@ -13,7 +13,8 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { LISTING_FAMILIES, LISTING_TYPES } from "@/lib/listing/families";
+import { LISTING_FAMILIES } from "@/lib/listing/families";
+import { PROPERTY_TYPES } from "@/lib/taxonomy/property-types";
 import { LISTING_LANGS, type ListingLang } from "@/lib/listing/listing-data";
 import { checkFields, describeIssues } from "@/lib/listing/writing-check";
 import { autoFixHtml, autoFixText, isContentCode } from "@/lib/listing/writing-autofix";
@@ -69,6 +70,7 @@ const NEXT_STATUS: Record<SearchStatus, SearchStatus[]> = {
 export function SearchForm({ initial, models, mandateLabel }: { initial: SearchFormInitial; models: Models; mandateLabel: string | null }) {
   const t = useTranslations("admin_searches");
   const tp = useTranslations("admin_properties");
+  const tpt = useTranslations("property_types");
   const tl = useTranslations("admin_listing");
   const router = useRouter();
   const [s, setS] = useState(initial);
@@ -281,9 +283,9 @@ export function SearchForm({ initial, models, mandateLabel }: { initial: SearchF
             {LISTING_FAMILIES.map((f) => (
               <optgroup key={f} label={tp(`family_${f}`)}>
                 <option value={f}>{t("type_any", { family: tp(`family_${f}`) })}</option>
-                {LISTING_TYPES.filter((x) => x.family === f && x.slug !== f).map((x) => (
+                {PROPERTY_TYPES.filter((x) => x.family === f && x.slug !== f).map((x) => (
                   <option key={x.slug} value={x.slug}>
-                    {tp(`ptype_${x.slug}`)}
+                    {tpt(`type.${x.slug}`)}
                   </option>
                 ))}
               </optgroup>

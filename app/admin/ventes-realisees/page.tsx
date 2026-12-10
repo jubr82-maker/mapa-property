@@ -18,8 +18,6 @@
 // agent (part de l'agent selon ses reglages, supabase/sql/33, repli sur
 // les reglages par defaut), filtre de periode (lib/admin/sales-summary.ts).
 
-import { LISTING_TYPES } from "@/lib/listing/families";
-import { LEGACY_SALE_TYPES } from "@/lib/admin/sale-fields";
 import { AdminFilterPanel } from "@/components/admin/AdminFilterPanel";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin/require-admin";
@@ -29,13 +27,13 @@ import { DeleteSaleButton } from "./DeleteSaleButton";
 import { ComparableControl } from "./ComparableControl";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { getTranslations } from "next-intl/server";
+import { isPropertyType } from "@/lib/taxonomy/property-types";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 import { commissionAmounts, storedCommission } from "@/lib/admin/sale-commission";
 import { DEFAULT_AGENT, DEFAULT_AGENT_SHARE_PCT, loadSalesAgents, saleAgentKey } from "@/lib/admin/remuneration-reglages";
 import { commissionTotals, isUpcomingSale, luxembourgToday, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
 
-// Types : liste fermee des fiches de biens (libelles admin_properties.ptype_*),
-// anciennes valeurs des ventes (maison, immeuble) avec leur libelle propre.
+// Types : liste unique des types de biens (libelles property_types.type.*).
 // Agents : ceux des reglages, limites aux valeurs que la base accepte
 // aujourd'hui (Julien Brebion seul, oct. 2026). Une vente encore
 // enregistree sous une ancienne valeur est affichee au nom de Julien
@@ -117,9 +115,8 @@ export default async function AdminVentesRealiseesPage({
   // Garde serveur (etape 1) : admin de la liste en double authentification.
   const { supabase } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_sales" });
-  const tp = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
-  const typeLabel = (v: string) =>
-    LISTING_TYPES.some((x) => x.slug === v) ? tp(`ptype_${v}`) : (LEGACY_SALE_TYPES as readonly string[]).includes(v) ? t(`propertyType.${v}`) : v;
+  const tp = await getTranslations({ locale: ADMIN_LOCALE, namespace: "property_types" });
+  const typeLabel = (v: string) => (isPropertyType(v) ? tp(`type.${v}`) : v);
 
   // Agents proposes : liste fermee des reglages (repli : Julien, 80 %).
   const { agents: savedAgents, source: agentsSource } = await loadSalesAgents(supabase);
