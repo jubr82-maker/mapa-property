@@ -21,6 +21,7 @@ export default async function AdminSettingsPage() {
   // Garde serveur (etape 1) : admin de la liste en double authentification.
   const { user } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_settings" });
+  const tc = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_contacts" });
 
   return (
     <div className="space-y-8">
@@ -43,6 +44,15 @@ export default async function AdminSettingsPage() {
           className="mt-4 inline-block rounded-full border border-[#3D4F63]/30 px-5 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e]"
         >
           {t("listing_templates_open")}
+        </Link>
+      </section>
+
+      {/* Chantier 2B : reprise des demandes existantes dans les contacts du CRM. */}
+      <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6" data-settings-reprise-contacts>
+        <h2 className="font-display text-xl font-bold text-[#3D4F63]">{tc("reglages_reprise_titre")}</h2>
+        <p className="mt-2 text-sm text-[#3D4F63]/70">{tc("reglages_reprise_aide")}</p>
+        <Link href="/admin/contacts/reprise" className="k-btn mt-4">
+          {tc("reprise_titre")}
         </Link>
       </section>
 

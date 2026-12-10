@@ -1,0 +1,216 @@
+// Chantier 2B (dec. 2026) : fiche contact (maquette 1). Vue sans acces a la
+// base : la page a deja journalise l'ouverture et dechiffre la fiche.
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { dateCourte, montant, versSaisieLocale } from "@/lib/crm/contacts-outils";
+import { ActionFaite, DefaireFusion, FormAction, FormEchange, Proposer } from "./FicheActions";
+import { lib, morceauxRecherche, nomAffiche, quand, type Recherche } from "./format";
+
+export type FicheProps = {
+  contact: Recherche & {
+    reference: string;
+    nom: string | null;
+    prenom: string | null;
+    type_contact: string;
+    langue: string;
+    roles: string[];
+    telephone: string | null;
+    email: string | null;
+    adresse: string | null;
+    options_bien: string[];
+    prochaine_action: string | null;
+    prochaine_action_le: string | null;
+    consentement_offres: boolean | null;
+    consentement_le: string | null;
+    source: string | null;
+    reference_externe: string | null;
+    origine_table: string | null;
+    charge_par: string | null;
+  };
+  historique: { id: string; le: string; type_echange: string; texte: string | null }[];
+  biens: { reference: string | null; titre: string | null; commune: string | null; prix: number | null; chambres: number | null; score: number; au_dessus_pct: number | null }[];
+  doublons: { reference: string; motifs: string[] }[];
+  conformite: { kyc: "verifie" | "en_cours" | "refuse" | "aucun"; piece_fichiers: number; fin_conservation: string | null };
+  fusions: { id: string; absorbe_reference: string | null; annulable_jusqu: string }[];
+  typesEchange: string[];
+  maintenantIso: string;
+  sql50: boolean;
+  cle: boolean;
+  illisible: boolean;
+};
+
+const CLASSE_KYC = { verifie: "k-vert-texte", en_cours: "", refuse: "k-orange-texte", aucun: "" } as const;
+
+export function FicheView({ contact: c, historique, biens, doublons, conformite, fusions, typesEchange, maintenantIso, sql50, cle, illisible }: FicheProps) {
+  const t = useTranslations("admin_contacts");
+  const tl = useTranslations("admin_listes");
+  const nom = nomAffiche(t, c);
+  const recherche = morceauxRecherche(t, tl, c);
+  const tel = c.telephone ? c.telephone.replace(/[^\d+]/g, "") : "";
+  const motifs = [...new Set(doublons.flatMap((d) => d.motifs))].map((m) => lib(tl, "motifs_doublon", m).toLowerCase());
+  const mailBien = (b: FicheProps["biens"][number]) =>
+    c.email && b.reference
+      ? `mailto:${c.email}?subject=${encodeURIComponent(t("mail_bien_sujet", { ref: b.reference }))}&body=${encodeURIComponent(t("mail_bien_corps", { titre: b.titre ?? b.reference, ref: b.reference }))}`
+      : null;
+
+  return (
+    <div className="k-page">
+      <p className="k-lbl">
+        <Link href="/admin/contacts" className="k-a-plain">{t("titre")}</Link> / {t("fil_fiche")}
+      </p>
+
+      {!sql50 ? <p className="k-band k-band-jaune">{t("etat_sql50")}</p> : null}
+      {!cle || illisible ? <p className="k-band k-band-orange">{t("etat_cle")}</p> : null}
+
+      <header className="k-head k-head-rule">
+        <div className="k-stack" style={{ gap: 14 }}>
+          <p className="k-lbl k-lbl-or">{t("ref", { ref: c.reference })}</p>
+          <h1 className="k-h1 kc-h1">{nom}</h1>
+          <div className="k-wrap">
+            {c.roles.map((r, i) => (
+              <span key={r} className={`k-chip ${i === 0 ? "k-chip-on" : ""}`}>{lib(tl, "roles_contact", r)}</span>
+            ))}
+            <span className="k-chip">{lib(tl, "types_contact", c.type_contact)}</span>
+            <span className="k-chip k-chip-line">{t("langue", { langue: lib(tl, "langues", c.langue).toLowerCase() })}</span>
+          </div>
+        </div>
+        <div className="k-wrap-lg">
+          {tel ? <a className="k-btn" style={{ fontWeight: 500 }} href={`tel:${tel}`}>{t("appeler")}</a> : <span className="k-btn" aria-disabled="true">{t("appeler")}</span>}
+          {c.email ? <a className="k-btn k-btn-ecrire" style={{ fontWeight: 500 }} href={`mailto:${c.email}`}>{t("ecrire")}</a> : <span className="k-btn k-btn-ecrire" aria-disabled="true">{t("ecrire")}</span>}
+          <a className="k-btn k-btn-ghost" href="#prochaine-action">{t("ajouter_action")}</a>
+          <Link className="k-btn k-btn-ghost" href={`/admin/contacts/${c.reference}/modifier`}>{t("modifier")}</Link>
+        </div>
+      </header>
+
+      <div className="k-cols">
+        <div className="k-main" style={{ gap: 44 }}>
+          <section className="k-stack" style={{ gap: 16 }}>
+            <h2 className="k-h2">{t("coordonnees")}</h2>
+            <div className="k-grid-fields">
+              <div>
+                <p className="k-lbl" style={{ marginBottom: 6 }}>{t("champ_telephone")}</p>
+                <p className="kc-champ-valeur">{c.telephone ? <a href={`tel:${tel}`}>{c.telephone}</a> : t("non_renseigne")}</p>
+              </div>
+              <div>
+                <p className="k-lbl" style={{ marginBottom: 6 }}>{t("champ_email")}</p>
+                <p className="kc-champ-valeur">{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : t("non_renseigne")}</p>
+              </div>
+              <div>
+                <p className="k-lbl" style={{ marginBottom: 6 }}>{t("champ_adresse")}</p>
+                <p className="kc-champ-valeur">{c.adresse ?? t("non_renseigne")}</p>
+              </div>
+            </div>
+            <p className="k-note">{t("en_clair", { ref: c.reference })}</p>
+          </section>
+
+          <section className="k-stack" style={{ gap: 16 }}>
+            <div className="k-head" style={{ alignItems: "baseline" }}>
+              <h2 className="k-h2">{t("sa_recherche")}</h2>
+              <Link href={`/admin/contacts/${c.reference}/modifier`} className="k-a" style={{ fontSize: 14 }}>{t("modifier_criteres")}</Link>
+            </div>
+            {recherche.length ? (
+              <div className="k-wrap">
+                {recherche.map((m, i) => <span key={`${m}-${i}`} className="k-chip">{m}</span>)}
+              </div>
+            ) : (
+              <p className="k-note">{t("recherche_vide")}</p>
+            )}
+          </section>
+
+          <section className="k-section">
+            <h2 className="k-h2" style={{ marginBottom: 12 }}>{t("biens_correspondants")}</h2>
+            {biens.length === 0 ? <p className="kc-vide" style={{ paddingLeft: 0 }}>{recherche.length ? t("biens_aucun") : t("biens_sans_criteres")}</p> : null}
+            {biens.map((b) => (
+              <div key={b.reference ?? b.titre ?? b.score} className="kc-match">
+                <span className="kc-score">{t("score", { n: b.score })}</span>
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ margin: 0, fontSize: 16, fontWeight: 600, overflowWrap: "anywhere" }}>
+                    {b.titre ?? t("bien_sans_titre")} {b.reference ? <span className="k-ref" style={{ fontWeight: 400 }}>{b.reference}</span> : null}
+                  </p>
+                  <p className="k-sub" style={{ margin: "4px 0 0" }}>
+                    {[
+                      b.prix !== null ? t("prix", { prix: montant(b.prix) }) : "",
+                      b.commune ?? "",
+                      b.chambres !== null ? t("chambres", { n: b.chambres }) : "",
+                      b.au_dessus_pct ? t("au_dessus_budget", { n: b.au_dessus_pct }) : "",
+                    ].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
+                {b.reference ? <Proposer reference={c.reference} bien={b.reference} mailto={mailBien(b)} /> : <span />}
+              </div>
+            ))}
+          </section>
+
+          <section className="k-section">
+            <h2 className="k-h2" style={{ marginBottom: 12 }}>{t("historique")}</h2>
+            {historique.length === 0 ? <p className="kc-vide" style={{ paddingLeft: 0 }}>{t("historique_vide")}</p> : null}
+            {historique.map((h) => (
+              <div key={h.id} className="kc-hist">
+                <span className="k-lbl" style={{ paddingTop: 3 }}>{dateCourte(h.le)}</span>
+                <p>
+                  <strong style={{ fontWeight: 600 }}>{lib(tl, "types_echange", h.type_echange)}</strong>
+                  {h.texte ? ` · ${h.texte}` : ""}
+                </p>
+              </div>
+            ))}
+            {sql50 && cle ? <FormEchange reference={c.reference} types={typesEchange.map((code) => ({ code, libelle: lib(tl, "types_echange", code) }))} /> : null}
+          </section>
+        </div>
+
+        <aside className="k-side" style={{ gap: 36 }}>
+          {c.prochaine_action ? (
+            <section id="prochaine-action" className="k-card k-card-orange kc-card-orange">
+              <p className="k-lbl"><span className="k-pulse" aria-hidden="true" />{t("prochaine_action")}</p>
+              <p className="k-card-title">{c.prochaine_action}</p>
+              {c.prochaine_action_le ? <p className="kc-quand">{quand(t, c.prochaine_action_le, maintenantIso)}</p> : null}
+              <ActionFaite reference={c.reference} texte={c.prochaine_action} leLocal={versSaisieLocale(c.prochaine_action_le)} />
+            </section>
+          ) : (
+            <section id="prochaine-action" className="k-card kc-card-neutre">
+              <p className="k-lbl">{t("prochaine_action")}</p>
+              <p className="k-note">{t("action_aucune_fiche")}</p>
+              {sql50 && cle ? <FormAction reference={c.reference} /> : null}
+            </section>
+          )}
+
+          {doublons.length ? (
+            <section className="k-card k-card-jaune">
+              <p className="k-lbl"><span className="k-pulse" aria-hidden="true" />{t("doublon_possible")}</p>
+              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.45, fontWeight: 600 }}>{t("doublon_texte", { n: doublons.length, motifs: motifs.join(", ") })}</p>
+              <Link href={`/admin/contacts/doublons?a=${c.reference}&b=${doublons[0].reference}`} className="kc-lien-noir">{t("comparer_fusionner")}</Link>
+            </section>
+          ) : null}
+
+          <section className="k-stack">
+            <h2 className="k-h2">{t("conformite")}</h2>
+            <div className="k-kv"><span>{t("kyc_identite")}</span><strong className={CLASSE_KYC[conformite.kyc]}>{t(`kyc.${conformite.kyc}`)}</strong></div>
+            <div className="k-kv"><span>{t("piece_identite")}</span><span>{conformite.piece_fichiers ? t("piece_chiffree", { n: conformite.piece_fichiers }) : t("piece_absente")}</span></div>
+            <div className="k-kv">
+              <span>{t("consentement_emails")}</span>
+              <span>
+                {c.consentement_offres === true
+                  ? c.consentement_le ? t("consentement_oui_depuis", { date: dateCourte(c.consentement_le) }) : t("oui")
+                  : c.consentement_offres === false ? t("non") : t("consentement_inconnu")}
+              </span>
+            </div>
+            <div className="k-kv"><span>{t("conservation")}</span><span>{conformite.fin_conservation ? dateCourte(conformite.fin_conservation) : t("conservation_inconnue")}</span></div>
+          </section>
+
+          <section className="k-stack">
+            <h2 className="k-h2">{t("origine")}</h2>
+            <div className="k-kv"><span>{t("champ_source")}</span><span>{c.source ? lib(tl, "sources_contact", c.source) : t("non_renseigne")}</span></div>
+            {c.reference_externe ? <div className="k-kv"><span>{t("champ_reference_externe")}</span><span className="k-ref" style={{ fontSize: 14 }}>{c.reference_externe}</span></div> : null}
+            {c.origine_table ? <div className="k-kv"><span>{t("origine_reprise")}</span><span>{lib(tl, "origines_reprise", c.origine_table)}</span></div> : null}
+            <div className="k-kv"><span>{t("champ_charge_par")}</span><span>{c.charge_par ?? t("non_renseigne")}</span></div>
+            {fusions.map((f) => (
+              <div key={f.id} className="k-stack" style={{ gap: 8, paddingTop: 8, borderTop: "1px solid var(--k-filet)" }}>
+                <p className="k-note">{t("fusion_annulable", { ref: f.absorbe_reference ?? "", date: dateCourte(f.annulable_jusqu) })}</p>
+                <DefaireFusion fusionId={f.id} />
+              </div>
+            ))}
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}

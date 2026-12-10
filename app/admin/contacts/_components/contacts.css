@@ -1,0 +1,124 @@
+/* Chantier 2B (dec. 2026) : ecrans des contacts (maquettes 1, 2 et 3).
+   Complete la boite a outils k- de app/admin/admin-theme.css. Toujours
+   limite a body[data-admin], couleurs par variables --k-* seulement. */
+
+/* Liste (maquette 2) : lignes en grille, 5 colonnes sur ordinateur */
+body[data-admin] .kc-grille {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.3fr) 130px minmax(220px, 1.6fr) minmax(180px, 1.2fr) 150px;
+  gap: 20px;
+}
+body[data-admin] .kc-th { padding: 0 16px 10px; }
+body[data-admin] .kc-lr {
+  align-items: center;
+  min-height: 104px;
+  padding: 0 16px;
+  border-top: 1px solid var(--k-filet);
+  color: var(--k-encre);
+  text-decoration: none;
+}
+body[data-admin] .kc-lr:hover { background: rgba(17, 17, 17, 0.03); }
+body[data-admin] .kc-lr > span { min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .kc-c { display: flex; flex-direction: column; gap: 3px; padding: 12px 0; }
+body[data-admin] .kc-nom { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; }
+body[data-admin] .kc-ref { font-family: var(--font-mono), "JetBrains Mono", monospace; font-size: 11px; color: var(--k-lien); }
+body[data-admin] .kc-petit { font-size: 13px; color: var(--k-encre-2); overflow-wrap: anywhere; }
+body[data-admin] .kc-cell { font-size: 14px; }
+body[data-admin] .kc-cell-2 { font-size: 14px; color: var(--k-encre-2); }
+body[data-admin] .kc-retard { justify-self: start; padding: 6px 12px; border-radius: 999px; background: var(--k-orange); color: var(--k-encre); font-weight: 700; }
+body[data-admin] .kc-date { font-family: var(--font-mono), "JetBrains Mono", monospace; font-size: 12px; color: var(--k-encre-3); }
+body[data-admin] .kc-vide { padding: 24px 16px; border-top: 1px solid var(--k-filet); font-size: 15px; color: var(--k-encre-2); }
+
+/* Fiche (maquette 1) */
+body[data-admin] .kc-h1 { font-size: 64px; }
+body[data-admin] .kc-champ-valeur { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+body[data-admin] .kc-champ-valeur a { color: var(--k-encre); text-decoration: none; }
+body[data-admin] .kc-match {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--k-filet);
+}
+body[data-admin] .kc-score {
+  font-family: var(--font-display), "Big Shoulders", sans-serif;
+  font-weight: 800;
+  font-size: 30px;
+  color: var(--k-lien);
+  white-space: nowrap;
+}
+body[data-admin] .kc-hist {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--k-filet);
+}
+body[data-admin] .kc-hist p { margin: 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+body[data-admin] .kc-quand { margin: 0; font-size: 16px; font-weight: 700; }
+body[data-admin] .kc-card-neutre { background: var(--k-bande); }
+body[data-admin] .kc-lien-noir { font-size: 15px; font-weight: 700; color: var(--k-encre); }
+body[data-admin] .kc-btn-plat { align-self: flex-start; }
+body[data-admin] .kc-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+body[data-admin] .kc-card-orange .k-input, body[data-admin] .kc-card-orange .k-ta { background: var(--k-blanc); }
+
+/* Doublons (maquette 3) */
+body[data-admin] .kc-cmp {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+body[data-admin] .kc-cmp-ligne { min-height: 64px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--k-filet); min-width: 0; }
+body[data-admin] .kc-cmp-titre { margin: 0; font-family: var(--font-display), "Big Shoulders", sans-serif; font-weight: 700; font-size: 26px; overflow-wrap: anywhere; }
+body[data-admin] .kc-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 15px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+body[data-admin] .kc-opt:has(> input:checked) { background: var(--k-puce); }
+body[data-admin] .kc-opt > input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--k-encre); }
+body[data-admin] .kc-motifs { margin: 0; font-size: 16px; line-height: 1.9; max-width: 820px; }
+body[data-admin] .kc-motifs > strong { background: var(--k-jaune); color: var(--k-encre); padding: 4px 12px; border-radius: 999px; margin-right: 8px; }
+body[data-admin] .kc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Telephone */
+@media (max-width: 760px) {
+  body[data-admin] .kc-h1 { font-size: 40px; line-height: 1; }
+  body[data-admin] .kc-lr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "c r" "s s" "n l";
+    gap: 8px 12px;
+    min-height: 0;
+    padding: 14px 4px;
+  }
+  body[data-admin] .kc-lr > span:nth-child(1) { grid-area: c; padding: 0; }
+  body[data-admin] .kc-lr > span:nth-child(2) { grid-area: r; align-self: start; }
+  body[data-admin] .kc-lr > span:nth-child(3) { grid-area: s; }
+  body[data-admin] .kc-lr > span:nth-child(4) { grid-area: n; }
+  body[data-admin] .kc-lr > span:nth-child(5) { grid-area: l; align-self: center; }
+  body[data-admin] .kc-cmp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; }
+  body[data-admin] .kc-cmp-tete > span:first-child { display: none; }
+  body[data-admin] .kc-cmp-ligne { padding: 12px 0; }
+  body[data-admin] .kc-cmp-ligne > .k-lbl { grid-column: 1 / -1; }
+  body[data-admin] .kc-opt { padding: 10px 12px; font-size: 14px; min-height: 48px; }
+  body[data-admin] .kc-match { grid-template-columns: 56px minmax(0, 1fr); gap: 8px 14px; }
+  body[data-admin] .kc-match > :last-child { grid-column: 2; }
+  body[data-admin] .kc-hist { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+
+/* Largeurs minimales des tableaux : seulement sur grand ecran (le telephone
+   garde sa mise en page en blocs, sans defilement horizontal impose). */
+@media (min-width: 761px) {
+  body[data-admin] .kc-tw-liste { min-width: 860px; }
+  body[data-admin] .kc-tw-cmp { min-width: 820px; }
+}
+body[data-admin] .kc-code { width: 10rem; max-width: 100%; }
