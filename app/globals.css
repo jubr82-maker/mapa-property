@@ -173,11 +173,13 @@ body {
   --badge-discover:     #1F221A;
 }
 
-/* Finitions (dec. 2026) : point de rupture du menu complet du haut
-   (components/layout/Header.tsx, calcul dans le commentaire). En dessous
-   de 1680 px, le menu burger. */
+/* Lancement (10 dec. 2026) : points de rupture du menu complet du haut
+   (components/layout/Header.tsx, calcul dans le commentaire). menu =
+   1366 px (en dessous, le menu burger) ; grandmenu = 1600 px (libelles
+   et logo a leur grande taille). */
 @theme {
-  --breakpoint-menu: 105rem;
+  --breakpoint-menu: 85.375rem;
+  --breakpoint-grandmenu: 100rem;
 }
 
 /* Expose les variables comme tokens Tailwind */

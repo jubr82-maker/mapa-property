@@ -1,5 +1,7 @@
 // Confort visuel (dec. 2026) : controle de chaque page en navigateur
-// invisible (headless) a 1440, 1280, 1024, 768 et 390 px. Regles dans
+// invisible (headless) a 1600, 1440, 1366, 1280, 1024, 768, 390, 360 et
+// 320 px (1366 et 1600 : paliers du menu du haut ; 360 et 320 : petits
+// telephones, formulaires). Regles dans
 // scripts/controle-visuel/regles.mjs.
 // Rapport : docs/confort-visuel/rapport.md (reunit les derniers resultats de
 // chaque mode ; detail par mode dans rapport-<mode>.md et .json).
@@ -37,12 +39,12 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
-import { detecterProblemes } from "./regles.mjs";
+import { coupureMotComposeExcusee, detecterProblemes } from "./regles.mjs";
 
 const RACINE = process.cwd();
 const BASE = (process.env.CONTROLE_BASE ?? "http://localhost:3100").replace(/\/$/, "");
 const SORTIE = path.join(RACINE, "docs/confort-visuel");
-const LARGEURS = (process.env.CONTROLE_LARGEURS ?? "1440,1280,1024,768,390").split(",").map(Number);
+const LARGEURS = (process.env.CONTROLE_LARGEURS ?? "1600,1440,1366,1280,1024,768,390,360,320").split(",").map(Number);
 const FILTRE = process.env.CONTROLE_FILTRE ?? "";
 const N_BIENS = Number(process.env.CONTROLE_BIENS ?? 4);
 const N_VILLES = Number(process.env.CONTROLE_VILLES ?? 4);
@@ -95,7 +97,7 @@ async function controler(navigateur, cibles) {
           continue;
         }
         await page.evaluate(() => document.fonts.ready);
-        const problemes = await page.evaluate(detecterProblemes);
+        const problemes = await page.evaluate(`(${detecterProblemes.toString()})(${coupureMotComposeExcusee.toString()})`);
         resultats.push({ cible, largeur, problemes });
         if (problemes.length && process.env.CONTROLE_CAPTURES === "1") {
           mkdirSync(path.join(SORTIE, "problemes"), { recursive: true });

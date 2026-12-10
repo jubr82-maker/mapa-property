@@ -11,7 +11,8 @@
 //                  plus d'une ligne (l'unite se retrouve seule) ;
 //  - titre       : titre de colonne (th) sur plus d'une ligne ;
 //  - mot coupe   : nom compose (Mondorf-les-Bains) coupe entre deux lignes ;
-//  - page large  : la page entiere defile en largeur.
+//  - page large  : la page entiere defile en largeur ;
+//  - menu        : menu du haut incomplet ou logo decentre (voir plus bas).
 //
 // Une zone peut etre exclue volontairement avec l'attribut
 // data-controle-visuel="ignorer" (par exemple un apercu de document).
@@ -27,7 +28,33 @@
 //    excuse : textes coupes en hauteur, ellipsis, nombres et noms coupes
 //    restent signales. Chaque usage est justifie par un commentaire dans
 //    le code.
-export function detecterProblemes() {
+//
+// Lancement (10 dec. 2026) :
+//  - mot coupe : un mot compose plus large que son cadre (long mot allemand
+//    venu de la base, sur un telephone) peut se couper, mais seulement a un
+//    trait d'union existant. La coupure n'est excusee que si la largeur du
+//    mot entier depasse vraiment la largeur utile de son cadre ET que
+//    chaque ligne coupee finit par un trait d'union
+//    (coupureMotComposeExcusee, testee dans scripts/test-regles-controle.mts) ;
+//  - menu : en tete du site (data-entete-site), menu complet visible a
+//    partir de 1366 px et logo centre a 2 px pres.
+
+/**
+ * Coupure d'un mot compose permise ? lignes : morceaux du mot ligne par
+ * ligne ; largeurMot : largeur du mot entier (somme des morceaux) ;
+ * largeurCadre : largeur utile du cadre (bloc parent, sans les marges
+ * interieures). Excusee seulement si le mot ne tient pas sur une ligne et
+ * que chaque coupure suit un trait d'union deja present dans le mot.
+ */
+export function coupureMotComposeExcusee(lignes, largeurMot, largeurCadre) {
+  if (lignes.length < 2) return true;
+  if (!(largeurMot > largeurCadre)) return false;
+  return lignes.every((l) => l.length > 0) && lignes.slice(0, -1).every((l) => l.endsWith("-"));
+}
+
+// excuse : coupureMotComposeExcusee, passee par controler.mjs (la fonction
+// est envoyee seule dans la page, sans le reste du module).
+export function detecterProblemes(excuse) {
   const problemes = [];
   const vus = new Set();
   const ignorer = (el) => !!el.closest('[data-controle-visuel="ignorer"], script, style, noscript, template, svg, [aria-hidden="true"], .sr-only');
@@ -229,7 +256,45 @@ export function detecterProblemes() {
     }
     COMPOSE.lastIndex = 0;
     for (let m = COMPOSE.exec(t); m; m = COMPOSE.exec(t)) {
-      if (lignesSousChaine(morceaux, m.index, m.index + m[0].length) > 1) ajouter("mot coupe", bloc, `« ${m[0]} » coupe`);
+      if (lignesSousChaine(morceaux, m.index, m.index + m[0].length) <= 1) continue;
+      // Morceaux du mot ligne par ligne (un rectangle par lettre).
+      const lignesMot = [];
+      for (let i = m.index; i < m.index + m[0].length; i++) {
+        const r = document.createRange();
+        const [n1, o1] = position(morceaux, i);
+        const [n2, o2] = position(morceaux, i + 1);
+        r.setStart(n1, Math.min(o1, n1.textContent.length));
+        r.setEnd(n2, Math.min(o2, n2.textContent.length));
+        const q = Array.from(r.getClientRects()).find((x) => x.width > 0) || r.getBoundingClientRect();
+        const ligne = lignesMot.find((x) => Math.min(x.bottom, q.bottom) - Math.max(x.top, q.top) > (q.bottom - q.top) / 2);
+        if (ligne) { ligne.texte += t[i]; ligne.gauche = Math.min(ligne.gauche, q.left); ligne.droite = Math.max(ligne.droite, q.right); }
+        else lignesMot.push({ texte: t[i], top: q.top, bottom: q.bottom, gauche: q.left, droite: q.right });
+      }
+      const largeurMot = lignesMot.reduce((a, x) => a + (x.droite - x.gauche), 0);
+      // Cadre : premier ancetre qui n'est pas en ligne (un mot entier en
+      // inline-block a pour cadre son bloc parent).
+      let cadre = bloc;
+      while (cadre && cadre !== document.body && getComputedStyle(cadre).display.startsWith("inline")) cadre = cadre.parentElement;
+      const sc = getComputedStyle(cadre);
+      const largeurCadre = cadre.clientWidth - parseFloat(sc.paddingLeft) - parseFloat(sc.paddingRight);
+      if (typeof excuse === "function" && excuse(lignesMot.map((x) => x.texte), largeurMot, largeurCadre)) continue;
+      ajouter("mot coupe", bloc, `« ${m[0]} » coupe`);
+    }
+  }
+
+  // 5. Menu du haut (site public) : complet a partir de 1366 px, logo centre.
+  const entete = document.querySelector("[data-entete-site]");
+  if (entete) {
+    const menu = entete.querySelector("[data-menu-complet]");
+    const largeurEcran = window.innerWidth;
+    if (largeurEcran >= 1366 && menu && getComputedStyle(menu).display === "none") ajouter("menu", entete, `burger au lieu du menu complet a ${largeurEcran} px`);
+    const visibleLogo = Array.from(entete.querySelectorAll("[data-logo-centre] img")).find((i) => visible(i));
+    const cadreEntete = entete.firstElementChild;
+    if (visibleLogo && cadreEntete) {
+      const r = visibleLogo.getBoundingClientRect();
+      const c = cadreEntete.getBoundingClientRect();
+      const ecart = (r.left + r.right) / 2 - (c.left + c.right) / 2;
+      if (Math.abs(ecart) > 2) ajouter("menu", entete, `logo decale de ${Math.round(ecart)} px`);
     }
   }
   return problemes;

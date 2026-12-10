@@ -65,27 +65,30 @@ export function Header() {
 
   return (
     <header
+      data-entete-site=""
       className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
         scrolled
           ? "border-b border-line bg-bg/95 backdrop-blur-md"
           : "border-b border-transparent bg-bg/85 backdrop-blur-sm"
       }`}
     >
-      {/* Finitions (dec. 2026) : le menu complet ne s'affiche qu'a partir
-          de 1680 px (variante « menu: », app/globals.css) ; en dessous, le
-          burger du telephone. Calcul en allemand, langue la plus longue
-          (Archivo 17 px, majuscules, interlettrage 0,05em) : gauche
-          KAUFEN VERKAUFEN MIETEN 386 px ; droite OFF-MARKET LEISTUNGEN
-          DIE AGENTUR 480 px + 8 + bloc langue et jour/nuit 113 = 601 px ;
-          centre logo 362 + marges 96 = 458 px ; 2 espaces de 32 px :
-          1 509 px de contenu, plus 80 px de marges = 1 589 px d'ecran.
-          Seuil 1680 px et largeur maxi 1680 px (contenu 1 600 px) : 91 px
-          de marge. Avant, a 1024, 1280 et 1440 px, le logo etait ecrase
-          ou debordait. Limite connue : les deux colonnes 1fr ne sont plus
-          egales quand un cote demande plus que la moitie ; a 1680 px le
-          logo est decale d'environ 62 px a gauche en allemand (31 en
-          anglais, 5 en francais). Logo exactement centre en allemand :
-          2 x 601 + 458 + 64 + 80 = 1 804 px. */}
+      {/* Lancement (10 dec. 2026, decision de Julien) : menu complet a
+          partir de 1366 px (variante « menu: », app/globals.css), burger en
+          dessous. Deux paliers, logo exactement centre dans les 3 langues :
+          - 1366 a 1599 px : libelles 15 px, interlettrage 0,02em, 6 px de
+            chaque cote, logo 64 px de haut (305 px de large), marges 16 ;
+          - a partir de 1600 px (« grandmenu: ») : libelles 17 px,
+            interlettrage 0,02em, 8 px de chaque cote, logo 76 px (362).
+          Calcul en allemand, langue la plus longue, avec les metriques
+          d'Archivo (fichiers de police du projet, graisse 500 = moyenne
+          des instances 400 et 600) : voir docs/lancement-20261210/calcul-menu.md (script scripts/mesure-menu.cjs).
+          Palier 1 : droite OFF-MARKET 113 + LEISTUNGEN 126 + DIE AGENTUR
+          132 = 371, + 8 + bloc langue et jour/nuit 101 = 479 ; les deux
+          colonnes 1fr valent donc 479 ; 2 x 479 + logo 305 + 16 + 2 x 12
+          + 2 x 16 = 1 336 px, sous 1 366 - 17 (barre de defilement
+          Windows) = 1 349. Palier 2 : 2 x 540 + 362 + 32 + 32 + 48 =
+          1 554 px, sous 1 600 - 17. 1 280 px impossible sans reduire le
+          logo a 48 px ou les libelles a 14 px (detail au bilan). */}
       {/* BUG T8 : header élargi 1400 -> 1600px (logo inchangé 56/96px,
           la nav respire et s'éloigne du centre). */}
       {/* POL2-4 : onglets + gaps doublés (POL3-4 : taille onglets
@@ -95,7 +98,7 @@ export function Header() {
           inchangé. (C) « cluster aligné à la largeur visuelle MAPA »
           structurellement impossible pour une nav 6 onglets ×1.5 —
           documenté docs/qa/POL2-4_ALIGNEMENT_NOTE.md. */}
-      <div className="mx-auto grid h-20 max-w-[1680px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 lg:h-28 lg:gap-8 lg:px-10">
+      <div className="mx-auto grid h-20 max-w-[1680px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 lg:h-28 lg:gap-8 lg:px-10 menu:gap-3 menu:px-4 grandmenu:gap-4 grandmenu:px-6">
         {/* Slot GAUCHE — burger (mobile, à gauche) / nav desktop
             resserrée vers le centre (POL3 : justify-end ≥lg). */}
         <div className="flex items-center justify-start gap-1 menu:justify-end">
@@ -104,7 +107,7 @@ export function Header() {
           </div>
           {/* Nav desktop only — POL3-P5 : lg:mt-3 baseline texte 12px
               plus basse (alignement optique vs logo, desktop). */}
-          <nav className="hidden items-center gap-2 menu:mt-3 menu:flex">
+          <nav data-menu-complet="" className="hidden items-center gap-0 menu:mt-3 menu:flex grandmenu:gap-1">
             {/* NAV1 : onglet MANDATS retiré (tout est dans VENDRE).
                 Ordre avant logo : ACHETER, VENDRE, LOUER. */}
             {leftDropdowns.map((d) => (
@@ -116,7 +119,7 @@ export function Header() {
         {/* Slot CENTRE — logo centré sur TOUS supports (BUG 10).
             POL3-P5 : lg:px-12 → +96px de respiration autour du logo
             (push mécanique des navs latérales loin du centre). */}
-        <div className="flex justify-center menu:px-12">
+        <div data-logo-centre="" className="flex justify-center menu:px-2 grandmenu:px-4">
           {/* POL2 : logo -20% (96->76 desktop, 56->44 mobile) +
               descendu de 8px (pt-2). */}
           <Link
@@ -131,7 +134,7 @@ export function Header() {
               <Logo height={44} tone="auto" loading="eager" />
             </span>
             <span className="hidden lg:inline-block">
-              <Logo height={76} tone="auto" loading="eager" />
+              <Logo height={76} tone="auto" loading="eager" className="menu:h-16 menu:w-auto grandmenu:h-[76px]" />
             </span>
           </Link>
         </div>
@@ -144,14 +147,14 @@ export function Header() {
                 (baseline 12px plus basse) sans descendre les toggles
                 FR/dark — qui restent à leur hauteur originale via la
                 div ml-auto sœur. */}
-            <nav className="flex items-center gap-2 menu:mt-3">
+            <nav className="flex items-center gap-0 menu:mt-3 grandmenu:gap-1">
               {/* NAV1 : ordre après logo — OFF-MARKET, SERVICES, JOURNAL.
                   Sprint C1 : whitespace-nowrap pour eviter le wrap
                   'OFF-' / 'MARKET' sur 2 lignes en viewports moyens
                   (1024-1280px) avec uppercase + tracking 0.05em. */}
               <Link
                 href="/off-market"
-                className="whitespace-nowrap px-3 py-2 font-sans text-[17px] font-medium uppercase tracking-[0.05em] text-ink transition-colors hover:text-gold"
+                className="whitespace-nowrap px-1.5 py-2 font-sans text-[15px] font-medium uppercase tracking-[0.02em] text-ink transition-colors hover:text-gold grandmenu:px-2 grandmenu:text-[17px]"
               >
                 {t("off_market")}
               </Link>
@@ -160,7 +163,7 @@ export function Header() {
               ))}
             </nav>
             {/* POL3 : poussé à l'extrême droite (ml-auto). */}
-            <div className="ml-auto flex items-center gap-2 border-l border-line pl-3">
+            <div className="ml-auto flex items-center gap-1 border-l border-line pl-2">
               <LanguageSwitcher variant="light" />
               <ThemeToggle />
             </div>
@@ -184,7 +187,7 @@ function DropdownItem({
   t: ReturnType<typeof useTranslations>;
 }) {
   const triggerCls =
-    "inline-flex whitespace-nowrap items-center gap-1 px-3 py-2 font-sans text-[17px] font-medium uppercase tracking-[0.05em] text-ink transition-colors group-hover:text-gold";
+    "inline-flex whitespace-nowrap items-center gap-1 px-1.5 py-2 font-sans text-[15px] font-medium uppercase tracking-[0.02em] text-ink transition-colors group-hover:text-gold grandmenu:px-2 grandmenu:text-[17px]";
   const chevron = (
     <svg
       aria-hidden
