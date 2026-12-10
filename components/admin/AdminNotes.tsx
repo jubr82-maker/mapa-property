@@ -10,7 +10,7 @@ import {
 import { workflowLabelKey } from "@/components/admin/WorkflowBadge";
 
 import { Valeur } from "@/components/ui/Valeur";
-import { TexteEntier } from "@/components/ui/NomPropre";
+import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 type AddNoteAction = (id: string, noteText: string) => Promise<ActionResult>;
 type SetFollowUpAction = (id: string, date: string | null) => Promise<ActionResult>;
 
@@ -158,7 +158,7 @@ export function AdminNotes({
                 </p>
                 {entry.note ? (
                   <p className="mt-1 whitespace-pre-wrap text-sm text-[#1A1F2A]">
-                    {entry.note}
+                    <TexteSaisi texte={entry.note} />
                   </p>
                 ) : (
                   <p className="mt-1 text-sm text-[#1A1F2A]">

@@ -142,7 +142,7 @@ export function SiblingCarousel({
           {availableFirst(properties).map((property) => (
             <li
               key={property.id}
-              className="w-[280px] flex-[0_0_auto] sm:w-[300px]"
+              className="w-[min(280px,85vw)] flex-[0_0_auto] sm:w-[300px]"
             >
               <PropertyCard
                 property={property}

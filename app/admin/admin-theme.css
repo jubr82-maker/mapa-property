@@ -643,6 +643,12 @@ body[data-admin]:has([data-fond="creme"]) :is(.bg-\[\#9E7B2A\], .bg-\[\#9E7B2A\]
 body[data-admin] .k-tab-cadre {
   --k-tab-fond: var(--bg);
   --k-tab-voile: transparent;
+  /* Derniers defauts (11 dec. 2026) : le cadre contient aussi les elements
+     places en absolu (texte pour lecteur d'ecran « sr-only » d'un titre de
+     colonne). Sans cela, ils etaient places par rapport a la page, hors du
+     cadre qui defile : liste des biens, page de 1354 px a 768, 1024 et
+     1280 px. */
+  position: relative;
   overflow-x: auto;
   max-width: 100%;
   min-width: 0;

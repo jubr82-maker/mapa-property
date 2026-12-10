@@ -92,7 +92,7 @@ function MortgageSim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
 
   return (
     <section className="rounded-2xl border border-line bg-bg p-8">
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className="space-y-5">
           <RateTypeRadio value={rateType} onChange={handleTypeChange} t={t} />
           <Slider
@@ -145,7 +145,7 @@ function MortgageSim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
           <p className="mt-2 font-display text-5xl font-black gold-text">
             {formatPrice(Math.round(monthly), locale)}
           </p>
-          <dl className="mt-6 grid gap-3 border-t border-line pt-5">
+          <dl className="mt-6 grid grid-cols-1 gap-3 border-t border-line pt-5">
             <Stat label={t("total_paid")} value={formatPrice(Math.round(total), locale)} />
             <Stat
               label={t("total_interest")}
@@ -183,7 +183,7 @@ function YieldSim() {
 
   return (
     <section className="rounded-2xl border border-line bg-bg p-8">
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className="space-y-5">
           <Slider
             label={t("purchase_price")}
@@ -293,7 +293,7 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
 
   return (
     <section className="rounded-2xl border border-line bg-bg p-8">
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className="space-y-5">
           <RateTypeRadio value={rateType} onChange={handleTypeChange} t={t} />
           <Slider
@@ -364,7 +364,7 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
           <p className="mt-2 font-display text-4xl font-black gold-text">
             {formatPrice(Math.round(indicativeAcquisition), locale)}
           </p>
-          <dl className="mt-5 grid gap-3 border-t border-line pt-4">
+          <dl className="mt-5 grid grid-cols-1 gap-3 border-t border-line pt-4">
             <Stat label={t("monthly_max")} value={formatPrice(Math.round(dispo), locale)} />
             <Stat label={t("max_borrow")} value={formatPrice(Math.round(maxBorrow), locale)} />
             <Stat

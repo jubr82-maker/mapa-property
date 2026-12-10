@@ -5,6 +5,7 @@
 // white-space: nowrap, app/globals.css). Pas de trait d'union insecable
 // (U+2011) : les polices du site ne l'ont pas toutes.
 // Composant serveur sans etat : utilisable aussi dans un composant client.
+import { corrigerInsecables } from "@/lib/format/insecables-regles.mjs";
 
 /** Decoupe le texte : mots composes (avec trait d'union) a garder entiers. */
 export function decouperNomPropre(texte: string): { mot: string; entier: boolean }[] {
@@ -49,4 +50,16 @@ export function TexteEntier({ texte, className }: { texte: string | null | undef
     ),
   );
   return className ? <span className={className}>{morceaux}</span> : <>{morceaux}</>;
+}
+
+/**
+ * Derniers defauts (11 dec. 2026) : texte saisi par un client ou un agent
+ * (message d'une demande, notes). Espaces insecables posees a l'affichage,
+ * sans modifier la base : « 3 500 000 € », « 186 m² », « 10 juillet 2027 »
+ * restent sur une ligne (regles de lib/format/insecables-regles.mjs) ; mots
+ * composes entiers comme TexteEntier.
+ */
+export function TexteSaisi({ texte, className }: { texte: string | null | undefined; className?: string }) {
+  if (!texte) return null;
+  return <TexteEntier texte={corrigerInsecables(texte)} className={className} />;
 }

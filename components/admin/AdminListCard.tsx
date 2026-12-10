@@ -4,6 +4,8 @@
 // arrive traduit par l'appelant. Les vignettes sont des <img> simples
 // (64 px, chargement differe) : l'adresse peut venir d'un hote non
 // optimise par next/image (couvertures du blog).
+import { TexteEntier } from "@/components/ui/NomPropre";
+
 export function AdminListCard({
   thumb,
   title,
@@ -42,20 +44,22 @@ export function AdminListCard({
           <div className="flex min-w-0 flex-nowrap items-start justify-between gap-2">
             {titleHref ? (
               <a href={titleHref} className="min-w-0 break-words text-[16px] font-semibold text-ink underline-offset-4 hover:underline">
-                {title}
+                <TexteEntier texte={title} />
               </a>
             ) : (
-              <p className="min-w-0 break-words text-[16px] font-semibold text-ink">{title}</p>
+              <p className="min-w-0 break-words text-[16px] font-semibold text-ink"><TexteEntier texte={title} /></p>
             )}
             {badge ? <span className="shrink-0">{badge}</span> : null}
           </div>
-          {meta ? <p className="break-words text-[14px] text-ink-mid">{meta}</p> : null}
-          {sub ? <p className="break-words font-mono text-[14px] text-ink-mid">{sub}</p> : null}
-          {note ? <p className="break-words text-[14px] font-semibold text-gold-text" data-admin-card-note>{note}</p> : null}
+          {meta ? <p className="break-words text-[14px] text-ink-mid"><TexteEntier texte={meta} /></p> : null}
+          {sub ? <p className="break-words font-mono text-[14px] text-ink-mid"><TexteEntier texte={sub} /></p> : null}
+          {note ? <p className="break-words text-[14px] font-semibold text-gold-text" data-admin-card-note><TexteEntier texte={note} /></p> : null}
         </div>
       </div>
+      {/* Derniers defauts (11 dec. 2026) : interrupteurs a la ligne quand la
+          carte est etroite (libelles entiers, plus de defilement cache). */}
       {controls ? (
-        <div className="mt-2 flex flex-nowrap items-center gap-4 overflow-x-auto" data-admin-card-controls>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2" data-admin-card-controls>
           {controls}
         </div>
       ) : null}

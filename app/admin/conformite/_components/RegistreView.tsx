@@ -6,7 +6,7 @@ import { etatVeille, REGISTRES, type EtatPastille, type SlugRegistre } from "@/l
 import { dateCourte, nombre } from "./format";
 import { RegistreForm } from "./RegistreForm";
 import { BandeauSql, LiensEspace, Pastille } from "./ui";
-import { TexteEntier } from "@/components/ui/NomPropre";
+import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 
 export type LigneRegistreEcran = { id: string } & Record<string, string | number | boolean | string[] | null>;
 
@@ -83,17 +83,17 @@ export function RegistreView({ slug, lignes, sqlManquant }: { slug: SlugRegistre
                 <div key={l.id} className="k-r">
                   <span className="font-mono text-[13px]">{valeur(def.affichage.date, l[def.affichage.date]) || t("registres.sans_date")}</span>
                   <span>
-                    <strong>{titre}</strong>
+                    <strong><TexteSaisi texte={titre} /></strong>
                     {sous && (
                       <>
                         <br />
-                        <span className="k-note">{sous}</span>
+                        <span className="k-note"><TexteSaisi texte={sous} /></span>
                       </>
                     )}
                     {details.length > 0 && (
                       <>
                         <br />
-                        <span className="k-note">{details.map((d) => `${t(`registres.champs.${d.nom}`)} : ${d.v}`).join(" · ")}</span>
+                        <span className="k-note"><TexteSaisi texte={details.map((d) => `${t(`registres.champs.${d.nom}`)} : ${d.v}`).join(" · ")} /></span>
                       </>
                     )}
                   </span>

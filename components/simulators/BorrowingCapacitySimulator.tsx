@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { track } from "@/lib/tracking/track";
 import { effectiveRates, formatOfficialRate, formatRateMonth } from "@/lib/rates";
 import type { InterestRates } from "@/lib/types";
-import { formatPrice } from "@/lib/format/numbers";
+import { formatPrice, perMonthSuffix } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
 
 /**
@@ -112,10 +112,10 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
   return (
     <form
       onSubmit={handleSubmit}
-      className="grid gap-8 lg:grid-cols-[1.1fr_1fr]"
+      className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
     >
       {/* INPUTS */}
-      <section className="rounded-2xl border border-line bg-bg-soft p-6 sm:p-8">
+      <section className="min-w-0 rounded-2xl border border-line bg-bg-soft p-6 sm:p-8">
         <h2 className="font-display text-xl font-bold text-ink">
           {t("inputs_title")}
         </h2>
@@ -130,7 +130,7 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
             min={0}
             value={income}
             onChange={setIncome}
-            unit="€ / mois"
+            unit={`€${perMonthSuffix(locale)}`}
             placeholder="6000"
           />
           <Field
@@ -141,7 +141,7 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
             min={0}
             value={charges}
             onChange={setCharges}
-            unit="€ / mois"
+            unit={`€${perMonthSuffix(locale)}`}
             placeholder="0"
           />
           <Field
@@ -194,7 +194,7 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
       </section>
 
       {/* OUTPUTS */}
-      <section className="rounded-2xl border border-gold/30 bg-bg p-6 sm:p-8">
+      <section className="min-w-0 rounded-2xl border border-gold/30 bg-bg p-6 sm:p-8">
         <h2 className="font-display text-xl font-bold text-ink">
           {t("results_title")}
         </h2>
@@ -215,7 +215,7 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 border-t border-line pt-4">
+            <div className="grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-2">
               <Stat label={t("max_monthly")} value={fmtEur(computed.maxMonthly, locale)} />
               <Stat label={t("interests_total")} value={fmtEur(computed.interests, locale)} />
               <Stat label={t("total_paid")} value={fmtEur(computed.totalPaid, locale)} />

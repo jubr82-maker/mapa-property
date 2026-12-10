@@ -87,6 +87,18 @@ export function detecterProblemes(excuse) {
     const r = el.getBoundingClientRect();
     return (r.width <= 1 || r.height <= 1) && (s.position === "absolute" || s.position === "fixed");
   };
+  // Derniers defauts (11 dec. 2026) : tout le contenu d'un element masque
+  // pour les lecteurs d'ecran l'est aussi (h1 de l'admin sur telephone,
+  // admin-mobile.css). Avant, un mot de ce titre etait signale « 142px dans
+  // 1px ».
+  const memoMasque = new Map();
+  const dansMasqueAccessible = (el) => {
+    if (!el || el === document.body || el === document.documentElement) return false;
+    if (memoMasque.has(el)) return memoMasque.get(el);
+    const r = masqueAccessible(el) || dansMasqueAccessible(el.parentElement);
+    memoMasque.set(el, r);
+    return r;
+  };
   const chemin = (el) => {
     const parts = [];
     let e = el;
@@ -220,7 +232,7 @@ export function detecterProblemes(excuse) {
 
   const tous = Array.from(document.body.querySelectorAll("*"));
   for (const el of tous) {
-    if (ignorer(el) || !visible(el) || masqueAccessible(el)) continue;
+    if (ignorer(el) || !visible(el) || dansMasqueAccessible(el)) continue;
     const s = getComputedStyle(el);
 
     // 1. Texte coupe : ellipsis, line-clamp, overflow cache avec contenu plus
@@ -287,7 +299,7 @@ export function detecterProblemes(excuse) {
   const marcheur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) {
     const parent = n.parentElement;
-    if (!parent || ignorer(parent) || !visible(parent) || masqueAccessible(parent)) continue;
+    if (!parent || ignorer(parent) || !visible(parent) || dansMasqueAccessible(parent)) continue;
     if (!n.textContent) continue;
     const b = blocDe(parent);
     if (!blocs.has(b)) blocs.set(b, { texte: "", morceaux: [] });
@@ -308,9 +320,18 @@ export function detecterProblemes(excuse) {
     COMPOSE.lastIndex = 0;
     for (let m = COMPOSE.exec(t); m; m = COMPOSE.exec(t)) {
       if (lignesSousChaine(morceaux, m.index, m.index + m[0].length) <= 1) continue;
+      // Derniers defauts (11 dec. 2026) : le mot mesure va d'une espace a
+      // l'autre, ponctuation et extension comprises (« (MAPA-Notice-
+      // donnees-personnelles.pdf) »). Avant, seule la partie a traits
+      // d'union etait mesuree : un nom de fichier plus large que son cadre
+      // passait pour un mot qui tenait.
+      let debutJeton = m.index;
+      while (debutJeton > 0 && !/[^\S\u00a0\u202f]/.test(t[debutJeton - 1])) debutJeton--;
+      let finJeton = m.index + m[0].length;
+      while (finJeton < t.length && !/[^\S\u00a0\u202f]/.test(t[finJeton])) finJeton++;
       // Morceaux du mot ligne par ligne (un rectangle par lettre).
       const lignesMot = [];
-      for (let i = m.index; i < m.index + m[0].length; i++) {
+      for (let i = debutJeton; i < finJeton; i++) {
         const r = document.createRange();
         const [n1, o1] = position(morceaux, i);
         const [n2, o2] = position(morceaux, i + 1);

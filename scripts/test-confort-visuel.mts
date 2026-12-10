@@ -305,8 +305,8 @@ export function tableauxSansFiches(src: string): string[] {
       tableauxSansFiches('<table data-fiches className="w-full"><tr><th scope="row" data-label={a}>x</th><td data-label={b}>1</td></tr></table>').length === 0);
   const g = read("app/globals.css");
   const bloc = g.slice(g.indexOf("Tableaux publics (dec. 2026)"));
-  check("CSS des tableaux publics : cadre qui defile, cellules sur une ligne au-dessus de 760 px",
-    /\.tableau-cadre \{\s*overflow-x: auto;\s*max-width: 100%;\s*\}/.test(bloc) && /table\[data-fiches\] :is\(th, td\) \{\s*white-space: nowrap;\s*\}/.test(bloc));
+  check("CSS des tableaux publics : cadre qui defile (et contient les elements en absolu), cellules sur une ligne au-dessus de 760 px",
+    /\.tableau-cadre \{\s*position: relative;[^\n]*\n\s*overflow-x: auto;\s*max-width: 100%;\s*\}/.test(bloc) && /table\[data-fiches\] :is\(th, td\) \{\s*white-space: nowrap;\s*\}/.test(bloc));
   check("CSS des tableaux publics : fiches sous 760 px, intitule au-dessus de la valeur, sans hexadecimal",
     /@media \(max-width: 759\.98px\)/.test(bloc) &&
       /table\[data-fiches\] > tbody > tr > \[data-label\]::before \{\s*content: attr\(data-label\);\s*display: block;/.test(bloc) &&

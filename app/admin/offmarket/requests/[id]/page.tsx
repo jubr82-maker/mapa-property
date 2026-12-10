@@ -21,7 +21,7 @@ import {
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
 import { AdminNotice } from "@/components/admin/AdminNotice";
-import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
+import { NomPropre, TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -214,7 +214,7 @@ export default async function AdminOffmarketRequestDetailPage({
                 {t("requestRow.criteria")}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {item.criteres_precis}
+                <TexteSaisi texte={item.criteres_precis} />
               </p>
             </div>
           )}
@@ -225,7 +225,7 @@ export default async function AdminOffmarketRequestDetailPage({
                 {t("detail.dossierNotes")}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {item.notes_admin}
+                <TexteSaisi texte={item.notes_admin} />
               </p>
             </div>
           )}
@@ -236,7 +236,7 @@ export default async function AdminOffmarketRequestDetailPage({
                 <TexteEntier texte={t("detail.lastNote")} />
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {item.admin_notes}
+                <TexteSaisi texte={item.admin_notes} />
               </p>
             </div>
           )}

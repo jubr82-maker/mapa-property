@@ -16,7 +16,7 @@ import {
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
 import { AdminTable } from "@/components/admin/AdminTable";
-import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
+import { NomPropre, TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 
 type Lead = {
   id: string;
@@ -273,7 +273,7 @@ function LeadRow({
                   {t("message")}
                 </p>
                 <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                  {lead.message || t("no_message")}
+                  {lead.message ? <TexteSaisi texte={lead.message} /> : t("no_message")}
                 </p>
                 {lead.property_ref && (
                   <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
@@ -501,7 +501,7 @@ function LeadCard({ lead }: { lead: Lead }) {
             {lead.email}
             {lead.phone && ` · ${lead.phone}`}
           </p>
-          <p className="whitespace-pre-wrap leading-relaxed">{lead.message || t("no_message")}</p>
+          <p className="whitespace-pre-wrap leading-relaxed">{lead.message ? <TexteSaisi texte={lead.message} /> : t("no_message")}</p>
           <p className="text-[14px] text-ink-mid">
             <NomPropre texte={[lead.country, lead.city].filter(Boolean).join(" · ") || tw("not_provided")} />
           </p>

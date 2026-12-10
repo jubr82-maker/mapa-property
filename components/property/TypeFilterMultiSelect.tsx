@@ -125,7 +125,7 @@ export function TypeFilterMultiSelect({ value, onChange }: Props) {
         <DropdownMenu.Content
           align="start"
           sideOffset={6}
-          className="z-50 w-[320px] max-h-[480px] overflow-y-auto rounded-lg border border-line bg-bg shadow-lg shadow-ink/10 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+          className="z-50 w-[min(320px,calc(100vw-2rem))] max-h-[480px] overflow-y-auto rounded-lg border border-line bg-bg shadow-lg shadow-ink/10 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
         >
           <div className="py-1">
             {TYPE_CATALOG.map((cat) => {

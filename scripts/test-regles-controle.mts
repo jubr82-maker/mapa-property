@@ -128,7 +128,11 @@ test("textes venus de la base passes par TexteEntier", () => {
 test("formulaires : Turnstile borne a la place disponible, format compact sous 300 px", () => {
   const t = lire("components/ui/Turnstile.tsx");
   assert.ok(!/minWidth: W\b/.test(t), "plus de largeur minimale de 300 px");
-  assert.match(t, /maxWidth: "100%"/);
+  // 11 dec. 2026 : largeur 100 % bornee a 300 px (un max-width en % est
+  // ignore dans le calcul de la largeur minimale d'une grille).
+  assert.match(t, /width: "100%", maxWidth: W, minHeight: H/);
+  assert.match(t, /width: "100%", maxWidth: W_COMPACT, minHeight: H_COMPACT/);
+  assert.ok(!/width: W,/.test(t), "plus de largeur fixe de 300 px");
   assert.match(t, /parent\.clientWidth < W\) setCompact\(true\)/);
   assert.match(t, /compact \? \{ size: "compact" as const \}/);
   const p = lire("components/ui/PhoneInput.tsx");
@@ -153,6 +157,55 @@ test("carte d'annonce : libelles traduits (plus de « Ch. » ni « \/ mois » en
     for (const k of ["card_per_month", "card_no_image", "card_surface", "card_bedrooms", "card_bathrooms", "card_energy"]) assert.ok(m[k], `${l} ${k}`);
   }
   assert.match(lire("components/property/PropertyPrice.tsx"), /perMonthSuffix\(locale\)/);
+});
+
+test("derniers defauts (11 dec.) : grilles bornees a l'ecran (Contact, capacite d'emprunt, estimation)", () => {
+  const c = lire("app/[locale]/contact/page.tsx");
+  assert.match(c, /grid grid-cols-1 gap-10 lg:grid-cols-\[minmax\(0,1fr\)_320px\]/);
+  assert.match(c, /<section className="min-w-0 [^"]*p-5 sm:p-10">/);
+  assert.match(lire("components/forms/ContactForm.tsx"), /<form onSubmit=\{onSubmit\} className="grid grid-cols-1 gap-4">/);
+  const b = lire("components/simulators/BorrowingCapacitySimulator.tsx");
+  assert.match(b, /grid grid-cols-1 gap-8 lg:grid-cols-\[minmax\(0,1\.1fr\)_minmax\(0,1fr\)\]/);
+  assert.match(b, /grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-2/);
+  assert.ok(!b.includes('"€ / mois"'), "unite traduite");
+  const e = lire("components/forms/EstimateForm.tsx");
+  assert.ok(!/className="(?:mt-\d+ |mb-\d+ )?grid gap-/.test(e), "toute grille du formulaire d'estimation a une colonne bornee");
+  assert.match(e, /className="w-full min-w-0 rounded-md border border-line bg-bg px-4 py-2\.5 text-sm focus:border-gold focus:outline-none"/);
+  for (const f of ["components/forms/NDAForm.tsx", "components/forms/WaitlistForm.tsx"]) assert.match(lire(f), /<form onSubmit=\{onSubmit\} className="grid grid-cols-1 gap-4">/, f);
+});
+
+test("derniers defauts : logo centre sous le burger, banniere cookies en mots entiers", () => {
+  const h = lire("components/layout/Header.tsx");
+  assert.match(h, /grid-cols-\[minmax\(0,1fr\)_auto_minmax\(0,1fr\)\] items-center gap-2 px-4 sm:gap-4/);
+  assert.match(h, /<Logo height=\{44\} tone="auto" loading="eager" className="max-\[359px\]:h-10 max-\[359px\]:w-auto" \/>/);
+  assert.match(lire("components/consent/CookieConsentBanner.tsx"), /<TexteEntier texte=\{t\("description"\)\} \/>/);
+});
+
+test("derniers defauts : mot compose souple (titres, titre masque), cadre des tableaux", () => {
+  const css = lire("app/globals.css");
+  const regle = css.slice(css.indexOf(".mot-entier-souple {"), css.indexOf(".date-pastille {"));
+  assert.match(regle, /display: inline-block;\s*min-width: min-content;\s*max-width: 100%;/);
+  assert.ok(!/width: max-content/.test(regle), "le mot reste souple dans un cadre flex etroit");
+  assert.match(regle, /:is\(h1, h2, h3, h4\):has\(\.mot-entier-souple\) \{\s*text-wrap: pretty;/);
+  assert.match(css, /\.tableau-cadre \{\s*position: relative;/);
+  assert.match(lire("app/admin/admin-theme.css"), /\.k-tab-cadre \{[^}]*position: relative;[^}]*overflow-x: auto;/);
+  const mobile = lire("app/admin/admin-mobile.css");
+  const actions = mobile.slice(mobile.indexOf("[data-admin-card-actions] > div:first-child {"));
+  assert.match(actions, /^[^}]*flex-wrap: wrap !important;/);
+  const src = detecterProblemes.toString();
+  assert.match(src, /dansMasqueAccessible\(el\)\) continue/);
+  assert.match(src, /for \(let i = debutJeton; i < finJeton; i\+\+\)/);
+});
+
+test("derniers defauts : textes saisis avec espaces insecables, noms composes entiers", () => {
+  const n = lire("components/ui/NomPropre.tsx");
+  assert.match(n, /export function TexteSaisi/);
+  assert.match(n, /corrigerInsecables\(texte\)/);
+  assert.match(lire("components/admin/LeadsTable.tsx"), /<TexteSaisi texte=\{lead\.message\} \/>/);
+  assert.match(lire("app/admin/conformite/_components/EspaceView.tsx"), /<TexteSaisi texte=\{v\.resume\} \/>/);
+  assert.equal((lire("app/admin/contacts/_components/DoublonsView.tsx").match(/<TexteEntier texte=\{nomAffiche/g) ?? []).length, 4);
+  const carte = lire("components/admin/AdminListCard.tsx");
+  for (const x of ["title", "meta", "sub", "note"]) assert.ok(carte.includes(`<TexteEntier texte={${x}} />`), x);
 });
 
 test("aucun U+2011 dans les fichiers modifies", () => {

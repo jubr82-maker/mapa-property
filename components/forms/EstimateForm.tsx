@@ -547,13 +547,13 @@ export function EstimateForm({ places = [] }: { places?: EstimatePlace[] }) {
     <div className="space-y-5">
       {/* POL2-6 : mention légale obligatoire en TÊTE du formulaire EVS. */}
       <DisclaimerLegal />
-      <div className="rounded-2xl border border-line bg-bg p-8 shadow-sm">
+      <div className="rounded-2xl border border-line bg-bg p-5 shadow-sm sm:p-8">
       <Stepper current={step} t={t} />
       <div ref={stepRef} className="scroll-mt-28">
 
       {step === 1 && (
         <StepWrap title={t("step1_title")} subtitle={t("step1_subtitle")}>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FieldSelect
               label={t("type")}
               value={data.type}
@@ -632,7 +632,7 @@ export function EstimateForm({ places = [] }: { places?: EstimatePlace[] }) {
 
           {/* Sprint C7 : 3 nouveaux selects + radio condition apartment-only. */}
           {isApartmentSegment(data.type) && (
-            <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
               <FieldSelect
                 label={t("c7_floor_label")}
                 value={data.floorTypeC7}
@@ -858,7 +858,7 @@ export function EstimateForm({ places = [] }: { places?: EstimatePlace[] }) {
         <StepWrap title={t("step3_title")} subtitle={t("step3_subtitle")}>
           {/* Sprint C10 : prenom + nom separes (2 champs cote a cote desktop,
               empiles mobile via grid-cols-1 sm:grid-cols-2). */}
-          <div className="mb-4 grid gap-4 sm:grid-cols-2">
+          <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FieldText
               label={t("contact_first_name")}
               value={data.contactFirstName}
@@ -878,7 +878,7 @@ export function EstimateForm({ places = [] }: { places?: EstimatePlace[] }) {
               autoComplete="family-name"
             />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FieldText
               type="email"
               label={t("contact_email")}
@@ -1141,7 +1141,7 @@ function FieldNumber({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-required={required || undefined}
-        className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm focus:border-gold focus:outline-none"
+        className="w-full min-w-0 rounded-md border border-line bg-bg px-4 py-2.5 text-sm focus:border-gold focus:outline-none"
       />
     </label>
   );
@@ -1171,7 +1171,7 @@ function FieldTextarea({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         rows={rows}
-        className="resize-y rounded-md border border-line bg-bg px-4 py-2.5 text-sm focus:border-gold focus:outline-none"
+        className="w-full min-w-0 resize-y rounded-md border border-line bg-bg px-4 py-2.5 text-sm focus:border-gold focus:outline-none"
       />
     </label>
   );
@@ -1250,7 +1250,7 @@ function WorksDetailsBlock({
       </p>
 
       {/* Annee + montant GLOBAUX (defauts pour categories cochees). */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FieldNumber
           label={t("works_year_label")}
           value={year}
@@ -1321,7 +1321,7 @@ function WorksDetailsBlock({
                         : null;
                       return (
                         <li key={cat}>
-                          <div className="grid gap-2 sm:grid-cols-[160px_1fr_1fr]">
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[160px_minmax(0,1fr)_minmax(0,1fr)]">
                             <span className="self-center font-mono text-[10px] uppercase tracking-[0.18em] text-ink-mid">
                               {t(`works_cat_${cat}`)}
                             </span>
@@ -1332,7 +1332,7 @@ function WorksDetailsBlock({
                               placeholder={year || String(CURRENT_YEAR)}
                               value={entry.year}
                               onChange={(e) => patchCat(cat, { year: e.target.value })}
-                              className={`rounded-md border bg-bg px-3 py-1.5 text-sm focus:outline-none ${
+                              className={`w-full min-w-0 rounded-md border bg-bg px-3 py-1.5 text-sm focus:outline-none ${
                                 yearErr
                                   ? "border-accent-warm focus:border-accent-warm"
                                   : "border-line focus:border-gold"
@@ -1426,7 +1426,7 @@ function AnnexesC7Block({
       <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.25em] text-gold-deep">
         {t("c7_annexes_title")}
       </p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FieldNumber
           label={t("c7_parking_indoor")}
           value={parkingIndoor}
@@ -1536,7 +1536,7 @@ function FieldSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm focus:border-gold focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
+        className="w-full min-w-0 rounded-md border border-line bg-bg px-4 py-2.5 text-sm focus:border-gold focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -1747,11 +1747,11 @@ function ResultView({
   return (
     <div className="space-y-8">
       {/* Range */}
-      <section className="rounded-2xl border border-gold bg-gradient-to-br from-bg-soft via-bg to-bg-soft p-8">
+      <section className="rounded-2xl border border-gold bg-gradient-to-br from-bg-soft via-bg to-bg-soft p-5 sm:p-8">
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
           {t("range_label")}
         </p>
-        <div className="mt-4 grid gap-6 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-3">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
               {t("range_low")}
@@ -1803,11 +1803,11 @@ function ResultView({
 
       {/* Financing */}
       {result.financing && (
-        <section className="rounded-2xl border border-line bg-bg p-8">
+        <section className="rounded-2xl border border-line bg-bg p-5 sm:p-8">
           <h3 className="font-mono text-xs uppercase tracking-[0.3em] text-ink-soft">
             {t("financing_title")}
           </h3>
-          <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat
               label={t("max_borrowable")}
               value={formatPrice(result.financing.maxBorrowable, locale)}
@@ -1840,7 +1840,7 @@ function ResultView({
 
       {/* Helps */}
       {result.helps.length > 0 && (
-        <section className="rounded-2xl border border-line bg-bg-soft p-8">
+        <section className="rounded-2xl border border-line bg-bg-soft p-5 sm:p-8">
           <h3 className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("helps_title")}
           </h3>
@@ -1850,7 +1850,7 @@ function ResultView({
                 key={h.key}
                 className="rounded-xl border border-gold/30 bg-bg p-5"
               >
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <h4 className="font-display text-base font-bold text-ink">
                     {t(`help_${h.key}_title`)}
                   </h4>

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { dateCourte } from "@/lib/crm/contacts-outils";
 import { ExportContacts } from "./ExportContacts";
 import { lib, nomAffiche, quand, resumeRecherche } from "./format";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const FILTRES = ["tous", "acheteur", "vendeur", "locataire", "bailleur", "retard", "nouveaux", "doublons"] as const;
 export type Filtre = (typeof FILTRES)[number];
@@ -112,7 +113,7 @@ export function ListeView({ lignes, q, filtre, compteurs, maintenantIso, sql50, 
             <Link key={c.reference} href={`/admin/contacts/${c.reference}`} className="kc-grille kc-lr">
               <span className="kc-c">
                 <span className="kc-nom">
-                  {nomAffiche(t, c)}
+                  <TexteEntier texte={nomAffiche(t, c)} />
                   {c.nouveau ? <span className="k-new">{t("pastille_nouveau")}</span> : null}
                 </span>
                 <span className="kc-ref">{c.reference}</span>

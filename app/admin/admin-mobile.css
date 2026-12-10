@@ -261,14 +261,14 @@
   body[data-admin] [data-admin-switch][aria-checked="true"] [data-thumb] {
     translate: 23px 0 !important;
   }
-  /* Cartes compactes (AdminListCard) : actions sur une seule ligne, a
-     partir de la gauche ; defilement dans la ligne si elles debordent. */
+  /* Cartes compactes (AdminListCard) : actions a partir de la gauche.
+     Derniers defauts (11 dec. 2026) : elles passent a la ligne quand la
+     carte est trop etroite (liste des biens a 320 px : « Modifier, Voir,
+     Archiver » 291 px dans 262), au lieu de defiler hors de la carte. */
   body[data-admin] main [data-admin-card-actions] > div:first-child {
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     justify-content: flex-start;
     gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
   body[data-admin] main [data-admin-card-actions] > div:first-child > * {
     flex-shrink: 0;

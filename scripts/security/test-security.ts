@@ -1036,8 +1036,8 @@ section = "P. Admin sur telephone";
   const lc = read("components/admin/AdminListCard.tsx");
   const cardLists = { Biens: "components/admin/PropertiesTable.tsx", Documents: "components/admin/DocumentsManager.tsx", Blog: "app/admin/blog/page.tsx", Avis: "app/admin/reviews/page.tsx" };
   const noCard = Object.entries(cardLists).filter(([, f]) => !/AdminListCard|card: \{/.test(read(f))).map(([k]) => k);
-  check("listes : cartes compactes (vignette, titre, une ligne, actions sur une ligne) sur Biens, Blog, Documents, Avis", noCard.length === 0 && /size-16 shrink-0/.test(lc) && /data-admin-card-actions/.test(lc) &&
-    /<ul className="space-y-3 md:hidden" data-admin-list-cards>/.test(read("components/admin/SimpleTable.tsx")) && /\[data-admin-card-actions\] > div:first-child \{\s*flex-wrap: nowrap !important;/.test(css), noCard.join(", "));
+  check("listes : cartes compactes (vignette, titre, une ligne, actions qui passent a la ligne sur carte etroite) sur Biens, Blog, Documents, Avis", noCard.length === 0 && /size-16 shrink-0/.test(lc) && /data-admin-card-actions/.test(lc) &&
+    /<ul className="space-y-3 md:hidden" data-admin-list-cards>/.test(read("components/admin/SimpleTable.tsx")) && /\[data-admin-card-actions\] > div:first-child \{\s*flex-wrap: wrap !important;/.test(css), noCard.join(", "));
 
   // 6. Images du blog.
   const bf = read("components/admin/BlogPostForm.tsx");

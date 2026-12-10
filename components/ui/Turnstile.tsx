@@ -207,13 +207,17 @@ export const Turnstile = forwardRef<TurnstileHandle, Props>(function Turnstile(
   if (!sitekey) return null;
 
   // Placeholder à dimensions fixes -> aucun saut de layout / flicker.
-  // Largeur reservee bornee par la place disponible (maxWidth 100 %) : la
-  // place reservee ne fait jamais deborder le formulaire.
+  // Derniers defauts (11 dec. 2026) : largeur 100 % bornee a 300 px (et non
+  // plus 300 px bornee a 100 %). Un max-width en pourcentage est ignore quand
+  // le navigateur calcule la largeur minimale d'une grille ou d'un flex : la
+  // place de 300 px imposait alors sa largeur a la page (Contact : 366 px a
+  // 320 px) et le format compact ne se declenchait jamais (parent a 300 px).
+  // Une largeur en pourcentage ne compte pas dans ce calcul.
   return (
     <div
       ref={ref}
       className={className}
-      style={quiet ? undefined : compact ? { width: W_COMPACT, maxWidth: "100%", minHeight: H_COMPACT } : { width: W, maxWidth: "100%", minHeight: H }}
+      style={quiet ? undefined : compact ? { width: "100%", maxWidth: W_COMPACT, minHeight: H_COMPACT } : { width: "100%", maxWidth: W, minHeight: H }}
       aria-busy={!mounted}
     />
   );

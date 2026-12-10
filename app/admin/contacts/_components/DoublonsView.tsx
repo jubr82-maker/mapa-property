@@ -65,9 +65,9 @@ export function DoublonsView(props: DoublonsProps) {
           {props.paires.map((p) => (
             <div key={`${p.a}-${p.b}`} className="k-r k-r3">
               <span>
-                <strong style={{ fontWeight: 600 }}>{nomAffiche(t, { nom: p.nomA, prenom: null })}</strong> <span className="k-ref">{p.a}</span>
+                <strong style={{ fontWeight: 600 }}><TexteEntier texte={nomAffiche(t, { nom: p.nomA, prenom: null })} /></strong> <span className="k-ref">{p.a}</span>
                 {" · "}
-                <strong style={{ fontWeight: 600 }}>{nomAffiche(t, { nom: p.nomB, prenom: null })}</strong> <span className="k-ref">{p.b}</span>
+                <strong style={{ fontWeight: 600 }}><TexteEntier texte={nomAffiche(t, { nom: p.nomB, prenom: null })} /></strong> <span className="k-ref">{p.b}</span>
               </span>
               <span className="k-warn">{motifs(p.motifs)}</span>
               <Link href={`/admin/contacts/doublons?a=${p.a}&b=${p.b}`} className="k-a">{t("comparer")}</Link>
@@ -109,11 +109,11 @@ export function DoublonsView(props: DoublonsProps) {
             <span />
             <div style={{ minWidth: 0 }}>
               <p className="k-lbl" style={{ marginBottom: 4 }}>{t("fiche_a", { ref: a.reference })}</p>
-              <p className="kc-cmp-titre">{nomAffiche(t, a)}</p>
+              <p className="kc-cmp-titre"><TexteEntier texte={nomAffiche(t, a)} /></p>
             </div>
             <div style={{ minWidth: 0 }}>
               <p className="k-lbl" style={{ marginBottom: 4 }}>{origineB ? t("fiche_b_origine", { ref: b.reference, origine: origineB.toLowerCase() }) : t("fiche_b", { ref: b.reference })}</p>
-              <p className="kc-cmp-titre">{nomAffiche(t, b)}</p>
+              <p className="kc-cmp-titre"><TexteEntier texte={nomAffiche(t, b)} /></p>
             </div>
           </div>
           <FusionForm a={a.reference} b={b.reference} lignes={lignes} desactive={!props.sql50 || !props.cle} />

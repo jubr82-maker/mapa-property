@@ -12,7 +12,7 @@ import {
 } from "@/components/admin/WorkflowBadge";
 
 import { Valeur } from "@/components/ui/Valeur";
-import { TexteEntier } from "@/components/ui/NomPropre";
+import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 type WaitlistRow = {
   id: string;
   created_at: string;
@@ -159,7 +159,7 @@ function WaitlistRow({
             {t("search")}
           </summary>
           <p className="mt-2 whitespace-pre-wrap text-sm text-[#1A1F2A]">
-            {search}
+            <TexteSaisi texte={search} />
           </p>
         </details>
       )}

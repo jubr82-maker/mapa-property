@@ -124,10 +124,10 @@ export function NDAForm({ propertyRef, propertyTitle }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4">
+    <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4">
       <p className="text-sm font-medium text-ink">{t("intro")}</p>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field
           label={tForm("first_name")}
           value={f.first_name}
@@ -141,7 +141,7 @@ export function NDAForm({ propertyRef, propertyTitle }: Props) {
           required
         />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field
           label={tForm("email")}
           type="email"

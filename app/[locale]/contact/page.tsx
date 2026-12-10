@@ -43,15 +43,19 @@ async function ContactPage({
           </p>
         </header>
 
-        <div className="grid gap-10 lg:grid-cols-[1fr_320px]">
-          <section className="rounded-2xl border border-line bg-bg-soft p-8 sm:p-10">
+        {/* Derniers defauts (11 dec. 2026) : colonne bornee a la largeur de
+            l'ecran (minmax(0,1fr)). Avant, la grille sans colonne prenait la
+            largeur minimale de son contenu (place de 300 px reservee a
+            Turnstile + 66 px de cadre = 366 px a 320, 360 et 390 px). */}
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <section className="min-w-0 rounded-2xl border border-line bg-bg-soft p-5 sm:p-10">
             <h2 className="mb-6 t-h2">
               {t("form_title")}
             </h2>
             <ContactForm type="general_contact" source="contact" showSubject />
           </section>
 
-          <aside className="space-y-5">
+          <aside className="min-w-0 space-y-5">
             <div className="rounded-xl border border-line bg-bg p-5">
               <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">
                 {t("call_label")} · {t("email_label")}

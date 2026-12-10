@@ -63,7 +63,7 @@ export default async function LocaleNotFound() {
 
         <nav aria-label={t("links_title")} className="mt-10">
           <h2 className="font-mono text-xs uppercase tracking-[0.3em] text-ink-mid">{t("links_title")}</h2>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <li>
               <Link href="/" className="inline-flex min-h-11 items-center text-base text-ink underline underline-offset-4 hover:text-gold-deep">
                 {t("link_home")}

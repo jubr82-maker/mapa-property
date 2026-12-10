@@ -66,7 +66,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
       <header className="k-head k-head-rule">
         <div className="k-stack" style={{ gap: 14 }}>
           <p className="k-lbl k-lbl-or">{t("ref", { ref: c.reference })}</p>
-          <h1 className="k-h1 kc-h1">{nom}</h1>
+          <h1 className="k-h1 kc-h1"><TexteEntier texte={nom} /></h1>
           <div className="k-wrap">
             {c.roles.map((r, i) => (
               <span key={r} className={`k-chip ${i === 0 ? "k-chip-on" : ""}`}>{lib(tl, "roles_contact", r)}</span>

@@ -472,7 +472,7 @@ function SimulatorActive({
         </p>
       </div>
 
-      <dl className="mt-5 grid gap-3 text-sm">
+      <dl className="mt-5 grid grid-cols-1 gap-3 text-sm">
         <Row label={t("property_price")} value={formatPrice(price, locale)} />
         <Row
           label={t("borrowed_capital")}

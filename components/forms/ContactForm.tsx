@@ -198,16 +198,16 @@ export function ContactForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field name="first_name" label={t("first_name")} required />
         <Field name="last_name" label={t("last_name")} required />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field name="email" type="email" label={t("email")} required />
         <PhoneInput name="phone" label={t("phone")} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CountrySelect
           label={t("country")}
           value={country}
@@ -333,7 +333,7 @@ function SubjectSelect({
         name="subject"
         required
         defaultValue=""
-        className="w-full min-w-0 rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink focus:border-gold focus:outline-none"
+        className="w-full min-w-0 rounded-md border border-line bg-bg px-3 py-2.5 text-sm text-ink focus:border-gold focus:outline-none sm:px-4"
       >
         <option value="" disabled>
           {t("subject_select")}

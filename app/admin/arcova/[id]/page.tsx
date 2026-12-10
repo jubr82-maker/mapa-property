@@ -19,7 +19,7 @@ import {
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
-import { TexteEntier } from "@/components/ui/NomPropre";
+import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -158,7 +158,7 @@ export default async function AdminArcovaDetailPage({
                 {tw("field_message")}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {item.message}
+                <TexteSaisi texte={item.message} />
               </p>
             </div>
           )}
@@ -169,7 +169,7 @@ export default async function AdminArcovaDetailPage({
                 {tw("legacy_notes")}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {item.notes}
+                <TexteSaisi texte={item.notes} />
               </p>
             </div>
           )}
@@ -180,7 +180,7 @@ export default async function AdminArcovaDetailPage({
                 {tw("last_note")}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {item.admin_notes}
+                <TexteSaisi texte={item.admin_notes} />
               </p>
             </div>
           )}

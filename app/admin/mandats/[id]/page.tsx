@@ -29,7 +29,7 @@ import { ExportMandatButton } from "@/components/admin/ExportMandatButton";
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
 
 import { insecable } from "@/lib/format/numbers";
-import { TexteEntier } from "@/components/ui/NomPropre";
+import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 export const dynamic = "force-dynamic";
 
 // Fiche detail editable. Affichage selon 3 sections (type_transaction :
@@ -298,7 +298,7 @@ export default async function AdminMandatDetailPage({
                 {t("notes_title")}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {mandat.notes}
+                <TexteSaisi texte={mandat.notes} />
               </p>
             </div>
           )}
@@ -309,7 +309,7 @@ export default async function AdminMandatDetailPage({
                 {tw("last_note")}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {mandat.admin_notes}
+                <TexteSaisi texte={mandat.admin_notes} />
               </p>
             </div>
           )}

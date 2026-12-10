@@ -13,7 +13,7 @@ import { dateCourte, montantCourt, nombre } from "./format";
 import { OrganisationForm } from "./OrganisationForm";
 import { BandeauSql, EtatListesSanctions, LiensEspace, Pastille } from "./ui";
 import { VerifierNom } from "./VerifierNom";
-import { TexteEntier } from "@/components/ui/NomPropre";
+import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 
 export type EspaceProps = {
   sqlManquant: boolean;
@@ -167,11 +167,11 @@ export function EspaceView(p: EspaceProps) {
               return (
                 <div key={v.id} className="k-r k-r2">
                   <span>
-                    <strong>{v.texte_reference}</strong>
+                    <strong><TexteSaisi texte={v.texte_reference} /></strong>
                     {v.resume && (
                       <>
                         <br />
-                        <span className="k-note">{v.resume}</span>
+                        <span className="k-note"><TexteSaisi texte={v.resume} /></span>
                       </>
                     )}
                   </span>

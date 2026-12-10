@@ -1006,12 +1006,27 @@ html.consent-decided [data-consent-banner] {
    components/ui/NomPropre.tsx). Bloc en ligne : il passe entier a la
    ligne suivante ; seulement s'il est plus large que son cadre, il se
    coupe a l'interieur, a un trait d'union. Le soulignement d'un lien
-   continue dessus (text-decoration: inherit). */
+   continue dessus (text-decoration: inherit).
+   Derniers defauts (11 dec. 2026) :
+   - min-width: min-content : jamais plus etroit que son contenu sans
+     coupure. Sur telephone, le h1 de l'admin est masque (lu par les seuls
+     lecteurs d'ecran, cadre de 1 px, admin-mobile.css) : le bloc y faisait
+     1 px pour un mot de 142 px (« sont-elles », doublons de contacts) ;
+   - titres : l'equilibrage (text-wrap: balance) cherche la ligne la plus
+     etroite qui garde le meme nombre de lignes. Un mot compose replie dans
+     son bloc ne compte pas comme une ligne de plus : l'equilibrage le
+     coupait alors qu'il tenait sur une ligne (« 2-Zimmer-Duplex-Wohnung »,
+     carte d'annonce a 1024 px). Un titre qui en contient passe en
+     text-wrap: pretty (pas de mot seul en derniere ligne, largeur entiere). */
 .mot-entier-souple {
   display: inline-block;
+  min-width: min-content;
   max-width: 100%;
   text-decoration: inherit;
   overflow-wrap: break-word;
+}
+:is(h1, h2, h3, h4):has(.mot-entier-souple) {
+  text-wrap: pretty;
 }
 .date-pastille {
   display: inline-flex;
@@ -1031,6 +1046,7 @@ html.consent-decided [data-consent-banner] {
      les lecteurs d'ecran.
    ============================================================ */
 .tableau-cadre {
+  position: relative; /* contient les elements en absolu (sr-only) */
   overflow-x: auto;
   max-width: 100%;
 }

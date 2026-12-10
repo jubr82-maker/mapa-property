@@ -106,7 +106,7 @@ export function CookieConsentBanner() {
               {t("eyebrow")}
             </p>
             <p className="mt-3 text-sm leading-relaxed text-ink-mid">
-              {t("description")}{" "}
+              <TexteEntier texte={t("description")} />{" "}
               <Link
                 href="/legal/rgpd"
                 className="underline decoration-gold underline-offset-2 hover:text-gold"

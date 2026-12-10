@@ -98,7 +98,7 @@ export function Header() {
           inchangé. (C) « cluster aligné à la largeur visuelle MAPA »
           structurellement impossible pour une nav 6 onglets ×1.5 —
           documenté docs/qa/POL2-4_ALIGNEMENT_NOTE.md. */}
-      <div className="mx-auto grid h-20 max-w-[1680px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 lg:h-28 lg:gap-8 lg:px-10 menu:gap-3 menu:px-4 grandmenu:gap-4 grandmenu:px-6">
+      <div className="mx-auto grid h-20 max-w-[1680px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 sm:gap-4 sm:px-6 lg:h-28 lg:gap-8 lg:px-10 menu:gap-3 menu:px-4 grandmenu:gap-4 grandmenu:px-6">
         {/* Slot GAUCHE — burger (mobile, à gauche) / nav desktop
             resserrée vers le centre (POL3 : justify-end ≥lg). */}
         <div className="flex items-center justify-start gap-1 menu:justify-end">
@@ -131,7 +131,12 @@ export function Header() {
               {/* Perf mobile (oct. 2026) : plus de preload. Les deux logos
                   (mobile et ordinateur) etaient precharges sur chaque page,
                   en concurrence avec l'image principale (LCP). */}
-              <Logo height={44} tone="auto" loading="eager" />
+              {/* Derniers defauts (11 dec. 2026) : logo de 40 px sous 360 px
+                  et colonnes laterales egales (minmax(0,1fr)). Avant, a
+                  320 px, la colonne du burger (40 px) etait plus large que
+                  sa part : le logo etait pousse de 8 px a droite (17 px en
+                  mode jour, logo plus large). */}
+              <Logo height={44} tone="auto" loading="eager" className="max-[359px]:h-10 max-[359px]:w-auto" />
             </span>
             <span className="hidden lg:inline-block">
               <Logo height={76} tone="auto" loading="eager" className="menu:h-16 menu:w-auto grandmenu:h-[76px]" />

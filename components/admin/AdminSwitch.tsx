@@ -17,6 +17,9 @@ export function AdminSwitch({
   /** Libelle visible a cote de la piste (cartes du telephone). */
   showLabel?: boolean;
 }) {
+  // Derniers defauts (11 dec. 2026) : avec son libelle, l'interrupteur
+  // peut se resserrer et le libelle passe a la ligne (carte de 320 px :
+  // « Ajouter ou retirer des coups de cœur »).
   return (
     <button
       type="button"
@@ -27,7 +30,7 @@ export function AdminSwitch({
       onClick={() => onChange(!checked)}
       disabled={disabled}
       data-admin-switch
-      className="inline-flex shrink-0 items-center gap-2 disabled:opacity-50"
+      className={`inline-flex items-center gap-2 disabled:opacity-50 ${showLabel ? "min-w-0 max-w-full text-left" : "shrink-0"}`}
     >
       <span
         aria-hidden
@@ -43,7 +46,7 @@ export function AdminSwitch({
           }`}
         />
       </span>
-      {showLabel ? <span className="text-[14px] text-ink">{label}</span> : null}
+      {showLabel ? <span className="min-w-0 text-[14px] text-ink">{label}</span> : null}
     </button>
   );
 }

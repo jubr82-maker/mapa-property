@@ -21,7 +21,7 @@ import { DeleteLeadButton } from "@/components/admin/DeleteLeadButton";
 import { ExportLeadButton } from "@/components/admin/ExportLeadButton";
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
 import { AdminNotice } from "@/components/admin/AdminNotice";
-import { TexteEntier } from "@/components/ui/NomPropre";
+import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -199,7 +199,7 @@ export default async function AdminLeadDetailPage({
                 {tw("field_message")}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {lead.message}
+                <TexteSaisi texte={lead.message} />
               </p>
             </div>
           )}
@@ -210,7 +210,7 @@ export default async function AdminLeadDetailPage({
                 {tw("last_note")}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {lead.admin_notes}
+                <TexteSaisi texte={lead.admin_notes} />
               </p>
             </div>
           )}
@@ -221,7 +221,7 @@ export default async function AdminLeadDetailPage({
                 {tw("legacy_notes")}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {lead.notes}
+                <TexteSaisi texte={lead.notes} />
               </p>
             </div>
           )}

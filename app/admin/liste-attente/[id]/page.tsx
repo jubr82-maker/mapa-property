@@ -22,6 +22,7 @@ import {
   setNextFollowUp,
 } from "@/app/admin/liste-attente/actions";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { TexteSaisi } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -183,7 +184,7 @@ export default async function AdminWaitlistDetailPage({
                 {t("search")}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {search}
+                <TexteSaisi texte={search} />
               </p>
             </div>
           )}
@@ -194,7 +195,7 @@ export default async function AdminWaitlistDetailPage({
                 {tw("last_note")}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
-                {item.admin_notes}
+                <TexteSaisi texte={item.admin_notes} />
               </p>
             </div>
           )}

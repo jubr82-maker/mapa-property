@@ -98,7 +98,7 @@ export function WaitlistForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4">
+    <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4">
       {/* Honeypot anti-bot (hors flux visuel). */}
       <input
         type="text"
@@ -108,7 +108,7 @@ export function WaitlistForm() {
         aria-hidden
         className="pointer-events-none absolute -left-[9999px] size-0 opacity-0"
       />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field name="first_name" label={t("label_first_name")} required />
         <Field name="last_name" label={t("label_last_name")} required />
       </div>

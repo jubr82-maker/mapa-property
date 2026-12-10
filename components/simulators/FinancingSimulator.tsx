@@ -56,11 +56,11 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
   const lang = locale === "en" || locale === "de" ? locale : "fr";
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       {/* Form */}
       <section className="rounded-2xl border border-line bg-bg-soft p-6 sm:p-8">
         <h2 className="font-display text-xl font-bold text-ink">{t("params_title")}</h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t("field_country")}>
             <select
               value={country}
@@ -174,7 +174,7 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
         <h2 className="font-display text-xl font-bold text-ink">
           {t("aids_title", { country: fees.name })}
         </h2>
-        <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+        <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {fees.aids.map((aid) => (
             <li
               key={aid.name}
