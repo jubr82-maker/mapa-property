@@ -81,7 +81,15 @@ await test("blocage applique : le statut signe passe seulement par l'action qui 
   assert.ok(i("blocageAffaire(") > 0 && i("blocageAffaire(") < i('.update({ statut'));
   assert.ok(/if \(raisons\.length\) return/.test(corps));
   const ecrivains = [...walk("app"), ...walk("lib")].filter((f) => /from\(["']crm_affaires["']\)\s*\.update\(/.test(lire(f)));
-  assert.deepEqual(ecrivains, ["app/admin/conformite/actions.ts"]);
+  // 2B : les affaires mettent a jour leurs controles et leur cloture par une
+  // liste fermee de colonnes, sans jamais le statut.
+  assert.deepEqual(ecrivains.sort(), ["app/admin/affaires/actions.ts", "app/admin/conformite/actions.ts"].filter((f) => ecrivains.includes(f) || f.includes("conformite")));
+  if (ecrivains.includes("app/admin/affaires/actions.ts")) {
+    const aff = lire("app/admin/affaires/actions.ts");
+    const permis = aff.match(/const permis = \[([^\]]*)\]/);
+    assert.ok(permis && !/statut/.test(permis[1]), "liste fermee de colonnes sans statut");
+    assert.ok(!/\.update\(\{[^}]*statut/.test(aff), "aucune mise a jour du statut dans les affaires");
+  }
 });
 
 // Fausse base : lignes en memoire, journal capture.

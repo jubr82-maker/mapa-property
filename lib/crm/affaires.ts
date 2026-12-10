@@ -1,0 +1,320 @@
+// Chantier 2B (dec. 2026) : lecture des affaires pour les ecrans du
+// back-office (liste, fiche, ajout d'une partie, envoi des documents).
+// Cote serveur seulement, avec la cle de service : TOUJOURS appele apres
+// une garde administrateur dans la meme fonction (page ou action).
+//   - les regles (blocage, seuil, pieces, documents) viennent de
+//     lib/conformite : rien n'est recopie ici ;
+//   - l'alerte interne n'est connue que du responsable et du suppleant
+//     (alerteOuverteSurAffaire renvoie undefined pour tout autre) ;
+//   - SQL 50 absent (colonnes charge_par, date_acte...) : valeurs vides et
+//     drapeau sql50 = false, jamais d'exception.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { ouvrir, sceller } from "@/lib/conformite/chiffrement";
+import { alerteOuverteSurAffaire, blocageAffaireDetail, chargerAffaire, partiesEtat, type AffaireComplete } from "@/lib/conformite/donnees";
+import type { Role, StatutAffaire, TypeAffaire, TypePiece } from "@/lib/conformite/listes";
+import { finConservation, type RaisonBlocage, type Signature } from "@/lib/conformite/regles";
+import {
+  communeElidee, controlesAvantEngagement, estSocietePartie, etapesDossier, fichierDuDoc, matricePieces, refiltrages, signaturePour,
+  typeBienDepuis, vigilanceRenforcee, type CodeDoc, type Controle, type Etat, type Matrice,
+} from "@/lib/crm/affaires-calculs";
+
+/** Code d'erreur d'une colonne ou d'une table absente (SQL 50 pas encore execute). */
+export function erreurSchema(code: string | null | undefined): boolean {
+  return code === "42703" || code === "42P01" || code === "PGRST204" || code === "PGRST205";
+}
+
+/** La cle de chiffrement des champs est-elle disponible ? */
+export function cleDisponible(): boolean {
+  try {
+    sceller("crm_affaires", { notaire: "x" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const REF_AFFAIRE = /^A-\d{4}-\d{4,}$/;
+export const estRefAffaire = (v: unknown): v is string => typeof v === "string" && REF_AFFAIRE.test(v);
+
+type Complements = { charge_par: string | null; date_acte: string | null; fin_relation: string | null; prix_conforme_marche: boolean | null; flux_paiement_coherents: boolean | null; cree_le: string | null };
+
+/** Colonnes du SQL 50 (et date de creation) ; absentes : valeurs vides. */
+async function complements(svc: SupabaseClient, ids: string[]): Promise<{ sql50: boolean; parId: Map<string, Complements> }> {
+  const parId = new Map<string, Complements>();
+  if (!ids.length) return { sql50: true, parId };
+  const { data, error } = await svc.from("crm_affaires").select("id,cree_le,charge_par,date_acte,fin_relation,prix_conforme_marche,flux_paiement_coherents").in("id", ids);
+  if (error) {
+    const { data: d2 } = await svc.from("crm_affaires").select("id,cree_le").in("id", ids);
+    for (const r of d2 ?? []) parId.set(String(r.id), { charge_par: null, date_acte: null, fin_relation: null, prix_conforme_marche: null, flux_paiement_coherents: null, cree_le: (r.cree_le as string) ?? null });
+    return { sql50: !erreurSchema(error.code), parId };
+  }
+  for (const r of data ?? []) {
+    parId.set(String(r.id), {
+      charge_par: (r.charge_par as string | null) ?? null,
+      date_acte: (r.date_acte as string | null) ?? null,
+      fin_relation: (r.fin_relation as string | null) ?? null,
+      prix_conforme_marche: (r.prix_conforme_marche as boolean | null) ?? null,
+      flux_paiement_coherents: (r.flux_paiement_coherents as boolean | null) ?? null,
+      cree_le: (r.cree_le as string | null) ?? null,
+    });
+  }
+  return { sql50: true, parId };
+}
+
+async function typesBiens(svc: SupabaseClient, ids: string[]): Promise<Map<string, string | null>> {
+  const m = new Map<string, string | null>();
+  if (!ids.length) return m;
+  const { data } = await svc.from("properties").select("id,property_type").in("id", ids);
+  for (const r of data ?? []) m.set(String(r.id), (r.property_type as string | null) ?? null);
+  return m;
+}
+
+/** Nom affiche d'un contact (prenom nom), dechiffre ; illisible : null. */
+export function nomContact(c: { prenom: string | null; nom: string | null } | null | undefined): string | null {
+  if (!c) return null;
+  const n = [c.prenom, c.nom].filter((x) => x && String(x).trim()).join(" ").trim();
+  return n || null;
+}
+
+export type TitreAffaire = { type: TypeAffaire; typeBien: ReturnType<typeof typeBienDepuis>; commune: string | null; elide: boolean; bienTitre: string | null };
+
+function titreDe(a: AffaireComplete, propertyType: string | null | undefined): TitreAffaire {
+  const commune = a.bien?.commune?.trim() || null;
+  return { type: a.affaire.type_affaire, typeBien: typeBienDepuis(propertyType), commune, elide: communeElidee(commune), bienTitre: a.bien?.titre ?? null };
+}
+
+/** Titre compose d'une affaire chargee (type du bien lu dans properties). */
+export async function titrePour(svc: SupabaseClient, a: AffaireComplete): Promise<TitreAffaire> {
+  const types = await typesBiens(svc, a.bien ? [a.bien.id] : []);
+  return titreDe(a, a.bien ? types.get(a.bien.id) : null);
+}
+
+// ---------------------------------------------------------------------------
+// Liste
+// ---------------------------------------------------------------------------
+
+export type LigneAffaire = {
+  reference: string;
+  titre: TitreAffaire;
+  bienRef: string | null;
+  prix: number | null;
+  parties: string[];
+  statut: StatutAffaire;
+  points: number;
+  dateCompromis: string | null;
+};
+
+export type ListeAffaires = { ok: true; lignes: LigneAffaire[] } | { ok: false; erreur: "schema" | "lecture" };
+
+export async function chargerListeAffaires(svc: SupabaseClient, qui: string): Promise<ListeAffaires> {
+  const { data, error } = await svc.from("crm_affaires").select("id,property_id,cree_le").order("cree_le", { ascending: false }).limit(300);
+  if (error) return { ok: false, erreur: erreurSchema(error.code) ? "schema" : "lecture" };
+  const ids = (data ?? []).map((r) => String(r.id));
+  const types = await typesBiens(svc, [...new Set((data ?? []).map((r) => r.property_id as string | null).filter((x): x is string => !!x))]);
+  const lignes = await Promise.all(
+    ids.map(async (id): Promise<LigneAffaire | null> => {
+      const r = await chargerAffaire(svc, id);
+      if (!r.ok) return null;
+      const a = r.valeur;
+      // undefined pour un administrateur qui n'est ni responsable ni suppleant.
+      const alerte = await alerteOuverteSurAffaire(svc, qui, id);
+      const raisons = blocageAffaireDetail(a, signaturePour(a.affaire.type_affaire), alerte === undefined ? {} : { alerteOuverte: alerte });
+      return {
+        reference: a.affaire.reference,
+        titre: titreDe(a, a.bien ? types.get(a.bien.id) : null),
+        bienRef: a.bien?.reference ?? null,
+        prix: a.affaire.prix,
+        parties: a.parties.map((p) => p.contact.reference),
+        statut: a.affaire.statut as StatutAffaire,
+        points: raisons.length,
+        dateCompromis: a.affaire.date_compromis_prevue,
+      };
+    }),
+  );
+  return { ok: true, lignes: lignes.filter((x): x is LigneAffaire => x !== null) };
+}
+
+// ---------------------------------------------------------------------------
+// Fiche
+// ---------------------------------------------------------------------------
+
+export type PartieFiche = {
+  id: string;
+  role: Role;
+  nom: string | null;
+  contactRef: string;
+  societe: boolean;
+  avecPret: boolean | null;
+  risque: string | null;
+  dossierRef: string | null;
+  etapes: { faites: number; total: number };
+};
+
+export type PieceManquante = { id: string; piece: TypePiece; role: Role; partieId: string; demandeeLe: string | null; relanceLe: string | null };
+
+export type EtatDoc = { doc: CodeDoc | "questionnaire_societe"; etat: "envoye" | "pas_envoye" | "sans_objet"; le: string | null };
+
+export type FicheAffaire = {
+  id: string;
+  reference: string;
+  titre: TitreAffaire;
+  bienRef: string | null;
+  prix: number | null;
+  ouverteLe: string | null;
+  chargePar: string | null;
+  statut: StatutAffaire;
+  signature: Signature;
+  dateCompromis: string | null;
+  raisons: RaisonBlocage[];
+  parties: PartieFiche[];
+  controles: Controle[];
+  matrice: Matrice;
+  manquantes: PieceManquante[];
+  avantSignature: { refiltrages: number; prixConforme: boolean | null; fluxCoherents: boolean | null; vigilance: Etat };
+  cloture: { dateActe: string | null; finRelation: string | null; conservation: string | null };
+  docsPartie: string | null;
+  documents: EtatDoc[];
+  sql50: boolean;
+  cle: boolean;
+};
+
+export async function idAffaireParRef(svc: SupabaseClient, ref: string): Promise<string | null> {
+  if (!estRefAffaire(ref)) return null;
+  const { data } = await svc.from("crm_affaires").select("id").eq("reference", ref).maybeSingle();
+  return data ? String(data.id) : null;
+}
+
+/**
+ * Fiche d'une affaire. `docsPartie` : partie choisie pour la colonne
+ * « Documents pour le client » (la premiere sinon).
+ */
+export async function chargerFicheAffaire(svc: SupabaseClient, qui: string, ref: string, docsPartie?: string | null): Promise<{ ok: true; fiche: FicheAffaire; complete: AffaireComplete } | { ok: false; erreur: "introuvable" | "schema" }> {
+  if (!estRefAffaire(ref)) return { ok: false, erreur: "introuvable" };
+  const { data: lu, error } = await svc.from("crm_affaires").select("id").eq("reference", ref).maybeSingle();
+  if (error) return { ok: false, erreur: erreurSchema(error.code) ? "schema" : "introuvable" };
+  if (!lu) return { ok: false, erreur: "introuvable" };
+  const r = await chargerAffaire(svc, String(lu.id));
+  if (!r.ok) return { ok: false, erreur: "introuvable" };
+  const a = r.valeur;
+  const id = a.affaire.id;
+  const [{ sql50, parId }, types, alerte] = await Promise.all([complements(svc, [id]), typesBiens(svc, a.bien ? [a.bien.id] : []), alerteOuverteSurAffaire(svc, qui, id)]);
+  const c = parId.get(id);
+  const signature = signaturePour(a.affaire.type_affaire);
+  // Jamais d'alerteOuverte pour un administrateur qui n'est ni responsable ni suppleant.
+  const raisons = blocageAffaireDetail(a, signature, alerte === undefined ? {} : { alerteOuverte: alerte });
+
+  // Pieces bloquantes manquantes, avec les dates de demande et de relance.
+  const dossierParPartie = new Map<string, string>();
+  for (const p of a.parties) if (p.dossier?.id) dossierParPartie.set(String(p.dossier.id), p.id);
+  const manquantes: PieceManquante[] = [];
+  if (dossierParPartie.size) {
+    const { data: pcs } = await svc.from("kyc_pieces").select("id,dossier_id,type_piece,demandee_le,relance_le").in("dossier_id", [...dossierParPartie.keys()]).eq("statut", "manque").eq("bloquante", true);
+    for (const pc of pcs ?? []) {
+      const partieId = dossierParPartie.get(String(pc.dossier_id))!;
+      const partie = a.parties.find((x) => x.id === partieId)!;
+      manquantes.push({ id: String(pc.id), piece: pc.type_piece as TypePiece, role: partie.role, partieId, demandeeLe: (pc.demandee_le as string | null) ?? null, relanceLe: (pc.relance_le as string | null) ?? null });
+    }
+  }
+
+  // Documents envoyes (envois_documents_client) pour la partie choisie.
+  const choisie = a.parties.find((p) => p.id === docsPartie) ?? a.parties[0] ?? null;
+  const { data: envois } = await svc.from("envois_documents_client").select("partie_id,documents,envoye_le,resultat").eq("affaire_id", id).order("envoye_le", { ascending: false });
+  const envoiDe = (doc: CodeDoc): string | null => {
+    if (!choisie) return null;
+    const e = (envois ?? []).find((x) => x.partie_id === choisie.id && x.resultat === "envoye" && ((x.documents as string[]) ?? []).some((n) => fichierDuDoc(n, doc, a.affaire.reference, choisie.role)));
+    return e ? String(e.envoye_le) : null;
+  };
+  const etat = (doc: CodeDoc, applicable: boolean): EtatDoc => {
+    if (!choisie || !applicable) return { doc, etat: "sans_objet", le: null };
+    const le = envoiDe(doc);
+    return { doc, etat: le ? "envoye" : "pas_envoye", le };
+  };
+  const societe = choisie ? estSocietePartie(choisie) : false;
+  const questionnaire = !!choisie && choisie.role !== "mandataire";
+  const documents: EtatDoc[] = [
+    etat("pieces", true),
+    etat("questionnaire", questionnaire && !societe),
+    etat("notice", true),
+    { ...etat("questionnaire", questionnaire && societe), doc: "questionnaire_societe" },
+  ];
+
+  const fiche: FicheAffaire = {
+    id,
+    reference: a.affaire.reference,
+    titre: titreDe(a, a.bien ? types.get(a.bien.id) : null),
+    bienRef: a.bien?.reference ?? null,
+    prix: a.affaire.prix,
+    ouverteLe: c?.cree_le ?? null,
+    chargePar: c?.charge_par ?? null,
+    statut: a.affaire.statut as StatutAffaire,
+    signature,
+    dateCompromis: a.affaire.date_compromis_prevue,
+    raisons,
+    parties: a.parties.map((p) => ({
+      id: p.id,
+      role: p.role,
+      nom: nomContact(p.contact),
+      contactRef: p.contact.reference,
+      societe: estSocietePartie(p),
+      avecPret: p.avec_pret,
+      risque: (p.dossier?.niveau_risque as string | null) ?? null,
+      dossierRef: p.dossier ? String(p.dossier.reference) : null,
+      etapes: etapesDossier(p.dossier),
+    })),
+    controles: controlesAvantEngagement(a, raisons, alerte),
+    matrice: matricePieces(a),
+    manquantes,
+    avantSignature: {
+      refiltrages: refiltrages(partiesEtat(a), c?.date_acte ?? null, a.affaire.date_compromis_prevue),
+      prixConforme: c?.prix_conforme_marche ?? null,
+      fluxCoherents: c?.flux_paiement_coherents ?? null,
+      vigilance: vigilanceRenforcee(a),
+    },
+    cloture: { dateActe: c?.date_acte ?? null, finRelation: c?.fin_relation ?? null, conservation: finConservation(c?.fin_relation ?? null) },
+    docsPartie: choisie?.id ?? null,
+    documents,
+    sql50,
+    cle: cleDisponible(),
+  };
+  return { ok: true, fiche, complete: a };
+}
+
+// ---------------------------------------------------------------------------
+// Choix : biens, contacts, societes
+// ---------------------------------------------------------------------------
+
+export type BienChoix = { id: string; reference: string; titre: string | null; commune: string | null };
+
+export async function biensAuChoix(svc: SupabaseClient): Promise<BienChoix[]> {
+  const { data } = await svc.from("properties").select("id,reference,title_fr,city").not("reference", "is", null).order("reference", { ascending: false }).limit(1000);
+  return (data ?? []).map((r) => ({ id: String(r.id), reference: String(r.reference), titre: (r.title_fr as string | null) ?? null, commune: (r.city as string | null) ?? null }));
+}
+
+export type ContactChoix = { id: string; reference: string; nom: string | null; societe: boolean };
+
+/** Contacts dechiffres en memoire (serveur), sans les fiches fusionnees. */
+async function contactsLisibles(svc: SupabaseClient): Promise<ContactChoix[]> {
+  type Lu = { data: Record<string, unknown>[] | null; error: { code?: string } | null };
+  let r: Lu = await svc.from("crm_contacts").select("id,reference,type_contact,nom,prenom,fusionne_dans").is("fusionne_dans", null).order("cree_le", { ascending: false }).limit(20000);
+  // SQL 50 absent (pas de colonne fusionne_dans) : tous les contacts.
+  if (r.error && erreurSchema(r.error.code)) r = await svc.from("crm_contacts").select("id,reference,type_contact,nom,prenom").order("cree_le", { ascending: false }).limit(20000);
+  const { data, error } = r;
+  if (error || !data) return [];
+  return data.map((r) => {
+    const o = ouvrir("crm_contacts", r as Record<string, unknown>) as Record<string, unknown>;
+    return { id: String(o.id), reference: String(o.reference), nom: nomContact(o as { prenom: string | null; nom: string | null }), societe: o.type_contact === "societe" };
+  });
+}
+
+const sansAccent = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Recherche par nom (dechiffre cote serveur) ou par reference C-. 20 resultats au plus. */
+export async function chercherContacts(svc: SupabaseClient, q: string): Promise<{ resultats: ContactChoix[]; societes: ContactChoix[] }> {
+  const tous = await contactsLisibles(svc);
+  const societes = tous.filter((c) => c.societe).slice(0, 300);
+  const v = sansAccent(String(q ?? "").trim()).slice(0, 80);
+  if (v.length < 2) return { resultats: [], societes };
+  const mots = v.split(/\s+/).filter(Boolean);
+  const resultats = tous.filter((c) => c.reference.toLowerCase().includes(v) || (c.nom && mots.every((m) => sansAccent(c.nom!).includes(m)))).slice(0, 20);
+  return { resultats, societes };
+}

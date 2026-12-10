@@ -1,0 +1,61 @@
+/* Chantier 2B (dec. 2026) : classes propres aux ecrans des affaires
+   (maquettes 5 et 8). Limitees a body[data-admin], couleurs par les
+   variables --k-* du theme (app/admin/admin-theme.css), jamais en dur. */
+
+/* Matrice piece x partie (maquette 5, section 2) */
+body[data-admin] .k-aff-m {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(var(--k-aff-cols, 2), minmax(120px, 1fr));
+  gap: 8px 16px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--k-filet);
+  font-size: 15px;
+  min-width: 0;
+}
+body[data-admin] .k-aff-m > * { min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .k-aff-m.k-aff-th { border-top: 0; padding-top: 0; }
+
+/* Ligne de la liste des affaires */
+body[data-admin] .k-aff-ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 20px;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 1px solid var(--k-filet);
+  color: var(--k-encre);
+  text-decoration: none;
+  min-width: 0;
+}
+body[data-admin] .k-aff-ligne > * { min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .k-aff-ligne:hover { background: rgba(17, 17, 17, 0.03); }
+body[data-admin] .k-aff-titre { font-weight: 600; font-size: 16px; }
+body[data-admin] .k-aff-meta { font-size: 14px; color: var(--k-encre-2); }
+body[data-admin] .k-aff-fin { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
+
+/* Ligne de document (colonne « Documents pour le client ») */
+body[data-admin] .k-aff-doc { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid var(--k-filet); min-width: 0; }
+body[data-admin] .k-aff-doc-tete { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+body[data-admin] .k-aff-doc-tete > strong { font-size: 15px; overflow-wrap: anywhere; }
+body[data-admin] .k-aff-note { font-size: 13px; color: var(--k-encre-2); overflow-wrap: anywhere; }
+
+/* Envoi : ligne d'un document avec sa case (maquette 8) */
+body[data-admin] .k-aff-check { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--k-filet); cursor: pointer; }
+body[data-admin] .k-aff-check > * { min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .k-aff-fmts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+body[data-admin] .k-aff-dest { color: var(--k-orange-fonce); }
+body[data-admin] .k-aff-pj { display: flex; align-items: center; gap: 10px; font-size: 14px; min-width: 0; }
+body[data-admin] .k-aff-pj > :last-child { min-width: 0; overflow-wrap: anywhere; }
+
+/* Choix d'un contact (ajout d'une partie) */
+body[data-admin] .k-aff-choix { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--k-filet); cursor: pointer; }
+body[data-admin] .k-aff-choix > * { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  body[data-admin] .k-aff-m { grid-template-columns: minmax(0, 1fr) repeat(var(--k-aff-cols, 2), 84px); gap: 8px; }
+  body[data-admin] .k-aff-ligne { grid-template-columns: minmax(0, 1fr); }
+  body[data-admin] .k-aff-fin { align-items: flex-start; text-align: left; }
+  body[data-admin] .k-aff-check { grid-template-columns: auto minmax(0, 1fr); }
+  body[data-admin] .k-aff-check > :last-child { grid-column: 2; justify-content: flex-start; }
+}

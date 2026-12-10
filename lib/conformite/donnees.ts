@@ -16,7 +16,7 @@ import {
   estDans, LANGUES, ROLES, SOURCES_CONTACT, TYPES_AFFAIRE, TYPES_CONTACT,
   type Langue, type Role, type SourceContact, type TypeAffaire, type TypeContact,
 } from "@/lib/conformite/listes";
-import { raisonsBlocage, type PartieEtat, type Signature } from "@/lib/conformite/regles";
+import { raisonsBlocageDetail, texteRaison, type PartieEtat, type RaisonBlocage, type Signature } from "@/lib/conformite/regles";
 
 export type Resultat<T> = { ok: true; valeur: T } | { ok: false; erreur: string };
 
@@ -100,12 +100,14 @@ export async function creerContact(svc: SupabaseClient, saisie: SaisieContact, o
 // Affaires et parties
 // ---------------------------------------------------------------------------
 
-export async function creerAffaire(svc: SupabaseClient, saisie: { property_id: string | null; type_affaire: TypeAffaire; prix: number | null; date_compromis_prevue?: string | null; notaire?: string | null }): Promise<Resultat<{ id: string; reference: string }>> {
+export async function creerAffaire(svc: SupabaseClient, saisie: { property_id: string | null; type_affaire: TypeAffaire; prix: number | null; date_compromis_prevue?: string | null; notaire?: string | null; charge_par?: string }): Promise<Resultat<{ id: string; reference: string }>> {
   if (!estDans(TYPES_AFFAIRE, saisie.type_affaire)) return { ok: false, erreur: "type_affaire" };
   if (saisie.prix !== null && (!Number.isFinite(saisie.prix) || saisie.prix < 0)) return { ok: false, erreur: "prix" };
   let ligne: Record<string, unknown>;
   try {
     ligne = sceller("crm_affaires", { property_id: saisie.property_id, type_affaire: saisie.type_affaire, prix: saisie.prix, date_compromis_prevue: saisie.date_compromis_prevue ?? null, notaire: saisie.notaire ?? null });
+    // Chantier 2B (SQL 50) : charge de l'affaire, seulement s'il est fourni.
+    if (saisie.charge_par !== undefined) ligne.charge_par = saisie.charge_par;
   } catch {
     return { ok: false, erreur: "cle_absente" };
   }
@@ -250,9 +252,9 @@ export async function chargerAffaire(svc: SupabaseClient, affaireId: string): Pr
   };
 }
 
-/** Raisons de blocage d'une affaire chargee (references seulement). */
-export function blocageAffaire(a: AffaireComplete, signature: Signature, opts: { maintenant?: Date; alerteOuverte?: boolean } = {}): string[] {
-  const parties: PartieEtat[] = a.parties.map((p) => ({
+/** Etat des parties d'une affaire chargee, pour les regles de regles.ts (chantier 2B : exporte). */
+export function partiesEtat(a: AffaireComplete): PartieEtat[] {
+  return a.parties.map((p) => ({
     role: p.role,
     contact_reference: p.contact.reference,
     dossier: p.dossier
@@ -269,6 +271,18 @@ export function blocageAffaire(a: AffaireComplete, signature: Signature, opts: {
     pieces: p.pieces as PartieEtat["pieces"],
     filtrages: p.filtrages as PartieEtat["filtrages"],
   }));
+}
+
+/**
+ * Raisons de blocage structurees d'une affaire chargee (chantier 2B : les
+ * ecrans les traduisent). `alerteOuverte` : responsable ou suppleant seulement.
+ */
+export function blocageAffaireDetail(a: AffaireComplete, signature: Signature, opts: { maintenant?: Date; alerteOuverte?: boolean } = {}): RaisonBlocage[] {
   const dateSignature = a.affaire.date_compromis_prevue && signature === "compromis" ? new Date(`${a.affaire.date_compromis_prevue}T12:00:00Z`) : undefined;
-  return raisonsBlocage({ affaire: a.affaire, parties, signature, maintenant: opts.maintenant, dateSignature, alerteOuverte: opts.alerteOuverte });
+  return raisonsBlocageDetail({ affaire: a.affaire, parties: partiesEtat(a), signature, maintenant: opts.maintenant, dateSignature, alerteOuverte: opts.alerteOuverte });
+}
+
+/** Raisons de blocage d'une affaire chargee (references seulement). */
+export function blocageAffaire(a: AffaireComplete, signature: Signature, opts: { maintenant?: Date; alerteOuverte?: boolean } = {}): string[] {
+  return [...new Set(blocageAffaireDetail(a, signature, opts).map(texteRaison))];
 }

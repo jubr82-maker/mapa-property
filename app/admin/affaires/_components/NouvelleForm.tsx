@@ -1,0 +1,98 @@
+"use client";
+
+// Chantier 2B (dec. 2026) : formulaire « Nouvelle affaire ». Le type d'une
+// location suit le loyer mensuel (regle du seuil, typeLocationPour), comme
+// la contrainte de la base.
+import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { TYPES_AFFAIRE, type TypeAffaire } from "@/lib/conformite/listes";
+import { typeLocationPour } from "@/lib/conformite/regles";
+import type { BienChoix } from "@/lib/crm/affaires";
+import { creerAffaireAction } from "../actions";
+
+export function NouvelleForm({ biens, cle }: { biens: BienChoix[]; cle: boolean }) {
+  const t = useTranslations("admin_affaires");
+  const tl = useTranslations("admin_listes");
+  const [type, setType] = useState<TypeAffaire>("vente");
+  const [prix, setPrix] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [enCours, demarrer] = useTransition();
+
+  const changerPrix = (v: string) => {
+    setPrix(v);
+    const n = Number(v.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
+    if (type !== "vente" && v.trim() && Number.isFinite(n) && n >= 0) setType(typeLocationPour(n));
+  };
+  const changerType = (v: TypeAffaire) => {
+    const n = Number(prix.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
+    setType(v !== "vente" && prix.trim() && Number.isFinite(n) ? typeLocationPour(n) : v);
+  };
+
+  const envoyer = (form: FormData) => {
+    setErreur(null);
+    demarrer(async () => {
+      const r = await creerAffaireAction({
+        type,
+        propertyId: String(form.get("bien") ?? "") || null,
+        prix: prix || null,
+        dateCompromis: String(form.get("date") ?? "") || null,
+        notaire: String(form.get("notaire") ?? "") || null,
+      });
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- vue rendue aussi hors de Next (captures) : pas de routeur monte
+      if (r.ok) window.location.assign(`/admin/affaires/${r.reference}`);
+      else setErreur(t(`erreurs.${r.raison}`));
+    });
+  };
+
+  return (
+    <form action={envoyer} className="k-stack" style={{ gap: 28 }}>
+      {!cle ? <p className="k-error">{t("erreurs.cle_absente")}</p> : null}
+      <fieldset className="k-field" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="k-lbl" style={{ marginBottom: 8 }}>{t("nouvelle.type")}</legend>
+        <div className="k-wrap">
+          {TYPES_AFFAIRE.map((x) => (
+            <label key={x.code} className="k-chip">
+              <input type="radio" name="type" value={x.code} checked={type === x.code} onChange={() => changerType(x.code)} />
+              {tl(`types_affaire.${x.code}`)}
+            </label>
+          ))}
+        </div>
+        <p className="k-note">{t("nouvelle.type_aide")}</p>
+      </fieldset>
+
+      <div className="k-grid-fields">
+        <label className="k-field">
+          <span className="k-lbl">{t("nouvelle.bien")}</span>
+          <select name="bien" className="k-select" defaultValue="">
+            <option value="">{t("nouvelle.aucun_bien")}</option>
+            {biens.map((b) => (
+              <option key={b.id} value={b.id}>
+                {[b.reference, b.titre, b.commune].filter(Boolean).join(" · ")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="k-field">
+          <span className="k-lbl">{t(type === "vente" ? "nouvelle.prix" : "nouvelle.loyer")}</span>
+          <input name="prix" className="k-input" inputMode="decimal" value={prix} onChange={(e) => changerPrix(e.target.value)} maxLength={20} />
+        </label>
+        <label className="k-field">
+          <span className="k-lbl">{t(type === "vente" ? "nouvelle.date_compromis" : "nouvelle.date_bail")}</span>
+          <input name="date" type="date" className="k-input" />
+        </label>
+        <label className="k-field">
+          <span className="k-lbl">{t("nouvelle.notaire")}</span>
+          <input name="notaire" className="k-input" maxLength={200} autoComplete="off" />
+          <span className="k-note">{t("nouvelle.notaire_aide")}</span>
+        </label>
+      </div>
+
+      <div className="k-wrap-lg">
+        <button type="submit" className="k-btn k-btn-orange" disabled={enCours || !cle}>
+          {t(enCours ? "nouvelle.creation" : "nouvelle.creer")}
+        </button>
+        {erreur ? <p className="k-error" role="alert">{erreur}</p> : null}
+      </div>
+    </form>
+  );
+}

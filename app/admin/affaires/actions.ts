@@ -1,0 +1,268 @@
+"use server";
+
+// Chantier 2B (dec. 2026) : actions serveur des ecrans des affaires.
+// Admin seulement (liste autorisee + session aal2), verifie en PREMIER dans
+// chaque action, avant toute lecture ou ecriture. Entrees validees (UUID,
+// listes fermees, dates, longueurs), codes de refus fermes traduits a
+// l'ecran (namespace admin_affaires). Chaque creation, modification ou
+// envoi laisse une ligne au journal des acces.
+// Le statut d'une affaire ne change JAMAIS ici : seulement par
+// changerStatutAffaireAction (app/admin/conformite/actions.ts), qui applique
+// la regle de blocage.
+import { getTranslations } from "next-intl/server";
+import { requireAdmin } from "@/lib/admin/require-admin";
+import { ouvrir } from "@/lib/conformite/chiffrement";
+import { ajouterPartie, chargerAffaire, creerAffaire } from "@/lib/conformite/donnees";
+import { chargerReglagesTraduction, genererDocumentsClient, langueAutorisee, type LangueDoc } from "@/lib/conformite/documents/generer";
+import { journaliser } from "@/lib/conformite/journal";
+import { estDans, FINANCEMENTS, LANGUES, ROLES, TYPES_AFFAIRE, type TypeAffaire } from "@/lib/conformite/listes";
+import { envoyerDocumentsAJulien } from "@/lib/conformite/mail";
+import { typeLocationPour } from "@/lib/conformite/regles";
+import { dateValide, DOCS, documentsPrevus, type CodeDoc } from "@/lib/crm/affaires-calculs";
+import { erreurSchema } from "@/lib/crm/affaires";
+import { supabaseService } from "@/lib/supabase-service";
+import type { RaisonRefusEnvoi, ResultatEnvoiDocuments } from "@/app/admin/conformite/actions";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PRIX_MAX = 1_000_000_000;
+const NOTAIRE_MAX = 200;
+
+const aujourdhui = () => new Date().toISOString().slice(0, 10);
+
+/** Montant saisi : "1 490 000", "1490000,50" ; vide : null ; invalide : NaN. */
+function lireMontant(v: unknown): number | null {
+  if (v === null || v === undefined || String(v).trim() === "") return null;
+  const n = Number(String(v).replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
+  return Number.isFinite(n) && n >= 0 && n <= PRIX_MAX ? n : NaN;
+}
+
+// ---------------------------------------------------------------------------
+// Nouvelle affaire
+// ---------------------------------------------------------------------------
+
+export type RefusAffaire = "interdit" | "saisie" | "type" | "prix" | "bien" | "date" | "notaire" | "cle_absente" | "journal" | "echec";
+
+/**
+ * Cree une affaire. Location : le type est deduit du loyer mensuel (regle du
+ * seuil, la meme que la contrainte de la base). Charge : l'administrateur.
+ */
+export async function creerAffaireAction(input: { type: string; propertyId?: string | null; prix?: string | number | null; dateCompromis?: string | null; notaire?: string | null }): Promise<{ ok: true; reference: string } | { ok: false; raison: RefusAffaire }> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  if (!input || typeof input !== "object") return { ok: false, raison: "saisie" };
+  if (!estDans(TYPES_AFFAIRE, input.type)) return { ok: false, raison: "type" };
+  const prix = lireMontant(input.prix);
+  if (Number.isNaN(prix)) return { ok: false, raison: "prix" };
+  const propertyId = input.propertyId ? String(input.propertyId) : null;
+  if (propertyId && !UUID.test(propertyId)) return { ok: false, raison: "bien" };
+  const date = input.dateCompromis ? String(input.dateCompromis) : null;
+  if (date && !dateValide(date)) return { ok: false, raison: "date" };
+  const notaire = input.notaire ? String(input.notaire).trim() : null;
+  if (notaire && notaire.length > NOTAIRE_MAX) return { ok: false, raison: "notaire" };
+  const type: TypeAffaire = input.type !== "vente" && prix !== null ? typeLocationPour(prix) : input.type;
+  const qui = admin.user.email ?? "inconnu";
+  const svc = supabaseService();
+
+  if (propertyId) {
+    const { data: bien } = await svc.from("properties").select("id").eq("id", propertyId).maybeSingle();
+    if (!bien) return { ok: false, raison: "bien" };
+  }
+  const saisie = { property_id: propertyId, type_affaire: type, prix, date_compromis_prevue: date, notaire };
+  let r = await creerAffaire(svc, { ...saisie, charge_par: qui.toLowerCase() });
+  // SQL 50 pas encore execute : colonne charge_par absente, creation sans elle.
+  if (!r.ok && erreurSchema(r.erreur)) r = await creerAffaire(svc, saisie);
+  if (!r.ok) return { ok: false, raison: r.erreur === "cle_absente" ? "cle_absente" : "echec" };
+  const trace = await journaliser(svc, { qui, objet: "affaire", action: "creation", cible_id: r.valeur.id, cible_reference: r.valeur.reference, detail: type });
+  if (!trace) return { ok: false, raison: "journal" };
+  return { ok: true, reference: r.valeur.reference };
+}
+
+// ---------------------------------------------------------------------------
+// Parties
+// ---------------------------------------------------------------------------
+
+export type RefusPartie = "interdit" | "saisie" | "role" | "financement" | "introuvable" | "societe" | "deja_partie" | "journal" | "echec";
+
+export async function ajouterPartieAction(input: { affaireId: string; contactId: string; role: string; societeId?: string | null; financement?: string | null }): Promise<{ ok: true } | { ok: false; raison: RefusPartie }> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  if (!input || !UUID.test(String(input.affaireId)) || !UUID.test(String(input.contactId))) return { ok: false, raison: "saisie" };
+  if (!estDans(ROLES, input.role)) return { ok: false, raison: "role" };
+  const societeId = input.societeId ? String(input.societeId) : null;
+  if (societeId && (!UUID.test(societeId) || societeId === input.contactId)) return { ok: false, raison: "societe" };
+  const financement = input.financement ?? null;
+  if (financement !== null && !estDans(FINANCEMENTS, financement)) return { ok: false, raison: "financement" };
+  const qui = admin.user.email ?? "inconnu";
+  const svc = supabaseService();
+
+  const { data: affaire } = await svc.from("crm_affaires").select("id,reference").eq("id", input.affaireId).maybeSingle();
+  const { data: contact } = await svc.from("crm_contacts").select("id,reference").eq("id", input.contactId).maybeSingle();
+  if (!affaire || !contact) return { ok: false, raison: "introuvable" };
+  if (societeId) {
+    const { data: soc } = await svc.from("crm_contacts").select("type_contact").eq("id", societeId).maybeSingle();
+    if (!soc || soc.type_contact !== "societe") return { ok: false, raison: "societe" };
+  }
+  const r = await ajouterPartie(svc, { affaire_id: input.affaireId, contact_id: input.contactId, role: input.role, societe_representee_id: societeId, avec_pret: financement === null ? null : financement === "pret" });
+  if (!r.ok) return { ok: false, raison: r.erreur === "23505" ? "deja_partie" : "echec" };
+  const trace = await journaliser(svc, { qui, objet: "affaire", action: "modification", cible_id: input.affaireId, cible_reference: String(affaire.reference), detail: `partie ajoutee : ${input.role} ${String(contact.reference)}` });
+  return trace ? { ok: true } : { ok: false, raison: "journal" };
+}
+
+/** Ouvre le dossier de conformite d'une partie (ligne kyc_dossiers), puis le journal. */
+export async function ouvrirDossierPartieAction(input: { partieId: string }): Promise<{ ok: true; reference: string } | { ok: false; raison: "interdit" | "saisie" | "introuvable" | "journal" | "echec" }> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  if (!input || !UUID.test(String(input.partieId))) return { ok: false, raison: "saisie" };
+  const qui = admin.user.email ?? "inconnu";
+  const svc = supabaseService();
+
+  const { data: partie } = await svc.from("crm_parties").select("id").eq("id", input.partieId).maybeSingle();
+  if (!partie) return { ok: false, raison: "introuvable" };
+  const { data: existant } = await svc.from("kyc_dossiers").select("id,reference").eq("partie_id", input.partieId).maybeSingle();
+  let dossier = existant;
+  if (!dossier) {
+    const { data, error } = await svc.from("kyc_dossiers").insert({ partie_id: input.partieId }).select("id,reference").single();
+    if (error || !data) return { ok: false, raison: "echec" };
+    dossier = data;
+    const trace = await journaliser(svc, { qui, objet: "dossier", action: "creation", cible_id: String(data.id), cible_reference: String(data.reference) });
+    if (!trace) return { ok: false, raison: "journal" };
+  }
+  return { ok: true, reference: String(dossier.reference) };
+}
+
+// ---------------------------------------------------------------------------
+// Relance d'une piece manquante
+// ---------------------------------------------------------------------------
+
+/**
+ * Note la relance (relance_le = aujourd'hui) et prepare l'e-mail au client
+ * (lien mailto) : Julien le relit dans sa messagerie avant l'envoi. Rien ne
+ * part d'ici.
+ */
+export async function relancerPieceAction(input: { pieceId: string }): Promise<{ ok: true; mailto: string; relanceLe: string } | { ok: false; raison: "interdit" | "saisie" | "introuvable" | "journal" | "echec" }> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  if (!input || !UUID.test(String(input.pieceId))) return { ok: false, raison: "saisie" };
+  const qui = admin.user.email ?? "inconnu";
+  const svc = supabaseService();
+
+  const { data: piece } = await svc
+    .from("kyc_pieces")
+    .select("id,type_piece,statut,dossier:kyc_dossiers(reference,partie:crm_parties(contact:crm_contacts!crm_parties_contact_id_fkey(email,prenom,nom,langue),affaire:crm_affaires(reference)))")
+    .eq("id", input.pieceId)
+    .maybeSingle();
+  if (!piece || piece.statut !== "manque") return { ok: false, raison: "introuvable" };
+  const un = (v: unknown): Record<string, unknown> | null => {
+    const x = Array.isArray(v) ? v[0] : v;
+    return x && typeof x === "object" ? (x as Record<string, unknown>) : null;
+  };
+  const dossier = un(piece.dossier);
+  const partie = un(dossier?.partie);
+  const contactLu = un(partie?.contact);
+  const affaire = un(partie?.affaire);
+  const contact = contactLu ? (ouvrir("crm_contacts", contactLu) as Record<string, unknown>) : null;
+
+  const le = aujourdhui();
+  const { error } = await svc.from("kyc_pieces").update({ relance_le: le }).eq("id", input.pieceId);
+  if (error) return { ok: false, raison: "echec" };
+  const trace = await journaliser(svc, { qui, objet: "piece", action: "modification", cible_id: input.pieceId, cible_reference: dossier ? String(dossier.reference) : null, detail: `relance : ${String(piece.type_piece)}` });
+  if (!trace) return { ok: false, raison: "journal" };
+
+  // Langue du client si sa traduction est validee, sinon le francais.
+  const langueClient = estDans(LANGUES, contact?.langue) ? (contact!.langue as LangueDoc) : "fr";
+  const langue: LangueDoc = langueAutorisee(langueClient, await chargerReglagesTraduction(svc)) ? langueClient : "fr";
+  const t = await getTranslations({ locale: langue, namespace: "admin_affaires" });
+  const tl = await getTranslations({ locale: langue, namespace: "admin_listes" });
+  const nomPiece = tl(`types_piece.${String(piece.type_piece)}`);
+  const sujet = t("relance_mail.sujet", { affaire: affaire ? String(affaire.reference) : "" });
+  const corps = t("relance_mail.corps", { piece: nomPiece });
+  const email = typeof contact?.email === "string" ? contact.email : "";
+  const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
+  return { ok: true, mailto, relanceLe: le };
+}
+
+// ---------------------------------------------------------------------------
+// Avant la signature et cloture (colonnes du SQL 50)
+// ---------------------------------------------------------------------------
+
+export type RefusModif = "interdit" | "saisie" | "introuvable" | "sql50" | "journal" | "echec";
+
+const CONTROLES = ["prix_conforme_marche", "flux_paiement_coherents"] as const;
+
+async function majAffaire(svc: ReturnType<typeof supabaseService>, qui: string, affaireId: string, champs: Record<string, unknown>, detail: string): Promise<{ ok: true } | { ok: false; raison: RefusModif }> {
+  const { data: a } = await svc.from("crm_affaires").select("id,reference").eq("id", affaireId).maybeSingle();
+  if (!a) return { ok: false, raison: "introuvable" };
+  // Liste fermee de colonnes : jamais le statut (voir changerStatutAffaireAction).
+  const permis = ["prix_conforme_marche", "flux_paiement_coherents", "date_acte", "fin_relation"];
+  if (!Object.keys(champs).length || Object.keys(champs).some((k) => !permis.includes(k))) return { ok: false, raison: "saisie" };
+  const { error } = await svc.from("crm_affaires").update(champs).eq("id", affaireId);
+  if (error) return { ok: false, raison: erreurSchema(error.code) ? "sql50" : "echec" };
+  const trace = await journaliser(svc, { qui, objet: "affaire", action: "modification", cible_id: affaireId, cible_reference: String(a.reference), detail });
+  return trace ? { ok: true } : { ok: false, raison: "journal" };
+}
+
+/** Prix compare au marche, flux de paiement coherents : oui, non ou vide. */
+export async function enregistrerControleAction(input: { affaireId: string; champ: string; valeur: boolean | null }): Promise<{ ok: true } | { ok: false; raison: RefusModif }> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  if (!input || !UUID.test(String(input.affaireId)) || !(CONTROLES as readonly string[]).includes(input.champ)) return { ok: false, raison: "saisie" };
+  if (input.valeur !== null && typeof input.valeur !== "boolean") return { ok: false, raison: "saisie" };
+  const svc = supabaseService();
+  return majAffaire(svc, admin.user.email ?? "inconnu", input.affaireId, { [input.champ]: input.valeur }, `${input.champ} : ${input.valeur === null ? "vide" : input.valeur ? "oui" : "non"}`);
+}
+
+/** Date de l'acte et fin de la relation (la conservation se calcule seule). */
+export async function enregistrerClotureAction(input: { affaireId: string; dateActe: string | null; finRelation: string | null }): Promise<{ ok: true } | { ok: false; raison: RefusModif }> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  if (!input || !UUID.test(String(input.affaireId))) return { ok: false, raison: "saisie" };
+  const dateActe = input.dateActe ? String(input.dateActe) : null;
+  const finRelation = input.finRelation ? String(input.finRelation) : null;
+  if ((dateActe && !dateValide(dateActe)) || (finRelation && !dateValide(finRelation))) return { ok: false, raison: "saisie" };
+  const svc = supabaseService();
+  return majAffaire(svc, admin.user.email ?? "inconnu", input.affaireId, { date_acte: dateActe, fin_relation: finRelation }, `cloture : acte ${dateActe ?? "vide"}, fin ${finRelation ?? "vide"}`);
+}
+
+// ---------------------------------------------------------------------------
+// Envoi d'une partie des documents
+// ---------------------------------------------------------------------------
+
+/**
+ * Meme chemin que envoyerDocumentsClientAction (garde, journal AVANT,
+ * production des documents, envoi a Julien seulement), avec seulement les
+ * documents coches. Le destinataire est fixe dans lib/conformite/mail.ts :
+ * jamais le client.
+ */
+export async function envoyerDocumentsChoisisAction(input: { affaireId: string; partieId: string; langue: string; documents: string[] }): Promise<ResultatEnvoiDocuments> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  if (!input || !UUID.test(String(input.affaireId)) || !UUID.test(String(input.partieId))) return { ok: false, raison: "saisie" };
+  if (!estDans(LANGUES, input.langue)) return { ok: false, raison: "saisie" };
+  const docs = Array.isArray(input.documents) ? input.documents : [];
+  if (!docs.length || docs.length > DOCS.length || docs.some((d) => !(DOCS as readonly string[]).includes(d)) || new Set(docs).size !== docs.length) return { ok: false, raison: "saisie" };
+  const langue: LangueDoc = input.langue;
+  const qui = admin.user.email ?? "inconnu";
+  const svc = supabaseService();
+
+  const a = await chargerAffaire(svc, input.affaireId);
+  if (!a.ok) return { ok: false, raison: "introuvable" };
+  const prevus = documentsPrevus(a.valeur, input.partieId);
+  if (!prevus.length) return { ok: false, raison: "partie_introuvable" };
+  const choisis = prevus.filter((d) => docs.includes(d.code));
+  if (!choisis.length) return { ok: false, raison: "saisie" };
+  const noms = new Set(choisis.flatMap((d) => d.fichiers.map((f) => f.nom)));
+  const tracee = await journaliser(svc, { qui, objet: "envoi_documents", action: "envoi", cible_reference: a.valeur.affaire.reference, cible_id: input.partieId, detail: `documents : ${choisis.map((d) => d.code as CodeDoc).join(", ")}` });
+  if (!tracee) return { ok: false, raison: "journal" };
+
+  const g = await genererDocumentsClient(a.valeur, input.partieId, { langue, reglages: await chargerReglagesTraduction(svc) });
+  if (!g.ok) return { ok: false, raison: g.erreur };
+  const fichiers = g.fichiers.filter((f) => noms.has(f.nom));
+  if (!fichiers.length) return { ok: false, raison: "saisie" };
+
+  const r = await envoyerDocumentsAJulien(svc, { affaire: a.valeur, partieId: input.partieId, langue: g.langue, fichiers, envoyePar: qui });
+  if (!r.ok) {
+    const raison: RaisonRefusEnvoi = r.erreur === "destinataire_refuse" || r.erreur === "partie_introuvable" ? r.erreur : "envoi_echoue";
+    return { ok: false, raison };
+  }
+  return { ok: true, documents: fichiers.map((f) => f.nom) };
+}
