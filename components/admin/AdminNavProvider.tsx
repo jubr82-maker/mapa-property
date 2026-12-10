@@ -26,9 +26,10 @@ type NavState = {
   setArranging: (v: boolean) => void;
   /** Relit les comptes tout de suite (etape 1D : avis relu, inscriptions vues). */
   refreshCounts: () => void;
-  /** Chantier 2B : fond de l'ecran choisi (admin_nav_prefs.fond). */
+  /** Chantier 2B : theme de couleurs choisi (admin_nav_prefs.fond, onglet « Mes couleurs »). */
   fond: Fond;
-  setFond: (f: Fond) => void;
+  /** Applique le theme tout de suite ; vrai si le choix est aussi enregistre pour le compte. */
+  setFond: (f: Fond) => Promise<boolean>;
 };
 
 const Ctx = createContext<NavState | null>(null);
@@ -61,12 +62,17 @@ export function AdminNavProvider({
 }) {
   const [groups, setGroupsState] = useState<AdminNavGroup[]>(() => visibles(applyNavOrder(initialOrder), hidden));
   const [fond, setFondState] = useState<Fond>(initialFond);
-  // Fond applique tout de suite au cadre de l'admin (attribut data-fond),
-  // puis enregistre ; en cas d'echec, le choix reste pour cette page.
-  const setFond = useCallback((f: Fond) => {
+  // Theme applique tout de suite au cadre de l'admin (attribut data-fond,
+  // lu par admin-theme.css), puis enregistre ; en cas d'echec (base sans le
+  // SQL 51 pour « creme », par exemple), le choix reste pour cette visite.
+  const setFond = useCallback(async (f: Fond) => {
     setFondState(f);
     document.querySelector<HTMLElement>("[data-admin-shell]")?.setAttribute("data-fond", f);
-    void saveFondAction(f).catch(() => undefined);
+    try {
+      return (await saveFondAction(f)).ok;
+    } catch {
+      return false;
+    }
   }, []);
   const [counts, setCounts] = useState<Record<string, number>>(initialCounts);
   const [arranging, setArranging] = useState(false);

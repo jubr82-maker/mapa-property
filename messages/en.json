@@ -3705,14 +3705,7 @@
     "kyc_files": "KYC files",
     "compliance_space": "Compliance area",
     "internal_alerts": "Internal alerts",
-    "fond_title": "Screen background",
-    "fond_gris": "Very light grey",
-    "fond_blanc": "White",
-    "fond_perle": "Pearl grey",
-    "fond_brume": "Mist blue",
-    "fond_sauge": "Sage green",
-    "fond_rose": "Powder pink",
-    "fond_choose": "Choose the {name} background"
+    "colors": "My colours"
   },
   "admin_alerts": {
     "login_burst_subject": "Alert: repeated failed admin sign-ins",
@@ -8103,5 +8096,24 @@
       "lieu_naissance": "Place of birth too long.",
       "nationalite": "Nationality too long."
     }
+  },
+  "admin_couleurs": {
+    "surtitre": "Account",
+    "titre": "My colours",
+    "intro": "Choose the colours of your admin area. The change shows at once on every page and is kept for your account.",
+    "groupe": "Admin colours",
+    "theme_creme": "Original cream",
+    "theme_gris": "Very light grey",
+    "theme_blanc": "White",
+    "theme_perle": "Pearl grey",
+    "theme_brume": "Mist blue",
+    "theme_sauge": "Sage green",
+    "theme_rose": "Powder pink",
+    "apercu_texte": "Contacts to call back",
+    "apercu_pastille": "To do",
+    "choisi": "Selected",
+    "enregistre": "Colours saved for your account.",
+    "non_enregistre": "Colours applied for this visit, but not saved. Your previous choice will come back at your next sign-in.",
+    "note": "Alert colours (orange, yellow, green, red) and links stay the same in every theme."
   }
 }

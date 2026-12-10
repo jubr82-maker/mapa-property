@@ -5,8 +5,11 @@
 
    1. Variables du theme redefinies : plus aucun beige (#F0E6CC, #F5EFE1),
       gris neutres, texte #111111.
-   2. Fond de l'ecran choisi par l'administrateur (6 teintes, colonne
-      admin_nav_prefs.fond, SQL 50) : attribut data-fond.
+   2. Couleurs choisies par l'administrateur (onglet « Mes couleurs »,
+      7 themes, colonne admin_nav_prefs.fond, SQL 50 et 51) : attribut
+      data-fond. Chaque theme fixe fond, menu, puces et texte ; les
+      couleurs d'alerte ne changent jamais. « creme » redonne exactement
+      l'ancien rendu d'avant le chantier 2B (points 1 et 3 neutralises).
    3. Couleurs ecrites en dur dans les anciens ecrans (bleu ardoise, beige,
       or) ramenees sur la meme palette, sans toucher aux composants.
    4. Petite boite a outils des nouveaux ecrans (classes k-), copiee des
@@ -15,12 +18,49 @@
    Les codes couleur n'apparaissent qu'ici, jamais dans les composants.
    ============================================================ */
 
+/* Palette des 7 themes (onglet « Mes couleurs ») : posee sur <html> pour
+   que le fond de la page entiere suive le theme ; lue aussi par les
+   apercus de la page (.k-theme-apercu). */
+html:has(> body[data-admin]) {
+  /* Creme d'origine : app/globals.css avant le chantier 2B
+     (tag avant-chantier2b-20261210 : --bg #F0E6CC, --ink #1F221A). */
+  --k-theme-creme-fond: #F0E6CC;
+  --k-theme-creme-menu: #E9DEC1;
+  --k-theme-creme-puce: #E3D7B6;
+  --k-theme-creme-texte: #1F221A;
+  --k-theme-gris-fond: #F4F4F2;
+  --k-theme-gris-menu: #E8E8E5;
+  --k-theme-gris-puce: #DEDEDA;
+  --k-theme-gris-texte: #111111;
+  --k-theme-blanc-fond: #FFFFFF;
+  --k-theme-blanc-menu: #E8E8E5;
+  --k-theme-blanc-puce: #DEDEDA;
+  --k-theme-blanc-texte: #111111;
+  --k-theme-perle-fond: #E9EAEC;
+  --k-theme-perle-menu: #E8E8E5;
+  --k-theme-perle-puce: #DEDEDA;
+  --k-theme-perle-texte: #111111;
+  --k-theme-brume-fond: #EEF2F6;
+  --k-theme-brume-menu: #E8E8E5;
+  --k-theme-brume-puce: #DEDEDA;
+  --k-theme-brume-texte: #111111;
+  --k-theme-sauge-fond: #EFF3EE;
+  --k-theme-sauge-menu: #E8E8E5;
+  --k-theme-sauge-puce: #DEDEDA;
+  --k-theme-sauge-texte: #111111;
+  --k-theme-rose-fond: #F6F0EF;
+  --k-theme-rose-menu: #E8E8E5;
+  --k-theme-rose-puce: #DEDEDA;
+  --k-theme-rose-texte: #111111;
+}
+
 body[data-admin] {
-  /* Palette de l'admin */
-  --k-fond: #F4F4F2;
-  --k-bande: #E8E8E5;
-  --k-puce: #DEDEDA;
-  --k-encre: #111111;
+  /* Palette de l'admin (theme par defaut « gris » ; les autres themes
+     remplacent ces quatre valeurs, point 2) */
+  --k-fond: var(--k-theme-gris-fond);
+  --k-bande: var(--k-theme-gris-menu);
+  --k-puce: var(--k-theme-gris-puce);
+  --k-encre: var(--k-theme-gris-texte);
   --k-encre-2: #444444;
   --k-encre-3: #555555;
   --k-filet: rgba(17, 17, 17, 0.12);
@@ -36,14 +76,6 @@ body[data-admin] {
   --k-lien: #7A5428;
   --k-ecrire: #E0AF6E;
   --k-blanc: #FFFFFF;
-
-  /* Teintes du selecteur « Fond de l'ecran » */
-  --k-fond-gris: #F4F4F2;
-  --k-fond-blanc: #FFFFFF;
-  --k-fond-perle: #E9EAEC;
-  --k-fond-brume: #EEF2F6;
-  --k-fond-sauge: #EFF3EE;
-  --k-fond-rose: #F6F0EF;
 }
 
 /* 1. Variables du theme (memes noms que app/globals.css) */
@@ -81,44 +113,96 @@ body[data-admin] [data-admin-shell] {
   color: var(--k-encre);
 }
 html:has(> body[data-admin]) {
-  background-color: var(--k-fond-gris);
+  background-color: var(--k-theme-gris-fond);
 }
 
-/* 2. Fond de l'ecran choisi (sur le cadre de l'admin et sur la page) */
-body[data-admin] [data-fond="gris"], body[data-admin]:has([data-fond="gris"]) { --k-fond: var(--k-fond-gris); }
-body[data-admin] [data-fond="blanc"], body[data-admin]:has([data-fond="blanc"]) { --k-fond: var(--k-fond-blanc); }
-body[data-admin] [data-fond="perle"], body[data-admin]:has([data-fond="perle"]) { --k-fond: var(--k-fond-perle); }
-body[data-admin] [data-fond="brume"], body[data-admin]:has([data-fond="brume"]) { --k-fond: var(--k-fond-brume); }
-body[data-admin] [data-fond="sauge"], body[data-admin]:has([data-fond="sauge"]) { --k-fond: var(--k-fond-sauge); }
-body[data-admin] [data-fond="rose"], body[data-admin]:has([data-fond="rose"]) { --k-fond: var(--k-fond-rose); }
+/* 2. Theme choisi (sur le cadre de l'admin, sur la page et sur <html>).
+   Seules ces quatre valeurs changent : orange, jaune, vert, rouge et liens
+   (--k-orange, --k-jaune, --k-vert, --k-vert-encre, --k-rouge, --k-lien)
+   restent les memes dans les 7 themes. */
+body[data-admin] [data-fond="creme"], body[data-admin]:has([data-fond="creme"]) { --k-fond: var(--k-theme-creme-fond); --k-bande: var(--k-theme-creme-menu); --k-puce: var(--k-theme-creme-puce); --k-encre: var(--k-theme-creme-texte); }
+body[data-admin] [data-fond="gris"], body[data-admin]:has([data-fond="gris"]) { --k-fond: var(--k-theme-gris-fond); --k-bande: var(--k-theme-gris-menu); --k-puce: var(--k-theme-gris-puce); --k-encre: var(--k-theme-gris-texte); }
+body[data-admin] [data-fond="blanc"], body[data-admin]:has([data-fond="blanc"]) { --k-fond: var(--k-theme-blanc-fond); --k-bande: var(--k-theme-blanc-menu); --k-puce: var(--k-theme-blanc-puce); --k-encre: var(--k-theme-blanc-texte); }
+body[data-admin] [data-fond="perle"], body[data-admin]:has([data-fond="perle"]) { --k-fond: var(--k-theme-perle-fond); --k-bande: var(--k-theme-perle-menu); --k-puce: var(--k-theme-perle-puce); --k-encre: var(--k-theme-perle-texte); }
+body[data-admin] [data-fond="brume"], body[data-admin]:has([data-fond="brume"]) { --k-fond: var(--k-theme-brume-fond); --k-bande: var(--k-theme-brume-menu); --k-puce: var(--k-theme-brume-puce); --k-encre: var(--k-theme-brume-texte); }
+body[data-admin] [data-fond="sauge"], body[data-admin]:has([data-fond="sauge"]) { --k-fond: var(--k-theme-sauge-fond); --k-bande: var(--k-theme-sauge-menu); --k-puce: var(--k-theme-sauge-puce); --k-encre: var(--k-theme-sauge-texte); }
+body[data-admin] [data-fond="rose"], body[data-admin]:has([data-fond="rose"]) { --k-fond: var(--k-theme-rose-fond); --k-bande: var(--k-theme-rose-menu); --k-puce: var(--k-theme-rose-puce); --k-encre: var(--k-theme-rose-texte); }
+html:has(> body[data-admin] [data-fond="creme"]) { background-color: var(--k-theme-creme-fond); }
+html:has(> body[data-admin] [data-fond="blanc"]) { background-color: var(--k-theme-blanc-fond); }
+html:has(> body[data-admin] [data-fond="perle"]) { background-color: var(--k-theme-perle-fond); }
+html:has(> body[data-admin] [data-fond="brume"]) { background-color: var(--k-theme-brume-fond); }
+html:has(> body[data-admin] [data-fond="sauge"]) { background-color: var(--k-theme-sauge-fond); }
+html:has(> body[data-admin] [data-fond="rose"]) { background-color: var(--k-theme-rose-fond); }
 
-/* 3. Anciens ecrans : couleurs en dur ramenees sur la palette */
-body[data-admin] :is(.text-gold, .text-gold-deep, .text-gold-text, .text-\[\#e0af6e\], .text-\[\#9E7B2A\], .text-\[\#7A5428\]) { color: var(--k-lien); }
-body[data-admin] :is(.bg-ink, .bg-\[\#3D4F63\], .bg-\[\#1A1F2A\], .bg-\[\#2D3F53\]) :is(.text-gold, .text-gold-deep, .text-\[\#e0af6e\]),
-body[data-admin] :is(.bg-ink, .bg-\[\#3D4F63\], .bg-\[\#1A1F2A\], .bg-\[\#2D3F53\]):is(.text-gold, .text-gold-deep, .text-\[\#e0af6e\]) { color: var(--k-ecrire); }
+/* 2 bis. « Creme d'origine » : les variables du theme reprennent les valeurs
+   exactes d'app/globals.css d'avant le chantier 2B (tag
+   avant-chantier2b-20261210), au lieu des gris du point 1. Les anciens
+   ecrans retrouvent leur rendu ; les remplacements du point 3 sont coupes
+   (:where(:not(:has([data-fond="creme"])))). */
+body[data-admin]:has([data-fond="creme"]),
+body[data-admin] [data-admin-shell][data-fond="creme"] {
+  --bg: #F0E6CC;
+  --bg-deep: #E5DBC0;
+  --bg-soft: #EBE2C7;
+  --bg-warm: #F0E6CC;
+  --text: #1F221A;
+  --ink: #1F221A;
+  --ink-mid: rgba(31, 34, 26, 0.78);
+  --ink-soft: rgba(31, 34, 26, 0.55);
+  --navy: #1F221A;
+  --navy-deep: #1F221A;
+  --gold: #e0af6e;
+  --gold-bright: #e0af6e;
+  --gold-deep: #e0af6e;
+  --gold-shine: #e0af6e;
+  --accent-warm: #e0af6e;
+  --accent-secondary: #e0af6e;
+  --line: rgba(31, 34, 26, 0.14);
+  --line-strong: rgba(31, 34, 26, 0.26);
+  --gold-text: #7A5428;
+  --copper: #e0af6e;
+  --bg-base: #F0E6CC;
+  --bg-contrast: #1F221A;
+  --text-base: #1F221A;
+  --text-contrast: #F0E6CC;
+  --text-muted: rgba(31, 34, 26, 0.6);
+  --border-subtle: rgba(31, 34, 26, 0.10);
+  --ambient-bg: #F0E6CC;
+  --ambient-text: #1F221A;
+  --k-filet: rgba(31, 34, 26, 0.14);
+  --k-filet-fort: rgba(31, 34, 26, 0.26);
+}
+/* Ancienne barre laterale : filet a droite (border-r border-ink/10). */
+body[data-admin]:has([data-fond="creme"]) [data-admin-sidebar] { border-right: 1px solid rgba(31, 34, 26, 0.10); }
 
-body[data-admin] :is(.text-\[\#3D4F63\], .text-\[\#1A1F2A\], .text-\[\#3D4F63\]\/80) { color: var(--k-encre); }
-body[data-admin] :is(.text-\[\#3D4F63\]\/70, .text-\[\#3D4F63\]\/60, .text-\[\#1A1F2A\]\/70, .text-\[\#1A1F2A\]\/60) { color: var(--k-encre-2); }
-body[data-admin] :is(.text-\[\#3D4F63\]\/50, .text-\[\#3D4F63\]\/40, .text-\[\#1A1F2A\]\/50, .text-\[\#1A1F2A\]\/40, .text-\[\#1A1F2A\]\/30) { color: var(--k-encre-3); }
-body[data-admin] .text-\[\#F5EFE1\] { color: var(--k-blanc); }
+/* 3. Anciens ecrans : couleurs en dur ramenees sur la palette (sauf en
+   « creme », ou elles gardent leur couleur d'origine) */
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.text-gold, .text-gold-deep, .text-gold-text, .text-\[\#e0af6e\], .text-\[\#9E7B2A\], .text-\[\#7A5428\]) { color: var(--k-lien); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.bg-ink, .bg-\[\#3D4F63\], .bg-\[\#1A1F2A\], .bg-\[\#2D3F53\]) :is(.text-gold, .text-gold-deep, .text-\[\#e0af6e\]),
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.bg-ink, .bg-\[\#3D4F63\], .bg-\[\#1A1F2A\], .bg-\[\#2D3F53\]):is(.text-gold, .text-gold-deep, .text-\[\#e0af6e\]) { color: var(--k-ecrire); }
 
-body[data-admin] :is(.bg-\[\#3D4F63\], .bg-\[\#1A1F2A\]) { background-color: var(--k-encre); }
-body[data-admin] .bg-\[\#2D3F53\], body[data-admin] :is(.hover\:bg-\[\#2D3F53\]):hover { background-color: #2A2A2A; }
-body[data-admin] .bg-\[\#3D4F63\]\/5 { background-color: rgba(17, 17, 17, 0.04); }
-body[data-admin] .bg-\[\#3D4F63\]\/10 { background-color: rgba(17, 17, 17, 0.07); }
-body[data-admin] .bg-\[\#3D4F63\]\/20 { background-color: rgba(17, 17, 17, 0.12); }
-body[data-admin] :is(.bg-\[\#F5EFE1\], .bg-\[\#F0E6CC\], .bg-bg-soft, .bg-bg-deep) { background-color: var(--k-bande); }
-body[data-admin] :is(.bg-\[\#F5EFE1\]\/20, .bg-\[\#F5EFE1\]\/30, .bg-\[\#F5EFE1\]\/40) { background-color: rgba(17, 17, 17, 0.04); }
-body[data-admin] :is(.bg-\[\#9E7B2A\], .bg-\[\#9E7B2A\]\/90, .bg-\[\#9d6e44\]) { background-color: var(--k-lien); }
-body[data-admin] :is(.bg-\[\#e0af6e\]\/5, .bg-\[\#e0af6e\]\/10, .bg-\[\#e0af6e\]\/15, .bg-\[\#e0af6e\]\/20, .bg-\[\#E0AF6E\]\/15) { background-color: rgba(224, 175, 110, 0.18); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.text-\[\#3D4F63\], .text-\[\#1A1F2A\], .text-\[\#3D4F63\]\/80) { color: var(--k-encre); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.text-\[\#3D4F63\]\/70, .text-\[\#3D4F63\]\/60, .text-\[\#1A1F2A\]\/70, .text-\[\#1A1F2A\]\/60) { color: var(--k-encre-2); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.text-\[\#3D4F63\]\/50, .text-\[\#3D4F63\]\/40, .text-\[\#1A1F2A\]\/50, .text-\[\#1A1F2A\]\/40, .text-\[\#1A1F2A\]\/30) { color: var(--k-encre-3); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) .text-\[\#F5EFE1\] { color: var(--k-blanc); }
 
-body[data-admin] :is(.border-\[\#3D4F63\], .border-\[\#1A1F2A\]) { border-color: var(--k-encre); }
-body[data-admin] :is(.border-\[\#3D4F63\]\/10, .border-\[\#3D4F63\]\/15, .border-\[\#3D4F63\]\/20, .divide-\[\#3D4F63\]\/10 > * + *) { border-color: var(--k-filet); }
-body[data-admin] :is(.border-\[\#3D4F63\]\/25, .border-\[\#3D4F63\]\/30, .border-\[\#3D4F63\]\/40) { border-color: var(--k-filet-fort); }
-body[data-admin] :is(.border-\[\#9E7B2A\], .border-\[\#9E7B2A\]\/40) { border-color: var(--k-lien); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.bg-\[\#3D4F63\], .bg-\[\#1A1F2A\]) { background-color: var(--k-encre); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) .bg-\[\#2D3F53\], body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.hover\:bg-\[\#2D3F53\]):hover { background-color: #2A2A2A; }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) .bg-\[\#3D4F63\]\/5 { background-color: rgba(17, 17, 17, 0.04); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) .bg-\[\#3D4F63\]\/10 { background-color: rgba(17, 17, 17, 0.07); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) .bg-\[\#3D4F63\]\/20 { background-color: rgba(17, 17, 17, 0.12); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.bg-\[\#F5EFE1\], .bg-\[\#F0E6CC\], .bg-bg-soft, .bg-bg-deep) { background-color: var(--k-bande); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.bg-\[\#F5EFE1\]\/20, .bg-\[\#F5EFE1\]\/30, .bg-\[\#F5EFE1\]\/40) { background-color: rgba(17, 17, 17, 0.04); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.bg-\[\#9E7B2A\], .bg-\[\#9E7B2A\]\/90, .bg-\[\#9d6e44\]) { background-color: var(--k-lien); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.bg-\[\#e0af6e\]\/5, .bg-\[\#e0af6e\]\/10, .bg-\[\#e0af6e\]\/15, .bg-\[\#e0af6e\]\/20, .bg-\[\#E0AF6E\]\/15) { background-color: rgba(224, 175, 110, 0.18); }
+
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.border-\[\#3D4F63\], .border-\[\#1A1F2A\]) { border-color: var(--k-encre); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.border-\[\#3D4F63\]\/10, .border-\[\#3D4F63\]\/15, .border-\[\#3D4F63\]\/20, .divide-\[\#3D4F63\]\/10 > * + *) { border-color: var(--k-filet); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.border-\[\#3D4F63\]\/25, .border-\[\#3D4F63\]\/30, .border-\[\#3D4F63\]\/40) { border-color: var(--k-filet-fort); }
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.border-\[\#9E7B2A\], .border-\[\#9E7B2A\]\/40) { border-color: var(--k-lien); }
 
 /* Champs de saisie des anciens ecrans : fond blanc, jamais beige. */
-body[data-admin] :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
+body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
   color: var(--k-encre);
 }
 
@@ -499,33 +583,6 @@ body[data-admin] .k-box:checked::after {
   body[data-admin] .k-rbox { grid-template-columns: auto minmax(0, 1fr); }
   body[data-admin] .k-rbox > :last-child { grid-column: 2; justify-content: flex-start !important; }
   body[data-admin] .k-mail { padding: 20px 18px; }
-}
-
-/* Selecteur « Fond de l'ecran » (bas du menu, ordinateur seulement) */
-body[data-admin] .k-fondsel { margin-top: 28px; padding: 0 12px; display: flex; flex-direction: column; gap: 10px; }
-body[data-admin] .k-fondsel-grid { display: grid; grid-template-columns: repeat(6, 26px); gap: 5px; }
-body[data-admin] .k-fondsel-dot {
-  width: 26px;
-  height: 26px;
-  min-width: 26px;
-  min-height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  cursor: pointer;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
-}
-body[data-admin] .k-fondsel-dot[aria-checked="true"] { box-shadow: 0 0 0 2px var(--k-encre), inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
-body[data-admin] .k-fondsel-dot:focus-visible { outline: 2px solid var(--k-encre); outline-offset: 3px; }
-body[data-admin] .k-fondsel-dot[data-dot="gris"] { background: var(--k-fond-gris); }
-body[data-admin] .k-fondsel-dot[data-dot="blanc"] { background: var(--k-fond-blanc); }
-body[data-admin] .k-fondsel-dot[data-dot="perle"] { background: var(--k-fond-perle); }
-body[data-admin] .k-fondsel-dot[data-dot="brume"] { background: var(--k-fond-brume); }
-body[data-admin] .k-fondsel-dot[data-dot="sauge"] { background: var(--k-fond-sauge); }
-body[data-admin] .k-fondsel-dot[data-dot="rose"] { background: var(--k-fond-rose); }
-body[data-admin] .k-fondsel-name { margin: 0; font-size: 13px; color: var(--k-encre); }
-@media (max-width: 767.98px) {
-  body[data-admin] .k-fondsel { display: none !important; }
 }
 
 /* Barre laterale : bande gris clair des maquettes */

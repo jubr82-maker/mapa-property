@@ -3705,14 +3705,7 @@
     "kyc_files": "Dossiers KYC",
     "compliance_space": "Espace conformité",
     "internal_alerts": "Alertes internes",
-    "fond_title": "Fond de l'écran",
-    "fond_gris": "Gris très clair",
-    "fond_blanc": "Blanc",
-    "fond_perle": "Gris perle",
-    "fond_brume": "Bleu brume",
-    "fond_sauge": "Vert sauge",
-    "fond_rose": "Rosé poudré",
-    "fond_choose": "Choisir le fond {name}"
+    "colors": "Mes couleurs"
   },
   "admin_alerts": {
     "login_burst_subject": "Alerte : échecs de connexion répétés à l'admin",
@@ -8096,5 +8089,24 @@
       "lieu_naissance": "Lieu de naissance trop long.",
       "nationalite": "Nationalité trop longue."
     }
+  },
+  "admin_couleurs": {
+    "surtitre": "Compte",
+    "titre": "Mes couleurs",
+    "intro": "Choisissez les couleurs de votre espace d'administration. Le changement se voit tout de suite sur toutes les pages et il est gardé pour votre compte.",
+    "groupe": "Couleurs de l'administration",
+    "theme_creme": "Crème d'origine",
+    "theme_gris": "Gris très clair",
+    "theme_blanc": "Blanc",
+    "theme_perle": "Gris perle",
+    "theme_brume": "Bleu brume",
+    "theme_sauge": "Vert sauge",
+    "theme_rose": "Rosé poudré",
+    "apercu_texte": "Contacts à rappeler",
+    "apercu_pastille": "À faire",
+    "choisi": "Choisi",
+    "enregistre": "Couleurs enregistrées pour votre compte.",
+    "non_enregistre": "Couleurs appliquées pour cette visite, mais pas enregistrées. Elles reviendront à votre choix précédent à la prochaine connexion.",
+    "note": "Les couleurs d'alerte (orange, jaune, vert, rouge) et les liens restent les mêmes dans tous les thèmes."
   }
 }

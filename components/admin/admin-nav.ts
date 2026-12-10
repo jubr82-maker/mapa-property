@@ -34,6 +34,7 @@ import {
   FolderCheck,
   Scale,
   Siren,
+  Palette,
 } from "lucide-react";
 
 export type AdminNavItem = { href: string; key: string; icon: typeof Lock; match: "exact" | "prefix" };
@@ -97,6 +98,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/connexions", key: "connections", icon: MonitorSmartphone, match: "prefix" },
       { href: "/admin/journal-securite", key: "security_journal", icon: FileLock2, match: "prefix" },
       { href: "/admin/securite", key: "account_security", icon: ShieldCheck, match: "prefix" },
+      // Chantier 2B : couleurs de l'admin (7 themes), remplace les ronds
+      // « Fond de l'ecran » du bas du menu.
+      { href: "/admin/couleurs", key: "colors", icon: Palette, match: "prefix" },
     ],
   },
 ];

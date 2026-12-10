@@ -35,7 +35,9 @@ await test("ordre d'origine : Gestion en premier avec Biens tout en haut, puis P
   // Chantier 2B : groupe Conformite ajoute (3 modules), Contacts et Affaires dans Gestion.
   assert.deepEqual(nav.ADMIN_NAV_GROUPS.map((g) => g.key), ["group_gestion", "group_conformite", "group_pilotage", "group_compte"]);
   assert.equal(nav.ADMIN_NAV_GROUPS[0].items[0].key, "properties");
-  assert.equal(new Set(nav.ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.key))).size, 32, "aucun module perdu (27 avant le 2B, 32 apres)");
+  // « Mes couleurs » (fin du 2B) remplace les ronds « Fond de l'ecran » du bas du menu : 33 modules.
+  assert.equal(new Set(nav.ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.key))).size, 33, "aucun module perdu (27 avant le 2B, 32 apres, 33 avec Mes couleurs)");
+  assert.equal(nav.ADMIN_NAV_GROUPS.at(-1)!.items.at(-1)!.key, "colors", "Mes couleurs a la fin du groupe Compte");
 });
 await test("ordre enregistre applique ; module ajoute plus tard a la fin de son groupe d'origine ; module disparu ignore", () => {
   const saved = {
@@ -48,11 +50,11 @@ await test("ordre enregistre applique ; module ajoute plus tard a la fin de son 
   const g = order.applyNavOrder(saved);
   assert.deepEqual(g.map((x) => x.key), ["group_compte", "group_gestion", "group_conformite", "group_pilotage"], "groupe absent ajoute a la fin");
   assert.deepEqual(g[0].items.slice(0, 2).map((i) => i.key), ["settings", "leads"], "Leads deplace vers Compte");
-  assert.deepEqual(g[0].items.slice(2).map((i) => i.key), ["connections", "security_journal", "account_security"], "modules non places : fin de leur groupe d'origine");
+  assert.deepEqual(g[0].items.slice(2).map((i) => i.key), ["connections", "security_journal", "account_security", "colors"], "modules non places : fin de leur groupe d'origine (Mes couleurs compris)");
   assert.deepEqual(g[1].items.slice(0, 2).map((i) => i.key), ["blog", "properties"]);
   assert.ok(g[1].items.some((i) => i.key === "faq"), "module d'un groupe disparu : remis dans son groupe d'origine");
   assert.ok(!g.flatMap((x) => x.items).some((i) => (i.key as string) === "module_disparu"));
-  assert.equal(g.flatMap((x) => x.items).length, 32);
+  assert.equal(g.flatMap((x) => x.items).length, 33);
 });
 await test("ordre illisible ou absent : ordre d'origine", () => {
   for (const bad of [null, undefined, "x", 3, {}, { groups: "x" }, { groups: [{ key: 1, items: [] }] }]) assert.deepEqual(keys(order.applyNavOrder(bad)), keys(nav.ADMIN_NAV_GROUPS));

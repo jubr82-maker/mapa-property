@@ -3705,14 +3705,7 @@
     "kyc_files": "KYC-Akten",
     "compliance_space": "Compliance-Bereich",
     "internal_alerts": "Interne Meldungen",
-    "fond_title": "Bildschirmhintergrund",
-    "fond_gris": "Sehr helles Grau",
-    "fond_blanc": "Weiß",
-    "fond_perle": "Perlgrau",
-    "fond_brume": "Nebelblau",
-    "fond_sauge": "Salbeigrün",
-    "fond_rose": "Puderrosa",
-    "fond_choose": "Hintergrund {name} wählen"
+    "colors": "Meine Farben"
   },
   "admin_alerts": {
     "login_burst_subject": "Warnung: wiederholte fehlgeschlagene Admin-Anmeldungen",
@@ -8101,5 +8094,24 @@
       "lieu_naissance": "Geburtsort zu lang.",
       "nationalite": "Staatsangehörigkeit zu lang."
     }
+  },
+  "admin_couleurs": {
+    "surtitre": "Konto",
+    "titre": "Meine Farben",
+    "intro": "Wählen Sie die Farben Ihres Verwaltungsbereichs. Die Änderung ist sofort auf allen Seiten sichtbar und wird für Ihr Konto gespeichert.",
+    "groupe": "Farben der Verwaltung",
+    "theme_creme": "Ursprüngliches Creme",
+    "theme_gris": "Sehr helles Grau",
+    "theme_blanc": "Weiß",
+    "theme_perle": "Perlgrau",
+    "theme_brume": "Nebelblau",
+    "theme_sauge": "Salbeigrün",
+    "theme_rose": "Puderrosa",
+    "apercu_texte": "Kontakte zurückrufen",
+    "apercu_pastille": "Zu erledigen",
+    "choisi": "Ausgewählt",
+    "enregistre": "Farben für Ihr Konto gespeichert.",
+    "non_enregistre": "Farben für diesen Besuch angewendet, aber nicht gespeichert. Bei der nächsten Anmeldung gilt wieder Ihre vorherige Wahl.",
+    "note": "Warnfarben (Orange, Gelb, Grün, Rot) und Links bleiben in allen Themen gleich."
   }
 }

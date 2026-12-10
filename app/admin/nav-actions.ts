@@ -23,7 +23,7 @@ export async function refreshPendingCountsAction(): Promise<{ ok: true; counts: 
   return { ok: true, counts: sansAlertesPour(await loadPendingCounts(), estResponsableConformite(admin.user.email, reglages)) };
 }
 
-/** Chantier 2B : fond de l'ecran (6 teintes, SQL 50). */
+/** Chantier 2B : theme de couleurs de l'administrateur (onglet « Mes couleurs », SQL 50 et 51). */
 export async function saveFondAction(fond: unknown): Promise<{ ok: boolean }> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false };

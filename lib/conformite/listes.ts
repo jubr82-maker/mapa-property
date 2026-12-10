@@ -390,8 +390,10 @@ export type Financement = (typeof FINANCEMENTS)[number]["code"];
 // Chantier 2B (dec. 2026, SQL 50) : ecrans du CRM
 // ---------------------------------------------------------------------------
 
-/** Fond de l'ecran de l'admin (un par administrateur). */
+/** Couleurs de l'admin (un choix par administrateur, onglet « Mes couleurs »).
+ *  « creme » : palette d'avant le chantier 2B, ajoutee par le SQL 51. */
 export const FONDS_ECRAN = liste([
+  { code: "creme", libelle: "Crème d'origine" },
   { code: "gris", libelle: "Gris très clair" },
   { code: "blanc", libelle: "Blanc" },
   { code: "perle", libelle: "Gris perle" },

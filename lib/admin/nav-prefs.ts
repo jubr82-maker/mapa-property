@@ -52,7 +52,8 @@ export async function saveNavOrder(supabase: SupabaseClient, email: string | nul
 // Chantier 2B (dec. 2026) : fond de l'ecran choisi par l'administrateur,
 // colonne admin_nav_prefs.fond (SQL 50). Lu et ecrit a part de l'ordre du
 // menu : sans le SQL 50 (colonne absente), fond par defaut et aucun message,
-// l'ordre du menu continue de fonctionner.
+// l'ordre du menu continue de fonctionner. « creme » demande le SQL 51 :
+// avant, la base le refuse et saveFond rend false sans rien casser.
 // ---------------------------------------------------------------------------
 
 export { FONDS, FOND_PAR_DEFAUT, estFond, type Fond } from "@/lib/admin/fonds";

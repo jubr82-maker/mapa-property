@@ -23,7 +23,6 @@ import { isNavItemActive, type AdminNavGroup, type AdminNavItem } from "@/compon
 import { moveGroup, moveItem, moveItemTo, setGroupItems } from "@/lib/admin/nav-order";
 import { useAdminNav } from "@/components/admin/AdminNavProvider";
 import { NavBadge } from "@/components/admin/NavBadge";
-import { FondSelector } from "@/components/admin/FondSelector";
 
 const HANDLE =
   "inline-flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded text-ink/40 opacity-0 transition-opacity hover:text-ink group-hover:opacity-100 active:cursor-grabbing";
@@ -205,7 +204,6 @@ export function AdminSidebar() {
           ))}
         </Reorder.Group>
         <ArrangeControls className="mt-6 px-3" />
-        <FondSelector />
       </nav>
       <div className="px-6 pt-4 text-[10px] font-mono uppercase tracking-[0.3em] text-ink/50">
         {t("version", { year: new Date().getFullYear() })}

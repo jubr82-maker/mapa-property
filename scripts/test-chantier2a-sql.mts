@@ -11,6 +11,8 @@ const sql = readFileSync(join(import.meta.dirname, "..", "supabase/sql/49_crm_co
 const code = sql.replace(/^\s*--.*$/gm, "");
 // Chantier 2B : le SQL 50 complete certaines listes et ajoute des champs chiffres.
 const code50 = readFileSync(join(import.meta.dirname, "..", "supabase/sql/50_chantier2b.sql"), "utf8").replace(/^\s*--.*$/gm, "");
+// Avant la mise en ligne : le SQL 51 ajoute « creme » au domaine admin_fond_ecran (onglet « Mes couleurs »).
+const code51 = readFileSync(join(import.meta.dirname, "..", "supabase/sql/51_avant_mise_en_ligne.sql"), "utf8").replace(/^\s*--.*$/gm, "");
 let ok = 0;
 let ko = 0;
 const test = (name: string, fn: () => void) => {
@@ -33,8 +35,8 @@ const TABLES = [
 
 test("listes fermees : chaque domaine SQL a exactement les valeurs de lib/conformite/listes.ts", () => {
   const found = new Map<string, string[]>();
-  // SQL 49 puis SQL 50 : la derniere definition d'un domaine l'emporte (comme en base).
-  for (const c of [code, code50]) {
+  // SQL 49, 50 puis 51 : la derniere definition d'un domaine l'emporte (comme en base).
+  for (const c of [code, code50, code51]) {
     for (const m of c.matchAll(/\('(\w+)', ARRAY\[([^\]]*)\]\)/g)) {
       found.set(m[1], [...m[2].matchAll(/'([^']*)'/g)].map((x) => x[1]));
     }
