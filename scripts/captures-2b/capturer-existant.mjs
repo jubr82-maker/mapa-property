@@ -15,7 +15,7 @@
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { chromium } from "playwright";
+import { chromium } from "@playwright/test";
 
 const BASE = process.env.CAPTURE_BASE ?? "http://localhost:3000";
 const SESSION = path.join(os.tmpdir(), "mapa-captures-2b-session.json");

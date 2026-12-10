@@ -35,7 +35,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { chromium } from "playwright";
+import { chromium } from "@playwright/test";
 import { detecterProblemes } from "./regles.mjs";
 
 const RACINE = process.cwd();

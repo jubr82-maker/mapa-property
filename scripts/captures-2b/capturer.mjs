@@ -12,7 +12,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { chromium } from "playwright";
+import { chromium } from "@playwright/test";
 
 const RACINE = process.cwd();
 const HTML = path.join(RACINE, "docs/chantier2b/captures/html");
