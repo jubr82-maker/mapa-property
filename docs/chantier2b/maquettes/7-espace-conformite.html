@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Espace conformité</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@600;700;800&family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F4F2}
+a{color:#7A5428}a:hover{color:#111111}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#555555}
+.h2{font-family:'Big Shoulders',sans-serif;font-weight:800;font-size:28px;margin:0}
+.sub{margin:4px 0 10px;font-size:14px;color:#444444}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:13px 0;border-top:1px solid rgba(17,17,17,.12);font-size:15px}
+.ok{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:#CFE8C9;color:#1D4A26;font-size:13px;font-weight:700;white-space:nowrap}
+.todo{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:#FF6B2C;color:#111111;font-size:13px;font-weight:700;white-space:nowrap}
+.warn{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:#FFD23F;color:#111111;font-size:13px;font-weight:700;white-space:nowrap}
+.na{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:#DEDEDA;color:#444444;font-size:13px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:0;font:600 14px 'Archivo',sans-serif;cursor:pointer;background:#111111;color:#FFFFFF}
+.kpi{display:flex;flex-direction:column;gap:4px;padding:16px 0;border-top:1px solid rgba(17,17,17,.12)}
+.kpi b{font-family:'Big Shoulders',sans-serif;font-weight:800;font-size:38px;line-height:1}
+.lk{padding:12px 0;border-top:1px solid rgba(17,17,17,.12);font-size:15px;display:block}
+.badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#B42318;color:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+@media (max-width:760px){
+.fondsel{display:none!important}
+nav[aria-label="Menu admin"]{flex:1 1 100%!important;max-width:none!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;padding:12px 16px!important;gap:6px!important}
+nav[aria-label="Menu admin"] p{display:none!important}
+nav[aria-label="Menu admin"] a{min-height:40px!important;gap:8px;padding:0 12px!important;font-size:14px}
+main{padding:24px 16px 56px!important;gap:24px!important}
+h1{font-size:40px!important;line-height:1!important;overflow-wrap:anywhere}
+.h2{font-size:24px!important}
+.tw{min-width:0!important}
+.th{display:none!important}
+.btn{white-space:normal;text-align:center;max-width:100%}
+.r:not([style*="grid-template"]):has(> span:last-child:not([class])){grid-template-columns:minmax(0,1fr)!important;gap:4px!important}
+}
+</style>
+</helmet>
+<div style="min-height: 2400px; background: {{fond}}; color: #111111; font-family: 'Archivo', sans-serif; display: flex; flex-wrap: wrap">
+  <nav aria-label="Menu admin" style="flex: 1 1 248px; max-width: 280px; padding: 32px 20px; display: flex; flex-direction: column; gap: 6px; background: #E8E8E5">
+    <p class="lbl" style="margin: 0 12px 4px; color: #7A5428">MAPA Property</p>
+    <p style="margin: 0 12px 24px; font-family: 'Big Shoulders', sans-serif; font-weight: 800; font-size: 28px">Console</p>
+    <a href="Affaire.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Affaires <span class="badge">1</span></a>
+    <a href="Kyc.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Dossiers KYC <span class="badge">2</span></a>
+    <a href="#" aria-current="page" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #111111; color: #FFFFFF; text-decoration: none">Espace conformité <span class="badge">4</span></a>
+    <a href="Alerte.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Alertes internes <span class="badge">1</span></a>
+    <div class="fondsel" style="margin-top: 28px; padding: 0 12px; display: flex; flex-direction: column; gap: 10px">
+      <p class="lbl" style="margin: 0">Fond de l'écran</p>
+      <div style="display: grid; grid-template-columns: repeat(6, 26px); gap: 5px">
+        <sc-for list="{{fonds}}" as="f" hint-placeholder-count="6">
+          <button type="button" aria-label="{{f.nom}}" title="{{f.nom}}" onClick="{{f.pick}}" style="width: 26px; height: 26px; padding: 0; border-radius: 999px; border: 0; cursor: pointer; background: {{f.c}}; box-shadow: {{f.ring}}"></button>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 13px">{{fondNom}}</p>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 640px; min-width: 0; padding: 40px 48px 72px; display: flex; flex-direction: column; gap: 32px">
+    <header style="display: flex; flex-direction: column; gap: 12px">
+      <p class="lbl" style="margin: 0">Conformité anti-blanchiment</p>
+      <h1 style="margin: 0; font-family: 'Big Shoulders', sans-serif; font-weight: 800; font-size: 56px; line-height: .95">Espace conformité</h1>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 18px 22px; border-radius: 16px; background: #FF6B2C">
+        <strong style="font-size: 17px">Prêt pour un contrôle de l'AED : 3 points sur 9.</strong>
+        <span style="font-size: 15px">Le plus urgent : faire signer la nomination par le gérant.</span>
+      </div>
+    </header>
+
+    <section style="display: flex; flex-direction: column; gap: 14px">
+      <h2 class="h2">Vérifier un nom</h2>
+      <p class="sub" style="margin: 0">Tape un nom, le CRM le cherche tout seul dans les listes de sanctions. Le nom ne sort jamais de ta base : les listes sont téléchargées chez nous chaque jour.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px">
+        <label style="flex: 1 1 320px; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 18px; border-radius: 999px; background: #DEDEDA">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input aria-label="Nom à vérifier" value="Claire Weber" style="flex: 1; min-width: 0; border: 0; background: transparent; font: 500 16px 'Archivo', sans-serif; color: #111111; outline: none">
+        </label>
+        <button type="button" class="btn" style="min-height: 52px">Vérifier</button>
+      </div>
+      <div>
+        <sc-for list="{{check}}" as="c" hint-placeholder-count="5">
+          <div class="r"><span><strong>{{c.t}}</strong><br><span style="font-size: 13px; color: #444444">{{c.n}}</span></span><span class="{{c.c}}">{{c.s}}</span></div>
+        </sc-for>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 40px 56px">
+      <div style="flex: 2 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 40px">
+
+        <section>
+          <h2 class="h2">Prêt pour un contrôle de l'AED</h2>
+          <p class="sub">D'après l'annexe de ta politique anti-blanchiment.</p>
+          <sc-for list="{{ready}}" as="x" hint-placeholder-count="9">
+            <div class="r"><span>{{x.t}}</span><span class="{{x.c}}">{{x.s}}</span></div>
+          </sc-for>
+        </section>
+
+        <section>
+          <h2 class="h2">Organisation</h2>
+          <div class="r"><span>Responsable du contrôle · gérant, approuve la politique et les risques élevés</span><strong>Frédéric Mannis</strong></div>
+          <div class="r"><span>Suppléant</span><strong>Julien Brebion</strong></div>
+          <div class="r"><span>Nomination signée par le gérant</span><span class="todo">À signer</span></div>
+          <div class="r"><span>Accès goAML actif depuis le</span><span class="todo">À renseigner</span></div>
+        </section>
+
+        <section>
+          <h2 class="h2">Documents de référence</h2>
+          <sc-for list="{{docs}}" as="d" hint-placeholder-count="7">
+            <div class="r"><span><strong>{{d.t}}</strong><br><span style="font-size: 13px; color: #444444">{{d.n}}</span></span><span class="{{d.c}}">{{d.s}}</span></div>
+          </sc-for>
+        </section>
+
+        <section>
+          <h2 class="h2">Évaluation des risques : chiffres de l'année</h2>
+          <p class="sub">Calculés tout seuls à partir des affaires du CRM. Tu ne remplis que les cotations et la conclusion.</p>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 28px">
+            <sc-for list="{{kpis}}" as="k" hint-placeholder-count="8">
+              <div class="kpi"><b>{{k.v}}</b><span style="font-size: 14px; color: #444444">{{k.t}}</span></div>
+            </sc-for>
+          </div>
+        </section>
+
+        <section>
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px"><h2 class="h2">Registres</h2>
+            <button type="button" class="btn"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Exporter en Excel pour l'AED</button></div>
+          <p class="sub">Tenus automatiquement à partir des dossiers, au même format que ton fichier 09. Export sous triple vérification.</p>
+          <sc-for list="{{regs}}" as="g" hint-placeholder-count="10">
+            <div class="r"><span>{{g.t}}</span><span class="{{g.c}}">{{g.s}}</span></div>
+          </sc-for>
+        </section>
+
+        <section>
+          <h2 class="h2">Échéances</h2>
+          <sc-for list="{{due}}" as="e" hint-placeholder-count="4">
+            <div class="r"><span>{{e.t}}</span><span class="{{e.c}}">{{e.s}}</span></div>
+          </sc-for>
+        </section>
+
+        <section>
+          <h2 class="h2">Veille réglementaire</h2>
+          <div class="r"><span><strong>10 juillet 2027 : règlement (UE) 2024/1624</strong><br><span style="font-size: 13px; color: #444444">Paiement en espèces plafonné à 10 000 €, identification dès 3 000 € payés en espèces.</span></span><span class="warn">À intégrer</span></div>
+          <div class="r"><span><strong>Circulaire AED 792 quater du 26 janvier 2026</strong><br><span style="font-size: 13px; color: #444444">Identification et vérification, dont l'identification à distance.</span></span><span class="warn">À relire</span></div>
+          <div class="r"><span><strong>Listes du GAFI, octobre 2026</strong><br><span style="font-size: 13px; color: #444444">Pays à haut risque et pays sous surveillance renforcée, mis à jour trois fois par an.</span></span><span class="ok">Intégrées</span></div>
+        </section>
+      </div>
+
+      <aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+        <section>
+          <h2 class="h2" style="font-size: 22px; margin-bottom: 6px">Liens officiels</h2>
+          <sc-for list="{{links}}" as="l" hint-placeholder-count="11">
+            <a class="lk" href="{{l.u}}">{{l.t}}</a>
+          </sc-for>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const fonds = [
+      ['Gris très clair', '#F4F4F2'], ['Blanc', '#FFFFFF'], ['Gris perle', '#E9EAEC'],
+      ['Bleu brume', '#EEF2F6'], ['Vert sauge', '#EFF3EE'], ['Rosé poudré', '#F6F0EF']
+    ];
+    const cur = (this.state && this.state.fond) || '#F4F4F2';
+    const v = this.baseVals();
+    v.fond = cur;
+    v.fondNom = (fonds.find((f) => f[1] === cur) || fonds[0])[0];
+    v.fonds = fonds.map(([nom, c]) => ({ nom, c, ring: c === cur ? '0 0 0 2px #111111, inset 0 0 0 1px rgba(0,0,0,.15)' : 'inset 0 0 0 1px rgba(0,0,0,.18)', pick: () => this.setState({ fond: c }) }));
+    return v;
+  }
+  baseVals() {
+    const S = (t, s, c) => ({ t, s, c });
+    return {
+      check: [
+        { t: 'Sanctions de l’Union européenne', n: 'Automatique · liste téléchargée ce matin à 6 h', s: 'Aucune correspondance', c: 'ok' },
+        { t: 'Sanctions des Nations unies', n: 'Automatique · liste téléchargée ce matin à 6 h', s: 'Aucune correspondance', c: 'ok' },
+        { t: 'Personne politiquement exposée', n: 'Question posée au client, puis contrôle dans l’outil choisi (preuve PDF jointe au dossier)', s: 'À cocher', c: 'warn' },
+        { t: 'Bénéficiaires effectifs (sociétés)', n: 'Sur lbr.lu avec ta clé LuxTrust, puis tu déposes l’extrait dans le dossier', s: 'Sans objet', c: 'na' },
+        { t: 'Presse défavorable', n: 'Le bouton ouvre la recherche, tu coches le résultat', s: 'À cocher', c: 'warn' }
+      ],
+      ready: [
+        S('Nomination du responsable et du suppléant signée', 'À signer', 'todo'),
+        S('Politique approuvée et communiquée', 'À approuver', 'todo'),
+        S('Évaluation des risques de MAPA datée et approuvée', 'À compléter', 'todo'),
+        S('Dossiers de conformité complets pour chaque vendeur et acquéreur', '2 incomplets', 'warn'),
+        S('Dossiers des sociétés avec bénéficiaires effectifs et RBE', 'Prêt', 'ok'),
+        S('Résultats de filtrage datés', 'Prêt', 'ok'),
+        S('Justificatifs d’origine des fonds et vigilances renforcées', 'Prêt', 'ok'),
+        S('Accès goAML actif et suppléant prêt', 'Manque', 'todo'),
+        S('Registres à jour : formations, contrôles, conservation, veille', 'Formations vides', 'warn')
+      ],
+      docs: [
+        { t: '07 Politique et procédure anti-blanchiment', n: 'Version, approuvée le, prochaine revue, communiquée au personnel le', s: 'Non approuvée', c: 'todo' },
+        { t: '08 Évaluation des risques de MAPA Property', n: 'Revue chaque année, chiffres calculés automatiquement', s: 'À compléter', c: 'todo' },
+        { t: '01 Questionnaire personne physique', n: 'Modèle prérempli par le CRM', s: 'En service', c: 'ok' },
+        { t: '02 Questionnaire société', n: 'À compléter : tableau des dirigeants', s: 'À corriger', c: 'warn' },
+        { t: 'Liste des documents à fournir', n: 'Générée selon le rôle', s: 'En service', c: 'ok' },
+        { t: '03 Notice données personnelles', n: 'Phrase « données dans l’Espace économique européen » à vérifier', s: 'À corriger', c: 'warn' },
+        { t: '04, 05, 06 Dossier, checklist, alerte', n: 'Intégrés aux écrans du CRM', s: 'En service', c: 'ok' }
+      ],
+      kpis: [
+        { v: '14', t: 'Ventes' }, { v: '6', t: 'Locations, dont 0 à 10 000 € ou plus' },
+        { v: '11 %', t: 'Clients sociétés' }, { v: '18 %', t: 'Clients non résidents' },
+        { v: '4 %', t: 'Clients jamais rencontrés' }, { v: '5', t: 'Pays des biens et des clients' },
+        { v: '2,4 M€', t: 'Prix le plus élevé' }, { v: '0', t: 'Déclarations à la CRF' }
+      ],
+      regs: [
+        S('Dossiers', '41 lignes', 'ok'), S('Bénéficiaires effectifs', '6 lignes', 'ok'),
+        S('Filtrage', '58 lignes', 'ok'), S('Vigilance renforcée', '1 ligne', 'ok'),
+        S('Demandes des autorités', 'Aucune', 'na'), S('Formations', 'Vide', 'todo'),
+        S('Contrôles internes', 'Vide', 'warn'), S('Incidents de données', 'Aucun', 'na'),
+        S('Reprise des dossiers depuis 2024', '12 à régulariser', 'todo'), S('Veille réglementaire', '3 lignes', 'ok')
+      ],
+      due: [
+        S('Formation anti-blanchiment annuelle', 'À planifier', 'todo'),
+        S('Revue de risque : 1 client à revoir ce mois', 'Avant le 31/12', 'warn'),
+        S('Pièce d’identité qui expire bientôt : 1 client', 'Le 15/01/2027', 'warn'),
+        S('Dossiers arrivés au terme des 5 ans', 'Aucun', 'na')
+      ],
+      links: [
+        { t: 'AED : guide anti-blanchiment pour les agents immobiliers', u: 'https://pfi.public.lu/content/dam/pfi/pdf/blanchiment/guide/guide-version-2022-agents-immobiliers-et-promoteurs.pdf' },
+        { t: 'goAML : déclarer à la CRF', u: 'https://goaml.b2g.etat.lu/' },
+        { t: 'CRF : comment déclarer', u: 'https://crf.public.lu/en/comment/soumettre.html' },
+        { t: 'Carte des sanctions de l’Union européenne', u: 'https://sanctionsmap.eu/#/main' },
+        { t: 'Liste consolidée des sanctions financières de l’UE', u: 'https://webgate.ec.europa.eu/fsd/fsf#!/files' },
+        { t: 'Liste consolidée des Nations unies', u: 'https://scsanctions.un.org/search' },
+        { t: 'Ministère des Finances : sanctions financières', u: 'https://mfin.gouvernement.lu/en/dossiers/2018/sanctions-financiaires-internationales.html' },
+        { t: 'GAFI : pays à haut risque (octobre 2026)', u: 'https://www.fatf-gafi.org/en/publications/High-risk-and-other-monitored-jurisdictions/call-for-action-october-2026.html' },
+        { t: 'GAFI : pays sous surveillance renforcée (octobre 2026)', u: 'https://www.fatf-gafi.org/en/publications/High-risk-and-other-monitored-jurisdictions/increased-monitoring-october-2026.html' },
+        { t: 'Commission européenne : pays tiers à haut risque', u: 'https://finance.ec.europa.eu/financial-crime/anti-money-laundering-and-countering-financing-terrorism-international-level_fr' },
+        { t: 'LBR : registres RCS et RBE', u: 'https://www.lbr.lu' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

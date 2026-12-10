@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Doublon possible</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@600;700;800&family=Archivo:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F4F2}
+a{color:#7A5428}a:hover{color:#111111}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#555555}
+.badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#B42318;color:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+@media (max-width:760px){
+.fondsel{display:none!important}
+nav[aria-label="Menu admin"]{flex:1 1 100%!important;max-width:none!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;padding:12px 16px!important;gap:6px!important}
+nav[aria-label="Menu admin"] p{display:none!important}
+nav[aria-label="Menu admin"] a{min-height:40px!important;gap:8px;padding:0 12px!important;font-size:14px}
+main{padding:24px 16px 56px!important;gap:24px!important}
+h1{font-size:40px!important;line-height:1!important;overflow-wrap:anywhere}
+.h2{font-size:24px!important}
+.tw{min-width:0!important}
+.th{display:none!important}
+.btn{white-space:normal;text-align:center;max-width:100%}
+.dh{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:12px!important}
+.dh>span:first-child{display:none}
+.dr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px 10px!important;padding:12px 0!important}
+.dr>span.lbl{grid-column:1/-1}
+.dr input{flex:0 0 auto}
+.dr label{overflow-wrap:anywhere;padding:10px 12px!important;font-size:14px!important;min-height:48px!important}
+}
+</style>
+</helmet>
+<div style="position: relative; min-height: 1040px; background: {{fond}}; color: #111111; font-family: 'Archivo', sans-serif; display: flex; flex-wrap: wrap; overflow: hidden">
+
+  <nav aria-label="Menu admin" style="flex: 1 1 248px; max-width: 280px; padding: 32px 20px; display: flex; flex-direction: column; gap: 6px; background: #E8E8E5">
+    <p class="lbl" style="margin: 0 12px 4px; color: #7A5428">MAPA Property</p>
+    <p style="margin: 0 12px 24px; font-family: 'Big Shoulders', sans-serif; font-weight: 800; font-size: 28px">Console</p>
+    <a href="#" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Biens <span class="badge">2</span></a>
+    <a href="Liste.dc.html" aria-current="page" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #111111; color: #FFFFFF; text-decoration: none">Contacts <span class="badge">5</span></a>
+    <a href="#" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Demandes <span class="badge">3</span></a>
+    <a href="#" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Mandats</a>
+    <a href="#" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Importer depuis Apimo</a>
+    <div class="fondsel" style="margin-top: 28px; padding: 0 12px; display: flex; flex-direction: column; gap: 10px">
+      <p class="lbl" style="margin: 0">Fond de l'écran</p>
+      <div style="display: grid; grid-template-columns: repeat(6, 26px); gap: 5px">
+        <sc-for list="{{fonds}}" as="f" hint-placeholder-count="6">
+          <button type="button" aria-label="{{f.nom}}" title="{{f.nom}}" onClick="{{f.pick}}" style="width: 26px; height: 26px; padding: 0; border-radius: 999px; border: 0; cursor: pointer; background: {{f.c}}; box-shadow: {{f.ring}}"></button>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 13px">{{fondNom}}</p>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 640px; min-width: 0; padding: 40px 48px 64px; position: relative; z-index: 1; display: flex; flex-direction: column; gap: 28px">
+    <header style="display: flex; flex-direction: column; gap: 12px">
+      <p class="lbl" style="margin: 0"><a href="Liste.dc.html" style="text-decoration: none">Contacts</a> / Doublon possible</p>
+      <h1 style="margin: 0; font-family: 'Big Shoulders', sans-serif; font-weight: 800; font-size: 56px; line-height: .95">Ces deux fiches sont-elles la même personne ?</h1>
+      <p style="margin: 0; font-size: 16px; line-height: 1.9; max-width: 820px"><strong style="background: #FFD23F; color: #111111; padding: 4px 12px; border-radius: 999px">Même téléphone, nom proche</strong> La seconde fiche vient de l'import Apimo n° 3. Choisissez, ligne par ligne, la valeur à garder : rien n'est perdu, l'autre valeur reste dans l'historique.</p>
+    </header>
+
+    <div style="overflow-x: auto">
+      <div class="tw" style="min-width: 820px">
+        <div class="dh" style="display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: 0 0 12px">
+          <span></span>
+          <div><p class="lbl" style="margin: 0 0 4px">Fiche A · C-2026-0142</p><p style="margin: 0; font-family: 'Big Shoulders', sans-serif; font-weight: 700; font-size: 26px">Claire Weber</p></div>
+          <div><p class="lbl" style="margin: 0 0 4px">Fiche B · C-2026-0187 · import Apimo</p><p style="margin: 0; font-family: 'Big Shoulders', sans-serif; font-weight: 700; font-size: 26px">Claire Weber-Klein</p></div>
+        </div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+          <fieldset class="dr" style="display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: center; min-height: 64px; margin: 0; padding: 0; border: 0; border-top: 1px solid rgba(17,17,17,.12)">
+            <legend style="position: absolute; width: 1px; height: 1px; overflow: hidden">{{r.field}}</legend>
+            <span class="lbl" style="display: flex; align-items: center; gap: 8px">{{r.field}}<sc-if value="{{r.diff}}" hint-placeholder-val="{{false}}"><span style="padding: 2px 8px; border-radius: 999px; background: #FF6B2C; color: #111111; font-size: 10px; letter-spacing: .1em; font-weight: 700">diffère</span></sc-if></span>
+            <label style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-radius: 12px; background: {{r.bgA}}; font-size: 15px; cursor: pointer"><input type="radio" name="{{r.key}}" checked="{{r.keepA}}" style="width: 18px; height: 18px; accent-color: #111111">{{r.a}}</label>
+            <label style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-radius: 12px; background: {{r.bgB}}; font-size: 15px; cursor: pointer"><input type="radio" name="{{r.key}}" checked="{{r.keepB}}" style="width: 18px; height: 18px; accent-color: #111111">{{r.b}}</label>
+          </fieldset>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 8px">
+      <button type="button" style="min-height: 48px; padding: 0 24px; border-radius: 999px; border: 0; background: #111111; color: #FFFFFF; font: 600 15px 'Archivo'; cursor: pointer">Fusionner en une seule fiche</button>
+      <button type="button" style="min-height: 48px; padding: 0 24px; border-radius: 999px; border: 0; background: transparent; box-shadow: inset 0 0 0 1px rgba(17,17,17,.3); color: #111111; font: 500 15px 'Archivo'; cursor: pointer">Ce sont deux personnes différentes</button>
+      <span style="font-size: 14px; color: #555555">Une fusion se défait pendant 30 jours.</span>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const fonds = [
+      ['Gris très clair', '#F4F4F2'], ['Blanc', '#FFFFFF'], ['Gris perle', '#E9EAEC'],
+      ['Bleu brume', '#EEF2F6'], ['Vert sauge', '#EFF3EE'], ['Rosé poudré', '#F6F0EF']
+    ];
+    const cur = (this.state && this.state.fond) || '#F4F4F2';
+    const v = this.baseVals();
+    v.fond = cur;
+    v.fondNom = (fonds.find((f) => f[1] === cur) || fonds[0])[0];
+    v.fonds = fonds.map(([nom, c]) => ({ nom, c, ring: c === cur ? '0 0 0 2px #111111, inset 0 0 0 1px rgba(0,0,0,.15)' : 'inset 0 0 0 1px rgba(0,0,0,.18)', pick: () => this.setState({ fond: c }) }));
+    return v;
+  }
+  baseVals() {
+    const line = 'julien · 09/12/2026 18:30      ';
+    const pick = '#DEDEDA', none = 'transparent';
+    const row = (key, field, a, b, keep) => ({
+      key, field, a, b, diff: a !== b,
+      keepA: keep === 'a', keepB: keep === 'b',
+      bgA: keep === 'a' ? pick : none, bgB: keep === 'b' ? pick : none
+    });
+    return {
+      watermark: Array.from({ length: 40 }, () => line.repeat(12)).join('\n'),
+      rows: [
+        row('nom', 'Nom', 'Claire Weber', 'Claire Weber-Klein', 'b'),
+        row('tel', 'Téléphone', '+352 621 123 456', '+352 621 123 456', 'a'),
+        row('mail', 'E-mail', 'claire.weber@exemple.lu', 'cweber@exemple.com', 'a'),
+        row('adresse', 'Adresse', '12, rue de la Gare, L-8210 Mamer', '12 rue de la Gare, Mamer', 'a'),
+        row('role', 'Rôle', 'Acheteuse, vendeuse', 'Acheteuse', 'a'),
+        row('recherche', 'Recherche', 'Maison, Steinfort ou Mamer', 'Maison, Mamer', 'a'),
+        row('budget', 'Budget', '1 200 000 à 1 600 000 €', '1 400 000 €', 'a'),
+        row('consent', 'Consentement e-mails', 'Oui, 12/03/2026', 'Non renseigné', 'a')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

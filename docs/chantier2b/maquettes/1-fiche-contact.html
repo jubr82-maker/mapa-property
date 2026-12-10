@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche contact</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@600;700;800&family=Archivo:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F4F2}
+a{color:#7A5428}a:hover{color:#111111}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#555555}
+.h2{font-family:'Big Shoulders',sans-serif;font-weight:700;font-size:26px;margin:0;color:#111111}
+.chip{display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:999px;background:#DEDEDA;font-size:14px;color:#111111}
+.pulse{width:10px;height:10px;border-radius:999px;background:#111111;animation:p 1.2s ease-in-out infinite}
+@keyframes p{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.5)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;font:500 14px 'Archivo',sans-serif;cursor:pointer}
+@media (max-width:760px){
+.fondsel{display:none!important}
+nav[aria-label="Menu admin"]{flex:1 1 100%!important;max-width:none!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;padding:12px 16px!important;gap:6px!important}
+nav[aria-label="Menu admin"] p{display:none!important}
+nav[aria-label="Menu admin"] a{min-height:40px!important;gap:8px;padding:0 12px!important;font-size:14px}
+main{padding:24px 16px 56px!important;gap:24px!important}
+h1{font-size:40px!important;line-height:1!important;overflow-wrap:anywhere}
+.h2{font-size:24px!important}
+.tw{min-width:0!important}
+.th{display:none!important}
+.btn{white-space:normal;text-align:center;max-width:100%}
+span[style*="font-size: 30px"]{white-space:nowrap}
+}
+</style>
+</helmet>
+<div style="position: relative; min-height: 1300px; background: {{fond}}; color: #111111; font-family: 'Archivo', sans-serif; display: flex; flex-wrap: wrap; overflow: hidden">
+
+  <nav aria-label="Menu admin" style="flex: 1 1 248px; max-width: 280px; padding: 32px 20px; display: flex; flex-direction: column; gap: 6px; background: #E8E8E5">
+    <p class="lbl" style="margin: 0 12px 4px; color: #7A5428">MAPA Property</p>
+    <p style="margin: 0 12px 24px; font-family: 'Big Shoulders', sans-serif; font-weight: 800; font-size: 28px">Console</p>
+    <a href="#" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Biens <span style="min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #B42318; color: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">2</span></a>
+    <a href="#" aria-current="page" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #111111; color: #FFFFFF; text-decoration: none">Contacts <span style="min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #B42318; color: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">5</span></a>
+    <a href="#" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Demandes <span style="min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #B42318; color: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">3</span></a>
+    <a href="#" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Mandats</a>
+    <a href="#" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Importer depuis Apimo</a>
+    <div class="fondsel" style="margin-top: 28px; padding: 0 12px; display: flex; flex-direction: column; gap: 10px">
+      <p class="lbl" style="margin: 0">Fond de l'écran</p>
+      <div style="display: grid; grid-template-columns: repeat(6, 26px); gap: 5px">
+        <sc-for list="{{fonds}}" as="f" hint-placeholder-count="6">
+          <button type="button" aria-label="{{f.nom}}" title="{{f.nom}}" onClick="{{f.pick}}" style="width: 26px; height: 26px; padding: 0; border-radius: 999px; border: 0; cursor: pointer; background: {{f.c}}; box-shadow: {{f.ring}}"></button>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 13px">{{fondNom}}</p>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 640px; min-width: 0; padding: 40px 48px 64px; position: relative; z-index: 1">
+    <p class="lbl" style="margin: 0 0 18px"><a href="#" style="text-decoration: none">Contacts</a> / Fiche</p>
+
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 28px; border-bottom: 1px solid rgba(17,17,17,.14)">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <p class="lbl" style="margin: 0; color: #7A5428">Réf. C-2026-0142</p>
+        <h1 style="margin: 0; font-family: 'Big Shoulders', sans-serif; font-weight: 800; font-size: 64px; line-height: .95; letter-spacing: .01em">Claire Weber</h1>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <span class="chip" style="background: #111111; color: #FFFFFF">Acheteuse</span>
+          <span class="chip">Vendeuse</span>
+          <span class="chip">Particulier</span>
+          <span class="chip" style="background: transparent; box-shadow: inset 0 0 0 1px rgba(17,17,17,.26)">Langue : français, allemand</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <button class="btn" type="button" style="background: #111111; color: #FFFFFF">Appeler</button>
+        <button class="btn" type="button" style="background: #E0AF6E; color: #111111">Écrire</button>
+        <button class="btn" type="button" style="background: transparent; color: #111111; box-shadow: inset 0 0 0 1px rgba(17,17,17,.3)">Ajouter une action</button>
+      </div>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 48px 56px; padding-top: 36px">
+      <div style="flex: 2 1 560px; display: flex; flex-direction: column; gap: 44px; min-width: 0">
+
+        <section style="display: flex; flex-direction: column; gap: 16px">
+          <h2 class="h2">Coordonnées</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 32px">
+            <div><p class="lbl" style="margin: 0 0 6px">Téléphone</p><p style="margin: 0; font-size: 17px"><a href="#" style="color: #111111; text-decoration: none">+352 621 123 456</a></p></div>
+            <div><p class="lbl" style="margin: 0 0 6px">E-mail</p><p style="margin: 0; font-size: 17px; overflow-wrap: anywhere"><a href="#" style="color: #111111; text-decoration: none">claire.weber@exemple.lu</a></p></div>
+            <div><p class="lbl" style="margin: 0 0 6px">Adresse</p><p style="margin: 0; font-size: 17px">12, rue de la Gare, L-8210 Mamer</p></div>
+          </div>
+          <p style="margin: 0; font-size: 13px; color: #555555">Tout est en clair pour toi. Une IA ne reçoit jamais ces champs : seulement la référence C-2026-0142.</p>
+        </section>
+
+        <section style="display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap"><h2 class="h2">Sa recherche</h2><a href="#" style="font-size: 14px">Modifier les critères</a></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <span class="chip">Achat</span><span class="chip">Maison</span><span class="chip">Steinfort</span><span class="chip">Mamer</span><span class="chip">Bertrange</span><span class="chip">4 chambres et plus</span><span class="chip">Jardin</span><span class="chip">1 200 000 à 1 600 000 €</span>
+          </div>
+        </section>
+
+        <section style="display: flex; flex-direction: column; gap: 4px">
+          <h2 class="h2" style="margin-bottom: 12px">Biens qui lui correspondent</h2>
+          <sc-for list="{{matches}}" as="m" hint-placeholder-count="3">
+            <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 16px 0; border-top: 1px solid rgba(17,17,17,.12)">
+              <span style="font-family: 'Big Shoulders', sans-serif; font-weight: 800; font-size: 30px; color: #7A5428; white-space: nowrap">{{m.score}}</span>
+              <div style="min-width: 0"><p style="margin: 0; font-size: 16px; font-weight: 600">{{m.title}} <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 400; color: #7A5428">{{m.ref}}</span></p><p style="margin: 4px 0 0; font-size: 14px; color: #555555">{{m.detail}}</p></div>
+              <a href="#" style="font-size: 14px; white-space: nowrap">Proposer</a>
+            </div>
+          </sc-for>
+        </section>
+
+        <section style="display: flex; flex-direction: column; gap: 4px">
+          <h2 class="h2" style="margin-bottom: 12px">Historique</h2>
+          <sc-for list="{{history}}" as="h" hint-placeholder-count="4">
+            <div style="display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 20px; padding: 14px 0; border-top: 1px solid rgba(17,17,17,.12)">
+              <span class="lbl" style="padding-top: 3px">{{h.date}}</span>
+              <p style="margin: 0; font-size: 15px; line-height: 1.5"><strong style="font-weight: 600">{{h.kind}}</strong> · {{h.text}}</p>
+            </div>
+          </sc-for>
+        </section>
+      </div>
+
+      <aside style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 36px; min-width: 0">
+        <section style="padding: 24px; border-radius: 18px; background: #FF6B2C; color: #111111; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 30px rgba(255,107,44,.35)">
+          <p class="lbl" style="margin: 0; color: #111111; display: flex; align-items: center; gap: 10px"><span class="pulse" aria-hidden="true"></span>Prochaine action</p>
+          <p style="margin: 0; font-family: 'Big Shoulders', sans-serif; font-weight: 800; font-size: 30px; line-height: 1.1">Rappeler pour la visite de Hagen</p>
+          <p style="margin: 0; font-size: 16px; font-weight: 700">Demain, 10 h 00</p>
+          <button type="button" style="align-self: flex-start; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #111111; color: #FF6B2C; font: 600 14px 'Archivo'; cursor: pointer">Marquer comme fait</button>
+        </section>
+
+        <section style="padding: 20px 24px; border-radius: 18px; background: #FFD23F; color: #111111; display: flex; flex-direction: column; gap: 8px">
+          <p class="lbl" style="margin: 0; color: #111111; display: flex; align-items: center; gap: 10px"><span class="pulse" aria-hidden="true"></span>Doublon possible</p>
+          <p style="margin: 0; font-size: 16px; line-height: 1.45; font-weight: 600">1 fiche ressemble à celle-ci : même téléphone, nom proche.</p>
+          <a href="Doublons.dc.html" style="font-size: 15px; font-weight: 700; color: #111111">Comparer et fusionner</a>
+        </section>
+
+        <section style="display: flex; flex-direction: column; gap: 12px">
+          <h2 class="h2">Conformité</h2>
+          <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span>Identité (KYC)</span><strong style="color: #2F6B3A">Vérifiée</strong></div>
+          <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span>Pièce d'identité</span><span>Chiffrée, 1 fichier</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span>Consentement e-mails</span><span>Oui, depuis le 12/03/2026</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span>Conservation jusqu'au</span><span>09/12/2029</span></div>
+        </section>
+
+        <section style="display: flex; flex-direction: column; gap: 12px">
+          <h2 class="h2">Origine</h2>
+          <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span>Source</span><span>Import Apimo n° 3</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span>Référence Apimo</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 14px">AP-[RÉF]</span></div>
+          <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span>Agent</span><span>Julien</span></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const fonds = [
+      ['Gris très clair', '#F4F4F2'], ['Blanc', '#FFFFFF'], ['Gris perle', '#E9EAEC'],
+      ['Bleu brume', '#EEF2F6'], ['Vert sauge', '#EFF3EE'], ['Rosé poudré', '#F6F0EF']
+    ];
+    const cur = (this.state && this.state.fond) || '#F4F4F2';
+    const v = this.baseVals();
+    v.fond = cur;
+    v.fondNom = (fonds.find((f) => f[1] === cur) || fonds[0])[0];
+    v.fonds = fonds.map(([nom, c]) => ({ nom, c, ring: c === cur ? '0 0 0 2px #111111, inset 0 0 0 1px rgba(0,0,0,.15)' : 'inset 0 0 0 1px rgba(0,0,0,.18)', pick: () => this.setState({ fond: c }) }));
+    return v;
+  }
+  baseVals() {
+    const line = 'julien · 09/12/2026 18:30      ';
+    return {
+      watermark: Array.from({ length: 40 }, () => line.repeat(12)).join('\n'),
+      matches: [
+        { ref: 'B-2026-0031', score: '94 %', title: 'Maison 4 chambres, Hagen', detail: '1 490 000 € · jardin 6 ares · disponible avant-première 24 h' },
+        { ref: 'B-2026-0027', score: '81 %', title: 'Maison jumelée, Steinfort', detail: '1 395 000 € · 5 chambres · sous-sol aménagé' },
+        { ref: 'B-2026-0019', score: '72 %', title: 'Maison 4 chambres, Mamer', detail: '1 650 000 € · au-dessus du budget de 3 %' }
+      ],
+      history: [
+        { date: '08/12/2026', kind: 'Appel', text: 'Intéressée par Hagen, veut visiter samedi.' },
+        { date: '02/12/2026', kind: 'E-mail envoyé', text: 'Sélection de 3 maisons, ouvert 2 fois.' },
+        { date: '21/11/2026', kind: 'Visite', text: 'Maison à Mamer : trop de travaux à son goût.' },
+        { date: '14/11/2026', kind: 'Demande', text: 'Formulaire du site, page Steinfort.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

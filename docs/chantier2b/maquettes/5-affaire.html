@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Affaire et checklist</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@600;700;800&family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F4F2}
+a{color:#7A5428}a:hover{color:#111111}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#555555}
+.h2{font-family:'Big Shoulders',sans-serif;font-weight:800;font-size:28px;margin:0}
+.sub{margin:4px 0 10px;font-size:14px;color:#444444}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:13px 0;border-top:1px solid rgba(17,17,17,.12);font-size:15px}
+.ok{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:#CFE8C9;color:#1D4A26;font-size:13px;font-weight:700;white-space:nowrap}
+.todo{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:#FF6B2C;color:#111111;font-size:13px;font-weight:700;white-space:nowrap}
+.na{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:#DEDEDA;color:#444444;font-size:13px;font-weight:600;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border-radius:999px;border:0;background:#DEDEDA;font:400 14px 'Archivo',sans-serif;color:#111111}
+.on{background:#111111;color:#FFFFFF}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:0;font:600 14px 'Archivo',sans-serif;cursor:pointer;background:#111111;color:#FFFFFF}
+.m{display:grid;grid-template-columns:minmax(220px,2fr) 120px 120px;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid rgba(17,17,17,.12);font-size:15px}
+.badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#B42318;color:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+@media (max-width:760px){
+.fondsel{display:none!important}
+nav[aria-label="Menu admin"]{flex:1 1 100%!important;max-width:none!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;padding:12px 16px!important;gap:6px!important}
+nav[aria-label="Menu admin"] p{display:none!important}
+nav[aria-label="Menu admin"] a{min-height:40px!important;gap:8px;padding:0 12px!important;font-size:14px}
+main{padding:24px 16px 56px!important;gap:24px!important}
+h1{font-size:40px!important;line-height:1!important;overflow-wrap:anywhere}
+.h2{font-size:24px!important}
+.tw{min-width:0!important}
+.th{display:none!important}
+.btn{white-space:normal;text-align:center;max-width:100%}
+.r:not([style*="grid-template"]):has(> span:last-child:not([class])){grid-template-columns:minmax(0,1fr)!important;gap:4px!important}
+.m{grid-template-columns:minmax(0,1fr) 84px 84px!important;gap:8px!important}
+.r[style*="auto auto"]{grid-template-columns:minmax(0,1fr) auto!important}
+}
+</style>
+</helmet>
+<div style="min-height: 2300px; background: {{fond}}; color: #111111; font-family: 'Archivo', sans-serif; display: flex; flex-wrap: wrap">
+  <nav aria-label="Menu admin" style="flex: 1 1 248px; max-width: 280px; padding: 32px 20px; display: flex; flex-direction: column; gap: 6px; background: #E8E8E5">
+    <p class="lbl" style="margin: 0 12px 4px; color: #7A5428">MAPA Property</p>
+    <p style="margin: 0 12px 24px; font-family: 'Big Shoulders', sans-serif; font-weight: 800; font-size: 28px">Console</p>
+    <a href="#" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Biens <span class="badge">2</span></a>
+    <a href="Liste.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Contacts <span class="badge">5</span></a>
+    <a href="#" aria-current="page" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #111111; color: #FFFFFF; text-decoration: none">Affaires <span class="badge">1</span></a>
+    <a href="Kyc.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Dossiers KYC <span class="badge">2</span></a>
+    <a href="Conformite.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #111111; text-decoration: none">Espace conformité <span class="badge">4</span></a>
+    <div class="fondsel" style="margin-top: 28px; padding: 0 12px; display: flex; flex-direction: column; gap: 10px">
+      <p class="lbl" style="margin: 0">Fond de l'écran</p>
+      <div style="display: grid; grid-template-columns: repeat(6, 26px); gap: 5px">
+        <sc-for list="{{fonds}}" as="f" hint-placeholder-count="6">
+          <button type="button" aria-label="{{f.nom}}" title="{{f.nom}}" onClick="{{f.pick}}" style="width: 26px; height: 26px; padding: 0; border-radius: 999px; border: 0; cursor: pointer; background: {{f.c}}; box-shadow: {{f.ring}}"></button>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 13px">{{fondNom}}</p>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 640px; min-width: 0; padding: 40px 48px 72px; display: flex; flex-direction: column; gap: 28px">
+    <header style="display: flex; flex-direction: column; gap: 12px">
+      <p class="lbl" style="margin: 0">Affaires / A-2026-0017</p>
+      <h1 style="margin: 0; font-family: 'Big Shoulders', sans-serif; font-weight: 800; font-size: 56px; line-height: .95">Vente de la maison de Hagen</h1>
+      <p style="margin: 0; font-size: 16px">B-2026-0031 · 1 490 000 € · ouverte le 08/12/2026 · chargé : Julien</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px"><span class="chip on">Vente</span><span class="chip">Location de 10 000 € par mois ou plus</span><span class="chip">Location inférieure</span></div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 18px 22px; border-radius: 16px; background: #FF6B2C">
+        <strong style="font-size: 17px">Compromis bloqué : 2 points ouverts.</strong>
+        <span style="font-size: 15px">Dossier de l'acquéreuse incomplet · accord de prêt manquant.</span>
+      </div>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 40px 56px">
+      <div style="flex: 2 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 40px">
+
+        <section>
+          <h2 class="h2">Les parties</h2>
+          <div class="r"><span><strong>Vendeurs</strong> · M. et Mme Kremer · C-2026-0098 · risque faible</span><a href="#" class="ok" style="text-decoration: none">Dossier complet</a></div>
+          <div class="r"><span><strong>Acquéreuse</strong> · Claire Weber · C-2026-0142 · risque à confirmer</span><a href="Kyc.dc.html" class="todo" style="text-decoration: none">Dossier 6 sur 8</a></div>
+          <div style="padding-top: 12px"><button type="button" class="btn" style="background: transparent; color: #111111; box-shadow: inset 0 0 0 1px rgba(17,17,17,.3)">Ajouter une partie ou un mandataire</button></div>
+        </section>
+
+        <section>
+          <h2 class="h2">1. Avant tout engagement</h2>
+          <p class="sub">Tant qu'une ligne n'est pas verte : pas de compromis, de bail ni d'acte.</p>
+          <sc-for list="{{before}}" as="b" hint-placeholder-count="7">
+            <div class="r"><span>{{b.t}}</span><span class="{{b.c}}">{{b.s}}</span></div>
+          </sc-for>
+        </section>
+
+        <section>
+          <h2 class="h2">2. Pièces reçues par partie</h2>
+          <p class="sub">La liste s'adapte au rôle. Si une partie est une société, les pièces de société s'ajoutent toutes seules.</p>
+          <div style="overflow-x: auto"><div class="tw" style="min-width: 520px">
+            <div class="m th" style="border-top: 0"><span class="lbl">Pièce</span><span class="lbl">Vendeurs</span><span class="lbl">Acquéreuse</span></div>
+            <sc-for list="{{pieces}}" as="p" hint-placeholder-count="12">
+              <div class="m"><span>{{p.t}}</span><span><span class="{{p.vc}}">{{p.v}}</span></span><span><span class="{{p.ac}}">{{p.a}}</span></span></div>
+            </sc-for>
+          </div></div>
+        </section>
+
+        <section>
+          <h2 class="h2">3. Pièces manquantes</h2>
+          <div class="r" style="grid-template-columns: minmax(0, 1fr) auto auto"><span><strong>Accord de prêt</strong> · acquéreuse · demandé le 08/12 · relancé le 09/12</span><span class="todo">Bloquante</span><button type="button" class="btn">Relancer</button></div>
+          <p class="sub" style="margin-top: 10px">« Relancer » prépare l'e-mail ; tu le relis avant envoi.</p>
+        </section>
+
+        <section>
+          <h2 class="h2">4. Avant la signature</h2>
+          <sc-for list="{{sign}}" as="s" hint-placeholder-count="4">
+            <div class="r"><span>{{s.t}}</span><span class="{{s.c}}">{{s.s}}</span></div>
+          </sc-for>
+        </section>
+
+        <section>
+          <h2 class="h2">5. Clôture</h2>
+          <div class="r"><span>Date de l'acte · fin de la relation</span><span class="na">À venir</span></div>
+          <div class="r"><span>Conservation jusqu'au</span><span>Calculée seule : fin de la relation + 5 ans</span></div>
+          <div class="r"><span>Archivage</span><span>Automatique, puis effacement ou anonymisation à l'échéance</span></div>
+        </section>
+      </div>
+
+      <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 32px">
+        <section style="display: flex; flex-direction: column; gap: 12px">
+          <h2 class="h2" style="font-size: 24px">Documents pour le client</h2>
+          <p class="sub" style="margin: 0">Préremplis avec ce que le CRM sait déjà : nom, coordonnées, rôle, bien, prix, notaire.</p>
+          <a href="Envoi.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 999px; background: #FF6B2C; color: #111111; font-weight: 700; font-size: 15px; text-decoration: none">Tout préparer en un clic</a>
+          <sc-for list="{{docs}}" as="d" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid rgba(17,17,17,.12)">
+              <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center"><strong style="font-size: 15px">{{d.t}}</strong><span class="{{d.c}}">{{d.s}}</span></div>
+              <span style="font-size: 13px; color: #444444">{{d.n}}</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn" style="min-height: 40px">{{d.b1}}</button><button type="button" class="btn" style="min-height: 40px; background: transparent; color: #111111; box-shadow: inset 0 0 0 1px rgba(17,17,17,.3)">{{d.b2}}</button></div>
+            </div>
+          </sc-for>
+        </section>
+        <section>
+          <h2 class="h2" style="font-size: 22px; margin-bottom: 6px">Règle du seuil</h2>
+          <p style="margin: 0; font-size: 14px; line-height: 1.55">Vente : vendeur et acquéreur toujours. Location : bailleur et locataire dès 10 000 € de loyer mensuel. En dessous, possible si un élément du dossier le justifie.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const fonds = [
+      ['Gris très clair', '#F4F4F2'], ['Blanc', '#FFFFFF'], ['Gris perle', '#E9EAEC'],
+      ['Bleu brume', '#EEF2F6'], ['Vert sauge', '#EFF3EE'], ['Rosé poudré', '#F6F0EF']
+    ];
+    const cur = (this.state && this.state.fond) || '#F4F4F2';
+    const v = this.baseVals();
+    v.fond = cur;
+    v.fondNom = (fonds.find((f) => f[1] === cur) || fonds[0])[0];
+    v.fonds = fonds.map(([nom, c]) => ({ nom, c, ring: c === cur ? '0 0 0 2px #111111, inset 0 0 0 1px rgba(0,0,0,.15)' : 'inset 0 0 0 1px rgba(0,0,0,.18)', pick: () => this.setState({ fond: c }) }));
+    return v;
+  }
+  baseVals() {
+    const ok = (t, s) => ({ t, s: s || 'Fait', c: 'ok' });
+    const todo = (t, s) => ({ t, s, c: 'todo' });
+    const na = (t) => ({ t, s: 'Sans objet', c: 'na' });
+    const P = (t, v, a) => {
+      const cls = (x) => x === 'Reçue' ? 'ok' : x === 'Manque' ? 'todo' : 'na';
+      return { t, v, a, vc: cls(v), ac: cls(a) };
+    };
+    return {
+      before: [
+        ok('Chaque partie et chaque mandataire identifiés et vérifiés'),
+        na('Pouvoirs de représentation vérifiés'),
+        na('Bénéficiaires effectifs de chaque société'),
+        ok('Filtrage sanctions et personnes exposées, sans résultat ouvert'),
+        ok('Objet de l’opération compris'),
+        todo('Un dossier de conformité validé pour chaque partie', '1 sur 2'),
+        ok('Aucune alerte interne en cours', 'Aucune')
+      ],
+      pieces: [
+        P('Pièce d’identité, copie certifiée', 'Reçue', 'Reçue'),
+        P('Justificatif de domicile', 'Reçue', 'Reçue'),
+        P('Questionnaire client signé', 'Reçue', 'Reçue'),
+        P('Notice données personnelles remise', 'Reçue', 'Reçue'),
+        P('Titre de propriété', 'Reçue', '—'),
+        P('Certificat de performance énergétique', 'Reçue', '—'),
+        P('Compte de réception du prix à leur nom', 'Reçue', '—'),
+        P('Documents de copropriété', '—', '—'),
+        P('Preuve des fonds propres', '—', 'Reçue'),
+        P('Accord ou offre de prêt', '—', 'Manque'),
+        P('Justificatifs de l’origine des fonds', '—', 'Reçue'),
+        P('Procuration et identité du mandataire', '—', '—')
+      ],
+      sign: [
+        { t: 'Filtrage refait si plus de 30 jours écoulés', s: 'Automatique', c: 'na' },
+        { t: 'Prix comparé au marché, écart expliqué', s: 'Conforme', c: 'ok' },
+        { t: 'Flux de paiement cohérents, aucun tiers non identifié', s: 'Conforme', c: 'ok' },
+        { t: 'Vigilance renforcée approuvée par le gérant', s: 'Sans objet', c: 'na' }
+      ],
+      docs: [
+        { t: 'Liste des pièces à fournir', s: 'Envoyée', c: 'ok', n: 'Générée selon le rôle : acquéreuse, personne physique, achat avec prêt.', b1: 'Renvoyer', b2: 'Voir' },
+        { t: 'Questionnaire client', s: 'Signé', c: 'ok', n: 'PDF prérempli à signer au rendez-vous, ou lien sécurisé valable 7 jours que le client complète en ligne.', b1: 'PDF prérempli', b2: 'Lien sécurisé' },
+        { t: 'Notice données personnelles', s: 'Remise', c: 'ok', n: 'À son nom, date de remise et choix « offres et actualités » enregistrés.', b1: 'Générer', b2: 'Voir' },
+        { t: 'Questionnaire société', s: 'Sans objet', c: 'na', n: 'Proposé automatiquement si une partie est une société, avec dirigeants et bénéficiaires.', b1: 'Générer', b2: 'Voir' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
