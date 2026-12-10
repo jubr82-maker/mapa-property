@@ -26,6 +26,7 @@ import {
 } from "@/lib/conformite/regles";
 import { filtrerPersonne } from "@/lib/conformite/sanctions/filtrer";
 import { annuaireDepuis, nomAdmin } from "@/lib/admin/nom-admin";
+import { formatDateTimeShort } from "@/lib/datetime";
 
 // ===========================================================================
 // 1. Calculs purs
@@ -74,9 +75,8 @@ export function dateHeure(horodatage: string | null | undefined): string {
   if (!horodatage) return "";
   const d = new Date(horodatage);
   if (Number.isNaN(d.getTime())) return "";
-  const f = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Luxembourg", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
-  const v = (t: string) => f.find((x) => x.type === t)?.value ?? "";
-  return `${v("day")}/${v("month")}/${v("year")} ${v("hour")} h ${v("minute")}`;
+  // Module commun des dates : "10/12/2026 14 h 05", fuseau de Luxembourg.
+  return formatDateTimeShort(d, "fr");
 }
 
 /** « 09/12 18:52 » (journal d'acces). */

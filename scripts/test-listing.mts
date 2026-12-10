@@ -196,15 +196,19 @@ steinfort.levels = [
   { id: "l2", kind: "floor", rooms: [room("Deux chambres", "", ""), room("Salle de bain", "", "")] },
 ];
 steinfort.facts = { renovation_year: 2020, cellar: true, parking_indoor: 2, monthly_charges: 280 };
+// Dec. 2026 (confort visuel) : les montants et surfaces generes ont une
+// espace insecable U+00A0 (milliers et unite, « 115 m² », « 2 400 € ») ;
+// les textes attendus ci-dessous la portent aussi. Seule l'espace change,
+// les formules de la reference sont identiques.
 test("duplex de Steinfort : structure et formules de la reference", () => {
   const g = gen("fr", {}, steinfort);
   assert.equal(g.title, "Superbe appartement duplex 2 chambres à vendre à Steinfort");
   const want = [
     "MAPA Property a le plaisir de vous présenter, en vente exclusive, ce superbe appartement duplex de 2 chambres situé à Steinfort.",
     "Construit en 2004 et rénové en 2020, cet appartement duplex offre un cadre de vie spacieux et lumineux, entre confort moderne et authenticité.",
-    "Avec une surface habitable de 115 m², il se compose comme suit :\nAu rez-de-chaussée :",
+    "Avec une surface habitable de 115 m², il se compose comme suit :\nAu rez-de-chaussée :",
     "À l'étage :\n- Deux chambres",
-    "Les prestations complémentaires :\n- Cave privative\n- Double emplacement intérieur pour le stationnement\n- Charges de copropriété mensuelles actuelles : 280 €",
+    "Les prestations complémentaires :\n- Cave privative\n- Double emplacement intérieur pour le stationnement\n- Charges de copropriété mensuelles actuelles : 280 €",
     "Les atouts de ce bien :\n- Localisation recherchée à Steinfort",
     "Une exclusivité MAPA Property.",
     "Pour toute demande, contactez-nous depuis le bouton ci-dessous.",
@@ -254,12 +258,12 @@ test("donnees partielles : aucun segment orphelin, aucune ponctuation pendante",
 
 // Chaque famille, un et plusieurs niveaux, donnees partielles.
 const FAMILY_CASES: [string, Partial<Cols>, Record<string, unknown>, string[]][] = [
-  ["penthouse", { property_type: "penthouse", terrace_surface: 60, floor: "6" }, { top_floor: true, private_elevator: true, building_levels: 6 }, ["Au dernier étage", "Terrasse panoramique de 60 m²", "Vue dégagée sur la vallée", "Ascenseur privatif", "Immeuble de 6 niveaux"]],
-  ["maison-plain-pied", { property_type: "maison-plain-pied", land_surface: 720, garden_surface: 450 }, { construction: "massive", orientation: "sw", garage_spaces: 1 }, ["Construction massive", "Terrain de 7,2 ares", "Jardin de 450 m², orienté sud-ouest", "Emplacement intérieur pour le stationnement"]],
+  ["penthouse", { property_type: "penthouse", terrace_surface: 60, floor: "6" }, { top_floor: true, private_elevator: true, building_levels: 6 }, ["Au dernier étage", "Terrasse panoramique de 60 m²", "Vue dégagée sur la vallée", "Ascenseur privatif", "Immeuble de 6 niveaux"]],
+  ["maison-plain-pied", { property_type: "maison-plain-pied", land_surface: 720, garden_surface: 450 }, { construction: "massive", orientation: "sw", garage_spaces: 1 }, ["Construction massive", "Terrain de 7,2 ares", "Jardin de 450 m², orienté sud-ouest", "Emplacement intérieur pour le stationnement"]],
   ["villa", { property_type: "villa", land_surface: 1200, garden_surface: 900, has_pool: true }, { landscaped_garden: true, home_automation: true }, ["cette superbe villa", "Construite en 2004", "Jardin paysager", "Piscine", "Domotique", "Terrain de 12 ares"]],
   ["chateau", { property_type: "chateau", land_surface: 45000 }, { outbuildings: 3, heritage: "national" }, ["ce superbe château", "Terrain de 4,5 hectares", "3 dépendances", "Bien protégé au titre du patrimoine culturel national", "Le château, édifié au XVIIIe siècle"]],
-  ["terrain", { property_type: "terrain", land_surface: 850, year_built: null, bedrooms: 2, living_surface: 115 }, { zone_pag: "HAB-1", servicing: "full" }, ["ce superbe terrain", "Le terrain :", "Surface : 8,5 ares (850 m²)", "Zone du plan d'aménagement général (PAG) : HAB-1", "Terrain viabilisé"]],
-  ["local-commercial", { property_type: "local-commercial", usable_surface: 140, floor: "0" }, { shopfront: true, shopfront_length: 8, current_rent: 4200, yield_percent: 5.2 }, ["Surface commerciale : 140 m²", "Vitrine de 8 m", "Au rez-de-chaussée", "Loyers en cours : 4 200 € par mois", "Rendement : 5,2 %"]],
+  ["terrain", { property_type: "terrain", land_surface: 850, year_built: null, bedrooms: 2, living_surface: 115 }, { zone_pag: "HAB-1", servicing: "full" }, ["ce superbe terrain", "Le terrain :", "Surface : 8,5 ares (850 m²)", "Zone du plan d'aménagement général (PAG) : HAB-1", "Terrain viabilisé"]],
+  ["local-commercial", { property_type: "local-commercial", usable_surface: 140, floor: "0" }, { shopfront: true, shopfront_length: 8, current_rent: 4200, yield_percent: 5.2 }, ["Surface commerciale : 140 m²", "Vitrine de 8 m", "Au rez-de-chaussée", "Loyers en cours : 4 200 € par mois", "Rendement : 5,2 %"]],
   ["garage", { property_type: "garage", year_built: null, bedrooms: null }, { garage_spaces: 2 }, ["ce superbe garage", "Double emplacement intérieur pour le stationnement"]],
 ];
 for (const [label, cols, facts, wants] of FAMILY_CASES) {
@@ -426,9 +430,9 @@ test("location : loyer, charges, garantie, disponibilite", () => {
   const d = emptyListingData();
   d.facts = { rent_charges: 250, deposit_months: 3, available_from: "2026-11-01" };
   const fr = gen("fr", { transaction: "rent", mandate_type: "simple", price: 2400 }, d).text;
-  assert.ok(fr.includes("Conditions de location :\n- Loyer mensuel : 2 400 €\n- Charges mensuelles : 250 €\n- Garantie locative : 3 mois de loyer\n- Disponibilité : à partir du 1er novembre 2026"), fr);
+  assert.ok(fr.includes("Conditions de location :\n- Loyer mensuel : 2 400 €\n- Charges mensuelles : 250 €\n- Garantie locative : 3 mois de loyer\n- Disponibilité : à partir du 1er novembre 2026"), fr);
   const de = gen("de", { transaction: "rent", mandate_type: "simple", price: 2400 }, d).text;
-  assert.ok(de.includes("- Monatliche Miete: 2.400 €") && de.includes("- Verfügbarkeit: ab 1. November 2026"));
+  assert.ok(de.includes("- Monatliche Miete: 2.400 €") && de.includes("- Verfügbarkeit: ab 1. November 2026"));
   const sale = gen("fr", {}, d).text;
   assert.ok(!sale.includes("Conditions de location"), "vente : pas de conditions de location");
 });
@@ -630,7 +634,7 @@ test("texte d'une recherche dans les 3 langues, accords et formules", () => {
   assert.equal(fr.title, "Recherche maison 4 chambres à Bertrange ou Strassen");
   assert.ok(fr.text.includes("MAPA Property recherche, pour l'un de ses clients, une maison à acheter à Bertrange ou Strassen."));
   assert.ok(fr.text.includes(`Budget : entre ${formatMoney(sr.min, "fr")} et ${formatMoney(sr.max, "fr")}`), "budget en fourchette");
-  assert.ok(fr.text.includes("- 4 chambres au moins\n- Surface habitable de 180 m² au moins\n- Terrain de 5 ares au moins\n- Jardin orienté sud\n- Garage double"));
+  assert.ok(fr.text.includes("- 4 chambres au moins\n- Surface habitable de 180 m² au moins\n- Terrain de 5 ares au moins\n- Jardin orienté sud\n- Garage double"));
   assert.ok(fr.text.includes("Référence de la recherche : R-2026-001"));
   assert.ok(searchGen("fr", { property_type: "appartement" }).text.includes("un appartement à acheter"));
   assert.ok(searchGen("fr", { transaction: "rent" }).text.includes("une maison à louer"));

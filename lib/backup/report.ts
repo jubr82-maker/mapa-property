@@ -2,6 +2,8 @@
 // reussite ou echec, taille, lignes par table, evolution depuis la veille,
 // nombre de sauvegardes conservees. Jamais de contenu de table, de nom,
 // d'adresse ni de piece jointe : seulement des noms de tables et des nombres.
+import { formatDecimal, formatNumber } from "@/lib/format/numbers";
+
 type T = (key: string, values?: Record<string, string | number>) => string;
 
 export type BackupReportInput = {
@@ -14,8 +16,9 @@ export type BackupReportInput = {
   kept?: number | null;
 };
 
-const mb = (n: number) => (Math.round((n / 1048576) * 100) / 100).toLocaleString("fr-FR");
-const int = (n: number) => n.toLocaleString("fr-FR").replace(/[\u00a0\u202f]/g, " ");
+// Module commun (dec. 2026) : milliers separes par une espace insecable.
+const mb = (n: number) => formatDecimal(n / 1048576, "fr", { maxDecimals: 2 });
+const int = (n: number) => formatNumber(n, "fr");
 
 export function buildBackupReport(input: BackupReportInput, t: T): { subject: string; text: string } {
   if (!input.ok) {

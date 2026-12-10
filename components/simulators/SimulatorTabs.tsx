@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { formatEuro, monthlyPayment } from "@/lib/finance";
+import { monthlyPayment } from "@/lib/finance";
 import { getRateForDuration } from "@/lib/finance-sim";
 import { effectiveRates, formatRateMonth, rateBasis, type RatesJson } from "@/lib/rates";
 import type { InterestRates } from "@/lib/types";
-import { formatPercent } from "@/lib/format/numbers";
+import { formatPercent, formatPrice } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
 
 type RateType = "fixed" | "variable";
@@ -101,7 +101,7 @@ function MortgageSim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
             max={5_000_000}
             step={10_000}
             onChange={setCapital}
-            format={formatEuro}
+            format={(v) => formatPrice(v, locale)}
           />
           <Slider
             label={t("duration")}
@@ -142,13 +142,13 @@ function MortgageSim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
             {t("monthly_label")}
           </p>
           <p className="mt-2 font-display text-5xl font-black gold-text">
-            {formatEuro(Math.round(monthly))}
+            {formatPrice(Math.round(monthly), locale)}
           </p>
           <dl className="mt-6 grid gap-3 border-t border-line pt-5">
-            <Stat label={t("total_paid")} value={formatEuro(Math.round(total))} />
+            <Stat label={t("total_paid")} value={formatPrice(Math.round(total), locale)} />
             <Stat
               label={t("total_interest")}
-              value={formatEuro(Math.round(interest))}
+              value={formatPrice(Math.round(interest), locale)}
             />
             {/* Taux personnalise : ce n'est plus le chiffre BCE, pas de mention de source. */}
             {!isCustomRate && <p className="text-[11px] leading-snug text-ink-soft">{sourceText}</p>}
@@ -191,7 +191,7 @@ function YieldSim() {
             max={5_000_000}
             step={10_000}
             onChange={setPurchase}
-            format={formatEuro}
+            format={(v) => formatPrice(v, locale)}
           />
           <Slider
             label={t("rent_monthly")}
@@ -200,7 +200,7 @@ function YieldSim() {
             max={20_000}
             step={50}
             onChange={setRentMonthly}
-            format={formatEuro}
+            format={(v) => formatPrice(v, locale)}
           />
           <Slider
             label={t("charges_year")}
@@ -209,7 +209,7 @@ function YieldSim() {
             max={20_000}
             step={100}
             onChange={setChargesYear}
-            format={formatEuro}
+            format={(v) => formatPrice(v, locale)}
           />
           <Slider
             label={t("management_rate")}
@@ -302,7 +302,7 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
             max={50_000}
             step={100}
             onChange={setIncome}
-            format={formatEuro}
+            format={(v) => formatPrice(v, locale)}
           />
           <Slider
             label={t("monthly_charges")}
@@ -311,7 +311,7 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
             max={10_000}
             step={50}
             onChange={setCharges}
-            format={formatEuro}
+            format={(v) => formatPrice(v, locale)}
           />
           <Slider
             label={t("down")}
@@ -320,7 +320,7 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
             max={2_000_000}
             step={5_000}
             onChange={setDown}
-            format={formatEuro}
+            format={(v) => formatPrice(v, locale)}
           />
           <Slider
             label={t("duration")}
@@ -361,11 +361,11 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
             {t("max_acquisition")}
           </p>
           <p className="mt-2 font-display text-4xl font-black gold-text">
-            {formatEuro(Math.round(indicativeAcquisition))}
+            {formatPrice(Math.round(indicativeAcquisition), locale)}
           </p>
           <dl className="mt-5 grid gap-3 border-t border-line pt-4">
-            <Stat label={t("monthly_max")} value={formatEuro(Math.round(dispo))} />
-            <Stat label={t("max_borrow")} value={formatEuro(Math.round(maxBorrow))} />
+            <Stat label={t("monthly_max")} value={formatPrice(Math.round(dispo), locale)} />
+            <Stat label={t("max_borrow")} value={formatPrice(Math.round(maxBorrow), locale)} />
             <Stat
               label={t("rate_used")}
               value={formatPercent(displayRate, locale, { decimals: 2 })}

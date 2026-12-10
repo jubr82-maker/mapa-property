@@ -8,10 +8,10 @@ import type {
   AcquisitionInput,
   AcquisitionResult,
 } from "@/lib/acquisition/types";
-import { computeMortgage, computeDebtRatio, fmtEur, getRateForDuration } from "@/lib/finance-sim";
+import { computeMortgage, computeDebtRatio, getRateForDuration } from "@/lib/finance-sim";
 import { effectiveRates, formatRateMonth, rateBasis } from "@/lib/rates";
 import type { InterestRates } from "@/lib/types";
-import { formatDecimal, formatRateFraction } from "@/lib/format/numbers";
+import { formatDecimal, formatPercent, formatPrice, formatRateFraction } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
 import { ContactReveal } from "@/components/contact-reveal";
 
@@ -306,7 +306,7 @@ function SimulatorActive({
               {t("down_payment")}
             </span>
             <span className="font-mono text-xs font-semibold text-ink">
-              <Valeur texte={`${downPct}%`} /> · <Valeur texte={fmtEur(downPayment)} />
+              <Valeur texte={formatPercent(downPct, locale)} /> · <Valeur texte={formatPrice(downPayment, locale)} />
             </span>
           </div>
           <input
@@ -415,7 +415,7 @@ function SimulatorActive({
                       }`}
                     >
                       {li.amount < 0 ? "− " : ""}
-                      {fmtEur(Math.abs(li.amount))}
+                      {formatPrice(Math.abs(li.amount), locale)}
                     </span>
                   )}
                 </span>
@@ -467,28 +467,28 @@ function SimulatorActive({
           className="mt-2 font-display text-3xl font-black tracking-tight"
           style={{ color: COPPER }}
         >
-          {fmtEur(result.totalCost)}
+          {formatPrice(result.totalCost, locale)}
         </p>
       </div>
 
       <dl className="mt-5 grid gap-3 text-sm">
-        <Row label={t("property_price")} value={fmtEur(price)} />
+        <Row label={t("property_price")} value={formatPrice(price, locale)} />
         <Row
           label={t("borrowed_capital")}
-          value={fmtEur(mortgage.borrowedAmount)}
+          value={formatPrice(mortgage.borrowedAmount, locale)}
         />
         <Row
           label={t("monthly_payment")}
-          value={fmtEur(mortgage.monthlyPayment)}
+          value={formatPrice(mortgage.monthlyPayment, locale)}
           hint={t("rate_hint", { rate: formatDecimal(rate, locale, { decimals: 2 }), duration })}
         />
         <Row
           label={t("total_acquisition_cost")}
-          value={fmtEur(price + result.totalCost)}
+          value={formatPrice(price + result.totalCost, locale)}
         />
         <Row
           label={t("income_required")}
-          value={fmtEur(incomeRequired)}
+          value={formatPrice(incomeRequired, locale)}
           hint={t("debt_ratio_hint", { ratio: formatDecimal(debtRatio, locale, { decimals: 0 }) })}
         />
       </dl>

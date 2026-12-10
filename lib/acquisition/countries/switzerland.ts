@@ -5,6 +5,7 @@ import type {
   AcquisitionSource,
 } from '../types';
 import { DEFAULT_LEGAL_NOTICE } from '../legal-notice';
+import { formatPercent } from '../../format/numbers';
 import { cityToRegion } from '../city-to-region';
 
 const SOURCES: AcquisitionSource[] = [
@@ -79,7 +80,7 @@ export function computeSwitzerland(input: AcquisitionInput): AcquisitionResult {
   // ── Frais notaire + registre + droits cantonaux (3-5% selon canton, moyenne 4%)
   const notaryAndDuties = price * NOTARY_REGISTRY_DUTIES_RATE;
   lineItems.push({
-    label: `Frais notaire + registre foncier + droits de mutation (${(NOTARY_REGISTRY_DUTIES_RATE * 100).toFixed(0)}%)`,
+    label: `Frais notaire + registre foncier + droits de mutation (${formatPercent(NOTARY_REGISTRY_DUTIES_RATE * 100, 'fr', { decimals: 0 })})`,
     amount: Math.round(notaryAndDuties),
     rate: NOTARY_REGISTRY_DUTIES_RATE,
     isPercentage: true,

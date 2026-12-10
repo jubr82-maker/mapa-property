@@ -33,6 +33,7 @@
 // sensible. A reevaluer si ce compromis s'avere genant en usage reel.
 
 import { honoraires } from "@/lib/legal/honoraires";
+import { formatPercent, formatPrice } from "@/lib/format/numbers";
 import { LEGAL_FEES } from "@/lib/legal-fees";
 import { cgv } from "@/lib/legal/cgv";
 import { BROKER_POSITION } from "@/lib/legal/broker-position";
@@ -95,13 +96,17 @@ function buildAcquisitionFeesReply(locale: Locale): string {
   const conditions =
     bellegen?.conditions_i18n?.[locale] ?? bellegen?.conditions ?? "";
 
+  // Dec. 2026 : pourcentages et montant par le module commun (format de la
+  // langue, espace insecable : « 6 % », « 45 000 € », « €45,000 »).
+  const pct = (v: number) => formatPercent(v, locale);
+  const eur = formatPrice(amount, locale);
   if (locale === "en") {
-    return `In Luxembourg, registration duty is ${reg}% and transcription duty is ${transcription}%, for ${tax}% in taxes, to which notary fees are added separately, approximately ${notary}%. The Bëllegen Akt is a tax credit of up to €${amount.toLocaleString("en-US")} per buyer, for a ${conditions}.`;
+    return `In Luxembourg, registration duty is ${pct(reg)} and transcription duty is ${pct(transcription)}, for ${pct(tax)} in taxes, to which notary fees are added separately, approximately ${pct(notary)}. The Bëllegen Akt is a tax credit of up to ${eur} per buyer, for a ${conditions}.`;
   }
   if (locale === "de") {
-    return `In Luxemburg betragen die Eintragungsgebühr ${reg} % und die Übertragungsgebühr ${transcription} %, zusammen ${tax} % Steuern, wozu getrennt die Notarkosten hinzukommen, etwa ${notary} %. Der Bëllegen Akt ist eine Steuergutschrift von bis zu ${amount.toLocaleString("de-DE")} € pro Erwerber, für einen ${conditions}.`;
+    return `In Luxemburg betragen die Eintragungsgebühr ${pct(reg)} und die Übertragungsgebühr ${pct(transcription)}, zusammen ${pct(tax)} Steuern, wozu getrennt die Notarkosten hinzukommen, etwa ${pct(notary)}. Der Bëllegen Akt ist eine Steuergutschrift von bis zu ${eur} pro Erwerber, für einen ${conditions}.`;
   }
-  return `Au Luxembourg, les droits d'enregistrement sont de ${reg} % et le droit de transcription de ${transcription} %, soit ${tax} % de taxes, auxquels s'ajoutent les honoraires de notaire, environ ${notary} %. Le Bëllegen Akt est un crédit d'impôt jusqu'à ${amount.toLocaleString("fr-FR")} € par acquéreur, pour une ${conditions}.`;
+  return `Au Luxembourg, les droits d'enregistrement sont de ${pct(reg)} et le droit de transcription de ${pct(transcription)}, soit ${pct(tax)} de taxes, auxquels s'ajoutent les honoraires de notaire, environ ${pct(notary)}. Le Bëllegen Akt est un crédit d'impôt jusqu'à ${eur} par acquéreur, pour une ${conditions}.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -113,12 +118,12 @@ function buildBellegenAktReply(locale: Locale): string {
   const conditions =
     bellegen?.conditions_i18n?.[locale] ?? bellegen?.conditions ?? "";
   if (locale === "en") {
-    return `The Bëllegen Akt is a tax credit of up to €${amount.toLocaleString("en-US")} per buyer, for a ${conditions}.`;
+    return `The Bëllegen Akt is a tax credit of up to ${formatPrice(amount, locale)} per buyer, for a ${conditions}.`;
   }
   if (locale === "de") {
-    return `Der Bëllegen Akt ist eine Steuergutschrift von bis zu ${amount.toLocaleString("de-DE")} € pro Erwerber, für einen ${conditions}.`;
+    return `Der Bëllegen Akt ist eine Steuergutschrift von bis zu ${formatPrice(amount, locale)} pro Erwerber, für einen ${conditions}.`;
   }
-  return `Le Bëllegen Akt est un crédit d'impôt jusqu'à ${amount.toLocaleString("fr-FR")} € par acquéreur, pour une ${conditions}.`;
+  return `Le Bëllegen Akt est un crédit d'impôt jusqu'à ${formatPrice(amount, locale)} par acquéreur, pour une ${conditions}.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -128,9 +133,9 @@ function buildBellegenAktReply(locale: Locale): string {
 function buildVatReply(locale: Locale): string {
   const intro = (honoraires[locale].intro ?? []).join(" ");
   const rate = firstPercent(intro) ?? 17;
-  if (locale === "en") return `Luxembourg VAT is ${rate}%.`;
-  if (locale === "de") return `Die luxemburgische MwSt. beträgt ${rate} %.`;
-  return `La TVA luxembourgeoise est de ${rate} %.`;
+  if (locale === "en") return `Luxembourg VAT is ${formatPercent(rate, locale)}.`;
+  if (locale === "de") return `Die luxemburgische MwSt. beträgt ${formatPercent(rate, locale)}.`;
+  return `La TVA luxembourgeoise est de ${formatPercent(rate, locale)}.`;
 }
 
 // ---------------------------------------------------------------------------

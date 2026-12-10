@@ -5,6 +5,7 @@ import type {
   AcquisitionSource,
 } from '../types';
 import { DEFAULT_LEGAL_NOTICE } from '../legal-notice';
+import { formatPercent, formatPrice } from '../../format/numbers';
 import { cityToRegion } from '../city-to-region';
 
 const SOURCES: AcquisitionSource[] = [
@@ -153,13 +154,13 @@ export function computePortugal(input: AcquisitionInput): AcquisitionResult {
     if (price <= jovemFullExemptionCap) {
       // Isenção totale IMT
       imtTax = 0;
-      imtNote = `IMT Jovem — Isenção totale (acheteur ≤ 35 ans, primo-accédant, RP, prix ≤ ${Math.round(jovemFullExemptionCap).toLocaleString('fr-FR')} €${isAutonomous ? ` — seuils ×1,25 ${region}` : ''}).`;
+      imtNote = `IMT Jovem — Isenção totale (acheteur ≤ 35 ans, primo-accédant, RP, prix ≤ ${formatPrice(Math.round(jovemFullExemptionCap), 'fr')}${isAutonomous ? ` — seuils ×1,25 ${region}` : ''}).`;
       imtRate = 0;
       imtosomptosBaseExonere = true;
     } else if (price <= jovemPartialCap) {
       // Isenção partielle : 8% sur (price - jovemFullExemptionCap)
       imtTax = (price - jovemFullExemptionCap) * IMT_JOVEM_PARTIAL_RATE;
-      imtNote = `IMT Jovem — Isenção partielle : 8% appliqué uniquement sur la différence (${(price - jovemFullExemptionCap).toLocaleString('fr-FR')} €) au-delà de ${Math.round(jovemFullExemptionCap).toLocaleString('fr-FR')} €.`;
+      imtNote = `IMT Jovem — Isenção partielle : 8% appliqué uniquement sur la différence (${formatPrice(price - jovemFullExemptionCap, 'fr')}) au-delà de ${formatPrice(Math.round(jovemFullExemptionCap), 'fr')}.`;
       imtRate = price > 0 ? imtTax / price : 0;
     } else {
       // > jovemPartialCap → IMT Jovem ne s'applique pas, barème standard
@@ -173,9 +174,9 @@ export function computePortugal(input: AcquisitionInput): AcquisitionResult {
       );
       imtTax = tax;
       imtRate = price > 0 ? tax / price : 0;
-      imtNote = `IMT Jovem inapplicable (prix > ${Math.round(jovemPartialCap).toLocaleString('fr-FR')} €). Barème standard${mode === 'taxa_unica_mid' ? ' — taxa única 6% sur le TOTAL' : mode === 'taxa_unica_high' ? ' — taxa única 7,5% sur le TOTAL' : ' progressif marginal'}.`;
+      imtNote = `IMT Jovem inapplicable (prix > ${formatPrice(Math.round(jovemPartialCap), 'fr')}). Barème standard${mode === 'taxa_unica_mid' ? ' — taxa única 6% sur le TOTAL' : mode === 'taxa_unica_high' ? ' — taxa única 7,5% sur le TOTAL' : ' progressif marginal'}.`;
       warnings.push(
-        `IMT Jovem inapplicable : prix > ${Math.round(jovemPartialCap).toLocaleString('fr-FR')} € (plafond Jovem). Barème standard appliqué.`,
+        `IMT Jovem inapplicable : prix > ${formatPrice(Math.round(jovemPartialCap), 'fr')} (plafond Jovem). Barème standard appliqué.`,
       );
     }
   } else {
@@ -191,16 +192,16 @@ export function computePortugal(input: AcquisitionInput): AcquisitionResult {
     imtTax = tax;
     imtRate = price > 0 ? tax / price : 0;
     if (mode === 'taxa_unica_high') {
-      imtNote = `IMT taxa única 7,5% sur le TOTAL (prix > ${Math.round(taxaUnicaMidCap).toLocaleString('fr-FR')} €)${isAutonomous ? ` — seuils ×1,25 ${region}` : ''}.`;
+      imtNote = `IMT taxa única 7,5% sur le TOTAL (prix > ${formatPrice(Math.round(taxaUnicaMidCap), 'fr')})${isAutonomous ? ` — seuils ×1,25 ${region}` : ''}.`;
     } else if (mode === 'taxa_unica_mid') {
-      imtNote = `IMT taxa única 6% sur le TOTAL (prix > ${Math.round(marginalLimit).toLocaleString('fr-FR')} €)${isAutonomous ? ` — seuils ×1,25 ${region}` : ''}.`;
+      imtNote = `IMT taxa única 6% sur le TOTAL (prix > ${formatPrice(Math.round(marginalLimit), 'fr')})${isAutonomous ? ` — seuils ×1,25 ${region}` : ''}.`;
     } else {
       imtNote = `IMT progressif marginal — ${isPrimary ? 'Habitação Própria e Permanente' : 'Habitação Secundária'} ${region}${isAutonomous ? ' (seuils ×1,25)' : ''}.`;
     }
   }
 
   lineItems.push({
-    label: `IMT — Imposto Municipal sobre as Transmissões (≈ ${(imtRate * 100).toFixed(2).replace('.', ',')}%)`,
+    label: `IMT — Imposto Municipal sobre as Transmissões (≈ ${formatPercent(imtRate * 100, 'fr', { decimals: 2 })})`,
     amount: Math.round(imtTax),
     rate: imtRate,
     isPercentage: true,

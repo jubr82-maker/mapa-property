@@ -55,7 +55,7 @@ export const FR = {
     usage: "Usage prévu du bien :",
     usages: { residence: "Résidence (principale ou secondaire)", investissement: "Investissement locatif", autre: "Usage professionnel ou autre" },
     s3: "3. Si vous achetez : le financement",
-    s3Intro: "Concerne aussi la location pour un loyer de 10 000 € par mois ou plus. Cochez chaque source, indiquez son montant et joignez le justificatif.",
+    s3Intro: "Concerne aussi la location pour un loyer de 10 000 € par mois ou plus. Cochez chaque source, indiquez son montant et joignez le justificatif.",
     sources: [
       ["Épargne personnelle", "Relevé du compte d'épargne ou de placement"],
       ["Prêt bancaire", "Offre ou accord de prêt de la banque"],
@@ -82,7 +82,7 @@ export const FR = {
     compteVendeurNon: "Non, titulaire et raison",
     s6: "6. Votre situation",
     revenus: "Revenus annuels approximatifs du foyer :",
-    tranches: { t1: "Moins de 100 000 €", t2: "De 100 000 à 250 000 €", t3: "De 250 000 à 500 000 €", t4: "Plus de 500 000 €" },
+    tranches: { t1: "Moins de 100 000 €", t2: "De 100 000 à 250 000 €", t3: "De 250 000 à 500 000 €", t4: "Plus de 500 000 €" },
     ppe:
       "Exercez-vous, ou un membre de votre famille proche ou un proche associé exerce-t-il, ou a-t-il exercé ces douze derniers mois, une fonction publique importante ? (par exemple : chef d'État ou de gouvernement, ministre, parlementaire, juge d'une haute juridiction, ambassadeur, officier général, dirigeant d'une entreprise publique ou d'une organisation internationale)",
     ppeOui: "Oui, fonction, pays et dates",
@@ -162,7 +162,7 @@ export const FR = {
     titre: "Les documents à nous fournir",
     sousTitre: "Liste des pièces selon votre rôle dans l'opération",
     pourquoi:
-      "Pourquoi ces documents ? Au Luxembourg, la loi contre le blanchiment d'argent oblige les agents immobiliers à identifier et vérifier chaque vendeur et chaque acquéreur, ainsi que les bailleurs et locataires lorsque le loyer atteint 10 000 € par mois. D'autres pièces sont nécessaires pour préparer le compromis, le bail ou l'acte. Nous ne vous demandons que ce qui est utile à votre opération.",
+      "Pourquoi ces documents ? Au Luxembourg, la loi contre le blanchiment d'argent oblige les agents immobiliers à identifier et vérifier chaque vendeur et chaque acquéreur, ainsi que les bailleurs et locataires lorsque le loyer atteint 10 000 € par mois. D'autres pièces sont nécessaires pour préparer le compromis, le bail ou l'acte. Nous ne vous demandons que ce qui est utile à votre opération.",
     votreRole: "Votre rôle :",
     s1: "1. Pour tout le monde",
     s1Intro: "Une personne physique : vous-même, et chaque personne qui signe avec vous.",
@@ -215,7 +215,7 @@ export const FR = {
       justificatifs_revenus: ["Justificatifs de revenus", "Trois dernières fiches de salaire et contrat de travail. Indépendant : dernier avis d'imposition ou derniers comptes."],
       attestation_employeur: ["Attestation de l'employeur", "Si vous êtes en période d'essai ou venez de changer d'emploi."],
       garant: ["Identité et revenus du garant", "Si une personne se porte garante pour vous."],
-      questionnaire_location: ["Questionnaire client sur le financement", "Le loyer atteint 10 000 € par mois ou plus."],
+      questionnaire_location: ["Questionnaire client sur le financement", "Le loyer atteint 10 000 € par mois ou plus."],
     },
   },
   notice: {

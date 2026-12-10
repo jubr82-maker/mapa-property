@@ -1,12 +1,11 @@
 "use client";
 
 import { getAttribution } from "@/lib/pilotage/attribution-client";
-import { formatPercent, formatPrice } from "@/lib/format/numbers";
+import { formatPercent, formatPrice, NBSP } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
 import { useState, useMemo, useRef } from "react";
 import { revealFirstError, revealStep, useStepReveal } from "@/lib/forms/step-scroll";
 import { useLocale, useTranslations } from "next-intl";
-import { formatEuro } from "@/lib/finance";
 import { formatRateMonth } from "@/lib/rates";
 import type { EstimateResult } from "@/lib/estimate";
 import { track, trackLead } from "@/lib/tracking/track";
@@ -1205,6 +1204,7 @@ function WorksDetailsBlock({
   errors: { cat: string; reason: "year_missing" | "year_range" | "amount_missing" | "amount_range" }[];
   t: ReturnType<typeof useTranslations>;
 }) {
+  const locale = useLocale();
   // Sprint C2 : index des erreurs par categorie pour render rapide.
   const errorByCat = new Map<string, Set<string>>();
   for (const e of errors) {
@@ -1241,7 +1241,7 @@ function WorksDetailsBlock({
     }
     return sum;
   }, 0);
-  const totalLabel = formatPrice(total, "fr");
+  const totalLabel = formatPrice(total, locale);
   return (
     <div className="mt-5 space-y-5 rounded-xl border border-line bg-bg-soft/60 p-5">
       <p className="text-xs leading-relaxed text-ink-soft">
@@ -1756,7 +1756,7 @@ function ResultView({
               {t("range_low")}
             </p>
             <p className="mt-1 font-display text-2xl font-bold text-ink">
-              {formatEuro(result.range.low)}
+              {formatPrice(result.range.low, locale)}
             </p>
           </div>
           <div className="border-x border-line px-4 sm:px-6">
@@ -1764,7 +1764,7 @@ function ResultView({
               {t("range_mid")}
             </p>
             <p className="mt-1 font-display text-4xl font-black gold-text">
-              {formatEuro(result.range.mid)}
+              {formatPrice(result.range.mid, locale)}
             </p>
           </div>
           <div>
@@ -1772,13 +1772,13 @@ function ResultView({
               {t("range_high")}
             </p>
             <p className="mt-1 font-display text-2xl font-bold text-ink">
-              {formatEuro(result.range.high)}
+              {formatPrice(result.range.high, locale)}
             </p>
           </div>
         </div>
         <p className="mt-4 text-xs text-ink-soft">
           {t("price_per_sqm", {
-            value: formatEuro(result.pricePerSqm).replace(/\s/g, " "),
+            value: formatPrice(result.pricePerSqm, locale),
           })}
         </p>
         {/* Phrase methodologie (2 variantes, toujours vraies). Ne revele
@@ -1809,15 +1809,15 @@ function ResultView({
           <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat
               label={t("max_borrowable")}
-              value={formatEuro(result.financing.maxBorrowable)}
+              value={formatPrice(result.financing.maxBorrowable, locale)}
             />
             <Stat
               label={t("monthly_max")}
-              value={formatEuro(result.financing.monthlyPaymentMax)}
+              value={formatPrice(result.financing.monthlyPaymentMax, locale)}
             />
             <Stat
               label={t("duration")}
-              value={`${result.financing.suggestedDuration} ans`}
+              value={t("years_count", { count: result.financing.suggestedDuration })}
             />
             <Stat
               label={t("rate_used")}
@@ -1825,7 +1825,7 @@ function ResultView({
             />
             <Stat
               label={t("notary_fees")}
-              value={`~ ${formatEuro(result.financing.notaryFees)}`}
+              value={`~${NBSP}${formatPrice(result.financing.notaryFees, locale)}`}
             />
           </dl>
           {result.financing.rateMonth && (
@@ -1855,7 +1855,7 @@ function ResultView({
                   </h4>
                   {h.amount && (
                     <span className="font-display text-lg font-black gold-text">
-                      {formatEuro(h.amount)}
+                      {formatPrice(h.amount, locale)}
                     </span>
                   )}
                 </div>

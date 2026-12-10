@@ -5,6 +5,7 @@ import { crmSearchTypeOf } from "@/lib/taxonomy/property-types";
 import { motsDuNom, sansAccents } from "@/lib/conformite/noms";
 import type { MotifDoublon } from "@/lib/conformite/doublons";
 import type { TypeBienRecherche } from "@/lib/conformite/listes";
+import { formatNumber } from "@/lib/format/numbers";
 
 export const REF_CONTACT = /^C-\d{4}-\d{4,}$/;
 export const REF_BIEN = /^B-\d{4}-\d{3,}$/;
@@ -241,8 +242,11 @@ export function versSaisieLocale(iso: string | null | undefined): string {
   return p ? `${p.a}-${p.m}-${p.j}T${p.h}:${p.mi}` : "";
 }
 
-/** Montant lisible : "1 200 000" (espaces fines insecables remplacees par des espaces). */
+/**
+ * Montant lisible : "1 200 000" par le module commun (dec. 2026 : espaces
+ * insecables gardees, le nombre ne se coupe plus en fin de ligne).
+ */
 export function montant(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "";
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n).replace(/[\u202f\u00a0]/g, " ");
+  return formatNumber(n, "fr");
 }

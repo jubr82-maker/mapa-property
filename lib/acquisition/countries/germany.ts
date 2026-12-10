@@ -5,6 +5,7 @@ import type {
   AcquisitionSource,
 } from '../types';
 import { DEFAULT_LEGAL_NOTICE } from '../legal-notice';
+import { formatPercent } from '../../format/numbers';
 import { cityToRegion } from '../city-to-region';
 
 const SOURCES: AcquisitionSource[] = [
@@ -68,7 +69,7 @@ export function computeGermany(input: AcquisitionInput): AcquisitionResult {
 
   // ── Grunderwerbsteuer (droit mutation par Land)
   lineItems.push({
-    label: `Grunderwerbsteuer ${landLabel} (${(grunderwerbRate * 100).toFixed(1).replace('.', ',')}%)`,
+    label: `Grunderwerbsteuer ${landLabel} (${formatPercent(grunderwerbRate * 100, 'fr', { decimals: 1 })})`,
     amount: Math.round(price * grunderwerbRate),
     rate: grunderwerbRate,
     isPercentage: true,

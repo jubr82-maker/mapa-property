@@ -5,6 +5,7 @@ import type {
   AcquisitionSource,
 } from '../types';
 import { DEFAULT_LEGAL_NOTICE } from '../legal-notice';
+import { formatPercent } from '../../format/numbers';
 import { cityToRegion } from '../city-to-region';
 
 const SOURCES: AcquisitionSource[] = [
@@ -73,7 +74,7 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
         usage === 'primary' && buyerProfile.isFirstTimeBuyer;
       const rate = isPrimaryAndUnique ? 0.03 : 0.125;
       lineItems.push({
-        label: `Droits d'enregistrement Wallonie (${(rate * 100).toFixed(1)}%)`,
+        label: `Droits d'enregistrement Wallonie (${formatPercent(rate * 100, 'fr', { decimals: 1 })})`,
         amount: Math.round(price * rate),
         rate,
         isPercentage: true,
@@ -95,7 +96,7 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
       }
 
       lineItems.push({
-        label: `Registratiebelasting Flandre (${(rate * 100).toFixed(0)}%)`,
+        label: `Registratiebelasting Flandre (${formatPercent(rate * 100, 'fr', { decimals: 0 })})`,
         amount: Math.round(baseTax),
         rate,
         isPercentage: true,
@@ -106,11 +107,11 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
 
       if (reduction > 0) {
         lineItems.push({
-          label: 'Réduction droits (1 867 €) — RP unique ≤ 240 000 €',
+          label: 'Réduction droits (1 867 €) — RP unique ≤ 240 000 €',
           amount: -reduction,
           isPercentage: false,
           notes:
-            'Plafond bien ≤ 220 000 € (240 000 € en villes-centres Anvers/Gand/etc.). À confirmer notaire selon localisation exacte.',
+            'Plafond bien ≤ 220 000 € (240 000 € en villes-centres Anvers/Gand/etc.). À confirmer notaire selon localisation exacte.',
         });
       }
     } else {
@@ -128,15 +129,15 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
         // Abattement sur les premiers 200 000 € → économie 25 000 € (200 000 × 12,5%).
         const abatement = Math.min(200_000, price) * 0.125;
         lineItems.push({
-          label: 'Abattement RP Bruxelles (200 000 € premiers)',
+          label: 'Abattement RP Bruxelles (200 000 € premiers)',
           amount: -Math.round(abatement),
           isPercentage: false,
           notes:
-            "Abattement de 200 000 € sur l'assiette si résidence principale et prix ≤ 600 000 € (perte totale si prix > 600 000 €). Engagement de résidence 5 ans.",
+            "Abattement de 200 000 € sur l'assiette si résidence principale et prix ≤ 600 000 € (perte totale si prix > 600 000 €). Engagement de résidence 5 ans.",
         });
       } else if (usage === 'primary' && price > 600_000) {
         warnings.push(
-          'Bruxelles : prix > 600 000 € — perte totale de l\'abattement RP de 200 000 €. À confirmer notaire.',
+          'Bruxelles : prix > 600 000 € — perte totale de l\'abattement RP de 200 000 €. À confirmer notaire.',
         );
       }
     }

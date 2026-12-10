@@ -12,9 +12,5 @@ export const monthlyPayment = (
   return (principal * r) / (1 - Math.pow(1 + r, -n));
 };
 
-export const formatEuro = (value: number, locale = "fr-LU"): string =>
-  new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(value);
+// formatEuro retire (dec. 2026) : les montants passent tous par
+// formatPrice(valeur, locale de la page) de lib/format/numbers.ts.

@@ -33,9 +33,10 @@ function borrowingCapacity(
 const MAX_DEBT_RATIO = 0.4; // Limite haute usuelle
 const SAFE_DEBT_RATIO = 0.33; // Zone confort recommandee
 
-function fmtEur(n: number) {
+// Montant au format de la langue de la page (dec. 2026 : etait fige en "fr").
+function fmtEur(n: number, locale: string) {
   if (!isFinite(n) || isNaN(n)) return "";
-  return formatPrice(Math.round(n), "fr");
+  return formatPrice(Math.round(n), locale);
 }
 
 export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?: InterestRates | null }) {
@@ -207,20 +208,20 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
                 {t("capacity_range")}
               </p>
               <p className="mt-1 font-display text-3xl font-black text-gold-deep">
-                {fmtEur(computed.capacity)}
+                {fmtEur(computed.capacity, locale)}
               </p>
               <p className="font-mono text-[11px] text-ink-soft">
-                {t("capacity_bounds", { low: fmtEur(computed.lowCapacity), high: fmtEur(computed.highCapacity) })}
+                {t("capacity_bounds", { low: fmtEur(computed.lowCapacity, locale), high: fmtEur(computed.highCapacity, locale) })}
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4 border-t border-line pt-4">
-              <Stat label={t("max_monthly")} value={fmtEur(computed.maxMonthly)} />
-              <Stat label={t("interests_total")} value={fmtEur(computed.interests)} />
-              <Stat label={t("total_paid")} value={fmtEur(computed.totalPaid)} />
+              <Stat label={t("max_monthly")} value={fmtEur(computed.maxMonthly, locale)} />
+              <Stat label={t("interests_total")} value={fmtEur(computed.interests, locale)} />
+              <Stat label={t("total_paid")} value={fmtEur(computed.totalPaid, locale)} />
               <Stat
                 label={t("total_budget")}
-                value={fmtEur(computed.totalBudget)}
+                value={fmtEur(computed.totalBudget, locale)}
                 hint={t("total_budget_hint")}
               />
             </div>

@@ -53,7 +53,7 @@ export const EN: Textes = {
     usage: "Intended use of the property:",
     usages: { residence: "Residence (main or second home)", investissement: "Rental investment", autre: "Professional or other use" },
     s3: "3. If you are buying: financing",
-    s3Intro: "Also applies to a rental of 10,000 € per month or more. Tick each source, give its amount and attach the supporting document.",
+    s3Intro: "Also applies to a rental of 10,000 € per month or more. Tick each source, give its amount and attach the supporting document.",
     sources: [
       ["Personal savings", "Savings or investment account statement"],
       ["Bank loan", "Loan offer or approval from the bank"],
@@ -80,7 +80,7 @@ export const EN: Textes = {
     compteVendeurNon: "No, holder and reason",
     s6: "6. Your situation",
     revenus: "Approximate annual household income:",
-    tranches: { t1: "Under 100,000 €", t2: "100,000 to 250,000 €", t3: "250,000 to 500,000 €", t4: "Over 500,000 €" },
+    tranches: { t1: "Under 100,000 €", t2: "100,000 to 250,000 €", t3: "250,000 to 500,000 €", t4: "Over 500,000 €" },
     ppe:
       "Do you, a close family member or a close associate hold, or have you held in the last twelve months, a prominent public function? (for example: head of state or government, minister, member of parliament, judge of a high court, ambassador, senior military officer, director of a state-owned company or of an international organisation)",
     ppeOui: "Yes, function, country and dates",
@@ -160,7 +160,7 @@ export const EN: Textes = {
     titre: "Documents to provide",
     sousTitre: "List of documents according to your role in the transaction",
     pourquoi:
-      "Why these documents? In Luxembourg, the anti-money laundering law requires estate agents to identify and verify every seller and every buyer, as well as landlords and tenants when the rent reaches 10,000 € per month. Other documents are needed to prepare the preliminary agreement, the lease or the deed. We only ask for what is useful for your transaction.",
+      "Why these documents? In Luxembourg, the anti-money laundering law requires estate agents to identify and verify every seller and every buyer, as well as landlords and tenants when the rent reaches 10,000 € per month. Other documents are needed to prepare the preliminary agreement, the lease or the deed. We only ask for what is useful for your transaction.",
     votreRole: "Your role:",
     s1: "1. For everyone",
     s1Intro: "An individual: yourself, and each person who signs with you.",
@@ -213,7 +213,7 @@ export const EN: Textes = {
       justificatifs_revenus: ["Proof of income", "Last three payslips and employment contract. Self-employed: last tax assessment or latest accounts."],
       attestation_employeur: ["Employer's certificate", "If you are on probation or have just changed jobs."],
       garant: ["Identity and income of the guarantor", "If someone stands as guarantor for you."],
-      questionnaire_location: ["Client questionnaire on financing", "The rent reaches 10,000 € per month or more."],
+      questionnaire_location: ["Client questionnaire on financing", "The rent reaches 10,000 € per month or more."],
     },
   },
   notice: {

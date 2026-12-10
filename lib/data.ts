@@ -12,6 +12,7 @@ import { pickOtherProperties, type OtherCandidate } from "./other-properties";
 import { coverAlts, propertyPaths } from "./listing/property-paths";
 import { blogSlugLower } from "./blog/slug";
 import { ECB_SOURCE } from "./rates";
+import { formatPrice } from "./format/numbers";
 import { BANNER_COLUMNS, availableFirst, bannerOf, type PropertyBanner } from "./property-banner";
 import type {
   BlogPost,
@@ -209,7 +210,7 @@ export async function fetchHomeFeatured(
       country: row.country,
       price: row.price,
       price_label: row.price
-        ? new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(row.price) + " €"
+        ? formatPrice(row.price, locale)
         : null,
       cover_url: publicCoverUrl(row.property_images),
       surface: row.surface,

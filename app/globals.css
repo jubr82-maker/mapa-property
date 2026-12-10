@@ -998,3 +998,61 @@ html.consent-decided [data-consent-banner] {
   align-items: flex-start;
   gap: 0.25rem;
 }
+
+/* ============================================================
+   Tableaux publics (dec. 2026) : <table data-fiches> dans un cadre
+   .tableau-cadre, chaque cellule portant data-label (intitule de sa
+   colonne). Regle de Julien : rien de coupe ni de comprime.
+   - 760 px et plus : apparence inchangee ; cellules sur une ligne, et si
+     le tableau est trop large, il defile dans son cadre ;
+   - sous 760 px : chaque ligne devient une fiche, l'intitule de la colonne
+     au-dessus de la valeur, les titres de colonnes restent lisibles par
+     les lecteurs d'ecran.
+   ============================================================ */
+.tableau-cadre {
+  overflow-x: auto;
+  max-width: 100%;
+}
+table[data-fiches] :is(th, td) {
+  white-space: nowrap;
+}
+@media (max-width: 759.98px) {
+  .tableau-cadre {
+    overflow-x: visible;
+  }
+  table[data-fiches],
+  table[data-fiches] > tbody,
+  table[data-fiches] > tbody > tr,
+  table[data-fiches] > tbody > tr > :is(th, td) {
+    display: block;
+    width: 100%;
+  }
+  table[data-fiches] > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table[data-fiches] > tbody > tr {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+  }
+  table[data-fiches] > tbody > tr > :is(th, td) {
+    padding: 0.25rem 0;
+    text-align: left;
+    white-space: normal;
+  }
+  table[data-fiches] > tbody > tr > [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+}

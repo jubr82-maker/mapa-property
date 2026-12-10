@@ -4,7 +4,7 @@
 // Le controle en navigateur (scripts/controle-visuel/controler.mjs) est
 // lance par Julien ; celui-ci tourne partout (bac a sable compris).
 //
-// Echoue s'il trouve, dans app/ et components/ :
+// Echoue s'il trouve, dans app/ et components/ (et lib/ pour le point 2) :
 //  1. truncate, text-ellipsis, line-clamp (ou leurs equivalents CSS en
 //     ligne) sur du texte ; exceptions motivees : EXCEPTIONS_COUPE ;
 //  2. un montant, une surface, un pourcentage ou une date formates a la main
@@ -12,13 +12,16 @@
 //     Intl.DateTimeFormat, toFixed(..).replace(".", ","), « m² » ou « € »
 //     colles a un nombre par une espace normale) hors du module commun
 //     (lib/format/numbers.ts, lib/datetime.ts, components/ui/Valeur.tsx) et
-//     de lib/admin/exports/format.ts (PDF, garde volontairement) ;
+//     de lib/admin/exports/format.ts (PDF, garde volontairement) ; lib/ est
+//     lu aussi depuis dec. 2026, avec une liste d'exceptions motivees ;
 //  3. un tableau de l'admin hors du modele commun (balise <table> ailleurs
 //     que dans components/admin/AdminTable.tsx) ou un <th> de l'admin dans
 //     un fichier qui n'utilise pas ce modele, ou qui se coupe ;
 //  4. le module, les composants et les regles CSS communs absents ou
 //     modifies (espace insecable, nowrap, chiffres a chasse fixe, defilement
-//     dans le cadre, premiere colonne fixe, fiches sous 768 px).
+//     dans le cadre, premiere colonne fixe, fiches sous 768 px) ;
+//  5. un tableau public (hors admin) sans data-fiches, ou une cellule sans
+//     data-label : sous 760 px, chaque ligne devient une fiche.
 // Lancement : node --import tsx scripts/test-confort-visuel.mts
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -58,6 +61,7 @@ function sansCommentaires(src: string): string {
 }
 
 const fichiers = [...walk("app"), ...walk("components")].sort();
+const fichiersLib = walk("lib").sort();
 const ligneDe = (src: string, index: number) => src.slice(0, index).split("\n").length;
 
 // ---------------------------------------------------------------------------
@@ -95,11 +99,70 @@ export function coupures(src: string): string[] {
 // 2. Formatage a la main des montants, surfaces, pourcentages et dates
 // ---------------------------------------------------------------------------
 // Fichiers autorises : le module commun et l'exception PDF documentee.
-const MODULE_COMMUN = new Set(["components/ui/Valeur.tsx", "components/ui/NomPropre.tsx"]);
-// Exceptions motivees (fichier -> raison).
-const EXCEPTIONS_FORMAT: Record<string, string> = {
-  "components/chatbot/chatbot-knowledge.ts":
-    "consignes envoyees au modele d'Elena (texte de travail du modele, jamais affiche tel quel a l'ecran) : montants ecrits en toutes lettres dans la langue de la consigne",
+const MODULE_COMMUN = new Set([
+  "components/ui/Valeur.tsx",
+  "components/ui/NomPropre.tsx",
+  "lib/format/numbers.ts",
+  "lib/datetime.ts",
+  // Exception PDF documentee dans le fichier (espace fine U+202F illisible
+  // dans les polices standard des PDF) : gardee telle quelle.
+  "lib/admin/exports/format.ts",
+]);
+// Exceptions motivees : fichier -> raison, et regles levees (toutes si
+// absentes). Ajouter une ligne ici demande une raison ecrite.
+type Exception = { motif: string; regles?: string[] };
+const CLE_DE_DATE =
+  "date du jour (AAAA-MM-JJ), heure ou jour de la semaine a Luxembourg calcules pour comparer ou regrouper, jamais affiches tels quels";
+const EXCEPTIONS_FORMAT: Record<string, Exception> = {
+  // Textes envoyes aux modeles d'IA (jamais affiches tels quels).
+  "components/chatbot/chatbot-knowledge.ts": {
+    motif: "consignes envoyees au modele d'Elena (texte de travail du modele, jamais affiche tel quel a l'ecran) : montants ecrits en toutes lettres dans la langue de la consigne",
+  },
+  "lib/listing/writing-rules.ts": {
+    motif: "consignes de redaction envoyees au modele (exemple de typographie « 1 200 000 € » cite dans la consigne), jamais affichees",
+  },
+  // Documents PDF : meme raison que lib/admin/exports/format.ts.
+  "lib/estimation/value-opinion-pdf.ts": {
+    motif: "avis de valeur en PDF (polices standard) : espaces ASCII voulues, l'espace fine d'Intl s'y affiche mal ; date recomposee pour la meme raison",
+  },
+  // Donnees sources, pas un affichage.
+  "lib/data/luxembourg-prices.ts": {
+    motif: "donnees de l'Observatoire de l'Habitat recopiees telles que publiees (« 5300 € - 9524 € »), lues par le moteur d'estimation (parseRange), jamais affichees telles quelles ; ne pas toucher (calibrage du moteur)",
+  },
+  // Couts des modeles d'IA (admin) : devise et precision absentes du module commun.
+  "lib/claude/budget.ts": { motif: "couts en dollars (facture du fournisseur d'IA), admin seulement : devise absente du module commun", regles: ["Intl.NumberFormat"] },
+  "lib/claude/pricing.ts": { motif: "couts a 4 decimales sous 0,01 (dollars ou euros), admin seulement : precision absente du module commun", regles: ["Intl.NumberFormat"] },
+  // Cles de date et heures techniques.
+  "lib/admin/pending-counts.ts": { motif: CLE_DE_DATE, regles: ["Intl.DateTimeFormat"] },
+  "lib/admin/sales-summary.ts": { motif: CLE_DE_DATE, regles: ["Intl.DateTimeFormat"] },
+  "lib/claude/deadlines.ts": { motif: CLE_DE_DATE, regles: ["Intl.DateTimeFormat"] },
+  "lib/claude/record.ts": { motif: CLE_DE_DATE, regles: ["Intl.DateTimeFormat"] },
+  "lib/claude/spend.ts": { motif: CLE_DE_DATE, regles: ["Intl.DateTimeFormat"] },
+  "lib/claude/usage.ts": { motif: CLE_DE_DATE, regles: ["Intl.DateTimeFormat"] },
+  "lib/conformite/ecrans/espace.ts": { motif: CLE_DE_DATE, regles: ["Intl.DateTimeFormat"] },
+  "lib/pilotage/controle-google.ts": { motif: CLE_DE_DATE, regles: ["Intl.DateTimeFormat"] },
+  "lib/pilotage/daily-task.ts": { motif: CLE_DE_DATE, regles: ["Intl.DateTimeFormat"] },
+  "lib/pilotage/health.ts": { motif: CLE_DE_DATE, regles: ["Intl.DateTimeFormat"] },
+  "lib/conformite/ecrans/dossier.ts": {
+    motif: `${CLE_DE_DATE} ; et « JJ/MM HH:MM » (jourHeure), format court de l'admin conformite absent de lib/datetime.ts`,
+    regles: ["Intl.DateTimeFormat"],
+  },
+  "lib/crm/contacts-outils.ts": {
+    motif: "date de Luxembourg decoupee en jour, mois, annee, heure pour les calculs d'ecart et la saisie ; « JJ/MM/AAAA » des listes de contacts (sans espace a couper)",
+    regles: ["Intl.DateTimeFormat"],
+  },
+  "lib/pilotage/index-requests.ts": {
+    motif: `${CLE_DE_DATE} ; et « HH h MM » du journal (heure seule, format absent de lib/datetime.ts)`,
+    regles: ["Intl.DateTimeFormat"],
+  },
+  "lib/pilotage/journal-view.ts": {
+    motif: `${CLE_DE_DATE} ; et « JJ/MM HH:MM » du journal de pilotage, format absent de lib/datetime.ts`,
+    regles: ["Intl.DateTimeFormat"],
+  },
+  "lib/conformite/mail.ts": {
+    motif: "date longue avec le jour de la semaine (« jeudi 10 decembre 2026 ») dans le mail au client, format absent de lib/datetime.ts",
+    regles: ["Intl.DateTimeFormat"],
+  },
 };
 const FORMAT = [
   { re: /\.toLocale(?:Date|Time)?String\(/g, nom: "toLocaleString" },
@@ -115,19 +178,28 @@ const FORMAT = [
   { re: /[})]\x20%(?!\s*[\w$({])/g, nom: "espace normale avant %" },
   { re: /k\x20€|\}k\x20?€/g, nom: "milliers « k € » a la main" },
 ];
-export function formatsMain(src: string): string[] {
+export function formatsMain(src: string, regles?: string[]): string[] {
   const s = sansCommentaires(src);
   const hits: string[] = [];
-  for (const { re, nom } of FORMAT) for (const m of s.matchAll(re)) hits.push(`${nom} (ligne ${ligneDe(s, m.index ?? 0)})`);
+  for (const { re, nom } of FORMAT) {
+    if (regles?.includes(nom)) continue;
+    for (const m of s.matchAll(re)) hits.push(`${nom} (ligne ${ligneDe(s, m.index ?? 0)})`);
+  }
   return hits;
 }
 {
   const fautes: string[] = [];
-  for (const f of fichiers) {
-    if (MODULE_COMMUN.has(f) || EXCEPTIONS_FORMAT[f]) continue;
-    for (const h of formatsMain(read(f))) fautes.push(`${f} : ${h}`);
+  for (const f of [...fichiers, ...fichiersLib]) {
+    if (MODULE_COMMUN.has(f)) continue;
+    const ex = EXCEPTIONS_FORMAT[f];
+    if (ex && !ex.regles) continue;
+    for (const h of formatsMain(read(f), ex?.regles)) fautes.push(`${f} : ${h}`);
   }
-  check("aucun montant, surface, pourcentage ou date formate a la main hors du module commun", fautes.length === 0, fautes.join("\n        "));
+  check(`aucun montant, surface, pourcentage ou date formate a la main hors du module commun (app, components, lib : ${fichiers.length + fichiersLib.length} fichiers)`, fautes.length === 0, fautes.join("\n        "));
+  const sansMotif = Object.entries(EXCEPTIONS_FORMAT).filter(([f, e]) => e.motif.trim().length < 20 || !fichiers.concat(fichiersLib).includes(f));
+  check("exceptions de format : chacune motivee et visant un fichier qui existe", sansMotif.length === 0, sansMotif.map(([f]) => f).join(", "));
+  check("exceptions par regle : une date technique ne leve pas les autres regles du fichier",
+    formatsMain('new Intl.DateTimeFormat("en-CA"); `${n} €`', ["Intl.DateTimeFormat"]).length === 1);
   check("controle des formats : detecte toLocaleString, Intl.NumberFormat, `${x} m²`, {x} €, + \" €\", toFixed().replace()",
     formatsMain("n.toLocaleString('fr-FR')").length === 1 &&
       formatsMain("new Intl.NumberFormat('fr-FR')").length === 1 &&
@@ -202,6 +274,43 @@ export function formatsMain(src: string): string[] {
     morceaux.filter((m) => m.entier).map((m) => m.mot.replace(/,$/, "")).join("|") === "Mondorf-les-Bains|L-3450|Esch-sur-Alzette" && morceaux.map((m) => m.mot).join("") === "12 route de Mondorf-les-Bains, L-3450 Esch-sur-Alzette");
   const np = read("components/ui/NomPropre.tsx");
   check("NomPropre : span mot-entier (pas de trait d'union insecable U+2011)", /className="mot-entier"/.test(np) && !/‑/.test(np));
+}
+
+// ---------------------------------------------------------------------------
+// 4 bis. Tableaux publics : fiches sous 760 px (regle commune de globals.css)
+// ---------------------------------------------------------------------------
+export function tableauxSansFiches(src: string): string[] {
+  const s = sansCommentaires(src);
+  const hits: string[] = [];
+  for (const m of s.matchAll(/<table\b[^>]*>/g)) if (!/\sdata-fiches\b/.test(m[0])) hits.push(`<table> sans data-fiches (ligne ${ligneDe(s, m.index ?? 0)})`);
+  if (/<table\b/.test(s)) {
+    for (const m of s.matchAll(/<td\b[^>]*>/g)) if (!/\sdata-label=/.test(m[0])) hits.push(`<td> sans data-label (ligne ${ligneDe(s, m.index ?? 0)})`);
+    for (const m of s.matchAll(/<th\b[^>]*scope="row"[^>]*>/g)) if (!/\sdata-label=/.test(m[0])) hits.push(`<th scope="row"> sans data-label (ligne ${ligneDe(s, m.index ?? 0)})`);
+  }
+  return hits;
+}
+{
+  const publics = fichiers.filter((f) => !f.startsWith("app/admin/") && !f.startsWith("components/admin/"));
+  const fautes: string[] = [];
+  let tables = 0;
+  for (const f of publics) {
+    const src = read(f);
+    tables += [...sansCommentaires(src).matchAll(/<table\b/g)].length;
+    for (const h of tableauxSansFiches(src)) fautes.push(`${f} : ${h}`);
+  }
+  check(`tableaux publics : data-fiches sur chaque <table>, data-label sur chaque cellule (${tables} tableau(x))`, fautes.length === 0, fautes.join("\n        "));
+  check("controle des tableaux publics : detecte un <table> sans data-fiches et un <td> sans data-label",
+    tableauxSansFiches('<table className="w-full"><tr><td>1</td></tr></table>').length === 2 &&
+      tableauxSansFiches('<table data-fiches className="w-full"><tr><th scope="row" data-label={a}>x</th><td data-label={b}>1</td></tr></table>').length === 0);
+  const g = read("app/globals.css");
+  const bloc = g.slice(g.indexOf("Tableaux publics (dec. 2026)"));
+  check("CSS des tableaux publics : cadre qui defile, cellules sur une ligne au-dessus de 760 px",
+    /\.tableau-cadre \{\s*overflow-x: auto;\s*max-width: 100%;\s*\}/.test(bloc) && /table\[data-fiches\] :is\(th, td\) \{\s*white-space: nowrap;\s*\}/.test(bloc));
+  check("CSS des tableaux publics : fiches sous 760 px, intitule au-dessus de la valeur, sans hexadecimal",
+    /@media \(max-width: 759\.98px\)/.test(bloc) &&
+      /table\[data-fiches\] > tbody > tr > \[data-label\]::before \{\s*content: attr\(data-label\);\s*display: block;/.test(bloc) &&
+      /table\[data-fiches\] > thead \{\s*position: absolute;/.test(bloc) &&
+      !/#[0-9a-fA-F]{3,8}\b/.test(bloc));
 }
 
 // ---------------------------------------------------------------------------

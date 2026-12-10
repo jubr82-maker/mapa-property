@@ -49,7 +49,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "Avance sur frais de recherche",
         paragraphs: [
           "Toute mission de recherche donne lieu à une avance sur frais, intégralement déduite de nos honoraires si la transaction se conclut avec MAPA Property.",
-          "Luxembourg : 250 € hors TVA. Régions limitrophes, jusqu'à 100 km : à partir de 500 € hors TVA. Autres pays : sur devis, selon les déplacements nécessaires.",
+          "Luxembourg : 250 € hors TVA. Régions limitrophes, jusqu'à 100 km : à partir de 500 € hors TVA. Autres pays : sur devis, selon les déplacements nécessaires.",
           "Pourquoi cette avance : un mandat de recherche nous engage à travailler exclusivement sur votre projet. Nous cessons de proposer les biens identifiés à d'autres acquéreurs, nous activons notre réseau, nous visitons et qualifions avant de vous présenter quoi que ce soit. Ce temps est réel, il précède toute transaction, et il ne peut pas être gratuit. L'avance formalise cet engagement réciproque : vous vous engagez sur un projet défini, nous y consacrons nos moyens.",
         ],
       },
@@ -85,7 +85,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Frais annexes (à la charge du Mandant)",
         paragraphs: [
-          "Frais d'enregistrement et de notaire : environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % au Luxembourg. Le Bëllegen Akt est un crédit d'impôt jusqu'à 45 000 € par acquéreur depuis le 16 juillet 2026, sans condition d'âge ni de primo-accession, pour toute résidence principale.",
+          "Frais d'enregistrement et de notaire : environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % au Luxembourg. Le Bëllegen Akt est un crédit d'impôt jusqu'à 45 000 € par acquéreur depuis le 16 juillet 2026, sans condition d'âge ni de primo-accession, pour toute résidence principale.",
           "Frais d'huissier en cas de procédure : à la charge du Mandant.",
           "Frais de déplacement à l'international au-delà de 200 km du siège : forfait kilométrique sur devis.",
         ],
@@ -211,7 +211,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "Vorschuss auf Suchkosten",
         paragraphs: [
           "Jeder Suchauftrag zieht einen Vorschuss auf Kosten nach sich, der vollständig von unserem Honorar abgezogen wird, wenn das Geschäft mit MAPA Property abgeschlossen wird.",
-          "Luxemburg: 250 € zzgl. MwSt. Angrenzende Regionen, bis 100 km: ab 500 € zzgl. MwSt. Andere Länder: auf Angebot, je nach erforderlichen Reisen.",
+          "Luxemburg: 250 € zzgl. MwSt. Angrenzende Regionen, bis 100 km: ab 500 € zzgl. MwSt. Andere Länder: auf Angebot, je nach erforderlichen Reisen.",
           "Warum dieser Vorschuss: Ein Suchmandat verpflichtet uns, ausschließlich an Ihrem Vorhaben zu arbeiten. Wir bieten die identifizierten Objekte keinen anderen Käufern mehr an, wir aktivieren unser Netzwerk, wir besichtigen und qualifizieren, bevor wir Ihnen überhaupt etwas vorstellen. Diese Zeit ist real, sie geht jeder Transaktion voraus, und sie kann nicht kostenlos sein. Der Vorschuss formalisiert dieses gegenseitige Engagement: Sie verpflichten sich auf ein definiertes Vorhaben, wir setzen dafür unsere Mittel ein.",
         ],
       },
@@ -247,7 +247,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Nebenkosten (zu Lasten des Mandanten)",
         paragraphs: [
-          "Eintragungs- und Notarkosten: etwa 6 % Eintragungsgebühr, 1 % Übertragungsgebühr und etwa 1 % Notarhonorar, insgesamt indikativ nahe 8 % in Luxemburg. Der Bëllegen Akt ist eine Steuergutschrift von bis zu 45 000 € pro Käufer seit dem 16. Juli 2026 auf die Eintragungsgebühr für jeden Hauptwohnsitz, ohne Alters- oder Erstkäufer-Bedingung.",
+          "Eintragungs- und Notarkosten: etwa 6 % Eintragungsgebühr, 1 % Übertragungsgebühr und etwa 1 % Notarhonorar, insgesamt indikativ nahe 8 % in Luxemburg. Der Bëllegen Akt ist eine Steuergutschrift von bis zu 45 000 € pro Käufer seit dem 16. Juli 2026 auf die Eintragungsgebühr für jeden Hauptwohnsitz, ohne Alters- oder Erstkäufer-Bedingung.",
           "Gerichtsvollzieherkosten bei Verfahren.",
           "Internationale Reisen über 200 km vom Sitz: auf Angebot.",
         ],

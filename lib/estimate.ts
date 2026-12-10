@@ -179,7 +179,7 @@ export const estimateProperty = (
         conditions: [
           "Résidence principale (occupation effective et personnelle)",
           "Aucune condition d'âge ni de primo-accession",
-          `Crédit d'impôt 45 000 € par acquéreur (${buyers} personne${buyers > 1 ? "s" : ""})`,
+          `Crédit d'impôt 45 000 € par acquéreur (${buyers} personne${buyers > 1 ? "s" : ""})`,
         ],
       });
     }
@@ -190,7 +190,7 @@ export const estimateProperty = (
         conditions: [
           "Construction neuve",
           "Résidence principale",
-          "TVA réduite 3% jusqu'à 50 000 € de crédit",
+          "TVA réduite 3% jusqu'à 50 000 € de crédit",
         ],
       });
     }

@@ -66,13 +66,13 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
         label: 'Imposta ipotecaria (forfait)',
         amount: PRIMA_CASA_IVA_FIXED_FEES,
         isPercentage: false,
-        notes: 'Forfait 200 € applicable en cas d\'IVA.',
+        notes: 'Forfait 200 € applicable en cas d\'IVA.',
       });
       lineItems.push({
         label: 'Imposta catastale (forfait)',
         amount: PRIMA_CASA_IVA_FIXED_FEES,
         isPercentage: false,
-        notes: 'Forfait 200 € applicable en cas d\'IVA.',
+        notes: 'Forfait 200 € applicable en cas d\'IVA.',
       });
     } else {
       // Ancien / privé : Imposta di Registro 2% + 50€ + 50€
@@ -89,13 +89,13 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
         label: 'Imposta ipotecaria (forfait)',
         amount: PRIMA_CASA_FIXED_FEES,
         isPercentage: false,
-        notes: 'Forfait 50 €.',
+        notes: 'Forfait 50 €.',
       });
       lineItems.push({
         label: 'Imposta catastale (forfait)',
         amount: PRIMA_CASA_FIXED_FEES,
         isPercentage: false,
-        notes: 'Forfait 50 €.',
+        notes: 'Forfait 50 €.',
       });
     }
 
@@ -119,13 +119,13 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
         label: 'Imposta ipotecaria (forfait)',
         amount: SECONDA_CASA_FIXED_FEES,
         isPercentage: false,
-        notes: 'Forfait 50 € applicable en cas d\'IVA pour Seconda casa.',
+        notes: 'Forfait 50 € applicable en cas d\'IVA pour Seconda casa.',
       });
       lineItems.push({
         label: 'Imposta catastale (forfait)',
         amount: SECONDA_CASA_FIXED_FEES,
         isPercentage: false,
-        notes: 'Forfait 50 € applicable en cas d\'IVA pour Seconda casa.',
+        notes: 'Forfait 50 € applicable en cas d\'IVA pour Seconda casa.',
       });
       warnings.push(
         "Catégories de luxe A/1, A/8, A/9 : IVA 22% au lieu de 10%. Vérifier la classification cadastrale auprès du notaire.",
@@ -145,13 +145,13 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
         label: 'Imposta ipotecaria (forfait)',
         amount: SECONDA_CASA_FIXED_FEES,
         isPercentage: false,
-        notes: 'Forfait 50 €.',
+        notes: 'Forfait 50 €.',
       });
       lineItems.push({
         label: 'Imposta catastale (forfait)',
         amount: SECONDA_CASA_FIXED_FEES,
         isPercentage: false,
-        notes: 'Forfait 50 €.',
+        notes: 'Forfait 50 €.',
       });
     }
   }
@@ -163,7 +163,7 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
     amount: notaryFees,
     isPercentage: false,
     notes:
-      'Barème indicatif : 3 000 € (<200 K€) / 4 000 € (200-300 K€) / 5 500 € (≥300 K€). Inclut honoraires, IVA 22% et débours. À confirmer auprès du notaire italien.',
+      'Barème indicatif : 3 000 € (<200 K€) / 4 000 € (200-300 K€) / 5 500 € (≥300 K€). Inclut honoraires, IVA 22% et débours. À confirmer auprès du notaire italien.',
   });
 
   // ── Warnings

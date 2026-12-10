@@ -5,6 +5,7 @@ import type {
   AcquisitionSource,
 } from '../types';
 import { DEFAULT_LEGAL_NOTICE } from '../legal-notice';
+import { formatPrice } from '../../format/numbers';
 
 const SOURCES: AcquisitionSource[] = [
   {
@@ -54,7 +55,7 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
       amount: 0,
       rate: VAT_NEW_PRIMARY_RATE,
       isPercentage: true,
-      notes: `Taux 3% appliqué par le promoteur. Crédit d'impôt TVA plafonné à ${VAT_NEW_PRIMARY_CAP.toLocaleString('fr-FR')} € par logement. À confirmer avec le promoteur et le notaire.`,
+      notes: `Taux 3% appliqué par le promoteur. Crédit d'impôt TVA plafonné à ${formatPrice(VAT_NEW_PRIMARY_CAP, 'fr')} par logement. À confirmer avec le promoteur et le notaire.`,
     });
   }
 
@@ -63,7 +64,7 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
     amount: Math.round(registrationTax),
     rate: REGISTRATION_RATE,
     isPercentage: true,
-    notes: `Minimum ${MIN_REGISTRATION_FEE} €.`,
+    notes: `Minimum ${formatPrice(MIN_REGISTRATION_FEE, 'fr')}.`,
   });
   lineItems.push({
     label: 'Droit de transcription (1%)',
@@ -87,7 +88,7 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
       label: `Bëllegen Akt (crédit d'impôt sur les droits, ${multiplier === 2 ? 'couple/famille' : 'acquéreur seul'})`,
       amount: -Math.round(bellegenAkt),
       isPercentage: false,
-      notes: `Crédit ${BELLEGEN_AKT_PER_BUYER.toLocaleString('fr-FR')} €/acquéreur, sans condition primo-accédant ni d'âge. Résidence principale uniquement. Crédit plafonné aux droits dus.`,
+      notes: `Crédit ${formatPrice(BELLEGEN_AKT_PER_BUYER, 'fr')}/acquéreur, sans condition primo-accédant ni d'âge. Résidence principale uniquement. Crédit plafonné aux droits dus.`,
     });
   }
 

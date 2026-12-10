@@ -4,6 +4,8 @@
 // SEBC) a condition de citer la source et de ne pas modifier les chiffres :
 // les valeurs sont enregistrees et affichees telles que publiees.
 
+import { formatMonthYear } from "./datetime";
+
 export const ECB_SOURCE = "Statistiques BCE";
 export const ECB_API_BASE = "https://data-api.ecb.europa.eu/service/data/MIR/";
 
@@ -191,12 +193,10 @@ export function rateBasis(years: number, type: "fixed" | "variable"): RateBasis 
 export function formatRateMonth(monthIso: string, locale: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(monthIso);
   if (!match) return monthIso;
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
-  try {
-    return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(date);
-  } catch {
-    return monthIso;
-  }
+  // Midi UTC le 1er : meme mois a Luxembourg quel que soit le fuseau
+  // (module commun des dates, lib/datetime.ts).
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1, 12));
+  return formatMonthYear(date, locale, "long") || monthIso;
 }
 
 /**

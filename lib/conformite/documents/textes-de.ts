@@ -53,7 +53,7 @@ export const DE: Textes = {
     usage: "Vorgesehene Nutzung der Immobilie:",
     usages: { residence: "Wohnsitz (Haupt- oder Zweitwohnsitz)", investissement: "Vermietung als Kapitalanlage", autre: "Berufliche oder sonstige Nutzung" },
     s3: "3. Wenn Sie kaufen: die Finanzierung",
-    s3Intro: "Gilt auch für eine Miete ab 10 000 € pro Monat. Kreuzen Sie jede Quelle an, geben Sie den Betrag an und fügen Sie den Nachweis bei.",
+    s3Intro: "Gilt auch für eine Miete ab 10 000 € pro Monat. Kreuzen Sie jede Quelle an, geben Sie den Betrag an und fügen Sie den Nachweis bei.",
     sources: [
       ["Eigene Ersparnisse", "Auszug des Spar- oder Anlagekontos"],
       ["Bankdarlehen", "Darlehensangebot oder Zusage der Bank"],
@@ -80,7 +80,7 @@ export const DE: Textes = {
     compteVendeurNon: "Nein, Inhaber und Grund",
     s6: "6. Ihre Situation",
     revenus: "Ungefähres jährliches Haushaltseinkommen:",
-    tranches: { t1: "Unter 100 000 €", t2: "100 000 bis 250 000 €", t3: "250 000 bis 500 000 €", t4: "Über 500 000 €" },
+    tranches: { t1: "Unter 100 000 €", t2: "100 000 bis 250 000 €", t3: "250 000 bis 500 000 €", t4: "Über 500 000 €" },
     ppe:
       "Üben Sie, ein naher Familienangehöriger oder eine Ihnen nahestehende Person ein wichtiges öffentliches Amt aus, oder haben Sie es in den letzten zwölf Monaten ausgeübt? (zum Beispiel: Staats- oder Regierungschef, Minister, Parlamentarier, Richter an einem obersten Gericht, Botschafter, hoher Offizier, Leiter eines staatlichen Unternehmens oder einer internationalen Organisation)",
     ppeOui: "Ja, Amt, Land und Zeitraum",
@@ -160,7 +160,7 @@ export const DE: Textes = {
     titre: "Die von Ihnen benötigten Unterlagen",
     sousTitre: "Liste der Unterlagen je nach Ihrer Rolle im Geschäft",
     pourquoi:
-      "Warum diese Unterlagen? In Luxemburg verpflichtet das Gesetz zur Bekämpfung der Geldwäsche Immobilienmakler, jeden Verkäufer und jeden Käufer zu identifizieren und zu überprüfen, ebenso Vermieter und Mieter, wenn die Miete 10 000 € pro Monat erreicht. Weitere Unterlagen werden für den Vorvertrag, den Mietvertrag oder die Urkunde benötigt. Wir verlangen nur, was für Ihr Geschäft nützlich ist.",
+      "Warum diese Unterlagen? In Luxemburg verpflichtet das Gesetz zur Bekämpfung der Geldwäsche Immobilienmakler, jeden Verkäufer und jeden Käufer zu identifizieren und zu überprüfen, ebenso Vermieter und Mieter, wenn die Miete 10 000 € pro Monat erreicht. Weitere Unterlagen werden für den Vorvertrag, den Mietvertrag oder die Urkunde benötigt. Wir verlangen nur, was für Ihr Geschäft nützlich ist.",
     votreRole: "Ihre Rolle:",
     s1: "1. Für alle",
     s1Intro: "Eine natürliche Person: Sie selbst und jede Person, die mit Ihnen unterschreibt.",
@@ -213,7 +213,7 @@ export const DE: Textes = {
       justificatifs_revenus: ["Einkommensnachweise", "Letzte drei Gehaltsabrechnungen und Arbeitsvertrag. Selbstständige: letzter Steuerbescheid oder letzter Jahresabschluss."],
       attestation_employeur: ["Arbeitgeberbescheinigung", "Wenn Sie in der Probezeit sind oder gerade die Stelle gewechselt haben."],
       garant: ["Identität und Einkommen des Bürgen", "Wenn eine Person für Sie bürgt."],
-      questionnaire_location: ["Kundenfragebogen zur Finanzierung", "Die Miete erreicht 10 000 € pro Monat oder mehr."],
+      questionnaire_location: ["Kundenfragebogen zur Finanzierung", "Die Miete erreicht 10 000 € pro Monat oder mehr."],
     },
   },
   notice: {

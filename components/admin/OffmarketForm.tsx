@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDecimal } from "@/lib/format/numbers";
 import {
   OFFMARKET_STATUSES,
   OFFMARKET_TRANSACTIONS,
@@ -38,6 +39,7 @@ export function OffmarketForm({
   mode: "create" | "edit";
 }) {
   const t = useTranslations("admin_offmarket");
+  const locale = useLocale();
   const [tab, setTab] = useState<Tab>(mode === "create" ? "location" : "identity");
   // En création : on commence par Localisation (étapes 1 à 4).
   // En édition : on ouvre sur Identification pour passer de brouillon à publié rapidement.
@@ -300,7 +302,7 @@ export function OffmarketForm({
               label={t("form.surfaceLand")}
               hint={
                 row?.surface_terrain
-                  ? t("form.surfaceLandAres", { ares: (row.surface_terrain / 100).toFixed(2) })
+                  ? t("form.surfaceLandAres", { ares: formatDecimal(row.surface_terrain / 100, locale, { decimals: 2 }) })
                   : t("form.surfaceLandHint")
               }
             >

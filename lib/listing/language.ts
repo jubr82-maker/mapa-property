@@ -30,28 +30,36 @@ export function agree(raw: string | undefined, g: Gender): string {
 
 // --- Nombres -----------------------------------------------------------------
 
+const NBSP = "\u00a0";
+
 function group(intPart: string, sep: string): string {
   return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 }
 
-/** 1 200 000 (fr), 1,200,000 (en), 1.200.000 (de) ; decimales au besoin. */
+/**
+ * 1 200 000 (fr), 1,200,000 (en), 1.200.000 (de) ; decimales au besoin.
+ * Dec. 2026 : en francais, milliers et unite separes par l'espace
+ * insecable classique U+00A0 (jamais de coupure dans un montant). Pas
+ * l'espace fine U+202F d'Intl : ces textes partent aussi vers les portails
+ * et les documents, ou U+00A0 est la seule espace insecable sure.
+ */
 export function formatNumber(n: number, lang: ListingLang, maxDecimals = 2): string {
   const neg = n < 0;
   const raw = Math.abs(n).toFixed(maxDecimals);
   const fixed = raw.includes(".") ? raw.replace(/\.?0+$/, "") : raw;
   const [i, d] = fixed.split(".");
-  const sep = lang === "en" ? "," : lang === "de" ? "." : " ";
+  const sep = lang === "en" ? "," : lang === "de" ? "." : NBSP;
   const dec = lang === "en" ? "." : ",";
   return (neg ? "-" : "") + group(i, sep) + (d ? dec + d : "");
 }
 
 export function formatMoney(n: number, lang: ListingLang): string {
   const v = formatNumber(Math.round(n), lang, 0);
-  return lang === "en" ? `€${v}` : `${v} €`;
+  return lang === "en" ? `€${v}` : `${v}${NBSP}€`;
 }
 
 export function formatArea(n: number, lang: ListingLang): string {
-  return `${formatNumber(n, lang)} m²`;
+  return `${formatNumber(n, lang)}${NBSP}m²`;
 }
 
 /** Ordinal d'etage : 1er, 2e (fr) ; 1st, 2nd (en) ; 1., 2. (de). */

@@ -64,8 +64,8 @@ export type SourceContact = (typeof SOURCES_CONTACT)[number]["code"];
 
 export const TYPES_AFFAIRE = liste([
   { code: "vente", libelle: "Vente" },
-  { code: "location_10000_plus", libelle: "Location de 10 000 € par mois ou plus" },
-  { code: "location_inferieure", libelle: "Location inférieure à 10 000 € par mois" },
+  { code: "location_10000_plus", libelle: "Location de 10 000 € par mois ou plus" },
+  { code: "location_inferieure", libelle: "Location inférieure à 10 000 € par mois" },
 ]);
 export type TypeAffaire = (typeof TYPES_AFFAIRE)[number]["code"];
 

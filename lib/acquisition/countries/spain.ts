@@ -5,6 +5,7 @@ import type {
   AcquisitionSource,
 } from '../types';
 import { DEFAULT_LEGAL_NOTICE } from '../legal-notice';
+import { formatPercent, formatPrice } from '../../format/numbers';
 import { cityToRegion } from '../city-to-region';
 
 const SOURCES: AcquisitionSource[] = [
@@ -76,7 +77,7 @@ function computeProgressiveItp(
     if (slice <= 0) break;
     const sliceTax = slice * rate;
     tax += sliceTax;
-    parts.push(`${(rate * 100).toFixed(0)}% sur ${Math.round(slice).toLocaleString('fr-FR')} €`);
+    parts.push(`${formatPercent(rate * 100, 'fr', { decimals: 0 })} sur ${formatPrice(Math.round(slice), 'fr')}`);
     remaining -= slice;
     prevCap = cap;
     if (remaining <= 0) break;
@@ -122,7 +123,7 @@ function resolveCcaaItpRate(
       return {
         type: 'flat',
         rate: 0.07,
-        note: 'Madrid — ITP 7% pour résidence principale ≤ 200 000 € (régime depuis 8 avril 2025).',
+        note: 'Madrid — ITP 7% pour résidence principale ≤ 200 000 € (régime depuis 8 avril 2025).',
       };
     }
     return {
@@ -138,7 +139,7 @@ function resolveCcaaItpRate(
       return {
         type: 'flat',
         rate: 0.06,
-        note: 'Andalucía — ITP réduit 6% pour résidence principale ≤ 150 000 €.',
+        note: 'Andalucía — ITP réduit 6% pour résidence principale ≤ 150 000 €.',
       };
     }
     return {
@@ -153,7 +154,7 @@ function resolveCcaaItpRate(
     return {
       type: 'flat',
       rate: ITP_RATES[ccaa],
-      note: `${ccaa} — ITP ${(ITP_RATES[ccaa] * 100).toFixed(1).replace('.', ',')}%.`,
+      note: `${ccaa} — ITP ${formatPercent(ITP_RATES[ccaa] * 100, 'fr', { decimals: 1 })}.`,
     };
   }
 
@@ -206,7 +207,7 @@ export function computeSpain(input: AcquisitionInput): AcquisitionResult {
 
     if (itp.type === 'progressive') {
       lineItems.push({
-        label: `ITP ${ccaa} (progressif ≈ ${(itp.effectiveRate * 100).toFixed(2).replace('.', ',')}%)`,
+        label: `ITP ${ccaa} (progressif ≈ ${formatPercent(itp.effectiveRate * 100, 'fr', { decimals: 2 })})`,
         amount: Math.round(itp.tax),
         rate: itp.effectiveRate,
         isPercentage: true,
@@ -214,7 +215,7 @@ export function computeSpain(input: AcquisitionInput): AcquisitionResult {
       });
     } else {
       lineItems.push({
-        label: `ITP ${ccaa ?? 'moyenne nationale'} (${(itp.rate * 100).toFixed(1).replace('.', ',')}%)`,
+        label: `ITP ${ccaa ?? 'moyenne nationale'} (${formatPercent(itp.rate * 100, 'fr', { decimals: 1 })})`,
         amount: Math.round(price * itp.rate),
         rate: itp.rate,
         isPercentage: true,
@@ -231,7 +232,7 @@ export function computeSpain(input: AcquisitionInput): AcquisitionResult {
     rate: NOTARY_REGISTRY_RATE,
     isPercentage: true,
     notes:
-      'Notaire 0,5-0,8% (barème national) + registre 0,1-0,3% + gestoría ~400 €. Estimation combinée 1%.',
+      'Notaire 0,5-0,8% (barème national) + registre 0,1-0,3% + gestoría ~400 €. Estimation combinée 1%.',
   });
 
   // ── Warnings non-résident

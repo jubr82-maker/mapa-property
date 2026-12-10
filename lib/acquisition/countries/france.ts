@@ -5,6 +5,7 @@ import type {
   AcquisitionSource,
 } from '../types';
 import { DEFAULT_LEGAL_NOTICE } from '../legal-notice';
+import { formatPercent } from '../../format/numbers';
 import { cityToRegion } from '../city-to-region';
 
 const SOURCES: AcquisitionSource[] = [
@@ -139,7 +140,7 @@ export function computeFrance(input: AcquisitionInput): AcquisitionResult {
     label:
       propertyType === 'new'
         ? 'Taxe de publicité foncière (0,715%) — neuf'
-        : `Droits de mutation (${(dmto.rate * 100).toFixed(2).replace('.', ',')}%) — ${dmto.department}`,
+        : `Droits de mutation (${formatPercent(dmto.rate * 100, 'fr', { decimals: 2 })}) — ${dmto.department}`,
     amount: Math.round(dmtoAmount),
     rate: dmto.rate,
     isPercentage: true,
@@ -163,7 +164,7 @@ export function computeFrance(input: AcquisitionInput): AcquisitionResult {
     amount: Math.round(notaryFees),
     isPercentage: false,
     notes:
-      'Barème national (décret tarifs notariés). Inclut TVA 20% sur émoluments + débours/formalités estimés 800 €.',
+      'Barème national (décret tarifs notariés). Inclut TVA 20% sur émoluments + débours/formalités estimés 800 €.',
   });
 
   // ── Contribution sécurité immobilière (0,10%)

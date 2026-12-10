@@ -3,7 +3,7 @@
 // envoie l'e-mail de controle a site@mapagroup.org par le SMTP existant.
 // Aucune sauvegarde dans les 26 dernieres heures : signalee comme echec.
 import { getTranslations } from "next-intl/server";
-import { ADMIN_LOCALE } from "@/lib/datetime";
+import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 import { sendMail } from "@/lib/email/smtp";
 import { BACKUP_REPORT_RECIPIENT } from "@/lib/pilotage/config";
 import { loadCronRuns } from "@/lib/pilotage/health";
@@ -14,7 +14,7 @@ import type { BackupSummary } from "@/lib/backup/nightly";
 
 export async function sendBackupReport(now = new Date()): Promise<{ ok: boolean; detail: string }> {
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "backup_report" });
-  const date = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Luxembourg", dateStyle: "long" }).format(now);
+  const date = formatDateOnly(now, ADMIN_LOCALE);
   const { rows } = await loadCronRuns(60);
   const last = rows.find((r) => r.task === "backup" && now.getTime() - new Date(r.created_at).getTime() < 26 * 3600_000);
 

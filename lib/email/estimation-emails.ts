@@ -11,7 +11,7 @@
 
 import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS } from "./smtp";
 import { receivedAtLine } from "@/lib/email/received-at";
-import { formatNumber, formatSurface } from "@/lib/format/numbers";
+import { formatPrice, formatSurface } from "@/lib/format/numbers";
 
 type Locale = "fr" | "en" | "de";
 
@@ -34,8 +34,10 @@ interface SendEstimationEmailsArgs {
 // Bug corrige (mission "surfaces decimales, formats de nombres...") :
 // cette fonction ignorait la locale du destinataire, si bien qu'un client
 // anglophone recevait des chiffres au format francais (espace insecable).
+// Dec. 2026 : montant complet (unite comprise, insecable) par le module
+// commun, au format de la langue du destinataire ("€1,200,000" en anglais).
 function fmtEur(n: number, locale: string): string {
-  return formatNumber(Math.round(n), locale);
+  return formatPrice(Math.round(n), locale);
 }
 
 function pickLocale(input: string | undefined): Locale {
@@ -83,7 +85,7 @@ function clientBody(args: {
         ``,
         `Thank you for using our online valuation tool. Based on the information you provided, your property in ${commune} is estimated between:`,
         ``,
-        `   ${low} € and ${high} € (midpoint: ${mid} €)`,
+        `   ${low} and ${high} (midpoint: ${mid})`,
         ``,
         `This indicative range is calculated by our proprietary engine, which cross-checks several valuation methods.`,
         ``,
@@ -102,7 +104,7 @@ function clientBody(args: {
         ``,
         `vielen Dank, dass Sie unseren Online-Bewertungsrechner genutzt haben. Basierend auf Ihren Angaben wird Ihre Immobilie in ${commune} geschätzt zwischen:`,
         ``,
-        `   ${low} € und ${high} € (Mittelwert: ${mid} €)`,
+        `   ${low} und ${high} (Mittelwert: ${mid})`,
         ``,
         `Diese indikative Bandbreite wird von unserem hauseigenen Modell berechnet, das mehrere Bewertungsmethoden abgleicht.`,
         ``,
@@ -121,7 +123,7 @@ function clientBody(args: {
         ``,
         `Merci d'avoir utilisé notre simulateur d'estimation en ligne. Sur la base des informations transmises, votre bien à ${commune} est estimé entre :`,
         ``,
-        `   ${low} € et ${high} € (valeur médiane : ${mid} €)`,
+        `   ${low} et ${high} (valeur médiane : ${mid})`,
         ``,
         `Cette fourchette indicative est calculée par notre moteur propriétaire, qui croise plusieurs méthodes d'évaluation.`,
         ``,
@@ -160,9 +162,9 @@ function internalBody(args: SendEstimationEmailsArgs, receivedLine: string): str
     `Surface     : ${args.surfaceLiving ? formatSurface(args.surfaceLiving, "fr") : ""}`,
     ``,
     `= ESTIMATION CLIENT (${args.engine}) =`,
-    `Low         : ${fmtEur(args.range.low, "fr")} €`,
-    `Mid         : ${fmtEur(args.range.mid, "fr")} €`,
-    `High        : ${fmtEur(args.range.high, "fr")} €`,
+    `Low         : ${fmtEur(args.range.low, "fr")}`,
+    `Mid         : ${fmtEur(args.range.mid, "fr")}`,
+    `High        : ${fmtEur(args.range.high, "fr")}`,
     ``,
   ];
   if (args.message) {
