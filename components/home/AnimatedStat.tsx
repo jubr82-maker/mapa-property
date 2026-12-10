@@ -89,7 +89,7 @@ export function AnimatedStat({
 
   return (
     <div className="border-t border-text-contrast/15 pt-4 md:pt-6">
-      <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-text-contrast/50 md:text-[10px]">
+      <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-text-contrast/60 md:text-[10px]">
         {label}
       </p>
       <p
@@ -98,7 +98,7 @@ export function AnimatedStat({
       >
         <span className="gold-text">{display}</span>
         {suffix && (
-          <span className="ml-2 font-mono text-xs font-medium text-text-contrast/50 md:text-base">
+          <span className="ml-2 font-mono text-xs font-medium text-text-contrast/60 md:text-base">
             {suffix}
           </span>
         )}

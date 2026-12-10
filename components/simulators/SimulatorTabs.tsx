@@ -500,7 +500,7 @@ function CustomRateToggle({
         <span className="font-mono uppercase tracking-[0.15em]">
           {t("customize_rate")}
         </span>
-        <span className="mt-0.5 block text-ink-soft/80">
+        <span className="mt-0.5 block text-ink-soft">
           {t("rate_auto_tooltip")}
         </span>
       </span>

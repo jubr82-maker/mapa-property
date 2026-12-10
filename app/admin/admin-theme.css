@@ -151,7 +151,7 @@ body[data-admin] [data-admin-shell][data-fond="creme"] {
   --text: #1F221A;
   --ink: #1F221A;
   --ink-mid: rgba(31, 34, 26, 0.78);
-  --ink-soft: rgba(31, 34, 26, 0.55);
+  --ink-soft: rgba(31, 34, 26, 0.66);  /* 0,55 -> 0,66 (contraste AA, 10 dec. 2026) */
   --navy: #1F221A;
   --navy-deep: #1F221A;
   --gold: #e0af6e;
@@ -174,6 +174,11 @@ body[data-admin] [data-admin-shell][data-fond="creme"] {
   --ambient-text: #1F221A;
   --k-filet: rgba(31, 34, 26, 0.14);
   --k-filet-fort: rgba(31, 34, 26, 0.26);
+  /* Contraste AA du creme (point 3 bis) : memes teintes, plus foncees */
+  --k-creme-ardoise: #4F5A65;
+  --k-creme-neutre: #55595F;
+  --k-creme-bronze: #74591F;
+  --k-creme-cuivre: #e0af6e;
 }
 /* Ancienne barre laterale : filet a droite (border-r border-ink/10). */
 body[data-admin]:has([data-fond="creme"]) [data-admin-sidebar] { border-right: 1px solid rgba(31, 34, 26, 0.10); }
@@ -185,11 +190,11 @@ body[data-admin]:has([data-fond="creme"]) [data-admin-sidebar] { border-right: 1
 body[data-admin]:has([data-fond="creme"]) [data-ventes-ardoise] {
   --ink: #3D4F63;
   --text: #3D4F63;
-  --ink-mid: rgba(61, 79, 99, 0.8);
-  --ink-soft: rgba(61, 79, 99, 0.6);
+  --ink-mid: #4F5A65;  /* ardoise foncée : 4,5:1 sur crème (10 dec. 2026) */
+  --ink-soft: #4F5A65;
   --line: rgba(61, 79, 99, 0.2);
   --line-strong: rgba(61, 79, 99, 0.3);
-  --gold-text: #9E7B2A;
+  --gold-text: #74591F;
 }
 
 /* 3. Anciens ecrans : couleurs en dur ramenees sur la palette (sauf en
@@ -572,6 +577,8 @@ body[data-admin] .k-box {
   appearance: none;
   -webkit-appearance: none;
   background: var(--k-puce);
+  /* Contour visible (contraste 3:1 des elements graphiques, 10 dec. 2026) */
+  box-shadow: inset 0 0 0 1.5px rgba(17, 17, 17, 0.55);
   display: inline-grid;
   place-content: center;
   cursor: pointer;
@@ -608,6 +615,18 @@ body[data-admin] .k-box:checked::after {
 /* Barre laterale : bande gris clair des maquettes */
 body[data-admin] [data-admin-sidebar] { background: var(--k-bande); }
 body[data-admin] [data-admin-sidebar] :is([data-nav-item], [data-nav-group]) { background: var(--k-bande); }
+
+/* 3 bis. Contraste AA du theme « Creme d'origine » (10 dec. 2026). Le creme
+   garde l'allure d'avant, mais chaque ancien texte pale ou cuivre passe a
+   4,5:1 au moins sur creme, creme -6 %, blanc et fonds teintes : meme
+   teinte, plus foncee. Les fonds et bordures ne changent pas. */
+body[data-admin]:has([data-fond="creme"]) :is(.text-gold, .text-gold-deep, .text-gold-bright, .text-accent-warm, .text-\[\#e0af6e\], .text-\[\#E0AF6E\], .hover\:text-gold:hover, .hover\:text-gold-deep:hover) { color: var(--gold-text); }
+body[data-admin]:has([data-fond="creme"]) :is(.bg-ink, .bg-\[\#3D4F63\], .bg-\[\#1A1F2A\], .bg-\[\#2D3F53\], .bg-bg-contrast) { --gold-text: var(--k-creme-cuivre); }
+body[data-admin]:has([data-fond="creme"]) :is(.text-\[\#3D4F63\]\/80, .text-\[\#3D4F63\]\/70, .text-\[\#3D4F63\]\/60, .text-\[\#3D4F63\]\/50, .text-\[\#3D4F63\]\/40) { color: var(--k-creme-ardoise); }
+body[data-admin]:has([data-fond="creme"]) :is(.text-\[\#1A1F2A\]\/70, .text-\[\#1A1F2A\]\/60, .text-\[\#1A1F2A\]\/50, .text-\[\#1A1F2A\]\/40, .text-\[\#1A1F2A\]\/30) { color: var(--k-creme-neutre); }
+body[data-admin]:has([data-fond="creme"]) :is(.text-ink\/70, .text-ink\/60, .text-ink\/50, .text-ink\/40, .text-ink\/30) { color: rgba(31, 34, 26, 0.7); }
+body[data-admin]:has([data-fond="creme"]) .text-\[\#9E7B2A\] { color: var(--k-creme-bronze); }
+body[data-admin]:has([data-fond="creme"]) :is(.bg-\[\#9E7B2A\], .bg-\[\#9E7B2A\]\/90) { background-color: var(--k-creme-bronze); }
 
 /* ============================================================
    5. Modele unique des tableaux (confort visuel, dec. 2026)

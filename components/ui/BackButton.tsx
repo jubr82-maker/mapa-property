@@ -1,6 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+// Lancement (dec. 2026) : routeur de next-intl, la page de repli garde la
+// langue de la page (avant : /biens sans langue, donc redirige vers /fr).
+import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 
 export function BackButton({

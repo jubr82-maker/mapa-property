@@ -199,7 +199,9 @@ const props = (paid: ScreenProps["reserve"] extends infer R ? (R extends { paid:
 });
 
 test("ecran : salaires verses, prochain salaire, previsionnel, mois couverts, ventes a venir", () => {
-  const nbsp = (s: string) => s.replace(/[  ]/g, " ");
+  // Lancement (dec. 2026) : les mots composes sont rendus dans un span
+  // « mot-entier-souple » (TexteEntier) ; le texte compare reste le meme.
+  const nbsp = (s: string) => s.replace(/[  ]/g, " ").replace(/<span class="mot-entier-souple">([^<]*)<\/span>/g, "$1");
   const html = nbsp(render(props({ count: 0, firstLabel: "", lastLabel: "", nextLabel: "30/11/2026" }, { cumulAgentHt: 13400, sales: 1, endLabel: "31/12/2026", salaries: 2 })));
   assert.ok(html.includes("Aucun salaire versé depuis la date de début."));
   assert.ok(html.includes("Prochain salaire déduit le 30/11/2026."));

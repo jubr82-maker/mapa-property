@@ -70,8 +70,9 @@ export function withSocial(
   const description = typeof meta.description === "string" ? meta.description : undefined;
   const image = opts.image ?? siteShareImage();
   // Image par defaut : dimensions et texte alternatif ; une image propre
-  // (fiche, article) garde son adresse seule, comme avant.
-  const sized = opts.image ? { url: image } : { url: image, ...SITE_SHARE_IMAGE_SIZE, alt: shareImageAlt(locale) };
+  // (fiche, article) : son adresse et, depuis le lancement (dec. 2026), un
+  // texte alternatif (le titre de la page).
+  const sized = opts.image ? { url: image, ...(title ? { alt: String(title) } : {}) } : { url: image, ...SITE_SHARE_IMAGE_SIZE, alt: shareImageAlt(locale) };
   return {
     ...meta,
     openGraph: {
@@ -87,7 +88,7 @@ export function withSocial(
       card: "summary_large_image",
       title,
       description,
-      images: [opts.image ? image : { url: image, alt: shareImageAlt(locale) }],
+      images: [opts.image ? (title ? { url: image, alt: String(title) } : image) : { url: image, alt: shareImageAlt(locale) }],
     },
   };
 }

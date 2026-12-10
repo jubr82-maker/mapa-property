@@ -536,7 +536,7 @@ function Row({
       <dd className="text-right">
         <span className="font-display text-base font-bold text-ink">{value}</span>
         {hint && (
-          <span className="block text-[10px] text-ink-soft/80">{hint}</span>
+          <span className="block text-[10px] text-ink-soft">{hint}</span>
         )}
       </dd>
     </div>

@@ -1276,7 +1276,7 @@ function WorksDetailsBlock({
         <div className="space-y-4">
           {WORKS_GROUPS.map((group) => (
             <div key={group.level}>
-              <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.3em] text-gold-deep/70">
+              <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.3em] text-gold-deep">
                 {t(`works_group_${group.level}`)}
               </p>
               <div className="flex flex-wrap gap-2">

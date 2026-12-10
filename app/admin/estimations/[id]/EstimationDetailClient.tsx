@@ -421,7 +421,7 @@ export function EstimationDetailClient({
               ? "mt-1 font-display text-3xl font-bold text-gold"
               : m.applicable
                 ? "mt-1 font-display text-xl font-bold text-gold"
-                : "mt-1 font-display text-base text-ink/30";
+                : "mt-1 font-display text-base text-ink-soft";
             return (
               <article key={k} className={cardClass}>
                 <header className="flex items-baseline justify-between gap-2">

@@ -144,6 +144,9 @@ await test("« Creme d'origine » redonne exactement la palette d'avant le chant
     assert.ok(v, `${k} existait avant`);
     // var(--bg) ou var(--ink) d'avant : valeur resolue.
     const resolu = v.startsWith("var(") ? ancien[v.slice(4, -1).trim()] : v;
+    // Seule exception voulue (lancement, 10 dec. 2026) : --ink-soft passe de
+    // 0,55 a 0,66 d'opacite pour le contraste AA (4,5:1), comme sur le site.
+    if (k === "--ink-soft") { assert.equal(norm(creme[k]), norm("rgba(31, 34, 26, 0.66)"), k); continue; }
     assert.equal(norm(creme[k]), norm(resolu), k);
   }
   // Toutes les variables du theme remplacees par le point 1 sont rendues en creme.

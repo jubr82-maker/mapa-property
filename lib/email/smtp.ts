@@ -147,6 +147,10 @@ export interface SendMailArgs {
   html?: string;
   /** Pieces jointes (chantier 2A : documents client envoyes a Julien seulement). */
   attachments?: { filename: string; content: Buffer; contentType: string }[];
+  /** Lancement (dec. 2026) : adresse de la page de preferences, en-tete
+   *  List-Unsubscribe (lien « Se desinscrire » des messageries). Pose par
+   *  withLayout pour les e-mails externes seulement. */
+  listUnsubscribe?: string;
 }
 
 /**
@@ -171,7 +175,7 @@ export async function withLayout(args: SendMailArgs): Promise<SendMailArgs> {
       console.warn("[email/smtp] lien de preferences indisponible (SQL 44 a executer ?)");
     }
   }
-  return { ...args, text, html: args.html ?? emailHtml({ text: args.text, lang, preferences }) };
+  return { ...args, text, html: args.html ?? emailHtml({ text: args.text, lang, preferences }), ...(preferences ? { listUnsubscribe: preferences.url } : {}) };
 }
 
 export type EmailKind =
@@ -210,6 +214,7 @@ async function attemptSend(
       text: args.text,
       ...(args.html ? { html: args.html } : {}),
       ...(args.attachments?.length ? { attachments: args.attachments } : {}),
+      ...(args.listUnsubscribe ? { headers: { "List-Unsubscribe": `<${stripHeaderBreaks(args.listUnsubscribe)}>` } } : {}),
     });
     return { ok: true };
   } catch (e) {

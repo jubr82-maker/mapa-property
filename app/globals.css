@@ -74,7 +74,7 @@ body {
   --bg-warm:      #F0E6CC;        /* identique au fond (palette stricte) */
   --ink:          #1F221A;        /* sapin profond — texte body jour */
   --ink-mid:      rgba(31, 34, 26, 0.78);
-  --ink-soft:     rgba(31, 34, 26, 0.55);
+  --ink-soft:     rgba(31, 34, 26, 0.66);  /* 0,55 -> 0,66 (10 dec. 2026) : 4,5:1 sur crème, crème -3 % et crème -6 % */
   --navy:         #1F221A;        /* sapin (navy retiré de la palette) */
   --navy-deep:    #1F221A;
   --gold:         #e0af6e;        /* cuivre citron — accent unique 4 couleurs strictes */
@@ -89,6 +89,7 @@ body {
      1,6:1 ; en clair, cuivre foncé (5,4:1 sur crème) ; en sombre, le cuivre
      habituel (8,1:1 sur sapin). S'inverse avec le fond. */
   --gold-text:    #7A5428;
+  --gold-text-clair: #7A5428;  /* cuivre foncé, pour les cartes claires posées dans un bloc sombre */
 
   /* ── Tokens sémantiques — palette Forêt stricte ── */
   --copper:         #e0af6e;                 /* cuivre citron — fixe 2 modes */
@@ -114,7 +115,7 @@ body {
      du site. Lus par components/property/StatusBanner.tsx. ── */
   /* Carte "Mandat exclusif" de la fiche (nov. 2026) : dégradé cuivre
      assombri pour un texte blanc lisible (5,2:1 au plus clair). */
-  --mandate-exclu-from:   #8B6635;
+  --mandate-exclu-from:   #7F5D30;  /* #8B6635 -> #7F5D30 (10 dec. 2026) : texte blanc /80 a 4,5:1 */
   --mandate-exclu-to:     #5E4424;
   --banner-ground:        #F0E6CC;  /* fond crème sous la photo à 50 % */
   --banner-sapin-bg:      rgba(31, 34, 26, 0.92);
@@ -263,7 +264,7 @@ body {
 
 /* Texte d'accent copper — solid color, pas de gradient transparent */
 .gold-text {
-  color: var(--gold);
+  color: var(--gold-text);  /* cuivre foncé en jour (contraste AA), cuivre en nuit et sur sapin */
 }
 
 html {
@@ -414,7 +415,7 @@ p {
   }
 }
 .prose-mapa a {
-  color: var(--gold-deep);
+  color: var(--gold-text);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -1075,4 +1076,32 @@ table[data-fiches] :is(th, td) {
     text-transform: uppercase;
     color: var(--ink-soft);
   }
+}
+
+/* ============================================================
+   Contraste AA (10 dec. 2026). En mode jour, le cuivre ne donne
+   que 1,5:1 sur crème : tout TEXTE cuivre (text-gold, -deep, -bright,
+   accent-warm, et leurs survols) prend le cuivre foncé --gold-text
+   (4,9 a 5,4:1). Fonds, bordures et filets cuivre ne changent
+   pas. Dans les blocs sombres du mode jour (sapin, photo assombrie),
+   --gold-text redevient le cuivre habituel (8:1 sur sapin).
+   L'admin garde ses propres regles (app/admin/admin-theme.css).
+   ============================================================ */
+:root:not(.dark) body:not([data-admin]) :is(
+  .text-gold, .text-gold-deep, .text-gold-bright, .text-accent-warm,
+  .hover\:text-gold:hover, .hover\:text-gold-deep:hover, .hover\:text-gold-bright:hover,
+  .group:hover .group-hover\:text-gold, .group:hover .group-hover\:text-gold-deep
+) {
+  color: var(--gold-text);
+}
+:root:not(.dark) :is(
+  .bg-ink, .bg-navy, .bg-bg-contrast, .bg-contrast,
+  .bg-bg-contrast\/20, .bg-bg-contrast\/25, .bg-bg-contrast\/40, .bg-bg-contrast\/60,
+  .bg-bg-contrast\/70, .bg-bg-contrast\/85, .bg-bg-contrast\/95,
+  .bg-ink\/70, .bg-ink\/80, .bg-black\/60, [data-sur-sombre]
+) {
+  --gold-text: var(--copper);
+}
+:root:not(.dark) :is(.bg-ink, .bg-navy, .bg-bg-contrast, [data-sur-sombre]) :is(.bg-bg, .bg-bg-soft, .bg-bg-deep, .bg-white) {
+  --gold-text: var(--gold-text-clair);
 }

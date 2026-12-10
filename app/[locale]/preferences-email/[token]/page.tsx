@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "email_prefs" });
-  return { title: `${t("title")}, MAPA Property`, robots: { index: false, follow: false } };
+  return { title: `${t("title")}, MAPA Property`, robots: { index: false, follow: false }, openGraph: null, twitter: null };
 }
 
 async function loadPreferences(token: string): Promise<PreferenceView | null> {

@@ -386,10 +386,12 @@ await test("les 4 references officielles exactes (et goAML) sont a l'ecran de l'
     affaire_reference: "A-2026-0012", dossier_reference: null, partie_dossier: null, personnes: [],
   };
   const all = messages("fr");
+  // Lancement (dec. 2026) : mots composes rendus dans un span
+  // « mot-entier-souple » (TexteEntier) ; le texte compare reste le meme.
   const html = renderToStaticMarkup(
     createElement(NextIntlClientProvider as never, { locale: "fr", messages: all, timeZone: "Europe/Luxembourg", onError: () => {} } as never,
       createElement(AlerteView, { fiche, registre: [], responsables: { responsable_nom: "R", suppleant_nom: "S", goaml_acces_le: null } })),
-  );
+  ).replace(/<span class="mot-entier-souple">([^<]*)<\/span>/g, "$1");
   const hrefs = [...html.matchAll(/href="(https:[^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(hrefs, [URL_GOAML, ...OFFICIELS], hrefs.join(" "));
   for (const k of ["ref_crf_goaml", "ref_crf_declaration", "ref_crf_blocage", "ref_mfin"]) assert.ok(html.includes(String(all.admin_alertes[k]).replace(/'/g, "&#x27;")), k);

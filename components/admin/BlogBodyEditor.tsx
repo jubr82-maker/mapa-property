@@ -236,7 +236,7 @@ function Toolbar({
           title={t(`tb_${it.key}`)}
           aria-pressed={it.active ?? undefined}
           className={`flex size-8 items-center justify-center rounded text-sm transition-colors disabled:opacity-40 ${
-            it.active ? "bg-[#e0af6e] text-white" : "text-[#3D4F63] hover:bg-[#3D4F63]/10"
+            it.active ? "bg-[#e0af6e] text-ink" : "text-[#3D4F63] hover:bg-[#3D4F63]/10"
           } ${it.key === "bold" ? "font-bold" : ""} ${it.key === "italic" ? "italic" : ""}`}
         >
           {it.label}

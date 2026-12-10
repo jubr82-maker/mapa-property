@@ -221,6 +221,7 @@ export async function Hero({ locale }: { locale: string }) {
       <a
         href="#search"
         aria-label={scroll}
+        data-sur-sombre
         className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2 text-white/70 transition-colors hover:text-gold-bright"
       >
         <span className="font-mono text-[10px] uppercase tracking-[0.3em]">
@@ -252,6 +253,7 @@ function Bracket({ position }: { position: Position }) {
   }[position];
   return (
     <span
+      data-sur-sombre
       className={`absolute ${positionMap[position]} size-5 ${rotate} text-gold-bright`}
     >
       <span className="absolute left-0 top-0 h-px w-5 bg-current" />

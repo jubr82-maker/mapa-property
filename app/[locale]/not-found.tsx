@@ -5,7 +5,13 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 
-export const metadata: Metadata = { robots: { index: false, follow: true } };
+// Lancement (dec. 2026) : titre traduit (avant, la 404 reprenait le titre
+// de l'accueil), jamais indexee.
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const t = await getTranslations({ locale, namespace: "not_found" });
+  return { title: `${t("title")}, MAPA Property`, robots: { index: false, follow: true } };
+}
 
 const LINKS = [
   { href: "/biens", key: "link_properties" },

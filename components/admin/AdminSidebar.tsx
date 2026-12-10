@@ -25,7 +25,7 @@ import { useAdminNav } from "@/components/admin/AdminNavProvider";
 import { NavBadge } from "@/components/admin/NavBadge";
 
 const HANDLE =
-  "inline-flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded text-ink/40 opacity-0 transition-opacity hover:text-ink group-hover:opacity-100 active:cursor-grabbing";
+  "inline-flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded text-ink-soft opacity-0 transition-opacity hover:text-ink group-hover:opacity-100 active:cursor-grabbing";
 const ARROW =
   "inline-flex size-7 shrink-0 items-center justify-center rounded border border-ink/20 text-ink hover:border-gold disabled:cursor-not-allowed disabled:opacity-30";
 
@@ -125,7 +125,7 @@ function GroupBlock({ group, index, count }: { group: AdminNavGroup; index: numb
       className="relative rounded-lg bg-bg"
     >
       <div className="group flex items-center justify-between gap-2 px-3 pb-2">
-        <p className="min-w-0 break-words font-mono text-[10px] uppercase tracking-[0.3em] text-ink/50">{name}</p>
+        <p className="min-w-0 break-words font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">{name}</p>
         {arranging ? (
           <span className="flex shrink-0 gap-1">
             <button type="button" className={ARROW} onClick={() => setGroups(moveGroup(groups, group.key, -1))} disabled={index === 0} aria-label={t("arrange_group_up", { name })}>

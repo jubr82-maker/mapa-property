@@ -92,7 +92,7 @@ export function FicheAdvisorColumn({
         <IntlLink
           href="/mandats/exclusif"
           className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] shadow-sm transition-transform hover:scale-[1.02]"
-          style={{ color: "#8B6635" }}
+          style={{ color: "var(--mandate-exclu-from)" }}
         >
           {labels.exclusiveCta} <span aria-hidden>→</span>
         </IntlLink>

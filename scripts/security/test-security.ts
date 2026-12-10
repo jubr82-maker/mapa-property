@@ -727,7 +727,9 @@ section = "M. Fiche de bien et coordonnees";
   check("metadonnees : carte X de la fiche = Open Graph (image et description)",
     /withSocial\([\s\S]*?\{ image: shareImage \}/.test(meta)
     && /openGraph: \{[\s\S]*?title,[\s\S]*?description,[\s\S]*?url,[\s\S]*?images: \[sized\]/.test(social)
-    && /twitter: \{[\s\S]*?title,[\s\S]*?description,[\s\S]*?images: \[opts\.image \? image : \{ url: image, alt: shareImageAlt\(locale\) \}\]/.test(social));
+    && /twitter: \{[\s\S]*?title,[\s\S]*?description,[\s\S]*?images: \[opts\.image \? \(title \? \{ url: image, alt: String\(title\) \} : image\) : \{ url: image, alt: shareImageAlt\(locale\) \}\]/.test(social)
+    // Lancement (dec. 2026) : image propre a la page avec texte alternatif = titre.
+    && /const sized = opts\.image \? \{ url: image, \.\.\.\(title \? \{ alt: String\(title\) \} : \{\}\) \}/.test(social));
   // Oct. 2026 : images Google et partage de public/brand (anciens fichiers gardes).
   check("metadonnees : logo et image de partage dans public/brand, anciens fichiers gardes",
     ["public/brand/google-logo.png", "public/brand/partage.png", "public/og-image.png", "public/logo-mapa-property.png"].every((f) => fs.existsSync(path.join(ROOT, f)))

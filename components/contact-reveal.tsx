@@ -263,7 +263,7 @@ export function ContactReveal({
           role="status"
           aria-live="polite"
           className={`mt-1 w-full font-mono text-[10px] uppercase tracking-[0.2em] ${
-            isDark ? "text-white/70" : "text-ink-soft/70"
+            isDark ? "text-white/70" : "text-ink-soft"
           }`}
         >
           {error}
