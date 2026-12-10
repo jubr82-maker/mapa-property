@@ -17,4 +17,4 @@ Branche `chantier2b-20261210`. Sauvegarde : tag `avant-gros-chantier-20261210` e
 
 **Ce qui part en ligne :** la branche `chantier2b-20261210` telle quelle, soit les 18 commits depuis `avant-chantier2b-20261210` (chantier 2B, correctif localhost, ce chantier) et ce bilan, plus tout commit antérieur pas encore en ligne (à comparer avec la production). Liste : `git log --oneline avant-chantier2b-20261210..chantier2b-20261210`.
 
-**À faire par Julien avant :** `pnpm dev -p 3100`, puis `node scripts/controle-visuel/controler.mjs connexion`, puis `node scripts/controle-visuel/controler.mjs tout` ; rapport dans `docs/confort-visuel/rapport.md`, à envoyer à Claude.
+**À faire par Julien avant :** `pnpm dev -p 3100`, puis `node scripts/controle-visuel/controler.mjs tout` (site public et écrans à données fictives seulement : les modes « connexion » et « admin » ont été retirés le 10 décembre 2026, aucun outil n'accède à l'admin réel) ; rapport dans `docs/confort-visuel/rapport.md`, à envoyer à Claude.

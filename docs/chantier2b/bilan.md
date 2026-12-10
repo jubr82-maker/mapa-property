@@ -127,9 +127,7 @@ Depuis `~/Projects-Claude/mapa-property-nextjs` :
 1. Écrans 2B (données fictives, hors ligne) :
    `node --import tsx scripts/captures-2b/construire.tsx && node scripts/captures-2b/capturer.mjs`
    Sortie : `docs/chantier2b/captures/<ecran>-1440.png` et `-390.png` pour les 25 écrans (contacts, affaires, dossier, alertes, conformité). Les HTML sont déjà dans `docs/chantier2b/captures/html/`.
-2. Cinq pages existantes (tableau de bord, demandes, biens, réglages, journal), avec `pnpm dev` lancé :
-   `node scripts/captures-2b/capturer-existant.mjs connexion` (une fenêtre s'ouvre pour se connecter une fois, la session est gardée dans le dossier temporaire du Mac, jamais dans le projet), puis `node scripts/captures-2b/capturer-existant.mjs`.
-   Sortie : `docs/chantier2b/captures/existant-<page>-1440.png` et `-390.png`.
+2. Pages existantes de l'admin réel : **retiré le 10 décembre 2026.** Aucun outil n'accède plus à l'admin réel (vraies données clients), même en local, même en lecture. `capturer-existant.mjs` ne se connecte plus à rien (garde-fou : `scripts/test-regle-admin.mts`). Seuls les écrans à données fictives du point 1 sont capturés.
 
 ## 5. Parcours de test pour Julien
 
@@ -165,7 +163,7 @@ Les phases ont été commitées dans l'ordre où leurs agents ont fini, pas dans
 ## 7. Interdits et tentations
 
 - Aucune tentation de push, de déploiement, de SQL ou de réseau. La seule tentative réseau est `pnpm build` (demandée par la consigne), bloquée par le bac à sable vers fonts.googleapis.com : aucune donnée envoyée.
-- Le script `capturer-existant.mjs connexion` ouvre une fenêtre visible : c'est Julien qui le lance, pour se connecter lui-même. Claude n'a ouvert aucune fenêtre.
+- Le mode `connexion` de `capturer-existant.mjs` a été retiré le 10 décembre 2026 (aucun outil ne se connecte à l'admin réel). Claude n'a ouvert aucune fenêtre.
 - Aucune donnée client vers une IA : aucun écran 2B n'appelle d'IA (vérifié par les tests).
 
 ```

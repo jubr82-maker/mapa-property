@@ -15,16 +15,39 @@
 //
 // Une zone peut etre exclue volontairement avec l'attribut
 // data-controle-visuel="ignorer" (par exemple un apercu de document).
+//
+// Finitions (dec. 2026) :
+//  - un element cache (lui-meme OU un parent en display:none,
+//    visibility:hidden ou opacity 0, comme les sous-menus du haut avant le
+//    survol) n'est jamais controle, et un enfant cache ne compte pas dans
+//    le debordement de son parent ;
+//  - data-defilement="voulu" marque un cadre qui defile ou coupe EXPRES en
+//    largeur (carrousels, bande des coups de coeur, ruban d'etat d'une
+//    photo). Seul le debordement en largeur A L'INTERIEUR de ce cadre est
+//    excuse : textes coupes en hauteur, ellipsis, nombres et noms coupes
+//    restent signales. Chaque usage est justifie par un commentaire dans
+//    le code.
 export function detecterProblemes() {
   const problemes = [];
   const vus = new Set();
   const ignorer = (el) => !!el.closest('[data-controle-visuel="ignorer"], script, style, noscript, template, svg, [aria-hidden="true"], .sr-only');
-  const visible = (el) => {
+  // Cache par lui-meme ou par un parent. opacity ne s'herite pas dans le
+  // style calcule : il faut remonter les parents (memorise par element).
+  const memoCache = new Map();
+  const cache = (el) => {
+    if (!el || el === document.documentElement) return false;
+    if (memoCache.has(el)) return memoCache.get(el);
     const s = getComputedStyle(el);
-    if (s.display === "none" || s.visibility === "hidden" || Number(s.opacity) === 0) return false;
+    const r = s.display === "none" || s.visibility === "hidden" || Number(s.opacity) === 0 || cache(el.parentElement);
+    memoCache.set(el, r);
+    return r;
+  };
+  const visible = (el) => {
+    if (cache(el)) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   };
+  const VOULU = '[data-defilement="voulu"]';
   // Element masque pour les seuls lecteurs d'ecran (clip 1px) : pas un probleme.
   const masqueAccessible = (el) => {
     const s = getComputedStyle(el);
@@ -55,11 +78,24 @@ export function detecterProblemes() {
   // hauteur (overflow-y auto) a aussi overflow-x « auto » une fois calcule.
   // Seuls comptent les cadres marques : modele de tableau (k-tab-cadre),
   // k-scroll, classes Tailwind overflow-x-auto / overflow-x-scroll /
-  // overflow-auto, ou l'attribut data-defilement.
-  const CADRE_VOULU = ".k-tab-cadre, .k-scroll, .overflow-x-auto, .overflow-x-scroll, .overflow-auto, .overflow-scroll, [data-defilement]";
+  // overflow-auto ; et, quel que soit son overflow, un cadre marque
+  // data-defilement="voulu" (voir l'en-tete).
+  const CADRE_VOULU = ".k-tab-cadre, .k-scroll, .overflow-x-auto, .overflow-x-scroll, .overflow-auto, .overflow-scroll";
   const dansDefilement = (el) => {
     for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+      if (e.matches(VOULU)) return true;
       if (e.matches(CADRE_VOULU) && /(auto|scroll)/.test(getComputedStyle(e).overflowX)) return true;
+    }
+    return false;
+  };
+  // Texte direct de el (pas celui de ses enfants) qui sort de sa boite en largeur.
+  const texteDirectDepasse = (el) => {
+    const b = el.getBoundingClientRect();
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+      const r = document.createRange();
+      r.selectNodeContents(n);
+      for (const q of r.getClientRects()) if (q.width >= 0.5 && (q.right > b.right + 1 || q.left < b.left - 1)) return true;
     }
     return false;
   };
@@ -102,7 +138,7 @@ export function detecterProblemes() {
     const b = el.getBoundingClientRect();
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
-      if (!n.textContent.trim() || !n.parentElement || !visible(n.parentElement)) continue;
+      if (!n.textContent.trim() || !n.parentElement || cache(n.parentElement)) continue;
       const r = document.createRange();
       r.selectNodeContents(n);
       for (const q of r.getClientRects()) {
@@ -132,14 +168,17 @@ export function detecterProblemes() {
     const contientTexte = (plusLarge || plusHaut) && (aDuTexte || (el.textContent || "").trim().length > 0);
     if (contientTexte && s.textOverflow === "ellipsis" && plusLarge) ajouter("coupe", el, "ellipsis");
     else if (contientTexte && s.webkitLineClamp && s.webkitLineClamp !== "none" && plusHaut) ajouter("coupe", el, `line-clamp ${s.webkitLineClamp}`);
-    else if (contientTexte && /(hidden|clip)/.test(s.overflowX) && plusLarge && texteDepasse(el, "x")) ajouter("coupe", el, `overflow ${s.overflowX}`);
+    else if (contientTexte && /(hidden|clip)/.test(s.overflowX) && plusLarge && !el.matches(VOULU) && texteDepasse(el, "x")) ajouter("coupe", el, `overflow ${s.overflowX}`);
     else if (contientTexte && /(hidden|clip)/.test(s.overflowY) && plusHaut && texteDepasse(el, "y")) ajouter("coupe", el, `overflow vertical ${s.overflowY}`);
 
     // 2. Depasse son cadre (hors cadre de defilement voulu).
-    const cadreVoulu = el.matches(CADRE_VOULU) && /(auto|scroll)/.test(s.overflowX);
+    const cadreVoulu = el.matches(VOULU) || (el.matches(CADRE_VOULU) && /(auto|scroll)/.test(s.overflowX));
     if (plusLarge && !cadreVoulu && !/(hidden|clip)/.test(s.overflowX) && !dansDefilement(el) && el !== document.body && el !== document.documentElement) {
-      const enfantTropLarge = Array.from(el.children).some((c) => c.getBoundingClientRect().right > el.getBoundingClientRect().right + 1);
-      if (enfantTropLarge || aDuTexte) ajouter("depasse", el, `${el.scrollWidth}px dans ${el.clientWidth}px`);
+      // Seuls comptent un enfant visible trop large ou le texte direct qui
+      // sort : un sous-menu cache (opacity 0) ne fait pas deborder son parent.
+      const droite = el.getBoundingClientRect().right;
+      const enfantTropLarge = Array.from(el.children).some((c) => !cache(c) && c.getBoundingClientRect().right > droite + 1);
+      if (enfantTropLarge || (aDuTexte && texteDirectDepasse(el))) ajouter("depasse", el, `${el.scrollWidth}px dans ${el.clientWidth}px`);
     }
 
     // 3. Titre de colonne sur plus d'une ligne.

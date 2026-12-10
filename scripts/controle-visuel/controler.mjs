@@ -4,21 +4,23 @@
 // Rapport : docs/confort-visuel/rapport.md (reunit les derniers resultats de
 // chaque mode ; detail par mode dans rapport-<mode>.md et .json).
 //
+// REGLE (10 dec. 2026) : cet outil ne touche JAMAIS a l'admin reel (vraies
+// donnees clients), meme en local, meme en lecture : aucune connexion,
+// aucune session, aucune page /admin du site. Il controle le site public
+// et les ecrans de l'admin rendus hors ligne avec des donnees fictives.
+// Toute requete vers /admin ou /api/admin est bloquee. Garde-fou :
+// scripts/test-regle-admin.mts.
+//
 // A lancer par Julien (le bac a sable de Claude ne peut pas demarrer
 // Chrome), depuis ~/Projects-Claude/mapa-property-nextjs :
 //
 //   Site public (site local lance par « pnpm dev -p 3100 » ; sinon
 //   CONTROLE_BASE=http://localhost:3000 pour le port par defaut de pnpm dev) :
 //     node scripts/controle-visuel/controler.mjs public
-//   Back-office reel (pnpm dev lance) :
-//     node scripts/controle-visuel/controler.mjs connexion   (une fois :
-//       une fenetre s'ouvre, se connecter normalement, attendre le tableau
-//       de bord ; la session reste dans le dossier temporaire du Mac)
-//     node scripts/controle-visuel/controler.mjs admin
 //   Ecrans de l'admin rendus hors ligne avec des donnees fictives :
 //     node --import tsx scripts/captures-2b/construire.tsx
 //     node scripts/controle-visuel/controler.mjs html docs/chantier2b/captures/html
-//   Tout (public + admin) :
+//   Tout (site public + ecrans hors ligne, rien d'autre) :
 //     node scripts/controle-visuel/controler.mjs tout
 //
 // Options (variables d'environnement) :
@@ -26,13 +28,12 @@
 //   CONTROLE_BIENS=4                      fiches biens controlees par langue
 //   CONTROLE_VILLES=4                     pages villes controlees par langue
 //   CONTROLE_LARGEURS=1440,390            limiter les largeurs
-//   CONTROLE_FILTRE=ventes                ne garder que les adresses qui contiennent ce texte
+//   CONTROLE_FILTRE=biens                 ne garder que les adresses qui contiennent ce texte
 //   CONTROLE_CAPTURES=1                   capture PNG de chaque page avec probleme
 //
 // Aucun site externe n'est contacte : toute requete hors du site local
 // (ou hors fichier local en mode html) est bloquee.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
@@ -40,35 +41,34 @@ import { detecterProblemes } from "./regles.mjs";
 
 const RACINE = process.cwd();
 const BASE = (process.env.CONTROLE_BASE ?? "http://localhost:3100").replace(/\/$/, "");
-const SESSION = path.join(os.tmpdir(), "mapa-controle-visuel-session.json");
 const SORTIE = path.join(RACINE, "docs/confort-visuel");
 const LARGEURS = (process.env.CONTROLE_LARGEURS ?? "1440,1280,1024,768,390").split(",").map(Number);
 const FILTRE = process.env.CONTROLE_FILTRE ?? "";
 const N_BIENS = Number(process.env.CONTROLE_BIENS ?? 4);
 const N_VILLES = Number(process.env.CONTROLE_VILLES ?? 4);
+const MODES = ["public", "html", "tout"];
 const mode = process.argv[2] ?? "public";
+if (!MODES.includes(mode)) {
+  console.error(`Mode inconnu : ${mode}. Modes : ${MODES.join(", ")}.`);
+  process.exit(2);
+}
 
-// Pages fixes du back-office (sans parametre). Les pages de detail sont
-// trouvees en suivant le premier lien de chaque liste.
-const ADMIN = [
-  "/admin", "/admin/activite", "/admin/affaires", "/admin/affaires/nouvelle", "/admin/analytics", "/admin/arcova", "/admin/blog", "/admin/blog/new",
-  "/admin/conformite", "/admin/conformite/alertes", "/admin/conformite/alertes/nouvelle", "/admin/conformite/dossiers", "/admin/conformite/journal", "/admin/conformite/reglages",
-  "/admin/connexions", "/admin/contacts", "/admin/contacts/doublons", "/admin/contacts/nouveau", "/admin/contacts/reprise", "/admin/contenu", "/admin/controle-google",
-  "/admin/couleurs", "/admin/documents", "/admin/elena-questions", "/admin/estimations", "/admin/estimations/new", "/admin/faq", "/admin/faq/new", "/admin/journal",
-  "/admin/journal-securite", "/admin/leads", "/admin/liste-attente", "/admin/mandats", "/admin/offmarket", "/admin/offmarket/new", "/admin/offmarket/requests",
-  "/admin/pages-villes", "/admin/performance", "/admin/properties", "/admin/properties/new", "/admin/recherches", "/admin/recherches/new", "/admin/remuneration",
-  "/admin/remuneration/reglages", "/admin/reviews", "/admin/reviews/new", "/admin/sante", "/admin/securite", "/admin/settings", "/admin/settings/modeles",
-  "/admin/trafic", "/admin/ventes-realisees", "/admin/visiteurs",
-];
-const ADMIN_LISTES_AVEC_DETAIL = ["/admin/properties", "/admin/leads", "/admin/ventes-realisees", "/admin/mandats", "/admin/estimations", "/admin/offmarket", "/admin/contacts", "/admin/affaires", "/admin/conformite/dossiers", "/admin/reviews", "/admin/blog", "/admin/recherches"];
+// Partie admin du site : jamais ouverte (regle du 10 dec. 2026).
+const estAdmin = (u) => {
+  try {
+    return /^\/(api\/)?admin(\/|$)/.test(new URL(u).pathname);
+  } catch {
+    return false;
+  }
+};
 
 async function pagesPubliques(page) {
   const reponse = await page.goto(`${BASE}/sitemap.xml`);
   const xml = (await reponse?.text()) ?? "";
   const toutes = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
   // Le plan du site local peut etre vide (adresse beta) : pages de base en plus.
-  const base = ["/fr", "/en", "/de", "/fr/biens", "/fr/off-market", "/fr/services", "/fr/services/estimer", "/fr/services/capacite-emprunt", "/fr/contact", "/fr/agence-immobiliere-luxembourg", "/fr/qui-sommes-nous", "/fr/blog", "/fr/faq", "/fr/mandats", "/fr/legal/mentions-legales"];
-  const uniques = [...new Set([...base, ...toutes])];
+  const base = ["/fr", "/en", "/de", "/fr/biens", "/en/biens", "/de/biens", "/fr/off-market", "/fr/services", "/fr/services/estimer", "/fr/services/capacite-emprunt", "/fr/contact", "/en/contact", "/de/contact", "/fr/agence-immobiliere-luxembourg", "/fr/qui-sommes-nous", "/fr/blog", "/fr/faq", "/fr/mandats/recherche", "/fr/legal/mentions-legales"];
+  const uniques = [...new Set([...base, ...toutes])].filter((p) => !estAdmin(`${BASE}${p}`));
   const estBien = (p) => /^\/(fr|en|de)\/biens\/[^/]+$/.test(p);
   const estVille = (p) => /^\/(fr|en|de)\/villes\/[^/]+$/.test(p);
   const parLangue = (liste, n) => ["fr", "en", "de"].flatMap((l) => liste.filter((p) => p.startsWith(`/${l}/`) || p === `/${l}`).slice(0, n));
@@ -76,45 +76,20 @@ async function pagesPubliques(page) {
   return [...new Set([...fixes, ...parLangue(uniques.filter(estBien), N_BIENS), ...parLangue(uniques.filter(estVille), N_VILLES)])];
 }
 
-async function pagesAdmin(page) {
-  const details = [];
-  for (const liste of ADMIN_LISTES_AVEC_DETAIL) {
-    try {
-      await page.goto(`${BASE}${liste}`, { waitUntil: "domcontentloaded" });
-      const lien = await page.evaluate((prefixe) => {
-        const re = new RegExp(`^${prefixe}/[^/?#]+$`);
-        const a = Array.from(document.querySelectorAll("main a[href]")).map((x) => new URL(x.href).pathname).find((h) => re.test(h) && !/\/(new|nouvelle|nouveau|doublons|reprise|requests|reglages|journal|alertes)$/.test(h));
-        return a ?? null;
-      }, liste);
-      if (lien) details.push(lien);
-    } catch {
-      // liste vide ou erreur : rien a suivre
-    }
-  }
-  return [...ADMIN, ...details];
-}
-
-async function controler(navigateur, cibles, avecSession) {
+async function controler(navigateur, cibles) {
   const resultats = [];
   for (const largeur of LARGEURS) {
-    const ctx = await navigateur.newContext({ viewport: { width: largeur, height: 900 }, ...(avecSession ? { storageState: SESSION } : {}) });
+    const ctx = await navigateur.newContext({ viewport: { width: largeur, height: 900 } });
     const page = await ctx.newPage();
     await page.route("**/*", (r) => {
       const u = r.request().url();
+      if (estAdmin(u)) return r.abort();
       return u.startsWith(BASE) || u.startsWith("file:") || u.startsWith("data:") || u.startsWith("blob:") ? r.continue() : r.abort();
     });
     for (const cible of cibles) {
       const url = cible.startsWith("file:") ? cible : `${BASE}${cible}`;
       try {
         const rep = await page.goto(url, { waitUntil: "networkidle", timeout: 60000 });
-        // Session expiree : l'admin renvoie vers la connexion, qui ne doit
-        // pas compter comme une page sans probleme.
-        const arrivee = new URL(page.url());
-        if (avecSession && /^\/admin\/(login|mfa)/.test(arrivee.pathname) && !/^\/admin\/(login|mfa)/.test(cible)) {
-          resultats.push({ cible, largeur, erreur: "renvoye vers la connexion (session expiree : relancer le mode connexion)", problemes: [] });
-          process.stdout.write("x");
-          continue;
-        }
         if (rep && rep.status() >= 400) {
           resultats.push({ cible, largeur, erreur: `HTTP ${rep.status()}`, problemes: [] });
           continue;
@@ -173,74 +148,46 @@ function rapport(resultats, titre) {
 
 async function main() {
   mkdirSync(SORTIE, { recursive: true });
-  if (mode === "connexion") {
-    const nav = await chromium.launch({ headless: false });
-    const ctx = await nav.newContext();
-    const page = await ctx.newPage();
-    await page.goto(`${BASE}/admin/login`);
-    await page.waitForURL((u) => u.pathname === "/admin", { timeout: 10 * 60 * 1000 });
-    await ctx.storageState({ path: SESSION });
-    await nav.close();
-    console.log("Session gardee. Lancer : node scripts/controle-visuel/controler.mjs admin");
-    return;
-  }
   const navigateur = await chromium.launch({ headless: true });
   const morceaux = [];
   const bruts = [];
   let total = 0;
   let nonControlees = 0;
+  const ajouter = (res, titre) => {
+    bruts.push(...res);
+    const r = rapport(res, titre);
+    morceaux.push(r.texte);
+    total += r.total;
+    nonControlees += r.erreurs;
+  };
   try {
-    const page = await navigateur.newPage();
     if (mode === "public" || mode === "tout") {
+      const page = await navigateur.newPage();
       const cibles = (await pagesPubliques(page)).filter((c) => c.includes(FILTRE));
+      await page.close();
       console.log(`Site public : ${cibles.length} pages`);
-      const res = await controler(navigateur, cibles, false);
-      bruts.push(...res);
-      const r = rapport(res, "site public");
-      morceaux.push(r.texte);
-      total += r.total;
-      nonControlees += r.erreurs;
+      ajouter(await controler(navigateur, cibles), "site public");
     }
-    const sansSession = !existsSync(SESSION);
-    if (mode === "admin" && sansSession) throw new Error("Pas de session admin : lancer d'abord le mode connexion.");
-    if (mode === "tout" && sansSession) console.log("Pas de session admin : back-office controle sur les ecrans hors ligne (donnees fictives).");
-    if (mode === "admin" || (mode === "tout" && !sansSession)) {
-      const ctx = await navigateur.newContext({ storageState: SESSION });
-      const cibles = (await pagesAdmin(await ctx.newPage())).filter((c) => c.includes(FILTRE));
-      await ctx.close();
-      console.log(`Back-office : ${cibles.length} pages`);
-      const res = await controler(navigateur, cibles, true);
-      bruts.push(...res);
-      const r = rapport(res, "back-office (vraies donnees)");
-      morceaux.push(r.texte);
-      total += r.total;
-      nonControlees += r.erreurs;
-    }
-    if (mode === "html" || (mode === "tout" && !existsSync(SESSION))) {
+    if (mode === "html" || mode === "tout") {
       const dossier = path.resolve(process.argv[3] ?? "docs/chantier2b/captures/html");
       const cibles = readdirSync(dossier).filter((f) => f.endsWith(".html") && f.includes(FILTRE)).sort().map((f) => pathToFileURL(path.join(dossier, f)).href);
-      console.log(`Ecrans hors ligne : ${cibles.length}`);
-      const res = await controler(navigateur, cibles, false);
-      bruts.push(...res);
-      const r = rapport(res, `ecrans hors ligne (${path.relative(RACINE, dossier)})`);
-      morceaux.push(r.texte);
-      total += r.total;
-      nonControlees += r.erreurs;
+      console.log(`Ecrans hors ligne (donnees fictives) : ${cibles.length}`);
+      ajouter(await controler(navigateur, cibles), `ecrans hors ligne, donnees fictives (${path.relative(RACINE, dossier)})`);
     }
   } finally {
     await navigateur.close();
   }
-  // Un fichier par mode (rapport-public.md, rapport-admin.md,
-  // rapport-hors-ligne.md, rapport-tout.md), puis un seul rapport.md qui
-  // reunit les derniers resultats de chaque mode.
+  // Un fichier par mode (rapport-public.md, rapport-hors-ligne.md,
+  // rapport-tout.md), puis un seul rapport.md qui reunit les derniers
+  // resultats de chaque mode.
   const nom = `rapport-${mode === "html" ? "hors-ligne" : mode}.md`;
   writeFileSync(path.join(SORTIE, nom), morceaux.join("\n\n---\n\n") + "\n");
   writeFileSync(path.join(SORTIE, nom.replace(/\.md$/, ".json")), JSON.stringify(bruts, null, 2) + "\n");
-  const parties = (mode === "tout" ? ["rapport-tout.md"] : ["rapport-public.md", "rapport-admin.md", "rapport-hors-ligne.md"]).filter((f) => existsSync(path.join(SORTIE, f)));
+  const parties = (mode === "tout" ? ["rapport-tout.md"] : ["rapport-public.md", "rapport-hors-ligne.md"]).filter((f) => existsSync(path.join(SORTIE, f)));
   const entete = `# Controle visuel : rapport\n\nReunit : ${parties.join(", ")}. Detail et JSON dans les fichiers du meme nom.\n\n---\n\n`;
   writeFileSync(path.join(SORTIE, "rapport.md"), entete + parties.map((f) => readFileSync(path.join(SORTIE, f), "utf8")).join("\n\n---\n\n"));
   console.log(`${total} probleme(s), ${nonControlees} page(s) non controlee(s). Rapport : docs/confort-visuel/rapport.md (et ${nom})`);
-  // Une page non controlee (erreur, session expiree) empeche aussi de conclure a zero.
+  // Une page non controlee (erreur, 404) empeche aussi de conclure a zero.
   if (total || nonControlees) process.exitCode = 1;
 }
 
