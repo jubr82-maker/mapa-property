@@ -21,10 +21,12 @@ import { decryptField, encryptField, fieldKey, FieldCryptoError, isEncryptedFiel
 
 /** Champs chiffres, par table. Toute autre colonne reste en clair (codes, dates techniques, references). */
 export const CHAMPS_CHIFFRES = {
-  crm_contacts: ["nom", "prenom", "telephone", "email", "adresse", "date_naissance", "lieu_naissance", "nationalite"],
+  crm_contacts: ["nom", "prenom", "telephone", "email", "adresse", "date_naissance", "lieu_naissance", "nationalite", "prochaine_action"],
   kyc_dossiers: ["piece_numero", "piece_expiration", "ppe_reponse_detail"],
   kyc_alertes: ["faits", "operation_montant", "analyse", "motifs", "instructions_crf", "suite"],
   crm_affaires: ["notaire"],
+  // Chantier 2B (SQL 50) : texte des echanges d'un contact.
+  crm_historique: ["texte"],
 } as const;
 
 export type TableChiffree = keyof typeof CHAMPS_CHIFFRES;

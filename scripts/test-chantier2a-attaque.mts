@@ -8,7 +8,7 @@
 // Lancement : node --import tsx scripts/test-chantier2a-attaque.mts
 import { strict as assert } from "node:assert";
 import { randomBytes } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { claudeRequestBody } from "../lib/claude/client";
@@ -31,7 +31,7 @@ const test = async (name: string, fn: () => Promise<void> | void) => {
 process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 
 const walk = (dir: string): string[] =>
-  readdirSync(dir).flatMap((e) => {
+  !existsSync(dir) ? [] : readdirSync(dir).flatMap((e) => {
     const p = join(dir, e);
     return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx)$/.test(e) ? [p] : [];
   });
@@ -45,7 +45,12 @@ await test("aucune page publique, route publique ou composant ne touche les tabl
 });
 
 await test("chaque action serveur et route de la conformite verifie l'admin (ou le secret du cron) en premier", () => {
-  const entrees = [...walk("app/admin/conformite"), ...walk("app/api/admin/conformite"), "app/api/cron/sanctions/route.ts"];
+  // Chantier 2B : les pages (page.tsx) et composants d'ecran sont gardes par
+  // le gabarit de l'admin ; on verifie ici les actions serveur ("use server")
+  // et les routes, partout dans l'admin du CRM et de la conformite.
+  const entrees = [...walk("app/admin/conformite"), ...walk("app/api/admin/conformite"), ...walk("app/admin/contacts"), ...walk("app/admin/affaires"), "app/api/cron/sanctions/route.ts"].filter(
+    (f) => f.endsWith("route.ts") || /^\s*["']use server["']/m.test(lire(f).split("\n").slice(0, 3).join("\n")),
+  );
   assert.ok(entrees.length >= 3);
   for (const f of entrees) {
     const src = lire(f);

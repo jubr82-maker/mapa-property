@@ -31,6 +31,14 @@
 //   arcova           arcova_waitlist : seen_at vide
 // Colonnes reviewed_at et seen_at : SQL 48 ; avant lui, pas de pastille.
 //
+// Chantier 2B (dec. 2026, SQL 49 et 50) :
+//   contacts         crm_contacts : prochaine action dont la date est passee
+//                    (fiches fusionnees exclues)
+//   kyc_files        kyc_dossiers : decision pas encore prise
+//   internal_alerts  kyc_alertes : statut « ouverte » (pastille montree au
+//                    responsable et au suppleant seulement, voir
+//                    sansAlertesPour)
+//
 // Sans notion fiable en base : pas de pastille (Sante, Tableau de bord ;
 // detail au bilan de l'etape 1C).
 // Table ou colonne absente, ou erreur : 0, aucun message a l'ecran.
@@ -57,7 +65,18 @@ export const PENDING_KEYS = [
   "google_control",
   "connections",
   "security_journal",
+  "contacts",
+  "kyc_files",
+  "internal_alerts",
 ] as const;
+
+/** Pastille des alertes internes retiree pour qui n'est ni responsable ni suppleant. */
+export function sansAlertesPour(counts: PendingCounts, responsable: boolean): PendingCounts {
+  if (responsable) return counts;
+  const { internal_alerts: _retire, ...reste } = counts;
+  void _retire;
+  return reste;
+}
 
 type Count = { count: number | null; error: { code?: string } | null };
 
@@ -115,7 +134,7 @@ export async function propertiesToComplete(svc: SupabaseClient): Promise<number>
 
 export async function loadPendingCounts(svc: SupabaseClient = supabaseService()): Promise<PendingCounts> {
   const head = (table: string) => svc.from(table).select("*", { count: "exact", head: true });
-  const [properties, leads, estimations, offmarket, mandats, waitlist, arcova, reviews, elena, google, connections, journal] = await Promise.all([
+  const [properties, leads, estimations, offmarket, mandats, waitlist, arcova, reviews, elena, google, connections, journal, contacts, kyc, alertes] = await Promise.all([
     safe("properties", () => propertiesToComplete(svc)),
     safe("leads", async () => settle("leads", await head("leads").or(NEW_OR_EMPTY))),
     safe("estimations", async () => settle("estimation_requests", await head("estimation_requests").eq("status", "new"))),
@@ -128,6 +147,9 @@ export async function loadPendingCounts(svc: SupabaseClient = supabaseService())
     safe("google", () => googleToFix(svc)),
     safe("connections", async () => (await loadConnectionAlerts()).length),
     safe("journal", async () => settle("admin_alerts", await head("admin_alerts").like("key", "consultation:%").is("acknowledged_at", null))),
+    safe("contacts", async () => settle("crm_contacts", await head("crm_contacts").lt("prochaine_action_le", new Date().toISOString()).is("fusionne_dans", null))),
+    safe("kyc_dossiers", async () => settle("kyc_dossiers", await head("kyc_dossiers").is("decision", null))),
+    safe("internal_alerts", async () => settle("kyc_alertes", await head("kyc_alertes").eq("statut", "ouverte"))),
   ]);
   return {
     properties,
@@ -142,5 +164,8 @@ export async function loadPendingCounts(svc: SupabaseClient = supabaseService())
     google_control: google,
     connections,
     security_journal: journal,
+    contacts,
+    kyc_files: kyc,
+    internal_alerts: alertes,
   };
 }

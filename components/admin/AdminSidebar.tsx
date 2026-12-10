@@ -23,6 +23,7 @@ import { isNavItemActive, type AdminNavGroup, type AdminNavItem } from "@/compon
 import { moveGroup, moveItem, moveItemTo, setGroupItems } from "@/lib/admin/nav-order";
 import { useAdminNav } from "@/components/admin/AdminNavProvider";
 import { NavBadge } from "@/components/admin/NavBadge";
+import { FondSelector } from "@/components/admin/FondSelector";
 
 const HANDLE =
   "inline-flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded text-ink/40 opacity-0 transition-opacity hover:text-ink group-hover:opacity-100 active:cursor-grabbing";
@@ -192,7 +193,7 @@ export function AdminSidebar() {
   const t = useTranslations("admin_nav");
   const { groups, setGroups } = useAdminNav();
   return (
-    <aside className="flex min-h-dvh flex-col border-r border-ink/10 bg-bg py-6">
+    <aside data-admin-sidebar className="flex min-h-dvh flex-col py-6">
       <div className="px-6 pb-6">
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold">{t("brand")}</p>
         <p className="font-display text-2xl font-bold text-ink">{t("console")}</p>
@@ -204,6 +205,7 @@ export function AdminSidebar() {
           ))}
         </Reorder.Group>
         <ArrangeControls className="mt-6 px-3" />
+        <FondSelector />
       </nav>
       <div className="px-6 pt-4 text-[10px] font-mono uppercase tracking-[0.3em] text-ink/50">
         {t("version", { year: new Date().getFullYear() })}

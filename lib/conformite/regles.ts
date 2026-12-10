@@ -129,9 +129,6 @@ export type AffaireEtat = { reference: string; type_affaire: TypeAffaire; prix: 
 
 const jours = (a: Date, b: Date) => Math.floor((a.getTime() - b.getTime()) / 86_400_000);
 
-function qui(p: PartieEtat): string {
-  return `${p.contact_reference} (${libelle(ROLES, p.role).toLowerCase()})`;
-}
 
 export type RappelFiltrage = { contact_reference: string; dossier_reference: string; source: SourceFiltrage; fait_le: string; jours: number };
 
@@ -165,79 +162,152 @@ export function filtragesARefaire(parties: PartieEtat[], dateActe: Date = new Da
 }
 
 /**
- * Raisons qui empechent de signer, en francais simple. Liste vide : la
- * signature est possible. `alerteOuverte` n'est fourni que pour le
- * responsable ou le suppleant : le texte ne dit jamais ce qu'est l'alerte.
+ * Raison de blocage structuree (chantier 2B) : une cle et des valeurs
+ * (references, codes de liste, nombres), jamais un nom. Les ecrans la
+ * traduisent avec next-intl (namespace admin_raisons, cle = `cle`) ;
+ * raisonsBlocage() en donne le texte francais d'origine.
  */
-export function raisonsBlocage(input: {
+export type RaisonBlocage =
+  | { cle: "vente_pas_de_bail"; affaire: string }
+  | { cle: "location_pas_de_compromis"; affaire: string }
+  | { cle: "role_absent"; role: Role; affaire: string }
+  | { cle: "dossier_non_ouvert"; contact: string; role: Role }
+  | { cle: "dossier_non_valide"; dossier: string; contact: string; role: Role }
+  | { cle: "dossier_suspendu"; dossier: string; contact: string; role: Role }
+  | { cle: "dossier_refuse"; dossier: string; contact: string; role: Role }
+  | { cle: "accord_gerant_risque"; contact: string; role: Role }
+  | { cle: "piece_identite_expiree"; contact: string; role: Role }
+  | { cle: "piece_manquante"; contact: string; role: Role; piece: TypePiece }
+  | { cle: "filtrage_absent"; contact: string; role: Role; source: SourceFiltrage }
+  | { cle: "filtrage_confirme"; contact: string; role: Role; source: SourceFiltrage }
+  | { cle: "filtrage_a_examiner"; contact: string; role: Role; source: SourceFiltrage }
+  | { cle: "ppe_absent"; contact: string; role: Role }
+  | { cle: "accord_gerant_ppe"; contact: string; role: Role }
+  | { cle: "filtrage_a_refaire"; contact: string; source: SourceFiltrage; jours: number }
+  | { cle: "controle_interne" };
+
+/** Texte francais d'une raison (formulation d'origine du chantier 2A). */
+export function texteRaison(r: RaisonBlocage): string {
+  const qui = "role" in r && "contact" in r ? `${r.contact} (${libelle(ROLES, r.role).toLowerCase()})` : "";
+  switch (r.cle) {
+    case "vente_pas_de_bail":
+      return `L'affaire ${r.affaire} est une vente : pas de bail.`;
+    case "location_pas_de_compromis":
+      return `L'affaire ${r.affaire} est une location : il faut un bail, pas un compromis.`;
+    case "role_absent":
+      return `Aucun ${libelle(ROLES, r.role).toLowerCase()} n'est enregistré dans l'affaire ${r.affaire}.`;
+    case "dossier_non_ouvert":
+      return `Le dossier de conformité de ${qui} n'est pas ouvert.`;
+    case "dossier_non_valide":
+      return `Le dossier ${r.dossier} de ${qui} n'est pas encore validé.`;
+    case "dossier_suspendu":
+      return `Le dossier ${r.dossier} de ${qui} est suspendu.`;
+    case "dossier_refuse":
+      return `Le dossier ${r.dossier} de ${qui} est refusé : l'opération ne peut pas se faire.`;
+    case "accord_gerant_risque":
+      return `Risque élevé pour ${qui} : l'accord écrit du gérant manque.`;
+    case "piece_identite_expiree":
+      return `La pièce d'identité de ${qui} sera expirée à la date de signature.`;
+    case "piece_manquante":
+      return `Pièce manquante pour ${qui} : ${libelle(TYPES_PIECE, r.piece).toLowerCase()}.`;
+    case "filtrage_absent":
+      return `Filtrage « ${libelle(SOURCES_FILTRAGE, r.source)} » pas encore fait pour ${qui}.`;
+    case "filtrage_confirme":
+      return `Correspondance confirmée sur la liste « ${libelle(SOURCES_FILTRAGE, r.source)} » pour ${qui} : ne rien exécuter, prévenir le responsable du contrôle.`;
+    case "filtrage_a_examiner":
+      return `Correspondance à examiner sur la liste « ${libelle(SOURCES_FILTRAGE, r.source)} » pour ${qui}.`;
+    case "ppe_absent":
+      return `Contrôle « personne politiquement exposée » pas encore fait pour ${qui}.`;
+    case "accord_gerant_ppe":
+      return `Personne politiquement exposée pour ${qui} : l'accord écrit du gérant manque.`;
+    case "filtrage_a_refaire":
+      return `Le filtrage « ${libelle(SOURCES_FILTRAGE, r.source)} » de ${r.contact} date de ${r.jours} jours : à refaire avant la signature.`;
+    case "controle_interne":
+      return "Un contrôle interne est en cours : voir le responsable du contrôle avant toute signature.";
+  }
+}
+
+/**
+ * Raisons qui empechent de signer, structurees. Liste vide : la signature
+ * est possible. `alerteOuverte` n'est fourni que pour le responsable ou le
+ * suppleant : la raison ne dit jamais ce qu'est l'alerte.
+ */
+export function raisonsBlocageDetail(input: {
   affaire: AffaireEtat;
   parties: PartieEtat[];
   signature: Signature;
   maintenant?: Date;
   dateSignature?: Date;
   alerteOuverte?: boolean;
-}): string[] {
+}): RaisonBlocage[] {
   const { affaire, parties, signature } = input;
   const maintenant = input.maintenant ?? new Date();
   const dateSignature = input.dateSignature ?? maintenant;
-  const raisons: string[] = [];
+  const raisons: RaisonBlocage[] = [];
   const soumis = rolesSoumis(affaire.type_affaire, affaire.prix);
 
-  if (signature === "bail" && affaire.type_affaire === "vente") raisons.push(`L'affaire ${affaire.reference} est une vente : pas de bail.`);
-  if (signature === "compromis" && affaire.type_affaire !== "vente") raisons.push(`L'affaire ${affaire.reference} est une location : il faut un bail, pas un compromis.`);
+  if (signature === "bail" && affaire.type_affaire === "vente") raisons.push({ cle: "vente_pas_de_bail", affaire: affaire.reference });
+  if (signature === "compromis" && affaire.type_affaire !== "vente") raisons.push({ cle: "location_pas_de_compromis", affaire: affaire.reference });
 
   for (const r of rolesObligatoires(affaire.type_affaire, affaire.prix)) {
-    if (!parties.some((p) => p.role === r)) raisons.push(`Aucun ${libelle(ROLES, r).toLowerCase()} n'est enregistré dans l'affaire ${affaire.reference}.`);
+    if (!parties.some((p) => p.role === r)) raisons.push({ cle: "role_absent", role: r, affaire: affaire.reference });
   }
 
   for (const p of parties.filter((x) => soumis.includes(x.role))) {
+    const qui = { contact: p.contact_reference, role: p.role };
     const d = p.dossier;
     if (!d) {
-      raisons.push(`Le dossier de conformité de ${qui(p)} n'est pas ouvert.`);
+      raisons.push({ cle: "dossier_non_ouvert", ...qui });
       continue;
     }
     if (!d.decision || !d.valide_le) {
-      raisons.push(`Le dossier ${d.reference} de ${qui(p)} n'est pas encore validé.`);
+      raisons.push({ cle: "dossier_non_valide", dossier: d.reference, ...qui });
     } else if (d.decision === "suspendre") {
-      raisons.push(`Le dossier ${d.reference} de ${qui(p)} est suspendu.`);
+      raisons.push({ cle: "dossier_suspendu", dossier: d.reference, ...qui });
     } else if (d.decision === "refuser") {
-      raisons.push(`Le dossier ${d.reference} de ${qui(p)} est refusé : l'opération ne peut pas se faire.`);
+      raisons.push({ cle: "dossier_refuse", dossier: d.reference, ...qui });
     }
-    if (d.niveau_risque === "eleve" && !d.vr_accord_gerant) {
-      raisons.push(`Risque élevé pour ${qui(p)} : l'accord écrit du gérant manque.`);
-    }
-    if (d.piece_expiration && d.piece_expiration.slice(0, 10) < dateSignature.toISOString().slice(0, 10)) {
-      raisons.push(`La pièce d'identité de ${qui(p)} sera expirée à la date de signature.`);
-    }
+    if (d.niveau_risque === "eleve" && !d.vr_accord_gerant) raisons.push({ cle: "accord_gerant_risque", ...qui });
+    if (d.piece_expiration && d.piece_expiration.slice(0, 10) < dateSignature.toISOString().slice(0, 10)) raisons.push({ cle: "piece_identite_expiree", ...qui });
     for (const pc of p.pieces) {
-      if (pc.statut === "manque" && pc.bloquante) raisons.push(`Pièce manquante pour ${qui(p)} : ${libelle(TYPES_PIECE, pc.type_piece).toLowerCase()}.`);
+      if (pc.statut === "manque" && pc.bloquante) raisons.push({ cle: "piece_manquante", ...qui, piece: pc.type_piece });
     }
     const d2 = derniers(p.filtrages);
     for (const s of SOURCES_SANCTIONS) {
       const f = d2.get(s);
-      if (!f) {
-        raisons.push(`Filtrage « ${libelle(SOURCES_FILTRAGE, s)} » pas encore fait pour ${qui(p)}.`);
-      } else if (f.resultat === "confirmee") {
-        raisons.push(`Correspondance confirmée sur la liste « ${libelle(SOURCES_FILTRAGE, s)} » pour ${qui(p)} : ne rien exécuter, prévenir le responsable du contrôle.`);
-      } else if (f.resultat === "a_examiner") {
-        raisons.push(`Correspondance à examiner sur la liste « ${libelle(SOURCES_FILTRAGE, s)} » pour ${qui(p)}.`);
-      }
+      if (!f) raisons.push({ cle: "filtrage_absent", ...qui, source: s });
+      else if (f.resultat === "confirmee") raisons.push({ cle: "filtrage_confirme", ...qui, source: s });
+      else if (f.resultat === "a_examiner") raisons.push({ cle: "filtrage_a_examiner", ...qui, source: s });
     }
     const ppe = d2.get("ppe");
-    if (!d.ppe_controle_fait && !ppe) raisons.push(`Contrôle « personne politiquement exposée » pas encore fait pour ${qui(p)}.`);
-    if (ppe && ppe.resultat !== "aucune_correspondance" && !d.vr_accord_gerant) {
-      raisons.push(`Personne politiquement exposée pour ${qui(p)} : l'accord écrit du gérant manque.`);
-    }
+    if (!d.ppe_controle_fait && !ppe) raisons.push({ cle: "ppe_absent", ...qui });
+    if (ppe && ppe.resultat !== "aucune_correspondance" && !d.vr_accord_gerant) raisons.push({ cle: "accord_gerant_ppe", ...qui });
   }
 
   if (signature === "acte" || signature === "bail") {
     for (const r of filtragesARefaire(parties.filter((x) => soumis.includes(x.role)), dateSignature)) {
-      raisons.push(`Le filtrage « ${libelle(SOURCES_FILTRAGE, r.source)} » de ${r.contact_reference} date de ${r.jours} jours : à refaire avant la signature.`);
+      raisons.push({ cle: "filtrage_a_refaire", contact: r.contact_reference, source: r.source, jours: r.jours });
     }
   }
 
-  if (input.alerteOuverte) raisons.push("Un contrôle interne est en cours : voir le responsable du contrôle avant toute signature.");
-  return [...new Set(raisons)];
+  if (input.alerteOuverte) raisons.push({ cle: "controle_interne" });
+  // Sans doublon (meme raison deux fois).
+  const vus = new Set<string>();
+  return raisons.filter((r) => {
+    const k = JSON.stringify(r);
+    if (vus.has(k)) return false;
+    vus.add(k);
+    return true;
+  });
+}
+
+/**
+ * Raisons qui empechent de signer, en francais simple. Liste vide : la
+ * signature est possible. `alerteOuverte` n'est fourni que pour le
+ * responsable ou le suppleant : le texte ne dit jamais ce qu'est l'alerte.
+ */
+export function raisonsBlocage(input: Parameters<typeof raisonsBlocageDetail>[0]): string[] {
+  return [...new Set(raisonsBlocageDetail(input).map(texteRaison))];
 }
 
 /** Signature possible ? */

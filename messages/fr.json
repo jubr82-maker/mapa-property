@@ -3698,7 +3698,21 @@
     "arrange_item_up": "Monter {name}",
     "arrange_item_down": "Descendre {name}",
     "arrange_group_up": "Monter le groupe {name}",
-    "arrange_group_down": "Descendre le groupe {name}"
+    "arrange_group_down": "Descendre le groupe {name}",
+    "group_conformite": "Conformité",
+    "contacts": "Contacts",
+    "affaires": "Affaires",
+    "kyc_files": "Dossiers KYC",
+    "compliance_space": "Espace conformité",
+    "internal_alerts": "Alertes internes",
+    "fond_title": "Fond de l'écran",
+    "fond_gris": "Gris très clair",
+    "fond_blanc": "Blanc",
+    "fond_perle": "Gris perle",
+    "fond_brume": "Bleu brume",
+    "fond_sauge": "Vert sauge",
+    "fond_rose": "Rosé poudré",
+    "fond_choose": "Choisir le fond {name}"
   },
   "admin_alerts": {
     "login_burst_subject": "Alerte : échecs de connexion répétés à l'admin",

@@ -346,6 +346,9 @@ export const OBJETS_JOURNAL = liste([
   { code: "contact", libelle: "Contact" },
   { code: "export_registres", libelle: "Export des registres" },
   { code: "envoi_documents", libelle: "Envoi des documents client" },
+  // Chantier 2B (SQL 50)
+  { code: "affaire", libelle: "Affaire" },
+  { code: "registre", libelle: "Registre" },
 ]);
 export type ObjetJournal = (typeof OBJETS_JOURNAL)[number]["code"];
 
@@ -355,6 +358,11 @@ export const ACTIONS_JOURNAL = liste([
   { code: "export", libelle: "Export" },
   { code: "envoi", libelle: "Envoi" },
   { code: "refus", libelle: "Accès refusé" },
+  // Chantier 2B (SQL 50)
+  { code: "creation", libelle: "Création" },
+  { code: "modification", libelle: "Modification" },
+  { code: "fusion", libelle: "Fusion" },
+  { code: "reprise", libelle: "Reprise des demandes" },
 ]);
 export type ActionJournal = (typeof ACTIONS_JOURNAL)[number]["code"];
 
@@ -378,8 +386,92 @@ export const FINANCEMENTS = liste([
 ]);
 export type Financement = (typeof FINANCEMENTS)[number]["code"];
 
+// ---------------------------------------------------------------------------
+// Chantier 2B (dec. 2026, SQL 50) : ecrans du CRM
+// ---------------------------------------------------------------------------
+
+/** Fond de l'ecran de l'admin (un par administrateur). */
+export const FONDS_ECRAN = liste([
+  { code: "gris", libelle: "Gris très clair" },
+  { code: "blanc", libelle: "Blanc" },
+  { code: "perle", libelle: "Gris perle" },
+  { code: "brume", libelle: "Bleu brume" },
+  { code: "sauge", libelle: "Vert sauge" },
+  { code: "rose", libelle: "Rosé poudré" },
+]);
+export type FondEcran = (typeof FONDS_ECRAN)[number]["code"];
+
+/** Ce que cherche ou propose le contact (filtres de la liste des contacts). */
+export const ROLES_CONTACT = liste([
+  { code: "acheteur", libelle: "Acheteur" },
+  { code: "vendeur", libelle: "Vendeur" },
+  { code: "locataire", libelle: "Locataire" },
+  { code: "bailleur", libelle: "Bailleur" },
+  { code: "investisseur", libelle: "Investisseur" },
+]);
+export type RoleContact = (typeof ROLES_CONTACT)[number]["code"];
+
+export const PROJETS = liste([
+  { code: "achat", libelle: "Achat" },
+  { code: "location", libelle: "Location" },
+]);
+export type Projet = (typeof PROJETS)[number]["code"];
+
+/** Types de bien recherches (colonne tableau, verifiee par le SQL 50). */
+export const TYPES_BIEN_RECHERCHE = liste([
+  { code: "maison", libelle: "Maison" },
+  { code: "appartement", libelle: "Appartement" },
+  { code: "terrain", libelle: "Terrain" },
+  { code: "bureau", libelle: "Bureau" },
+  { code: "commerce", libelle: "Commerce" },
+  { code: "immeuble", libelle: "Immeuble de rapport" },
+]);
+export type TypeBienRecherche = (typeof TYPES_BIEN_RECHERCHE)[number]["code"];
+
+export const OPTIONS_BIEN = liste([
+  { code: "jardin", libelle: "Jardin" },
+  { code: "terrasse", libelle: "Terrasse" },
+  { code: "balcon", libelle: "Balcon" },
+  { code: "garage", libelle: "Garage" },
+  { code: "parking", libelle: "Parking" },
+  { code: "ascenseur", libelle: "Ascenseur" },
+  { code: "cave", libelle: "Cave" },
+  { code: "piscine", libelle: "Piscine" },
+]);
+export type OptionBien = (typeof OPTIONS_BIEN)[number]["code"];
+
+export const TYPES_ECHANGE = liste([
+  { code: "appel", libelle: "Appel" },
+  { code: "email_envoye", libelle: "E-mail envoyé" },
+  { code: "email_recu", libelle: "E-mail reçu" },
+  { code: "visite", libelle: "Visite" },
+  { code: "rendez_vous", libelle: "Rendez-vous" },
+  { code: "demande", libelle: "Demande" },
+  { code: "note", libelle: "Note" },
+  { code: "action_faite", libelle: "Action faite" },
+  { code: "documents_envoyes", libelle: "Documents envoyés" },
+  { code: "fusion", libelle: "Fusion de fiches" },
+  { code: "reprise", libelle: "Reprise d'une demande" },
+]);
+export type TypeEchange = (typeof TYPES_ECHANGE)[number]["code"];
+
+/** Tables d'ou viennent les contacts repris (une demande, un contact). */
+export const ORIGINES_REPRISE = liste([
+  { code: "leads", libelle: "Demandes du site" },
+  { code: "estimations", libelle: "Demandes d'estimation" },
+  { code: "mandats", libelle: "Mandats" },
+]);
+export type OrigineReprise = (typeof ORIGINES_REPRISE)[number]["code"];
+
+/** Revue d'une correspondance « a examiner » sur une liste de sanctions. */
+export const REVUES_FILTRAGE = liste([
+  { code: "faux_positif", libelle: "Faux positif" },
+  { code: "confirme", libelle: "Correspondance confirmée" },
+]);
+export type RevueFiltrage = (typeof REVUES_FILTRAGE)[number]["code"];
+
 /**
- * Toutes les listes portees aussi par le SQL 49, avec le nom de leur domaine
+ * Toutes les listes portees aussi par le SQL 49 (et 50), avec le nom de leur domaine
  * SQL (CHECK) : le test compare les valeurs une a une.
  */
 export const LISTES_SQL: Record<string, readonly string[]> = {
@@ -415,4 +507,18 @@ export const LISTES_SQL: Record<string, readonly string[]> = {
   journal_objet: codes(OBJETS_JOURNAL),
   journal_action: codes(ACTIONS_JOURNAL),
   envoi_resultat: codes(RESULTATS_ENVOI),
+  // SQL 50 (chantier 2B)
+  admin_fond_ecran: codes(FONDS_ECRAN),
+  crm_role_contact: codes(ROLES_CONTACT),
+  crm_projet: codes(PROJETS),
+  crm_type_echange: codes(TYPES_ECHANGE),
+  crm_origine_reprise: codes(ORIGINES_REPRISE),
+  kyc_revue_filtrage: codes(REVUES_FILTRAGE),
+};
+
+/** Listes portees par une colonne tableau du SQL 50 (contrainte <@ ARRAY[...]). */
+export const LISTES_TABLEAUX_SQL: Record<string, readonly string[]> = {
+  crm_contacts_roles_liste: codes(ROLES_CONTACT),
+  crm_contacts_types_bien_liste: codes(TYPES_BIEN_RECHERCHE),
+  crm_contacts_options_liste: codes(OPTIONS_BIEN),
 };

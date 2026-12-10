@@ -11,7 +11,8 @@ import { usePathname } from "next/navigation";
 import type { AdminNavGroup } from "@/components/admin/admin-nav";
 import { applyNavOrder, defaultNavOrder, orderOf, type NavOrder } from "@/lib/admin/nav-order";
 import { pendingTotal, titleWithCount } from "@/lib/admin/pending-format";
-import { refreshPendingCountsAction, saveNavOrderAction } from "@/app/admin/nav-actions";
+import { refreshPendingCountsAction, saveFondAction, saveNavOrderAction } from "@/app/admin/nav-actions";
+import type { Fond } from "@/lib/admin/fonds";
 
 type NavState = {
   groups: AdminNavGroup[];
@@ -25,6 +26,9 @@ type NavState = {
   setArranging: (v: boolean) => void;
   /** Relit les comptes tout de suite (etape 1D : avis relu, inscriptions vues). */
   refreshCounts: () => void;
+  /** Chantier 2B : fond de l'ecran choisi (admin_nav_prefs.fond). */
+  fond: Fond;
+  setFond: (f: Fond) => void;
 };
 
 const Ctx = createContext<NavState | null>(null);
@@ -35,8 +39,35 @@ export function useAdminNav(): NavState {
   return v;
 }
 
-export function AdminNavProvider({ initialOrder, initialCounts, children }: { initialOrder: NavOrder | null; initialCounts: Record<string, number>; children: React.ReactNode }) {
-  const [groups, setGroupsState] = useState<AdminNavGroup[]>(() => applyNavOrder(initialOrder));
+/** Retire du menu affiche les entrees masquees (chantier 2B : alertes internes hors responsables). */
+function visibles(groups: AdminNavGroup[], hidden: readonly string[]): AdminNavGroup[] {
+  if (!hidden.length) return groups;
+  return groups.map((g) => ({ ...g, items: g.items.filter((i) => !hidden.includes(i.key)) }));
+}
+
+export function AdminNavProvider({
+  initialOrder,
+  initialCounts,
+  hidden = [],
+  initialFond = "gris",
+  children,
+}: {
+  initialOrder: NavOrder | null;
+  initialCounts: Record<string, number>;
+  /** Cles du menu a ne pas montrer a cet administrateur. */
+  hidden?: readonly string[];
+  initialFond?: Fond;
+  children: React.ReactNode;
+}) {
+  const [groups, setGroupsState] = useState<AdminNavGroup[]>(() => visibles(applyNavOrder(initialOrder), hidden));
+  const [fond, setFondState] = useState<Fond>(initialFond);
+  // Fond applique tout de suite au cadre de l'admin (attribut data-fond),
+  // puis enregistre ; en cas d'echec, le choix reste pour cette page.
+  const setFond = useCallback((f: Fond) => {
+    setFondState(f);
+    document.querySelector<HTMLElement>("[data-admin-shell]")?.setAttribute("data-fond", f);
+    void saveFondAction(f).catch(() => undefined);
+  }, []);
   const [counts, setCounts] = useState<Record<string, number>>(initialCounts);
   const [arranging, setArranging] = useState(false);
   const latest = useRef<AdminNavGroup[]>(groups);
@@ -54,11 +85,11 @@ export function AdminNavProvider({ initialOrder, initialCounts, children }: { in
   );
   const persist = useCallback(() => save(latest.current), [save]);
   const reset = useCallback(() => {
-    const def = applyNavOrder(defaultNavOrder());
+    const def = visibles(applyNavOrder(defaultNavOrder()), hidden);
     setGroupsState(def);
     latest.current = def;
     save(null);
-  }, [save]);
+  }, [save, hidden]);
 
   // Relecture a la demande (etape 1D) : apres « Marquer comme relu » ou a
   // l'ouverture d'une liste dont les lignes affichees viennent d'etre vues.
@@ -105,8 +136,8 @@ export function AdminNavProvider({ initialOrder, initialCounts, children }: { in
   }, [total, pathname]);
 
   const value = useMemo<NavState>(
-    () => ({ groups, counts, setGroups, persist, reset, arranging, setArranging, refreshCounts }),
-    [groups, counts, setGroups, persist, reset, arranging, refreshCounts],
+    () => ({ groups, counts, setGroups, persist, reset, arranging, setArranging, refreshCounts, fond, setFond }),
+    [groups, counts, setGroups, persist, reset, arranging, refreshCounts, fond, setFond],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

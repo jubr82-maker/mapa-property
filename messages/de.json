@@ -3698,7 +3698,21 @@
     "arrange_item_up": "{name} nach oben",
     "arrange_item_down": "{name} nach unten",
     "arrange_group_up": "Gruppe {name} nach oben",
-    "arrange_group_down": "Gruppe {name} nach unten"
+    "arrange_group_down": "Gruppe {name} nach unten",
+    "group_conformite": "Compliance",
+    "contacts": "Kontakte",
+    "affaires": "Geschäfte",
+    "kyc_files": "KYC-Akten",
+    "compliance_space": "Compliance-Bereich",
+    "internal_alerts": "Interne Meldungen",
+    "fond_title": "Bildschirmhintergrund",
+    "fond_gris": "Sehr helles Grau",
+    "fond_blanc": "Weiß",
+    "fond_perle": "Perlgrau",
+    "fond_brume": "Nebelblau",
+    "fond_sauge": "Salbeigrün",
+    "fond_rose": "Puderrosa",
+    "fond_choose": "Hintergrund {name} wählen"
   },
   "admin_alerts": {
     "login_burst_subject": "Warnung: wiederholte fehlgeschlagene Admin-Anmeldungen",

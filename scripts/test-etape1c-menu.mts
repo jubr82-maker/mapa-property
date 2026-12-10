@@ -32,9 +32,10 @@ const test = async (name: string, fn: () => void | Promise<void>) => {
 const keys = (groups: { key: string; items: { key: string }[] }[]) => groups.map((g) => `${g.key}:${g.items.map((i) => i.key).join(",")}`);
 
 await test("ordre d'origine : Gestion en premier avec Biens tout en haut, puis Pilotage, puis Compte", () => {
-  assert.deepEqual(nav.ADMIN_NAV_GROUPS.map((g) => g.key), ["group_gestion", "group_pilotage", "group_compte"]);
+  // Chantier 2B : groupe Conformite ajoute (3 modules), Contacts et Affaires dans Gestion.
+  assert.deepEqual(nav.ADMIN_NAV_GROUPS.map((g) => g.key), ["group_gestion", "group_conformite", "group_pilotage", "group_compte"]);
   assert.equal(nav.ADMIN_NAV_GROUPS[0].items[0].key, "properties");
-  assert.equal(new Set(nav.ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.key))).size, 27, "aucun module perdu (27 avant et apres)");
+  assert.equal(new Set(nav.ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.key))).size, 32, "aucun module perdu (27 avant le 2B, 32 apres)");
 });
 await test("ordre enregistre applique ; module ajoute plus tard a la fin de son groupe d'origine ; module disparu ignore", () => {
   const saved = {
@@ -45,32 +46,32 @@ await test("ordre enregistre applique ; module ajoute plus tard a la fin de son 
     ],
   };
   const g = order.applyNavOrder(saved);
-  assert.deepEqual(g.map((x) => x.key), ["group_compte", "group_gestion", "group_pilotage"], "groupe absent ajoute a la fin");
+  assert.deepEqual(g.map((x) => x.key), ["group_compte", "group_gestion", "group_conformite", "group_pilotage"], "groupe absent ajoute a la fin");
   assert.deepEqual(g[0].items.slice(0, 2).map((i) => i.key), ["settings", "leads"], "Leads deplace vers Compte");
   assert.deepEqual(g[0].items.slice(2).map((i) => i.key), ["connections", "security_journal", "account_security"], "modules non places : fin de leur groupe d'origine");
   assert.deepEqual(g[1].items.slice(0, 2).map((i) => i.key), ["blog", "properties"]);
   assert.ok(g[1].items.some((i) => i.key === "faq"), "module d'un groupe disparu : remis dans son groupe d'origine");
   assert.ok(!g.flatMap((x) => x.items).some((i) => (i.key as string) === "module_disparu"));
-  assert.equal(g.flatMap((x) => x.items).length, 27);
+  assert.equal(g.flatMap((x) => x.items).length, 32);
 });
 await test("ordre illisible ou absent : ordre d'origine", () => {
   for (const bad of [null, undefined, "x", 3, {}, { groups: "x" }, { groups: [{ key: 1, items: [] }] }]) assert.deepEqual(keys(order.applyNavOrder(bad)), keys(nav.ADMIN_NAV_GROUPS));
 });
 await test("fleches : module dans son groupe, vers le groupe voisin, et groupes entiers", () => {
   const g0 = order.applyNavOrder(null);
-  let g = order.moveItem(g0, "offmarket", -1);
-  assert.deepEqual(g[0].items.slice(0, 2).map((i) => i.key), ["offmarket", "properties"]);
-  g = order.moveItem(g, "offmarket", -1);
+  let g = order.moveItem(g0, "contacts", -1);
+  assert.deepEqual(g[0].items.slice(0, 2).map((i) => i.key), ["contacts", "properties"]);
+  g = order.moveItem(g, "contacts", -1);
   assert.deepEqual(keys(g), keys(g), "deja tout en haut : rien ne change");
   g = order.moveItem(g0, "content", 1);
-  assert.equal(g[1].items[0].key, "content", "en bas de Gestion : passe en tete de Pilotage");
+  assert.equal(g[1].items[0].key, "content", "en bas de Gestion : passe en tete du groupe suivant (Conformite)");
   g = order.moveItem(g0, "dashboard", -1);
-  assert.equal(g[0].items.at(-1)!.key, "dashboard", "en haut de Pilotage : passe a la fin de Gestion");
+  assert.equal(g[1].items.at(-1)!.key, "dashboard", "en haut de Pilotage : passe a la fin du groupe precedent (Conformite)");
   g = order.moveGroup(g0, "group_compte", -1);
-  assert.deepEqual(g.map((x) => x.key), ["group_gestion", "group_compte", "group_pilotage"]);
+  assert.deepEqual(g.map((x) => x.key), ["group_gestion", "group_conformite", "group_compte", "group_pilotage"]);
   assert.equal(order.moveGroup(g0, "group_gestion", -1), g0);
   g = order.moveItemTo(g0, "leads", "group_compte", 1);
-  assert.deepEqual(g[2].items.slice(0, 3).map((i) => i.key), ["settings", "leads", "connections"], "glisser-deposer vers un autre groupe");
+  assert.deepEqual(g[3].items.slice(0, 3).map((i) => i.key), ["settings", "leads", "connections"], "glisser-deposer vers un autre groupe");
   assert.ok(order.isDefaultOrder(order.orderOf(order.applyNavOrder(null))));
 });
 await test("enregistrement : une ligne par adresse e-mail, ordre d'origine enregistre vide ; table absente : rien ne plante", async () => {
@@ -96,7 +97,14 @@ await test("enregistrement : une ligne par adresse e-mail, ordre d'origine enreg
   assert.equal(await prefs.saveNavOrder(fake({ code: "PGRST205" }), "julien@example.lu", null), false);
   assert.equal(await prefs.saveNavOrder(fake(null), "julien@example.lu", { groups: "x" }), false, "ordre illisible refuse");
   const act = read("app/admin/nav-actions.ts");
-  assert.ok(act.indexOf("requireAdmin()") < act.indexOf("saveNavOrder(") && act.lastIndexOf("requireAdmin()") < act.indexOf("loadPendingCounts()"));
+  // Chaque action commence par la garde administrateur (2B : saveFondAction ajoutee).
+  const fns = act.split("export async function").slice(1);
+  assert.equal(fns.length, 3);
+  for (const f of fns) {
+    const garde = f.indexOf("requireAdmin()");
+    assert.ok(garde > 0, f.slice(0, 40));
+    for (const call of ["saveNavOrder(", "loadPendingCounts()", "saveFond(", "chargerReglagesAcces("]) if (f.includes(call)) assert.ok(garde < f.indexOf(call), call);
+  }
 });
 await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes seulement", async () => {
   const seen: string[] = [];
@@ -105,7 +113,7 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
       const parts: string[] = [t];
       const q: Record<string, unknown> = {};
       const chain = (name: string) => (...a: unknown[]) => (parts.push(`${name}(${a.map((x) => JSON.stringify(x)).join(",")})`), q);
-      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit"]) q[m] = chain(m);
+      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "lt"]) q[m] = chain(m);
       q.then = (res: (v: unknown) => unknown) => {
         seen.push(parts.join("."));
         if (t === "controle_runs") return Promise.resolve({ data: [{ id: parts.some((p) => p.includes('"site"')) ? 7 : 8 }], error: null }).then(res);
@@ -127,7 +135,8 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
   // Etape 1D : biens a completer, liste d'attente, ARCOVA et avis ajoutes
   // (definitions verifiees par scripts/test-etape1d-pastilles.mts ; ici le faux
   // client renvoie 120 pour toute lecture de la table leads).
-  assert.deepEqual(c, { properties: 0, leads: 120, estimations: 2, offmarket: 2, mandats: 2, waitlist: 120, arcova: 2, reviews: 2, elena_questions: 2, google_control: 1, connections: 0, security_journal: 2 });
+  // Chantier 2B : contacts (action en retard), dossiers KYC (decision a prendre), alertes internes ouvertes.
+  assert.deepEqual(c, { properties: 0, leads: 120, estimations: 2, offmarket: 2, mandats: 2, waitlist: 120, arcova: 2, reviews: 2, elena_questions: 2, google_control: 1, connections: 0, security_journal: 2, contacts: 2, kyc_files: 2, internal_alerts: 2 });
   const has = (s: string) => assert.ok(seen.includes(s), `${s}\n  vu : ${seen.join("\n        ")}`);
   const head = 'select("*",{"count":"exact","head":true})';
   has(`leads.${head}.or("workflow_status.is.null,workflow_status.eq.new")`);
@@ -139,16 +148,19 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
   has(`controle_results.${head}.in("run_id",[7,8]).eq("category","a_corriger")`);
   has('controle_results.select("url,check_key,gc:details->>googleCanonical").in("run_id",[7,8]).eq("category","a_corriger").eq("check_key","g_canonical_other").limit(5000)');
   // Aucune lecture hors des tables des pastilles (Sante et Tableau de bord : pas de pastille).
-  const allowed = new Set(["properties", "leads", "estimation_requests", "offmarket_requests", "mandats", "arcova_waitlist", "reviews", "elena_unanswered", "admin_alerts", "controle_runs", "controle_results"]);
+  const allowed = new Set(["properties", "leads", "estimation_requests", "offmarket_requests", "mandats", "arcova_waitlist", "reviews", "elena_unanswered", "admin_alerts", "controle_runs", "controle_results", "crm_contacts", "kyc_dossiers", "kyc_alertes"]);
   const tables = seen.map((s) => s.split(".")[0]);
   assert.deepEqual(tables.filter((t) => !allowed.has(t)), [], "table lue hors des pastilles");
-  assert.equal(seen.length, 14, `exactement les lectures attendues (10 comptes, 2 derniers controles, 2 lectures de leurs resultats)\n  vu : ${seen.join("\n        ")}`);
+  has(`kyc_dossiers.${head}.is("decision",null)`);
+  has(`kyc_alertes.${head}.eq("statut","ouverte")`);
+  assert.ok(seen.some((x) => x.startsWith(`crm_contacts.${head}.lt("prochaine_action_le",`) && x.endsWith('.is("fusionne_dans",null)')), "contacts : action en retard, hors fiches fusionnees");
+  assert.equal(seen.length, 17, `exactement les lectures attendues (13 comptes, 2 derniers controles, 2 lectures de leurs resultats)\n  vu : ${seen.join("\n        ")}`);
 });
 await test("pastilles : table absente ou erreur = 0, aucun plantage", async () => {
   const svc = {
     from: () => {
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit"]) q[m] = () => q;
+      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "lt"]) q[m] = () => q;
       q.then = (res: (v: unknown) => unknown) => Promise.resolve({ count: null, data: null, error: { code: "PGRST205" } }).then(res);
       return q;
     },
@@ -184,7 +196,7 @@ await test("menu ordinateur et telephone : meme ordre, pastilles, poignee, flech
   assert.ok(/<ArrangeControls \/>/.test(mob) && /moveItem\(groups, item\.key, -1\)/.test(mob) && /moveGroup\(groups, g\.key, 1\)/.test(mob));
   assert.deepEqual([...nav.ADMIN_THUMB_KEYS], ["dashboard", "leads", "properties", "activity"]);
   const layout = read("app/admin/layout.tsx");
-  assert.ok(/<AdminNavProvider initialOrder=\{navOrder\} initialCounts=\{pendingCounts\}>/.test(layout));
+  assert.ok(/<AdminNavProvider\s+initialOrder=\{navOrder\}\s+initialCounts=\{sansAlertesPour\(pendingCounts, responsable\)\}/.test(layout));
   assert.ok(/loadNavOrder\(supabase, user\.email\)\.catch\(\(\) => null\)/.test(layout) && /loadPendingCounts\(\)\.catch/.test(layout));
 });
 await test("« Blog » devient « Articles du Journal » (FR, EN, DE) ; textes du menu dans les trois langues", () => {

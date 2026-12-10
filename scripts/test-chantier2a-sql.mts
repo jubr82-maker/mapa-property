@@ -4,11 +4,13 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LISTES_SQL } from "../lib/conformite/listes";
+import { LISTES_SQL, LISTES_TABLEAUX_SQL } from "../lib/conformite/listes";
 import { CHAMPS_CHIFFRES } from "../lib/conformite/chiffrement";
 
 const sql = readFileSync(join(import.meta.dirname, "..", "supabase/sql/49_crm_conformite.sql"), "utf8");
 const code = sql.replace(/^\s*--.*$/gm, "");
+// Chantier 2B : le SQL 50 complete certaines listes et ajoute des champs chiffres.
+const code50 = readFileSync(join(import.meta.dirname, "..", "supabase/sql/50_chantier2b.sql"), "utf8").replace(/^\s*--.*$/gm, "");
 let ok = 0;
 let ko = 0;
 const test = (name: string, fn: () => void) => {
@@ -31,15 +33,24 @@ const TABLES = [
 
 test("listes fermees : chaque domaine SQL a exactement les valeurs de lib/conformite/listes.ts", () => {
   const found = new Map<string, string[]>();
-  for (const m of code.matchAll(/\('(\w+)', ARRAY\[([^\]]*)\]\)/g)) {
-    found.set(m[1], [...m[2].matchAll(/'([^']*)'/g)].map((x) => x[1]));
+  // SQL 49 puis SQL 50 : la derniere definition d'un domaine l'emporte (comme en base).
+  for (const c of [code, code50]) {
+    for (const m of c.matchAll(/\('(\w+)', ARRAY\[([^\]]*)\]\)/g)) {
+      found.set(m[1], [...m[2].matchAll(/'([^']*)'/g)].map((x) => x[1]));
+    }
   }
   for (const [nom, vals] of Object.entries(LISTES_SQL)) {
     assert.deepEqual(found.get(nom), [...vals], `domaine ${nom}`);
   }
   assert.equal(found.size, Object.keys(LISTES_SQL).length, "domaine SQL en trop");
-  assert.match(code, /= 32,/, "le controle compte les 32 domaines");
-  assert.equal(Object.keys(LISTES_SQL).length, 32);
+  assert.match(code, /= 32,/, "le controle du SQL 49 compte ses 32 domaines");
+  assert.equal(Object.keys(LISTES_SQL).length, 38, "32 domaines du SQL 49 et 6 nouveaux du SQL 50");
+  // Colonnes tableau du SQL 50 : meme liste que le code, dans le meme ordre.
+  for (const [contrainte, vals] of Object.entries(LISTES_TABLEAUX_SQL)) {
+    const m = code50.match(new RegExp(`${contrainte}\\s+CHECK \\(\\w+ <@ ARRAY\\[([^\\]]*)\\]`));
+    assert.ok(m, contrainte);
+    assert.deepEqual([...m[1].matchAll(/'([^']*)'/g)].map((x) => x[1]), [...vals], contrainte);
+  }
 });
 
 test("toutes les tables : creation rejouable, RLS activee, retirees au public", () => {
@@ -74,8 +85,16 @@ test("le dossier client ne pointe jamais vers une alerte", () => {
 
 test("champs personnels : chaque champ chiffre du code refuse le clair en base", () => {
   for (const [table, champs] of Object.entries(CHAMPS_CHIFFRES)) {
-    const bloc = code.match(new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table} \\([\\s\\S]*?\\n\\);`))?.[0] ?? "";
-    for (const c of champs) assert.match(bloc, new RegExp(`\\b${c} TEXT CHECK \\(${c} IS NULL OR ${c} LIKE 'f1:%'\\)`), `${table}.${c}`);
+    const bloc49 = code.match(new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table} \\([\\s\\S]*?\\n\\);`))?.[0] ?? "";
+    const bloc50 = code50.match(new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table} \\([\\s\\S]*?\\n\\);`))?.[0] ?? "";
+    for (const c of champs) {
+      // Nom entre guillemets accepte (mot reserve, ex. "analyse").
+      const q = `"?${c}"?`;
+      const enColonne = new RegExp(`(?:\\b|")${c}"? TEXT CHECK \\(${q} IS NULL OR ${q} LIKE 'f1:%'\\)`);
+      // SQL 50 : colonne ajoutee a une table existante, contrainte a part.
+      const enContrainte = new RegExp(`ALTER TABLE public\\.${table} ADD CONSTRAINT \\w+\\s+CHECK \\(${c} IS NULL OR ${c} LIKE 'f1:%'\\)`);
+      assert.ok(enColonne.test(bloc49) || enColonne.test(bloc50) || enContrainte.test(code50), `${table}.${c}`);
+    }
   }
 });
 

@@ -3698,7 +3698,21 @@
     "arrange_item_up": "Move {name} up",
     "arrange_item_down": "Move {name} down",
     "arrange_group_up": "Move the {name} group up",
-    "arrange_group_down": "Move the {name} group down"
+    "arrange_group_down": "Move the {name} group down",
+    "group_conformite": "Compliance",
+    "contacts": "Contacts",
+    "affaires": "Deals",
+    "kyc_files": "KYC files",
+    "compliance_space": "Compliance area",
+    "internal_alerts": "Internal alerts",
+    "fond_title": "Screen background",
+    "fond_gris": "Very light grey",
+    "fond_blanc": "White",
+    "fond_perle": "Pearl grey",
+    "fond_brume": "Mist blue",
+    "fond_sauge": "Sage green",
+    "fond_rose": "Powder pink",
+    "fond_choose": "Choose the {name} background"
   },
   "admin_alerts": {
     "login_burst_subject": "Alert: repeated failed admin sign-ins",

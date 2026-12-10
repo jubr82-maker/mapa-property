@@ -1,0 +1,533 @@
+/* ============================================================
+   Theme de l'admin (chantier 2B, dec. 2026). Fichier importe SEULEMENT
+   par app/admin/layout.tsx ; chaque regle est limitee a body[data-admin] :
+   le site public garde ses couleurs (app/globals.css n'est pas modifie).
+
+   1. Variables du theme redefinies : plus aucun beige (#F0E6CC, #F5EFE1),
+      gris neutres, texte #111111.
+   2. Fond de l'ecran choisi par l'administrateur (6 teintes, colonne
+      admin_nav_prefs.fond, SQL 50) : attribut data-fond.
+   3. Couleurs ecrites en dur dans les anciens ecrans (bleu ardoise, beige,
+      or) ramenees sur la meme palette, sans toucher aux composants.
+   4. Petite boite a outils des nouveaux ecrans (classes k-), copiee des
+      maquettes validees : lignes separees par un filet fin, pastilles,
+      bandeaux d'etat, boutons.
+   Les codes couleur n'apparaissent qu'ici, jamais dans les composants.
+   ============================================================ */
+
+body[data-admin] {
+  /* Palette de l'admin */
+  --k-fond: #F4F4F2;
+  --k-bande: #E8E8E5;
+  --k-puce: #DEDEDA;
+  --k-encre: #111111;
+  --k-encre-2: #444444;
+  --k-encre-3: #555555;
+  --k-filet: rgba(17, 17, 17, 0.12);
+  --k-filet-fort: rgba(17, 17, 17, 0.26);
+  --k-orange: #FF6B2C;
+  --k-orange-ombre: rgba(255, 107, 44, 0.35);
+  --k-orange-fonce: #A8360A;
+  --k-jaune: #FFD23F;
+  --k-vert: #CFE8C9;
+  --k-vert-encre: #1D4A26;
+  --k-vert-texte: #2F6B3A;
+  --k-rouge: #B42318;
+  --k-lien: #7A5428;
+  --k-ecrire: #E0AF6E;
+  --k-blanc: #FFFFFF;
+
+  /* Teintes du selecteur « Fond de l'ecran » */
+  --k-fond-gris: #F4F4F2;
+  --k-fond-blanc: #FFFFFF;
+  --k-fond-perle: #E9EAEC;
+  --k-fond-brume: #EEF2F6;
+  --k-fond-sauge: #EFF3EE;
+  --k-fond-rose: #F6F0EF;
+}
+
+/* 1. Variables du theme (memes noms que app/globals.css) */
+body[data-admin],
+body[data-admin] [data-admin-shell] {
+  --bg: var(--k-fond);
+  --bg-warm: var(--k-fond);
+  --bg-deep: var(--k-bande);
+  --bg-soft: var(--k-bande);
+  --text: var(--k-encre);
+  --ink: var(--k-encre);
+  --ink-mid: var(--k-encre-2);
+  --ink-soft: var(--k-encre-3);
+  --navy: var(--k-encre);
+  --navy-deep: var(--k-encre);
+  --gold: var(--k-ecrire);
+  --gold-bright: var(--k-ecrire);
+  --gold-deep: var(--k-ecrire);
+  --gold-shine: var(--k-ecrire);
+  --accent-warm: var(--k-ecrire);
+  --accent-secondary: var(--k-ecrire);
+  --line: var(--k-filet);
+  --line-strong: var(--k-filet-fort);
+  --gold-text: var(--k-lien);
+  --copper: var(--k-ecrire);
+  --bg-base: var(--k-fond);
+  --bg-contrast: var(--k-encre);
+  --text-base: var(--k-encre);
+  --text-contrast: var(--k-blanc);
+  --text-muted: var(--k-encre-3);
+  --border-subtle: var(--k-filet);
+  --ambient-bg: var(--k-fond);
+  --ambient-text: var(--k-encre);
+  background-color: var(--k-fond);
+  color: var(--k-encre);
+}
+html:has(> body[data-admin]) {
+  background-color: var(--k-fond-gris);
+}
+
+/* 2. Fond de l'ecran choisi (sur le cadre de l'admin et sur la page) */
+body[data-admin] [data-fond="gris"], body[data-admin]:has([data-fond="gris"]) { --k-fond: var(--k-fond-gris); }
+body[data-admin] [data-fond="blanc"], body[data-admin]:has([data-fond="blanc"]) { --k-fond: var(--k-fond-blanc); }
+body[data-admin] [data-fond="perle"], body[data-admin]:has([data-fond="perle"]) { --k-fond: var(--k-fond-perle); }
+body[data-admin] [data-fond="brume"], body[data-admin]:has([data-fond="brume"]) { --k-fond: var(--k-fond-brume); }
+body[data-admin] [data-fond="sauge"], body[data-admin]:has([data-fond="sauge"]) { --k-fond: var(--k-fond-sauge); }
+body[data-admin] [data-fond="rose"], body[data-admin]:has([data-fond="rose"]) { --k-fond: var(--k-fond-rose); }
+
+/* 3. Anciens ecrans : couleurs en dur ramenees sur la palette */
+body[data-admin] :is(.text-gold, .text-gold-deep, .text-gold-text, .text-\[\#e0af6e\], .text-\[\#9E7B2A\], .text-\[\#7A5428\]) { color: var(--k-lien); }
+body[data-admin] :is(.bg-ink, .bg-\[\#3D4F63\], .bg-\[\#1A1F2A\], .bg-\[\#2D3F53\]) :is(.text-gold, .text-gold-deep, .text-\[\#e0af6e\]),
+body[data-admin] :is(.bg-ink, .bg-\[\#3D4F63\], .bg-\[\#1A1F2A\], .bg-\[\#2D3F53\]):is(.text-gold, .text-gold-deep, .text-\[\#e0af6e\]) { color: var(--k-ecrire); }
+
+body[data-admin] :is(.text-\[\#3D4F63\], .text-\[\#1A1F2A\], .text-\[\#3D4F63\]\/80) { color: var(--k-encre); }
+body[data-admin] :is(.text-\[\#3D4F63\]\/70, .text-\[\#3D4F63\]\/60, .text-\[\#1A1F2A\]\/70, .text-\[\#1A1F2A\]\/60) { color: var(--k-encre-2); }
+body[data-admin] :is(.text-\[\#3D4F63\]\/50, .text-\[\#3D4F63\]\/40, .text-\[\#1A1F2A\]\/50, .text-\[\#1A1F2A\]\/40, .text-\[\#1A1F2A\]\/30) { color: var(--k-encre-3); }
+body[data-admin] .text-\[\#F5EFE1\] { color: var(--k-blanc); }
+
+body[data-admin] :is(.bg-\[\#3D4F63\], .bg-\[\#1A1F2A\]) { background-color: var(--k-encre); }
+body[data-admin] .bg-\[\#2D3F53\], body[data-admin] :is(.hover\:bg-\[\#2D3F53\]):hover { background-color: #2A2A2A; }
+body[data-admin] .bg-\[\#3D4F63\]\/5 { background-color: rgba(17, 17, 17, 0.04); }
+body[data-admin] .bg-\[\#3D4F63\]\/10 { background-color: rgba(17, 17, 17, 0.07); }
+body[data-admin] .bg-\[\#3D4F63\]\/20 { background-color: rgba(17, 17, 17, 0.12); }
+body[data-admin] :is(.bg-\[\#F5EFE1\], .bg-\[\#F0E6CC\], .bg-bg-soft, .bg-bg-deep) { background-color: var(--k-bande); }
+body[data-admin] :is(.bg-\[\#F5EFE1\]\/20, .bg-\[\#F5EFE1\]\/30, .bg-\[\#F5EFE1\]\/40) { background-color: rgba(17, 17, 17, 0.04); }
+body[data-admin] :is(.bg-\[\#9E7B2A\], .bg-\[\#9E7B2A\]\/90, .bg-\[\#9d6e44\]) { background-color: var(--k-lien); }
+body[data-admin] :is(.bg-\[\#e0af6e\]\/5, .bg-\[\#e0af6e\]\/10, .bg-\[\#e0af6e\]\/15, .bg-\[\#e0af6e\]\/20, .bg-\[\#E0AF6E\]\/15) { background-color: rgba(224, 175, 110, 0.18); }
+
+body[data-admin] :is(.border-\[\#3D4F63\], .border-\[\#1A1F2A\]) { border-color: var(--k-encre); }
+body[data-admin] :is(.border-\[\#3D4F63\]\/10, .border-\[\#3D4F63\]\/15, .border-\[\#3D4F63\]\/20, .divide-\[\#3D4F63\]\/10 > * + *) { border-color: var(--k-filet); }
+body[data-admin] :is(.border-\[\#3D4F63\]\/25, .border-\[\#3D4F63\]\/30, .border-\[\#3D4F63\]\/40) { border-color: var(--k-filet-fort); }
+body[data-admin] :is(.border-\[\#9E7B2A\], .border-\[\#9E7B2A\]\/40) { border-color: var(--k-lien); }
+
+/* Champs de saisie des anciens ecrans : fond blanc, jamais beige. */
+body[data-admin] :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
+  color: var(--k-encre);
+}
+
+/* ============================================================
+   4. Boite a outils des nouveaux ecrans (maquettes 1 a 8)
+   ============================================================ */
+body[data-admin] .k-page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+  font-family: var(--font-sans), "Archivo", sans-serif;
+  color: var(--k-encre);
+}
+body[data-admin] .k-lbl {
+  margin: 0;
+  font-family: var(--font-mono), "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--k-encre-3);
+  overflow-wrap: anywhere;
+}
+body[data-admin] .k-lbl-or { color: var(--k-lien); }
+body[data-admin] .k-ref {
+  font-family: var(--font-mono), "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: var(--k-lien);
+  white-space: nowrap;
+}
+body[data-admin] .k-h1 {
+  margin: 0;
+  font-family: var(--font-display), "Big Shoulders", sans-serif;
+  font-weight: 800;
+  font-size: 56px;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  color: var(--k-encre);
+  overflow-wrap: anywhere;
+}
+body[data-admin] .k-h1-xl { font-size: 64px; }
+body[data-admin] .k-h2 {
+  margin: 0;
+  font-family: var(--font-display), "Big Shoulders", sans-serif;
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1.1;
+  color: var(--k-encre);
+}
+body[data-admin] .k-h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display), "Big Shoulders", sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.1;
+}
+body[data-admin] .k-sub { margin: 4px 0 10px; font-size: 14px; line-height: 1.5; color: var(--k-encre-2); }
+body[data-admin] .k-note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--k-encre-3); }
+body[data-admin] .k-big {
+  margin: 0;
+  font-family: var(--font-display), "Big Shoulders", sans-serif;
+  font-weight: 800;
+  font-size: 52px;
+  line-height: 1;
+}
+body[data-admin] .k-a { color: var(--k-lien); text-decoration: underline; text-underline-offset: 3px; }
+body[data-admin] .k-a:hover { color: var(--k-encre); }
+body[data-admin] .k-a-plain { color: inherit; text-decoration: none; }
+
+/* Mise en page : colonne principale et colonne de droite */
+body[data-admin] .k-cols { display: flex; flex-wrap: wrap; gap: 40px 56px; min-width: 0; }
+body[data-admin] .k-main { flex: 2 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 40px; }
+body[data-admin] .k-side { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 32px; }
+body[data-admin] .k-section { display: flex; flex-direction: column; min-width: 0; }
+body[data-admin] .k-section > .k-h2 { margin-bottom: 6px; }
+body[data-admin] .k-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+body[data-admin] .k-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+body[data-admin] .k-wrap-lg { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+body[data-admin] .k-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 24px;
+}
+body[data-admin] .k-head-rule { padding-bottom: 28px; border-bottom: 1px solid var(--k-filet); }
+
+/* Lignes separees par un filet fin (jamais de cadres empiles) */
+body[data-admin] .k-r {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.1fr) minmax(0, 2fr) auto;
+  gap: 6px 20px;
+  align-items: center;
+  padding: 13px 0;
+  border-top: 1px solid var(--k-filet);
+  font-size: 15px;
+  line-height: 1.45;
+  min-width: 0;
+}
+body[data-admin] .k-r > * { min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .k-r2 { grid-template-columns: minmax(0, 1fr) auto; }
+body[data-admin] .k-r3 { grid-template-columns: minmax(0, 1fr) auto auto; }
+body[data-admin] .k-rkv { grid-template-columns: minmax(170px, 1fr) minmax(0, 2fr); align-items: start; }
+body[data-admin] .k-rbox { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 16px; padding: 14px 0; }
+body[data-admin] .k-kv { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; min-width: 0; }
+body[data-admin] .k-kv > :last-child { text-align: right; overflow-wrap: anywhere; }
+
+/* Pastilles et etats */
+body[data-admin] .k-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--k-puce);
+  font: 400 14px var(--font-sans), "Archivo", sans-serif;
+  color: var(--k-encre);
+  text-decoration: none;
+  cursor: default;
+  overflow-wrap: anywhere;
+}
+body[data-admin] :is(button, a, label).k-chip { cursor: pointer; }
+body[data-admin] .k-chip-on, body[data-admin] .k-chip[aria-pressed="true"], body[data-admin] .k-chip:has(> input:checked) { background: var(--k-encre); color: var(--k-blanc); }
+body[data-admin] .k-chip-line { background: transparent; box-shadow: inset 0 0 0 1px var(--k-filet-fort); }
+body[data-admin] .k-chip-orange { background: var(--k-orange); color: var(--k-encre); font-weight: 700; }
+body[data-admin] .k-chip-jaune { background: var(--k-jaune); color: var(--k-encre); font-weight: 700; }
+body[data-admin] .k-chip:disabled, body[data-admin] .k-chip[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+body[data-admin] .k-chip > input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+body[data-admin] .k-chip:has(> input:focus-visible) { outline: 2px solid var(--k-encre); outline-offset: 2px; }
+
+body[data-admin] :is(.k-ok, .k-todo, .k-warn, .k-na) {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+body[data-admin] .k-ok { background: var(--k-vert); color: var(--k-vert-encre); }
+body[data-admin] .k-todo { background: var(--k-orange); color: var(--k-encre); }
+body[data-admin] .k-warn { background: var(--k-jaune); color: var(--k-encre); }
+body[data-admin] .k-na { background: var(--k-puce); color: var(--k-encre-2); font-weight: 600; }
+body[data-admin] .k-new {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--k-rouge);
+  color: var(--k-blanc);
+  font-size: 11px;
+  font-weight: 600;
+}
+body[data-admin] .k-diff {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--k-orange);
+  color: var(--k-encre);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+body[data-admin] .k-vert-texte { color: var(--k-vert-texte); }
+body[data-admin] .k-orange-texte { color: var(--k-orange-fonce); }
+body[data-admin] .k-fmt {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--k-puce);
+  font: 500 12px var(--font-mono), "JetBrains Mono", monospace;
+  color: var(--k-encre);
+  white-space: nowrap;
+}
+
+/* Bandeaux d'etat */
+body[data-admin] .k-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+body[data-admin] .k-band > strong { font-size: 17px; }
+body[data-admin] .k-band-orange { background: var(--k-orange); color: var(--k-encre); }
+body[data-admin] .k-band-jaune { background: var(--k-jaune); color: var(--k-encre); }
+body[data-admin] .k-band-vert { background: var(--k-vert); color: var(--k-vert-encre); }
+body[data-admin] .k-band-noir { background: var(--k-encre); color: var(--k-blanc); flex-direction: column; align-items: flex-start; gap: 6px; }
+body[data-admin] .k-band-noir > strong { color: var(--k-jaune); font-size: 16px; }
+body[data-admin] .k-band-gris { background: var(--k-bande); color: var(--k-encre); }
+body[data-admin] .k-band ul, body[data-admin] .k-band ol { margin: 0; padding-left: 20px; }
+
+/* Bloc « prochaine action » et « doublon possible » (fiche contact) */
+body[data-admin] .k-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border-radius: 18px;
+  color: var(--k-encre);
+}
+body[data-admin] .k-card-orange { background: var(--k-orange); box-shadow: 0 10px 30px var(--k-orange-ombre); }
+body[data-admin] .k-card-jaune { background: var(--k-jaune); padding: 20px 24px; gap: 8px; }
+body[data-admin] .k-card .k-lbl { color: var(--k-encre); display: flex; align-items: center; gap: 10px; }
+body[data-admin] .k-card-title {
+  margin: 0;
+  font-family: var(--font-display), "Big Shoulders", sans-serif;
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+body[data-admin] .k-pulse {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--k-encre);
+  animation: k-pulse 1.2s ease-in-out infinite;
+}
+@keyframes k-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(1.5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-admin] .k-pulse { animation: none; }
+}
+
+/* Boutons */
+body[data-admin] .k-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--k-encre);
+  color: var(--k-blanc);
+  font: 600 14px var(--font-sans), "Archivo", sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: center;
+}
+body[data-admin] .k-btn:disabled, body[data-admin] .k-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+body[data-admin] .k-btn-ghost { background: transparent; color: var(--k-encre); box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.3); font-weight: 500; }
+body[data-admin] .k-btn-ecrire { background: var(--k-ecrire); color: var(--k-encre); }
+body[data-admin] .k-btn-orange { background: var(--k-orange); color: var(--k-encre); font-weight: 700; }
+body[data-admin] .k-btn-jaune { background: var(--k-jaune); color: var(--k-encre); }
+body[data-admin] .k-btn-noir-orange { background: var(--k-encre); color: var(--k-orange); }
+body[data-admin] .k-btn-lg { min-height: 56px; font-size: 16px; padding: 0 24px; }
+body[data-admin] .k-btn-sm { min-height: 40px; }
+body[data-admin] .k-btn-alerte {
+  align-self: flex-start;
+  background: transparent;
+  color: var(--k-orange-fonce);
+  box-shadow: inset 0 0 0 1.5px var(--k-orange-fonce);
+  font-weight: 700;
+}
+
+/* Champs */
+body[data-admin] .k-search {
+  flex: 1 1 320px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--k-bande);
+}
+body[data-admin] .k-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: 400 16px var(--font-sans), "Archivo", sans-serif;
+  color: var(--k-encre);
+  outline: none;
+}
+body[data-admin] .k-ta, body[data-admin] .k-input, body[data-admin] .k-select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--k-bande);
+  font: 400 15px var(--font-sans), "Archivo", sans-serif;
+  color: var(--k-encre);
+  min-height: 44px;
+}
+body[data-admin] :is(.k-ta, .k-input, .k-select):focus-visible { outline: 2px solid var(--k-encre); outline-offset: 1px; }
+body[data-admin] .k-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+body[data-admin] .k-grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 32px; }
+body[data-admin] .k-error { margin: 0; font-size: 14px; font-weight: 600; color: var(--k-orange-fonce); }
+body[data-admin] .k-success { margin: 0; font-size: 14px; font-weight: 600; color: var(--k-vert-texte); }
+
+/* Tableaux en lignes (listes) */
+body[data-admin] .k-scroll { overflow-x: auto; min-width: 0; }
+body[data-admin] .k-th { padding: 0 16px 10px; }
+body[data-admin] .k-row-link { color: var(--k-encre); text-decoration: none; border-top: 1px solid var(--k-filet); }
+body[data-admin] .k-row-link:hover { background: rgba(17, 17, 17, 0.03); }
+
+/* Barre d'avancement */
+body[data-admin] .k-progress { height: 8px; border-radius: 999px; background: var(--k-puce); overflow: hidden; }
+body[data-admin] .k-progress > span { display: block; height: 8px; border-radius: 999px; background: var(--k-encre); }
+
+/* Chiffres (evaluation des risques) */
+body[data-admin] .k-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 28px; }
+body[data-admin] .k-kpi { display: flex; flex-direction: column; gap: 4px; padding: 16px 0; border-top: 1px solid var(--k-filet); }
+body[data-admin] .k-kpi b { font-family: var(--font-display), "Big Shoulders", sans-serif; font-weight: 800; font-size: 38px; line-height: 1; }
+body[data-admin] .k-kpi span { font-size: 14px; color: var(--k-encre-2); }
+body[data-admin] .k-lk { display: block; padding: 12px 0; border-top: 1px solid var(--k-filet); font-size: 15px; color: var(--k-lien); overflow-wrap: anywhere; }
+body[data-admin] .k-lk:hover { color: var(--k-encre); }
+
+/* Apercu du mail */
+body[data-admin] .k-mail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px 28px;
+  border-radius: 18px;
+  background: var(--k-blanc);
+  box-shadow: 0 1px 0 rgba(17, 17, 17, 0.08), 0 18px 40px -24px rgba(17, 17, 17, 0.35);
+  min-width: 0;
+}
+body[data-admin] .k-mh { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 4px 12px; font-size: 14px; padding: 6px 0; }
+body[data-admin] .k-mh > * { overflow-wrap: anywhere; }
+body[data-admin] .k-hr { height: 1px; background: var(--k-filet); }
+body[data-admin] .k-mail-body { font-size: 15px; line-height: 1.62; display: flex; flex-direction: column; gap: 12px; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Case cochee noire (envoi des documents) */
+body[data-admin] .k-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 0;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--k-puce);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+}
+body[data-admin] .k-box:checked { background: var(--k-encre); }
+body[data-admin] .k-box:checked::after {
+  content: "";
+  width: 10px;
+  height: 6px;
+  border-left: 2px solid var(--k-blanc);
+  border-bottom: 2px solid var(--k-blanc);
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+
+/* Telephone (comme les regles max-width 760px des maquettes) */
+@media (max-width: 760px) {
+  body[data-admin] .k-page { gap: 24px; }
+  body[data-admin] .k-h1, body[data-admin] .k-h1-xl { font-size: 40px; line-height: 1; }
+  body[data-admin] .k-h2 { font-size: 24px; }
+  body[data-admin] .k-tw { min-width: 0 !important; }
+  body[data-admin] .k-hide-sm { display: none !important; }
+  body[data-admin] .k-btn { white-space: normal; max-width: 100%; }
+  body[data-admin] .k-r { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  body[data-admin] .k-r > :first-child:not(:only-child) { grid-column: 1 / -1; font-size: 13px; color: var(--k-encre-3); }
+  body[data-admin] .k-r.k-r2 > :first-child, body[data-admin] .k-r.k-r3 > :first-child { grid-column: auto; font-size: 15px; color: var(--k-encre); }
+  body[data-admin] .k-r3 { grid-template-columns: minmax(0, 1fr) auto; }
+  body[data-admin] .k-r3 > :first-child { grid-column: 1 / -1 !important; }
+  body[data-admin] .k-rkv { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  body[data-admin] .k-rbox { grid-template-columns: auto minmax(0, 1fr); }
+  body[data-admin] .k-rbox > :last-child { grid-column: 2; justify-content: flex-start !important; }
+  body[data-admin] .k-mail { padding: 20px 18px; }
+}
+
+/* Selecteur « Fond de l'ecran » (bas du menu, ordinateur seulement) */
+body[data-admin] .k-fondsel { margin-top: 28px; padding: 0 12px; display: flex; flex-direction: column; gap: 10px; }
+body[data-admin] .k-fondsel-grid { display: grid; grid-template-columns: repeat(6, 26px); gap: 5px; }
+body[data-admin] .k-fondsel-dot {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+body[data-admin] .k-fondsel-dot[aria-checked="true"] { box-shadow: 0 0 0 2px var(--k-encre), inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
+body[data-admin] .k-fondsel-dot:focus-visible { outline: 2px solid var(--k-encre); outline-offset: 3px; }
+body[data-admin] .k-fondsel-dot[data-dot="gris"] { background: var(--k-fond-gris); }
+body[data-admin] .k-fondsel-dot[data-dot="blanc"] { background: var(--k-fond-blanc); }
+body[data-admin] .k-fondsel-dot[data-dot="perle"] { background: var(--k-fond-perle); }
+body[data-admin] .k-fondsel-dot[data-dot="brume"] { background: var(--k-fond-brume); }
+body[data-admin] .k-fondsel-dot[data-dot="sauge"] { background: var(--k-fond-sauge); }
+body[data-admin] .k-fondsel-dot[data-dot="rose"] { background: var(--k-fond-rose); }
+body[data-admin] .k-fondsel-name { margin: 0; font-size: 13px; color: var(--k-encre); }
+@media (max-width: 767.98px) {
+  body[data-admin] .k-fondsel { display: none !important; }
+}
+
+/* Barre laterale : bande gris clair des maquettes */
+body[data-admin] [data-admin-sidebar] { background: var(--k-bande); }
+body[data-admin] [data-admin-sidebar] :is([data-nav-item], [data-nav-group]) { background: var(--k-bande); }

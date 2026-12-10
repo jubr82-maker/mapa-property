@@ -29,6 +29,11 @@ import {
   Wallet,
   ScanSearch,
   MapPinned,
+  Contact,
+  BriefcaseBusiness,
+  FolderCheck,
+  Scale,
+  Siren,
 } from "lucide-react";
 
 export type AdminNavItem = { href: string; key: string; icon: typeof Lock; match: "exact" | "prefix" };
@@ -43,6 +48,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     key: "group_gestion",
     items: [
       { href: "/admin/properties", key: "properties", icon: Building2, match: "prefix" },
+      { href: "/admin/contacts", key: "contacts", icon: Contact, match: "prefix" },
+      { href: "/admin/affaires", key: "affaires", icon: BriefcaseBusiness, match: "prefix" },
       { href: "/admin/offmarket", key: "offmarket", icon: Lock, match: "prefix" },
       { href: "/admin/estimations", key: "estimations", icon: Calculator, match: "prefix" },
       { href: "/admin/leads", key: "leads", icon: Mail, match: "prefix" },
@@ -59,6 +66,17 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/elena-questions", key: "elena_questions", icon: MessageSquareWarning, match: "prefix" },
       { href: "/admin/documents", key: "documents", icon: FolderArchive, match: "prefix" },
       { href: "/admin/contenu", key: "content", icon: LayoutTemplate, match: "prefix" },
+    ],
+  },
+  // Chantier 2B (dec. 2026) : conformite anti-blanchiment. « Alertes
+  // internes » n'est montre qu'au responsable du controle et a son
+  // suppleant (AdminNavProvider, cles masquees).
+  {
+    key: "group_conformite",
+    items: [
+      { href: "/admin/conformite/dossiers", key: "kyc_files", icon: FolderCheck, match: "prefix" },
+      { href: "/admin/conformite", key: "compliance_space", icon: Scale, match: "exact" },
+      { href: "/admin/conformite/alertes", key: "internal_alerts", icon: Siren, match: "prefix" },
     ],
   },
   {
@@ -82,6 +100,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     ],
   },
 ];
+
+/** Entrees reservees au responsable du controle et a son suppleant. */
+export const ADMIN_NAV_RESPONSABLES = ["internal_alerts"] as const;
 
 /** Les quatre acces de la barre du bas (telephone). */
 export const ADMIN_THUMB_KEYS = ["dashboard", "leads", "properties", "activity"] as const;

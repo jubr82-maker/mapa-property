@@ -8,6 +8,7 @@ import { isAdminEmail } from "@/lib/admin/admin-emails";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 import "../globals.css";
+import "./admin-theme.css";
 import "./admin-mobile.css";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
@@ -18,8 +19,10 @@ import { AdminTableCards } from "@/components/admin/AdminTableCards";
 import type { Viewport } from "next";
 import { iconUrl } from "@/lib/icons";
 import { AdminNavProvider } from "@/components/admin/AdminNavProvider";
-import { loadNavOrder } from "@/lib/admin/nav-prefs";
-import { loadPendingCounts } from "@/lib/admin/pending-counts";
+import { loadFond, loadNavOrder } from "@/lib/admin/nav-prefs";
+import { loadPendingCounts, sansAlertesPour } from "@/lib/admin/pending-counts";
+import { ADMIN_NAV_RESPONSABLES } from "@/components/admin/admin-nav";
+import { chargerReglagesAcces, estResponsableConformite } from "@/lib/conformite/acces";
 import { adminSessionIsIdle } from "@/lib/admin/activity";
 
 // Tous les namespaces admin (prefixe admin_), pour les composants clients,
@@ -133,14 +136,25 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
   // d'origine et aucune pastille, sans message a l'ecran. Session abandonnee
   // depuis plus de 30 minutes : aucun compte (meme regle que requireAdmin).
   const idle = await adminSessionIsIdle(supabase).catch(() => true);
-  const [navOrder, pendingCounts] = await Promise.all([
+  // Chantier 2B : fond de l'ecran choisi (SQL 50) et entree « Alertes
+  // internes » montree seulement au responsable du controle et a son
+  // suppleant (adresses de conformite_reglages, SQL 49).
+  const [navOrder, pendingCounts, fond, reglages] = await Promise.all([
     loadNavOrder(supabase, user.email).catch(() => null),
     idle ? Promise.resolve({}) : loadPendingCounts().catch(() => ({})),
+    loadFond(supabase, user.email).catch(() => "gris" as const),
+    chargerReglagesAcces(supabase).catch(() => null),
   ]);
+  const responsable = estResponsableConformite(user.email, reglages);
 
   return (
-    <AdminNavProvider initialOrder={navOrder} initialCounts={pendingCounts}>
-    <div className="min-h-dvh bg-bg md:grid md:grid-cols-[260px_1fr]">
+    <AdminNavProvider
+      initialOrder={navOrder}
+      initialCounts={sansAlertesPour(pendingCounts, responsable)}
+      hidden={responsable ? [] : ADMIN_NAV_RESPONSABLES}
+      initialFond={fond}
+    >
+    <div data-admin-shell data-fond={fond} className="min-h-dvh bg-bg md:grid md:grid-cols-[260px_1fr]">
       {/* Ordinateur : barre laterale. Telephone : en-tete compact et barre
           au pouce (AdminMobileNav). */}
       <div className="hidden md:block">
