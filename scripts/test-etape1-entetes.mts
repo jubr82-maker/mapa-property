@@ -3,6 +3,7 @@
 // Passkeys verifiees par le serveur. Sans reseau.
 // Lancement : node --import tsx scripts/test-etape1-entetes.mts
 import { strict as assert } from "node:assert";
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { ADMIN, as, session, STRANGER } from "./test-helpers/fake-next";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
@@ -42,6 +43,23 @@ await test("en-tetes envoyes sur toutes les adresses", async () => {
   for (const p of ["camera=()", "microphone=()", "geolocation=()", "publickey-credentials-get=(self)"]) assert.ok(get("Permissions-Policy").includes(p), p);
   assert.ok(get("Content-Security-Policy").includes("frame-ancestors 'self'"));
   assert.equal(get("Content-Security-Policy-Report-Only"), csp.strictCsp());
+});
+await test("production : HSTS et upgrade-insecure-requests gardes ; developpement local (pnpm dev) : retires", async () => {
+  const lire = async (c: typeof config) => {
+    const all = (await c.headers()).find((h) => h.source === "/(.*)")?.headers ?? [];
+    return { hsts: all.find((h) => h.key === "Strict-Transport-Security")?.value, csp: all.filter((h) => h.key.startsWith("Content-Security-Policy")).sort((a, b) => a.key.length - b.key.length).map((h) => h.value) };
+  };
+  const prod = await lire(config);
+  assert.equal(prod.hsts, "max-age=63072000; includeSubDomains; preload");
+  assert.ok(prod.csp[0]?.includes("upgrade-insecure-requests"), "production : upgrade-insecure-requests dans la politique qui bloque");
+  // Mode developpement : la configuration est relue dans un processus a part
+  // (NODE_ENV est lu au chargement du module, qui est deja en cache ici).
+  const sortie = execFileSync(process.execPath, ["--import", "tsx", "-e", `import("./next.config.ts").then(async (m) => { const c = m.default.default ?? m.default; const all = (await c.headers()).find((h) => h.source === "/(.*)").headers; process.stdout.write(JSON.stringify(all)); })`], { env: { ...process.env, NODE_ENV: "development" }, encoding: "utf8" });
+  const all = JSON.parse(sortie) as { key: string; value: string }[];
+  const dev = { hsts: all.find((h) => h.key === "Strict-Transport-Security")?.value, csp: all.filter((h) => h.key.startsWith("Content-Security-Policy")).map((h) => h.value) };
+  assert.equal(dev.hsts, undefined);
+  assert.ok(dev.csp.length > 0 && dev.csp.every((v) => !v.includes("upgrade-insecure-requests")));
+  assert.ok(dev.csp[0].includes("frame-ancestors 'self'"), "le reste de la politique est garde");
 });
 await test("aucune page n'utilise camera, micro ni position", () => {
   const users = code.filter((f) => /getUserMedia|navigator\.geolocation|PaymentRequest\(/.test(readFileSync(f, "utf8")));

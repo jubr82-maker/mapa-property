@@ -54,6 +54,20 @@ const securityHeaders = [
   ...cspHeaders(csp),
 ];
 
+// Developpement local (pnpm dev, http://localhost) : ni passage force en
+// https (upgrade-insecure-requests) ni HSTS, sinon Safari ne peut pas ouvrir
+// le site local. En production (build, start, Vercel) : rien ne change.
+const enTetesSecurite =
+  process.env.NODE_ENV === "development"
+    ? securityHeaders
+        .filter((h) => h.key !== "Strict-Transport-Security")
+        .map((h) =>
+          h.key.startsWith("Content-Security-Policy")
+            ? { ...h, value: h.value.split("; ").filter((d) => d !== "upgrade-insecure-requests").join("; ") }
+            : h,
+        )
+    : securityHeaders;
+
 // Perf oct. 2026 (PageSpeed : ressources mal mises en cache). Next sert
 // public/ en "max-age=0" : chaque visite revalidait logos, avatars,
 // favicons. Quotas Vercel (oct. 2026) : cache immuable d'un an. Un fichier
@@ -143,7 +157,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/(.*)",
-        headers: securityHeaders,
+        headers: enTetesSecurite,
       },
       {
         source: "/:dir(fonts|images|logos|icons|brand)/:path*",
