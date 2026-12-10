@@ -6984,8 +6984,8 @@
         "pour_qui": "Documents de quelle partie",
         "tout_preparer": "Tout préparer d'un coup",
         "sans_partie": "Ajoute d'abord une partie à l'affaire.",
-        "envoye_le": "Envoyé le {date}",
-        "pas_envoye": "Pas encore envoyé",
+        "envoye_le": "Envoi le {date}",
+        "pas_envoye": "Pas encore d'envoi",
         "nom": {
           "pieces": "Liste des pièces à fournir",
           "questionnaire": "Questionnaire client",

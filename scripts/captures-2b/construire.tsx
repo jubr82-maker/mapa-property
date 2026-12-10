@@ -61,7 +61,7 @@ function messagesAdmin(): Record<string, unknown> {
   return Object.fromEntries(Object.entries(all).filter(([ns]) => ns.startsWith("admin_") || ns === "status_banner"));
 }
 
-const COMPTES_DEMO = { properties: 2, contacts: 5, leads: 3, kyc_files: 2, internal_alerts: 1 };
+const COMPTES_DEMO = { properties: 2, contacts: 5, affaires: 1, leads: 3, kyc_files: 2, internal_alerts: 1 };
 
 // Routeur sans effet : les formulaires clients appellent useRouter().
 const rien = () => {};
