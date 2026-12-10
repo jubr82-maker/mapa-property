@@ -210,7 +210,7 @@ export default async function VillePage({
         <header className="mt-6">
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">
             {city.country === "LU" ? "Luxembourg" : city.country}
-            {city.region ? ` · ${city.region}` : null}
+            {city.region ? <TexteEntier texte={` · ${city.region}`} /> : null}
           </p>
           {/* Oct. 2026 : le H1 lu par Google est "Agence immobilière à
               Dudelange" ; la petite ligne reprend exactement le style de
@@ -219,7 +219,7 @@ export default async function VillePage({
             <span className="mb-2 block font-mono text-[11px] font-normal uppercase leading-normal tracking-[0.3em] text-ink-soft">
               {fr(`${tc(isAgencyCity(city) ? "city.h1_prefix" : "city.h1_prefix_intl")} `, "").trim()}
             </span>{" "}
-            {inSentence}
+            <TexteEntier texte={inSentence} />
           </h1>
         </header>
 
@@ -228,7 +228,7 @@ export default async function VillePage({
         {city.slug === "luxembourg-ville" ? <LongContent locale={locale} page="city_luxembourg_ville" /> : null}
 
         <p className="mt-8 text-lg leading-relaxed text-ink-mid">
-          {city.intro[loc]}
+          <TexteEntier texte={city.intro[loc]} />
         </p>
 
         <CityExperienceSection locale={loc} city={inSentence} experience={experience} />
@@ -267,7 +267,7 @@ export default async function VillePage({
             <ul className="mt-4 space-y-2">
               {city.schools.map((s) => (
                 <li key={s} className="text-base leading-relaxed text-ink-mid">
-                  · {s}
+                  · <TexteEntier texte={s} />
                 </li>
               ))}
             </ul>
@@ -279,7 +279,7 @@ export default async function VillePage({
           <ul className="mt-4 space-y-2">
             {(city.highlightsByLang?.[loc] ?? city.highlights).map((h) => (
               <li key={h} className="text-base leading-relaxed text-ink-mid">
-                · {h}
+                · <TexteEntier texte={h} />
               </li>
             ))}
           </ul>
@@ -372,7 +372,7 @@ export default async function VillePage({
                       {n.country === "LU" ? "Luxembourg" : n.country}
                     </span>
                     <p className="mt-1 font-display text-lg font-bold text-ink">
-                      {n.name[loc]}
+                      <TexteEntier texte={n.name[loc]} />
                     </p>
                   </Link>
                 </li>
@@ -394,7 +394,7 @@ export default async function VillePage({
                     className="block rounded-md border border-line bg-bg p-4 transition-colors hover:border-gold hover:text-gold-text"
                   >
                     <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">Luxembourg</span>
-                    <p className="mt-1 font-display text-lg font-bold text-ink">{q.name[loc]}</p>
+                    <p className="mt-1 font-display text-lg font-bold text-ink"><TexteEntier texte={q.name[loc]} /></p>
                   </Link>
                 </li>
               ))}
@@ -416,7 +416,7 @@ export default async function VillePage({
               {communeCity ? (
                 <li>
                   <Link href={`/villes/${communeCity.slug}`} className="block rounded-md border border-line bg-bg p-4 font-display text-lg font-bold text-ink transition-colors hover:border-gold hover:text-gold-text">
-                    {tx("city_commune_link", { city: communeCity.name[loc] })}
+                    <TexteEntier texte={tx("city_commune_link", { city: communeCity.name[loc] })} />
                   </Link>
                 </li>
               ) : null}

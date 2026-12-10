@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { SIMULATOR_LINKS, featuredCities } from "@/lib/internal-links";
 import type { City } from "@/lib/cities";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type Loc = "fr" | "en" | "de";
 
@@ -37,7 +38,7 @@ export function ExploreLinks({
           {list.map((c) => (
             <li key={c.slug}>
               <Link href={`/villes/${c.slug}`} className={linkCls}>
-                {c.name[locale]}
+                <TexteEntier texte={c.name[locale]} />
               </Link>
             </li>
           ))}

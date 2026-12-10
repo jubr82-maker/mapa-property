@@ -9,6 +9,7 @@ import { descriptionPlainText } from "@/lib/listing/description-text";
 import type { PropertyOffmarket } from "@/lib/types";
 import { OffmarketPlaceholder } from "@/components/property/OffmarketPlaceholder";
 import { PropertyPrice } from "@/components/property/PropertyPrice";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function OffMarketTeaser({
   property,
@@ -39,17 +40,17 @@ export function OffMarketTeaser({
 
       <div className="flex flex-1 flex-col gap-3 p-5">
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">
-          {[property.country, property.city_label].filter(Boolean).join(" · ")}
+          <TexteEntier texte={[property.country, property.city_label].filter(Boolean).join(" · ")} />
           {property.internal_ref && (
             <> · <span className="text-gold-deep">{property.internal_ref}</span></>
           )}
         </p>
         <h3 className=" font-display text-xl font-bold leading-tight text-ink group-hover:text-gold-deep">
-          {property.title ?? ""}
+          <TexteEntier texte={property.title} />
         </h3>
         {property.short_pitch && (
           <p className=" text-sm leading-relaxed text-ink-mid">
-            {descriptionPlainText(property.short_pitch)}
+            <TexteEntier texte={descriptionPlainText(property.short_pitch)} />
           </p>
         )}
         <PropertyPrice

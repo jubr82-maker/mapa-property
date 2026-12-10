@@ -13,6 +13,7 @@ import type { CityLang } from "@/lib/city-page-text";
 import { isOptimizedImageSrc } from "@/lib/image-hosts";
 import { OBSERVATOIRE_URL, OBSERVATOIRE_YEAR, type ObservatoirePrice } from "@/lib/observatoire-city";
 import type { fetchCityPropertiesStrict } from "@/lib/data";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type CityProperty = Awaited<ReturnType<typeof fetchCityPropertiesStrict>>[number];
 
@@ -22,12 +23,12 @@ export async function CityExperienceSection({ locale, city, experience }: { loca
   const t = await getTranslations({ locale, namespace: "city_page" });
   return (
     <section className="mt-12" data-city-experience>
-      <h2 className="t-h2">{paragraphs.length ? t("experience_title") : t("photos_title", { city })}</h2>
+      <h2 className="t-h2"><TexteEntier texte={paragraphs.length ? t("experience_title") : t("photos_title", { city })} /></h2>
       {paragraphs.length ? (
         <div className="mt-4 space-y-4 text-base leading-relaxed text-ink-mid sm:text-lg">
           {paragraphs.map((p, i) => (
             <p key={i} className="whitespace-pre-line break-words">
-              {p}
+              <TexteEntier texte={p} />
             </p>
           ))}
         </div>
@@ -58,7 +59,7 @@ export async function CityPricesSection({ locale, title, prices }: { locale: Cit
   const t = await getTranslations({ locale, namespace: "city_page" });
   return (
     <section className="mt-12 rounded-lg border border-line bg-bg-soft p-6" data-city-prices>
-      <h2 className="t-h2">{title}</h2>
+      <h2 className="t-h2"><TexteEntier texte={title} /></h2>
       <dl className="mt-6 grid gap-6 sm:grid-cols-2">
         {prices.map((p) => (
           <div key={p.kind} className="min-w-0">
@@ -83,7 +84,7 @@ export function CityClosedSection({ locale, title, properties, kind }: { locale:
   if (!properties.length) return null;
   return (
     <section className="mt-16" data-city-closed={kind}>
-      <h2 className="t-h2">{title}</h2>
+      <h2 className="t-h2"><TexteEntier texte={title} /></h2>
       <ul className="mt-6 grid gap-5 sm:grid-cols-2">
         {properties.slice(0, 6).map((p) => (
           <li key={p.id}>

@@ -53,7 +53,7 @@ export function FicheHeader({
           {eyebrow.lead.filter(Boolean).map((seg, i) => (
             <span key={i} className="flex items-center gap-2">
               {i > 0 && <span aria-hidden>·</span>}
-              {seg}
+              <TexteEntier texte={seg} />
             </span>
           ))}
           {eyebrow.accent && (
@@ -64,7 +64,7 @@ export function FicheHeader({
           )}
         </p>
 
-        <h1 className="mt-3 t-h1">{title}</h1>
+        <h1 className="mt-3 t-h1"><TexteEntier texte={title} /></h1>
 
         <SignatureLine width="w-8" />
 

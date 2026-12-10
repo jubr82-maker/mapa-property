@@ -83,11 +83,11 @@ export default async function BlogIndexPage({
                       </span>
                     )}
                     <h2 className=" font-display text-xl font-bold leading-tight text-ink group-hover:text-gold-deep">
-                      {title}
+                      <TexteEntier texte={title} />
                     </h2>
                     {excerpt && (
                       <p className=" text-sm leading-relaxed text-ink-mid">
-                        {excerpt}
+                        <TexteEntier texte={excerpt} />
                       </p>
                     )}
                     <div className="mt-auto flex items-center justify-between">

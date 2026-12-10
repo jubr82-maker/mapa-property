@@ -23,11 +23,13 @@
 //    survol) n'est jamais controle, et un enfant cache ne compte pas dans
 //    le debordement de son parent ;
 //  - data-defilement="voulu" marque un cadre qui defile ou coupe EXPRES en
-//    largeur (carrousels, bande des coups de coeur, ruban d'etat d'une
-//    photo). Seul le debordement en largeur A L'INTERIEUR de ce cadre est
-//    excuse : textes coupes en hauteur, ellipsis, nombres et noms coupes
-//    restent signales. Chaque usage est justifie par un commentaire dans
-//    le code.
+//    largeur (carrousels, bande des coups de coeur). Seul est excuse le
+//    debordement fait d'elements entiers (cartes) qui tiennent chacun dans
+//    le cadre (lancement, dec. 2026) : texte qui sort de sa boite, element
+//    en ligne trop large, textes coupes en hauteur, ellipsis, nombres et
+//    noms coupes restent signales. data-defilement="decor" (ruban d'etat
+//    d'une photo) : seul le decor depasse, chaque lettre doit rester dans
+//    le cadre. Chaque usage est justifie par un commentaire dans le code.
 //
 // Lancement (10 dec. 2026) :
 //  - mot coupe : un mot compose plus large que son cadre (long mot allemand
@@ -75,6 +77,8 @@ export function detecterProblemes(excuse) {
     return r.width > 0 && r.height > 0;
   };
   const VOULU = '[data-defilement="voulu"]';
+  const DECOR = '[data-defilement="decor"]';
+  const MARQUE = `${VOULU}, ${DECOR}`;
   // Element masque pour les seuls lecteurs d'ecran (clip 1px) : pas un probleme.
   const masqueAccessible = (el) => {
     const s = getComputedStyle(el);
@@ -110,10 +114,42 @@ export function detecterProblemes(excuse) {
   const CADRE_VOULU = ".k-tab-cadre, .k-scroll, .overflow-x-auto, .overflow-x-scroll, .overflow-auto, .overflow-scroll";
   const dansDefilement = (el) => {
     for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
-      if (e.matches(VOULU)) return true;
       if (e.matches(CADRE_VOULU) && /(auto|scroll)/.test(getComputedStyle(e).overflowX)) return true;
     }
     return false;
+  };
+  // Lancement (dec. 2026) : cadre marque data-defilement (le cadre lui-meme
+  // ou un ancetre). Il n'excuse plus tout ce qu'il contient : seul compte
+  // comme voulu le debordement fait d'elements entiers (cartes, avis) qui
+  // tiennent chacun dans la largeur du cadre ; un texte qui sort de sa
+  // propre boite, un element en ligne ou plus large que le cadre restent
+  // signales.
+  const cadreMarque = (el) => (el.matches(MARQUE) ? el : el.parentElement && el.parentElement.closest(MARQUE));
+  const debordementDeCartes = (el, cadre, aDuTexte) => {
+    if (aDuTexte && texteDirectDepasse(el)) return false;
+    const droite = el.getBoundingClientRect().right;
+    const largeur = cadre.getBoundingClientRect().width;
+    return Array.from(el.children)
+      .filter((c) => !cache(c) && c.getBoundingClientRect().right > droite + 1)
+      .every((c) => !getComputedStyle(c).display.startsWith("inline") && c.getBoundingClientRect().width <= largeur + 1);
+  };
+  // data-defilement="decor" : seul un decor depasse (ruban d'etat en
+  // diagonale) ; chaque lettre de chaque texte du cadre doit rester dedans.
+  const lettreHorsCadre = (cadre) => {
+    const b = cadre.getBoundingClientRect();
+    const w = document.createTreeWalker(cadre, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      for (let i = 0; i < n.textContent.length; i++) {
+        if (!n.textContent[i].trim()) continue;
+        const r = document.createRange();
+        r.setStart(n, i);
+        r.setEnd(n, i + 1);
+        const q = r.getBoundingClientRect();
+        if (q.width < 0.5 || q.height < 0.5) continue;
+        if (q.left < b.left - 1 || q.right > b.right + 1 || q.top < b.top - 1 || q.bottom > b.bottom + 1) return n.textContent.trim().slice(0, 40);
+      }
+    }
+    return null;
   };
   // Texte direct de el (pas celui de ses enfants) qui sort de sa boite en largeur.
   const texteDirectDepasse = (el) => {
@@ -195,12 +231,21 @@ export function detecterProblemes(excuse) {
     const contientTexte = (plusLarge || plusHaut) && (aDuTexte || (el.textContent || "").trim().length > 0);
     if (contientTexte && s.textOverflow === "ellipsis" && plusLarge) ajouter("coupe", el, "ellipsis");
     else if (contientTexte && s.webkitLineClamp && s.webkitLineClamp !== "none" && plusHaut) ajouter("coupe", el, `line-clamp ${s.webkitLineClamp}`);
-    else if (contientTexte && /(hidden|clip)/.test(s.overflowX) && plusLarge && !el.matches(VOULU) && texteDepasse(el, "x")) ajouter("coupe", el, `overflow ${s.overflowX}`);
+    else if (contientTexte && /(hidden|clip)/.test(s.overflowX) && plusLarge && !el.matches(MARQUE) && texteDepasse(el, "x")) ajouter("coupe", el, `overflow ${s.overflowX}`);
     else if (contientTexte && /(hidden|clip)/.test(s.overflowY) && plusHaut && texteDepasse(el, "y")) ajouter("coupe", el, `overflow vertical ${s.overflowY}`);
 
+    // 1 bis. Cadre « decor » : aucune lettre hors du cadre.
+    if (el.matches(DECOR)) {
+      const hors = lettreHorsCadre(el);
+      if (hors) ajouter("coupe", el, `texte hors du cadre : « ${hors} »`);
+    }
+
     // 2. Depasse son cadre (hors cadre de defilement voulu).
-    const cadreVoulu = el.matches(VOULU) || (el.matches(CADRE_VOULU) && /(auto|scroll)/.test(s.overflowX));
-    if (plusLarge && !cadreVoulu && !/(hidden|clip)/.test(s.overflowX) && !dansDefilement(el) && el !== document.body && el !== document.documentElement) {
+    const cadreVoulu = el.matches(CADRE_VOULU) && /(auto|scroll)/.test(s.overflowX);
+    const marque = cadreMarque(el);
+    if (plusLarge && marque && !/(hidden|clip)/.test(s.overflowX) && !dansDefilement(el) && !debordementDeCartes(el, marque, aDuTexte)) {
+      ajouter("depasse", el, `${el.scrollWidth}px dans ${el.clientWidth}px (dans un cadre data-defilement)`);
+    } else if (plusLarge && !marque && !cadreVoulu && !/(hidden|clip)/.test(s.overflowX) && !dansDefilement(el) && el !== document.body && el !== document.documentElement) {
       // Seuls comptent un enfant visible trop large ou le texte direct qui
       // sort : un sous-menu cache (opacity 0) ne fait pas deborder son parent.
       const droite = el.getBoundingClientRect().right;

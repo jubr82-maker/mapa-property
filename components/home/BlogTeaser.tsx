@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { pickLang, type BlogPost, type Locale } from "@/lib/types";
 import { SignatureLine } from "@/components/ui/SignatureLine";
 import { FadeInOnScroll } from "@/components/ui/FadeInOnScroll";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 interface Props {
   posts: BlogPost[];
@@ -60,11 +61,11 @@ export function BlogTeaser({ posts, locale }: Props) {
                     </span>
                   )}
                   <h3 className=" font-display text-lg font-bold leading-tight text-ink group-hover:text-gold-deep md:text-xl">
-                    {title}
+                    <TexteEntier texte={title} />
                   </h3>
                   {excerpt && (
                     <p className="hidden text-sm leading-relaxed text-ink-mid sm:block">
-                      {excerpt}
+                      <TexteEntier texte={excerpt} />
                     </p>
                   )}
                   {post.published_at && (

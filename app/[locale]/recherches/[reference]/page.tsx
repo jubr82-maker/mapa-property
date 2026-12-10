@@ -16,6 +16,7 @@ import { SearchCard } from "@/components/searches/SearchCard";
 import { SignatureLine } from "@/components/ui/SignatureLine";
 import { budgetLabel, criteriaList, localizedText, searchJsonLd } from "@/lib/searches/display";
 import { isSearchReference } from "@/lib/searches/search";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Page d'une recherche en cours (oct. 2026), indexable, reliee depuis la
 // liste, les pages des communes, le menu et le pied de page. Donnees
@@ -108,7 +109,7 @@ async function SearchPage({ params }: { params: Params }) {
             <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">
               {searchTypeName(t, s.property_type, locale)} · {t(s.transaction === "rent" ? "tx_rent" : "tx_sale")} · {s.reference}
             </p>
-            <h1 className="mt-2 t-h1">{title}</h1>
+            <h1 className="mt-2 t-h1"><TexteEntier texte={title} /></h1>
             {found && (
               <p className="mt-4 inline-block rounded-full border border-line px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-mid">{t("found_badge")}</p>
             )}
@@ -118,7 +119,7 @@ async function SearchPage({ params }: { params: Params }) {
             <section className="space-y-4 text-base leading-relaxed text-ink-mid">
               {paragraphs.map((p, i) => (
                 <p key={i} className="whitespace-pre-line">
-                  {p}
+                  <TexteEntier texte={p} />
                 </p>
               ))}
             </section>

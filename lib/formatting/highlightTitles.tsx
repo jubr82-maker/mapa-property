@@ -13,10 +13,11 @@
  */
 import type { ReactNode } from "react";
 import { descriptionBlocks, type Run } from "@/lib/listing/description-text";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 function runs(list: Run[]): ReactNode {
   return list.map((r, i) => {
-    let node: ReactNode = r.text;
+    let node: ReactNode = <TexteEntier texte={r.text} />;
     if (r.italic) node = <em>{node}</em>;
     if (r.bold) node = <strong className="font-semibold">{node}</strong>;
     return <span key={i}>{node}</span>;
@@ -30,7 +31,7 @@ export function highlightTitles(text: string | null | undefined): ReactNode {
     if (b.kind === "heading") {
       return (
         <h3 key={i} className="mb-2 font-semibold">
-          {b.text}
+          <TexteEntier texte={b.text} />
         </h3>
       );
     }

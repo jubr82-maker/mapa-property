@@ -12,6 +12,7 @@ import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { getGreetingKey, type GreetingKey } from "./chatbot-knowledge";
 import { replyText } from "@/lib/chatbot/reply";
 import { ELENA_MAX_MESSAGE_CHARS } from "@/lib/elena/limits";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Sprint ELENA-AVATAR : avatar photo de profil place dans public/.
 // 512x512, decline en 3 tailles via next/image + sizes (bulle 56/64,
@@ -267,8 +268,8 @@ export function ChatbotPanel({
                           {p.cover ? <Image src={p.cover} alt="" fill sizes="56px" className="object-cover" /> : null}
                         </span>
                         <span className="min-w-0">
-                          <span className="block break-words text-sm font-semibold text-ink">{p.title}</span>
-                          <span className="block break-words text-xs text-ink-mid">{p.place}</span>
+                          <span className="block break-words text-sm font-semibold text-ink"><TexteEntier texte={p.title} /></span>
+                          <span className="block break-words text-xs text-ink-mid"><TexteEntier texte={p.place} /></span>
                           <span className="block text-xs font-semibold text-ink">{p.price}</span>
                         </span>
                       </a>

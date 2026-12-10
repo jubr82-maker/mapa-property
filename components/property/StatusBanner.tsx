@@ -18,7 +18,9 @@ import { DIAGONAL_ANGLE, type PropertyBanner } from "@/lib/property-banner";
 // - non cliquable (pointer-events: none), texte accessible (aria-label).
 // Couleurs : variables --banner-* de app/globals.css (figees jour et nuit).
 //
-// Finitions (dec. 2026) : data-defilement="voulu" sur le cadre. Le ruban
+// Finitions (dec. 2026) : marqueur de l'outil de controle sur le cadre
+// (lancement : data-defilement="decor", l'outil verifie alors que chaque
+// lettre reste dans la photo). Le ruban
 // en diagonale est volontairement plus large que la photo (160 %) et coupe
 // par le cadre : seul le ruban colore depasse, jamais son texte. Calcul
 // fait pour les 3 langues et les 3 bandeaux (police Big Shoulders, cartes
@@ -38,7 +40,7 @@ export function StatusBanner({ banner, variant }: { banner: PropertyBanner; vari
       data-status-banner={banner.kind}
       data-banner-position={banner.position}
       data-banner-color={c}
-      data-defilement="voulu"
+      data-defilement="decor"
       className="pointer-events-none absolute inset-0 select-none overflow-hidden"
       style={{ containerType: "size" }}
     >

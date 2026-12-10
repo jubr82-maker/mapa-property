@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { budgetLabel, criteriaList, localizedText } from "@/lib/searches/display";
 import type { PublicSearch } from "@/lib/searches/search";
 import { propertyTypeLabel } from "@/lib/taxonomy/property-type-labels";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Carte d'une recherche en cours (liste publique, page d'une commune) :
 // presentee comme une annonce, sans aucune donnee du client.
@@ -24,13 +25,13 @@ export async function SearchCard({ search, locale }: { search: PublicSearch; loc
       </div>
       <h2 className="mt-3 font-display text-xl font-bold leading-snug text-ink">
         <Link href={`/recherches/${search.reference}`} className="hover:text-gold">
-          {title}
+          <TexteEntier texte={title} />
         </Link>
       </h2>
       <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
         <div>
           <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">{t("label_communes")}</dt>
-          <dd className="mt-0.5 text-ink">{search.communes.join(", ")}</dd>
+          <dd className="mt-0.5 text-ink"><TexteEntier texte={search.communes.join(", ")} /></dd>
         </div>
         <div>
           <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">{t("label_budget")}</dt>

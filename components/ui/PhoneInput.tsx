@@ -67,7 +67,11 @@ export function PhoneInput({
         {label}
         {required && <span className="ml-1 text-gold-deep">*</span>}
       </span>
-      <div className="flex gap-2">
+      {/* Lancement (dec. 2026) : indicatif plus etroit (104 px au lieu de
+          120) et passage a la ligne du numero quand la place manque (moins
+          de 104 + 8 + 144 px, petits telephones) : le champ ne fait jamais
+          deborder son formulaire, de 320 a 390 px, dans les 3 langues. */}
+      <div className="flex flex-wrap gap-2">
         <select
           aria-label={`${label} : indicatif`}
           value={code}
@@ -76,7 +80,7 @@ export function PhoneInput({
             emit(e.target.value, national);
             onCountryChange?.(e.target.value);
           }}
-          className="w-[120px] shrink-0 rounded-md border border-line bg-bg px-2 py-2.5 text-sm focus:border-gold focus:outline-none"
+          className="w-[6.5rem] shrink-0 rounded-md border border-line bg-bg px-2 py-2.5 text-sm focus:border-gold focus:outline-none"
         >
           {COUNTRIES.map((c) => (
             <option key={c.code} value={c.code}>
@@ -101,7 +105,7 @@ export function PhoneInput({
           // Finitions (dec. 2026) : w-0 + flex-1. Sans largeur, le champ
           // gardait sa largeur naturelle (20 caracteres) dans le calcul de
           // la page : 401 px de page a 390 px (page Contact).
-          className={`w-0 min-w-0 flex-1 rounded-md border bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:outline-none ${
+          className={`w-0 min-w-36 flex-1 rounded-md border bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:outline-none ${
             error
               ? "border-red-500 focus:border-red-500"
               : "border-line focus:border-gold"

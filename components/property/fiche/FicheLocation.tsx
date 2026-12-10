@@ -10,6 +10,7 @@
 import { SignatureLine } from "@/components/ui/SignatureLine";
 import { resolveGeo } from "@/lib/communes-lu-centroids";
 import FicheLocationMapLoader from "./FicheLocationMapLoader";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function FicheLocation({
   labels,
@@ -55,7 +56,7 @@ export function FicheLocation({
               .split(/\n\s*\n/)
               .filter((p) => p.trim())
               .map((para, i) => (
-                <p key={i}>{para}</p>
+                <p key={i}><TexteEntier texte={para} /></p>
               ))}
           </div>
         </div>

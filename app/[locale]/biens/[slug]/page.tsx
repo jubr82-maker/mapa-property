@@ -56,6 +56,7 @@ import { SearchCard } from "@/components/searches/SearchCard";
 import { withSocial } from "@/lib/seo-page-meta";
 import type { Property } from "@/lib/types";
 import { availableFirst, bannerOf, isClosed } from "@/lib/property-banner";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const langOf = (locale: string): ListingLang => (locale === "en" || locale === "de" ? locale : "fr");
 
@@ -395,10 +396,10 @@ async function PropertyPage({
             {tf("tab_overview_title")}
           </p>
           <p className="font-display text-xl font-bold leading-snug text-ink sm:text-2xl">
-            {title}
+            <TexteEntier texte={title} />
           </p>
           <p className="text-sm leading-relaxed text-ink-mid">
-            {summary || tf("overview_intro")}
+            <TexteEntier texte={summary || tf("overview_intro")} />
           </p>
         </div>
       ),

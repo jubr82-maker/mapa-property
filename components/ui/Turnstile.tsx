@@ -57,6 +57,13 @@ const FALLBACK_MS = 10_000;
 // saut de layout / flicker au moment où l'iframe apparaît).
 const W = 300;
 const H = 65;
+// Lancement (dec. 2026) : format compact de Cloudflare (150 x 140) quand
+// la place est plus etroite que 300 px (formulaire dans une carte sur un
+// telephone de 320 a 390 px). Avant, la place reservee de 300 px faisait
+// deborder le formulaire (Contact : 366 px dans 342 ; Mandat de
+// recherche : 300 dans 276).
+const W_COMPACT = 150;
+const H_COMPACT = 140;
 
 // POL1 : un SEUL <script> Turnstile par page (les callbacks onload en
 // attente sont mis en file et rejoués une fois l'API prête).
@@ -93,6 +100,8 @@ export const Turnstile = forwardRef<TurnstileHandle, Props>(function Turnstile(
   const widgetId = useRef<string | null>(null);
   const settled = useRef(false);
   const [mounted, setMounted] = useState(false);
+  // Place disponible mesuree au montage (largeur du parent).
+  const [compact, setCompact] = useState(false);
   const { resolvedTheme } = useTheme();
 
   useImperativeHandle(handleRef, () => ({
@@ -123,6 +132,11 @@ export const Turnstile = forwardRef<TurnstileHandle, Props>(function Turnstile(
   // quand le formulaire approche de l'ecran (300 px avant) ou au premier
   // geste du visiteur. La protection est identique : aucun envoi sans
   // jeton, le delai de secours (FALLBACK_MS) part de l'activation.
+  useEffect(() => {
+    const parent = ref.current?.parentElement;
+    if (parent && parent.clientWidth > 0 && parent.clientWidth < W) setCompact(true);
+  }, []);
+
   useEffect(() => {
     const el = ref.current;
     if (quiet || !el || typeof IntersectionObserver === "undefined") {
@@ -161,7 +175,7 @@ export const Turnstile = forwardRef<TurnstileHandle, Props>(function Turnstile(
       widgetId.current = window.turnstile.render(ref.current, {
         sitekey,
         theme: themeRef.current === "dark" ? "dark" : "light",
-        ...(quiet ? { appearance: "interaction-only" as const, size: "compact" as const } : {}),
+        ...(quiet ? { appearance: "interaction-only" as const, size: "compact" as const } : compact ? { size: "compact" as const } : {}),
         callback: (token) => {
           settled.current = true;
           clearTimeout(timer);
@@ -188,16 +202,18 @@ export const Turnstile = forwardRef<TurnstileHandle, Props>(function Turnstile(
       }
     };
     // Déps minimales et stables : un seul montage par instance.
-  }, [sitekey, mounted, quiet]);
+  }, [sitekey, mounted, quiet, compact]);
 
   if (!sitekey) return null;
 
   // Placeholder à dimensions fixes -> aucun saut de layout / flicker.
+  // Largeur reservee bornee par la place disponible (maxWidth 100 %) : la
+  // place reservee ne fait jamais deborder le formulaire.
   return (
     <div
       ref={ref}
       className={className}
-      style={quiet ? undefined : { minWidth: W, minHeight: H }}
+      style={quiet ? undefined : compact ? { width: W_COMPACT, maxWidth: "100%", minHeight: H_COMPACT } : { width: W, maxWidth: "100%", minHeight: H }}
       aria-busy={!mounted}
     />
   );

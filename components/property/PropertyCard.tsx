@@ -7,6 +7,7 @@ import { formatPrice as formatPriceShared, formatSurface } from "@/lib/format/nu
 import { useTranslations } from "next-intl";
 import { bannerOf } from "@/lib/property-banner";
 import { StatusBanner } from "@/components/property/StatusBanner";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 interface PropertyCardProps {
   property: PropertyWithCover;
@@ -124,7 +125,7 @@ export function PropertyCard({
               : "font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft"
           }
         >
-          {[property.country, property.city].filter(Boolean).join(" · ")}
+          <TexteEntier texte={[property.country, property.city].filter(Boolean).join(" · ")} />
         </p>
         <h3
           className={
@@ -133,7 +134,7 @@ export function PropertyCard({
               : "break-words font-display text-xl font-bold leading-tight text-ink group-hover:text-gold-deep"
           }
         >
-          {title}
+          <TexteEntier texte={title} />
         </h3>
         <p
           data-card-price
