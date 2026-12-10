@@ -396,5 +396,24 @@ export function tableauxSansFiches(src: string): string[] {
       fautesInsecables(corrigerInsecables("4 % et 17 %, le 23 juillet 2024")).length === 0 && fautesInsecables("en 2026 4 biens").length === 0);
 }
 
+// Finitions (dec. 2026) : journal des e-mails (page Sante) en clair.
+{
+  const j = await import("../lib/email/journal");
+  const manquants: string[] = [];
+  for (const l of ["fr", "en", "de"]) {
+    const p = (JSON.parse(read(`messages/${l}.json`)) as { admin_pilotage: Record<string, string> }).admin_pilotage;
+    const cles = ["col_origin", ...["production", "preview", "local", "unknown"].map((o) => `email_origin_${o}`), ...j.TYPES_EMAIL.map((k) => j.cleTypeEmail(k)), ...j.MOTIFS_EMAIL.map((c) => j.cleMotifEmail(c)!.cle), "email_reason_smtp_code", "email_reason_other"];
+    for (const c of cles) if (!p[c]) manquants.push(`${l} ${c}`);
+  }
+  const fr = (JSON.parse(read("messages/fr.json")) as { admin_pilotage: Record<string, string> }).admin_pilotage;
+  check("journal des e-mails : origine, types et motifs traduits en fr, en, de", manquants.length === 0, manquants.join(", "));
+  check("journal des e-mails : backup_report, smtp_not_configured, origines en clair",
+    fr[j.cleTypeEmail("backup_report")] === "Rapport de sauvegarde" &&
+      fr[j.cleMotifEmail("smtp_not_configured")!.cle] === "Réglages d'envoi absents (normal sur ton Mac)" &&
+      j.origineEnvoi("production") === "production" && j.origineEnvoi("preview") === "preview" && j.origineEnvoi("local") === "local" && j.origineEnvoi("development") === "local" && j.origineEnvoi(null) === "unknown" &&
+      fr.email_origin_production === "En ligne" && fr.email_origin_preview === "Préversion" && fr.email_origin_local === "Mon Mac (local)" &&
+      j.cleMotifEmail("smtp_550")?.cle === "email_reason_smtp_code" && j.cleMotifEmail("XYZ")?.cle === "email_reason_other" && j.cleTypeEmail("inconnu") === "email_other");
+}
+
 console.log(`\n${ok} reussi(s), ${ko} echec(s)`);
 process.exit(ko ? 1 : 0);

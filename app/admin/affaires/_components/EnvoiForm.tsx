@@ -156,14 +156,15 @@ export function EnvoiForm(p: EnvoiFormProps) {
             </div>
           </div>
           <div className="k-hr" />
-          <div className="k-mail-body"><TexteEntier texte={p.corps[cle] ?? t("envoi.aucun_document")} /></div>
+          {/* Un seul element dans le cadre en colonne (flex) : sans ce span, chaque nom de fichier deviendrait un bloc. */}
+          <div className="k-mail-body"><span><TexteEntier texte={p.corps[cle] ?? t("envoi.aucun_document")} /></span></div>
           <div className="k-hr" />
           <div className="k-stack" style={{ gap: 8 }}>
             <span className="k-lbl">{t("envoi.pieces_jointes", { n: fichiers.length })}</span>
             {fichiers.map((f) => (
               <div key={f.nom} className="k-aff-pj">
                 <span className="k-fmt">{t(f.format === "word" ? "envoi.fmt.docx" : "envoi.fmt.pdf")}</span>
-                <span>{f.nom}</span>
+                <span><TexteEntier texte={f.nom} /></span>
               </div>
             ))}
           </div>

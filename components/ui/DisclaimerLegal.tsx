@@ -20,6 +20,7 @@
  */
 
 import { useTranslations } from "next-intl";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function DisclaimerLegal({
   variant = "short",
@@ -53,7 +54,7 @@ export function DisclaimerLegal({
       aria-label={t("full.title")}
       className={`max-w-prose text-xs italic leading-relaxed text-ink-soft ${className}`}
     >
-      {t("short")}
+      <TexteEntier texte={t("short")} />
     </aside>
   );
 }

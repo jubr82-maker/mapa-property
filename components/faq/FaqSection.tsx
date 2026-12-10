@@ -8,6 +8,8 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPage } from "@/lib/seo";
 import { fetchFaqItems } from "@/lib/faq/data";
 import type { FaqLang } from "@/lib/faq/keys";
+import { TexteEntier } from "@/components/ui/NomPropre";
+import { corrigerInsecables } from "@/lib/format/insecables-regles.mjs";
 
 export async function FaqSection({
   pageKey,
@@ -46,7 +48,10 @@ export async function FaqSection({
             </summary>
             {f.answer.split(/\n\s*\n/).map((p, i) => (
               <p key={i} className="mt-2 text-base leading-relaxed text-ink-mid">
-                {p}
+                {/* Finitions (dec. 2026) : reponses lues en base (SQL 24 et
+                    36) : espaces insecables et mots composes entiers poses a
+                    l'affichage, sans toucher a la base. */}
+                <TexteEntier texte={corrigerInsecables(p)} />
               </p>
             ))}
           </details>

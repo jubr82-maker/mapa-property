@@ -81,7 +81,11 @@ export function Header() {
           1 509 px de contenu, plus 80 px de marges = 1 589 px d'ecran.
           Seuil 1680 px et largeur maxi 1680 px (contenu 1 600 px) : 91 px
           de marge. Avant, a 1024, 1280 et 1440 px, le logo etait ecrase
-          ou debordait. */}
+          ou debordait. Limite connue : les deux colonnes 1fr ne sont plus
+          egales quand un cote demande plus que la moitie ; a 1680 px le
+          logo est decale d'environ 62 px a gauche en allemand (31 en
+          anglais, 5 en francais). Logo exactement centre en allemand :
+          2 x 601 + 458 + 64 + 80 = 1 804 px. */}
       {/* BUG T8 : header élargi 1400 -> 1600px (logo inchangé 56/96px,
           la nav respire et s'éloigne du centre). */}
       {/* POL2-4 : onglets + gaps doublés (POL3-4 : taille onglets

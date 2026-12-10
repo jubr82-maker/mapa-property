@@ -12,6 +12,7 @@ import {
   rejectAll,
   saveChoices,
 } from "@/lib/consent/store";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 /**
  * Bannière de consentement cookies (RGPD, opt-in strict).
@@ -196,7 +197,7 @@ function CategoryRow({
     <div className="flex items-start justify-between gap-4">
       <div>
         <p className="text-sm font-semibold text-ink">{title}</p>
-        <p className="mt-1 text-xs leading-relaxed text-ink-mid">{description}</p>
+        <p className="mt-1 text-xs leading-relaxed text-ink-mid"><TexteEntier texte={description} /></p>
       </div>
       <Toggle checked={checked} disabled={disabled} onChange={onChange} />
     </div>

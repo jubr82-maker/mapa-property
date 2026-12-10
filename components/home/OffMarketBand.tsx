@@ -33,7 +33,7 @@ export function OffMarketBand() {
           {/* Badge MANDAT EXCLUSIF copper, visible en haut */}
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-gold-deep/40 bg-gold-deep/10 px-4 py-1.5 font-mono text-xs uppercase tracking-[0.2em] text-gold-deep">
             <span aria-hidden className="size-1.5 rounded-full bg-gold-deep" />
-            <span><TexteEntier texte={t("eyebrow")} /></span>{/* MANDAT EXCLUSIF type de label — eyebrow gardé ici comme étiquette badge */}
+            <span><TexteEntier texte={t("eyebrow")} /></span>{/* MANDAT EXCLUSIF type de label : eyebrow gardé ici comme étiquette badge */}
           </div>
 
           <h2 className="t-h2-contrast mt-3 text-4xl md:text-5xl lg:text-6xl">

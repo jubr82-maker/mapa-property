@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { leadFormTypeOf, track, trackLead } from "@/lib/tracking/track";
 import type { LuPlace } from "@/lib/geo/lu-place-match";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Liste fermee des localites du Luxembourg (oct. 2026), chargee a la
 // demande : seules les pages de mandat telechargent ce code.
@@ -178,7 +179,7 @@ export function ContactForm({
           {t("success_eyebrow")}
         </p>
         <p className="mt-2 font-display text-xl font-bold">{t("success_title")}</p>
-        <p className="mt-2 text-sm text-ink-mid">{t("success_text")}</p>
+        <p className="mt-2 text-sm text-ink-mid"><TexteEntier texte={t("success_text")} /></p>
         <button
           type="button"
           onClick={() => {

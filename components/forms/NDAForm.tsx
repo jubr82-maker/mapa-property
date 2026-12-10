@@ -9,6 +9,7 @@ import { PhoneInput } from "@/components/ui/PhoneInput";
 import { Link } from "@/i18n/navigation";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { track, trackLead } from "@/lib/tracking/track";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 interface Props {
   propertyRef: string;
@@ -117,7 +118,7 @@ export function NDAForm({ propertyRef, propertyTitle }: Props) {
         <p className="mt-2 font-display text-xl font-bold">
           {t("success_title")}
         </p>
-        <p className="mt-2 text-sm text-ink-mid">{t("success_text")}</p>
+        <p className="mt-2 text-sm text-ink-mid"><TexteEntier texte={t("success_text")} /></p>
       </div>
     );
   }
@@ -169,7 +170,7 @@ export function NDAForm({ propertyRef, propertyTitle }: Props) {
       />
 
       <div className="space-y-3 rounded-xl border border-gold/30 bg-bg-soft p-4">
-        <Checkbox checked={nda} onChange={setNda} label={t("nda_label")} />
+        <Checkbox checked={nda} onChange={setNda} label={<TexteEntier texte={t("nda_label")} />} />
         <Checkbox
           checked={proof}
           onChange={setProof}

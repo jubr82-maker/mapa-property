@@ -12,6 +12,7 @@ import { buildPageMetadata } from "@/lib/seo-page-meta";
 import { faqPage, intentService } from "@/lib/seo";
 import { FaqSection } from "@/components/faq/FaqSection";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { corrigerInsecables } from "@/lib/format/insecables-regles.mjs";
 
 export async function intentMetadata(locale: string, intent: IntentKey): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: "intent_pages" });
@@ -44,7 +45,7 @@ export async function IntentAnswer({
   const t = await getTranslations({ locale, namespace: "intent_pages" });
   return (
     <p className={className} data-intent-answer={intent}>
-      <TexteEntier texte={t(`${intent}.answer`)} />
+      <TexteEntier texte={corrigerInsecables(t(`${intent}.answer`))} />
     </p>
   );
 }
@@ -85,12 +86,12 @@ export async function IntentSections({ locale, intent, faqKey }: { locale: strin
           {faq.map((f) => (
             <details key={f.question} className="group py-4">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-ink">
-                <h3 className="text-base font-semibold"><TexteEntier texte={f.question} /></h3>
+                <h3 className="text-base font-semibold"><TexteEntier texte={corrigerInsecables(f.question)} /></h3>
                 <span aria-hidden className="text-gold-deep transition-transform group-open:rotate-45">
                   +
                 </span>
               </summary>
-              <p className="mt-2 text-base leading-relaxed text-ink-mid"><TexteEntier texte={f.answer} /></p>
+              <p className="mt-2 text-base leading-relaxed text-ink-mid"><TexteEntier texte={corrigerInsecables(f.answer)} /></p>
             </details>
           ))}
         </div>

@@ -20,7 +20,7 @@ export function origineEnvoi(source: string | null | undefined): OrigineEnvoi {
   return "unknown";
 }
 
-/** Types connus : chacun a son libelle email_<type> (test : scripts/test-finitions.mts). */
+/** Types connus : chacun a son libelle email_<type> (test : scripts/test-confort-visuel.mts). */
 export const TYPES_EMAIL: readonly EmailKind[] = [
   "lead_client",
   "lead_internal",

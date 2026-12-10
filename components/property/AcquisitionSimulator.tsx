@@ -14,6 +14,7 @@ import type { InterestRates } from "@/lib/types";
 import { formatDecimal, formatPercent, formatPrice, formatRateFraction } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
 import { ContactReveal } from "@/components/contact-reveal";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 interface Props {
   price: number;
@@ -148,7 +149,7 @@ export function AcquisitionSimulator({
           </h3>
         </header>
         <p className="text-sm leading-relaxed text-ink-mid">
-          {t("country_not_covered_body")}
+          <TexteEntier texte={t("country_not_covered_body")} />
         </p>
         <ContactButtonsRow locale={locale} />
         <MinimalDisclaimer locale={locale} />

@@ -8,6 +8,7 @@ import { effectiveRates, formatRateMonth, rateBasis, type RatesJson } from "@/li
 import type { InterestRates } from "@/lib/types";
 import { formatPercent, formatPrice } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type RateType = "fixed" | "variable";
 
@@ -405,7 +406,7 @@ function Slider({
     <label className={`block ${disabled ? "opacity-60" : ""}`}>
       <div className="mb-1 flex items-baseline justify-between">
         <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft">
-          {label}
+          <TexteEntier texte={label} />
         </span>
         <span className="font-display text-base font-bold text-ink">
           <Valeur texte={format(value)} />

@@ -70,7 +70,7 @@ export default async function OffMarketListPage({
               {t("hero_subtitle")}
             </p>
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-text-contrast/70 sm:text-lg">
-              {t("description")}
+              <TexteEntier texte={t("description")} />
             </p>
           </div>
         </div>
