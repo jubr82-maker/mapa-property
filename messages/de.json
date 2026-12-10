@@ -2299,7 +2299,7 @@
     "count": "{count, plural, =0 {Keine Bewertungen} one {# Bewertung} other {# Bewertungen}} · von der neuesten zur ältesten",
     "new_button": "+ Neue Bewertung",
     "col_name": "Name",
-    "col_rating": "Note",
+    "col_rating": "Bewertung",
     "col_date": "Datum",
     "col_status": "Status",
     "col_actions": "Aktionen",
