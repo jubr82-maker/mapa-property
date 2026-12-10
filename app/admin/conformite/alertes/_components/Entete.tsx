@@ -1,0 +1,22 @@
+// Chantier 2B : en-tete commun des alertes internes (fil, titre, bandeau noir).
+import { useTranslations } from "next-intl";
+
+export function BandeauReserve() {
+  const t = useTranslations("admin_alertes");
+  return (
+    <div className="k-band k-band-noir" role="note">
+      <strong>{t("bandeau_titre")}</strong>
+      <span>{t("bandeau_texte")}</span>
+    </div>
+  );
+}
+
+export function EnteteAlertes({ fil, titre, bandeau = true }: { fil: string; titre: string; bandeau?: boolean }) {
+  return (
+    <header className="k-stack">
+      <p className="k-lbl">{fil}</p>
+      <h1 className="k-h1">{titre}</h1>
+      {bandeau ? <BandeauReserve /> : null}
+    </header>
+  );
+}

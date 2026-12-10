@@ -1,0 +1,44 @@
+/* Chantier 2B (dec. 2026) : alertes internes (maquette 6).
+   Complete la boite a outils k- de app/admin/admin-theme.css ; couleurs
+   par variables --k-* seulement. */
+
+/* Registre des alertes : tableau en lignes, large sur ordinateur */
+body[data-admin] .k-al-tw { min-width: 720px; }
+body[data-admin] .k-al-t {
+  display: grid;
+  grid-template-columns: 120px 110px minmax(120px, 1fr) minmax(150px, 1fr) 110px 100px;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--k-filet);
+  font-size: 14px;
+  color: var(--k-encre);
+  text-decoration: none;
+}
+body[data-admin] .k-al-t > * { min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .k-al-th { border-top: 0; }
+body[data-admin] a.k-al-t:hover { background: rgba(17, 17, 17, 0.03); }
+body[data-admin] .k-al-analyse { font-weight: 700; color: var(--k-orange-fonce); }
+
+/* Zone grise de texte (faits observes) */
+body[data-admin] .k-al-texte { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Bloc orange « liste de sanctions » */
+body[data-admin] .k-al-sanctions { padding: 22px; border-radius: 16px; background: var(--k-orange); color: var(--k-encre); }
+body[data-admin] .k-al-sanctions .k-h2 { font-size: 24px; }
+body[data-admin] .k-al-sanctions ol { margin: 12px 0 0; padding-left: 20px; font-size: 15px; line-height: 1.7; font-weight: 600; }
+body[data-admin] .k-al-sanctions li { overflow-wrap: anywhere; }
+
+/* Colonne de droite : lignes cle / valeur */
+body[data-admin] .k-al-side-r { grid-template-columns: minmax(0, 1fr) auto; }
+body[data-admin] .k-al-side .k-h2 { font-size: 22px; }
+
+/* Resume goAML a recopier */
+body[data-admin] .k-al-resume { min-height: 280px; font-family: var(--font-mono), "JetBrains Mono", monospace; font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
+
+/* Champs alignes (date + reference, instructions + suite) */
+body[data-admin] .k-al-duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 12px; min-width: 0; }
+
+@media (max-width: 760px) {
+  body[data-admin] .k-al-t { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+}
