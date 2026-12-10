@@ -3,13 +3,13 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import type { ActionResult } from "@/lib/admin/action-result";
-import { formatDateTime } from "@/lib/datetime";
 import {
   addAdminNote as addLeadAdminNote,
   setNextFollowUp as setLeadNextFollowUp,
 } from "@/app/admin/leads/actions";
 import { workflowLabelKey } from "@/components/admin/WorkflowBadge";
 
+import { Valeur } from "@/components/ui/Valeur";
 type AddNoteAction = (id: string, noteText: string) => Promise<ActionResult>;
 type SetFollowUpAction = (id: string, date: string | null) => Promise<ActionResult>;
 
@@ -153,7 +153,7 @@ export function AdminNotes({
                 className="rounded-md border border-[#3D4F63]/10 bg-[#F5EFE1]/40 p-3"
               >
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
-                  {formatDateTime(entry.at)}
+                  <Valeur type="dateHeure" valeur={entry.at} />
                 </p>
                 {entry.note ? (
                   <p className="mt-1 whitespace-pre-wrap text-sm text-[#1A1F2A]">

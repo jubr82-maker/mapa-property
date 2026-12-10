@@ -5,10 +5,11 @@ import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { lastWeek, loadConnectionAlerts, loadConnections, type ConnectionResult } from "@/lib/admin/connections";
 import { countryName, LOGIN_BLOCK_MS, LOGIN_FAILURE_WINDOW_MS, LOGIN_FAILURES_BEFORE_BLOCK } from "@/lib/admin/device";
-import { ADMIN_LOCALE, formatDateTimeShort } from "@/lib/datetime";
+import { ADMIN_LOCALE } from "@/lib/datetime";
 import { ConnectionAlerts } from "@/components/admin/security/ConnectionAlerts";
 import { Empty, GoLink, PageHeader, Pill, Section, Stat, Table, Td, type Tone } from "@/components/admin/pilotage/ui";
 
+import { Valeur } from "@/components/ui/Valeur";
 export const dynamic = "force-dynamic";
 
 const TONE: Record<ConnectionResult, Tone> = { ok: "ok", partial: "warning", refused: "critical", blocked: "critical" };
@@ -42,7 +43,7 @@ export default async function ConnexionsPage() {
               <Table head={[t("col_date"), t("col_device"), t("col_country"), t("col_step"), t("col_result"), t("col_account")]}>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <Td mono>{formatDateTimeShort(r.created_at)}</Td>
+                    <Td mono><Valeur type="dateHeureCourte" valeur={r.created_at} /></Td>
                     <Td>
                       {[r.browser, r.system].filter(Boolean).join(", ") || t("unknown_device")}
                       {r.new_device ? <span className="ml-2"><Pill tone="critical">{t("new_device")}</Pill></span> : null}

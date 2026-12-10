@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { formatNumber, formatWithUnit } from "@/lib/format/numbers";
+import { Valeur } from "@/components/ui/Valeur";
 
 interface TopListItem {
   key: string;
@@ -32,10 +34,7 @@ export function TopList({ items, unit, emptyLabel = "" }: TopListProps) {
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 flex-nowrap items-center justify-between gap-3">
                 <span className="min-w-0 break-words font-sans text-sm text-[#1A1F2A]">{label}</span>
-                <span className="shrink-0 font-mono text-xs text-[#3D4F63]/70">
-                  {new Intl.NumberFormat("fr-FR").format(item.value)}
-                  {unit ? ` ${unit}` : ""}
-                </span>
+                <Valeur className="shrink-0 font-mono text-xs text-[#3D4F63]/70" texte={unit ? formatWithUnit(item.value, unit, "fr", { decimals: 0 }) : formatNumber(item.value, "fr")} />
               </div>
               <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#3D4F63]/10">
                 <div

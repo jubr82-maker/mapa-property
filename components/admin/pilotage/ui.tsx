@@ -1,6 +1,7 @@
 // Briques d'affichage des espaces du groupe Pilotage (oct. 2026).
 // Aucun texte : tous les libelles arrivent traduits par les pages.
 import Link from "next/link";
+import { AdminTable } from "@/components/admin/AdminTable";
 
 export function PageHeader({ eyebrow, title, intro }: { eyebrow: string; title: string; intro?: string }) {
   return (
@@ -81,27 +82,27 @@ export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-xl border border-dashed border-ink/20 p-4 text-sm text-ink-mid">{children}</p>;
 }
 
-export function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
+/** Tableau au modele commun (AdminTable). nums : index (0 = premiere) des colonnes de chiffres, alignees a droite. */
+export function Table({ head, nums = [], children }: { head: string[]; nums?: number[]; children: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-ink/15 bg-bg-soft">
-      <table data-card-all className="w-full text-left text-sm">
+    <AdminTable cadre="rounded-2xl border border-ink/15 bg-bg-soft" data-card-all className="text-left text-sm">
         <thead className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
           <tr>
-            {head.map((h) => (
-              <th key={h} className="px-3 py-2 font-normal">
+            {head.map((h, i) => (
+              <th key={h} className={`px-3 py-2 font-normal${nums.includes(i) ? " k-num" : ""}`}>
                 {h}
               </th>
             ))}
           </tr>
         </thead>
         <tbody className="divide-y divide-ink/10">{children}</tbody>
-      </table>
-    </div>
+    </AdminTable>
   );
 }
 
-export function Td({ children, mono }: { children: React.ReactNode; mono?: boolean }) {
-  return <td className={`px-3 py-2 align-top text-ink ${mono ? "font-mono text-xs" : ""}`}>{children}</td>;
+/** Cellule : mono = chiffres en chasse fixe ; num = colonne de chiffres a droite ; texte = texte long (retour a la ligne entre les mots). */
+export function Td({ children, mono, num, texte }: { children: React.ReactNode; mono?: boolean; num?: boolean; texte?: boolean }) {
+  return <td className={`px-3 py-2 align-top text-ink ${mono ? "font-mono text-xs" : ""} ${num ? "k-num" : ""} ${texte ? "k-tab-texte" : ""}`.trim()}>{children}</td>;
 }
 
 export function GoLink({ href, children }: { href: string; children: React.ReactNode }) {

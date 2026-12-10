@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireSalesAdminPage } from "@/lib/admin/sales-auth";
-import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
+import { ADMIN_LOCALE, formatDateOnly, formatMonthYear } from "@/lib/datetime";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { SALE_AGENT_KEYS, loadEmployerSettings, loadSalesAgents, saleAgentKey } from "@/lib/admin/remuneration-reglages";
 import { luxembourgToday, periodMonths, reserveData, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
@@ -25,7 +25,7 @@ const PERIOD_LABEL: Record<PeriodKey, string> = {
 
 /** "2026-11" vers "novembre 2026". */
 function monthLabel(ym: string | null): string {
-  return ym ? new Intl.DateTimeFormat(ADMIN_LOCALE, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`)) : "";
+  return ym ? formatMonthYear(`${ym}-15T12:00:00Z`, ADMIN_LOCALE, "long") : "";
 }
 
 type SearchParams = { agent?: string; periode?: string; du?: string; au?: string };

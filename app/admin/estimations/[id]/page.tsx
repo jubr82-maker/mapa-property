@@ -10,7 +10,8 @@ import { ValueOpinionGenerator } from "@/components/admin/ValueOpinionGenerator"
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { estimationInputEntries, formatInputNumber, type NumberFormatters } from "@/lib/estimation/display";
-import { formatPrice, formatRateFraction } from "@/lib/format/numbers";
+import { formatDecimal, formatPrice, formatRateFraction } from "@/lib/format/numbers";
+import { Valeur } from "@/components/ui/Valeur";
 
 interface EstimationRow {
   id: string;
@@ -90,11 +91,7 @@ function humanizeKey(key: string): string {
 
 function fmtPrice(n?: number | null) {
   if (n == null) return "";
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(n);
+  return formatPrice(n, ADMIN_LOCALE);
 }
 
 
@@ -142,9 +139,9 @@ export default async function EstimationDetailPage({
   // jamais bruts (lib/estimation/display.ts).
   const numFmt: NumberFormatters = {
     price: (n) => formatPrice(n, ADMIN_LOCALE),
-    decimal: (n, d) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: d }).format(n),
+    decimal: (n, d) => formatDecimal(n, ADMIN_LOCALE, { maxDecimals: d }),
     percent: (f) => formatRateFraction(f, ADMIN_LOCALE),
-    money: (n) => `${new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} €`,
+    money: (n) => formatPrice(n, ADMIN_LOCALE, { decimals: 2 }),
     units: { sqm: t("units.sqm"), perSqm: t("units.perSqm"), perSqmMonth: t("units.perSqmMonth") },
   };
   const inputValue = (k: string, v: unknown): string => {
@@ -297,7 +294,7 @@ export default async function EstimationDetailPage({
             {t("detail.spread")}
           </p>
           <p className="mt-1 font-display text-2xl font-bold text-[#1A1F2A]">
-            {r.internal_output.std_deviation_pct}%
+            <Valeur type="pourcentage" valeur={r.internal_output.std_deviation_pct} />
           </p>
           <p className="mt-1 font-mono text-[10px] text-[#1A1F2A]/60">
             {t("detail.spreadHint")}

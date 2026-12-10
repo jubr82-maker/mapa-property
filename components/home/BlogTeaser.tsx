@@ -1,5 +1,6 @@
 import { displayableImageSrc } from "@/lib/image-hosts";
 import { CoverImage } from "@/components/blog/CoverImage";
+import { Valeur } from "@/components/ui/Valeur";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { pickLang, type BlogPost, type Locale } from "@/lib/types";
@@ -71,11 +72,7 @@ export function BlogTeaser({ posts, locale }: Props) {
                       dateTime={post.published_at}
                       className="mt-auto font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft"
                     >
-                      {new Date(post.published_at).toLocaleDateString("fr-LU", {
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                      })}
+                      <Valeur type="dateLongue" valeur={post.published_at} locale={locale} />
                     </time>
                   )}
                 </div>

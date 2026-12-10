@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { formatPriceCompact } from "@/lib/format/numbers";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { DEFAULT_COUNTRY, sortedCountries } from "@/lib/geo/countries";
@@ -147,7 +148,7 @@ export function SearchBar() {
                     { value: "", label: t("any") },
                     ...budgetSteps.map((b) => ({
                       value: String(b),
-                      label: `${(b / 1000).toLocaleString("fr-LU")}k €`,
+                      label: formatPriceCompact(b, locale),
                     })),
                   ]}
                 />

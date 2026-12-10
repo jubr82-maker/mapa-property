@@ -95,7 +95,8 @@ export type NumberFormatters = {
 export function formatInputNumber(key: string, n: number, f: NumberFormatters): string {
   switch (inputKind(key)) {
     case "surface":
-      return `${f.decimal(n, 2)} ${f.units.sqm}`;
+      // Espace insecable (U+00A0, present dans les polices PDF) : unite jamais seule a la ligne.
+      return `${f.decimal(n, 2)}\u00a0${f.units.sqm}`;
     case "perSqm":
       return `${f.price(n)}${f.units.perSqm}`;
     case "perSqmMonth":

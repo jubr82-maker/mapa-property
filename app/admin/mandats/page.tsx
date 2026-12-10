@@ -15,6 +15,7 @@ import {
 import { ExcelExportButton } from "@/components/admin/ExcelExportButton";
 import { formatPrice as formatPriceShared } from "@/lib/format/numbers";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { formatPriceCompact } from "@/lib/format/numbers";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +82,7 @@ function labelOf(t: Translator, prefix: string, value: string): string {
 }
 
 function formatBudget(t: Translator, min: number | null, max: number | null): string {
-  const fmt = (n: number) => `${(n / 1000).toFixed(0)}k €`;
+  const fmt = (n: number) => formatPriceCompact(n, "fr");
   if (min != null && max != null) return t("budget_range", { min: fmt(min), max: fmt(max) });
   if (min != null) return t("budget_from", { min: fmt(min) });
   if (max != null) return t("budget_up_to", { max: fmt(max) });

@@ -15,6 +15,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Valeur } from "@/components/ui/Valeur";
 import { useTranslations, useLocale } from "next-intl";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
@@ -425,9 +426,9 @@ function FeaturedCard({ item }: { item: HomeFeatured }) {
           </p>
           {(item.surface || item.bedrooms) && (
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
-              {item.surface ? `${item.surface} m²` : ""}
+              {item.surface ? <Valeur type="surface" valeur={item.surface} locale={locale} /> : ""}
               {item.surface && item.bedrooms ? " · " : ""}
-              {item.bedrooms ? `${item.bedrooms} ch` : ""}
+              {item.bedrooms ? <Valeur texte={`${item.bedrooms}\u00a0ch`} /> : ""}
             </p>
           )}
         </div>

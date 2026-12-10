@@ -149,6 +149,11 @@
     white-space: normal !important;
     border: 0 !important;
   }
+  /* Modele de tableau (AdminTable) : plus de colonne fixe dans les fiches. */
+  body[data-admin] main table[data-cards] > tbody > tr > td:first-child {
+    position: static;
+    background: transparent;
+  }
   body[data-admin] main table[data-cards] > tbody > tr > td:empty {
     display: none;
   }

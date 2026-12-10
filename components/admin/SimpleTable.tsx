@@ -1,4 +1,5 @@
 import { AdminListCard } from "@/components/admin/AdminListCard";
+import { AdminTable } from "@/components/admin/AdminTable";
 
 export type SimpleTableRow = {
   id: string;
@@ -27,12 +28,11 @@ export function SimpleTable({
         ))}
       </ul>
     )}
-    <div className={`overflow-x-auto rounded-2xl border border-[#3D4F63]/15 bg-white ${cards ? "hidden md:block" : ""}`}>
-      <table {...(cards ? { "data-no-cards": "" } : {})} className="w-full text-sm">
+    <AdminTable cadre={`rounded-2xl border border-[#3D4F63]/15 bg-white ${cards ? "hidden md:block" : ""}`.trim()} {...(cards ? { "data-no-cards": "" } : {})} className="text-sm">
         <thead className="bg-[#3D4F63]/5 text-left font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70">
           <tr>
             {headers.map((h) => (
-              <th key={h} className="px-4 py-3 whitespace-nowrap">
+              <th key={h} className="px-4 py-3">
                 {h}
               </th>
             ))}
@@ -60,8 +60,7 @@ export function SimpleTable({
             ))
           )}
         </tbody>
-      </table>
-    </div>
+    </AdminTable>
     </>
   );
 }

@@ -135,7 +135,7 @@ test("branchement : formulaire, routes, liste, modification, fichier SQL", () =>
     const src = read(f);
     assert.ok(src.includes("parseSaleCommission(body, insert.prix_vente)") && src.includes("isCommissionColumnMissing(error)") && src.includes('"commission_unavailable"'), f);
   }
-  const list = read("app/admin/ventes-realisees/page.tsx");
+  const list = read("app/admin/ventes-realisees/page.tsx") + read("app/admin/ventes-realisees/VentesTableau.tsx");
   assert.ok(list.includes('t("col.commissionHt")') && list.includes('t("col.commissionTtc")') && list.includes("SELECT_WITH_OVERRIDE + COMMISSION_SELECT"));
   const edit = read("app/admin/ventes-realisees/[id]/edit/page.tsx");
   assert.ok(edit.includes("storedCommission(row)") && edit.includes("if (res.error) res = await read(BASE);"));

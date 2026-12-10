@@ -10,8 +10,9 @@ import {
   useReactTable,
   type ColumnFiltersState,
 } from "@tanstack/react-table";
-import { formatDateTimeShort } from "@/lib/datetime";
 
+import { Valeur } from "@/components/ui/Valeur";
+import { AdminTable } from "@/components/admin/AdminTable";
 /** Motif renvoye par le serveur (distinct d'une coupure reseau). */
 class CmsError extends Error {}
 
@@ -147,7 +148,7 @@ export function ContentTab({ initial }: { initial: ContentRow[] }) {
         header: t("col_updated"),
         cell: (info) => (
           <span className="font-mono text-[10px] text-[#3D4F63]/60">
-            {formatDateTimeShort(info.getValue())}
+            <Valeur type="dateHeureCourte" valeur={info.getValue()} />
           </span>
         ),
       }),
@@ -247,8 +248,7 @@ export function ContentTab({ initial }: { initial: ContentRow[] }) {
         </span>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-[#3D4F63]/15 bg-white">
-        <table data-card-all className="w-full text-left">
+      <AdminTable cadre="rounded-lg border border-[#3D4F63]/15 bg-white" data-card-all className="text-left">
           <thead className="border-b border-[#3D4F63]/15 bg-[#F5EFE1]">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
@@ -267,15 +267,14 @@ export function ContentTab({ initial }: { initial: ContentRow[] }) {
             {table.getRowModel().rows.map((row) => (
               <tr key={row.id} className="border-b border-[#3D4F63]/10 last:border-0">
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-3 py-2 align-top">
+                  <td key={cell.id} className={cell.column.id === "content" ? "k-tab-texte px-3 py-2 align-top" : "px-3 py-2 align-top"}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        </AdminTable>
     </div>
   );
 }

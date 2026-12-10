@@ -9,6 +9,7 @@ import { logAdminAction } from "@/lib/pilotage/audit";
 import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS, maskEmail } from "@/lib/email/smtp";
 import { EMAIL_OUTAGE_ACK_KEY } from "@/lib/email/outage-store";
 import { supabaseService } from "@/lib/supabase-service";
+import { formatDateTime } from "@/lib/datetime";
 
 export type TestEmailResult = { ok: boolean; code: string | null; to: string };
 
@@ -20,7 +21,7 @@ export type TestEmailResult = { ok: boolean; code: string | null; to: string };
 export async function sendTestEmailAction(): Promise<TestEmailResult> {
   const { user } = await assertAdminAction();
   const to = INTERNAL_NOTIFICATION_RECIPIENTS;
-  const sentAt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Luxembourg" }).format(new Date());
+  const sentAt = formatDateTime(new Date(), "fr");
   const r = await sendMail({
     to,
     subject: "Test d'envoi du site",

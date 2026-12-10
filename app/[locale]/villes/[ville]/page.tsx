@@ -1,4 +1,6 @@
 import { getTranslations } from "next-intl/server";
+import { formatWithUnit } from "@/lib/format/numbers";
+import { Valeur } from "@/components/ui/Valeur";
 import { LongContent } from "@/components/seo/LongContent";
 import { brandedTitle } from "@/lib/meta-text";
 import type { Metadata } from "next";
@@ -114,8 +116,9 @@ const labels: Record<Locale, {
   },
 };
 
-function formatEuro(n: number): string {
-  return new Intl.NumberFormat("fr-FR").format(n);
+// Prix au m² : nombre et unite jamais separes (espace insecable).
+function formatEuroM2(n: number): string {
+  return formatWithUnit(n, "€/m²", "fr", { maxDecimals: 0 });
 }
 
 // Oct. 2026 : une page de ville n'est PAS un etablissement. L'ancien
@@ -240,7 +243,7 @@ export default async function VillePage({
                   {t.price_floor}
                 </p>
                 <p className="mt-1 font-display text-3xl font-bold text-ink">
-                  {formatEuro(city.priceRange.floor)} €/m²
+                  <Valeur texte={formatEuroM2(city.priceRange.floor)} />
                 </p>
               </div>
               <div>
@@ -248,7 +251,7 @@ export default async function VillePage({
                   {t.price_ceiling}
                 </p>
                 <p className="mt-1 font-display text-3xl font-bold gold-text">
-                  {formatEuro(city.priceRange.ceiling)} €/m²
+                  <Valeur texte={formatEuroM2(city.priceRange.ceiling)} />
                 </p>
               </div>
             </div>

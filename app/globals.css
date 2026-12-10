@@ -976,3 +976,25 @@ html.consent-decided [data-consent-banner] {
     transform: translate3d(calc(var(--dx, 24px) * -0.6), calc(var(--dy, 16px) * 0.4), 0);
   }
 }
+
+/* ============================================================
+   Confort visuel (dec. 2026) : aucun nombre, unite, date ou nom compose
+   coupe, a aucune largeur (site public et admin).
+   - .valeur : montant, prix au m², surface, pourcentage, date
+     (components/ui/Valeur.tsx) : sur une ligne, chiffres a chasse fixe ;
+   - .mot-entier : nom compose (Mondorf-les-Bains), components/ui/NomPropre.tsx ;
+   - .date-pastille : date puis pastille (« À venir ») passee dessous.
+   ============================================================ */
+.valeur {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mot-entier {
+  white-space: nowrap;
+}
+.date-pastille {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}

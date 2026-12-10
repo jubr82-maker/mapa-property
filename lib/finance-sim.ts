@@ -1,5 +1,6 @@
 // Simulateur de financement immobilier, utilitaires pure JS,
 // utilisables côté client et serveur. Pas de dépendance externe.
+import { formatPrice } from "@/lib/format/numbers";
 import { FALLBACK_RATES, type RatesJson } from "./rates";
 
 export interface MortgageParams {
@@ -70,10 +71,10 @@ export function computeDebtRatio(monthlyPayment: number, monthlyIncome: number):
   return (monthlyPayment / monthlyIncome) * 100;
 }
 
+// Confort visuel (dec. 2026) : module commun, meme rendu "1 234 €" mais
+// espaces insecables (l'euro ne passe jamais seul a la ligne).
 export function fmtEur(n: number): string {
-  return new Intl.NumberFormat("fr-FR", {
-    maximumFractionDigits: 0,
-  }).format(Math.round(n)) + " €";
+  return formatPrice(Math.round(n), "fr");
 }
 
 // Forme minimale acceptée par getRateForDuration, compatible avec

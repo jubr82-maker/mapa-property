@@ -11,6 +11,8 @@ import { parseDecimalInput } from "@/lib/admin/sale-commission";
 import { PARAMS_2026_LIST } from "@/lib/payroll/lu-parametres-2026";
 import { estimationAnnuelleClasse2, isTaxClassSupported } from "@/lib/payroll/lu-salaire";
 import { possibilityFromShare, reserveAccount, salaryFromBrut, salaryFromNet, ssmFor, type SalaryView } from "@/lib/payroll/remuneration";
+import { formatDecimal, formatInputDecimal, formatPrice } from "@/lib/format/numbers";
+import { Valeur } from "@/components/ui/Valeur";
 
 type Props = {
   agent: {
@@ -43,9 +45,9 @@ type Props = {
   } | null;
 };
 
-const eur = (n: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
-const pct = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n);
-const decimalText = (n: number) => n.toFixed(2).replace(".", ",");
+const eur = (n: number) => formatPrice(n, "fr", { decimals: 2 });
+const pct = (n: number) => formatDecimal(n, "fr", { maxDecimals: 2 });
+const decimalText = (n: number) => formatInputDecimal(n, 2);
 
 const inputCls = "w-full rounded border border-[#3D4F63]/30 bg-white px-3 py-1.5 text-sm focus:border-[#9E7B2A] focus:outline-none";
 const labelCls = "font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63]/70";
@@ -57,7 +59,9 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-[#3D4F63]/10 py-1.5 last:border-b-0">
       <dt className="text-sm text-[#3D4F63]/80">{label}</dt>
-      <dd className={`font-mono text-sm ${strong ? "font-bold" : ""}`}>{value}</dd>
+      <dd className={`font-mono text-sm ${strong ? "font-bold" : ""}`}>
+        <Valeur texte={value} />
+      </dd>
     </div>
   );
 }

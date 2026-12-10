@@ -6,6 +6,8 @@ import { formatEuro, monthlyPayment } from "@/lib/finance";
 import { getRateForDuration } from "@/lib/finance-sim";
 import { effectiveRates, formatRateMonth, rateBasis, type RatesJson } from "@/lib/rates";
 import type { InterestRates } from "@/lib/types";
+import { formatPercent } from "@/lib/format/numbers";
+import { Valeur } from "@/components/ui/Valeur";
 
 type RateType = "fixed" | "variable";
 
@@ -52,6 +54,7 @@ export function SimulatorTabs({ rates: row }: Props) {
 
 /* --- Mortgage simulator --- */
 function MortgageSim({ rates, sourceText }: { rates: RatesJson; sourceText: string }) {
+  const locale = useLocale();
   const t = useTranslations("simulators");
   const [capital, setCapital] = useState(500_000);
   const [years, setYears] = useState(25);
@@ -107,7 +110,7 @@ function MortgageSim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
             max={30}
             step={1}
             onChange={setYears}
-            format={(v) => `${v} ${t("years")}`}
+            format={(v) => `${v}\u00a0${t("years")}`}
           />
           <div>
             <Slider
@@ -117,7 +120,7 @@ function MortgageSim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
               max={8}
               step={0.05}
               onChange={setCustomRateValue}
-              format={(v) => `${v.toFixed(2).replace(".", ",")} %`}
+              format={(v) => formatPercent(v, locale, { decimals: 2 })}
               disabled={sliderDisabled}
             />
             {!isCustomRate && (
@@ -158,6 +161,7 @@ function MortgageSim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
 
 /* --- Yield simulator --- */
 function YieldSim() {
+  const locale = useLocale();
   const t = useTranslations("simulators");
   const [purchase, setPurchase] = useState(500_000);
   const [rentMonthly, setRentMonthly] = useState(2_500);
@@ -214,7 +218,7 @@ function YieldSim() {
             max={15}
             step={0.5}
             onChange={setMgmtRate}
-            format={(v) => `${v.toFixed(1).replace(".", ",")} %`}
+            format={(v) => formatPercent(v, locale, { decimals: 1 })}
           />
         </div>
 
@@ -224,12 +228,12 @@ function YieldSim() {
               {t("gross_yield")}
             </p>
             <p className="mt-2 font-display text-5xl font-black gold-text">
-              {grossYield.toFixed(2).replace(".", ",")} %
+              <Valeur type="pourcentage" valeur={grossYield} locale={locale} decimales={2} />
             </p>
           </div>
           <Stat
             label={t("net_charges")}
-            value={`${netCharges.toFixed(2).replace(".", ",")} %`}
+            value={formatPercent(netCharges, locale, { decimals: 2 })}
           />
 
           {overCap && (
@@ -249,6 +253,7 @@ function YieldSim() {
 
 /* --- Capacity simulator --- */
 function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: string }) {
+  const locale = useLocale();
   const t = useTranslations("simulators");
   const [income, setIncome] = useState(8_000);
   const [charges, setCharges] = useState(500);
@@ -324,7 +329,7 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
             max={30}
             step={1}
             onChange={setYears}
-            format={(v) => `${v} ${t("years")}`}
+            format={(v) => `${v}\u00a0${t("years")}`}
           />
           <div>
             <Slider
@@ -334,7 +339,7 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
               max={8}
               step={0.05}
               onChange={setCustomRateValue}
-              format={(v) => `${v.toFixed(2).replace(".", ",")} %`}
+              format={(v) => formatPercent(v, locale, { decimals: 2 })}
               disabled={sliderDisabled}
             />
             {!isCustomRate && (
@@ -363,7 +368,7 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
             <Stat label={t("max_borrow")} value={formatEuro(Math.round(maxBorrow))} />
             <Stat
               label={t("rate_used")}
-              value={`${displayRate.toFixed(2).replace(".", ",")} %`}
+              value={formatPercent(displayRate, locale, { decimals: 2 })}
             />
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
               {t("limit_35pct")}
@@ -403,7 +408,7 @@ function Slider({
           {label}
         </span>
         <span className="font-display text-base font-bold text-ink">
-          {format(value)}
+          <Valeur texte={format(value)} />
         </span>
       </div>
       <input
@@ -508,7 +513,9 @@ function Stat({ label, value }: { label: string; value: string }) {
       <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
         {label}
       </dt>
-      <dd className="font-display text-base font-bold text-ink">{value}</dd>
+      <dd className="font-display text-base font-bold text-ink">
+        <Valeur texte={value} />
+      </dd>
     </div>
   );
 }

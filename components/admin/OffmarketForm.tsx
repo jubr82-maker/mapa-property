@@ -22,6 +22,7 @@ import {
   deleteOffmarket,
 } from "@/app/admin/offmarket/actions";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
+import { AdminTable } from "@/components/admin/AdminTable";
 
 type Tab = "location" | "specs" | "content" | "identity";
 
@@ -893,12 +894,12 @@ function CommercesTable({
 }) {
   const t = useTranslations("admin_offmarket");
   return (
-    <div className="overflow-x-auto">
-      <table data-card-all className="w-full text-sm">
+    <div>
+      <AdminTable cadre="bg-white" data-card-all className="text-sm">
         <thead className="bg-[#3D4F63]/5 text-left font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">
           <tr>
             <th className="px-3 py-2">{t("form.compo_name")}</th>
-            <th className="px-3 py-2 text-right">{t("form.compo_surface")}</th>
+            <th className="k-num px-3 py-2">{t("form.compo_surface")}</th>
             <th className="px-3 py-2">{t("form.compo_type")}</th>
             <th />
           </tr>
@@ -964,7 +965,7 @@ function CommercesTable({
             </tr>
           ))}
         </tbody>
-      </table>
+      </AdminTable>
       <button
         type="button"
         onClick={() =>
@@ -990,12 +991,12 @@ function BureauxTable({
 }) {
   const t = useTranslations("admin_offmarket");
   return (
-    <div className="overflow-x-auto">
-      <table data-card-all className="w-full text-sm">
+    <div>
+      <AdminTable cadre="bg-white" data-card-all className="text-sm">
         <thead className="bg-[#3D4F63]/5 text-left font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">
           <tr>
             <th className="px-3 py-2">{t("form.compo_floor")}</th>
-            <th className="px-3 py-2 text-right">{t("form.compo_surface")}</th>
+            <th className="k-num px-3 py-2">{t("form.compo_surface")}</th>
             <th className="px-3 py-2">{t("form.compo_type")}</th>
             <th />
           </tr>
@@ -1060,7 +1061,7 @@ function BureauxTable({
             </tr>
           ))}
         </tbody>
-      </table>
+      </AdminTable>
       <button
         type="button"
         onClick={() =>
@@ -1083,14 +1084,14 @@ function LogementsTable({
 }) {
   const t = useTranslations("admin_offmarket");
   return (
-    <div className="overflow-x-auto">
-      <table data-card-all className="w-full text-sm">
+    <div>
+      <AdminTable cadre="bg-white" data-card-all className="text-sm">
         <thead className="bg-[#3D4F63]/5 text-left font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">
           <tr>
             <th className="px-3 py-2">{t("form.compo_floor")}</th>
-            <th className="px-3 py-2 text-right">{t("form.compo_surface")}</th>
+            <th className="k-num px-3 py-2">{t("form.compo_surface")}</th>
             <th className="px-3 py-2">{t("form.compo_type")}</th>
-            <th className="px-3 py-2 text-right">{t("form.compo_bedrooms")}</th>
+            <th className="k-num px-3 py-2">{t("form.compo_bedrooms")}</th>
             <th />
           </tr>
         </thead>
@@ -1171,7 +1172,7 @@ function LogementsTable({
             </tr>
           ))}
         </tbody>
-      </table>
+      </AdminTable>
       <button
         type="button"
         onClick={() =>

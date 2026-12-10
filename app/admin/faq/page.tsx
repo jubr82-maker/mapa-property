@@ -7,6 +7,7 @@ import { faqPageLabel, faqPageOptions } from "@/lib/faq/admin-options";
 import { FAQ_LANGS, isFaqPageKey } from "@/lib/faq/keys";
 import { FaqMoveButtons } from "@/components/admin/faq/FaqMoveButtons";
 
+import { AdminTable } from "@/components/admin/AdminTable";
 export const dynamic = "force-dynamic";
 
 type Row = {
@@ -66,8 +67,8 @@ export default async function FaqAdminPage({ searchParams }: { searchParams: Pro
         </button>
       </form>
 
-      <section className="overflow-x-auto rounded-2xl border border-[#3D4F63]/15 bg-white">
-        <table className="w-full text-left text-sm">
+      <section>
+        <AdminTable cadre="rounded-2xl border border-[#3D4F63]/15 bg-white" className="text-left text-sm">
           <thead className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/80">
             <tr>
               <th className="px-4 py-3">{t("col_page")}</th>
@@ -91,10 +92,10 @@ export default async function FaqAdminPage({ searchParams }: { searchParams: Pro
                 return (
                   <tr key={r.id} className={`border-t border-[#3D4F63]/10 ${i % 2 ? "bg-[#3D4F63]/[0.02]" : ""}`}>
                     <td className="px-4 py-3 text-[#3D4F63]">{faqPageLabel(options, r.page_key)}</td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-4 py-3">
                       <FaqMoveButtons id={r.id} first={idx === 0} last={idx === siblings.length - 1} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="k-tab-texte px-4 py-3">
                       <Link href={`/admin/faq/${r.id}`} className="text-[#1A1F2A] underline-offset-4 hover:underline">
                         {r.question_fr ?? ""}
                       </Link>
@@ -108,7 +109,7 @@ export default async function FaqAdminPage({ searchParams }: { searchParams: Pro
               })
             )}
           </tbody>
-        </table>
+        </AdminTable>
       </section>
     </div>
   );

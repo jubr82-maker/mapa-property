@@ -131,7 +131,7 @@ test("vente du 11/12/2026 : enregistrable, exclue du realise, comptee dans le pr
   assert.equal(summaryByAgent(yearSales.realized, [JULIEN], 80)[0].agentHt, 8000);
   assert.equal(summaryByAgent(yearSales.upcoming, [JULIEN], 80)[0].agentHt, 13400);
   // Liste : badge, ligne "A venir" sous les totaux, totaux sur le realise.
-  const page = read("app/admin/ventes-realisees/page.tsx");
+  const page = read("app/admin/ventes-realisees/page.tsx") + read("app/admin/ventes-realisees/VentesTableau.tsx");
   assert.ok(page.includes("const saleRecords = split.realized;") && page.includes('t("upcoming.badge")') && page.includes('t("upcoming.total"'));
   const fr = JSON.parse(read("messages/fr.json")).admin_sales;
   assert.equal(fr.upcoming.badge, "À venir");

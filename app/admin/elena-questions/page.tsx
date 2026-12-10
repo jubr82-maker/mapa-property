@@ -5,11 +5,12 @@
 // reponse enregistree alimente la base des reponses validees.
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
-import { ADMIN_LOCALE, formatDateTimeShort } from "@/lib/datetime";
+import { ADMIN_LOCALE } from "@/lib/datetime";
 import { supabaseService } from "@/lib/supabase-service";
 import { Empty, GoLink, PageHeader, Pill, Section } from "@/components/admin/pilotage/ui";
 import { MarkHandledButton } from "@/components/admin/elena/MarkHandledButton";
 
+import { Valeur } from "@/components/ui/Valeur";
 export const dynamic = "force-dynamic";
 
 type Row = { id: number | string; created_at: string; locale: string; question_masked: string; handled_at: string | null };
@@ -44,7 +45,7 @@ export default async function ElenaQuestionsPage() {
                     <p className="break-words text-base text-ink">{r.question_masked}</p>
                     <p className="flex flex-wrap items-center gap-2 text-xs text-ink-mid">
                       <Pill tone="neutral">{t(`lang_${r.locale === "en" || r.locale === "de" ? r.locale : "fr"}`)}</Pill>
-                      <span>{formatDateTimeShort(r.created_at)}</span>
+                      <span><Valeur type="dateHeureCourte" valeur={r.created_at} /></span>
                     </p>
                     <div className="flex flex-wrap items-center gap-4">
                       <GoLink href={draftHref(r)}>{t("draft")}</GoLink>
@@ -60,7 +61,7 @@ export default async function ElenaQuestionsPage() {
               <ul className="space-y-2">
                 {done.map((r) => (
                   <li key={r.id} className="break-words text-sm text-ink-mid">
-                    {formatDateTimeShort(r.created_at)} : {r.question_masked}
+                    <Valeur type="dateHeureCourte" valeur={r.created_at} /> : {r.question_masked}
                   </li>
                 ))}
               </ul>

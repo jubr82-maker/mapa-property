@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { sendRefinement } from "@/app/admin/estimations/actions";
 import { MethodDetails } from "@/components/admin/MethodDetails";
+import { formatPrice } from "@/lib/format/numbers";
+import { Valeur } from "@/components/ui/Valeur";
 
 type MethodKey =
   | "observatoire"
@@ -64,11 +66,7 @@ const STATUS_FLOW: Status[] = [
 
 function fmtPrice(n: number | null) {
   if (n == null) return "";
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(n);
+  return formatPrice(n, "fr");
 }
 
 function roundDisplay(n: number) {
@@ -501,7 +499,7 @@ export function EstimationDetailClient({
                     {!applicable && ` ${t("weights.notApplicable")}`}
                   </label>
                   <span className="font-mono text-xs text-[#9E7B2A]">
-                    {(weights[k] * 100).toFixed(0)}%
+                    <Valeur type="pourcentage" valeur={weights[k] * 100} decimales={0} />
                   </span>
                 </div>
                 <input

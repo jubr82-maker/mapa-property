@@ -1,4 +1,4 @@
-// lib/format/numbers.ts — formatage partagé des prix et surfaces pour
+// lib/format/numbers.ts : formatage partagé des prix et surfaces pour
 // TOUT le rendu HTML/texte du site (fiches publiques, listes admin,
 // e-mails). Une seule définition, utilisée partout, pour remplacer les
 // définitions concurrentes historiques (PropertyCard, PropertyPrice,
@@ -49,15 +49,37 @@ export function priceOnDemandLabel(locale: string): string {
   return ON_DEMAND_LABEL[normalizeLocale(locale)];
 }
 
-/** 500000 → "500 000 €" (fr) / "€500,000" (en) / "500.000 €" (de). */
-export function formatPrice(value: number, locale: string): string {
+/** Espace insecable (U+00A0) : jamais de coupure entre un nombre et son unite. */
+export const NBSP = "\u00a0";
+
+/**
+ * 500000 → "500 000 €" (fr) / "€500,000" (en) / "500.000 €" (de).
+ * decimals: 2 pour les montants au centime ("1 234,50 €" : commissions,
+ * remunerations).
+ */
+export function formatPrice(value: number, locale: string, options?: { decimals?: 0 | 2 }): string {
+  const decimals = options?.decimals ?? 0;
   const nf = new Intl.NumberFormat(PRICE_LOCALE[normalizeLocale(locale)], {
     style: "currency",
     currency: "EUR",
-    maximumFractionDigits: 0,
-    minimumFractionDigits: 0,
+    maximumFractionDigits: decimals,
+    minimumFractionDigits: decimals,
   });
   return nf.format(value);
+}
+
+/**
+ * Montant abrege : 850000 → "850 k€" (fr), "€850K" (en), "850.000 €" (de :
+ * Intl n'abrege pas les milliers en allemand) ; 2400000 → "2,4 M€" (fr).
+ * Espaces insecables (Intl) : l'unite ne se separe jamais du nombre.
+ */
+export function formatPriceCompact(value: number, locale: string): string {
+  return new Intl.NumberFormat(PRICE_LOCALE[normalizeLocale(locale)], {
+    style: "currency",
+    currency: "EUR",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
 }
 
 /**
@@ -75,7 +97,8 @@ export function formatSurface(
     maximumFractionDigits: 2,
   });
   const formatted = nf.format(value);
-  return options?.withUnit === false ? formatted : `${formatted} m²`;
+  // Espace insecable avant "m²" : l'unite ne passe jamais seule a la ligne.
+  return options?.withUnit === false ? formatted : `${formatted}${NBSP}m²`;
 }
 
 /**
@@ -92,11 +115,60 @@ export function formatRateFraction(fraction: number, locale: string): string {
   }).format(fraction);
 }
 
+/**
+ * Pourcentage donne EN POURCENT (12.5 → "12,5 %" fr, "12.5%" en,
+ * "12,5 %" de), jusqu'a `maxDecimals` decimales sans zero superflu, ou
+ * exactement `decimals` decimales si fourni (taux d'interet "3,25 %").
+ * Pour une fraction (0.06), voir formatRateFraction.
+ */
+export function formatPercent(value: number, locale: string, options?: { maxDecimals?: number; decimals?: number }): string {
+  const max = options?.decimals ?? options?.maxDecimals ?? 2;
+  return new Intl.NumberFormat(NUMBER_LOCALE[normalizeLocale(locale)], {
+    style: "percent",
+    maximumFractionDigits: max,
+    minimumFractionDigits: options?.decimals ?? 0,
+  }).format(value / 100);
+}
+
+/** Nombre decimal sans unite (1234.5 → "1 234,5" fr), meme convention de separateur. */
+export function formatDecimal(value: number, locale: string, options?: { maxDecimals?: number; decimals?: number }): string {
+  const max = options?.decimals ?? options?.maxDecimals ?? 2;
+  return new Intl.NumberFormat(NUMBER_LOCALE[normalizeLocale(locale)], {
+    maximumFractionDigits: max,
+    minimumFractionDigits: options?.decimals ?? 0,
+  }).format(value);
+}
+
+/**
+ * Nombre suivi d'une unite libre ("1,5 s", "12 ares", "€/m²") : espace
+ * insecable entre les deux, l'unite ne passe jamais seule a la ligne.
+ */
+export function formatWithUnit(value: number, unit: string, locale: string, options?: { maxDecimals?: number; decimals?: number }): string {
+  return `${formatDecimal(value, locale, options)}${NBSP}${unit}`;
+}
+
+/**
+ * Valeur deja formatee inseree dans une phrase traduite (date "1 janvier
+ * 2026", montant) : espaces ordinaires remplacees par des espaces
+ * insecables, la valeur ne se coupe jamais en fin de ligne.
+ */
+export function insecable(texte: string): string {
+  return texte.replace(/ /g, NBSP);
+}
+
 /** Nombre simple (compteurs, etc.), sans unité, même convention de séparateur. */
 export function formatNumber(value: number, locale: string): string {
   return new Intl.NumberFormat(NUMBER_LOCALE[normalizeLocale(locale)], {
     maximumFractionDigits: 0,
   }).format(value);
+}
+
+/**
+ * Valeur d'un champ de saisie : "1234,56" (virgule decimale, sans separateur
+ * de milliers, pour etre relue par parseDecimalInput). Pas un affichage.
+ */
+export function formatInputDecimal(value: number, decimals = 2): string {
+  return value.toFixed(decimals).replace(".", ",");
 }
 
 /**

@@ -1,6 +1,8 @@
 "use client";
 
 import { displayableImageSrc } from "@/lib/image-hosts";
+import { formatDateOnly } from "@/lib/datetime";
+import { insecable } from "@/lib/format/numbers";
 import { CoverImage } from "@/components/blog/CoverImage";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -39,10 +41,7 @@ export function BookletReader({
   const coverSrc = displayableImageSrc(coverImage);
 
   const formattedDate = publishedAt
-    ? new Date(publishedAt).toLocaleDateString(
-        locale === "fr" ? "fr-LU" : locale === "de" ? "de-LU" : "en-US",
-        { year: "numeric", month: "long", day: "numeric" },
-      )
+    ? insecable(formatDateOnly(publishedAt, locale))
     : "";
 
   return (

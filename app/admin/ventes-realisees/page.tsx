@@ -23,12 +23,14 @@ import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { adminLuPlaces } from "@/lib/admin/property-location";
 import { SaleForm } from "./SaleForm";
-import { DeleteSaleButton } from "./DeleteSaleButton";
-import { ComparableControl } from "./ComparableControl";
+import { VentesTableau, type VenteLigne } from "./VentesTableau";
+import { AdminTable } from "@/components/admin/AdminTable";
+import { Valeur } from "@/components/ui/Valeur";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { getTranslations } from "next-intl/server";
 import { isPropertyType } from "@/lib/taxonomy/property-types";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
+import { formatPrice, insecable } from "@/lib/format/numbers";
 import { commissionAmounts, storedCommission } from "@/lib/admin/sale-commission";
 import { DEFAULT_AGENT, DEFAULT_AGENT_SHARE_PCT, loadSalesAgents, saleAgentKey } from "@/lib/admin/remuneration-reglages";
 import { commissionTotals, isUpcomingSale, luxembourgToday, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
@@ -70,31 +72,10 @@ const SELECT_WITH_OVERRIDE =
 const SELECT_LEGACY =
   "id, property_type, surface_habitable, surface_terrain, chambres, classe_energie, annee_construction, etat, adresse, commune, prix_vente, date_acte, agent, notes, created_at";
 
-function fmtEur(n: number): string {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(n);
-}
-
-function fmtCents(n: number): string {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(n);
-}
-
 /** Commission HT et TTC d'une vente, ou null (non renseignee). */
 function commissionOf(r: SaleRow): { ht: number; ttc: number } | null {
   const c = storedCommission(r as unknown as Record<string, unknown>);
   return c ? commissionAmounts(c.ht, c.vat) : null;
-}
-
-function pricePerSqm(r: SaleRow): number | null {
-  return r.surface_habitable ? Math.round(r.prix_vente / r.surface_habitable) : null;
 }
 
 const PERIOD_LABEL: Record<PeriodKey, string> = {
@@ -203,11 +184,11 @@ export default async function AdminVentesRealiseesPage({
   const recap = summaryByAgent(saleRecords, agentFilter ? agents.filter((a) => a.key === agentFilter) : agents, DEFAULT_AGENT_SHARE_PCT);
   const periodText =
     period.from && period.to
-      ? t("filters.periodRange", { from: formatDateOnly(period.from), to: formatDateOnly(period.to) })
+      ? t("filters.periodRange", { from: insecable(formatDateOnly(period.from)), to: insecable(formatDateOnly(period.to)) })
       : period.from
-        ? t("filters.periodFrom", { from: formatDateOnly(period.from) })
+        ? t("filters.periodFrom", { from: insecable(formatDateOnly(period.from)) })
         : period.to
-          ? t("filters.periodTo", { to: formatDateOnly(period.to) })
+          ? t("filters.periodTo", { to: insecable(formatDateOnly(period.to)) })
           : t("filters.periodAllText");
 
   const qs = (over: Partial<SearchParams>) => {
@@ -223,13 +204,25 @@ export default async function AdminVentesRealiseesPage({
     return str ? `/admin/ventes-realisees?${str}` : "/admin/ventes-realisees";
   };
 
-  const byCommune = new Map<string, SaleRow[]>();
-  for (const r of rows) {
-    const arr = byCommune.get(r.commune) ?? [];
-    arr.push(r);
-    byCommune.set(r.commune, arr);
-  }
-  const communeGroups = Array.from(byCommune.entries()).sort((a, b) => b[1].length - a[1].length);
+  const communeCount = new Set(rows.map((r) => r.commune)).size;
+
+  // Lignes de la vue des tableaux : tout est calcule ici (VentesTableau
+  // n'est pas async et recoit ses donnees en props).
+  const lignes: VenteLigne[] = rows.map((r) => ({
+    id: r.id,
+    date_acte: r.date_acte,
+    commune: r.commune,
+    adresse: r.adresse,
+    typeLabel: typeLabel(r.property_type),
+    surface_habitable: r.surface_habitable,
+    prix_vente: r.prix_vente,
+    agentLabel: agentLabel(r.agent),
+    comparable_override: r.comparable_override,
+    commission: commissionOf(r),
+    aVenir: isUpcomingSale(r.date_acte, today),
+    effective: isEffective(r),
+    autoEffective: autoEffective(r),
+  }));
 
   return (
     <div className="space-y-10">
@@ -259,7 +252,7 @@ export default async function AdminVentesRealiseesPage({
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
             {t("volume")}
           </p>
-          <p className="mt-1 font-display text-3xl font-bold">{fmtEur(totalVolume)}</p>
+          <p className="mt-1 font-display text-3xl font-bold"><Valeur type="prix" valeur={totalVolume} /></p>
         </div>
         <AdminFilterPanel active={[communeFilter, agentFilter, periodFiltered ? period.key : undefined].filter(Boolean).length}>
         <form
@@ -360,7 +353,7 @@ export default async function AdminVentesRealiseesPage({
               vue === "commune" ? "bg-[#3D4F63] text-white" : "border border-[#3D4F63]/20 text-[#3D4F63]"
             }`}
           >
-            {t("tabs.byCommune", { count: communeGroups.length })}
+            {t("tabs.byCommune", { count: communeCount })}
           </Link>
         </div>
 
@@ -375,146 +368,9 @@ export default async function AdminVentesRealiseesPage({
           </p>
         )}
 
-        {/* Vue LISTE */}
-        {!error && rows.length > 0 && vue === "liste" && (
-          <div className="overflow-x-auto rounded-lg border border-[#3D4F63]/20 bg-white">
-            <table data-card-primary="2" data-card-keep="1,2,4,6,8,9,12" className="w-full text-sm">
-              <thead className="bg-[#3D4F63]/5 text-left">
-                <tr>
-                  <th className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.date")}</th>
-                  <th className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.commune")}</th>
-                  <th className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.address")}</th>
-                  <th className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.type")}</th>
-                  <th className="px-3 py-2 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.surface")}</th>
-                  <th className="px-3 py-2 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.price")}</th>
-                  <th className="px-3 py-2 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.pricePerM2")}</th>
-                  <th className="px-3 py-2 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.commissionHt")}</th>
-                  <th className="px-3 py-2 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.commissionTtc")}</th>
-                  <th className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.agent")}</th>
-                  <th className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.comparable")}</th>
-                  <th className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.actions")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#3D4F63]/10">
-                {rows.map((r) => {
-                  const ppsqm = pricePerSqm(r);
-                  const com = commissionOf(r);
-                  return (
-                    <tr key={r.id} className="hover:bg-[#F5EFE1]/40">
-                      <td className="px-3 py-2 font-mono text-xs">
-                        {formatDateOnly(r.date_acte)}
-                        {isUpcomingSale(r.date_acte, today) && (
-                          <span className="ml-2 whitespace-nowrap rounded-full border border-[#9E7B2A]/40 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-[#9E7B2A]" data-sale-upcoming>
-                            {t("upcoming.badge")}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 font-medium">{r.commune}</td>
-                      <td className="px-3 py-2 text-xs text-[#3D4F63]/80">{r.adresse}</td>
-                      <td className="px-3 py-2 text-xs">{typeLabel(r.property_type)}</td>
-                      <td className="px-3 py-2 text-right font-mono text-xs">{r.surface_habitable} m²</td>
-                      <td className="px-3 py-2 text-right font-mono font-bold">{fmtEur(r.prix_vente)}</td>
-                      <td className="px-3 py-2 text-right font-mono text-xs text-[#9E7B2A]">
-                        {ppsqm ? `${ppsqm} €` : ""}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono text-xs">
-                        {com ? fmtCents(com.ht) : <span className="text-[#3D4F63]/50">{t("commissionNotProvided")}</span>}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono text-xs font-bold">
-                        {com ? fmtCents(com.ttc) : <span className="font-normal text-[#3D4F63]/50">{t("commissionNotProvided")}</span>}
-                      </td>
-                      <td className="px-3 py-2 text-xs">{agentLabel(r.agent)}</td>
-                      <td className="px-3 py-2">
-                        {overrideColumnMissing ? (
-                          <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-[#3D4F63]/50">
-                            {isEffective(r) ? `● ${t("comparable.counts")}` : `○ ${t("comparable.ignored")}`}
-                            {` (${t("comparable.mode_auto")})`}
-                          </span>
-                        ) : (
-                          <ComparableControl
-                            id={r.id}
-                            override={r.comparable_override}
-                            autoEffective={autoEffective(r)}
-                          />
-                        )}
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-2">
-                          <Link
-                            href={`/admin/ventes-realisees/${r.id}/edit`}
-                            className="rounded border border-[#3D4F63]/30 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63] hover:bg-[#3D4F63]/5"
-                          >
-                            {t("edit")}
-                          </Link>
-                          <DeleteSaleButton id={r.id} label={`${r.commune} · ${r.adresse}`} />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Vue PAR LOCALITE */}
-        {!error && rows.length > 0 && vue === "commune" && (
-          <div className="space-y-6">
-            {communeGroups.map(([commune, list]) => {
-              const vol = list.reduce((s, r) => s + Number(r.prix_vente || 0), 0);
-              const nbComparable = list.filter(isEffective).length;
-              return (
-                <div key={commune} className="overflow-hidden rounded-lg border border-[#3D4F63]/20 bg-white">
-                  <div className="flex items-baseline justify-between border-b border-[#3D4F63]/10 bg-[#3D4F63]/5 px-4 py-2">
-                    <h3 className="font-display text-lg font-bold">{commune}</h3>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63]/70">
-                      {t("group.summary", { count: list.length, comparable: nbComparable, volume: fmtEur(vol) })}
-                    </p>
-                  </div>
-                  <table className="w-full text-sm">
-                    <thead className="text-left">
-                      <tr className="text-[#3D4F63]/60">
-                        <th className="px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.date")}</th>
-                        <th className="px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.type")}</th>
-                        <th className="px-4 py-1.5 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.surface")}</th>
-                        <th className="px-4 py-1.5 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.price")}</th>
-                        <th className="px-4 py-1.5 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.pricePerM2")}</th>
-                        <th className="px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.comparable")}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#3D4F63]/10">
-                      {list.map((r) => {
-                        const ppsqm = pricePerSqm(r);
-                        const eff = isEffective(r);
-                        const mode = r.comparable_override === null ? t("comparable.mode_auto") : t("comparable.mode_forced");
-                        return (
-                          <tr key={r.id} className={eff ? "" : "opacity-50"}>
-                            <td className="px-4 py-1.5 font-mono text-xs">
-                              {formatDateOnly(r.date_acte)}
-                              {isUpcomingSale(r.date_acte, today) && (
-                                <span className="ml-2 whitespace-nowrap rounded-full border border-[#9E7B2A]/40 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-[#9E7B2A]" data-sale-upcoming>
-                                  {t("upcoming.badge")}
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-4 py-1.5 text-xs">{typeLabel(r.property_type)}</td>
-                            <td className="px-4 py-1.5 text-right font-mono text-xs">{r.surface_habitable} m²</td>
-                            <td className="px-4 py-1.5 text-right font-mono font-bold">{fmtEur(r.prix_vente)}</td>
-                            <td className="px-4 py-1.5 text-right font-mono text-xs text-[#9E7B2A]">
-                              {ppsqm ? `${ppsqm} €` : ""}
-                            </td>
-                            <td className="px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[#3D4F63]/60">
-                              {eff ? `● ${t("comparable.counts")}` : `○ ${t("comparable.ignored")}`} · {mode}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              );
-            })}
-          </div>
+        {/* Vue LISTE ou PAR LOCALITE : composant non async (VentesTableau) */}
+        {!error && rows.length > 0 && (
+          <VentesTableau vue={vue} lignes={lignes} colonneComparableAbsente={overrideColumnMissing} />
         )}
       </section>
 
@@ -535,48 +391,46 @@ export default async function AdminVentesRealiseesPage({
             ).map(([key, value]) => (
               <div key={key} className="rounded-lg border border-[#3D4F63]/20 bg-white p-5">
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">{t(key)}</p>
-                <p className="mt-1 font-display text-3xl font-bold">{fmtCents(value)}</p>
+                <p className="mt-1 font-display text-3xl font-bold"><Valeur type="prixCentimes" valeur={value} /></p>
               </div>
             ))}
           </div>
           <p className="text-xs text-[#3D4F63]/70">{t("totals.notProvided", { count: totals.notProvided, total: totals.count })}</p>
           {upcomingTotals.count > 0 && (
             <p className="text-xs text-[#3D4F63]/70" data-sales-upcoming-total>
-              {t("upcoming.total", { count: upcomingTotals.count, ht: fmtCents(upcomingTotals.ht) })}
+              {t("upcoming.total", { count: upcomingTotals.count, ht: formatPrice(upcomingTotals.ht, ADMIN_LOCALE, { decimals: 2 }) })}
             </p>
           )}
 
           <h2 className="pt-4 font-display text-xl font-bold uppercase tracking-[0.05em]">{t("recap.title")}</h2>
-          <div className="overflow-x-auto rounded-lg border border-[#3D4F63]/20 bg-white">
-            <table data-card-primary="1" className="w-full text-sm">
-              <thead className="bg-[#3D4F63]/5 text-left">
-                <tr>
-                  <th className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.agent")}</th>
-                  <th className="px-3 py-2 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.sales")}</th>
-                  <th className="px-3 py-2 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.notProvided")}</th>
-                  <th className="px-3 py-2 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.ht")}</th>
-                  <th className="px-3 py-2 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.ttc")}</th>
-                  <th className="px-3 py-2 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.agentShare")}</th>
-                  <th className="px-3 py-2 text-right font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.mapaShare")}</th>
+          <AdminTable cadre="rounded-lg border border-[#3D4F63]/20 bg-white" data-card-primary="1" className="text-sm">
+            <thead className="bg-[#3D4F63]/5 text-left">
+              <tr>
+                <th className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("col.agent")}</th>
+                <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.sales")}</th>
+                <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.notProvided")}</th>
+                <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.ht")}</th>
+                <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.ttc")}</th>
+                <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.agentShare")}</th>
+                <th className="k-num px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em]">{t("recap.mapaShare")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#3D4F63]/10">
+              {recap.map((a) => (
+                <tr key={a.key}>
+                  <td className="px-3 py-2 font-medium">{agentName(a.key)}</td>
+                  <td className="k-num px-3 py-2 font-mono text-xs"><Valeur type="nombre" valeur={a.count} /></td>
+                  <td className="k-num px-3 py-2 font-mono text-xs"><Valeur type="nombre" valeur={a.notProvided} /></td>
+                  <td className="k-num px-3 py-2 font-mono text-xs"><Valeur type="prixCentimes" valeur={a.ht} /></td>
+                  <td className="k-num px-3 py-2 font-mono text-xs font-bold"><Valeur type="prixCentimes" valeur={a.ttc} /></td>
+                  <td className="k-num px-3 py-2 font-mono text-xs">
+                    <Valeur type="prixCentimes" valeur={a.agentHt} /> <span className="text-[#3D4F63]/50">(<Valeur texte={t("recap.share", { pct: a.sharePct })} />)</span>
+                  </td>
+                  <td className="k-num px-3 py-2 font-mono text-xs"><Valeur type="prixCentimes" valeur={a.mapaHt} /></td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[#3D4F63]/10">
-                {recap.map((a) => (
-                  <tr key={a.key}>
-                    <td className="px-3 py-2 font-medium">{agentName(a.key)}</td>
-                    <td className="px-3 py-2 text-right font-mono text-xs">{a.count}</td>
-                    <td className="px-3 py-2 text-right font-mono text-xs">{a.notProvided}</td>
-                    <td className="px-3 py-2 text-right font-mono text-xs">{fmtCents(a.ht)}</td>
-                    <td className="px-3 py-2 text-right font-mono text-xs font-bold">{fmtCents(a.ttc)}</td>
-                    <td className="px-3 py-2 text-right font-mono text-xs">
-                      {fmtCents(a.agentHt)} <span className="text-[#3D4F63]/50">({t("recap.share", { pct: a.sharePct })})</span>
-                    </td>
-                    <td className="px-3 py-2 text-right font-mono text-xs">{fmtCents(a.mapaHt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </AdminTable>
           {agentsSource !== "saved" && <p className="text-xs text-[#3D4F63]/60">{t("recap.defaults", { pct: DEFAULT_AGENT_SHARE_PCT })}</p>}
         </section>
       )}

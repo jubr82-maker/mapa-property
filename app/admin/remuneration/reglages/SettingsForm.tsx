@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { parseDecimalInput } from "@/lib/admin/sale-commission";
 import { ACCIDENT_FACTORS, MUTUALITE_RATES, SSM_LEVELS, parseSignedDecimal, type EmployerSettings, type SalesAgent } from "@/lib/admin/remuneration-reglages";
+import { formatDecimal } from "@/lib/format/numbers";
 
 type AgentState = {
   key: string;
@@ -26,7 +27,7 @@ type AgentState = {
 };
 
 const decimalText = (n: number) => String(n).replace(".", ",");
-const fr = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n);
+const fr = (n: number) => formatDecimal(n, "fr", { maxDecimals: 2 });
 
 const inputCls = "w-full rounded border border-[#3D4F63]/30 bg-white px-3 py-1.5 text-sm focus:border-[#9E7B2A] focus:outline-none";
 

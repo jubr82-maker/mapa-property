@@ -23,7 +23,7 @@ export default async function CityPagesAdmin() {
   const tone = (r: CityPageRow) => (r.score < LOW_UNIQUENESS ? "critical" : r.words < SHORT_PAGE_WORDS ? "warning" : "ok");
 
   const table = (list: CityPageRow[]) => (
-    <Table head={[t("col_city"), t("col_score"), t("col_closest"), t("col_words"), t("col_experience"), t("col_photos"), t("col_action")]}>
+    <Table head={[t("col_city"), t("col_score"), t("col_closest"), t("col_words"), t("col_experience"), t("col_photos"), t("col_action")]} nums={[5]}>
       {list.map((r) => {
         const worst = CITY_LANGS.map((l) => r.byLang[l]).sort((a, b) => b.resemblance - a.resemblance)[0];
         return (
@@ -49,7 +49,7 @@ export default async function CityPagesAdmin() {
                 t("experience_empty")
               )}
             </Td>
-            <Td>{r.photos}</Td>
+            <Td num>{r.photos}</Td>
             <Td>
               <Link href={`/admin/pages-villes/${r.slug}`} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4 hover:no-underline">
                 {t("open")}

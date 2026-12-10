@@ -2,8 +2,11 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
-import { ADMIN_LOCALE, formatDateTimeShort } from "@/lib/datetime";
+import { ADMIN_LOCALE } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { AdminTable } from "@/components/admin/AdminTable";
+import { NomPropre } from "@/components/ui/NomPropre";
+import { Valeur } from "@/components/ui/Valeur";
 
 export const dynamic = "force-dynamic";
 
@@ -43,8 +46,7 @@ export default async function SearchesAdminPage() {
 
       {unavailable && <p className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">{t("unavailable")}</p>}
 
-      <section className="overflow-x-auto rounded-2xl border border-[#3D4F63]/15 bg-white">
-        <table className="w-full text-left text-sm">
+      <AdminTable cadre="rounded-2xl border border-[#3D4F63]/15 bg-white" className="text-left text-sm">
           <thead className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">
             <tr>
               <th className="px-4 py-3">{t("col_reference")}</th>
@@ -71,16 +73,15 @@ export default async function SearchesAdminPage() {
                     </Link>
                   </td>
                   <td className="px-4 py-3">{typeLabel(r.property_type)}</td>
-                  <td className="px-4 py-3">{(r.communes ?? []).join(", ")}</td>
+                  <td className="k-tab-texte px-4 py-3"><NomPropre texte={(r.communes ?? []).join(", ")} /></td>
                   <td className="px-4 py-3">{t(`status_${r.status}`)}</td>
                   <td className="px-4 py-3">{r.consent_anonymous ? t("consent_yes") : t("consent_no")}</td>
-                  <td className="px-4 py-3 text-[#3D4F63]/70">{r.updated_at ? formatDateTimeShort(r.updated_at) : ""}</td>
+                  <td className="px-4 py-3 text-[#3D4F63]/70"><Valeur type="dateHeureCourte" valeur={r.updated_at} /></td>
                 </tr>
               ))
             )}
           </tbody>
-        </table>
-      </section>
+        </AdminTable>
 
       {mandates.length > 0 && (
         <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-5">
@@ -91,7 +92,7 @@ export default async function SearchesAdminPage() {
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[#3D4F63]/10 pt-2">
                 <span>
                   {m.client_name ?? m.id}
-                  {m.zones?.length ? <span className="text-[#3D4F63]/70"> ({m.zones.join(", ")})</span> : null}
+                  {m.zones?.length ? <span className="text-[#3D4F63]/70"> (<NomPropre texte={m.zones.join(", ")} />)</span> : null}
                 </span>
                 <Link href={`/admin/recherches/new?mandat=${m.id}`} className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#3D4F63] underline">
                   {t("from_mandate_button")}

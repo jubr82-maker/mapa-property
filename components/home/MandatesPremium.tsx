@@ -110,7 +110,7 @@ export function MandatesPremium() {
             return (
               <article
                 key={card.id}
-                className={`relative flex h-[280px] flex-col gap-3 overflow-hidden rounded-2xl p-5 shadow-sm md:h-[320px] md:p-6 ${
+                className={`relative flex min-h-[280px] flex-col gap-3 overflow-hidden rounded-2xl p-5 shadow-sm md:min-h-[320px] md:p-6 ${
                   isFeatured
                     ? "border-2 border-gold bg-bg-contrast text-text-contrast"
                     : "border border-border-subtle bg-bg-soft text-ink hover:border-gold/60"

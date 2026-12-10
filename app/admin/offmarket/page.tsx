@@ -13,6 +13,8 @@ import { fetchOffmarketAdminList } from "@/lib/admin/offmarket-server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { formatPrice } from "@/lib/format/numbers";
 import { OffmarketListFilters } from "@/components/admin/OffmarketListFilters";
+import { AdminTable } from "@/components/admin/AdminTable";
+import { NomPropre } from "@/components/ui/NomPropre";
 
 export default async function AdminOffmarketListPage({
   searchParams,
@@ -66,17 +68,16 @@ export default async function AdminOffmarketListPage({
 
       <OffmarketListFilters />
 
-      <div className="overflow-hidden rounded-2xl border border-[#3D4F63]/15 bg-white">
-        <table data-card-primary="2" data-card-keep="1,2,4,5,8" className="w-full text-sm">
+      <AdminTable cadre="rounded-2xl border border-[#3D4F63]/15 bg-white" data-card-primary="2" data-card-keep="1,2,4,5,8" className="text-sm">
           <thead className="bg-[#3D4F63]/5 text-left font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70">
             <tr>
               <th className="px-4 py-3">{t("list.col_reference")}</th>
               <th className="px-4 py-3">{t("list.col_title")}</th>
               <th className="px-4 py-3">{t("list.col_type")}</th>
-              <th className="px-4 py-3 text-right">{t("list.col_price")}</th>
+              <th className="k-num px-4 py-3">{t("list.col_price")}</th>
               <th className="px-4 py-3">{t("list.col_status")}</th>
-              <th className="px-4 py-3 text-right">{t("list.col_views")}</th>
-              <th className="px-4 py-3 text-right">{t("list.col_requests")}</th>
+              <th className="k-num px-4 py-3">{t("list.col_views")}</th>
+              <th className="k-num px-4 py-3">{t("list.col_requests")}</th>
               <th className="px-4 py-3 text-right">{t("list.col_actions")}</th>
             </tr>
           </thead>
@@ -100,7 +101,7 @@ export default async function AdminOffmarketListPage({
                     <td className="px-4 py-3">
                       <p className="font-medium text-[#1A1F2A]">{row.title ?? t("untitled")}</p>
                       <p className="text-xs text-[#3D4F63]/60">
-                        {[row.country, city].filter(Boolean).join(" · ")}
+                        <NomPropre texte={[row.country, city].filter(Boolean).join(" · ")} />
                       </p>
                     </td>
                     <td className="px-4 py-3 text-xs uppercase tracking-wide text-[#3D4F63]/80">
@@ -109,7 +110,7 @@ export default async function AdminOffmarketListPage({
                         · {t(`transaction.${(row.transaction ?? "sale") as OffmarketTransaction}`)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs text-[#3D4F63]">
+                    <td className="k-num px-4 py-3 font-mono text-xs text-[#3D4F63]">
                       {row.price_estimate
                         ? formatPrice(row.price_estimate, "fr")
                         : t("list.priceNone")}
@@ -121,7 +122,7 @@ export default async function AdminOffmarketListPage({
                         {t(`status.${status}`)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs text-[#3D4F63]/70">
+                    <td className="k-num px-4 py-3 font-mono text-xs text-[#3D4F63]/70">
                       {row.views_count ?? 0}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -147,8 +148,7 @@ export default async function AdminOffmarketListPage({
               })
             )}
           </tbody>
-        </table>
-      </div>
+        </AdminTable>
     </div>
   );
 }

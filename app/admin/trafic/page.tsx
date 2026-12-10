@@ -76,17 +76,17 @@ export default async function TraficPage() {
             {seo.trends.length === 0 ? (
               <Empty>{t("seo_no_target")}</Empty>
             ) : (
-              <Table head={[t("col_query"), t("col_position"), t("col_previous"), t("col_evolution"), t("col_clicks"), t("col_impressions")]}>
+              <Table head={[t("col_query"), t("col_position"), t("col_previous"), t("col_evolution"), t("col_clicks"), t("col_impressions")]} nums={[1, 2, 4, 5]}>
                 {seo.trends.map((q) => {
                   const evol = q.current !== null && q.previous !== null ? Math.round((q.previous - q.current) * 10) / 10 : null;
                   return (
                     <tr key={q.query}>
                       <Td>{q.query}</Td>
-                      <Td mono>{q.current ?? ""}</Td>
-                      <Td mono>{q.previous ?? ""}</Td>
+                      <Td mono num>{q.current ?? ""}</Td>
+                      <Td mono num>{q.previous ?? ""}</Td>
                       <Td mono>{evol === null ? t("evolution_new") : evol > 0 ? t("evolution_up", { n: evol }) : evol < 0 ? t("evolution_down", { n: -evol }) : t("evolution_same")}</Td>
-                      <Td mono>{q.clicks}</Td>
-                      <Td mono>{q.impressions}</Td>
+                      <Td mono num>{q.clicks}</Td>
+                      <Td mono num>{q.impressions}</Td>
                     </tr>
                   );
                 })}

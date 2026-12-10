@@ -17,6 +17,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { Valeur } from "@/components/ui/Valeur";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import type { HomeFeatured } from "@/lib/data";
@@ -302,7 +303,7 @@ function TestCard({
         <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft">
           {[item.country, item.city].filter(Boolean).join(" · ") || "—"}
         </p>
-        <h3 className="line-clamp-2 font-display text-xl font-bold leading-tight text-ink group-hover:text-gold-deep">
+        <h3 className="font-display text-xl font-bold leading-tight text-ink group-hover:text-gold-deep">
           {item.title ?? "—"}
         </h3>
         <div className="mt-auto flex items-baseline justify-between gap-3">
@@ -311,9 +312,9 @@ function TestCard({
           </p>
           {(item.surface || item.bedrooms) && (
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
-              {item.surface ? `${item.surface} m²` : ""}
+              {item.surface ? <Valeur type="surface" valeur={item.surface} /> : ""}
               {item.surface && item.bedrooms ? " · " : ""}
-              {item.bedrooms ? `${item.bedrooms} ch.` : ""}
+              {item.bedrooms ? <Valeur texte={`${item.bedrooms}\u00a0ch.`} /> : ""}
             </p>
           )}
         </div>

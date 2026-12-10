@@ -1,4 +1,5 @@
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
+import { formatSurface } from "@/lib/format/numbers";
 import { OtherOffmarket } from "@/components/offmarket/OtherOffmarket";
 import { withPageMessages } from "@/components/i18n/withPageMessages";
 import type { Metadata } from "next";
@@ -116,12 +117,12 @@ async function OffMarketDetailPage({
   const specs = [
     {
       label: tProperty("living_surface"),
-      value: property.surface_hab ? `${property.surface_hab} m²` : "",
+      value: property.surface_hab ? formatSurface(property.surface_hab, locale) : "",
     },
     {
       label: tProperty("land_surface"),
       value: property.surface_terrain
-        ? `${property.surface_terrain} m²`
+        ? formatSurface(property.surface_terrain, locale)
         : "",
     },
     {

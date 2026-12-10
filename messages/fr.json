@@ -12,7 +12,7 @@
     "loading": "Chargement...",
     "back": "Retour",
     "phone_too_short": "Numéro trop court",
-    "phone_placeholder": "621 000 000"
+    "phone_placeholder": "621 000 000"
   },
   "nav": {
     "home": "Accueil",
@@ -798,7 +798,7 @@
     "when_text": "Vous n'avez pas le temps ou le réseau pour identifier vous-même le bien idéal, ou vous cherchez à l'international (où l'opacité du marché est élevée). Vous voulez un conseil qui défend exclusivement votre intérêt, pas un courtier qui sert deux maîtres.",
     "advance_title": "Avance sur frais de recherche",
     "advance_p1": "Toute mission de recherche donne lieu à une avance sur frais, intégralement déduite de nos honoraires si la transaction se conclut avec MAPA Property.",
-    "advance_p2": "Luxembourg : 250 € hors TVA. Régions limitrophes, jusqu'à 100 km : à partir de 500 € hors TVA. Autres pays : sur devis, selon les déplacements nécessaires.",
+    "advance_p2": "Luxembourg : 250 € hors TVA. Régions limitrophes, jusqu'à 100 km : à partir de 500 € hors TVA. Autres pays : sur devis, selon les déplacements nécessaires.",
     "advance_p3": "Pourquoi cette avance : un mandat de recherche nous engage à travailler exclusivement sur votre projet. Nous cessons de proposer les biens identifiés à d'autres acquéreurs, nous activons notre réseau, nous visitons et qualifions avant de vous présenter quoi que ce soit. Ce temps est réel, il précède toute transaction, et il ne peut pas être gratuit. L'avance formalise cet engagement réciproque : vous vous engagez sur un projet défini, nous y consacrons nos moyens."
   },
   "page_sell": {
@@ -1011,7 +1011,7 @@
     "works_total_label": "Total travaux",
     "works_err_missing": "Précisez l'année et le montant pour {cat}",
     "works_err_year_range": "Année invalide (entre 1900 et l'année courante)",
-    "works_err_amount_range": "Montant invalide (entre 100 € et 1 000 000 €)",
+    "works_err_amount_range": "Montant invalide (entre 100 € et 1 000 000 €)",
     "vefa_label": "Bien en construction (VEFA, TVA 3%)",
     "c7_floor_label": "Étage",
     "c7_floor_default": "Non renseigné",
@@ -1039,16 +1039,16 @@
     "c7_methodology_hint": "Méthode conforme Observatoire de l'Habitat (LISER). Pas d'année de construction : la classe énergétique et l'état général reflètent indirectement l'âge du bien.",
     "c7_annexes_title": "Annexes du bien",
     "c7_parking_indoor": "Parking intérieur (places)",
-    "c7_parking_indoor_tooltip": "Box, garage individuel ou place numérotée dans un parking fermé. Valorisé à 35 000 € par place.",
+    "c7_parking_indoor_tooltip": "Box, garage individuel ou place numérotée dans un parking fermé. Valorisé à 35 000 € par place.",
     "c7_parking_outdoor": "Parking extérieur (places)",
-    "c7_parking_outdoor_tooltip": "Place sur cour, sous abri ou en surface. Valorisée à 12 000 € par place.",
-    "c7_cellar_label": "Cave privative (+ 3 000 €)",
+    "c7_parking_outdoor_tooltip": "Place sur cour, sous abri ou en surface. Valorisée à 12 000 € par place.",
+    "c7_cellar_label": "Cave privative (+ 3 000 €)",
     "c7_terrace_area": "Terrasse",
     "c7_terrace_tooltip": "Les 15 premiers m² sont inclus dans le prix/m². Au-delà, bonus = (surface - 15) × prix/m² × 0,30.",
     "c7_balcony_area": "Balcon",
     "c7_balcony_tooltip": "Inclus dans le prix/m² de la commune (information persistée pour le dossier admin).",
     "c7_garden_area": "Jardin privatif",
-    "c7_garden_tooltip": "Apartment uniquement. 800 €/m² avec plafond 50 000 €.",
+    "c7_garden_tooltip": "Apartment uniquement. 800 €/m² avec plafond 50 000 €.",
     "result_view": {
       "footer_combined": {
         "title": "Notre simulateur vous donne une fourchette indicative. La visite la rend juste.",
@@ -1111,7 +1111,7 @@
     "intro": "Mensualité, rendement locatif, capacité d'emprunt : pré-remplis avec les derniers taux du marché luxembourgeois.",
     "disclaimer_title": "Outils indicatifs uniquement, non contractuels.",
     "disclaimer_p1": "Notre simulateur s'appuie sur les données publiques de l'Observatoire de l'Habitat (Ministère du Logement luxembourgeois) et les taux moyens publiés par la BCE (statistiques BCE), repris sans modification.",
-    "disclaimer_p2": "Seuil prudentiel usuel d'endettement (35%). Plafond loyer luxembourgeois : 5% du capital investi par an. Frais de notaire ~7% du prix d'acquisition au Luxembourg. Bëllegen Akt : crédit d'impôt jusqu'à 45 000 € par acquéreur (90 000 € pour un couple acquérant ensemble), depuis le 16 juillet 2026, sur les droits d'enregistrement, sous conditions d'occupation effective comme résidence principale.",
+    "disclaimer_p2": "Seuil prudentiel usuel d'endettement (35%). Plafond loyer luxembourgeois : 5% du capital investi par an. Frais de notaire ~7% du prix d'acquisition au Luxembourg. Bëllegen Akt : crédit d'impôt jusqu'à 45 000 € par acquéreur (90 000 € pour un couple acquérant ensemble), depuis le 16 juillet 2026, sur les droits d'enregistrement, sous conditions d'occupation effective comme résidence principale.",
     "source": "Source : MAPA Property. © 2026. Tous droits réservés. Toute reproduction interdite."
   },
   "simulators": {
@@ -1293,7 +1293,7 @@
   },
   "borrowing_capacity": {
     "source_label": "Données marché Luxembourg, {month}. Source : statistiques BCE",
-    "rate_reference": "Repère : {rate} %, taux moyen des prêts à taux fixe de plus de 10 ans.",
+    "rate_reference": "Repère : {rate} %, taux moyen des prêts à taux fixe de plus de 10 ans.",
     "meta_title": "Capacité d'emprunt, MAPA Property",
     "meta_description": "Estimez votre capacité d'emprunt immobilier au Luxembourg. Outil indicatif, soumis à acceptation bancaire.",
     "eyebrow": "CAPACITÉ D'EMPRUNT",
@@ -1454,14 +1454,14 @@
     "usage_investment": "Investissement locatif",
     "fees_detail": "Détail des frais d'acquisition",
     "total_fees": "Total frais d'acquisition",
-    "percent_of_price": "{value} % du prix",
+    "percent_of_price": "{value} % du prix",
     "property_price": "Prix du bien",
     "borrowed_capital": "Capital emprunté (estimé)",
     "monthly_payment": "Mensualité estimée",
-    "rate_hint": "taux indicatif {rate} % · {duration} ans",
+    "rate_hint": "taux indicatif {rate} % · {duration} ans",
     "total_acquisition_cost": "Coût total acquisition",
     "income_required": "Revenu mensuel requis (35%)",
-    "debt_ratio_hint": "taux d'endettement cible {ratio} %",
+    "debt_ratio_hint": "taux d'endettement cible {ratio} %",
     "contact": "Contact",
     "disclaimer": "Estimation indicative basée sur la réglementation 2026.",
     "legal_notice": "Mentions légales",
@@ -2594,7 +2594,7 @@
       "surfaceWeighted": "Surface pondérée (m²)",
       "surfaceLand": "Surface du terrain (m²)",
       "surfaceLandAres": "Soit {ares} ares",
-      "surfaceLandHint": "1 are = 100 m²",
+      "surfaceLandHint": "1 are = 100 m²",
       "bedrooms": "Chambres",
       "offices": "Bureaux",
       "bathrooms": "Salles de bain",
@@ -2647,7 +2647,7 @@
       "priceMin": "Prix minimum (€)",
       "priceMax": "Prix maximum (€)",
       "priceCustom": "Texte personnalisé",
-      "priceCustomHint": "Exemple : « À partir de 4,5 M€ »",
+      "priceCustomHint": "Exemple : « À partir de 4,5 M€ »",
       "compo_commerces": "Commerces",
       "compo_offices": "Bureaux",
       "compo_dwellings": "Logements",
@@ -3002,7 +3002,7 @@
       "annualRent": "Loyer annuel",
       "yieldUsed": "Rendement utilisé",
       "formula": "Formule",
-      "legalMaxRent": "Plafond légal mensuel (5 %)",
+      "legalMaxRent": "Plafond légal mensuel (5 %)",
       "legalRentNote": "Note sur le plafond",
       "landPerM2": "Prix du terrain au m²",
       "landSurface": "Surface du terrain",
@@ -3083,7 +3083,7 @@
       "confidence": "Indice de confiance",
       "score": "Score : {score}/100",
       "spread": "Écart entre méthodes (σ)",
-      "spreadHint": "Moins de 8 % : élevée ; moins de 15 % : moyenne ; au-delà : faible",
+      "spreadHint": "Moins de 8 % : élevée ; moins de 15 % : moyenne ; au-delà : faible",
       "weightedPrice": "Prix pondéré",
       "beforeRounding": "avant arrondi d'affichage",
       "warnings": "Points d'attention ({count})",
@@ -3121,7 +3121,7 @@
     },
     "methods": {
       "title": "Les 6 méthodes d'estimation",
-      "intro": "Le référentiel MAPA fournit le prix retenu (poids de 100 % par défaut). Les 5 autres méthodes sont calculées indépendamment et affichées à titre de comparaison.",
+      "intro": "Le référentiel MAPA fournit le prix retenu (poids de 100 % par défaut). Les 5 autres méthodes sont calculées indépendamment et affichées à titre de comparaison.",
       "source": "source du prix retenu",
       "notApplicable": "Non applicable",
       "noReason": "Motif non précisé",
@@ -3131,7 +3131,7 @@
     "weights": {
       "title": "Ajustement de la pondération",
       "intro": "Les poids sont renormalisés sur les méthodes applicables. Le calcul se met à jour en direct ; la fourchette client n'est modifiée qu'après enregistrement.",
-      "reset": "Rétablir les valeurs par défaut (référentiel 100 %)",
+      "reset": "Rétablir les valeurs par défaut (référentiel 100 %)",
       "notApplicable": "(non applicable)",
       "newRange": "Nouvelle fourchette (avec ces poids)",
       "rawWeighted": "prix pondéré brut {price}",
@@ -3405,7 +3405,7 @@
     "form_rent": "Loyer mensuel souhaité (€)",
     "form_price": "Prix de mise en vente (€)",
     "form_commission": "Commission",
-    "form_commission_placeholder": "3 % HT, 15 000 € net, etc.",
+    "form_commission_placeholder": "3 % HT, 15 000 € net, etc.",
     "form_date_start": "Date de début",
     "form_date_end": "Date de fin",
     "form_signed": "Date de signature",
@@ -3545,7 +3545,7 @@
       "commissionMode": "le mode de commission doit être « En pourcentage du prix » ou « Montant fixe ».",
       "commissionRate": "le taux de commission doit être un nombre entre 0 et 100, avec 2 décimales au plus.",
       "commissionAmount": "la commission hors taxes doit être un montant positif ou nul, avec 2 décimales au plus.",
-      "vatRate": "le taux de TVA doit être 17 %, 14 %, 8 %, 3 % ou 0 %.",
+      "vatRate": "le taux de TVA doit être 17 %, 14 %, 8 %, 3 % ou 0 %.",
       "commissionUnavailable": "la commission ne peut pas encore être enregistrée (base de données pas encore à jour). Videz le champ de commission pour enregistrer la vente."
     },
     "state": {
@@ -3587,9 +3587,9 @@
       "commissionRate": "Taux de commission (%)",
       "commissionAmount": "Commission hors taxes (€)",
       "vat": "TVA",
-      "vatOption": "{rate} %",
+      "vatOption": "{rate} %",
       "commissionHt": "Commission HT",
-      "commissionVat": "TVA ({rate} %)",
+      "commissionVat": "TVA ({rate} %)",
       "commissionTtc": "Commission TTC",
       "commissionNone": "Commission non renseignée (facultative).",
       "commissionNeedsPrice": "Indiquez le prix de vente pour calculer la commission.",
@@ -3611,8 +3611,8 @@
       "ttc": "Total TTC",
       "agentShare": "Part de l'agent HT",
       "mapaShare": "Part MAPA Property HT",
-      "share": "{pct} %",
-      "defaults": "Part de l'agent par défaut ({pct} %) : les réglages des agents ne sont pas encore enregistrés."
+      "share": "{pct} %",
+      "defaults": "Part de l'agent par défaut ({pct} %) : les réglages des agents ne sont pas encore enregistrés."
     },
     "upcoming": {
       "badge": "À venir",
@@ -3872,10 +3872,10 @@
     "searches_cities": "Localités recherchées",
     "searches_budget": "Budgets",
     "searches_transaction": "Achat ou location",
-    "budget_lt500k": "Moins de 500 000 €",
-    "budget_500k-1M": "De 500 000 € à 1 M€",
-    "budget_1M-2M": "De 1 M€ à 2 M€",
-    "budget_gt2M": "Plus de 2 M€",
+    "budget_lt500k": "Moins de 500 000 €",
+    "budget_500k-1M": "De 500 000 € à 1 M€",
+    "budget_1M-2M": "De 1 M€ à 2 M€",
+    "budget_gt2M": "Plus de 2 M€",
     "demand_title": "Demande révélée par l'estimation",
     "demand_intro": "Estimations par commune sur 12 mois, et demandes refusées hors Luxembourg ou hors couverture : contacts potentiels pour l'activité de broker international. Aucune donnée personnelle n'est enregistrée pour les refus.",
     "demand_by_commune": "Communes les plus demandées ({count} estimations)",
@@ -4184,7 +4184,7 @@
     "lcp_phase_load_delay": "Délai avant chargement de la ressource",
     "lcp_phase_load_time": "Durée de chargement de la ressource",
     "lcp_phase_render_delay": "Délai d'affichage après chargement",
-    "lcp_phase_value": "{s} s ({pct} %)",
+    "lcp_phase_value": "{s} s ({pct} %)",
     "lcp_opportunities": "Trois principales pistes d'amélioration",
     "lcp_gain": "environ {s} s gagnées",
     "lcp_none": "Détail de la cause du LCP disponible à la prochaine mesure (après exécution du fichier SQL 19).",
@@ -5093,7 +5093,7 @@
     "budget_to": "Jusqu'à {max}",
     "budget_none": "Sur demande",
     "bedrooms_min": "{count, plural, one {# chambre au moins} other {# chambres au moins}}",
-    "surface_min": "{surface} m² habitables au moins",
+    "surface_min": "{surface} m² habitables au moins",
     "land_min": "terrain de {ares} ares au moins",
     "delay_immediate": "Dès que possible",
     "delay_3_months": "Dans les 3 mois",
@@ -5356,7 +5356,7 @@
     "title": "Rémunération",
     "intro": "Net, brut, impôt et coût employeur au Luxembourg à partir des commissions de l'agent. Estimations, réservées aux comptes admin.",
     "settingsLink": "Réglages",
-    "defaultsNotice": "Réglages par défaut (part de l'agent 80 %, classe 1, mutualité 0,23 %, facteur 1) : enregistrez la page de réglages pour les adapter.",
+    "defaultsNotice": "Réglages par défaut (part de l'agent 80 %, classe 1, mutualité 0,23 %, facteur 1) : enregistrez la page de réglages pour les adapter.",
     "agent": "Agent",
     "periodText": "Période du {from} au {to} ({months, plural, one {# mois} other {# mois}}).",
     "class1aUnavailable": "Classe 1a : calcul non disponible.",
@@ -5380,8 +5380,8 @@
       "title": "Mes commissions",
       "count": "{count, plural, =0 {Aucune vente réalisée sur la période.} one {# vente réalisée sur la période} other {# ventes réalisées sur la période}}{notProvided, plural, =0 {.} one {, dont # « Non renseignée ».} other {, dont # « Non renseignée ».}}",
       "ht": "Commissions HT de la période",
-      "agentShare": "Part de l'agent ({pct} %)",
-      "mapaShare": "Part MAPA Property ({pct} %)",
+      "agentShare": "Part de l'agent ({pct} %)",
+      "mapaShare": "Part MAPA Property ({pct} %)",
       "paysCharges": "L'agent paie aussi les charges patronales : sa part couvre le coût total (brut et charges patronales).",
       "mapaPaysCharges": "L'agent ne paie pas les charges patronales : sa part couvre le brut seul, les charges patronales sont prises sur la part de MAPA Property.",
       "upcoming": "À venir sur la période : {count, plural, one {# vente} other {# ventes}}, {ht} HT (part de l'agent {agentHt}), non comptées ci-dessus."
@@ -5444,19 +5444,19 @@
     },
     "params": {
       "indice": "Indice 992,24 au 1er juin 2026",
-      "ssm": "Salaire social minimum : 2 771,33 € non qualifié, 3 325,59 € qualifié",
-      "plafond": "Plafond cotisable mensuel : 13 856,63 €",
-      "cotisations_salarie": "Salarié : pension 8,50 % et maladie 3,05 % sur le brut plafonné",
-      "dependance": "Dépendance 1,40 % sur le brut moins 692,83 €, non plafonnée",
-      "cotisations_employeur": "Employeur : pension 8,50 %, maladie 3,05 %, accident 0,65 %, santé au travail 0,14 %, mutualité selon les réglages",
+      "ssm": "Salaire social minimum : 2 771,33 € non qualifié, 3 325,59 € qualifié",
+      "plafond": "Plafond cotisable mensuel : 13 856,63 €",
+      "cotisations_salarie": "Salarié : pension 8,50 % et maladie 3,05 % sur le brut plafonné",
+      "dependance": "Dépendance 1,40 % sur le brut moins 692,83 €, non plafonnée",
+      "cotisations_employeur": "Employeur : pension 8,50 %, maladie 3,05 %, accident 0,65 %, santé au travail 0,14 %, mutualité selon les réglages",
       "accident_facteur": "Facteur bonus-malus de l'assurance accident : 0,85, 1, 1,1, 1,3 ou 1,5",
       "base_plafonnee_accident_sante_mutualite": "Accident, santé au travail et mutualité sur le brut plafonné",
-      "bareme_classe_1": "Barème classe 1 (2025, inchangé en 2026), de 0 % à 42 %",
+      "bareme_classe_1": "Barème classe 1 (2025, inchangé en 2026), de 0 % à 42 %",
       "classe_2": "Classe 2 : deux fois l'impôt de la classe 1 sur la moitié du revenu",
-      "fonds_emploi": "Fonds pour l'emploi : 7 %, 9 % au-delà de 150 000 € (classe 1) ou 300 000 € (classe 2)",
-      "forfaits": "Forfaits : frais d'obtention 540 €, dépenses spéciales 480 €",
-      "cis": "Crédit d'impôt salarié 2026 (jusqu'à 600 €)",
-      "co2": "Crédit d'impôt CO2 salarié 2026 (jusqu'à 216 €)"
+      "fonds_emploi": "Fonds pour l'emploi : 7 %, 9 % au-delà de 150 000 € (classe 1) ou 300 000 € (classe 2)",
+      "forfaits": "Forfaits : frais d'obtention 540 €, dépenses spéciales 480 €",
+      "cis": "Crédit d'impôt salarié 2026 (jusqu'à 600 €)",
+      "co2": "Crédit d'impôt CO2 salarié 2026 (jusqu'à 216 €)"
     },
     "status": {
       "verifie": "Vérifié",
@@ -5487,7 +5487,7 @@
       "active": "Agent actif",
       "employerTitle": "Employeur",
       "mutualite": "Taux de mutualité",
-      "mutualiteOption": "Classe {classe} : {rate} %",
+      "mutualiteOption": "Classe {classe} : {rate} %",
       "accident": "Facteur assurance accident (bonus-malus)",
       "saved": "Réglages enregistrés.",
       "saving": "Enregistrement…",
@@ -5541,7 +5541,7 @@
     "chip_budget_max": "Max {value}",
     "chip_budget_min": "Min {value}",
     "chip_bedrooms": "{count, plural, =1 {1 chambre ou plus} other {# chambres ou plus}}",
-    "chip_surface": "{value} m² ou plus",
+    "chip_surface": "{value} m² ou plus",
     "zone_nord": "Nord",
     "zone_sud": "Sud",
     "zone_est": "Est",
@@ -5564,7 +5564,7 @@
     "relaxed_amenities": "équipements",
     "relaxed_bedrooms": "nombre de chambres",
     "relaxed_surface": "surface",
-    "relaxed_budget": "budget, jusqu'à 15 % au-dessus",
+    "relaxed_budget": "budget, jusqu'à 15 % au-dessus",
     "relaxed_commune": "lieu élargi à la commune",
     "relaxed_canton": "lieu élargi au canton",
     "relaxed_all": "Aucun bien ne correspond à ces critères pour le moment : voici l'ensemble de nos biens disponibles.",
@@ -5572,8 +5572,8 @@
     "not_understood": "Précisez une ville, un type de bien ou un budget",
     "examples_intro": "Par exemple :",
     "example_1": "Appartement 2 chambres à Luxembourg-Ville",
-    "example_2": "Maison à Steinfort max 900 000 €",
-    "example_3": "Location à Strassen 2 000 € par mois",
+    "example_2": "Maison à Steinfort max 900 000 €",
+    "example_3": "Location à Strassen 2 000 € par mois",
     "country_prompt": "Dans quel pays souhaitez-vous chercher ?",
     "country_prompt_close": "Fermer"
   },
@@ -5601,7 +5601,7 @@
     "open_run_quota": "Contrôle Google en attente : limite du jour atteinte, reprise demain ({done} sur {total}).",
     "kind_site": "du site",
     "kind_google": "Google",
-    "quota_used": "Inspections Google aujourd'hui : {used} sur 2 000.",
+    "quota_used": "Inspections Google aujourd'hui : {used} sur 2 000.",
     "zone_a_corriger": "À corriger",
     "zone_attente_google": "En attente de Google",
     "zone_normal": "Normal, rien à faire",
@@ -5853,7 +5853,7 @@
     "stat_remaining": "Crédit restant estimé",
     "none": "Aucune",
     "credit_unknown": "Crédit non saisi",
-    "rate_note": "Montants en euros au taux BCE du jour (1 € = {rate} $).",
+    "rate_note": "Montants en euros au taux BCE du jour (1 € = {rate} $).",
     "rate_missing": "Taux BCE indisponible : montants en dollars.",
     "remaining_note": "Crédit restant estimé : crédit acheté moins la consommation depuis la date d'achat.",
     "credit_amount": "Crédit chargé ($)",
@@ -5867,13 +5867,13 @@
     "budget_label": "Budget mensuel ($)",
     "budget_save": "Enregistrer le budget",
     "budget_saved": "Budget enregistré.",
-    "budget_hint": "200 $ par défaut. Bandeau à 80 %, confirmation demandée avant chaque traduction à 100 %.",
+    "budget_hint": "200 $ par défaut. Bandeau à 80 %, confirmation demandée avant chaque traduction à 100 %.",
     "budget_not_ready": "Budget de 200 $ appliqué par défaut. Pour le modifier, exécuter d'abord le fichier SQL 43.",
     "budget_err_amount": "Budget invalide : saisir un montant en dollars supérieur à 0.",
     "budget_err_save": "Le budget n'a pas pu être enregistré. Réessayez dans un instant.",
     "budget_month": "Ce mois-ci : {spent} sur {budget}{eur}",
     "budget_eur": " ({spent} sur {budget})",
-    "budget_near": "Budget Claude du mois utilisé à {percent} % : {spent} sur {budget}.",
+    "budget_near": "Budget Claude du mois utilisé à {percent} % : {spent} sur {budget}.",
     "budget_over": "Budget Claude du mois atteint : {spent} sur {budget}. Chaque traduction demande désormais une confirmation.",
     "budget_confirm_question": "Le budget Claude du mois est atteint. Traduire quand même avec Claude (payant) ?",
     "budget_confirm_yes": "Oui, traduire",
@@ -5993,7 +5993,7 @@
       {
         "h2": "Vendre : quatre mandats et des honoraires publics",
         "p": [
-          "Une vente commence par une estimation, puis par le choix d'un mandat. MAPA Property propose quatre mandats de vente, dont les taux sont publics, calculés sur le prix net vendeur et exprimés hors TVA, la TVA luxembourgeoise de 17 % s'ajoutant : le mandat exclusif à 3 %, le mandat semi-exclusif à 4 %, le mandat simple à 5 % et le mandat autonome à 1 %.",
+          "Une vente commence par une estimation, puis par le choix d'un mandat. MAPA Property propose quatre mandats de vente, dont les taux sont publics, calculés sur le prix net vendeur et exprimés hors TVA, la TVA luxembourgeoise de 17 % s'ajoutant : le mandat exclusif à 3 %, le mandat semi-exclusif à 4 %, le mandat simple à 5 % et le mandat autonome à 1 %.",
           "Le mandat exclusif confie la vente à MAPA Property seule et mobilise l'ensemble de ses moyens de commercialisation. Le semi-exclusif permet au vendeur de présenter lui-même des acquéreurs de son cercle privé. Le mandat simple autorise plusieurs agences en parallèle. Le mandat autonome s'adresse au vendeur qui gère lui-même visites et négociation, et qui souhaite un appui juridique et notarial.",
           "Chaque mandat court à partir de deux mois, durée recommandée par l'agence, se reconduit tacitement et peut être résilié avec un préavis de 15 jours. Les honoraires sont dus à la signature de l'acte authentique, sauf disposition contraire écrite. Entre ces deux moments, l'agence prend en charge les photos professionnelles, la diffusion off-market puis publique selon la stratégie retenue, la sélection des acquéreurs, la négociation, le compromis et le suivi jusqu'à l'acte."
         ]
@@ -6002,24 +6002,24 @@
         "h2": "Acheter : biens publiés, liste d'attente et mandat de recherche",
         "p": [
           "Un acquéreur peut consulter les biens publiés à la vente, ou rejoindre la liste d'attente pour recevoir les nouveaux biens 24 heures avant leur diffusion publique. Pour une recherche plus ciblée, le mandat de recherche confie à MAPA Property la mission de trouver le bien et de piloter son acquisition, en ne défendant que les intérêts de l'acquéreur.",
-          "Au Luxembourg, les honoraires de recherche sont de 3 % à 5 % hors TVA du prix d'acquisition. Une avance sur frais de 250 euros hors TVA est demandée à la signature du mandat, et entièrement déduite des honoraires si l'achat se conclut avec l'agence. Cette avance formalise un engagement réciproque : l'agence cesse de proposer les biens identifiés à d'autres acquéreurs, puis visite et qualifie avant de présenter quoi que ce soit.",
+          "Au Luxembourg, les honoraires de recherche sont de 3 % à 5 % hors TVA du prix d'acquisition. Une avance sur frais de 250 euros hors TVA est demandée à la signature du mandat, et entièrement déduite des honoraires si l'achat se conclut avec l'agence. Cette avance formalise un engagement réciproque : l'agence cesse de proposer les biens identifiés à d'autres acquéreurs, puis visite et qualifie avant de présenter quoi que ce soit.",
           "Le mandat de recherche active aussi le réseau confidentiel de l'agence : agences partenaires, propriétaires directs et sources off-market. La sélection Off-Market est accessible sur demande motivée, après signature d'un accord de confidentialité et vérification de la capacité d'achat.",
-          "Pour préparer un budget, il faut compter au Luxembourg environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % du prix. Pour une résidence principale, le crédit d'impôt Bëllegen Akt réduit les droits d'enregistrement jusqu'à 45 000 euros par acquéreur depuis le 16 juillet 2026, sans condition d'âge ni de première acquisition."
+          "Pour préparer un budget, il faut compter au Luxembourg environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % du prix. Pour une résidence principale, le crédit d'impôt Bëllegen Akt réduit les droits d'enregistrement jusqu'à 45 000 euros par acquéreur depuis le 16 juillet 2026, sans condition d'âge ni de première acquisition."
         ]
       },
       {
         "h2": "Louer et faire gérer un bien",
         "p": [
           "MAPA Property accompagne la location dans les deux sens : trouver une location parmi les biens publiés, ou mettre un bien en location. Dans ce second cas, l'agence sélectionne les locataires sur dossier complet, avec les vérifications d'identité et de lutte contre le blanchiment (KYC), puis prépare un contrat de bail conforme.",
-          "Les honoraires de mise en location sont d'un mois de loyer hors TVA, état des lieux inclus, partagés par moitié entre le bailleur et le locataire, conformément à la loi du 23 juillet 2024 sur le bail d'habitation. La gestion locative, en option, coûte de 6 % à 8 % hors TVA du loyer mensuel : elle couvre les entrées et sorties des locataires avec tous les états des lieux, et la mise en relation avec des entreprises si des travaux sont nécessaires. L'agence n'encaisse pas les loyers.",
-          "Tout loyer proposé respecte le plafond légal luxembourgeois : le loyer annuel ne peut pas dépasser 5 % du capital investi dans le logement, selon la loi du 21 septembre 2006 sur le bail à usage d'habitation."
+          "Les honoraires de mise en location sont d'un mois de loyer hors TVA, état des lieux inclus, partagés par moitié entre le bailleur et le locataire, conformément à la loi du 23 juillet 2024 sur le bail d'habitation. La gestion locative, en option, coûte de 6 % à 8 % hors TVA du loyer mensuel : elle couvre les entrées et sorties des locataires avec tous les états des lieux, et la mise en relation avec des entreprises si des travaux sont nécessaires. L'agence n'encaisse pas les loyers.",
+          "Tout loyer proposé respecte le plafond légal luxembourgeois : le loyer annuel ne peut pas dépasser 5 % du capital investi dans le logement, selon la loi du 21 septembre 2006 sur le bail à usage d'habitation."
         ]
       },
       {
         "h2": "Estimer à partir de données publiques",
         "p": [
           "L'estimation indicative en ligne est gratuite. L'estimation avec visite et rapport écrit est gratuite dans le cadre d'un mandat de vente potentiel, et sur devis en dehors. L'outil en ligne donne une fourchette, la visite du bien la précise.",
-          "Le simulateur s'appuie sur les données publiées par l'Observatoire de l'Habitat (Ministère du Logement) sur data.public.lu, sous licence Creative Commons Zero. Lorsque le prix de vente réel issu des actes notariés est disponible pour une commune, il est utilisé en priorité. À défaut, l'agence part du prix annoncé et applique une décote de 7 %, l'écart qu'elle retient entre prix demandé et prix de vente. L'agence ne collecte aucune donnée sur les portails immobiliers commerciaux.",
+          "Le simulateur s'appuie sur les données publiées par l'Observatoire de l'Habitat (Ministère du Logement) sur data.public.lu, sous licence Creative Commons Zero. Lorsque le prix de vente réel issu des actes notariés est disponible pour une commune, il est utilisé en priorité. À défaut, l'agence part du prix annoncé et applique une décote de 7 %, l'écart qu'elle retient entre prix demandé et prix de vente. L'agence ne collecte aucune donnée sur les portails immobiliers commerciaux.",
           "Les outils numériques, intelligence artificielle comprise, servent à croiser des données de marché et à structurer une analyse plus vite. Le jugement sur un bien, une visite ou une négociation reste celui de l'agence."
         ]
       },
@@ -6027,7 +6027,7 @@
         "h2": "Au-delà du Luxembourg",
         "p": [
           "MAPA Property détient la carte professionnelle européenne d'agent immobilier, qui lui permet d'intervenir directement sur des biens situés en France, en Allemagne et en Italie. Ailleurs, les actes réglementés sont réalisés par une agence locale habilitée que MAPA Property sélectionne, et l'agence reste le seul interlocuteur du client jusqu'à la signature.",
-          "Pour une recherche en Europe, France comprise, les honoraires sont de 3 % à 8 % hors TVA du prix d'acquisition selon la complexité et le pays. Hors d'Europe, ils sont fixés sur devis au mandat. Après une demande de mandat envoyée par le site, MAPA Property recontacte personnellement le client sous 48 heures ouvrées."
+          "Pour une recherche en Europe, France comprise, les honoraires sont de 3 % à 8 % hors TVA du prix d'acquisition selon la complexité et le pays. Hors d'Europe, ils sont fixés sur devis au mandat. Après une demande de mandat envoyée par le site, MAPA Property recontacte personnellement le client sous 48 heures ouvrées."
         ]
       }
     ],
@@ -6042,9 +6042,9 @@
       {
         "h2": "Les prix de 2025 selon l'Observatoire de l'Habitat",
         "p": [
-          "Les chiffres de référence viennent de l'Observatoire de l'Habitat, qui publie sur data.public.lu les prix de vente issus des actes notariés et les prix annoncés. Pour l'année 2025 (publication de mars 2026), la commune de Luxembourg compte 672 ventes notariées d'appartements existants, pour un prix moyen de 10 269,64 euros par m². La fourchette publiée va de 6 958 à 14 075 euros par m², calculée en excluant les 5 % de ventes les plus basses et les 5 % les plus hautes.",
-          "Pour les appartements neufs vendus en état futur d'achèvement (VEFA), 182 ventes notariées donnent un prix moyen de 11 990,01 euros par m², dans une fourchette de 8 960 à 15 137 euros par m².",
-          "Les prix annoncés mesurent autre chose : ce sont les prix demandés au moment de la mise en vente, avant négociation. En 2025, 6 863 annonces d'appartements affichent en moyenne 12 362,33 euros par m², et 818 annonces de maisons 8 668,66 euros par m². L'Observatoire ne publie pas de prix de vente au m² des maisons par commune, car les actes notariés ne portent pas la surface. Pour les maisons, l'agence part donc du prix annoncé et applique une décote de 7 %.",
+          "Les chiffres de référence viennent de l'Observatoire de l'Habitat, qui publie sur data.public.lu les prix de vente issus des actes notariés et les prix annoncés. Pour l'année 2025 (publication de mars 2026), la commune de Luxembourg compte 672 ventes notariées d'appartements existants, pour un prix moyen de 10 269,64 euros par m². La fourchette publiée va de 6 958 à 14 075 euros par m², calculée en excluant les 5 % de ventes les plus basses et les 5 % les plus hautes.",
+          "Pour les appartements neufs vendus en état futur d'achèvement (VEFA), 182 ventes notariées donnent un prix moyen de 11 990,01 euros par m², dans une fourchette de 8 960 à 15 137 euros par m².",
+          "Les prix annoncés mesurent autre chose : ce sont les prix demandés au moment de la mise en vente, avant négociation. En 2025, 6 863 annonces d'appartements affichent en moyenne 12 362,33 euros par m², et 818 annonces de maisons 8 668,66 euros par m². L'Observatoire ne publie pas de prix de vente au m² des maisons par commune, car les actes notariés ne portent pas la surface. Pour les maisons, l'agence part donc du prix annoncé et applique une décote de 7 %.",
           "Ces données sont mises à jour chaque trimestre par l'Observatoire et publiées sous licence Creative Commons Zero. L'agence ne collecte aucune donnée sur les portails immobiliers commerciaux."
         ]
       },
@@ -6052,33 +6052,33 @@
         "h2": "Des quartiers aux profils différents",
         "p": [
           "Sur ses pages de quartier, l'agence indique des fourchettes de prix par micro-marché, qui varient selon l'état du bien et sa classe énergétique. Elles complètent les moyennes publiques de l'Observatoire sans les remplacer.",
-          "Belair, avec ses maisons de maître des années 1920 à 1970 et ses programmes neufs, va de 8 500 à 16 000 euros par m². Limpertsberg, entre maisons bourgeoises, campus de l'Université du Luxembourg et ligne de tram T1, va de 8 000 à 14 500 euros par m². Merl, quartier familial où se trouvent l'International School of Luxembourg et le parc de Merl, va de 8 000 à 14 000 euros par m².",
-          "Kirchberg, quartier d'affaires et institutionnel construit depuis les années 1960 sur un plateau de 365 hectares, se compose surtout de programmes récents classés A++ ou A+ et desservis par le tram T1 : l'agence y retient 8 500 à 14 000 euros par m². Au sud, Gasperich, transformé par le pôle de la Cloche d'Or et l'école Vauban, va de 7 500 à 12 500 euros par m², et Cessange de 6 500 à 10 500 euros par m². Bonnevoie, proche de la gare centrale, et Hollerich, ancien quartier industriel en reconversion près de l'autoroute A6, vont de 6 500 à 11 000 euros par m².",
-          "À l'est, Cents, à 10 minutes de l'aéroport, va de 7 500 à 12 500 euros par m², et Hamm, quartier boisé où se trouve la St. George's International School, de 7 000 à 11 500 euros par m². Dans la vallée de l'Alzette, en contrebas de la ville haute, Grund (7 000 à 13 500 euros par m²), Clausen (7 000 à 13 000 euros par m²) et Pfaffenthal (6 500 à 12 000 euros par m²) forment un marché étroit, avec peu de transactions et des biens anciens singuliers."
+          "Belair, avec ses maisons de maître des années 1920 à 1970 et ses programmes neufs, va de 8 500 à 16 000 euros par m². Limpertsberg, entre maisons bourgeoises, campus de l'Université du Luxembourg et ligne de tram T1, va de 8 000 à 14 500 euros par m². Merl, quartier familial où se trouvent l'International School of Luxembourg et le parc de Merl, va de 8 000 à 14 000 euros par m².",
+          "Kirchberg, quartier d'affaires et institutionnel construit depuis les années 1960 sur un plateau de 365 hectares, se compose surtout de programmes récents classés A++ ou A+ et desservis par le tram T1 : l'agence y retient 8 500 à 14 000 euros par m². Au sud, Gasperich, transformé par le pôle de la Cloche d'Or et l'école Vauban, va de 7 500 à 12 500 euros par m², et Cessange de 6 500 à 10 500 euros par m². Bonnevoie, proche de la gare centrale, et Hollerich, ancien quartier industriel en reconversion près de l'autoroute A6, vont de 6 500 à 11 000 euros par m².",
+          "À l'est, Cents, à 10 minutes de l'aéroport, va de 7 500 à 12 500 euros par m², et Hamm, quartier boisé où se trouve la St. George's International School, de 7 000 à 11 500 euros par m². Dans la vallée de l'Alzette, en contrebas de la ville haute, Grund (7 000 à 13 500 euros par m²), Clausen (7 000 à 13 000 euros par m²) et Pfaffenthal (6 500 à 12 000 euros par m²) forment un marché étroit, avec peu de transactions et des biens anciens singuliers."
         ]
       },
       {
         "h2": "Quel projet, dans quel quartier",
         "p": [
           "Pour un acquéreur, la ville se lit selon plusieurs logiques. Le centre historique et les quartiers de la vallée intéressent ceux qui cherchent un bien patrimonial et acceptent une offre rare. Belair, Limpertsberg, Merl, Cents ou Hamm répondent surtout à des projets de résidence principale familiale, souvent liés à la proximité d'une école internationale. Kirchberg et Gasperich concentrent le neuf, avec des classes énergétiques élevées et une demande locative portée par les emplois de bureau.",
-          "Pour un investisseur, le quartier de la gare et Bonnevoie se prêtent à l'investissement locatif, et Hollerich à des projets de réhabilitation. Dans tous les cas, le rendement se calcule avec le plafond légal : le loyer annuel ne peut pas dépasser 5 % du capital investi dans le logement, selon la loi du 21 septembre 2006. C'est une donnée à poser avant toute acquisition destinée à la location.",
+          "Pour un investisseur, le quartier de la gare et Bonnevoie se prêtent à l'investissement locatif, et Hollerich à des projets de réhabilitation. Dans tous les cas, le rendement se calcule avec le plafond légal : le loyer annuel ne peut pas dépasser 5 % du capital investi dans le logement, selon la loi du 21 septembre 2006. C'est une donnée à poser avant toute acquisition destinée à la location.",
           "Là où les propriétaires vendent peu, comme à Limpertsberg, Merl ou Cents, l'offre publique est rare. Le mandat de recherche permet alors d'accéder à des biens avant leur publication, ou à des biens qui ne seront jamais publiés."
         ]
       },
       {
         "h2": "Acheter dans la capitale : frais et aides",
         "p": [
-          "Au prix du bien s'ajoutent les frais d'acquisition : environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % du prix. Pour la construction neuve d'une résidence principale, la TVA logement peut être ramenée à 3 %, avec un avantage plafonné à 50 000 euros.",
-          "Le Bëllegen Akt est un crédit d'impôt sur les droits d'enregistrement, de 45 000 euros au maximum par acquéreur depuis le 16 juillet 2026. Il s'applique à une résidence principale, avec une obligation d'occupation de deux ans, quatre ans en VEFA, sans condition d'âge ni de première acquisition.",
+          "Au prix du bien s'ajoutent les frais d'acquisition : environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % du prix. Pour la construction neuve d'une résidence principale, la TVA logement peut être ramenée à 3 %, avec un avantage plafonné à 50 000 euros.",
+          "Le Bëllegen Akt est un crédit d'impôt sur les droits d'enregistrement, de 45 000 euros au maximum par acquéreur depuis le 16 juillet 2026. Il s'applique à une résidence principale, avec une obligation d'occupation de deux ans, quatre ans en VEFA, sans condition d'âge ni de première acquisition.",
           "Les simulateurs du site, capacité d'emprunt et financement, donnent une première indication avec les taux du marché luxembourgeois. L'accord final reste celui de la banque."
         ]
       },
       {
         "h2": "Comment MAPA Property travaille à Luxembourg-Ville",
         "p": [
-          "Côté vendeur, l'agence intervient sous mandat exclusif, à 3 % hors TVA du prix net vendeur, ou sous les autres formules : semi-exclusif à 4 %, simple à 5 % et autonome à 1 %, TVA de 17 % en sus. Dans les quartiers où les biens se transmettent rarement par annonce, comme Grund, Clausen ou Pfaffenthal, une partie des ventes se fait en off-market, auprès d'acquéreurs vérifiés et après accord de confidentialité.",
-          "Côté acquéreur, le mandat de recherche coûte 3 % à 5 % hors TVA du prix d'acquisition au Luxembourg, avec une avance sur frais de 250 euros hors TVA déduite des honoraires si l'achat se conclut. La liste d'attente permet aussi de recevoir les nouveaux biens 24 heures avant leur diffusion publique.",
-          "En location, les honoraires de mise en location sont d'un mois de loyer hors TVA, partagés par moitié entre bailleur et locataire, et la gestion locative coûte de 6 % à 8 % hors TVA du loyer mensuel. Pour situer un bien précis, l'estimation en ligne est gratuite et s'appuie sur les mêmes données de l'Observatoire de l'Habitat."
+          "Côté vendeur, l'agence intervient sous mandat exclusif, à 3 % hors TVA du prix net vendeur, ou sous les autres formules : semi-exclusif à 4 %, simple à 5 % et autonome à 1 %, TVA de 17 % en sus. Dans les quartiers où les biens se transmettent rarement par annonce, comme Grund, Clausen ou Pfaffenthal, une partie des ventes se fait en off-market, auprès d'acquéreurs vérifiés et après accord de confidentialité.",
+          "Côté acquéreur, le mandat de recherche coûte 3 % à 5 % hors TVA du prix d'acquisition au Luxembourg, avec une avance sur frais de 250 euros hors TVA déduite des honoraires si l'achat se conclut. La liste d'attente permet aussi de recevoir les nouveaux biens 24 heures avant leur diffusion publique.",
+          "En location, les honoraires de mise en location sont d'un mois de loyer hors TVA, partagés par moitié entre bailleur et locataire, et la gestion locative coûte de 6 % à 8 % hors TVA du loyer mensuel. Pour situer un bien précis, l'estimation en ligne est gratuite et s'appuie sur les mêmes données de l'Observatoire de l'Habitat."
         ]
       }
     ]
@@ -6287,7 +6287,7 @@
     "table_missing": "Les champs ne sont pas encore prêts en base : exécutez le fichier SQL 46 dans Supabase, puis rechargez cette page.",
     "partial": "Une partie des données n'a pas pu être lue : les scores sont provisoires. Rechargez la page dans un instant.",
     "stat_low": "Pages peu uniques",
-    "stat_low_hint": "Score sous {score} % dans au moins une langue",
+    "stat_low_hint": "Score sous {score} % dans au moins une langue",
     "stat_short": "Pages courtes",
     "stat_short_hint": "Moins de {count} mots propres à la page",
     "stat_filled": "Votre expérience écrite en français",
@@ -6303,8 +6303,8 @@
     "col_experience": "Votre expérience",
     "col_photos": "Photos",
     "col_action": "Action",
-    "score_lang": "{lang} {score} %",
-    "closest": "{percent} % de texte commun avec {city}",
+    "score_lang": "{lang} {score} %",
+    "closest": "{percent} % de texte commun avec {city}",
     "closest_none": "Aucune",
     "words": "{count, plural, one {# mot} other {# mots}}",
     "words_short": "{count, plural, one {# mot} other {# mots}}, court",
@@ -6581,8 +6581,8 @@
     },
     "types_affaire": {
       "vente": "Vente",
-      "location_10000_plus": "Location de 10 000 € par mois ou plus",
-      "location_inferieure": "Location inférieure à 10 000 € par mois"
+      "location_10000_plus": "Location de 10 000 € par mois ou plus",
+      "location_inferieure": "Location inférieure à 10 000 € par mois"
     },
     "types_bien_recherche": {
       "maison": "Maison",
@@ -6597,8 +6597,8 @@
       "societe": "Société"
     },
     "types_controle": {
-      "capital": "Plus de 25 % du capital",
-      "droits_vote": "Plus de 25 % des droits de vote",
+      "capital": "Plus de 25 % du capital",
+      "droits_vote": "Plus de 25 % des droits de vote",
       "capital_et_votes": "Capital et droits de vote",
       "autre_controle": "Contrôle par un autre moyen",
       "dirigeant_principal": "Dirigeant principal retenu (aucun bénéficiaire identifié)"
@@ -6767,7 +6767,7 @@
     "nouvelle_aside_1": "L'alerte est rangée à part, jamais dans le dossier du client.",
     "nouvelle_aside_2": "Seuls le responsable et son suppléant peuvent la relire et décider de la suite.",
     "ph_faits": "Ce que vous avez vu ou entendu, avec les dates.",
-    "ph_operation": "Par exemple : achat d'un appartement, 640 000 €",
+    "ph_operation": "Par exemple : achat d'un appartement, 640 000 €",
     "btn_signaler": "Transmettre le signalement",
     "transmis": "Signalement transmis au responsable du contrôle",
     "voir_alerte": "Ouvrir l'alerte {ref}",
@@ -6824,7 +6824,7 @@
         "signees": "Signées ({n})",
         "abandonnees": "Abandonnées ({n})",
         "vente": "Ventes ({n})",
-        "location_10000_plus": "Locations de 10 000 € ou plus ({n})",
+        "location_10000_plus": "Locations de 10 000 € ou plus ({n})",
         "location_inferieure": "Locations inférieures ({n})"
       },
       "vide": "Aucune affaire pour l'instant. Crée la première avec « Nouvelle affaire ».",
@@ -6838,8 +6838,8 @@
       "date_absente": "Date de signature à fixer"
     },
     "commun": {
-      "prix": "{montant} €",
-      "loyer": "{montant} € par mois",
+      "prix": "{montant} €",
+      "loyer": "{montant} € par mois",
       "prix_absent": "Prix à fixer",
       "signature_possible": "Signature possible",
       "nom_illisible": "Nom illisible ({ref})",
@@ -6891,7 +6891,7 @@
       "titre": "Nouvelle affaire",
       "intro": "Le type, le bien et le prix suffisent pour commencer. Les parties s'ajoutent ensuite.",
       "type": "Type d'affaire",
-      "type_aide": "Location : le type suit le loyer mensuel (10 000 € ou plus, ou moins), comme la règle du seuil.",
+      "type_aide": "Location : le type suit le loyer mensuel (10 000 € ou plus, ou moins), comme la règle du seuil.",
       "bien": "Bien",
       "aucun_bien": "Aucun bien pour l'instant",
       "prix": "Prix de vente (€)",
@@ -7021,7 +7021,7 @@
       },
       "seuil": {
         "titre": "Règle du seuil",
-        "texte": "Vente : vendeur et acquéreur toujours. Location : bailleur et locataire dès 10 000 € de loyer mensuel. En dessous, possible si un élément du dossier le justifie."
+        "texte": "Vente : vendeur et acquéreur toujours. Location : bailleur et locataire dès 10 000 € de loyer mensuel. En dessous, possible si un élément du dossier le justifie."
       }
     },
     "partie": {
@@ -7216,14 +7216,14 @@
       "sous": "Calculés tout seuls à partir des affaires du CRM ({annee}). Tu ne remplis que les cotations et la conclusion.",
       "note": "Non calculé : la nationalité et l'adresse des clients sont chiffrées, le CRM ne les lit pas pour ces chiffres.",
       "ventes": "Ventes",
-      "locations": "Locations, dont {n} à 10 000 € ou plus",
+      "locations": "Locations, dont {n} à 10 000 € ou plus",
       "societes": "Clients sociétés",
       "non_residents": "Clients non résidents",
       "distance": "Clients jamais rencontrés",
       "pays": "Pays des biens et des clients",
       "prix_max": "Prix le plus élevé",
       "crf": "Déclarations à la CRF",
-      "pct": "{n} %",
+      "pct": "{n} %",
       "non_calcule": "Non calculé",
       "aucun_prix": "Aucun"
     },
@@ -7608,12 +7608,12 @@
       "statut_aria": "Statut de la pièce"
     },
     "c": {
-      "intro_avant": "Société uniquement : chaque personne physique au-delà de 25 % du capital ou des votes, ou qui contrôle autrement. Comparée au",
+      "intro_avant": "Société uniquement : chaque personne physique au-delà de 25 % du capital ou des votes, ou qui contrôle autrement. Comparée au",
       "rbe": "RBE",
       "intro_apres": ", organigramme jusqu'aux personnes physiques.",
       "cette_partie": "Cette partie",
       "aucun": "Aucun bénéficiaire effectif enregistré.",
-      "pourcentage": "{p} %",
+      "pourcentage": "{p} %",
       "identite_ok": "identité vérifiée",
       "identite_ko": "identité pas encore vérifiée",
       "rbe_ok": "conforme au RBE",
@@ -7893,9 +7893,9 @@
     "etat_cle": "La clé de chiffrement FIELD_ENCRYPTION_KEY manque ou a changé : les noms et coordonnées ne peuvent pas s'afficher.",
     "etat_cle_ecriture": "La clé de chiffrement FIELD_ENCRYPTION_KEY manque : aucun contact ne peut être enregistré (jamais de donnée en clair).",
     "etat_lecture": "Les contacts n'ont pas pu être lus. Réessayez dans un instant.",
-    "budget_entre": "{min} à {max} €",
-    "budget_max": "jusqu'à {max} €",
-    "budget_min": "à partir de {min} €",
+    "budget_entre": "{min} à {max} €",
+    "budget_max": "jusqu'à {max} €",
+    "budget_min": "à partir de {min} €",
     "chambres_et_plus": "{n, plural, one {# chambre et plus} other {# chambres et plus}}",
     "quand_aujourdhui": "Aujourd'hui, {h} h {mi}",
     "quand_demain": "Demain, {h} h {mi}",
@@ -7916,10 +7916,10 @@
     "biens_aucun": "Aucun bien publié ne correspond pour l'instant.",
     "biens_sans_criteres": "Notez sa recherche pour voir les biens qui lui correspondent.",
     "bien_sans_titre": "Bien sans titre",
-    "score": "{n} %",
-    "prix": "{prix} €",
+    "score": "{n} %",
+    "prix": "{prix} €",
     "chambres": "{n, plural, one {# chambre} other {# chambres}}",
-    "au_dessus_budget": "au-dessus du budget de {n} %",
+    "au_dessus_budget": "au-dessus du budget de {n} %",
     "proposer": "Proposer",
     "mail_bien_sujet": "MAPA Property : un bien pour vous ({ref})",
     "mail_bien_corps": "Bonjour,\n\nCe bien pourrait vous plaire : {titre} (référence {ref}).\n\nJe reste à votre disposition pour une visite.\n\nBien à vous,\nMAPA Property",

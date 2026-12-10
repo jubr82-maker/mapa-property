@@ -27,6 +27,9 @@ import { TrackingSaltBanner } from "@/components/admin/TrackingSaltBanner";
 import { BackupFreshness } from "@/components/admin/email/BackupFreshness";
 import { TestEmailButton } from "@/components/admin/email/TestEmailButton";
 
+import { Valeur } from "@/components/ui/Valeur";
+import { insecable } from "@/lib/format/numbers";
+import { formatDecimal, formatWithUnit } from "@/lib/format/numbers";
 export const dynamic = "force-dynamic";
 // Sauvegarde a la demande (action de cette page) : jusqu'a 300 s, comme la
 // tache nocturne (formule Hobby, Fluid Compute).
@@ -38,7 +41,7 @@ function tone(value: number | null, good: number, poor: number): Tone {
 }
 
 const ms = (v: number | null) => (v === null ? "" : `${Math.round(v)} ms`);
-const sec = (v: number | null) => (v === null ? "" : `${(v / 1000).toFixed(1)} s`);
+const sec = (v: number | null) => (v === null ? "" : formatWithUnit(v / 1000, "s", ADMIN_LOCALE, { decimals: 1 }));
 
 export default async function SantePage() {
   const { supabase } = await requireAdminPage();
@@ -108,7 +111,7 @@ export default async function SantePage() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Stat
             label={t("domain_label", { domain: domain.domain })}
-            value={formatDateOnly(domain.expiresOn)}
+            value={insecable(formatDateOnly(domain.expiresOn))}
             hint={t("domain_days_left", { days: domain.daysLeft })}
             tone={domain.alert ? (domain.daysLeft <= 30 ? "critical" : "warning") : "ok"}
           />
@@ -175,7 +178,7 @@ export default async function SantePage() {
                   <Td>
                     <Pill tone={tone(r.field_cls ?? r.cls, CWV_THRESHOLDS.cls.good, CWV_THRESHOLDS.cls.poor)}>{(r.field_cls ?? r.cls)?.toFixed(2) ?? ""}</Pill>
                   </Td>
-                  <Td mono>{formatDateTimeShort(r.created_at)}</Td>
+                  <Td mono><Valeur type="dateHeureCourte" valeur={r.created_at} /></Td>
                 </tr>
                 {r.strategy === "mobile" && !r.error ? (
                   <tr data-lcp-cause>
@@ -204,12 +207,12 @@ export default async function SantePage() {
           <Table head={[t("col_date"), t("col_task"), t("col_result"), t("col_detail")]}>
             {cron.rows.map((r, i) => (
               <tr key={i}>
-                <Td mono>{formatDateTimeShort(r.created_at)}</Td>
+                <Td mono><Valeur type="dateHeureCourte" valeur={r.created_at} /></Td>
                 <Td>{t.has(`task_${r.task}`) ? t(`task_${r.task}`) : r.task}</Td>
                 <Td>
                   <Pill tone={r.ok ? "ok" : "critical"}>{r.ok ? t("result_ok") : t("result_failed")}</Pill>
                 </Td>
-                <Td mono>{r.detail ?? ""}</Td>
+                <Td mono texte>{r.detail ?? ""}</Td>
               </tr>
             ))}
           </Table>
@@ -222,16 +225,16 @@ export default async function SantePage() {
         ) : forms.rows.length === 0 ? (
           <Empty>{t("forms_empty")}</Empty>
         ) : (
-          <Table head={[t("col_day"), t("col_form"), t("outcome_ok"), t("outcome_captcha"), t("outcome_rate_limited"), t("outcome_db_error"), t("outcome_invalid")]}>
+          <Table head={[t("col_day"), t("col_form"), t("outcome_ok"), t("outcome_captcha"), t("outcome_rate_limited"), t("outcome_db_error"), t("outcome_invalid")]} nums={[2, 3, 4, 5, 6]}>
             {forms.rows.map((r) => (
               <tr key={`${r.date}-${r.form}`}>
-                <Td mono>{formatDateOnly(r.date)}</Td>
+                <Td mono><Valeur type="date" valeur={r.date} /></Td>
                 <Td>{t.has(`form_${r.form}`) ? t(`form_${r.form}`) : r.form}</Td>
-                <Td mono>{r.ok}</Td>
-                <Td mono>{r.captcha}</Td>
-                <Td mono>{r.rate_limited}</Td>
-                <Td mono>{r.db_error + r.error > 0 ? <Pill tone="critical">{r.db_error + r.error}</Pill> : 0}</Td>
-                <Td mono>{r.invalid}</Td>
+                <Td mono num>{r.ok}</Td>
+                <Td mono num>{r.captcha}</Td>
+                <Td mono num>{r.rate_limited}</Td>
+                <Td mono num>{r.db_error + r.error > 0 ? <Pill tone="critical">{r.db_error + r.error}</Pill> : 0}</Td>
+                <Td mono num>{r.invalid}</Td>
               </tr>
             ))}
           </Table>
@@ -248,13 +251,13 @@ export default async function SantePage() {
           <Table head={[t("col_date"), t("col_recipient"), t("col_email_kind"), t("col_result"), t("col_reason")]}>
             {emails.rows.map((r, i) => (
               <tr key={i}>
-                <Td mono>{formatDateTimeShort(r.created_at)}</Td>
+                <Td mono><Valeur type="dateHeureCourte" valeur={r.created_at} /></Td>
                 <Td mono>{r.recipient_masked ?? ""}</Td>
                 <Td>{t.has(`email_${r.kind}`) ? t(`email_${r.kind}`) : r.kind}</Td>
                 <Td>
                   <Pill tone={r.success ? "ok" : "critical"}>{r.success ? t("result_ok") : t("result_failed")}</Pill>
                 </Td>
-                <Td mono>{r.failure_reason ?? ""}</Td>
+                <Td mono texte>{r.failure_reason ?? ""}</Td>
               </tr>
             ))}
           </Table>
@@ -269,7 +272,7 @@ function LcpCause({ d, t }: { d: LcpDiagnosis | null; t: (key: string, values?: 
   if (!d) return <p className="text-xs text-ink-soft">{t("lcp_none")}</p>;
   const total = LCP_PHASE_ORDER.reduce((n, k) => n + (d.phases[k] ?? 0), 0);
   const main = LCP_PHASE_ORDER.filter((k) => d.phases[k] !== undefined).sort((a, b) => (d.phases[b] ?? 0) - (d.phases[a] ?? 0))[0];
-  const s = (msv: number) => (msv / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  const s = (msv: number) => formatDecimal(msv / 1000, ADMIN_LOCALE, { maxDecimals: 2 });
   return (
     <details className="rounded-xl border border-ink/10 bg-bg p-3 text-sm" data-lcp-details>
       <summary className="cursor-pointer font-medium text-ink">
@@ -292,7 +295,7 @@ function LcpCause({ d, t }: { d: LcpDiagnosis | null; t: (key: string, values?: 
               {LCP_PHASE_ORDER.filter((k) => d.phases[k] !== undefined).map((k) => (
                 <li key={k} className="flex flex-wrap justify-between gap-2">
                   <span>{t(`lcp_phase_${k}`)}</span>
-                  <span className="font-mono text-xs">{t("lcp_phase_value", { s: s(d.phases[k] ?? 0), pct: Math.round(((d.phases[k] ?? 0) / total) * 100) })}</span>
+                  <Valeur className="font-mono text-xs" texte={t("lcp_phase_value", { s: s(d.phases[k] ?? 0), pct: Math.round(((d.phases[k] ?? 0) / total) * 100) })} />
                 </li>
               ))}
             </ul>

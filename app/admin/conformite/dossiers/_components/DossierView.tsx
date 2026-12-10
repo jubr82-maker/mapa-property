@@ -11,6 +11,7 @@ import {
   BeneficiaireForm, ChoixPuces, DecisionForm, EtatPartiePuces, FiltrageManuelForm, LancerFiltrage, OuiNonPuces, PieceIdentiteForm, PieceStatutDepot,
   PieceVueOriginalForm, PpeForm, RevueFiltrage, RisqueForm, VigilanceForm,
 } from "./DossierFormulaires";
+import { formatPrice } from "@/lib/format/numbers";
 
 const LIENS = {
   sanctions_ue: "https://sanctionsmap.eu/#/main",
@@ -19,8 +20,6 @@ const LIENS = {
   pays_haut_risque: "https://www.fatf-gafi.org/en/publications/High-risk-and-other-monitored-jurisdictions/call-for-action-october-2026.html",
   rbe: "https://www.lbr.lu",
 } as const;
-
-const EUROS = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
 const GRAVITE: Record<ResultatFiltrage, number> = { aucune_correspondance: 0, a_examiner: 1, confirmee: 2 };
 
@@ -213,7 +212,7 @@ export function DossierView(d: DossierVue) {
             <Ligne libelle={t("a.bien")}>
               <span>
                 {d.bien && (d.bien.reference || d.bien.titre || d.bien.prix !== null)
-                  ? [d.bien.reference, d.bien.titre, d.bien.prix !== null ? EUROS.format(d.bien.prix) : null].filter(Boolean).join(" · ")
+                  ? [d.bien.reference, d.bien.titre, d.bien.prix !== null ? formatPrice(d.bien.prix, "fr") : null].filter(Boolean).join(" · ")
                   : t("a.aucun_bien")}
               </span>
             </Ligne>

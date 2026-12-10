@@ -18,8 +18,8 @@ import {
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
-import { formatDateTime } from "@/lib/datetime";
 
+import { Valeur } from "@/components/ui/Valeur";
 type Request = {
   id: string;
   property_id: string;
@@ -115,7 +115,7 @@ export function RequestRow({ request }: { request: Request }) {
             {request.telephone && ` · ${request.telephone}`}
           </p>
           <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/50">
-            {formatDateTime(request.created_at)}
+            <Valeur type="dateHeure" valeur={request.created_at} />
           </p>
         </div>
         <span className="font-mono text-xs text-[#3D4F63]/60">

@@ -9,6 +9,8 @@ import type { ClaudeUsageSummary } from "@/lib/claude/usage";
 import { formatCost, usdToEur } from "@/lib/claude/pricing";
 import { formatUsd } from "@/lib/claude/budget";
 import { OVERUSE_DAYS, OVERUSE_RATIO, USAGE_GROUPS } from "@/lib/claude/spend";
+import { AdminTable } from "@/components/admin/AdminTable";
+import { Valeur } from "@/components/ui/Valeur";
 
 function both(usd: number, usdPerEur: number | null): string {
   const eur = usdToEur(usd, usdPerEur);
@@ -48,26 +50,24 @@ export async function ClaudeSpendPanel({ usage }: { usage: ClaudeUsageSummary })
           </div>
         ))}
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-ink/15 bg-bg-soft">
-        <table className="w-full text-left text-sm" data-claude-spend-table>
+      <AdminTable cadre="rounded-2xl border border-ink/15 bg-bg-soft" className="text-left text-sm" data-claude-spend-table>
           <thead>
             <tr className="text-ink-mid">
               <th className="px-3 py-2 font-semibold">{t("col_usage")}</th>
-              <th className="px-3 py-2 font-semibold">{t("col_today")}</th>
-              <th className="px-3 py-2 font-semibold">{t("col_month")}</th>
+              <th className="k-num px-3 py-2 font-semibold">{t("col_today")}</th>
+              <th className="k-num px-3 py-2 font-semibold">{t("col_month")}</th>
             </tr>
           </thead>
           <tbody>
             {USAGE_GROUPS.map((g) => (
               <tr key={g} className="border-t border-ink/10">
                 <td className="px-3 py-2 text-base text-ink">{t(`usage_${g}`)}</td>
-                <td className="px-3 py-2 font-display text-lg font-bold text-ink">{formatUsd(usage.byUsage!.today[g])}</td>
-                <td className="px-3 py-2 font-display text-lg font-bold text-ink">{formatUsd(usage.byUsage!.month[g])}</td>
+                <td className="k-num px-3 py-2 font-display text-lg font-bold text-ink"><Valeur texte={formatUsd(usage.byUsage!.today[g])} /></td>
+                <td className="k-num px-3 py-2 font-display text-lg font-bold text-ink"><Valeur texte={formatUsd(usage.byUsage!.month[g])} /></td>
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        </AdminTable>
       <p className="text-xs text-ink-mid">{t("note")}</p>
     </div>
   );

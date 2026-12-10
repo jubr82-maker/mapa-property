@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { track } from "@/lib/tracking/track";
 import { effectiveRates, formatOfficialRate, formatRateMonth } from "@/lib/rates";
 import type { InterestRates } from "@/lib/types";
+import { formatPrice } from "@/lib/format/numbers";
+import { Valeur } from "@/components/ui/Valeur";
 
 /**
  * Calcule la capacité d'emprunt à partir d'une mensualité max et d'un taux annuel.
@@ -33,11 +35,7 @@ const SAFE_DEBT_RATIO = 0.33; // Zone confort recommandee
 
 function fmtEur(n: number) {
   if (!isFinite(n) || isNaN(n)) return "";
-  return (
-    new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(
-      Math.round(n),
-    ) + " €"
-  );
+  return formatPrice(Math.round(n), "fr");
 }
 
 export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?: InterestRates | null }) {
@@ -232,7 +230,7 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
                 {t("debt_ratio")}
               </p>
               <p className={`mt-1 font-display text-2xl font-bold ${debtClass}`}>
-                {Math.round(computed.debtRatio * 100)} %
+                <Valeur type="pourcentage" valeur={Math.round(computed.debtRatio * 100)} locale={locale} />
               </p>
               <p className="text-xs text-ink-mid">
                 {computed.debtRatio <= SAFE_DEBT_RATIO
@@ -285,10 +283,10 @@ function Field({
           {...rest}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 bg-transparent px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus:outline-none"
         />
         {unit && (
-          <span className="border-l border-line bg-bg-soft px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-ink-mid">
+          <span className="shrink-0 whitespace-nowrap border-l border-line bg-bg-soft px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-ink-mid">
             {unit}
           </span>
         )}

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { formatDateTimeShort } from "@/lib/datetime";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { updateWorkflowStatus } from "@/app/admin/liste-attente/actions";
@@ -12,6 +11,7 @@ import {
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
 
+import { Valeur } from "@/components/ui/Valeur";
 type WaitlistRow = {
   id: string;
   created_at: string;
@@ -124,7 +124,7 @@ function WaitlistRow({
               {item.email}
             </p>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/50">
-              {formatDateTimeShort(item.created_at)}
+              <Valeur type="dateHeureCourte" valeur={item.created_at} />
             </p>
           </div>
         </button>

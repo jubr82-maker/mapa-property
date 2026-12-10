@@ -178,6 +178,20 @@ body[data-admin] [data-admin-shell][data-fond="creme"] {
 /* Ancienne barre laterale : filet a droite (border-r border-ink/10). */
 body[data-admin]:has([data-fond="creme"]) [data-admin-sidebar] { border-right: 1px solid rgba(31, 34, 26, 0.10); }
 
+/* 2 ter. Ventes realisees (vue extraite au confort visuel, sans couleur en
+   dur) : en « Creme d'origine », l'ardoise d'avant revient (anciennes
+   classes text-[#3D4F63], /80, /60, bg-[#3D4F63]/5, border-[#3D4F63]/20 et
+   /30, liens [#9E7B2A]), au lieu de l'encre du theme. */
+body[data-admin]:has([data-fond="creme"]) [data-ventes-ardoise] {
+  --ink: #3D4F63;
+  --text: #3D4F63;
+  --ink-mid: rgba(61, 79, 99, 0.8);
+  --ink-soft: rgba(61, 79, 99, 0.6);
+  --line: rgba(61, 79, 99, 0.2);
+  --line-strong: rgba(61, 79, 99, 0.3);
+  --gold-text: #9E7B2A;
+}
+
 /* 3. Anciens ecrans : couleurs en dur ramenees sur la palette (sauf en
    « creme », ou elles gardent leur couleur d'origine) */
 body[data-admin]:where(:not(:has([data-fond="creme"]))) :is(.text-gold, .text-gold-deep, .text-gold-text, .text-\[\#e0af6e\], .text-\[\#9E7B2A\], .text-\[\#7A5428\]) { color: var(--k-lien); }
@@ -591,3 +605,52 @@ body[data-admin] .k-box:checked::after {
 /* Barre laterale : bande gris clair des maquettes */
 body[data-admin] [data-admin-sidebar] { background: var(--k-bande); }
 body[data-admin] [data-admin-sidebar] :is([data-nav-item], [data-nav-group]) { background: var(--k-bande); }
+
+/* ============================================================
+   5. Modele unique des tableaux (confort visuel, dec. 2026)
+   Composant components/admin/AdminTable.tsx : <div class="k-tab-cadre">
+   <table class="k-tab">. Aucun texte, chiffre ou titre coupe :
+   - colonnes au moins aussi larges que leur contenu le plus long sur une
+     ligne (white-space: nowrap), titres sur une ligne ;
+   - ecran trop etroit : defilement horizontal DANS le cadre, premiere
+     colonne fixe, fond opaque du theme (variables seulement) ;
+   - .k-tab-texte : cellule de texte long, retour a la ligne entre les mots
+     seulement ; .k-num : colonne de chiffres a droite, chasse fixe.
+   Sous 768 px, admin-mobile.css transforme ces tableaux en fiches.
+   ============================================================ */
+body[data-admin] .k-tab-cadre {
+  --k-tab-fond: var(--bg);
+  --k-tab-voile: transparent;
+  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+  overscroll-behavior-x: contain;
+}
+body[data-admin] .k-tab-cadre.bg-white { --k-tab-fond: var(--k-blanc); }
+body[data-admin] .k-tab-cadre:is(.bg-bg-soft, .bg-bg-deep) { --k-tab-fond: var(--bg-soft); }
+body[data-admin] .k-tab { width: 100%; }
+body[data-admin] .k-tab :is(th, td) { white-space: nowrap; }
+/* Ligne de detail ou d'etat vide (cellule sur toutes les colonnes) : texte
+   courant, retour a la ligne entre les mots. */
+body[data-admin] .k-tab td[colspan] { white-space: normal; }
+body[data-admin] .k-tab th { overflow-wrap: normal; word-break: keep-all; }
+body[data-admin] .k-tab :is(th, td).k-tab-texte {
+  white-space: normal;
+  min-width: 16rem;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+body[data-admin] .k-tab :is(th, td).k-num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Premiere colonne fixe pendant le defilement horizontal. */
+body[data-admin] .k-tab > :is(thead, tbody, tfoot) > tr > :first-child:not([colspan]) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--k-tab-fond);
+  background-image: linear-gradient(var(--k-tab-voile), var(--k-tab-voile));
+}
+/* En-tete teinte et survol des lignes : meme teinte sur la cellule fixe. */
+body[data-admin] .k-tab > thead[class*="bg-"] > tr > :first-child:not([colspan]),
+body[data-admin] .k-tab > tbody > tr[class*="hover:bg-"]:hover > :first-child:not([colspan]) {
+  --k-tab-voile: color-mix(in srgb, var(--k-encre) 5%, transparent);
+}

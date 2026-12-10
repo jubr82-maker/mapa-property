@@ -5,7 +5,8 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
-import { ADMIN_LOCALE, formatDateTimeShort } from "@/lib/datetime";
+import { ADMIN_LOCALE } from "@/lib/datetime";
+import { formatPercent } from "@/lib/format/numbers";
 import { loadVisitorIntelligence, BUCKETS, type RankedItem, type ViewedConversionItem } from "@/lib/admin/visitor-intelligence";
 import { loadLeadsControl, type FollowUpState } from "@/lib/pilotage/leads-control";
 import { loadActivityCounts } from "@/lib/pilotage/activity";
@@ -16,6 +17,7 @@ import { LineChart } from "@/components/admin/analytics/LineChart";
 import { TopList } from "@/components/admin/analytics/TopList";
 import { Card, Empty, PageHeader, Pill, Section, Stat, Table, Td, type Tone } from "@/components/admin/pilotage/ui";
 
+import { Valeur } from "@/components/ui/Valeur";
 export const dynamic = "force-dynamic";
 
 const STATE_TONE: Record<FollowUpState, Tone> = { handled: "ok", waiting: "neutral", late24: "warning", late48: "critical" };
@@ -77,7 +79,7 @@ export default async function ActivitePage() {
               <Table head={[t("col_date"), t("col_name"), t("col_kind"), t("col_source"), t("col_followup"), t("col_delay")]}>
                 {control.requests.slice(0, FOLLOWUP_ROWS).map((r) => (
                   <tr key={`${r.kind}-${r.id}`}>
-                    <Td mono>{formatDateTimeShort(r.createdAt)}</Td>
+                    <Td mono><Valeur type="dateHeureCourte" valeur={r.createdAt} /></Td>
                     <Td>
                       <Link href={r.href} className="underline underline-offset-4 hover:no-underline">
                         {r.name}
@@ -112,12 +114,12 @@ export default async function ActivitePage() {
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
               <Stat label={t("conversion_viewed")} value={vi.conversion.globalViewed} />
               <Stat label={t("conversion_contacted")} value={vi.conversion.globalContacted} />
-              <Stat label={t("conversion_rate")} value={vi.conversion.globalRatePct === null ? t("none_yet") : `${vi.conversion.globalRatePct} %`} />
+              <Stat label={t("conversion_rate")} value={vi.conversion.globalRatePct === null ? t("none_yet") : formatPercent(vi.conversion.globalRatePct, ADMIN_LOCALE)} />
             </div>
             {vi.conversion.topProperties.length === 0 ? (
               <Empty>{t("empty_views")}</Empty>
             ) : (
-              <Table head={[t("col_property"), t("col_views"), t("col_contacts"), t("col_rate")]}>
+              <Table head={[t("col_property"), t("col_views"), t("col_contacts"), t("col_rate")]} nums={[1, 2, 3]}>
                 {vi.conversion.topProperties.map((p) => (
                   <tr key={p.id}>
                     <Td>
@@ -126,9 +128,9 @@ export default async function ActivitePage() {
                       </a>{" "}
                       <span className="text-xs text-ink-soft">({t(`badge_${p.badge}`)})</span>
                     </Td>
-                    <Td mono>{p.views}</Td>
-                    <Td mono>{p.contacts}</Td>
-                    <Td mono>{p.ratePct} %</Td>
+                    <Td mono num>{p.views}</Td>
+                    <Td mono num>{p.contacts}</Td>
+                    <Td mono num><Valeur type="pourcentage" valeur={p.ratePct} /></Td>
                   </tr>
                 ))}
               </Table>
@@ -155,12 +157,12 @@ export default async function ActivitePage() {
             <LineChart data={vi.volumeByType.dailySeries} label={t("actions_daily")} emptyLabel={t("empty_actions")} />
           </Card>
           <Card title={t("actions_by_type")}>
-            <Table head={[t("col_type"), t("col_30d"), t("col_90d")]}>
+            <Table head={[t("col_type"), t("col_30d"), t("col_90d")]} nums={[1, 2]}>
               {BUCKETS.map((b) => (
                 <tr key={b}>
                   <Td>{t(`bucket_${b}`)}</Td>
-                  <Td mono>{vi.volumeByType.counts30d[b]}</Td>
-                  <Td mono>{vi.volumeByType.counts90d[b]}</Td>
+                  <Td mono num>{vi.volumeByType.counts30d[b]}</Td>
+                  <Td mono num>{vi.volumeByType.counts90d[b]}</Td>
                 </tr>
               ))}
             </Table>
@@ -177,7 +179,7 @@ export default async function ActivitePage() {
                     {t(`bucket_${a.bucket}`)}
                     {a.propertyLabel ? ` : ${a.propertyLabel}` : ""}
                   </span>
-                  <span className="font-mono text-xs text-ink-soft">{formatDateTimeShort(a.createdAt)}</span>
+                  <span className="font-mono text-xs text-ink-soft"><Valeur type="dateHeureCourte" valeur={a.createdAt} /></span>
                 </li>
               ))}
             </ul>
@@ -234,7 +236,7 @@ export default async function ActivitePage() {
           <Table head={[t("col_date"), t("col_place"), t("col_reason"), t("col_type")]}>
             {demand.recentRefusals.map((r, i) => (
               <tr key={i}>
-                <Td mono>{formatDateTimeShort(r.createdAt)}</Td>
+                <Td mono><Valeur type="dateHeureCourte" valeur={r.createdAt} /></Td>
                 <Td>{[r.place, r.country].filter(Boolean).join(", ")}</Td>
                 <Td>{t(`refusal_${r.reason}`)}</Td>
                 <Td>{r.propertyType ?? ""}</Td>
@@ -266,7 +268,7 @@ export default async function ActivitePage() {
                       {i.title}
                     </Link>
                   </Td>
-                  <Td>{i.issues.map((x) => t(`issue_${x}`)).join(", ")}</Td>
+                  <Td texte>{i.issues.map((x) => t(`issue_${x}`)).join(", ")}</Td>
                 </tr>
               ))}
             </Table>

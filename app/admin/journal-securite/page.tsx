@@ -4,13 +4,14 @@
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_EMAILS } from "@/lib/admin/admin-emails";
-import { ADMIN_LOCALE, formatDateTimeShort } from "@/lib/datetime";
+import { ADMIN_LOCALE } from "@/lib/datetime";
 import { JOURNAL_ACTIONS, JOURNAL_EXPORT_MAX, JOURNAL_PERIODS, loadMassAccessAlerts, loadSecurityJournal, MASS_ACCESS_LIMIT, parseJournalFilters, type JournalAction } from "@/lib/security/journal";
 import { JOURNAL_TARGETS, journalAction, journalTarget } from "@/lib/security/journal-labels";
 import { MassAccessBanner } from "@/components/admin/security/MassAccessBanner";
 import { ExcelExportButton } from "@/components/admin/ExcelExportButton";
 import { Empty, PageHeader, Pill, Section, Table, Td, type Tone } from "@/components/admin/pilotage/ui";
 
+import { Valeur } from "@/components/ui/Valeur";
 export const dynamic = "force-dynamic";
 
 const PAGE_ROWS = 300;
@@ -70,15 +71,15 @@ export default async function JournalSecuritePage({ searchParams }: { searchPara
             {rows.length === 0 ? (
               <Empty>{t("empty")}</Empty>
             ) : (
-              <Table head={[t("col_date"), t("col_actor"), t("col_action"), t("col_target"), t("col_id"), t("col_count")]}>
+              <Table head={[t("col_date"), t("col_actor"), t("col_action"), t("col_target"), t("col_id"), t("col_count")]} nums={[5]}>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <Td mono>{formatDateTimeShort(r.created_at)}</Td>
-                    <Td><span className="break-all">{r.actor}</span></Td>
+                    <Td mono><Valeur type="dateHeureCourte" valeur={r.created_at} /></Td>
+                    <Td>{r.actor}</Td>
                     <Td><Pill tone={TONE[r.action] ?? "neutral"}>{journalAction(t, r)}</Pill></Td>
                     <Td>{journalTarget(t, r)}</Td>
-                    <Td mono><span className="break-all">{r.target_id ?? ""}</span></Td>
-                    <Td>{r.item_count}</Td>
+                    <Td mono>{r.target_id ?? ""}</Td>
+                    <Td mono num>{r.item_count}</Td>
                   </tr>
                 ))}
               </Table>

@@ -3,6 +3,8 @@
 // publication), avec le mois publie et la source. Composant serveur.
 import { getTranslations } from "next-intl/server";
 import type { InterestRates } from "@/lib/types";
+import { NBSP } from "@/lib/format/numbers";
+import { Valeur } from "@/components/ui/Valeur";
 import { OFFICIAL_RATE_KEYS, effectiveRates, formatOfficialRate, formatRateMonth } from "@/lib/rates";
 
 export async function RatesTable({ row, locale, className = "" }: { row: InterestRates | null; locale: string; className?: string }) {
@@ -34,7 +36,7 @@ export async function RatesTable({ row, locale, className = "" }: { row: Interes
                   {t(`rates_row_${k}`)}
                 </th>
                 <td className="py-2.5 text-right font-display font-bold whitespace-nowrap text-ink">
-                  {typeof v === "number" ? `${formatOfficialRate(v, locale)} %` : ""}
+                  {typeof v === "number" ? <Valeur texte={`${formatOfficialRate(v, locale)}${NBSP}%`} /> : ""}
                 </td>
               </tr>
             );

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Valeur } from "@/components/ui/Valeur";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
 import { displayableImageSrc } from "@/lib/image-hosts";
 import { CoverImage } from "@/components/blog/CoverImage";
@@ -94,10 +95,7 @@ export default async function BlogIndexPage({
                           dateTime={post.published_at}
                           className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft"
                         >
-                          {new Date(post.published_at).toLocaleDateString(
-                            locale === "fr" ? "fr-LU" : locale === "de" ? "de-LU" : "en-US",
-                            { year: "numeric", month: "long", day: "numeric" },
-                          )}
+                          <Valeur type="dateLongue" valeur={post.published_at} locale={locale} />
                         </time>
                       )}
                       <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold-deep group-hover:text-gold">

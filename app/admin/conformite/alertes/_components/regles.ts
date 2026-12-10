@@ -2,6 +2,8 @@
 // Aucun acces base, aucun reseau, aucune IA : utilisable par les vues, les
 // actions serveur et les tests.
 import { DECISIONS_ALERTE, estDans, type DecisionAlerte, type StatutAlerte } from "@/lib/conformite/listes";
+import { fmtEuro } from "@/lib/admin/exports/format";
+import { luxembourgIsoDate } from "@/lib/datetime";
 
 export const REF_ALERTE = /^AL-\d{4}-\d{3,}$/;
 export const REF_DOSSIER = /^KYC-\d{4}-\d{4,}$/;
@@ -229,15 +231,19 @@ export function dateCourte(v: string | null | undefined): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
 }
 
-/** 640000 -> "640 000 €" ; vide : "". */
+/**
+ * 640000 -> "640 000 €" ; vide : "". Texte saisi puis enregistre (montant de
+ * l'operation), repris dans les exports PDF : formatteur des exports
+ * (espace ASCII, lib/admin/exports/format.ts), jamais Intl.
+ */
 export function montantEuros(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "";
-  return `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} €`;
+  return fmtEuro(Math.round(n));
 }
 
 /** Date du jour a Luxembourg, AAAA-MM-JJ. */
 export function aujourdhuiLuxembourg(maintenant: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg", year: "numeric", month: "2-digit", day: "2-digit" }).format(maintenant);
+  return luxembourgIsoDate(maintenant);
 }
 
 // ---------------------------------------------------------------------------

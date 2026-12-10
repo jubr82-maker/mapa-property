@@ -17,6 +17,7 @@ import {
   type CommissionMode,
 } from "@/lib/admin/sale-commission";
 import { isUpcomingSale, luxembourgToday } from "@/lib/admin/sales-summary";
+import { formatPrice } from "@/lib/format/numbers";
 
 // Formulaire vente realisee : modes "create" (POST /api/admin/ventes-realisees)
 // et "edit" (PATCH /api/admin/ventes-realisees/[id]). En edition, les champs
@@ -81,7 +82,7 @@ const emptyState: State = {
 const MODE_LABEL: Record<CommissionMode, string> = { pourcentage: "form.commissionModePercent", montant_fixe: "form.commissionModeFixed" };
 
 function fmtCents(n: number): string {
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  return formatPrice(n, "fr", { decimals: 2 });
 }
 
 const ENERGIES = ["A+", "A", "B", "C", "D", "E", "F", "G", "H", "I"];

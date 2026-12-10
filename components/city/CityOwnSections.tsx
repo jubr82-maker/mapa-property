@@ -4,6 +4,8 @@
 // l'Habitat. Une donnee manque : la section ne s'affiche pas. Composants
 // serveur, textes dans messages (namespace city_page).
 import Image from "next/image";
+import { formatWithUnit } from "@/lib/format/numbers";
+import { Valeur } from "@/components/ui/Valeur";
 import { getTranslations } from "next-intl/server";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import type { CityExperience } from "@/lib/city-experience";
@@ -13,7 +15,6 @@ import { OBSERVATOIRE_URL, OBSERVATOIRE_YEAR, type ObservatoirePrice } from "@/l
 import type { fetchCityPropertiesStrict } from "@/lib/data";
 
 type CityProperty = Awaited<ReturnType<typeof fetchCityPropertiesStrict>>[number];
-const NUMBER_LOCALE: Record<CityLang, string> = { fr: "fr-FR", en: "en-GB", de: "de-DE" };
 
 export async function CityExperienceSection({ locale, city, experience }: { locale: CityLang; city: string; experience: CityExperience }) {
   const { paragraphs, photos } = experience;
@@ -55,7 +56,6 @@ export async function CityExperienceSection({ locale, city, experience }: { loca
 export async function CityPricesSection({ locale, title, prices }: { locale: CityLang; title: string; prices: ObservatoirePrice[] }) {
   if (!prices.length) return null;
   const t = await getTranslations({ locale, namespace: "city_page" });
-  const nf = new Intl.NumberFormat(NUMBER_LOCALE[locale]);
   return (
     <section className="mt-12 rounded-lg border border-line bg-bg-soft p-6" data-city-prices>
       <h2 className="t-h2">{title}</h2>
@@ -63,7 +63,7 @@ export async function CityPricesSection({ locale, title, prices }: { locale: Cit
         {prices.map((p) => (
           <div key={p.kind} className="min-w-0">
             <dt className="text-sm leading-relaxed text-ink-mid">{t(`price_${p.kind}`)}</dt>
-            <dd className="mt-1 font-display text-2xl font-bold text-ink">{nf.format(p.avg)} €/m²</dd>
+            <dd className="mt-1 font-display text-2xl font-bold text-ink"><Valeur texte={formatWithUnit(p.avg, "€/m²", locale, { maxDecimals: 0 })} /></dd>
             {p.count ? <dd className="mt-1 text-xs text-ink-soft">{t(p.kind.startsWith("asking") ? "count_ads" : "count_sales", { count: p.count })}</dd> : null}
           </div>
         ))}

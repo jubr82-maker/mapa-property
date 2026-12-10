@@ -1,6 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { AdminTable } from "@/components/admin/AdminTable";
+import { Valeur } from "@/components/ui/Valeur";
+import { formatDecimal, formatPercent, formatPrice, formatSurface } from "@/lib/format/numbers";
 
 // Rendu structure cle->valeur du `details` d'une
 // methode d'estimation. Remplace l'ancien <pre>{JSON.stringify}</pre>.
@@ -123,34 +126,25 @@ function fmt(value: unknown, format: Format): string {
   switch (format) {
     case "currency":
       if (!Number.isFinite(n)) return String(value);
-      return new Intl.NumberFormat("fr-FR", {
-        style: "currency",
-        currency: "EUR",
-        maximumFractionDigits: 0,
-      }).format(n);
+      return formatPrice(n, "fr");
     case "currency_decimal":
       if (!Number.isFinite(n)) return String(value);
-      return new Intl.NumberFormat("fr-FR", {
-        style: "currency",
-        currency: "EUR",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }).format(n);
+      return formatPrice(n, "fr", { decimals: 2 });
     case "coef":
       if (!Number.isFinite(n)) return String(value);
-      return `×${n.toFixed(3)}`;
+      return `×${formatDecimal(n, "fr", { decimals: 3 })}`;
     case "surface":
       if (!Number.isFinite(n)) return String(value);
-      return `${n.toLocaleString("fr-FR")} m²`;
+      return formatSurface(n, "fr");
     case "percent_decimal":
       if (!Number.isFinite(n)) return String(value);
-      return `${(n * 100).toFixed(2)} %`;
+      return formatPercent(n * 100, "fr", { decimals: 2 });
     case "integer":
       if (!Number.isFinite(n)) return String(value);
       return n.toString();
     case "decimal":
       if (!Number.isFinite(n)) return String(value);
-      return n.toLocaleString("fr-FR", { maximumFractionDigits: 3 });
+      return formatDecimal(n, "fr", { maxDecimals: 3 });
     case "text":
     default:
       return String(value);
@@ -166,6 +160,8 @@ interface Row {
   label: string;
   value: string;
   indent?: boolean;
+  /** Valeur chiffree (montant, surface, coefficient...) : jamais coupee. */
+  num?: boolean;
 }
 
 interface Props {
@@ -189,6 +185,7 @@ export function MethodDetails({ methodKey, details }: Props) {
             label: COEF_KEYS.includes(coefKey) ? t(`coef.${coefKey}`) : humanize(coefKey),
             value: fmt(coefValue, "coef"),
             indent: true,
+            num: true,
           });
         }
       }
@@ -200,10 +197,10 @@ export function MethodDetails({ methodKey, details }: Props) {
         code && entry.format === "text" && t.has(`methodCode.${code}`)
           ? t(`methodCode.${code}`)
           : fmt(raw, entry.format);
-      rows.push({ label: t(`details.${entry.label}`), value });
+      rows.push({ label: t(`details.${entry.label}`), value, num: entry.format !== "text" });
     } else {
       const fallbackFormat: Format = typeof raw === "number" ? "decimal" : "text";
-      rows.push({ label: humanize(key), value: fmt(raw, fallbackFormat) });
+      rows.push({ label: humanize(key), value: fmt(raw, fallbackFormat), num: fallbackFormat !== "text" });
     }
   }
 
@@ -214,7 +211,7 @@ export function MethodDetails({ methodKey, details }: Props) {
   }
 
   return (
-    <table data-card-all className="mt-3 w-full border-collapse text-xs">
+    <AdminTable cadre="mt-3" data-card-all className="border-collapse text-xs">
       <tbody>
         {rows.map((r, i) => (
           <tr key={i} className="border-b border-ink/5 last:border-b-0">
@@ -225,10 +222,12 @@ export function MethodDetails({ methodKey, details }: Props) {
             >
               {r.label}
             </td>
-            <td className="py-1.5 text-right font-medium text-ink">{r.value}</td>
+            <td className="k-num py-1.5 font-medium text-ink">
+              {r.num ? <Valeur texte={r.value} /> : r.value}
+            </td>
           </tr>
         ))}
       </tbody>
-    </table>
+    </AdminTable>
   );
 }

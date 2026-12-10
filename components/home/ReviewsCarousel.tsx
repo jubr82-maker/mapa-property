@@ -20,6 +20,7 @@
  */
 
 import { useEffect } from "react";
+import { Valeur } from "@/components/ui/Valeur";
 import { useLocale, useTranslations } from "next-intl";
 import { reviewTextFor } from "@/lib/reviews";
 import useEmblaCarousel from "embla-carousel-react";
@@ -99,10 +100,7 @@ export function ReviewsCarousel({ reviews }: Props) {
                         dateTime={r.review_date}
                         className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft"
                       >
-                        {new Date(r.review_date).toLocaleDateString("fr-LU", {
-                          year: "numeric",
-                          month: "short",
-                        })}
+                        <Valeur type="moisAnneeCourt" valeur={r.review_date} locale={locale} />
                       </time>
                     )}
                   </footer>

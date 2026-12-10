@@ -11,7 +11,8 @@ import type {
 import { computeMortgage, computeDebtRatio, fmtEur, getRateForDuration } from "@/lib/finance-sim";
 import { effectiveRates, formatRateMonth, rateBasis } from "@/lib/rates";
 import type { InterestRates } from "@/lib/types";
-import { formatRateFraction } from "@/lib/format/numbers";
+import { formatDecimal, formatRateFraction } from "@/lib/format/numbers";
+import { Valeur } from "@/components/ui/Valeur";
 import { ContactReveal } from "@/components/contact-reveal";
 
 interface Props {
@@ -305,7 +306,7 @@ function SimulatorActive({
               {t("down_payment")}
             </span>
             <span className="font-mono text-xs font-semibold text-ink">
-              {downPct}% · {fmtEur(downPayment)}
+              <Valeur texte={`${downPct}%`} /> · <Valeur texte={fmtEur(downPayment)} />
             </span>
           </div>
           <input
@@ -455,9 +456,11 @@ function SimulatorActive({
             {t("total_fees")}
           </p>
           <p className="font-mono text-[10px] text-ink-soft">
-            {t("percent_of_price", {
-              value: result.totalCostPercent.toFixed(2).replace(".", ","),
-            })}
+            <Valeur
+              texte={t("percent_of_price", {
+                value: formatDecimal(result.totalCostPercent, locale, { decimals: 2 }),
+              })}
+            />
           </p>
         </div>
         <p
@@ -477,7 +480,7 @@ function SimulatorActive({
         <Row
           label={t("monthly_payment")}
           value={fmtEur(mortgage.monthlyPayment)}
-          hint={t("rate_hint", { rate: rate.toFixed(2), duration })}
+          hint={t("rate_hint", { rate: formatDecimal(rate, locale, { decimals: 2 }), duration })}
         />
         <Row
           label={t("total_acquisition_cost")}
@@ -486,7 +489,7 @@ function SimulatorActive({
         <Row
           label={t("income_required")}
           value={fmtEur(incomeRequired)}
-          hint={t("debt_ratio_hint", { ratio: debtRatio.toFixed(0) })}
+          hint={t("debt_ratio_hint", { ratio: formatDecimal(debtRatio, locale, { decimals: 0 }) })}
         />
       </dl>
       <p className="mt-3 text-[11px] leading-snug text-ink-soft">

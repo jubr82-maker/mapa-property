@@ -6,7 +6,7 @@
 // (mot de passe, appareils) restent dans /admin/securite.
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
-import { ADMIN_LOCALE, formatDateTimeShort } from "@/lib/datetime";
+import { ADMIN_LOCALE } from "@/lib/datetime";
 import { loadJournal, securitySignals, type JournalEntry } from "@/lib/pilotage/journal";
 import { Empty, GoLink, PageHeader, Pill, Section, Stat, Table, Td } from "@/components/admin/pilotage/ui";
 import Link from "next/link";
@@ -21,12 +21,14 @@ import {
   shortTime,
 } from "@/lib/pilotage/journal-view";
 
+import { Valeur } from "@/components/ui/Valeur";
+import { formatPrice } from "@/lib/format/numbers";
 export const dynamic = "force-dynamic";
 
 const DAYS = 30;
 
 const eur = (v: unknown) =>
-  typeof v === "number" ? new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v) : v === null || v === undefined ? "" : String(v);
+  typeof v === "number" ? formatPrice(v, "fr") : v === null || v === undefined ? "" : String(v);
 
 export default async function JournalPage({
   searchParams,
@@ -205,12 +207,12 @@ export default async function JournalPage({
           <Table head={[t("col_date"), t("col_category"), t("col_event"), t("col_actor"), t("col_result"), t("col_detail")]}>
             {entries.map((e, i) => (
               <tr key={i}>
-                <Td mono>{formatDateTimeShort(e.at)}</Td>
+                <Td mono><Valeur type="dateHeureCourte" valeur={e.at} /></Td>
                 <Td>{t(`category_${e.source}`)}</Td>
                 <Td>{eventLabel(e)}</Td>
                 <Td mono>{e.actor ?? ""}</Td>
                 <Td>{e.success === null ? "" : <Pill tone={e.success ? "ok" : "critical"}>{e.success ? t("result_ok") : t("result_failed")}</Pill>}</Td>
-                <Td>{detail(e)}</Td>
+                <Td texte>{detail(e)}</Td>
               </tr>
             ))}
           </Table>

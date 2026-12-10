@@ -18,6 +18,8 @@ import {
 } from "@/app/admin/properties/actions";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
 import { PROPERTY_TYPE_GROUPS } from "@/lib/taxonomy/property-types";
+import { AdminTable } from "@/components/admin/AdminTable";
+import { NomPropre } from "@/components/ui/NomPropre";
 
 type Row = {
   id: string;
@@ -171,16 +173,15 @@ export function PropertiesTable({
       )}
     </ul>
 
-    <div className="hidden overflow-x-auto rounded-2xl border border-[#3D4F63]/15 bg-white md:block">
-      <table data-no-cards className="w-full text-sm">
+    <AdminTable cadre="hidden rounded-2xl border border-[#3D4F63]/15 bg-white md:block" data-no-cards className="text-sm">
         <thead className="bg-[#3D4F63]/5 text-left font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70">
           <tr>
             <th className="px-4 py-3">{t("col_reference")}</th>
             <th className="px-4 py-3">{t("col_photo")}</th>
             <th className="px-4 py-3">{t("col_title")}</th>
             <th className="px-4 py-3">{t("col_transaction")}</th>
-            <th className="px-4 py-3 text-right">{t("col_price")}</th>
-            <th className="px-4 py-3 text-right">{t("col_surface")}</th>
+            <th className="k-num px-4 py-3">{t("col_price")}</th>
+            <th className="k-num px-4 py-3">{t("col_surface")}</th>
             {mode === "active" ? (
               <>
                 <th className="px-4 py-3 text-center">{t("col_published")}</th>
@@ -214,8 +215,7 @@ export function PropertiesTable({
             ))
           )}
         </tbody>
-      </table>
-    </div>
+      </AdminTable>
     </div>
   );
 }
@@ -450,10 +450,10 @@ function PropertyRow({
       <td className="px-4 py-3">
         <p className="font-medium text-[#1A1F2A]">{row.title || t("untitled")}</p>
         <p className="text-xs text-[#3D4F63]/60">
-          {[row.country, row.city].filter(Boolean).join(" · ")}
+          <NomPropre texte={[row.country, row.city].filter(Boolean).join(" · ")} />
         </p>
         {row.gaps_label && (
-          <p className="mt-1 max-w-xs break-words text-xs font-semibold text-gold-text" data-property-gaps>
+          <p className="mt-1 max-w-xs whitespace-normal text-xs font-semibold text-gold-text" data-property-gaps>
             {row.gaps_label}
           </p>
         )}
@@ -461,10 +461,10 @@ function PropertyRow({
       <td className="px-4 py-3 text-xs uppercase tracking-wide text-[#3D4F63]/80">
         {row.transaction_label}
       </td>
-      <td className="px-4 py-3 text-right font-mono text-xs">
+      <td className="k-num px-4 py-3 font-mono text-xs">
         {row.price ? formatPrice(row.price, "fr") : ""}
       </td>
-      <td className="px-4 py-3 text-right font-mono text-xs">
+      <td className="k-num px-4 py-3 font-mono text-xs">
         {[
           row.surface ? formatSurface(row.surface, "fr") : "",
           row.bedrooms != null ? t("bedrooms_short", { count: row.bedrooms }) : "",

@@ -7,6 +7,7 @@ import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import { sealLead } from "@/lib/security/lead-crypto";
 import { checkHoneypot } from "@/lib/honeypot";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
+import { formatPrice, formatSurface } from "@/lib/format/numbers";
 
 const isEmail = (s: unknown): s is string =>
   typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
@@ -93,8 +94,8 @@ async function handlePost(req: Request) {
   const messageLines = [
     `[Pays recherché] ${str(body.pays_recherche) ?? "—"}`,
     `[Ville / quartier] ${str(body.ville_quartier) ?? "—"}`,
-    `[Budget max] ${num(body.budget_max_eur) ? `${num(body.budget_max_eur)} €` : "—"}`,
-    `[Surface souhaitée] ${num(body.surface_souhaitee_m2) ? `${num(body.surface_souhaitee_m2)} m²` : "—"}`,
+    `[Budget max] ${num(body.budget_max_eur) ? formatPrice(num(body.budget_max_eur)!, "fr") : "—"}`,
+    `[Surface souhaitée] ${num(body.surface_souhaitee_m2) ? formatSurface(num(body.surface_souhaitee_m2)!, "fr") : "—"}`,
     `[Critères] ${str(body.criteres_precis) ?? "—"}`,
   ];
   await sendLeadEmails({

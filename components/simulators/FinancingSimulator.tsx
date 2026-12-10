@@ -10,6 +10,8 @@ import {
 } from "@/lib/finance-sim";
 import { effectiveRates, formatRateMonth, rateBasis } from "@/lib/rates";
 import type { InterestRates } from "@/lib/types";
+import { formatPercent } from "@/lib/format/numbers";
+import { Valeur } from "@/components/ui/Valeur";
 import {
   LEGAL_FEES,
   computeAcquisitionCosts,
@@ -132,7 +134,7 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
 
         <dl className="mt-5 space-y-4">
           <Big label="Mensualité estimée" value={fmtEur(mortgage.monthlyPayment)} />
-          <Row label={`Taux indicatif ${fees.name}`} value={`${rate.toFixed(2)} %`} />
+          <Row label={`Taux indicatif ${fees.name}`} value={formatPercent(rate, locale, { decimals: 2 })} />
           <p className="text-[11px] leading-snug text-ink-soft">
             {basis === "fixed_over_10" || basis === "fixed_5_10" ? `${t(`rate_basis_${basis}`)}. ` : ""}
             {t("source_label", { month: formatRateMonth(month, locale) })}
@@ -141,7 +143,7 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
           <Row label="Coût total intérêts" value={fmtEur(mortgage.totalInterest)} />
           <Row
             label="Taux d'endettement"
-            value={`${debtRatio.toFixed(1)} %`}
+            value={formatPercent(debtRatio, locale, { decimals: 1 })}
             warn={debtRatio > 35}
           />
           <hr className="border-line/60" />
@@ -219,7 +221,7 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
           </h2>
           <div className="mt-5 overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-bg-soft text-left font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mid">
+              <thead className="whitespace-nowrap bg-bg-soft text-left font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mid">
                 <tr>
                   <th className="px-3 py-2">Mois</th>
                   <th className="px-3 py-2 text-right">Capital</th>
@@ -294,7 +296,7 @@ function Row({
                 : "text-ink"
         }`}
       >
-        {value}
+        <Valeur texte={value} />
       </dd>
     </div>
   );

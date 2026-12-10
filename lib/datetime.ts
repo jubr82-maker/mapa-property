@@ -91,6 +91,52 @@ export function formatDateOnly(value: DateInput, locale: string = ADMIN_LOCALE):
 }
 
 /**
+ * Date courte, mois abrege : "28 févr. 2027" (fr), "28 Feb 2027" (en),
+ * "28. Feb. 2027" (de). Format des tableaux et listes (confort visuel,
+ * dec. 2026) ; affichee par components/ui/Valeur.tsx sans coupure.
+ */
+export function formatDateShort(value: DateInput, locale: string = ADMIN_LOCALE): string {
+  const d = toDate(value);
+  if (!d) return "";
+  // "en" seul donnerait l'ordre americain (Feb 28, 2027) : ordre europeen.
+  const loc = locale.toLowerCase() === "en" ? "en-GB" : locale;
+  return new Intl.DateTimeFormat(loc, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: ADMIN_TIME_ZONE,
+  }).format(d);
+}
+
+/** Jour civil a Luxembourg au format AAAA-MM-JJ (calcul, pas affichage). */
+export function luxembourgIsoDate(value: DateInput = new Date()): string {
+  const d = toDate(value);
+  if (!d) return "";
+  return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: ADMIN_TIME_ZONE }).format(d);
+}
+
+/** Date en chiffres : "10/12/2026" (fr), "10/12/2026" (en-GB), "10.12.2026" (de). */
+export function formatDateNumeric(value: DateInput, locale: string = ADMIN_LOCALE): string {
+  const d = toDate(value);
+  if (!d) return "";
+  return new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: ADMIN_TIME_ZONE }).format(d);
+}
+
+/** Heure seule, sur 24 h : "14:32" (horloge du site, fuseau de Luxembourg). */
+export function formatTime(value: DateInput, locale: string = ADMIN_LOCALE): string {
+  const d = toDate(value);
+  if (!d) return "";
+  return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: ADMIN_TIME_ZONE }).format(d);
+}
+
+/** Mois et annee : "févr. 2027" (court) ou "février 2027" (long). */
+export function formatMonthYear(value: DateInput, locale: string = ADMIN_LOCALE, month: "short" | "long" = "long"): string {
+  const d = toDate(value);
+  if (!d) return "";
+  return new Intl.DateTimeFormat(locale, { month, year: "numeric", timeZone: ADMIN_TIME_ZONE }).format(d);
+}
+
+/**
  * Date de derniere modification d'une ligne : `updated_at` si la colonne
  * existe, sinon la derniere entree horodatee de `workflow_history`.
  */

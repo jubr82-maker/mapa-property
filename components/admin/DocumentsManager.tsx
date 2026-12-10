@@ -11,6 +11,8 @@ import {
 import { AdminListCard } from "@/components/admin/AdminListCard";
 import { AdminSwitch } from "@/components/admin/AdminSwitch";
 
+import { Valeur } from "@/components/ui/Valeur";
+import { AdminTable } from "@/components/admin/AdminTable";
 type Doc = {
   id: string;
   title: string;
@@ -118,8 +120,7 @@ export function DocumentsManager({ documents }: { documents: Doc[] }) {
         )}
       </ul>
 
-      <div className="hidden overflow-x-auto rounded-2xl border border-[#3D4F63]/15 bg-white md:block">
-        <table data-no-cards className="w-full text-sm">
+      <AdminTable cadre="hidden rounded-2xl border border-[#3D4F63]/15 bg-white md:block" data-no-cards className="text-sm">
           <thead className="bg-[#3D4F63]/5 text-left font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70">
             <tr>
               <th className="px-4 py-3">{t("col_title")}</th>
@@ -143,8 +144,7 @@ export function DocumentsManager({ documents }: { documents: Doc[] }) {
               documents.map((d) => <DocRow key={d.id} doc={d} />)
             )}
           </tbody>
-        </table>
-      </div>
+        </AdminTable>
     </div>
   );
 }
@@ -213,7 +213,7 @@ function DocRow({ doc, variant = "row" }: { doc: Doc; variant?: "row" | "card" }
         {categoryLabel(t, doc.category)}
       </td>
       <td className="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63]/70">
-        {formatDateTimeShort(doc.created_at)}
+        <Valeur type="dateHeureCourte" valeur={doc.created_at} />
       </td>
       <td className="px-4 py-3">
         <label className="inline-flex items-center gap-2 text-xs">

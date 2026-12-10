@@ -15,6 +15,8 @@ import {
   sourceLabel,
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
+import { AdminTable } from "@/components/admin/AdminTable";
+import { NomPropre } from "@/components/ui/NomPropre";
 
 type Lead = {
   id: string;
@@ -133,8 +135,7 @@ export function LeadsTable({
         )}
       </ul>
 
-      <div className="hidden overflow-hidden rounded-2xl border border-[#3D4F63]/15 bg-white md:block">
-        <table data-no-cards className="w-full text-sm">
+      <AdminTable cadre="hidden rounded-2xl border border-[#3D4F63]/15 bg-white md:block" data-no-cards className="text-sm">
           <thead className="bg-[#3D4F63]/5 text-left font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70">
             <tr>
               <th className="px-4 py-3">{createdColumnLabel}</th>
@@ -164,8 +165,7 @@ export function LeadsTable({
               ))
             )}
           </tbody>
-        </table>
-      </div>
+        </AdminTable>
     </div>
   );
 }
@@ -255,7 +255,7 @@ function LeadRow({
           </p>
         </td>
         <td className="px-4 py-3 text-xs text-[#3D4F63]/80">
-          {[lead.country, lead.city].filter(Boolean).join(" · ") || tw("not_provided")}
+          <NomPropre texte={[lead.country, lead.city].filter(Boolean).join(" · ") || tw("not_provided")} />
         </td>
         <td className="px-4 py-3">
           <WorkflowBadge status={status} />
@@ -503,7 +503,7 @@ function LeadCard({ lead }: { lead: Lead }) {
           </p>
           <p className="whitespace-pre-wrap leading-relaxed">{lead.message || t("no_message")}</p>
           <p className="text-[14px] text-ink-mid">
-            {[lead.country, lead.city].filter(Boolean).join(" · ") || tw("not_provided")}
+            <NomPropre texte={[lead.country, lead.city].filter(Boolean).join(" · ") || tw("not_provided")} />
           </p>
           {lead.source && (
             <p className="text-[14px] text-ink-mid">

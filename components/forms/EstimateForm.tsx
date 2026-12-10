@@ -1,6 +1,8 @@
 "use client";
 
 import { getAttribution } from "@/lib/pilotage/attribution-client";
+import { formatPercent, formatPrice } from "@/lib/format/numbers";
+import { Valeur } from "@/components/ui/Valeur";
 import { useState, useMemo, useRef } from "react";
 import { revealFirstError, revealStep, useStepReveal } from "@/lib/forms/step-scroll";
 import { useLocale, useTranslations } from "next-intl";
@@ -1239,7 +1241,7 @@ function WorksDetailsBlock({
     }
     return sum;
   }, 0);
-  const totalLabel = new Intl.NumberFormat("fr-FR").format(total);
+  const totalLabel = formatPrice(total, "fr");
   return (
     <div className="mt-5 space-y-5 rounded-xl border border-line bg-bg-soft/60 p-5">
       <p className="text-xs leading-relaxed text-ink-soft">
@@ -1379,7 +1381,7 @@ function WorksDetailsBlock({
             {t("works_total_label")}
           </span>
           <span className="font-display text-lg font-bold gold-text">
-            {totalLabel} €
+            <Valeur texte={totalLabel} />
           </span>
         </div>
       )}
@@ -1819,7 +1821,7 @@ function ResultView({
             />
             <Stat
               label={t("rate_used")}
-              value={`${result.financing.rateUsed.toFixed(2).replace(".", ",")} %`}
+              value={formatPercent(result.financing.rateUsed, locale, { decimals: 2 })}
             />
             <Stat
               label={t("notary_fees")}
@@ -1931,7 +1933,9 @@ function Stat({ label, value }: { label: string; value: string }) {
       <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
         {label}
       </dt>
-      <dd className="mt-1 font-display text-xl font-bold text-ink">{value}</dd>
+      <dd className="mt-1 font-display text-xl font-bold text-ink">
+        <Valeur texte={value} />
+      </dd>
     </div>
   );
 }

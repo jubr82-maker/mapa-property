@@ -28,6 +28,7 @@ import { DeleteMandatButton } from "@/components/admin/DeleteMandatButton";
 import { ExportMandatButton } from "@/components/admin/ExportMandatButton";
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
 
+import { insecable } from "@/lib/format/numbers";
 export const dynamic = "force-dynamic";
 
 // Fiche detail editable. Affichage selon 3 sections (type_transaction :
@@ -279,11 +280,11 @@ export default async function AdminMandatDetailPage({
               {t("cycle_title")}
             </p>
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-              <Field label={t("form_date_start")} value={formatDateOnly(mandat.date_debut)} empty={notProvided} />
-              <Field label={t("form_date_end")} value={formatDateOnly(mandat.date_fin)} empty={notProvided} />
+              <Field label={t("form_date_start")} value={insecable(formatDateOnly(mandat.date_debut))} empty={notProvided} />
+              <Field label={t("form_date_end")} value={insecable(formatDateOnly(mandat.date_fin))} empty={notProvided} />
               <Field
                 label={t("form_signed")}
-                value={formatDateOnly(mandat.signed_at)}
+                value={insecable(formatDateOnly(mandat.signed_at))}
                 empty={notProvided}
               />
               <Field label={t("form_status")} value={statusLabel} empty={notProvided} />

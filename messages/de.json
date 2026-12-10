@@ -12,7 +12,7 @@
     "loading": "Lädt...",
     "back": "Zurück",
     "phone_too_short": "Nummer zu kurz",
-    "phone_placeholder": "621 000 000"
+    "phone_placeholder": "621 000 000"
   },
   "nav": {
     "home": "Startseite",
@@ -798,7 +798,7 @@
     "when_text": "Sie haben weder Zeit noch Netzwerk, um das ideale Objekt selbst zu identifizieren, oder Sie suchen international (wo die Markttransparenz gering ist). Sie möchten eine Beratung, die ausschließlich Ihr Interesse verteidigt, keinen Makler, der zwei Herren dient.",
     "advance_title": "Vorschuss auf Suchkosten",
     "advance_p1": "Jeder Suchauftrag zieht einen Vorschuss auf Kosten nach sich, der vollständig von unserem Honorar abgezogen wird, wenn das Geschäft mit MAPA Property abgeschlossen wird.",
-    "advance_p2": "Luxemburg: 250 € zzgl. MwSt. Angrenzende Regionen, bis 100 km: ab 500 € zzgl. MwSt. Andere Länder: auf Angebot, je nach erforderlichen Reisen.",
+    "advance_p2": "Luxemburg: 250 € zzgl. MwSt. Angrenzende Regionen, bis 100 km: ab 500 € zzgl. MwSt. Andere Länder: auf Angebot, je nach erforderlichen Reisen.",
     "advance_p3": "Warum dieser Vorschuss: Ein Suchmandat verpflichtet uns, ausschließlich an Ihrem Vorhaben zu arbeiten. Wir bieten die identifizierten Objekte keinen anderen Käufern mehr an, wir aktivieren unser Netzwerk, wir besichtigen und qualifizieren, bevor wir Ihnen überhaupt etwas vorstellen. Diese Zeit ist real, sie geht jeder Transaktion voraus, und sie kann nicht kostenlos sein. Der Vorschuss formalisiert dieses gegenseitige Engagement: Sie verpflichten sich auf ein definiertes Vorhaben, wir setzen dafür unsere Mittel ein."
   },
   "page_sell": {
@@ -1011,7 +1011,7 @@
     "works_total_label": "Gesamt Arbeiten",
     "works_err_missing": "Bitte geben Sie Jahr und Betrag für {cat} an",
     "works_err_year_range": "Ungültiges Jahr (muss zwischen 1900 und dem laufenden Jahr liegen)",
-    "works_err_amount_range": "Ungültiger Betrag (muss zwischen 100 € und 1 000 000 € liegen)",
+    "works_err_amount_range": "Ungültiger Betrag (muss zwischen 100 € und 1 000 000 € liegen)",
     "vefa_label": "Objekt im Bau (VEFA, 3% MwSt.)",
     "c7_floor_label": "Stockwerk",
     "c7_floor_default": "Nicht angegeben",
@@ -1039,16 +1039,16 @@
     "c7_methodology_hint": "Methode konform mit den Standards des Observatoire de l'Habitat (LISER). Kein Baujahr-Feld: die Energieklasse und der Zustand spiegeln das Alter indirekt wider.",
     "c7_annexes_title": "Nebenflächen der Immobilie",
     "c7_parking_indoor": "Innenparkplatz (Stellplätze)",
-    "c7_parking_indoor_tooltip": "Box, Einzelgarage oder nummerierter Stellplatz in geschlossener Tiefgarage. Bewertet mit 35 000 € pro Stellplatz.",
+    "c7_parking_indoor_tooltip": "Box, Einzelgarage oder nummerierter Stellplatz in geschlossener Tiefgarage. Bewertet mit 35 000 € pro Stellplatz.",
     "c7_parking_outdoor": "Außenparkplatz (Stellplätze)",
-    "c7_parking_outdoor_tooltip": "Hof-, Carport- oder Außenstellplatz. Bewertet mit 12 000 € pro Stellplatz.",
-    "c7_cellar_label": "Privater Keller (+ 3 000 €)",
+    "c7_parking_outdoor_tooltip": "Hof-, Carport- oder Außenstellplatz. Bewertet mit 12 000 € pro Stellplatz.",
+    "c7_cellar_label": "Privater Keller (+ 3 000 €)",
     "c7_terrace_area": "Terrasse",
-    "c7_terrace_tooltip": "Die ersten 15 m² sind im €/m² enthalten. Darüber Bonus = (Fläche - 15) × €/m² × 0,30.",
+    "c7_terrace_tooltip": "Die ersten 15 m² sind im €/m² enthalten. Darüber Bonus = (Fläche - 15) × €/m² × 0,30.",
     "c7_balcony_area": "Balkon",
     "c7_balcony_tooltip": "Im Gemeinde-€/m² enthalten (Information für die Verwaltungsakte persistiert).",
     "c7_garden_area": "Privatgarten",
-    "c7_garden_tooltip": "Nur Wohnungen. 800 €/m² mit Höchstgrenze 50 000 €.",
+    "c7_garden_tooltip": "Nur Wohnungen. 800 €/m² mit Höchstgrenze 50 000 €.",
     "result_view": {
       "footer_combined": {
         "title": "Unser Simulator liefert Ihnen eine indikative Preisspanne. Die Besichtigung macht sie verbindlich.",
@@ -1111,7 +1111,7 @@
     "intro": "Monatsrate, Mietrendite, Kreditkapazität: vorausgefüllt mit den neuesten luxemburgischen Marktzinssätzen.",
     "disclaimer_title": "Nur indikative Werkzeuge, nicht vertraglich bindend.",
     "disclaimer_p1": "Unser Rechner basiert auf öffentlichen Daten des Observatoire de l'Habitat (Luxemburger Wohnungsministerium) und von der EZB veröffentlichten Durchschnittszinsen (EZB-Statistiken), unverändert übernommen.",
-    "disclaimer_p2": "Üblicher prudentieller Verschuldungsgrenzwert (35%). Luxemburger Mietobergrenze: 5% des investierten Kapitals pro Jahr. Notarkosten ~7% des Kaufpreises in Luxemburg. Bëllegen Akt: Steuergutschrift von bis zu 45 000 € pro Käufer (90 000 € für ein gemeinsam erwerbendes Paar) seit dem 16. Juli 2026 auf die Eintragungsgebühren, unter der Bedingung der tatsächlichen Nutzung als Hauptwohnsitz.",
+    "disclaimer_p2": "Üblicher prudentieller Verschuldungsgrenzwert (35%). Luxemburger Mietobergrenze: 5% des investierten Kapitals pro Jahr. Notarkosten ~7% des Kaufpreises in Luxemburg. Bëllegen Akt: Steuergutschrift von bis zu 45 000 € pro Käufer (90 000 € für ein gemeinsam erwerbendes Paar) seit dem 16. Juli 2026 auf die Eintragungsgebühren, unter der Bedingung der tatsächlichen Nutzung als Hauptwohnsitz.",
     "source": "Quelle: MAPA Property. © 2026. Alle Rechte vorbehalten. Vervielfältigung untersagt."
   },
   "simulators": {
@@ -1293,12 +1293,12 @@
   },
   "borrowing_capacity": {
     "source_label": "Marktdaten Luxemburg, {month}. Quelle: EZB-Statistiken",
-    "rate_reference": "Richtwert: {rate} %, Durchschnittszins der Darlehen mit Zinsbindung über 10 Jahre.",
+    "rate_reference": "Richtwert: {rate} %, Durchschnittszins der Darlehen mit Zinsbindung über 10 Jahre.",
     "meta_title": "Kreditkapazität, MAPA Property",
     "meta_description": "Berechnen Sie Ihre Immobilien-Kreditkapazität in Luxemburg. Richtwert, vorbehaltlich der Bankzustimmung.",
     "eyebrow": "KREDITKAPAZITÄT",
     "title": "Welches Budget kann ich finanzieren?",
-    "intro": "Indikatives Entscheidungshilfewerkzeug. Geben Sie Ihre Einkommen, Belastungen und Ihr Eigenkapital ein: wir schätzen eine Kredithülle mit angemessener Verschuldungsquote (≤ 40 %).",
+    "intro": "Indikatives Entscheidungshilfewerkzeug. Geben Sie Ihre Einkommen, Belastungen und Ihr Eigenkapital ein: wir schätzen eine Kredithülle mit angemessener Verschuldungsquote (≤ 40 %).",
     "inputs_title": "Ihre Parameter",
     "inputs_subtitle": "Alle Felder unten sind für die Berechnung erforderlich.",
     "income_label": "Monatliches Nettoeinkommen (Haushalt)",
@@ -1325,7 +1325,7 @@
     "debt_ratio": "Verschuldungsquote",
     "debt_safe": "Komfortzone: Sicherheitsmarge erhalten.",
     "debt_acceptable": "Innerhalb der akzeptablen Grenze für die meisten luxemburgischen Banken.",
-    "debt_high": "Über 40 %: schwer einzureichendes Dossier, zu überarbeiten.",
+    "debt_high": "Über 40 %: schwer einzureichendes Dossier, zu überarbeiten.",
     "disclaimer_eyebrow": "WICHTIGER HINWEIS",
     "disclaimer_text": "Diese Schätzung ist rein indikativ. Die Kreditgewährung bleibt der finalen Entscheidung der Bank sowie deren eigenen Bedingungen vorbehalten (Bonität, Sicherheiten, Profil). Die ABBL empfiehlt grundsätzlich, vor jeder Verpflichtung einen zugelassenen Makler oder Bankberater zu konsultieren.",
     "capacity_bounds": "{low} bis {high}"
@@ -1454,14 +1454,14 @@
     "usage_investment": "Renditeobjekt",
     "fees_detail": "Aufschlüsselung der Erwerbsnebenkosten",
     "total_fees": "Gesamte Erwerbsnebenkosten",
-    "percent_of_price": "{value} % des Preises",
+    "percent_of_price": "{value} % des Preises",
     "property_price": "Immobilienpreis",
     "borrowed_capital": "Geschätztes Darlehen",
     "monthly_payment": "Geschätzte monatliche Rate",
-    "rate_hint": "Richtzins {rate} % · {duration} Jahre",
+    "rate_hint": "Richtzins {rate} % · {duration} Jahre",
     "total_acquisition_cost": "Gesamtkosten des Erwerbs",
     "income_required": "Erforderliches Monatseinkommen (35%)",
-    "debt_ratio_hint": "Ziel-Schuldenquote {ratio} %",
+    "debt_ratio_hint": "Ziel-Schuldenquote {ratio} %",
     "contact": "Kontakt",
     "disclaimer": "Indikative Schätzung auf Basis der Vorschriften 2026.",
     "legal_notice": "Rechtliche Hinweise",
@@ -2594,7 +2594,7 @@
       "surfaceWeighted": "Gewichtete Fläche (m²)",
       "surfaceLand": "Grundstücksfläche (m²)",
       "surfaceLandAres": "Entspricht {ares} Ar",
-      "surfaceLandHint": "1 Ar = 100 m²",
+      "surfaceLandHint": "1 Ar = 100 m²",
       "bedrooms": "Schlafzimmer",
       "offices": "Büros",
       "bathrooms": "Badezimmer",
@@ -3002,7 +3002,7 @@
       "annualRent": "Jahresmiete",
       "yieldUsed": "Verwendete Rendite",
       "formula": "Formel",
-      "legalMaxRent": "Gesetzliche Monatsobergrenze (5 %)",
+      "legalMaxRent": "Gesetzliche Monatsobergrenze (5 %)",
       "legalRentNote": "Hinweis zur Obergrenze",
       "landPerM2": "Grundstückspreis pro m²",
       "landSurface": "Grundstücksfläche",
@@ -3083,7 +3083,7 @@
       "confidence": "Zuverlässigkeit",
       "score": "Wert: {score}/100",
       "spread": "Abweichung zwischen Methoden (σ)",
-      "spreadHint": "Unter 8 %: hoch; unter 15 %: mittel; darüber: niedrig",
+      "spreadHint": "Unter 8 %: hoch; unter 15 %: mittel; darüber: niedrig",
       "weightedPrice": "Gewichteter Preis",
       "beforeRounding": "vor Rundung für die Anzeige",
       "warnings": "Hinweise ({count})",
@@ -3121,7 +3121,7 @@
     },
     "methods": {
       "title": "Die 6 Bewertungsmethoden",
-      "intro": "Die MAPA-Referenz liefert den angesetzten Preis (standardmäßig 100 % Gewichtung). Die 5 anderen Methoden werden unabhängig berechnet und zum Vergleich angezeigt.",
+      "intro": "Die MAPA-Referenz liefert den angesetzten Preis (standardmäßig 100 % Gewichtung). Die 5 anderen Methoden werden unabhängig berechnet und zum Vergleich angezeigt.",
       "source": "Quelle des angesetzten Preises",
       "notApplicable": "Nicht anwendbar",
       "noReason": "Grund nicht angegeben",
@@ -3131,7 +3131,7 @@
     "weights": {
       "title": "Anpassung der Gewichtung",
       "intro": "Die Gewichte werden auf die anwendbaren Methoden normiert. Die Berechnung wird sofort aktualisiert; die Kundenspanne ändert sich erst nach dem Speichern.",
-      "reset": "Standardwerte wiederherstellen (Referenz 100 %)",
+      "reset": "Standardwerte wiederherstellen (Referenz 100 %)",
       "notApplicable": "(nicht anwendbar)",
       "newRange": "Neue Spanne (mit diesen Gewichten)",
       "rawWeighted": "gewichteter Rohpreis {price}",
@@ -3405,7 +3405,7 @@
     "form_rent": "Gewünschte Monatsmiete (€)",
     "form_price": "Angebotspreis (€)",
     "form_commission": "Provision",
-    "form_commission_placeholder": "3 % zzgl. MwSt., 15.000 € netto usw.",
+    "form_commission_placeholder": "3 % zzgl. MwSt., 15.000 € netto usw.",
     "form_date_start": "Beginn",
     "form_date_end": "Ende",
     "form_signed": "Unterschriftsdatum",
@@ -3545,7 +3545,7 @@
       "commissionMode": "die Provisionsart muss „Prozentsatz des Preises“ oder „Festbetrag“ sein.",
       "commissionRate": "der Provisionssatz muss eine Zahl zwischen 0 und 100 sein, mit höchstens 2 Dezimalstellen.",
       "commissionAmount": "die Provision ohne MwSt. muss null oder positiv sein, mit höchstens 2 Dezimalstellen.",
-      "vatRate": "der MwSt.-Satz muss 17 %, 14 %, 8 %, 3 % oder 0 % sein.",
+      "vatRate": "der MwSt.-Satz muss 17 %, 14 %, 8 %, 3 % oder 0 % sein.",
       "commissionUnavailable": "die Provision kann noch nicht gespeichert werden (Datenbank noch nicht aktualisiert). Provisionsfeld leeren, um den Verkauf zu speichern."
     },
     "state": {
@@ -3587,9 +3587,9 @@
       "commissionRate": "Provisionssatz (%)",
       "commissionAmount": "Provision ohne MwSt. (€)",
       "vat": "MwSt.",
-      "vatOption": "{rate} %",
+      "vatOption": "{rate} %",
       "commissionHt": "Provision ohne MwSt.",
-      "commissionVat": "MwSt. ({rate} %)",
+      "commissionVat": "MwSt. ({rate} %)",
       "commissionTtc": "Provision inkl. MwSt.",
       "commissionNone": "Provision nicht angegeben (optional).",
       "commissionNeedsPrice": "Verkaufspreis angeben, um die Provision zu berechnen.",
@@ -3611,8 +3611,8 @@
       "ttc": "Gesamt brutto",
       "agentShare": "Anteil Makler netto",
       "mapaShare": "Anteil MAPA Property netto",
-      "share": "{pct} %",
-      "defaults": "Standardanteil des Maklers ({pct} %): die Makler-Einstellungen sind noch nicht gespeichert."
+      "share": "{pct} %",
+      "defaults": "Standardanteil des Maklers ({pct} %): die Makler-Einstellungen sind noch nicht gespeichert."
     },
     "upcoming": {
       "badge": "Bevorstehend",
@@ -3872,8 +3872,8 @@
     "searches_cities": "Gesuchte Orte",
     "searches_budget": "Budgets",
     "searches_transaction": "Kauf oder Miete",
-    "budget_lt500k": "Unter 500.000 €",
-    "budget_500k-1M": "500.000 € bis 1 Mio. €",
+    "budget_lt500k": "Unter 500.000 €",
+    "budget_500k-1M": "500.000 € bis 1 Mio. €",
     "budget_1M-2M": "1 Mio. € bis 2 Mio. €",
     "budget_gt2M": "Über 2 Mio. €",
     "demand_title": "Nachfrage aus Bewertungen",
@@ -4184,7 +4184,7 @@
     "lcp_phase_load_delay": "Verzögerung vor dem Laden",
     "lcp_phase_load_time": "Ladedauer der Ressource",
     "lcp_phase_render_delay": "Darstellungsverzögerung",
-    "lcp_phase_value": "{s} s ({pct} %)",
+    "lcp_phase_value": "{s} s ({pct} %)",
     "lcp_opportunities": "Drei wichtigste Verbesserungen",
     "lcp_gain": "etwa {s} s gewonnen",
     "lcp_none": "Details zur LCP-Ursache ab der nächsten Messung (nach Ausführung der SQL-Datei 19).",
@@ -5098,7 +5098,7 @@
     "budget_to": "Bis {max}",
     "budget_none": "Auf Anfrage",
     "bedrooms_min": "{count, plural, one {mindestens # Schlafzimmer} other {mindestens # Schlafzimmer}}",
-    "surface_min": "mindestens {surface} m² Wohnfläche",
+    "surface_min": "mindestens {surface} m² Wohnfläche",
     "land_min": "Grundstück von mindestens {ares} Ar",
     "delay_immediate": "So bald wie möglich",
     "delay_3_months": "Innerhalb von 3 Monaten",
@@ -5361,7 +5361,7 @@
     "title": "Vergütung",
     "intro": "Netto, Brutto, Steuer und Arbeitgeberkosten in Luxemburg aus den Provisionen des Maklers. Schätzungen, nur für Admin-Konten.",
     "settingsLink": "Einstellungen",
-    "defaultsNotice": "Standardeinstellungen (Anteil des Maklers 80 %, Klasse 1, Mutualität 0,23 %, Faktor 1): Speichern Sie die Einstellungsseite, um sie anzupassen.",
+    "defaultsNotice": "Standardeinstellungen (Anteil des Maklers 80 %, Klasse 1, Mutualität 0,23 %, Faktor 1): Speichern Sie die Einstellungsseite, um sie anzupassen.",
     "agent": "Makler",
     "periodText": "Zeitraum vom {from} bis {to} ({months, plural, one {# Monat} other {# Monate}}).",
     "class1aUnavailable": "Klasse 1a: Berechnung nicht verfügbar.",
@@ -5385,8 +5385,8 @@
       "title": "Meine Provisionen",
       "count": "{count, plural, =0 {Kein abgeschlossener Verkauf im Zeitraum.} one {# abgeschlossener Verkauf im Zeitraum} other {# abgeschlossene Verkäufe im Zeitraum}}{notProvided, plural, =0 {.} one {, davon # „Nicht angegeben“.} other {, davon # „Nicht angegeben“.}}",
       "ht": "Provisionen netto im Zeitraum",
-      "agentShare": "Anteil des Maklers ({pct} %)",
-      "mapaShare": "Anteil MAPA Property ({pct} %)",
+      "agentShare": "Anteil des Maklers ({pct} %)",
+      "mapaShare": "Anteil MAPA Property ({pct} %)",
       "paysCharges": "Der Makler trägt auch die Arbeitgeberbeiträge: sein Anteil deckt die Gesamtkosten (Brutto und Arbeitgeberbeiträge).",
       "mapaPaysCharges": "Der Makler trägt die Arbeitgeberbeiträge nicht: sein Anteil deckt nur das Brutto, die Arbeitgeberbeiträge gehen vom Anteil von MAPA Property ab.",
       "upcoming": "Bevorstehend im Zeitraum: {count, plural, one {# Verkauf} other {# Verkäufe}}, {ht} netto (Anteil des Maklers {agentHt}), oben nicht gezählt."
@@ -5449,19 +5449,19 @@
     },
     "params": {
       "indice": "Index 992,24 am 1. Juni 2026",
-      "ssm": "Sozialer Mindestlohn: 2 771,33 € unqualifiziert, 3 325,59 € qualifiziert",
-      "plafond": "Monatliche Beitragsbemessungsgrenze: 13 856,63 €",
-      "cotisations_salarie": "Arbeitnehmer: Rente 8,50 % und Krankheit 3,05 % auf das gedeckelte Brutto",
-      "dependance": "Pflege 1,40 % auf das Brutto minus 692,83 €, nicht gedeckelt",
-      "cotisations_employeur": "Arbeitgeber: Rente 8,50 %, Krankheit 3,05 %, Unfall 0,65 %, Arbeitsmedizin 0,14 %, Mutualität laut Einstellungen",
+      "ssm": "Sozialer Mindestlohn: 2 771,33 € unqualifiziert, 3 325,59 € qualifiziert",
+      "plafond": "Monatliche Beitragsbemessungsgrenze: 13 856,63 €",
+      "cotisations_salarie": "Arbeitnehmer: Rente 8,50 % und Krankheit 3,05 % auf das gedeckelte Brutto",
+      "dependance": "Pflege 1,40 % auf das Brutto minus 692,83 €, nicht gedeckelt",
+      "cotisations_employeur": "Arbeitgeber: Rente 8,50 %, Krankheit 3,05 %, Unfall 0,65 %, Arbeitsmedizin 0,14 %, Mutualität laut Einstellungen",
       "accident_facteur": "Bonus-Malus-Faktor der Unfallversicherung: 0,85, 1, 1,1, 1,3 oder 1,5",
       "base_plafonnee_accident_sante_mutualite": "Unfall, Arbeitsmedizin und Mutualität auf das gedeckelte Brutto",
-      "bareme_classe_1": "Tarif Klasse 1 (2025, 2026 unverändert), von 0 % bis 42 %",
+      "bareme_classe_1": "Tarif Klasse 1 (2025, 2026 unverändert), von 0 % bis 42 %",
       "classe_2": "Klasse 2: zweimal die Steuer der Klasse 1 auf die Hälfte des Einkommens",
-      "fonds_emploi": "Beschäftigungsfonds: 7 %, 9 % über 150 000 € (Klasse 1) oder 300 000 € (Klasse 2)",
-      "forfaits": "Pauschalen: Werbungskosten 540 €, Sonderausgaben 480 €",
-      "cis": "Steuergutschrift für Arbeitnehmer 2026 (bis 600 €)",
-      "co2": "CO2-Steuergutschrift für Arbeitnehmer 2026 (bis 216 €)"
+      "fonds_emploi": "Beschäftigungsfonds: 7 %, 9 % über 150 000 € (Klasse 1) oder 300 000 € (Klasse 2)",
+      "forfaits": "Pauschalen: Werbungskosten 540 €, Sonderausgaben 480 €",
+      "cis": "Steuergutschrift für Arbeitnehmer 2026 (bis 600 €)",
+      "co2": "CO2-Steuergutschrift für Arbeitnehmer 2026 (bis 216 €)"
     },
     "status": {
       "verifie": "Geprüft",
@@ -5492,7 +5492,7 @@
       "active": "Aktiver Makler",
       "employerTitle": "Arbeitgeber",
       "mutualite": "Mutualitätssatz",
-      "mutualiteOption": "Klasse {classe}: {rate} %",
+      "mutualiteOption": "Klasse {classe}: {rate} %",
       "accident": "Faktor Unfallversicherung (Bonus-Malus)",
       "saved": "Einstellungen gespeichert.",
       "saving": "Speichern…",
@@ -5546,7 +5546,7 @@
     "chip_budget_max": "Max. {value}",
     "chip_budget_min": "Min. {value}",
     "chip_bedrooms": "{count, plural, =1 {1 Schlafzimmer oder mehr} other {# Schlafzimmer oder mehr}}",
-    "chip_surface": "{value} m² oder mehr",
+    "chip_surface": "{value} m² oder mehr",
     "zone_nord": "Norden",
     "zone_sud": "Süden",
     "zone_est": "Osten",
@@ -5569,7 +5569,7 @@
     "relaxed_amenities": "Ausstattung",
     "relaxed_bedrooms": "Anzahl der Schlafzimmer",
     "relaxed_surface": "Fläche",
-    "relaxed_budget": "Budget, bis zu 15 % darüber",
+    "relaxed_budget": "Budget, bis zu 15 % darüber",
     "relaxed_commune": "Ort auf die Gemeinde erweitert",
     "relaxed_canton": "Ort auf den Kanton erweitert",
     "relaxed_all": "Derzeit entspricht keine Immobilie diesen Kriterien: hier alle unsere verfügbaren Immobilien.",
@@ -5577,8 +5577,8 @@
     "not_understood": "Bitte nennen Sie einen Ort, eine Immobilienart oder ein Budget",
     "examples_intro": "Zum Beispiel:",
     "example_1": "Wohnung mit 2 Schlafzimmern in Luxemburg-Stadt",
-    "example_2": "Haus in Steinfort max. 900.000 €",
-    "example_3": "Miete in Strassen 2.000 € pro Monat",
+    "example_2": "Haus in Steinfort max. 900.000 €",
+    "example_3": "Miete in Strassen 2.000 € pro Monat",
     "country_prompt": "In welchem Land möchten Sie suchen?",
     "country_prompt_close": "Schließen"
   },
@@ -5858,7 +5858,7 @@
     "stat_remaining": "Geschätztes Restguthaben",
     "none": "Keine",
     "credit_unknown": "Guthaben nicht eingegeben",
-    "rate_note": "Beträge in Euro zum heutigen EZB-Kurs (1 € = {rate} $).",
+    "rate_note": "Beträge in Euro zum heutigen EZB-Kurs (1 € = {rate} $).",
     "rate_missing": "EZB-Kurs nicht verfügbar: Beträge in Dollar.",
     "remaining_note": "Geschätztes Restguthaben: gekauftes Guthaben abzüglich des Verbrauchs seit dem Kaufdatum.",
     "credit_amount": "Geladenes Guthaben ($)",
@@ -5872,13 +5872,13 @@
     "budget_label": "Monatsbudget ($)",
     "budget_save": "Budget speichern",
     "budget_saved": "Budget gespeichert.",
-    "budget_hint": "Standardmäßig 200 $. Hinweis bei 80 %, Bestätigung vor jeder Übersetzung ab 100 %.",
+    "budget_hint": "Standardmäßig 200 $. Hinweis bei 80 %, Bestätigung vor jeder Übersetzung ab 100 %.",
     "budget_not_ready": "Standardbudget von 200 $ angewendet. Zum Ändern zuerst die SQL-Datei 43 ausführen.",
     "budget_err_amount": "Ungültiges Budget: einen Dollarbetrag über 0 eingeben.",
     "budget_err_save": "Das Budget konnte nicht gespeichert werden. Bitte gleich erneut versuchen.",
     "budget_month": "Diesen Monat: {spent} von {budget}{eur}",
     "budget_eur": " ({spent} von {budget})",
-    "budget_near": "Claude-Monatsbudget zu {percent} % genutzt: {spent} von {budget}.",
+    "budget_near": "Claude-Monatsbudget zu {percent} % genutzt: {spent} von {budget}.",
     "budget_over": "Claude-Monatsbudget erreicht: {spent} von {budget}. Jede Übersetzung erfordert jetzt eine Bestätigung.",
     "budget_confirm_question": "Das Claude-Monatsbudget ist erreicht. Trotzdem mit Claude übersetzen (kostenpflichtig)?",
     "budget_confirm_yes": "Ja, übersetzen",
@@ -5998,7 +5998,7 @@
       {
         "h2": "Verkaufen: vier Mandate und veröffentlichte Honorare",
         "p": [
-          "Ein Verkauf beginnt mit einer Bewertung und der Wahl eines Mandats. MAPA Property bietet vier Verkaufsmandate an. Die Sätze sind öffentlich, beziehen sich auf den Nettoverkaufspreis und verstehen sich ohne Mehrwertsteuer, zuzüglich der luxemburgischen MwSt. von 17 %: 3 % für das Exklusivmandat, 4 % für das halbexklusive Mandat, 5 % für das einfache Mandat und 1 % für das autonome Mandat.",
+          "Ein Verkauf beginnt mit einer Bewertung und der Wahl eines Mandats. MAPA Property bietet vier Verkaufsmandate an. Die Sätze sind öffentlich, beziehen sich auf den Nettoverkaufspreis und verstehen sich ohne Mehrwertsteuer, zuzüglich der luxemburgischen MwSt. von 17 %: 3 % für das Exklusivmandat, 4 % für das halbexklusive Mandat, 5 % für das einfache Mandat und 1 % für das autonome Mandat.",
           "Mit dem Exklusivmandat liegt der Verkauf allein bei MAPA Property, die dafür alle ihre Vermarktungsmittel einsetzt. Beim halbexklusiven Mandat kann der Verkäufer selbst Käufer aus seinem privaten Umfeld vorstellen. Das einfache Mandat erlaubt es, mehrere Agenturen parallel zu beauftragen. Das autonome Mandat richtet sich an Verkäufer, die Besichtigungen und Verhandlungen selbst führen und dabei juristische und notarielle Unterstützung wünschen.",
           "Jedes Mandat läuft mindestens zwei Monate, die von der Agentur empfohlene Dauer, verlängert sich stillschweigend und ist mit einer Frist von 15 Tagen kündbar. Das Honorar wird bei Unterzeichnung der notariellen Urkunde fällig, sofern schriftlich nichts anderes vereinbart ist. Dazwischen übernimmt die Agentur professionelle Fotos, die Vermarktung zunächst off-market und dann öffentlich je nach Strategie, die Auswahl der Käufer, die Verhandlung, den Vorvertrag und die Begleitung bis zur Urkunde."
         ]
@@ -6007,24 +6007,24 @@
         "h2": "Kaufen: veröffentlichte Objekte, Warteliste und Suchmandat",
         "p": [
           "Käufer können die zum Verkauf veröffentlichten Objekte ansehen oder sich in die Warteliste eintragen, um neue Objekte 24 Stunden vor ihrer öffentlichen Veröffentlichung zu erhalten. Für eine gezieltere Suche beauftragt das Suchmandat MAPA Property, das passende Objekt zu finden und den Erwerb zu steuern, ausschließlich im Interesse des Käufers.",
-          "In Luxemburg betragen die Suchhonorare 3 % bis 5 % ohne MwSt. des Kaufpreises. Bei Unterzeichnung des Mandats wird ein Kostenvorschuss von 250 Euro ohne MwSt. fällig, der vollständig auf das Honorar angerechnet wird, wenn der Kauf über die Agentur zustande kommt. Der Vorschuss hält eine gegenseitige Verpflichtung fest: Die Agentur bietet die gefundenen Objekte keinen anderen Käufern mehr an und besichtigt und prüft sie, bevor sie etwas vorschlägt.",
+          "In Luxemburg betragen die Suchhonorare 3 % bis 5 % ohne MwSt. des Kaufpreises. Bei Unterzeichnung des Mandats wird ein Kostenvorschuss von 250 Euro ohne MwSt. fällig, der vollständig auf das Honorar angerechnet wird, wenn der Kauf über die Agentur zustande kommt. Der Vorschuss hält eine gegenseitige Verpflichtung fest: Die Agentur bietet die gefundenen Objekte keinen anderen Käufern mehr an und besichtigt und prüft sie, bevor sie etwas vorschlägt.",
           "Das Suchmandat öffnet auch das vertrauliche Netzwerk der Agentur: Partneragenturen, private Eigentümer und Off-Market-Quellen. Die Off-Market-Auswahl ist auf begründete Anfrage zugänglich, nach Unterzeichnung einer Vertraulichkeitsvereinbarung und Prüfung der Kaufkapazität.",
-          "Für das Budget sind in Luxemburg rund 6 % Registrierungsgebühren, 1 % Umschreibungsgebühr und rund 1 % Notarhonorar einzuplanen, insgesamt also etwa 8 % des Preises. Für einen Hauptwohnsitz senkt die Steuergutschrift Bëllegen Akt die Registrierungsgebühren seit dem 16. Juli 2026 um bis zu 45.000 Euro pro Käufer, ohne Altersgrenze und ohne Erstkäuferbedingung."
+          "Für das Budget sind in Luxemburg rund 6 % Registrierungsgebühren, 1 % Umschreibungsgebühr und rund 1 % Notarhonorar einzuplanen, insgesamt also etwa 8 % des Preises. Für einen Hauptwohnsitz senkt die Steuergutschrift Bëllegen Akt die Registrierungsgebühren seit dem 16. Juli 2026 um bis zu 45.000 Euro pro Käufer, ohne Altersgrenze und ohne Erstkäuferbedingung."
         ]
       },
       {
         "h2": "Vermieten und verwalten lassen",
         "p": [
           "MAPA Property begleitet die Vermietung in beide Richtungen: eine Mietwohnung unter den veröffentlichten Objekten finden oder eine Immobilie vermieten. Im zweiten Fall wählt die Agentur die Mieter anhand vollständiger Unterlagen aus, mit Identitätsprüfung und Kontrollen zur Geldwäscheprävention (KYC), und bereitet einen rechtskonformen Mietvertrag vor.",
-          "Die Vermittlungsgebühr beträgt eine Monatsmiete ohne MwSt., einschließlich Übergabeprotokoll, und wird gemäß dem luxemburgischen Wohnraummietgesetz vom 23. Juli 2024 je zur Hälfte von Vermieter und Mieter getragen. Die Mietverwaltung ist optional und kostet 6 % bis 8 % ohne MwSt. der Monatsmiete: Sie umfasst Ein- und Auszüge der Mieter mit allen Übergabeprotokollen sowie die Vermittlung von Handwerksbetrieben, wenn Arbeiten nötig sind. Die Agentur zieht keine Mieten ein.",
-          "Jede vorgeschlagene Miete hält die gesetzliche Obergrenze ein: Die Jahresmiete darf 5 % des in die Wohnung investierten Kapitals nicht übersteigen, gemäß dem Gesetz vom 21. September 2006 über den Wohnraummietvertrag."
+          "Die Vermittlungsgebühr beträgt eine Monatsmiete ohne MwSt., einschließlich Übergabeprotokoll, und wird gemäß dem luxemburgischen Wohnraummietgesetz vom 23. Juli 2024 je zur Hälfte von Vermieter und Mieter getragen. Die Mietverwaltung ist optional und kostet 6 % bis 8 % ohne MwSt. der Monatsmiete: Sie umfasst Ein- und Auszüge der Mieter mit allen Übergabeprotokollen sowie die Vermittlung von Handwerksbetrieben, wenn Arbeiten nötig sind. Die Agentur zieht keine Mieten ein.",
+          "Jede vorgeschlagene Miete hält die gesetzliche Obergrenze ein: Die Jahresmiete darf 5 % des in die Wohnung investierten Kapitals nicht übersteigen, gemäß dem Gesetz vom 21. September 2006 über den Wohnraummietvertrag."
         ]
       },
       {
         "h2": "Bewertung auf Grundlage öffentlicher Daten",
         "p": [
           "Die unverbindliche Online-Bewertung ist kostenlos. Eine Bewertung mit Besichtigung und schriftlichem Bericht ist im Rahmen eines möglichen Verkaufsmandats kostenlos und sonst auf Angebot erhältlich. Das Online-Tool liefert eine Spanne, die Besichtigung macht sie genau.",
-          "Das Bewertungstool nutzt die Daten, die das Observatoire de l'Habitat (Wohnungsbauministerium) auf data.public.lu unter der Lizenz Creative Commons Zero veröffentlicht. Liegt für eine Gemeinde der tatsächliche Verkaufspreis aus notariellen Urkunden vor, wird er vorrangig verwendet. Andernfalls geht die Agentur vom Angebotspreis aus und zieht 7 % ab, den von ihr angesetzten Abstand zwischen Angebots- und Verkaufspreis. Die Agentur erhebt keine Daten von kommerziellen Immobilienportalen.",
+          "Das Bewertungstool nutzt die Daten, die das Observatoire de l'Habitat (Wohnungsbauministerium) auf data.public.lu unter der Lizenz Creative Commons Zero veröffentlicht. Liegt für eine Gemeinde der tatsächliche Verkaufspreis aus notariellen Urkunden vor, wird er vorrangig verwendet. Andernfalls geht die Agentur vom Angebotspreis aus und zieht 7 % ab, den von ihr angesetzten Abstand zwischen Angebots- und Verkaufspreis. Die Agentur erhebt keine Daten von kommerziellen Immobilienportalen.",
           "Digitale Werkzeuge, künstliche Intelligenz eingeschlossen, helfen, Marktdaten abzugleichen und eine Analyse schneller aufzubauen. Das Urteil über ein Objekt, eine Besichtigung oder eine Verhandlung bleibt bei der Agentur."
         ]
       },
@@ -6032,7 +6032,7 @@
         "h2": "Über Luxemburg hinaus",
         "p": [
           "MAPA Property besitzt den Europäischen Berufsausweis für Immobilienmakler, der es ihr erlaubt, direkt bei Objekten in Frankreich, Deutschland und Italien tätig zu werden. Anderswo werden die reglementierten Handlungen von einer zugelassenen lokalen Agentur ausgeführt, die MAPA Property auswählt, und die Agentur bleibt bis zur Unterzeichnung der einzige Ansprechpartner des Kunden.",
-          "Für eine Suche in Europa, Frankreich eingeschlossen, betragen die Honorare 3 % bis 8 % ohne MwSt. des Kaufpreises, je nach Komplexität und Land. Außerhalb Europas werden sie per Angebot im Mandat festgelegt. Nach einer Mandatsanfrage über die Website meldet sich MAPA Property innerhalb von 48 Arbeitsstunden persönlich beim Kunden."
+          "Für eine Suche in Europa, Frankreich eingeschlossen, betragen die Honorare 3 % bis 8 % ohne MwSt. des Kaufpreises, je nach Komplexität und Land. Außerhalb Europas werden sie per Angebot im Mandat festgelegt. Nach einer Mandatsanfrage über die Website meldet sich MAPA Property innerhalb von 48 Arbeitsstunden persönlich beim Kunden."
         ]
       }
     ],
@@ -6047,9 +6047,9 @@
       {
         "h2": "Die Preise 2025 laut Observatoire de l'Habitat",
         "p": [
-          "Die Referenzzahlen stammen vom Observatoire de l'Habitat, das auf data.public.lu sowohl die Verkaufspreise aus notariellen Urkunden als auch die Angebotspreise veröffentlicht. Für das Jahr 2025 (Veröffentlichung März 2026) verzeichnet die Gemeinde Luxemburg 672 notarielle Verkäufe von Bestandswohnungen zu einem Durchschnittspreis von 10.269,64 Euro pro Quadratmeter. Die veröffentlichte Spanne reicht von 6.958 bis 14.075 Euro pro Quadratmeter, berechnet ohne die niedrigsten 5 % und die höchsten 5 % der Verkäufe.",
+          "Die Referenzzahlen stammen vom Observatoire de l'Habitat, das auf data.public.lu sowohl die Verkaufspreise aus notariellen Urkunden als auch die Angebotspreise veröffentlicht. Für das Jahr 2025 (Veröffentlichung März 2026) verzeichnet die Gemeinde Luxemburg 672 notarielle Verkäufe von Bestandswohnungen zu einem Durchschnittspreis von 10.269,64 Euro pro Quadratmeter. Die veröffentlichte Spanne reicht von 6.958 bis 14.075 Euro pro Quadratmeter, berechnet ohne die niedrigsten 5 % und die höchsten 5 % der Verkäufe.",
           "Bei neuen Wohnungen, die vom Plan verkauft werden (VEFA), ergeben 182 notarielle Verkäufe einen Durchschnittspreis von 11.990,01 Euro pro Quadratmeter, in einer Spanne von 8.960 bis 15.137 Euro pro Quadratmeter.",
-          "Angebotspreise messen etwas anderes: Es sind die bei Markteinführung verlangten Preise, vor jeder Verhandlung. 2025 lagen 6.863 Wohnungsangebote im Durchschnitt bei 12.362,33 Euro pro Quadratmeter und 818 Hausangebote bei 8.668,66 Euro pro Quadratmeter. Das Observatoire veröffentlicht keine Verkaufspreise pro Quadratmeter für Häuser nach Gemeinde, weil die notariellen Urkunden keine Wohnfläche enthalten. Bei Häusern geht die Agentur deshalb vom Angebotspreis aus und zieht 7 % ab.",
+          "Angebotspreise messen etwas anderes: Es sind die bei Markteinführung verlangten Preise, vor jeder Verhandlung. 2025 lagen 6.863 Wohnungsangebote im Durchschnitt bei 12.362,33 Euro pro Quadratmeter und 818 Hausangebote bei 8.668,66 Euro pro Quadratmeter. Das Observatoire veröffentlicht keine Verkaufspreise pro Quadratmeter für Häuser nach Gemeinde, weil die notariellen Urkunden keine Wohnfläche enthalten. Bei Häusern geht die Agentur deshalb vom Angebotspreis aus und zieht 7 % ab.",
           "Das Observatoire aktualisiert diese Daten vierteljährlich und veröffentlicht sie unter der Lizenz Creative Commons Zero. Die Agentur erhebt keine Daten von kommerziellen Immobilienportalen."
         ]
       },
@@ -6066,14 +6066,14 @@
         "h2": "Welches Vorhaben in welchem Viertel",
         "p": [
           "Für Käufer lässt sich die Stadt nach mehreren Logiken lesen. Das historische Zentrum und die Talviertel sprechen alle an, die eine historische Immobilie suchen und ein knappes Angebot in Kauf nehmen. Belair, Limpertsberg, Merl, Cents oder Hamm passen vor allem zu Familien, die einen Hauptwohnsitz suchen, oft mit Blick auf die Nähe einer internationalen Schule. Kirchberg und Gasperich bündeln den Neubau, mit hohen Energieklassen und einer Mietnachfrage, die von den Büroarbeitsplätzen getragen wird.",
-          "Für Investoren eignen sich das Bahnhofsviertel und Bonnevoie für die Vermietung, Hollerich für Sanierungsprojekte. In jedem Fall wird die Rendite mit der gesetzlichen Obergrenze gerechnet: Die Jahresmiete darf 5 % des in die Wohnung investierten Kapitals nicht übersteigen, gemäß dem Gesetz vom 21. September 2006. Diese Größe gehört an den Anfang jeder Kaufentscheidung, die auf Vermietung zielt.",
+          "Für Investoren eignen sich das Bahnhofsviertel und Bonnevoie für die Vermietung, Hollerich für Sanierungsprojekte. In jedem Fall wird die Rendite mit der gesetzlichen Obergrenze gerechnet: Die Jahresmiete darf 5 % des in die Wohnung investierten Kapitals nicht übersteigen, gemäß dem Gesetz vom 21. September 2006. Diese Größe gehört an den Anfang jeder Kaufentscheidung, die auf Vermietung zielt.",
           "Wo Eigentümer selten verkaufen, wie in Limpertsberg, Merl oder Cents, kommen nur wenige Objekte auf den öffentlichen Markt. Ein Suchmandat öffnet dann den Zugang zu Objekten vor ihrer Veröffentlichung oder zu Objekten, die nie veröffentlicht werden."
         ]
       },
       {
         "h2": "Kaufen in der Hauptstadt: Nebenkosten und Förderungen",
         "p": [
-          "Zum Kaufpreis kommen die Erwerbsnebenkosten hinzu: rund 6 % Registrierungsgebühren, 1 % Umschreibungsgebühr und rund 1 % Notarhonorar, insgesamt also etwa 8 % des Preises. Beim Neubau eines Hauptwohnsitzes kann die Mehrwertsteuer auf 3 % gesenkt werden, wobei der Vorteil auf 50.000 Euro begrenzt ist.",
+          "Zum Kaufpreis kommen die Erwerbsnebenkosten hinzu: rund 6 % Registrierungsgebühren, 1 % Umschreibungsgebühr und rund 1 % Notarhonorar, insgesamt also etwa 8 % des Preises. Beim Neubau eines Hauptwohnsitzes kann die Mehrwertsteuer auf 3 % gesenkt werden, wobei der Vorteil auf 50.000 Euro begrenzt ist.",
           "Der Bëllegen Akt ist eine Steuergutschrift auf die Registrierungsgebühren von höchstens 45.000 Euro pro Käufer seit dem 16. Juli 2026. Er gilt für einen Hauptwohnsitz mit einer Nutzungspflicht von zwei Jahren, vier Jahren beim Kauf vom Plan, ohne Altersgrenze und ohne Erstkäuferbedingung.",
           "Die Rechner der Website für Kreditrahmen und Finanzierung liefern eine erste Einschätzung mit den Zinssätzen des luxemburgischen Marktes. Die endgültige Zusage gibt die Bank."
         ]
@@ -6081,9 +6081,9 @@
       {
         "h2": "So arbeitet MAPA Property in Luxemburg-Stadt",
         "p": [
-          "Für Verkäufer arbeitet die Agentur mit einem Exklusivmandat zu 3 % ohne MwSt. des Nettoverkaufspreises oder mit den anderen Formen: halbexklusiv zu 4 %, einfach zu 5 % und autonom zu 1 %, jeweils zuzüglich 17 % MwSt. In Vierteln, in denen Objekte selten über Anzeigen den Besitzer wechseln, wie Grund, Clausen oder Pfaffenthal, findet ein Teil der Verkäufe off-market statt, mit geprüften Käufern und nach einer Vertraulichkeitsvereinbarung.",
-          "Für Käufer kostet das Suchmandat in Luxemburg 3 % bis 5 % ohne MwSt. des Kaufpreises, mit einem Kostenvorschuss von 250 Euro ohne MwSt., der bei Kaufabschluss auf das Honorar angerechnet wird. Über die Warteliste erhalten Käufer neue Objekte außerdem 24 Stunden vor ihrer öffentlichen Veröffentlichung.",
-          "Bei der Vermietung beträgt die Vermittlungsgebühr eine Monatsmiete ohne MwSt., je zur Hälfte von Vermieter und Mieter getragen, und die Mietverwaltung kostet 6 % bis 8 % ohne MwSt. der Monatsmiete. Um ein konkretes Objekt einzuordnen, ist die Online-Bewertung kostenlos und stützt sich auf dieselben Daten des Observatoire de l'Habitat."
+          "Für Verkäufer arbeitet die Agentur mit einem Exklusivmandat zu 3 % ohne MwSt. des Nettoverkaufspreises oder mit den anderen Formen: halbexklusiv zu 4 %, einfach zu 5 % und autonom zu 1 %, jeweils zuzüglich 17 % MwSt. In Vierteln, in denen Objekte selten über Anzeigen den Besitzer wechseln, wie Grund, Clausen oder Pfaffenthal, findet ein Teil der Verkäufe off-market statt, mit geprüften Käufern und nach einer Vertraulichkeitsvereinbarung.",
+          "Für Käufer kostet das Suchmandat in Luxemburg 3 % bis 5 % ohne MwSt. des Kaufpreises, mit einem Kostenvorschuss von 250 Euro ohne MwSt., der bei Kaufabschluss auf das Honorar angerechnet wird. Über die Warteliste erhalten Käufer neue Objekte außerdem 24 Stunden vor ihrer öffentlichen Veröffentlichung.",
+          "Bei der Vermietung beträgt die Vermittlungsgebühr eine Monatsmiete ohne MwSt., je zur Hälfte von Vermieter und Mieter getragen, und die Mietverwaltung kostet 6 % bis 8 % ohne MwSt. der Monatsmiete. Um ein konkretes Objekt einzuordnen, ist die Online-Bewertung kostenlos und stützt sich auf dieselben Daten des Observatoire de l'Habitat."
         ]
       }
     ]
@@ -6292,7 +6292,7 @@
     "table_missing": "Die Felder sind in der Datenbank noch nicht bereit: Führen Sie die SQL-Datei 46 in Supabase aus und laden Sie die Seite neu.",
     "partial": "Einige Daten konnten nicht gelesen werden: Die Werte sind vorläufig. Laden Sie die Seite gleich neu.",
     "stat_low": "Wenig einzigartige Seiten",
-    "stat_low_hint": "Wert unter {score} % in mindestens einer Sprache",
+    "stat_low_hint": "Wert unter {score} % in mindestens einer Sprache",
     "stat_short": "Kurze Seiten",
     "stat_short_hint": "Weniger als {count} eigene Wörter",
     "stat_filled": "Ihre Erfahrung auf Französisch",
@@ -6308,8 +6308,8 @@
     "col_experience": "Ihre Erfahrung",
     "col_photos": "Fotos",
     "col_action": "Aktion",
-    "score_lang": "{lang} {score} %",
-    "closest": "{percent} % gemeinsamer Text mit {city}",
+    "score_lang": "{lang} {score} %",
+    "closest": "{percent} % gemeinsamer Text mit {city}",
     "closest_none": "Keine",
     "words": "{count, plural, one {# Wort} other {# Wörter}}",
     "words_short": "{count, plural, one {# Wort} other {# Wörter}}, kurz",
@@ -6586,8 +6586,8 @@
     },
     "types_affaire": {
       "vente": "Verkauf",
-      "location_10000_plus": "Vermietung ab 10.000 € pro Monat",
-      "location_inferieure": "Vermietung unter 10.000 € pro Monat"
+      "location_10000_plus": "Vermietung ab 10.000 € pro Monat",
+      "location_inferieure": "Vermietung unter 10.000 € pro Monat"
     },
     "types_bien_recherche": {
       "maison": "Haus",
@@ -6602,8 +6602,8 @@
       "societe": "Gesellschaft"
     },
     "types_controle": {
-      "capital": "Mehr als 25 % des Kapitals",
-      "droits_vote": "Mehr als 25 % der Stimmrechte",
+      "capital": "Mehr als 25 % des Kapitals",
+      "droits_vote": "Mehr als 25 % der Stimmrechte",
       "capital_et_votes": "Kapital und Stimmrechte",
       "autre_controle": "Kontrolle auf andere Weise",
       "dirigeant_principal": "Leitende Führungskraft herangezogen (kein wirtschaftlich Berechtigter ermittelt)"
@@ -6772,7 +6772,7 @@
     "nouvelle_aside_1": "Die Meldung wird getrennt abgelegt, nie in der Kundenakte.",
     "nouvelle_aside_2": "Nur der Beauftragte und sein Stellvertreter können sie erneut lesen und über das weitere Vorgehen entscheiden.",
     "ph_faits": "Was Sie gesehen oder gehört haben, mit Datum.",
-    "ph_operation": "Zum Beispiel: Kauf einer Wohnung, 640 000 €",
+    "ph_operation": "Zum Beispiel: Kauf einer Wohnung, 640 000 €",
     "btn_signaler": "Meldung übermitteln",
     "transmis": "Meldung an den Beauftragten übermittelt",
     "voir_alerte": "Meldung {ref} öffnen",
@@ -6829,7 +6829,7 @@
         "signees": "Unterzeichnet ({n})",
         "abandonnees": "Aufgegeben ({n})",
         "vente": "Verkäufe ({n})",
-        "location_10000_plus": "Vermietungen ab 10 000 € ({n})",
+        "location_10000_plus": "Vermietungen ab 10 000 € ({n})",
         "location_inferieure": "Kleinere Vermietungen ({n})"
       },
       "vide": "Noch keine Geschäfte. Lege das erste mit „Neues Geschäft“ an.",
@@ -6843,8 +6843,8 @@
       "date_absente": "Unterzeichnungsdatum festzulegen"
     },
     "commun": {
-      "prix": "{montant} €",
-      "loyer": "{montant} € pro Monat",
+      "prix": "{montant} €",
+      "loyer": "{montant} € pro Monat",
       "prix_absent": "Preis festzulegen",
       "signature_possible": "Unterzeichnung möglich",
       "nom_illisible": "Name unlesbar ({ref})",
@@ -6896,7 +6896,7 @@
       "titre": "Neues Geschäft",
       "intro": "Art, Immobilie und Preis genügen für den Anfang. Die Parteien kommen danach dazu.",
       "type": "Art des Geschäfts",
-      "type_aide": "Vermietung: die Art folgt der Monatsmiete (ab 10 000 € oder darunter), gemäß der Schwellenregel.",
+      "type_aide": "Vermietung: die Art folgt der Monatsmiete (ab 10 000 € oder darunter), gemäß der Schwellenregel.",
       "bien": "Immobilie",
       "aucun_bien": "Vorerst keine Immobilie",
       "prix": "Verkaufspreis (€)",
@@ -7026,7 +7026,7 @@
       },
       "seuil": {
         "titre": "Schwellenregel",
-        "texte": "Verkauf: Verkäufer und Käufer immer. Vermietung: Vermieter und Mieter ab 10 000 € Monatsmiete. Darunter möglich, wenn ein Element der Akte es rechtfertigt."
+        "texte": "Verkauf: Verkäufer und Käufer immer. Vermietung: Vermieter und Mieter ab 10 000 € Monatsmiete. Darunter möglich, wenn ein Element der Akte es rechtfertigt."
       }
     },
     "partie": {
@@ -7221,14 +7221,14 @@
       "sous": "Automatisch aus den Geschäften im CRM berechnet ({annee}). Du trägst nur die Bewertungen und das Fazit ein.",
       "note": "Nicht berechnet: Staatsangehörigkeit und Adresse der Kunden sind verschlüsselt, das CRM liest sie für diese Zahlen nicht.",
       "ventes": "Verkäufe",
-      "locations": "Vermietungen, davon {n} ab 10.000 €",
+      "locations": "Vermietungen, davon {n} ab 10.000 €",
       "societes": "Firmenkunden",
       "non_residents": "Nicht ansässige Kunden",
       "distance": "Nie persönlich getroffene Kunden",
       "pays": "Länder der Immobilien und Kunden",
       "prix_max": "Höchster Preis",
       "crf": "Meldungen an die CRF",
-      "pct": "{n} %",
+      "pct": "{n} %",
       "non_calcule": "Nicht berechnet",
       "aucun_prix": "Keiner"
     },
@@ -7613,12 +7613,12 @@
       "statut_aria": "Status des Dokuments"
     },
     "c": {
-      "intro_avant": "Nur Gesellschaften: jede natürliche Person mit mehr als 25 % des Kapitals oder der Stimmrechte oder mit anderweitiger Kontrolle. Abgeglichen mit dem",
+      "intro_avant": "Nur Gesellschaften: jede natürliche Person mit mehr als 25 % des Kapitals oder der Stimmrechte oder mit anderweitiger Kontrolle. Abgeglichen mit dem",
       "rbe": "RBE",
       "intro_apres": ", Organigramm bis zu den natürlichen Personen.",
       "cette_partie": "Diese Partei",
       "aucun": "Kein wirtschaftlich Berechtigter erfasst.",
-      "pourcentage": "{p} %",
+      "pourcentage": "{p} %",
       "identite_ok": "Identität geprüft",
       "identite_ko": "Identität noch nicht geprüft",
       "rbe_ok": "stimmt mit dem RBE überein",
@@ -7898,9 +7898,9 @@
     "etat_cle": "Der Schlüssel FIELD_ENCRYPTION_KEY fehlt oder wurde geändert: Namen und Kontaktdaten können nicht angezeigt werden.",
     "etat_cle_ecriture": "Der Schlüssel FIELD_ENCRYPTION_KEY fehlt: Es kann kein Kontakt gespeichert werden (niemals Daten im Klartext).",
     "etat_lecture": "Die Kontakte konnten nicht gelesen werden. Bitte gleich noch einmal versuchen.",
-    "budget_entre": "{min} bis {max} €",
-    "budget_max": "bis {max} €",
-    "budget_min": "ab {min} €",
+    "budget_entre": "{min} bis {max} €",
+    "budget_max": "bis {max} €",
+    "budget_min": "ab {min} €",
     "chambres_et_plus": "{n, plural, one {# Schlafzimmer und mehr} other {# Schlafzimmer und mehr}}",
     "quand_aujourdhui": "Heute, {h}:{mi} Uhr",
     "quand_demain": "Morgen, {h}:{mi} Uhr",
@@ -7921,10 +7921,10 @@
     "biens_aucun": "Derzeit passt kein veröffentlichtes Objekt.",
     "biens_sans_criteres": "Notieren Sie die Suche, um passende Objekte zu sehen.",
     "bien_sans_titre": "Objekt ohne Titel",
-    "score": "{n} %",
-    "prix": "{prix} €",
+    "score": "{n} %",
+    "prix": "{prix} €",
     "chambres": "{n, plural, one {# Schlafzimmer} other {# Schlafzimmer}}",
-    "au_dessus_budget": "{n} % über dem Budget",
+    "au_dessus_budget": "{n} % über dem Budget",
     "proposer": "Vorschlagen",
     "mail_bien_sujet": "MAPA Property: ein Objekt für Sie ({ref})",
     "mail_bien_corps": "Guten Tag,\n\ndieses Objekt könnte Ihnen gefallen: {titre} (Referenz {ref}).\n\nFür eine Besichtigung stehe ich Ihnen gerne zur Verfügung.\n\nMit freundlichen Grüßen\nMAPA Property",
