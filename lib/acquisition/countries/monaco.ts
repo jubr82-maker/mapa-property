@@ -35,23 +35,23 @@ export function computeMonaco(input: AcquisitionInput): AcquisitionResult {
   // ── Frais de notaire (1,5%)
   const notaryFees = price * NOTARY_RATE;
   lineItems.push({
-    label: 'Frais de notaire (1,5%)',
+    label: 'Frais de notaire (1,5 %)',
     amount: Math.round(notaryFees),
     rate: NOTARY_RATE,
     isPercentage: true,
-    notes: 'Honoraires notariés Monaco — taux fixe 1,5%.',
+    notes: 'Honoraires notariés Monaco, taux fixe 1,5 %.',
   });
 
   // ── Droits selon nature du bien et profil
   if (propertyType === 'new') {
     // VEFA / neuf : 1% droits
     lineItems.push({
-      label: "Droits d'enregistrement VEFA / neuf (1%)",
+      label: "Droits d'enregistrement VEFA / neuf (1 %)",
       amount: Math.round(price * VEFA_DUTY_RATE),
       rate: VEFA_DUTY_RATE,
       isPercentage: true,
       notes:
-        "VEFA Monaco : droits 1% (au lieu de 4,75% sur l'ancien). Total acquisition ≈ 2,5% (1,5% notaire + 1% droits).",
+        "VEFA Monaco : droits 1 % (au lieu de 4,75 % sur l'ancien). Total acquisition ≈ 2,5 % (1,5 % notaire + 1 % droits).",
     });
   } else {
     // Ancien : 4,75% (personne physique) ou 10% (société offshore présumée)
@@ -62,24 +62,24 @@ export function computeMonaco(input: AcquisitionInput): AcquisitionResult {
 
     if (isPresumedIndividual) {
       lineItems.push({
-        label: "Droits d'enregistrement ancien (4,75%)",
+        label: "Droits d'enregistrement ancien (4,75 %)",
         amount: Math.round(price * OLD_INDIVIDUAL_DUTY_RATE),
         rate: OLD_INDIVIDUAL_DUTY_RATE,
         isPercentage: true,
         notes:
-          "Taux personne physique résidente ou ressortissante FR/MC/IT. Total ≈ 6,25% (1,5% + 4,75%).",
+          "Taux personne physique résidente ou ressortissante FR/MC/IT. Total ≈ 6,25 % (1,5 % + 4,75 %).",
       });
     } else {
       lineItems.push({
-        label: "Droits d'enregistrement ancien — société offshore présumée (10%)",
+        label: "Droits d'enregistrement ancien, société offshore présumée (10 %)",
         amount: Math.round(price * OFFSHORE_DUTY_RATE),
         rate: OFFSHORE_DUTY_RATE,
         isPercentage: true,
         notes:
-          'Acquisition via société non FR/MC/IT : droits 10% présumés. Total ≈ 11,5% (1,5% + 10%). Consultez votre notaire pour confirmation.',
+          'Acquisition via société non FR/MC/IT : droits 10 % présumés. Total ≈ 11,5 % (1,5 % + 10 %). Consultez votre notaire pour confirmation.',
       });
       warnings.push(
-        "Société offshore présumée : droits 10% (total ≈ 11,5%). Confirmez le statut exact d'acquéreur (personne physique vs société) avec votre notaire.",
+        "Société offshore présumée : droits 10 % (total ≈ 11,5 %). Confirmez le statut exact d'acquéreur (personne physique vs société) avec votre notaire.",
       );
     }
   }
@@ -90,7 +90,7 @@ export function computeMonaco(input: AcquisitionInput): AcquisitionResult {
     amount: 0,
     isPercentage: false,
     notes:
-      'Commission Chambre Immobilière Monégasque : 3% + TVA 20% à charge acheteur (usage). Non incluse dans le calcul — variable selon mandat.',
+      'Commission Chambre Immobilière Monégasque : 3 % + TVA 20 % à charge acheteur (usage). Non incluse dans le calcul, variable selon mandat.',
   });
 
   // ── Note fiscalité avantageuse Monaco

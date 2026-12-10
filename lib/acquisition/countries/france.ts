@@ -10,7 +10,7 @@ import { cityToRegion } from '../city-to-region';
 
 const SOURCES: AcquisitionSource[] = [
   {
-    label: 'Service-Public.fr — Droits de mutation',
+    label: 'Service-Public.fr, Droits de mutation',
     url: 'https://www.service-public.fr/particuliers/vosdroits/F10871',
     verifiedDate: '2026-05-12',
   },
@@ -45,7 +45,7 @@ function computeDmtoRate(
   if (propertyType === 'new') {
     return {
       rate: DMTO_NEW,
-      note: "Neuf / VEFA : taxe de publicité foncière 0,715% (TVA 20% incluse dans le prix promoteur).",
+      note: "Neuf / VEFA : taxe de publicité foncière 0,715 % (TVA 20 % incluse dans le prix promoteur).",
       department: region ?? 'France',
     };
   }
@@ -54,7 +54,7 @@ function computeDmtoRate(
   if (region === '36' || region === '56') {
     return {
       rate: DMTO_REDUCED_OLD,
-      note: `Département ${region} — taux réduit 5,09% (départements n'ayant pas adopté la hausse 5,81→6,32%).`,
+      note: `Département ${region}, taux réduit 5,09 % (départements n'ayant pas adopté la hausse 5,81→6,32 %).`,
       department: region,
     };
   }
@@ -62,7 +62,7 @@ function computeDmtoRate(
   if (region === '06') {
     return {
       rate: DMTO_REDUCED_OLD,
-      note: 'Département 06 (Alpes-Maritimes) — taux 5,81% (hausse non appliquée).',
+      note: 'Département 06 (Alpes-Maritimes), taux 5,81 % (hausse non appliquée).',
       department: region,
     };
   }
@@ -71,14 +71,14 @@ function computeDmtoRate(
   if (isFirstTimeBuyer) {
     return {
       rate: DMTO_REDUCED_OLD,
-      note: "Primo-accédant exempté de la hausse 5,81 → 6,32% (n'ayant pas été propriétaire de sa résidence principale durant les 2 dernières années). À confirmer notaire.",
+      note: "Primo-accédant exempté de la hausse 5,81 → 6,32 % (n'ayant pas été propriétaire de sa résidence principale durant les 2 dernières années). À confirmer notaire.",
       department: region ?? 'France',
     };
   }
 
   return {
     rate: DMTO_DEFAULT_OLD,
-    note: 'Ancien — taux majoré 6,32% applicable depuis le 1er avril 2025 (83 départements concernés).',
+    note: 'Ancien, taux majoré 6,32 % applicable depuis le 1er avril 2025 (83 départements concernés).',
     department: region ?? 'France',
   };
 }
@@ -124,7 +124,7 @@ export function computeFrance(input: AcquisitionInput): AcquisitionResult {
 
   if (!region) {
     warnings.push(
-      `Département non identifié pour la ville "${city}". Taux par défaut 6,32% appliqué — confirmation impérative auprès d'un notaire local.`,
+      `Département non identifié pour la ville "${city}". Taux par défaut 6,32 % appliqué, confirmation impérative auprès d'un notaire local.`,
     );
   }
 
@@ -139,8 +139,8 @@ export function computeFrance(input: AcquisitionInput): AcquisitionResult {
   lineItems.push({
     label:
       propertyType === 'new'
-        ? 'Taxe de publicité foncière (0,715%) — neuf'
-        : `Droits de mutation (${formatPercent(dmto.rate * 100, 'fr', { decimals: 2 })}) — ${dmto.department}`,
+        ? 'Taxe de publicité foncière (0,715 %), neuf'
+        : `Droits de mutation (${formatPercent(dmto.rate * 100, 'fr', { decimals: 2 })}), ${dmto.department}`,
     amount: Math.round(dmtoAmount),
     rate: dmto.rate,
     isPercentage: true,
@@ -149,11 +149,11 @@ export function computeFrance(input: AcquisitionInput): AcquisitionResult {
 
   if (propertyType === 'new') {
     lineItems.push({
-      label: 'TVA 20% (incluse dans le prix promoteur)',
+      label: 'TVA 20 % (incluse dans le prix promoteur)',
       amount: 0,
       isPercentage: false,
       notes:
-        "Pour le neuf, la TVA 20% est incluse dans le prix affiché par le promoteur. TVA réduite 5,5% possible en zone ANRU / accession sociale (À confirmer auprès d'un notaire local).",
+        "Pour le neuf, la TVA 20 % est incluse dans le prix affiché par le promoteur. TVA réduite 5,5 % possible en zone ANRU / accession sociale (À confirmer auprès d'un notaire local).",
     });
   }
 
@@ -164,13 +164,13 @@ export function computeFrance(input: AcquisitionInput): AcquisitionResult {
     amount: Math.round(notaryFees),
     isPercentage: false,
     notes:
-      'Barème national (décret tarifs notariés). Inclut TVA 20% sur émoluments + débours/formalités estimés 800 €.',
+      'Barème national (décret tarifs notariés). Inclut TVA 20 % sur émoluments + débours/formalités estimés 800 €.',
   });
 
   // ── Contribution sécurité immobilière (0,10%)
   const csi = price * 0.001;
   lineItems.push({
-    label: 'Contribution de sécurité immobilière (0,10%)',
+    label: 'Contribution de sécurité immobilière (0,10 %)',
     amount: Math.round(csi),
     rate: 0.001,
     isPercentage: true,
@@ -184,7 +184,7 @@ export function computeFrance(input: AcquisitionInput): AcquisitionResult {
   }
   if (!buyerProfile.isResident) {
     warnings.push(
-      "Non-résident : financement plus contraint (LTV plafonné, taux majoré). Plus-values immobilières non-résident soumises à régime spécifique (prélèvement 19% + prélèvements sociaux 17,2%).",
+      "Non-résident : financement plus contraint (LTV plafonné, taux majoré). Plus-values immobilières non-résident soumises à régime spécifique (prélèvement 19 % + prélèvements sociaux 17,2 %).",
     );
   }
 

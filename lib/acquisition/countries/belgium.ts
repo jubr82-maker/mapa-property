@@ -51,7 +51,7 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
 
   if (!region) {
     warnings.push(
-      `Région belge non identifiée pour la ville "${city}". Hypothèse Bruxelles-Capitale 12,5%. Confirmation impérative auprès d'un notaire local.`,
+      `Région belge non identifiée pour la ville "${city}". Hypothèse Bruxelles-Capitale 12,5 %. Confirmation impérative auprès d'un notaire local.`,
     );
   }
   const effectiveRegion = region ?? 'Bruxelles-Capitale';
@@ -60,12 +60,12 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
   if (propertyType === 'new') {
     const vat = price * VAT_NEW_RATE;
     lineItems.push({
-      label: 'TVA 21% (logement neuf / VEFA)',
+      label: 'TVA 21 % (logement neuf / VEFA)',
       amount: Math.round(vat),
       rate: VAT_NEW_RATE,
       isPercentage: true,
       notes:
-        "Logement neuf ou < 2 ans : TVA 21% s'applique en lieu et place des droits d'enregistrement (sauf option terrain). À confirmer notaire.",
+        "Logement neuf ou < 2 ans : TVA 21 % s'applique en lieu et place des droits d'enregistrement (sauf option terrain). À confirmer notaire.",
     });
   } else {
     // ── Droits d'enregistrement selon région
@@ -79,8 +79,8 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
         rate,
         isPercentage: true,
         notes: isPrimaryAndUnique
-          ? 'Taux 3% RP propre et unique (depuis 1er janvier 2025). Engagement de résidence dans les 3 ans.'
-          : 'Taux standard 12,5% (résidence secondaire / investissement / non primo).',
+          ? 'Taux 3 % RP propre et unique (depuis 1er janvier 2025). Engagement de résidence dans les 3 ans.'
+          : 'Taux standard 12,5 % (résidence secondaire / investissement / non primo).',
       });
     } else if (effectiveRegion === 'Flandre') {
       const isPrimaryAndUnique =
@@ -101,13 +101,13 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
         rate,
         isPercentage: true,
         notes: isPrimaryAndUnique
-          ? 'Taux 2% RP propre et unique (depuis 1er janvier 2025). Engagement domicile dans les 3 ans.'
-          : 'Taux standard 12% (résidence secondaire / investissement / non primo).',
+          ? 'Taux 2 % RP propre et unique (depuis 1er janvier 2025). Engagement domicile dans les 3 ans.'
+          : 'Taux standard 12 % (résidence secondaire / investissement / non primo).',
       });
 
       if (reduction > 0) {
         lineItems.push({
-          label: 'Réduction droits (1 867 €) — RP unique ≤ 240 000 €',
+          label: 'Réduction droits (1 867 €), RP unique ≤ 240 000 €',
           amount: -reduction,
           isPercentage: false,
           notes:
@@ -118,11 +118,11 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
       // Bruxelles-Capitale : 12,5% + abattement 200 000 € si RP, plafond 600 000 €.
       const baseTax = price * 0.125;
       lineItems.push({
-        label: "Droits d'enregistrement Bruxelles (12,5%)",
+        label: "Droits d'enregistrement Bruxelles (12,5 %)",
         amount: Math.round(baseTax),
         rate: 0.125,
         isPercentage: true,
-        notes: 'Taux unique 12,5% Région de Bruxelles-Capitale.',
+        notes: 'Taux unique 12,5 % Région de Bruxelles-Capitale.',
       });
 
       if (usage === 'primary' && price <= 600_000) {
@@ -137,7 +137,7 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
         });
       } else if (usage === 'primary' && price > 600_000) {
         warnings.push(
-          'Bruxelles : prix > 600 000 € — perte totale de l\'abattement RP de 200 000 €. À confirmer notaire.',
+          'Bruxelles : prix > 600 000 €, perte totale de l\'abattement RP de 200 000 €. À confirmer notaire.',
         );
       }
     }
@@ -146,17 +146,17 @@ export function computeBelgium(input: AcquisitionInput): AcquisitionResult {
   // ── Honoraires notaire (~1,25%)
   const notaryFees = price * NOTARY_RATE;
   lineItems.push({
-    label: 'Honoraires de notaire (~1,25%)',
+    label: 'Honoraires de notaire (~1,25 %)',
     amount: Math.round(notaryFees),
     rate: NOTARY_RATE,
     isPercentage: true,
-    notes: 'Barème tarifé national. Fourchette indicative 1 à 1,5% selon montant.',
+    notes: 'Barème tarifé national. Fourchette indicative 1 à 1,5 % selon montant.',
   });
 
   // ── Frais administratifs / registre / hypothèque (~1%)
   const adminFees = price * ADMIN_RATE;
   lineItems.push({
-    label: 'Frais administratifs et hypothécaires (~1%)',
+    label: 'Frais administratifs et hypothécaires (~1 %)',
     amount: Math.round(adminFees),
     rate: ADMIN_RATE,
     isPercentage: true,

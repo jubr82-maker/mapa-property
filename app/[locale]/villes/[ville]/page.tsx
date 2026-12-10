@@ -117,8 +117,8 @@ const labels: Record<Locale, {
 };
 
 // Prix au m² : nombre et unite jamais separes (espace insecable).
-function formatEuroM2(n: number): string {
-  return formatWithUnit(n, "€/m²", "fr", { maxDecimals: 0 });
+function formatEuroM2(n: number, locale: string): string {
+  return formatWithUnit(n, "€/m²", locale, { maxDecimals: 0 });
 }
 
 // Oct. 2026 : une page de ville n'est PAS un etablissement. L'ancien
@@ -243,7 +243,7 @@ export default async function VillePage({
                   {t.price_floor}
                 </p>
                 <p className="mt-1 font-display text-3xl font-bold text-ink">
-                  <Valeur texte={formatEuroM2(city.priceRange.floor)} />
+                  <Valeur texte={formatEuroM2(city.priceRange.floor, locale)} />
                 </p>
               </div>
               <div>
@@ -251,7 +251,7 @@ export default async function VillePage({
                   {t.price_ceiling}
                 </p>
                 <p className="mt-1 font-display text-3xl font-bold gold-text">
-                  <Valeur texte={formatEuroM2(city.priceRange.ceiling)} />
+                  <Valeur texte={formatEuroM2(city.priceRange.ceiling, locale)} />
                 </p>
               </div>
             </div>

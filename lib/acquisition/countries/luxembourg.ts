@@ -51,23 +51,23 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
   if (propertyType === 'new' && isPrimary) {
     // TVA super-réduite 3% sur logement neuf RP (plafond crédit TVA 50 000 €)
     lineItems.push({
-      label: 'TVA logement neuf RP (3% super-réduite)',
+      label: 'TVA logement neuf RP (3 % super-réduite)',
       amount: 0,
       rate: VAT_NEW_PRIMARY_RATE,
       isPercentage: true,
-      notes: `Taux 3% appliqué par le promoteur. Crédit d'impôt TVA plafonné à ${formatPrice(VAT_NEW_PRIMARY_CAP, 'fr')} par logement. À confirmer avec le promoteur et le notaire.`,
+      notes: `Taux 3 % appliqué par le promoteur. Crédit d'impôt TVA plafonné à ${formatPrice(VAT_NEW_PRIMARY_CAP, 'fr')} par logement. À confirmer avec le promoteur et le notaire.`,
     });
   }
 
   lineItems.push({
-    label: "Droits d'enregistrement (6%)",
+    label: "Droits d'enregistrement (6 %)",
     amount: Math.round(registrationTax),
     rate: REGISTRATION_RATE,
     isPercentage: true,
     notes: `Minimum ${formatPrice(MIN_REGISTRATION_FEE, 'fr')}.`,
   });
   lineItems.push({
-    label: 'Droit de transcription (1%)',
+    label: 'Droit de transcription (1 %)',
     amount: Math.round(transcriptionTax),
     rate: TRANSCRIPTION_RATE,
     isPercentage: true,
@@ -95,11 +95,11 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
   // ── Frais notaire (0,8% à 1,2%, moyenne 1%)
   const notaryFees = price * NOTARY_AVG_RATE;
   lineItems.push({
-    label: 'Frais de notaire (≈ 1%)',
+    label: 'Frais de notaire (≈ 1 %)',
     amount: Math.round(notaryFees),
     rate: NOTARY_AVG_RATE,
     isPercentage: true,
-    notes: 'Barème dégressif de 0,8% à 1,2% selon le montant (moyenne indicative : 1%). À confirmer auprès du notaire.',
+    notes: 'Barème dégressif de 0,8 % à 1,2 % selon le montant (moyenne indicative : 1 %). À confirmer auprès du notaire.',
   });
 
   // ── Warning si non résident

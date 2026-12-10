@@ -1,7 +1,8 @@
 // Confort visuel (dec. 2026) : controle de chaque page en navigateur
 // invisible (headless) a 1440, 1280, 1024, 768 et 390 px. Regles dans
 // scripts/controle-visuel/regles.mjs.
-// Rapport : docs/confort-visuel/rapport-<mode>.md (+ .json, detail brut).
+// Rapport : docs/confort-visuel/rapport.md (reunit les derniers resultats de
+// chaque mode ; detail par mode dans rapport-<mode>.md et .json).
 //
 // A lancer par Julien (le bac a sable de Claude ne peut pas demarrer
 // Chrome), depuis ~/Projects-Claude/mapa-property-nextjs :
@@ -148,7 +149,7 @@ function rapport(resultats, titre) {
     "",
     `Date : ${new Date().toISOString().slice(0, 16).replace("T", " ")}. Largeurs : ${LARGEURS.join(", ")} px. Pages : ${new Set(resultats.map((r) => r.cible)).size}.`,
     "",
-    `**Problemes : ${total}**${total ? "" : " (aucun)"}`,
+    `**Problemes : ${total}**${total ? "" : " (aucun)"}${erreurs.length ? ` ; **pages non controlees : ${erreurs.length}** (le zero ne vaut pas pour elles)` : ""}`,
     "",
     ...Object.entries(parType).map(([t, n]) => `- ${t} : ${n}`),
     "",
@@ -187,6 +188,7 @@ async function main() {
   const morceaux = [];
   const bruts = [];
   let total = 0;
+  let nonControlees = 0;
   try {
     const page = await navigateur.newPage();
     if (mode === "public" || mode === "tout") {
@@ -197,6 +199,7 @@ async function main() {
       const r = rapport(res, "site public");
       morceaux.push(r.texte);
       total += r.total;
+      nonControlees += r.erreurs;
     }
     const sansSession = !existsSync(SESSION);
     if (mode === "admin" && sansSession) throw new Error("Pas de session admin : lancer d'abord le mode connexion.");
@@ -211,6 +214,7 @@ async function main() {
       const r = rapport(res, "back-office (vraies donnees)");
       morceaux.push(r.texte);
       total += r.total;
+      nonControlees += r.erreurs;
     }
     if (mode === "html" || (mode === "tout" && !existsSync(SESSION))) {
       const dossier = path.resolve(process.argv[3] ?? "docs/chantier2b/captures/html");
@@ -221,6 +225,7 @@ async function main() {
       const r = rapport(res, `ecrans hors ligne (${path.relative(RACINE, dossier)})`);
       morceaux.push(r.texte);
       total += r.total;
+      nonControlees += r.erreurs;
     }
   } finally {
     await navigateur.close();
@@ -234,8 +239,9 @@ async function main() {
   const parties = (mode === "tout" ? ["rapport-tout.md"] : ["rapport-public.md", "rapport-admin.md", "rapport-hors-ligne.md"]).filter((f) => existsSync(path.join(SORTIE, f)));
   const entete = `# Controle visuel : rapport\n\nReunit : ${parties.join(", ")}. Detail et JSON dans les fichiers du meme nom.\n\n---\n\n`;
   writeFileSync(path.join(SORTIE, "rapport.md"), entete + parties.map((f) => readFileSync(path.join(SORTIE, f), "utf8")).join("\n\n---\n\n"));
-  console.log(`${total} probleme(s). Rapport : docs/confort-visuel/rapport.md (et ${nom})`);
-  if (total) process.exitCode = 1;
+  console.log(`${total} probleme(s), ${nonControlees} page(s) non controlee(s). Rapport : docs/confort-visuel/rapport.md (et ${nom})`);
+  // Une page non controlee (erreur, session expiree) empeche aussi de conclure a zero.
+  if (total || nonControlees) process.exitCode = 1;
 }
 
 await main();

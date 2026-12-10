@@ -101,7 +101,7 @@ function resolveCcaaItpRate(
       tax,
       effectiveRate,
       breakdown,
-      note: `Cataluña — ITP progressif par tranches (${breakdown}).`,
+      note: `Cataluña, ITP progressif par tranches (${breakdown}).`,
     };
   }
 
@@ -113,7 +113,7 @@ function resolveCcaaItpRate(
       tax,
       effectiveRate,
       breakdown,
-      note: `Illes Balears — ITP progressif par tranches (${breakdown}).`,
+      note: `Illes Balears, ITP progressif par tranches (${breakdown}).`,
     };
   }
 
@@ -123,13 +123,13 @@ function resolveCcaaItpRate(
       return {
         type: 'flat',
         rate: 0.07,
-        note: 'Madrid — ITP 7% pour résidence principale ≤ 200 000 € (régime depuis 8 avril 2025).',
+        note: 'Madrid, ITP 7 % pour résidence principale ≤ 200 000 € (régime depuis 8 avril 2025).',
       };
     }
     return {
       type: 'flat',
       rate: 0.06,
-      note: 'Madrid — ITP standard 6%.',
+      note: 'Madrid, ITP standard 6 %.',
     };
   }
 
@@ -139,13 +139,13 @@ function resolveCcaaItpRate(
       return {
         type: 'flat',
         rate: 0.06,
-        note: 'Andalucía — ITP réduit 6% pour résidence principale ≤ 150 000 €.',
+        note: 'Andalucía, ITP réduit 6 % pour résidence principale ≤ 150 000 €.',
       };
     }
     return {
       type: 'flat',
       rate: 0.07,
-      note: 'Andalucía — ITP standard 7%.',
+      note: 'Andalucía, ITP standard 7 %.',
     };
   }
 
@@ -154,7 +154,7 @@ function resolveCcaaItpRate(
     return {
       type: 'flat',
       rate: ITP_RATES[ccaa],
-      note: `${ccaa} — ITP ${formatPercent(ITP_RATES[ccaa] * 100, 'fr', { decimals: 1 })}.`,
+      note: `${ccaa}, ITP ${formatPercent(ITP_RATES[ccaa] * 100, 'fr', { decimals: 1 })}.`,
     };
   }
 
@@ -162,7 +162,7 @@ function resolveCcaaItpRate(
   return {
     type: 'flat',
     rate: 0.07,
-    note: 'Moyenne nationale 7% appliquée (CCAA non identifiée).',
+    note: 'Moyenne nationale 7 % appliquée (CCAA non identifiée).',
   };
 }
 
@@ -177,7 +177,7 @@ export function computeSpain(input: AcquisitionInput): AcquisitionResult {
 
   if (!ccaa) {
     warnings.push(
-      `Communauté Autonome non identifiée pour la ville "${city}" — moyenne nationale appliquée (7%). Confirmation impérative auprès d'un notaire local.`,
+      `Communauté Autonome non identifiée pour la ville "${city}", moyenne nationale appliquée (7 %). Confirmation impérative auprès d'un notaire local.`,
     );
   }
 
@@ -185,21 +185,21 @@ export function computeSpain(input: AcquisitionInput): AcquisitionResult {
     // ── Vivienda nueva : IVA 10% + AJD 1% (moyenne CCAA, varie 0,5-1,5%)
     const iva = price * IVA_NEW_RATE;
     lineItems.push({
-      label: 'IVA Vivienda nueva (10%)',
+      label: 'IVA Vivienda nueva (10 %)',
       amount: Math.round(iva),
       rate: IVA_NEW_RATE,
       isPercentage: true,
       notes:
-        "Taux 10% IVA pour vivienda nueva (premier transfert). VPO (logement protégé) non détecté automatiquement — taux réduit 4% possible. Canarias : IGIC 6,5% au lieu d'IVA.",
+        "Taux 10 % IVA pour vivienda nueva (premier transfert). VPO (logement protégé) non détecté automatiquement, taux réduit 4 % possible. Canarias : IGIC 6,5 % au lieu d'IVA.",
     });
 
     const ajd = price * AJD_AVG_RATE;
     lineItems.push({
-      label: 'AJD — Actos Jurídicos Documentados (1% moyenne)',
+      label: 'AJD, Actos Jurídicos Documentados (1 % moyenne)',
       amount: Math.round(ajd),
       rate: AJD_AVG_RATE,
       isPercentage: true,
-      notes: `AJD varie 0,5% à 1,5% selon Communauté Autonome. Moyenne nationale 1% appliquée${ccaa ? ` (${ccaa})` : ''}.`,
+      notes: `AJD varie 0,5 % à 1,5 % selon Communauté Autonome. Moyenne nationale 1 % appliquée${ccaa ? ` (${ccaa})` : ''}.`,
     });
   } else {
     // ── Vivienda usada : ITP par CCAA (exclusif avec IVA)
@@ -227,23 +227,23 @@ export function computeSpain(input: AcquisitionInput): AcquisitionResult {
   // ── Frais notaire + registre (~1% combiné)
   const notaryRegistry = price * NOTARY_REGISTRY_RATE;
   lineItems.push({
-    label: 'Frais notaire + registre + gestoría (~1%)',
+    label: 'Frais notaire + registre + gestoría (~1 %)',
     amount: Math.round(notaryRegistry),
     rate: NOTARY_REGISTRY_RATE,
     isPercentage: true,
     notes:
-      'Notaire 0,5-0,8% (barème national) + registre 0,1-0,3% + gestoría ~400 €. Estimation combinée 1%.',
+      'Notaire 0,5-0,8 % (barème national) + registre 0,1-0,3 % + gestoría ~400 €. Estimation combinée 1 %.',
   });
 
   // ── Warnings non-résident
   if (!buyerProfile.isResident) {
     if (buyerProfile.isEUCitizen) {
       warnings.push(
-        'Non-résident UE : apport recommandé 30-40% (LTV 60-70%). Les banques espagnoles appliquent des conditions différenciées selon résidence fiscale.',
+        'Non-résident UE : apport recommandé 30-40 % (LTV 60-70 %). Les banques espagnoles appliquent des conditions différenciées selon résidence fiscale.',
       );
     } else {
       warnings.push(
-        'Non-résident hors UE : apport recommandé 40-50% (LTV 50-60%). NIE obligatoire avant signature, conditions bancaires plus strictes.',
+        'Non-résident hors UE : apport recommandé 40-50 % (LTV 50-60 %). NIE obligatoire avant signature, conditions bancaires plus strictes.',
       );
     }
   }

@@ -37,6 +37,8 @@ export interface Aid {
    * chatbot). Optionnel : `conditions` (FR) reste la valeur affichee par
    * les composants existants (simulateurs), inchangee. */
   conditions_i18n?: { fr: string; en: string; de: string };
+  /** Nom de l'aide selon la langue de la page (sinon name, en francais). */
+  name_i18n?: { fr: string; en: string; de: string };
   legal_ref?: string;
   source_url?: string;
 }
@@ -68,14 +70,26 @@ export const LEGAL_FEES: { LU: CountryFees } & Partial<Record<CountryCode, Count
       },
       {
         name: "Prêt climatique",
+        name_i18n: { fr: "Prêt climatique", en: "Climate loan", de: "Klimadarlehen" },
         type: "PTZ équivalent",
         max_amount: 100000,
         conditions: "Rénovation énergétique classe A+",
+        conditions_i18n: {
+          fr: "rénovation énergétique jusqu'à la classe A+",
+          en: "energy renovation up to class A+",
+          de: "energetische Sanierung bis Klasse A+",
+        },
         source_url: "https://logement.public.lu/",
       },
       {
-        name: "TVA réduite 3%",
-        conditions: "Construction neuve résidence principale jusqu'à 50k€ de crédit",
+        name: "TVA réduite 3 %",
+        name_i18n: { fr: "TVA réduite 3 %", en: "Reduced VAT 3 %", de: "Ermäßigte MwSt. 3 %" },
+        conditions: "Construction neuve résidence principale jusqu'à 50 000 € de crédit",
+        conditions_i18n: {
+          fr: "construction neuve en résidence principale, jusqu'à 50 000 € de crédit d'impôt",
+          en: "new build as primary residence, up to €50,000 of tax credit",
+          de: "Neubau als Hauptwohnsitz, bis zu 50.000 € Steuergutschrift",
+        },
         source_url: "https://logement.public.lu/",
       },
     ],

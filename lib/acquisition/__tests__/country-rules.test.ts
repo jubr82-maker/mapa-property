@@ -69,7 +69,7 @@ describe('Acquisition cost engine', () => {
       countryCode: 'LU',
       downPaymentPercent: 0,
     });
-    expect(result.warnings.some((w: string) => w.includes('Apport <20%'))).toBe(true);
+    expect(result.warnings.some((w: string) => w.includes('Apport inférieur à 20'))).toBe(true);
   });
 
   it('every source has HTTPS URL and verifiedDate', () => {

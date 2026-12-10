@@ -11,7 +11,8 @@ import type { ClaudeUsageSummary } from "@/lib/claude/usage";
 import { saveClaudeBudget, saveClaudeCredit, saveClaudeKeyExpiry } from "@/app/admin/properties/claude-actions";
 import { budgetLevel, budgetPercent, formatUsd } from "@/lib/claude/budget";
 import { addOneYear, isIsoDay, type ClaudeDeadlines } from "@/lib/claude/deadlines";
-import { formatDateOnly } from "@/lib/datetime";
+import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
+import { formatDecimal } from "@/lib/format/numbers";
 
 /** Console Claude (solde officiel : Settings, Billing). Racine seulement : adresse sure. */
 export const CLAUDE_CONSOLE_BILLING_URL = "https://platform.claude.com/";
@@ -125,7 +126,7 @@ export function ClaudeUsagePanel({ usage, deadlines }: { usage: ClaudeUsageSumma
       </p>
       {usage.avgTranslationUsd != null && <p className="mt-1 text-xs text-ink-soft">{t("average_note", { count: usage.translationCount })}</p>}
       <p className="mt-3 text-xs text-ink-soft">
-        {usage.usdPerEur ? t("rate_note", { rate: usage.usdPerEur.toFixed(4) }) : t("rate_missing")} {t("remaining_note")}{" "}
+        {usage.usdPerEur ? t("rate_note", { rate: formatDecimal(usage.usdPerEur, ADMIN_LOCALE, { decimals: 4 }) }) : t("rate_missing")} {t("remaining_note")}{" "}
         <a href={CLAUDE_CONSOLE_BILLING_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
           {t("console_link")}
         </a>

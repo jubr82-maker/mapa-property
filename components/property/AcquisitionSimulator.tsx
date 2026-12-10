@@ -414,7 +414,7 @@ function SimulatorActive({
                           : "text-ink"
                       }`}
                     >
-                      {li.amount < 0 ? "− " : ""}
+                      {li.amount < 0 ? "−\u00a0" : ""}
                       {formatPrice(Math.abs(li.amount), locale)}
                     </span>
                   )}

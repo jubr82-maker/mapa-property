@@ -9,7 +9,7 @@ import { cityToRegion } from '../city-to-region';
 
 const SOURCES: AcquisitionSource[] = [
   {
-    label: 'Agenzia delle Entrate — Guida Acquisto Casa',
+    label: 'Agenzia delle Entrate, Guida Acquisto Casa',
     url: 'https://www.agenziaentrate.gov.it/',
     verifiedDate: '2026-05-12',
   },
@@ -55,12 +55,12 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
       // Neuf via constructeur/entreprise : IVA 4% + 200€ + 200€
       const iva = price * PRIMA_CASA_IVA_RATE;
       lineItems.push({
-        label: 'IVA Prima casa neuf (4%)',
+        label: 'IVA Prima casa neuf (4 %)',
         amount: Math.round(iva),
         rate: PRIMA_CASA_IVA_RATE,
         isPercentage: true,
         notes:
-          "Taux réduit 4% IVA pour Prima casa achetée auprès d'une entreprise constructrice. Conditions Prima casa à respecter (résidence dans 18 mois, pas d'autre RP).",
+          "Taux réduit 4 % IVA pour Prima casa achetée auprès d'une entreprise constructrice. Conditions Prima casa à respecter (résidence dans 18 mois, pas d'autre RP).",
       });
       lineItems.push({
         label: 'Imposta ipotecaria (forfait)',
@@ -78,12 +78,12 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
       // Ancien / privé : Imposta di Registro 2% + 50€ + 50€
       const registro = price * PRIMA_CASA_REGISTRO_RATE;
       lineItems.push({
-        label: 'Imposta di Registro Prima casa (2%)',
+        label: 'Imposta di Registro Prima casa (2 %)',
         amount: Math.round(registro),
         rate: PRIMA_CASA_REGISTRO_RATE,
         isPercentage: true,
         notes:
-          "Taux réduit Prima casa 2% sur valeur cadastrale (ou prix si choisi). Conditions : résidence dans 18 mois, pas d'autre RP en Italie.",
+          "Taux réduit Prima casa 2 % sur valeur cadastrale (ou prix si choisi). Conditions : résidence dans 18 mois, pas d'autre RP en Italie.",
       });
       lineItems.push({
         label: 'Imposta ipotecaria (forfait)',
@@ -100,7 +100,7 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
     }
 
     warnings.push(
-      "Catégories A/1, A/8, A/9 (manoir, villa luxe, château) exclues de la Prima casa — vérifier la classification cadastrale du bien auprès du notaire.",
+      "Catégories A/1, A/8, A/9 (manoir, villa luxe, château) exclues de la Prima casa, vérifier la classification cadastrale du bien auprès du notaire.",
     );
   } else {
     // ── Seconda casa (secondaire / investissement)
@@ -108,12 +108,12 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
       // Neuf entreprise : IVA 10% (luxe 22% non détectable → warning)
       const iva = price * SECONDA_CASA_IVA_RATE;
       lineItems.push({
-        label: 'IVA Seconda casa neuf (10%)',
+        label: 'IVA Seconda casa neuf (10 %)',
         amount: Math.round(iva),
         rate: SECONDA_CASA_IVA_RATE,
         isPercentage: true,
         notes:
-          "Taux 10% IVA Seconda casa neuve (hors luxe). Pour catégories de luxe A/1, A/8, A/9 : IVA 22% — vérifier classification cadastrale.",
+          "Taux 10 % IVA Seconda casa neuve (hors luxe). Pour catégories de luxe A/1, A/8, A/9 : IVA 22 %, vérifier classification cadastrale.",
       });
       lineItems.push({
         label: 'Imposta ipotecaria (forfait)',
@@ -128,18 +128,18 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
         notes: 'Forfait 50 € applicable en cas d\'IVA pour Seconda casa.',
       });
       warnings.push(
-        "Catégories de luxe A/1, A/8, A/9 : IVA 22% au lieu de 10%. Vérifier la classification cadastrale auprès du notaire.",
+        "Catégories de luxe A/1, A/8, A/9 : IVA 22 % au lieu de 10 %. Vérifier la classification cadastrale auprès du notaire.",
       );
     } else {
       // Ancien privé : Imposta di Registro 9% + 50€ + 50€
       const registro = price * SECONDA_CASA_REGISTRO_RATE;
       lineItems.push({
-        label: 'Imposta di Registro Seconda casa (9%)',
+        label: 'Imposta di Registro Seconda casa (9 %)',
         amount: Math.round(registro),
         rate: SECONDA_CASA_REGISTRO_RATE,
         isPercentage: true,
         notes:
-          'Taux standard Seconda casa 9% sur valeur cadastrale (option prezzo-valore) ou prix.',
+          'Taux standard Seconda casa 9 % sur valeur cadastrale (option prezzo-valore) ou prix.',
       });
       lineItems.push({
         label: 'Imposta ipotecaria (forfait)',
@@ -163,13 +163,13 @@ export function computeItaly(input: AcquisitionInput): AcquisitionResult {
     amount: notaryFees,
     isPercentage: false,
     notes:
-      'Barème indicatif : 3 000 € (<200 K€) / 4 000 € (200-300 K€) / 5 500 € (≥300 K€). Inclut honoraires, IVA 22% et débours. À confirmer auprès du notaire italien.',
+      'Barème indicatif : 3 000 € (<200 K€) / 4 000 € (200-300 K€) / 5 500 € (≥300 K€). Inclut honoraires, IVA 22 % et débours. À confirmer auprès du notaire italien.',
   });
 
   // ── Warnings
   if (!buyerProfile.isResident) {
     warnings.push(
-      'Apport non-résident 30-50% recommandé (LTV ≤ 60-70%). Les banques italiennes appliquent des conditions plus strictes pour les non-résidents.',
+      'Apport non-résident 30-50 % recommandé (LTV ≤ 60-70 %). Les banques italiennes appliquent des conditions plus strictes pour les non-résidents.',
     );
   }
 

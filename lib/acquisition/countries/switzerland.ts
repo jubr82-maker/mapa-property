@@ -10,7 +10,7 @@ import { cityToRegion } from '../city-to-region';
 
 const SOURCES: AcquisitionSource[] = [
   {
-    label: 'LFAIE (Lex Koller) — BJ',
+    label: 'LFAIE (Lex Koller), BJ',
     url: 'https://www.bj.admin.ch/',
     verifiedDate: '2026-05-12',
   },
@@ -26,7 +26,7 @@ const SOURCES: AcquisitionSource[] = [
   },
 ];
 
-const LEX_KOLLER_MESSAGE = `🇨🇭 Suisse — La Lex Koller restreint strictement l'acquisition immobilière par les non-résidents.
+const LEX_KOLLER_MESSAGE = `Suisse : la Lex Koller restreint strictement l'acquisition immobilière par les non-résidents.
 • Résidence principale : accessible uniquement avec résidence effective en Suisse (permis B, C ou L)
 • Résidence secondaire : quotas cantonaux limités, Genève et Zurich excluent les non-résidents, possibilité dans cantons touristiques (Valais, Vaud, Grisons, Tessin)
 • Investissement locatif : INTERDIT pour les non-résidents
@@ -64,7 +64,7 @@ export function computeSwitzerland(input: AcquisitionInput): AcquisitionResult {
 
   if (!canton) {
     warnings.push(
-      `Canton non identifié pour la ville "${city}". Estimation indicative moyenne nationale 4% appliquée. Confirmation impérative auprès d'un notaire cantonal.`,
+      `Canton non identifié pour la ville "${city}". Estimation indicative moyenne nationale 4 % appliquée. Confirmation impérative auprès d'un notaire cantonal.`,
     );
   }
 
@@ -84,28 +84,28 @@ export function computeSwitzerland(input: AcquisitionInput): AcquisitionResult {
     amount: Math.round(notaryAndDuties),
     rate: NOTARY_REGISTRY_DUTIES_RATE,
     isPercentage: true,
-    notes: `Variable selon canton 3-5% (notaire ~0,5-1%, registre foncier ~0,3-0,5%, droits de mutation cantonaux 1-3,5%). ${canton ?? 'Canton non identifié'} — à confirmer auprès d'un notaire local.`,
+    notes: `Variable selon canton 3-5 % (notaire ~0,5-1 %, registre foncier ~0,3-0,5 %, droits de mutation cantonaux 1-3,5 %). ${canton ?? 'Canton non identifié'}, à confirmer auprès d'un notaire local.`,
   });
 
   // ── Information hypothèque
   lineItems.push({
-    label: 'Structure hypothécaire (information — non incluse)',
+    label: 'Structure hypothécaire (information, non incluse)',
     amount: 0,
     isPercentage: false,
     notes:
-      "Suisse : 1ère hypothèque jusqu'à 65% de la valeur + 2ème hypothèque jusqu'à 15% (à amortir sur 15 ans maximum ou avant 65 ans). Apport personnel (fonds propres) minimum 20% RP / 40% secondaire.",
+      "Suisse : 1ère hypothèque jusqu'à 65 % de la valeur + 2ème hypothèque jusqu'à 15 % (à amortir sur 15 ans maximum ou avant 65 ans). Apport personnel (fonds propres) minimum 20 % RP / 40 % secondaire.",
   });
 
   // ── Test d'effort (taux stressé 5%)
   lineItems.push({
-    label: "Test d'effort bancaire (information — non incluse)",
+    label: "Test d'effort bancaire (information, non incluse)",
     amount: 0,
     isPercentage: false,
     notes:
-      "Test d'effort à taux stressé 5% : charges totales (intérêts hypothécaires + amortissement 2ème hypothèque + entretien 1%) doivent rester ≤ 1/3 du revenu brut. À vérifier avec votre banque.",
+      "Test d'effort à taux stressé 5 % : charges totales (intérêts hypothécaires + amortissement 2ème hypothèque + entretien 1 %) doivent rester ≤ 1/3 du revenu brut. À vérifier avec votre banque.",
   });
   warnings.push(
-    "Test d'effort bancaire : capacité de remboursement vérifiée à taux stressé 5% (≤ 1/3 des revenus). Vérification impérative auprès de votre établissement bancaire suisse.",
+    "Test d'effort bancaire : capacité de remboursement vérifiée à taux stressé 5 % (≤ 1/3 des revenus). Vérification impérative auprès de votre établissement bancaire suisse.",
   );
 
   const totalCost = lineItems.reduce((acc, li) => acc + li.amount, 0);

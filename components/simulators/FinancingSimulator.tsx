@@ -180,7 +180,7 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
               key={aid.name}
               className="rounded-xl border border-line bg-bg-soft p-4"
             >
-              <p className="font-display text-base font-bold text-ink">{aid.name}</p>
+              <p className="font-display text-base font-bold text-ink">{aid.name_i18n?.[lang] ?? aid.name}</p>
               {(aid.amount_per_person || aid.amount || aid.max_amount) && (
                 <p className="mt-1 font-mono text-xs text-gold-deep">
                   {aid.amount_per_person

@@ -63,13 +63,22 @@ export function detecterProblemes() {
     }
     return false;
   };
+  // Nombre de lignes : rectangles regroupes par chevauchement vertical (un
+  // chiffre en grand corps suivi d'une unite plus petite reste une ligne).
+  const compterLignes = (rects) => {
+    const rs = Array.from(rects).filter((q) => q.width > 0.5 && q.height > 0.5).sort((a, b) => a.top - b.top);
+    const lignesVues = [];
+    for (const q of rs) {
+      const l = lignesVues.find((x) => Math.min(x.bottom, q.bottom) - Math.max(x.top, q.top) > Math.min(x.bottom - x.top, q.bottom - q.top) / 2);
+      if (l) { l.top = Math.min(l.top, q.top); l.bottom = Math.max(l.bottom, q.bottom); } else lignesVues.push({ top: q.top, bottom: q.bottom });
+    }
+    return lignesVues.length;
+  };
   // Lignes occupees par un bout de texte (Range sur les noeuds texte).
   const lignes = (noeud) => {
     const r = document.createRange();
     r.selectNodeContents(noeud);
-    const tops = new Set();
-    for (const rect of r.getClientRects()) if (rect.width > 0.5 && rect.height > 0.5) tops.add(Math.round(rect.top / 4));
-    return tops.size;
+    return compterLignes(r.getClientRects());
   };
   // Bout de texte qui peut s'etendre sur plusieurs noeuds (React ecrit
   // « {n} m² » en deux noeuds) : morceaux = [{ noeud, debut }] dans l'ordre.
@@ -84,9 +93,7 @@ export function detecterProblemes() {
     const [n2, o2] = position(morceaux, fin);
     r.setStart(n1, Math.min(o1, n1.textContent.length));
     r.setEnd(n2, Math.min(o2, n2.textContent.length));
-    const tops = new Set();
-    for (const rect of r.getClientRects()) if (rect.width > 0.5 && rect.height > 0.5) tops.add(Math.round(rect.top / 4));
-    return tops.size;
+    return compterLignes(r.getClientRects());
   };
 
   // Un texte sous el sort-il de sa boite ? (un debordement d'image ou de
@@ -119,16 +126,18 @@ export function detecterProblemes() {
     //    grand. aDuTexte : texte direct ; contientTexte : texte n'importe ou
     //    dessous (un overflow-hidden sur un parent de <span> coupe aussi).
     const aDuTexte = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim());
-    const contientTexte = aDuTexte || (el.innerText || "").trim().length > 0;
     const plusLarge = el.scrollWidth > el.clientWidth + 1;
     const plusHaut = el.scrollHeight > el.clientHeight + 1;
+    // innerText (couteux) seulement si quelque chose depasse.
+    const contientTexte = (plusLarge || plusHaut) && (aDuTexte || (el.textContent || "").trim().length > 0);
     if (contientTexte && s.textOverflow === "ellipsis" && plusLarge) ajouter("coupe", el, "ellipsis");
     else if (contientTexte && s.webkitLineClamp && s.webkitLineClamp !== "none" && plusHaut) ajouter("coupe", el, `line-clamp ${s.webkitLineClamp}`);
     else if (contientTexte && /(hidden|clip)/.test(s.overflowX) && plusLarge && texteDepasse(el, "x")) ajouter("coupe", el, `overflow ${s.overflowX}`);
     else if (contientTexte && /(hidden|clip)/.test(s.overflowY) && plusHaut && texteDepasse(el, "y")) ajouter("coupe", el, `overflow vertical ${s.overflowY}`);
 
     // 2. Depasse son cadre (hors cadre de defilement voulu).
-    if (plusLarge && !/(auto|scroll|hidden|clip)/.test(s.overflowX) && !dansDefilement(el) && el !== document.body && el !== document.documentElement) {
+    const cadreVoulu = el.matches(CADRE_VOULU) && /(auto|scroll)/.test(s.overflowX);
+    if (plusLarge && !cadreVoulu && !/(hidden|clip)/.test(s.overflowX) && !dansDefilement(el) && el !== document.body && el !== document.documentElement) {
       const enfantTropLarge = Array.from(el.children).some((c) => c.getBoundingClientRect().right > el.getBoundingClientRect().right + 1);
       if (enfantTropLarge || aDuTexte) ajouter("depasse", el, `${el.scrollWidth}px dans ${el.clientWidth}px`);
     }
@@ -152,7 +161,9 @@ export function detecterProblemes() {
   // tenant, et une unite seule sur sa ligne est vue.
   const blocDe = (el) => {
     let e = el;
-    while (e && e !== document.body && /^inline/.test(getComputedStyle(e).display) && getComputedStyle(e).display !== "inline-block") e = e.parentElement;
+    // Seul « inline » pur continue la remontee : inline-block, inline-flex,
+    // inline-grid et inline-table forment leur propre bloc.
+    while (e && e !== document.body && getComputedStyle(e).display === "inline") e = e.parentElement;
     return e || document.body;
   };
   const blocs = new Map();

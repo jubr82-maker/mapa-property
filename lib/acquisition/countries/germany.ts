@@ -63,7 +63,7 @@ export function computeGermany(input: AcquisitionInput): AcquisitionResult {
     grunderwerbRate = FALLBACK_RATE;
     landLabel = 'Allemagne (moyenne)';
     warnings.push(
-      `Land non identifié pour la ville "${city}" — moyenne nationale appliquée (5%). Confirmation impérative auprès d'un notaire local.`,
+      `Land non identifié pour la ville "${city}", moyenne nationale appliquée (5 %). Confirmation impérative auprès d'un notaire local.`,
     );
   }
 
@@ -79,28 +79,28 @@ export function computeGermany(input: AcquisitionInput): AcquisitionResult {
   // ── Notaire + Grundbuch (~1,75%)
   const notaryGrundbuch = price * NOTARY_GRUNDBUCH_RATE;
   lineItems.push({
-    label: 'Notaire + inscription Grundbuch (~1,75%)',
+    label: 'Notaire + inscription Grundbuch (~1,75 %)',
     amount: Math.round(notaryGrundbuch),
     rate: NOTARY_GRUNDBUCH_RATE,
     isPercentage: true,
-    notes: 'Honoraires notariés (GNotKG) ~1-1,5% + inscription registre foncier ~0,5%. TVA 19% incluse.',
+    notes: 'Honoraires notariés (GNotKG) ~1-1,5 % + inscription registre foncier ~0,5 %. TVA 19 % incluse.',
   });
 
   // ── Note : commission agent immobilier 3-7% + MwSt 19%
   //    Depuis décembre 2020 (§656c BGB), split 50/50 buyer/seller obligatoire si exclusive.
   //    Information : pas inclus dans le total (variable selon mandat).
   lineItems.push({
-    label: "Commission agent (information — non incluse)",
+    label: "Commission agent (information, non incluse)",
     amount: 0,
     isPercentage: false,
     notes:
-      "Commission agent 3-7% + MwSt 19%. Depuis décembre 2020 (§656c BGB), partage 50/50 buyer/seller obligatoire pour mandat exclusif RP. Variable selon mandat — à confirmer.",
+      "Commission agent 3-7 % + MwSt 19 %. Depuis décembre 2020 (§656c BGB), partage 50/50 buyer/seller obligatoire pour mandat exclusif RP. Variable selon mandat, à confirmer.",
   });
 
   // ── Warnings
   if (!buyerProfile.isResident) {
     warnings.push(
-      "Non-résident en Allemagne : apport personnel typique 30-40% (closing costs PAS finançables par les banques allemandes). Le KfW Wohneigentumsprogramm (124) est réservé aux résidents fiscaux.",
+      "Non-résident en Allemagne : apport personnel typique 30-40 % (closing costs PAS finançables par les banques allemandes). Le KfW Wohneigentumsprogramm (124) est réservé aux résidents fiscaux.",
     );
   }
 

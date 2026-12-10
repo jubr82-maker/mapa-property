@@ -10,7 +10,7 @@ import { cityToRegion } from '../city-to-region';
 
 const SOURCES: AcquisitionSource[] = [
   {
-    label: 'Autoridade Tributária — Portal das Finanças',
+    label: 'Autoridade Tributária, Portal das Finanças',
     url: 'https://www.portaldasfinancas.gov.pt/',
     verifiedDate: '2026-05-12',
   },
@@ -154,13 +154,13 @@ export function computePortugal(input: AcquisitionInput): AcquisitionResult {
     if (price <= jovemFullExemptionCap) {
       // Isenção totale IMT
       imtTax = 0;
-      imtNote = `IMT Jovem — Isenção totale (acheteur ≤ 35 ans, primo-accédant, RP, prix ≤ ${formatPrice(Math.round(jovemFullExemptionCap), 'fr')}${isAutonomous ? ` — seuils ×1,25 ${region}` : ''}).`;
+      imtNote = `IMT Jovem, Isenção totale (acheteur ≤ 35 ans, primo-accédant, RP, prix ≤ ${formatPrice(Math.round(jovemFullExemptionCap), 'fr')}${isAutonomous ? `, seuils ×1,25 ${region}` : ''}).`;
       imtRate = 0;
       imtosomptosBaseExonere = true;
     } else if (price <= jovemPartialCap) {
       // Isenção partielle : 8% sur (price - jovemFullExemptionCap)
       imtTax = (price - jovemFullExemptionCap) * IMT_JOVEM_PARTIAL_RATE;
-      imtNote = `IMT Jovem — Isenção partielle : 8% appliqué uniquement sur la différence (${formatPrice(price - jovemFullExemptionCap, 'fr')}) au-delà de ${formatPrice(Math.round(jovemFullExemptionCap), 'fr')}.`;
+      imtNote = `IMT Jovem, Isenção partielle : 8 % appliqué uniquement sur la différence (${formatPrice(price - jovemFullExemptionCap, 'fr')}) au-delà de ${formatPrice(Math.round(jovemFullExemptionCap), 'fr')}.`;
       imtRate = price > 0 ? imtTax / price : 0;
     } else {
       // > jovemPartialCap → IMT Jovem ne s'applique pas, barème standard
@@ -174,7 +174,7 @@ export function computePortugal(input: AcquisitionInput): AcquisitionResult {
       );
       imtTax = tax;
       imtRate = price > 0 ? tax / price : 0;
-      imtNote = `IMT Jovem inapplicable (prix > ${formatPrice(Math.round(jovemPartialCap), 'fr')}). Barème standard${mode === 'taxa_unica_mid' ? ' — taxa única 6% sur le TOTAL' : mode === 'taxa_unica_high' ? ' — taxa única 7,5% sur le TOTAL' : ' progressif marginal'}.`;
+      imtNote = `IMT Jovem inapplicable (prix > ${formatPrice(Math.round(jovemPartialCap), 'fr')}). Barème standard${mode === 'taxa_unica_mid' ? ', taxa única 6 % sur le TOTAL' : mode === 'taxa_unica_high' ? ', taxa única 7,5 % sur le TOTAL' : ' progressif marginal'}.`;
       warnings.push(
         `IMT Jovem inapplicable : prix > ${formatPrice(Math.round(jovemPartialCap), 'fr')} (plafond Jovem). Barème standard appliqué.`,
       );
@@ -192,16 +192,16 @@ export function computePortugal(input: AcquisitionInput): AcquisitionResult {
     imtTax = tax;
     imtRate = price > 0 ? tax / price : 0;
     if (mode === 'taxa_unica_high') {
-      imtNote = `IMT taxa única 7,5% sur le TOTAL (prix > ${formatPrice(Math.round(taxaUnicaMidCap), 'fr')})${isAutonomous ? ` — seuils ×1,25 ${region}` : ''}.`;
+      imtNote = `IMT taxa única 7,5 % sur le TOTAL (prix > ${formatPrice(Math.round(taxaUnicaMidCap), 'fr')})${isAutonomous ? `, seuils ×1,25 ${region}` : ''}.`;
     } else if (mode === 'taxa_unica_mid') {
-      imtNote = `IMT taxa única 6% sur le TOTAL (prix > ${formatPrice(Math.round(marginalLimit), 'fr')})${isAutonomous ? ` — seuils ×1,25 ${region}` : ''}.`;
+      imtNote = `IMT taxa única 6 % sur le TOTAL (prix > ${formatPrice(Math.round(marginalLimit), 'fr')})${isAutonomous ? `, seuils ×1,25 ${region}` : ''}.`;
     } else {
-      imtNote = `IMT progressif marginal — ${isPrimary ? 'Habitação Própria e Permanente' : 'Habitação Secundária'} ${region}${isAutonomous ? ' (seuils ×1,25)' : ''}.`;
+      imtNote = `IMT progressif marginal, ${isPrimary ? 'Habitação Própria e Permanente' : 'Habitação Secundária'} ${region}${isAutonomous ? ' (seuils ×1,25)' : ''}.`;
     }
   }
 
   lineItems.push({
-    label: `IMT — Imposto Municipal sobre as Transmissões (≈ ${formatPercent(imtRate * 100, 'fr', { decimals: 2 })})`,
+    label: `IMT, Imposto Municipal sobre as Transmissões (≈ ${formatPercent(imtRate * 100, 'fr', { decimals: 2 })})`,
     amount: Math.round(imtTax),
     rate: imtRate,
     isPercentage: true,
@@ -211,7 +211,7 @@ export function computePortugal(input: AcquisitionInput): AcquisitionResult {
   // ── Imposto do Selo (0,8%)
   if (isImtJovemEligible && imtosomptosBaseExonere) {
     lineItems.push({
-      label: 'Imposto do Selo — Exonération IMT Jovem',
+      label: 'Imposto do Selo, Exonération IMT Jovem',
       amount: 0,
       isPercentage: false,
       notes: 'Exonération totale de l\'Imposto do Selo dans le cadre de l\'isenção IMT Jovem.',
@@ -219,28 +219,28 @@ export function computePortugal(input: AcquisitionInput): AcquisitionResult {
   } else {
     const selo = price * IMPOSTO_DO_SELO_RATE;
     lineItems.push({
-      label: 'Imposto do Selo (0,8%)',
+      label: 'Imposto do Selo (0,8 %)',
       amount: Math.round(selo),
       rate: IMPOSTO_DO_SELO_RATE,
       isPercentage: true,
-      notes: 'Droit de timbre 0,8% applicable systématiquement (hors exonération IMT Jovem).',
+      notes: 'Droit de timbre 0,8 % applicable systématiquement (hors exonération IMT Jovem).',
     });
   }
 
   // ── Frais notaire + registre (1,25%)
   const notaryRegistry = price * NOTARY_REGISTRY_RATE;
   lineItems.push({
-    label: 'Frais notaire + registre prédial (~1,25%)',
+    label: 'Frais notaire + registre prédial (~1,25 %)',
     amount: Math.round(notaryRegistry),
     rate: NOTARY_REGISTRY_RATE,
     isPercentage: true,
-    notes: 'Fourchette indicative 1 à 1,5%. Inclut acte notarié + registo predial + débours.',
+    notes: 'Fourchette indicative 1 à 1,5 %. Inclut acte notarié + registo predial + débours.',
   });
 
   // ── Warning non-résident
   if (!buyerProfile.isResident) {
     warnings.push(
-      'Apport non-résident 30-40% (LTV 60-70%). Surveillance : projet 2026 de surtaxe IMT pour acheteurs non-résidents en discussion au Parlement portugais.',
+      'Apport non-résident 30-40 % (LTV 60-70 %). Surveillance : projet 2026 de surtaxe IMT pour acheteurs non-résidents en discussion au Parlement portugais.',
     );
   }
 

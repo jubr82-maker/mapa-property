@@ -324,5 +324,43 @@ export function tableauxSansFiches(src: string): string[] {
   check("ventes : ecran hors ligne a donnees fictives (10 180 € au m², Mondorf-les-Bains, a venir)", /Mondorf-les-Bains/.test(read("scripts/captures-2b/ecrans-ventes.tsx")) && /aVenir: true/.test(read("scripts/captures-2b/ecrans-ventes.tsx")));
 }
 
+// ---------------------------------------------------------------------------
+// Relecture neutre (dec. 2026) : deux regles de plus
+// ---------------------------------------------------------------------------
+// a) Pourcentage colle au chiffre dans les textes francais et allemands
+//    (« 5% » au lieu de « 5 % » avec espace insecable). L'anglais ecrit
+//    « 5% » : exclu. intent_pages : textes figes par le test FAQ ; balises
+//    meta et titres : longueurs limitees par les tests SEO (aucune coupure
+//    possible : ces textes ne s'affichent pas dans la page).
+{
+  const fautes: string[] = [];
+  const parcourir = (o: unknown, chemin: string, l: string) => {
+    if (typeof o === "string") {
+      const cle = chemin.split(".").at(-1) ?? "";
+      if (/\d%/.test(o) && !(l === "de" && /\d%-/.test(o) && !/\d%(?!-)/.test(o)) && !cle.includes("meta") && !cle.endsWith("title") && !cle.startsWith("seo")) fautes.push(`${l} ${chemin}`);
+    } else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) parcourir(v, chemin ? `${chemin}.${k}` : k, l);
+  };
+  for (const l of ["fr", "de"]) {
+    const m = JSON.parse(read(`messages/${l}.json`)) as Record<string, unknown>;
+    for (const [ns, v] of Object.entries(m)) if (ns !== "intent_pages") parcourir(v, ns, l);
+  }
+  check("textes fr et de : pourcentage jamais colle au chiffre (espace insecable)", fautes.length === 0, fautes.slice(0, 20).join("\n        "));
+  const pays = walk("lib/acquisition").filter((f) => /\.ts$/.test(f) && !f.includes("__tests__"));
+  const collees = pays.flatMap((f) => [...sansCommentaires(read(f)).matchAll(/\d%/g)].map((m) => `${f} ligne ${ligneDe(sansCommentaires(read(f)), m.index ?? 0)}`));
+  check("frais d'acquisition par pays : pourcentage jamais colle au chiffre", collees.length === 0, collees.join("\n        "));
+}
+// b) Langue figee : sur les pages publiques (app/[locale], composants hors
+//    admin), un formatage ne fige jamais le francais : il suit la langue de
+//    la page. (lib/acquisition est exclu : ces textes n'existent qu'en
+//    francais, la langue du formatage suit celle du texte.)
+{
+  const publics = fichiers.filter((f) => f.startsWith("app/[locale]/") || (f.startsWith("components/") && !f.startsWith("components/admin/")));
+  const figes = publics.flatMap((f) => {
+    const src = sansCommentaires(read(f));
+    return [...src.matchAll(/\bformat[A-Za-z]*\([^()]*(?:\([^()]*\)[^()]*)*,\s*["']fr["']/g)].map((m) => `${f} ligne ${ligneDe(src, m.index ?? 0)}`);
+  });
+  check(`pages publiques : aucun formatage fige en francais (${publics.length} fichiers)`, figes.length === 0, figes.join("\n        "));
+}
+
 console.log(`\n${ok} reussi(s), ${ko} echec(s)`);
 process.exit(ko ? 1 : 0);
