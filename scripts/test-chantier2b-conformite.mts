@@ -395,7 +395,7 @@ await test("traductions : chaque cle calculee (points, statuts, documents, regis
 });
 
 await test("rendu des quatre ecrans en fr, en et de sans cle manquante (admin_listes signale a part)", async () => {
-  const { ecrans } = (await import("./captures-2b/ecrans-conformite.tsx")) as { ecrans: { nom: string; rendu: () => ReactElement }[] };
+  const { ecrans } = (await import("./captures-2b/ecrans-conformite" + ".tsx")) as { ecrans: { nom: string; rendu: () => ReactElement }[] };
   assert.deepEqual(ecrans.map((e) => e.nom), ["conformite-espace", "conformite-registre-formations", "conformite-reglages", "conformite-journal"]);
   const routeur = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} };
   const manquantes = new Set<string>();
@@ -403,8 +403,8 @@ await test("rendu des quatre ecrans en fr, en et de sans cle manquante (admin_li
   for (const l of ["fr", "en", "de"]) {
     for (const e of ecrans) {
       const html = renderToStaticMarkup(
-        createElement(AppRouterContext.Provider, { value: routeur },
-          createElement(NextIntlClientProvider, {
+        createElement(AppRouterContext.Provider, { value: routeur as never },
+          createElement(NextIntlClientProvider as unknown as (p: Record<string, unknown>) => ReactElement, {
             locale: l,
             messages: messages[l] as never,
             timeZone: "Europe/Luxembourg",
