@@ -19,6 +19,7 @@ import {
 import { resolveBadgeStyles } from "@/lib/badge-style";
 import { effectiveBadge } from "@/lib/listing/families";
 import { formatPrice } from "@/lib/format/numbers";
+import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 
 type BannerKey = "status_banner" | "banner_position" | "banner_color";
 
@@ -56,7 +57,7 @@ export function BannerFields({
 
   return (
     <div className="space-y-4 md:col-span-2" data-admin-banner>
-      {!available && <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">{t("banner_unavailable")}</p>}
+      {!available && <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900"><TexteEntier texte={t("banner_unavailable")} /></p>}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <label className="block">
           <span className={labelCls}>{t("f_banner")}</span>
@@ -171,8 +172,8 @@ export function PropertyCardPreview({
           )}
         </div>
         <div className="flex flex-col gap-2 p-4">
-          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">{card.place}</p>
-          <p className="break-words font-display text-lg font-bold leading-tight text-ink">{card.title}</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft"><NomPropre texte={card.place} /></p>
+          <p className="break-words font-display text-lg font-bold leading-tight text-ink"><TexteEntier texte={card.title} /></p>
           <p className="font-display text-xl font-black tracking-tight text-ink">{price}</p>
         </div>
       </div>

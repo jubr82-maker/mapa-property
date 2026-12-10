@@ -28,6 +28,7 @@ import {
 } from "@/lib/admin/security-config";
 import { formatDateTimeShort } from "@/lib/datetime";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } from "@/components/admin/auth-ui";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export type PasskeySummary = { id: string; name: string | null; createdAt: string; lastUsedAt: string | null };
 
@@ -193,7 +194,7 @@ export function PasskeyLoginButton({
       {error && (
         <div role="alert" className={authErrorCls}>
           <p>{error}</p>
-          <p className="mt-1">{t("passkey_use_password")}</p>
+          <p className="mt-1"><TexteEntier texte={t("passkey_use_password")} /></p>
         </div>
       )}
     </div>
@@ -267,7 +268,7 @@ export function PasskeysCard({ passkeys, available }: { passkeys: PasskeySummary
     <section className="max-w-xl rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
       <h2 className="font-display text-xl font-bold text-[#3D4F63]">{t("passkeys_section")}</h2>
       <div className="mt-4 space-y-4">
-        <p className="text-sm text-[#3D4F63]/80">{t("passkeys_intro")}</p>
+        <p className="text-sm text-[#3D4F63]/80"><TexteEntier texte={t("passkeys_intro")} /></p>
         {!available ? (
           <p className="text-sm text-[#3D4F63]/70">{t("passkey_unavailable")}</p>
         ) : (

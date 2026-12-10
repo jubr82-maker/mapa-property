@@ -9,6 +9,7 @@ import type { Cellule, Etat } from "@/lib/crm/affaires-calculs";
 import type { EtatDoc, FicheAffaire, PartieFiche } from "@/lib/crm/affaires";
 import { jour, prixAffaire, titreAffaire, type T } from "./commun";
 import { ClotureForm, ControleOuiNon, OuvrirDossierBouton, RelancerBouton, StatutSelect } from "./FicheActions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const CLASSE_ETAT: Record<Etat, string> = { fait: "k-ok", a_faire: "k-todo", sans_objet: "k-na" };
 const CLASSE_CELLULE: Record<Cellule, string> = { recue: "k-ok", manque: "k-todo", selon: "k-na", sans_objet: "k-na", non_concernee: "k-na" };
@@ -147,7 +148,7 @@ export function FicheView({ fiche: f }: { fiche: FicheAffaire }) {
                 <RelancerBouton pieceId={m.id} />
               </div>
             ))}
-            <p className="k-sub" style={{ marginTop: 10 }}>{t("fiche.manquantes.phrase")}</p>
+            <p className="k-sub" style={{ marginTop: 10 }}><TexteEntier texte={t("fiche.manquantes.phrase")} /></p>
           </section>
 
           <section className="k-section">

@@ -62,6 +62,7 @@ import {
   type ListingData,
   type ListingLang,
 } from "@/lib/listing/listing-data";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Valeurs enregistrees en base (inchangees, cf. allowlists de
 // app/admin/properties/actions.ts) ; libelles : cles admin_properties.
@@ -1180,7 +1181,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
       <AdvancedSection title={t("part_advanced")} hint={t("hint_part_advanced")}>
         <div className="md:col-span-2">
           <div className="rounded-md border border-[#3D4F63]/15 bg-white px-3 py-2" data-seo-preview>
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">{tl("seo_preview_title")}</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70"><TexteEntier texte={tl("seo_preview_title")} /></p>
             <ul className="mt-2 space-y-3">
               {seoPreview.map((p) => (
                 <li key={p.lang} className="text-sm">
@@ -1191,7 +1192,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
                   <p className="text-[11px] text-[#3D4F63]/60">{tl("seo_lengths", { title: p.title.length, desc: p.description.length })}</p>
                   {listing.available && (
                     <label className="mt-1 block">
-                      <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">{tl("seo_meta_field", { lang: p.lang.toUpperCase() })}</span>
+                      <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70"><TexteEntier texte={tl("seo_meta_field", { lang: p.lang.toUpperCase() })} /></span>
                       <textarea
                         rows={2}
                         maxLength={300}

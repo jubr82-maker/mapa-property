@@ -35,7 +35,7 @@ export function OffmarketListFilters() {
         placeholder={t("filters.search")}
         defaultValue={sp.get("q") ?? ""}
         onChange={(e) => setParam("q", e.target.value)}
-        className="min-w-[260px] flex-1 rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
+        className="min-w-0 flex-[1_1_16rem] rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
       />
       <select
         value={sp.get("status") ?? ""}

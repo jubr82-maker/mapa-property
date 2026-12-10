@@ -65,7 +65,7 @@ export function ComparableControl({
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="inline-flex overflow-hidden rounded border border-[#3D4F63]/30">
+      <div className="inline-flex rounded border border-[#3D4F63]/30 [&>*:first-child]:rounded-l [&>*:last-child]:rounded-r">
         <Seg label={t("comparable.auto")} active={current === null} onClick={() => setOverride(null)} disabled={pending} />
         <Seg label={t("comparable.yes")} active={current === true} onClick={() => setOverride(true)} disabled={pending} />
         <Seg label={t("comparable.no")} active={current === false} onClick={() => setOverride(false)} disabled={pending} />

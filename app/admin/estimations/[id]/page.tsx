@@ -12,6 +12,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { estimationInputEntries, formatInputNumber, type NumberFormatters } from "@/lib/estimation/display";
 import { formatDecimal, formatPrice, formatRateFraction } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 interface EstimationRow {
   id: string;
@@ -297,7 +298,7 @@ export default async function EstimationDetailPage({
             <Valeur type="pourcentage" valeur={r.internal_output.std_deviation_pct} />
           </p>
           <p className="mt-1 font-mono text-[10px] text-[#1A1F2A]/60">
-            {t("detail.spreadHint")}
+            <TexteEntier texte={t("detail.spreadHint")} />
           </p>
         </div>
         <div className="rounded-lg border border-[#3D4F63]/15 bg-white p-4">
@@ -333,7 +334,7 @@ export default async function EstimationDetailPage({
         <p className="font-mono text-[10px] uppercase tracking-widest text-[#3D4F63]/60">
           {t("detail.avisTitle")}
         </p>
-        <p className="mt-2 text-sm text-[#1A1F2A]/70">{t("detail.avisText")}</p>
+        <p className="mt-2 text-sm text-[#1A1F2A]/70"><TexteEntier texte={t("detail.avisText")} /></p>
         <ValueOpinionGenerator
           estimationId={r.id}
           defaultLang={(r.locale && KNOWN_LOCALES.includes(r.locale) ? r.locale : "fr") as "fr" | "en" | "de"}

@@ -31,6 +31,7 @@ import { Valeur } from "@/components/ui/Valeur";
 import { EmailJournalTable } from "@/components/admin/email/EmailJournalTable";
 import { insecable } from "@/lib/format/numbers";
 import { formatDecimal, formatWithUnit } from "@/lib/format/numbers";
+import { TexteEntier } from "@/components/ui/NomPropre";
 export const dynamic = "force-dynamic";
 // Sauvegarde a la demande (action de cette page) : jusqu'a 300 s, comme la
 // tache nocturne (formule Hobby, Fluid Compute).
@@ -99,13 +100,13 @@ export default async function SantePage() {
           <ClaudeAlerts alerts={claude} usdPerEur={usdPerEur} />
         ) : (
           <p className="text-sm text-ink-mid">
-            {tr("health_ok", {
+            <TexteEntier texte={tr("health_ok", {
               key: formatDateOnly(claudeDeadlines.apiKeyExpiresOn),
               credit: claudeDeadlines.credit ? formatDateOnly(claudeDeadlines.credit.expiresOn) : tr("credit_not_set"),
-            })}
+            })} />
           </p>
         )}
-        {!claudeDeadlines.remindersReady ? <p className="text-xs text-ink-soft">{tr("not_ready", { date: formatDateOnly(claudeDeadlines.apiKeyExpiresOn) })}</p> : null}
+        {!claudeDeadlines.remindersReady ? <p className="text-xs text-ink-soft"><TexteEntier texte={tr("not_ready", { date: formatDateOnly(claudeDeadlines.apiKeyExpiresOn) })} /></p> : null}
       </Section>
 
       <Section id="echeances" title={t("deadlines_title")}>
@@ -138,7 +139,7 @@ export default async function SantePage() {
             tone={ratesStale ? "critical" : ecb.isFallback ? "warning" : "ok"}
           />
         </div>
-        <p id="sauvegardes" className="text-xs text-ink-soft">{t("backup_note")}</p>
+        <p id="sauvegardes" className="text-xs text-ink-soft"><TexteEntier texte={t("backup_note")} /></p>
         <RunBackupButton />
       </Section>
 
@@ -146,13 +147,13 @@ export default async function SantePage() {
         <RunPerformanceButton />
         <Card title={t("perf_thresholds")}>
           <ul className="space-y-1 text-sm text-ink-mid">
-            <li>{t("threshold_lcp", { good: CWV_THRESHOLDS.lcpMs.good / 1000, poor: CWV_THRESHOLDS.lcpMs.poor / 1000 })}</li>
-            <li>{t("threshold_inp", { good: CWV_THRESHOLDS.inpMs.good, poor: CWV_THRESHOLDS.inpMs.poor })}</li>
-            <li>{t("threshold_cls", { good: CWV_THRESHOLDS.cls.good, poor: CWV_THRESHOLDS.cls.poor })}</li>
+            <li><TexteEntier texte={t("threshold_lcp", { good: CWV_THRESHOLDS.lcpMs.good / 1000, poor: CWV_THRESHOLDS.lcpMs.poor / 1000 })} /></li>
+            <li><TexteEntier texte={t("threshold_inp", { good: CWV_THRESHOLDS.inpMs.good, poor: CWV_THRESHOLDS.inpMs.poor })} /></li>
+            <li><TexteEntier texte={t("threshold_cls", { good: CWV_THRESHOLDS.cls.good, poor: CWV_THRESHOLDS.cls.poor })} /></li>
           </ul>
           <p className="mt-2 text-xs text-ink-soft">{t("threshold_note")}</p>
         </Card>
-        {!psiConfigured() ? <Empty>{t("psi_not_configured")}</Empty> : null}
+        {!psiConfigured() ? <Empty><TexteEntier texte={t("psi_not_configured")} /></Empty> : null}
         {!psi.available ? (
           <Empty>{t("psi_not_ready")}</Empty>
         ) : latest.length === 0 ? (
@@ -245,9 +246,9 @@ export default async function SantePage() {
       <Section id="emails" title={t("emails_title")} intro={t("emails_intro")}>
         <TestEmailButton />
         {!emails.available ? (
-          <Empty>{t("emails_not_ready")}</Empty>
+          <Empty><TexteEntier texte={t("emails_not_ready")} /></Empty>
         ) : emails.rows.length === 0 ? (
-          <Empty>{t("emails_empty")}</Empty>
+          <Empty><TexteEntier texte={t("emails_empty")} /></Empty>
         ) : (
           <EmailJournalTable rows={emails.rows} t={t} />
         )}
@@ -258,7 +259,7 @@ export default async function SantePage() {
 
 // Cause du LCP d'une mesure mobile (oct. 2026), repliable, en clair.
 function LcpCause({ d, t }: { d: LcpDiagnosis | null; t: (key: string, values?: Record<string, string | number>) => string }) {
-  if (!d) return <p className="text-xs text-ink-soft">{t("lcp_none")}</p>;
+  if (!d) return <p className="text-xs text-ink-soft"><TexteEntier texte={t("lcp_none")} /></p>;
   const total = LCP_PHASE_ORDER.reduce((n, k) => n + (d.phases[k] ?? 0), 0);
   const main = LCP_PHASE_ORDER.filter((k) => d.phases[k] !== undefined).sort((a, b) => (d.phases[b] ?? 0) - (d.phases[a] ?? 0))[0];
   const s = (msv: number) => formatDecimal(msv / 1000, ADMIN_LOCALE, { maxDecimals: 2 });

@@ -24,6 +24,7 @@ import {
 } from "@/app/admin/offmarket/actions";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { AdminTable } from "@/components/admin/AdminTable";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type Tab = "location" | "specs" | "content" | "identity";
 
@@ -560,7 +561,7 @@ export function OffmarketForm({
           <Section title={t("form.section_composition")}>
             <div className="md:col-span-2">
               <p className="text-sm text-[#3D4F63]/70">
-                {t("form.compositionIntro")}
+                <TexteEntier texte={t("form.compositionIntro")} />
               </p>
               <CompositionEditor
                 defaultCommerces={(row?.composition_commerces as CommerceRow[]) ?? []}
@@ -1234,7 +1235,7 @@ function PublishGuard({
           {t("guard.createTitle")}
         </p>
         <p className="mt-2 text-sm text-[#3D4F63]">
-          {t("guard.createText")}
+          <TexteEntier texte={t("guard.createText")} />
         </p>
       </div>
     );

@@ -18,6 +18,7 @@ import { TopList } from "@/components/admin/analytics/TopList";
 import { Card, Empty, PageHeader, Pill, Section, Stat, Table, Td, type Tone } from "@/components/admin/pilotage/ui";
 
 import { Valeur } from "@/components/ui/Valeur";
+import { TexteEntier } from "@/components/ui/NomPropre";
 export const dynamic = "force-dynamic";
 
 const STATE_TONE: Record<FollowUpState, Tone> = { handled: "ok", waiting: "neutral", late24: "warning", late48: "critical" };
@@ -101,7 +102,7 @@ export default async function ActivitePage() {
                 ))}
               </Table>
             )}
-            <p className="text-xs text-ink-soft">{t("followup_note")}</p>
+            <p className="text-xs text-ink-soft"><TexteEntier texte={t("followup_note")} /></p>
           </>
         )}
       </Section>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { acknowledgeOutageRequestsAction } from "@/app/admin/email-actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function AckOutageButton() {
   const t = useTranslations("admin_email_outage");
@@ -29,7 +30,7 @@ export function AckOutageButton() {
       >
         {pending ? t("ack_running") : t("ack")}
       </button>
-      {failed ? <p role="status" className="text-sm font-semibold text-red-700">{t("ack_failed")}</p> : null}
+      {failed ? <p role="status" className="text-sm font-semibold text-red-700"><TexteEntier texte={t("ack_failed")} /></p> : null}
     </div>
   );
 }

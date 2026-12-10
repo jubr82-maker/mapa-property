@@ -11,6 +11,7 @@ import { nomAdmin } from "@/lib/admin/nom-admin";
 import type { DecisionAlerte } from "@/lib/conformite/listes";
 import { enregistrerAlerteAction, preparerResumeGoamlAction } from "../actions";
 import { dateCourte, DECISIONS_PRISES, URL_GOAML, type ErreurAlerte, type FicheAlerte } from "./regles";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
   const t = useTranslations("admin_alertes");
@@ -175,7 +176,7 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
           </span>
         </div>
         <div className="k-r k-rkv">
-          <span>{t("l_crf")}</span>
+          <span><TexteEntier texte={t("l_crf")} /></span>
           <span className="k-al-duo">
             <textarea className="k-ta" rows={3} value={instructions} maxLength={5000} placeholder={t("ph_instructions")} aria-label={t("ph_instructions")} onChange={(e) => changer(setInstructions)(e.target.value)} />
             <textarea className="k-ta" rows={3} value={suite} maxLength={5000} placeholder={t("ph_suite")} aria-label={t("ph_suite")} onChange={(e) => changer(setSuite)(e.target.value)} />

@@ -13,6 +13,7 @@ import {
 } from "@/components/admin/WorkflowBadge";
 import { ExcelExportButton } from "@/components/admin/ExcelExportButton";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -143,7 +144,7 @@ export default async function AdminOffmarketRequestsPage({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
-            {t("list.eyebrow")}
+            <TexteEntier texte={t("list.eyebrow")} />
           </p>
           <h1 className="mt-2 font-display text-4xl font-bold text-[#3D4F63]">
             {t("requests.title")}
@@ -249,7 +250,7 @@ export default async function AdminOffmarketRequestsPage({
                           : "bg-[#e0af6e]/15 text-[#e0af6e]"
                       }`}
                     >
-                      {t("requests.followUp", { date: formatDateOnly(r.next_follow_up) })}
+                      <TexteEntier texte={t("requests.followUp", { date: formatDateOnly(r.next_follow_up) })} />
                     </span>
                   )}
                   <Link

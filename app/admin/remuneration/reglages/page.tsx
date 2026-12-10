@@ -10,6 +10,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { DEFAULT_AGENT, SALE_AGENT_KEYS, loadEmployerSettings, loadSalesAgents } from "@/lib/admin/remuneration-reglages";
 import { SettingsForm } from "./SettingsForm";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,7 @@ export default async function RemunerationSettingsPage() {
         <AdminNotice kind="remuneration" />
       ) : (
         <>
-          {(agentsSource === "defaults" || employerSource === "defaults") && <p className="text-xs text-[#3D4F63]/70">{t("settings.defaults")}</p>}
+          {(agentsSource === "defaults" || employerSource === "defaults") && <p className="text-xs text-[#3D4F63]/70"><TexteEntier texte={t("settings.defaults")} /></p>}
           <SettingsForm agents={agents} employer={employer} />
         </>
       )}

@@ -28,6 +28,7 @@ import { join } from "node:path";
 import { formatValeur } from "../components/ui/Valeur";
 import { decouperNomPropre } from "../components/ui/NomPropre";
 import { formatPercent, formatPrice, formatSurface, insecable } from "../lib/format/numbers";
+import { fautesInsecables } from "./insecables-regles.mjs";
 
 const root = join(import.meta.dirname, "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
@@ -413,6 +414,193 @@ export function tableauxSansFiches(src: string): string[] {
       j.origineEnvoi("production") === "production" && j.origineEnvoi("preview") === "preview" && j.origineEnvoi("local") === "local" && j.origineEnvoi("development") === "local" && j.origineEnvoi(null) === "unknown" &&
       fr.email_origin_production === "En ligne" && fr.email_origin_preview === "Préversion" && fr.email_origin_local === "Mon Mac (local)" &&
       j.cleMotifEmail("smtp_550")?.cle === "email_reason_smtp_code" && j.cleMotifEmail("XYZ")?.cle === "email_reason_other" && j.cleTypeEmail("inconnu") === "email_other");
+}
+
+// ---------------------------------------------------------------------------
+// Lancement (10 dec. 2026) : controle etendu a TOUT l'admin (app/admin et
+// components/admin). Les coupures (truncate, text-ellipsis, line-clamp) y
+// sont deja cherchees par le point 1 (tous les fichiers d'app et de
+// components). En plus :
+//  a. nombres et unites : espaces insecables dans les chaines et le texte
+//     JSX (memes regles que les traductions) ;
+//  b. mots composes : texte JSX ecrit en dur, champ de la base (commune,
+//     ville, adresse, lieu) et traduction a trait d'union affiches hors de
+//     NomPropre ou TexteEntier ;
+//  c. largeur fixe en px (w-[..px], min-w-[..px], style width/minWidth)
+//     sur un champ de saisie ou un element qui contient du texte (un
+//     max-w-[..px] n'est pas vise : une largeur maximale ne fait jamais
+//     sortir un texte, il passe a la ligne dedans) ;
+//  d. overflow hidden ou clip sur un element qui contient du texte ;
+//  e. white-space: nowrap sur un texte long (plus de 25 caracteres dans une
+//     langue au moins).
+// Exceptions : EXCEPTIONS_ADMIN, chacune avec sa raison.
+// ---------------------------------------------------------------------------
+const MESSAGES = ["fr", "en", "de"].map((l) => JSON.parse(read(`messages/${l}.json`)) as Record<string, unknown>);
+const valeurMessage = (cle: string): string[] =>
+  MESSAGES.map((o) => cle.split(".").reduce<unknown>((a, k) => (a && typeof a === "object" ? (a as Record<string, unknown>)[k] : undefined), o)).filter((v): v is string => typeof v === "string");
+/** Fin de la balise ouvrante qui commence a debut (« <tag ... > »). */
+function finOuverture(src: string, debut: number): { fin: number; autoFermee: boolean } {
+  let prof = 0;
+  let q = "";
+  for (let i = debut + 1; i < src.length; i++) {
+    const c = src[i];
+    if (q) {
+      if (c === q && src[i - 1] !== "\\") q = "";
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") q = c;
+    else if (c === "{") prof++;
+    else if (c === "}") prof--;
+    else if (c === ">" && prof === 0) return { fin: i, autoFermee: src[i - 1] === "/" };
+  }
+  return { fin: src.length, autoFermee: true };
+}
+/** Element JSX qui contient l'index i : balise, ouverture, contenu jusqu'a sa fermeture. */
+export function elementAutour(src: string, i: number): { balise: string; ouverture: string; contenu: string } | null {
+  let debut = i;
+  for (;;) {
+    debut = src.lastIndexOf("<", debut - 1);
+    if (debut < 0) return null;
+    const m = /^<([A-Za-z][\w.]*)/.exec(src.slice(debut, debut + 60));
+    if (!m) continue;
+    const { fin, autoFermee } = finOuverture(src, debut);
+    if (fin < i) continue;
+    const balise = m[1];
+    const ouverture = src.slice(debut, fin + 1);
+    if (autoFermee) return { balise, ouverture, contenu: "" };
+    let prof = 1;
+    const re = new RegExp(`<(/?)${balise.replace(".", "\\.")}(?![\\w.])`, "g");
+    re.lastIndex = fin + 1;
+    for (let m2 = re.exec(src); m2; m2 = re.exec(src)) {
+      if (m2[1]) prof--;
+      else if (!finOuverture(src, m2.index).autoFermee) prof++;
+      if (prof === 0) return { balise, ouverture, contenu: src.slice(fin + 1, m2.index) };
+    }
+    return { balise, ouverture, contenu: src.slice(fin + 1) };
+  }
+}
+/** Le contenu affiche-t-il du texte ? (traduction, texte en dur, valeur).
+ *  Les attributs (alt={t(..)}, src={x}), les gabarits (`${x}`) et le texte
+ *  reserve aux lecteurs d'ecran (sr-only) ne comptent pas. */
+const sansSrOnly = (c: string) => c.replace(/<(\w+)\b[^>]*className="sr-only"[^>]*>[\s\S]*?<\/\1>/g, "");
+/** Retire la valeur des attributs (={...} equilibre) : alt={t(..)}, style={{..}}. */
+function sansAttributs(c: string): string {
+  let out = "";
+  for (let i = 0; i < c.length; i++) {
+    if (c[i] === "=" && c[i + 1] === "{") {
+      let prof = 0;
+      let j = i + 1;
+      for (; j < c.length; j++) {
+        if (c[j] === "{") prof++;
+        else if (c[j] === "}" && --prof === 0) break;
+      }
+      out += '=""';
+      i = j;
+    } else out += c[i];
+  }
+  return out;
+}
+export function contientTexte(contenu: string): boolean {
+  const c = sansAttributs(sansSrOnly(contenu));
+  return (
+    /(?<!=\s*)\{\s*\w+\(\s*["']/.test(c) ||
+    /(?:[?:]|&&|\|\|)\s*\(?\s*\w+\(\s*["']/.test(c) ||
+    /<(TexteEntier|NomPropre|Valeur)\b/.test(c) ||
+    /(?<![=$]\s*)\{\s*[\w.?[\]]+\s*\}/.test(c) ||
+    /(?:^|>)[^<>{}]*\p{L}{2,}[^<>{}]*</u.test(c)
+  );
+}
+/** Traductions affichees dans un contenu (hors attributs et sr-only) : cles completes. */
+function clesAppelees(contenu: string, vars: Map<string, string>): string[] {
+  return [...sansAttributs(sansSrOnly(contenu)).matchAll(/(?<!=\s*\{\s*)\b(\w+)\(\s*["']([\w.]+)["']/g)].flatMap((m) => (vars.has(m[1]) ? [`${vars.get(m[1])}.${m[2]}`] : []));
+}
+function variablesTraduction(src: string): Map<string, string> {
+  const vars = new Map<string, string>();
+  for (const m of src.matchAll(/const (\w+) = (?:useTranslations|await getTranslations)\(\s*(?:\{[^}]*namespace:\s*)?["']([\w.]+)["']/g)) vars.set(m[1], m[2]);
+  return vars;
+}
+export function fautesAdmin(src: string): Record<"unites" | "composes" | "largeurs" | "overflow" | "nowrap", string[]> {
+  const s = sansCommentaires(src);
+  const vars = variablesTraduction(s);
+  const r = { unites: [] as string[], composes: [] as string[], largeurs: [] as string[], overflow: [] as string[], nowrap: [] as string[] };
+  const ligne = (i: number) => `ligne ${ligneDe(s, i)}`;
+  // a. nombres et unites (chaines et texte JSX)
+  for (const m of s.matchAll(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g)) for (const f of fautesInsecables(m[0])) r.unites.push(`${f} (${ligne(m.index ?? 0)})`);
+  for (const m of s.matchAll(/>([^<>]+)</g)) {
+    if (/=>|;/.test(m[1])) continue;
+    for (const f of fautesInsecables(m[1])) r.unites.push(`${f} (${ligne(m.index ?? 0)})`);
+  }
+  // b. mots composes
+  for (const m of s.matchAll(/>([^<>{}]+)</g)) {
+    const t = m[1];
+    if (/=>|&&|\|\||;|\?|\(/.test(t)) continue;
+    if (/\p{L}-\p{L}/u.test(t)) r.composes.push(`texte en dur « ${t.trim().slice(0, 40)} » (${ligne(m.index ?? 0)})`);
+  }
+  for (const m of s.matchAll(/>\s*\{([\w.?[\]]*\b(?:commune|communes|city|ville|city_label|locality|localite|quartier|address|adresse|street|rue|lieu|place)\b[\w.?[\]]*)\}/g)) r.composes.push(`{${m[1]}} hors NomPropre (${ligne(m.index ?? 0)})`);
+  for (const m of s.matchAll(/\{(\w+)\(\s*["']([\w.]+)["'][^()]*(?:\([^()]*\)[^()]*)*\)\}/g)) {
+    const avant = s.slice(0, m.index).trimEnd();
+    if (avant.endsWith("=") || avant.endsWith("$") || /<(option|title|textarea)\b[^>]*>$/.test(avant) || !vars.has(m[1])) continue;
+    if (valeurMessage(`${vars.get(m[1])}.${m[2]}`).some((v) => /\p{L}-\p{L}/u.test(v))) r.composes.push(`${m[1]}("${m[2]}") a mot compose hors TexteEntier (${ligne(m.index ?? 0)})`);
+  }
+  // c. largeurs fixes en px
+  for (const m of s.matchAll(/(?<![\w-])(?:min-)?w-\[\d+(?:\.\d+)?px\]|\b(?:width|minWidth):\s*["']?[1-9]\d*(?:px)?["']?/g)) {
+    const el = elementAutour(s, m.index ?? 0);
+    if (el && (/^(input|textarea|select)$/.test(el.balise) || contientTexte(el.contenu))) r.largeurs.push(`${m[0]} sur <${el.balise}> (${ligne(m.index ?? 0)})`);
+  }
+  // d. overflow hidden ou clip sur du texte
+  for (const m of s.matchAll(/(?<![\w-])(?:overflow-hidden|overflow-x-hidden|overflow-y-hidden|overflow-clip|overflow-x-clip|text-clip)(?![\w-])|\boverflow[XY]?:\s*["'](?:hidden|clip)["']/g)) {
+    const el = elementAutour(s, m.index ?? 0);
+    if (el && contientTexte(el.contenu)) r.overflow.push(`${m[0]} sur <${el.balise}> avec texte (${ligne(m.index ?? 0)})`);
+  }
+  // e. nowrap sur un texte long
+  for (const m of s.matchAll(/(?<![\w-])whitespace-nowrap(?![\w-])|\bwhiteSpace:\s*["']nowrap["']/g)) {
+    const el = elementAutour(s, m.index ?? 0);
+    if (!el) continue;
+    const textes = [...el.contenu.replace(/\{[^{}]*\}/g, "").matchAll(/(?:^|>)([^<>]+)(?:<|$)/g)].map((x) => x[1].trim());
+    const longs = [...textes, ...clesAppelees(el.contenu, vars).flatMap(valeurMessage)].filter((x) => x.length > 25);
+    if (longs.length) r.nowrap.push(`nowrap sur « ${longs[0].slice(0, 40)} » (${ligne(m.index ?? 0)})`);
+  }
+  return r;
+}
+{
+  // Exceptions motivees : « fichier|extrait » -> raison.
+  const EXCEPTIONS_ADMIN: Record<string, string> = {
+    "components/admin/BeforeAfter.tsx|overflow-hidden": "comparateur avant/apres : les deux etiquettes courtes en position absolue (« Avant », « Apres ») restent dans la photo ; le cadre coupe les deux images aux coins arrondis.",
+    "app/admin/affaires/_components/FicheView.tsx|minWidth:": "matrice des pieces par partie, dans un cadre qui defile en largeur (k-scroll) : la largeur minimale suit le nombre de parties pour que chaque colonne garde ses libelles entiers ; le cadre defile, la page jamais.",
+    "components/admin/BannerFields.tsx|overflow-hidden": "apercu de la carte publique : photo, ruban d'etat (lui-meme coupe par son propre cadre) et pastille en position absolue, comme sur le site ; le texte « pas de photo » est centre et court.",
+  };
+  const admin = fichiers.filter((f) => (f.startsWith("app/admin/") || f.startsWith("components/admin/")) && f.endsWith(".tsx"));
+  const parType: Record<string, string[]> = { unites: [], composes: [], largeurs: [], overflow: [], nowrap: [] };
+  const exUtilisees = new Set<string>();
+  for (const f of admin) {
+    const r = fautesAdmin(read(f));
+    for (const [k, v] of Object.entries(r))
+      for (const x of v) {
+        const cle = `${f}|${x.split(" ")[0]}`;
+        if (EXCEPTIONS_ADMIN[cle]) exUtilisees.add(cle);
+        else parType[k].push(`${f} : ${x}`);
+      }
+  }
+  const exInutiles = Object.keys(EXCEPTIONS_ADMIN).filter((k) => !exUtilisees.has(k));
+  check("admin : chaque exception sert encore (sinon la retirer)", exInutiles.length === 0, exInutiles.join(", "));
+  check(`admin (${admin.length} fichiers) : nombres et unites avec espaces insecables`, parType.unites.length === 0, parType.unites.slice(0, 20).join("\n        "));
+  check("admin : noms de communes et mots composes dans NomPropre ou TexteEntier", parType.composes.length === 0, `${parType.composes.length}\n        ${parType.composes.slice(0, 25).join("\n        ")}`);
+  check("admin : aucune largeur fixe en px sur un champ ou un texte", parType.largeurs.length === 0, parType.largeurs.join("\n        "));
+  check("admin : aucun overflow hidden ou clip sur du texte", parType.overflow.length === 0, parType.overflow.join("\n        "));
+  check("admin : aucun nowrap sur un texte long", parType.nowrap.length === 0, parType.nowrap.join("\n        "));
+  const exInconnues = Object.entries(EXCEPTIONS_ADMIN).filter(([k, v]) => v.length < 40 || !admin.includes(k.split("|")[0]));
+  check("admin : exceptions motivees et visant un fichier qui existe", exInconnues.length === 0, exInconnues.map(([k]) => k).join(", "));
+  // Le controle lui-meme.
+  const exemple = fautesAdmin(`const t = useTranslations("admin_security");
+<p className="truncate overflow-hidden">{t("email")}</p>
+<span className="whitespace-nowrap">Un texte beaucoup trop long pour une ligne</span>
+<input className="min-w-[260px]" />
+<td>{r.commune}</td>
+<p>Mondorf-les-Bains</p>
+<p>{n} jours</p>
+<div className="overflow-hidden rounded"><img src="a" /></div>`);
+  check("controle de l'admin : detecte chaque cas, ignore une image coupee aux coins",
+    exemple.overflow.length === 1 && exemple.nowrap.length === 1 && exemple.largeurs.length === 1 && exemple.unites.length === 1 && exemple.composes.length === 3);
 }
 
 console.log(`\n${ok} reussi(s), ${ko} echec(s)`);

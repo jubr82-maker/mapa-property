@@ -5,6 +5,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { StandardEndingForm } from "@/components/admin/StandardEndingForm";
 import type { StandardEnding } from "@/lib/blog/standard-ending";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export default async function StandardEndingPage() {
         {t("back")}
       </Link>
       <header>
-        <h1 className="font-display text-3xl font-bold text-[#3D4F63]">{t("ending_title")}</h1>
+        <h1 className="font-display text-3xl font-bold text-[#3D4F63]"><TexteEntier texte={t("ending_title")} /></h1>
         <p className="mt-2 max-w-2xl text-sm text-[#3D4F63]/80">{t("ending_intro")}</p>
       </header>
       {error ? (

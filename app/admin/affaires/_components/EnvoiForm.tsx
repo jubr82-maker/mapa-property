@@ -86,12 +86,12 @@ export function EnvoiForm(p: EnvoiFormProps) {
             </label>
           ))}
           <div className="k-band k-band-gris" style={{ marginTop: 14, padding: "14px 18px", borderRadius: 14, fontSize: 14, display: "block" }}>
-            <strong>{t("envoi.pourquoi_titre")}</strong> {t("envoi.pourquoi_texte")}
+            <strong>{t("envoi.pourquoi_titre")}</strong> <TexteEntier texte={t("envoi.pourquoi_texte")} />
           </div>
         </section>
 
         <section className="k-section">
-          <h2 className="k-h2">{t("envoi.langue")}</h2>
+          <h2 className="k-h2"><TexteEntier texte={t("envoi.langue")} /></h2>
           <p className="k-sub">{t("envoi.langue_aide")}</p>
           <div className="k-wrap">
             {p.langues.map((l) => (
@@ -136,14 +136,14 @@ export function EnvoiForm(p: EnvoiFormProps) {
             <button type="button" className="k-chip k-chip-on" style={{ minHeight: 32 }} onClick={copier} disabled={!p.emailClient}>
               {t(copie ? "envoi.adresse_copiee" : "envoi.copier_adresse")}
             </button>
-            {!p.emailClient ? <span>{t("envoi.sans_adresse")}</span> : null}
+            {!p.emailClient ? <span><TexteEntier texte={t("envoi.sans_adresse")} /></span> : null}
           </div>
           <p className="k-sub" style={{ margin: 0 }}>{t("envoi.journal")}</p>
         </section>
       </div>
 
       <aside className="k-side" style={{ flex: "1 1 480px", gap: 12 }}>
-        <p className="k-lbl">{t("envoi.apercu")}</p>
+        <p className="k-lbl"><TexteEntier texte={t("envoi.apercu")} /></p>
         <article className="k-mail">
           <div>
             <div className="k-mh">

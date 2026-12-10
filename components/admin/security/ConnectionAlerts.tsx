@@ -7,6 +7,7 @@ import { countryName } from "@/lib/admin/device";
 import type { ConnectionRow } from "@/lib/admin/connections";
 import { GoLink } from "@/components/admin/pilotage/ui";
 import { AckConnectionButton } from "@/components/admin/security/AckConnectionButton";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export async function ConnectionAlerts({ alerts }: { alerts: ConnectionRow[] }) {
   if (alerts.length === 0) return null;
@@ -31,7 +32,7 @@ export async function ConnectionAlerts({ alerts }: { alerts: ConnectionRow[] }) 
       </ul>
       <p className="mt-2 break-words text-sm text-ink">{t("banner_todo")}</p>
       <p className="mt-2 flex flex-wrap gap-4">
-        <GoLink href="/admin/connexions">{t("open_connections")}</GoLink>
+        <GoLink href="/admin/connexions"><TexteEntier texte={t("open_connections")} /></GoLink>
         <GoLink href="/admin/securite">{t("open_security")}</GoLink>
       </p>
     </div>

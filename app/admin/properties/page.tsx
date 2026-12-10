@@ -9,6 +9,7 @@ import { AdminNotice } from "@/components/admin/AdminNotice";
 import { isPropertyToComplete, propertyGaps } from "@/lib/admin/property-gaps";
 import { isPropertyType, PROPERTY_TYPE_GROUP_KEYS } from "@/lib/taxonomy/property-types";
 import { getTypeGroup, matchesTypeQuery } from "@/lib/property-types";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -119,7 +120,7 @@ export default async function AdminPropertiesPage({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
-            {tArchive("console_kicker")}
+            <TexteEntier texte={tArchive("console_kicker")} />
           </p>
           <h1 className="mt-2 font-display text-4xl font-bold text-[#3D4F63]">
             {tArchive("list_title")}

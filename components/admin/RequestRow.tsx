@@ -20,6 +20,7 @@ import {
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
 
 import { Valeur } from "@/components/ui/Valeur";
+import { TexteEntier } from "@/components/ui/NomPropre";
 type Request = {
   id: string;
   property_id: string;
@@ -186,10 +187,10 @@ export function RequestRow({ request }: { request: Request }) {
 
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
-              {t("requestRow.dossierSection")}
+              <TexteEntier texte={t("requestRow.dossierSection")} />
             </p>
             <p className="mt-0.5 text-xs text-[#3D4F63]/60">
-              {t("requestRow.dossierHint")}
+              <TexteEntier texte={t("requestRow.dossierHint")} />
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {REQUEST_STATUSES.map((s) => (

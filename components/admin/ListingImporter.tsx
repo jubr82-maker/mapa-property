@@ -32,6 +32,7 @@ import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/images/limits";
 import { extractPasted, lightenHtml, MAX_IMPORT_PHOTOS } from "@/lib/import-listing/extract";
 import { isImageName, readZipImages, sortByName, ZipError } from "@/lib/import-listing/zip";
 import { importSummaryKey, mimeOfName, type StoredImportSummary } from "@/lib/import-listing/summary";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type LocalPhoto = { name: string; file: File };
 type Task = { label: string; remote?: { url: string; token: string }; file?: File };
@@ -327,7 +328,7 @@ export function ListingImporter() {
         onDrop={onDrop}
         className={`mt-6 rounded-xl border-2 border-dashed px-5 py-7 text-center transition-colors ${dragOver ? "border-gold bg-bg" : "border-ink/15"}`}
       >
-        <p className="text-base text-ink">{t("import_drop_title")}</p>
+        <p className="text-base text-ink"><TexteEntier texte={t("import_drop_title")} /></p>
         <p className="mx-auto mt-1 max-w-xl text-xs text-ink-soft">{t("import_drop_hint", { max: MAX_IMPORT_PHOTOS })}</p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <button type="button" disabled={busy} onClick={() => folderInput.current?.click()} className={`${btnGhost} max-md:hidden`}>

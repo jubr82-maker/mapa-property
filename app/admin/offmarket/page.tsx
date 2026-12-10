@@ -14,7 +14,7 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { formatPrice } from "@/lib/format/numbers";
 import { OffmarketListFilters } from "@/components/admin/OffmarketListFilters";
 import { AdminTable } from "@/components/admin/AdminTable";
-import { NomPropre } from "@/components/ui/NomPropre";
+import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 
 export default async function AdminOffmarketListPage({
   searchParams,
@@ -49,7 +49,7 @@ export default async function AdminOffmarketListPage({
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
-            {t("list.eyebrow")}
+            <TexteEntier texte={t("list.eyebrow")} />
           </p>
           <h1 className="mt-2 font-display text-4xl font-bold text-[#3D4F63]">
             {t("list.title")}
@@ -62,7 +62,7 @@ export default async function AdminOffmarketListPage({
           href="/admin/offmarket/new"
           className="inline-flex items-center gap-2 rounded-full bg-[#e0af6e] px-5 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-white shadow-md shadow-[#e0af6e]/30 transition-colors hover:bg-[#9d6e44]"
         >
-          + {t("list.new")}
+          + <TexteEntier texte={t("list.new")} />
         </Link>
       </header>
 

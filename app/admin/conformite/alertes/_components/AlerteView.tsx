@@ -6,6 +6,7 @@ import { EnteteAlertes } from "./Entete";
 import { FicheAlerteForm } from "./FicheAlerteForm";
 import { RegistreTableau } from "./RegistreTableau";
 import { dateCourte, EMAIL_SANCTIONS, LIENS_OFFICIELS, type FicheAlerte, type LigneRegistre, type Responsables } from "./regles";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export type AlerteViewProps = { fiche: FicheAlerte; registre: LigneRegistre[]; registreErreur?: boolean; responsables: Responsables };
 
@@ -25,7 +26,7 @@ export function AlerteView({ fiche, registre, registreErreur = false, responsabl
               <li>{t("sanctions_2")}</li>
               <li>{t("sanctions_3", { email: EMAIL_SANCTIONS })}</li>
               <li>{t("sanctions_4")}</li>
-              <li>{t("sanctions_5")}</li>
+              <li><TexteEntier texte={t("sanctions_5")} /></li>
             </ol>
           </section>
 

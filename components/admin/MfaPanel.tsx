@@ -13,6 +13,7 @@ import {
   type FactorSummary,
 } from "@/app/admin/auth-actions";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } from "@/components/admin/auth-ui";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 function CodeInput({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
   return (
@@ -57,7 +58,7 @@ export function MfaVerify({ factors, onSuccess }: { factors: FactorSummary[]; on
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <p className="text-sm text-[#3D4F63]/80">{t("mfa_hint")}</p>
+      <p className="text-sm text-[#3D4F63]/80"><TexteEntier texte={t("mfa_hint")} /></p>
       {verified.length > 1 && (
         <div>
           <label htmlFor="mfa-factor" className={authLabelCls}>{t("mfa_factor_label")}</label>
@@ -136,7 +137,7 @@ export function MfaEnroll({ defaultName, onSuccess }: { defaultName: string; onS
 
   return (
     <form onSubmit={confirm} className="space-y-4">
-      <p className="text-sm text-[#3D4F63]/80">{t("scan_qr")}</p>
+      <p className="text-sm text-[#3D4F63]/80"><TexteEntier texte={t("scan_qr")} /></p>
       {/* eslint-disable-next-line @next/next/no-img-element -- data URL SVG fournie par Supabase */}
       <img src={enrolment.qrCode} alt="" width={180} height={180} className="mx-auto rounded-md border border-[#3D4F63]/20 bg-white p-2" />
       <div>

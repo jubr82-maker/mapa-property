@@ -22,6 +22,7 @@ import {
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -185,7 +186,7 @@ export default async function AdminLeadsPage({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
-            {tw("console_eyebrow")}
+            <TexteEntier texte={tw("console_eyebrow")} />
           </p>
           <h1 className="mt-2 font-display text-4xl font-bold text-[#3D4F63]">
             {t("title")}
@@ -320,7 +321,7 @@ export default async function AdminLeadsPage({
                   </span>
                   {l.next_follow_up && (
                     <span className="rounded-full bg-[#e0af6e]/15 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.15em] text-[#e0af6e]">
-                      {tw("followup_badge", { date: formatDateOnly(l.next_follow_up) })}
+                      <TexteEntier texte={tw("followup_badge", { date: formatDateOnly(l.next_follow_up) })} />
                     </span>
                   )}
                   <Link

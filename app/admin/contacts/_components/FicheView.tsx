@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { dateCourte, montant, versSaisieLocale } from "@/lib/crm/contacts-outils";
 import { ActionFaite, DefaireFusion, FormAction, FormEchange, Proposer } from "./FicheActions";
 import { lib, morceauxRecherche, nomAffiche, quand, type Recherche } from "./format";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export type FicheProps = {
   contact: Recherche & {
@@ -92,7 +93,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
                 <p className="kc-champ-valeur">{c.telephone ? <a href={`tel:${tel}`}>{c.telephone}</a> : t("non_renseigne")}</p>
               </div>
               <div>
-                <p className="k-lbl" style={{ marginBottom: 6 }}>{t("champ_email")}</p>
+                <p className="k-lbl" style={{ marginBottom: 6 }}><TexteEntier texte={t("champ_email")} /></p>
                 <p className="kc-champ-valeur">{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : t("non_renseigne")}</p>
               </div>
               <div>
@@ -176,7 +177,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
           {doublons.length ? (
             <section className="k-card k-card-jaune">
               <p className="k-lbl"><span className="k-pulse" aria-hidden="true" />{t("doublon_possible")}</p>
-              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.45, fontWeight: 600 }}>{t("doublon_texte", { n: doublons.length, motifs: motifs.join(", ") })}</p>
+              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.45, fontWeight: 600 }}><TexteEntier texte={t("doublon_texte", { n: doublons.length, motifs: motifs.join(", ") })} /></p>
               <Link href={`/admin/contacts/doublons?a=${c.reference}&b=${doublons[0].reference}`} className="kc-lien-noir">{t("comparer_fusionner")}</Link>
             </section>
           ) : null}
@@ -186,7 +187,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
             <div className="k-kv"><span>{t("kyc_identite")}</span><strong className={CLASSE_KYC[conformite.kyc]}>{t(`kyc.${conformite.kyc}`)}</strong></div>
             <div className="k-kv"><span>{t("piece_identite")}</span><span>{conformite.piece_fichiers ? t("piece_chiffree", { n: conformite.piece_fichiers }) : t("piece_absente")}</span></div>
             <div className="k-kv">
-              <span>{t("consentement_emails")}</span>
+              <span><TexteEntier texte={t("consentement_emails")} /></span>
               <span>
                 {c.consentement_offres === true
                   ? c.consentement_le ? t("consentement_oui_depuis", { date: dateCourte(c.consentement_le) }) : t("oui")
@@ -204,7 +205,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
             <div className="k-kv"><span>{t("champ_charge_par")}</span><span>{c.charge_par ?? t("non_renseigne")}</span></div>
             {fusions.map((f) => (
               <div key={f.id} className="k-stack" style={{ gap: 8, paddingTop: 8, borderTop: "1px solid var(--k-filet)" }}>
-                <p className="k-note">{t("fusion_annulable", { ref: f.absorbe_reference ?? "", date: dateCourte(f.annulable_jusqu) })}</p>
+                <p className="k-note"><TexteEntier texte={t("fusion_annulable", { ref: f.absorbe_reference ?? "", date: dateCourte(f.annulable_jusqu) })} /></p>
                 <DefaireFusion fusionId={f.id} />
               </div>
             ))}

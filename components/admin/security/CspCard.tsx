@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateTimeShort } from "@/lib/datetime";
 import { cspStrictEnabled } from "@/lib/security/csp";
 import { CSP_WATCH_DAYS, loadCspGaps } from "@/lib/security/csp-reports";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export async function CspCard() {
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_security" });
@@ -12,10 +13,10 @@ export async function CspCard() {
   return (
     <section className="max-w-xl rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
       <h2 className="font-display text-xl font-bold text-[#3D4F63]">{t("csp_title")}</h2>
-      <p className="mt-2 break-words text-sm text-[#3D4F63]">{t("csp_intro")}</p>
+      <p className="mt-2 break-words text-sm text-[#3D4F63]"><TexteEntier texte={t("csp_intro")} /></p>
       <p className="mt-3 break-words rounded-md border-l-4 border-[#E0AF6E] bg-[#E0AF6E]/15 px-3 py-2 text-sm font-semibold text-[#3D4F63]">{t(strict ? "csp_mode_strict" : "csp_mode_report")}</p>
       {!available ? (
-        <p className="mt-3 break-words text-sm text-[#3D4F63]">{t("csp_not_ready")}</p>
+        <p className="mt-3 break-words text-sm text-[#3D4F63]"><TexteEntier texte={t("csp_not_ready")} /></p>
       ) : gaps.length === 0 ? (
         <p className="mt-3 break-words text-sm text-[#3D4F63]">{t("csp_none", { days: CSP_WATCH_DAYS })}</p>
       ) : (

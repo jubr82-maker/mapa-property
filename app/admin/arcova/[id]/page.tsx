@@ -19,6 +19,7 @@ import {
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -113,7 +114,7 @@ export default async function AdminArcovaDetailPage({
           className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70 hover:text-[#e0af6e]"
         >
           <ArrowLeft className="size-3" />
-          {t("back")}
+          <TexteEntier texte={t("back")} />
         </Link>
       </div>
 

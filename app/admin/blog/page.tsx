@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { SimpleTable } from "@/components/admin/SimpleTable";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -76,7 +77,7 @@ export default async function AdminBlogPage() {
             {t("eyebrow")}
           </p>
           <h1 className="mt-2 font-display text-4xl font-bold text-[#3D4F63]">
-            {t("title")}
+            <TexteEntier texte={t("title")} />
           </h1>
           <p className="mt-1 text-sm text-[#3D4F63]/70">
             {t("count", { count: rows.length })}
@@ -87,7 +88,7 @@ export default async function AdminBlogPage() {
             href="/admin/blog/fin-standard"
             className="rounded-full border border-[#3D4F63]/30 px-5 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] hover:bg-[#3D4F63]/5"
           >
-            {t("ending_link")}
+            <TexteEntier texte={t("ending_link")} />
           </Link>
           <Link
             href="/admin/blog/new"

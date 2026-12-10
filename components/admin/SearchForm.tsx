@@ -32,6 +32,7 @@ import {
   type SearchVocab,
 } from "@/lib/searches/search";
 import { deleteSearch, saveSearch, setSearchStatus, type SearchFormPayload } from "@/app/admin/recherches/actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const inputCls =
   "block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 text-sm text-[#1A1F2A] focus:border-[#e0af6e] focus:outline-none";
@@ -424,7 +425,7 @@ export function SearchForm({ initial, models, mandateLabel }: { initial: SearchF
           <input type="number" min="0" value={s.client.budget_exact ?? ""} onChange={(e) => setClient("budget_exact", e.target.value === "" ? null : Number(e.target.value))} className={`mt-1 ${inputCls} font-mono`} />
         </label>
         <label className="block">
-          <span className={labelCls}>{t("f_client_email")}</span>
+          <span className={labelCls}><TexteEntier texte={t("f_client_email")} /></span>
           <input type="email" value={s.client.email} onChange={(e) => setClient("email", e.target.value)} autoComplete="off" className={`mt-1 ${inputCls}`} />
         </label>
         <label className="block">

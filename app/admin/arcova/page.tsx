@@ -13,6 +13,7 @@ import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 import { markArcovaSeen } from "@/lib/admin/seen-marks";
 import { PendingCountsRefresh } from "@/components/admin/PendingCountsRefresh";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -144,13 +145,13 @@ export default async function AdminArcovaPage({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
-            {tw("console_eyebrow")}
+            <TexteEntier texte={tw("console_eyebrow")} />
           </p>
           <h1 className="mt-2 font-display text-4xl font-bold text-[#3D4F63]">
-            {t("title")}
+            <TexteEntier texte={t("title")} />
           </h1>
           <p className="mt-1 text-sm text-[#3D4F63]/70">
-            {t("count", { shown: filtered.length, total: items.length })}
+            <TexteEntier texte={t("count", { shown: filtered.length, total: items.length })} />
           </p>
         </div>
       </header>
@@ -201,7 +202,7 @@ export default async function AdminArcovaPage({
         <ul className="divide-y divide-[#3D4F63]/10">
           {filtered.length === 0 && (
             <li className="px-4 py-6 text-center text-sm text-[#3D4F63]/60">
-              {t("empty_selection")}
+              <TexteEntier texte={t("empty_selection")} />
             </li>
           )}
           {shown.map((i) => {
@@ -240,7 +241,7 @@ export default async function AdminArcovaPage({
                           : "bg-[#e0af6e]/15 text-[#e0af6e]"
                       }`}
                     >
-                      {tw("followup_badge", { date: formatDateOnly(i.next_follow_up) })}
+                      <TexteEntier texte={tw("followup_badge", { date: formatDateOnly(i.next_follow_up) })} />
                     </span>
                   )}
                   <Link

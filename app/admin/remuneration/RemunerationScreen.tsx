@@ -13,6 +13,7 @@ import { estimationAnnuelleClasse2, isTaxClassSupported } from "@/lib/payroll/lu
 import { possibilityFromShare, reserveAccount, salaryFromBrut, salaryFromNet, ssmFor, type SalaryView } from "@/lib/payroll/remuneration";
 import { formatDecimal, formatInputDecimal, formatPrice } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type Props = {
   agent: {
@@ -196,7 +197,7 @@ export function RemunerationScreen({ agent, employer, period, reserve }: Props) 
         </dl>
         {period.upcoming.count > 0 && (
           <p className="mt-3 text-sm text-[#3D4F63]/80" data-remuneration-upcoming>
-            {t("commissions.upcoming", { count: period.upcoming.count, ht: eur(period.upcoming.ht), agentHt: eur(period.upcoming.agentHt) })}
+            <TexteEntier texte={t("commissions.upcoming", { count: period.upcoming.count, ht: eur(period.upcoming.ht), agentHt: eur(period.upcoming.agentHt) })} />
           </p>
         )}
         <p className="mt-3 text-sm text-[#3D4F63]/80">{agent.paysEmployerCharges ? t("commissions.paysCharges") : t("commissions.mapaPaysCharges")}</p>

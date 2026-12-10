@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import type { EtatListe, ReglagesConformite } from "@/lib/conformite/ecrans/espace";
 import { ReglagesForm } from "./ReglagesForm";
 import { BandeauSql, EtatListesSanctions, LiensEspace, Pastille } from "./ui";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function ReglagesView({ reglages, sqlManquant, listes }: { reglages: ReglagesConformite | null; sqlManquant: boolean; listes: EtatListe[] }) {
   const t = useTranslations("admin_conformite");
@@ -12,10 +13,10 @@ export function ReglagesView({ reglages, sqlManquant, listes }: { reglages: Regl
       <header className="k-stack">
         <p className="k-lbl">
           <Link className="k-a-plain" href="/admin/conformite">
-            {t("espace.titre")}
+            <TexteEntier texte={t("espace.titre")} />
           </Link>
         </p>
-        <h1 className="k-h1">{t("reglages.titre")}</h1>
+        <h1 className="k-h1"><TexteEntier texte={t("reglages.titre")} /></h1>
         <p className="k-sub">{t("reglages.sous")}</p>
         {sqlManquant && <BandeauSql />}
       </header>
@@ -27,11 +28,11 @@ export function ReglagesView({ reglages, sqlManquant, listes }: { reglages: Regl
             <h2 className="k-h2">{t("reglages.adresses.titre")}</h2>
             <p className="k-sub">{t("reglages.adresses.sous")}</p>
             <div className="k-r k-r2">
-              <span>{t("reglages.adresses.responsable")}</span>
+              <span><TexteEntier texte={t("reglages.adresses.responsable")} /></span>
               {reglages?.responsable_email ? <strong>{reglages.responsable_email}</strong> : <Pastille etat="todo">{t("reglages.adresses.absente")}</Pastille>}
             </div>
             <div className="k-r k-r2">
-              <span>{t("reglages.adresses.suppleant")}</span>
+              <span><TexteEntier texte={t("reglages.adresses.suppleant")} /></span>
               {reglages?.suppleant_email ? <strong>{reglages.suppleant_email}</strong> : <Pastille etat="todo">{t("reglages.adresses.absente")}</Pastille>}
             </div>
           </section>

@@ -12,7 +12,7 @@ import {
   PieceVueOriginalForm, PpeForm, RevueFiltrage, RisqueForm, VigilanceForm,
 } from "./DossierFormulaires";
 import { formatPrice } from "@/lib/format/numbers";
-import { NomPropre } from "@/components/ui/NomPropre";
+import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 
 const LIENS = {
   sanctions_ue: "https://sanctionsmap.eu/#/main",
@@ -152,9 +152,9 @@ export function DossierView(d: DossierVue) {
             </>
           ) : null}
           {" / "}
-          {t("fil_dossier", { ref: dos.reference })}
+          <TexteEntier texte={t("fil_dossier", { ref: dos.reference })} />
         </p>
-        <h1 className="k-h1">{t("titre", { nom })}</h1>
+        <h1 className="k-h1"><TexteEntier texte={t("titre", { nom })} /></h1>
         <p className="k-sub">{t("intro")}</p>
         {d.blocageInconnu ? (
           <div className="k-band k-band-jaune" role="status">
@@ -272,7 +272,7 @@ export function DossierView(d: DossierVue) {
             d={d}
             sousTitre={
               <>
-                {t("c.intro_avant")}{" "}
+                <TexteEntier texte={t("c.intro_avant")} />{" "}
                 <a className="k-a" href={LIENS.rbe} target="_blank" rel="noopener noreferrer">
                   {t("c.rbe")}
                 </a>
@@ -376,7 +376,7 @@ export function DossierView(d: DossierVue) {
             {confirmee ? (
               <div className="k-band k-band-orange" role="alert">
                 <strong>{t("d.procedure_titre")}</strong>
-                <span>{t("d.procedure")}</span>
+                <span><TexteEntier texte={t("d.procedure")} /></span>
               </div>
             ) : null}
           </Section>
@@ -399,7 +399,7 @@ export function DossierView(d: DossierVue) {
               <OuiNonPuces dossierId={id} champ="e_compte_payeur_au_nom" valeur={dos.e_compte_payeur_au_nom} />
             </Ligne>
             <Ligne libelle={t("e.tiers")} etat={<span className={dos.signaux.signal_paiement_tiers === false ? "k-ok" : dos.signaux.signal_paiement_tiers === true ? "k-todo" : "k-na"}>{ouiNon(dos.signaux.signal_paiement_tiers)}</span>}>
-              <span>{t("e.tiers_detail")}</span>
+              <span><TexteEntier texte={t("e.tiers_detail")} /></span>
               <OuiNonPuces dossierId={id} champ="signal_paiement_tiers" valeur={dos.signaux.signal_paiement_tiers} />
             </Ligne>
             <Ligne libelle={t("e.coherence")} etat={<span className={dos.e_coherence === true ? "k-ok" : dos.e_coherence === false ? "k-todo" : "k-na"}>{ouiNon(dos.e_coherence)}</span>}>
@@ -515,7 +515,7 @@ export function DossierView(d: DossierVue) {
             ))}
           </section>
           <section className="k-stack k-kyc-filet">
-            <p className="k-note">{t("cote.inhabituel")}</p>
+            <p className="k-note"><TexteEntier texte={t("cote.inhabituel")} /></p>
             <a className="k-btn k-btn-alerte" href={`/admin/conformite/alertes/nouvelle?dossier=${encodeURIComponent(dos.reference)}`}>
               {t("cote.ouvrir_alerte")}
             </a>

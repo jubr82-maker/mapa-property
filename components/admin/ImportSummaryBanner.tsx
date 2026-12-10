@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { importSummaryKey, type StoredImportSummary } from "@/lib/import-listing/summary";
 import { CLAUDE_TRANSLATE_EVENT } from "@/components/admin/ClaudeTranslateButton";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function ImportSummaryBanner({ propertyId, todo }: { propertyId: string; todo: string[] }) {
   const t = useTranslations("admin_properties");
@@ -43,7 +44,7 @@ export function ImportSummaryBanner({ propertyId, todo }: { propertyId: string; 
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-gold-deep">{t("import_kicker")}</p>
           <h2 className="mt-1 font-display text-xl font-bold text-ink">{t("import_summary_title")}</h2>
-          <p className="mt-1 max-w-2xl text-sm text-ink-mid">{t("import_summary_draft")}</p>
+          <p className="mt-1 max-w-2xl text-sm text-ink-mid"><TexteEntier texte={t("import_summary_draft")} /></p>
         </div>
         <button
           type="button"
@@ -78,7 +79,7 @@ export function ImportSummaryBanner({ propertyId, todo }: { propertyId: string; 
               {summary.enhanced && summary.photosImported > 0 ? ` ${t("import_sum_photos_enhanced")}` : ""}
             </p>
             {summary.skipped.length > 0 && <p className="mt-1 text-xs text-ink-soft">{t("import_sum_skipped", { count: summary.skipped.length })}</p>}
-            {summary.imagesBlocked && <p className="mt-1 text-xs text-red-700">{t("import_sum_images_blocked")}</p>}
+            {summary.imagesBlocked && <p className="mt-1 text-xs text-red-700"><TexteEntier texte={t("import_sum_images_blocked")} /></p>}
           </div>
         )}
         {summary && summary.photoFailures.length > 0 && (
@@ -142,7 +143,7 @@ export function ImportSummaryBanner({ propertyId, todo }: { propertyId: string; 
         >
           {tc("button")}
         </button>
-        <span className="text-xs text-ink-soft">{tc("import_hint")}</span>
+        <span className="text-xs text-ink-soft"><TexteEntier texte={tc("import_hint")} /></span>
       </div>
     </section>
   );

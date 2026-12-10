@@ -10,6 +10,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
 import { ResetPasswordForm } from "@/components/admin/ResetPasswordForm";
 import { authErrorCls, authLinkCls } from "@/components/admin/auth-ui";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export default async function ResetPasswordPage({
         <ResetPasswordForm needsMfa={needsMfa} factors={factors} />
       ) : (
         <div className="space-y-4">
-          <p className={authErrorCls}>{t("reset_invalid_link")}</p>
+          <p className={authErrorCls}><TexteEntier texte={t("reset_invalid_link")} /></p>
           <Link href="/admin/forgot-password" className={authLinkCls}>{t("reset_new_link")}</Link>
         </div>
       )}

@@ -12,6 +12,7 @@ import { AdminNotice } from "@/components/admin/AdminNotice";
 import { SALE_AGENT_KEYS, loadEmployerSettings, loadSalesAgents, saleAgentKey } from "@/lib/admin/remuneration-reglages";
 import { luxembourgToday, periodMonths, reserveData, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
 import { RemunerationScreen } from "./RemunerationScreen";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -97,7 +98,7 @@ export default async function RemunerationPage({ searchParams }: { searchParams:
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold uppercase tracking-[0.05em]">{t("title")}</h1>
-          <p className="mt-2 text-sm text-[#3D4F63]/80">{t("intro")}</p>
+          <p className="mt-2 text-sm text-[#3D4F63]/80"><TexteEntier texte={t("intro")} /></p>
         </div>
         <Link
           href="/admin/remuneration/reglages"

@@ -13,6 +13,7 @@ import { dateCourte, montantCourt, nombre } from "./format";
 import { OrganisationForm } from "./OrganisationForm";
 import { BandeauSql, EtatListesSanctions, LiensEspace, Pastille } from "./ui";
 import { VerifierNom } from "./VerifierNom";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export type EspaceProps = {
   sqlManquant: boolean;
@@ -48,10 +49,10 @@ export function EspaceView(p: EspaceProps) {
   return (
     <div className="k-page">
       <header className="k-stack">
-        <p className="k-lbl">{t("espace.etiquette")}</p>
-        <h1 className="k-h1">{t("espace.titre")}</h1>
+        <p className="k-lbl"><TexteEntier texte={t("espace.etiquette")} /></p>
+        <h1 className="k-h1"><TexteEntier texte={t("espace.titre")} /></h1>
         <div className={`k-band ${pret ? "k-band-vert" : "k-band-orange"}`} role="status">
-          <strong>{t("espace.bandeau", { n: p.bilan.prets, total: p.bilan.total })}</strong>
+          <strong><TexteEntier texte={t("espace.bandeau", { n: p.bilan.prets, total: p.bilan.total })} /></strong>
           {p.bilan.urgent && <span>{t("espace.urgent", { action: t(`aed.urgent.${p.bilan.urgent}`) })}</span>}
         </div>
         {p.sqlManquant && <BandeauSql />}
@@ -62,8 +63,8 @@ export function EspaceView(p: EspaceProps) {
       <div className="k-cols">
         <div className="k-main">
           <section className="k-section">
-            <h2 className="k-h2">{t("aed.titre")}</h2>
-            <p className="k-sub">{t("aed.sous")}</p>
+            <h2 className="k-h2"><TexteEntier texte={t("aed.titre")} /></h2>
+            <p className="k-sub"><TexteEntier texte={t("aed.sous")} /></p>
             {p.points.map((x) => (
               <div key={x.cle} className="k-r k-r2">
                 <span>{t(`aed.points.${x.cle}`)}</span>
@@ -87,7 +88,7 @@ export function EspaceView(p: EspaceProps) {
               {p.organisation.nominationLe ? <Pastille etat="ok">{t("org.signee_le", { date: dateCourte(p.organisation.nominationLe, locale) })}</Pastille> : <Pastille etat="todo">{t("org.a_signer")}</Pastille>}
             </div>
             <div className="k-r k-r2">
-              <span>{t("org.goaml")}</span>
+              <span><TexteEntier texte={t("org.goaml")} /></span>
               {p.organisation.goamlLe ? <Pastille etat="ok">{dateCourte(p.organisation.goamlLe, locale)}</Pastille> : <Pastille etat="todo">{t("org.a_renseigner")}</Pastille>}
             </div>
             <OrganisationForm nominationLe={p.organisation.nominationLe} goamlLe={p.organisation.goamlLe} />

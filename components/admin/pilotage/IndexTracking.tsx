@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 import type { TrackedItem } from "@/lib/pilotage/index-requests";
 import { IndexRequestedCheckbox } from "@/components/admin/pilotage/IndexRequestedCheckbox";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -25,7 +26,7 @@ function Row({ item, t }: { item: TrackedItem; t: T }) {
         {item.indexedOn ? <span className="font-semibold text-emerald-800">{t("track_indexed", { date: formatDateOnly(item.indexedOn) })}</span> : null}
       </p>
       {item.step === "again" ? <p className="mt-1 text-sm font-semibold text-red-700">{t("track_again")}</p> : null}
-      {item.step !== "indexed" ? <p className="mt-1 text-xs text-ink-mid">{t("requested_state", { state: item.key ? t(`label_${item.key}`) : t("requested_state_unknown") })}</p> : null}
+      {item.step !== "indexed" ? <p className="mt-1 text-xs text-ink-mid"><TexteEntier texte={t("requested_state", { state: item.key ? t(`label_${item.key}`) : t("requested_state_unknown") })} /></p> : null}
       <IndexRequestedCheckbox url={item.url} checked />
     </li>
   );
@@ -39,7 +40,7 @@ export async function IndexTracking({ tracked }: { tracked: TrackedItem[] }) {
   return (
     <div className="mt-8" data-index-tracking>
       <h3 className="font-display text-lg font-bold text-ink">{t("track_title", { count: open.length })}</h3>
-      <p className="mt-1 max-w-3xl text-sm text-ink-mid">{t("track_intro")}</p>
+      <p className="mt-1 max-w-3xl text-sm text-ink-mid"><TexteEntier texte={t("track_intro")} /></p>
       {open.length ? (
         <ul className="mt-2 divide-y divide-ink/10">
           {open.map((i) => (

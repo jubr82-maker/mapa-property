@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { RepriseBouton } from "./RepriseBouton";
 import { erreur, lib } from "./format";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export type ComptesReprise = Record<"leads" | "estimations" | "mandats", { nouveau: number; rattache: number; deja: number }>;
 
@@ -21,7 +22,7 @@ export function RepriseView({ comptes, erreurCode }: { comptes: ComptesReprise |
       <header className="k-head k-head-rule">
         <div className="k-stack">
           <h1 className="k-h1">{t("reprise_titre")}</h1>
-          <p className="k-sub" style={{ maxWidth: 760 }}>{t("reprise_intro")}</p>
+          <p className="k-sub" style={{ maxWidth: 760 }}><TexteEntier texte={t("reprise_intro")} /></p>
         </div>
       </header>
       {erreurCode ? <p className={`k-band ${erreurCode === "sql50" ? "k-band-jaune" : "k-band-orange"}`}>{erreur(t, erreurCode)}</p> : null}

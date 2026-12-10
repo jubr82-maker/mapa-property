@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { enregistrerReglagesAction } from "../espace-actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function OrganisationForm({ nominationLe, goamlLe }: { nominationLe: string | null; goamlLe: string | null }) {
   const t = useTranslations("admin_conformite");
@@ -42,7 +43,7 @@ export function OrganisationForm({ nominationLe, goamlLe }: { nominationLe: stri
             <input className="k-input" type="date" value={nomination} onChange={(e) => setNomination(e.target.value)} />
           </label>
           <label className="k-field">
-            <span className="k-lbl">{t("reglages.champs.goaml_acces_le")}</span>
+            <span className="k-lbl"><TexteEntier texte={t("reglages.champs.goaml_acces_le")} /></span>
             <input className="k-input" type="date" value={goaml} onChange={(e) => setGoaml(e.target.value)} />
           </label>
         </div>

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { codes, OBJETS_JOURNAL } from "@/lib/conformite/listes";
 import { dateHeureCourte } from "./format";
 import { BandeauSql, LiensEspace } from "./ui";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export type LigneJournalEcran = { id: string; le: string; qui: string; objet: string; action: string; reference: string | null };
 
@@ -20,7 +21,7 @@ export function JournalView({ lignes, objet, sqlManquant }: { lignes: LigneJourn
       <header className="k-stack">
         <p className="k-lbl">
           <Link className="k-a-plain" href="/admin/conformite">
-            {t("espace.titre")}
+            <TexteEntier texte={t("espace.titre")} />
           </Link>
         </p>
         <h1 className="k-h1">{t("journal.titre")}</h1>

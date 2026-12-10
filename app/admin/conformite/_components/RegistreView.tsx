@@ -6,6 +6,7 @@ import { etatVeille, REGISTRES, type EtatPastille, type SlugRegistre } from "@/l
 import { dateCourte, nombre } from "./format";
 import { RegistreForm } from "./RegistreForm";
 import { BandeauSql, LiensEspace, Pastille } from "./ui";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export type LigneRegistreEcran = { id: string } & Record<string, string | number | boolean | string[] | null>;
 
@@ -44,7 +45,7 @@ export function RegistreView({ slug, lignes, sqlManquant }: { slug: SlugRegistre
       <header className="k-stack">
         <p className="k-lbl">
           <Link className="k-a-plain" href="/admin/conformite">
-            {t("espace.titre")}
+            <TexteEntier texte={t("espace.titre")} />
           </Link>
           {" · "}
           {t("registres.titre")}

@@ -13,6 +13,7 @@ import { budgetLevel, budgetPercent, formatUsd } from "@/lib/claude/budget";
 import { addOneYear, isIsoDay, type ClaudeDeadlines } from "@/lib/claude/deadlines";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 import { formatDecimal } from "@/lib/format/numbers";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 /** Console Claude (solde officiel : Settings, Billing). Racine seulement : adresse sure. */
 export const CLAUDE_CONSOLE_BILLING_URL = "https://platform.claude.com/";
@@ -54,7 +55,7 @@ export function ClaudeBudgetBanner({ usage, className = "" }: { usage: ClaudeUsa
 export function ClaudeUsageLine({ usage }: { usage: ClaudeUsageSummary }) {
   const t = useTranslations("admin_claude");
   const money = useMoney(usage.usdPerEur);
-  if (!usage.ready) return <p className="text-[11px] text-ink-soft">{t("not_ready")}</p>;
+  if (!usage.ready) return <p className="text-[11px] text-ink-soft"><TexteEntier texte={t("not_ready")} /></p>;
   const items = [
     usage.last ? t("line_last", { amount: money(usage.last.usd) }) : null,
     t("line_today", { amount: money(usage.todayUsd) }),
@@ -68,7 +69,7 @@ export function ClaudeUsageLine({ usage }: { usage: ClaudeUsageSummary }) {
         <span key={x}>{x}</span>
       ))}
       <a href={CLAUDE_CONSOLE_BILLING_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-        {t("console_link")}
+        <TexteEntier texte={t("console_link")} />
       </a>
     </p>
   );
@@ -87,8 +88,8 @@ export function ClaudeUsagePanel({ usage, deadlines }: { usage: ClaudeUsageSumma
   if (!usage.ready) {
     return (
       <div className="space-y-4">
-        <p className="rounded-xl border border-dashed border-ink/20 p-4 text-sm text-ink-mid">{t("not_ready_long")}</p>
-        <p className="text-sm text-ink-mid">{t("credit_not_set")}</p>
+        <p className="rounded-xl border border-dashed border-ink/20 p-4 text-sm text-ink-mid"><TexteEntier texte={t("not_ready_long")} /></p>
+        <p className="text-sm text-ink-mid"><TexteEntier texte={t("credit_not_set")} /></p>
         <KeyExpiryForm deadlines={deadlines} />
       </div>
     );
@@ -128,7 +129,7 @@ export function ClaudeUsagePanel({ usage, deadlines }: { usage: ClaudeUsageSumma
       <p className="mt-3 text-xs text-ink-soft">
         {usage.usdPerEur ? t("rate_note", { rate: formatDecimal(usage.usdPerEur, ADMIN_LOCALE, { decimals: 4 }) }) : t("rate_missing")} {t("remaining_note")}{" "}
         <a href={CLAUDE_CONSOLE_BILLING_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-          {t("console_link")}
+          <TexteEntier texte={t("console_link")} />
         </a>
       </p>
       <form onSubmit={save} className="mt-4 flex flex-wrap items-end gap-3 border-t border-ink/10 pt-4">
@@ -212,7 +213,7 @@ function KeyExpiryForm({ deadlines, className = "" }: { deadlines: ClaudeDeadlin
     <form onSubmit={save} className={className} data-claude-key-expiry>
       <div className="flex flex-wrap items-end gap-3">
         <label className="block">
-          <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">{t("key_date")}</span>
+          <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft"><TexteEntier texte={t("key_date")} /></span>
           <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="mt-1 rounded-md border border-ink/20 bg-bg px-3 py-2 text-sm text-ink" required />
         </label>
         <button type="submit" disabled={busy || !deadlines.remindersReady} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50">

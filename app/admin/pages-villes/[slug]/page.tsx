@@ -10,6 +10,7 @@ import type { CityExperienceRow } from "@/lib/city-experience";
 import { CITY_LANGS } from "@/lib/city-page-text";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export default async function CityPageAdmin({ params }: { params: Promise<{ slug
         ))}
       </p>
       {missing ? (
-        <p className="rounded-xl border border-red-600/60 bg-red-600/10 p-4 text-sm font-semibold text-red-800">{t("table_missing")}</p>
+        <p className="rounded-xl border border-red-600/60 bg-red-600/10 p-4 text-sm font-semibold text-red-800"><TexteEntier texte={t("table_missing")} /></p>
       ) : (
         <>
           <Section title={t("experience_title")} intro={t("experience_intro")}>

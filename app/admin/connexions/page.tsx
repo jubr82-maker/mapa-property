@@ -10,6 +10,7 @@ import { ConnectionAlerts } from "@/components/admin/security/ConnectionAlerts";
 import { Empty, GoLink, PageHeader, Pill, Section, Stat, Table, Td, type Tone } from "@/components/admin/pilotage/ui";
 
 import { Valeur } from "@/components/ui/Valeur";
+import { TexteEntier } from "@/components/ui/NomPropre";
 export const dynamic = "force-dynamic";
 
 const TONE: Record<ConnectionResult, Tone> = { ok: "ok", partial: "warning", refused: "critical", blocked: "critical" };
@@ -25,7 +26,7 @@ export default async function ConnexionsPage() {
       <ConnectionAlerts alerts={alerts} />
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro", { failures: LOGIN_FAILURES_BEFORE_BLOCK, window: LOGIN_FAILURE_WINDOW_MS / 60_000, block: LOGIN_BLOCK_MS / 60_000 })} />
       {!available ? (
-        <Empty>{t("not_ready")}</Empty>
+        <Empty><TexteEntier texte={t("not_ready")} /></Empty>
       ) : (
         <>
           <Section title={t("week_title")}>
@@ -38,7 +39,7 @@ export default async function ConnexionsPage() {
           </Section>
           <Section title={t("list_title")} intro={t("list_intro")}>
             {rows.length === 0 ? (
-              <Empty>{t("empty")}</Empty>
+              <Empty><TexteEntier texte={t("empty")} /></Empty>
             ) : (
               <Table head={[t("col_date"), t("col_device"), t("col_country"), t("col_step"), t("col_result"), t("col_account")]}>
                 {rows.map((r) => (

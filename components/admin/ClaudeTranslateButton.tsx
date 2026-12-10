@@ -17,6 +17,7 @@ import type { ListingTranslation } from "@/lib/claude/translate-listing";
 import { translateWithClaude } from "@/app/admin/properties/claude-actions";
 import { ClaudeBudgetBanner, ClaudeUsageLine, useMoney } from "@/components/admin/ClaudeUsage";
 import { budgetLevel } from "@/lib/claude/budget";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const CLAUDE_TRANSLATE_EVENT = "mapa-claude-translate";
 
@@ -99,7 +100,7 @@ export function ClaudeTranslateButton({
       <ClaudeBudgetBanner usage={usage} />
       {askBudget && (
         <div role="alert" className="border-l-4 border-red-600 py-1.5 pl-3 text-sm text-red-800" data-claude-budget-confirm>
-          <p>{t("budget_confirm_question")}</p>
+          <p><TexteEntier texte={t("budget_confirm_question")} /></p>
           <div className="mt-2 flex flex-wrap gap-3">
             <button type="button" onClick={() => void run(true)} disabled={busy} className="min-h-11 rounded-full bg-ink px-4 font-mono text-[11px] uppercase tracking-[0.2em] text-bg disabled:opacity-50">
               {t("budget_confirm_yes")}

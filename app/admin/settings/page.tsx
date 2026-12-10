@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { SettingsClient } from "@/components/admin/SettingsClient";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +50,7 @@ export default async function AdminSettingsPage() {
 
       {/* Chantier 2B : reprise des demandes existantes dans les contacts du CRM. */}
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6" data-settings-reprise-contacts>
-        <h2 className="font-display text-xl font-bold text-[#3D4F63]">{tc("reglages_reprise_titre")}</h2>
+        <h2 className="font-display text-xl font-bold text-[#3D4F63]"><TexteEntier texte={tc("reglages_reprise_titre")} /></h2>
         <p className="mt-2 text-sm text-[#3D4F63]/70">{tc("reglages_reprise_aide")}</p>
         <Link href="/admin/contacts/reprise" className="k-btn mt-4">
           {tc("reprise_titre")}
@@ -71,7 +72,7 @@ export default async function AdminSettingsPage() {
 
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
         <h2 className="font-display text-xl font-bold text-[#3D4F63]">
-          {t("processors_title")}
+          <TexteEntier texte={t("processors_title")} />
         </h2>
         <ul className="mt-4 space-y-2 text-sm text-[#3D4F63]/80">
           {PROCESSORS.map((key) => (

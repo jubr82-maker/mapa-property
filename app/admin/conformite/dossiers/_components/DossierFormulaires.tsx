@@ -16,7 +16,7 @@ import {
 import {
   DECISIONS, ETATS_PARTIE, NIVEAUX_RISQUE, REPONSES_PPE, RESULTATS_FILTRAGE, STATUTS_PIECE, TYPES_CONTROLE, TYPES_PIECE_IDENTITE, VALIDATEURS,
 } from "@/lib/conformite/listes";
-import { NomPropre } from "@/components/ui/NomPropre";
+import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 
 type Retour = { ok: true; info?: Record<string, number> } | { ok: false; erreur: string };
 type Message = { ok: boolean; texte: string } | null;
@@ -312,7 +312,7 @@ export function BeneficiaireForm({ dossierId }: { dossierId: string }) {
             </select>
           </label>
           <label className="k-field">
-            <span className="k-lbl">{t("c.rbe_date_label")}</span>
+            <span className="k-lbl"><TexteEntier texte={t("c.rbe_date_label")} /></span>
             <input className="k-input" type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} />
           </label>
         </div>
@@ -323,7 +323,7 @@ export function BeneficiaireForm({ dossierId }: { dossierId: string }) {
           </label>
           <label className="k-wrap">
             <input type="checkbox" className="k-box" checked={v.depose} onChange={(e) => setV({ ...v, depose: e.target.checked })} />
-            <span>{t("c.rbe_depose_label")}</span>
+            <span><TexteEntier texte={t("c.rbe_depose_label")} /></span>
           </label>
         </div>
         <div className="k-wrap">

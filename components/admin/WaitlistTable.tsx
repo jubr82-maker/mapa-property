@@ -12,6 +12,7 @@ import {
 } from "@/components/admin/WorkflowBadge";
 
 import { Valeur } from "@/components/ui/Valeur";
+import { TexteEntier } from "@/components/ui/NomPropre";
 type WaitlistRow = {
   id: string;
   created_at: string;
@@ -48,7 +49,7 @@ export function WaitlistTable({ items }: { items: WaitlistRow[] }) {
     <ul className="divide-y divide-[#3D4F63]/10">
       {items.length === 0 && (
         <li className="px-4 py-6 text-center text-sm text-[#3D4F63]/60">
-          {t("empty")}
+          <TexteEntier texte={t("empty")} />
         </li>
       )}
       {items.map((r) => (
@@ -166,7 +167,7 @@ function WaitlistRow({
       {open && (
         <div className="mt-4 rounded-xl border border-[#3D4F63]/10 bg-[#F5EFE1]/40 p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
-            {tw("select_title")}
+            <TexteEntier texte={tw("select_title")} />
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {WORKFLOW_STATUSES.map((s) => (

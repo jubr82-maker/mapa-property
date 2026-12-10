@@ -3,6 +3,7 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { BlogPostForm } from "@/components/admin/BlogPostForm";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { BlogFaqBlock } from "@/components/admin/faq/BlogFaqBlock";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export default async function NewBlogPostPage() {
     <div className="space-y-8">
       <header>
         <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
-          {t("title")}
+          <TexteEntier texte={t("title")} />
         </p>
         <h1 className="mt-2 font-display text-3xl font-bold text-[#3D4F63]">
           {t("new_title")}

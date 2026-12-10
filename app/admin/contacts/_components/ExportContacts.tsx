@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { reverifierCodeAction } from "@/app/admin/conformite/actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function ExportContacts() {
   const t = useTranslations("admin_contacts");
@@ -85,7 +86,7 @@ export function ExportContacts() {
           </button>
         </form>
       ) : null}
-      {ouvert ? <p className="k-note">{t("export_aide")}</p> : null}
+      {ouvert ? <p className="k-note"><TexteEntier texte={t("export_aide")} /></p> : null}
       {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}</p> : null}
     </div>
   );

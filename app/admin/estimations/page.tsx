@@ -12,7 +12,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { formatPrice } from "@/lib/format/numbers";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { Valeur } from "@/components/ui/Valeur";
-import { NomPropre } from "@/components/ui/NomPropre";
+import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 
 interface EstimationRow {
   id: string;
@@ -79,7 +79,7 @@ export default async function AdminEstimationsPage({
             {t("list.title")}
           </h1>
           <p className="mt-2 text-sm text-[#1A1F2A]/70">
-            {t("list.intro")}
+            <TexteEntier texte={t("list.intro")} />
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -246,7 +246,7 @@ export default async function AdminEstimationsPage({
         </AdminTable>
 
       <p className="font-mono text-[10px] uppercase tracking-widest text-[#1A1F2A]/40">
-        {t("list.footer")}
+        <TexteEntier texte={t("list.footer")} />
       </p>
     </div>
   );

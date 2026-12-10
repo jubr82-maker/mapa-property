@@ -7,6 +7,7 @@ import type { ContentRow } from "@/components/admin/cms/ContentTab";
 import type { TokenRow } from "@/components/admin/cms/FontsTab";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -66,7 +67,7 @@ export default async function AdminContenuPage() {
     <div className="space-y-6">
       <header>
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#3D4F63]/60">
-          {t("eyebrow")}
+          <TexteEntier texte={t("eyebrow")} />
         </p>
         <h1 className="font-display text-3xl font-bold text-[#3D4F63]">{t("title")}</h1>
         <p className="mt-2 max-w-2xl text-sm text-[#3D4F63]/80">

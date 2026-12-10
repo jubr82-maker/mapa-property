@@ -36,6 +36,7 @@ import { compressImageFile } from "@/lib/image-compress";
 import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/images/limits";
 import { isEnhancedPath } from "@/lib/images/enhance-paths";
 import { BeforeAfter } from "@/components/admin/BeforeAfter";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Valeur large (HEIC/HEIF sans type MIME reconnu sur certains OS/
 // navigateurs) : le controle reel du format se fait server-side, par le
@@ -535,7 +536,7 @@ export function PhotoManager({
       )}
 
       {photos.length === 0 && !uploadProgress && (
-        <p className="text-sm text-[#3D4F63]/60">{t("photos_empty")}</p>
+        <p className="text-sm text-[#3D4F63]/60"><TexteEntier texte={t("photos_empty")} /></p>
       )}
 
       {photos.length > 0 && (
@@ -683,8 +684,8 @@ export function PhotoManager({
           {t("photo_count", { count: photos.length })}
         </span>
       </div>
-      {external > 0 && <p className="text-xs text-ink-soft">{t("enhance_unavailable", { count: external })}</p>}
-      {hiddenCount > 0 && <p className="text-xs text-ink-soft" data-photos-hidden>{t("photos_hidden_apimo", { count: hiddenCount })}</p>}
+      {external > 0 && <p className="text-xs text-ink-soft"><TexteEntier texte={t("enhance_unavailable", { count: external })} /></p>}
+      {hiddenCount > 0 && <p className="text-xs text-ink-soft" data-photos-hidden><TexteEntier texte={t("photos_hidden_apimo", { count: hiddenCount })} /></p>}
 
       {review && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/70 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t("enhance_title")}>

@@ -27,6 +27,7 @@ import {
   type ListingLevel,
   type ListingWritten,
 } from "@/lib/listing/listing-data";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const inputCls =
   "block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 text-sm text-[#1A1F2A] focus:border-[#e0af6e] focus:outline-none";
@@ -243,7 +244,7 @@ export function ListingModelEditor({ part, data, onChange, family, block, rent, 
           )}
           {factVisible("zone_pag", family, block) && (
             <label className="block">
-              <span className={labelCls}>{t("f_zone_pag")}</span>
+              <span className={labelCls}><TexteEntier texte={t("f_zone_pag")} /></span>
               <input value={data.facts.zone_pag ?? ""} onChange={(e) => setFact("zone_pag", e.target.value)} className={`mt-1 ${inputCls} font-mono`} />
             </label>
           )}

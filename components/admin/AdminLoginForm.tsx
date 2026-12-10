@@ -14,6 +14,7 @@ import { loginAction } from "@/app/admin/auth-actions";
 import { ADMIN_IDLE_TIMEOUT_MINUTES, ADMIN_MFA_PATH, safeAdminRedirect } from "@/lib/admin/security-config";
 import { PasskeyLoginButton } from "@/components/admin/PasskeyClient";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authLinkCls, authOkCls } from "@/components/admin/auth-ui";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function AdminLoginForm({
   searchParamsPromise,
@@ -54,7 +55,7 @@ export function AdminLoginForm({
         <p className={authOkCls}>{t("idle_notice", { minutes: ADMIN_IDLE_TIMEOUT_MINUTES })}</p>
       )}
       <div>
-        <label htmlFor="email" className={authLabelCls}>{t("email")}</label>
+        <label htmlFor="email" className={authLabelCls}><TexteEntier texte={t("email")} /></label>
         <input id="email" type="email" required autoComplete="username" value={email}
           onChange={(e) => setEmail(e.target.value)} className={authInputCls} />
       </div>

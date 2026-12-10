@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { verifierNomAction, type ResultatListe, type ResultatVerification } from "../espace-actions";
 import { dateHeure, nombre } from "./format";
 import { Pastille } from "./ui";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type ListeActive = { liste: "ue" | "onu"; telechargeLe: string | null };
 
@@ -85,7 +86,7 @@ export function VerifierNom({ listes }: { listes: ListeActive[] }) {
           <span>
             <strong>{t("verifier.ppe")}</strong>
             <br />
-            <span className="k-note">{t("verifier.ppe_note")}</span>
+            <span className="k-note"><TexteEntier texte={t("verifier.ppe_note")} /></span>
           </span>
           <Pastille etat="warn">{t("verifier.a_cocher")}</Pastille>
         </div>
@@ -93,7 +94,7 @@ export function VerifierNom({ listes }: { listes: ListeActive[] }) {
           <span>
             <strong>{t("verifier.be")}</strong>
             <br />
-            <span className="k-note">{t("verifier.be_note")}</span>
+            <span className="k-note"><TexteEntier texte={t("verifier.be_note")} /></span>
           </span>
           <Pastille etat="na">{t("verifier.sans_objet")}</Pastille>
         </div>
@@ -101,7 +102,7 @@ export function VerifierNom({ listes }: { listes: ListeActive[] }) {
           <span>
             <strong>{t("verifier.presse")}</strong>
             <br />
-            <span className="k-note">{t("verifier.presse_note")}</span>
+            <span className="k-note"><TexteEntier texte={t("verifier.presse_note")} /></span>
           </span>
           <Pastille etat="warn">{t("verifier.a_cocher")}</Pastille>
         </div>

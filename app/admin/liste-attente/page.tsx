@@ -16,6 +16,7 @@ import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { markWaitlistSeen } from "@/lib/admin/seen-marks";
 import { PendingCountsRefresh } from "@/components/admin/PendingCountsRefresh";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -123,13 +124,13 @@ export default async function AdminWaitlistPage({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
-            {tw("console_eyebrow")}
+            <TexteEntier texte={tw("console_eyebrow")} />
           </p>
           <h1 className="mt-2 font-display text-4xl font-bold text-[#3D4F63]">
             {t("title")}
           </h1>
           <p className="mt-1 text-sm text-[#3D4F63]/70">
-            {t("count", { shown: filtered.length, total: rows.length })}
+            <TexteEntier texte={t("count", { shown: filtered.length, total: rows.length })} />
           </p>
         </div>
         <ExcelExportButton
@@ -183,7 +184,7 @@ export default async function AdminWaitlistPage({
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white">
         <header className="border-b border-[#3D4F63]/10 px-4 py-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
-            {t("list_title", { count: filtered.length })}
+            <TexteEntier texte={t("list_title", { count: filtered.length })} />
           </p>
         </header>
         <div className="hidden md:block">

@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { runControleStepAction, type ControleActionResult } from "@/app/admin/pilotage-actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const MAX_CALLS = 60;
 
@@ -81,7 +82,7 @@ export function ControleRunPanel({
           </p>
         ))
       )}
-      {!keyConfigured ? <p className="text-sm text-ink-mid">{t("no_key")}</p> : <p className="text-xs text-ink-soft" data-controle-quota>{t("quota_used", { used: quota })}</p>}
+      {!keyConfigured ? <p className="text-sm text-ink-mid"><TexteEntier texte={t("no_key")} /></p> : <p className="text-xs text-ink-soft" data-controle-quota><TexteEntier texte={t("quota_used", { used: quota })} /></p>}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <button
           type="button"

@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { LISTING_LANGS, type ListingLang } from "@/lib/listing/listing-data";
 import { photoAlt, type ListingSeoVocab } from "@/lib/listing/listing-seo";
 import { savePhotoAlts, type PhotoAltInput } from "@/app/admin/properties/alt-actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const inputCls =
   "block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 text-sm text-[#1A1F2A] focus:border-[#e0af6e] focus:outline-none";
@@ -33,7 +34,7 @@ export function PhotoAltEditor({ propertyId, available, photos: initial, rooms, 
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (i: number, patch: Partial<PhotoAltInput>) => setPhotos((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)));
 
-  if (!available) return <p className="text-sm text-[#3D4F63]/70">{t("alt_unavailable")}</p>;
+  if (!available) return <p className="text-sm text-[#3D4F63]/70"><TexteEntier texte={t("alt_unavailable")} /></p>;
   if (!photos.length) return <p className="text-sm text-[#3D4F63]/70">{t("alt_no_photos")}</p>;
 
   return (

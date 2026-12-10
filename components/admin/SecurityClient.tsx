@@ -7,6 +7,7 @@ import { changePasswordAction, signOutEverywhereAction, unenrollAction, type Fac
 import { MfaEnroll } from "@/components/admin/MfaPanel";
 import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } from "@/components/admin/auth-ui";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -92,7 +93,7 @@ export function SignOutEverywhereCard() {
   return (
     <Card title={t("signout_all_title")}>
       <p className="break-words text-sm text-[#3D4F63]">{t("signout_all_text")}</p>
-      {failed ? <p role="alert" className={authErrorCls}>{t("signout_all_failed")}</p> : null}
+      {failed ? <p role="alert" className={authErrorCls}><TexteEntier texte={t("signout_all_failed")} /></p> : null}
       <button type="button" onClick={run} disabled={busy} className="min-h-11 w-full rounded-md bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-75">
         {busy ? t("submitting") : t("signout_all_button")}
       </button>

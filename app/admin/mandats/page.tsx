@@ -16,6 +16,7 @@ import { ExcelExportButton } from "@/components/admin/ExcelExportButton";
 import { formatPrice as formatPriceShared } from "@/lib/format/numbers";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { formatPriceCompact } from "@/lib/format/numbers";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -225,7 +226,7 @@ export default async function AdminMandatsPage({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
-            {tw("console_eyebrow")}
+            <TexteEntier texte={tw("console_eyebrow")} />
           </p>
           <h1 className="mt-2 font-display text-4xl font-bold text-[#3D4F63]">
             {t("title")}
@@ -405,7 +406,7 @@ export default async function AdminMandatsPage({
                           : "bg-[#e0af6e]/15 text-[#e0af6e]"
                       }`}
                     >
-                      {tw("followup_badge", { date: formatDateOnly(m.next_follow_up) })}
+                      <TexteEntier texte={tw("followup_badge", { date: formatDateOnly(m.next_follow_up) })} />
                     </span>
                   )}
                   <Link

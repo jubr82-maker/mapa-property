@@ -16,7 +16,7 @@ import {
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
 import { AdminTable } from "@/components/admin/AdminTable";
-import { NomPropre } from "@/components/ui/NomPropre";
+import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 
 type Lead = {
   id: string;
@@ -108,7 +108,7 @@ export function LeadsTable({
           placeholder={t("search_placeholder")}
           defaultValue={sp.get("q") ?? ""}
           onChange={(e) => setParam("q", e.target.value)}
-          className="min-w-[260px] flex-1 rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
+          className="min-w-0 flex-[1_1_16rem] rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
         />
         <select
           value={sp.get("type") ?? ""}
@@ -289,7 +289,7 @@ function LeadRow({
               <div className="space-y-3">
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
-                    {tw("select_title")}
+                    <TexteEntier texte={tw("select_title")} />
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {WORKFLOW_STATUSES.map((s) => (
@@ -432,10 +432,10 @@ function LeadCard({ lead }: { lead: Lead }) {
         )}
         <a href={`mailto:${lead.email}`} className={actionCls}>
           <Mail className="size-5" aria-hidden />
-          {t("quick_email")}
+          <TexteEntier texte={t("quick_email")} />
         </a>
         <label className={`${actionCls} relative`}>
-          <span className="sr-only">{tw("select_title")}</span>
+          <span className="sr-only"><TexteEntier texte={tw("select_title")} /></span>
           <span aria-hidden>{t("quick_status")}</span>
           <select
             value={status}

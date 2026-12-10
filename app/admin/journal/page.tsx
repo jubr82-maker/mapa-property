@@ -23,6 +23,7 @@ import {
 
 import { Valeur } from "@/components/ui/Valeur";
 import { formatPrice } from "@/lib/format/numbers";
+import { TexteEntier } from "@/components/ui/NomPropre";
 export const dynamic = "force-dynamic";
 
 const DAYS = 30;
@@ -139,7 +140,7 @@ export default async function JournalPage({
                 return (
                   <li key={`d-${line.day}`} className="flex min-h-11 items-center gap-3 px-3 py-2 text-[14px]">
                     <span className="shrink-0 font-mono text-ink-mid">{shortTime(line.at).slice(0, 5)}</span>
-                    <span className="min-w-0 flex-1 break-words text-ink">{t("jline_sign_ins", { count: line.count })}</span>
+                    <span className="min-w-0 flex-1 break-words text-ink"><TexteEntier texte={t("jline_sign_ins", { count: line.count })} /></span>
                     <Pill tone="ok">{t("result_ok")}</Pill>
                   </li>
                 );

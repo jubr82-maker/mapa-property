@@ -10,6 +10,7 @@ import {
 import { workflowLabelKey } from "@/components/admin/WorkflowBadge";
 
 import { Valeur } from "@/components/ui/Valeur";
+import { TexteEntier } from "@/components/ui/NomPropre";
 type AddNoteAction = (id: string, noteText: string) => Promise<ActionResult>;
 type SetFollowUpAction = (id: string, date: string | null) => Promise<ActionResult>;
 
@@ -86,7 +87,7 @@ export function AdminNotes({
     <div className="space-y-5">
       <div className="rounded-xl border border-[#3D4F63]/15 bg-white p-4">
         <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
-          {t("followup_title")}
+          <TexteEntier texte={t("followup_title")} />
         </p>
         <div className="mt-2 flex items-center gap-3">
           <input
@@ -139,7 +140,7 @@ export function AdminNotes({
 
       <div className="rounded-xl border border-[#3D4F63]/15 bg-white p-4">
         <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
-          {t("history_title", { count: sortedHistory.length })}
+          <TexteEntier texte={t("history_title", { count: sortedHistory.length })} />
         </p>
         {sortedHistory.length === 0 ? (
           <p className="mt-2 text-sm text-[#3D4F63]/60">

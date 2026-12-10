@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export default async function AdminLoginPage({
           {t("login_brand")}
         </p>
         <h1 className="mt-2 font-display text-3xl font-bold text-[#3D4F63]">
-          {t("login_title")}
+          <TexteEntier texte={t("login_title")} />
         </h1>
         <p className="mt-2 text-sm text-[#3D4F63]/70">
           {t("login_intro")}

@@ -21,6 +21,7 @@ import {
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -123,7 +124,7 @@ export default async function AdminOffmarketRequestDetailPage({
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
-            {t("detail.eyebrow")}
+            <TexteEntier texte={t("detail.eyebrow")} />
           </p>
           <h1 className="mt-2 font-display text-4xl font-bold text-[#3D4F63]">
             {fullName}
@@ -154,7 +155,7 @@ export default async function AdminOffmarketRequestDetailPage({
               </p>
               {property.city_label && (
                 <p className="text-xs text-[#3D4F63]/70">
-                  {property.city_label}
+                  <NomPropre texte={property.city_label} />
                 </p>
               )}
               <Link
@@ -232,7 +233,7 @@ export default async function AdminOffmarketRequestDetailPage({
           {item.admin_notes && (
             <div className="rounded-xl border border-[#3D4F63]/15 bg-white p-5">
               <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
-                {t("detail.lastNote")}
+                <TexteEntier texte={t("detail.lastNote")} />
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1F2A]">
                 {item.admin_notes}

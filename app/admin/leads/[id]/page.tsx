@@ -21,6 +21,7 @@ import { DeleteLeadButton } from "@/components/admin/DeleteLeadButton";
 import { ExportLeadButton } from "@/components/admin/ExportLeadButton";
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -231,10 +232,10 @@ export default async function AdminLeadDetailPage({
               suppression pour separer export (neutre) et suppression (rouge). */}
           <div className="rounded-xl border border-[#e0af6e]/40 bg-[#e0af6e]/5 p-5">
             <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#9E7B2A]">
-              {tw("rgpd_title")}
+              <TexteEntier texte={tw("rgpd_title")} />
             </p>
             <p className="mt-2 text-sm text-[#1A1F2A]">
-              {t("rgpd_text")}
+              <TexteEntier texte={t("rgpd_text")} />
             </p>
             <div className="mt-3">
               <ExportLeadButton id={lead.id} />

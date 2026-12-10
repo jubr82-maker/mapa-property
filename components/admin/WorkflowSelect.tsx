@@ -10,6 +10,7 @@ import {
   WorkflowBadge,
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Signature des Server Actions de suivi (alignee sur leads/actions.ts)
 type UpdateWorkflowAction = (
@@ -68,7 +69,7 @@ export function WorkflowSelect({
     <div className="space-y-3 rounded-xl border border-[#3D4F63]/15 bg-white p-4">
       <div className="flex items-center justify-between">
         <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
-          {t("select_title")}
+          <TexteEntier texte={t("select_title")} />
         </p>
         <WorkflowBadge status={status} size="md" />
       </div>

@@ -5,7 +5,7 @@ import { logSensitive } from "@/lib/security/journal";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { AdminTable } from "@/components/admin/AdminTable";
-import { NomPropre } from "@/components/ui/NomPropre";
+import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 import { Valeur } from "@/components/ui/Valeur";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +44,7 @@ export default async function SearchesAdminPage() {
         </Link>
       </header>
 
-      {unavailable && <p className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">{t("unavailable")}</p>}
+      {unavailable && <p className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900"><TexteEntier texte={t("unavailable")} /></p>}
 
       <AdminTable cadre="rounded-2xl border border-[#3D4F63]/15 bg-white" className="text-left text-sm">
           <thead className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">

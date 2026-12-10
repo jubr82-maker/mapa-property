@@ -21,6 +21,7 @@ import { ImportSummaryBanner } from "@/components/admin/ImportSummaryBanner";
 import { draftTodo } from "@/lib/import-listing/todo";
 import { loadClaudeUsage } from "@/lib/claude/usage";
 import { getUsdPerEur } from "@/lib/claude/usd-rate";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 // Amelioration des photos (nov. 2026) : une photo par appel.
@@ -276,7 +277,7 @@ export default async function AdminPropertyEditPage({
             {t("video_kicker")}
           </p>
           <h2 className="mt-1 font-display text-xl font-bold text-[#3D4F63]">
-            {t("video_title")}
+            <TexteEntier texte={t("video_title")} />
           </h2>
           <p className="mt-2 text-sm text-[#3D4F63]/70">
             {t("video_hint")}
@@ -299,7 +300,7 @@ export default async function AdminPropertyEditPage({
             {t("photos_title", { count: initialPhotos.length })}
           </h2>
           <p className="mt-2 text-sm text-[#3D4F63]/70">
-            {t("photos_hint")}
+            <TexteEntier texte={t("photos_hint")} />
           </p>
         </header>
         <PropertyPhotosSection
@@ -315,7 +316,7 @@ export default async function AdminPropertyEditPage({
             data-view-online
             className="mt-4 inline-flex min-h-11 items-center text-sm text-ink-mid underline decoration-ink/30 underline-offset-4 hover:text-gold"
           >
-            {t("view_online")}
+            <TexteEntier texte={t("view_online")} />
           </a>
         )}
       </section>
@@ -323,7 +324,7 @@ export default async function AdminPropertyEditPage({
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6" data-admin-photo-alts>
         <header className="mb-4">
           <h2 className="font-display text-xl font-bold text-[#3D4F63]">{tl("alt_title")}</h2>
-          <p className="mt-2 text-sm text-[#3D4F63]/70">{tl("alt_hint")}</p>
+          <p className="mt-2 text-sm text-[#3D4F63]/70"><TexteEntier texte={tl("alt_hint")} /></p>
         </header>
         <PhotoAltEditor
           propertyId={data.id}

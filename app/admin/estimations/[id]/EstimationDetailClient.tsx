@@ -8,6 +8,7 @@ import { sendRefinement } from "@/app/admin/estimations/actions";
 import { MethodDetails } from "@/components/admin/MethodDetails";
 import { formatPrice } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type MethodKey =
   | "observatoire"
@@ -222,7 +223,7 @@ export function EstimationDetailClient({
               </div>
             )}
             <div className="flex justify-between gap-3">
-              <dt className="text-[#1A1F2A]/60">{t("detail.email")}</dt>
+              <dt className="text-[#1A1F2A]/60"><TexteEntier texte={t("detail.email")} /></dt>
               <dd className="font-medium text-[#1A1F2A]">
                 {contactEmail ? (
                   <a className="underline hover:text-[#9E7B2A]" href={`mailto:${contactEmail}`}>
@@ -246,7 +247,7 @@ export function EstimationDetailClient({
               </dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-[#1A1F2A]/60">{t("detail.consent")}</dt>
+              <dt className="text-[#1A1F2A]/60"><TexteEntier texte={t("detail.consent")} /></dt>
               <dd
                 className={
                   rgpdConsentAt || consent
@@ -266,7 +267,7 @@ export function EstimationDetailClient({
 
         <div className="rounded-lg border border-[#3D4F63]/15 bg-white p-5">
           <h2 className="mb-3 font-mono text-[10px] uppercase tracking-widest text-[#3D4F63]/60">
-            {t("detail.followUpTitle")}
+            <TexteEntier texte={t("detail.followUpTitle")} />
           </h2>
           <div className="flex flex-wrap gap-2">
             {STATUS_FLOW.map((s) => {
@@ -335,7 +336,7 @@ export function EstimationDetailClient({
           return (
             <>
               <p className="text-sm text-[#1A1F2A]/70">
-                {t("refinement.intro")}
+                <TexteEntier texte={t("refinement.intro")} />
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <button
@@ -385,7 +386,7 @@ export function EstimationDetailClient({
               </div>
               {refinementFeedback?.kind === "sent" && (
                 <p className="mt-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-                  {t("refinement.sent", { date: formatDateTime(refinementFeedback.sentAt) })}
+                  <TexteEntier texte={t("refinement.sent", { date: formatDateTime(refinementFeedback.sentAt) })} />
                 </p>
               )}
               {refinementFeedback?.kind === "error" && (
@@ -404,7 +405,7 @@ export function EstimationDetailClient({
           {t("methods.title")}
         </h2>
         <p className="mb-4 text-xs text-[#1A1F2A]/60">
-          {t("methods.intro")}
+          <TexteEntier texte={t("methods.intro")} />
         </p>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {METHOD_ORDER.map((k) => {

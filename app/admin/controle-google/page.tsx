@@ -15,6 +15,7 @@ import { dayOf, luxHourMinute } from "@/lib/pilotage/index-requests";
 import { RequestIndexButton } from "@/components/admin/pilotage/RequestIndexButton";
 import { IndexRequestedCheckbox } from "@/components/admin/pilotage/IndexRequestedCheckbox";
 import { IndexTracking } from "@/components/admin/pilotage/IndexTracking";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 // Un clic sur "Lancer le controle" avance le passage pendant 45 s au plus.
@@ -71,8 +72,8 @@ export default async function ControleGooglePage() {
     return (
       <div className="space-y-8">
         <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro")} />
-        <p className="border-l-2 border-gold pl-4 font-display text-xl font-bold text-ink">{t("db_not_ready")}</p>
-        {!v.keyConfigured ? <p className="text-sm text-ink-mid">{t("no_key")}</p> : null}
+        <p className="border-l-2 border-gold pl-4 font-display text-xl font-bold text-ink"><TexteEntier texte={t("db_not_ready")} /></p>
+        {!v.keyConfigured ? <p className="text-sm text-ink-mid"><TexteEntier texte={t("no_key")} /></p> : null}
       </div>
     );
   }
@@ -120,9 +121,9 @@ export default async function ControleGooglePage() {
           )}
         </div>
         {!v.requestsReady ? (
-          <p className="mt-2 text-sm font-semibold text-red-700">{t("requested_not_ready")}</p>
+          <p className="mt-2 text-sm font-semibold text-red-700"><TexteEntier texte={t("requested_not_ready")} /></p>
         ) : !v.trackingReady ? (
-          <p className="mt-2 text-sm font-semibold text-red-700">{t("tracking_not_ready")}</p>
+          <p className="mt-2 text-sm font-semibold text-red-700"><TexteEntier texte={t("tracking_not_ready")} /></p>
         ) : null}
         {plan.toSubmit.length === 0 ? (
           <p className="mt-4 text-sm text-ink-mid">{t("submit_empty")}</p>
@@ -219,7 +220,7 @@ export default async function ControleGooglePage() {
 
         <div className="mt-10">
           <h3 className="font-display text-lg font-bold text-ink">{t("positions_title")}</h3>
-          <p className="mt-1 text-xs text-ink-soft">{t("positions_note")}</p>
+          <p className="mt-1 text-xs text-ink-soft"><TexteEntier texte={t("positions_note")} /></p>
           <div className="mt-4 min-w-0">
             <LineChart data={v.positions.averageByDay} label={t("positions_title")} emptyLabel={t("empty_data")} />
           </div>

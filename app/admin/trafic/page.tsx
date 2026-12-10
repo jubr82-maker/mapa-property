@@ -11,6 +11,7 @@ import { loadSeoHistory } from "@/lib/pilotage/seo";
 import { LineChart } from "@/components/admin/analytics/LineChart";
 import { TopList } from "@/components/admin/analytics/TopList";
 import { Card, Empty, PageHeader, Section, Stat, Table, Td } from "@/components/admin/pilotage/ui";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +71,7 @@ export default async function TraficPage() {
               {t("seo_week", { date: formatDateOnly(seo.weeks[0]), count: seo.weeks.length })}
             </p>
             <Card title={t("seo_average")}>
-              <p className="mb-2 text-xs text-ink-soft">{t("seo_average_note")}</p>
+              <p className="mb-2 text-xs text-ink-soft"><TexteEntier texte={t("seo_average_note")} /></p>
               <LineChart data={seo.averageByWeek} label={t("seo_average")} emptyLabel={t("empty_data")} />
             </Card>
             {seo.trends.length === 0 ? (

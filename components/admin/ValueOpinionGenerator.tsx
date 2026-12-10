@@ -218,10 +218,13 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
               <ul className="mt-3 space-y-2">
                 {list.map((item, idx) => (
                   <li key={item.id} className="flex flex-wrap items-center gap-3 rounded border border-[#3D4F63]/10 p-2">
-                    <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded bg-[#3D4F63]/5 text-center text-[10px] text-[#3D4F63]">
+                    {/* Lancement (dec. 2026) : plus d'overflow hidden (le texte « 3 pages »
+                        pouvait etre coupe) ; l'image prend elle-meme les coins
+                        arrondis, le texte passe a la ligne dans sa case. */}
+                    <div className="flex min-h-14 w-14 shrink-0 items-center justify-center break-words rounded bg-[#3D4F63]/5 text-center text-[10px] text-[#3D4F63]">
                       {item.preview ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={item.preview} alt="" className="size-full object-cover" />
+                        <img src={item.preview} alt="" className="size-14 rounded object-cover" />
                       ) : (
                         t("annex.pdf_pages", { count: item.pages ?? 1 })
                       )}

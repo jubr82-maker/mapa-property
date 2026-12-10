@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { EnteteAlertes } from "./Entete";
 import type { ErreurAlerte } from "./regles";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function RefusView() {
   const t = useTranslations("admin_alertes");
@@ -12,7 +13,7 @@ export function RefusView() {
       <EnteteAlertes fil={t("fil_registre")} titre={t("refus_titre")} />
       <section className="k-section k-stack">
         <div className="k-band k-band-orange" role="alert">
-          <strong>{t("refus_texte")}</strong>
+          <strong><TexteEntier texte={t("refus_texte")} /></strong>
         </div>
         <p className="k-sub">{t("refus_journal")}</p>
         <p className="k-sub">{t("refus_signaler")}</p>

@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { sansAccents } from "@/lib/conformite/noms";
 import { enregistrerContactAction } from "../actions";
 import { erreur, lib } from "./format";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export type ValeursContact = {
   type_contact: string;
@@ -147,7 +148,7 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
             <input className="k-input" type="tel" maxLength={40} value={v.telephone} onChange={(e) => maj("telephone", e.target.value)} autoComplete="off" />
           </label>
           <label className="k-field">
-            <span className="k-lbl">{t("champ_email")}</span>
+            <span className="k-lbl"><TexteEntier texte={t("champ_email")} /></span>
             <input className="k-input" type="email" maxLength={200} value={v.email} onChange={(e) => maj("email", e.target.value)} autoComplete="off" />
           </label>
         </div>
@@ -155,7 +156,7 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
           <span className="k-lbl">{t("champ_adresse")}</span>
           <input className="k-input" maxLength={300} value={v.adresse} onChange={(e) => maj("adresse", e.target.value)} autoComplete="off" />
         </label>
-        <p className="k-note">{t("form_chiffre")}</p>
+        <p className="k-note"><TexteEntier texte={t("form_chiffre")} /></p>
         <div className="k-field">
           <span className="k-lbl">{t("champ_langue")}</span>
           {puces(t("champ_langue"), listes.langues, "langues", [v.langue], (c) => maj("langue", c), false)}
@@ -236,10 +237,10 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
       </section>
 
       <section className="k-stack" style={{ gap: 16 }}>
-        <h2 className="k-h2">{t("form_suivi")}</h2>
+        <h2 className="k-h2"><TexteEntier texte={t("form_suivi")} /></h2>
         <label className="k-wrap" style={{ gap: 12, fontSize: 15 }}>
           <input type="checkbox" className="k-box" checked={v.consentement_offres} onChange={(e) => maj("consentement_offres", e.target.checked)} />
-          {t("champ_consentement_long")}
+          <TexteEntier texte={t("champ_consentement_long")} />
         </label>
         <div className="k-grid-fields">
           <label className="k-field">
@@ -255,9 +256,9 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
 
       {doublons.length ? (
         <div className="k-band k-band-jaune" role="alert">
-          <strong>{t("doublon_creation_titre")}</strong>
+          <strong><TexteEntier texte={t("doublon_creation_titre")} /></strong>
           <span>
-            {t("doublon_creation_texte")}{" "}
+            <TexteEntier texte={t("doublon_creation_texte")} />{" "}
             {doublons.map((d, i) => (
               <span key={d}>
                 {i ? ", " : ""}

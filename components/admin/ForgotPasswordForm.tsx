@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { forgotPasswordAction } from "@/app/admin/auth-actions";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authLinkCls, authOkCls } from "@/components/admin/auth-ui";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function ForgotPasswordForm() {
   const t = useTranslations("admin_security");
@@ -37,7 +38,7 @@ export function ForgotPasswordForm() {
   if (sent) {
     return (
       <div className="space-y-4">
-        <p className={authOkCls}>{t("forgot_sent")}</p>
+        <p className={authOkCls}><TexteEntier texte={t("forgot_sent")} /></p>
         <Link href="/admin/login" className={authLinkCls}>{t("back_to_login")}</Link>
       </div>
     );
@@ -45,7 +46,7 @@ export function ForgotPasswordForm() {
   return (
     <form onSubmit={submit} className="space-y-4">
       <div>
-        <label htmlFor="email" className={authLabelCls}>{t("email")}</label>
+        <label htmlFor="email" className={authLabelCls}><TexteEntier texte={t("email")} /></label>
         <input id="email" type="email" required autoComplete="email" value={email}
           onChange={(e) => setEmail(e.target.value)} className={authInputCls} />
       </div>

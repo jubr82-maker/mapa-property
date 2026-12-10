@@ -29,6 +29,7 @@ import { ExportMandatButton } from "@/components/admin/ExportMandatButton";
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
 
 import { insecable } from "@/lib/format/numbers";
+import { TexteEntier } from "@/components/ui/NomPropre";
 export const dynamic = "force-dynamic";
 
 // Fiche detail editable. Affichage selon 3 sections (type_transaction :
@@ -321,10 +322,10 @@ export default async function AdminMandatDetailPage({
               suppression (rouge). */}
           <div className="rounded-xl border border-[#e0af6e]/40 bg-[#e0af6e]/5 p-5">
             <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#9E7B2A]">
-              {tw("rgpd_title")}
+              <TexteEntier texte={tw("rgpd_title")} />
             </p>
             <p className="mt-2 text-sm text-[#1A1F2A]">
-              {t("rgpd_text")}
+              <TexteEntier texte={t("rgpd_text")} />
             </p>
             <div className="mt-3">
               <ExportMandatButton id={mandat.id} />
@@ -337,7 +338,7 @@ export default async function AdminMandatDetailPage({
               {tw("danger_title")}
             </p>
             <p className="mt-2 text-sm text-red-900">
-              {t("danger_text")}
+              <TexteEntier texte={t("danger_text")} />
             </p>
             <div className="mt-3">
               <DeleteMandatButton id={mandat.id} />

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { EtatListe, EtatPastille } from "@/lib/conformite/ecrans/espace";
 import { dateHeure, nombre } from "./format";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const CLASSE_ETAT: Record<EtatPastille, string> = { ok: "k-ok", todo: "k-todo", warn: "k-warn", na: "k-na" };
 
@@ -52,12 +53,12 @@ export function LiensEspace({ courant }: { courant?: "reglages" | "journal" | "e
       <h2 className="k-h3">{t("liens_espace.titre")}</h2>
       {courant !== "espace" && (
         <Link className="k-lk" href="/admin/conformite">
-          {t("liens_espace.espace")}
+          <TexteEntier texte={t("liens_espace.espace")} />
         </Link>
       )}
       {courant !== "reglages" && (
         <Link className="k-lk" href="/admin/conformite/reglages">
-          {t("liens_espace.reglages")}
+          <TexteEntier texte={t("liens_espace.reglages")} />
         </Link>
       )}
       {courant !== "journal" && (

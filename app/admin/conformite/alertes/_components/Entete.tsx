@@ -1,11 +1,12 @@
 // Chantier 2B : en-tete commun des alertes internes (fil, titre, bandeau noir).
 import { useTranslations } from "next-intl";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function BandeauReserve() {
   const t = useTranslations("admin_alertes");
   return (
     <div className="k-band k-band-noir" role="note">
-      <strong>{t("bandeau_titre")}</strong>
+      <strong><TexteEntier texte={t("bandeau_titre")} /></strong>
       <span>{t("bandeau_texte")}</span>
     </div>
   );

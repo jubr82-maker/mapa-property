@@ -3,7 +3,7 @@
 // qui expire) et les puces de filtre. Vue sans acces base.
 import { useTranslations } from "next-intl";
 import { dateCourte, FILTRES_LISTE, TOTAL_PARTIES, type FiltreListe, type LigneDossier, type Rappel } from "@/lib/conformite/ecrans/dossier";
-import { NomPropre } from "@/components/ui/NomPropre";
+import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 
 export type DossiersListeProps = {
   lignes: LigneDossier[];
@@ -24,7 +24,7 @@ export function DossiersListeView({ lignes, rappels, filtre, compteurs, aujourdh
       <header className="k-head">
         <div className="k-stack">
           <p className="k-lbl">{t("liste.lbl")}</p>
-          <h1 className="k-h1 k-h1-xl">{t("liste.titre")}</h1>
+          <h1 className="k-h1 k-h1-xl"><TexteEntier texte={t("liste.titre")} /></h1>
           <p className="k-sub">{t("liste.intro")}</p>
         </div>
       </header>

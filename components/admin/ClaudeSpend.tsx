@@ -11,6 +11,7 @@ import { formatUsd } from "@/lib/claude/budget";
 import { OVERUSE_DAYS, OVERUSE_RATIO, USAGE_GROUPS } from "@/lib/claude/spend";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { Valeur } from "@/components/ui/Valeur";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 function both(usd: number, usdPerEur: number | null): string {
   const eur = usdToEur(usd, usdPerEur);
@@ -23,16 +24,16 @@ export async function ClaudeOveruseBanner({ usage }: { usage: ClaudeUsageSummary
   return (
     <div role="alert" data-claude-overuse className="rounded-2xl border-2 border-red-600 bg-red-600/10 p-4 md:p-5">
       <p className="break-words font-display text-xl font-bold text-red-800 md:text-2xl">
-        {t("overuse_title", { today: formatUsd(usage.overuse.todayUsd), ratio: OVERUSE_RATIO })}
+        <TexteEntier texte={t("overuse_title", { today: formatUsd(usage.overuse.todayUsd), ratio: OVERUSE_RATIO })} />
       </p>
-      <p className="mt-2 break-words text-sm text-ink">{t("overuse_text", { average: formatUsd(usage.overuse.averageUsd), days: OVERUSE_DAYS })}</p>
+      <p className="mt-2 break-words text-sm text-ink"><TexteEntier texte={t("overuse_text", { average: formatUsd(usage.overuse.averageUsd), days: OVERUSE_DAYS })} /></p>
     </div>
   );
 }
 
 export async function ClaudeSpendPanel({ usage }: { usage: ClaudeUsageSummary }) {
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_claude_spend" });
-  if (!usage.ready || !usage.byUsage) return <p className="rounded-xl border border-dashed border-ink/20 p-4 text-sm text-ink-mid">{t("not_ready")}</p>;
+  if (!usage.ready || !usage.byUsage) return <p className="rounded-xl border border-dashed border-ink/20 p-4 text-sm text-ink-mid"><TexteEntier texte={t("not_ready")} /></p>;
   const remaining = usage.budget.usd - usage.byUsage.monthUsd;
   const big: { label: string; value: string; hint: string; alert: boolean }[] = [
     { label: t("remaining"), value: formatUsd(Math.max(remaining, 0)), hint: t("remaining_hint", { budget: formatUsd(usage.budget.usd) }), alert: remaining <= usage.budget.usd * 0.2 },

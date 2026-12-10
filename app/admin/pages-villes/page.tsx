@@ -8,6 +8,7 @@ import { CITY_LANGS } from "@/lib/city-page-text";
 import { LOW_UNIQUENESS, SHORT_PAGE_WORDS } from "@/lib/city-uniqueness";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export default async function CityPagesAdmin() {
         return (
           <tr key={r.slug} data-city-row={r.slug} className={tone(r) === "critical" ? "bg-red-600/5" : undefined}>
             <Td>
-              <span className={`font-semibold ${tone(r) === "critical" ? "text-red-700" : ""}`}>{r.city.name.fr}</span>
+              <span className={`font-semibold ${tone(r) === "critical" ? "text-red-700" : ""}`}><NomPropre texte={r.city.name.fr} /></span>
             </Td>
             <Td>
               <span className="flex flex-wrap gap-1">
@@ -64,7 +65,7 @@ export default async function CityPagesAdmin() {
   return (
     <div className="space-y-10">
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro")} />
-      {tableMissing ? <p className="rounded-xl border border-red-600/60 bg-red-600/10 p-4 text-sm font-semibold text-red-800">{t("table_missing")}</p> : null}
+      {tableMissing ? <p className="rounded-xl border border-red-600/60 bg-red-600/10 p-4 text-sm font-semibold text-red-800"><TexteEntier texte={t("table_missing")} /></p> : null}
       {partial ? <p className="rounded-xl border border-amber-500/60 bg-amber-500/10 p-4 text-sm text-amber-900">{t("partial")}</p> : null}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Stat label={t("stat_low")} value={shown.filter((r) => r.score < LOW_UNIQUENESS).length} hint={t("stat_low_hint", { score: LOW_UNIQUENESS })} tone="critical" />

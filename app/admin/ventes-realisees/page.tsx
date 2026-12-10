@@ -34,6 +34,7 @@ import { formatPrice, insecable } from "@/lib/format/numbers";
 import { commissionAmounts, storedCommission } from "@/lib/admin/sale-commission";
 import { DEFAULT_AGENT, DEFAULT_AGENT_SHARE_PCT, loadSalesAgents, saleAgentKey } from "@/lib/admin/remuneration-reglages";
 import { commissionTotals, isUpcomingSale, luxembourgToday, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Types : liste unique des types de biens (libelles property_types.type.*).
 // Agents : ceux des reglages, limites aux valeurs que la base accepte
@@ -398,7 +399,7 @@ export default async function AdminVentesRealiseesPage({
           <p className="text-xs text-[#3D4F63]/70">{t("totals.notProvided", { count: totals.notProvided, total: totals.count })}</p>
           {upcomingTotals.count > 0 && (
             <p className="text-xs text-[#3D4F63]/70" data-sales-upcoming-total>
-              {t("upcoming.total", { count: upcomingTotals.count, ht: formatPrice(upcomingTotals.ht, ADMIN_LOCALE, { decimals: 2 }) })}
+              <TexteEntier texte={t("upcoming.total", { count: upcomingTotals.count, ht: formatPrice(upcomingTotals.ht, ADMIN_LOCALE, { decimals: 2 }) })} />
             </p>
           )}
 
@@ -431,7 +432,7 @@ export default async function AdminVentesRealiseesPage({
               ))}
             </tbody>
           </AdminTable>
-          {agentsSource !== "saved" && <p className="text-xs text-[#3D4F63]/60">{t("recap.defaults", { pct: DEFAULT_AGENT_SHARE_PCT })}</p>}
+          {agentsSource !== "saved" && <p className="text-xs text-[#3D4F63]/60"><TexteEntier texte={t("recap.defaults", { pct: DEFAULT_AGENT_SHARE_PCT })} /></p>}
         </section>
       )}
     </div>

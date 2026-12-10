@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { dateCourte } from "@/lib/crm/contacts-outils";
 import { FusionForm, type LigneComparaison } from "./FusionForm";
 import { budget, lib, morceauxRecherche, nomAffiche, type Recherche, type T } from "./format";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export type FicheComparee = Recherche & {
   reference: string;
@@ -91,7 +92,7 @@ export function DoublonsView(props: DoublonsProps) {
         <p className="k-lbl">
           <Link href="/admin/contacts" className="k-a-plain">{t("titre")}</Link> / {t("doublon_possible")}
         </p>
-        <h1 className="k-h1">{t("comparaison_titre")}</h1>
+        <h1 className="k-h1"><TexteEntier texte={t("comparaison_titre")} /></h1>
         <p className="kc-motifs">
           {props.motifs.length ? <strong>{motifs(props.motifs)}</strong> : null}
           {origineB ? `${t("comparaison_origine", { origine: origineB })} ` : ""}

@@ -7,6 +7,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { SEUIL_MAX, SEUIL_MIN, type ReglagesConformite } from "@/lib/conformite/ecrans/espace";
 import { enregistrerReglagesAction } from "../espace-actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const DATES = ["nomination_signee_le", "goaml_acces_le", "politique_approuvee_le", "evaluation_risques_le"] as const;
 
@@ -76,7 +77,7 @@ export function ReglagesForm({ reglages }: { reglages: ReglagesConformite }) {
 
       <section className="k-section">
         <h2 className="k-h2">{t("reglages.dates.titre")}</h2>
-        <p className="k-sub">{t("reglages.dates.sous")}</p>
+        <p className="k-sub"><TexteEntier texte={t("reglages.dates.sous")} /></p>
         <div className="k-grid-fields">
           {DATES.map((d) => (
             <label key={d} className="k-field">

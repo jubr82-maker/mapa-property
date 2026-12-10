@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { COUNTRIES, DEFAULT_COUNTRY } from "@/lib/countries";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const TYPES = ["appartement", "maison", "penthouse", "duplex", "villa", "immeuble", "terrain"];
 const STATES = ["to_renovate", "good", "renovated", "new"];
@@ -140,7 +141,7 @@ export function NewEstimationForm() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5">
-          <span className={labelCls}>{t("new.email")}</span>
+          <span className={labelCls}><TexteEntier texte={t("new.email")} /></span>
           <input type="email" className={inputCls} value={f.contact_email} onChange={(e) => set("contact_email", e.target.value)} />
         </label>
         <label className="flex flex-col gap-1.5">

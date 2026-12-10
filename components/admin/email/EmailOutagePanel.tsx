@@ -8,6 +8,7 @@ import { outageReasonKey } from "@/lib/email/outage";
 import type { EmailOutageState } from "@/lib/email/outage-store";
 import { GoLink } from "@/components/admin/pilotage/ui";
 import { AckOutageButton } from "@/components/admin/email/AckOutageButton";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 /** Bandeau rouge, toujours en haut de page, seulement pendant une panne. */
 export async function EmailOutageBanner({ state }: { state: EmailOutageState }) {
@@ -20,7 +21,7 @@ export async function EmailOutageBanner({ state }: { state: EmailOutageState }) 
       </p>
       <p className="mt-2 break-words text-sm text-ink">{t("banner_count", { count: state.outage.failures, code: state.outage.reason ?? "" })}</p>
       {state.outage.isolatedSuccess ? <p className="mt-1 break-words text-sm text-ink">{t("banner_isolated", { date: formatDateTimeShort(state.outage.isolatedSuccess) })}</p> : null}
-      <p className="mt-1 break-words text-sm text-ink">{t("banner_todo")}</p>
+      <p className="mt-1 break-words text-sm text-ink"><TexteEntier texte={t("banner_todo")} /></p>
     </div>
   );
 }
@@ -37,7 +38,7 @@ export async function OutageRequestsCounter({ state }: { state: EmailOutageState
         </p>
         <h2 className="break-words font-display text-xl font-bold text-red-800">{t("requests_title")}</h2>
       </div>
-      <p className="mt-2 break-words text-sm text-ink">{t("requests_intro")}</p>
+      <p className="mt-2 break-words text-sm text-ink"><TexteEntier texte={t("requests_intro")} /></p>
       <ul className="mt-3 divide-y divide-ink/10">
         {state.requests.map((r) => (
           <li key={`${r.kind}-${r.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2">

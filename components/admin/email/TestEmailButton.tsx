@@ -8,6 +8,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { sendTestEmailAction } from "@/app/admin/email-actions";
 import { outageReasonKey } from "@/lib/email/outage";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function TestEmailButton() {
   const t = useTranslations("admin_email_outage");
@@ -27,7 +28,7 @@ export function TestEmailButton() {
     });
   return (
     <div className="space-y-2" data-test-email>
-      <p className="text-sm text-ink-mid">{t("test_intro")}</p>
+      <p className="text-sm text-ink-mid"><TexteEntier texte={t("test_intro")} /></p>
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"

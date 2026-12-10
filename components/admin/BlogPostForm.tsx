@@ -12,6 +12,7 @@ import { BlogBodyEditor } from "@/components/admin/BlogBodyEditor";
 import { compressImageFile } from "@/lib/image-compress";
 import { SEO_DESCRIPTION_ADVISED, SEO_TITLE_ADVISED } from "@/lib/blog/seo-meta";
 import { slugKey } from "@/lib/faq/keys";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type Post = {
   id: string;
@@ -134,12 +135,16 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
         <div className="md:col-span-2" data-admin-blog-cover>
           <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">{t("field_cover")}</span>
           <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-start">
-            <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-md border border-[#3D4F63]/20 bg-[#3D4F63]/5 sm:w-64">
+            {/* Lancement (dec. 2026) : plus d'overflow hidden sur ce cadre (le
+                message « image introuvable » pouvait etre coupe en bas) ; sans
+                image, hauteur minimale au lieu d'un format fixe, le texte
+                l'agrandit si besoin. */}
+            <div className={`relative w-full shrink-0 rounded-md border border-[#3D4F63]/20 bg-[#3D4F63]/5 sm:w-64 ${cover && !coverBroken ? "aspect-[16/9]" : "flex min-h-36"}`}>
               {cover && !coverBroken ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={cover} alt={t("cover_preview_alt")} className="size-full object-cover" onError={() => setCoverBroken(true)} />
+                <img src={cover} alt={t("cover_preview_alt")} className="size-full rounded-md object-cover" onError={() => setCoverBroken(true)} />
               ) : (
-                <span className="flex size-full items-center justify-center p-3 text-center text-sm text-ink-mid">
+                <span className="flex w-full items-center justify-center p-3 text-center text-sm text-ink-mid">
                   {cover ? t("cover_preview_error") : t("cover_empty")}
                 </span>
               )}
@@ -202,7 +207,7 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
               defaultChecked={post?.show_standard_ending !== false}
               className="size-4 rounded border-[#3D4F63]/30 accent-[#3D4F63]"
             />
-            <span>{t("show_ending_hint")}</span>
+            <span><TexteEntier texte={t("show_ending_hint")} /></span>
           </label>
         </Field>
         <Field label={t("field_published")}>
