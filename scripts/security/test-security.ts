@@ -942,7 +942,9 @@ section = "P. Admin sur telephone";
     // (Turbopack, build par defaut de Next 16).
     const adminCss = [".next/static/css", ".next/static/chunks"]
       .flatMap((d) => walk(d, (x) => x.endsWith(".css")))
-      .filter((f) => /data-admin/.test(read(f)))
+      // Feuilles de l admin reconnues a leurs selecteurs propres (la feuille
+      // publique cite seulement body:not([data-admin]) pour s exclure).
+      .filter((f) => /\[data-admin-(sticky-save|shell|sidebar|main)\]/.test(read(f)))
       .map((f) => path.basename(f));
     const publicHtml = walk(".next/server/app", (x) => x.endsWith(".html") && !/[\\/]admin([\\/.]|$)/.test(x));
     const leaks = publicHtml.filter((f) => adminCss.some((c) => read(f).includes(c)));
