@@ -3,16 +3,22 @@
 // Chantier 2B (dec. 2026) : « Verifier un nom » (maquette 7). Le nom part
 // seulement vers l'action serveur, qui le cherche dans la copie locale des
 // listes de sanctions : aucun service exterieur, aucune trace du nom.
+// Espace conformite (dec. 2026) : liste jamais telechargee, message en
+// couleur vive au lieu d'un resultat vide ; controles a cocher dans chaque
+// dossier KYC avec un lien vers les dossiers ou ils manquent.
+import Link from "next/link";
 import { useState, useTransition, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { verifierNomAction, type ResultatListe, type ResultatVerification } from "../espace-actions";
 import { dateHeure, nombre } from "./format";
 import { Pastille } from "./ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { LIEN_CONTROLE_MANQUANT, type ControleACocher } from "@/lib/conformite/ecrans/signatures";
 
 type ListeActive = { liste: "ue" | "onu"; telechargeLe: string | null };
+type Controles = Record<ControleACocher, number> | null;
 
-export function VerifierNom({ listes }: { listes: ListeActive[] }) {
+export function VerifierNom({ listes, jamais = [], controles = null }: { listes: ListeActive[]; jamais?: ("ue" | "onu")[]; controles?: Controles }) {
   const t = useTranslations("admin_conformite");
   const locale = useLocale();
   const [nom, setNom] = useState("");
@@ -35,7 +41,7 @@ export function VerifierNom({ listes }: { listes: ListeActive[] }) {
     const date = r?.telechargeLe ?? listes.find((l) => l.liste === liste)?.telechargeLe ?? null;
     const note = date ? t("verifier.auto_le", { date: dateHeure(date, locale) }) : t("verifier.auto_absente");
     let pastille = <Pastille etat="na">{t("verifier.pas_encore")}</Pastille>;
-    if (r && !r.disponible) pastille = <Pastille etat="todo">{t("verifier.liste_absente")}</Pastille>;
+    if (jamais.includes(liste) || (r && !r.disponible)) pastille = <Pastille etat="todo">{t("verifier.liste_absente")}</Pastille>;
     else if (r?.resultat === "aucune_correspondance") pastille = <Pastille etat="ok">{t("verifier.aucune")}</Pastille>;
     else if (r?.resultat === "a_examiner") pastille = <Pastille etat="warn">{t("verifier.a_examiner")}</Pastille>;
     return (
@@ -58,10 +64,40 @@ export function VerifierNom({ listes }: { listes: ListeActive[] }) {
     );
   };
 
+  /** Controle a cocher dans chaque dossier KYC : explication et lien vers les dossiers ou il manque. */
+  const ligneControle = (controle: ControleACocher, cle: "ppe" | "be" | "presse") => {
+    const n = controles ? controles[controle] : null;
+    return (
+      <div className="k-r k-r2">
+        <span>
+          <strong>{t(`verifier.${cle}`)}</strong>
+          <br />
+          <span className="k-note"><TexteEntier texte={t(`verifier.${cle}_note`)} /></span>
+        </span>
+        {n === 0 ? <Pastille etat="ok">{t("verifier_action.manquants", { n: 0 })}</Pastille> : <Pastille etat="warn"><TexteEntier texte={t("verifier_action.a_cocher")} /></Pastille>}
+        {n !== 0 && (
+          <div className="k-r-suite">
+            <Link className="k-btn k-btn-orange k-btn-sm" href={LIEN_CONTROLE_MANQUANT[controle]}>
+              {n === null ? t("verifier_action.inconnu") : t("verifier_action.manquants", { n })}
+            </Link>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <section className="k-section k-stack">
       <h2 className="k-h2">{t("verifier.titre")}</h2>
       <p className="k-sub">{t("verifier.sous")}</p>
+      {jamais.length > 0 && (
+        <div className="k-band k-band-orange" role="alert" data-listes-absentes>
+          <strong><TexteEntier texte={t("verifier_action.pas_telechargees")} /></strong>
+          <a className="k-btn k-btn-noir-orange k-btn-sm" href="#listes-sanctions">
+            {t("listes_action.bouton")}
+          </a>
+        </div>
+      )}
       <form className="k-wrap-lg" onSubmit={verifier}>
         <label className="k-search">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -74,38 +110,24 @@ export function VerifierNom({ listes }: { listes: ListeActive[] }) {
           {enCours ? t("verifier.en_cours") : t("verifier.bouton")}
         </button>
       </form>
-      {resultat && !resultat.ok && (
+      {resultat && !resultat.ok && resultat.raison !== "indisponible" && (
         <p className="k-error" role="alert">
           {t(`verifier.erreurs.${resultat.raison}`)}
+        </p>
+      )}
+      {/* Listes deja telechargees mais illisibles : cause differente, message different
+          (si elles n'ont jamais ete telechargees, le bandeau du haut le dit deja). */}
+      {resultat && !resultat.ok && resultat.raison === "indisponible" && jamais.length === 0 && (
+        <p className="k-error" role="alert">
+          <TexteEntier texte={t("verifier_action.illisibles")} />
         </p>
       )}
       <div>
         {ligneListe("ue")}
         {ligneListe("onu")}
-        <div className="k-r k-r2">
-          <span>
-            <strong>{t("verifier.ppe")}</strong>
-            <br />
-            <span className="k-note"><TexteEntier texte={t("verifier.ppe_note")} /></span>
-          </span>
-          <Pastille etat="warn">{t("verifier.a_cocher")}</Pastille>
-        </div>
-        <div className="k-r k-r2">
-          <span>
-            <strong>{t("verifier.be")}</strong>
-            <br />
-            <span className="k-note"><TexteEntier texte={t("verifier.be_note")} /></span>
-          </span>
-          <Pastille etat="na">{t("verifier.sans_objet")}</Pastille>
-        </div>
-        <div className="k-r k-r2">
-          <span>
-            <strong>{t("verifier.presse")}</strong>
-            <br />
-            <span className="k-note"><TexteEntier texte={t("verifier.presse_note")} /></span>
-          </span>
-          <Pastille etat="warn">{t("verifier.a_cocher")}</Pastille>
-        </div>
+        {ligneControle("ppe", "ppe")}
+        {ligneControle("beneficiaires", "be")}
+        {ligneControle("presse", "presse")}
       </div>
     </section>
   );

@@ -1,53 +1,189 @@
 // Chantier 2B (dec. 2026) : vue de l'espace conformite (maquette 7).
 // Composant sans acces a la base : il recoit des chiffres, des dates et des
 // etats deja calcules (lib/conformite/ecrans/espace.ts).
+// Espace conformite utilisable (11 dec. 2026) : chaque pastille vient avec
+// son action. Le libelle dit quoi faire et qui le fait (le gerant, toi, ou
+// chaque dossier KYC) ; un clic ouvre l'action (document prerempli puis
+// depot signe, date dans la ligne, bouton Ajouter, lien vers les dossiers
+// ou le controle manque, telechargement des listes).
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   LIENS_OFFICIELS,
   type ChiffresAnnee, type CleAED, type CompteRegistre, type DocumentReference, type Echeance, type EtatListe, type EtatPoint, type LigneVeille, type PointAED,
   etatVeille,
 } from "@/lib/conformite/ecrans/espace";
+import {
+  actionDuPoint, lienAjouter, lienDocumentSigne, lienModele,
+  type CleDocumentSigne, type Signature,
+} from "@/lib/conformite/ecrans/signatures";
+import type { ListeSanctions } from "@/lib/conformite/listes";
+import { ActionSigner } from "./ActionSigner";
+import { BoutonListes } from "./BoutonListes";
+import { DateEnLigne } from "./DateEnLigne";
 import { ExportAed } from "./ExportAed";
 import { dateCourte, montantCourt, nombre } from "./format";
-import { OrganisationForm } from "./OrganisationForm";
 import { BandeauSql, EtatListesSanctions, LiensEspace, Pastille } from "./ui";
 import { VerifierNom } from "./VerifierNom";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 
 export type EspaceProps = {
   sqlManquant: boolean;
+  /** Table des documents signes ou colonnes de relecture absentes (SQL 52). */
+  sql52?: boolean;
   bilan: { prets: number; total: number; urgent: CleAED | null };
   points: PointAED[];
-  organisation: { responsableNom: string | null; responsableFonction: string | null; suppleantNom: string | null; nominationLe: string | null; goamlLe: string | null };
+  organisation: {
+    responsableNom: string | null;
+    responsableFonction: string | null;
+    suppleantNom: string | null;
+    nominationLe: string | null;
+    goamlLe: string | null;
+    /** Adresse du suppleant renseignee (par SQL seulement). */
+    suppleantPret?: boolean;
+    questionnaireReluLe?: string | null;
+    noticeRelueLe?: string | null;
+  };
   documents: DocumentReference[];
   chiffres: ChiffresAnnee;
   registres: CompteRegistre[];
   echeances: Echeance[];
   veille: LigneVeille[];
   listes: EtatListe[];
+  /** Listes jamais telechargees et listes de plus de 48 heures. */
+  fraicheur?: { jamais: ListeSanctions[]; anciennes: ListeSanctions[] };
+  signatures?: Partial<Record<CleDocumentSigne, Signature>>;
+  /** Controles a cocher dans chaque dossier : dossiers ou ils manquent (null : inconnu). */
+  controles?: { ppe: number; presse: number; beneficiaires: number } | null;
+  /** Jour de Luxembourg AAAA-MM-JJ (date maximale d'une signature). */
+  aujourdhui?: string;
 };
 
 const PASTILLE_POINT: Record<EtatPoint, "ok" | "todo" | "warn"> = { pret: "ok", a_faire: "todo", a_verifier: "warn" };
+const DOC_SIGNE: Partial<Record<string, CleDocumentSigne>> = { d07: "politique", d08: "evaluation" };
+
+/** Ligne de l'espace : titre et note a gauche, etat a droite, action en dessous. */
+function Ligne({ titre, note, etat, action, id }: { titre: ReactNode; note?: ReactNode; etat?: ReactNode; action?: ReactNode; id?: string }) {
+  return (
+    <div className="k-r k-r2" id={id}>
+      <span>
+        {titre}
+        {note && (
+          <>
+            <br />
+            <span className="k-note">{note}</span>
+          </>
+        )}
+      </span>
+      {etat ?? <span />}
+      {action && <div className="k-r-suite">{action}</div>}
+    </div>
+  );
+}
 
 export function EspaceView(p: EspaceProps) {
   const t = useTranslations("admin_conformite");
   const locale = useLocale();
   const pret = p.bilan.prets === p.bilan.total;
-  const pct = (n: number | null) => (n === null ? t("kpi.non_calcule") : t("kpi.pct", { n }));
-  const kpis = [
+  const gerant = p.organisation.responsableNom ?? t("org.non_renseigne");
+  const signatures = p.signatures ?? {};
+  const aujourdhui = p.aujourdhui ?? "";
+  const fraicheur = p.fraicheur ?? { jamais: [], anciennes: [] };
+  const nomsListes = (ls: ListeSanctions[]) => {
+    const noms = ls.map((l) => t(`listes.${l}`));
+    return noms.length === 2 ? t("listes_action.et", { a: noms[0], b: noms[1] }) : (noms[0] ?? "");
+  };
+  const listesVives = fraicheur.jamais.length > 0 || fraicheur.anciennes.length > 0;
+
+  // Chiffres de l'annee : « Non calcule » vient toujours avec sa raison.
+  const parClients = (n: number | null) => (n === null ? null : t("kpi.pct", { n }));
+  const kpis: { v: string | null; l: string; raison?: "chiffre" | "aucun_client" }[] = [
     { v: nombre(p.chiffres.ventes, locale), l: t("kpi.ventes") },
     { v: nombre(p.chiffres.locations, locale), l: t("kpi.locations", { n: p.chiffres.locations10000 }) },
-    { v: pct(p.chiffres.pctSocietes), l: t("kpi.societes") },
-    { v: pct(p.chiffres.pctNonResidents), l: t("kpi.non_residents") },
-    { v: pct(p.chiffres.pctDistance), l: t("kpi.distance") },
-    { v: p.chiffres.pays === null ? t("kpi.non_calcule") : nombre(p.chiffres.pays, locale), l: t("kpi.pays") },
+    { v: parClients(p.chiffres.pctSocietes), l: t("kpi.societes"), raison: "aucun_client" },
+    { v: parClients(p.chiffres.pctNonResidents), l: t("kpi.non_residents"), raison: "chiffre" },
+    { v: parClients(p.chiffres.pctDistance), l: t("kpi.distance"), raison: "aucun_client" },
+    { v: p.chiffres.pays === null ? null : nombre(p.chiffres.pays, locale), l: t("kpi.pays"), raison: "chiffre" },
     { v: p.chiffres.prixMax === null ? t("kpi.aucun_prix") : montantCourt(p.chiffres.prixMax, locale), l: t("kpi.prix_max") },
     { v: nombre(p.chiffres.declarationsCrf, locale), l: t("kpi.crf") },
   ];
+  const raisons = [...new Set(kpis.filter((k) => k.v === null && k.raison).map((k) => k.raison!))];
+
+  /** Etat signe : « Signee le JJ/MM/AAAA par ... » et lien vers le document. */
+  const signe = (doc: CleDocumentSigne, dateReglages: string | null) => {
+    const s = signatures[doc];
+    const cle = doc === "nomination" ? "actions.signe_le" : "actions.approuvee_le";
+    const texte = s ? t(cle, { date: dateCourte(s.signe_le, locale), nom: s.signataire }) : dateReglages ? t("actions.date_seule", { date: dateCourte(dateReglages, locale) }) : null;
+    return { texte, lien: s ? lienDocumentSigne(s.id) : null };
+  };
+
+  const actionPoint = (x: PointAED): ReactNode => {
+    const a = actionDuPoint(x);
+    if (!a) {
+      if (x.cle === "nomination" || x.cle === "politique" || x.cle === "evaluation") {
+        const s = signe(x.cle, x.cle === "nomination" ? p.organisation.nominationLe : null);
+        // Deja signe : le document signe, et un depot possible d'une nouvelle
+        // version (document corrige, nouvelle signature annuelle).
+        return (
+          <span className="k-wrap">
+            {s.lien && (
+              <a className="k-a" href={s.lien}>
+                {t("actions.voir_signe")}
+              </a>
+            )}
+            <ActionSigner document={x.cle} libelle={t("actions.nouvelle_version")} signataire={gerant} aujourdhui={aujourdhui} discret />
+          </span>
+        );
+      }
+      return null;
+    }
+    const libelle = t(`actions.points.${a.libelle}`, { gerant, n: x.n ?? 0 });
+    switch (a.action.type) {
+      case "signer":
+        return <ActionSigner document={a.action.document} libelle={libelle} signataire={gerant} aujourdhui={aujourdhui} />;
+      case "lien":
+        return (
+          <Link className="k-btn k-btn-orange" href={a.action.href}>
+            <TexteEntier texte={libelle} />
+          </Link>
+        );
+      case "date":
+        return (
+          <span className="k-wrap">
+            <a className="k-btn k-btn-orange" href="#org-goaml">
+              <TexteEntier texte={libelle} />
+            </a>
+            {p.organisation.goamlLe && !p.organisation.suppleantPret && <span className="k-note"><TexteEntier texte={t("actions.suppleant_sql")} /></span>}
+          </span>
+        );
+      case "ajouter":
+        return (
+          <Link className="k-btn k-btn-orange" href={lienAjouter(a.action.slug)}>
+            <TexteEntier texte={libelle} />
+          </Link>
+        );
+      case "listes":
+        return (
+          <a className="k-btn k-btn-orange" href="#listes-sanctions">
+            <TexteEntier texte={libelle} />
+          </a>
+        );
+    }
+  };
+
+  const etatPoint = (x: PointAED): ReactNode => {
+    if (x.etat === "pret" && (x.cle === "nomination" || x.cle === "politique" || x.cle === "evaluation")) {
+      const s = signe(x.cle, x.cle === "nomination" ? p.organisation.nominationLe : null);
+      if (s.texte) return <Pastille etat="ok">{s.texte}</Pastille>;
+    }
+    return <Pastille etat={PASTILLE_POINT[x.etat]}>{t(`aed.statuts.${x.statut}`, { n: x.n ?? 0 })}</Pastille>;
+  };
+
+  const nomination = signe("nomination", p.organisation.nominationLe);
 
   return (
-    <div className="k-page">
+    <div className="k-page" data-espace>
       <header className="k-stack">
         <p className="k-lbl"><TexteEntier texte={t("espace.etiquette")} /></p>
         <h1 className="k-h1"><TexteEntier texte={t("espace.titre")} /></h1>
@@ -55,10 +191,27 @@ export function EspaceView(p: EspaceProps) {
           <strong><TexteEntier texte={t("espace.bandeau", { n: p.bilan.prets, total: p.bilan.total })} /></strong>
           {p.bilan.urgent && <span>{t("espace.urgent", { action: t(`aed.urgent.${p.bilan.urgent}`) })}</span>}
         </div>
+        {listesVives && (
+          <div className="k-band k-band-noir" role="alert" data-alerte-listes>
+            {fraicheur.jamais.length > 0 && <strong><TexteEntier texte={t("listes_action.alerte_jamais", { listes: nomsListes(fraicheur.jamais) })} /></strong>}
+            {fraicheur.anciennes.length > 0 && <strong><TexteEntier texte={t("listes_action.alerte_anciennes", { listes: nomsListes(fraicheur.anciennes) })} /></strong>}
+            <BoutonListes vif />
+          </div>
+        )}
         {p.sqlManquant && <BandeauSql />}
+        {p.sql52 && (
+          <div className="k-band k-band-gris" role="status">
+            <strong>{t("sql52.titre")}</strong>
+            <span>{t("sql52.texte")}</span>
+          </div>
+        )}
       </header>
 
-      <VerifierNom listes={p.listes.filter((l) => l.active).map((l) => ({ liste: l.liste, telechargeLe: l.telecharge_le }))} />
+      <VerifierNom
+        listes={p.listes.filter((l) => l.active).map((l) => ({ liste: l.liste, telechargeLe: l.telecharge_le }))}
+        jamais={fraicheur.jamais}
+        controles={p.controles ?? null}
+      />
 
       <div className="k-cols">
         <div className="k-main">
@@ -66,46 +219,107 @@ export function EspaceView(p: EspaceProps) {
             <h2 className="k-h2"><TexteEntier texte={t("aed.titre")} /></h2>
             <p className="k-sub"><TexteEntier texte={t("aed.sous")} /></p>
             {p.points.map((x) => (
-              <div key={x.cle} className="k-r k-r2">
-                <span>{t(`aed.points.${x.cle}`)}</span>
-                <Pastille etat={PASTILLE_POINT[x.etat]}>{t(`aed.statuts.${x.statut}`, { n: x.n ?? 0 })}</Pastille>
-              </div>
+              <Ligne key={x.cle} id={`point-${x.cle}`} titre={t(`aed.points.${x.cle}`)} etat={etatPoint(x)} action={actionPoint(x)} />
             ))}
           </section>
 
           <section className="k-section">
             <h2 className="k-h2">{t("org.titre")}</h2>
-            <div className="k-r k-r2">
-              <span>{t("org.responsable")}</span>
-              <strong>{p.organisation.responsableNom ?? t("org.non_renseigne")}</strong>
-            </div>
-            <div className="k-r k-r2">
-              <span>{t("org.suppleant")}</span>
-              <strong>{p.organisation.suppleantNom ?? t("org.non_renseigne")}</strong>
-            </div>
-            <div className="k-r k-r2">
-              <span>{t("org.nomination")}</span>
-              {p.organisation.nominationLe ? <Pastille etat="ok">{t("org.signee_le", { date: dateCourte(p.organisation.nominationLe, locale) })}</Pastille> : <Pastille etat="todo">{t("org.a_signer")}</Pastille>}
-            </div>
-            <div className="k-r k-r2">
-              <span><TexteEntier texte={t("org.goaml")} /></span>
-              {p.organisation.goamlLe ? <Pastille etat="ok">{dateCourte(p.organisation.goamlLe, locale)}</Pastille> : <Pastille etat="todo">{t("org.a_renseigner")}</Pastille>}
-            </div>
-            <OrganisationForm nominationLe={p.organisation.nominationLe} goamlLe={p.organisation.goamlLe} />
+            <Ligne titre={t("org.responsable")} etat={<strong>{p.organisation.responsableNom ?? t("org.non_renseigne")}</strong>} />
+            <Ligne titre={t("org.suppleant")} etat={<strong>{p.organisation.suppleantNom ?? t("org.non_renseigne")}</strong>} />
+            <Ligne
+              titre={t("org.nomination")}
+              etat={nomination.texte ? <Pastille etat="ok">{nomination.texte}</Pastille> : <Pastille etat="todo">{t("org.a_signer")}</Pastille>}
+              action={
+                nomination.texte ? (
+                  nomination.lien && (
+                    <a className="k-a" href={nomination.lien}>
+                      {t("actions.voir_signe")}
+                    </a>
+                  )
+                ) : (
+                  <a className="k-btn k-btn-orange" href="#action-nomination">
+                    <TexteEntier texte={t("actions.points.nomination", { gerant })} />
+                  </a>
+                )
+              }
+            />
+            <Ligne
+              id="org-goaml"
+              titre={<TexteEntier texte={t("org.goaml")} />}
+              note={!p.organisation.goamlLe ? t("actions.points.goaml") : !p.organisation.suppleantPret ? t("actions.suppleant_sql") : undefined}
+              etat={p.organisation.goamlLe ? <Pastille etat="ok">{dateCourte(p.organisation.goamlLe, locale)}</Pastille> : <Pastille etat="todo">{t("org.a_renseigner")}</Pastille>}
+              action={<DateEnLigne champ="goaml_acces_le" valeur={p.organisation.goamlLe} libelle={t("org.goaml")} />}
+            />
           </section>
 
           <section className="k-section">
             <h2 className="k-h2">{t("docs.titre")}</h2>
-            {p.documents.map((d) => (
-              <div key={d.cle} className="k-r k-r2">
-                <span>
-                  <strong>{t(`docs.${d.cle}.titre`)}</strong>
-                  <br />
-                  <span className="k-note">{t(`docs.${d.cle}.note`)}</span>
-                </span>
-                <Pastille etat={d.etat}>{t(`docs.statuts.${d.statut}`, { date: dateCourte(d.date ?? null, locale), version: d.version ?? "" })}</Pastille>
-              </div>
-            ))}
+            {p.documents.map((d) => {
+              const doc = DOC_SIGNE[d.cle];
+              const s = doc ? signe(doc, null) : null;
+              const etat = s?.texte && d.etat === "ok" ? <Pastille etat="ok">{s.texte}</Pastille> : <Pastille etat={d.etat}>{t(`docs.statuts.${d.statut}`, { date: dateCourte(d.date ?? null, locale), version: d.version ?? "" })}</Pastille>;
+              let note: ReactNode = t(`docs.${d.cle}.note`);
+              let action: ReactNode = null;
+              if (doc) {
+                const ok = d.etat === "ok";
+                action = ok ? (
+                  s?.lien && (
+                    <a className="k-a" href={s.lien}>
+                      {t("actions.voir_signe")}
+                    </a>
+                  )
+                ) : (
+                  <a className="k-btn k-btn-orange" href={`#action-${doc}`}>
+                    <TexteEntier texte={t(doc === "politique" ? "actions.points.politique" : d.statut === "a_revoir" ? "actions.points.evaluation_a_revoir" : "actions.points.evaluation", { gerant })} />
+                  </a>
+                );
+              } else if (d.cle === "d02" || d.cle === "d03") {
+                const modele = d.cle === "d02" ? "questionnaire_societe" : "notice";
+                if (d.etat !== "ok") note = t(`actions.docs.${d.cle}`);
+                action = (
+                  <span className="k-wrap">
+                    <a className="k-btn k-btn-ghost k-btn-sm" href={lienModele(modele, "pdf")} download>
+                      <TexteEntier texte={t("actions.docs.modele_pdf")} />
+                    </a>
+                    <a className="k-btn k-btn-ghost k-btn-sm" href={lienModele(modele, "docx")} download>
+                      <TexteEntier texte={t("actions.docs.modele_word")} />
+                    </a>
+                    <span className="k-lbl">{t("actions.docs.relu_le")}</span>
+                    <DateEnLigne
+                      champ={d.cle === "d02" ? "questionnaire_societe_relu_le" : "notice_relue_le"}
+                      valeur={(d.cle === "d02" ? p.organisation.questionnaireReluLe : p.organisation.noticeRelueLe) ?? null}
+                      libelle={t(d.cle === "d02" ? "reglages.champs.questionnaire_societe_relu_le" : "reglages.champs.notice_relue_le")}
+                    />
+                  </span>
+                );
+              } else {
+                note = t(`actions.docs.${d.cle}`);
+                action =
+                  d.cle === "d01" ? (
+                    <span className="k-wrap">
+                      <a className="k-btn k-btn-ghost k-btn-sm" href={lienModele("questionnaire_personne", "pdf")} download>
+                        <TexteEntier texte={t("actions.docs.modele_pdf")} />
+                      </a>
+                      <a className="k-btn k-btn-ghost k-btn-sm" href={lienModele("questionnaire_personne", "docx")} download>
+                        <TexteEntier texte={t("actions.docs.modele_word")} />
+                      </a>
+                      <Link className="k-a" href="/admin/affaires">
+                        {t("actions.docs.ouvrir_affaires")}
+                      </Link>
+                    </span>
+                  ) : d.cle === "dliste" ? (
+                    <Link className="k-a" href="/admin/affaires">
+                      {t("actions.docs.ouvrir_affaires")}
+                    </Link>
+                  ) : (
+                    <Link className="k-a" href="/admin/conformite/dossiers">
+                      <TexteEntier texte={t("actions.docs.ouvrir_dossiers")} />
+                    </Link>
+                  );
+              }
+              return <Ligne key={d.cle} titre={<strong>{t(`docs.${d.cle}.titre`)}</strong>} note={note} etat={etat} action={action} />;
+            })}
           </section>
 
           <section className="k-section">
@@ -114,12 +328,26 @@ export function EspaceView(p: EspaceProps) {
             <div className="k-kpis">
               {kpis.map((k) => (
                 <div key={k.l} className="k-kpi">
-                  <b>{k.v}</b>
+                  <b>{k.v ?? t("kpi.non_calcule")}</b>
                   <span>{k.l}</span>
                 </div>
               ))}
             </div>
-            <p className="k-note">{t("kpi.note")}</p>
+            {raisons.map((r) => (
+              <p key={r} className="k-note" data-raison-kpi={r}>
+                <TexteEntier texte={t(`kpi_raisons.${r}`)} />
+              </p>
+            ))}
+            {raisons.includes("chiffre") && (
+              <div className="k-wrap">
+                <a className="k-btn k-btn-ghost k-btn-sm" href={lienModele("evaluation", "pdf")} download>
+                  <TexteEntier texte={t("actions.docs.modele_pdf")} />
+                </a>
+                <a className="k-btn k-btn-ghost k-btn-sm" href={lienModele("evaluation", "docx")} download>
+                  <TexteEntier texte={t("actions.docs.modele_word")} />
+                </a>
+              </div>
+            )}
           </section>
 
           <section className="k-section">
@@ -129,54 +357,92 @@ export function EspaceView(p: EspaceProps) {
             </div>
             <p className="k-sub">{t("registres.sous")}</p>
             {p.registres.map((g) => (
-              <div key={g.cle} className="k-r k-r2">
-                <span>
-                  {g.slug ? (
+              <Ligne
+                key={g.cle}
+                titre={
+                  g.slug ? (
                     <Link className="k-a" href={`/admin/conformite/registres/${g.slug}`}>
                       {t(`registres.onglets.${g.cle}`)}
                     </Link>
                   ) : (
                     t(`registres.onglets.${g.cle}`)
-                  )}
-                </span>
-                <Pastille etat={g.etat}>{t(`registres.statuts.${g.statut}`, { n: g.statut === "a_regulariser" ? (g.aRegulariser ?? 0) : g.n })}</Pastille>
-              </div>
+                  )
+                }
+                note={g.slug ? t("actions.registres.manuel") : t("actions.registres.auto")}
+                etat={<Pastille etat={g.etat}>{t(`registres.statuts.${g.statut}`, { n: g.statut === "a_regulariser" ? (g.aRegulariser ?? 0) : g.n })}</Pastille>}
+                action={
+                  g.slug ? (
+                    <Link className={g.etat === "todo" || g.etat === "warn" ? "k-btn k-btn-orange k-btn-sm" : "k-btn k-btn-ghost k-btn-sm"} href={lienAjouter(g.slug)}>
+                      {t("actions.ajouter")}
+                    </Link>
+                  ) : (
+                    <Link className="k-a" href="/admin/conformite/dossiers">
+                      {t("actions.voir_dossiers")}
+                    </Link>
+                  )
+                }
+              />
             ))}
           </section>
 
           <section className="k-section">
             <h2 className="k-h2">{t("echeances.titre")}</h2>
-            {p.echeances.map((e) => (
-              <div key={e.cle} className="k-r k-r2">
-                <span>{t(`echeances.${e.cle}`, { n: e.n ?? 0 })}</span>
-                <Pastille etat={e.etat}>{t(`echeances.statuts.${e.statut}`, { n: e.n ?? 0, date: dateCourte(e.date ?? null, locale) })}</Pastille>
-              </div>
-            ))}
+            {p.echeances.map((e) => {
+              const rien = e.etat === "na";
+              let action: ReactNode = null;
+              if (e.cle === "formation" && e.etat !== "ok")
+                action = (
+                  <Link className="k-btn k-btn-orange k-btn-sm" href={lienAjouter("formations")}>
+                    <TexteEntier texte={`${t("actions.echeances.formation")} : ${t("actions.ajouter")}`} />
+                  </Link>
+                );
+              else if (e.cle === "revues" && !rien)
+                action = (
+                  <Link className="k-btn k-btn-orange k-btn-sm" href="/admin/conformite/dossiers?filtre=revue">
+                    {t("actions.voir_dossiers")}
+                  </Link>
+                );
+              else if ((e.cle === "pieces" || e.cle === "conservation") && !rien && e.statut !== "cle_absente")
+                action = (
+                  <Link className="k-btn k-btn-orange k-btn-sm" href="/admin/conformite/dossiers">
+                    {t("actions.voir_dossiers")}
+                  </Link>
+                );
+              return (
+                <Ligne
+                  key={e.cle}
+                  titre={t(`echeances.${e.cle}`, { n: e.n ?? 0 })}
+                  etat={rien ? <span className="k-note">{t("actions.rien_a_faire")}</span> : <Pastille etat={e.etat}>{t(`echeances.statuts.${e.statut}`, { n: e.n ?? 0, date: dateCourte(e.date ?? null, locale) })}</Pastille>}
+                  action={action}
+                />
+              );
+            })}
           </section>
 
           <section className="k-section">
             <div className="k-head">
               <h2 className="k-h2">{t("veille.titre")}</h2>
-              <Link className="k-a" href="/admin/conformite/registres/veille">
-                {t("veille.ajouter")}
+              <Link className="k-btn k-btn-ghost k-btn-sm" href={lienAjouter("veille")}>
+                {t("actions.ajouter")}
               </Link>
             </div>
             {p.veille.length === 0 && <p className="k-note">{t("veille.vide")}</p>}
             {p.veille.map((v) => {
               const e = etatVeille(v);
               return (
-                <div key={v.id} className="k-r k-r2">
-                  <span>
-                    <strong><TexteSaisi texte={v.texte_reference} /></strong>
-                    {v.resume && (
-                      <>
-                        <br />
-                        <span className="k-note"><TexteSaisi texte={v.resume} /></span>
-                      </>
-                    )}
-                  </span>
-                  <Pastille etat={e.etat}>{t(`veille.${e.statut}`)}</Pastille>
-                </div>
+                <Ligne
+                  key={v.id}
+                  titre={<strong><TexteSaisi texte={v.texte_reference} /></strong>}
+                  note={v.resume ? <TexteSaisi texte={v.resume} /> : undefined}
+                  etat={<Pastille etat={e.etat}>{t(`veille.${e.statut}`)}</Pastille>}
+                  action={
+                    e.etat !== "ok" && (
+                      <Link className="k-a" href="/admin/conformite/registres/veille">
+                        {t("actions.veille.ouvrir")}
+                      </Link>
+                    )
+                  }
+                />
               );
             })}
           </section>
@@ -191,7 +457,7 @@ export function EspaceView(p: EspaceProps) {
               </a>
             ))}
           </section>
-          <EtatListesSanctions listes={p.listes} />
+          <EtatListesSanctions listes={p.listes} bouton={<BoutonListes vif={listesVives} />} />
           <LiensEspace courant="espace" />
         </aside>
       </div>

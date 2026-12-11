@@ -283,9 +283,14 @@ export type LigneDossier = {
   piece_expiration: string | null;
   date_acte: string | null;
   filtrages: { source: SourceFiltrage; fait_le: string; resultat: ResultatFiltrage }[];
+  /** Espace conformite (dec. 2026) : controle PPE fait et partie C (beneficiaires effectifs) encore a faire. */
+  ppe_controle_fait: boolean;
+  beneficiaires_a_faire: boolean;
 };
 
-export const FILTRES_LISTE = ["tous", "a_decider", "incomplets", "risque_eleve", "revue"] as const;
+// Espace conformite (dec. 2026) : filtres ouverts depuis les lignes de
+// l'espace conformite (« voir les dossiers ou ce controle manque »).
+export const FILTRES_LISTE = ["tous", "a_decider", "incomplets", "risque_eleve", "revue", "sans_filtrage", "sans_ppe", "sans_presse", "sans_beneficiaires"] as const;
 export type FiltreListe = (typeof FILTRES_LISTE)[number];
 export const JOURS_REVUE_PROCHE = 30;
 
@@ -305,6 +310,14 @@ export function correspond(l: LigneDossier, f: FiltreListe, aujourdhui: string):
       return l.niveau_risque === "eleve";
     case "revue":
       return revueProche(l, aujourdhui);
+    case "sans_filtrage":
+      return !l.filtrages.some((f) => f.source === "sanctions_ue") || !l.filtrages.some((f) => f.source === "sanctions_onu");
+    case "sans_ppe":
+      return !l.ppe_controle_fait;
+    case "sans_presse":
+      return !l.filtrages.some((f) => f.source === "presse_defavorable");
+    case "sans_beneficiaires":
+      return l.beneficiaires_a_faire;
   }
 }
 
@@ -636,7 +649,7 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
 /** Lignes de la liste des dossiers (expiration dechiffree sur le serveur). */
 export async function chargerListeDossiers(svc: SupabaseClient): Promise<{ lignes: LigneDossier[]; sql50: boolean; cleAbsente: boolean }> {
   const etats = PARTIES_DOSSIER.map((p) => p.colonne).join(",");
-  const base = `id,reference,${etats},niveau_risque,decision,prochaine_revue,piece_expiration,kyc_filtrages(source,fait_le,resultat),crm_parties(role,contact:crm_contacts!crm_parties_contact_id_fkey(reference,nom,prenom),crm_affaires(reference,AFF))`;
+  const base = `id,reference,${etats},niveau_risque,decision,prochaine_revue,piece_expiration,ppe_controle_fait,kyc_filtrages(source,fait_le,resultat),crm_parties(role,contact:crm_contacts!crm_parties_contact_id_fkey(reference,nom,prenom),crm_affaires(reference,AFF))`;
   let sql50 = true;
   let { data, error } = await svc.from("kyc_dossiers").select(base.replace("AFF", "date_acte")).order("reference", { ascending: false }).limit(2000);
   if (error && estAbsent(error)) {
@@ -666,6 +679,8 @@ export async function chargerListeDossiers(svc: SupabaseClient): Promise<{ ligne
       piece_expiration: (d.piece_expiration as string | null) ?? null,
       date_acte: (af?.date_acte as string | null | undefined) ?? null,
       filtrages: ((r.kyc_filtrages as LigneDossier["filtrages"]) ?? []),
+      ppe_controle_fait: r.ppe_controle_fait === true,
+      beneficiaires_a_faire: r.etat_c_beneficiaires === "a_faire",
     } satisfies LigneDossier;
   });
   return { lignes, sql50, cleAbsente };

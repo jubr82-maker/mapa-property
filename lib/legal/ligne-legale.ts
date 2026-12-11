@@ -19,3 +19,6 @@ export const REFERENT_DONNEES = {
   en: "Frédéric Mannis, managing director",
   de: "Frédéric Mannis, Geschäftsführer",
 } as const;
+
+/** Numero RCS, repris dans les modeles internes de conformite (modele 08). */
+export const RCS_DOCUMENTS = "B241974";

@@ -7279,7 +7279,8 @@
         "a_completer": "To be completed",
         "a_revoir": "To be reviewed",
         "en_service": "In use",
-        "a_corriger": "To be corrected"
+        "a_corriger": "To be corrected",
+        "relu": "Reviewed on {date}"
       }
     },
     "kpi": {
@@ -7574,7 +7575,9 @@
         "politique_version": "Policy version",
         "traduction_en_validee": "English translation of the documents approved",
         "traduction_de_validee": "German translation of the documents approved",
-        "seuil_ressemblance": "Name similarity threshold (0.5 to 1)"
+        "seuil_ressemblance": "Name similarity threshold (0.5 to 1)",
+        "questionnaire_societe_relu_le": "Company questionnaire reviewed on",
+        "notice_relue_le": "Notice reviewed on"
       },
       "traductions": {
         "titre": "Client document translations",
@@ -7606,6 +7609,149 @@
       "sans_reference": "No reference",
       "apropos_titre": "About",
       "apropos": "The latest 200 rows. Only references appear, never a client name."
+    },
+    "actions": {
+      "points": {
+        "nomination": "Have it signed by {gerant}",
+        "politique": "Have it approved by {gerant}",
+        "evaluation": "To complete by you, then have it approved by {gerant}",
+        "evaluation_a_revoir": "Over a year old: redo it, then have it approved by {gerant}",
+        "dossiers": "To complete by you: {n, plural, one {# incomplete file} other {# incomplete files}}",
+        "societes": "To complete in each company KYC file: {n, plural, one {# company} other {# companies}}",
+        "filtrage": "To do in each KYC file: {n, plural, one {# file without screening} other {# files without screening}}",
+        "goaml": "To fill in by you: goAML access date, under Organisation",
+        "formations": "To complete by you: add a training",
+        "formation_ancienne": "To complete by you: last training over a year old, add the new one",
+        "controles": "To complete by you: add an internal check",
+        "listes_absentes": "To do by you: download the sanctions lists",
+        "listes_anciennes": "To do by you: lists older than 48 h, download them"
+      },
+      "suppleant_sql": "Deputy e-mail address to be set by SQL (end of SQL 49)",
+      "signe_le": "Signed on {date} by {nom}",
+      "approuvee_le": "Approved on {date} by {nom}",
+      "date_seule": "Dated {date}",
+      "voir_signe": "Open the signed document",
+      "nouvelle_version": "Upload a new signed version",
+      "voir_dossiers": "See the files",
+      "ajouter": "Add",
+      "renseigner": "Fill in the date",
+      "ouvrir_action": "Open",
+      "telecharger_listes": "Download the lists",
+      "rien_a_faire": "Nothing to do",
+      "fait_par_gerant": "Done by {gerant}",
+      "panneau": {
+        "etape1": "1. Download the prefilled document",
+        "pdf": "Fillable PDF",
+        "word": "Word",
+        "etape2": "2. Upload the signed version",
+        "fichier": "Signed document (PDF, JPEG or PNG, 4 MB at most)",
+        "signe_le": "Signature date",
+        "signataire": "Signatory name",
+        "version": "Policy version (optional)",
+        "deposer": "Upload the signed version",
+        "en_cours": "Uploading",
+        "ok": "Document uploaded and encrypted: signed on {date} by {nom}.",
+        "note": "The file is encrypted before it is stored, like the documents of the files. The upload is recorded in the access log. A new upload replaces the old one on screen, the old one stays in the history.",
+        "erreurs": {
+          "interdit": "Administrator only: sign in again.",
+          "document": "Unknown document.",
+          "date": "Invalid signature date.",
+          "date_future": "Signature date in the future refused.",
+          "signataire": "Signatory name missing or invalid.",
+          "version": "Version too long (40 characters at most).",
+          "fichier": "Choose the signed document: PDF, JPEG or PNG.",
+          "fichier_trop_gros": "File too large: 4 MB at most.",
+          "journal": "Access log unavailable: nothing was uploaded.",
+          "cle": "Encryption key missing: nothing was uploaded.",
+          "stockage": "The file could not be stored, try again.",
+          "sql": "Database to complete: run SQL 52.",
+          "reglages": "Document stored, but the date was not recorded: reload the page and try again.",
+          "echec": "Upload failed, try again."
+        }
+      },
+      "date": {
+        "enregistrer": "Save",
+        "en_cours": "Saving",
+        "ok": "Date saved.",
+        "erreurs": {
+          "interdit": "Session expired: sign in again.",
+          "date": "Invalid date.",
+          "date_future": "Date in the future refused.",
+          "vide": "Choose a date.",
+          "journal": "Access log unavailable: nothing was saved.",
+          "sql": "Database to complete: run SQL 52.",
+          "echec": "Could not save, try again."
+        }
+      },
+      "docs": {
+        "d01": "In use: nothing to do. Prefilled for each client from the deal page.",
+        "d02": "To review by you: the directors table. Then note the review date.",
+        "dliste": "In use: nothing to do. Generated by role from the deal page.",
+        "d03": "To review by you: the sentence about data in the European Economic Area. Then note the review date.",
+        "d04": "In use: nothing to do. Built into the KYC file screens.",
+        "relu_le": "Reviewed on",
+        "modele_pdf": "PDF template",
+        "modele_word": "Word template",
+        "ouvrir_affaires": "Open the deals",
+        "ouvrir_dossiers": "Open the KYC files"
+      },
+      "registres": {
+        "auto": "Kept automatically from the KYC files",
+        "manuel": "To keep by you"
+      },
+      "echeances": {
+        "formation": "To schedule by you"
+      },
+      "veille": {
+        "ouvrir": "To handle by you in the register"
+      }
+    },
+    "listes_action": {
+      "bouton": "Download the lists now",
+      "en_cours": "Downloading, up to 4 minutes",
+      "ok": "{liste}: {n} persons and entities, version of {date}",
+      "ok_sans_version": "{liste}: {n} persons and entities",
+      "deja_a_jour": "unchanged since the last download",
+      "echec": "{liste}: failed, {raison}",
+      "recharger": "Reload the page",
+      "raisons": {
+        "http": "the official site answered with error {detail}",
+        "trop_gros": "file too large",
+        "vide": "empty file",
+        "delai": "the official site did not answer in time",
+        "reseau": "official site unreachable",
+        "lecture": "unreadable file, format may have changed",
+        "trop_peu": "incomplete file ({detail} entries only), the previous version stays active",
+        "enregistrement": "could not save to the database",
+        "date": "check date not saved",
+        "reportee": "not enough time, try again in a few minutes",
+        "inconnue": "unknown reason"
+      },
+      "erreurs": {
+        "interdit": "Administrator only: sign in again.",
+        "en_cours": "A download was started less than 3 minutes ago: wait for it to finish, then reload the page.",
+        "journal": "Access log unavailable: nothing was downloaded.",
+        "echec": "Download interrupted: reload the page to see the lists status."
+      },
+      "alerte_jamais": "Sanctions lists never downloaded: {listes}. Press Download the lists now.",
+      "alerte_anciennes": "Sanctions lists older than 48 hours: {listes}. Press Download the lists now.",
+      "alerte_tableau": "Open the compliance area",
+      "et": "{a} and {b}"
+    },
+    "verifier_action": {
+      "pas_telechargees": "The lists have not been downloaded yet: press Download the lists now",
+      "illisibles": "The lists cannot be read right now: reload the page. If this goes on, press Download the lists now.",
+      "a_cocher": "To tick in each KYC file",
+      "manquants": "{n, plural, =0 {Done in all files} one {See the file where this check is missing} other {See the # files where this check is missing}}",
+      "inconnu": "See the KYC files"
+    },
+    "kpi_raisons": {
+      "chiffre": "Not calculated: client nationality and address are encrypted in the files, the CRM does not read them for a calculation. To do by you: count them in this year's KYC files and copy the figure into the risk assessment (template 08, already prefilled with the other figures).",
+      "aucun_client": "Not calculated: no client this year in the CRM. Nothing to do until a deal of the year is opened."
+    },
+    "sql52": {
+      "titre": "Database to complete: run SQL 52",
+      "texte": "Uploading signed documents and review dates require the file supabase/sql/52_espace_conformite.sql."
     }
   },
   "admin_dossier": {
@@ -7875,7 +8021,11 @@
         "a_decider": "To decide",
         "incomplets": "Incomplete",
         "risque_eleve": "High risk",
-        "revue": "Review coming up"
+        "revue": "Review coming up",
+        "sans_filtrage": "Without EU or UN screening",
+        "sans_ppe": "PEP check to tick",
+        "sans_presse": "Adverse media to tick",
+        "sans_beneficiaires": "Beneficial owners to complete"
       },
       "col": {
         "dossier": "File",

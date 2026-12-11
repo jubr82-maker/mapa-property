@@ -1,7 +1,9 @@
 // Chantier 2A (dec. 2026) : mise a jour quotidienne de la copie locale des
 // listes de sanctions (tables sanctions_listes et sanctions_entrees, SQL 49).
 //   1. telechargement (en-tetes neutres) et empreinte SHA-256 du fichier ;
-//   2. meme empreinte que la version active : rien a faire ;
+//   2. meme empreinte que la version active : rien a ajouter, seule la date
+//      du telechargement est rafraichie (la liste a bien ete controlee :
+//      l'alerte « plus de 48 h » ne se declenche pas a tort) ;
 //   3. lecture du fichier ; moins de MIN_ENTREES entrees : refus (fichier
 //      tronque ou format change), l'ancienne version reste active ;
 //   4. nouvelle version enregistree, entrees ajoutees par paquets, puis
@@ -20,17 +22,22 @@ export const MIN_ENTREES: Record<ListeSanctions, number> = { ue: 500, onu: 300 }
 const PAQUET = 500;
 
 export type BilanMiseAJour = { liste: ListeSanctions; etat: "a_jour" | "mise_a_jour" | "erreur"; version?: string; entrees?: number; erreur?: string };
+export type OptionsMiseAJour = { fetcher?: Fetcher; maintenant?: Date; minEntrees?: number; delaiMs?: number };
 
 export function lireListe(liste: ListeSanctions, xml: string): ListeLue {
   return liste === "ue" ? lireListeUE(xml) : lireListeONU(xml);
 }
 
-export async function mettreAJourListe(svc: SupabaseClient, liste: ListeSanctions, opts: { fetcher?: Fetcher; maintenant?: Date; minEntrees?: number } = {}): Promise<BilanMiseAJour> {
-  const t = await telechargerListe(liste, { fetcher: opts.fetcher });
+export async function mettreAJourListe(svc: SupabaseClient, liste: ListeSanctions, opts: OptionsMiseAJour = {}): Promise<BilanMiseAJour> {
+  const t = await telechargerListe(liste, { fetcher: opts.fetcher, delaiMs: opts.delaiMs });
   if (!t.ok) return { liste, etat: "erreur", erreur: t.erreur };
 
-  const { data: active } = await svc.from("sanctions_listes").select("id,empreinte_sha256,version").eq("liste", liste).eq("active", true).maybeSingle();
-  if (active?.empreinte_sha256 === t.empreinte) return { liste, etat: "a_jour", version: active.version as string };
+  const { data: active } = await svc.from("sanctions_listes").select("id,empreinte_sha256,version,nb_entrees").eq("liste", liste).eq("active", true).maybeSingle();
+  if (active?.empreinte_sha256 === t.empreinte) {
+    const { error } = await svc.from("sanctions_listes").update({ telecharge_le: (opts.maintenant ?? new Date()).toISOString() }).eq("id", active.id);
+    if (error) return { liste, etat: "erreur", erreur: `date:${error.code ?? "?"}` };
+    return { liste, etat: "a_jour", version: active.version as string, entrees: Number(active.nb_entrees ?? 0) };
+  }
 
   let lue: ListeLue;
   try {

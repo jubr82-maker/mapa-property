@@ -394,9 +394,9 @@ await test("traductions : chaque cle calculee (points, statuts, documents, regis
   assert.deepEqual(manquantes, []);
 });
 
-await test("rendu des quatre ecrans en fr, en et de sans cle manquante (admin_listes signale a part)", async () => {
+await test("rendu des cinq ecrans en fr, en et de sans cle manquante (admin_listes signale a part)", async () => {
   const { ecrans } = (await import("./captures-2b/ecrans-conformite" + ".tsx")) as { ecrans: { nom: string; rendu: () => ReactElement }[] };
-  assert.deepEqual(ecrans.map((e) => e.nom), ["conformite-espace", "conformite-registre-formations", "conformite-reglages", "conformite-journal"]);
+  assert.deepEqual(ecrans.map((e) => e.nom), ["conformite-espace", "conformite-espace-tout-signe", "conformite-registre-formations", "conformite-reglages", "conformite-journal"]);
   const routeur = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} };
   const manquantes = new Set<string>();
   const listes = new Set<string>();
@@ -417,10 +417,16 @@ await test("rendu des quatre ecrans en fr, en et de sans cle manquante (admin_li
       );
       assert.ok(html.length > 500, e.nom);
       if (l === "fr" && e.nom === "conformite-espace") {
-        assert.match(html, /Prêt pour un contrôle de l&#x27;AED : 3 points sur 9\./);
+        assert.match(html, /Prêt pour un contrôle de l&#x27;AED : 1 point sur 9\./);
         assert.match(html, /Le plus urgent : faire signer la nomination par le gérant\./);
         assert.equal((html.match(/class="k-lk" href="https:/g) ?? []).length, 11);
       }
+      if (l === "fr" && e.nom === "conformite-espace-tout-signe") {
+        assert.match(html, /9 points sur 9/);
+        assert.match(html, /par /);
+        assert.ok(!/data-alerte-listes/.test(html), "alerte listes alors qu'elles sont a jour");
+      }
+      if (l === "fr" && e.nom === "conformite-espace") assert.match(html, /data-alerte-listes/);
     }
   }
   if (listes.size) console.log(`     (info) ${listes.size} libelle(s) admin_listes absents pour l'instant (fusion par un autre agent)`);

@@ -1,0 +1,18 @@
+/* Espace conformite utilisable (dec. 2026) : action sous chaque ligne de
+   l'espace (bouton, lien, date, panneau de depot). Rien n'est coupe : les
+   boutons passent a la ligne, le panneau prend toute la largeur. */
+body[data-admin] .k-r-suite { grid-column: 1 / -1; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+body[data-admin] .k-r-suite > * { min-width: 0; max-width: 100%; }
+body[data-admin] .k-r-suite .k-btn { white-space: normal; height: auto; min-height: 40px; text-align: left; }
+body[data-admin] .k-action { min-width: 0; max-width: 100%; flex: 1 1 100%; }
+body[data-admin] .k-action > summary { list-style: none; cursor: pointer; display: inline-flex; max-width: 100%; white-space: normal; height: auto; min-height: 40px; text-align: left; }
+body[data-admin] .k-action > summary::-webkit-details-marker { display: none; }
+body[data-admin] .k-action > summary:focus-visible { outline: 2px solid var(--k-encre); outline-offset: 2px; }
+body[data-admin] .k-action-corps { margin-top: 14px; padding: 16px; border-radius: 12px; background: var(--k-bande); }
+body[data-admin] [data-alerte-listes] .k-btn { white-space: normal; height: auto; }
+/* Pastilles longues (« Signée le 10/12/2026 par ... ») : passage a la ligne
+   entre les mots ; sur telephone, l'etat passe sous le titre. */
+body[data-admin] [data-espace] .k-r > :is(.k-ok, .k-todo, .k-warn, .k-na) { white-space: normal; max-width: 100%; min-height: 30px; height: auto; padding-top: 4px; padding-bottom: 4px; }
+@media (max-width: 520px) {
+  body[data-admin] [data-espace] .k-r.k-r2 { grid-template-columns: minmax(0, 1fr); }
+}

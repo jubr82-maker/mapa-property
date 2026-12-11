@@ -402,7 +402,7 @@ await test("avancement, etat de la piece d'identite, rappels et filtres de la li
   assert.equal(etatPieceIdentite("2031-05-14", "2026-12-10"), "valide");
   assert.equal(etatPieceIdentite(null, "2026-12-10"), null);
   assert.equal(aujourdhuiLux(new Date("2026-12-31T23:30:00Z")), "2027-01-01");
-  const l = (x: Partial<LigneDossier>): LigneDossier => ({ reference: "KYC-2026-0001", contact_reference: "C-2026-0001", contact_nom: "", affaire_reference: null, role: "vendeur", avancement: 8, niveau_risque: "faible", decision: "accepter", prochaine_revue: null, piece_expiration: null, date_acte: null, filtrages: [], ...x });
+  const l = (x: Partial<LigneDossier>): LigneDossier => ({ ppe_controle_fait: true, beneficiaires_a_faire: false, reference: "KYC-2026-0001", contact_reference: "C-2026-0001", contact_nom: "", affaire_reference: null, role: "vendeur", avancement: 8, niveau_risque: "faible", decision: "accepter", prochaine_revue: null, piece_expiration: null, date_acte: null, filtrages: [], ...x });
   const lignes = [
     l({ reference: "KYC-2026-0002", date_acte: "2026-12-22", filtrages: [{ source: "sanctions_ue", fait_le: "2026-11-01T09:00:00Z", resultat: "aucune_correspondance" }] }),
     l({ reference: "KYC-2026-0003", prochaine_revue: "2026-12-30" }),

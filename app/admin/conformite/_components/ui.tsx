@@ -3,8 +3,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import type { EtatListe, EtatPastille } from "@/lib/conformite/ecrans/espace";
-import { dateHeure, nombre } from "./format";
+import { jourDeVersion, type EtatListe, type EtatPastille } from "@/lib/conformite/ecrans/espace";
+import { dateCourte, dateHeure, nombre } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const CLASSE_ETAT: Record<EtatPastille, string> = { ok: "k-ok", todo: "k-todo", warn: "k-warn", na: "k-na" };
@@ -21,11 +21,11 @@ export function listesParSource(listes: EtatListe[]): { liste: "ue" | "onu"; lig
   }));
 }
 
-export function EtatListesSanctions({ listes }: { listes: EtatListe[] }) {
+export function EtatListesSanctions({ listes, bouton }: { listes: EtatListe[]; bouton?: ReactNode }) {
   const t = useTranslations("admin_conformite");
   const locale = useLocale();
   return (
-    <section className="k-section">
+    <section className="k-section" id="listes-sanctions">
       <h2 className="k-h3">{t("listes.titre")}</h2>
       <p className="k-note">{t("listes.sous")}</p>
       {listesParSource(listes).map(({ liste, ligne }) => (
@@ -35,13 +35,14 @@ export function EtatListesSanctions({ listes }: { listes: EtatListe[] }) {
             <br />
             <span className="k-note">
               {ligne
-                ? t("listes.detail", { version: ligne.version ?? "", date: dateHeure(ligne.telecharge_le, locale), n: nombre(ligne.nb_entrees, locale) })
+                ? t("listes.detail", { version: jourDeVersion(ligne.version) ? dateCourte(jourDeVersion(ligne.version), locale) : (ligne.version ?? ""), date: dateHeure(ligne.telecharge_le, locale), n: nombre(ligne.nb_entrees, locale) })
                 : t("listes.jamais")}
             </span>
           </span>
-          {ligne?.active ? <Pastille etat="ok">{t("listes.active")}</Pastille> : <Pastille etat="todo">{t("listes.inactive")}</Pastille>}
+          {ligne?.active ? <Pastille etat="ok">{t("listes.active")}</Pastille> : <Pastille etat="todo">{ligne ? t("listes.inactive") : t("listes.jamais")}</Pastille>}
         </div>
       ))}
+      {bouton}
     </section>
   );
 }

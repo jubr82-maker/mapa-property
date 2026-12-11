@@ -1,0 +1,116 @@
+// Espace conformite (dec. 2026) : mise a jour des listes de sanctions dans la
+// tache du matin (/api/cron/daily) et depuis le bouton « Telecharger les
+// listes maintenant ». Union europeenne PUIS Nations unies, chacune isolee :
+// l'echec de l'une n'empeche pas l'autre.
+//
+// Duree : la fonction est coupee a 300 secondes (maxDuration). Les listes
+// tournent EN PARALLELE des autres traitements du matin (aucun n'attend
+// l'autre) et dans un budget de BUDGET_S secondes : une liste n'est lancee
+// que s'il reste au moins TEMPS_MIN_LISTE_S secondes, et son telechargement
+// s'arrete assez tot pour laisser le temps de l'enregistrer. Une liste non
+// lancee est reportee (journal des taches) ; le bouton permet de la relancer.
+//
+// Aucun nom de personne n'est ecrit ici : seulement l'etat, la version et le
+// nombre d'entrees de chaque liste.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ListeSanctions } from "@/lib/conformite/listes";
+import { mettreAJourListe, type BilanMiseAJour, type OptionsMiseAJour } from "@/lib/conformite/sanctions/mise-a-jour";
+import { jourDeVersion } from "@/lib/conformite/ecrans/espace";
+
+export const LISTES_ORDRE: readonly ListeSanctions[] = ["ue", "onu"];
+/** Duree maximale de la fonction (maxDuration de /api/cron/daily et de l'espace conformite). */
+export const DUREE_MAX_S = 300;
+/** Budget des listes : 30 secondes de marge avant la coupure. */
+export const BUDGET_S = 270;
+/** Temps minimal pour lancer une liste (telechargement, lecture, enregistrement). */
+export const TEMPS_MIN_LISTE_S = 60;
+/** Temps garde apres le telechargement pour lire et enregistrer la liste. */
+export const TEMPS_ENREGISTREMENT_S = 40;
+
+export type Horloge = () => number;
+
+/** Secondes restantes dans le budget, depuis le debut de la fonction. */
+export function tempsRestantS(debutMs: number, maintenantMs: number, budgetS = BUDGET_S): number {
+  return budgetS - (maintenantMs - debutMs) / 1000;
+}
+
+/** Delai du telechargement : ce qui reste, moins le temps d'enregistrement. */
+export function delaiTelechargementMs(restantS: number): number {
+  return Math.max(5_000, Math.floor((restantS - TEMPS_ENREGISTREMENT_S) * 1000));
+}
+
+export type BilanListe = BilanMiseAJour | { liste: ListeSanctions; etat: "reportee" };
+
+/** Met a jour UNE liste si le budget le permet ; jamais d'exception. */
+export async function mettreAJourDansLeBudget(
+  svc: SupabaseClient,
+  liste: ListeSanctions,
+  debutMs: number,
+  opts: Omit<OptionsMiseAJour, "delaiMs"> & { horloge?: Horloge; budgetS?: number } = {},
+): Promise<BilanListe> {
+  const horloge = opts.horloge ?? Date.now;
+  const restant = tempsRestantS(debutMs, horloge(), opts.budgetS);
+  if (restant < TEMPS_MIN_LISTE_S) return { liste, etat: "reportee" };
+  try {
+    return await mettreAJourListe(svc, liste, { fetcher: opts.fetcher, maintenant: opts.maintenant, minEntrees: opts.minEntrees, delaiMs: delaiTelechargementMs(restant) });
+  } catch (e) {
+    return { liste, etat: "erreur", erreur: e instanceof Error ? e.message.slice(0, 60) : "inconnue" };
+  }
+}
+
+/** Les deux listes, l'une apres l'autre (memoire : un seul gros fichier a la fois). */
+export async function mettreAJourLesListes(
+  svc: SupabaseClient,
+  debutMs: number,
+  opts: Omit<OptionsMiseAJour, "delaiMs"> & { horloge?: Horloge; budgetS?: number } = {},
+): Promise<BilanListe[]> {
+  const bilans: BilanListe[] = [];
+  for (const liste of LISTES_ORDRE) bilans.push(await mettreAJourDansLeBudget(svc, liste, debutMs, opts));
+  return bilans;
+}
+
+/** Ligne du journal des taches (cron_runs) : etat, version, nombre. Jamais de nom. */
+export function detailTache(b: BilanListe): { ok: boolean; detail: string } {
+  if (b.etat === "reportee") return { ok: false, detail: "reportee_faute_de_temps" };
+  if (b.etat === "erreur") return { ok: false, detail: `erreur:${String(b.erreur ?? "inconnue").slice(0, 80)}` };
+  return { ok: true, detail: `${b.etat}:${b.entrees ?? "?"}:${String(b.version ?? "").slice(0, 40)}` };
+}
+
+// ---------------------------------------------------------------------------
+// Resultat affiche a l'ecran (bouton de l'espace conformite)
+// ---------------------------------------------------------------------------
+
+/** Code de la raison d'un echec, traduit a l'ecran (admin_conformite.listes.raisons). */
+export type RaisonEchec =
+  | "http" | "trop_gros" | "vide" | "delai" | "reseau" | "lecture" | "trop_peu" | "enregistrement" | "date" | "reportee" | "inconnue";
+
+export function raisonEchec(b: BilanListe): RaisonEchec | null {
+  if (b.etat === "reportee") return "reportee";
+  if (b.etat !== "erreur") return null;
+  const e = String(b.erreur ?? "");
+  if (/^http_/.test(e)) return "http";
+  if (e === "trop_gros" || e === "vide" || e === "delai" || e === "reseau") return e;
+  if (/^trop_peu_entrees/.test(e)) return "trop_peu";
+  if (/^(enregistrement|entrees|bascule):/.test(e)) return "enregistrement";
+  if (/^date:/.test(e)) return "date";
+  if (e) return "lecture";
+  return "inconnue";
+}
+
+export { jourDeVersion };
+
+export type ResultatListeEcran =
+  | { liste: ListeSanctions; ok: true; nouvelle: boolean; entrees: number; versionJour: string | null }
+  | { liste: ListeSanctions; ok: false; raison: RaisonEchec; detail: string | null };
+
+/** Bilan d'une liste pour l'ecran : nombre, version, ou raison de l'echec. */
+export function resultatEcran(b: BilanListe): ResultatListeEcran {
+  const raison = raisonEchec(b);
+  if (raison) {
+    const brut = b.etat === "erreur" ? String(b.erreur ?? "") : "";
+    const code = /^http_(\d{3})$/.exec(brut)?.[1] ?? /^trop_peu_entrees:(\d+)$/.exec(brut)?.[1] ?? null;
+    return { liste: b.liste, ok: false, raison, detail: code };
+  }
+  const r = b as BilanMiseAJour;
+  return { liste: r.liste, ok: true, nouvelle: r.etat === "mise_a_jour", entrees: Number(r.entrees ?? 0), versionJour: jourDeVersion(r.version) };
+}

@@ -68,6 +68,9 @@ export type ReglagesConformite = {
   traduction_en_validee: boolean;
   traduction_de_validee: boolean;
   seuil_ressemblance: number;
+  /** Espace conformite (dec. 2026, SQL 52) : relecture des modeles 02 et 03. */
+  questionnaire_societe_relu_le?: string | null;
+  notice_relue_le?: string | null;
 };
 
 export type EtatListe = {
@@ -119,6 +122,28 @@ export type EntreePoints = {
 };
 
 export const DELAI_LISTES_HEURES = 48;
+
+/** Version lue dans un fichier de liste (horodatage ISO) en jour AAAA-MM-JJ, sinon null. */
+export function jourDeVersion(version: string | null | undefined): string | null {
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(version ?? ""));
+  return m ? m[1] : null;
+}
+
+/**
+ * Espace conformite (dec. 2026) : listes jamais telechargees et listes de
+ * plus de 48 heures (alerte vive sur l'espace et le tableau de bord).
+ */
+export function fraicheurListes(listes: readonly EtatListe[], maintenant: Date): { jamais: ListeSanctions[]; anciennes: ListeSanctions[] } {
+  const limite = maintenant.getTime() - DELAI_LISTES_HEURES * 3600_000;
+  const jamais: ListeSanctions[] = [];
+  const anciennes: ListeSanctions[] = [];
+  for (const l of ["ue", "onu"] as const) {
+    const active = listes.find((x) => x.liste === l && x.active);
+    if (!active) jamais.push(l);
+    else if (!active.telecharge_le || new Date(active.telecharge_le).getTime() < limite) anciennes.push(l);
+  }
+  return { jamais, anciennes };
+}
 
 export function dossierActif(d: { affaire_statut: string | null }): boolean {
   return d.affaire_statut !== "abandonnee";
@@ -200,13 +225,17 @@ export function documentsReference(r: ReglagesConformite | null, maintenant: Dat
     : moinsDUnAn(r.evaluation_risques_le, aujourdhui)
       ? { cle: "d08", etat: "ok", statut: "approuvee", date: r.evaluation_risques_le }
       : { cle: "d08", etat: "warn", statut: "a_revoir", date: r.evaluation_risques_le };
+  // Espace conformite (dec. 2026) : les modeles 02 et 03 passent au vert
+  // une fois relus (date saisie dans la ligne, SQL 52).
+  const relu = (cle: CleDocument, date: string | null | undefined): DocumentReference =>
+    date ? { cle, etat: "ok", statut: "relu", date } : { cle, etat: "warn", statut: "a_corriger" };
   return [
     d07,
     d08,
     { cle: "d01", etat: "ok", statut: "en_service" },
-    { cle: "d02", etat: "warn", statut: "a_corriger" },
+    relu("d02", r?.questionnaire_societe_relu_le),
     { cle: "dliste", etat: "ok", statut: "en_service" },
-    { cle: "d03", etat: "warn", statut: "a_corriger" },
+    relu("d03", r?.notice_relue_le),
     { cle: "d04", etat: "ok", statut: "en_service" },
   ];
 }
@@ -390,7 +419,7 @@ export function nomAVerifier(brut: unknown): string | null {
 
 export const SEUIL_MIN = 0.5;
 export const SEUIL_MAX = 1;
-const CHAMPS_DATE_REGLAGES = ["nomination_signee_le", "goaml_acces_le", "politique_approuvee_le", "evaluation_risques_le"] as const;
+const CHAMPS_DATE_REGLAGES = ["nomination_signee_le", "goaml_acces_le", "politique_approuvee_le", "evaluation_risques_le", "questionnaire_societe_relu_le", "notice_relue_le"] as const;
 const CHAMPS_BOOL_REGLAGES = ["traduction_en_validee", "traduction_de_validee"] as const;
 export const CHAMPS_REGLAGES = [...CHAMPS_DATE_REGLAGES, ...CHAMPS_BOOL_REGLAGES, "seuil_ressemblance", "politique_version"] as const;
 export type ChampReglage = (typeof CHAMPS_REGLAGES)[number];

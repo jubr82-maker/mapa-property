@@ -20,6 +20,9 @@ import { loadConnectionAlerts } from "@/lib/admin/connections";
 import { ConnectionAlerts } from "@/components/admin/security/ConnectionAlerts";
 import { MassAccessBanner } from "@/components/admin/security/MassAccessBanner";
 import { loadMassAccessAlerts } from "@/lib/security/journal";
+import { fraicheurListes } from "@/lib/conformite/ecrans/espace";
+import { lireListesSiPossible } from "./conformite/_components/lecture";
+import { AlerteListesTableau } from "./conformite/_components/AlerteListesTableau";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +36,11 @@ export default async function AdminDashboardPage() {
   // Consommation Claude (SQL 40) : "base pas encore prete" tant qu'absent.
   const usdPerEur = await getUsdPerEur();
   const [claudeUsage, claudeDeadlines, emailOutage, connectionAlerts, massAccess] = await Promise.all([loadClaudeUsage(supabase, usdPerEur), loadClaudeDeadlines(supabase), loadEmailOutage(), loadConnectionAlerts(), loadMassAccessAlerts()]);
+  // Listes de sanctions (dec. 2026) : lues avec la session admin (regle
+  // is_mapa_admin() de la base), alerte si jamais telechargees ou plus de 48 h.
+  // Lecture impossible : pas d'alerte (« jamais telechargees » serait faux).
+  const listesLues = await lireListesSiPossible(supabase);
+  const listesSanctions = listesLues ? fraicheurListes(listesLues, new Date()) : { jamais: [], anciennes: [] };
   // Echeances Claude (nov. 2026) : bandeaux en haut du tableau de bord.
   const alerts = claudeAlerts(claudeDeadlines, claudeUsage.remainingUsd, new Date());
 
@@ -48,6 +56,7 @@ export default async function AdminDashboardPage() {
       {/* Connexion inconnue ou appareil bloque (etape 1) : avant tout le reste. */}
       <ConnectionAlerts alerts={connectionAlerts} />
       <MassAccessBanner alerts={massAccess} />
+      <AlerteListesTableau jamais={listesSanctions.jamais} anciennes={listesSanctions.anciennes} />
       {/* Panne des e-mails (etape 0) : toujours en premier, independant de l'e-mail. */}
       <EmailOutageBanner state={emailOutage} />
       <OutageRequestsCounter state={emailOutage} />

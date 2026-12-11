@@ -19,6 +19,15 @@ export function cheminFichier(dossierReference: string, categorie: "piece" | "fi
   return `${dossierReference}/${categorie}/${randomUUID()}.enc`;
 }
 
+/**
+ * Espace conformite (dec. 2026) : chemin d'un document signe par le gerant
+ * (nomination, politique, evaluation des risques) : organisation/<document>/<uuid>.enc.
+ */
+export function cheminDocumentSigne(document: string): string {
+  if (!/^(nomination|politique|evaluation)$/.test(document)) throw new Error("document_invalide");
+  return `organisation/${document}/${randomUUID()}.enc`;
+}
+
 export function chiffrerFichier(contenu: Buffer, chemin: string, opts: { key?: Buffer } = {}): Buffer {
   const key = opts.key ?? fieldKey();
   const iv = randomBytes(IV_LEN);

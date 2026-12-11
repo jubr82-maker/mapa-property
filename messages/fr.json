@@ -7178,7 +7178,7 @@
     "espace": {
       "etiquette": "Conformité anti-blanchiment",
       "titre": "Espace conformité",
-      "bandeau": "Prêt pour un contrôle de l'AED : {n} points sur {total}.",
+      "bandeau": "Prêt pour un contrôle de l'AED : {n, plural, one {# point} other {# points}} sur {total}.",
       "urgent": "Le plus urgent : {action}"
     },
     "aed": {
@@ -7272,7 +7272,8 @@
         "a_completer": "À compléter",
         "a_revoir": "À revoir",
         "en_service": "En service",
-        "a_corriger": "À corriger"
+        "a_corriger": "À corriger",
+        "relu": "Relu le {date}"
       }
     },
     "kpi": {
@@ -7567,7 +7568,9 @@
         "politique_version": "Version de la politique",
         "traduction_en_validee": "Traduction anglaise des documents validée",
         "traduction_de_validee": "Traduction allemande des documents validée",
-        "seuil_ressemblance": "Seuil de ressemblance des noms (0,5 à 1)"
+        "seuil_ressemblance": "Seuil de ressemblance des noms (0,5 à 1)",
+        "questionnaire_societe_relu_le": "Questionnaire société relu le",
+        "notice_relue_le": "Notice relue le"
       },
       "traductions": {
         "titre": "Traductions des documents client",
@@ -7599,6 +7602,149 @@
       "sans_reference": "Sans référence",
       "apropos_titre": "À propos",
       "apropos": "Les 200 dernières lignes. Seules les références apparaissent, jamais un nom de client."
+    },
+    "actions": {
+      "points": {
+        "nomination": "Faire signer par {gerant}",
+        "politique": "Faire approuver par {gerant}",
+        "evaluation": "À compléter par toi, puis faire approuver par {gerant}",
+        "evaluation_a_revoir": "Plus d'un an : à refaire par toi, puis faire approuver par {gerant}",
+        "dossiers": "À compléter par toi : {n, plural, one {# dossier incomplet} other {# dossiers incomplets}}",
+        "societes": "À compléter dans chaque dossier KYC de société : {n, plural, one {# société} other {# sociétés}}",
+        "filtrage": "À faire dans chaque dossier KYC : {n, plural, one {# dossier sans filtrage} other {# dossiers sans filtrage}}",
+        "goaml": "À renseigner par toi : date de l'accès goAML, dans Organisation",
+        "formations": "À compléter par toi : ajouter une formation",
+        "formation_ancienne": "À compléter par toi : dernière formation de plus d'un an, ajouter la nouvelle",
+        "controles": "À compléter par toi : ajouter un contrôle interne",
+        "listes_absentes": "À faire par toi : télécharger les listes de sanctions",
+        "listes_anciennes": "À faire par toi : listes de plus de 48 h, les télécharger"
+      },
+      "suppleant_sql": "Adresse e-mail du suppléant à renseigner par SQL (fin du SQL 49)",
+      "signe_le": "Signée le {date} par {nom}",
+      "approuvee_le": "Approuvée le {date} par {nom}",
+      "date_seule": "Datée du {date}",
+      "voir_signe": "Ouvrir le document signé",
+      "nouvelle_version": "Déposer une nouvelle version signée",
+      "voir_dossiers": "Voir les dossiers",
+      "ajouter": "Ajouter",
+      "renseigner": "Renseigner la date",
+      "ouvrir_action": "Ouvrir",
+      "telecharger_listes": "Télécharger les listes",
+      "rien_a_faire": "Rien à faire",
+      "fait_par_gerant": "Fait par {gerant}",
+      "panneau": {
+        "etape1": "1. Télécharger le document prérempli",
+        "pdf": "PDF à remplir",
+        "word": "Word",
+        "etape2": "2. Déposer la version signée",
+        "fichier": "Document signé (PDF, JPEG ou PNG, 4 Mo au plus)",
+        "signe_le": "Date de signature",
+        "signataire": "Nom du signataire",
+        "version": "Version de la politique (facultatif)",
+        "deposer": "Déposer la version signée",
+        "en_cours": "Dépôt en cours",
+        "ok": "Document déposé et chiffré : signé le {date} par {nom}.",
+        "note": "Le fichier est chiffré avant d'être rangé, comme les pièces des dossiers. Le dépôt est noté dans le journal des accès. Un nouveau dépôt remplace l'ancien à l'écran, l'ancien reste dans l'historique.",
+        "erreurs": {
+          "interdit": "Réservé à l'administrateur : reconnecte-toi.",
+          "document": "Document inconnu.",
+          "date": "Date de signature invalide.",
+          "date_future": "Date de signature dans le futur refusée.",
+          "signataire": "Nom du signataire manquant ou invalide.",
+          "version": "Version trop longue (40 caractères au plus).",
+          "fichier": "Choisis le document signé : PDF, JPEG ou PNG.",
+          "fichier_trop_gros": "Fichier trop gros : 4 Mo au plus.",
+          "journal": "Journal des accès indisponible : rien n'a été déposé.",
+          "cle": "Clé de chiffrement absente : rien n'a été déposé.",
+          "stockage": "Rangement du fichier impossible, réessaie.",
+          "sql": "Base à compléter : lancer le SQL 52.",
+          "reglages": "Document rangé, mais la date n'a pas été reportée : recharge la page et réessaie.",
+          "echec": "Dépôt impossible, réessaie."
+        }
+      },
+      "date": {
+        "enregistrer": "Enregistrer",
+        "en_cours": "Enregistrement",
+        "ok": "Date enregistrée.",
+        "erreurs": {
+          "interdit": "Session expirée : reconnecte-toi.",
+          "date": "Date invalide.",
+          "date_future": "Date dans le futur refusée.",
+          "vide": "Choisis une date.",
+          "journal": "Journal des accès indisponible : rien n'a été enregistré.",
+          "sql": "Base à compléter : lancer le SQL 52.",
+          "echec": "Enregistrement impossible, réessaie."
+        }
+      },
+      "docs": {
+        "d01": "En service : rien à faire. Prérempli pour chaque client depuis la fiche de l'affaire.",
+        "d02": "À relire par toi : le tableau des dirigeants. Note ensuite la date de relecture.",
+        "dliste": "En service : rien à faire. Générée selon le rôle depuis la fiche de l'affaire.",
+        "d03": "À relire par toi : la phrase « données dans l'Espace économique européen ». Note ensuite la date de relecture.",
+        "d04": "En service : rien à faire. Intégrés aux écrans des dossiers KYC.",
+        "relu_le": "Relu le",
+        "modele_pdf": "Modèle PDF",
+        "modele_word": "Modèle Word",
+        "ouvrir_affaires": "Ouvrir les affaires",
+        "ouvrir_dossiers": "Ouvrir les dossiers KYC"
+      },
+      "registres": {
+        "auto": "Tenu tout seul à partir des dossiers KYC",
+        "manuel": "À tenir par toi"
+      },
+      "echeances": {
+        "formation": "À planifier par toi"
+      },
+      "veille": {
+        "ouvrir": "À traiter par toi dans le registre"
+      }
+    },
+    "listes_action": {
+      "bouton": "Télécharger les listes maintenant",
+      "en_cours": "Téléchargement en cours, jusqu'à 4 minutes",
+      "ok": "{liste} : {n} personnes et entités, version du {date}",
+      "ok_sans_version": "{liste} : {n} personnes et entités",
+      "deja_a_jour": "inchangée depuis le dernier téléchargement",
+      "echec": "{liste} : échec, {raison}",
+      "recharger": "Recharger la page",
+      "raisons": {
+        "http": "le site officiel a répondu par une erreur {detail}",
+        "trop_gros": "fichier trop gros",
+        "vide": "fichier vide",
+        "delai": "le site officiel n'a pas répondu à temps",
+        "reseau": "site officiel injoignable",
+        "lecture": "fichier illisible, format peut-être changé",
+        "trop_peu": "fichier incomplet ({detail} entrées seulement), l'ancienne version reste active",
+        "enregistrement": "enregistrement dans la base impossible",
+        "date": "date du contrôle non enregistrée",
+        "reportee": "pas assez de temps, réessaie dans quelques minutes",
+        "inconnue": "raison inconnue"
+      },
+      "erreurs": {
+        "interdit": "Réservé à l'administrateur : reconnecte-toi.",
+        "en_cours": "Un téléchargement a été lancé il y a moins de 3 minutes : attends la fin, puis recharge la page.",
+        "journal": "Journal des accès indisponible : rien n'a été téléchargé.",
+        "echec": "Téléchargement interrompu : recharge la page pour voir l'état des listes."
+      },
+      "alerte_jamais": "Listes de sanctions jamais téléchargées : {listes}. Appuie sur Télécharger les listes maintenant.",
+      "alerte_anciennes": "Listes de sanctions de plus de 48 heures : {listes}. Appuie sur Télécharger les listes maintenant.",
+      "alerte_tableau": "Ouvrir l'espace conformité",
+      "et": "{a} et {b}"
+    },
+    "verifier_action": {
+      "pas_telechargees": "Les listes ne sont pas encore téléchargées : appuie sur Télécharger les listes maintenant",
+      "illisibles": "Listes illisibles pour l'instant : recharge la page. Si cela continue, appuie sur Télécharger les listes maintenant.",
+      "a_cocher": "À cocher dans chaque dossier KYC",
+      "manquants": "{n, plural, =0 {Fait dans tous les dossiers} one {Voir le dossier où ce contrôle manque} other {Voir les # dossiers où ce contrôle manque}}",
+      "inconnu": "Voir les dossiers KYC"
+    },
+    "kpi_raisons": {
+      "chiffre": "Non calculé : la nationalité et l'adresse des clients sont chiffrées dans les dossiers, le CRM ne les lit pas pour un calcul. À faire par toi : compte-les dans les dossiers KYC de l'année et reporte le chiffre dans l'évaluation des risques (modèle 08, déjà préremplie avec les autres chiffres).",
+      "aucun_client": "Non calculé : aucun client cette année dans le CRM. Rien à faire tant qu'aucune affaire de l'année n'est ouverte."
+    },
+    "sql52": {
+      "titre": "Base à compléter : lancer le SQL 52",
+      "texte": "Le dépôt des documents signés et les dates de relecture demandent le fichier supabase/sql/52_espace_conformite.sql."
     }
   },
   "admin_dossier": {
@@ -7868,7 +8014,11 @@
         "a_decider": "À décider",
         "incomplets": "Incomplets",
         "risque_eleve": "Risque élevé",
-        "revue": "Revue à venir"
+        "revue": "Revue à venir",
+        "sans_filtrage": "Sans filtrage UE ou ONU",
+        "sans_ppe": "Contrôle PPE à cocher",
+        "sans_presse": "Presse défavorable à cocher",
+        "sans_beneficiaires": "Bénéficiaires effectifs à compléter"
       },
       "col": {
         "dossier": "Dossier",

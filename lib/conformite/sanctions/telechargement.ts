@@ -1,5 +1,6 @@
 // Chantier 2A (dec. 2026) : telechargement des listes officielles. Appele
-// uniquement par la route de mise a jour quotidienne (protegee par secret).
+// par la tache du matin (protegee par secret) et par le bouton de l'espace
+// conformite (administrateur seulement, app/admin/conformite/listes-actions.ts).
 // En-tetes neutres : aucun nom de personne, d'agence ni de societe.
 import { createHash } from "node:crypto";
 import type { ListeSanctions } from "@/lib/conformite/listes";
@@ -19,10 +20,12 @@ export function empreinteSha256(contenu: string | Buffer): string {
   return createHash("sha256").update(contenu).digest("hex");
 }
 
-export async function telechargerListe(liste: ListeSanctions, opts: { fetcher?: Fetcher } = {}): Promise<Telechargement> {
+export async function telechargerListe(liste: ListeSanctions, opts: { fetcher?: Fetcher; delaiMs?: number } = {}): Promise<Telechargement> {
   const fetcher = opts.fetcher ?? fetch;
   const ctrl = new AbortController();
-  const minuteur = setTimeout(() => ctrl.abort(), DELAI_MS);
+  // Delai borne : jamais plus de DELAI_MS, moins si l'appelant a peu de temps.
+  const delai = Math.max(5_000, Math.min(DELAI_MS, opts.delaiMs ?? DELAI_MS));
+  const minuteur = setTimeout(() => ctrl.abort(), delai);
   try {
     const res = await fetcher(URLS_LISTES[liste], {
       method: "GET",

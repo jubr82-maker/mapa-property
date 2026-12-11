@@ -4,15 +4,20 @@
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ouvrir } from "@/lib/conformite/chiffrement";
 import {
-  bilanAED, calculerPointsAED, chiffresAnnee, documentsReference, echeances, erreurSchema, etatsRegistres, jourLux,
+  bilanAED, calculerPointsAED, chiffresAnnee, documentsReference, echeances, erreurSchema, etatsRegistres, fraicheurListes, jourLux,
   type AffaireResume, type DossierResume, type LigneVeille, type PartieResume,
 } from "@/lib/conformite/ecrans/espace";
 import { PARTIES_DOSSIER, type EtatPartie } from "@/lib/conformite/listes";
 import { supabaseService } from "@/lib/supabase-service";
+import { dernieresSignatures } from "@/lib/conformite/ecrans/signatures";
 import { EspaceView } from "./_components/EspaceView";
-import { compter, derniereDate, lireListes, lireReglages, un } from "./_components/lecture";
+import { compter, compterControlesManquants, derniereDate, lireListesSiPossible, lireReglages, lireSignatures, un } from "./_components/lecture";
+import "./_components/espace.css";
 
 export const dynamic = "force-dynamic";
+// Le bouton « Telecharger les listes maintenant » (action serveur de cette
+// page) peut prendre jusqu'a 270 secondes : limite de la fonction a 300 s.
+export const maxDuration = 300;
 
 type Ligne = Record<string, unknown>;
 
@@ -23,7 +28,10 @@ export default async function EspaceConformitePage() {
   const annee = Number(jourLux(maintenant).slice(0, 4));
 
   const { reglages, sql: sqlReglages } = await lireReglages(svc);
-  const listes = await lireListes(svc);
+  const listesLues = await lireListesSiPossible(svc);
+  const listes = listesLues ?? [];
+  const { signatures, sql: sql52 } = await lireSignatures(svc);
+  const controles = await compterControlesManquants(svc);
 
   // Dossiers (etats, revues, conservation, piece d'identite dechiffree ici)
   const colonnesEtats = PARTIES_DOSSIER.map((p) => p.colonne).join(",");
@@ -123,6 +131,7 @@ export default async function EspaceConformitePage() {
   return (
     <EspaceView
       sqlManquant={sqlReglages || (!!eDossiers && erreurSchema(eDossiers.code)) || (!!eVeille && erreurSchema(eVeille.code))}
+      sql52={sql52}
       bilan={bilanAED(points)}
       points={points}
       organisation={{
@@ -131,6 +140,9 @@ export default async function EspaceConformitePage() {
         suppleantNom: reglages?.suppleant_nom ?? null,
         nominationLe: reglages?.nomination_signee_le ?? null,
         goamlLe: reglages?.goaml_acces_le ?? null,
+        suppleantPret: !!reglages?.suppleant_email,
+        questionnaireReluLe: reglages?.questionnaire_societe_relu_le ?? null,
+        noticeRelueLe: reglages?.notice_relue_le ?? null,
       }}
       documents={documentsReference(reglages, maintenant)}
       chiffres={chiffresAnnee({ annee, affaires, parties, dossiers, declarationsCrf: declarations ?? 0 })}
@@ -138,6 +150,10 @@ export default async function EspaceConformitePage() {
       echeances={echeances({ derniereFormation, dossiers, maintenant, cleAbsente })}
       veille={(veilleBrute ?? []) as LigneVeille[]}
       listes={listes}
+      fraicheur={listesLues ? fraicheurListes(listes, maintenant) : { jamais: [], anciennes: [] }}
+      signatures={dernieresSignatures(signatures)}
+      controles={controles}
+      aujourdhui={jourLux(maintenant)}
     />
   );
 }

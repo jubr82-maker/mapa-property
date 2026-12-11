@@ -56,7 +56,7 @@ export function RegistreView({ slug, lignes, sqlManquant }: { slug: SlugRegistre
       </header>
       <div className="k-cols">
         <div className="k-main">
-          <section className="k-section">
+          <section className="k-section" id="ajouter">
             <h2 className="k-h2">{t("registres.ajouter")}</h2>
             <RegistreForm slug={slug} />
           </section>

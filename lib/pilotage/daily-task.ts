@@ -11,6 +11,12 @@
 //   tous les jours   : rappels Claude par e-mail (cle API, credits)
 //   tous les jours   : purge des journaux et statistiques au-dela des
 //                      durees de conservation (RETENTION_RULES)
+//   tous les jours   : listes de sanctions (Union europeenne puis Nations
+//                      unies), EN PARALLELE du reste et dans un budget de
+//                      temps (lib/conformite/sanctions/planification.ts) :
+//                      leur echec ou leur lenteur ne bloque pas le reste,
+//                      et inversement. Deux lignes au journal des taches :
+//                      sanctions_ue et sanctions_onu.
 import { runPsiMeasurements } from "@/lib/pilotage/psi";
 import { purgeExpiredRows } from "@/lib/pilotage/retention";
 import { snapshotWeeklyPositions } from "@/lib/pilotage/seo";
@@ -20,6 +26,8 @@ import { sendClaudeReminders } from "@/lib/claude/deadlines-store";
 import { loadCronRuns, recordCronRun } from "@/lib/pilotage/health";
 import { WEEKLY_SUMMARY_WEEKDAY } from "@/lib/pilotage/config";
 import { sendBackupReport } from "@/lib/backup/report-step";
+import { supabaseService } from "@/lib/supabase-service";
+import { detailTache, mettreAJourDansLeBudget, LISTES_ORDRE } from "@/lib/conformite/sanctions/planification";
 
 type StepResult = { task: string; ok: boolean; detail: string };
 
@@ -41,7 +49,18 @@ function luxWeekday(now: Date): number {
   return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(name);
 }
 
-export async function runDailyTask(now = new Date()): Promise<StepResult[]> {
+/** Listes de sanctions, l'une apres l'autre, chacune dans sa propre etape. */
+async function sanctionsSteps(debutMs: number): Promise<StepResult[]> {
+  const out: StepResult[] = [];
+  for (const liste of LISTES_ORDRE) {
+    out.push(await step(`sanctions_${liste}`, async () => detailTache(await mettreAJourDansLeBudget(supabaseService(), liste, debutMs))));
+  }
+  return out;
+}
+
+export async function runDailyTask(now = new Date(), debutMs = Date.now()): Promise<StepResult[]> {
+  // Lancees tout de suite, attendues a la fin : aucune attente mutuelle.
+  const sanctions = sanctionsSteps(debutMs).catch((): StepResult[] => [{ task: "sanctions", ok: false, detail: "erreur_inattendue" }]);
   const results: StepResult[] = [];
   // Compte rendu de la sauvegarde de la nuit (e-mail de controle du matin).
   results.push(await step("backup_report", () => sendBackupReport(now)));
@@ -60,6 +79,7 @@ export async function runDailyTask(now = new Date()): Promise<StepResult[]> {
   // l'echeance (cle API, credits), un seul par palier (claude_reminders).
   results.push(await step("claude_reminders", () => sendClaudeReminders(now)));
   results.push(await step("retention", () => purgeExpiredRows(now)));
+  results.push(...(await sanctions));
 
   const failed = results.filter((r) => !r.ok).map((r) => r.task);
   await recordCronRun("daily", failed.length === 0, failed.length ? `echecs: ${failed.join(",")}` : "ok");

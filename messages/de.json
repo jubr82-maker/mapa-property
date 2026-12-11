@@ -7277,7 +7277,8 @@
         "a_completer": "Zu vervollständigen",
         "a_revoir": "Zu überprüfen",
         "en_service": "In Betrieb",
-        "a_corriger": "Zu korrigieren"
+        "a_corriger": "Zu korrigieren",
+        "relu": "Geprüft am {date}"
       }
     },
     "kpi": {
@@ -7572,7 +7573,9 @@
         "politique_version": "Version der Richtlinie",
         "traduction_en_validee": "Englische Übersetzung der Dokumente freigegeben",
         "traduction_de_validee": "Deutsche Übersetzung der Dokumente freigegeben",
-        "seuil_ressemblance": "Schwelle der Namensähnlichkeit (0,5 bis 1)"
+        "seuil_ressemblance": "Schwelle der Namensähnlichkeit (0,5 bis 1)",
+        "questionnaire_societe_relu_le": "Fragebogen Gesellschaft geprüft am",
+        "notice_relue_le": "Hinweis geprüft am"
       },
       "traductions": {
         "titre": "Übersetzungen der Kundendokumente",
@@ -7604,6 +7607,149 @@
       "sans_reference": "Ohne Referenz",
       "apropos_titre": "Hinweis",
       "apropos": "Die letzten 200 Zeilen. Es erscheinen nur Referenzen, nie ein Kundenname."
+    },
+    "actions": {
+      "points": {
+        "nomination": "Von {gerant} unterschreiben lassen",
+        "politique": "Von {gerant} genehmigen lassen",
+        "evaluation": "Von dir auszufüllen, dann von {gerant} genehmigen lassen",
+        "evaluation_a_revoir": "Älter als ein Jahr: neu erstellen, dann von {gerant} genehmigen lassen",
+        "dossiers": "Von dir zu vervollständigen: {n, plural, one {# unvollständige Akte} other {# unvollständige Akten}}",
+        "societes": "In jeder KYC-Akte einer Gesellschaft zu ergänzen: {n, plural, one {# Gesellschaft} other {# Gesellschaften}}",
+        "filtrage": "In jeder KYC-Akte zu erledigen: {n, plural, one {# Akte ohne Prüfung} other {# Akten ohne Prüfung}}",
+        "goaml": "Von dir einzutragen: Datum des goAML-Zugangs, unter Organisation",
+        "formations": "Von dir zu ergänzen: eine Schulung hinzufügen",
+        "formation_ancienne": "Von dir zu ergänzen: letzte Schulung älter als ein Jahr, die neue hinzufügen",
+        "controles": "Von dir zu ergänzen: eine interne Kontrolle hinzufügen",
+        "listes_absentes": "Von dir zu erledigen: die Sanktionslisten herunterladen",
+        "listes_anciennes": "Von dir zu erledigen: Listen älter als 48 Std., herunterladen"
+      },
+      "suppleant_sql": "E-Mail-Adresse des Stellvertreters per SQL einzutragen (Ende von SQL 49)",
+      "signe_le": "Unterschrieben am {date} von {nom}",
+      "approuvee_le": "Genehmigt am {date} von {nom}",
+      "date_seule": "Datiert vom {date}",
+      "voir_signe": "Unterschriebenes Dokument öffnen",
+      "nouvelle_version": "Neue unterschriebene Fassung hochladen",
+      "voir_dossiers": "Akten ansehen",
+      "ajouter": "Hinzufügen",
+      "renseigner": "Datum eintragen",
+      "ouvrir_action": "Öffnen",
+      "telecharger_listes": "Listen herunterladen",
+      "rien_a_faire": "Nichts zu tun",
+      "fait_par_gerant": "Erledigt von {gerant}",
+      "panneau": {
+        "etape1": "1. Vorausgefülltes Dokument herunterladen",
+        "pdf": "Ausfüllbares PDF",
+        "word": "Word",
+        "etape2": "2. Unterschriebene Fassung hochladen",
+        "fichier": "Unterschriebenes Dokument (PDF, JPEG oder PNG, höchstens 4 MB)",
+        "signe_le": "Datum der Unterschrift",
+        "signataire": "Name des Unterzeichners",
+        "version": "Version der Richtlinie (optional)",
+        "deposer": "Unterschriebene Fassung hochladen",
+        "en_cours": "Wird hochgeladen",
+        "ok": "Dokument hochgeladen und verschlüsselt: unterschrieben am {date} von {nom}.",
+        "note": "Die Datei wird vor dem Ablegen verschlüsselt, wie die Unterlagen der Akten. Das Hochladen wird im Zugriffsprotokoll vermerkt. Ein neues Hochladen ersetzt das alte auf dem Bildschirm, das alte bleibt im Verlauf.",
+        "erreurs": {
+          "interdit": "Nur für den Administrator: bitte neu anmelden.",
+          "document": "Unbekanntes Dokument.",
+          "date": "Ungültiges Datum der Unterschrift.",
+          "date_future": "Datum in der Zukunft abgelehnt.",
+          "signataire": "Name des Unterzeichners fehlt oder ist ungültig.",
+          "version": "Version zu lang (höchstens 40 Zeichen).",
+          "fichier": "Wähle das unterschriebene Dokument: PDF, JPEG oder PNG.",
+          "fichier_trop_gros": "Datei zu groß: höchstens 4 MB.",
+          "journal": "Zugriffsprotokoll nicht verfügbar: nichts wurde hochgeladen.",
+          "cle": "Verschlüsselungsschlüssel fehlt: nichts wurde hochgeladen.",
+          "stockage": "Die Datei konnte nicht abgelegt werden, bitte erneut versuchen.",
+          "sql": "Datenbank zu ergänzen: SQL 52 ausführen.",
+          "reglages": "Dokument abgelegt, aber das Datum wurde nicht übernommen: Seite neu laden und erneut versuchen.",
+          "echec": "Hochladen nicht möglich, bitte erneut versuchen."
+        }
+      },
+      "date": {
+        "enregistrer": "Speichern",
+        "en_cours": "Wird gespeichert",
+        "ok": "Datum gespeichert.",
+        "erreurs": {
+          "interdit": "Sitzung abgelaufen: bitte neu anmelden.",
+          "date": "Ungültiges Datum.",
+          "date_future": "Datum in der Zukunft abgelehnt.",
+          "vide": "Wähle ein Datum.",
+          "journal": "Zugriffsprotokoll nicht verfügbar: nichts wurde gespeichert.",
+          "sql": "Datenbank zu ergänzen: SQL 52 ausführen.",
+          "echec": "Speichern nicht möglich, bitte erneut versuchen."
+        }
+      },
+      "docs": {
+        "d01": "In Betrieb: nichts zu tun. Für jeden Kunden aus der Vorgangsseite vorausgefüllt.",
+        "d02": "Von dir zu prüfen: die Tabelle der Geschäftsführer. Danach das Prüfdatum eintragen.",
+        "dliste": "In Betrieb: nichts zu tun. Je nach Rolle aus der Vorgangsseite erstellt.",
+        "d03": "Von dir zu prüfen: der Satz zu Daten im Europäischen Wirtschaftsraum. Danach das Prüfdatum eintragen.",
+        "d04": "In Betrieb: nichts zu tun. In die Bildschirme der KYC-Akten eingebaut.",
+        "relu_le": "Geprüft am",
+        "modele_pdf": "PDF-Vorlage",
+        "modele_word": "Word-Vorlage",
+        "ouvrir_affaires": "Vorgänge öffnen",
+        "ouvrir_dossiers": "KYC-Akten öffnen"
+      },
+      "registres": {
+        "auto": "Automatisch aus den KYC-Akten geführt",
+        "manuel": "Von dir zu führen"
+      },
+      "echeances": {
+        "formation": "Von dir zu planen"
+      },
+      "veille": {
+        "ouvrir": "Von dir im Register zu bearbeiten"
+      }
+    },
+    "listes_action": {
+      "bouton": "Listen jetzt herunterladen",
+      "en_cours": "Wird heruntergeladen, bis zu 4 Minuten",
+      "ok": "{liste}: {n} Personen und Organisationen, Version vom {date}",
+      "ok_sans_version": "{liste}: {n} Personen und Organisationen",
+      "deja_a_jour": "unverändert seit dem letzten Herunterladen",
+      "echec": "{liste}: fehlgeschlagen, {raison}",
+      "recharger": "Seite neu laden",
+      "raisons": {
+        "http": "die offizielle Website antwortete mit Fehler {detail}",
+        "trop_gros": "Datei zu groß",
+        "vide": "leere Datei",
+        "delai": "die offizielle Website antwortete nicht rechtzeitig",
+        "reseau": "offizielle Website nicht erreichbar",
+        "lecture": "Datei unlesbar, Format vielleicht geändert",
+        "trop_peu": "unvollständige Datei (nur {detail} Einträge), die alte Version bleibt aktiv",
+        "enregistrement": "Speichern in der Datenbank nicht möglich",
+        "date": "Prüfdatum nicht gespeichert",
+        "reportee": "nicht genug Zeit, in einigen Minuten erneut versuchen",
+        "inconnue": "unbekannter Grund"
+      },
+      "erreurs": {
+        "interdit": "Nur für den Administrator: bitte neu anmelden.",
+        "en_cours": "Vor weniger als 3 Minuten wurde ein Herunterladen gestartet: warte bis zum Ende, dann Seite neu laden.",
+        "journal": "Zugriffsprotokoll nicht verfügbar: nichts wurde heruntergeladen.",
+        "echec": "Herunterladen unterbrochen: Seite neu laden, um den Stand der Listen zu sehen."
+      },
+      "alerte_jamais": "Sanktionslisten nie heruntergeladen: {listes}. Tippe auf Listen jetzt herunterladen.",
+      "alerte_anciennes": "Sanktionslisten älter als 48 Stunden: {listes}. Tippe auf Listen jetzt herunterladen.",
+      "alerte_tableau": "Compliance-Bereich öffnen",
+      "et": "{a} und {b}"
+    },
+    "verifier_action": {
+      "pas_telechargees": "Die Listen sind noch nicht heruntergeladen: tippe auf Listen jetzt herunterladen",
+      "illisibles": "Die Listen sind gerade nicht lesbar: Seite neu laden. Wenn es so bleibt, auf Listen jetzt herunterladen tippen.",
+      "a_cocher": "In jeder KYC-Akte abzuhaken",
+      "manquants": "{n, plural, =0 {In allen Akten erledigt} one {Die Akte ansehen, in der diese Prüfung fehlt} other {Die # Akten ansehen, in denen diese Prüfung fehlt}}",
+      "inconnu": "KYC-Akten ansehen"
+    },
+    "kpi_raisons": {
+      "chiffre": "Nicht berechnet: Staatsangehörigkeit und Adresse der Kunden sind in den Akten verschlüsselt, das CRM liest sie nicht für eine Berechnung. Von dir zu erledigen: in den KYC-Akten des Jahres zählen und die Zahl in die Risikobewertung übernehmen (Vorlage 08, mit den anderen Zahlen bereits vorausgefüllt).",
+      "aucun_client": "Nicht berechnet: in diesem Jahr kein Kunde im CRM. Nichts zu tun, solange kein Vorgang des Jahres eröffnet ist."
+    },
+    "sql52": {
+      "titre": "Datenbank zu ergänzen: SQL 52 ausführen",
+      "texte": "Das Hochladen unterschriebener Dokumente und die Prüfdaten erfordern die Datei supabase/sql/52_espace_conformite.sql."
     }
   },
   "admin_dossier": {
@@ -7873,7 +8019,11 @@
         "a_decider": "Zu entscheiden",
         "incomplets": "Unvollständig",
         "risque_eleve": "Hohes Risiko",
-        "revue": "Überprüfung steht an"
+        "revue": "Überprüfung steht an",
+        "sans_filtrage": "Ohne EU- oder UN-Prüfung",
+        "sans_ppe": "PEP-Prüfung abzuhaken",
+        "sans_presse": "Negativpresse abzuhaken",
+        "sans_beneficiaires": "Wirtschaftlich Berechtigte zu ergänzen"
       },
       "col": {
         "dossier": "Akte",
