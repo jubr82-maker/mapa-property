@@ -914,15 +914,15 @@ export async function lancerFiltrage(svc: SupabaseClient, qui: string, input: { 
   if (!d) return { ok: false, erreur: "introuvable" };
   const ids = await personnesAFiltrer(svc, d.partie_id as string);
   if (!ids.length) return { ok: false, erreur: "introuvable" };
-  const { data: cs } = await svc.from("crm_contacts").select("id,nom,prenom").in("id", ids);
-  const personnes = ((cs ?? []) as Record<string, unknown>[]).map((c) => ({ id: c.id as string, nom: nomAffiche(ouvrir("crm_contacts", c)) }));
+  const { data: cs } = await svc.from("crm_contacts").select("id,nom,prenom,type_contact").in("id", ids);
+  const personnes = ((cs ?? []) as Record<string, unknown>[]).map((c) => ({ id: c.id as string, nom: nomAffiche(ouvrir("crm_contacts", c)), type: (c.type_contact === "societe" ? "entite" : "personne") as "personne" | "entite" }));
   if (personnes.some((p) => !p.nom)) return { ok: false, erreur: "cle_absente" };
   if (!(await tracer(svc, qui, d, `filtrage sanctions ue onu, ${personnes.length} personne(s)`))) return { ok: false, erreur: "journal" };
   let aExaminer = 0;
   let faits = 0;
   let absentes = 0;
   for (const p of personnes) {
-    for (const r of await filtrerPersonne(svc, { dossierId: d.id, contactId: p.id, nom: p.nom })) {
+    for (const r of await filtrerPersonne(svc, { dossierId: d.id, contactId: p.id, nom: p.nom, type: p.type })) {
       if (r.erreur === "liste_absente") absentes++;
       else if (!r.erreur) faits++;
       if (r.recherche?.resultat === "a_examiner") aExaminer++;

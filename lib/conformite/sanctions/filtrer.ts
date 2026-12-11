@@ -45,7 +45,7 @@ export type FiltrageFait = { source: "sanctions_ue" | "sanctions_onu"; version: 
  */
 export async function filtrerPersonne(
   svc: SupabaseClient,
-  input: { dossierId: string; contactId: string; nom: string; seuil?: number; maintenant?: Date },
+  input: { dossierId: string; contactId: string; nom: string; type?: "personne" | "entite"; seuil?: number; maintenant?: Date },
 ): Promise<FiltrageFait[]> {
   const { data: reglages } = await svc.from("conformite_reglages").select("seuil_ressemblance").eq("id", 1).maybeSingle();
   const seuil = input.seuil ?? (reglages?.seuil_ressemblance ? Number(reglages.seuil_ressemblance) : SEUIL_PAR_DEFAUT);
@@ -57,7 +57,7 @@ export async function filtrerPersonne(
       out.push({ source, version: null, recherche: null, erreur: "liste_absente" });
       continue;
     }
-    const r = rechercherNom(input.nom, l.entrees, { seuil });
+    const r = rechercherNom(input.nom, l.entrees, { seuil, type: input.type });
     const { error } = await svc.from("kyc_filtrages").insert({
       dossier_id: input.dossierId,
       contact_id: input.contactId,
