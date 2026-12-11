@@ -5,12 +5,14 @@ import type { EtatListe, ReglagesConformite } from "@/lib/conformite/ecrans/espa
 import { ReglagesForm } from "./ReglagesForm";
 import { BandeauSql, EtatListesSanctions, LiensEspace, Pastille } from "./ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export function ReglagesView({ reglages, sqlManquant, listes }: { reglages: ReglagesConformite | null; sqlManquant: boolean; listes: EtatListe[] }) {
   const t = useTranslations("admin_conformite");
   return (
     <div className="k-page">
       <header className="k-stack">
+        <Retour parent="/admin/conformite" />
         <p className="k-lbl">
           <Link className="k-a-plain" href="/admin/conformite">
             <TexteEntier texte={t("espace.titre")} />

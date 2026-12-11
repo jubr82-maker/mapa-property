@@ -26,7 +26,8 @@ export const LIENS_OFFICIELS = [
   { cle: "ref_crf_goaml", href: "https://crf.public.lu/en/comment/soumettre.html" },
   { cle: "ref_crf_declaration", href: "https://crf.public.lu/dam-assets/publications/lignes-directrices/2026-01-06-lignes-directrices-dos-v22.pdf" },
   { cle: "ref_crf_blocage", href: "https://crf.public.lu/dam-assets/publications/lignes-directrices/2026-01-06-lignes-directrices-blocage-v211.pdf" },
-  { cle: "ref_mfin", href: "https://mfin.gouvernement.lu/en/dossiers/2018/sanctions-financiaires-internationales.html" },
+  // Documents exacts (11/12/2026) : page de l'AED (l'ancienne adresse du ministere menait a une 404).
+  { cle: "ref_mfin", href: "https://pfi.public.lu/fr/blanchiment/sanctions-financieres-internationale.html" },
 ] as const;
 
 /** Decisions qui peuvent etre prises (en_analyse = pas encore de decision). */

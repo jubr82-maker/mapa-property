@@ -20,7 +20,7 @@
 //     de nom ou de contenu de message.
 
 import nodemailer, { type Transporter } from "nodemailer";
-import { emailHtml } from "@/lib/email/layout";
+import { emailClient, emailHtml } from "@/lib/email/layout";
 import { ensurePreferenceToken, preferencesUrl, PREFERENCES_FOOTER } from "@/lib/email/preferences";
 
 const FROM_NAME = "MAPA Property";
@@ -151,6 +151,10 @@ export interface SendMailArgs {
    *  List-Unsubscribe (lien « Se desinscrire » des messageries). Pose par
    *  withLayout pour les e-mails externes seulement. */
   listUnsubscribe?: string;
+  /** Etape 11 : e-mail client. Contenu propre a l'e-mail (sans salutation,
+   *  formule de fin ni signature) ; withLayout construit le texte et le HTML
+   *  par le modele unique (lib/email/layout.ts, emailClient). */
+  corpsClient?: string;
 }
 
 /**
@@ -174,6 +178,10 @@ export async function withLayout(args: SendMailArgs): Promise<SendMailArgs> {
     } else {
       console.warn("[email/smtp] lien de preferences indisponible (SQL 44 a executer ?)");
     }
+  }
+  if (args.corpsClient !== undefined) {
+    const m = emailClient({ lang, corps: args.corpsClient, preferences });
+    return { ...args, text: m.text, html: m.html, ...(preferences ? { listUnsubscribe: preferences.url } : {}) };
   }
   return { ...args, text, html: args.html ?? emailHtml({ text: args.text, lang, preferences }), ...(preferences ? { listUnsubscribe: preferences.url } : {}) };
 }
@@ -279,6 +287,7 @@ export async function sendMail(args: SendMailArgs): Promise<SendMailResult> {
   }
   const recipients = Array.isArray(args.to) ? args.to.length : 1;
   // Etape 0 : version HTML (fond creme) et lien de preferences si externe.
+  // Etape 11 : e-mail client (corpsClient) par le modele unique, fond blanc.
   args = await withLayout(args);
   const transporter = getTransporter();
   if (!transporter) {

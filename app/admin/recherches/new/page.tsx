@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Retour } from "@/app/admin/_k/Retour";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
@@ -17,10 +17,9 @@ export default async function NewSearchPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-6">
       <header>
-        <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
-          <Link href="/admin/recherches" className="hover:underline">
-            {t("eyebrow")}
-          </Link>
+        <Retour parent="/admin/recherches" />
+        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
+          {t("eyebrow")}
         </p>
         <h1 className="mt-2 font-display text-3xl font-bold text-[#3D4F63]">{t("new_title")}</h1>
       </header>

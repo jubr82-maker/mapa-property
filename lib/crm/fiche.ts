@@ -40,6 +40,14 @@ export const ROLES_FONDS: readonly RoleContact[] = ["acheteur", "investisseur"];
 export const cherche = (roles: readonly string[]) => roles.some((r) => (ROLES_CHERCHE as readonly string[]).includes(r));
 export const vend = (roles: readonly string[]) => roles.some((r) => (ROLES_VEND as readonly string[]).includes(r));
 export const doitJustifierFonds = (roles: readonly string[]) => roles.some((r) => (ROLES_FONDS as readonly string[]).includes(r));
+/**
+ * Documents exacts (dec. 2026) : roles qui paient, seuls concernes par la
+ * question « origine des fonds » (le locataire, au-dela de 10 000 EUR de
+ * loyer, la renseigne dans son dossier). Vendeur et bailleur : jamais.
+ * Aucun role encore choisi : la question reste visible.
+ */
+export const ROLES_PAYEUR: readonly RoleContact[] = ["acheteur", "investisseur", "locataire"];
+export const paie = (roles: readonly string[]) => !roles.length || roles.some((r) => (ROLES_PAYEUR as readonly string[]).includes(r));
 
 // ---------------------------------------------------------------------------
 // Adresse en 4 champs

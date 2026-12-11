@@ -21,6 +21,7 @@ import { ANCRE_CHAMP, PERSONNES_MAPA, type ChampManquant } from "@/lib/crm/fiche
 import { LIEN_GOAML, lienPresse, mailtoSanctions, MOTIFS_PAS_LUI, validationPossible, type EtatLigne, type LigneControle } from "@/lib/crm/controles-regles";
 import { creerPackAction, deposerRbeAction, enregistrerManuelAction, lancerControlesAction, lierPersonneAction, revoirSanctionAction, validerClientAction } from "../controles-actions";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
+import { Fenetre } from "@/app/admin/_k/Fenetre";
 
 export type EntreeAffichee = {
   liste: "ue" | "onu";
@@ -193,8 +194,8 @@ export function ControlesPanel(p: ControlesProps) {
                   </div>
                 )}
                 {confirme === cle && !estConfirme ? (
+                  <Fenetre ouverte titre={tc("cest_lui_titre")} onFermer={() => setConfirme(null)}>
                   <div className="k-band kc-band-rouge" role="alert">
-                    <strong><TexteEntier texte={tc("cest_lui_titre")} /></strong>
                     <span><TexteEntier texte={tc("cest_lui_texte")} /></span>
                     <button
                       type="button"
@@ -205,6 +206,7 @@ export function ControlesPanel(p: ControlesProps) {
                       {tc("cest_lui_confirmer")}
                     </button>
                   </div>
+                  </Fenetre>
                 ) : null}
                 {estConfirme ? (
                   <div className="k-band kc-band-rouge" role="alert">
@@ -304,7 +306,7 @@ export function ControlesPanel(p: ControlesProps) {
             agir(() => deposerRbeAction(fd), tc("ok.rbe"));
           }}
         >
-          <a className="k-a" href={p.lienLbr} target="_blank" rel="noopener noreferrer">{tc("ouvrir_lbr")}</a>
+          <a className="k-a" href={p.lienLbr} target="_blank" rel="noopener noreferrer"><TexteEntier texte={tc("ouvrir_lbr")} /></a>
           <div className="k-wrap">
             <input ref={fichierRbe} className="k-input" type="file" accept="application/pdf,image/jpeg,image/png" aria-label={tc("rbe_fichier")} />
             <button type="submit" className="k-btn k-btn-sm k-btn-orange" disabled={enCours || !actif}>{tc("deposer_rbe")}</button>
@@ -349,10 +351,10 @@ export function ControlesPanel(p: ControlesProps) {
             <div key={l.code} className="kc-ligne">
               <div className="kc-ligne-tete">
                 <strong>{tc(`lignes.${l.code}`)}</strong>
-                <span className={CLASSE[l.etat]}>{tc(`etats.${l.etat}`)}</span>
+                <span className={CLASSE[l.etat]}>{l.code === "sanctions_lu" && l.etat === "ok" ? tc("etats.couvert") : tc(`etats.${l.etat}`)}</span>
               </div>
               <p className="k-note" style={{ margin: 0 }}><TexteEntier texte={raison(l)} /></p>
-              {l.etat !== "ok" || l.code === "presse" ? action(l) : null}
+              {(l.etat !== "ok" || l.code === "presse") && l.code !== "sanctions_lu" ? action(l) : null}
             </div>
           ))}
         </div>
@@ -398,7 +400,7 @@ export function ControlesPanel(p: ControlesProps) {
             </div>
             {modeLien === "existant" ? (
               <label className="k-field">
-                <span className="k-lbl">{tc("reference_contact")}</span>
+                <span className="k-lbl"><TexteEntier texte={tc("reference_contact")} /></span>
                 <input className="k-input" maxLength={20} placeholder="C-2026-0001" value={lienRef} onChange={(e) => setLienRef(e.target.value)} />
               </label>
             ) : (
@@ -465,7 +467,7 @@ export function ControlesPanel(p: ControlesProps) {
         {pack ? (
           <div className="k-band k-band-vert" role="status">
             <strong><TexteEntier texte={tc("pack_envoye", { n: pack.documents.length })} /></strong>
-            <span>{tc("pack_langues", { mail: tc(`langues.${pack.langueMail}`), documents: tc(`langues.${pack.langueDocuments}`) })}</span>
+            <span><TexteEntier texte={tc("pack_langues", { mail: tc(`langues.${pack.langueMail}`), documents: tc(`langues.${pack.langueDocuments}`) })} /></span>
           </div>
         ) : null}
       </div>

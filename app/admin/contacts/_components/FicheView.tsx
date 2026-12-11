@@ -1,12 +1,15 @@
 // Chantier 2B (dec. 2026) : fiche contact (maquette 1). Vue sans acces a la
 // base : la page a deja journalise l'ouverture et dechiffre la fiche.
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { emailClient } from "@/lib/email/layout";
 import { dateCourte, montant, versSaisieLocale } from "@/lib/crm/contacts-outils";
+import { cherche } from "@/lib/crm/fiche";
 import { ControlesPanel, type ControlesProps } from "./ControlesPanel";
 import { ActionFaite, DefaireFusion, FormAction, FormEchange, Proposer } from "./FicheActions";
 import { lib, morceauxRecherche, nomAffiche, quand, type Recherche } from "./format";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export type FicheProps = {
   contact: Recherche & {
@@ -48,6 +51,7 @@ const CLASSE_KYC = { verifie: "k-vert-texte", en_cours: "", refuse: "k-orange-te
 export function FicheView({ contact: c, historique, biens, doublons, conformite, fusions, typesEchange, maintenantIso, sql50, cle, illisible, controles }: FicheProps) {
   const tc = useTranslations("admin_contact_complet");
   const t = useTranslations("admin_contacts");
+  const locale = useLocale();
   const tl = useTranslations("admin_listes");
   const nom = nomAffiche(t, c);
   const recherche = morceauxRecherche(t, tl, c);
@@ -55,11 +59,12 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
   const motifs = [...new Set(doublons.flatMap((d) => d.motifs))].map((m) => lib(tl, "motifs_doublon", m).toLowerCase());
   const mailBien = (b: FicheProps["biens"][number]) =>
     c.email && b.reference
-      ? `mailto:${c.email}?subject=${encodeURIComponent(t("mail_bien_sujet", { ref: b.reference }))}&body=${encodeURIComponent(t("mail_bien_corps", { titre: b.titre ?? b.reference, ref: b.reference }))}`
+      ? `mailto:${c.email}?subject=${encodeURIComponent(t("mail_bien_sujet", { ref: b.reference }))}&body=${encodeURIComponent(emailClient({ lang: locale, corps: t("mail_bien_corps", { titre: b.titre ?? b.reference, ref: b.reference }) }).text)}`
       : null;
 
   return (
     <div className="k-page">
+      <Retour parent="/admin/contacts" />
       <p className="k-lbl">
         <Link href="/admin/contacts" className="k-a-plain">{t("titre")}</Link> / {t("fil_fiche")}
       </p>
@@ -114,6 +119,8 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
             <p className="k-note">{t("en_clair", { ref: c.reference })}</p>
           </section>
 
+          {/* Documents exacts : recherche et biens correspondants seulement pour qui cherche (acheteur, locataire, investisseur). */}
+          {!c.roles.length || cherche(c.roles) ? (<>
           <section className="k-stack" style={{ gap: 16 }}>
             <div className="k-head" style={{ alignItems: "baseline" }}>
               <h2 className="k-h2">{t("sa_recherche")}</h2>
@@ -151,6 +158,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
               </div>
             ))}
           </section>
+          </>) : null}
 
           <section className="k-section">
             <h2 className="k-h2" style={{ marginBottom: 12 }}>{t("historique")}</h2>

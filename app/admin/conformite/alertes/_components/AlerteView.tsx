@@ -14,7 +14,7 @@ export function AlerteView({ fiche, registre, registreErreur = false, responsabl
   const t = useTranslations("admin_alertes");
   return (
     <div className="k-page">
-      <EnteteAlertes fil={t("fil", { ref: fiche.reference })} titre={t("titre")} />
+      <EnteteAlertes fil={t("fil", { ref: fiche.reference })} titre={t("titre")} retour="/admin/conformite/alertes" />
       <div className="k-cols">
         <div className="k-main">
           <FicheAlerteForm fiche={fiche} />

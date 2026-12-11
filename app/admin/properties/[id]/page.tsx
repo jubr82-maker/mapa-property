@@ -22,6 +22,7 @@ import { draftTodo } from "@/lib/import-listing/todo";
 import { loadClaudeUsage } from "@/lib/claude/usage";
 import { getUsdPerEur } from "@/lib/claude/usd-rate";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export const dynamic = "force-dynamic";
 // Amelioration des photos (nov. 2026) : une photo par appel.
@@ -155,12 +156,7 @@ export default async function AdminPropertyEditPage({
   return (
     <div className="space-y-8">
       <header className="space-y-2">
-        <Link
-          href="/admin/properties"
-          className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70 hover:text-[#e0af6e]"
-        >
-          {t("back_to_list")}
-        </Link>
+        <Retour parent="/admin/properties" />
         <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
           {t("edit_kicker")}
         </p>

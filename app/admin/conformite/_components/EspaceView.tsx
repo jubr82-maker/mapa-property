@@ -27,6 +27,7 @@ import { dateCourte, montantCourt, nombre } from "./format";
 import { BandeauSql, EtatListesSanctions, LiensEspace, Pastille } from "./ui";
 import { VerifierNom } from "./VerifierNom";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
+import type { EcheanceActes } from "@/lib/conformite/actes";
 
 export type EspaceProps = {
   sqlManquant: boolean;
@@ -49,6 +50,8 @@ export type EspaceProps = {
   chiffres: ChiffresAnnee;
   registres: CompteRegistre[];
   echeances: Echeance[];
+  /** Documents exacts : acte notarie ou entree dans les lieux (alerte 15 jours avant, client non valide). */
+  actes?: EcheanceActes;
   veille: LigneVeille[];
   listes: EtatListe[];
   /** Listes jamais telechargees et listes de plus de 48 heures. */
@@ -417,6 +420,27 @@ export function EspaceView(p: EspaceProps) {
                 />
               );
             })}
+                      {p.actes ? (
+              <Ligne
+                titre={t("actes.titre")}
+                etat={
+                  p.actes.etat === "na" ? (
+                    <span className="k-note">{t("actions.rien_a_faire")}</span>
+                  ) : (
+                    <Pastille etat={p.actes.etat}>
+                      <TexteEntier texte={p.actes.statut === "alerte" ? t("actes.alerte_espace", { n: p.actes.n, date: dateCourte(p.actes.date, locale) }) : t("actes.prochain", { date: dateCourte(p.actes.date, locale) })} />
+                    </Pastille>
+                  )
+                }
+                action={
+                  p.actes.affaire ? (
+                    <Link className={p.actes.etat === "todo" ? "k-btn k-btn-orange k-btn-sm" : "k-btn k-btn-ghost k-btn-sm"} href={`/admin/affaires/${p.actes.affaire}`}>
+                      {t("actes.ouvrir", { ref: p.actes.affaire })}
+                    </Link>
+                  ) : null
+                }
+              />
+            ) : null}
           </section>
 
           <section className="k-section">

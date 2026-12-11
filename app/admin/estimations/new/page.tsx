@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Retour } from "@/app/admin/_k/Retour";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { requireAdminPage } from "@/lib/admin/require-admin";
@@ -13,12 +13,7 @@ export default async function NewEstimationPage() {
   return (
     <div className="space-y-6">
       <header>
-        <Link
-          href="/admin/estimations"
-          className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60 hover:text-[#9E7B2A]"
-        >
-          ← {t("new.back")}
-        </Link>
+        <Retour parent="/admin/estimations" />
         <h1 className="mt-2 font-display text-3xl font-bold text-[#1A1F2A]">
           {t("new.title")}
         </h1>

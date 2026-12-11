@@ -7,6 +7,7 @@ import { dateCourte, nombre } from "./format";
 import { RegistreForm } from "./RegistreForm";
 import { BandeauSql, LiensEspace, Pastille } from "./ui";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export type LigneRegistreEcran = { id: string } & Record<string, string | number | boolean | string[] | null>;
 
@@ -43,6 +44,7 @@ export function RegistreView({ slug, lignes, sqlManquant }: { slug: SlugRegistre
   return (
     <div className="k-page">
       <header className="k-stack">
+        <Retour parent="/admin/conformite" />
         <p className="k-lbl">
           <Link className="k-a-plain" href="/admin/conformite">
             <TexteEntier texte={t("espace.titre")} />

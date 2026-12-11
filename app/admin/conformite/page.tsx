@@ -11,6 +11,7 @@ import { PARTIES_DOSSIER, type EtatPartie } from "@/lib/conformite/listes";
 import { supabaseService } from "@/lib/supabase-service";
 import { dernieresSignatures } from "@/lib/conformite/ecrans/signatures";
 import { EspaceView } from "./_components/EspaceView";
+import { echeanceActes, lireActesAVenir } from "@/lib/conformite/actes";
 import { compter, compterControlesManquants, derniereDate, lireListesSiPossible, lireReglages, lireSignatures, un } from "./_components/lecture";
 import "./_components/espace.css";
 
@@ -148,6 +149,7 @@ export default async function EspaceConformitePage() {
       chiffres={chiffresAnnee({ annee, affaires, parties, dossiers, declarationsCrf: declarations ?? 0 })}
       registres={etatsRegistres(comptes, aRegulariser)}
       echeances={echeances({ derniereFormation, dossiers, maintenant, cleAbsente })}
+      actes={echeanceActes((await lireActesAVenir(svc, maintenant)) ?? [], maintenant)}
       veille={(veilleBrute ?? []) as LigneVeille[]}
       listes={listes}
       fraicheur={listesLues ? fraicheurListes(listes, maintenant) : { jamais: [], anciennes: [] }}

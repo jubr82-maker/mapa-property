@@ -242,7 +242,15 @@ await test("veille : faite le => Integrees, sinon A integrer ou A relire (action
 
 await test("les 11 liens officiels sont exactement ceux de la maquette validee", () => {
   const maquette = lire("docs/chantier2b/maquettes/7-espace-conformite.html");
-  const urls = [...maquette.slice(maquette.indexOf("links: [")).matchAll(/u: '([^']+)'/g)].map((m) => m[1]);
+  // Documents exacts (11/12/2026) : adresses verifiees qui remplacent celles de
+  // la maquette (ancienne page du ministere des Finances en 404, listes du GAFI
+  // et page de la Commission en anglais).
+  const REMPLACEES: Record<string, string> = {
+    "https://mfin.gouvernement.lu/en/dossiers/2018/sanctions-financiaires-internationales.html": "https://pfi.public.lu/fr/blanchiment/sanctions-financieres-internationale.html",
+    "https://www.fatf-gafi.org/en/publications/High-risk-and-other-monitored-jurisdictions/call-for-action-october-2026.html": "https://www.fatf-gafi.org/en/countries/black-and-grey-lists.html",
+    "https://finance.ec.europa.eu/financial-crime/anti-money-laundering-and-countering-financing-terrorism-international-level_fr": "https://finance.ec.europa.eu/financial-crime/anti-money-laundering-and-countering-financing-terrorism-international-level_en",
+  };
+  const urls = [...maquette.slice(maquette.indexOf("links: [")).matchAll(/u: '([^']+)'/g)].map((m) => REMPLACEES[m[1]] ?? m[1]);
   assert.equal(urls.length, 11);
   assert.deepEqual(LIENS_OFFICIELS.map((l) => l.url), urls);
   const vue = lire("app/admin/conformite/_components/EspaceView.tsx");

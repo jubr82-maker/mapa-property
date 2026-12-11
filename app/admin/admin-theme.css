@@ -682,3 +682,43 @@ body[data-admin] .k-tab > thead[class*="bg-"] > tr > :first-child:not([colspan])
 body[data-admin] .k-tab > tbody > tr[class*="hover:bg-"]:hover > :first-child:not([colspan]) {
   --k-tab-voile: color-mix(in srgb, var(--k-encre) 5%, transparent);
 }
+
+/* Documents exacts (dec. 2026) : fenetre unique (app/admin/_k/Fenetre.tsx)
+   et bouton de retour (app/admin/_k/Retour.tsx). */
+body[data-admin] .k-fenetre {
+  width: calc(100% - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--k-fond);
+  color: var(--k-encre);
+  box-shadow: 0 18px 60px color-mix(in srgb, var(--k-encre) 30%, transparent);
+  overflow: auto;
+}
+body[data-admin] .k-fenetre::backdrop { background: color-mix(in srgb, var(--k-encre) 45%, transparent); }
+body[data-admin] .k-fenetre-corps { display: flex; flex-direction: column; gap: 18px; padding: 20px; }
+body[data-admin] .k-fenetre-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+body[data-admin] .k-fenetre-tete .k-h2 { flex: 1 1 200px; overflow-wrap: anywhere; }
+body[data-admin] .k-fenetre-fermer { min-height: 48px; min-width: 96px; }
+body[data-admin] .k-retour {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  max-width: 100%;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k-encre) 30%, transparent);
+  color: var(--k-encre);
+  font: 600 14px var(--font-sans), "Archivo", sans-serif;
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body[data-admin] .k-retour:hover { background: color-mix(in srgb, var(--k-encre) 6%, transparent); }
+body[data-admin] .k-retour-fleche { flex: none; font-size: 18px; line-height: 1; }
+@media (max-width: 640px) {
+  body[data-admin] .k-fenetre { width: 100%; max-width: none !important; max-height: 100dvh; height: 100dvh; border-radius: 0; margin: 0; }
+}

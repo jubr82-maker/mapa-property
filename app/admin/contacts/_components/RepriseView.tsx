@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { RepriseBouton } from "./RepriseBouton";
 import { erreur, lib } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export type ComptesReprise = Record<"leads" | "estimations" | "mandats", { nouveau: number; rattache: number; deja: number }>;
 
@@ -16,6 +17,7 @@ export function RepriseView({ comptes, erreurCode }: { comptes: ComptesReprise |
   const total = comptes ? origines.reduce((s, o) => s + comptes[o].nouveau + comptes[o].rattache, 0) : 0;
   return (
     <div className="k-page">
+      <Retour parent="/admin/contacts" />
       <p className="k-lbl">
         <Link href="/admin/contacts" className="k-a-plain">{t("titre")}</Link> / {t("fil_reprise")}
       </p>

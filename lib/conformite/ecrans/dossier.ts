@@ -21,12 +21,16 @@ import {
   type SourceFiltrage, type StatutPiece, type TypeAffaire, type TypeContact, type TypeControle, type TypePiece, type TypePieceIdentite, type Validateur,
 } from "@/lib/conformite/listes";
 import {
-  DELAI_REFILTRAGE_JOURS, filtragesARefaire, niveauPermis, niveauRisquePropose, prochaineRevue, raisonsBlocageDetail,
+  DELAI_REFILTRAGE_JOURS, filtragesARefaire, niveauPermis, niveauRisquePropose, prochaineRevue, raisonsBlocageDetail, SEUIL_LOYER_MENSUEL,
   type PartieEtat, type RaisonBlocage, type Signature, type Signaux,
 } from "@/lib/conformite/regles";
-import { filtrerPersonne } from "@/lib/conformite/sanctions/filtrer";
 import { annuaireDepuis, nomAdmin } from "@/lib/admin/nom-admin";
-import { formatDateTimeShort } from "@/lib/datetime";
+import { ADMIN_TIME_ZONE, formatDateNumeric, formatDateTimeShort } from "@/lib/datetime";
+// Documents exacts (dec. 2026) : un seul moteur de filtrage sanctions, celui
+// de « Lancer les controles » de la fiche contact.
+import { lireContactParReference } from "@/lib/crm/contacts";
+import { sanctionsDe } from "@/lib/crm/controles";
+import { resultatFiltrageSanctions } from "@/lib/crm/controles-regles";
 
 // ===========================================================================
 // 1. Calculs purs
@@ -104,6 +108,99 @@ export function etatPieceIdentite(expiration: string | null | undefined, aujourd
 /** Compromis pour une vente, bail pour une location. */
 export function signaturePour(type: TypeAffaire): Signature {
   return type === "vente" ? "compromis" : "bail";
+}
+
+// ---------------------------------------------------------------------------
+// Documents exacts (dec. 2026) : questions propres a un role
+// ---------------------------------------------------------------------------
+
+export type RaisonSansObjetE = "vendeur" | "bailleur" | "mandataire" | "loyer_inferieur";
+export type OrigineFonds = { applicable: true; paie: "prix" | "loyer" } | { applicable: false; raison: RaisonSansObjetE };
+
+/**
+ * Partie E « Origine des fonds » : seulement pour qui paie, c'est-a-dire
+ * l'acquereur (l'investisseur achete : meme role), et le locataire d'un loyer
+ * de 10 000 EUR ou plus par mois. Vendeur, bailleur et mandataire : classee
+ * d'office « Sans objet », avec la raison. Accepte les roles des parties
+ * (acquereur...) et ceux de la fiche contact (acheteur, investisseur).
+ * Role inconnu : la partie reste affichee (prudence).
+ */
+export function origineFonds(role: string | null | undefined, typeAffaire?: TypeAffaire | string | null, prixOuLoyer?: number | string | null): OrigineFonds {
+  const r = role === "acheteur" || role === "investisseur" ? "acquereur" : role;
+  if (r === "vendeur" || r === "bailleur" || r === "mandataire") return { applicable: false, raison: r };
+  if (r === "locataire") {
+    const loyer = prixOuLoyer === null || prixOuLoyer === undefined || prixOuLoyer === "" ? NaN : Number(prixOuLoyer);
+    const inferieur = typeAffaire === "location_inferieure" || (typeAffaire !== "location_10000_plus" && Number.isFinite(loyer) && loyer < SEUIL_LOYER_MENSUEL);
+    return inferieur ? { applicable: false, raison: "loyer_inferieur" } : { applicable: true, paie: "loyer" };
+  }
+  return { applicable: true, paie: "prix" };
+}
+
+/**
+ * Etat de la partie E tel qu'il compte : « Sans objet » d'office quand elle
+ * ne s'applique pas ; « A faire » quand elle s'applique de nouveau (role
+ * change, loyer de 10 000 EUR ou plus) : l'origine des fonds est alors exigee.
+ */
+export function etatEffectifE(etat: unknown, of: OrigineFonds): EtatPartie {
+  if (!of.applicable) return "sans_objet";
+  if (etat === "sans_objet") return "a_faire";
+  return estDans(ETATS_PARTIE, etat) ? etat : "a_faire";
+}
+
+/** Question « compte au nom du client » du role : qui recoit le prix (vendeur), qui paie (acquereur, locataire). */
+export type ChampCompte = "compte_recoit_au_nom" | "e_compte_payeur_au_nom";
+export function champCompteDuRole(role: string | null | undefined, of: OrigineFonds): ChampCompte | null {
+  if (role === "vendeur") return "compte_recoit_au_nom";
+  if (of.applicable) return "e_compte_payeur_au_nom";
+  return null;
+}
+
+/**
+ * Compte au nom du client : oui ou non ; « non » demande le titulaire et la
+ * raison (chiffres en base). « oui » ou sans reponse : titulaire et raison
+ * effaces.
+ */
+export function validerCompte(input: { valeur: unknown; titulaire?: unknown; raison?: unknown }):
+  | { ok: true; valeur: boolean | null; titulaire: string | null; raison: string | null }
+  | { ok: false; erreur: "saisie" | "compte_incomplet" } {
+  if (input.valeur !== null && typeof input.valeur !== "boolean") return { ok: false, erreur: "saisie" };
+  if (input.valeur !== false) return { ok: true, valeur: input.valeur, titulaire: null, raison: null };
+  const titulaire = typeof input.titulaire === "string" ? input.titulaire.replace(/\s+/g, " ").trim() : "";
+  const raison = typeof input.raison === "string" ? input.raison.trim() : "";
+  if (titulaire.length < 2 || raison.length < 3) return { ok: false, erreur: "compte_incomplet" };
+  if (titulaire.length > 200 || raison.length > 500) return { ok: false, erreur: "saisie" };
+  return { ok: true, valeur: false, titulaire, raison };
+}
+
+/**
+ * Ligne « Sanctions du Luxembourg » du dossier : pas de liste nationale
+ * distincte (loi du 19 decembre 2020 : listes ONU et UE). « Couvert » quand
+ * les deux lignes UE et ONU sont sans correspondance ; sinon elle suit la
+ * plus grave des deux. Aucune action propre.
+ */
+export type EtatLux = "couvert" | "a_examiner" | "confirme" | "pas_fait";
+export function etatLigneLux(ue: ResultatFiltrage | null, onu: ResultatFiltrage | null): EtatLux {
+  if (ue === "confirmee" || onu === "confirmee") return "confirme";
+  if (ue === "a_examiner" || onu === "a_examiner") return "a_examiner";
+  if (ue === null || onu === null) return "pas_fait";
+  return "couvert";
+}
+
+/**
+ * Date d'une liste de sanctions en francais, heure de Luxembourg : « 10/12/2026
+ * a 15 h 54 » (jamais 2026-12-10T15:54:36.135+01:00). Date seule :
+ * « 10/12/2026 ». Valeur illisible : rendue telle quelle.
+ */
+export function versionListe(version: string | null | undefined): string {
+  const v = String(version ?? "").trim();
+  if (!v) return "";
+  if (DATE.test(v)) return dateCourte(v);
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(v)) return v;
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return v;
+  const p = new Intl.DateTimeFormat("fr-FR", { timeZone: ADMIN_TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
+  const x = (t: string) => p.find((y) => y.type === t)?.value ?? "";
+  return `${formatDateNumeric(d, "fr")} à ${x("hour")} h ${x("minute")}`;
 }
 
 /** Etat des parties d'une affaire chargee (memes champs que la regle de blocage). */
@@ -194,7 +291,8 @@ export const LONGUEUR_TEXTE_MAX = 2000;
 export type CodeErreur =
   | "interdit" | "saisie" | "introuvable" | "journal" | "cle_absente" | "justification" | "niveau_interdit" | "niveau_absent"
   | "validation" | "conditions" | "depot" | "fichier" | "fichier_trop_gros" | "ecriture" | "sql50" | "signal_niveau"
-  | "deja_revu" | "pas_a_examiner" | "listes_absentes" | "contrainte" | "contact_inconnu" | "date" | "pas_societe";
+  | "deja_revu" | "pas_a_examiner" | "listes_absentes" | "contrainte" | "contact_inconnu" | "date" | "pas_societe"
+  | "sql54" | "sql55" | "role" | "compte_incomplet";
 
 export type Retour = { ok: true; info?: Record<string, number> } | { ok: false; erreur: CodeErreur };
 
@@ -244,7 +342,7 @@ export const SOURCES_MANUELLES = ["pays_haut_risque", "presse_defavorable", "rbe
 /** Pieces que l'ecran gere par statut et depot. */
 export const PIECES_ECRAN = [
   "piece_identite", "justificatif_domicile", "titre_sejour", "procuration_mandataire", "extrait_rcs", "statuts_coordonnes", "pouvoir_signataire",
-  "extrait_rbe", "questionnaire_client", "preuve_fonds_propres", "accord_pret", "notice_donnees_remise",
+  "extrait_rbe", "questionnaire_client", "preuve_fonds_propres", "accord_pret", "justificatifs_revenus", "notice_donnees_remise",
 ] as const satisfies readonly TypePiece[];
 
 export const TAILLE_MAX_PIECE = 10 * 1024 * 1024;
@@ -418,7 +516,14 @@ export type DossierVue = {
     fin_conservation: string | null;
     e_compte_payeur_au_nom: boolean | null;
     e_coherence: boolean | null;
+    /** Documents exacts : vendeur, compte qui recoit le prix au nom du client ? */
+    compte_recoit_au_nom: boolean | null;
+    /** « Non » : titulaire du compte et raison (dechiffres). */
+    compte_titulaire: string | null;
+    compte_raison: string | null;
   };
+  /** Partie E : affichee seulement pour qui paie (sinon « Sans objet » d'office, avec la raison). */
+  origineFonds: OrigineFonds;
   contact: { id: string; reference: string; nom: string; type_contact: TypeContact; consentement_offres: boolean | null };
   partie: { role: Role; avec_pret: boolean | null; est_societe: boolean };
   affaire: { reference: string; type_affaire: TypeAffaire } | null;
@@ -486,6 +591,19 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
     const etat = partiesEtatAffaire(a.valeur).filter((p) => p.contact_reference === contact.reference);
     const dateActe = typeof aff.date_acte === "string" ? new Date(`${aff.date_acte}T12:00:00Z`) : maintenant;
     refiltrage = filtragesARefaire(etat, dateActe).map((x) => ({ contact: x.contact_reference, source: x.source, jours: x.jours }));
+  }
+
+  // Documents exacts : partie E « Sans objet » d'office pour qui ne paie pas
+  // (vendeur, bailleur, mandataire, loyer de moins de 10 000 EUR), enregistree
+  // une fois (journal d'abord ; journal indisponible : affichee seulement).
+  const of = origineFonds(partie.role as string, (aff.type_affaire as string | undefined) ?? (a.ok ? a.valeur.affaire.type_affaire : null), (aff.prix as number | null | undefined) ?? (a.ok ? a.valeur.affaire.prix : null));
+  if (!of.applicable && d.etat_e_origine_fonds !== "sans_objet") {
+    const cible = { id: d.id as string, reference };
+    if (await tracer(svc, qui, cible, `etat_e_origine_fonds sans_objet auto ${of.raison}`)) await maj(svc, cible, { etat_e_origine_fonds: "sans_objet" });
+  } else if (of.applicable && d.etat_e_origine_fonds === "sans_objet") {
+    // La partie E s'applique de nouveau : « Sans objet » ne vaut plus, retour a « A faire ».
+    const cible = { id: d.id as string, reference };
+    if (await tracer(svc, qui, cible, "etat_e_origine_fonds a_faire auto applicable")) await maj(svc, cible, { etat_e_origine_fonds: "a_faire" });
   }
 
   // Pieces : la plus recente par type.
@@ -588,7 +706,7 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
         id: d.id as string,
         reference,
         cree_le: d.cree_le as string,
-        etats: Object.fromEntries(PARTIES_DOSSIER.map((p) => [p.lettre, parEtat(d[p.colonne])])) as Record<Lettre, EtatPartie>,
+        etats: Object.fromEntries(PARTIES_DOSSIER.map((p) => [p.lettre, p.lettre === "E" ? etatEffectifE(d[p.colonne], of) : parEtat(d[p.colonne])])) as Record<Lettre, EtatPartie>,
         mode_rencontre: (d.mode_rencontre as string | null) ?? null,
         objet: (d.objet as string | null) ?? null,
         piece_vue_original_le: (d.piece_vue_original_le as string | null | undefined) ?? null,
@@ -617,7 +735,11 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
         fin_conservation: (d.fin_conservation as string | null) ?? null,
         e_compte_payeur_au_nom: typeof d.e_compte_payeur_au_nom === "boolean" ? d.e_compte_payeur_au_nom : null,
         e_coherence: typeof d.e_coherence === "boolean" ? d.e_coherence : null,
+        compte_recoit_au_nom: typeof d.compte_recoit_au_nom === "boolean" ? d.compte_recoit_au_nom : null,
+        compte_titulaire: typeof d.compte_titulaire === "string" ? d.compte_titulaire : null,
+        compte_raison: typeof d.compte_raison === "string" ? d.compte_raison : null,
       },
+      origineFonds: of,
       contact: {
         id: partie.contact_id as string,
         reference: (contact?.reference as string) ?? "",
@@ -649,7 +771,7 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
 /** Lignes de la liste des dossiers (expiration dechiffree sur le serveur). */
 export async function chargerListeDossiers(svc: SupabaseClient): Promise<{ lignes: LigneDossier[]; sql50: boolean; cleAbsente: boolean }> {
   const etats = PARTIES_DOSSIER.map((p) => p.colonne).join(",");
-  const base = `id,reference,${etats},niveau_risque,decision,prochaine_revue,piece_expiration,ppe_controle_fait,kyc_filtrages(source,fait_le,resultat),crm_parties(role,contact:crm_contacts!crm_parties_contact_id_fkey(reference,nom,prenom),crm_affaires(reference,AFF))`;
+  const base = `id,reference,${etats},niveau_risque,decision,prochaine_revue,piece_expiration,ppe_controle_fait,kyc_filtrages(source,fait_le,resultat),crm_parties(role,contact:crm_contacts!crm_parties_contact_id_fkey(reference,nom,prenom),crm_affaires(reference,type_affaire,prix,AFF))`;
   let sql50 = true;
   let { data, error } = await svc.from("kyc_dossiers").select(base.replace("AFF", "date_acte")).order("reference", { ascending: false }).limit(2000);
   if (error && estAbsent(error)) {
@@ -672,7 +794,7 @@ export async function chargerListeDossiers(svc: SupabaseClient): Promise<{ ligne
       contact_nom: nomAffiche(co),
       affaire_reference: (af?.reference as string | null) ?? null,
       role: (p?.role as Role | null) ?? null,
-      avancement: avancement(d),
+      avancement: avancement({ ...d, etat_e_origine_fonds: etatEffectifE(d.etat_e_origine_fonds, origineFonds(p?.role as string | undefined, af?.type_affaire as string | undefined, af?.prix as number | null | undefined)) }),
       niveau_risque: estDans(NIVEAUX_RISQUE, d.niveau_risque) ? d.niveau_risque : null,
       decision: estDans(DECISIONS, d.decision) ? d.decision : null,
       prochaine_revue: (d.prochaine_revue as string | null) ?? null,
@@ -714,11 +836,28 @@ async function maj(svc: SupabaseClient, d: DossierCharge, ligne: Record<string, 
   return error ? { ok: false, erreur: erreurBase(error) } : { ok: true };
 }
 
+/** Role de la partie et affaire du dossier : partie E applicable ou non. */
+async function origineFondsDuDossier(svc: SupabaseClient, partieId: unknown): Promise<{ role: string; of: OrigineFonds } | null> {
+  if (typeof partieId !== "string") return null;
+  const { data: p } = await svc.from("crm_parties").select("role,affaire_id").eq("id", partieId).maybeSingle();
+  if (!p) return null;
+  const { data: a } = await svc.from("crm_affaires").select("type_affaire,prix").eq("id", (p as Record<string, unknown>).affaire_id as string).maybeSingle();
+  const role = String((p as Record<string, unknown>).role ?? "");
+  return { role, of: origineFonds(role, (a as Record<string, unknown> | null)?.type_affaire as string | undefined, (a as Record<string, unknown> | null)?.prix as number | null | undefined) };
+}
+
 export async function modifierEtatPartie(svc: SupabaseClient, qui: string, input: { dossierId?: unknown; lettre?: unknown; etat?: unknown }): Promise<Retour> {
   const col = colonneEtat(String(input?.lettre ?? ""));
   if (!col || !estDans(ETATS_PARTIE, input.etat)) return { ok: false, erreur: "saisie" };
-  const d = await chargerDossier(svc, input.dossierId);
+  const d = await chargerDossier(svc, input.dossierId, input.lettre === "E" ? "partie_id" : "");
   if (!d) return { ok: false, erreur: "introuvable" };
+  // Partie E « Sans objet » d'office pour qui ne paie pas : elle ne se rouvre pas.
+  // Pour qui paie (acquereur, locataire de 10 000 EUR ou plus) : jamais « Sans objet ».
+  if (input.lettre === "E") {
+    const r = await origineFondsDuDossier(svc, d.partie_id);
+    if (r && !r.of.applicable && input.etat !== "sans_objet") return { ok: false, erreur: "role" };
+    if (r && r.of.applicable && input.etat === "sans_objet") return { ok: false, erreur: "role" };
+  }
   if (!(await tracer(svc, qui, d, col))) return { ok: false, erreur: "journal" };
   return maj(svc, d, { [col]: input.etat });
 }
@@ -744,6 +883,37 @@ export async function modifierOuiNon(svc: SupabaseClient, qui: string, input: { 
   if (champ.startsWith("signal_") && input.valeur === true && d.niveau_risque && d.niveau_risque !== "eleve") return { ok: false, erreur: "signal_niveau" };
   if (!(await tracer(svc, qui, d, champ))) return { ok: false, erreur: "journal" };
   return maj(svc, d, { [champ]: input.valeur });
+}
+
+/**
+ * Compte au nom du client (Documents exacts) : vendeur, compte qui recoit le
+ * prix ; acquereur ou locataire, compte qui paie. « Non » : titulaire et
+ * raison, TOUJOURS chiffres (f1:). Question refusee pour un autre role.
+ */
+export async function modifierCompte(
+  svc: SupabaseClient,
+  qui: string,
+  input: { dossierId?: unknown; champ?: unknown; valeur?: unknown; titulaire?: unknown; raison?: unknown },
+  opts: { key?: Buffer } = {},
+): Promise<Retour> {
+  if (input?.champ !== "compte_recoit_au_nom" && input?.champ !== "e_compte_payeur_au_nom") return { ok: false, erreur: "saisie" };
+  const v = validerCompte({ valeur: input.valeur, titulaire: input.titulaire, raison: input.raison });
+  if (!v.ok) return v;
+  const d = await chargerDossier(svc, input.dossierId, "partie_id");
+  if (!d) return { ok: false, erreur: "introuvable" };
+  const r = await origineFondsDuDossier(svc, d.partie_id);
+  if (!r) return { ok: false, erreur: "introuvable" };
+  if (champCompteDuRole(r.role, r.of) !== input.champ) return { ok: false, erreur: "role" };
+  let ligne: Record<string, unknown>;
+  try {
+    ligne = sceller("kyc_dossiers", { [input.champ]: v.valeur, compte_titulaire: v.titulaire, compte_raison: v.raison }, opts);
+  } catch {
+    return { ok: false, erreur: "cle_absente" };
+  }
+  if (!(await tracer(svc, qui, d, input.champ))) return { ok: false, erreur: "journal" };
+  const { error } = await svc.from("kyc_dossiers").update(ligne).eq("id", d.id);
+  if (error && estAbsent(error)) return { ok: false, erreur: "sql55" };
+  return error ? { ok: false, erreur: erreurBase(error) } : { ok: true };
 }
 
 export async function modifierPieceVueOriginal(svc: SupabaseClient, qui: string, input: { dossierId?: unknown; date?: unknown }): Promise<Retour> {
@@ -907,25 +1077,58 @@ async function personnesAFiltrer(svc: SupabaseClient, partieId: string): Promise
 
 /**
  * Filtrage sanctions UE et ONU sur les listes deja en base (aucun acces
- * reseau). Les noms sont dechiffres et compares sur le serveur seulement.
+ * reseau), par le MEME moteur que « Lancer les controles » de la fiche
+ * contact (sanctionsDe, lib/crm/controles.ts) : score propre aux sanctions,
+ * personne contre personne, societe contre entite, homonymes classes
+ * automatiquement (date de naissance ou nationalite differente, motif
+ * enregistre), reponses « Ce n'est pas lui » et « C'est lui » de la fiche
+ * reprises. Un filtrage date par liste et par personne (version comprise).
+ * Les noms sont dechiffres et compares sur le serveur seulement.
  */
-export async function lancerFiltrage(svc: SupabaseClient, qui: string, input: { dossierId?: unknown }): Promise<Retour> {
+export async function lancerFiltrage(svc: SupabaseClient, qui: string, input: { dossierId?: unknown }, maintenant: Date = new Date()): Promise<Retour> {
   const d = await chargerDossier(svc, input?.dossierId, "partie_id");
   if (!d) return { ok: false, erreur: "introuvable" };
   const ids = await personnesAFiltrer(svc, d.partie_id as string);
   if (!ids.length) return { ok: false, erreur: "introuvable" };
-  const { data: cs } = await svc.from("crm_contacts").select("id,nom,prenom,type_contact").in("id", ids);
-  const personnes = ((cs ?? []) as Record<string, unknown>[]).map((c) => ({ id: c.id as string, nom: nomAffiche(ouvrir("crm_contacts", c)), type: (c.type_contact === "societe" ? "entite" : "personne") as "personne" | "entite" }));
-  if (personnes.some((p) => !p.nom)) return { ok: false, erreur: "cle_absente" };
+  const { data: cs } = await svc.from("crm_contacts").select("id,reference").in("id", ids);
+  const personnes = ((cs ?? []) as Record<string, unknown>[]).map((c) => ({ id: String(c.id), reference: String(c.reference ?? "") })).filter((p) => REF_CONTACT.test(p.reference));
+  if (!personnes.length) return { ok: false, erreur: "introuvable" };
   if (!(await tracer(svc, qui, d, `filtrage sanctions ue onu, ${personnes.length} personne(s)`))) return { ok: false, erreur: "journal" };
   let aExaminer = 0;
   let faits = 0;
   let absentes = 0;
   for (const p of personnes) {
-    for (const r of await filtrerPersonne(svc, { dossierId: d.id, contactId: p.id, nom: p.nom, type: p.type })) {
-      if (r.erreur === "liste_absente") absentes++;
-      else if (!r.erreur) faits++;
-      if (r.recherche?.resultat === "a_examiner") aExaminer++;
+    const lu = await lireContactParReference(svc, p.reference);
+    if (!lu) continue;
+    if (!lu.sql54) return { ok: false, erreur: "sql54" };
+    if (lu.contact.illisibles.length) return { ok: false, erreur: "cle_absente" };
+    let s: Awaited<ReturnType<typeof sanctionsDe>>;
+    try {
+      s = await sanctionsDe(svc, lu.contact, qui, maintenant);
+    } catch {
+      return { ok: false, erreur: "cle_absente" };
+    }
+    for (const liste of ["ue", "onu"] as const) {
+      const source = liste === "ue" ? "sanctions_ue" : "sanctions_onu";
+      const r = resultatFiltrageSanctions(source, s[liste]);
+      const l = s.listes[liste];
+      if (!r || !l) {
+        absentes++;
+        continue;
+      }
+      const { error } = await svc.from("kyc_filtrages").insert({
+        dossier_id: d.id,
+        contact_id: p.id,
+        source,
+        fait_le: maintenant.toISOString(),
+        resultat: r.resultat,
+        version_liste: l.version,
+        sanctions_liste_id: l.id,
+        meilleur_score: r.meilleur_score,
+      });
+      if (error) continue;
+      faits++;
+      if (r.resultat !== "aucune_correspondance") aExaminer++;
     }
   }
   if (!faits && absentes) return { ok: false, erreur: "listes_absentes" };

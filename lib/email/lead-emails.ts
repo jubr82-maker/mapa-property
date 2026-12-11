@@ -15,7 +15,8 @@
 // Best effort : ne throw jamais. Aucune donnée personnelle dans les
 // journaux (compteurs et codes de statut uniquement, cf. lib/email/smtp.ts).
 
-import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS } from "./smtp";
+import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS, type SendMailArgs } from "./smtp";
+import { emailClient } from "@/lib/email/layout";
 import { receivedAtLine } from "@/lib/email/received-at";
 
 type Locale = "fr" | "en" | "de";
@@ -75,18 +76,6 @@ function subjectLabel(subject: string | undefined, locale: Locale): string {
   return SUBJECT_LABELS[locale][subject] ?? subject;
 }
 
-// Pied de page commun : jamais de RCS, de TVA, ni d'adresse complète.
-function footer(locale: Locale): string {
-  switch (locale) {
-    case "en":
-      return "MAPA Property, a brand of MAPA Synergy Sàrl.\nLuxembourg.";
-    case "de":
-      return "MAPA Property, eine Marke der MAPA Synergy Sàrl.\nLuxemburg.";
-    default:
-      return "MAPA Property, une marque de MAPA Synergy Sàrl.\nLuxembourg.";
-  }
-}
-
 function clientSubject(locale: Locale): string {
   switch (locale) {
     case "en":
@@ -98,17 +87,14 @@ function clientSubject(locale: Locale): string {
   }
 }
 
-function clientBody(args: {
-  locale: Locale;
-  firstName: string;
-  subjectStr: string;
-}): string {
-  const { firstName, subjectStr, locale } = args;
+// Etape 11 (dec. 2026) : contenu seul. Salutation « Bonjour, », formule de
+// fin et signature de Julien sont ajoutees par le modele unique des e-mails
+// clients (lib/email/layout.ts, emailClient).
+function clientBody(args: { locale: Locale; subjectStr: string }): string {
+  const { subjectStr, locale } = args;
   switch (locale) {
     case "en":
       return [
-        `Hello ${firstName},`,
-        ``,
         `We have received your request regarding "${subjectStr}".`,
         ``,
         `The MAPA Property team will get back to you personally, within the`,
@@ -116,16 +102,9 @@ function clientBody(args: {
         ``,
         `For any urgent matter, you can also reach us via`,
         `https://mapaproperty.lu/contact.`,
-        ``,
-        `Best regards,`,
-        `MAPA Property team`,
-        ``,
-        footer(locale),
       ].join("\n");
     case "de":
       return [
-        `Guten Tag ${firstName},`,
-        ``,
         `wir haben Ihre Anfrage zu „${subjectStr}" erhalten.`,
         ``,
         `Das MAPA Property Team wird sich persönlich bei Ihnen melden,`,
@@ -133,16 +112,9 @@ function clientBody(args: {
         ``,
         `Bei dringenden Anliegen erreichen Sie uns auch über`,
         `https://mapaproperty.lu/contact.`,
-        ``,
-        `Mit freundlichen Grüßen,`,
-        `MAPA Property Team`,
-        ``,
-        footer(locale),
       ].join("\n");
     default:
       return [
-        `Bonjour ${firstName},`,
-        ``,
         `Nous avons bien reçu votre demande concernant « ${subjectStr} ».`,
         ``,
         `L'équipe MAPA Property vous recontactera personnellement, dans le`,
@@ -150,13 +122,23 @@ function clientBody(args: {
         ``,
         `Pour toute urgence, vous pouvez également nous joindre via`,
         `https://mapaproperty.lu/contact.`,
-        ``,
-        `Bien cordialement,`,
-        `L'équipe MAPA Property`,
-        ``,
-        footer(locale),
       ].join("\n");
   }
+}
+
+/** Accuse de reception au client (sans envoi) : passe par le modele unique. */
+export function mailClientLead(args: { contactEmail: string; subject?: string; locale?: string }): SendMailArgs {
+  const locale = pickLocale(args.locale);
+  const subjectStr = subjectLabel(args.subject, locale);
+  const corps = clientBody({ locale, subjectStr });
+  return {
+    to: args.contactEmail,
+    subject: clientSubject(locale),
+    text: emailClient({ lang: locale, corps }).text,
+    corpsClient: corps,
+    kind: "lead_client",
+    locale,
+  };
 }
 
 function internalSubject(args: { subjectStr: string; name: string }): string {
@@ -202,13 +184,6 @@ function internalBody(
 export async function sendLeadEmails(args: SendLeadEmailsArgs): Promise<void> {
   const locale = pickLocale(args.locale);
   const subjectStr = subjectLabel(args.subject, locale);
-  const firstName =
-    args.firstName ??
-    (locale === "en"
-      ? "there"
-      : locale === "de"
-        ? "geehrte/r Interessent/in"
-        : "Madame, Monsieur");
   const internalTo: string | string[] =
     args.internalTo ?? INTERNAL_NOTIFICATION_RECIPIENTS;
   const fullName = [args.firstName, args.lastName].filter(Boolean).join(" ") || "Prospect";
@@ -224,13 +199,7 @@ export async function sendLeadEmails(args: SendLeadEmailsArgs): Promise<void> {
   if (args.contactEmail) {
     labels.push("client_email_result");
     tasks.push(
-      sendMail({
-        to: args.contactEmail,
-        subject: clientSubject(locale),
-        text: clientBody({ locale, firstName, subjectStr }),
-        kind: "lead_client",
-        locale,
-      }),
+      sendMail(mailClientLead({ contactEmail: args.contactEmail, subject: args.subject, locale })),
     );
   }
 

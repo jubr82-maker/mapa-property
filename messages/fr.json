@@ -6820,7 +6820,7 @@
     "ref_crf_goaml": "CRF : comment déclarer via goAML",
     "ref_crf_declaration": "CRF : lignes directrices sur la déclaration (janvier 2026)",
     "ref_crf_blocage": "CRF : lignes directrices sur le blocage",
-    "ref_mfin": "Ministère des Finances : sanctions financières",
+    "ref_mfin": "AED : sanctions financières internationales",
     "refus_titre": "Accès réservé",
     "refus_texte": "Les alertes internes sont réservées au responsable anti-blanchiment et à son suppléant.",
     "refus_journal": "Cette tentative d'accès a été notée au journal de la conformité.",
@@ -6899,7 +6899,9 @@
       "signature_bloquee": "Signature bloquée : {n, plural, one {# point} other {# points}}",
       "compromis_prevu": "Compromis prévu le {date}",
       "bail_prevu": "Bail prévu le {date}",
-      "date_absente": "Date de signature à fixer"
+      "date_absente": "Date de signature à fixer",
+      "compromis_signe": "Compromis signé le {date}",
+      "bail_signe": "Bail signé le {date}"
     },
     "commun": {
       "prix": "{montant} €",
@@ -6948,7 +6950,8 @@
       "partie_introuvable": "Partie introuvable dans cette affaire.",
       "traduction_non_validee": "Cette langue n'est pas encore validée : envoie en français.",
       "destinataire_refuse": "Destinataire refusé : le mail part uniquement vers l'adresse de Julien.",
-      "envoi_echoue": "Le mail n'est pas parti (serveur d'envoi indisponible). L'essai est noté dans le journal."
+      "envoi_echoue": "Le mail n'est pas parti (serveur d'envoi indisponible). L'essai est noté dans le journal.",
+      "champs_manquants": "Il manque des informations sur le bien (adresse, compromis, acte, prix ou notaire) : remplis-les dans la section « Le bien »."
     },
     "nouvelle": {
       "fil": "Nouvelle affaire",
@@ -7171,7 +7174,62 @@
     },
     "relance_mail": {
       "sujet": "Votre dossier {affaire} : une pièce à nous transmettre",
-      "corps": "Bonjour,\n\nPour avancer dans votre dossier, il nous manque encore la pièce suivante : {piece}.\n\nPourriez-vous nous la transmettre dès que possible, en réponse à ce message ?\n\nMerci beaucoup.\n\nBien cordialement,\n\nJulien Brebion, MAPA Property"
+      "corps": "Pour avancer dans votre dossier, il nous manque encore la pièce suivante : {piece}.\n\nPourriez-vous nous la transmettre dès que possible, en réponse à ce message ?\n\nMerci beaucoup."
+    },
+    "bien": {
+      "titre": "Le bien",
+      "sous_titre": "Adresse exacte, compromis, acte et notaire : repris tels quels dans les documents du client.",
+      "sql55": "Lancer le SQL 55 pour enregistrer l'adresse exacte et les dates du compromis et de l'acte.",
+      "reprise": "Adresse reprise de l'affaire {ref} (même bien) : vérifie-la puis enregistre.",
+      "rue": "Numéro et rue",
+      "code_postal": "Code postal",
+      "localite": "Localité",
+      "pays": "Pays",
+      "choisir": "Choisir",
+      "cp_inconnu": "Code postal inconnu au Luxembourg.",
+      "compromis": "Compromis",
+      "bail": "Bail",
+      "acte": "Acte notarié",
+      "entree": "Entrée dans les lieux",
+      "etat": {
+        "signe": "Signé le",
+        "prevu": "Prévu le"
+      },
+      "precision": {
+        "le": "Le",
+        "au_plus_tard": "Au plus tard le"
+      },
+      "inconnu": "Inconnu pour l'instant",
+      "champ": {
+        "adresse": "Adresse exacte du bien",
+        "date_compromis": "Date du compromis ou du bail",
+        "date_acte": "Date de l'acte ou de l'entrée",
+        "prix": "Prix ou loyer",
+        "notaire": "Notaire"
+      },
+      "remplir_ou_inconnu": "{champ} : remplis ce champ ou coche « Inconnu pour l'instant ».",
+      "enregistrer": "Enregistrer",
+      "enregistrer_et_creer": "Enregistrer et créer le document",
+      "enregistrement": "Enregistrement en cours",
+      "enregistre": "Enregistré.",
+      "manquants_titre": "Il manque des informations",
+      "manquants_intro": "Ces champs sont écrits dans le document. Remplis-les, ou coche « Inconnu pour l'instant » : le document écrira alors « à préciser ».",
+      "erreurs": {
+        "interdit": "Accès refusé.",
+        "saisie": "Saisie invalide.",
+        "introuvable": "Affaire introuvable.",
+        "adresse_rue": "Numéro et rue trop longs.",
+        "adresse_code_postal": "Code postal inconnu au Luxembourg.",
+        "adresse_ville": "Localité inconnue pour ce code postal.",
+        "adresse_pays": "Choisis le pays dans la liste.",
+        "date": "Date invalide.",
+        "prix": "Montant invalide : chiffres seulement.",
+        "notaire": "Nom du notaire trop long.",
+        "sql55": "Lancer le SQL 55 pour enregistrer ces champs.",
+        "cle_absente": "Clé de chiffrement absente (FIELD_ENCRYPTION_KEY) : rien ne peut être enregistré.",
+        "journal": "Journal indisponible : rien n'a été enregistré.",
+        "echec": "Enregistrement impossible pour le moment."
+      }
     }
   },
   "admin_conformite": {
@@ -7462,9 +7520,9 @@
       "carte_ue": "Carte des sanctions de l'Union européenne",
       "liste_ue": "Liste consolidée des sanctions financières de l'UE",
       "liste_onu": "Liste consolidée des Nations unies",
-      "mfin": "Ministère des Finances : sanctions financières",
-      "gafi_haut_risque": "GAFI : pays à haut risque (octobre 2026)",
-      "gafi_surveillance": "GAFI : pays sous surveillance renforcée (octobre 2026)",
+      "mfin": "AED : sanctions financières internationales",
+      "gafi_haut_risque": "GAFI : pays à haut risque (30 octobre 2026)",
+      "gafi_surveillance": "GAFI : pays sous surveillance renforcée (30 octobre 2026)",
       "ce_pays_tiers": "Commission européenne : pays tiers à haut risque",
       "lbr": "LBR : registres RCS et RBE"
     },
@@ -7705,6 +7763,7 @@
       "ok": "{liste} : {n} personnes et entités, version du {date}",
       "ok_sans_version": "{liste} : {n} personnes et entités",
       "deja_a_jour": "inchangée depuis le dernier téléchargement",
+      "details_completes": "détails complétés",
       "echec": "{liste} : échec, {raison}",
       "recharger": "Recharger la page",
       "raisons": {
@@ -7745,6 +7804,13 @@
     "sql52": {
       "titre": "Base à compléter : lancer le SQL 52",
       "texte": "Le dépôt des documents signés et les dates de relecture demandent le fichier supabase/sql/52_espace_conformite.sql."
+    },
+    "actes": {
+      "alerte": "{affaire} : {quoi, select, entree {entrée dans les lieux} other {acte notarié}} {precision, select, le {le} other {au plus tard le}} {date}, {n, plural, one {client pas encore validé} other {clients pas encore validés}} : {clients}. Ouvrir l'affaire.",
+      "titre": "Actes notariés et entrées dans les lieux",
+      "alerte_espace": "{n, plural, one {# acte dans 15 jours ou moins} other {# actes dans 15 jours ou moins}} avec un client pas encore validé, le premier le {date}",
+      "prochain": "Prochain le {date}",
+      "ouvrir": "Ouvrir l'affaire {ref}"
     }
   },
   "admin_dossier": {
@@ -7856,7 +7922,15 @@
       "confirmer": "Confirmé",
       "revu_le": "{revue} le {date}",
       "lux": "Sanctions du Luxembourg",
-      "lux_detail": "Mesures nationales : à consulter sur le site du ministère des Finances. Les listes de l'Union européenne et des Nations unies sont vérifiées automatiquement.",
+      "lux_detail": "Couvert par les listes de l'Union européenne et des Nations unies (loi du 19 décembre 2020)",
+      "couvert": "Couvert",
+      "lux_suit": {
+        "a_examiner": "Une correspondance est à examiner sur la liste de l'Union européenne ou des Nations unies.",
+        "confirme": "Une correspondance est confirmée sur la liste de l'Union européenne ou des Nations unies.",
+        "pas_fait": "Filtrage de l'Union européenne et des Nations unies pas encore fait."
+      },
+      "lux_aed": "AED : sanctions financières internationales",
+      "voir_correspondance": "Voir la correspondance dans la fiche du contact",
       "manuel": "Manuel",
       "ppe": "Personnes exposées",
       "ppe_reponse": "Réponse du client : {reponse}",
@@ -7896,7 +7970,23 @@
       "tiers": "Tiers payeur, espèces, crypto",
       "tiers_detail": "Paiement par un tiers, prêt entre particuliers, espèces ou crypto-actifs (même signal que la partie F)",
       "coherence": "Cohérence",
-      "coherence_detail": "Montants, prix et profil cohérents"
+      "coherence_detail": "Montants, prix et profil cohérents",
+      "sans_objet": {
+        "vendeur": "Sans objet : rôle vendeur",
+        "bailleur": "Sans objet : rôle bailleur",
+        "mandataire": "Sans objet : rôle mandataire",
+        "loyer_inferieur": "Sans objet : loyer inférieur à 10 000 € par mois"
+      },
+      "sans_objet_detail": "Classée automatiquement. L'origine des fonds ne concerne que l'acquéreur, l'investisseur et le locataire d'un loyer de 10 000 € ou plus par mois."
+    },
+    "compte": {
+      "recoit": "Compte qui reçoit le prix",
+      "paie_prix": "Compte qui paie le prix",
+      "paie_loyer": "Compte qui paie le loyer",
+      "question": "Au nom du client ?",
+      "titulaire": "Titulaire du compte",
+      "raison": "Raison",
+      "resume": "Titulaire : {titulaire} · raison : {raison}"
     },
     "f": {
       "sous_titre": "Un seul « Oui » suffit pour appliquer la vigilance renforcée.",
@@ -7994,6 +8084,10 @@
       "resultat": "Résultat incorrect.",
       "dossier": "Le dossier n'a pas pu être mis à jour.",
       "filtrage": "Le filtrage n'a pas pu être enregistré.",
+      "sql54": "Il faut d'abord lancer le SQL 54.",
+      "sql55": "Il faut d'abord lancer le SQL 55.",
+      "role": "Cette question ne concerne pas le rôle de cette partie.",
+      "compte_incomplet": "Indique le titulaire du compte et la raison.",
       "inconnu": "Erreur inattendue. Réessaie dans un moment."
     },
     "liste": {
@@ -8136,7 +8230,7 @@
     "au_dessus_budget": "au-dessus du budget de {n} %",
     "proposer": "Proposer",
     "mail_bien_sujet": "MAPA Property : un bien pour vous ({ref})",
-    "mail_bien_corps": "Bonjour,\n\nCe bien pourrait vous plaire : {titre} (référence {ref}).\n\nJe reste à votre disposition pour une visite.\n\nBien à vous,\nMAPA Property",
+    "mail_bien_corps": "Ce bien pourrait vous plaire : {titre} (référence {ref}).\n\nJe reste à votre disposition pour une visite.",
     "historique": "Historique",
     "historique_vide": "Aucun échange noté.",
     "historique_bien_propose": "Bien proposé : {ref}",
@@ -8351,7 +8445,7 @@
     "prenoms_aide": "Tous les prénoms, dans l'ordre de la pièce d'identité.",
     "ppe_aide": "Réponse du questionnaire signé par le client. Sans questionnaire, laisse vide : le contrôle restera orange.",
     "liens_aide": "Représentants et bénéficiaires effectifs : à ajouter depuis la fiche de la société.",
-    "completude": "Fiche complète à {pct} %",
+    "completude": "Fiche complète à {pct} %",
     "manque": "Il manque :",
     "cp_inconnu": "Code postal inconnu au Luxembourg (format L-1234).",
     "sec_identite": "Identité",
@@ -8361,6 +8455,7 @@
     "sec_piece": "Pièce d'identité",
     "sec_argent": "Origine des fonds et banque",
     "sec_argent_obligatoire": "Origine des fonds et banque (obligatoire pour un acheteur ou un investisseur)",
+    "sec_banque": "Banque",
     "sec_cherche": "Ce qu'il cherche",
     "sec_vend": "Ce qu'il vend ou loue",
     "champ": {
@@ -8456,7 +8551,8 @@
     "etats": {
       "ok": "OK",
       "a_faire": "À faire par toi",
-      "bloquant": "Bloquant"
+      "bloquant": "Bloquant",
+      "couvert": "Couvert"
     },
     "lignes": {
       "sanctions_ue": "Sanctions de l'Union européenne",
@@ -8489,7 +8585,10 @@
         "aucune": "Aucune correspondance."
       },
       "sanctions_lu": {
-        "couvert_ue_onu": "Le Luxembourg applique les listes de l'Union européenne et des Nations unies : couvert par les deux lignes ci-dessus."
+        "couvert_ue_onu": "Couvert par les listes de l'Union européenne et des Nations unies (loi du 19 décembre 2020).",
+        "a_examiner": "Couvert par les listes de l'Union européenne et des Nations unies (loi du 19 décembre 2020) : une correspondance est à examiner ci-dessus.",
+        "confirmee": "Couvert par les listes de l'Union européenne et des Nations unies (loi du 19 décembre 2020) : une correspondance est confirmée ci-dessus.",
+        "liste_absente": "Couvert par les listes de l'Union européenne et des Nations unies (loi du 19 décembre 2020) : listes pas encore téléchargées."
       },
       "pays_risque": {
         "nationalite_manquante": "Ajoute la nationalité pour vérifier les pays à haut risque.",
@@ -8507,7 +8606,7 @@
       "piece": {
         "manquante": "Type, numéro, pays et date d'expiration de la pièce à compléter.",
         "expiree": "Pièce expirée le {date} : demande une pièce valide.",
-        "expire_bientot": "Pièce valide, elle expire le {date} (moins de 60 jours).",
+        "expire_bientot": "Pièce valide, elle expire le {date} (moins de 60 jours).",
         "valide": "Pièce valide jusqu'au {date}."
       },
       "origine_fonds": {
@@ -8586,7 +8685,7 @@
     "representants": "Représentants",
     "beneficiaires": "Bénéficiaires effectifs",
     "aucun": "Aucun pour l'instant.",
-    "pourcentage_n": "{n} %",
+    "pourcentage_n": "{n} %",
     "pourcentage": "Part détenue (%)",
     "lien": {
       "representant": "Représentant",
@@ -8754,6 +8853,50 @@
       "ecriture": "Enregistrement impossible. Réessaie.",
       "fusionne": "Contact fusionné dans un autre.",
       "sql50": "Le script SQL 50 n'est pas encore lancé."
+    }
+  },
+  "admin_kit": {
+    "fenetre": {
+      "fermer": "Fermer",
+      "confirmer_fermeture": "Fermer sans enregistrer ? Ta saisie sera perdue."
+    },
+    "retour": {
+      "tableau_de_bord": "Retour au tableau de bord",
+      "affaires": "Retour aux affaires",
+      "affaire": "Retour à l'affaire {ref}",
+      "contacts": "Retour aux contacts",
+      "contact": "Retour au contact {ref}",
+      "dossiers": "Retour aux dossiers KYC",
+      "dossier": "Retour au dossier {ref}",
+      "conformite": "Retour à l'espace conformité",
+      "alertes": "Retour aux alertes internes",
+      "alerte": "Retour à l'alerte {ref}",
+      "registre": "Retour au registre",
+      "biens": "Retour aux biens",
+      "bien": "Retour au bien",
+      "recherches": "Retour aux recherches",
+      "recherche": "Retour à la recherche",
+      "estimations": "Retour aux estimations",
+      "estimation": "Retour à l'estimation",
+      "mandats": "Retour aux mandats",
+      "mandat": "Retour au mandat",
+      "leads": "Retour aux leads",
+      "lead": "Retour à la demande",
+      "blog": "Retour aux articles du Journal",
+      "faq": "Retour aux questions fréquentes",
+      "avis": "Retour aux avis",
+      "pages_villes": "Retour aux pages villes",
+      "ventes": "Retour aux ventes réalisées",
+      "arcova": "Retour à ARCOVA",
+      "liste_attente": "Retour à la liste d'attente",
+      "remuneration": "Retour à la rémunération",
+      "parametres": "Retour aux paramètres",
+      "offmarket": "Retour à l'Off-Market",
+      "documents": "Retour aux documents",
+      "activite": "Retour à l'activité commerciale",
+      "sante": "Retour à la santé du site",
+      "journal": "Retour à la sécurité",
+      "precedente": "Retour à la page précédente"
     }
   }
 }

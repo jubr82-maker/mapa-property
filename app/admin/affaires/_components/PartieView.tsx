@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { ContactChoix, TitreAffaire } from "@/lib/crm/affaires";
 import { titreAffaire } from "./commun";
 import { PartieForm } from "./PartieForm";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export type PartieProps = { affaireId: string; reference: string; titre: TitreAffaire; q: string; resultats: ContactChoix[]; societes: ContactChoix[]; cle: boolean };
 
@@ -14,6 +15,7 @@ export function PartieView({ affaireId, reference, titre, q, resultats, societes
   return (
     <div className="k-page">
       <header className="k-stack">
+        <Retour parent={`/admin/affaires/${reference}`} />
         <p className="k-lbl">
           <Link href={`/admin/affaires/${reference}`} className="k-a-plain">{t("envoi.fil_affaire", { ref: reference })}</Link> / {t("partie.fil")}
         </p>

@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ReviewForm } from "@/components/admin/ReviewForm";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,8 @@ export default async function NewReviewPage() {
   return (
     <div className="space-y-8">
       <header>
-        <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
+        <Retour parent="/admin/reviews" />
+        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
           {t("title")}
         </p>
         <h1 className="mt-2 font-display text-3xl font-bold text-[#3D4F63]">

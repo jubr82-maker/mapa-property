@@ -2,7 +2,7 @@
 // accord avec le code (listes fermees, champs chiffres). Sans reseau.
 // Lancement : node --import tsx scripts/test-chantier2a-sql.mts
 import { strict as assert } from "node:assert";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LISTES_SQL, LISTES_TABLEAUX_SQL } from "../lib/conformite/listes";
 import { CHAMPS_CHIFFRES } from "../lib/conformite/chiffrement";
@@ -14,7 +14,11 @@ const code50 = readFileSync(join(import.meta.dirname, "..", "supabase/sql/50_cha
 // Avant la mise en ligne : le SQL 51 ajoute « creme » au domaine admin_fond_ecran (onglet « Mes couleurs »).
 const code51 = readFileSync(join(import.meta.dirname, "..", "supabase/sql/51_avant_mise_en_ligne.sql"), "utf8").replace(/^\s*--.*$/gm, "");
 // Contact complet (dec. 2026) : SQL 53 (adresse en 4 champs) et 54 (fiche complete, note de presse).
-const code5354 = ["53_fiche_contact.sql", "54_contact_complet.sql"].map((f) => readFileSync(join(import.meta.dirname, "..", "supabase/sql", f), "utf8").replace(/^\s*--.*$/gm, "")).join("\n");
+// SQL 55 (Documents exacts) : lu s'il existe (colonnes chiffrees ajoutees).
+const code5354 = ["53_fiche_contact.sql", "54_contact_complet.sql", "55_documents_exacts.sql"]
+  .filter((f) => existsSync(join(import.meta.dirname, "..", "supabase/sql", f)))
+  .map((f) => readFileSync(join(import.meta.dirname, "..", "supabase/sql", f), "utf8").replace(/^\s*--.*$/gm, ""))
+  .join("\n");
 let ok = 0;
 let ko = 0;
 const test = (name: string, fn: () => void) => {

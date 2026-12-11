@@ -21,7 +21,7 @@ import { useTranslations } from "next-intl";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { sansAccents } from "@/lib/conformite/noms";
 import {
-  cherche, CIVILITES, completude, doitJustifierFonds, ETATS_CIVILS, FORMES_JURIDIQUES, ORIGINES_FONDS, PERSONNES_MAPA,
+  cherche, CIVILITES, paie, completude, doitJustifierFonds, ETATS_CIVILS, FORMES_JURIDIQUES, ORIGINES_FONDS, PERSONNES_MAPA,
   ANCRE_CHAMP, RAISONS_NOM_USAGE, REGIMES_MATRIMONIAUX, REPONSES_PPE_FICHE, SECTEURS, TYPES_PIECE_ID, vend, villesPourCode, type Beneficiaire, type PlageCodePostal,
 } from "@/lib/crm/fiche";
 import { enregistrerContactAction } from "../actions";
@@ -287,6 +287,8 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
   const f = v.fiche;
   const marie = f.etat_civil === "marie" || f.etat_civil === "partenariat";
   const fondsObligatoires = doitJustifierFonds(v.roles);
+  // Documents exacts : l'origine des fonds n'est demandee qu'a qui paie (jamais a un vendeur ou un bailleur seul).
+  const origineVisible = paie(v.roles) || !!f.origine_fonds;
 
   return (
     <form
@@ -485,11 +487,11 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
 
       {section(
         "sec-argent",
-        fondsObligatoires ? tc("sec_argent_obligatoire") : tc("sec_argent"),
+        fondsObligatoires ? tc("sec_argent_obligatoire") : origineVisible ? tc("sec_argent") : tc("sec_banque"),
         <>
           <div className="k-grid-fields">
-            {choix("champ-origine-fonds", tc("champ.origine_fonds"), f.origine_fonds, ORIGINES_FONDS, "origines_fonds", (x) => majF("origine_fonds", x))}
-            {f.origine_fonds === "autre" ? texte("champ-origine-precision", tc("champ.origine_fonds_precision"), f.origine_fonds_precision, (x) => majF("origine_fonds_precision", x), 300) : null}
+            {origineVisible ? choix("champ-origine-fonds", tc("champ.origine_fonds"), f.origine_fonds, ORIGINES_FONDS, "origines_fonds", (x) => majF("origine_fonds", x)) : null}
+            {origineVisible && f.origine_fonds === "autre" ? texte("champ-origine-precision", tc("champ.origine_fonds_precision"), f.origine_fonds_precision, (x) => majF("origine_fonds_precision", x), 300) : null}
             {texte("champ-banque", tc("champ.banque"), f.banque, (x) => majF("banque", x), 120)}
             {choixPays(tc("champ.banque_pays"), f.banque_pays, (x) => majF("banque_pays", x))}
           </div>

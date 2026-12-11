@@ -24,6 +24,7 @@ import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { choisirPack, type ContenuPack } from "@/lib/crm/pack-choix";
 import { nomPays } from "@/lib/geo/pays";
 import { sendMail, type SendMailArgs, type SendMailResult } from "@/lib/email/smtp";
+import { emailClient } from "@/lib/email/layout";
 
 export type Resultat<T> = { ok: true; valeur: T } | { ok: false; erreur: string };
 
@@ -91,8 +92,6 @@ const MAIL: Record<LangueDoc, { objet: string; corps: (fichiers: string[]) => st
   fr: {
     objet: "Vos documents à compléter",
     corps: (f) => [
-      "Bonjour,",
-      "",
       "Merci pour votre confiance.",
       "",
       "Au Luxembourg, la loi contre le blanchiment d'argent oblige tous les agents immobiliers à vérifier l'identité de leurs clients et, selon l'opération, l'origine des fonds. C'est une obligation légale qui s'applique à tous, elle ne traduit aucune méfiance à votre égard.",
@@ -105,17 +104,11 @@ const MAIL: Record<LangueDoc, { objet: string; corps: (fichiers: string[]) => st
       "Vos informations restent strictement confidentielles. Elles ne servent qu'à votre dossier et ne sont transmises qu'aux personnes et autorités prévues par la loi. Nous les conservons cinq ans après la fin de l'opération, comme la loi l'impose, puis elles sont supprimées.",
       "",
       "Si une question n'est pas claire, n'hésitez pas à m'appeler.",
-      "",
-      "Bien cordialement,",
-      "",
-      "Julien Brebion, MAPA Property",
     ],
   },
   en: {
     objet: "Your documents to complete",
     corps: (f) => [
-      "Hello,",
-      "",
       "Thank you for your trust.",
       "",
       "In Luxembourg, the anti-money laundering law requires every real estate agent to check the identity of its clients and, depending on the transaction, the origin of the funds. This legal obligation applies to everyone and does not reflect any distrust towards you.",
@@ -128,17 +121,11 @@ const MAIL: Record<LangueDoc, { objet: string; corps: (fichiers: string[]) => st
       "Your information remains strictly confidential. It is used only for your file and is shared only with the persons and authorities provided for by law. We keep it for five years after the end of the transaction, as the law requires, and then delete it.",
       "",
       "If anything is unclear, please feel free to call me.",
-      "",
-      "Kind regards,",
-      "",
-      "Julien Brebion, MAPA Property",
     ],
   },
   de: {
     objet: "Ihre auszufüllenden Unterlagen",
     corps: (f) => [
-      "Guten Tag,",
-      "",
       "vielen Dank für Ihr Vertrauen.",
       "",
       "In Luxemburg verpflichtet das Gesetz zur Bekämpfung der Geldwäsche alle Immobilienmakler, die Identität ihrer Kunden und, je nach Geschäft, die Herkunft der Mittel zu prüfen. Diese gesetzliche Pflicht gilt für alle und ist kein Ausdruck von Misstrauen Ihnen gegenüber.",
@@ -151,10 +138,6 @@ const MAIL: Record<LangueDoc, { objet: string; corps: (fichiers: string[]) => st
       "Ihre Angaben bleiben streng vertraulich. Sie dienen nur Ihrer Akte und werden nur an die gesetzlich vorgesehenen Personen und Behörden weitergegeben. Wir bewahren sie fünf Jahre nach Abschluss des Geschäfts auf, wie es das Gesetz verlangt, und löschen sie danach.",
       "",
       "Wenn etwas unklar ist, rufen Sie mich gerne an.",
-      "",
-      "Mit freundlichen Grüßen",
-      "",
-      "Julien Brebion, MAPA Property",
     ],
   },
 };
@@ -164,8 +147,14 @@ export function objetPack(langue: LangueDoc, reference: string): string {
   return `${MAIL[langue].objet} (${reference})`;
 }
 
+/** E-mail complet (texte et HTML) par le modele unique des e-mails clients
+ *  (etape 11) : « Bonjour, », formule de fin et signature de Julien. */
+export function mailPack(langue: LangueDoc, fichiers: string[]): { text: string; html: string } {
+  return emailClient({ lang: langue, corps: MAIL[langue].corps(fichiers).join("\n") });
+}
+
 export function corpsPack(langue: LangueDoc, fichiers: string[]): string {
-  return MAIL[langue].corps(fichiers).join("\n");
+  return mailPack(langue, fichiers).text;
 }
 
 export type ResultatPack = { documents: string[]; langueMail: LangueDoc; langueDocuments: LangueDoc; contenu: ContenuPack };
@@ -196,7 +185,7 @@ export async function creerEtEnvoyerPack(
   const args: SendMailArgs = {
     to: DESTINATAIRE_DOCUMENTS,
     subject: objetPack(langueMail, c.reference),
-    text: corpsPack(langueMail, noms),
+    ...mailPack(langueMail, noms),
     kind: "documents_client",
     locale: langueMail,
     attachments: g.valeur.fichiers.map((f) => ({ filename: f.nom, content: Buffer.from(f.contenu), contentType: f.type })),

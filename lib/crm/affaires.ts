@@ -18,6 +18,9 @@ import {
   communeElidee, controlesAvantEngagement, estSocietePartie, etapesDossier, fichierDuDoc, matricePieces, refiltrages, signaturePour,
   typeBienDepuis, vigilanceRenforcee, type CodeDoc, type Controle, type Etat, type Matrice,
 } from "@/lib/crm/affaires-calculs";
+import { champsManquants, DETAILS_VIDES, adresseRemplie, type ChampUtile, type DetailsAffaire } from "@/lib/crm/affaire-details";
+import { codesPostauxLu, villesLu } from "@/lib/crm/fiche-adresse";
+import { paysTries } from "@/lib/geo/pays";
 
 /** Code d'erreur d'une colonne ou d'une table absente (SQL 50 pas encore execute). */
 export function erreurSchema(code: string | null | undefined): boolean {
@@ -182,7 +185,41 @@ export type FicheAffaire = {
   documents: EtatDoc[];
   sql50: boolean;
   cle: boolean;
+  /** Documents exacts (SQL 55) : section « Le bien » et champs manquants avant un document. */
+  bien: {
+    sql55: boolean;
+    type: TypeAffaire;
+    valeurs: { rue: string; code_postal: string; ville: string; pays: string; compromisEtat: "signe" | "prevu" | ""; dateCompromis: string; actePrecision: "le" | "au_plus_tard" | ""; dateActe: string; prix: string; notaire: string; inconnus: ChampUtile[] };
+    /** Adresse reprise de la derniere affaire du meme bien (reference), a enregistrer. */
+    adresseReprise: string | null;
+    manquants: ChampUtile[];
+    listes: { pays: { code: string; nom: string }[]; codesPostaux: [number, number, string][]; villesLu: string[] };
+  };
 };
+
+/** Adresse exacte de la derniere affaire du meme bien (dechiffree), pour preremplir. */
+async function adresseDerniereAffaire(svc: SupabaseClient, propertyId: string, sauf: string): Promise<{ reference: string; adresse: DetailsAffaire["adresse"] } | null> {
+  let data: Record<string, unknown> | null = null;
+  try {
+    const r = await svc
+      .from("crm_affaires")
+      .select("reference,bien_rue,bien_code_postal,bien_localite,bien_pays")
+      .eq("property_id", propertyId)
+      .neq("id", sauf)
+      .not("bien_rue", "is", null)
+      .order("cree_le", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (r.error) return null;
+    data = r.data as Record<string, unknown> | null;
+  } catch {
+    return null;
+  }
+  if (!data) return null;
+  const o = ouvrir("crm_affaires", data as Record<string, unknown>) as Record<string, unknown>;
+  const s = (v: unknown) => (typeof v === "string" ? v : null);
+  return { reference: String(o.reference), adresse: { rue: s(o.bien_rue), code_postal: s(o.bien_code_postal), ville: s(o.bien_localite), pays: s(o.bien_pays) } };
+}
 
 export async function idAffaireParRef(svc: SupabaseClient, ref: string): Promise<string | null> {
   if (!estRefAffaire(ref)) return null;
@@ -290,8 +327,44 @@ export async function chargerFicheAffaire(svc: SupabaseClient, qui: string, ref:
     documents,
     sql50,
     cle: cleDisponible(),
+    bien: await sectionBien(svc, a),
   };
   return { ok: true, fiche, complete: a };
+}
+
+/** Section « Le bien » d'une affaire chargee (fiche et page d'envoi). */
+export async function sectionBien(svc: SupabaseClient, a: AffaireComplete): Promise<FicheAffaire["bien"]> {
+  const d = a.details ?? DETAILS_VIDES;
+  let adresse = d.adresse;
+  let adresseReprise: string | null = null;
+  if (d.sql55 && !adresseRemplie(adresse) && !adresse.rue && a.bien) {
+    const prec = await adresseDerniereAffaire(svc, a.bien.id, a.affaire.id);
+    if (prec) {
+      adresse = prec.adresse;
+      adresseReprise = prec.reference;
+    }
+  }
+  const x = (v: string | null) => v ?? "";
+  return {
+    sql55: d.sql55,
+    type: a.affaire.type_affaire,
+    valeurs: {
+      rue: x(adresse.rue),
+      code_postal: x(adresse.code_postal),
+      ville: x(adresse.ville),
+      pays: x(adresse.pays) || (adresse.rue ? "" : "LU"),
+      compromisEtat: d.compromisEtat ?? "",
+      dateCompromis: x(a.affaire.date_compromis_prevue),
+      actePrecision: d.actePrecision ?? "",
+      dateActe: x(d.acteDate),
+      prix: a.affaire.prix === null ? "" : String(a.affaire.prix),
+      notaire: x(a.affaire.notaire),
+      inconnus: d.inconnus,
+    },
+    adresseReprise,
+    manquants: champsManquants(a.affaire, d),
+    listes: { pays: paysTries("fr"), codesPostaux: codesPostauxLu(), villesLu: villesLu() },
+  };
 }
 
 // ---------------------------------------------------------------------------

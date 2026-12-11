@@ -12,7 +12,7 @@ export function NouvelleView({ contexte, erreur = null, estResponsable }: Nouvel
   const t = useTranslations("admin_alertes");
   return (
     <div className="k-page">
-      <EnteteAlertes fil={t("fil_nouvelle")} titre={t("titre_nouvelle")} />
+      <EnteteAlertes fil={t("fil_nouvelle")} titre={t("titre_nouvelle")} retour="/admin/conformite/alertes" />
       <div className="k-cols">
         <div className="k-main">
           <p className="k-sub">{t("nouvelle_intro")}</p>

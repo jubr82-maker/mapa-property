@@ -7,6 +7,7 @@ import { dateCourte } from "@/lib/crm/contacts-outils";
 import { FusionForm, type LigneComparaison } from "./FusionForm";
 import { budget, lib, morceauxRecherche, nomAffiche, type Recherche, type T } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export type FicheComparee = Recherche & {
   reference: string;
@@ -54,6 +55,7 @@ export function DoublonsView(props: DoublonsProps) {
   if (props.mode === "liste") {
     return (
       <div className="k-page">
+        <Retour parent="/admin/contacts" />
         <p className="k-lbl">
           <Link href="/admin/contacts" className="k-a-plain">{t("titre")}</Link> / {t("fil_doublons")}
         </p>
@@ -89,6 +91,7 @@ export function DoublonsView(props: DoublonsProps) {
   return (
     <div className="k-page">
       <header className="k-stack">
+        <Retour parent="/admin/contacts/doublons" />
         <p className="k-lbl">
           <Link href="/admin/contacts" className="k-a-plain">{t("titre")}</Link> / {t("doublon_possible")}
         </p>

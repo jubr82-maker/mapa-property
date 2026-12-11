@@ -8,20 +8,42 @@
 // A RELIRE a chaque publication du GAFI (fevrier, juin, octobre) et de la
 // Commission : les liens officiels sont dans lib/conformite/ecrans/espace.ts
 // (LIENS_OFFICIELS : gafi_haut_risque, gafi_surveillance, ce_pays_tiers).
-// La date de reference ci-dessous s'affiche a cote du resultat.
+// Listes verifiees le 11/12/2026 sur les sites officiels (Documents exacts).
 // Fichier sans import serveur.
 
-export const PAYS_RISQUE_REFERENCE = "2025-10";
+/** Date des listes du GAFI (plenieres du 30 octobre 2026). */
+export const PAYS_RISQUE_REFERENCE = "2026-10-30";
+/** Version consolidee du reglement delegue (UE) 2016/1675 en vigueur. */
+export const UE_PAYS_TIERS_REFERENCE = "2026-01-29";
 
+// GAFI, appel a l'action (liste noire), 30 octobre 2026.
+// Source : https://www.fatf-gafi.org/en/countries/black-and-grey-lists.html
+// Coree du Nord, Iran, Myanmar.
 export const GAFI_APPEL_ACTION: readonly string[] = ["KP", "IR", "MM"];
 
+// GAFI, surveillance renforcee (liste grise), 30 octobre 2026.
+// Source : https://www.fatf-gafi.org/en/publications/High-risk-and-other-monitored-jurisdictions/increased-monitoring-october-2026.html
+// Angola, Bolivie, Bosnie-Herzegovine, Cameroun, Haiti, Irak, Kenya, Koweit,
+// Laos, Liban, Nepal, Papouasie-Nouvelle-Guinee, Soudan du Sud, Syrie,
+// Venezuela, Viet Nam, Iles Vierges britanniques, Yemen.
+// Sortis le 30/10/2026 : Bulgarie, Cote d'Ivoire, Republique democratique
+// du Congo, Monaco.
 export const GAFI_SURVEILLANCE: readonly string[] = [
-  "DZ", "AO", "BO", "BG", "CM", "CI", "CD", "HT", "KE", "LA", "LB", "MC", "NA", "NP", "SS", "SY", "VE", "VN", "VG", "YE",
+  "AO", "BO", "BA", "CM", "HT", "IQ", "KE", "KW", "LA", "LB", "NP", "PG", "SS", "SY", "VE", "VN", "VG", "YE",
 ];
 
+// Union europeenne, pays tiers a haut risque EN VIGUEUR : reglement delegue
+// (UE) 2016/1675, version consolidee du 29/01/2026.
+// Source : https://finance.ec.europa.eu/financial-crime/anti-money-laundering-and-countering-financing-terrorism-international-level_en
+// Afghanistan, Algerie, Angola, Bolivie, Iles Vierges britanniques, Cameroun,
+// Cote d'Ivoire, Coree du Nord, Republique democratique du Congo, Haiti,
+// Iran, Kenya, Laos, Liban, Monaco, Myanmar, Namibie, Nepal, Russie, Soudan
+// du Sud, Syrie, Trinite-et-Tobago, Vanuatu, Venezuela, Viet Nam, Yemen.
+// Modification adoptee le 7 decembre 2026, pas encore en vigueur : a
+// surveiller (registre de veille), liste inchangee ici.
 export const UE_PAYS_TIERS_HAUT_RISQUE: readonly string[] = [
-  "AF", "DZ", "AO", "BO", "BF", "CM", "CD", "CI", "HT", "IR", "KE", "KP", "LA", "LB", "MC", "MZ", "MM", "NA", "NP", "NG",
-  "RU", "ZA", "SS", "SY", "TZ", "TT", "VU", "VE", "VN", "VG", "YE",
+  "AF", "DZ", "AO", "BO", "VG", "CM", "CI", "KP", "CD", "HT", "IR", "KE", "LA", "LB", "MC", "MM", "NA", "NP", "RU", "SS",
+  "SY", "TT", "VU", "VE", "VN", "YE",
 ];
 
 export type ListePaysRisque = "gafi_appel_action" | "gafi_surveillance" | "ue_haut_risque";

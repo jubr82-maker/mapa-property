@@ -2,27 +2,36 @@
 // Sans partie choisie : liste des parties de l'affaire.
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import type { TitreAffaire } from "@/lib/crm/affaires";
+import type { FicheAffaire, TitreAffaire } from "@/lib/crm/affaires";
+import { ManquantsAvantEnvoi } from "./BienSection";
 import { jour } from "./commun";
 import { EnvoiForm, type EnvoiFormProps } from "./EnvoiForm";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export type EnvoiViewProps = {
   reference: string;
   titre: TitreAffaire;
   bienRef: string | null;
   dateCompromis: string | null;
+  /** Compromis (ou bail) deja signe : « signe le » au lieu de « prevu le ». */
+  compromisSigne?: boolean;
   parties: { id: string; role: string; nom: string | null; contactRef: string }[];
   partie: { role: string; nom: string | null; contactRef: string; societe: boolean } | null;
   form: Omit<EnvoiFormProps, "roleLibelle"> | null;
+  /** Documents exacts : champs utiles manquants (fenetre avant de creer les documents). */
+  bien?: FicheAffaire["bien"];
 };
 
-export function EnvoiView({ reference, titre, bienRef, dateCompromis, parties, partie, form }: EnvoiViewProps) {
+export function EnvoiView({ reference, titre, bienRef, dateCompromis, compromisSigne, parties, partie, form, bien: detailsBien }: EnvoiViewProps) {
   const t = useTranslations("admin_affaires");
   const tl = useTranslations("admin_listes");
   const fil = (
+    <>
+    <Retour parent={`/admin/affaires/${reference}`} />
     <p className="k-lbl">
       <Link href={`/admin/affaires/${reference}`} className="k-a-plain">{t("envoi.fil_affaire", { ref: reference })}</Link> / {t("envoi.fil")}
     </p>
+    </>
   );
   if (!partie || !form) {
     return (
@@ -58,7 +67,7 @@ export function EnvoiView({ reference, titre, bienRef, dateCompromis, parties, p
     roleLibelle,
     tl(`types_contact.${partie.societe ? "societe" : "personne_physique"}`).toLowerCase(),
     bien,
-    dateCompromis ? t(titre.type === "vente" ? "liste.compromis_prevu" : "liste.bail_prevu", { date: jour(dateCompromis) }).toLowerCase() : null,
+    dateCompromis ? t(titre.type === "vente" ? (compromisSigne ? "liste.compromis_signe" : "liste.compromis_prevu") : compromisSigne ? "liste.bail_signe" : "liste.bail_prevu", { date: jour(dateCompromis) }).toLowerCase() : null,
   ].filter(Boolean);
   return (
     <div className="k-page" style={{ gap: 32 }}>
@@ -67,7 +76,7 @@ export function EnvoiView({ reference, titre, bienRef, dateCompromis, parties, p
         <h1 className="k-h1">{t("envoi.titre", { nom: partie.nom ?? partie.contactRef })}</h1>
         <p style={{ margin: 0, fontSize: 15 }} className="k-aff-meta">{ligne.join(" · ")}</p>
       </header>
-      <EnvoiForm {...form} roleLibelle={roleLibelle} />
+      {detailsBien && detailsBien.sql55 && detailsBien.manquants.length ? <ManquantsAvantEnvoi affaireId={form.affaireId} bien={detailsBien} /> : <EnvoiForm {...form} roleLibelle={roleLibelle} />}
     </div>
   );
 }

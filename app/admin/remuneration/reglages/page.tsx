@@ -3,7 +3,7 @@
 // qu'elles sont vides, le formulaire part des reglages par defaut et le
 // premier enregistrement cree les lignes (PUT /api/admin/remuneration/reglages).
 
-import Link from "next/link";
+import { Retour } from "@/app/admin/_k/Retour";
 import { getTranslations } from "next-intl/server";
 import { requireSalesAdminPage } from "@/lib/admin/sales-auth";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -31,14 +31,10 @@ export default async function RemunerationSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold uppercase tracking-[0.05em]">{t("settings.title")}</h1>
-          <p className="mt-1 text-sm text-[#3D4F63]/80">{t("settings.intro")}</p>
-        </div>
-        <Link href="/admin/remuneration" className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63] underline">
-          ← {t("settings.back")}
-        </Link>
+      <header>
+        <Retour parent="/admin/remuneration" />
+        <h1 className="mt-3 font-display text-2xl font-bold uppercase tracking-[0.05em]">{t("settings.title")}</h1>
+        <p className="mt-1 text-sm text-[#3D4F63]/80">{t("settings.intro")}</p>
       </header>
       {unavailable ? (
         <AdminNotice kind="remuneration" />

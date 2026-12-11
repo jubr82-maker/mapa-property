@@ -5,6 +5,7 @@ import { PropertyCreateForm } from "@/components/admin/PropertyCreateForm";
 import { ListingImporter } from "@/components/admin/ListingImporter";
 import { adminLuPlaces, foreignCitySuggestions } from "@/lib/admin/property-location";
 import { cityPageOptions } from "@/lib/internal-links";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export const dynamic = "force-dynamic";
 // Import d'une annonce (nov. 2026) : analyse, traduction et photos dans des
@@ -23,7 +24,8 @@ export default async function NewPropertyPage() {
   return (
     <div className="space-y-8">
       <header>
-        <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
+        <Retour parent="/admin/properties" />
+        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
           {t("list_title")}
         </p>
         <h1 className="mt-2 font-display text-3xl font-bold text-[#3D4F63]">

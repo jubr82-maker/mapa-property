@@ -8,7 +8,7 @@
 import { requireAdmin } from "@/lib/admin/require-admin";
 import {
   deposerPiece, enregistrerBeneficiaire, enregistrerDecision, enregistrerFiltrageManuel, enregistrerRisque, enregistrerVigilance, lancerFiltrage,
-  modifierChoix, modifierEtatPartie, modifierOuiNon, modifierPieceIdentite, modifierPieceVueOriginal, modifierStatutPiece, revoirFiltrage, TAILLE_MAX_PIECE,
+  modifierChoix, modifierCompte, modifierEtatPartie, modifierOuiNon, modifierPieceIdentite, modifierPieceVueOriginal, modifierStatutPiece, revoirFiltrage, TAILLE_MAX_PIECE,
   type Retour,
 } from "@/lib/conformite/ecrans/dossier";
 import { BUCKET_CONFORMITE } from "@/lib/conformite/fichiers";
@@ -33,6 +33,13 @@ export async function changerOuiNonAction(input: { dossierId: string; champ: str
   const admin = await requireAdmin();
   if (!admin.ok) return refus;
   return modifierOuiNon(supabaseService(), qui(admin.user.email), input);
+}
+
+/** Documents exacts : compte au nom du client (vendeur : qui recoit le prix ; acquereur, locataire : qui paie). */
+export async function enregistrerCompteAction(input: { dossierId: string; champ: string; valeur: boolean | null; titulaire: string; raison: string }): Promise<Retour> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return refus;
+  return modifierCompte(supabaseService(), qui(admin.user.email), input);
 }
 
 export async function enregistrerPieceVueOriginalAction(input: { dossierId: string; date: string }): Promise<Retour> {

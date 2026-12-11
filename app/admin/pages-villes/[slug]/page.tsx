@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Retour } from "@/app/admin/_k/Retour";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CityExperienceForm } from "@/components/admin/cities/CityExperienceForm";
@@ -30,9 +30,7 @@ export default async function CityPageAdmin({ params }: { params: Promise<{ slug
 
   return (
     <div className="space-y-10">
-      <Link href="/admin/pages-villes" className="inline-flex min-h-11 items-center text-sm text-ink underline underline-offset-4 hover:no-underline">
-        {t("back")}
-      </Link>
+      <Retour parent="/admin/pages-villes" />
       <PageHeader eyebrow={t("eyebrow")} title={city.name.fr} intro={t("city_intro")} />
       <p className="flex flex-wrap gap-4 text-sm">
         {CITY_LANGS.map((l) => (

@@ -19,6 +19,7 @@ import { AdminTableCards } from "@/components/admin/AdminTableCards";
 import type { Viewport } from "next";
 import { iconUrl } from "@/lib/icons";
 import { AdminNavProvider } from "@/components/admin/AdminNavProvider";
+import { SuiviPages } from "./_k/SuiviPages";
 import { loadFond, loadNavOrder } from "@/lib/admin/nav-prefs";
 import { loadPendingCounts, sansAlertesPour } from "@/lib/admin/pending-counts";
 import { ADMIN_NAV_RESPONSABLES } from "@/components/admin/admin-nav";
@@ -186,6 +187,8 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
         <AdminMobileNav />
         <AdminTableCards />
         <AdminIdleWatcher />
+        {/* Documents exacts : historique de l'onglet pour le bouton « Retour a ... ». */}
+        <SuiviPages />
       </div>
     </div>
     </AdminNavProvider>

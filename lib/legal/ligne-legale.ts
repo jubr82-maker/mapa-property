@@ -22,3 +22,17 @@ export const REFERENT_DONNEES = {
 
 /** Numero RCS, repris dans les modeles internes de conformite (modele 08). */
 export const RCS_DOCUMENTS = "B241974";
+
+/** Numero de TVA, repris dans la signature des e-mails clients. */
+export const TVA_DOCUMENTS = "LU 31988923";
+
+/**
+ * Etape 11 (dec. 2026) : ligne legale de la signature des e-mails clients,
+ * demandee explicitement par Julien. Les numeros restent ici (lib/legal/) ;
+ * seul le modele lib/email/layout.ts l'utilise.
+ */
+export const LIGNE_SIGNATURE_EMAIL = {
+  fr: `Luxembourg · N° LBR ${RCS_DOCUMENTS} · TVA ${TVA_DOCUMENTS}`,
+  en: `Luxembourg · No. LBR ${RCS_DOCUMENTS} · VAT ${TVA_DOCUMENTS}`,
+  de: `Luxemburg · Nr. LBR ${RCS_DOCUMENTS} · USt-IdNr. ${TVA_DOCUMENTS}`,
+} as const;

@@ -11,7 +11,7 @@
 // la regle de blocage.
 import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin/require-admin";
-import { ouvrir } from "@/lib/conformite/chiffrement";
+import { ouvrir, sceller } from "@/lib/conformite/chiffrement";
 import { ajouterPartie, chargerAffaire, creerAffaire } from "@/lib/conformite/donnees";
 import { chargerReglagesTraduction, genererDocumentsClient, langueAutorisee, type LangueDoc } from "@/lib/conformite/documents/generer";
 import { journaliser } from "@/lib/conformite/journal";
@@ -20,7 +20,11 @@ import { envoyerDocumentsAJulien } from "@/lib/conformite/mail";
 import { typeLocationPour } from "@/lib/conformite/regles";
 import { dateValide, DOCS, documentsPrevus, type CodeDoc } from "@/lib/crm/affaires-calculs";
 import { erreurSchema } from "@/lib/crm/affaires";
+import { CHAMPS_UTILES, ETATS_COMPROMIS, PRECISIONS_ACTE } from "@/lib/crm/affaire-details";
+import { codePostalLu } from "@/lib/crm/fiche";
+import { validerAdresse } from "@/lib/crm/fiche-adresse";
 import { supabaseService } from "@/lib/supabase-service";
+import { emailClient } from "@/lib/email/layout";
 import type { RaisonRefusEnvoi, ResultatEnvoiDocuments } from "@/app/admin/conformite/actions";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -72,6 +76,20 @@ export async function creerAffaireAction(input: { type: string; propertyId?: str
   // SQL 50 pas encore execute : colonne charge_par absente, creation sans elle.
   if (!r.ok && erreurSchema(r.erreur)) r = await creerAffaire(svc, saisie);
   if (!r.ok) return { ok: false, raison: r.erreur === "cle_absente" ? "cle_absente" : "echec" };
+  // Documents exacts : adresse exacte reprise de la derniere affaire du meme bien
+  // (valeurs chiffrees copiees telles quelles, meme champ, jamais dechiffrees ici).
+  if (propertyId) {
+    const { data: prec } = await svc
+      .from("crm_affaires")
+      .select("bien_rue,bien_code_postal,bien_localite,bien_pays")
+      .eq("property_id", propertyId)
+      .neq("id", r.valeur.id)
+      .not("bien_rue", "is", null)
+      .order("cree_le", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (prec) await svc.from("crm_affaires").update(prec).eq("id", r.valeur.id);
+  }
   const trace = await journaliser(svc, { qui, objet: "affaire", action: "creation", cible_id: r.valeur.id, cible_reference: r.valeur.reference, detail: type });
   if (!trace) return { ok: false, raison: "journal" };
   return { ok: true, reference: r.valeur.reference };
@@ -175,7 +193,9 @@ export async function relancerPieceAction(input: { pieceId: string }): Promise<{
   const tl = await getTranslations({ locale: langue, namespace: "admin_listes" });
   const nomPiece = tl(`types_piece.${String(piece.type_piece)}`);
   const sujet = t("relance_mail.sujet", { affaire: affaire ? String(affaire.reference) : "" });
-  const corps = t("relance_mail.corps", { piece: nomPiece });
+  // Etape 11 : corps par le modele unique des e-mails clients (version texte,
+  // un lien mailto ne porte pas de HTML).
+  const corps = emailClient({ lang: langue, corps: t("relance_mail.corps", { piece: nomPiece }) }).text;
   const email = typeof contact?.email === "string" ? contact.email : "";
   const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
   return { ok: true, mailto, relanceLe: le };
@@ -221,6 +241,98 @@ export async function enregistrerClotureAction(input: { affaireId: string; dateA
   if ((dateActe && !dateValide(dateActe)) || (finRelation && !dateValide(finRelation))) return { ok: false, raison: "saisie" };
   const svc = supabaseService();
   return majAffaire(svc, admin.user.email ?? "inconnu", input.affaireId, { date_acte: dateActe, fin_relation: finRelation }, `cloture : acte ${dateActe ?? "vide"}, fin ${finRelation ?? "vide"}`);
+}
+
+// ---------------------------------------------------------------------------
+// Documents exacts (SQL 55) : le bien, le compromis, l'acte, champs inconnus
+// ---------------------------------------------------------------------------
+
+export type RefusDetails = "interdit" | "saisie" | "introuvable" | "adresse_rue" | "adresse_code_postal" | "adresse_ville" | "adresse_pays" | "date" | "prix" | "notaire" | "sql55" | "cle_absente" | "journal" | "echec";
+
+export type SaisieDetails = {
+  affaireId: string;
+  adresse?: { rue: string | null; code_postal: string | null; ville: string | null; pays: string | null };
+  compromisEtat?: string | null;
+  dateCompromis?: string | null;
+  actePrecision?: string | null;
+  dateActe?: string | null;
+  prix?: string | number | null;
+  notaire?: string | null;
+  inconnus?: string[];
+};
+
+/**
+ * Enregistre les details d'une affaire (seulement les cles fournies) :
+ * adresse exacte en 4 champs chiffres (code postal et localite verifies au
+ * Luxembourg), compromis ou bail (signe, prevu), acte ou entree (le, au plus
+ * tard le), prix ou loyer, notaire (chiffre), champs « inconnu pour
+ * l'instant ». Le journal ne garde que le nom des champs, jamais leur valeur.
+ */
+export async function enregistrerDetailsAffaireAction(input: SaisieDetails): Promise<{ ok: true } | { ok: false; raison: RefusDetails }> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  if (!input || typeof input !== "object" || !UUID.test(String(input.affaireId))) return { ok: false, raison: "saisie" };
+  const champs: Record<string, unknown> = {};
+  if (input.adresse !== undefined) {
+    const a = input.adresse;
+    if (!a || typeof a !== "object") return { ok: false, raison: "saisie" };
+    const propre = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+    const adresse = { rue: propre(a.rue), code_postal: propre(a.code_postal), ville: propre(a.ville), pays: propre(a.pays) };
+    if (adresse.pays === "LU" && adresse.code_postal) adresse.code_postal = codePostalLu(adresse.code_postal) ?? adresse.code_postal;
+    const e = validerAdresse(adresse);
+    if (e) return { ok: false, raison: e as RefusDetails };
+    Object.assign(champs, { bien_rue: adresse.rue, bien_code_postal: adresse.code_postal, bien_localite: adresse.ville, bien_pays: adresse.pays });
+  }
+  if (input.compromisEtat !== undefined) {
+    if (input.compromisEtat !== null && !(ETATS_COMPROMIS as readonly string[]).includes(input.compromisEtat)) return { ok: false, raison: "saisie" };
+    champs.compromis_etat = input.compromisEtat;
+  }
+  if (input.dateCompromis !== undefined) {
+    if (input.dateCompromis !== null && !dateValide(input.dateCompromis)) return { ok: false, raison: "date" };
+    champs.date_compromis_prevue = input.dateCompromis;
+  }
+  if (input.actePrecision !== undefined) {
+    if (input.actePrecision !== null && !(PRECISIONS_ACTE as readonly string[]).includes(input.actePrecision)) return { ok: false, raison: "saisie" };
+    champs.acte_precision = input.actePrecision;
+  }
+  if (input.dateActe !== undefined) {
+    if (input.dateActe !== null && !dateValide(input.dateActe)) return { ok: false, raison: "date" };
+    champs.date_acte_prevue = input.dateActe;
+  }
+  let prix: number | null | undefined;
+  if (input.prix !== undefined) {
+    prix = lireMontant(input.prix);
+    if (Number.isNaN(prix)) return { ok: false, raison: "prix" };
+    champs.prix = prix;
+  }
+  if (input.notaire !== undefined) {
+    const n = input.notaire === null ? null : String(input.notaire).trim() || null;
+    if (n && n.length > NOTAIRE_MAX) return { ok: false, raison: "notaire" };
+    champs.notaire = n;
+  }
+  if (input.inconnus !== undefined) {
+    if (!Array.isArray(input.inconnus) || input.inconnus.some((x) => !(CHAMPS_UTILES as readonly string[]).includes(x))) return { ok: false, raison: "saisie" };
+    champs.champs_inconnus = [...new Set(input.inconnus)];
+  }
+  if (!Object.keys(champs).length) return { ok: false, raison: "saisie" };
+  const qui = admin.user.email ?? "inconnu";
+  const svc = supabaseService();
+
+  const { data: a } = await svc.from("crm_affaires").select("id,reference,type_affaire").eq("id", input.affaireId).maybeSingle();
+  if (!a) return { ok: false, raison: "introuvable" };
+  // Location : le type suit le loyer mensuel (regle du seuil, contrainte de la base).
+  if (prix !== undefined && prix !== null && a.type_affaire !== "vente") champs.type_affaire = typeLocationPour(prix);
+  let ligne: Record<string, unknown>;
+  try {
+    ligne = sceller("crm_affaires", champs);
+  } catch {
+    return { ok: false, raison: "cle_absente" };
+  }
+  const { error } = await svc.from("crm_affaires").update(ligne).eq("id", input.affaireId);
+  if (error) return { ok: false, raison: erreurSchema(error.code) ? "sql55" : "echec" };
+  const noms = Object.keys(champs).filter((k) => k !== "type_affaire");
+  const trace = await journaliser(svc, { qui, objet: "affaire", action: "modification", cible_id: input.affaireId, cible_reference: String(a.reference), detail: `details : ${noms.join(", ")}` });
+  return trace ? { ok: true } : { ok: false, raison: "journal" };
 }
 
 // ---------------------------------------------------------------------------

@@ -63,3 +63,4 @@ body[data-admin] .k-aff-choix > * { min-width: 0; overflow-wrap: anywhere; }
   body[data-admin] .k-aff-check { grid-template-columns: auto minmax(0, 1fr); }
   body[data-admin] .k-aff-check > :last-child { grid-column: 2; justify-content: flex-start; }
 }
+body[data-admin] .k-btn-seul { align-self: flex-start; min-height: 48px; }

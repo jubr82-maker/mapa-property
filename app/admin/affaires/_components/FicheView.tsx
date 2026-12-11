@@ -10,6 +10,8 @@ import type { EtatDoc, FicheAffaire, PartieFiche } from "@/lib/crm/affaires";
 import { jour, prixAffaire, titreAffaire, type T } from "./commun";
 import { ClotureForm, ControleOuiNon, OuvrirDossierBouton, RelancerBouton, StatutSelect } from "./FicheActions";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BienSection, GardeDocument } from "./BienSection";
+import { Retour } from "@/app/admin/_k/Retour";
 
 const CLASSE_ETAT: Record<Etat, string> = { fait: "k-ok", a_faire: "k-todo", sans_objet: "k-na" };
 const CLASSE_CELLULE: Record<Cellule, string> = { recue: "k-ok", manque: "k-todo", selon: "k-na", sans_objet: "k-na", non_concernee: "k-na" };
@@ -35,6 +37,7 @@ export function FicheView({ fiche: f }: { fiche: FicheAffaire }) {
   return (
     <div className="k-page">
       <header className="k-stack">
+        <Retour parent="/admin/affaires" />
         <p className="k-lbl">
           <Link href="/admin/affaires" className="k-a-plain">{t("liste.titre")}</Link> / {f.reference}
         </p>
@@ -65,6 +68,12 @@ export function FicheView({ fiche: f }: { fiche: FicheAffaire }) {
 
       <div className="k-cols">
         <div className="k-main">
+          <section className="k-section" id="le-bien">
+            <h2 className="k-h2">{t("bien.titre")}</h2>
+            <p className="k-sub">{t("bien.sous_titre")}</p>
+            <BienSection affaireId={f.id} bien={f.bien} />
+          </section>
+
           <section className="k-section">
             <h2 className="k-h2">{t("fiche.parties.titre")}</h2>
             {f.parties.length === 0 ? <p className="k-note">{t("fiche.parties.aucune")}</p> : null}
@@ -212,11 +221,11 @@ export function FicheView({ fiche: f }: { fiche: FicheAffaire }) {
             ) : null}
             {choisie ? (
               <>
-                <Link href={`/admin/affaires/${f.reference}/envoi?partie=${choisie.id}`} className="k-btn k-btn-orange" style={{ alignSelf: "flex-start", minHeight: 48 }}>
+                <GardeDocument affaireId={f.id} bien={f.bien} href={`/admin/affaires/${f.reference}/envoi?partie=${choisie.id}`} className="k-btn k-btn-orange k-btn-seul">
                   {t("fiche.docs.tout_preparer")}
-                </Link>
+                </GardeDocument>
                 {f.documents.map((d) => (
-                  <LigneDoc key={d.doc} t={t} tl={tl} d={d} affaireId={f.id} affaireRef={f.reference} partie={choisie} />
+                  <LigneDoc key={d.doc} t={t} tl={tl} d={d} affaireId={f.id} affaireRef={f.reference} partie={choisie} bien={f.bien} />
                 ))}
               </>
             ) : (
@@ -235,7 +244,7 @@ export function FicheView({ fiche: f }: { fiche: FicheAffaire }) {
 
 const CLE_ETAT_DOC = { envoye: "fiche.docs.envoye_le", recu: "fiche.docs.recu_signe_le", remis: "fiche.docs.remis_le" } as const;
 
-function LigneDoc({ t, tl, d, affaireId, affaireRef, partie }: { t: T; tl: T; d: EtatDoc; affaireId: string; affaireRef: string; partie: PartieFiche }) {
+function LigneDoc({ t, tl, d, affaireId, affaireRef, partie, bien }: { t: T; tl: T; d: EtatDoc; affaireId: string; affaireRef: string; partie: PartieFiche; bien: FicheAffaire["bien"] }) {
   const parti = d.etat === "envoye" || d.etat === "recu" || d.etat === "remis";
   const etat = parti ? (
     <span className="k-ok">{t(CLE_ETAT_DOC[d.etat as keyof typeof CLE_ETAT_DOC], { date: jour(d.le) })}</span>
@@ -251,9 +260,9 @@ function LigneDoc({ t, tl, d, affaireId, affaireRef, partie }: { t: T; tl: T; d:
   const actif = d.etat !== "sans_objet";
   const bouton = (libelle: string, doc: string, voir = false, plein = true) =>
     actif ? (
-      <a href={lienDoc(affaireId, partie.id, doc, voir)} className={plein ? "k-btn k-btn-sm" : "k-btn k-btn-sm k-btn-ghost"} target={voir ? "_blank" : undefined} rel={voir ? "noopener" : undefined}>
+      <GardeDocument affaireId={affaireId} bien={bien} href={lienDoc(affaireId, partie.id, doc, voir)} className={plein ? "k-btn k-btn-sm" : "k-btn k-btn-sm k-btn-ghost"} nouvelOnglet={voir}>
         {libelle}
-      </a>
+      </GardeDocument>
     ) : (
       <button type="button" className={plein ? "k-btn k-btn-sm" : "k-btn k-btn-sm k-btn-ghost"} disabled>
         {libelle}
@@ -300,6 +309,7 @@ export function FicheMessage({ reference, code }: { reference: string; code: "jo
   const t = useTranslations("admin_affaires");
   return (
     <div className="k-page">
+      <Retour parent="/admin/affaires" />
       <p className="k-lbl">
         <Link href="/admin/affaires" className="k-a-plain">{t("liste.titre")}</Link> / {reference}
       </p>

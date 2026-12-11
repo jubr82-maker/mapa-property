@@ -8,9 +8,9 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { chargerAffaire } from "@/lib/conformite/donnees";
 import { chargerReglagesTraduction, langueAutorisee, type LangueDoc } from "@/lib/conformite/documents/generer";
 import { estDans, LANGUES } from "@/lib/conformite/listes";
-import { corpsMail, DESTINATAIRE_DOCUMENTS, sujetMail } from "@/lib/conformite/mail";
+import { corpsMail, DESTINATAIRE_DOCUMENTS, signaturePourMail, sujetMail } from "@/lib/conformite/mail";
 import { cleCombinaison, combinaisons, documentsPrevus, estSocietePartie } from "@/lib/crm/affaires-calculs";
-import { estRefAffaire, idAffaireParRef, nomContact, titrePour } from "@/lib/crm/affaires";
+import { estRefAffaire, idAffaireParRef, nomContact, sectionBien, titrePour } from "@/lib/crm/affaires";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { supabaseService } from "@/lib/supabase-service";
 import { EnvoiView } from "../../_components/EnvoiView";
@@ -37,7 +37,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const titre = await titrePour(svc, a);
   const parties = a.parties.map((p) => ({ id: p.id, role: p.role, nom: nomContact(p.contact), contactRef: p.contact.reference }));
   const p = a.parties.find((x) => x.id === partieId) ?? null;
-  const commun = { reference: ref, titre, bienRef: a.bien?.reference ?? null, dateCompromis: a.affaire.date_compromis_prevue, parties };
+  const commun = { reference: ref, titre, bienRef: a.bien?.reference ?? null, dateCompromis: a.affaire.date_compromis_prevue, compromisSigne: a.details?.compromisEtat === "signe", parties };
   if (!p) return <EnvoiView {...commun} partie={null} form={null} />;
 
   const reglages = await chargerReglagesTraduction(svc);
@@ -47,11 +47,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const corps: Record<string, string> = {};
   for (const c of combinaisons(docs)) {
     const fichiers = docs.filter((d) => c.includes(d.code)).flatMap((d) => d.fichiers.map((f) => f.nom));
-    corps[cleCombinaison(c)] = corpsMail({ typeAffaire: a.affaire.type_affaire, role: p.role, dateSignature: a.affaire.date_compromis_prevue, fichiers });
+    corps[cleCombinaison(c)] = corpsMail({ typeAffaire: a.affaire.type_affaire, role: p.role, ...signaturePourMail(a), fichiers });
   }
+  const bien = await sectionBien(svc, a);
   return (
     <EnvoiView
       {...commun}
+      bien={bien}
       partie={{ role: p.role, nom: nomContact(p.contact), contactRef: p.contact.reference, societe: estSocietePartie(p) }}
       form={{
         affaireId: id,

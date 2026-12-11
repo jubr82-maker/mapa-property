@@ -2,11 +2,13 @@
 // vers l'adresse de Julien, qui relit puis transfere lui-meme au client.
 // Jamais d'envoi direct au client : toute autre adresse est refusee ici, et
 // la base le refuse aussi (envois_documents_client.destinataire).
+import { luxembourgIsoDate } from "@/lib/datetime";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AffaireComplete } from "@/lib/conformite/donnees";
 import type { FichierGenere, LangueDoc } from "@/lib/conformite/documents/generer";
 import { sendMail, type SendMailArgs, type SendMailResult } from "@/lib/email/smtp";
 import { insecable } from "@/lib/format/numbers";
+import { emailClient } from "@/lib/email/layout";
 
 export const DESTINATAIRE_DOCUMENTS = "J.Brebion@mapagroup.org";
 
@@ -63,17 +65,32 @@ const ACCUEIL: Record<RoleMail, string> = {
   mandataire: "Merci pour votre aide dans ce dossier.",
 };
 
-export function corpsMail(o: { typeAffaire: AffaireComplete["affaire"]["type_affaire"]; role: RoleMail; dateSignature: string | null; fichiers: string[] }): string {
+/**
+ * Prochaine etape pour la date de retour du mail : le compromis (ou le bail)
+ * s'il n'est pas signe ; sinon l'acte notarie (ou l'entree dans les lieux).
+ * Date deja passee (retour ideal avant aujourd'hui) : pas de date.
+ */
+export function signaturePourMail(a: AffaireComplete, maintenant = new Date()): { dateSignature: string | null; etape: "compromis" | "acte" } {
+  const signe = a.details?.compromisEtat === "signe";
+  const etape = signe ? "acte" : "compromis";
+  const date = signe ? (a.details?.acteDate ?? null) : a.affaire.date_compromis_prevue;
+  const retour = dateRetourIdeale(date);
+  const aujourdhui = luxembourgIsoDate(maintenant);
+  return { dateSignature: retour && retour.toISOString().slice(0, 10) >= aujourdhui ? date : null, etape };
+}
+
+function contenuMail(o: { typeAffaire: AffaireComplete["affaire"]["type_affaire"]; role: RoleMail; dateSignature: string | null; etape?: "compromis" | "acte"; fichiers: string[] }): string {
   const vente = o.typeAffaire === "vente";
-  const acte = vente ? "du compromis" : "du bail";
+  const avant =
+    o.etape === "acte" ? (vente ? "la signature de l'acte notarié" : "l'entrée dans les lieux") : vente ? "la signature du compromis" : "la signature du bail";
   const retour = dateRetourIdeale(o.dateSignature);
   const quand = retour
-    ? `L'idéal est de nous les renvoyer au plus tard le ${dateLongue(retour)}, soit deux jours avant la signature ${acte}.`
-    : `L'idéal est de nous les renvoyer au plus tard deux jours avant la signature ${acte}.`;
+    ? `L'idéal est de nous les renvoyer au plus tard le ${dateLongue(retour)}, soit deux jours avant ${avant}.`
+    : `L'idéal est de nous les renvoyer au plus tard deux jours avant ${avant}.`;
   const aQuestionnaire = o.fichiers.some((f) => f.startsWith("MAPA-Questionnaire-client-"));
+  // Etape 11 (dec. 2026) : contenu seul ; « Bonjour, », formule de fin et
+  // signature de Julien viennent du modele unique des e-mails clients.
   const lignes = [
-    "Bonjour,",
-    "",
     o.role === "vendeur" && !vente ? ACCUEIL.bailleur : o.role === "bailleur" && vente ? ACCUEIL.vendeur : ACCUEIL[o.role],
     "",
     "Au Luxembourg, la loi contre le blanchiment d'argent oblige tous les agents immobiliers à vérifier l'identité de leurs clients et, selon l'opération, l'origine des fonds. C'est une obligation légale qui s'applique à tous, elle ne traduit aucune méfiance à votre égard.",
@@ -87,12 +104,18 @@ export function corpsMail(o: { typeAffaire: AffaireComplete["affaire"]["type_aff
     "Vos informations restent strictement confidentielles. Elles ne servent qu'à votre dossier et ne sont transmises qu'aux personnes et autorités prévues par la loi. Nous les conservons cinq ans après la fin de l'opération, comme la loi l'impose, puis elles sont supprimées.",
     "",
     "Si une question n'est pas claire ou si vous préférez en parler de vive voix, n'hésitez pas à m'appeler.",
-    "",
-    "Bien cordialement,",
-    "",
-    "Julien Brebion, MAPA Property",
   ];
   return lignes.join("\n");
+}
+
+/** E-mail complet (texte et HTML) par le modele unique des e-mails clients. */
+export function mailDocuments(o: Parameters<typeof contenuMail>[0]): { text: string; html: string } {
+  return emailClient({ lang: "fr", corps: contenuMail(o) });
+}
+
+/** Texte complet de l'e-mail (apercu dans l'admin et envoi). */
+export function corpsMail(o: Parameters<typeof contenuMail>[0]): string {
+  return mailDocuments(o).text;
 }
 
 export type EnvoiDocuments = {
@@ -117,7 +140,7 @@ export async function envoyerDocumentsAJulien(svc: SupabaseClient, e: EnvoiDocum
   const args: SendMailArgs = {
     to: DESTINATAIRE_DOCUMENTS,
     subject: sujetMail(e.affaire.affaire.type_affaire, partie.role, e.affaire.bien?.commune ?? null),
-    text: corpsMail({ typeAffaire: e.affaire.affaire.type_affaire, role: partie.role, dateSignature: e.affaire.affaire.date_compromis_prevue, fichiers: noms }),
+    ...mailDocuments({ typeAffaire: e.affaire.affaire.type_affaire, role: partie.role, ...signaturePourMail(e.affaire), fichiers: noms }),
     kind: "documents_client",
     locale: "fr",
     attachments: e.fichiers.map((f) => ({ filename: f.nom, content: Buffer.from(f.contenu), contentType: f.type })),

@@ -2,7 +2,7 @@
 // de la ligne, puis SaleForm en mode edition (PATCH /api/admin/ventes-realisees/[id]).
 
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { Retour } from "@/app/admin/_k/Retour";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { adminLuPlaces } from "@/lib/admin/property-location";
 import { SaleForm } from "../../SaleForm";
@@ -37,12 +37,10 @@ export default async function EditSalePage({
   if (error) {
     return (
       <div className="space-y-4">
+        <Retour parent="/admin/ventes-realisees" />
         <p className="rounded border border-red-300 bg-red-50 p-4 text-sm text-red-700">
           {t("loadErrorOne")}
         </p>
-        <Link href="/admin/ventes-realisees" className="text-sm underline">
-          ← {t("backToList")}
-        </Link>
       </div>
     );
   }
@@ -59,21 +57,14 @@ export default async function EditSalePage({
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-2xl font-bold uppercase tracking-[0.05em]">
-            {t("editTitle")}
-          </h1>
-          <p className="mt-1 text-xs text-[#3D4F63]/70">
-            {s(row.commune)} · {s(row.adresse)}
-          </p>
-        </div>
-        <Link
-          href="/admin/ventes-realisees"
-          className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63] underline"
-        >
-          ← {t("back")}
-        </Link>
+      <header>
+        <Retour parent="/admin/ventes-realisees" />
+        <h1 className="mt-3 font-display text-2xl font-bold uppercase tracking-[0.05em]">
+          {t("editTitle")}
+        </h1>
+        <p className="mt-1 text-xs text-[#3D4F63]/70">
+          {s(row.commune)} · {s(row.adresse)}
+        </p>
       </header>
 
       <section className="rounded-lg border border-[#3D4F63]/20 bg-white p-6">

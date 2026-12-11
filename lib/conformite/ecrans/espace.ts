@@ -391,10 +391,12 @@ export const LIENS_OFFICIELS = [
   { cle: "carte_ue", url: "https://sanctionsmap.eu/#/main" },
   { cle: "liste_ue", url: "https://webgate.ec.europa.eu/fsd/fsf#!/files" },
   { cle: "liste_onu", url: "https://scsanctions.un.org/search" },
-  { cle: "mfin", url: "https://mfin.gouvernement.lu/en/dossiers/2018/sanctions-financiaires-internationales.html" },
-  { cle: "gafi_haut_risque", url: "https://www.fatf-gafi.org/en/publications/High-risk-and-other-monitored-jurisdictions/call-for-action-october-2026.html" },
+  // Documents exacts (11/12/2026) : page de l'AED sur les sanctions financieres
+  // internationales (l'ancienne adresse du ministere des Finances menait a une 404).
+  { cle: "mfin", url: "https://pfi.public.lu/fr/blanchiment/sanctions-financieres-internationale.html" },
+  { cle: "gafi_haut_risque", url: "https://www.fatf-gafi.org/en/countries/black-and-grey-lists.html" },
   { cle: "gafi_surveillance", url: "https://www.fatf-gafi.org/en/publications/High-risk-and-other-monitored-jurisdictions/increased-monitoring-october-2026.html" },
-  { cle: "ce_pays_tiers", url: "https://finance.ec.europa.eu/financial-crime/anti-money-laundering-and-countering-financing-terrorism-international-level_fr" },
+  { cle: "ce_pays_tiers", url: "https://finance.ec.europa.eu/financial-crime/anti-money-laundering-and-countering-financing-terrorism-international-level_en" },
   { cle: "lbr", url: "https://www.lbr.lu" },
 ] as const;
 

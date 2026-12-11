@@ -84,6 +84,14 @@ const fiche: FicheAffaire = {
   ],
   sql50: true,
   cle: true,
+  bien: {
+    sql55: true,
+    type: "vente",
+    valeurs: { rue: "12 rue de l'Exemple", code_postal: "L-8211", ville: "Mamer", pays: "LU", compromisEtat: "prevu", dateCompromis: "2026-12-16", actePrecision: "au_plus_tard", dateActe: "2027-01-29", prix: "1490000", notaire: "", inconnus: [] },
+    adresseReprise: null,
+    manquants: ["notaire"],
+    listes: { pays: [{ code: "LU", nom: "Luxembourg" }], codesPostaux: [[8211, 8211, "Mamer"]], villesLu: ["Mamer"] },
+  },
 };
 
 const ficheOk: FicheAffaire = {

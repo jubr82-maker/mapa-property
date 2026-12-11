@@ -1,6 +1,4 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
@@ -19,7 +17,8 @@ import {
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
-import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
+import { TexteSaisi } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export const dynamic = "force-dynamic";
 
@@ -108,15 +107,7 @@ export default async function AdminArcovaDetailPage({
 
   return (
     <div className="space-y-8">
-      <div>
-        <Link
-          href="/admin/arcova"
-          className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70 hover:text-[#e0af6e]"
-        >
-          <ArrowLeft className="size-3" />
-          <TexteEntier texte={t("back")} />
-        </Link>
-      </div>
+      <Retour parent="/admin/arcova" />
 
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>

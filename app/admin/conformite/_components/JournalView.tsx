@@ -6,6 +6,7 @@ import { codes, OBJETS_JOURNAL } from "@/lib/conformite/listes";
 import { dateHeureCourte } from "./format";
 import { BandeauSql, LiensEspace } from "./ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export type LigneJournalEcran = { id: string; le: string; qui: string; objet: string; action: string; reference: string | null };
 
@@ -19,6 +20,7 @@ export function JournalView({ lignes, objet, sqlManquant }: { lignes: LigneJourn
   return (
     <div className="k-page">
       <header className="k-stack">
+        <Retour parent="/admin/conformite" />
         <p className="k-lbl">
           <Link className="k-a-plain" href="/admin/conformite">
             <TexteEntier texte={t("espace.titre")} />

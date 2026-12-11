@@ -43,7 +43,8 @@ export function BoutonListes({ vif = false }: { vif?: boolean }) {
     if (!r.ok) return t("listes_action.echec", { liste, raison: t(`listes_action.raisons.${r.raison}`, { detail: r.detail ?? "" }) });
     const n = nombre(r.entrees, locale);
     const base = r.versionJour ? t("listes_action.ok", { liste, n, date: dateCourte(r.versionJour, locale) }) : t("listes_action.ok_sans_version", { liste, n });
-    return r.nouvelle ? base : `${base} (${t("listes_action.deja_a_jour")})`;
+    if (r.nouvelle) return base;
+    return r.detailsCompletes ? `${base} (${t("listes_action.deja_a_jour")}, ${t("listes_action.details_completes")})` : `${base} (${t("listes_action.deja_a_jour")})`;
   };
 
   return (

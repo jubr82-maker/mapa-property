@@ -104,6 +104,10 @@ export function typeLocationPour(loyer: number): TypeAffaire {
 export type Signature = "compromis" | "bail" | "acte";
 
 export const DELAI_REFILTRAGE_JOURS = 30;
+/** Roles qui ne paient pas : partie E (origine des fonds) « Sans objet » d'office. */
+export const ROLES_SANS_ORIGINE_FONDS: readonly Role[] = ["vendeur", "bailleur", "mandataire"];
+/** Pieces de la partie E (origine des fonds). */
+export const PIECES_ORIGINE_FONDS: readonly TypePiece[] = ["questionnaire_client", "preuve_fonds_propres", "accord_pret", "origine_apport", "identite_payeur_tiers", "justificatifs_revenus"];
 export const SOURCES_SANCTIONS: SourceFiltrage[] = ["sanctions_ue", "sanctions_onu"];
 
 export type PieceEtat = { type_piece: TypePiece; statut: StatutPiece; bloquante: boolean };
@@ -270,6 +274,8 @@ export function raisonsBlocageDetail(input: {
     if (d.niveau_risque === "eleve" && !d.vr_accord_gerant) raisons.push({ cle: "accord_gerant_risque", ...qui });
     if (d.piece_expiration && d.piece_expiration.slice(0, 10) < dateSignature.toISOString().slice(0, 10)) raisons.push({ cle: "piece_identite_expiree", ...qui });
     for (const pc of p.pieces) {
+      // Documents exacts : les pieces de l'origine des fonds ne bloquent jamais qui ne paie pas (partie E « Sans objet »).
+      if (ROLES_SANS_ORIGINE_FONDS.includes(p.role) && PIECES_ORIGINE_FONDS.includes(pc.type_piece)) continue;
       if (pc.statut === "manque" && pc.bloquante) raisons.push({ cle: "piece_manquante", ...qui, piece: pc.type_piece });
     }
     const d2 = derniers(p.filtrages);

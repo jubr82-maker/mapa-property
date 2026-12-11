@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { ADMIN_LOCALE, lastModifiedAt } from "@/lib/datetime";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { Retour } from "@/app/admin/_k/Retour";
 import { supabaseService } from "@/lib/supabase-service";
 import { openLead } from "@/lib/security/lead-crypto";
 import { requireAdminPage } from "@/lib/admin/require-admin";
@@ -130,15 +129,7 @@ export default async function AdminWaitlistDetailPage({
 
   return (
     <div className="space-y-8">
-      <div>
-        <Link
-          href="/admin/liste-attente"
-          className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70 hover:text-[#e0af6e]"
-        >
-          <ArrowLeft className="size-3" />
-          {t("back")}
-        </Link>
-      </div>
+      <Retour parent="/admin/liste-attente" />
 
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>

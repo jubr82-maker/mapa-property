@@ -6,19 +6,22 @@ import { useLocale, useTranslations } from "next-intl";
 import { RaisonsBlocage } from "@/app/admin/_k/raisons";
 import { nomAdmin } from "@/lib/admin/nom-admin";
 import { PARTIES_DOSSIER, SIGNAUX, type ResultatFiltrage, type SourceFiltrage, type StatutPiece, type TypePiece } from "@/lib/conformite/listes";
-import { bandeauDossier, dateCourte, dateHeure, jourHeure, TOTAL_PARTIES, type DossierVue, type FiltrageVue, type Lettre } from "@/lib/conformite/ecrans/dossier";
+import { bandeauDossier, champCompteDuRole, dateCourte, dateHeure, etatLigneLux, jourHeure, TOTAL_PARTIES, versionListe, type DossierVue, type FiltrageVue, type Lettre } from "@/lib/conformite/ecrans/dossier";
 import {
-  BeneficiaireForm, ChoixPuces, DecisionForm, EtatPartiePuces, FiltrageManuelForm, LancerFiltrage, OuiNonPuces, PieceIdentiteForm, PieceStatutDepot,
-  PieceVueOriginalForm, PpeForm, RevueFiltrage, RisqueForm, VigilanceForm,
+  BeneficiaireForm, ChoixPuces, CompteForm, DecisionForm, EtatPartiePuces, FiltrageManuelForm, LancerFiltrage, OuiNonPuces, PieceIdentiteForm, PieceStatutDepot,
+  PieceVueOriginalForm, PpeForm, RisqueForm, VigilanceForm,
 } from "./DossierFormulaires";
 import { formatPrice } from "@/lib/format/numbers";
 import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
+// Documents exacts (dec. 2026) : les lignes UE et ONU ne menent plus a la
+// carte generique ni au moteur ONU (la correspondance s'affiche dans la fiche
+// du contact, a cote de celle du client) ; ces sites restent dans les liens
+// officiels de l'espace conformite. Sanctions du Luxembourg : page de l'AED.
 const LIENS = {
-  sanctions_ue: "https://sanctionsmap.eu/#/main",
-  sanctions_onu: "https://scsanctions.un.org/search",
-  lux: "https://mfin.gouvernement.lu/en/dossiers/2018/sanctions-financiaires-internationales.html",
-  pays_haut_risque: "https://www.fatf-gafi.org/en/publications/High-risk-and-other-monitored-jurisdictions/call-for-action-october-2026.html",
+  aed_sanctions: "https://pfi.public.lu/fr/blanchiment/sanctions-financieres-internationale.html",
+  pays_haut_risque: "https://www.fatf-gafi.org/en/countries/black-and-grey-lists.html",
   rbe: "https://www.lbr.lu",
 } as const;
 
@@ -34,7 +37,7 @@ function Ligne({ libelle, children, etat }: { libelle: React.ReactNode; children
   );
 }
 
-function Section({ lettre, d, children, sousTitre }: { lettre: Lettre; d: DossierVue; children: React.ReactNode; sousTitre?: React.ReactNode }) {
+function Section({ lettre, d, children, sousTitre, fige }: { lettre: Lettre; d: DossierVue; children: React.ReactNode; sousTitre?: React.ReactNode; fige?: React.ReactNode }) {
   const t = useTranslations("admin_dossier");
   return (
     <section className="k-section" aria-labelledby={`kyc-${lettre}`}>
@@ -42,7 +45,7 @@ function Section({ lettre, d, children, sousTitre }: { lettre: Lettre; d: Dossie
         <h2 className="k-h2" id={`kyc-${lettre}`}>
           {t(`sections.${lettre}`)}
         </h2>
-        <EtatPartiePuces dossierId={d.dossier.id} lettre={lettre} etat={d.dossier.etats[lettre]} />
+        {fige ?? <EtatPartiePuces dossierId={d.dossier.id} lettre={lettre} etat={d.dossier.etats[lettre]} />}
       </div>
       {sousTitre ? <p className="k-sub">{sousTitre}</p> : null}
       {children}
@@ -96,29 +99,27 @@ export function DossierView(d: DossierVue) {
   const sanctions = (s: "sanctions_ue" | "sanctions_onu") => {
     const fs = filtragesDe(s);
     return (
-      <Ligne
-        key={s}
-        libelle={
-          <a className="k-a" href={LIENS[s]} target="_blank" rel="noopener noreferrer">
-            {tl(`sources_filtrage.${s}`)}
-          </a>
-        }
-        etat={resultat(pire(fs))}
-      >
+      <Ligne key={s} libelle={tl(`sources_filtrage.${s}`)} etat={resultat(pire(fs))}>
         {fs.length === 0 ? <span>{t("d.pas_fait")}</span> : null}
         {fs.map((f) => (
           <span key={f.id} className="k-kyc-lines">
             <span>
-              <span className="k-kyc-ref">{f.contact_reference}</span> · {t("d.auto", { date: dateHeure(f.fait_le), version: f.version_liste ?? "" })}
+              <span className="k-kyc-ref">{f.contact_reference}</span> · {t("d.auto", { date: dateHeure(f.fait_le), version: versionListe(f.version_liste) })}
               {f.resultat !== "aucune_correspondance" ? <> · {resultat(f.resultat)}</> : null}
               {f.revue && f.revue_le ? <> · {t("d.revu_le", { revue: tl(`revues_filtrage.${f.revue}`), date: dateHeure(f.revue_le) })}</> : null}
             </span>
-            {f.resultat === "a_examiner" && !f.revue ? <RevueFiltrage filtrageId={f.id} /> : null}
+            {/* La correspondance s'affiche dans la fiche du contact, a cote de celle du client (« Ce n'est pas lui » avec son motif, ou « C'est lui »). */}
+            {f.resultat !== "aucune_correspondance" && !f.revue && f.contact_reference ? (
+              <a className="k-a" href={`/admin/contacts/${f.contact_reference}#controles`}>
+                {t("d.voir_correspondance")}
+              </a>
+            ) : null}
           </span>
         ))}
       </Ligne>
     );
   };
+  const lux = etatLigneLux(pire(filtragesDe("sanctions_ue")), pire(filtragesDe("sanctions_onu")));
   const manuel = (s: "pays_haut_risque" | "presse_defavorable" | "rbe", libelle: React.ReactNode, aide: string) => {
     const f = filtragesDe(s)[0];
     return (
@@ -135,10 +136,26 @@ export function DossierView(d: DossierVue) {
   const vigilance = dos.niveau_risque === "eleve" || dos.signaux.signal_ppe === true || dos.ppe_reponse.startsWith("oui_");
   const bandeau = bandeauDossier(d.raisons, dos.etats);
   const roles = ["vendeur", "acquereur", "bailleur", "locataire", ...(d.partie.role === "mandataire" ? ["mandataire"] : [])];
+  // Documents exacts : questions propres au role (compte au nom du client, partie E).
+  const of = d.origineFonds;
+  const compte = champCompteDuRole(d.partie.role, of);
+  const ligneCompte = (champ: "compte_recoit_au_nom" | "e_compte_payeur_au_nom", valeur: boolean | null) => (
+    <Ligne
+      libelle={t(champ === "compte_recoit_au_nom" ? "compte.recoit" : of.applicable && of.paie === "loyer" ? "compte.paie_loyer" : "compte.paie_prix")}
+      etat={<span className={valeur === true ? "k-ok" : valeur === false ? "k-warn" : "k-na"}>{ouiNon(valeur)}</span>}
+    >
+      <span>{t("compte.question")}</span>
+      {valeur === false && (dos.compte_titulaire || dos.compte_raison) ? (
+        <span>{t("compte.resume", { titulaire: dos.compte_titulaire ?? "", raison: dos.compte_raison ?? "" })}</span>
+      ) : null}
+      <CompteForm dossierId={id} champ={champ} valeur={valeur} titulaire={dos.compte_titulaire} raison={dos.compte_raison} />
+    </Ligne>
+  );
 
   return (
     <div className="k-page">
       <header className="k-stack">
+        <Retour parent="/admin/conformite/dossiers" />
         <p className="k-lbl">
           <a className="k-a-plain" href={`/admin/contacts/${d.contact.reference}`}>
             {d.contact.nom ? `${d.contact.nom} · ${d.contact.reference}` : d.contact.reference}
@@ -217,6 +234,7 @@ export function DossierView(d: DossierVue) {
                   : t("a.aucun_bien")}
               </span>
             </Ligne>
+            {compte === "compte_recoit_au_nom" ? ligneCompte(compte, dos.compte_recoit_au_nom) : null}
             <Ligne libelle={t("a.ouvert")}>
               <span>
                 {dateCourte(dos.cree_le.slice(0, 10))} · {nomAdmin(d.charge_par) || t("non_renseigne")}
@@ -330,14 +348,19 @@ export function DossierView(d: DossierVue) {
             {sanctions("sanctions_ue")}
             {sanctions("sanctions_onu")}
             <Ligne
-              libelle={
-                <a className="k-a" href={LIENS.lux} target="_blank" rel="noopener noreferrer">
-                  {t("d.lux")}
-                </a>
+              libelle={t("d.lux")}
+              etat={
+                lux === "couvert" ? <span className="k-ok">{t("d.couvert")}</span>
+                  : lux === "a_examiner" ? <span className="k-warn">{t("d.a_examiner")}</span>
+                  : lux === "confirme" ? <span className="k-todo">{t("d.confirme")}</span>
+                  : <span className="k-todo">{tl("etats_partie.a_faire")}</span>
               }
-              etat={<span className="k-na">{t("d.manuel")}</span>}
             >
               <span>{t("d.lux_detail")}</span>
+              {lux !== "couvert" ? <span>{t(`d.lux_suit.${lux}`)}</span> : null}
+              <a className="k-a" href={LIENS.aed_sanctions} target="_blank" rel="noopener noreferrer">
+                {t("d.lux_aed")}
+              </a>
             </Ligne>
             <Ligne libelle={t("d.ppe")} etat={dos.ppe_controle_fait || ppe ? resultat(ppe?.resultat ?? null) : <span className="k-todo">{tl("etats_partie.a_faire")}</span>}>
               <span>
@@ -381,32 +404,45 @@ export function DossierView(d: DossierVue) {
             ) : null}
           </Section>
 
-          <Section lettre="E" d={d}>
-            <Ligne libelle={t("e.questionnaire")} etat={puce(d.pieces.questionnaire_client?.statut)}>
-              {piece("questionnaire_client")}
-            </Ligne>
-            <Ligne libelle={t("e.epargne")} etat={puce(d.pieces.preuve_fonds_propres?.statut)}>
-              {piece("preuve_fonds_propres")}
-            </Ligne>
-            <Ligne
-              libelle={t("e.pret")}
-              etat={d.partie.avec_pret === false || pret?.statut === "sans_objet" ? sansObjet : pret?.statut === "recue" ? <span className="k-ok">{tl("statuts_piece.recue")}</span> : <span className="k-todo">{t("e.a_fournir")}</span>}
-            >
-              {d.partie.avec_pret === false ? <span>{t("e.sans_pret")}</span> : piece("accord_pret")}
-            </Ligne>
-            <Ligne libelle={t("e.compte")} etat={<span className={dos.e_compte_payeur_au_nom === true ? "k-ok" : dos.e_compte_payeur_au_nom === false ? "k-todo" : "k-na"}>{ouiNon(dos.e_compte_payeur_au_nom)}</span>}>
-              <span>{t("e.compte_detail")}</span>
-              <OuiNonPuces dossierId={id} champ="e_compte_payeur_au_nom" valeur={dos.e_compte_payeur_au_nom} />
-            </Ligne>
-            <Ligne libelle={t("e.tiers")} etat={<span className={dos.signaux.signal_paiement_tiers === false ? "k-ok" : dos.signaux.signal_paiement_tiers === true ? "k-todo" : "k-na"}>{ouiNon(dos.signaux.signal_paiement_tiers)}</span>}>
-              <span><TexteEntier texte={t("e.tiers_detail")} /></span>
-              <OuiNonPuces dossierId={id} champ="signal_paiement_tiers" valeur={dos.signaux.signal_paiement_tiers} />
-            </Ligne>
-            <Ligne libelle={t("e.coherence")} etat={<span className={dos.e_coherence === true ? "k-ok" : dos.e_coherence === false ? "k-todo" : "k-na"}>{ouiNon(dos.e_coherence)}</span>}>
-              <span>{t("e.coherence_detail")}</span>
-              <OuiNonPuces dossierId={id} champ="e_coherence" valeur={dos.e_coherence} />
-            </Ligne>
-          </Section>
+          {!of.applicable ? (
+            <Section lettre="E" d={d} fige={<span className="k-na">{tl("etats_partie.sans_objet")}</span>}>
+              <Ligne libelle={t(`e.sans_objet.${of.raison}`)} etat={sansObjet}>
+                <span>{t("e.sans_objet_detail")}</span>
+              </Ligne>
+            </Section>
+          ) : (
+            <Section lettre="E" d={d}>
+              <Ligne libelle={t("e.questionnaire")} etat={puce(d.pieces.questionnaire_client?.statut)}>
+                {piece("questionnaire_client")}
+              </Ligne>
+              {of.paie === "prix" ? (
+                <>
+                  <Ligne libelle={t("e.epargne")} etat={puce(d.pieces.preuve_fonds_propres?.statut)}>
+                    {piece("preuve_fonds_propres")}
+                  </Ligne>
+                  <Ligne
+                    libelle={t("e.pret")}
+                    etat={d.partie.avec_pret === false || pret?.statut === "sans_objet" ? sansObjet : pret?.statut === "recue" ? <span className="k-ok">{tl("statuts_piece.recue")}</span> : <span className="k-todo">{t("e.a_fournir")}</span>}
+                  >
+                    {d.partie.avec_pret === false ? <span>{t("e.sans_pret")}</span> : piece("accord_pret")}
+                  </Ligne>
+                </>
+              ) : (
+                <Ligne libelle={tl("types_piece.justificatifs_revenus")} etat={puce(d.pieces.justificatifs_revenus?.statut)}>
+                  {piece("justificatifs_revenus")}
+                </Ligne>
+              )}
+              {ligneCompte("e_compte_payeur_au_nom", dos.e_compte_payeur_au_nom)}
+              <Ligne libelle={t("e.tiers")} etat={<span className={dos.signaux.signal_paiement_tiers === false ? "k-ok" : dos.signaux.signal_paiement_tiers === true ? "k-todo" : "k-na"}>{ouiNon(dos.signaux.signal_paiement_tiers)}</span>}>
+                <span><TexteEntier texte={t("e.tiers_detail")} /></span>
+                <OuiNonPuces dossierId={id} champ="signal_paiement_tiers" valeur={dos.signaux.signal_paiement_tiers} />
+              </Ligne>
+              <Ligne libelle={t("e.coherence")} etat={<span className={dos.e_coherence === true ? "k-ok" : dos.e_coherence === false ? "k-todo" : "k-na"}>{ouiNon(dos.e_coherence)}</span>}>
+                <span>{t("e.coherence_detail")}</span>
+                <OuiNonPuces dossierId={id} champ="e_coherence" valeur={dos.e_coherence} />
+              </Ligne>
+            </Section>
+          )}
 
           <Section lettre="F" d={d} sousTitre={t("f.sous_titre")}>
             {SIGNAUX.map((s) => (
@@ -532,6 +568,7 @@ export function DossierRefusView({ raison }: { raison: "journal" | "introuvable"
   return (
     <div className="k-page">
       <header className="k-stack">
+        <Retour parent="/admin/conformite/dossiers" />
         <p className="k-lbl">{t("liste.lbl")}</p>
         <h1 className="k-h1">{t(raison === "introuvable" ? "introuvable_titre" : "refus_titre")}</h1>
         <div className={raison === "introuvable" ? "k-band k-band-gris" : "k-band k-band-orange"} role="alert">

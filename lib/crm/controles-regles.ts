@@ -134,8 +134,38 @@ export function ligneSanctions(code: "sanctions_ue" | "sanctions_onu", s: EtatSa
   return { code, etat: "ok", raison: c.length ? "faux_positifs" : "aucune", version: s.version, auto };
 }
 
-/** Sanctions du Luxembourg : couvertes par les listes UE et ONU (loi du 19 decembre 2020). */
-export const ligneSanctionsLu = (): LigneControle => ({ code: "sanctions_lu", etat: "ok", raison: "couvert_ue_onu" });
+/**
+ * Resultat d'un filtrage du dossier de conformite (kyc_filtrages) a partir
+ * du MEME calcul que la fiche contact : aucune correspondance retenue (faux
+ * positifs automatiques ou « Ce n'est pas lui » compris), a examiner (dont
+ * « ajoute la date de naissance »), ou confirmee (« C'est lui »). Liste
+ * absente : null (rien a enregistrer).
+ */
+export function resultatFiltrageSanctions(
+  code: "sanctions_ue" | "sanctions_onu",
+  s: EtatSanctions,
+): { resultat: "aucune_correspondance" | "a_examiner" | "confirmee"; meilleur_score: number } | null {
+  if (!s.disponible) return null;
+  const l = ligneSanctions(code, s);
+  const resultat = l.etat === "ok" ? "aucune_correspondance" : l.etat === "bloquant" ? "confirmee" : "a_examiner";
+  const meilleur = s.correspondances.reduce((m, c) => Math.max(m, c.score), 0);
+  return { resultat, meilleur_score: Math.round(Math.min(1, Math.max(0, meilleur)) * 1000) / 1000 };
+}
+
+/**
+ * Sanctions du Luxembourg : pas de liste nationale distincte, la loi du
+ * 19 decembre 2020 applique les listes de l'Union europeenne et des Nations
+ * unies. La ligne est « Couvert » et suit l'etat des deux lignes UE et ONU
+ * (la plus grave des deux) : une correspondance a examiner ou confirmee
+ * l'est aussi ici. Aucune action propre.
+ */
+export function ligneSanctionsLu(ue?: Pick<LigneControle, "etat" | "raison"> | null, onu?: Pick<LigneControle, "etat" | "raison"> | null): LigneControle {
+  const deux = [ue, onu].filter((x): x is Pick<LigneControle, "etat" | "raison"> => !!x);
+  if (deux.some((l) => l.etat === "bloquant")) return { code: "sanctions_lu", etat: "bloquant", raison: "confirmee" };
+  if (deux.some((l) => l.etat === "a_faire" && l.raison === "liste_absente")) return { code: "sanctions_lu", etat: "a_faire", raison: "liste_absente" };
+  if (deux.some((l) => l.etat === "a_faire")) return { code: "sanctions_lu", etat: "a_faire", raison: "a_examiner" };
+  return { code: "sanctions_lu", etat: "ok", raison: "couvert_ue_onu" };
+}
 
 export type Vigilance = { fait: boolean };
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ContactForm, type ContactFormProps } from "./ContactForm";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export type FormViewProps = ContactFormProps & { sql50: boolean; cle: boolean };
 
@@ -10,6 +11,7 @@ export function FormView({ sql50, cle, ...form }: FormViewProps) {
   const t = useTranslations("admin_contacts");
   return (
     <div className="k-page">
+      <Retour parent={form.reference ? `/admin/contacts/${form.reference}` : "/admin/contacts"} />
       <p className="k-lbl">
         <Link href="/admin/contacts" className="k-a-plain">{t("titre")}</Link>
         {form.reference ? (

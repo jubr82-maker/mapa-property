@@ -103,7 +103,8 @@ await test("corps : vouvoiement, loi, liste numerotee, PDF ou Word, date de reto
   assert.ok(c.includes("deux jours avant la signature du compromis"));
   assert.ok(c.includes("confidentielles") && c.includes("cinq ans"));
   assert.ok(c.includes("m'appeler"));
-  assert.ok(c.trim().endsWith("Julien Brebion, MAPA Property"));
+  // Etape 11 : signature par le modele unique des e-mails clients.
+  assert.ok(c.startsWith("Bonjour,\n") && c.includes("Bien cordialement,\n\nJulien Brebion\nReal Estate Director & Exclusive Sourcing Specialist"));
   assert.ok(!/[–—]/.test(c));
   const l = corpsMail({ typeAffaire: "location_10000_plus", role: "locataire", dateSignature: null, fichiers });
   assert.ok(l.includes("deux jours avant la signature du bail") && l.includes("projet de location"));

@@ -117,7 +117,7 @@ export function raisonEchec(b: BilanListe): RaisonEchec | null {
 export { jourDeVersion };
 
 export type ResultatListeEcran =
-  | { liste: ListeSanctions; ok: true; nouvelle: boolean; entrees: number; versionJour: string | null }
+  | { liste: ListeSanctions; ok: true; nouvelle: boolean; entrees: number; versionJour: string | null; detailsCompletes?: boolean }
   | { liste: ListeSanctions; ok: false; raison: RaisonEchec; detail: string | null };
 
 /** Bilan d'une liste pour l'ecran : nombre, version, ou raison de l'echec. */
@@ -129,5 +129,9 @@ export function resultatEcran(b: BilanListe): ResultatListeEcran {
     return { liste: b.liste, ok: false, raison, detail: code };
   }
   const r = b as BilanMiseAJour;
-  return { liste: r.liste, ok: true, nouvelle: r.etat === "mise_a_jour", entrees: Number(r.entrees ?? 0), versionJour: jourDeVersion(r.version) };
+  return {
+    liste: r.liste, ok: true, nouvelle: r.etat === "mise_a_jour", entrees: Number(r.entrees ?? 0), versionJour: jourDeVersion(r.version),
+    // Documents exacts : meme fichier, details publics completes sur la version active.
+    ...(r.detailsCompletes ? { detailsCompletes: true } : {}),
+  };
 }

@@ -4,6 +4,7 @@
 // Pre-remplissage depuis le CRM : identite, coordonnees, role, bien, prix,
 // notaire. Les versions anglaise et allemande ne sont produites pour un envoi
 // que si leur traduction est validee dans conformite_reglages.
+import { luxembourgIsoDate } from "@/lib/datetime";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AffaireComplete, ContactOuvert } from "@/lib/conformite/donnees";
 import { rendreDocx } from "@/lib/conformite/documents/docx";
@@ -12,6 +13,7 @@ import { listePieces, type SituationPieces } from "@/lib/conformite/documents/pi
 import { noticeDonnees } from "@/lib/conformite/documents/notice";
 import { questionnairePersonne, questionnaireSociete, type Prerempli, type RolePrincipal } from "@/lib/conformite/documents/questionnaires";
 import { DE } from "@/lib/conformite/documents/textes-de";
+import { adresseCompleteBien, champsManquants, DETAILS_VIDES, ligneActe, ligneCompromis, type ChampUtile } from "@/lib/crm/affaire-details";
 import { EN } from "@/lib/conformite/documents/textes-en";
 import { FR, type Textes } from "@/lib/conformite/documents/textes-fr";
 
@@ -69,7 +71,11 @@ export function prerempliDepuis(a: AffaireComplete, partieId: string, langue: La
   const p = a.parties.find((x) => x.id === partieId);
   if (!p) return null;
   const c = p.contact;
-  const commune = a.bien?.commune ?? null;
+  const t = TEXTES[langue];
+  const d = a.details ?? DETAILS_VIDES;
+  const inconnu = (k: ChampUtile) => d.inconnus.includes(k);
+  // Documents exacts : adresse complete du bien, jamais la commune seule.
+  const adresse = adresseCompleteBien(d.adresse, langue) ?? (inconnu("adresse") ? t.operation.aPreciser : null);
   return {
     langue,
     referenceAffaire: a.affaire.reference,
@@ -85,17 +91,19 @@ export function prerempliDepuis(a: AffaireComplete, partieId: string, langue: La
       email: c.email,
     },
     bien: {
-      adresse: commune,
-      prix: montant(a.affaire.prix),
-      date: dateCourte(a.affaire.date_compromis_prevue),
-      notaire: a.affaire.notaire,
+      adresse,
+      prix: montant(a.affaire.prix) ?? (inconnu("prix") ? t.operation.aPreciser : null),
+      compromis: ligneCompromis(t.operation, d.compromisEtat, a.affaire.date_compromis_prevue, inconnu("date_compromis"), luxembourgIsoDate(new Date())),
+      acte: ligneActe(t.operation, d.actePrecision, d.acteDate, inconnu("date_acte")),
+      notaire: a.affaire.notaire ?? (inconnu("notaire") ? t.operation.aPreciser : null),
+      typeAffaire: a.affaire.type_affaire,
     },
   };
 }
 
 export type FichierGenere = { nom: string; type: "application/pdf" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"; contenu: Uint8Array };
 
-export type ResultatDocuments = { ok: true; langue: LangueDoc; fichiers: FichierGenere[] } | { ok: false; erreur: "partie_introuvable" | "traduction_non_validee" };
+export type ResultatDocuments = { ok: true; langue: LangueDoc; fichiers: FichierGenere[] } | { ok: false; erreur: "partie_introuvable" | "traduction_non_validee" | "champs_manquants" };
 
 /**
  * Documents a remettre a une partie. `reglages` vient de conformite_reglages :
@@ -110,6 +118,10 @@ export async function genererDocumentsClient(
   if (!p) return { ok: false, erreur: "partie_introuvable" };
   const langue: LangueDoc = opts.langue ?? p.contact.langue ?? "fr";
   if (!langueAutorisee(langue, opts.reglages)) return { ok: false, erreur: "traduction_non_validee" };
+  // Documents exacts : rien ne manque avant de creer un document (adresse,
+  // compromis, acte, prix, notaire si l'acte est proche), sauf champ coche
+  // « inconnu pour l'instant ». SQL 55 absent : pas de controle possible.
+  if (a.details?.sql55 && champsManquants(a.affaire, a.details, opts.maintenant).length) return { ok: false, erreur: "champs_manquants" };
   const t = TEXTES[langue];
   const maintenant = opts.maintenant ?? new Date();
   const pre = prerempliDepuis(a, partieId, langue)!;

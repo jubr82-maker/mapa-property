@@ -3,7 +3,7 @@ import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { ADMIN_LOCALE, formatDateOnly, lastModifiedAt } from "@/lib/datetime";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { Retour } from "@/app/admin/_k/Retour";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
@@ -159,13 +159,8 @@ export default async function AdminMandatDetailPage({
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-4">
-        <Link
-          href={`/admin/mandats?section=${mandat.type_transaction}`}
-          className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70 hover:text-[#e0af6e]"
-        >
-          <ArrowLeft className="size-3" />
-          {t("back")}
-        </Link>
+        {/* Sans historique : la section du mandat (vente, location, recherche). */}
+        <Retour parent={`/admin/mandats?section=${mandat.type_transaction}`} />
         {mandat.lead_id && (
           <Link
             href={`/admin/leads/${mandat.lead_id}`}

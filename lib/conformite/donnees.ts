@@ -16,6 +16,7 @@ import {
   estDans, LANGUES, ROLES, SOURCES_CONTACT, TYPES_AFFAIRE, TYPES_CONTACT,
   type Langue, type Role, type SourceContact, type TypeAffaire, type TypeContact,
 } from "@/lib/conformite/listes";
+import { DETAILS_VIDES, detailsDepuisLigne, type DetailsAffaire } from "@/lib/crm/affaire-details";
 import { raisonsBlocageDetail, texteRaison, type PartieEtat, type RaisonBlocage, type Signature } from "@/lib/conformite/regles";
 
 export type Resultat<T> = { ok: true; valeur: T } | { ok: false; erreur: string };
@@ -191,6 +192,8 @@ export type ContactOuvert = {
 
 export type AffaireComplete = {
   affaire: { id: string; reference: string; type_affaire: TypeAffaire; prix: number | null; date_compromis_prevue: string | null; notaire: string | null; statut: string };
+  /** Documents exacts (SQL 55) : adresse exacte, compromis, acte, champs inconnus. Absent : rien de connu. */
+  details?: DetailsAffaire;
   bien: { id: string; reference: string | null; titre: string | null; commune: string | null } | null;
   parties: {
     id: string;
@@ -234,9 +237,11 @@ export async function chargerAffaire(svc: SupabaseClient, affaireId: string): Pr
       filtrages: ((dossier?.kyc_filtrages as { source: string; fait_le: string; resultat: string }[]) ?? []),
     };
   });
+  const details = await chargerDetailsAffaire(svc, affaireId);
   return {
     ok: true,
     valeur: {
+      details,
       affaire: {
         id: ao.id as string,
         reference: ao.reference as string,
@@ -250,6 +255,20 @@ export async function chargerAffaire(svc: SupabaseClient, affaireId: string): Pr
       parties,
     },
   };
+}
+
+/** Colonnes de crm_affaires lues pour les documents exacts (SQL 55). */
+export const COLONNES_DETAILS = "bien_rue,bien_code_postal,bien_localite,bien_pays,compromis_etat,date_acte_prevue,acte_precision,champs_inconnus";
+
+/** Details d'une affaire (SQL 55) ; SQL absent : details vides, jamais d'erreur. */
+export async function chargerDetailsAffaire(svc: SupabaseClient, affaireId: string): Promise<DetailsAffaire> {
+  const { data, error } = await svc.from("crm_affaires").select(COLONNES_DETAILS).eq("id", affaireId).maybeSingle();
+  if (error || !data) return { ...DETAILS_VIDES, sql55: !error };
+  try {
+    return detailsDepuisLigne(ouvrir("crm_affaires", data as unknown as Record<string, unknown>) as Record<string, unknown>);
+  } catch {
+    return { ...DETAILS_VIDES, sql55: true };
+  }
 }
 
 /** Etat des parties d'une affaire chargee, pour les regles de regles.ts (chantier 2B : exporte). */

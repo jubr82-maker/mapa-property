@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 import { enregistrerControlePpeAction } from "@/app/admin/conformite/actions";
 import {
   changerChoixAction, changerEtatPartieAction, changerOuiNonAction, changerStatutPieceAction, deposerPieceAction, enregistrerBeneficiaireAction,
-  enregistrerDecisionAction, enregistrerFiltrageManuelAction, enregistrerPieceIdentiteAction, enregistrerPieceVueOriginalAction, enregistrerRisqueAction,
+  enregistrerCompteAction, enregistrerDecisionAction, enregistrerFiltrageManuelAction, enregistrerPieceIdentiteAction, enregistrerPieceVueOriginalAction, enregistrerRisqueAction,
   enregistrerVigilanceAction, lancerFiltrageAction, revoirFiltrageAction,
 } from "../actions";
 import {
@@ -25,6 +25,7 @@ const ERREURS_CONNUES = new Set([
   "interdit", "saisie", "introuvable", "journal", "cle_absente", "justification", "niveau_interdit", "niveau_absent", "validation", "conditions", "depot",
   "fichier", "fichier_trop_gros", "ecriture", "sql50", "signal_niveau", "deja_revu", "pas_a_examiner", "listes_absentes", "contrainte", "contact_inconnu",
   "date", "pas_societe", "preuve_pas_pdf", "preuve_trop_grosse", "reponse", "resultat", "dossier", "filtrage",
+  "sql54", "sql55", "role", "compte_incomplet",
 ]);
 
 /** Rechargement de l'ecran apres un enregistrement (rendu statique des captures : sans routeur). */
@@ -117,6 +118,60 @@ export function ChoixPuces({ dossierId, champ, valeur }: { dossierId: string; ch
         ))}
       </span>
       {message && !message.ok ? <MessageRetour message={message} /> : null}
+    </span>
+  );
+}
+
+/**
+ * Documents exacts : compte au nom du client ? Oui (enregistre tout de suite)
+ * ou Non (titulaire du compte et raison, puis Enregistrer).
+ */
+export function CompteForm({ dossierId, champ, valeur, titulaire, raison }: { dossierId: string; champ: "compte_recoit_au_nom" | "e_compte_payeur_au_nom"; valeur: boolean | null; titulaire: string | null; raison: string | null }) {
+  const t = useTranslations("admin_dossier");
+  const { enCours, message, envoyer } = useEnvoi();
+  const [non, setNon] = useState(valeur === false);
+  const [v, setV] = useState({ titulaire: titulaire ?? "", raison: raison ?? "" });
+  return (
+    <span className="k-stack">
+      <span className="k-wrap">
+        <button
+          type="button"
+          className="k-chip"
+          aria-pressed={valeur === true && !non}
+          disabled={enCours}
+          onClick={() => {
+            setNon(false);
+            envoyer(() => enregistrerCompteAction({ dossierId, champ, valeur: true, titulaire: "", raison: "" }));
+          }}
+        >
+          {t("oui")}
+        </button>
+        <button type="button" className="k-chip" aria-pressed={non} disabled={enCours} onClick={() => setNon(true)}>
+          {t("non")}
+        </button>
+      </span>
+      {non ? (
+        <form
+          className="k-stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            envoyer(() => enregistrerCompteAction({ dossierId, champ, valeur: false, ...v }));
+          }}
+        >
+          <label className="k-field">
+            <span className="k-lbl">{t("compte.titulaire")}</span>
+            <input className="k-input" required maxLength={200} value={v.titulaire} onChange={(e) => setV((x) => ({ ...x, titulaire: e.target.value }))} autoComplete="off" />
+          </label>
+          <label className="k-field">
+            <span className="k-lbl">{t("compte.raison")}</span>
+            <input className="k-input" required maxLength={500} value={v.raison} onChange={(e) => setV((x) => ({ ...x, raison: e.target.value }))} autoComplete="off" />
+          </label>
+          <button type="submit" className="k-btn k-btn-sm" style={{ alignSelf: "flex-start" }} disabled={enCours}>
+            {t("enregistrer")}
+          </button>
+        </form>
+      ) : null}
+      <MessageRetour message={message} />
     </span>
   );
 }

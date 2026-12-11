@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -6,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { StandardEndingForm } from "@/components/admin/StandardEndingForm";
 import type { StandardEnding } from "@/lib/blog/standard-ending";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +18,7 @@ export default async function StandardEndingPage() {
   const { data, error } = await supabase.from("blog_standard_ending").select("*").eq("id", 1).maybeSingle();
   return (
     <div className="space-y-6">
-      <Link href="/admin/blog" className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#3D4F63]/80 hover:text-[#3D4F63]">
-        {t("back")}
-      </Link>
+      <Retour parent="/admin/blog" />
       <header>
         <h1 className="font-display text-3xl font-bold text-[#3D4F63]"><TexteEntier texte={t("ending_title")} /></h1>
         <p className="mt-2 max-w-2xl text-sm text-[#3D4F63]/80">{t("ending_intro")}</p>

@@ -6827,7 +6827,7 @@
     "ref_crf_goaml": "FIU: how to report via goAML",
     "ref_crf_declaration": "FIU: guidelines on reporting (January 2026)",
     "ref_crf_blocage": "FIU: guidelines on blocking",
-    "ref_mfin": "Ministry of Finance: financial sanctions",
+    "ref_mfin": "AED: international financial sanctions",
     "refus_titre": "Restricted access",
     "refus_texte": "Internal alerts are restricted to the anti-money laundering officer and their deputy.",
     "refus_journal": "This access attempt has been recorded in the compliance log.",
@@ -6906,7 +6906,9 @@
       "signature_bloquee": "Signing blocked: {n, plural, one {# point} other {# points}}",
       "compromis_prevu": "Preliminary contract planned on {date}",
       "bail_prevu": "Lease planned on {date}",
-      "date_absente": "Signing date to be set"
+      "date_absente": "Signing date to be set",
+      "compromis_signe": "Preliminary contract signed on {date}",
+      "bail_signe": "Lease signed on {date}"
     },
     "commun": {
       "prix": "€{montant}",
@@ -6955,7 +6957,8 @@
       "partie_introuvable": "Party not found in this deal.",
       "traduction_non_validee": "This language is not validated yet: send in French.",
       "destinataire_refuse": "Recipient refused: the email only goes to Julien's address.",
-      "envoi_echoue": "The email was not sent (mail server unavailable). The attempt is recorded in the log."
+      "envoi_echoue": "The email was not sent (mail server unavailable). The attempt is recorded in the log.",
+      "champs_manquants": "Some property information is missing (address, agreement, deed, price or notary): fill it in under “The property”."
     },
     "nouvelle": {
       "fil": "New deal",
@@ -7178,7 +7181,62 @@
     },
     "relance_mail": {
       "sujet": "Your file {affaire}: one document to send us",
-      "corps": "Hello,\n\nTo move your file forward, we still need the following document: {piece}.\n\nCould you send it to us as soon as possible, in reply to this message?\n\nThank you very much.\n\nKind regards,\n\nJulien Brebion, MAPA Property"
+      "corps": "To move your file forward, we still need the following document: {piece}.\n\nCould you send it to us as soon as possible, in reply to this message?\n\nThank you very much."
+    },
+    "bien": {
+      "titre": "The property",
+      "sous_titre": "Exact address, preliminary agreement, deed and notary: copied as is into the client's documents.",
+      "sql55": "Run SQL 55 to save the exact address and the dates of the agreement and the deed.",
+      "reprise": "Address taken from deal {ref} (same property): check it, then save.",
+      "rue": "Number and street",
+      "code_postal": "Postcode",
+      "localite": "Locality",
+      "pays": "Country",
+      "choisir": "Choose",
+      "cp_inconnu": "Postcode unknown in Luxembourg.",
+      "compromis": "Preliminary agreement",
+      "bail": "Lease",
+      "acte": "Notarial deed",
+      "entree": "Move-in",
+      "etat": {
+        "signe": "Signed on",
+        "prevu": "Planned for"
+      },
+      "precision": {
+        "le": "On",
+        "au_plus_tard": "No later than"
+      },
+      "inconnu": "Unknown for now",
+      "champ": {
+        "adresse": "Exact property address",
+        "date_compromis": "Date of the agreement or lease",
+        "date_acte": "Date of the deed or move-in",
+        "prix": "Price or rent",
+        "notaire": "Notary"
+      },
+      "remplir_ou_inconnu": "{champ}: fill in this field or tick “Unknown for now”.",
+      "enregistrer": "Save",
+      "enregistrer_et_creer": "Save and create the document",
+      "enregistrement": "Saving",
+      "enregistre": "Saved.",
+      "manquants_titre": "Some information is missing",
+      "manquants_intro": "These fields are written in the document. Fill them in, or tick “Unknown for now”: the document will then say “to be confirmed”.",
+      "erreurs": {
+        "interdit": "Access denied.",
+        "saisie": "Invalid input.",
+        "introuvable": "Deal not found.",
+        "adresse_rue": "Number and street too long.",
+        "adresse_code_postal": "Postcode unknown in Luxembourg.",
+        "adresse_ville": "Locality unknown for this postcode.",
+        "adresse_pays": "Choose the country from the list.",
+        "date": "Invalid date.",
+        "prix": "Invalid amount: digits only.",
+        "notaire": "Notary name too long.",
+        "sql55": "Run SQL 55 to save these fields.",
+        "cle_absente": "Encryption key missing (FIELD_ENCRYPTION_KEY): nothing can be saved.",
+        "journal": "Log unavailable: nothing was saved.",
+        "echec": "Saving is not possible right now."
+      }
     }
   },
   "admin_conformite": {
@@ -7469,9 +7527,9 @@
       "carte_ue": "European Union sanctions map",
       "liste_ue": "Consolidated list of EU financial sanctions",
       "liste_onu": "United Nations consolidated list",
-      "mfin": "Ministry of Finance: financial sanctions",
-      "gafi_haut_risque": "FATF: high-risk jurisdictions (October 2026)",
-      "gafi_surveillance": "FATF: jurisdictions under increased monitoring (October 2026)",
+      "mfin": "AED: international financial sanctions",
+      "gafi_haut_risque": "FATF: high-risk jurisdictions (30 October 2026)",
+      "gafi_surveillance": "FATF: jurisdictions under increased monitoring (30 October 2026)",
       "ce_pays_tiers": "European Commission: high-risk third countries",
       "lbr": "LBR: RCS and RBE registers"
     },
@@ -7712,6 +7770,7 @@
       "ok": "{liste}: {n} persons and entities, version of {date}",
       "ok_sans_version": "{liste}: {n} persons and entities",
       "deja_a_jour": "unchanged since the last download",
+      "details_completes": "details completed",
       "echec": "{liste}: failed, {raison}",
       "recharger": "Reload the page",
       "raisons": {
@@ -7752,6 +7811,13 @@
     "sql52": {
       "titre": "Database to complete: run SQL 52",
       "texte": "Uploading signed documents and review dates require the file supabase/sql/52_espace_conformite.sql."
+    },
+    "actes": {
+      "alerte": "{affaire}: {quoi, select, entree {move-in} other {notarial deed}} {precision, select, le {on} other {no later than}} {date}, {n, plural, one {client not yet validated} other {clients not yet validated}}: {clients}. Open the deal.",
+      "titre": "Notarial deeds and move-ins",
+      "alerte_espace": "{n, plural, one {# deed within 15 days} other {# deeds within 15 days}} with a client not yet validated, the first on {date}",
+      "prochain": "Next on {date}",
+      "ouvrir": "Open deal {ref}"
     }
   },
   "admin_dossier": {
@@ -7863,7 +7929,15 @@
       "confirmer": "Confirmed",
       "revu_le": "{revue} on {date}",
       "lux": "Luxembourg sanctions",
-      "lux_detail": "National measures: check on the Ministry of Finance website. The European Union and United Nations lists are checked automatically.",
+      "lux_detail": "Covered by the European Union and United Nations lists (law of 19 December 2020)",
+      "couvert": "Covered",
+      "lux_suit": {
+        "a_examiner": "A match is to be reviewed on the European Union or United Nations list.",
+        "confirme": "A match is confirmed on the European Union or United Nations list.",
+        "pas_fait": "European Union and United Nations screening not yet done."
+      },
+      "lux_aed": "AED: international financial sanctions",
+      "voir_correspondance": "See the match in the contact record",
       "manuel": "Manual",
       "ppe": "Politically exposed persons",
       "ppe_reponse": "Client's answer: {reponse}",
@@ -7903,7 +7977,23 @@
       "tiers": "Third-party payer, cash, crypto",
       "tiers_detail": "Payment by a third party, private loan, cash or crypto-assets (same signal as part F)",
       "coherence": "Consistency",
-      "coherence_detail": "Amounts, price and profile consistent"
+      "coherence_detail": "Amounts, price and profile consistent",
+      "sans_objet": {
+        "vendeur": "Not applicable: seller role",
+        "bailleur": "Not applicable: landlord role",
+        "mandataire": "Not applicable: representative role",
+        "loyer_inferieur": "Not applicable: rent below €10,000 per month"
+      },
+      "sans_objet_detail": "Classified automatically. The source of funds only concerns the buyer, the investor and the tenant of a rent of €10,000 or more per month."
+    },
+    "compte": {
+      "recoit": "Account receiving the price",
+      "paie_prix": "Account paying the price",
+      "paie_loyer": "Account paying the rent",
+      "question": "In the client's name?",
+      "titulaire": "Account holder",
+      "raison": "Reason",
+      "resume": "Holder: {titulaire} · reason: {raison}"
     },
     "f": {
       "sous_titre": "A single « Yes » is enough to apply enhanced due diligence.",
@@ -8001,6 +8091,10 @@
       "resultat": "Incorrect result.",
       "dossier": "The file could not be updated.",
       "filtrage": "The screening could not be saved.",
+      "sql54": "SQL 54 must be run first.",
+      "sql55": "SQL 55 must be run first.",
+      "role": "This question does not concern this party's role.",
+      "compte_incomplet": "Enter the account holder and the reason.",
       "inconnu": "Unexpected error. Try again in a moment."
     },
     "liste": {
@@ -8143,7 +8237,7 @@
     "au_dessus_budget": "{n} % above budget",
     "proposer": "Propose",
     "mail_bien_sujet": "MAPA Property: a property for you ({ref})",
-    "mail_bien_corps": "Hello,\n\nThis property might interest you: {titre} (reference {ref}).\n\nI remain at your disposal for a viewing.\n\nKind regards,\nMAPA Property",
+    "mail_bien_corps": "This property might interest you: {titre} (reference {ref}).\n\nI remain at your disposal for a viewing.",
     "historique": "History",
     "historique_vide": "No exchange recorded.",
     "historique_bien_propose": "Property proposed: {ref}",
@@ -8358,7 +8452,7 @@
     "prenoms_aide": "All first names, in the order shown on the identity document.",
     "ppe_aide": "Answer from the questionnaire signed by the client. Without a questionnaire, leave empty: the check will stay orange.",
     "liens_aide": "Representatives and beneficial owners: add them from the company's record.",
-    "completude": "Record {pct} % complete",
+    "completude": "Record {pct} % complete",
     "manque": "Missing:",
     "cp_inconnu": "Postal code unknown in Luxembourg (format L-1234).",
     "sec_identite": "Identity",
@@ -8368,6 +8462,7 @@
     "sec_piece": "Identity document",
     "sec_argent": "Source of funds and bank",
     "sec_argent_obligatoire": "Source of funds and bank (required for a buyer or an investor)",
+    "sec_banque": "Bank",
     "sec_cherche": "What they are looking for",
     "sec_vend": "What they sell or rent out",
     "champ": {
@@ -8463,7 +8558,8 @@
     "etats": {
       "ok": "OK",
       "a_faire": "Your action",
-      "bloquant": "Blocking"
+      "bloquant": "Blocking",
+      "couvert": "Covered"
     },
     "lignes": {
       "sanctions_ue": "European Union sanctions",
@@ -8496,7 +8592,10 @@
         "aucune": "No match."
       },
       "sanctions_lu": {
-        "couvert_ue_onu": "Luxembourg applies the European Union and United Nations lists: covered by the two lines above."
+        "couvert_ue_onu": "Covered by the European Union and United Nations lists (law of 19 December 2020).",
+        "a_examiner": "Covered by the European Union and United Nations lists (law of 19 December 2020): a match is to be reviewed above.",
+        "confirmee": "Covered by the European Union and United Nations lists (law of 19 December 2020): a match is confirmed above.",
+        "liste_absente": "Covered by the European Union and United Nations lists (law of 19 December 2020): lists not yet downloaded."
       },
       "pays_risque": {
         "nationalite_manquante": "Add the nationality to check high-risk countries.",
@@ -8514,7 +8613,7 @@
       "piece": {
         "manquante": "Document type, number, country and expiry date to fill in.",
         "expiree": "Document expired on {date}: ask for a valid one.",
-        "expire_bientot": "Valid document, it expires on {date} (less than 60 days).",
+        "expire_bientot": "Valid document, it expires on {date} (less than 60 days).",
         "valide": "Document valid until {date}."
       },
       "origine_fonds": {
@@ -8593,7 +8692,7 @@
     "representants": "Representatives",
     "beneficiaires": "Beneficial owners",
     "aucun": "None yet.",
-    "pourcentage_n": "{n} %",
+    "pourcentage_n": "{n} %",
     "pourcentage": "Share held (%)",
     "lien": {
       "representant": "Representative",
@@ -8761,6 +8860,50 @@
       "ecriture": "Could not save. Try again.",
       "fusionne": "Contact merged into another one.",
       "sql50": "SQL script 50 has not been run yet."
+    }
+  },
+  "admin_kit": {
+    "fenetre": {
+      "fermer": "Close",
+      "confirmer_fermeture": "Close without saving? Your input will be lost."
+    },
+    "retour": {
+      "tableau_de_bord": "Back to the dashboard",
+      "affaires": "Back to deals",
+      "affaire": "Back to deal {ref}",
+      "contacts": "Back to contacts",
+      "contact": "Back to contact {ref}",
+      "dossiers": "Back to KYC files",
+      "dossier": "Back to file {ref}",
+      "conformite": "Back to the compliance area",
+      "alertes": "Back to internal alerts",
+      "alerte": "Back to alert {ref}",
+      "registre": "Back to the register",
+      "biens": "Back to properties",
+      "bien": "Back to the property",
+      "recherches": "Back to searches",
+      "recherche": "Back to the search",
+      "estimations": "Back to valuations",
+      "estimation": "Back to the valuation",
+      "mandats": "Back to mandates",
+      "mandat": "Back to the mandate",
+      "leads": "Back to leads",
+      "lead": "Back to the request",
+      "blog": "Back to Journal articles",
+      "faq": "Back to frequently asked questions",
+      "avis": "Back to reviews",
+      "pages_villes": "Back to city pages",
+      "ventes": "Back to completed sales",
+      "arcova": "Back to ARCOVA",
+      "liste_attente": "Back to the waiting list",
+      "remuneration": "Back to remuneration",
+      "parametres": "Back to settings",
+      "offmarket": "Back to Off-Market",
+      "documents": "Back to documents",
+      "activite": "Back to sales activity",
+      "sante": "Back to site health",
+      "journal": "Back to security",
+      "precedente": "Back to the previous page"
     }
   }
 }

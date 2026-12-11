@@ -6825,7 +6825,7 @@
     "ref_crf_goaml": "FIU: Meldung über goAML",
     "ref_crf_declaration": "FIU: Leitlinien zur Meldung (Januar 2026)",
     "ref_crf_blocage": "FIU: Leitlinien zur Sperrung",
-    "ref_mfin": "Finanzministerium: Finanzsanktionen",
+    "ref_mfin": "AED: internationale Finanzsanktionen",
     "refus_titre": "Eingeschränkter Zugang",
     "refus_texte": "Interne Meldungen sind dem Geldwäschebeauftragten und seinem Stellvertreter vorbehalten.",
     "refus_journal": "Dieser Zugriffsversuch wurde im Compliance Protokoll vermerkt.",
@@ -6904,7 +6904,9 @@
       "signature_bloquee": "Unterzeichnung gesperrt: {n, plural, one {# Punkt} other {# Punkte}}",
       "compromis_prevu": "Vorvertrag geplant am {date}",
       "bail_prevu": "Mietvertrag geplant am {date}",
-      "date_absente": "Unterzeichnungsdatum festzulegen"
+      "date_absente": "Unterzeichnungsdatum festzulegen",
+      "compromis_signe": "Vorvertrag unterzeichnet am {date}",
+      "bail_signe": "Mietvertrag unterzeichnet am {date}"
     },
     "commun": {
       "prix": "{montant} €",
@@ -6953,7 +6955,8 @@
       "partie_introuvable": "Partei in diesem Geschäft nicht gefunden.",
       "traduction_non_validee": "Diese Sprache ist noch nicht freigegeben: auf Französisch senden.",
       "destinataire_refuse": "Empfänger abgelehnt: die E-Mail geht nur an die Adresse von Julien.",
-      "envoi_echoue": "Die E-Mail wurde nicht versendet (Mailserver nicht erreichbar). Der Versuch steht im Protokoll."
+      "envoi_echoue": "Die E-Mail wurde nicht versendet (Mailserver nicht erreichbar). Der Versuch steht im Protokoll.",
+      "champs_manquants": "Es fehlen Angaben zur Immobilie (Anschrift, Vorvertrag, Urkunde, Preis oder Notar): unter „Die Immobilie“ ausfüllen."
     },
     "nouvelle": {
       "fil": "Neues Geschäft",
@@ -7176,7 +7179,62 @@
     },
     "relance_mail": {
       "sujet": "Ihre Akte {affaire}: eine Unterlage fehlt noch",
-      "corps": "Guten Tag,\n\nUm Ihre Akte voranzubringen, fehlt uns noch folgende Unterlage: {piece}.\n\nKönnten Sie sie uns bitte so bald wie möglich als Antwort auf diese Nachricht senden?\n\nVielen Dank.\n\nMit freundlichen Grüßen\n\nJulien Brebion, MAPA Property"
+      "corps": "um Ihre Akte voranzubringen, fehlt uns noch folgende Unterlage: {piece}.\n\nKönnten Sie sie uns bitte so bald wie möglich als Antwort auf diese Nachricht senden?\n\nVielen Dank."
+    },
+    "bien": {
+      "titre": "Die Immobilie",
+      "sous_titre": "Genaue Anschrift, Vorvertrag, Urkunde und Notar: unverändert in die Dokumente des Kunden übernommen.",
+      "sql55": "SQL 55 ausführen, um die genaue Anschrift und die Daten von Vorvertrag und Urkunde zu speichern.",
+      "reprise": "Anschrift aus dem Geschäft {ref} übernommen (gleiche Immobilie): prüfen, dann speichern.",
+      "rue": "Hausnummer und Straße",
+      "code_postal": "Postleitzahl",
+      "localite": "Ort",
+      "pays": "Land",
+      "choisir": "Auswählen",
+      "cp_inconnu": "Postleitzahl in Luxemburg unbekannt.",
+      "compromis": "Vorvertrag",
+      "bail": "Mietvertrag",
+      "acte": "Notarielle Urkunde",
+      "entree": "Einzug",
+      "etat": {
+        "signe": "Unterzeichnet am",
+        "prevu": "Geplant am"
+      },
+      "precision": {
+        "le": "Am",
+        "au_plus_tard": "Spätestens am"
+      },
+      "inconnu": "Noch unbekannt",
+      "champ": {
+        "adresse": "Genaue Anschrift der Immobilie",
+        "date_compromis": "Datum des Vorvertrags oder Mietvertrags",
+        "date_acte": "Datum der Urkunde oder des Einzugs",
+        "prix": "Preis oder Miete",
+        "notaire": "Notar"
+      },
+      "remplir_ou_inconnu": "{champ}: Feld ausfüllen oder „Noch unbekannt“ ankreuzen.",
+      "enregistrer": "Speichern",
+      "enregistrer_et_creer": "Speichern und Dokument erstellen",
+      "enregistrement": "Wird gespeichert",
+      "enregistre": "Gespeichert.",
+      "manquants_titre": "Es fehlen Angaben",
+      "manquants_intro": "Diese Felder stehen im Dokument. Ausfüllen oder „Noch unbekannt“ ankreuzen: das Dokument schreibt dann „noch offen“.",
+      "erreurs": {
+        "interdit": "Zugriff verweigert.",
+        "saisie": "Ungültige Eingabe.",
+        "introuvable": "Geschäft nicht gefunden.",
+        "adresse_rue": "Hausnummer und Straße zu lang.",
+        "adresse_code_postal": "Postleitzahl in Luxemburg unbekannt.",
+        "adresse_ville": "Ort für diese Postleitzahl unbekannt.",
+        "adresse_pays": "Land aus der Liste wählen.",
+        "date": "Ungültiges Datum.",
+        "prix": "Ungültiger Betrag: nur Ziffern.",
+        "notaire": "Name des Notars zu lang.",
+        "sql55": "SQL 55 ausführen, um diese Felder zu speichern.",
+        "cle_absente": "Verschlüsselungsschlüssel fehlt (FIELD_ENCRYPTION_KEY): nichts kann gespeichert werden.",
+        "journal": "Protokoll nicht verfügbar: nichts wurde gespeichert.",
+        "echec": "Speichern derzeit nicht möglich."
+      }
     }
   },
   "admin_conformite": {
@@ -7467,9 +7525,9 @@
       "carte_ue": "Sanktionskarte der Europäischen Union",
       "liste_ue": "Konsolidierte Liste der EU-Finanzsanktionen",
       "liste_onu": "Konsolidierte Liste der Vereinten Nationen",
-      "mfin": "Finanzministerium: Finanzsanktionen",
-      "gafi_haut_risque": "FATF: Länder mit hohem Risiko (Oktober 2026)",
-      "gafi_surveillance": "FATF: Länder unter verstärkter Beobachtung (Oktober 2026)",
+      "mfin": "AED: internationale Finanzsanktionen",
+      "gafi_haut_risque": "FATF: Länder mit hohem Risiko (30. Oktober 2026)",
+      "gafi_surveillance": "FATF: Länder unter verstärkter Beobachtung (30. Oktober 2026)",
       "ce_pays_tiers": "Europäische Kommission: Drittländer mit hohem Risiko",
       "lbr": "LBR: Register RCS und RBE"
     },
@@ -7710,6 +7768,7 @@
       "ok": "{liste}: {n} Personen und Organisationen, Version vom {date}",
       "ok_sans_version": "{liste}: {n} Personen und Organisationen",
       "deja_a_jour": "unverändert seit dem letzten Herunterladen",
+      "details_completes": "Details ergänzt",
       "echec": "{liste}: fehlgeschlagen, {raison}",
       "recharger": "Seite neu laden",
       "raisons": {
@@ -7750,6 +7809,13 @@
     "sql52": {
       "titre": "Datenbank zu ergänzen: SQL 52 ausführen",
       "texte": "Das Hochladen unterschriebener Dokumente und die Prüfdaten erfordern die Datei supabase/sql/52_espace_conformite.sql."
+    },
+    "actes": {
+      "alerte": "{affaire}: {quoi, select, entree {Einzug} other {notarielle Urkunde}} {precision, select, le {am} other {spätestens am}} {date}, {n, plural, one {Kunde noch nicht freigegeben} other {Kunden noch nicht freigegeben}}: {clients}. Geschäft öffnen.",
+      "titre": "Notarielle Urkunden und Einzüge",
+      "alerte_espace": "{n, plural, one {# Urkunde in 15 Tagen oder weniger} other {# Urkunden in 15 Tagen oder weniger}} mit einem noch nicht freigegebenen Kunden, die erste am {date}",
+      "prochain": "Nächste am {date}",
+      "ouvrir": "Geschäft {ref} öffnen"
     }
   },
   "admin_dossier": {
@@ -7861,7 +7927,15 @@
       "confirmer": "Bestätigt",
       "revu_le": "{revue} am {date}",
       "lux": "Sanktionen Luxemburgs",
-      "lux_detail": "Nationale Maßnahmen: auf der Website des Finanzministeriums nachsehen. Die Listen der Europäischen Union und der Vereinten Nationen werden automatisch geprüft.",
+      "lux_detail": "Durch die Listen der Europäischen Union und der Vereinten Nationen abgedeckt (Gesetz vom 19. Dezember 2020)",
+      "couvert": "Abgedeckt",
+      "lux_suit": {
+        "a_examiner": "Ein Treffer auf der Liste der Europäischen Union oder der Vereinten Nationen ist zu prüfen.",
+        "confirme": "Ein Treffer auf der Liste der Europäischen Union oder der Vereinten Nationen ist bestätigt.",
+        "pas_fait": "Abgleich mit den Listen der Europäischen Union und der Vereinten Nationen noch nicht erfolgt."
+      },
+      "lux_aed": "AED: internationale Finanzsanktionen",
+      "voir_correspondance": "Treffer in der Kontaktkarte ansehen",
       "manuel": "Von Hand",
       "ppe": "Politisch exponierte Personen",
       "ppe_reponse": "Antwort des Kunden: {reponse}",
@@ -7901,7 +7975,23 @@
       "tiers": "Zahlung durch Dritte, Bargeld, Krypto",
       "tiers_detail": "Zahlung durch Dritte, Privatdarlehen, Bargeld oder Kryptowerte (gleiches Signal wie in Teil F)",
       "coherence": "Stimmigkeit",
-      "coherence_detail": "Beträge, Preis und Profil stimmig"
+      "coherence_detail": "Beträge, Preis und Profil stimmig",
+      "sans_objet": {
+        "vendeur": "Entfällt: Rolle Verkäufer",
+        "bailleur": "Entfällt: Rolle Vermieter",
+        "mandataire": "Entfällt: Rolle Bevollmächtigter",
+        "loyer_inferieur": "Entfällt: Miete unter 10.000 € pro Monat"
+      },
+      "sans_objet_detail": "Automatisch eingestuft. Die Herkunft der Mittel betrifft nur den Käufer, den Investor und den Mieter bei einer Miete ab 10.000 € pro Monat."
+    },
+    "compte": {
+      "recoit": "Konto, das den Preis erhält",
+      "paie_prix": "Konto, das den Preis zahlt",
+      "paie_loyer": "Konto, das die Miete zahlt",
+      "question": "Auf den Namen des Kunden?",
+      "titulaire": "Kontoinhaber",
+      "raison": "Grund",
+      "resume": "Inhaber: {titulaire} · Grund: {raison}"
     },
     "f": {
       "sous_titre": "Ein einziges « Ja » genügt, um die verstärkten Sorgfaltspflichten anzuwenden.",
@@ -7999,6 +8089,10 @@
       "resultat": "Falsches Ergebnis.",
       "dossier": "Die Akte konnte nicht aktualisiert werden.",
       "filtrage": "Die Prüfung konnte nicht gespeichert werden.",
+      "sql54": "Zuerst muss SQL 54 ausgeführt werden.",
+      "sql55": "Zuerst muss SQL 55 ausgeführt werden.",
+      "role": "Diese Frage betrifft die Rolle dieser Partei nicht.",
+      "compte_incomplet": "Gib den Kontoinhaber und den Grund an.",
       "inconnu": "Unerwarteter Fehler. Versuche es gleich noch einmal."
     },
     "liste": {
@@ -8141,7 +8235,7 @@
     "au_dessus_budget": "{n} % über dem Budget",
     "proposer": "Vorschlagen",
     "mail_bien_sujet": "MAPA Property: ein Objekt für Sie ({ref})",
-    "mail_bien_corps": "Guten Tag,\n\ndieses Objekt könnte Ihnen gefallen: {titre} (Referenz {ref}).\n\nFür eine Besichtigung stehe ich Ihnen gerne zur Verfügung.\n\nMit freundlichen Grüßen\nMAPA Property",
+    "mail_bien_corps": "dieses Objekt könnte Ihnen gefallen: {titre} (Referenz {ref}).\n\nFür eine Besichtigung stehe ich Ihnen gerne zur Verfügung.",
     "historique": "Verlauf",
     "historique_vide": "Kein Austausch notiert.",
     "historique_bien_propose": "Objekt vorgeschlagen: {ref}",
@@ -8356,7 +8450,7 @@
     "prenoms_aide": "Alle Vornamen, in der Reihenfolge des Ausweises.",
     "ppe_aide": "Antwort aus dem vom Kunden unterschriebenen Fragebogen. Ohne Fragebogen leer lassen: die Prüfung bleibt orange.",
     "liens_aide": "Vertreter und wirtschaftliche Eigentümer: über die Akte der Gesellschaft hinzufügen.",
-    "completude": "Akte zu {pct} % vollständig",
+    "completude": "Akte zu {pct} % vollständig",
     "manque": "Es fehlt:",
     "cp_inconnu": "Postleitzahl in Luxemburg unbekannt (Format L-1234).",
     "sec_identite": "Identität",
@@ -8366,6 +8460,7 @@
     "sec_piece": "Ausweisdokument",
     "sec_argent": "Herkunft der Mittel und Bank",
     "sec_argent_obligatoire": "Herkunft der Mittel und Bank (Pflicht für Käufer oder Investoren)",
+    "sec_banque": "Bank",
     "sec_cherche": "Was gesucht wird",
     "sec_vend": "Was verkauft oder vermietet wird",
     "champ": {
@@ -8461,7 +8556,8 @@
     "etats": {
       "ok": "OK",
       "a_faire": "Von dir zu erledigen",
-      "bloquant": "Blockierend"
+      "bloquant": "Blockierend",
+      "couvert": "Abgedeckt"
     },
     "lignes": {
       "sanctions_ue": "Sanktionen der Europäischen Union",
@@ -8494,7 +8590,10 @@
         "aucune": "Kein Treffer."
       },
       "sanctions_lu": {
-        "couvert_ue_onu": "Luxemburg wendet die Listen der Europäischen Union und der Vereinten Nationen an: durch die beiden Zeilen oben abgedeckt."
+        "couvert_ue_onu": "Durch die Listen der Europäischen Union und der Vereinten Nationen abgedeckt (Gesetz vom 19. Dezember 2020).",
+        "a_examiner": "Durch die Listen der Europäischen Union und der Vereinten Nationen abgedeckt (Gesetz vom 19. Dezember 2020): oben ist ein Treffer zu prüfen.",
+        "confirmee": "Durch die Listen der Europäischen Union und der Vereinten Nationen abgedeckt (Gesetz vom 19. Dezember 2020): oben ist ein Treffer bestätigt.",
+        "liste_absente": "Durch die Listen der Europäischen Union und der Vereinten Nationen abgedeckt (Gesetz vom 19. Dezember 2020): Listen noch nicht heruntergeladen."
       },
       "pays_risque": {
         "nationalite_manquante": "Staatsangehörigkeit ergänzen, um die Hochrisikoländer zu prüfen.",
@@ -8512,7 +8611,7 @@
       "piece": {
         "manquante": "Art, Nummer, Land und Ablaufdatum des Dokuments ergänzen.",
         "expiree": "Dokument am {date} abgelaufen: gültiges Dokument anfordern.",
-        "expire_bientot": "Gültiges Dokument, es läuft am {date} ab (weniger als 60 Tage).",
+        "expire_bientot": "Gültiges Dokument, es läuft am {date} ab (weniger als 60 Tage).",
         "valide": "Dokument gültig bis {date}."
       },
       "origine_fonds": {
@@ -8591,7 +8690,7 @@
     "representants": "Vertreter",
     "beneficiaires": "Wirtschaftliche Eigentümer",
     "aucun": "Noch keine.",
-    "pourcentage_n": "{n} %",
+    "pourcentage_n": "{n} %",
     "pourcentage": "Gehaltener Anteil (%)",
     "lien": {
       "representant": "Vertreter",
@@ -8759,6 +8858,50 @@
       "ecriture": "Speichern nicht möglich. Bitte erneut versuchen.",
       "fusionne": "Kontakt wurde mit einem anderen zusammengeführt.",
       "sql50": "Das SQL-Skript 50 wurde noch nicht ausgeführt."
+    }
+  },
+  "admin_kit": {
+    "fenetre": {
+      "fermer": "Schließen",
+      "confirmer_fermeture": "Ohne Speichern schließen? Deine Eingabe geht verloren."
+    },
+    "retour": {
+      "tableau_de_bord": "Zurück zum Dashboard",
+      "affaires": "Zurück zu den Geschäften",
+      "affaire": "Zurück zum Geschäft {ref}",
+      "contacts": "Zurück zu den Kontakten",
+      "contact": "Zurück zum Kontakt {ref}",
+      "dossiers": "Zurück zu den KYC-Akten",
+      "dossier": "Zurück zur Akte {ref}",
+      "conformite": "Zurück zum Compliance-Bereich",
+      "alertes": "Zurück zu den internen Meldungen",
+      "alerte": "Zurück zur Meldung {ref}",
+      "registre": "Zurück zum Register",
+      "biens": "Zurück zu den Immobilien",
+      "bien": "Zurück zur Immobilie",
+      "recherches": "Zurück zu den Suchaufträgen",
+      "recherche": "Zurück zum Suchauftrag",
+      "estimations": "Zurück zu den Bewertungen",
+      "estimation": "Zurück zur Bewertung",
+      "mandats": "Zurück zu den Mandaten",
+      "mandat": "Zurück zum Mandat",
+      "leads": "Zurück zu den Leads",
+      "lead": "Zurück zur Anfrage",
+      "blog": "Zurück zu den Journal-Artikeln",
+      "faq": "Zurück zu den häufigen Fragen",
+      "avis": "Zurück zu den Bewertungen der Kunden",
+      "pages_villes": "Zurück zu den Städteseiten",
+      "ventes": "Zurück zu den Verkäufen",
+      "arcova": "Zurück zu ARCOVA",
+      "liste_attente": "Zurück zur Warteliste",
+      "remuneration": "Zurück zur Vergütung",
+      "parametres": "Zurück zu den Einstellungen",
+      "offmarket": "Zurück zu Off-Market",
+      "documents": "Zurück zu den Dokumenten",
+      "activite": "Zurück zur Verkaufsaktivität",
+      "sante": "Zurück zum Zustand der Website",
+      "journal": "Zurück zur Sicherheit",
+      "precedente": "Zurück zur vorherigen Seite"
     }
   }
 }

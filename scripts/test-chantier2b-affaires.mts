@@ -402,12 +402,12 @@ await test("traductions : chaque t(...) des ecrans existe en fr, en et de (admin
   for (const f of ECRANS.filter((x) => /\.(ts|tsx)$/.test(x))) {
     for (const m of lire(f).matchAll(/\bt\(\s*"([a-z_.0-9]+)"/g)) cles.add(m[1]);
     // Toute chaine qui a la forme d'une cle (ternaires compris) doit exister.
-    for (const m of lire(f).matchAll(/"((?:liste|commun|titre|erreurs|nouvelle|fiche|partie|envoi|relance_mail)\.[a-z_.0-9]+)"/g)) cles.add(m[1]);
+    for (const m of lire(f).matchAll(/"((?:liste|commun|titre|erreurs|nouvelle|fiche|partie|envoi|relance_mail|bien)\.[a-z_.0-9]+)"/g)) cles.add(m[1]);
     for (const m of lire(f).matchAll(/\bt\(\s*`([^`]+)`/g)) modeles.push(m[1]);
   }
   // Modeles : chaque variante possible.
   const variantes: Record<string, string[]> = {
-    "erreurs.${r.raison}": ["interdit", "saisie", "introuvable", "journal", "echec", "sql50", "type", "prix", "bien", "date", "notaire", "cle_absente", "role", "financement", "societe", "deja_partie", "partie_introuvable", "traduction_non_validee", "destinataire_refuse", "envoi_echoue"],
+    "erreurs.${r.raison}": ["interdit", "saisie", "introuvable", "journal", "echec", "sql50", "type", "prix", "bien", "date", "notaire", "cle_absente", "role", "financement", "societe", "deja_partie", "partie_introuvable", "traduction_non_validee", "champs_manquants", "destinataire_refuse", "envoi_echoue"],
     "erreurs.${code}": ["journal", "schema"],
     "liste.filtre.${f}": ["toutes", "en_cours", "bloquees", "signees", "abandonnees", "vente", "location_10000_plus", "location_inferieure"],
     "titre.action.${ti.type === \"vente\" ? \"vente\" : \"location\"}": ["vente", "location"],
@@ -423,6 +423,11 @@ await test("traductions : chaque t(...) des ecrans existe en fr, en et de (admin
     "envoi.doc_note.${d.code}": ["questionnaire", "pieces", "notice"],
     "envoi.format.${f.format}": ["pdf_a_remplir", "word", "pdf"],
     "envoi.langues.${l.code}": ["fr", "en", "de"],
+    // Documents exacts (dec. 2026) : section « Le bien » et champs manquants.
+    "bien.champ.${c}": ["adresse", "date_compromis", "date_acte", "prix", "notaire"],
+    "bien.etat.${e}": ["signe", "prevu"],
+    "bien.precision.${e}": ["le", "au_plus_tard"],
+    "bien.erreurs.${r.raison}": ["interdit", "saisie", "introuvable", "adresse_rue", "adresse_code_postal", "adresse_ville", "adresse_pays", "date", "prix", "notaire", "sql55", "cle_absente", "journal", "echec"],
   };
   for (const m of modeles) {
     const v = variantes[m];

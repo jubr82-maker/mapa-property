@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Retour } from "@/app/admin/_k/Retour";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -16,9 +16,7 @@ export default async function NewFaqPage({ searchParams }: { searchParams: Promi
   const options = await faqPageOptions(await createSupabaseServerClient());
   return (
     <div className="space-y-6">
-      <Link href="/admin/faq" className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#3D4F63]/80 hover:text-[#3D4F63]">
-        {t("back")}
-      </Link>
+      <Retour parent="/admin/faq" />
       <h1 className="font-display text-3xl font-bold text-[#3D4F63]">{t("new_title")}</h1>
       <FaqForm initial={prefilled(emptyFaq(isFaqPageKey(page) ? page : ""), question, lang)} options={options} />
     </div>

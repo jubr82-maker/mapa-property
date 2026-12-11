@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { erreur } from "./format";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export function MessageView({ code }: { code: string }) {
   const t = useTranslations("admin_contacts");
   return (
     <div className="k-page">
+      <Retour parent="/admin/contacts" />
       <p className="k-lbl">
         <Link href="/admin/contacts" className="k-a-plain">{t("titre")}</Link>
       </p>

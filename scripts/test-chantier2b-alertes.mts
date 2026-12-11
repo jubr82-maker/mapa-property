@@ -373,7 +373,8 @@ const OFFICIELS = [
   "https://crf.public.lu/en/comment/soumettre.html",
   "https://crf.public.lu/dam-assets/publications/lignes-directrices/2026-01-06-lignes-directrices-dos-v22.pdf",
   "https://crf.public.lu/dam-assets/publications/lignes-directrices/2026-01-06-lignes-directrices-blocage-v211.pdf",
-  "https://mfin.gouvernement.lu/en/dossiers/2018/sanctions-financiaires-internationales.html",
+  // Documents exacts (11/12/2026) : page de l'AED (l'ancienne page du ministere menait a une 404).
+  "https://pfi.public.lu/fr/blanchiment/sanctions-financieres-internationale.html",
 ];
 const messages = (l: string) => JSON.parse(lire(`messages/${l}.json`)) as Record<string, Record<string, unknown>>;
 

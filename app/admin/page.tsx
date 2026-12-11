@@ -23,6 +23,8 @@ import { loadMassAccessAlerts } from "@/lib/security/journal";
 import { fraicheurListes } from "@/lib/conformite/ecrans/espace";
 import { lireListesSiPossible } from "./conformite/_components/lecture";
 import { AlerteListesTableau } from "./conformite/_components/AlerteListesTableau";
+import { AlerteActesTableau } from "./conformite/_components/AlerteActesTableau";
+import { alertesActes, lireActesAVenir } from "@/lib/conformite/actes";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +43,8 @@ export default async function AdminDashboardPage() {
   // Lecture impossible : pas d'alerte (« jamais telechargees » serait faux).
   const listesLues = await lireListesSiPossible(supabase);
   const listesSanctions = listesLues ? fraicheurListes(listesLues, new Date()) : { jamais: [], anciennes: [] };
+  // Documents exacts (dec. 2026) : acte dans 15 jours ou moins, client non valide.
+  const actes = alertesActes((await lireActesAVenir(supabase)) ?? []);
   // Echeances Claude (nov. 2026) : bandeaux en haut du tableau de bord.
   const alerts = claudeAlerts(claudeDeadlines, claudeUsage.remainingUsd, new Date());
 
@@ -57,6 +61,7 @@ export default async function AdminDashboardPage() {
       <ConnectionAlerts alerts={connectionAlerts} />
       <MassAccessBanner alerts={massAccess} />
       <AlerteListesTableau jamais={listesSanctions.jamais} anciennes={listesSanctions.anciennes} />
+      <AlerteActesTableau alertes={actes} />
       {/* Panne des e-mails (etape 0) : toujours en premier, independant de l'e-mail. */}
       <EmailOutageBanner state={emailOutage} />
       <OutageRequestsCounter state={emailOutage} />

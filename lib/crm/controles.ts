@@ -150,12 +150,21 @@ export function empreinteEntree(e: Pick<EntreeChargee, "noms_normalises" | "date
   return createHash("sha256").update(JSON.stringify([tri(e.noms_normalises), tri(e.dates_naissance), tri(e.nationalites)])).digest("hex");
 }
 
-async function sanctionsDe(
+/**
+ * MOTEUR UNIQUE du filtrage sanctions (Documents exacts, dec. 2026) : utilise
+ * par « Lancer les controles » de la fiche contact ET par « Lancer le
+ * filtrage » du dossier de conformite (lib/conformite/ecrans/dossier.ts).
+ * Score propre aux sanctions (rechercherNom, scoreSanction), personne contre
+ * personne et societe contre entite, homonymes classes automatiquement
+ * quand la date de naissance ou la nationalite differe (motif enregistre
+ * dans crm_sanctions_revues), « Ce n'est pas lui » et « C'est lui » repris.
+ */
+export async function sanctionsDe(
   svc: SupabaseClient,
   c: ContactLu,
   qui: string,
   maintenant: Date,
-): Promise<{ ue: EtatSanctions; onu: EtatSanctions; versions: Record<string, string> }> {
+): Promise<{ ue: EtatSanctions; onu: EtatSanctions; versions: Record<string, string>; listes: Partial<Record<ListeSanctions, { id: string; version: string }>> }> {
   const { data: reglages } = await svc.from("conformite_reglages").select("seuil_ressemblance").eq("id", 1).maybeSingle();
   const seuil = (reglages as Brut | null)?.seuil_ressemblance ? Number((reglages as Brut).seuil_ressemblance) : SEUIL_PAR_DEFAUT;
   const noms = nomsAFiltrer({ type_contact: c.type_contact, nom: c.nom, prenom: c.prenom, fiche: c.fiche });
@@ -163,11 +172,13 @@ async function sanctionsDe(
   const revues = ((rv as Brut[] | null) ?? []) as unknown as Revue[];
   const client = { date_naissance: c.fiche.date_naissance ?? null, nationalites: c.fiche.nationalites ?? [] };
   const versions: Record<string, string> = {};
+  const listes: Partial<Record<ListeSanctions, { id: string; version: string }>> = {};
   const res: Record<ListeSanctions, EtatSanctions> = { ue: { disponible: false }, onu: { disponible: false } };
   for (const liste of ["ue", "onu"] as const) {
     const l = await listeActive(svc, liste);
     if (!l) continue;
     versions[liste] = l.version;
+    listes[liste] = { id: l.id, version: l.version };
     const type = c.type_contact === "societe" ? "entite" : "personne";
     const parId = new Map<string, { score: number; e: EntreeChargee }>();
     for (const nom of noms) {
@@ -200,7 +211,7 @@ async function sanctionsDe(
     }
     res[liste] = { disponible: true, version: l.version, correspondances: correspondances.sort((a, b) => b.score - a.score) };
   }
-  return { ue: res.ue, onu: res.onu, versions };
+  return { ue: res.ue, onu: res.onu, versions, listes };
 }
 
 // ---------------------------------------------------------------------------
@@ -218,7 +229,9 @@ async function calculerLignes(svc: SupabaseClient, c: ContactLu, qui: string, de
   const societe = c.type_contact === "societe";
   const [sanctions, manuels, ppe] = await Promise.all([sanctionsDe(svc, c, qui, maintenant), chargerManuels(svc, c.id, empreinte), societe ? Promise.resolve(null) : reponsePpe(svc, c)]);
   const manuel = (k: Manuel["controle"]) => manuels.find((m) => m.controle === k && m.a_jour) ?? null;
-  const lignes: LigneControle[] = [ligneSanctions("sanctions_ue", sanctions.ue), ligneSanctions("sanctions_onu", sanctions.onu), ligneSanctionsLu()];
+  const ue = ligneSanctions("sanctions_ue", sanctions.ue);
+  const onu = ligneSanctions("sanctions_onu", sanctions.onu);
+  const lignes: LigneControle[] = [ue, onu, ligneSanctionsLu(ue, onu)];
   lignes.push(lignePaysRisque({ nationalites: societe ? (c.fiche.rcs_pays ? [c.fiche.rcs_pays] : []) : (c.fiche.nationalites ?? []), residence: c.adresse4.pays, banque: c.fiche.banque_pays ?? null, societe, vigilance: manuel("vigilance_pays") ? { fait: true } : null }));
   if (!societe) {
     lignes.push(lignePpe(ppe, manuel("vigilance_ppe") ? { fait: true } : null));

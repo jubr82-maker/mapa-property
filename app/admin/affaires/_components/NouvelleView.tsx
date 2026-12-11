@@ -3,12 +3,14 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { BienChoix } from "@/lib/crm/affaires";
 import { NouvelleForm } from "./NouvelleForm";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export function NouvelleView({ biens, cle }: { biens: BienChoix[]; cle: boolean }) {
   const t = useTranslations("admin_affaires");
   return (
     <div className="k-page">
       <header className="k-stack">
+        <Retour parent="/admin/affaires" />
         <p className="k-lbl">
           <Link href="/admin/affaires" className="k-a-plain">{t("liste.titre")}</Link> / {t("nouvelle.fil")}
         </p>

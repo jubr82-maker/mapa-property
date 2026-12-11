@@ -21,6 +21,7 @@ export type RaisonRefusEnvoi =
   | "introuvable"
   | "partie_introuvable"
   | "traduction_non_validee"
+  | "champs_manquants"
   | "journal"
   | "destinataire_refuse"
   | "envoi_echoue";

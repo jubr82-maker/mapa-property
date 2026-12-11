@@ -81,10 +81,10 @@ await test("questionnaire personne physique : PDF a remplir, pre-rempli, cases c
   assert.equal(nom.getText(), "Exemple");
   assert.equal((form.getField("bien_prix") as PDFTextField).getText(), "1 250 000");
   assert.equal((form.getField("bien_notaire") as PDFTextField).getText(), "Maître Fictif");
-  assert.equal((form.getField("bien_date") as PDFTextField).getText(), "20/01/2027");
-  const acq = form.getField("role_acquereur");
-  assert.ok(acq instanceof PDFCheckBox && acq.isChecked());
-  assert.ok(!(form.getField("role_vendeur") as PDFCheckBox).isChecked());
+  // Documents exacts (dec. 2026) : « Compromis : prevu le » au lieu de « Date prevue » ;
+  // le role connu est ecrit (plus de cases des autres roles).
+  assert.equal((form.getField("bien_compromis") as PDFTextField).getText(), "prévu le 20/01/2027");
+  assert.throws(() => form.getField("role_vendeur"));
   assert.ok(form.getField("ppe_oui") instanceof PDFCheckBox);
   assert.ok(form.getField("usage_residence") instanceof PDFCheckBox);
   assert.equal(doc.getTitle(), "Questionnaire client");

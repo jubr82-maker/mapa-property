@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
-import Link from "next/link";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
@@ -13,6 +12,7 @@ import { estimationInputEntries, formatInputNumber, type NumberFormatters } from
 import { formatDecimal, formatPrice, formatRateFraction } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
 interface EstimationRow {
   id: string;
@@ -176,12 +176,7 @@ export default async function EstimationDetailPage({
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link
-            href="/admin/estimations"
-            className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#3D4F63]/60 hover:text-[#9E7B2A]"
-          >
-            ← {t("detail.back")}
-          </Link>
+          <Retour parent="/admin/estimations" />
           <h1 className="mt-2 font-display text-3xl font-bold text-[#1A1F2A]">
             {t("detail.title", { id: r.id.slice(0, 8) })}
           </h1>

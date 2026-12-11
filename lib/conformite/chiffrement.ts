@@ -26,9 +26,11 @@ export const CHAMPS_CHIFFRES = {
     // Contact complet (SQL 53 et 54) : adresse en 4 champs, fiche complete (JSON).
     "adresse_rue", "adresse_code_postal", "adresse_ville", "adresse_pays", "fiche_complete",
   ],
-  kyc_dossiers: ["piece_numero", "piece_expiration", "ppe_reponse_detail"],
+  // Documents exacts (SQL 55) : titulaire du compte et raison quand le compte n'est pas au nom du client.
+  kyc_dossiers: ["piece_numero", "piece_expiration", "ppe_reponse_detail", "compte_titulaire", "compte_raison"],
   kyc_alertes: ["faits", "operation_montant", "analyse", "motifs", "instructions_crf", "suite"],
-  crm_affaires: ["notaire"],
+  // Documents exacts (SQL 55) : adresse exacte du bien en 4 champs.
+  crm_affaires: ["notaire", "bien_rue", "bien_code_postal", "bien_localite", "bien_pays"],
   // Chantier 2B (SQL 50) : texte des echanges d'un contact.
   crm_historique: ["texte"],
   // Contact complet (SQL 54) : note du controle de presse.
