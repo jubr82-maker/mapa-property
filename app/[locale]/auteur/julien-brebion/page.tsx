@@ -33,7 +33,7 @@ export default async function AuthorJulienPage({ params }: { params: Promise<{ l
       <PageBreadcrumb locale={locale} path={JULIEN_AUTHOR_PATH} />
       <JsonLd data={personJulien(locale, { image: PORTRAIT_SRC })} />
       <article className="px-6 pt-24 pb-20 lg:px-10 lg:pt-32">
-        <div className="mx-auto grid max-w-[1100px] gap-10 lg:grid-cols-[1fr_300px] lg:items-start">
+        <div className="mx-auto grid grid-cols-1 max-w-[1100px] gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">{t("eyebrow")}</p>
             <h1 className="mt-3 t-h1">Julien Brebion</h1>

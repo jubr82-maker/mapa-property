@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { dateCourte, montant, versSaisieLocale } from "@/lib/crm/contacts-outils";
 import { ActionFaite, DefaireFusion, FormAction, FormEchange, Proposer } from "./FicheActions";
 import { lib, morceauxRecherche, nomAffiche, quand, type Recherche } from "./format";
-import { TexteEntier } from "@/components/ui/NomPropre";
+import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 
 export type FicheProps = {
   contact: Recherche & {
@@ -150,7 +150,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
                 <span className="k-lbl" style={{ paddingTop: 3 }}>{dateCourte(h.le)}</span>
                 <p>
                   <strong style={{ fontWeight: 600 }}>{lib(tl, "types_echange", h.type_echange)}</strong>
-                  {h.texte ? ` · ${h.texte}` : ""}
+                  {h.texte ? <>{" · "}<TexteSaisi texte={h.texte} /></> : null}
                 </p>
               </div>
             ))}

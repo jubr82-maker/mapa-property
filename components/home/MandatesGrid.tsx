@@ -116,7 +116,7 @@ export function MandatesGrid() {
             <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-gold-bright md:text-xs">
               {t("signature_vendeur_label")}
             </p>
-            <div className="mt-4 grid gap-6 md:grid-cols-[1.2fr_2fr_auto] md:items-end md:gap-10">
+            <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_auto] md:items-end md:gap-10">
               {/* Gauche : titre + honoraires */}
               <div>
                 <h3 className="font-display text-3xl font-black leading-tight md:text-5xl">
@@ -227,7 +227,7 @@ export function MandatesGrid() {
             <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-gold-bright md:text-xs">
               {t("signature_acheteur_label")}
             </p>
-            <div className="mt-4 grid gap-6 md:grid-cols-[1.2fr_2fr_auto] md:items-end md:gap-10">
+            <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_auto] md:items-end md:gap-10">
               {/* Gauche : titre + honoraires */}
               <div>
                 <h3 className="font-display text-3xl font-black leading-tight md:text-5xl">

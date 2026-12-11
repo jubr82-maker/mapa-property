@@ -177,7 +177,7 @@ test("derniers defauts (11 dec.) : grilles bornees a l'ecran (Contact, capacite 
 test("derniers defauts : logo centre sous le burger, banniere cookies en mots entiers", () => {
   const h = lire("components/layout/Header.tsx");
   assert.match(h, /grid-cols-\[minmax\(0,1fr\)_auto_minmax\(0,1fr\)\] items-center gap-2 px-4 sm:gap-4/);
-  assert.match(h, /<Logo height=\{44\} tone="auto" loading="eager" className="max-\[359px\]:h-10 max-\[359px\]:w-auto" \/>/);
+  assert.match(h, /<Logo height=\{44\} tone="auto" loading="eager" className="max-\[359px\]:h-9 max-\[359px\]:w-auto" \/>/);
   assert.match(lire("components/consent/CookieConsentBanner.tsx"), /<TexteEntier texte=\{t\("description"\)\} \/>/);
 });
 
@@ -206,6 +206,17 @@ test("derniers defauts : textes saisis avec espaces insecables, noms composes en
   assert.equal((lire("app/admin/contacts/_components/DoublonsView.tsx").match(/<TexteEntier texte=\{nomAffiche/g) ?? []).length, 4);
   const carte = lire("components/admin/AdminListCard.tsx");
   for (const x of ["title", "meta", "sub", "note"]) assert.ok(carte.includes(`<TexteEntier texte={${x}} />`), x);
+});
+
+test("relecture neutre : grilles publiques restantes bornees, textes saisis restants", () => {
+  for (const f of ["app/[locale]/biens/[slug]/page.tsx", "app/[locale]/off-market/[id]/page.tsx", "app/[locale]/qui-sommes-nous/page.tsx", "components/home/ContactCTA.tsx", "components/home/OffMarketBand.tsx"]) {
+    const src = lire(f);
+    assert.ok(!/grid-cols-\[[^\]]*(?:[_\[])[0-9.]+fr/.test(src), `${f} : piste fr non bornee`);
+    assert.match(src, /grid grid-cols-1 /, f);
+  }
+  assert.match(lire("components/admin/RequestRow.tsx"), /<TexteSaisi texte=\{request\.criteres_precis\} \/>/);
+  assert.match(lire("app/admin/contacts/_components/FicheView.tsx"), /<TexteSaisi texte=\{h\.texte\} \/>/);
+  assert.match(lire("components/ui/CountrySelect.tsx"), /px-3 py-2\.5 text-sm[^"]*max-\[359px\]:text-xs sm:px-4/);
 });
 
 test("aucun U+2011 dans les fichiers modifies", () => {

@@ -41,7 +41,7 @@ export function ProcessTable({ hideHeader = false }: ProcessTableProps = {}) {
             <FadeInOnScroll key={s} delay={idx * 150} y={40}>
               <div
                 role="listitem"
-                className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1 py-4 md:flex md:flex-col md:gap-3 md:py-6 lg:px-8"
+                className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 py-4 md:flex md:flex-col md:gap-3 md:py-6 lg:px-8"
               >
                 <span className="font-display text-5xl font-black leading-none gold-text md:text-6xl">
                   0{idx + 1}

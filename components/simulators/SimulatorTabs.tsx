@@ -91,7 +91,7 @@ function MortgageSim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
   const interest = total - capital;
 
   return (
-    <section className="rounded-2xl border border-line bg-bg p-8">
+    <section className="rounded-2xl border border-line bg-bg p-5 sm:p-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className="space-y-5">
           <RateTypeRadio value={rateType} onChange={handleTypeChange} t={t} />
@@ -182,7 +182,7 @@ function YieldSim() {
   const overCap = grossYield > 5;
 
   return (
-    <section className="rounded-2xl border border-line bg-bg p-8">
+    <section className="rounded-2xl border border-line bg-bg p-5 sm:p-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className="space-y-5">
           <Slider
@@ -292,7 +292,7 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
   const indicativeAcquisition = totalBudget / 1.07; // moins frais notaire
 
   return (
-    <section className="rounded-2xl border border-line bg-bg p-8">
+    <section className="rounded-2xl border border-line bg-bg p-5 sm:p-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className="space-y-5">
           <RateTypeRadio value={rateType} onChange={handleTypeChange} t={t} />

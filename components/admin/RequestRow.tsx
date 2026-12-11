@@ -20,7 +20,7 @@ import {
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
 
 import { Valeur } from "@/components/ui/Valeur";
-import { TexteEntier } from "@/components/ui/NomPropre";
+import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 type Request = {
   id: string;
   property_id: string;
@@ -153,7 +153,7 @@ export function RequestRow({ request }: { request: Request }) {
                   {t("requestRow.criteria")}
                 </dt>
                 <dd className="mt-1 text-sm leading-relaxed text-[#1A1F2A]">
-                  {request.criteres_precis}
+                  <TexteSaisi texte={request.criteres_precis} />
                 </dd>
               </div>
             )}

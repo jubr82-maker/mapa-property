@@ -21,7 +21,7 @@ export async function ContactCTA({ locale }: { locale: string }) {
       <div className="relative mx-auto max-w-[1400px] overflow-hidden rounded-2xl border border-line bg-bg-contrast p-5 text-text-contrast md:p-10 lg:p-16">
         <div className="pointer-events-none absolute -right-20 -top-20 size-36 rounded-full bg-gold/15 blur-3xl" />
 
-        <div className="relative grid gap-5 md:gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+        <div className="relative grid grid-cols-1 gap-5 md:gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-center">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-bright md:text-xs">
               {eyebrow}

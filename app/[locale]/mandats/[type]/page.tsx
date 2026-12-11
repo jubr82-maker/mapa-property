@@ -91,7 +91,7 @@ function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateT
         )}
 
         {/* Hero */}
-        <header className="mb-14 grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-end">
+        <header className="mb-14 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-end">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
               {tCommon("eyebrow")}

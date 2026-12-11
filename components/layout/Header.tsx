@@ -131,12 +131,12 @@ export function Header() {
               {/* Perf mobile (oct. 2026) : plus de preload. Les deux logos
                   (mobile et ordinateur) etaient precharges sur chaque page,
                   en concurrence avec l'image principale (LCP). */}
-              {/* Derniers defauts (11 dec. 2026) : logo de 40 px sous 360 px
+              {/* Derniers defauts (11 dec. 2026) : logo de 36 px sous 360 px
                   et colonnes laterales egales (minmax(0,1fr)). Avant, a
                   320 px, la colonne du burger (40 px) etait plus large que
                   sa part : le logo etait pousse de 8 px a droite (17 px en
                   mode jour, logo plus large). */}
-              <Logo height={44} tone="auto" loading="eager" className="max-[359px]:h-10 max-[359px]:w-auto" />
+              <Logo height={44} tone="auto" loading="eager" className="max-[359px]:h-9 max-[359px]:w-auto" />
             </span>
             <span className="hidden lg:inline-block">
               <Logo height={76} tone="auto" loading="eager" className="menu:h-16 menu:w-auto grandmenu:h-[76px]" />

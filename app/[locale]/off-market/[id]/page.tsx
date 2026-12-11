@@ -265,7 +265,7 @@ async function OffMarketDetailPage({
         />
 
         {/* Grille principale : specs + 4 onglets | colonne droite épurée */}
-        <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_360px]">
+        <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-12">
             <FicheSpecs heading={tProperty("specs")} items={specs} />
             <FicheAccordion panels={panels} />

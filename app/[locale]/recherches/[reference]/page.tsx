@@ -115,7 +115,7 @@ async function SearchPage({ params }: { params: Params }) {
             )}
           </header>
 
-          <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_340px]">
+          <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
             <section className="space-y-4 text-base leading-relaxed text-ink-mid">
               {paragraphs.map((p, i) => (
                 <p key={i} className="whitespace-pre-line">

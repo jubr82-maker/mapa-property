@@ -63,7 +63,7 @@ async function AboutPage({
         </header>
 
         {/* Story */}
-        <section className="mb-16 grid gap-12 lg:grid-cols-[1fr_320px] lg:items-start">
+        <section className="mb-16 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
           <div className="space-y-6 text-base leading-relaxed text-ink-mid sm:text-lg">
             <p className="font-display text-xl font-bold text-ink sm:text-2xl">
               {t("para_1")}

@@ -29,7 +29,7 @@ export function OffMarketBand() {
           subtil) + duree 1s sur tout le contenu — la bande premium
           "respire" en entrant dans le viewport. */}
       <FadeInOnScroll y={0} scale={0.92} duration={1400} className="relative mx-auto max-w-[1400px]">
-      <div className="grid gap-3 md:gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+      <div className="grid grid-cols-1 gap-3 md:gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end">
         <div>
           {/* Badge MANDAT EXCLUSIF copper, visible en haut */}
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-gold-deep/40 bg-gold-deep/10 px-4 py-1.5 font-mono text-xs uppercase tracking-[0.2em] text-gold-deep">
