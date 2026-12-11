@@ -122,3 +122,37 @@ body[data-admin] .kc-sr { position: absolute; width: 1px; height: 1px; overflow:
   body[data-admin] .kc-tw-cmp { min-width: 820px; }
 }
 body[data-admin] .kc-code { width: 10rem; max-width: 100%; }
+
+/* Contact complet (dec. 2026) : formulaire en sections repliables, lignes
+   de controle, rouge « Bloquant », correspondance cote a cote. */
+body[data-admin] .kc-details { border-top: 1px solid var(--k-filet); padding-top: 14px; }
+body[data-admin] .kc-summary { cursor: pointer; list-style-position: outside; }
+body[data-admin] .kc-summary:focus-visible { outline: 2px solid var(--k-encre); outline-offset: 4px; }
+body[data-admin] .kc-bloquant {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--k-rouge);
+  color: var(--k-blanc);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+body[data-admin] .kc-btn-rouge { background: var(--k-rouge); color: var(--k-blanc); font-weight: 700; }
+body[data-admin] .kc-band-rouge { background: var(--k-rouge); color: var(--k-blanc); }
+body[data-admin] .kc-band-rouge a.k-btn { background: var(--k-blanc); color: var(--k-encre); }
+body[data-admin] .kc-ligne { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid var(--k-filet); min-width: 0; }
+body[data-admin] .kc-ligne-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+body[data-admin] .kc-cote { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+body[data-admin] .kc-cote-bloc { min-width: 0; padding: 14px; border-radius: 12px; background: var(--k-bande); }
+body[data-admin] .kc-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; margin: 8px 0 0; font-size: 14px; }
+body[data-admin] .kc-dl dt { color: var(--k-encre-3); }
+body[data-admin] .kc-dl dd { margin: 0; overflow-wrap: anywhere; }
+body[data-admin] .kc-valide { justify-self: start; padding: 4px 10px; border-radius: 999px; background: var(--k-vert); color: var(--k-vert-encre); font-size: 12px; font-weight: 700; white-space: nowrap; }
+body[data-admin] .kc-retiree { justify-self: start; padding: 4px 10px; border-radius: 999px; background: var(--k-rouge); color: var(--k-blanc); font-size: 12px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 720px) {
+  body[data-admin] .kc-cote { grid-template-columns: minmax(0, 1fr); }
+}

@@ -27,6 +27,9 @@ export type LigneContact = {
   prochaine_action_le: string | null;
   retard: boolean;
   nouveau: boolean;
+  /** Contact complet : date de validation du client, ou validation retiree. */
+  valide_le?: string | null;
+  validation_retiree?: boolean;
   dernier_echange_le: string | null;
 };
 
@@ -46,6 +49,7 @@ const CLASSE_FILTRE: Partial<Record<Filtre, string>> = { retard: "k-chip-orange"
 export function ListeView({ lignes, q, filtre, compteurs, maintenantIso, sql50, cle, erreur }: ListeProps) {
   const t = useTranslations("admin_contacts");
   const tl = useTranslations("admin_listes");
+  const tc = useTranslations("admin_contact_complet");
   const lien = (f: Filtre) => {
     const p = new URLSearchParams();
     if (f !== "tous") p.set("f", f);
@@ -115,6 +119,7 @@ export function ListeView({ lignes, q, filtre, compteurs, maintenantIso, sql50, 
                 <span className="kc-nom">
                   <TexteEntier texte={nomAffiche(t, c)} />
                   {c.nouveau ? <span className="k-new">{t("pastille_nouveau")}</span> : null}
+                  {c.valide_le ? <span className="kc-valide">{tc("badge_valide", { date: dateCourte(c.valide_le) })}</span> : c.validation_retiree ? <span className="kc-retiree">{tc("badge_retiree")}</span> : null}
                 </span>
                 <span className="kc-ref">{c.reference}</span>
                 {c.telephone ? <span className="kc-petit">{c.telephone}</span> : null}

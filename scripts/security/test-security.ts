@@ -1086,9 +1086,18 @@ section = "P. Admin sur telephone";
   // gerant de la societe, referent RGPD), en attente de decision de Julien.
   const nameRe = /fr[eé]d[eé]ric|mannis/i;
   const codeFiles = [...walk("app", (x) => /\.(tsx?|css)$/.test(x)), ...walk("components", (x) => /\.(tsx?)$/.test(x)), ...walk("lib", (x) => /\.tsx?$/.test(x) && !x.startsWith("lib/legal/"))];
-  const nameInCode = codeFiles.filter((f) => nameRe.test(read(f).replace(/^\s*\/\/.*$/gm, "")));
+  // Contact complet (dec. 2026, demande de Julien) : seule exception, la
+  // liste fermee des personnes de MAPA (charge du contact, auteur d'une
+  // validation) : le code "frederic_mannis" dans lib/crm/fiche.ts et son
+  // libelle admin_contact_complet.listes.personnes. Nulle part ailleurs.
+  const sansListeMapa = (f: string, src: string) => (f === "lib/crm/fiche.ts" ? src.replace(/^export const PERSONNES_MAPA = liste\(\["julien_brebion", "frederic_mannis"\]\);$/m, "") : src);
+  const nameInCode = codeFiles.filter((f) => nameRe.test(sansListeMapa(f, read(f).replace(/^\s*\/\/.*$/gm, ""))));
   check("Frederic : absent du code de l'admin et du site (hors textes juridiques)", nameInCode.length === 0, nameInCode.join(", "));
-  const nameInMessages = (["fr", "en", "de"] as const).filter((l) => nameRe.test(read(`messages/${l}.json`)));
+  const nameInMessages = (["fr", "en", "de"] as const).filter((l) => {
+    const m = JSON.parse(read(`messages/${l}.json`));
+    if (m.admin_contact_complet?.listes?.personnes) delete m.admin_contact_complet.listes.personnes.frederic_mannis;
+    return nameRe.test(JSON.stringify(m));
+  });
   check("Frederic : absent des libelles (trois langues)", nameInMessages.length === 0, nameInMessages.join(", "));
   check("ventes : Julien seul agent propose et accepte", /ALLOWED_AGENTS = new Set\(\["julien"\]\)/.test(read("lib/admin/sales-auth.ts")) && /type Agent = "julien";/.test(read("app/admin/ventes-realisees/SaleForm.tsx")) && /KNOWN_AGENTS = \["julien"\]/.test(read("app/admin/ventes-realisees/page.tsx")));
   check("contact : seul le contact de Julien peut etre revele", !/MAPA_PHONE_FREDERIC|"frederic"/.test(read("app/api/contact-reveal/route.ts")));

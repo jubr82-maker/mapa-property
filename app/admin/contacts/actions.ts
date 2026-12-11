@@ -7,11 +7,12 @@
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin/require-admin";
-import {
+import { lireContactParReference,
   ajouterEchange, annulerFusion, CHAMPS_FUSION, choixValide, definirProchaineAction, ecarterDoublon, enregistrerContact,
   executerReprise, fusionner, marquerFait, proposerBien, type ChampFusion, type SaisieComplete,
 } from "@/lib/crm/contacts";
 import { depuisSaisieLocale, estRefBien, estRefContact, estUuid } from "@/lib/crm/contacts-outils";
+import { apresModification } from "@/lib/crm/controles";
 import { estDans, LANGUES, SOURCES_CONTACT, TYPES_CONTACT } from "@/lib/conformite/listes";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { supabaseService } from "@/lib/supabase-service";
@@ -31,6 +32,7 @@ const entier = (v: unknown): number | null => {
 /** Saisie du formulaire (objet simple envoye par le navigateur) vers une saisie typee. */
 function lireSaisie(v: Record<string, unknown>): SaisieComplete | null {
   if (!estDans(TYPES_CONTACT, v.type_contact)) return null;
+  if (v.fiche !== undefined && (v.fiche === null || typeof v.fiche !== "object" || JSON.stringify(v.fiche).length > 20000)) return null;
   if (v.langue !== undefined && !estDans(LANGUES, v.langue)) return null;
   if (v.source !== undefined && v.source !== null && v.source !== "" && !estDans(SOURCES_CONTACT, v.source)) return null;
   const projet = v.projet === "" || v.projet === undefined ? null : v.projet;
@@ -59,7 +61,36 @@ function lireSaisie(v: Record<string, unknown>): SaisieComplete | null {
     consentement_offres: v.consentement_offres === true ? true : v.consentement_offres === false ? false : null,
     reference_externe: chaine(v.reference_externe, 80),
     charge_par: chaine(v.charge_par, 100),
+    ...lireComplet(v),
   };
+}
+
+/** Contact complet : adresse en 4 champs, ce qu'il vend ou loue, fiche complete (absents : inchanges). */
+function lireComplet(v: Record<string, unknown>): Pick<SaisieComplete, "adresse4" | "vend_types_bien" | "vend_commune" | "vend_prix" | "fiche"> {
+  const out: Pick<SaisieComplete, "adresse4" | "vend_types_bien" | "vend_commune" | "vend_prix" | "fiche"> = {};
+  const a = v.adresse4;
+  if (a && typeof a === "object" && !Array.isArray(a)) {
+    const x = a as Record<string, unknown>;
+    out.adresse4 = { rue: chaine(x.rue, 250) || null, code_postal: chaine(x.code_postal, 20) || null, ville: chaine(x.ville, 120) || null, pays: chaine(x.pays, 4) || null };
+  }
+  if (v.vend_types_bien !== undefined) {
+    out.vend_types_bien = chaines(v.vend_types_bien);
+    out.vend_commune = chaine(v.vend_commune, 80) || null;
+    const p = entier(v.vend_prix);
+    out.vend_prix = p === null ? null : p;
+  }
+  // Validation fine dans lib/crm/fiche.ts (longueur deja bornee par lireSaisie).
+  if (v.fiche && typeof v.fiche === "object" && !Array.isArray(v.fiche)) out.fiche = v.fiche as SaisieComplete["fiche"];
+  return out;
+}
+
+/** Creation : nom, prenom (personne), telephone ou e-mail, et au moins un role. */
+function creationIncomplete(s: SaisieComplete): string | null {
+  if (!s.nom || !s.nom.trim()) return "nom";
+  if (s.type_contact !== "societe" && (!s.prenom || !s.prenom.trim())) return "prenom_obligatoire";
+  if (!(s.telephone ?? "").trim() && !(s.email ?? "").trim()) return "contact_obligatoire";
+  if (!s.roles?.length) return "role_obligatoire";
+  return null;
 }
 
 /** Creation (sans reference) ou modification (avec reference) d'un contact. */
@@ -70,8 +101,21 @@ export async function enregistrerContactAction(input: { reference?: string | nul
   if (input.reference !== undefined && input.reference !== null && !estRefContact(input.reference)) return { ok: false, erreur: "reference" };
   const saisie = lireSaisie(input.saisie);
   if (!saisie) return { ok: false, erreur: "saisie" };
-  const r = await enregistrerContact(supabaseService(), qui(admin.user.email), saisie, { reference: input.reference ?? null, forcer: input.forcer === true });
+  if (!input.reference) {
+    const manque = creationIncomplete(saisie);
+    if (manque) return { ok: false, erreur: manque };
+  }
+  const svc = supabaseService();
+  // Representants et beneficiaires : modifies depuis la fiche seulement ; les
+  // liens deja enregistres sont gardes (un formulaire reste ouvert ne les efface pas).
+  if (input.reference && saisie.fiche) {
+    const avant = await lireContactParReference(svc, input.reference);
+    if (avant) saisie.fiche = { ...saisie.fiche, representants: avant.contact.fiche.representants ?? [], beneficiaires: avant.contact.fiche.beneficiaires ?? [] };
+  }
+  const r = await enregistrerContact(svc, qui(admin.user.email), saisie, { reference: input.reference ?? null, forcer: input.forcer === true });
   if (!r.ok) return { ok: false, erreur: r.erreur, doublons: r.doublons };
+  // Contact complet : un champ utile change, controles relances et validation retiree.
+  if (input.reference) await apresModification(svc, qui(admin.user.email), r.valeur.reference);
   revalidatePath("/admin/contacts");
   return { ok: true, reference: r.valeur.reference };
 }

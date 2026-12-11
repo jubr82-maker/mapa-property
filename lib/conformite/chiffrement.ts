@@ -21,12 +21,18 @@ import { decryptField, encryptField, fieldKey, FieldCryptoError, isEncryptedFiel
 
 /** Champs chiffres, par table. Toute autre colonne reste en clair (codes, dates techniques, references). */
 export const CHAMPS_CHIFFRES = {
-  crm_contacts: ["nom", "prenom", "telephone", "email", "adresse", "date_naissance", "lieu_naissance", "nationalite", "prochaine_action"],
+  crm_contacts: [
+    "nom", "prenom", "telephone", "email", "adresse", "date_naissance", "lieu_naissance", "nationalite", "prochaine_action",
+    // Contact complet (SQL 53 et 54) : adresse en 4 champs, fiche complete (JSON).
+    "adresse_rue", "adresse_code_postal", "adresse_ville", "adresse_pays", "fiche_complete",
+  ],
   kyc_dossiers: ["piece_numero", "piece_expiration", "ppe_reponse_detail"],
   kyc_alertes: ["faits", "operation_montant", "analyse", "motifs", "instructions_crf", "suite"],
   crm_affaires: ["notaire"],
   // Chantier 2B (SQL 50) : texte des echanges d'un contact.
   crm_historique: ["texte"],
+  // Contact complet (SQL 54) : note du controle de presse.
+  crm_controles_manuels: ["note"],
 } as const;
 
 export type TableChiffree = keyof typeof CHAMPS_CHIFFRES;
@@ -131,7 +137,7 @@ export function normaliserEmail(brut: string | null | undefined): string | null 
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : null;
 }
 
-function hmac(type: "tel" | "email", valeur: string, key?: Buffer): string {
+function hmac(type: "tel" | "email" | "controle", valeur: string, key?: Buffer): string {
   return EMPREINTE_PREFIXE + createHmac("sha256", cleEmpreinte(key)).update(`${type}:${valeur}`, "utf8").digest("base64url");
 }
 
@@ -143,6 +149,15 @@ export function empreinteTelephone(brut: string | null | undefined, opts: { key?
 export function empreinteEmail(brut: string | null | undefined, opts: { key?: Buffer } = {}): string | null {
   const n = normaliserEmail(brut);
   return n ? hmac("email", n, opts.key) : null;
+}
+
+/**
+ * Contact complet (dec. 2026) : empreinte des champs utiles aux controles
+ * (lib/crm/fiche.ts valeursUtiles). Change des qu'une valeur change, sans
+ * permettre de la retrouver.
+ */
+export function empreinteControle(valeurs: string, opts: { key?: Buffer } = {}): string {
+  return hmac("controle", valeurs, opts.key);
 }
 
 /** Ligne de contact prete a ecrire : champs chiffres et empreintes calculees. */

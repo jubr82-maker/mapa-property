@@ -47,6 +47,8 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
     prochaine_action_le: c.prochaine_action_le,
     retard: !!c.prochaine_action && enRetard(c.prochaine_action_le, maintenantIso),
     nouveau: liste.sql50 && !c.premiere_ouverture_le,
+    valide_le: c.valide_le,
+    validation_retiree: !c.valide_le && !!c.validation_retiree_le,
     dernier_echange_le: c.dernier_echange_le,
   }));
 

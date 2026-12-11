@@ -8,7 +8,7 @@ import { FicheView, type FicheProps } from "@/app/admin/contacts/_components/Fic
 import { DoublonsView, type FicheComparee } from "@/app/admin/contacts/_components/DoublonsView";
 import { FormView } from "@/app/admin/contacts/_components/FormView";
 import { RepriseView } from "@/app/admin/contacts/_components/RepriseView";
-import { COMMUNES, LISTES_FORMULAIRE, VALEURS_VIDES } from "@/app/admin/contacts/_components/valeurs";
+import { ADRESSE_FORMULAIRE, COMMUNES, LISTES_FORMULAIRE, VALEURS_VIDES } from "@/app/admin/contacts/_components/valeurs";
 
 // Mercredi 9 decembre 2026, 18 h 30 (Luxembourg).
 const MAINTENANT = "2026-12-09T17:30:00.000Z";
@@ -142,6 +142,7 @@ export const ecrans: Ecran[] = [
         initial={{ ...VALEURS_VIDES, nom: "Lentz", prenom: "Sophie", telephone: "+352 691 000 111", roles: ["acheteur"], projet: "achat", types_bien: ["maison", "appartement"], communes: ["Bertrange", "Strassen"], chambres_min: "3", budget_max: "950000", options_bien: ["jardin", "garage"], source: "recommandation" }}
         listes={LISTES_FORMULAIRE}
         communes={COMMUNES}
+        {...ADRESSE_FORMULAIRE()}
         retour={null}
         sql50
         cle

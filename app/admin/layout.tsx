@@ -32,7 +32,8 @@ import { adminSessionIsIdle } from "@/lib/admin/activity";
 async function adminMessages() {
   const all = (await getMessages({ locale: ADMIN_LOCALE })) as Record<string, unknown>;
   // status_banner : apercu du bandeau des biens (BannerFields, nov. 2026).
-  return Object.fromEntries(Object.entries(all).filter(([ns]) => ns.startsWith("admin_") || ns === "status_banner" || ns === "property_types"));
+  // common : champ telephone a indicatif du site public (PhoneInput), repris dans la fiche contact (dec. 2026).
+  return Object.fromEntries(Object.entries(all).filter(([ns]) => ns.startsWith("admin_") || ns === "status_banner" || ns === "property_types" || ns === "common"));
 }
 
 const display = Big_Shoulders({

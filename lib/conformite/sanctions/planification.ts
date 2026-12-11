@@ -16,6 +16,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ListeSanctions } from "@/lib/conformite/listes";
 import { mettreAJourListe, type BilanMiseAJour, type OptionsMiseAJour } from "@/lib/conformite/sanctions/mise-a-jour";
 import { jourDeVersion } from "@/lib/conformite/ecrans/espace";
+import { recontrolerValides } from "@/lib/crm/controles";
 
 export const LISTES_ORDRE: readonly ListeSanctions[] = ["ue", "onu"];
 /** Duree maximale de la fonction (maxDuration de /api/cron/daily et de l'espace conformite). */
@@ -58,14 +59,30 @@ export async function mettreAJourDansLeBudget(
   }
 }
 
-/** Les deux listes, l'une apres l'autre (memoire : un seul gros fichier a la fois). */
+/**
+ * Les deux listes, l'une apres l'autre (memoire : un seul gros fichier a la
+ * fois). Contact complet (dec. 2026) : une nouvelle version relance les
+ * controles des clients valides, dans ce qui reste du budget ; une nouvelle
+ * correspondance retire leur validation (alerte sur la fiche et la liste).
+ */
 export async function mettreAJourLesListes(
   svc: SupabaseClient,
   debutMs: number,
-  opts: Omit<OptionsMiseAJour, "delaiMs"> & { horloge?: Horloge; budgetS?: number } = {},
+  opts: Omit<OptionsMiseAJour, "delaiMs"> & { horloge?: Horloge; budgetS?: number; recontroler?: boolean } = {},
 ): Promise<BilanListe[]> {
   const bilans: BilanListe[] = [];
   for (const liste of LISTES_ORDRE) bilans.push(await mettreAJourDansLeBudget(svc, liste, debutMs, opts));
+  if (opts.recontroler !== false && bilans.some((b) => b.etat === "mise_a_jour")) {
+    const restantS = tempsRestantS(debutMs, (opts.horloge ?? Date.now)(), opts.budgetS) - 10;
+    if (restantS > 5) {
+      try {
+        const r = await recontrolerValides(svc, { budgetMs: restantS * 1000, maintenant: opts.maintenant });
+        if (r.reportes) console.error("[sanctions/planification] clients valides non recontroles faute de temps");
+      } catch {
+        console.error("[sanctions/planification] recontrole des clients valides impossible");
+      }
+    }
+  }
   return bilans;
 }
 

@@ -1,0 +1,296 @@
+// Contact complet (dec. 2026) : tests indispensables du chantier « contact
+// complet, controles automatiques, pack en un bouton ». Sans reseau : fausse
+// base en memoire (test-helpers/fake-supabase.ts), faux Next (fake-next.ts).
+//   - classement automatique des correspondances de sanctions ;
+//   - validation impossible tant qu'une ligne est orange ;
+//   - contenu du pack pour les roles, personne et societe ;
+//   - aucun nom en clair dans les journaux ni dans la base ;
+//   - objet de l'e-mail au ministere sans nom.
+// Lancement : node --import tsx scripts/test-contact-complet.mts
+import { as } from "./test-helpers/fake-next";
+import { installFakeSupabase } from "./test-helpers/fake-supabase";
+import { strict as assert } from "node:assert";
+import { randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
+
+let reussis = 0;
+let echecs = 0;
+const test = async (nom: string, fn: () => void | Promise<void>) => {
+  try {
+    await fn();
+    reussis++;
+    console.log(`OK   ${nom}`);
+  } catch (e) {
+    echecs++;
+    console.log(`FAIL ${nom}\n     ${e instanceof Error ? e.message : String(e)}`);
+  }
+};
+const racine = join(import.meta.dirname, "..");
+const lire = (p: string) => readFileSync(join(racine, p), "utf8");
+const charger = <T,>(f: string) => import(pathToFileURL(join(racine, f)).href) as Promise<T>;
+
+// Journaux captures : aucun nom de client ne doit y passer.
+const sortie: string[] = [];
+for (const k of ["log", "error", "warn", "info"] as const) {
+  const base = console[k].bind(console);
+  console[k] = (...a: unknown[]) => {
+    sortie.push(a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" "));
+    if (k === "log") base(...a);
+  };
+}
+
+type Ligne = Record<string, unknown>;
+const db = installFakeSupabase({
+  crm_contacts: [],
+  crm_historique: [],
+  crm_controles: [],
+  crm_sanctions_revues: [],
+  crm_controles_manuels: [],
+  crm_validations: [],
+  crm_parties: [],
+  kyc_dossiers: [],
+  journal_acces_conformite: [],
+  sanctions_listes: [
+    { id: "l-ue", liste: "ue", version: "2026-12-11", active: true },
+    { id: "l-onu", liste: "onu", version: "2026-12-11", active: true },
+  ],
+  sanctions_entrees: [],
+});
+let numero = 100;
+const fetchBase = globalThis.fetch;
+globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+  const methode = (init?.method ?? "GET").toUpperCase();
+  if (methode === "POST" && init?.body && /\/rest\/v1\/(crm_contacts|crm_historique|crm_controles|crm_validations)$/.test(url.pathname)) {
+    const table = url.pathname.split("/").pop();
+    const ajout = (r: Ligne): Ligne =>
+      table === "crm_contacts"
+        ? { id: randomUUID(), reference: `C-2026-${String(++numero).padStart(4, "0")}`, cree_le: new Date().toISOString(), roles: [], types_bien: [], communes: [], options_bien: [], vend_types_bien: [], fusionne_dans: null, ...r }
+        : { id: randomUUID(), ...r };
+    const corps = JSON.parse(String(init.body));
+    init = { ...init, body: JSON.stringify(Array.isArray(corps) ? corps.map(ajout) : ajout(corps)) };
+  }
+  return fetchBase(input, init);
+}) as typeof fetch;
+
+const R = await charger<typeof import("../lib/crm/controles-regles")>("lib/crm/controles-regles.ts");
+const P = await charger<typeof import("../lib/crm/pack-choix")>("lib/crm/pack-choix.ts");
+const C = await charger<typeof import("../lib/crm/contacts")>("lib/crm/contacts.ts");
+const K = await charger<typeof import("../lib/crm/controles")>("lib/crm/controles.ts");
+const PK = await charger<typeof import("../lib/crm/pack")>("lib/crm/pack.ts");
+const A = await charger<typeof import("../app/admin/contacts/controles-actions")>("app/admin/contacts/controles-actions.ts");
+const { supabaseService } = await charger<typeof import("../lib/supabase-service")>("lib/supabase-service.ts");
+const svc = supabaseService();
+const QUI = "admin@exemple.test";
+
+// ---------------------------------------------------------------------------
+// 1. Sanctions : classement automatique
+// ---------------------------------------------------------------------------
+await test("sanctions : date de naissance differente -> faux positif automatique", () => {
+  const r = R.classerCorrespondance({ date_naissance: "1980-05-12", nationalites: ["LU"] }, { dates_naissance: ["1961-02-03"], nationalites: [] });
+  assert.equal(r.decision, "faux_positif");
+  assert.equal(r.decision === "faux_positif" && r.motif, "date_naissance_differente");
+});
+
+await test("sanctions : nationalite connue absente de l'entree -> faux positif automatique", () => {
+  const r = R.classerCorrespondance({ date_naissance: "1980-05-12", nationalites: ["LU"] }, { dates_naissance: ["1980"], nationalites: ["Iran (Islamic Republic of)"] });
+  assert.equal(r.decision, "faux_positif");
+  assert.equal(r.decision === "faux_positif" && r.motif, "nationalite_differente");
+});
+
+await test("sanctions : date du client inconnue -> « Ajoute la date de naissance »", () => {
+  assert.equal(R.classerCorrespondance({ date_naissance: null, nationalites: [] }, { dates_naissance: ["1961-02-03"], nationalites: ["IR"] }).decision, "date_manquante");
+});
+
+await test("sanctions : date et nationalite concordantes (ou illisibles) -> a examiner", () => {
+  assert.equal(R.classerCorrespondance({ date_naissance: "1961-02-03", nationalites: ["IR"] }, { dates_naissance: ["1961-02-03"], nationalites: ["IR"] }).decision, "a_examiner");
+  assert.equal(R.classerCorrespondance({ date_naissance: "1961-02-03", nationalites: ["IR"] }, { dates_naissance: ["vers 1961"], nationalites: ["pays inconnu"] }).decision, "a_examiner");
+  const l = R.ligneSanctions("sanctions_ue", { disponible: true, version: "v", correspondances: [{ identifiant: "EU.1", score: 0.93, classement: { decision: "a_examiner" }, revue: null }] });
+  assert.equal(l.etat, "a_faire");
+  const c = R.ligneSanctions("sanctions_ue", { disponible: true, version: "v", correspondances: [{ identifiant: "EU.1", score: 0.93, classement: { decision: "a_examiner" }, revue: "confirme" }] });
+  assert.equal(c.etat, "bloquant");
+});
+
+// ---------------------------------------------------------------------------
+// 2. Validation impossible tant qu'une ligne est orange
+// ---------------------------------------------------------------------------
+await test("validation : regle pure, une seule ligne orange ou rouge suffit a bloquer", () => {
+  const ok = (code: string) => ({ code, etat: "ok", raison: "x" }) as import("../lib/crm/controles-regles").LigneControle;
+  const toutVert = ["sanctions_ue", "sanctions_onu", "sanctions_lu", "pays_risque", "ppe", "piece", "presse", "fiche"].map(ok);
+  assert.ok(R.validationPossible(toutVert));
+  assert.ok(!R.validationPossible([]));
+  assert.ok(!R.validationPossible([...toutVert, { code: "presse", etat: "a_faire", raison: "a_faire" }]));
+  assert.ok(!R.validationPossible([...toutVert, { code: "piece", etat: "bloquant", raison: "expiree" }]));
+});
+
+const NOM = "Zorglubovicz";
+const PRENOM = "Anastasiya";
+const NAISSANCE = "Kwiatkowskaya";
+const NOTE = "Quixoplanetaire";
+const ficheComplete = {
+  civilite: "madame", nom_naissance: NAISSANCE, prenoms: [PRENOM, "Maria"], date_naissance: "1984-03-14", ville_naissance: "Esch-sur-Alzette", pays_naissance: "LU",
+  nationalites: ["LU"], etat_civil: "celibataire", profession: "Architecte", secteur: "independant", piece_type: "passeport", piece_numero: "PX1234567", piece_pays: "LU",
+  piece_expiration: "2031-01-01", origine_fonds: "epargne", banque: "Banque test", banque_pays: "LU", ppe_reponse: "non",
+};
+let ref = "";
+
+await test("validation : contact incomplet -> « Client valide » refuse, rien au registre", async () => {
+  const r = await C.enregistrerContact(svc, QUI, { type_contact: "personne_physique", nom: NOM, prenom: PRENOM, telephone: "+352621000111", email: null, langue: "de", roles: ["acheteur"] });
+  assert.ok(r.ok, r.ok ? "" : r.erreur);
+  ref = r.ok ? r.valeur.reference : "";
+  const v = await K.validerClient(svc, QUI, ref, "julien_brebion");
+  assert.deepEqual(v, { ok: false, erreur: "controles_pas_verts" });
+  assert.equal((db.tables.crm_validations as Ligne[]).length, 0);
+  const lignes = (db.tables.crm_controles as Ligne[]).at(-1)!.lignes as { code: string; etat: string }[];
+  assert.ok(lignes.some((l) => l.etat === "a_faire"), JSON.stringify(lignes));
+  assert.ok(!(db.tables.crm_contacts as Ligne[]).find((c) => c.reference === ref)!.valide_le);
+});
+
+await test("validation : fiche complete mais presse orange -> toujours refuse ; puis tout vert -> valide et inscrit", async () => {
+  const lu = await C.lireContactParReference(svc, ref);
+  assert.ok(lu);
+  const c = lu!.contact;
+  const m = await C.enregistrerContact(svc, QUI, {
+    type_contact: "personne_physique", nom: c.nom, prenom: c.prenom, telephone: c.telephone, email: c.email, langue: "de", roles: ["acheteur"],
+    adresse4: { rue: "1 rue de l'Essai", code_postal: "L-3450", ville: "Dudelange", pays: "LU" }, fiche: ficheComplete,
+  }, { reference: ref });
+  assert.ok(m.ok, m.ok ? "" : m.erreur);
+  assert.deepEqual(await K.validerClient(svc, QUI, ref, "julien_brebion"), { ok: false, erreur: "controles_pas_verts" });
+  const dernier = (db.tables.crm_controles as Ligne[]).at(-1)!.lignes as { code: string; etat: string }[];
+  assert.deepEqual(dernier.filter((l) => l.etat !== "ok").map((l) => l.code), ["presse"]);
+  const p = await K.enregistrerManuel(svc, QUI, ref, { controle: "presse", resultat: "rien_trouve", note: `Recherche ${NOTE} faite` });
+  assert.ok(p.ok && p.valeur.etat === "ok", JSON.stringify(p));
+  assert.deepEqual(await K.validerClient(svc, QUI, ref, "personne_inconnue"), { ok: false, erreur: "valide_par" });
+  const v = await K.validerClient(svc, QUI, ref, "frederic_mannis");
+  assert.ok(v.ok, JSON.stringify(v));
+  assert.equal((db.tables.crm_validations as Ligne[]).length, 1);
+  assert.equal((db.tables.crm_contacts as Ligne[]).find((x) => x.reference === ref)!.valide_par, "frederic_mannis");
+});
+
+await test("validation : un champ utile modifie retire la validation (alerte) et relance les controles", async () => {
+  const lu = (await C.lireContactParReference(svc, ref))!.contact;
+  const m = await C.enregistrerContact(svc, QUI, {
+    type_contact: "personne_physique", nom: lu.nom, prenom: lu.prenom, telephone: lu.telephone, email: lu.email, langue: "de", roles: ["acheteur"],
+    adresse4: lu.adresse4, fiche: { ...ficheComplete, piece_numero: "PX7654321" },
+  }, { reference: ref });
+  assert.ok(m.ok);
+  const r = await K.apresModification(svc, QUI, ref);
+  assert.ok(r.validationRetiree, JSON.stringify(r));
+  const row = (db.tables.crm_contacts as Ligne[]).find((x) => x.reference === ref)!;
+  assert.equal(row.valide_le, null);
+  assert.equal(row.validation_retiree_motif, "modification");
+});
+
+await test("actions : garde admin avant toute lecture ; visiteur refuse sans toucher la base", async () => {
+  const src = lire("app/admin/contacts/controles-actions.ts");
+  for (const m of src.matchAll(/export async function (\w+)\s*\(/g)) {
+    const corps = src.slice(m.index!);
+    const garde = corps.indexOf("requireAdmin()");
+    const premiere = Math.min(...["supabaseService()", ".from(", "lireContactParReference("].map((g) => (corps.indexOf(g) < 0 ? Infinity : corps.indexOf(g))));
+    assert.ok(garde > 0 && garde < premiere, m[1]);
+  }
+  as("anonymous");
+  db.calls.length = 0;
+  for (const r of await Promise.all([A.lancerControlesAction({ reference: ref }), A.validerClientAction({ reference: ref, par: "julien_brebion" }), A.creerPackAction({ reference: ref })])) {
+    assert.deepEqual(r, { ok: false, erreur: "interdit" });
+  }
+  assert.deepEqual(db.calls.filter((c) => /crm_|journal_/.test(c)), []);
+});
+
+// ---------------------------------------------------------------------------
+// 3. Pack : contenu selon les roles, personne et societe
+// ---------------------------------------------------------------------------
+await test("pack : 5 roles et une combinaison, personne physique et societe", () => {
+  const cas: [string[], string[], string[]][] = [
+    [["acheteur"], ["acquereur"], ["preuve_fonds_propres", "origine_apport"]],
+    [["investisseur"], ["acquereur"], ["preuve_fonds_propres", "origine_apport"]],
+    [["vendeur"], ["vendeur"], ["titre_propriete"]],
+    [["bailleur"], ["bailleur"], ["titre_propriete"]],
+    [["locataire"], ["locataire"], ["justificatifs_revenus"]],
+    [["acheteur", "vendeur"], ["acquereur", "vendeur"], ["preuve_fonds_propres", "titre_propriete"]],
+  ];
+  for (const type of ["personne_physique", "societe"] as const) {
+    for (const [roles, attendus, pieces] of cas) {
+      const p = P.choisirPack({ type_contact: type, roles });
+      assert.ok(p, `${type} ${roles}`);
+      assert.equal(p!.notice, true);
+      assert.equal(p!.questionnaire, type === "societe" ? "02_societe" : "01_personne");
+      assert.deepEqual(p!.roles, attendus);
+      for (const x of ["piece_identite", ...pieces]) assert.ok(p!.pieces.includes(x), `${type} ${roles} ${x}`);
+      const soc = ["extrait_rbe", "statuts_coordonnes"].every((x) => p!.pieces.includes(x));
+      assert.equal(soc, type === "societe", `${type} ${roles} RBE et statuts`);
+    }
+  }
+  assert.equal(P.choisirPack({ type_contact: "personne_physique", roles: [] }), null);
+});
+
+await test("pack : envoye a J.Brebion@mapagroup.org seulement, dans la langue du contact, objet et texte sans nom, historique ecrit", async () => {
+  const envois: { to: string; subject: string; text: string; locale?: string }[] = [];
+  const r = await PK.creerEtEnvoyerPack(svc, QUI, ref, { envoyer: async (a) => { envois.push(a as never); return { ok: true } as never; } });
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.equal(envois.length, 1);
+  assert.equal(envois[0].to.toLowerCase(), "j.brebion@mapagroup.org");
+  assert.equal(envois[0].locale, "de");
+  for (const s of [envois[0].subject, envois[0].text]) for (const n of [NOM, PRENOM, NAISSANCE]) assert.ok(!s.includes(n), s);
+  assert.ok(envois[0].subject.includes(ref));
+  const h = (db.tables.crm_historique as Ligne[]).filter((x) => x.type_echange === "documents_envoyes");
+  assert.equal(h.length, 1);
+  assert.ok(String(h[0].texte).startsWith("f1:"));
+  const refus = await PK.creerEtEnvoyerPack(svc, QUI, ref, { to: "pirate@exemple.test", envoyer: async () => ({ ok: true }) as never });
+  assert.deepEqual(refus, { ok: false, erreur: "destinataire_refuse" });
+});
+
+// ---------------------------------------------------------------------------
+// 4. Aucun nom en clair : journaux et base
+// ---------------------------------------------------------------------------
+await test("aucun nom en clair dans les journaux ni dans la base ; champs personnels chiffres (f1:)", () => {
+  const noms = [NOM, PRENOM, NAISSANCE, NOTE, "PX1234567", "PX7654321", "Architecte"];
+  for (const l of sortie) for (const n of noms) assert.ok(!l.includes(n), `journal : ${l.slice(0, 120)}`);
+  const tout = JSON.stringify(db.tables);
+  for (const n of noms) assert.ok(!tout.includes(n), `base : ${n}`);
+  const row = (db.tables.crm_contacts as Ligne[]).find((x) => x.reference === ref)!;
+  for (const k of ["nom", "prenom", "telephone", "adresse", "adresse_rue", "adresse_code_postal", "adresse_ville", "adresse_pays", "fiche_complete"]) {
+    assert.ok(String(row[k]).startsWith("f1:"), k);
+  }
+  assert.ok(String(row.empreinte_controle).startsWith("h1:"));
+  for (const m of db.tables.crm_controles_manuels as Ligne[]) assert.ok(m.note === null || String(m.note).startsWith("f1:"));
+});
+
+// ---------------------------------------------------------------------------
+// 5. « C'est lui » : objet de l'e-mail sans nom
+// ---------------------------------------------------------------------------
+await test("e-mail au ministere : objet avec la reference C- seulement, jamais un nom", () => {
+  assert.equal(R.objetMailSanctions("C-2026-0101"), "Correspondance liste de sanctions C-2026-0101");
+  assert.equal(R.objetMailSanctions(`${PRENOM} ${NOM}`), "Correspondance liste de sanctions");
+  const m = R.mailtoSanctions("C-2026-0101");
+  assert.ok(m.startsWith("mailto:sanctions@fi.etat.lu?subject="));
+  assert.ok(!/body=|cc=|bcc=/.test(m));
+  assert.equal(decodeURIComponent(m.split("subject=")[1]), "Correspondance liste de sanctions C-2026-0101");
+  const ecran = lire("app/admin/contacts/_components/ControlesPanel.tsx");
+  assert.ok(/mailtoSanctions\(p\.reference\)/.test(ecran));
+  assert.ok(!/lienPresse/.test(lire("lib/crm/controles.ts")), "la recherche de presse se construit dans le navigateur");
+});
+
+// ---------------------------------------------------------------------------
+// 6. Textes : chaque cle utilisee par les ecrans existe en fr, en et de
+// ---------------------------------------------------------------------------
+await test("traductions : chaque tc(\"...\") des ecrans existe en fr, en et de (admin_contact_complet)", () => {
+  const ecrans = ["ContactForm.tsx", "ControlesPanel.tsx", "FicheView.tsx", "ListeView.tsx"].map((f) => lire(`app/admin/contacts/_components/${f}`)).join("\n");
+  const cles = [...new Set([...ecrans.matchAll(/\btc\("([^"]+)"/g)].map((m) => m[1]))];
+  assert.ok(cles.length > 80, String(cles.length));
+  for (const loc of ["fr", "en", "de"]) {
+    const ns = JSON.parse(lire(`messages/${loc}.json`)).admin_contact_complet as Record<string, unknown>;
+    for (const c of cles) {
+      const v = c.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), ns);
+      assert.equal(typeof v, "string", `${loc} ${c}`);
+      assert.ok(!/[–—]/.test(String(v)), `${loc} ${c} : tiret long ou moyen`);
+    }
+  }
+});
+
+console.log(`\n${reussis} reussi(s), ${echecs} echec(s)`);
+process.exit(echecs ? 1 : 0);

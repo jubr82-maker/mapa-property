@@ -21,6 +21,10 @@ import {
 } from "@/lib/conformite/listes";
 import { LU_COMMUNES } from "@/lib/geo/lu-localities";
 import { LEAD_LOCKED, openLeads } from "@/lib/security/lead-crypto";
+import { normaliserTelephone } from "@/lib/conformite/chiffrement";
+import { adresseEnLigne, cherche, codePostalLu, lireFicheJson, nettoyerFiche, PERSONNES_MAPA, validerFiche, vend, type Adresse, type FicheComplete } from "@/lib/crm/fiche";
+import { validerAdresse } from "@/lib/crm/fiche-adresse";
+import { nomPays } from "@/lib/geo/pays";
 import {
   clePaire, clesRapprochement, estRefBien, estRefContact, estUuid, paireRangee, scoreBien, sqlAbsent,
   type BienCandidat, type Criteres, type PaireDoublon,
@@ -32,10 +36,14 @@ type Brut = Record<string, unknown>;
 type Reponse = { data: unknown; error: { code?: string; message?: string } | null };
 type Requete = ReturnType<ReturnType<SupabaseClient["from"]>["select"]>;
 
-const COLS_BASE = "id,reference,type_contact,nom,prenom,telephone,email,adresse,empreinte_telephone,empreinte_email,langue,source,cree_le,modifie_le";
+const COLS_BASE = "id,reference,type_contact,nom,prenom,telephone,email,adresse,date_naissance,lieu_naissance,nationalite,empreinte_telephone,empreinte_email,langue,source,cree_le,modifie_le";
 const COLS_2B =
   "roles,projet,types_bien,communes,chambres_min,budget_min,budget_max,options_bien,prochaine_action,prochaine_action_le," +
   "consentement_offres,consentement_le,reference_externe,charge_par,premiere_ouverture_le,dernier_echange_le,fusionne_dans,fusionne_le,origine_table,origine_id";
+// Contact complet (dec. 2026) : SQL 53 (adresse en 4 champs, ce qu'il vend) et SQL 54 (fiche complete, controles, validation).
+const COLS_53 = "adresse_rue,adresse_code_postal,adresse_ville,adresse_pays,vend_types_bien,vend_commune,vend_prix";
+const COLS_54 =
+  "fiche_complete,empreinte_controle,valide_le,valide_par,validation_retiree_le,validation_retiree_motif,rbe_depose_le,rbe_fichier_type,dernier_controle_le,dernier_controle_etat";
 
 /** Colonnes jamais reecrites (reference gardee par la base, dates techniques). */
 const COLONNES_FIXES = new Set(["id", "reference", "cree_le", "modifie_le"]);
@@ -49,6 +57,10 @@ export type ContactLu = {
   telephone: string | null;
   email: string | null;
   adresse: string | null;
+  /** Anciennes colonnes (ecrans de conformite), reprises dans le formulaire. */
+  ancien_date_naissance: string | null;
+  ancien_lieu_naissance: string | null;
+  ancien_nationalite: string | null;
   empreinte_telephone: string | null;
   empreinte_email: string | null;
   langue: string;
@@ -75,6 +87,20 @@ export type ContactLu = {
   fusionne_le: string | null;
   origine_table: string | null;
   origine_id: string | null;
+  // Contact complet (SQL 53 et 54)
+  adresse4: Adresse;
+  vend_types_bien: string[];
+  vend_commune: string | null;
+  vend_prix: number | null;
+  fiche: FicheComplete;
+  empreinte_controle: string | null;
+  valide_le: string | null;
+  valide_par: string | null;
+  validation_retiree_le: string | null;
+  validation_retiree_motif: string | null;
+  rbe_depose_le: string | null;
+  dernier_controle_le: string | null;
+  dernier_controle_etat: string | null;
   illisibles: string[];
 };
 
@@ -94,6 +120,9 @@ export function contactLu(brut: Brut): ContactLu {
     telephone: txt(o.telephone),
     email: txt(o.email),
     adresse: txt(o.adresse),
+    ancien_date_naissance: txt(o.date_naissance),
+    ancien_lieu_naissance: txt(o.lieu_naissance),
+    ancien_nationalite: txt(o.nationalite),
     empreinte_telephone: txt(o.empreinte_telephone),
     empreinte_email: txt(o.empreinte_email),
     langue: String(o.langue ?? "fr"),
@@ -120,6 +149,19 @@ export function contactLu(brut: Brut): ContactLu {
     fusionne_le: txt(o.fusionne_le),
     origine_table: txt(o.origine_table),
     origine_id: txt(o.origine_id),
+    adresse4: { rue: txt(o.adresse_rue), code_postal: txt(o.adresse_code_postal), ville: txt(o.adresse_ville), pays: txt(o.adresse_pays) },
+    vend_types_bien: tab(o.vend_types_bien),
+    vend_commune: txt(o.vend_commune),
+    vend_prix: nb(o.vend_prix),
+    fiche: lireFicheJson(txt(o.fiche_complete)),
+    empreinte_controle: txt(o.empreinte_controle),
+    valide_le: txt(o.valide_le),
+    valide_par: txt(o.valide_par),
+    validation_retiree_le: txt(o.validation_retiree_le),
+    validation_retiree_motif: txt(o.validation_retiree_motif),
+    rbe_depose_le: txt(o.rbe_depose_le),
+    dernier_controle_le: txt(o.dernier_controle_le),
+    dernier_controle_etat: txt(o.dernier_controle_etat),
     illisibles: o.illisibles ?? [],
   };
 }
@@ -138,19 +180,31 @@ export function cleDisponible(): boolean {
  * Lecture des contacts avec les colonnes du SQL 50, sinon sans elles.
  * `filtre` recoit la requete et sait si les colonnes 2B existent.
  */
-async function lireContacts(svc: SupabaseClient, filtre: (q: Requete, sql50: boolean) => PromiseLike<Reponse>): Promise<{ sql50: boolean; lignes: Brut[]; erreur: string | null }> {
+async function lireContacts(
+  svc: SupabaseClient,
+  filtre: (q: Requete, sql50: boolean) => PromiseLike<Reponse>,
+): Promise<{ sql50: boolean; sql53: boolean; sql54: boolean; lignes: Brut[]; erreur: string | null }> {
+  // Contact complet : colonnes des SQL 54 puis 53 d'abord, sinon sans elles (lecture degradee).
+  for (const [cols, sql53, sql54] of [[`${COLS_2B},${COLS_53},${COLS_54}`, true, true], [`${COLS_2B},${COLS_53}`, true, false]] as const) {
+    const r = await filtre(svc.from("crm_contacts").select(`${COLS_BASE},${cols}`), true);
+    if (!r.error) return { sql50: true, sql53, sql54, lignes: (r.data as Brut[] | null) ?? [], erreur: null };
+    if (!sqlAbsent(r.error)) {
+      console.error("[crm/contacts] lecture impossible", { code: r.error.code });
+      return { sql50: true, sql53, sql54, lignes: [], erreur: r.error.code ?? "lecture" };
+    }
+  }
   const plein = await filtre(svc.from("crm_contacts").select(`${COLS_BASE},${COLS_2B}`), true);
-  if (!plein.error) return { sql50: true, lignes: (plein.data as Brut[] | null) ?? [], erreur: null };
+  if (!plein.error) return { sql50: true, sql53: false, sql54: false, lignes: (plein.data as Brut[] | null) ?? [], erreur: null };
   if (!sqlAbsent(plein.error)) {
     console.error("[crm/contacts] lecture impossible", { code: plein.error.code });
-    return { sql50: true, lignes: [], erreur: plein.error.code ?? "lecture" };
+    return { sql50: true, sql53: false, sql54: false, lignes: [], erreur: plein.error.code ?? "lecture" };
   }
   const base = await filtre(svc.from("crm_contacts").select(COLS_BASE), false);
   if (base.error) {
     console.error("[crm/contacts] lecture impossible", { code: base.error.code });
-    return { sql50: false, lignes: [], erreur: base.error.code ?? "lecture" };
+    return { sql50: false, sql53: false, sql54: false, lignes: [], erreur: base.error.code ?? "lecture" };
   }
-  return { sql50: false, lignes: (base.data as Brut[] | null) ?? [], erreur: null };
+  return { sql50: false, sql53: false, sql54: false, lignes: (base.data as Brut[] | null) ?? [], erreur: null };
 }
 
 const actifs = (q: Requete, sql50: boolean) => (sql50 ? q.is("fusionne_dans", null) : q).order("cree_le", { ascending: false }).limit(20000);
@@ -160,6 +214,18 @@ async function idDeReference(svc: SupabaseClient, ref: string): Promise<{ id: st
   const { data, error } = await svc.from("crm_contacts").select("id,reference").eq("reference", ref).maybeSingle();
   if (error || !data) return null;
   return { id: String((data as Brut).id), reference: String((data as Brut).reference) };
+}
+
+/**
+ * Contact complet : un contact lu et dechiffre par sa reference, SANS ligne
+ * au journal (l'appelant journalise : controles, validation, pack).
+ */
+export async function lireContactParReference(svc: SupabaseClient, ref: string): Promise<{ contact: ContactLu; sql53: boolean; sql54: boolean } | null> {
+  const cible = await idDeReference(svc, ref);
+  if (!cible) return null;
+  const lu = await lireContacts(svc, (q) => q.eq("id", cible.id).limit(1));
+  if (!lu.lignes.length) return null;
+  return { contact: contactLu(lu.lignes[0]), sql53: lu.sql53, sql54: lu.sql54 };
 }
 
 // ---------------------------------------------------------------------------
@@ -204,14 +270,14 @@ export function calculerPaires(contacts: readonly ContactLu[], ecartees: Readonl
 // Liste
 // ---------------------------------------------------------------------------
 
-export type ListeContacts = { sql50: boolean; cle: boolean; erreur: string | null; contacts: ContactLu[]; paires: PaireDoublon[] };
+export type ListeContacts = { sql50: boolean; sql54?: boolean; cle: boolean; erreur: string | null; contacts: ContactLu[]; paires: PaireDoublon[] };
 
 export async function chargerListe(svc: SupabaseClient): Promise<ListeContacts> {
   const cle = cleDisponible();
   const lu = await lireContacts(svc, actifs);
   const contacts = lu.lignes.map(contactLu).filter((c) => !c.fusionne_dans);
   const paires = cle && lu.sql50 ? calculerPaires(contacts, await paresEcartees(svc)) : [];
-  return { sql50: lu.sql50, cle, erreur: lu.erreur, contacts, paires };
+  return { sql50: lu.sql50, sql54: lu.sql54, cle, erreur: lu.erreur, contacts, paires };
 }
 
 // ---------------------------------------------------------------------------
@@ -224,6 +290,8 @@ export type BienCorrespondant = { reference: string | null; titre: string | null
 
 export type FicheContact = {
   sql50: boolean;
+  sql53: boolean;
+  sql54: boolean;
   cle: boolean;
   contact: ContactLu;
   historique: LigneHistorique[];
@@ -347,7 +415,7 @@ export async function ouvrirFiche(svc: SupabaseClient, qui: string, ref: string,
     cle ? doublonsDe(svc, contact) : Promise.resolve([]),
     lu.sql50 ? fusionsAnnulables(svc, contact.id, maintenant) : Promise.resolve([]),
   ]);
-  return { ok: true, valeur: { sql50: lu.sql50, cle, contact, historique, conformite, biens: biensCorrespondants(contact, biens), doublons, fusions } };
+  return { ok: true, valeur: { sql50: lu.sql50, sql53: lu.sql53, sql54: lu.sql54, cle, contact, historique, conformite, biens: biensCorrespondants(contact, biens), doublons, fusions } };
 }
 
 async function fusionsAnnulables(svc: SupabaseClient, gardeId: string, maintenant: Date): Promise<FicheContact["fusions"]> {
@@ -361,7 +429,7 @@ async function fusionsAnnulables(svc: SupabaseClient, gardeId: string, maintenan
 }
 
 /** Contact a modifier : journal d'ouverture d'abord, comme la fiche. */
-export async function ouvrirPourModifier(svc: SupabaseClient, qui: string, ref: string): Promise<Resultat<{ sql50: boolean; cle: boolean; contact: ContactLu }>> {
+export async function ouvrirPourModifier(svc: SupabaseClient, qui: string, ref: string): Promise<Resultat<{ sql50: boolean; sql53: boolean; sql54: boolean; cle: boolean; contact: ContactLu }>> {
   const cible = await idDeReference(svc, ref);
   if (!cible) return { ok: false, erreur: "introuvable" };
   if (!(await journaliser(svc, { qui, objet: "contact", action: "ouverture", cible_id: cible.id, cible_reference: cible.reference }))) return { ok: false, erreur: "journal" };
@@ -371,7 +439,7 @@ export async function ouvrirPourModifier(svc: SupabaseClient, qui: string, ref: 
   if (contact.fusionne_dans) return { ok: false, erreur: "fusionne" };
   // Une valeur illisible (cle absente ou changee) serait effacee a l'enregistrement : refus.
   if (contact.illisibles.length) return { ok: false, erreur: "illisible" };
-  return { ok: true, valeur: { sql50: lu.sql50, cle: cleDisponible(), contact } };
+  return { ok: true, valeur: { sql50: lu.sql50, sql53: lu.sql53, sql54: lu.sql54, cle: cleDisponible(), contact } };
 }
 
 // ---------------------------------------------------------------------------
@@ -392,6 +460,12 @@ export type SaisieComplete = SaisieContact & {
   consentement_offres?: boolean | null;
   reference_externe?: string | null;
   charge_par?: string | null;
+  // Contact complet (SQL 53 et 54) : absents = inchanges.
+  adresse4?: Adresse;
+  vend_types_bien?: string[];
+  vend_commune?: string | null;
+  vend_prix?: number | null;
+  fiche?: FicheComplete;
 };
 
 const NOMS_COMMUNES = new Set(LU_COMMUNES.map((c) => c.name));
@@ -416,21 +490,36 @@ export function validerSaisie(s: SaisieComplete): Resultat<SaisieComplete> {
   if (s.prochaine_action_le !== undefined && s.prochaine_action_le !== null && Number.isNaN(new Date(String(s.prochaine_action_le)).getTime())) return { ok: false, erreur: "prochaine_action_le" };
   if (s.reference_externe !== undefined && s.reference_externe !== null && s.reference_externe !== "" && !/^[A-Za-z0-9][A-Za-z0-9_./-]{0,59}$/.test(s.reference_externe)) return { ok: false, erreur: "reference_externe" };
   if (s.charge_par !== undefined && s.charge_par !== null && (typeof s.charge_par !== "string" || s.charge_par.length > 80)) return { ok: false, erreur: "charge_par" };
+  if (s.adresse4 !== undefined) {
+    const e = validerAdresse(s.adresse4);
+    if (e) return { ok: false, erreur: e };
+  }
+  if (s.vend_types_bien !== undefined && !tousDans(TYPES_BIEN_RECHERCHE, s.vend_types_bien)) return { ok: false, erreur: "types_bien" };
+  if (s.vend_commune !== undefined && s.vend_commune !== null && !estCommune(s.vend_commune)) return { ok: false, erreur: "communes" };
+  if (!montantValide(s.vend_prix)) return { ok: false, erreur: "budget" };
+  if (s.fiche !== undefined) {
+    const e = validerFiche(s.fiche);
+    if (e) return { ok: false, erreur: e };
+  }
   return { ok: true, valeur: s };
 }
 
 const vide = (v: string | null | undefined) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 function colonnes2B(s: SaisieComplete, consentementAvant: { offres: boolean | null; le: string | null } | null, aujourdhui: string): Brut {
+  // Contact complet : un bloc masque par le role est vide a l'enregistrement
+  // (sans role du tout, la recherche saisie est gardee, comme avant).
+  const roles = s.roles ?? [];
+  const garde = !roles.length || cherche(roles);
   const out: Brut = {
-    roles: s.roles ?? [],
-    projet: s.projet ?? null,
-    types_bien: s.types_bien ?? [],
-    communes: s.communes ?? [],
-    chambres_min: s.chambres_min ?? null,
-    budget_min: s.budget_min ?? null,
-    budget_max: s.budget_max ?? null,
-    options_bien: s.options_bien ?? [],
+    roles,
+    projet: garde ? (s.projet ?? null) : null,
+    types_bien: garde ? (s.types_bien ?? []) : [],
+    communes: garde ? (s.communes ?? []) : [],
+    chambres_min: garde ? (s.chambres_min ?? null) : null,
+    budget_min: garde ? (s.budget_min ?? null) : null,
+    budget_max: garde ? (s.budget_max ?? null) : null,
+    options_bien: garde ? (s.options_bien ?? []) : [],
     prochaine_action: vide(s.prochaine_action),
     prochaine_action_le: vide(s.prochaine_action) ? (s.prochaine_action_le ?? null) : null,
     reference_externe: vide(s.reference_externe),
@@ -454,24 +543,43 @@ export async function enregistrerContact(
   qui: string,
   saisie: SaisieComplete,
   opts: { reference?: string | null; forcer?: boolean; maintenant?: Date } = {},
-): Promise<Resultat<{ reference: string; sql50: boolean }>> {
+): Promise<Resultat<{ reference: string; sql50: boolean; sql53?: boolean; sql54?: boolean }>> {
   const v = validerSaisie(saisie);
   if (!v.ok) return v;
   const aujourdhui = (opts.maintenant ?? new Date()).toISOString().slice(0, 10);
+  // Contact complet : telephone au format international (+352...), adresse
+  // sur une ligne recomposee depuis les 4 champs, fiche nettoyee (champs
+  // masques retires), valeurs reprises dans les anciennes colonnes (documents).
+  const tel = vide(saisie.telephone);
+  const adresse4 = saisie.adresse4
+    ? { rue: vide(saisie.adresse4.rue), code_postal: saisie.adresse4.pays === "LU" ? (codePostalLu(saisie.adresse4.code_postal) ?? vide(saisie.adresse4.code_postal)) : vide(saisie.adresse4.code_postal), ville: vide(saisie.adresse4.ville), pays: vide(saisie.adresse4.pays) }
+    : undefined;
+  const fiche = saisie.fiche !== undefined ? nettoyerFiche(saisie.fiche, saisie.type_contact, saisie.roles ?? []) : undefined;
   const perso = {
     type_contact: saisie.type_contact,
     nom: vide(saisie.nom),
     prenom: vide(saisie.prenom),
-    telephone: vide(saisie.telephone),
+    telephone: tel ? (normaliserTelephone(tel) ?? tel) : null,
     email: vide(saisie.email),
-    adresse: vide(saisie.adresse),
+    // Adresse en 4 champs vide : l'ancienne adresse sur une ligne est gardee.
+    adresse: adresse4 && (adresse4.rue || adresse4.code_postal || adresse4.ville) ? adresseEnLigne(adresse4, (c) => nomPays(c, "fr")) : vide(saisie.adresse),
     langue: saisie.langue ?? "fr",
     source: saisie.source ?? null,
+    // Anciennes colonnes (ecrans de conformite) : ecrites seulement quand la
+    // fiche porte la valeur, jamais effacees par une fiche vide.
+    ...(fiche?.date_naissance ? { date_naissance: fiche.date_naissance } : {}),
+    ...(fiche?.ville_naissance || fiche?.pays_naissance ? { lieu_naissance: [fiche.ville_naissance, fiche.pays_naissance ? nomPays(fiche.pays_naissance, "fr") : null].filter(Boolean).join(", ") } : {}),
+    ...(fiche?.nationalites?.length ? { nationalite: fiche.nationalites.map((n) => nomPays(n, "fr")).join(", ") } : {}),
   };
   let id: string;
   let reference: string;
   let avant: { offres: boolean | null; le: string | null } | null = null;
+  // Charge du contact : liste fermee (Julien Brebion, Frederic Mannis) ;
+  // une ancienne valeur libre reste acceptee tant qu'elle ne change pas.
+  const charge = vide(saisie.charge_par);
+  const chargeLibre = !!charge && !(PERSONNES_MAPA as readonly string[]).includes(charge);
   if (!opts.reference) {
+    if (chargeLibre) return { ok: false, erreur: "charge_par" };
     const r = await creerContact(svc, perso, { forcer: opts.forcer === true });
     if (!r.ok) {
       if (r.erreur.startsWith("doublon:")) return { ok: false, erreur: "doublon", doublons: r.erreur.slice(8).split(",").filter(estRefContact) };
@@ -484,8 +592,9 @@ export async function enregistrerContact(
     if (!cible) return { ok: false, erreur: "introuvable" };
     id = cible.id;
     reference = cible.reference;
-    const { data } = await svc.from("crm_contacts").select("consentement_offres,consentement_le").eq("id", id).maybeSingle();
+    const { data } = await svc.from("crm_contacts").select("consentement_offres,consentement_le,charge_par").eq("id", id).maybeSingle();
     if (data) avant = { offres: (data as Brut).consentement_offres === true, le: txt((data as Brut).consentement_le) };
+    if (chargeLibre && charge !== txt((data as Brut | null)?.charge_par)) return { ok: false, erreur: "charge_par" };
     let ligne: Brut;
     try {
       ligne = preparerContact(perso);
@@ -507,9 +616,32 @@ export async function enregistrerContact(
     if (!sqlAbsent(e2)) return { ok: false, erreur: "ecriture" };
     sql50 = false;
   }
+  // Contact complet (SQL 53 et 54) : chaque partie absente de la base est ignoree (lecture degradee).
+  let sql53: boolean | undefined;
+  let sql54: boolean | undefined;
+  const roles = saisie.roles ?? [];
+  const l53: Brut = {};
+  if (adresse4) Object.assign(l53, { adresse_rue: adresse4.rue, adresse_code_postal: adresse4.code_postal, adresse_ville: adresse4.ville, adresse_pays: adresse4.pays });
+  if (saisie.vend_types_bien !== undefined) {
+    const garde = vend(roles);
+    Object.assign(l53, { vend_types_bien: garde ? saisie.vend_types_bien : [], vend_commune: garde ? (saisie.vend_commune ?? null) : null, vend_prix: garde ? (saisie.vend_prix ?? null) : null });
+  }
+  for (const [ligne, marque] of [[l53, "53"], [fiche ? { fiche_complete: JSON.stringify(fiche) } : {}, "54"]] as const) {
+    if (!Object.keys(ligne).length) continue;
+    let scellee: Brut;
+    try {
+      scellee = sceller("crm_contacts", ligne);
+    } catch {
+      return { ok: false, erreur: "cle_absente" };
+    }
+    const { error } = await svc.from("crm_contacts").update(scellee).eq("id", id);
+    if (error && !sqlAbsent(error)) return { ok: false, erreur: "ecriture" };
+    if (marque === "53") sql53 = !error;
+    else sql54 = !error;
+  }
   const trace = await journaliser(svc, { qui, objet: "contact", action: opts.reference ? "modification" : "creation", cible_id: id, cible_reference: reference });
   if (!trace) console.error("[crm/contacts] journal indisponible apres enregistrement");
-  return { ok: true, valeur: { reference, sql50 } };
+  return { ok: true, valeur: { reference, sql50, sql53, sql54 } };
 }
 
 // ---------------------------------------------------------------------------

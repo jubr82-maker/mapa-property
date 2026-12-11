@@ -4,7 +4,7 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { cleDisponible } from "@/lib/crm/contacts";
 import { retourAutorise } from "@/lib/crm/contacts-outils";
 import { FormView } from "../_components/FormView";
-import { COMMUNES, LISTES_FORMULAIRE, VALEURS_VIDES } from "../_components/valeurs";
+import { ADRESSE_FORMULAIRE, COMMUNES, LISTES_FORMULAIRE, VALEURS_VIDES } from "../_components/valeurs";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +17,7 @@ export default async function NouveauContactPage({ searchParams }: { searchParam
       initial={VALEURS_VIDES}
       listes={LISTES_FORMULAIRE}
       communes={COMMUNES}
+      {...ADRESSE_FORMULAIRE()}
       retour={retourAutorise(sp.retour)}
       sql50
       cle={cleDisponible()}

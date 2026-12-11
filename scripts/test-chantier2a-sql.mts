@@ -13,6 +13,8 @@ const code = sql.replace(/^\s*--.*$/gm, "");
 const code50 = readFileSync(join(import.meta.dirname, "..", "supabase/sql/50_chantier2b.sql"), "utf8").replace(/^\s*--.*$/gm, "");
 // Avant la mise en ligne : le SQL 51 ajoute « creme » au domaine admin_fond_ecran (onglet « Mes couleurs »).
 const code51 = readFileSync(join(import.meta.dirname, "..", "supabase/sql/51_avant_mise_en_ligne.sql"), "utf8").replace(/^\s*--.*$/gm, "");
+// Contact complet (dec. 2026) : SQL 53 (adresse en 4 champs) et 54 (fiche complete, note de presse).
+const code5354 = ["53_fiche_contact.sql", "54_contact_complet.sql"].map((f) => readFileSync(join(import.meta.dirname, "..", "supabase/sql", f), "utf8").replace(/^\s*--.*$/gm, "")).join("\n");
 let ok = 0;
 let ko = 0;
 const test = (name: string, fn: () => void) => {
@@ -95,7 +97,8 @@ test("champs personnels : chaque champ chiffre du code refuse le clair en base",
       const enColonne = new RegExp(`(?:\\b|")${c}"? TEXT CHECK \\(${q} IS NULL OR ${q} LIKE 'f1:%'\\)`);
       // SQL 50 : colonne ajoutee a une table existante, contrainte a part.
       const enContrainte = new RegExp(`ALTER TABLE public\\.${table} ADD CONSTRAINT \\w+\\s+CHECK \\(${c} IS NULL OR ${c} LIKE 'f1:%'\\)`);
-      assert.ok(enColonne.test(bloc49) || enColonne.test(bloc50) || enContrainte.test(code50), `${table}.${c}`);
+      const en5354 = new RegExp(`\\b${c} IS NULL OR ${c} LIKE 'f1:%'`);
+      assert.ok(enColonne.test(bloc49) || enColonne.test(bloc50) || enContrainte.test(code50) || en5354.test(code5354), `${table}.${c}`);
     }
   }
 });

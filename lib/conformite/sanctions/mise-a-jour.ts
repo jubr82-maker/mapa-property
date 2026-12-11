@@ -16,6 +16,7 @@ import { lireListeUE } from "@/lib/conformite/sanctions/ue";
 import { lireListeONU } from "@/lib/conformite/sanctions/onu";
 import { telechargerListe, URLS_LISTES, type Fetcher } from "@/lib/conformite/sanctions/telechargement";
 import type { ListeLue } from "@/lib/conformite/sanctions/types";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
 
 /** Nombre minimal d'entrees pour accepter une liste officielle (garde-fou). */
 export const MIN_ENTREES: Record<ListeSanctions, number> = { ue: 500, onu: 300 };
@@ -58,6 +59,9 @@ export async function mettreAJourListe(svc: SupabaseClient, liste: ListeSanction
     .single();
   if (e1 || !nouvelle) return { liste, etat: "erreur", erreur: `enregistrement:${e1?.code ?? "?"}` };
 
+  // Contact complet (SQL 54) : details publics (orthographes, lieux de
+  // naissance, pieces, motifs) ; sans le SQL 54, entrees ajoutees sans eux.
+  let details = true;
   for (let i = 0; i < lue.entrees.length; i += PAQUET) {
     const lignes = lue.entrees.slice(i, i + PAQUET).map((e) => ({
       liste_id: nouvelle.id,
@@ -68,8 +72,15 @@ export async function mettreAJourListe(svc: SupabaseClient, liste: ListeSanction
       dates_naissance: e.dates_naissance,
       nationalites: e.nationalites,
       programme: e.programme,
+      ...(details
+        ? { noms: e.noms.slice(0, 50).map((n) => n.slice(0, 300)), lieux_naissance: e.lieux_naissance ?? [], pieces: e.pieces ?? [], motifs: e.motifs ?? null }
+        : {}),
     }));
-    const { error } = await svc.from("sanctions_entrees").insert(lignes);
+    let { error } = await svc.from("sanctions_entrees").insert(lignes);
+    if (error && details && sqlAbsent(error)) {
+      details = false;
+      ({ error } = await svc.from("sanctions_entrees").insert(lignes.map(({ noms: _n, lieux_naissance: _l, pieces: _p, motifs: _m, ...reste }) => reste)));
+    }
     if (error) {
       await svc.from("sanctions_listes").delete().eq("id", nouvelle.id);
       return { liste, etat: "erreur", erreur: `entrees:${error.code ?? "?"}` };

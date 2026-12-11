@@ -7,7 +7,7 @@ import { estRefContact, retourAutorise } from "@/lib/crm/contacts-outils";
 import { supabaseService } from "@/lib/supabase-service";
 import { FormView } from "../../_components/FormView";
 import { MessageView } from "../../_components/MessageView";
-import { COMMUNES, LISTES_FORMULAIRE, valeursDe } from "../../_components/valeurs";
+import { ADRESSE_FORMULAIRE, COMMUNES, LISTES_FORMULAIRE, valeursDe } from "../../_components/valeurs";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +25,7 @@ export default async function ModifierContactPage({ params, searchParams }: { pa
       initial={valeursDe(r.valeur.contact)}
       listes={LISTES_FORMULAIRE}
       communes={COMMUNES}
+      {...ADRESSE_FORMULAIRE()}
       retour={retourAutorise(sp.retour)}
       sql50={r.valeur.sql50}
       cle={r.valeur.cle}

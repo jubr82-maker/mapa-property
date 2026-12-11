@@ -3,7 +3,12 @@
 // si le journal est indisponible, la fiche ne s'affiche pas.
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/admin/require-admin";
-import { ouvrirFiche, TYPES_ECHANGE_SAISIS } from "@/lib/crm/contacts";
+import { lireContactParReference, ouvrirFiche, TYPES_ECHANGE_SAISIS, type ContactLu } from "@/lib/crm/contacts";
+import { chargerFichesEntrees, dernierControle, manuelsPourFiche, relancerAvantActeSiBesoin } from "@/lib/crm/controles";
+import { nomsAFiltrer } from "@/lib/crm/fiche";
+import { LIENS_OFFICIELS } from "@/lib/conformite/ecrans/espace";
+import { nomPays } from "@/lib/geo/pays";
+import type { ControlesProps } from "../_components/ControlesPanel";
 import { estRefContact } from "@/lib/crm/contacts-outils";
 import { supabaseService } from "@/lib/supabase-service";
 import { FicheView } from "../_components/FicheView";
@@ -23,6 +28,7 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
   }
   const f = r.valeur;
   const c = f.contact;
+  const controles = await donneesControles(user.email ?? "inconnu", c, f.sql54, f.cle);
   return (
     <FicheView
       contact={{
@@ -61,6 +67,73 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
       sql50={f.sql50}
       cle={f.cle}
       illisible={c.illisibles.length > 0}
+      controles={controles}
     />
   );
+}
+
+const nomDe = (c: ContactLu) => [c.prenom, c.nom].filter(Boolean).join(" ") || c.reference;
+
+/**
+ * Contact complet : dernier controle (relance avant l'acte si plus de 30
+ * jours et affaire en cours), entrees a examiner, personnes liees.
+ */
+async function donneesControles(qui: string, c: ContactLu, sql54: boolean, cle: boolean): Promise<ControlesProps> {
+  const svc = supabaseService();
+  const fi = c.fiche;
+  const societe = c.type_contact === "societe";
+  let controle = null as Awaited<ReturnType<typeof dernierControle>>;
+  let presseNote: ControlesProps["presseNote"] = null;
+  let entrees: ControlesProps["entrees"] = [];
+  const liens: ControlesProps["liens"] = { representants: [], beneficiaires: [] };
+  if (sql54 && cle && !c.illisibles.length) {
+    await relancerAvantActeSiBesoin(svc, qui, c).catch(() => false);
+    controle = await dernierControle(svc, c.id);
+    const demandes = (controle?.lignes ?? []).flatMap((l) => l.examiner ?? []).map((x) => ({ liste: x.liste, identifiant: x.identifiant }));
+    if (demandes.length) {
+      entrees = (await chargerFichesEntrees(svc, demandes)).map((e) => ({
+        liste: e.liste, identifiant: e.identifiant, nom_principal: e.nom_principal, noms: e.noms, dates_naissance: e.dates_naissance,
+        lieux_naissance: e.lieux_naissance, nationalites: e.nationalites, pieces: e.pieces, programme: e.programme, motifs: e.motifs,
+      }));
+    }
+    const presse = (await manuelsPourFiche(svc, c)).find((m) => m.controle === "presse" && m.a_jour);
+    if (presse) presseNote = { resultat: presse.resultat, note: presse.note, le: presse.le };
+    if (societe) {
+      const noms = new Map<string, string>();
+      const refs = [...new Set([...(fi.representants ?? []), ...(fi.beneficiaires ?? []).map((b) => b.reference)])].slice(0, 20);
+      for (const ref of refs) {
+        const lu = await lireContactParReference(svc, ref);
+        noms.set(ref, lu ? nomDe(lu.contact) : ref);
+      }
+      liens.representants = (fi.representants ?? []).map((x) => ({ reference: x, nom: noms.get(x) ?? x }));
+      liens.beneficiaires = (fi.beneficiaires ?? []).map((b) => ({ reference: b.reference, nom: noms.get(b.reference) ?? b.reference, pourcentage: b.pourcentage }));
+    }
+  }
+  const codes = new Set<string>([...(fi.nationalites ?? []), ...(controle?.lignes ?? []).flatMap((l) => (l.pays ?? []).map((x) => x.code))]);
+  const nomsPays = Object.fromEntries([...codes].map((x) => [x, nomPays(x, "fr")]));
+  const prenom = societe ? "" : (fi.prenoms?.length ? fi.prenoms.join(" ") : (c.prenom ?? ""));
+  return {
+    reference: c.reference,
+    societe,
+    langue: c.langue,
+    sql54,
+    cle,
+    presse: { prenom, nom: c.nom ?? "" },
+    // La date d'expiration de la piece n'est pas gardee en clair avec le resultat : reprise de la fiche.
+    controle: controle ? { fait_le: controle.fait_le, etat: controle.etat, lignes: controle.lignes.map((l) => (l.code === "piece" ? { ...l, date: fi.piece_expiration ?? null } : l)) } : null,
+    client: {
+      noms: societe ? [c.nom ?? ""] : nomsAFiltrer({ type_contact: c.type_contact, nom: c.nom, prenom: c.prenom, fiche: fi }).slice(0, 6),
+      date_naissance: fi.date_naissance ?? null,
+      lieu_naissance: [fi.ville_naissance, fi.pays_naissance ? nomPays(fi.pays_naissance, "fr") : null].filter(Boolean).join(", ") || null,
+      nationalites: (fi.nationalites ?? []).map((x) => nomsPays[x] ?? x),
+      piece: fi.piece_numero ? [fi.piece_numero, fi.piece_pays ? nomPays(fi.piece_pays, "fr") : null].filter(Boolean).join(", ") : null,
+    },
+    entrees,
+    presseNote,
+    validation: { valide_le: c.valide_le, valide_par: c.valide_par, retiree_le: c.validation_retiree_le, retiree_motif: c.validation_retiree_motif },
+    rbe_depose_le: c.rbe_depose_le,
+    liens,
+    nomsPays,
+    lienLbr: LIENS_OFFICIELS.find((l) => l.cle === "lbr")?.url ?? "https://www.lbr.lu",
+  };
 }

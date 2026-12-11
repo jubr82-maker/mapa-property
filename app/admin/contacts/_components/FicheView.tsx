@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { dateCourte, montant, versSaisieLocale } from "@/lib/crm/contacts-outils";
+import { ControlesPanel, type ControlesProps } from "./ControlesPanel";
 import { ActionFaite, DefaireFusion, FormAction, FormEchange, Proposer } from "./FicheActions";
 import { lib, morceauxRecherche, nomAffiche, quand, type Recherche } from "./format";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
@@ -38,11 +39,14 @@ export type FicheProps = {
   sql50: boolean;
   cle: boolean;
   illisible: boolean;
+  /** Contact complet : controles, validation, pack (absent sur les anciennes captures). */
+  controles?: ControlesProps;
 };
 
 const CLASSE_KYC = { verifie: "k-vert-texte", en_cours: "", refuse: "k-orange-texte", aucun: "" } as const;
 
-export function FicheView({ contact: c, historique, biens, doublons, conformite, fusions, typesEchange, maintenantIso, sql50, cle, illisible }: FicheProps) {
+export function FicheView({ contact: c, historique, biens, doublons, conformite, fusions, typesEchange, maintenantIso, sql50, cle, illisible, controles }: FicheProps) {
+  const tc = useTranslations("admin_contact_complet");
   const t = useTranslations("admin_contacts");
   const tl = useTranslations("admin_listes");
   const nom = nomAffiche(t, c);
@@ -73,6 +77,11 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
             ))}
             <span className="k-chip">{lib(tl, "types_contact", c.type_contact)}</span>
             <span className="k-chip k-chip-line">{t("langue", { langue: lib(tl, "langues", c.langue).toLowerCase() })}</span>
+            {controles?.validation.valide_le ? (
+              <a href="#controles" className="kc-valide">{tc("badge_valide", { date: dateCourte(controles.validation.valide_le) })}</a>
+            ) : controles?.validation.retiree_le ? (
+              <a href="#controles" className="kc-retiree">{tc("badge_retiree")}</a>
+            ) : null}
           </div>
         </div>
         <div className="k-wrap-lg">
@@ -85,6 +94,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
 
       <div className="k-cols">
         <div className="k-main" style={{ gap: 44 }}>
+          {controles ? <ControlesPanel {...controles} /> : null}
           <section className="k-stack" style={{ gap: 16 }}>
             <h2 className="k-h2">{t("coordonnees")}</h2>
             <div className="k-grid-fields">
@@ -202,7 +212,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
             <div className="k-kv"><span>{t("champ_source")}</span><span>{c.source ? lib(tl, "sources_contact", c.source) : t("non_renseigne")}</span></div>
             {c.reference_externe ? <div className="k-kv"><span>{t("champ_reference_externe")}</span><span className="k-ref" style={{ fontSize: 14 }}>{c.reference_externe}</span></div> : null}
             {c.origine_table ? <div className="k-kv"><span>{t("origine_reprise")}</span><span>{lib(tl, "origines_reprise", c.origine_table)}</span></div> : null}
-            <div className="k-kv"><span>{t("champ_charge_par")}</span><span>{c.charge_par ?? t("non_renseigne")}</span></div>
+            <div className="k-kv"><span>{t("champ_charge_par")}</span><span>{c.charge_par ? (tc.has(`listes.personnes.${c.charge_par}`) ? tc(`listes.personnes.${c.charge_par}`) : c.charge_par) : t("non_renseigne")}</span></div>
             {fusions.map((f) => (
               <div key={f.id} className="k-stack" style={{ gap: 8, paddingTop: 8, borderTop: "1px solid var(--k-filet)" }}>
                 <p className="k-note"><TexteEntier texte={t("fusion_annulable", { ref: f.absorbe_reference ?? "", date: dateCourte(f.annulable_jusqu) })} /></p>

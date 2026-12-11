@@ -31,7 +31,7 @@ const key = randomBytes(32);
 
 // ---------------------------------------------------------------------------
 test("chiffrement : chaque champ personnel chiffre avec son propre contexte, relu a l'identique", () => {
-  const clair = { nom: "Dupontel", prenom: "Marianne", telephone: "+352621123456", email: "m@exemple.lu", adresse: "12 rue X", date_naissance: "1980-04-12", lieu_naissance: "Esch", nationalite: "LU", prochaine_action: "Rappeler demain", langue: "fr" };
+  const clair = { nom: "Dupontel", prenom: "Marianne", telephone: "+352621123456", email: "m@exemple.lu", adresse: "12 rue X", date_naissance: "1980-04-12", lieu_naissance: "Esch", nationalite: "LU", prochaine_action: "Rappeler demain", adresse_rue: "12 rue X", adresse_code_postal: "L-3450", adresse_ville: "Dudelange", adresse_pays: "LU", fiche_complete: "{\"date_naissance\":\"1980-04-12\"}", langue: "fr" };
   const s = sceller("crm_contacts", clair, { key });
   for (const c of CHAMPS_CHIFFRES.crm_contacts) assert.ok(String(s[c]).startsWith("f1:"), c);
   assert.equal(s.langue, "fr");

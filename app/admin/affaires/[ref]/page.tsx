@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { journaliser } from "@/lib/conformite/journal";
+import { relancerPartiesAvantActe } from "@/lib/crm/controles";
 import { chargerFicheAffaire, estRefAffaire, idAffaireParRef } from "@/lib/crm/affaires";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { supabaseService } from "@/lib/supabase-service";
@@ -31,6 +32,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const qui = user.email ?? "inconnu";
   const trace = await journaliser(svc, { qui, objet: "affaire", action: "ouverture", cible_id: id, cible_reference: ref });
   if (!trace) return <FicheMessage reference={ref} code="journal" />;
+  // Contact complet : parties recontrolees avant l'acte (jamais ou plus de 30 jours).
+  await relancerPartiesAvantActe(svc, qui, id);
   const r = await chargerFicheAffaire(svc, qui, ref, typeof docs === "string" ? docs : null);
   if (!r.ok) {
     if (r.erreur === "introuvable") notFound();

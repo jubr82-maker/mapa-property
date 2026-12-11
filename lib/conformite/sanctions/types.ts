@@ -14,6 +14,11 @@ export type EntreeSanctions = {
   dates_naissance: string[];
   nationalites: string[];
   programme: string | null;
+  // Contact complet (dec. 2026, SQL 54) : details publics affiches a cote
+  // de la fiche du client quand une correspondance est a examiner.
+  lieux_naissance?: string[];
+  pieces?: string[];
+  motifs?: string | null;
 };
 
 export type ListeLue = { liste: ListeSanctions; version: string; entrees: EntreeSanctions[] };
@@ -30,5 +35,8 @@ export function finaliserEntree(e: Omit<EntreeSanctions, "noms_normalises" | "no
     noms_normalises: normalises,
     dates_naissance: [...new Set(e.dates_naissance.filter(Boolean))],
     nationalites: [...new Set(e.nationalites.filter(Boolean))],
+    lieux_naissance: [...new Set((e.lieux_naissance ?? []).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, 10),
+    pieces: [...new Set((e.pieces ?? []).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, 10),
+    motifs: e.motifs ? e.motifs.replace(/\s+/g, " ").trim().slice(0, 2000) || null : null,
   };
 }

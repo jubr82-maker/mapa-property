@@ -33,6 +33,7 @@ export function PhoneInput({
   onBlur,
   error,
   id,
+  defaultValue,
 }: {
   label: string;
   name?: string;
@@ -45,10 +46,14 @@ export function PhoneInput({
   onBlur?: () => void;
   error?: string;
   id?: string;
+  // Contact complet (dec. 2026, admin) : numero deja enregistre (format
+  // international « +352621... »), reparti entre l'indicatif et le numero.
+  defaultValue?: string | null;
 }) {
   const tc = useTranslations("common");
-  const [code, setCode] = useState(defaultCountry);
-  const [national, setNational] = useState("");
+  const depart = decouperNumero(defaultValue, defaultCountry);
+  const [code, setCode] = useState(depart.code);
+  const [national, setNational] = useState(depart.national);
 
   const country = getCountry(code) ?? getCountry(DEFAULT_COUNTRY)!;
   const digits = national.replace(/\D/g, "");
@@ -122,4 +127,15 @@ export function PhoneInput({
       {name && <input type="hidden" name={name} value={combined} />}
     </label>
   );
+}
+
+/** « +352621123456 » -> indicatif du pays (le plus long qui correspond) et numero national. */
+function decouperNumero(v: string | null | undefined, parDefaut: string): { code: string; national: string } {
+  const brut = String(v ?? "").trim();
+  if (!brut) return { code: parDefaut, national: "" };
+  const compact = brut.replace(/[\s.()-]/g, "").replace(/^00/, "+");
+  if (!compact.startsWith("+")) return { code: parDefaut, national: brut };
+  const pays = [...COUNTRIES].sort((a, b) => b.phone_prefix.length - a.phone_prefix.length).find((c) => compact.startsWith(c.phone_prefix));
+  if (!pays) return { code: parDefaut, national: brut };
+  return { code: pays.code, national: compact.slice(pays.phone_prefix.length) };
 }
