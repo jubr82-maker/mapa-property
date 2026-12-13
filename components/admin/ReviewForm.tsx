@@ -9,6 +9,7 @@ import {
   deleteReview,
 } from "@/app/admin/reviews/actions";
 import { reviewSourceLang, reviewSourceText, type ReviewRow } from "@/lib/reviews";
+import { DateField } from "@/components/ui/DateField";
 
 // Champs envoyes (oct. 2026) : name, rating, review_date, lang (ecrit dans
 // source_lang), text (ecrit dans comment, comment_en ou comment_de selon la
@@ -91,11 +92,10 @@ export function ReviewForm({
           </select>
         </Field>
         <Field label={t("field_date")}>
-          <input
-            type="date"
+          <DateField
             name="review_date"
             defaultValue={review?.review_date ?? new Date().toISOString().slice(0, 10)}
-            className={inputCls}
+            inputClassName={inputCls}
           />
         </Field>
         <Field label={t("field_language")}>

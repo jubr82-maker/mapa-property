@@ -22,7 +22,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import type { LeadInsert } from "@/lib/types";
-import { isPlausiblePhone } from "@/lib/countries";
+import { numeroPlausible } from "@/lib/geo/indicatifs";
 import { insertLeadWithConsent } from "@/lib/lead-insert";
 import { shouldDropTestLead } from "@/lib/test-email";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
@@ -119,7 +119,7 @@ async function handlePost(req: Request) {
     // Tolérant : on capture le lead même si le téléphone est mal formé,
     // on évite juste de stocker du bruit (validation serveur légère BUG 3).
     phone:
-      typeof body.phone === "string" && isPlausiblePhone(body.phone)
+      typeof body.phone === "string" && numeroPlausible(body.phone)
         ? body.phone
         : undefined,
     message,

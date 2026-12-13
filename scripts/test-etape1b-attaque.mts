@@ -82,10 +82,10 @@ await test("base bien fermee : tout est vert, inscription refusee", async () => 
   assert.match(r.text, /AUCUNE PORTE OUVERTE À TORT/);
 });
 await test("lecture d'une table de clients acceptee : rouge, en haut", async () => {
-  const r = await run({ leads: { rows: [{ id: 7, email: "a@test.invalid" }], columns: ["message", "email", "first_name"] } });
+  const r = await run({ leads: { rows: [{ id: 7, email: "exemple169@domaine-test.lu" }], columns: ["message", "email", "first_name"] } });
   assert.equal(r.get("leads").cells.read.status, "bad");
   assert.ok(r.text.indexOf("ROUGE :") > 0 && r.text.indexOf("ROUGE :") < r.text.indexOf("VERT :"));
-  assert.ok(!r.text.includes("a@test.invalid"), "aucune donnee lue n'est affichee");
+  assert.ok(!r.text.includes("exemple169@domaine-test.lu"), "aucune donnee lue n'est affichee");
 });
 await test("ajout accepte : ligne visiblement fausse, et comment la retirer", async () => {
   const r = await run({ nda_requests: { insert: "open", columns: ["full_name", "email"] } });

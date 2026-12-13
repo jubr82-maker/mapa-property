@@ -43,8 +43,8 @@ const details = (o: Partial<DetailsAffaire> = {}): DetailsAffaire => ({
   ...o,
 });
 const contact = (o: Partial<AffaireComplete["parties"][number]["contact"]> = {}) => ({
-  id: "c1", reference: "C-2026-0001", type_contact: "personne_physique" as const, nom: "Exemple", prenom: "Camille",
-  telephone: "+352 600 000 000", email: "camille@example.test", adresse: "1 rue Fictive, L-0000 Exempleville",
+  id: "c1", reference: "C-2026-0001", type_contact: "personne_physique" as const, nom: "Exemple", prenom: "Client",
+  telephone: "+352 600 000 000", email: "exemple125@domaine-test.lu", adresse: "1 rue Fictive, L-0000 Exempleville",
   date_naissance: "1980-05-04", lieu_naissance: "Exempleville", nationalite: "Luxembourgeoise", langue: "fr" as const, ...o,
 });
 const affaire = (o: { type?: "vente" | "location_10000_plus" | "location_inferieure"; details?: DetailsAffaire; notaire?: string | null; prix?: number | null } = {}): AffaireComplete => ({
@@ -53,7 +53,7 @@ const affaire = (o: { type?: "vente" | "location_10000_plus" | "location_inferie
   bien: { id: "b1", reference: "B-2026-0003", titre: "Maison", commune: "Hagen" },
   parties: [
     { id: "p1", role: o.type && o.type !== "vente" ? "locataire" : "acquereur", avec_pret: true, contact: contact(), societe: null, dossier: null, pieces: [], filtrages: [] },
-    { id: "p2", role: o.type && o.type !== "vente" ? "bailleur" : "vendeur", avec_pret: null, contact: contact({ id: "c2", reference: "C-2026-0002", nom: "Vendeur" }), societe: null, dossier: null, pieces: [], filtrages: [] },
+    { id: "p2", role: o.type && o.type !== "vente" ? "bailleur" : "vendeur", avec_pret: null, contact: contact({ id: "c2", reference: "C-2026-0002", nom: "Exemple 2" }), societe: null, dossier: null, pieces: [], filtrages: [] },
   ],
 });
 

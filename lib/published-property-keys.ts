@@ -12,7 +12,7 @@
 // faisait echouer la requete entiere, et toutes les anciennes fiches
 // menaient a la liste des biens.
 import { createClient } from "@supabase/supabase-js";
-import { propertyPaths } from "@/lib/listing/property-paths-core";
+import { canonicalPropertyPaths } from "@/lib/listing/property-paths-core";
 import type { ListingLang } from "@/lib/listing/listing-data";
 
 export type PropertyPathsByLang = Record<ListingLang, string>;
@@ -51,17 +51,8 @@ export async function getPublishedPropertyPathsByKey(): Promise<Map<string, Prop
         ok = true;
         for (const r of (data as Row[] | null) ?? []) {
           const slug = r.slug || r.id;
-          const paths = propertyPaths({
-            slug,
-            property_type: r.property_type,
-            transaction: r.transaction,
-            bedrooms: r.bedrooms,
-            surface: r.surface,
-            living_surface: r.living_surface,
-            city: r.city,
-            price: r.price,
-            price_on_demand: r.price_on_demand ?? false,
-          });
+          // Meme fonction que le sitemap et la balise canonical.
+          const paths = canonicalPropertyPaths({ ...r, slug, price_on_demand: r.price_on_demand ?? false }) as PropertyPathsByLang;
           map.set(r.id, paths);
           if (r.slug) {
             map.set(r.slug, paths);

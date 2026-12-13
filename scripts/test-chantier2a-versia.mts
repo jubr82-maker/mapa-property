@@ -30,17 +30,17 @@ const test = async (name: string, fn: () => void | Promise<void>) => {
 const key = randomBytes(32);
 // Donnees fictives de test.
 const PERSONNE = {
-  nom: "Dupontel",
-  prenom: "Marianne",
-  telephone: "+352 621 123 456",
-  email: "marianne.dupontel@exemple.lu",
+  nom: "Exemplaire",
+  prenom: "Clientine",
+  telephone: "+352 621 000 011",
+  email: "exemple134@domaine-test.lu",
   adresse: "12 rue de la Gare, L-1611 Luxembourg",
   date_naissance: "1980-04-12",
   lieu_naissance: "Esch-sur-Alzette",
   nationalite: "luxembourgeoise",
   piece_numero: "XK7781234",
 };
-const INTERDITS = [PERSONNE.nom, PERSONNE.prenom, "621 123 456", "621123456", PERSONNE.email, "rue de la Gare", "L-1611", PERSONNE.date_naissance, PERSONNE.lieu_naissance, "luxembourgeoise", PERSONNE.piece_numero];
+const INTERDITS = [PERSONNE.nom, PERSONNE.prenom, "621 000 013", "621000013", PERSONNE.email, "rue de la Gare", "L-1611", PERSONNE.date_naissance, PERSONNE.lieu_naissance, "luxembourgeoise", PERSONNE.piece_numero];
 
 function aucunInterdit(texte: string, ou: string) {
   for (const x of INTERDITS) assert.ok(!texte.toLowerCase().includes(x.toLowerCase()), `${ou} contient « ${x} »`);
@@ -91,7 +91,7 @@ await test("versIA affaire et partie : references seulement, notaire retire", ()
 });
 
 await test("versIA : une reference mal formee (nom glisse dedans) ne sort pas", () => {
-  const v = versIA("contact", { reference: `${PERSONNE.nom} Marianne` });
+  const v = versIA("contact", { reference: `${PERSONNE.nom} Clientine` });
   assert.equal(v.reference, null);
 });
 
@@ -118,7 +118,7 @@ await test("texteVersIA : valeurs connues du CRM -> reference, puis masquage", (
 });
 
 await test("texteVersIA sans valeur connue = maskPii (comportement d'Elena inchange)", () => {
-  for (const t of ["Je cherche une maison a Dudelange pour 750 000 €", "Mon numero +352 621 123 456", "my name is John Smith", "Hauptstraße 12, L-3450 Dudelange"]) {
+  for (const t of ["Je cherche une maison a Dudelange pour 750 000 €", "Mon numero +352 621 000 011", "my name is John Smith", "Hauptstraße 12, L-3450 Dudelange"]) {
     assert.equal(texteVersIA(t), maskPii(t));
   }
 });
@@ -154,7 +154,7 @@ await test("Elena : question et historique du visiteur sans donnee personnelle",
   );
   assert.equal(envoyes.length, 1);
   const body = JSON.parse(envoyes[0]) as { messages: { content: string }[] };
-  for (const x of [PERSONNE.telephone, "621 123 456", PERSONNE.email, "rue de la Gare", PERSONNE.nom]) {
+  for (const x of [PERSONNE.telephone, "621 000 013", PERSONNE.email, "rue de la Gare", PERSONNE.nom]) {
     assert.ok(!body.messages.map((m) => m.content).join(" ").includes(x), `Elena envoie « ${x} »`);
   }
   assert.ok(envoyes[0].includes("Maison") && envoyes[0].includes("950 000"), "biens publics toujours envoyes");
@@ -184,10 +184,10 @@ await test("listeVersIA : chaque objet passe par la liste blanche", () => {
 });
 
 await test("import d'annonce : e-mail et telephone masques ; adresse, commune, date et prix gardes", () => {
-  const t = "Superbe maison a vendre, 12 rue de la Gare, 3450 Dudelange. Prix : 1 250 000 €. 185 m2. Disponible le 01/03/2027. Contact agence +352 621 123 456, 691.234.567 ou contact@agence-exemple.test.";
+  const t = "Superbe maison a vendre, 12 rue de la Gare, 3450 Dudelange. Prix : 1 250 000 €. 185 m2. Disponible le 01/03/2027. Contact agence +352 621 000 011, 691.000.014 ou exemple135@domaine-test.lu.";
   const o = texteAnnonceVersIA(t);
   for (const garde of ["12 rue de la Gare, 3450 Dudelange", "1 250 000 €", "01/03/2027", "185 m2"]) assert.ok(o.includes(garde), garde);
-  for (const parti of ["621 123 456", "691.234.567", "contact@agence-exemple.test"]) assert.ok(!o.includes(parti), parti);
+  for (const parti of ["621 000 013", "691.000.014", "exemple135@domaine-test.lu"]) assert.ok(!o.includes(parti), parti);
   const src = readFileSync("app/admin/properties/import-actions.ts", "utf8");
   assert.ok(/extractionMessages\(texteAnnonceVersIA\(pasted\.text\)\)/.test(src));
 });

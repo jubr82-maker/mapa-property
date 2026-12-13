@@ -85,7 +85,7 @@ const PK = await charger<typeof import("../lib/crm/pack")>("lib/crm/pack.ts");
 const A = await charger<typeof import("../app/admin/contacts/controles-actions")>("app/admin/contacts/controles-actions.ts");
 const { supabaseService } = await charger<typeof import("../lib/supabase-service")>("lib/supabase-service.ts");
 const svc = supabaseService();
-const QUI = "admin@exemple.test";
+const QUI = "exemple154@domaine-test.lu";
 
 // ---------------------------------------------------------------------------
 // 1. Sanctions : classement automatique
@@ -139,7 +139,7 @@ const ficheComplete = {
 let ref = "";
 
 await test("validation : contact incomplet -> « Client valide » refuse, rien au registre", async () => {
-  const r = await C.enregistrerContact(svc, QUI, { type_contact: "personne_physique", nom: NOM, prenom: PRENOM, telephone: "+352621000111", email: null, langue: "de", roles: ["acheteur"] });
+  const r = await C.enregistrerContact(svc, QUI, { type_contact: "personne_physique", nom: NOM, prenom: PRENOM, telephone: "+352621000010", email: null, langue: "de", roles: ["acheteur"] });
   assert.ok(r.ok, r.ok ? "" : r.erreur);
   ref = r.ok ? r.valeur.reference : "";
   const v = await K.validerClient(svc, QUI, ref, "julien_brebion");
@@ -240,7 +240,7 @@ await test("pack : envoye a J.Brebion@mapagroup.org seulement, dans la langue du
   const h = (db.tables.crm_historique as Ligne[]).filter((x) => x.type_echange === "documents_envoyes");
   assert.equal(h.length, 1);
   assert.ok(String(h[0].texte).startsWith("f1:"));
-  const refus = await PK.creerEtEnvoyerPack(svc, QUI, ref, { to: "pirate@exemple.test", envoyer: async () => ({ ok: true }) as never });
+  const refus = await PK.creerEtEnvoyerPack(svc, QUI, ref, { to: "exemple155@domaine-test.lu", envoyer: async () => ({ ok: true }) as never });
   assert.deepEqual(refus, { ok: false, erreur: "destinataire_refuse" });
 });
 
@@ -273,6 +273,55 @@ await test("e-mail au ministere : objet avec la reference C- seulement, jamais u
   const ecran = lire("app/admin/contacts/_components/ControlesPanel.tsx");
   assert.ok(/mailtoSanctions\(p\.reference\)/.test(ecran));
   assert.ok(!/lienPresse/.test(lire("lib/crm/controles.ts")), "la recherche de presse se construit dans le navigateur");
+});
+
+// ---------------------------------------------------------------------------
+// 5 bis. Presse (13 dec. 2026) : choix ferme, lien d'article verifie
+// ---------------------------------------------------------------------------
+await test("presse : « Rien de negatif » vert avec la date ; « Article negatif » a examiner", () => {
+  const ok = R.lignePresse("rien_trouve", "2026-12-13T09:00:00.000Z");
+  assert.deepEqual([ok.etat, ok.raison, ok.date], ["ok", "rien_trouve", "2026-12-13T09:00:00.000Z"]);
+  const ex = R.lignePresse("a_signaler", "2026-12-13T09:00:00.000Z");
+  assert.deepEqual([ex.etat, ex.raison], ["a_faire", "a_examiner"]);
+  assert.ok(!R.validationPossible([ex]));
+});
+await test("presse : lien de l'article verifie comme une adresse web", () => {
+  assert.equal(R.lienArticleValide("https://journal-exemple.test/article-1"), "https://journal-exemple.test/article-1");
+  for (const v of ["", "rien", "journal.test/article", "ftp://journal.test/a", "javascript:alert(1)", "https://localhost/a", "https://a b.test/x", "https://user:pw@journal.test/a", `https://journal.test/${"a".repeat(2001)}`]) {
+    assert.equal(R.lienArticleValide(v), null, v);
+  }
+});
+await test("presse : anciennes notes libres gardees et lisibles", () => {
+  assert.deepEqual(R.notePresse("Ancienne remarque saisie a la main"), { lien: null, ancienne: "Ancienne remarque saisie a la main" });
+  const n = R.composerNotePresse("https://journal-exemple.test/a", "Ancienne remarque");
+  assert.equal(n, "https://journal-exemple.test/a\nAncienne remarque");
+  assert.deepEqual(R.notePresse(n), { lien: "https://journal-exemple.test/a", ancienne: "Ancienne remarque" });
+  assert.equal(R.composerNotePresse(null, n), "Ancienne remarque", "Rien de negatif apres un article : l'ancienne note reste");
+  assert.equal(R.composerNotePresse(null, null), null);
+});
+await test("presse (serveur) : lien invalide refuse ; lien valide -> a examiner, lien enregistre chiffre", async () => {
+  assert.deepEqual(await K.enregistrerManuel(svc, QUI, ref, { controle: "presse", resultat: "a_signaler", note: "pas une adresse" }), { ok: false, erreur: "lien" });
+  const r = await K.enregistrerManuel(svc, QUI, ref, { controle: "presse", resultat: "a_signaler", note: "https://journal-exemple.test/article-2" });
+  assert.ok(r.ok, JSON.stringify(r));
+  const presse = (r.ok ? r.valeur.lignes : []).find((l) => l.code === "presse");
+  assert.deepEqual([presse?.etat, presse?.raison], ["a_faire", "a_examiner"]);
+  const brut = JSON.stringify((db.tables.crm_controles_manuels as Ligne[]).find((x) => x.controle === "presse"));
+  assert.ok(!brut.includes("journal-exemple"), "lien chiffre en base");
+  const lu = (await C.lireContactParReference(svc, ref))!.contact;
+  const m = (await K.manuelsPourFiche(svc, lu)).find((x) => x.controle === "presse");
+  assert.equal(R.notePresse(m?.note).lien, "https://journal-exemple.test/article-2");
+  const v = await K.enregistrerManuel(svc, QUI, ref, { controle: "presse", resultat: "rien_trouve", note: null });
+  assert.ok(v.ok && (v.valeur.lignes.find((l) => l.code === "presse")?.etat === "ok"));
+});
+await test("presse (ecran) : deux boutons, un seul champ « Lien de l'article », plus de texte libre, recherche dans le navigateur", () => {
+  const ecran = lire("app/admin/contacts/_components/ControlesPanel.tsx");
+  const bloc = ecran.slice(ecran.indexOf('if (l.code === "presse")'), ecran.indexOf('if (l.code === "rbe"'));
+  assert.ok(/presse_rien_negatif/.test(bloc) && /presse_article_negatif/.test(bloc) && /presse_lien_article/.test(bloc) && /presse_consigne/.test(bloc));
+  assert.ok(!/<textarea/.test(bloc), "plus de champ libre");
+  assert.equal((bloc.match(/<input/g) ?? []).length, 1);
+  assert.ok(/type="url"/.test(bloc) && /window\.open\(lienPresse\(/.test(bloc));
+  const fr = JSON.parse(lire("messages/fr.json")).admin_contact_complet;
+  assert.equal(fr.presse_consigne, "Ouvre la recherche, regarde la première page. Rien sur des fraudes, du blanchiment, une condamnation ou des sanctions : clique Rien de négatif.");
 });
 
 // ---------------------------------------------------------------------------

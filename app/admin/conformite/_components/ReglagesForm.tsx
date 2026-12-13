@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { SEUIL_MAX, SEUIL_MIN, type ReglagesConformite } from "@/lib/conformite/ecrans/espace";
 import { enregistrerReglagesAction } from "../espace-actions";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { DateField } from "@/components/ui/DateField";
 
 const DATES = ["nomination_signee_le", "goaml_acces_le", "politique_approuvee_le", "evaluation_risques_le"] as const;
 
@@ -82,7 +83,7 @@ export function ReglagesForm({ reglages }: { reglages: ReglagesConformite }) {
           {DATES.map((d) => (
             <label key={d} className="k-field">
               <span className="k-lbl">{t(`reglages.champs.${d}`)}</span>
-              <input className="k-input" type="date" value={dates[d]} onChange={(e) => setDates((x) => ({ ...x, [d]: e.target.value }))} />
+              <DateField inputClassName="k-input" value={dates[d]} onChange={(v) => setDates((x) => ({ ...x, [d]: v }))} />
             </label>
           ))}
           <label className="k-field">

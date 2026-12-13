@@ -50,7 +50,7 @@ try {
   step.s2 = true;
 
   // Étape 3 : email + consentements
-  await page.locator('input[type="email"]').first().fill("e2e.estim.t4@example.test");
+  await page.locator('input[type="email"]').first().fill("exemple110@domaine-test.lu");
   const boxes = page.locator('input[type="checkbox"]');
   const n = await boxes.count();
   for (let i = 0; i < n; i++) await boxes.nth(i).check().catch(() => {});

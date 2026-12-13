@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PhoneInput } from "@/components/ui/PhoneInput";
+import { DateField } from "@/components/ui/DateField";
 import { sansAccents } from "@/lib/conformite/noms";
 import {
   cherche, CIVILITES, paie, completude, doitJustifierFonds, ETATS_CIVILS, FORMES_JURIDIQUES, ORIGINES_FONDS, PERSONNES_MAPA,
@@ -29,6 +30,7 @@ import { erreur, lib } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 export type FicheForm = {
+  telephone_pays: string;
   civilite: string;
   nom_naissance: string;
   nom_usage: string;
@@ -119,6 +121,8 @@ export type ContactFormProps = {
   villesLu: string[];
 };
 
+// Date du jour (Luxembourg) : la date de naissance n'est jamais dans le futur (regle deja verifiee par le serveur).
+const aujourdhuiIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg" }).format(new Date());
 const nombre = (v: string) => (v.trim() === "" ? null : Number(v.replace(/\s/g, "")));
 const SECTION_DU_CHAMP: Record<string, string> = {
   "champ-nom-naissance": "sec-identite",
@@ -277,6 +281,14 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
     </label>
   );
 
+  // Dates (13 dec. 2026) : champ unique a trois cases et calendrier (components/ui/DateField.tsx).
+  const dateChamp = (id: string | undefined, label: string, valeur: string, onChange: (x: string) => void, max?: string) => (
+    <label className="k-field" id={id}>
+      <span className="k-lbl">{label}</span>
+      <DateField value={valeur} onChange={onChange} ariaLabel={label} max={max} />
+    </label>
+  );
+
   const section = (id: string, titre: string, children: ReactNode, ouverte = false) => (
     <details id={id} className="kc-details" open={ouverte || undefined}>
       <summary className="k-h2 kc-summary">{titre}</summary>
@@ -319,7 +331,7 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
             </label>
           ) : null}
           <div className="k-field" id="champ-telephone">
-            <PhoneInput label={t("champ_telephone")} defaultValue={initial.telephone} onChange={(x) => maj("telephone", x)} />
+            <PhoneInput label={t("champ_telephone")} defaultValue={initial.telephone} pays={initial.fiche.telephone_pays || null} onChange={(x) => maj("telephone", x)} onCountryChange={(iso) => majF("telephone_pays", iso)} />
           </div>
           <label className="k-field">
             <span className="k-lbl"><TexteEntier texte={t("champ_email")} /></span>
@@ -393,7 +405,7 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
                 <span className="k-note">{tc("prenoms_aide")}</span>
               </div>
               <div className="k-grid-fields">
-                {texte("champ-date-naissance", tc("champ.date_naissance"), f.date_naissance, (x) => majF("date_naissance", x), 10, "date")}
+                {dateChamp("champ-date-naissance", tc("champ.date_naissance"), f.date_naissance, (x) => majF("date_naissance", x), aujourdhuiIso())}
                 {texte("champ-lieu-naissance", tc("champ.ville_naissance"), f.ville_naissance, (x) => majF("ville_naissance", x), 120)}
                 {choixPays(tc("champ.pays_naissance"), f.pays_naissance, (x) => majF("pays_naissance", x))}
               </div>
@@ -429,7 +441,7 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
                 {texte("champ-rcs", tc("champ.rcs_numero"), f.rcs_numero, (x) => majF("rcs_numero", x), 40)}
                 {choixPays(tc("champ.rcs_pays"), f.rcs_pays, (x) => majF("rcs_pays", x))}
                 {texte(undefined, tc("champ.tva_numero"), f.tva_numero, (x) => majF("tva_numero", x), 40)}
-                {texte(undefined, tc("champ.date_constitution"), f.date_constitution, (x) => majF("date_constitution", x), 10, "date")}
+                {dateChamp(undefined, tc("champ.date_constitution"), f.date_constitution, (x) => majF("date_constitution", x))}
               </div>
               {texte("champ-activite", tc("champ.activite"), f.activite, (x) => majF("activite", x), 300)}
               <p className="k-note"><TexteEntier texte={tc("liens_aide")} /></p>
@@ -480,7 +492,7 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
               {choix("champ-piece-type", tc("champ.piece_type"), f.piece_type, TYPES_PIECE_ID, "pieces", (x) => majF("piece_type", x))}
               {texte(undefined, tc("champ.piece_numero"), f.piece_numero, (x) => majF("piece_numero", x), 40)}
               {choixPays(tc("champ.piece_pays"), f.piece_pays, (x) => majF("piece_pays", x))}
-              {texte(undefined, tc("champ.piece_expiration"), f.piece_expiration, (x) => majF("piece_expiration", x), 10, "date")}
+              {dateChamp(undefined, tc("champ.piece_expiration"), f.piece_expiration, (x) => majF("piece_expiration", x))}
             </div>,
           )
         : null}

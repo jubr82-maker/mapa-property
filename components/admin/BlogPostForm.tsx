@@ -13,6 +13,7 @@ import { compressImageFile } from "@/lib/image-compress";
 import { SEO_DESCRIPTION_ADVISED, SEO_TITLE_ADVISED } from "@/lib/blog/seo-meta";
 import { slugKey } from "@/lib/faq/keys";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { DateField } from "@/components/ui/DateField";
 
 type Post = {
   id: string;
@@ -184,15 +185,14 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
           </div>
         </div>
         <Field label={t("field_date")}>
-          <input
-            type="date"
+          <DateField
             name="published_at"
             defaultValue={
               post?.published_at
                 ? post.published_at.slice(0, 10)
                 : new Date().toISOString().slice(0, 10)
             }
-            className={inputCls}
+            inputClassName={inputCls}
           />
         </Field>
         {/* Fin d'article standard (oct. 2026) : commune et affichage. */}

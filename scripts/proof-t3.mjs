@@ -40,7 +40,7 @@ await page.waitForTimeout(2000);
 // Remplir le formulaire ContactForm (mandat exclusif)
 await page.locator('input[name="first_name"]').fill("Jean");
 await page.locator('input[name="last_name"]').fill("Test T3");
-await page.locator('input[type="email"]').first().fill("e2e.t3@example.test");
+await page.locator('input[type="email"]').first().fill("exemple109@domaine-test.lu");
 await page.locator('input[placeholder="691 620 127"]').first().fill("691 620 127");
 await page.locator("form textarea").first().fill("Demande mandat exclusif — test T3.");
 await page.locator('form input[type="checkbox"]').last().check(); // RGPD

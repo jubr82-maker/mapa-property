@@ -11,6 +11,7 @@ import { workflowLabelKey } from "@/components/admin/WorkflowBadge";
 
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
+import { DateField } from "@/components/ui/DateField";
 type AddNoteAction = (id: string, noteText: string) => Promise<ActionResult>;
 type SetFollowUpAction = (id: string, date: string | null) => Promise<ActionResult>;
 
@@ -90,12 +91,11 @@ export function AdminNotes({
           <TexteEntier texte={t("followup_title")} />
         </p>
         <div className="mt-2 flex items-center gap-3">
-          <input
-            type="date"
+          <DateField
             value={followUp}
             disabled={busy}
-            onChange={(e) => submitFollowUp(e.target.value)}
-            className="rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
+            onChange={(v) => submitFollowUp(v)}
+            inputClassName="rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
           />
           {followUp && (
             <button

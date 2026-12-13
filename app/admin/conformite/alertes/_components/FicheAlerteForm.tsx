@@ -12,6 +12,7 @@ import type { DecisionAlerte } from "@/lib/conformite/listes";
 import { enregistrerAlerteAction, preparerResumeGoamlAction } from "../actions";
 import { dateCourte, DECISIONS_PRISES, URL_GOAML, type ErreurAlerte, type FicheAlerte } from "./regles";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { DateField } from "@/components/ui/DateField";
 
 export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
   const t = useTranslations("admin_alertes");
@@ -169,7 +170,7 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
           <span>{t("l_goaml")}</span>
           <span className="k-stack">
             <span className="k-al-duo">
-              <input className="k-input" type="date" value={dateGoaml} aria-label={t("ph_goaml_date")} onChange={(e) => changer(setDateGoaml)(e.target.value)} />
+              <DateField inputClassName="k-input" value={dateGoaml} ariaLabel={t("ph_goaml_date")} onChange={(v) => changer(setDateGoaml)(v)} />
               <input className="k-input" type="text" value={refGoaml} maxLength={100} placeholder={t("ph_goaml_ref")} aria-label={t("ph_goaml_ref")} onChange={(e) => changer(setRefGoaml)(e.target.value)} />
             </span>
             {!dateGoaml && !refGoaml ? <span className="k-note">{t("aide_goaml")}</span> : null}

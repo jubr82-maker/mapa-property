@@ -6,7 +6,7 @@ import { photoAlt, typeName } from "@/lib/listing/listing-seo";
 import { seoContext } from "@/lib/listing/property-paths-core";
 import type { ListingLang } from "@/lib/listing/listing-data";
 
-export { seoContext, propertyPathFor, propertyPaths } from "@/lib/listing/property-paths-core";
+export { seoContext, propertyPathFor, propertyPaths, canonicalPropertyPaths, seoPropertyOf, type PathSource } from "@/lib/listing/property-paths-core";
 
 /**
  * Texte alternatif de la photo principale d'un bien, par langue (oct. 2026) :

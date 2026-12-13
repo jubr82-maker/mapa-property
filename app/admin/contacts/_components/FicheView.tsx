@@ -10,6 +10,9 @@ import { ActionFaite, DefaireFusion, FormAction, FormEchange, Proposer } from ".
 import { lib, morceauxRecherche, nomAffiche, quand, type Recherche } from "./format";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
+import { ChoixPays } from "./ChoixPays";
+import type { BienCorrespondant, BiensProposes, ListeBiensProposes } from "@/lib/crm/contacts";
+import { RAYON_RECHERCHE_KM as RAYON_KM } from "@/lib/crm/biens-proximite";
 
 export type FicheProps = {
   contact: Recherche & {
@@ -33,7 +36,7 @@ export type FicheProps = {
     charge_par: string | null;
   };
   historique: { id: string; le: string; type_echange: string; texte: string | null }[];
-  biens: { reference: string | null; titre: string | null; commune: string | null; prix: number | null; chambres: number | null; score: number; au_dessus_pct: number | null }[];
+  biens: BiensProposes;
   doublons: { reference: string; motifs: string[] }[];
   conformite: { kyc: "verifie" | "en_cours" | "refuse" | "aucun"; piece_fichiers: number; fin_conservation: string | null };
   fusions: { id: string; absorbe_reference: string | null; annulable_jusqu: string }[];
@@ -57,10 +60,37 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
   const recherche = morceauxRecherche(t, tl, c);
   const tel = c.telephone ? c.telephone.replace(/[^\d+]/g, "") : "";
   const motifs = [...new Set(doublons.flatMap((d) => d.motifs))].map((m) => lib(tl, "motifs_doublon", m).toLowerCase());
-  const mailBien = (b: FicheProps["biens"][number]) =>
+  const mailBien = (b: BienCorrespondant) =>
     c.email && b.reference
       ? `mailto:${c.email}?subject=${encodeURIComponent(t("mail_bien_sujet", { ref: b.reference }))}&body=${encodeURIComponent(emailClient({ lang: locale, corps: t("mail_bien_corps", { titre: b.titre ?? b.reference, ref: b.reference }) }).text)}`
       : null;
+
+  const listeBiens = (l: ListeBiensProposes) => (
+    <>
+      {l.biens.length === 0 ? <p className="kc-vide" style={{ paddingLeft: 0 }}>{recherche.length ? t("biens_aucun") : t("biens_sans_criteres")}</p> : null}
+      {l.biens.map((b) => (
+        <div key={b.reference ?? b.titre ?? b.score} className="kc-match">
+          <span className="kc-score">{t("score", { n: b.score })}</span>
+          <div style={{ minWidth: 0 }}>
+            <p style={{ margin: 0, fontSize: 16, fontWeight: 600, overflowWrap: "anywhere" }}>
+              {b.titre ?? t("bien_sans_titre")} {b.reference ? <span className="k-ref" style={{ fontWeight: 400 }}>{b.reference}</span> : null}
+            </p>
+            <p className="k-sub" style={{ margin: "4px 0 0", overflowWrap: "anywhere" }}>
+              {[
+                b.prix !== null ? t("prix", { prix: montant(b.prix) }) : "",
+                b.commune ?? "",
+                b.distance_km !== null ? t("distance_km", { km: b.distance_km.toLocaleString(locale, { maximumFractionDigits: 1 }) }) : "",
+                b.chambres !== null ? t("chambres", { n: b.chambres }) : "",
+                b.au_dessus_pct ? t("au_dessus_budget", { n: b.au_dessus_pct }) : "",
+              ].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+          {b.reference ? <Proposer reference={c.reference} bien={b.reference} mailto={mailBien(b)} /> : <span />}
+        </div>
+      ))}
+      {l.non_situes > 0 ? <p className="k-note" style={{ marginTop: 8 }}>{t("biens_non_situes", { n: l.non_situes })}</p> : null}
+    </>
+  );
 
   return (
     <div className="k-page">
@@ -137,26 +167,8 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
 
           <section className="k-section">
             <h2 className="k-h2" style={{ marginBottom: 12 }}>{t("biens_correspondants")}</h2>
-            {biens.length === 0 ? <p className="kc-vide" style={{ paddingLeft: 0 }}>{recherche.length ? t("biens_aucun") : t("biens_sans_criteres")}</p> : null}
-            {biens.map((b) => (
-              <div key={b.reference ?? b.titre ?? b.score} className="kc-match">
-                <span className="kc-score">{t("score", { n: b.score })}</span>
-                <div style={{ minWidth: 0 }}>
-                  <p style={{ margin: 0, fontSize: 16, fontWeight: 600, overflowWrap: "anywhere" }}>
-                    {b.titre ?? t("bien_sans_titre")} {b.reference ? <span className="k-ref" style={{ fontWeight: 400 }}>{b.reference}</span> : null}
-                  </p>
-                  <p className="k-sub" style={{ margin: "4px 0 0" }}>
-                    {[
-                      b.prix !== null ? t("prix", { prix: montant(b.prix) }) : "",
-                      b.commune ?? "",
-                      b.chambres !== null ? t("chambres", { n: b.chambres }) : "",
-                      b.au_dessus_pct ? t("au_dessus_budget", { n: b.au_dessus_pct }) : "",
-                    ].filter(Boolean).join(" · ")}
-                  </p>
-                </div>
-                {b.reference ? <Proposer reference={c.reference} bien={b.reference} mailto={mailBien(b)} /> : <span />}
-              </div>
-            ))}
+            <p className="k-note" style={{ marginTop: 0 }}>{t("biens_rayon", { km: RAYON_KM })}</p>
+            <ChoixPays libelle={t("pays_masquer")} memePays={listeBiens(biens.memePays)} tousPays={listeBiens(biens.tousPays)} />
           </section>
           </>) : null}
 

@@ -28,9 +28,9 @@ const rows = [];
   const rgpdBox = page.locator('form input[type="checkbox"]').last();
   const link = page.locator('form a[href*="/legal/rgpd"]');
   const linkOk = (await link.count()) > 0;
-  await page.locator('input[name="first_name"]').fill("Jean");
+  await page.locator('input[name="first_name"]').fill("Client");
   await page.locator('input[name="last_name"]').fill("Test");
-  await page.locator('input[type="email"]').first().fill("e2e.rgpd@example.test");
+  await page.locator('input[type="email"]').first().fill("exemple104@domaine-test.lu");
   await page.locator('input[placeholder="691 620 127"]').first().fill("691 620 127");
   await page.locator("form textarea").first().fill("Message test RGPD.");
   const submit = page.getByRole("button", { name: /envoyer|submit/i }).first();
@@ -62,7 +62,7 @@ const rows = [];
   const linkOk = (await link.count()) > 0;
   const boxes = page.locator('input[type="checkbox"]');
   const nBoxes = await boxes.count();
-  await page.locator('input[type="email"]').first().fill("e2e.estim@example.test");
+  await page.locator('input[type="email"]').first().fill("exemple105@domaine-test.lu");
   const compute = page.getByRole("button", { name: /calculer|computing|compute|estimer/i }).first();
   await boxes.nth(0).check(); // contactConsent
   await page.waitForTimeout(200);
@@ -78,7 +78,7 @@ const rows = [];
 // ---- Endpoint : /api/lead SANS rgpd ne casse pas (résilience) ----
 const api = await pwRequest.newContext();
 const noConsent = await api.post(`${BASE}/api/lead`, {
-  data: { email: "e2e.noconsent@example.test", type: "contact", first_name: "NoConsent" },
+  data: { email: "exemple106@domaine-test.lu", type: "contact", first_name: "Exemple" },
 });
 const noConsentStatus = noConsent.status();
 await api.dispose();

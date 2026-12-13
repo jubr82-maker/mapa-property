@@ -45,7 +45,7 @@ const PAGES = walk("app/admin/affaires").filter((f) => f.endsWith("page.tsx"));
 // ---------------------------------------------------------------------------
 
 const jour = (decalage: number) => new Date(Date.now() + decalage * 86_400_000).toISOString();
-const contact = (ref: string, nom: string, type: "personne_physique" | "societe" = "personne_physique") => ({ id: `id-${ref}`, reference: ref, type_contact: type, nom, prenom: "Camille", telephone: "+352 600 000 000", email: `${nom.toLowerCase()}@example.test`, adresse: "1 rue Fictive", date_naissance: null, lieu_naissance: null, nationalite: null, langue: "fr" as const });
+const contact = (ref: string, nom: string, type: "personne_physique" | "societe" = "personne_physique") => ({ id: `id-${ref}`, reference: ref, type_contact: type, nom, prenom: "Client", telephone: "+352 600 000 000", email: `${nom.toLowerCase()}@example.test`, adresse: "1 rue Fictive", date_naissance: null, lieu_naissance: null, nationalite: null, langue: "fr" as const });
 const filtragesFrais = [
   { source: "sanctions_ue", fait_le: jour(-2), resultat: "aucune_correspondance" },
   { source: "sanctions_onu", fait_le: jour(-2), resultat: "aucune_correspondance" },
@@ -58,8 +58,8 @@ const affaireBloquee = (): AffaireComplete => ({
   affaire: { id: "a1", reference: "A-2026-0017", type_affaire: "vente", prix: 1_490_000, date_compromis_prevue: jour(6).slice(0, 10), notaire: null, statut: "en_cours" },
   bien: { id: "b1", reference: "B-2026-0031", titre: "Maison fictive", commune: "Hagen" },
   parties: [
-    { id: "p1", role: "vendeur", avec_pret: null, contact: contact("C-2026-0098", "Kessler"), societe: null, dossier: DOSSIER_OK, pieces: [{ type_piece: "titre_propriete", statut: "recue", bloquante: true }], filtrages: filtragesFrais },
-    { id: "p2", role: "acquereur", avec_pret: true, contact: contact("C-2026-0142", "Weiland"), societe: null, dossier: DOSSIER_KO, pieces: [{ type_piece: "accord_pret", statut: "manque", bloquante: true }], filtrages: filtragesFrais },
+    { id: "p1", role: "vendeur", avec_pret: null, contact: contact("C-2026-0098", "Exemple 10"), societe: null, dossier: DOSSIER_OK, pieces: [{ type_piece: "titre_propriete", statut: "recue", bloquante: true }], filtrages: filtragesFrais },
+    { id: "p2", role: "acquereur", avec_pret: true, contact: contact("C-2026-0142", "Exemple 8"), societe: null, dossier: DOSSIER_KO, pieces: [{ type_piece: "accord_pret", statut: "manque", bloquante: true }], filtrages: filtragesFrais },
   ],
 });
 
@@ -96,7 +96,7 @@ function fausseBase(h: (table: string, sel: string, f: Record<string, unknown>) 
   return { svc, lectures };
 }
 
-const REGLAGES = { responsable_email: "responsable@mapagroup.org", suppleant_email: "j.brebion@mapagroup.org", suppleant_nom: "Paul Exemple" };
+const REGLAGES = { responsable_email: "responsable@mapagroup.org", suppleant_email: "j.brebion@mapagroup.org", suppleant_nom: "Agent Exemple" };
 function baseAffaire() {
   const a = affaireBloquee();
   return fausseBase((table, sel, f) => {
@@ -294,7 +294,7 @@ await test("fiche : parties, matrice des pieces, pieces manquantes, documents", 
   assert.equal(f.documents.find((d) => d.doc === "questionnaire_societe")!.etat, "sans_objet");
   assert.deepEqual(f.controles.find((c) => c.cle === "dossiers_valides"), { cle: "dossiers_valides", etat: "a_faire", valeur: { n: 1, total: 2 } });
   // Charge par : prenom connu dans conformite_reglages, sinon la partie avant le @.
-  assert.equal(f.chargePar, "Paul");
+  assert.equal(f.chargePar, "Agent");
 });
 
 await test("controles avant engagement : sans objet quand aucune societe ni mandataire, location inferieure sans dossier obligatoire", () => {

@@ -18,7 +18,7 @@ import type { EntreeSanctions } from "@/lib/conformite/sanctions/types";
 import { estRefContact, sqlAbsent } from "@/lib/crm/contacts-outils";
 import { lireContactParReference, type ContactLu } from "@/lib/crm/contacts";
 import {
-  classerCorrespondance, controleAncien, lignePaysRisque, lignePersonnesLiees, lignePiece, lignePpe, lignePresse, ligneFiche, ligneFonds,
+  classerCorrespondance, controleAncien, lignePaysRisque, lignePersonnesLiees, lignePiece, lignePpe, lignePresse, ligneFiche, ligneFonds, lienArticleValide, composerNotePresse,
   ligneRbe, ligneSanctions, ligneSanctionsLu, MOTIFS_PAS_LUI, pireEtat, trierLignes, validationPossible,
   type EtatLigne, type EtatSanctions, type LigneControle, type MotifPasLui, type ResultatPresse,
 } from "@/lib/crm/controles-regles";
@@ -239,7 +239,7 @@ async function calculerLignes(svc: SupabaseClient, c: ContactLu, qui: string, de
   }
   if (doitJustifierFonds(c.roles)) lignes.push(ligneFonds(c.fiche));
   const presse = manuel("presse");
-  lignes.push(lignePresse(presse ? (presse.resultat as ResultatPresse) : null));
+  lignes.push(lignePresse(presse ? (presse.resultat as ResultatPresse) : null, presse?.le ?? null));
   if (societe) {
     lignes.push(ligneRbe(!!c.rbe_depose_le));
     const refs = [...new Set([...(c.fiche.representants ?? []), ...(c.fiche.beneficiaires ?? []).map((b) => b.reference)])].filter((r) => r !== c.reference).slice(0, 20);
@@ -379,8 +379,21 @@ export async function enregistrerManuel(
   if (!valide) return { ok: false, erreur: "saisie" };
   if (m.note !== null && (typeof m.note !== "string" || m.note.length > 2000)) return { ok: false, erreur: "texte" };
   if (m.resultat === "a_signaler" && !m.note?.trim()) return { ok: false, erreur: "note" };
+  // Article negatif trouve : la note est le lien de l'article, verifie comme une adresse web.
+  const lien = m.controle === "presse" && m.resultat === "a_signaler" ? lienArticleValide(m.note) : null;
+  if (m.controle === "presse" && m.resultat === "a_signaler" && !lien) return { ok: false, erreur: "lien" };
   const lu = await lireContactParReference(svc, ref);
   if (!lu) return { ok: false, erreur: "introuvable" };
+  if (m.controle === "presse") {
+    // Ancienne note libre deja enregistree : gardee a la suite (rien n'est perdu).
+    let existante: string | null = null;
+    try {
+      existante = (await chargerManuels(svc, lu.contact.id, empreinteDe(lu.contact))).find((x) => x.controle === "presse")?.note ?? null;
+    } catch {
+      existante = null;
+    }
+    m = { ...m, note: composerNotePresse(lien, existante) };
+  }
   let ligne: Brut;
   try {
     ligne = sceller("crm_controles_manuels", { contact_id: lu.contact.id, controle: m.controle, resultat: m.resultat, note: m.note?.trim() || null, le: new Date().toISOString(), par: qui, empreinte: empreinteDe(lu.contact) });

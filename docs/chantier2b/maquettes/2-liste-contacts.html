@@ -134,17 +134,17 @@ class Component extends DCLogic {
     const late = { bg: '#FF6B2C', weight: 700, pad: '8px 14px' };
     const ok = { bg: 'transparent', weight: 400, pad: '0' };
     const base = [
-        { name: 'Claire Weber', role: 'Acheteuse', search: 'Maison, Steinfort ou Mamer, 1,2 à 1,6 M€', next: 'Rappeler demain 10 h', last: '08/12/2026', isNew: false, ...ok },
-        { name: 'Famille Schmit', role: 'Vendeurs', search: 'Maison 5 chambres, Bertrange', next: 'Signer le mandat, en retard', last: '27/11/2026', isNew: false, ...late },
-        { name: 'Marc Dupont', role: 'Acheteur', search: 'Appartement, Kirchberg, 800 000 €', next: 'Envoyer 2 biens', last: '09/12/2026', isNew: true, ...ok },
-        { name: 'Société [NOM]', role: 'Bailleur', search: 'Bureaux 240 m², Strassen', next: 'Visite vendredi 14 h', last: '05/12/2026', isNew: false, ...ok },
-        { name: 'Ana Ferreira', role: 'Locataire', search: 'Appartement 2 chambres, Belair', next: 'Relancer, en retard', last: '20/11/2026', isNew: false, ...late },
-        { name: 'Thomas Muller', role: 'Acheteur', search: 'Immeuble de rapport, Luxembourg-Ville', next: 'Dossier investisseur à envoyer', last: '09/12/2026', isNew: true, ...ok },
-        { name: 'Paul et Lea Reuter', role: 'Vendeurs', search: 'Duplex, Esch-sur-Alzette', next: 'Estimation sur place lundi', last: '03/12/2026', isNew: false, ...ok }
+        { name: 'Client Exemple 1', role: 'Acheteuse', search: 'Maison, Steinfort ou Mamer, 1,2 à 1,6 M€', next: 'Rappeler demain 10 h', last: '08/12/2026', isNew: false, ...ok },
+        { name: 'Client Exemple 2', role: 'Vendeurs', search: 'Maison 5 chambres, Bertrange', next: 'Signer le mandat, en retard', last: '27/11/2026', isNew: false, ...late },
+        { name: 'Client Exemple 3', role: 'Acheteur', search: 'Appartement, Kirchberg, 800 000 €', next: 'Envoyer 2 biens', last: '09/12/2026', isNew: true, ...ok },
+        { name: 'Client Exemple 4', role: 'Bailleur', search: 'Bureaux 240 m², Strassen', next: 'Visite vendredi 14 h', last: '05/12/2026', isNew: false, ...ok },
+        { name: 'Client Exemple 5', role: 'Locataire', search: 'Appartement 2 chambres, Belair', next: 'Relancer, en retard', last: '20/11/2026', isNew: false, ...late },
+        { name: 'Client Exemple 6', role: 'Acheteur', search: 'Immeuble de rapport, Luxembourg-Ville', next: 'Dossier investisseur à envoyer', last: '09/12/2026', isNew: true, ...ok },
+        { name: 'Client Exemple 7', role: 'Vendeurs', search: 'Duplex, Esch-sur-Alzette', next: 'Estimation sur place lundi', last: '03/12/2026', isNew: false, ...ok }
     ];
     return {
       watermark: Array.from({ length: 40 }, () => line.repeat(12)).join('\n'),
-      rows: base.map((r, i) => ({ ...r, ref: 'C-2026-01' + (42 + i), tel: '+352 621 123 4' + (50 + i), mail: 'contact' + (i + 1) + '@exemple.lu' }))
+      rows: base.map((r, i) => ({ ...r, ref: 'C-2026-01' + (42 + i), tel: '+352 000 000 0' + (10 + i), mail: 'exemple' + (i + 1) + '@domaine-test.lu' }))
     };
   }
 }

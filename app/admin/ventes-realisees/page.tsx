@@ -35,6 +35,7 @@ import { commissionAmounts, storedCommission } from "@/lib/admin/sale-commission
 import { DEFAULT_AGENT, DEFAULT_AGENT_SHARE_PCT, loadSalesAgents, saleAgentKey } from "@/lib/admin/remuneration-reglages";
 import { commissionTotals, isUpcomingSale, luxembourgToday, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { DateField } from "@/components/ui/DateField";
 
 // Types : liste unique des types de biens (libelles property_types.type.*).
 // Agents : ceux des reglages, limites aux valeurs que la base accepte
@@ -298,20 +299,18 @@ export default async function AdminVentesRealiseesPage({
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
               <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">{t("filters.from")}</span>
-              <input
-                type="date"
+              <DateField
                 name="du"
                 defaultValue={period.key === "dates" ? (period.from ?? "") : ""}
-                className="mt-1 w-full rounded border border-[#3D4F63]/30 px-2 py-1.5 text-sm"
+                inputClassName="mt-1 w-full rounded border border-[#3D4F63]/30 px-2 py-1.5 text-sm"
               />
             </label>
             <label className="block">
               <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">{t("filters.to")}</span>
-              <input
-                type="date"
+              <DateField
                 name="au"
                 defaultValue={period.key === "dates" ? (period.to ?? "") : ""}
-                className="mt-1 w-full rounded border border-[#3D4F63]/30 px-2 py-1.5 text-sm"
+                inputClassName="mt-1 w-full rounded border border-[#3D4F63]/30 px-2 py-1.5 text-sm"
               />
             </label>
           </div>

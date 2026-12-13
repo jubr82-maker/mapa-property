@@ -173,7 +173,7 @@ await test("ouverture refusee si le journal echoue (aucune lecture du contenu)",
     };
     return api;
   };
-  const r = await chargerEcranDossier(b.svc, "admin@exemple.lu", "KYC-2026-0058");
+  const r = await chargerEcranDossier(b.svc, "exemple149@domaine-test.lu", "KYC-2026-0058");
   assert.deepEqual(r, { ok: false, erreur: "journal" });
   assert.equal(lectureComplete, false);
   const page = lire(`${ZONE}/[ref]/page.tsx`);
@@ -182,11 +182,11 @@ await test("ouverture refusee si le journal echoue (aucune lecture du contenu)",
 
 await test("ecritures refusees si le journal echoue (rien n'est ecrit)", async () => {
   const cas: [string, (svc: SupabaseClient) => Promise<{ ok: boolean; erreur?: string } | { ok: true }>][] = [
-    ["etat", (svc) => modifierEtatPartie(svc, "a@x.lu", { dossierId: DOSSIER_ID, lettre: "A", etat: "fait" })],
-    ["choix", (svc) => modifierChoix(svc, "a@x.lu", { dossierId: DOSSIER_ID, champ: "objet", valeur: "residence" })],
-    ["risque", (svc) => enregistrerRisque(svc, "a@x.lu", { dossierId: DOSSIER_ID, niveau: "faible", justification: "Aucun signal, client rencontré." })],
-    ["piece", (svc) => modifierPieceIdentite(svc, "a@x.lu", { dossierId: DOSSIER_ID, type: "passeport", numero: "ZZ998877", expiration: "2030-01-01" })],
-    ["depot", (svc) => deposerPiece(svc, "a@x.lu", { dossierId: DOSSIER_ID, typePiece: "accord_pret", contenu: new Uint8Array(Buffer.from("%PDF-1.4 essai")) }, async () => assert.fail("depot avant le journal"))],
+    ["etat", (svc) => modifierEtatPartie(svc, "exemple150@domaine-test.lu", { dossierId: DOSSIER_ID, lettre: "A", etat: "fait" })],
+    ["choix", (svc) => modifierChoix(svc, "exemple150@domaine-test.lu", { dossierId: DOSSIER_ID, champ: "objet", valeur: "residence" })],
+    ["risque", (svc) => enregistrerRisque(svc, "exemple150@domaine-test.lu", { dossierId: DOSSIER_ID, niveau: "faible", justification: "Aucun signal, client rencontré." })],
+    ["piece", (svc) => modifierPieceIdentite(svc, "exemple150@domaine-test.lu", { dossierId: DOSSIER_ID, type: "passeport", numero: "ZZ998877", expiration: "2030-01-01" })],
+    ["depot", (svc) => deposerPiece(svc, "exemple150@domaine-test.lu", { dossierId: DOSSIER_ID, typePiece: "accord_pret", contenu: new Uint8Array(Buffer.from("%PDF-1.4 essai")) }, async () => assert.fail("depot avant le journal"))],
   ];
   for (const [nom, fn] of cas) {
     const b = fausseBase({ kyc_dossiers: [dossierBase()] }, { journalKo: true });
@@ -198,7 +198,7 @@ await test("ecritures refusees si le journal echoue (rien n'est ecrit)", async (
 
 await test("une ecriture laisse une ligne au journal (objet dossier, action modification, sans nom)", async () => {
   const b = fausseBase({ kyc_dossiers: [dossierBase()] });
-  const r = await modifierEtatPartie(b.svc, "Admin@Exemple.lu", { dossierId: DOSSIER_ID, lettre: "F", etat: "fait" });
+  const r = await modifierEtatPartie(b.svc, "exemple149@domaine-test.lu", { dossierId: DOSSIER_ID, lettre: "F", etat: "fait" });
   assert.deepEqual(r, { ok: true });
   assert.equal(b.journal.length, 1);
   assert.equal(b.journal[0].objet, "dossier");
@@ -215,7 +215,7 @@ await test("justification obligatoire (au moins 10 caracteres)", async () => {
   assert.deepEqual(validerRisque({ niveau: "faible", justification: undefined }, {}), { ok: false, erreur: "justification" });
   assert.equal(validerRisque({ niveau: "faible", justification: "Aucun signal relevé." }, {}).ok, true);
   const b = fausseBase({ kyc_dossiers: [dossierBase()] });
-  assert.deepEqual(await enregistrerRisque(b.svc, "a@x.lu", { dossierId: DOSSIER_ID, niveau: "moyen", justification: "bof" }), { ok: false, erreur: "justification" });
+  assert.deepEqual(await enregistrerRisque(b.svc, "exemple150@domaine-test.lu", { dossierId: DOSSIER_ID, niveau: "moyen", justification: "bof" }), { ok: false, erreur: "justification" });
   assert.equal(b.ecritures.length + b.journal.length, 0);
 });
 
@@ -225,10 +225,10 @@ await test("niveau interdit refuse quand un signal est a oui (seul Eleve passe)"
   assert.deepEqual(validerRisque({ niveau: "moyen", justification: j }, { signal_paiement_tiers: true }), { ok: false, erreur: "niveau_interdit" });
   assert.equal(validerRisque({ niveau: "eleve", justification: j }, { signal_ppe: true }).ok, true);
   const b = fausseBase({ kyc_dossiers: [dossierBase({ signal_jamais_rencontre: true })] });
-  assert.deepEqual(await enregistrerRisque(b.svc, "a@x.lu", { dossierId: DOSSIER_ID, niveau: "faible", justification: j }), { ok: false, erreur: "niveau_interdit" });
+  assert.deepEqual(await enregistrerRisque(b.svc, "exemple150@domaine-test.lu", { dossierId: DOSSIER_ID, niveau: "faible", justification: j }), { ok: false, erreur: "niveau_interdit" });
   assert.equal(ecrituresDossier(b.ecritures).length, 0);
   const b2 = fausseBase({ kyc_dossiers: [dossierBase({ signal_jamais_rencontre: true })] });
-  assert.deepEqual(await enregistrerRisque(b2.svc, "a@x.lu", { dossierId: DOSSIER_ID, niveau: "eleve", justification: j }, new Date("2026-12-10T10:00:00Z")), { ok: true });
+  assert.deepEqual(await enregistrerRisque(b2.svc, "exemple150@domaine-test.lu", { dossierId: DOSSIER_ID, niveau: "eleve", justification: j }, new Date("2026-12-10T10:00:00Z")), { ok: true });
   const v = b2.ecritures[0].valeur as Ligne;
   assert.equal(v.niveau_risque, "eleve");
   assert.equal(v.prochaine_revue, "2027-06-10");
@@ -236,7 +236,7 @@ await test("niveau interdit refuse quand un signal est a oui (seul Eleve passe)"
 
 await test("un signal ne passe pas a oui si le niveau retenu n'est pas Eleve", async () => {
   const b = fausseBase({ kyc_dossiers: [dossierBase({ niveau_risque: "faible" })] });
-  assert.deepEqual(await modifierOuiNon(b.svc, "a@x.lu", { dossierId: DOSSIER_ID, champ: "signal_ppe", valeur: true }), { ok: false, erreur: "signal_niveau" });
+  assert.deepEqual(await modifierOuiNon(b.svc, "exemple150@domaine-test.lu", { dossierId: DOSSIER_ID, champ: "signal_ppe", valeur: true }), { ok: false, erreur: "signal_niveau" });
   assert.equal(b.ecritures.length, 0);
 });
 
@@ -247,10 +247,10 @@ await test("decision sans validation, sans niveau ou sans conditions : refusee",
   assert.deepEqual(validerDecision({ decision: "sous_conditions", validePar: "suppleant", conditions: " " }, "moyen"), { ok: false, erreur: "conditions" });
   assert.equal(validerDecision({ decision: "accepter", validePar: "responsable" }, "faible").ok, true);
   const b = fausseBase({ kyc_dossiers: [dossierBase({ niveau_risque: "faible" })] });
-  assert.deepEqual(await enregistrerDecision(b.svc, "a@x.lu", { dossierId: DOSSIER_ID, decision: "accepter", validePar: null }), { ok: false, erreur: "validation" });
+  assert.deepEqual(await enregistrerDecision(b.svc, "exemple150@domaine-test.lu", { dossierId: DOSSIER_ID, decision: "accepter", validePar: null }), { ok: false, erreur: "validation" });
   assert.equal(b.ecritures.length + b.journal.length, 0);
   const b2 = fausseBase({ kyc_dossiers: [dossierBase({ niveau_risque: "faible" })] });
-  assert.deepEqual(await enregistrerDecision(b2.svc, "a@x.lu", { dossierId: DOSSIER_ID, decision: "accepter", validePar: "responsable" }, new Date("2026-12-10T10:00:00Z")), { ok: true });
+  assert.deepEqual(await enregistrerDecision(b2.svc, "exemple150@domaine-test.lu", { dossierId: DOSSIER_ID, decision: "accepter", validePar: "responsable" }, new Date("2026-12-10T10:00:00Z")), { ok: true });
   const v = b2.ecritures[0].valeur as Ligne;
   assert.ok(v.valide_par === "responsable" && typeof v.valide_le === "string" && v.prochaine_revue === "2028-12-10");
 });
@@ -302,9 +302,9 @@ await test("revue d'une correspondance : faux positif => aucune correspondance, 
   assert.equal(resultatApresRevue("confirme"), "confirmee");
   const F = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d";
   const b = fausseBase({ kyc_filtrages: [{ id: F, dossier_id: DOSSIER_ID, resultat: "a_examiner", revue: null }], kyc_dossiers: [dossierBase()] });
-  assert.deepEqual(await revoirFiltrage(b.svc, "resp@x.lu", { filtrageId: F, revue: "confirme" }), { ok: true });
+  assert.deepEqual(await revoirFiltrage(b.svc, "exemple151@domaine-test.lu", { filtrageId: F, revue: "confirme" }), { ok: true });
   const v = b.ecritures[0].valeur as Ligne;
-  assert.ok(v.revue === "confirme" && v.resultat === "confirmee" && v.revue_par === "resp@x.lu" && typeof v.revue_le === "string");
+  assert.ok(v.revue === "confirme" && v.resultat === "confirmee" && v.revue_par === "exemple151@domaine-test.lu" && typeof v.revue_le === "string");
   const b2 = fausseBase({ kyc_filtrages: [{ id: F, dossier_id: DOSSIER_ID, resultat: "aucune_correspondance", revue: null }], kyc_dossiers: [dossierBase()] });
   assert.deepEqual(await revoirFiltrage(b2.svc, "a", { filtrageId: F, revue: "faux_positif" }), { ok: false, erreur: "pas_a_examiner" });
 });
@@ -342,9 +342,9 @@ await test("numero et expiration de la piece jamais ecrits en clair", async () =
 // ---------------------------------------------------------------------------
 // 6. Alerte : jamais revelee a un non-responsable
 // ---------------------------------------------------------------------------
-const reglages = { id: 1, responsable_email: "resp@exemple.lu", suppleant_email: "sup@exemple.lu", responsable_nom: "Responsable Fictif", suppleant_nom: "Suppleant Fictif" };
+const reglages = { id: 1, responsable_email: "exemple152@domaine-test.lu", suppleant_email: "exemple153@domaine-test.lu", responsable_nom: "Responsable Fictif", suppleant_nom: "Suppleant Fictif" };
 const baseEcran = () => {
-  const contact = sceller("crm_contacts", { id: "c1", reference: "C-2026-0142", type_contact: "personne_physique", nom: "Weber", prenom: "Claire", langue: "fr" });
+  const contact = sceller("crm_contacts", { id: "c1", reference: "C-2026-0142", type_contact: "personne_physique", nom: "Exemple 1", prenom: "Client", langue: "fr" });
   return fausseBase({
     kyc_dossiers: [dossierBase({ cree_le: "2026-12-08T09:00:00Z", etat_a_partie_operation: "fait" })],
     crm_parties: [{ id: "p1", role: "acquereur", avec_pret: true, affaire_id: "a1", contact_id: "c1", societe_representee_id: null, contact, societe: null, kyc_dossiers: [] }],
@@ -356,14 +356,14 @@ const baseEcran = () => {
 };
 
 await test("alerte interne : absente des donnees de l'ecran pour un non-responsable, presente pour le responsable", async () => {
-  const autre = await chargerEcranDossier(baseEcran().svc, "agent@exemple.lu", "KYC-2026-0058");
+  const autre = await chargerEcranDossier(baseEcran().svc, "exemple136@domaine-test.lu", "KYC-2026-0058");
   assert.ok(autre.ok);
   assert.ok(!("alerteOuverte" in autre.vue), "aucune cle alerteOuverte");
   assert.ok(!JSON.stringify(autre.vue).includes("al1"));
-  const resp = await chargerEcranDossier(baseEcran().svc, "resp@exemple.lu", "KYC-2026-0058");
+  const resp = await chargerEcranDossier(baseEcran().svc, "exemple152@domaine-test.lu", "KYC-2026-0058");
   assert.ok(resp.ok);
   assert.equal(resp.vue.alerteOuverte, true);
-  assert.equal(resp.vue.contact.nom, "Claire Weber");
+  assert.equal(resp.vue.contact.nom, "Client Exemple 1");
   assert.equal(resp.vue.validateurs.responsable, "Responsable Fictif");
 });
 
@@ -376,7 +376,7 @@ const rendre = (v: DossierVue) =>
   );
 
 await test("alerte interne : la ligne n'est rendue que pour le responsable ou le suppleant", async () => {
-  const r = await chargerEcranDossier(baseEcran().svc, "agent@exemple.lu", "KYC-2026-0058");
+  const r = await chargerEcranDossier(baseEcran().svc, "exemple136@domaine-test.lu", "KYC-2026-0058");
   assert.ok(r.ok);
   const libelle = String((messages("fr").admin_dossier.h as Record<string, string>).alerte);
   assert.ok(!rendre(r.vue).includes(libelle));
@@ -385,7 +385,7 @@ await test("alerte interne : la ligne n'est rendue que pour le responsable ou le
 });
 
 await test("affaire illisible : jamais de bandeau vert « rien ne bloque »", async () => {
-  const r = await chargerEcranDossier(baseEcran().svc, "agent@exemple.lu", "KYC-2026-0058");
+  const r = await chargerEcranDossier(baseEcran().svc, "exemple136@domaine-test.lu", "KYC-2026-0058");
   assert.ok(r.ok);
   assert.equal(r.vue.blocageInconnu, false);
   const html = rendre({ ...r.vue, raisons: [], blocageInconnu: true });
@@ -496,7 +496,7 @@ await test("bandeau du dossier : parties A a H a faire au lieu de « dossier pas
   assert.deepEqual(bandeauDossier([piece], etats), { manques: [], autres: [piece] }, "sans raison sur le dossier lui-meme : rien de remplace");
   assert.deepEqual(bandeauDossier([{ cle: "dossier_non_ouvert", contact: "C-2026-0142", role: "acquereur" }], { A: "fait" }).manques, ["H"]);
   for (const l of ["fr", "en", "de"]) for (const k of ["A", "B", "C", "D", "E", "F", "G", "H", "FH"]) assert.ok((messages(l).admin_dossier.bandeau_parties as Record<string, string>)[k], `${l} ${k}`);
-  const r = await chargerEcranDossier(baseEcran().svc, "agent@exemple.lu", "KYC-2026-0058");
+  const r = await chargerEcranDossier(baseEcran().svc, "exemple136@domaine-test.lu", "KYC-2026-0058");
   assert.ok(r.ok);
   const html = rendre({ ...r.vue, blocageInconnu: false, raisons: b.autres.length ? [{ cle: "dossier_non_valide", dossier: "KYC-2026-0058", contact: "C-2026-0142", role: "acquereur" }, piece] : [], dossier: { ...r.vue.dossier, etats } });
   assert.ok(!/pas encore validé/.test(html), "phrase du dossier lui-meme absente de sa page");
@@ -504,10 +504,10 @@ await test("bandeau du dossier : parties A a H a faire au lieu de « dossier pas
 });
 
 await test("nom d'un administrateur : prenom de conformite_reglages, sinon partie avant le @", () => {
-  const a = annuaireDepuis({ responsable_email: "Resp@Exemple.lu", responsable_nom: "Paul Exemple", suppleant_email: null, suppleant_nom: "Sans Adresse" });
-  assert.deepEqual(a, { "resp@exemple.lu": "Paul" });
-  assert.equal(nomAdmin("resp@exemple.lu", a), "Paul");
-  assert.equal(nomAdmin("autre@exemple.lu", a), "autre");
+  const a = annuaireDepuis({ responsable_email: "exemple152@domaine-test.lu", responsable_nom: "Agent Exemple", suppleant_email: null, suppleant_nom: "Sans Adresse" });
+  assert.deepEqual(a, { "exemple152@domaine-test.lu": "Agent" });
+  assert.equal(nomAdmin("exemple152@domaine-test.lu", a), "Agent");
+  assert.equal(nomAdmin("exemple131@domaine-test.lu", a), "exemple131");
   assert.equal(nomAdmin("Julien", a), "Julien");
   assert.equal(nomAdmin(null, a), "");
 });

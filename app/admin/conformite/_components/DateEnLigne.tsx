@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { enregistrerReglagesAction } from "../espace-actions";
+import { DateField } from "@/components/ui/DateField";
 
 type Champ = "goaml_acces_le" | "questionnaire_societe_relu_le" | "notice_relue_le";
 const ERREURS_CONNUES = ["interdit", "date", "date_future", "vide", "journal", "sql", "echec"];
@@ -41,7 +42,7 @@ export function DateEnLigne({ champ, valeur, libelle }: { champ: Champ; valeur: 
 
   return (
     <form className="k-wrap" onSubmit={enregistrer} id={`date-${champ}`}>
-      <input className="k-input" type="date" aria-label={libelle} value={date} onChange={(e) => setDate(e.target.value)} />
+      <DateField inputClassName="k-input" ariaLabel={libelle} value={date} onChange={(v) => setDate(v)} />
       <button type="submit" className="k-btn k-btn-sm" disabled={enCours || date === (valeur ?? "")}>
         {enCours ? t("actions.date.en_cours") : t("actions.date.enregistrer")}
       </button>

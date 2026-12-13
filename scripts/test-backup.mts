@@ -42,7 +42,7 @@ const payload: BackupPayload = {
     ],
   },
   data: {
-    leads: [{ id: "1", email: "marie.exemple@example.org" }, { id: "2", email: "o'brien$mapa_json$@example.org" }],
+    leads: [{ id: "1", email: "exemple123@domaine-test.lu" }, { id: "2", email: "o'brien$mapa_json$@example.org" }],
     cron_runs: [{ id: 1 }],
   },
 };

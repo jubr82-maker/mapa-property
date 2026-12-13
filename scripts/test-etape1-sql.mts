@@ -118,7 +118,7 @@ test("masquage SQL : meme resultat que le site sur des exemples inventes, dans l
   assert.equal(rules.length, 12);
   const mask = (s: string) => rules.reduce((x, r) => x.replace(r.re, r.to), s);
   const samples = [
-    "Bonjour, je m'appelle Jeanne Fictive, mail jeanne.fictive@test.invalid, tel +352 621 000 000, j'habite 12 rue des Exemples, L-1234 Luxembourg, IBAN LU28 0019 4006 4475 0000",
+    "Bonjour, je m'appelle Jeanne Fictive, mail exemple158@domaine-test.lu, tel +352 621 000 000, j'habite 12 rue des Exemples, L-1234 Luxembourg, IBAN LU28 0019 4006 4475 0000",
     "Mon nom est Testeur", "Numéro de compte 1234-5678-9012",
     "Hi, my name is John Placeholder, call me on 0044 20 0000 0000, I live at 221B Example Street", "I'm called Testy",
     "Guten Tag, ich heiße Anna Beispiel, ich wohne in der Musterstraße 12, 3450 Dudelange. Kontonummer 1234567890123", "Mein Name ist Fiktiv", "ich heisse Muster",

@@ -38,7 +38,7 @@ const { claudeCostUsd } = await import("../lib/claude/pricing");
 
 // ------------------------------------------------------------ masquage
 await test("masquage FR : e-mail, telephone, adresse, IBAN, nom", () => {
-  const m = maskPii("Bonjour, je m'appelle Jeanne Fictive, mail jeanne.fictive@test.invalid, tel +352 621 000 000, j'habite 12 rue des Exemples, L-1234 Luxembourg, IBAN LU28 0019 4006 4475 0000");
+  const m = maskPii("Bonjour, je m'appelle Jeanne Fictive, mail exemple158@domaine-test.lu, tel +352 621 000 000, j'habite 12 rue des Exemples, L-1234 Luxembourg, IBAN LU28 0019 4006 4475 0000");
   for (const leak of ["Jeanne", "Fictive", "jeanne.fictive", "621 000 000", "rue des Exemples", "LU28"]) assert.ok(!m.includes(leak), `fuite : ${leak} dans ${m}`);
   for (const tag of ["[nom]", "[email]", "[téléphone]", "[adresse]", "[iban]"]) assert.ok(m.includes(tag), `${tag} absent de ${m}`);
   assert.ok(maskPii("Mon nom est Testeur").includes("[nom]"));
@@ -110,13 +110,13 @@ db.external = (url) => {
 
 await test("appel Claude : modele claude-haiku-5-5, en-tetes neutres, question masquee", async () => {
   claudeReply = JSON.stringify({ found: true, answer: "Il faut le passeport énergétique et le titre de propriété.", sources: ["F:f1"] });
-  const r = await askClaude("Je m'appelle Paul Fictif, paul@test.invalid. Quels documents pour vendre ?", [], "fr", ctx, { apiKey: "fausse-cle" });
+  const r = await askClaude("Je m'appelle Paul Fictif, exemple142@domaine-test.lu. Quels documents pour vendre ?", [], "fr", ctx, { apiKey: "fausse-cle" });
   assert.equal(r.kind, "answer");
   const call = db.externalCalls.filter((c) => c.url.includes("anthropic")).pop()!;
   const body = JSON.parse(call.body);
   assert.equal(body.model, "claude-haiku-5-5");
   assert.deepEqual(Object.keys(call.headers).sort(), ["anthropic-version", "content-type", "x-api-key"]);
-  assert.ok(!call.body.includes("paul@test.invalid") && !call.body.includes("Paul Fictif"), "donnees personnelles envoyees");
+  assert.ok(!call.body.includes("exemple142@domaine-test.lu") && !call.body.includes("Paul Fictif"), "donnees personnelles envoyees");
   assert.ok(call.body.includes("[email]") && call.body.includes("[nom]"));
   assert.ok(!/MAPA|Brebion/i.test(JSON.stringify(call.headers)));
 });
@@ -180,7 +180,7 @@ await test("question inconnue : Claude repond depuis les sources ; sinon entree 
   assert.equal(none.answered, false);
 });
 await test("questions sans bonne reponse : notees masquees, avec date et langue", async () => {
-  const row = unansweredRow("Je m'appelle Jean Fictif, quel est le prix au m2 à Testville ? jean@test.invalid", "de");
+  const row = unansweredRow("Je m'appelle Jean Fictif, quel est le prix au m2 à Testville ? exemple159@domaine-test.lu", "de");
   assert.equal(row.locale, "de");
   assert.ok(!row.question_masked.includes("Jean") && !row.question_masked.includes("@"));
   await recordUnanswered("Question inventée, mon nom est Testeur", "fr");

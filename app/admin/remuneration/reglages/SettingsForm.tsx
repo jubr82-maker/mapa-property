@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { parseDecimalInput } from "@/lib/admin/sale-commission";
 import { ACCIDENT_FACTORS, MUTUALITE_RATES, SSM_LEVELS, parseSignedDecimal, type EmployerSettings, type SalesAgent } from "@/lib/admin/remuneration-reglages";
 import { formatDecimal } from "@/lib/format/numbers";
+import { DateField } from "@/components/ui/DateField";
 
 type AgentState = {
   key: string;
@@ -181,7 +182,7 @@ export function SettingsForm({ agents, employer }: { agents: (SalesAgent & { dis
               <input type="text" inputMode="decimal" value={r.currentNet} onChange={(e) => set(i, { currentNet: e.target.value })} className={inputCls} />
             </Field>
             <Field label={t("settings.reserveStart")}>
-              <input type="date" value={r.reserveStart} onChange={(e) => set(i, { reserveStart: e.target.value })} className={inputCls} />
+              <DateField value={r.reserveStart} onChange={(v) => set(i, { reserveStart: v })} inputClassName={inputCls} />
             </Field>
             <Field label={t("settings.startBalance")} hint={t("settings.startBalanceHint")}>
               <input type="text" inputMode="decimal" value={r.startBalance} onChange={(e) => set(i, { startBalance: e.target.value })} className={inputCls} />

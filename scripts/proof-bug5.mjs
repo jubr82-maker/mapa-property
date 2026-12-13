@@ -31,7 +31,7 @@ const introOk =
   (await page.getByText("Demande de NDA contractuel pour accéder", { exact: false }).count()) > 0;
 const disabledEmpty = await submitBtn.first().isDisabled();
 
-await page.locator("input[type='email']").first().fill("e2e.nda@example.test");
+await page.locator("input[type='email']").first().fill("exemple102@domaine-test.lu");
 const texts = page.locator("form input[type='text']");
 await texts.nth(0).fill("Jean"); // first_name
 await texts.nth(1).fill("Test"); // last_name
@@ -70,7 +70,7 @@ await page.screenshot({ path: path.join(OUT, "nda-form-success.png"), fullPage: 
 // Checks endpoint déterministes (sans polluer leads)
 const api = await pwRequest.newContext();
 const hp = await api.post(`${BASE}/api/nda-request`, {
-  data: { honeypot: "i-am-a-bot", email: "x@x.io" },
+  data: { honeypot: "i-am-a-bot", email: "exemple103@domaine-test.lu" },
 });
 const empty = await api.post(`${BASE}/api/nda-request`, { data: {} });
 const hpStatus = hp.status();

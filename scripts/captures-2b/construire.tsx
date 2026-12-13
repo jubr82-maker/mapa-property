@@ -71,7 +71,7 @@ async function css(): Promise<string> {
 
 function messagesAdmin(): Record<string, unknown> {
   const all = JSON.parse(readFileSync(path.join(RACINE, "messages/fr.json"), "utf8")) as Record<string, unknown>;
-  return Object.fromEntries(Object.entries(all).filter(([ns]) => ns.startsWith("admin_") || ns === "status_banner" || ns === "property_types"));
+  return Object.fromEntries(Object.entries(all).filter(([ns]) => ns.startsWith("admin_") || ns === "status_banner" || ns === "property_types" || ns === "common"));
 }
 
 function messagesLangue(langue: string): Record<string, unknown> {
@@ -112,7 +112,7 @@ function Cadre({ e, children }: { e: Ecran; children: ReactElement }) {
           <div className="flex min-h-dvh min-w-0 flex-col">
             <header className="hidden items-center justify-between border-b border-gold bg-ink px-8 py-4 text-bg md:flex">
               <span className="font-display text-xl font-bold uppercase tracking-[0.15em]">MAPA · Administration</span>
-              <span className="font-mono text-xs uppercase tracking-[0.2em] text-bg/70">admin@exemple.lu</span>
+              <span className="font-mono text-xs uppercase tracking-[0.2em] text-bg/70">exemple90@domaine-test.lu</span>
             </header>
             <main data-admin-main className="min-w-0 flex-1 px-4 pb-24 pt-5 md:px-8 md:py-10">
               {children}

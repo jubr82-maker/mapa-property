@@ -18,7 +18,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ANCRE_CHAMP, PERSONNES_MAPA, type ChampManquant } from "@/lib/crm/fiche";
-import { LIEN_GOAML, lienPresse, mailtoSanctions, MOTIFS_PAS_LUI, validationPossible, type EtatLigne, type LigneControle } from "@/lib/crm/controles-regles";
+import { LIEN_GOAML, lienArticleValide, lienPresse, mailtoSanctions, notePresse, MOTIFS_PAS_LUI, validationPossible, type EtatLigne, type LigneControle } from "@/lib/crm/controles-regles";
 import { creerPackAction, deposerRbeAction, enregistrerManuelAction, lancerControlesAction, lierPersonneAction, revoirSanctionAction, validerClientAction } from "../controles-actions";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import { Fenetre } from "@/app/admin/_k/Fenetre";
@@ -72,8 +72,8 @@ export function ControlesPanel(p: ControlesProps) {
   const [par, setPar] = useState<string>("");
   const [motifs, setMotifs] = useState<Record<string, string>>({});
   const [confirme, setConfirme] = useState<string | null>(null);
-  const [presseOuverte, setPresseOuverte] = useState(false);
-  const [notePresse, setNotePresse] = useState("");
+  const [articleOuvert, setArticleOuvert] = useState(false);
+  const [lienPresseSaisi, setLienPresseSaisi] = useState("");
   const [pack, setPack] = useState<{ documents: string[]; langueMail: string; langueDocuments: string } | null>(null);
   const fichierRbe = useRef<HTMLInputElement>(null);
   const [lien, setLien] = useState<"representant" | "beneficiaire">("representant");
@@ -253,40 +253,60 @@ export function ControlesPanel(p: ControlesProps) {
       );
     }
     if (l.code === "presse") {
+      // 13 dec. 2026 : choix ferme en deux boutons. Recherche construite dans
+      // le navigateur (le nom ne passe ni par le serveur ni par une IA).
+      const note = notePresse(p.presseNote?.note);
+      const lienOk = lienArticleValide(lienPresseSaisi);
       return (
         <div className="k-stack" style={{ gap: 10 }}>
-          {p.presseNote?.note ? <p className="k-note"><TexteSaisi texte={p.presseNote.note} /></p> : null}
-          {l.etat !== "ok" || presseOuverte ? (
-            <>
-              <button
-                type="button"
-                className="k-btn k-btn-sm k-btn-orange"
-                style={{ alignSelf: "flex-start" }}
-                onClick={() => {
-                  const lg = p.langue === "en" || p.langue === "de" ? p.langue : "fr";
-                  window.open(lienPresse(p.presse.prenom, p.presse.nom, lg), "_blank", "noopener,noreferrer");
-                  setPresseOuverte(true);
-                }}
-              >
-                {tc("chercher_presse")}
+          {note.lien ? (
+            <a className="k-a" href={note.lien} target="_blank" rel="noopener noreferrer" style={{ overflowWrap: "anywhere" }}>{tc("presse_ouvrir_article")}</a>
+          ) : null}
+          {note.ancienne ? (
+            <p className="k-note"><span className="k-lbl">{tc("presse_ancienne_note")} </span><TexteSaisi texte={note.ancienne} /></p>
+          ) : null}
+          <p className="k-note" style={{ margin: 0 }}><TexteEntier texte={tc("presse_consigne")} /></p>
+          <button
+            type="button"
+            className="k-btn k-btn-sm k-btn-orange"
+            style={{ alignSelf: "flex-start" }}
+            onClick={() => {
+              const lg = p.langue === "en" || p.langue === "de" ? p.langue : "fr";
+              window.open(lienPresse(p.presse.prenom, p.presse.nom, lg), "_blank", "noopener,noreferrer");
+            }}
+          >
+            {tc("chercher_presse")}
+          </button>
+          <div className="k-wrap" role="group" aria-label={tc("lignes.presse")}>
+            <button type="button" className="k-btn k-btn-sm kc-btn-vert" disabled={enCours || !actif} onClick={() => agir(() => enregistrerManuelAction({ reference: p.reference, controle: "presse", resultat: "rien_trouve" }), tc("ok.enregistre"), () => setArticleOuvert(false))}>
+              {tc("presse_rien_negatif")}
+            </button>
+            <button type="button" className="k-btn k-btn-sm kc-btn-rouge" aria-expanded={articleOuvert} disabled={enCours || !actif} onClick={() => setArticleOuvert(true)}>
+              {tc("presse_article_negatif")}
+            </button>
+          </div>
+          {articleOuvert ? (
+            <form
+              className="k-stack"
+              style={{ gap: 8 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!lienOk) return;
+                agir(() => enregistrerManuelAction({ reference: p.reference, controle: "presse", resultat: "a_signaler", note: lienOk }), tc("ok.enregistre"), () => {
+                  setArticleOuvert(false);
+                  setLienPresseSaisi("");
+                });
+              }}
+            >
+              <label className="k-field">
+                <span className="k-lbl">{tc("presse_lien_article")}</span>
+                <input className="k-input" type="url" inputMode="url" autoComplete="off" maxLength={2000} placeholder="https://" value={lienPresseSaisi} onChange={(e) => setLienPresseSaisi(e.target.value)} aria-invalid={!!lienPresseSaisi.trim() && !lienOk} />
+              </label>
+              {lienPresseSaisi.trim() && !lienOk ? <p className="k-note k-orange-texte" role="alert" style={{ margin: 0 }}>{tc("erreurs.lien")}</p> : null}
+              <button type="submit" className="k-btn k-btn-sm kc-btn-rouge" style={{ alignSelf: "flex-start" }} disabled={enCours || !actif || !lienOk}>
+                {tc("presse_enregistrer_article")}
               </button>
-              {presseOuverte ? (
-                <div className="k-stack" style={{ gap: 8 }}>
-                  <div className="k-wrap">
-                    <button type="button" className="k-btn k-btn-sm" disabled={enCours || !actif} onClick={() => agir(() => enregistrerManuelAction({ reference: p.reference, controle: "presse", resultat: "rien_trouve" }), tc("ok.enregistre"), () => setPresseOuverte(false))}>
-                      {tc("rien_trouve")}
-                    </button>
-                  </div>
-                  <label className="k-field">
-                    <span className="k-lbl">{tc("note_a_signaler")}</span>
-                    <textarea className="k-input" rows={3} maxLength={2000} value={notePresse} onChange={(e) => setNotePresse(e.target.value)} />
-                  </label>
-                  <button type="button" className="k-btn k-btn-sm kc-btn-rouge" style={{ alignSelf: "flex-start" }} disabled={enCours || !actif || !notePresse.trim()} onClick={() => agir(() => enregistrerManuelAction({ reference: p.reference, controle: "presse", resultat: "a_signaler", note: notePresse }), tc("ok.enregistre"), () => setPresseOuverte(false))}>
-                    {tc("a_signaler")}
-                  </button>
-                </div>
-              ) : null}
-            </>
+            </form>
           ) : null}
         </div>
       );

@@ -87,6 +87,9 @@ export function adresseEnLigne(a: Adresse, nomPays?: (code: string) => string): 
 export type Beneficiaire = { reference: string; pourcentage: number | null };
 
 export type FicheComplete = {
+  // Pays de l'indicatif du telephone (13 dec. 2026) : indicatif partage
+  // (+1, +7, +44...), pour retrouver le bon pays a la reouverture.
+  telephone_pays?: string | null;
   // Personne physique : identite
   civilite?: string | null;
   nom_naissance?: string | null;
@@ -138,6 +141,7 @@ export function validerFiche(f: FicheComplete): string | null {
   if (!court(f.nom_naissance, 200) || !court(f.nom_usage, 200)) return "nom_naissance";
   if (!codeOuVide(RAISONS_NOM_USAGE, f.raison_nom_usage)) return "raison_nom_usage";
   if (f.prenoms !== undefined && (!Array.isArray(f.prenoms) || f.prenoms.length > 8 || !f.prenoms.every((p) => typeof p === "string" && p.length <= 100))) return "prenoms";
+  if (!paysOuVide(f.telephone_pays)) return "telephone_pays";
   if (!dateValide(f.date_naissance)) return "date_naissance";
   if (typeof f.date_naissance === "string" && f.date_naissance && f.date_naissance > new Date().toISOString().slice(0, 10)) return "date_naissance";
   if (!court(f.ville_naissance, 120) || !paysOuVide(f.pays_naissance)) return "lieu_naissance";
@@ -177,6 +181,7 @@ export function nettoyerFiche(f: FicheComplete, typeContact: string, roles: read
   const pose = <K extends keyof FicheComplete>(k: K, v: FicheComplete[K] | null) => {
     if (v !== null && v !== undefined && !(Array.isArray(v) && !v.length)) out[k] = v as FicheComplete[K];
   };
+  pose("telephone_pays", t(f.telephone_pays));
   if (!societe) {
     pose("civilite", t(f.civilite));
     pose("nom_naissance", t(f.nom_naissance));

@@ -7,6 +7,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { enregistrerReglagesAction } from "../espace-actions";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { DateField } from "@/components/ui/DateField";
 
 export function OrganisationForm({ nominationLe, goamlLe }: { nominationLe: string | null; goamlLe: string | null }) {
   const t = useTranslations("admin_conformite");
@@ -40,11 +41,11 @@ export function OrganisationForm({ nominationLe, goamlLe }: { nominationLe: stri
         <div className="k-grid-fields">
           <label className="k-field">
             <span className="k-lbl">{t("reglages.champs.nomination_signee_le")}</span>
-            <input className="k-input" type="date" value={nomination} onChange={(e) => setNomination(e.target.value)} />
+            <DateField inputClassName="k-input" value={nomination} onChange={(v) => setNomination(v)} />
           </label>
           <label className="k-field">
             <span className="k-lbl"><TexteEntier texte={t("reglages.champs.goaml_acces_le")} /></span>
-            <input className="k-input" type="date" value={goaml} onChange={(e) => setGoaml(e.target.value)} />
+            <DateField inputClassName="k-input" value={goaml} onChange={(v) => setGoaml(v)} />
           </label>
         </div>
         <div className="k-wrap">

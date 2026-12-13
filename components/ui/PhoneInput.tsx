@@ -1,19 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { useTranslations } from "next-intl";
-import {
-  COUNTRIES,
-  DEFAULT_COUNTRY,
-  getCountry,
-  phoneMinDigits,
-} from "@/lib/countries";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { DEFAULT_COUNTRY, phoneMinDigits } from "@/lib/countries";
+import { combinerNumero, decouperNumero, filtrerPays, INDICATIFS, paysIndicatifs } from "@/lib/geo/indicatifs";
 
 // Champ téléphone unique réutilisable (BUG 3). Aucune dépendance
 // externe (pas de libphonenumber-js). Deux champs côte à côte :
-//   - gauche : <select> compact drapeau + indicatif (source COUNTRIES)
+//   - gauche : liste de TOUS les indicatifs (lib/geo/indicatifs.ts, 13 dec.
+//     2026) : Luxembourg, France, Belgique, Allemagne, puis les autres par
+//     ordre alphabetique dans la langue de l'ecran, avec une recherche par
+//     nom ou par indicatif ; drapeau, nom et indicatif visibles en entier ;
 //   - droite : <input type="tel"> numéro national
-// Valeur combinée émise au format "+352 621 000 000".
+// Valeur combinée émise au format "+352 621 000 000" (inchange).
+// Indicatif partage (+1, +7, +44...) : le pays choisi est remonte par
+// onCountryChange pour etre enregistre avec le numero ; `pays` le rend a la
+// reouverture. Sans pays enregistre : pays principal (+1 Etats-Unis).
 //
 // Modes :
 //   - non controlé : passer `name` → un <input type="hidden" name>
@@ -34,6 +36,7 @@ export function PhoneInput({
   error,
   id,
   defaultValue,
+  pays,
 }: {
   label: string;
   name?: string;
@@ -49,22 +52,53 @@ export function PhoneInput({
   // Contact complet (dec. 2026, admin) : numero deja enregistre (format
   // international « +352621... »), reparti entre l'indicatif et le numero.
   defaultValue?: string | null;
+  /** Pays enregistre avec le numero (indicatif partage : +1, +7, +44...). */
+  pays?: string | null;
 }) {
   const tc = useTranslations("common");
-  const depart = decouperNumero(defaultValue, defaultCountry);
+  const locale = useLocale();
+  const langue = locale === "en" || locale === "de" ? locale : "fr";
+  const depart = decouperNumero(defaultValue, pays, INDICATIFS[defaultCountry] ? defaultCountry : DEFAULT_COUNTRY);
   const [code, setCode] = useState(depart.code);
   const [national, setNational] = useState(depart.national);
+  const [ouvert, setOuvert] = useState(false);
+  const [recherche, setRecherche] = useState("");
+  const [actif, setActif] = useState(0);
+  const boite = useRef<HTMLDivElement>(null);
+  const champRecherche = useRef<HTMLInputElement>(null);
+  const bouton = useRef<HTMLButtonElement>(null);
+  const idListe = useId();
 
-  const country = getCountry(code) ?? getCountry(DEFAULT_COUNTRY)!;
+  const tous = useMemo(() => paysIndicatifs(langue), [langue]);
+  const visibles = useMemo(() => filtrerPays(tous, recherche), [tous, recherche]);
+  const choisi = tous.find((p) => p.code === code) ?? tous[0];
   const digits = national.replace(/\D/g, "");
-  const combined = digits ? `${country.phone_prefix} ${national.trim()}` : "";
+  const combined = combinerNumero(choisi.code, national);
   const tooShort = digits.length > 0 && digits.length < phoneMinDigits(code);
 
   const emit = (nextCode: string, nextNational: string) => {
-    const cc = getCountry(nextCode) ?? country;
-    const d = nextNational.replace(/\D/g, "");
-    onChange?.(d ? `${cc.phone_prefix} ${nextNational.trim()}` : "");
+    onChange?.(combinerNumero(nextCode, nextNational));
   };
+
+  const choisir = (c: string) => {
+    setCode(c);
+    emit(c, national);
+    onCountryChange?.(c);
+    setOuvert(false);
+    setRecherche("");
+    bouton.current?.focus();
+  };
+
+  // Fermeture au clic en dehors.
+  useEffect(() => {
+    if (!ouvert) return;
+    const f = (e: MouseEvent) => {
+      if (boite.current && !boite.current.contains(e.target as Node)) setOuvert(false);
+    };
+    document.addEventListener("mousedown", f);
+    champRecherche.current?.focus();
+    return () => document.removeEventListener("mousedown", f);
+  }, [ouvert]);
 
   return (
     <label className="flex flex-col gap-1.5">
@@ -77,22 +111,80 @@ export function PhoneInput({
           de 104 + 8 + 144 px, petits telephones) : le champ ne fait jamais
           deborder son formulaire, de 320 a 390 px, dans les 3 langues. */}
       <div className="flex flex-wrap gap-2">
-        <select
-          aria-label={`${label} : indicatif`}
-          value={code}
-          onChange={(e) => {
-            setCode(e.target.value);
-            emit(e.target.value, national);
-            onCountryChange?.(e.target.value);
-          }}
-          className="w-[6.5rem] shrink-0 rounded-md border border-line bg-bg px-2 py-2.5 text-sm focus:border-gold focus:outline-none"
-        >
-          {COUNTRIES.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.flag} {c.phone_prefix}
-            </option>
-          ))}
-        </select>
+        <div ref={boite} className="relative shrink-0">
+          <button
+            ref={bouton}
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={ouvert}
+            aria-label={tc("phone_code_aria", { label, pays: choisi.nom, indicatif: choisi.indicatif })}
+            onClick={() => {
+              setOuvert((o) => !o);
+              setActif(Math.max(0, visibles.findIndex((p) => p.code === code)));
+            }}
+            className="flex min-h-[2.75rem] items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-bg px-2.5 py-2.5 text-sm text-ink focus:border-gold focus:outline-none"
+          >
+            <span aria-hidden="true">{choisi.drapeau}</span>
+            <span>{choisi.indicatif}</span>
+            <span aria-hidden="true" className="text-ink-soft">▾</span>
+          </button>
+          {ouvert ? (
+            <div className="absolute left-0 top-full z-30 mt-1 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-line bg-bg p-2 shadow-lg">
+              <input
+                ref={champRecherche}
+                type="search"
+                role="combobox"
+                aria-expanded="true"
+                aria-controls={idListe}
+                aria-autocomplete="list"
+                aria-activedescendant={visibles[actif] ? `${idListe}-${visibles[actif].code}` : undefined}
+                aria-label={tc("phone_country_search")}
+                placeholder={tc("phone_country_search")}
+                value={recherche}
+                onChange={(e) => {
+                  setRecherche(e.target.value);
+                  setActif(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setActif((i) => Math.min(i + 1, visibles.length - 1));
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setActif((i) => Math.max(i - 1, 0));
+                  } else if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (visibles[actif]) choisir(visibles[actif].code);
+                  } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    setOuvert(false);
+                    bouton.current?.focus();
+                  }
+                }}
+                className="mb-2 w-full rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
+              />
+              <ul id={idListe} role="listbox" aria-label={label} className="max-h-72 overflow-y-auto">
+                {visibles.length === 0 ? <li className="px-2 py-2 text-sm text-ink-soft">{tc("phone_country_none")}</li> : null}
+                {visibles.map((p, i) => (
+                  <li
+                    key={p.code}
+                    id={`${idListe}-${p.code}`}
+                    role="option"
+                    aria-selected={p.code === code}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => choisir(p.code)}
+                    onMouseEnter={() => setActif(i)}
+                    className={`flex cursor-pointer items-start gap-2 rounded px-2 py-2 text-sm text-ink ${i === actif ? "bg-line" : ""} ${p.code === code ? "font-semibold" : ""}`}
+                  >
+                    <span aria-hidden="true" className="shrink-0">{p.drapeau}</span>
+                    <span className="min-w-0 flex-1 break-words">{p.nom}</span>
+                    <span className="shrink-0 tabular-nums text-ink-soft">{p.indicatif}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
         <input
           id={id}
           type="tel"
@@ -127,15 +219,4 @@ export function PhoneInput({
       {name && <input type="hidden" name={name} value={combined} />}
     </label>
   );
-}
-
-/** « +352621123456 » -> indicatif du pays (le plus long qui correspond) et numero national. */
-function decouperNumero(v: string | null | undefined, parDefaut: string): { code: string; national: string } {
-  const brut = String(v ?? "").trim();
-  if (!brut) return { code: parDefaut, national: "" };
-  const compact = brut.replace(/[\s.()-]/g, "").replace(/^00/, "+");
-  if (!compact.startsWith("+")) return { code: parDefaut, national: brut };
-  const pays = [...COUNTRIES].sort((a, b) => b.phone_prefix.length - a.phone_prefix.length).find((c) => compact.startsWith(c.phone_prefix));
-  if (!pays) return { code: parDefaut, national: brut };
-  return { code: pays.code, national: compact.slice(pays.phone_prefix.length) };
 }

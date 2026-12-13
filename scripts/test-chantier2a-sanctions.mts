@@ -98,7 +98,7 @@ await test("recherche : accents, majuscules, ordre des mots, traits d'union, var
 });
 
 await test("recherche : nom sans rapport -> aucune correspondance ; seuil reglable", () => {
-  const r = rechercherNom("Marianne Dupontel", entrees);
+  const r = rechercherNom("Clientine Exemplaire", entrees);
   assert.equal(r.resultat, "aucune_correspondance");
   assert.equal(r.correspondances.length, 0);
   // Faute de frappe : a examiner au seuil par defaut, rien au seuil 0.99.

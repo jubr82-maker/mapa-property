@@ -21,6 +21,7 @@ export const LISTES_FORMULAIRE: ListesFormulaire = {
 export const COMMUNES = LU_COMMUNES.map((c) => c.name).sort((a, b) => a.localeCompare(b, "fr"));
 
 export const FICHE_VIDE: FicheForm = {
+  telephone_pays: "",
   civilite: "", nom_naissance: "", nom_usage: "", raison_nom_usage: "", prenoms: [""], date_naissance: "", ville_naissance: "", pays_naissance: "",
   nationalites: [], etat_civil: "", regime_matrimonial: "", profession: "", secteur: "", piece_type: "", piece_numero: "", piece_pays: "",
   piece_expiration: "", origine_fonds: "", origine_fonds_precision: "", banque: "", banque_pays: "", ppe_reponse: "", forme_juridique: "",

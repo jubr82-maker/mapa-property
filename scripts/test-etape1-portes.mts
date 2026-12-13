@@ -37,7 +37,7 @@ const load = (f: string) => import(pathToFileURL(join(root, f)).href) as Promise
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const db = installFakeSupabase({
-  leads: [{ id: ID, email: "fictif@test.invalid", workflow_status: "new", workflow_history: [], type: "contact" }],
+  leads: [{ id: ID, email: "exemple161@domaine-test.lu", workflow_status: "new", workflow_history: [], type: "contact" }],
   mandats: [{ id: ID, client_name: "Client Fictif", lead_id: "lead-d-origine", status: "actif", workflow_history: [] }],
 });
 process.env.TRACKING_IP_SALT = "sel-de-test";
@@ -197,7 +197,7 @@ await test("admin complet : statut hors liste, identifiant, date et longueur ref
 await test("mandat : seules les colonnes prevues sont ecrites (pas lead_id ni client_email)", async () => {
   as("admin");
   const { updateMandat } = (await load("app/admin/mandats/actions.ts")) as Record<string, (...a: unknown[]) => Promise<{ ok: boolean; error?: string }>>;
-  assert.deepEqual(await updateMandat(ID, { bien_adresse: "1 rue Fictive", prix_mise_en_vente: 500000, date_debut: "2026-12-01", notes: "", lead_id: "autre", client_email: "pirate@test.invalid", workflow_history: [] }), { ok: true });
+  assert.deepEqual(await updateMandat(ID, { bien_adresse: "1 rue Fictive", prix_mise_en_vente: 500000, date_debut: "2026-12-01", notes: "", lead_id: "autre", client_email: "exemple167@domaine-test.lu", workflow_history: [] }), { ok: true });
   const row = db.tables.mandats[0];
   assert.equal(row.bien_adresse, "1 rue Fictive");
   assert.equal(row.notes, null);
@@ -216,7 +216,7 @@ await test("photos : un fichier d'un autre bien ou hors dossier n'est jamais sup
 const V = await import("../lib/validators/input");
 await test("validation : longueurs, formes, dates, nombres, adresses", () => {
   const { invalidField, RULES, isRowId, isUuid, isIsoDate, boundedNumber, isHttpsUrl, isVideoUrl } = V;
-  assert.equal(invalidField({ first_name: "Jeanne-Élodie d'Exemple" }, { first_name: RULES.name }), null);
+  assert.equal(invalidField({ first_name: "Client-Démo d'Exemple" }, { first_name: RULES.name }), null);
   assert.equal(invalidField({ first_name: "<script>" }, { first_name: RULES.name }), "first_name");
   assert.equal(invalidField({ m: "x".repeat(5001) }, { m: RULES.message }), "m");
   assert.equal(invalidField({ m: ["x"] }, { m: RULES.message }), "m");
@@ -250,8 +250,8 @@ await test("formulaire de contact : message trop long refuse (400), corps enorme
   const { POST } = (await load("app/api/contact/route.ts")) as { POST: (r: Request) => Promise<Response> };
   const n = db.tables.leads.length;
   const send = (b: unknown, ip: string) => POST(new Request("https://site.test/api/contact", { method: "POST", headers: { "x-forwarded-for": ip }, body: JSON.stringify(b) }));
-  assert.equal((await send({ name: "Jean Fictif", email: "fictif@test.invalid", message: "x".repeat(5001) }, "198.51.100.1")).status, 400);
-  assert.equal((await send({ name: "Jean Fictif", email: "fictif@test.invalid", message: "x".repeat(80_000) }, "198.51.100.2")).status, 413);
+  assert.equal((await send({ name: "Client Fictif", email: "exemple161@domaine-test.lu", message: "x".repeat(5001) }, "198.51.100.1")).status, 400);
+  assert.equal((await send({ name: "Client Fictif", email: "exemple161@domaine-test.lu", message: "x".repeat(80_000) }, "198.51.100.2")).status, 413);
   assert.equal(db.tables.leads.length, n);
 });
 

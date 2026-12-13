@@ -8,6 +8,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { signalerAlerteAction } from "../actions";
 import type { ContexteSignalement, ErreurAlerte } from "./regles";
+import { DateField } from "@/components/ui/DateField";
 
 export function SignalementForm({ contexte, operationInitiale, estResponsable }: { contexte: ContexteSignalement; operationInitiale: string; estResponsable: boolean }) {
   const t = useTranslations("admin_alertes");
@@ -103,7 +104,7 @@ export function SignalementForm({ contexte, operationInitiale, estResponsable }:
       </div>
       <div className="k-r k-rkv">
         <span>{t("l_echeance")}</span>
-        <input className="k-input" type="date" value={echeance} aria-label={t("l_echeance")} onChange={(e) => setEcheance(e.target.value)} />
+        <DateField inputClassName="k-input" value={echeance} ariaLabel={t("l_echeance")} onChange={(v) => setEcheance(v)} />
       </div>
       <div className="k-wrap-lg" style={{ paddingTop: 16 }}>
         <button type="button" className="k-btn k-btn-orange" onClick={envoyer} disabled={enCours || !faits.trim()}>

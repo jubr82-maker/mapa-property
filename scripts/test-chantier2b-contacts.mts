@@ -213,7 +213,7 @@ await test("validation : un admin qui envoie une saisie invalide est refuse sans
 await test("historique : fusion et reprise ne se saisissent pas a la main (liste fermee)", async () => {
   const codes = C.TYPES_ECHANGE_SAISIS.map((x) => x.code);
   assert.ok(!codes.includes("fusion") && !codes.includes("reprise") && codes.includes("appel"));
-  const ref = await creer("Lambert", "Nina", "+352 691 100 200", "nina.lambert@test.invalid");
+  const ref = await creer("Lambert", "Nina", "+352 691 000 014", "exemple140@domaine-test.lu");
   for (const t of ["fusion", "reprise", "texte libre"]) assert.deepEqual(await C.ajouterEchange(svc, QUI, ref, t, "x"), { ok: false, erreur: "type" });
 });
 
@@ -221,26 +221,26 @@ await test("historique : fusion et reprise ne se saisissent pas a la main (liste
 // 3. Chiffrement, journal
 // ---------------------------------------------------------------------------
 await test("creation : champs personnels et prochaine action chiffres, empreintes posees, journal « creation »", async () => {
-  const ref = await creer("Weber", "Claire", "+352 621 123 456", "claire.weber@test.invalid");
+  const ref = await creer("Exemple 1", "Client", "+352 621 000 011", "exemple141@domaine-test.lu");
   const l = parRef(ref);
   for (const k of ["nom", "prenom", "telephone", "email", "prochaine_action"]) assert.ok(String(l[k]).startsWith("f1:"), k);
   assert.ok(String(l.empreinte_telephone).startsWith("h1:") && String(l.empreinte_email).startsWith("h1:"));
-  assert.ok(!JSON.stringify(l).includes("Weber") && !JSON.stringify(l).includes("621"));
+  assert.ok(!JSON.stringify(l).includes("Exemple 1") && !JSON.stringify(l).includes("621"));
   assert.deepEqual(l.roles, ["acheteur"]);
   assert.ok(journal().some((j) => j.objet === "contact" && j.action === "creation" && j.cible_reference === ref));
 });
 
 await test("creation : doublon par telephone refuse (references renvoyees), « Créer quand même » accepte", async () => {
-  const r = await C.enregistrerContact(svc, QUI, { type_contact: "personne_physique", nom: "Weber-Klein", prenom: "Claire", telephone: "00352 621 123 456" });
+  const r = await C.enregistrerContact(svc, QUI, { type_contact: "personne_physique", nom: "Exemple 1-Bis", prenom: "Client", telephone: "00352 621 000 011" });
   assert.ok(!r.ok && r.erreur === "doublon" && r.doublons?.length === 1 && O.estRefContact(r.doublons[0]), JSON.stringify(r));
-  const forcee = await C.enregistrerContact(svc, QUI, { type_contact: "personne_physique", nom: "Weber-Klein", prenom: "Claire", telephone: "00352 621 123 456" }, { forcer: true });
+  const forcee = await C.enregistrerContact(svc, QUI, { type_contact: "personne_physique", nom: "Exemple 1-Bis", prenom: "Client", telephone: "00352 621 000 011" }, { forcer: true });
   assert.ok(forcee.ok);
 });
 
 await test("modification : empreintes recalculees, journal « modification »", async () => {
-  const ref = await creer("Hoffmann", "Paul", "+352 621 555 000", null);
+  const ref = await creer("Exemple 14", "Client", "+352 621 000 015", null);
   const avant = parRef(ref).empreinte_telephone;
-  const r = await C.enregistrerContact(svc, QUI, { type_contact: "personne_physique", nom: "Hoffmann", prenom: "Paul", telephone: "+352 621 555 999", email: "paul@test.invalid" }, { reference: ref });
+  const r = await C.enregistrerContact(svc, QUI, { type_contact: "personne_physique", nom: "Exemple 14", prenom: "Client", telephone: "+352 621 000 016", email: "exemple142@domaine-test.lu" }, { reference: ref });
   assert.ok(r.ok);
   const l = parRef(ref);
   assert.notEqual(l.empreinte_telephone, avant);
@@ -249,15 +249,15 @@ await test("modification : empreintes recalculees, journal « modification »", 
 });
 
 await test("prochaine action et historique : toujours chiffres ; « Marquer comme fait » ecrit action_faite et vide l'action", async () => {
-  const ref = await creer("Becker", "Lea", "+352 621 777 888", null);
-  assert.deepEqual(await C.definirProchaineAction(svc, QUI, ref, "Rappeler Lea Becker au +352 621 777 888", new Date().toISOString()), { ok: true, valeur: true });
+  const ref = await creer("Exemple 16", "Client", "+352 621 000 017", null);
+  assert.deepEqual(await C.definirProchaineAction(svc, QUI, ref, "Rappeler Client Exemple 16 au +352 621 000 017", new Date().toISOString()), { ok: true, valeur: true });
   const l = parRef(ref);
-  assert.ok(String(l.prochaine_action).startsWith("f1:") && !String(l.prochaine_action).includes("Becker"));
-  assert.deepEqual(await C.ajouterEchange(svc, QUI, ref, "appel", "Lea Becker veut visiter samedi"), { ok: true, valeur: true });
+  assert.ok(String(l.prochaine_action).startsWith("f1:") && !String(l.prochaine_action).includes("Exemple 16"));
+  assert.deepEqual(await C.ajouterEchange(svc, QUI, ref, "appel", "Client Exemple 16 veut visiter samedi"), { ok: true, valeur: true });
   assert.deepEqual(await C.marquerFait(svc, QUI, ref), { ok: true, valeur: true });
   const h = (db.tables.crm_historique as Ligne[]).filter((x) => x.contact_id === l.id);
   assert.deepEqual(h.map((x) => x.type_echange).sort(), ["action_faite", "appel"]);
-  for (const x of h) assert.ok(String(x.texte).startsWith("f1:") && !String(x.texte).includes("Becker"));
+  for (const x of h) assert.ok(String(x.texte).startsWith("f1:") && !String(x.texte).includes("Exemple 16"));
   assert.equal(parRef(ref).prochaine_action, null);
   assert.equal(parRef(ref).prochaine_action_le, null);
   const lu = h.map((x) => C.contactLu({ ...x }) && x);
@@ -265,10 +265,10 @@ await test("prochaine action et historique : toujours chiffres ; « Marquer comm
 });
 
 await test("fiche : ouverture journalisee avant tout dechiffrement ; journal indisponible = fiche refusee", async () => {
-  const ref = await creer("Kieffer", "Tom", "+352 621 111 222", null);
+  const ref = await creer("Exemple 17", "Client", "+352 621 000 018", null);
   const r = await C.ouvrirFiche(svc, QUI, ref);
   assert.ok(r.ok);
-  assert.equal(r.ok && r.valeur.contact.nom, "Kieffer");
+  assert.equal(r.ok && r.valeur.contact.nom, "Exemple 17");
   assert.ok(journal().some((j) => j.objet === "contact" && j.action === "ouverture" && j.cible_reference === ref));
   assert.ok(parRef(ref).premiere_ouverture_le, "premiere ouverture notee");
   db.missing.add("journal_acces_conformite");
@@ -280,8 +280,8 @@ await test("fiche : ouverture journalisee avant tout dechiffrement ; journal ind
 });
 
 await test("doublons ecartes : paire rangee (contact_a < contact_b) quel que soit l'ordre, une seule ligne", async () => {
-  const x = await creer("Reuter", "Anne", "+352 621 300 400", null);
-  const y = await creer("Reuter", "Anne", "+352 621 300 400", null, { forcer: true });
+  const x = await creer("Exemple 18", "Client", "+352 621 000 019", null);
+  const y = await creer("Exemple 18", "Client", "+352 621 000 019", null, { forcer: true });
   assert.deepEqual(await C.ecarterDoublon(svc, QUI, y, x), { ok: true, valeur: true });
   const e = (db.tables.crm_doublons_ecartes as Ligne[]).at(-1)!;
   assert.ok(String(e.contact_a) < String(e.contact_b));
@@ -295,8 +295,8 @@ await test("doublons ecartes : paire rangee (contact_a < contact_b) quel que soi
 // 4. Fusion et annulation
 // ---------------------------------------------------------------------------
 await test("fusion : instantane, valeurs choisies, parties et historique rattaches, puis annulation complete", async () => {
-  const g = await creer("Schmit", "Marc", "+352 621 400 500", "marc@test.invalid");
-  const a = await creer("Schmitt", "Marc", "+352 621 400 501", "m.schmitt@test.invalid");
+  const g = await creer("Exemple 3", "Client", "+352 621 000 020", "exemple143@domaine-test.lu");
+  const a = await creer("Exemple 3a", "Client", "+352 621 000 021", "exemple144@domaine-test.lu");
   const G = parRef(g);
   const Ab = parRef(a);
   const telAbsorbe = Ab.telephone;
@@ -345,8 +345,8 @@ await test("fusion : instantane, valeurs choisies, parties et historique rattach
 });
 
 await test("fusion : refusee si les deux fiches sont dans la meme affaire au meme role ; annulation refusee apres 30 jours", async () => {
-  const g = await creer("Thill", "Eva", "+352 621 600 700", null);
-  const a = await creer("Thill", "Eva", "+352 621 600 700", null, { forcer: true });
+  const g = await creer("Exemple 19", "Client", "+352 621 000 022", null);
+  const a = await creer("Exemple 19", "Client", "+352 621 000 022", null, { forcer: true });
   const affaire = randomUUID();
   (db.tables.crm_parties as Ligne[]).push(
     { id: "p-10", affaire_id: affaire, contact_id: parRef(g).id, role: "vendeur", societe_representee_id: null },
@@ -367,15 +367,15 @@ await test("fusion : refusee si les deux fiches sont dans la meme affaire au mem
 // 5. Reprise des demandes
 // ---------------------------------------------------------------------------
 await test("reprise : apercu en comptes, nouveaux contacts chiffres, rattachements, rejouee = zero creation", async () => {
-  const existant = await creer("Muller", "Jean", "+352 621 987 654", null);
+  const existant = await creer("Exemple 5", "Client", "+352 621 000 023", null);
   db.tables.leads = [
-    { id: "l-1", created_at: "2026-11-01T10:00:00.000Z", first_name: "Sara", last_name: "Klein", email: "sara.klein@test.invalid", phone: "+352 661 000 001", type: "buy", message: "Je cherche une maison", status: "new" },
-    { id: "l-2", created_at: "2026-11-05T10:00:00.000Z", first_name: "Sara", last_name: "Klein", email: "SARA.KLEIN@test.invalid", phone: null, type: "contact", message: "Relance", status: "new" },
-    { id: "l-3", created_at: "2026-11-06T10:00:00.000Z", first_name: "Jean", last_name: "Muller", email: null, phone: "00352 621 987 654", type: "sell", message: null, status: "new" },
-    { id: "l-4", created_at: "2026-11-07T10:00:00.000Z", first_name: "Supprime", last_name: "X", email: "x@test.invalid", phone: null, type: "buy", message: null, status: "deleted" },
+    { id: "l-1", created_at: "2026-11-01T10:00:00.000Z", first_name: "Client", last_name: "Exemple 13", email: "exemple145@domaine-test.lu", phone: "+352 661 000 001", type: "buy", message: "Je cherche une maison", status: "new" },
+    { id: "l-2", created_at: "2026-11-05T10:00:00.000Z", first_name: "Client", last_name: "Exemple 13", email: "exemple145@domaine-test.lu", phone: null, type: "contact", message: "Relance", status: "new" },
+    { id: "l-3", created_at: "2026-11-06T10:00:00.000Z", first_name: "Client", last_name: "Exemple 5", email: null, phone: "00352 621 000 023", type: "sell", message: null, status: "new" },
+    { id: "l-4", created_at: "2026-11-07T10:00:00.000Z", first_name: "Client", last_name: "Exemple 99", email: "exemple146@domaine-test.lu", phone: null, type: "buy", message: null, status: "deleted" },
   ];
-  db.tables.estimation_requests = [{ id: "e-1", created_at: "2026-11-08T10:00:00.000Z", contact_email: "proprio@test.invalid", contact_phone: null, contact_name: "Luc Wagner", status: "new" }];
-  db.tables.mandats = [{ id: "m-1", created_at: "2026-11-09T10:00:00.000Z", client_name: "Nora Faber", client_email: "nora@test.invalid", client_phone: "+352 621 222 333", type_transaction: "vente", status: "actif" }];
+  db.tables.estimation_requests = [{ id: "e-1", created_at: "2026-11-08T10:00:00.000Z", contact_email: "exemple147@domaine-test.lu", contact_phone: null, contact_name: "Luc Wagner", status: "new" }];
+  db.tables.mandats = [{ id: "m-1", created_at: "2026-11-09T10:00:00.000Z", client_name: "Client Exemple 15", client_email: "exemple148@domaine-test.lu", client_phone: "+352 621 000 024", type_transaction: "vente", status: "actif" }];
   const nbAvant = contacts().length;
 
   const plan = await C.planifierReprise(svc);
@@ -402,7 +402,7 @@ await test("reprise : apercu en comptes, nouveaux contacts chiffres, rattachemen
   assert.ok(hist.some((h) => h.contact_id === parRef(existant).id && h.type_echange === "reprise"), "demande rattachee au contact existant");
   const lj = journal().filter((j) => j.action === "reprise").at(-1)!;
   assert.equal(lj.detail, "crees:3 rattaches:2 deja:0 echecs:0");
-  assert.ok(!/Sara|Klein|test\.invalid/.test(JSON.stringify(journal())));
+  assert.ok(!/Exemple 13|test\.invalid/.test(JSON.stringify(journal())));
 
   const nbHist = hist.length;
   const r2 = await C.executerReprise(svc, QUI);
@@ -437,13 +437,13 @@ await test("biens qui correspondent : score sur type, commune, budget, chambres 
 });
 
 await test("recherche de la liste : nom sans accent, reference partielle, telephone normalise", () => {
-  const c = { reference: "C-2026-0142", nom: "Weber", prenom: "Claire", telephone: "+352 621 123 456" };
-  assert.ok(O.correspondRecherche(c, "claire web"));
-  assert.ok(O.correspondRecherche(c, "WÉBER"));
+  const c = { reference: "C-2026-0142", nom: "Exemple 1", prenom: "Client", telephone: "+352 621 000 011" };
+  assert.ok(O.correspondRecherche(c, "client exem"));
+  assert.ok(O.correspondRecherche(c, "EXÉMPLE 1"));
   assert.ok(O.correspondRecherche(c, "0142"));
   assert.ok(O.correspondRecherche(c, "C-2026-0142"));
-  assert.ok(O.correspondRecherche(c, "621 123"));
-  assert.ok(!O.correspondRecherche(c, "Muller"));
+  assert.ok(O.correspondRecherche(c, "621 000 0"));
+  assert.ok(!O.correspondRecherche(c, "Exemple 5"));
 });
 
 await test("IA : aucun fichier des contacts n'appelle une IA ni ne cite une adresse d'API", () => {

@@ -7,6 +7,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { updateMandat, type UpdateMandatFields } from "@/app/admin/mandats/actions";
+import { DateField } from "@/components/ui/DateField";
 
 export type MandatEditable = {
   type_transaction: "vente" | "recherche" | "location";
@@ -168,27 +169,24 @@ export function EditMandatForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Field label={t("form_date_start")}>
-          <input
-            type="date"
+          <DateField
             value={data.date_debut ?? ""}
-            onChange={(e) => set("date_debut", e.target.value || null)}
-            className={inputCls}
+            onChange={(v) => set("date_debut", v || null)}
+            inputClassName={inputCls}
           />
         </Field>
         <Field label={t("form_date_end")}>
-          <input
-            type="date"
+          <DateField
             value={data.date_fin ?? ""}
-            onChange={(e) => set("date_fin", e.target.value || null)}
-            className={inputCls}
+            onChange={(v) => set("date_fin", v || null)}
+            inputClassName={inputCls}
           />
         </Field>
         <Field label={t("form_signed")}>
-          <input
-            type="date"
+          <DateField
             value={data.signed_at ?? ""}
-            onChange={(e) => set("signed_at", e.target.value || null)}
-            className={inputCls}
+            onChange={(v) => set("signed_at", v || null)}
+            inputClassName={inputCls}
           />
         </Field>
       </div>

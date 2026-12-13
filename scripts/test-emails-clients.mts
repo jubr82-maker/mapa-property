@@ -186,7 +186,7 @@ await test("valeurs inserees echappees dans le HTML", () => {
 });
 
 await test("alertes internes inchangees : mise en page creme, sans signature ni salutation ajoutees", async () => {
-  const r = await withLayout({ to: "interne@test.invalid", subject: "Nouveau lead", text: "Nouveau lead recu via le site.", kind: "lead_internal" });
+  const r = await withLayout({ to: "exemple156@domaine-test.lu", subject: "Nouveau lead", text: "Nouveau lead recu via le site.", kind: "lead_internal" });
   const h = r.html ?? "";
   assert.ok(h.includes("#F0E6CC") && h.includes("logo_mapa_jour.png"));
   assert.ok(!r.text.includes("Real Estate Director") && !r.text.startsWith("Bonjour") && !h.includes("logo_mapa_nuit.png"));

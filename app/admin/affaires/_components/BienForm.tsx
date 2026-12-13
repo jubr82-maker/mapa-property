@@ -13,6 +13,7 @@ import type { TypeAffaire } from "@/lib/conformite/listes";
 import { villesPourCode, type PlageCodePostal } from "@/lib/crm/fiche";
 import { JOURS_NOTAIRE, joursAvant, type ChampUtile, type EtatCompromis, type PrecisionActe } from "@/lib/crm/affaire-details";
 import { enregistrerDetailsAffaireAction, type SaisieDetails } from "../actions";
+import { DateField } from "@/components/ui/DateField";
 
 export type ValeursBien = {
   rue: string;
@@ -200,7 +201,7 @@ export function BienForm({
                 {t(`bien.etat.${e}`)}
               </label>
             ))}
-            <input type="date" className="k-input" style={{ maxWidth: 200 }} value={v.dateCompromis} aria-label={t(vente ? "bien.compromis" : "bien.bail")} onChange={(e) => maj("dateCompromis", e.target.value)} />
+            <DateField inputClassName="k-input" value={v.dateCompromis} ariaLabel={t(vente ? "bien.compromis" : "bien.bail")} onChange={(v) => maj("dateCompromis", v)} />
           </div>
           {inconnu("date_compromis")}
         </fieldset>
@@ -216,7 +217,7 @@ export function BienForm({
                 {t(`bien.precision.${e}`)}
               </label>
             ))}
-            <input type="date" className="k-input" style={{ maxWidth: 200 }} value={v.dateActe} aria-label={t(vente ? "bien.acte" : "bien.entree")} onChange={(e) => maj("dateActe", e.target.value)} />
+            <DateField inputClassName="k-input" value={v.dateActe} ariaLabel={t(vente ? "bien.acte" : "bien.entree")} onChange={(v) => maj("dateActe", v)} />
           </div>
           {inconnu("date_acte")}
         </fieldset>

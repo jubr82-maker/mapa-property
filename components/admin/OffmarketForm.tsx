@@ -25,6 +25,7 @@ import {
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { DateField } from "@/components/ui/DateField";
 
 type Tab = "location" | "specs" | "content" | "identity";
 
@@ -147,11 +148,10 @@ export function OffmarketForm({
             </select>
           </Field>
           <Field label={t("form.exclusiveUntil")}>
-            <input
-              type="date"
+            <DateField
               name="exclusive_until"
               defaultValue={row?.exclusive_until ?? ""}
-              className={inputCls}
+              inputClassName={inputCls}
             />
           </Field>
           <Field

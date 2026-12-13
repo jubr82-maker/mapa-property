@@ -37,22 +37,22 @@ const { isPreferenceToken, EMAIL_TOPICS } = await import("../lib/email/preferenc
 const decodeQP = (s: string) => s.replace(/=\r?\n/g, "").replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
 
 await test("accuse de reception : lien personnel de preferences (texte et HTML), jeton imprevisible", async () => {
-  await sendLeadEmails({ contactEmail: "fictif.client@test.invalid", firstName: "Testeur", message: "Message invente", type: "general_contact", source: "contact", locale: "de" });
+  await sendLeadEmails({ contactEmail: "exemple160@domaine-test.lu", firstName: "Testeur", message: "Message invente", type: "general_contact", source: "contact", locale: "de" });
   const row = db.tables.email_preferences[0];
   assert.ok(row && isPreferenceToken(row.token), "jeton cree");
   assert.deepEqual(row.topics, [...EMAIL_TOPICS], "par defaut tout est coche");
   const all = smtp.messages.map(decodeQP);
-  const client = all.find((m) => m.includes("fictif.client@test.invalid") && /^To: .*fictif/m.test(m))!;
+  const client = all.find((m) => m.includes("exemple160@domaine-test.lu") && /^To: .*exemple160/m.test(m))!;
   assert.ok(client, "message client recu");
   assert.ok(client.includes(`/de/preferences-email/${row.token}`), "lien dans la langue du contact");
   assert.ok(/Content-Type: text\/plain/i.test(client) && /Content-Type: text\/html/i.test(client), "version texte gardee a cote du HTML");
 });
 await test("e-mails internes (notification a Julien) : aucun lien de preferences", () => {
-  const internal = smtp.messages.map(decodeQP).find((m) => !/^To: .*fictif/m.test(m))!;
+  const internal = smtp.messages.map(decodeQP).find((m) => !/^To: .*exemple160/m.test(m))!;
   assert.ok(internal && !internal.includes("preferences-email"));
 });
 await test("meme adresse : meme jeton (pas de doublon)", async () => {
-  await sendLeadEmails({ contactEmail: "Fictif.Client@test.invalid", firstName: "Testeur", message: "Encore", type: "general_contact", source: "contact", locale: "fr" });
+  await sendLeadEmails({ contactEmail: "Exemple160@Domaine-Test.lu", firstName: "Testeur", message: "Encore", type: "general_contact", source: "contact", locale: "fr" });
   assert.equal(db.tables.email_preferences.length, 1);
 });
 await test("mise en page : fond creme, texte sapin, cuivre, logo, jamais de fond noir", () => {

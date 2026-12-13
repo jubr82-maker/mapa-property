@@ -27,8 +27,8 @@ const test = async (name: string, fn: () => Promise<void> | void) => {
 };
 
 const contact = (o: Partial<AffaireComplete["parties"][number]["contact"]> = {}) => ({
-  id: "c1", reference: "C-2026-0001", type_contact: "personne_physique" as const, nom: "Exemple", prenom: "Camille",
-  telephone: "+352 600 000 000", email: "camille@example.test", adresse: "1 rue Fictive, L-0000 Exempleville",
+  id: "c1", reference: "C-2026-0001", type_contact: "personne_physique" as const, nom: "Exemple", prenom: "Client",
+  telephone: "+352 600 000 000", email: "exemple125@domaine-test.lu", adresse: "1 rue Fictive, L-0000 Exempleville",
   date_naissance: "1980-05-04", lieu_naissance: "Exempleville", nationalite: "Luxembourgeoise", langue: "fr" as const, ...o,
 });
 const affaire = (o: { type?: "vente" | "location_10000_plus" | "location_inferieure"; parties?: AffaireComplete["parties"] } = {}): AffaireComplete => ({
@@ -36,7 +36,7 @@ const affaire = (o: { type?: "vente" | "location_10000_plus" | "location_inferie
   bien: { id: "b1", reference: "B-2026-0003", titre: "Maison", commune: "Dudelange" },
   parties: o.parties ?? [
     { id: "p1", role: "acquereur", avec_pret: true, contact: contact(), societe: null, dossier: null, pieces: [], filtrages: [] },
-    { id: "p2", role: "vendeur", avec_pret: null, contact: contact({ id: "c2", reference: "C-2026-0002", nom: "Vendeur" }), societe: null, dossier: null, pieces: [], filtrages: [] },
+    { id: "p2", role: "vendeur", avec_pret: null, contact: contact({ id: "c2", reference: "C-2026-0002", nom: "Exemple 2" }), societe: null, dossier: null, pieces: [], filtrages: [] },
   ],
 });
 
@@ -119,10 +119,10 @@ await test("Word : fichier docx valide, cases Word, logo, valeurs pre-remplies",
 });
 
 await test("questionnaire societe : tableaux dirigeants (pouvoir de signature) et beneficiaires effectifs", async () => {
-  const q = questionnaireSociete(FR, { langue: "fr", referenceAffaire: "A-2026-0007", role: "acquereur", identite: {}, bien: {}, societe: { denomination: "Exemple SA" } });
+  const q = questionnaireSociete(FR, { langue: "fr", referenceAffaire: "A-2026-0007", role: "acquereur", identite: {}, bien: {}, societe: { denomination: "Société Exemple 3" } });
   const doc = await PDFDocument.load(await rendrePdf(q));
   const form = doc.getForm();
-  assert.equal((form.getField("denomination") as PDFTextField).getText(), "Exemple SA");
+  assert.equal((form.getField("denomination") as PDFTextField).getText(), "Société Exemple 3");
   assert.ok(form.getField("dirigeants_0_0") instanceof PDFTextField);
   assert.ok(form.getField("dirigeants_0_2") instanceof PDFCheckBox);
   assert.ok(form.getField("beneficiaires_3_3") instanceof PDFTextField);
@@ -132,12 +132,12 @@ await test("questionnaire societe : tableaux dirigeants (pouvoir de signature) e
 });
 
 await test("partie societe : le questionnaire societe est choisi", async () => {
-  const soc = contact({ id: "s1", reference: "C-2026-0009", type_contact: "societe", nom: "Exemple SA", prenom: null });
+  const soc = contact({ id: "s1", reference: "C-2026-0009", type_contact: "societe", nom: "Société Exemple 3", prenom: null });
   const a = affaire({ parties: [{ id: "p1", role: "acquereur", avec_pret: false, contact: contact(), societe: soc, dossier: null, pieces: [], filtrages: [] }] });
   const r = await genererDocumentsClient(a, "p1", { reglages: null });
   assert.ok(r.ok);
   const form = (await PDFDocument.load(r.fichiers[0].contenu)).getForm();
-  assert.equal((form.getField("denomination") as PDFTextField).getText(), "Exemple SA");
+  assert.equal((form.getField("denomination") as PDFTextField).getText(), "Société Exemple 3");
 });
 
 await test("pieces : selon role, type de client, pret et mandataire", () => {
@@ -164,7 +164,7 @@ await test("notice : nom du client, date de remise, phrase d'hebergement a valid
   assert.ok(r.ok);
   const notice = r.fichiers.find((f) => f.nom === "MAPA-Notice-donnees-personnelles.pdf")!;
   const form = (await PDFDocument.load(notice.contenu)).getForm();
-  assert.equal((form.getField("nom_client") as PDFTextField).getText(), "Camille Exemple");
+  assert.equal((form.getField("nom_client") as PDFTextField).getText(), "Client Exemple");
   assert.equal((form.getField("date_remise") as PDFTextField).getText(), "09/12/2026");
   assert.ok(FR.notice.hebergement === "[PHRASE SUR L'HÉBERGEMENT À VALIDER APRÈS LE CHOIX DE L'HÉBERGEUR]");
   assert.ok(!tousTextes(FR.notice).some((s) => /Espace économique européen|EEE/.test(s) && !s.startsWith("[")), "phrase EEE remplacee");

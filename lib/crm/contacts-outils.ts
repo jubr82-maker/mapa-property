@@ -75,16 +75,19 @@ export type BienCandidat = {
   chambres: number | null;
   type_slug: string | null;
   transaction: string | null;
+  /** Pays du bien (code ou nom), null si inconnu. */
+  pays?: string | null;
 };
 
 export type Correspondance = { score: number; au_dessus_pct: number | null };
 
-const egalNom = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && sansAccents(a) === sansAccents(b);
 
 /**
- * Score de 0 a 100 : type (30), commune (30), budget (25), chambres (15).
- * Seuls les criteres renseignes comptent. Aucun critere : null. Un bien
- * d'un autre projet (vente pour une location) : null.
+ * Score de 0 a 100 : type (30), budget (25), chambres (15), ramene sur
+ * 100. Seuls les criteres renseignes comptent. Le lieu ne compte plus dans
+ * le score (13 dec. 2026) : il filtre avant (lib/crm/biens-proximite.ts,
+ * 8 km au plus). Recherche par lieu seulement : 100. Aucun critere : null.
+ * Un bien d'un autre projet (vente pour une location) : null.
  */
 export function scoreBien(c: Criteres, b: BienCandidat): Correspondance | null {
   if (c.projet === "achat" && b.transaction && b.transaction !== "sale") return null;
@@ -96,10 +99,6 @@ export function scoreBien(c: Criteres, b: BienCandidat): Correspondance | null {
     max += 30;
     const t = typeBienDeSlug(b.type_slug);
     if (t && c.types_bien.includes(t)) pts += 30;
-  }
-  if (c.communes.length) {
-    max += 30;
-    if (c.communes.some((x) => egalNom(x, b.commune) || egalNom(x, b.ville))) pts += 30;
   }
   if (c.budget_min !== null || c.budget_max !== null) {
     max += 25;
@@ -119,7 +118,7 @@ export function scoreBien(c: Criteres, b: BienCandidat): Correspondance | null {
     if (b.chambres !== null && b.chambres >= c.chambres_min) pts += 15;
     else if (b.chambres !== null && b.chambres === c.chambres_min - 1) pts += 7;
   }
-  if (!max) return null;
+  if (!max) return c.communes.length ? { score: 100, au_dessus_pct: null } : null;
   return { score: Math.round((pts / max) * 100), au_dessus_pct: auDessus };
 }
 

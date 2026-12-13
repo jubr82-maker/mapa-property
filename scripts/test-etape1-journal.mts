@@ -33,10 +33,10 @@ function walk(dir: string, keep: (p: string) => boolean, out: string[] = []): st
 }
 
 const ID = "11111111-1111-4111-8111-111111111111";
-const lead = (id: string) => ({ id, created_at: "2026-12-01T10:00:00.000Z", first_name: "Jeanne", last_name: "Fictive", email: "jeanne@test.invalid", phone: "+352 000 000", message: "Message secret de test", type: "contact", source: "test", workflow_status: "new", workflow_history: [] });
+const lead = (id: string) => ({ id, created_at: "2026-12-01T10:00:00.000Z", first_name: "Clientine", last_name: "Fictive", email: "exemple165@domaine-test.lu", phone: "+352 000 000", message: "Message secret de test", type: "contact", source: "test", workflow_status: "new", workflow_history: [] });
 const db = installFakeSupabase({
   leads: [lead(ID)],
-  mandats: [{ id: ID, client_name: "Client Fictif", client_email: "client@test.invalid", type_transaction: "vente", status: "actif", workflow_history: [], created_at: "2026-12-01T10:00:00.000Z" }],
+  mandats: [{ id: ID, client_name: "Client Fictif", client_email: "exemple166@domaine-test.lu", type_transaction: "vente", status: "actif", workflow_history: [], created_at: "2026-12-01T10:00:00.000Z" }],
   properties: [{ id: ID, slug: "bien-fictif", is_published: false, status: "draft", title_fr: "Bien fictif", price: 100 }],
   security_journal: [],
   admin_alerts: [],
@@ -67,7 +67,7 @@ await test("fiche de lead : ecrite une fois avec le compte et la reference, sans
   assert.equal(journal().length, 1, "une fiche rafraichie n'ajoute pas de ligne");
   const r = journal()[0];
   assert.deepEqual([r.actor, r.action, r.target_type, r.target_id, r.item_count], [ADMIN.email, "view", "leads", ID, 1]);
-  assert.ok(!/Jeanne|Fictive|352|secret|test\.invalid/i.test(JSON.stringify({ ...r, actor: "", created_at: "" })));
+  assert.ok(!/Clientine|Fictive|352|secret|test\.invalid/i.test(JSON.stringify({ ...r, actor: "", created_at: "" })));
 });
 await test("liste, export Excel, fiche PDF, export complet et suppression : chacun ecrit", async () => {
   fresh();
@@ -79,7 +79,7 @@ await test("liste, export Excel, fiche PDF, export complet et suppression : chac
   await assert.rejects(a.deleteLead(ID as never) as Promise<unknown>);
   db.tables.leads = [lead(ID)];
   assert.deepEqual(journal().map((r) => [r.action, r.detail]), [["list", null], ["export", "list_excel"], ["export", "file_pdf"], ["export", "file_json"], ["delete", null]]);
-  assert.ok(!/Jeanne|secret|jeanne@/.test(JSON.stringify(journal())));
+  assert.ok(!/Clientine|secret|clientine@/.test(JSON.stringify(journal())));
 });
 await test("statut d'un bien change depuis la fiche : ecrit, et rien si le statut ne change pas", async () => {
   fresh();
@@ -101,7 +101,7 @@ await test("reglage et compte : ecrits sans l'ancienne ni la nouvelle valeur", a
 });
 await test("texte glisse dans un identifiant : seuls les caracteres d'une reference passent", async () => {
   fresh();
-  await J.logSensitive({ actor: ADMIN.email, action: "delete", detail: "x y <b>", target: "leads", id: "Jeanne Fictive, jeanne@test.invalid" });
+  await J.logSensitive({ actor: ADMIN.email, action: "delete", detail: "x y <b>", target: "leads", id: "Clientine Fictive, exemple165@domaine-test.lu" });
   assert.ok(!/[ ,@<>]/.test(`${journal()[0].detail}${journal()[0].target_id}`));
 });
 

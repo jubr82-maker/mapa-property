@@ -12,7 +12,21 @@
     "loading": "Lädt...",
     "back": "Zurück",
     "phone_too_short": "Nummer zu kurz",
-    "phone_placeholder": "621 000 000"
+    "phone_placeholder": "621 000 000",
+    "phone_code_aria": "{label}: Vorwahl, {pays} {indicatif}",
+    "phone_country_search": "Land oder Vorwahl suchen",
+    "phone_country_none": "Kein Land gefunden",
+    "date_jour": "Tag",
+    "date_mois": "Monat",
+    "date_annee": "Jahr",
+    "date_jj": "TT",
+    "date_mm": "MM",
+    "date_aaaa": "JJJJ",
+    "date_calendrier": "Kalender öffnen",
+    "date_impossible": "Dieses Datum gibt es nicht.",
+    "date_incomplete": "Datum unvollständig: Tag, Monat und vierstelliges Jahr.",
+    "date_avant_min": "Datum frühestens am {date}.",
+    "date_apres_max": "Datum spätestens am {date}."
   },
   "nav": {
     "home": "Startseite",
@@ -8233,6 +8247,10 @@
     "prix": "{prix} €",
     "chambres": "{n, plural, one {# Schlafzimmer} other {# Schlafzimmer}}",
     "au_dessus_budget": "{n} % über dem Budget",
+    "pays_masquer": "Keine Objekte aus einem anderen Land zeigen",
+    "biens_non_situes": "{n, plural, one {# Objekt ohne Lage} other {# Objekte ohne Lage}}",
+    "distance_km": "{km} km entfernt",
+    "biens_rayon": "Objekte höchstens {km} km von einer gesuchten Gemeinde oder Ortschaft entfernt.",
     "proposer": "Vorschlagen",
     "mail_bien_sujet": "MAPA Property: ein Objekt für Sie ({ref})",
     "mail_bien_corps": "dieses Objekt könnte Ihnen gefallen: {titre} (Referenz {ref}).\n\nFür eine Besichtigung stehe ich Ihnen gerne zur Verfügung.",
@@ -8620,8 +8638,8 @@
       },
       "presse": {
         "a_faire": "Den Namen in der Presse suchen und dann das Ergebnis angeben.",
-        "rien_trouve": "Nichts in der Presse gefunden.",
-        "a_signaler": "Meldepflichtiger Fund in der Presse."
+        "rien_trouve": "Nichts Negatives in der Presse (geprüft am {date}).",
+        "a_examiner": "Negativer Artikel gefunden am {date}: zu prüfen."
       },
       "rbe": {
         "a_deposer": "Auszug auf der LBR-Website herunterladen und hier hochladen.",
@@ -8680,9 +8698,13 @@
     "envoyer_questionnaire": "Fragebogen senden (Paket)",
     "saisir_reponse_ppe": "Antwort eintragen",
     "chercher_presse": "In Google News suchen",
-    "rien_trouve": "Nichts gefunden",
-    "note_a_signaler": "Was du gefunden hast (Pflicht für « Melden »)",
-    "a_signaler": "Melden",
+    "presse_consigne": "Öffne die Suche und sieh dir die erste Seite an. Nichts über Betrug, Geldwäsche, eine Verurteilung oder Sanktionen: klicke auf Nichts Negatives.",
+    "presse_rien_negatif": "Nichts Negatives",
+    "presse_article_negatif": "Negativer Artikel gefunden",
+    "presse_lien_article": "Link zum Artikel",
+    "presse_enregistrer_article": "Artikel speichern",
+    "presse_ouvrir_article": "Gespeicherten Artikel öffnen",
+    "presse_ancienne_note": "Frühere Notiz:",
     "ouvrir_lbr": "LBR-Website öffnen (RBE-Auszug)",
     "rbe_fichier": "RBE-Auszug (PDF, JPEG oder PNG, höchstens 4 MB)",
     "deposer_rbe": "Auszug hochladen",
@@ -8857,7 +8879,9 @@
       "illisible": "Akte nicht lesbar (Verschlüsselungsschlüssel).",
       "ecriture": "Speichern nicht möglich. Bitte erneut versuchen.",
       "fusionne": "Kontakt wurde mit einem anderen zusammengeführt.",
-      "sql50": "Das SQL-Skript 50 wurde noch nicht ausgeführt."
+      "sql50": "Das SQL-Skript 50 wurde noch nicht ausgeführt.",
+      "lien": "Füge die vollständige Adresse des Artikels ein, beginnend mit https://",
+      "telephone_pays": "Land der Vorwahl nicht erkannt."
     }
   },
   "admin_kit": {

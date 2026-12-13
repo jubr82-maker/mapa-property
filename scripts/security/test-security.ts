@@ -115,7 +115,7 @@ function firstIndex(body: string, re: RegExp): number {
 // ===========================================================================
 section = "A. Decision d'acces admin";
 check("visiteur anonyme : anonymous", evaluateAdminAccess(null, null) === "anonymous");
-check("compte hors liste, meme en aal2 : not_admin", evaluateAdminAccess({ email: "intrus@example.org" }, "aal2") === "not_admin");
+check("compte hors liste, meme en aal2 : not_admin", evaluateAdminAccess({ email: "exemple118@domaine-test.lu" }, "aal2") === "not_admin");
 check("compte sans e-mail : not_admin", evaluateAdminAccess({ email: null }, "aal2") === "not_admin");
 check("admin sans second facteur (aal1) : mfa_required", evaluateAdminAccess({ email: "admin@mapagroup.org" }, "aal1") === "mfa_required");
 check("admin, casse et espaces ignores, aal2 : admin", evaluateAdminAccess({ email: "  Admin@MapaGroup.org " }, "aal2") === "admin");
@@ -447,7 +447,7 @@ section = "J. Passkeys";
   check("aucune autre action de gestion exportee", fns.every((x) => MANAGEMENT.includes(x.name) || /^passkeyLogin(Start|Complete|Report)Action$/.test(x.name)), fns.map((x) => x.name).join(", "));
   // La garde de gestion refuse les trois cas (meme decision que l'admin).
   check("gestion : session anonyme refusee", evaluateAdminAccess(null, null) !== "admin");
-  check("gestion : compte hors liste refuse (meme en aal2)", evaluateAdminAccess({ email: "intrus@example.org" }, "aal2") !== "admin");
+  check("gestion : compte hors liste refuse (meme en aal2)", evaluateAdminAccess({ email: "exemple118@domaine-test.lu" }, "aal2") !== "admin");
   check("gestion : session aal1 refusee", evaluateAdminAccess({ email: "admin@mapagroup.org" }, "aal1") !== "admin");
   check("garde de gestion fondee sur aal2", /evaluateAdminAccess\(user, aal2 \? "aal2" : "aal1"\)/.test(read("lib/admin/require-admin.ts")) && /currentLevel === "aal2"/.test(read("lib/admin/require-admin.ts")));
   // Regle A2 : une session ouverte par Passkey n'ouvre l'admin que si le
@@ -519,7 +519,7 @@ section = "K. Pilotage";
   const logBody = smtp.slice(smtp.indexOf("async function logEmail"), smtp.indexOf("export async function sendMail"));
   check("journal des e-mails : ni sujet ni contenu", logBody.length > 0 && !/args\.(subject|text)/.test(logBody));
   check("journal des e-mails : destinataire masque", /recipient_masked: to\.map\(maskEmail\)/.test(logBody));
-  check("masquage : j***@g***.com", maskEmail("julien.brebion@gmail.com") === "j***@g***.com", maskEmail("julien.brebion@gmail.com"));
+  check("masquage : j***@g***.com", maskEmail("exemple119@domaine-test.lu") === "j***@g***.com", maskEmail("exemple119@domaine-test.lu"));
   check("origine : sans consentement, inconnue", classifyChannel(null) === "unknown");
   check("origine : parametre UTM, campagne", classifyChannel(sanitizeAttribution({ referrerHost: "www.google.com", utmSource: "newsletter" })) === "campaign");
   check("origine : Google", classifyChannel(sanitizeAttribution({ referrerHost: "www.google.lu" })) === "google");
@@ -992,12 +992,12 @@ section = "P. Admin sur telephone";
   // 2. Journal de securite compact.
   const jAt = (h: number) => new Date(Date.UTC(2026, 9, 6, h, 0, 0)).toISOString();
   const jEntries = [
-    { at: jAt(9), source: "auth" as const, event: "mfa", actor: "julien@example.com", success: true, detail: null, ip: null },
-    { at: jAt(8), source: "auth" as const, event: "login", actor: "julien@example.com", success: true, detail: null, ip: null },
-    { at: jAt(7), source: "auth" as const, event: "passkey_login", actor: "julien@example.com", success: true, detail: null, ip: null },
-    { at: jAt(6), source: "auth" as const, event: "login", actor: "x@example.com", success: false, detail: "bad", ip: null },
-    { at: jAt(5), source: "admin" as const, event: "property_deleted", actor: "julien@example.com", success: true, detail: null, ip: null },
-    { at: jAt(4), source: "admin" as const, event: "property_created", actor: "julien@example.com", success: true, detail: null, ip: null },
+    { at: jAt(9), source: "auth" as const, event: "mfa", actor: "exemple120@domaine-test.lu", success: true, detail: null, ip: null },
+    { at: jAt(8), source: "auth" as const, event: "login", actor: "exemple120@domaine-test.lu", success: true, detail: null, ip: null },
+    { at: jAt(7), source: "auth" as const, event: "passkey_login", actor: "exemple120@domaine-test.lu", success: true, detail: null, ip: null },
+    { at: jAt(6), source: "auth" as const, event: "login", actor: "exemple121@domaine-test.lu", success: false, detail: "bad", ip: null },
+    { at: jAt(5), source: "admin" as const, event: "property_deleted", actor: "exemple120@domaine-test.lu", success: true, detail: null, ip: null },
+    { at: jAt(4), source: "admin" as const, event: "property_created", actor: "exemple120@domaine-test.lu", success: true, detail: null, ip: null },
   ];
   const essential = journalLines(jEntries, { type: "all", result: "all", view: "essential" });
   const grouped = essential.filter((l) => l.kind === "sign_ins");
@@ -1005,7 +1005,7 @@ section = "P. Admin sur telephone";
   check("journal : par defaut, echecs et evenements sensibles seulement", essential.length === 3 && essential.some((l) => l.kind === "event" && l.entry.event === "property_deleted") && !essential.some((l) => l.kind === "event" && l.entry.event === "property_created"));
   check("journal : filtres type et resultat", journalLines(jEntries, { type: "auth", result: "failed", view: "essential" }).length === 1 && journalLines(jEntries, { type: "admin", result: "all", view: "all" }).length === 2);
   check("journal : pages de 20", paginate(Array.from({ length: 45 }, (_, i) => i), 3).items.length === 5 && paginate(Array.from({ length: 45 }, (_, i) => i), 9).page === 3 && paginate([], 1).pages === 1);
-  check("journal : compte abrege", abbreviateAccount("julien.brebion@example.com") === "jul…@example.com" && abbreviateAccount(null) === "");
+  check("journal : compte abrege", abbreviateAccount("exemple122@domaine-test.lu") === "jul…@example.com" && abbreviateAccount(null) === "");
   const sum = journalSummary(jEntries, 7, new Date(jAt(12)).getTime());
   check("journal : resume 7 jours", sum.signIns === 2 && sum.failures === 1 && sum.sensitive === 1);
   check("journal : parametres invalides ignores", JSON.stringify(parseJournalParams({ type: "x", result: "ok", vue: "tout", page: "2" })) === JSON.stringify({ type: "all", result: "ok", view: "all", page: 2 }));

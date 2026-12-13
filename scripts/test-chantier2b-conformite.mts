@@ -129,7 +129,7 @@ await test("« Verifier un nom » : recherche locale, sans aucun appel reseau (f
     const r = rechercherNom(nom, liste, { seuil: 0.85 });
     assert.equal(r.resultat, "a_examiner");
     assert.equal(r.correspondances[0].identifiant_source, "EU.1");
-    assert.equal(rechercherNom(nomAVerifier("Claire Weber")!, liste, { seuil: 0.85 }).resultat, "aucune_correspondance");
+    assert.equal(rechercherNom(nomAVerifier("Client Exemple 1")!, liste, { seuil: 0.85 }).resultat, "aucune_correspondance");
   } finally {
     globalThis.fetch = fetchOrigine;
   }
@@ -152,7 +152,7 @@ const listesFraiches: EtatListe[] = [
 const complet = Array(8).fill("fait") as DossierResume["etats"];
 const base: EntreePoints = {
   reglages: {
-    responsable_nom: "R", responsable_fonction: "gérant", responsable_email: "r@exemple.lu", suppleant_nom: "S", suppleant_email: "s@exemple.lu",
+    responsable_nom: "R", responsable_fonction: "gérant", responsable_email: "exemple137@domaine-test.lu", suppleant_nom: "S", suppleant_email: "exemple138@domaine-test.lu",
     nomination_signee_le: "2026-01-10", goaml_acces_le: "2026-02-01", politique_version: "1.0", politique_approuvee_le: "2026-01-15", evaluation_risques_le: "2026-03-01",
     traduction_en_validee: true, traduction_de_validee: true, seuil_ressemblance: 0.85,
   },
@@ -269,7 +269,7 @@ await test("seuil de ressemblance : hors de 0,5 a 1 refuse, bornes acceptees", (
 
 await test("e-mails du responsable et du suppleant : jamais modifies par le site", () => {
   for (const k of ["responsable_email", "suppleant_email", "RESPONSABLE_EMAIL"]) {
-    const r = validerReglages({ seuil_ressemblance: 0.9, [k]: "pirate@exemple.com" }, maintenant);
+    const r = validerReglages({ seuil_ressemblance: 0.9, [k]: "exemple139@domaine-test.lu" }, maintenant);
     assert.deepEqual(r, { ok: false, erreur: "adresses_sql", champ: k });
   }
   assert.equal(validerReglages({ responsable_nom: "X" }, maintenant).ok, false);

@@ -227,8 +227,8 @@ await check("3a. espace avant : ; ?, 348 mÂ², montants, apostrophes, listes en Â
 });
 
 await check("3c. contenu jamais change : numero de telephone en debut de ligne, nombres", () => {
-  const out = mechanicalFixes("Contact\n+352 621 123 456\n-5 % de remise\n+ Terrasse");
-  assert.ok(out.includes("\n+352 621 123 456\n-5 % de remise\n- Terrasse"), out);
+  const out = mechanicalFixes("Contact\n+352 621 000 011\n-5 % de remise\n+ Terrasse");
+  assert.ok(out.includes("\n+352 621 000 011\n-5 % de remise\n- Terrasse"), out);
 });
 
 await check("3b. formules interdites signalees, jamais remplacees", () => {

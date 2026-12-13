@@ -16,26 +16,26 @@ const MAINTENANT = "2026-12-09T17:30:00.000Z";
 const vide = { projet: null, types_bien: [], communes: [], chambres_min: null, budget_min: null, budget_max: null };
 
 const lignes: LigneContact[] = [
-  { reference: "C-2026-0142", nom: "Weber", prenom: "Claire", telephone: "+352 621 123 456", email: "claire.weber@exemple.lu", roles: ["acheteur", "vendeur"], projet: "achat", types_bien: ["maison"], communes: ["Steinfort", "Mamer", "Bertrange"], chambres_min: 4, budget_min: 1200000, budget_max: 1600000, prochaine_action: "Rappeler pour la visite de Hagen", prochaine_action_le: "2026-12-10T09:00:00.000Z", retard: false, nouveau: false, dernier_echange_le: "2026-12-08T15:10:00.000Z" },
-  { reference: "C-2026-0187", nom: "Weber-Klein", prenom: "Claire", telephone: "+352 621 123 456", email: null, roles: ["acheteur"], ...vide, projet: "achat", prochaine_action: null, prochaine_action_le: null, retard: false, nouveau: true, dernier_echange_le: null },
-  { reference: "C-2026-0139", nom: "Schmit", prenom: "Marc", telephone: "+352 691 456 789", email: "m.schmit@exemple.lu", roles: ["vendeur"], ...vide, types_bien: ["appartement"], communes: ["Esch-sur-Alzette"], prochaine_action: "Envoyer l'estimation signée", prochaine_action_le: "2026-12-07T10:00:00.000Z", retard: true, nouveau: false, dernier_echange_le: "2026-12-02T08:45:00.000Z" },
-  { reference: "C-2026-0131", nom: "Dos Santos", prenom: "Ana", telephone: "+352 661 222 333", email: "ana.ds@exemple.lu", roles: ["locataire"], projet: "location", types_bien: ["appartement"], communes: ["Luxembourg"], chambres_min: 2, budget_min: null, budget_max: 2400, prochaine_action: "Proposer deux visites", prochaine_action_le: "2026-12-11T14:00:00.000Z", retard: false, nouveau: false, dernier_echange_le: "2026-11-28T16:20:00.000Z" },
-  { reference: "C-2026-0118", nom: "Muller", prenom: "Jean", telephone: "+352 621 987 654", email: "jean.muller@exemple.lu", roles: ["bailleur", "investisseur"], ...vide, prochaine_action: null, prochaine_action_le: null, retard: false, nouveau: false, dernier_echange_le: "2026-11-14T11:00:00.000Z" },
-  { reference: "C-2026-0102", nom: "Fischbach SARL", prenom: null, telephone: "+352 26 12 34 56", email: "contact@fischbach.exemple.lu", roles: ["vendeur"], ...vide, types_bien: ["bureau"], communes: ["Bertrange"], prochaine_action: "Relancer pour le mandat", prochaine_action_le: "2026-12-04T09:30:00.000Z", retard: true, nouveau: false, dernier_echange_le: "2026-11-20T09:00:00.000Z" },
+  { reference: "C-2026-0142", nom: "Exemple 1", prenom: "Client", telephone: "+352 000 000 001", email: "exemple1@domaine-test.lu", roles: ["acheteur", "vendeur"], projet: "achat", types_bien: ["maison"], communes: ["Steinfort", "Mamer", "Bertrange"], chambres_min: 4, budget_min: 1200000, budget_max: 1600000, prochaine_action: "Rappeler pour la visite de Hagen", prochaine_action_le: "2026-12-10T09:00:00.000Z", retard: false, nouveau: false, dernier_echange_le: "2026-12-08T15:10:00.000Z" },
+  { reference: "C-2026-0187", nom: "Exemple 2", prenom: "Client", telephone: "+352 000 000 001", email: null, roles: ["acheteur"], ...vide, projet: "achat", prochaine_action: null, prochaine_action_le: null, retard: false, nouveau: true, dernier_echange_le: null },
+  { reference: "C-2026-0139", nom: "Exemple 3", prenom: "Client", telephone: "+352 000 000 003", email: "exemple3@domaine-test.lu", roles: ["vendeur"], ...vide, types_bien: ["appartement"], communes: ["Esch-sur-Alzette"], prochaine_action: "Envoyer l'estimation signée", prochaine_action_le: "2026-12-07T10:00:00.000Z", retard: true, nouveau: false, dernier_echange_le: "2026-12-02T08:45:00.000Z" },
+  { reference: "C-2026-0131", nom: "Exemple 4", prenom: "Client", telephone: "+352 000 000 004", email: "exemple4@domaine-test.lu", roles: ["locataire"], projet: "location", types_bien: ["appartement"], communes: ["Luxembourg"], chambres_min: 2, budget_min: null, budget_max: 2400, prochaine_action: "Proposer deux visites", prochaine_action_le: "2026-12-11T14:00:00.000Z", retard: false, nouveau: false, dernier_echange_le: "2026-11-28T16:20:00.000Z" },
+  { reference: "C-2026-0118", nom: "Exemple 5", prenom: "Client", telephone: "+352 000 000 005", email: "exemple5@domaine-test.lu", roles: ["bailleur", "investisseur"], ...vide, prochaine_action: null, prochaine_action_le: null, retard: false, nouveau: false, dernier_echange_le: "2026-11-14T11:00:00.000Z" },
+  { reference: "C-2026-0102", nom: "Client Exemple 6", prenom: null, telephone: "+352 000 000 006", email: "exemple6@domaine-test.lu", roles: ["vendeur"], ...vide, types_bien: ["bureau"], communes: ["Bertrange"], prochaine_action: "Relancer pour le mandat", prochaine_action_le: "2026-12-04T09:30:00.000Z", retard: true, nouveau: false, dernier_echange_le: "2026-11-20T09:00:00.000Z" },
 ];
 const compteurs: Record<Filtre, number> = { tous: 128, acheteur: 74, vendeur: 31, locataire: 15, bailleur: 8, retard: 3, nouveaux: 5, doublons: 1 };
 
 const fiche: FicheProps = {
   contact: {
     reference: "C-2026-0142",
-    nom: "Weber",
-    prenom: "Claire",
+    nom: "Exemple 1",
+    prenom: "Client",
     type_contact: "personne_physique",
     langue: "fr",
     roles: ["acheteur", "vendeur"],
-    telephone: "+352 621 123 456",
-    email: "claire.weber@exemple.lu",
-    adresse: "12, rue de la Gare, L-8210 Mamer",
+    telephone: "+352 000 000 001",
+    email: "exemple1@domaine-test.lu",
+    adresse: "1, rue de l'Exemple, L-0000 Ville-Test",
     projet: "achat",
     types_bien: ["maison"],
     communes: ["Steinfort", "Mamer", "Bertrange"],
@@ -58,11 +58,17 @@ const fiche: FicheProps = {
     { id: "h3", le: "2026-11-21T14:00:00.000Z", type_echange: "visite", texte: "Maison à Mamer : trop de travaux à son goût." },
     { id: "h4", le: "2026-11-14T09:00:00.000Z", type_echange: "demande", texte: "Formulaire du site, page Steinfort." },
   ],
-  biens: [
-    { reference: "B-2026-0031", titre: "Maison 4 chambres, Hagen", commune: "Steinfort", prix: 1490000, chambres: 4, score: 94, au_dessus_pct: null },
-    { reference: "B-2026-0027", titre: "Maison jumelée, Steinfort", commune: "Steinfort", prix: 1395000, chambres: 5, score: 81, au_dessus_pct: null },
-    { reference: "B-2026-0019", titre: "Maison 4 chambres, Mamer", commune: "Mamer", prix: 1650000, chambres: 4, score: 72, au_dessus_pct: 3 },
-  ],
+  biens: (() => {
+    const liste = {
+      non_situes: 1,
+      biens: [
+        { reference: "B-2026-0031", titre: "Maison 4 chambres, Hagen", commune: "Steinfort", prix: 1490000, chambres: 4, score: 94, au_dessus_pct: null, distance_km: 2.6 },
+        { reference: "B-2026-0027", titre: "Maison jumelée, Steinfort", commune: "Steinfort", prix: 1395000, chambres: 5, score: 81, au_dessus_pct: null, distance_km: 0 },
+        { reference: "B-2026-0019", titre: "Maison 4 chambres, Mamer", commune: "Mamer", prix: 1650000, chambres: 4, score: 72, au_dessus_pct: 3, distance_km: 0 },
+      ],
+    };
+    return { memePays: liste, tousPays: liste };
+  })(),
   doublons: [{ reference: "C-2026-0187", motifs: ["meme_telephone", "nom_proche"] }],
   conformite: { kyc: "verifie", piece_fichiers: 1, fin_conservation: "2029-12-09" },
   fusions: [],
@@ -75,11 +81,11 @@ const fiche: FicheProps = {
 
 const ficheA: FicheComparee = {
   reference: "C-2026-0142",
-  nom: "Weber",
-  prenom: "Claire",
-  telephone: "+352 621 123 456",
-  email: "claire.weber@exemple.lu",
-  adresse: "12, rue de la Gare, L-8210 Mamer",
+  nom: "Exemple 1",
+  prenom: "Client",
+  telephone: "+352 000 000 001",
+  email: "exemple1@domaine-test.lu",
+  adresse: "1, rue de l'Exemple, L-0000 Ville-Test",
   roles: ["acheteur", "vendeur"],
   projet: "achat",
   types_bien: ["maison"],
@@ -97,8 +103,8 @@ const ficheA: FicheComparee = {
 const ficheB: FicheComparee = {
   ...ficheA,
   reference: "C-2026-0187",
-  nom: "Weber-Klein",
-  email: "c.weberklein@exemple.lu",
+  nom: "Exemple 2",
+  email: "exemple2@domaine-test.lu",
   adresse: null,
   roles: ["acheteur"],
   communes: ["Steinfort"],
@@ -119,8 +125,8 @@ export const ecrans: Ecran[] = [
     rendu: () => (
       <FicheView
         {...fiche}
-        contact={{ ...fiche.contact, reference: "C-2026-0131", nom: "Dos Santos", prenom: "Ana", prochaine_action: null, prochaine_action_le: null, roles: ["locataire"], projet: "location", types_bien: ["appartement"], communes: ["Luxembourg"], chambres_min: 2, budget_min: null, budget_max: 2400, options_bien: ["balcon"], consentement_offres: null, consentement_le: null, origine_table: "leads", source: "site_internet", reference_externe: null }}
-        biens={[]}
+        contact={{ ...fiche.contact, reference: "C-2026-0131", nom: "Exemple 4", prenom: "Client", prochaine_action: null, prochaine_action_le: null, roles: ["locataire"], projet: "location", types_bien: ["appartement"], communes: ["Luxembourg"], chambres_min: 2, budget_min: null, budget_max: 2400, options_bien: ["balcon"], consentement_offres: null, consentement_le: null, origine_table: "leads", source: "site_internet", reference_externe: null }}
+        biens={{ memePays: { biens: [], non_situes: 0 }, tousPays: { biens: [], non_situes: 0 } }}
         doublons={[]}
         conformite={{ kyc: "aucun", piece_fichiers: 0, fin_conservation: null }}
         fusions={[{ id: "8f0f4a52-6f1b-4f3e-9d7a-2c1b0e3d4a51", absorbe_reference: "C-2026-0128", annulable_jusqu: "2026-12-30T10:00:00.000Z" }]}
@@ -131,7 +137,7 @@ export const ecrans: Ecran[] = [
   {
     nom: "contacts-doublons-liste",
     chemin: "/admin/contacts/doublons",
-    rendu: () => <DoublonsView mode="liste" paires={[{ a: "C-2026-0142", b: "C-2026-0187", nomA: "Claire Weber", nomB: "Claire Weber-Klein", motifs: ["meme_telephone", "nom_proche"] }]} sql50 cle />,
+    rendu: () => <DoublonsView mode="liste" paires={[{ a: "C-2026-0142", b: "C-2026-0187", nomA: "Client Exemple 1", nomB: "Client Exemple 2", motifs: ["meme_telephone", "nom_proche"] }]} sql50 cle />,
   },
   {
     nom: "contacts-nouveau",
@@ -139,7 +145,7 @@ export const ecrans: Ecran[] = [
     rendu: () => (
       <FormView
         reference={null}
-        initial={{ ...VALEURS_VIDES, nom: "Lentz", prenom: "Sophie", telephone: "+352 691 000 111", roles: ["acheteur"], projet: "achat", types_bien: ["maison", "appartement"], communes: ["Bertrange", "Strassen"], chambres_min: "3", budget_max: "950000", options_bien: ["jardin", "garage"], source: "recommandation" }}
+        initial={{ ...VALEURS_VIDES, nom: "Exemple 7", prenom: "Client", telephone: "+352 000 000 007", roles: ["acheteur"], projet: "achat", types_bien: ["maison", "appartement"], communes: ["Bertrange", "Strassen"], chambres_min: "3", budget_max: "950000", options_bien: ["jardin", "garage"], source: "recommandation" }}
         listes={LISTES_FORMULAIRE}
         communes={COMMUNES}
         {...ADRESSE_FORMULAIRE()}

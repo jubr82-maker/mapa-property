@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { changerStatutAffaireAction } from "@/app/admin/conformite/actions";
 import { STATUTS_AFFAIRE, type StatutAffaire } from "@/lib/conformite/listes";
 import { enregistrerClotureAction, enregistrerControleAction, ouvrirDossierPartieAction, relancerPieceAction } from "../actions";
+import { DateField } from "@/components/ui/DateField";
 
 const recharger = () => window.location.reload();
 
@@ -135,11 +136,11 @@ export function ClotureForm({ affaireId, dateActe, finRelation }: { affaireId: s
     <form action={enregistrer} className="k-wrap-lg">
       <label className="k-field">
         <span className="k-lbl">{t("fiche.cloture.date_acte")}</span>
-        <input type="date" name="acte" className="k-input" defaultValue={dateActe ?? ""} />
+        <DateField name="acte" inputClassName="k-input" defaultValue={dateActe ?? ""} />
       </label>
       <label className="k-field">
         <span className="k-lbl">{t("fiche.cloture.fin_relation")}</span>
-        <input type="date" name="fin" className="k-input" defaultValue={finRelation ?? ""} />
+        <DateField name="fin" inputClassName="k-input" defaultValue={finRelation ?? ""} />
       </label>
       <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
         {t("commun.enregistrer")}

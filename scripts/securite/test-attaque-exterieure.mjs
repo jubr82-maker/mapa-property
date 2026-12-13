@@ -63,7 +63,7 @@ export const PUBLIC_FUNCTIONS = {
   is_mapa_admin: "répond seulement « non » à un visiteur",
 };
 
-const EMAIL = "test-attaque@example.com";
+const EMAIL = "exemple117@domaine-test.lu";
 /** Demandes completes : une regle d'ajout peut exiger un e-mail ou un statut. */
 const FULL_ROWS = {
   leads: [{ first_name: MARK, email: EMAIL, message: MARK }, { last_name: MARK, email: EMAIL, message: MARK, type: "contact", lang: "fr", status: "new" }],

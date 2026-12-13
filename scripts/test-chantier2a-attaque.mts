@@ -150,8 +150,8 @@ await test("alerte : responsable non renseigne (NULL) -> personne d'autre que le
 
 // Donnees personnelles fictives, en clair et chiffrees.
 const PERSONNES = Array.from({ length: 25 }, (_, i) => ({
-  nom: `Durand${i}x`,
-  prenom: `Aurelie${i}y`,
+  nom: `Exemple ${i}`,
+  prenom: `Client`,
   telephone: `+352 621 ${String(100000 + i * 7919).slice(0, 3)} ${String(100 + i)}`,
   email: `aurelie.durand${i}@exemple-client.test`,
   adresse: `${i + 3} rue des Essais, L-4${String(100 + i)} Esch-sur-Alzette`,
@@ -189,7 +189,7 @@ await test("IA : un texte libre qui contient les donnees d'un client connu ne ga
 });
 
 await test("IA : derniere barriere, toute valeur chiffree ou empreinte est retiree de l'appel a Claude", () => {
-  const c = preparerContact({ nom: "Durand", prenom: "Aurelie", telephone: "+352 621 000 111", email: "a@exemple-client.test" });
+  const c = preparerContact({ nom: "Exemple 10", prenom: "Client", telephone: "+352 621 000 010", email: "exemple124@domaine-test.lu" });
   const body = JSON.stringify(claudeRequestBody({ model: "m", system: `Contexte ${JSON.stringify(c)}`, messages: [{ role: "user", content: `voir ${c.nom} ${c.empreinte_email}` }], maxTokens: 10 } as unknown as Parameters<typeof claudeRequestBody>[0]));
   assert.ok(!/f1:[A-Za-z0-9+/=_-]{8,}|h1:[A-Za-z0-9+/=_-]{8,}/.test(body), body.slice(0, 300));
 });

@@ -42,8 +42,8 @@ const fiche: FicheAffaire = {
     { cle: "piece_manquante", contact: "C-2026-0142", role: "acquereur", piece: "accord_pret" },
   ],
   parties: [
-    { id: P1, role: "vendeur", nom: "Marc et Anne Kessler", contactRef: "C-2026-0098", societe: false, avecPret: null, risque: "faible", dossierRef: "KYC-2026-0029", etapes: { faites: 8, total: 8 } },
-    { id: P2, role: "acquereur", nom: "Claire Weiland", contactRef: "C-2026-0142", societe: false, avecPret: true, risque: null, dossierRef: "KYC-2026-0031", etapes: { faites: 6, total: 8 } },
+    { id: P1, role: "vendeur", nom: "Client Exemple 15 et Client Exemple 16", contactRef: "C-2026-0098", societe: false, avecPret: null, risque: "faible", dossierRef: "KYC-2026-0029", etapes: { faites: 8, total: 8 } },
+    { id: P2, role: "acquereur", nom: "Client Exemple 8", contactRef: "C-2026-0142", societe: false, avecPret: true, risque: null, dossierRef: "KYC-2026-0031", etapes: { faites: 6, total: 8 } },
   ],
   controles: [
     { cle: "identifies", etat: "fait" },
@@ -136,10 +136,10 @@ export const ecrans: Ecran[] = [
         titre={HAGEN}
         q="weil"
         resultats={[
-          { id: P2, reference: "C-2026-0142", nom: "Claire Weiland", societe: false },
-          { id: "22222222-3333-4444-8555-666666666666", reference: "C-2026-0150", nom: "Paul Weilerbach", societe: false },
+          { id: P2, reference: "C-2026-0142", nom: "Client Exemple 8", societe: false },
+          { id: "22222222-3333-4444-8555-666666666666", reference: "C-2026-0150", nom: "Client Exemple 9", societe: false },
         ]}
-        societes={[{ id: "33333333-4444-4555-8666-777777777777", reference: "C-2026-0105", nom: "Hagen Invest SARL", societe: true }]}
+        societes={[{ id: "33333333-4444-4555-8666-777777777777", reference: "C-2026-0105", nom: "Client Exemple 10", societe: true }]}
         cle
       />
     ),
@@ -154,7 +154,7 @@ export const ecrans: Ecran[] = [
         bienRef="B-2026-0031"
         dateCompromis="2026-12-16"
         parties={fiche.parties.map((p) => ({ id: p.id, role: p.role, nom: p.nom, contactRef: p.contactRef }))}
-        partie={{ role: "acquereur", nom: "Claire Weiland", contactRef: "C-2026-0142", societe: false }}
+        partie={{ role: "acquereur", nom: "Client Exemple 8", contactRef: "C-2026-0142", societe: false }}
         form={{
           affaireId: ID,
           partieId: P2,
@@ -168,7 +168,7 @@ export const ecrans: Ecran[] = [
           destinataire: DESTINATAIRE_DOCUMENTS,
           sujet: sujetMail("vente", "acquereur", "Hagen"),
           corps,
-          emailClient: "claire.weiland@exemple.lu",
+          emailClient: "exemple8@domaine-test.lu",
         }}
       />
     ),

@@ -26,7 +26,7 @@ import { pickOtherProperties } from "@/lib/other-properties";
 import { localizedUrls, scheduleIndexNow } from "@/lib/indexnow";
 import { blogSlugLower } from "@/lib/blog/slug";
 import { revalidateSitemaps } from "@/lib/sitemaps";
-import { propertyPaths } from "@/lib/listing/property-paths";
+import { canonicalPropertyPaths } from "@/lib/listing/property-paths";
 import { cityForPlace, cityForProperty } from "@/lib/internal-links";
 
 const LOCALES = ["fr", "en", "de"] as const;
@@ -90,17 +90,7 @@ export async function revalidatePropertyChange(
   const citySlugs = new Set<string>();
   for (const r of list) {
     if (r.slug) {
-      const paths = propertyPaths({
-        slug: r.slug,
-        property_type: r.property_type,
-        transaction: r.transaction,
-        bedrooms: r.bedrooms,
-        surface: r.surface,
-        living_surface: r.living_surface ?? null,
-        city: r.city,
-        price: r.price,
-        price_on_demand: r.price_on_demand ?? false,
-      });
+      const paths = canonicalPropertyPaths(r) as Record<(typeof LOCALES)[number], string>;
       for (const l of LOCALES) fichePaths.add(`/${l}${paths[l]}`);
     }
     const city = cityForProperty({ city: r.city, country: typeof r.country === "string" ? r.country : null, city_page: r.city_page ?? null, city_commune: r.city_commune ?? null });

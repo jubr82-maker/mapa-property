@@ -99,7 +99,7 @@ const base = (opts: { alerte?: Ligne | null } = {}) => {
       if (table === "crm_parties")
         return {
           data: [
-            { role: "acquereur", contact: { id: "c1", reference: "C-2026-0171", ...preparerContact({ nom: "Durandx", prenom: "Aureliey" }) } },
+            { role: "acquereur", contact: { id: "c1", reference: "C-2026-0171", ...preparerContact({ nom: "Exemplex", prenom: "Clientey" }) } },
             { role: "vendeur", contact: { id: "c2", reference: "C-2026-0158" } },
           ],
           error: null,
@@ -359,7 +359,7 @@ await test("resume goAML : faits, personnes (references et noms), montants, date
     goaml: (d, r) => `G ${d} ${r}`, oui: "oui", non: "non", vide: "vide", role: (c) => String(c), decisionLibelle: (c) => c,
   };
   const texte = construireResume(f.valeur as FicheAlerte, l);
-  for (const x of [PLAIN.faits, PLAIN.operation_montant, "acquereur C-2026-0171 Aureliey Durandx", "A A-2026-0012", "D KYC-2026-0021", "S 09/12/2026", "E 16/12/2026", "DE en_analyse", "SU oui"]) assert.ok(texte.includes(x), x);
+  for (const x of [PLAIN.faits, PLAIN.operation_montant, "acquereur C-2026-0171 Clientey Exemplex", "A A-2026-0012", "D KYC-2026-0021", "S 09/12/2026", "E 16/12/2026", "DE en_analyse", "SU oui"]) assert.ok(texte.includes(x), x);
   for (const f2 of [`${ZONE}/actions.ts`, `${ZONE}/_components/serveur.ts`, `${ZONE}/_components/regles.ts`, ...walk(`${ZONE}/_components`, /\.tsx$/)]) {
     const src = lire(f2);
     assert.ok(!/\bfetch\(|sendMail|nodemailer|lib\/email|lib\/claude|anthropic|mistral|versIA|lib\/conformite\/versia|lib\/conformite\/mail/i.test(src), f2);
@@ -382,7 +382,7 @@ await test("les 4 references officielles exactes (et goAML) sont a l'ecran de l'
   assert.deepEqual(LIENS_OFFICIELS.map((l) => l.href), OFFICIELS);
   assert.equal(URL_GOAML, "https://goaml.b2g.etat.lu/");
   const fiche: FicheAlerte = {
-    reference: "AL-2026-001", signale_le: "2026-12-09T14:20:00Z", signale_par: "agent@exemple.lu", faits: "F", operation_montant: "O", operation_suspendue: true, echeance_operation: null, analyse: null,
+    reference: "AL-2026-001", signale_le: "2026-12-09T14:20:00Z", signale_par: "exemple136@domaine-test.lu", faits: "F", operation_montant: "O", operation_suspendue: true, echeance_operation: null, analyse: null,
     decision: "en_analyse", motifs: null, declaration_goaml_le: null, reference_goaml: null, instructions_crf: null, suite: null, statut: "ouverte", cloture_le: null, illisible: false,
     affaire_reference: "A-2026-0012", dossier_reference: null, partie_dossier: null, personnes: [],
   };

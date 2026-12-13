@@ -47,7 +47,7 @@ En bref : les 8 maquettes sont construites dans le back-office (contacts, affair
   - lien sécurisé valable 7 jours : bouton désactivé (fonction pas encore construite) ;
   - « Tout préparer en un clic » devient « d'un coup » (le mot « clic » est refusé par le test de sécurité) ;
   - le corps du mail n'existe qu'en français (`lib/conformite/mail.ts`) : la langue choisie change les documents joints, pas le mail. À passer par next-intl avant d'activer EN et DE ;
-  - « Bonjour, » au lieu de « Bonjour Madame Weber, » (pas de civilité en base).
+  - « Bonjour, » au lieu de « Bonjour Madame Exemple, » (pas de civilité en base).
 - Test d'attaque 2A adapté : `app/admin/affaires/actions.ts` peut aussi mettre à jour `crm_affaires`, mais seulement 4 colonnes en liste fermée (prix conforme, flux cohérents, date de l'acte, fin de relation), jamais `statut`. Le test vérifie les deux conditions. Le statut signé passe toujours uniquement par l'action qui applique la règle de blocage. À valider par Julien.
 
 ### Phase 4 : dossier KYC

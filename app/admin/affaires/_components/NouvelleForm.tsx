@@ -9,6 +9,7 @@ import { TYPES_AFFAIRE, type TypeAffaire } from "@/lib/conformite/listes";
 import { typeLocationPour } from "@/lib/conformite/regles";
 import type { BienChoix } from "@/lib/crm/affaires";
 import { creerAffaireAction } from "../actions";
+import { DateField } from "@/components/ui/DateField";
 
 export function NouvelleForm({ biens, cle }: { biens: BienChoix[]; cle: boolean }) {
   const t = useTranslations("admin_affaires");
@@ -78,7 +79,7 @@ export function NouvelleForm({ biens, cle }: { biens: BienChoix[]; cle: boolean 
         </label>
         <label className="k-field">
           <span className="k-lbl">{t(type === "vente" ? "nouvelle.date_compromis" : "nouvelle.date_bail")}</span>
-          <input name="date" type="date" className="k-input" />
+          <DateField name="date" inputClassName="k-input" />
         </label>
         <label className="k-field">
           <span className="k-lbl">{t("nouvelle.notaire")}</span>

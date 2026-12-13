@@ -40,7 +40,7 @@ const lignes: VenteLigne[] = [
     id: "demo-3",
     date_acte: "2025-06-03",
     commune: "Mondorf-les-Bains",
-    adresse: "8 route de Démonstration",
+    adresse: "1, rue de l'Exemple, L-0000 Ville-Test",
     typeLabel: "Penthouse",
     surface_habitable: 98.5,
     prix_vente: 1002730,

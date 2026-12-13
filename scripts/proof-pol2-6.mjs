@@ -93,7 +93,7 @@ const run = async () => {
   // Step 3 : email + 2 consentements
   await page
     .locator('input[type="email"]')
-    .fill("qa+pol2-6@mapatest.invalid");
+    .fill("exemple108@domaine-test.lu");
   // 2 checkboxes (contact_consent + rgpd)
   const checks = page.locator('input[type="checkbox"]');
   const n = await checks.count();

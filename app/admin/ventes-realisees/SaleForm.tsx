@@ -18,6 +18,7 @@ import {
 } from "@/lib/admin/sale-commission";
 import { isUpcomingSale, luxembourgToday } from "@/lib/admin/sales-summary";
 import { formatPrice } from "@/lib/format/numbers";
+import { DateField } from "@/components/ui/DateField";
 
 // Formulaire vente realisee : modes "create" (POST /api/admin/ventes-realisees)
 // et "edit" (PATCH /api/admin/ventes-realisees/[id]). En edition, les champs
@@ -343,12 +344,11 @@ export function SaleForm({
           />
         </Field>
         <Field label={t("form.deedDate")}>
-          <input
-            type="date"
+          <DateField
             required
             value={data.date_acte}
-            onChange={(e) => set("date_acte", e.target.value)}
-            className={inputCls}
+            onChange={(v) => set("date_acte", v)}
+            inputClassName={inputCls}
           />
           {/* Nov. 2026 : date future acceptee (vente a venir), signalee seulement. */}
           {isUpcomingSale(data.date_acte, luxembourgToday()) && (

@@ -67,8 +67,8 @@ h1{font-size:40px!important;line-height:1!important;overflow-wrap:anywhere}
       <div class="tw" style="min-width: 820px">
         <div class="dh" style="display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: 0 0 12px">
           <span></span>
-          <div><p class="lbl" style="margin: 0 0 4px">Fiche A · C-2026-0142</p><p style="margin: 0; font-family: 'Big Shoulders', sans-serif; font-weight: 700; font-size: 26px">Claire Weber</p></div>
-          <div><p class="lbl" style="margin: 0 0 4px">Fiche B · C-2026-0187 · import Apimo</p><p style="margin: 0; font-family: 'Big Shoulders', sans-serif; font-weight: 700; font-size: 26px">Claire Weber-Klein</p></div>
+          <div><p class="lbl" style="margin: 0 0 4px">Fiche A · C-2026-0142</p><p style="margin: 0; font-family: 'Big Shoulders', sans-serif; font-weight: 700; font-size: 26px">Client Exemple 1</p></div>
+          <div><p class="lbl" style="margin: 0 0 4px">Fiche B · C-2026-0187 · import Apimo</p><p style="margin: 0; font-family: 'Big Shoulders', sans-serif; font-weight: 700; font-size: 26px">Client Exemple 2</p></div>
         </div>
         <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
           <fieldset class="dr" style="display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: center; min-height: 64px; margin: 0; padding: 0; border: 0; border-top: 1px solid rgba(17,17,17,.12)">
@@ -114,10 +114,10 @@ class Component extends DCLogic {
     return {
       watermark: Array.from({ length: 40 }, () => line.repeat(12)).join('\n'),
       rows: [
-        row('nom', 'Nom', 'Claire Weber', 'Claire Weber-Klein', 'b'),
-        row('tel', 'Téléphone', '+352 621 123 456', '+352 621 123 456', 'a'),
-        row('mail', 'E-mail', 'claire.weber@exemple.lu', 'cweber@exemple.com', 'a'),
-        row('adresse', 'Adresse', '12, rue de la Gare, L-8210 Mamer', '12 rue de la Gare, Mamer', 'a'),
+        row('nom', 'Nom', 'Client Exemple 1', 'Client Exemple 2', 'b'),
+        row('tel', 'Téléphone', '+352 000 000 001', '+352 000 000 001', 'a'),
+        row('mail', 'E-mail', 'exemple1@domaine-test.lu', 'exemple2@domaine-test.lu', 'a'),
+        row('adresse', 'Adresse', '1, rue de l'Exemple, L-0000 Ville-Test', '1 rue de l'Exemple, Ville-Test', 'a'),
         row('role', 'Rôle', 'Acheteuse, vendeuse', 'Acheteuse', 'a'),
         row('recherche', 'Recherche', 'Maison, Steinfort ou Mamer', 'Maison, Mamer', 'a'),
         row('budget', 'Budget', '1 200 000 à 1 600 000 €', '1 400 000 €', 'a'),

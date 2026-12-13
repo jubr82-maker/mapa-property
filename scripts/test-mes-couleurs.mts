@@ -240,11 +240,11 @@ await test("defaut « gris » si la valeur enregistree est absente ou inconnue ;
   assert.equal(fonds.FOND_PAR_DEFAUT, "gris");
   const lecture = (data: unknown, error: unknown = null) =>
     ({ from: () => { const q = { select: () => q, eq: () => q, maybeSingle: () => Promise.resolve({ data, error }) }; return q; } }) as never;
-  assert.equal(await prefs.loadFond(lecture(null), "a@b.lu"), "gris", "aucune ligne");
-  assert.equal(await prefs.loadFond(lecture({ fond: null }), "a@b.lu"), "gris", "valeur absente");
-  assert.equal(await prefs.loadFond(lecture({ fond: "violet" }), "a@b.lu"), "gris", "valeur inconnue");
-  assert.equal(await prefs.loadFond(lecture(null, { code: "42703" }), "a@b.lu"), "gris", "colonne absente (sans SQL 50)");
-  assert.equal(await prefs.loadFond(lecture({ fond: "creme" }), "a@b.lu"), "creme");
+  assert.equal(await prefs.loadFond(lecture(null), "exemple172@domaine-test.lu"), "gris", "aucune ligne");
+  assert.equal(await prefs.loadFond(lecture({ fond: null }), "exemple172@domaine-test.lu"), "gris", "valeur absente");
+  assert.equal(await prefs.loadFond(lecture({ fond: "violet" }), "exemple172@domaine-test.lu"), "gris", "valeur inconnue");
+  assert.equal(await prefs.loadFond(lecture(null, { code: "42703" }), "exemple172@domaine-test.lu"), "gris", "colonne absente (sans SQL 50)");
+  assert.equal(await prefs.loadFond(lecture({ fond: "creme" }), "exemple172@domaine-test.lu"), "creme");
   assert.equal(await prefs.loadFond(lecture({ fond: "gris" }), ""), "gris", "sans adresse");
   // Ecriture : base sans le SQL 51, la regle du domaine refuse « creme » (23514).
   const erreurs: unknown[] = [];
@@ -253,13 +253,13 @@ await test("defaut « gris » si la valeur enregistree est absente ou inconnue ;
   try {
     let upserts = 0;
     const ecriture = (error: unknown) => ({ from: () => ({ upsert: () => (upserts++, Promise.resolve({ error })) }) }) as never;
-    assert.equal(await prefs.saveFond(ecriture({ code: "23514" }), "a@b.lu", "creme"), false, "refus de l'ancienne base");
-    assert.equal(await prefs.saveFond(ecriture(null), "a@b.lu", "creme"), true, "base a jour");
+    assert.equal(await prefs.saveFond(ecriture({ code: "23514" }), "exemple172@domaine-test.lu", "creme"), false, "refus de l'ancienne base");
+    assert.equal(await prefs.saveFond(ecriture(null), "exemple172@domaine-test.lu", "creme"), true, "base a jour");
     const n = upserts;
-    assert.equal(await prefs.saveFond(ecriture(null), "a@b.lu", "violet"), false, "valeur hors liste refusee avant la base");
+    assert.equal(await prefs.saveFond(ecriture(null), "exemple172@domaine-test.lu", "violet"), false, "valeur hors liste refusee avant la base");
     assert.equal(upserts, n, "rien envoye a la base");
     const jette = { from: () => ({ upsert: () => Promise.reject(new Error("reseau")) }) } as never;
-    assert.equal(await prefs.saveFond(jette, "a@b.lu", "creme"), false, "erreur reseau : false, rien ne jette");
+    assert.equal(await prefs.saveFond(jette, "exemple172@domaine-test.lu", "creme"), false, "erreur reseau : false, rien ne jette");
   } finally {
     console.error = err;
   }

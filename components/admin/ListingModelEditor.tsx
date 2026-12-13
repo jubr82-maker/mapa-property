@@ -28,6 +28,7 @@ import {
   type ListingWritten,
 } from "@/lib/listing/listing-data";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { DateField } from "@/components/ui/DateField";
 
 const inputCls =
   "block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 text-sm text-[#1A1F2A] focus:border-[#e0af6e] focus:outline-none";
@@ -268,11 +269,10 @@ export function ListingModelEditor({ part, data, onChange, family, block, rent, 
     return (
       <label className="block" data-listing-editor="availability">
         <span className={labelCls}>{t("f_available_from")}</span>
-        <input
-          type="date"
+        <DateField
           value={data.facts.available_from ?? ""}
-          onChange={(e) => onChange({ ...data, facts: { ...data.facts, available_from: e.target.value || null, available_now: false } })}
-          className={`mt-1 ${inputCls} font-mono`}
+          onChange={(v) => onChange({ ...data, facts: { ...data.facts, available_from: v || null, available_now: false } })}
+          inputClassName={`mt-1 ${inputCls} font-mono`}
         />
         <span className="mt-1 block text-xs text-[#3D4F63]/60">{t("hint_available_from_empty")}</span>
       </label>

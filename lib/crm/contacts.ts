@@ -24,6 +24,7 @@ import { LEAD_LOCKED, openLeads } from "@/lib/security/lead-crypto";
 import { normaliserTelephone } from "@/lib/conformite/chiffrement";
 import { adresseEnLigne, cherche, codePostalLu, lireFicheJson, nettoyerFiche, PERSONNES_MAPA, validerFiche, vend, type Adresse, type FicheComplete } from "@/lib/crm/fiche";
 import { validerAdresse } from "@/lib/crm/fiche-adresse";
+import { lieuCherche, situerBien, verdictLieu } from "@/lib/crm/biens-proximite";
 import { nomPays } from "@/lib/geo/pays";
 import {
   clePaire, clesRapprochement, estRefBien, estRefContact, estUuid, paireRangee, scoreBien, sqlAbsent,
@@ -286,7 +287,10 @@ export async function chargerListe(svc: SupabaseClient): Promise<ListeContacts> 
 
 export type LigneHistorique = { id: string; le: string; type_echange: string; texte: string | null; par: string | null };
 export type EtatKyc = "verifie" | "en_cours" | "refuse" | "aucun";
-export type BienCorrespondant = { reference: string | null; titre: string | null; commune: string | null; prix: number | null; chambres: number | null; score: number; au_dessus_pct: number | null };
+export type BienCorrespondant = { reference: string | null; titre: string | null; commune: string | null; prix: number | null; chambres: number | null; score: number; au_dessus_pct: number | null; distance_km: number | null };
+/** Biens proposes, case « Ne pas montrer les biens d'un autre pays » cochee (memePays) ou non (tousPays). */
+export type BiensProposes = { memePays: ListeBiensProposes; tousPays: ListeBiensProposes };
+export type ListeBiensProposes = { biens: BienCorrespondant[]; non_situes: number };
 
 export type FicheContact = {
   sql50: boolean;
@@ -297,7 +301,7 @@ export type FicheContact = {
   historique: LigneHistorique[];
   doublons: { reference: string; motifs: MotifDoublon[] }[];
   conformite: { kyc: EtatKyc; piece_fichiers: number; fin_conservation: string | null };
-  biens: BienCorrespondant[];
+  biens: BiensProposes;
   fusions: { id: string; absorbe_reference: string | null; annulable_jusqu: string }[];
 };
 
@@ -328,9 +332,9 @@ async function chargerConformite(svc: SupabaseClient, contactId: string): Promis
 /** Biens publies et non archives du site, colonnes utiles au score. */
 export async function chargerBiens(svc: SupabaseClient): Promise<BienCandidat[]> {
   const essais = [
-    { cols: "id,reference,title_fr,city,city_commune,price,bedrooms,property_type,transaction,archived_at", archive: true },
-    { cols: "id,reference,title_fr,city,price,bedrooms,property_type,transaction,archived_at", archive: true },
-    { cols: "id,reference,title_fr,city,price,bedrooms,property_type,transaction", archive: false },
+    { cols: "id,reference,title_fr,city,city_commune,country,price,bedrooms,property_type,transaction,archived_at", archive: true },
+    { cols: "id,reference,title_fr,city,country,price,bedrooms,property_type,transaction,archived_at", archive: true },
+    { cols: "id,reference,title_fr,city,country,price,bedrooms,property_type,transaction", archive: false },
   ];
   for (const e of essais) {
     let q = svc.from("properties").select(e.cols).eq("is_published", true);
@@ -347,6 +351,7 @@ export async function chargerBiens(svc: SupabaseClient): Promise<BienCandidat[]>
         chambres: nb(r.bedrooms),
         type_slug: txt(r.property_type),
         transaction: txt(r.transaction),
+        pays: txt(r.country),
       }));
     }
     if (!sqlAbsent(error) && !/column/i.test(error.message ?? "")) break;
@@ -365,15 +370,40 @@ export function criteresDe(c: ContactLu): Criteres {
   };
 }
 
-/** Biens les mieux notes pour la recherche du contact (50 % et plus, 5 au plus). */
-export function biensCorrespondants(c: ContactLu, biens: readonly BienCandidat[], max = 5): BienCorrespondant[] {
+/**
+ * Biens proposes pour la recherche du contact (13 dec. 2026) : d'abord le
+ * lieu (lib/crm/biens-proximite.ts : 8 km au plus d'une commune ou
+ * localite cherchee, ou dans la commune cherchee ; bien non situe exclu et
+ * compte a part ; autre pays exclu si memePays), puis le score sur 100
+ * (type, budget, chambres) : 50 % et plus, 5 au plus, distance affichee.
+ */
+export function biensCorrespondants(c: ContactLu, biens: readonly BienCandidat[], opts: { memePays: boolean; max?: number }): ListeBiensProposes {
   const crit = criteresDe(c);
-  return biens
-    .map((b) => ({ b, s: scoreBien(crit, b) }))
-    .filter((x): x is { b: BienCandidat; s: NonNullable<ReturnType<typeof scoreBien>> } => !!x.s && x.s.score >= 50)
-    .sort((x, y) => y.s.score - x.s.score)
-    .slice(0, max)
-    .map(({ b, s }) => ({ reference: b.reference, titre: b.titre, commune: b.commune ?? b.ville, prix: b.prix, chambres: b.chambres, score: s.score, au_dessus_pct: s.au_dessus_pct }));
+  const lieux = crit.communes.map(lieuCherche);
+  let nonSitues = 0;
+  const retenus: { b: BienCandidat; s: NonNullable<ReturnType<typeof scoreBien>>; km: number | null }[] = [];
+  for (const b of biens) {
+    const s = scoreBien(crit, b);
+    if (!s || s.score < 50) continue;
+    const v = verdictLieu(lieux, situerBien(b), { memePays: opts.memePays });
+    if (!v.retenu) {
+      if (v.motif === "non_situe") nonSitues++;
+      continue;
+    }
+    retenus.push({ b, s, km: v.distance_km });
+  }
+  return {
+    non_situes: nonSitues,
+    biens: retenus
+      .sort((x, y) => y.s.score - x.s.score || (x.km ?? Infinity) - (y.km ?? Infinity))
+      .slice(0, opts.max ?? 5)
+      .map(({ b, s, km }) => ({ reference: b.reference, titre: b.titre, commune: b.commune ?? b.ville, prix: b.prix, chambres: b.chambres, score: s.score, au_dessus_pct: s.au_dessus_pct, distance_km: km })),
+  };
+}
+
+/** Les deux listes de la fiche (case pays cochee par defaut, et decochee). */
+export function biensProposes(c: ContactLu, biens: readonly BienCandidat[]): BiensProposes {
+  return { memePays: biensCorrespondants(c, biens, { memePays: true }), tousPays: biensCorrespondants(c, biens, { memePays: false }) };
 }
 
 async function doublonsDe(svc: SupabaseClient, c: ContactLu): Promise<FicheContact["doublons"]> {
@@ -415,7 +445,7 @@ export async function ouvrirFiche(svc: SupabaseClient, qui: string, ref: string,
     cle ? doublonsDe(svc, contact) : Promise.resolve([]),
     lu.sql50 ? fusionsAnnulables(svc, contact.id, maintenant) : Promise.resolve([]),
   ]);
-  return { ok: true, valeur: { sql50: lu.sql50, sql53: lu.sql53, sql54: lu.sql54, cle, contact, historique, conformite, biens: biensCorrespondants(contact, biens), doublons, fusions } };
+  return { ok: true, valeur: { sql50: lu.sql50, sql53: lu.sql53, sql54: lu.sql54, cle, contact, historique, conformite, biens: biensProposes(contact, biens), doublons, fusions } };
 }
 
 async function fusionsAnnulables(svc: SupabaseClient, gardeId: string, maintenant: Date): Promise<FicheContact["fusions"]> {

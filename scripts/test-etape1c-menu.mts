@@ -90,14 +90,14 @@ await test("enregistrement : une ligne par adresse e-mail, ordre d'origine enreg
         return q;
       },
     }) as never;
-  const got = await prefs.loadNavOrder(fake(null), " Julien@Example.LU ");
+  const got = await prefs.loadNavOrder(fake(null), " exemple170@domaine-test.lu ");
   assert.deepEqual(got, { groups: [{ key: "group_compte", items: ["settings"] }] });
-  assert.deepEqual(calls[0], ["eq", "admin_nav_prefs", "admin_email", "julien@example.lu"]);
-  assert.equal(await prefs.saveNavOrder(fake(null), "julien@example.lu", order.defaultNavOrder(), new Date("2026-12-09T10:00:00Z")), true);
-  assert.deepEqual((calls[1] as unknown[])[2], { admin_email: "julien@example.lu", nav_order: null, updated_at: "2026-12-09T10:00:00.000Z" });
-  assert.equal(await prefs.loadNavOrder(fake({ code: "PGRST205" }), "julien@example.lu"), null, "table absente : ordre d'origine");
-  assert.equal(await prefs.saveNavOrder(fake({ code: "PGRST205" }), "julien@example.lu", null), false);
-  assert.equal(await prefs.saveNavOrder(fake(null), "julien@example.lu", { groups: "x" }), false, "ordre illisible refuse");
+  assert.deepEqual(calls[0], ["eq", "admin_nav_prefs", "admin_email", "exemple170@domaine-test.lu"]);
+  assert.equal(await prefs.saveNavOrder(fake(null), "exemple170@domaine-test.lu", order.defaultNavOrder(), new Date("2026-12-09T10:00:00Z")), true);
+  assert.deepEqual((calls[1] as unknown[])[2], { admin_email: "exemple170@domaine-test.lu", nav_order: null, updated_at: "2026-12-09T10:00:00.000Z" });
+  assert.equal(await prefs.loadNavOrder(fake({ code: "PGRST205" }), "exemple170@domaine-test.lu"), null, "table absente : ordre d'origine");
+  assert.equal(await prefs.saveNavOrder(fake({ code: "PGRST205" }), "exemple170@domaine-test.lu", null), false);
+  assert.equal(await prefs.saveNavOrder(fake(null), "exemple170@domaine-test.lu", { groups: "x" }), false, "ordre illisible refuse");
   const act = read("app/admin/nav-actions.ts");
   // Chaque action commence par la garde administrateur (2B : saveFondAction ajoutee).
   const fns = act.split("export async function").slice(1);

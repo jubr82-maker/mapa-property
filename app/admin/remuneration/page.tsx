@@ -13,6 +13,7 @@ import { SALE_AGENT_KEYS, loadEmployerSettings, loadSalesAgents, saleAgentKey } 
 import { luxembourgToday, periodMonths, reserveData, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
 import { RemunerationScreen } from "./RemunerationScreen";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { DateField } from "@/components/ui/DateField";
 
 export const dynamic = "force-dynamic";
 
@@ -137,11 +138,11 @@ export default async function RemunerationPage({ searchParams }: { searchParams:
         </label>
         <label className="flex flex-col gap-1">
           <span className={labelCls}>{ts("filters.from")}</span>
-          <input type="date" name="du" defaultValue={period.key === "dates" ? (period.from ?? "") : ""} className={inputCls} />
+          <DateField name="du" defaultValue={period.key === "dates" ? (period.from ?? "") : ""} inputClassName={inputCls} />
         </label>
         <label className="flex flex-col gap-1">
           <span className={labelCls}>{ts("filters.to")}</span>
-          <input type="date" name="au" defaultValue={period.key === "dates" ? (period.to ?? "") : ""} className={inputCls} />
+          <DateField name="au" defaultValue={period.key === "dates" ? (period.to ?? "") : ""} inputClassName={inputCls} />
         </label>
         <div className="flex items-end">
           <button type="submit" className="w-full rounded bg-[#3D4F63] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white">

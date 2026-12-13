@@ -22,7 +22,7 @@ const test = async (name: string, fn: () => Promise<void> | void) => {
   }
 };
 
-const contact = { id: "c1", reference: "C-2026-0001", type_contact: "personne_physique" as const, nom: "Exemple", prenom: "Camille", telephone: "+352 600 000 000", email: "client@example.test", adresse: "1 rue Fictive", date_naissance: null, lieu_naissance: null, nationalite: null, langue: "fr" as const };
+const contact = { id: "c1", reference: "C-2026-0001", type_contact: "personne_physique" as const, nom: "Exemple", prenom: "Client", telephone: "+352 600 000 000", email: "exemple133@domaine-test.lu", adresse: "1 rue Fictive", date_naissance: null, lieu_naissance: null, nationalite: null, langue: "fr" as const };
 const affaire = (type: AffaireComplete["affaire"]["type_affaire"] = "vente", role: "acquereur" | "locataire" | "vendeur" = "acquereur"): AffaireComplete => ({
   affaire: { id: "a1", reference: "A-2026-0007", type_affaire: type, prix: 900000, date_compromis_prevue: "2027-01-20", notaire: null, statut: "en_cours" },
   bien: { id: "b1", reference: "B-2026-0003", titre: null, commune: "Dudelange" },
@@ -37,7 +37,7 @@ const fausseBase = () => {
 await test("seule l'adresse de Julien est acceptee", () => {
   assert.equal(destinataireAutorise("J.Brebion@mapagroup.org"), true);
   assert.equal(destinataireAutorise("j.brebion@mapagroup.org"), true);
-  for (const x of ["client@example.test", "admin@mapagroup.org", "j.brebion@mapagroup.org, client@example.test", "j.brebion@mapagroup.org\nBcc: x@y.z", " j.brebion@mapagroup.org", "j.brebion@mapagroup.org.example.test", ["j.brebion@mapagroup.org"], null, undefined, ""]) {
+  for (const x of ["exemple133@domaine-test.lu", "admin@mapagroup.org", "j.brebion@mapagroup.org, exemple133@domaine-test.lu", "j.brebion@mapagroup.org\nBcc: x@y.z", " j.brebion@mapagroup.org", "j.brebion@mapagroup.org.example.test", ["j.brebion@mapagroup.org"], null, undefined, ""]) {
     assert.equal(destinataireAutorise(x), false, String(x));
   }
 });
@@ -47,7 +47,7 @@ await test("tout autre destinataire est refuse, rien n'est envoye ni inscrit", a
   let appels = 0;
   const docs = await genererDocumentsClient(affaire(), "p1", { reglages: null });
   assert.ok(docs.ok);
-  const r = await envoyerDocumentsAJulien(svc, { affaire: affaire(), partieId: "p1", langue: "fr", fichiers: docs.fichiers, envoyePar: "admin", envoyer: async () => { appels++; return { ok: true }; } }, "client@example.test");
+  const r = await envoyerDocumentsAJulien(svc, { affaire: affaire(), partieId: "p1", langue: "fr", fichiers: docs.fichiers, envoyePar: "admin", envoyer: async () => { appels++; return { ok: true }; } }, "exemple133@domaine-test.lu");
   assert.deepEqual(r, { ok: false, erreur: "destinataire_refuse" });
   assert.equal(appels, 0);
   assert.equal(lignes.length, 0);
@@ -63,7 +63,7 @@ await test("envoi : Julien seulement, sujet, 4 pieces jointes, ligne dans envois
   assert.equal(envoyes.length, 1);
   const m = envoyes[0];
   assert.equal(m.to, DESTINATAIRE_DOCUMENTS);
-  assert.ok(!JSON.stringify(m.to).includes("client@example.test"));
+  assert.ok(!JSON.stringify(m.to).includes("exemple133@domaine-test.lu"));
   assert.equal(m.subject, "Votre achat à Dudelange : les documents à compléter");
   assert.equal(m.attachments?.length, 4);
   assert.deepEqual(m.attachments?.map((x) => x.filename), docs.fichiers.map((f) => f.nom));

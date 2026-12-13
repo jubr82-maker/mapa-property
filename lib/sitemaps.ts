@@ -17,6 +17,8 @@ const data = () => import("@/lib/data");
 import { ALL_MANDATE_SLUGS } from "@/lib/mandates";
 import { indexableCities } from "@/lib/city-indexing";
 import { LISTING_TRANSACTION_PATHS } from "@/lib/search/url";
+import { canonicalPropertyPaths, type PathSource } from "@/lib/listing/property-paths-core";
+import type { ListingLang } from "@/lib/listing/listing-data";
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mapaproperty.lu";
 const LOCALES = ["fr", "en", "de"] as const;
@@ -123,19 +125,7 @@ export async function sitemapEntries(type: SitemapType): Promise<SitemapEntry[]>
       );
     case "biens": {
       const properties = await (await data()).fetchAllPropertiesWithCover().catch(() => []);
-      return LOCALES.flatMap((locale) =>
-        properties
-          .filter((p) => Boolean(p.slug))
-          .map((p) => ({
-            url: `${SITE_URL}/${locale}${p.paths?.[locale] ?? `/biens/${p.slug}`}`,
-            lastModified: validDate((p as { updated_at?: string | null }).updated_at),
-            changeFrequency: "weekly" as const,
-            priority: 0.8,
-            languages: p.paths
-              ? { fr: `${SITE_URL}/fr${p.paths.fr}`, en: `${SITE_URL}/en${p.paths.en}`, de: `${SITE_URL}/de${p.paths.de}`, "x-default": `${SITE_URL}/fr${p.paths.fr}` }
-              : buildAlternates(`/biens/${p.slug}`),
-          })),
-      );
+      return propertySitemapEntries(properties);
     }
     case "off-market": {
       const offmarket = await (await data()).fetchOffmarketList().catch(() => []);
@@ -224,4 +214,25 @@ export const XML_HEADERS = { "Content-Type": "application/xml; charset=utf-8" };
 export function revalidateSitemaps(types: readonly SitemapType[] = SITEMAP_TYPES): void {
   revalidatePath("/sitemap.xml");
   for (const t of types) revalidatePath(sitemapFilePath(t));
+}
+
+/**
+ * Adresses des fiches de biens (dec. 2026) : calculees ici, au moment du
+ * sitemap, par canonicalPropertyPaths, la meme fonction que la balise
+ * canonical et les liens hreflang de la fiche. Jamais une adresse gardee
+ * dans un cache.
+ */
+export function propertySitemapEntries(properties: (PathSource & { updated_at?: string | null })[]): SitemapEntry[] {
+  const withPaths = properties
+    .map((p) => ({ p, paths: canonicalPropertyPaths(p) }))
+    .filter((x): x is { p: PathSource & { updated_at?: string | null }; paths: Record<ListingLang, string> } => Boolean(x.paths));
+  return LOCALES.flatMap((locale) =>
+    withPaths.map(({ p, paths }) => ({
+      url: `${SITE_URL}/${locale}${paths[locale]}`,
+      lastModified: validDate(p.updated_at),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+      languages: { fr: `${SITE_URL}/fr${paths.fr}`, en: `${SITE_URL}/en${paths.en}`, de: `${SITE_URL}/de${paths.de}`, "x-default": `${SITE_URL}/fr${paths.fr}` },
+    })),
+  );
 }

@@ -64,7 +64,7 @@ export const session: FakeSession = {
 
 /** Compte de la liste admin du projet (adresse de l'agence, pas un client). */
 export const ADMIN = { id: "00000000-0000-4000-8000-000000000001", email: "admin@mapagroup.org" };
-export const STRANGER = { id: "00000000-0000-4000-8000-000000000002", email: "intrus@test.invalid" };
+export const STRANGER = { id: "00000000-0000-4000-8000-000000000002", email: "exemple171@domaine-test.lu" };
 
 export function as(kind: "anonymous" | "no_second_factor" | "stranger" | "admin"): void {
   session.user = kind === "anonymous" ? null : kind === "stranger" ? STRANGER : ADMIN;

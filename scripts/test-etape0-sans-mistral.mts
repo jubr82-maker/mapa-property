@@ -57,11 +57,11 @@ db.external = (url) => (url.hostname === "api.anthropic.com" ? new Response(JSON
 await test("recherche intelligente : claude-haiku-5-5, texte masque, valeurs reverifiees", async () => {
   const { claudeSearchFallback } = await import("../lib/search/claude-fallback");
   reply = JSON.stringify({ place: "Strassen", type: "maison", transaction: "sale", budget_max: 900000, bedrooms_min: 3, surface_min: null });
-  const r = await claudeSearchFallback("je m'appelle Paul Fictif paul@test.invalid, quelque chose de grand pres de Strassen sous 900000", undefined, { apiKey: "k" });
+  const r = await claudeSearchFallback("je m'appelle Paul Fictif exemple142@domaine-test.lu, quelque chose de grand pres de Strassen sous 900000", undefined, { apiKey: "k" });
   const call = db.externalCalls.pop()!;
   const body = JSON.parse(call.body);
   assert.equal(body.model, "claude-haiku-5-5");
-  assert.ok(!call.body.includes("paul@test.invalid") && !call.body.includes("Paul Fictif"));
+  assert.ok(!call.body.includes("exemple142@domaine-test.lu") && !call.body.includes("Paul Fictif"));
   assert.ok(r.parsed && r.parsed.places.length > 0 && r.parsed.budgetMax === 900000);
   reply = JSON.stringify({ place: "Atlantide", type: "fusee", transaction: null, budget_max: 5, bedrooms_min: null, surface_min: null });
   const none = await claudeSearchFallback("un truc sympa", undefined, { apiKey: "k" });

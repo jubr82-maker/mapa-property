@@ -93,7 +93,7 @@ await test("chaque service externe charge par le code du navigateur est dans la 
 });
 await test("rapport : regle et nom du site seulement, extensions et bruit ignores", () => {
   const r = (o: Record<string, string>) => csp.readCspReport({ "csp-report": { "effective-directive": "img-src", ...o } });
-  assert.deepEqual(r({ "blocked-uri": "https://inconnu.invalid/chemin?email=faux@test.invalid", "document-uri": "https://mapaproperty.lu/fr?x=1" }), { directive: "img-src", source: "https://inconnu.invalid" });
+  assert.deepEqual(r({ "blocked-uri": "https://inconnu.invalid/chemin?email=exemple164@domaine-test.lu", "document-uri": "https://mapaproperty.lu/fr?x=1" }), { directive: "img-src", source: "https://inconnu.invalid" });
   assert.deepEqual(r({ "blocked-uri": "eval" }), { directive: "img-src", source: "eval" });
   for (const bad of ["chrome-extension://abc", "safari-web-extension://abc", "javascript:alert(1)", "", "<script>"]) assert.equal(r({ "blocked-uri": bad }), null, bad);
   assert.equal(r({ "blocked-uri": "https://x.invalid", "source-file": "moz-extension://abc" }), null);

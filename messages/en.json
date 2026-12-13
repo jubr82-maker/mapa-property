@@ -12,7 +12,21 @@
     "loading": "Loading...",
     "back": "Back",
     "phone_too_short": "Number too short",
-    "phone_placeholder": "621 000 000"
+    "phone_placeholder": "621 000 000",
+    "phone_code_aria": "{label}: country code, {pays} {indicatif}",
+    "phone_country_search": "Search a country or a code",
+    "phone_country_none": "No country found",
+    "date_jour": "Day",
+    "date_mois": "Month",
+    "date_annee": "Year",
+    "date_jj": "DD",
+    "date_mm": "MM",
+    "date_aaaa": "YYYY",
+    "date_calendrier": "Open the calendar",
+    "date_impossible": "This date does not exist.",
+    "date_incomplete": "Incomplete date: day, month and a 4 digit year.",
+    "date_avant_min": "Date no earlier than {date}.",
+    "date_apres_max": "Date no later than {date}."
   },
   "nav": {
     "home": "Home",
@@ -8235,6 +8249,10 @@
     "prix": "{prix} €",
     "chambres": "{n, plural, one {# bedroom} other {# bedrooms}}",
     "au_dessus_budget": "{n} % above budget",
+    "pays_masquer": "Do not show properties in another country",
+    "biens_non_situes": "{n, plural, one {# property without a location} other {# properties without a location}}",
+    "distance_km": "{km} km away",
+    "biens_rayon": "Properties no more than {km} km from a searched municipality or locality.",
     "proposer": "Propose",
     "mail_bien_sujet": "MAPA Property: a property for you ({ref})",
     "mail_bien_corps": "This property might interest you: {titre} (reference {ref}).\n\nI remain at your disposal for a viewing.",
@@ -8622,8 +8640,8 @@
       },
       "presse": {
         "a_faire": "Search the name in the press, then say what you found.",
-        "rien_trouve": "Nothing found in the press.",
-        "a_signaler": "Item to report found in the press."
+        "rien_trouve": "Nothing negative in the press (checked on {date}).",
+        "a_examiner": "Negative article found on {date}: to be reviewed."
       },
       "rbe": {
         "a_deposer": "Download the extract from the LBR website and upload it here.",
@@ -8682,9 +8700,13 @@
     "envoyer_questionnaire": "Send the questionnaire (pack)",
     "saisir_reponse_ppe": "Enter the answer",
     "chercher_presse": "Search Google News",
-    "rien_trouve": "Nothing found",
-    "note_a_signaler": "What you found (required for « To report »)",
-    "a_signaler": "To report",
+    "presse_consigne": "Open the search and look at the first page. Nothing about fraud, money laundering, a conviction or sanctions: click Nothing negative.",
+    "presse_rien_negatif": "Nothing negative",
+    "presse_article_negatif": "Negative article found",
+    "presse_lien_article": "Link to the article",
+    "presse_enregistrer_article": "Save the article",
+    "presse_ouvrir_article": "Open the saved article",
+    "presse_ancienne_note": "Earlier note:",
     "ouvrir_lbr": "Open the LBR website (RBE extract)",
     "rbe_fichier": "RBE extract (PDF, JPEG or PNG, 4 MB max)",
     "deposer_rbe": "Upload the extract",
@@ -8859,7 +8881,9 @@
       "illisible": "Record unreadable (encryption key).",
       "ecriture": "Could not save. Try again.",
       "fusionne": "Contact merged into another one.",
-      "sql50": "SQL script 50 has not been run yet."
+      "sql50": "SQL script 50 has not been run yet.",
+      "lien": "Paste the full address of the article, starting with https://",
+      "telephone_pays": "Country of the dialling code not recognised."
     }
   },
   "admin_kit": {

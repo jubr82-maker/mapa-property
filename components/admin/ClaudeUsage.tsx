@@ -14,6 +14,7 @@ import { addOneYear, isIsoDay, type ClaudeDeadlines } from "@/lib/claude/deadlin
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 import { formatDecimal } from "@/lib/format/numbers";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { DateField } from "@/components/ui/DateField";
 
 /** Console Claude (solde officiel : Settings, Billing). Racine seulement : adresse sure. */
 export const CLAUDE_CONSOLE_BILLING_URL = "https://platform.claude.com/";
@@ -139,7 +140,7 @@ export function ClaudeUsagePanel({ usage, deadlines }: { usage: ClaudeUsageSumma
         </label>
         <label className="block">
           <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">{t("credit_date")}</span>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1 rounded-md border border-ink/20 bg-bg px-3 py-2 text-sm text-ink" required />
+          <DateField value={date} onChange={(v) => setDate(v)} inputClassName="mt-1 rounded-md border border-ink/20 bg-bg px-3 py-2 text-sm text-ink" required />
         </label>
         <button type="submit" disabled={busy} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50">
           {t("credit_save")}
@@ -214,7 +215,7 @@ function KeyExpiryForm({ deadlines, className = "" }: { deadlines: ClaudeDeadlin
       <div className="flex flex-wrap items-end gap-3">
         <label className="block">
           <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft"><TexteEntier texte={t("key_date")} /></span>
-          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="mt-1 rounded-md border border-ink/20 bg-bg px-3 py-2 text-sm text-ink" required />
+          <DateField value={day} onChange={(v) => setDay(v)} inputClassName="mt-1 rounded-md border border-ink/20 bg-bg px-3 py-2 text-sm text-ink" required />
         </label>
         <button type="submit" disabled={busy || !deadlines.remindersReady} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50">
           {t("key_save")}

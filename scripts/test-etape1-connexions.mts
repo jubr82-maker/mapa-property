@@ -200,7 +200,7 @@ await test("nouveau mot de passe sans l'ancien : seulement apres le lien recu pa
 });
 await test("compte inconnu : l'adresse saisie n'est pas gardee dans la liste", async () => {
   fresh();
-  await auth.loginAction({ email: "inconnu@test.invalid", password: "faux", captchaToken: "x" });
+  await auth.loginAction({ email: "exemple162@domaine-test.lu", password: "faux", captchaToken: "x" });
   assert.equal(rows()[0].account, null);
 });
 await test("tout deconnecter : reserve a l'admin complet, ferme toutes les sessions", async () => {

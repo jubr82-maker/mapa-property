@@ -96,7 +96,7 @@ M._load = function (requete: string, ...reste: unknown[]) {
   if (requete === "server-only") return {};
   if (requete === "@/lib/admin/require-admin") {
     return {
-      requireAdmin: async () => (etat.admin ? { ok: true, user: { email: "Admin.Test@Example.org" } } : { ok: false }),
+      requireAdmin: async () => (etat.admin ? { ok: true, user: { email: "exemple157@domaine-test.lu" } } : { ok: false }),
       requireAdminRoute: async () => ({ ok: false, response: new Response(null, { status: 403 }) }),
       requireAdminPage: async () => { throw new Error("page"); },
     };
@@ -221,7 +221,7 @@ await test("telechargement admin : journal AVANT, bilan apres, raison de l'echec
   assert.equal(journal.length, 2);
   assert.match(String(journal[0].detail), /^listes_sanctions:demande:[0-9a-f-]{36}$/);
   assert.equal(journal[1].detail, "listes_sanctions:ue=erreur,onu=erreur");
-  assert.ok(journal.every((j) => j.objet === "registre" && j.action === "telechargement" && j.qui === "admin.test@example.org"));
+  assert.ok(journal.every((j) => j.objet === "registre" && j.action === "telechargement" && j.qui === "exemple157@domaine-test.lu"));
 });
 
 // ---------------------------------------------------------------------------
@@ -271,7 +271,7 @@ await test("aucun nom de client dans les journaux : console, journal des acces, 
   assert.deepEqual(detailTache({ liste: "ue", etat: "mise_a_jour", version: "2026-12-10T05:00:00", entrees: 5832 }), { ok: true, detail: "mise_a_jour:5832:2026-12-10T05:00:00" });
   assert.deepEqual(detailTache({ liste: "onu", etat: "reportee" }), { ok: false, detail: "reportee_faute_de_temps" });
   const tout = [...consoleEcrit, ...etat.ecrits.map((e) => JSON.stringify(e.valeurs))].join("\n");
-  for (const nom of ["Dupont", "Jean", "Gérant Test", "Sidorov", "Weber"]) assert.ok(!tout.includes(nom), nom);
+  for (const nom of ["Dupont", "Jean", "Gérant Test", "Sidorov", "Exemple 1"]) assert.ok(!tout.includes(nom), nom);
   // Dans le code nouveau : console.* n'ecrit que des codes, jamais une variable de saisie.
   for (const f of ["app/admin/conformite/listes-actions.ts", "app/admin/conformite/documents-actions.ts", "lib/conformite/sanctions/planification.ts", "lib/pilotage/daily-task.ts", "app/api/admin/conformite/modeles/[cle]/route.ts", "app/api/admin/conformite/documents-signes/[id]/route.ts"]) {
     for (const m of lire(f).matchAll(/console\.\w+\(([^\n]*)\)/g)) assert.ok(/^"\[[^"]+\] [^"]+"(, \{ code: \w+\.code \})?$/.test(m[1].trim()), `${f} : ${m[1]}`);

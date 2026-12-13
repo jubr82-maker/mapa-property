@@ -31,7 +31,7 @@ const key = randomBytes(32);
 
 // ---------------------------------------------------------------------------
 test("chiffrement : chaque champ personnel chiffre avec son propre contexte, relu a l'identique", () => {
-  const clair = { nom: "Dupontel", prenom: "Marianne", telephone: "+352621123456", email: "m@exemple.lu", adresse: "12 rue X", date_naissance: "1980-04-12", lieu_naissance: "Esch", nationalite: "LU", prochaine_action: "Rappeler demain", adresse_rue: "12 rue X", adresse_code_postal: "L-3450", adresse_ville: "Dudelange", adresse_pays: "LU", fiche_complete: "{\"date_naissance\":\"1980-04-12\"}", langue: "fr" };
+  const clair = { nom: "Exemplaire", prenom: "Clientine", telephone: "+352621000011", email: "exemple126@domaine-test.lu", adresse: "12 rue X", date_naissance: "1980-04-12", lieu_naissance: "Esch", nationalite: "LU", prochaine_action: "Rappeler demain", adresse_rue: "12 rue X", adresse_code_postal: "L-3450", adresse_ville: "Dudelange", adresse_pays: "LU", fiche_complete: "{\"date_naissance\":\"1980-04-12\"}", langue: "fr" };
   const s = sceller("crm_contacts", clair, { key });
   for (const c of CHAMPS_CHIFFRES.crm_contacts) assert.ok(String(s[c]).startsWith("f1:"), c);
   assert.equal(s.langue, "fr");
@@ -60,34 +60,34 @@ test("chiffrement : dossier (numero et expiration de piece), alerte, notaire", (
 });
 
 test("empreintes : telephone normalise (formats differents = meme empreinte), e-mail en minuscules", () => {
-  assert.equal(normaliserTelephone("621 123 456"), "+352621123456");
-  assert.equal(empreinteTelephone("+352 621 123 456", { key }), empreinteTelephone("00352621123456", { key }));
-  assert.equal(empreinteTelephone("621123456", { key }), empreinteTelephone("+352 621 12 34 56", { key }));
-  assert.equal(empreinteEmail(" Marie@Exemple.LU ", { key }), empreinteEmail("marie@exemple.lu", { key }));
-  assert.notEqual(empreinteEmail("a@exemple.lu", { key }), empreinteEmail("b@exemple.lu", { key }));
-  const e = empreinteEmail("marie@exemple.lu", { key })!;
+  assert.equal(normaliserTelephone("621 000 011"), "+352621000011");
+  assert.equal(empreinteTelephone("+352 621 000 011", { key }), empreinteTelephone("00352621000011", { key }));
+  assert.equal(empreinteTelephone("621000011", { key }), empreinteTelephone("+352 621 00 00 11", { key }));
+  assert.equal(empreinteEmail(" exemple127@domaine-test.lu ", { key }), empreinteEmail("exemple127@domaine-test.lu", { key }));
+  assert.notEqual(empreinteEmail("exemple128@domaine-test.lu", { key }), empreinteEmail("exemple129@domaine-test.lu", { key }));
+  const e = empreinteEmail("exemple127@domaine-test.lu", { key })!;
   assert.ok(e.startsWith("h1:") && !e.includes("marie"));
   // Cle differente : empreinte differente.
-  assert.notEqual(e, empreinteEmail("marie@exemple.lu", { key: randomBytes(32) }));
+  assert.notEqual(e, empreinteEmail("exemple127@domaine-test.lu", { key: randomBytes(32) }));
 });
 
 test("noms : accents, majuscules, ordre des mots, traits d'union", () => {
   assert.equal(normaliserNom("Jean-Pierre DUPONT"), normaliserNom("dupont jean pierre"));
   assert.equal(normaliserNom("Müller Straße"), "MULLER STRASSE");
-  assert.equal(ressemblance("Marianne Dupontel", "DUPONTEL Marianne"), 1);
+  assert.equal(ressemblance("Clientine Exemplaire", "EXEMPLAIRE Clientine"), 1);
   assert.equal(ressemblance("Van der Berg", "Vanderberg"), 1);
   assert.ok(ressemblance("Mohammed Al Rashid", "Mohamed Al-Rashid") > 0.9);
-  assert.ok(ressemblance("Marianne Dupontel", "Pierre Martin") < 0.7);
+  assert.ok(ressemblance("Clientine Exemplaire", "Client Fictif") < 0.7);
   assert.ok(variantesNom("Jean P. Dupont").includes("DUPONT JEAN"));
 });
 
 test("doublons : meme telephone, meme e-mail (sans dechiffrer), nom proche", () => {
   const connus = [
-    { reference: "C-2026-0001", ...preparerContact({ telephone: "+352 621 123 456", email: "x@exemple.lu" }, { key }), nom: "Dupontel", prenom: "Marianne" },
-    { reference: "C-2026-0002", ...preparerContact({ telephone: "+352 691 000 000", email: "autre@exemple.lu" }, { key }), nom: "Martin", prenom: "Pierre" },
-    { reference: "C-2026-0003", ...preparerContact({ email: "marianne@exemple.lu" }, { key }), nom: "Dupontelle", prenom: "Mariane" },
+    { reference: "C-2026-0001", ...preparerContact({ telephone: "+352 621 000 011", email: "exemple130@domaine-test.lu" }, { key }), nom: "Exemplaire", prenom: "Clientine" },
+    { reference: "C-2026-0002", ...preparerContact({ telephone: "+352 691 000 000", email: "exemple131@domaine-test.lu" }, { key }), nom: "Fictif", prenom: "Client" },
+    { reference: "C-2026-0003", ...preparerContact({ email: "exemple132@domaine-test.lu" }, { key }), nom: "Exemplaires", prenom: "Clientin" },
   ];
-  const d = trouverDoublons({ telephone: "621123456", email: "marianne@exemple.lu", nom: "Dupontel", prenom: "Marianne" }, connus as never, { key });
+  const d = trouverDoublons({ telephone: "621000011", email: "exemple132@domaine-test.lu", nom: "Exemplaire", prenom: "Clientine" }, connus as never, { key });
   assert.deepEqual(d.map((x) => x.reference), ["C-2026-0001", "C-2026-0003"]);
   assert.ok(d[0].motifs.includes("meme_telephone") && d[0].motifs.includes("nom_proche"));
   assert.ok(d[1].motifs.includes("meme_email"));
@@ -215,7 +215,7 @@ test("fichiers : chiffres, lies a leur chemin, jamais de nom dans le chemin", ()
   assert.ok(!enc.includes(contenu));
   assert.deepEqual(dechiffrerFichier(enc, chemin, { key }), contenu);
   assert.throws(() => dechiffrerFichier(enc, cheminFichier("KYC-2026-0001", "piece"), { key }));
-  assert.throws(() => cheminFichier("Dupontel", "piece"));
+  assert.throws(() => cheminFichier("Exemplaire", "piece"));
 });
 
 test("alertes : seulement le responsable et le suppleant", () => {
@@ -241,7 +241,7 @@ test("export : triple verification (session, code recent, Passkey)", () => {
 });
 
 test("journal : ligne bornee, reference valide seulement, jamais de saut de ligne", () => {
-  const l = ligneJournal({ qui: " J.Brebion@mapagroup.org ", objet: "dossier", action: "ouverture", cible_reference: "Dupontel", detail: "a\nb" });
+  const l = ligneJournal({ qui: " J.Brebion@mapagroup.org ", objet: "dossier", action: "ouverture", cible_reference: "Exemplaire", detail: "a\nb" });
   assert.equal(l.qui, "j.brebion@mapagroup.org");
   assert.equal(l.cible_reference, null);
   assert.equal(l.detail, "a b");

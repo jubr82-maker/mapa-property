@@ -1,8 +1,9 @@
 // Lancement (10 dec. 2026) : ecrans hors ligne des listes admin a tableaux
 // de chiffres (biens, demandes, estimations, mandats) et des cartes
 // d'annonces publiques en allemand (titres longs a trait d'union, point 2f).
-// Donnees de demonstration FICTIVES uniquement : adresses @exemple.lu,
-// « Agent Démo », « 12 rue de l'Exemple ». Rien n'est lu dans la base.
+// Donnees de demonstration FICTIVES uniquement (13 dec. 2026) : « Client
+// Exemple N », « +352 000 000 0NN », « exemple101@domaine-test.lu »,
+// « 1, rue de l'Exemple, L-0000 Ville-Test ». Rien n'est lu dans la base.
 // Rendu par construire.tsx.
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -71,10 +72,10 @@ const lead = (i: number, o: Record<string, unknown>) => ({
   created_at: "2026-12-09T10:00:00Z",
   created_label: "09/12/2026 11:00",
   updated_label: null,
-  first_name: "Agent",
-  last_name: "Démo",
-  email: `demo${i}@exemple.lu`,
-  phone: "+352 621 000 00" + i,
+  first_name: "Client",
+  last_name: `Exemple ${30 + i}`,
+  email: `exemple${30 + i}@domaine-test.lu`,
+  phone: `+352 000 000 0${30 + i}`,
   type: "contact",
   source: "site",
   country: "Luxembourg",
@@ -89,8 +90,8 @@ const lead = (i: number, o: Record<string, unknown>) => ({
 
 const demandes = [
   lead(1, { type: "estimate", message: "Je souhaite faire estimer ma maison de 186 m² avec jardin de 4 ares.", workflow_status: "in_progress", updated_label: "Modifié le 10/12/2026 08:40" }),
-  lead(2, { type: "buy", first_name: "Cliente", last_name: "Exemple", city: "Esch-sur-Alzette", property_ref: "B-2026-0031", message: "Visite possible samedi ? Budget 1 250 000 €." }),
-  lead(3, { type: "mandate_exclusive", city: "Kayl", email: "agent.demo@exemple.lu", message: null }),
+  lead(2, { type: "buy", first_name: "Client", last_name: "Exemple 29", city: "Esch-sur-Alzette", property_ref: "B-2026-0031", message: "Visite possible samedi ? Budget 1 250 000 €." }),
+  lead(3, { type: "mandate_exclusive", city: "Kayl", email: "exemple21@domaine-test.lu", message: null }),
   lead(4, { type: "offmarket_request", country: "Deutschland", city: "Saarbrücken", message: "Suche Off-Market-Wertsteigerung, Budget 3 500 000 €." }),
 ];
 
@@ -98,8 +99,8 @@ const estimation = (i: number, inputs: Record<string, unknown>, mid: number, o: 
   id: `20000000-0000-4000-8000-00000000000${i}`,
   inputs,
   client_output: { price_low: Math.round(mid * 0.93), price_mid: mid, price_high: Math.round(mid * 1.07), confidence: "MEDIUM" },
-  contact_email: `estimation${i}@exemple.lu`,
-  contact_phone: "+352 621 000 000",
+  contact_email: `exemple${40 + i}@domaine-test.lu`,
+  contact_phone: `+352 000 000 0${40 + i}`,
   engine: "evs_5_methods",
   status: "new",
   created_at: "2026-12-08T09:00:00Z",
@@ -117,15 +118,15 @@ const estimations: EstimationRow[] = [
 const mandat = (i: number, o: Partial<MandatRow>): MandatRow => ({
   id: `30000000-0000-4000-8000-00000000000${i}`,
   created_at: "2026-12-07T14:00:00Z",
-  client_name: "Agent Démo",
-  client_email: `mandat${i}@exemple.lu`,
-  client_phone: "+352 621 000 000",
+  client_name: `Client Exemple ${50 + i}`,
+  client_email: `exemple${50 + i}@domaine-test.lu`,
+  client_phone: `+352 000 000 0${50 + i}`,
   client_country: "Luxembourg",
   client_city: "Dudelange",
   property_type: "maison",
   type_transaction: "vente",
   type_mandat: "exclusif",
-  bien_adresse: "12 rue de l'Exemple, L-0000 Exempleville",
+  bien_adresse: "1, rue de l'Exemple, L-0000 Ville-Test",
   prix_mise_en_vente: 1_249_000,
   budget_min: null,
   budget_max: null,

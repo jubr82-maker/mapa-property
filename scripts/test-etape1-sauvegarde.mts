@@ -28,7 +28,7 @@ const payload = {
   format: "mapa-backup-v1",
   created_at: "2026-12-07T01:00:00.000Z",
   catalog: { tables: [{ name: "leads" }, { name: "vide" }] },
-  data: { leads: [{ email: "faux@test.invalid" }, { email: "autre@test.invalid" }], vide: [] },
+  data: { leads: [{ email: "exemple164@domaine-test.lu" }, { email: "exemple168@domaine-test.lu" }], vide: [] },
 };
 const FILE = "backups/nightly/2026-12-07T01-00-00Z.json.gz.enc";
 const COUNTS = "backups/nightly/2026-12-07T01-00-00Z.counts.json";

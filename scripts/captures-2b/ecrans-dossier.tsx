@@ -58,7 +58,7 @@ const incomplet: DossierVue = {
     compte_raison: null,
   },
   origineFonds: { applicable: true, paie: "prix" },
-  contact: { id: "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f", reference: "C-2026-0142", nom: "Claire Weber", type_contact: "personne_physique", consentement_offres: true },
+  contact: { id: "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f", reference: "C-2026-0142", nom: "Client Exemple 1", type_contact: "personne_physique", consentement_offres: true },
   partie: { role: "acquereur", avec_pret: true, est_societe: false },
   affaire: { reference: "A-2026-0017", type_affaire: "vente" },
   bien: { reference: "B-2026-0031", titre: "Maison 4 chambres, Hagen", prix: 1490000 },
@@ -123,13 +123,13 @@ const societe: DossierVue = {
     niveau_risque: "eleve",
     justification_risque: "Client rencontré seulement à distance, montage à vérifier.",
   },
-  contact: { id: "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f", reference: "C-2026-0150", nom: "Moselle Invest SARL", type_contact: "societe", consentement_offres: null },
+  contact: { id: "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f", reference: "C-2026-0150", nom: "Client Exemple 11", type_contact: "societe", consentement_offres: null },
   partie: { role: "acquereur", avec_pret: false, est_societe: true },
   affaire: { reference: "A-2026-0019", type_affaire: "vente" },
   bien: { reference: "B-2026-0040", titre: "Immeuble de rapport, Esch-sur-Alzette", prix: 2350000 },
   pieces: { extrait_rcs: { id: "f6a7b8c9-d0e1-4f2a-3b4c-5d6e7f8a9b0c", statut: "recue", date_reception: "2026-12-09", a_fichier: true } },
   beneficiaires: [
-    { id: "a7b8c9d0-e1f2-4a3b-4c5d-6e7f8a9b0c1d", personne_reference: "C-2026-0151", personne_nom: "Paul Muller", pourcentage: 60, type_controle: "capital_et_votes", identite_verifiee: true, conforme_rbe: null, rbe_extrait_depose: false, rbe_date: null },
+    { id: "a7b8c9d0-e1f2-4a3b-4c5d-6e7f8a9b0c1d", personne_reference: "C-2026-0151", personne_nom: "Client Exemple 12", pourcentage: 60, type_controle: "capital_et_votes", identite_verifiee: true, conforme_rbe: null, rbe_extrait_depose: false, rbe_date: null },
   ],
   filtrages: [
     { id: "b8c9d0e1-f2a3-4b4c-5d6e-7f8a9b0c1d2e", source: "sanctions_ue", contact_reference: "C-2026-0150", fait_le: "2026-12-09T10:02:00Z", resultat: "aucune_correspondance", version_liste: "2026-12-05", revue: null, revue_le: null },
@@ -148,18 +148,18 @@ const societe: DossierVue = {
     { cle: "questionnaire", envoye_le: "2026-12-09T08:30:00Z", recue_le: null },
     { cle: "notice", envoye_le: null, recue_le: null },
   ],
-  journal: [{ qui: "agent@exemple.lu", objet: "dossier", action: "ouverture", le: "2026-12-10T08:05:00Z" }],
+  journal: [{ qui: "exemple20@domaine-test.lu", objet: "dossier", action: "ouverture", le: "2026-12-10T08:05:00Z" }],
   proposition: { niveau: "eleve", cle: "oui", n: 1 },
   niveauxPermis: ["eleve"],
 };
 
 const sansSanction: LigneDossier["filtrages"] = [];
 const lignes: LigneDossier[] = [
-  { reference: "KYC-2026-0061", contact_reference: "C-2026-0150", contact_nom: "Moselle Invest SARL", affaire_reference: "A-2026-0019", role: "acquereur", avancement: 1, niveau_risque: "eleve", decision: null, prochaine_revue: null, piece_expiration: "2027-01-20", date_acte: null, filtrages: sansSanction , ppe_controle_fait: false, beneficiaires_a_faire: true },
-  { reference: "KYC-2026-0058", contact_reference: "C-2026-0142", contact_nom: "Claire Weber", affaire_reference: "A-2026-0017", role: "acquereur", avancement: 5, niveau_risque: null, decision: null, prochaine_revue: null, piece_expiration: "2031-05-14", date_acte: null, filtrages: sansSanction , ppe_controle_fait: false, beneficiaires_a_faire: false },
-  { reference: "KYC-2026-0057", contact_reference: "C-2026-0139", contact_nom: "Marc Schmit", affaire_reference: "A-2026-0017", role: "vendeur", avancement: 8, niveau_risque: "faible", decision: "accepter", prochaine_revue: "2028-11-30", piece_expiration: "2029-03-02", date_acte: "2026-12-22", filtrages: [{ source: "sanctions_ue", fait_le: "2026-11-12T09:00:00Z", resultat: "aucune_correspondance" }, { source: "sanctions_onu", fait_le: "2026-11-12T09:00:00Z", resultat: "aucune_correspondance" }] , ppe_controle_fait: true, beneficiaires_a_faire: false },
-  { reference: "KYC-2026-0049", contact_reference: "C-2026-0121", contact_nom: "Sophie Klein", affaire_reference: "A-2026-0012", role: "bailleur", avancement: 8, niveau_risque: "moyen", decision: "sous_conditions", prochaine_revue: "2026-12-28", piece_expiration: "2028-07-19", date_acte: null, filtrages: sansSanction , ppe_controle_fait: true, beneficiaires_a_faire: false },
-  { reference: "KYC-2026-0044", contact_reference: "C-2026-0110", contact_nom: "Tom Hoffmann", affaire_reference: "A-2026-0010", role: "locataire", avancement: 7, niveau_risque: "faible", decision: "accepter", prochaine_revue: "2028-06-15", piece_expiration: "2026-12-31", date_acte: null, filtrages: sansSanction , ppe_controle_fait: true, beneficiaires_a_faire: false },
+  { reference: "KYC-2026-0061", contact_reference: "C-2026-0150", contact_nom: "Client Exemple 11", affaire_reference: "A-2026-0019", role: "acquereur", avancement: 1, niveau_risque: "eleve", decision: null, prochaine_revue: null, piece_expiration: "2027-01-20", date_acte: null, filtrages: sansSanction , ppe_controle_fait: false, beneficiaires_a_faire: true },
+  { reference: "KYC-2026-0058", contact_reference: "C-2026-0142", contact_nom: "Client Exemple 1", affaire_reference: "A-2026-0017", role: "acquereur", avancement: 5, niveau_risque: null, decision: null, prochaine_revue: null, piece_expiration: "2031-05-14", date_acte: null, filtrages: sansSanction , ppe_controle_fait: false, beneficiaires_a_faire: false },
+  { reference: "KYC-2026-0057", contact_reference: "C-2026-0139", contact_nom: "Client Exemple 3", affaire_reference: "A-2026-0017", role: "vendeur", avancement: 8, niveau_risque: "faible", decision: "accepter", prochaine_revue: "2028-11-30", piece_expiration: "2029-03-02", date_acte: "2026-12-22", filtrages: [{ source: "sanctions_ue", fait_le: "2026-11-12T09:00:00Z", resultat: "aucune_correspondance" }, { source: "sanctions_onu", fait_le: "2026-11-12T09:00:00Z", resultat: "aucune_correspondance" }] , ppe_controle_fait: true, beneficiaires_a_faire: false },
+  { reference: "KYC-2026-0049", contact_reference: "C-2026-0121", contact_nom: "Client Exemple 13", affaire_reference: "A-2026-0012", role: "bailleur", avancement: 8, niveau_risque: "moyen", decision: "sous_conditions", prochaine_revue: "2026-12-28", piece_expiration: "2028-07-19", date_acte: null, filtrages: sansSanction , ppe_controle_fait: true, beneficiaires_a_faire: false },
+  { reference: "KYC-2026-0044", contact_reference: "C-2026-0110", contact_nom: "Client Exemple 14", affaire_reference: "A-2026-0010", role: "locataire", avancement: 7, niveau_risque: "faible", decision: "accepter", prochaine_revue: "2028-06-15", piece_expiration: "2026-12-31", date_acte: null, filtrages: sansSanction , ppe_controle_fait: true, beneficiaires_a_faire: false },
 ];
 const compteurs = Object.fromEntries(FILTRES_LISTE.map((f) => [f, lignes.filter((l) => correspond(l, f, AUJOURDHUI)).length])) as Record<FiltreListe, number>;
 

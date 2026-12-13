@@ -95,7 +95,7 @@ Prévention : `lib/test-email.ts` ; en **PROD** /api/lead,
 /api/nda-request, /api/contact répondent `{ok:true}` sans INSERT,
 /api/estimate ne persiste pas (résultat quand même renvoyé) ; en
 **DEV** autorisé (preuves Playwright). 6/6 drop, 5/5 keep (dont
-`contact@exemple.fr` ≠ `example`), 4/4 endpoints câblés.
+`exemple100@domaine-test.lu` ≠ `example`), 4/4 endpoints câblés.
 
 ### T8 — Header élargi `3175d33`
 `max-w-[1400px]` → `max-w-[1600px]` sur le grid header. Logo **non

@@ -610,7 +610,7 @@ const S = await import("../lib/searches/search");
 const D = await import("../lib/searches/display");
 const { formatMoney } = await import("../lib/listing/language");
 const searchModel = (l: Lang) => (messages[l].listing_model as unknown as { search: { title: string; body: string; vocab: never } }).search;
-const CLIENT = { name: "Marie Exemple", email: "marie.exemple@example.org", phone: "+352 621 000 000", address: "12 rue Fictive, L-1234 Luxembourg", budget: 873000 };
+const CLIENT = { name: "Marie Exemple", email: "exemple123@domaine-test.lu", phone: "+352 621 000 000", address: "12 rue Fictive, L-1234 Luxembourg", budget: 873000 };
 const baseSearch = {
   reference: "R-2026-001", transaction: "sale" as "sale" | "rent", property_type: "maison", communes: ["Bertrange", "Strassen"],
   budget_min: null as number | null, budget_max: null as number | null, bedrooms_min: 4, surface_min: 180, land_min: 500, delay: "6_months" as const,

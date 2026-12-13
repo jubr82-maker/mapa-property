@@ -49,7 +49,7 @@ import { effectiveBadge } from "@/lib/listing/families";
 import { photoAlt, seoMetaDescription, seoTitle, splitCommonMentions, typeName, type SeoProperty } from "@/lib/listing/listing-seo";
 import { generateEnding, type ListingColumns } from "@/lib/listing/generate";
 import { publicListingTemplates } from "@/lib/listing/public-templates";
-import { propertyPathFor, propertyPaths, seoContext } from "@/lib/listing/property-paths";
+import { canonicalPropertyPaths, seoContext, seoPropertyOf, type PathSource } from "@/lib/listing/property-paths";
 import { sanitizeListingData, type ListingLang } from "@/lib/listing/listing-data";
 import { fetchSearchesForCity, fetchSearchesForPlace } from "@/lib/searches/data";
 import { SearchCard } from "@/components/searches/SearchCard";
@@ -60,18 +60,9 @@ import { TexteEntier } from "@/components/ui/NomPropre";
 
 const langOf = (locale: string): ListingLang => (locale === "en" || locale === "de" ? locale : "fr");
 
+// Adresse : la meme fonction que le sitemap et les cartes (canonicalPropertyPaths).
 function seoProperty(p: Property): SeoProperty {
-  return {
-    slug: p.slug,
-    property_type: (p as { property_type?: string | null }).property_type ?? null,
-    transaction: p.transaction,
-    bedrooms: p.bedrooms ?? null,
-    surface: p.surface ?? null,
-    living_surface: p.living_surface ?? null,
-    city: p.city ?? null,
-    price: p.price ?? null,
-    price_on_demand: (p as { price_on_demand?: boolean }).price_on_demand ?? false,
-  };
+  return seoPropertyOf(p as Property & PathSource) as SeoProperty;
 }
 
 /** Description sans montant (bien Vendu ou Loue) : phrases citant un prix retirees. */
@@ -117,7 +108,7 @@ function listingColumnsOf(p: Property): ListingColumns {
 
 /** Canonique et hreflang : l'adresse lisible de chaque langue. */
 function propertyAlternates(p: Property, locale: string) {
-  const paths = propertyPaths(seoProperty(p));
+  const paths = canonicalPropertyPaths(p as Property & PathSource) as Record<ListingLang, string>;
   return {
     canonical: `/${locale}${paths[langOf(locale)]}`,
     languages: { fr: `/fr${paths.fr}`, en: `/en${paths.en}`, de: `/de${paths.de}`, "x-default": `/fr${paths.fr}` },
@@ -162,7 +153,7 @@ export async function generateStaticParams() {
     return routing.locales.flatMap((locale) =>
       properties
         .filter((p) => typeof p.slug === "string" && p.slug.length > 0)
-        .map((p) => ({ locale, slug: propertyPathFor(seoProperty(p), langOf(locale)).replace(/^\/biens\//, "") })),
+        .map((p) => ({ locale, slug: (canonicalPropertyPaths(p as Property & PathSource) as Record<ListingLang, string>)[langOf(locale)].replace(/^\/biens\//, "") })),
     );
   } catch (e) {
     console.warn("[biens/[slug]] generateStaticParams failed:", e);
@@ -254,7 +245,7 @@ async function PropertyPage({
   // Adresse lisible et stable (oct. 2026) : toute autre adresse du bien
   // (slug, identifiant, ancien titre) redirige de facon permanente (308).
   const lang = langOf(locale);
-  const canonicalPath = propertyPathFor(seoProperty(property), lang);
+  const canonicalPath = (canonicalPropertyPaths(property as Property & PathSource) as Record<ListingLang, string>)[lang];
   if (decodeURIComponent(slug) !== canonicalPath.replace(/^\/biens\//, "")) permanentRedirect(`/${locale}${canonicalPath}`);
   const seoCtx = seoContext(lang);
 

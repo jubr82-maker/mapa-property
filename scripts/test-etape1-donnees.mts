@@ -147,7 +147,7 @@ await test("revelation du contact : cle Turnstile absente en production = refus"
 const { sealLead, openLead, LEAD_LOCKED } = await import("../lib/security/lead-crypto");
 const key = randomBytes(32).toString("base64");
 await test("leads : rien ne change sans la cle ; chiffres avec ; anciennes lignes toujours lisibles", () => {
-  const row = { email: "fictif@test.invalid", phone: "+352 000 000 000", message: "f1: message invente" };
+  const row = { email: "exemple161@domaine-test.lu", phone: "+352 000 000 000", message: "f1: message invente" };
   setEnv("FIELD_ENCRYPTION_KEY", undefined);
   assert.equal(sealLead(row), row);
   setEnv("FIELD_ENCRYPTION_KEY", key);
@@ -164,17 +164,17 @@ await test("leads : formulaire de contact chiffre en base, puis export admin en 
   setEnv("FIELD_ENCRYPTION_KEY", key);
   rl.resetRateLimitMemory();
   const { POST: contact } = await import("../app/api/contact/route");
-  const r = await contact(req("/api/contact", { email: "fictif@test.invalid", name: "Jeanne Fictive", phone: "+352 000 111 222", message: "Texte inventé" }));
+  const r = await contact(req("/api/contact", { email: "exemple161@domaine-test.lu", name: "Clientine Fictive", phone: "+352 000 000 010", message: "Texte inventé" }));
   assert.equal(r.status, 200);
   const saved = db.tables.leads[0];
   assert.ok(String(saved.phone).startsWith("f1:") && String(saved.message).startsWith("f1:"));
-  db.tables.leads.push({ id: "00000000-0000-4000-8000-0000000000b2", created_at: new Date().toISOString(), email: "ancien@test.invalid", phone: "+352 333", message: "Ancien en clair", first_name: "Ancien" });
+  db.tables.leads.push({ id: "00000000-0000-4000-8000-0000000000b2", created_at: new Date().toISOString(), email: "exemple163@domaine-test.lu", phone: "+352 333", message: "Ancien en clair", first_name: "Ancien" });
   as("admin");
   const { exportLead } = await import("../app/admin/leads/actions");
   saved.id = "00000000-0000-4000-8000-0000000000b1";
   const out = (await exportLead(String(saved.id))) as { ok: boolean; data?: { lead: Record<string, unknown> } };
   assert.equal(out.ok, true);
-  assert.equal(out.data?.lead.phone, "+352 000 111 222");
+  assert.equal(out.data?.lead.phone, "+352 000 000 010");
   const old = (await exportLead("00000000-0000-4000-8000-0000000000b2")) as { data?: { lead: Record<string, unknown> } };
   assert.equal(old.data?.lead.message, "Ancien en clair");
   setEnv("FIELD_ENCRYPTION_KEY", undefined);

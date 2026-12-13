@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { codes } from "@/lib/conformite/listes";
 import { REGISTRES, type ChampRegistre, type SlugRegistre } from "@/lib/conformite/ecrans/espace";
 import { ajouterLigneRegistreAction } from "../espace-actions";
+import { DateField } from "@/components/ui/DateField";
 
 const cleRegistre = (slug: SlugRegistre) => slug.replace(/-/g, "_");
 
@@ -88,7 +89,14 @@ export function RegistreForm({ slug }: { slug: SlugRegistre }) {
           <textarea className="k-ta" name={c.nom} rows={3} maxLength={c.max} required={c.requis} />
         </label>
       );
-    const type = c.type === "date" ? "date" : c.type === "nombre" || c.type === "entier" ? "number" : "text";
+    if (c.type === "date")
+      return (
+        <label key={c.nom} className="k-field">
+          {libelle}
+          <DateField name={c.nom} required={c.requis} ariaLabel={typeof libelle === "string" ? libelle : undefined} />
+        </label>
+      );
+    const type = c.type === "nombre" || c.type === "entier" ? "number" : "text";
     return (
       <label key={c.nom} className="k-field">
         {libelle}

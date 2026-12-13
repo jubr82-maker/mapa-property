@@ -211,10 +211,50 @@ export function ligneFonds(f: { origine_fonds?: string | null; origine_fonds_pre
 }
 
 export type ResultatPresse = "rien_trouve" | "a_signaler";
-export function lignePresse(r: ResultatPresse | null): LigneControle {
-  if (r === "rien_trouve") return { code: "presse", etat: "ok", raison: "rien_trouve" };
-  if (r === "a_signaler") return { code: "presse", etat: "bloquant", raison: "a_signaler" };
+/**
+ * Presse (13 dec. 2026) : choix ferme. « Rien de negatif » (rien_trouve) :
+ * vert, avec la date. « Article negatif trouve » (a_signaler, lien de
+ * l'article en note) : a examiner. Valeurs enregistrees inchangees.
+ */
+export function lignePresse(r: ResultatPresse | null, le?: string | null): LigneControle {
+  if (r === "rien_trouve") return { code: "presse", etat: "ok", raison: "rien_trouve", date: le ?? null };
+  if (r === "a_signaler") return { code: "presse", etat: "a_faire", raison: "a_examiner", date: le ?? null };
   return { code: "presse", etat: "a_faire", raison: "a_faire" };
+}
+
+/**
+ * Note du controle de presse : lien de l'article en premiere ligne (depuis
+ * le 13 dec. 2026), puis l'ancienne note libre eventuelle, gardee telle
+ * quelle (rien n'est perdu).
+ */
+export function notePresse(note: string | null | undefined): { lien: string | null; ancienne: string | null } {
+  const s = String(note ?? "").trim();
+  if (!s) return { lien: null, ancienne: null };
+  const [premiere, ...reste] = s.split("\n");
+  const lien = lienArticleValide(premiere);
+  if (!lien) return { lien: null, ancienne: s };
+  const ancienne = reste.join("\n").trim();
+  return { lien, ancienne: ancienne || null };
+}
+
+/** Note a enregistrer : nouveau lien (ou aucun) suivi de l'ancienne note libre. */
+export function composerNotePresse(lien: string | null, noteExistante: string | null | undefined): string | null {
+  const ancienne = notePresse(noteExistante).ancienne;
+  return [lien, ancienne].filter(Boolean).join("\n") || null;
+}
+
+/** Lien d'un article de presse : adresse web http(s) complete, 2 000 caracteres au plus. */
+export function lienArticleValide(v: unknown): string | null {
+  const s = typeof v === "string" ? v.trim() : "";
+  if (!s || s.length > 2000 || /\s/.test(s)) return null;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (!/^[^.]+(\.[^.]+)+$/.test(u.hostname) || u.username || u.password) return null;
+    return u.href;
+  } catch {
+    return null;
+  }
 }
 
 export function ligneRbe(depose: boolean): LigneControle {

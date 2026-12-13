@@ -14,6 +14,7 @@ import { lienModele, TAILLE_MAX_SIGNE, type CleDocumentSigne } from "@/lib/confo
 import { deposerDocumentSigneAction } from "../documents-actions";
 import { dateCourte } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { DateField } from "@/components/ui/DateField";
 
 export function ActionSigner({ document, libelle, signataire, ouvert = false, aujourdhui, discret = false }: { document: CleDocumentSigne; libelle: string; signataire: string; ouvert?: boolean; aujourdhui: string; discret?: boolean }) {
   const t = useTranslations("admin_conformite");
@@ -78,7 +79,7 @@ export function ActionSigner({ document, libelle, signataire, ouvert = false, au
             </label>
             <label className="k-field">
               <span className="k-lbl">{t("actions.panneau.signe_le")}</span>
-              <input className="k-input" type="date" name="signe_le" max={aujourdhui} required />
+              <DateField inputClassName="k-input" name="signe_le" max={aujourdhui} required />
             </label>
             <label className="k-field">
               <span className="k-lbl">{t("actions.panneau.signataire")}</span>

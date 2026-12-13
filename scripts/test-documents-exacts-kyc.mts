@@ -93,7 +93,7 @@ const CH = await charger<typeof import("../lib/conformite/chiffrement")>("lib/co
 const { DossierView } = await charger<typeof import("../app/admin/conformite/dossiers/_components/DossierView")>("app/admin/conformite/dossiers/_components/DossierView.tsx");
 const { supabaseService } = await charger<typeof import("../lib/supabase-service")>("lib/supabase-service.ts");
 const svc = supabaseService();
-const QUI = "admin@exemple.test";
+const QUI = "exemple154@domaine-test.lu";
 const XML_UE = lire("scripts/exemples/exemple-liste-ue.xml");
 const XML_ONU = lire("scripts/exemples/exemple-liste-onu.xml");
 const messages = (l: string) => JSON.parse(lire(`messages/${l}.json`)) as Record<string, Record<string, unknown>>;
@@ -170,7 +170,7 @@ await test("regle de blocage : la partie E « Sans objet » ne bloque ni un vend
 const DOSSIER_V = randomUUID();
 const DOSSIER_A = randomUUID();
 const contactScelle = (id: string, reference: string, nom: string, prenom: string) => CH.sceller("crm_contacts", { id, reference, type_contact: "personne_physique", nom, prenom, langue: "fr" });
-db.tables.crm_contacts.push(contactScelle("cv", "C-2026-0401", "Vendeuse", "Anna"), contactScelle("ca", "C-2026-0402", "Acheteur", "Paul"));
+db.tables.crm_contacts.push(contactScelle("cv", "C-2026-0401", "Exemple 21", "Client"), contactScelle("ca", "C-2026-0402", "Exemple 22", "Client"));
 db.tables.crm_affaires.push({ id: "aff1", reference: "A-2026-0040", type_affaire: "vente", prix: 900000, statut: "en_cours", date_compromis_prevue: null, notaire: null });
 db.tables.crm_parties.push(
   { id: "pv", role: "vendeur", avec_pret: null, affaire_id: "aff1", contact_id: "cv", societe_representee_id: null },
@@ -305,7 +305,7 @@ await test("filtrage du dossier : meme fonction que « Lancer les controles » (
 
 await test("filtrage du dossier : homonyme a la date de naissance differente classe automatiquement (motif enregistre), resultat identique a la fiche contact", async () => {
   const c = await C.enregistrerContact(svc, QUI, {
-    type_contact: "personne_physique", nom: "Fiktivov", prenom: "Ivan", telephone: "+352621000222", email: null, langue: "fr", roles: ["acheteur"],
+    type_contact: "personne_physique", nom: "Fiktivov", prenom: "Ivan", telephone: "+352621000026", email: null, langue: "fr", roles: ["acheteur"],
     fiche: { prenoms: ["Ivan"], nom_naissance: "Fiktivov", date_naissance: "1980-05-12", nationalites: ["LU"] },
   });
   assert.ok(c.ok, c.ok ? "" : c.erreur);
@@ -334,8 +334,8 @@ await test("filtrage du dossier : homonyme a la date de naissance differente cla
 });
 
 await test("filtrage du dossier : date de naissance inconnue -> a examiner (comme la fiche) ; societe comparee aux entites seulement", async () => {
-  const p = await C.enregistrerContact(svc, QUI, { type_contact: "personne_physique", nom: "Modèle", prenom: "José", telephone: "+352621000333", email: null, langue: "fr", roles: ["acheteur"] });
-  const s = await C.enregistrerContact(svc, QUI, { type_contact: "societe", nom: "Exempla Trading", prenom: null, telephone: "+352621000444", email: null, langue: "fr", roles: ["acheteur"] });
+  const p = await C.enregistrerContact(svc, QUI, { type_contact: "personne_physique", nom: "Modèle", prenom: "José", telephone: "+352621000027", email: null, langue: "fr", roles: ["acheteur"] });
+  const s = await C.enregistrerContact(svc, QUI, { type_contact: "societe", nom: "Exempla Trading", prenom: null, telephone: "+352621000028", email: null, langue: "fr", roles: ["acheteur"] });
   assert.ok(p.ok && s.ok);
   for (const [ref, pid] of [[p.ok ? p.valeur.reference : "", "pj"], [s.ok ? s.valeur.reference : "", "ps"]] as const) {
     const id = String((db.tables.crm_contacts as Ligne[]).find((x) => x.reference === ref)!.id);

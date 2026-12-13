@@ -33,3 +33,44 @@ export function propertyPathFor(p: SeoProperty, lang: ListingLang): string {
 export function propertyPaths(p: SeoProperty): Record<ListingLang, string> {
   return { fr: propertyPathFor(p, "fr"), en: propertyPathFor(p, "en"), de: propertyPathFor(p, "de") };
 }
+
+/** Champs d'un bien qui forment son adresse (ligne de la base, brute). */
+export type PathSource = {
+  slug: string | null;
+  property_type?: string | null;
+  transaction?: string | null;
+  bedrooms?: number | null;
+  surface?: number | null;
+  living_surface?: number | null;
+  city?: string | null;
+  price?: number | null;
+  price_on_demand?: boolean | null;
+};
+
+/** Ligne de la base vers les champs de l'adresse (null sans slug). */
+export function seoPropertyOf(row: PathSource): SeoProperty | null {
+  if (!row.slug) return null;
+  return {
+    slug: row.slug,
+    property_type: row.property_type ?? null,
+    transaction: row.transaction ?? null,
+    bedrooms: row.bedrooms ?? null,
+    surface: row.surface ?? null,
+    living_surface: row.living_surface ?? null,
+    city: row.city ?? null,
+    price: row.price ?? null,
+    price_on_demand: row.price_on_demand ?? false,
+  };
+}
+
+/**
+ * Adresse canonique d'un bien, par langue (dec. 2026) : SEULE fonction
+ * utilisee par le sitemap, la balise canonical, les liens hreflang, les
+ * biens similaires et les cartes. Toujours appelee APRES les caches
+ * (lib/data.ts), jamais dedans : une adresse ne survit pas a un changement
+ * des mots des types de biens.
+ */
+export function canonicalPropertyPaths(row: PathSource): Record<ListingLang, string> | undefined {
+  const p = seoPropertyOf(row);
+  return p ? propertyPaths(p) : undefined;
+}

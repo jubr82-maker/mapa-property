@@ -17,7 +17,7 @@ const registre: LigneRegistre[] = [
 const fiche: FicheAlerte = {
   reference: "AL-2026-003",
   signale_le: "2026-12-09T14:20:00Z",
-  signale_par: "agent@exemple.lu",
+  signale_par: "exemple20@domaine-test.lu",
   faits: "L'acompte doit être versé par une société étrangère sans lien expliqué avec l'acquéreur. Le client refuse de transmettre le questionnaire.",
   operation_montant: "Achat d'un appartement · 640 000 €",
   operation_suspendue: true,

@@ -25,7 +25,7 @@ const documents = mailDocuments({
 });
 writeFileSync(join(dossier, "email-envoi-documents-fr.html"), documents.html);
 
-const estimation = await withLayout(mailClientEstimation({ contactEmail: "client.fictif@test.invalid", commune: "Bertrange", range: { low: 612000, mid: 645000, high: 678000 }, locale: "en" }));
+const estimation = await withLayout(mailClientEstimation({ contactEmail: "exemple116@domaine-test.lu", commune: "Bertrange", range: { low: 612000, mid: 645000, high: 678000 }, locale: "en" }));
 writeFileSync(join(dossier, "email-estimation-en.html"), estimation.html ?? "");
 
 console.log("rendus ecrits : docs/documents-20261211/email-envoi-documents-fr.html, docs/documents-20261211/email-estimation-en.html");

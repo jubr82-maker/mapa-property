@@ -12,7 +12,21 @@
     "loading": "Chargement...",
     "back": "Retour",
     "phone_too_short": "Numéro trop court",
-    "phone_placeholder": "621 000 000"
+    "phone_placeholder": "621 000 000",
+    "phone_code_aria": "{label} : indicatif, {pays} {indicatif}",
+    "phone_country_search": "Rechercher un pays ou un indicatif",
+    "phone_country_none": "Aucun pays trouvé",
+    "date_jour": "Jour",
+    "date_mois": "Mois",
+    "date_annee": "Année",
+    "date_jj": "JJ",
+    "date_mm": "MM",
+    "date_aaaa": "AAAA",
+    "date_calendrier": "Ouvrir le calendrier",
+    "date_impossible": "Cette date n'existe pas.",
+    "date_incomplete": "Date incomplète : jour, mois et année sur 4 chiffres.",
+    "date_avant_min": "Date au plus tôt le {date}.",
+    "date_apres_max": "Date au plus tard le {date}."
   },
   "nav": {
     "home": "Accueil",
@@ -8228,6 +8242,10 @@
     "prix": "{prix} €",
     "chambres": "{n, plural, one {# chambre} other {# chambres}}",
     "au_dessus_budget": "au-dessus du budget de {n} %",
+    "pays_masquer": "Ne pas montrer les biens d'un autre pays",
+    "biens_non_situes": "{n, plural, one {# bien non situé} other {# biens non situés}}",
+    "distance_km": "à {km} km",
+    "biens_rayon": "Biens à {km} km au plus d'une commune ou localité cherchée.",
     "proposer": "Proposer",
     "mail_bien_sujet": "MAPA Property : un bien pour vous ({ref})",
     "mail_bien_corps": "Ce bien pourrait vous plaire : {titre} (référence {ref}).\n\nJe reste à votre disposition pour une visite.",
@@ -8615,8 +8633,8 @@
       },
       "presse": {
         "a_faire": "Cherche le nom dans la presse, puis dis ce que tu as trouvé.",
-        "rien_trouve": "Rien trouvé dans la presse.",
-        "a_signaler": "Élément à signaler trouvé dans la presse."
+        "rien_trouve": "Rien de négatif dans la presse (vérifié le {date}).",
+        "a_examiner": "Article négatif trouvé le {date} : à examiner."
       },
       "rbe": {
         "a_deposer": "Télécharge l'extrait sur le site du LBR et dépose-le ici.",
@@ -8675,9 +8693,13 @@
     "envoyer_questionnaire": "Envoyer le questionnaire (pack)",
     "saisir_reponse_ppe": "Saisir la réponse",
     "chercher_presse": "Chercher dans Google Actualités",
-    "rien_trouve": "Rien trouvé",
-    "note_a_signaler": "Ce que tu as trouvé (obligatoire pour « À signaler »)",
-    "a_signaler": "À signaler",
+    "presse_consigne": "Ouvre la recherche, regarde la première page. Rien sur des fraudes, du blanchiment, une condamnation ou des sanctions : clique Rien de négatif.",
+    "presse_rien_negatif": "Rien de négatif",
+    "presse_article_negatif": "Article négatif trouvé",
+    "presse_lien_article": "Lien de l'article",
+    "presse_enregistrer_article": "Enregistrer l'article",
+    "presse_ouvrir_article": "Ouvrir l'article enregistré",
+    "presse_ancienne_note": "Ancienne note :",
     "ouvrir_lbr": "Ouvrir le site du LBR (extrait RBE)",
     "rbe_fichier": "Extrait RBE (PDF, JPEG ou PNG, 4 Mo au plus)",
     "deposer_rbe": "Déposer l'extrait",
@@ -8852,7 +8874,9 @@
       "illisible": "Fiche illisible (clé de chiffrement).",
       "ecriture": "Enregistrement impossible. Réessaie.",
       "fusionne": "Contact fusionné dans un autre.",
-      "sql50": "Le script SQL 50 n'est pas encore lancé."
+      "sql50": "Le script SQL 50 n'est pas encore lancé.",
+      "lien": "Colle l'adresse complète de l'article, qui commence par https://",
+      "telephone_pays": "Pays de l'indicatif non reconnu."
     }
   },
   "admin_kit": {

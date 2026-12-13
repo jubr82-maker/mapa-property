@@ -9,7 +9,7 @@ import { refTokenFromParam } from "./listing/listing-seo";
 import { cityForProperty } from "./internal-links";
 import { pickSimilar, type SimilarCandidate } from "./similar-properties";
 import { pickOtherProperties, type OtherCandidate } from "./other-properties";
-import { coverAlts, propertyPaths } from "./listing/property-paths";
+import { coverAlts, canonicalPropertyPaths, type PathSource } from "./listing/property-paths";
 import { blogSlugLower } from "./blog/slug";
 import { ECB_SOURCE } from "./rates";
 import { formatPrice } from "./format/numbers";
@@ -45,17 +45,9 @@ export async function fetchFeaturedProperties(limit = 6): Promise<Property[]> {
 // alts : texte alternatif de la photo principale par langue (type et localite).
 export type PropertyWithCover = Property & { cover_url: string | null; paths?: Record<string, string>; alts?: Record<string, string>; city_page?: string | null; city_commune?: string | null };
 
-function pathsOf(row: { slug: string | null; property_type?: string | null; transaction?: string | null; bedrooms?: number | null; surface?: number | null; city?: string | null; price?: number | null }) {
-  if (!row.slug) return undefined;
-  return propertyPaths({
-    slug: row.slug,
-    property_type: row.property_type ?? null,
-    transaction: row.transaction ?? null,
-    bedrooms: row.bedrooms ?? null,
-    surface: row.surface ?? null,
-    city: row.city ?? null,
-    price: row.price ?? null,
-  });
+// Adresse canonique, toujours calculee hors des caches (dec. 2026).
+function pathsOf(row: PathSource) {
+  return canonicalPropertyPaths(row);
 }
 
 export async function fetchFeaturedPropertiesWithCover(
@@ -304,10 +296,40 @@ async function withMandateColumn<R extends { error: { code?: string } | null }>(
  * limite a 1 : la photo principale publique est la premiere photo de
  * l'admin, images Apimo ecartees, cf. lib/property-images.ts).
  */
+export type RawPropertyRow = Pick<
+    Property,
+    | "id"
+    | "slug"
+    | "transaction"
+    | "property_type"
+    | "country"
+    | "city"
+    | "title_fr"
+    | "title_en"
+    | "title_de"
+    | "price"
+    | "surface"
+    | "living_surface"
+    | "bedrooms"
+    | "bathrooms"
+    | "energy"
+    | "badge"
+    | "badge_size"
+    | "badge_position"
+    | "mandate_type"
+    | "status_banner"
+    | "banner_position"
+    | "banner_color"
+  > & { has_pool?: boolean | null; parking?: number | null; terrace_surface?: number | null; garden_surface?: number | null; amenities?: string | null; city_page: string | null; city_commune: string | null; property_images: { url: string; sort: number | null }[] | null };
+
+// Dec. 2026 : les caches ne gardent que ces lignes brutes. Badge, photo,
+// adresse et texte alternatif sont calcules APRES le cache, a chaque appel
+// (decorateProperties) : un cache qui survit a une mise en ligne ne sert
+// plus d'anciennes adresses (redirigees) au sitemap ni aux cartes.
 // Une erreur leve une exception DANS la fonction mise en cache : rien n'est
 // garde, la lecture suivante reessaie (oct. 2026, meme cause que la FAQ :
 // une liste vide mise en cache etait reutilisee par les builds suivants).
-async function queryPropertiesWithCover(): Promise<PropertyWithCover[]> {
+async function queryPropertiesRaw(): Promise<RawPropertyRow[]> {
     const sb = supabaseServer();
     const { data, error } = await withMandateColumn((extra) =>
       sb
@@ -320,41 +342,31 @@ async function queryPropertiesWithCover(): Promise<PropertyWithCover[]> {
     // commentaire PROPERTY_CARD_COLUMNS). Cast final assumé : les
     // consommateurs de PropertyWithCover issus de cette fonction ne
     // doivent lire que les champs de PROPERTY_CARD_COLUMNS + cover_url.
-    type Row = Pick<
-      Property,
-      | "id"
-      | "slug"
-      | "transaction"
-      | "property_type"
-      | "country"
-      | "city"
-      | "title_fr"
-      | "title_en"
-      | "title_de"
-      | "price"
-      | "surface"
-      | "living_surface"
-      | "bedrooms"
-      | "bathrooms"
-      | "energy"
-      | "badge"
-      | "badge_size"
-      | "badge_position"
-      | "mandate_type"
-      | "status_banner"
-      | "banner_position"
-      | "banner_color"
-    > & { has_pool?: boolean | null; parking?: number | null; terrace_surface?: number | null; garden_surface?: number | null; amenities?: string | null; city_page: string | null; city_commune: string | null; property_images: { url: string; sort: number | null }[] | null };
-    return ((data as unknown as Row[] | null) ?? []).map(
-      (row) =>
-        ({
-          ...row,
-          badge: effectiveBadge(row.badge, row.mandate_type),
-          cover_url: publicCoverUrl(row.property_images),
-          paths: pathsOf(row),
-          alts: coverAlts(row),
-        }) as unknown as PropertyWithCover,
-    );
+    return (data as unknown as RawPropertyRow[] | null) ?? [];
+}
+
+/** Ligne brute + champs calcules hors cache (badge, photo, adresse, texte alternatif). */
+export function decorateProperties(rows: RawPropertyRow[]): PropertyWithCover[] {
+  return rows.map(
+    (row) =>
+      ({
+        ...row,
+        badge: effectiveBadge(row.badge, row.mandate_type),
+        cover_url: publicCoverUrl(row.property_images),
+        paths: pathsOf(row),
+        alts: coverAlts(row),
+      }) as unknown as PropertyWithCover,
+  );
+}
+
+/** Lignes brutes des biens choisis, dans l'ordre du choix. */
+function rawOf(raw: RawPropertyRow[], picked: { id: string }[]): RawPropertyRow[] {
+  const byId = new Map(raw.map((r) => [r.id, r]));
+  return picked.map((p) => byId.get(p.id)).filter((r): r is RawPropertyRow => Boolean(r));
+}
+
+async function queryPropertiesWithCover(): Promise<PropertyWithCover[]> {
+  return decorateProperties(await queryPropertiesRaw());
 }
 
 // Trois caches de la meme liste (oct. 2026, quotas Vercel), pour que la
@@ -364,13 +376,13 @@ async function queryPropertiesWithCover(): Promise<PropertyWithCover[]> {
 //     rafraichie seulement si un champ affiche sur les cartes change ;
 //   - biens d'une page de ville (etiquette city-properties:<ville>) :
 //     seulement la ville du bien, et l'ancienne si elle change.
-const fetchPropertiesWithCoverCached = unstable_cache(queryPropertiesWithCover, ["properties-with-cover-v3"], {
+const fetchPropertiesRawCached = unstable_cache(queryPropertiesRaw, ["properties-with-cover-v4"], {
   revalidate: false,
   tags: [PROPERTIES_LIST_TAG],
 });
 
 export const PROPERTIES_SIMILAR_TAG = "properties-similar";
-const fetchSimilarPoolCached = unstable_cache(queryPropertiesWithCover, ["properties-similar-v2"], {
+const fetchSimilarPoolRawCached = unstable_cache(queryPropertiesRaw, ["properties-similar-v3"], {
   revalidate: false,
   tags: [PROPERTIES_SIMILAR_TAG],
 });
@@ -378,7 +390,7 @@ const fetchSimilarPoolCached = unstable_cache(queryPropertiesWithCover, ["proper
 /** Biens publies pour le bloc "biens similaires" d'une fiche ; erreur : liste vide. */
 export async function fetchSimilarPool(): Promise<PropertyWithCover[]> {
   try {
-    return await fetchSimilarPoolCached();
+    return decorateProperties(await fetchSimilarPoolRawCached());
   } catch (e) {
     console.error("[data] fetchSimilarPool", safeError(e));
     return [];
@@ -397,11 +409,15 @@ export function similarTag(propertyId: string): string {
  */
 export async function fetchSimilarFor(target: SimilarCandidate): Promise<PropertyWithCover[]> {
   try {
-    return await unstable_cache(
-      async () => pickSimilar(target, await queryPropertiesWithCover()),
-      ["similar-of-v2", target.id, String(target.price ?? ""), target.transaction ?? "", target.country ?? "", target.property_type ?? target.badge ?? "", target.city ?? ""],
+    const raw = await unstable_cache(
+      async () => {
+        const rows = await queryPropertiesRaw();
+        return rawOf(rows, pickSimilar(target, decorateProperties(rows)));
+      },
+      ["similar-of-v3", target.id, String(target.price ?? ""), target.transaction ?? "", target.country ?? "", target.property_type ?? target.badge ?? "", target.city ?? ""],
       { revalidate: false, tags: [PROPERTIES_SIMILAR_TAG, similarTag(target.id)] },
     )();
+    return decorateProperties(raw);
   } catch (e) {
     console.error("[data] fetchSimilarFor", safeError(e));
     return [];
@@ -416,17 +432,19 @@ export async function fetchSimilarFor(target: SimilarCandidate): Promise<Propert
  */
 export async function fetchOthersFor(target: SimilarCandidate & OtherCandidate): Promise<PropertyWithCover[]> {
   try {
-    return await unstable_cache(
+    const raw = await unstable_cache(
       async () => {
-        const all = await queryPropertiesWithCover();
-        return pickOtherProperties(target, all, { exclude: pickSimilar(target, all).map((p) => p.id) });
+        const rows = await queryPropertiesRaw();
+        const all = decorateProperties(rows);
+        return rawOf(rows, pickOtherProperties(target, all, { exclude: pickSimilar(target, all).map((p) => p.id) }));
       },
       // Cle : page de ville resolue (et non les champs bruts), identique
       // que la fiche passe les faits nettoyes ou la revalidation les champs
       // lus en base.
-      ["others-of-v2", target.id, String(target.price ?? ""), target.transaction ?? "", target.country ?? "", target.property_type ?? target.badge ?? "", target.city ?? "", cityForProperty(target)?.slug ?? "", target.city_commune ?? ""],
+      ["others-of-v3", target.id, String(target.price ?? ""), target.transaction ?? "", target.country ?? "", target.property_type ?? target.badge ?? "", target.city ?? "", cityForProperty(target)?.slug ?? "", target.city_commune ?? ""],
       { revalidate: false, tags: [PROPERTIES_SIMILAR_TAG, similarTag(target.id)] },
     )();
+    return decorateProperties(raw);
   } catch (e) {
     console.error("[data] fetchOthersFor", safeError(e));
     return [];
@@ -448,12 +466,16 @@ export function cityPropertiesTag(citySlug: string): string {
  * repli : une erreur de lecture leve une exception, la page garde alors son
  * etat precedent (jamais de noindex faute de biens lus).
  */
-export function fetchCityPropertiesStrict(citySlug: string): Promise<PropertyWithCover[]> {
-  return unstable_cache(
-    async () => (await queryPropertiesWithCover()).filter((p) => cityForProperty(p)?.slug === citySlug),
-    ["city-properties-v2", citySlug],
+export async function fetchCityPropertiesStrict(citySlug: string): Promise<PropertyWithCover[]> {
+  const raw = await unstable_cache(
+    async () => {
+      const rows = await queryPropertiesRaw();
+      return rawOf(rows, decorateProperties(rows).filter((p) => cityForProperty(p)?.slug === citySlug));
+    },
+    ["city-properties-v3", citySlug],
     { revalidate: false, tags: [cityPropertiesTag(citySlug)] },
   )();
+  return decorateProperties(raw);
 }
 
 /**
@@ -462,13 +484,13 @@ export function fetchCityPropertiesStrict(citySlug: string): Promise<PropertyWit
  * page et le sitemap gardent leur etat precedent (regeneration abandonnee)
  * au lieu de passer une ville en noindex faute de biens lus.
  */
-export function fetchAllPropertiesWithCoverStrict(): Promise<PropertyWithCover[]> {
-  return fetchPropertiesWithCoverCached();
+export async function fetchAllPropertiesWithCoverStrict(): Promise<PropertyWithCover[]> {
+  return decorateProperties(await fetchPropertiesRawCached());
 }
 
 export async function fetchAllPropertiesWithCover(): Promise<PropertyWithCover[]> {
   try {
-    return await fetchPropertiesWithCoverCached();
+    return decorateProperties(await fetchPropertiesRawCached());
   } catch (e) {
     console.error("[data] fetchAllPropertiesWithCover", safeError(e));
     return [];

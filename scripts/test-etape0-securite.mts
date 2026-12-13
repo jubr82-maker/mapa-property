@@ -74,7 +74,7 @@ await test("chiffrement : utilise par les leads (etape 1) et la conformite (chan
   assert.deepEqual(users, ["lib/conformite/chiffrement.ts", "lib/conformite/fichiers.ts", "lib/security/lead-crypto.ts"]);
 });
 await test("erreurs : seulement le code et le type, jamais le message", () => {
-  const e = Object.assign(new Error('Key (email)=(fictif@test.invalid) already exists'), { code: "23505" });
+  const e = Object.assign(new Error('Key (email)=(exemple161@domaine-test.lu) already exists'), { code: "23505" });
   const s = JSON.stringify(safeError(e));
   assert.ok(!s.includes("fictif") && s.includes("23505"));
   assert.equal(safeError({ message: "Jean Fictif", details: "x" }).code, "unknown_error");

@@ -17,6 +17,7 @@ import {
   DECISIONS, ETATS_PARTIE, NIVEAUX_RISQUE, REPONSES_PPE, RESULTATS_FILTRAGE, STATUTS_PIECE, TYPES_CONTROLE, TYPES_PIECE_IDENTITE, VALIDATEURS,
 } from "@/lib/conformite/listes";
 import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
+import { DateField } from "@/components/ui/DateField";
 
 type Retour = { ok: true; info?: Record<string, number> } | { ok: false; erreur: string };
 type Message = { ok: boolean; texte: string } | null;
@@ -213,7 +214,7 @@ export function PieceVueOriginalForm({ dossierId, date }: { dossierId: string; d
     >
       <label className="k-field">
         <span className="k-lbl">{t("b.date_label")}</span>
-        <input type="date" className="k-input" value={valeur} onChange={(e) => setValeur(e.target.value)} />
+        <DateField inputClassName="k-input" value={valeur} onChange={(v) => setValeur(v)} />
       </label>
       <button type="submit" className="k-btn k-btn-sm k-btn-ghost self-end" disabled={enCours}>
         {t("enregistrer")}
@@ -257,7 +258,7 @@ export function PieceIdentiteForm({ dossierId, type, numero, expiration }: { dos
         </label>
         <label className="k-field">
           <span className="k-lbl">{t("b.expiration_label")}</span>
-          <input type="date" className="k-input" value={v.expiration} onChange={(e) => setV({ ...v, expiration: e.target.value })} />
+          <DateField inputClassName="k-input" value={v.expiration} onChange={(iso) => setV({ ...v, expiration: iso })} />
         </label>
       </div>
       <div className="k-wrap">
@@ -368,7 +369,7 @@ export function BeneficiaireForm({ dossierId }: { dossierId: string }) {
           </label>
           <label className="k-field">
             <span className="k-lbl"><TexteEntier texte={t("c.rbe_date_label")} /></span>
-            <input className="k-input" type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} />
+            <DateField inputClassName="k-input" value={v.date} onChange={(iso) => setV({ ...v, date: iso })} />
           </label>
         </div>
         <div className="k-wrap-lg">
@@ -462,7 +463,7 @@ export function FiltrageManuelForm({ dossierId, source, aujourdhui }: { dossierI
         </label>
         <label className="k-field">
           <span className="k-lbl">{t("d.date_label")}</span>
-          <input type="date" className="k-input" value={v.date} required onChange={(e) => setV({ ...v, date: e.target.value })} />
+          <DateField inputClassName="k-input" value={v.date} required onChange={(iso) => setV({ ...v, date: iso })} />
         </label>
         <button type="submit" className="k-btn k-btn-sm self-end" disabled={enCours}>
           {t("enregistrer")}
@@ -594,7 +595,7 @@ export function VigilanceForm({ dossierId, vr }: { dossierId: string; vr: Vr }) 
           {k === "accord" && v.accord ? (
             <label className="k-field">
               <span className="k-lbl">{t("g.accord_le")}</span>
-              <input type="date" className="k-input" required value={v.accord_le} onChange={(e) => setV({ ...v, accord_le: e.target.value })} />
+              <DateField inputClassName="k-input" required value={v.accord_le} onChange={(iso) => setV({ ...v, accord_le: iso })} />
             </label>
           ) : (
             <span />
