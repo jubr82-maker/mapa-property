@@ -63,7 +63,7 @@ test("empreintes : telephone normalise (formats differents = meme empreinte), e-
   assert.equal(normaliserTelephone("621 000 011"), "+352621000011");
   assert.equal(empreinteTelephone("+352 621 000 011", { key }), empreinteTelephone("00352621000011", { key }));
   assert.equal(empreinteTelephone("621000011", { key }), empreinteTelephone("+352 621 00 00 11", { key }));
-  assert.equal(empreinteEmail(" exemple127@domaine-test.lu ", { key }), empreinteEmail("exemple127@domaine-test.lu", { key }));
+  assert.equal(empreinteEmail(" Exemple127@Domaine-Test.LU ", { key }), empreinteEmail("exemple127@domaine-test.lu", { key }));
   assert.notEqual(empreinteEmail("exemple128@domaine-test.lu", { key }), empreinteEmail("exemple129@domaine-test.lu", { key }));
   const e = empreinteEmail("exemple127@domaine-test.lu", { key })!;
   assert.ok(e.startsWith("h1:") && !e.includes("marie"));

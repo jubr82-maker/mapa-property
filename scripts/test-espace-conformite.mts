@@ -96,7 +96,7 @@ M._load = function (requete: string, ...reste: unknown[]) {
   if (requete === "server-only") return {};
   if (requete === "@/lib/admin/require-admin") {
     return {
-      requireAdmin: async () => (etat.admin ? { ok: true, user: { email: "exemple157@domaine-test.lu" } } : { ok: false }),
+      requireAdmin: async () => (etat.admin ? { ok: true, user: { email: "Exemple157@Domaine-Test.lu" } } : { ok: false }),
       requireAdminRoute: async () => ({ ok: false, response: new Response(null, { status: 403 }) }),
       requireAdminPage: async () => { throw new Error("page"); },
     };

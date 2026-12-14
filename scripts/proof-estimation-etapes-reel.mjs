@@ -108,7 +108,7 @@ for (const [name, opts] of Object.entries(VIEWPORTS)) {
     // clic sur le bouton d'envoi). Retour vers l'etape 2.
     await page.locator("section input[autocomplete=given-name]").first().fill("Test");
     await page.locator("section input[autocomplete=family-name]").first().fill("Fictif");
-    await page.locator("section input[type=email]").first().fill("exemple107@domaine-test.lu");
+    await page.locator("section input[type=email]").first().fill("e2e.exemple107@domaine-test.lu");
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.getByRole("button", { name: /retour/i }).first().click();
     await wait();

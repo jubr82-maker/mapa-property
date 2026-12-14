@@ -90,7 +90,7 @@ await test("enregistrement : une ligne par adresse e-mail, ordre d'origine enreg
         return q;
       },
     }) as never;
-  const got = await prefs.loadNavOrder(fake(null), " exemple170@domaine-test.lu ");
+  const got = await prefs.loadNavOrder(fake(null), " Exemple170@Domaine-Test.LU ");
   assert.deepEqual(got, { groups: [{ key: "group_compte", items: ["settings"] }] });
   assert.deepEqual(calls[0], ["eq", "admin_nav_prefs", "admin_email", "exemple170@domaine-test.lu"]);
   assert.equal(await prefs.saveNavOrder(fake(null), "exemple170@domaine-test.lu", order.defaultNavOrder(), new Date("2026-12-09T10:00:00Z")), true);

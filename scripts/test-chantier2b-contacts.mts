@@ -369,8 +369,8 @@ await test("fusion : refusee si les deux fiches sont dans la meme affaire au mem
 await test("reprise : apercu en comptes, nouveaux contacts chiffres, rattachements, rejouee = zero creation", async () => {
   const existant = await creer("Exemple 5", "Client", "+352 621 000 023", null);
   db.tables.leads = [
-    { id: "l-1", created_at: "2026-11-01T10:00:00.000Z", first_name: "Client", last_name: "Exemple 13", email: "exemple145@domaine-test.lu", phone: "+352 661 000 001", type: "buy", message: "Je cherche une maison", status: "new" },
-    { id: "l-2", created_at: "2026-11-05T10:00:00.000Z", first_name: "Client", last_name: "Exemple 13", email: "exemple145@domaine-test.lu", phone: null, type: "contact", message: "Relance", status: "new" },
+    { id: "l-1", created_at: "2026-11-01T10:00:00.000Z", first_name: "Clientine", last_name: "Exemple 13", email: "exemple145@domaine-test.lu", phone: "+352 661 000 001", type: "buy", message: "Je cherche une maison", status: "new" },
+    { id: "l-2", created_at: "2026-11-05T10:00:00.000Z", first_name: "Clientine", last_name: "Exemple 13", email: "EXEMPLE145@DOMAINE-TEST.LU", phone: null, type: "contact", message: "Relance", status: "new" },
     { id: "l-3", created_at: "2026-11-06T10:00:00.000Z", first_name: "Client", last_name: "Exemple 5", email: null, phone: "00352 621 000 023", type: "sell", message: null, status: "new" },
     { id: "l-4", created_at: "2026-11-07T10:00:00.000Z", first_name: "Client", last_name: "Exemple 99", email: "exemple146@domaine-test.lu", phone: null, type: "buy", message: null, status: "deleted" },
   ];
@@ -402,7 +402,7 @@ await test("reprise : apercu en comptes, nouveaux contacts chiffres, rattachemen
   assert.ok(hist.some((h) => h.contact_id === parRef(existant).id && h.type_echange === "reprise"), "demande rattachee au contact existant");
   const lj = journal().filter((j) => j.action === "reprise").at(-1)!;
   assert.equal(lj.detail, "crees:3 rattaches:2 deja:0 echecs:0");
-  assert.ok(!/Exemple 13|test\.invalid/.test(JSON.stringify(journal())));
+  assert.ok(!/Clientine|Exemple 13|exemple14[5-8]@/i.test(JSON.stringify(journal())));
 
   const nbHist = hist.length;
   const r2 = await C.executerReprise(svc, QUI);

@@ -47,6 +47,10 @@ const TEL_PUBLICS = new Set(["+352691620127", "+352691113018"]);
 const emailAutorise = (e: string): boolean => {
   const [local, domaine] = e.toLowerCase().split("@");
   if (/^exemple\d+$/.test(local) && domaine === "domaine-test.lu") return true;
+  // Adresses de preuve E2E : prefixe e2e. ou scan. (ecartees par
+  // lib/test-email.ts), ou domaine reserve aux essais (RFC 2606 : example.*,
+  // *.test, *.invalid), toujours avec la partie locale fictive.
+  if (/^((e2e|scan)\.)?exemple\d+$/.test(local) && (domaine === "domaine-test.lu" || /^example\.[a-z]+$/.test(domaine) || /\.(test|invalid)$/.test(domaine))) return true;
   if (domaine === "mapagroup.org" || domaine === "mapaproperty.lu" || domaine.endsWith(".mapaproperty.lu")) return true;
   if (domaine.startsWith("mapagroup.org.")) return true; // adresse piege (tests de securite)
   if (domaine.endsWith(".etat.lu") || domaine.endsWith(".public.lu")) return true;

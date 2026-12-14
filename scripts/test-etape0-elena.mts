@@ -39,7 +39,7 @@ const { claudeCostUsd } = await import("../lib/claude/pricing");
 // ------------------------------------------------------------ masquage
 await test("masquage FR : e-mail, telephone, adresse, IBAN, nom", () => {
   const m = maskPii("Bonjour, je m'appelle Jeanne Fictive, mail exemple158@domaine-test.lu, tel +352 621 000 000, j'habite 12 rue des Exemples, L-1234 Luxembourg, IBAN LU28 0019 4006 4475 0000");
-  for (const leak of ["Jeanne", "Fictive", "jeanne.fictive", "621 000 000", "rue des Exemples", "LU28"]) assert.ok(!m.includes(leak), `fuite : ${leak} dans ${m}`);
+  for (const leak of ["Jeanne", "Fictive", "exemple158", "621 000 000", "rue des Exemples", "LU28"]) assert.ok(!m.includes(leak), `fuite : ${leak} dans ${m}`);
   for (const tag of ["[nom]", "[email]", "[téléphone]", "[adresse]", "[iban]"]) assert.ok(m.includes(tag), `${tag} absent de ${m}`);
   assert.ok(maskPii("Mon nom est Testeur").includes("[nom]"));
   assert.ok(maskPii("Numéro de compte 1234-5678-9012").includes("[iban]"));

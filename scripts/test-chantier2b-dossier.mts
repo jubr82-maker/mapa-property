@@ -198,7 +198,7 @@ await test("ecritures refusees si le journal echoue (rien n'est ecrit)", async (
 
 await test("une ecriture laisse une ligne au journal (objet dossier, action modification, sans nom)", async () => {
   const b = fausseBase({ kyc_dossiers: [dossierBase()] });
-  const r = await modifierEtatPartie(b.svc, "exemple149@domaine-test.lu", { dossierId: DOSSIER_ID, lettre: "F", etat: "fait" });
+  const r = await modifierEtatPartie(b.svc, "Exemple149@Domaine-Test.lu", { dossierId: DOSSIER_ID, lettre: "F", etat: "fait" });
   assert.deepEqual(r, { ok: true });
   assert.equal(b.journal.length, 1);
   assert.equal(b.journal[0].objet, "dossier");
@@ -504,7 +504,7 @@ await test("bandeau du dossier : parties A a H a faire au lieu de « dossier pas
 });
 
 await test("nom d'un administrateur : prenom de conformite_reglages, sinon partie avant le @", () => {
-  const a = annuaireDepuis({ responsable_email: "exemple152@domaine-test.lu", responsable_nom: "Agent Exemple", suppleant_email: null, suppleant_nom: "Sans Adresse" });
+  const a = annuaireDepuis({ responsable_email: "Exemple152@Domaine-Test.lu", responsable_nom: "Agent Exemple", suppleant_email: null, suppleant_nom: "Sans Adresse" });
   assert.deepEqual(a, { "exemple152@domaine-test.lu": "Agent" });
   assert.equal(nomAdmin("exemple152@domaine-test.lu", a), "Agent");
   assert.equal(nomAdmin("exemple131@domaine-test.lu", a), "exemple131");

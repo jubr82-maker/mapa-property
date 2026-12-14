@@ -67,7 +67,7 @@ await test("fiche de lead : ecrite une fois avec le compte et la reference, sans
   assert.equal(journal().length, 1, "une fiche rafraichie n'ajoute pas de ligne");
   const r = journal()[0];
   assert.deepEqual([r.actor, r.action, r.target_type, r.target_id, r.item_count], [ADMIN.email, "view", "leads", ID, 1]);
-  assert.ok(!/Clientine|Fictive|352|secret|test\.invalid/i.test(JSON.stringify({ ...r, actor: "", created_at: "" })));
+  assert.ok(!/Clientine|Fictive|352|secret|exemple16[56]@/i.test(JSON.stringify({ ...r, actor: "", created_at: "" })));
 });
 await test("liste, export Excel, fiche PDF, export complet et suppression : chacun ecrit", async () => {
   fresh();
@@ -79,7 +79,7 @@ await test("liste, export Excel, fiche PDF, export complet et suppression : chac
   await assert.rejects(a.deleteLead(ID as never) as Promise<unknown>);
   db.tables.leads = [lead(ID)];
   assert.deepEqual(journal().map((r) => [r.action, r.detail]), [["list", null], ["export", "list_excel"], ["export", "file_pdf"], ["export", "file_json"], ["delete", null]]);
-  assert.ok(!/Clientine|secret|clientine@/.test(JSON.stringify(journal())));
+  assert.ok(!/Clientine|secret|exemple165@/.test(JSON.stringify(journal())));
 });
 await test("statut d'un bien change depuis la fiche : ecrit, et rien si le statut ne change pas", async () => {
   fresh();

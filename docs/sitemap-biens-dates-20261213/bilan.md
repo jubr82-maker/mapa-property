@@ -101,3 +101,37 @@ Un agent séparé a relu le travail en lecture seule, sans réseau, sans base et
 - L'agent rappelle aussi deux choses :
   - les fichiers temporaires `_px.tmp.mjs`, `_tw.tmp.mjs` et `scripts/_*.tmp.mts` existaient avant ce chantier : ils n'ont pas été touchés ni inclus dans le commit ;
   - `pnpm build` reste à lancer par Julien.
+
+## Correction du 14 décembre 2026 : résultats attendus des tests après les données fictives
+
+Étiquette de départ : `avant-correction-attendus-20261214` (commit `6d2fa1f`).
+
+**Le défaut.** En remplaçant les données par des données fictives, le commit `6d2fa1f` a changé l'entrée de certaines vérifications sans changer le résultat attendu, ou a fait perdre ce qu'elles vérifiaient.
+
+**Ce qui a été corrigé (32 vérifications) :**
+- `scripts/security/test-security.ts` (2) :
+  - section K : `maskEmail` attend maintenant « e***@d***.lu » ;
+  - section P : `abbreviateAccount` attend maintenant « exe…@domaine-test.lu ».
+- `scripts/proof-t7.mjs` (11) :
+  - les 6 adresses de test sont de nouveau reconnues comme adresses de test (préfixe e2e., préfixe scan., domaine example.*, chaque règle testée) ;
+  - les 5 vraies adresses sont gardées, dont le cas « exemple » (français) contre « example ».
+- `proof-bug5.mjs` (1), `proof-bug7.mjs` (3), `proof-estimation-etapes-reel.mjs` (1), `proof-t3.mjs` (1), `proof-t4.mjs` (1), `securite/test-attaque-exterieure.mjs` (1) : les adresses saisies par ces preuves portent de nouveau le préfixe e2e. Le serveur les écarte donc, comme avant. Sans cela, une preuve lancée contre le site aurait créé de vraies demandes.
+- Absences qui cherchaient encore une ancienne valeur :
+  - `test-chantier2b-contacts.mts` (1) ;
+  - `test-etape1-journal.mts` (2) ;
+  - `test-etape0-elena.mts` (1).
+- Insensibilité aux majuscules, perdue et rétablie (relevé de l'agent de contrôle) :
+  - `test-chantier2a-logique.mts` (1) ;
+  - `test-chantier2b-dossier.mts` (2) ;
+  - `test-espace-conformite.mts` (1) ;
+  - `test-etape1c-menu.mts` (1) ;
+  - `test-chantier2b-contacts.mts` (2 : adresse en majuscules de la seconde demande, prénom recherché au journal).
+- `test-donnees-fictives.mts` : il accepte maintenant les adresses de preuve `e2e.exempleN@...` et `scan.exempleN@...`, et les domaines réservés aux essais (example.*, *.test, *.invalid). Il les accepte toujours avec la partie locale « exempleN ». Les adresses crédibles restent refusées.
+
+**Preuves.**
+- Script temporaire `scripts/_verif-attendus.tmp.mts` : il importe seulement les fonctions pures `maskEmail`, `abbreviateAccount`, `isTestEmail`, `maskPii`, `empreinteEmail` et `annuaireDepuis`. Résultat : 24 OK, puis 2 OK, aucun échec. Il est supprimé.
+- Tests relancés, tous réussis : contacts (25), journal (18), elena (22), logique (21), dossier (25), espace conformité (19), menu (11), données fictives, `proof-t7`.
+- Également réussis : `test:types` (54) et `tsc`.
+- `test-security.ts` n'a pas été lancé, comme demandé.
+
+**Avis de l'agent de contrôle neutre.** Toutes les vérifications corrigées sont conformes : chaque nouveau résultat attendu est exactement celui que renvoie la fonction testée. Aucun test n'a été affaibli : aucun attendu remplacé par « vrai », aucune vérification supprimée. Chaque valeur cherchée par une absence figure bien dans l'entrée du test. Il a aussi relevé six vérifications oubliées, toutes liées aux majuscules. Elles sont corrigées ci-dessus et vérifiées par les tests relancés. Remarque sans conséquence : dans `test-espace-conformite.mts`, la liste des noms absents contenait déjà, avant ce commit, un nom absent de l'entrée.

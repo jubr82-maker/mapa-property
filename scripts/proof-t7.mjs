@@ -11,19 +11,19 @@ const TEST_EMAIL_RE = /(@example\.[a-z]+$)|(^(e2e|scan)[.@])/i;
 const isTestEmail = (e) => typeof e === "string" && TEST_EMAIL_RE.test(e.trim());
 
 const drop = [
-  "exemple111@domaine-test.lu",
-  "exemple112@domaine-test.lu",
-  "exemple104@domaine-test.lu",
-  "exemple109@domaine-test.lu",
-  "exemple110@domaine-test.lu",
-  "exemple113@domaine-test.lu",
+  "exemple111@example.test",
+  "scan.exemple112@domaine-test.lu",
+  "e2e.exemple104@domaine-test.lu",
+  "e2e.exemple109@domaine-test.lu",
+  "e2e.exemple110@domaine-test.lu",
+  "exemple113@example.org",
 ];
 const keep = [
   "julien@mapaproperty.lu",
   "j.brebion@mapagroup.org",
   "exemple114@domaine-test.lu",
   "exemple115@domaine-test.lu",
-  "exemple100@domaine-test.lu", // 'exemple' (FR) != 'example'
+  "exemple100@exemple.test", // 'exemple' (FR) != 'example'
 ];
 let unitOk = true;
 for (const e of drop) {
