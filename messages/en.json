@@ -8890,7 +8890,7 @@
       "prix": "Invalid amount: digits only."
     },
     "ppe_ouvrir_recherche": "Open the search",
-    "ppe_consigne": "Open the search and look at the first page. Save it as a PDF (Cmd + P, then PDF) and add it as proof. An important public position, even a past one or held by someone close: choose “Match”."
+    "ppe_consigne": "Open the search and look at the first page. The result and its PDF proof are recorded in the client's compliance file, line “Politically exposed persons”."
   },
   "admin_kit": {
     "fenetre": {

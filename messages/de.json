@@ -8888,7 +8888,7 @@
       "prix": "Ungültiger Betrag: nur Ziffern."
     },
     "ppe_ouvrir_recherche": "Suche öffnen",
-    "ppe_consigne": "Öffne die Suche und sieh dir die erste Seite an. Speichere sie als PDF (Cmd + P, dann PDF) und füge sie als Nachweis hinzu. Ein wichtiges öffentliches Amt, auch ein früheres oder bei einer nahestehenden Person: wähle „Treffer“."
+    "ppe_consigne": "Öffne die Suche und sieh dir die erste Seite an. Das Ergebnis und sein PDF-Nachweis werden in der Compliance-Akte des Kunden gespeichert, Zeile „Politisch exponierte Personen“."
   },
   "admin_kit": {
     "fenetre": {

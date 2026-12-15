@@ -210,7 +210,7 @@ export const EN: Textes = {
     garantieProposee: "Guarantee offered:",
     garanties: { aucune: "None", garantie_bancaire: "Bank guarantee", caution_societe_mere: "Parent company guarantee", caution_dirigeant: "Personal guarantee from a director", depot_seulement: "Security deposit only" },
     justificatifsFinanciers: "Financial documents attached:",
-    justificatifsListe: { comptes_annuels: "Latest filed annual accounts", attestation_bancaire: "Bank statement letter", autre: "Other (specify)" },
+    justificatifsListe: { comptes_annuels: "Latest filed annual accounts", attestation_bancaire: "Bank reference letter", autre: "Other (specify)" },
     justificatifAutre: "Other: which one",
     origineLoyer: "Source of funds",
     origineLoyerIntro: "The rent is 10,000 € a month or more: the law requires the source of funds. Tick each source, state its amount and attach the supporting document.",

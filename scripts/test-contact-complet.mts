@@ -337,7 +337,7 @@ await test("personnes exposees (15 dec. 2026) : recherche Google construite dans
   assert.ok(/l\.code === "presse" \|\| l\.code === "ppe"/.test(ecran), "bouton visible aussi quand la ligne est verte");
   const fr = JSON.parse(lire("messages/fr.json")).admin_contact_complet;
   assert.equal(fr.ppe_ouvrir_recherche, "Ouvrir la recherche");
-  assert.equal(fr.ppe_consigne, "Ouvre la recherche et regarde la première page. Enregistre-la en PDF (Cmd + P, puis PDF) et ajoute-la comme preuve. Une fonction publique importante, même ancienne ou chez un proche : choisis « Correspondance ».");
+  assert.equal(fr.ppe_consigne, "Ouvre la recherche et regarde la première page. Le résultat et sa preuve en PDF s'enregistrent dans le dossier de conformité du client, ligne « Personnes exposées ».");
   for (const l of ["fr", "en", "de"]) assert.ok(!/cliqu|klick|click/i.test(JSON.parse(lire(`messages/${l}.json`)).admin_contact_complet.ppe_consigne), l);
 });
 

@@ -8883,7 +8883,7 @@
       "prix": "Montant invalide : chiffres seulement."
     },
     "ppe_ouvrir_recherche": "Ouvrir la recherche",
-    "ppe_consigne": "Ouvre la recherche et regarde la première page. Enregistre-la en PDF (Cmd + P, puis PDF) et ajoute-la comme preuve. Une fonction publique importante, même ancienne ou chez un proche : choisis « Correspondance »."
+    "ppe_consigne": "Ouvre la recherche et regarde la première page. Le résultat et sa preuve en PDF s'enregistrent dans le dossier de conformité du client, ligne « Personnes exposées »."
   },
   "admin_kit": {
     "fenetre": {
