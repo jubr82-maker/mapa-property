@@ -1,11 +1,17 @@
 "use client";
 
-// Import Apimo (15 dec. 2026) : ecran en 4 etapes.
+// Import Apimo (15 dec. 2026, corrige le meme jour) : ecran en 4 etapes.
 //   1. le fichier (.csv ou .xlsx, 10 Mo au plus), lu dans le navigateur ;
-//   2. les colonnes (champ choisi dans une liste fermee, cellules remplies,
-//      3 premieres lignes), pays par defaut des telephones, types inconnus ;
+//   2. les colonnes : genre du fichier (demandes ou contacts, reconnu seul,
+//      modifiable), destination de CHAQUE colonne (champ, note de la fiche
+//      ou « Ne pas importer » choisi par Julien ; sans destination, l'import
+//      reste bloque), lecture de la premiere date de chaque colonne de date,
+//      langues et valeurs des listes inconnues avec leur nombre, pays par
+//      defaut des telephones, types inconnus ;
 //   3. l'apercu : des nombres (nouveaux, doublons, deja importes, vides,
-//      erreurs avec numero de ligne et nom de colonne, jamais une valeur) ;
+//      demandes, numeros lus, corriges et a verifier, erreurs avec numero de
+//      ligne et nom de colonne) ; la liste des numeros a verifier vient du
+//      fichier garde en memoire sur cet ordinateur ;
 //   4. l'import par lots avec une barre d'avancement, puis le bilan.
 // Le fichier reste en memoire de cette page et n'est jamais envoye : seules
 // les lignes decoupees partent au serveur, par petits lots. Il est oublie
@@ -16,18 +22,21 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import {
-  associerEntetes, cellulesRemplies, CHAMPS_IMPORT, CHOIX_TYPE, lignesBrutes, lireClasseur, lireCsv, TAILLE_LOT_APERCU, TAILLE_LOT_IMPORT, TAILLE_MAX_IMPORT,
-  typeFichier, valeursDeType, type ChoixColonne, type ChoixDoublon, type ChoixType, type ErreurLecture, type Feuille, type ModuleExcel, type Tableau, type TypeFichier,
+  associerEntetes, CHAMP_DE_LISTE, CHAMPS_DATE_HEURE, cellulesRemplies, champsDuGenre, CHOIX_TYPE, colonnesSansDestination, genreDepuisEntetes, GENRES_FICHIER, LANGUES_IMPORT, lignesBrutes, LISTES_DEMANDE,
+  lireClasseur, lireCsv, NOUVELLE_VALEUR, premiereDate, TAILLE_LOT_APERCU, TAILLE_LOT_IMPORT, TAILLE_MAX_IMPORT, typeFichier, valeursDeLangue, valeursDeListe, valeursDeType,
+  type ChampImport, type ChoixColonne, type ChoixDoublon, type ChoixListes, type ChoixType, type ErreurLecture, type Feuille, type GenreFichier, type LangueImport, type ListeDemande, type ModuleExcel, type Tableau, type TypeFichier,
 } from "@/lib/crm/import-apimo";
 import { dateCourte, heureDe } from "@/lib/crm/contacts-outils";
 import type { BilanLot, Lot, ResultatApercu } from "@/lib/crm/import-apimo-serveur";
 import { analyserImportAction, annulerLotAction, creerLotAction, importerLotAction, terminerLotAction } from "./actions";
 
-type Props = { sql57: boolean; cle: boolean; lots: Lot[]; pays: { code: string; nom: string }[] };
+type Props = { sql57: boolean; sql59: boolean; cle: boolean; lots: Lot[]; pays: { code: string; nom: string }[]; listes: Record<ListeDemande, string[]> };
 type Etape = 1 | 2 | 3 | 4;
 type Probleme = { n: number; colonne: string; code: string };
 
-export function ImportView({ sql57, cle, lots, pays }: Props) {
+const ESTDATE = new Set<string>(CHAMPS_DATE_HEURE);
+
+export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
   const t = useTranslations("admin_import");
   const router = useRouter();
   const entree = useRef<HTMLInputElement>(null);
@@ -37,13 +46,18 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
   const [feuille, setFeuille] = useState(0);
   const [tableau, setTableau] = useState<Tableau | null>(null);
   const [choix, setChoix] = useState<ChoixColonne[]>([]);
+  const [genre, setGenre] = useState<GenreFichier>("contacts");
+  const [genreLu, setGenreLu] = useState<GenreFichier>("contacts");
   const [paysDefaut, setPaysDefaut] = useState("LU");
   const [types, setTypes] = useState<Record<string, ChoixType>>({});
+  const [langues, setLangues] = useState<Record<string, LangueImport>>({});
+  const [langueDefaut, setLangueDefaut] = useState<LangueImport | "">("");
+  const [choixListes, setChoixListes] = useState<ChoixListes>({});
   const [doublons, setDoublons] = useState<ChoixDoublon>("completer");
   const [apercu, setApercu] = useState<(ResultatApercu & { interne: boolean })[] | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [avance, setAvance] = useState<{ fait: number; total: number } | null>(null);
-  const [bilan, setBilan] = useState<{ numero: string; lot: string; crees: number; completes: number; ignores: number; vides: number; erreurs: Probleme[] } | null>(null);
+  const [bilan, setBilan] = useState<{ numero: string; lot: string; crees: number; completes: number; ignores: number; vides: number; demandes: number; demandes_deja: number; telephones: BilanLot["telephones"]; erreurs: Probleme[]; interrompu: boolean } | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const [annulation, setAnnulation] = useState<string | null>(null);
 
@@ -57,6 +71,9 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
     setTableau(null);
     setChoix([]);
     setTypes({});
+    setLangues({});
+    setLangueDefaut("");
+    setChoixListes({});
     setApercu(null);
     setBilan(null);
     setAvance(null);
@@ -66,8 +83,17 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
   }
 
   function choisirTableau(tab: Tableau) {
+    const g = genreDepuisEntetes(tab.entetes);
     setTableau(tab);
-    setChoix(associerEntetes(tab.entetes));
+    setGenre(g);
+    setGenreLu(g);
+    setChoix(associerEntetes(tab.entetes, g));
+    setApercu(null);
+  }
+
+  function changerGenre(g: GenreFichier) {
+    setGenre(g);
+    if (tableau) setChoix(associerEntetes(tableau.entetes, g));
     setApercu(null);
   }
 
@@ -108,11 +134,20 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
     for (const v of valeursType) out[v.cle] = types[v.cle] ?? v.propose;
     return out;
   }, [valeursType, types]);
+  const sansDestination = useMemo(() => (tableau ? colonnesSansDestination(tableau, choix) : []), [tableau, choix]);
+  const valeursLangue = useMemo(() => valeursDeLangue(brutes), [brutes]);
+  const languesManquantes = valeursLangue.filter((v) => !v.connue && !langues[v.cle]);
+  const listesDuFichier = useMemo(
+    () => (genre === "demandes" ? LISTES_DEMANDE.filter((l) => choix.includes(CHAMP_DE_LISTE[l])).map((l) => ({ liste: l, valeurs: valeursDeListe(brutes, l, listes[l] ?? []).filter((v) => !v.connue) })) : []),
+    [genre, choix, brutes, listes],
+  );
+  const options = { genre, paysDefaut, types: typesChoisis, langues, langueDefaut: langueDefaut || "fr", listes: choixListes };
+  const pretApercu = !!tableau && !sansDestination.length && !languesManquantes.length && !!langueDefaut && choix.some((c) => c && c !== "ignorer");
 
   /** Nom de la colonne du fichier pour un champ (erreurs : numero de ligne et colonne, jamais la valeur). */
   function colonneDe(champ: string): string {
     if (!tableau) return champTexte(champ);
-    const essais = champ === "nom" ? ["nom", "nom_complet", "societe"] : champ === "telephone" ? ["telephone", "mobile"] : [champ];
+    const essais = champ === "nom" ? ["nom", "nom_complet", "societe"] : [champ];
     for (const c of essais) {
       const i = choix.indexOf(c as ChoixColonne);
       if (i >= 0) return tableau.entetes[i] || champTexte(c);
@@ -127,7 +162,7 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
     try {
       const tous: ResultatApercu[] = [];
       for (let i = 0; i < brutes.length; i += TAILLE_LOT_APERCU) {
-        const r = await analyserImportAction({ lignes: brutes.slice(i, i + TAILLE_LOT_APERCU), options: { paysDefaut, types: typesChoisis } });
+        const r = await analyserImportAction({ lignes: brutes.slice(i, i + TAILLE_LOT_APERCU), options });
         if (!r.ok) return setMessage({ ok: false, texte: erreurTexte(r.erreur) });
         tous.push(...r.resultats);
       }
@@ -158,8 +193,24 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
       erreurs: a.filter((r) => r.etat === "erreur"),
       avertissements: a.filter((r) => r.avertissements.length),
       a_qualifier: a.filter((r) => r.a_qualifier && (r.etat === "nouveau" || r.etat === "doublon")).length,
+      demandes: a.filter((r) => r.demande === "nouvelle" && r.etat !== "erreur").length,
+      demandes_deja: a.filter((r) => r.demande === "deja").length,
+      tel_lus: a.reduce((n, r) => n + r.telephones.filter((x) => x.etat === "lu").length, 0),
+      tel_corriges: a.reduce((n, r) => n + r.telephones.filter((x) => x.etat === "corrige").length, 0),
+      tel_a_verifier: a.flatMap((r) => r.telephones.filter((x) => x.etat === "a_verifier").map((x) => ({ n: r.n, champ: x.champ }))),
     };
   }, [apercu]);
+
+  /** Numeros a verifier : ligne, nom et numero tels qu'ecrits dans le fichier (en memoire sur cet ordinateur). */
+  const aVerifier = useMemo(() => {
+    const parN = new Map(brutes.map((b) => [b.n, b]));
+    return compte.tel_a_verifier.map(({ n, champ }) => {
+      const b = parN.get(n);
+      const v = b?.v ?? {};
+      const nom = [v.prenom, v.nom].filter(Boolean).join(" ") || v.nom_complet || v.societe || "";
+      return { n, nom, numero: String(v[champ] ?? "") };
+    });
+  }, [compte.tel_a_verifier, brutes]);
 
   async function importer() {
     if (!tableau || !fichier || !apercu) return;
@@ -167,18 +218,19 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
     setMessage(null);
     setEtape(4);
     try {
-      const lot = await creerLotAction({ fichier_nom: fichier.nom, fichier_type: fichier.type, lignes_total: brutes.length });
+      const lot = await creerLotAction({ fichier_nom: fichier.nom, fichier_type: fichier.type, lignes_total: brutes.length, genre });
       if (!lot.ok) {
         setEtape(3);
         return setMessage({ ok: false, texte: erreurTexte(lot.erreur) });
       }
-      const cumul: { crees: number; completes: number; ignores: number; vides: number; erreurs: Probleme[] } = { crees: 0, completes: 0, ignores: 0, vides: 0, erreurs: [] };
+      const cumul = { crees: 0, completes: 0, ignores: 0, vides: 0, demandes: 0, demandes_deja: 0, telephones: { lus: 0, corriges: 0, a_verifier: 0 }, erreurs: [] as Probleme[], interrompu: false };
       setAvance({ fait: 0, total: brutes.length });
       for (let i = 0; i < brutes.length; i += TAILLE_LOT_IMPORT) {
         const morceau = brutes.slice(i, i + TAILLE_LOT_IMPORT);
-        const r = await importerLotAction({ lot: lot.id, lignes: morceau, options: { paysDefaut, types: typesChoisis }, doublons });
+        const r = await importerLotAction({ lot: lot.id, lignes: morceau, options, doublons });
         if (!r.ok) {
           setMessage({ ok: false, texte: erreurTexte(r.erreur) });
+          cumul.interrompu = true;
           break;
         }
         const b: BilanLot = r.bilan;
@@ -186,6 +238,11 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
         cumul.completes += b.completes;
         cumul.ignores += b.ignores;
         cumul.vides += b.vides;
+        cumul.demandes += b.demandes;
+        cumul.demandes_deja += b.demandes_deja;
+        cumul.telephones.lus += b.telephones.lus;
+        cumul.telephones.corriges += b.telephones.corriges;
+        cumul.telephones.a_verifier += b.telephones.a_verifier;
         cumul.erreurs.push(...b.erreurs.map((e) => ({ n: e.n, colonne: colonneDe(e.champ), code: e.code })));
         setAvance({ fait: Math.min(brutes.length, i + morceau.length), total: brutes.length });
       }
@@ -206,7 +263,7 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
       const r = await annulerLotAction(id);
       setAnnulation(null);
       if (!r.ok) return setMessage({ ok: false, texte: erreurTexte(r.erreur) });
-      setMessage({ ok: true, texte: t("historique.annule_ok", { supprimes: r.supprimes, gardes: r.gardes, retires: r.retires }) });
+      setMessage({ ok: true, texte: t("historique.annule_ok", { supprimes: r.supprimes, gardes: r.gardes, retires: r.retires, demandes: r.demandes }) });
       router.refresh();
     } catch {
       setMessage({ ok: false, texte: t("erreurs.inconnue") });
@@ -216,7 +273,7 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
   }
 
   const ETAPES: Etape[] = [1, 2, 3, 4];
-  const bloque = !sql57 || !cle;
+  const bloque = !sql57 || !sql59 || !cle;
 
   return (
     <div className="k-page">
@@ -231,7 +288,8 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
       </header>
 
       {!sql57 ? <p className="k-band k-band-jaune" role="status">{t("etat_sql57")}</p> : null}
-      {sql57 && !cle ? <p className="k-band k-band-orange" role="status">{t("etat_cle")}</p> : null}
+      {sql57 && !sql59 ? <p className="k-band k-band-jaune" role="status">{t("etat_sql59")}</p> : null}
+      {sql57 && sql59 && !cle ? <p className="k-band k-band-orange" role="status">{t("etat_cle")}</p> : null}
 
       {!bloque ? (
         <>
@@ -299,37 +357,73 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
           {etape === 2 && tableau ? (
             <section className="k-section ki-bloc" aria-labelledby="ki-colonnes">
               <h2 id="ki-colonnes" className="k-h2">{t("etape_2_titre")}</h2>
+              <label className="k-field ki-champ">
+                <span className="k-lbl">{t("genre")}</span>
+                <select className="k-input" value={genre} onChange={(e) => changerGenre(e.target.value === "demandes" ? "demandes" : "contacts")}>
+                  {GENRES_FICHIER.map((g) => (
+                    <option key={g} value={g}>{t(`genres.${g}`)}</option>
+                  ))}
+                </select>
+                <span className="k-note">{t("genre_lu", { genre: t(`genres.${genreLu}`) })} {t(`genres_aide.${genre}`)}</span>
+              </label>
+
               <p className="k-note">{t("colonnes_aide")}</p>
+              {sansDestination.length ? (
+                <div className="k-band k-band-orange" role="alert">
+                  <p style={{ margin: 0 }}>{t("sans_destination", { n: sansDestination.length })}</p>
+                  <ul className="ki-liste">
+                    {sansDestination.map((i) => (
+                      <li key={i}><a className="k-a" href={`#ki-col-${i}`}><TexteEntier texte={tableau.entetes[i] || t("colonne_sans_titre", { n: i + 1 })} /></a></li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <ul className="ki-colonnes">
-                {tableau.entetes.map((e, i) => (
-                  <li key={i} className="ki-colonne">
-                    <div className="ki-colonne-tete">
-                      <span className="ki-entete"><TexteEntier texte={e || t("colonne_sans_titre", { n: i + 1 })} /></span>
-                      <span className="k-note">{t("remplies", { n: remplies[i] ?? 0, total: tableau.lignes.length })}</span>
-                    </div>
-                    <label className="k-field ki-champ">
-                      <span className="kc-sr">{t("champ_pour", { colonne: e || String(i + 1) })}</span>
-                      <select
-                        className="k-input"
-                        value={choix[i] ?? "ignorer"}
-                        onChange={(ev) => {
-                          const v = ev.target.value as ChoixColonne;
-                          setChoix((avant) => avant.map((c, j) => (j === i ? v : v !== "ignorer" && c === v ? "ignorer" : c)));
-                        }}
-                      >
-                        <option value="ignorer">{t("ne_pas_importer")}</option>
-                        {CHAMPS_IMPORT.map((c) => (
-                          <option key={c} value={c}>{champTexte(c)}</option>
+                {tableau.entetes.map((e, i) => {
+                  const c = choix[i] ?? "";
+                  const date = ESTDATE.has(c) ? premiereDate(tableau, i) : null;
+                  return (
+                    <li key={i} id={`ki-col-${i}`} className={`ki-colonne${!c && (remplies[i] ?? 0) > 0 ? " ki-colonne-manque" : ""}`}>
+                      <div className="ki-colonne-tete">
+                        <span className="ki-entete"><TexteEntier texte={e || t("colonne_sans_titre", { n: i + 1 })} /></span>
+                        <span className="k-note">{t("remplies", { n: remplies[i] ?? 0, total: tableau.lignes.length })}</span>
+                      </div>
+                      <label className="k-field ki-champ">
+                        <span className="kc-sr">{t("champ_pour", { colonne: e || String(i + 1) })}</span>
+                        <select
+                          className="k-input"
+                          value={c}
+                          onChange={(ev) => {
+                            const v = ev.target.value as ChoixColonne;
+                            // Un champ va a une seule colonne : l'autre colonne repasse « sans destination ».
+                            setChoix((avant) => avant.map((x, j) => (j === i ? v : v && v !== "ignorer" && v !== "note" && x === v ? "" : x)));
+                          }}
+                        >
+                          <option value="">{t("choisir_destination")}</option>
+                          {champsDuGenre(genre).map((ch) => (
+                            <option key={ch} value={ch}>{champTexte(ch)}</option>
+                          ))}
+                          <option value="note">{t("vers_note")}</option>
+                          <option value="ignorer">{t("ne_pas_importer")}</option>
+                        </select>
+                      </label>
+                      {date ? (
+                        <p className={`k-note${date.lu ? "" : " k-orange-texte"}`}>
+                          {date.lu
+                            ? date.lu.heure
+                              ? t("date_lue", { brut: date.brut, date: date.lu.jour, heure: date.lu.heure })
+                              : t("date_lue_sans_heure", { brut: date.brut, date: date.lu.jour })
+                            : t("date_illisible", { brut: date.brut })}
+                        </p>
+                      ) : null}
+                      <ol className="ki-exemples" aria-label={t("exemples")}>
+                        {tableau.lignes.slice(0, 3).map((l, j) => (
+                          <li key={j}>{String(l[i] ?? "").trim() ? <TexteEntier texte={String(l[i]).trim().slice(0, 120)} /> : <span className="k-note">{t("vide")}</span>}</li>
                         ))}
-                      </select>
-                    </label>
-                    <ol className="ki-exemples" aria-label={t("exemples")}>
-                      {tableau.lignes.slice(0, 3).map((l, j) => (
-                        <li key={j}>{String(l[i] ?? "").trim() ? <TexteEntier texte={String(l[i]).trim().slice(0, 120)} /> : <span className="k-note">{t("vide")}</span>}</li>
-                      ))}
-                    </ol>
-                  </li>
-                ))}
+                      </ol>
+                    </li>
+                  );
+                })}
               </ul>
 
               <label className="k-field ki-champ">
@@ -341,6 +435,50 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
                 </select>
                 <span className="k-note">{t("pays_defaut_aide")}</span>
               </label>
+
+              <div className="ki-types">
+                <h3 className="k-h3">{t("langues_titre")}</h3>
+                <label className="k-field ki-champ">
+                  <span className="k-lbl">{t("langue_defaut")}</span>
+                  <select className="k-input" value={langueDefaut} onChange={(e) => setLangueDefaut(e.target.value as LangueImport | "")}>
+                    <option value="">{t("choisir")}</option>
+                    {LANGUES_IMPORT.map((l) => (
+                      <option key={l} value={l}>{t(`langues.${l}`)}</option>
+                    ))}
+                  </select>
+                  <span className="k-note">{choix.includes("langue") ? t("langue_defaut_aide_colonne") : t("langue_defaut_aide_sans_colonne")}</span>
+                </label>
+                {choix.includes("langue") ? (
+                  valeursLangue.length ? (
+                    <ul className="ki-liste">
+                      {valeursLangue.map((v) => (
+                        <li key={v.cle} className="ki-type">
+                          <span className="ki-type-nom">
+                            <TexteEntier texte={v.exemple} />
+                            <span className="k-note"> · {t("type_nombre", { n: v.nombre })}</span>
+                            {!v.connue ? <span className="ki-puce-orange">{t("langue_inconnue")}</span> : null}
+                          </span>
+                          {v.connue ? (
+                            <span>{t(`langues.${v.connue}`)}</span>
+                          ) : (
+                            <label className="k-field ki-champ">
+                              <span className="kc-sr">{t("langue_pour", { valeur: v.exemple })}</span>
+                              <select className="k-input" value={langues[v.cle] ?? ""} onChange={(e) => setLangues((p) => ({ ...p, [v.cle]: e.target.value as LangueImport }))}>
+                                <option value="">{t("choisir")}</option>
+                                {LANGUES_IMPORT.map((l) => (
+                                  <option key={l} value={l}>{t(`langues.${l}`)}</option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="k-note">{t("langues_aucune")}</p>
+                  )
+                ) : null}
+              </div>
 
               {choix.includes("type") ? (
                 <div className="ki-types">
@@ -372,8 +510,51 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
                 </div>
               ) : null}
 
+              {listesDuFichier.map(({ liste, valeurs }) => (
+                <div key={liste} className="ki-types">
+                  <h3 className="k-h3">{t(`listes.${liste}`)}</h3>
+                  {valeurs.length ? (
+                    <>
+                      <p className="k-note">{t("listes_aide")}</p>
+                      <ul className="ki-liste">
+                        {valeurs.map((v) => (
+                          <li key={v.cle} className="ki-type">
+                            <span className="ki-type-nom">
+                              <TexteEntier texte={v.exemple} />
+                              <span className="k-note"> · {t("type_nombre", { n: v.nombre })}</span>
+                              <span className="ki-puce-orange">{t("valeur_nouvelle")}</span>
+                            </span>
+                            <label className="k-field ki-champ">
+                              <span className="kc-sr">{t("valeur_pour", { valeur: v.exemple })}</span>
+                              <select
+                                className="k-input"
+                                value={choixListes[liste]?.[v.cle] ?? NOUVELLE_VALEUR}
+                                onChange={(e) => setChoixListes((p) => ({ ...p, [liste]: { ...(p[liste] ?? {}), [v.cle]: e.target.value } }))}
+                              >
+                                <option value={NOUVELLE_VALEUR}>{t("garder_nouvelle_valeur")}</option>
+                                {(listes[liste] ?? []).map((x) => (
+                                  <option key={x} value={x}>{t("associer_a", { valeur: x })}</option>
+                                ))}
+                              </select>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <p className="k-note">{t("listes_toutes_connues")}</p>
+                  )}
+                </div>
+              ))}
+
+              {!pretApercu && !sansDestination.length ? (
+                <p className="k-note" role="status">
+                  {languesManquantes.length ? t("bloque_langues", { n: languesManquantes.length }) : !langueDefaut ? t("bloque_langue_defaut") : t("bloque_aucune_colonne")}
+                </p>
+              ) : null}
+
               <div className="k-wrap">
-                <button type="button" className="k-btn ki-principal" onClick={() => void lancerApercu()} disabled={enCours || !choix.some((c) => c !== "ignorer")}>
+                <button type="button" className="k-btn ki-principal" onClick={() => void lancerApercu()} disabled={enCours || !pretApercu}>
                   {enCours ? t("apercu_en_cours") : t("voir_apercu")}
                 </button>
                 <button type="button" className="k-btn k-btn-ghost" onClick={() => setEtape(1)}>{t("retour_fichier")}</button>
@@ -391,7 +572,26 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
                 <div><dt>{t("apercu.deja")}</dt><dd>{compte.deja}</dd></div>
                 <div><dt>{t("apercu.vides")}</dt><dd>{compte.vides}</dd></div>
                 <div><dt>{t("apercu.erreurs")}</dt><dd>{compte.erreurs.length}</dd></div>
+                {genre === "demandes" ? <div><dt>{t("apercu.demandes")}</dt><dd>{compte.demandes}</dd></div> : null}
+                {genre === "demandes" ? <div><dt>{t("apercu.demandes_deja")}</dt><dd>{compte.demandes_deja}</dd></div> : null}
               </dl>
+              <h3 className="k-h3">{t("telephones_titre")}</h3>
+              <dl className="ki-nombres">
+                <div><dt>{t("telephones.lus")}</dt><dd>{compte.tel_lus}</dd></div>
+                <div><dt>{t("telephones.corriges")}</dt><dd>{compte.tel_corriges}</dd></div>
+                <div><dt>{t("telephones.a_verifier")}</dt><dd>{compte.tel_a_verifier.length}</dd></div>
+              </dl>
+              <p className="k-note">{t("telephones_aide")}</p>
+              {aVerifier.length ? (
+                <details className="kc-details">
+                  <summary className="kc-summary k-h3">{t("telephones.liste", { n: aVerifier.length })}</summary>
+                  <ul className="ki-liste">
+                    {aVerifier.slice(0, 500).map((x, j) => (
+                      <li key={`${x.n}-${j}`}><TexteEntier texte={t("telephones.ligne", { n: x.n, nom: x.nom || t("sans_nom"), numero: x.numero })} /></li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
               {compte.a_qualifier ? <p className="k-note">{t("apercu.a_qualifier", { n: compte.a_qualifier })}</p> : null}
               <p className="k-note">{t("apercu.consentement")}</p>
 
@@ -432,8 +632,8 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
               ) : null}
 
               <div className="k-wrap">
-                <button type="button" className="k-btn ki-principal" onClick={() => void importer()} disabled={enCours || compte.nouveaux + (doublons === "completer" ? compte.doublons + compte.internes : 0) === 0}>
-                  {t("importer_n", { n: compte.nouveaux })}
+                <button type="button" className="k-btn ki-principal" onClick={() => void importer()} disabled={enCours || compte.nouveaux + compte.demandes + (doublons === "completer" ? compte.doublons + compte.internes + compte.deja : 0) === 0}>
+                  {genre === "demandes" ? t("importer_demandes", { n: compte.nouveaux, d: compte.demandes }) : t("importer_n", { n: compte.nouveaux })}
                 </button>
                 <button type="button" className="k-btn k-btn-ghost" onClick={() => setEtape(2)}>{t("retour_colonnes")}</button>
               </div>
@@ -459,7 +659,12 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
                     <div><dt>{t("bilan.completes")}</dt><dd>{bilan.completes}</dd></div>
                     <div><dt>{t("bilan.ignores")}</dt><dd>{bilan.ignores}</dd></div>
                     <div><dt>{t("bilan.erreurs")}</dt><dd>{bilan.erreurs.length}</dd></div>
+                    {genre === "demandes" ? <div><dt>{t("bilan.demandes")}</dt><dd>{bilan.demandes}</dd></div> : null}
+                    {genre === "demandes" ? <div><dt>{t("bilan.demandes_deja")}</dt><dd>{bilan.demandes_deja}</dd></div> : null}
+                    <div><dt>{t("telephones.corriges")}</dt><dd>{bilan.telephones.corriges}</dd></div>
+                    <div><dt>{t("telephones.a_verifier")}</dt><dd>{bilan.telephones.a_verifier}</dd></div>
                   </dl>
+                  {bilan.interrompu ? <p className="k-band k-band-orange" role="alert">{t("bilan_interrompu")}</p> : null}
                   {bilan.erreurs.length ? (
                     <details className="kc-details">
                       <summary className="kc-summary k-h3">{t("apercu.erreurs_liste", { n: bilan.erreurs.length })}</summary>
@@ -498,9 +703,10 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
                   <p className="ki-lot-fichier">{l.fichier_nom ? <TexteEntier texte={l.fichier_nom} /> : t("historique.fichier_illisible")}</p>
                   <p className="k-note">
                     {t("historique.nombres", { lignes: l.lignes_total, crees: l.crees, completes: l.completes, ignores: l.ignores, erreurs: l.erreurs })}
+                    {l.genre === "demandes" ? ` · ${t("historique.demandes", { n: l.demandes_creees })}` : ""}
                     {l.statut === "annule" ? ` · ${t("historique.annule", { supprimes: l.supprimes, gardes: l.gardes, date: dateCourte(l.annule_le) })}` : ""}
                   </p>
-                  {l.statut !== "annule" && sql57 && cle ? (
+                  {l.statut !== "annule" && sql57 && sql59 && cle ? (
                     annulation === l.id ? (
                       <div className="ki-confirmer" role="group" aria-label={t("historique.confirmer_titre")}>
                         <p className="k-note">{t("historique.confirmer")}</p>

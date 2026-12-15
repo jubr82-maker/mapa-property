@@ -15,7 +15,7 @@ import { ouvrir, sceller } from "@/lib/conformite/chiffrement";
 import { ajouterPartie, chargerAffaire, creerAffaire } from "@/lib/conformite/donnees";
 import { chargerReglagesTraduction, genererDocumentsClient, langueAutorisee, type LangueDoc } from "@/lib/conformite/documents/generer";
 import { journaliser } from "@/lib/conformite/journal";
-import { estDans, FINANCEMENTS, LANGUES, ROLES, TYPES_AFFAIRE, type TypeAffaire } from "@/lib/conformite/listes";
+import { estDans, FINANCEMENTS, LANGUES, ROLES, TYPES_AFFAIRE, type Role, type TypeAffaire } from "@/lib/conformite/listes";
 import { envoyerDocumentsAJulien } from "@/lib/conformite/mail";
 import { typeLocationPour } from "@/lib/conformite/regles";
 import { dateValide, DOCS, documentsPrevus, type CodeDoc } from "@/lib/crm/affaires-calculs";
@@ -44,16 +44,20 @@ function lireMontant(v: unknown): number | null {
 // Nouvelle affaire
 // ---------------------------------------------------------------------------
 
-export type RefusAffaire = "interdit" | "saisie" | "type" | "prix" | "bien" | "date" | "notaire" | "cle_absente" | "journal" | "echec";
+export type RefusAffaire = "interdit" | "saisie" | "type" | "prix" | "bien" | "date" | "notaire" | "contact" | "role" | "cle_absente" | "journal" | "echec";
 
 /**
  * Cree une affaire. Location : le type est deduit du loyer mensuel (regle du
  * seuil, la meme que la contrainte de la base). Charge : l'administrateur.
  */
-export async function creerAffaireAction(input: { type: string; propertyId?: string | null; prix?: string | number | null; dateCompromis?: string | null; notaire?: string | null }): Promise<{ ok: true; reference: string } | { ok: false; raison: RefusAffaire }> {
+export async function creerAffaireAction(input: { type: string; propertyId?: string | null; prix?: string | number | null; dateCompromis?: string | null; notaire?: string | null; contact?: string | null; role?: string | null }): Promise<{ ok: true; reference: string } | { ok: false; raison: RefusAffaire }> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, raison: "interdit" };
   if (!input || typeof input !== "object") return { ok: false, raison: "saisie" };
+  // « Creer l'affaire » depuis un contact : reference du contact et role de partie (liste fermee).
+  const contactRef = input.contact ? String(input.contact) : null;
+  if (contactRef && !/^C-\d{4}-\d{4,}$/.test(contactRef)) return { ok: false, raison: "contact" };
+  if (contactRef && !estDans(ROLES, input.role)) return { ok: false, raison: "role" };
   if (!estDans(TYPES_AFFAIRE, input.type)) return { ok: false, raison: "type" };
   const prix = lireMontant(input.prix);
   if (Number.isNaN(prix)) return { ok: false, raison: "prix" };
@@ -70,6 +74,12 @@ export async function creerAffaireAction(input: { type: string; propertyId?: str
   if (propertyId) {
     const { data: bien } = await svc.from("properties").select("id").eq("id", propertyId).maybeSingle();
     if (!bien) return { ok: false, raison: "bien" };
+  }
+  let contactId: string | null = null;
+  if (contactRef) {
+    const { data: c } = await svc.from("crm_contacts").select("id,fusionne_dans").eq("reference", contactRef).maybeSingle();
+    if (!c || (c as { fusionne_dans?: unknown }).fusionne_dans) return { ok: false, raison: "contact" };
+    contactId = String((c as { id: unknown }).id);
   }
   const saisie = { property_id: propertyId, type_affaire: type, prix, date_compromis_prevue: date, notaire };
   let r = await creerAffaire(svc, { ...saisie, charge_par: qui.toLowerCase() });
@@ -92,6 +102,13 @@ export async function creerAffaireAction(input: { type: string; propertyId?: str
   }
   const trace = await journaliser(svc, { qui, objet: "affaire", action: "creation", cible_id: r.valeur.id, cible_reference: r.valeur.reference, detail: type });
   if (!trace) return { ok: false, raison: "journal" };
+  if (contactId && contactRef) {
+    const role = input.role as Role;
+    const p = await ajouterPartie(svc, { affaire_id: r.valeur.id, contact_id: contactId, role });
+    if (!p.ok) return { ok: false, raison: "echec" };
+    const t2 = await journaliser(svc, { qui, objet: "affaire", action: "modification", cible_id: r.valeur.id, cible_reference: r.valeur.reference, detail: `partie ajoutee : ${role} ${contactRef}` });
+    if (!t2) return { ok: false, raison: "journal" };
+  }
   return { ok: true, reference: r.valeur.reference };
 }
 

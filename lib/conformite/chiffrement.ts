@@ -39,6 +39,8 @@ export const CHAMPS_CHIFFRES = {
   crm_controles_manuels: ["note"],
   // Import Apimo (SQL 57) : nom du fichier importe (peut porter un nom de client).
   crm_imports: ["fichier_nom"],
+  // Import Apimo complet (SQL 59) : texte libre d'une demande (peut porter des donnees personnelles).
+  crm_demandes: ["message", "demande"],
 } as const;
 
 export type TableChiffree = keyof typeof CHAMPS_CHIFFRES;

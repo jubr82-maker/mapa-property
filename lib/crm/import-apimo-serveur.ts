@@ -4,9 +4,14 @@
 //   - chaque contact cree passe par enregistrerContact (lib/crm/contacts.ts) :
 //     memes controles, meme chiffrement « f1: », memes empreintes « h1: »,
 //     meme reference automatique (declencheur mapa_attribuer_reference) ;
-//   - doublons : meme e-mail, meme telephone (empreintes), ou memes nom,
-//     prenom et date de naissance (empreinte d'identite), dans la base et
-//     dans le fichier ; « Completer » ne remplit que les champs vides ;
+//   - doublons, dans cet ordre : reference Apimo du contact, e-mail,
+//     telephone ou mobile (forme internationale), puis nom, prenom et date
+//     de naissance (empreintes), dans la base et dans le fichier ;
+//     « Completer » ne remplit que les champs vides (et corrige la langue
+//     mise par erreur par l'import du 15/12/2026, jamais une langue saisie) ;
+//   - export des demandes (SQL 59) : chaque ligne cree ou retrouve le
+//     contact ET cree une demande reliee (crm_demandes), une seule fois par
+//     reference Apimo de la demande ; message et demande chiffres « f1: » ;
 //   - rejouable : une ligne deja importee (meme origine) ne cree rien ;
 //   - aucune valeur dans un journal, une erreur ou le lot : des codes, des
 //     numeros de ligne, des identifiants et des empreintes ;
@@ -22,8 +27,8 @@ import { ajouterNoteImport, contactLu, enregistrerContact, validerSaisie, type C
 import { estUuid, sqlAbsent } from "@/lib/crm/contacts-outils";
 import { adresseEnLigne, lireFicheJson, type FicheComplete } from "@/lib/crm/fiche";
 import { nomPays } from "@/lib/geo/pays";
-import { preparerLigne, type LignePreparee, type OptionsLigne, type ProblemeLigne } from "@/lib/crm/import-apimo-lignes";
-import type { ChoixDoublon, LigneBrute, TypeFichier } from "@/lib/crm/import-apimo";
+import { preparerLigne, type DemandePreparee, type EtatTelephone, type LignePreparee, type OptionsLigne, type ProblemeLigne } from "@/lib/crm/import-apimo-lignes";
+import { LISTES_DEMANDE, type ChoixDoublon, type GenreFichier, type LigneBrute, type ListeDemande, type TypeFichier } from "@/lib/crm/import-apimo";
 import { REF_PIEGE } from "@/lib/security/piege";
 
 type Brut = Record<string, unknown>;
@@ -31,6 +36,34 @@ export type Res<T> = { ok: true; valeur: T } | { ok: false; erreur: string };
 
 const txt = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
 const nb = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+/**
+ * Le SQL 59 est-il passe ? (demandes, valeurs des listes, reference Apimo du
+ * contact, colonnes du lot). Sans lui, l'ecran affiche « Mise a jour de la
+ * base a faire » et n'importe rien.
+ */
+export async function sql59Present(svc: SupabaseClient): Promise<boolean> {
+  const a = await svc.from("crm_demandes").select("id").limit(1);
+  if (a.error) return false;
+  const b = await svc.from("crm_demandes_valeurs").select("id").limit(1);
+  if (b.error) return false;
+  const c = await svc.from("crm_contacts").select("reference_apimo,telephone_a_verifier,langue_a_corriger").limit(1);
+  if (c.error) return false;
+  const d = await svc.from("crm_imports").select("genre,demandes_creees,langue_lue").limit(1);
+  return !d.error;
+}
+
+/** Valeurs des listes fermees des demandes deja dans le CRM (SQL 59). */
+export async function valeursListes(svc: SupabaseClient): Promise<Record<ListeDemande, string[]>> {
+  const out = Object.fromEntries(LISTES_DEMANDE.map((l) => [l, [] as string[]])) as Record<ListeDemande, string[]>;
+  const { data, error } = await svc.from("crm_demandes_valeurs").select("liste,valeur").order("valeur", { ascending: true }).limit(5000);
+  if (error || !data) return out;
+  for (const r of data as Brut[]) {
+    const l = String(r.liste) as ListeDemande;
+    if (out[l] && typeof r.valeur === "string") out[l].push(r.valeur);
+  }
+  return out;
+}
 
 /** Le SQL 57 est-il passe ? (table des imports et colonnes du contact) */
 export async function sql57Present(svc: SupabaseClient): Promise<boolean> {
@@ -47,16 +80,26 @@ export async function sql57Present(svc: SupabaseClient): Promise<boolean> {
 type Connu = { id: string; reference: string };
 export type IndexContacts = Map<string, Connu>;
 
-/** Cles d'une ligne preparee : origine (o:), e-mail (e:), telephone (t:), identite (i:). */
+/** Empreinte de la reference Apimo d'un contact (cle « a: » de l'index). */
+export const empreinteRefApimo = (ref: string) => empreinteImport(`ref:${ref.trim().toLowerCase()}`);
+
+/**
+ * Cles d'une ligne preparee, dans l'ordre de recherche des doublons :
+ * origine (o:, deja importee), reference Apimo du contact (a:), e-mail (e:),
+ * telephone et mobile en forme internationale (t:), identite (i:).
+ */
 export function clesLigne(p: LignePreparee): string[] {
   const s = p.saisie;
   if (!s) return [];
   const out: string[] = [`o:${origineLigne(p)}`];
+  if (p.identifiant) out.push(`a:${empreinteRefApimo(p.identifiant)}`);
   const e = empreinteEmail(s.email);
-  const t = empreinteTelephone(s.telephone);
-  const i = s.type_contact === "personne_physique" ? empreinteIdentite(s.nom, s.prenom, s.fiche.date_naissance) : null;
   if (e) out.push(`e:${e}`);
-  if (t) out.push(`t:${t}`);
+  for (const n of p.internationaux) {
+    const t = empreinteTelephone(n);
+    if (t && !out.includes(`t:${t}`)) out.push(`t:${t}`);
+  }
+  const i = s.type_contact === "personne_physique" ? empreinteIdentite(s.nom, s.prenom, s.fiche.date_naissance) : null;
   if (i) out.push(`i:${i}`);
   return out;
 }
@@ -74,11 +117,10 @@ export function origineLigne(p: LignePreparee): string {
 
 /** Index des contacts actifs : une cle, un contact (fiche fusionnee : celle qui l'a absorbee). */
 export async function chargerIndex(svc: SupabaseClient): Promise<Res<IndexContacts>> {
-  const r = await svc
-    .from("crm_contacts")
-    .select("id,reference,nom,prenom,date_naissance,fiche_complete,empreinte_telephone,empreinte_email,origine_table,origine_id,fusionne_dans")
-    .neq("reference", REF_PIEGE)
-    .limit(50000);
+  const cols = "id,reference,nom,prenom,date_naissance,fiche_complete,empreinte_telephone,empreinte_email,origine_table,origine_id,fusionne_dans";
+  let r: { data: unknown; error: { code?: string } | null } = await svc.from("crm_contacts").select(`${cols},reference_apimo`).neq("reference", REF_PIEGE).limit(50000);
+  // SQL 59 absent : sans la reference Apimo (l'ecran est alors bloque, l'apercu reste possible en test).
+  if (r.error && sqlAbsent(r.error)) r = await svc.from("crm_contacts").select(cols).neq("reference", REF_PIEGE).limit(50000);
   if (r.error) return { ok: false, erreur: sqlAbsent(r.error) ? "sql" : "lecture" };
   const lignes = (r.data as Brut[] | null) ?? [];
   const parId = new Map(lignes.map((l) => [String(l.id), { id: String(l.id), reference: String(l.reference) }]));
@@ -91,6 +133,7 @@ export async function chargerIndex(svc: SupabaseClient): Promise<Res<IndexContac
       if (k && !index.has(k)) index.set(k, cible);
     };
     if (o.origine_table === ORIGINE_IMPORT) pose(`o:${o.origine_id}`);
+    pose(typeof o.reference_apimo === "string" && o.reference_apimo ? `a:${empreinteRefApimo(o.reference_apimo)}` : null);
     pose(o.empreinte_email ? `e:${o.empreinte_email}` : null);
     pose(o.empreinte_telephone ? `t:${o.empreinte_telephone}` : null);
     const fiche = lireFicheJson(txt(o.fiche_complete));
@@ -124,20 +167,48 @@ export type ResultatApercu = {
   erreurs: ProblemeLigne[];
   avertissements: ProblemeLigne[];
   a_qualifier: boolean;
+  /** Lecture des numeros (codes : l'ecran montre le numero depuis le fichier qu'il a en memoire). */
+  telephones: EtatTelephone[];
+  /** Demande de la ligne : nouvelle, deja importee, ou aucune (export de contacts). */
+  demande: "nouvelle" | "deja" | null;
 };
+
+/** Reference de la demande : celle d'Apimo, sinon une empreinte de la ligne (rejouable). */
+export function referenceDemande(p: LignePreparee): string | null {
+  const d = p.demande;
+  if (!d) return null;
+  if (d.reference) return d.reference;
+  return empreinteImport(JSON.stringify(["demande", p.identifiant ?? p.saisie?.email ?? p.saisie?.nom ?? null, d.recue_le, d.creee_le, d.produit_id, d.message ? empreinteImport(d.message) : null]));
+}
+
+/** References de demandes deja dans le CRM (source Apimo), parmi celles donnees. */
+async function demandesConnues(svc: SupabaseClient, refs: readonly string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  const uniques = [...new Set(refs)];
+  for (let i = 0; i < uniques.length; i += 200) {
+    const { data } = await svc.from("crm_demandes").select("reference_source").eq("source", "apimo").in("reference_source", uniques.slice(i, i + 200));
+    for (const r of (data as Brut[] | null) ?? []) out.add(String(r.reference_source));
+  }
+  return out;
+}
 
 export async function analyserLignes(svc: SupabaseClient, brutes: readonly LigneBrute[], opts: OptionsLigne): Promise<Res<ResultatApercu[]>> {
   const idx = await chargerIndex(svc);
   if (!idx.ok) return idx;
+  const preparees = brutes.map((b) => preparerLigne(b, opts));
+  const refs = preparees.map(referenceDemande).filter((r): r is string => !!r);
+  const connues = opts.genre === "demandes" && refs.length ? await demandesConnues(svc, refs) : new Set<string>();
   return {
     ok: true,
-    valeur: brutes.map((b) => {
-      const p = preparerLigne(b, opts);
-      if (p.etat !== "ok") return { n: p.n, etat: p.etat, ref: null, cles: [], erreurs: p.erreurs, avertissements: p.avertissements, a_qualifier: p.a_qualifier };
+    valeur: preparees.map((p) => {
+      const refD = referenceDemande(p);
+      const demande = refD ? (connues.has(refD) ? "deja" : "nouvelle") : null;
+      const commun = { erreurs: p.erreurs, avertissements: p.avertissements, a_qualifier: p.a_qualifier, telephones: p.telephones, demande } as const;
+      if (p.etat !== "ok") return { n: p.n, etat: p.etat, ref: null, cles: [], ...commun, demande: p.etat === "vide" ? null : demande };
       const cles = clesLigne(p);
       const deja = idx.valeur.get(cles[0]);
       const trouve = deja ?? cles.slice(1).map((k) => idx.valeur.get(k)).find(Boolean) ?? null;
-      return { n: p.n, etat: deja ? "deja" : trouve ? "doublon" : "nouveau", ref: trouve?.reference ?? null, cles, erreurs: [], avertissements: p.avertissements, a_qualifier: p.a_qualifier };
+      return { n: p.n, etat: deja ? "deja" : trouve ? "doublon" : "nouveau", ref: trouve?.reference ?? null, cles, ...commun, erreurs: [] };
     }),
   };
 }
@@ -149,16 +220,27 @@ export async function analyserLignes(svc: SupabaseClient, brutes: readonly Ligne
 /** Detail d'un lot : identifiants et empreintes seulement (jamais une valeur). */
 export type DetailsLot = {
   crees: { id: string; m: string }[];
-  /** Fiche completee : identifiant, origine de la ligne (rejouabilite), empreintes des valeurs ajoutees. */
-  completes: { id: string; o?: string; champs: Record<string, string>; fiche: Record<string, string> }[];
+  /**
+   * Fiche completee : identifiant, origine de la ligne (rejouabilite),
+   * empreintes des valeurs ajoutees, langue d'avant et langue posee quand
+   * l'import a corrige une langue mise par erreur (codes fr, en, de).
+   */
+  completes: { id: string; o?: string; champs: Record<string, string>; fiche: Record<string, string>; langue?: { avant: string; apres: string } }[];
   notes: string[];
+  /** Valeurs de listes ajoutees par ce lot (identifiants). */
+  valeurs?: string[];
 };
-const DETAILS_VIDES: DetailsLot = { crees: [], completes: [], notes: [] };
+const DETAILS_VIDES: DetailsLot = { crees: [], completes: [], notes: [], valeurs: [] };
 
 function detailsDe(v: unknown): DetailsLot {
-  if (!v || typeof v !== "object") return { ...DETAILS_VIDES, crees: [], completes: [], notes: [] };
+  if (!v || typeof v !== "object") return { crees: [], completes: [], notes: [], valeurs: [] };
   const o = v as Partial<DetailsLot>;
-  return { crees: Array.isArray(o.crees) ? o.crees : [], completes: Array.isArray(o.completes) ? o.completes : [], notes: Array.isArray(o.notes) ? o.notes : [] };
+  return {
+    crees: Array.isArray(o.crees) ? o.crees : [],
+    completes: Array.isArray(o.completes) ? o.completes : [],
+    notes: Array.isArray(o.notes) ? o.notes : [],
+    valeurs: Array.isArray(o.valeurs) ? o.valeurs.filter(estUuid) : [],
+  };
 }
 
 export type Lot = {
@@ -178,9 +260,13 @@ export type Lot = {
   annule_le: string | null;
   supprimes: number;
   gardes: number;
+  /** SQL 59 : genre du fichier et demandes creees (null : import d'avant la correction). */
+  genre: GenreFichier | null;
+  demandes_creees: number;
 };
 
-const COLS_LOT = "id,numero,cree_le,par,fichier_nom,fichier_type,lignes_total,crees,completes,ignores,erreurs,vides,statut,annule_le,supprimes,gardes";
+const COLS_LOT_57 = "id,numero,cree_le,par,fichier_nom,fichier_type,lignes_total,crees,completes,ignores,erreurs,vides,statut,annule_le,supprimes,gardes";
+const COLS_LOT = `${COLS_LOT_57},genre,demandes_creees`;
 
 function lotDe(r: Brut): Lot {
   const o = ouvrir("crm_imports", r) as Brut;
@@ -202,24 +288,29 @@ function lotDe(r: Brut): Lot {
     annule_le: txt(o.annule_le),
     supprimes: nb(o.supprimes),
     gardes: nb(o.gardes),
+    genre: o.genre === "demandes" || o.genre === "contacts" ? o.genre : null,
+    demandes_creees: nb(o.demandes_creees),
   };
 }
 
 /** Imports passes, du plus recent au plus ancien : date, fichier, nombres (aucune donnee de contact). */
 export async function listerLots(svc: SupabaseClient): Promise<Lot[]> {
-  const { data, error } = await svc.from("crm_imports").select(COLS_LOT).order("cree_le", { ascending: false }).limit(200);
+  let { data, error }: { data: unknown; error: { code?: string } | null } = await svc.from("crm_imports").select(COLS_LOT).order("cree_le", { ascending: false }).limit(200);
+  // SQL 59 pas encore passe : la liste reste visible (sans genre ni demandes).
+  if (error && sqlAbsent(error)) ({ data, error } = await svc.from("crm_imports").select(COLS_LOT_57).order("cree_le", { ascending: false }).limit(200));
   if (error || !data) return [];
   return (data as unknown as Brut[]).map(lotDe);
 }
 
 /** Nouveau lot d'import : numero attribue par la base, nom du fichier chiffre. */
-export async function creerLot(svc: SupabaseClient, qui: string, f: { fichier_nom: string; fichier_type: TypeFichier; lignes_total: number }): Promise<Res<{ id: string; numero: string }>> {
+export async function creerLot(svc: SupabaseClient, qui: string, f: { fichier_nom: string; fichier_type: TypeFichier; lignes_total: number; genre?: GenreFichier }): Promise<Res<{ id: string; numero: string }>> {
   const nom = String(f.fichier_nom ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 200) || "fichier";
   if (f.fichier_type !== "csv" && f.fichier_type !== "xlsx") return { ok: false, erreur: "fichier" };
   if (!Number.isInteger(f.lignes_total) || f.lignes_total < 0 || f.lignes_total > 20000) return { ok: false, erreur: "fichier" };
   let ligne: Brut;
   try {
-    ligne = sceller("crm_imports", { fichier_nom: nom, fichier_type: f.fichier_type, lignes_total: f.lignes_total, par: qui, statut: "en_cours", details: DETAILS_VIDES });
+    // SQL 59 : genre du fichier ; langue_lue : la langue vient du fichier (jamais imposee).
+    ligne = sceller("crm_imports", { fichier_nom: nom, fichier_type: f.fichier_type, lignes_total: f.lignes_total, par: qui, statut: "en_cours", details: DETAILS_VIDES, genre: f.genre ?? "contacts", langue_lue: true });
   } catch {
     return { ok: false, erreur: "cle_absente" };
   }
@@ -230,7 +321,8 @@ export async function creerLot(svc: SupabaseClient, qui: string, f: { fichier_no
 
 async function lireLot(svc: SupabaseClient, id: string): Promise<(Lot & { details: DetailsLot }) | null> {
   if (!estUuid(id)) return null;
-  const { data, error } = await svc.from("crm_imports").select(`${COLS_LOT},details`).eq("id", id).maybeSingle();
+  let { data, error }: { data: unknown; error: { code?: string } | null } = await svc.from("crm_imports").select(`${COLS_LOT},details`).eq("id", id).maybeSingle();
+  if (error && sqlAbsent(error)) ({ data, error } = await svc.from("crm_imports").select(`${COLS_LOT_57},details`).eq("id", id).maybeSingle());
   if (error || !data) return null;
   return { ...lotDe(data as Brut), details: detailsDe((data as Brut).details) };
 }
@@ -282,15 +374,36 @@ export function ajoutsPourCompleter(c: ContactLu, s: SaisieComplete): { colonnes
   return { colonnes, fiche };
 }
 
-async function completer(svc: SupabaseClient, ref: Connu, s: SaisieComplete): Promise<Res<DetailsLot["completes"][number] | null>> {
+/** Colonnes du SQL 59 lues sur un contact (absentes : valeurs neutres). */
+type Extra59 = { reference_apimo: string | null; telephone_a_verifier: boolean; langue_a_corriger: boolean };
+const extra59 = (r: Brut): Extra59 => ({
+  reference_apimo: txt(r.reference_apimo),
+  telephone_a_verifier: r.telephone_a_verifier === true,
+  langue_a_corriger: r.langue_a_corriger === true,
+});
+
+async function completer(svc: SupabaseClient, ref: Connu, s: SaisieComplete, p: LignePreparee): Promise<Res<DetailsLot["completes"][number] | null>> {
   const { data, error } = await svc.from("crm_contacts").select("*").eq("id", ref.id).maybeSingle();
   if (error || !data) return { ok: false, erreur: "lecture" };
   const c = contactLu(data as Brut);
+  const x = extra59(data as Brut);
   if (c.illisibles.length) return { ok: false, erreur: "illisible" };
   const { colonnes, fiche } = ajoutsPourCompleter(c, s);
+  // Reference Apimo du contact : posee si la fiche n'en a pas.
+  if (!x.reference_apimo && p.identifiant) colonnes.reference_apimo = p.identifiant;
+  // Numero a verifier : signale seulement si c'est le numero ajoute par la ligne.
+  if (typeof colonnes.telephone === "string" && p.telephone_a_verifier) colonnes.telephone_a_verifier = true;
+  // Langue : corrigee seulement si elle a ete mise par erreur par l'import du 15/12/2026
+  // (langue_a_corriger) et que la ligne en donne une (colonne Langue ou choix de Julien).
+  let langue: { avant: string; apres: string } | undefined;
+  if (x.langue_a_corriger && p.langue_de !== "defaut" && s.langue && s.langue !== c.langue) {
+    langue = { avant: c.langue, apres: s.langue };
+    colonnes.langue = s.langue;
+  }
+  if (x.langue_a_corriger && p.langue_de !== "defaut") colonnes.langue_a_corriger = false;
   if (!Object.keys(colonnes).length && !Object.keys(fiche).length) return { ok: true, valeur: null };
-  // Meme format que le formulaire contact (enregistrerContact) : +352...
-  if (typeof colonnes.telephone === "string") colonnes.telephone = normaliserTelephone(colonnes.telephone) ?? colonnes.telephone;
+  // Meme format que le formulaire contact (enregistrerContact) : +352... ; numero a verifier : tel quel.
+  if (typeof colonnes.telephone === "string" && !p.telephone_a_verifier) colonnes.telephone = normaliserTelephone(colonnes.telephone) ?? colonnes.telephone;
   const ecrire: Brut = { ...colonnes };
   if (Object.keys(fiche).length) ecrire.fiche_complete = JSON.stringify({ ...c.fiche, ...fiche });
   let scellee: Brut;
@@ -300,27 +413,107 @@ async function completer(svc: SupabaseClient, ref: Connu, s: SaisieComplete): Pr
     return { ok: false, erreur: "cle_absente" };
   }
   const { error: e2 } = await svc.from("crm_contacts").update(scellee).eq("id", ref.id);
-  if (e2) return { ok: false, erreur: "ecriture" };
+  if (e2) return { ok: false, erreur: e2.code === "23505" ? "reference_apimo_prise" : "ecriture" };
+  const suivis = Object.entries(colonnes).filter(([k]) => k !== "langue" && k !== "langue_a_corriger");
   return {
     ok: true,
     valeur: {
       id: ref.id,
-      champs: Object.fromEntries(Object.entries(colonnes).map(([k, v]) => [k, empreinteValeur(v)])),
+      champs: Object.fromEntries(suivis.map(([k, v]) => [k, empreinteValeur(v)])),
       fiche: Object.fromEntries(Object.entries(fiche).map(([k, v]) => [k, empreinteValeur(v)])),
+      ...(langue ? { langue } : {}),
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Demandes (SQL 59)
+// ---------------------------------------------------------------------------
+
+/** Bien du site relie : identifiant Apimo du produit egal a properties.apimo_id. */
+async function biensParProduit(svc: SupabaseClient, ids: readonly string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const uniques = [...new Set(ids.filter((x) => /^[A-Za-z0-9_-]{1,60}$/.test(x)))];
+  if (!uniques.length) return out;
+  const { data, error } = await svc.from("properties").select("id,apimo_id").in("apimo_id", uniques);
+  if (error || !data) return out;
+  for (const r of data as Brut[]) if (r.apimo_id !== null && r.apimo_id !== undefined) out.set(String(r.apimo_id), String(r.id));
+  return out;
+}
+
+/**
+ * Valeurs nouvelles des listes fermees : ajoutees une fois (la liste ne fait
+ * que s'elargir). Renvoie les identifiants ajoutes par cet appel.
+ */
+async function ajouterValeurs(svc: SupabaseClient, lotId: string, valeurs: readonly { liste: ListeDemande; valeur: string }[]): Promise<Res<string[]>> {
+  const ajoutes: string[] = [];
+  const vues = new Set<string>();
+  for (const v of valeurs) {
+    const k = `${v.liste}|${v.valeur}`;
+    if (vues.has(k)) continue;
+    vues.add(k);
+    const { data: deja } = await svc.from("crm_demandes_valeurs").select("id").eq("liste", v.liste).eq("valeur", v.valeur).limit(1);
+    if ((deja as Brut[] | null)?.length) continue;
+    const { data, error } = await svc.from("crm_demandes_valeurs").insert({ liste: v.liste, valeur: v.valeur, import_lot_id: lotId }).select("id").single();
+    if (error && error.code !== "23505") return { ok: false, erreur: sqlAbsent(error) ? "sql59" : "ecriture" };
+    if (data) ajoutes.push(String((data as Brut).id));
+  }
+  return { ok: true, valeur: ajoutes };
+}
+
+/** Ligne de crm_demandes prete a ecrire (message et demande chiffres). */
+function ligneDemande(d: DemandePreparee, ref: string, contactId: string, lotId: string, bienId: string | null): Brut {
+  return sceller("crm_demandes", {
+    contact_id: contactId,
+    source: "apimo",
+    reference_source: ref,
+    agence: d.agence,
+    utilisateur: d.utilisateur,
+    type: d.type,
+    categorie: d.categorie,
+    etape: d.etape,
+    origine: d.origine,
+    origine_precise: d.origine_precise,
+    produit: d.produit,
+    produit_id: d.produit_id,
+    bien_id: bienId,
+    ville: d.ville,
+    demande: d.demande,
+    langue_origine: d.langue_origine,
+    message: d.message,
+    recue_le: d.recue_le,
+    ouverte_le: d.ouverte_le,
+    assignee_le: d.assignee_le,
+    cloturee_le: d.cloturee_le,
+    creee_le: d.creee_le,
+    maj_le: d.maj_le,
+    import_lot_id: lotId,
+  });
 }
 
 // ---------------------------------------------------------------------------
 // Import d'un lot de lignes
 // ---------------------------------------------------------------------------
 
-export type BilanLot = { crees: number; completes: number; ignores: number; vides: number; erreurs: { n: number; champ: string; code: string }[] };
+export type BilanLot = {
+  crees: number;
+  completes: number;
+  ignores: number;
+  vides: number;
+  erreurs: { n: number; champ: string; code: string }[];
+  /** Demandes creees et deja presentes (export des demandes). */
+  demandes: number;
+  demandes_deja: number;
+  /** Numeros lus, corriges (Excel), a verifier. */
+  telephones: { lus: number; corriges: number; a_verifier: number };
+};
 
 /**
  * Importe des lignes dans le lot (appele lot apres lot par l'ecran). Les
  * doublons sont recherches de nouveau ici (base + contacts crees par ce
- * lot) : une ligne en double dans le fichier complete la premiere.
+ * lot) : une ligne en double dans le fichier complete la premiere. Le detail
+ * du lot est enregistre apres CHAQUE ligne ecrite : un import interrompu
+ * s'annule en entier.
  */
 export async function importerLignes(
   svc: SupabaseClient,
@@ -335,12 +528,36 @@ export async function importerLignes(
   const idx = await chargerIndex(svc);
   if (!idx.ok) return idx;
   const index = idx.valeur;
-  const bilan: BilanLot = { crees: 0, completes: 0, ignores: 0, vides: 0, erreurs: [] };
+  const bilan: BilanLot = { crees: 0, completes: 0, ignores: 0, vides: 0, erreurs: [], demandes: 0, demandes_deja: 0, telephones: { lus: 0, corriges: 0, a_verifier: 0 } };
   const details = lot.details;
+  details.valeurs ??= [];
   const importeLe = (opts.maintenant ?? new Date()).toISOString();
+  const demandes = opts.genre === "demandes";
+  const preparees = brutes.map((b) => preparerLigne(b, opts));
+  const biens = demandes ? await biensParProduit(svc, preparees.map((p) => p.demande?.produit_id ?? "").filter(Boolean)) : new Map<string, string>();
+  const connues = demandes ? await demandesConnues(svc, preparees.map(referenceDemande).filter((r): r is string => !!r)) : new Set<string>();
 
-  for (const b of brutes) {
-    const p = preparerLigne(b, opts);
+  // Detail et nombres du lot, enregistres apres chaque ligne ecrite.
+  const sauver = async (): Promise<boolean> => {
+    const maj = {
+      crees: lot.crees + bilan.crees,
+      completes: lot.completes + bilan.completes,
+      ignores: lot.ignores + bilan.ignores,
+      vides: lot.vides + bilan.vides,
+      erreurs: lot.erreurs + bilan.erreurs.length,
+      demandes_creees: lot.demandes_creees + bilan.demandes,
+      details,
+    };
+    const { error } = await svc.from("crm_imports").update(maj).eq("id", lotId);
+    return !error;
+  };
+
+  for (const p of preparees) {
+    for (const t of p.telephones) {
+      if (t.etat === "lu") bilan.telephones.lus++;
+      else if (t.etat === "corrige") bilan.telephones.corriges++;
+      else bilan.telephones.a_verifier++;
+    }
     if (p.etat === "vide") {
       bilan.vides++;
       continue;
@@ -356,64 +573,84 @@ export async function importerLignes(
       continue;
     }
     const cles = clesLigne(p);
+    let contact: Connu | null = null;
     const deja = index.get(cles[0]);
-    if (deja) {
-      bilan.ignores++;
-      continue;
-    }
-    const existant = cles.slice(1).map((k) => index.get(k)).find(Boolean);
+    const existant = deja ?? cles.slice(1).map((k) => index.get(k)).find(Boolean) ?? null;
     if (existant) {
-      if (opts.doublons === "ignorer") {
-        bilan.ignores++;
-        continue;
+      contact = existant;
+      if (opts.doublons === "ignorer") bilan.ignores++;
+      else {
+        const r = await completer(svc, existant, saisie, p);
+        if (!r.ok) {
+          bilan.erreurs.push({ n: p.n, champ: r.erreur === "reference_apimo_prise" ? "identifiant" : "nom", code: r.erreur });
+          if (r.erreur === "cle_absente") break;
+          continue;
+        }
+        // Note d'import (notes, origine, surface...) ajoutee a la fiche existante : rien n'est perdu.
+        // Ligne deja importee (meme origine) : sa note est deja sur la fiche.
+        const h = p.note && !deja ? await ajouterNoteImport(svc, qui, existant.id, p.note, importeLe) : null;
+        if (h) details.notes.push(h);
+        if (r.valeur || h) {
+          details.completes.push({ ...(r.valeur ?? { id: existant.id, champs: {}, fiche: {} }), o: cles[0].slice(2) });
+          bilan.completes++;
+          if (!(await sauver())) return { ok: false, erreur: "ecriture" };
+        } else bilan.ignores++;
       }
-      const r = await completer(svc, existant, saisie);
-      if (!r.ok) {
-        bilan.erreurs.push({ n: p.n, champ: "nom", code: r.erreur });
-        continue;
-      }
-      // Note d'import (notes, origine, surface...) ajoutee a la fiche existante : rien n'est perdu.
-      const h = p.note ? await ajouterNoteImport(svc, qui, existant.id, p.note, importeLe) : null;
-      if (h) details.notes.push(h);
-      if (r.valeur || h) {
-        details.completes.push({ ...(r.valeur ?? { id: existant.id, champs: {}, fiche: {} }), o: cles[0].slice(2) });
-        bilan.completes++;
-      } else bilan.ignores++;
       for (const k of cles) if (!index.has(k)) index.set(k, existant);
+    } else {
+      const origine = cles[0].slice(2);
+      const colonnes: Record<string, unknown> = { origine_table: ORIGINE_IMPORT, origine_id: origine, import_lot_id: lotId, importe_le: importeLe, consentement_a_demander: true };
+      // SQL 59 : reference Apimo du contact, numero a verifier, langue lue dans le fichier.
+      if (p.identifiant) colonnes.reference_apimo = p.identifiant;
+      if (p.telephone_a_verifier) colonnes.telephone_a_verifier = true;
+      const r = await enregistrerContact(svc, qui, saisie, { maintenant: opts.maintenant, import: { colonnes, garderTelephone: p.telephone_a_verifier } });
+      if (!r.ok) {
+        bilan.erreurs.push({ n: p.n, champ: "nom", code: r.erreur === "cle_absente" ? "cle_absente" : "ecriture" });
+        if (r.erreur === "cle_absente") break;
+        continue;
+      }
+      const id = r.valeur.id ?? "";
+      contact = { id, reference: r.valeur.reference };
+      for (const k of cles) if (!index.has(k)) index.set(k, contact);
+      if (p.note && id) {
+        const h = await ajouterNoteImport(svc, qui, id, p.note, importeLe);
+        if (h) details.notes.push(h);
+      }
+      const { data: apres } = await svc.from("crm_contacts").select("modifie_le").eq("id", id).maybeSingle();
+      details.crees.push({ id, m: String((apres as Brut | null)?.modifie_le ?? "") });
+      bilan.crees++;
+      if (!(await sauver())) return { ok: false, erreur: "ecriture" };
+    }
+
+    // Demande de la ligne, reliee au contact (une seule fois par reference).
+    const refD = referenceDemande(p);
+    if (!demandes || !p.demande || !refD || !contact?.id) continue;
+    if (connues.has(refD)) {
+      bilan.demandes_deja++;
       continue;
     }
-    const origine = cles[0].slice(2);
-    const r = await enregistrerContact(svc, qui, saisie, {
-      maintenant: opts.maintenant,
-      import: { colonnes: { origine_table: ORIGINE_IMPORT, origine_id: origine, import_lot_id: lotId, importe_le: importeLe, consentement_a_demander: true } },
-    });
-    if (!r.ok) {
-      bilan.erreurs.push({ n: p.n, champ: "nom", code: r.erreur === "cle_absente" ? "cle_absente" : "ecriture" });
-      if (r.erreur === "cle_absente") break;
+    const valeurs = await ajouterValeurs(svc, lotId, p.demande.nouvelles);
+    if (!valeurs.ok) return valeurs;
+    details.valeurs.push(...valeurs.valeur);
+    let ligne: Brut;
+    try {
+      ligne = ligneDemande(p.demande, refD, contact.id, lotId, p.demande.produit_id ? (biens.get(p.demande.produit_id) ?? null) : null);
+    } catch {
+      bilan.erreurs.push({ n: p.n, champ: "message", code: "cle_absente" });
+      break;
+    }
+    const { error } = await svc.from("crm_demandes").insert(ligne);
+    connues.add(refD);
+    if (error) {
+      if (error.code === "23505") bilan.demandes_deja++;
+      else bilan.erreurs.push({ n: p.n, champ: "demande_reference", code: sqlAbsent(error) ? "sql59" : "ecriture" });
       continue;
     }
-    const id = r.valeur.id ?? "";
-    const connu = { id, reference: r.valeur.reference };
-    for (const k of cles) if (!index.has(k)) index.set(k, connu);
-    if (p.note && id) {
-      const h = await ajouterNoteImport(svc, qui, id, p.note, importeLe);
-      if (h) details.notes.push(h);
-    }
-    const { data: apres } = await svc.from("crm_contacts").select("modifie_le").eq("id", id).maybeSingle();
-    details.crees.push({ id, m: String((apres as Brut | null)?.modifie_le ?? "") });
-    bilan.crees++;
+    bilan.demandes++;
+    if (!(await sauver())) return { ok: false, erreur: "ecriture" };
   }
 
-  const maj = {
-    crees: lot.crees + bilan.crees,
-    completes: lot.completes + bilan.completes,
-    ignores: lot.ignores + bilan.ignores,
-    vides: lot.vides + bilan.vides,
-    erreurs: lot.erreurs + bilan.erreurs.length,
-    details,
-  };
-  const { error } = await svc.from("crm_imports").update(maj).eq("id", lotId);
-  if (error) return { ok: false, erreur: "ecriture" };
+  if (!(await sauver())) return { ok: false, erreur: "ecriture" };
   return { ok: true, valeur: bilan };
 }
 
@@ -429,7 +666,7 @@ export async function terminerLot(svc: SupabaseClient, qui: string, lotId: strin
       objet: "contact",
       action: "import",
       cible_id: lotId,
-      detail: `${lot.numero} lignes:${lot.lignes_total} crees:${lot.crees} completes:${lot.completes} ignores:${lot.ignores} vides:${lot.vides} erreurs:${lot.erreurs}`,
+      detail: `${lot.numero} lignes:${lot.lignes_total} crees:${lot.crees} completes:${lot.completes} ignores:${lot.ignores} vides:${lot.vides} erreurs:${lot.erreurs}${lot.genre === "demandes" ? ` demandes:${lot.demandes_creees}` : ""}`,
     });
   }
   const apres = await lireLot(svc, lotId);
@@ -446,14 +683,25 @@ const memeMoment = (a: unknown, b: unknown) => {
   return Number.isFinite(x) && x === y;
 };
 
+/** Contact cree par un lot interrompu (absent du detail) : pas modifie depuis s'il l'a ete au plus 10 minutes apres l'import. */
+const DELAI_IMPORT_MS = 10 * 60_000;
+const presDeLImport = (modifie: unknown, importe: unknown) => {
+  const x = new Date(String(modifie ?? "")).getTime();
+  const y = new Date(String(importe ?? "")).getTime();
+  return Number.isFinite(x) && Number.isFinite(y) && x - y <= DELAI_IMPORT_MS;
+};
+
 /**
- * « Annuler cet import » : contacts crees par le lot et pas modifies depuis
- * supprimes (avec leur note d'import), champs ajoutes aux fiches completees
- * retires s'ils n'ont pas change. Un contact modifie depuis, ou relie a une
- * affaire, est garde. Trace : lot marque annule (date, par qui, nombres) et
- * une ligne au journal.
+ * « Annuler cet import », meme interrompu au milieu d'un lot : demandes
+ * creees par le lot supprimees ; contacts crees par le lot (detail du lot,
+ * et tout contact marque de ce lot) et pas modifies depuis supprimes (avec
+ * leur note d'import) ; champs ajoutes aux fiches completees retires s'ils
+ * n'ont pas change ; langue corrigee remise ; valeurs de listes ajoutees par
+ * le lot retirees si plus rien ne les utilise. Un contact modifie depuis, ou
+ * qui a d'autres echanges ou d'autres demandes, est garde. Trace : lot
+ * marque annule (date, par qui, nombres) et une ligne au journal.
  */
-export async function annulerLot(svc: SupabaseClient, qui: string, lotId: string, opts: { maintenant?: Date } = {}): Promise<Res<{ supprimes: number; gardes: number; retires: number }>> {
+export async function annulerLot(svc: SupabaseClient, qui: string, lotId: string, opts: { maintenant?: Date } = {}): Promise<Res<{ supprimes: number; gardes: number; retires: number; demandes: number }>> {
   const lot = await lireLot(svc, lotId);
   if (!lot) return { ok: false, erreur: "lot" };
   if (lot.statut === "annule") return { ok: false, erreur: "deja_annule" };
@@ -463,48 +711,74 @@ export async function annulerLot(svc: SupabaseClient, qui: string, lotId: string
   let gardes = 0;
   let retires = 0;
 
-  for (const c of d.crees) {
-    if (!estUuid(c.id)) continue;
-    const { data } = await svc.from("crm_contacts").select("id,modifie_le,import_lot_id,fusionne_dans").eq("id", c.id).maybeSingle();
+  // 1. Demandes du lot (toutes, meme celles d'un lot interrompu).
+  let demandes = 0;
+  const dem = await svc.from("crm_demandes").delete().eq("import_lot_id", lotId).select("id");
+  if (dem.error && !sqlAbsent(dem.error)) return { ok: false, erreur: "ecriture" };
+  demandes = ((dem.data as Brut[] | null) ?? []).length;
+
+  // 2. Contacts crees : detail du lot, puis contacts marques du lot absents du detail (import interrompu).
+  const suivis = new Map(d.crees.filter((c) => estUuid(c.id)).map((c) => [c.id, c.m]));
+  const { data: marques } = await svc.from("crm_contacts").select("id").eq("import_lot_id", lotId).limit(20000);
+  const ids = [...new Set([...suivis.keys(), ...((marques as Brut[] | null) ?? []).map((r) => String(r.id)).filter(estUuid)])];
+  for (const id of ids) {
+    const { data } = await svc.from("crm_contacts").select("id,modifie_le,importe_le,import_lot_id,fusionne_dans").eq("id", id).maybeSingle();
     const r = data as Brut | null;
     if (!r) continue;
-    if (String(r.import_lot_id ?? "") !== lotId || !memeMoment(r.modifie_le, c.m)) {
+    const m = suivis.get(id);
+    const intact = m !== undefined ? memeMoment(r.modifie_le, m) : presDeLImport(r.modifie_le, r.importe_le);
+    if (String(r.import_lot_id ?? "") !== lotId || !intact) {
       gardes++;
       continue;
     }
-    // Historique : seule la note d'import est attendue ; tout autre echange = fiche utilisee, gardee.
-    const { data: hs } = await svc.from("crm_historique").select("id").eq("contact_id", c.id).limit(50);
-    const ids = ((hs as Brut[] | null) ?? []).map((h) => String(h.id));
-    if (ids.some((h) => !notes.has(h))) {
+    // Historique : seule la note d'import est attendue (meme moment que l'import) ; tout autre echange = fiche utilisee, gardee.
+    const { data: hs } = await svc.from("crm_historique").select("id,le,type_echange").eq("contact_id", id).limit(50);
+    const lignes = (hs as Brut[] | null) ?? [];
+    const noteImport = (h: Brut) => notes.has(String(h.id)) || (h.type_echange === "note" && memeMoment(h.le, r.importe_le));
+    if (lignes.some((h) => !noteImport(h))) {
       gardes++;
       continue;
     }
-    if (ids.length) {
-      const del = await svc.from("crm_historique").delete().in("id", ids);
+    // Autres demandes (autre import, site) : fiche gardee, ses demandes aussi.
+    const autres = await svc.from("crm_demandes").select("id").eq("contact_id", id).limit(1);
+    if (!autres.error && ((autres.data as Brut[] | null) ?? []).length) {
+      gardes++;
+      continue;
+    }
+    if (lignes.length) {
+      const del = await svc.from("crm_historique").delete().in("id", lignes.map((h) => String(h.id)));
       if (del.error) {
         gardes++;
         continue;
       }
     }
-    const del = await svc.from("crm_contacts").delete().eq("id", c.id).eq("import_lot_id", lotId);
+    const del = await svc.from("crm_contacts").delete().eq("id", id).eq("import_lot_id", lotId);
     if (del.error) gardes++;
     else supprimes++;
   }
 
+  // 3. Fiches completees : champs ajoutes retires s'ils n'ont pas change, langue corrigee remise.
   for (const c of d.completes) {
     if (!estUuid(c.id)) continue;
     const { data } = await svc.from("crm_contacts").select("*").eq("id", c.id).maybeSingle();
     if (!data) continue;
     const lu = contactLu(data as Brut);
+    const x = extra59(data as Brut);
     const actuel: Brut = {
       prenom: lu.prenom, telephone: lu.telephone, email: lu.email, adresse: lu.adresse,
       adresse_rue: lu.adresse4.rue, adresse_code_postal: lu.adresse4.code_postal, adresse_ville: lu.adresse4.ville, adresse_pays: lu.adresse4.pays,
       roles: lu.roles, projet: lu.projet, types_bien: lu.types_bien, communes: lu.communes, chambres_min: lu.chambres_min, budget_min: lu.budget_min, budget_max: lu.budget_max,
+      reference_apimo: x.reference_apimo, telephone_a_verifier: x.telephone_a_verifier,
     };
     const remise: Brut = {};
     for (const [col, h] of Object.entries(c.champs ?? {})) {
       if (!(col in actuel) || empreinteValeur(actuel[col]) !== h) continue;
-      remise[col] = Array.isArray(actuel[col]) ? [] : null;
+      remise[col] = col === "telephone_a_verifier" ? false : Array.isArray(actuel[col]) ? [] : null;
+      retires++;
+    }
+    if (c.langue && lu.langue === c.langue.apres) {
+      remise.langue = c.langue.avant;
+      remise.langue_a_corriger = true;
       retires++;
     }
     const fiche = { ...lu.fiche } as Record<string, unknown>;
@@ -529,11 +803,24 @@ export async function annulerLot(svc: SupabaseClient, qui: string, lotId: string
   const restantes = d.notes.filter(Boolean);
   if (restantes.length) await svc.from("crm_historique").delete().in("id", restantes).eq("type_echange", "note");
 
+  // 4. Valeurs de listes ajoutees par ce lot (detail, puis marque du lot si l'import a ete interrompu) et plus utilisees : retirees.
+  const { data: marquees } = await svc.from("crm_demandes_valeurs").select("id").eq("import_lot_id", lotId).limit(5000);
+  const valeursLot = [...new Set([...(d.valeurs ?? []), ...((marquees as Brut[] | null) ?? []).map((r) => String(r.id))])].filter(estUuid);
+  for (const id of valeursLot) {
+    const { data: v } = await svc.from("crm_demandes_valeurs").select("id,liste,valeur").eq("id", id).maybeSingle();
+    const val = v as Brut | null;
+    if (!val) continue;
+    const liste = String(val.liste);
+    if (!(LISTES_DEMANDE as readonly string[]).includes(liste)) continue;
+    const { data: utilise } = await svc.from("crm_demandes").select("id").eq(liste, String(val.valeur)).limit(1);
+    if (!((utilise as Brut[] | null) ?? []).length) await svc.from("crm_demandes_valeurs").delete().eq("id", id);
+  }
+
   const maintenant = (opts.maintenant ?? new Date()).toISOString();
   const { error } = await svc.from("crm_imports").update({ statut: "annule", annule_le: maintenant, annule_par: qui, supprimes, gardes }).eq("id", lotId);
   if (error) return { ok: false, erreur: "ecriture" };
-  await journaliser(svc, { qui, objet: "contact", action: "annulation_import", cible_id: lotId, detail: `${lot.numero} supprimes:${supprimes} gardes:${gardes} champs_retires:${retires}` });
-  return { ok: true, valeur: { supprimes, gardes, retires } };
+  await journaliser(svc, { qui, objet: "contact", action: "annulation_import", cible_id: lotId, detail: `${lot.numero} supprimes:${supprimes} gardes:${gardes} champs_retires:${retires} demandes:${demandes}` });
+  return { ok: true, valeur: { supprimes, gardes, retires, demandes } };
 }
 
 /** Lignes preparees (tests et ecran) : reexport pratique. */

@@ -7034,7 +7034,8 @@
       "traduction_non_validee": "Cette langue n'est pas encore validée : envoie en français.",
       "destinataire_refuse": "Destinataire refusé : le mail part uniquement vers l'adresse de Julien.",
       "envoi_echoue": "Le mail n'est pas parti (serveur d'envoi indisponible). L'essai est noté dans le journal.",
-      "champs_manquants": "Il manque des informations sur le bien (adresse, compromis, acte, prix ou notaire) : remplis-les dans la section « Le bien »."
+      "champs_manquants": "Il manque des informations sur le bien (adresse, compromis, acte, prix ou notaire) : remplis-les dans la section « Le bien ».",
+      "contact": "Contact introuvable : ouvrez de nouveau la fiche du contact."
     },
     "nouvelle": {
       "fil": "Nouvelle affaire",
@@ -7051,7 +7052,11 @@
       "notaire": "Notaire",
       "notaire_aide": "Enregistré chiffré.",
       "creer": "Créer l'affaire",
-      "creation": "Création en cours"
+      "creation": "Création en cours",
+      "contact_relie": "Contact relié",
+      "role_contact": "Rôle du contact dans l'affaire",
+      "choisir_role": "Choisir le rôle",
+      "contact_aide": "Le contact est ajouté comme partie dès la création de l'affaire."
     },
     "fiche": {
       "meta": "Affaire {ref}",
@@ -8508,7 +8513,26 @@
     "importer_contacts": "Importer des contacts",
     "consentement_a_demander": "Consentement à demander",
     "importe_le": "Importé d'Apimo le {date} (import {numero})",
-    "ouvrir_fiche_kyc": "Fiche KYC en 4 étapes"
+    "ouvrir_fiche_kyc": "Fiche KYC en 4 étapes",
+    "demandes_titre": "{n, plural, =0 {Demandes} one {Demandes (#)} other {Demandes (#)}}",
+    "demandes_sql59": "Mise à jour de la base à faire : les demandes s'afficheront ici après le SQL 59.",
+    "demande_recue": "Reçue le {date} à {heure}",
+    "demande_sans_date": "Date de réception inconnue",
+    "demande_reference": "Apimo {ref}",
+    "demande_origine": "Origine",
+    "demande_produit": "Bien demandé",
+    "demande_produit_id": "ID Apimo {id}",
+    "demande_etape": "Étape",
+    "demande_agent": "Agent",
+    "demande_type": "Type et catégorie",
+    "demande_ville": "Ville",
+    "demande_langue": "Langue dans Apimo",
+    "demande_texte": "Demande",
+    "demande_message": "Message",
+    "demande_illisible": "Une partie de cette demande ne se lit pas (clé de chiffrement).",
+    "reference_apimo": "Référence Apimo",
+    "telephone_a_verifier": "Numéro à vérifier",
+    "corriger_numero": "Corriger le numéro"
   },
   "admin_couleurs": {
     "surtitre": "Compte",
@@ -9101,7 +9125,7 @@
       "trop_de_colonnes": "Ce fichier a plus de 120 colonnes : retirez les colonnes inutiles.",
       "sans_entetes": "La première ligne du fichier doit porter le nom des colonnes."
     },
-    "colonnes_aide": "Chaque colonne est associée seule à un champ du CRM. Vérifiez avec les 3 premières lignes et changez le choix si besoin.",
+    "colonnes_aide": "Chaque colonne remplie doit avoir une destination : un champ du CRM, la note de la fiche, ou « Ne pas importer » si vous le choisissez. Vérifiez avec les 3 premières lignes.",
     "colonne_sans_titre": "Colonne {n}",
     "remplies": "{n} sur {total} remplies",
     "champ_pour": "Champ du CRM pour la colonne {colonne}",
@@ -9109,7 +9133,7 @@
     "exemples": "3 premières lignes",
     "vide": "(vide)",
     "champs": {
-      "identifiant": "Identifiant Apimo",
+      "identifiant": "Référence Apimo du contact",
       "civilite": "Civilité",
       "prenom": "Prénom",
       "nom": "Nom",
@@ -9136,7 +9160,26 @@
       "type_bien": "Type de bien recherché",
       "communes": "Communes recherchées",
       "surface": "Surface",
-      "chambres": "Chambres"
+      "chambres": "Chambres",
+      "langue": "Langue",
+      "demande_reference": "Référence Apimo de la demande",
+      "agence": "Agence",
+      "utilisateur": "Agent (utilisateur Apimo)",
+      "demande_type": "Type de demande",
+      "categorie": "Catégorie de la demande",
+      "etape": "Étape de la demande",
+      "origine_precise": "Origine précise",
+      "produit": "Bien demandé (titre)",
+      "produit_id": "Identifiant Apimo du bien",
+      "demande_ville": "Ville du bien ou de la demande",
+      "demande": "Demande",
+      "message": "Message",
+      "recue_le": "Reçue le",
+      "ouverte_le": "Ouverte le",
+      "assignee_le": "Assignée le",
+      "cloturee_le": "Clôturée le",
+      "creee_le": "Demande créée le",
+      "maj_le": "Demande mise à jour le"
     },
     "pays_defaut": "Pays des numéros sans indicatif",
     "pays_defaut_aide": "Un numéro écrit sans « + » reçoit l'indicatif de ce pays.",
@@ -9167,7 +9210,9 @@
       "a_qualifier": "{n, plural, one {# contact sera} other {# contacts seront}} « À qualifier » (type inconnu ou absent).",
       "consentement": "Aucun consentement n'est supposé : chaque contact importé est marqué « Consentement à demander » et ne reçoit aucun envoi avant sa réponse.",
       "erreurs_liste": "{n, plural, one {# ligne en erreur} other {# lignes en erreur}}",
-      "avertissements_liste": "{n, plural, one {# ligne avec une valeur laissée de côté} other {# lignes avec une valeur laissée de côté}}"
+      "avertissements_liste": "{n, plural, one {# ligne avec une valeur laissée de côté} other {# lignes avec une valeur laissée de côté}}",
+      "demandes": "Nouvelles demandes",
+      "demandes_deja": "Demandes déjà importées"
     },
     "doublons_choix": "Pour les doublons",
     "doublons": {
@@ -9185,7 +9230,9 @@
       "crees": "Contacts créés",
       "completes": "Fiches complétées",
       "ignores": "Ignorés",
-      "erreurs": "Erreurs"
+      "erreurs": "Erreurs",
+      "demandes": "Demandes créées",
+      "demandes_deja": "Demandes déjà présentes"
     },
     "voir_contacts": "Voir les nouveaux contacts",
     "autre_fichier": "Importer un autre fichier",
@@ -9203,10 +9250,11 @@
       "nombres": "{lignes} lignes : {crees} créés, {completes} complétés, {ignores} ignorés, {erreurs} en erreur",
       "annule": "annulé le {date} : {supprimes} supprimés, {gardes} gardés car modifiés depuis",
       "confirmer_titre": "Confirmer l'annulation",
-      "confirmer": "Les contacts créés par cet import et pas modifiés depuis seront supprimés, et les champs ajoutés aux fiches complétées seront retirés. Une trace est gardée.",
+      "confirmer": "Les contacts et les demandes créés par cet import, même interrompu, seront supprimés (sauf les contacts modifiés depuis), et les champs ajoutés aux fiches complétées seront retirés. Une trace est gardée.",
       "oui_annuler": "Oui, annuler cet import",
       "non": "Non, garder",
-      "annule_ok": "Import annulé : {supprimes} contacts supprimés, {gardes} gardés car modifiés depuis, {retires} champs retirés."
+      "annule_ok": "Import annulé : {supprimes} contacts supprimés, {gardes} gardés car modifiés depuis, {retires} champs retirés, {demandes} demandes supprimées.",
+      "demandes": "{n, plural, one {# demande} other {# demandes}}"
     },
     "erreurs": {
       "inconnue": "Une erreur est survenue. Réessayez.",
@@ -9226,11 +9274,14 @@
       "email_invalide": "e-mail invalide",
       "telephone_invalide": "téléphone invalide",
       "trop_long": "valeur trop longue",
-      "date_invalide": "date non reconnue, laissée de côté",
-      "valeur_inconnue": "valeur non reconnue, laissée de côté",
-      "montant_invalide": "montant non reconnu, laissé de côté",
+      "date_invalide": "date non reconnue, gardée dans la note de la fiche",
+      "valeur_inconnue": "valeur non reconnue, gardée dans la note de la fiche",
+      "montant_invalide": "montant non reconnu, gardé dans la note de la fiche",
       "adresse_non_verifiee": "adresse non vérifiée, gardée sur une ligne",
-      "controle": "refusée par les contrôles du formulaire contact"
+      "controle": "refusée par les contrôles du formulaire contact",
+      "sql59": "Mise à jour de la base à faire : passez le SQL 59 dans Supabase.",
+      "langue_a_choisir": "langue non reconnue, langue par défaut",
+      "reference_apimo_prise": "référence Apimo déjà sur une autre fiche"
     },
     "note": {
       "titre": "Import Apimo",
@@ -9242,8 +9293,67 @@
       "autre_telephone": "Autre téléphone",
       "communes_inconnues": "Lieux recherchés non reconnus",
       "adresse_non_verifiee": "Adresse à vérifier (gardée sur une ligne)",
-      "type_a_qualifier": "Type Apimo à qualifier"
-    }
+      "type_a_qualifier": "Type Apimo à qualifier",
+      "telephone_a_verifier": "Numéro à vérifier (importé tel qu'il est écrit)"
+    },
+    "etat_sql59": "Mise à jour de la base à faire : passez le SQL 59 (import Apimo complet) dans Supabase, puis rechargez cette page.",
+    "genre": "Type de fichier",
+    "genres": {
+      "demandes": "Export des demandes (une ligne par demande)",
+      "contacts": "Export des contacts (une ligne par contact)"
+    },
+    "genre_lu": "Reconnu d'après les colonnes : {genre}.",
+    "genres_aide": {
+      "demandes": "Chaque ligne crée ou retrouve le contact et ajoute la demande à sa fiche.",
+      "contacts": "Chaque ligne crée ou complète un contact."
+    },
+    "sans_destination": "{n, plural, one {# colonne remplie n'a pas de destination : l'import reste bloqué.} other {# colonnes remplies n'ont pas de destination : l'import reste bloqué.}}",
+    "choisir_destination": "Choisir une destination",
+    "vers_note": "Garder dans la note de la fiche",
+    "date_lue": "Première valeur « {brut} » lue : {date} à {heure}",
+    "date_lue_sans_heure": "Première valeur « {brut} » lue : {date} (sans heure)",
+    "date_illisible": "Première valeur « {brut} » : date non reconnue, elle sera gardée dans la note de la fiche.",
+    "langues_titre": "Langue des contacts",
+    "langue_defaut": "Langue par défaut",
+    "choisir": "Choisir",
+    "langues": {
+      "fr": "Français",
+      "en": "Anglais",
+      "de": "Allemand"
+    },
+    "langue_defaut_aide_colonne": "Pour les lignes où la colonne de la langue est vide.",
+    "langue_defaut_aide_sans_colonne": "Le fichier n'a pas de colonne de langue : tous les contacts reçoivent cette langue.",
+    "langue_inconnue": "À choisir",
+    "langue_pour": "Langue du CRM pour la valeur {valeur}",
+    "langues_aucune": "Aucune valeur dans la colonne de la langue.",
+    "listes": {
+      "type": "Types de demande",
+      "categorie": "Catégories",
+      "etape": "Étapes",
+      "origine": "Origines",
+      "origine_precise": "Origines précises"
+    },
+    "listes_aide": "Valeurs du fichier pas encore dans la liste du CRM, avec leur nombre : gardez-les comme nouvelle valeur ou associez-les à une valeur existante.",
+    "valeur_nouvelle": "Nouvelle",
+    "valeur_pour": "Valeur du CRM pour {valeur}",
+    "garder_nouvelle_valeur": "Ajouter comme nouvelle valeur de la liste",
+    "associer_a": "Associer à « {valeur} »",
+    "listes_toutes_connues": "Toutes les valeurs du fichier sont déjà dans la liste du CRM.",
+    "bloque_langues": "{n, plural, one {Choisissez la langue de # valeur non reconnue pour continuer.} other {Choisissez la langue de # valeurs non reconnues pour continuer.}}",
+    "bloque_langue_defaut": "Choisissez la langue par défaut pour continuer.",
+    "bloque_aucune_colonne": "Associez au moins une colonne à un champ du CRM.",
+    "telephones_titre": "Numéros de téléphone",
+    "telephones": {
+      "lus": "Lus",
+      "corriges": "Corrigés (abîmés par Excel)",
+      "a_verifier": "À vérifier",
+      "liste": "{n, plural, one {Voir le numéro à vérifier} other {Voir les # numéros à vérifier}}",
+      "ligne": "Ligne {n} · {nom} · {numero}"
+    },
+    "telephones_aide": "Un numéro à vérifier est importé tel qu'il est écrit et signalé sur la fiche du contact : rien n'est écarté.",
+    "sans_nom": "sans nom",
+    "importer_demandes": "Importer : {n, plural, one {# nouveau contact} other {# nouveaux contacts}}, {d, plural, one {# demande} other {# demandes}}",
+    "bilan_interrompu": "L'import s'est arrêté avant la fin. « Annuler cet import » retire tout ce qu'il a créé, même interrompu."
   },
   "admin_kyc": {
     "etapes": {

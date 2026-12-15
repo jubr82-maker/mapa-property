@@ -123,7 +123,8 @@ const partie = (d: DossierInstant, lettre: Lettre) => `/admin/conformite/dossier
 const fiche = (ref: string, ancre: "controles" | "pack" | "liens") => `/admin/contacts/${ref}#${ancre}`;
 const completer = (href: string, cle = "completer"): ActionKyc => ({ genre: "lien", cle, href, style: "secondaire" });
 const SANS_DOSSIER: DetailKyc = { code: "sans_dossier" };
-const lienSansDossier = (i: InstantKyc): ActionKyc[] => (i.affaire ? [] : [{ genre: "lien", cle: "creer_affaire", href: "/admin/affaires/nouvelle", style: "secondaire" }]);
+// « Creer l'affaire » : l'affaire s'ouvre deja reliee a ce contact (role a choisir dans la liste fermee).
+const lienSansDossier = (i: InstantKyc): ActionKyc[] => (i.affaire ? [] : [{ genre: "lien", cle: "creer_affaire", href: `/admin/affaires/nouvelle?contact=${i.reference}`, style: "secondaire" }]);
 
 /** Ligne qui depend du dossier de conformite de l'affaire liee. */
 function duDossier(i: InstantKyc, cle: string, f: (d: DossierInstant) => LigneKyc): LigneKyc {

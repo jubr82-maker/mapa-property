@@ -7041,7 +7041,8 @@
       "traduction_non_validee": "This language is not validated yet: send in French.",
       "destinataire_refuse": "Recipient refused: the email only goes to Julien's address.",
       "envoi_echoue": "The email was not sent (mail server unavailable). The attempt is recorded in the log.",
-      "champs_manquants": "Some property information is missing (address, agreement, deed, price or notary): fill it in under “The property”."
+      "champs_manquants": "Some property information is missing (address, agreement, deed, price or notary): fill it in under “The property”.",
+      "contact": "Contact not found: open the contact record again."
     },
     "nouvelle": {
       "fil": "New deal",
@@ -7058,7 +7059,11 @@
       "notaire": "Notary",
       "notaire_aide": "Stored encrypted.",
       "creer": "Create the deal",
-      "creation": "Creating"
+      "creation": "Creating",
+      "contact_relie": "Linked contact",
+      "role_contact": "Contact's role in the deal",
+      "choisir_role": "Choose the role",
+      "contact_aide": "The contact is added as a party when the deal is created."
     },
     "fiche": {
       "meta": "Deal {ref}",
@@ -8515,7 +8520,26 @@
     "importer_contacts": "Import contacts",
     "consentement_a_demander": "Consent to ask",
     "importe_le": "Imported from Apimo on {date} (import {numero})",
-    "ouvrir_fiche_kyc": "KYC file in 4 steps"
+    "ouvrir_fiche_kyc": "KYC file in 4 steps",
+    "demandes_titre": "{n, plural, =0 {Requests} one {Requests (#)} other {Requests (#)}}",
+    "demandes_sql59": "Database update needed: requests will show here after SQL 59.",
+    "demande_recue": "Received on {date} at {heure}",
+    "demande_sans_date": "Date received unknown",
+    "demande_reference": "Apimo {ref}",
+    "demande_origine": "Origin",
+    "demande_produit": "Requested property",
+    "demande_produit_id": "Apimo ID {id}",
+    "demande_etape": "Stage",
+    "demande_agent": "Agent",
+    "demande_type": "Type and category",
+    "demande_ville": "City",
+    "demande_langue": "Language in Apimo",
+    "demande_texte": "Request",
+    "demande_message": "Message",
+    "demande_illisible": "Part of this request cannot be read (encryption key).",
+    "reference_apimo": "Apimo reference",
+    "telephone_a_verifier": "Number to check",
+    "corriger_numero": "Correct the number"
   },
   "admin_couleurs": {
     "surtitre": "Account",
@@ -9108,7 +9132,7 @@
       "trop_de_colonnes": "This file has over 120 columns: remove the columns you do not need.",
       "sans_entetes": "The first row of the file must hold the column names."
     },
-    "colonnes_aide": "Each column is matched automatically to a CRM field. Check with the first 3 rows and change the choice if needed.",
+    "colonnes_aide": "Every filled column needs a destination: a CRM field, the record note, or « Do not import » if you choose it. Check with the first 3 lines.",
     "colonne_sans_titre": "Column {n}",
     "remplies": "{n} of {total} filled",
     "champ_pour": "CRM field for column {colonne}",
@@ -9116,7 +9140,7 @@
     "exemples": "First 3 rows",
     "vide": "(empty)",
     "champs": {
-      "identifiant": "Apimo ID",
+      "identifiant": "Contact's Apimo reference",
       "civilite": "Title",
       "prenom": "First name",
       "nom": "Last name",
@@ -9143,7 +9167,26 @@
       "type_bien": "Property type wanted",
       "communes": "Towns wanted",
       "surface": "Floor area",
-      "chambres": "Bedrooms"
+      "chambres": "Bedrooms",
+      "langue": "Language",
+      "demande_reference": "Request's Apimo reference",
+      "agence": "Agency",
+      "utilisateur": "Agent (Apimo user)",
+      "demande_type": "Request type",
+      "categorie": "Request category",
+      "etape": "Request stage",
+      "origine_precise": "Detailed origin",
+      "produit": "Requested property (title)",
+      "produit_id": "Property's Apimo ID",
+      "demande_ville": "City of the property or request",
+      "demande": "Request",
+      "message": "Message",
+      "recue_le": "Received on",
+      "ouverte_le": "Opened on",
+      "assignee_le": "Assigned on",
+      "cloturee_le": "Closed on",
+      "creee_le": "Request created on",
+      "maj_le": "Request updated on"
     },
     "pays_defaut": "Country for numbers without a country code",
     "pays_defaut_aide": "A number written without « + » gets this country's code.",
@@ -9174,7 +9217,9 @@
       "a_qualifier": "{n, plural, one {# contact will be} other {# contacts will be}} « To be qualified » (unknown or missing type).",
       "consentement": "No consent is assumed: each imported contact is marked « Consent to ask » and receives nothing until they answer.",
       "erreurs_liste": "{n, plural, one {# row with an error} other {# rows with errors}}",
-      "avertissements_liste": "{n, plural, one {# row with a value left aside} other {# rows with a value left aside}}"
+      "avertissements_liste": "{n, plural, one {# row with a value left aside} other {# rows with a value left aside}}",
+      "demandes": "New requests",
+      "demandes_deja": "Requests already imported"
     },
     "doublons_choix": "For duplicates",
     "doublons": {
@@ -9192,7 +9237,9 @@
       "crees": "Contacts created",
       "completes": "Records completed",
       "ignores": "Ignored",
-      "erreurs": "Errors"
+      "erreurs": "Errors",
+      "demandes": "Requests created",
+      "demandes_deja": "Requests already present"
     },
     "voir_contacts": "See the new contacts",
     "autre_fichier": "Import another file",
@@ -9210,10 +9257,11 @@
       "nombres": "{lignes} rows: {crees} created, {completes} completed, {ignores} ignored, {erreurs} with errors",
       "annule": "cancelled on {date}: {supprimes} deleted, {gardes} kept because changed since",
       "confirmer_titre": "Confirm the cancellation",
-      "confirmer": "The contacts created by this import and not changed since will be deleted, and the fields added to completed records will be removed. A record of it is kept.",
+      "confirmer": "The contacts and requests created by this import, even if interrupted, will be deleted (except contacts changed since), and the fields added to completed records will be removed. A trace is kept.",
       "oui_annuler": "Yes, cancel this import",
       "non": "No, keep it",
-      "annule_ok": "Import cancelled: {supprimes} contacts deleted, {gardes} kept because changed since, {retires} fields removed."
+      "annule_ok": "Import cancelled: {supprimes} contacts deleted, {gardes} kept because changed since, {retires} fields removed, {demandes} requests deleted.",
+      "demandes": "{n, plural, one {# request} other {# requests}}"
     },
     "erreurs": {
       "inconnue": "Something went wrong. Try again.",
@@ -9233,11 +9281,14 @@
       "email_invalide": "invalid email",
       "telephone_invalide": "invalid phone",
       "trop_long": "value too long",
-      "date_invalide": "date not recognised, left aside",
-      "valeur_inconnue": "value not recognised, left aside",
-      "montant_invalide": "amount not recognised, left aside",
+      "date_invalide": "date not recognised, kept in the record note",
+      "valeur_inconnue": "value not recognised, kept in the record note",
+      "montant_invalide": "amount not recognised, kept in the record note",
       "adresse_non_verifiee": "address not verified, kept on one line",
-      "controle": "refused by the contact form checks"
+      "controle": "refused by the contact form checks",
+      "sql59": "Database update needed: run SQL 59 in Supabase.",
+      "langue_a_choisir": "language not recognised, default language",
+      "reference_apimo_prise": "Apimo reference already on another record"
     },
     "note": {
       "titre": "Apimo import",
@@ -9249,8 +9300,67 @@
       "autre_telephone": "Other phone",
       "communes_inconnues": "Places wanted not recognised",
       "adresse_non_verifiee": "Address to check (kept on one line)",
-      "type_a_qualifier": "Apimo type to qualify"
-    }
+      "type_a_qualifier": "Apimo type to qualify",
+      "telephone_a_verifier": "Number to check (imported as written)"
+    },
+    "etat_sql59": "Database update needed: run SQL 59 (full Apimo import) in Supabase, then reload this page.",
+    "genre": "File type",
+    "genres": {
+      "demandes": "Requests export (one line per request)",
+      "contacts": "Contacts export (one line per contact)"
+    },
+    "genre_lu": "Recognised from the columns: {genre}.",
+    "genres_aide": {
+      "demandes": "Each line creates or finds the contact and adds the request to its record.",
+      "contacts": "Each line creates or completes a contact."
+    },
+    "sans_destination": "{n, plural, one {# filled column has no destination: the import stays blocked.} other {# filled columns have no destination: the import stays blocked.}}",
+    "choisir_destination": "Choose a destination",
+    "vers_note": "Keep in the record note",
+    "date_lue": "First value « {brut} » read as: {date} at {heure}",
+    "date_lue_sans_heure": "First value « {brut} » read as: {date} (no time)",
+    "date_illisible": "First value « {brut} »: date not recognised, it will be kept in the record note.",
+    "langues_titre": "Contacts' language",
+    "langue_defaut": "Default language",
+    "choisir": "Choose",
+    "langues": {
+      "fr": "French",
+      "en": "English",
+      "de": "German"
+    },
+    "langue_defaut_aide_colonne": "For lines where the language column is empty.",
+    "langue_defaut_aide_sans_colonne": "The file has no language column: every contact gets this language.",
+    "langue_inconnue": "To choose",
+    "langue_pour": "CRM language for the value {valeur}",
+    "langues_aucune": "No value in the language column.",
+    "listes": {
+      "type": "Request types",
+      "categorie": "Categories",
+      "etape": "Stages",
+      "origine": "Origins",
+      "origine_precise": "Detailed origins"
+    },
+    "listes_aide": "File values not yet in the CRM list, with their count: keep them as a new value or link them to an existing value.",
+    "valeur_nouvelle": "New",
+    "valeur_pour": "CRM value for {valeur}",
+    "garder_nouvelle_valeur": "Add as a new list value",
+    "associer_a": "Link to « {valeur} »",
+    "listes_toutes_connues": "Every value of the file is already in the CRM list.",
+    "bloque_langues": "{n, plural, one {Choose the language of # unrecognised value to continue.} other {Choose the language of # unrecognised values to continue.}}",
+    "bloque_langue_defaut": "Choose the default language to continue.",
+    "bloque_aucune_colonne": "Link at least one column to a CRM field.",
+    "telephones_titre": "Phone numbers",
+    "telephones": {
+      "lus": "Read",
+      "corriges": "Corrected (damaged by Excel)",
+      "a_verifier": "To check",
+      "liste": "{n, plural, one {See the number to check} other {See the # numbers to check}}",
+      "ligne": "Line {n} · {nom} · {numero}"
+    },
+    "telephones_aide": "A number to check is imported as written and flagged on the contact record: nothing is dropped.",
+    "sans_nom": "no name",
+    "importer_demandes": "Import: {n, plural, one {# new contact} other {# new contacts}}, {d, plural, one {# request} other {# requests}}",
+    "bilan_interrompu": "The import stopped before the end. « Cancel this import » removes everything it created, even when interrupted."
   },
   "admin_kyc": {
     "etapes": {

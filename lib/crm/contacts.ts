@@ -26,6 +26,7 @@ import { LEAD_LOCKED, openLeads } from "@/lib/security/lead-crypto";
 import { normaliserTelephone } from "@/lib/conformite/chiffrement";
 import { adresseEnLigne, cherche, codePostalLu, lireFicheJson, nettoyerFiche, PERSONNES_MAPA, validerFiche, vend, type Adresse, type FicheComplete } from "@/lib/crm/fiche";
 import { validerAdresse } from "@/lib/crm/fiche-adresse";
+import { demandesDuContact, type DemandesFiche } from "@/lib/crm/demandes";
 import { lieuCherche, situerBien, verdictLieu } from "@/lib/crm/biens-proximite";
 import { nomPays } from "@/lib/geo/pays";
 import {
@@ -312,7 +313,12 @@ export type FicheContact = {
     /** Import Apimo (SQL 57) : consentement a demander, date et numero de l'import. Absent : SQL 57 pas passe. */
     consentement_a_demander?: boolean;
     importe?: { le: string; numero: string | null } | null;
+    /** Import Apimo complet (SQL 59) : reference Apimo du contact et numero a verifier. */
+    reference_apimo?: string | null;
+    telephone_a_verifier?: boolean;
   };
+  /** Demandes du contact (SQL 59), de la plus recente a la plus ancienne. */
+  demandes: DemandesFiche;
   biens: BiensProposes;
   fusions: { id: string; absorbe_reference: string | null; annulable_jusqu: string }[];
 };
@@ -457,13 +463,19 @@ export async function ouvrirFiche(svc: SupabaseClient, qui: string, ref: string,
     cle ? doublonsDe(svc, contact) : Promise.resolve([]),
     lu.sql50 ? fusionsAnnulables(svc, contact.id, maintenant) : Promise.resolve([]),
   ]);
-  const importApimo = await chargerImport(svc, contact.id);
-  return { ok: true, valeur: { sql50: lu.sql50, sql53: lu.sql53, sql54: lu.sql54, cle, contact, historique, conformite: { ...conformite, ...importApimo }, biens: biensProposes(contact, biens), doublons, fusions } };
+  const [importApimo, demandes] = await Promise.all([chargerImport(svc, contact.id), demandesDuContact(svc, contact.id)]);
+  return { ok: true, valeur: { sql50: lu.sql50, sql53: lu.sql53, sql54: lu.sql54, cle, contact, historique, conformite: { ...conformite, ...importApimo }, demandes, biens: biensProposes(contact, biens), doublons, fusions } };
 }
 
-/** Import Apimo (SQL 57) : consentement a demander et import d'origine ; SQL absent : rien. */
-async function chargerImport(svc: SupabaseClient, contactId: string): Promise<Pick<FicheContact["conformite"], "consentement_a_demander" | "importe">> {
-  const { data, error } = await svc.from("crm_contacts").select("consentement_a_demander,importe_le,import_lot_id").eq("id", contactId).maybeSingle();
+/** Import Apimo (SQL 57 et 59) : consentement a demander, import d'origine, reference Apimo, numero a verifier ; SQL absent : rien. */
+async function chargerImport(svc: SupabaseClient, contactId: string): Promise<Pick<FicheContact["conformite"], "consentement_a_demander" | "importe" | "reference_apimo" | "telephone_a_verifier">> {
+  let { data, error }: { data: unknown; error: { code?: string } | null } = await svc
+    .from("crm_contacts")
+    .select("consentement_a_demander,importe_le,import_lot_id,reference_apimo,telephone_a_verifier")
+    .eq("id", contactId)
+    .maybeSingle();
+  // SQL 59 pas encore passe : sans reference Apimo ni numero a verifier.
+  if (error && sqlAbsent(error)) ({ data, error } = await svc.from("crm_contacts").select("consentement_a_demander,importe_le,import_lot_id").eq("id", contactId).maybeSingle());
   if (error || !data) return {};
   const r = data as Brut;
   let importe: { le: string; numero: string | null } | null = null;
@@ -471,7 +483,11 @@ async function chargerImport(svc: SupabaseClient, contactId: string): Promise<Pi
     const lot = estUuid(r.import_lot_id) ? await svc.from("crm_imports").select("numero").eq("id", r.import_lot_id).maybeSingle() : null;
     importe = { le: String(r.importe_le), numero: txt((lot?.data as Brut | null)?.numero) };
   }
-  return { consentement_a_demander: r.consentement_a_demander === true, importe };
+  return {
+    consentement_a_demander: r.consentement_a_demander === true,
+    importe,
+    ...("reference_apimo" in r ? { reference_apimo: txt(r.reference_apimo), telephone_a_verifier: r.telephone_a_verifier === true } : {}),
+  };
 }
 
 async function fusionsAnnulables(svc: SupabaseClient, gardeId: string, maintenant: Date): Promise<FicheContact["fusions"]> {
@@ -603,7 +619,7 @@ export async function enregistrerContact(
     forcer?: boolean;
     maintenant?: Date;
     /** Import Apimo : doublons deja cherches, colonnes techniques a la creation, journal tenu par l'import (une ligne de nombres). */
-    import?: { colonnes: Record<string, unknown> };
+    import?: { colonnes: Record<string, unknown>; garderTelephone?: boolean };
   } = {},
 ): Promise<Resultat<{ reference: string; sql50: boolean; sql53?: boolean; sql54?: boolean; id?: string }>> {
   const v = validerSaisie(saisie);
@@ -621,7 +637,8 @@ export async function enregistrerContact(
     type_contact: saisie.type_contact,
     nom: vide(saisie.nom),
     prenom: vide(saisie.prenom),
-    telephone: tel ? (normaliserTelephone(tel) ?? tel) : null,
+    // Import : numero « a verifier » garde tel quel (jamais transforme sans le dire).
+    telephone: tel ? (opts.import?.garderTelephone ? tel : (normaliserTelephone(tel) ?? tel)) : null,
     email: vide(saisie.email),
     // Adresse en 4 champs vide : l'ancienne adresse sur une ligne est gardee.
     adresse: adresse4 && (adresse4.rue || adresse4.code_postal || adresse4.ville) ? adresseEnLigne(adresse4, (c) => nomPays(c, "fr")) : vide(saisie.adresse),
@@ -654,7 +671,7 @@ export async function enregistrerContact(
     if (!cible) return { ok: false, erreur: "introuvable" };
     id = cible.id;
     reference = cible.reference;
-    const { data } = await svc.from("crm_contacts").select("consentement_offres,consentement_le,charge_par").eq("id", id).maybeSingle();
+    const { data } = await svc.from("crm_contacts").select("consentement_offres,consentement_le,charge_par,empreinte_telephone").eq("id", id).maybeSingle();
     if (data) avant = { offres: (data as Brut).consentement_offres === true, le: txt((data as Brut).consentement_le) };
     if (chargeLibre && charge !== txt((data as Brut | null)?.charge_par)) return { ok: false, erreur: "charge_par" };
     let ligne: Brut;
@@ -665,6 +682,12 @@ export async function enregistrerContact(
     }
     const { error } = await svc.from("crm_contacts").update(ligne).eq("id", id);
     if (error) return { ok: false, erreur: "ecriture" };
+    // Import Apimo complet (SQL 59) : une fiche enregistree a la main garde sa langue (plus jamais
+    // corrigee par un import) ; un numero change a la main n'est plus « a verifier ».
+    const marques: Brut = { langue_a_corriger: false };
+    if ((ligne.empreinte_telephone ?? null) !== (txt((data as Brut | null)?.empreinte_telephone) ?? null)) marques.telephone_a_verifier = false;
+    const { error: e59 } = await svc.from("crm_contacts").update(marques).eq("id", id);
+    if (e59 && !sqlAbsent(e59)) return { ok: false, erreur: "ecriture" };
   }
   let sql50 = true;
   let ligne2B: Brut;

@@ -5,17 +5,19 @@
 // la contrainte de la base.
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { TYPES_AFFAIRE, type TypeAffaire } from "@/lib/conformite/listes";
+import Link from "next/link";
+import { ROLES, TYPES_AFFAIRE, type Role, type TypeAffaire } from "@/lib/conformite/listes";
 import { typeLocationPour } from "@/lib/conformite/regles";
 import type { BienChoix } from "@/lib/crm/affaires";
 import { creerAffaireAction } from "../actions";
 import { DateField } from "@/components/ui/DateField";
 
-export function NouvelleForm({ biens, cle }: { biens: BienChoix[]; cle: boolean }) {
+export function NouvelleForm({ biens, cle, contact = null }: { biens: BienChoix[]; cle: boolean; contact?: { reference: string; role: Role | null } | null }) {
   const t = useTranslations("admin_affaires");
   const tl = useTranslations("admin_listes");
   const [type, setType] = useState<TypeAffaire>("vente");
   const [prix, setPrix] = useState("");
+  const [role, setRole] = useState<Role | "">(contact?.role ?? "");
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, demarrer] = useTransition();
 
@@ -38,6 +40,7 @@ export function NouvelleForm({ biens, cle }: { biens: BienChoix[]; cle: boolean 
         prix: prix || null,
         dateCompromis: String(form.get("date") ?? "") || null,
         notaire: String(form.get("notaire") ?? "") || null,
+        ...(contact ? { contact: contact.reference, role } : {}),
       });
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- vue rendue aussi hors de Next (captures) : pas de routeur monte
       if (r.ok) window.location.assign(`/admin/affaires/${r.reference}`);
@@ -48,6 +51,24 @@ export function NouvelleForm({ biens, cle }: { biens: BienChoix[]; cle: boolean 
   return (
     <form action={envoyer} className="k-stack" style={{ gap: 28 }}>
       {!cle ? <p className="k-error">{t("erreurs.cle_absente")}</p> : null}
+      {contact ? (
+        <fieldset className="k-field" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend className="k-lbl" style={{ marginBottom: 8 }}>{t("nouvelle.contact_relie")}</legend>
+          <p style={{ margin: "0 0 10px" }}>
+            <Link href={`/admin/contacts/${contact.reference}`} className="k-a">{contact.reference}</Link>
+          </p>
+          <label className="k-field">
+            <span className="k-lbl">{t("nouvelle.role_contact")}</span>
+            <select className="k-select" value={role} onChange={(e) => setRole(e.target.value as Role | "")} required>
+              <option value="">{t("nouvelle.choisir_role")}</option>
+              {ROLES.map((x) => (
+                <option key={x.code} value={x.code}>{tl(`roles.${x.code}`)}</option>
+              ))}
+            </select>
+          </label>
+          <p className="k-note">{t("nouvelle.contact_aide")}</p>
+        </fieldset>
+      ) : null}
       <fieldset className="k-field" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="k-lbl" style={{ marginBottom: 8 }}>{t("nouvelle.type")}</legend>
         <div className="k-wrap">
@@ -89,7 +110,7 @@ export function NouvelleForm({ biens, cle }: { biens: BienChoix[]; cle: boolean 
       </div>
 
       <div className="k-wrap-lg">
-        <button type="submit" className="k-btn k-btn-orange" disabled={enCours || !cle}>
+        <button type="submit" className="k-btn k-btn-orange" disabled={enCours || !cle || (!!contact && !role)}>
           {t(enCours ? "nouvelle.creation" : "nouvelle.creer")}
         </button>
         {erreur ? <p className="k-error" role="alert">{erreur}</p> : null}

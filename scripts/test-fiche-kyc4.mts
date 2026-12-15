@@ -396,8 +396,15 @@ await test("liens : chaque lien interne mene a un endroit qui existe (champ, par
     else if (/^\/admin\/contacts\/C-\d{4}-\d{4}\/kyc\/(client|controles|documents|decision)$/.test(chemin)) assert.equal(ancre, undefined);
     else if (/^\/admin\/conformite\/dossiers\/KYC-\d{4}-\d{4}$/.test(chemin)) assert.ok(!ancre || /^kyc-[A-H]$/.test(ancre), h);
     else if (chemin === "/admin/conformite") assert.ok(["listes-sanctions", "registres"].includes(ancre), h);
-    else assert.ok(/^\/admin\/(affaires\/nouvelle|affaires\/A-\d{4}-\d{4}|conformite\/alertes\/nouvelle(\?(dossier|affaire)=[A-Z]+-\d{4}-\d{4})?)$/.test(h), `lien inattendu ${h}`);
+    else assert.ok(/^\/admin\/(affaires\/nouvelle(\?contact=C-\d{4}-\d{4,})?|affaires\/A-\d{4}-\d{4}|conformite\/alertes\/nouvelle(\?(dossier|affaire)=[A-Z]+-\d{4}-\d{4})?)$/.test(h), `lien inattendu ${h}`);
   }
+  // « Creer l'affaire » depuis la fiche : l'affaire s'ouvre deja reliee a ce contact.
+  const creer = [...hrefs].filter((h) => h.startsWith("/admin/affaires/nouvelle"));
+  assert.ok(creer.length && creer.every((h) => /^\/admin\/affaires\/nouvelle\?contact=C-\d{4}-\d{4,}$/.test(h)), "creer l'affaire relie au contact");
+  const page = lire("app/admin/affaires/nouvelle/page.tsx");
+  assert.ok(page.indexOf("await requireAdminPage()") < page.indexOf("supabaseService()"), "garde admin en tete");
+  assert.match(page, /searchParams: Promise</, "parametres asynchrones (Next.js 16)");
+  assert.match(lire("app/admin/affaires/actions.ts"), /ajouterPartie\(svc, \{ affaire_id: r\.valeur\.id, contact_id: contactId, role \}\)/, "contact ajoute comme partie a la creation");
   assert.match(lire("app/admin/conformite/_components/EspaceView.tsx"), /id="registres"/);
   assert.ok(existsSync(join(racine, "app/admin/affaires/nouvelle")) && existsSync(join(racine, "app/admin/affaires/[ref]")));
 });

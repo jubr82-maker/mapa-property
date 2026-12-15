@@ -7039,7 +7039,8 @@
       "traduction_non_validee": "Diese Sprache ist noch nicht freigegeben: auf Französisch senden.",
       "destinataire_refuse": "Empfänger abgelehnt: die E-Mail geht nur an die Adresse von Julien.",
       "envoi_echoue": "Die E-Mail wurde nicht versendet (Mailserver nicht erreichbar). Der Versuch steht im Protokoll.",
-      "champs_manquants": "Es fehlen Angaben zur Immobilie (Anschrift, Vorvertrag, Urkunde, Preis oder Notar): unter „Die Immobilie“ ausfüllen."
+      "champs_manquants": "Es fehlen Angaben zur Immobilie (Anschrift, Vorvertrag, Urkunde, Preis oder Notar): unter „Die Immobilie“ ausfüllen.",
+      "contact": "Kontakt nicht gefunden: öffnen Sie die Kontaktkarte erneut."
     },
     "nouvelle": {
       "fil": "Neues Geschäft",
@@ -7056,7 +7057,11 @@
       "notaire": "Notar",
       "notaire_aide": "Verschlüsselt gespeichert.",
       "creer": "Geschäft anlegen",
-      "creation": "Wird angelegt"
+      "creation": "Wird angelegt",
+      "contact_relie": "Verknüpfter Kontakt",
+      "role_contact": "Rolle des Kontakts im Vorgang",
+      "choisir_role": "Rolle wählen",
+      "contact_aide": "Der Kontakt wird beim Anlegen des Vorgangs als Partei hinzugefügt."
     },
     "fiche": {
       "meta": "Geschäft {ref}",
@@ -8513,7 +8518,26 @@
     "importer_contacts": "Kontakte importieren",
     "consentement_a_demander": "Einwilligung einholen",
     "importe_le": "Aus Apimo importiert am {date} (Import {numero})",
-    "ouvrir_fiche_kyc": "KYC-Akte in 4 Schritten"
+    "ouvrir_fiche_kyc": "KYC-Akte in 4 Schritten",
+    "demandes_titre": "{n, plural, =0 {Anfragen} one {Anfragen (#)} other {Anfragen (#)}}",
+    "demandes_sql59": "Datenbank-Update nötig: Anfragen erscheinen hier nach SQL 59.",
+    "demande_recue": "Eingegangen am {date} um {heure}",
+    "demande_sans_date": "Eingangsdatum unbekannt",
+    "demande_reference": "Apimo {ref}",
+    "demande_origine": "Herkunft",
+    "demande_produit": "Angefragte Immobilie",
+    "demande_produit_id": "Apimo-ID {id}",
+    "demande_etape": "Phase",
+    "demande_agent": "Makler",
+    "demande_type": "Art und Kategorie",
+    "demande_ville": "Ort",
+    "demande_langue": "Sprache in Apimo",
+    "demande_texte": "Anfrage",
+    "demande_message": "Nachricht",
+    "demande_illisible": "Ein Teil dieser Anfrage ist nicht lesbar (Verschlüsselungsschlüssel).",
+    "reference_apimo": "Apimo-Referenz",
+    "telephone_a_verifier": "Nummer zu prüfen",
+    "corriger_numero": "Nummer korrigieren"
   },
   "admin_couleurs": {
     "surtitre": "Konto",
@@ -9106,7 +9130,7 @@
       "trop_de_colonnes": "Diese Datei hat mehr als 120 Spalten: Entfernen Sie die nicht benötigten Spalten.",
       "sans_entetes": "Die erste Zeile der Datei muss die Spaltennamen enthalten."
     },
-    "colonnes_aide": "Jede Spalte wird automatisch einem CRM-Feld zugeordnet. Prüfen Sie anhand der ersten 3 Zeilen und ändern Sie die Auswahl bei Bedarf.",
+    "colonnes_aide": "Jede gefüllte Spalte braucht ein Ziel: ein CRM-Feld, die Notiz der Karte oder « Nicht importieren », wenn Sie das wählen. Prüfen Sie mit den ersten 3 Zeilen.",
     "colonne_sans_titre": "Spalte {n}",
     "remplies": "{n} von {total} ausgefüllt",
     "champ_pour": "CRM-Feld für die Spalte {colonne}",
@@ -9114,7 +9138,7 @@
     "exemples": "Erste 3 Zeilen",
     "vide": "(leer)",
     "champs": {
-      "identifiant": "Apimo-Kennung",
+      "identifiant": "Apimo-Referenz des Kontakts",
       "civilite": "Anrede",
       "prenom": "Vorname",
       "nom": "Nachname",
@@ -9141,7 +9165,26 @@
       "type_bien": "Gesuchte Objektart",
       "communes": "Gesuchte Gemeinden",
       "surface": "Fläche",
-      "chambres": "Schlafzimmer"
+      "chambres": "Schlafzimmer",
+      "langue": "Sprache",
+      "demande_reference": "Apimo-Referenz der Anfrage",
+      "agence": "Agentur",
+      "utilisateur": "Makler (Apimo-Benutzer)",
+      "demande_type": "Anfrageart",
+      "categorie": "Kategorie der Anfrage",
+      "etape": "Phase der Anfrage",
+      "origine_precise": "Genaue Herkunft",
+      "produit": "Angefragte Immobilie (Titel)",
+      "produit_id": "Apimo-ID der Immobilie",
+      "demande_ville": "Ort der Immobilie oder Anfrage",
+      "demande": "Anfrage",
+      "message": "Nachricht",
+      "recue_le": "Eingegangen am",
+      "ouverte_le": "Geöffnet am",
+      "assignee_le": "Zugewiesen am",
+      "cloturee_le": "Abgeschlossen am",
+      "creee_le": "Anfrage angelegt am",
+      "maj_le": "Anfrage aktualisiert am"
     },
     "pays_defaut": "Land für Nummern ohne Vorwahl",
     "pays_defaut_aide": "Eine Nummer ohne « + » erhält die Vorwahl dieses Landes.",
@@ -9172,7 +9215,9 @@
       "a_qualifier": "{n, plural, one {# Kontakt wird} other {# Kontakte werden}} « Einzuordnen » (Art unbekannt oder fehlend).",
       "consentement": "Es wird keine Einwilligung angenommen: Jeder importierte Kontakt wird als « Einwilligung einholen » markiert und erhält vor seiner Antwort keine Sendung.",
       "erreurs_liste": "{n, plural, one {# fehlerhafte Zeile} other {# fehlerhafte Zeilen}}",
-      "avertissements_liste": "{n, plural, one {# Zeile mit beiseitegelassenem Wert} other {# Zeilen mit beiseitegelassenem Wert}}"
+      "avertissements_liste": "{n, plural, one {# Zeile mit beiseitegelassenem Wert} other {# Zeilen mit beiseitegelassenem Wert}}",
+      "demandes": "Neue Anfragen",
+      "demandes_deja": "Bereits importierte Anfragen"
     },
     "doublons_choix": "Für Dubletten",
     "doublons": {
@@ -9190,7 +9235,9 @@
       "crees": "Erstellte Kontakte",
       "completes": "Ergänzte Karten",
       "ignores": "Ignoriert",
-      "erreurs": "Fehler"
+      "erreurs": "Fehler",
+      "demandes": "Angelegte Anfragen",
+      "demandes_deja": "Bereits vorhandene Anfragen"
     },
     "voir_contacts": "Neue Kontakte ansehen",
     "autre_fichier": "Andere Datei importieren",
@@ -9208,10 +9255,11 @@
       "nombres": "{lignes} Zeilen: {crees} erstellt, {completes} ergänzt, {ignores} ignoriert, {erreurs} fehlerhaft",
       "annule": "rückgängig gemacht am {date}: {supprimes} gelöscht, {gardes} behalten, da seitdem geändert",
       "confirmer_titre": "Rückgängig machen bestätigen",
-      "confirmer": "Die von diesem Import erstellten und seitdem nicht geänderten Kontakte werden gelöscht, und die zu ergänzten Karten hinzugefügten Felder werden entfernt. Ein Nachweis bleibt erhalten.",
+      "confirmer": "Die von diesem Import angelegten Kontakte und Anfragen werden gelöscht, auch wenn er unterbrochen wurde (außer seitdem geänderte Kontakte), und die zu ergänzten Karten hinzugefügten Felder werden entfernt. Eine Spur bleibt erhalten.",
       "oui_annuler": "Ja, diesen Import rückgängig machen",
       "non": "Nein, behalten",
-      "annule_ok": "Import rückgängig gemacht: {supprimes} Kontakte gelöscht, {gardes} behalten, da seitdem geändert, {retires} Felder entfernt."
+      "annule_ok": "Import rückgängig gemacht: {supprimes} Kontakte gelöscht, {gardes} behalten, da seitdem geändert, {retires} Felder entfernt, {demandes} Anfragen gelöscht.",
+      "demandes": "{n, plural, one {# Anfrage} other {# Anfragen}}"
     },
     "erreurs": {
       "inconnue": "Ein Fehler ist aufgetreten. Bitte erneut versuchen.",
@@ -9231,11 +9279,14 @@
       "email_invalide": "ungültige E-Mail",
       "telephone_invalide": "ungültige Telefonnummer",
       "trop_long": "Wert zu lang",
-      "date_invalide": "Datum nicht erkannt, beiseitegelassen",
-      "valeur_inconnue": "Wert nicht erkannt, beiseitegelassen",
-      "montant_invalide": "Betrag nicht erkannt, beiseitegelassen",
+      "date_invalide": "Datum nicht erkannt, in der Notiz der Karte behalten",
+      "valeur_inconnue": "Wert nicht erkannt, in der Notiz der Karte behalten",
+      "montant_invalide": "Betrag nicht erkannt, in der Notiz der Karte behalten",
       "adresse_non_verifiee": "Adresse nicht geprüft, in einer Zeile behalten",
-      "controle": "von den Prüfungen des Kontaktformulars abgelehnt"
+      "controle": "von den Prüfungen des Kontaktformulars abgelehnt",
+      "sql59": "Datenbank-Update nötig: SQL 59 in Supabase ausführen.",
+      "langue_a_choisir": "Sprache nicht erkannt, Standardsprache",
+      "reference_apimo_prise": "Apimo-Referenz schon auf einer anderen Karte"
     },
     "note": {
       "titre": "Apimo-Import",
@@ -9247,8 +9298,67 @@
       "autre_telephone": "Weitere Telefonnummer",
       "communes_inconnues": "Nicht erkannte gesuchte Orte",
       "adresse_non_verifiee": "Adresse prüfen (in einer Zeile behalten)",
-      "type_a_qualifier": "Apimo-Art einzuordnen"
-    }
+      "type_a_qualifier": "Apimo-Art einzuordnen",
+      "telephone_a_verifier": "Zu prüfende Nummer (so importiert, wie geschrieben)"
+    },
+    "etat_sql59": "Datenbank-Update nötig: SQL 59 (vollständiger Apimo-Import) in Supabase ausführen, dann diese Seite neu laden.",
+    "genre": "Dateiart",
+    "genres": {
+      "demandes": "Export der Anfragen (eine Zeile pro Anfrage)",
+      "contacts": "Export der Kontakte (eine Zeile pro Kontakt)"
+    },
+    "genre_lu": "Anhand der Spalten erkannt: {genre}.",
+    "genres_aide": {
+      "demandes": "Jede Zeile legt den Kontakt an oder findet ihn und fügt die Anfrage seiner Karte hinzu.",
+      "contacts": "Jede Zeile legt einen Kontakt an oder ergänzt ihn."
+    },
+    "sans_destination": "{n, plural, one {# gefüllte Spalte hat kein Ziel: der Import bleibt gesperrt.} other {# gefüllte Spalten haben kein Ziel: der Import bleibt gesperrt.}}",
+    "choisir_destination": "Ziel wählen",
+    "vers_note": "In der Notiz der Karte behalten",
+    "date_lue": "Erster Wert « {brut} » gelesen als: {date} um {heure}",
+    "date_lue_sans_heure": "Erster Wert « {brut} » gelesen als: {date} (ohne Uhrzeit)",
+    "date_illisible": "Erster Wert « {brut} »: Datum nicht erkannt, es wird in der Notiz der Karte behalten.",
+    "langues_titre": "Sprache der Kontakte",
+    "langue_defaut": "Standardsprache",
+    "choisir": "Wählen",
+    "langues": {
+      "fr": "Französisch",
+      "en": "Englisch",
+      "de": "Deutsch"
+    },
+    "langue_defaut_aide_colonne": "Für Zeilen, in denen die Sprachspalte leer ist.",
+    "langue_defaut_aide_sans_colonne": "Die Datei hat keine Sprachspalte: alle Kontakte erhalten diese Sprache.",
+    "langue_inconnue": "Zu wählen",
+    "langue_pour": "CRM-Sprache für den Wert {valeur}",
+    "langues_aucune": "Kein Wert in der Sprachspalte.",
+    "listes": {
+      "type": "Anfragearten",
+      "categorie": "Kategorien",
+      "etape": "Phasen",
+      "origine": "Herkünfte",
+      "origine_precise": "Genaue Herkünfte"
+    },
+    "listes_aide": "Werte der Datei, die noch nicht in der CRM-Liste sind, mit ihrer Anzahl: als neuen Wert behalten oder einem vorhandenen Wert zuordnen.",
+    "valeur_nouvelle": "Neu",
+    "valeur_pour": "CRM-Wert für {valeur}",
+    "garder_nouvelle_valeur": "Als neuen Listenwert hinzufügen",
+    "associer_a": "« {valeur} » zuordnen",
+    "listes_toutes_connues": "Alle Werte der Datei sind schon in der CRM-Liste.",
+    "bloque_langues": "{n, plural, one {Wählen Sie die Sprache für # nicht erkannten Wert, um fortzufahren.} other {Wählen Sie die Sprache für # nicht erkannte Werte, um fortzufahren.}}",
+    "bloque_langue_defaut": "Wählen Sie die Standardsprache, um fortzufahren.",
+    "bloque_aucune_colonne": "Ordnen Sie mindestens eine Spalte einem CRM-Feld zu.",
+    "telephones_titre": "Telefonnummern",
+    "telephones": {
+      "lus": "Gelesen",
+      "corriges": "Korrigiert (von Excel beschädigt)",
+      "a_verifier": "Zu prüfen",
+      "liste": "{n, plural, one {Die zu prüfende Nummer ansehen} other {Die # zu prüfenden Nummern ansehen}}",
+      "ligne": "Zeile {n} · {nom} · {numero}"
+    },
+    "telephones_aide": "Eine zu prüfende Nummer wird so importiert, wie sie geschrieben ist, und auf der Kontaktkarte markiert: nichts wird verworfen.",
+    "sans_nom": "ohne Namen",
+    "importer_demandes": "Importieren: {n, plural, one {# neuer Kontakt} other {# neue Kontakte}}, {d, plural, one {# Anfrage} other {# Anfragen}}",
+    "bilan_interrompu": "Der Import wurde vor dem Ende beendet. « Diesen Import rückgängig machen » entfernt alles, was er angelegt hat, auch wenn er unterbrochen wurde."
   },
   "admin_kyc": {
     "etapes": {

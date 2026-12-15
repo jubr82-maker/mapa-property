@@ -176,6 +176,14 @@ body[data-admin] .ki-champ .k-input { min-height: 44px; }
 body[data-admin] .ki-principal { background: var(--k-encre); color: var(--k-blanc); font-weight: 700; }
 body[data-admin] .ki-colonnes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 body[data-admin] .ki-colonne { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border-radius: 12px; background: var(--k-bande); }
+body[data-admin] .kc-demande { display: flex; flex-direction: column; gap: 10px; padding: 16px 0; border-top: 1px solid var(--k-filet); min-width: 0; }
+body[data-admin] .kc-demande-infos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 24px; margin: 0; }
+body[data-admin] .kc-demande-infos > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+body[data-admin] .kc-demande-infos dt { font-size: 13px; color: var(--k-encre-2); }
+body[data-admin] .kc-demande-infos dd { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+body[data-admin] .kc-demande-texte { margin: 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+body[data-admin] .kc-a-verifier { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; }
+body[data-admin] .ki-colonne-manque { box-shadow: inset 0 0 0 2px var(--k-orange); }
 body[data-admin] .ki-colonne-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 body[data-admin] .ki-entete { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; min-width: 0; }
 body[data-admin] .ki-exemples { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0 0 0 18px; font-size: 13px; color: var(--k-encre-2); overflow-wrap: anywhere; }

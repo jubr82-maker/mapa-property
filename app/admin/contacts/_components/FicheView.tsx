@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { emailClient } from "@/lib/email/layout";
-import { dateCourte, montant, versSaisieLocale } from "@/lib/crm/contacts-outils";
+import { dateCourte, heureDe, montant, versSaisieLocale } from "@/lib/crm/contacts-outils";
+import type { DemandesFiche } from "@/lib/crm/demandes";
 import { cherche } from "@/lib/crm/fiche";
 import { ControlesPanel, type ControlesProps } from "./ControlesPanel";
 import { ActionFaite, DefaireFusion, FormAction, FormEchange, Proposer } from "./FicheActions";
@@ -44,7 +45,11 @@ export type FicheProps = {
     fin_conservation: string | null;
     consentement_a_demander?: boolean;
     importe?: { le: string; numero: string | null } | null;
+    reference_apimo?: string | null;
+    telephone_a_verifier?: boolean;
   };
+  /** Import Apimo complet (SQL 59) : demandes du contact, de la plus recente a la plus ancienne. */
+  demandes?: DemandesFiche;
   fusions: { id: string; absorbe_reference: string | null; annulable_jusqu: string }[];
   typesEchange: string[];
   maintenantIso: string;
@@ -57,7 +62,7 @@ export type FicheProps = {
 
 const CLASSE_KYC = { verifie: "k-vert-texte", en_cours: "", refuse: "k-orange-texte", aucun: "" } as const;
 
-export function FicheView({ contact: c, historique, biens, doublons, conformite, fusions, typesEchange, maintenantIso, sql50, cle, illisible, controles }: FicheProps) {
+export function FicheView({ contact: c, historique, biens, doublons, conformite, demandes, fusions, typesEchange, maintenantIso, sql50, cle, illisible, controles }: FicheProps) {
   const tc = useTranslations("admin_contact_complet");
   const t = useTranslations("admin_contacts");
   const locale = useLocale();
@@ -143,6 +148,12 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
               <div>
                 <p className="k-lbl" style={{ marginBottom: 6 }}>{t("champ_telephone")}</p>
                 <p className="kc-champ-valeur">{c.telephone ? <a href={`tel:${tel}`}>{c.telephone}</a> : t("non_renseigne")}</p>
+                {conformite.telephone_a_verifier ? (
+                  <p className="kc-a-verifier">
+                    <span className="ki-puce-orange" style={{ marginLeft: 0 }}>{t("telephone_a_verifier")}</span>{" "}
+                    <Link href={`/admin/contacts/${c.reference}/modifier#champ-telephone`} className="k-a">{t("corriger_numero")}</Link>
+                  </p>
+                ) : null}
               </div>
               <div>
                 <p className="k-lbl" style={{ marginBottom: 6 }}><TexteEntier texte={t("champ_email")} /></p>
@@ -155,6 +166,48 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
             </div>
             <p className="k-note">{t("en_clair", { ref: c.reference })}</p>
           </section>
+
+          {demandes && (demandes.demandes.length || !demandes.sql59) ? (
+            <section id="demandes" className="k-section">
+              <h2 className="k-h2" style={{ marginBottom: 12 }}>{t("demandes_titre", { n: demandes.demandes.length })}</h2>
+              {!demandes.sql59 ? <p className="k-note">{t("demandes_sql59")}</p> : null}
+              {demandes.demandes.map((d) => {
+                const h = heureDe(d.recue_le);
+                return (
+                  <article key={d.id} className="kc-demande">
+                    <p className="k-lbl" style={{ margin: 0 }}>
+                      {d.recue_le ? (h ? t("demande_recue", { date: dateCourte(d.recue_le), heure: `${h.h}:${h.mi}` }) : dateCourte(d.recue_le)) : t("demande_sans_date")}
+                      {d.reference ? <span className="k-ref" style={{ marginLeft: 8 }}>{t("demande_reference", { ref: d.reference })}</span> : null}
+                    </p>
+                    <dl className="kc-demande-infos">
+                      <div><dt>{t("demande_origine")}</dt><dd><TexteEntier texte={[d.origine, d.origine_precise].filter(Boolean).join(" · ") || t("non_renseigne")} /></dd></div>
+                      <div>
+                        <dt>{t("demande_produit")}</dt>
+                        <dd>
+                          {d.bien ? (
+                            <a className="k-a" href={d.bien.lien} target={d.bien.lien.startsWith("/admin") ? undefined : "_blank"} rel="noopener">
+                              <TexteEntier texte={d.bien.titre ?? d.produit ?? t("bien_sans_titre")} />
+                            </a>
+                          ) : (
+                            <TexteEntier texte={d.produit ?? t("non_renseigne")} />
+                          )}
+                          {d.produit_id ? <span className="k-ref" style={{ marginLeft: 8 }}>{t("demande_produit_id", { id: d.produit_id })}</span> : null}
+                        </dd>
+                      </div>
+                      <div><dt>{t("demande_etape")}</dt><dd><TexteEntier texte={d.etape ?? t("non_renseigne")} /></dd></div>
+                      <div><dt>{t("demande_agent")}</dt><dd><TexteEntier texte={d.utilisateur ?? t("non_renseigne")} /></dd></div>
+                      {d.type || d.categorie ? <div><dt>{t("demande_type")}</dt><dd><TexteEntier texte={[d.type, d.categorie].filter(Boolean).join(" · ")} /></dd></div> : null}
+                      {d.ville ? <div><dt>{t("demande_ville")}</dt><dd><TexteEntier texte={d.ville} /></dd></div> : null}
+                      {d.langue_origine ? <div><dt>{t("demande_langue")}</dt><dd><TexteEntier texte={d.langue_origine} /></dd></div> : null}
+                    </dl>
+                    {d.demande ? <p className="kc-demande-texte"><strong style={{ fontWeight: 600 }}>{t("demande_texte")}</strong>{" · "}<TexteSaisi texte={d.demande} /></p> : null}
+                    {d.message ? <p className="kc-demande-texte"><strong style={{ fontWeight: 600 }}>{t("demande_message")}</strong>{" · "}<TexteSaisi texte={d.message} /></p> : null}
+                    {d.illisible ? <p className="k-note">{t("demande_illisible")}</p> : null}
+                  </article>
+                );
+              })}
+            </section>
+          ) : null}
 
           {/* Documents exacts : recherche et biens correspondants seulement pour qui cherche (acheteur, locataire, investisseur). */}
           {!c.roles.length || cherche(c.roles) ? (<>
@@ -238,6 +291,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
             <h2 className="k-h2">{t("origine")}</h2>
             <div className="k-kv"><span>{t("champ_source")}</span><span>{c.source ? lib(tl, "sources_contact", c.source) : t("non_renseigne")}</span></div>
             {c.reference_externe ? <div className="k-kv"><span>{t("champ_reference_externe")}</span><span className="k-ref" style={{ fontSize: 14 }}>{c.reference_externe}</span></div> : null}
+            {conformite.reference_apimo ? <div className="k-kv"><span>{t("reference_apimo")}</span><span className="k-ref" style={{ fontSize: 14, overflowWrap: "anywhere" }}>{conformite.reference_apimo}</span></div> : null}
             {c.origine_table ? <div className="k-kv"><span>{t("origine_reprise")}</span><span>{lib(tl, "origines_reprise", c.origine_table)}</span></div> : null}
             {conformite.importe ? <div className="k-kv"><span>{t("origine_reprise")}</span><span>{t("importe_le", { date: dateCourte(conformite.importe.le), numero: conformite.importe.numero ?? "" })}</span></div> : null}
             <div className="k-kv"><span>{t("champ_charge_par")}</span><span>{c.charge_par ? (tc.has(`listes.personnes.${c.charge_par}`) ? tc(`listes.personnes.${c.charge_par}`) : c.charge_par) : t("non_renseigne")}</span></div>
