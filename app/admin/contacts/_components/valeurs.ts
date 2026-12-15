@@ -24,7 +24,7 @@ export const FICHE_VIDE: FicheForm = {
   telephone_pays: "",
   civilite: "", nom_naissance: "", nom_usage: "", raison_nom_usage: "", prenoms: [""], date_naissance: "", ville_naissance: "", pays_naissance: "",
   nationalites: [], etat_civil: "", regime_matrimonial: "", profession: "", secteur: "", piece_type: "", piece_numero: "", piece_pays: "",
-  piece_expiration: "", origine_fonds: "", origine_fonds_precision: "", banque: "", banque_pays: "", ppe_reponse: "", forme_juridique: "",
+  piece_expiration: "", origine_fonds: "", origine_fonds_precision: "", banque: "", banque_pays: "", mode_paiement: "", ppe_reponse: "", forme_juridique: "",
   rcs_numero: "", rcs_pays: "", tva_numero: "", date_constitution: "", activite: "", representants: [], beneficiaires: [],
 };
 

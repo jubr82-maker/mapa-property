@@ -381,6 +381,7 @@ export function ControlesPanel(p: ControlesProps) {
     <section id="controles" className="k-stack" style={{ gap: 20 }}>
       <div className="k-head" style={{ alignItems: "baseline" }}>
         <h2 className="k-h2">{tc("controles_titre")}</h2>
+        <Link className="k-btn k-btn-ghost" href={`/admin/contacts/${p.reference}/kyc/controles`}>{tc("fiche_kyc_controles")}</Link>
         <button type="button" className="k-btn k-btn-orange" disabled={enCours || !actif} onClick={() => agir(() => lancerControlesAction({ reference: p.reference }), tc("ok.controles"))}>
           {enCours ? tc("en_cours") : tc("lancer_controles")}
         </button>

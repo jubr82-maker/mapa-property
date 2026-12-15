@@ -98,6 +98,11 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
               </Link>
             ) : null}
             {fiche.partie_dossier ? <span>{t("partie", { role: role(fiche.partie_dossier.role), ref: fiche.partie_dossier.reference })}</span> : null}
+            {fiche.partie_dossier ? (
+              <Link className="k-a" href={`/admin/contacts/${fiche.partie_dossier.reference}/kyc/decision#section-doute`}>
+                {t("fiche_kyc")}
+              </Link>
+            ) : null}
             {fiche.dossier_reference ? (
               <Link className="k-a" href={`/admin/conformite/dossiers/${fiche.dossier_reference}`}>
                 {fiche.dossier_reference}

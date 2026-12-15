@@ -79,6 +79,26 @@ body[data-admin] {
   --k-lien: #7A5428;
   --k-ecrire: #E0AF6E;
   --k-blanc: #FFFFFF;
+  /* Fiche client KYC en 4 etapes (15 dec. 2026) : pastilles et boutons
+     de la maquette validee (fond, texte). */
+  --kq-page: #F1F1EF;
+  --kq-fait-fond: #DDEFE3;
+  --kq-fait-texte: #1E5A37;
+  --kq-afaire-fond: #FCE3D6;
+  --kq-afaire-texte: #9A3412;
+  --kq-attente-fond: #ECECE8;
+  --kq-attente-texte: #3A3A38;
+  --kq-sansobjet-fond: #F4F4F1;
+  --kq-sansobjet-texte: #5A5A57;
+  --kq-bloquant-fond: #F9D6D6;
+  --kq-bloquant-texte: #8F1D1D;
+  --kq-principal: #1F221A;
+  --kq-contour: #C9C9C4;
+  --kq-externe-fond: #F3EDE4;
+  --kq-externe-texte: #5E3B1C;
+  --kq-ok: #2F7D4F;
+  --kq-probleme-contour: #E8B39A;
+  --kq-noir: #111111;
 }
 
 /* 1. Variables du theme (memes noms que app/globals.css) */

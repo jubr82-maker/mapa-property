@@ -22,7 +22,7 @@ import { PhoneInput } from "@/components/ui/PhoneInput";
 import { DateField } from "@/components/ui/DateField";
 import { sansAccents } from "@/lib/conformite/noms";
 import {
-  cherche, CIVILITES, paie, completude, doitJustifierFonds, ETATS_CIVILS, FORMES_JURIDIQUES, ORIGINES_FONDS, PERSONNES_MAPA,
+  cherche, CIVILITES, paie, completude, doitJustifierFonds, ETATS_CIVILS, FORMES_JURIDIQUES, ORIGINES_FONDS, MODES_PAIEMENT, PERSONNES_MAPA,
   ANCRE_CHAMP, RAISONS_NOM_USAGE, REGIMES_MATRIMONIAUX, REPONSES_PPE_FICHE, SECTEURS, TYPES_PIECE_ID, vend, villesPourCode, type Beneficiaire, type PlageCodePostal,
 } from "@/lib/crm/fiche";
 import { enregistrerContactAction } from "../actions";
@@ -52,6 +52,7 @@ export type FicheForm = {
   origine_fonds_precision: string;
   banque: string;
   banque_pays: string;
+  mode_paiement: string;
   ppe_reponse: string;
   forme_juridique: string;
   rcs_numero: string;
@@ -135,6 +136,7 @@ const SECTION_DU_CHAMP: Record<string, string> = {
   "champ-piece": "sec-piece",
   "champ-origine-fonds": "sec-argent",
   "champ-banque": "sec-argent",
+  "champ-mode-paiement": "sec-argent",
   "champ-forme-juridique": "sec-societe",
   "champ-rcs": "sec-societe",
   "champ-activite": "sec-societe",
@@ -506,6 +508,7 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
             {origineVisible && f.origine_fonds === "autre" ? texte("champ-origine-precision", tc("champ.origine_fonds_precision"), f.origine_fonds_precision, (x) => majF("origine_fonds_precision", x), 300) : null}
             {texte("champ-banque", tc("champ.banque"), f.banque, (x) => majF("banque", x), 120)}
             {choixPays(tc("champ.banque_pays"), f.banque_pays, (x) => majF("banque_pays", x))}
+            {origineVisible ? choix("champ-mode-paiement", tc("champ.mode_paiement"), f.mode_paiement, MODES_PAIEMENT, "modes_paiement", (x) => majF("mode_paiement", x)) : null}
           </div>
         </>,
       )}

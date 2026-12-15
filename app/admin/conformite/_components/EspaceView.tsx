@@ -355,7 +355,7 @@ export function EspaceView(p: EspaceProps) {
 
           <section className="k-section">
             <div className="k-head">
-              <h2 className="k-h2">{t("registres.titre")}</h2>
+              <h2 className="k-h2" id="registres">{t("registres.titre")}</h2>
               <ExportAed />
             </div>
             <p className="k-sub">{t("registres.sous")}</p>

@@ -479,8 +479,10 @@ await test("traductions : chaque t(\"...\") des ecrans existe en fr, en et de (a
   const get = (o: unknown, cle: string) => cle.split(".").reduce<unknown>((x, k) => (x && typeof x === "object" ? (x as Record<string, unknown>)[k] : undefined), o);
   const cles = new Set<string>();
   // L'ecran d'import (app/admin/contacts/importer) utilise l'espace admin_import,
-  // verifie par scripts/test-import-apimo.mts.
-  for (const f of ECRANS.filter((x) => /\.(tsx?|mts)$/.test(x) && !x.startsWith("lib/") && !x.startsWith("app/admin/contacts/importer/"))) {
+  // verifie par scripts/test-import-apimo.mts ; la fiche KYC en 4 etapes
+  // (kyc/, KycView.tsx) l'espace admin_kyc, verifie par scripts/test-fiche-kyc4.mts.
+  const autreEspace = (x: string) => x.startsWith("app/admin/contacts/importer/") || x.startsWith("app/admin/contacts/[ref]/kyc/") || x.endsWith("/KycView.tsx");
+  for (const f of ECRANS.filter((x) => /\.(tsx?|mts)$/.test(x) && !x.startsWith("lib/") && !autreEspace(x))) {
     for (const m of lire(f).matchAll(/\bt\("([a-z_.]+)"/g)) cles.add(m[1]);
   }
   for (const f of ["filtre.tous", "filtre.acheteur", "filtre.vendeur", "filtre.locataire", "filtre.bailleur", "filtre.retard", "filtre.nouveaux", "filtre.doublons"]) cles.add(f);

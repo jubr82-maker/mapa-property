@@ -110,7 +110,7 @@ export function DossierView(d: DossierVue) {
             </span>
             {/* La correspondance s'affiche dans la fiche du contact, a cote de celle du client (« Ce n'est pas lui » avec son motif, ou « C'est lui »). */}
             {f.resultat !== "aucune_correspondance" && !f.revue && f.contact_reference ? (
-              <a className="k-a" href={`/admin/contacts/${f.contact_reference}#controles`}>
+              <a className="k-a" href={`/admin/contacts/${f.contact_reference}/kyc/controles#section-filtrage`}>
                 {t("d.voir_correspondance")}
               </a>
             ) : null}
@@ -160,6 +160,8 @@ export function DossierView(d: DossierVue) {
           <a className="k-a-plain" href={`/admin/contacts/${d.contact.reference}`}>
             {d.contact.nom ? `${d.contact.nom} · ${d.contact.reference}` : d.contact.reference}
           </a>
+          {" · "}
+          <a className="k-a" href={`/admin/contacts/${d.contact.reference}/kyc/client`}>{t("fiche_kyc")}</a>
           {d.affaire ? (
             <>
               {" / "}

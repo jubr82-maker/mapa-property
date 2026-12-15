@@ -4,6 +4,7 @@
 import Link from "next/link";
 import type { Etat, RapportAffiche } from "@/lib/security/rapport-quotidien";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { lienRappelKyc } from "@/lib/crm/kyc4-listes";
 
 // Couleurs vives par etat (rapport du jour).
 export const CLASSE_ETAT: Record<Etat, string> = { vert: "bg-emerald-600", orange: "bg-orange-500", rouge: "bg-red-600" };
@@ -34,9 +35,11 @@ export function RapportVue({ rapport, libelles }: { rapport: RapportAffiche; lib
                   </p>
                   {l.refs.length ? (
                     <ul className="mt-1 space-y-0.5 pl-4 font-mono text-xs text-[#3D4F63]/80">
-                      {l.refs.map((r) => (
-                        <li key={r}>{r}</li>
-                      ))}
+                      {l.refs.map((r) => {
+                        // Fiche KYC en 4 etapes : un dossier mene a l'etape exacte de la fiche.
+                        const lien = b.cle === "kyc" ? lienRappelKyc(l.cle, r) : null;
+                        return <li key={r}>{lien ? <Link href={lien} className="underline underline-offset-2">{r}</Link> : r}</li>;
+                      })}
                     </ul>
                   ) : null}
                   {l.rappel ? <p className="mt-1 pl-4 font-bold text-orange-600"><TexteEntier texte={l.rappel} /></p> : null}

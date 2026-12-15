@@ -25,6 +25,13 @@ export const SECTEURS = liste([
 ]);
 export const TYPES_PIECE_ID = liste(["carte_identite", "passeport", "titre_sejour"]);
 export const ORIGINES_FONDS = liste(["epargne", "vente_bien", "pret_bancaire", "heritage_donation", "revenus_activite", "autre"]);
+/**
+ * Fiche KYC en 4 etapes (15 dec. 2026) : mode de paiement prevu (liste
+ * fermee). Les trois derniers sont des signaux d'alerte (modele 04,
+ * « paiement par un tiers, pret entre particuliers, especes ou crypto-actifs »).
+ */
+export const MODES_PAIEMENT = liste(["virement_compte_client", "pret_bancaire", "virement_tiers", "pret_particulier", "especes", "crypto_actifs"]);
+export const MODES_PAIEMENT_SIGNAL: readonly string[] = ["virement_tiers", "pret_particulier", "especes", "crypto_actifs"];
 export const FORMES_JURIDIQUES = liste(["sa", "sarl", "sarl_s", "sci", "scs", "secs", "asbl", "societe_etrangere", "autre"]);
 export const REPONSES_PPE_FICHE = liste(["non", "oui_lui_meme", "oui_famille", "oui_proche_associe", "sans_reponse"]);
 /** Charge du contact et auteur d'une validation : liste fermee. */
@@ -114,6 +121,7 @@ export type FicheComplete = {
   origine_fonds_precision?: string | null;
   banque?: string | null;
   banque_pays?: string | null;
+  mode_paiement?: string | null;
   // Reponse du questionnaire (personne politiquement exposee)
   ppe_reponse?: string | null;
   // Societe
@@ -152,6 +160,7 @@ export function validerFiche(f: FicheComplete): string | null {
   if (!codeOuVide(TYPES_PIECE_ID, f.piece_type) || !court(f.piece_numero, 40) || !paysOuVide(f.piece_pays) || !dateValide(f.piece_expiration)) return "piece";
   if (!codeOuVide(ORIGINES_FONDS, f.origine_fonds) || !court(f.origine_fonds_precision, 300)) return "origine_fonds";
   if (!court(f.banque, 120) || !paysOuVide(f.banque_pays)) return "banque";
+  if (!codeOuVide(MODES_PAIEMENT, f.mode_paiement)) return "mode_paiement";
   if (!codeOuVide(REPONSES_PPE_FICHE, f.ppe_reponse)) return "ppe_reponse";
   if (!codeOuVide(FORMES_JURIDIQUES, f.forme_juridique)) return "forme_juridique";
   if (!court(f.rcs_numero, 40) || !paysOuVide(f.rcs_pays) || !court(f.tva_numero, 40)) return "rcs";
@@ -218,6 +227,7 @@ export function nettoyerFiche(f: FicheComplete, typeContact: string, roles: read
     pose("banque", t(f.banque));
     pose("banque_pays", t(f.banque_pays));
   }
+  if (paie(roles) || t(f.mode_paiement)) pose("mode_paiement", t(f.mode_paiement));
   return out;
 }
 

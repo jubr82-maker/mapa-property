@@ -130,6 +130,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
           {c.email ? <a className="k-btn k-btn-ecrire" style={{ fontWeight: 500 }} href={`mailto:${c.email}`}>{t("ecrire")}</a> : <span className="k-btn k-btn-ecrire" aria-disabled="true">{t("ecrire")}</span>}
           <a className="k-btn k-btn-ghost" href="#prochaine-action">{t("ajouter_action")}</a>
           <Link className="k-btn k-btn-ghost" href={`/admin/contacts/${c.reference}/modifier`}>{t("modifier")}</Link>
+          <Link className="k-btn k-btn-ghost" href={`/admin/contacts/${c.reference}/kyc`}>{t("ouvrir_fiche_kyc")}</Link>
         </div>
       </header>
 

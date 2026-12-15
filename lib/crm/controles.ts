@@ -116,7 +116,7 @@ export function empreinteDe(c: ContactLu): string {
   return empreinteControle(valeursUtiles(etatFiche(c)));
 }
 
-export type Manuel = { controle: "presse" | "vigilance_pays" | "vigilance_ppe"; resultat: string; note: string | null; le: string; par: string; a_jour: boolean };
+export type Manuel = { controle: "presse" | "vigilance_pays" | "vigilance_ppe" | "rbe_comparaison"; resultat: string; note: string | null; le: string; par: string; a_jour: boolean };
 
 async function chargerManuels(svc: SupabaseClient, contactId: string, empreinte: string): Promise<Manuel[]> {
   const { data, error } = await svc.from("crm_controles_manuels").select("controle,resultat,note,le,par,empreinte").eq("contact_id", contactId).limit(10);
@@ -371,14 +371,16 @@ export async function enregistrerManuel(
   svc: SupabaseClient,
   qui: string,
   ref: string,
-  m: { controle: "presse" | "vigilance_pays" | "vigilance_ppe"; resultat: "rien_trouve" | "a_signaler" | "fait"; note: string | null },
+  m: { controle: "presse" | "vigilance_pays" | "vigilance_ppe" | "rbe_comparaison"; resultat: "rien_trouve" | "a_signaler" | "fait"; note: string | null },
 ): Promise<Resultat<ResultatControles>> {
+  // Fiche KYC en 4 etapes (SQL 58) : beneficiaires compares a l'extrait du
+  // registre, « rien_trouve » identique, « a_signaler » different.
   const valide =
-    (m.controle === "presse" && (m.resultat === "rien_trouve" || m.resultat === "a_signaler")) ||
+    ((m.controle === "presse" || m.controle === "rbe_comparaison") && (m.resultat === "rien_trouve" || m.resultat === "a_signaler")) ||
     ((m.controle === "vigilance_pays" || m.controle === "vigilance_ppe") && m.resultat === "fait");
   if (!valide) return { ok: false, erreur: "saisie" };
   if (m.note !== null && (typeof m.note !== "string" || m.note.length > 2000)) return { ok: false, erreur: "texte" };
-  if (m.resultat === "a_signaler" && !m.note?.trim()) return { ok: false, erreur: "note" };
+  if (m.controle === "presse" && m.resultat === "a_signaler" && !m.note?.trim()) return { ok: false, erreur: "note" };
   // Article negatif trouve : la note est le lien de l'article, verifie comme une adresse web.
   const lien = m.controle === "presse" && m.resultat === "a_signaler" ? lienArticleValide(m.note) : null;
   if (m.controle === "presse" && m.resultat === "a_signaler" && !lien) return { ok: false, erreur: "lien" };
@@ -401,7 +403,7 @@ export async function enregistrerManuel(
     return { ok: false, erreur: "cle_absente" };
   }
   const { error } = await svc.from("crm_controles_manuels").upsert(ligne, { onConflict: "contact_id,controle" });
-  if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql54" : "ecriture" };
+  if (error) return { ok: false, erreur: m.controle === "rbe_comparaison" && error.code === "23514" ? "sql58" : sqlAbsent(error) ? "sql54" : "ecriture" };
   await journaliser(svc, { qui, objet: "contact", action: "modification", cible_id: lu.contact.id, cible_reference: lu.contact.reference, detail: `${m.controle}:${m.resultat}` });
   return lancerControles(svc, qui, ref, "bouton");
 }

@@ -204,3 +204,57 @@ body[data-admin] .ki-confirmer { display: flex; flex-direction: column; gap: 8px
   body[data-admin] .ki-type { grid-template-columns: minmax(0, 1fr); }
   body[data-admin] .ki-champ { max-width: 100%; }
 }
+
+/* ============================================================
+   Fiche client KYC en 4 etapes (15 dec. 2026) : classes kq-.
+   Couleurs : variables --kq-* de admin-theme.css (jamais de code ici).
+   Fond de page uni, texte noir, pas de cadres empiles : sections
+   separees par un filet fin. Cale a gauche sur toute la largeur.
+   Telephone : rien ne deborde, boutons de 44 px au moins.
+   ============================================================ */
+body[data-admin] .kq-page { background: var(--kq-page); color: var(--kq-noir); width: 100%; max-width: none; margin: 0; padding: 20px 24px 48px; box-sizing: border-box; }
+body[data-admin] .kq-retour { display: inline-flex; align-items: center; min-height: 44px; color: var(--kq-noir); text-decoration: underline; text-underline-offset: 3px; }
+body[data-admin] .kq-nom { font-size: 1.6rem; font-weight: 700; margin: 4px 0 2px; overflow-wrap: anywhere; }
+body[data-admin] .kq-ligne-info { margin: 0; color: var(--kq-noir); overflow-wrap: anywhere; }
+body[data-admin] .kq-avancement { margin: 6px 0 14px; font-weight: 600; }
+body[data-admin] .kq-onglets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+body[data-admin] .kq-onglet { display: flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--kq-contour); color: var(--kq-noir); text-decoration: none; overflow-wrap: anywhere; }
+body[data-admin] .kq-onglet[aria-current="page"] { background: var(--kq-principal); border-color: var(--kq-principal); color: var(--k-blanc); }
+body[data-admin] .kq-onglet-titre { font-weight: 700; }
+body[data-admin] .kq-onglet-barre { height: 4px; border-radius: 2px; background: var(--kq-attente-fond); margin-top: 6px; overflow: hidden; }
+body[data-admin] .kq-onglet-barre > span { display: block; height: 100%; background: var(--kq-ok); }
+body[data-admin] .kq-section { border-top: 1px solid var(--k-filet-fort); padding: 14px 0 6px; }
+body[data-admin] .kq-section-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 6px; }
+body[data-admin] .kq-section-titre { font-size: 1.1rem; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+body[data-admin] .kq-compteur { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; }
+body[data-admin] .kq-rang { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--k-filet); }
+body[data-admin] .kq-rang:first-of-type { border-top: 0; }
+body[data-admin] .kq-libelle { font-weight: 600; overflow-wrap: anywhere; }
+body[data-admin] .kq-detail { color: var(--kq-noir); margin: 2px 0 0; overflow-wrap: anywhere; }
+body[data-admin] .kq-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+body[data-admin] .kq-pastille { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; white-space: nowrap; }
+body[data-admin] .kq-p-fait, body[data-admin] .kq-p-auto { background: var(--kq-fait-fond); color: var(--kq-fait-texte); }
+body[data-admin] .kq-p-a_faire { background: var(--kq-afaire-fond); color: var(--kq-afaire-texte); }
+body[data-admin] .kq-p-en_attente { background: var(--kq-attente-fond); color: var(--kq-attente-texte); }
+body[data-admin] .kq-p-sans_objet { background: var(--kq-sansobjet-fond); color: var(--kq-sansobjet-texte); }
+body[data-admin] .kq-p-bloquant { background: var(--kq-bloquant-fond); color: var(--kq-bloquant-texte); }
+body[data-admin] .kq-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid transparent; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; text-align: center; overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; }
+body[data-admin] .kq-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+body[data-admin] .kq-b-principal { background: var(--kq-principal); color: var(--k-blanc); }
+body[data-admin] .kq-b-secondaire { background: transparent; color: var(--kq-noir); border-color: var(--kq-contour); }
+body[data-admin] .kq-b-externe { background: var(--kq-externe-fond); color: var(--kq-externe-texte); }
+body[data-admin] .kq-b-ok { background: var(--kq-ok); color: var(--k-blanc); }
+body[data-admin] .kq-b-probleme { background: transparent; color: var(--kq-afaire-texte); border-color: var(--kq-probleme-contour); }
+body[data-admin] .kq-suite { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--k-filet-fort); }
+body[data-admin] .kq-panneau { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; padding: 12px 0 4px; }
+body[data-admin] .kq-champ { display: flex; flex-direction: column; gap: 4px; max-width: 520px; }
+body[data-admin] .kq-champ select { min-height: 44px; font: inherit; max-width: 100%; }
+body[data-admin] .kq-message { margin: 8px 0; font-weight: 600; overflow-wrap: anywhere; }
+body[data-admin] .kq-message-erreur { color: var(--kq-bloquant-texte); }
+body[data-admin] .kq-consigne { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  body[data-admin] .kq-page { padding: 14px 12px 40px; }
+  body[data-admin] .kq-onglets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-admin] .kq-rang { grid-template-columns: minmax(0, 1fr); }
+  body[data-admin] .kq-actions .kq-btn, body[data-admin] .kq-suite .kq-btn { flex: 1 1 100%; }
+}
