@@ -210,6 +210,13 @@ export const FR = {
     tranchesMensuelles: { m1: "Moins de 5 000 €", m2: "De 5 000 à 10 000 €", m3: "De 10 000 à 20 000 €", m4: "Plus de 20 000 €" },
     garant: "Une personne se porte-t-elle garante pour vous ?",
     garantOui: "Oui, nom et lien avec vous",
+    // Societe locataire (15 dec. 2026) : listes fermees, a relire par Julien.
+    garantieSoc: "La garantie et la capacité financière",
+    garantieProposee: "Garantie proposée :",
+    garanties: { aucune: "Aucune", garantie_bancaire: "Garantie bancaire", caution_societe_mere: "Caution de la société mère", caution_dirigeant: "Caution personnelle d'un dirigeant", depot_seulement: "Dépôt de garantie seulement" },
+    justificatifsFinanciers: "Justificatifs financiers joints :",
+    justificatifsListe: { comptes_annuels: "Derniers comptes annuels déposés", attestation_bancaire: "Attestation bancaire", autre: "Autre (préciser)" },
+    justificatifAutre: "Autre : lequel",
     origineLoyer: "L'origine des fonds",
     origineLoyerIntro: "Le loyer atteint 10 000 € par mois ou plus : la loi demande l'origine des fonds. Cochez chaque source, indiquez son montant et joignez le justificatif.",
     origineLoyerSiEleve: "Si le loyer atteint 10 000 € par mois ou plus : l'origine des fonds",

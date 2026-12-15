@@ -313,6 +313,15 @@ export function questionnaireSociete(t: Textes, p: Prerempli & { societe?: { den
     { t: "champs", champs: champsBien(t, l, p, [{ id: "raison", libelle: q.operation.raison }, { id: "decision_interne", libelle: q.operation.decision }]) },
   ];
 
+  // Societe locataire (15 dec. 2026) : garantie et capacite financiere, en listes fermees.
+  if (l.locataire) {
+    blocs.push(
+      sec(r.garantieSoc),
+      { t: "choix", id: "garantie", question: r.garantieProposee, options: options(r.garanties) },
+      { t: "choix", id: "justificatifs_financiers", question: r.justificatifsFinanciers, options: options(r.justificatifsListe), precision: { id: "justificatif_autre", libelle: r.justificatifAutre } },
+    );
+  }
+
   // Financement : achat (et modele vierge) ; location : origine des fonds pour un loyer de 10 000 € ou plus.
   if (l.achat || l.generique) {
     blocs.push(

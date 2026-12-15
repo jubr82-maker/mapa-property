@@ -18,10 +18,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ANCRE_CHAMP, PERSONNES_MAPA, type ChampManquant } from "@/lib/crm/fiche";
-import { LIEN_GOAML, lienArticleValide, lienPresse, mailtoSanctions, notePresse, MOTIFS_PAS_LUI, validationPossible, type EtatLigne, type LigneControle } from "@/lib/crm/controles-regles";
+import { LIEN_GOAML, lienArticleValide, lienPresse, lienRecherchePpe, mailtoSanctions, notePresse, MOTIFS_PAS_LUI, validationPossible, type EtatLigne, type LigneControle } from "@/lib/crm/controles-regles";
 import { creerPackAction, deposerRbeAction, enregistrerManuelAction, lancerControlesAction, lierPersonneAction, revoirSanctionAction, validerClientAction } from "../controles-actions";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import { Fenetre } from "@/app/admin/_k/Fenetre";
+import { BienForm, type ListesAdresse, type ValeursBien } from "@/app/admin/affaires/_components/BienForm";
 
 export type EntreeAffichee = {
   liste: "ue" | "onu";
@@ -55,7 +56,14 @@ export type ControlesProps = {
   /** Noms des pays cites dans les lignes (code ISO -> nom). */
   nomsPays: Record<string, string>;
   lienLbr: string;
+  /**
+   * Contact sans affaire liee (15 dec. 2026) : « Creer le pack » ouvre la
+   * fenetre des champs manquants avec les champs du bien ; null sinon.
+   */
+  packSansAffaire: { vente: boolean; listes: ListesAdresse } | null;
 };
+
+const BIEN_VIDE: ValeursBien = { rue: "", code_postal: "", ville: "", pays: "", compromisEtat: "", dateCompromis: "", actePrecision: "", dateActe: "", prix: "", notaire: "", inconnus: [] };
 
 const CLASSE: Record<EtatLigne, string> = { ok: "k-ok", a_faire: "k-todo", bloquant: "kc-bloquant" };
 const jour = (iso: string | null | undefined) => {
@@ -75,6 +83,9 @@ export function ControlesPanel(p: ControlesProps) {
   const [articleOuvert, setArticleOuvert] = useState(false);
   const [lienPresseSaisi, setLienPresseSaisi] = useState("");
   const [pack, setPack] = useState<{ documents: string[]; langueMail: string; langueDocuments: string } | null>(null);
+  const [fenetreBien, setFenetreBien] = useState(false);
+  const [bienModifie, setBienModifie] = useState(false);
+  const ta = useTranslations("admin_affaires");
   const fichierRbe = useRef<HTMLInputElement>(null);
   const [lien, setLien] = useState<"representant" | "beneficiaire">("representant");
   const [modeLien, setModeLien] = useState<"existant" | "nouveau">("nouveau");
@@ -116,7 +127,28 @@ export function ControlesPanel(p: ControlesProps) {
 
   const entree = (liste: string, id: string) => p.entrees.find((e) => e.liste === liste && e.identifiant === id) ?? null;
 
+  // 15 dec. 2026 : ligne « Personnes exposees » : recherche Google construite
+  // dans le navigateur, comme celle de la presse (le nom ne passe ni par le
+  // serveur ni par une IA), au-dessus des actions inchangees de la ligne.
   const action = (l: LigneControle) => {
+    if (l.code !== "ppe") return actionLigne(l);
+    return (
+      <div className="k-stack" style={{ gap: 10 }}>
+        <p className="k-note" style={{ margin: 0 }}><TexteEntier texte={tc("ppe_consigne")} /></p>
+        <button
+          type="button"
+          className="k-btn k-btn-sm k-btn-orange"
+          style={{ alignSelf: "flex-start" }}
+          onClick={() => window.open(lienRecherchePpe(p.presse.prenom, p.presse.nom), "_blank", "noopener,noreferrer")}
+        >
+          {tc("ppe_ouvrir_recherche")}
+        </button>
+        {l.etat !== "ok" ? actionLigne(l) : null}
+      </div>
+    );
+  };
+
+  const actionLigne = (l: LigneControle) => {
     const champs = (l.champs ?? []).filter((c) => !(l.code === "sanctions_ue" || l.code === "sanctions_onu") || c === "date_naissance");
     const liens = champs.length ? (
       <div className="k-wrap">
@@ -374,7 +406,7 @@ export function ControlesPanel(p: ControlesProps) {
                 <span className={CLASSE[l.etat]}>{l.code === "sanctions_lu" && l.etat === "ok" ? tc("etats.couvert") : tc(`etats.${l.etat}`)}</span>
               </div>
               <p className="k-note" style={{ margin: 0 }}><TexteEntier texte={raison(l)} /></p>
-              {(l.etat !== "ok" || l.code === "presse") && l.code !== "sanctions_lu" ? action(l) : null}
+              {(l.etat !== "ok" || l.code === "presse" || l.code === "ppe") && l.code !== "sanctions_lu" ? action(l) : null}
             </div>
           ))}
         </div>
@@ -469,7 +501,12 @@ export function ControlesPanel(p: ControlesProps) {
           className="k-btn k-btn-orange"
           style={{ alignSelf: "flex-start" }}
           disabled={enCours || !p.cle}
-          onClick={() =>
+          onClick={() => {
+            if (p.packSansAffaire) {
+              setMessage(null);
+              setFenetreBien(true);
+              return;
+            }
             demarrer(async () => {
               setMessage(null);
               const r = await creerPackAction({ reference: p.reference }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
@@ -479,11 +516,45 @@ export function ControlesPanel(p: ControlesProps) {
               }
               setPack({ documents: r.documents, langueMail: r.langueMail, langueDocuments: r.langueDocuments });
               router.refresh();
-            })
-          }
+            });
+          }}
         >
           {tc("creer_pack")}
         </button>
+        {p.packSansAffaire ? (
+          <Fenetre ouverte={fenetreBien} titre={ta("bien.manquants_titre")} modifie={bienModifie} onFermer={() => { setFenetreBien(false); setBienModifie(false); }}>
+            <p className="k-sub" style={{ margin: 0 }}><TexteEntier texte={ta("bien.manquants_intro")} /></p>
+            <BienForm
+              affaireId={`pack-${p.reference}`}
+              type={p.packSansAffaire.vente ? "vente" : "location_inferieure"}
+              initial={BIEN_VIDE}
+              listes={p.packSansAffaire.listes}
+              seulement={["adresse", "date_compromis", "date_acte", "prix"]}
+              onModifie={setBienModifie}
+              onEnregistre={() => {
+                setFenetreBien(false);
+                setBienModifie(false);
+                router.refresh();
+              }}
+              surValider={async (v) => {
+                setMessage(null);
+                const sauf = (c: string) => v.inconnus.includes(c as never);
+                const bien = {
+                  adresse: sauf("adresse") ? null : { rue: v.rue, code_postal: v.code_postal, ville: v.ville, pays: v.pays },
+                  compromisEtat: sauf("date_compromis") ? null : v.compromisEtat || null,
+                  dateCompromis: sauf("date_compromis") ? null : v.dateCompromis || null,
+                  actePrecision: sauf("date_acte") ? null : v.actePrecision || null,
+                  dateActe: sauf("date_acte") ? null : v.dateActe || null,
+                  prix: sauf("prix") ? null : v.prix || null,
+                };
+                const r = await creerPackAction({ reference: p.reference, bien }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
+                if (!r.ok) return err(r.erreur);
+                setPack({ documents: r.documents, langueMail: r.langueMail, langueDocuments: r.langueDocuments });
+                return null;
+              }}
+            />
+          </Fenetre>
+        ) : null}
         {pack ? (
           <div className="k-band k-band-vert" role="status">
             <strong><TexteEntier texte={tc("pack_envoye", { n: pack.documents.length })} /></strong>

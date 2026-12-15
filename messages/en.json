@@ -7250,7 +7250,9 @@
         "cle_absente": "Encryption key missing (FIELD_ENCRYPTION_KEY): nothing can be saved.",
         "journal": "Log unavailable: nothing was saved.",
         "echec": "Saving is not possible right now."
-      }
+      },
+      "creer_pack": "Create the pack",
+      "creation_pack": "Creating the pack"
     }
   },
   "admin_conformite": {
@@ -8883,8 +8885,12 @@
       "fusionne": "Contact merged into another one.",
       "sql50": "SQL script 50 has not been run yet.",
       "lien": "Paste the full address of the article, starting with https://",
-      "telephone_pays": "Country of the dialling code not recognised."
-    }
+      "telephone_pays": "Country of the dialling code not recognised.",
+      "date": "Invalid date.",
+      "prix": "Invalid amount: digits only."
+    },
+    "ppe_ouvrir_recherche": "Open the search",
+    "ppe_consigne": "Open the search and look at the first page. Save it as a PDF (Cmd + P, then PDF) and add it as proof. An important public position, even a past one or held by someone close: choose “Match”."
   },
   "admin_kit": {
     "fenetre": {
@@ -8927,7 +8933,10 @@
       "activite": "Back to sales activity",
       "sante": "Back to site health",
       "journal": "Back to security",
-      "precedente": "Back to the previous page"
+      "precedente": "Back to the previous page",
+      "offmarket_bien": "Back to the Off-Market property",
+      "offmarket_demandes": "Back to Off-Market access requests",
+      "offmarket_demande": "Back to the access request"
     }
   }
 }

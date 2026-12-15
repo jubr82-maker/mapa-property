@@ -5,6 +5,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { fetchOffmarketAdminById } from "@/lib/admin/offmarket-server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { OffmarketForm } from "@/components/admin/OffmarketForm";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export default async function EditOffmarketPage({
 
   return (
     <div className="space-y-8">
+      <Retour parent="/admin/offmarket" />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">

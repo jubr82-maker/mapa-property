@@ -7,6 +7,8 @@
 // acte ou entree (le, au plus tard le), prix ou loyer, notaire. Chaque champ
 // peut etre coche « inconnu pour l'instant » : le document ecrit alors
 // « a preciser ». Tout est enregistre par enregistrerDetailsAffaireAction.
+// Pack sans affaire (15 dec. 2026) : `surValider` remplace l'enregistrement
+// (rien en base, la saisie part avec la creation du pack).
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import type { TypeAffaire } from "@/lib/conformite/listes";
@@ -57,6 +59,7 @@ export function BienForm({
   seulement,
   onEnregistre,
   onModifie,
+  surValider,
 }: {
   affaireId: string;
   type: TypeAffaire;
@@ -66,6 +69,8 @@ export function BienForm({
   seulement?: ChampUtile[];
   onEnregistre?: () => void;
   onModifie?: (modifie: boolean) => void;
+  /** Pack sans affaire : recoit la saisie au lieu de l'enregistrer ; renvoie un message d'erreur ou null. */
+  surValider?: (v: ValeursBien) => Promise<string | null>;
 }) {
   const t = useTranslations("admin_affaires");
   const [v, setV] = useState<ValeursBien>(initial);
@@ -75,7 +80,7 @@ export function BienForm({
   // Fenetre : la date de l'acte saisie a moins de 60 jours rend le notaire
   // necessaire (vente) ; il s'ajoute alors a la fenetre, sans attendre le refus du serveur.
   const notaireAjoute =
-    !!seulement && vente && seulement.includes("date_acte") && !seulement.includes("notaire") && !initial.notaire.trim() &&
+    !surValider && !!seulement && vente && seulement.includes("date_acte") && !seulement.includes("notaire") && !initial.notaire.trim() &&
     /^\d{4}-\d{2}-\d{2}$/.test(v.dateActe) && joursAvant(v.dateActe, new Date()) < JOURS_NOTAIRE;
   const montre = (c: ChampUtile) => (seulement ? seulement.includes(c) || (c === "notaire" && notaireAjoute) : c !== "notaire" || vente);
   const libelleChamp = (c: ChampUtile) => (c === "prix" ? t(vente ? "nouvelle.prix" : "nouvelle.loyer") : t(`bien.champ.${c}`));
@@ -98,6 +103,19 @@ export function BienForm({
         setMessage({ ok: false, texte: t("bien.remplir_ou_inconnu", { champ: libelleChamp(vide) }) });
         return;
       }
+    }
+    if (surValider) {
+      const pour = { ...v, inconnus: v.inconnus.filter((c) => !champRempli(v, c)) };
+      demarrer(async () => {
+        const e = await surValider(pour).catch(() => t("bien.erreurs.echec"));
+        if (e) {
+          setMessage({ ok: false, texte: e });
+          return;
+        }
+        onModifie?.(false);
+        onEnregistre?.();
+      });
+      return;
     }
     const saisie: SaisieDetails = { affaireId };
     const vide = (s: string) => (s.trim() ? s.trim() : null);
@@ -245,7 +263,7 @@ export function BienForm({
 
       <div className="k-wrap-lg">
         <button type="button" className="k-btn k-btn-orange" disabled={enCours} onClick={enregistrer}>
-          {t(enCours ? "bien.enregistrement" : seulement ? "bien.enregistrer_et_creer" : "bien.enregistrer")}
+          {t(enCours ? (surValider ? "bien.creation_pack" : "bien.enregistrement") : surValider ? "bien.creer_pack" : seulement ? "bien.enregistrer_et_creer" : "bien.enregistrer")}
         </button>
         {message ? (
           <p className={message.ok ? "k-ok" : "k-error"} role={message.ok ? "status" : "alert"} style={{ margin: 0 }}>

@@ -321,7 +321,117 @@ await test("presse (ecran) : deux boutons, un seul champ « Lien de l'article »
   assert.equal((bloc.match(/<input/g) ?? []).length, 1);
   assert.ok(/type="url"/.test(bloc) && /window\.open\(lienPresse\(/.test(bloc));
   const fr = JSON.parse(lire("messages/fr.json")).admin_contact_complet;
-  assert.equal(fr.presse_consigne, "Ouvre la recherche, regarde la première page. Rien sur des fraudes, du blanchiment, une condamnation ou des sanctions : clique Rien de négatif.");
+  assert.equal(fr.presse_consigne, "Ouvre la recherche, regarde la première page. Rien sur des fraudes, du blanchiment, une condamnation ou des sanctions : choisis « Rien de négatif ».");
+});
+await test("personnes exposees (15 dec. 2026) : recherche Google construite dans le navigateur, requete fixe, consigne au-dessus", () => {
+  const u = new URL(R.lienRecherchePpe(" Client ", "Exemple 1"));
+  assert.equal(u.origin + u.pathname, "https://www.google.com/search");
+  assert.deepEqual([...u.searchParams.keys()], ["q"]);
+  assert.equal(u.searchParams.get("q"), `"Client Exemple 1" ministre OR député OR ambassadeur OR juge OR maire OR "conseil d'administration"`);
+  assert.ok(!/lienRecherchePpe/.test(lire("lib/crm/controles.ts")), "jamais construite sur le serveur");
+  const ecran = lire("app/admin/contacts/_components/ControlesPanel.tsx");
+  const bloc = ecran.slice(ecran.indexOf("const action = (l: LigneControle)"), ecran.indexOf("const actionLigne"));
+  assert.ok(/window\.open\(lienRecherchePpe\(p\.presse\.prenom, p\.presse\.nom\)/.test(bloc));
+  assert.ok(bloc.indexOf("ppe_consigne") < bloc.indexOf("ppe_ouvrir_recherche"), "consigne au-dessus du bouton");
+  assert.ok(/l\.etat !== "ok" \? actionLigne\(l\)/.test(bloc), "actions existantes de la ligne inchangees");
+  assert.ok(/l\.code === "presse" \|\| l\.code === "ppe"/.test(ecran), "bouton visible aussi quand la ligne est verte");
+  const fr = JSON.parse(lire("messages/fr.json")).admin_contact_complet;
+  assert.equal(fr.ppe_ouvrir_recherche, "Ouvrir la recherche");
+  assert.equal(fr.ppe_consigne, "Ouvre la recherche et regarde la première page. Enregistre-la en PDF (Cmd + P, puis PDF) et ajoute-la comme preuve. Une fonction publique importante, même ancienne ou chez un proche : choisis « Correspondance ».");
+  for (const l of ["fr", "en", "de"]) assert.ok(!/cliqu|klick|click/i.test(JSON.parse(lire(`messages/${l}.json`)).admin_contact_complet.ppe_consigne), l);
+});
+
+// ---------------------------------------------------------------------------
+// 5 ter. Pack sans affaire (15 dec. 2026) : champs du bien proposes dans la
+// fenetre ; documents : la saisie, sinon « a preciser » (jamais vide ni invente)
+// ---------------------------------------------------------------------------
+const { PDFDocument } = await import("pdf-lib");
+const { TEXTES } = await charger<typeof import("../lib/conformite/documents/generer")>("lib/conformite/documents/generer.ts");
+const PB = await charger<typeof import("../lib/crm/pack-bien")>("lib/crm/pack-bien.ts");
+const champsPdf = async (a: { attachments?: { filename: string; content: Buffer }[] }) => {
+  const pdf = a.attachments!.find((f) => /Questionnaire.*\.pdf$/.test(f.filename))!;
+  const form = (await PDFDocument.load(pdf.content)).getForm();
+  return Object.fromEntries(["bien_adresse", "bien_prix", "bien_compromis", "bien_acte", "bien_notaire"].map((k) => [k, form.getFields().some((f) => f.getName() === k) ? form.getTextField(k).getText() ?? "" : null]));
+};
+const envoyerPack = async (bien?: unknown) => {
+  const envois: { attachments?: { filename: string; content: Buffer }[] }[] = [];
+  const r = await PK.creerEtEnvoyerPack(svc, QUI, ref, { bien, maintenant: new Date("2026-12-15T10:00:00Z"), envoyer: async (a) => { envois.push(a as never); return { ok: true } as never; } });
+  return { r, envois };
+};
+await test("pack sans affaire : rien saisi -> chaque champ du bien ecrit « a preciser » (jamais vide)", async () => {
+  const { r, envois } = await envoyerPack();
+  assert.ok(r.ok, JSON.stringify(r));
+  const ap = TEXTES[r.ok ? r.valeur.langueDocuments : "fr"].operation.aPreciser;
+  const c = await champsPdf(envois[0]);
+  for (const k of ["bien_adresse", "bien_prix", "bien_compromis", "bien_acte"]) assert.equal(c[k], ap, k);
+  if (c.bien_notaire !== null) assert.equal(c.bien_notaire, ap, "notaire jamais invente");
+});
+await test("pack sans affaire : la saisie de la fenetre est reprise telle quelle ; un champ laisse « inconnu » -> « a preciser »", async () => {
+  const { r, envois } = await envoyerPack({
+    adresse: { rue: "1, rue de l'Exemple", code_postal: "8210", ville: "Mamer", pays: "LU" },
+    compromisEtat: "signe", dateCompromis: "2026-12-09", actePrecision: null, dateActe: "2027-03-01", prix: "1 250 000",
+  });
+  assert.ok(r.ok, JSON.stringify(r));
+  const l = r.ok ? r.valeur.langueDocuments : "fr";
+  const o = TEXTES[l].operation;
+  const c = await champsPdf(envois[0]);
+  assert.equal(c.bien_adresse, PB.lignesBienSansAffaire(o, { adresse: { rue: "1, rue de l'Exemple", code_postal: "L-8210", ville: "Mamer", pays: "LU" }, compromisEtat: null, dateCompromis: null, actePrecision: null, dateActe: null, prix: null }, l).adresse);
+  assert.ok(/L-8210 Mamer/.test(String(c.bien_adresse)), String(c.bien_adresse));
+  assert.equal(c.bien_prix, "1 250 000");
+  assert.equal(c.bien_compromis, `${o.signeLe} 09/12/2026`);
+  assert.equal(c.bien_acte, `${o.auPlusTard} 01/03/2027`, "precision par defaut « au plus tard », comme pour une affaire");
+  const partiel = await envoyerPack({ adresse: { rue: "1, rue de l'Exemple", code_postal: null, ville: null, pays: null }, dateCompromis: null, dateActe: null, prix: null });
+  assert.ok(partiel.r.ok);
+  const p2 = await champsPdf(partiel.envois[0]);
+  assert.equal(p2.bien_adresse, o.aPreciser, "adresse incomplete : jamais une partie seule");
+  assert.equal(p2.bien_prix, o.aPreciser);
+});
+await test("pack sans affaire : saisie controlee par le serveur (date, montant, pays, listes fermees)", async () => {
+  for (const [bien, erreur] of [
+    [{ dateCompromis: "2026-02-30" }, "date"],
+    [{ dateActe: "demain" }, "date"],
+    [{ prix: "beaucoup" }, "prix"],
+    [{ prix: "-5" }, "prix"],
+    [{ adresse: { rue: "1, rue de l'Exemple", code_postal: "L-8210", ville: "Mamer", pays: "XX" } }, "adresse_pays"],
+    [{ adresse: { rue: "1, rue de l'Exemple", code_postal: "0000", ville: "Mamer", pays: "LU" } }, "adresse_code_postal"],
+    [{ dateCompromis: "2026-12-09", compromisEtat: "peut_etre" }, "saisie"],
+    [{ dateActe: "2027-03-01", actePrecision: "vers" }, "saisie"],
+    ["texte libre", "saisie"],
+  ] as const) {
+    const { r, envois } = await envoyerPack(bien);
+    assert.deepEqual(r, { ok: false, erreur }, JSON.stringify(bien));
+    assert.equal(envois.length, 0, "rien envoye");
+  }
+});
+await test("pack d'un contact partie a une affaire : comportement inchange (pas de lignes du bien ajoutees)", async () => {
+  const lu = (await C.lireContactParReference(svc, ref))!.contact;
+  (db.tables.crm_parties as Ligne[]).push({ id: randomUUID(), contact_id: lu.id, affaire_id: randomUUID() });
+  try {
+    assert.equal(await PK.aUneAffaire(svc, lu.id), true);
+    const { r, envois } = await envoyerPack({ prix: "1 250 000" });
+    assert.ok(r.ok);
+    const c = await champsPdf(envois[0]);
+    assert.ok(c.bien_prix === null || c.bien_prix === "", String(c.bien_prix));
+  } finally {
+    db.tables.crm_parties = (db.tables.crm_parties as Ligne[]).filter((x) => x.contact_id !== lu.id);
+  }
+  assert.equal(await PK.aUneAffaire(svc, lu.id), false);
+});
+await test("pack sans affaire (ecran) : « Creer le pack » ouvre la fenetre des champs manquants avec les champs du bien", () => {
+  const ecran = lire("app/admin/contacts/_components/ControlesPanel.tsx");
+  assert.ok(/if \(p\.packSansAffaire\) \{[\s\S]{0,80}setFenetreBien\(true\)/.test(ecran));
+  assert.ok(/<Fenetre ouverte=\{fenetreBien\} titre=\{ta\("bien\.manquants_titre"\)\}/.test(ecran));
+  assert.ok(/seulement=\{\["adresse", "date_compromis", "date_acte", "prix"\]\}/.test(ecran));
+  assert.ok(/<BienForm[\s\S]*surValider=\{async/.test(ecran) && /creerPackAction\(\{ reference: p\.reference, bien \}\)/.test(ecran));
+  assert.ok(/packSansAffaire: \(await aUneAffaire\(svc, c\.id\)/.test(lire("app/admin/contacts/[ref]/page.tsx")));
+  const form = lire("app/admin/affaires/_components/BienForm.tsx");
+  assert.ok(/!surValider && !!seulement && vente/.test(form), "pas de notaire ajoute pour un pack sans affaire");
+  for (const l of ["fr", "en", "de"]) {
+    const m = JSON.parse(lire(`messages/${l}.json`));
+    for (const k of ["creer_pack", "creation_pack"]) assert.equal(typeof m.admin_affaires.bien[k], "string", `${l} ${k}`);
+    for (const k of ["date", "prix"]) assert.equal(typeof m.admin_contact_complet.erreurs[k], "string", `${l} ${k}`);
+  }
+  assert.deepEqual([...PB.CHAMPS_PACK_SANS_AFFAIRE], ["adresse", "date_compromis", "date_acte", "prix"]);
 });
 
 // ---------------------------------------------------------------------------

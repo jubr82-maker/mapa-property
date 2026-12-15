@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { REQUEST_STATUSES } from "@/lib/admin/offmarket";
@@ -22,6 +21,7 @@ import { PdfExportButton } from "@/components/admin/PdfExportButton";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { NomPropre, TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export const dynamic = "force-dynamic";
 
@@ -111,15 +111,7 @@ export default async function AdminOffmarketRequestDetailPage({
 
   return (
     <div className="space-y-8">
-      <div>
-        <Link
-          href="/admin/offmarket/requests"
-          className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70 hover:text-[#e0af6e]"
-        >
-          <ArrowLeft className="size-3" />
-          {t("detail.back")}
-        </Link>
-      </div>
+      <Retour parent="/admin/offmarket/requests" />
 
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>

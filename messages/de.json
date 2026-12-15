@@ -7248,7 +7248,9 @@
         "cle_absente": "Verschlüsselungsschlüssel fehlt (FIELD_ENCRYPTION_KEY): nichts kann gespeichert werden.",
         "journal": "Protokoll nicht verfügbar: nichts wurde gespeichert.",
         "echec": "Speichern derzeit nicht möglich."
-      }
+      },
+      "creer_pack": "Paket erstellen",
+      "creation_pack": "Paket wird erstellt"
     }
   },
   "admin_conformite": {
@@ -8881,8 +8883,12 @@
       "fusionne": "Kontakt wurde mit einem anderen zusammengeführt.",
       "sql50": "Das SQL-Skript 50 wurde noch nicht ausgeführt.",
       "lien": "Füge die vollständige Adresse des Artikels ein, beginnend mit https://",
-      "telephone_pays": "Land der Vorwahl nicht erkannt."
-    }
+      "telephone_pays": "Land der Vorwahl nicht erkannt.",
+      "date": "Ungültiges Datum.",
+      "prix": "Ungültiger Betrag: nur Ziffern."
+    },
+    "ppe_ouvrir_recherche": "Suche öffnen",
+    "ppe_consigne": "Öffne die Suche und sieh dir die erste Seite an. Speichere sie als PDF (Cmd + P, dann PDF) und füge sie als Nachweis hinzu. Ein wichtiges öffentliches Amt, auch ein früheres oder bei einer nahestehenden Person: wähle „Treffer“."
   },
   "admin_kit": {
     "fenetre": {
@@ -8925,7 +8931,10 @@
       "activite": "Zurück zur Verkaufsaktivität",
       "sante": "Zurück zum Zustand der Website",
       "journal": "Zurück zur Sicherheit",
-      "precedente": "Zurück zur vorherigen Seite"
+      "precedente": "Zurück zur vorherigen Seite",
+      "offmarket_bien": "Zurück zur Off-Market-Immobilie",
+      "offmarket_demandes": "Zurück zu den Off-Market-Zugangsanfragen",
+      "offmarket_demande": "Zurück zur Zugangsanfrage"
     }
   }
 }

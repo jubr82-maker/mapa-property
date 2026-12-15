@@ -320,3 +320,15 @@ export function lienPresse(prenom: string, nom: string, langue: "fr" | "en" | "d
   const pays = { fr: "FR", en: "GB", de: "DE" }[langue];
   return `https://news.google.com/search?q=${encodeURIComponent(q)}&hl=${langue}&gl=${pays}&ceid=${pays}:${langue}`;
 }
+
+/**
+ * Personnes exposees (15 dec. 2026) : recherche Google construite DANS LE
+ * NAVIGATEUR au clic, comme celle de la presse (le nom ne passe jamais par
+ * le serveur ni par une IA). Requete fixe :
+ * "prenom nom" ministre OR depute OR ambassadeur OR juge OR maire OR "conseil d'administration".
+ */
+export const TERMES_RECHERCHE_PPE = `ministre OR député OR ambassadeur OR juge OR maire OR "conseil d'administration"`;
+export function lienRecherchePpe(prenom: string, nom: string): string {
+  const q = `"${[prenom, nom].map((x) => x.trim()).filter(Boolean).join(" ")}" ${TERMES_RECHERCHE_PPE}`;
+  return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+}

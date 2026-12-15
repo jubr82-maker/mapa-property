@@ -8,6 +8,8 @@ import { chargerFichesEntrees, dernierControle, manuelsPourFiche, relancerAvantA
 import { nomsAFiltrer } from "@/lib/crm/fiche";
 import { LIENS_OFFICIELS } from "@/lib/conformite/ecrans/espace";
 import { nomPays } from "@/lib/geo/pays";
+import { aUneAffaire } from "@/lib/crm/pack";
+import { ADRESSE_FORMULAIRE } from "../_components/valeurs";
 import type { ControlesProps } from "../_components/ControlesPanel";
 import { estRefContact } from "@/lib/crm/contacts-outils";
 import { supabaseService } from "@/lib/supabase-service";
@@ -135,5 +137,9 @@ async function donneesControles(qui: string, c: ContactLu, sql54: boolean, cle: 
     liens,
     nomsPays,
     lienLbr: LIENS_OFFICIELS.find((l) => l.cle === "lbr")?.url ?? "https://www.lbr.lu",
+    // Pack sans affaire liee : la fenetre propose les champs du bien (15 dec. 2026).
+    packSansAffaire: (await aUneAffaire(svc, c.id).catch(() => true))
+      ? null
+      : { vente: !c.roles.some((r) => r === "bailleur" || r === "locataire") || c.roles.some((r) => r === "acquereur" || r === "vendeur"), listes: ADRESSE_FORMULAIRE() },
   };
 }

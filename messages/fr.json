@@ -7243,7 +7243,9 @@
         "cle_absente": "Clé de chiffrement absente (FIELD_ENCRYPTION_KEY) : rien ne peut être enregistré.",
         "journal": "Journal indisponible : rien n'a été enregistré.",
         "echec": "Enregistrement impossible pour le moment."
-      }
+      },
+      "creer_pack": "Créer le pack",
+      "creation_pack": "Création du pack en cours"
     }
   },
   "admin_conformite": {
@@ -8876,8 +8878,12 @@
       "fusionne": "Contact fusionné dans un autre.",
       "sql50": "Le script SQL 50 n'est pas encore lancé.",
       "lien": "Colle l'adresse complète de l'article, qui commence par https://",
-      "telephone_pays": "Pays de l'indicatif non reconnu."
-    }
+      "telephone_pays": "Pays de l'indicatif non reconnu.",
+      "date": "Date invalide.",
+      "prix": "Montant invalide : chiffres seulement."
+    },
+    "ppe_ouvrir_recherche": "Ouvrir la recherche",
+    "ppe_consigne": "Ouvre la recherche et regarde la première page. Enregistre-la en PDF (Cmd + P, puis PDF) et ajoute-la comme preuve. Une fonction publique importante, même ancienne ou chez un proche : choisis « Correspondance »."
   },
   "admin_kit": {
     "fenetre": {
@@ -8920,7 +8926,10 @@
       "activite": "Retour à l'activité commerciale",
       "sante": "Retour à la santé du site",
       "journal": "Retour à la sécurité",
-      "precedente": "Retour à la page précédente"
+      "precedente": "Retour à la page précédente",
+      "offmarket_bien": "Retour au bien Off-Market",
+      "offmarket_demandes": "Retour aux demandes d'accès Off-Market",
+      "offmarket_demande": "Retour à la demande d'accès"
     }
   }
 }

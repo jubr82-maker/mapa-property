@@ -14,6 +14,7 @@ import {
 import { ExcelExportButton } from "@/components/admin/ExcelExportButton";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export const dynamic = "force-dynamic";
 
@@ -141,6 +142,7 @@ export default async function AdminOffmarketRequestsPage({
 
   return (
     <div className="space-y-8">
+      <Retour parent="/admin/offmarket" />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">

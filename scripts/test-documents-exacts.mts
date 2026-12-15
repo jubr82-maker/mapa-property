@@ -161,6 +161,36 @@ await test("societe : memes regles selon le role", () => {
   assert.ok(ids(a).has("sources") && ids(a).has("titulaire") && !ids(a).has("compte_societe") && !ids(a).has("titre_joint"));
 });
 
+await test("societe locataire (15 dec. 2026) : garantie proposee et justificatifs financiers, listes fermees, FR EN DE, PDF et Word", async () => {
+  const choixDe = (d: Document, id: string) => d.blocs.find((b): b is Extract<Bloc, { t: "choix" }> => b.t === "choix" && b.id === id);
+  for (const l of ["fr", "en", "de"] as const) {
+    const q = questionnaireSociete(TEXTES[l], pre("locataire", {}, l));
+    const g = choixDe(q, "garantie");
+    const j = choixDe(q, "justificatifs_financiers");
+    assert.deepEqual(g?.options.map((o) => o.code), ["aucune", "garantie_bancaire", "caution_societe_mere", "caution_dirigeant", "depot_seulement"], l);
+    assert.deepEqual(j?.options.map((o) => o.code), ["comptes_annuels", "attestation_bancaire", "autre"], l);
+    assert.equal(j?.precision?.id, "justificatif_autre", "« autre » se precise dans un champ");
+    assert.ok(sections(q).some((x) => x.endsWith(TEXTES[l].selonRole.garantieSoc)), l);
+    for (const o of [...g!.options, ...j!.options]) assert.ok(o.libelle && !/[–—]/.test(o.libelle), `${l} ${o.code}`);
+  }
+  const fr = TEXTES.fr.selonRole;
+  assert.deepEqual(Object.values(fr.garanties), ["Aucune", "Garantie bancaire", "Caution de la société mère", "Caution personnelle d'un dirigeant", "Dépôt de garantie seulement"]);
+  assert.deepEqual(Object.values(fr.justificatifsListe), ["Derniers comptes annuels déposés", "Attestation bancaire", "Autre (préciser)"]);
+  // Seulement la societe locataire : ni la personne locataire, ni les autres roles de societe.
+  assert.ok(!ids(questionnairePersonne(TEXTES.fr, pre("locataire"))).has("garantie"));
+  for (const r of ["vendeur", "acquereur", "bailleur", null] as const) assert.ok(!ids(questionnaireSociete(TEXTES.fr, pre(r))).has("garantie"), String(r));
+  // PDF : une case par option ; Word : les libelles.
+  const q = questionnaireSociete(TEXTES.fr, pre("locataire"));
+  const { rendrePdf } = await import("../lib/conformite/documents/pdf");
+  const form = (await PDFDocument.load(await rendrePdf(q, { date: MAINTENANT }))).getForm();
+  const noms = new Set(form.getFields().map((f) => f.getName()));
+  for (const c of ["aucune", "garantie_bancaire", "caution_societe_mere", "caution_dirigeant", "depot_seulement"]) assert.ok([...noms].some((n) => n.includes("garantie") && n.includes(c)), c);
+  assert.ok(noms.has("justificatif_autre"));
+  const { default: JSZip } = await import("jszip");
+  const xml = await (await JSZip.loadAsync(await rendreDocx(q))).file("word/document.xml")!.async("string");
+  for (const x of ["Garantie proposée", "Caution de la société mère", "Derniers comptes annuels déposés", "Attestation bancaire"]) assert.ok(xml.includes(x), `docx : ${x}`);
+});
+
 await test("sections numerotees sans trou, retirees (jamais barrees), meme logique en FR, EN, DE", () => {
   for (const role of ["vendeur", "acquereur", "bailleur", "locataire", null] as const) {
     for (const f of [questionnairePersonne, questionnaireSociete]) {

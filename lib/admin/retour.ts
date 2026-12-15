@@ -10,6 +10,7 @@ export type CleRetour =
   | "tableau_de_bord" | "affaires" | "affaire" | "contacts" | "contact" | "dossiers" | "dossier" | "conformite" | "alertes" | "alerte"
   | "registre" | "biens" | "bien" | "recherches" | "recherche" | "estimations" | "estimation" | "mandats" | "mandat" | "leads" | "lead"
   | "blog" | "faq" | "avis" | "pages_villes" | "ventes" | "arcova" | "liste_attente" | "remuneration" | "parametres" | "offmarket"
+  | "offmarket_bien" | "offmarket_demandes" | "offmarket_demande"
   | "documents" | "activite" | "sante" | "journal" | "precedente";
 
 export type CibleRetour = { cle: CleRetour; ref?: string };
@@ -64,7 +65,9 @@ export function cibleRetour(chemin: string): CibleRetour {
     case "settings":
       return { cle: "parametres" };
     case "offmarket":
-      return { cle: "offmarket" };
+      // 15 dec. 2026 : demandes d'acces (liste, detail) et fiche d'un bien.
+      if (b === "requests") return c ? { cle: "offmarket_demande" } : { cle: "offmarket_demandes" };
+      return b && b !== "new" ? { cle: "offmarket_bien" } : { cle: "offmarket" };
     case "documents":
       return { cle: "documents" };
     case "activite":

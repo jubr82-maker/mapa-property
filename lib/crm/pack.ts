@@ -20,8 +20,9 @@ import { questionnairePersonne, questionnaireSociete, type Prerempli } from "@/l
 import { journaliser } from "@/lib/conformite/journal";
 import { DESTINATAIRE_DOCUMENTS, destinataireAutorise } from "@/lib/conformite/mail";
 import { lireContactParReference, type ContactLu } from "@/lib/crm/contacts";
-import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { choisirPack, type ContenuPack } from "@/lib/crm/pack-choix";
+import { lignesBienSansAffaire, lireSaisieBienPack, type LignesBien, type SaisieBienPack } from "@/lib/crm/pack-bien";
+import { luxembourgIsoDate } from "@/lib/datetime";
 import { nomPays } from "@/lib/geo/pays";
 import { sendMail, type SendMailArgs, type SendMailResult } from "@/lib/email/smtp";
 import { emailClient } from "@/lib/email/layout";
@@ -40,7 +41,7 @@ export function nomsFichiersPack(reference: string) {
   };
 }
 
-function prerempli(c: ContactLu, contenu: ContenuPack, langue: LangueDoc): Prerempli {
+function prerempli(c: ContactLu, contenu: ContenuPack, langue: LangueDoc, bien: LignesBien | null): Prerempli {
   const f = c.fiche;
   const prenoms = (f.prenoms ?? []).join(" ") || c.prenom;
   return {
@@ -57,17 +58,19 @@ function prerempli(c: ContactLu, contenu: ContenuPack, langue: LangueDoc): Prere
       telephone: c.telephone,
       email: c.email,
     },
-    bien: {},
+    // Pack sans affaire (15 dec. 2026) : lignes du bien saisies dans la
+    // fenetre, sinon « a preciser ». Contact partie a une affaire : inchange.
+    bien: bien ?? {},
   };
 }
 
 /** Fichiers du pack (PDF a remplir, Word, listes des pieces, notice). */
-export async function genererPack(c: ContactLu, langue: LangueDoc, maintenant = new Date()): Promise<Resultat<{ contenu: ContenuPack; fichiers: FichierGenere[] }>> {
+export async function genererPack(c: ContactLu, langue: LangueDoc, maintenant = new Date(), bien: LignesBien | null = null): Promise<Resultat<{ contenu: ContenuPack; fichiers: FichierGenere[] }>> {
   const contenu = choisirPack({ type_contact: c.type_contact, roles: c.roles, avecPret: c.fiche.origine_fonds === "pret_bancaire" ? true : null });
   if (!contenu) return { ok: false, erreur: "role_manquant" };
   const t = TEXTES[langue];
   const noms = nomsFichiersPack(c.reference);
-  const pre = prerempli(c, contenu, langue);
+  const pre = prerempli(c, contenu, langue, bien);
   const q =
     contenu.questionnaire === "02_societe"
       ? questionnaireSociete(t, { ...pre, identite: {}, societe: { denomination: c.nom, siege: c.adresse, telephone: c.telephone, email: c.email } })
@@ -157,6 +160,15 @@ export function corpsPack(langue: LangueDoc, fichiers: string[]): string {
   return mailPack(langue, fichiers).text;
 }
 
+/** Contact partie a au moins une affaire (crm_parties). */
+export async function aUneAffaire(svc: SupabaseClient, contactId: string): Promise<boolean> {
+  const { data, error } = await svc.from("crm_parties").select("id").eq("contact_id", contactId).limit(1);
+  if (error) return false;
+  return ((data as unknown[] | null) ?? []).length > 0;
+}
+
+export type { SaisieBienPack };
+
 export type ResultatPack = { documents: string[]; langueMail: LangueDoc; langueDocuments: LangueDoc; contenu: ContenuPack };
 
 /**
@@ -167,10 +179,13 @@ export async function creerEtEnvoyerPack(
   svc: SupabaseClient,
   qui: string,
   ref: string,
-  opts: { envoyer?: (a: SendMailArgs) => Promise<SendMailResult>; maintenant?: Date; to?: string } = {},
+  opts: { envoyer?: (a: SendMailArgs) => Promise<SendMailResult>; maintenant?: Date; to?: string; bien?: unknown } = {},
 ): Promise<Resultat<ResultatPack>> {
   const to = opts.to ?? DESTINATAIRE_DOCUMENTS;
   if (!destinataireAutorise(to)) return { ok: false, erreur: "destinataire_refuse" };
+  // Champs du bien saisis dans la fenetre (pack sans affaire) : controles serveur.
+  const saisie = lireSaisieBienPack(opts.bien);
+  if (!saisie.ok) return { ok: false, erreur: saisie.raison };
   const lu = await lireContactParReference(svc, ref);
   if (!lu) return { ok: false, erreur: "introuvable" };
   const c = lu.contact;
@@ -179,7 +194,8 @@ export async function creerEtEnvoyerPack(
   const langueMail: LangueDoc = c.langue === "en" || c.langue === "de" ? c.langue : "fr";
   // Documents : la langue du contact si sa traduction est validee, sinon le francais.
   const langueDocuments: LangueDoc = langueAutorisee(langueMail, await chargerReglagesTraduction(svc)) ? langueMail : "fr";
-  const g = await genererPack(c, langueDocuments, opts.maintenant);
+  const bien = (await aUneAffaire(svc, c.id)) ? null : lignesBienSansAffaire(TEXTES[langueDocuments].operation, saisie.valeur, langueDocuments, luxembourgIsoDate(opts.maintenant ?? new Date()));
+  const g = await genererPack(c, langueDocuments, opts.maintenant, bien);
   if (!g.ok) return g;
   const noms = g.valeur.fichiers.map((f) => f.nom);
   const args: SendMailArgs = {
@@ -197,7 +213,8 @@ export async function creerEtEnvoyerPack(
   try {
     const ligne = sceller("crm_historique", { contact_id: c.id, type_echange: "documents_envoyes", texte: noms.join("\n"), par: qui, le });
     const { error } = await svc.from("crm_historique").insert(ligne);
-    if (error) console.error("[crm/pack] historique non ecrit", { code: error.code, sql: sqlAbsent(error) });
+    // Journal : code d'erreur et libelle neutre seulement (15 dec. 2026).
+    if (error) console.error("[crm/pack] historique non ecrit", { code: String(error.code ?? "inconnu") });
     else await svc.from("crm_contacts").update({ dernier_echange_le: le }).eq("id", c.id);
   } catch {
     console.error("[crm/pack] historique non ecrit", { code: "cle_absente" });

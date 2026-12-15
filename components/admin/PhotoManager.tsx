@@ -27,7 +27,7 @@
  * lue par la fiche publique, restait inchangee.
  */
 
-import { useState, useTransition, useRef } from "react";
+import { useEffect, useState, useTransition, useRef } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Camera, GripVertical, ImagePlus, Trash2 } from "lucide-react";
@@ -384,6 +384,30 @@ export function PhotoManager({
   const [applying, setApplying] = useState(false);
   // Annulation pendant la preparation des apercus : la boucle s'arrete.
   const reviewRun = useRef(0);
+  const tk = useTranslations("admin_kit");
+  // 15 dec. 2026 : fenetre des photos fermee comme les autres fenetres de
+  // l'admin : bouton « Fermer » en haut et touche Echap (meme chemin que
+  // « Annuler » ; rien pendant l'enregistrement).
+  const fermerRevue = () => {
+    if (applying) return;
+    reviewRun.current++;
+    setReview(null);
+    setPreparing(null);
+  };
+  const revueOuverte = review != null;
+  useEffect(() => {
+    if (!revueOuverte || applying) return;
+    const echap = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      reviewRun.current++;
+      setReview(null);
+      setPreparing(null);
+    };
+    window.addEventListener("keydown", echap);
+    return () => window.removeEventListener("keydown", echap);
+  }, [revueOuverte, applying]);
+
   const canEnhance = (p: PhotoData) => Boolean(enhance && p.path && !isEnhancedPath(p.path));
   const external = enhance ? photos.filter((p) => !p.path).length : 0;
 
@@ -690,7 +714,18 @@ export function PhotoManager({
       {review && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/70 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t("enhance_title")}>
           <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-t-2xl bg-bg px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:px-8">
-            <h3 className="font-display text-xl font-bold text-ink">{t("enhance_title")}</h3>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h3 className="font-display text-xl font-bold text-ink">{t("enhance_title")}</h3>
+              <button
+                type="button"
+                onClick={fermerRevue}
+                disabled={applying}
+                data-photo-fermer
+                className="min-h-11 min-w-11 rounded-full border border-ink/30 px-5 font-mono text-xs uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50"
+              >
+                {tk("fenetre.fermer")}
+              </button>
+            </div>
             <p className="mt-1 text-sm text-ink-mid">{t("enhance_hint")}</p>
             {preparing && (
               <p className="mt-3 text-sm font-semibold text-ink" role="status">
@@ -724,11 +759,7 @@ export function PhotoManager({
             <div className="sticky bottom-0 mt-6 flex flex-wrap justify-end gap-3 bg-bg pt-3">
               <button
                 type="button"
-                onClick={() => {
-                  reviewRun.current++;
-                  setReview(null);
-                  setPreparing(null);
-                }}
+                onClick={fermerRevue}
                 disabled={applying}
                 className="min-h-11 rounded-full border border-ink/30 px-6 font-mono text-xs uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50"
               >

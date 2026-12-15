@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type PDFForm } from "pdf-lib";
 import { LIGNE_LEGALE_DOCUMENTS, MARQUE_DOCUMENTS } from "@/lib/legal/ligne-legale";
-import { CUIVRE_HEX, ENCRE_HEX, FOND_TETE_HEX, GRIS_HEX, LOGO_FICHIER, LOGO_RATIO, rgb01 } from "@/lib/conformite/documents/theme";
+import { CUIVRE_HEX, ENCRE_HEX, FOND_TETE_HEX, GRIS_HEX, LOGO_RATIO, rgb01 } from "@/lib/conformite/documents/theme";
 import { idCase, type Bloc, type Champ, type Document } from "@/lib/conformite/documents/modele";
 
 const A4: [number, number] = [595.28, 841.89];
@@ -29,7 +29,7 @@ let logoCache: Uint8Array | null | undefined;
 function logo(): Uint8Array | null {
   if (logoCache !== undefined) return logoCache;
   try {
-    logoCache = readFileSync(path.join(process.cwd(), LOGO_FICHIER));
+    logoCache = readFileSync(path.join(process.cwd(), "public", "logo-mapa-property.png"));
   } catch {
     logoCache = null;
   }

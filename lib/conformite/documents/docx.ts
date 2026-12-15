@@ -10,7 +10,7 @@ import {
   ShadingType, Table, TableCell, TableRow, TextRun, WidthType, type ParagraphChild,
 } from "docx";
 import { LIGNE_LEGALE_DOCUMENTS, MARQUE_DOCUMENTS } from "@/lib/legal/ligne-legale";
-import { CUIVRE_HEX, ENCRE_HEX, FOND_TETE_HEX, GRIS_HEX, hexDocx, LOGO_FICHIER, LOGO_RATIO } from "@/lib/conformite/documents/theme";
+import { CUIVRE_HEX, ENCRE_HEX, FOND_TETE_HEX, GRIS_HEX, hexDocx, LOGO_RATIO } from "@/lib/conformite/documents/theme";
 import type { Bloc, Champ, Document } from "@/lib/conformite/documents/modele";
 
 const POLICE = "Arial";
@@ -113,7 +113,7 @@ function blocs(b: Bloc): (Paragraph | Table)[] {
 function entete(): Header {
   const enfants: Paragraph[] = [];
   try {
-    const data = readFileSync(path.join(process.cwd(), LOGO_FICHIER));
+    const data = readFileSync(path.join(process.cwd(), "public", "logo-mapa-property.png"));
     enfants.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: "png", data, transformation: { width: 170, height: Math.round(170 * LOGO_RATIO) } })] }));
   } catch {
     // Logo absent : en-tete sans image.

@@ -77,11 +77,12 @@ export async function validerClientAction(input: { reference: string; par: strin
 }
 
 /** « Creer le pack » : envoye a J.Brebion@mapagroup.org seulement. */
-export async function creerPackAction(input: { reference: string }) {
+/** `bien` : champs du bien saisis dans la fenetre (pack sans affaire), controles par le serveur. */
+export async function creerPackAction(input: { reference: string; bien?: unknown }) {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false as const, erreur: "interdit" };
   if (!input || !estRefContact(input.reference)) return { ok: false as const, erreur: "saisie" };
-  const r = await creerEtEnvoyerPack(supabaseService(), qui(admin.user.email), input.reference);
+  const r = await creerEtEnvoyerPack(supabaseService(), qui(admin.user.email), input.reference, { bien: input.bien });
   if (!r.ok) return { ok: false as const, erreur: r.erreur };
   revalidatePath(chemin(input.reference));
   return { ok: true as const, documents: r.valeur.documents, langueMail: r.valeur.langueMail, langueDocuments: r.valeur.langueDocuments };

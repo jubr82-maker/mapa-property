@@ -67,6 +67,12 @@ const PAGES = [
   "app/admin/affaires/_components/EnvoiView.tsx",
   "app/admin/affaires/_components/PartieView.tsx",
   "app/admin/affaires/_components/NouvelleView.tsx",
+  // Finitions du 15 dec. 2026 : pages Off-Market de l'admin.
+  "app/admin/offmarket/new/page.tsx",
+  "app/admin/offmarket/[id]/edit/page.tsx",
+  "app/admin/offmarket/[id]/requests/page.tsx",
+  "app/admin/offmarket/requests/page.tsx",
+  "app/admin/offmarket/requests/[id]/page.tsx",
 ];
 
 // Pages tenues par d'autres chantiers : signalees si le bouton manque, sans
@@ -147,6 +153,25 @@ for (const a of AUTRES) {
 
 console.log("\n3) lib/admin/retour.ts");
 const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+// Off-Market (15 dec. 2026) : chaque page mene a sa page parente exacte.
+const PARENTS_OFFMARKET: [string, string][] = [
+  ["app/admin/offmarket/new/page.tsx", '<Retour parent="/admin/offmarket" />'],
+  ["app/admin/offmarket/[id]/edit/page.tsx", '<Retour parent="/admin/offmarket" />'],
+  ["app/admin/offmarket/[id]/requests/page.tsx", "<Retour parent={`/admin/offmarket/${property.id}/edit`} />"],
+  ["app/admin/offmarket/requests/page.tsx", '<Retour parent="/admin/offmarket" />'],
+  ["app/admin/offmarket/requests/[id]/page.tsx", '<Retour parent="/admin/offmarket/requests" />'],
+];
+for (const [f, b] of PARENTS_OFFMARKET) {
+  const src = lire(f);
+  check(`${f} : page parente exacte (${b})`, src.includes(b) && src.split(BOUTON).length === 2);
+}
+check("Off-Market : libelles des pages parentes",
+  eq(cibleRetour("/admin/offmarket"), { cle: "offmarket" }) &&
+  eq(cibleRetour("/admin/offmarket/0b0e0000-0000-4000-8000-000000000001/edit"), { cle: "offmarket_bien" }) &&
+  eq(cibleRetour("/admin/offmarket/requests"), { cle: "offmarket_demandes" }) &&
+  eq(cibleRetour("/admin/offmarket/requests/0b0e0000-0000-4000-8000-000000000002"), { cle: "offmarket_demande" }) &&
+  eq(cibleRetour("/admin/offmarket/new"), { cle: "offmarket" }));
 check('cibleRetour("/admin/contacts/C-2026-0003") = contact C-2026-0003', eq(cibleRetour("/admin/contacts/C-2026-0003"), { cle: "contact", ref: "C-2026-0003" }), JSON.stringify(cibleRetour("/admin/contacts/C-2026-0003")));
 check('cibleRetour("/admin/affaires/A-2026-0001") = affaire A-2026-0001', eq(cibleRetour("/admin/affaires/A-2026-0001"), { cle: "affaire", ref: "A-2026-0001" }), JSON.stringify(cibleRetour("/admin/affaires/A-2026-0001")));
 check('cibleRetour("/admin/contacts") = contacts', eq(cibleRetour("/admin/contacts"), { cle: "contacts" }), JSON.stringify(cibleRetour("/admin/contacts")));

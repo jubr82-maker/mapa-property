@@ -16,6 +16,11 @@ export function hexDocx(hex: string): string {
   return hex.replace("#", "").toUpperCase();
 }
 
-/** Logo centre en haut de chaque premiere page. */
-export const LOGO_FICHIER = "public/logo-mapa-property.png";
+/**
+ * Logo centre en haut de chaque premiere page : public/logo-mapa-property.png.
+ * Le chemin est ecrit en toutes lettres dans pdf.ts et docx.ts
+ * (path.join(process.cwd(), "public", "logo-mapa-property.png")) : un chemin
+ * statique, limite a son dossier, ne fait pas embarquer tout le projet dans
+ * le code serveur (avertissement du build, 15 dec. 2026).
+ */
 export const LOGO_RATIO = 247 / 1080;

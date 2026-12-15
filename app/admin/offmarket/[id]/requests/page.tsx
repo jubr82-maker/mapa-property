@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -7,6 +6,7 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { fetchOffmarketAdminById } from "@/lib/admin/offmarket-server";
 import { RequestRow } from "@/components/admin/RequestRow";
+import { Retour } from "@/app/admin/_k/Retour";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +36,7 @@ export default async function OffmarketRequestsPage({
 
   return (
     <div className="space-y-8">
+      <Retour parent={`/admin/offmarket/${property.id}/edit`} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
@@ -48,12 +49,6 @@ export default async function OffmarketRequestsPage({
             {t("propertyRequests.count", { count: requests.length })}
           </p>
         </div>
-        <Link
-          href={`/admin/offmarket/${property.id}/edit`}
-          className="rounded-full border border-[#3D4F63]/20 px-4 py-2 font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e]"
-        >
-          ← {t("propertyRequests.back")}
-        </Link>
       </header>
 
       {requests.length === 0 ? (
