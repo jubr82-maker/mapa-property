@@ -15,7 +15,7 @@ export default async function FicheKycPage({ params }: { params: Promise<{ ref: 
   const { user } = await requireAdminPage();
   const { ref } = await params;
   if (!estRefContact(ref)) return <MessageView code="introuvable" />;
-  const k = await chargerFicheKyc(supabaseService(), user.email ?? "inconnu", ref, { journal: false });
+  const k = await chargerFicheKyc(supabaseService(), user.email ?? "inconnu", ref);
   if (!k.ok) return <MessageView code={k.erreur} />;
   redirect(lienEtape(ref, premiereEtapeAFaire(k.vue.fiche)));
 }

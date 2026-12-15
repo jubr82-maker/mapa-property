@@ -141,9 +141,13 @@ function depuisPiece(d: DossierInstant | null, cle: string, type: TypePiece, let
   return ligne(cle, "a_faire", { code: "manque" }, [{ genre: "lien", cle: "ajouter", href: partie(d, lettre), style: "secondaire" }]);
 }
 
-/** Qui paie ? (meme regle que la partie E du dossier). */
+/**
+ * Qui paie ? (meme regle que la partie E du dossier). Sans dossier, un role
+ * qui paie l'emporte (comme paie() de la fiche contact) : un vendeur qui
+ * achete aussi justifie l'origine des fonds.
+ */
 export function origineDe(i: InstantKyc) {
-  const role = i.dossier?.role ?? (i.roles.includes("vendeur") ? "vendeur" : i.roles.includes("bailleur") ? "bailleur" : i.roles.includes("acheteur") || i.roles.includes("investisseur") ? "acquereur" : i.roles.includes("locataire") ? "locataire" : null);
+  const role = i.dossier?.role ?? (i.roles.includes("acheteur") || i.roles.includes("investisseur") ? "acquereur" : i.roles.includes("locataire") ? "locataire" : i.roles.includes("vendeur") ? "vendeur" : i.roles.includes("bailleur") ? "bailleur" : null);
   const loyer = i.affaire ? i.affaire.prix : i.loyerRecherche;
   return { role, of: origineFonds(role, i.affaire?.type_affaire ?? null, loyer) };
 }

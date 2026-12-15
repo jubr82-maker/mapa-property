@@ -189,6 +189,12 @@ await test("vendeur : pas de financement (mode de paiement, origine des fonds «
   assert.equal(K.etatsDossierDepuisFiche(f).E, "sans_objet");
 });
 
+await test("vendeur qui achete aussi, sans dossier : l'origine des fonds reste demandee (role qui paie d'abord)", () => {
+  const f = K.construireFicheKyc(base({ roles: ["vendeur", "acheteur"], affaire: null, dossier: null }));
+  assert.notEqual(ligne(f, "controles", "origine", "origine_fonds")!.etat, "sans_objet");
+  assert.notEqual(ligne(f, "client", "argent", "mode_paiement")!.etat, "sans_objet");
+});
+
 await test("locataire sous 10 000 EUR par mois : pas d'origine des fonds", () => {
   const f = K.construireFicheKyc(base({ roles: ["locataire"], affaire: null, loyerRecherche: 3000, dossier: null }));
   assert.equal(ligne(f, "controles", "origine", "origine_fonds")!.etat, "sans_objet");

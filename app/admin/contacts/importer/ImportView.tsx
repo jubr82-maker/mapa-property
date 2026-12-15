@@ -473,7 +473,7 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
                   <div className="k-wrap">
                     <Link href="/admin/contacts?f=nouveaux" className="k-btn ki-principal">{t("voir_contacts")}</Link>
                     <button type="button" className="k-btn k-btn-ghost" onClick={oublier}>{t("autre_fichier")}</button>
-                    <a href="#ki-historique" className="k-btn k-btn-ghost">{t("annuler_cet_import")}</a>
+                    <a href={`#ki-lot-${bilan.lot}`} className="k-btn k-btn-ghost" onClick={() => setAnnulation(bilan.lot)}>{t("annuler_cet_import")}</a>
                   </div>
                 </>
               ) : null}
@@ -489,7 +489,7 @@ export function ImportView({ sql57, cle, lots, pays }: Props) {
             {lots.map((l) => {
               const h = heureDe(l.cree_le);
               return (
-                <li key={l.id} className="ki-lot">
+                <li key={l.id} id={`ki-lot-${l.id}`} className="ki-lot">
                   <div className="ki-lot-tete">
                     <span className="kc-ref">{l.numero}</span>
                     <span className="k-note">{t("historique.le", { date: dateCourte(l.cree_le), heure: h ? `${h.h}:${h.mi}` : "" })}</span>
