@@ -28,7 +28,7 @@ import { estUuid, sqlAbsent } from "@/lib/crm/contacts-outils";
 import { adresseEnLigne, lireFicheJson, type FicheComplete } from "@/lib/crm/fiche";
 import { nomPays } from "@/lib/geo/pays";
 import { preparerLigne, type DemandePreparee, type EtatTelephone, type LignePreparee, type OptionsLigne, type ProblemeLigne } from "@/lib/crm/import-apimo-lignes";
-import { LISTES_DEMANDE, type ChoixDoublon, type GenreFichier, type LigneBrute, type ListeDemande, type TypeFichier } from "@/lib/crm/import-apimo";
+import { cleValeur, LISTES_DEMANDE, type ChoixDoublon, type GenreFichier, type LigneBrute, type ListeDemande, type TypeFichier } from "@/lib/crm/import-apimo";
 import { REF_PIEGE } from "@/lib/security/piege";
 
 type Brut = Record<string, unknown>;
@@ -534,6 +534,20 @@ export async function importerLignes(
   const importeLe = (opts.maintenant ?? new Date()).toISOString();
   const demandes = opts.genre === "demandes";
   const preparees = brutes.map((b) => preparerLigne(b, opts));
+  // Valeur nouvelle ecrite de plusieurs facons dans le meme envoi (« Site web », « site web ») :
+  // une seule valeur ajoutee a la liste fermee, la premiere vue (les envois suivants la trouvent dans le CRM).
+  const canon = new Map<string, string>();
+  for (const p of preparees) {
+    const d = p.demande;
+    if (!d) continue;
+    d.nouvelles = d.nouvelles.map(({ liste, valeur }) => {
+      const k = `${liste}|${cleValeur(valeur)}`;
+      const v = canon.get(k) ?? valeur;
+      canon.set(k, v);
+      (d as Record<ListeDemande, string | null>)[liste] = v;
+      return { liste, valeur: v };
+    });
+  }
   const biens = demandes ? await biensParProduit(svc, preparees.map((p) => p.demande?.produit_id ?? "").filter(Boolean)) : new Map<string, string>();
   const connues = demandes ? await demandesConnues(svc, preparees.map(referenceDemande).filter((r): r is string => !!r)) : new Set<string>();
 

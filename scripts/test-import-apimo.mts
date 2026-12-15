@@ -917,6 +917,22 @@ await test("annulation du lot XLSX : contacts, demandes et valeurs nouvelles ret
   assert.ok((db.tables.properties as Ligne[]).some((p) => p.id === BIEN_ID));
 });
 
+await test("listes fermées : une valeur nouvelle écrite de deux façons dans le même envoi n'est ajoutée qu'une fois", async () => {
+  const lot = await S.creerLot(svc, QUI, { fichier_nom: "export-casse-exemple.csv", fichier_type: "csv", lignes_total: 2, genre: "demandes" });
+  assert.ok(lot.ok);
+  if (!lot.ok) return;
+  const ligne = (n: number, ref: string, origine: string): import("../lib/crm/import-apimo").LigneBrute => ({ n, v: { demande_reference: ref, identifiant: `AP-C-09${n}`, nom: `Exemple 9${n}`, prenom: "Client", email: `exemple9${n}@domaine-test.lu`, origine } });
+  const r = await S.importerLignes(svc, QUI, lot.valeur.id, [ligne(2, "D-0901", "Salon exemple"), ligne(3, "D-0902", "SALON  exemple")], { ...OPTS_D, doublons: "completer", maintenant: new Date(horloge) });
+  assert.ok(r.ok && r.valeur.demandes === 2, JSON.stringify(r));
+  const vals = (db.tables.crm_demandes_valeurs as Ligne[]).filter((v) => v.import_lot_id === lot.valeur.id).map((v) => `${v.liste}:${v.valeur}`);
+  assert.deepEqual(vals, ["origine:Salon exemple"]);
+  const origines = (db.tables.crm_demandes as Ligne[]).filter((d) => d.import_lot_id === lot.valeur.id).map((d) => d.origine);
+  assert.deepEqual(origines, ["Salon exemple", "Salon exemple"]);
+  const a = await S.annulerLot(svc, QUI, lot.valeur.id);
+  assert.ok(a.ok && a.valeur.demandes === 2 && a.valeur.supprimes === 2, JSON.stringify(a));
+  assert.ok(!(db.tables.crm_demandes_valeurs as Ligne[]).some((v) => v.valeur === "Salon exemple"));
+});
+
 await test("« Créer l'affaire » depuis un contact : affaire ouverte déjà reliée au contact", () => {
   assert.match(lire("lib/crm/kyc4.ts"), /\/admin\/affaires\/nouvelle\?contact=\$\{i\.reference\}/);
   const page = lire("app/admin/affaires/nouvelle/page.tsx");
