@@ -67,6 +67,7 @@ export function ListeView({ lignes, q, filtre, compteurs, maintenantIso, sql50, 
         </div>
         <div className="k-wrap-lg" style={{ alignItems: "flex-start" }}>
           <Link href="/admin/contacts/nouveau" className="k-btn" style={{ fontWeight: 500 }}>{t("nouveau_contact")}</Link>
+          <Link href="/admin/contacts/importer" className="k-btn k-btn-ghost" style={{ fontWeight: 500 }}>{t("importer_contacts")}</Link>
           <ExportContacts />
         </div>
       </header>

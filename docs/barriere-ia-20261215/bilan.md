@@ -298,7 +298,7 @@ Le réglage à installer couvre aussi les outils MultiEdit et NotebookEdit.
 
 1. Une fusion de contacts pouvait copier les valeurs chiffrées de la fiche piège sur un vrai contact, sans alerte. Ensuite, le Word, le PDF et le pack de documents ne la voyaient plus. **Corrigé** : une fusion qui touche la fiche piège est refusée et envoie une alerte rouge.
 2. L'alerte de lecture partait sans être attendue : sur Vercel, la fonction pouvait s'arrêter avant l'envoi. **Corrigé** : `after()` de Next garde la fonction en vie jusqu'à l'envoi ; hors requête, l'envoi est direct.
-3. Le nom en colonnes séparées (`"prenom":"Contrôle","nom":"Piège"`) n'était pas reconnu. **Corrigé** : il est reconnu, sans fausse alerte sur les textes du rapport et de la page Sécurité.
+3. Le nom en colonnes séparées (`"prenom":"(prénom)","nom":"(nom)"`) n'était pas reconnu. **Corrigé** : il est reconnu, sans fausse alerte sur les textes du rapport et de la page Sécurité.
 4. Réserve acceptée : le Word, le PDF et le pack de documents ne cherchent pas eux-mêmes la fiche piège. Elle ne peut plus atteindre un vrai contact. L'ouvrir directement passe par le déchiffrement, ce qui déclenche l'alerte.
 
 ### Rapport du jour

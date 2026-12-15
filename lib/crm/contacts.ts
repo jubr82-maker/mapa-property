@@ -305,7 +305,14 @@ export type FicheContact = {
   contact: ContactLu;
   historique: LigneHistorique[];
   doublons: { reference: string; motifs: MotifDoublon[] }[];
-  conformite: { kyc: EtatKyc; piece_fichiers: number; fin_conservation: string | null };
+  conformite: {
+    kyc: EtatKyc;
+    piece_fichiers: number;
+    fin_conservation: string | null;
+    /** Import Apimo (SQL 57) : consentement a demander, date et numero de l'import. Absent : SQL 57 pas passe. */
+    consentement_a_demander?: boolean;
+    importe?: { le: string; numero: string | null } | null;
+  };
   biens: BiensProposes;
   fusions: { id: string; absorbe_reference: string | null; annulable_jusqu: string }[];
 };
@@ -450,7 +457,21 @@ export async function ouvrirFiche(svc: SupabaseClient, qui: string, ref: string,
     cle ? doublonsDe(svc, contact) : Promise.resolve([]),
     lu.sql50 ? fusionsAnnulables(svc, contact.id, maintenant) : Promise.resolve([]),
   ]);
-  return { ok: true, valeur: { sql50: lu.sql50, sql53: lu.sql53, sql54: lu.sql54, cle, contact, historique, conformite, biens: biensProposes(contact, biens), doublons, fusions } };
+  const importApimo = await chargerImport(svc, contact.id);
+  return { ok: true, valeur: { sql50: lu.sql50, sql53: lu.sql53, sql54: lu.sql54, cle, contact, historique, conformite: { ...conformite, ...importApimo }, biens: biensProposes(contact, biens), doublons, fusions } };
+}
+
+/** Import Apimo (SQL 57) : consentement a demander et import d'origine ; SQL absent : rien. */
+async function chargerImport(svc: SupabaseClient, contactId: string): Promise<Pick<FicheContact["conformite"], "consentement_a_demander" | "importe">> {
+  const { data, error } = await svc.from("crm_contacts").select("consentement_a_demander,importe_le,import_lot_id").eq("id", contactId).maybeSingle();
+  if (error || !data) return {};
+  const r = data as Brut;
+  let importe: { le: string; numero: string | null } | null = null;
+  if (txt(r.importe_le)) {
+    const lot = estUuid(r.import_lot_id) ? await svc.from("crm_imports").select("numero").eq("id", r.import_lot_id).maybeSingle() : null;
+    importe = { le: String(r.importe_le), numero: txt((lot?.data as Brut | null)?.numero) };
+  }
+  return { consentement_a_demander: r.consentement_a_demander === true, importe };
 }
 
 async function fusionsAnnulables(svc: SupabaseClient, gardeId: string, maintenant: Date): Promise<FicheContact["fusions"]> {
@@ -577,8 +598,14 @@ export async function enregistrerContact(
   svc: SupabaseClient,
   qui: string,
   saisie: SaisieComplete,
-  opts: { reference?: string | null; forcer?: boolean; maintenant?: Date } = {},
-): Promise<Resultat<{ reference: string; sql50: boolean; sql53?: boolean; sql54?: boolean }>> {
+  opts: {
+    reference?: string | null;
+    forcer?: boolean;
+    maintenant?: Date;
+    /** Import Apimo : doublons deja cherches, colonnes techniques a la creation, journal tenu par l'import (une ligne de nombres). */
+    import?: { colonnes: Record<string, unknown> };
+  } = {},
+): Promise<Resultat<{ reference: string; sql50: boolean; sql53?: boolean; sql54?: boolean; id?: string }>> {
   const v = validerSaisie(saisie);
   if (!v.ok) return v;
   const aujourdhui = (opts.maintenant ?? new Date()).toISOString().slice(0, 10);
@@ -615,7 +642,7 @@ export async function enregistrerContact(
   const chargeLibre = !!charge && !(PERSONNES_MAPA as readonly string[]).includes(charge);
   if (!opts.reference) {
     if (chargeLibre) return { ok: false, erreur: "charge_par" };
-    const r = await creerContact(svc, perso, { forcer: opts.forcer === true });
+    const r = await creerContact(svc, perso, opts.import ? { forcer: true, dejaVerifie: true, colonnesEnPlus: opts.import.colonnes } : { forcer: opts.forcer === true });
     if (!r.ok) {
       if (r.erreur.startsWith("doublon:")) return { ok: false, erreur: "doublon", doublons: r.erreur.slice(8).split(",").filter(estRefContact) };
       return { ok: false, erreur: r.erreur === "cle_absente" ? "cle_absente" : "ecriture" };
@@ -646,7 +673,13 @@ export async function enregistrerContact(
   } catch {
     return { ok: false, erreur: "cle_absente" };
   }
-  const { error: e2 } = await svc.from("crm_contacts").update(ligne2B).eq("id", id);
+  // Import Apimo (SQL 57) : un « oui » enregistre retire « consentement a demander ».
+  if (saisie.consentement_offres === true && !opts.import) ligne2B.consentement_a_demander = false;
+  let { error: e2 } = await svc.from("crm_contacts").update(ligne2B).eq("id", id);
+  if (e2 && sqlAbsent(e2) && "consentement_a_demander" in ligne2B) {
+    delete ligne2B.consentement_a_demander;
+    ({ error: e2 } = await svc.from("crm_contacts").update(ligne2B).eq("id", id));
+  }
   if (e2) {
     if (!sqlAbsent(e2)) return { ok: false, erreur: "ecriture" };
     sql50 = false;
@@ -674,9 +707,11 @@ export async function enregistrerContact(
     if (marque === "53") sql53 = !error;
     else sql54 = !error;
   }
-  const trace = await journaliser(svc, { qui, objet: "contact", action: opts.reference ? "modification" : "creation", cible_id: id, cible_reference: reference });
-  if (!trace) console.error("[crm/contacts] journal indisponible apres enregistrement");
-  return { ok: true, valeur: { reference, sql50, sql53, sql54 } };
+  if (!opts.import) {
+    const trace = await journaliser(svc, { qui, objet: "contact", action: opts.reference ? "modification" : "creation", cible_id: id, cible_reference: reference });
+    if (!trace) console.error("[crm/contacts] journal indisponible apres enregistrement");
+  }
+  return { ok: true, valeur: { reference, sql50, sql53, sql54, id } };
 }
 
 // ---------------------------------------------------------------------------
@@ -694,6 +729,17 @@ async function ecrireHistorique(svc: SupabaseClient, ligne: { contact_id: string
     return null;
   }
   return { id: String((data as Brut).id) };
+}
+
+/**
+ * Import Apimo (15 dec. 2026) : note d'import dans l'historique (texte
+ * chiffre), sans toucher au dernier echange ni au journal (l'import tient
+ * une seule ligne de nombres). Renvoie l'identifiant de la ligne.
+ */
+export async function ajouterNoteImport(svc: SupabaseClient, qui: string, contactId: string, texte: string, le?: string): Promise<string | null> {
+  if (!estUuid(contactId) || !texte.trim()) return null;
+  const h = await ecrireHistorique(svc, { contact_id: contactId, type_echange: "note", texte: texte.slice(0, 2000), par: qui, le });
+  return h?.id ?? null;
 }
 
 export async function ajouterEchange(svc: SupabaseClient, qui: string, ref: string, type: string, texte: string | null, opts: { maintenant?: Date } = {}): Promise<Resultat<true>> {

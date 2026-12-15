@@ -68,10 +68,16 @@ async function contactsConnus(svc: SupabaseClient) {
  * creee : c'est a l'administrateur de decider (jamais de fusion automatique).
  * `forcer` : creer meme si un doublon par telephone ou e-mail existe.
  */
-export async function creerContact(svc: SupabaseClient, saisie: SaisieContact, opts: { forcer?: boolean } = {}): Promise<Resultat<{ reference: string; id: string; doublons: Doublon[] }>> {
+export async function creerContact(
+  svc: SupabaseClient,
+  saisie: SaisieContact,
+  opts: { forcer?: boolean; dejaVerifie?: boolean; colonnesEnPlus?: Record<string, unknown> } = {},
+): Promise<Resultat<{ reference: string; id: string; doublons: Doublon[] }>> {
   const v = validerContact(saisie);
   if (!v.ok) return v;
-  const doublons = trouverDoublons(saisie, await contactsConnus(svc));
+  // Import Apimo (15 dec. 2026) : doublons deja cherches par l'import (forcer
+  // et dejaVerifie) : pas de nouvelle lecture de tous les contacts par ligne.
+  const doublons = opts.forcer && opts.dejaVerifie ? [] : trouverDoublons(saisie, await contactsConnus(svc));
   if (!opts.forcer && doublons.some((d) => d.motifs.includes("meme_telephone") || d.motifs.includes("meme_email"))) {
     return { ok: false, erreur: `doublon:${doublons.map((d) => d.reference).join(",")}` };
   }
@@ -93,6 +99,8 @@ export async function creerContact(svc: SupabaseClient, saisie: SaisieContact, o
   } catch {
     return { ok: false, erreur: "cle_absente" };
   }
+  // Colonnes techniques en plus (import : origine, lot, date) : jamais un champ chiffre.
+  for (const [k, x] of Object.entries(opts.colonnesEnPlus ?? {})) if (!(k in ligne)) ligne[k] = x;
   const { data, error } = await svc.from("crm_contacts").insert(ligne).select("id,reference").single();
   if (error || !data) return { ok: false, erreur: error?.code ?? "ecriture" };
   return { ok: true, valeur: { reference: data.reference as string, id: data.id as string, doublons } };

@@ -1,0 +1,595 @@
+// Import Apimo (15 dec. 2026) : une ligne du fichier vers une saisie de
+// contact (meme forme que le formulaire contact, lib/crm/contacts.ts
+// SaisieComplete). Fonctions pures, sans base ni reseau : appelees par le
+// serveur (actions d'import) et par les tests.
+//   - adresse en un bloc decoupee en numero et rue, code postal, ville, pays ;
+//   - telephones au format international (lib/geo/indicatifs.ts), pays par
+//     defaut choisi par Julien pour les numeros sans indicatif ;
+//   - type Apimo vers la liste fermee des roles (inconnu : « A qualifier ») ;
+//   - criteres de recherche vers la recherche du contact ;
+//   - erreurs : un code et le champ, JAMAIS la valeur.
+// Aucune donnee ne part vers une IA : ce fichier n'importe ni
+// lib/claude/client.ts ni lib/conformite/versia.ts.
+import { codePaysDepuisNom, estCodePays, nomPays } from "@/lib/geo/pays";
+import { combinerNumero, decouperNumero, INDICATIFS } from "@/lib/geo/indicatifs";
+import { phoneMinDigits } from "@/lib/countries";
+import { LU_COMMUNES, LU_LOCALITIES } from "@/lib/geo/lu-localities";
+import { sansAccents } from "@/lib/conformite/noms";
+import { adresseEnLigne, codePostalLu, type Adresse, type FicheComplete } from "@/lib/crm/fiche";
+import { validerAdresse, villesDuCodePostal } from "@/lib/crm/fiche-adresse";
+import { morceauxType, simplifierEntete, typeConnu, type ChampImport, type ChoixType, type LigneBrute } from "@/lib/crm/import-apimo";
+import type { RoleContact, TypeBienRecherche } from "@/lib/conformite/listes";
+
+export type ProblemeLigne = { champ: ChampImport; code: string };
+
+/** Saisie de contact issue d'une ligne (forme de SaisieComplete, sans dependance serveur). */
+export type SaisieImport = {
+  type_contact: "personne_physique" | "societe";
+  nom: string;
+  prenom: string | null;
+  telephone: string | null;
+  email: string | null;
+  adresse: string | null;
+  adresse4?: Adresse;
+  langue: "fr";
+  source: "import_apimo";
+  roles: RoleContact[];
+  projet: "achat" | "location" | null;
+  types_bien: TypeBienRecherche[];
+  communes: string[];
+  chambres_min: number | null;
+  budget_min: number | null;
+  budget_max: number | null;
+  fiche: FicheComplete;
+};
+
+export type LignePreparee = {
+  n: number;
+  etat: "ok" | "vide" | "erreur";
+  erreurs: ProblemeLigne[];
+  avertissements: ProblemeLigne[];
+  saisie: SaisieImport | null;
+  /** Identifiant Apimo du contact (colonne « identifiant »), pour reconnaitre un contact deja importe. */
+  identifiant: string | null;
+  /** Texte de la note d'import (chiffre a l'ecriture), ou null. */
+  note: string | null;
+  a_qualifier: boolean;
+};
+
+/** Libelles de la note d'import (traduits par l'appelant). */
+export type LibellesNote = {
+  titre: string;
+  notes: string;
+  societe: string;
+  origine: string;
+  date_creation: string;
+  surface: string;
+  autre_telephone: string;
+  communes_inconnues: string;
+  adresse_non_verifiee: string;
+  type_a_qualifier: string;
+};
+
+export type OptionsLigne = {
+  /** Pays des numeros sans indicatif (code ISO), Luxembourg par defaut. */
+  paysDefaut: string;
+  /** Choix de Julien pour chaque valeur de type (cle simplifiee). */
+  types: Record<string, ChoixType>;
+  libelles: LibellesNote;
+};
+
+const LONGUEUR_MAX = 300;
+const t = (v: string | undefined | null) => (typeof v === "string" && v.replace(/\s+/g, " ").trim() ? v.replace(/\s+/g, " ").trim() : null);
+
+// ---------------------------------------------------------------------------
+// Valeurs simples
+// ---------------------------------------------------------------------------
+
+const deux = (n: number) => String(n).padStart(2, "0");
+
+/** Date en AAAA-MM-JJ : « 15/03/1980 », « 15.03.1980 », « 1980-03-15 », numero de jour Excel ; sinon null. */
+export function dateIso(v: string | null | undefined): string | null {
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  let a: number, m: number, j: number;
+  let x = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/.exec(s);
+  if (x) [a, m, j] = [Number(x[1]), Number(x[2]), Number(x[3])];
+  else if ((x = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:\s.*)?$/.exec(s))) [j, m, a] = [Number(x[1]), Number(x[2]), Number(x[3])];
+  else if ((x = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2})$/.exec(s))) {
+    const aa = Number(x[3]);
+    [j, m, a] = [Number(x[1]), Number(x[2]), aa > 30 ? 1900 + aa : 2000 + aa];
+  } else if (/^\d{5}(\.\d+)?$/.test(s)) {
+    // Jour Excel (1900) : 1 = 1900-01-01, avec le faux 29/02/1900.
+    const n = Math.floor(Number(s));
+    if (n < 1000 || n > 80000) return null;
+    const d = new Date(Date.UTC(1899, 11, 30) + n * 86_400_000);
+    [a, m, j] = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
+  } else return null;
+  if (a < 1880 || a > 2100 || m < 1 || m > 12 || j < 1 || j > 31) return null;
+  const d = new Date(Date.UTC(a, m - 1, j));
+  if (d.getUTCMonth() !== m - 1) return null;
+  return `${a}-${deux(m)}-${deux(j)}`;
+}
+
+/** Civilite : « M. », « Mr », « Monsieur », « Herr » ; « Mme », « Mrs », « Madame », « Frau » ; autre : null. */
+export function civilite(v: string | null | undefined): "madame" | "monsieur" | null {
+  const k = simplifierEntete(String(v ?? ""));
+  if (["m", "mr", "monsieur", "mister", "herr", "sir", "mm", "messieurs"].includes(k)) return "monsieur";
+  if (["mme", "mrs", "ms", "madame", "frau", "mlle", "mademoiselle", "miss", "mmes"].includes(k)) return "madame";
+  return null;
+}
+
+/** Adjectifs de nationalite courants (francais, anglais, allemand), simplifies, vers le code ISO. */
+const NATIONALITES: Record<string, string> = {
+  luxembourgeois: "LU", luxembourgeoise: "LU", luxembourgish: "LU", luxemburgisch: "LU", luxemburger: "LU",
+  francais: "FR", francaise: "FR", french: "FR", franzosisch: "FR",
+  belge: "BE", belgian: "BE", belgisch: "BE",
+  allemand: "DE", allemande: "DE", german: "DE", deutsch: "DE", deutsche: "DE",
+  portugais: "PT", portugaise: "PT", portuguese: "PT", portugiesisch: "PT",
+  italien: "IT", italienne: "IT", italian: "IT", italienisch: "IT",
+  espagnol: "ES", espagnole: "ES", spanish: "ES", spanisch: "ES",
+  neerlandais: "NL", neerlandaise: "NL", hollandais: "NL", hollandaise: "NL", dutch: "NL", niederlandisch: "NL",
+  britannique: "GB", british: "GB", anglais: "GB", anglaise: "GB", britisch: "GB",
+  americain: "US", americaine: "US", american: "US", amerikanisch: "US",
+  suisse: "CH", swiss: "CH", schweizerisch: "CH",
+  autrichien: "AT", autrichienne: "AT", austrian: "AT", osterreichisch: "AT",
+  polonais: "PL", polonaise: "PL", polish: "PL", polnisch: "PL",
+  roumain: "RO", roumaine: "RO", romanian: "RO", rumanisch: "RO",
+  grec: "GR", grecque: "GR", greek: "GR", griechisch: "GR",
+  irlandais: "IE", irlandaise: "IE", irish: "IE", irisch: "IE",
+  danois: "DK", danoise: "DK", danish: "DK", danisch: "DK",
+  suedois: "SE", suedoise: "SE", swedish: "SE", schwedisch: "SE",
+  capverdien: "CV", capverdienne: "CV", capeverdean: "CV",
+  bresilien: "BR", bresilienne: "BR", brazilian: "BR", brasilianisch: "BR",
+  chinois: "CN", chinoise: "CN", chinese: "CN", chinesisch: "CN",
+  indien: "IN", indienne: "IN", indian: "IN", indisch: "IN",
+  russe: "RU", russian: "RU", russisch: "RU",
+  ukrainien: "UA", ukrainienne: "UA", ukrainian: "UA", ukrainisch: "UA",
+  marocain: "MA", marocaine: "MA", moroccan: "MA", marokkanisch: "MA",
+  tunisien: "TN", tunisienne: "TN", tunisian: "TN",
+  algerien: "DZ", algerienne: "DZ", algerian: "DZ",
+  turc: "TR", turque: "TR", turkish: "TR", turkisch: "TR",
+  hongrois: "HU", hongroise: "HU", hungarian: "HU", ungarisch: "HU",
+  tcheque: "CZ", czech: "CZ", tschechisch: "CZ",
+  slovaque: "SK", slovak: "SK", slowakisch: "SK",
+  bulgare: "BG", bulgarian: "BG", bulgarisch: "BG",
+  croate: "HR", croatian: "HR", kroatisch: "HR",
+  serbe: "RS", serbian: "RS", serbisch: "RS",
+  finlandais: "FI", finlandaise: "FI", finnish: "FI", finnisch: "FI",
+  norvegien: "NO", norvegienne: "NO", norwegian: "NO", norwegisch: "NO",
+  canadien: "CA", canadienne: "CA", canadian: "CA", kanadisch: "CA",
+};
+
+/** Nationalites d'une cellule (plusieurs possibles) : codes ISO reconnus, et nombre de valeurs non reconnues. */
+export function nationalites(v: string | null | undefined): { codes: string[]; inconnues: number } {
+  const codes: string[] = [];
+  let inconnues = 0;
+  for (const m of String(v ?? "").split(/[,;/|]+/).map((x) => x.trim()).filter(Boolean)) {
+    const c = NATIONALITES[simplifierEntete(m)] ?? codePaysDepuisNom(m);
+    if (c && estCodePays(c)) {
+      if (!codes.includes(c)) codes.push(c);
+    } else inconnues++;
+  }
+  return { codes: codes.slice(0, 5), inconnues };
+}
+
+/** Pays (nom ou code) vers code ISO ; inconnu : null. */
+export function paysDe(v: string | null | undefined): string | null {
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  const c = codePaysDepuisNom(s) ?? NATIONALITES[simplifierEntete(s)] ?? null;
+  return c && estCodePays(c) ? c : null;
+}
+
+/** Montant : « 450 000 € », « 450.000 », « 450000,50 », « 450k » ; sinon null. */
+export function montantDe(v: string | null | undefined): number | null {
+  let s = String(v ?? "").replace(/[\s  ]/g, "").replace(/(eur|euros?|€)/gi, "").trim();
+  if (!s) return null;
+  let mult = 1;
+  if (/k$/i.test(s)) {
+    mult = 1000;
+    s = s.slice(0, -1);
+  } else if (/m$/i.test(s)) {
+    mult = 1_000_000;
+    s = s.slice(0, -1);
+  }
+  if (/^\d{1,3}([.'’]\d{3})+([,]\d{1,2})?$/.test(s)) s = s.replace(/[.'’]/g, "").replace(",", ".");
+  else if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(s)) s = s.replace(/,/g, "");
+  else s = s.replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  const n = Math.round(Number(s) * mult);
+  return Number.isFinite(n) && n >= 0 && n < 1e12 ? n : null;
+}
+
+/** Budget : un montant, ou une fourchette « 300 000 - 450 000 » (min et max). */
+export function budgetDe(v: string | null | undefined): { min: number | null; max: number | null } | null {
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  const f = /^(.+?)\s*(?:-|à|a|to|bis)\s*(.+)$/i.exec(s);
+  if (f) {
+    const a = montantDe(f[1]);
+    const b = montantDe(f[2]);
+    if (a !== null && b !== null) return { min: Math.min(a, b), max: Math.max(a, b) };
+  }
+  const m = montantDe(s);
+  return m === null ? null : { min: null, max: m };
+}
+
+/** Nombre de chambres : « 3 », « 3+ », « 3 chambres » ; 0 a 20, sinon null. */
+export function chambresDe(v: string | null | undefined): number | null {
+  const m = /^\s*(\d{1,2})/.exec(String(v ?? ""));
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n >= 0 && n <= 20 ? n : null;
+}
+
+const MOTS_BIEN: Record<string, TypeBienRecherche> = {
+  maison: "maison", maisons: "maison", house: "maison", villa: "maison", haus: "maison", pavillon: "maison", fermette: "maison", chalet: "maison", maisonjumelee: "maison", maisonmitoyenne: "maison",
+  appartement: "appartement", appartements: "appartement", apartment: "appartement", flat: "appartement", studio: "appartement", duplex: "appartement", triplex: "appartement", penthouse: "appartement", loft: "appartement", wohnung: "appartement", appart: "appartement",
+  terrain: "terrain", terrains: "terrain", land: "terrain", plot: "terrain", grundstuck: "terrain", terrainabatir: "terrain",
+  bureau: "bureau", bureaux: "bureau", office: "bureau", offices: "bureau", buro: "bureau",
+  commerce: "commerce", commerces: "commerce", localcommercial: "commerce", shop: "commerce", retail: "commerce", boutique: "commerce", magasin: "commerce", fondsdecommerce: "commerce",
+  immeuble: "immeuble", immeubles: "immeuble", building: "immeuble", immeublederapport: "immeuble",
+};
+
+/** Types de bien d'une cellule (liste fermee) et nombre de valeurs non reconnues. */
+export function typesBienDe(v: string | null | undefined): { codes: TypeBienRecherche[]; inconnus: number } {
+  const codes: TypeBienRecherche[] = [];
+  let inconnus = 0;
+  for (const m of String(v ?? "").split(/[,;/|+]+/).map((x) => x.trim()).filter(Boolean)) {
+    const c = MOTS_BIEN[simplifierEntete(m)];
+    if (c) {
+      if (!codes.includes(c)) codes.push(c);
+    } else inconnus++;
+  }
+  return { codes, inconnus };
+}
+
+const COMMUNES = new Map(LU_COMMUNES.map((c) => [sansAccents(c.name), c.name]));
+const LOCALITES = new Map(LU_LOCALITIES.map((l) => [sansAccents(l.name), l.commune]));
+
+/** Communes recherchees : noms officiels de commune (une localite donne sa commune), et valeurs non reconnues. */
+export function communesDe(v: string | null | undefined): { communes: string[]; inconnues: string[] } {
+  const communes: string[] = [];
+  const inconnues: string[] = [];
+  for (const m of String(v ?? "").split(/[,;/|]+/).map((x) => x.trim()).filter(Boolean)) {
+    const k = sansAccents(m.replace(/^L\s*-?\s*\d{4}\s*/i, ""));
+    const c = COMMUNES.get(k) ?? LOCALITES.get(k) ?? null;
+    if (c && COMMUNES.has(sansAccents(c))) {
+      if (!communes.includes(c)) communes.push(c);
+    } else inconnues.push(m.slice(0, 60));
+  }
+  return { communes: communes.slice(0, 30), inconnues: inconnues.slice(0, 30) };
+}
+
+// ---------------------------------------------------------------------------
+// Telephone
+// ---------------------------------------------------------------------------
+
+/** Prefixe national « 0 » retire dans ces pays (06 12 34 56 78 en France : +33 6 12 34 56 78). */
+const PREFIXE_ZERO = new Set(["FR", "BE", "DE", "NL", "CH", "AT", "GB", "IE", "PT", "ES", "MA", "TN", "DZ", "TR", "PL", "RO", "SE", "DK", "FI", "NO", "CZ", "SK", "HU", "BG", "HR", "RS", "GR", "UA", "RU", "CN", "IN", "BR"]);
+
+/**
+ * Numero au format enregistre par le formulaire contact (« +352 621 000 000 »)
+ * et pays de l'indicatif. Sans indicatif : pays par defaut. Invalide : null.
+ */
+export function telephoneDe(v: string | null | undefined, paysDefaut: string): { numero: string; pays: string } | null {
+  const brut = String(v ?? "").trim();
+  if (!brut) return null;
+  if (!/^[+\d\s.()/-]+$/.test(brut)) return null;
+  const compact = brut.replace(/[\s.()/-]/g, "");
+  const defaut = INDICATIFS[paysDefaut] ? paysDefaut : "LU";
+  if (compact.startsWith("+") || /^00[1-9]/.test(compact)) {
+    const d = decouperNumero(brut.replace(/^\s*00(?=\s*[1-9])/, "+"), null, "");
+    if (!d.code) return null;
+    let national = d.national.replace(/^\(0\)\s*/, "").replace(/^0(?=\d)/, PREFIXE_ZERO.has(d.code) ? "" : "0");
+    national = national.trim();
+    if (national.replace(/\D/g, "").length < phoneMinDigits(d.code)) return null;
+    return { numero: combinerNumero(d.code, national), pays: d.code };
+  }
+  let national = brut.replace(/^\s+/, "");
+  if (PREFIXE_ZERO.has(defaut)) national = national.replace(/^0(?=\d)/, "");
+  if (national.replace(/\D/g, "").length < phoneMinDigits(defaut)) return null;
+  return { numero: combinerNumero(defaut, national.trim()), pays: defaut };
+}
+
+// ---------------------------------------------------------------------------
+// Nom
+// ---------------------------------------------------------------------------
+
+/**
+ * « Prenom Nom » ou « NOM Prenom » vers prenom et nom : les mots tout en
+ * majuscules (deux lettres et plus) forment le nom quand d'autres mots ne le
+ * sont pas ; sinon le dernier mot est le nom.
+ */
+export function couperNomComplet(v: string | null | undefined): { prenom: string | null; nom: string | null } {
+  const s = t(v);
+  if (!s) return { prenom: null, nom: null };
+  const mots = s.split(" ");
+  if (mots.length === 1) return { prenom: null, nom: s };
+  const maj = (m: string) => m.length > 1 && m === m.toUpperCase() && m !== m.toLowerCase();
+  const enMaj = mots.filter(maj);
+  if (enMaj.length && enMaj.length < mots.length) {
+    return { nom: enMaj.join(" "), prenom: mots.filter((m) => !maj(m)).join(" ") };
+  }
+  return { prenom: mots.slice(0, -1).join(" "), nom: mots[mots.length - 1] };
+}
+
+// ---------------------------------------------------------------------------
+// Adresse
+// ---------------------------------------------------------------------------
+
+const RE_CP = /(?:^|[\s,])((?:L|F|D|B)\s*-\s*\d{4,5}|L\s?\d{4}|\d{4,5})(?=$|[\s,])/gi;
+
+/** Dernier code postal d'un texte : position, valeur, pays deduit (« L-1234 » : Luxembourg). */
+function dernierCodePostal(s: string): { index: number; fin: number; cp: string; pays: string | null } | null {
+  let dernier: RegExpExecArray | null = null;
+  for (const m of s.matchAll(RE_CP)) dernier = m as RegExpExecArray;
+  if (!dernier) return null;
+  const brut = dernier[1];
+  const debut = (dernier.index ?? 0) + dernier[0].indexOf(brut);
+  const lettre = /^([LFDB])/i.exec(brut)?.[1]?.toUpperCase();
+  const chiffres = brut.replace(/\D/g, "");
+  const pays = lettre === "L" ? "LU" : lettre === "F" ? "FR" : lettre === "D" ? "DE" : lettre === "B" ? "BE" : null;
+  return { index: debut, fin: debut + brut.length, cp: chiffres, pays };
+}
+
+/** Pays en fin de texte (un a trois mots), retire du texte s'il est reconnu. */
+function paysEnFin(s: string): { reste: string; pays: string | null } {
+  const mots = s.trim().split(/\s+/);
+  for (let n = Math.min(3, mots.length - 1); n >= 1; n--) {
+    const p = paysDe(mots.slice(-n).join(" "));
+    if (p) return { reste: mots.slice(0, -n).join(" "), pays: p };
+  }
+  return { reste: s.trim(), pays: null };
+}
+
+/**
+ * Adresse en un bloc (« 12 rue de la Gare, L-1234 Luxembourg, Luxembourg »)
+ * vers les 4 champs du formulaire contact : numero et rue, code postal,
+ * ville, pays. Ce qui ne se reconnait pas reste dans « numero et rue ».
+ */
+export function decouperAdresse(bloc: string | null | undefined): Adresse {
+  const s = String(bloc ?? "").replace(/\r?\n/g, ", ").replace(/\s+/g, " ").replace(/\s*,\s*/g, ", ").replace(/^,\s*|,\s*$/g, "").trim();
+  const vide: Adresse = { rue: null, code_postal: null, ville: null, pays: null };
+  if (!s) return vide;
+  const cp = dernierCodePostal(s);
+  if (!cp) {
+    // Sans code postal : « rue, ville, pays » si trois morceaux, sinon tout en rue.
+    const parts = s.split(", ");
+    if (parts.length >= 2) {
+      const p = paysDe(parts[parts.length - 1]);
+      const sansPays = p ? parts.slice(0, -1) : parts;
+      if (sansPays.length >= 2) return { rue: sansPays.slice(0, -1).join(", "), code_postal: null, ville: sansPays[sansPays.length - 1], pays: p };
+      return { rue: sansPays.join(", "), code_postal: null, ville: null, pays: p };
+    }
+    return { ...vide, rue: s };
+  }
+  const avant = s.slice(0, cp.index).replace(/[,\s]+$/, "").trim();
+  let apres = s.slice(cp.fin).replace(/^[,\s]+/, "").trim();
+  let pays: string | null = null;
+  const morceaux = apres.split(", ");
+  if (morceaux.length > 1) {
+    const p = paysDe(morceaux[morceaux.length - 1]);
+    if (p) {
+      pays = p;
+      apres = morceaux.slice(0, -1).join(", ");
+    }
+  } else {
+    const f = paysEnFin(apres);
+    if (f.pays && f.reste) {
+      pays = f.pays;
+      apres = f.reste;
+    } else if (f.pays && !f.reste && paysDe(apres) === f.pays && !LOCALITES.has(sansAccents(apres))) {
+      pays = f.pays;
+      apres = "";
+    }
+  }
+  pays ??= cp.pays ?? (cp.cp.length === 4 && villesDuCodePostal(cp.cp).length ? "LU" : null);
+  const code = pays === "LU" ? (codePostalLu(cp.cp) ?? cp.cp) : cp.cp;
+  return { rue: avant || null, code_postal: code, ville: apres.replace(/,.*$/, "").trim() || null, pays };
+}
+
+/** Ville du Luxembourg ecrite autrement (majuscules, sans accents) : nom de la liste officielle pour ce code postal. */
+function villeLuOfficielle(cp: string | null, ville: string | null): string | null {
+  if (!ville) return null;
+  const k = sansAccents(ville);
+  const candidats = cp ? villesDuCodePostal(cp) : [];
+  return candidats.find((v) => sansAccents(v) === k) ?? (candidats.length === 1 && !k ? candidats[0] : null) ?? (LOCALITES.has(k) ? LU_LOCALITIES.find((l) => sansAccents(l.name) === k)?.name ?? null : null);
+}
+
+/** Adresse de la ligne : colonne « adresse » en un bloc, completee par les colonnes separees. */
+export function adresseDeLigne(v: LigneBrute["v"]): Adresse {
+  const bloc = decouperAdresse(v.adresse);
+  const numero = t(v.numero);
+  const rue = t(v.rue);
+  const rueComplete = rue ? (numero && !rue.startsWith(numero) ? `${numero} ${rue}` : rue) : numero && bloc.rue && !bloc.rue.startsWith(numero) ? `${numero} ${bloc.rue}` : bloc.rue;
+  const paysCol = paysDe(v.pays);
+  const a: Adresse = {
+    rue: rueComplete ?? null,
+    code_postal: t(v.code_postal) ?? bloc.code_postal,
+    ville: t(v.ville) ?? bloc.ville,
+    pays: paysCol ?? bloc.pays,
+  };
+  const cpL = a.code_postal && /^\s*L\s*-?\s*\d{4}\s*$/i.test(a.code_postal);
+  if (!a.pays && (cpL || (a.code_postal && /^\d{4}$/.test(a.code_postal.trim()) && villesDuCodePostal(a.code_postal).length && (!a.ville || villeLuOfficielle(a.code_postal, a.ville))))) a.pays = "LU";
+  if (a.pays === "LU") {
+    a.code_postal = codePostalLu(a.code_postal) ?? a.code_postal;
+    a.ville = villeLuOfficielle(a.code_postal, a.ville) ?? a.ville;
+  }
+  return a;
+}
+
+// ---------------------------------------------------------------------------
+// Ligne complete
+// ---------------------------------------------------------------------------
+
+const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ROLES_ACHAT: readonly RoleContact[] = ["acheteur", "investisseur"];
+
+/**
+ * Prepare une ligne : saisie de contact, note d'import, erreurs (bloquantes)
+ * et avertissements (valeur laissee de cote). Ligne sans nom, sans e-mail et
+ * sans telephone : « vide ».
+ */
+export function preparerLigne(b: LigneBrute, opts: OptionsLigne): LignePreparee {
+  const v = b.v;
+  const erreurs: ProblemeLigne[] = [];
+  const avert: ProblemeLigne[] = [];
+  const note: string[] = [];
+  const L = opts.libelles;
+  const ajouterNote = (libelle: string, valeur: string | null) => {
+    if (valeur) note.push(`${libelle} : ${valeur.slice(0, 500)}`);
+  };
+
+  // Nom
+  let nom = t(v.nom);
+  let prenom = t(v.prenom);
+  if (!nom && v.nom_complet) {
+    const c = couperNomComplet(v.nom_complet);
+    nom = c.nom;
+    prenom ??= c.prenom;
+  }
+  const societe = t(v.societe);
+  const email = t(v.email)?.toLowerCase() ?? null;
+  const telBrut = t(v.mobile) ?? t(v.telephone);
+  const autreTel = t(v.mobile) && t(v.telephone) ? t(v.telephone) : null;
+  if (!nom && !prenom && !societe && !email && !telBrut) {
+    return { n: b.n, etat: "vide", erreurs: [], avertissements: [], saisie: null, identifiant: null, note: null, a_qualifier: false };
+  }
+  let typeContact: SaisieImport["type_contact"] = "personne_physique";
+  if (!nom && !prenom && societe) {
+    typeContact = "societe";
+    nom = societe;
+  } else if (!nom && prenom) {
+    erreurs.push({ champ: "nom", code: "nom_manquant" });
+  } else if (!nom) {
+    erreurs.push({ champ: "nom", code: "nom_manquant" });
+  }
+  if (typeContact === "personne_physique") ajouterNote(L.societe, societe);
+  for (const [k, x] of [["nom", nom], ["prenom", prenom]] as const) if (x && x.length > LONGUEUR_MAX) erreurs.push({ champ: k, code: "trop_long" });
+
+  // E-mail
+  if (email && (!RE_EMAIL.test(email) || email.length > LONGUEUR_MAX)) erreurs.push({ champ: "email", code: "email_invalide" });
+
+  // Telephones
+  let telephone: string | null = null;
+  let telephonePays: string | null = null;
+  if (telBrut) {
+    const tel = telephoneDe(telBrut, opts.paysDefaut);
+    if (tel) {
+      telephone = tel.numero;
+      telephonePays = tel.pays;
+    } else erreurs.push({ champ: t(v.mobile) ? "mobile" : "telephone", code: "telephone_invalide" });
+  }
+  if (autreTel) {
+    const tel2 = telephoneDe(autreTel, opts.paysDefaut);
+    if (tel2) ajouterNote(L.autre_telephone, tel2.numero);
+    else avert.push({ champ: "telephone", code: "telephone_invalide" });
+  }
+
+  // Adresse
+  const a = adresseDeLigne(v);
+  let adresse4: Adresse | undefined;
+  let adresseLigne: string | null = null;
+  if (a.rue || a.code_postal || a.ville || a.pays) {
+    const trop = [a.rue, a.code_postal, a.ville].some((x) => x && x.length > 200);
+    if (!trop && !validerAdresse(a)) adresse4 = a;
+    else {
+      // Adresse non verifiable au Luxembourg : gardee sur une ligne (chiffree), rien n'est perdu.
+      adresseLigne = adresseEnLigne(a, (c) => nomPays(c, "fr"))?.slice(0, LONGUEUR_MAX) ?? null;
+      avert.push({ champ: v.adresse ? "adresse" : "code_postal", code: "adresse_non_verifiee" });
+      note.push(L.adresse_non_verifiee);
+    }
+  }
+
+  // Fiche (identite)
+  const fiche: FicheComplete = {};
+  if (telephonePays) fiche.telephone_pays = telephonePays;
+  if (typeContact === "personne_physique") {
+    const civ = civilite(v.civilite);
+    if (civ) fiche.civilite = civ;
+    else if (t(v.civilite)) avert.push({ champ: "civilite", code: "valeur_inconnue" });
+    const nn = t(v.nom_naissance);
+    if (nn && nn.length <= 200) fiche.nom_naissance = nn;
+    if (v.date_naissance) {
+      const d = dateIso(v.date_naissance);
+      if (d && d <= new Date().toISOString().slice(0, 10)) fiche.date_naissance = d;
+      else avert.push({ champ: "date_naissance", code: "date_invalide" });
+    }
+    if (v.nationalite) {
+      const n = nationalites(v.nationalite);
+      if (n.codes.length) fiche.nationalites = n.codes;
+      if (n.inconnues) avert.push({ champ: "nationalite", code: "valeur_inconnue" });
+    }
+  }
+
+  // Type (roles)
+  const roles: RoleContact[] = [];
+  let aQualifier = false;
+  for (const morceau of morceauxType(v.type ?? "")) {
+    const cle = simplifierEntete(morceau);
+    const choix = opts.types[cle] ?? typeConnu(morceau) ?? "a_qualifier";
+    if (choix === "a_qualifier") aQualifier = true;
+    else if (!roles.includes(choix)) roles.push(choix);
+  }
+  if (!v.type) aQualifier = true;
+  if (aQualifier && v.type) ajouterNote(L.type_a_qualifier, t(v.type));
+
+  // Recherche
+  const tb = typesBienDe(v.type_bien);
+  if (tb.inconnus) avert.push({ champ: "type_bien", code: "valeur_inconnue" });
+  const cm = communesDe(v.communes);
+  if (cm.inconnues.length) ajouterNote(L.communes_inconnues, cm.inconnues.join(", "));
+  let budgetMin: number | null = null;
+  let budgetMax: number | null = null;
+  if (v.budget_max) {
+    const bg = budgetDe(v.budget_max);
+    if (bg) [budgetMin, budgetMax] = [bg.min, bg.max];
+    else avert.push({ champ: "budget_max", code: "montant_invalide" });
+  }
+  if (v.budget_min) {
+    const m = montantDe(v.budget_min);
+    if (m !== null) budgetMin = m;
+    else avert.push({ champ: "budget_min", code: "montant_invalide" });
+  }
+  if (budgetMin !== null && budgetMax !== null && budgetMin > budgetMax) [budgetMin, budgetMax] = [budgetMax, budgetMin];
+  let chambres: number | null = null;
+  if (v.chambres) {
+    chambres = chambresDe(v.chambres);
+    if (chambres === null) avert.push({ champ: "chambres", code: "valeur_inconnue" });
+  }
+  ajouterNote(L.surface, t(v.surface));
+  const achat = roles.some((r) => ROLES_ACHAT.includes(r));
+  const location = roles.includes("locataire");
+  const projet: SaisieImport["projet"] = achat && !location ? "achat" : location && !achat ? "location" : null;
+
+  // Note d'import
+  ajouterNote(L.origine, t(v.origine));
+  if (v.date_creation) ajouterNote(L.date_creation, dateIso(v.date_creation) ?? t(v.date_creation));
+  ajouterNote(L.notes, t(v.notes));
+
+  const identifiant = t(v.identifiant)?.slice(0, 120) ?? null;
+  if (erreurs.length) return { n: b.n, etat: "erreur", erreurs, avertissements: avert, saisie: null, identifiant, note: null, a_qualifier: aQualifier };
+  const saisie: SaisieImport = {
+    type_contact: typeContact,
+    nom: nom as string,
+    prenom: typeContact === "societe" ? null : prenom,
+    telephone,
+    email,
+    adresse: adresseLigne,
+    ...(adresse4 ? { adresse4 } : {}),
+    langue: "fr",
+    source: "import_apimo",
+    roles,
+    projet,
+    types_bien: tb.codes,
+    communes: cm.communes,
+    chambres_min: chambres,
+    budget_min: budgetMin,
+    budget_max: budgetMax,
+    fiche,
+  };
+  const texte = note.length ? [L.titre, ...note].join("\n").slice(0, 2000) : null;
+  return { n: b.n, etat: "ok", erreurs: [], avertissements: avert, saisie, identifiant, note: texte, a_qualifier: aQualifier };
+}

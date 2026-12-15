@@ -362,7 +362,7 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
         </div>
         <div className="k-field">
           <span className="k-lbl">{t("champ_source")}</span>
-          {puces(t("champ_source"), listes.sources_contact, "sources_contact", [v.source], (c) => maj("source", v.source === c ? "" : c), false)}
+          {puces(t("champ_source"), listes.sources_contact.filter((c) => c !== "import_apimo" || v.source === c), "sources_contact", [v.source], (c) => maj("source", v.source === c ? "" : c), false)}
         </div>
       </section>
 

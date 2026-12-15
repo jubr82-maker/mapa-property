@@ -38,7 +38,13 @@ export type FicheProps = {
   historique: { id: string; le: string; type_echange: string; texte: string | null }[];
   biens: BiensProposes;
   doublons: { reference: string; motifs: string[] }[];
-  conformite: { kyc: "verifie" | "en_cours" | "refuse" | "aucun"; piece_fichiers: number; fin_conservation: string | null };
+  conformite: {
+    kyc: "verifie" | "en_cours" | "refuse" | "aucun";
+    piece_fichiers: number;
+    fin_conservation: string | null;
+    consentement_a_demander?: boolean;
+    importe?: { le: string; numero: string | null } | null;
+  };
   fusions: { id: string; absorbe_reference: string | null; annulable_jusqu: string }[];
   typesEchange: string[];
   maintenantIso: string;
@@ -221,7 +227,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
               <span>
                 {c.consentement_offres === true
                   ? c.consentement_le ? t("consentement_oui_depuis", { date: dateCourte(c.consentement_le) }) : t("oui")
-                  : c.consentement_offres === false ? t("non") : t("consentement_inconnu")}
+                  : c.consentement_offres === false ? t("non") : conformite.consentement_a_demander ? t("consentement_a_demander") : t("consentement_inconnu")}
               </span>
             </div>
             <div className="k-kv"><span>{t("conservation")}</span><span>{conformite.fin_conservation ? dateCourte(conformite.fin_conservation) : t("conservation_inconnue")}</span></div>
@@ -232,6 +238,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
             <div className="k-kv"><span>{t("champ_source")}</span><span>{c.source ? lib(tl, "sources_contact", c.source) : t("non_renseigne")}</span></div>
             {c.reference_externe ? <div className="k-kv"><span>{t("champ_reference_externe")}</span><span className="k-ref" style={{ fontSize: 14 }}>{c.reference_externe}</span></div> : null}
             {c.origine_table ? <div className="k-kv"><span>{t("origine_reprise")}</span><span>{lib(tl, "origines_reprise", c.origine_table)}</span></div> : null}
+            {conformite.importe ? <div className="k-kv"><span>{t("origine_reprise")}</span><span>{t("importe_le", { date: dateCourte(conformite.importe.le), numero: conformite.importe.numero ?? "" })}</span></div> : null}
             <div className="k-kv"><span>{t("champ_charge_par")}</span><span>{c.charge_par ? (tc.has(`listes.personnes.${c.charge_par}`) ? tc(`listes.personnes.${c.charge_par}`) : c.charge_par) : t("non_renseigne")}</span></div>
             {fusions.map((f) => (
               <div key={f.id} className="k-stack" style={{ gap: 8, paddingTop: 8, borderTop: "1px solid var(--k-filet)" }}>

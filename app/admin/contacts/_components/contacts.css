@@ -157,3 +157,50 @@ body[data-admin] .kc-retiree { justify-self: start; padding: 4px 10px; border-ra
 @media (max-width: 720px) {
   body[data-admin] .kc-cote { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Import Apimo (15 dec. 2026) : ecran en 4 etapes. Variables du theme
+   seulement ; aucun texte coupe ; telephone sans defilement lateral. */
+body[data-admin] .ki-etapes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+body[data-admin] .ki-etape { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 56px; padding: 10px 14px; border-radius: 12px; background: var(--k-bande); color: var(--k-encre-2); font-size: 14px; overflow-wrap: anywhere; }
+body[data-admin] .ki-etape-num { font-size: 12px; font-weight: 700; color: var(--k-encre-3); }
+body[data-admin] .ki-etape-on { background: var(--k-encre); color: var(--k-blanc); }
+body[data-admin] .ki-etape-on .ki-etape-num { color: var(--k-blanc); }
+body[data-admin] .ki-etape-faite { background: var(--k-vert); color: var(--k-vert-encre); }
+body[data-admin] .ki-etape-faite .ki-etape-num { color: var(--k-vert-encre); }
+body[data-admin] .ki-bloc { gap: 14px; padding: 20px 0; border-top: 1px solid var(--k-filet); }
+body[data-admin] .ki-fichier { display: inline-flex; align-self: flex-start; cursor: pointer; }
+body[data-admin] .ki-fichier:focus-within .k-btn { outline: 2px solid var(--k-encre); outline-offset: 3px; }
+body[data-admin] .ki-resume { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+body[data-admin] .ki-champ { max-width: 520px; }
+body[data-admin] .ki-champ .k-input { min-height: 44px; }
+body[data-admin] .ki-principal { background: var(--k-encre); color: var(--k-blanc); font-weight: 700; }
+body[data-admin] .ki-colonnes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+body[data-admin] .ki-colonne { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border-radius: 12px; background: var(--k-bande); }
+body[data-admin] .ki-colonne-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+body[data-admin] .ki-entete { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; min-width: 0; }
+body[data-admin] .ki-exemples { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0 0 0 18px; font-size: 13px; color: var(--k-encre-2); overflow-wrap: anywhere; }
+body[data-admin] .ki-types { display: flex; flex-direction: column; gap: 10px; }
+body[data-admin] .ki-liste { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 0 0 0 18px; font-size: 14px; overflow-wrap: anywhere; }
+body[data-admin] .ki-type { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 280px); align-items: center; gap: 8px 16px; padding: 8px 0; border-top: 1px solid var(--k-filet); list-style: none; margin-left: -18px; }
+body[data-admin] .ki-type-nom { min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .ki-puce-orange { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: var(--k-orange); color: var(--k-encre); font-size: 12px; font-weight: 700; white-space: nowrap; }
+body[data-admin] .ki-nombres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 24px; margin: 0; }
+body[data-admin] .ki-nombres > div { display: flex; flex-direction: column-reverse; gap: 4px; padding: 14px 0; border-top: 1px solid var(--k-filet); min-width: 0; }
+body[data-admin] .ki-nombres dt { font-size: 14px; color: var(--k-encre-2); overflow-wrap: anywhere; }
+body[data-admin] .ki-nombres dd { margin: 0; font-family: var(--font-display), "Big Shoulders", sans-serif; font-weight: 800; font-size: 36px; line-height: 1; }
+body[data-admin] .ki-avance { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
+body[data-admin] .ki-lots { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+body[data-admin] .ki-lot { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid var(--k-filet); min-width: 0; }
+body[data-admin] .ki-lot-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+body[data-admin] .ki-lot-fichier { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+body[data-admin] .ki-lot .k-btn { align-self: flex-start; }
+body[data-admin] .ki-statut { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--k-puce); color: var(--k-encre); }
+body[data-admin] .ki-statut-termine { background: var(--k-vert); color: var(--k-vert-encre); }
+body[data-admin] .ki-statut-annule { background: var(--k-bande); color: var(--k-encre-3); }
+body[data-admin] .ki-confirmer { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 760px) {
+  body[data-admin] .ki-etapes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-admin] .ki-colonnes { grid-template-columns: minmax(0, 1fr); }
+  body[data-admin] .ki-type { grid-template-columns: minmax(0, 1fr); }
+  body[data-admin] .ki-champ { max-width: 100%; }
+}

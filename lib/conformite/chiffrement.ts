@@ -37,6 +37,8 @@ export const CHAMPS_CHIFFRES = {
   crm_historique: ["texte"],
   // Contact complet (SQL 54) : note du controle de presse.
   crm_controles_manuels: ["note"],
+  // Import Apimo (SQL 57) : nom du fichier importe (peut porter un nom de client).
+  crm_imports: ["fichier_nom"],
 } as const;
 
 export type TableChiffree = keyof typeof CHAMPS_CHIFFRES;
@@ -143,7 +145,7 @@ export function normaliserEmail(brut: string | null | undefined): string | null 
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : null;
 }
 
-function hmac(type: "tel" | "email" | "controle", valeur: string, key?: Buffer): string {
+function hmac(type: "tel" | "email" | "controle" | "identite" | "import", valeur: string, key?: Buffer): string {
   return EMPREINTE_PREFIXE + createHmac("sha256", cleEmpreinte(key)).update(`${type}:${valeur}`, "utf8").digest("base64url");
 }
 
@@ -164,6 +166,25 @@ export function empreinteEmail(brut: string | null | undefined, opts: { key?: Bu
  */
 export function empreinteControle(valeurs: string, opts: { key?: Buffer } = {}): string {
   return hmac("controle", valeurs, opts.key);
+}
+
+/**
+ * Import Apimo (15 dec. 2026) : empreinte de l'identite (nom, prenom, date de
+ * naissance, sans accents ni majuscules) pour reconnaitre un doublon sans
+ * telephone ni e-mail. Un des trois manque : null.
+ */
+export function empreinteIdentite(nom: string | null | undefined, prenom: string | null | undefined, dateNaissance: string | null | undefined, opts: { key?: Buffer } = {}): string | null {
+  const simple = (v: string | null | undefined) =>
+    String(v ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").sort().join(" ");
+  const n = simple(nom);
+  const p = simple(prenom);
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(dateNaissance ?? "")) ? String(dateNaissance) : "";
+  return n && p && d ? hmac("identite", `${n}|${p}|${d}`, opts.key) : null;
+}
+
+/** Import Apimo : empreinte d'une valeur (origine d'une ligne, valeur ajoutee a une fiche), sans permettre de la retrouver. */
+export function empreinteImport(valeur: string, opts: { key?: Buffer } = {}): string {
+  return hmac("import", valeur, opts.key);
 }
 
 /** Ligne de contact prete a ecrire : champs chiffres et empreintes calculees. */

@@ -12,6 +12,8 @@
     "test:geo": "node scripts/test-luxembourg-communes.mjs",
     "test:seo": "playwright test -c tests/seo/playwright.config.ts",
     "test:security": "node --import tsx scripts/security/test-security.ts",
+    "test:import-apimo": "node --import tsx scripts/test-import-apimo.mts",
+    "test:fiche-kyc4": "node --import tsx scripts/test-fiche-kyc4.mts",
     "audit:security": "node scripts/security/audit-inventory.mjs",
     "securite:cles": "node scripts/securite-ia/cherche-cles.mjs",
     "securite:cles-historique": "node scripts/securite-ia/cherche-cles.mjs --historique",

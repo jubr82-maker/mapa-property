@@ -59,6 +59,8 @@ export const SOURCES_CONTACT = liste([
   { code: "panneau_vitrine", libelle: "Panneau ou vitrine" },
   { code: "reprise_dossier", libelle: "Reprise d'un ancien dossier" },
   { code: "autre", libelle: "Autre" },
+  // Import Apimo (SQL 57).
+  { code: "import_apimo", libelle: "Import Apimo" },
 ]);
 export type SourceContact = (typeof SOURCES_CONTACT)[number]["code"];
 
@@ -365,6 +367,9 @@ export const ACTIONS_JOURNAL = liste([
   { code: "modification", libelle: "Modification" },
   { code: "fusion", libelle: "Fusion" },
   { code: "reprise", libelle: "Reprise des demandes" },
+  // Import Apimo (SQL 57)
+  { code: "import", libelle: "Import de contacts" },
+  { code: "annulation_import", libelle: "Annulation d'un import" },
 ]);
 export type ActionJournal = (typeof ACTIONS_JOURNAL)[number]["code"];
 
@@ -465,6 +470,8 @@ export const ORIGINES_REPRISE = liste([
   { code: "mandats", libelle: "Mandats" },
 ]);
 export type OrigineReprise = (typeof ORIGINES_REPRISE)[number]["code"];
+/** Import Apimo (SQL 57) : origine des contacts importes d'un fichier (valeur du domaine crm_origine_reprise). */
+export const ORIGINE_IMPORT = "import_apimo";
 
 /** Revue d'une correspondance « a examiner » sur une liste de sanctions. */
 export const REVUES_FILTRAGE = liste([
@@ -515,7 +522,7 @@ export const LISTES_SQL: Record<string, readonly string[]> = {
   crm_role_contact: codes(ROLES_CONTACT),
   crm_projet: codes(PROJETS),
   crm_type_echange: codes(TYPES_ECHANGE),
-  crm_origine_reprise: codes(ORIGINES_REPRISE),
+  crm_origine_reprise: [...codes(ORIGINES_REPRISE), ORIGINE_IMPORT],
   kyc_revue_filtrage: codes(REVUES_FILTRAGE),
 };
 
