@@ -584,7 +584,10 @@ section = "L. Regles d'acces et purge";
   // Chantier 2A : la preuve PPE (PDF chiffre) est deposee par lib/conformite/ppe.ts,
   // appele seulement cote serveur apres la verification admin, dans le
   // seau prive "conformite".
-  const STOCKAGE_CONFORMITE = ["lib/conformite/ppe.ts"];
+  // Barriere IA (15 dec. 2026) : lib/conformite/copie-hors-ligne.ts ne remet
+  // des pieces (restaurer) que depuis scripts/relire-copie-kyc.mts --restaurer-test,
+  // apres adresseDeTest() : jamais vers la base ni le stockage de production.
+  const STOCKAGE_CONFORMITE = ["lib/conformite/ppe.ts", "lib/conformite/copie-hors-ligne.ts"];
   check("stockage : ecritures seulement dans l'admin", storageWriters.length > 0 && storageWriters.every((f) => f.startsWith("app/admin/") || STOCKAGE_CONFORMITE.includes(f)), storageWriters.join(", "));
   check("stockage conformite : seau prive uniquement, jamais de lien public", STOCKAGE_CONFORMITE.every((f) => !/getPublicUrl|createSignedUrl/.test(read(f)) && /BUCKET_CONFORMITE/.test(read(f))));
   check("offmarket-photos : aucune ecriture dans le code", !codeFiles.some((f) => /storage\s*\.from\(["']offmarket-photos["']\)/.test(read(f))));
