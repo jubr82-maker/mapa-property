@@ -1,5 +1,6 @@
 // Export PDF de la fiche d'une estimation (Avis de Valeur interne), sur
 // le modèle validé.
+import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
 import { NextResponse } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
@@ -56,7 +57,7 @@ export async function GET(
   if (!row) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
-  const est = row as unknown as EstimationFull;
+  const est = ouvrirFormulaire("estimation_requests", row) as unknown as EstimationFull;
   const inputs = (est.internal_output?.inputs_snapshot ?? est.inputs ?? {}) as {
     type?: string;
     commune?: string;

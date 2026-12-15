@@ -54,7 +54,7 @@ export async function claudeSearchFallback(
   // Chantier 2A : texteVersIA (masquage identique a maskPii sans valeur du CRM).
   const masked = texteVersIA(text).slice(0, 300);
   const call = await callClaudeMessages(
-    { model: CLAUDE_FAST_MODEL, system: SEARCH_SYSTEM, messages: [{ role: "user", content: masked }], maxTokens: 200, effort: "low", noThinking: true, timeoutMs: 8000 },
+    { model: CLAUDE_FAST_MODEL, system: SEARCH_SYSTEM, messages: [{ role: "user", content: masked }], maxTokens: 200, effort: "low", noThinking: true, timeoutMs: 8000, usage: "recherche" },
     { apiKey: opts.apiKey ?? process.env.ANTHROPIC_API_KEY ?? "", fetcher: opts.fetcher },
   );
   if (!call.ok) return { parsed: null, usage: call.usage };

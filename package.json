@@ -13,6 +13,8 @@
     "test:seo": "playwright test -c tests/seo/playwright.config.ts",
     "test:security": "node --import tsx scripts/security/test-security.ts",
     "audit:security": "node scripts/security/audit-inventory.mjs",
+    "securite:cles": "node scripts/securite-ia/cherche-cles.mjs",
+    "securite:cles-historique": "node scripts/securite-ia/cherche-cles.mjs --historique",
     "purge:offmarket": "tsx scripts/purge-offmarket-isr.mjs",
     "backup": "tsx scripts/backup-supabase-to-r2.mjs"
   },

@@ -101,7 +101,7 @@ export async function importListing(input: { html?: string; text?: string; textE
   // adresse, commune, dates et prix restent pour la reconnaissance.
   const [sys, usr] = extractionMessages(texteAnnonceVersIA(pasted.text));
   const call = await callClaudeMessages(
-    { model: CLAUDE_FAST_MODEL, system: sys.content, messages: [{ role: "user", content: usr.content }], maxTokens: 1500, effort: "low", noThinking: true, timeoutMs: 60_000 },
+    { model: CLAUDE_FAST_MODEL, system: sys.content, messages: [{ role: "user", content: usr.content }], maxTokens: 1500, effort: "low", noThinking: true, timeoutMs: 60_000, usage: "import" },
     { apiKey: process.env.ANTHROPIC_API_KEY ?? "" },
   );
   await recordClaudeUsage("import", CLAUDE_FAST_MODEL, call.usage);

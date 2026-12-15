@@ -7,7 +7,19 @@ import { supabaseService } from "@/lib/supabase-service";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { LOGIN_BURST_THRESHOLD, LOGIN_BURST_WINDOW_MINUTES } from "@/lib/pilotage/config";
 
-export type AdminAlertKind = "login_burst" | "factor_added" | "passkey_added" | "property_deleted" | "new_device" | "mass_access";
+export type AdminAlertKind =
+  | "login_burst"
+  | "factor_added"
+  | "passkey_added"
+  | "property_deleted"
+  | "new_device"
+  | "mass_access"
+  // Barriere IA (15 dec. 2026) : lib/security/alertes-securite.ts.
+  | "export_done"
+  | "export_unusual"
+  | "trap_touched"
+  | "ai_blocked"
+  | "leak_detected";
 
 export async function sendAdminAlert(
   kind: AdminAlertKind,
@@ -20,15 +32,20 @@ export async function sendAdminAlert(
       "",
       ...Object.entries(facts)
         .filter(([, v]) => v !== null && v !== undefined && v !== "")
-        .map(([k, v]) => `${t(`fact_${k}`)} : ${v}`),
+        // Valeur « t:cle » : libelle traduit (code de l'evenement), jamais une donnee.
+        .map(([k, v]) => `${t(`fact_${k}`)} : ${typeof v === "string" && v.startsWith("t:") ? t(v.slice(2)) : v}`),
       `${t("fact_date")} : ${formatDateTime(new Date())}`,
       "",
       t("footer"),
     ];
+    // Format e-mail MAPA Property valide (fond blanc, signature) :
+    // lib/email/layout.ts emailClient, par corpsClient.
+    const corps = lines.join("\n");
     await sendMail({
       to: INTERNAL_NOTIFICATION_RECIPIENTS,
       subject: t(`${kind}_subject`),
-      text: lines.join("\n"),
+      text: corps,
+      corpsClient: corps,
       kind: "security_alert",
     });
   } catch {

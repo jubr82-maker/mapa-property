@@ -6,6 +6,7 @@ import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import { checkHoneypot } from "@/lib/honeypot";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
+import { insertScelle } from "@/lib/lead-insert";
 
 const isEmail = (s: unknown): s is string =>
   typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
@@ -42,9 +43,7 @@ async function handlePost(req: Request) {
   if (!ok) return NextResponse.json({ error: "turnstile_failed" }, { status: 403 });
 
   const sb = supabaseService();
-  const { error, data } = await sb
-    .from("nda_requests")
-    .insert({
+  const { error, data } = await insertScelle(sb, "nda_requests", {
       civility: str(body.civility) ?? null,
       full_name: fullName,
       email: body.email,
@@ -59,9 +58,7 @@ async function handlePost(req: Request) {
       user_agent: req.headers.get("user-agent")?.slice(0, 300) ?? null,
       lang: str(body.lang) ?? null,
       status: "pending",
-    } as never)
-    .select("id")
-    .single();
+    }, "id");
 
   if (error) {
     console.error("[api/nda-offmarket]", { code: error.code });

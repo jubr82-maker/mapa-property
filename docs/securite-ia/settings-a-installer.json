@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep|Glob|Edit|MultiEdit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/securite-ia/garde.mjs\""
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(vercel:*)",
+      "Read(~/Coffre-MAPA/**)",
+      "Read(**/.env.local)",
+      "Read(**/.env.production)",
+      "Read(**/mapa.env)",
+      "Edit(~/Coffre-MAPA/**)",
+      "Write(~/Coffre-MAPA/**)",
+      "Bash(printenv:*)",
+      "Bash(pg_dump:*)",
+      "Bash(supabase:*)"
+    ]
+  }
+}

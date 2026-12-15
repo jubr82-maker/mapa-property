@@ -69,9 +69,18 @@ await test("chiffrement : cle absente ou invalide refusee sans citer la cle", ()
   }
   assert.ok(Buffer.isBuffer(fieldKey(randomBytes(32).toString("base64"))));
 });
-await test("chiffrement : utilise par les leads (etape 1) et la conformite (chantier 2A) seulement", () => {
+await test("chiffrement : utilise par les formulaires (barriere IA, ex-leads de l'etape 1) et la conformite (chantier 2A) seulement", () => {
   const users = walk("app").concat(walk("lib")).filter((f) => f !== "lib/security/field-crypto.ts" && /from "[^"]*field-crypto"/.test(read(f))).sort();
-  assert.deepEqual(users, ["lib/conformite/chiffrement.ts", "lib/conformite/fichiers.ts", "lib/security/lead-crypto.ts"]);
+  // Barriere IA (15 dec. 2026) : lead-crypto delegue a formulaires-crypto
+  // (leads, estimations, liste d'attente, off-market, NDA, ARCOVA) ; le
+  // controle de fuite ne lit que isFieldCryptoConfigured.
+  assert.deepEqual(users, ["lib/conformite/chiffrement.ts", "lib/conformite/fichiers.ts", "lib/security/controle-fuite.ts", "lib/security/formulaires-crypto.ts"]);
+  assert.ok(/import \{ isFieldCryptoConfigured \} from "@\/lib\/security\/field-crypto"/.test(read("lib/security/controle-fuite.ts")));
+});
+await test("cles dans le code : aucune cle reconnaissable dans les fichiers suivis (cherche-cles)", async () => {
+  const { chercherDansDepot } = await import("./securite-ia/cherche-cles.mjs");
+  const trouves = (chercherDansDepot("suivis") as { fichier: string; type: string }[]).map((c) => `${c.fichier} : ${c.type}`);
+  assert.deepEqual(trouves, []);
 });
 await test("erreurs : seulement le code et le type, jamais le message", () => {
   const e = Object.assign(new Error('Key (email)=(exemple161@domaine-test.lu) already exists'), { code: "23505" });

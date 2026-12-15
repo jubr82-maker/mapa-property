@@ -4,6 +4,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { ADMIN_NOTE_MAX, boundedNumber, isRowId, readJsonBody } from "@/lib/validators/input";
+import { scellerFormulaire } from "@/lib/security/formulaires-crypto";
 
 type Status = "new" | "in_progress" | "avis_sent" | "mandate_signed" | "closed";
 const VALID_STATUS: Status[] = [
@@ -108,7 +109,8 @@ export async function PATCH(
 
   const { data: updated, error: updErr } = await supabase
     .from("estimation_requests")
-    .update(update)
+    // Barriere IA (15 dec. 2026) : notes chiffrees (f1:, estimation_requests.notes).
+    .update(scellerFormulaire("estimation_requests", update))
     .eq("id", id)
     .select("id");
 

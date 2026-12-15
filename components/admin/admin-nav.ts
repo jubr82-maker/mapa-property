@@ -35,6 +35,7 @@ import {
   Scale,
   Siren,
   Palette,
+  Newspaper,
 } from "lucide-react";
 
 export type AdminNavItem = { href: string; key: string; icon: typeof Lock; match: "exact" | "prefix" };
@@ -89,6 +90,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/controle-google", key: "google_control", icon: ScanSearch, match: "prefix" },
       { href: "/admin/sante", key: "health", icon: HeartPulse, match: "prefix" },
       { href: "/admin/journal", key: "journal", icon: ScrollText, match: "prefix" },
+      // Barriere IA (15 dec. 2026) : rapport du jour (e-mail de 7 h et historique).
+      { href: "/admin/rapport-du-jour", key: "daily_report", icon: Newspaper, match: "prefix" },
     ],
   },
   {

@@ -7,6 +7,8 @@
 // Chaque export (et chaque refus) laisse une ligne dans le journal des acces,
 // avec l'identifiant unique cache dans les proprietes du fichier.
 // POST seulement : jamais declenche par un simple lien.
+import { contientPiege } from "@/lib/security/piege";
+import { signalerPiege } from "@/lib/security/alertes-securite";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
@@ -40,6 +42,8 @@ export async function POST() {
 
   const date = new Date();
   const donnees = await chargerDonneesExport(svc);
+  // Barriere IA (15 dec. 2026) : la fiche piege ne doit figurer dans aucun export.
+  if (contientPiege(donnees, { reference: true })) await signalerPiege("piege_export", "registres_aed");
   const fichier = await construireClasseur({ donnees, exportId, date });
   // Journal de securite du site aussi (alerte au-dela de 50 fiches) ; refuse
   // l'export si ce journal est indisponible (JournalUnavailableError).

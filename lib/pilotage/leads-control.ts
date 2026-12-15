@@ -6,6 +6,7 @@
 //    par 06_pilotage_tables.sql, absentes avant execution).
 //  - estimation_requests : pas d'historique ; premier suivi approche par
 //    updated_at quand le statut n'est plus "new" (valeur approchee).
+import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import { supabaseService } from "@/lib/supabase-service";
 import { displaySource, type DisplaySource } from "@/lib/pilotage/attribution";
 import { LEAD_FOLLOWUP_CRITICAL_HOURS, LEAD_FOLLOWUP_WARN_HOURS } from "@/lib/pilotage/config";
@@ -102,7 +103,7 @@ export async function loadLeadsControl(days = 90): Promise<LeadsControl> {
   }
 
   const requests: ControlledRequest[] = [];
-  for (const l of (leads.data ?? []) as LeadRow[]) {
+  for (const l of ouvrirFormulaires("leads", (leads.data ?? []) as LeadRow[])) {
     const handledAt = firstHistoryAt(l.workflow_history);
     requests.push({
       kind: "lead",
@@ -119,7 +120,7 @@ export async function loadLeadsControl(days = 90): Promise<LeadsControl> {
       state: followUpState(l.created_at, handledAt),
     });
   }
-  for (const e of (est.data ?? []) as EstimationRow[]) {
+  for (const e of ouvrirFormulaires("estimation_requests", (est.data ?? []) as EstimationRow[])) {
     // Une estimation sans coordonnees n'attend pas de reponse.
     if (!e.contact_email) continue;
     const handledAt = e.status && e.status !== "new" ? (e.updated_at ?? null) : null;

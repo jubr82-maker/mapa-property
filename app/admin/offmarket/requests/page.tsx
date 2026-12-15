@@ -1,3 +1,5 @@
+import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
+import { idsParEmpreinte } from "@/lib/admin/recherche-empreinte";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
@@ -103,9 +105,9 @@ export default async function AdminOffmarketRequestsPage({
       .select(FALLBACK_SELECT)
       .order("created_at", { ascending: false })
       .limit(500);
-    list = (fallback.data ?? []) as unknown as RequestRow[];
+    list = ouvrirFormulaires("offmarket_requests", (fallback.data ?? []) as unknown as RequestRow[]);
   } else {
-    list = (tryNew.data ?? []) as unknown as RequestRow[];
+    list = ouvrirFormulaires("offmarket_requests", (tryNew.data ?? []) as unknown as RequestRow[]);
   }
 
   // Compteurs
@@ -123,11 +125,13 @@ export default async function AdminOffmarketRequestsPage({
   if (sp.property) {
     filtered = filtered.filter((r) => r.property_id === sp.property);
   }
+  // Recherche exacte d'un e-mail ou d'un telephone : par l'empreinte (SQL 56).
   if (sp.q) {
     const needle = sp.q.toLowerCase();
+    const exacts = await idsParEmpreinte(supabase, "offmarket_requests", sp.q);
     filtered = filtered.filter((r) => {
       const hay = `${r.email ?? ""} ${r.prenom ?? ""} ${r.nom ?? ""} ${r.telephone ?? ""}`.toLowerCase();
-      return hay.includes(needle);
+      return exacts.has(String(r.id)) || hay.includes(needle);
     });
   }
   await logSensitive({ actor: user.email, action: "list", target: "offmarket_requests", count: filtered.length });

@@ -64,6 +64,12 @@ export class JournalUnavailableError extends Error {
 export async function logSensitive(entry: SensitiveEntry): Promise<void> {
   const written = await write(entry);
   if (!written && entry.action === "export") throw new JournalUnavailableError();
+  // Barriere IA (15 dec. 2026) : chaque export envoie tout de suite l'alerte
+  // « Export fait » (inhabituel au-dela de 50 lignes ou de 3 exports en 24 h).
+  if (entry.action === "export") {
+    const { alerteExport } = await import("@/lib/security/alertes-securite");
+    await alerteExport({ quoi: code(entry.target, 60) ?? "inconnu", format: code(entry.detail, 60), lignes: entry.count ?? 1, qui: entry.actor ?? null });
+  }
 }
 
 /** Faux seulement si le journal existe et refuse l'ecriture. */

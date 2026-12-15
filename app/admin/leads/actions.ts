@@ -1,5 +1,6 @@
 "use server";
 
+import { scellerFormulaire } from "@/lib/security/formulaires-crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseService } from "@/lib/supabase-service";
@@ -30,7 +31,7 @@ async function updateLeadNotesImpl(id: string, notes: string) {
   const supabase = supabaseService();
   const { data, error } = await supabase
     .from("leads")
-    .update({ notes })
+    .update(scellerFormulaire("leads", { notes }))
     .eq("id", id)
     .select("id");
   if (error) throw await saveError("update", error);
@@ -86,7 +87,7 @@ async function updateWorkflowStatusImpl(
 
   const { data: updated, error } = await sb
     .from("leads")
-    .update({ workflow_status: newStatus, workflow_history: history })
+    .update(scellerFormulaire("leads", { workflow_status: newStatus, workflow_history: history }))
     .eq("id", leadId)
     .select("id");
 
@@ -126,7 +127,7 @@ async function addAdminNoteImpl(leadId: string, noteText: string) {
 
   const { data: updated, error } = await sb
     .from("leads")
-    .update({ workflow_history: history, admin_notes: trimmed })
+    .update(scellerFormulaire("leads", { workflow_history: history, admin_notes: trimmed }))
     .eq("id", leadId)
     .select("id");
 

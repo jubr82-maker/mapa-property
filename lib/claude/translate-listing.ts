@@ -29,7 +29,7 @@ export async function callClaude(
   input: { system: string; user: string; maxTokens: number },
   opts: { apiKey?: string | null; fetcher?: Fetcher } = {},
 ): Promise<ClaudeCall> {
-  return callClaudeMessages({ model: CLAUDE_MODEL, system: input.system, messages: [{ role: "user", content: input.user }], maxTokens: input.maxTokens, effort: "low" }, opts);
+  return callClaudeMessages({ model: CLAUDE_MODEL, system: input.system, messages: [{ role: "user", content: input.user }], maxTokens: input.maxTokens, effort: "low", usage: "traduction" }, opts);
 }
 
 const LANG_NAME: Record<ListingLang, string> = { fr: "French", en: "English", de: "German" };

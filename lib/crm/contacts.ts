@@ -10,6 +10,8 @@
 //   - SQL 50 absent (colonne ou table manquante) : lecture degradee, jamais
 //     d'exception.
 // Aucun texte d'ecran ici : seulement des codes d'erreur fermes.
+import { estFichePiege, REF_PIEGE } from "@/lib/security/piege";
+import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cleEmpreinte, empreinteEmail, empreinteTelephone, ouvrir, preparerContact, sceller } from "@/lib/conformite/chiffrement";
 import { creerContact, validerContact, type SaisieContact } from "@/lib/conformite/donnees";
@@ -177,6 +179,9 @@ export function cleDisponible(): boolean {
   }
 }
 
+/** Fiche piege (SQL 56) : cachee de toutes les listes et lectures de l'admin. */
+const sansPiege = (q: Requete): Requete => q.neq("reference", REF_PIEGE) as Requete;
+
 /**
  * Lecture des contacts avec les colonnes du SQL 50, sinon sans elles.
  * `filtre` recoit la requete et sait si les colonnes 2B existent.
@@ -187,20 +192,20 @@ async function lireContacts(
 ): Promise<{ sql50: boolean; sql53: boolean; sql54: boolean; lignes: Brut[]; erreur: string | null }> {
   // Contact complet : colonnes des SQL 54 puis 53 d'abord, sinon sans elles (lecture degradee).
   for (const [cols, sql53, sql54] of [[`${COLS_2B},${COLS_53},${COLS_54}`, true, true], [`${COLS_2B},${COLS_53}`, true, false]] as const) {
-    const r = await filtre(svc.from("crm_contacts").select(`${COLS_BASE},${cols}`), true);
+    const r = await filtre(sansPiege(svc.from("crm_contacts").select(`${COLS_BASE},${cols}`)), true);
     if (!r.error) return { sql50: true, sql53, sql54, lignes: (r.data as Brut[] | null) ?? [], erreur: null };
     if (!sqlAbsent(r.error)) {
       console.error("[crm/contacts] lecture impossible", { code: r.error.code });
       return { sql50: true, sql53, sql54, lignes: [], erreur: r.error.code ?? "lecture" };
     }
   }
-  const plein = await filtre(svc.from("crm_contacts").select(`${COLS_BASE},${COLS_2B}`), true);
+  const plein = await filtre(sansPiege(svc.from("crm_contacts").select(`${COLS_BASE},${COLS_2B}`)), true);
   if (!plein.error) return { sql50: true, sql53: false, sql54: false, lignes: (plein.data as Brut[] | null) ?? [], erreur: null };
   if (!sqlAbsent(plein.error)) {
     console.error("[crm/contacts] lecture impossible", { code: plein.error.code });
     return { sql50: true, sql53: false, sql54: false, lignes: [], erreur: plein.error.code ?? "lecture" };
   }
-  const base = await filtre(svc.from("crm_contacts").select(COLS_BASE), false);
+  const base = await filtre(sansPiege(svc.from("crm_contacts").select(COLS_BASE)), false);
   if (base.error) {
     console.error("[crm/contacts] lecture impossible", { code: base.error.code });
     return { sql50: false, sql53: false, sql54: false, lignes: [], erreur: base.error.code ?? "lecture" };
@@ -875,6 +880,13 @@ export async function fusionner(
   const brutG = (lignes as Brut[]).find((l) => String(l.id) === g.id)!;
   const brutA = (lignes as Brut[]).find((l) => String(l.id) === a.id)!;
   if (!("fusionne_dans" in brutG)) return { ok: false, erreur: "sql50" };
+  // Barriere IA (controle neutre du 15 dec. 2026) : la fiche piege ne se
+  // fusionne jamais (ses valeurs chiffrees passeraient sur un vrai contact).
+  if (estFichePiege(brutG) || estFichePiege(brutA)) {
+    const { signalerPiege } = await import("@/lib/security/alertes-securite");
+    await signalerPiege("piege_lu", "fusion_contacts");
+    return { ok: false, erreur: "reference" };
+  }
   if (brutG.fusionne_dans || brutA.fusionne_dans) return { ok: false, erreur: "deja_fusionne" };
 
   // Parties a rattacher ; conflits refuses avant toute ecriture.
@@ -1049,7 +1061,7 @@ export async function chargerDemandes(svc: SupabaseClient): Promise<Demande[]> {
   let est: Reponse = await svc.from("estimation_requests").select("id,created_at,contact_email,contact_phone,contact_name,status").order("created_at", { ascending: true }).limit(5000);
   if (est.error) est = await svc.from("estimation_requests").select("id,created_at,contact_email,contact_phone,status").order("created_at", { ascending: true }).limit(5000);
   if (est.error) console.error("[crm/reprise] estimations illisibles", { code: est.error.code });
-  for (const e of ((est.data as Brut[] | null) ?? []).filter((r) => !supprime(r))) {
+  for (const e of ouvrirFormulaires("estimation_requests", ((est.data as Brut[] | null) ?? []).filter((r) => !supprime(r)))) {
     out.push({ origine_table: "estimations", origine_id: String(e.id), le: String(e.created_at ?? ""), ...couperNom(txt(e.contact_name)), telephone: telLisible(e.contact_phone), email: vide(txt(e.contact_email)), roles: [], source: "site_internet", texte: null });
   }
   const { data: mandats, error: em } = await svc.from("mandats").select("id,created_at,client_name,client_email,client_phone,type_transaction,status").order("created_at", { ascending: true }).limit(5000);

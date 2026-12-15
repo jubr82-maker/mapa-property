@@ -16,6 +16,11 @@ export type FakeDb = {
   externalCalls: { url: string; headers: Record<string, string>; body: string }[];
   /** Cle unique par table (insertion en double refusee, code 23505). */
   unique: Record<string, string>;
+  /**
+   * Faux espace de stockage (copie hors ligne KYC, dec. 2026) : contenu
+   * par "<espace>/<chemin>", servi sur /storage/v1/object/<espace>/<chemin>.
+   */
+  storage: Record<string, Buffer>;
 };
 
 export const FAKE_SUPABASE_URL = "http://fake-supabase.test";
@@ -55,7 +60,7 @@ function matches(row: Row, key: string, expr: string): boolean {
 const RESERVED = new Set(["select", "order", "limit", "offset", "on_conflict", "columns"]);
 
 export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb {
-  const db: FakeDb = { tables: structuredClone(initial), missing: new Set(), rpc: {}, calls: [], blocked: [], externalCalls: [], unique: {} };
+  const db: FakeDb = { tables: structuredClone(initial), missing: new Set(), rpc: {}, calls: [], blocked: [], externalCalls: [], unique: {}, storage: {} };
   let seq = 1000;
   process.env.NEXT_PUBLIC_SUPABASE_URL = FAKE_SUPABASE_URL;
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "fake-anon";
@@ -73,6 +78,25 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
     }
     const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    if (url.pathname.startsWith("/storage/v1/object/")) {
+      const cle = decodeURIComponent(url.pathname.slice("/storage/v1/object/".length));
+      db.calls.push(`storage:${method}`);
+      if (method === "GET") {
+        const contenu = db.storage[cle];
+        if (!contenu) return json({ statusCode: "404", error: "not_found", message: "Object not found" }, 400);
+        return new Response(new Uint8Array(contenu), { status: 200, headers: { "content-type": "application/octet-stream" } });
+      }
+      if (method === "POST" || method === "PUT") {
+        const b = init?.body;
+        const contenu = typeof b === "string" ? Buffer.from(b, "utf8") : b instanceof Uint8Array ? Buffer.from(b) : b instanceof ArrayBuffer ? Buffer.from(new Uint8Array(b)) : null;
+        if (!contenu) return json({ statusCode: "400", error: "bad_body", message: "corps non gere par la fausse base" }, 400);
+        const ecraser = method === "PUT" || headers.get("x-upsert") === "true";
+        if (db.storage[cle] && !ecraser) return json({ statusCode: "409", error: "Duplicate", message: "The resource already exists" }, 400);
+        db.storage[cle] = contenu;
+        return json({ Id: cle, Key: cle });
+      }
+      return json({ message: "methode non geree" }, 405);
+    }
     const parts = url.pathname.replace(/^\/rest\/v1\//, "").split("/");
     if (parts[0] === "rpc") {
       const fn = parts[1];
@@ -108,6 +132,9 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
         const [col, dir] = order.split(",")[0].split(".");
         list.sort((a, b) => String(a[col] ?? "").localeCompare(String(b[col] ?? "")) * (dir === "desc" ? -1 : 1));
       }
+      // Pages (.range) : decalage puis limite, comme PostgREST.
+      const offset = url.searchParams.get("offset");
+      if (offset) list = list.slice(Number(offset));
       const limit = url.searchParams.get("limit");
       if (limit) list = list.slice(0, Number(limit));
       const res = out(list);

@@ -1,3 +1,4 @@
+import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
 import { notFound } from "next/navigation";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { supabaseService } from "@/lib/supabase-service";
@@ -114,7 +115,7 @@ export default async function EstimationDetailPage({
 
   if (error || !row) notFound();
   await logSensitive({ actor: user.email, action: "view", target: "estimation_requests", id });
-  const r = row as EstimationRow;
+  const r = ouvrirFormulaire("estimation_requests", row) as EstimationRow;
 
   const inputs = (r.internal_output?.inputs_snapshot ?? r.inputs) as Record<
     string,

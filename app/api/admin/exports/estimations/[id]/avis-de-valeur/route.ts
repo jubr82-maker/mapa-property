@@ -7,6 +7,8 @@
 // sanitizeAnnexMeta. Admin de la liste en session aal2 uniquement
 // (requireAdminRoute), debit limite, telechargement direct. Chaque
 // generation est inscrite au journal de l'admin (bo_audit_log).
+import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
+import { alerteExport } from "@/lib/security/alertes-securite";
 import { NextResponse } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { isRowId, readJsonBody } from "@/lib/validators/input";
@@ -38,7 +40,7 @@ async function handle(actorEmail: string | null | undefined, id: string, langRaw
   if (!row) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   // Point d'entree unique, le meme que les PDF d'essai.
-  const buffer = await generateValueOpinionPdf(row as unknown as ValueOpinionEstimation, lang, { annexes });
+  const buffer = await generateValueOpinionPdf(ouvrirFormulaire("estimation_requests", row) as unknown as ValueOpinionEstimation, lang, { annexes });
 
   await logAdminAction({
     actorEmail,
@@ -47,6 +49,8 @@ async function handle(actorEmail: string | null | undefined, id: string, langRaw
     targetId: id,
     diff: { lang, photos: annexes.photos.length, plans: annexes.plans.length, documents: annexes.documents.length },
   });
+  // Barriere IA (15 dec. 2026) : alerte « Export fait » comme les autres exports.
+  await alerteExport({ quoi: "estimation_requests", format: "avis_de_valeur_pdf", lignes: 1, qui: actorEmail });
   return pdfResponse(buffer, `mapa-avis-de-valeur-${id.slice(0, 8)}-${lang}.pdf`);
 }
 

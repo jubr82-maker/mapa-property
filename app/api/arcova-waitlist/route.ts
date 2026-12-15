@@ -6,6 +6,7 @@ import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import { checkHoneypot } from "@/lib/honeypot";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
+import { insertScelle } from "@/lib/lead-insert";
 
 const isEmail = (s: unknown): s is string =>
   typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
@@ -41,7 +42,7 @@ async function handlePost(req: Request) {
   if (!ok) return NextResponse.json({ error: "turnstile_failed" }, { status: 403 });
 
   const sb = supabaseService();
-  const { error } = await sb.from("arcova_waitlist").insert({
+  const { error } = await insertScelle(sb, "arcova_waitlist", {
     email,
     first_name,
     last_name,
@@ -51,7 +52,7 @@ async function handlePost(req: Request) {
     message: str(body.message),
     country: str(body.country),
     source: "arcova-landing",
-  } as never);
+  });
 
   if (error) {
     console.error("[api/arcova-waitlist]", { code: error.code });

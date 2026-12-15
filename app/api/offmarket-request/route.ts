@@ -4,7 +4,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
 import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
-import { sealLead } from "@/lib/security/lead-crypto";
+import { insertScelle } from "@/lib/lead-insert";
 import { checkHoneypot } from "@/lib/honeypot";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
@@ -48,9 +48,7 @@ async function handlePost(req: Request) {
   const sb = supabaseService();
 
   let leadId: string | null = null;
-  const { data: lead } = await sb
-    .from("leads")
-    .insert(sealLead({
+  const { data: lead } = await insertScelle(sb, "leads", {
       first_name: body.prenom,
       last_name: body.nom,
       email: body.email,
@@ -60,16 +58,12 @@ async function handlePost(req: Request) {
       source: `offmarket:${body.property_id}`,
       property_ref: body.property_id,
       lang: str(body.lang),
-    }) as never)
-    .select("id")
-    .single();
+    }, "id");
   if (lead && (lead as { id?: string }).id) {
     leadId = (lead as { id: string }).id;
   }
 
-  const { data, error } = await sb
-    .from("offmarket_requests")
-    .insert({
+  const { data, error } = await insertScelle(sb, "offmarket_requests", {
       property_id: body.property_id,
       lead_id: leadId,
       prenom: body.prenom,
@@ -82,9 +76,7 @@ async function handlePost(req: Request) {
       surface_souhaitee_m2: num(body.surface_souhaitee_m2) ?? null,
       criteres_precis: str(body.criteres_precis) ?? null,
       status: "pending",
-    } as never)
-    .select("id")
-    .single();
+    }, "id");
 
   if (error) {
     console.error("[api/offmarket-request]", { code: error.code });

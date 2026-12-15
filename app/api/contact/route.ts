@@ -4,7 +4,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
 import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { verifyTurnstile, clientIp } from "@/lib/turnstile";
-import { sealLead } from "@/lib/security/lead-crypto";
+import { insertScelle } from "@/lib/lead-insert";
 import { checkHoneypot } from "@/lib/honeypot";
 import { shouldDropTestLead } from "@/lib/test-email";
 import { sendLeadEmails } from "@/lib/email/lead-emails";
@@ -55,14 +55,14 @@ async function handlePost(req: Request) {
   const lang = typeof body.lang === "string" ? body.lang : undefined;
 
   const sb = supabaseService();
-  const { error } = await sb.from("leads").insert(sealLead({
+  const { error } = await insertScelle(sb, "leads", {
     name: body.name,
     email: body.email,
     phone,
     subject,
     message,
     source: "contact",
-  }) as never);
+  });
 
   if (error) {
     console.error("[api/contact] supabase insert", { code: error.code });

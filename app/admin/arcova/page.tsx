@@ -1,3 +1,4 @@
+import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import Link from "next/link";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
@@ -94,9 +95,9 @@ export default async function AdminArcovaPage({
       )
       .order("created_at", { ascending: false })
       .limit(500);
-    items = (fallback.data ?? []) as ArcovaRow[];
+    items = ouvrirFormulaires("arcova_waitlist", (fallback.data ?? []) as ArcovaRow[]);
   } else {
-    items = (tryNew.data ?? []) as ArcovaRow[];
+    items = ouvrirFormulaires("arcova_waitlist", (tryNew.data ?? []) as ArcovaRow[]);
   }
 
   // Compteurs

@@ -192,7 +192,7 @@ export async function askClaude(
   // Chantier 2A : biens envoyes par liste blanche (versIA), memes champs qu'avant.
   const ctxIA: ElenaContext = { ...ctx, properties: listeVersIA("bien", ctx.properties) as ElenaContextProperty[] };
   const call = await callClaudeMessages(
-    { model: CLAUDE_FAST_MODEL, system: elenaSystem(ctxIA, lang), messages: turns, maxTokens: 700, effort: "low", noThinking: true, cacheSystem: true, timeoutMs: 25_000 },
+    { model: CLAUDE_FAST_MODEL, system: elenaSystem(ctxIA, lang), messages: turns, maxTokens: 700, effort: "low", noThinking: true, cacheSystem: true, timeoutMs: 25_000, usage: "elena" },
     opts,
   );
   if (!call.ok) return { kind: "unavailable", code: call.code, usage: call.usage };

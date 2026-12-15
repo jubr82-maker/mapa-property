@@ -70,6 +70,13 @@ export async function runControleStepAction(kind: "site" | "google", first: bool
   // Un passage en pause (nuit ou clic precedent) est repris, jamais
   // recommence ; sinon un nouveau passage demarre. Journal : premier appel.
   const r = await runControle(kind, { trigger: "manual", budgetMs: CONTROLE_CLICK_BUDGET_MS, forceNew: false });
+  // Barriere IA (15 dec. 2026) : le controle du site lance aussi le controle
+  // de fuite (resultats sur la page Securite), une fois, au premier appel.
+  if (kind === "site" && first === true && r.detail !== "busy" && r.detail !== "db_not_ready") {
+    const { lancerControleFuite } = await import("@/lib/security/controle-fuite");
+    await lancerControleFuite({ declencheur: "manuel", budgetPagesMs: 20_000 }).catch(() => undefined);
+    revalidatePath("/admin/securite");
+  }
   if (first === true && r.detail !== "busy" && r.detail !== "db_not_ready") {
     await logAdminAction({ actorEmail: user.email, action: "controle_started", diff: { kind, result: r.detail } });
   }

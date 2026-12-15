@@ -17,6 +17,7 @@ import { getRateForDuration } from "@/lib/finance-sim";
 import { effectiveRates } from "@/lib/rates";
 import { shouldDropTestLead } from "@/lib/test-email";
 import { sendEstimationEmails } from "@/lib/email/estimation-emails";
+import { insertScelle } from "@/lib/lead-insert";
 import {
   estimate as estimateEvs,
   isCountryNotCoveredError,
@@ -318,7 +319,9 @@ async function persistEstimationRequest(args: {
     // n'est pas encore appliquée (colonne inconnue), on retente SANS
     // (l'audit trail reste persisté). Jamais d'échec bloquant.
     if (args.rgpd_consent_at) {
-      const { error } = await supabase.from("estimation_requests").insert({
+      // Barriere IA (15 dec. 2026) : chaque essai passe par insertScelle
+      // (coordonnees chiffrees, empreintes de l'e-mail et du telephone).
+      const { error } = await insertScelle(supabase, "estimation_requests", {
         ...base,
         consent: true,
         rgpd_consent_at: args.rgpd_consent_at,
@@ -329,9 +332,7 @@ async function persistEstimationRequest(args: {
       });
     }
     // Premier fallback : avec toutes les colonnes B1+C1+C7 mais sans RGPD.
-    const { error: e2 } = await supabase
-      .from("estimation_requests")
-      .insert(base);
+    const { error: e2 } = await insertScelle(supabase, "estimation_requests", base);
     if (!e2) return;
     // Sprint C7 : 2eme fallback intermediaire avec B1+C1 mais SANS les
     // 11 colonnes C7 (cas migration 20260525_c7 pas encore appliquee).
@@ -351,17 +352,13 @@ async function persistEstimationRequest(args: {
     delete baseB1C1.garden_area;
     delete baseB1C1.first_name;
     delete baseB1C1.last_name;
-    const { error: e3 } = await supabase
-      .from("estimation_requests")
-      .insert(baseB1C1);
+    const { error: e3 } = await insertScelle(supabase, "estimation_requests", baseB1C1);
     if (!e3) return;
     console.warn("[api/estimate] insert degrade (colonnes B1+C1 absentes)", {
       code: e3.code,
     });
     // Dernier fallback : schema legacy strict (migration B1 non appliquée).
-    const { error: e4 } = await supabase
-      .from("estimation_requests")
-      .insert(baseLegacy);
+    const { error: e4 } = await insertScelle(supabase, "estimation_requests", baseLegacy);
     if (e4) {
       // Les 3 (ou 4) formats ont tous echoue : la demande d'estimation
       // n'a pas ete enregistree alors que le visiteur a recu un message

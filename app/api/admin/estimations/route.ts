@@ -6,6 +6,7 @@ import { dbFailure } from "@/lib/admin/action-result";
 // (table déjà écrite par le tunnel public + le PATCH admin).
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
+import { insertScelle } from "@/lib/lead-insert";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { boundedNumber, invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
     manual_admin: true,
   };
 
-  const { error } = await supabase.from("estimation_requests").insert({
+  const { error } = await insertScelle(supabase, "estimation_requests", {
     inputs,
     client_output: {
       price_low: low ?? Math.round(mid * 0.9),
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
     contact_email: body.contact_email ?? null,
     contact_phone: body.contact_phone ?? null,
     status: "new",
-  } as never);
+  });
 
   if (error) {
     return NextResponse.json({ error: "db_error", message: (await dbFailure(error, "estimations")).message }, { status: 500 });

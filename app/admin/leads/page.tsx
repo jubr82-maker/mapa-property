@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { idsParEmpreinte } from "@/lib/admin/recherche-empreinte";
 import { supabaseService } from "@/lib/supabase-service";
 import { openLeads } from "@/lib/security/lead-crypto";
 import { requireAdminPage } from "@/lib/admin/require-admin";
@@ -162,11 +163,13 @@ export default async function AdminLeadsPage({
   // Filtre legacy status (compat)
   if (sp.status) filtered = filtered.filter((l) => l.status === sp.status);
   // Recherche libre
+  // Recherche exacte d'un e-mail ou d'un telephone : par l'empreinte (SQL 56).
   if (sp.q) {
     const needle = sp.q.toLowerCase();
+    const exacts = await idsParEmpreinte(supabase, "leads", sp.q);
     filtered = filtered.filter((l) => {
       const hay = `${l.email} ${l.first_name ?? ""} ${l.last_name ?? ""} ${l.phone ?? ""}`.toLowerCase();
-      return hay.includes(needle);
+      return exacts.has(String(l.id)) || hay.includes(needle);
     });
   }
   await logSensitive({ actor: user.email, action: "list", target: "leads", count: filtered.length });

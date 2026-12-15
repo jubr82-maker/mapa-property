@@ -35,7 +35,7 @@ export async function translateFields(
   const user = JSON.stringify(source);
   const maxTokens = Math.min(32000, Math.max(1024, Math.ceil((user.length / 3) * 1.6) + 512));
   const call = await callClaudeMessages(
-    { model: CLAUDE_MODEL, system: fieldsSystem(target, opts.extraRules ?? ""), messages: [{ role: "user", content: user }], maxTokens, effort: "low" },
+    { model: CLAUDE_MODEL, system: fieldsSystem(target, opts.extraRules ?? ""), messages: [{ role: "user", content: user }], maxTokens, effort: "low", usage: "traduction" },
     { apiKey: opts.apiKey ?? process.env.ANTHROPIC_API_KEY ?? "", fetcher: opts.fetcher },
   );
   if (!call.ok) return { ok: false, code: call.code, usage: call.usage };

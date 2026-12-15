@@ -10,6 +10,9 @@ import { ChangePasswordCard, FactorsCard, SignOutEverywhereCard } from "@/compon
 import { PasskeysCard, type PasskeySummary } from "@/components/admin/PasskeyClient";
 import { CspCard } from "@/components/admin/security/CspCard";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { derniersControlesFuite } from "@/lib/security/controle-fuite";
+import { formatDateTime } from "@/lib/datetime";
+import { PastilleEtat } from "@/components/admin/rapport/RapportVue";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +35,9 @@ export default async function AdminSecurityPage() {
     passkeysAvailable = false;
   }
 
+  // Barriere IA (15 dec. 2026) : dernier resultat de chaque controle de fuite.
+  const fuite = await derniersControlesFuite();
+
   return (
     <div className="space-y-8">
       <header>
@@ -42,6 +48,37 @@ export default async function AdminSecurityPage() {
       <PasskeysCard passkeys={passkeys} available={passkeysAvailable} />
       <FactorsCard factors={factors} backupName={t("factor_backup_name")} />
       <CspCard />
+      <section id="controle-fuite" className="scroll-mt-24 rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
+        <h2 className="font-display text-xl font-bold text-[#3D4F63]"><TexteEntier texte={t("fuite_titre")} /></h2>
+        <p className="mt-2 text-sm text-[#3D4F63]/70"><TexteEntier texte={fuite.disponible ? t("fuite_intro") : t("fuite_indisponible")} /></p>
+        <ul className="mt-4 divide-y divide-[#3D4F63]/10">
+          {fuite.controles.map((c) => (
+            <li key={c.controle} id={`fuite-${c.controle}`} className="py-3 text-sm text-[#3D4F63]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="min-w-0 flex-1"><TexteEntier texte={t(`fuite_c_${c.controle}`)} /></span>
+                <span className="font-mono text-xs text-[#3D4F63]/70">{c.fait_le ? formatDateTime(c.fait_le) : t("fuite_jamais")}</span>
+                {c.etat ? <PastilleEtat etat={c.etat} libelle={t(`fuite_etat_${c.etat}`)} /> : null}
+              </div>
+              {c.detail && Object.keys(c.detail).length ? (
+                <details className="mt-2">
+                  <summary className="cursor-pointer font-mono text-xs uppercase tracking-[0.15em] underline underline-offset-4">{t("fuite_detail")}</summary>
+                  <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-xs text-[#3D4F63]/80">
+                    {Object.entries(c.detail).map(([k, v]) => (
+                      <div key={k} className="contents">
+                        <dt>{k}</dt>
+                        <dd>{typeof v === "object" ? JSON.stringify(v) : String(v)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        <Link href="/admin/rapport-du-jour" className="mt-3 inline-block font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] underline underline-offset-4 hover:no-underline">
+          <TexteEntier texte={t("fuite_rapport")} />
+        </Link>
+      </section>
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
         <h2 className="font-display text-xl font-bold text-[#3D4F63]"><TexteEntier texte={t("auth_log_section")} /></h2>
         <p className="mt-2 text-sm text-[#3D4F63]/70"><TexteEntier texte={t("auth_log_moved")} /></p>

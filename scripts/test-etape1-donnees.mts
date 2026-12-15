@@ -153,7 +153,10 @@ await test("leads : rien ne change sans la cle ; chiffres avec ; anciennes ligne
   setEnv("FIELD_ENCRYPTION_KEY", key);
   const sealed = sealLead(row);
   assert.ok(sealed.phone.startsWith("f1:") && !sealed.phone.includes("000") && !sealed.message.includes("invente"));
-  assert.equal(sealed.email, row.email);
+  // Barriere IA (15 dec. 2026) : l'e-mail aussi est chiffre ; empreinte h1:
+  // pour la recherche exacte, retiree a la lecture.
+  assert.ok(sealed.email.startsWith("f1:") && !sealed.email.includes("domaine-test"));
+  assert.ok(String((sealed as Record<string, unknown>).empreinte_email).startsWith("h1:"));
   assert.deepEqual(openLead(sealed), row);
   assert.deepEqual(openLead(row), row, "ligne en clair");
   assert.throws(() => assert.equal(openLead({ ...sealed, phone: sealed.message }).phone, row.message), "champ deplace illisible");

@@ -14,6 +14,7 @@
 // module est une réécriture complète, avec validation indépendante du
 // fichier produit (ouverture par un lecteur tiers, hors exceljs) avant
 // toute livraison : cf. rapport de mission, étape 5.
+import { contientPiege } from "@/lib/security/piege";
 import ExcelJS from "exceljs";
 import { DARK, CREAM, CREAM_VERY_LIGHT, BORDER, toArgb } from "@/lib/admin/exports/theme";
 
@@ -58,6 +59,11 @@ export async function buildExcelWorkbook<T>(args: {
   rows: T[];
 }): Promise<Buffer> {
   const { sheetName, columns, rows } = args;
+  // Barriere IA (15 dec. 2026) : la fiche piege ne doit figurer dans aucun export.
+  if (rows.some((r) => contientPiege(r, { reference: true }))) {
+    const { signalerPiege } = await import("@/lib/security/alertes-securite");
+    await signalerPiege("piege_export", sanitizeSheetName(sheetName).replace(/\s+/g, "_"));
+  }
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "MAPA Property";
   workbook.created = new Date();

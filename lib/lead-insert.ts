@@ -13,7 +13,7 @@
 // Aucune dépendance au schéma au runtime, jamais de lead perdu.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { sealLead } from "@/lib/security/lead-crypto";
+import { estTableFormulaire, scellerFormulaire, type TableFormulaire } from "@/lib/security/formulaires-crypto";
 
 type Row = Record<string, unknown>;
 
@@ -70,8 +70,11 @@ export async function insertLeadWithConsent(
   let payload: Row = consentAt
     ? { ...row, rgpd_consent_at: consentAt }
     : { ...row };
-  // Telephone et message chiffres si FIELD_ENCRYPTION_KEY existe (leads seulement).
-  if (table === "leads") payload = sealLead(payload);
+  // Donnees personnelles chiffrees et empreintes calculees si
+  // FIELD_ENCRYPTION_KEY existe (tables des formulaires du site). Une
+  // colonne d'empreinte absente (SQL 56 pas encore lance) est retiree par
+  // la boucle ci-dessous : la demande n'est jamais perdue.
+  if (estTableFormulaire(table)) payload = scellerFormulaire(table, payload);
   let degraded = false;
 
   // Jusqu'a 3 tentatives : chaque iteration retire la colonne signalee
@@ -109,4 +112,34 @@ export async function insertLeadWithConsent(
     degraded,
     error: { message: "too_many_unknown_column_retries" },
   };
+}
+
+/**
+ * Barriere IA (15 dec. 2026) : insertion d'une ligne d'un formulaire du
+ * site, champs personnels chiffres et empreintes calculees
+ * (scellerFormulaire). Si les colonnes d'empreinte n'existent pas encore
+ * (SQL 56 pas lance), on retente une fois sans elles : jamais de demande
+ * perdue. `select` : colonnes a relire (ex. "id"), ligne unique.
+ */
+export async function insertScelle(
+  sb: SupabaseClient,
+  table: TableFormulaire,
+  row: Row,
+  select?: string,
+): Promise<{ data: unknown; error: { code?: string; message?: string } | null }> {
+  let payload: Row = scellerFormulaire(table, row);
+  for (let essai = 0; essai < 2; essai++) {
+    const q = sb.from(table).insert(payload as never);
+    const { data, error } = select ? await q.select(select).single() : await q;
+    if (!error) return { data, error: null };
+    const col = isUnknownColumnError(error) ? extractMissingColumn(error.message) : null;
+    if (essai === 0 && col && col.startsWith("empreinte_")) {
+      payload = { ...payload };
+      delete payload.empreinte_email;
+      delete payload.empreinte_telephone;
+      continue;
+    }
+    return { data: null, error };
+  }
+  return { data: null, error: { message: "insert_impossible" } };
 }

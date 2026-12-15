@@ -1,4 +1,5 @@
 "use server";
+import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
 import { dbFailure } from "@/lib/admin/action-result";
 
 // Server action manuelle declenchee depuis
@@ -55,7 +56,7 @@ export async function sendRefinement(
 
   if (error || !data) return { ok: false, reason: "not_found" };
 
-  const row = data as {
+  const row = ouvrirFormulaire("estimation_requests", data) as {
     contact_email: string | null;
     contact_name: string | null;
     consent: boolean | null;

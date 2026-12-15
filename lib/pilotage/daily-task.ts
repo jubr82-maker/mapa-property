@@ -17,6 +17,11 @@
 //                      leur echec ou leur lenteur ne bloque pas le reste,
 //                      et inversement. Deux lignes au journal des taches :
 //                      sanctions_ue et sanctions_onu.
+//   tous les jours   : barriere IA (15 dec. 2026) : controle de fuite
+//                      (lib/security/controle-fuite.ts), puis, en dernier,
+//                      le rapport du jour (lib/security/rapport-quotidien.ts,
+//                      e-mail « Rapport du jour, MAPA Property », une fois
+//                      par jour), qui reprend les resultats des etapes.
 import { runPsiMeasurements } from "@/lib/pilotage/psi";
 import { purgeExpiredRows } from "@/lib/pilotage/retention";
 import { snapshotWeeklyPositions } from "@/lib/pilotage/seo";
@@ -28,6 +33,11 @@ import { WEEKLY_SUMMARY_WEEKDAY } from "@/lib/pilotage/config";
 import { sendBackupReport } from "@/lib/backup/report-step";
 import { supabaseService } from "@/lib/supabase-service";
 import { detailTache, mettreAJourDansLeBudget, LISTES_ORDRE } from "@/lib/conformite/sanctions/planification";
+import { lancerControleFuite } from "@/lib/security/controle-fuite";
+import { envoyerRapportDuJour } from "@/lib/security/rapport-quotidien";
+
+/** Temps laisse a l'analyse des pages publiques dans la tache du matin. */
+const BUDGET_PAGES_FUITE_MS = 45_000;
 
 type StepResult = { task: string; ok: boolean; detail: string };
 
@@ -79,7 +89,16 @@ export async function runDailyTask(now = new Date(), debutMs = Date.now()): Prom
   // l'echeance (cle API, credits), un seul par palier (claude_reminders).
   results.push(await step("claude_reminders", () => sendClaudeReminders(now)));
   results.push(await step("retention", () => purgeExpiredRows(now)));
+  results.push(
+    await step("controle_fuite", async () => {
+      const r = await lancerControleFuite({ declencheur: "cron", budgetPagesMs: BUDGET_PAGES_FUITE_MS });
+      const rouges = r.filter((x) => x.etat === "rouge").map((x) => x.controle);
+      return { ok: rouges.length === 0, detail: rouges.length ? `rouge: ${rouges.join(",")}` : `ok ${r.length}` };
+    }),
+  );
   results.push(...(await sanctions));
+  // En dernier : le rapport reprend les resultats de toutes les etapes.
+  results.push(await step("rapport_du_jour", () => envoyerRapportDuJour(now)));
 
   const failed = results.filter((r) => !r.ok).map((r) => r.task);
   await recordCronRun("daily", failed.length === 0, failed.length ? `echecs: ${failed.join(",")}` : "ok");

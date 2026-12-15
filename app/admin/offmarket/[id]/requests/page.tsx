@@ -1,3 +1,4 @@
+import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -31,7 +32,7 @@ export default async function OffmarketRequestsPage({
   ]);
 
   if (!property) notFound();
-  const requests = requestsRes.data ?? [];
+  const requests = ouvrirFormulaires("offmarket_requests", requestsRes.data ?? []);
   await logSensitive({ actor: user.email, action: "list", target: "offmarket_requests", id, count: requests.length });
 
   return (

@@ -7,6 +7,7 @@
 //     AVANT l'ouverture (sans journal, pas d'ouverture) ;
 //   - alertes : responsable ou suppleant seulement.
 // Aucun texte d'ecran ici (pas d'interface dans ce chantier).
+import { REF_PIEGE } from "@/lib/security/piege";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ouvrir, preparerContact, sceller } from "@/lib/conformite/chiffrement";
 import { trouverDoublons, type Doublon } from "@/lib/conformite/doublons";
@@ -57,7 +58,7 @@ export function validerContact(s: SaisieContact): Resultat<SaisieContact> {
 
 /** Contacts connus, noms dechiffres en memoire (serveur), pour les doublons. */
 async function contactsConnus(svc: SupabaseClient) {
-  const { data, error } = await svc.from("crm_contacts").select("reference,empreinte_telephone,empreinte_email,nom,prenom").limit(20000);
+  const { data, error } = await svc.from("crm_contacts").select("reference,empreinte_telephone,empreinte_email,nom,prenom").neq("reference", REF_PIEGE).limit(20000);
   if (error || !data) return [];
   return data.map((r) => ouvrir("crm_contacts", r as Record<string, unknown>)) as { reference: string; empreinte_telephone: string | null; empreinte_email: string | null; nom: string | null; prenom: string | null }[];
 }

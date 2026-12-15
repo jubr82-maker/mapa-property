@@ -1,3 +1,4 @@
+import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import Link from "next/link";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
@@ -24,7 +25,7 @@ export default async function AdminEstimationsPage({
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_estimations" });
   const unknown = t("notProvided");
 
-  const { data: rows, error } = await supabase
+  const { data: rowsBrutes, error } = await supabase
     .from("estimation_requests")
     .select(
       "id, inputs, client_output, contact_email, contact_phone, engine, status, created_at, updated_at",
@@ -32,6 +33,7 @@ export default async function AdminEstimationsPage({
     .neq("status", "deleted") // masque les estimations supprimées (suppression logique)
     .order("created_at", { ascending: sort === "asc" })
     .limit(100);
+  const rows = ouvrirFormulaires("estimation_requests", rowsBrutes);
   await logSensitive({ actor: user.email, action: "list", target: "estimation_requests", count: (rows ?? []).length });
 
   return (

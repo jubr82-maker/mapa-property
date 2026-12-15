@@ -147,8 +147,10 @@ export type PreferencesLien = { url: string; label: string; note: string };
 /**
  * E-mail client complet (HTML et texte equivalents). `corps` : le contenu
  * propre a l'e-mail, sans salutation, formule de fin ni signature.
+ * `corpsHtmlPret` (barriere IA, rapport du jour) : HTML du corps deja
+ * construit et echappe par l'appelant, a la place de la conversion du texte.
  */
-export function emailClient(args: { lang?: string; corps: string; preferences?: PreferencesLien | null }): { text: string; html: string } {
+export function emailClient(args: { lang?: string; corps: string; preferences?: PreferencesLien | null; corpsHtmlPret?: string }): { text: string; html: string } {
   const lang = langueEmail(args.lang);
   const f = FORMULES[lang];
   const c = EMAIL_CLIENT_COLORS;
@@ -163,7 +165,7 @@ export function emailClient(args: { lang?: string; corps: string; preferences?: 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${c.fond}"><tr><td style="padding:24px 16px;background:${c.fond};font-family:${POLICE};font-size:15px;line-height:1.5;color:${c.texte}">
 <div style="max-width:600px">
 <p style="margin:0 0 16px 0">${escapeHtml(f.bonjour)}</p>
-${corpsHtml(corps)}
+${args.corpsHtmlPret ?? corpsHtml(corps)}
 <p style="margin:0 0 16px 0">${escapeHtml(f.fin)}</p>
 ${signatureHtml(lang)}
 ${prefs}

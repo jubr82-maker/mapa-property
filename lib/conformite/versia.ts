@@ -14,6 +14,7 @@
 // Fonctions pures, sans import serveur : testees dans
 // scripts/test-chantier2a-versia.mts.
 import { maskPii } from "@/lib/security/mask-pii";
+import { contientPiege } from "@/lib/security/piege";
 
 /** Champs non personnels autorises, par type d'objet. */
 export const CHAMPS_AUTORISES = {
@@ -149,4 +150,39 @@ export function texteAnnonceVersIA(texte: string): string {
     .replace(/(?:\+|\b00)\d{1,3}(?:[\s.()-]*\d){7,}/g, "[téléphone]")
     // Portable luxembourgeois sans indicatif : 621 123 456, 691.123.456.
     .replace(/\b6[2-9]1[\s.]?\d{3}[\s.]?\d{3}\b/g, "[téléphone]");
+}
+
+// ---------------------------------------------------------------------------
+// Garde de sortie (barriere IA, 15 dec. 2026)
+// ---------------------------------------------------------------------------
+
+export type RaisonBlocageIA = "chiffre" | "empreinte" | "piege" | "valeur_connue";
+
+/**
+ * Controle APRES masquage d'un texte destine a une IA. S'il contient encore
+ * un texte chiffre (« f1: »), une empreinte (« h1: »), la fiche piege ou une
+ * valeur connue du CRM, l'appel doit etre BLOQUE (pas seulement masque).
+ * Renvoie la raison, ou null si le texte peut partir.
+ */
+export function controlerSortieIA(texte: string, connues: readonly ValeurConnue[] = []): RaisonBlocageIA | null {
+  const s = String(texte ?? "");
+  if (/\bf1:[A-Za-z0-9_-]{4,}/i.test(s)) return "chiffre";
+  if (/\bh1:[A-Za-z0-9_-]{4,}/i.test(s)) return "empreinte";
+  if (contientPiege(s, { reference: true })) return "piege";
+  for (const c of connues) {
+    const v = String(c.valeur ?? "").trim();
+    if (v.length < 2) continue;
+    if (new RegExp(`(?<![\\p{L}\\d])${echapper(v)}(?![\\p{L}\\d])`, "iu").test(s)) return "valeur_connue";
+  }
+  return null;
+}
+
+/**
+ * Texte libre pret pour une IA, puis controle : { ok: true, texte } ou
+ * { ok: false, raison } (l'appelant ne doit RIEN envoyer).
+ */
+export function texteVersIASur(texte: string, connues: readonly ValeurConnue[] = []): { ok: true; texte: string } | { ok: false; raison: RaisonBlocageIA } {
+  const masque = texteVersIA(texte, connues);
+  const raison = controlerSortieIA(masque, connues);
+  return raison ? { ok: false, raison } : { ok: true, texte: masque };
 }

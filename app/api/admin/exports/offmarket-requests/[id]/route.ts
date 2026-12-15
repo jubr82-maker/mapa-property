@@ -2,6 +2,7 @@
 // modèle validé. Aucune photo : cette table ne porte aucune colonne
 // image, et la politique OFF MARKET sans visuel s'applique de toute
 // façon à l'ensemble du module (cf. commit 38509c1).
+import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
 import { NextResponse } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
@@ -71,14 +72,14 @@ export async function GET(
     .eq("id", id)
     .maybeSingle();
   if (!tryFull.error) {
-    row = tryFull.data as unknown as RequestFull | null;
+    row = tryFull.data ? ouvrirFormulaire("offmarket_requests", tryFull.data as unknown as RequestFull) : null;
   } else {
     const fallback = await supabase
       .from("offmarket_requests")
       .select(FALLBACK_SELECT)
       .eq("id", id)
       .maybeSingle();
-    row = (fallback.data as unknown as RequestFull | null) ?? null;
+    row = fallback.data ? ouvrirFormulaire("offmarket_requests", fallback.data as unknown as RequestFull) : null;
   }
 
   if (!row) {

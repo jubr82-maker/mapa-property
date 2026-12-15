@@ -8,6 +8,7 @@
 //     (alerteOuverteSurAffaire renvoie undefined pour tout autre) ;
 //   - SQL 50 absent (colonnes charge_par, date_acte...) : valeurs vides et
 //     drapeau sql50 = false, jamais d'exception.
+import { REF_PIEGE } from "@/lib/security/piege";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { chargerAnnuaire, nomAdmin } from "@/lib/admin/nom-admin";
 import { ouvrir, sceller } from "@/lib/conformite/chiffrement";
@@ -383,9 +384,9 @@ export type ContactChoix = { id: string; reference: string; nom: string | null; 
 /** Contacts dechiffres en memoire (serveur), sans les fiches fusionnees. */
 async function contactsLisibles(svc: SupabaseClient): Promise<ContactChoix[]> {
   type Lu = { data: Record<string, unknown>[] | null; error: { code?: string } | null };
-  let r: Lu = await svc.from("crm_contacts").select("id,reference,type_contact,nom,prenom,fusionne_dans").is("fusionne_dans", null).order("cree_le", { ascending: false }).limit(20000);
+  let r: Lu = await svc.from("crm_contacts").select("id,reference,type_contact,nom,prenom,fusionne_dans").neq("reference", REF_PIEGE).is("fusionne_dans", null).order("cree_le", { ascending: false }).limit(20000);
   // SQL 50 absent (pas de colonne fusionne_dans) : tous les contacts.
-  if (r.error && erreurSchema(r.error.code)) r = await svc.from("crm_contacts").select("id,reference,type_contact,nom,prenom").order("cree_le", { ascending: false }).limit(20000);
+  if (r.error && erreurSchema(r.error.code)) r = await svc.from("crm_contacts").select("id,reference,type_contact,nom,prenom").neq("reference", REF_PIEGE).order("cree_le", { ascending: false }).limit(20000);
   const { data, error } = r;
   if (error || !data) return [];
   return data.map((r) => {

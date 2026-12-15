@@ -1,3 +1,4 @@
+import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
 import { notFound } from "next/navigation";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
@@ -81,10 +82,10 @@ export default async function AdminArcovaDetailPage({
       .eq("id", id)
       .maybeSingle();
     if (fallback.error || !fallback.data) notFound();
-    item = fallback.data as ArcovaFull;
+    item = ouvrirFormulaire("arcova_waitlist", fallback.data as ArcovaFull);
   } else {
     if (!tryFull.data) notFound();
-    item = tryFull.data as ArcovaFull;
+    item = ouvrirFormulaire("arcova_waitlist", tryFull.data as ArcovaFull);
   }
   await logSensitive({ actor: user.email, action: "view", target: "arcova_waitlist", id });
 

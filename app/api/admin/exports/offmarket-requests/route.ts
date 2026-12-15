@@ -2,6 +2,7 @@
 // filtres que app/admin/offmarket/requests/page.tsx (tab/q/property).
 // Aucune photo/visuel de bien off-market dans cet export (donnees
 // tabulaires uniquement, cf. politique OFF MARKET sans visuel).
+import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
@@ -87,9 +88,9 @@ export async function GET(req: Request) {
       .select(FALLBACK_SELECT)
       .order("created_at", { ascending: false })
       .limit(500);
-    list = (fallback.data ?? []) as unknown as RequestExportRow[];
+    list = ouvrirFormulaires("offmarket_requests", (fallback.data ?? []) as unknown as RequestExportRow[]);
   } else {
-    list = (tryNew.data ?? []) as unknown as RequestExportRow[];
+    list = ouvrirFormulaires("offmarket_requests", (tryNew.data ?? []) as unknown as RequestExportRow[]);
   }
 
   let filtered = list;

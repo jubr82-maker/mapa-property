@@ -1,5 +1,6 @@
 "use server";
 
+import { scellerFormulaire } from "@/lib/security/formulaires-crypto";
 import { revalidatePath } from "next/cache";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdmin } from "@/lib/admin/require-admin";
@@ -68,7 +69,7 @@ async function updateWorkflowStatusImpl(
 
   const { data: updated, error } = await sb
     .from(TABLE)
-    .update({ workflow_status: newStatus, workflow_history: history })
+    .update(scellerFormulaire("arcova_waitlist", { workflow_status: newStatus, workflow_history: history }))
     .eq("id", id)
     .select("id");
 
@@ -103,7 +104,7 @@ async function addAdminNoteImpl(id: string, noteText: string) {
 
   const { data: updated, error } = await sb
     .from(TABLE)
-    .update({ workflow_history: history, admin_notes: trimmed })
+    .update(scellerFormulaire("arcova_waitlist", { workflow_history: history, admin_notes: trimmed }))
     .eq("id", id)
     .select("id");
 

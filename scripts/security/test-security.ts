@@ -29,6 +29,7 @@ import { clientNamespaces, publicEntries } from "../seo/client-namespaces.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { chercherDansDepot } from "../securite-ia/cherche-cles.mjs";
 import { evaluateAdminAccess, adminPageRedirect } from "../../lib/admin/admin-access";
 import { isAuthorizedCron } from "../../lib/security/cron-auth";
 import {
@@ -404,6 +405,10 @@ const envSecrets = envLocalSecrets();
     for (const [name, value] of envSecrets) if (text.includes(value)) hits.push(`${f} : valeur de ${name}`);
   }
   check("aucun secret dans les fichiers suivis", hits.length === 0, hits.join(" ; "));
+  // Barriere IA (15 dec. 2026) : cles reconnaissables (Anthropic, jeton
+  // service Supabase, R2, SMTP, chiffrement), fichier et type seulement.
+  const cles = (chercherDansDepot("suivis") as { fichier: string; type: string }[]).map((c) => `${c.fichier} : ${c.type}`);
+  check("aucune cle reconnaissable dans les fichiers suivis (cherche-cles)", cles.length === 0, cles.join(" ; "));
   if (envSecrets.size === 0) outcomes.push({ section, name: "NOTE : .env.local absent, comparaison des valeurs non faite (motifs seulement)", ok: true });
 }
 

@@ -18,6 +18,8 @@ import { createHmac, hkdfSync } from "node:crypto";
 import { parsePhoneNumberFromString } from "libphonenumber-js/core";
 import metadata from "libphonenumber-js/min/metadata";
 import { decryptField, encryptField, fieldKey, FieldCryptoError, isEncryptedField } from "@/lib/security/field-crypto";
+import { estFichePiege } from "@/lib/security/piege";
+import { notifierLecturePiege } from "@/lib/security/piege-lecture";
 
 /** Champs chiffres, par table. Toute autre colonne reste en clair (codes, dates techniques, references). */
 export const CHAMPS_CHIFFRES = {
@@ -109,6 +111,8 @@ export function ouvrir<T extends TableChiffree, R extends Record<string, unknown
     }
   }
   if (illisibles.length) out.illisibles = illisibles;
+  // Barriere IA (15 dec. 2026) : fiche piege lue hors de la page de controle.
+  if (table === "crm_contacts" && estFichePiege(out)) notifierLecturePiege("crm_contacts");
   return out as R & { illisibles?: string[] };
 }
 

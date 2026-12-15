@@ -1,6 +1,7 @@
 // Export Excel de la liste des demandes d'estimation : memes
 // donnees/tri que app/admin/estimations/page.tsx (pas de filtre sur
 // cette page a ce jour : neq status 'deleted', limit 100).
+import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
@@ -72,7 +73,7 @@ export async function GET() {
   const buffer = await buildExcelWorkbook({
     sheetName: t("export.sheetName"),
     columns: buildColumns(t),
-    rows: (rows ?? []) as EstimationExportRow[],
+    rows: ouvrirFormulaires("estimation_requests", (rows ?? []) as EstimationExportRow[]),
   });
 
   await logSensitive({ actor: admin.user.email, action: "export", detail: "list_excel", target: "estimation_requests", count: (rows ?? []).length });

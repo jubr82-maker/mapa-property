@@ -11,14 +11,14 @@
 //   - cle : ANTHROPIC_API_KEY, lue par l'appelant, jamais journalisee.
 // Ne leve jamais : renvoie un code d'erreur.
 import type { ClaudeModel } from "@/lib/claude/pricing";
-import { retirerValeursChiffrees } from "@/lib/conformite/versia";
+import { controlerSortieIA, retirerValeursChiffrees, type RaisonBlocageIA, type ValeurConnue } from "@/lib/conformite/versia";
 
 export const CLAUDE_ENDPOINT = "https://api.anthropic.com/v1/messages";
 /** Version de l'API Messages (valeur fixe envoyee dans anthropic-version). */
 export const CLAUDE_API_VERSION = "2026-10-21";
 const DEFAULT_TIMEOUT_MS = 170_000;
 
-export type ClaudeErrorCode = "no_key" | "credit" | "key_refused" | "rate" | "overloaded" | "refusal" | "incomplete" | "http" | "network";
+export type ClaudeErrorCode = "no_key" | "credit" | "key_refused" | "rate" | "overloaded" | "refusal" | "incomplete" | "http" | "network" | "blocked";
 export type ClaudeUsage = { inputTokens: number; outputTokens: number };
 export type ClaudeCall = { ok: true; text: string; usage: ClaudeUsage } | { ok: false; code: ClaudeErrorCode; status?: number; usage: ClaudeUsage };
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
@@ -37,6 +37,10 @@ export type ClaudeRequest = {
   /** Met en cache la consigne (contenu valide d'Elena, identique d'un appel a l'autre). */
   cacheSystem?: boolean;
   timeoutMs?: number;
+  /** Barriere IA : valeurs connues du CRM qui ne doivent jamais partir (garde de sortie). */
+  valeursConnues?: readonly ValeurConnue[];
+  /** Usage (elena, traduction, import, recherche) : note dans l'alerte si l'appel est bloque. */
+  usage?: string;
 };
 
 export function claudeRequestBody(r: ClaudeRequest): Record<string, unknown> {
@@ -52,9 +56,35 @@ export function claudeRequestBody(r: ClaudeRequest): Record<string, unknown> {
   };
 }
 
+/**
+ * Garde de sortie (barriere IA, 15 dec. 2026) : APRES le masquage, si le
+ * texte envoye contient encore un texte chiffre (« f1: »), une empreinte
+ * (« h1: »), la fiche piege ou une valeur connue du CRM, l'appel est bloque.
+ */
+export function controlerRequeteIA(r: ClaudeRequest): RaisonBlocageIA | null {
+  const body = claudeRequestBody(r);
+  const textes = [typeof body.system === "string" ? body.system : JSON.stringify(body.system), ...(body.messages as { content: string }[]).map((m) => m.content)];
+  for (const t of textes) {
+    const raison = controlerSortieIA(t, r.valeursConnues ?? []);
+    if (raison) return raison;
+  }
+  return null;
+}
+
 export async function callClaudeMessages(r: ClaudeRequest, opts: { apiKey?: string | null; fetcher?: Fetcher } = {}): Promise<ClaudeCall> {
   const apiKey = (opts.apiKey ?? "").trim();
   if (!apiKey) return { ok: false, code: "no_key", usage: NO_USAGE };
+  const bloque = controlerRequeteIA(r);
+  if (bloque) {
+    // Rien ne part : evenement rouge et alerte immediate (raison seulement).
+    const { signalerSortieIABloquee } = await import("@/lib/security/alertes-securite");
+    await signalerSortieIABloquee(bloque, r.usage ?? null);
+    if (bloque === "piege") {
+      const { signalerPiege } = await import("@/lib/security/alertes-securite");
+      await signalerPiege("piege_ia", r.usage ?? "ia");
+    }
+    return { ok: false, code: "blocked", usage: NO_USAGE };
+  }
   const fetcher = opts.fetcher ?? fetch;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), r.timeoutMs ?? DEFAULT_TIMEOUT_MS);

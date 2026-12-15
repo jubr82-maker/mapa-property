@@ -19,6 +19,7 @@
 //     compteurs, codes de statut/erreur techniques, jamais d'adresse,
 //     de nom ou de contenu de message.
 
+import { contientPiege } from "@/lib/security/piege";
 import nodemailer, { type Transporter } from "nodemailer";
 import { emailClient, emailHtml } from "@/lib/email/layout";
 import { ensurePreferenceToken, preferencesUrl, PREFERENCES_FOOTER } from "@/lib/email/preferences";
@@ -200,6 +201,7 @@ export type EmailKind =
   | "claude_overuse"
   | "test"
   | "documents_client"
+  | "daily_report"
   | "other";
 
 export interface SendMailResult {
@@ -286,6 +288,12 @@ export async function sendMail(args: SendMailArgs): Promise<SendMailResult> {
     args = { ...args, to: kept };
   }
   const recipients = Array.isArray(args.to) ? args.to.length : 1;
+  // Barriere IA (15 dec. 2026) : la fiche piege dans un e-mail = alerte
+  // immediate (valeurs seulement : l'alerte elle-meme cite la reference).
+  if (contientPiege(`${args.subject}\n${args.text}\n${args.html ?? ""}\n${args.corpsClient ?? ""}\n${Array.isArray(args.to) ? args.to.join(",") : args.to}`)) {
+    const { signalerPiege } = await import("@/lib/security/alertes-securite");
+    await signalerPiege("piege_email", args.kind ?? "other");
+  }
   // Etape 0 : version HTML (fond creme) et lien de preferences si externe.
   // Etape 11 : e-mail client (corpsClient) par le modele unique, fond blanc.
   args = await withLayout(args);

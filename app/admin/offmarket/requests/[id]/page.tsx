@@ -1,3 +1,4 @@
+import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -93,10 +94,10 @@ export default async function AdminOffmarketRequestDetailPage({
       .eq("id", id)
       .maybeSingle();
     if (fallback.error || !fallback.data) notFound();
-    item = fallback.data as unknown as RequestFull;
+    item = ouvrirFormulaire("offmarket_requests", fallback.data as unknown as RequestFull);
   } else {
     if (!tryFull.data) notFound();
-    item = tryFull.data as unknown as RequestFull;
+    item = ouvrirFormulaire("offmarket_requests", tryFull.data as unknown as RequestFull);
   }
   await logSensitive({ actor: user.email, action: "view", target: "offmarket_requests", id });
 

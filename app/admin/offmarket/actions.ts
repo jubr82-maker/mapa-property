@@ -1,5 +1,6 @@
 "use server";
 
+import { scellerFormulaire } from "@/lib/security/formulaires-crypto";
 import { revalidateSitemaps } from "@/lib/sitemaps";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -784,7 +785,7 @@ async function updateRequestStatusImpl(
 
   const { data, error } = await supabase
     .from("offmarket_requests")
-    .update(update)
+    .update(scellerFormulaire("offmarket_requests", update))
     .eq("id", requestId)
     .select("property_id")
     .single();
@@ -806,7 +807,7 @@ async function updateRequestNotesImpl(requestId: string, notes: string) {
   const supabase = supabaseService();
   const { data, error } = await supabase
     .from("offmarket_requests")
-    .update({ notes_admin: notes })
+    .update(scellerFormulaire("offmarket_requests", { notes_admin: notes }))
     .eq("id", requestId)
     .select("property_id")
     .single();
@@ -872,7 +873,7 @@ async function updateRequestWorkflowStatusImpl(
 
   const { data: updated, error } = await sb
     .from(WORKFLOW_TABLE)
-    .update({ workflow_status: newStatus, workflow_history: history })
+    .update(scellerFormulaire("offmarket_requests", { workflow_status: newStatus, workflow_history: history }))
     .eq("id", id)
     .select("id");
 
@@ -912,7 +913,7 @@ async function addRequestAdminNoteImpl(id: string, noteText: string) {
 
   const { data: updated, error } = await sb
     .from(WORKFLOW_TABLE)
-    .update({ workflow_history: history, admin_notes: trimmed })
+    .update(scellerFormulaire("offmarket_requests", { workflow_history: history, admin_notes: trimmed }))
     .eq("id", id)
     .select("id");
 
