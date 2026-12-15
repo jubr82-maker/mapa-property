@@ -72,18 +72,19 @@ async function libellesNote(): Promise<LibellesNote> {
   };
 }
 
-async function preparer(): Promise<{ ok: true; svc: ReturnType<typeof supabaseService>; email: string } | Echec> {
-  const admin = await requireAdmin();
-  if (!admin.ok) return { ok: false, erreur: "interdit" };
+// Appelee juste apres la garde admin, ecrite en tete de chaque action.
+async function preparer(email: string | null | undefined): Promise<{ ok: true; svc: ReturnType<typeof supabaseService>; email: string } | Echec> {
   if (!cleDisponible()) return { ok: false, erreur: "cle_absente" };
   const svc = supabaseService();
   if (!(await sql57Present(svc))) return { ok: false, erreur: "sql57" };
-  return { ok: true, svc, email: qui(admin.user.email) };
+  return { ok: true, svc, email: qui(email) };
 }
 
 /** Apercu : nombres et empreintes par ligne (aucune valeur renvoyee). */
 export async function analyserImportAction(input: { lignes: unknown; options: unknown }): Promise<{ ok: true; resultats: ResultatApercu[] } | Echec> {
-  const p = await preparer();
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  const p = await preparer(admin.user.email);
   if (!p.ok) return p;
   const lignes = lireLignes(input?.lignes, TAILLE_LOT_APERCU);
   const o = lireOptions(input?.options);
@@ -95,7 +96,9 @@ export async function analyserImportAction(input: { lignes: unknown; options: un
 
 /** Nouveau lot d'import (numero attribue par la base). */
 export async function creerLotAction(input: { fichier_nom: unknown; fichier_type: unknown; lignes_total: unknown }): Promise<{ ok: true; id: string; numero: string } | Echec> {
-  const p = await preparer();
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  const p = await preparer(admin.user.email);
   if (!p.ok) return p;
   if (typeof input?.fichier_nom !== "string" || (input.fichier_type !== "csv" && input.fichier_type !== "xlsx") || !Number.isInteger(input.lignes_total)) return { ok: false, erreur: "saisie" };
   const r = await creerLot(p.svc, p.email, { fichier_nom: input.fichier_nom, fichier_type: input.fichier_type as TypeFichier, lignes_total: input.lignes_total as number });
@@ -104,7 +107,9 @@ export async function creerLotAction(input: { fichier_nom: unknown; fichier_type
 
 /** Un lot de lignes importe (barre d'avancement de l'ecran). */
 export async function importerLotAction(input: { lot: unknown; lignes: unknown; options: unknown; doublons: unknown }): Promise<{ ok: true; bilan: BilanLot } | Echec> {
-  const p = await preparer();
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  const p = await preparer(admin.user.email);
   if (!p.ok) return p;
   if (!estUuid(input?.lot)) return { ok: false, erreur: "lot" };
   const lignes = lireLignes(input?.lignes, TAILLE_LOT_IMPORT);
@@ -116,7 +121,9 @@ export async function importerLotAction(input: { lot: unknown; lignes: unknown; 
 
 /** Fin de l'import : lot ferme, une ligne de nombres au journal. */
 export async function terminerLotAction(lot: unknown): Promise<{ ok: true; lot: Lot } | Echec> {
-  const p = await preparer();
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  const p = await preparer(admin.user.email);
   if (!p.ok) return p;
   if (!estUuid(lot)) return { ok: false, erreur: "lot" };
   const r = await terminerLot(p.svc, p.email, lot);
@@ -127,7 +134,9 @@ export async function terminerLotAction(lot: unknown): Promise<{ ok: true; lot: 
 
 /** « Annuler cet import ». */
 export async function annulerLotAction(lot: unknown): Promise<{ ok: true; supprimes: number; gardes: number; retires: number } | Echec> {
-  const p = await preparer();
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  const p = await preparer(admin.user.email);
   if (!p.ok) return p;
   if (!estUuid(lot)) return { ok: false, erreur: "lot" };
   const r = await annulerLot(p.svc, p.email, lot);

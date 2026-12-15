@@ -9451,7 +9451,7 @@
       "prevue": "Prévue le {date}.",
       "aucun_role": "Choisir un rôle sur la fiche contact.",
       "envoye": "Envoyé le {date} ({valeur}).",
-      "a_envoyer": "Pack à créer ({valeur}) : il part d'abord vers J.Brebion@mapagroup.org.",
+      "a_envoyer": "Pack à créer ({valeur}) : il part d'abord vers ta boîte pour relecture.",
       "pack_a_envoyer": "Après l'envoi du pack.",
       "recu": "Reçu le {date}.",
       "relancer": "Envoyé le {date}, rien reçu depuis 7 jours : relancer.",

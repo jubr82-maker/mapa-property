@@ -9458,7 +9458,7 @@
       "prevue": "Planned on {date}.",
       "aucun_role": "Choose a role on the contact file.",
       "envoye": "Sent on {date} ({valeur}).",
-      "a_envoyer": "Pack to create ({valeur}): it goes to J.Brebion@mapagroup.org first.",
+      "a_envoyer": "Pack to create ({valeur}): it goes to your inbox first for review.",
       "pack_a_envoyer": "After the pack is sent.",
       "recu": "Received on {date}.",
       "relancer": "Sent on {date}, nothing received for 7 days: send a reminder.",
