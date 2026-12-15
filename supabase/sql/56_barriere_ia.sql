@@ -66,6 +66,18 @@ BEGIN
   END LOOP;
 END $$;
 
+-- La regle « e-mail en minuscules » de la liste ARCOVA (creee hors depot) refuserait
+-- un e-mail chiffre (base64url, majuscules). Elle reste vraie pour une ligne en clair
+-- et laisse passer une valeur chiffree « f1: ».
+DO $$
+BEGIN
+  IF to_regclass('public.arcova_waitlist') IS NOT NULL THEN
+    ALTER TABLE public.arcova_waitlist DROP CONSTRAINT IF EXISTS arcova_email_lower;
+    ALTER TABLE public.arcova_waitlist ADD CONSTRAINT arcova_email_lower
+      CHECK (email IS NULL OR email LIKE 'f1:%' OR email = lower(email));
+  END IF;
+END $$;
+
 -- Objet JSON qui ne contient que des nombres (compteurs sans aucune donnee).
 CREATE OR REPLACE FUNCTION public.jsonb_que_des_nombres(j JSONB)
 RETURNS BOOLEAN
@@ -169,9 +181,13 @@ REVOKE ALL ON public.securite_evenements, public.controles_fuite, public.rapport
 -- ---------------------------------------------------------------------
 -- 6. Fiche piege (contact fictif, champs remplis chiffres par le site)
 -- ---------------------------------------------------------------------
+-- Le declencheur qui attribue la reference est coupe le temps de cette seule insertion,
+-- pour garder la reference fixe C-1999-9999 sans consommer un numero de client.
+ALTER TABLE public.crm_contacts DISABLE TRIGGER mapa_attribuer_reference;
 INSERT INTO public.crm_contacts (id, reference, type_contact)
 SELECT '00000000-0000-4000-8000-000000009999'::uuid, 'C-1999-9999', 'personne_physique'
 WHERE NOT EXISTS (SELECT 1 FROM public.crm_contacts WHERE id = '00000000-0000-4000-8000-000000009999'::uuid OR reference = 'C-1999-9999');
+ALTER TABLE public.crm_contacts ENABLE TRIGGER mapa_attribuer_reference;
 
 COMMIT;
 
