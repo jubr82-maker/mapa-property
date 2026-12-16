@@ -243,6 +243,14 @@ const CAPTCHA_EXEMPT: Record<string, string> = {
   // Etape 0 (dec. 2026) : ecriture par jeton aleatoire de 24 octets seulement
   // (impossible a deviner), aucune donnee identifiante recue, aucun e-mail.
   "app/api/email-preferences/route.ts": "preferences par jeton imprevisible, aucun e-mail, aucun cout",
+  // E-mails clients (16 dec. 2026) : choix « garder le contact » et
+  // desinscription en un clic (RFC 8058, envoyee par la messagerie elle-meme :
+  // aucun captcha possible). Ecriture uniquement via un jeton signe de 43
+  // caracteres (empreinte SHA-256 seule en base, 12 mois), par la fonction
+  // email_choix_enregistrer (SQL 60) ; aucune donnee recue, aucun e-mail.
+  "app/api/garder-contact/route.ts": "choix par jeton signe imprevisible, aucun e-mail, aucun cout",
+  "app/api/garder-contact/un-clic/[jeton]/route.ts": "desinscription un clic RFC 8058 par jeton signe, aucun e-mail, aucun cout",
+  "app/api/email-preferences/un-clic/[token]/route.ts": "desinscription un clic RFC 8058 par jeton imprevisible, aucun e-mail, aucun cout",
 };
 const publicWrites = walk("app/api", (p) => p.endsWith("route.ts"))
   .filter((f) => !/app\/api\/(admin|cron)\//.test(f))

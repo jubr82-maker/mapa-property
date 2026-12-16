@@ -9730,11 +9730,11 @@
     "nouvel_envoi": "Neuer Versand",
     "etat_sql60": "Datenbank-Update ausstehend: SQL 60 (Kunden-E-Mails) ausführen. Bis dahin wird nichts gespeichert oder gesendet.",
     "fetes_titre": "Entwürfe für Feiertage",
-    "fetes_aide": "Automatisch zum Datum vorbereitet. Nichts wird ohne Ihren Klick gesendet.",
+    "fetes_aide": "Automatisch zum Datum vorbereitet. Nichts wird ohne Ihre Freigabe gesendet.",
     "prepare_le": "vorbereitet am {date}",
     "ouvrir_brouillon": "Entwurf öffnen",
     "modeles_titre": "Vorlagen",
-    "modeles_aide": "Die 17 freigegebenen Vorlagen, nach Sprache. Eine geänderte Vorlage lässt sich mit einem Klick auf die freigegebene Fassung zurücksetzen.",
+    "modeles_aide": "Die 17 freigegebenen Vorlagen, nach Sprache. Eine geänderte Vorlage lässt sich jederzeit in einem Schritt auf die freigegebene Fassung zurücksetzen.",
     "modifier_langue": "{modele}, {langue}",
     "langue": {
       "fr": "Französisch",

@@ -9732,11 +9732,11 @@
     "nouvel_envoi": "New sending",
     "etat_sql60": "Database update to do: run SQL 60 (client e-mails). Until then, nothing is saved or sent.",
     "fetes_titre": "Holiday drafts",
-    "fetes_aide": "Prepared automatically on their date. Nothing is sent without your click.",
+    "fetes_aide": "Prepared automatically on their date. Nothing is sent without your approval.",
     "prepare_le": "prepared on {date}",
     "ouvrir_brouillon": "Open the draft",
     "modeles_titre": "Templates",
-    "modeles_aide": "The 17 approved templates, by language. A modified template keeps a one-click return to the approved version.",
+    "modeles_aide": "The 17 approved templates, by language. A modified template can always be restored to the approved version in one step.",
     "modifier_langue": "{modele}, {langue}",
     "langue": {
       "fr": "French",
