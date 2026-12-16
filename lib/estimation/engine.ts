@@ -1822,13 +1822,36 @@ function applyFutureWorks(
 //   puis melange avec les ventes MAPA (70/30), plafond, travaux a prevoir.
 // ============================================================================
 
-/** Ecart de parkings a la norme (2 places) : +62 000 / +30 000 par place en plus, -30 000 par place manquante. */
+/** Vrai si au moins un champ de parking est fourni (0 compris). */
+export function parkingRenseigne(inputs: EstimationInputs): boolean {
+  const fourni = (v: unknown) => v !== undefined && v !== null;
+  return (
+    fourni(inputs.parkingInterior) ||
+    fourni(inputs.parkingExterior) ||
+    fourni(inputs.parkingIndoor) ||
+    fourni(inputs.parkingOutdoor) ||
+    fourni(inputs.parking)
+  );
+}
+
+/**
+ * Ecart de parkings a la norme (2 places) : +62 000 / +30 000 par place en
+ * plus, -30 000 par place manquante.
+ * 16 dec. 2026 (correctif) : si aucun champ de parking n'est fourni
+ * (parkingInterior, parkingExterior, parkingIndoor, parkingOutdoor,
+ * parking), l'ecart vaut 0 : ni malus ni bonus. Le malus ne s'applique
+ * qu'a un nombre de places explicitement fourni, 0 compris.
+ */
 export function houseParkingAdjustment(inputs: EstimationInputs): {
   euros: number;
   interieures: number;
   exterieures: number;
   manquantes: number;
+  renseigne: boolean;
 } {
+  if (!parkingRenseigne(inputs)) {
+    return { euros: 0, interieures: 0, exterieures: 0, manquantes: 0, renseigne: false };
+  }
   const n = (v: unknown) => Math.max(0, Math.min(10, Math.floor(Number(v) || 0)));
   const legacy = inputs.parking === true && inputs.parkingInterior === undefined && inputs.parkingIndoor === undefined ? 1 : 0;
   const interior = n(inputs.parkingInterior ?? inputs.parkingIndoor ?? legacy);
@@ -1845,7 +1868,7 @@ export function houseParkingAdjustment(inputs: EstimationInputs): {
     interieures * ANNEXE_PLACE_INTERIEURE_EUR +
     exterieures * ANNEXE_PLACE_EXTERIEURE_EUR -
     manquantes * ANNEXE_PLACE_EXTERIEURE_EUR;
-  return { euros, interieures, exterieures, manquantes };
+  return { euros, interieures, exterieures, manquantes, renseigne: true };
 }
 
 /** Annee de derniere construction ou renovation de la piscine, sinon null. */
@@ -1902,23 +1925,65 @@ function houseBase(inputs: EstimationInputs, asOfYear: number) {
 }
 
 /**
+ * Prix d'annonce moyen des maisons retenu pour le calibrage, en EUR/m2.
+ * 16 dec. 2026 (correctif) : a Luxembourg-Ville, celui du quartier
+ * (VDL_QUARTIERS_PRICES, announced_maison_avg_m2) s'il existe, sinon celui
+ * de la commune Luxembourg ; ailleurs, celui de la commune.
+ */
+export function houseAnnounceM2(
+  commune: string,
+  quartier?: string,
+): { annonce_m2: number; source: "quartier" | "commune"; quartier: string | null } | null {
+  if (isCapitalCommune(commune)) {
+    const q = quartier ? findVdlQuartier(quartier) : null;
+    const nom = q ? normCommune(q.quartier) : "";
+    // Les lignes "Luxembourg-Ville" et "Moyenne nationale" du tableau ne
+    // sont pas des quartiers.
+    const estQuartier = q && nom !== normCommune("Luxembourg-Ville") && nom !== normCommune("Moyenne nationale");
+    if (q && estQuartier && q.announced_maison_avg_m2) {
+      return { annonce_m2: q.announced_maison_avg_m2, source: "quartier", quartier: q.quartier };
+    }
+    const lux = findCommune("Luxembourg")?.announced_maison_avg_m2;
+    return lux ? { annonce_m2: lux, source: "commune", quartier: null } : null;
+  }
+  const annonce = findCommune(commune)?.announced_maison_avg_m2;
+  return annonce ? { annonce_m2: annonce, source: "commune", quartier: null } : null;
+}
+
+/**
  * Coefficient de commune des maisons : (160 x prix d'annonce maisons x
- * 0,93) / valeur de la maison de reference calculee par le moteur dans la
- * commune avec ce coefficient egal a 1. null sans prix d'annonce maisons.
+ * 0,93) / valeur de la maison de reference calculee par le moteur au meme
+ * endroit (commune et quartier) avec ce coefficient egal a 1. null sans
+ * prix d'annonce maisons. Prix d'annonce : voir houseAnnounceM2.
  */
 export function houseCommuneCoef(
   commune: string,
   asOfYear: number,
-): { coef: number; cible: number; reference: number; annonce_m2: number } | null {
-  const annonce = findCommune(commune)?.announced_maison_avg_m2;
-  if (!annonce) return null;
-  const cible = HOUSE_CALIBRATION_REFERENCE.surfaceLiving * salePricePerM2FromAnnounced(annonce);
-  const ref: EstimationInputs = { country: "LU", type: "maison", commune, ...HOUSE_CALIBRATION_REFERENCE };
+  quartier?: string,
+): {
+  coef: number;
+  cible: number;
+  reference: number;
+  annonce_m2: number;
+  annonce_source: "quartier" | "commune";
+  quartier: string | null;
+} | null {
+  const a = houseAnnounceM2(commune, quartier);
+  if (!a) return null;
+  const cible = HOUSE_CALIBRATION_REFERENCE.surfaceLiving * salePricePerM2FromAnnounced(a.annonce_m2);
+  const ref: EstimationInputs = { country: "LU", type: "maison", commune, quartier, ...HOUSE_CALIBRATION_REFERENCE };
   // Reference : etat good (1,00), 2 places interieures (norme : ecart 0),
   // sans piscine ni terrasse : sa valeur est sa base.
   const reference = houseBase(ref, asOfYear).base;
   if (!(reference > 0)) return null;
-  return { coef: cible / reference, cible, reference, annonce_m2: annonce };
+  return {
+    coef: cible / reference,
+    cible,
+    reference,
+    annonce_m2: a.annonce_m2,
+    annonce_source: a.source,
+    quartier: a.quartier,
+  };
 }
 
 /** Plafond des maisons : surface x haut de la fourchette brute des appartements de la commune. */
@@ -1933,8 +1998,11 @@ function housePlafond(inputs: EstimationInputs, annonceM2: number): { plafond: n
 }
 
 function estimateHouse(inputs: EstimationInputs, asOfYear: number): EstimationResult {
-  const commune = houseCommuneCoef(inputs.commune, asOfYear);
+  const commune = houseCommuneCoef(inputs.commune, asOfYear, inputs.quartier);
   if (!commune) return manualResult(inputs, "no_house_price_data");
+  // Le plafond reste celui de la commune (fourchette de la commune, ou a
+  // defaut son prix d'annonce maisons), jamais celui du quartier.
+  const annonceCommune = houseAnnounceM2(inputs.commune)?.annonce_m2 ?? commune.annonce_m2;
 
   const b = houseBase(inputs, asOfYear);
   const typePremium = getTypePremium(inputs.type, 0);
@@ -1951,7 +2019,7 @@ function estimateHouse(inputs: EstimationInputs, asOfYear: number): EstimationRe
 
   const salesResult = methodSalesComparison(inputs);
   const blended = blendWithSales(Math.round(obsValue), salesResult, DEFAULT_WEIGHTS);
-  const cap = housePlafond(inputs, commune.annonce_m2);
+  const cap = housePlafond(inputs, annonceCommune);
   const plafondApplique = blended > cap.plafond;
   const capped = plafondApplique ? cap.plafond : blended;
   const fw = applyFutureWorks(capped, inputs);
@@ -1976,6 +2044,8 @@ function estimateHouse(inputs: EstimationInputs, asOfYear: number): EstimationRe
     market_coef_source: "calibrage_annonce_maisons",
     calibrage: {
       annonce_maisons_m2: commune.annonce_m2,
+      annonce_maisons_source: commune.annonce_source,
+      annonce_maisons_quartier: commune.quartier,
       cible_maison_reference: Math.round(commune.cible),
       valeur_maison_reference_coef_1: Math.round(commune.reference),
     },

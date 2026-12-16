@@ -515,6 +515,64 @@ test("Phase 3 : parkings des maisons a la norme de 2 places, terrasses, piscine,
   assert.ok(grand.client_output.price_mid <= 120 * 8933);
 });
 
+// Correctifs du 16 dec. 2026 (parkings non renseignes, quartiers de Luxembourg-Ville).
+const sansParking = (i: Partial<Inp> = {}): Res => E.estimate({ country: "LU", type: "maison", commune: "Steinfort", surfaceLiving: 160, surfaceLand: 600, state: "good", energy: "C", yearBuilt: 1985, asOfYear: ANNEE, ...i } as Inp) as Res;
+
+test("Correctif 1 : maison sans champ parking = maison avec 2 places interieures ; 0 place declaree = -60 000", () => {
+  for (const type of ["maison", "villa"]) {
+    const sans = sansParking({ type: type as Inp["type"] });
+    const deux = sansParking({ type: type as Inp["type"], parkingInterior: 2 });
+    const zero = sansParking({ type: type as Inp["type"], parkingInterior: 0 });
+    assert.equal(sans.client_output.price_mid, deux.client_output.price_mid, `${type} sans champ`);
+    assert.equal(det(sans).parking_ecart_norme.euros, 0);
+    assert.equal(det(sans).parking_ecart_norme.renseigne, false);
+    assert.equal(zero.client_output.price_mid, deux.client_output.price_mid - 60000, `${type} 0 place`);
+    // Chacun des champs, fourni a 0, compte comme renseigne.
+    for (const champ of ["parkingInterior", "parkingExterior", "parkingIndoor", "parkingOutdoor"]) {
+      assert.equal(sansParking({ type: type as Inp["type"], [champ]: 0 }).client_output.price_mid, deux.client_output.price_mid - 60000, `${type} ${champ}=0`);
+    }
+    assert.equal(sansParking({ type: type as Inp["type"], parking: false }).client_output.price_mid, deux.client_output.price_mid - 60000, `${type} parking=false`);
+  }
+  // Appartement sans aucune place fournie : aucune annexe de parking ajoutee.
+  const appart = run({ commune: "Steinfort" });
+  assert.equal(det(appart).annexes_detail.parking, 0);
+  assert.equal(appart.client_output.price_mid, run({ commune: "Steinfort", parkingIndoor: 0, parkingOutdoor: 0 }).client_output.price_mid);
+});
+
+test("Correctif 2 : maisons de Luxembourg-Ville calibrees sur l'annonce maisons du quartier, plafond de la commune", () => {
+  const annonce = (q: string) => VDL_QUARTIERS_PRICES.find((r) => r.quartier === q)!.announced_maison_avg_m2!;
+  const qs = ["Belair", "Gare", "Cents"];
+  for (const q of qs) assert.ok(annonce(q) > 0, q);
+  const val = (q?: string) => E.estimate({ country: "LU", type: "maison", commune: "Luxembourg", quartier: q, surfaceLiving: 160, surfaceLand: 600, state: "good", energy: "C", yearBuilt: 1985, parkingInterior: 2, asOfYear: ANNEE } as Inp) as Res;
+  const v = Object.fromEntries(qs.map((q) => [q, val(q)]));
+  // Trois valeurs differentes, dans l'ordre des prix d'annonce.
+  assert.equal(new Set(qs.map((q) => v[q].client_output.price_mid)).size, 3);
+  const parAnnonce = [...qs].sort((a, b) => annonce(a) - annonce(b));
+  const parValeur = [...qs].sort((a, b) => v[a].client_output.price_mid - v[b].client_output.price_mid);
+  assert.deepEqual(parValeur, parAnnonce);
+  // Maison de reference du quartier = 160 x annonce du quartier x 0,93 (sauf plafond).
+  const capitale = O.prixAppartementsCapitale()!.existant_fourchette![1];
+  for (const q of qs) {
+    const d = det(v[q]);
+    assert.equal(d.calibrage.annonce_maisons_source, "quartier");
+    assert.equal(d.calibrage.annonce_maisons_m2, annonce(q));
+    assert.equal(d.plafond, 160 * capitale, `plafond commune ${q}`);
+    assert.ok(Math.abs(v[q].client_output.price_mid - Math.min(160 * annonce(q) * 0.93, d.plafond)) <= 1, q);
+  }
+  // Quartier sans annonce maisons, inconnu ou absent : prix de la commune Luxembourg.
+  const commune = E.findCommune("Luxembourg")!.announced_maison_avg_m2!;
+  for (const q of ["Grund", "Quartier Invente", undefined]) {
+    const d = det(val(q));
+    assert.equal(d.calibrage.annonce_maisons_source, "commune", String(q));
+    assert.equal(d.calibrage.annonce_maisons_m2, commune, String(q));
+  }
+  // "Luxembourg-Ville" ecrit comme commune : meme calibrage que "Luxembourg".
+  assert.notEqual(E.houseCommuneCoef("Luxembourg-Ville", ANNEE, "Belair"), null);
+  assert.equal(E.houseCommuneCoef("Luxembourg-Ville", ANNEE, "Belair")!.annonce_m2, annonce("Belair"));
+  // Hors capitale, le quartier est sans effet sur le prix d'annonce retenu.
+  assert.equal(E.houseCommuneCoef("Steinfort", ANNEE, "Belair")!.annonce_m2, E.findCommune("Steinfort")!.announced_maison_avg_m2);
+});
+
 test("Phase 5 : route : champs valides et bornes, annee de calcul fournie, MANUAL_ESTIMATE du moteur", () => {
   const r = lire("app/api/estimate/route.ts");
   assert.match(r, /const asOfYear = new Date\(\)\.getFullYear\(\);\n  body\.asOfYear = asOfYear;/);

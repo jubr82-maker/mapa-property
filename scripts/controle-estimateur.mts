@@ -16,14 +16,21 @@ import { prixAffinesCapitale, prixAffinesCommune } from "../lib/data/observatoir
 const ANNEE = 2026; // annee de calcul des cas fictifs (la route fournit l'annee du serveur)
 const root = join(import.meta.dirname, "..");
 
-// Moteur « avant » (c5a8600) : imports « @/ » reecrits vers le depot.
-const dossier = mkdtempSync(join(tmpdir(), "controle-estimateur-"));
-const ancienSrc = execFileSync("git", ["show", "c5a8600:lib/estimation/engine.ts"], { cwd: root, encoding: "utf8" })
-  .replace(/from "@\/([^"]+)"/g, (_, p) => `from ${JSON.stringify(join(root, p))}`);
-const ancienFichier = join(dossier, "engine-c5a8600.ts");
-writeFileSync(ancienFichier, ancienSrc);
-const ancien = (await import(pathToFileURL(ancienFichier).href)) as { estimate: (i: EstimationInputs) => unknown };
-rmSync(dossier, { recursive: true, force: true });
+// Moteurs « avant » extraits de git : imports « @/ » reecrits vers le depot.
+//  - c5a8600 : avant la mission du 16 dec. 2026 (colonnes « Avant ») ;
+//  - 82e496c : avant les correctifs parkings et quartiers (section f).
+async function moteurDeGit(commit: string) {
+  const dossier = mkdtempSync(join(tmpdir(), "controle-estimateur-"));
+  const src = execFileSync("git", ["show", `${commit}:lib/estimation/engine.ts`], { cwd: root, encoding: "utf8" })
+    .replace(/from "@\/([^"]+)"/g, (_, p) => `from ${JSON.stringify(join(root, p))}`);
+  const fichier = join(dossier, `engine-${commit}.ts`);
+  writeFileSync(fichier, src);
+  const m = (await import(pathToFileURL(fichier).href)) as { estimate: (i: EstimationInputs) => unknown };
+  rmSync(dossier, { recursive: true, force: true });
+  return m;
+}
+const ancien = await moteurDeGit("c5a8600");
+const avantCorrectifs = await moteurDeGit("82e496c");
 
 const fmt = (n: number | null | undefined) => (n === null || n === undefined || !Number.isFinite(n) ? "n/d" : Math.round(n).toLocaleString("fr-FR").replace(/[  ]/g, " "));
 const pct = (a: number, b: number | null | undefined) => (b ? `${a / b - 1 >= 0 ? "+" : ""}${((a / b - 1) * 100).toFixed(1)} %` : "n/d");
@@ -154,6 +161,46 @@ console.log("\ne) Maison de 1975, toiture refaite en 2018, fenetres en 2022 (Ste
   const sans = apres({ type: "maison", commune: "Steinfort", surfaceLiving: 160, surfaceLand: 600, energy: "C", yearBuilt: 1975, parkingInterior: 2 });
   console.log(`Meme maison sans travaux : ${fmt(sans.client_output.price_mid)} (facteur ${(det(sans).facteur_vetuste * 100).toFixed(2)} %)`);
   if (isManualEstimate(r)) ecarts.push("e) aucun chiffre");
+}
+
+// ---------------------------------------------------------------------------
+// f) Correctifs du 16 dec. 2026 : maisons de Luxembourg-Ville par quartier,
+//    maison recente de Steinfort sans champ parking
+// ---------------------------------------------------------------------------
+const avantFix = (i: Partial<EstimationInputs>) => avantCorrectifs.estimate({ country: "LU", state: "good", asOfYear: ANNEE, ...i } as EstimationInputs) as R;
+console.log("\nf) Maison de 160 m2 a Luxembourg-Ville : terrain 600 m2, 1985, bon etat, classe C, 2 places interieures.");
+console.log("   « Avant correctif » = moteur 82e496c. Annonce = prix d'annonce moyen des maisons du quartier.");
+{
+  const w = [10, 11, 18, 11, 11, 7, 11, 3];
+  ligne(["Quartier", "Annonce", "Avant correctif", "Apres", "Annonce x", "Coef.", "Plafond", "P"], w);
+  sep(w);
+  for (const q of ["Belair", "Gare", "Cents"]) {
+    const inp: Partial<EstimationInputs> = { type: "maison", commune: "Luxembourg", quartier: q, surfaceLiving: 160, surfaceLand: 600, energy: "C", yearBuilt: 1985, parkingInterior: 2 };
+    const r = apres(inp);
+    const d = det(r);
+    const m = r.client_output.price_mid;
+    const cible = salePricePerM2FromAnnounced(d.calibrage.annonce_maisons_m2) * 160;
+    ligne([q, fmt(d.calibrage.annonce_maisons_m2), fmt(avantFix(inp).client_output.price_mid), fmt(m), fmt(cible), String(d.market_coef), fmt(d.plafond), d.plafond_applique ? "oui" : "non"], w);
+    if (m > d.plafond + 0.5) depassements.push(`f) Maison ${q}`);
+  }
+}
+console.log("\n   Maison recente de Steinfort (cas c) sans aucun champ parking, sans piscine.");
+{
+  const sansChamp = { ...maisonC };
+  delete sansChamp.parkingInterior;
+  delete sansChamp.parkingExterior;
+  const w = [34, 18, 11, 11];
+  ligne(["Cas", "Avant correctif", "Apres", "Plafond"], w);
+  sep(w);
+  for (const [nom, inp] of [
+    ["sans champ parking", sansChamp],
+    ["2 places interieures declarees", { ...sansChamp, parkingInterior: 2 }],
+    ["0 place declaree", { ...sansChamp, parkingInterior: 0 }],
+  ] as [string, Partial<EstimationInputs>][]) {
+    const r = apres(inp);
+    ligne([nom, fmt(avantFix(inp).client_output.price_mid), fmt(r.client_output.price_mid), fmt(det(r).plafond)], w);
+    if (r.client_output.price_mid > det(r).plafond + 0.5) depassements.push(`f) Steinfort ${nom}`);
+  }
 }
 
 console.log("\nPlafonds depasses (doit etre vide) :");

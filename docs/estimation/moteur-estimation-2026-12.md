@@ -94,7 +94,7 @@ Si un montant de travaux à prévoir est fourni, l'état vaut 1,00 et seul le mo
 
 ### 4.3 Annexes (ajoutées au prix, jamais à la surface)
 
-- Place intérieure ou garage : 62 000 € ; place extérieure : 30 000 € ; 5 places au plus de chaque.
+- Place intérieure ou garage : 62 000 € ; place extérieure : 30 000 € ; 5 places au plus de chaque. Aucune place fournie : aucune annexe de parking.
 - Cave : 12 000 € si `caveArea` > 0 ou `cellar` = true.
 - Balcon, loggia, terrasse : (part jusqu'à 20 m² × 0,4 + part au-delà × 0,3) × prix au m² du bien (après coefficients, vétusté et plafond 1).
 - Jardin : 800 €/m², plafond 50 000 € (inchangé).
@@ -116,9 +116,9 @@ Il n'y a plus de plancher (bas de fourchette).
 2. **Terrain :** prix de la zone (Rapport n°26), paliers 500 / 1 000 / 2 000 m² et coefficient 0,9 inchangés, sans prime de centre de développement.
 3. **Sous-sol aménagé :** 1 750 €/m² au-delà de 30 m². **Cave ou sous-sol non aménagé :** 12 000 € si `caveArea` > 0.
 4. **Terrasses et balcons :** surface pondérée du cadastre (0,4 puis 0,3 au-delà de 20 m²) × valeur du bâti au m².
-5. **Coefficient de commune :** (160 × prix d'annonce maisons × 0,93) ÷ valeur de la maison de référence calculée par le moteur dans la commune avec un coefficient de 1. Maison de référence : 160 m², terrain 600 m², 1985, aucun poste refait, classe C, bon état, 2 places intérieures. Commune sans prix d'annonce maisons : MANUAL_ESTIMATE. L'ancienne table par commune et le 1,05 par défaut sont gardés en commentaire historique, hors calcul.
+5. **Coefficient de commune :** (160 × prix d'annonce maisons × 0,93) ÷ valeur de la maison de référence calculée par le moteur dans la commune avec un coefficient de 1. Maison de référence : 160 m², terrain 600 m², 1985, aucun poste refait, classe C, bon état, 2 places intérieures. Commune sans prix d'annonce maisons : MANUAL_ESTIMATE. L'ancienne table par commune et le 1,05 par défaut sont gardés en commentaire historique, hors calcul. Correctif du 16 décembre 2026 : à Luxembourg-Ville, le prix d'annonce retenu est celui des maisons du quartier (`VDL_QUARTIERS_PRICES`, `announced_maison_avg_m2`), diminué du taux unique de 7 %, s'il existe ; sinon celui de la commune Luxembourg. La maison de référence est alors calculée dans le quartier (même zone de terrain). Le plafond (point 11) reste celui de la commune.
 6. **Prime de type :** villa × 1,15 (inchangé).
-7. **Parkings :** norme 2 places. Chaque place intérieure au-delà : + 62 000 € ; chaque place extérieure au-delà : + 30 000 € ; chaque place manquante : − 30 000 €. Les places extérieures comblent d'abord la norme.
+7. **Parkings :** norme 2 places. Chaque place intérieure au-delà : + 62 000 € ; chaque place extérieure au-delà : + 30 000 € ; chaque place manquante : − 30 000 €. Les places extérieures comblent d'abord la norme. Correctif du 16 décembre 2026 : si aucun des champs `parkingInterior`, `parkingExterior`, `parkingIndoor`, `parkingOutdoor`, `parking` n'est fourni, l'écart vaut 0 (ni malus, ni bonus). Le malus ne s'applique qu'à un nombre de places explicitement fourni, 0 compris (`parking` = false compte comme 0 place).
 8. **État :** même règle qu'en 4.2, appliqué à la valeur totale (parkings compris).
 9. **Piscine :** + 12,5 % × max(0 ; 1 − 0,01 × âge) de la valeur avant piscine ; âge = année de calcul − année de construction ou de dernière rénovation de la piscine (`poolYear`, sinon la catégorie de travaux `piscine`).
 10. Mélange avec les ventes MAPA (70/30).
@@ -202,7 +202,8 @@ Points que la consigne ne tranchait pas, appliqués ainsi :
 
 ## 12. Limites connues
 
-- Le formulaire public ne demande ni l'année de construction, ni la surface de cave, ni l'année de la piscine, ni les travaux à prévoir, ni les places des maisons : en production, ces champs sont absents tant que le formulaire n'est pas complété.
+- Le formulaire public ne demande ni l'année de construction, ni la surface de cave, ni l'année de la piscine, ni les travaux à prévoir, ni les places des maisons : en production, ces champs sont absents tant que le formulaire n'est pas complété. Depuis le correctif du 16 décembre 2026, une maison sans place renseignée n'a plus de malus de parking.
+- Quartiers de Luxembourg-Ville sans prix d'annonce maisons (Clausen, Grund, Pfaffenthal, Pulvermühle) : prix de la commune Luxembourg.
 - Au-delà de 140 m², l'effet de surface des appartements n'a pas de donnée (palier).
 - Rattachement des communes du sud et de la zone 5 aux zones foncières : inchangé (voir version précédente).
 
@@ -210,4 +211,4 @@ Points que la consigne ne tranchait pas, appliqués ainsi :
 
 - `node --import tsx scripts/test-estimateur-2026-12.mts` : règles de la présente fiche.
 - `node --import tsx scripts/test-engine.mjs` : cas de non-régression.
-- `node --import tsx scripts/controle-estimateur.mts` : tableaux avant (version c5a8600) et après sur cas fictifs ; signale sans ajuster les écarts de plus de 20 %.
+- `node --import tsx scripts/controle-estimateur.mts` : tableaux avant (version c5a8600) et après sur cas fictifs ; signale sans ajuster les écarts de plus de 20 %. Section f : maisons de 160 m² à Belair, Gare et Cents, et maison récente de Steinfort sans champ parking, avant (version 82e496c) et après les correctifs.
