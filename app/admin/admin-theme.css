@@ -99,6 +99,29 @@ body[data-admin] {
   --kq-ok: #2F7D4F;
   --kq-probleme-contour: #E8B39A;
   --kq-noir: #111111;
+  /* Liste des contacts et e-mails clients (16 dec. 2026) : pastilles de la
+     maquette validee (projet achat bleu, location violet, vente orange ;
+     accord vert, a demander orange, refus rouge ; biens compatibles). */
+  --kl-achat-fond: #E4ECF7;
+  --kl-achat-texte: #1F3F6B;
+  --kl-location-fond: #F3E8F7;
+  --kl-location-texte: #5B2A6E;
+  --kl-vente-fond: #FCE3D6;
+  --kl-vente-texte: #9A3412;
+  --kl-oui-fond: #DDEFE3;
+  --kl-oui-texte: #1E5A37;
+  --kl-non-fond: #F9D6D6;
+  --kl-non-texte: #8F1D1D;
+  --kl-gris-fond: #ECECE8;
+  --kl-gris-texte: #3A3A38;
+  --kl-compatible-fond: #1F221A;
+  --kl-compatible-texte: #F0E6CC;
+  --kl-or: #B8865A;
+  --kl-choisi: #F7F1E8;
+  --kl-survol: #FAF9F6;
+  --kl-ligne: #E2E1DC;
+  --kl-ligne-douce: #F0EFEB;
+  --kl-doux: #6A6A64;
 }
 
 /* 1. Variables du theme (memes noms que app/globals.css) */

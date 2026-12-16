@@ -1,82 +1,83 @@
-// Chantier 2B (dec. 2026) : liste des contacts du CRM (maquette 2).
-// Garde admin, lecture avec la cle de service, noms dechiffres en memoire
-// pour la recherche, filtres et compteurs calcules ici.
+// Liste des contacts enrichie (16 dec. 2026, maquette
+// docs/emails/maquette-liste-contacts.html). Garde admin, lecture avec la
+// cle de service, noms dechiffres sur le serveur. Vues avec compteurs (et
+// vues enregistrees), recherche, filtres, tri sur chaque colonne, apercu
+// lateral, chargement progressif au-dela de 100 contacts.
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { empreinteTelephone, normaliserTelephone } from "@/lib/conformite/chiffrement";
-import { chargerListe } from "@/lib/crm/contacts";
-import { correspondRecherche } from "@/lib/crm/contacts-outils";
+import { chargerListeEnrichie } from "@/lib/crm/liste-enrichie";
+import { appliquer, compterVues, lireFiltres, PAGE_LISTE, versQuery, type LigneListe } from "@/lib/crm/liste-filtres";
+import { listerVues } from "@/lib/crm/vues-contacts";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
-import { enRetard } from "./_components/format";
-import { FILTRES, ListeView, type Filtre, type LigneContact } from "./_components/ListeView";
+import { TEXTES_EMAIL } from "@/lib/email/modeles-clients";
+import { ListeContactsView, type LigneVue } from "./_components/ListeContactsView";
 
 export const dynamic = "force-dynamic";
+
+const vers = (l: LigneListe): LigneVue => ({
+  reference: l.reference,
+  nom: l.nom,
+  prenom: l.prenom,
+  type_contact: l.type_contact,
+  langue: l.langue,
+  roles: l.roles,
+  projet: l.projet,
+  projet_deduit: l.projet_deduit,
+  recherche: l.recherche,
+  vend: l.vend,
+  demande: l.demande,
+  etape: l.etape,
+  accord: l.accord,
+  kyc: l.kyc,
+  compatibles: l.compatibles.length,
+  prochaine_action: l.prochaine_action,
+  prochaine_action_le: l.prochaine_action_le,
+  retard: l.retard,
+  a_anonymiser: l.a_anonymiser,
+  anonymise: l.anonymise,
+  telephone: l.telephone,
+  email: l.email,
+});
 
 export default async function ContactsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { user } = await requireAdminPage();
   const svc = supabaseService();
   const sp = await searchParams;
-  const q = typeof sp.q === "string" ? sp.q.slice(0, 120).trim() : "";
-  const filtre: Filtre = (FILTRES as readonly string[]).includes(String(sp.f)) ? (sp.f as Filtre) : "tous";
+  const filtres = lireFiltres(sp);
+  const n = Math.min(5000, Math.max(PAGE_LISTE, Math.round(Number(typeof sp.n === "string" ? sp.n : PAGE_LISTE) / PAGE_LISTE) * PAGE_LISTE || PAGE_LISTE));
   const maintenantIso = new Date().toISOString();
 
-  const liste = await chargerListe(svc);
-  const enDoublon = new Set(liste.paires.flatMap((p) => [p.a, p.b]));
-  let telQ: string | null = null;
-  let empQ: string | null = null;
-  if (q && liste.cle && /\d{4}/.test(q)) {
-    telQ = normaliserTelephone(q);
-    empQ = empreinteTelephone(q);
-  }
-  const cherches = liste.contacts.filter((c) => correspondRecherche(c, q, { telNormalise: telQ, empreinteTel: empQ, normaliser: (v) => normaliserTelephone(v) }));
-
-  const lignes: LigneContact[] = cherches.map((c) => ({
-    reference: c.reference,
-    nom: c.nom,
-    prenom: c.prenom,
-    telephone: c.telephone,
-    email: c.email,
-    roles: c.roles,
-    projet: c.projet,
-    types_bien: c.types_bien,
-    communes: c.communes,
-    chambres_min: c.chambres_min,
-    budget_min: c.budget_min,
-    budget_max: c.budget_max,
-    prochaine_action: c.prochaine_action,
-    prochaine_action_le: c.prochaine_action_le,
-    retard: !!c.prochaine_action && enRetard(c.prochaine_action_le, maintenantIso),
-    nouveau: liste.sql50 && !c.premiere_ouverture_le,
-    valide_le: c.valide_le,
-    validation_retiree: !c.valide_le && !!c.validation_retiree_le,
-    dernier_echange_le: c.dernier_echange_le,
+  const e = await chargerListeEnrichie(svc);
+  const outils = filtres.q && e.cle && /\d{4}/.test(filtres.q) ? { telNormalise: normaliserTelephone(filtres.q), empreinteTel: empreinteTelephone(filtres.q), normaliser: (v: string | null) => normaliserTelephone(v) } : {};
+  const lignes = appliquer(e.lignes, filtres, outils);
+  const compteurs = compterVues(e.lignes, { ...filtres, vue: "tous" }, outils);
+  const vues = e.sql60 ? await listerVues(svc) : { sql60: false, vues: [] };
+  const compteursVues = Object.fromEntries(vues.vues.map((v) => {
+    const f = lireFiltres(new URLSearchParams(v.query));
+    return [v.id, appliquer(e.lignes, f, {}).length];
   }));
+  const communes = [...new Set(e.lignes.flatMap((l) => [...l.recherche.communes, l.vend.commune ?? ""]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  const origines = [...new Set(e.lignes.map((l) => l.demande?.origine ?? "").filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  const doublons = e.paires;
 
-  const garde: Record<Filtre, (l: LigneContact) => boolean> = {
-    tous: () => true,
-    acheteur: (l) => l.roles.includes("acheteur"),
-    vendeur: (l) => l.roles.includes("vendeur"),
-    locataire: (l) => l.roles.includes("locataire"),
-    bailleur: (l) => l.roles.includes("bailleur"),
-    retard: (l) => l.retard,
-    nouveaux: (l) => l.nouveau,
-    doublons: (l) => enDoublon.has(l.reference),
-  };
-  const compteurs = Object.fromEntries(FILTRES.map((f) => [f, lignes.filter(garde[f]).length])) as Record<Filtre, number>;
-  const affichees = lignes.filter(garde[filtre]);
-
-  await logSensitive({ actor: user.email, action: "list", target: "contacts", count: affichees.length });
+  await logSensitive({ actor: user.email, action: "list", target: "contacts", count: Math.min(n, lignes.length) });
 
   return (
-    <ListeView
-      lignes={affichees}
-      q={q}
-      filtre={filtre}
+    <ListeContactsView
+      lignes={lignes.slice(0, n).map(vers)}
+      total={lignes.length}
+      n={n}
+      filtres={filtres}
+      query={versQuery(filtres)}
       compteurs={compteurs}
+      vues={vues.vues.map((v) => ({ ...v, n: compteursVues[v.id] ?? 0 }))}
+      communes={communes}
+      origines={origines}
       maintenantIso={maintenantIso}
-      sql50={liste.sql50}
-      cle={liste.cle}
-      erreur={!!liste.erreur}
+      etat={{ sql50: e.sql50, sql59: e.sql59, sql60: e.sql60, cle: e.cle, erreur: !!e.erreur }}
+      doublons={doublons}
+      modeles={TEXTES_EMAIL.modeles.map((m) => ({ id: m.id, nom: m.nom, groupe: m.groupe }))}
     />
   );
 }

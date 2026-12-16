@@ -266,3 +266,105 @@ body[data-admin] .kq-consigne { margin: 0; overflow-wrap: anywhere; }
   body[data-admin] .kq-rang { grid-template-columns: minmax(0, 1fr); }
   body[data-admin] .kq-actions .kq-btn, body[data-admin] .kq-suite .kq-btn { flex: 1 1 100%; }
 }
+
+/* E-mails clients (16 dec. 2026) : accord des envois (vert, orange, rouge),
+   case « Saluer par le prenom », e-mails envoyes. */
+body[data-admin] .kc-accord { display: inline-block; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+body[data-admin] .kc-accord-oui { background: var(--kl-oui-fond); color: var(--kl-oui-texte); }
+body[data-admin] .kc-accord-a_demander { background: var(--kl-vente-fond); color: var(--kl-vente-texte); }
+body[data-admin] .kc-accord-non { background: var(--kl-non-fond); color: var(--kl-non-texte); }
+body[data-admin] .kc-case { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+body[data-admin] .kc-case input { width: 22px; height: 22px; flex: none; }
+body[data-admin] .kc-emails { list-style: none; margin: 0; padding: 0; }
+body[data-admin] .kc-emails li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--k-filet); font-size: 14px; }
+body[data-admin] .kc-emails li > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* Liste des contacts enrichie (16 dec. 2026, maquette
+   docs/emails/maquette-liste-contacts.html). Couleurs par variables du
+   theme (admin-theme.css, --kl-*). Cale a gauche, aucun defilement
+   lateral de la page, cibles de 44 px au moins, aucun texte coupe. */
+body[data-admin] .kl-page { min-width: 0; }
+body[data-admin] .kl-vues { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+body[data-admin] .kl-vue { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--kl-doux); font-weight: 600; font-size: 14px; text-decoration: none; }
+body[data-admin] .kl-vue b { color: var(--kl-or); margin-left: 6px; }
+body[data-admin] .kl-vue[aria-current="page"] { background: var(--k-blanc); color: var(--k-encre); box-shadow: 0 0 0 1px var(--kl-ligne); }
+body[data-admin] .kl-vue-perso { display: inline-flex; align-items: center; }
+body[data-admin] .kl-vue-x { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--kl-doux); font-size: 18px; cursor: pointer; }
+body[data-admin] .kl-filtres { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 14px; }
+body[data-admin] .kl-filtres select, body[data-admin] .kl-filtres input, body[data-admin] .kl-vue-form input, body[data-admin] .kl-ecrire select {
+  font: inherit; font-size: 15px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--kl-ligne); background: var(--k-blanc); color: var(--k-encre); max-width: 100%;
+}
+body[data-admin] .kl-q { flex: 1 1 220px; min-width: 0; }
+body[data-admin] .kl-q input { width: 100%; }
+body[data-admin] .kl-date { display: inline-flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--kl-doux); }
+body[data-admin] .kl-outils { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+body[data-admin] .kl-vue-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+body[data-admin] .kl-grille { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+body[data-admin] .kl-grille:has(> .kl-apercu[hidden]) { grid-template-columns: minmax(0, 1fr); }
+body[data-admin] .kl-table { background: var(--k-blanc); border-radius: 16px; min-width: 0; overflow-x: auto; }
+body[data-admin] .kl-table table { border-collapse: collapse; width: 100%; min-width: 980px; }
+body[data-admin] .kl-table th { font-size: 12.5px; font-weight: 600; color: var(--kl-doux); text-align: left; padding: 0 12px; border-bottom: 1px solid var(--kl-ligne); white-space: nowrap; }
+body[data-admin] .kl-tri { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+body[data-admin] .kl-table td { padding: 12px; border-bottom: 1px solid var(--kl-ligne-douce); vertical-align: top; font-size: 14px; overflow-wrap: anywhere; }
+body[data-admin] .kl-r { cursor: pointer; }
+body[data-admin] .kl-r:hover td { background: var(--kl-survol); }
+body[data-admin] .kl-r[aria-selected="true"] td { background: var(--kl-choisi); }
+body[data-admin] .kl-nom { font: inherit; font-weight: 700; border: 0; background: none; padding: 0; color: var(--k-encre); cursor: pointer; text-align: left; min-height: 24px; }
+body[data-admin] .kl-sub { font-size: 12.5px; color: var(--kl-doux); }
+body[data-admin] .kl-lang { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--kl-gris-fond); margin-left: 6px; }
+body[data-admin] .kl-pill { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+body[data-admin] .kl-achat { background: var(--kl-achat-fond); color: var(--kl-achat-texte); }
+body[data-admin] .kl-location { background: var(--kl-location-fond); color: var(--kl-location-texte); }
+body[data-admin] .kl-vente { background: var(--kl-vente-fond); color: var(--kl-vente-texte); }
+body[data-admin] .kl-accord-oui { background: var(--kl-oui-fond); color: var(--kl-oui-texte); }
+body[data-admin] .kl-accord-a_demander { background: var(--kl-vente-fond); color: var(--kl-vente-texte); }
+body[data-admin] .kl-accord-non { background: var(--kl-non-fond); color: var(--kl-non-texte); }
+body[data-admin] .kl-gris { background: var(--kl-gris-fond); color: var(--kl-gris-texte); }
+body[data-admin] .kl-bc { background: var(--kl-compatible-fond); color: var(--kl-compatible-texte); }
+body[data-admin] .kl-nx { color: var(--kl-or); font-weight: 600; }
+body[data-admin] .kl-retard { color: var(--k-orange-fonce); font-weight: 600; }
+body[data-admin] .kl-mob { display: none; }
+body[data-admin] .kl-vide { padding: 24px; color: var(--kl-doux); }
+body[data-admin] .kl-plus { padding: 12px; margin: 0; }
+body[data-admin] .kl-apercu { background: var(--k-blanc); border-radius: 16px; padding: 20px; position: sticky; top: 16px; min-width: 0; }
+body[data-admin] .kl-apercu[hidden] { display: none; }
+body[data-admin] .kl-apercu h2 { font-size: 20px; margin: 0; overflow-wrap: anywhere; }
+body[data-admin] .kl-apercu h3 { font-size: 14px; margin: 0 0 6px; }
+body[data-admin] .kl-apercu-tete { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+body[data-admin] .kl-fermer { display: none; }
+body[data-admin] .kl-ligne-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+body[data-admin] .kl-apercu dl { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 10px; margin: 0 0 14px; font-size: 14px; }
+body[data-admin] .kl-apercu dt { color: var(--kl-doux); }
+body[data-admin] .kl-apercu dd { margin: 0; overflow-wrap: anywhere; }
+body[data-admin] .kl-msg { background: var(--kl-survol); border-radius: 12px; padding: 12px; font-size: 14px; margin-bottom: 14px; overflow-wrap: anywhere; }
+body[data-admin] .kl-bl, body[data-admin] .kl-hist { list-style: none; margin: 0 0 16px; padding: 0; }
+body[data-admin] .kl-bl li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--kl-ligne-douce); font-size: 13.5px; }
+body[data-admin] .kl-bl li > span { min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .kl-bl b { color: var(--kl-oui-texte); white-space: nowrap; }
+body[data-admin] .kl-hist li { padding: 8px 0; border-top: 1px solid var(--kl-ligne-douce); font-size: 13.5px; overflow-wrap: anywhere; }
+body[data-admin] .kl-ac, body[data-admin] .kl-ecrire { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+body[data-admin] .kl-ecrire { margin-top: 12px; }
+body[data-admin] .kl-ecrire label { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
+
+/* Sous 1700 px : l'apercu passe au-dessus de la liste (panneau a droite). */
+@media (max-width: 1700px) {
+  body[data-admin] .kl-grille { grid-template-columns: minmax(0, 1fr); }
+  body[data-admin] .kl-apercu { position: fixed; right: 0; top: 0; bottom: 0; width: min(440px, 100%); overflow: auto; border-radius: 20px 0 0 20px; box-shadow: -10px 0 40px rgba(0, 0, 0, 0.18); z-index: 60; }
+  body[data-admin] .kl-fermer { display: inline-flex; align-items: center; }
+}
+/* Telephone : l'apercu monte depuis le bas. */
+@media (max-width: 700px) {
+  body[data-admin] .kl-apercu { left: 0; right: 0; top: auto; width: auto; max-height: 82vh; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.2); padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Sous 1000 px : chaque contact devient une carte. */
+@media (max-width: 1000px) {
+  body[data-admin] .kl-table { overflow-x: visible; }
+  body[data-admin] .kl-table table { min-width: 0; }
+  body[data-admin] .kl-table thead { display: none; }
+  body[data-admin] .kl-table tbody, body[data-admin] .kl-table tr.kl-r { display: block; }
+  body[data-admin] .kl-table tr.kl-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 12px; border-bottom: 1px solid var(--kl-ligne-douce); }
+  body[data-admin] .kl-table td { border: 0; padding: 0; }
+  body[data-admin] .kl-table td.kl-c6, body[data-admin] .kl-table td.kl-c7, body[data-admin] .kl-table td.kl-c3 { display: none; }
+  body[data-admin] .kl-table td.kl-c4, body[data-admin] .kl-table td.kl-c5, body[data-admin] .kl-table td.kl-c8, body[data-admin] .kl-table td.kl-c9 { grid-column: 1 / -1; }
+  body[data-admin] .kl-mob { display: inline-block; }
+}
