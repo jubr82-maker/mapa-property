@@ -4,7 +4,7 @@
 // docs/emails/maquette-liste-contacts.html). Vue cliente : la page serveur
 // a deja lu, dechiffre, filtre et trie ; ici seulement l'affichage, le
 // choix d'une ligne et l'apercu lateral (charge a la demande, journalise
-// comme une ouverture). Sous 1000 px, chaque contact devient une carte ;
+// comme une ouverture). Sous 1300 px, chaque contact devient une carte ;
 // sous 1700 px l'apercu passe au-dessus de la liste, et monte depuis le bas
 // sur telephone.
 import Link from "next/link";

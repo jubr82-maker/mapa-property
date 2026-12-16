@@ -250,6 +250,16 @@ await test("Envoi : limite horaire ou SMTP absent remettent le contact a envoyer
   assert.match(s, /const v = peutRecevoir\(envoi\.modele/);
 });
 
+await test("Corrections de la relecture : 3 ans dans les codes SQL, test refait apres changement", () => {
+  const sql = lire("supabase/sql/60_emails_crm.sql");
+  assert.match(sql, /raison ~ '\^\[a-z0-9_\]\{2,40\}\$'/);
+  assert.match("plus_de_3_ans", /^[a-z0-9_]{2,40}$/);
+  const s = lire("lib/email/campagnes.ts");
+  assert.equal((s.match(/update\(\{ test_le: null \}\)/g) ?? []).length, 3);
+  assert.match(lire("lib/crm/liste-enrichie.ts"), /\?\? c\.cree_le;/);
+  assert.match(lire("app/admin/contacts/_components/contacts.css"), /\.kl-nom \{[^}]*min-height: 44px/);
+});
+
 // ---------------------------------------------------------------------------
 // Fetes
 // ---------------------------------------------------------------------------

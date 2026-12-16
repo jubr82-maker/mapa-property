@@ -207,7 +207,8 @@ async function enrichir(
     const pc = parContact.get(id);
     const ex = extra.get(id);
     const { projet, deduit } = projetDuContact(c, ds);
-    const dernier = [venant.get(id) ?? null, d0?.le ?? null, choixLe.get(id) ?? null, c.consentement_le, c.cree_le].reduce<string | null>((a, b) => plusRecent(a, b), null);
+    // Creation de la fiche seulement a defaut (un import recent ne rajeunit pas un contact ancien).
+    const dernier = [venant.get(id) ?? null, d0?.le ?? null, choixLe.get(id) ?? null, c.consentement_le].reduce<string | null>((a, b) => plusRecent(a, b), null) ?? c.cree_le;
     const client = !!pc?.affaire;
     const anonymise = ex?.anonymise ?? false;
     const bienDemande = d0?.bien_id ? biensInfos.get(d0.bien_id) : undefined;

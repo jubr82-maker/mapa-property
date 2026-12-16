@@ -309,7 +309,7 @@ body[data-admin] .kl-table td { padding: 12px; border-bottom: 1px solid var(--kl
 body[data-admin] .kl-r { cursor: pointer; }
 body[data-admin] .kl-r:hover td { background: var(--kl-survol); }
 body[data-admin] .kl-r[aria-selected="true"] td { background: var(--kl-choisi); }
-body[data-admin] .kl-nom { font: inherit; font-weight: 700; border: 0; background: none; padding: 0; color: var(--k-encre); cursor: pointer; text-align: left; min-height: 24px; }
+body[data-admin] .kl-nom { font: inherit; font-weight: 700; border: 0; background: none; padding: 0; color: var(--k-encre); cursor: pointer; text-align: left; min-height: 44px; }
 body[data-admin] .kl-sub { font-size: 12.5px; color: var(--kl-doux); }
 body[data-admin] .kl-lang { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--kl-gris-fond); margin-left: 6px; }
 body[data-admin] .kl-pill { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
@@ -356,8 +356,8 @@ body[data-admin] .kl-ecrire label { display: flex; flex-direction: column; gap: 
 @media (max-width: 700px) {
   body[data-admin] .kl-apercu { left: 0; right: 0; top: auto; width: auto; max-height: 82vh; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.2); padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 }
-/* Sous 1000 px : chaque contact devient une carte. */
-@media (max-width: 1000px) {
+/* Sous 1300 px (tablette en paysage avec le menu) : chaque contact devient une carte, jamais de defilement lateral. */
+@media (max-width: 1300px) {
   body[data-admin] .kl-table { overflow-x: visible; }
   body[data-admin] .kl-table table { min-width: 0; }
   body[data-admin] .kl-table thead { display: none; }

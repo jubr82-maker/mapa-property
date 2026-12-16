@@ -123,7 +123,7 @@ CREATE TABLE IF NOT EXISTS public.email_envoi_destinataires (
   langue TEXT NOT NULL CHECK (langue IN ('fr', 'en', 'de', 'lb')),
   etat TEXT NOT NULL DEFAULT 'a_envoyer' CHECK (etat IN ('a_envoyer', 'en_cours', 'envoye', 'echec', 'ecarte')),
   -- Raison d'un ecart (liste fermee, codes du site) : jamais une valeur du contact.
-  raison TEXT CHECK (raison IS NULL OR raison ~ '^[a-z_]{2,40}$'),
+  raison TEXT CHECK (raison IS NULL OR raison ~ '^[a-z0-9_]{2,40}$'),
   -- Lien signe : seulement l'empreinte (SHA-256) du jeton, jamais le jeton.
   jeton_empreinte TEXT CHECK (jeton_empreinte IS NULL OR jeton_empreinte ~ '^[0-9a-f]{64}$'),
   jeton_expire_le TIMESTAMPTZ,

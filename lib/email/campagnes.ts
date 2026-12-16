@@ -92,6 +92,8 @@ export async function enregistrerTexte(svc: SupabaseClient, qui: string, id: str
   if (!(await journaliser(svc, { qui, objet: "email_modele", action: "modification", detail: `${id}:${l}` }))) return { ok: false, erreur: "journal" };
   const { error } = await svc.from("email_modeles_textes").upsert({ modele: id, langue: l, objet: v.valeur.objet, paragraphes: v.valeur.paragraphes, modifie_le: new Date().toISOString(), modifie_par: qui.slice(0, 200) }, { onConflict: "modele,langue" });
   if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql60" : "ecriture" };
+  // Texte change : les brouillons de ce modele demandent un nouveau test.
+  await svc.from("email_envois").update({ test_le: null }).eq("modele", id).eq("statut", "brouillon");
   return { ok: true, valeur: true };
 }
 
@@ -101,6 +103,7 @@ export async function revenirAuValide(svc: SupabaseClient, qui: string, id: stri
   if (!(await journaliser(svc, { qui, objet: "email_modele", action: "modification", detail: `${id}:${l}:version_validee` }))) return { ok: false, erreur: "journal" };
   const { error } = await svc.from("email_modeles_textes").delete().eq("modele", id).eq("langue", l);
   if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql60" : "ecriture" };
+  await svc.from("email_envois").update({ test_le: null }).eq("modele", id).eq("statut", "brouillon");
   return { ok: true, valeur: true };
 }
 
@@ -303,6 +306,8 @@ export async function preparerDestinataires(svc: SupabaseClient, qui: string, en
   }
   const del = await svc.from("email_envoi_destinataires").delete().eq("envoi_id", envoi.id).in("etat", ["a_envoyer", "ecarte"]);
   if (del.error) return { ok: false, erreur: sqlAbsent(del.error) ? "sql60" : "ecriture" };
+  // Liste refaite : le test d'avant ne vaut plus, un nouveau test est demande.
+  await svc.from("email_envois").update({ test_le: null }).eq("id", envoi.id).eq("statut", "brouillon");
   for (let i = 0; i < lignes.length; i += 500) {
     const { error } = await svc.from("email_envoi_destinataires").upsert(lignes.slice(i, i + 500), { onConflict: "envoi_id,contact_id", ignoreDuplicates: true });
     if (error) return { ok: false, erreur: "ecriture" };
