@@ -1,0 +1,1127 @@
+{
+ "source": "Ministère du Logement, Observatoire de l'Habitat, avec l'AED (licence CC0)",
+ "fichier": "prix-moyen-au-metre-carre-enregistre-par-commune-2026t2.xls",
+ "sha256": "2b46b86dfd96ac239e7c9aab1f1188c6cf49c665704b1b71dff9108bf5fa13a6",
+ "periode": "2025-07-01/2026-06-30",
+ "publie_le": "2026-09-24",
+ "moyenne_nationale": {
+  "existant_m2": 7712,
+  "existant_fourchette": [
+   4688,
+   12033
+  ],
+  "vefa_m2": 9839,
+  "vefa_fourchette": [
+   6575,
+   14382
+  ]
+ },
+ "transactions": {
+  "existant": 3089,
+  "vefa": 512
+ },
+ "regle": "prix null si moins de 10 ventes (regle Observatoire)",
+ "communes": [
+  {
+   "commune": "Beaufort",
+   "existant_ventes": 3,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 7,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Bech",
+   "existant_ventes": 1,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Beckerich",
+   "existant_ventes": 7,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Berdorf",
+   "existant_ventes": 7,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Bertrange",
+   "existant_ventes": 45,
+   "existant_m2": 10081,
+   "existant_fourchette": [
+    7548,
+    13220
+   ],
+   "vefa_ventes": 19,
+   "vefa_m2": 12245,
+   "vefa_fourchette": [
+    8704,
+    14948
+   ]
+  },
+  {
+   "commune": "Bettembourg",
+   "existant_ventes": 48,
+   "existant_m2": 7280,
+   "existant_fourchette": [
+    5009,
+    8900
+   ],
+   "vefa_ventes": 4,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Bettendorf",
+   "existant_ventes": 9,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Betzdorf",
+   "existant_ventes": 4,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Bissen",
+   "existant_ventes": 16,
+   "existant_m2": 6583,
+   "existant_fourchette": [
+    3773,
+    8737
+   ],
+   "vefa_ventes": 1,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Biwer",
+   "existant_ventes": 2,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Boulaide",
+   "existant_ventes": 0,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Bourscheid",
+   "existant_ventes": 4,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Bous-Waldbredimus",
+   "existant_ventes": 0,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Clervaux",
+   "existant_ventes": 26,
+   "existant_m2": 5519,
+   "existant_fourchette": [
+    3276,
+    6899
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Colmar-Berg",
+   "existant_ventes": 18,
+   "existant_m2": 6520,
+   "existant_fourchette": [
+    5181,
+    8012
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Consdorf",
+   "existant_ventes": 1,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Contern",
+   "existant_ventes": 18,
+   "existant_m2": 8797,
+   "existant_fourchette": [
+    5861,
+    11631
+   ],
+   "vefa_ventes": 15,
+   "vefa_m2": 10189,
+   "vefa_fourchette": [
+    7669,
+    11118
+   ]
+  },
+  {
+   "commune": "Dalheim",
+   "existant_ventes": 6,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Diekirch",
+   "existant_ventes": 36,
+   "existant_m2": 6979,
+   "existant_fourchette": [
+    4795,
+    9119
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Differdange",
+   "existant_ventes": 223,
+   "existant_m2": 6768,
+   "existant_fourchette": [
+    4796,
+    8574
+   ],
+   "vefa_ventes": 4,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Dippach",
+   "existant_ventes": 24,
+   "existant_m2": 7123,
+   "existant_fourchette": [
+    5435,
+    8783
+   ],
+   "vefa_ventes": 4,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Dudelange",
+   "existant_ventes": 130,
+   "existant_m2": 6512,
+   "existant_fourchette": [
+    4534,
+    8901
+   ],
+   "vefa_ventes": 11,
+   "vefa_m2": 8553,
+   "vefa_fourchette": [
+    7029,
+    9822
+   ]
+  },
+  {
+   "commune": "Echternach",
+   "existant_ventes": 31,
+   "existant_m2": 5739,
+   "existant_fourchette": [
+    3960,
+    8657
+   ],
+   "vefa_ventes": 2,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Ell",
+   "existant_ventes": 8,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Erpeldange-sur-Sûre",
+   "existant_ventes": 15,
+   "existant_m2": 6854,
+   "existant_fourchette": [
+    4410,
+    9536
+   ],
+   "vefa_ventes": 18,
+   "vefa_m2": 9338,
+   "vefa_fourchette": [
+    7034,
+    11000
+   ]
+  },
+  {
+   "commune": "Esch-sur-Alzette",
+   "existant_ventes": 239,
+   "existant_m2": 6427,
+   "existant_fourchette": [
+    4147,
+    8709
+   ],
+   "vefa_ventes": 22,
+   "vefa_m2": 8678,
+   "vefa_fourchette": [
+    7449,
+    10470
+   ]
+  },
+  {
+   "commune": "Esch-sur-Sûre",
+   "existant_ventes": 14,
+   "existant_m2": 6400,
+   "existant_fourchette": [
+    3481,
+    8637
+   ],
+   "vefa_ventes": 9,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Ettelbruck",
+   "existant_ventes": 57,
+   "existant_m2": 6651,
+   "existant_fourchette": [
+    4053,
+    9234
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Feulen",
+   "existant_ventes": 6,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Fischbach",
+   "existant_ventes": 6,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Flaxweiler",
+   "existant_ventes": 0,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Frisange",
+   "existant_ventes": 25,
+   "existant_m2": 7024,
+   "existant_fourchette": [
+    4606,
+    9565
+   ],
+   "vefa_ventes": 4,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Garnich",
+   "existant_ventes": 3,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Goesdorf",
+   "existant_ventes": 4,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Grevenmacher",
+   "existant_ventes": 41,
+   "existant_m2": 6574,
+   "existant_fourchette": [
+    4765,
+    8199
+   ],
+   "vefa_ventes": 6,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Groussbus-Wal",
+   "existant_ventes": 0,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Habscht",
+   "existant_ventes": 22,
+   "existant_m2": 6485,
+   "existant_fourchette": [
+    5025,
+    9081
+   ],
+   "vefa_ventes": 2,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Heffingen",
+   "existant_ventes": 5,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 3,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Helperknapp",
+   "existant_ventes": 13,
+   "existant_m2": 6841,
+   "existant_fourchette": [
+    3142,
+    9746
+   ],
+   "vefa_ventes": 4,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Hesperange",
+   "existant_ventes": 88,
+   "existant_m2": 8577,
+   "existant_fourchette": [
+    6490,
+    11703
+   ],
+   "vefa_ventes": 15,
+   "vefa_m2": 12698,
+   "vefa_fourchette": [
+    10017,
+    14170
+   ]
+  },
+  {
+   "commune": "Junglinster",
+   "existant_ventes": 24,
+   "existant_m2": 7737,
+   "existant_fourchette": [
+    5260,
+    9441
+   ],
+   "vefa_ventes": 28,
+   "vefa_m2": 8793,
+   "vefa_fourchette": [
+    7501,
+    10281
+   ]
+  },
+  {
+   "commune": "Käerjeng",
+   "existant_ventes": 54,
+   "existant_m2": 6979,
+   "existant_fourchette": [
+    5080,
+    9294
+   ],
+   "vefa_ventes": 9,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Kayl",
+   "existant_ventes": 60,
+   "existant_m2": 7257,
+   "existant_fourchette": [
+    4539,
+    9467
+   ],
+   "vefa_ventes": 2,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Kehlen",
+   "existant_ventes": 19,
+   "existant_m2": 7973,
+   "existant_fourchette": [
+    4919,
+    10169
+   ],
+   "vefa_ventes": 17,
+   "vefa_m2": 8362,
+   "vefa_fourchette": [
+    5893,
+    11123
+   ]
+  },
+  {
+   "commune": "Kiischpelt",
+   "existant_ventes": 1,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Koerich",
+   "existant_ventes": 4,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 4,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Kopstal",
+   "existant_ventes": 18,
+   "existant_m2": 9708,
+   "existant_fourchette": [
+    6319,
+    12385
+   ],
+   "vefa_ventes": 1,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Lac de la Haute-Sûre",
+   "existant_ventes": 9,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Larochette",
+   "existant_ventes": 12,
+   "existant_m2": 5896,
+   "existant_fourchette": [
+    3942,
+    7449
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Lenningen",
+   "existant_ventes": 5,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Leudelange",
+   "existant_ventes": 4,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 17,
+   "vefa_m2": 8770,
+   "vefa_fourchette": [
+    7823,
+    11932
+   ]
+  },
+  {
+   "commune": "Lintgen",
+   "existant_ventes": 25,
+   "existant_m2": 7423,
+   "existant_fourchette": [
+    5285,
+    10270
+   ],
+   "vefa_ventes": 3,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Lorentzweiler",
+   "existant_ventes": 20,
+   "existant_m2": 8404,
+   "existant_fourchette": [
+    6706,
+    10241
+   ],
+   "vefa_ventes": 3,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Luxembourg-Ville",
+   "existant_ventes": 613,
+   "existant_m2": 10269,
+   "existant_fourchette": [
+    6991,
+    14126
+   ],
+   "vefa_ventes": 128,
+   "vefa_m2": 12162,
+   "vefa_fourchette": [
+    8932,
+    15957
+   ]
+  },
+  {
+   "commune": "Mamer",
+   "existant_ventes": 28,
+   "existant_m2": 8522,
+   "existant_fourchette": [
+    5847,
+    10588
+   ],
+   "vefa_ventes": 17,
+   "vefa_m2": 9470,
+   "vefa_fourchette": [
+    6599,
+    10910
+   ]
+  },
+  {
+   "commune": "Manternach",
+   "existant_ventes": 3,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Mersch",
+   "existant_ventes": 41,
+   "existant_m2": 7618,
+   "existant_fourchette": [
+    5618,
+    9491
+   ],
+   "vefa_ventes": 17,
+   "vefa_m2": 8745,
+   "vefa_fourchette": [
+    5910,
+    11066
+   ]
+  },
+  {
+   "commune": "Mertert",
+   "existant_ventes": 48,
+   "existant_m2": 7626,
+   "existant_fourchette": [
+    4573,
+    9777
+   ],
+   "vefa_ventes": 3,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Mertzig",
+   "existant_ventes": 1,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Mondercange",
+   "existant_ventes": 39,
+   "existant_m2": 7079,
+   "existant_fourchette": [
+    5157,
+    9478
+   ],
+   "vefa_ventes": 4,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Mondorf-les-Bains",
+   "existant_ventes": 40,
+   "existant_m2": 7283,
+   "existant_fourchette": [
+    4713,
+    10110
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Niederanven",
+   "existant_ventes": 5,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Nommern",
+   "existant_ventes": 1,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 3,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Parc Hosingen",
+   "existant_ventes": 13,
+   "existant_m2": 5818,
+   "existant_fourchette": [
+    3859,
+    7479
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Petange",
+   "existant_ventes": 142,
+   "existant_m2": 6606,
+   "existant_fourchette": [
+    4473,
+    8687
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Preizerdaul",
+   "existant_ventes": 8,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Putscheid",
+   "existant_ventes": 1,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Rambrouch",
+   "existant_ventes": 6,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Reckange-sur-Mess",
+   "existant_ventes": 5,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 12,
+   "vefa_m2": 9129,
+   "vefa_fourchette": [
+    7931,
+    10815
+   ]
+  },
+  {
+   "commune": "Redange",
+   "existant_ventes": 6,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 19,
+   "vefa_m2": 6767,
+   "vefa_fourchette": [
+    5361,
+    7977
+   ]
+  },
+  {
+   "commune": "Reisdorf",
+   "existant_ventes": 1,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Remich",
+   "existant_ventes": 36,
+   "existant_m2": 6870,
+   "existant_fourchette": [
+    4942,
+    8894
+   ],
+   "vefa_ventes": 7,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Roeser",
+   "existant_ventes": 48,
+   "existant_m2": 8207,
+   "existant_fourchette": [
+    6475,
+    10385
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Rosport-Mompach",
+   "existant_ventes": 3,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Rumelange",
+   "existant_ventes": 23,
+   "existant_m2": 5717,
+   "existant_fourchette": [
+    3732,
+    7032
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Saeul",
+   "existant_ventes": 0,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Sandweiler",
+   "existant_ventes": 19,
+   "existant_m2": 7997,
+   "existant_fourchette": [
+    6722,
+    9676
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Sanem",
+   "existant_ventes": 117,
+   "existant_m2": 7149,
+   "existant_fourchette": [
+    5053,
+    9573
+   ],
+   "vefa_ventes": 19,
+   "vefa_m2": 8927,
+   "vefa_fourchette": [
+    6858,
+    10513
+   ]
+  },
+  {
+   "commune": "Schengen",
+   "existant_ventes": 15,
+   "existant_m2": 6319,
+   "existant_fourchette": [
+    4301,
+    8059
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Schieren",
+   "existant_ventes": 5,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 2,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Schifflange",
+   "existant_ventes": 78,
+   "existant_m2": 7375,
+   "existant_fourchette": [
+    4654,
+    9830
+   ],
+   "vefa_ventes": 3,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Schuttrange",
+   "existant_ventes": 10,
+   "existant_m2": 7597,
+   "existant_fourchette": [
+    5300,
+    9524
+   ],
+   "vefa_ventes": 4,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Stadtbredimus",
+   "existant_ventes": 10,
+   "existant_m2": 6460,
+   "existant_fourchette": [
+    5360,
+    7904
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Steinfort",
+   "existant_ventes": 24,
+   "existant_m2": 7541,
+   "existant_fourchette": [
+    4076,
+    9755
+   ],
+   "vefa_ventes": 6,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Steinsel",
+   "existant_ventes": 21,
+   "existant_m2": 7855,
+   "existant_fourchette": [
+    5989,
+    10946
+   ],
+   "vefa_ventes": 19,
+   "vefa_m2": 9693,
+   "vefa_fourchette": [
+    6755,
+    11370
+   ]
+  },
+  {
+   "commune": "Strassen",
+   "existant_ventes": 58,
+   "existant_m2": 9983,
+   "existant_fourchette": [
+    6780,
+    13215
+   ],
+   "vefa_ventes": 9,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Tandel",
+   "existant_ventes": 2,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Troisvierges",
+   "existant_ventes": 3,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Useldange",
+   "existant_ventes": 8,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 1,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Vallée de l'Ernz",
+   "existant_ventes": 6,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 2,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Vianden",
+   "existant_ventes": 5,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 1,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Vichten",
+   "existant_ventes": 3,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Waldbillig",
+   "existant_ventes": 4,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Walferdange",
+   "existant_ventes": 50,
+   "existant_m2": 8425,
+   "existant_fourchette": [
+    6184,
+    10921
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Weiler-la-Tour",
+   "existant_ventes": 4,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Weiswampach",
+   "existant_ventes": 23,
+   "existant_m2": 6152,
+   "existant_fourchette": [
+    4808,
+    8128
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Wiltz",
+   "existant_ventes": 33,
+   "existant_m2": 5253,
+   "existant_fourchette": [
+    3458,
+    8933
+   ],
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Wincrange",
+   "existant_ventes": 5,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Winseler",
+   "existant_ventes": 8,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 0,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  },
+  {
+   "commune": "Wormeldange",
+   "existant_ventes": 7,
+   "existant_m2": null,
+   "existant_fourchette": null,
+   "vefa_ventes": 2,
+   "vefa_m2": null,
+   "vefa_fourchette": null
+  }
+ ]
+}
