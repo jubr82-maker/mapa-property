@@ -679,8 +679,8 @@ await test("dates avec heure : native du classeur, ISO, texte jj/mm/aaaa hh:mm(:
   assert.match(lire("app/admin/contacts/importer/ImportView.tsx"), /premiereDate\(/);
 });
 
-await test("langue : français, anglais, allemand, fr, en, de, « Anglais » reconnus ; « portugais » à choisir ; valeur d'origine gardée", () => {
-  const exactes: [string, string | null][] = [["français", "fr"], ["Francais", "fr"], ["french", "fr"], ["FR", "fr"], ["anglais", "en"], ["Anglais", "en"], ["english", "en"], ["en", "en"], ["allemand", "de"], ["German", "de"], ["Deutsch", "de"], ["de", "de"], ["portugais", null], ["luxembourgeois", null]];
+await test("langue : français, anglais, allemand, fr, en, de, « Anglais », luxembourgeois reconnus ; « portugais » à choisir ; valeur d'origine gardée", () => {
+  const exactes: [string, string | null][] = [["français", "fr"], ["Francais", "fr"], ["french", "fr"], ["FR", "fr"], ["anglais", "en"], ["Anglais", "en"], ["english", "en"], ["en", "en"], ["allemand", "de"], ["German", "de"], ["Deutsch", "de"], ["de", "de"], ["portugais", null], ["luxembourgeois", "lb"], ["Lëtzebuergesch", "lb"], ["lb", "lb"]];
   for (const [v, l] of exactes) assert.equal(I.langueConnue(v), l, v);
   assert.ok(typeof tCsv !== "string");
   if (typeof tCsv === "string") return;

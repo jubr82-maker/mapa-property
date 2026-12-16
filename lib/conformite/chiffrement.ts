@@ -41,6 +41,8 @@ export const CHAMPS_CHIFFRES = {
   crm_imports: ["fichier_nom"],
   // Import Apimo complet (SQL 59) : texte libre d'une demande (peut porter des donnees personnelles).
   crm_demandes: ["message", "demande"],
+  // E-mails clients (SQL 60) : filtres d'une vue enregistree (la recherche peut porter un nom).
+  crm_vues_contacts: ["filtres"],
 } as const;
 
 export type TableChiffree = keyof typeof CHAMPS_CHIFFRES;

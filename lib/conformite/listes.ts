@@ -46,6 +46,8 @@ export const LANGUES = liste([
   { code: "fr", libelle: "Français" },
   { code: "en", libelle: "Anglais" },
   { code: "de", libelle: "Allemand" },
+  // E-mails clients (SQL 60)
+  { code: "lb", libelle: "Luxembourgeois" },
 ]);
 export type Langue = (typeof LANGUES)[number]["code"];
 
@@ -353,6 +355,8 @@ export const OBJETS_JOURNAL = liste([
   // Chantier 2B (SQL 50)
   { code: "affaire", libelle: "Affaire" },
   { code: "registre", libelle: "Registre" },
+  // E-mails clients (SQL 60)
+  { code: "email_modele", libelle: "Modèle d'e-mail" },
 ]);
 export type ObjetJournal = (typeof OBJETS_JOURNAL)[number]["code"];
 
@@ -370,6 +374,10 @@ export const ACTIONS_JOURNAL = liste([
   // Import Apimo (SQL 57)
   { code: "import", libelle: "Import de contacts" },
   { code: "annulation_import", libelle: "Annulation d'un import" },
+  // E-mails clients (SQL 60)
+  { code: "accord_envois", libelle: "Accord pour les envois" },
+  { code: "refus_envois", libelle: "Refus des envois" },
+  { code: "anonymisation", libelle: "Anonymisation" },
 ]);
 export type ActionJournal = (typeof ACTIONS_JOURNAL)[number]["code"];
 

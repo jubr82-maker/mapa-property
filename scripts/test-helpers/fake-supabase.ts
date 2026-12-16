@@ -21,6 +21,12 @@ export type FakeDb = {
    * par "<espace>/<chemin>", servi sur /storage/v1/object/<espace>/<chemin>.
    */
   storage: Record<string, Buffer>;
+  /**
+   * Filtre « or » de PostgREST, forme simple col.op.valeur separes par des
+   * virgules (dec. 2026). Desactive par defaut : les tests existants
+   * gardent le comportement d'avant (filtre « or » ignore).
+   */
+  evalOr?: boolean;
 };
 
 export const FAKE_SUPABASE_URL = "http://fake-supabase.test";
@@ -117,7 +123,13 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
     const filters: [string, string][] = [];
     for (const [k, v] of url.searchParams) if (!RESERVED.has(k)) filters.push([k, v]);
     const match = (r: Row) => filters.every(([k, v]) => {
-      if (k === "or") return true;
+      if (k === "or") {
+        if (!db.evalOr) return true;
+        return v.replace(/^\(|\)$/g, "").split(",").some((t) => {
+          const i = t.indexOf(".");
+          return i > 0 && matches(r, t.slice(0, i), t.slice(i + 1));
+        });
+      }
       return matches(r, k, v);
     });
     const single = (headers.get("accept") ?? "").includes("vnd.pgrst.object");

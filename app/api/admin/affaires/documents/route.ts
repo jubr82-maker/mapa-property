@@ -6,9 +6,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { chargerAffaire } from "@/lib/conformite/donnees";
-import { chargerReglagesTraduction, genererDocumentsClient, langueAutorisee, nomsFichiers, type LangueDoc } from "@/lib/conformite/documents/generer";
+import { chargerReglagesTraduction, genererDocumentsClient, langueAutorisee, langueDoc, nomsFichiers, type LangueDoc } from "@/lib/conformite/documents/generer";
 import { journaliser } from "@/lib/conformite/journal";
-import { estDans, LANGUES } from "@/lib/conformite/listes";
 import { supabaseService } from "@/lib/supabase-service";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +41,7 @@ export async function GET(req: NextRequest) {
   if (!trace) return refus("journal", 503);
 
   const reglages = await chargerReglagesTraduction(svc);
-  const langueClient: LangueDoc = estDans(LANGUES, partie.contact.langue) ? partie.contact.langue : "fr";
+  const langueClient: LangueDoc = langueDoc(partie.contact.langue);
   const langue: LangueDoc = langueAutorisee(langueClient, reglages) ? langueClient : "fr";
   const g = await genererDocumentsClient(a.valeur, partieId, { langue, reglages });
   if (!g.ok) return refus(g.erreur, 409);

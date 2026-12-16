@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Lock,
   Mail,
+  MailPlus,
   FileText,
   Star,
   BookText,
@@ -51,6 +52,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { href: "/admin/properties", key: "properties", icon: Building2, match: "prefix" },
       { href: "/admin/contacts", key: "contacts", icon: Contact, match: "prefix" },
+      // E-mails clients (16 dec. 2026) : modeles, envois, brouillons des fetes.
+      { href: "/admin/emails", key: "emails_clients", icon: MailPlus, match: "prefix" },
       { href: "/admin/affaires", key: "affaires", icon: BriefcaseBusiness, match: "prefix" },
       { href: "/admin/offmarket", key: "offmarket", icon: Lock, match: "prefix" },
       { href: "/admin/estimations", key: "estimations", icon: Calculator, match: "prefix" },

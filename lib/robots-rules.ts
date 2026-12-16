@@ -34,7 +34,8 @@ export const REQUIRED_ALLOWED_CRAWLERS = SEARCH_AND_AI_CRAWLERS.slice(0, 10);
  * couvre aussi /admin lui-meme.
  */
 // Etape 0 (dec. 2026) : pages de preferences e-mail (jeton personnel), jamais indexees.
-export const PRIVATE_PATHS = ["/admin", "/api/", "/*/test-scroll", "/*/preferences-email/"] as const;
+// 16 dec. 2026 : page du choix « garder le contact » (jeton personnel), jamais indexee.
+export const PRIVATE_PATHS = ["/admin", "/api/", "/*/test-scroll", "/*/preferences-email/", "/*/garder-contact/"] as const;
 
 /**
  * Adresses avec parametres (oct. 2026, quotas Vercel) : suivi publicitaire

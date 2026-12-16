@@ -13,9 +13,9 @@ import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { ouvrir, sceller } from "@/lib/conformite/chiffrement";
 import { ajouterPartie, chargerAffaire, creerAffaire } from "@/lib/conformite/donnees";
-import { chargerReglagesTraduction, genererDocumentsClient, langueAutorisee, type LangueDoc } from "@/lib/conformite/documents/generer";
+import { chargerReglagesTraduction, estLangueDoc, genererDocumentsClient, langueAutorisee, langueDoc, type LangueDoc } from "@/lib/conformite/documents/generer";
 import { journaliser } from "@/lib/conformite/journal";
-import { estDans, FINANCEMENTS, LANGUES, ROLES, TYPES_AFFAIRE, type Role, type TypeAffaire } from "@/lib/conformite/listes";
+import { estDans, FINANCEMENTS, ROLES, TYPES_AFFAIRE, type Role, type TypeAffaire } from "@/lib/conformite/listes";
 import { envoyerDocumentsAJulien } from "@/lib/conformite/mail";
 import { typeLocationPour } from "@/lib/conformite/regles";
 import { dateValide, DOCS, documentsPrevus, type CodeDoc } from "@/lib/crm/affaires-calculs";
@@ -204,7 +204,7 @@ export async function relancerPieceAction(input: { pieceId: string }): Promise<{
   if (!trace) return { ok: false, raison: "journal" };
 
   // Langue du client si sa traduction est validee, sinon le francais.
-  const langueClient = estDans(LANGUES, contact?.langue) ? (contact!.langue as LangueDoc) : "fr";
+  const langueClient: LangueDoc = langueDoc(contact?.langue);
   const langue: LangueDoc = langueAutorisee(langueClient, await chargerReglagesTraduction(svc)) ? langueClient : "fr";
   const t = await getTranslations({ locale: langue, namespace: "admin_affaires" });
   const tl = await getTranslations({ locale: langue, namespace: "admin_listes" });
@@ -366,7 +366,7 @@ export async function envoyerDocumentsChoisisAction(input: { affaireId: string; 
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, raison: "interdit" };
   if (!input || !UUID.test(String(input.affaireId)) || !UUID.test(String(input.partieId))) return { ok: false, raison: "saisie" };
-  if (!estDans(LANGUES, input.langue)) return { ok: false, raison: "saisie" };
+  if (!estLangueDoc(input.langue)) return { ok: false, raison: "saisie" };
   const docs = Array.isArray(input.documents) ? input.documents : [];
   if (!docs.length || docs.length > DOCS.length || docs.some((d) => !(DOCS as readonly string[]).includes(d)) || new Set(docs).size !== docs.length) return { ok: false, raison: "saisie" };
   const langue: LangueDoc = input.langue;

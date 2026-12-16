@@ -12,6 +12,7 @@ import { lib, morceauxRecherche, nomAffiche, quand, type Recherche } from "./for
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
 import { ChoixPays } from "./ChoixPays";
+import { SaluerPrenom } from "./SaluerPrenom";
 import type { BienCorrespondant, BiensProposes, ListeBiensProposes } from "@/lib/crm/contacts";
 import { RAYON_RECHERCHE_KM as RAYON_KM } from "@/lib/crm/biens-proximite";
 
@@ -58,11 +59,21 @@ export type FicheProps = {
   illisible: boolean;
   /** Contact complet : controles, validation, pack (absent sur les anciennes captures). */
   controles?: ControlesProps;
+  /** E-mails clients (SQL 60) : accord, saluer par le prenom, e-mails envoyes. */
+  emails?: EmailsFiche;
+};
+
+export type EmailsFiche = {
+  sql60: boolean;
+  saluerPrenom: boolean;
+  envoyes: { modele: string; nom: string; langue: string; envoye_le: string; choix: "oui" | "non" | null }[];
 };
 
 const CLASSE_KYC = { verifie: "k-vert-texte", en_cours: "", refuse: "k-orange-texte", aucun: "" } as const;
 
-export function FicheView({ contact: c, historique, biens, doublons, conformite, demandes, fusions, typesEchange, maintenantIso, sql50, cle, illisible, controles }: FicheProps) {
+export function FicheView({ contact: c, historique, biens, doublons, conformite, demandes, fusions, typesEchange, maintenantIso, sql50, cle, illisible, controles, emails }: FicheProps) {
+  const te = useTranslations("admin_emails");
+  const accord = c.consentement_offres === true ? "oui" : c.consentement_offres === false ? "non" : "a_demander";
   const tc = useTranslations("admin_contact_complet");
   const t = useTranslations("admin_contacts");
   const locale = useLocale();
@@ -286,6 +297,32 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
             </div>
             <div className="k-kv"><span>{t("conservation")}</span><span>{conformite.fin_conservation ? dateCourte(conformite.fin_conservation) : t("conservation_inconnue")}</span></div>
           </section>
+
+          {emails ? (
+            <section id="emails" className="k-stack">
+              <h2 className="k-h2">{te("fiche_titre")}</h2>
+              {!emails.sql60 ? <p className="k-band k-band-jaune">{te("etat_sql60")}</p> : null}
+              <p style={{ margin: 0 }}>
+                <span className={`kc-accord kc-accord-${accord}`}>
+                  {accord === "oui" && c.consentement_le ? te("accord_oui_depuis", { date: dateCourte(c.consentement_le) }) : te(`accord.${accord}`)}
+                </span>
+              </p>
+              {emails.sql60 ? <SaluerPrenom reference={c.reference} initial={emails.saluerPrenom} desactive={c.type_contact === "societe"} /> : null}
+              {emails.envoyes.length ? (
+                <ul className="kc-emails">
+                  {emails.envoyes.map((x, i) => (
+                    <li key={`${x.envoye_le}-${i}`}>
+                      <span className="k-lbl">{dateCourte(x.envoye_le)}</span>
+                      <span>{x.nom} · {x.langue.toUpperCase()}{x.choix ? <> · <strong>{te(`choix.${x.choix}`)}</strong></> : null}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="k-note">{te("fiche_aucun")}</p>
+              )}
+              {c.email && accord !== "non" ? <Link href={`/admin/emails/envoi/nouveau?q=${encodeURIComponent(c.reference)}`} className="k-btn k-btn-ghost">{te("ecrire_email")}</Link> : null}
+            </section>
+          ) : null}
 
           <section className="k-stack">
             <h2 className="k-h2">{t("origine")}</h2>

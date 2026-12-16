@@ -15,6 +15,11 @@ import { depuisSaisieLocale, estRefBien, estRefContact, estUuid } from "@/lib/cr
 import { apresModification } from "@/lib/crm/controles";
 import { estDans, LANGUES, SOURCES_CONTACT, TYPES_CONTACT } from "@/lib/conformite/listes";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { journaliser } from "@/lib/conformite/journal";
+import { anonymiserContact } from "@/lib/crm/anonymiser";
+import { biensCorrespondants, chargerBiens } from "@/lib/crm/contacts";
+import { demandesDuContact } from "@/lib/crm/demandes";
+import { enregistrerVue, supprimerVue } from "@/lib/crm/vues-contacts";
 import { supabaseService } from "@/lib/supabase-service";
 
 export type Echec = { ok: false; erreur: string; doublons?: string[] };
@@ -204,4 +209,96 @@ export async function repriseAction(): Promise<Reussite<{ crees: number; rattach
   if (!r.ok) return { ok: false, erreur: r.erreur };
   revalidatePath("/admin/contacts");
   return { ok: true, ...r.valeur };
+}
+
+/** E-mails clients (SQL 60) : case « Saluer par le prenom » de la fiche. */
+export async function saluerPrenomAction(ref: string, valeur: boolean): Promise<{ ok: true } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  if (!estRefContact(ref) || typeof valeur !== "boolean") return { ok: false, erreur: "saisie" };
+  const svc = supabaseService();
+  const lu = await lireContactParReference(svc, ref);
+  if (!lu) return { ok: false, erreur: "introuvable" };
+  if (!(await journaliser(svc, { qui: qui(admin.user.email), objet: "contact", action: "modification", cible_id: lu.contact.id, cible_reference: ref, detail: `saluer_prenom:${valeur ? "oui" : "non"}` }))) return { ok: false, erreur: "journal" };
+  const { error } = await svc.from("crm_contacts").update({ saluer_prenom: valeur && lu.contact.type_contact !== "societe" }).eq("id", lu.contact.id);
+  if (error) return { ok: false, erreur: "ecriture" };
+  revalidatePath(`/admin/contacts/${ref}`);
+  return { ok: true };
+}
+
+/** E-mails clients (SQL 60) : anonymiser un contact de la vue « A anonymiser », sur confirmation. */
+export async function anonymiserAction(ref: string): Promise<{ ok: true } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  if (!estRefContact(ref)) return { ok: false, erreur: "saisie" };
+  const r = await anonymiserContact(supabaseService(), qui(admin.user.email), ref);
+  if (!r.ok) return r;
+  revalidatePath("/admin/contacts");
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Liste des contacts enrichie (16 dec. 2026) : apercu lateral, vues enregistrees
+// ---------------------------------------------------------------------------
+
+export type Apercu = {
+  reference: string;
+  nom: string | null;
+  prenom: string | null;
+  langue: string;
+  roles: string[];
+  telephone: string | null;
+  email: string | null;
+  derniere: { le: string | null; origine: string | null; bien: string | null; lien: string | null; message: string | null } | null;
+  demandes: { le: string | null; origine: string | null; bien: string | null }[];
+  biens: { titre: string | null; reference: string | null; commune: string | null; distance_km: number | null; score: number }[];
+};
+
+/** Apercu d'un contact sans ouvrir sa fiche : journalise comme une ouverture (le message est dechiffre). */
+export async function apercuContactAction(ref: string): Promise<{ ok: true; apercu: Apercu } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  if (!estRefContact(ref)) return { ok: false, erreur: "saisie" };
+  const svc = supabaseService();
+  const lu = await lireContactParReference(svc, ref);
+  if (!lu) return { ok: false, erreur: "introuvable" };
+  if (!(await journaliser(svc, { qui: qui(admin.user.email), objet: "contact", action: "ouverture", cible_id: lu.contact.id, cible_reference: ref, detail: "apercu_liste" }))) return { ok: false, erreur: "journal" };
+  const c = lu.contact;
+  const [d, biens] = await Promise.all([demandesDuContact(svc, c.id), chargerBiens(svc)]);
+  const prop = biensCorrespondants(c, biens, { memePays: true, max: 5 });
+  const d0 = d.demandes[0] ?? null;
+  return {
+    ok: true,
+    apercu: {
+      reference: c.reference,
+      nom: c.nom,
+      prenom: c.prenom,
+      langue: c.langue,
+      roles: c.roles,
+      telephone: c.telephone,
+      email: c.email,
+      derniere: d0 ? { le: d0.recue_le, origine: d0.origine, bien: d0.bien?.titre ?? d0.produit, lien: d0.bien ? `/admin/properties/${d0.bien.id}` : null, message: d0.message ?? d0.demande } : null,
+      demandes: d.demandes.slice(0, 12).map((x) => ({ le: x.recue_le, origine: x.origine, bien: x.bien?.titre ?? x.produit ?? x.ville })),
+      biens: prop.biens.map((b) => ({ titre: b.titre, reference: b.reference, commune: b.commune, distance_km: b.distance_km, score: b.score })),
+    },
+  };
+}
+
+export async function enregistrerVueAction(nom: string, query: string): Promise<{ ok: true } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  if (typeof nom !== "string" || typeof query !== "string") return { ok: false, erreur: "saisie" };
+  const r = await enregistrerVue(supabaseService(), qui(admin.user.email), nom, query);
+  if (!r.ok) return r;
+  revalidatePath("/admin/contacts");
+  return { ok: true };
+}
+
+export async function supprimerVueAction(id: string): Promise<{ ok: true } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  const r = await supprimerVue(supabaseService(), id);
+  if (!r.ok) return r;
+  revalidatePath("/admin/contacts");
+  return { ok: true };
 }

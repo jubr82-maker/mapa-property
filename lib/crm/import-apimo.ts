@@ -667,15 +667,17 @@ export function premiereDate(t: Tableau, colonne: number): { brut: string; lu: D
 // ---------------------------------------------------------------------------
 
 /** Langues du CRM (lib/conformite/listes.ts LANGUES). */
-export const LANGUES_IMPORT = ["fr", "en", "de"] as const;
+export const LANGUES_IMPORT = ["fr", "en", "de", "lb"] as const;
 export type LangueImport = (typeof LANGUES_IMPORT)[number];
-export const estLangueImport = (v: unknown): v is LangueImport => v === "fr" || v === "en" || v === "de";
+export const estLangueImport = (v: unknown): v is LangueImport => v === "fr" || v === "en" || v === "de" || v === "lb";
 
 /** Valeurs reconnues (majuscules, accents et espaces ignores). */
 const MOTS_LANGUE: Readonly<Record<string, LangueImport>> = {
   fr: "fr", francais: "fr", french: "fr", franzosisch: "fr", fra: "fr", fre: "fr",
   en: "en", anglais: "en", english: "en", englisch: "en", eng: "en",
   de: "de", allemand: "de", german: "de", deutsch: "de", ger: "de", deu: "de",
+  // E-mails clients (16 dec. 2026) : luxembourgeois.
+  lb: "lb", luxembourgeois: "lb", letzebuergesch: "lb", luxembourgish: "lb", luxemburgisch: "lb", ltz: "lb",
 };
 
 /** Langue reconnue d'une valeur du fichier, ou null (valeur a confier a Julien). */

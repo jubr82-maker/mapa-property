@@ -6,8 +6,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { chargerAffaire } from "@/lib/conformite/donnees";
-import { chargerReglagesTraduction, langueAutorisee, type LangueDoc } from "@/lib/conformite/documents/generer";
-import { estDans, LANGUES } from "@/lib/conformite/listes";
+import { chargerReglagesTraduction, langueAutorisee, langueDoc, LANGUES_DOC, type LangueDoc } from "@/lib/conformite/documents/generer";
 import { corpsMail, DESTINATAIRE_DOCUMENTS, signaturePourMail, sujetMail } from "@/lib/conformite/mail";
 import { cleCombinaison, combinaisons, documentsPrevus, estSocietePartie } from "@/lib/crm/affaires-calculs";
 import { estRefAffaire, idAffaireParRef, nomContact, sectionBien, titrePour } from "@/lib/crm/affaires";
@@ -41,8 +40,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!p) return <EnvoiView {...commun} partie={null} form={null} />;
 
   const reglages = await chargerReglagesTraduction(svc);
-  const langues = LANGUES.map((l) => ({ code: l.code as LangueDoc, autorisee: langueAutorisee(l.code, reglages) }));
-  const langueClient: LangueDoc = estDans(LANGUES, p.contact.langue) ? p.contact.langue : "fr";
+  const langues = LANGUES_DOC.map((l) => ({ code: l, autorisee: langueAutorisee(l, reglages) }));
+  const langueClient: LangueDoc = langueDoc(p.contact.langue);
   const docs = documentsPrevus(a, p.id);
   const corps: Record<string, string> = {};
   for (const c of combinaisons(docs)) {

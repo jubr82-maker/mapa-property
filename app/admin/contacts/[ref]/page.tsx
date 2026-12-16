@@ -13,6 +13,8 @@ import { ADRESSE_FORMULAIRE } from "../_components/valeurs";
 import type { ControlesProps } from "../_components/ControlesPanel";
 import { estRefContact } from "@/lib/crm/contacts-outils";
 import { supabaseService } from "@/lib/supabase-service";
+import { emailsDuContact } from "@/lib/email/campagnes";
+import { modele as modeleEmail } from "@/lib/email/modeles-clients";
 import { FicheView } from "../_components/FicheView";
 import { MessageView } from "../_components/MessageView";
 
@@ -31,6 +33,13 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
   const f = r.valeur;
   const c = f.contact;
   const controles = await donneesControles(user.email ?? "inconnu", c, f.sql54, f.cle);
+  const emailsLus = await emailsDuContact(svc, c.id);
+  const saluer = await svc.from("crm_contacts").select("saluer_prenom").eq("id", c.id).maybeSingle();
+  const emails = {
+    sql60: emailsLus.sql60 && !saluer.error,
+    saluerPrenom: (saluer.data as { saluer_prenom?: boolean } | null)?.saluer_prenom === true,
+    envoyes: emailsLus.emails.map((x) => ({ modele: x.modele, nom: modeleEmail(x.modele)?.nom ?? x.modele, langue: x.langue, envoye_le: x.envoye_le, choix: x.choix })),
+  };
   return (
     <FicheView
       contact={{
@@ -71,6 +80,7 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
       cle={f.cle}
       illisible={c.illisibles.length > 0}
       controles={controles}
+      emails={emails}
     />
   );
 }

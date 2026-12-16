@@ -293,7 +293,7 @@ export async function chargerListe(svc: SupabaseClient): Promise<ListeContacts> 
 
 export type LigneHistorique = { id: string; le: string; type_echange: string; texte: string | null; par: string | null };
 export type EtatKyc = "verifie" | "en_cours" | "refuse" | "aucun";
-export type BienCorrespondant = { reference: string | null; titre: string | null; commune: string | null; prix: number | null; chambres: number | null; score: number; au_dessus_pct: number | null; distance_km: number | null };
+export type BienCorrespondant = { id?: string; reference: string | null; titre: string | null; commune: string | null; prix: number | null; chambres: number | null; score: number; au_dessus_pct: number | null; distance_km: number | null };
 /** Biens proposes, case « Ne pas montrer les biens d'un autre pays » cochee (memePays) ou non (tousPays). */
 export type BiensProposes = { memePays: ListeBiensProposes; tousPays: ListeBiensProposes };
 export type ListeBiensProposes = { biens: BienCorrespondant[]; non_situes: number };
@@ -415,7 +415,7 @@ export function biensCorrespondants(c: ContactLu, biens: readonly BienCandidat[]
     biens: retenus
       .sort((x, y) => y.s.score - x.s.score || (x.km ?? Infinity) - (y.km ?? Infinity))
       .slice(0, opts.max ?? 5)
-      .map(({ b, s, km }) => ({ reference: b.reference, titre: b.titre, commune: b.commune ?? b.ville, prix: b.prix, chambres: b.chambres, score: s.score, au_dessus_pct: s.au_dessus_pct, distance_km: km })),
+      .map(({ b, s, km }) => ({ id: b.id, reference: b.reference, titre: b.titre, commune: b.commune ?? b.ville, prix: b.prix, chambres: b.chambres, score: s.score, au_dessus_pct: s.au_dessus_pct, distance_km: km })),
   };
 }
 

@@ -8,9 +8,9 @@ import { logAdminAuthEvent } from "@/lib/admin/auth-log";
 import { blocageAffaire, chargerAffaire } from "@/lib/conformite/donnees";
 import { enregistrerControlePpe } from "@/lib/conformite/ppe";
 import type { Signature } from "@/lib/conformite/regles";
-import { chargerReglagesTraduction, genererDocumentsClient, type LangueDoc } from "@/lib/conformite/documents/generer";
+import { chargerReglagesTraduction, estLangueDoc, genererDocumentsClient, type LangueDoc } from "@/lib/conformite/documents/generer";
 import { journaliser } from "@/lib/conformite/journal";
-import { estDans, LANGUES, REPONSES_PPE, RESULTATS_FILTRAGE, STATUTS_AFFAIRE, type StatutAffaire } from "@/lib/conformite/listes";
+import { estDans, REPONSES_PPE, RESULTATS_FILTRAGE, STATUTS_AFFAIRE, type StatutAffaire } from "@/lib/conformite/listes";
 import { envoyerDocumentsAJulien } from "@/lib/conformite/mail";
 import { supabaseService } from "@/lib/supabase-service";
 
@@ -37,7 +37,7 @@ export async function envoyerDocumentsClientAction(input: { affaireId: string; p
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, raison: "interdit" };
   if (!input || !UUID.test(String(input.affaireId)) || !UUID.test(String(input.partieId))) return { ok: false, raison: "saisie" };
-  const langue: LangueDoc | undefined = input.langue === undefined ? undefined : estDans(LANGUES, input.langue) ? input.langue : "fr";
+  const langue: LangueDoc | undefined = input.langue === undefined ? undefined : estLangueDoc(input.langue) ? input.langue : "fr";
   const qui = admin.user.email ?? "inconnu";
   const svc = supabaseService();
 

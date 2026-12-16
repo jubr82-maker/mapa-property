@@ -83,6 +83,10 @@ const LISTES_FICTIVES = new Set([
   "scripts/test-chantier2a-sanctions.mts",
   "scripts/test-documents-exacts-kyc.mts",
 ]);
+// Modeles d'e-mails valides (dec. 2026) : la cle « nom » y porte le titre
+// du modele (« Votre recherche d'achat »), jamais le nom d'une personne.
+// Noms non controles dans ce seul fichier (telephones et e-mails le restent).
+const TITRES_DE_MODELES = new Set(["docs/emails/modeles-emails.json"]);
 const fiche = readFileSync(join(root, "lib/crm/fiche.ts"), "utf8");
 const PERSONNES_MAPA = new Set(
   [...(fiche.match(/PERSONNES_MAPA[\s\S]*?\];/)?.[0] ?? "").matchAll(/"([^"]+)"/g)].flatMap((m) => [m[1]]),
@@ -141,7 +145,7 @@ for (const p of fichiers) {
   }
   for (const m of s.matchAll(RE_TEL_LU)) if (!/000[ .]?000$/.test(m[0]) && !telAutorise(`+352${m[0]}`)) tels++;
   let noms = 0;
-  const fictive = LISTES_FICTIVES.has(rel);
+  const fictive = LISTES_FICTIVES.has(rel) || TITRES_DE_MODELES.has(rel);
   for (const m of s.matchAll(RE_NOM)) if (!nomAutorise(m[1], fictive)) noms++;
   for (const m of s.matchAll(RE_NOM_HTML)) if (!nomAutorise(m[1], fictive)) noms++;
   for (const mot of s.match(/[A-ZÀ-Ý][a-zà-ÿ]+(?:[ -][A-ZÀ-Ý][a-zà-ÿ]+)?/g) ?? []) if (EMPREINTES_ANCIENS.has(empreinte(mot))) noms++;

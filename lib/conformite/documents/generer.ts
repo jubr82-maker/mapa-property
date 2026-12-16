@@ -18,6 +18,10 @@ import { EN } from "@/lib/conformite/documents/textes-en";
 import { FR, type Textes } from "@/lib/conformite/documents/textes-fr";
 
 export type LangueDoc = "fr" | "en" | "de";
+/** Langues des documents (16 dec. 2026 : le luxembourgeois des contacts n'a pas de documents valides, francais). */
+export const LANGUES_DOC: readonly LangueDoc[] = ["fr", "en", "de"];
+export const estLangueDoc = (v: unknown): v is LangueDoc => v === "fr" || v === "en" || v === "de";
+export const langueDoc = (v: unknown): LangueDoc => (estLangueDoc(v) ? v : "fr");
 export const TEXTES: Record<LangueDoc, Textes> = { fr: FR, en: EN, de: DE };
 
 export type ReglagesTraduction = { traduction_en_validee: boolean; traduction_de_validee: boolean };
@@ -116,7 +120,7 @@ export async function genererDocumentsClient(
 ): Promise<ResultatDocuments> {
   const p = a.parties.find((x) => x.id === partieId);
   if (!p) return { ok: false, erreur: "partie_introuvable" };
-  const langue: LangueDoc = opts.langue ?? p.contact.langue ?? "fr";
+  const langue: LangueDoc = langueDoc(opts.langue ?? p.contact.langue);
   if (!langueAutorisee(langue, opts.reglages)) return { ok: false, erreur: "traduction_non_validee" };
   // Documents exacts : rien ne manque avant de creer un document (adresse,
   // compromis, acte, prix, notaire si l'acte est proche), sauf champ coche
