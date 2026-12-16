@@ -54,7 +54,7 @@ export function emailHtml(args: { text: string; lang?: string; preferences?: { u
 
 // ---------------------------------------------------------------------------
 // E-mails clients (16 dec. 2026) : modele unique valide par Julien
-// (docs/emails/maquette-emails.html, textes docs/emails/modeles-emails.json).
+// (docs/emails/maquette-emails.html, textes lib/email/modeles-emails.json).
 // Tableaux HTML et styles en ligne (Gmail, Apple Mail, Outlook, telephone),
 // fond blanc, 600 px au plus, version texte equivalente. Ordre, de haut en
 // bas : salutation, paragraphes sauf le dernier, phrase de disponibilite,

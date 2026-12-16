@@ -4,7 +4,7 @@
 // une IA. Fonctions pures, sans acces a la base (testees par
 // scripts/test-emails-crm.mts).
 //
-// Les crochets sont reconnus par leur texte valide (docs/emails/modeles-emails.json) :
+// Les crochets sont reconnus par leur texte valide (lib/email/modeles-emails.json) :
 // chaque passage a un « genre » (forme grammaticale), le meme dans les 4
 // langues. Seuls deux noms precis sont declines (maison, appartement, les
 // exemples des textes valides) ; tout autre type de bien devient le mot

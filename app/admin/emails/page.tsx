@@ -1,6 +1,6 @@
 // E-mails clients (16 dec. 2026) : modeles, envois et brouillons des fetes.
 // Garde admin, lecture avec la cle de service. Les 17 modeles valides
-// (docs/emails/modeles-emails.json), groupes comme la maquette ; une adresse
+// (lib/email/modeles-emails.json), groupes comme la maquette ; une adresse
 // par modele et par langue. Sans le SQL 60 : « Mise a jour de la base a
 // faire », sans erreur.
 import Link from "next/link";

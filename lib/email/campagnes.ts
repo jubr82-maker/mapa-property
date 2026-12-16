@@ -2,7 +2,7 @@
 // brouillons des fetes. Serveur seulement, TOUJOURS appele apres une garde
 // administrateur (requireAdmin / requireAdminPage) dans la meme fonction
 // que supabaseService().
-//   - textes : le JSON valide (docs/emails/modeles-emails.json) est la
+//   - textes : le JSON valide (lib/email/modeles-emails.json) est la
 //     version de depart ; une version modifiee par Julien est gardee en base
 //     (SQL 60, non chiffree : ce sont des textes de l'agence) ; un clic
 //     revient a la version validee ;

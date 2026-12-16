@@ -86,7 +86,7 @@ const LISTES_FICTIVES = new Set([
 // Modeles d'e-mails valides (dec. 2026) : la cle « nom » y porte le titre
 // du modele (« Votre recherche d'achat »), jamais le nom d'une personne.
 // Noms non controles dans ce seul fichier (telephones et e-mails le restent).
-const TITRES_DE_MODELES = new Set(["docs/emails/modeles-emails.json"]);
+const TITRES_DE_MODELES = new Set(["lib/email/modeles-emails.json"]);
 const fiche = readFileSync(join(root, "lib/crm/fiche.ts"), "utf8");
 const PERSONNES_MAPA = new Set(
   [...(fiche.match(/PERSONNES_MAPA[\s\S]*?\];/)?.[0] ?? "").matchAll(/"([^"]+)"/g)].flatMap((m) => [m[1]]),

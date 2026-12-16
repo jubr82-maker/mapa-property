@@ -44,7 +44,7 @@ const LANGUES = ["fr", "en", "de"] as const;
 type L = (typeof LANGUES)[number];
 const BONJOUR: Record<L, string> = { fr: "Bonjour,", en: "Hello,", de: "Guten Tag," };
 const FIN: Record<L, string> = { fr: "Bien cordialement,", en: "Kind regards,", de: "Mit freundlichen Grüßen," };
-// Mentions grises validees par Julien (docs/emails/modeles-emails.json) ; le tiret de la ligne agence est voulu.
+// Mentions grises validees par Julien (lib/email/modeles-emails.json) ; le tiret de la ligne agence est voulu.
 const AGENCE: Record<L, string> = { fr: "MAPA Property — agence immobilière de MAPA Synergy Sàrl", en: "MAPA Property — real estate agency of MAPA Synergy Sàrl", de: "MAPA Property — Immobilienagentur der MAPA Synergy Sàrl" };
 const LEGAL: Record<L, string> = { fr: "Luxembourg · N° LBR B241974 · TVA LU 31988923", en: "Luxembourg · No. LBR B241974 · VAT LU 31988923", de: "Luxemburg · Nr. LBR B241974 · USt-IdNr. LU 31988923" };
 const CONFIDENTIALITE: Record<L, string> = { fr: "Courriel confidentiel, diffusion interdite.", en: "Confidential e-mail, distribution prohibited.", de: "Vertrauliche E-Mail, Weitergabe untersagt." };

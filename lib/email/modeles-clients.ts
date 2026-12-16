@@ -1,9 +1,9 @@
 // E-mails clients (16 dec. 2026) : les 17 modeles valides par Julien
-// (docs/emails/modeles-emails.json, source unique, jamais reecrite ici).
+// (lib/email/modeles-emails.json, source unique, jamais reecrite ici).
 // Ce fichier ne fait que lire le JSON et l'exposer avec des types. Les
 // passages entre crochets sont remplis par le code (lib/email/publipostage.ts),
 // jamais par une IA. Aucun import serveur : lisible par un composant client.
-import SOURCE from "@/docs/emails/modeles-emails.json";
+import SOURCE from "@/lib/email/modeles-emails.json";
 
 export const LANGUES_EMAIL = ["fr", "en", "de", "lb"] as const;
 export type LangueEmail = (typeof LANGUES_EMAIL)[number];

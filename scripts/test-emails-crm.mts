@@ -30,7 +30,7 @@ const P = await import("../lib/email/publipostage");
 const Lay = await import("../lib/email/layout");
 const { LIGNE_SIGNATURE_EMAIL } = await import("../lib/legal/ligne-legale");
 const LANGUES = M.LANGUES_EMAIL;
-const JSON_VALIDE = JSON.parse(lire("docs/emails/modeles-emails.json"));
+const JSON_VALIDE = JSON.parse(lire("lib/email/modeles-emails.json"));
 
 const DONNEES = (l: (typeof LANGUES)[number]): import("../lib/email/publipostage").DonneesContact => ({
   civilite: "madame", nom: "Exemple 1", prenom: "Client", saluerPrenom: false, langue: l,
