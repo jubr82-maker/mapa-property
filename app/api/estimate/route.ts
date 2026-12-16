@@ -39,6 +39,7 @@ import {
   normalizeCommune,
   checkEstimateSanity,
 } from "@/lib/estimation/coverage";
+import { estimateLandPlot } from "@/lib/estimation/land-zones";
 
 const WORK_CATEGORIES: ReadonlySet<string> = new Set([
   "toiture",
@@ -424,7 +425,8 @@ function mapToEvsInputs(
   if (!body.commune || !body.type || !body.state || !body.livingSurface) return null;
 
   // Mapping types : appartement/maison/penthouse/duplex/villa supportés en EVS.
-  // immeuble + terrain : fallback ancien moteur (pas dans EVS V1).
+  // immeuble + terrain : traites avant l'appel (estimateLandPlot ou
+  // MANUAL_ESTIMATE), jamais par l'ancien moteur.
   const t = body.type as string;
   if (!["appartement", "maison", "penthouse", "duplex", "villa"].includes(t))
     return null;
@@ -719,6 +721,85 @@ async function handlePost(req: Request) {
     req.headers.get("x-real-ip") ??
     "0.0.0.0";
   const ipHash = visitorKey(ip) ?? undefined;
+
+  // Terrains a batir et immeubles (dec. 2026) : plus jamais l'ancien moteur
+  // (base fixe sans fondement). Terrain : prix median de la zone (Rapport
+  // d'analyse n°26 de l'Observatoire) ; immeuble ou terrain de plus de
+  // 2 000 m2 : aucun chiffre, avis de valeur sur visite (MANUAL_ESTIMATE).
+  // La demande est enregistree et l'e-mail interne envoye dans tous les cas.
+  if (body.type === "terrain" || body.type === "immeuble") {
+    const land =
+      body.type === "terrain"
+        ? estimateLandPlot(body.commune, body.quartier, Number(body.landSurface))
+        : null;
+    const commun = {
+      inputs: storedInputs(body),
+      contact_email: body.contactEmail,
+      contact_phone: body.contactPhone,
+      session_id: body.sessionId,
+      ip_hash: ipHash,
+      locale: body.locale,
+      rgpd_consent_at: rgpdConsentAt,
+      contact_name: fullName || body.contactName || undefined,
+      first_name: firstName || undefined,
+      last_name: lastName || undefined,
+      surface_total: typeof body.surfaceTotal === "number" ? body.surfaceTotal : undefined,
+      works_level: body.worksLevel,
+      message: body.message,
+    };
+    const mailCommun = {
+      contactEmail: body.contactEmail,
+      contactName: fullName || body.contactName,
+      contactPhone: body.contactPhone,
+      message: body.message,
+      commune: emailPlace,
+      type: body.type,
+      surfaceLiving: usefulSurface,
+      locale: body.locale,
+    };
+    if (!land || land.kind === "manual") {
+      const zero = { low: 0, mid: 0, high: 0 };
+      await persistEstimationRequest({
+        ...commun,
+        client_output: { price_low: 0, price_mid: 0, price_high: 0, confidence: "LOW" },
+        internal_output: { reason: land ? land.reason : "building_manual" },
+        engine: "manual_estimate",
+      });
+      // Fourchette nulle : seul l'e-mail interne part (aucun chiffre au visiteur).
+      await sendEstimationEmails({ ...mailCommun, range: zero, engine: "manual_estimate" });
+      return NextResponse.json({ error: "MANUAL_ESTIMATE" }, { status: 422 });
+    }
+    const landResult: EstimateResult = {
+      range: { low: land.low, mid: land.mid, high: land.high },
+      pricePerSqm: land.pricePerSqm,
+      financing: null,
+      helps: [],
+    };
+    const landSanity = checkEstimateSanity({ mid: land.mid, surface: usefulSurface, isLand: true });
+    if (!landSanity.ok) return unrealisticResponse(landSanity.reason, body.commune, land.mid);
+    await persistEstimationRequest({
+      ...commun,
+      client_output: { price_low: land.low, price_mid: land.mid, price_high: land.high, confidence: "MEDIUM" },
+      internal_output: {
+        method: "land_zone_2026",
+        zone: land.zone,
+        zone_label: land.zoneLabel,
+        price_per_sqm: land.pricePerSqm,
+        centre_factor: land.centreFactor,
+        source: "Observatoire de l'Habitat, Rapport d'analyse n°26 (29 septembre 2026)",
+      },
+      engine: "land_zone_2026",
+    });
+    await sendEstimationEmails({ ...mailCommun, range: landResult.range, engine: "land_zone_2026" });
+    return NextResponse.json({
+      result: landResult,
+      rate: null,
+      engine: "land_zone_2026",
+      confidence: "MEDIUM",
+      basis,
+      usedComparables: false,
+    });
+  }
 
   // Tente le moteur EVS pour LU résidentiel.
   const evsInputs = mapToEvsInputs(

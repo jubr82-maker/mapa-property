@@ -22,6 +22,7 @@ import { Metadata, parsePhoneNumberFromString, type CountryCode } from "libphone
 import metadata from "libphonenumber-js/min/metadata";
 import { LU_COMMUNES, LU_LOCALITIES } from "@/lib/geo/lu-localities";
 import { sansAccents } from "@/lib/conformite/noms";
+import { CRM_SEARCH_TYPES, type CrmSearchType } from "@/lib/taxonomy/property-types";
 import { adresseEnLigne, codePostalLu, type Adresse, type FicheComplete } from "@/lib/crm/fiche";
 import { validerAdresse, villesDuCodePostal } from "@/lib/crm/fiche-adresse";
 import {
@@ -315,13 +316,15 @@ export function chambresDe(v: string | null | undefined): number | null {
   return n >= 0 && n <= 20 ? n : null;
 }
 
+/** Codes de type de la source unique (CRM_SEARCH_TYPES, lib/taxonomy/property-types.ts). */
+const TYPE = Object.fromEntries(CRM_SEARCH_TYPES.map((t) => [t, t])) as { readonly [K in CrmSearchType]: K };
 const MOTS_BIEN: Record<string, TypeBienRecherche> = {
-  maison: "maison", maisons: "maison", house: "maison", villa: "maison", haus: "maison", pavillon: "maison", fermette: "maison", chalet: "maison", maisonjumelee: "maison", maisonmitoyenne: "maison",
-  appartement: "appartement", appartements: "appartement", apartment: "appartement", flat: "appartement", studio: "appartement", duplex: "appartement", triplex: "appartement", penthouse: "appartement", loft: "appartement", wohnung: "appartement", appart: "appartement",
-  terrain: "terrain", terrains: "terrain", land: "terrain", plot: "terrain", grundstuck: "terrain", terrainabatir: "terrain",
-  bureau: "bureau", bureaux: "bureau", office: "bureau", offices: "bureau", buro: "bureau",
-  commerce: "commerce", commerces: "commerce", localcommercial: "commerce", shop: "commerce", retail: "commerce", boutique: "commerce", magasin: "commerce", fondsdecommerce: "commerce",
-  immeuble: "immeuble", immeubles: "immeuble", building: "immeuble", immeublederapport: "immeuble",
+  maison: TYPE.maison, maisons: TYPE.maison, house: TYPE.maison, villa: TYPE.maison, haus: TYPE.maison, pavillon: TYPE.maison, fermette: TYPE.maison, chalet: TYPE.maison, maisonjumelee: TYPE.maison, maisonmitoyenne: TYPE.maison,
+  appartement: TYPE.appartement, appartements: TYPE.appartement, apartment: TYPE.appartement, flat: TYPE.appartement, studio: TYPE.appartement, duplex: TYPE.appartement, triplex: TYPE.appartement, penthouse: TYPE.appartement, loft: TYPE.appartement, wohnung: TYPE.appartement, appart: TYPE.appartement,
+  terrain: TYPE.terrain, terrains: TYPE.terrain, land: TYPE.terrain, plot: TYPE.terrain, grundstuck: TYPE.terrain, terrainabatir: TYPE.terrain,
+  bureau: TYPE.bureau, bureaux: TYPE.bureau, office: TYPE.bureau, offices: TYPE.bureau, buro: TYPE.bureau,
+  commerce: TYPE.commerce, commerces: TYPE.commerce, localcommercial: TYPE.commerce, shop: TYPE.commerce, retail: TYPE.commerce, boutique: TYPE.commerce, magasin: TYPE.commerce, fondsdecommerce: TYPE.commerce,
+  immeuble: TYPE.immeuble, immeubles: TYPE.immeuble, building: TYPE.immeuble, immeublederapport: TYPE.immeuble,
 };
 
 /** Types de bien d'une cellule (liste fermee) et nombre de valeurs non reconnues. */

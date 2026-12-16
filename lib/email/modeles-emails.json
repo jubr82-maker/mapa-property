@@ -72,22 +72,22 @@
   "mentions_grises": {
     "fr": {
       "agence": "MAPA Property — agence immobilière de MAPA Synergy Sàrl",
-      "legal": "Luxembourg · N° LBR B241974 · TVA LU 31988923",
+      "legal": "Luxembourg · N° LBR {LBR} · TVA {TVA}",
       "confidentialite": "Courriel confidentiel, diffusion interdite."
     },
     "en": {
       "agence": "MAPA Property — real estate agency of MAPA Synergy Sàrl",
-      "legal": "Luxembourg · No. LBR B241974 · VAT LU 31988923",
+      "legal": "Luxembourg · No. LBR {LBR} · VAT {TVA}",
       "confidentialite": "Confidential e-mail, distribution prohibited."
     },
     "de": {
       "agence": "MAPA Property — Immobilienagentur der MAPA Synergy Sàrl",
-      "legal": "Luxemburg · Nr. LBR B241974 · USt-IdNr. LU 31988923",
+      "legal": "Luxemburg · Nr. LBR {LBR} · USt-IdNr. {TVA}",
       "confidentialite": "Vertrauliche E-Mail, Weitergabe untersagt."
     },
     "lb": {
       "agence": "MAPA Property — Immobilienagence vun der MAPA Synergy Sàrl",
-      "legal": "Lëtzebuerg · Nr. LBR B241974 · TVA LU 31988923",
+      "legal": "Lëtzebuerg · Nr. LBR {LBR} · TVA {TVA}",
       "confidentialite": "Vertraulechen E-Mail, Verbreedung verbueden."
     }
   },

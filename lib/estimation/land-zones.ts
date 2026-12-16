@@ -1,18 +1,42 @@
-// Source : Observatoire de l'Habitat, Rapport d'analyse n°19 (oct 2025)
-// "Les évolutions des prix des terrains à bâtir en 2023 et 2024"
-// 6 zones concentriques autour de Luxembourg-Ville (modèle hédonique)
+// Source : Observatoire de l'Habitat, Rapport d'analyse n°26 (29 septembre
+// 2026), prix medians des terrains a batir par are, 2023 a 2025, par zone
+// du modele (6 zones concentriques autour de Luxembourg-Ville). Recalage
+// de decembre 2026 (mission « estimateur recale sur les donnees
+// officielles »). Remplace les valeurs du Rapport n°19 (oct. 2025).
 
 export type LandZone = 1 | 2 | 3 | 4 | 5 | 6;
 
-// Prix médian par are converti en €/m² (1 are = 100 m²)
-// Valeurs post-correction marché -14.9% entre 2022 et 2024
+/** Prix medians par are (Rapport d'analyse n°26, 2023 a 2025). */
+export const LAND_PRICE_PER_ARE: Record<LandZone, number> = {
+  1: 259_159, // Luxembourg-Ville
+  2: 139_652, // 1re couronne
+  3: 105_987, // 2e couronne
+  4: 97_231, // 3e couronne
+  5: 67_219, // Centre-nord
+  6: 45_981, // Nord
+};
+
+/** Libelles des zones de l'Observatoire (il n'existe pas de zone « Sud »). */
+export const LAND_ZONE_LABEL: Record<LandZone, string> = {
+  1: "Luxembourg-Ville",
+  2: "1re couronne",
+  3: "2e couronne",
+  4: "3e couronne",
+  5: "Centre-nord",
+  6: "Nord",
+};
+
+/**
+ * Prix au m2 (1 are = 100 m2), arrondi a l'euro : 2 592 ; 1 397 ; 1 060 ;
+ * 972 ; 672 ; 460 (memes valeurs que le Rapport n°26 rapporte au m2).
+ */
 export const LAND_PRICE_PER_SQM: Record<LandZone, number> = {
-  1: 2728, // Luxembourg-Ville (tous quartiers) : 272 821 €/are
-  2: 1472, // 1ère couronne premium : 147 187 €/are
-  3: 1092, // 2ème couronne : 109 176 €/are
-  4: 1012, // 3ème couronne : 101 231 €/are
-  5: 750, // Sud / bassin minier
-  6: 450, // Nord rural
+  1: Math.round(LAND_PRICE_PER_ARE[1] / 100),
+  2: Math.round(LAND_PRICE_PER_ARE[2] / 100),
+  3: Math.round(LAND_PRICE_PER_ARE[3] / 100),
+  4: Math.round(LAND_PRICE_PER_ARE[4] / 100),
+  5: Math.round(LAND_PRICE_PER_ARE[5] / 100),
+  6: Math.round(LAND_PRICE_PER_ARE[6] / 100),
 };
 
 // Mapping commune → zone terrain
@@ -101,40 +125,47 @@ export const COMMUNE_TO_LAND_ZONE: Record<string, LandZone> = {
   hellange: 4,
   garnich: 4,
 
-  // ============ Zone 5 : Sud / bassin minier ============
-  "esch-sur-alzette": 5,
-  "esch sur alzette": 5,
-  esch: 5,
-  differdange: 5,
-  dudelange: 5,
-  petange: 5,
-  "pétange": 5,
-  belvaux: 5,
-  schifflange: 5,
-  bettembourg: 5,
-  soleuvre: 5,
-  sanem: 5,
-  rumelange: 5,
-  kayl: 5,
-  belval: 5,
-  lamadelaine: 5,
-  tetange: 5,
-  oberkorn: 5,
-  niederkorn: 5,
-  rodange: 5,
-  "mondorf-les-bains": 5,
-  "mondorf les bains": 5,
-  remich: 5,
-  mertert: 5,
-  wasserbillig: 5,
+  // ============ Anciennes communes de la zone « Sud » ============
+  // Rapport n°26 : il n'existe pas de zone « Sud ». Rattachement des
+  // communes du sud verifie pour Dudelange (zone 3) et Esch-sur-Alzette
+  // (zone 4) ; autres communes du sud placees en zone 4 par defaut, carte
+  // officielle non lisible.
+  "esch-sur-alzette": 4,
+  "esch sur alzette": 4,
+  esch: 4,
+  differdange: 4,
+  dudelange: 3,
+  petange: 4,
+  "pétange": 4,
+  belvaux: 4,
+  schifflange: 4,
+  bettembourg: 4,
+  soleuvre: 4,
+  sanem: 4,
+  rumelange: 4,
+  kayl: 4,
+  belval: 4,
+  lamadelaine: 4,
+  tetange: 4,
+  oberkorn: 4,
+  niederkorn: 4,
+  rodange: 4,
+  "mondorf-les-bains": 4,
+  "mondorf les bains": 4,
+  remich: 4,
+  mertert: 4,
+  wasserbillig: 4,
+  filsdorf: 4,
+  peppange: 4,
+  burmerange: 4,
+
+  // ============ Zone 5 : Centre-nord ============
+  // Rattachement geographique, non verifie sur la carte officielle.
   bissen: 5,
   "colmar-berg": 5,
   schieren: 5,
-  filsdorf: 5,
-  peppange: 5,
-  burmerange: 5,
 
-  // ============ Zone 6 : Nord rural ============
+  // ============ Zone 6 : Nord ============
   wiltz: 6,
   clervaux: 6,
   ettelbruck: 6,
@@ -186,15 +217,55 @@ export function getLandZone(commune: string, quartier?: string): LandZone {
   return COMMUNE_TO_LAND_ZONE[key] || 4;
 }
 
+/**
+ * Centres de developpement : ecart de prix par rapport a leur zone
+ * (Observatoire de l'Habitat, Rapport d'analyse n°26, 29 septembre 2026,
+ * Tableau 4). Multiplicateur du prix du terrain de ces communes.
+ * Nordstad = Ettelbruck, Erpeldange-sur-Sure et Diekirch.
+ */
+export const DEVELOPMENT_CENTRE_PREMIUM: Record<string, number> = {
+  "esch sur alzette": 0.29,
+  ettelbruck: 0.38,
+  "erpeldange sur sure": 0.38,
+  diekirch: 0.38,
+  mersch: 0.21,
+  remich: 0.2,
+  junglinster: 0.18,
+  "mondorf les bains": 0.16,
+  echternach: 0.15,
+  dudelange: 0.12,
+  wiltz: 0.11,
+  clervaux: 0.09,
+};
+
+function normCentre(s: string): string {
+  return s
+    .toLowerCase()
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[-'’]/g, " ")
+    .replace(/\s+/g, " ");
+}
+
+/** Multiplicateur du centre de developpement (1 si la commune n'en est pas un). */
+export function developmentCentreFactor(commune: string): number {
+  if (!commune) return 1;
+  return 1 + (DEVELOPMENT_CENTRE_PREMIUM[normCentre(commune)] ?? 0);
+}
+
 // Coef occupation : terrain construit (POL3-6, annonces réelles 2026 ,
 // terrain construit Bertrange/Strassen ≈ 90-95 % du nu équivalent, validé
 // Julien : 0.75 sous-évaluait structurellement toutes les maisons).
+// Valeur non sourcee officiellement (maisons seulement, inchangee).
 const TERRAIN_CONSTRUIT_RATIO = 0.9;
 
-// Paliers occupation : surface excédentaire vaut moins (saturation marché)
-export function calcLandValue(surfaceTerrain: number, zone: LandZone): number {
+// Paliers occupation : surface excédentaire vaut moins (saturation marché).
+// Maisons seulement, sans prime de centre de developpement (dec. 2026).
+// `multiplier` : 1 par defaut.
+export function calcLandValue(surfaceTerrain: number, zone: LandZone, multiplier = 1): number {
   if (!surfaceTerrain || surfaceTerrain <= 0) return 0;
-  const pricePerSqm = LAND_PRICE_PER_SQM[zone];
+  const pricePerSqm = LAND_PRICE_PER_SQM[zone] * multiplier;
   let value = 0;
 
   // Palier 1 : 0-500 m² à 100%
@@ -215,4 +286,54 @@ export function calcLandValue(surfaceTerrain: number, zone: LandZone): number {
 
   // Coef terrain construit
   return value * TERRAIN_CONSTRUIT_RATIO;
+}
+
+// ---------------------------------------------------------------------------
+// Terrain a batir seul (decembre 2026)
+// ---------------------------------------------------------------------------
+
+/** Au-dela de 2 000 m2, aucun chiffre automatique (avis de valeur sur visite). */
+export const LAND_PLOT_MAX_SQM = 2_000;
+/** Fourchette affichee : moins 15 % a plus 15 %. */
+export const LAND_PLOT_SPREAD = 0.15;
+
+export type LandPlotEstimate =
+  | {
+      kind: "estimate";
+      low: number;
+      mid: number;
+      high: number;
+      zone: LandZone;
+      zoneLabel: string;
+      pricePerSqm: number;
+      centreFactor: number;
+    }
+  | { kind: "manual"; reason: "surface_over_max" | "no_surface" };
+
+/**
+ * Terrain a batir : surface x prix median de la zone x ecart du centre de
+ * developpement eventuel. Sans le coefficient de terrain construit ni les
+ * paliers (reserves aux maisons). Fonction pure.
+ */
+export function estimateLandPlot(
+  commune: string,
+  quartier: string | undefined,
+  surface: number,
+): LandPlotEstimate {
+  if (!Number.isFinite(surface) || surface <= 0) return { kind: "manual", reason: "no_surface" };
+  if (surface > LAND_PLOT_MAX_SQM) return { kind: "manual", reason: "surface_over_max" };
+  const zone = getLandZone(commune, quartier);
+  const centreFactor = developmentCentreFactor(commune);
+  const pricePerSqm = LAND_PRICE_PER_SQM[zone] * centreFactor;
+  const mid = Math.round(surface * pricePerSqm);
+  return {
+    kind: "estimate",
+    low: Math.round(mid * (1 - LAND_PLOT_SPREAD)),
+    mid,
+    high: Math.round(mid * (1 + LAND_PLOT_SPREAD)),
+    zone,
+    zoneLabel: LAND_ZONE_LABEL[zone],
+    pricePerSqm: Math.round(pricePerSqm),
+    centreFactor,
+  };
 }

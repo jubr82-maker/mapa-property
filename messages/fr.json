@@ -1053,14 +1053,14 @@
     "c7_methodology_hint": "Méthode conforme Observatoire de l'Habitat (LISER). Pas d'année de construction : la classe énergétique et l'état général reflètent indirectement l'âge du bien.",
     "c7_annexes_title": "Annexes du bien",
     "c7_parking_indoor": "Parking intérieur (places)",
-    "c7_parking_indoor_tooltip": "Box, garage individuel ou place numérotée dans un parking fermé. Valorisé à 35 000 € par place.",
+    "c7_parking_indoor_tooltip": "Box, garage individuel ou place numérotée dans un parking fermé. Valeur par place selon le secteur de la commune.",
     "c7_parking_outdoor": "Parking extérieur (places)",
-    "c7_parking_outdoor_tooltip": "Place sur cour, sous abri ou en surface. Valorisée à 12 000 € par place.",
+    "c7_parking_outdoor_tooltip": "Place sur cour, sous abri ou en surface. Valeur par place selon le secteur de la commune.",
     "c7_cellar_label": "Cave privative (+ 3 000 €)",
     "c7_terrace_area": "Terrasse",
-    "c7_terrace_tooltip": "Les 15 premiers m² sont inclus dans le prix/m². Au-delà, bonus = (surface - 15) × prix/m² × 0,30.",
-    "c7_balcony_area": "Balcon",
-    "c7_balcony_tooltip": "Inclus dans le prix/m² de la commune (information persistée pour le dossier admin).",
+    "c7_terrace_tooltip": "Hors surface habitable : comptée à 40 % du prix au m² du bien jusqu'à 20 m², puis à 30 % au-delà.",
+    "c7_balcony_area": "Balcon ou loggia",
+    "c7_balcony_tooltip": "Hors surface habitable : compté à 40 % du prix au m² du bien jusqu'à 20 m², puis à 30 % au-delà.",
     "c7_garden_area": "Jardin privatif",
     "c7_garden_tooltip": "Apartment uniquement. 800 €/m² avec plafond 50 000 €.",
     "result_view": {
@@ -1105,7 +1105,10 @@
       "phone_format": "Format téléphone invalide",
       "submit_disabled_tooltip": "Renseignez nom, e-mail et téléphone valides pour continuer"
     },
-    "years_count": "{count} ans"
+    "years_count": "{count} ans",
+    "manual_title": "Estimation sur visite",
+    "manual_body": "Pour ce type de bien, une estimation fiable demande une visite. Nous vous proposons un avis de valeur personnalisé.",
+    "manual_cta": "Demander un avis de valeur"
   },
   "simulators_page": {
     "rates_row_average_renegotiated": "Prêts renégociés",

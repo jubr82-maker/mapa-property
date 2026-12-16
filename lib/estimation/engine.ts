@@ -26,7 +26,11 @@ import {
   type CommunePrices,
   type VdlQuartierPrices,
 } from "@/lib/data/luxembourg-prices";
-import { calcParkingValue, computeParkingAdjustment } from "@/lib/estimation/parking-coeff";
+import {
+  calcParkingValue,
+  computeParkingAdjustment,
+  parkingBonusFor,
+} from "@/lib/estimation/parking-coeff";
 import {
   ANNOUNCED_DISCOUNT_LABEL,
   salePricePerM2FromAnnounced,
@@ -36,6 +40,14 @@ import {
   getLandZone,
   COMMUNE_TO_LAND_ZONE,
 } from "@/lib/estimation/land-zones";
+import {
+  normaliserCommune,
+  OBSERVATOIRE_APPARTEMENTS_PERIODE,
+  OBSERVATOIRE_APPARTEMENTS_PUBLIE_LE,
+  prixAppartementsCapitale,
+  prixAppartementsCommune,
+  VENTES_MINIMUM,
+} from "@/lib/data/observatoire-appartements";
 import { getApartmentBaseline } from "@/lib/data/luxembourg-prices";
 
 // ============================================================================
@@ -227,11 +239,12 @@ export const FLOOR_COEF_C7: Record<FloorType, number> = {
 
 /** Sprint C7 : coefficients atypique Observatoire (apartment uniquement).
  *  standard = reference 1.00. N/A pour segment='house' (=1.00).
- *  Brief : 'studio si surface < 35m²' → applique automatiquement dans
- *  estimateObservatoire (deriveAtypicalFromType priorise inputs explicite). */
+ *  Dec. 2026 : studio 1,00 et plus de studio automatique sous 35 m2 : la
+ *  surface est deja prise en compte par la courbe des classes de surface
+ *  (Logement en chiffres n°20). */
 export const ATYPICAL_COEF_C7: Record<AtypicalType, number> = {
   standard: 1.0, // reference
-  studio: 1.03, // +3% effet petite surface (auto si surface < 35m²)
+  studio: 1.0, // dec. 2026 : effet petite surface porte par la courbe de surface
   duplex: 0.95, // -5% perte de plain-pied
   triplex: 0.92, // -8% accentuation duplex
   loft: 1.05, // +5% prestige industriel
@@ -252,8 +265,6 @@ function deriveAtypicalFromType(
 ): AtypicalType {
   if (inputs.atypicalType) return inputs.atypicalType;
   if (inputs.type === "duplex") return "duplex";
-  // Sprint C7 brief : 'studio si surface < 35m²' (auto si pas saisi).
-  if (inputs.surfaceLiving < 35) return "studio";
   // penthouse, appartement → standard (le penthouse passe par floorType).
   return "standard";
 }
@@ -269,46 +280,139 @@ function isHouseSegment(type: PropertyType): boolean {
   return type === "maison" || type === "villa";
 }
 
-/** Sprint C7 : bonus annexes Observatoire LU (€ ajoutes au mid).
- *
- *  Calibre Observatoire/Tevaxia/STATEC 2026 :
- *  - parking interieur : 35 000€/place (cap 5)
- *  - parking exterieur : 12 000€/place (cap 5)
- *  - cave privative    : forfait 3 000€ si presente (pas par m²)
- *  - terrasse          : <= 15m² inclus dans prix/m² ; > 15m² bonus
- *                         (area - 15) × prix_m²_commune × 0.30
- *  - balcon            : 0€ (info seulement, integre prix/m²)
- *  - jardin (apartment): area × 800€/m², plafond 50 000€ */
-export function bonusAnnexes(inputs: EstimationInputs, pricePerM2: number): number {
-  const parkingIndoor = Math.max(0, Math.min(5, inputs.parkingIndoor ?? 0));
-  const parkingOutdoor = Math.max(0, Math.min(5, inputs.parkingOutdoor ?? 0));
-  const parkingValue = parkingIndoor * 35_000 + parkingOutdoor * 12_000;
+// ============================================================================
+// Annexes des appartements (decembre 2026)
+// ============================================================================
 
-  const cellarValue = inputs.cellar ? 3_000 : 0;
+/**
+ * Balcons, loggias et terrasses. Norme ILNAS 101:2016 : surfaces exclues de
+ * la surface habitable (surfaces accessoires). Ponderation du cadastre
+ * (Administration du cadastre et de la topographie, « Calcul de la surface
+ * utile et de la quote-part », 03-2022) : balcon et terrasse 0,4, reduit de
+ * 0,1 (donc 0,3) pour la part au-dela de 20 m2. Des le premier m2.
+ */
+export const OUTDOOR_WEIGHT_FIRST = 0.4;
+export const OUTDOOR_WEIGHT_BEYOND = OUTDOOR_WEIGHT_FIRST - 0.1;
+export const OUTDOOR_THRESHOLD_SQM = 20;
 
-  const terrace = inputs.terraceArea ?? 0;
-  const terraceBonus = terrace > 15 ? (terrace - 15) * pricePerM2 * 0.3 : 0;
-
-  const garden = inputs.gardenArea ?? 0;
-  const gardenBonus = Math.min(50_000, garden * 800);
-
-  return parkingValue + cellarValue + terraceBonus + gardenBonus;
+/** Surface ponderee d'un balcon ou d'une terrasse (m2 equivalents habitables). */
+export function weightedOutdoorSqm(area: number | undefined): number {
+  const a = Math.max(0, Number(area) || 0);
+  return (
+    Math.min(a, OUTDOOR_THRESHOLD_SQM) * OUTDOOR_WEIGHT_FIRST +
+    Math.max(a - OUTDOOR_THRESHOLD_SQM, 0) * OUTDOOR_WEIGHT_BEYOND
+  );
 }
 
-/** Sprint C7 : coefficient de degressivite surface Observatoire.
- *
- *  Plus la surface est grande, plus le prix/m² descend (le marche
- *  luxembourgeois absorbe difficilement les grandes surfaces, surtout
- *  au-dessus de 100m² en appartement).
- *
- *  - surface <= 80 m² : 1.00 (pas de degressivite)
- *  - surface > 80 m²  : 1 - (surface - 80) × 0.005   (-0.5% par m² supp)
- *  - plancher         : 0.75 (-25% maximum, pour eviter des prix/m² ridicules
- *    sur des biens de 150m²+ qui sont alors penalises de >35% mecaniquement) */
-export function surfaceDegressiveCoef(surface: number): number {
-  if (surface <= 80) return 1.0;
-  const raw = 1 - (surface - 80) * 0.005;
-  return Math.max(0.75, raw);
+// Valeur non sourcee, a valider : jardin privatif 800 EUR/m2, plafond 50 000.
+const GARDEN_PER_SQM = 800;
+const GARDEN_CAP = 50_000;
+// Valeur non sourcee, a valider : cave privative, forfait 3 000 EUR.
+const CELLAR_VALUE = 3_000;
+/** Plafond de places de parking prises en compte (par type de place). */
+const PARKING_CAP = 5;
+
+export interface AnnexesDetail {
+  parking: number;
+  parking_place_interieure: number;
+  parking_place_exterieure: number;
+  cave: number;
+  balcon: number;
+  balcon_m2_ponderes: number;
+  terrasse: number;
+  terrasse_m2_ponderes: number;
+  jardin: number;
+  total: number;
+}
+
+/**
+ * Annexes d'un appartement, ajoutees au prix (jamais a la surface
+ * habitable). `pricePerM2` : prix au m2 retenu pour le bien, apres tous les
+ * coefficients et la borne par la fourchette de la commune, avant annexes.
+ *  - parking : valeur par place de la strate de la commune (table
+ *    PARKING_BONUS de lib/estimation/parking-coeff.ts, la meme que pour les
+ *    maisons ; montants sans source officielle recente), 5 places au plus ;
+ *  - balcon ou loggia, terrasse : surface ponderee x prix au m2 retenu ;
+ *  - jardin et cave : inchanges (valeurs non sourcees, a valider).
+ */
+export function annexesDetail(inputs: EstimationInputs, pricePerM2: number): AnnexesDetail {
+  const parkingIndoor = Math.max(0, Math.min(PARKING_CAP, inputs.parkingIndoor ?? 0));
+  const parkingOutdoor = Math.max(0, Math.min(PARKING_CAP, inputs.parkingOutdoor ?? 0));
+  const place = parkingBonusFor(inputs.commune, inputs.quartier);
+  const parking = parkingIndoor * place.interior + parkingOutdoor * place.exterior;
+
+  const cave = inputs.cellar ? CELLAR_VALUE : 0;
+
+  const balconM2 = weightedOutdoorSqm(inputs.balconyArea);
+  const terrasseM2 = weightedOutdoorSqm(inputs.terraceArea);
+  const balcon = balconM2 * pricePerM2;
+  const terrasse = terrasseM2 * pricePerM2;
+
+  const jardin = Math.min(GARDEN_CAP, Math.max(0, inputs.gardenArea ?? 0) * GARDEN_PER_SQM);
+
+  return {
+    parking,
+    parking_place_interieure: place.interior,
+    parking_place_exterieure: place.exterior,
+    cave,
+    balcon: Math.round(balcon),
+    balcon_m2_ponderes: Math.round(balconM2 * 100) / 100,
+    terrasse: Math.round(terrasse),
+    terrasse_m2_ponderes: Math.round(terrasseM2 * 100) / 100,
+    jardin,
+    total: parking + cave + balcon + terrasse + jardin,
+  };
+}
+
+/** Total des annexes (cf. annexesDetail). */
+export function bonusAnnexes(inputs: EstimationInputs, pricePerM2: number): number {
+  return annexesDetail(inputs, pricePerM2).total;
+}
+
+// ============================================================================
+// Effet de la surface (decembre 2026)
+// ============================================================================
+
+/**
+ * Prix au m2 par classe de surface, appartements, 1er juillet 2025 au 30 juin
+ * 2026. Source : Logement en chiffres n°20 (septembre 2026). Chaque classe
+ * est placee en son milieu (40, 60, 80, 100, 120 et 140 m2).
+ */
+const SURFACE_CLASSES: readonly { point: number; existant: number; vefa: number }[] = [
+  { point: 40, existant: 9_435, vefa: 11_573 }, // moins de 50 m2
+  { point: 60, existant: 8_108, vefa: 10_362 }, // 50 a 69 m2
+  { point: 80, existant: 7_534, vefa: 9_245 }, // 70 a 89 m2
+  { point: 100, existant: 7_181, vefa: 9_148 }, // 90 a 109 m2
+  { point: 120, existant: 6_861, vefa: 8_879 }, // 110 a 129 m2
+  { point: 140, existant: 6_441, vefa: 8_063 }, // 130 m2 et plus
+];
+/** Moyennes nationales de la meme publication (Logement en chiffres n°20). */
+const SURFACE_NATIONAL_AVERAGE = { existant: 7_712, vefa: 9_839 } as const;
+
+export type SurfaceSegment = "existant" | "vefa";
+
+/** Coefficient de classe = prix de la classe / moyenne nationale (calcule, jamais tape). */
+export function surfaceClassCoefs(segment: SurfaceSegment): { point: number; coef: number }[] {
+  return SURFACE_CLASSES.map((c) => ({ point: c.point, coef: c[segment] / SURFACE_NATIONAL_AVERAGE[segment] }));
+}
+
+/**
+ * Coefficient de surface : interpolation lineaire entre les milieux de
+ * classe. Sous 40 m2 : valeur du point 40 ; au-dela de 140 m2 : valeur du
+ * point 140 (pas d'extrapolation, aucune donnee pour les tres grandes
+ * surfaces).
+ */
+export function surfaceClassCoef(surface: number, segment: SurfaceSegment): number {
+  const pts = surfaceClassCoefs(segment);
+  if (!(surface > pts[0].point)) return pts[0].coef;
+  const last = pts[pts.length - 1];
+  if (surface >= last.point) return last.coef;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    if (surface <= b.point) return a.coef + ((surface - a.point) / (b.point - a.point)) * (b.coef - a.coef);
+  }
+  return last.coef;
 }
 
 /** Retour d'erreur pays non couvert (EVS = LU only). */
@@ -437,8 +541,11 @@ const ENERGY_COEF: Record<EnergyClass, number> = {
   B: 1.05,
   C: 1.02,
   D: 1.0,
-  E: 0.86,
-  F: 0.84,
+  // Dec. 2026 : le saut de 1,00 (D) a 0,86 (E) n'avait aucune source. Extremes
+  // gardes (D 1,00 ; G 0,80 ; H et I 0,78), lissage E 0,93 et F 0,87.
+  // Bareme maisons toujours sans source officielle.
+  E: 0.93,
+  F: 0.87,
   G: 0.8,
   H: 0.78,
   I: 0.78,
@@ -1032,12 +1139,13 @@ export function methodHedonic(inputs: EstimationInputs): MethodResult {
   const exposureBonus = inputs.exposureSouth ? 1.03 : 1.0;
   const viewBonus =
     inputs.view === "exceptional" ? 1.08 : inputs.view === "open" ? 1.05 : 1.0;
-  // Sprint calibrage 1 : degressivite surface Observatoire (apparts/penthouse/
+  // Dec. 2026 : courbe des classes de surface (Logement en chiffres n°20),
+  // en remplacement de la degressivite (apparts/penthouse/
   // duplex uniquement). Pour les maisons, methodHedonic est appelee mais on
   // n'applique PAS la degressivite (les maisons ont leur barème surfaceCoef
   // legacy via estimateHouse - on ne le perturbe pas ici).
   const surfaceDegCoef =
-    propType === "appartement" ? surfaceDegressiveCoef(inputs.surfaceLiving) : 1.0;
+    propType === "appartement" ? surfaceClassCoef(inputs.surfaceLiving, inputs.vefa ? "vefa" : "existant") : 1.0;
 
   let pricePerM2 =
     eff.pricePerM2 *
@@ -1290,7 +1398,7 @@ export function methodStatecReference(
   const yrCoef = yearCoef(inputs.yearBuilt);
   // Sprint calibrage 1 : degressivite surface (apparts/penthouse/duplex only).
   const surfaceDegCoef =
-    propType === "appartement" ? surfaceDegressiveCoef(inputs.surfaceLiving) : 1.0;
+    propType === "appartement" ? surfaceClassCoef(inputs.surfaceLiving, inputs.vefa ? "vefa" : "existant") : 1.0;
   const adjusted =
     eff.pricePerM2 * stateCoef * energyCoef * yrCoef * surfaceDegCoef;
   const bareBricks = adjusted * inputs.surfaceLiving;
@@ -1530,6 +1638,10 @@ function houseSubtotalBeforeMarketCoef(inputs: EstimationInputs) {
 
   // 2. Terrain
   const landZone = getLandZone(inputs.commune, inputs.quartier);
+  // Prix officiel de la zone (Rapport d'analyse n°26), SANS la prime de
+  // centre de developpement : elle porte sur le terrain a batir nu, et le
+  // calcul des maisons (COMMUNE_MARKET_COEF_HOUSE) a ete calibre sans elle.
+  // La prime reste appliquee aux terrains a batir seuls (estimateLandPlot).
   const land = calcLandValue(inputs.surfaceLand || 0, landZone);
 
   // 3. Annexes (sous-sol fini > 30 m² seulement)
@@ -1572,6 +1684,20 @@ function getTypePremium(type: string, baselineAncien: number): number {
 }
 
 /**
+ * Fiabilite affichee (dec. 2026) et demi-largeur de la fourchette :
+ *  - HIGH   : prix de depart notarie (au moins 10 ventes) : plus ou moins 7,5 % ;
+ *  - MEDIUM : prix d'annonce decote, ou maison avec coefficient de commune
+ *             ou de zone : plus ou moins 10 % ;
+ *  - LOW    : maison dont le coefficient vient du prix d'annonce : plus ou
+ *             moins 12,5 %.
+ */
+export const CONFIDENCE_SPREAD: Record<Confidence, number> = {
+  HIGH: 0.075,
+  MEDIUM: 0.1,
+  LOW: 0.125,
+};
+
+/**
  * Construit un EstimationResult EVS V2 conforme à l'interface (méthode
  * unique synthétique dans le slot `hedonic` ; weighted_price = mid pour
  * la rétro-compat du pipeline app/api/estimate). Fourchette ±10 %.
@@ -1580,6 +1706,7 @@ function buildEvsResult(
   inputs: EstimationInputs,
   value: number,
   details: Record<string, unknown>,
+  confidence: Confidence = "MEDIUM",
 ): EstimationResult {
   const obsMid = Math.round(value);
   const observatoireSlot: MethodResult = {
@@ -1593,13 +1720,14 @@ function buildEvsResult(
   // Si non applicable, `mid` = `obsMid` (100% calibrage MAPA, inchange).
   const salesResult = methodSalesComparison(inputs);
   const mid = blendWithSales(obsMid, salesResult, DEFAULT_WEIGHTS);
+  const spread = CONFIDENCE_SPREAD[confidence];
 
   return {
     client_output: {
-      price_low: Math.round(mid * 0.9),
+      price_low: Math.round(mid * (1 - spread)),
       price_mid: mid,
-      price_high: Math.round(mid * 1.1),
-      confidence: "MEDIUM",
+      price_high: Math.round(mid * (1 + spread)),
+      confidence,
     },
     internal_output: {
       methods: {
@@ -1613,7 +1741,7 @@ function buildEvsResult(
         statec_reference: methodStatecReference(inputs),
       },
       weighted_price: mid,
-      std_deviation_pct: 10,
+      std_deviation_pct: spread * 100,
       confidence_score: 75,
       warnings: [],
       inputs_snapshot: inputs,
@@ -1718,6 +1846,10 @@ function estimateHouse(inputs: EstimationInputs): EstimationResult {
   // 7. Travaux (plus-value avec vétusté)
   subtotal += calcWorksAddedValue(inputs.works, subtotal);
 
+  // Fiabilite : coefficient de commune ou de zone = MEDIUM ; coefficient
+  // derive du prix d'annonce = LOW.
+  const confidence: Confidence = market.source === "announced_price" ? "LOW" : "MEDIUM";
+
   return buildEvsResult(inputs, subtotal, {
     method: "hedonic_terrain_bati",
     bati_value: Math.round(bati),
@@ -1727,62 +1859,206 @@ function estimateHouse(inputs: EstimationInputs): EstimationResult {
     range_position: pos,
     market_coef: Math.round(market.coef * 1000) / 1000,
     market_coef_source: market.source,
-  });
+  }, confidence);
 }
 
 // ============================================================================
-// Sprint C7 : Methode Observatoire (appartements uniquement).
+// Methode Observatoire (appartements), recalee en decembre 2026.
 //
-// Formule unique conforme standards Observatoire de l'Habitat (LISER) +
-// modele hedonique luxembourgeois :
+//   prix de depart au m2 (notarie de la commune, sinon annonce decotee ;
+//                         Luxembourg-Ville : notarie x indice de quartier ;
+//                         VEFA : prix VEFA de la commune, sinon existant x
+//                         9 839 / 7 712)
+//   mid = surface x prix de depart
+//       x CPE x etat            (1,00 en VEFA : prix deja d'un neuf)
+//       x etage x atypique
+//       x coefficient de surface (classes de surface, existant ou VEFA)
+//       prix au m2 borne par la fourchette de la commune (5e-95e percentiles)
+//       + annexes (parking, cave, balcon ou loggia, terrasse, jardin)
+//   fourchette selon la fiabilite (7,5 %, 10 % ou 12,5 %).
 //
-//   mid = surface
-//       × prix_m²_commune
-//       × CPE
-//       × etat
-//       × etage
-//       × atypique
-//       × (1 + VEFA × 0.03)
-//       × coef_surface_degressive
-//       + bonus_annexes
-//
-//   low  = mid × 0.90
-//   high = mid × 1.10   (spread ±10% intervalle de confiance Observatoire)
-//
-// Rupture vs POL3-6 (sprints prec.) :
-//   - Plus de decote vetuste annuelle (yearCoef supprime du flux)
-//   - Plus de calcWorksAddedValue (travaux ignores du calcul ; le CPE +
-//     etat refletent indirectement l'age et l'usage du bien)
-//   - Plus de rangePosition / MARKET_2026_CORRECTION / typePremium
-//   - Plus de surfaceCoef historique → remplace par degressivite -0.5%/m² >80m²
-//
-// House (segment='house') : RESTE sur estimateHouse() intact (bati+terrain
-// calibre POL3-6 par Julien). Le routage estimateMain() distingue les 2.
-//
-// Commit 1 : squelette + placeholders coefs (1.0 partout). Commits 2-7
-// remplissent les vraies valeurs Observatoire.
+// Les maisons restent sur estimateHouse().
 // ============================================================================
 
-function estimateObservatoire(inputs: EstimationInputs): EstimationResult {
-  // 1. Prix de base m² commune (source TS hardcodee getBaseline : pas de
-  //    migration Supabase async dans ce sprint, decision Julien).
-  const baseline = getBaseline("appartement", inputs.commune, inputs.quartier);
-  if (!baseline) {
-    // Pas de baseline → renvoyer un EstimationResult minimal a 0 plutot
-    // que crash. L'admin verra la commune introuvable dans warnings.
-    return buildEvsResult(inputs, 0, {
-      method: "observatoire_no_baseline",
-      reason: `Commune "${inputs.commune}" hors referentiel.`,
-    });
-  }
-  const pricePerM2 = baseline.pricePerM2;
-  const baseValue = inputs.surfaceLiving * pricePerM2;
+/**
+ * Prix au m2 VEFA a partir du prix existant, faute de prix VEFA publie pour
+ * la commune : rapport des moyennes nationales 9 839 / 7 712 (Observatoire
+ * de l'Habitat, 2026T2, et Logement en chiffres n°20, septembre 2026).
+ */
+export const VEFA_OVER_EXISTING_RATIO = 9_839 / 7_712;
 
-  // 2. Coefficients Observatoire (placeholders commit 1, valeurs commits 2-7).
-  const cpe = inputs.energy ? CPE_COEF_C7[inputs.energy] ?? 1.0 : 1.0;
+export type StartPriceSource =
+  | "notarial_existant"
+  | "notarial_vefa"
+  | "announced_discounted"
+  | "notarial_existant_ratio_vefa"
+  | "announced_discounted_ratio_vefa";
+
+export interface StartPrice {
+  pricePerM2: number;
+  source: StartPriceSource;
+  confidence: Confidence;
+  /** Indice de quartier (Luxembourg-Ville), 1 ailleurs. */
+  quartierIndex: number;
+  /**
+   * Fourchette officielle de la commune pour le segment (existant ou VEFA) :
+   * 5e et 95e percentiles des prix au m2 des ventes (Observatoire de
+   * l'Habitat, 1er juillet 2025 au 30 juin 2026). null si non publiee
+   * (moins de 10 ventes) : pas de borne.
+   */
+  fourchette: [number, number] | null;
+  reference: {
+    commune: string;
+    quartier: string | null;
+    ventes: number | null;
+    periode: string;
+    publie_le: string;
+    detail: string;
+  };
+}
+
+const CAPITAL_KEYS = new Set(["luxembourg", "luxembourg ville"]);
+
+/** Luxembourg-Ville (commune officielle « Luxembourg »). */
+export function isCapitalCommune(commune: string): boolean {
+  return CAPITAL_KEYS.has(normaliserCommune(commune ?? ""));
+}
+
+/**
+ * Moyenne des prix d'annonce de tous les quartiers de Luxembourg-Ville,
+ * ponderee par leur nombre d'annonces (VDL_QUARTIERS_PRICES :
+ * announced_appart_avg_m2 et announced_appart_count). Calculee une fois.
+ */
+export const VDL_WEIGHTED_ANNOUNCED_M2: number = (() => {
+  let somme = 0;
+  let poids = 0;
+  for (const q of VDL_QUARTIERS_PRICES) {
+    const prix = q.announced_appart_avg_m2;
+    const n = q.announced_appart_count;
+    if (!prix || !n) continue;
+    somme += prix * n;
+    poids += n;
+  }
+  return poids > 0 ? somme / poids : 0;
+})();
+
+/** Indice de quartier = prix d'annonce du quartier / moyenne ponderee ; 1 sans prix. */
+export function vdlQuartierIndex(quartier: string | undefined): number {
+  if (!quartier || !VDL_WEIGHTED_ANNOUNCED_M2) return 1;
+  const prix = findVdlQuartier(quartier)?.announced_appart_avg_m2;
+  return prix ? prix / VDL_WEIGHTED_ANNOUNCED_M2 : 1;
+}
+
+/**
+ * Prix de depart au m2 d'un appartement (avant coefficients), sinon null.
+ *  a) prix notarie existant de la commune (au moins 10 ventes) ;
+ *  b) sinon prix d'annonce de la commune diminue du taux unique
+ *     (lib/data/announced-discount.ts) ;
+ *  c) sinon null : resultat a 0, la route renvoie NO_MARKET_DATA.
+ * VEFA : prix VEFA notarie de la commune, sinon prix existant x 9 839 / 7 712.
+ * Luxembourg-Ville : prix de la capitale x indice de quartier.
+ */
+export function apartmentStartPrice(
+  commune: string,
+  quartier: string | undefined,
+  vefa: boolean,
+): StartPrice | null {
+  const capitale = isCapitalCommune(commune);
+  const ligne = capitale ? prixAppartementsCapitale() : prixAppartementsCommune(commune);
+  const index = capitale ? vdlQuartierIndex(quartier) : 1;
+  const ref = (ventes: number | null, detail: string): StartPrice["reference"] => ({
+    commune: ligne?.commune ?? commune,
+    quartier: capitale ? quartier ?? null : null,
+    ventes,
+    periode: OBSERVATOIRE_APPARTEMENTS_PERIODE,
+    publie_le: OBSERVATOIRE_APPARTEMENTS_PUBLIE_LE,
+    detail,
+  });
+
+  // Prix existant (a puis b).
+  let existant: { m2: number; notarie: boolean; ventes: number | null; detail: string } | null = null;
+  if (ligne && ligne.existant_m2 && ligne.existant_ventes >= VENTES_MINIMUM) {
+    existant = {
+      m2: ligne.existant_m2,
+      notarie: true,
+      ventes: ligne.existant_ventes,
+      detail: `prix notarie existant, Observatoire de l'Habitat`,
+    };
+  } else if (!capitale) {
+    const annonce = findCommune(commune)?.announced_appart_avg_m2;
+    if (annonce) {
+      existant = {
+        m2: salePricePerM2FromAnnounced(annonce),
+        notarie: false,
+        ventes: null,
+        detail: `prix d'annonce ${ANNOUNCED_DISCOUNT_LABEL}`,
+      };
+    }
+  }
+
+  if (!vefa) {
+    if (!existant) return null;
+    return {
+      pricePerM2: existant.m2 * index,
+      source: existant.notarie ? "notarial_existant" : "announced_discounted",
+      confidence: existant.notarie ? "HIGH" : "MEDIUM",
+      quartierIndex: index,
+      fourchette: ligne?.existant_fourchette ?? null,
+      reference: ref(existant.ventes, existant.detail),
+    };
+  }
+
+  if (ligne && ligne.vefa_m2 && ligne.vefa_ventes >= VENTES_MINIMUM) {
+    return {
+      pricePerM2: ligne.vefa_m2 * index,
+      source: "notarial_vefa",
+      confidence: "HIGH",
+      quartierIndex: index,
+      fourchette: ligne.vefa_fourchette ?? null,
+      reference: ref(ligne.vefa_ventes, `prix notarie VEFA, Observatoire de l'Habitat`),
+    };
+  }
+  if (!existant) return null;
+  // Extrapolation par le rapport national : fiabilite moyenne, meme si le
+  // prix existant est notarie.
+  return {
+    pricePerM2: existant.m2 * VEFA_OVER_EXISTING_RATIO * index,
+    source: existant.notarie ? "notarial_existant_ratio_vefa" : "announced_discounted_ratio_vefa",
+    confidence: "MEDIUM",
+    quartierIndex: index,
+    fourchette: ligne?.vefa_fourchette ?? null,
+    reference: ref(existant.ventes, `${existant.detail}, x 9 839 / 7 712 (VEFA)`),
+  };
+}
+
+/** Energie : « A++ » n'existe pas au Luxembourg (guichet.lu, classes A+ a I) : lue comme « A+ ». */
+function normalizeEnergy(e: EnergyClass | undefined): EnergyClass | undefined {
+  return e === "A++" ? "A+" : e;
+}
+
+function estimateObservatoire(inputs: EstimationInputs): EstimationResult {
+  const vefa = inputs.vefa === true;
+  const start = apartmentStartPrice(inputs.commune, inputs.quartier, vefa);
+  if (!start) {
+    // Aucune donnee de prix : valeur nulle, que la route traduit en
+    // NO_MARKET_DATA (jamais une valeur par defaut presentee comme estimation).
+    const empty = buildEvsResult(inputs, 0, {
+      method: "observatoire_no_baseline",
+      reason: "no_apartment_price_data",
+    }, "LOW");
+    empty.client_output = { price_low: 0, price_mid: 0, price_high: 0, confidence: "LOW" };
+    empty.internal_output.weighted_price = 0;
+    return empty;
+  }
+  const pricePerM2 = start.pricePerM2;
+  const surface = inputs.surfaceLiving;
+
+  // En VEFA, etat et energie valent 1,00 : le prix VEFA est deja celui d'un neuf.
+  const energy = normalizeEnergy(inputs.energy);
+  const cpe = vefa ? 1.0 : energy ? CPE_COEF_C7[energy] ?? 1.0 : 1.0;
 
   const state = mapLegacyState(inputs.condition ?? inputs.state);
-  const stateCoef = STATE_COEF_C7[state] ?? 1.0;
+  const stateCoef = vefa ? 1.0 : STATE_COEF_C7[state] ?? 1.0;
 
   const floor = deriveFloorFromType(inputs);
   const floorCoef = FLOOR_COEF_C7[floor] ?? 1.0;
@@ -1790,44 +2066,57 @@ function estimateObservatoire(inputs: EstimationInputs): EstimationResult {
   const atypical = deriveAtypicalFromType(inputs);
   const atypicalCoef = ATYPICAL_COEF_C7[atypical] ?? 1.0;
 
-  const vefaCoef = inputs.vefa ? 1.03 : 1.0;
+  const segment: SurfaceSegment = vefa ? "vefa" : "existant";
+  const surfaceCoef = surfaceClassCoef(surface, segment);
 
-  // Sprint C7 commit 6 : degressivite surface au-dela de 80m² (-0.5%/m²,
-  // plancher -25%). Le bonus VEFA 1.03 est deja actif dans vefaCoef.
-  const surfaceCoef = surfaceDegressiveCoef(inputs.surfaceLiving);
+  // Prix au m2 apres tous les coefficients (depart, indice de quartier,
+  // surface, etat, energie, etage, atypique), avant annexes.
+  const perM2BeforeBound = pricePerM2 * cpe * stateCoef * floorCoef * atypicalCoef * surfaceCoef;
+  // Borne par la fourchette officielle de la commune (5e et 95e percentiles,
+  // Observatoire de l'Habitat 2026T2, existant ou VEFA selon le cas) : la
+  // courbe nationale des surfaces melange taille et emplacement, et ne doit
+  // pas sortir des prix observes. Pas de fourchette publiee : pas de borne.
+  const bound = start.fourchette;
+  const retainedPerM2 = bound
+    ? Math.min(bound[1], Math.max(bound[0], perM2BeforeBound))
+    : perM2BeforeBound;
+  const boundApplied = retainedPerM2 !== perM2BeforeBound;
+  const midBeforeAnnexes = surface * retainedPerM2;
+  const annexes = annexesDetail(inputs, retainedPerM2);
 
-  // 3. mid avant annexes.
-  const midBeforeAnnexes =
-    baseValue * cpe * stateCoef * floorCoef * atypicalCoef * vefaCoef * surfaceCoef;
+  const mid = Math.round(midBeforeAnnexes + annexes.total);
 
-  // Sprint C7 commit 7 : bonus annexes recalibres Observatoire LU.
-  const annexes = bonusAnnexes(inputs, pricePerM2);
-
-  const mid = Math.round(midBeforeAnnexes + annexes);
-
-  // Comparaison Directe : blend automatique si comparables disponibles.
-  // Si non applicable, `blended` = `mid` (100% observatoire, inchange).
   const salesResult = methodSalesComparison(inputs);
   const blended = blendWithSales(mid, salesResult, DEFAULT_WEIGHTS);
 
-  // Spread ±7.5% autour du prix retenu (blende ou observatoire pur).
-  const low = Math.round(blended * 0.925);
-  const high = Math.round(blended * 1.075);
+  const spread = CONFIDENCE_SPREAD[start.confidence];
+  const low = Math.round(blended * (1 - spread));
+  const high = Math.round(blended * (1 + spread));
 
   const observatoireSlot: MethodResult = {
     applicable: true,
     price: mid, // valeur PROPRE observatoire (avant blend)
     details: {
-      method: "observatoire_c7",
-      base_per_m2: pricePerM2,
-      surface: inputs.surfaceLiving,
+      method: "observatoire_2026t2",
+      base_per_m2: Math.round(pricePerM2),
+      base_source: start.source,
+      source_reference: start.reference,
+      quartier_index: Math.round(start.quartierIndex * 10_000) / 10_000,
+      segment,
+      surface,
       coef_cpe: cpe,
       coef_etat: stateCoef,
       coef_etage: floorCoef,
       coef_atypique: atypicalCoef,
-      coef_vefa: vefaCoef,
-      coef_surface: surfaceCoef,
-      annexes,
+      coef_surface: Math.round(surfaceCoef * 10_000) / 10_000,
+      prix_m2_avant_borne: Math.round(perM2BeforeBound),
+      borne_appliquee: boundApplied,
+      fourchette_commune: bound,
+      prix_m2_retenu: Math.round(retainedPerM2),
+      // Surface habitable jamais augmentee par balcons ou terrasses :
+      // annexes ajoutees a part.
+      annexes: Math.round(annexes.total),
+      annexes_detail: annexes,
     },
     warnings: [],
   };
@@ -1837,13 +2126,11 @@ function estimateObservatoire(inputs: EstimationInputs): EstimationResult {
       price_low: low,
       price_mid: blended,
       price_high: high,
-      confidence: "MEDIUM",
+      confidence: start.confidence,
     },
     internal_output: {
       methods: {
-        // Calibrage MAPA (Observatoire C7) - socle du blend.
         observatoire: observatoireSlot,
-        // 5 methodes objectives : chacune dit elle-meme si applicable.
         sales_comparison: salesResult,
         hedonic: methodHedonic(inputs),
         income_capitalization: methodIncomeCapitalization(inputs),
@@ -1851,7 +2138,7 @@ function estimateObservatoire(inputs: EstimationInputs): EstimationResult {
         statec_reference: methodStatecReference(inputs),
       },
       weighted_price: blended,
-      std_deviation_pct: 10,
+      std_deviation_pct: spread * 100,
       confidence_score: 75,
       warnings: [],
       inputs_snapshot: inputs,
@@ -1884,5 +2171,6 @@ export function estimate(
     };
   }
   // country absent → comportement historique (couvert).
-  return estimateMain(inputs);
+  // « A++ » (anciennes demandes) est lu comme « A+ », jamais propose.
+  return estimateMain({ ...inputs, energy: normalizeEnergy(inputs.energy) });
 }

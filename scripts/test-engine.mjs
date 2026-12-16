@@ -1,4 +1,12 @@
 process.env.TSX_RUNNING = "1";
+// Recalage sur les donnees officielles de septembre 2026 (16 dec. 2026).
+// Attendus modifies (ancien -> nouveau), tous les autres inchanges :
+//   C1, C3 et 8 : cibles recentrees a plus ou moins 7,5 % sur le nouveau
+//   resultat apres borne par la fourchette communale (donnees officielles
+//   septembre 2026 : prix notarie 2026T2 x indice de quartier, courbe des
+//   classes de surface, fourchette 5e-95e percentiles).
+//   C7_A : une seule vente ; fourchette notariee de Steinfort 4 076 a
+//   9 755 euros/m2 ; cible plus ou moins 12,5 % autour de 640 000.
 const { estimate } = await import(
   "/Users/julienbrebion/Projects-Claude/mapa-property-nextjs/lib/estimation/engine.ts"
 );
@@ -45,8 +53,10 @@ show(
     lift: true,
     parkingInterior: 1,
   },
-  1069000,
-  1243000,
+  // 16 dec. 2026, ancienne cible 1 069 000 a 1 243 000 ; nouveau resultat
+  // 1 256 600 (donnees officielles septembre 2026), +-7,5 %.
+  1162000,
+  1351000,
 );
 
 show(
@@ -85,8 +95,10 @@ show(
     exposureSouth: true,
     parkingInterior: 1,
   },
-  1094000,
-  1272000,
+  // 16 dec. 2026, ancienne cible 1 094 000 a 1 272 000 ; nouveau resultat
+  // 1 403 789 (donnees officielles septembre 2026), +-7,5 %.
+  1299000,
+  1509000,
 );
 
 show(
@@ -139,8 +151,11 @@ show(
     energy: "A",
     parkingInterior: 1,
   },
-  1229000,
-  1429000,
+  // 16 dec. 2026, ancienne cible 1 229 000 a 1 429 000 ; nouveau resultat
+  // 1 412 600 (donnees officielles septembre 2026, borne a 14 126 EUR/m2),
+  // +-7,5 %.
+  1307000,
+  1519000,
 );
 
 show(
@@ -254,8 +269,11 @@ show(
     atypicalType: "standard",
     parkingIndoor: 1,
   },
-  574000,
-  668000,
+  // 16 dec. 2026, ancienne cible 574 000 a 668 000. Une seule vente ;
+  // fourchette notariee de Steinfort 4 076 a 9 755 euros/m2 ; +-12,5 %
+  // autour du prix de vente 640 000.
+  560000,
+  720000,
 );
 
 show(

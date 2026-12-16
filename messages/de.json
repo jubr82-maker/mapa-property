@@ -1053,14 +1053,14 @@
     "c7_methodology_hint": "Methode konform mit den Standards des Observatoire de l'Habitat (LISER). Kein Baujahr-Feld: die Energieklasse und der Zustand spiegeln das Alter indirekt wider.",
     "c7_annexes_title": "Nebenflächen der Immobilie",
     "c7_parking_indoor": "Innenparkplatz (Stellplätze)",
-    "c7_parking_indoor_tooltip": "Box, Einzelgarage oder nummerierter Stellplatz in geschlossener Tiefgarage. Bewertet mit 35 000 € pro Stellplatz.",
+    "c7_parking_indoor_tooltip": "Box, Einzelgarage oder nummerierter Stellplatz in geschlossener Tiefgarage. Wert pro Stellplatz je nach Lage in der Gemeinde.",
     "c7_parking_outdoor": "Außenparkplatz (Stellplätze)",
-    "c7_parking_outdoor_tooltip": "Hof-, Carport- oder Außenstellplatz. Bewertet mit 12 000 € pro Stellplatz.",
+    "c7_parking_outdoor_tooltip": "Hof-, Carport- oder Außenstellplatz. Wert pro Stellplatz je nach Lage in der Gemeinde.",
     "c7_cellar_label": "Privater Keller (+ 3 000 €)",
     "c7_terrace_area": "Terrasse",
-    "c7_terrace_tooltip": "Die ersten 15 m² sind im €/m² enthalten. Darüber Bonus = (Fläche - 15) × €/m² × 0,30.",
-    "c7_balcony_area": "Balkon",
-    "c7_balcony_tooltip": "Im Gemeinde-€/m² enthalten (Information für die Verwaltungsakte persistiert).",
+    "c7_terrace_tooltip": "Nicht Teil der Wohnfläche: bis 20 m² mit 40 % des Quadratmeterpreises der Immobilie angerechnet, darüber mit 30 %.",
+    "c7_balcony_area": "Balkon oder Loggia",
+    "c7_balcony_tooltip": "Nicht Teil der Wohnfläche: bis 20 m² mit 40 % des Quadratmeterpreises der Immobilie angerechnet, darüber mit 30 %.",
     "c7_garden_area": "Privatgarten",
     "c7_garden_tooltip": "Nur Wohnungen. 800 €/m² mit Höchstgrenze 50 000 €.",
     "result_view": {
@@ -1105,7 +1105,10 @@
       "phone_format": "Ungültiges Telefonformat",
       "submit_disabled_tooltip": "Bitte gültigen Namen, E-Mail und Telefonnummer angeben, um fortzufahren"
     },
-    "years_count": "{count} Jahre"
+    "years_count": "{count} Jahre",
+    "manual_title": "Bewertung nach Besichtigung",
+    "manual_body": "Für diesen Immobilientyp erfordert eine verlässliche Bewertung eine Besichtigung. Wir bieten Ihnen ein persönliches Wertgutachten an.",
+    "manual_cta": "Wertgutachten anfragen"
   },
   "simulators_page": {
     "rates_row_average_renegotiated": "Neu verhandelte Darlehen",

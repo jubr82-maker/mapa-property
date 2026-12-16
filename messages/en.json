@@ -1053,14 +1053,14 @@
     "c7_methodology_hint": "Method based on Observatoire de l'Habitat (LISER) standards. No year built input: the energy class and general condition indirectly reflect the property's age.",
     "c7_annexes_title": "Property annexes",
     "c7_parking_indoor": "Indoor parking (spaces)",
-    "c7_parking_indoor_tooltip": "Box, individual garage or numbered space in a closed lot. Valued at €35,000 per space.",
+    "c7_parking_indoor_tooltip": "Box, individual garage or numbered space in a closed lot. Value per space depends on the area of the municipality.",
     "c7_parking_outdoor": "Outdoor parking (spaces)",
-    "c7_parking_outdoor_tooltip": "Open courtyard, carport or surface space. Valued at €12,000 per space.",
+    "c7_parking_outdoor_tooltip": "Open courtyard, carport or surface space. Value per space depends on the area of the municipality.",
     "c7_cellar_label": "Private cellar (+ €3,000)",
     "c7_terrace_area": "Terrace",
-    "c7_terrace_tooltip": "First 15 m² included in the €/m². Above: bonus = (area - 15) × €/m² × 0.30.",
-    "c7_balcony_area": "Balcony",
-    "c7_balcony_tooltip": "Included in the commune €/m² (information persisted for admin file).",
+    "c7_terrace_tooltip": "Not part of the living area: counted at 40 % of the property's price per m² up to 20 m², then 30 % beyond.",
+    "c7_balcony_area": "Balcony or loggia",
+    "c7_balcony_tooltip": "Not part of the living area: counted at 40 % of the property's price per m² up to 20 m², then 30 % beyond.",
     "c7_garden_area": "Private garden",
     "c7_garden_tooltip": "Apartments only. €800/m² capped at €50,000.",
     "result_view": {
@@ -1105,7 +1105,10 @@
       "phone_format": "Invalid phone format",
       "submit_disabled_tooltip": "Enter a valid name, email and phone number to continue"
     },
-    "years_count": "{count} years"
+    "years_count": "{count} years",
+    "manual_title": "Valuation after a visit",
+    "manual_body": "For this type of property, a reliable valuation requires a visit. We offer you a personalised valuation opinion.",
+    "manual_cta": "Request a valuation opinion"
   },
   "simulators_page": {
     "rates_row_average_renegotiated": "Renegotiated loans",

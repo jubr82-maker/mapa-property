@@ -6,6 +6,7 @@
 // d'ecran ici : seulement des codes.
 import { correspondRecherche } from "@/lib/crm/contacts-outils";
 import { sansAccents } from "@/lib/conformite/noms";
+import { CRM_SEARCH_TYPES, type CrmSearchType } from "@/lib/taxonomy/property-types";
 import type { EtatAccord } from "@/lib/email/regles-envoi";
 
 export type ProjetListe = "achat" | "location" | "vente";
@@ -277,13 +278,15 @@ export const PAGE_LISTE = 100;
 // Recherche remplie par une demande (Apimo) : seulement si elle est vide
 // ---------------------------------------------------------------------------
 
+/** Codes de type de la source unique (CRM_SEARCH_TYPES, lib/taxonomy/property-types.ts). */
+const TYPE = Object.fromEntries(CRM_SEARCH_TYPES.map((t) => [t, t])) as { readonly [K in CrmSearchType]: K };
 const MOTS_TYPE: [RegExp, string][] = [
-  [/\b(maison|house|haus|villa|einfamilienhaus)\b/, "maison"],
-  [/\b(appartement|apartment|flat|wohnung|studio|duplex|penthouse|loft)\b/, "appartement"],
-  [/\b(terrain|land|plot|grundstuck|bauland)\b/, "terrain"],
-  [/\b(bureau|bureaux|office|buro)\b/, "bureau"],
-  [/\b(commerce|commercial|shop|local commercial|geschaft|laden)\b/, "commerce"],
-  [/\b(immeuble|building|immeuble de rapport|mehrfamilienhaus)\b/, "immeuble"],
+  [/\b(maison|house|haus|villa|einfamilienhaus)\b/, TYPE.maison],
+  [/\b(appartement|apartment|flat|wohnung|studio|duplex|penthouse|loft)\b/, TYPE.appartement],
+  [/\b(terrain|land|plot|grundstuck|bauland)\b/, TYPE.terrain],
+  [/\b(bureau|bureaux|office|buro)\b/, TYPE.bureau],
+  [/\b(commerce|commercial|shop|local commercial|geschaft|laden)\b/, TYPE.commerce],
+  [/\b(immeuble|building|immeuble de rapport|mehrfamilienhaus)\b/, TYPE.immeuble],
 ];
 
 /** Type de bien cherche (liste fermee de la recherche) d'un libelle libre, sinon null. */

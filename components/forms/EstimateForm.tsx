@@ -33,7 +33,8 @@ const PROPERTY_TYPES = [
   "terrain",
 ] as const;
 const STATES = ["to_renovate", "good", "renovated", "new"] as const;
-const ENERGIES = ["A", "B", "C", "D", "E", "F", "G", "H", "I"] as const;
+// Classes officielles A+ a I (guichet.lu) ; « A++ » n'existe pas au Luxembourg.
+const ENERGIES = ["A+", "A", "B", "C", "D", "E", "F", "G", "H", "I"] as const;
 
 // Sprint C7 — Methode Observatoire LU.
 // 6 niveaux d'etat (mapping doux cote engine : renovated → excellent).
@@ -252,7 +253,7 @@ export function EstimateForm({ places = [] }: { places?: EstimatePlace[] }) {
   // renvoi vers l'agence (hors Luxembourg ou valeur hors seuil).
   const [blocked, setBlocked] = useState<
     | { kind: "country" | "commune"; suggestions: PlaceSuggestion[] }
-    | { kind: "unrealistic" | "no_data" }
+    | { kind: "unrealistic" | "no_data" | "manual" }
     | null
   >(null);
   // Sprint C8 — touched flags pour affichage erreurs onBlur uniquement.
@@ -481,6 +482,11 @@ export function EstimateForm({ places = [] }: { places?: EstimatePlace[] }) {
         }
         if (j.error === "NO_MARKET_DATA") {
           setBlocked({ kind: "no_data" });
+          return;
+        }
+        // Terrain de plus de 2 000 m2 ou immeuble : avis de valeur sur visite.
+        if (j.error === "MANUAL_ESTIMATE") {
+          setBlocked({ kind: "manual" });
           return;
         }
         if (j.error === "OUT_OF_COVERAGE" || j.error === "COUNTRY_NOT_COVERED") {
@@ -1610,7 +1616,7 @@ function CoverageNotice({
   onPickSuggestion,
   t,
 }: {
-  kind: "country" | "commune" | "unrealistic" | "no_data";
+  kind: "country" | "commune" | "unrealistic" | "no_data" | "manual";
   suggestions?: PlaceSuggestion[];
   onPickSuggestion?: (place: PlaceSuggestion) => void;
   t: ReturnType<typeof useTranslations>;
@@ -1622,6 +1628,7 @@ function CoverageNotice({
     commune: ["coverage_title", "coverage_commune", "coverage_cta"],
     unrealistic: ["unrealistic_title", "unrealistic_body", "unrealistic_cta"],
     no_data: ["no_data_title", "no_data_body", "no_data_cta"],
+    manual: ["manual_title", "manual_body", "manual_cta"],
   }[kind];
   return (
     <div

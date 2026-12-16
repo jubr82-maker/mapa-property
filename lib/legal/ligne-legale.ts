@@ -27,14 +27,11 @@ export const RCS_DOCUMENTS = "B241974";
 export const TVA_DOCUMENTS = "LU 31988923";
 
 /**
- * Etape 11 (dec. 2026) : ligne legale de la signature des e-mails clients,
- * demandee explicitement par Julien. Les numeros restent ici (lib/legal/) ;
- * seul le modele lib/email/layout.ts l'utilise.
+ * Ligne legale de la signature des e-mails clients (etape 11, dec. 2026).
+ * Le texte valide (lib/email/modeles-emails.json, mentions_grises.*.legal)
+ * porte les marqueurs {LBR} et {TVA} ; les numeros restent ici (lib/legal/)
+ * et sont places au moment de construire l'e-mail (lib/email/layout.ts).
  */
-export const LIGNE_SIGNATURE_EMAIL = {
-  fr: `Luxembourg · N° LBR ${RCS_DOCUMENTS} · TVA ${TVA_DOCUMENTS}`,
-  en: `Luxembourg · No. LBR ${RCS_DOCUMENTS} · VAT ${TVA_DOCUMENTS}`,
-  de: `Luxemburg · Nr. LBR ${RCS_DOCUMENTS} · USt-IdNr. ${TVA_DOCUMENTS}`,
-  // 16 dec. 2026 : luxembourgeois, texte valide par Julien (lib/email/modeles-emails.json, mentions_grises.lb.legal).
-  lb: `Lëtzebuerg · Nr. LBR ${RCS_DOCUMENTS} · TVA ${TVA_DOCUMENTS}`,
-} as const;
+export function remplirNumerosLegaux(texte: string): string {
+  return texte.replaceAll("{LBR}", RCS_DOCUMENTS).replaceAll("{TVA}", TVA_DOCUMENTS);
+}

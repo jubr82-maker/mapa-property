@@ -28,7 +28,7 @@ export const test = async (nom: string, fn: () => void | Promise<void>) => {
 const M = await import("../lib/email/modeles-clients");
 const P = await import("../lib/email/publipostage");
 const Lay = await import("../lib/email/layout");
-const { LIGNE_SIGNATURE_EMAIL } = await import("../lib/legal/ligne-legale");
+const { remplirNumerosLegaux } = await import("../lib/legal/ligne-legale");
 const LANGUES = M.LANGUES_EMAIL;
 const JSON_VALIDE = JSON.parse(lire("lib/email/modeles-emails.json"));
 
@@ -53,8 +53,8 @@ await test("textes valides : 17 modeles, 4 langues, objet et paragraphes complet
     assert.ok(m.objet[l] && m.paragraphes[l].length === m.paragraphes.fr.length, `${m.id} ${l}`);
   }
   assert.deepEqual(M.GROUPES_EMAIL, ["Reprendre contact", "Propriétaires", "Clients", "Fêtes et saisons"]);
-  // Ligne legale : celle de lib/legal, identique au texte valide.
-  for (const l of LANGUES) assert.equal(LIGNE_SIGNATURE_EMAIL[l], JSON_VALIDE.mentions_grises[l].legal, l);
+  // Ligne legale : texte valide a marqueurs {LBR} {TVA}, numeros de lib/legal (16 dec. 2026).
+  for (const l of LANGUES) assert.equal(Lay.mentionsGrises(l)[1], remplirNumerosLegaux(JSON_VALIDE.mentions_grises[l].legal), l);
 });
 
 await test("passages entre crochets : meme nombre dans les 4 langues, chacun relie a un genre", () => {

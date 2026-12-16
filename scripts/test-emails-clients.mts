@@ -241,9 +241,34 @@ await test("plus aucune signature ecrite a la main hors du modele", () => {
 
 await test("numeros LBR et TVA : centralises dans lib/legal (une constante), le modele ne les ecrit pas", () => {
   assert.ok(!/B241974|31988923/.test(lire("lib/email/layout.ts")));
-  assert.ok(/LIGNE_SIGNATURE_EMAIL/.test(lire("lib/email/layout.ts")) && /export const LIGNE_SIGNATURE_EMAIL/.test(lire("lib/legal/ligne-legale.ts")));
+  // 16 dec. 2026 : le modele porte les marqueurs {LBR} et {TVA}, remplis par lib/legal.
+  assert.ok(/remplirNumerosLegaux/.test(lire("lib/email/layout.ts")) && /export function remplirNumerosLegaux/.test(lire("lib/legal/ligne-legale.ts")));
+  assert.ok(!/B241974|31988923/.test(lire("lib/email/modeles-emails.json")));
+  for (const l of ["fr", "en", "de", "lb"]) assert.match(JSON.parse(lire("lib/email/modeles-emails.json")).mentions_grises[l].legal, /\{LBR\}.*\{TVA\}/, l);
   const hors = CODE.filter((f) => /B241974|31988923/.test(lire(f)) && !f.startsWith("lib/legal/") && f !== "app/[locale]/mentions-acquisition/page.tsx");
   assert.deepEqual(hors, [], hors.join(", "));
+});
+
+// Rendu identique avant et apres les marqueurs {LBR} {TVA} (16 dec. 2026) :
+// empreintes SHA-256 du texte et du HTML d'un e-mail client fictif, relevees
+// sur le code d'avant (ligne legale ecrite en dur), dans les 4 langues.
+await test("marqueurs {LBR} {TVA} : rendu des e-mails strictement identique avant et apres, 4 langues", async () => {
+  const { createHash } = await import("node:crypto");
+  const { emailClient, mentionsGrises } = await import("../lib/email/layout");
+  const h = (x: string) => createHash("sha256").update(x).digest("hex");
+  const AVANT: Record<string, { text: string; html: string }> = {
+    fr: { text: "c2bd8ea42044c1d826586b309ecd9a27335bdf971e50e68c42ae5a8157c5d358", html: "63671626108dd76531165c7f98221b10871c465b8810c75ccd4f4dcebc4c3988" },
+    en: { text: "7be29738018fcf7fb13ddbe97c7447c350cc3f06a8d009d86a8aed17dd21817b", html: "02420844f0d170cbac17f05224a39fdce53a7bea9fe271005394cb7e746259d6" },
+    de: { text: "d1dad7f273d34dc13580272c16e97d36127834fcc6ea06cdde0eab1f65b6ee21", html: "3d8e7ec7b69d976070a1030bf50efbd4ebfa9afdc6f9ee2cf9534a99ed6d096e" },
+    lb: { text: "ece40c99c2ed7aa71ed3d2a15c5b652994d04c230952f9eea89befac248e31de", html: "af34e9e3124b5344945675e8d0f09f9db29ce76b51f3fb1f9f5ffe80e3349949" },
+  };
+  for (const l of ["fr", "en", "de", "lb"] as const) {
+    const r = emailClient({ lang: l, corps: "Texte fictif de controle.", disponibilite: true });
+    assert.equal(h(r.text), AVANT[l].text, `${l} texte`);
+    assert.equal(h(r.html), AVANT[l].html, `${l} html`);
+    if (l !== "lb") assert.equal(mentionsGrises(l)[1], LEGAL[l], l);
+    assert.ok(!/\{LBR\}|\{TVA\}/.test(r.text + r.html), l);
+  }
 });
 
 await test("aucun appel reseau exterieur", () => assert.deepEqual(db.blocked, []));

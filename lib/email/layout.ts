@@ -9,7 +9,7 @@
 // maquette validee par Julien (docs/emails/maquette-emails.html).
 
 
-import { LIGNE_SIGNATURE_EMAIL } from "@/lib/legal/ligne-legale";
+import { remplirNumerosLegaux } from "@/lib/legal/ligne-legale";
 import { langueEmailDe, TEXTES_EMAIL, type LangueEmail } from "@/lib/email/modeles-clients";
 
 export type { LangueEmail } from "@/lib/email/modeles-clients";
@@ -205,7 +205,7 @@ function signatureTexte(): string[] {
 /** Mentions grises : agence (texte valide), ligne legale (lib/legal), confidentialite. */
 export function mentionsGrises(lang: LangueEmail): [string, string, string] {
   const m = TEXTES_EMAIL.mentions_grises[lang];
-  return [m.agence, LIGNE_SIGNATURE_EMAIL[lang], m.confidentialite];
+  return [m.agence, remplirNumerosLegaux(m.legal), m.confidentialite];
 }
 
 /**

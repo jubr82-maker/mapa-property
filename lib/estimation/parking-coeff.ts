@@ -212,7 +212,7 @@ function parkingMalusRate(stratum: string): number {
   return 0.03;
 }
 
-function getParkingStratum(commune: string, quartier?: string): string {
+export function getParkingStratum(commune: string, quartier?: string): string {
   const norm = (s: string) =>
     s
       .toLowerCase()
@@ -227,6 +227,19 @@ function getParkingStratum(commune: string, quartier?: string): string {
   if (PARKING_NORTH_EAST.includes(key)) return "north_east";
   if (PARKING_SOUTH.includes(key)) return "south";
   return "other";
+}
+
+/**
+ * Valeur d'une place par strate (table PARKING_BONUS ci-dessus, sans copie).
+ * Utilisee aussi pour les appartements depuis decembre 2026 (mission
+ * « estimateur recale ») : montants sans source officielle recente.
+ */
+export function parkingBonusFor(
+  commune: string,
+  quartier?: string,
+): { interior: number; exterior: number } {
+  const stratum = getParkingStratum(commune, quartier);
+  return PARKING_BONUS[stratum] || PARKING_BONUS.other;
 }
 
 export function computeParkingAdjustment(
