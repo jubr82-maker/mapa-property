@@ -1108,7 +1108,8 @@
     "years_count": "{count} ans",
     "manual_title": "Estimation sur visite",
     "manual_body": "Pour ce type de bien, une estimation fiable demande une visite. Nous vous proposons un avis de valeur personnalisé.",
-    "manual_cta": "Demander un avis de valeur"
+    "manual_cta": "Demander un avis de valeur",
+    "online_estimate_notice": "Ce résultat est une estimation en ligne, donnée à titre indicatif. Pour une estimation professionnelle et précise, nous devons voir le bien et son environnement."
   },
   "simulators_page": {
     "rates_row_average_renegotiated": "Prêts renégociés",

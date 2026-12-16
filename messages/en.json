@@ -1108,7 +1108,8 @@
     "years_count": "{count} years",
     "manual_title": "Valuation after a visit",
     "manual_body": "For this type of property, a reliable valuation requires a visit. We offer you a personalised valuation opinion.",
-    "manual_cta": "Request a valuation opinion"
+    "manual_cta": "Request a valuation opinion",
+    "online_estimate_notice": "This result is an online estimate, given for information only. For a professional and accurate valuation, we need to see the property and its surroundings."
   },
   "simulators_page": {
     "rates_row_average_renegotiated": "Renegotiated loans",

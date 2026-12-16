@@ -26,29 +26,32 @@ import {
   type CommunePrices,
   type VdlQuartierPrices,
 } from "@/lib/data/luxembourg-prices";
-import {
-  calcParkingValue,
-  computeParkingAdjustment,
-  parkingBonusFor,
-} from "@/lib/estimation/parking-coeff";
+import { calcParkingValue } from "@/lib/estimation/parking-coeff";
 import {
   ANNOUNCED_DISCOUNT_LABEL,
   salePricePerM2FromAnnounced,
 } from "@/lib/data/announced-discount";
+import { calcLandValue, getLandZone } from "@/lib/estimation/land-zones";
 import {
-  calcLandValue,
-  getLandZone,
-  COMMUNE_TO_LAND_ZONE,
-} from "@/lib/estimation/land-zones";
-import {
+  MOYENNE_NATIONALE_EXISTANT_M2,
   normaliserCommune,
-  OBSERVATOIRE_APPARTEMENTS_PERIODE,
-  OBSERVATOIRE_APPARTEMENTS_PUBLIE_LE,
   prixAppartementsCapitale,
   prixAppartementsCommune,
   VENTES_MINIMUM,
 } from "@/lib/data/observatoire-appartements";
-import { getApartmentBaseline } from "@/lib/data/luxembourg-prices";
+import {
+  ANNEXE_CAVE_EUR,
+  ANNEXE_PLACE_EXTERIEURE_EUR,
+  ANNEXE_PLACE_INTERIEURE_EUR,
+  HAUT_FOURCHETTE_NATIONALE_AFFINEE_EXISTANT_M2,
+  HAUT_FOURCHETTE_NATIONALE_BRUTE_EXISTANT_M2,
+  MOYENNE_NATIONALE_AFFINEE_EXISTANT_M2,
+  MOYENNE_NATIONALE_AFFINEE_VEFA_M2,
+  OBSERVATOIRE_AFFINES_PERIODE,
+  OBSERVATOIRE_AFFINES_PUBLIE_LE,
+  prixAffinesCapitale,
+  prixAffinesCommune,
+} from "@/lib/data/observatoire-appartements-affines";
 
 // ============================================================================
 // Types
@@ -104,7 +107,7 @@ export type WorkCategory =
 
 export interface WorkItem {
   category: WorkCategory;
-  /** Année de réalisation des travaux (1980-2026). */
+  /** Année de réalisation des travaux (bornée par la route). */
   year: number;
   /** Montant € HT engagé (optionnel : 0 si non renseigné). */
   amount: number;
@@ -155,9 +158,9 @@ export interface EstimationInputs {
   parkingIndoor?: number;
   /** Nombre de places de parking exterieur. Cap 5. */
   parkingOutdoor?: number;
-  /** Cave privative presente (forfait 3000€). */
+  /** Cave privative presente (12 000 EUR, valeur implicite Observatoire 2025). */
   cellar?: boolean;
-  /** Surface terrasse m². > 15 = bonus, <=15 inclus dans prix/m². */
+  /** Surface terrasse m2 (ponderation du cadastre 0,4 puis 0,3 au-dela de 20 m2). */
   terraceArea?: number;
   /** Surface balcon m² (info seulement, inclus dans prix/m²). */
   balconyArea?: number;
@@ -184,6 +187,24 @@ export interface EstimationInputs {
   // ou vide -> methode non applicable -> 100% observatoire (comportement
   // historique preserve).
   comparablesPpsqm?: number[];
+  // ──────────────────────────────────────────────────────────────────────
+  // 16 dec. 2026 : vetuste par poste, annexes officielles, travaux a prevoir.
+  // ──────────────────────────────────────────────────────────────────────
+  /**
+   * Annee de calcul (fournie par la route : annee de la date du serveur).
+   * Le moteur ne lit jamais la date systeme. Absente : aucune estimation
+   * chiffree (reponse MANUAL_ESTIMATE).
+   */
+  asOfYear?: number;
+  /** Surface de cave ou de sous-sol non amenage (m2, 0 a 500). */
+  caveArea?: number;
+  /** Annee de construction ou de derniere renovation de la piscine. */
+  poolYear?: number;
+  /**
+   * Travaux a prevoir : categories concernees (pour l'avis de valeur) et
+   * montant en euros deduit de la valeur (0 a 2 000 000).
+   */
+  futureWorks?: { categories?: WorkCategory[]; amount?: number };
 }
 
 // ============================================================================
@@ -210,18 +231,34 @@ export const CPE_COEF_C7: Record<EnergyClass, number> = {
   I: 0.85,
 };
 
-/** Sprint C7 : coefficients etat general (6 niveaux Observatoire LU).
- *  good = reference 1.00. mapLegacyState() translate l'ancien 'renovated'
- *  vers 'excellent' avant l'appel a cette table. */
+/** Coefficients d'etat (appartements et maisons, regle du 16 dec. 2026).
+ *  « new », « excellent », « renovated » et « good » valent 1,00 : l'age et
+ *  les travaux realises passent par la vetuste par poste (anciennes valeurs :
+ *  new 1,08 ; excellent et renovated 1,05). « fair », « to_renovate » et
+ *  « major_works » gardent leur decote (valeurs existantes, sans source
+ *  officielle), sauf si un montant de travaux a prevoir est fourni : l'etat
+ *  vaut alors 1,00 et seul le montant est deduit (cf. stateCoefFor). */
 export const STATE_COEF_C7: Record<PropertyState, number> = {
-  new: 1.08, // neuf, jamais habite
-  excellent: 1.05, // renove < 5 ans
-  renovated: 1.05, // alias excellent (back-compat, jamais lu via mapLegacyState)
+  new: 1.0,
+  excellent: 1.0,
+  renovated: 1.0,
   good: 1.0, // reference
   fair: 0.95, // correct, a rafraichir
   to_renovate: 0.88, // a renover travaux moyens
   major_works: 0.8, // gros travaux necessaires
 };
+
+/** Montant de travaux a prevoir retenu (0 si absent ou invalide). */
+export function futureWorksAmount(inputs: EstimationInputs): number {
+  const a = Number(inputs.futureWorks?.amount);
+  return Number.isFinite(a) && a > 0 ? a : 0;
+}
+
+/** Coefficient d'etat : 1,00 des qu'un montant de travaux a prevoir est fourni. */
+export function stateCoefFor(state: PropertyState, inputs: EstimationInputs): number {
+  if (futureWorksAmount(inputs) > 0) return 1.0;
+  return STATE_COEF_C7[mapLegacyState(state)] ?? 1.0;
+}
 
 /** Sprint C7 : coefficients etage Observatoire (apartment uniquement).
  *  middle (2-3e) = reference 1.00. N/A pour segment='house' (=1.00).
@@ -304,13 +341,17 @@ export function weightedOutdoorSqm(area: number | undefined): number {
   );
 }
 
-// Valeur non sourcee, a valider : jardin privatif 800 EUR/m2, plafond 50 000.
+// Jardin privatif : CHOIX MAPA existant (800 EUR/m2, plafond 50 000), inchange,
+// non source officiellement.
 const GARDEN_PER_SQM = 800;
 const GARDEN_CAP = 50_000;
-// Valeur non sourcee, a valider : cave privative, forfait 3 000 EUR.
-const CELLAR_VALUE = 3_000;
 /** Plafond de places de parking prises en compte (par type de place). */
 const PARKING_CAP = 5;
+
+/** Cave presente : surface de cave > 0 ou case « cave » cochee. */
+export function hasCave(inputs: EstimationInputs): boolean {
+  return (Number(inputs.caveArea) || 0) > 0 || inputs.cellar === true;
+}
 
 export interface AnnexesDetail {
   parking: number;
@@ -327,21 +368,21 @@ export interface AnnexesDetail {
 
 /**
  * Annexes d'un appartement, ajoutees au prix (jamais a la surface
- * habitable). `pricePerM2` : prix au m2 retenu pour le bien, apres tous les
- * coefficients et la borne par la fourchette de la commune, avant annexes.
- *  - parking : valeur par place de la strate de la commune (table
- *    PARKING_BONUS de lib/estimation/parking-coeff.ts, la meme que pour les
- *    maisons ; montants sans source officielle recente), 5 places au plus ;
- *  - balcon ou loggia, terrasse : surface ponderee x prix au m2 retenu ;
- *  - jardin et cave : inchanges (valeurs non sourcees, a valider).
+ * habitable). `pricePerM2` : prix au m2 du bien hors annexes, apres
+ * coefficients, vetuste et plafond 1.
+ *  - parking : valeurs implicites officielles 2025 de l'Observatoire de
+ *    l'Habitat (prix affines) : 62 000 EUR par place interieure ou garage,
+ *    30 000 EUR par place exterieure, 5 places au plus de chaque ;
+ *  - cave : 12 000 EUR (meme source) si caveArea > 0 ou cellar = true ;
+ *  - balcon ou loggia, terrasse : surface ponderee x prix au m2 du bien ;
+ *  - jardin : CHOIX MAPA existant, inchange.
  */
 export function annexesDetail(inputs: EstimationInputs, pricePerM2: number): AnnexesDetail {
-  const parkingIndoor = Math.max(0, Math.min(PARKING_CAP, inputs.parkingIndoor ?? 0));
-  const parkingOutdoor = Math.max(0, Math.min(PARKING_CAP, inputs.parkingOutdoor ?? 0));
-  const place = parkingBonusFor(inputs.commune, inputs.quartier);
-  const parking = parkingIndoor * place.interior + parkingOutdoor * place.exterior;
+  const parkingIndoor = Math.max(0, Math.min(PARKING_CAP, Math.floor(Number(inputs.parkingIndoor) || 0)));
+  const parkingOutdoor = Math.max(0, Math.min(PARKING_CAP, Math.floor(Number(inputs.parkingOutdoor) || 0)));
+  const parking = parkingIndoor * ANNEXE_PLACE_INTERIEURE_EUR + parkingOutdoor * ANNEXE_PLACE_EXTERIEURE_EUR;
 
-  const cave = inputs.cellar ? CELLAR_VALUE : 0;
+  const cave = hasCave(inputs) ? ANNEXE_CAVE_EUR : 0;
 
   const balconM2 = weightedOutdoorSqm(inputs.balconyArea);
   const terrasseM2 = weightedOutdoorSqm(inputs.terraceArea);
@@ -352,8 +393,8 @@ export function annexesDetail(inputs: EstimationInputs, pricePerM2: number): Ann
 
   return {
     parking,
-    parking_place_interieure: place.interior,
-    parking_place_exterieure: place.exterior,
+    parking_place_interieure: ANNEXE_PLACE_INTERIEURE_EUR,
+    parking_place_exterieure: ANNEXE_PLACE_EXTERIEURE_EUR,
     cave,
     balcon: Math.round(balcon),
     balcon_m2_ponderes: Math.round(balconM2 * 100) / 100,
@@ -367,6 +408,162 @@ export function annexesDetail(inputs: EstimationInputs, pricePerM2: number): Ann
 /** Total des annexes (cf. annexesDetail). */
 export function bonusAnnexes(inputs: EstimationInputs, pricePerM2: number): number {
   return annexesDetail(inputs, pricePerM2).total;
+}
+
+// ============================================================================
+// Vetuste par poste (regle MAPA du 16 dec. 2026, validee par Julien)
+// ============================================================================
+//
+// Methode de la valeur intrinseque : chaque poste du bati perd 1 % de sa
+// valeur par an (duree de vie 100 ans), a partir de l'annee de sa derniere
+// realisation (annee de construction s'il n'a jamais ete refait). Un poste
+// refait repart a 100 % l'annee des travaux. Plancher de chaque poste : 40 %.
+// L'annee de calcul est une entree (asOfYear) : aucune date systeme ici.
+
+export type PosteBati =
+  | "structure"
+  | "toiture"
+  | "facade_isolation"
+  | "fenetres_portes"
+  | "chauffage"
+  | "electricite"
+  | "plomberie_sdb"
+  | "cuisine"
+  | "sols"
+  | "peintures";
+
+/**
+ * Parts des postes dans la valeur du bati neuf. CHOIX MAPA du 16/12/2026,
+ * valide par Julien, non source officiellement. Totaux par famille conformes
+ * a Travaux.com 2026 : gros oeuvre 55 % (structure, toiture, facade et
+ * isolation), second oeuvre 35 % (fenetres et portes, chauffage,
+ * electricite, plomberie et salle de bain, cuisine), finitions 10 % (sols,
+ * peintures). La structure n'est pas refaisable.
+ */
+export const PARTS_POSTES: Readonly<Record<PosteBati, number>> = {
+  structure: 0.4,
+  toiture: 0.08,
+  facade_isolation: 0.07,
+  fenetres_portes: 0.08,
+  chauffage: 0.08,
+  electricite: 0.06,
+  plomberie_sdb: 0.07,
+  cuisine: 0.06,
+  sols: 0.06,
+  peintures: 0.04,
+};
+
+/** Postes des parties privatives d'un appartement (39 % du bati). */
+export const POSTES_PRIVATIFS: readonly PosteBati[] = [
+  "fenetres_portes",
+  "chauffage",
+  "plomberie_sdb",
+  "cuisine",
+  "sols",
+  "peintures",
+];
+
+/**
+ * Categories de travaux du formulaire vers les postes. photovoltaique et
+ * amenagement_exterieur : hors bati, sans effet sur le prix (gardees pour
+ * l'avis de valeur). piscine : traitee a part (maisons).
+ */
+export const CATEGORIE_VERS_POSTE: Readonly<Partial<Record<WorkCategory, PosteBati>>> = {
+  toiture: "toiture",
+  facade_isolation: "facade_isolation",
+  menuiseries: "fenetres_portes",
+  pac: "chauffage",
+  chauffage: "chauffage",
+  electricite: "electricite",
+  salle_de_bain: "plomberie_sdb",
+  cuisine: "cuisine",
+  sols_revetements: "sols",
+  peinture: "peintures",
+};
+
+/**
+ * Perte de valeur par an : 1 % (duree de vie 100 ans, methode de la valeur
+ * intrinseque). CHOIX MAPA du 16/12/2026, valide par Julien, non source
+ * officiellement.
+ */
+export const VETUSTE_TAUX_ANNUEL = 0.01;
+/**
+ * Plancher de chaque poste : 40 %. CHOIX MAPA du 16/12/2026, valide par
+ * Julien, non source officiellement (plancher deja utilise par
+ * methodDepreciatedReplacement).
+ */
+export const VETUSTE_PLANCHER = 0.4;
+/**
+ * Bien de reference : construit en 1985, aucun poste refait. CHOIX MAPA du
+ * 16/12/2026, valide par Julien, non source officiellement (meme reference
+ * pour la maison de calibrage et l'ajustement des appartements).
+ */
+export const ANNEE_REFERENCE = 1985;
+
+/** Part de valeur restante d'un poste realise en `annee`, calculee en `asOfYear`. */
+export function valeurRestante(annee: number, asOfYear: number): number {
+  const age = Math.max(0, asOfYear - annee);
+  return Math.max(VETUSTE_PLANCHER, 1 - VETUSTE_TAUX_ANNUEL * age);
+}
+
+export interface PosteVetuste {
+  poste: PosteBati;
+  part: number;
+  annee: number;
+  valeur_restante: number;
+}
+
+/**
+ * Detail poste par poste : annee retenue = derniere realisation (travaux
+ * declares, jamais avant la construction), sinon annee de construction.
+ */
+export function detailVetuste(
+  yearBuilt: number,
+  works: WorkItem[] | undefined,
+  asOfYear: number,
+  postes: readonly PosteBati[] = Object.keys(PARTS_POSTES) as PosteBati[],
+): PosteVetuste[] {
+  const derniere = new Map<PosteBati, number>();
+  for (const w of works ?? []) {
+    const p = CATEGORIE_VERS_POSTE[w.category];
+    const y = Number(w.year);
+    if (!p || p === "structure" || !Number.isFinite(y)) continue;
+    derniere.set(p, Math.max(derniere.get(p) ?? -Infinity, y));
+  }
+  return postes.map((poste) => {
+    const annee = Math.max(yearBuilt, derniere.get(poste) ?? yearBuilt);
+    return { poste, part: PARTS_POSTES[poste], annee, valeur_restante: valeurRestante(annee, asOfYear) };
+  });
+}
+
+/** Somme des (part x valeur restante) d'une liste de postes. */
+export function sommeVetuste(detail: readonly PosteVetuste[]): number {
+  // Arrondi a 1e-12 : evite les residus de virgule flottante (1,0000000000000002).
+  return Math.round(detail.reduce((s, p) => s + p.part * p.valeur_restante, 0) * 1e12) / 1e12;
+}
+
+/** Facteur de vetuste d'une maison (tous les postes) : 1 pour une maison neuve. */
+export function facteurVetusteMaison(yearBuilt: number, works: WorkItem[] | undefined, asOfYear: number): number {
+  return sommeVetuste(detailVetuste(yearBuilt, works, asOfYear));
+}
+
+/**
+ * Ajustement de vetuste d'un appartement, en euros : surface x cout du neuf
+ * x somme, sur les postes privatifs, de part x (valeur restante du bien -
+ * valeur restante de reference). Reference : construit en 1985, aucun poste
+ * refait. Annee de construction absente : ajustement 0.
+ */
+export function ajustementVetusteAppartement(
+  surface: number,
+  yearBuilt: number | undefined,
+  works: WorkItem[] | undefined,
+  asOfYear: number,
+): { euros: number; detail: PosteVetuste[]; reference: PosteVetuste[] } {
+  if (!yearBuilt) return { euros: 0, detail: [], reference: [] };
+  const detail = detailVetuste(yearBuilt, works, asOfYear, POSTES_PRIVATIFS);
+  const reference = detailVetuste(ANNEE_REFERENCE, undefined, asOfYear, POSTES_PRIVATIFS);
+  const euros = surface * BATI_COST_NEW_PER_SQM * (sommeVetuste(detail) - sommeVetuste(reference));
+  return { euros, detail, reference };
 }
 
 // ============================================================================
@@ -559,13 +756,18 @@ const ENERGY_COEF: Record<EnergyClass, number> = {
  */
 // FIGÉ : calibration finale MAPA-validée Julien (POL3-6 Étape 1.E).
 // NE PAS modifier. Année absente → 1.0 (neutre, dégradation gracieuse).
-function yearCoef(year: number | undefined): number {
-  if (!year) return 1.0;
-  if (year >= 2020) return 1.0;
-  if (year >= 2010) return 0.96;
-  if (year >= 2000) return 0.92;
-  if (year >= 1990) return 0.88;
-  if (year >= 1980) return 0.84;
+// 16 dec. 2026 : methodes informatives seulement (poids 0). Les seuils
+// d'annee (2020, 2010, 2000, 1990, 1980, poses en 2026) sont exprimes en age
+// a la date de calcul (6, 16, 26, 36 et 46 ans) : memes valeurs en 2026,
+// aucune annee fixe. Annee de calcul absente : 1,0.
+function yearCoef(year: number | undefined, asOfYear: number | undefined): number {
+  if (!year || !asOfYear) return 1.0;
+  const age = asOfYear - year;
+  if (age <= 6) return 1.0;
+  if (age <= 16) return 0.96;
+  if (age <= 26) return 0.92;
+  if (age <= 36) return 0.88;
+  if (age <= 46) return 0.84;
   return 0.78;
 }
 
@@ -594,123 +796,15 @@ function computeParkingValue(inputs: EstimationInputs): number {
 }
 
 // ============================================================================
-// MODULE TRAVAUX / VÉTUSTÉ (POL3-6)
+// Travaux realises (16 dec. 2026)
 // ============================================================================
 //
-// Barème MAPA Property : décote progressive par catégorie de travaux.
-// Chaque catégorie a un nombre d'années de GRÂCE (rétention 100 % de la
-// plus-value : travaux comme neufs) puis une DÉCOTE LINÉAIRE annuelle
-// (decayPerYear) jusqu'à un plancher (floor). Plus le poste est durable
-// (toiture, isolation), plus la grâce est longue et la décote lente ; les
-// postes esthétiques (peinture) vieillissent vite.
-//
-// `piscine` est un cas spécial : c'est une PRIME sur la valeur du bien
-// (0.15) tant que l'âge ≤ graceYears (7 ans, neuve/quasi-neuve) ; au-delà,
-// elle bascule sur une rétention décroissante appliquée au montant.
-//
-// Sources de calibrage : TEGoVA EVS 2020 (dépréciation par composant),
-// barèmes d'usure du bâti Observatoire de l'Habitat / Ministère du
-// Logement (durées de vie utiles des lots techniques).
-
-interface WorkCategorySpec {
-  /** Années de rétention 100 %. */
-  graceYears: number;
-  /** Décote linéaire par an au-delà de la grâce (fraction). */
-  decayPerYear: number;
-  /** Piscine uniquement : prime (fraction de la valeur du bien). */
-  premium?: number;
-}
-
-// Barème vétusté MAPA-VALIDÉ (Julien, POL3-6). Cap plancher = 0
-// (la rétention peut tomber à -100 %). NE PAS recalibrer ici : seules
-// les baselines €/m² communes (luxembourg-prices.ts) sont ajustables.
-export const WORKS_CATEGORIES: Record<WorkCategory, WorkCategorySpec> = {
-  // GROS ŒUVRE LOURD : grâce 2 ans, décote 2 %/an, cap -100%
-  toiture: { graceYears: 2, decayPerYear: 0.02 },
-  facade_isolation: { graceYears: 2, decayPerYear: 0.02 },
-  pac: { graceYears: 2, decayPerYear: 0.02 },
-  chauffage: { graceYears: 2, decayPerYear: 0.02 },
-
-  // PHOTOVOLTAÏQUE : pas de grâce, décote 4 %/an, cap -100% à 25 ans
-  photovoltaique: { graceYears: 0, decayPerYear: 0.04 },
-
-  // GROS ŒUVRE TECHNIQUE : grâce 2 ans, décote 5 %/an, cap -100%
-  electricite: { graceYears: 2, decayPerYear: 0.05 },
-  menuiseries: { graceYears: 2, decayPerYear: 0.05 },
-
-  // CUISINE / SDB : pas de grâce, décote 5 %/an, cap -100% à 20 ans
-  cuisine: { graceYears: 0, decayPerYear: 0.05 },
-  salle_de_bain: { graceYears: 0, decayPerYear: 0.05 },
-
-  // LÉGER : pas de grâce, décote 5 %/an, cap -100% à 20 ans
-  peinture: { graceYears: 0, decayPerYear: 0.05 },
-  sols_revetements: { graceYears: 0, decayPerYear: 0.05 },
-  amenagement_exterieur: { graceYears: 0, decayPerYear: 0.05 },
-
-  // PISCINE : prime +15 % les 7 premières années, décote 5 %/an dès an 8
-  piscine: { graceYears: 7, decayPerYear: 0.05, premium: 0.15 },
-};
-
-/** Prime piscine par défaut (fraction de la valeur du bien) : fallback. */
-export const POOL_PREMIUM = 0.15;
-
-/**
- * Rétention [0..1] d'un poste de travaux selon son ancienneté.
- *
- * - âge ≤ graceYears        → 1.0 (travaux comme neufs).
- * - âge > graceYears        → 1 − (âge − grâce) × decayPerYear,
- *                             borné au plancher de la catégorie.
- *
- * Pour `piscine`, retourne la rétention sur le MONTANT (la prime sur
- * valeur du bien est gérée en amont par `calcWorksAddedValue`).
- */
-export function calcWorkRetention(
-  category: WorkCategory,
-  yearOfWork: number,
-  currentYear = 2026,
-): number {
-  const spec = WORKS_CATEGORIES[category];
-  const age = Math.max(0, currentYear - yearOfWork);
-  if (age <= spec.graceYears) return 1.0;
-  const decayed = 1 - (age - spec.graceYears) * spec.decayPerYear;
-  return Math.max(0, decayed); // cap plancher 0 (peut tomber à -100 %)
-}
-
-/**
- * Plus-value € totale apportée par les travaux déclarés.
- *
- * - `piscine` : si âge ≤ graceYears → prime = basePropertyValue × 0.15
- *   (une piscine récente valorise le BIEN, pas le coût du chantier) ;
- *   sinon → montant × rétention (piscine vieillissante = actif amorti).
- * - autres catégories : montant × rétention (plus-value = part résiduelle
- *   de l'investissement encore « lisible » dans le bien).
- *
- * Montant 0 (non renseigné) → contribution 0 pour la catégorie, SAUF
- * piscine récente (prime sur valeur du bien, indépendante du montant).
- */
-export function calcWorksAddedValue(
-  works: WorkItem[] | undefined,
-  basePropertyValue: number,
-  currentYear = 2026,
-): number {
-  if (!works || works.length === 0) return 0;
-  let addedValue = 0;
-  for (const work of works) {
-    const retention = calcWorkRetention(work.category, work.year, currentYear);
-    if (work.category === "piscine") {
-      const ageInYears = currentYear - work.year;
-      const cat = WORKS_CATEGORIES.piscine;
-      if (ageInYears <= cat.graceYears) {
-        addedValue += basePropertyValue * (cat.premium ?? POOL_PREMIUM) * retention;
-      } else {
-        addedValue += (work.amount || 0) * retention;
-      }
-    } else {
-      addedValue += (work.amount || 0) * retention;
-    }
-  }
-  return addedValue;
-}
+// Ancien module « MODULE TRAVAUX / VETUSTE (POL3-6) » supprime : les montants
+// des travaux realises ne changent plus le prix (calcWorksAddedValue,
+// calcWorkRetention, WORKS_CATEGORIES et la prime piscine de 15 % sont
+// retires du calcul). Seule l'annee des travaux compte, par la vetuste par
+// poste (detailVetuste). Les montants restent dans inputs pour l'avis de
+// valeur.
 
 /** Type de bien : coefficient sur prix base appartement référence. */
 const TYPE_COEF: Record<PropertyType, number> = {
@@ -886,7 +980,7 @@ function parseRange(range: string | null): { low: number; high: number } | null 
  */
 // Calibration finale MAPA-validée Julien (POL3-6 Étape 1.C). "good" ne doit
 // jamais coller au plafond : plafond réservé à "new + récent 2020+".
-function rangePosition(state: PropertyState, year: number | undefined): number {
+function rangePosition(state: PropertyState, year: number | undefined, asOfYear: number | undefined): number {
   let pos: number;
   switch (state) {
     case "to_renovate":
@@ -904,11 +998,13 @@ function rangePosition(state: PropertyState, year: number | undefined): number {
     default:
       pos = 0.45;
   }
-  if (year !== undefined) {
-    if (year >= 2020) pos += 0.15;
-    else if (year >= 2010) pos += 0.1;
-    else if (year >= 2000) pos += 0.05;
-    else if (year < 1980) pos -= 0.15;
+  // 16 dec. 2026 : seuils exprimes en age a la date de calcul (cf. yearCoef).
+  if (year !== undefined && asOfYear) {
+    const age = asOfYear - year;
+    if (age <= 6) pos += 0.15;
+    else if (age <= 16) pos += 0.1;
+    else if (age <= 26) pos += 0.05;
+    else if (age > 46) pos -= 0.15;
   }
   return Math.max(0, Math.min(1.0, pos));
 }
@@ -935,13 +1031,14 @@ function peripheralRecalibratedBaseline(
   commune: string,
   state: PropertyState,
   year: number | undefined,
+  asOfYear: number | undefined,
 ): { pricePerM2: number; reference: string } | null {
   if (type !== "appartement") return null;
   const c = findCommune(commune);
   if (!c) return null;
   const r = parseRange(c.real_existing_range);
   if (!r) return null;
-  const pos = rangePosition(state, year);
+  const pos = rangePosition(state, year, asOfYear);
   const segmented = r.low + pos * (r.high - r.low);
   // Correction marché 2026 segment-aware (Observatoire Q4'25/Q1'26) : le
   // repli pèse sur le marché de masse (bas/médian du panel) ; le stock
@@ -992,6 +1089,7 @@ function effectiveBaseline(
     inputs.commune,
     inputs.state,
     inputs.yearBuilt,
+    inputs.asOfYear,
   );
   const raw = peri ? peri.pricePerM2 : std.pricePerM2;
   const ref = peri ? peri.reference : std.reference;
@@ -1131,7 +1229,7 @@ export function methodHedonic(inputs: EstimationInputs): MethodResult {
   // ancien (renovated -> excellent) avant le lookup C7.
   const stateCoef = STATE_COEF_C7[mapLegacyState(inputs.state)] ?? 1.0;
   const energyCoef = inputs.energy ? ENERGY_COEF[inputs.energy] : 1.0;
-  const yrCoef = yearCoef(inputs.yearBuilt);
+  const yrCoef = yearCoef(inputs.yearBuilt, inputs.asOfYear);
   const typeCoef = TYPE_COEF[inputs.type];
   const flrCoef =
     propType === "appartement" ? floorCoef(inputs.floor, inputs.totalFloors) : 1.0;
@@ -1174,14 +1272,9 @@ export function methodHedonic(inputs: EstimationInputs): MethodResult {
   const parkingValue = computeParkingValue(inputs);
   basePrice += parkingValue;
 
-  // Travaux récents (POL3-6) : plus-value vétusté par catégorie. La prime
-  // piscine porte sur la valeur du bien (gros œuvre + terrasse), pas le
-  // montant : base = `bareBricks + terraceBonus`.
-  const worksValue = calcWorksAddedValue(
-    inputs.works,
-    bareBricks + terraceBonus,
-  );
-  basePrice += worksValue;
+  // 16 dec. 2026 : les montants des travaux realises ne changent plus le
+  // prix (methode informative alignee sur le moteur).
+  const worksValue = 0;
 
   return {
     applicable: true,
@@ -1311,9 +1404,10 @@ const LAND_PRICE_PER_M2: Record<string, number> = {
 const CONSTRUCTION_COST_PER_M2 = 3200;
 
 /** Dépréciation annuelle, plafonnée à 60%. */
-function depreciationFactor(yearBuilt: number | undefined): number {
-  if (!yearBuilt) return 1.0;
-  const age = new Date().getFullYear() - yearBuilt;
+// 16 dec. 2026 : annee de calcul fournie en entree (asOfYear), jamais la date systeme.
+function depreciationFactor(yearBuilt: number | undefined, asOfYear: number | undefined): number {
+  if (!yearBuilt || !asOfYear) return 1.0;
+  const age = asOfYear - yearBuilt;
   if (age <= 0) return 1.0;
   return Math.max(0.4, 1 - age * 0.01); // 1% par an, plancher 40%
 }
@@ -1342,7 +1436,7 @@ export function methodDepreciatedReplacement(
     : LAND_PRICE_PER_M2.default;
   const landValue = inputs.surfaceLand ? inputs.surfaceLand * landM2 : 0;
   const constructionCost = CONSTRUCTION_COST_PER_M2 * inputs.surfaceLiving;
-  const deprFactor = depreciationFactor(inputs.yearBuilt);
+  const deprFactor = depreciationFactor(inputs.yearBuilt, inputs.asOfYear);
   const depreciatedConstruction = constructionCost * deprFactor;
   const price = landValue + depreciatedConstruction;
 
@@ -1395,19 +1489,18 @@ export function methodStatecReference(
   // Sprint calibrage 1 : aligne sur l'echelle C7 (good=1.00 reference).
   const stateCoef = STATE_COEF_C7[mapLegacyState(inputs.state)] ?? 1.0;
   const energyCoef = inputs.energy ? ENERGY_COEF[inputs.energy] : 1.0;
-  const yrCoef = yearCoef(inputs.yearBuilt);
+  const yrCoef = yearCoef(inputs.yearBuilt, inputs.asOfYear);
   // Sprint calibrage 1 : degressivite surface (apparts/penthouse/duplex only).
   const surfaceDegCoef =
     propType === "appartement" ? surfaceClassCoef(inputs.surfaceLiving, inputs.vefa ? "vefa" : "existant") : 1.0;
   const adjusted =
     eff.pricePerM2 * stateCoef * energyCoef * yrCoef * surfaceDegCoef;
   const bareBricks = adjusted * inputs.surfaceLiving;
-  // POL2-6/POL3-6 : une vente notariée bundle parking + travaux récents dans
-  // le prix ; les inclure aussi ici (comme hédoniste) évite de sous-évaluer
-  // un bien équipé : cohérence inter-méthodes TEGoVA.
+  // POL2-6/POL3-6 : une vente notariée bundle le parking dans le prix.
+  // 16 dec. 2026 : les montants des travaux realises ne changent plus le prix.
   const parkingValue = computeParkingValue(inputs);
-  const worksValue = calcWorksAddedValue(inputs.works, bareBricks);
-  const price = bareBricks + parkingValue + worksValue;
+  const worksValue = 0;
+  const price = bareBricks + parkingValue;
 
   return {
     applicable: true,
@@ -1457,11 +1550,9 @@ export function isCountryNotCoveredError(
 }
 
 // ============================================================================
-// EVS V2 : CALIBRATION FINALE MAPA-VALIDÉE JULIEN (POL3-6)
-// Refonte en deux branches : estimateApartment (€/m² simple) vs
-// estimateHouse (bâti + terrain + annexes). Sources : Observatoire de
-// l'Habitat (Ministère du Logement), STATEC, Notaires LU, Chambre
-// Immobilière Grand-Duché, données internes MAPA Property.
+// Deux branches (16 dec. 2026) : estimateObservatoire (appartements, prix
+// affines de l'Observatoire de l'Habitat) et estimateHouse (bati + terrain,
+// calibre par commune sur le prix d'annonce des maisons).
 // ============================================================================
 
 // Coefficients SURFACE (apparts ET maisons, sur le bâti). Plus c'est petit,
@@ -1482,6 +1573,8 @@ function surfaceCoef(surface: number): number {
 // Source : observation marché construction LU 2026 + données internes MAPA.
 // Réajusté POL3-6 (annonces réelles 2026, validé Julien) : terrain construit
 // Bertrange/Strassen ~2 200-2 750 €/m² → coûts bâti relevés.
+// 16 dec. 2026 : seul le cout du neuf (new, 4 250 EUR/m2) sert encore ; les
+// couts par etat (3 800, 3 200, 2 200) ne s'appliquent plus (historique).
 const BATI_COST_PER_SQM: Record<string, number> = {
   new: 4250,
   renovated: 3800,
@@ -1489,180 +1582,38 @@ const BATI_COST_PER_SQM: Record<string, number> = {
   to_renovate: 2200,
 };
 
-// Sous-sols / annexes (déjà inclus pour apparts via €/m² marché). FIGÉ.
-const ANNEXE_COST_PER_SQM = 1750; // moyenne sous-sol fini / garage / box
+/** Cout du neuf au m2 (BATI_COST_PER_SQM.new, valeur existante du code). */
+export const BATI_COST_NEW_PER_SQM: number = BATI_COST_PER_SQM.new;
 
-// ACTION 3 (POL3-6, calibration finale annonces 2026, validé Julien) ,
-// multiplicateur marché commune appliqué au sous-total des MAISONS
-// uniquement, APRÈS rangePosition et AVANT parking/travaux.
-const COMMUNE_MARKET_COEF_HOUSE: Record<string, number> = {
-  // Premium LU-Ville (tous quartiers)
-  luxembourg: 1.35,
-  belair: 1.35,
-  weimershof: 1.35,
-  merl: 1.35,
-  limpertsberg: 1.3,
-  kirchberg: 1.3,
-  centre: 1.3,
-  "centre-ville": 1.3,
-  hollerich: 1.3,
+// Sous-sols aménagés (maisons), au-delà de 30 m². FIGÉ, valeur existante.
+const ANNEXE_COST_PER_SQM = 1750;
+const BASEMENT_INCLUDED_SQM = 30;
 
-  // 1ère couronne premium
-  strassen: 1.3,
-  bertrange: 1.25,
-  walferdange: 1.2,
-  steinsel: 1.2,
-  howald: 1.2,
-  kopstal: 1.0,
-  bridel: 1.2,
-  leudelange: 1.2,
-  bereldange: 1.15,
-  hesperange: 1.15,
-  helmsange: 1.15,
-
-  // 2ème couronne
-  mamer: 1.1,
-  schuttrange: 1.1,
-  alzingen: 1.1,
-  itzig: 1.1,
-  moutfort: 1.08,
-  fentange: 1.08,
-  contern: 1.08,
-  sandweiler: 1.08,
-  mersch: 1.05,
-  lorentzweiler: 1.05,
-  junglinster: 1.05,
-
-  // 3ème couronne
-  steinfort: 1.0,
-  capellen: 1.0,
-  kehlen: 1.05,
-  koerich: 1.0,
-  hobscheid: 0.95,
-  kaerjeng: 0.95,
-  "käerjeng": 0.95,
-  bascharage: 0.95,
-
-  // Sud
-  "esch-sur-alzette": 1.0,
-  differdange: 0.95,
-  dudelange: 1.0,
-  petange: 0.95,
-  "pétange": 0.95,
-  belvaux: 0.95,
-  schifflange: 0.95,
-  bettembourg: 1.0,
-
-  // Nord
-  wiltz: 0.9,
-  clervaux: 0.85,
-  ettelbruck: 0.95,
-  diekirch: 1.0,
-  vianden: 0.85,
+// HISTORIQUE (retire du calcul le 16 dec. 2026) : coefficients de marche des
+// maisons par commune (ACTION 3, POL3-6) et coefficient 1,05 par defaut des
+// communes a zone fonciere propre. Remplaces par le calibrage par commune
+// sur le prix d'annonce des maisons (houseCommuneCoef).
+/*
+COMMUNE_MARKET_COEF_HOUSE = {
+  luxembourg: 1.35, belair: 1.35, weimershof: 1.35, merl: 1.35,
+  limpertsberg: 1.3, kirchberg: 1.3, centre: 1.3, "centre-ville": 1.3, hollerich: 1.3,
+  strassen: 1.3, bertrange: 1.25, walferdange: 1.2, steinsel: 1.2, howald: 1.2,
+  kopstal: 1.0, bridel: 1.2, leudelange: 1.2, bereldange: 1.15, hesperange: 1.15,
+  helmsange: 1.15, mamer: 1.1, schuttrange: 1.1, alzingen: 1.1, itzig: 1.1,
+  moutfort: 1.08, fentange: 1.08, contern: 1.08, sandweiler: 1.08, mersch: 1.05,
+  lorentzweiler: 1.05, junglinster: 1.05, steinfort: 1.0, capellen: 1.0,
+  kehlen: 1.05, koerich: 1.0, hobscheid: 0.95, kaerjeng: 0.95, "käerjeng": 0.95,
+  bascharage: 0.95, "esch-sur-alzette": 1.0, differdange: 0.95, dudelange: 1.0,
+  petange: 0.95, "pétange": 0.95, belvaux: 0.95, schifflange: 0.95,
+  bettembourg: 1.0, wiltz: 0.9, clervaux: 0.85, ettelbruck: 0.95,
+  diekirch: 1.0, vianden: 0.85,
 };
-
-function normHouseKey(commune: string): string {
-  return commune
-    .toLowerCase()
-    .trim()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
-// Calibration par prix annonce (oct. 2026, decision Julien) des communes SANS
-// zone fonciere NI coefficient propre. Le coefficient de marche est fixe pour
-// que la MAISON DE REFERENCE ci-dessous (avant parkings et travaux) vaille
-// surface x prix de vente au m2 de la commune, ce prix etant le prix ANNONCE
-// BRUT diminue du taux unique (lib/data/announced-discount.ts). Les autres
-// caracteristiques du bien (etat, CPE, terrain, annexes) gardent la
-// sensibilite du moteur. Profil de reference = maison familiale type (choix
-// de modelisation, cf. rapport de mission).
-const HOUSE_CALIBRATION_REFERENCE: Pick<
-  EstimationInputs,
-  "surfaceLiving" | "surfaceLand" | "state" | "energy"
-> = { surfaceLiving: 160, surfaceLand: 600, state: "good", energy: "C" };
-
-let referenceSubtotalCache: number | null = null;
-function referenceHouseSubtotal(): number {
-  if (referenceSubtotalCache === null) {
-    // Commune vide -> zone fonciere par defaut (getLandZone) : meme base que
-    // les communes non calibrees avant octobre 2026.
-    referenceSubtotalCache = houseSubtotalBeforeMarketCoef({
-      country: "LU",
-      type: "maison",
-      commune: "",
-      ...HOUSE_CALIBRATION_REFERENCE,
-    }).subtotal;
-  }
-  return referenceSubtotalCache;
-}
-
-type HouseMarketCoef =
-  | { coef: number; source: "commune_table" | "zone_default" | "announced_price" }
-  | null;
-
-/**
- * Coefficient de marche maison d'une commune :
- *  1. coefficient propre (table COMMUNE_MARKET_COEF_HOUSE), inchange ;
- *  2. zone fonciere propre sans coefficient : 1.05 historique, inchange ;
- *  3. ni l'un ni l'autre : derive du prix annonce maison diminue de 7 % ;
- *  4. aucune donnee : null (le simulateur renvoie "donnees indisponibles").
- */
-function getCommuneMarketCoefHouse(commune: string): HouseMarketCoef {
-  if (!commune) return { coef: 1.05, source: "zone_default" };
-  const key = normHouseKey(commune);
-  const own = COMMUNE_MARKET_COEF_HOUSE[key];
-  if (own) return { coef: own, source: "commune_table" };
-  if (COMMUNE_TO_LAND_ZONE[key] !== undefined) {
-    return { coef: 1.05, source: "zone_default" };
-  }
-  const announced = findCommune(commune)?.announced_maison_avg_m2;
-  if (announced) {
-    const target =
-      HOUSE_CALIBRATION_REFERENCE.surfaceLiving *
-      salePricePerM2FromAnnounced(announced);
-    return { coef: target / referenceHouseSubtotal(), source: "announced_price" };
-  }
-  return null;
-}
-
-/** Etapes 1 a 5 de estimateHouse : sous-total avant coefficient de marche. */
-function houseSubtotalBeforeMarketCoef(inputs: EstimationInputs) {
-  // 1. Bâti
-  const stateBati = BATI_COST_PER_SQM[inputs.state] || BATI_COST_PER_SQM.good;
-  const surfCoef = surfaceCoef(inputs.surfaceLiving);
-  let bati = inputs.surfaceLiving * stateBati * surfCoef;
-  bati *= inputs.energy ? ENERGY_COEF[inputs.energy] ?? 1.0 : 1.0;
-  bati *= yearCoef(inputs.yearBuilt);
-  bati *= MARKET_2026_CORRECTION;
-
-  // 2. Terrain
-  const landZone = getLandZone(inputs.commune, inputs.quartier);
-  // Prix officiel de la zone (Rapport d'analyse n°26), SANS la prime de
-  // centre de developpement : elle porte sur le terrain a batir nu, et le
-  // calcul des maisons (COMMUNE_MARKET_COEF_HOUSE) a ete calibre sans elle.
-  // La prime reste appliquee aux terrains a batir seuls (estimateLandPlot).
-  const land = calcLandValue(inputs.surfaceLand || 0, landZone);
-
-  // 3. Annexes (sous-sol fini > 30 m² seulement)
-  let annexes = 0;
-  if (inputs.basementFinishedSqm && inputs.basementFinishedSqm > 30) {
-    annexes = (inputs.basementFinishedSqm - 30) * ANNEXE_COST_PER_SQM;
-  }
-
-  // 4. Sous-total avant ajustements
-  let subtotal = bati + land + annexes;
-
-  // 5. rangePosition ajuste la fourchette (-10 % à +10 %)
-  const pos = rangePosition(inputs.state, inputs.yearBuilt);
-  const adj = (pos - 0.5) * 0.2;
-  subtotal *= 1 + adj;
-
-  return { bati, land, annexes, landZone, pos, subtotal };
-}
+defaut (zone fonciere propre, sans coefficient) : 1.05
+*/
 
 // FIX 2 (POL3-6, validé Julien) : prime type ; penthouse modulé par la
-// baseline ancien €/m² du bien (tier haut/moyen/bas).
+// baseline ancien €/m² du bien (tier haut/moyen/bas). 16 dec. 2026 : appelee
+// pour les maisons et villas seulement (villa 1,15, valeur existante).
 function getTypePremium(type: string, baselineAncien: number): number {
   const t = type?.toLowerCase();
   if (t === "penthouse") {
@@ -1684,12 +1635,13 @@ function getTypePremium(type: string, baselineAncien: number): number {
 }
 
 /**
- * Fiabilite affichee (dec. 2026) et demi-largeur de la fourchette :
- *  - HIGH   : prix de depart notarie (au moins 10 ventes) : plus ou moins 7,5 % ;
- *  - MEDIUM : prix d'annonce decote, ou maison avec coefficient de commune
- *             ou de zone : plus ou moins 10 % ;
- *  - LOW    : maison dont le coefficient vient du prix d'annonce : plus ou
- *             moins 12,5 %.
+ * Fiabilite affichee et demi-largeur de la fourchette :
+ *  - HIGH   : appartement, prix affine de la commune (au moins 10 ventes) :
+ *             plus ou moins 7,5 % ;
+ *  - MEDIUM : appartement, prix VEFA deduit du prix existant, ou prix
+ *             d'annonce decote : plus ou moins 10 % ;
+ *  - LOW    : maison (coefficient de commune calibre sur le prix d'annonce
+ *             des maisons) : plus ou moins 12,5 %.
  */
 export const CONFIDENCE_SPREAD: Record<Confidence, number> = {
   HIGH: 0.075,
@@ -1697,31 +1649,124 @@ export const CONFIDENCE_SPREAD: Record<Confidence, number> = {
   LOW: 0.125,
 };
 
+// ============================================================================
+// Ratios et plafonds (16 dec. 2026). Toutes les moyennes et fourchettes
+// nationales sont lues dans les fichiers de l'Observatoire de l'Habitat
+// (2026T2), jamais retapees.
+// ============================================================================
+
 /**
- * Construit un EstimationResult EVS V2 conforme à l'interface (méthode
- * unique synthétique dans le slot `hedonic` ; weighted_price = mid pour
- * la rétro-compat du pipeline app/api/estimate). Fourchette ±10 %.
+ * VEFA sans prix affine VEFA publie : prix affine existant x 8 877 / 7 002
+ * (moyennes nationales affinees VEFA et existant, Observatoire 2026T2).
  */
-function buildEvsResult(
-  inputs: EstimationInputs,
-  value: number,
-  details: Record<string, unknown>,
-  confidence: Confidence = "MEDIUM",
-): EstimationResult {
-  const obsMid = Math.round(value);
-  const observatoireSlot: MethodResult = {
-    applicable: true,
-    price: obsMid, // valeur PROPRE observatoire/bati+terrain (avant blend)
-    details,
+export const VEFA_OVER_EXISTING_RATIO = MOYENNE_NATIONALE_AFFINEE_VEFA_M2 / MOYENNE_NATIONALE_AFFINEE_EXISTANT_M2;
+
+/**
+ * Commune sans prix affine : le prix d'annonce decote est un prix annexes
+ * comprises ; x 7 002 / 7 712 (moyennes nationales affinee et brute) retire
+ * la part moyenne des annexes.
+ */
+export const AFFINE_OVER_BRUT_RATIO = MOYENNE_NATIONALE_AFFINEE_EXISTANT_M2 / MOYENNE_NATIONALE_EXISTANT_M2;
+
+/** Plafond 1 sans fourchette : prix de depart x 10 728 / 7 002 (haut de fourchette affinee / moyenne affinee). */
+export const PLAFOND1_RATIO_SANS_FOURCHETTE =
+  HAUT_FOURCHETTE_NATIONALE_AFFINEE_EXISTANT_M2 / MOYENNE_NATIONALE_AFFINEE_EXISTANT_M2;
+
+/** Haut de fourchette brute / moyenne brute : 12 033 / 7 712. */
+export const HAUT_SUR_MOYENNE_BRUTE_RATIO = HAUT_FOURCHETTE_NATIONALE_BRUTE_EXISTANT_M2 / MOYENNE_NATIONALE_EXISTANT_M2;
+
+/** Plafond 2 sans fourchette : prix de depart x (7 712 / 7 002) x (12 033 / 7 712). */
+export const PLAFOND2_RATIO_SANS_FOURCHETTE = (1 / AFFINE_OVER_BRUT_RATIO) * HAUT_SUR_MOYENNE_BRUTE_RATIO;
+
+/**
+ * Garde-fou des travaux a prevoir : la valeur finale ne descend jamais sous
+ * 30 % de la valeur avant deduction (sinon aucun chiffre, MANUAL_ESTIMATE).
+ * CHOIX MAPA du 16/12/2026, valide par Julien, non source officiellement.
+ */
+export const FUTURE_WORKS_MIN_SHARE = 0.3;
+
+/**
+ * Piscine : + 12,5 % de la valeur avant piscine, reduite de 1 % par an d'age.
+ * CHOIX MAPA du 16/12/2026, valide par Julien, non source officiellement
+ * (etude MeilleursAgents 2022 : + 18,1 % en France pour les maisons, reduit
+ * pour le Luxembourg).
+ */
+export const POOL_PREMIUM_RATE = 0.125;
+
+/** Norme de places des maisons (valeur existante de lib/estimation/parking-coeff.ts). */
+export const HOUSE_PARKING_NORM = 2;
+
+/**
+ * Maison de reference du calibrage par commune. CHOIX MAPA du 16/12/2026,
+ * valide par Julien, non source officiellement.
+ */
+export const HOUSE_CALIBRATION_REFERENCE = {
+  surfaceLiving: 160,
+  surfaceLand: 600,
+  yearBuilt: ANNEE_REFERENCE,
+  energy: "C" as EnergyClass,
+  state: "good" as PropertyState,
+  parkingInterior: 2,
+};
+
+// ============================================================================
+// Resultats
+// ============================================================================
+
+/** Raisons d'une reponse sans chiffre (la route renvoie MANUAL_ESTIMATE). */
+export type ManualReason =
+  | "as_of_year_missing"
+  | "no_apartment_price_data"
+  | "no_house_price_data"
+  | "future_works_over_limit"
+  | "invalid_surface";
+
+/** Resultat sans chiffre : prix a 0, raison dans le detail interne. */
+function manualResult(inputs: EstimationInputs, reason: ManualReason, extra: Record<string, unknown> = {}): EstimationResult {
+  const slot: MethodResult = {
+    applicable: false,
+    price: 0,
+    details: { method: "manual_estimate", manual: true, reason, ...extra },
     warnings: [],
   };
+  return {
+    client_output: { price_low: 0, price_mid: 0, price_high: 0, confidence: "LOW" },
+    internal_output: {
+      methods: {
+        observatoire: slot,
+        sales_comparison: methodSalesComparison(inputs),
+        hedonic: methodHedonic(inputs),
+        income_capitalization: methodIncomeCapitalization(inputs),
+        depreciated_replacement: methodDepreciatedReplacement(inputs),
+        statec_reference: methodStatecReference(inputs),
+      },
+      weighted_price: 0,
+      std_deviation_pct: 0,
+      confidence_score: 0,
+      warnings: [],
+      inputs_snapshot: inputs,
+      weights_used: DEFAULT_WEIGHTS,
+      // Horodatage pose par la route (le moteur ne lit pas la date systeme).
+      computed_at: "",
+    },
+  };
+}
 
-  // Comparaison Directe : blend automatique si comparables disponibles.
-  // Si non applicable, `mid` = `obsMid` (100% calibrage MAPA, inchange).
-  const salesResult = methodSalesComparison(inputs);
-  const mid = blendWithSales(obsMid, salesResult, DEFAULT_WEIGHTS);
+/** Vrai si le moteur n'a donne aucun chiffre (reponse MANUAL_ESTIMATE). */
+export function isManualEstimate(r: EstimationResult): boolean {
+  return (r.internal_output.methods.observatoire.details as { manual?: boolean }).manual === true;
+}
+
+/** Resultat chiffre : fourchette selon la fiabilite. */
+function pricedResult(
+  inputs: EstimationInputs,
+  details: Record<string, unknown>,
+  observatoirePrice: number,
+  mid: number,
+  confidence: Confidence,
+  salesResult: MethodResult,
+): EstimationResult {
   const spread = CONFIDENCE_SPREAD[confidence];
-
   return {
     client_output: {
       price_low: Math.round(mid * (1 - spread)),
@@ -1731,9 +1776,8 @@ function buildEvsResult(
     },
     internal_output: {
       methods: {
-        // Calibrage MAPA (bati+terrain POL3-6) - socle du blend.
-        observatoire: observatoireSlot,
-        // 5 methodes objectives : chacune dit elle-meme si applicable.
+        // Valeur propre du moteur (avant melange, plafonds et travaux a prevoir).
+        observatoire: { applicable: true, price: Math.round(observatoirePrice), details, warnings: [] },
         sales_comparison: salesResult,
         hedonic: methodHedonic(inputs),
         income_capitalization: methodIncomeCapitalization(inputs),
@@ -1746,152 +1790,232 @@ function buildEvsResult(
       warnings: [],
       inputs_snapshot: inputs,
       weights_used: DEFAULT_WEIGHTS,
-      computed_at: new Date().toISOString(),
+      // Horodatage pose par la route (le moteur ne lit pas la date systeme).
+      computed_at: "",
     },
   };
 }
 
-/** Branche APPARTEMENT : €/m² simple (baseline MAPA × coefficients). */
-function estimateApartment(inputs: EstimationInputs): EstimationResult {
-  const bl = getApartmentBaseline(inputs.commune, inputs.quartier);
-  let baseM2: number;
-  if (bl) {
-    baseM2 =
-      inputs.state === "new" ? bl.pricePerM2_neuf : bl.pricePerM2_ancien;
-  } else {
-    // Fallback gracieux : ancienne baseline référentiel (jamais de throw).
-    const legacy = getBaseline(
-      "appartement",
-      inputs.commune,
-      inputs.quartier,
-    );
-    baseM2 = legacy ? legacy.pricePerM2 : 0;
-  }
-
-  const surfCoef = surfaceCoef(inputs.surfaceLiving);
-  let value = inputs.surfaceLiving * baseM2 * surfCoef;
-  value *= inputs.energy ? ENERGY_COEF[inputs.energy] ?? 1.0 : 1.0;
-  value *= yearCoef(inputs.yearBuilt);
-  value *= MARKET_2026_CORRECTION;
-
-  const pos = rangePosition(inputs.state, inputs.yearBuilt);
-  value *= 1 + (pos - 0.5) * 0.2;
-
-  // FIX 2 : prime type ; penthouse modulé par baseline ancien quartier.
-  const baselineAncien = bl ? bl.pricePerM2_ancien : baseM2;
-  value *= getTypePremium(inputs.type, baselineAncien);
-
-  value += computeParkingAdjustment(inputs, value);
-  value += calcWorksAddedValue(inputs.works, value);
-
-  // FIX 3 : bonus terrasse / dernier étage / vue / exposition (apparts).
-  if (inputs.terrace && inputs.terrace > 5) {
-    value += (inputs.terrace - 5) * 1500;
-  }
-  if (
-    inputs.floor &&
-    inputs.totalFloors &&
-    inputs.floor === inputs.totalFloors &&
-    inputs.floor >= 5
-  ) {
-    value *= 1.05;
-  }
-  if (inputs.view === "exceptional" || inputs.view === "panoramic") {
-    value *= 1.08;
-  }
-  if (inputs.exposureSouth === true) {
-    value *= 1.03;
-  }
-
-  // ACTION 4 (POL3-6) : PAS de plafond FIX4 (retiré, validé Julien).
-
-  return buildEvsResult(inputs, value, {
-    method: "apartment_per_sqm",
-    baseline_per_m2: Math.round(baseM2),
-    surface_coef: surfCoef,
-    range_position: pos,
-  });
-}
-
-/** Branche MAISON/VILLA : bâti + terrain + annexes (Étape 2.C). */
-function estimateHouse(inputs: EstimationInputs): EstimationResult {
-  // 1 a 5 : bati, terrain, annexes, position dans la fourchette.
-  const { bati, land, annexes, landZone, pos, subtotal: base } =
-    houseSubtotalBeforeMarketCoef(inputs);
-  let subtotal = base;
-
-  // ACTION 3 : multiplicateur marché commune (maisons), APRÈS
-  // rangePosition et AVANT parking/travaux.
-  const market = getCommuneMarketCoefHouse(inputs.commune);
-  if (!market) {
-    // Aucune donnee de prix maison pour cette commune : valeur nulle, que
-    // la route traduit en "donnees de marche indisponibles" (jamais une
-    // valeur par defaut presentee comme une estimation).
-    const empty = buildEvsResult(inputs, 0, {
-      method: "hedonic_terrain_bati",
-      reason: "no_house_price_data",
-    });
-    empty.client_output = { price_low: 0, price_mid: 0, price_high: 0, confidence: "LOW" };
-    empty.internal_output.weighted_price = 0;
-    return empty;
-  }
-  subtotal *= market.coef;
-
-  // FIX 2 : prime type (villa, etc.) ; maison/villa non modulés par baseline.
-  subtotal *= getTypePremium(inputs.type, 0);
-
-  // 6. Parkings (écart à la norme)
-  subtotal += computeParkingAdjustment(inputs, subtotal);
-
-  // 7. Travaux (plus-value avec vétusté)
-  subtotal += calcWorksAddedValue(inputs.works, subtotal);
-
-  // Fiabilite : coefficient de commune ou de zone = MEDIUM ; coefficient
-  // derive du prix d'annonce = LOW.
-  const confidence: Confidence = market.source === "announced_price" ? "LOW" : "MEDIUM";
-
-  return buildEvsResult(inputs, subtotal, {
-    method: "hedonic_terrain_bati",
-    bati_value: Math.round(bati),
-    land_value: Math.round(land),
-    annexes_value: Math.round(annexes),
-    land_zone: landZone,
-    range_position: pos,
-    market_coef: Math.round(market.coef * 1000) / 1000,
-    market_coef_source: market.source,
-  }, confidence);
+/**
+ * Travaux a prevoir (phase 6) : montant deduit de la valeur apres plafonds.
+ * Sous 30 % de la valeur avant deduction : aucun chiffre.
+ */
+function applyFutureWorks(
+  value: number,
+  inputs: EstimationInputs,
+): { value: number; deduction: number; overLimit: boolean } {
+  const amount = futureWorksAmount(inputs);
+  if (amount <= 0) return { value, deduction: 0, overLimit: false };
+  const after = value - amount;
+  return { value: after, deduction: amount, overLimit: after < FUTURE_WORKS_MIN_SHARE * value };
 }
 
 // ============================================================================
-// Methode Observatoire (appartements), recalee en decembre 2026.
+// Maisons et villas (16 dec. 2026)
 //
-//   prix de depart au m2 (notarie de la commune, sinon annonce decotee ;
-//                         Luxembourg-Ville : notarie x indice de quartier ;
-//                         VEFA : prix VEFA de la commune, sinon existant x
-//                         9 839 / 7 712)
-//   mid = surface x prix de depart
-//       x CPE x etat            (1,00 en VEFA : prix deja d'un neuf)
-//       x etage x atypique
-//       x coefficient de surface (classes de surface, existant ou VEFA)
-//       prix au m2 borne par la fourchette de la commune (5e-95e percentiles)
-//       + annexes (parking, cave, balcon ou loggia, terrasse, jardin)
-//   fourchette selon la fiabilite (7,5 %, 10 % ou 12,5 %).
-//
-// Les maisons restent sur estimateHouse().
+//   bati    = surface x 4 250 x coefficient de surface x energie x vetuste
+//   valeur  = (bati + terrain + sous-sol amenage + cave + terrasses)
+//             x coefficient de commune x prime de type (villa)
+//             + ecart de parkings a la norme
+//             x etat
+//             + piscine
+//   puis melange avec les ventes MAPA (70/30), plafond, travaux a prevoir.
 // ============================================================================
+
+/** Ecart de parkings a la norme (2 places) : +62 000 / +30 000 par place en plus, -30 000 par place manquante. */
+export function houseParkingAdjustment(inputs: EstimationInputs): {
+  euros: number;
+  interieures: number;
+  exterieures: number;
+  manquantes: number;
+} {
+  const n = (v: unknown) => Math.max(0, Math.min(10, Math.floor(Number(v) || 0)));
+  const legacy = inputs.parking === true && inputs.parkingInterior === undefined && inputs.parkingIndoor === undefined ? 1 : 0;
+  const interior = n(inputs.parkingInterior ?? inputs.parkingIndoor ?? legacy);
+  const exterior = n(inputs.parkingExterior ?? inputs.parkingOutdoor);
+  const interieures = Math.max(0, interior - HOUSE_PARKING_NORM);
+  // Les places exterieures comblent d'abord la norme.
+  const comblement = Math.min(exterior, Math.max(0, HOUSE_PARKING_NORM - interior));
+  const exterieures = exterior - comblement;
+  const manquantes = Math.max(0, HOUSE_PARKING_NORM - interior - exterior);
+  // Valeurs officielles Observatoire 2025 (mesurees pour les appartements) ;
+  // CHOIX MAPA du 16/12/2026 de les appliquer aux maisons, valide par Julien,
+  // non source officiellement pour les maisons.
+  const euros =
+    interieures * ANNEXE_PLACE_INTERIEURE_EUR +
+    exterieures * ANNEXE_PLACE_EXTERIEURE_EUR -
+    manquantes * ANNEXE_PLACE_EXTERIEURE_EUR;
+  return { euros, interieures, exterieures, manquantes };
+}
+
+/** Annee de derniere construction ou renovation de la piscine, sinon null. */
+function poolYearOf(inputs: EstimationInputs): number | null {
+  const declared = Number(inputs.poolYear);
+  const fromWorks = (inputs.works ?? [])
+    .filter((w) => w.category === "piscine" && Number.isFinite(Number(w.year)))
+    .reduce((m, w) => Math.max(m, Number(w.year)), -Infinity);
+  const y = Math.max(Number.isFinite(declared) && declared > 0 ? declared : -Infinity, fromWorks);
+  return Number.isFinite(y) ? y : null;
+}
+
+/** Valeur de base d'une maison avant coefficient de commune. */
+function houseBase(inputs: EstimationInputs, asOfYear: number) {
+  const surface = inputs.surfaceLiving;
+  // Annee de construction absente : bien de reference (1985), soit un effet
+  // de vetuste neutre par rapport au calibrage (comme l'ajustement 0 des
+  // appartements sans annee).
+  const yearBuilt = inputs.yearBuilt || ANNEE_REFERENCE;
+  const vetuste = detailVetuste(yearBuilt, inputs.works, asOfYear);
+  const facteur = sommeVetuste(vetuste);
+  const energie = inputs.energy ? ENERGY_COEF[inputs.energy] ?? 1.0 : 1.0;
+  const coefSurface = surfaceCoef(surface);
+  const bati = surface * BATI_COST_NEW_PER_SQM * coefSurface * energie * facteur;
+
+  // Terrain : prix de la zone (Rapport d'analyse n°26), paliers et
+  // coefficient de terrain construit 0,9 existants, sans prime de centre.
+  const landZone = getLandZone(inputs.commune, inputs.quartier);
+  const land = calcLandValue(inputs.surfaceLand || 0, landZone);
+
+  const sousSol = Math.max(0, (Number(inputs.basementFinishedSqm) || 0) - BASEMENT_INCLUDED_SQM) * ANNEXE_COST_PER_SQM;
+  // Cave ou sous-sol non amenage : 12 000 EUR (valeur implicite Observatoire 2025).
+  const cave = (Number(inputs.caveArea) || 0) > 0 ? ANNEXE_CAVE_EUR : 0;
+  // Terrasses et balcons : coefficients du cadastre x valeur du bati au m2.
+  const batiM2 = surface > 0 ? bati / surface : 0;
+  const terrasseM2 = weightedOutdoorSqm(inputs.terraceArea ?? inputs.terrace) + weightedOutdoorSqm(inputs.balconyArea);
+  const terrasses = terrasseM2 * batiM2;
+
+  return {
+    bati,
+    land,
+    landZone,
+    sousSol,
+    cave,
+    terrasses,
+    terrasseM2,
+    coefSurface,
+    energie,
+    facteur,
+    vetuste,
+    yearBuilt,
+    base: bati + land + sousSol + cave + terrasses,
+  };
+}
 
 /**
- * Prix au m2 VEFA a partir du prix existant, faute de prix VEFA publie pour
- * la commune : rapport des moyennes nationales 9 839 / 7 712 (Observatoire
- * de l'Habitat, 2026T2, et Logement en chiffres n°20, septembre 2026).
+ * Coefficient de commune des maisons : (160 x prix d'annonce maisons x
+ * 0,93) / valeur de la maison de reference calculee par le moteur dans la
+ * commune avec ce coefficient egal a 1. null sans prix d'annonce maisons.
  */
-export const VEFA_OVER_EXISTING_RATIO = 9_839 / 7_712;
+export function houseCommuneCoef(
+  commune: string,
+  asOfYear: number,
+): { coef: number; cible: number; reference: number; annonce_m2: number } | null {
+  const annonce = findCommune(commune)?.announced_maison_avg_m2;
+  if (!annonce) return null;
+  const cible = HOUSE_CALIBRATION_REFERENCE.surfaceLiving * salePricePerM2FromAnnounced(annonce);
+  const ref: EstimationInputs = { country: "LU", type: "maison", commune, ...HOUSE_CALIBRATION_REFERENCE };
+  // Reference : etat good (1,00), 2 places interieures (norme : ecart 0),
+  // sans piscine ni terrasse : sa valeur est sa base.
+  const reference = houseBase(ref, asOfYear).base;
+  if (!(reference > 0)) return null;
+  return { coef: cible / reference, cible, reference, annonce_m2: annonce };
+}
+
+/** Plafond des maisons : surface x haut de la fourchette brute des appartements de la commune. */
+function housePlafond(inputs: EstimationInputs, annonceM2: number): { plafond: number; source: string } {
+  const ligne = isCapitalCommune(inputs.commune) ? prixAppartementsCapitale() : prixAppartementsCommune(inputs.commune);
+  const haut = ligne?.existant_fourchette?.[1];
+  if (haut) return { plafond: inputs.surfaceLiving * haut, source: "fourchette_brute_appartements_commune" };
+  return {
+    plafond: inputs.surfaceLiving * salePricePerM2FromAnnounced(annonceM2) * HAUT_SUR_MOYENNE_BRUTE_RATIO,
+    source: "annonce_maisons_x_12033_sur_7712",
+  };
+}
+
+function estimateHouse(inputs: EstimationInputs, asOfYear: number): EstimationResult {
+  const commune = houseCommuneCoef(inputs.commune, asOfYear);
+  if (!commune) return manualResult(inputs, "no_house_price_data");
+
+  const b = houseBase(inputs, asOfYear);
+  const typePremium = getTypePremium(inputs.type, 0);
+  const parking = houseParkingAdjustment(inputs);
+  const state = mapLegacyState(inputs.condition ?? inputs.state);
+  const stateCoef = stateCoefFor(state, inputs);
+
+  const avantPiscine = (b.base * commune.coef * typePremium + parking.euros) * stateCoef;
+  const poolYear = poolYearOf(inputs);
+  const poolAge = poolYear === null ? null : Math.max(0, asOfYear - poolYear);
+  const poolRate = poolAge === null ? 0 : POOL_PREMIUM_RATE * Math.max(0, 1 - VETUSTE_TAUX_ANNUEL * poolAge);
+  const piscine = avantPiscine * poolRate;
+  const obsValue = avantPiscine + piscine;
+
+  const salesResult = methodSalesComparison(inputs);
+  const blended = blendWithSales(Math.round(obsValue), salesResult, DEFAULT_WEIGHTS);
+  const cap = housePlafond(inputs, commune.annonce_m2);
+  const plafondApplique = blended > cap.plafond;
+  const capped = plafondApplique ? cap.plafond : blended;
+  const fw = applyFutureWorks(capped, inputs);
+
+  const details: Record<string, unknown> = {
+    method: "maison_bati_terrain_2026_12",
+    as_of_year: asOfYear,
+    bati_value: Math.round(b.bati),
+    bati_cout_neuf_m2: BATI_COST_NEW_PER_SQM,
+    coef_surface: b.coefSurface,
+    coef_energie: b.energie,
+    facteur_vetuste: Math.round(b.facteur * 10_000) / 10_000,
+    annee_construction_retenue: b.yearBuilt,
+    vetuste: b.vetuste,
+    land_value: Math.round(b.land),
+    land_zone: b.landZone,
+    annexes_value: Math.round(b.sousSol),
+    cave_value: b.cave,
+    terrasses_value: Math.round(b.terrasses),
+    terrasses_m2_ponderes: Math.round(b.terrasseM2 * 100) / 100,
+    market_coef: Math.round(commune.coef * 10_000) / 10_000,
+    market_coef_source: "calibrage_annonce_maisons",
+    calibrage: {
+      annonce_maisons_m2: commune.annonce_m2,
+      cible_maison_reference: Math.round(commune.cible),
+      valeur_maison_reference_coef_1: Math.round(commune.reference),
+    },
+    type_premium: typePremium,
+    parking_ecart_norme: parking,
+    coef_etat: stateCoef,
+    piscine_annee: poolYear,
+    piscine_taux: Math.round(poolRate * 10_000) / 10_000,
+    piscine_value: Math.round(piscine),
+    valeur_avant_plafond: blended,
+    plafond: Math.round(cap.plafond),
+    plafond_source: cap.source,
+    plafond_applique: plafondApplique,
+    travaux_a_prevoir: fw.deduction,
+  };
+  if (fw.overLimit) return manualResult(inputs, "future_works_over_limit", details);
+  return pricedResult(inputs, details, obsValue, Math.round(fw.value), "LOW", salesResult);
+}
+
+// ============================================================================
+// Appartements (appartement, penthouse, duplex), 16 dec. 2026.
+//
+//   prix de depart au m2, hors annexes (prix affine de la commune ;
+//       VEFA : affine VEFA, sinon affine existant x 8 877 / 7 002 ;
+//       sans prix affine : annonce x 0,93 x 7 002 / 7 712 ;
+//       Luxembourg-Ville : x indice de quartier)
+//   x surface x energie x etage x atypique x etat
+//   + vetuste des parties privatives (euros)
+//   + annexes (parkings et cave aux valeurs officielles, balcons et
+//     terrasses, jardin)
+//   melange avec les ventes MAPA (70/30), puis plafond 1 (prix au m2 hors
+//   annexes <= haut de la fourchette affinee) et plafond 2 (total <= surface
+//   x haut de la fourchette brute), puis travaux a prevoir.
+// ============================================================================
 
 export type StartPriceSource =
-  | "notarial_existant"
-  | "notarial_vefa"
+  | "affine_existant"
+  | "affine_vefa"
+  | "affine_existant_ratio_vefa"
   | "announced_discounted"
-  | "notarial_existant_ratio_vefa"
   | "announced_discounted_ratio_vefa";
 
 export interface StartPrice {
@@ -1900,13 +2024,10 @@ export interface StartPrice {
   confidence: Confidence;
   /** Indice de quartier (Luxembourg-Ville), 1 ailleurs. */
   quartierIndex: number;
-  /**
-   * Fourchette officielle de la commune pour le segment (existant ou VEFA) :
-   * 5e et 95e percentiles des prix au m2 des ventes (Observatoire de
-   * l'Habitat, 1er juillet 2025 au 30 juin 2026). null si non publiee
-   * (moins de 10 ventes) : pas de borne.
-   */
+  /** Fourchette affinee (hors annexes) de la commune pour le segment, sinon null. */
   fourchette: [number, number] | null;
+  /** Fourchette brute (annexes comprises) de la commune pour le segment, sinon null. */
+  fourchetteBrute: [number, number] | null;
   reference: {
     commune: string;
     quartier: string | null;
@@ -1950,12 +2071,13 @@ export function vdlQuartierIndex(quartier: string | undefined): number {
 }
 
 /**
- * Prix de depart au m2 d'un appartement (avant coefficients), sinon null.
- *  a) prix notarie existant de la commune (au moins 10 ventes) ;
- *  b) sinon prix d'annonce de la commune diminue du taux unique
- *     (lib/data/announced-discount.ts) ;
- *  c) sinon null : resultat a 0, la route renvoie NO_MARKET_DATA.
- * VEFA : prix VEFA notarie de la commune, sinon prix existant x 9 839 / 7 712.
+ * Prix de depart au m2 d'un appartement, hors annexes, sinon null.
+ *  a) existant : prix affine existant de la commune (au moins 10 ventes) ;
+ *  b) VEFA : prix affine VEFA de la commune, sinon prix affine existant x
+ *     8 877 / 7 002 ;
+ *  c) sans prix affine : prix d'annonce de la commune x (1 - 0,07) x
+ *     7 002 / 7 712 (VEFA : puis x 8 877 / 7 002) ;
+ *  d) sinon null : aucun chiffre (MANUAL_ESTIMATE).
  * Luxembourg-Ville : prix de la capitale x indice de quartier.
  */
 export function apartmentStartPrice(
@@ -1964,34 +2086,39 @@ export function apartmentStartPrice(
   vefa: boolean,
 ): StartPrice | null {
   const capitale = isCapitalCommune(commune);
-  const ligne = capitale ? prixAppartementsCapitale() : prixAppartementsCommune(commune);
+  const affine = capitale ? prixAffinesCapitale() : prixAffinesCommune(commune);
+  const brute = capitale ? prixAppartementsCapitale() : prixAppartementsCommune(commune);
   const index = capitale ? vdlQuartierIndex(quartier) : 1;
   const ref = (ventes: number | null, detail: string): StartPrice["reference"] => ({
-    commune: ligne?.commune ?? commune,
+    commune: affine?.commune ?? commune,
     quartier: capitale ? quartier ?? null : null,
     ventes,
-    periode: OBSERVATOIRE_APPARTEMENTS_PERIODE,
-    publie_le: OBSERVATOIRE_APPARTEMENTS_PUBLIE_LE,
+    periode: OBSERVATOIRE_AFFINES_PERIODE,
+    publie_le: OBSERVATOIRE_AFFINES_PUBLIE_LE,
     detail,
   });
+  const fourchettes = (seg: "existant" | "vefa") => ({
+    fourchette: (seg === "vefa" ? affine?.vefa_fourchette : affine?.existant_fourchette) ?? null,
+    fourchetteBrute: (seg === "vefa" ? brute?.vefa_fourchette : brute?.existant_fourchette) ?? null,
+  });
 
-  // Prix existant (a puis b).
-  let existant: { m2: number; notarie: boolean; ventes: number | null; detail: string } | null = null;
-  if (ligne && ligne.existant_m2 && ligne.existant_ventes >= VENTES_MINIMUM) {
+  // Prix existant hors annexes (a, sinon c).
+  let existant: { m2: number; affine: boolean; ventes: number | null; detail: string } | null = null;
+  if (affine && affine.existant_m2 && affine.existant_ventes >= VENTES_MINIMUM) {
     existant = {
-      m2: ligne.existant_m2,
-      notarie: true,
-      ventes: ligne.existant_ventes,
-      detail: `prix notarie existant, Observatoire de l'Habitat`,
+      m2: affine.existant_m2,
+      affine: true,
+      ventes: affine.existant_ventes,
+      detail: "prix affine existant hors annexes, Observatoire de l'Habitat",
     };
   } else if (!capitale) {
     const annonce = findCommune(commune)?.announced_appart_avg_m2;
     if (annonce) {
       existant = {
-        m2: salePricePerM2FromAnnounced(annonce),
-        notarie: false,
+        m2: salePricePerM2FromAnnounced(annonce) * AFFINE_OVER_BRUT_RATIO,
+        affine: false,
         ventes: null,
-        detail: `prix d'annonce ${ANNOUNCED_DISCOUNT_LABEL}`,
+        detail: `prix d'annonce ${ANNOUNCED_DISCOUNT_LABEL}, x 7 002 / 7 712 (hors annexes)`,
       };
     }
   }
@@ -2000,34 +2127,32 @@ export function apartmentStartPrice(
     if (!existant) return null;
     return {
       pricePerM2: existant.m2 * index,
-      source: existant.notarie ? "notarial_existant" : "announced_discounted",
-      confidence: existant.notarie ? "HIGH" : "MEDIUM",
+      source: existant.affine ? "affine_existant" : "announced_discounted",
+      confidence: existant.affine ? "HIGH" : "MEDIUM",
       quartierIndex: index,
-      fourchette: ligne?.existant_fourchette ?? null,
+      ...fourchettes("existant"),
       reference: ref(existant.ventes, existant.detail),
     };
   }
 
-  if (ligne && ligne.vefa_m2 && ligne.vefa_ventes >= VENTES_MINIMUM) {
+  if (affine && affine.vefa_m2 && affine.vefa_ventes >= VENTES_MINIMUM) {
     return {
-      pricePerM2: ligne.vefa_m2 * index,
-      source: "notarial_vefa",
+      pricePerM2: affine.vefa_m2 * index,
+      source: "affine_vefa",
       confidence: "HIGH",
       quartierIndex: index,
-      fourchette: ligne.vefa_fourchette ?? null,
-      reference: ref(ligne.vefa_ventes, `prix notarie VEFA, Observatoire de l'Habitat`),
+      ...fourchettes("vefa"),
+      reference: ref(affine.vefa_ventes, "prix affine VEFA hors annexes, Observatoire de l'Habitat"),
     };
   }
   if (!existant) return null;
-  // Extrapolation par le rapport national : fiabilite moyenne, meme si le
-  // prix existant est notarie.
   return {
     pricePerM2: existant.m2 * VEFA_OVER_EXISTING_RATIO * index,
-    source: existant.notarie ? "notarial_existant_ratio_vefa" : "announced_discounted_ratio_vefa",
+    source: existant.affine ? "affine_existant_ratio_vefa" : "announced_discounted_ratio_vefa",
     confidence: "MEDIUM",
     quartierIndex: index,
-    fourchette: ligne?.vefa_fourchette ?? null,
-    reference: ref(existant.ventes, `${existant.detail}, x 9 839 / 7 712 (VEFA)`),
+    ...fourchettes("vefa"),
+    reference: ref(existant.ventes, `${existant.detail}, x 8 877 / 7 002 (VEFA)`),
   };
 }
 
@@ -2036,128 +2161,96 @@ function normalizeEnergy(e: EnergyClass | undefined): EnergyClass | undefined {
   return e === "A++" ? "A+" : e;
 }
 
-function estimateObservatoire(inputs: EstimationInputs): EstimationResult {
+function estimateObservatoire(inputs: EstimationInputs, asOfYear: number): EstimationResult {
   const vefa = inputs.vefa === true;
   const start = apartmentStartPrice(inputs.commune, inputs.quartier, vefa);
-  if (!start) {
-    // Aucune donnee de prix : valeur nulle, que la route traduit en
-    // NO_MARKET_DATA (jamais une valeur par defaut presentee comme estimation).
-    const empty = buildEvsResult(inputs, 0, {
-      method: "observatoire_no_baseline",
-      reason: "no_apartment_price_data",
-    }, "LOW");
-    empty.client_output = { price_low: 0, price_mid: 0, price_high: 0, confidence: "LOW" };
-    empty.internal_output.weighted_price = 0;
-    return empty;
-  }
-  const pricePerM2 = start.pricePerM2;
+  if (!start) return manualResult(inputs, "no_apartment_price_data");
   const surface = inputs.surfaceLiving;
 
   // En VEFA, etat et energie valent 1,00 : le prix VEFA est deja celui d'un neuf.
   const energy = normalizeEnergy(inputs.energy);
   const cpe = vefa ? 1.0 : energy ? CPE_COEF_C7[energy] ?? 1.0 : 1.0;
-
   const state = mapLegacyState(inputs.condition ?? inputs.state);
-  const stateCoef = vefa ? 1.0 : STATE_COEF_C7[state] ?? 1.0;
-
+  const stateCoef = vefa ? 1.0 : stateCoefFor(state, inputs);
   const floor = deriveFloorFromType(inputs);
   const floorCoef = FLOOR_COEF_C7[floor] ?? 1.0;
-
   const atypical = deriveAtypicalFromType(inputs);
   const atypicalCoef = ATYPICAL_COEF_C7[atypical] ?? 1.0;
-
   const segment: SurfaceSegment = vefa ? "vefa" : "existant";
-  const surfaceCoef = surfaceClassCoef(surface, segment);
+  const surfCoef = surfaceClassCoef(surface, segment);
 
-  // Prix au m2 apres tous les coefficients (depart, indice de quartier,
-  // surface, etat, energie, etage, atypique), avant annexes.
-  const perM2BeforeBound = pricePerM2 * cpe * stateCoef * floorCoef * atypicalCoef * surfaceCoef;
-  // Borne par la fourchette officielle de la commune (5e et 95e percentiles,
-  // Observatoire de l'Habitat 2026T2, existant ou VEFA selon le cas) : la
-  // courbe nationale des surfaces melange taille et emplacement, et ne doit
-  // pas sortir des prix observes. Pas de fourchette publiee : pas de borne.
-  const bound = start.fourchette;
-  const retainedPerM2 = bound
-    ? Math.min(bound[1], Math.max(bound[0], perM2BeforeBound))
-    : perM2BeforeBound;
-  const boundApplied = retainedPerM2 !== perM2BeforeBound;
-  const midBeforeAnnexes = surface * retainedPerM2;
-  const annexes = annexesDetail(inputs, retainedPerM2);
+  const perM2Coefs = start.pricePerM2 * surfCoef * cpe * floorCoef * atypicalCoef * stateCoef;
+  // Vetuste des parties privatives. En VEFA : 0, le prix VEFA est deja celui
+  // d'un neuf (meme logique que l'etat et l'energie a 1,00).
+  const vet = vefa
+    ? { euros: 0, detail: [] as PosteVetuste[], reference: [] as PosteVetuste[] }
+    : ajustementVetusteAppartement(surface, inputs.yearBuilt, inputs.works, asOfYear);
+  const perM2Raw = perM2Coefs + vet.euros / surface;
 
-  const mid = Math.round(midBeforeAnnexes + annexes.total);
+  // Plafond 1 : haut de la fourchette affinee de la commune (segment), sinon
+  // prix de depart x 10 728 / 7 002.
+  const plafond1 = start.fourchette ? start.fourchette[1] : start.pricePerM2 * PLAFOND1_RATIO_SANS_FOURCHETTE;
+  const annexes = annexesDetail(inputs, Math.min(perM2Raw, plafond1));
+  const obsValue = surface * perM2Raw + annexes.total;
 
+  // Melange avec les ventes MAPA comparables (70/30), avant les plafonds.
   const salesResult = methodSalesComparison(inputs);
-  const blended = blendWithSales(mid, salesResult, DEFAULT_WEIGHTS);
+  const blended = blendWithSales(Math.round(obsValue), salesResult, DEFAULT_WEIGHTS);
+  const perM2Blended = (blended - annexes.total) / surface;
+  const perM2Final = Math.min(perM2Blended, plafond1);
+  const plafond1Applique = perM2Final < perM2Blended;
+  let total = surface * perM2Final + annexes.total;
 
-  const spread = CONFIDENCE_SPREAD[start.confidence];
-  const low = Math.round(blended * (1 - spread));
-  const high = Math.round(blended * (1 + spread));
+  // Plafond 2 : total <= surface x haut de la fourchette brute (annexes
+  // comprises), sinon surface x prix de depart x (7 712 / 7 002) x (12 033 / 7 712).
+  const plafond2 = start.fourchetteBrute
+    ? surface * start.fourchetteBrute[1]
+    : surface * start.pricePerM2 * PLAFOND2_RATIO_SANS_FOURCHETTE;
+  const plafond2Applique = total > plafond2;
+  if (plafond2Applique) total = plafond2;
 
-  const observatoireSlot: MethodResult = {
-    applicable: true,
-    price: mid, // valeur PROPRE observatoire (avant blend)
-    details: {
-      method: "observatoire_2026t2",
-      base_per_m2: Math.round(pricePerM2),
-      base_source: start.source,
-      source_reference: start.reference,
-      quartier_index: Math.round(start.quartierIndex * 10_000) / 10_000,
-      segment,
-      surface,
-      coef_cpe: cpe,
-      coef_etat: stateCoef,
-      coef_etage: floorCoef,
-      coef_atypique: atypicalCoef,
-      coef_surface: Math.round(surfaceCoef * 10_000) / 10_000,
-      prix_m2_avant_borne: Math.round(perM2BeforeBound),
-      borne_appliquee: boundApplied,
-      fourchette_commune: bound,
-      prix_m2_retenu: Math.round(retainedPerM2),
-      // Surface habitable jamais augmentee par balcons ou terrasses :
-      // annexes ajoutees a part.
-      annexes: Math.round(annexes.total),
-      annexes_detail: annexes,
-    },
-    warnings: [],
+  const fw = applyFutureWorks(total, inputs);
+
+  const details: Record<string, unknown> = {
+    method: "observatoire_affine_2026_12",
+    as_of_year: asOfYear,
+    base_per_m2: Math.round(start.pricePerM2),
+    base_source: start.source,
+    source_reference: start.reference,
+    quartier_index: Math.round(start.quartierIndex * 10_000) / 10_000,
+    segment,
+    surface,
+    coef_cpe: cpe,
+    coef_etat: stateCoef,
+    coef_etage: floorCoef,
+    coef_atypique: atypicalCoef,
+    coef_surface: Math.round(surfCoef * 10_000) / 10_000,
+    prix_m2_apres_coefficients: Math.round(perM2Coefs),
+    ajustement_vetuste_eur: Math.round(vet.euros),
+    vetuste_bien: vet.detail,
+    vetuste_reference: vet.reference,
+    prix_m2_avant_plafond: Math.round(perM2Raw),
+    fourchette_affinee: start.fourchette,
+    fourchette_brute: start.fourchetteBrute,
+    plafond1_m2: Math.round(plafond1),
+    plafond1_applique: plafond1Applique,
+    plafond2_total: Math.round(plafond2),
+    plafond2_applique: plafond2Applique,
+    prix_m2_retenu: Math.round(perM2Final),
+    // Surface habitable jamais augmentee par balcons ou terrasses : annexes a part.
+    annexes: Math.round(annexes.total),
+    annexes_detail: annexes,
+    valeur_avant_plafonds: blended,
+    travaux_a_prevoir: fw.deduction,
   };
-
-  return {
-    client_output: {
-      price_low: low,
-      price_mid: blended,
-      price_high: high,
-      confidence: start.confidence,
-    },
-    internal_output: {
-      methods: {
-        observatoire: observatoireSlot,
-        sales_comparison: salesResult,
-        hedonic: methodHedonic(inputs),
-        income_capitalization: methodIncomeCapitalization(inputs),
-        depreciated_replacement: methodDepreciatedReplacement(inputs),
-        statec_reference: methodStatecReference(inputs),
-      },
-      weighted_price: blended,
-      std_deviation_pct: spread * 100,
-      confidence_score: 75,
-      warnings: [],
-      inputs_snapshot: inputs,
-      weights_used: DEFAULT_WEIGHTS,
-      computed_at: new Date().toISOString(),
-    },
-  };
+  if (fw.overLimit) return manualResult(inputs, "future_works_over_limit", details);
+  return pricedResult(inputs, details, obsValue, Math.round(fw.value), start.confidence, salesResult);
 }
 
-/** Dispatcher : le type de bien détermine la formule (Étape 1.A).
- *  Sprint C7 : apartment → estimateObservatoire (nouveau) ;
- *  house/villa → estimateHouse (intact, calibre POL3-6 par Julien). */
-function estimateMain(inputs: EstimationInputs): EstimationResult {
-  if (isHouseSegment(inputs.type)) {
-    return estimateHouse(inputs); // INTACT : bati + terrain + travaux
-  }
-  return estimateObservatoire(inputs); // C7 nouvelle methode
-  // NB : estimateApartment() ci-dessous reste defini comme code mort
-  // (POL3-6 conservation, dette technique acceptee : usage futur eventuel).
+/** Dispatcher : maisons et villas, sinon appartements. */
+function estimateMain(inputs: EstimationInputs, asOfYear: number): EstimationResult {
+  if (isHouseSegment(inputs.type)) return estimateHouse(inputs, asOfYear);
+  return estimateObservatoire(inputs, asOfYear);
 }
 
 export function estimate(
@@ -2172,5 +2265,12 @@ export function estimate(
   }
   // country absent → comportement historique (couvert).
   // « A++ » (anciennes demandes) est lu comme « A+ », jamais propose.
-  return estimateMain({ ...inputs, energy: normalizeEnergy(inputs.energy) });
+  const normalized = { ...inputs, energy: normalizeEnergy(inputs.energy) };
+  // Annee de calcul : entree obligatoire (fournie par la route), jamais la
+  // date systeme. Absente : aucun chiffre.
+  const asOfYear = Number(inputs.asOfYear);
+  if (!Number.isInteger(asOfYear) || asOfYear <= 0) return manualResult(normalized, "as_of_year_missing");
+  // Surface habitable nulle ou invalide : aucun chiffre (la route la refuse deja).
+  if (!(Number(inputs.surfaceLiving) > 0)) return manualResult(normalized, "invalid_surface");
+  return estimateMain(normalized, asOfYear);
 }

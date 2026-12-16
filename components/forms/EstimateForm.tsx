@@ -1789,6 +1789,11 @@ function ResultView({
             value: formatPrice(result.pricePerSqm, locale),
           })}
         </p>
+        {/* Mention obligatoire (16 dec. 2026), sous chaque resultat, en
+            cuivre fonce, jamais repliee ni masquee. */}
+        <p className="mt-3 text-sm font-semibold leading-relaxed text-gold-text">
+          {t("online_estimate_notice")}
+        </p>
         {/* Phrase methodologie (2 variantes, toujours vraies). Ne revele
             jamais le nombre ni le detail des ventes. */}
         <p className="mt-3 border-t border-gold/20 pt-3 text-xs leading-relaxed text-ink-mid">

@@ -21,6 +21,7 @@ import { insertScelle } from "@/lib/lead-insert";
 import {
   estimate as estimateEvs,
   isCountryNotCoveredError,
+  isManualEstimate,
   type EstimationInputs,
   type EnergyClass,
   type PropertyState,
@@ -81,10 +82,12 @@ function parseWorks(raw: unknown): WorkItem[] | undefined {
     seenCategories.add(category);
     const year = Number(o.year);
     const amount = Number(o.amount);
-    const clampedYear =
-      Number.isFinite(year) && year >= WORK_YEAR_MIN && year <= WORK_YEAR_MAX
-        ? year
-        : 2024;
+    // 16 dec. 2026 : l'annee des travaux pilote la vetuste par poste. Une
+    // annee absente ou invalide (le formulaire envoie 0) n'est plus remplacee
+    // par 2024 : le poste est ignore pour le calcul (la saisie brute reste
+    // dans inputs pour l'avis de valeur).
+    if (!(Number.isInteger(year) && year >= WORK_YEAR_MIN && year <= WORK_YEAR_MAX)) continue;
+    const clampedYear = year;
     const clampedAmount =
       Number.isFinite(amount) && amount > 0 && amount <= WORK_AMOUNT_MAX
         ? amount
@@ -96,6 +99,42 @@ function parseWorks(raw: unknown): WorkItem[] | undefined {
     });
   }
   return items.length > 0 ? items : undefined;
+}
+
+// 16 dec. 2026 : champs de la vetuste par poste et des travaux a prevoir.
+// Valides et bornes ici ; une valeur invalide est ignoree (jamais d'erreur).
+const CAVE_AREA_MAX = 500;
+const POOL_YEAR_MIN = 1950;
+const FUTURE_WORKS_AMOUNT_MAX = 2_000_000;
+// Annee de construction : un logement neuf (VEFA) peut etre livre plus tard.
+const YEAR_BUILT_MIN = 1000;
+const YEAR_BUILT_AHEAD = 5;
+
+function validCaveArea(raw: unknown): number | undefined {
+  const n = Number(raw);
+  return raw !== undefined && raw !== null && raw !== "" && Number.isFinite(n) && n >= 0 && n <= CAVE_AREA_MAX ? n : undefined;
+}
+
+function validPoolYear(raw: unknown, asOfYear: number): number | undefined {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= POOL_YEAR_MIN && n <= asOfYear ? n : undefined;
+}
+
+function validYearBuilt(raw: unknown, asOfYear: number): number | undefined {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= YEAR_BUILT_MIN && n <= asOfYear + YEAR_BUILT_AHEAD ? n : undefined;
+}
+
+function validFutureWorks(raw: unknown): EstimationInputs["futureWorks"] | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  const categories = Array.isArray(o.categories)
+    ? [...new Set(o.categories.filter((c): c is string => typeof c === "string" && WORK_CATEGORIES.has(c)))] as WorkCategory[]
+    : [];
+  const a = Number(o.amount);
+  const amount = Number.isFinite(a) && a >= 0 && a <= FUTURE_WORKS_AMOUNT_MAX ? a : undefined;
+  if (categories.length === 0 && amount === undefined) return undefined;
+  return { categories, ...(amount !== undefined ? { amount } : {}) };
 }
 
 /**
@@ -419,6 +458,10 @@ function mapToEvsInputs(
     terraceArea?: number;
     balconyArea?: number;
     gardenArea?: number;
+    asOfYear?: number;
+    caveArea?: number;
+    poolYear?: number;
+    futureWorks?: EstimationInputs["futureWorks"];
   },
 ): EstimationInputs | null {
   if (body.country !== "LU") return null;
@@ -439,7 +482,9 @@ function mapToEvsInputs(
     surfaceLiving: Number(body.livingSurface),
     surfaceLand: body.landSurface ? Number(body.landSurface) : undefined,
     bedrooms: body.bedrooms ? Number(body.bedrooms) : undefined,
-    yearBuilt: body.year ? Number(body.year) : undefined,
+    // 16 dec. 2026 : accepte pour tous les types (vetuste par poste), deja
+    // valide et borne dans handlePost.
+    yearBuilt: typeof body.year === "number" ? body.year : undefined,
     state: body.state as PropertyState,
     energy: body.energy as EnergyClass | undefined,
     terrace: body.terraceSurface ? Number(body.terraceSurface) : undefined,
@@ -469,6 +514,11 @@ function mapToEvsInputs(
       typeof body.balconyArea === "number" ? body.balconyArea : undefined,
     gardenArea:
       typeof body.gardenArea === "number" ? body.gardenArea : undefined,
+    // 16 dec. 2026 : annee de calcul (date du serveur) et champs valides.
+    asOfYear: body.asOfYear,
+    caveArea: body.caveArea,
+    poolYear: body.poolYear,
+    futureWorks: body.futureWorks,
   };
 }
 
@@ -564,10 +614,33 @@ async function handlePost(req: Request) {
     terraceArea?: number;
     balconyArea?: number;
     gardenArea?: number;
+    // 16 dec. 2026 : vetuste par poste, cave, piscine, travaux a prevoir.
+    asOfYear?: number;
+    caveArea?: number;
+    poolYear?: number;
+    futureWorks?: EstimationInputs["futureWorks"];
   };
   // Origine de la visite (apres consentement) : bornee, conservee dans
   // l'instantane inputs de l'estimation.
   body.attribution = sanitizeAttribution(body.attribution);
+
+  // 16 dec. 2026 : annee de calcul = annee de la date du serveur (le moteur
+  // ne lit jamais la date systeme). Les nouveaux champs sont valides et
+  // bornes ici, sinon ignores ; enregistres tels quels dans inputs.
+  const asOfYear = new Date().getFullYear();
+  body.asOfYear = asOfYear;
+  const yearBuilt = validYearBuilt(body.year, asOfYear);
+  if (yearBuilt === undefined) delete body.year;
+  else body.year = yearBuilt;
+  const caveArea = validCaveArea(body.caveArea);
+  if (caveArea === undefined) delete body.caveArea;
+  else body.caveArea = caveArea;
+  const poolYear = validPoolYear(body.poolYear, asOfYear);
+  if (poolYear === undefined) delete body.poolYear;
+  else body.poolYear = poolYear;
+  const futureWorks = validFutureWorks(body.futureWorks);
+  if (futureWorks === undefined) delete body.futureWorks;
+  else body.futureWorks = futureWorks;
 
   const captcha = await verifyCaptchaIfConfigured(body.captchaToken, clientIp(req));
   if (!captcha.ok) {
@@ -836,6 +909,44 @@ async function handlePost(req: Request) {
           },
           { status: 422 },
         );
+      }
+      // Horodatage du calcul (le moteur, pur, ne lit pas la date systeme).
+      evs.internal_output.computed_at = new Date().toISOString();
+      // 16 dec. 2026 : aucun chiffre (aucune donnee de prix, travaux a
+      // prevoir au-dela du garde-fou, annee de calcul absente) : estimation
+      // sur visite, comme les immeubles. Demande enregistree, e-mail interne.
+      if (isManualEstimate(evs)) {
+        await persistEstimationRequest({
+          inputs: storedInputs(body),
+          client_output: evs.client_output,
+          internal_output: evs.internal_output,
+          engine: "manual_estimate",
+          contact_email: body.contactEmail,
+          contact_phone: body.contactPhone,
+          session_id: body.sessionId,
+          ip_hash: ipHash,
+          locale: body.locale,
+          rgpd_consent_at: rgpdConsentAt,
+          contact_name: fullName || body.contactName || undefined,
+          first_name: firstName || undefined,
+          last_name: lastName || undefined,
+          surface_total: typeof body.surfaceTotal === "number" ? body.surfaceTotal : undefined,
+          works_level: body.worksLevel,
+          message: body.message,
+        });
+        await sendEstimationEmails({
+          contactEmail: body.contactEmail,
+          contactName: fullName || body.contactName,
+          contactPhone: body.contactPhone,
+          message: body.message,
+          commune: emailPlace,
+          type: body.type,
+          surfaceLiving: evsInputs.surfaceLiving,
+          range: { low: 0, mid: 0, high: 0 },
+          engine: "manual_estimate",
+          locale: body.locale,
+        });
+        return NextResponse.json({ error: "MANUAL_ESTIMATE" }, { status: 422 });
       }
       const pricePerSqm = Math.round(
         evs.internal_output.weighted_price / evsInputs.surfaceLiving,

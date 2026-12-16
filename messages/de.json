@@ -1108,7 +1108,8 @@
     "years_count": "{count} Jahre",
     "manual_title": "Bewertung nach Besichtigung",
     "manual_body": "Für diesen Immobilientyp erfordert eine verlässliche Bewertung eine Besichtigung. Wir bieten Ihnen ein persönliches Wertgutachten an.",
-    "manual_cta": "Wertgutachten anfragen"
+    "manual_cta": "Wertgutachten anfragen",
+    "online_estimate_notice": "Dieses Ergebnis ist eine Online-Schätzung und dient nur zur Orientierung. Für eine professionelle und genaue Bewertung müssen wir die Immobilie und ihre Umgebung besichtigen."
   },
   "simulators_page": {
     "rates_row_average_renegotiated": "Neu verhandelte Darlehen",

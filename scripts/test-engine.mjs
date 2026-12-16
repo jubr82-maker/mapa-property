@@ -7,12 +7,20 @@ process.env.TSX_RUNNING = "1";
 //   classes de surface, fourchette 5e-95e percentiles).
 //   C7_A : une seule vente ; fourchette notariee de Steinfort 4 076 a
 //   9 755 euros/m2 ; cible plus ou moins 12,5 % autour de 640 000.
+// Moteur du 16 dec. 2026 (prix affines hors annexes, annexes officielles
+// 62 000 / 30 000 / 12 000, vetuste par poste, etats bons a 1,00, plafonds
+// communaux, maisons calibrees par commune sur le prix d'annonce des
+// maisons) : cibles de C1, C2, C3, C5, 8, 11 et 11b recentrees a plus ou
+// moins 7,5 % sur le nouveau resultat (anciennes cibles en commentaire de
+// chaque cas). Les 3 cas de ventes reelles (C7_A, C7_B, C7_C) et les autres
+// cas passent sans modification. Annee de calcul fournie : 2026.
 const { estimate } = await import(
   "/Users/julienbrebion/Projects-Claude/mapa-property-nextjs/lib/estimation/engine.ts"
 );
 
 function show(label, inp, targetLow, targetHigh) {
-  const r = estimate(inp);
+  // 16 dec. 2026 : annee de calcul fournie en entree (2026 pour ces cas).
+  const r = estimate({ asOfYear: 2026, ...inp });
   if (r.error) {
     const pass =
       label.startsWith("12") ||
@@ -55,8 +63,11 @@ show(
   },
   // 16 dec. 2026, ancienne cible 1 069 000 a 1 243 000 ; nouveau resultat
   // 1 256 600 (donnees officielles septembre 2026), +-7,5 %.
-  1162000,
-  1351000,
+  // 16 dec. 2026 (vetuste par poste), ancienne cible 1 162 000 a 1 351 000 ;
+  // nouveau resultat 1 123 017 (prix affine hors annexes, place interieure
+  // ignoree car saisie en parkingInterior, vetuste 2005), +-7,5 %.
+  1039000,
+  1207000,
 );
 
 show(
@@ -73,8 +84,11 @@ show(
     parkingInterior: 1,
     parkingExterior: 1,
   },
-  1739000,
-  2022000,
+  // 16 dec. 2026, ancienne cible 1 739 000 a 2 022 000 ; nouveau resultat
+  // 1 594 765 (maison calibree sur l'annonce maisons de Strassen, vetuste
+  // 2010, etat renove a 1,00, 2 places = norme), +-7,5 %.
+  1475000,
+  1714000,
 );
 
 show(
@@ -97,8 +111,11 @@ show(
   },
   // 16 dec. 2026, ancienne cible 1 094 000 a 1 272 000 ; nouveau resultat
   // 1 403 789 (donnees officielles septembre 2026), +-7,5 %.
+  // 16 dec. 2026 (vetuste par poste), ancienne cible 1 299 000 a 1 509 000 ;
+  // nouveau resultat 1 208 614 (prix affine, etat neuf a 1,00, vetuste
+  // 2025), +-7,5 %.
+  1118000,
   1299000,
-  1509000,
 );
 
 show(
@@ -110,8 +127,10 @@ show(
     state: "good",
     energy: "C",
   },
-  492000,
-  573000,
+  // 16 dec. 2026, ancienne cible 492 000 a 573 000 ; nouveau resultat
+  // 489 774 (prix affine hors annexes d'Esch 5 909), +-7,5 %.
+  453000,
+  527000,
 );
 
 // ============ CAS POL3-6 NOUVEAUX ============
@@ -154,8 +173,11 @@ show(
   // 16 dec. 2026, ancienne cible 1 229 000 a 1 429 000 ; nouveau resultat
   // 1 412 600 (donnees officielles septembre 2026, borne a 14 126 EUR/m2),
   // +-7,5 %.
-  1307000,
-  1519000,
+  // 16 dec. 2026 (vetuste par poste), ancienne cible 1 307 000 a 1 519 000 ;
+  // nouveau resultat 1 244 619 (plafond 1 au haut de la fourchette affinee
+  // 13 108 EUR/m2, etat neuf a 1,00), +-7,5 %.
+  1151000,
+  1338000,
 );
 
 show(
@@ -209,8 +231,11 @@ show(
     energy: "B",
     works: [{ category: "piscine", year: 2023, amount: 0 }],
   },
-  1600000,
-  1860000,
+  // 16 dec. 2026, ancienne cible 1 600 000 a 1 860 000 ; nouveau resultat
+  // 2 130 604 (Kopstal calibre sur son annonce maisons 8 559 EUR/m2 au lieu
+  // de l'ancien coefficient 1,0 ; piscine 2023 : +12,5 % x 0,97), +-7,5 %.
+  1971000,
+  2290000,
 );
 
 show(
@@ -226,8 +251,11 @@ show(
     state: "good",
     energy: "B",
   },
-  1391000,
-  1617000,
+  // 16 dec. 2026, ancienne cible 1 391 000 a 1 617 000 ; nouveau resultat
+  // 1 900 204 (Kopstal calibre sur son annonce maisons au lieu de l'ancien
+  // coefficient 1,0), +-7,5 %.
+  1758000,
+  2043000,
 );
 
 // ============ GARDE-FOU INTERNATIONAL ============

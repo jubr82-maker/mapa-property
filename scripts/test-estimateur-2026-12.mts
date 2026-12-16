@@ -22,6 +22,8 @@ const test = (nom: string, fn: () => void) => {
 
 const E = await import("../lib/estimation/engine");
 const O = await import("../lib/data/observatoire-appartements");
+const A = await import("../lib/data/observatoire-appartements-affines");
+const M = await import("../lib/email/estimation-emails");
 const Z = await import("../lib/estimation/land-zones");
 const P = await import("../lib/estimation/parking-coeff");
 const { resolveLuxembourgLocation, findOfficialCommune, normalizeCommune } = await import("../lib/estimation/coverage");
@@ -29,7 +31,10 @@ const { VDL_QUARTIERS_PRICES } = await import("../lib/data/luxembourg-prices");
 
 type Inp = import("../lib/estimation/engine").EstimationInputs;
 type Res = import("../lib/estimation/engine").EstimationResult;
-const run = (i: Partial<Inp>): Res => E.estimate({ country: "LU", type: "appartement", commune: "Strassen", surfaceLiving: 80, state: "good", ...i } as Inp) as Res;
+// 16 dec. 2026 : l'annee de calcul est une entree (fournie par la route) ;
+// les cas de test la fixent a 2026.
+const ANNEE = 2026;
+const run = (i: Partial<Inp>): Res => E.estimate({ country: "LU", type: "appartement", commune: "Strassen", surfaceLiving: 80, state: "good", asOfYear: ANNEE, ...i } as Inp) as Res;
 const det = (r: Res) => r.internal_output.methods.observatoire.details as Record<string, any>;
 const proche = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) <= eps;
 
@@ -68,31 +73,63 @@ test("Phase 1 : recherche normalisee, valeurs null gardees", () => {
   assert.equal(O.MOYENNE_NATIONALE_VEFA_M2, 9839);
 });
 
-test("Phase 1 : priorite notarie (au moins 10 ventes), puis annonce -7 %, puis aucune valeur", () => {
+// 16 dec. 2026, attendus modifies : prix de depart = prix AFFINE hors annexes
+// (Strassen 9 132 au lieu du prix brut 9 983 ; source « affine_existant » au
+// lieu de « notarial_existant ») ; sans prix affine : annonce x 0,93 x
+// 7 002 / 7 712 ; aucune donnee : aucun chiffre (MANUAL_ESTIMATE).
+test("Phase 2.1 : prix affine (au moins 10 ventes), puis annonce x 0,93 x 7 002 / 7 712, puis aucun chiffre", () => {
   const a = E.apartmentStartPrice("Strassen", undefined, false)!;
-  assert.equal(a.pricePerM2, 9983);
-  assert.equal(a.source, "notarial_existant");
+  assert.equal(a.pricePerM2, 9132);
+  assert.equal(a.source, "affine_existant");
   assert.equal(a.confidence, "HIGH");
   assert.equal(a.reference.ventes, 58);
   assert.equal(a.reference.periode, "2025-07-01/2026-06-30");
-  // Commune a moins de 10 ventes : prix d'annonce decote.
-  const lignes = O.OBSERVATOIRE_APPARTEMENTS.filter((c) => c.existant_m2 === null);
+  assert.equal(a.reference.publie_le, "2026-10-02");
+  assert.deepEqual(a.fourchette, [6728, 12198]);
+  assert.deepEqual(a.fourchetteBrute, [6780, 13215]);
+  // Commune sans prix affine : prix d'annonce decote, hors annexes.
+  const lignes = A.OBSERVATOIRE_APPARTEMENTS_AFFINES.filter((c) => c.existant_m2 === null);
   let annonce = 0;
   for (const c of lignes) {
-    const s = E.apartmentStartPrice(c.commune, undefined, false);
+    const s = E.apartmentStartPrice(O.nomOfficiel(c.commune), undefined, false);
     if (s) {
       assert.equal(s.source, "announced_discounted");
       assert.equal(s.confidence, "MEDIUM");
+      const brut = E.findCommune(O.nomOfficiel(c.commune))!.announced_appart_avg_m2!;
+      assert.ok(proche(s.pricePerM2, brut * 0.93 * 7002 / 7712, 1e-6), c.commune);
       annonce++;
     }
   }
   assert.ok(annonce > 0, "au moins une commune sur prix d'annonce");
-  // Aucune donnee : resultat a 0 (la route renvoie NO_MARKET_DATA).
+  // Aucune donnee : resultat a 0, reponse MANUAL_ESTIMATE.
   const r = run({ commune: "Commune Inventee" });
   assert.equal(r.client_output.price_mid, 0);
+  assert.equal(E.isManualEstimate(r), true);
+  assert.equal(det(r).reason, "no_apartment_price_data");
 });
 
-test("Phase 1 : Luxembourg-Ville = 10 269 EUR/m2 x indice de quartier (moyenne ponderee des annonces)", () => {
+test("Phase 1 : prix affines, 100 communes reconnues, meme correspondance des noms", () => {
+  assert.equal(A.OBSERVATOIRE_APPARTEMENTS_AFFINES.length, 100);
+  const non: string[] = [];
+  for (const c of A.OBSERVATOIRE_APPARTEMENTS_AFFINES) {
+    const nom = O.nomOfficiel(c.commune);
+    const r = resolveLuxembourgLocation(nom, nom);
+    if (!(r.status === "exact" && normalizeCommune(r.place.commune) === normalizeCommune(nom)) || !findOfficialCommune(nom)) non.push(c.commune);
+    assert.equal(A.prixAffinesCommune(nom)?.commune, c.commune, nom);
+  }
+  assert.deepEqual(non, []);
+  assert.equal(A.prixAffinesCommune("Redange/Attert")?.commune, "Redange");
+  assert.equal(A.prixAffinesCapitale()?.existant_m2, 8920);
+  assert.equal(A.MOYENNE_NATIONALE_AFFINEE_EXISTANT_M2, 7002);
+  assert.equal(A.MOYENNE_NATIONALE_AFFINEE_VEFA_M2, 8877);
+  assert.equal(A.HAUT_FOURCHETTE_NATIONALE_AFFINEE_EXISTANT_M2, 10728);
+  assert.equal(A.HAUT_FOURCHETTE_NATIONALE_BRUTE_EXISTANT_M2, 12033);
+  assert.deepEqual([A.ANNEXE_PLACE_INTERIEURE_EUR, A.ANNEXE_PLACE_EXTERIEURE_EUR, A.ANNEXE_CAVE_EUR], [62000, 30000, 12000]);
+});
+
+// 16 dec. 2026, attendu modifie : prix affine de la capitale 8 920 (au lieu
+// du prix brut 10 269), indice de quartier inchange.
+test("Phase 2.1 : Luxembourg-Ville = prix affine 8 920 EUR/m2 x indice de quartier (moyenne ponderee des annonces)", () => {
   let s = 0;
   let n = 0;
   for (const q of VDL_QUARTIERS_PRICES) if (q.announced_appart_avg_m2 && q.announced_appart_count) { s += q.announced_appart_avg_m2 * q.announced_appart_count; n += q.announced_appart_count; }
@@ -102,16 +139,13 @@ test("Phase 1 : Luxembourg-Ville = 10 269 EUR/m2 x indice de quartier (moyenne p
   assert.equal(E.vdlQuartierIndex("Quartier Invente"), 1);
   assert.equal(E.vdlQuartierIndex(undefined), 1);
   const st = E.apartmentStartPrice("Luxembourg", "Belair", false)!;
-  assert.ok(proche(st.pricePerM2, 10269 * E.vdlQuartierIndex("Belair")));
+  assert.ok(proche(st.pricePerM2, 8920 * E.vdlQuartierIndex("Belair")));
   assert.equal(st.reference.ventes, 613);
   const d = det(run({ commune: "Luxembourg", quartier: "Belair" }));
   assert.ok(d.quartier_index > 1);
   assert.equal(d.source_reference.commune, "Luxembourg-Ville");
 });
 
-// ---------------------------------------------------------------------------
-// Phase 2 : effet de la surface
-// ---------------------------------------------------------------------------
 test("Phase 2 : coefficients de classe calcules depuis les prix (valeurs du prompt a 0,0001 pres)", () => {
   // Valeurs du prompt (4 decimales). 6 861 / 7 712 = 0,88965 : le prompt
   // ecrit 0,8896 (tronque), le calcul arrondi donne 0,8897 ; ecart < 0,0001.
@@ -157,27 +191,27 @@ test("Phase 2 : plus de degressivite ni de studio automatique (studio 1,00)", ()
 // ---------------------------------------------------------------------------
 // Phase 3 : VEFA
 // ---------------------------------------------------------------------------
-test("Phase 3 : VEFA = prix VEFA de la commune, sinon existant x 9 839 / 7 712 ; etat et energie a 1,00", () => {
+// 16 dec. 2026, attendus modifies : prix VEFA affine (Esch 7 877 au lieu de
+// 8 678), sinon affine existant x 8 877 / 7 002 (au lieu de 9 839 / 7 712) ;
+// « new » hors VEFA vaut 1,00 (au lieu de 1,08, l'age passe par la vetuste).
+test("Phase 2.1 b : VEFA = prix affine VEFA de la commune, sinon affine existant x 8 877 / 7 002 ; etat et energie a 1,00", () => {
   const esch = E.apartmentStartPrice("Esch-sur-Alzette", undefined, true)!;
-  assert.equal(esch.pricePerM2, 8678);
-  assert.equal(esch.source, "notarial_vefa");
+  assert.equal(esch.pricePerM2, 7877);
+  assert.equal(esch.source, "affine_vefa");
   const strassen = E.apartmentStartPrice("Strassen", undefined, true)!;
-  assert.ok(proche(strassen.pricePerM2, 9983 * 9839 / 7712));
-  assert.equal(strassen.source, "notarial_existant_ratio_vefa");
+  assert.ok(proche(strassen.pricePerM2, 9132 * 8877 / 7002));
+  assert.equal(strassen.source, "affine_existant_ratio_vefa");
   const cap = E.apartmentStartPrice("Luxembourg", "Belair", true)!;
-  assert.ok(proche(cap.pricePerM2, 12162 * E.vdlQuartierIndex("Belair")));
+  assert.ok(proche(cap.pricePerM2, 10932 * E.vdlQuartierIndex("Belair")));
   const d = det(run({ commune: "Esch-sur-Alzette", vefa: true, state: "to_renovate", energy: "G" }));
   assert.equal(d.coef_etat, 1);
   assert.equal(d.coef_cpe, 1);
   assert.equal(d.segment, "vefa");
-  assert.ok(!/1\.03/.test(String(d.coef_vefa ?? "")));
-  // Hors VEFA, « new » garde 1,08.
-  assert.equal(det(run({ state: "new" })).coef_etat, 1.08);
+  // Plus de coefficient VEFA 1,03.
+  assert.ok(!/1\.03\b/.test(JSON.stringify([d.coef_etat, d.coef_cpe, d.coef_surface, d.coef_etage])));
+  for (const st of ["new", "excellent", "renovated", "good"] as const) assert.equal(det(run({ state: st })).coef_etat, 1.0, st);
 });
 
-// ---------------------------------------------------------------------------
-// Phase 4 : balcons, loggias, terrasses
-// ---------------------------------------------------------------------------
 test("Phase 4 : 0,4 jusqu'a 20 m2, 0,3 au-dela, des le premier m2, jamais dans la surface habitable", () => {
   assert.equal(E.weightedOutdoorSqm(1), 0.4);
   assert.equal(E.weightedOutdoorSqm(20), 8);
@@ -206,18 +240,21 @@ test("Phase 5 : A++ lue comme A+, formulaire A+ a I", () => {
 // ---------------------------------------------------------------------------
 // Phase 6 : parkings
 // ---------------------------------------------------------------------------
-test("Phase 6 : parkings d'appartement par strate (table des maisons), 5 places au plus", () => {
+// 16 dec. 2026, attendus modifies : parkings et cave aux valeurs implicites
+// officielles 2025 de l'Observatoire (62 000 / 30 000 / 12 000) au lieu de la
+// table par strate et du forfait cave de 3 000.
+test("Phase 2.6 : annexes officielles 62 000 / 30 000 (5 places au plus de chaque), cave 12 000", () => {
   const belair = det(run({ commune: "Luxembourg", quartier: "Belair", parkingIndoor: 1, parkingOutdoor: 1 }));
-  assert.equal(belair.annexes_detail.parking, P.parkingBonusFor("Luxembourg", "Belair").interior + P.parkingBonusFor("Luxembourg", "Belair").exterior);
-  assert.equal(P.getParkingStratum("Luxembourg", "Belair"), "prime");
-  const dix = det(run({ commune: "Esch-sur-Alzette", parkingIndoor: 10 }));
-  assert.equal(dix.annexes_detail.parking, 5 * P.parkingBonusFor("Esch-sur-Alzette").interior);
-  assert.ok(!/35_000|12_000/.test(lire("lib/estimation/engine.ts").split("export function annexesDetail")[1].split("export function bonusAnnexes")[0]));
+  assert.equal(belair.annexes_detail.parking, 92000);
+  const dix = det(run({ commune: "Esch-sur-Alzette", parkingIndoor: 10, parkingOutdoor: 9 }));
+  assert.equal(dix.annexes_detail.parking, 5 * 62000 + 5 * 30000);
+  assert.equal(det(run({ caveArea: 8 })).annexes_detail.cave, 12000);
+  assert.equal(det(run({ cellar: true })).annexes_detail.cave, 12000);
+  assert.equal(det(run({})).annexes_detail.cave, 0);
+  const bloc = lire("lib/estimation/engine.ts").split("export function annexesDetail")[1].split("export function bonusAnnexes")[0];
+  assert.ok(!/parkingBonusFor|CELLAR_VALUE|3_000/.test(bloc));
 });
 
-// ---------------------------------------------------------------------------
-// Phase 7 et 8 : terrains
-// ---------------------------------------------------------------------------
 test("Phase 7 : prix des 6 zones (Rapport n°26) et libelles", () => {
   assert.deepEqual(Object.values(Z.LAND_PRICE_PER_ARE), [259159, 139652, 105987, 97231, 67219, 45981]);
   assert.deepEqual(Object.values(Z.LAND_PRICE_PER_SQM), [2592, 1397, 1060, 972, 672, 460]);
@@ -270,43 +307,47 @@ test("Phase 8 : route : terrain et immeuble hors ancien moteur, MANUAL_ESTIMATE 
 // ---------------------------------------------------------------------------
 // Phase 9 : fiabilite
 // ---------------------------------------------------------------------------
-test("Borne : prix au m2 borne par la fourchette de la commune, avant annexes, trace", () => {
-  // Belair 45 m2 : depart 10 269 x 1,3530, puis courbe de surface > 14 126.
+// 16 dec. 2026, attendus modifies : l'ancienne borne (bas et haut de la
+// fourchette brute, avant annexes) est remplacee par deux plafonds : plafond
+// 1 sur le prix au m2 hors annexes (haut de la fourchette affinee), plafond
+// 2 sur le total annexes comprises (surface x haut de la fourchette brute).
+// Plus de plancher (bas de fourchette).
+test("Phase 2.5 et 2.7 : plafonds 1 et 2 jamais depasses, traces", () => {
   const r = run({ commune: "Luxembourg", quartier: "Belair", surfaceLiving: 45, energy: "C", floorType: "middle" });
   const d = det(r);
-  assert.deepEqual(d.fourchette_commune, [6991, 14126]);
-  assert.equal(d.borne_appliquee, true);
-  assert.ok(d.prix_m2_avant_borne > 14126);
-  assert.equal(d.prix_m2_retenu, 14126);
-  // VEFA : fourchette VEFA de la capitale.
-  const v = det(run({ commune: "Luxembourg", quartier: "Belair", surfaceLiving: 45, energy: "C", floorType: "middle", vefa: true }));
-  assert.deepEqual(v.fourchette_commune, [8932, 15957]);
-  assert.ok(v.prix_m2_retenu <= 15957);
-  // Dans la fourchette : pas de borne.
-  const s2 = det(run({ commune: "Steinfort", surfaceLiving: 83, energy: "G", floorType: "middle" }));
-  assert.deepEqual(s2.fourchette_commune, [4076, 9755]);
-  assert.equal(s2.borne_appliquee, false);
-  assert.equal(s2.prix_m2_avant_borne, s2.prix_m2_retenu);
-  // VEFA deduite du prix existant, fourchette VEFA non publiee : pas de borne.
-  const sv = det(run({ commune: "Steinfort", surfaceLiving: 40, energy: "C", floorType: "middle", vefa: true }));
-  assert.equal(sv.base_source, "notarial_existant_ratio_vefa");
-  assert.equal(sv.fourchette_commune, null);
-  assert.equal(sv.borne_appliquee, false);
-  // Plancher : bas de la fourchette.
-  for (const l of O.OBSERVATOIRE_APPARTEMENTS) {
-    if (!l.existant_fourchette || !l.existant_m2 || l.existant_ventes < O.VENTES_MINIMUM) continue;
+  assert.deepEqual(d.fourchette_affinee, [6164, 13108]);
+  assert.deepEqual(d.fourchette_brute, [6991, 14126]);
+  assert.equal(d.plafond1_m2, 13108);
+  assert.equal(d.plafond2_total, 45 * 14126);
+  // Sans fourchette : ratios nationaux.
+  const sv = E.apartmentStartPrice("Steinfort", undefined, true)!;
+  assert.equal(sv.fourchette, null);
+  const dsv = det(run({ commune: "Steinfort", surfaceLiving: 60, vefa: true }));
+  assert.ok(proche(dsv.plafond1_m2, Math.round(sv.pricePerM2 * 10728 / 7002), 0.5));
+  assert.ok(proche(dsv.plafond2_total, Math.round(60 * sv.pricePerM2 * (7712 / 7002) * (12033 / 7712)), 0.5));
+  // Toutes les communes, toutes surfaces, existant et VEFA, avec annexes et
+  // ventes comparables tres hautes : jamais au-dessus des plafonds.
+  let cas = 0;
+  for (const l of A.OBSERVATOIRE_APPARTEMENTS_AFFINES) {
     const nom = O.nomOfficiel(l.commune);
-    if (nom === "Luxembourg") continue;
-    const d3 = det(run({ commune: nom, surfaceLiving: 140, state: "to_renovate", energy: "I", floorType: "ground" }));
-    assert.ok(d3.prix_m2_retenu >= l.existant_fourchette[0] - 0.5 && d3.prix_m2_retenu <= l.existant_fourchette[1] + 0.5, nom);
+    for (const vefa of [false, true]) for (const s of [25, 45, 75, 110, 160]) {
+      const x = run({ commune: nom, quartier: nom === "Luxembourg" ? "Belair" : undefined, surfaceLiving: s, vefa, state: "new", energy: "A+", floorType: "penthouse", atypicalType: "loft", yearBuilt: ANNEE, parkingIndoor: 5, parkingOutdoor: 5, cellar: true, terraceArea: 40, comparablesPpsqm: [40000, 41000, 42000] });
+      if (E.isManualEstimate(x)) continue;
+      const dx = det(x);
+      assert.ok(dx.prix_m2_retenu <= dx.plafond1_m2 + 0.5, `${nom} ${s} plafond 1`);
+      assert.ok(x.client_output.price_mid <= dx.plafond2_total + 0.5, `${nom} ${s} plafond 2`);
+      cas++;
+    }
   }
-  // Annexes ajoutees apres la borne.
-  const a = run({ commune: "Luxembourg", quartier: "Belair", surfaceLiving: 45, energy: "C", floorType: "middle", parkingIndoor: 1 });
-  assert.equal(a.internal_output.methods.observatoire.price, Math.round(45 * 14126 + det(a).annexes));
+  assert.ok(cas > 400);
+  // Ordre : melange avec les ventes MAPA avant les plafonds.
+  const src = lire("lib/estimation/engine.ts");
+  const obs = src.slice(src.indexOf("function estimateObservatoire"), src.indexOf("function estimateMain"));
+  assert.ok(obs.indexOf("blendWithSales(") < obs.indexOf("Math.min(perM2Blended, plafond1)") && obs.indexOf("Math.min(perM2Blended, plafond1)") < obs.indexOf("plafond2Applique = total > plafond2"));
 });
 
 test("Maisons : terrain au prix de zone sans prime de centre ; terrain a batir avec", () => {
-  const m = E.estimate({ country: "LU", type: "maison", commune: "Mersch", surfaceLiving: 160, surfaceLand: 600, state: "good", energy: "C", yearBuilt: 1995 } as Inp) as Res;
+  const m = E.estimate({ country: "LU", type: "maison", commune: "Mersch", surfaceLiving: 160, surfaceLand: 600, state: "good", energy: "C", yearBuilt: 1995, asOfYear: ANNEE } as Inp) as Res;
   const dm = det(m);
   assert.equal(dm.land_value, Math.round(Z.calcLandValue(600, Z.getLandZone("Mersch"))));
   assert.equal(dm.land_centre_factor, undefined);
@@ -314,17 +355,21 @@ test("Maisons : terrain au prix de zone sans prime de centre ; terrain a batir a
   assert.ok(t.kind === "estimate" && proche(t.centreFactor, 1.21));
 });
 
-test("Phase 9 : HIGH 7,5 %, MEDIUM 10 %, LOW 12,5 %", () => {
+// 16 dec. 2026, attendu modifie : maison de Strassen LOW (au lieu de
+// MEDIUM) : le coefficient de toutes les communes vient desormais du prix
+// d'annonce des maisons (regle existante : LOW dans ce cas).
+test("Fiabilite : HIGH 7,5 %, MEDIUM 10 %, LOW 12,5 %", () => {
   const h = run({ commune: "Strassen" }).client_output;
   assert.equal(h.confidence, "HIGH");
   assert.equal(h.price_low, Math.round(h.price_mid * 0.925));
   assert.equal(h.price_high, Math.round(h.price_mid * 1.075));
-  const annonce = O.OBSERVATOIRE_APPARTEMENTS.find((c) => c.existant_m2 === null && E.apartmentStartPrice(c.commune, undefined, false));
-  const m = run({ commune: annonce!.commune }).client_output;
+  const annonce = A.OBSERVATOIRE_APPARTEMENTS_AFFINES.find((c) => c.existant_m2 === null && E.apartmentStartPrice(O.nomOfficiel(c.commune), undefined, false));
+  const m = run({ commune: O.nomOfficiel(annonce!.commune) }).client_output;
   assert.equal(m.confidence, "MEDIUM");
   assert.equal(m.price_low, Math.round(m.price_mid * 0.9));
-  const maison = E.estimate({ country: "LU", type: "maison", commune: "Strassen", surfaceLiving: 160, surfaceLand: 600, state: "good" }) as Res;
-  assert.equal(maison.client_output.confidence, "MEDIUM");
+  const maison = E.estimate({ country: "LU", type: "maison", commune: "Strassen", surfaceLiving: 160, surfaceLand: 600, state: "good", asOfYear: ANNEE }) as Res;
+  assert.equal(maison.client_output.confidence, "LOW");
+  assert.equal(maison.client_output.price_low, Math.round(maison.client_output.price_mid * 0.875));
   assert.equal(E.CONFIDENCE_SPREAD.LOW, 0.125);
   // Le nombre de ventes reste interne : la route ne renvoie que la fiabilite.
   const route = lire("app/api/estimate/route.ts");
@@ -334,10 +379,188 @@ test("Phase 9 : HIGH 7,5 %, MEDIUM 10 %, LOW 12,5 %", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Moteur pur
+// 16 dec. 2026 : vetuste par poste, maisons, travaux a prevoir, mention
 // ---------------------------------------------------------------------------
+const maison = (i: Partial<Inp> = {}): Res => E.estimate({ country: "LU", type: "maison", commune: "Steinfort", surfaceLiving: 160, surfaceLand: 600, state: "good", energy: "C", yearBuilt: 1985, parkingInterior: 2, asOfYear: ANNEE, ...i } as Inp) as Res;
+
+test("Phase 4 : parts des postes (100 %, familles 55 / 35 / 10, privatifs 39 %)", () => {
+  const p = E.PARTS_POSTES;
+  assert.ok(proche(Object.values(p).reduce((a, b) => a + b, 0), 1));
+  assert.ok(proche(p.structure + p.toiture + p.facade_isolation, 0.55));
+  assert.ok(proche(p.fenetres_portes + p.chauffage + p.electricite + p.plomberie_sdb + p.cuisine, 0.35));
+  assert.ok(proche(p.sols + p.peintures, 0.1));
+  assert.ok(proche(E.POSTES_PRIVATIFS.reduce((a, k) => a + p[k], 0), 0.39));
+  assert.equal(E.CATEGORIE_VERS_POSTE.pac, "chauffage");
+  assert.equal(E.CATEGORIE_VERS_POSTE.photovoltaique, undefined);
+  assert.equal(E.CATEGORIE_VERS_POSTE.amenagement_exterieur, undefined);
+  assert.equal(E.CATEGORIE_VERS_POSTE.piscine, undefined);
+});
+
+test("Phase 4 : un poste refait repart a 100 % l'annee des travaux", () => {
+  const d = E.detailVetuste(1975, [{ category: "toiture", year: ANNEE, amount: 0 }, { category: "menuiseries", year: 2022, amount: 50000 }], ANNEE);
+  const t = d.find((x) => x.poste === "toiture")!;
+  assert.equal(t.annee, ANNEE);
+  assert.equal(t.valeur_restante, 1);
+  const f = d.find((x) => x.poste === "fenetres_portes")!;
+  assert.equal(f.annee, 2022);
+  assert.ok(proche(f.valeur_restante, 1 - 0.01 * (ANNEE - 2022)));
+  // La structure n'est jamais refaite.
+  assert.equal(E.detailVetuste(1975, [{ category: "toiture", year: ANNEE, amount: 0 }], ANNEE).find((x) => x.poste === "structure")!.annee, 1975);
+});
+
+test("Phase 4 : plancher de 40 % par poste respecte", () => {
+  assert.equal(E.valeurRestante(1900, ANNEE), 0.4);
+  assert.equal(E.valeurRestante(ANNEE - 60, ANNEE), 0.4);
+  assert.ok(proche(E.valeurRestante(ANNEE - 59, ANNEE), 0.41));
+  for (const p of E.detailVetuste(1800, undefined, ANNEE)) assert.ok(p.valeur_restante >= 0.4, p.poste);
+  assert.ok(proche(E.facteurVetusteMaison(1800, undefined, ANNEE), 0.4));
+});
+
+test("Phase 4 : facteur d'une maison neuve = 1 ; reference 1985 ; annee de calcul en entree", () => {
+  assert.equal(E.facteurVetusteMaison(ANNEE, undefined, ANNEE), 1);
+  assert.ok(proche(E.facteurVetusteMaison(1985, undefined, ANNEE), 1 - 0.01 * (ANNEE - 1985)));
+  // Meme bien, annee de calcul plus tardive : plus de vetuste.
+  assert.ok(E.facteurVetusteMaison(2000, undefined, 2030) < E.facteurVetusteMaison(2000, undefined, 2026));
+  // Montant des travaux realises sans effet : seule l'annee compte.
+  const a = maison({ works: [{ category: "cuisine", year: 2020, amount: 0 }] }).client_output.price_mid;
+  const b = maison({ works: [{ category: "cuisine", year: 2020, amount: 90000 }] }).client_output.price_mid;
+  assert.equal(a, b);
+  const c = maison({ works: [{ category: "cuisine", year: 2024, amount: 0 }] }).client_output.price_mid;
+  assert.ok(c > a);
+  // Detail interne poste par poste.
+  const v = det(maison()).vetuste as { poste: string; part: number; annee: number; valeur_restante: number }[];
+  assert.equal(v.length, 10);
+  assert.ok(v.every((x) => typeof x.part === "number" && typeof x.annee === "number" && typeof x.valeur_restante === "number"));
+});
+
+test("Phase 4 : appartements, parties privatives seules, reference 1985, sans annee : 0", () => {
+  const ref = E.ajustementVetusteAppartement(80, 1985, undefined, ANNEE);
+  assert.ok(proche(ref.euros, 0));
+  assert.equal(E.ajustementVetusteAppartement(80, undefined, undefined, ANNEE).euros, 0);
+  const r2000 = E.ajustementVetusteAppartement(80, 2000, undefined, ANNEE);
+  assert.ok(proche(r2000.euros, 80 * 4250 * 0.39 * ((1 - 0.01 * (ANNEE - 2000)) - (1 - 0.01 * (ANNEE - 1985))), 1e-6));
+  assert.deepEqual(r2000.detail.map((x) => x.poste), [...E.POSTES_PRIVATIFS]);
+  // Toiture (partie commune) sans effet pour un appartement.
+  const t = E.ajustementVetusteAppartement(80, 2000, [{ category: "toiture", year: ANNEE, amount: 0 }], ANNEE);
+  assert.ok(proche(t.euros, r2000.euros));
+  const d = det(run({ yearBuilt: 2000 }));
+  assert.ok(proche(d.ajustement_vetuste_eur, Math.round(r2000.euros), 0.5));
+});
+
+test("Phase 2.3 et 3.4 : etats fair > to_renovate > major_works, strictement decroissants", () => {
+  for (const f of [(st: string) => run({ condition: st as never }), (st: string) => maison({ state: st as never })]) {
+    const [g, a, b, c] = ["good", "fair", "to_renovate", "major_works"].map((st) => f(st).client_output.price_mid);
+    assert.ok(g > a && a > b && b > c, `${g} ${a} ${b} ${c}`);
+  }
+});
+
+test("Phase 6 : travaux a prevoir deduits apres plafonds, etat a 1,00, garde-fou 30 %", () => {
+  const sans = run({ condition: "to_renovate" });
+  const ref = run({ condition: "good" });
+  const avec = run({ condition: "to_renovate", futureWorks: { amount: 50000 } });
+  assert.equal(det(avec).coef_etat, 1);
+  assert.equal(avec.client_output.price_mid, ref.client_output.price_mid - 50000);
+  assert.ok(sans.client_output.price_mid !== avec.client_output.price_mid);
+  // Maison.
+  const m0 = maison({ state: "major_works" });
+  const m1 = maison({ state: "major_works", futureWorks: { categories: ["toiture"], amount: 120000 } });
+  assert.equal(det(m1).coef_etat, 1);
+  assert.equal(m1.client_output.price_mid, maison().client_output.price_mid - 120000);
+  assert.ok(m0.client_output.price_mid > 0);
+  // Au-dela de 70 % de la valeur : aucun chiffre.
+  const trop = run({ futureWorks: { amount: 5_000_000 } });
+  assert.equal(trop.client_output.price_mid, 0);
+  assert.equal(E.isManualEstimate(trop), true);
+  assert.equal(det(trop).reason, "future_works_over_limit");
+  // Montant 0 : l'etat declare joue seul.
+  assert.equal(run({ condition: "to_renovate", futureWorks: { amount: 0 } }).client_output.price_mid, sans.client_output.price_mid);
+});
+
+test("Phase 3 : maison de reference = 160 x annonce x 0,93 ; sans annonce maisons : aucun chiffre", () => {
+  for (const c of ["Steinfort", "Strassen", "Wiltz", "Luxembourg"]) {
+    const annonce = E.findCommune(c)!.announced_maison_avg_m2!;
+    const r = maison({ commune: c });
+    const d = det(r);
+    const cible = 160 * annonce * 0.93;
+    assert.ok(Math.abs(r.client_output.price_mid - Math.min(cible, d.plafond)) <= 1, `${c} ${r.client_output.price_mid} ${cible}`);
+  }
+  const sans = maison({ commune: "Commune Inventee" });
+  assert.equal(E.isManualEstimate(sans), true);
+  assert.equal(det(sans).reason, "no_house_price_data");
+  // Plus de table de coefficients ni de 1,05 par defaut dans le calcul.
+  const src = lire("lib/estimation/engine.ts");
+  const calc = src.slice(src.indexOf("function houseBase"), src.indexOf("// Appartements (appartement, penthouse, duplex)"));
+  assert.ok(!/COMMUNE_MARKET_COEF_HOUSE\[|1\.05|rangePosition|MARKET_2026_CORRECTION|yearCoef\(/.test(calc));
+});
+
+test("Phase 3 : parkings des maisons a la norme de 2 places, terrasses, piscine, plafond", () => {
+  const base = maison().client_output.price_mid;
+  assert.equal(maison({ parkingInterior: 3 }).client_output.price_mid, base + 62000);
+  assert.equal(maison({ parkingInterior: 2, parkingExterior: 1 }).client_output.price_mid, base + 30000);
+  assert.equal(maison({ parkingInterior: 1 }).client_output.price_mid, base - 30000);
+  assert.equal(maison({ parkingInterior: 0, parkingExterior: 0 }).client_output.price_mid, base - 60000);
+  assert.equal(maison({ parkingInterior: 1, parkingExterior: 1 }).client_output.price_mid, base);
+  // Terrasse : 0,4 jusqu'a 20 m2 puis 0,3, x valeur du bati au m2 x coefficient de commune.
+  const dt = det(maison({ terraceArea: 30 }));
+  assert.equal(dt.terrasses_m2_ponderes, 11);
+  assert.ok(Math.abs(dt.terrasses_value - 11 * dt.bati_value / 160) <= 1);
+  // Piscine : + 12,5 % x (1 - 0,01 x age).
+  const p0 = maison({ poolYear: ANNEE });
+  assert.ok(Math.abs(p0.client_output.price_mid - Math.min(base * 1.125, det(p0).plafond)) <= 1);
+  const p10 = det(maison({ poolYear: ANNEE - 10 }));
+  assert.ok(proche(p10.piscine_taux, 0.1125, 1e-4));
+  // Plafond : surface x haut de la fourchette brute des appartements.
+  const grand = maison({ commune: "Wiltz", surfaceLiving: 120, surfaceLand: 2000, yearBuilt: ANNEE, energy: "A+", parkingInterior: 8, poolYear: ANNEE, terraceArea: 200 });
+  assert.equal(det(grand).plafond, 120 * 8933);
+  assert.ok(grand.client_output.price_mid <= 120 * 8933);
+});
+
+test("Phase 5 : route : champs valides et bornes, annee de calcul fournie, MANUAL_ESTIMATE du moteur", () => {
+  const r = lire("app/api/estimate/route.ts");
+  assert.match(r, /const asOfYear = new Date\(\)\.getFullYear\(\);\n  body\.asOfYear = asOfYear;/);
+  assert.match(r, /const CAVE_AREA_MAX = 500;/);
+  assert.match(r, /const POOL_YEAR_MIN = 1950;/);
+  assert.match(r, /const FUTURE_WORKS_AMOUNT_MAX = 2_000_000;/);
+  assert.match(r, /if \(isManualEstimate\(evs\)\) \{/);
+  assert.match(r, /asOfYear: body\.asOfYear,\n    caveArea: body\.caveArea,\n    poolYear: body\.poolYear,\n    futureWorks: body\.futureWorks,/);
+  assert.match(r, /evs\.internal_output\.computed_at = new Date\(\)\.toISOString\(\);/);
+});
+
+test("Phase 7 : mention obligatoire dans le resultat et l'e-mail client, 3 langues", async () => {
+  const T: Record<string, string> = {
+    fr: "Ce résultat est une estimation en ligne, donnée à titre indicatif. Pour une estimation professionnelle et précise, nous devons voir le bien et son environnement.",
+    en: "This result is an online estimate, given for information only. For a professional and accurate valuation, we need to see the property and its surroundings.",
+    de: "Dieses Ergebnis ist eine Online-Schätzung und dient nur zur Orientierung. Für eine professionelle und genaue Bewertung müssen wir die Immobilie und ihre Umgebung besichtigen.",
+  };
+  for (const l of ["fr", "en", "de"]) assert.equal(JSON.parse(lire(`messages/${l}.json`)).estimate_form.online_estimate_notice, T[l], l);
+  const form = lire("components/forms/EstimateForm.tsx");
+  const vue = form.slice(form.indexOf("function ResultView("), form.indexOf("function Stat("));
+  assert.match(vue, /<p className="[^"]*text-gold-text[^"]*">\n\s*\{t\("online_estimate_notice"\)\}/);
+  const mail = lire("lib/email/estimation-emails.ts");
+  assert.equal((mail.match(/MENTION_ESTIMATION_EN_LIGNE\[locale\],/g) ?? []).length, 3);
+  // E-mail client reellement construit (adresse fictive, aucun envoi).
+  for (const l of ["fr", "en", "de"]) {
+    const e = M.mailClientEstimation({ contactEmail: "fictif@test.invalid", commune: "Bertrange", range: { low: 1, mid: 2, high: 3 }, locale: l });
+    assert.ok(e.text.includes(T[l]), `e-mail ${l}`);
+    assert.ok((e.corpsClient ?? "").includes(T[l]), `corps ${l}`);
+  }
+});
+
+test("Moteur : aucune annee fixe ni date systeme dans le calcul", () => {
+  const src = lire("lib/estimation/engine.ts")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/.*$/gm, "")
+    .replace(/"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g, '""');
+  assert.ok(!/new Date|Date\.now|getFullYear/.test(src), "date systeme");
+  assert.ok(!/\b20[2-3]\d\b/.test(src), "annee fixe");
+  // Sans annee de calcul : aucun chiffre.
+  const r = E.estimate({ country: "LU", type: "appartement", commune: "Strassen", surfaceLiving: 80, state: "good" } as Inp) as Res;
+  assert.equal(E.isManualEstimate(r), true);
+  assert.equal(det(r).reason, "as_of_year_missing");
+});
+
 test("Moteur pur : aucune lecture de fichier, de base ou de reseau", () => {
-  for (const f of ["lib/estimation/engine.ts", "lib/data/observatoire-appartements.ts", "lib/estimation/land-zones.ts", "lib/estimation/parking-coeff.ts"]) {
+  for (const f of ["lib/estimation/engine.ts", "lib/data/observatoire-appartements.ts", "lib/data/observatoire-appartements-affines.ts", "lib/estimation/land-zones.ts", "lib/estimation/parking-coeff.ts"]) {
     const s = lire(f);
     assert.ok(!/from "node:|from "fs"|readFileSync|fetch\(|supabase|process\.env/.test(s), f);
   }

@@ -13,6 +13,9 @@ import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS, type SendMailArgs } from ".
 import { emailClient } from "@/lib/email/layout";
 import { receivedAtLine } from "@/lib/email/received-at";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
+import fr from "@/messages/fr.json";
+import en from "@/messages/en.json";
+import de from "@/messages/de.json";
 
 type Locale = "fr" | "en" | "de";
 
@@ -58,6 +61,16 @@ function clientSubject(locale: Locale, commune: string | undefined): string {
   }
 }
 
+/**
+ * Mention obligatoire (16 dec. 2026) sous chaque resultat d'estimation : meme
+ * texte que le formulaire (messages/*.json, estimate_form.online_estimate_notice).
+ */
+export const MENTION_ESTIMATION_EN_LIGNE: Record<Locale, string> = {
+  fr: fr.estimate_form.online_estimate_notice,
+  en: en.estimate_form.online_estimate_notice,
+  de: de.estimate_form.online_estimate_notice,
+};
+
 // Etape 11 (dec. 2026) : contenu seul. Salutation, formule de fin et
 // signature de Julien viennent du modele unique (lib/email/layout.ts).
 function clientBody(args: {
@@ -76,6 +89,8 @@ function clientBody(args: {
         ``,
         `${low} and ${high} (midpoint: ${mid})`,
         ``,
+        MENTION_ESTIMATION_EN_LIGNE[locale],
+        ``,
         `This indicative range is calculated by our proprietary engine, which cross-checks several valuation methods.`,
         ``,
         `Our team will follow up with a detailed expertise report, fine tuned based on real comparable sales in your municipality and current Luxembourg market dynamics, within the timeframe indicated on our site.`,
@@ -88,6 +103,8 @@ function clientBody(args: {
         ``,
         `${low} und ${high} (Mittelwert: ${mid})`,
         ``,
+        MENTION_ESTIMATION_EN_LIGNE[locale],
+        ``,
         `Diese indikative Bandbreite wird von unserem hauseigenen Modell berechnet, das mehrere Bewertungsmethoden abgleicht.`,
         ``,
         `Unser Team meldet sich mit einem ausführlichen Gutachten-Bericht, verfeinert anhand realer Vergleichsverkäufe in Ihrer Gemeinde und der aktuellen Luxemburger Marktdynamik, innerhalb der auf unserer Website angegebenen Frist.`,
@@ -99,6 +116,8 @@ function clientBody(args: {
         `Merci d'avoir utilisé notre simulateur d'estimation en ligne. Sur la base des informations transmises, votre bien à ${commune} est estimé entre :`,
         ``,
         `${low} et ${high} (valeur médiane : ${mid})`,
+        ``,
+        MENTION_ESTIMATION_EN_LIGNE[locale],
         ``,
         `Cette fourchette indicative est calculée par notre moteur propriétaire, qui croise plusieurs méthodes d'évaluation.`,
         ``,
