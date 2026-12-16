@@ -394,7 +394,8 @@ await test("rapport : e-mail (texte et HTML) et page en fr, en, de, sans donnee 
     assert.ok(m.html.includes("#FFFFFF") && m.html.includes("Julien Brebion"), "format MAPA (fond blanc, signature)");
     assert.ok(m.html.includes("https://mapaproperty.lu/admin/journal"));
     assert.ok(/#DC2626/.test(m.html) && /#EA580C/.test(m.html), "couleurs vives");
-    assert.ok(!/[–—]/.test(m.text), "pas de tiret long ni moyen");
+    // Seule exception : « MAPA Property — ... » des mentions grises, voulu par Julien (16 dec. 2026).
+    assert.ok(!/[–—]/.test(m.text.replace(/MAPA Property — [^\n]*/g, "")), "pas de tiret long ni moyen");
     assert.ok(!/cliquez|click|klicken/i.test(m.text));
   }
   assert.equal(rq.afficherRapport(r, traduire("fr")).rien, null);

@@ -5,9 +5,14 @@
 // site. Fonctions pures, testees (scripts/test-etape0-preferences.mts).
 // Etape 11 : cette mise en page creme ne sert plus qu'aux alertes internes ;
 // les e-mails clients passent par emailClient (plus bas, test :
-// scripts/test-emails-clients.mts).
+// scripts/test-emails-clients.mts). 16 dec. 2026 : emailClient suit la
+// maquette validee par Julien (docs/emails/maquette-emails.html).
+
 
 import { LIGNE_SIGNATURE_EMAIL } from "@/lib/legal/ligne-legale";
+import { langueEmailDe, TEXTES_EMAIL, type LangueEmail } from "@/lib/email/modeles-clients";
+
+export type { LangueEmail } from "@/lib/email/modeles-clients";
 
 export const EMAIL_COLORS = { cream: "#F0E6CC", fir: "#1F221A", copper: "#E0AF6E", bronze: "#7A5428", paper: "#FBF7EC" } as const;
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://mapaproperty.lu").replace(/\/+$/, "");
@@ -48,80 +53,90 @@ export function emailHtml(args: { text: string; lang?: string; preferences?: { u
 }
 
 // ---------------------------------------------------------------------------
-// Etape 11 (dec. 2026) : modele unique des e-mails clients.
-// Tous les e-mails destines a un client (envoyes au client ou prepares pour
-// Julien qui les transfere) passent par emailClient : fond blanc, texte noir,
-// police systeme 15 px, « Bonjour, » au debut, formule de fin, signature de
-// Julien relevee sur le modele valide. Le contenu reste propre a chaque
-// e-mail. Les alertes internes gardent emailHtml (ci-dessus).
+// E-mails clients (16 dec. 2026) : modele unique valide par Julien
+// (docs/emails/maquette-emails.html, textes docs/emails/modeles-emails.json).
+// Tableaux HTML et styles en ligne (Gmail, Apple Mail, Outlook, telephone),
+// fond blanc, 600 px au plus, version texte equivalente. Ordre, de haut en
+// bas : salutation, paragraphes sauf le dernier, phrase de disponibilite,
+// dernier paragraphe, question grise et deux choix, formule de fin,
+// signature (photo, logo, coordonnees, avis), bandeau de fete, mentions
+// grises. Les alertes internes gardent emailHtml (ci-dessus).
 // Couleurs en clair : un e-mail n'a pas acces aux variables CSS du site.
+// Coordonnees de la signature : ici seulement (jamais dans messages/*.json).
 // ---------------------------------------------------------------------------
 
-export type LangueEmail = "fr" | "en" | "de";
 
-export const EMAIL_CLIENT_COLORS = { fond: "#FFFFFF", texte: "#000000", nom: "#20221B", titre: "#6B6B64", or: "#CDA77B", legal: "#99958B", filet: "#E3E1DA" } as const;
+export const EMAIL_CLIENT_COLORS = {
+  fond: "#FFFFFF",
+  texte: "#000000",
+  nom: "#20221B",
+  titre: "#6B6B64",
+  or: "#CDA77B",
+  orLien: "#B8865A",
+  question: "#8A877F",
+  filetNon: "#D9D6CE",
+  gris: "#A8A59C",
+  filetGris: "#EEECE6",
+} as const;
 
-/** Logo dore (PNG : beaucoup de messageries bloquent le SVG). */
-export const EMAIL_CLIENT_LOGO_URL = `${SITE_URL}/logo_mapa_nuit.png`;
+/** Images servies par le site en adresse absolue (jamais l'adresse d'une preversion). */
+export const EMAIL_IMAGES_URL = "https://mapaproperty.lu/email";
+export const EMAIL_CLIENT_LOGO_URL = `${EMAIL_IMAGES_URL}/logo-mapa-email.png`;
+export const EMAIL_PHOTO_URL = `${EMAIL_IMAGES_URL}/julien-brebion.png`;
+export const EMAIL_EMBLEME_URL = `${EMAIL_IMAGES_URL}/embleme-mapa.png`;
+/** Dimensions affichees (fichiers : photo 200 x 200, logo 660 x 138, embleme 88 x 72, bandeaux 600 x 200). */
+export const EMAIL_DIMENSIONS = { photo: 68, logo: { l: 210, h: 44, mobile: 170 }, embleme: { l: 27, h: 22 }, bandeau: { l: 440, h: 147 } } as const;
+
 const POLICE = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
-const SIGNATURE = {
+export const SIGNATURE = {
   nom: "Julien Brebion",
   titre: "Real Estate Director & Exclusive Sourcing Specialist",
   telephone: "+352 691 620 127",
   telephoneLien: "tel:+352691620127",
   email: "j.brebion@mapagroup.org",
   site: "https://mapaproperty.lu",
-  marque: "MAPA Property",
+  site2: "https://mapasynergy.lu",
 } as const;
 
-const FORMULES: Record<LangueEmail, { bonjour: string; fin: string; agence: string; confidentialite: string }> = {
-  fr: { bonjour: "Bonjour,", fin: "Bien cordialement,", agence: ", agence immobilière de MAPA Synergy Sàrl", confidentialite: "CONFIDENTIALITÉ : courriel confidentiel, diffusion interdite." },
-  en: { bonjour: "Hello,", fin: "Kind regards,", agence: ", real estate agency of MAPA Synergy Sàrl", confidentialite: "CONFIDENTIALITY: confidential e-mail, distribution prohibited." },
-  de: { bonjour: "Guten Tag,", fin: "Mit freundlichen Grüßen,", agence: ", Immobilienagentur der MAPA Synergy Sàrl", confidentialite: "VERTRAULICHKEIT: vertrauliche E-Mail, Weitergabe untersagt." },
+export function langueEmail(l: unknown): LangueEmail {
+  return langueEmailDe(l);
+}
+
+/** Bloc de corps deja construit (liste de biens) : HTML echappe par l'appelant et son texte. */
+export type BlocPret = { html: string; texte: string };
+export type BlocCorps = string | BlocPret;
+export type PreferencesLien = { url: string; label: string; note: string };
+/** Liens signes des deux choix « garder le contact » (B4). */
+export type ChoixContact = { oui: string; non: string };
+
+export type ArgsEmailClient = {
+  lang?: string;
+  /** Salutation remplie par le code (publipostage) ; sinon la formule sans civilite. */
+  salutation?: string;
+  /** Contenu libre (e-mails existants) : paragraphes separes par une ligne vide, listes « 1. 2. 3. ». */
+  corps?: string;
+  /** HTML du corps deja construit et echappe par l'appelant (rapport du jour). */
+  corpsHtmlPret?: string;
+  /** Paragraphes d'un modele (texte deja rempli) ; un bloc pret pour la liste des biens. */
+  paragraphes?: readonly BlocCorps[];
+  /** Phrase de disponibilite avant le dernier paragraphe (modeles : oui ; e-mails existants : non). */
+  disponibilite?: boolean;
+  /** Deux choix « garder le contact » ; `question` : la question grise au-dessus (sauf suivi-demande). */
+  choix?: (ChoixContact & { question: boolean }) | null;
+  /** Bandeau GIF des fetes (chemin /email/fetes/... et texte alternatif). */
+  bandeau?: { chemin: string; alt: string } | null;
+  /** Lien de preferences des e-mails du site (reponse a une demande). */
+  preferences?: PreferencesLien | null;
 };
 
-export function langueEmail(l: unknown): LangueEmail {
-  return l === "en" || l === "de" ? l : "fr";
-}
+const lienAutoHtml = (s: string, couleur: string) =>
+  escapeHtml(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" style="color:${couleur};text-decoration:underline">${u}</a>`);
 
-/** Lignes de la signature en texte brut (meme ordre que le HTML). */
-function signatureTexte(lang: LangueEmail): string[] {
-  const f = FORMULES[lang];
-  return [
-    SIGNATURE.nom,
-    SIGNATURE.titre,
-    `T ${SIGNATURE.telephone}`,
-    `E ${SIGNATURE.email}`,
-    `W ${SIGNATURE.site}`,
-    "",
-    `${SIGNATURE.marque}${f.agence}`,
-    LIGNE_SIGNATURE_EMAIL[lang],
-    f.confidentialite,
-  ];
-}
-
-function signatureHtml(lang: LangueEmail): string {
-  const c = EMAIL_CLIENT_COLORS;
-  const f = FORMULES[lang];
-  const lettre = (l: string) => `<span style="color:${c.or};font-weight:bold">${l}</span>&nbsp;`;
-  const lien = (href: string, txt: string) => `<a href="${escapeHtml(href)}" style="color:${c.texte};text-decoration:none">${escapeHtml(txt)}</a>`;
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0 0;font-family:${POLICE};color:${c.texte}">
-<tr><td style="padding:0 0 12px 0"><img src="${escapeHtml(EMAIL_CLIENT_LOGO_URL)}" width="175" alt="MAPA Property" style="display:block;border:0;width:175px;max-width:175px;height:auto"></td></tr>
-<tr><td style="font-size:18px;line-height:1.3;font-weight:bold;color:${c.nom}">${escapeHtml(SIGNATURE.nom)}</td></tr>
-<tr><td style="font-size:14px;line-height:1.5;color:${c.titre};padding:2px 0 10px 0">${escapeHtml(SIGNATURE.titre)}</td></tr>
-<tr><td style="font-size:14px;line-height:1.6;color:${c.texte}">${lettre("T")}${lien(SIGNATURE.telephoneLien, SIGNATURE.telephone)}<br>${lettre("E")}${lien(`mailto:${SIGNATURE.email}`, SIGNATURE.email)}<br>${lettre("W")}${lien(SIGNATURE.site, SIGNATURE.site)}</td></tr>
-<tr><td style="padding:12px 0"><div style="border-top:1px solid ${c.filet};height:0;line-height:0;font-size:0">&nbsp;</div></td></tr>
-<tr><td style="font-size:14px;line-height:1.5;color:${c.texte}"><strong style="color:${c.or}">${escapeHtml(SIGNATURE.marque)}</strong>${escapeHtml(f.agence)}</td></tr>
-<tr><td style="font-size:12px;line-height:1.5;color:${c.legal};padding-top:2px">${escapeHtml(LIGNE_SIGNATURE_EMAIL[lang])}</td></tr>
-<tr><td style="font-size:11px;line-height:1.5;font-weight:bold;font-style:italic;color:${c.texte};padding-top:8px">${escapeHtml(f.confidentialite)}</td></tr>
-</table>`;
-}
-
-/** Corps -> HTML : paragraphes, listes « 1. 2. 3. », liens cliquables, tout echappe. */
+/** Corps libre -> HTML : paragraphes, listes « 1. 2. 3. », liens cliquables, tout echappe. */
 function corpsHtml(corps: string): string {
   const c = EMAIL_CLIENT_COLORS;
-  const lienAuto = (s: string) => escapeHtml(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" style="color:${c.texte};text-decoration:underline">${u}</a>`);
+  const lienAuto = (s: string) => lienAutoHtml(s, c.texte);
   return corps
     .replace(/\r\n/g, "\n")
     .split(/\n{2,}/)
@@ -135,40 +150,140 @@ function corpsHtml(corps: string): string {
         const avant = lignes.slice(0, debut).map(lienAuto).join("<br>");
         const items = numeros.slice(debut).map((m) => `<li style="margin:0 0 4px 0">${lienAuto(m![2])}</li>`).join("");
         const start = Number(numeros[debut]![1]);
-        return `${avant ? `<p style="margin:0 0 8px 0">${avant}</p>` : ""}<ol type="1"${start !== 1 ? ` start="${start}"` : ""} style="margin:0 0 16px 0;padding-left:24px">${items}</ol>`;
+        return `${avant ? `<p style="margin:0 0 16px 0">${avant}</p>` : ""}<ol type="1"${start !== 1 ? ` start="${start}"` : ""} style="margin:0 0 16px 0;padding-left:24px">${items}</ol>`;
       }
       return `<p style="margin:0 0 16px 0">${lignes.map(lienAuto).join("<br>")}</p>`;
     })
     .join("");
 }
 
-export type PreferencesLien = { url: string; label: string; note: string };
+/** Phrase de disponibilite : « mapaproperty.lu » en lien dore vers la langue du contact (lb vers /fr). */
+function disponibiliteHtml(lang: LangueEmail): string {
+  const c = EMAIL_CLIENT_COLORS;
+  const phrase = TEXTES_EMAIL.disponibilite[lang];
+  const lien = TEXTES_EMAIL.disponibilite_lien[lang];
+  const i = phrase.indexOf("mapaproperty.lu");
+  const a = `<a href="${escapeHtml(lien)}" style="color:${c.orLien};font-weight:600;text-decoration:none;border-bottom:1px solid ${c.or}">mapaproperty.lu</a>`;
+  const html = i < 0 ? escapeHtml(phrase) : `${escapeHtml(phrase.slice(0, i))}${a}${escapeHtml(phrase.slice(i + "mapaproperty.lu".length))}`;
+  return `<p style="margin:0 0 16px 0;color:${c.nom}">${html}</p>`;
+}
+
+function choixHtml(lang: LangueEmail, ch: ChoixContact & { question: boolean }): string {
+  const c = EMAIL_CLIENT_COLORS;
+  const [oui, non] = TEXTES_EMAIL.boutons_garder_contact[lang];
+  const q = ch.question ? `<p style="margin:0 0 4px 0;font-size:13px;line-height:1.5;color:${c.question}">${escapeHtml(TEXTES_EMAIL.question_garder_contact[lang])}</p>` : "";
+  const lien = (href: string, txt: string, couleur: string, filet: string, gras: boolean) =>
+    `<a href="${escapeHtml(href)}" style="display:inline-block;margin:0 22px 6px 0;padding:4px 0;color:${couleur};${gras ? "font-weight:600;" : ""}text-decoration:underline;text-decoration-color:${filet};text-underline-offset:3px">${escapeHtml(txt)}</a>`;
+  return `${q}<p style="margin:0 0 18px 0;font-size:14px;line-height:1.5">${lien(ch.oui, oui, c.orLien, c.or, true)}${lien(ch.non, non, c.question, c.filetNon, false)}</p>`;
+}
+
+function signatureHtml(lang: LangueEmail): string {
+  const c = EMAIL_CLIENT_COLORS;
+  const d = EMAIL_DIMENSIONS;
+  const lettre = (l: string) => `<span style="color:${c.or};font-weight:bold;display:inline-block;width:22px">${l}</span>`;
+  const ligne = (href: string, l: string, txt: string) =>
+    `<tr><td style="font-size:14px;line-height:1.55;color:${c.texte}"><a href="${escapeHtml(href)}" style="color:${c.texte};text-decoration:none">${lettre(l)} ${escapeHtml(txt)}</a></td></tr>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 0 0;font-family:${POLICE};color:${c.texte}">
+<tr><td style="padding:4px 0 14px 0"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="padding:0 16px 0 0;vertical-align:middle"><img src="${EMAIL_PHOTO_URL}" width="${d.photo}" height="${d.photo}" alt="${escapeHtml(SIGNATURE.nom)}" style="display:block;border:0;width:${d.photo}px;height:${d.photo}px;border-radius:50%"></td>
+<td style="vertical-align:middle"><a href="${SIGNATURE.site}" style="text-decoration:none"><img class="mapa-logo" src="${EMAIL_CLIENT_LOGO_URL}" width="${d.logo.l}" height="${d.logo.h}" alt="MAPA Property" style="display:block;border:0;width:${d.logo.l}px;max-width:100%;height:auto"></a></td>
+</tr></table></td></tr>
+<tr><td style="font-size:18px;line-height:1.3;font-weight:bold;color:${c.nom}">${escapeHtml(SIGNATURE.nom)}</td></tr>
+<tr><td style="font-size:14px;line-height:1.5;color:${c.titre};padding:2px 0 10px 0">${escapeHtml(SIGNATURE.titre)}</td></tr>
+${ligne(SIGNATURE.telephoneLien, "T", SIGNATURE.telephone)}
+${ligne(`mailto:${SIGNATURE.email}`, "E", SIGNATURE.email)}
+${ligne(SIGNATURE.site, "W", SIGNATURE.site)}
+${ligne(SIGNATURE.site2, "W", SIGNATURE.site2)}
+<tr><td style="padding:12px 0 0 0;font-size:13.5px;line-height:1.5"><a href="${escapeHtml(TEXTES_EMAIL.avis_google)}" style="color:${c.orLien};font-weight:600;text-decoration:none">${escapeHtml(TEXTES_EMAIL.avis[lang])} <img src="${EMAIL_EMBLEME_URL}" width="${d.embleme.l}" height="${d.embleme.h}" alt="" style="border:0;height:${d.embleme.h}px;width:auto;vertical-align:-3px;margin-left:4px"></a></td></tr>
+</table>`;
+}
+
+function signatureTexte(): string[] {
+  return [SIGNATURE.nom, SIGNATURE.titre, `T ${SIGNATURE.telephone}`, `E ${SIGNATURE.email}`, `W ${SIGNATURE.site}`, `W ${SIGNATURE.site2}`];
+}
+
+/** Mentions grises : agence (texte valide), ligne legale (lib/legal), confidentialite. */
+export function mentionsGrises(lang: LangueEmail): [string, string, string] {
+  const m = TEXTES_EMAIL.mentions_grises[lang];
+  return [m.agence, LIGNE_SIGNATURE_EMAIL[lang], m.confidentialite];
+}
 
 /**
- * E-mail client complet (HTML et texte equivalents). `corps` : le contenu
- * propre a l'e-mail, sans salutation, formule de fin ni signature.
- * `corpsHtmlPret` (barriere IA, rapport du jour) : HTML du corps deja
- * construit et echappe par l'appelant, a la place de la conversion du texte.
+ * E-mail client complet (HTML et texte equivalents). Modeles : `salutation`,
+ * `paragraphes`, `disponibilite`, `choix`, `bandeau`. E-mails existants :
+ * `corps` (ou `corpsHtmlPret`) sous la formule sans civilite.
  */
-export function emailClient(args: { lang?: string; corps: string; preferences?: PreferencesLien | null; corpsHtmlPret?: string }): { text: string; html: string } {
+export function emailClient(args: ArgsEmailClient): { text: string; html: string } {
   const lang = langueEmail(args.lang);
-  const f = FORMULES[lang];
   const c = EMAIL_CLIENT_COLORS;
-  const corps = args.corps.replace(/\r\n/g, "\n").trim();
+  const salutation = (args.salutation ?? "").trim() || TEXTES_EMAIL.salutations.sans_civilite[lang];
+  const fin = TEXTES_EMAIL.formule_fin[lang];
+
+  // Corps : paragraphes du modele (dispo avant le dernier) ou contenu libre.
+  const blocs: BlocCorps[] = args.paragraphes ? [...args.paragraphes] : [];
+  const libre = args.paragraphes ? "" : (args.corps ?? "").replace(/\r\n/g, "\n").trim();
+  const dispo = args.disponibilite === true;
+  const htmlBloc = (b: BlocCorps) => (typeof b === "string" ? `<p style="margin:0 0 16px 0">${lienAutoHtml(b, c.texte).replace(/\n/g, "<br>")}</p>` : b.html);
+  const texteBloc = (b: BlocCorps) => (typeof b === "string" ? b : b.texte);
+  let corpsH = "";
+  let corpsT: string[] = [];
+  if (args.paragraphes) {
+    const avant = dispo && blocs.length ? blocs.slice(0, -1) : blocs;
+    const dernier = dispo && blocs.length ? blocs[blocs.length - 1] : null;
+    corpsH = avant.map(htmlBloc).join("") + (dispo ? disponibiliteHtml(lang) : "") + (dernier !== null ? htmlBloc(dernier) : "");
+    corpsT = [...avant.map(texteBloc), ...(dispo ? [TEXTES_EMAIL.disponibilite[lang]] : []), ...(dernier !== null ? [texteBloc(dernier)] : [])];
+  } else {
+    corpsH = args.corpsHtmlPret ?? corpsHtml(libre);
+    corpsT = libre ? [libre] : [];
+    if (dispo) {
+      corpsH += disponibiliteHtml(lang);
+      corpsT.push(TEXTES_EMAIL.disponibilite[lang]);
+    }
+  }
+
+  const ch = args.choix ?? null;
+  const [oui, non] = TEXTES_EMAIL.boutons_garder_contact[lang];
+  const choixT = ch ? [...(ch.question ? [TEXTES_EMAIL.question_garder_contact[lang]] : []), `${oui} : ${ch.oui}`, `${non} : ${ch.non}`] : [];
+  const mentions = mentionsGrises(lang);
   const p = args.preferences ?? null;
-  const text = [f.bonjour, "", corps, "", f.fin, "", ...signatureTexte(lang), ...(p ? ["", p.note, `${p.label} : ${p.url}`] : [])].join("\n");
-  const prefs = p
-    ? `<p style="margin:20px 0 0 0;font-size:12px;line-height:1.5;color:${c.legal}">${escapeHtml(p.note)} <a href="${escapeHtml(p.url)}" style="color:${c.legal};text-decoration:underline">${escapeHtml(p.label)}</a></p>`
+  const bandeau = args.bandeau ?? null;
+  const d = EMAIL_DIMENSIONS;
+
+  const text = [
+    salutation,
+    "",
+    ...corpsT.flatMap((x) => [x, ""]),
+    ...(choixT.length ? [...choixT, ""] : []),
+    fin,
+    "",
+    ...signatureTexte(),
+    "",
+    `${TEXTES_EMAIL.avis[lang].replace(/\s*→\s*$/, "")} : ${TEXTES_EMAIL.avis_google}`,
+    "",
+    ...mentions,
+    ...(p ? ["", p.note, `${p.label} : ${p.url}`] : []),
+  ].join("\n");
+
+  const bandeauH = bandeau
+    ? `<tr><td style="padding:22px 0 0 0"><img src="${EMAIL_IMAGES_URL}${escapeHtml(bandeau.chemin.replace(/^\/email/, ""))}" width="${d.bandeau.l}" height="${d.bandeau.h}" alt="${escapeHtml(bandeau.alt)}" style="display:block;border:0;width:100%;max-width:${d.bandeau.l}px;height:auto;border-radius:10px"></td></tr>`
     : "";
-  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"></head>
+  const prefsH = p
+    ? `<p style="margin:14px 0 0 0;font-size:11px;line-height:1.6;color:${c.gris}">${escapeHtml(p.note)} <a href="${escapeHtml(p.url)}" style="color:${c.gris};text-decoration:underline">${escapeHtml(p.label)}</a></p>`
+    : "";
+
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
+<style>@media (max-width:520px){.mapa-logo{width:${d.logo.mobile}px!important;height:auto!important}.mapa-cadre{padding:18px 16px 22px 16px!important}}</style></head>
 <body style="margin:0;padding:0;background:${c.fond};color:${c.texte}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${c.fond}"><tr><td style="padding:24px 16px;background:${c.fond};font-family:${POLICE};font-size:15px;line-height:1.5;color:${c.texte}">
-<div style="max-width:600px">
-<p style="margin:0 0 16px 0">${escapeHtml(f.bonjour)}</p>
-${args.corpsHtmlPret ?? corpsHtml(corps)}
-<p style="margin:0 0 16px 0">${escapeHtml(f.fin)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${c.fond}"><tr><td class="mapa-cadre" style="padding:24px 16px;background:${c.fond};font-family:${POLICE};font-size:15px;line-height:1.5;color:${c.texte}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px"><tr><td style="font-family:${POLICE};font-size:15px;line-height:1.5;color:${c.texte}">
+<p style="margin:0 0 16px 0">${escapeHtml(salutation)}</p>
+${corpsH}
+${ch ? choixHtml(lang, ch) : ""}
+<p style="margin:0 0 16px 0">${escapeHtml(fin)}</p>
 ${signatureHtml(lang)}
-${prefs}
-</div></td></tr></table></body></html>`;
+</td></tr>
+${bandeauH}
+<tr><td style="padding:22px 0 0 0"><p style="margin:0;padding:12px 0 0 0;border-top:1px solid ${c.filetGris};font-family:${POLICE};font-size:11px;line-height:1.6;color:${c.gris}">${mentions.map(escapeHtml).join("<br>")}</p>${prefsH}</td></tr>
+</table></td></tr></table></body></html>`;
   return { text, html };
 }

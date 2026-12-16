@@ -152,6 +152,10 @@ export interface SendMailArgs {
    *  List-Unsubscribe (lien « Se desinscrire » des messageries). Pose par
    *  withLayout pour les e-mails externes seulement. */
   listUnsubscribe?: string;
+  /** 16 dec. 2026 : adresse https qui accepte le POST « One-Click » (RFC 8058) ;
+   *  avec elle, l'en-tete List-Unsubscribe porte aussi le mailto et
+   *  List-Unsubscribe-Post est ajoute. */
+  listUnsubscribeUnClic?: string;
   /** Etape 11 : e-mail client. Contenu propre a l'e-mail (sans salutation,
    *  formule de fin ni signature) ; withLayout construit le texte et le HTML
    *  par le modele unique (lib/email/layout.ts, emailClient). */
@@ -167,6 +171,8 @@ export const EXTERNAL_EMAIL_KINDS: readonly EmailKind[] = ["lead_client", "estim
 /** Ajoute le lien de preferences (externe) et la version HTML. */
 export async function withLayout(args: SendMailArgs): Promise<SendMailArgs> {
   const lang = args.locale === "en" || args.locale === "de" ? args.locale : "fr";
+  // E-mail deja mis en page par le modele client (envois depuis l'admin) : rien a ajouter.
+  if (args.kind === "campagne_client" && args.html) return args;
   let text = args.text;
   let preferences: { url: string; label: string; note: string } | null = null;
   const to = Array.isArray(args.to) ? args.to : [args.to];
@@ -182,9 +188,26 @@ export async function withLayout(args: SendMailArgs): Promise<SendMailArgs> {
   }
   if (args.corpsClient !== undefined) {
     const m = emailClient({ lang, corps: args.corpsClient, preferences });
-    return { ...args, text: m.text, html: m.html, ...(preferences ? { listUnsubscribe: preferences.url } : {}) };
+    return { ...args, text: m.text, html: m.html, ...(preferences ? { listUnsubscribe: preferences.url, listUnsubscribeUnClic: unClicPreferences(preferences.url) } : {}) };
   }
-  return { ...args, text, html: args.html ?? emailHtml({ text: args.text, lang, preferences }), ...(preferences ? { listUnsubscribe: preferences.url } : {}) };
+  return { ...args, text, html: args.html ?? emailHtml({ text: args.text, lang, preferences }), ...(preferences ? { listUnsubscribe: preferences.url, listUnsubscribeUnClic: unClicPreferences(preferences.url) } : {}) };
+}
+
+/** Desinscription en un clic des e-mails du site : POST sur /api/email-preferences/un-clic/<jeton>. */
+function unClicPreferences(url: string): string | undefined {
+  const m = /^(https?:\/\/[^/]+)\/(?:fr|en|de)\/preferences-email\/([A-Za-z0-9_-]{32})$/.exec(url);
+  return m ? `${m[1]}/api/email-preferences/un-clic/${m[2]}` : undefined;
+}
+
+/** Adresse mailto de desinscription (reponses lues par Julien). */
+export const MAILTO_DESINSCRIPTION = `mailto:${SMTP_REPLY_TO}?subject=Unsubscribe`;
+
+/** En-tetes de desinscription : mailto et https, et One-Click quand l'adresse https accepte le POST. */
+export function entetesDesinscription(args: Pick<SendMailArgs, "listUnsubscribe" | "listUnsubscribeUnClic">): Record<string, string> {
+  const unClic = stripHeaderBreaks(args.listUnsubscribeUnClic);
+  if (unClic) return { "List-Unsubscribe": `<${MAILTO_DESINSCRIPTION}>, <${unClic}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
+  const lien = stripHeaderBreaks(args.listUnsubscribe);
+  return lien ? { "List-Unsubscribe": `<${lien}>` } : {};
 }
 
 export type EmailKind =
@@ -201,6 +224,7 @@ export type EmailKind =
   | "claude_overuse"
   | "test"
   | "documents_client"
+  | "campagne_client"
   | "daily_report"
   | "other";
 
@@ -224,7 +248,7 @@ async function attemptSend(
       text: args.text,
       ...(args.html ? { html: args.html } : {}),
       ...(args.attachments?.length ? { attachments: args.attachments } : {}),
-      ...(args.listUnsubscribe ? { headers: { "List-Unsubscribe": `<${stripHeaderBreaks(args.listUnsubscribe)}>` } } : {}),
+      ...(args.listUnsubscribe || args.listUnsubscribeUnClic ? { headers: entetesDesinscription(args) } : {}),
     });
     return { ok: true };
   } catch (e) {

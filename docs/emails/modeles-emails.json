@@ -1,0 +1,801 @@
+{
+  "version": "2026-12-16",
+  "note": "Textes valides par Julien le 16/12/2026. Les passages entre crochets sont remplis par le code depuis la fiche (jamais par une IA). Ordre du corps : paragraphes sauf le dernier, phrase de disponibilite, dernier paragraphe, question + deux choix (la question seulement si boutons_garder_contact=false), formule de fin, signature, bandeau GIF (fetes), mentions grises.",
+  "langues": [
+    "fr",
+    "en",
+    "de",
+    "lb"
+  ],
+  "salutations": {
+    "formel": {
+      "fr": "Bonjour {Madame|Monsieur} {Nom},",
+      "en": "Hello {Mrs|Mr} {Nom},",
+      "de": "Guten Tag {Frau|Herr} {Nom},",
+      "lb": "Moien {Madame|Monsieur} {Nom},"
+    },
+    "prenom": {
+      "fr": "Bonjour {Prenom},",
+      "en": "Hello {Prenom},",
+      "de": "Hallo {Prenom},",
+      "lb": "Moien {Prenom},"
+    },
+    "sans_civilite": {
+      "fr": "Bonjour,",
+      "en": "Hello,",
+      "de": "Guten Tag,",
+      "lb": "Moien,"
+    }
+  },
+  "formule_fin": {
+    "fr": "Bien cordialement,",
+    "en": "Kind regards,",
+    "de": "Mit freundlichen Grüßen,",
+    "lb": "Mat beschte Gréiss,"
+  },
+  "disponibilite": {
+    "fr": "Je reste personnellement à votre disposition pour tous vos projets immobiliers. Découvrez nos biens et nos services sur mapaproperty.lu, et n'hésitez pas à m'appeler : ce sera un plaisir d'en parler avec vous.",
+    "en": "I remain personally at your disposal for all your property projects. Discover our properties and services at mapaproperty.lu, and feel free to call me: it would be a pleasure to talk.",
+    "de": "Für all Ihre Immobilienprojekte stehe ich Ihnen persönlich gerne zur Verfügung. Entdecken Sie unsere Immobilien und Leistungen auf mapaproperty.lu, und rufen Sie mich gerne an: Ich freue mich auf das Gespräch.",
+    "lb": "Fir all Är Immobilieprojete stinn ech Iech perséinlech gär zur Verfügung. Entdeckt eis Immobilien an eis Servicer op mapaproperty.lu, a rufft mech gär un: et wier mir eng Freed, mat Iech ze schwätzen."
+  },
+  "disponibilite_lien": {
+    "fr": "https://mapaproperty.lu/fr",
+    "en": "https://mapaproperty.lu/en",
+    "de": "https://mapaproperty.lu/de",
+    "lb": "https://mapaproperty.lu/fr"
+  },
+  "question_garder_contact": {
+    "fr": "Souhaitez-vous continuer à recevoir de mes nouvelles ?",
+    "en": "Would you like to keep hearing from me?",
+    "de": "Möchten Sie weiterhin von mir hören?",
+    "lb": "Wëllt Dir weiderhi vu mir héieren?"
+  },
+  "boutons_garder_contact": {
+    "fr": [
+      "Oui, gardons le contact",
+      "Non merci, ne plus me contacter"
+    ],
+    "en": [
+      "Yes, let's stay in touch",
+      "No thanks, please do not contact me"
+    ],
+    "de": [
+      "Ja, bleiben wir in Kontakt",
+      "Nein danke, bitte nicht mehr kontaktieren"
+    ],
+    "lb": [
+      "Jo, loosse mer a Kontakt bleiwen",
+      "Nee merci, mech net méi kontaktéieren"
+    ]
+  },
+  "mentions_grises": {
+    "fr": {
+      "agence": "MAPA Property — agence immobilière de MAPA Synergy Sàrl",
+      "legal": "Luxembourg · N° LBR B241974 · TVA LU 31988923",
+      "confidentialite": "Courriel confidentiel, diffusion interdite."
+    },
+    "en": {
+      "agence": "MAPA Property — real estate agency of MAPA Synergy Sàrl",
+      "legal": "Luxembourg · No. LBR B241974 · VAT LU 31988923",
+      "confidentialite": "Confidential e-mail, distribution prohibited."
+    },
+    "de": {
+      "agence": "MAPA Property — Immobilienagentur der MAPA Synergy Sàrl",
+      "legal": "Luxemburg · Nr. LBR B241974 · USt-IdNr. LU 31988923",
+      "confidentialite": "Vertrauliche E-Mail, Weitergabe untersagt."
+    },
+    "lb": {
+      "agence": "MAPA Property — Immobilienagence vun der MAPA Synergy Sàrl",
+      "legal": "Lëtzebuerg · Nr. LBR B241974 · TVA LU 31988923",
+      "confidentialite": "Vertraulechen E-Mail, Verbreedung verbueden."
+    }
+  },
+  "avis": {
+    "fr": "Votre avis compte : laissez-nous un commentaire  →",
+    "en": "Your opinion matters: leave us a review  →",
+    "de": "Ihre Meinung zählt: hinterlassen Sie uns eine Bewertung  →",
+    "lb": "Är Meenung zielt: loosst eis eng Bewäertung do  →"
+  },
+  "avis_google": "https://g.page/r/CQG9KfmbALYxEBM/review",
+  "modeles": [
+    {
+      "id": "suivi-demande",
+      "groupe": "Reprendre contact",
+      "nom": "Où en est votre projet ?",
+      "quand": "Après l'import Apimo, pour chaque demande",
+      "public": "Contact issu d'une demande : un seul envoi, lié à sa demande",
+      "note": "Le modèle clé pour tes contacts Apimo : il recueille aussi leur accord pour la suite, en un clic.",
+      "boutons_garder_contact": true,
+      "bandeau_gif": null,
+      "bandeau_alt": null,
+      "objet": {
+        "fr": "Des nouvelles de votre projet ?",
+        "en": "Any news on your project?",
+        "de": "Wie steht es um Ihr Projekt?",
+        "lb": "Wéi geet et mat Ärem Projet?"
+      },
+      "paragraphes": {
+        "fr": [
+          "J'espère que vous allez bien ! Il y a quelque temps, vous nous aviez contactés au sujet de [la maison à Steinfort, réf. 1234], et j'ai pensé à vous en faisant le point sur mes dossiers.",
+          "Où en est votre projet aujourd'hui ? Que vous souhaitiez toujours acheter, vendre ou louer, ou que vos plans aient changé, je serais vraiment ravi de vous aider, simplement et en toute discrétion.",
+          "Je ne veux surtout pas encombrer votre boîte mail : un clic ci-dessous suffit pour me dire si vous souhaitez garder le contact. Sans réponse, je ne vous écrirai plus, promis."
+        ],
+        "en": [
+          "I hope you are well! A while ago, you contacted us about [the house in Steinfort, ref. 1234], and you came to mind as I was going through my files.",
+          "How is your project going today? Whether you still want to buy, sell or rent, or your plans have changed, I would be truly happy to help, simply and with complete discretion.",
+          "I really do not want to clutter your inbox: one click below is enough to tell me whether you would like to stay in touch. If I do not hear from you, I will not write again, I promise."
+        ],
+        "de": [
+          "Ich hoffe, es geht Ihnen gut! Vor einiger Zeit haben Sie uns wegen [des Hauses in Steinfort, Ref. 1234] kontaktiert, und beim Durchsehen meiner Unterlagen musste ich an Sie denken.",
+          "Wie steht es heute um Ihr Projekt? Ob Sie weiterhin kaufen, verkaufen oder mieten möchten oder sich Ihre Pläne geändert haben: Ich helfe Ihnen sehr gerne, unkompliziert und ganz diskret.",
+          "Ich möchte Ihr Postfach auf keinen Fall füllen: Ein Klick unten genügt, um mir zu sagen, ob wir in Kontakt bleiben sollen. Ohne Antwort schreibe ich Ihnen nicht mehr, versprochen."
+        ],
+        "lb": [
+          "Ech hoffen, et geet Iech gutt! Virun enger Zäit hutt Dir eis wéinst [dem Haus zu Steinfort, Ref. 1234] kontaktéiert, an ech hu beim Duerchkucke vu menge Fichieren un Iech geduecht.",
+          "Wéi wäit ass Äre Projet haut? Ob Dir nach ëmmer kafe, verkafen oder lounen wëllt, oder ob Är Pläng sech geännert hunn: ech hëllefen Iech wierklech gären, einfach an an aller Diskretioun.",
+          "Ech wëll Är Mailbox op kee Fall iwwerfëllen: ee Klick hei ënnen geet duer, fir mir ze soen, ob Dir a Kontakt bleiwe wëllt. Ouni Äntwert schreiwen ech Iech net méi, versprach."
+        ]
+      }
+    },
+    {
+      "id": "recherche-achat",
+      "groupe": "Reprendre contact",
+      "nom": "Votre recherche d'achat",
+      "quand": "Acquéreurs, tous les 3 à 4 mois",
+      "public": "Contacts ayant accepté les envois",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": null,
+      "bandeau_alt": null,
+      "objet": {
+        "fr": "Toujours à la recherche [d'une maison à Steinfort] ?",
+        "en": "Still looking [for a house in Steinfort]?",
+        "de": "Suchen Sie noch [ein Haus in Steinfort]?",
+        "lb": "Sicht Dir nach ëmmer [en Haus zu Steinfort]?"
+      },
+      "paragraphes": {
+        "fr": [
+          "J'espère que vous allez bien ! Vous recherchiez [une maison à Steinfort], et je voulais prendre de vos nouvelles.",
+          "Petit secret du métier : certains biens nous sont confiés en toute discrétion et ne sont jamais publiés, ou seulement quelques jours plus tard. Si votre recherche est toujours en cours, répondez-moi simplement avec vos critères à jour (budget, secteur, nombre de chambres), et vous serez parmi les premiers à les découvrir.",
+          "Et si vous avez déjà trouvé la perle rare, toutes mes félicitations ! Je vous souhaite plein de bonheur dans votre nouveau chez-vous."
+        ],
+        "en": [
+          "I hope you are well! You were looking for [a house in Steinfort], and I wanted to see how you are getting on.",
+          "A little secret of the trade: some properties are entrusted to us discreetly and are never published, or only a few days later. If you are still searching, just reply with your updated criteria (budget, area, number of bedrooms), and you will be among the first to see them.",
+          "And if you have already found the perfect place, congratulations! I wish you every happiness in your new home."
+        ],
+        "de": [
+          "Ich hoffe, es geht Ihnen gut! Sie suchten [ein Haus in Steinfort], und ich wollte hören, wie es Ihnen geht.",
+          "Ein kleines Berufsgeheimnis: Manche Immobilien werden uns ganz diskret anvertraut und nie veröffentlicht, oder erst einige Tage später. Wenn Ihre Suche noch läuft, antworten Sie mir einfach mit Ihren aktuellen Wünschen (Budget, Lage, Anzahl der Schlafzimmer), und Sie gehören zu den Ersten, die sie entdecken.",
+          "Und falls Sie Ihr Traumhaus schon gefunden haben: herzlichen Glückwunsch! Ich wünsche Ihnen viel Freude in Ihrem neuen Zuhause."
+        ],
+        "lb": [
+          "Ech hoffen, et geet Iech gutt! Dir hutt [en Haus zu Steinfort] gesicht, an ech wollt héieren, wéi et Iech geet.",
+          "E klengt Beruffsgeheimnis: verschidden Immobilië ginn eis ganz diskret uvertraut a ginn ni publizéiert, oder eréischt e puer Deeg méi spéit. Wann Är Sich nach leeft, äntwert mir einfach mat Ären aktuelle Wënsch (Budget, Regioun, Zuel vu Schlofkummeren), an Dir gehéiert zu deenen Éischten, déi se entdecken.",
+          "A wann Dir Äert Dramhaus schonn fonnt hutt: Félicitatiounen! Ech wënschen Iech vill Freed an Ärem neien Doheem."
+        ]
+      }
+    },
+    {
+      "id": "recherche-location",
+      "groupe": "Reprendre contact",
+      "nom": "Votre recherche de location",
+      "quand": "Locataires, tous les 2 à 3 mois",
+      "public": "Contacts ayant accepté les envois",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": null,
+      "bandeau_alt": null,
+      "objet": {
+        "fr": "Votre recherche [d'un appartement à Luxembourg-Ville]",
+        "en": "Your search [for an apartment in Luxembourg City]",
+        "de": "Ihre Suche [nach einer Wohnung in Luxemburg-Stadt]",
+        "lb": "Är Sich [no engem Appartement an der Stad]"
+      },
+      "paragraphes": {
+        "fr": [
+          "J'espère que tout va bien pour vous ! Vous cherchiez à louer [un appartement à Luxembourg-Ville] : est-ce toujours d'actualité ?",
+          "Si oui, envoyez-moi vos critères du moment, et je vous préviens dès qu'un bien vous correspond, avant sa mise en ligne chaque fois que c'est possible.",
+          "Et si l'idée d'acheter plutôt que de louer vous trotte dans la tête, parlons-en volontiers, sans pression : je vous aiderai à y voir clair sur ce qui est possible pour vous."
+        ],
+        "en": [
+          "I hope all is well with you! You were looking to rent [an apartment in Luxembourg City]: is that still the case?",
+          "If so, send me your current criteria and I will let you know as soon as a property matches, before it goes online whenever possible.",
+          "And if the idea of buying rather than renting is on your mind, I would be glad to talk about it, with no pressure: I will help you see clearly what is possible for you."
+        ],
+        "de": [
+          "Ich hoffe, bei Ihnen ist alles in Ordnung! Sie suchten [eine Wohnung zur Miete in Luxemburg-Stadt]: Ist das noch aktuell?",
+          "Wenn ja, senden Sie mir Ihre aktuellen Wünsche, und ich melde mich, sobald eine Immobilie passt, wann immer möglich noch vor der Veröffentlichung.",
+          "Und falls Sie mit dem Gedanken spielen, lieber zu kaufen als zu mieten, sprechen wir gerne darüber, ganz ohne Druck: Ich helfe Ihnen zu sehen, was für Sie möglich ist."
+        ],
+        "lb": [
+          "Ech hoffen, bei Iech ass alles an der Rei! Dir hutt gesicht, [en Appartement an der Stad] ze lounen: ass dat nach ëmmer aktuell?",
+          "Wann jo, schéckt mir Är aktuell Wënsch, an ech mellen mech, soubal eng Immobilie passt, wa méiglech nach ier se online ass.",
+          "A wann Dir drun denkt, éischter ze kafe wéi ze lounen, schwätze mir gär driwwer, ganz ouni Drock: ech hëllefen Iech ze gesinn, wat fir Iech méiglech ass."
+        ]
+      }
+    },
+    {
+      "id": "avis-de-valeur",
+      "groupe": "Propriétaires",
+      "nom": "Combien vaut votre bien ?",
+      "quand": "Propriétaires, 1 à 2 fois par an",
+      "public": "Contacts ayant accepté les envois",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": null,
+      "bandeau_alt": null,
+      "objet": {
+        "fr": "Et si vous saviez ce que vaut votre bien aujourd'hui ?",
+        "en": "Curious what your property is worth today?",
+        "de": "Möchten Sie wissen, was Ihre Immobilie heute wert ist?",
+        "lb": "Wëllt Dir wëssen, wat Är Immobilie haut wäert ass?"
+      },
+      "paragraphes": {
+        "fr": [
+          "J'espère que vous allez bien ! Le marché immobilier luxembourgeois a beaucoup bougé ces derniers temps, et beaucoup de propriétaires se demandent ce que vaut vraiment leur bien aujourd'hui.",
+          "Si vous êtes curieux, même sans aucun projet de vente, je passe volontiers chez vous pour établir un avis de valeur de [votre maison à Mamer], sans engagement. C'est toujours bon à savoir, pour un refinancement, une succession, ou simplement pour vous.",
+          "Un petit mot en réponse suffit, et nous trouvons ensemble le moment qui vous arrange."
+        ],
+        "en": [
+          "I hope you are well! The Luxembourg property market has moved a lot recently, and many owners wonder what their property is really worth today.",
+          "If you are curious, even with no plan to sell, I would be glad to visit and prepare a valuation of [your house in Mamer], with no obligation. It is always good to know, for refinancing, an inheritance, or simply for yourself.",
+          "A quick reply is all it takes, and we will find a time that suits you."
+        ],
+        "de": [
+          "Ich hoffe, es geht Ihnen gut! Der Luxemburger Immobilienmarkt hat sich zuletzt stark bewegt, und viele Eigentümer fragen sich, was ihre Immobilie heute wirklich wert ist.",
+          "Wenn Sie neugierig sind, auch ganz ohne Verkaufsabsicht, komme ich gerne bei Ihnen vorbei und erstelle eine unverbindliche Werteinschätzung [Ihres Hauses in Mamer]. Das ist immer gut zu wissen, für eine Umschuldung, eine Erbschaft oder einfach für Sie selbst.",
+          "Eine kurze Antwort genügt, und wir finden gemeinsam einen passenden Termin."
+        ],
+        "lb": [
+          "Ech hoffen, et geet Iech gutt! De Lëtzebuerger Immobiliemaart huet sech an der leschter Zäit vill beweegt, a vill Proprietairë froe sech, wat hir Immobilie haut wierklech wäert ass.",
+          "Wann Dir virwëtzeg sidd, och ganz ouni Projet fir ze verkafen, kommen ech gär bei Iech laanscht, fir eng Wäertastufung vun [Ärem Haus zu Mamer] ze maachen, ouni Verflichtung. Dat ass ëmmer gutt ze wëssen, fir e Refinanzement, eng Ierfschaft oder einfach fir Iech selwer.",
+          "Eng kuerz Äntwert geet duer, a mir fannen zesummen e Moment, deen Iech passt."
+        ]
+      }
+    },
+    {
+      "id": "acquereurs-secteur",
+      "groupe": "Propriétaires",
+      "nom": "Des acquéreurs cherchent chez vous",
+      "quand": "Propriétaires du secteur, seulement si c'est vrai",
+      "public": "Contacts ayant accepté les envois",
+      "note": "À n'envoyer que si ces acquéreurs existent vraiment à la date d'envoi : le CRM le vérifiera avec tes recherches clients en cours.",
+      "boutons_garder_contact": false,
+      "bandeau_gif": null,
+      "bandeau_alt": null,
+      "objet": {
+        "fr": "Des acquéreurs rêvent de vivre [à Steinfort]",
+        "en": "Buyers dream of living [in Steinfort]",
+        "de": "Käufer träumen davon, [in Steinfort] zu wohnen",
+        "lb": "Keefer dreemen dovun, [zu Steinfort] ze wunnen"
+      },
+      "paragraphes": {
+        "fr": [
+          "J'espère que vous allez bien ! Je vous écris parce que j'accompagne en ce moment des acquéreurs qui cherchent [une maison à Steinfort], et je n'ai pas encore trouvé le bien qui leur correspond.",
+          "Si vous avez déjà pensé à vendre un jour, c'est peut-être le bon moment : votre bien pourrait leur être présenté en toute discrétion, sans annonce publique et sans visites inutiles.",
+          "Je serais ravi d'en discuter avec vous, autour d'un café et sans aucun engagement."
+        ],
+        "en": [
+          "I hope you are well! I am writing because I am currently helping buyers who are looking for [a house in Steinfort], and I have not yet found the right property for them.",
+          "If you have ever thought about selling, this may be the right moment: your property could be presented to them in complete discretion, with no public listing and no unnecessary visits.",
+          "I would be delighted to talk it over with you, over a coffee and with no obligation."
+        ],
+        "de": [
+          "Ich hoffe, es geht Ihnen gut! Ich schreibe Ihnen, weil ich derzeit Käufer begleite, die [ein Haus in Steinfort] suchen, und ich habe noch nicht die passende Immobilie für sie gefunden.",
+          "Falls Sie schon einmal an einen Verkauf gedacht haben, ist jetzt vielleicht der richtige Moment: Ihre Immobilie könnte ihnen ganz diskret vorgestellt werden, ohne öffentliche Anzeige und ohne unnötige Besichtigungen.",
+          "Ich würde mich freuen, bei einem Kaffee unverbindlich mit Ihnen darüber zu sprechen."
+        ],
+        "lb": [
+          "Ech hoffen, et geet Iech gutt! Ech schreiwen Iech, well ech de Moment Keefer begleeden, déi [en Haus zu Steinfort] sichen, an ech hunn nach net déi richteg Immobilie fir si fonnt.",
+          "Wann Dir schonn eng Kéier drun geduecht hutt ze verkafen, ass elo vläicht de richtege Moment: Är Immobilie kéint hinne ganz diskret virgestallt ginn, ouni ëffentlech Annonce an ouni onnéideg Visitten.",
+          "Ech géif mech freeën, bei engem Kaffi ouni Verflichtung mat Iech driwwer ze schwätzen."
+        ]
+      }
+    },
+    {
+      "id": "bailleur",
+      "groupe": "Propriétaires",
+      "nom": "Votre bien est-il loué ?",
+      "quand": "Bailleurs, 1 fois par an",
+      "public": "Contacts ayant accepté les envois",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": null,
+      "bandeau_alt": null,
+      "objet": {
+        "fr": "Votre bien en location, l'esprit tranquille",
+        "en": "Renting out your property, worry-free",
+        "de": "Ihre Immobilie vermieten, ganz entspannt",
+        "lb": "Är Immobilie lounen, ouni Suergen"
+      },
+      "paragraphes": {
+        "fr": [
+          "J'espère que vous allez bien ! Si [votre appartement à Esch-sur-Alzette] va bientôt se libérer, ou si vous pensez à le mettre en location, je peux m'en occuper pour vous : choix du locataire, visites, bail et états des lieux d'entrée et de sortie.",
+          "Vous gardez la main sur chaque décision, et je m'occupe de tout le reste.",
+          "Je serais ravi de vous en dire plus, sans aucun engagement."
+        ],
+        "en": [
+          "I hope you are well! If [your apartment in Esch-sur-Alzette] is about to become free, or if you are thinking of renting it out, I can take care of it for you: choosing the tenant, viewings, the lease, and the check-in and check-out inspections.",
+          "You keep control of every decision, and I handle everything else.",
+          "I would be happy to tell you more, with no obligation."
+        ],
+        "de": [
+          "Ich hoffe, es geht Ihnen gut! Wenn [Ihre Wohnung in Esch-sur-Alzette] bald frei wird oder Sie an eine Vermietung denken, kümmere ich mich gerne darum: Auswahl des Mieters, Besichtigungen, Mietvertrag sowie Ein- und Auszugsprotokoll.",
+          "Sie behalten jede Entscheidung in der Hand, und ich erledige den Rest.",
+          "Ich erzähle Ihnen gerne mehr, ganz unverbindlich."
+        ],
+        "lb": [
+          "Ech hoffen, et geet Iech gutt! Wann [Ären Appartement zu Esch-sur-Alzette] geschwënn fräi gëtt, oder wann Dir drun denkt, en ze lounen, këmmeren ech mech gär dorëm: Auswiel vum Locataire, Visitten, Bail an Etat des lieux beim Agang a beim Auszuch.",
+          "Dir behaalt all Decisioun an der Hand, an ech këmmere mech ëm de Rescht.",
+          "Ech erzielen Iech gär méi, ganz ouni Verflichtung."
+        ]
+      }
+    },
+    {
+      "id": "anniversaire",
+      "groupe": "Clients",
+      "nom": "Un an dans votre nouveau bien",
+      "quand": "1 an après l'acte, automatiquement",
+      "public": "Clients (vente, achat ou location faits avec MAPA Property) et contacts ayant accepté",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": null,
+      "bandeau_alt": null,
+      "objet": {
+        "fr": "Déjà un an dans [votre maison] !",
+        "en": "Already a year in [your house]!",
+        "de": "Schon ein Jahr in [Ihrem Haus]!",
+        "lb": "Schonn ee Joer an [Ärem Haus]!"
+      },
+      "paragraphes": {
+        "fr": [
+          "Il y a tout juste un an, vous receviez les clés de [votre maison à Bertrange]. Le temps passe vite ! J'espère que vous vous y sentez aussi bien que nous l'avions imaginé ensemble.",
+          "Si un proche ou un ami a un projet immobilier, je serai très heureux de l'accompagner avec le même soin. Et si un jour vous êtes curieux de connaître la valeur actuelle de votre bien, faites-moi simplement signe.",
+          "Au plaisir d'avoir de vos nouvelles !"
+        ],
+        "en": [
+          "Exactly one year ago, you received the keys to [your house in Bertrange]. Time flies! I hope you feel as much at home there as we imagined together.",
+          "If a relative or friend has a property project, I would be very happy to help them with the same care. And if you are ever curious about what your property is worth today, just let me know.",
+          "I look forward to hearing from you!"
+        ],
+        "de": [
+          "Vor genau einem Jahr haben Sie die Schlüssel [Ihres Hauses in Bertrange] erhalten. Wie die Zeit vergeht! Ich hoffe, Sie fühlen sich dort so wohl, wie wir es uns gemeinsam vorgestellt haben.",
+          "Wenn jemand aus Ihrer Familie oder Ihrem Freundeskreis ein Immobilienprojekt hat, begleite ich ihn sehr gerne mit derselben Sorgfalt. Und falls Sie einmal wissen möchten, was Ihre Immobilie heute wert ist, sagen Sie einfach Bescheid.",
+          "Ich freue mich, von Ihnen zu hören!"
+        ],
+        "lb": [
+          "Genee virun engem Joer hutt Dir d'Schlësselen vun [Ärem Haus zu Bertrange] kritt. Wéi d'Zäit vergeet! Ech hoffen, Dir fillt Iech do esou wuel, wéi mir et eis zesumme virgestallt hunn.",
+          "Wann een aus Ärer Famill oder Ärem Frëndeskrees en Immobilieprojet huet, begleeden ech en ganz gär mat der selwechter Suergfalt. A wann Dir enges Daags wësse wëllt, wat Är Immobilie haut wäert ass, sot mir einfach Bescheed.",
+          "Ech freeë mech, vun Iech ze héieren!"
+        ]
+      }
+    },
+    {
+      "id": "avis-google",
+      "groupe": "Clients",
+      "nom": "Votre avis compte",
+      "quand": "Quelques jours après l'acte ou la remise des clés",
+      "public": "Clients (vente, achat ou location faits avec MAPA Property) et contacts ayant accepté",
+      "note": "Conforme aux règles de Google : la même demande à tous les clients, sans cadeau en échange.",
+      "boutons_garder_contact": false,
+      "bandeau_gif": null,
+      "bandeau_alt": null,
+      "objet": {
+        "fr": "Merci du fond du cœur",
+        "en": "Thank you from the bottom of my heart",
+        "de": "Von Herzen vielen Dank",
+        "lb": "Villmools Merci vu ganzem Häerzen"
+      },
+      "paragraphes": {
+        "fr": [
+          "Merci encore pour votre confiance pour [la vente de votre appartement à Dudelange]. Ce fut un vrai plaisir de vous accompagner jusqu'au bout.",
+          "Si vous avez deux minutes, un petit avis sur Google nous ferait énormément plaisir : c'est grâce à vous que d'autres familles peuvent nous trouver. [Lien vers la fiche Google de MAPA Property]",
+          "Et bien sûr, je reste là pour vous, aujourd'hui comme demain."
+        ],
+        "en": [
+          "Thank you again for trusting us with [the sale of your apartment in Dudelange]. It was a real pleasure to be by your side all the way.",
+          "If you have two minutes, a short Google review would mean a lot to us: it is thanks to you that other families can find us. [Link to the MAPA Property Google page]",
+          "And of course, I am still here for you, today and tomorrow."
+        ],
+        "de": [
+          "Nochmals vielen Dank für Ihr Vertrauen beim [Verkauf Ihrer Wohnung in Dudelange]. Es war mir eine echte Freude, Sie bis zum Schluss zu begleiten.",
+          "Wenn Sie zwei Minuten haben, würde uns eine kurze Bewertung auf Google riesig freuen: Dank Ihnen können uns andere Familien finden. [Link zur Google-Seite von MAPA Property]",
+          "Und natürlich bin ich weiterhin für Sie da, heute wie morgen."
+        ],
+        "lb": [
+          "Nach eng Kéier Merci fir Äert Vertrauen beim [Verkaf vun Ärem Appartement zu Dudelange]. Et war eng richteg Freed, Iech bis zum Schluss ze begleeden.",
+          "Wann Dir zwou Minutten hutt, géif eng kleng Bewäertung op Google eis immens freeën: duerch Iech kënnen aner Famillen eis fannen. [Link op d'Google-Säit vu MAPA Property]",
+          "An natierlech sinn ech weiderhin fir Iech do, haut wéi muer."
+        ]
+      }
+    },
+    {
+      "id": "voeux",
+      "groupe": "Fêtes et saisons",
+      "nom": "Meilleurs vœux",
+      "quand": "Début janvier",
+      "public": "Clients (vente, achat ou location faits avec MAPA Property) et contacts ayant accepté",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": "/email/fetes/nouvel-an.gif",
+      "bandeau_alt": {
+        "fr": "Meilleurs vœux 2027",
+        "en": "Happy New Year 2027",
+        "de": "Ein frohes neues Jahr 2027",
+        "lb": "E gudde Rutsch an 2027"
+      },
+      "objet": {
+        "fr": "Belle et heureuse année 2027 !",
+        "en": "Happy New Year 2027!",
+        "de": "Ein glückliches neues Jahr 2027!",
+        "lb": "E schéint neit Joer 2027!"
+      },
+      "paragraphes": {
+        "fr": [
+          "Toute l'équipe de MAPA Property se joint à moi pour vous souhaiter une magnifique année 2027 : de la santé, de la joie, et plein de beaux projets.",
+          "Au plaisir d'avoir de vos nouvelles !"
+        ],
+        "en": [
+          "The whole MAPA Property team joins me in wishing you a wonderful 2027: health, joy and lots of exciting projects.",
+          "I look forward to hearing from you!"
+        ],
+        "de": [
+          "Das ganze Team von MAPA Property wünscht Ihnen gemeinsam mit mir ein wunderbares Jahr 2027: Gesundheit, Freude und viele schöne Projekte.",
+          "Ich freue mich, von Ihnen zu hören!"
+        ],
+        "lb": [
+          "Dat ganzt Team vu MAPA Property wënscht Iech mat mir e wonnerbaart Joer 2027: Gesondheet, Freed a vill schéi Projeten.",
+          "Ech freeë mech, vun Iech ze héieren!"
+        ]
+      }
+    },
+    {
+      "id": "printemps",
+      "groupe": "Fêtes et saisons",
+      "nom": "Joyeuses Pâques",
+      "quand": "Avant Pâques",
+      "public": "Clients (vente, achat ou location faits avec MAPA Property) et contacts ayant accepté",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": "/email/fetes/paques.gif",
+      "bandeau_alt": {
+        "fr": "Joyeuses Pâques",
+        "en": "Happy Easter",
+        "de": "Frohe Ostern",
+        "lb": "Schéi Ouschteren"
+      },
+      "objet": {
+        "fr": "Joyeuses Pâques !",
+        "en": "Happy Easter!",
+        "de": "Frohe Ostern!",
+        "lb": "Schéi Ouschteren!"
+      },
+      "paragraphes": {
+        "fr": [
+          "Je vous souhaite de très belles fêtes de Pâques, en famille ou entre amis, et un printemps plein de soleil.",
+          "Le printemps est souvent la saison où les projets prennent forme. Si vous pensez à vendre cette année, c'est le moment idéal pour préparer votre bien en douceur, et je serai ravi de vous y aider.",
+          "Je reste à votre écoute, sans aucun engagement."
+        ],
+        "en": [
+          "I wish you a very happy Easter, with family or friends, and a spring full of sunshine.",
+          "Spring is often the season when projects take shape. If you are thinking of selling this year, it is the perfect time to prepare your property calmly, and I would be glad to help.",
+          "I am here whenever you need me, with no obligation."
+        ],
+        "de": [
+          "Ich wünsche Ihnen frohe Ostern im Kreise Ihrer Familie oder Freunde und einen Frühling voller Sonnenschein.",
+          "Der Frühling ist oft die Zeit, in der Projekte Gestalt annehmen. Wenn Sie dieses Jahr an einen Verkauf denken, ist jetzt der ideale Moment, Ihre Immobilie in aller Ruhe vorzubereiten, und ich helfe Ihnen gerne dabei.",
+          "Ich bin jederzeit unverbindlich für Sie da."
+        ],
+        "lb": [
+          "Ech wënschen Iech schéi Ouschteren, mat der Famill oder mat Frënn, an e Fréijoer voller Sonn.",
+          "De Fréijoer ass dacks d'Saison, wou Projeten Form unhuelen. Wann Dir dëst Joer drun denkt ze verkafen, ass et den ideale Moment, fir Är Immobilie a Rou virzebereeden, an ech hëllefen Iech gär dobäi.",
+          "Ech sinn ëmmer ouni Verflichtung fir Iech do."
+        ]
+      }
+    },
+    {
+      "id": "fete-nationale",
+      "groupe": "Fêtes et saisons",
+      "nom": "Fête nationale",
+      "quand": "Avant le 23 juin",
+      "public": "Clients (vente, achat ou location faits avec MAPA Property) et contacts ayant accepté",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": "/email/fetes/fete-nationale.gif",
+      "bandeau_alt": {
+        "fr": "Bonne fête nationale",
+        "en": "Happy National Day",
+        "de": "Schönen Nationalfeiertag",
+        "lb": "Schéinen Nationalfeierdag"
+      },
+      "objet": {
+        "fr": "Bonne fête nationale !",
+        "en": "Happy National Day!",
+        "de": "Schönen Nationalfeiertag!",
+        "lb": "Schéinen Nationalfeierdag!"
+      },
+      "paragraphes": {
+        "fr": [
+          "À l'approche du 23 juin, je vous souhaite une très belle fête nationale, entre feux d'artifice, retrouvailles et bons moments.",
+          "C'est aussi l'occasion de célébrer ce pays où il fait si bon vivre. Si vous avez un projet pour vous y installer ou changer de cadre, je serai ravi de vous accompagner.",
+          "Excellente fête nationale à vous et à vos proches !"
+        ],
+        "en": [
+          "As 23 June approaches, I wish you a wonderful National Day, with fireworks, get-togethers and happy moments.",
+          "It is also a chance to celebrate this country where life is so good. If you are planning to settle here or move somewhere new, I would be delighted to help.",
+          "Happy National Day to you and your loved ones!"
+        ],
+        "de": [
+          "Zum 23. Juni wünsche ich Ihnen einen wunderschönen Nationalfeiertag, mit Feuerwerk, Begegnungen und schönen Momenten.",
+          "Es ist auch eine Gelegenheit, dieses Land zu feiern, in dem es sich so gut leben lässt. Wenn Sie planen, sich hier niederzulassen oder umzuziehen, begleite ich Sie sehr gerne.",
+          "Einen schönen Nationalfeiertag Ihnen und Ihren Liebsten!"
+        ],
+        "lb": [
+          "Mam 23. Juni virun der Dier wënschen ech Iech e wonnerschéinen Nationalfeierdag, mat Freedefeier, flotte Retrouvailles a schéine Momenter.",
+          "Et ass och eng Geleeënheet, dëst Land ze feieren, wou et sech esou gutt lieft. Wann Dir e Projet hutt, fir Iech hei néierzeloossen oder ze plënneren, begleeden ech Iech ganz gär.",
+          "E schéinen Nationalfeierdag Iech an Äre Léifsten!"
+        ]
+      }
+    },
+    {
+      "id": "ete",
+      "groupe": "Fêtes et saisons",
+      "nom": "Bel été",
+      "quand": "Fin juin",
+      "public": "Clients (vente, achat ou location faits avec MAPA Property) et contacts ayant accepté",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": "/email/fetes/ete.gif",
+      "bandeau_alt": {
+        "fr": "Un très bel été",
+        "en": "Have a wonderful summer",
+        "de": "Einen schönen Sommer",
+        "lb": "E schéine Summer"
+      },
+      "objet": {
+        "fr": "Bel été à vous !",
+        "en": "Have a lovely summer!",
+        "de": "Einen schönen Sommer!",
+        "lb": "E schéine Summer!"
+      },
+      "paragraphes": {
+        "fr": [
+          "L'été est là, et avec lui le temps de souffler un peu. Je vous souhaite d'excellentes vacances, au soleil ou à la maison !",
+          "Si un projet vous trotte dans la tête pour la rentrée, profitez de l'été pour que nous en parlions tranquillement : tout sera prêt pour septembre.",
+          "À très bientôt !"
+        ],
+        "en": [
+          "Summer is here, and with it some time to unwind. I wish you a wonderful holiday, in the sun or at home!",
+          "If a project is on your mind for the autumn, let us use the summer to talk it through calmly: everything will be ready for September.",
+          "See you very soon!"
+        ],
+        "de": [
+          "Der Sommer ist da und mit ihm die Zeit zum Durchatmen. Ich wünsche Ihnen einen wunderbaren Urlaub, ob in der Sonne oder zu Hause!",
+          "Wenn Ihnen für den Herbst ein Projekt im Kopf herumgeht, nutzen wir den Sommer, um in Ruhe darüber zu sprechen: Im September ist dann alles bereit.",
+          "Bis sehr bald!"
+        ],
+        "lb": [
+          "De Summer ass do, a mat him d'Zäit, fir e bëssen ze verschnaufen. Ech wënschen Iech eng flott Vakanz, an der Sonn oder doheem!",
+          "Wann Iech fir d'Rentrée e Projet am Kapp ass, notze mir de Summer, fir a Rou driwwer ze schwätzen: am September ass dann alles prett.",
+          "Bis ganz geschwënn!"
+        ]
+      }
+    },
+    {
+      "id": "rentree",
+      "groupe": "Fêtes et saisons",
+      "nom": "Bonne rentrée",
+      "quand": "Début septembre",
+      "public": "Clients (vente, achat ou location faits avec MAPA Property) et contacts ayant accepté",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": "/email/fetes/rentree.gif",
+      "bandeau_alt": {
+        "fr": "Bonne rentrée",
+        "en": "Welcome back",
+        "de": "Einen guten Herbststart",
+        "lb": "Eng gutt Rentrée"
+      },
+      "objet": {
+        "fr": "Bonne rentrée !",
+        "en": "Welcome back!",
+        "de": "Einen guten Start in den Herbst!",
+        "lb": "Eng gutt Rentrée!"
+      },
+      "paragraphes": {
+        "fr": [
+          "J'espère que vous avez passé un très bel été et que la rentrée se passe bien.",
+          "Septembre relance souvent le marché immobilier. Si vous avez un projet d'achat, de vente ou de location, c'est le bon moment pour en parler, et je vous ferai volontiers un point précis sur [votre secteur, Strassen].",
+          "Au plaisir de vous lire !"
+        ],
+        "en": [
+          "I hope you had a wonderful summer and that the autumn is off to a good start.",
+          "September often brings the property market back to life. If you plan to buy, sell or rent, it is the right time to talk about it, and I would gladly give you a precise update on [your area, Strassen].",
+          "I look forward to hearing from you!"
+        ],
+        "de": [
+          "Ich hoffe, Sie hatten einen wunderschönen Sommer und einen guten Start in den Herbst.",
+          "Der September belebt den Immobilienmarkt oft neu. Wenn Sie einen Kauf, Verkauf oder eine Vermietung planen, ist jetzt der richtige Moment, darüber zu sprechen, und ich gebe Ihnen gerne einen genauen Überblick über [Ihre Gegend, Strassen].",
+          "Ich freue mich auf Ihre Nachricht!"
+        ],
+        "lb": [
+          "Ech hoffen, Dir hat e wonnerschéine Summer an en gudde Start an d'Rentrée.",
+          "De September bréngt den Immobiliemaart dacks erëm a Bewegung. Wann Dir e Projet hutt fir ze kafen, ze verkafen oder ze lounen, ass et de richtege Moment, fir driwwer ze schwätzen, an ech ginn Iech gär e genauen Iwwerbléck iwwer [Är Regioun, Strassen].",
+          "Ech freeë mech op Är Noriicht!"
+        ]
+      }
+    },
+    {
+      "id": "automne",
+      "groupe": "Fêtes et saisons",
+      "nom": "Belles couleurs d'automne",
+      "quand": "Mi-octobre",
+      "public": "Clients (vente, achat ou location faits avec MAPA Property) et contacts ayant accepté",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": "/email/fetes/automne.gif",
+      "bandeau_alt": {
+        "fr": "Bel automne",
+        "en": "Happy autumn",
+        "de": "Schöner Herbst",
+        "lb": "Schéinen Hierscht"
+      },
+      "objet": {
+        "fr": "Les belles couleurs de l'automne",
+        "en": "The beautiful colours of autumn",
+        "de": "Die schönen Farben des Herbstes",
+        "lb": "Déi schéi Faarwe vum Hierscht"
+      },
+      "paragraphes": {
+        "fr": [
+          "L'automne a pris ses plus belles couleurs, et j'espère que vous profitez de cette saison si agréable au Luxembourg.",
+          "C'est souvent le moment où l'on fait le point avant la fin de l'année. Si vous vous interrogez sur la valeur de votre bien ou sur un projet pour l'an prochain, je serai ravi d'en parler avec vous, sans engagement.",
+          "Belle fin d'automne à vous !"
+        ],
+        "en": [
+          "Autumn has put on its finest colours, and I hope you are enjoying this lovely season in Luxembourg.",
+          "It is often the time to take stock before the end of the year. If you are wondering what your property is worth or thinking about a project for next year, I would be glad to talk it over, with no obligation.",
+          "Enjoy the rest of the autumn!"
+        ],
+        "de": [
+          "Der Herbst zeigt sich in seinen schönsten Farben, und ich hoffe, Sie genießen diese herrliche Jahreszeit in Luxemburg.",
+          "Oft ist es der Moment, vor dem Jahresende Bilanz zu ziehen. Wenn Sie sich fragen, was Ihre Immobilie wert ist, oder ein Projekt für nächstes Jahr planen, spreche ich gerne unverbindlich mit Ihnen darüber.",
+          "Einen schönen Herbst noch!"
+        ],
+        "lb": [
+          "Den Hierscht weist sech a senge schéinste Faarwen, an ech hoffen, Dir genéisst dës flott Saison zu Lëtzebuerg.",
+          "Et ass dacks de Moment, fir virum Enn vum Joer Bilan ze zéien. Wann Dir Iech frot, wat Är Immobilie wäert ass, oder e Projet fir d'nächst Joer hutt, schwätzen ech gär ouni Verflichtung mat Iech driwwer.",
+          "E schéinen Hierscht nach!"
+        ]
+      }
+    },
+    {
+      "id": "saint-nicolas",
+      "groupe": "Fêtes et saisons",
+      "nom": "Saint-Nicolas",
+      "quand": "Début décembre",
+      "public": "Clients (vente, achat ou location faits avec MAPA Property) et contacts ayant accepté",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": "/email/fetes/saint-nicolas.gif",
+      "bandeau_alt": {
+        "fr": "Joyeuse Saint-Nicolas",
+        "en": "Happy Saint Nicholas Day",
+        "de": "Schöner Nikolaustag",
+        "lb": "Schéine Kleeschen"
+      },
+      "objet": {
+        "fr": "Joyeuse Saint-Nicolas !",
+        "en": "Happy Saint Nicholas Day!",
+        "de": "Einen schönen Nikolaustag!",
+        "lb": "Schéine Kleeschen!"
+      },
+      "paragraphes": {
+        "fr": [
+          "Le Kleeschen arrive le 6 décembre, et avec lui commence la magie des fêtes. Je vous souhaite une très belle Saint-Nicolas, en famille.",
+          "Que cette saison vous apporte douceur, bonne humeur et peut-être quelques belles surprises !",
+          "À très bientôt."
+        ],
+        "en": [
+          "The Kleeschen arrives on 6 December, and with him the magic of the festive season begins. I wish you a wonderful Saint Nicholas Day with your family.",
+          "May the season bring you warmth, good cheer and perhaps a few lovely surprises!",
+          "Speak soon."
+        ],
+        "de": [
+          "Am 6. Dezember kommt der Kleeschen, und mit ihm beginnt der Zauber der Festtage. Ich wünsche Ihnen einen wunderschönen Nikolaustag im Kreise Ihrer Familie.",
+          "Möge Ihnen diese Zeit Wärme, gute Laune und vielleicht ein paar schöne Überraschungen bringen!",
+          "Bis bald."
+        ],
+        "lb": [
+          "De 6. Dezember kënnt de Kleeschen, a mat him fänkt d'Magie vun de Feierdeeg un. Ech wënschen Iech e wonnerschéine Kleeschen, mat der Famill.",
+          "Datt dës Zäit Iech Wäermt, gutt Laun a vläicht e puer schéi Iwwerraschunge bréngt!",
+          "Bis geschwënn."
+        ]
+      }
+    },
+    {
+      "id": "fin-annee",
+      "groupe": "Fêtes et saisons",
+      "nom": "Joyeux Noël",
+      "quand": "Mi-décembre",
+      "public": "Clients (vente, achat ou location faits avec MAPA Property) et contacts ayant accepté",
+      "note": null,
+      "boutons_garder_contact": false,
+      "bandeau_gif": "/email/fetes/noel.gif",
+      "bandeau_alt": {
+        "fr": "Joyeuses fêtes",
+        "en": "Season's greetings",
+        "de": "Frohe Festtage",
+        "lb": "Schéi Feierdeeg"
+      },
+      "objet": {
+        "fr": "Joyeux Noël et belles fêtes !",
+        "en": "Merry Christmas and happy holidays!",
+        "de": "Frohe Weihnachten und schöne Festtage!",
+        "lb": "Schéi Chrëschtdeeg a schéi Feierdeeg!"
+      },
+      "paragraphes": {
+        "fr": [
+          "En cette fin d'année, je tenais simplement à vous dire merci, pour votre confiance et pour tous nos échanges.",
+          "Je vous souhaite de merveilleuses fêtes, entouré de ceux que vous aimez.",
+          "Et si 2027 doit être l'année d'un projet immobilier, vous savez où me trouver !"
+        ],
+        "en": [
+          "As the year draws to a close, I simply wanted to say thank you, for your trust and for all our conversations.",
+          "I wish you a wonderful holiday season, surrounded by the people you love.",
+          "And if 2027 is to be the year of a property project, you know where to find me!"
+        ],
+        "de": [
+          "Zum Jahresende möchte ich Ihnen einfach Danke sagen, für Ihr Vertrauen und all unsere Gespräche.",
+          "Ich wünsche Ihnen wundervolle Festtage im Kreise Ihrer Liebsten.",
+          "Und falls 2027 das Jahr eines Immobilienprojekts wird: Sie wissen, wo Sie mich finden!"
+        ],
+        "lb": [
+          "Um Enn vum Joer wollt ech Iech einfach Merci soen, fir Äert Vertrauen a fir all eis Gespréicher.",
+          "Ech wënschen Iech wonnerbar Feierdeeg, ëmgi vun deenen, déi Dir gär hutt.",
+          "A wann 2027 d'Joer vun engem Immobilieprojet gëtt, wësst Dir, wou Dir mech fannt!"
+        ]
+      }
+    },
+    {
+      "id": "selection",
+      "groupe": "Reprendre contact",
+      "nom": "Une sélection pour vous",
+      "quand": "Dès qu'un ou plusieurs biens correspondent à la recherche",
+      "public": "Contacts ayant accepté les envois",
+      "note": "La liste des biens est construite par le code depuis les biens compatibles (photo, titre, prix, lien vers la page du bien dans la langue du contact).",
+      "boutons_garder_contact": false,
+      "bandeau": null,
+      "objet": {
+        "fr": "Une sélection rien que pour vous",
+        "en": "A selection just for you",
+        "de": "Eine Auswahl nur für Sie",
+        "lb": "Eng Auswiel just fir Iech"
+      },
+      "paragraphes": {
+        "fr": [
+          "J'espère que vous allez bien ! En pensant à votre recherche [d'une maison à Steinfort], j'ai sélectionné pour vous les biens qui me semblent les plus intéressants en ce moment :",
+          "[LISTE_BIENS]",
+          "Si l'un d'eux vous plaît, répondez simplement à ce message : je vous organise une visite au moment qui vous convient."
+        ],
+        "en": [
+          "I hope you are well! With your search [for a house in Steinfort] in mind, I have selected the properties that seem most interesting to me right now:",
+          "[LISTE_BIENS]",
+          "If one of them appeals to you, just reply to this message and I will arrange a viewing at a time that suits you."
+        ],
+        "de": [
+          "Ich hoffe, es geht Ihnen gut! Mit Blick auf Ihre Suche [nach einem Haus in Steinfort] habe ich die Immobilien ausgewählt, die mir derzeit am interessantesten erscheinen:",
+          "[LISTE_BIENS]",
+          "Wenn Ihnen eine davon gefällt, antworten Sie einfach auf diese Nachricht: Ich organisiere gerne eine Besichtigung zu einem Termin, der Ihnen passt."
+        ],
+        "lb": [
+          "Ech hoffen, et geet Iech gutt! Mat Ärer Sich [no engem Haus zu Steinfort] am Kapp hunn ech fir Iech déi Immobilien erausgesicht, déi mir de Moment am interessantsten erschéngen:",
+          "[LISTE_BIENS]",
+          "Wann Iech eng dovun gefält, äntwert einfach op dëse Message: ech organiséieren Iech gär eng Visite, wéini et Iech passt."
+        ]
+      }
+    }
+  ]
+}

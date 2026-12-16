@@ -105,7 +105,8 @@ await test("corps : vouvoiement, loi, liste numerotee, PDF ou Word, date de reto
   assert.ok(c.includes("m'appeler"));
   // Etape 11 : signature par le modele unique des e-mails clients.
   assert.ok(c.startsWith("Bonjour,\n") && c.includes("Bien cordialement,\n\nJulien Brebion\nReal Estate Director & Exclusive Sourcing Specialist"));
-  assert.ok(!/[–—]/.test(c));
+  // Seule exception : « MAPA Property — ... » des mentions grises, voulu par Julien (16 dec. 2026).
+  assert.ok(!/[–—]/.test(c.replace(/MAPA Property — [^\n]*/g, "")));
   const l = corpsMail({ typeAffaire: "location_10000_plus", role: "locataire", dateSignature: null, fichiers });
   assert.ok(l.includes("deux jours avant la signature du bail") && l.includes("projet de location"));
   assert.ok(corpsMail({ typeAffaire: "vente", role: "vendeur", dateSignature: null, fichiers }).includes("la vente de votre bien"));

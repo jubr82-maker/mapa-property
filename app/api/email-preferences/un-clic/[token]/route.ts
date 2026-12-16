@@ -1,0 +1,25 @@
+// Desinscription en un clic (16 dec. 2026, RFC 8058) : les messageries
+// envoient un POST « List-Unsubscribe=One-Click » sur cette adresse (en-tete
+// List-Unsubscribe-Post des e-mails du site). Meme effet que « ne plus rien
+// recevoir » sur la page de preferences, par jeton seulement, via la fonction
+// serveur email_preferences_set (SQL 44). Jamais sur une simple ouverture (GET).
+import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rate-limit";
+import { supabaseServer } from "@/lib/supabase-server";
+import { isPreferenceToken } from "@/lib/email/preferences";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
+  const limit = await rateLimit(req, { windowMs: 60_000, max: 10, namespace: "email-preferences-un-clic" });
+  if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  const { token } = await params;
+  if (!isPreferenceToken(token)) return NextResponse.json({ error: "invalid_token" }, { status: 400 });
+  const { data, error } = await supabaseServer().rpc("email_preferences_set", { p_token: token, p_topics: [], p_unsubscribe_all: true });
+  if (error) {
+    console.error("[api/email-preferences/un-clic] enregistrement", { code: error.code });
+    return NextResponse.json({ error: "db_error" }, { status: 500 });
+  }
+  if (data !== true) return NextResponse.json({ error: "unknown_token" }, { status: 404 });
+  return NextResponse.json({ ok: true });
+}

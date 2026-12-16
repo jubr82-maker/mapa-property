@@ -1,0 +1,118 @@
+<title>Liste des contacts CRM</title>
+<meta name="claude:search" content="Maquette de la liste des contacts d'un CRM immobilier : tableau riche avec rôle, achat ou location, recherche, dernière demande, étape, accord des envois et KYC, filtres, vues enregistrées et aperçu latéral du contact sans ouvrir sa fiche. Données inventées.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F1F1EF;--ink:#161616;--soft:#6a6a64;--line:#E2E1DC;--card:#fff;--fir:#1F221A;--gold:#B8865A}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Instrument Sans",system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{padding:20px max(2vw,16px,env(safe-area-inset-left,0px)) 40px}
+h1{font-size:26px;margin:0}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.top .act{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:600 14px inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #C9C9C4;background:#fff;color:var(--ink);cursor:pointer}
+.btn.p{background:var(--fir);color:#fff;border-color:var(--fir)}
+.views{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.views button{flex:none;font:600 14px inherit;font-family:inherit;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:transparent;color:var(--soft);cursor:pointer}
+.views button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.views b{color:var(--gold);margin-left:4px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filters select,.filters input{font:15px inherit;font-family:inherit;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.filters input{flex:1 1 220px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.tbl{background:#fff;border-radius:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:980px}
+th{font-size:12.5px;font-weight:600;color:var(--soft);text-align:left;padding:12px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid #F0EFEB;vertical-align:top;font-size:14px}
+tr.r{cursor:pointer}tr.r:hover td{background:#FAF9F6}tr.r[aria-selected=true] td,tr.r[aria-selected=true]{background:#F7F1E8}
+.nm{font-weight:700}.sub{font-size:12.5px;color:var(--soft)}
+.lang{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#ECECE8;margin-left:6px}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.ach{background:#E4ECF7;color:#1F3F6B}.loc{background:#F3E8F7;color:#5B2A6E}.ven{background:#FCE3D6;color:#9A3412}
+.ok{background:#DDEFE3;color:#1E5A37}.ko{background:#F9D6D6;color:#8F1D1D}.att{background:#ECECE8;color:#3A3A38}.todo{background:#FCE3D6;color:#9A3412}
+.nx{color:var(--gold);font-weight:600}.bc{background:#1F221A;color:#F0E6CC}.bl{list-style:none;margin:0 0 16px;padding:0}.bl li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #F0EFEB;font-size:13.5px}.bl b{color:#1E5A37;white-space:nowrap}.mob{display:none}
+aside{background:#fff;border-radius:16px;padding:20px;position:sticky;top:16px}
+aside h2{font-size:20px;margin:0}
+aside .row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+aside dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 10px;margin:0 0 14px;font-size:14px}
+aside dt{color:var(--soft)}aside dd{margin:0}
+aside .msg{background:#FAF9F6;border-radius:12px;padding:12px;font-size:14px;margin-bottom:14px}
+aside .hist{font-size:13.5px;margin:0 0 16px;padding:0;list-style:none}
+aside .hist li{padding:8px 0;border-top:1px solid #F0EFEB}
+aside .ac{display:flex;flex-wrap:wrap;gap:8px}
+.close{display:none}
+.note{color:var(--soft);font-size:13px;margin-top:14px}
+@media(max-width:1700px){.grid{grid-template-columns:minmax(0,1fr)}aside{position:fixed;right:0;top:0;bottom:0;width:min(440px,100%);overflow:auto;border-radius:20px 0 0 20px;box-shadow:-10px 0 40px rgba(0,0,0,.18);z-index:5}aside[hidden]{display:none}.close{display:inline-flex;align-items:center}}
+@media(max-width:700px){aside{left:0;right:0;top:auto;width:auto;max-height:82vh;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.2);padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:1000px){table{min-width:0}thead{display:none}tr.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px;border-bottom:1px solid #F0EFEB}td{border:0;padding:0}td.c3,td.c6,td.c7{display:none}td.c9{grid-column:1/-1}td.c4{grid-column:1/-1}td.c5{grid-column:1/-1}.mob{display:inline-block}td.c8{grid-column:1/-1}}
+</style>
+
+<div class="wrap">
+<div class="top"><h1>Contacts</h1><div class="act"><button class="btn">Importer</button><button class="btn">Exporter</button><button class="btn p">Nouveau contact</button></div></div>
+<div class="views" id="views"></div>
+<div class="filters">
+<input id="q" type="search" placeholder="Nom, référence, commune, e-mail, téléphone">
+<select id="f-proj" aria-label="Projet"><option value="">Achat, location, vente</option><option>Achat</option><option>Location</option><option>Vente</option></select>
+<select id="f-etape" aria-label="Étape"><option value="">Toutes les étapes</option><option>Nouveau</option><option>En cours</option><option>Visite</option><option>Offre</option><option>Clôturé</option></select>
+<select id="f-env" aria-label="Accord des envois"><option value="">Accord des envois</option><option>Accord donné</option><option>À demander</option><option>Refus</option></select>
+<select id="f-lang" aria-label="Langue"><option value="">Toutes les langues</option><option>FR</option><option>EN</option><option>DE</option><option>LB</option></select>
+</div>
+<div class="grid">
+<div class="tbl"><table><thead><tr><th>Contact</th><th>Projet</th><th>Recherche</th><th>Dernière demande</th><th>Étape</th><th>Envois</th><th>KYC</th><th>Biens compatibles</th><th>Prochaine action</th></tr></thead><tbody id="tb"></tbody></table></div>
+<aside id="ap" aria-live="polite"></aside>
+</div>
+<p class="note">Maquette avec des contacts et des biens inventés. Biens compatibles : même règle que la fiche contact (8 km autour des communes cherchées, score de 50 % et plus). Un clic sur une ligne ouvre l'aperçu sur le côté (sur téléphone, il monte depuis le bas) ; la fiche complète s'ouvre avec « Ouvrir la fiche ».</p>
+</div>
+
+<script>
+{
+const C=[
+{id:'C-2026-0101',bc:[['Maison 4 ch., Hagen (3 km)','92 %'],['Maison 5 ch., Kleinbettingen (4 km)','81 %']],n:'Client Exemple 1',l:'EN',p:'Achat',r:'Acquéreur',re:'Maison · Steinfort · 4 ch.',b:'900 000 €',d:'12/12/2026 10:42',o:'Immotop',bien:'Maison à Steinfort, réf. 1234',e:'Visite',env:'Accord donné',kyc:'2 sur 4',nx:'Rappeler mardi',t:'+352 000 000 001',m:'exemple1@domaine-test.lu',msg:'Bonjour, la maison est-elle toujours disponible ? Nous aimerions la visiter ce week-end.',h:['12/12/2026 · Demande Immotop · Maison à Steinfort','03/11/2026 · Demande site · Recherche maison Steinfort, Hagen']},
+{id:'C-2026-0102',n:'Client Exemple 2',l:'FR',p:'Vente',r:'Vendeur',re:'Appartement · Dudelange',b:'Estimation à faire',d:'10/12/2026 18:05',o:'Site, estimation',bien:'Appartement 2 ch., Dudelange',e:'Nouveau',env:'À demander',kyc:'Pas commencé',nx:'Proposer un avis de valeur',t:'+352 000 000 002',m:'exemple2@domaine-test.lu',msg:'Je souhaite connaître la valeur de mon appartement avant de vendre.',h:['10/12/2026 · Estimation en ligne · Appartement à Dudelange']},
+{id:'C-2026-0103',bc:[['Appartement 1 ch., Belair','88 %'],['Studio, Limpertsberg (2 km)','64 %']],n:'Client Exemple 3',l:'DE',p:'Location',r:'Locataire',re:'Appartement · Luxembourg-Ville',b:'2 400 € / mois',d:'08/12/2026 09:12',o:'Apimo',bien:'Appartement 1 ch., Belair',e:'En cours',env:'Accord donné',kyc:'Sans objet',nx:'Envoyer 2 biens',t:'+49 000 0000003',m:'exemple3@domaine-test.lu',msg:'Ich suche eine Wohnung ab Februar, möbliert wenn möglich.',h:['08/12/2026 · Demande Apimo · Appartement Belair']},
+{id:'C-2026-0104',bc:[['Immeuble de rapport, Gare','85 %']],n:'Client Exemple 4',l:'FR',p:'Achat',r:'Investisseur',re:'Immeuble de rapport · Luxembourg-Ville',b:'3 500 000 €',d:'02/12/2026 14:30',o:'Recommandation',bien:'Immeuble de rapport',e:'Offre',env:'Accord donné',kyc:'4 sur 4',nx:'Suivre l\'offre',t:'+352 000 000 004',m:'exemple4@domaine-test.lu',msg:'Intéressé par un immeuble de rapport, rendement visé 3,5 %.',h:['02/12/2026 · Appel entrant · Immeuble de rapport','15/10/2026 · Rendez-vous agence']},
+{id:'C-2025-0412',n:'Client Exemple 5',l:'LB',p:'Achat',r:'Acquéreur',re:'Terrain · Mamer',b:'600 000 €',d:'18/04/2025 11:00',o:'Apimo',bien:'Terrain à Mamer',e:'Clôturé',env:'Refus',kyc:'Sans objet',nx:'Aucune (refus des envois)',t:'+352 000 000 005',m:'exemple5@domaine-test.lu',msg:'Gëtt et nach Terrainen zu Mamer?',h:['18/04/2025 · Demande Apimo · Terrain à Mamer']},
+{id:'C-2026-0106',n:'Client Exemple 6',l:'EN',p:'Location',r:'Bailleur',re:'Appartement · Esch-sur-Alzette',b:'Loyer à fixer',d:'28/11/2026 16:20',o:'Site, contact',bien:'Appartement 2 ch., Esch-sur-Alzette',e:'En cours',env:'À demander',kyc:'1 sur 4',nx:'Préparer le mandat de location',t:'+33 0 00 00 00 06',m:'exemple6@domaine-test.lu',msg:'I would like MAPA to rent out my flat from March.',h:['28/11/2026 · Formulaire contact · Mise en location']}
+];
+const P={Achat:'ach',Location:'loc',Vente:'ven'},E={'Accord donné':'ok','À demander':'todo',Refus:'ko'};
+const V=[['Tous',()=>1],['Acquéreurs',c=>c.p==='Achat'],['Location',c=>c.p==='Location'],['Vendeurs',c=>c.p==='Vente'],['À relancer',c=>c.e!=='Clôturé'&&c.env!=='Refus'],['Accord à demander',c=>c.env==='À demander']];
+let view=0,sel=C[0].id;
+const nb=x=>String(x).replace(/(\d) (?=\d{3}\b)/g,'$1\u00a0').replace(/ €/g,'\u00a0€');
+const $=i=>document.getElementById(i),esc=x=>String(x).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function rows(){
+const q=$('q').value.toLowerCase(),fp=$('f-proj').value,fe=$('f-etape').value,fv=$('f-env').value,fl=$('f-lang').value;
+return C.map(c=>Object.assign(c,{b:nb(c.b),bc:c.bc||[]})).filter(V[view][1]).filter(c=>(!fp||c.p===fp)&&(!fe||c.e===fe)&&(!fv||c.env===fv)&&(!fl||c.l===fl)&&(!q||JSON.stringify(c).toLowerCase().includes(q)));
+}
+function draw(){
+$('views').innerHTML=V.map((v,i)=>`<button aria-pressed="${i===view}" data-i="${i}">${v[0]}<b>${C.filter(v[1]).length}</b></button>`).join('');
+const R=rows();
+$('tb').innerHTML=R.map(c=>`<tr class="r" data-id="${c.id}" aria-selected="${c.id===sel}">
+<td class="c1"><span class="nm">${esc(c.n)}</span><span class="lang">${c.l}</span><div class="sub">${c.id} · ${esc(c.r)}</div></td>
+<td class="c2"><span class="pill ${P[c.p]}">${c.p}</span></td>
+<td class="c3">${esc(c.re)}<div class="sub">${esc(c.b)}</div></td>
+<td class="c4">${esc(c.d)}<div class="sub">${esc(c.o)} · ${esc(c.bien)}</div></td>
+<td class="c5"><span class="pill att">${c.e}</span> <span class="pill mob ${E[c.env]}">${c.env}</span></td>
+<td class="c6"><span class="pill ${E[c.env]}">${c.env}</span></td>
+<td class="c7">${esc(c.kyc)}</td><td class="c9">${c.bc.length?`<span class="pill bc">${c.bc.length} bien${c.bc.length>1?"s":""}</span>`:'<span class="sub">Aucun</span>'}</td>
+<td class="c8 nx">${esc(c.nx)}</td></tr>`).join('')||'<tr><td colspan="9" style="padding:24px;color:#6a6a64">Aucun contact pour ces filtres.</td></tr>';
+}
+function aside(id,open){
+const c=C.find(x=>x.id===id);if(!c)return;sel=id;
+$('ap').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><h2>${esc(c.n)}</h2><div class="sub">${c.id} · ${esc(c.r)} · langue ${c.l}</div></div><button class="btn close" id="x">Fermer</button></div>
+<div class="row"><span class="pill ${P[c.p]}">${c.p}</span><span class="pill att">${c.e}</span><span class="pill ${E[c.env]}">Envois : ${c.env}</span><span class="pill att">KYC ${esc(c.kyc)}</span></div>
+<dl><dt>Téléphone</dt><dd>${esc(c.t)}</dd><dt>E-mail</dt><dd>${esc(c.m)}</dd><dt>Recherche</dt><dd>${esc(c.re)}, ${esc(c.b)}</dd><dt>Bien</dt><dd>${esc(c.bien)}</dd><dt>Reçue le</dt><dd>${esc(c.d)} · ${esc(c.o)}</dd></dl>
+<div class="msg">« ${esc(c.msg)} »</div>
+<h3 style="font-size:14px;margin:0 0 6px">Biens compatibles</h3>${c.bc.length?`<ul class="bl">${c.bc.map(x=>`<li><span>${esc(x[0])}</span><b>${x[1]}</b></li>`).join("")}</ul>`:'<p class="sub" style="margin:0 0 16px">Aucun bien de la base ne correspond pour l\'instant.</p>'}
+<ul class="hist">${c.h.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+<div class="ac"><button class="btn p">Ouvrir la fiche</button><button class="btn">Écrire un e-mail</button><button class="btn">Appeler</button></div>`;
+$('ap').hidden=false;
+const x=$('x');if(x)x.onclick=()=>{$('ap').hidden=true};
+if(open===false&&innerWidth<=1700)$('ap').hidden=true;
+draw();
+}
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b){view=+b.dataset.i;draw()}});
+$('tb').addEventListener('click',e=>{const r=e.target.closest('tr.r');if(r)aside(r.dataset.id)});
+['q','f-proj','f-etape','f-env','f-lang'].forEach(i=>$(i).addEventListener('input',draw));
+draw();C.forEach(c=>c.bc=c.bc||[]);aside(sel,false);
+}
+</script>

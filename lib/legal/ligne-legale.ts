@@ -35,4 +35,6 @@ export const LIGNE_SIGNATURE_EMAIL = {
   fr: `Luxembourg · N° LBR ${RCS_DOCUMENTS} · TVA ${TVA_DOCUMENTS}`,
   en: `Luxembourg · No. LBR ${RCS_DOCUMENTS} · VAT ${TVA_DOCUMENTS}`,
   de: `Luxemburg · Nr. LBR ${RCS_DOCUMENTS} · USt-IdNr. ${TVA_DOCUMENTS}`,
+  // 16 dec. 2026 : luxembourgeois, texte valide par Julien (docs/emails/modeles-emails.json, mentions_grises.lb.legal).
+  lb: `Lëtzebuerg · Nr. LBR ${RCS_DOCUMENTS} · TVA ${TVA_DOCUMENTS}`,
 } as const;
