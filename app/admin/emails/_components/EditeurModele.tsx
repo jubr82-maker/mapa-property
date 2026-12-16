@@ -60,7 +60,7 @@ export function EditeurModele({ id, langue, initial, modifie, desactive, apercu 
           })}>{t("enregistrer")}</button>
         </div>
         {modifie ? (
-          <div className="k-box" style={{ marginTop: 8 }}>
+          <div className="ke-encart">
             <p className="k-note" style={{ marginTop: 0 }}>{t("version_modifiee")}</p>
             {!confirmer ? (
               <button type="button" className="k-btn k-btn-ghost" disabled={enCours || desactive} onClick={() => setConfirmer(true)}>{t("revenir_valide")}</button>

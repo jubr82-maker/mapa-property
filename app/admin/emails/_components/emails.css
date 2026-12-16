@@ -9,6 +9,8 @@ body[data-admin] .ke-quand { font-size: 13px; color: var(--k-encre-3); margin: 0
 body[data-admin] .ke-langues { display: flex; flex-wrap: wrap; gap: 8px; }
 body[data-admin] .ke-langue { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--k-filet-fort); color: var(--k-encre); text-decoration: none; font-weight: 600; }
 body[data-admin] .ke-langue:hover { background: var(--k-bande); }
+body[data-admin] .ke-langue.k-chip-on, body[data-admin] .ke-langue.k-chip-on:hover { background: var(--k-encre); border-color: var(--k-encre); color: var(--k-blanc); }
+body[data-admin] .ke-encart { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--k-filet); border-radius: 12px; background: var(--k-blanc); min-width: 0; overflow-wrap: anywhere; }
 body[data-admin] .ke-modifie { font-size: 11px; font-weight: 700; color: var(--kl-vente-texte); }
 body[data-admin] .ke-pastille { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: var(--kl-gris-fond); color: var(--kl-gris-texte); }
 body[data-admin] .ke-oui { background: var(--kl-oui-fond); color: var(--kl-oui-texte); }
