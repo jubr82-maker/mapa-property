@@ -24,7 +24,7 @@ import { PARTIES_DOSSIER } from "@/lib/conformite/listes";
 import { loadBackupStatus } from "@/lib/pilotage/site-facts";
 
 export type Etat = "vert" | "orange" | "rouge";
-export type CleBloc = "securite" | "ia" | "kyc" | "sauvegardes" | "site";
+export type CleBloc = "securite" | "ia" | "kyc" | "sauvegardes" | "site" | "emails";
 /** Valeurs d'une ligne : nombres, dates (AAAA-MM-JJ), references et codes. */
 export type Valeurs = Record<string, number | string | null>;
 export type LigneRapport = { cle: string; etat: Etat; valeurs: Valeurs; lien: string; refs?: string[] };
@@ -224,6 +224,31 @@ async function blocSite(svc: SupabaseClient): Promise<BlocRapport> {
   return { cle: "site", etat: "vert", lignes: [await ligne("site"), await ligne("google")] };
 }
 
+/**
+ * E-mails clients (16 dec. 2026) : brouillons des fetes (prepares ici, a
+ * leur date ; rien ne part sans le clic de Julien) et biens publies dont
+ * des contacts correspondent. Nombres, references de biens et liens
+ * seulement. SQL 60 absent : lignes « non disponible ».
+ */
+async function blocEmails(svc: SupabaseClient, now: Date): Promise<BlocRapport> {
+  const lignes: LigneRapport[] = [];
+  try {
+    const { preparerFetes } = await import("@/lib/email/campagnes");
+    const f = await preparerFetes(svc, now);
+    lignes.push({ cle: "fetes_brouillon", etat: f.brouillons.length ? "orange" : "vert", valeurs: { nombre: f.sql60 ? f.brouillons.length : null }, lien: "/admin/emails" });
+  } catch {
+    lignes.push({ cle: "fetes_brouillon", etat: "vert", valeurs: { nombre: null }, lien: "/admin/emails" });
+  }
+  try {
+    const { biensPubliesAvecContacts } = await import("@/lib/crm/croisements");
+    const b = await biensPubliesAvecContacts(svc, now);
+    lignes.push({ cle: "biens_contacts", etat: b.biens.length ? "orange" : "vert", valeurs: { biens: b.disponible ? b.biens.length : null, contacts: b.disponible ? b.contacts : null }, lien: "/admin/properties", refs: b.biens.slice(0, 20) });
+  } catch {
+    lignes.push({ cle: "biens_contacts", etat: "vert", valeurs: { biens: null, contacts: null }, lien: "/admin/properties" });
+  }
+  return { cle: "emails", etat: "vert", lignes };
+}
+
 /** Rapport complet du jour (Luxembourg). Seulement des references, des nombres et des liens. */
 export async function construireRapport(svc: SupabaseClient = supabaseService(), now = new Date()): Promise<Rapport> {
   const depuis = new Date(now.getTime() - 86_400_000).toISOString();
@@ -234,6 +259,7 @@ export async function construireRapport(svc: SupabaseClient = supabaseService(),
     await blocKyc(svc, depuis, now),
     await blocSauvegardes(svc, now),
     await blocSite(svc),
+    await blocEmails(svc, now),
   ].map((b) => ({ ...b, etat: pire(b.lignes.map((l) => l.etat)) }));
   return { jour: aujourdhuiLux(now), genere_le: now.toISOString(), etat: pire(blocs.map((b) => b.etat)), blocs };
 }

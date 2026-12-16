@@ -1,0 +1,10 @@
+/* Croisements biens et contacts (16 dec. 2026) : liste des contacts
+   compatibles sur la fiche d'un bien. Couleurs par variables du theme. */
+body[data-admin] .kb-compat { list-style: none; margin: 12px 0 0; padding: 0; }
+body[data-admin] .kb-compat li { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--k-filet); min-height: 44px; }
+body[data-admin] .kb-compat li > * { min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .kb-score { font-weight: 700; color: var(--kl-oui-texte); }
+body[data-admin] .kb-accord { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; }
+body[data-admin] .kb-accord-oui { background: var(--kl-oui-fond); color: var(--kl-oui-texte); }
+body[data-admin] .kb-accord-a_demander { background: var(--kl-vente-fond); color: var(--kl-vente-texte); }
+body[data-admin] .kb-accord-non { background: var(--kl-non-fond); color: var(--kl-non-texte); }

@@ -369,7 +369,8 @@ const sansFaux = (s: string, ou: string, chiffresPermis = false) => {
 await test("rapport : blocs dans l'ordre, etats, references seulement, aucune donnee de client ni fiche piege", async () => {
   const { supabaseService } = await import("../lib/supabase-service");
   const r = await rq.construireRapport(supabaseService(), maintenant);
-  assert.deepEqual(r.blocs.map((b) => b.cle), ["securite", "ia", "kyc", "sauvegardes", "site"]);
+  // E-mails clients (16 dec. 2026) : bloc « emails » en dernier.
+  assert.deepEqual(r.blocs.map((b) => b.cle), ["securite", "ia", "kyc", "sauvegardes", "site", "emails"]);
   assert.equal(r.jour, "2026-12-15");
   assert.equal(r.blocs[0].lignes.find((l) => l.cle === "exports")?.etat, "rouge", "export inhabituel");
   assert.equal(r.etat, "rouge");

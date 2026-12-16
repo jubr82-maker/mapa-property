@@ -23,6 +23,8 @@ import { loadClaudeUsage } from "@/lib/claude/usage";
 import { getUsdPerEur } from "@/lib/claude/usd-rate";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
+import { CompatiblesBien } from "./_compatibles/CompatiblesBien";
+import "./_compatibles/compatibles.css";
 
 export const dynamic = "force-dynamic";
 // Amelioration des photos (nov. 2026) : une photo par appel.
@@ -78,6 +80,9 @@ export default async function AdminPropertyEditPage({
   const listingAvailable = !listingRes.error;
   const listingData = listingAvailable ? ((listingRes.data as { listing_data?: unknown } | null)?.listing_data ?? null) : null;
   const models = await loadListingModels();
+  // Croisements (16 dec. 2026) : etat de publication (alerte, avant-premiere).
+  const pubRes = await supabase.from("properties").select("is_published").eq("id", id).maybeSingle();
+  const publie = (pubRes.data as { is_published?: boolean } | null)?.is_published === true;
 
   // Referencement (oct. 2026) : textes alternatifs des photos (SQL 20) et
   // apercu Google de la fiche.
@@ -177,6 +182,9 @@ export default async function AdminPropertyEditPage({
       </header>
 
       {importTodo && <ImportSummaryBanner propertyId={data.id} todo={importTodo} />}
+
+      {/* Croisements (16 dec. 2026) : contacts dont la recherche correspond. */}
+      <CompatiblesBien bienId={data.id} publie={publie} />
 
       {/* Formulaire complet de la fiche (description, caractéristiques,
           prix), au-dessus de la section vidéo. */}

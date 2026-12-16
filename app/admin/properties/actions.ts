@@ -129,6 +129,11 @@ async function setPropertyPublishedImpl(id: string, isPublished: boolean) {
     .update({ is_published: isPublished })
     .eq("id", id);
   if (error) throw await dbFailure(error, "properties");
+  // Avant-premiere de 24 h (SQL 60) : la publication par Julien la clot (sans effet si absente).
+  if (isPublished) {
+    const ap = await supabase.from("bien_avant_premiere").update({ statut: "publie" }).eq("bien_id", id).eq("statut", "en_attente");
+    if (ap.error && !["42P01", "PGRST205"].includes(String(ap.error.code))) console.warn("[admin/properties] avant-premiere", { code: ap.error.code });
+  }
   await logAdminAction({
     actorEmail: user.email,
     action: isPublished ? "property_published" : "property_unpublished",

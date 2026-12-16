@@ -24,7 +24,9 @@ import { empreinteEmail, empreinteIdentite, empreinteImport, empreinteTelephone,
 import { journaliser } from "@/lib/conformite/journal";
 import { ORIGINE_IMPORT } from "@/lib/conformite/listes";
 import { ajouterNoteImport, contactLu, enregistrerContact, validerSaisie, type ContactLu, type SaisieComplete } from "@/lib/crm/contacts";
-import { estUuid, sqlAbsent } from "@/lib/crm/contacts-outils";
+import { estUuid, sqlAbsent, typeBienDeSlug } from "@/lib/crm/contacts-outils";
+import { lieuCherche } from "@/lib/crm/biens-proximite";
+import { rechercheDeDemande } from "@/lib/crm/liste-filtres";
 import { adresseEnLigne, lireFicheJson, type FicheComplete } from "@/lib/crm/fiche";
 import { nomPays } from "@/lib/geo/pays";
 import { preparerLigne, type DemandePreparee, type EtatTelephone, type LignePreparee, type OptionsLigne, type ProblemeLigne } from "@/lib/crm/import-apimo-lignes";
@@ -431,6 +433,32 @@ async function completer(svc: SupabaseClient, ref: Connu, s: SaisieComplete, p: 
 // ---------------------------------------------------------------------------
 
 /** Bien du site relie : identifiant Apimo du produit egal a properties.apimo_id. */
+/**
+ * Recherche vide du contact remplie par sa demande (liste-filtres.ts,
+ * rechercheDeDemande) : projet, type de bien (bien relie, sinon libelle),
+ * commune officielle de la ville. Rien si la recherche a deja une valeur.
+ */
+async function rechercheDepuisDemande(svc: SupabaseClient, contactId: string, d: DemandePreparee, bienId: string | null): Promise<{ champs: Brut; modifie_le: string } | null> {
+  const { data } = await svc.from("crm_contacts").select("projet,types_bien,communes").eq("id", contactId).maybeSingle();
+  const r = data as Brut | null;
+  if (!r) return null;
+  let typeBien: string | null = null;
+  if (bienId) {
+    const { data: b } = await svc.from("properties").select("property_type").eq("id", bienId).maybeSingle();
+    typeBien = typeBienDeSlug(txt((b as Brut | null)?.property_type));
+  }
+  const tab = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  const champs = rechercheDeDemande(
+    { projet: txt(r.projet), types_bien: tab(r.types_bien), communes: tab(r.communes) },
+    { type: d.type, categorie: d.categorie, produit: d.produit, ville: d.ville },
+    { typeBien, commune: (v) => lieuCherche(v).commune },
+  );
+  if (!Object.keys(champs).length) return null;
+  const { data: maj, error } = await svc.from("crm_contacts").update(champs).eq("id", contactId).select("modifie_le").maybeSingle();
+  if (error) return null;
+  return { champs, modifie_le: String((maj as Brut | null)?.modifie_le ?? "") };
+}
+
 async function biensParProduit(svc: SupabaseClient, ids: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const uniques = [...new Set(ids.filter((x) => /^[A-Za-z0-9_-]{1,60}$/.test(x)))];
@@ -661,6 +689,20 @@ export async function importerLignes(
       continue;
     }
     bilan.demandes++;
+    // Croisements (16 dec. 2026) : la demande remplit une recherche VIDE (projet,
+    // type de bien, ville), jamais une recherche saisie a la main. Annulable
+    // avec l'import (champs notes comme les autres ajouts).
+    const rech = await rechercheDepuisDemande(svc, contact.id, p.demande, p.demande.produit_id ? (biens.get(p.demande.produit_id) ?? null) : null);
+    if (rech) {
+      const cree = details.crees.find((x) => x.id === contact!.id);
+      if (cree) cree.m = rech.modifie_le;
+      else {
+        const champs = Object.fromEntries(Object.entries(rech.champs).map(([k, v]) => [k, empreinteValeur(v)]));
+        const deja = details.completes.find((x) => x.id === contact!.id);
+        if (deja) deja.champs = { ...deja.champs, ...champs };
+        else details.completes.push({ id: contact.id, o: cles[0].slice(2), champs, fiche: {} });
+      }
+    }
     if (!(await sauver())) return { ok: false, erreur: "ecriture" };
   }
 
