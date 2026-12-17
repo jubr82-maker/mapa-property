@@ -191,6 +191,14 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
   const [requestCaptchaFailed, setRequestCaptchaFailed] = useState(false);
   const [requestStatus, setRequestStatus] = useState<RequestStatus>("idle");
   const requestCaptchaReady = !turnstileEnabled || Boolean(requestToken) || requestCaptchaFailed;
+  // Ecran du resultat quitte : jeton oublie (le widget en redemande un au
+  // retour) ; nouveau resultat : le repli anti-robots repart de zero.
+  useEffect(() => {
+    if (stepId !== "resultat") setRequestToken(null);
+  }, [stepId]);
+  useEffect(() => {
+    setRequestCaptchaFailed(false);
+  }, [outcome]);
 
   const path = useMemo(() => stepsFor(s.type), [s.type]);
   const idx = Math.max(0, path.indexOf(stepId));
