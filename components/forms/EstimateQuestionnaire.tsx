@@ -322,7 +322,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
         const j = (await res.json().catch(() => ({}))) as { error?: string; reason?: string; suggestions?: PlaceSuggestion[] };
         if (j.error === "UNREALISTIC_ESTIMATE") return setBlocked({ kind: "unrealistic" });
         if (j.error === "NO_MARKET_DATA") return setBlocked({ kind: "no_data" });
-        // Terrain de plus de 2 000 m2, immeuble, travaux au-dela du garde-fou : avis de valeur sur visite.
+        // Terrain de plus de 2 000 m2, travaux au-dela du garde-fou : avis de valeur sur visite.
         if (j.error === "MANUAL_ESTIMATE") return setBlocked({ kind: "manual" });
         if (j.error === "OUT_OF_COVERAGE" || j.error === "COUNTRY_NOT_COVERED") {
           return setBlocked({
@@ -452,7 +452,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
       case "surface": {
         if (!s.livingSurface) return { label: L("r_surface"), value: "" };
         const parts = [t("v_living", { value: sq(s.livingSurface) })];
-        if (s.surfaceTotal && s.type !== "immeuble") parts.push(t("v_total", { value: sq(s.surfaceTotal) }));
+        if (s.surfaceTotal) parts.push(t("v_total", { value: sq(s.surfaceTotal) }));
         return { label: L("r_surface"), value: parts.join(", ") };
       }
       case "maison":
@@ -632,9 +632,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
         {stepId === "surface" && (
           <NumberStack>
             <NumberField label={t("f_living")} unit="m²" value={s.livingSurface} placeholder="85" onChange={(v) => set("livingSurface", v)} min={10} max={400} big slider required t={t} />
-            {s.type !== "immeuble" && (
-              <NumberField label={t("f_total")} unit="m²" value={s.surfaceTotal} placeholder="" onChange={(v) => set("surfaceTotal", v)} min={0} max={2000} t={t} />
-            )}
+            <NumberField label={t("f_total")} unit="m²" value={s.surfaceTotal} placeholder="" onChange={(v) => set("surfaceTotal", v)} min={0} max={2000} t={t} />
           </NumberStack>
         )}
 
@@ -1075,7 +1073,7 @@ function subOf(id: StepId, s: QState, t: T): string {
     case "lieu":
       return t("q_place_sub");
     case "surface":
-      return s.type === "immeuble" ? t("q_surface_sub_building") : t("q_surface_sub");
+      return t("q_surface_sub");
     case "maison":
     case "terrain":
       return t("q_land_sub");
@@ -1526,12 +1524,6 @@ function TypeIcon({ type }: { type: QType }) {
         <path d="M4 26l8-6 7 4 11-8" />
         <path d="M4 30h26" />
         <path d="M24 7v6M21 10h6" />
-      </>
-    ),
-    immeuble: (
-      <>
-        <rect x="5" y="3" width="24" height="27" rx="1.5" />
-        <path d="M10 8h3M15.5 8h3M21 8h3M10 13h3M15.5 13h3M21 13h3M10 18h3M15.5 18h3M21 18h3M15 30v-6h4v6" />
       </>
     ),
   };

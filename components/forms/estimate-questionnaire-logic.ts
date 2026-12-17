@@ -5,7 +5,7 @@
 //  - reponse suffisante pour chaque ecran ("Continuer" actif ou non) ;
 //  - corps envoye a /api/estimate (aucun champ de l'ancien formulaire perdu).
 
-export const PROPERTY_TYPES = ["appartement", "maison", "penthouse", "duplex", "villa", "terrain", "immeuble"] as const;
+export const PROPERTY_TYPES = ["appartement", "maison", "penthouse", "duplex", "villa", "terrain"] as const;
 export type QType = (typeof PROPERTY_TYPES)[number];
 
 export const FLOORS = ["basement", "ground", "first", "middle", "high", "top", "penthouse"] as const;
@@ -142,9 +142,6 @@ export const isHouse = (t: QState["type"]) => t === "maison" || t === "villa";
 /** Ecrans du parcours, dans l'ordre, selon le type de bien. */
 export function stepsFor(type: QState["type"]): StepId[] {
   if (type === "terrain") return ["type", "lieu", "terrain", "coordonnees", "resultat"];
-  // Immeuble : la route exige une surface utile avant de repondre
-  // MANUAL_ESTIMATE (aucune valeur inventee n'est envoyee).
-  if (type === "immeuble") return ["type", "lieu", "surface", "coordonnees", "resultat"];
   const common: StepId[] = ["pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "coordonnees", "resultat"];
   if (isHouse(type)) return ["type", "lieu", "surface", "maison", ...common];
   if (isFlat(type)) return ["type", "lieu", "surface", "etage", "logement", ...common];
@@ -276,7 +273,7 @@ export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unk
     body.landSurface = optNum(s.landSurface);
   } else {
     body.livingSurface = optNum(s.livingSurface);
-    body.surfaceTotal = s.type === "immeuble" ? undefined : optNum(s.surfaceTotal);
+    body.surfaceTotal = optNum(s.surfaceTotal);
   }
 
   if (residential) {
@@ -353,9 +350,9 @@ export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unk
 export function stepForRefusal(kind: "country" | "commune" | "unrealistic" | "no_data" | "manual" | "error", type: QState["type"]): StepId {
   if (kind === "country" || kind === "commune" || kind === "no_data") return "lieu";
   if (kind === "unrealistic") return type === "terrain" ? "terrain" : "surface";
-  // Avis de valeur sur visite : terrain trop grand, immeuble, ou travaux a
+  // Avis de valeur sur visite : terrain de plus de 2 000 m2, ou travaux a
   // prevoir au-dela du garde-fou du moteur.
-  if (kind === "manual") return type === "terrain" ? "terrain" : type === "immeuble" ? "type" : "aprevoir";
+  if (kind === "manual") return type === "terrain" ? "terrain" : "aprevoir";
   return "coordonnees";
 }
 

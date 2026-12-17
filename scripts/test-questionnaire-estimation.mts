@@ -49,8 +49,6 @@ test("parcours selon le type", () => {
   const maison = ["type", "lieu", "surface", "maison", "pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "coordonnees", "resultat"];
   for (const t of ["maison", "villa"] as const) assert.deepEqual(Q.stepsFor(t), maison, t);
   assert.deepEqual(Q.stepsFor("terrain"), ["type", "lieu", "terrain", "coordonnees", "resultat"]);
-  // Immeuble : la route exige une surface avant de repondre MANUAL_ESTIMATE.
-  assert.deepEqual(Q.stepsFor("immeuble"), ["type", "lieu", "surface", "coordonnees", "resultat"]);
 });
 
 test("appartement : corps complet, state toujours present, energy absent si classe inconnue", () => {
@@ -144,12 +142,6 @@ test("terrain : surface du terrain, aucun champ de logement, state present", () 
   assert.equal(b.landSurface, 800);
 });
 
-test("immeuble : surface habitable seulement, state present", () => {
-  const b = Q.buildPayload(etat({ type: "immeuble", livingSurface: "420", surfaceTotal: "500" }), CTX);
-  assert.deepEqual(cles(b), [...BASE_KEYS, ...CONTACT_KEYS, "livingSurface"].sort());
-  assert.equal(b.state, "good");
-});
-
 test("state traduit depuis l'etat (6 niveaux)", () => {
   const attendu = { new: "new", excellent: "renovated", good: "good", fair: "to_renovate", to_renovate: "to_renovate", major_works: "to_renovate" } as const;
   for (const [c, st] of Object.entries(attendu)) assert.equal(Q.legacyStateOf(c as S["condition"]), st, c);
@@ -192,7 +184,6 @@ test("refus : retour a la question concernee", () => {
   assert.equal(Q.stepForRefusal("unrealistic", "maison"), "surface");
   assert.equal(Q.stepForRefusal("unrealistic", "terrain"), "terrain");
   assert.equal(Q.stepForRefusal("manual", "terrain"), "terrain");
-  assert.equal(Q.stepForRefusal("manual", "immeuble"), "type");
   assert.equal(Q.stepForRefusal("manual", "maison"), "aprevoir");
   assert.equal(Q.stepForRefusal("error", "maison"), "coordonnees");
 });
@@ -326,6 +317,27 @@ test("page : meme adresse, questionnaire branche avec la liste des lieux, ancien
   assert.match(p, /"estimate_questionnaire"/);
   assert.ok(!/EstimateForm/.test(p));
   assert.equal(existsSync(join(root, "components/forms/EstimateForm.tsx")), false);
+});
+
+test("immeuble propose nulle part dans le questionnaire", () => {
+  // Decision du 17 dec. 2026 : estimation en ligne pour appartements, maisons et terrains seulement.
+  assert.deepEqual([...Q.PROPERTY_TYPES], ["appartement", "maison", "penthouse", "duplex", "villa", "terrain"]);
+  // Ancien visiteur avec « immeuble » en sessionStorage : retour a l'ecran du type.
+  const r = Q.restoreState({ type: "immeuble", livingSurface: "420" });
+  assert.equal(r.type, "");
+  assert.equal(Q.stepsFor(r.type)[0], "type");
+  // Le refus MANUAL_ESTIMATE reste gere (terrain de plus de 2 000 m2).
+  assert.equal(Q.stepForRefusal("manual", "terrain"), "terrain");
+  for (const f of ["components/forms/estimate-questionnaire-logic.ts", "components/forms/EstimateQuestionnaire.tsx"]) {
+    assert.doesNotMatch(lire(f), /immeuble/i, f);
+  }
+  for (const l of ["fr", "en", "de"]) {
+    const q = JSON.parse(lire(`messages/${l}.json`)).estimate_questionnaire as Record<string, string>;
+    for (const [k, v] of Object.entries(q)) {
+      assert.doesNotMatch(k, /immeuble|building/i, `${l} ${k}`);
+      assert.doesNotMatch(String(v), /immeuble|wohnhaus|geb\u00e4ude|building(?! plot)/i, `${l} ${k}`);
+    }
+  }
 });
 
 console.log(`\n${ok} PASS, ${ko} FAIL`);
