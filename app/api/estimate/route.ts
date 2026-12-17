@@ -104,6 +104,8 @@ function parseWorks(raw: unknown): WorkItem[] | undefined {
 // 16 dec. 2026 : champs de la vetuste par poste et des travaux a prevoir.
 // Valides et bornes ici ; une valeur invalide est ignoree (jamais d'erreur).
 const CAVE_AREA_MAX = 500;
+// 17 dec. 2026 : sous-sol amenage des maisons (questionnaire), 0 a 1 000 m2.
+const BASEMENT_FINISHED_MAX = 1000;
 const POOL_YEAR_MIN = 1950;
 const FUTURE_WORKS_AMOUNT_MAX = 2_000_000;
 // Annee de construction : un logement neuf (VEFA) peut etre livre plus tard.
@@ -113,6 +115,11 @@ const YEAR_BUILT_AHEAD = 5;
 function validCaveArea(raw: unknown): number | undefined {
   const n = Number(raw);
   return raw !== undefined && raw !== null && raw !== "" && Number.isFinite(n) && n >= 0 && n <= CAVE_AREA_MAX ? n : undefined;
+}
+
+function validBasementFinished(raw: unknown): number | undefined {
+  const n = Number(raw);
+  return raw !== undefined && raw !== null && raw !== "" && Number.isFinite(n) && n >= 0 && n <= BASEMENT_FINISHED_MAX ? n : undefined;
 }
 
 function validPoolYear(raw: unknown, asOfYear: number): number | undefined {
@@ -462,6 +469,7 @@ function mapToEvsInputs(
     caveArea?: number;
     poolYear?: number;
     futureWorks?: EstimationInputs["futureWorks"];
+    basementFinishedSqm?: number;
   },
 ): EstimationInputs | null {
   if (body.country !== "LU") return null;
@@ -519,6 +527,7 @@ function mapToEvsInputs(
     caveArea: body.caveArea,
     poolYear: body.poolYear,
     futureWorks: body.futureWorks,
+    basementFinishedSqm: body.basementFinishedSqm,
   };
 }
 
@@ -619,6 +628,7 @@ async function handlePost(req: Request) {
     caveArea?: number;
     poolYear?: number;
     futureWorks?: EstimationInputs["futureWorks"];
+    basementFinishedSqm?: number;
   };
   // Origine de la visite (apres consentement) : bornee, conservee dans
   // l'instantane inputs de l'estimation.
@@ -638,6 +648,9 @@ async function handlePost(req: Request) {
   const poolYear = validPoolYear(body.poolYear, asOfYear);
   if (poolYear === undefined) delete body.poolYear;
   else body.poolYear = poolYear;
+  const basementFinished = validBasementFinished(body.basementFinishedSqm);
+  if (basementFinished === undefined) delete body.basementFinishedSqm;
+  else body.basementFinishedSqm = basementFinished;
   const futureWorks = validFutureWorks(body.futureWorks);
   if (futureWorks === undefined) delete body.futureWorks;
   else body.futureWorks = futureWorks;

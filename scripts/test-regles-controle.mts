@@ -168,9 +168,13 @@ test("derniers defauts (11 dec.) : grilles bornees a l'ecran (Contact, capacite 
   assert.match(b, /grid grid-cols-1 gap-8 lg:grid-cols-\[minmax\(0,1\.1fr\)_minmax\(0,1fr\)\]/);
   assert.match(b, /grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-2/);
   assert.ok(!b.includes('"€ / mois"'), "unite traduite");
-  const e = lire("components/forms/EstimateForm.tsx");
-  assert.ok(!/className="(?:mt-\d+ |mb-\d+ )?grid gap-/.test(e), "toute grille du formulaire d'estimation a une colonne bornee");
-  assert.match(e, /className="w-full min-w-0 rounded-md border border-line bg-bg px-4 py-2\.5 text-sm focus:border-gold focus:outline-none"/);
+  // 17 dec. 2026 : questionnaire une question par ecran, colonne unique ;
+  // les tuiles des types passent a la ligne, centrees, bornees a l'ecran.
+  const e = lire("components/forms/EstimateQuestionnaire.tsx");
+  assert.ok(!/grid-cols-\d|className="grid/.test(e), "aucune grille a colonnes dans le questionnaire d'estimation");
+  assert.match(e, /<div className="flex flex-wrap justify-center gap-3">/);
+  assert.match(e, /min-h-\[112px\] w-full max-w-\[236px\]/);
+  assert.match(e, /className=\{`w-full min-w-0 flex-1 bg-transparent/);
   for (const f of ["components/forms/NDAForm.tsx", "components/forms/WaitlistForm.tsx"]) assert.match(lire(f), /<form onSubmit=\{onSubmit\} className="grid grid-cols-1 gap-4">/, f);
 });
 

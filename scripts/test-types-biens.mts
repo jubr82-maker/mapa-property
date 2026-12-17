@@ -234,7 +234,9 @@ const EXEMPT: Record<string, string> = {
   // protocole de calibrage), pas la liste des types des biens ; chaque
   // modele est un slug de la liste (verifie plus haut, OLD_ESTIMATION).
   "lib/estimation/engine.ts": "modeles d'estimation",
-  "components/forms/EstimateForm.tsx": "modeles d'estimation",
+  // Questionnaire d'estimation (17 dec. 2026) : liste des modeles proposes.
+  "components/forms/estimate-questionnaire-logic.ts": "modeles d'estimation",
+  "components/forms/EstimateQuestionnaire.tsx": "modeles d'estimation",
   "app/admin/estimations/new/NewEstimationForm.tsx": "modeles d'estimation",
   "app/admin/estimations/page.tsx": "modeles d'estimation",
   // Lancement (dec. 2026) : la liste a suivi le tableau sorti de la page.

@@ -34,7 +34,7 @@ const forms: [string, string, string][] = [
   ["components/forms/ContactForm.tsx", "if (res.ok) {", "trackLead(leadFormTypeOf(type), locale);"],
   ["components/forms/WaitlistForm.tsx", "if (res.ok) {", 'trackLead("waitlist", locale);'],
   ["components/forms/NDAForm.tsx", "if (!res.ok) throw new Error();", 'trackLead("offmarket_access", locale);'],
-  ["components/forms/EstimateForm.tsx", "if (!res.ok) throw new Error();", 'trackLead("estimation");'],
+  ["components/forms/EstimateQuestionnaire.tsx", "if (!res.ok) throw new Error();", 'trackLead("estimation");'],
 ];
 for (const [f, okGuard, call] of forms) {
   const src = read(f);

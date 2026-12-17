@@ -1,0 +1,385 @@
+// Questionnaire d'estimation (17 dec. 2026) : logique pure, sans React ni
+// navigateur, partagee par components/forms/EstimateQuestionnaire.tsx et
+// testee sans navigateur (scripts/test-questionnaire-estimation.mts).
+//  - parcours (liste des ecrans) selon le type de bien ;
+//  - reponse suffisante pour chaque ecran ("Continuer" actif ou non) ;
+//  - corps envoye a /api/estimate (aucun champ de l'ancien formulaire perdu).
+
+export const PROPERTY_TYPES = ["appartement", "maison", "penthouse", "duplex", "villa", "terrain", "immeuble"] as const;
+export type QType = (typeof PROPERTY_TYPES)[number];
+
+export const FLOORS = ["basement", "ground", "first", "middle", "high", "top", "penthouse"] as const;
+export type Floor = (typeof FLOORS)[number];
+
+export const ATYPICALS = ["standard", "studio", "duplex", "triplex", "loft"] as const;
+export type Atypical = (typeof ATYPICALS)[number];
+
+export const CONDITIONS = ["new", "excellent", "good", "fair", "to_renovate", "major_works"] as const;
+export type Condition = (typeof CONDITIONS)[number];
+
+// Classes officielles A+ a I (guichet.lu) ; « A++ » n'existe pas au Luxembourg.
+export const ENERGIES = ["A+", "A", "B", "C", "D", "E", "F", "G", "H", "I"] as const;
+export type Energy = (typeof ENERGIES)[number];
+
+/** Postes de travaux : categories du moteur (lib/estimation/engine.ts, WorkCategory). */
+export const WORK_GROUPS = [
+  { key: "structure", level: "gros", items: ["toiture", "facade_isolation", "menuiseries", "pac", "chauffage", "photovoltaique"] },
+  { key: "technical", level: "moyens", items: ["electricite", "cuisine", "salle_de_bain", "piscine"] },
+  { key: "finishing", level: "petits", items: ["peinture", "sols_revetements", "amenagement_exterieur"] },
+] as const;
+export type WorkCategory = (typeof WORK_GROUPS)[number]["items"][number];
+export const WORK_CATEGORIES: readonly WorkCategory[] = WORK_GROUPS.flatMap((g) => g.items);
+
+export type StepId =
+  | "type"
+  | "lieu"
+  | "surface"
+  | "maison"
+  | "terrain"
+  | "etage"
+  | "logement"
+  | "pieces"
+  | "annee"
+  | "etat"
+  | "travaux"
+  | "aprevoir"
+  | "energie"
+  | "exterieurs"
+  | "parkings"
+  | "coordonnees"
+  | "resultat";
+
+export const ALL_STEPS: readonly StepId[] = [
+  "type", "lieu", "surface", "maison", "terrain", "etage", "logement", "pieces", "annee", "etat",
+  "travaux", "aprevoir", "energie", "exterieurs", "parkings", "coordonnees", "resultat",
+];
+
+export type YesNo = "" | "oui" | "non";
+
+export interface QState {
+  type: "" | QType;
+  locality: string;
+  commune: string;
+  quartier: string;
+  livingSurface: string;
+  surfaceTotal: string;
+  landSurface: string;
+  basement: string;
+  floorType: "" | Floor;
+  lift: boolean | null;
+  vefa: boolean | null;
+  atypicalType: "" | Atypical;
+  bedrooms: string;
+  bathrooms: string;
+  year: string;
+  yearUnknown: boolean;
+  condition: "" | Condition;
+  worksDone: YesNo;
+  works: Partial<Record<WorkCategory, { year: string; amount: string }>>;
+  worksFuture: YesNo;
+  futureCats: WorkCategory[];
+  futureAmount: string;
+  energy: "" | Energy | "unknown";
+  balcony: string;
+  terrace: string;
+  garden: string;
+  parkingIn: string;
+  parkingOut: string;
+  cave: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  phoneCountry: string;
+  message: string;
+  contactConsent: boolean;
+  rgpdConsent: boolean;
+}
+
+export const INITIAL_STATE: QState = {
+  type: "",
+  locality: "",
+  commune: "",
+  quartier: "",
+  livingSurface: "",
+  surfaceTotal: "",
+  landSurface: "",
+  basement: "0",
+  floorType: "",
+  lift: null,
+  vefa: null,
+  atypicalType: "",
+  bedrooms: "2",
+  bathrooms: "1",
+  year: "",
+  yearUnknown: false,
+  condition: "",
+  worksDone: "",
+  works: {},
+  worksFuture: "",
+  futureCats: [],
+  futureAmount: "",
+  energy: "",
+  balcony: "0",
+  terrace: "0",
+  garden: "0",
+  parkingIn: "1",
+  parkingOut: "0",
+  cave: "0",
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  phoneCountry: "LU",
+  message: "",
+  contactConsent: false,
+  rgpdConsent: false,
+};
+
+export const isFlat = (t: QState["type"]) => t === "appartement" || t === "penthouse" || t === "duplex";
+export const isHouse = (t: QState["type"]) => t === "maison" || t === "villa";
+
+/** Ecrans du parcours, dans l'ordre, selon le type de bien. */
+export function stepsFor(type: QState["type"]): StepId[] {
+  if (type === "terrain") return ["type", "lieu", "terrain", "coordonnees", "resultat"];
+  // Immeuble : la route exige une surface utile avant de repondre
+  // MANUAL_ESTIMATE (aucune valeur inventee n'est envoyee).
+  if (type === "immeuble") return ["type", "lieu", "surface", "coordonnees", "resultat"];
+  const common: StepId[] = ["pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "coordonnees", "resultat"];
+  if (isHouse(type)) return ["type", "lieu", "surface", "maison", ...common];
+  if (isFlat(type)) return ["type", "lieu", "surface", "etage", "logement", ...common];
+  return ["type", "lieu", "coordonnees", "resultat"];
+}
+
+/** Entier positif ou nul tape par le visiteur (chiffres seulement), sinon NaN. */
+export function num(v: string): number {
+  const s = String(v ?? "").trim();
+  return /^\d+$/.test(s) ? Number(s) : NaN;
+}
+
+export const YEAR_MIN = 1800;
+export const WORK_YEAR_MIN = 1900;
+export const WORK_AMOUNT_MAX = 1_000_000;
+export const FUTURE_AMOUNT_MAX = 2_000_000;
+export const BASEMENT_MAX = 1000;
+export const CAVE_MAX = 500;
+
+const inRange = (v: string, min: number, max: number) => {
+  const n = num(v);
+  return Number.isFinite(n) && n >= min && n <= max;
+};
+/** Champ facultatif : vide, ou nombre dans les bornes. */
+const optional = (v: string, min: number, max: number) => String(v ?? "").trim() === "" || inRange(v, min, max);
+
+/** Erreur d'un poste de travaux realise (annee obligatoire, montant facultatif). */
+export function workIssue(entry: { year: string; amount: string } | undefined, currentYear: number): "year" | "amount" | null {
+  if (!entry || !inRange(entry.year, WORK_YEAR_MIN, currentYear)) return "year";
+  if (!optional(entry.amount, 0, WORK_AMOUNT_MAX)) return "amount";
+  return null;
+}
+
+export const pickedWorks = (s: QState): WorkCategory[] => WORK_CATEGORIES.filter((c) => s.works[c]);
+
+/** Reponse suffisante pour passer a l'ecran suivant. */
+export function stepReady(id: StepId, s: QState, currentYear: number): boolean {
+  switch (id) {
+    case "type":
+      return Boolean(s.type);
+    case "lieu":
+      return Boolean(s.locality && s.commune);
+    case "surface":
+      return inRange(s.livingSurface, 10, 100_000) && optional(s.surfaceTotal, 1, 1_000_000);
+    case "maison":
+      return inRange(s.landSurface, 1, 1_000_000) && optional(s.basement, 0, BASEMENT_MAX);
+    case "terrain":
+      return inRange(s.landSurface, 1, 1_000_000);
+    case "etage":
+      return Boolean(s.floorType);
+    case "logement":
+      return Boolean(s.atypicalType);
+    case "pieces":
+      return inRange(s.bedrooms, 0, 50) && inRange(s.bathrooms, 0, 20);
+    case "annee":
+      return s.yearUnknown || inRange(s.year, YEAR_MIN, currentYear + 5);
+    case "etat":
+      return Boolean(s.condition);
+    case "travaux":
+      if (s.worksDone === "non") return true;
+      if (s.worksDone !== "oui") return false;
+      return pickedWorks(s).length > 0 && pickedWorks(s).every((c) => workIssue(s.works[c], currentYear) === null);
+    case "aprevoir":
+      if (s.worksFuture === "non") return true;
+      if (s.worksFuture !== "oui") return false;
+      return s.futureCats.length > 0 && optional(s.futureAmount, 0, FUTURE_AMOUNT_MAX);
+    case "energie":
+      return Boolean(s.energy);
+    case "exterieurs":
+      return optional(s.balcony, 0, 5000) && optional(s.terrace, 0, 5000) && (!isFlat(s.type) || optional(s.garden, 0, 100_000));
+    case "parkings":
+      return optional(s.parkingIn, 0, 20) && optional(s.parkingOut, 0, 20) && optional(s.cave, 0, CAVE_MAX);
+    case "coordonnees":
+    case "resultat":
+      return true;
+  }
+}
+
+/** Ampleur des travaux realises, deduite des postes ("Non" = aucun). */
+export function worksLevelOf(s: QState): "gros" | "moyens" | "petits" | "aucun" | undefined {
+  if (s.worksDone === "non") return "aucun";
+  if (s.worksDone !== "oui") return undefined;
+  const picked = new Set(pickedWorks(s));
+  for (const g of WORK_GROUPS) if (g.items.some((c) => picked.has(c))) return g.level;
+  return undefined;
+}
+
+/** Etat attendu par la route (champ obligatoire, calcul des maisons). */
+export function legacyStateOf(c: QState["condition"]): "new" | "renovated" | "good" | "to_renovate" {
+  if (c === "new") return "new";
+  if (c === "excellent") return "renovated";
+  if (c === "fair" || c === "to_renovate" || c === "major_works") return "to_renovate";
+  return "good";
+}
+
+const optNum = (v: string): number | undefined => {
+  const n = num(v);
+  return Number.isFinite(n) ? n : undefined;
+};
+
+export interface PayloadContext {
+  attribution: unknown;
+  sessionId: string;
+  locale: string;
+  captchaToken: string | null;
+}
+
+/**
+ * Corps envoye a /api/estimate. Chaque champ correspond a un champ lu par la
+ * route ; un champ sans reponse n'est pas envoye (jamais de valeur par
+ * defaut inventee : classe energetique inconnue = aucun champ energy).
+ */
+export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unknown> {
+  const flat = isFlat(s.type);
+  const house = isHouse(s.type);
+  const residential = flat || house;
+  const body: Record<string, unknown> = {
+    attribution: ctx.attribution ?? undefined,
+    country: "LU",
+    type: s.type,
+    locality: s.locality.trim() || undefined,
+    commune: s.commune || undefined,
+    quartier: s.quartier || undefined,
+    // Toujours present : la route le refuse s'il manque.
+    state: legacyStateOf(s.condition),
+  };
+
+  if (s.type === "terrain") {
+    body.landSurface = optNum(s.landSurface);
+  } else {
+    body.livingSurface = optNum(s.livingSurface);
+    body.surfaceTotal = s.type === "immeuble" ? undefined : optNum(s.surfaceTotal);
+  }
+
+  if (residential) {
+    body.bedrooms = optNum(s.bedrooms);
+    body.bathrooms = optNum(s.bathrooms);
+    body.year = s.yearUnknown ? undefined : optNum(s.year);
+    body.condition = s.condition || undefined;
+    if (s.energy && s.energy !== "unknown") body.energy = s.energy;
+
+    // Travaux realises : annee et montant par poste, et totaux derives
+    // (colonnes plates des statistiques), comme l'ancien formulaire.
+    const works = s.worksDone === "oui"
+      ? pickedWorks(s).map((c) => ({ category: c, year: optNum(s.works[c]?.year ?? "") ?? 0, amount: optNum(s.works[c]?.amount ?? "") ?? 0 }))
+      : [];
+    body.worksLevel = worksLevelOf(s);
+    if (works.length > 0) {
+      body.works = works;
+      body.worksDetails = works;
+      body.worksYear = works.reduce((mx, w) => (w.year > mx ? w.year : mx), 0) || undefined;
+      body.worksAmount = works.reduce((sum, w) => sum + w.amount, 0) || undefined;
+      const pool = works.find((w) => w.category === "piscine");
+      if (pool && pool.year > 0) body.poolYear = pool.year;
+    }
+
+    if (s.worksFuture === "oui" && s.futureCats.length > 0) {
+      const amount = optNum(s.futureAmount);
+      body.futureWorks = { categories: WORK_CATEGORIES.filter((c) => s.futureCats.includes(c)), ...(amount !== undefined ? { amount } : {}) };
+    }
+
+    body.balconyArea = optNum(s.balcony);
+    body.terraceArea = optNum(s.terrace);
+    body.caveArea = optNum(s.cave);
+  }
+
+  if (flat) {
+    body.floorType = s.floorType || undefined;
+    if (s.lift !== null) body.lift = s.lift;
+    if (s.vefa !== null) body.vefa = s.vefa;
+    body.atypicalType = s.atypicalType || undefined;
+    body.gardenArea = optNum(s.garden);
+    body.parkingIndoor = optNum(s.parkingIn);
+    body.parkingOutdoor = optNum(s.parkingOut);
+  }
+
+  if (house) {
+    body.landSurface = optNum(s.landSurface);
+    body.basementFinishedSqm = optNum(s.basement);
+    body.parkingInterior = optNum(s.parkingIn);
+    body.parkingExterior = optNum(s.parkingOut);
+  }
+
+  const first = s.firstName.trim();
+  const last = s.lastName.trim();
+  Object.assign(body, {
+    contactFirstName: first || undefined,
+    contactLastName: last || undefined,
+    contactName: `${first} ${last}`.trim() || undefined,
+    contactEmail: s.email.trim() || undefined,
+    contactPhone: s.phone || undefined,
+    contactPhoneCountry: s.phoneCountry || undefined,
+    message: s.message.trim() || undefined,
+    rgpdConsent: s.rgpdConsent,
+    captchaToken: ctx.captchaToken ?? undefined,
+    sessionId: ctx.sessionId || undefined,
+    locale: ctx.locale,
+  });
+
+  // Aucun champ undefined dans le JSON (meme resultat que JSON.stringify).
+  for (const k of Object.keys(body)) if (body[k] === undefined) delete body[k];
+  return body;
+}
+
+/** Ecran a revoir apres un refus de la route. */
+export function stepForRefusal(kind: "country" | "commune" | "unrealistic" | "no_data" | "manual" | "error", type: QState["type"]): StepId {
+  if (kind === "country" || kind === "commune" || kind === "no_data") return "lieu";
+  if (kind === "unrealistic") return type === "terrain" ? "terrain" : "surface";
+  // Avis de valeur sur visite : terrain trop grand, immeuble, ou travaux a
+  // prevoir au-dela du garde-fou du moteur.
+  if (kind === "manual") return type === "terrain" ? "terrain" : type === "immeuble" ? "type" : "aprevoir";
+  return "coordonnees";
+}
+
+/** Lecture prudente d'un etat sauvegarde (sessionStorage) : champs connus seulement. */
+export function restoreState(raw: unknown): QState {
+  if (!raw || typeof raw !== "object") return INITIAL_STATE;
+  const o = raw as Record<string, unknown>;
+  const out = { ...INITIAL_STATE } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(INITIAL_STATE)) {
+    const r = o[k];
+    if (r === undefined) continue;
+    if (typeof v === "string" && typeof r === "string") out[k] = r.slice(0, 5000);
+    else if (typeof v === "boolean" && typeof r === "boolean") out[k] = r;
+    else if (v === null && (r === null || typeof r === "boolean")) out[k] = r;
+    else if (k === "futureCats" && Array.isArray(r)) out[k] = r.filter((c): c is WorkCategory => (WORK_CATEGORIES as readonly string[]).includes(c as string));
+    else if (k === "works" && r && typeof r === "object" && !Array.isArray(r)) {
+      const w: QState["works"] = {};
+      for (const c of WORK_CATEGORIES) {
+        const e = (r as Record<string, unknown>)[c] as { year?: unknown; amount?: unknown } | undefined;
+        if (e && typeof e === "object") w[c] = { year: String(e.year ?? "").slice(0, 4), amount: String(e.amount ?? "").slice(0, 7) };
+      }
+      out[k] = w;
+    }
+  }
+  if (!(PROPERTY_TYPES as readonly string[]).includes(out.type as string)) out.type = "";
+  return out as unknown as QState;
+}

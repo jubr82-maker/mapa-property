@@ -122,7 +122,7 @@ test("champ : liste de la nouvelle table, recherche, drapeau, nom et indicatif v
   }
   const form = read("app/admin/contacts/_components/ContactForm.tsx");
   assert.ok(/pays=\{initial\.fiche\.telephone_pays/.test(form) && /majF\("telephone_pays", iso\)/.test(form));
-  for (const f of ["components/forms/ContactForm.tsx", "components/forms/EstimateForm.tsx", "components/forms/NDAForm.tsx"]) assert.ok(/<PhoneInput/.test(read(f)), f);
+  for (const f of ["components/forms/ContactForm.tsx", "components/forms/EstimateQuestionnaire.tsx", "components/forms/NDAForm.tsx"]) assert.ok(/<PhoneInput/.test(read(f)), f);
 });
 
 console.log(`\n${pass} PASS, ${fail} FAIL`);

@@ -231,7 +231,7 @@ test("Phase 4 : 0,4 jusqu'a 20 m2, 0,3 au-dela, des le premier m2, jamais dans l
 // ---------------------------------------------------------------------------
 test("Phase 5 : A++ lue comme A+, formulaire A+ a I", () => {
   assert.equal(run({ energy: "A++" }).client_output.price_mid, run({ energy: "A+" }).client_output.price_mid);
-  const f = lire("components/forms/EstimateForm.tsx");
+  const f = lire("components/forms/estimate-questionnaire-logic.ts");
   assert.match(f, /const ENERGIES = \["A\+", "A", "B", "C", "D", "E", "F", "G", "H", "I"\] as const;/);
   const src = lire("lib/estimation/engine.ts");
   assert.match(src, /E: 0\.93,\n  F: 0\.87,\n  G: 0\.8,/);
@@ -591,9 +591,10 @@ test("Phase 7 : mention obligatoire dans le resultat et l'e-mail client, 3 langu
     de: "Dieses Ergebnis ist eine Online-Schätzung und dient nur zur Orientierung. Für eine professionelle und genaue Bewertung müssen wir die Immobilie und ihre Umgebung besichtigen.",
   };
   for (const l of ["fr", "en", "de"]) assert.equal(JSON.parse(lire(`messages/${l}.json`)).estimate_form.online_estimate_notice, T[l], l);
-  const form = lire("components/forms/EstimateForm.tsx");
-  const vue = form.slice(form.indexOf("function ResultView("), form.indexOf("function Stat("));
-  assert.match(vue, /<p className="[^"]*text-gold-text[^"]*">\n\s*\{t\("online_estimate_notice"\)\}/);
+  // 17 dec. 2026 : resultat du questionnaire (une question par ecran).
+  const form = lire("components/forms/EstimateQuestionnaire.tsx");
+  const vue = form.slice(form.indexOf("function ResultBlock("), form.indexOf("function TypeIcon("));
+  assert.match(vue, /<p className="[^"]*text-gold-text[^"]*">\{tf\("online_estimate_notice"\)\}<\/p>/);
   const mail = lire("lib/email/estimation-emails.ts");
   assert.equal((mail.match(/MENTION_ESTIMATION_EN_LIGNE\[locale\],/g) ?? []).length, 3);
   // E-mail client reellement construit (adresse fictive, aucun envoi).

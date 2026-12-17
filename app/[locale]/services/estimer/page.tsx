@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withPageMessages } from "@/components/i18n/withPageMessages";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { EstimateForm } from "@/components/forms/EstimateForm";
+import { EstimateQuestionnaire } from "@/components/forms/EstimateQuestionnaire";
 import { getLuxembourgPlaces } from "@/lib/estimation/coverage";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
@@ -50,8 +50,8 @@ async function EstimatePage({
 
         {/* Lieux reconnus (communes, quartiers VDL, localites) et commune
             proposee, calcules cote serveur : le JSON GeoNames reste hors du
-            bundle client. */}
-        <EstimateForm places={getLuxembourgPlaces()} />
+            bundle client. Questionnaire une question par ecran (17 dec. 2026). */}
+        <EstimateQuestionnaire places={getLuxembourgPlaces()} />
         <OpenSearches locale={locale} className="mx-auto mt-16 max-w-3xl" />
         <FaqSection pageKey="estimer" locale={locale} className="mx-auto mt-16 max-w-3xl" />
       </div>
@@ -61,4 +61,4 @@ async function EstimatePage({
 }
 
 // Traductions des composants client de la page seulement (oct. 2026, quotas Vercel).
-export default withPageMessages(EstimatePage, ["common", "disclaimer", "estimate_form", "rgpd", "search"]);
+export default withPageMessages(EstimatePage, ["common", "disclaimer", "estimate_form", "estimate_questionnaire", "rgpd"]);

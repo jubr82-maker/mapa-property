@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Estimateur MAPA, questionnaire</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@600;700;800&amp;family=Archivo:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F0E6CC}
+a{color:#7A5428}a:hover{color:#1F221A}
+button{font-family:inherit;cursor:pointer}
+input,textarea{font-family:inherit;box-sizing:border-box}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+input::placeholder,textarea::placeholder{color:rgba(31,34,26,0.35)}
+input[type=range]{accent-color:#1F221A}
+input:focus,textarea:focus{outline:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #7A5428;outline-offset:3px}
+</style>
+</helmet>
+<div style="min-height: 960px; box-sizing: border-box; background: #F0E6CC; color: #1F221A; font-family: Archivo, system-ui, sans-serif; display: flex; flex-direction: column">
+
+  <header style="padding: 28px 20px 0; display: flex; flex-direction: column; align-items: center; gap: 16px">
+    <span style="font-family: 'Big Shoulders', sans-serif; font-weight: 700; letter-spacing: 0.32em; font-size: 18px; padding-left: 0.32em">MAPA PROPERTY</span>
+    <div style="width: 100%; max-width: 760px; display: flex; flex-direction: column; align-items: center; gap: 10px">
+      <div style="width: 100%; height: 2px; background: rgba(31,34,26,0.12)" aria-hidden="true">
+        <div style="height: 2px; width: {{ progress }}; background: #7A5428"></div>
+      </div>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(31,34,26,0.66)">{{ stepLabel }}</span>
+    </div>
+    <sc-if value="{{ showChips }}" hint-placeholder-val="{{ false }}">
+      <div style="width: 100%; max-width: 760px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px">
+        <sc-for list="{{ recap }}" as="r" hint-placeholder-count="3">
+          <button onClick="{{ r.go }}" aria-label="{{ r.aria }}" title="Modifier" style="min-height: 34px; padding: 0 12px; border-radius: 17px; border: none; background: rgba(31,34,26,0.06); color: #1F221A; font-size: 13px; display: inline-flex; align-items: center; gap: 6px">
+            <span>{{ r.short }}</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7A5428" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+  </header>
+
+  <main style="flex: 1; padding: clamp(36px, 6vw, 72px) 20px 64px; display: flex; justify-content: center">
+
+    <section style="width: 100%; max-width: 760px; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 36px">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: #7A5428">{{ kicker }}</span>
+        <h1 style="margin: 0; font-family: 'Big Shoulders', sans-serif; font-weight: 600; font-size: clamp(38px, 5vw, 62px); line-height: 1.04; letter-spacing: -0.015em">{{ title }}</h1>
+        <sc-if value="{{ showSub }}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; max-width: 560px; font-size: 17px; line-height: 1.55; color: rgba(31,34,26,0.72)">{{ sub }}</p>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{ showLieu }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 16px">
+          <input value="{{ lieu }}" onInput="{{ lieuInput }}" aria-label="Commune, localité ou quartier" placeholder="Commune, localité ou quartier" style="width: 100%; max-width: 560px; border: none; border-bottom: 2px solid #1F221A; background: transparent; color: #1F221A; font-family: 'Big Shoulders', sans-serif; font-weight: 600; font-size: 40px; padding: 4px 0 10px; text-align: center">
+          <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">
+            <sc-for list="{{ lieuxSugg }}" as="o" hint-placeholder-count="3">
+              <button onClick="{{ o.pick }}" style="min-height: 44px; padding: 0 18px; border-radius: 22px; border: none; background: rgba(31,34,26,0.07); color: #1F221A; font-size: 15px">{{ o.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showGrid }}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px">
+          <sc-for list="{{ grid }}" as="o" hint-placeholder-count="6">
+            <button onClick="{{ o.pick }}" style="height: 132px; border-radius: 18px; border: none; background: {{ o.bg }}; color: {{ o.fg }}; padding: 18px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; text-align: center">
+              <sc-if value="{{ o.isFlat }}" hint-placeholder-val="{{ true }}"><svg width="36" height="36" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="7" y="4" width="20" height="26" rx="1.5"/><path d="M12 10h3M19 10h3M12 16h3M19 16h3M12 22h3M19 22h3M15 30v-4h4v4"/></svg></sc-if>
+              <sc-if value="{{ o.isHouse }}" hint-placeholder-val="{{ false }}"><svg width="36" height="36" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 15L17 5l12 10"/><path d="M8 13v16h18V13"/><path d="M14 29v-8h6v8"/></svg></sc-if>
+              <sc-if value="{{ o.isPent }}" hint-placeholder-val="{{ false }}"><svg width="36" height="36" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 12h16v18H9z"/><path d="M5 12h24"/><path d="M13 8h8v4"/><path d="M13 18h3M18 18h3M13 24h3M18 24h3"/></svg></sc-if>
+              <sc-if value="{{ o.isDuplex }}" hint-placeholder-val="{{ false }}"><svg width="36" height="36" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="6" y="5" width="22" height="25" rx="1.5"/><path d="M6 17h22"/><path d="M11 22l4-4M11 10h4M19 10h4M19 23h4"/></svg></sc-if>
+              <sc-if value="{{ o.isVilla }}" hint-placeholder-val="{{ false }}"><svg width="36" height="36" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 18l9-7 9 7"/><path d="M5 16v13h28"/><path d="M21 22h10v7"/><path d="M10 29v-6h4v6"/><path d="M25 22v-4h4"/></svg></sc-if>
+              <sc-if value="{{ o.isLand }}" hint-placeholder-val="{{ false }}"><svg width="36" height="36" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 26l8-6 7 4 11-8"/><path d="M4 30h26"/><path d="M24 7v6M21 10h6"/></svg></sc-if>
+              <span style="font-family: 'Big Shoulders', sans-serif; font-weight: 600; font-size: 24px">{{ o.label }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showList }}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px">
+          <sc-for list="{{ list }}" as="o" hint-placeholder-count="5">
+            <button onClick="{{ o.pick }}" style="min-height: 76px; border-radius: 16px; border: none; background: {{ o.bg }}; color: {{ o.fg }}; padding: 14px 18px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; text-align: center">
+              <span style="font-size: 17px; font-weight: 600">{{ o.label }}</span>
+              <span style="font-size: 13.5px; opacity: 0.7">{{ o.sub }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showCpe }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 520px; align-self: center">
+          <sc-for list="{{ cpes }}" as="o" hint-placeholder-count="10">
+            <button onClick="{{ o.pick }}" aria-label="{{ o.aria }}" style="display: flex; align-items: center; gap: 14px; height: 38px; padding: 0; border: none; background: transparent; color: #1F221A">
+              <span style="height: 34px; width: {{ o.width }}; border-radius: 3px 17px 17px 3px; background: {{ o.color }}; color: {{ o.fg }}; display: flex; align-items: center; padding-left: 14px; box-sizing: border-box; font-family: 'Big Shoulders', sans-serif; font-weight: 800; font-size: 20px; box-shadow: {{ o.ring }}">{{ o.label }}</span>
+              <span style="font-size: 14px; font-weight: 600; color: #7A5428">{{ o.mark }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showNums }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 36px 56px">
+          <sc-for list="{{ nums }}" as="o" hint-placeholder-count="2">
+            <div style="flex: 1 1 260px; max-width: 420px; display: flex; flex-direction: column; gap: 10px">
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.24em; text-align: center; color: rgba(31,34,26,0.66)">{{ o.label }}</span>
+              <div style="display: flex; align-items: center; gap: 14px">
+                <button aria-label="{{ o.minusLabel }}" onClick="{{ o.minus }}" style="flex: none; width: 48px; height: 48px; border-radius: 24px; border: none; background: rgba(31,34,26,0.07); color: #1F221A; font-size: 24px">−</button>
+                <div style="flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; border-bottom: 2px solid #1F221A">
+                  <input type="number" inputmode="numeric" aria-label="{{ o.label }}" value="{{ o.value }}" placeholder="{{ o.placeholder }}" onInput="{{ o.onInput }}" style="flex: 1; min-width: 0; width: 100%; border: none; background: transparent; color: #1F221A; font-family: 'Big Shoulders', sans-serif; font-weight: 800; font-size: {{ o.size }}; line-height: 1; padding: 0 0 6px; text-align: center">
+                  <span style="flex: none; font-family: 'Big Shoulders', sans-serif; font-weight: 700; font-size: 22px; color: #7A5428">{{ o.unit }}</span>
+                </div>
+                <button aria-label="{{ o.plusLabel }}" onClick="{{ o.plus }}" style="flex: none; width: 48px; height: 48px; border-radius: 24px; border: none; background: #1F221A; color: #F0E6CC; font-size: 24px">+</button>
+              </div>
+              <sc-if value="{{ o.slider }}" hint-placeholder-val="{{ false }}">
+                <input type="range" aria-label="{{ o.label }}" min="{{ o.min }}" max="{{ o.max }}" step="1" value="{{ o.rangeVal }}" onInput="{{ o.onInput }}" style="width: 100%; margin: 6px 0 0">
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showToggles }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 40px">
+          <sc-for list="{{ toggles }}" as="o" hint-placeholder-count="2">
+            <div style="display: flex; align-items: center; gap: 16px">
+              <span style="font-size: 16px; font-weight: 500">{{ o.label }}</span>
+              <div style="display: flex; padding: 4px; border-radius: 26px; background: rgba(31,34,26,0.07)">
+                <button onClick="{{ o.yes }}" style="min-width: 68px; height: 44px; border-radius: 22px; border: none; background: {{ o.yesBg }}; color: {{ o.yesFg }}; font-size: 15px; font-weight: 600">Oui</button>
+                <button onClick="{{ o.no }}" style="min-width: 68px; height: 44px; border-radius: 22px; border: none; background: {{ o.noBg }}; color: {{ o.noFg }}; font-size: 15px; font-weight: 600">Non</button>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showWorks }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; color: rgba(31,34,26,0.66)">QUELS POSTES ?</span>
+          <sc-for list="{{ workGroups }}" as="g" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+              <span style="font-size: 15px; font-weight: 600">{{ g.title }}</span>
+              <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">
+                <sc-for list="{{ g.items }}" as="o" hint-placeholder-count="5">
+                  <button onClick="{{ o.toggle }}" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: none; background: {{ o.bg }}; color: {{ o.fg }}; font-size: 15px">{{ o.label }}</button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+          <sc-for list="{{ worksPicked }}" as="o" hint-placeholder-count="1">
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 12px 28px; padding-top: 8px">
+              <span style="flex: 0 1 200px; font-family: 'Big Shoulders', sans-serif; font-weight: 600; font-size: 24px; padding-bottom: 8px">{{ o.label }}</span>
+              <label style="flex: none; width: 120px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: rgba(31,34,26,0.62)">Année
+                <input type="number" inputmode="numeric" value="{{ o.year }}" placeholder="2021" onInput="{{ o.onYear }}" style="width: 100%; border: none; border-bottom: 1px solid rgba(31,34,26,0.5); background: transparent; color: #1F221A; font-size: 20px; padding: 4px 0">
+              </label>
+              <label style="flex: none; width: 170px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: rgba(31,34,26,0.62)">Montant en euros, facultatif
+                <input type="number" inputmode="numeric" value="{{ o.amount }}" placeholder="15000" onInput="{{ o.onAmount }}" style="width: 100%; border: none; border-bottom: 1px solid rgba(31,34,26,0.5); background: transparent; color: #1F221A; font-size: 20px; padding: 4px 0">
+              </label>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showFut }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; color: rgba(31,34,26,0.66)">QUELS POSTES ?</span>
+          <sc-for list="{{ futGroups }}" as="g" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+              <span style="font-size: 15px; font-weight: 600">{{ g.title }}</span>
+              <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">
+                <sc-for list="{{ g.items }}" as="o" hint-placeholder-count="5">
+                  <button onClick="{{ o.toggle }}" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: none; background: {{ o.bg }}; color: {{ o.fg }}; font-size: 15px">{{ o.label }}</button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showContact }}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px 32px">
+          <sc-for list="{{ texts }}" as="o" hint-placeholder-count="4">
+            <label style="display: flex; flex-direction: column; gap: 4px">
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.24em; text-align: center; color: rgba(31,34,26,0.66)">{{ o.label }}</span>
+              <input type="{{ o.kind }}" inputmode="{{ o.mode }}" autocomplete="{{ o.auto }}" value="{{ o.value }}" placeholder="{{ o.placeholder }}" onInput="{{ o.onInput }}" style="width: 100%; border: none; border-bottom: 1px solid rgba(31,34,26,0.5); background: transparent; color: #1F221A; font-size: 19px; padding: 6px 0 8px; text-align: center">
+            </label>
+          </sc-for>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.24em; text-align: center; color: rgba(31,34,26,0.66)">MESSAGE, FACULTATIF</span>
+          <textarea value="{{ msg }}" onInput="{{ msgInput }}" placeholder="Votre projet, votre calendrier" style="text-align: center; min-height: 64px; width: 100%; border: none; border-bottom: 1px solid rgba(31,34,26,0.5); background: transparent; color: #1F221A; font-size: 17px; padding: 6px 0; resize: vertical"></textarea>
+        </label>
+        <div style="display: flex; flex-direction: column; gap: 12px; max-width: 560px; align-self: center">
+          <label style="display: flex; align-items: flex-start; gap: 12px; font-size: 14.5px; line-height: 1.5">
+            <input type="checkbox" checked="{{ consent }}" onChange="{{ consentToggle }}" style="flex: none; width: 22px; height: 22px; margin: 0; accent-color: #1F221A">
+            <span>J’accepte d’être recontacté au sujet de cette estimation, y compris pour un avis de valeur détaillé.</span>
+          </label>
+          <label style="display: flex; align-items: flex-start; gap: 12px; font-size: 14.5px; line-height: 1.5">
+            <input type="checkbox" checked="{{ rgpd }}" onChange="{{ rgpdToggle }}" style="flex: none; width: 22px; height: 22px; margin: 0; accent-color: #1F221A">
+            <span>J’ai lu la <a href="#">politique de confidentialité</a> et j’accepte le traitement de mes données pour cette demande.</span>
+          </label>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showUnknown }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ unknownPick }}" style="align-self: center; min-height: 44px; padding: 0 20px; border-radius: 22px; border: none; background: {{ unknownBg }}; color: {{ unknownFg }}; font-size: 15px">{{ unknownLabel }}</button>
+      </sc-if>
+
+      <sc-if value="{{ showResult }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center">
+          <span style="font-family: 'Big Shoulders', sans-serif; font-weight: 600; font-size: clamp(44px, 5vw, 64px); line-height: 1; color: #7A5428">[PRIX CALCULÉ PAR LE MOTEUR]</span>
+          <div style="width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 10px">
+            <div style="position: relative; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgba(224,175,110,0.35), #e0af6e 50%, rgba(224,175,110,0.35))">
+              <span aria-hidden="true" style="position: absolute; left: 50%; top: -6px; width: 20px; height: 20px; margin-left: -10px; border-radius: 10px; background: #1F221A; box-shadow: 0 0 0 4px #F0E6CC"></span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 14px; color: rgba(31,34,26,0.72)"><span>[BAS]</span><span>Fourchette probable</span><span>[HAUT]</span></div>
+          </div>
+          <p style="margin: 0; max-width: 600px; font-size: 15px; line-height: 1.55; color: rgba(31,34,26,0.78)"><strong style="color: #7A5428">Fiabilité élevée.</strong> Calcul fondé sur les prix officiels de la commune. Dans cette maquette, le prix n’est pas calculé : sur le site, il viendra du moteur d’estimation.</p>
+          <p style="margin: 0; max-width: 600px; font-size: 16px; line-height: 1.55; font-weight: 600; color: #7A5428">Ce résultat est une estimation en ligne, donnée à titre indicatif. Pour une estimation professionnelle et précise, nous devons voir le bien et son environnement.</p>
+        </div>
+      </sc-if>
+
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 8px">
+        <sc-if value="{{ notResult }}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{ next }}" style="min-height: 58px; padding: 0 32px; border-radius: 29px; border: none; background: {{ ctaBg }}; color: {{ ctaFg }}; font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 10px">
+            <span>{{ ctaLabel }}</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </sc-if>
+        <sc-if value="{{ showResult }}" hint-placeholder-val="{{ false }}">
+          <button style="min-height: 58px; padding: 0 32px; border-radius: 29px; border: none; background: #1F221A; color: #F0E6CC; font-size: 17px; font-weight: 600">Recevoir mon avis de valeur</button>
+        </sc-if>
+        <button onClick="{{ back }}" style="min-height: 44px; padding: 0 12px; border: none; background: transparent; color: #1F221A; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; visibility: {{ backVis }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span>Question précédente</span>
+        </button>
+      </div>
+
+      <sc-if value="{{ showResult }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 12px">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; color: #7A5428; padding-bottom: 8px">VOS RÉPONSES</span>
+          <sc-for list="{{ recap }}" as="r" hint-placeholder-count="4">
+            <button onClick="{{ r.go }}" aria-label="{{ r.aria }}" style="width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 0; border: none; border-top: 1px solid rgba(31,34,26,0.12); background: transparent; color: #1F221A; text-align: center">
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: 0.24em; color: rgba(31,34,26,0.6)">{{ r.label }}</span>
+              <span style="font-size: 16px; line-height: 1.4">{{ r.value }}</span>
+              <span style="font-size: 13px; color: #7A5428; text-decoration: underline">Modifier</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </section>
+
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = this.fresh(); }
+  fresh() {
+    return { i: 0, max: 0, type: null, lieu: '', surface: '85', surfTot: '', terrain: '', soussol: '0', etage: null, vefa: null, lift: null, atyp: null,
+      chambres: '2', sdb: '1', annee: '', anneeNsp: false, etat: null, wLevel: null, works: {}, cpe: null,
+      balcon: '0', terrasse: '0', jardin: '0', pInt: '1', pExt: '0', cave: '0',
+      fut: null, futWorks: {}, devis: '',
+      prenom: '', nom: '', email: '', tel: '', msg: '', consent: false, rgpd: false };
+  }
+  pick(on) { return on ? { bg: '#1F221A', fg: '#F0E6CC' } : { bg: 'rgba(31,34,26,0.06)', fg: '#1F221A' }; }
+  num(key, label, unit, ph, max, big, min) {
+    const s = this.state; const n = parseInt(s[key], 10); const cur = Number.isFinite(n) ? n : 0; const lo = min || 0;
+    return { label: label.toUpperCase(), unit, value: s[key], placeholder: ph, size: big ? '84px' : '48px', slider: Boolean(big), min: lo, max, rangeVal: String(Math.max(lo, Math.min(max, cur || lo))),
+      minusLabel: 'Moins 1, ' + label, plusLabel: 'Plus 1, ' + label,
+      onInput: (e) => this.setState({ [key]: String(e.target.value).replace(/[^0-9]/g, '').slice(0, 6), anneeNsp: key === 'annee' ? false : this.state.anneeNsp }),
+      minus: () => this.setState({ [key]: String(Math.max(lo, cur - 1)) }),
+      plus: () => this.setState({ [key]: String(Math.min(max, Math.max(lo, cur + 1))) }) };
+  }
+  tog(key, label) {
+    const s = this.state, y = s[key] === true, n = s[key] === false;
+    return { label, yes: () => this.setState({ [key]: true }), no: () => this.setState({ [key]: false }),
+      yesBg: y ? '#1F221A' : 'transparent', yesFg: y ? '#F0E6CC' : '#1F221A', noBg: n ? '#1F221A' : 'transparent', noFg: n ? '#F0E6CC' : '#1F221A' };
+  }
+  renderVals() {
+    const s = this.state; const set = (p) => () => this.setState(p);
+    const house = s.type === 'maison' || s.type === 'villa'; const land = s.type === 'terrain'; const flat = !house && !land;
+    const ids = land ? ['type', 'lieu', 'terrain', 'contact', 'result']
+      : house ? ['type', 'lieu', 'surface', 'maison', 'pieces', 'annee', 'etat', 'travaux', 'aprevoir', 'cpe', 'ext', 'park', 'contact', 'result']
+      : ['type', 'lieu', 'surface', 'etage', 'atyp', 'pieces', 'annee', 'etat', 'travaux', 'aprevoir', 'cpe', 'ext', 'park', 'contact', 'result'];
+    const i = Math.min(s.i, ids.length - 1); const id = ids[i]; const total = ids.length - 1;
+    const V = { title: '', sub: '', grid: [], list: [], nums: [], toggles: [], unknown: null };
+    const OPTS = {
+      etage: [['basement', 'Rez-de-jardin ou sous-sol'], ['ground', 'Rez-de-chaussée'], ['first', '1er étage'], ['middle', '2e ou 3e étage'], ['high', '4e étage ou plus'], ['top', 'Dernier étage'], ['penthouse', 'Attique', 'Dernier étage en retrait']],
+      atyp: [['standard', 'Classique', 'Un seul niveau'], ['studio', 'Studio', 'Une pièce principale'], ['duplex', 'Duplex', 'Sur deux niveaux'], ['triplex', 'Triplex', 'Sur trois niveaux'], ['loft', 'Loft', 'Grand volume ouvert']],
+      etat: [['new', 'Neuf, jamais habité', 'Remis récemment par le promoteur'], ['excellent', 'Excellent', 'Rénové il y a moins de 5 ans'], ['good', 'Bon état', 'Habitable tel quel'], ['fair', 'À rafraîchir', 'Peintures, sols, petits travaux'], ['to_renovate', 'À rénover', 'Cuisine, salle de bain, technique'], ['major_works', 'Gros travaux à prévoir', 'Toiture, structure, isolation']],
+      wLevel: [['oui', 'Oui, des travaux ont été réalisés', 'Vous choisissez les postes juste en dessous'], ['aucun', 'Non, pas de travaux depuis la construction ou l’achat', '']],
+      fut: [['oui', 'Oui, des travaux sont à prévoir', 'Vous choisissez les postes juste en dessous'], ['non', 'Non, rien à prévoir', '']]
+    };
+    const lbl = (key) => { const r = OPTS[key].find(([k]) => k === s[key]); return r ? r[1] : ''; };
+    const L = (key) => OPTS[key].map(([k, l, sub]) => ({ label: l, sub: sub || '', ...this.pick(s[key] === k), pick: set({ [key]: k }) }));
+    const TYPES = [['appartement', 'Appartement', 'isFlat'], ['maison', 'Maison', 'isHouse'], ['penthouse', 'Penthouse', 'isPent'], ['duplex', 'Duplex', 'isDuplex'], ['villa', 'Villa', 'isVilla'], ['terrain', 'Terrain à bâtir', 'isLand']];
+    if (id === 'type') {
+      V.title = 'Quel bien souhaitez-vous estimer ?'; V.sub = 'Une question à la fois, environ 3 minutes. Vous pouvez revenir sur chaque réponse.';
+      V.grid = TYPES.map(([k, l, ic]) => ({ label: l, isFlat: false, isHouse: false, isPent: false, isDuplex: false, isVilla: false, isLand: false, [ic]: true, ...this.pick(s.type === k), pick: set({ type: k }) }));
+    }
+    if (id === 'lieu') { V.title = 'Où se trouve-t-il ?'; V.sub = 'Le calcul part des prix officiels de votre commune.'; }
+    if (id === 'surface') { V.title = 'Quelle est sa surface habitable ?'; V.sub = 'Tapez-la ou ajustez au m² près. Balcons, terrasses, caves et garages sont demandés ensuite.';
+      V.nums = [this.num('surface', 'Surface habitable', 'm²', '85', 400, true, 10), this.num('surfTot', 'Surface totale, facultatif', 'm²', '', 2000)]; }
+    if (id === 'maison') { V.title = 'Le terrain et le sous-sol'; V.sub = '1 are = 100 m².'; V.nums = [this.num('terrain', 'Surface du terrain', 'm²', '600', 3000, true, 50), this.num('soussol', 'Sous-sol aménagé', 'm²', '0', 1000)]; }
+    if (id === 'terrain') { V.title = 'Quelle est la surface du terrain ?'; V.sub = '1 are = 100 m².'; V.nums = [this.num('terrain', 'Surface du terrain', 'm²', '500', 3000, true, 50)]; }
+    if (id === 'etage') { V.title = 'À quel étage se situe-t-il ?'; V.list = L('etage'); V.toggles = [this.tog('lift', 'Ascenseur'), this.tog('vefa', 'Vendu sur plan (VEFA)')]; }
+    if (id === 'atyp') { V.title = 'Quel type de logement ?'; V.list = L('atyp'); }
+    if (id === 'pieces') { V.title = 'Comment est-il composé ?'; V.nums = [this.num('chambres', 'Chambres', '', '2', 20), this.num('sdb', 'Salles de bain ou de douche', '', '1', 10)]; }
+    if (id === 'annee') { V.title = 'En quelle année a-t-il été construit ?'; V.sub = 'Une année approximative suffit.';
+      V.nums = [this.num('annee', 'Année de construction', '', '1995', 2027, true, 1900)];
+      V.unknown = { label: 'Je ne connais pas l’année', on: s.anneeNsp, pick: () => this.setState({ anneeNsp: !s.anneeNsp, annee: '' }) }; }
+    if (id === 'etat') { V.title = 'Dans quel état est-il aujourd’hui ?'; V.list = L('etat'); }
+    if (id === 'travaux') { V.title = 'Des travaux ont-ils été réalisés ?'; V.sub = 'Choisissez chaque poste rénové et indiquez son année : un poste refait retrouve toute sa valeur.'; V.list = L('wLevel'); }
+    if (id === 'aprevoir') { V.title = 'Des travaux sont-ils à prévoir ?'; V.sub = 'Si vous avez un devis, son montant est déduit du prix, comme le ferait un acheteur.'; V.list = L('fut');
+      if (s.fut === 'oui') V.nums = [this.num('devis', 'Montant du devis en euros, facultatif', '€', '', 2000000)]; }
+    if (id === 'cpe') { V.title = 'Quelle est sa classe énergétique ?'; V.sub = 'Elle figure sur le certificat de performance énergétique.'; V.unknown = { label: 'Je ne la connais pas', on: s.cpe === 'nsp', pick: set({ cpe: 'nsp' }) }; }
+    if (id === 'ext') { V.title = 'Ses extérieurs'; V.sub = 'Comptés à part de la surface habitable, selon les coefficients officiels du cadastre.';
+      V.nums = [this.num('balcon', 'Balcon ou loggia', 'm²', '0', 500), this.num('terrasse', 'Terrasse', 'm²', '0', 2000)];
+      if (flat) V.nums.push(this.num('jardin', 'Jardin privatif', 'm²', '0', 5000)); }
+    if (id === 'park') { V.title = 'Parkings et cave'; V.sub = flat ? 'La cave privative compte à part, selon le coefficient officiel du cadastre. 0 si vous n’en avez pas.' : 'Cave ou sous-sol non aménagé : comptés à part du sous-sol aménagé. 0 si vous n’en avez pas.';
+      V.nums = [this.num('pInt', 'Places intérieures ou garage', '', '0', 10), this.num('pExt', 'Places extérieures', '', '0', 10), this.num('cave', flat ? 'Surface de la cave privative' : 'Cave ou sous-sol non aménagé', 'm²', '0', 500)]; }
+    if (id === 'contact') { V.title = 'À qui envoyer le résultat ?'; V.sub = 'Vous recevez l’estimation par e-mail. Vos données servent uniquement à cette demande.'; }
+    if (id === 'result') { V.title = 'Votre bien vaut environ'; }
+    const WORKS = [['toiture', 'Toiture'], ['facade_isolation', 'Façade et isolation'], ['pac', 'Pompe à chaleur'], ['chauffage', 'Chauffage'], ['photovoltaique', 'Panneaux solaires'], ['electricite', 'Électricité'], ['menuiseries', 'Fenêtres et portes'], ['cuisine', 'Cuisine'], ['salle_de_bain', 'Salle de bain'], ['peinture', 'Peintures'], ['sols_revetements', 'Sols'], ['amenagement_exterieur', 'Aménagements extérieurs'], ['piscine', 'Piscine']];
+    const chip = (k) => ({ label: WORKS.find((r) => r[0] === k)[1], ...this.pick(Boolean(s.works[k])), toggle: () => { const w = { ...this.state.works }; if (w[k]) delete w[k]; else w[k] = { year: '', amount: '' }; this.setState({ works: w }); } });
+    const GROUPS = [['Gros œuvre et énergie', ['toiture', 'facade_isolation', 'menuiseries', 'pac', 'chauffage', 'photovoltaique']], ['Technique et pièces d’eau', ['electricite', 'cuisine', 'salle_de_bain', 'piscine']], ['Finitions et extérieurs', ['peinture', 'sols_revetements', 'amenagement_exterieur']]];
+    const workGroups = GROUPS.map(([title, keys]) => ({ title, items: keys.map(chip) }));
+    const chipF = (k) => ({ label: WORKS.find((r) => r[0] === k)[1], ...this.pick(Boolean(s.futWorks[k])), toggle: () => { const w = { ...this.state.futWorks }; if (w[k]) delete w[k]; else w[k] = true; this.setState({ futWorks: w }); } });
+    const futGroups = GROUPS.map(([title, keys]) => ({ title, items: keys.map(chipF) }));
+    const nF = Object.keys(s.futWorks).length;
+    const ampleur = GROUPS[0][1].some((k) => s.works[k]) ? 'Gros travaux' : GROUPS[1][1].some((k) => s.works[k]) ? 'Travaux moyens' : 'Petits travaux';
+    const upd = (k, f) => (e) => { const w = { ...this.state.works }; w[k] = { ...w[k], [f]: String(e.target.value).replace(/[^0-9]/g, '').slice(0, f === 'year' ? 4 : 7) }; this.setState({ works: w }); };
+    const worksPicked = WORKS.filter(([k]) => s.works[k]).map(([k, l]) => ({ label: l, year: s.works[k].year, amount: s.works[k].amount, onYear: upd(k, 'year'), onAmount: upd(k, 'amount') }));
+    const CPE = [['A+', '#1B7A3A', '#F0E6CC', 36], ['A', '#2E9A46', '#F0E6CC', 42], ['B', '#86BC3F', '#1F221A', 48], ['C', '#CBD62B', '#1F221A', 54], ['D', '#F2D31B', '#1F221A', 60], ['E', '#F4A51F', '#1F221A', 66], ['F', '#EB6D26', '#1F221A', 72], ['G', '#DD3A2E', '#F0E6CC', 78], ['H', '#B4241F', '#F0E6CC', 84], ['I', '#7D1514', '#F0E6CC', 90]];
+    const cpes = CPE.map(([c, color, fg, w]) => ({ label: c, color, fg, width: w + '%', aria: 'Classe ' + c, mark: s.cpe === c ? 'Votre classe' : '', ring: s.cpe === c ? '0 0 0 3px #F0E6CC, 0 0 0 5px #1F221A' : 'none', pick: set({ cpe: c }) }));
+    const unkOn = Boolean(V.unknown && V.unknown.on);
+    const yearOk = s.anneeNsp || (parseInt(s.annee, 10) >= 1800 && parseInt(s.annee, 10) <= 2027);
+    const okMap = { type: Boolean(s.type), lieu: s.lieu.trim().length > 1, surface: parseInt(s.surface, 10) >= 10, maison: parseInt(s.terrain, 10) > 0, terrain: parseInt(s.terrain, 10) > 0,
+      etage: Boolean(s.etage), atyp: Boolean(s.atyp), pieces: true, annee: yearOk, etat: Boolean(s.etat), travaux: Boolean(s.wLevel), aprevoir: Boolean(s.fut), cpe: Boolean(s.cpe), ext: true, park: true,
+      contact: Boolean(s.prenom.trim() && s.nom.trim() && /.+@.+\..+/.test(s.email) && s.tel.replace(/[^0-9]/g, '').length >= 8 && s.rgpd), result: true };
+    const ready = okMap[id];
+    const txt = (key, label, kind, mode, auto, ph) => ({ label: label.toUpperCase(), kind, mode, auto, placeholder: ph, value: s[key], onInput: (e) => this.setState({ [key]: String(e.target.value).slice(0, 120) }) });
+    const texts = [txt('prenom', 'Prénom', 'text', 'text', 'given-name', 'Client'), txt('nom', 'Nom', 'text', 'text', 'family-name', 'Exemple 1'), txt('email', 'E-mail', 'email', 'email', 'email', 'exemple1@domaine-test.lu'), txt('tel', 'Téléphone', 'tel', 'tel', 'tel', '+352 000 000 001')];
+    const typeLabel = (TYPES.find(([k]) => k === s.type) || [0, ''])[1];
+    const nW = Object.keys(s.works).length;
+    const yn = (v) => (v === true ? 'oui' : v === false ? 'non' : 'non précisé');
+    const valueOf = {
+      type: ['TYPE DE BIEN', typeLabel], lieu: ['LIEU', s.lieu], surface: ['SURFACE', s.surface + ' m² habitables' + (s.surfTot ? ', ' + s.surfTot + ' m² au total' : '')],
+      maison: ['TERRAIN ET SOUS-SOL', (s.terrain || '?') + ' m² de terrain, ' + s.soussol + ' m² de sous-sol aménagé'], terrain: ['TERRAIN', (s.terrain || '?') + ' m²'],
+      etage: ['ÉTAGE', lbl('etage') + ', ascenseur ' + yn(s.lift) + (s.vefa ? ', sur plan' : '')], atyp: ['TYPE DE LOGEMENT', lbl('atyp')],
+      pieces: ['COMPOSITION', s.chambres + ' chambre' + (s.chambres === '1' ? '' : 's') + ', ' + s.sdb + ' salle' + (s.sdb === '1' ? '' : 's') + ' de bain'],
+      annee: ['CONSTRUCTION', s.anneeNsp ? 'Année inconnue' : s.annee], etat: ['ÉTAT', lbl('etat')],
+      travaux: ['TRAVAUX', s.wLevel === 'aucun' ? 'Pas de travaux récents' : (nW ? ampleur + ', ' + nW + ' poste' + (nW > 1 ? 's' : '') : (s.wLevel ? 'Postes à préciser' : ''))],
+      aprevoir: ['TRAVAUX À PRÉVOIR', s.fut === 'non' ? 'Rien à prévoir' : (s.fut === 'oui' ? (nF ? nF + ' poste' + (nF > 1 ? 's' : '') : 'Postes à préciser') + (s.devis ? ', devis ' + Number(s.devis).toLocaleString('fr-FR') + ' €' : '') : '')], cpe: ['ÉNERGIE', s.cpe === 'nsp' ? 'Classe inconnue' : 'Classe ' + s.cpe],
+      ext: ['EXTÉRIEURS', 'Balcon ' + s.balcon + ' m², terrasse ' + s.terrasse + ' m²' + (flat ? ', jardin ' + s.jardin + ' m²' : '')],
+      park: ['PARKINGS ET CAVE', s.pInt + ' intérieur, ' + s.pExt + ' extérieur, ' + (s.cave && s.cave !== '0' ? 'cave ' + s.cave + ' m²' : 'pas de cave')], contact: ['COORDONNÉES', (s.prenom + ' ' + s.nom).trim()]
+    };
+    const recap = ids.slice(0, -1).map((k, j) => ({ k, j })).filter(({ j }) => j < i || (j <= s.max && j !== i))
+      .map(({ k, j }) => ({ label: valueOf[k][0], value: valueOf[k][1] || 'À compléter', color: valueOf[k][1] ? '#F0E6CC' : 'rgba(240,230,204,0.5)', short: valueOf[k][1] || valueOf[k][0].toLowerCase(), action: 'Modifier', aria: 'Modifier : ' + valueOf[k][0].toLowerCase(), go: () => this.setState({ i: j }) }));
+    const pad = (n) => (n < 10 ? '0' : '') + n;
+    const go = (j) => this.setState({ i: j, max: Math.max(this.state.max, j) });
+    return {
+      title: V.title, sub: V.sub, showSub: Boolean(V.sub),
+      kicker: id === 'result' ? 'VOTRE ESTIMATION' : 'QUESTION ' + pad(i + 1) + ' SUR ' + pad(total),
+      stepLabel: id === 'result' ? 'Estimation terminée' : 'Estimation gratuite et sans engagement',
+      progress: Math.round(Math.min(i, total) / total * 100) + '%',
+      showLieu: id === 'lieu', lieu: s.lieu, lieuInput: (e) => this.setState({ lieu: e.target.value.slice(0, 60) }),
+      lieuxSugg: ['Steinfort', 'Hagen (Steinfort)', 'Belair (Luxembourg)'].map((l) => ({ label: l, pick: set({ lieu: l }) })),
+      showGrid: V.grid.length > 0, grid: V.grid, showList: V.list.length > 0, list: V.list,
+      showCpe: id === 'cpe', cpes, showNums: V.nums.length > 0, nums: V.nums, showToggles: V.toggles.length > 0, toggles: V.toggles,
+      showWorks: id === 'travaux' && s.wLevel === 'oui', workGroups, worksPicked,
+      showFut: id === 'aprevoir' && s.fut === 'oui', futGroups,
+      showContact: id === 'contact', texts, msg: s.msg, msgInput: (e) => this.setState({ msg: String(e.target.value).slice(0, 1000) }),
+      consent: s.consent, consentToggle: () => this.setState({ consent: !s.consent }), rgpd: s.rgpd, rgpdToggle: () => this.setState({ rgpd: !s.rgpd }),
+      showUnknown: Boolean(V.unknown), unknownLabel: V.unknown ? V.unknown.label : '', unknownPick: V.unknown ? V.unknown.pick : null,
+      unknownBg: unkOn ? '#1F221A' : 'rgba(31,34,26,0.07)', unknownFg: unkOn ? '#F0E6CC' : '#1F221A',
+      showResult: id === 'result', notResult: id !== 'result',
+      recap, recapEmpty: recap.length === 0, showChips: recap.length > 0 && id !== 'result', doneLabel: Math.min(i, total) + ' sur ' + total + ' répondues',
+      backVis: i > 0 ? 'visible' : 'hidden',
+      ctaLabel: i === total - 1 ? 'Voir mon estimation' : 'Continuer',
+      ctaBg: ready ? '#1F221A' : 'rgba(31,34,26,0.12)', ctaFg: ready ? '#F0E6CC' : 'rgba(31,34,26,0.45)',
+      next: () => { if (ready) go(Math.min(total, i + 1)); },
+      back: () => this.setState({ i: Math.max(0, i - 1) }),
+      restart: () => this.setState(this.fresh())
+    };
+  }
+}
+</script>
+</body>
+</html>
