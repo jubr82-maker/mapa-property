@@ -1107,7 +1107,7 @@
     },
     "years_count": "{count} years",
     "manual_title": "Valuation after a visit",
-    "manual_body": "For this type of property, a reliable valuation requires a visit. We offer you a personalised valuation opinion.",
+    "manual_body": "For this property, a reliable valuation requires a visit. We offer you a personalised valuation opinion.",
     "manual_cta": "Request a valuation opinion",
     "online_estimate_notice": "This result is an online estimate, given for information only. For a professional and accurate valuation, we need to see the property and its surroundings."
   },
@@ -10068,9 +10068,6 @@
     "plus_aria": "Plus 1, {label}",
     "type_appartement": "Apartment",
     "type_maison": "House",
-    "type_penthouse": "Penthouse",
-    "type_duplex": "Duplex",
-    "type_villa": "Villa",
     "type_terrain": "Building plot",
     "q_type_title": "Which property would you like to value?",
     "q_type_sub": "One question at a time, about 3 minutes. You can go back to any answer.",

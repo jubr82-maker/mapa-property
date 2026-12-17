@@ -172,7 +172,8 @@ test("derniers defauts (11 dec.) : grilles bornees a l'ecran (Contact, capacite 
   // les tuiles des types passent a la ligne, centrees, bornees a l'ecran.
   const e = lire("components/forms/EstimateQuestionnaire.tsx");
   assert.ok(!/grid-cols-\d|className="grid/.test(e), "aucune grille a colonnes dans le questionnaire d'estimation");
-  assert.match(e, /<div className="flex flex-wrap justify-center gap-3">/);
+  // 17 dec. 2026 : trois tuiles, une rangee centree sur ordinateur, empilees sur mobile.
+  assert.match(e, /<div className="flex w-full flex-col items-center gap-3 sm:flex-row sm:justify-center">/);
   assert.match(e, /min-h-\[112px\] w-full max-w-\[236px\]/);
   assert.match(e, /className=\{`w-full min-w-0 flex-1 bg-transparent/);
   for (const f of ["components/forms/NDAForm.tsx", "components/forms/WaitlistForm.tsx"]) assert.match(lire(f), /<form onSubmit=\{onSubmit\} className="grid grid-cols-1 gap-4">/, f);

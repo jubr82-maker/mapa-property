@@ -5,7 +5,10 @@
 //  - reponse suffisante pour chaque ecran ("Continuer" actif ou non) ;
 //  - corps envoye a /api/estimate (aucun champ de l'ancien formulaire perdu).
 
-export const PROPERTY_TYPES = ["appartement", "maison", "penthouse", "duplex", "villa", "terrain"] as const;
+// Decision du 17 dec. 2026 : trois types seulement. Le penthouse passe par
+// l'ecran etage (FLOORS), le duplex par l'ecran type de logement (ATYPICALS),
+// une villa est une maison.
+export const PROPERTY_TYPES = ["appartement", "maison", "terrain"] as const;
 export type QType = (typeof PROPERTY_TYPES)[number];
 
 export const FLOORS = ["basement", "ground", "first", "middle", "high", "top", "penthouse"] as const;
@@ -136,8 +139,8 @@ export const INITIAL_STATE: QState = {
   rgpdConsent: false,
 };
 
-export const isFlat = (t: QState["type"]) => t === "appartement" || t === "penthouse" || t === "duplex";
-export const isHouse = (t: QState["type"]) => t === "maison" || t === "villa";
+export const isFlat = (t: QState["type"]) => t === "appartement";
+export const isHouse = (t: QState["type"]) => t === "maison";
 
 /** Ecrans du parcours, dans l'ordre, selon le type de bien. */
 export function stepsFor(type: QState["type"]): StepId[] {
@@ -377,6 +380,11 @@ export function restoreState(raw: unknown): QState {
       out[k] = w;
     }
   }
+  // Anciennes valeurs (questionnaire a six types) : penthouse et duplex
+  // deviennent appartement, villa devient maison ; toute autre valeur
+  // inconnue renvoie a l'ecran du type.
+  const LEGACY_TYPES: Record<string, QType> = { penthouse: "appartement", duplex: "appartement", villa: "maison" };
+  if (typeof out.type === "string" && Object.hasOwn(LEGACY_TYPES, out.type)) out.type = LEGACY_TYPES[out.type];
   if (!(PROPERTY_TYPES as readonly string[]).includes(out.type as string)) out.type = "";
   return out as unknown as QState;
 }

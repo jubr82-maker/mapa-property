@@ -1107,7 +1107,7 @@
     },
     "years_count": "{count} Jahre",
     "manual_title": "Bewertung nach Besichtigung",
-    "manual_body": "Für diesen Immobilientyp erfordert eine verlässliche Bewertung eine Besichtigung. Wir bieten Ihnen ein persönliches Wertgutachten an.",
+    "manual_body": "Für eine verlässliche Bewertung dieser Immobilie ist eine Besichtigung nötig. Wir bieten Ihnen ein persönliches Wertgutachten an.",
     "manual_cta": "Wertgutachten anfragen",
     "online_estimate_notice": "Dieses Ergebnis ist eine Online-Schätzung und dient nur zur Orientierung. Für eine professionelle und genaue Bewertung müssen wir die Immobilie und ihre Umgebung besichtigen."
   },
@@ -10066,9 +10066,6 @@
     "plus_aria": "Plus 1, {label}",
     "type_appartement": "Wohnung",
     "type_maison": "Haus",
-    "type_penthouse": "Penthouse",
-    "type_duplex": "Duplex",
-    "type_villa": "Villa",
     "type_terrain": "Baugrundstück",
     "q_type_title": "Welche Immobilie möchten Sie schätzen lassen?",
     "q_type_sub": "Eine Frage nach der anderen, etwa 3 Minuten. Sie können jede Antwort später ändern.",

@@ -298,7 +298,7 @@ test("Phase 8 : route : terrain et immeuble hors ancien moteur, MANUAL_ESTIMATE 
     for (const k of ["manual_title", "manual_body", "manual_cta"]) assert.ok(m[k], `${l} ${k}`);
     assert.ok(!/@|\+352|cliquez|click|klicken/i.test(m.manual_body + m.manual_cta), l);
   }
-  assert.equal(JSON.parse(lire("messages/fr.json")).estimate_form.manual_body, "Pour ce type de bien, une estimation fiable demande une visite. Nous vous proposons un avis de valeur personnalisé.");
+  assert.equal(JSON.parse(lire("messages/fr.json")).estimate_form.manual_body, "Pour ce bien, une estimation fiable demande une visite. Nous vous proposons un avis de valeur personnalisé.");
   assert.equal(JSON.parse(lire("messages/fr.json")).estimate_form.c7_balcony_area, "Balcon ou loggia");
   assert.equal(JSON.parse(lire("messages/en.json")).estimate_form.c7_balcony_area, "Balcony or loggia");
   assert.equal(JSON.parse(lire("messages/de.json")).estimate_form.c7_balcony_area, "Balkon oder Loggia");

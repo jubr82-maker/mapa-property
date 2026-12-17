@@ -1107,7 +1107,7 @@
     },
     "years_count": "{count} ans",
     "manual_title": "Estimation sur visite",
-    "manual_body": "Pour ce type de bien, une estimation fiable demande une visite. Nous vous proposons un avis de valeur personnalisé.",
+    "manual_body": "Pour ce bien, une estimation fiable demande une visite. Nous vous proposons un avis de valeur personnalisé.",
     "manual_cta": "Demander un avis de valeur",
     "online_estimate_notice": "Ce résultat est une estimation en ligne, donnée à titre indicatif. Pour une estimation professionnelle et précise, nous devons voir le bien et son environnement."
   },
@@ -10061,9 +10061,6 @@
     "plus_aria": "Plus 1, {label}",
     "type_appartement": "Appartement",
     "type_maison": "Maison",
-    "type_penthouse": "Penthouse",
-    "type_duplex": "Duplex",
-    "type_villa": "Villa",
     "type_terrain": "Terrain à bâtir",
     "q_type_title": "Quel bien souhaitez-vous estimer ?",
     "q_type_sub": "Une question à la fois, environ 3 minutes. Vous pouvez revenir sur chaque réponse.",

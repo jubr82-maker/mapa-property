@@ -45,9 +45,9 @@ const BASE_KEYS = ["country", "type", "locality", "commune", "state"];
 
 test("parcours selon le type", () => {
   const appart = ["type", "lieu", "surface", "etage", "logement", "pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "coordonnees", "resultat"];
-  for (const t of ["appartement", "penthouse", "duplex"] as const) assert.deepEqual(Q.stepsFor(t), appart, t);
+  assert.deepEqual(Q.stepsFor("appartement"), appart);
   const maison = ["type", "lieu", "surface", "maison", "pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "coordonnees", "resultat"];
-  for (const t of ["maison", "villa"] as const) assert.deepEqual(Q.stepsFor(t), maison, t);
+  assert.deepEqual(Q.stepsFor("maison"), maison);
   assert.deepEqual(Q.stepsFor("terrain"), ["type", "lieu", "terrain", "coordonnees", "resultat"]);
 });
 
@@ -102,7 +102,7 @@ test("appartement : corps complet, state toujours present, energy absent si clas
 
 test("maison : terrain, sous-sol amenage, parkings de la maison, piscine, pas de jardin ni etage", () => {
   const s = etat({
-    type: "villa",
+    type: "maison",
     livingSurface: "160",
     landSurface: "600",
     basement: "40",
@@ -297,7 +297,13 @@ test("textes d'aide : jamais « cliquez », ni tiret long, ni emoji ; cave des m
 
 test("aucun texte coupe ni bloc cote a cote dans le composant", () => {
   assert.ok(!/truncate|text-ellipsis|line-clamp|whitespace-nowrap|overflow-hidden/.test(comp), "texte coupe");
-  assert.ok(!/grid-cols-\d|sm:grid-cols|md:grid-cols|lg:grid-cols|md:flex-row|sm:flex-row|lg:flex-row/.test(comp), "colonnes cote a cote");
+  // Seule exception (17 dec. 2026) : les trois tuiles du type, sur une rangee
+  // centree sur ordinateur, empilees et centrees sur mobile.
+  const TYPE_ROW = '<div className="flex w-full flex-col items-center gap-3 sm:flex-row sm:justify-center">';
+  assert.equal(comp.split(TYPE_ROW).length, 2, "rangee des types");
+  assert.ok(!/grid-cols-\d|sm:grid-cols|md:grid-cols|lg:grid-cols|md:flex-row|sm:flex-row|lg:flex-row/.test(comp.replace(TYPE_ROW, "")), "colonnes cote a cote");
+  assert.match(comp, /min-h-\[112px\] w-full max-w-\[236px\] min-w-0 flex-col/);
+  assert.match(comp, /sm:min-h-\[132px\] sm:flex-1/);
   assert.match(comp, /max-w-\[760px\]/);
 });
 
@@ -321,7 +327,7 @@ test("page : meme adresse, questionnaire branche avec la liste des lieux, ancien
 
 test("immeuble propose nulle part dans le questionnaire", () => {
   // Decision du 17 dec. 2026 : estimation en ligne pour appartements, maisons et terrains seulement.
-  assert.deepEqual([...Q.PROPERTY_TYPES], ["appartement", "maison", "penthouse", "duplex", "villa", "terrain"]);
+  assert.deepEqual([...Q.PROPERTY_TYPES], ["appartement", "maison", "terrain"]);
   // Ancien visiteur avec « immeuble » en sessionStorage : retour a l'ecran du type.
   const r = Q.restoreState({ type: "immeuble", livingSurface: "420" });
   assert.equal(r.type, "");
@@ -338,6 +344,48 @@ test("immeuble propose nulle part dans le questionnaire", () => {
       assert.doesNotMatch(String(v), /immeuble|wohnhaus|geb\u00e4ude|building(?! plot)/i, `${l} ${k}`);
     }
   }
+});
+
+test("trois types seulement : appartement, maison, terrain", () => {
+  assert.deepEqual([...Q.PROPERTY_TYPES], ["appartement", "maison", "terrain"]);
+  for (const l of ["fr", "en", "de"]) {
+    const q = JSON.parse(lire(`messages/${l}.json`)).estimate_questionnaire as Record<string, string>;
+    assert.deepEqual(Object.keys(q).filter((k) => k.startsWith("type_")), ["type_appartement", "type_maison", "type_terrain"], l);
+    // Penthouse et duplex restent des choix de l'etage et du type de logement.
+    for (const k of ["floor_penthouse", "kind_duplex"]) assert.ok(q[k], `${l} ${k}`);
+  }
+  assert.equal(JSON.parse(lire("messages/fr.json")).estimate_questionnaire.type_terrain, "Terrain à bâtir");
+  assert.doesNotMatch(comp, /\b(villa|penthouse|duplex): \(/, "icones de type supprimees");
+  assert.ok((Q.FLOORS as readonly string[]).includes("penthouse"));
+  assert.ok((Q.ATYPICALS as readonly string[]).includes("duplex"));
+});
+
+test("appartement en etage penthouse : floorType penthouse ; appartement duplex : atypicalType duplex", () => {
+  const base = { type: "appartement" as const, livingSurface: "120", floorType: "penthouse" as const, atypicalType: "standard" as const };
+  const p = Q.buildPayload(etat(base), CTX);
+  assert.equal(p.type, "appartement");
+  assert.equal(p.floorType, "penthouse");
+  const d = Q.buildPayload(etat({ ...base, floorType: "middle", atypicalType: "duplex" }), CTX);
+  assert.equal(d.type, "appartement");
+  assert.equal(d.atypicalType, "duplex");
+});
+
+test("anciennes valeurs en sessionStorage converties", () => {
+  assert.equal(Q.restoreState({ type: "penthouse" }).type, "appartement");
+  assert.equal(Q.restoreState({ type: "duplex" }).type, "appartement");
+  assert.equal(Q.restoreState({ type: "villa" }).type, "maison");
+  for (const v of ["immeuble", "chateau", "constructor", "toString", 3]) {
+    const r = Q.restoreState({ type: v, livingSurface: "85" });
+    assert.equal(r.type, "", String(v));
+    assert.equal(Q.stepsFor(r.type)[0], "type");
+  }
+});
+
+test("refus estimation sur visite : nouvelle phrase dans les trois langues", () => {
+  const m = (l: string) => JSON.parse(lire(`messages/${l}.json`)).estimate_form.manual_body;
+  assert.equal(m("fr"), "Pour ce bien, une estimation fiable demande une visite. Nous vous proposons un avis de valeur personnalisé.");
+  assert.equal(m("en"), "For this property, a reliable valuation requires a visit. We offer you a personalised valuation opinion.");
+  assert.equal(m("de"), "Für eine verlässliche Bewertung dieser Immobilie ist eine Besichtigung nötig. Wir bieten Ihnen ein persönliches Wertgutachten an.");
 });
 
 console.log(`\n${ok} PASS, ${ko} FAIL`);

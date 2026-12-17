@@ -576,7 +576,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
         </div>
 
         {stepId === "type" && (
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="flex w-full flex-col items-center gap-3 sm:flex-row sm:justify-center">
             {PROPERTY_TYPES.map((p) => (
               <ChoiceTile
                 key={p}
@@ -1107,7 +1107,7 @@ function ChoiceTile({ active, onClick, label, icon }: { active: boolean; onClick
       role="radio"
       aria-checked={active}
       onClick={onClick}
-      className={`flex min-h-[112px] w-full max-w-[236px] flex-col items-center justify-center gap-3 rounded-[18px] p-4 text-center transition-colors sm:min-h-[132px] ${chosen(active)}`}
+      className={`flex min-h-[112px] w-full max-w-[236px] min-w-0 flex-col items-center justify-center gap-3 rounded-[18px] p-4 text-center transition-colors sm:min-h-[132px] sm:flex-1 ${chosen(active)}`}
     >
       {icon}
       <span className="font-display text-[22px] font-semibold leading-tight hyphens-auto break-words">{label}</span>
@@ -1493,30 +1493,6 @@ function TypeIcon({ type }: { type: QType }) {
         <path d="M5 15L17 5l12 10" />
         <path d="M8 13v16h18V13" />
         <path d="M14 29v-8h6v8" />
-      </>
-    ),
-    penthouse: (
-      <>
-        <path d="M9 12h16v18H9z" />
-        <path d="M5 12h24" />
-        <path d="M13 8h8v4" />
-        <path d="M13 18h3M18 18h3M13 24h3M18 24h3" />
-      </>
-    ),
-    duplex: (
-      <>
-        <rect x="6" y="5" width="22" height="25" rx="1.5" />
-        <path d="M6 17h22" />
-        <path d="M11 22l4-4M11 10h4M19 10h4M19 23h4" />
-      </>
-    ),
-    villa: (
-      <>
-        <path d="M3 18l9-7 9 7" />
-        <path d="M5 16v13h28" />
-        <path d="M21 22h10v7" />
-        <path d="M10 29v-6h4v6" />
-        <path d="M25 22v-4h4" />
       </>
     ),
     terrain: (
