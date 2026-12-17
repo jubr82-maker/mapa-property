@@ -388,5 +388,165 @@ test("refus estimation sur visite : nouvelle phrase dans les trois langues", () 
   assert.equal(m("de"), "Für eine verlässliche Bewertung dieser Immobilie ist eine Besichtigung nötig. Wir bieten Ihnen ein persönliches Wertgutachten an.");
 });
 
+// ---- Corrections du 17 dec. 2026 (essai de Julien) ----------------------------
+
+const DP = await import("../lib/estimation/display-price");
+const EM = await import("../lib/email/estimation-emails");
+const { formatPrice } = await import("../lib/format/numbers");
+const REQ_ARGS = (p: Partial<S> = {}, note = "") => ({
+  s: etat({ type: "appartement", livingSurface: "100", ...p }),
+  title: "Demande d'estimation sur mesure",
+  answers: [
+    { label: "Type de bien", value: "Appartement" },
+    { label: "Lieu", value: "Strassen" },
+    { label: "Surface", value: "100 m² habitables" },
+    { label: "Étage", value: "Penthouse, avec ascenseur" },
+    { label: "Parkings et cave", value: "1 place intérieure, 0 place extérieure, pas de cave" },
+  ],
+  note: { label: "Message", value: note },
+  result: { label: "Résultat en ligne", value: "1 340 000 €, fourchette de 1 175 000 € à 1 510 000 €" },
+  footer: "Demande envoyée depuis l'estimation en ligne.",
+  locale: "fr",
+  captchaToken: "jeton-neuf-fictif",
+});
+
+test("bouton du resultat : corps envoye a /api/contact (subject estimation, coordonnees reprises, recapitulatif)", () => {
+  const b = Q.buildEstimateRequest(REQ_ARGS());
+  assert.deepEqual(Object.keys(b).sort(), ["captchaToken", "email", "lang", "message", "name", "phone", "subject"]);
+  assert.equal(b.subject, "estimation");
+  assert.equal(b.name, "Client Exemple 1");
+  assert.equal(b.email, "exemple1@domaine-test.lu");
+  assert.equal(b.phone, "+352 000 000 001");
+  assert.equal(b.lang, "fr");
+  assert.equal(b.captchaToken, "jeton-neuf-fictif");
+  const lignes = b.message.split("\n");
+  assert.equal(lignes[0], "Demande d'estimation sur mesure");
+  assert.ok(lignes.includes("Type de bien : Appartement"));
+  assert.ok(lignes.includes("Lieu : Strassen"));
+  assert.ok(lignes.includes("Résultat en ligne : 1 340 000 €, fourchette de 1 175 000 € à 1 510 000 €"));
+  assert.equal(lignes.at(-1), "Demande envoyée depuis l'estimation en ligne.");
+  assert.ok(b.message.length <= Q.REQUEST_MESSAGE_MAX);
+  // Valeur alignee sur la route /api/contact (RULES.message).
+  assert.equal(Q.REQUEST_MESSAGE_MAX, 5000);
+  assert.match(lire("app/api/contact/route.ts"), /message: RULES\.message/);
+  // Jeton absent (Turnstile indisponible) : champ omis, le serveur tranche.
+  assert.equal("captchaToken" in Q.buildEstimateRequest({ ...REQ_ARGS(), captchaToken: null }), false);
+});
+
+test("recapitulatif : longueur acceptee par la route, resultat et coordonnees jamais retires", () => {
+  const long = Q.buildEstimateRequest(REQ_ARGS({}, "x".repeat(4990)));
+  assert.ok(long.message.length <= Q.REQUEST_MESSAGE_MAX, String(long.message.length));
+  assert.match(long.message, /Résultat en ligne : 1 340 000 €/);
+  assert.match(long.message, /Type de bien : Appartement/);
+  assert.match(long.message, /Lieu : Strassen/);
+  assert.ok(long.message.endsWith("Demande envoyée depuis l'estimation en ligne."));
+  assert.equal(long.email, "exemple1@domaine-test.lu");
+  const args = REQ_ARGS();
+  const tres = Q.buildEstimateRequest({ ...args, answers: Array.from({ length: 80 }, (_, i) => ({ label: `Reponse ${i}`, value: "y".repeat(90) })) });
+  assert.ok(tres.message.length <= Q.REQUEST_MESSAGE_MAX);
+  assert.match(tres.message, /Reponse 0 :/);
+  assert.match(tres.message, /Reponse 1 :/);
+  assert.match(tres.message, /Résultat en ligne/);
+  // Anglais et allemand : deux-points sans espace.
+  assert.match(Q.buildEstimateRequest({ ...args, locale: "en" }).message, /^Lieu: Strassen$/m);
+});
+
+test("aucun envoi double pour un meme resultat", () => {
+  assert.equal(Q.canSendRequest("idle", true), true);
+  assert.equal(Q.canSendRequest("error", true), true, "nouvel essai apres echec");
+  assert.equal(Q.canSendRequest("idle", false), false, "jeton manquant");
+  assert.equal(Q.canSendRequest("sending", true), false);
+  assert.equal(Q.canSendRequest("sent", true), false);
+  assert.match(comp, /if \(!outcome \|\| requestBusy\.current \|\| !canSendRequest\(requestStatus, requestCaptchaReady\)\) return;/);
+  assert.match(comp, /fetch\("\/api\/contact"/);
+  assert.match(comp, /requestStatus === "sent" \? \(\s*<p role="status" className="[^"]*font-bold[^"]*text-gold-text">\s*\{t\("request_sent"\)\}/);
+  // Nouveau jeton apres chaque reponse (succes ou echec).
+  assert.match(comp, /finally \{\s*\/\/ Jeton a usage unique : un nouveau pour un nouvel essai\.\s*requestTurnstileRef\.current\?\.reset\(\);\s*setRequestToken\(null\);/);
+  assert.match(comp, /<Turnstile quiet ref=\{requestTurnstileRef\} onToken=\{setRequestToken\} onUnavailable=\{\(\) => setRequestCaptchaFailed\(true\)\} \/>/);
+  // Le resultat ne mene plus vers /contact ; seul le refus garde son lien.
+  assert.equal((comp.match(/href="\/contact"/g) ?? []).length, 1, "un seul lien /contact (refus)");
+  assert.match(comp, /<Link href="\/contact"[^>]*>\s*\{tf\(keys\[2\]\)\}/);
+  assert.ok(!/cta_visit/.test(comp));
+  assert.match(comp, /href="\/services"/);
+  assert.match(comp, /\{tf\("restart"\)\}/);
+});
+
+test("textes du bouton et de la confirmation dans les trois langues", () => {
+  const q = (l: string) => msgs[l].estimate_questionnaire as Record<string, string>;
+  assert.equal(q("fr").cta_request, "Demander une estimation précise et sur mesure");
+  assert.equal(q("en").cta_request, "Request a precise, tailored valuation");
+  assert.equal(q("de").cta_request, "Präzise, individuelle Bewertung anfordern");
+  assert.equal(q("fr").request_sent, "Votre demande est bien envoyée. Nous vous recontactons très vite pour organiser l'estimation sur place.");
+  for (const l of ["fr", "en", "de"]) {
+    for (const k of ["cta_request", "request_sending", "request_sent", "request_error", "request_retry", "request_title", "r_result", "v_result", "request_footer"]) assert.ok(q(l)[k], `${l} ${k}`);
+    assert.equal("cta_visit" in q(l), false, `${l} cta_visit`);
+  }
+});
+
+test("arrondi aux 5 000 € (une seule fonction), prix au m2 tire du prix arrondi", () => {
+  assert.equal(DP.roundDisplayPrice(1341915), 1340000);
+  assert.equal(DP.roundDisplayPrice(1174176), 1175000);
+  assert.equal(DP.roundDisplayPrice(1509654), 1510000);
+  const d = DP.displayPrices({ low: 1174176, mid: 1341915, high: 1509654 }, 100);
+  assert.deepEqual(d, { low: 1175000, mid: 1340000, high: 1510000, perSqm: 13400 });
+  assert.equal(DP.displayPrices({ low: 1, mid: 671000, high: 2 }, 100.6).perSqm, Math.round(670000 / 100.6));
+  assert.match(comp, /const \{ low, mid, high, perSqm \} = displayPrices\(result\.range, surface\);/);
+  assert.ok(!/result\.pricePerSqm/.test(comp), "plus le prix au m2 exact a l'ecran");
+});
+
+test("e-mail client arrondi, e-mail interne et serveur exacts", () => {
+  const E = EM;
+  const range = { low: 1174176, mid: 1341915, high: 1509654 };
+  for (const l of ["fr", "en", "de"]) {
+    const corps = E.mailClientEstimation({ contactEmail: "exemple1@domaine-test.lu", commune: "Strassen", range, locale: l }).corpsClient ?? "";
+    for (const v of [1340000, 1175000, 1510000]) assert.ok(corps.includes(formatPrice(v, l)), `${l} ${v}`);
+    for (const v of [1341915, 1174176, 1509654]) assert.ok(!corps.includes(formatPrice(v, l)), `${l} exact ${v}`);
+  }
+  const src = lire("lib/email/estimation-emails.ts");
+  assert.match(src, /`Low         : \$\{fmtEur\(args\.range\.low, "fr"\)\}`/);
+  assert.match(src, /`Mid         : \$\{fmtEur\(args\.range\.mid, "fr"\)\}`/);
+  assert.equal((src.match(/displayPrices\(/g) ?? []).length, 1, "arrondi seulement dans le corps client");
+  // La route garde les valeurs exactes (aucun arrondi cote serveur).
+  assert.ok(!/display-price|roundDisplayPrice|displayPrices/.test(lire("app/api/estimate/route.ts")));
+});
+
+test("prix au m2 : « environ ... par m² », plus aucun « ~ » dans le questionnaire", () => {
+  assert.equal(msgs.fr.estimate_form.price_per_sqm, "Soit environ {value} par m² selon le profil renseigné.");
+  assert.equal(msgs.en.estimate_form.price_per_sqm, "That is about {value} per m² based on your answers.");
+  assert.equal(msgs.de.estimate_form.price_per_sqm, "Das entspricht etwa {value} pro m² laut Ihren Angaben.");
+  assert.ok(!comp.includes("~"));
+  for (const l of ["fr", "en", "de"]) {
+    for (const [k, v] of Object.entries(msgs[l].estimate_questionnaire as Record<string, string>)) assert.ok(!String(v).includes("~"), `${l} ${k}`);
+  }
+});
+
+test("etage : « Penthouse » sans phrase, plus d'« Attique » ni « en retrait »", () => {
+  for (const l of ["fr", "en", "de"]) {
+    const q = msgs[l].estimate_questionnaire as Record<string, string>;
+    assert.equal(q.floor_penthouse, "Penthouse", l);
+    assert.equal("floor_penthouse_sub" in q, false, l);
+    assert.ok(q.floor_top, `${l} dernier etage distinct`);
+    for (const [k, v] of Object.entries(q)) assert.doesNotMatch(String(v), /attique|en retrait|attika|set-back|zurückgesetzt/i, `${l} ${k}`);
+  }
+  assert.ok(!/floor_penthouse_sub/.test(comp));
+  assert.ok((Q.FLOORS as readonly string[]).includes("penthouse") && (Q.FLOORS as readonly string[]).includes("top"));
+});
+
+test("aucune espace ordinaire devant : ; ? ! dans les textes fr du questionnaire et du resultat", () => {
+  const fr = msgs.fr;
+  const cles = new Set([...comp.matchAll(/tf\("([\w.]+)"/g)].map((x) => x[1]));
+  for (const k of ["coverage_title", "coverage_country", "coverage_commune", "coverage_cta", "unrealistic_title", "unrealistic_body", "unrealistic_cta", "no_data_title", "no_data_body", "no_data_cta", "manual_title", "manual_body", "manual_cta"]) cles.add(k);
+  for (const k of Object.keys(fr.estimate_form.validation)) cles.add(`validation.${k}`);
+  for (const k of Object.keys(fr.estimate_form.result_view.footer_combined)) cles.add(`result_view.footer_combined.${k}`);
+  const textes: [string, string][] = Object.entries(fr.estimate_questionnaire as Record<string, string>).map(([k, v]) => [`estimate_questionnaire.${k}`, String(v)]);
+  for (const k of cles) {
+    const v = k.split(".").reduce((o: any, x) => o?.[x], fr.estimate_form);
+    if (typeof v === "string") textes.push([`estimate_form.${k}`, v]);
+  }
+  assert.ok(textes.length > 200);
+  for (const [k, v] of textes) assert.doesNotMatch(v, / [:;?!]/, k);
+  assert.equal(fr.estimate_questionnaire.confidence_LOW_body, "Pour ce type de bien, les données officielles sont moins précises\u00a0: la fourchette est plus large.");
+});
+
 console.log(`\n${ok} PASS, ${ko} FAIL`);
 if (ko) process.exit(1);

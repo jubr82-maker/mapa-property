@@ -812,7 +812,7 @@ const TYPE_COEF: Record<PropertyType, number> = {
   maison: 1.0, // gère séparément via referenceMaison m²
   penthouse: 1.35,
   duplex: 1.1,
-  villa: 1.2,
+  villa: 1.0, // une villa est une maison, decision de Julien du 17 dec. 2026
 };
 
 /** Étage (pour appartement) : coefficient. */
@@ -1613,7 +1613,8 @@ defaut (zone fonciere propre, sans coefficient) : 1.05
 
 // FIX 2 (POL3-6, validé Julien) : prime type ; penthouse modulé par la
 // baseline ancien €/m² du bien (tier haut/moyen/bas). 16 dec. 2026 : appelee
-// pour les maisons et villas seulement (villa 1,15, valeur existante).
+// pour les maisons et villas seulement. 17 dec. 2026 : villa 1,0, une villa
+// est une maison, decision de Julien du 17 dec. 2026.
 function getTypePremium(type: string, baselineAncien: number): number {
   const t = type?.toLowerCase();
   if (t === "penthouse") {
@@ -1628,7 +1629,7 @@ function getTypePremium(type: string, baselineAncien: number): number {
     appartement: 1.0,
     duplex: 1.05,
     loft: 1.1,
-    villa: 1.15,
+    villa: 1.0, // une villa est une maison, decision de Julien du 17 dec. 2026
     maison: 1.0,
   };
   return m[t] || 1.0;
@@ -1815,7 +1816,8 @@ function applyFutureWorks(
 //
 //   bati    = surface x 4 250 x coefficient de surface x energie x vetuste
 //   valeur  = (bati + terrain + sous-sol amenage + cave + terrasses)
-//             x coefficient de commune x prime de type (villa)
+//             x coefficient de commune x prime de type (1,0 : une villa
+//             est une maison, decision de Julien du 17 dec. 2026)
 //             + ecart de parkings a la norme
 //             x etat
 //             + piscine

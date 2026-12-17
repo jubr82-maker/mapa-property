@@ -13,6 +13,7 @@ import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS, type SendMailArgs } from ".
 import { emailClient } from "@/lib/email/layout";
 import { receivedAtLine } from "@/lib/email/received-at";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
+import { displayPrices } from "@/lib/estimation/display-price";
 import fr from "@/messages/fr.json";
 import en from "@/messages/en.json";
 import de from "@/messages/de.json";
@@ -78,7 +79,10 @@ function clientBody(args: {
   commune: string;
   range: Range;
 }): string {
-  const { commune, range, locale } = args;
+  const { commune, locale } = args;
+  // Client : prix arrondis aux 5 000 € (17 dec. 2026), comme a l'ecran.
+  // L'e-mail interne a l'agence garde les valeurs exactes (internalBody).
+  const range = displayPrices(args.range);
   const low = fmtEur(range.low, locale);
   const mid = fmtEur(range.mid, locale);
   const high = fmtEur(range.high, locale);

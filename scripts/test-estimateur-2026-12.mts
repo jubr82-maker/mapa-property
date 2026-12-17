@@ -625,5 +625,13 @@ test("Moteur pur : aucune lecture de fichier, de base ou de reseau", () => {
   }
 });
 
+test("17 dec. 2026 : une villa est une maison (prime de type 1,0), rien d'autre ne change", () => {
+  assert.equal(sansParking({ type: "villa" as Inp["type"] }).client_output.price_mid, sansParking({ type: "maison" }).client_output.price_mid);
+  const eng = lire("lib/estimation/engine.ts");
+  assert.match(eng, /villa: 1\.0, \/\/ une villa est une maison, decision de Julien du 17 dec\. 2026\n\};/);
+  assert.match(eng, /villa: 1\.0, \/\/ une villa est une maison, decision de Julien du 17 dec\. 2026\n\s*maison: 1\.0,/);
+  assert.ok(!/villa: 1\.(15|2)\b/.test(eng));
+});
+
 console.log(`\n${ok} OK, ${ko} ECHEC`);
 process.exit(ko ? 1 : 0);

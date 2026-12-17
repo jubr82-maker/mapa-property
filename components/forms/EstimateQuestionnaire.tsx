@@ -14,6 +14,11 @@
 // (pays, lieu avec suggestions, valeur hors seuil, donnees absentes,
 // estimation sur visite), mention obligatoire, enregistrement du lead.
 //
+// Resultat (17 dec. 2026) : prix et fourchette arrondis aux 5 000 €
+// (lib/estimation/display-price.ts) ; le bouton principal envoie en un geste
+// une demande d'estimation sur mesure a /api/contact (coordonnees reprises,
+// recapitulatif ecrit par le code, nouveau jeton anti-robots, un seul envoi).
+//
 // Chaque ecran a son adresse (?etape=...) : le retour du navigateur ramene a
 // la question precedente sans rien perdre. Les reponses (hors coordonnees)
 // sont gardees dans sessionStorage pour survivre a un rechargement.
@@ -36,6 +41,7 @@ import { Link } from "@/i18n/navigation";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { validateFirstName, validateLastName, validateEmail, validatePhone } from "@/lib/validators/contact";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { displayPrices } from "@/lib/estimation/display-price";
 import {
   ATYPICALS,
   CONDITIONS,
@@ -44,7 +50,9 @@ import {
   INITIAL_STATE,
   PROPERTY_TYPES,
   WORK_GROUPS,
+  buildEstimateRequest,
   buildPayload,
+  canSendRequest,
   isFlat,
   isHouse,
   num,
@@ -57,6 +65,7 @@ import {
   worksLevelOf,
   type QState,
   type QType,
+  type RequestStatus,
   type StepId,
   type WorkCategory,
 } from "@/components/forms/estimate-questionnaire-logic";
@@ -174,6 +183,14 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
   const [captchaFailed, setCaptchaFailed] = useState(false);
   const turnstileEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
   const captchaReady = !turnstileEnabled || Boolean(captchaToken) || captchaFailed;
+
+  // Demande sur mesure depuis le resultat : son propre jeton anti-robots
+  // (celui du calcul est deja consomme), meme repli apres 10 s.
+  const requestTurnstileRef = useRef<TurnstileHandle>(null);
+  const [requestToken, setRequestToken] = useState<string | null>(null);
+  const [requestCaptchaFailed, setRequestCaptchaFailed] = useState(false);
+  const [requestStatus, setRequestStatus] = useState<RequestStatus>("idle");
+  const requestCaptchaReady = !turnstileEnabled || Boolean(requestToken) || requestCaptchaFailed;
 
   const path = useMemo(() => stepsFor(s.type), [s.type]);
   const idx = Math.max(0, path.indexOf(stepId));
@@ -348,6 +365,8 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
         confidence: typeof json.confidence === "string" ? json.confidence : null,
       });
       setRelaunch(false);
+      // Nouveau resultat : une nouvelle demande sur mesure devient possible.
+      setRequestStatus("idle");
       go("resultat");
       // Langue de la page lue dans l'adresse (trackLead).
       trackLead("estimation");
@@ -432,6 +451,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
     setError(null);
     setRelaunch(false);
     setAutoSend(false);
+    setRequestStatus("idle");
     setMaxIdx(0);
     setTouched({ first: false, last: false, email: false, phone: false });
     setConsentTried(false);
@@ -442,6 +462,46 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
 
   // ---- Reponses deja donnees ------------------------------------------------
   const sq = (v: string) => formatSurface(num(v) || 0, locale);
+  const surfaceOf = (st: QState) => (st.type === "terrain" ? num(st.landSurface) : num(st.livingSurface));
+
+  // ---- Demande d'estimation sur mesure (un geste, un seul envoi) -------------
+  const requestBusy = useRef(false);
+  const sendRequest = async () => {
+    if (!outcome || requestBusy.current || !canSendRequest(requestStatus, requestCaptchaReady)) return;
+    requestBusy.current = true;
+    setRequestStatus("sending");
+    const shown = displayPrices(outcome.result.range, surfaceOf(s));
+    const body = buildEstimateRequest({
+      s,
+      title: t("request_title"),
+      answers: path.filter((id) => id !== "resultat" && id !== "coordonnees").map((id) => valueOf(id)),
+      note: { label: t("f_message"), value: s.message },
+      result: {
+        label: t("r_result"),
+        value: t("v_result", { price: formatPrice(shown.mid, locale), low: formatPrice(shown.low, locale), high: formatPrice(shown.high, locale) }),
+      },
+      footer: t("request_footer"),
+      locale,
+      captchaToken: requestToken,
+    });
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error();
+      setRequestStatus("sent");
+      track("form_submit", { form: "estimation_request", source: "estimation", commune: s.commune || undefined, type: s.type });
+    } catch {
+      setRequestStatus("error");
+    } finally {
+      // Jeton a usage unique : un nouveau pour un nouvel essai.
+      requestTurnstileRef.current?.reset();
+      setRequestToken(null);
+      requestBusy.current = false;
+    }
+  };
   const valueOf = (id: StepId): { label: string; value: string } => {
     const L = (k: string) => t(k);
     switch (id) {
@@ -652,7 +712,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
         {stepId === "etage" && (
           <>
             <ChoiceList
-              options={FLOORS.map((f) => ({ key: f, label: t(`floor_${f}`), sub: f === "penthouse" ? t("floor_penthouse_sub") : "" }))}
+              options={FLOORS.map((f) => ({ key: f, label: t(`floor_${f}`), sub: "" }))}
               value={s.floorType}
               onPick={(k) => set("floorType", k as QState["floorType"])}
             />
@@ -932,17 +992,40 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
           />
         )}
 
-        {isResult && outcome && <ResultBlock outcome={outcome} t={t} tf={tf} locale={locale} />}
+        {isResult && outcome && <ResultBlock outcome={outcome} surface={surfaceOf(s)} t={t} tf={tf} locale={locale} />}
 
         <div className="flex flex-col items-center gap-2.5 pt-2">
           {isResult ? (
             <>
-              <Link
-                href="/contact"
-                className="inline-flex min-h-[58px] max-w-full items-center justify-center rounded-full bg-ink px-8 py-3 text-center text-[17px] font-semibold text-bg transition-opacity hover:opacity-90"
-              >
-                {t("cta_visit")}
-              </Link>
+              {requestStatus === "sent" ? (
+                <p role="status" className="max-w-[600px] text-center text-[17px] font-bold leading-relaxed text-gold-text">
+                  {t("request_sent")}
+                </p>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void sendRequest()}
+                    disabled={!canSendRequest(requestStatus, requestCaptchaReady)}
+                    className={`inline-flex min-h-[58px] max-w-full items-center justify-center rounded-full px-8 py-3 text-center text-[17px] font-semibold transition-colors ${
+                      canSendRequest(requestStatus, requestCaptchaReady) ? "bg-ink text-bg hover:opacity-90" : "bg-ink/10 text-ink/45"
+                    }`}
+                  >
+                    {requestStatus === "sending" ? t("request_sending") : requestStatus === "error" ? t("request_retry") : t("cta_request")}
+                  </button>
+                  <div className="flex justify-center">
+                    <Turnstile quiet ref={requestTurnstileRef} onToken={setRequestToken} onUnavailable={() => setRequestCaptchaFailed(true)} />
+                  </div>
+                  {requestStatus === "error" && (
+                    <p role="alert" className="max-w-[600px] text-center text-[15px] font-semibold leading-relaxed text-gold-text">
+                      {t("request_error")}
+                    </p>
+                  )}
+                  {!requestCaptchaReady && requestStatus !== "sending" && (
+                    <p role="status" className="text-center text-sm text-ink-mid">{t("captcha_wait")}</p>
+                  )}
+                </>
+              )}
               <Link href="/services" className="inline-flex min-h-11 items-center justify-center px-3 text-center text-[15px] font-semibold text-gold-text underline underline-offset-4 hover:text-ink">
                 {tf("cta_services")}
               </Link>
@@ -1433,9 +1516,10 @@ function RefusalNotice({
   );
 }
 
-function ResultBlock({ outcome, t, tf, locale }: { outcome: Outcome; t: T; tf: T; locale: string }) {
+function ResultBlock({ outcome, surface, t, tf, locale }: { outcome: Outcome; surface: number; t: T; tf: T; locale: string }) {
   const { result, basis, usedComparables, confidence } = outcome;
-  const { low, mid, high } = result.range;
+  // Affichage client : arrondi aux 5 000 €, prix au m2 tire du prix arrondi.
+  const { low, mid, high, perSqm } = displayPrices(result.range, surface);
   const pos = high > low ? Math.min(100, Math.max(0, ((mid - low) / (high - low)) * 100)) : 50;
   const conf = confidence === "HIGH" || confidence === "MEDIUM" || confidence === "LOW" ? confidence : null;
   return (
@@ -1459,7 +1543,7 @@ function ResultBlock({ outcome, t, tf, locale }: { outcome: Outcome; t: T; tf: T
           </span>
         </div>
       </div>
-      {result.pricePerSqm > 0 && <p className="text-sm text-ink-mid">{tf("price_per_sqm", { value: formatPrice(result.pricePerSqm, locale) })}</p>}
+      {perSqm > 0 && <p className="text-sm text-ink-mid">{tf("price_per_sqm", { value: formatPrice(perSqm, locale) })}</p>}
       {conf && (
         <p className="max-w-[600px] text-[15px] leading-relaxed text-ink-mid">
           <strong className="text-gold-text">{t(`confidence_${conf}`)}</strong> {t(`confidence_${conf}_body`)}

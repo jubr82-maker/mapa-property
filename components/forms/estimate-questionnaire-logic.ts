@@ -4,6 +4,10 @@
 //  - parcours (liste des ecrans) selon le type de bien ;
 //  - reponse suffisante pour chaque ecran ("Continuer" actif ou non) ;
 //  - corps envoye a /api/estimate (aucun champ de l'ancien formulaire perdu).
+//  - demande d'estimation sur mesure envoyee a /api/contact depuis le
+//    resultat (17 dec. 2026), avec un recapitulatif ecrit par le code.
+
+import { RULES } from "@/lib/validators/input";
 
 // Decision du 17 dec. 2026 : trois types seulement. Le penthouse passe par
 // l'ecran etage (FLOORS), le duplex par l'ecran type de logement (ATYPICALS),
@@ -387,4 +391,84 @@ export function restoreState(raw: unknown): QState {
   if (typeof out.type === "string" && Object.hasOwn(LEGACY_TYPES, out.type)) out.type = LEGACY_TYPES[out.type];
   if (!(PROPERTY_TYPES as readonly string[]).includes(out.type as string)) out.type = "";
   return out as unknown as QState;
+}
+
+// ---- Demande d'estimation sur mesure depuis le resultat (17 dec. 2026) ----
+
+/** Longueur maximale du message accepte par /api/contact (RULES.message). */
+export const REQUEST_MESSAGE_MAX = RULES.message.max;
+
+export interface RecapLine {
+  label: string;
+  value: string;
+}
+
+export interface EstimateRequestBody {
+  name: string;
+  email: string;
+  phone?: string;
+  subject: "estimation";
+  message: string;
+  lang: string;
+  captchaToken?: string;
+}
+
+/** Etat du bouton du resultat : un seul envoi reussi par resultat. */
+export type RequestStatus = "idle" | "sending" | "sent" | "error";
+
+/** Envoi permis : jamais pendant un envoi ni apres un envoi reussi. */
+export function canSendRequest(status: RequestStatus, captchaReady: boolean): boolean {
+  return (status === "idle" || status === "error") && captchaReady;
+}
+
+/**
+ * Corps envoye a /api/contact par le bouton du resultat. Coordonnees reprises
+ * du questionnaire (rien a retaper) ; message ecrit par le code, sans IA :
+ * titre, reponses en lignes courtes, resultat en ligne, mention d'origine.
+ * Si le message depasse la limite de la route, le message libre du client
+ * est raccourci, puis les dernieres reponses sont retirees (jamais le type,
+ * le lieu, le resultat ni les coordonnees).
+ */
+export function buildEstimateRequest(args: {
+  s: QState;
+  title: string;
+  answers: RecapLine[];
+  note?: RecapLine;
+  result: RecapLine;
+  footer: string;
+  locale: string;
+  captchaToken: string | null;
+}): EstimateRequestBody {
+  const { s, locale } = args;
+  // Francais : espace insecable devant les deux-points (typographie du site).
+  const sep = locale === "fr" ? "\u00a0: " : ": ";
+  const line = (r: RecapLine) => `${r.label}${sep}${r.value}`.replace(/\s*[\r\n]+\s*/g, " ").trim();
+  const answers = args.answers.filter((r) => r.value.trim()).map(line);
+  const head = [args.title, ""];
+  const tail = ["", line(args.result), "", args.footer];
+  let note = args.note && args.note.value.trim() ? line(args.note) : "";
+  const compose = () => [...head, ...answers, ...(note ? [note] : []), ...tail].join("\n");
+  let message = compose();
+  if (message.length > REQUEST_MESSAGE_MAX && note) {
+    const over = message.length - REQUEST_MESSAGE_MAX;
+    note = note.length - over - 1 > 40 ? `${note.slice(0, note.length - over - 1)}…` : "";
+    message = compose();
+  }
+  while (message.length > REQUEST_MESSAGE_MAX && answers.length > 2) {
+    answers.pop();
+    message = compose();
+  }
+  const phone = s.phone.trim();
+  const body: EstimateRequestBody = {
+    name: `${s.firstName.trim()} ${s.lastName.trim()}`.trim(),
+    email: s.email.trim(),
+    phone: phone || undefined,
+    subject: "estimation",
+    message,
+    lang: locale,
+    captchaToken: args.captchaToken ?? undefined,
+  };
+  if (!body.phone) delete body.phone;
+  if (!body.captchaToken) delete body.captchaToken;
+  return body;
 }
