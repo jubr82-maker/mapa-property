@@ -15,15 +15,18 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 
 const RACINE = process.cwd();
-const HTML = path.join(RACINE, "docs/chantier2b/captures/html");
-const SORTIE = path.join(RACINE, "docs/chantier2b/captures");
+// CAPTURES_DOSSIER et CAPTURES_TELEPHONE (21 dec. 2026) : autre dossier, autre
+// largeur de telephone.
+const SORTIE = process.env.CAPTURES_DOSSIER ?? path.join(RACINE, "docs/chantier2b/captures");
+const HTML = path.join(SORTIE, "html");
+const TELEPHONE = Number(process.env.CAPTURES_TELEPHONE ?? 390);
 const filtre = process.argv[2] ?? "";
 
 const fichiers = readdirSync(HTML).filter((f) => f.endsWith(".html") && f.includes(filtre)).sort();
 const navigateur = await chromium.launch({ headless: true });
 try {
-  for (const largeur of [1440, 390]) {
-    const page = await navigateur.newPage({ viewport: { width: largeur, height: largeur === 390 ? 844 : 900 }, deviceScaleFactor: 1 });
+  for (const largeur of [1440, TELEPHONE]) {
+    const page = await navigateur.newPage({ viewport: { width: largeur, height: largeur === TELEPHONE ? 844 : 900 }, deviceScaleFactor: 1 });
     await page.route("**/*", (r) => (r.request().url().startsWith("file:") ? r.continue() : r.abort()));
     for (const f of fichiers) {
       await page.goto(pathToFileURL(path.join(HTML, f)).href);

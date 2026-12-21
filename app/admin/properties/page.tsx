@@ -41,6 +41,7 @@ export default async function AdminPropertiesPage({
   // actions d'archivage desactivees (message explicite).
   const archivedTab = sp.tab === "archived" && !sp.todo;
   const tArchive = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
+  const tOrdre = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_ordre" });
   const SELECT_BASE =
     "id,slug,transaction,country,city,title_fr,price,surface,bedrooms,energy,is_published,is_featured,featured_order,property_images(url,sort),property_type,price_on_demand";
   const buildQuery = (withArchive: boolean) => {
@@ -193,6 +194,12 @@ export default async function AdminPropertiesPage({
           }`}
         >
           {tArchive("tab_archived")}
+        </Link>
+        <Link
+          href="/admin/properties/ordre"
+          className="rounded-full border border-ink/20 px-4 py-2 font-mono text-xs uppercase tracking-[0.2em] text-ink"
+        >
+          {tOrdre("onglet_lien")}
         </Link>
       </nav>
       {sp.todo && <p className="text-sm text-ink/70">{tArchive("to_complete_hint")}</p>}

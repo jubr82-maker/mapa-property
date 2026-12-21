@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { fetchOffmarketList } from "@/lib/data";
+import { fetchOffmarketListOrdonnee } from "@/lib/data";
 import { OffMarketTeaser } from "@/components/offmarket/OffMarketTeaser";
 
 import { FaqSection } from "@/components/faq/FaqSection";
@@ -37,7 +37,7 @@ export default async function OffMarketListPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const list = await fetchOffmarketList(locale);
+  const list = await fetchOffmarketListOrdonnee(locale);
   const t = await getTranslations({ locale, namespace: "offmarket" });
 
   return (

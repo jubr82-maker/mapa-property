@@ -1,0 +1,91 @@
+/* Ordre d'affichage des biens (21 dec. 2026). Lignes separees par un filet
+   fin, calees a gauche sur toute la largeur. Couleurs : variables du theme de
+   l'admin seulement. */
+body[data-admin] .ko-onglet { min-height: 44px; }
+body[data-admin] .ko-tete { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 32px; }
+body[data-admin] .ko-tete .k-stack { gap: 0; flex: 1 1 320px; }
+body[data-admin] .ko-tete .k-sub { margin: 0 0 6px; }
+/* Hauteur reservee : la liste ne bouge pas quand le message apparait. */
+body[data-admin] .ko-etat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 52px; }
+
+body[data-admin] .ko-liste { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--k-filet); }
+body[data-admin] .ko-ligne {
+  display: grid;
+  /* Prix et boutons a largeur fixe : la colonne de texte garde la meme largeur
+     dans les trois listes, quel que soit le prix (« Prix sur demande »). */
+  grid-template-columns: 28px 44px 96px minmax(0, 1fr) 160px 96px;
+  grid-template-areas:
+    "rang poignee photo texte prix boutons"
+    "rang poignee photo marques marques boutons";
+  gap: 6px 16px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--k-filet);
+  background: var(--k-fond);
+  position: relative;
+  cursor: grab;
+  /* Appui long : ni selection de texte, ni menu de l'iPhone. */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+body[data-admin] .ko-ligne > * { min-width: 0; }
+body[data-admin] .ko-ligne-prise { z-index: 2; cursor: grabbing; box-shadow: 0 0 0 2px var(--k-encre); }
+body[data-admin] .ko-rang { grid-area: rang; font: 600 15px var(--font-mono), "JetBrains Mono", monospace; color: var(--k-encre-2); text-align: right; }
+body[data-admin] .ko-poignee { grid-area: poignee; cursor: inherit; }
+body[data-admin] :is(.ko-poignee, .ko-fleche) {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--k-encre);
+}
+body[data-admin] .ko-fleche { background: var(--k-puce); cursor: pointer; }
+body[data-admin] .ko-fleche:disabled { opacity: 0.35; cursor: not-allowed; }
+body[data-admin] :is(.ko-poignee, .ko-fleche):focus-visible { outline: 2px solid var(--k-encre); outline-offset: 2px; }
+body[data-admin] .ko-photo { grid-area: photo; display: grid; place-items: center; width: 96px; height: 72px; border-radius: 8px; overflow: hidden; background: var(--k-puce); }
+body[data-admin] .ko-photo img { width: 100%; height: 100%; object-fit: cover; }
+body[data-admin] .ko-sans-photo { padding: 4px; font-size: 13px; line-height: 1.2; text-align: center; color: var(--k-encre-2); }
+body[data-admin] .ko-texte { grid-area: texte; }
+body[data-admin] .ko-titre { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+body[data-admin] .ko-ville { margin: 2px 0 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; color: var(--k-encre-2); }
+/* Mot compose : coupe a un trait d'union d'abord, dans un morceau trop long ensuite. */
+body[data-admin] .ko-texte .mot-entier-souple { overflow-wrap: anywhere; }
+body[data-admin] .ko-prix { grid-area: prix; margin: 0; font-size: 16px; font-weight: 600; text-align: right; white-space: normal; }
+body[data-admin] .ko-marques { grid-area: marques; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+body[data-admin] .ko-boutons { grid-area: boutons; display: flex; gap: 8px; }
+
+/* Accueil : trait net apres le 6e bien. */
+body[data-admin] .ko-limite { padding: 10px 0 22px; border-top: 4px solid var(--k-encre); font-size: 15px; font-weight: 700; }
+
+/* Avec le menu de gauche, la ligne sur six colonnes est trop serree avant 1100 px. */
+@media (max-width: 1100px) {
+  body[data-admin] .ko-ligne {
+    grid-template-columns: 24px 88px minmax(0, 1fr);
+    grid-template-areas:
+      "rang photo texte"
+      "rang photo prix"
+      ". marques marques"
+      ". boutons boutons";
+    gap: 4px 12px;
+    align-items: start;
+    padding: 16px 0;
+  }
+  body[data-admin] .ko-photo { width: 88px; height: 66px; }
+  body[data-admin] .ko-rang { padding-top: 2px; }
+  body[data-admin] .ko-prix { text-align: left; }
+  body[data-admin] .ko-marques { margin-top: 6px; }
+  /* Poignee et boutons sur la meme ligne, sous le pouce. */
+  body[data-admin] .ko-boutons { margin: 6px 0 0 56px; }
+  body[data-admin] .ko-poignee { grid-area: boutons; margin-top: 6px; background: var(--k-puce); }
+}
+
+/* Confirmation centree sur ordinateur (plein ecran sur telephone, admin-theme.css). */
+@media (min-width: 641px) {
+  body[data-admin] .k-section > .k-fenetre:has(.ko-confirmer) { margin: auto; }
+}

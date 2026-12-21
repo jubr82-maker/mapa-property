@@ -15,6 +15,8 @@
 //  13. aucun resultat : on relache UN critere a la fois (equipements,
 //     chambres, surface, budget jusqu'a 15 % au-dessus, lieu elargi a la
 //     commune puis au canton) ;
+//  14. ordre choisi dans l'admin (dec. 2026, ordreManuel) : sans recherche, la
+//     liste garde l'ordre recu au lieu de la regle 7 ; Vendu et Loue a la fin ;
 //  15. seuls les biens publies sont recus (jamais l'off-market detaille).
 import { matchesTypeQuery } from "@/lib/property-types";
 import { availableFirst } from "@/lib/property-banner";
@@ -178,7 +180,8 @@ function uniq<T extends { id: string }>(list: T[]): T[] {
 }
 
 /** Ordre final : equipements demandes d'abord, vente avant location sans precision, Vendu et Loue a la fin. */
-function order<T extends SearchableProperty>(list: T[], c: SearchCriteria): T[] {
+function order<T extends SearchableProperty>(list: T[], c: SearchCriteria, ordreManuel = false): T[] {
+  if (ordreManuel) return availableFirst(list);
   const score = (p: T) => c.amenities.filter((a) => hasAmenity(p, a)).length;
   const indexed = list.map((p, i) => ({ p, i }));
   indexed.sort((a, b) => {
@@ -230,14 +233,14 @@ function locate<T extends SearchableProperty>(pool: T[], c: SearchCriteria, scop
 }
 
 /** Recherche complete : regles 1 a 13 sur les biens publies. */
-export function runSearch<T extends SearchableProperty>(all: T[], c: SearchCriteria): SearchOutcome<T> {
+export function runSearch<T extends SearchableProperty>(all: T[], c: SearchCriteria, opts: { ordreManuel?: boolean } = {}): SearchOutcome<T> {
   const suggestCity = c.places.some((p) => p.kind === "lu-country") && !c.places.some((p) => p.country === "LU" && p.kind !== "lu-country");
   const askCountry = c.hasQuery && c.places.length === 0 && c.zones.length === 0 && c.countryChoice === null;
   if (c.notUnderstood) return { main: [], nearby: [], emptyPlace: null, relaxed: [], suggestCity: false, askCountry: false, notUnderstood: true };
 
   const attempt = (h: Hard, scope: Scope) => {
     const pool = all.filter((p) => passes(p, c, h));
-    return locate(pool, c, scope);
+    return opts.ordreManuel ? { main: pool, nearby: [], emptyPlace: null } : locate(pool, c, scope);
   };
   const strict: Hard = { bedrooms: true, surface: true, budgetSlack: false };
   let r = attempt(strict, "place");
@@ -270,7 +273,7 @@ export function runSearch<T extends SearchableProperty>(all: T[], c: SearchCrite
       relaxed.push("all");
     }
   }
-  const main = order(r.main, c);
+  const main = order(r.main, c, opts.ordreManuel);
   const nearby = order(r.nearby, c);
   // Equipements demandes sans aucun bien qui les a : relache et annonce.
   if (c.amenities.length && [...main, ...nearby].length && ![...main, ...nearby].some((p) => c.amenities.some((a) => hasAmenity(p, a)))) relaxed.unshift("amenities");

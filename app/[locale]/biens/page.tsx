@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { withPageMessages } from "@/components/i18n/withPageMessages";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import dynamic from "next/dynamic";
-import { fetchAllPropertiesWithCover, type PropertyWithCover } from "@/lib/data";
+import { fetchPropertiesForListing, type PropertyWithCover } from "@/lib/data";
 import { FilterBar } from "@/components/property/FilterBar";
 import { PropertyGrid } from "@/components/property/PropertyGrid";
 import { pageAlternates } from "@/lib/seo";
@@ -112,7 +112,7 @@ async function PropertiesPage({
 
   const t = await getTranslations({ locale, namespace: "property_list" });
   const tr = await getTranslations({ locale, namespace: "search_results" });
-  const allProperties = await fetchAllPropertiesWithCover();
+  const { properties: allProperties, manuel } = await fetchPropertiesForListing();
   const extraPlaces = foreignCityPlaces(allProperties);
   const { criteria, parsedText, offmarket } = searchFromParams(rawFilters, extraPlaces);
 
@@ -125,9 +125,10 @@ async function PropertiesPage({
     redirect({ href: `/biens?${merged.toString()}`, locale });
   }
 
-  const outcome = runSearch(allProperties, criteria);
   // Pages "biens a vendre" et "biens a louer" (seul parametre : transaction).
   const listingTx = listingTransaction(rawFilters);
+  // Ordre choisi dans l'admin : sur la liste sans recherche seulement.
+  const outcome = runSearch(allProperties, criteria, { ordreManuel: manuel && (!criteria.hasQuery || listingTx !== null) });
   const displayed = outcome.main;
   const total = outcome.main.length + outcome.nearby.length;
   const siblingSuggestions = criteria.notUnderstood ? null : computeSiblingSuggestions(allProperties, displayed, criteria);

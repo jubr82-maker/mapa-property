@@ -38,7 +38,9 @@ const chargerOrigine = (Module as unknown as { _load: (r: string, ...x: unknown[
 };
 
 const RACINE = process.cwd();
-const SORTIE = path.join(RACINE, "docs/chantier2b/captures/html");
+// CAPTURES_DOSSIER : autre dossier de sortie (21 dec. 2026), pour ne pas toucher
+// aux captures deja faites.
+const SORTIE = path.join(process.env.CAPTURES_DOSSIER ?? path.join(RACINE, "docs/chantier2b/captures"), "html");
 const filtre = process.argv[2] ?? "";
 
 function walk(dir: string, re: RegExp): string[] {

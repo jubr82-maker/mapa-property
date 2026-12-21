@@ -14,6 +14,7 @@ import { blogSlugLower } from "./blog/slug";
 import { ECB_SOURCE } from "./rates";
 import { formatPrice } from "./format/numbers";
 import { BANNER_COLUMNS, availableFirst, bannerOf, type PropertyBanner } from "./property-banner";
+import { LIMITE_ACCUEIL, appliquerOrdre, tableOrdreAbsente, type LigneOrdre, type ListeOrdre } from "./ordre-affichage";
 import type {
   BlogPost,
   InterestRates,
@@ -24,6 +25,25 @@ import type {
 } from "./types";
 
 const safeArray = <T>(value: T[] | null | undefined): T[] => value ?? [];
+
+/**
+ * Positions choisies dans l'admin (Biens, Ordre d'affichage). Table absente
+ * ou en erreur : null, chaque liste garde alors exactement son ordre d'avant
+ * (meme principe que withMandateColumn).
+ */
+async function lirePositions(liste: ListeOrdre): Promise<LigneOrdre[] | null> {
+  try {
+    const { data, error } = await supabaseServer().from("ordre_affichage").select("source,item_id,position").eq("liste", liste).order("position", { ascending: true });
+    if (error) {
+      if (!tableOrdreAbsente(error)) console.error("[data] ordre_affichage", safeError(error));
+      return null;
+    }
+    return safeArray(data as LigneOrdre[] | null);
+  } catch (e) {
+    console.error("[data] ordre_affichage", safeError(e));
+    return null;
+  }
+}
 
 export async function fetchFeaturedProperties(limit = 6): Promise<Property[]> {
   const sb = supabaseServer();
@@ -111,7 +131,7 @@ export type HomeFeatured = {
 };
 
 export async function fetchHomeFeatured(
-  limit = 6,
+  limit = LIMITE_ACCUEIL,
   locale = "fr",
 ): Promise<HomeFeatured[]> {
   const sb = supabaseServer();
@@ -125,22 +145,23 @@ export async function fetchHomeFeatured(
   const offmarketColsView =
     "id,reference,title,title_en,title_de,city_anonymized,country,price_label,price_display,surface_habitable,chambres,cover_image_url,created_at,is_coup_de_coeur,status";
 
-  const [apimoRes, offmarketRes] = await Promise.all([
+  // Tous les coups de coeur sont lus (la limite s'applique apres le tri) : un
+  // bien ancien place en tete par l'admin doit pouvoir sortir en premier.
+  const [positions, apimoRes, offmarketRes] = await Promise.all([
+    lirePositions("accueil"),
     withMandateColumn((extra) =>
       sb
         .from("properties")
         .select(`id,slug,property_type,transaction,title_fr,title_en,title_de,city,country,price,surface,bedrooms,created_at,badge,badge_size,badge_position${extra},property_images(url,sort)`)
         .eq("is_published", true)
         .eq("is_featured", true)
-        .order("created_at", { ascending: false })
-        .limit(limit),
+        .order("created_at", { ascending: false }),
     ),
     sb
       .from("properties_offmarket_public")
       .select(offmarketColsView)
       .eq("is_coup_de_coeur", true)
-      .order("created_at", { ascending: false })
-      .limit(limit),
+      .order("created_at", { ascending: false }),
   ]);
 
   if (apimoRes.error) console.error("[data] fetchHomeFeatured apimo", safeError(apimoRes.error));
@@ -241,7 +262,14 @@ export async function fetchHomeFeatured(
       badge_position: null,
     }));
 
-  // Vendu et Loue apres les biens disponibles, ordre des autres inchange.
+  // Ordre choisi dans l'admin (Vendu et Loue toujours a la fin).
+  if (positions) {
+    return appliquerOrdre(positions, [...apimo, ...offmarket].map((e) => ({ ...e, source: e.kind === "apimo" ? ("bien" as const) : e.kind })))
+      .slice(0, limit)
+      .map((e): HomeFeatured => { const carte: HomeFeatured & { source?: string } = { ...e }; delete carte.source; return carte; });
+  }
+
+  // Table des positions absente : ordre d'avant, inchange.
   const all = availableFirst(
     [...apimo, ...offmarket].sort((a, b) => {
       const ad = a.created_at ? new Date(a.created_at).getTime() : 0;
@@ -279,7 +307,7 @@ const PROPERTY_CARD_COLUMNS =
 const MISSING_COLUMN_CODES = new Set(["PGRST204", "42703"]);
 // Bandeaux (SQL 35, nov. 2026) : meme principe, essayes en premier ; sans
 // ces colonnes, nouvel essai avec le seul type de mandat, puis sans rien.
-async function withMandateColumn<R extends { error: { code?: string } | null }>(run: (extra: string) => PromiseLike<R>): Promise<R> {
+export async function withMandateColumn<R extends { error: { code?: string } | null }>(run: (extra: string) => PromiseLike<R>): Promise<R> {
   let res = await run(`,mandate_type,${BANNER_COLUMNS}`);
   for (const extra of [",mandate_type", ""]) {
     if (!(res.error && MISSING_COLUMN_CODES.has(res.error.code ?? ""))) return res;
@@ -497,18 +525,60 @@ export async function fetchAllPropertiesWithCover(): Promise<PropertyWithCover[]
   }
 }
 
+/** Etiquette de l'ordre choisi pour la page « Nos biens ». */
+export const ORDRE_BIENS_TAG = "ordre-affichage:biens";
+
+// Positions et dates de mise en ligne, gardees tant que ni l'ordre ni un bien
+// ne changent. Une erreur (table absente comprise) leve une exception : rien
+// n'est garde, le tri s'active des que le SQL est execute.
+const fetchOrdreBiensCached = unstable_cache(
+  async () => {
+    const [positions, dates] = await Promise.all([
+      lirePositions("biens"),
+      supabaseServer().from("properties").select("id,created_at").eq("is_published", true),
+    ]);
+    if (!positions || dates.error) throw new Error("ordre_indisponible");
+    return { positions, dates: safeArray(dates.data as { id: string; created_at: string | null }[] | null) };
+  },
+  ["ordre-biens-v1"],
+  { revalidate: false, tags: [PROPERTIES_LIST_TAG, ORDRE_BIENS_TAG] },
+);
+
+/**
+ * Biens de la page « Nos biens », dans l'ordre choisi dans l'admin. `manuel` :
+ * au moins un bien est place, la page garde alors cet ordre tel quel au lieu
+ * de remettre le Luxembourg et les ventes en premier (lib/search/engine.ts).
+ */
+export async function fetchPropertiesForListing(): Promise<{ properties: PropertyWithCover[]; manuel: boolean }> {
+  const [properties, ordre] = await Promise.all([fetchAllPropertiesWithCover(), fetchOrdreBiensCached().catch(() => null)]);
+  if (!ordre) return { properties, manuel: false };
+  const dates = new Map(ordre.dates.map((d) => [d.id, d.created_at]));
+  const byId = new Map(properties.map((p) => [p.id, p]));
+  // Le tri lit le bandeau (Vendu, Loue) sur la ligne du bien.
+  const tries = appliquerOrdre(ordre.positions, properties.map((p) => ({ ...p, source: "bien" as const, created_at: dates.get(p.id) ?? null })));
+  return {
+    properties: tries.map((p) => byId.get(p.id)).filter((p): p is PropertyWithCover => Boolean(p)),
+    manuel: ordre.positions.some((p) => byId.has(p.item_id)),
+  };
+}
+
 export async function fetchPublishedProperties(): Promise<Property[]> {
   const sb = supabaseServer();
-  const { data, error } = await sb
-    .from("properties")
-    .select("*")
-    .eq("is_published", true)
-    .order("created_at", { ascending: false });
+  const [positions, { data, error }] = await Promise.all([
+    lirePositions("biens"),
+    sb
+      .from("properties")
+      .select("*")
+      .eq("is_published", true)
+      .order("created_at", { ascending: false }),
+  ]);
   if (error) {
     console.error("[data] fetchPublishedProperties", safeError(error));
     return [];
   }
-  return safeArray<Property>(data as Property[] | null);
+  const rows = safeArray<Property>(data as Property[] | null);
+  if (!positions) return rows;
+  return appliquerOrdre(positions, rows.map((row) => ({ id: row.id, source: "bien" as const, created_at: (row as { created_at?: string | null }).created_at, row, banner: bannerOf(row) }))).map((e) => e.row);
 }
 
 export async function fetchPropertyBySlug(slug: string): Promise<Property | null> {
@@ -671,6 +741,24 @@ export async function fetchOffmarketList(
     return [];
   }
   return mapPublicRows(data, locale);
+}
+
+/**
+ * Liste de la page off-market : ordre choisi dans l'admin, puis champ
+ * « ordre » des fiches, puis date. Seule cette
+ * page l'utilise : les titres numerotes des fiches, ARCOVA et le sitemap
+ * gardent fetchOffmarketList (aucune page de plus a regenerer).
+ */
+export async function fetchOffmarketListOrdonnee(locale = "fr"): Promise<PropertyOffmarket[]> {
+  const positions = await lirePositions("offmarket");
+  if (!positions) return fetchOffmarketList(locale);
+  const { data, error } = await supabaseServer().from("properties_offmarket_public").select("*").order("display_order", { ascending: true });
+  if (error) {
+    console.error("[data] fetchOffmarketListOrdonnee", safeError(error));
+    return [];
+  }
+  const rows = safeArray(data as { id: string; created_at: string | null; display_order: number | null }[] | null);
+  return mapPublicRows(appliquerOrdre(positions, rows.map((r) => ({ ...r, source: "offmarket" as const })), "offmarket"), locale);
 }
 
 export async function fetchOffmarketById(

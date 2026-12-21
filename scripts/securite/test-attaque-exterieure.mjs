@@ -46,6 +46,7 @@ export const PUBLIC_READ = {
   listing_templates: "textes du site (partie commune des annonces)",
   city_experiences: "textes du site (pages villes)",
   property_searches: "recherches publiées",
+  ordre_affichage: "ordre d'affichage des biens (identifiants et positions)",
 };
 /** Lignes que le public ne doit jamais voir dans une table pourtant publique. */
 export const HIDDEN_ROWS = {

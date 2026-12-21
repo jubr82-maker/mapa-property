@@ -20,7 +20,7 @@
 //     cartes change (etiquette similar-of:<bien>).
 import { revalidatePath, revalidateTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { BLOG_RELATED_TAG, PROPERTIES_LIST_TAG, PROPERTIES_SIMILAR_TAG, cityPropertiesTag, fetchOthersFor, fetchPublishedPropertiesFresh, fetchSimilarFor, similarTag } from "@/lib/data";
+import { BLOG_RELATED_TAG, ORDRE_BIENS_TAG, PROPERTIES_LIST_TAG, PROPERTIES_SIMILAR_TAG, cityPropertiesTag, fetchOthersFor, fetchPublishedPropertiesFresh, fetchSimilarFor, similarTag } from "@/lib/data";
 import { pickSimilar } from "@/lib/similar-properties";
 import { pickOtherProperties } from "@/lib/other-properties";
 import { localizedUrls, scheduleIndexNow } from "@/lib/indexnow";
@@ -28,6 +28,7 @@ import { blogSlugLower } from "@/lib/blog/slug";
 import { revalidateSitemaps } from "@/lib/sitemaps";
 import { canonicalPropertyPaths } from "@/lib/listing/property-paths";
 import { cityForPlace, cityForProperty } from "@/lib/internal-links";
+import type { ListeOrdre } from "@/lib/ordre-affichage";
 
 const LOCALES = ["fr", "en", "de"] as const;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mapaproperty.lu";
@@ -148,6 +149,17 @@ async function revalidateSimilarContaining(ids: string[]): Promise<void> {
 /** Accueil seul (bien mis en avant ou retire de l'accueil). */
 export function revalidateHomePages(): void {
   for (const l of LOCALES) revalidatePath(`/${l}`);
+}
+
+/**
+ * Ordre d'affichage change dans l'admin (dec. 2026) : seulement les pages de
+ * la liste concernee, dans les trois langues. « Nos biens » est rendue a
+ * chaque visite : son cache d'ordre suffit.
+ */
+export function revalidateDisplayOrder(liste: ListeOrdre): void {
+  if (liste === "accueil") revalidateHomePages();
+  else if (liste === "biens") revalidateTag(ORDRE_BIENS_TAG, { expire: 0 });
+  else for (const l of LOCALES) revalidatePath(`/${l}/off-market`);
 }
 
 /**
