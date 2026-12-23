@@ -32,7 +32,7 @@ import { formatPrice, formatSurface } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
 import { revealFirstError, revealStep, useStepReveal } from "@/lib/forms/step-scroll";
 import type { EstimateResult } from "@/lib/estimate";
-import { track, trackLead } from "@/lib/tracking/track";
+import { readTrackingSessionId, track, trackLead } from "@/lib/tracking/track";
 import { DisclaimerLegal } from "@/components/ui/DisclaimerLegal";
 import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { PlaceCombobox, type ComboboxPlace } from "@/components/forms/PlaceCombobox";
@@ -98,7 +98,6 @@ type Blocked =
 
 const CURRENT_YEAR = new Date().getFullYear();
 const STORAGE_KEY = "mapa-estimation-questionnaire";
-const SESSION_COOKIE = "mp_sess";
 // Coordonnees et consentements jamais gardes dans le navigateur.
 const NOT_STORED: (keyof QState)[] = ["firstName", "lastName", "email", "phone", "message", "contactConsent", "rgpdConsent"];
 
@@ -116,12 +115,6 @@ const ENERGY_SCALE: Record<(typeof ENERGIES)[number], { bg: string; fg: "light" 
   H: { bg: "rgb(180 36 31)", fg: "light", width: 84 },
   I: { bg: "rgb(125 21 20)", fg: "light", width: 90 },
 };
-
-/** Identifiant de session : celui du suivi (s'il existe, apres consentement), sinon un identifiant propre a l'onglet. */
-function readSessionCookie(): string | null {
-  const m = document.cookie.match(new RegExp(`(?:^|; )${SESSION_COOKIE}=([^;]+)`));
-  return m ? m[1] : null;
-}
 
 function newId(): string {
   try {
@@ -236,7 +229,9 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
     } catch {
       // Stockage indisponible (navigation privee stricte) : depart a zero.
     }
-    sessionIdRef.current = readSessionCookie() ?? (sid || newId());
+    // Identifiant de session : celui du suivi avec l'accord statistiques
+    // seulement, sinon un identifiant propre a l'onglet (aucun cookie lu).
+    sessionIdRef.current = readTrackingSessionId() ?? (sid || newId());
     const target = resolveStep(new URLSearchParams(window.location.search).get("etape"), restored, false);
     setS(restored);
     setMaxIdx(max);

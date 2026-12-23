@@ -6,6 +6,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import Script from "next/script";
 import { CONSENT_CHANGE_EVENT, hasStatsConsent } from "@/lib/consent/store";
+import { effacerCookiesSuivi } from "@/lib/tracking/session-cookie";
 
 declare global {
   interface Window {
@@ -33,7 +34,19 @@ export function ConsentGatedAnalytics({
   const [statsAllowed, setStatsAllowed] = useState(false);
 
   useEffect(() => {
-    const sync = () => setStatsAllowed(hasStatsConsent());
+    const sync = () => {
+      const ok = hasStatsConsent();
+      // Sans accord (refus, retrait, y compris dans un autre onglet ou avant
+      // cette correction) : aucun cookie de suivi ne reste, ni mp_sess ni les
+      // cookies Google Analytics (_ga, _ga_*). gtag.js reste charge dans la
+      // page apres un retrait : l'interrupteur officiel ga-disable-<ID>
+      // l'empeche de reposer ses cookies ou d'envoyer quoi que ce soit.
+      if (GA4_MEASUREMENT_ID) {
+        (window as unknown as Record<string, unknown>)[`ga-disable-${GA4_MEASUREMENT_ID}`] = !ok;
+      }
+      if (!ok) effacerCookiesSuivi();
+      setStatsAllowed(ok);
+    };
     sync();
     window.addEventListener(CONSENT_CHANGE_EVENT, sync);
     window.addEventListener("storage", sync);

@@ -453,9 +453,9 @@ const COOKIES = [
   ["sb-<projet>-auth-token (Supabase, session)", "@supabase/ssr", F("lisible par JavaScript (non HttpOnly), exigence du client navigateur Supabase (ASVS 3.4.2) : changement d'architecture, accord requis")],
   ["sb-<projet>-auth-token-code-verifier (Supabase, PKCE)", "@supabase/ssr", C("vie courte, sans valeur hors du flux PKCE")],
   ["mapa_admin_activity (inactivite admin)", "proxy.ts", C("HttpOnly, Secure, SameSite=Lax, path /admin")],
-  ["mp_sess (session statistiques, 90 jours)", "lib/tracking/track.ts", C("pose seulement apres consentement statistiques, identifiant aleatoire")],
+  ["mp_sess (session statistiques, 90 jours)", "lib/tracking/session-cookie.ts", C("lu et pose seulement apres consentement statistiques, identifiant aleatoire ; efface au refus, au retrait de l'accord et a chaque page sans accord")],
   ["NEXT_LOCALE (langue)", "next-intl", C("aucune donnee sensible")],
-  ["_ga, _ga_* (Google Analytics)", "gtag.js", C("seulement apres consentement")],
+  ["_ga, _ga_* (Google Analytics)", "gtag.js", C("seulement apres consentement ; effaces par lib/tracking/session-cookie.ts au refus, au retrait et a chaque page sans accord (sans domaine, mapaproperty.lu, .mapaproperty.lu) ; gtag coupe par ga-disable")],
   ["__cf_bm, cf_clearance (Cloudflare)", "Cloudflare", C("cookies techniques anti-robots du fournisseur")],
 ];
 for (const [name, src, verdict] of COOKIES) {

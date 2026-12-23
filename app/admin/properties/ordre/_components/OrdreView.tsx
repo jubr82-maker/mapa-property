@@ -197,7 +197,7 @@ function ListeOrdonnee({ liste, lignes, automatique, positions }: Extract<Props,
       </DndContext>
 
       <Fenetre ouverte={confirmer} titre={t("confirmer_titre")} onFermer={() => setConfirmer(false)}>
-        <p className="k-sub ko-confirmer">{t("confirmer_texte")}</p>
+        <p className="k-sub">{t("confirmer_texte")}</p>
         <div className="k-wrap">
           <button
             type="button"

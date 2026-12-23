@@ -23,7 +23,8 @@
 "use client";
 
 import { hasStatsConsent } from "@/lib/consent/store";
-import { SESSION_COOKIE_NAME, type TrackEventPayload, type TrackingEventType } from "./types";
+import { lireCookieSuivi, poserCookieSuivi } from "./session-cookie";
+import { type TrackEventPayload, type TrackingEventType } from "./types";
 
 // Evenements GA4 hors demandes : seul simulator_submit (capacite
 // d'emprunt, aucune coordonnee collectee). Les evenements d'engagement pur
@@ -103,15 +104,22 @@ function sendToGA4(gaEventName: string, eventData?: Record<string, unknown>): vo
   window.gtag("event", gaEventName, eventData ?? {});
 }
 
+/**
+ * Identifiant du cookie de suivi, seulement avec l'accord statistiques ;
+ * sinon null, sans lire ni ecrire aucun cookie.
+ */
+export function readTrackingSessionId(): string | null {
+  if (typeof window === "undefined" || !hasStatsConsent()) return null;
+  return lireCookieSuivi();
+}
+
+// Appele seulement apres hasStatsConsent() (track).
 function getOrCreateSessionId(): string {
   if (typeof document === "undefined") return "";
-  const match = document.cookie.match(new RegExp(`(?:^|; )${SESSION_COOKIE_NAME}=([^;]+)`));
-  if (match) return match[1];
-  // Crée un nouveau session_id
+  const existant = lireCookieSuivi();
+  if (existant) return existant;
   const sid = crypto.randomUUID();
-  const days = 90;
-  const expires = new Date(Date.now() + days * 86400 * 1000).toUTCString();
-  document.cookie = `${SESSION_COOKIE_NAME}=${sid}; expires=${expires}; path=/; SameSite=Lax`;
+  poserCookieSuivi(sid);
   return sid;
 }
 

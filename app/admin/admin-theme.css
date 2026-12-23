@@ -729,6 +729,10 @@ body[data-admin] .k-tab > tbody > tr[class*="hover:bg-"]:hover > :first-child:no
 /* Documents exacts (dec. 2026) : fenetre unique (app/admin/_k/Fenetre.tsx)
    et bouton de retour (app/admin/_k/Retour.tsx). */
 body[data-admin] .k-fenetre {
+  /* Centree a l'ecran (ordinateur, tablette) : la remise a zero des marges
+     de Tailwind retirait le centrage natif de <dialog>. Plein ecran sur
+     telephone (plus bas). */
+  margin: auto;
   width: calc(100% - 32px);
   max-height: calc(100dvh - 32px);
   padding: 0;

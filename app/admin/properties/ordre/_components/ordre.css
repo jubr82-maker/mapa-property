@@ -84,8 +84,3 @@ body[data-admin] .ko-limite { padding: 10px 0 22px; border-top: 4px solid var(--
   body[data-admin] .ko-boutons { margin: 6px 0 0 56px; }
   body[data-admin] .ko-poignee { grid-area: boutons; margin-top: 6px; background: var(--k-puce); }
 }
-
-/* Confirmation centree sur ordinateur (plein ecran sur telephone, admin-theme.css). */
-@media (min-width: 641px) {
-  body[data-admin] .k-section > .k-fenetre:has(.ko-confirmer) { margin: auto; }
-}

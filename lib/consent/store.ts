@@ -1,6 +1,7 @@
 "use client";
 
 import { CONSENT_STORAGE_KEY, CONSENT_VERSION } from "@/lib/consent/decided-script";
+import { effacerCookiesSuivi } from "@/lib/tracking/session-cookie";
 
 /**
  * Store de consentement cookies — opt-in strict (RGPD).
@@ -62,6 +63,9 @@ function write(choices: { stats: boolean; marketing: boolean }): void {
     // localStorage indisponible (navigation privée stricte, etc.) — le choix
     // ne sera pas mémorisé, mais on ne casse jamais l'UX.
   }
+  // Refus ou retrait de l'accord statistiques (banniere ou « Gerer les
+  // cookies ») : les cookies de suivi poses par le site sont effaces.
+  if (!choices.stats) effacerCookiesSuivi();
   window.dispatchEvent(new CustomEvent(CHANGE_EVENT));
 }
 
