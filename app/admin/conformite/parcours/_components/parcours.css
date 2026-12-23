@@ -214,3 +214,10 @@ body[data-admin] .pq-point-q span { font-size: 15px; color: var(--pq-gris-texte)
   body[data-admin] .pq-point > .pq-bouton, body[data-admin] .pq-point > a.pq-bouton { grid-column: 2; justify-self: start; }
 }
 body[data-admin] .pq-sous-titre { margin: 8px 0 0; font-size: 18px; font-weight: 700; }
+
+/* Puces d'etat des parties (recapitulatif) : zone cliquable de 44 x 44 px,
+   pastille visible inchangee (30 px de haut), dessinee par ::before. */
+body[data-admin] .pq .k-kyc-mini .k-chip { position: relative; isolation: isolate; min-height: 44px; min-width: 44px; justify-content: center; background: transparent; }
+body[data-admin] .pq .k-kyc-mini .k-chip::before { content: ""; position: absolute; inset: 7px 0; z-index: -1; border-radius: 999px; background: var(--k-puce); }
+body[data-admin] .pq .k-kyc-mini .k-chip[aria-pressed="true"]::before { background: var(--k-encre); }
+body[data-admin] .pq .k-kyc-mini .k-wrap { row-gap: 0; }
