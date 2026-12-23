@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/format/numbers";
+import { nomPays } from "@/lib/geo/pays";
 import { choixDe, LETTRES_PARCOURS, premiereDePartie, QUESTIONS, type CodeQuestion, type LettreParcours } from "@/lib/conformite/parcours/questions";
 import type { VueParcours } from "@/lib/conformite/parcours/serveur";
 
@@ -16,7 +17,7 @@ export type Message = { ok: boolean; texte: string } | null;
 /** Codes d'erreur traduits (admin_parcours.erreurs) ; tout autre code : « inconnu ». */
 export const ERREURS_PARCOURS = new Set([
   "interdit", "saisie", "introuvable", "journal", "cle_absente", "ecriture", "contrainte", "branchement", "deja_repondu", "numero", "date", "aucun_beneficiaire",
-  "financement_absent", "compte_incomplet", "justification", "niveau_interdit", "niveau_absent", "validation", "conditions", "motif", "decision_bloquee", "valide_par", "pas_tout_vert", "client_non_valide", "sql58", "fichier",
+  "financement_absent", "compte_incomplet", "justification", "niveau_interdit", "niveau_absent", "validation", "conditions", "motif", "decision_bloquee", "attente_impossible", "valide_par", "pas_tout_vert", "client_non_valide", "sql58", "fichier",
   "fichier_trop_gros", "depot", "stockage", "listes_absentes", "sql50", "sql54", "sql55", "sql61", "prix", "preuve_pas_pdf", "preuve_trop_grosse", "reponse", "resultat",
   "dossier", "filtrage", "lecture", "role", "signal_niveau",
 ]);
@@ -133,6 +134,8 @@ export function useLibelleReponse(vue: VueParcours) {
         return t("q.fiche.complete");
       case "expiration":
         return d.piece.expiration_courte;
+      case "pays_piece":
+        return nomPays(rep, "fr");
       case "filtrage":
         return t("q.filtrage.fait");
       case "vr":

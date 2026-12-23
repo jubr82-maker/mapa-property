@@ -26,7 +26,7 @@ const ERREURS_CONNUES = new Set([
   "interdit", "saisie", "introuvable", "journal", "cle_absente", "justification", "niveau_interdit", "niveau_absent", "validation", "conditions", "depot",
   "fichier", "fichier_trop_gros", "ecriture", "sql50", "signal_niveau", "deja_revu", "pas_a_examiner", "listes_absentes", "contrainte", "contact_inconnu",
   "date", "pas_societe", "preuve_pas_pdf", "preuve_trop_grosse", "reponse", "resultat", "dossier", "filtrage",
-  "sql54", "sql55", "role", "compte_incomplet",
+  "sql54", "sql55", "role", "compte_incomplet", "date_impossible",
 ]);
 
 /** Rechargement de l'ecran apres un enregistrement (rendu statique des captures : sans routeur). */

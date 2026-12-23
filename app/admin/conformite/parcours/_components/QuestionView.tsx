@@ -11,8 +11,9 @@ import { REPONSES_PPE, RESULTATS_FILTRAGE, SIGNAUX, type ColonneSignal } from "@
 import { ANCRE_CHAMP, PERSONNES_MAPA, type ChampManquant } from "@/lib/crm/fiche";
 import { MOTIFS_REFUS } from "@/lib/crm/kyc4-listes";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { paysTries } from "@/lib/geo/pays";
 import {
-  CODES_QUESTIONS, choixDe, niveauApres, pieceDe, piecesJustif, precedente, QUESTIONS, reponse, type ChoixVr, type CodeQuestion, type Instantane,
+  attentePossible, CODES_QUESTIONS, choixDe, niveauApres, pieceDe, piecesJustif, precedente, QUESTIONS, reponse, type ChoixVr, type CodeQuestion, type Instantane,
 } from "@/lib/conformite/parcours/questions";
 import type { VueParcours } from "@/lib/conformite/parcours/serveur";
 import {
@@ -60,7 +61,7 @@ export function QuestionView({ vue, code }: P) {
         <a className="pq-bouton pq-bouton-clair" href={prec ? `${base(vue.reference)}/${prec}` : `${base(vue.reference)}/recap`}>
           {t("nav.retour")}
         </a>
-        {code !== "decision" ? (
+        {code !== "decision" && attentePossible(code) ? (
           <button type="button" className="pq-bouton pq-bouton-cuivre" disabled={enCours} onClick={() => envoyer(() => mettreEnAttenteAction({ dossierId: vue.dossierId, question: code }))}>
             {t("nav.pas_encore")}
           </button>
@@ -86,6 +87,7 @@ function Corps({ vue, code }: P) {
   if (code === "prix") return <Prix vue={vue} />;
   if (code === "expiration") return <Expiration vue={vue} />;
   if (code === "piece") return <Piece vue={vue} />;
+  if (code === "pays_piece") return <PaysPiece vue={vue} />;
   if (code === "compte" || code === "recoit") return <Compte vue={vue} code={code} />;
   if (code === "justif") return <Justif vue={vue} />;
   if (code === "filtrage") return <Filtrage vue={vue} />;
@@ -235,6 +237,35 @@ function Expiration({ vue }: { vue: VueParcours }) {
       </label>
       <div className="pq-rangee">
         <button type="submit" className="pq-bouton" disabled={enCours}>{t("nav.enregistrer")}</button>
+        <MessageRetour message={message} />
+      </div>
+    </form>
+  );
+}
+
+/** Pays qui a delivre la piece : liste fermee des pays de la fiche contact (Luxembourg en tete). */
+function PaysPiece({ vue }: { vue: VueParcours }) {
+  const t = useTranslations("admin_parcours");
+  const { enCours, message, envoyer } = useEnvoi(vue.reference, "pays_piece");
+  const [v, setV] = useState(vue.instant.fiche.piece_pays ?? "");
+  const pays = paysTries("fr");
+  return (
+    <form
+      className="pq-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        envoyer(() => repondreAction({ dossierId: vue.dossierId, question: "pays_piece", valeur: v }));
+      }}
+    >
+      <label className="pq-champ">
+        <span>{t("q.pays_piece.label")}</span>
+        <select className="pq-input" required value={v} onChange={(e) => setV(e.target.value)}>
+          <option value="">{t("q.pays_piece.choisir")}</option>
+          {pays.map((p) => <option key={p.code} value={p.code}>{p.nom}</option>)}
+        </select>
+      </label>
+      <div className="pq-rangee">
+        <button type="submit" className="pq-bouton" disabled={enCours || !v}>{t("nav.enregistrer")}</button>
         <MessageRetour message={message} />
       </div>
     </form>
@@ -668,6 +699,34 @@ function Vigilance({ vue }: { vue: VueParcours }) {
   );
 }
 
+/** Ce qui retient « Accepter » sur la fiche KYC, avec la question ou l'ecran qui le regle. */
+function ManquesFicheKyc({ vue }: { vue: VueParcours }) {
+  const t = useTranslations("admin_parcours");
+  const tk = useTranslations("admin_kyc");
+  const f = vue.ficheKyc!;
+  return (
+    <div className="pq-form" data-fiche-kyc>
+      <p className="pq-attention" role="status">
+        <TexteEntier texte={f.erreur ? t("q.decision.fiche_illisible") : t("q.decision.fiche_rouge", { n: f.manques.length })} />
+      </p>
+      {f.manques.length ? (
+        <ul className="pq-lignes">
+          {f.manques.map((m, i) => (
+            <li className="pq-ligne" key={`${m.cle}-${m.ref ?? i}`}>
+              <span className="pq-lib">
+                {m.question ? `${partieDe(m.question)} · ${t(`q.${m.question}.court`)}` : tk(`etapes.${m.etape}`)} · {tk(`lignes.${m.cle}`)}{m.ref ? ` ${m.ref}` : ""}
+              </span>
+              <a className="pq-lien" href={m.question ? `${base(vue.reference)}/${m.question}` : m.href!}>{t("q.decision.regler")}</a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <a className="pq-lien" href={f.lien}>{t("q.decision.ouvrir_fiche")}</a>
+      )}
+    </div>
+  );
+}
+
 /** H : bloquee tant qu'un point manque ; motif obligatoire pour un refus. */
 function Decision({ vue }: { vue: VueParcours }) {
   const t = useTranslations("admin_parcours");
@@ -679,6 +738,10 @@ function Decision({ vue }: { vue: VueParcours }) {
   const [v, setV] = useState({ decision: "", validePar: "", conditions: d.conditions ?? "", motif: "", par: "" });
   // Accepter (avec ou sans conditions) valide aussi la fiche du client, comme la fiche KYC.
   const accepte = v.decision === "accepter" || v.decision === "sous_conditions";
+  // Fiche KYC pas entierement au vert : seul « Refuser » reste possible, comme sur la fiche KYC.
+  const fiche = vue.ficheKyc;
+  const ficheRouge = !!fiche && !fiche.verte;
+  const choix = ficheRouge ? ["refuser"] : choixDe("decision");
   if (vue.manquesDecision.length) {
     return (
       <div className="pq-form" data-bloquee>
@@ -703,8 +766,9 @@ function Decision({ vue }: { vue: VueParcours }) {
       }}
     >
       {d.decision_brute ? <p className="pq-note">{t("q.decision.actuelle", { decision: tl(`decisions.${d.decision_brute}`), date: d.valide_le })}</p> : null}
+      {ficheRouge ? <ManquesFicheKyc vue={vue} /> : null}
       <div className="pq-choix" role="group" aria-label={t("choix_aria")}>
-        {choixDe("decision").map((c) => (
+        {choix.map((c) => (
           <button key={c} type="button" className="pq-pastille" aria-pressed={v.decision === c} onClick={() => setV((x) => ({ ...x, decision: c }))}>
             {t(`q.decision.choix.${c}`)}
           </button>

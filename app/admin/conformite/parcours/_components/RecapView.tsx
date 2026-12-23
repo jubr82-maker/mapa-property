@@ -18,6 +18,7 @@ export function RecapView({ vue }: { vue: VueParcours }) {
   const t = useTranslations("admin_parcours");
   const libelle = useLibelleReponse(vue);
   const reste = CODES_QUESTIONS.filter((q) => vue.etats[q] === "a_faire" || vue.etats[q] === "en_attente");
+  const ficheRouge = !!vue.ficheKyc && !vue.ficheKyc.verte;
   const fait = CODES_QUESTIONS.filter((q) => vue.etats[q] === "faite");
   const toutFait = vue.manquesDecision.length === 0;
   return (
@@ -27,11 +28,15 @@ export function RecapView({ vue }: { vue: VueParcours }) {
       <div className="pq-col">
         <h1 className="pq-titre">{t("recap.titre")}</h1>
         <p className="pq-aide">{t(reste.length ? "recap.aide" : "recap.aide_complet")}</p>
+        {/* Questions faites mais fiche KYC pas entierement au vert : le dossier n'est pas complet. */}
+        {ficheRouge ? <p className="pq-attention" role="status"><TexteEntier texte={t("recap.fiche_rouge", { n: vue.ficheKyc!.manques.length })} /></p> : null}
         <div className="pq-rangee">
           {vue.reprise ? (
             <a className="pq-bouton" href={`${base(vue.reference)}/${vue.reprise}`}>{t("recap.reprendre")}</a>
           ) : null}
-          {toutFait && vue.etats.decision !== "faite" ? (
+          {ficheRouge ? (
+            <a className="pq-bouton" href={`${base(vue.reference)}/decision`}>{t("recap.voir_fiche")}</a>
+          ) : toutFait && vue.etats.decision !== "faite" ? (
             <a className="pq-bouton pq-bouton-cuivre" href={`${base(vue.reference)}/decision`}>{t("recap.valider")}</a>
           ) : null}
         </div>

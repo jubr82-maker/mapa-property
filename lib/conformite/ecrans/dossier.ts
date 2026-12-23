@@ -29,6 +29,7 @@ import { ADMIN_TIME_ZONE, formatDateNumeric, formatDateTimeShort } from "@/lib/d
 // Documents exacts (dec. 2026) : un seul moteur de filtrage sanctions, celui
 // de « Lancer les controles » de la fiche contact.
 import { lireContactParReference } from "@/lib/crm/contacts";
+import { dateExiste } from "@/lib/crm/fiche";
 import { sanctionsDe } from "@/lib/crm/controles";
 import { resultatFiltrageSanctions } from "@/lib/crm/controles-regles";
 
@@ -292,7 +293,7 @@ export type CodeErreur =
   | "interdit" | "saisie" | "introuvable" | "journal" | "cle_absente" | "justification" | "niveau_interdit" | "niveau_absent"
   | "validation" | "conditions" | "depot" | "fichier" | "fichier_trop_gros" | "ecriture" | "sql50" | "signal_niveau"
   | "deja_revu" | "pas_a_examiner" | "listes_absentes" | "contrainte" | "contact_inconnu" | "date" | "pas_societe"
-  | "sql54" | "sql55" | "role" | "compte_incomplet";
+  | "sql54" | "sql55" | "role" | "compte_incomplet" | "date_impossible";
 
 export type Retour = { ok: true; info?: Record<string, number> } | { ok: false; erreur: CodeErreur };
 
@@ -937,6 +938,8 @@ export async function modifierPieceIdentite(svc: SupabaseClient, qui: string, in
   if (numero.length > 60) return { ok: false, erreur: "saisie" };
   const expiration = typeof input.expiration === "string" ? input.expiration.trim() : "";
   if (expiration && !DATE.test(expiration)) return { ok: false, erreur: "date" };
+  // 24 dec. 2026 : une date qui n'existe pas (31 fevrier...) a son propre message.
+  if (expiration && !dateExiste(expiration)) return { ok: false, erreur: "date_impossible" };
   const d = await chargerDossier(svc, input.dossierId);
   if (!d) return { ok: false, erreur: "introuvable" };
   let ligne: Record<string, unknown>;

@@ -27,12 +27,13 @@ export type LettreParcours = (typeof LETTRES_PARCOURS)[number];
  *  - choix : pastilles, un choix enregistre et passe a la suite ;
  *  - document : « Oui, depose » ouvre le depot du fichier (circuit existant) ;
  *  - montant, date : un champ et « Enregistrer » ;
+ *  - pays : liste fermee des pays de la fiche contact et « Enregistrer » ;
  *  - action : le filtrage (bouton) et le controle PPE (preuve PDF) ;
  *  - signaux : les 8 signaux sur un seul ecran ;
  *  - multiple : plusieurs choix (vigilance renforcee) ;
  *  - decision : la decision et ses sous-questions.
  */
-export type Genre = "lecture" | "choix" | "document" | "montant" | "date" | "action" | "signaux" | "multiple" | "decision";
+export type Genre = "lecture" | "choix" | "pays" | "document" | "montant" | "date" | "action" | "signaux" | "multiple" | "decision";
 
 export const QUESTIONS = [
   { code: "role", partie: "A", genre: "lecture", choix: ["acquereur", "vendeur", "bailleur", "locataire"] },
@@ -43,6 +44,8 @@ export const QUESTIONS = [
   { code: "pouvoirs", partie: "A", genre: "document", choix: ["oui_depose", "non"] },
   { code: "fiche", partie: "B", genre: "lecture", choix: [] },
   { code: "piece", partie: "B", genre: "choix", choix: ["passeport", "carte_identite", "titre_sejour"] },
+  // Pays qui a delivre la piece (24 dec. 2026) : exige par la fiche KYC (champsManquants, lib/crm/fiche.ts).
+  { code: "pays_piece", partie: "B", genre: "pays", choix: [] },
   { code: "original", partie: "B", genre: "choix", choix: ["oui", "pas_encore"] },
   { code: "expiration", partie: "B", genre: "date", choix: [] },
   { code: "domicile", partie: "B", genre: "document", choix: ["oui_depose", "non"] },
@@ -70,12 +73,20 @@ export const question = (code: CodeQuestion) => QUESTIONS.find((q) => q.code ===
 export const choixDe = (code: CodeQuestion): readonly string[] => question(code).choix;
 
 /**
+ * Questions sans « Je n'ai pas encore l'info » : leur code n'est pas dans la
+ * contrainte kyc_parcours_attentes_question de la base (SQL du 23/12/2026),
+ * que le code ne modifie jamais.
+ */
+export const SANS_ATTENTE = ["pays_piece"] as const satisfies readonly CodeQuestion[];
+export const attentePossible = (code: CodeQuestion) => !(SANS_ATTENTE as readonly string[]).includes(code);
+
+/**
  * Codes de la table kyc_parcours_attentes (contrainte de la base) : chaque
  * question, sauf « signaux » qui a un code par signal (un signal peut etre
- * en attente et pas les autres).
+ * en attente et pas les autres) et sauf les questions SANS_ATTENTE.
  */
-export const CODES_ATTENTE = [...CODES_QUESTIONS.filter((c) => c !== "signaux"), ...SIGNAUX.map((s) => s.colonne)] as const;
-export type CodeAttente = Exclude<CodeQuestion, "signaux"> | ColonneSignal;
+export const CODES_ATTENTE = [...CODES_QUESTIONS.filter((c) => c !== "signaux" && attentePossible(c)), ...SIGNAUX.map((s) => s.colonne)] as const;
+export type CodeAttente = Exclude<CodeQuestion, "signaux" | (typeof SANS_ATTENTE)[number]> | ColonneSignal;
 export const estCodeAttente = (v: unknown): v is CodeAttente => typeof v === "string" && (CODES_ATTENTE as readonly string[]).includes(v);
 
 /** Financement de l'achat (contrainte kyc_dossiers_financement_liste). */
@@ -143,7 +154,7 @@ export type Instantane = {
     decision: Decision | null;
     ppe_controle_fait: boolean;
   };
-  fiche: { identiteManquante: string[]; piece_type: string | null; piece_numero: boolean; piece_expiration: string | null; secteur: string | null };
+  fiche: { identiteManquante: string[]; piece_type: string | null; piece_numero: boolean; piece_pays: string | null; piece_expiration: string | null; secteur: string | null };
   pieces: Partial<Record<TypePiece, PieceInstant>>;
   /** Extrait RBE depose sur la fiche de la societe (source qui fait foi). */
   rbe_fiche: boolean;
@@ -188,7 +199,7 @@ export function applicable(code: CodeQuestion, i: Instantane, c: Contexte = cont
   switch (code) {
     case "pouvoirs":
       return c.societe || c.pourAutrui;
-    case "fiche": case "piece": case "original": case "expiration": case "domicile": case "profession":
+    case "fiche": case "piece": case "pays_piece": case "original": case "expiration": case "domicile": case "profession":
       return c.personne;
     case "rcs": case "statuts": case "rbe": case "ube":
       return c.societe;
@@ -275,6 +286,8 @@ export function reponse(code: CodeQuestion, i: Instantane): string | null {
       return i.fiche.identiteManquante.length === 0 ? "complete" : null;
     case "piece":
       return i.fiche.piece_type && i.fiche.piece_numero ? i.fiche.piece_type : null;
+    case "pays_piece":
+      return i.fiche.piece_pays;
     case "original": {
       const p = pieceDe("original", i);
       if (p) return i.pieces[p]?.statut === "recue" ? "oui" : null;
@@ -325,7 +338,8 @@ export type EtatQuestion = "faite" | "en_attente" | "a_faire" | "sans_objet";
 
 /** Codes d'attente d'une question (les 8 signaux pour « signaux »). */
 export function codesAttenteDe(code: CodeQuestion): CodeAttente[] {
-  return code === "signaux" ? SIGNAUX.map((s) => s.colonne) : [code];
+  if (code === "signaux") return SIGNAUX.map((s) => s.colonne);
+  return attentePossible(code) ? [code as CodeAttente] : [];
 }
 
 export function etatQuestion(code: CodeQuestion, i: Instantane, c: Contexte = contexte(i)): EtatQuestion {
@@ -335,7 +349,7 @@ export function etatQuestion(code: CodeQuestion, i: Instantane, c: Contexte = co
     // En attente : un signal sans reponse est en attente.
     return SIGNAUX.some((s) => typeof i.dossier.signaux[s.colonne] !== "boolean" && i.attentes[s.colonne]) ? "en_attente" : "a_faire";
   }
-  return i.attentes[code as CodeAttente] ? "en_attente" : "a_faire";
+  return attentePossible(code) && i.attentes[code as CodeAttente] ? "en_attente" : "a_faire";
 }
 
 export function etats(i: Instantane): Record<CodeQuestion, EtatQuestion> {
@@ -419,7 +433,28 @@ export function etatsDossierAMettreAJour(i: Instantane, actuels: Partial<Record<
 // Risque (decisions validees du 23 dec. 2026)
 // ---------------------------------------------------------------------------
 
-export type CalculRisque = { ecrire: false } | { ecrire: true; niveau: NiveauRisque; justification: string; mode: "auto" };
+export type CalculRisque = { ecrire: false } | { ecrire: true; niveau: NiveauRisque; justification: string; mode: ModeRisque };
+
+/**
+ * Niveau choisi a la main (Faible ou Moyen) remonte en Eleve par un signal
+ * a Oui : le niveau et sa justification d'origine sont gardes a la fin de
+ * la justification calculee, pour etre retablis quand les 8 signaux
+ * repassent a Non. Aucune colonne de plus : la justification est le seul
+ * endroit qui porte ce choix (texte en clair, lu par l'export AED).
+ */
+const MARQUE_MANUEL = "\nNiveau choisi à la main avant le calcul : ";
+const RE_MANUEL = /\nNiveau choisi à la main avant le calcul : (faible|moyen)\. Justification : ([\s\S]+)$/;
+
+export function niveauManuelAnterieur(actuel: { niveau: NiveauRisque | null; mode: ModeRisque | null; justification?: string | null }): { niveau: "faible" | "moyen"; justification: string } | null {
+  const j = actuel.justification ?? "";
+  if (actuel.mode === "auto") {
+    const m = RE_MANUEL.exec(j);
+    return m ? { niveau: m[1] as "faible" | "moyen", justification: m[2] } : null;
+  }
+  // Niveau choisi a la main (ou ancien, sans mode) : c'est lui qu'il faudra retablir.
+  if ((actuel.niveau === "faible" || actuel.niveau === "moyen") && j.trim().length >= 10) return { niveau: actuel.niveau, justification: j };
+  return null;
+}
 
 /** Justification redigee par le serveur, a partir de codes seulement (jamais un nom). */
 export function justificationAuto(signaux: Partial<Record<ColonneSignal, boolean | null>>): string {
@@ -442,17 +477,19 @@ export function justificationAuto(signaux: Partial<Record<ColonneSignal, boolean
 export function calculRisque(signaux: Partial<Record<ColonneSignal, boolean | null>>, actuel: { niveau: NiveauRisque | null; mode: ModeRisque | null; justification?: string | null }): CalculRisque {
   const oui = SIGNAUX.some((s) => signaux[s.colonne] === true);
   const tousNon = SIGNAUX.every((s) => signaux[s.colonne] === false);
-  const auto = (niveau: NiveauRisque): CalculRisque => {
-    const justification = justificationAuto(signaux);
-    if (actuel.niveau === niveau && actuel.mode === "auto" && actuel.justification === justification) return { ecrire: false };
-    return { ecrire: true, niveau, justification, mode: "auto" };
-  };
+  const anterieur = niveauManuelAnterieur(actuel);
+  const ecrire = (niveau: NiveauRisque, justification: string, mode: ModeRisque): CalculRisque =>
+    actuel.niveau === niveau && actuel.mode === mode && actuel.justification === justification ? { ecrire: false } : { ecrire: true, niveau, justification, mode };
   if (oui) {
     if (actuel.niveau === "eleve" && actuel.mode !== "auto") return { ecrire: false };
-    return auto("eleve");
+    // Un niveau choisi a la main est garde dans la justification, pour etre retabli.
+    const garde = anterieur ? `${MARQUE_MANUEL}${anterieur.niveau}. Justification : ${anterieur.justification}` : "";
+    return ecrire("eleve", `${justificationAuto(signaux)}${garde}`, "auto");
   }
   if (tousNon) {
-    if (actuel.niveau === null || actuel.mode === "auto") return auto("faible");
+    // Retour au niveau choisi a la main, jamais en dessous.
+    if (actuel.mode === "auto" && anterieur) return ecrire(anterieur.niveau, anterieur.justification, "manuel");
+    if (actuel.niveau === null || actuel.mode === "auto") return ecrire("faible", justificationAuto(signaux), "auto");
     return { ecrire: false };
   }
   return { ecrire: false };

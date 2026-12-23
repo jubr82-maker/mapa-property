@@ -26,12 +26,13 @@ import {
 import { prochaineRevue } from "@/lib/conformite/regles";
 import { lireContactParReference } from "@/lib/crm/contacts";
 import { etatFiche, validerClient } from "@/lib/crm/controles";
-import { champsManquants, dans, PERSONNES_MAPA, TYPES_PIECE_ID, validerFiche, type FicheComplete } from "@/lib/crm/fiche";
-import { estMotifRefus } from "@/lib/crm/kyc4-listes";
-import { retirerValidationApresRefus, verifierAvantAcceptation } from "@/lib/crm/kyc4-serveur";
-import { nomPays } from "@/lib/geo/pays";
+import { champsManquants, dans, dateExiste, PERSONNES_MAPA, TYPES_PIECE_ID, validerFiche, type FicheComplete } from "@/lib/crm/fiche";
+import { lignesBloquantes } from "@/lib/crm/kyc4";
+import { estMotifRefus, lienEtape, type EtapeKyc, type EtapeVue } from "@/lib/crm/kyc4-listes";
+import { chargerFicheKyc, retirerValidationApresRefus, verifierAvantAcceptation } from "@/lib/crm/kyc4-serveur";
+import { estCodePays, nomPays } from "@/lib/geo/pays";
 import {
-  applicable, avancementParties, calculRisque, CHOIX_VR, choixDe, codesAttenteDe, estCodeAttente, estQuestion, etats, etatsDossierAMettreAJour,
+  applicable, attentePossible, avancementParties, calculRisque, CHOIX_VR, choixDe, codesAttenteDe, estCodeAttente, estQuestion, etats, etatsDossierAMettreAJour,
   FINANCEMENTS_PARCOURS, LETTRES_PARCOURS, manquesAvantDecision, pieceDe, piecesJustif, reprise, secteurPourChoix, vrRequis,
   type ChoixVr, type CodeAttente, type CodeQuestion, type EtatPartieParcours, type EtatQuestion, type Instantane, type LettreParcours, type ModeRisque,
 } from "@/lib/conformite/parcours/questions";
@@ -44,7 +45,6 @@ export type RetourParcours = { ok: true; info?: Record<string, number> } | { ok:
 const ABSENT = new Set(["42703", "42P01", "PGRST204", "PGRST205"]);
 const absent = (e: Erreur) => !!e && ABSENT.has(String(e.code ?? ""));
 const txt = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Colonnes ajoutees par le SQL du 23/12/2026 (aucune n'est chiffree). */
 const COLONNES_PARCOURS = "partie_id,pour_autrui,financement,vr_pret_documente,vr_comptes_societe_verifies,niveau_risque_mode,motif_refus,refiltrage_avant_acte_le,fin_relation";
@@ -70,6 +70,8 @@ export type VueParcours = {
   parties: Record<LettreParcours, EtatPartieParcours>;
   reprise: CodeQuestion | null;
   manquesDecision: CodeQuestion[];
+  /** null : des questions du parcours restent a faire (la fiche KYC n'est pas encore regardee). */
+  ficheKyc: FicheKycParcours | null;
   /** Questions en attente depuis le (date courte). */
   attentesDepuis: Partial<Record<CodeAttente, string>>;
   details: {
@@ -103,6 +105,11 @@ export type VueParcours = {
     };
   };
 };
+
+/** Ligne de la fiche KYC qui retient « Accepter », avec la question du parcours ou l'ecran qui la regle. */
+export type ManqueFicheKyc = { etape: EtapeKyc; cle: string; ref: string | null; question: CodeQuestion | null; href: string | null };
+/** Fiche KYC du client (calculee seulement quand toutes les questions du parcours sont faites). */
+export type FicheKycParcours = { verte: boolean; erreur: string | null; manques: ManqueFicheKyc[]; lien: string };
 
 export type ChargementParcours = { ok: true; vue: VueParcours } | { ok: false; erreur: "introuvable" | "journal" | "lecture" | "sql61" | "cle_absente" };
 
@@ -189,7 +196,7 @@ export async function chargerParcours(svc: SupabaseClient, qui: string, referenc
       decision: d.decision,
       ppe_controle_fait: d.ppe_controle_fait,
     },
-    fiche: { identiteManquante: manquants, piece_type: txt(f.piece_type), piece_numero: !!txt(f.piece_numero), piece_expiration: txt(f.piece_expiration), secteur: txt(f.secteur) },
+    fiche: { identiteManquante: manquants, piece_type: txt(f.piece_type), piece_numero: !!txt(f.piece_numero), piece_pays: txt(f.piece_pays), piece_expiration: txt(f.piece_expiration), secteur: txt(f.secteur) },
     pieces: Object.fromEntries(Object.entries(v.pieces).map(([k, p]) => [k, { statut: p!.statut, a_fichier: p!.a_fichier }])),
     rbe_fiche: !!rbeLe,
     beneficiaires: v.beneficiaires.map((b) => ({ identite_verifiee: b.identite_verifiee })),
@@ -213,6 +220,8 @@ export async function chargerParcours(svc: SupabaseClient, qui: string, referenc
   const identiteNom = [c.type_contact === "societe" ? null : (f.prenoms?.length ? f.prenoms.join(" ") : c.prenom), f.nom_naissance || c.nom].filter(Boolean).join(" ");
   const naissance = [dateCourte(f.date_naissance ?? null), [f.ville_naissance, f.pays_naissance ? nomPays(f.pays_naissance, "fr") : null].filter(Boolean).join(", ")].filter(Boolean).join(", ");
   const adresse = [c.adresse4.rue, [c.adresse4.code_postal, c.adresse4.ville].filter(Boolean).join(" "), c.adresse4.pays ? nomPays(c.adresse4.pays, "fr") : null].filter(Boolean).join(", ");
+  // Toutes les questions faites : la fiche KYC doit aussi etre entierement au vert.
+  const ficheKyc = manquesAvantDecision(instant).length ? null : await etatFicheKyc(svc, qui, v.contact.reference, instant, maintenant);
   const pieces: VueParcours["details"]["pieces"] = {};
   for (const [k, p] of Object.entries(v.pieces)) pieces[k as TypePiece] = { ...p!, date_courte: dateCourte(p!.date_reception) };
   const lettre = (l: string) => l as LettreParcours;
@@ -231,6 +240,7 @@ export async function chargerParcours(svc: SupabaseClient, qui: string, referenc
       parties: avancementParties(instant),
       reprise: reprise(instant),
       manquesDecision: manquesAvantDecision(instant),
+      ficheKyc,
       attentesDepuis,
       details: {
         prix: instant.prix,
@@ -278,6 +288,39 @@ export async function chargerParcours(svc: SupabaseClient, qui: string, referenc
       },
     },
   };
+}
+
+/** Ligne de la fiche KYC -> question du parcours qui la regle (si elle s'applique au dossier). */
+const QUESTION_DE_LIGNE: Record<string, CodeQuestion> = {
+  nom: "fiche", date_naissance: "fiche", lieu_naissance: "fiche", nationalites: "fiche", adresse: "fiche", profession: "profession",
+  sanctions_ue: "filtrage", sanctions_onu: "filtrage", piece: "piece", rencontre: "rencontre", original_vu: "original", copie_certifiee: "original", procuration: "pouvoirs",
+  rcs: "rcs", extrait_rbe: "rbe", beneficiaires: "ube", beneficiaire: "ube", presse: "presse", ppe: "filtrage",
+  compte_payeur: "compte", compte_recoit: "recoit", justificatifs: "justif", signaux: "signaux", niveau: "signaux", vigilance: "vr",
+};
+
+/**
+ * Fiche KYC du client, avec la meme regle que son bouton « Accepter »
+ * (lignesBloquantes) : chaque ligne qui retient la decision, avec la
+ * question du parcours qui la regle, sinon l'ecran de la fiche KYC (lien de
+ * la ligne, ou son etape). Lecture seulement. Partie pure, testable sans base.
+ */
+export function etatDeLaFiche(etapes: readonly EtapeVue[], dossier: { niveau_risque: string | null } | null, instant: Instantane, ref: string): FicheKycParcours {
+  const lien = lienEtape(ref, "decision");
+  const manques = lignesBloquantes(etapes.filter((e) => e.etape !== "decision"), !!dossier).map(({ etape, ligne }): ManqueFicheKyc => {
+    const q = QUESTION_DE_LIGNE[ligne.cle];
+    const question = q && applicable(q, instant) ? q : null;
+    const action = ligne.actions.find((a): a is Extract<typeof a, { genre: "lien" }> => a.genre === "lien");
+    return { etape, cle: ligne.cle, ref: ligne.ref ?? null, question, href: question ? null : (action?.href ?? lienEtape(ref, etape)) };
+  });
+  // Meme regle que la fiche : un dossier sans niveau de risque retient aussi la decision.
+  const sansNiveau = !!dossier && !dossier.niveau_risque;
+  return { verte: !manques.length && !sansNiveau, erreur: null, manques, lien };
+}
+
+async function etatFicheKyc(svc: SupabaseClient, qui: string, ref: string, instant: Instantane, maintenant: Date): Promise<FicheKycParcours> {
+  const k = await chargerFicheKyc(svc, qui, ref, { maintenant, journal: false });
+  if (!k.ok) return { verte: false, erreur: k.erreur, manques: [], lien: lienEtape(ref, "decision") };
+  return etatDeLaFiche(k.vue.fiche.etapes, k.instant.dossier, instant, ref);
 }
 
 // ===========================================================================
@@ -336,7 +379,7 @@ async function chargerCible(svc: SupabaseClient, dossierId: unknown): Promise<Ci
       decision: null,
       ppe_controle_fait: false,
     },
-    fiche: { identiteManquante: [], piece_type: null, piece_numero: false, piece_expiration: null, secteur: null },
+    fiche: { identiteManquante: [], piece_type: null, piece_numero: false, piece_pays: null, piece_expiration: null, secteur: null },
     pieces: {},
     rbe_fiche: false,
     beneficiaires: [],
@@ -406,6 +449,8 @@ export async function apresReponse(svc: SupabaseClient, dossierId: string, quest
 
 export async function mettreEnAttente(svc: SupabaseClient, qui: string, input: { dossierId?: unknown; question?: unknown }, maintenant: Date = new Date()): Promise<RetourParcours> {
   if (!estQuestion(input?.question)) return { ok: false, erreur: "saisie" };
+  // Question dont le code n'est pas dans la contrainte de la base : pas de mise en attente.
+  if (!attentePossible(input.question)) return { ok: false, erreur: "attente_impossible" };
   const d = await chargerCible(svc, input.dossierId);
   if (!d) return { ok: false, erreur: "introuvable" };
   if (!applicable(input.question, d.instant)) return { ok: false, erreur: "branchement" };
@@ -517,8 +562,13 @@ export async function repondre(
       r = await modifierFiche(svc, qui, d, q, val, { piece_type: val, piece_numero: numero }, true);
       break;
     }
+    case "pays_piece":
+      // Liste fermee des pays de la fiche contact (estCodePays), ecrite la ou la fiche KYC la lit (fiche_complete.piece_pays).
+      if (!estCodePays(val)) return { ok: false, erreur: "saisie" };
+      r = await modifierFiche(svc, qui, d, q, "renseigne", { piece_pays: val });
+      break;
     case "expiration":
-      if (typeof val !== "string" || !DATE.test(val) || Number.isNaN(new Date(`${val}T12:00:00Z`).getTime())) return { ok: false, erreur: "date" };
+      if (typeof val !== "string" || !dateExiste(val)) return { ok: false, erreur: "date" };
       r = await modifierFiche(svc, qui, d, q, "renseigne", { piece_expiration: val }, true);
       break;
     case "profession": {
@@ -610,7 +660,7 @@ export async function enregistrerSignaux(svc: SupabaseClient, qui: string, input
   let detail = `parcours:signaux ${entrees.map(([k, v]) => `${k}=${v ? "oui" : "non"}`).join(",")}`;
   if (calcul.ecrire) {
     const depuis = typeof d.ligne.valide_le === "string" ? d.ligne.valide_le : maintenant;
-    Object.assign(ligne, { niveau_risque: calcul.niveau, justification_risque: calcul.justification, niveau_risque_mode: "auto" });
+    Object.assign(ligne, { niveau_risque: calcul.niveau, justification_risque: calcul.justification, niveau_risque_mode: calcul.mode });
     if (calcul.niveau !== d.instant.dossier.niveau_risque) ligne.prochaine_revue = prochaineRevue(calcul.niveau, depuis);
     detail += `;risque_auto:${calcul.niveau}`;
   }

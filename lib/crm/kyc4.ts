@@ -435,6 +435,22 @@ function etapeDocuments(i: InstantKyc): EtapeVue {
   return etape("documents", sections([["pack", pack], ["retours", retours], ["pieces", pieces], ["conservation", conservation]]));
 }
 
+/**
+ * Lignes des etapes 1 a 3 qui retiennent « Accepter » : ni vertes, ni « en
+ * attente » sans consequence (ATTENTE_NON_BLOQUANTE ; sans dossier, ce qui
+ * depend du dossier). Meme regle pour la fiche KYC et pour le parcours en
+ * questions (24 dec. 2026), qui liste ces lignes avant la decision.
+ */
+export function lignesBloquantes(avant: readonly EtapeVue[], avecDossier: boolean): { etape: EtapeKyc; ligne: LigneKyc }[] {
+  return avant.flatMap((e) =>
+    e.sections.flatMap((s) =>
+      s.lignes
+        .filter((l) => !(estVert(l.etat) || (l.etat === "en_attente" && !!l.detail && (ATTENTE_NON_BLOQUANTE.has(l.detail.code) || (!avecDossier && SANS_DOSSIER_CODES.has(l.detail.code))))))
+        .map((ligne) => ({ etape: e.etape, ligne })),
+    ),
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Etape 4 : la decision
 // ---------------------------------------------------------------------------
@@ -449,7 +465,7 @@ function etapeDecision(i: InstantKyc, avant: EtapeVue[]): { vue: EtapeVue; possi
   // elle (revue, conservation), une piece encore valide, et, pour un client
   // sans affaire, ce qui depend du dossier de conformite (la decision est
   // alors la validation du client, comme sur la fiche contact).
-  const toutVert = avant.every((e) => e.sections.every((s) => s.lignes.every((l) => estVert(l.etat) || (l.etat === "en_attente" && !!l.detail && (ATTENTE_NON_BLOQUANTE.has(l.detail.code) || (!d && SANS_DOSSIER_CODES.has(l.detail.code)))))));
+  const toutVert = lignesBloquantes(avant, !!d).length === 0;
   const possible = toutVert && (!d || !!d.niveau_risque);
 
   // B. Decision

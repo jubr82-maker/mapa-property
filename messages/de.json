@@ -8198,7 +8198,8 @@
       "sql55": "Zuerst muss SQL 55 ausgeführt werden.",
       "role": "Diese Frage betrifft die Rolle dieser Partei nicht.",
       "compte_incomplet": "Gib den Kontoinhaber und den Grund an.",
-      "inconnu": "Unerwarteter Fehler. Versuche es gleich noch einmal."
+      "inconnu": "Unerwarteter Fehler. Versuche es gleich noch einmal.",
+      "date_impossible": "Dieses Datum gibt es nicht (zum Beispiel 31. Februar oder 29. Februar in einem Jahr ohne Schalttag). Bitte prüfen."
     },
     "liste": {
       "lbl": "Compliance",
@@ -9011,7 +9012,8 @@
       "telephone_pays": "Land der Vorwahl nicht erkannt.",
       "date": "Ungültiges Datum.",
       "prix": "Ungültiger Betrag: nur Ziffern.",
-      "mode_paiement": "Ungültige Zahlungsart."
+      "mode_paiement": "Ungültige Zahlungsart.",
+      "piece_expiration": "Dieses Ablaufdatum gibt es nicht (zum Beispiel 31. Februar oder 29. Februar in einem Jahr ohne Schalttag). Bitte prüfen."
     },
     "ppe_ouvrir_recherche": "Suche öffnen",
     "ppe_consigne": "Öffne die Suche und sieh dir die erste Seite an. Das Ergebnis und sein PDF-Nachweis werden in der Compliance-Akte des Kunden gespeichert, Zeile „Politisch exponierte Personen“.",
@@ -10456,6 +10458,13 @@
           "titre_sejour": "Aufenthaltstitel"
         }
       },
+      "pays_piece": {
+        "titre": "Welches Land hat den Ausweis ausgestellt?",
+        "aide": "Das Land, das auf dem Ausweis steht. Auf der Kontaktkarte gespeichert.",
+        "court": "Ausstellungsland",
+        "label": "Land, das den Ausweis ausgestellt hat",
+        "choisir": "Land wählen"
+      },
       "original": {
         "titre": "Haben Sie das Original des Ausweises gesehen?",
         "aide": "Das Original muss in Anwesenheit des Kunden gesehen werden.",
@@ -10668,7 +10677,11 @@
         "qui": "Wer gibt frei?",
         "enregistrer": "Entscheidung speichern",
         "par": "Wer gibt den Kunden frei?",
-        "par_aide": "Annehmen gibt auch die Karte des Kunden frei, nach denselben Prüfungen wie das KYC-Formular."
+        "par_aide": "Annehmen gibt auch die Karte des Kunden frei, nach denselben Prüfungen wie das KYC-Formular.",
+        "fiche_rouge": "Die KYC Akte des Kunden ist nicht vollständig grün: {n, plural, one {# Punkt fehlt} other {# Punkte fehlen}}. Solange sie fehlen, ist nur die Ablehnung möglich.",
+        "fiche_illisible": "Die KYC Akte des Kunden kann nicht gelesen werden: nur die Ablehnung ist möglich. Öffnen Sie die KYC Akte, um den Grund zu sehen.",
+        "regler": "Beheben",
+        "ouvrir_fiche": "KYC Akte öffnen"
       }
     },
     "risque_manuel": {
@@ -10688,7 +10701,9 @@
       "rien": "Nichts mehr zu tun.",
       "completer": "Ergänzen",
       "fait": "Erledigt und gespeichert ({n})",
-      "modifier": "Ändern"
+      "modifier": "Ändern",
+      "fiche_rouge": "Alle Fragen sind erledigt, aber die KYC Akte des Kunden ist nicht vollständig grün ({n, plural, one {# Punkt} other {# Punkte}}).",
+      "voir_fiche": "Sehen, was fehlt"
     },
     "autres": {
       "titre": "Weitere Angaben",
@@ -10745,7 +10760,7 @@
       "branchement": "Diese Frage betrifft diese Akte nicht.",
       "deja_repondu": "Alle diese Signale haben schon eine Antwort.",
       "numero": "Schreiben Sie die Ausweisnummer.",
-      "date": "Ungültiges Datum.",
+      "date": "Dieses Datum gibt es nicht (zum Beispiel 31. Februar oder 29. Februar in einem Jahr ohne Schalttag). Bitte prüfen.",
       "aucun_beneficiaire": "Kein wirtschaftlich Berechtigter erfasst.",
       "financement_absent": "Beantworten Sie zuerst die Frage zur Finanzierung.",
       "compte_incomplet": "Schreiben Sie, wem das Konto gehört und warum.",
@@ -10779,7 +10794,8 @@
       "valide_par": "Wählen Sie, wer den Kunden freigibt.",
       "pas_tout_vert": "Das KYC-Formular des Kunden ist nicht vollständig grün: nichts wurde gespeichert.",
       "client_non_valide": "Entscheidung gespeichert, aber der Kunde ist nicht freigegeben: seine Prüfungen sind nicht mehr alle grün. Siehe sein KYC-Formular.",
-      "sql58": "Die Datenbank ist für die Entscheidung nicht aktuell."
+      "sql58": "Die Datenbank ist für die Entscheidung nicht aktuell.",
+      "attente_impossible": "Diese Frage kann nicht zurückgestellt werden: wählen Sie das Land, sobald Sie es haben."
     }
   }
 }

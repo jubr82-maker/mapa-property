@@ -28,7 +28,7 @@ function instantBase(): Instantane {
       mode_rencontre: "en_personne", pour_autrui: false, piece_vue_original_le: "2026-12-20", financement: "pret_bancaire", e_compte_payeur_au_nom: true, compte_recoit_au_nom: null,
       signaux: tousNon(), niveau_risque: "faible", niveau_risque_mode: "auto", vr: { origine: false, pret: false, comptes_societe: false, accord: false }, decision: null, ppe_controle_fait: true,
     },
-    fiche: { identiteManquante: [], piece_type: "passeport", piece_numero: true, piece_expiration: "2031-05-14", secteur: "salarie_prive" },
+    fiche: { identiteManquante: [], piece_type: "passeport", piece_numero: true, piece_pays: "LU", piece_expiration: "2031-05-14", secteur: "salarie_prive" },
     pieces: { justificatif_domicile: { statut: "recue", a_fichier: true }, accord_pret: { statut: "recue", a_fichier: true } },
     rbe_fiche: false,
     beneficiaires: [],
@@ -38,7 +38,7 @@ function instantBase(): Instantane {
   };
 }
 
-function vue(i: Instantane, attentesDepuis: VueParcours["attentesDepuis"] = {}): VueParcours {
+function vue(i: Instantane, attentesDepuis: VueParcours["attentesDepuis"] = {}, ficheKyc: VueParcours["ficheKyc"] = null): VueParcours {
   return {
     reference: REF,
     dossierId: "0b8f3c1e-5d2a-4f6b-9c7e-1a2b3c4d5e6f",
@@ -52,6 +52,7 @@ function vue(i: Instantane, attentesDepuis: VueParcours["attentesDepuis"] = {}):
     reprise: reprise(i),
     manquesDecision: manquesAvantDecision(i),
     attentesDepuis,
+    ficheKyc,
     details: {
       prix: i.prix,
       identite: { nom: "Client Exemple 1", naissance: "14/05/1980, Luxembourg", nationalites: "Luxembourg", adresse: "1 rue Exemple, L-0001 Luxembourg", manquants: [] },
@@ -126,6 +127,27 @@ function decisionBloquee(): VueParcours {
   return vue(v.instant, v.attentesDepuis);
 }
 
+/** Pays de la piece pas encore choisi : liste fermee, sans « pas encore ». */
+function paysPiece(): VueParcours {
+  const i = instantBase();
+  i.fiche = { ...i.fiche, piece_pays: null };
+  return vue(i);
+}
+
+/** Toutes les questions faites, mais la fiche KYC n'est pas au vert : 2 points, seul le refus reste. */
+function decisionFicheRouge(): VueParcours {
+  const i = instantBase();
+  return vue(i, {}, {
+    verte: false,
+    erreur: null,
+    lien: "/admin/contacts/C-2026-0001/kyc/decision",
+    manques: [
+      { etape: "client", cle: "piece", ref: null, question: "piece", href: null },
+      { etape: "documents", cle: "questionnaire", ref: null, question: null, href: "/admin/contacts/C-2026-0001/kyc/documents" },
+    ],
+  });
+}
+
 const ecran = (nom: string, code: CodeQuestion, f: () => VueParcours): Ecran => ({ nom, chemin: `${CHEMIN}/${code}`, rendu: () => <QuestionView vue={f()} code={code} /> });
 
 export const ecrans: Ecran[] = [
@@ -134,4 +156,7 @@ export const ecrans: Ecran[] = [
   ecran("parcours-attente", "financement", enAttente),
   ecran("parcours-decision-bloquee", "decision", decisionBloquee),
   { nom: "parcours-recap", chemin: `${CHEMIN}/recap`, rendu: () => <RecapView vue={decisionBloquee()} /> },
+  ecran("parcours-pays-piece", "pays_piece", paysPiece),
+  ecran("parcours-decision-fiche-rouge", "decision", decisionFicheRouge),
+  { nom: "parcours-recap-fiche-rouge", chemin: `${CHEMIN}/recap`, rendu: () => <RecapView vue={decisionFicheRouge()} /> },
 ];

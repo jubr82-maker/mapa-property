@@ -8193,7 +8193,8 @@
       "sql55": "Il faut d'abord lancer le SQL 55.",
       "role": "Cette question ne concerne pas le rôle de cette partie.",
       "compte_incomplet": "Indique le titulaire du compte et la raison.",
-      "inconnu": "Erreur inattendue. Réessaie dans un moment."
+      "inconnu": "Erreur inattendue. Réessaie dans un moment.",
+      "date_impossible": "Cette date n'existe pas (par exemple un 31 février ou un 29 février d'une année non bissextile). Merci de la vérifier."
     },
     "liste": {
       "lbl": "Conformité",
@@ -9006,7 +9007,8 @@
       "telephone_pays": "Pays de l'indicatif non reconnu.",
       "date": "Date invalide.",
       "prix": "Montant invalide : chiffres seulement.",
-      "mode_paiement": "Mode de paiement invalide."
+      "mode_paiement": "Mode de paiement invalide.",
+      "piece_expiration": "Cette date d'expiration n'existe pas (par exemple un 31 février ou un 29 février d'une année non bissextile). Merci de la vérifier."
     },
     "ppe_ouvrir_recherche": "Ouvrir la recherche",
     "ppe_consigne": "Ouvre la recherche et regarde la première page. Le résultat et sa preuve en PDF s'enregistrent dans le dossier de conformité du client, ligne « Personnes exposées ».",
@@ -10451,6 +10453,13 @@
           "titre_sejour": "Titre de séjour"
         }
       },
+      "pays_piece": {
+        "titre": "Quel pays a délivré la pièce ?",
+        "aide": "Le pays écrit sur la pièce d'identité. Enregistré sur la fiche contact.",
+        "court": "Pays de la pièce",
+        "label": "Pays qui a délivré la pièce",
+        "choisir": "Choisir un pays"
+      },
       "original": {
         "titre": "Avez-vous vu l'original de la pièce ?",
         "aide": "L'original doit être vu en présence du client.",
@@ -10663,7 +10672,11 @@
         "qui": "Qui valide ?",
         "enregistrer": "Enregistrer la décision",
         "par": "Qui valide le client ?",
-        "par_aide": "Accepter valide aussi la fiche du client, après les mêmes contrôles que la fiche KYC."
+        "par_aide": "Accepter valide aussi la fiche du client, après les mêmes contrôles que la fiche KYC.",
+        "fiche_rouge": "La fiche KYC du client n'est pas entièrement au vert : {n, plural, one {# point manque} other {# points manquent}}. Seul le refus est possible tant qu'ils manquent.",
+        "fiche_illisible": "La fiche KYC du client ne peut pas être lue : seul le refus est possible. Ouvrez la fiche KYC pour voir pourquoi.",
+        "regler": "Régler",
+        "ouvrir_fiche": "Ouvrir la fiche KYC"
       }
     },
     "risque_manuel": {
@@ -10683,7 +10696,9 @@
       "rien": "Rien ne reste à faire.",
       "completer": "Compléter",
       "fait": "Fait et enregistré ({n})",
-      "modifier": "Modifier"
+      "modifier": "Modifier",
+      "fiche_rouge": "Toutes les questions sont faites, mais la fiche KYC du client n'est pas entièrement au vert ({n, plural, one {# point} other {# points}}).",
+      "voir_fiche": "Voir ce qui manque"
     },
     "autres": {
       "titre": "Autres informations",
@@ -10740,7 +10755,7 @@
       "branchement": "Cette question ne s'applique pas à ce dossier.",
       "deja_repondu": "Tous ces signaux ont déjà une réponse.",
       "numero": "Écrivez le numéro de la pièce.",
-      "date": "Date non valable.",
+      "date": "Cette date n'existe pas (par exemple un 31 février ou un 29 février d'une année non bissextile). Merci de la vérifier.",
       "aucun_beneficiaire": "Aucun bénéficiaire effectif n'est enregistré.",
       "financement_absent": "Répondez d'abord au financement.",
       "compte_incomplet": "Écrivez à qui appartient le compte et pourquoi.",
@@ -10774,7 +10789,8 @@
       "valide_par": "Choisissez qui valide le client.",
       "pas_tout_vert": "La fiche KYC du client n'est pas entièrement au vert : rien n'a été enregistré.",
       "client_non_valide": "Décision enregistrée, mais le client n'est pas validé : ses contrôles ne sont plus tous au vert. Voir sa fiche KYC.",
-      "sql58": "La base n'est pas à jour pour la décision."
+      "sql58": "La base n'est pas à jour pour la décision.",
+      "attente_impossible": "Cette question n'a pas de mise en attente : choisissez le pays quand vous l'avez."
     }
   }
 }

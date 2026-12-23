@@ -8200,7 +8200,8 @@
       "sql55": "SQL 55 must be run first.",
       "role": "This question does not concern this party's role.",
       "compte_incomplet": "Enter the account holder and the reason.",
-      "inconnu": "Unexpected error. Try again in a moment."
+      "inconnu": "Unexpected error. Try again in a moment.",
+      "date_impossible": "This date does not exist (for example 31 February, or 29 February in a year that is not a leap year). Please check it."
     },
     "liste": {
       "lbl": "Compliance",
@@ -9013,7 +9014,8 @@
       "telephone_pays": "Country of the dialling code not recognised.",
       "date": "Invalid date.",
       "prix": "Invalid amount: digits only.",
-      "mode_paiement": "Invalid payment method."
+      "mode_paiement": "Invalid payment method.",
+      "piece_expiration": "This expiry date does not exist (for example 31 February, or 29 February in a year that is not a leap year). Please check it."
     },
     "ppe_ouvrir_recherche": "Open the search",
     "ppe_consigne": "Open the search and look at the first page. The result and its PDF proof are recorded in the client's compliance file, line “Politically exposed persons”.",
@@ -10458,6 +10460,13 @@
           "titre_sejour": "Residence permit"
         }
       },
+      "pays_piece": {
+        "titre": "Which country issued the document?",
+        "aide": "The country written on the identity document. Saved on the contact record.",
+        "court": "Issuing country",
+        "label": "Country that issued the document",
+        "choisir": "Choose a country"
+      },
       "original": {
         "titre": "Have you seen the original document?",
         "aide": "The original must be seen with the client present.",
@@ -10670,7 +10679,11 @@
         "qui": "Who approves?",
         "enregistrer": "Save the decision",
         "par": "Who validates the client?",
-        "par_aide": "Accepting also validates the client's record, after the same checks as the KYC form."
+        "par_aide": "Accepting also validates the client's record, after the same checks as the KYC form.",
+        "fiche_rouge": "The client's KYC form is not fully green: {n, plural, one {# point is} other {# points are}} missing. Only refusal is possible while they are missing.",
+        "fiche_illisible": "The client's KYC form cannot be read: only refusal is possible. Open the KYC form to see why.",
+        "regler": "Fix",
+        "ouvrir_fiche": "Open the KYC form"
       }
     },
     "risque_manuel": {
@@ -10690,7 +10703,9 @@
       "rien": "Nothing left to do.",
       "completer": "Complete",
       "fait": "Done and saved ({n})",
-      "modifier": "Change"
+      "modifier": "Change",
+      "fiche_rouge": "All questions are done, but the client's KYC form is not fully green ({n, plural, one {# point} other {# points}}).",
+      "voir_fiche": "See what is missing"
     },
     "autres": {
       "titre": "Other information",
@@ -10747,7 +10762,7 @@
       "branchement": "This question does not apply to this file.",
       "deja_repondu": "All these signs already have an answer.",
       "numero": "Write the document number.",
-      "date": "Invalid date.",
+      "date": "This date does not exist (for example 31 February, or 29 February in a year that is not a leap year). Please check it.",
       "aucun_beneficiaire": "No beneficial owner is recorded.",
       "financement_absent": "Answer the financing question first.",
       "compte_incomplet": "Write who the account belongs to and why.",
@@ -10781,7 +10796,8 @@
       "valide_par": "Choose who validates the client.",
       "pas_tout_vert": "The client's KYC form is not fully green: nothing was saved.",
       "client_non_valide": "Decision saved, but the client is not validated: their checks are no longer all green. See their KYC form.",
-      "sql58": "The database is not up to date for the decision."
+      "sql58": "The database is not up to date for the decision.",
+      "attente_impossible": "This question cannot be put on hold: choose the country when you have it."
     }
   }
 }

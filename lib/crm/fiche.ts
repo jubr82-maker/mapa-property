@@ -141,7 +141,18 @@ export type FicheComplete = {
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const REF_CONTACT = /^C-\d{4}-\d{4,}$/;
 const court = (v: unknown, max: number) => v === null || v === undefined || (typeof v === "string" && v.length <= max);
-const dateValide = (v: unknown) => v === null || v === undefined || v === "" || (typeof v === "string" && DATE.test(v) && !Number.isNaN(new Date(`${v}T12:00:00Z`).getTime()));
+/**
+ * Date AAAA-MM-JJ qui existe au calendrier (24 dec. 2026) : refuse le 30 ou
+ * le 31 fevrier, le 29 fevrier d'une annee non bissextile, le 31 avril...
+ * (new Date les reportait au mois suivant sans erreur).
+ */
+export function dateExiste(v: string): boolean {
+  if (!DATE.test(v)) return false;
+  const [a, m, j] = v.split("-").map(Number);
+  const d = new Date(Date.UTC(a, m - 1, j));
+  return d.getUTCFullYear() === a && d.getUTCMonth() === m - 1 && d.getUTCDate() === j;
+}
+const dateValide = (v: unknown) => v === null || v === undefined || v === "" || (typeof v === "string" && dateExiste(v));
 const codeOuVide = <C extends string>(l: readonly C[], v: unknown) => v === null || v === undefined || v === "" || dans(l, v);
 const paysOuVide = (v: unknown) => v === null || v === undefined || v === "" || estCodePays(v);
 
@@ -160,6 +171,8 @@ export function validerFiche(f: FicheComplete): string | null {
   if (!codeOuVide(ETATS_CIVILS, f.etat_civil)) return "etat_civil";
   if (!codeOuVide(REGIMES_MATRIMONIAUX, f.regime_matrimonial)) return "regime_matrimonial";
   if (!court(f.profession, 120) || !codeOuVide(SECTEURS, f.secteur)) return "profession";
+  // Date d'expiration impossible : message a part, plus clair que « piece invalide ».
+  if (!dateValide(f.piece_expiration)) return "piece_expiration";
   if (!codeOuVide(TYPES_PIECE_ID, f.piece_type) || !court(f.piece_numero, 40) || !paysOuVide(f.piece_pays) || !dateValide(f.piece_expiration)) return "piece";
   if (!codeOuVide(ORIGINES_FONDS, f.origine_fonds) || !court(f.origine_fonds_precision, 300)) return "origine_fonds";
   if (!court(f.banque, 120) || !paysOuVide(f.banque_pays)) return "banque";

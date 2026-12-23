@@ -79,7 +79,7 @@ const verifier = (nom, cond, detail = "") => {
   lignes.push(l);
   console.log(l);
 };
-const ECRANS = ["parcours-question-choix", "parcours-signaux-eleve", "parcours-attente", "parcours-decision-bloquee", "parcours-recap"];
+const ECRANS = ["parcours-question-choix", "parcours-signaux-eleve", "parcours-attente", "parcours-decision-bloquee", "parcours-recap", "parcours-pays-piece", "parcours-decision-fiche-rouge", "parcours-recap-fiche-rouge"];
 const navigateur = await chromium.launch({ headless: true });
 
 /** Ouvre un ecran de la page d'essai ; une panne compte comme un echec, sans arreter la suite. */
@@ -151,6 +151,22 @@ try {
     verifier("recap : zone « Fait et enregistré »", (await page.getByText(/^Fait et enregistré \(\d+\)$/).count()) === 1);
     verifier("recap : « Reprendre au premier point manquant »", (await page.getByText("Reprendre au premier point manquant").count()) >= 1);
     verifier("recap : pas de « Valider le dossier » tant qu'il reste a faire", (await page.getByText("Valider le dossier").count()) === 0);
+  });
+  await groupe("pays", 1440, "parcours-pays-piece", async (page) => {
+    verifier("pays : question « Quel pays a délivré la pièce ? »", (await page.getByText("Quel pays a délivré la pièce ?").count()) >= 1);
+    verifier("pays : liste fermee avec le Luxembourg", (await page.locator("select option", { hasText: "Luxembourg" }).count()) >= 1);
+    verifier("pays : pas de « Je n'ai pas encore l'info »", (await page.getByText("Je n'ai pas encore l'info", { exact: true }).count()) === 0);
+  });
+  await groupe("fiche rouge", 1440, "parcours-decision-fiche-rouge", async (page) => {
+    verifier("fiche rouge : 2 points listes", (await page.locator("[data-fiche-kyc] .pq-ligne").count()) === 2);
+    verifier("fiche rouge : un bouton « Régler » par point", (await page.locator("[data-fiche-kyc] a", { hasText: "Régler" }).count()) === 2);
+    const liens = await page.locator("[data-fiche-kyc] a").evaluateAll((l) => l.map((a) => a.getAttribute("href")));
+    verifier("fiche rouge : vers la question piece et vers l'ecran Documents de la fiche KYC", liens[0]?.endsWith("/parcours/piece") && liens[1] === "/admin/contacts/C-2026-0001/kyc/documents", JSON.stringify(liens));
+    verifier("fiche rouge : ni Accepter ni sous conditions", (await page.getByText(/^Accepter/).count()) === 0);
+  });
+  await groupe("recap rouge", 1440, "parcours-recap-fiche-rouge", async (page) => {
+    verifier("recap fiche rouge : pas de « Valider le dossier »", (await page.getByText("Valider le dossier").count()) === 0);
+    verifier("recap fiche rouge : « Voir ce qui manque »", (await page.getByText("Voir ce qui manque").count()) >= 1);
   });
   for (const largeur of [1440, 393]) {
     await groupe(`barre ${largeur}`, largeur, "parcours-question-choix", async (page) => {

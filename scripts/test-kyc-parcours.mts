@@ -12,8 +12,12 @@ import {
   applicable, avancementParties, calculRisque, CODES_QUESTIONS, contexte, decisionPossible, etatQuestion, etatsDossierAMettreAJour, manquesAvantDecision,
   niveauApres, premiereDePartie, QUESTIONS, questionsApplicables, reprise, suivante, precedente, type CodeQuestion, type Instantane,
 } from "../lib/conformite/parcours/questions";
+import { CODES_ATTENTE, attentePossible } from "../lib/conformite/parcours/questions";
+import { validerFiche, dateExiste } from "../lib/crm/fiche";
+import { modifierPieceIdentite } from "../lib/conformite/ecrans/dossier";
+import type { EtapeVue } from "../lib/crm/kyc4-listes";
 import {
-  apresReponse, enregistrerDecisionParcours, enregistrerRisqueManuel, enregistrerSignaux, enregistrerVigilanceParcours, mettreEnAttente, repondre, tracerReponse,
+  etatDeLaFiche, apresReponse, enregistrerDecisionParcours, enregistrerRisqueManuel, enregistrerSignaux, enregistrerVigilanceParcours, mettreEnAttente, repondre, tracerReponse,
 } from "../lib/conformite/parcours/serveur";
 import { retirerValidationApresRefus } from "../lib/crm/kyc4-serveur";
 import { MOTIFS_REFUS } from "../lib/crm/kyc4-listes";
@@ -56,7 +60,7 @@ function instant(extra: Partial<Instantane> = {}, dossier: Partial<Instantane["d
       mode_rencontre: null, pour_autrui: null, piece_vue_original_le: null, financement: null, e_compte_payeur_au_nom: null, compte_recoit_au_nom: null,
       signaux: signauxVides(), niveau_risque: null, niveau_risque_mode: null, vr: { origine: false, pret: false, comptes_societe: false, accord: false }, decision: null, ppe_controle_fait: false,
     },
-    fiche: { identiteManquante: ["nom"], piece_type: null, piece_numero: false, piece_expiration: null, secteur: null },
+    fiche: { identiteManquante: ["nom"], piece_type: null, piece_numero: false, piece_pays: null, piece_expiration: null, secteur: null },
     pieces: {},
     rbe_fiche: false,
     beneficiaires: [],
@@ -72,7 +76,7 @@ function acquereurComplet(): Instantane {
   return instant(
     {
       prix: 750000,
-      fiche: { identiteManquante: [], piece_type: "passeport", piece_numero: true, piece_expiration: "2030-01-01", secteur: "salarie" },
+      fiche: { identiteManquante: [], piece_type: "passeport", piece_numero: true, piece_pays: "LU", piece_expiration: "2030-01-01", secteur: "salarie" },
       pieces: { justificatif_domicile: { statut: "recue", a_fichier: true }, accord_pret: { statut: "recue", a_fichier: true } },
       sanctions: { ue: true, onu: true, a_examiner: 0 },
       presse: "aucune_correspondance",
@@ -85,11 +89,11 @@ function acquereurComplet(): Instantane {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Les 26 questions
+// 1. Les 27 questions
 // ---------------------------------------------------------------------------
-await test("26 questions, codes uniques, parties A a H dans l'ordre", () => {
-  assert.equal(QUESTIONS.length, 26);
-  assert.equal(new Set(CODES_QUESTIONS).size, 26);
+await test("27 questions, codes uniques, parties A a H dans l'ordre", () => {
+  assert.equal(QUESTIONS.length, 27);
+  assert.equal(new Set(CODES_QUESTIONS).size, 27);
   const parties = QUESTIONS.map((q) => q.partie).join("");
   assert.equal(parties, [...parties].sort().join(""));
   assert.equal(new Set(parties).size, 8);
@@ -271,8 +275,8 @@ await test("etats A a H du dossier : jamais remis a « A faire »", () => {
   assert.deepEqual(vide, {});
 });
 
-await test("questions applicables d'un acquereur personne : 22 (sans pouvoirs, societe, vendeur, G)", () => {
-  assert.equal(questionsApplicables(acquereurComplet()).length, 26 - 1 - 4 - 2 - 1);
+await test("questions applicables d'un acquereur personne : 19 (sans pouvoirs, societe, vendeur, G)", () => {
+  assert.equal(questionsApplicables(acquereurComplet()).length, 27 - 1 - 4 - 2 - 1);
 });
 
 // ---------------------------------------------------------------------------
@@ -712,6 +716,159 @@ await test("composants du navigateur : aucun import serveur (base, chiffrement, 
 await test("ancien ecran du dossier : seul ajout, le bouton « Parcours en questions »", () => {
   const src = lire("app/admin/conformite/dossiers/_components/DossierView.tsx");
   assert.ok(/href=\{`\/admin\/conformite\/dossiers\/\$\{dos\.reference\}\/parcours`\}>\s*\{t\("parcours_bouton"\)\}/.test(src));
+});
+
+// ---------------------------------------------------------------------------
+// 9. Passe du 24 dec. 2026 : pays de la piece, fiche KYC au vert, risque manuel, dates
+// ---------------------------------------------------------------------------
+await test("pays de la piece : juste apres la piece, personne seulement, sans « pas encore »", () => {
+  assert.equal(CODES_QUESTIONS[CODES_QUESTIONS.indexOf("piece") + 1], "pays_piece");
+  assert.ok(applicable("pays_piece", instant()));
+  assert.ok(!applicable("pays_piece", instant({ societe: true })));
+  assert.ok(!attentePossible("pays_piece"));
+  assert.ok(!(CODES_ATTENTE as readonly string[]).includes("pays_piece"), "absent de la contrainte kyc_parcours_attentes_question");
+  assert.equal(etatQuestion("pays_piece", acquereurComplet()), "faite");
+  assert.notEqual(etatQuestion("pays_piece", instant()), "faite");
+});
+
+await test("pays de la piece : mise en attente refusee avant toute lecture ou ecriture", async () => {
+  const b = fausseBase();
+  assert.deepEqual(await mettreEnAttente(b.svc, "a", { dossierId: DOSSIER_ID, question: "pays_piece" }), { ok: false, erreur: "attente_impossible" });
+  assert.equal(b.log.length, 0);
+});
+
+await test("pays de la piece : ecrit sur la fiche contact (liste de la fiche KYC), journal avant, aucune copie au dossier", async () => {
+  const b = fausseBase({}, { contact: ficheFictive(PIECE_FICTIVE) });
+  assert.deepEqual(await repondre(b.svc, "a", { dossierId: DOSSIER_ID, question: "pays_piece", valeur: "FR" }), { ok: true });
+  assert.equal(ficheEcrite(b).piece_pays, "FR");
+  assert.equal(ficheEcrite(b).piece_numero, "EX000001", "le reste de la fiche est garde");
+  assert.equal(copieDossier(b), null);
+  assert.equal(b.log[0].table, "journal_acces_conformite");
+  assert.equal(String((b.log[0].valeur as Ligne).detail), "parcours:pays_piece=renseigne");
+  for (const v of ["XX", "France", "", "fr "]) {
+    const k = fausseBase({}, { contact: ficheFictive(PIECE_FICTIVE) });
+    assert.deepEqual(await repondre(k.svc, "a", { dossierId: DOSSIER_ID, question: "pays_piece", valeur: v }), { ok: false, erreur: "saisie" }, v);
+    assert.equal(k.ecritures().length, 0, v);
+  }
+  assert.ok(/estCodePays/.test(lire("lib/crm/fiche.ts")), "meme liste que la fiche KYC");
+});
+
+const ligneK = (cle: string, etat: "a_faire" | "fait" = "a_faire", actions: unknown[] = []) => ({ cle, etat, actions });
+const etapesK = (client: unknown[], documents: unknown[] = [], decision: unknown[] = []) =>
+  ([["client", client], ["controles", []], ["documents", documents], ["decision", decision]] as const).map(([etape, lignes]) => ({
+    etape, sections: [{ lettre: "A", cle: "s", lignes, faits: 0, total: lignes.length }], aFaire: 0, bloquants: 0, faits: 0, total: 0,
+  })) as unknown as EtapeVue[];
+
+await test("fiche KYC : chaque point qui manque, avec la question ou l'ecran qui le regle ; l'etape decision ne compte pas", () => {
+  const f = etatDeLaFiche(
+    etapesK([ligneK("nom", "fait"), ligneK("piece"), ligneK("rcs")], [ligneK("questionnaire", "a_faire", [{ genre: "lien", href: "/admin/contacts/C-2026-0001/kyc/documents#q" }])], [ligneK("client_valide")]),
+    { niveau_risque: "faible" }, acquereurComplet(), "C-2026-0001",
+  );
+  assert.equal(f.verte, false);
+  assert.deepEqual(f.manques.map((m) => [m.cle, m.question, m.href]), [
+    ["piece", "piece", null],
+    ["rcs", null, "/admin/contacts/C-2026-0001/kyc/client"],
+    ["questionnaire", null, "/admin/contacts/C-2026-0001/kyc/documents#q"],
+  ]);
+});
+
+await test("fiche KYC : verte seulement sans aucun manque ET avec un niveau de risque", () => {
+  const vert = etapesK([ligneK("nom", "fait")]);
+  assert.equal(etatDeLaFiche(vert, { niveau_risque: "moyen" }, acquereurComplet(), "C-2026-0001").verte, true);
+  assert.equal(etatDeLaFiche(vert, { niveau_risque: null }, acquereurComplet(), "C-2026-0001").verte, false);
+});
+
+await test("fiche KYC pas au vert : l'ecran de decision n'offre que le refus et liste les manques ; le recap ne propose pas de valider", () => {
+  const q = lire("app/admin/conformite/parcours/_components/QuestionView.tsx");
+  assert.ok(q.includes("const ficheRouge = !!fiche && !fiche.verte;"));
+  assert.ok(q.includes('const choix = ficheRouge ? ["refuser"] : choixDe("decision");'), "seul le refus");
+  assert.ok(q.includes("<ManquesFicheKyc"));
+  const r = lire("app/admin/conformite/parcours/_components/RecapView.tsx");
+  assert.ok(r.includes("ficheRouge") && r.includes("recap.voir_fiche"));
+  const sv = lire("lib/conformite/parcours/serveur.ts");
+  assert.ok(sv.includes("verifierAvantAcceptation"), "le serveur refuse aussi l'acceptation si la fiche n'est pas au vert");
+  assert.ok(lire("lib/crm/kyc4.ts").includes("const toutVert = lignesBloquantes(avant, !!d).length === 0;"), "meme regle que la fiche KYC");
+});
+
+await test("risque : Moyen manuel, un Oui donne Eleve, puis 8 Non ramenent au Moyen manuel (jamais en dessous)", () => {
+  const just = "Profil connu, operation coherente";
+  const oui = { ...tousNon(), [COL[2]]: true };
+  const c1 = calculRisque(oui, { niveau: "moyen", mode: "manuel", justification: just });
+  assert.ok(c1.ecrire && c1.niveau === "eleve" && c1.mode === "auto");
+  const c2 = calculRisque(tousNon(), { niveau: "eleve", mode: "auto", justification: c1.ecrire ? c1.justification : "" });
+  assert.deepEqual(c2, { ecrire: true, niveau: "moyen", justification: just, mode: "manuel" });
+  // Deux Oui successifs puis Non : toujours le Moyen d'origine.
+  const c1b = calculRisque({ ...oui, [COL[5]]: true }, { niveau: "eleve", mode: "auto", justification: c1.ecrire ? c1.justification : "" });
+  const c2b = calculRisque(tousNon(), { niveau: "eleve", mode: "auto", justification: c1b.ecrire ? c1b.justification : (c1.ecrire ? c1.justification : "") });
+  assert.ok(c2b.ecrire && c2b.niveau === "moyen" && c2b.mode === "manuel");
+  // Faible manuel : retour au Faible manuel. Sans choix a la main : Faible automatique.
+  const f1 = calculRisque(oui, { niveau: "faible", mode: "manuel", justification: "Client connu de longue date" });
+  const f2 = calculRisque(tousNon(), { niveau: "eleve", mode: "auto", justification: f1.ecrire ? f1.justification : "" });
+  assert.ok(f2.ecrire && f2.niveau === "faible" && f2.mode === "manuel");
+  const a1 = calculRisque(oui, { niveau: "faible", mode: "auto", justification: "Calcul automatique" });
+  const a2 = calculRisque(tousNon(), { niveau: "eleve", mode: "auto", justification: a1.ecrire ? a1.justification : "" });
+  assert.ok(a2.ecrire && a2.niveau === "faible" && a2.mode === "auto");
+  // Eleve choisi a la main : jamais abaisse.
+  assert.deepEqual(calculRisque(tousNon(), { niveau: "eleve", mode: "manuel", justification: "Choix du responsable" }), { ecrire: false });
+});
+
+await test("risque (serveur) : Moyen manuel -> Oui -> 8 Non, chaque fois UNE ecriture du dossier, journal avant, meme trace", async () => {
+  const just = "Profil connu, operation coherente";
+  const b1 = fausseBase({ niveau_risque: "moyen", niveau_risque_mode: "manuel", justification_risque: just });
+  assert.deepEqual(await enregistrerSignaux(b1.svc, "a", { dossierId: DOSSIER_ID, signaux: { [COL[4]]: true } }), { ok: true });
+  const majs1 = b1.log.filter((x) => x.table === "kyc_dossiers");
+  assert.equal(majs1.length, 1);
+  const v1 = majs1[0].valeur as Ligne;
+  assert.equal(v1.niveau_risque, "eleve");
+  assert.equal(v1.niveau_risque_mode, "auto");
+  assert.ok(String(v1.justification_risque).includes(just), "le choix a la main est garde");
+  assert.equal(b1.log[0].table, "journal_acces_conformite");
+  assert.ok(String((b1.log[0].valeur as Ligne).detail).includes("risque_auto:eleve"));
+  const b2 = fausseBase({ ...Object.fromEntries(COL.map((c) => [c, c === COL[4]])), niveau_risque: "eleve", niveau_risque_mode: "auto", justification_risque: v1.justification_risque });
+  assert.deepEqual(await enregistrerSignaux(b2.svc, "a", { dossierId: DOSSIER_ID, signaux: tousNon() }), { ok: true });
+  const majs2 = b2.log.filter((x) => x.table === "kyc_dossiers");
+  assert.equal(majs2.length, 1);
+  const v2 = majs2[0].valeur as Ligne;
+  assert.deepEqual([v2.niveau_risque, v2.niveau_risque_mode, v2.justification_risque], ["moyen", "manuel", just]);
+  assert.equal(b2.log[0].table, "journal_acces_conformite");
+  assert.ok(String((b2.log[0].valeur as Ligne).detail).includes("risque_auto:moyen"));
+  assert.ok(!String((b2.log[0].valeur as Ligne).detail).includes(just), "pas de justification au journal");
+});
+
+await test("dates : 31, 30 fevrier et 29 fevrier d'une annee non bissextile refuses ; 29/02/2028 accepte", () => {
+  for (const d of ["2026-02-31", "2026-02-30", "2026-02-29", "2027-04-31", "2026-13-01", "2026-00-10", "2026-01-00"]) assert.ok(!dateExiste(d), d);
+  for (const d of ["2028-02-29", "2026-02-28", "2026-12-31", "2000-02-29"]) assert.ok(dateExiste(d), d);
+  assert.ok(!dateExiste("2100-02-29"), "2100 n'est pas bissextile");
+});
+
+await test("dates : le parcours refuse une expiration impossible, rien n'est ecrit", async () => {
+  for (const d of ["2026-02-31", "2026-02-30", "2027-02-29"]) {
+    const b = fausseBase({}, { contact: ficheFictive(PIECE_FICTIVE) });
+    assert.deepEqual(await repondre(b.svc, "a", { dossierId: DOSSIER_ID, question: "expiration", valeur: d }), { ok: false, erreur: "date" }, d);
+    assert.equal(b.log.length, 0, d);
+  }
+  const b = fausseBase({}, { contact: ficheFictive(PIECE_FICTIVE) });
+  assert.deepEqual(await repondre(b.svc, "a", { dossierId: DOSSIER_ID, question: "expiration", valeur: "2028-02-29" }), { ok: true });
+});
+
+await test("dates : l'ecran du dossier de conformite refuse aussi une expiration impossible, rien n'est lu ni ecrit", async () => {
+  for (const d of ["2026-02-31", "2026-02-30", "2027-02-29"]) {
+    const b = fausseBase();
+    assert.deepEqual(await modifierPieceIdentite(b.svc, "a", { dossierId: DOSSIER_ID, type: "passeport", numero: "EX000005", expiration: d }), { ok: false, erreur: "date_impossible" }, d);
+    assert.equal(b.log.length, 0, d);
+  }
+  assert.ok(lire("app/admin/conformite/dossiers/_components/DossierFormulaires.tsx").includes('"date_impossible"'));
+});
+
+await test("dates : l'ancienne fiche KYC refuse une expiration impossible avec son propre message", () => {
+  for (const d of ["2026-02-31", "2026-02-30", "2027-02-29"]) assert.equal(validerFiche({ piece_expiration: d }), "piece_expiration", d);
+  assert.notEqual(validerFiche({ piece_expiration: "2028-02-29" }), "piece_expiration");
+  for (const l of ["fr", "en", "de"]) {
+    const m = JSON.parse(lire(`messages/${l}.json`));
+    assert.ok(String(m.admin_contact_complet.erreurs.piece_expiration).length > 20, l);
+    assert.ok(/31/.test(m.admin_parcours.erreurs.date), l);
+  }
+  assert.ok(lire("app/admin/contacts/_components/ContactForm.tsx").includes("tc.has(`erreurs.${r.erreur}`) ? tc(`erreurs.${r.erreur}`)"), "la fiche affiche le message de ce code");
 });
 
 console.log(`\n${ok} OK, ${ko} echec(s)`);
