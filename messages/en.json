@@ -8260,7 +8260,8 @@
       "H": "your decision (part H)",
       "FH": "your decision (parts F and H)"
     },
-    "fiche_kyc": "KYC file in 4 steps"
+    "fiche_kyc": "KYC file in 4 steps",
+    "parcours_bouton": "Guided questions"
   },
   "admin_contacts": {
     "titre": "Contacts",
@@ -8908,7 +8909,8 @@
         "sans_activite": "Not working",
         "immobilier": "Real estate",
         "finance": "Finance",
-        "autre": "Other"
+        "autre": "Other",
+        "investisseur": "Investor"
       },
       "pieces": {
         "carte_identite": "Identity card",
@@ -10315,5 +10317,471 @@
     "mode_manuel_accueil": "Order chosen by you. A new property appears at the top of the list.",
     "mode_manuel_biens": "Order chosen by you. A new property appears at the top of the list.",
     "mode_manuel_offmarket": "Order chosen by you. A new property appears after the placed ones, according to the “order” field of its listing."
+  },
+  "admin_parcours": {
+    "meta_titre": "Question-by-question flow · {ref}",
+    "meta_recap": "Flow summary · {ref}",
+    "enregistre": "Saved.",
+    "fil_aria": "Where you are",
+    "fil_dossier": "File {ref}",
+    "fil_affaire": "Deal {ref}",
+    "barre_aria": "File progress, parts A to H",
+    "segment_aria": "Part {lettre}, {libelle}: {etat}",
+    "segments": {
+      "A": "The party and the transaction",
+      "B": "Verified identity",
+      "C": "Beneficial owners",
+      "D": "Screening",
+      "E": "Source of funds or property",
+      "F": "Risk level",
+      "G": "Enhanced due diligence",
+      "H": "Decision"
+    },
+    "etats_partie": {
+      "fait": "done",
+      "en_attente": "pending",
+      "a_faire": "to do",
+      "sans_objet": "not applicable"
+    },
+    "etape": "Part {lettre} · {libelle}",
+    "position": "Question {n} of {total}",
+    "choix_aria": "Answer choices",
+    "oui": "Yes",
+    "non": "No",
+    "non_renseigne": "not filled in",
+    "nav": {
+      "retour": "Back",
+      "pas_encore": "I don't have the information yet",
+      "recap": "Summary",
+      "continuer": "Next question",
+      "enregistrer": "Save",
+      "en_cours": "Saving"
+    },
+    "etat": {
+      "faite": "Answer saved: {reponse}",
+      "en_attente": "Pending since {date}",
+      "en_attente_sans_date": "Pending",
+      "a_faire": "No answer yet",
+      "sans_objet": "This question does not apply to this file."
+    },
+    "doc": {
+      "aucune": "No document yet.",
+      "depose_le": "Uploaded on {date}",
+      "ouvrir": "Open",
+      "fichier_label": "PDF, JPEG or PNG file (10 MB maximum)",
+      "envoyer": "Upload the file",
+      "reponses": {
+        "oui_depose": "Yes, uploaded",
+        "recue": "Received without a file (original seen)",
+        "non": "No, it is missing",
+        "sans_objet": "Not applicable"
+      }
+    },
+    "q": {
+      "role": {
+        "titre": "What is the client's role?",
+        "aide": "Taken from the deal. It is changed on the deal page.",
+        "court": "Client's role",
+        "changer": "The role is changed on the deal page.",
+        "ouvrir": "Open the deal"
+      },
+      "forme": {
+        "titre": "Is the client a person or a company?",
+        "aide": "Taken from the contact record.",
+        "court": "Person or company",
+        "choix": {
+          "personne": "A person",
+          "societe": "A company"
+        },
+        "changer": "This is changed on the contact record.",
+        "ouvrir": "Open the contact record"
+      },
+      "prix": {
+        "titre": "What is the transaction price?",
+        "aide": "In euros. For a rental, the monthly rent.",
+        "court": "Price or rent",
+        "sans_affaire": "This file is not linked to a deal: the price is entered on the deal.",
+        "actuel": "Saved: {prix}",
+        "label_vente": "Sale price in euros",
+        "label_loyer": "Monthly rent in euros"
+      },
+      "rencontre": {
+        "titre": "How did you meet the client?",
+        "aide": "Remotely, a certified copy of the identity document is required.",
+        "court": "Meeting",
+        "choix": {
+          "en_personne": "In person",
+          "a_distance": "Remotely"
+        }
+      },
+      "pourautrui": {
+        "titre": "Is the client acting for someone else?",
+        "aide": "For example with a power of attorney.",
+        "court": "Acting for someone else",
+        "choix": {
+          "non": "No, for themselves",
+          "oui": "Yes"
+        }
+      },
+      "pouvoirs": {
+        "titre": "Is the document proving their authority uploaded?",
+        "aide": "Power of attorney or signatory authority.",
+        "aide_personne": "Power of attorney and identity document of the person acting.",
+        "aide_societe": "Authority of the person signing for the company.",
+        "court": "Proof of authority",
+        "choix": {
+          "oui_depose": "Yes, uploaded",
+          "non": "No (document attached)"
+        }
+      },
+      "fiche": {
+        "titre": "Is the client's identity complete?",
+        "aide": "Name, birth, nationality and address come from the contact record. They are corrected on the record.",
+        "court": "Complete identity",
+        "complete": "Complete",
+        "nom": "Name",
+        "naissance": "Birth",
+        "nationalites": "Nationality",
+        "adresse": "Address",
+        "manque": "To complete",
+        "a_completer": "{n, plural, one {# piece of information is} other {# pieces of information are}} missing on the record.",
+        "corriger": "Complete the contact record"
+      },
+      "piece": {
+        "titre": "Which identity document did they show?",
+        "aide": "Write the number, then choose the type of document.",
+        "court": "Identity document",
+        "numero": "Document number",
+        "choix": {
+          "passeport": "Passport",
+          "carte_identite": "Identity card",
+          "titre_sejour": "Residence permit"
+        }
+      },
+      "original": {
+        "titre": "Have you seen the original document?",
+        "aide": "The original must be seen with the client present.",
+        "court": "Original seen",
+        "titre_distance": "Have you received a certified copy of the document?",
+        "aide_distance": "Client met remotely: a certified true copy replaces the original.",
+        "oui_distance": "Yes, uploaded",
+        "choix": {
+          "oui": "Yes, in their presence",
+          "pas_encore": "Not yet"
+        }
+      },
+      "expiration": {
+        "titre": "When does the identity document expire?",
+        "aide": "An alert appears 60 days before.",
+        "court": "Expiry date",
+        "label": "Expiry date",
+        "etats": {
+          "valide": "Valid until {date}.",
+          "expire_bientot": "Expires soon, on {date}.",
+          "expiree": "Expired since {date}."
+        }
+      },
+      "domicile": {
+        "titre": "Is the proof of address uploaded?",
+        "aide": "A document less than 3 months old.",
+        "court": "Proof of address",
+        "choix": {
+          "oui_depose": "Yes, uploaded",
+          "non": "No"
+        }
+      },
+      "profession": {
+        "titre": "What is their professional situation?",
+        "aide": "Saved on the contact record.",
+        "court": "Professional situation",
+        "choix": {
+          "salarie": "Employee",
+          "independant": "Self-employed or company director",
+          "retraite": "Retired",
+          "investisseur": "Investor",
+          "sans_activite": "Not working"
+        }
+      },
+      "rcs": {
+        "titre": "Is the trade register extract uploaded?",
+        "aide": "Recent official extract from the trade register (RCS).",
+        "court": "Trade register extract",
+        "choix": {
+          "oui_depose": "Yes, uploaded",
+          "non": "No"
+        }
+      },
+      "statuts": {
+        "titre": "Are the articles of association uploaded?",
+        "aide": "The up-to-date consolidated articles.",
+        "court": "Articles of association",
+        "choix": {
+          "oui_depose": "Yes, uploaded",
+          "non": "No"
+        }
+      },
+      "rbe": {
+        "titre": "Is the beneficial owners register extract uploaded?",
+        "aide": "Official extract from the register of beneficial owners (RBE). It is kept on the company record.",
+        "court": "RBE extract",
+        "choix": {
+          "oui_depose": "Yes, uploaded",
+          "non": "No"
+        },
+        "sur_fiche": "Uploaded on the company record on {date}."
+      },
+      "ube": {
+        "titre": "Do you have the identity document of each beneficial owner?",
+        "aide": "Each person who owns or controls the company.",
+        "court": "Identity of beneficial owners",
+        "choix": {
+          "oui_toutes": "Yes, all of them",
+          "pas_encore": "Not yet"
+        },
+        "aucun": "No beneficial owner is recorded yet: add them under \"Other information\" in the summary.",
+        "verifiee": "Identity verified",
+        "a_verifier": "To verify"
+      },
+      "filtrage": {
+        "titre": "Has the screening been done?",
+        "aide": "The button checks the European Union and UN sanctions lists for the client and their beneficial owners. The politically exposed person check is done by hand, with its proof as a PDF.",
+        "court": "Sanctions and PEP screening",
+        "fait": "Done",
+        "sanctions": "Sanctions lists",
+        "liste_faite": "Done for each person",
+        "liste_a_faire": "To do",
+        "ligne": "{source}, on {date}:",
+        "a_examiner": "{n, plural, one {# match needs} other {# matches need}} review.",
+        "examiner": "Review on the contact record",
+        "lancer": "Run the screening",
+        "ppe": "Politically exposed person",
+        "ppe_fait": "Check done, proof saved. Client's answer: {reponse}.",
+        "ppe_aide": "Note the client's answer, the result of your search and upload the proof as a PDF.",
+        "ppe_reponse": "Client's answer",
+        "ppe_resultat": "Result of your search",
+        "ppe_preuve": "Proof of the search (PDF)",
+        "ppe_enregistrer": "Save the check"
+      },
+      "presse": {
+        "titre": "Have you searched for the client in the press?",
+        "aide": "A search of their name with words such as fraud or conviction.",
+        "court": "Press search",
+        "choix": {
+          "rien": "Yes, nothing found",
+          "quelque_chose": "Yes, something found"
+        }
+      },
+      "financement": {
+        "titre": "How is the purchase paid for?",
+        "aide": "The supporting document asked for next depends on it.",
+        "court": "Financing",
+        "choix": {
+          "pret_bancaire": "Bank loan",
+          "fonds_propres": "Own funds",
+          "pret_societe": "Loan from a company",
+          "vente_bien": "Sale of another property",
+          "mixte": "Mixed"
+        }
+      },
+      "justif": {
+        "titre": "Is the proof of the source of funds uploaded?",
+        "aide": "The documents asked for this financing.",
+        "court": "Source of funds",
+        "choix": {
+          "oui_depose": "Yes, uploaded",
+          "non": "No"
+        },
+        "sans_financement": "Answer the financing question first.",
+        "vers_financement": "Go to financing"
+      },
+      "compte": {
+        "titre": "Is the paying account in the client's name?",
+        "aide": "If not, note who it belongs to and why.",
+        "court": "Paying account",
+        "choix": {
+          "oui": "Yes",
+          "non": "No"
+        },
+        "titulaire": "Who the account belongs to",
+        "raison": "Why this account"
+      },
+      "titre": {
+        "titre": "Is the title deed uploaded?",
+        "aide": "The deed proving the client owns the property.",
+        "court": "Title deed",
+        "choix": {
+          "oui_depose": "Yes, uploaded",
+          "non": "No"
+        }
+      },
+      "recoit": {
+        "titre": "Is the account receiving the price in the client's name?",
+        "titre_bailleur": "Is the account receiving the rent in the client's name?",
+        "aide": "If not, note who it belongs to and why.",
+        "court": "Receiving account",
+        "choix": {
+          "oui": "Yes",
+          "non": "No"
+        }
+      },
+      "signaux": {
+        "titre": "Is there a warning sign?",
+        "aide": "Answer for each sign. A single Yes makes the risk high.",
+        "court": "Warning signs",
+        "choix": {
+          "oui": "Yes",
+          "non": "No"
+        },
+        "resume": "{n, plural, =0 {no sign at Yes} one {# sign at Yes} other {# signs at Yes}}, risk {niveau}",
+        "niveau": "Risk level",
+        "pas_encore": "not yet",
+        "auto": "calculated automatically",
+        "manuel": "chosen by hand",
+        "repondre_tous": "Answer the 8 signs.",
+        "aucun": "None of these signs"
+      },
+      "vr": {
+        "titre": "Which enhanced checks are done?",
+        "aide": "The risk is high: tick each check done, then save.",
+        "court": "Enhanced due diligence",
+        "fait": "Done",
+        "choix": {
+          "origine": "Source of funds documented",
+          "pret": "Loan agreement and decision obtained",
+          "comptes_societe": "Company accounts checked",
+          "accord": "Approval by the AML/CFT officer"
+        },
+        "accord_le": "Approval saved on {date}."
+      },
+      "decision": {
+        "titre": "What is your decision?",
+        "aide": "It is saved in the file, with the person who approves it.",
+        "court": "Decision",
+        "choix": {
+          "accepter": "Accept",
+          "sous_conditions": "Accept with conditions",
+          "refuser": "Refuse"
+        },
+        "bloquee": "The decision is blocked: {n, plural, one {# point is} other {# points are}} missing.",
+        "actuelle": "Decision saved: {decision}, on {date}.",
+        "conditions": "The conditions",
+        "motif": "Reason for refusal (required)",
+        "motif_choisir": "Choose a reason",
+        "qui": "Who approves?",
+        "enregistrer": "Save the decision",
+        "par": "Who validates the client?",
+        "par_aide": "Accepting also validates the client's record, after the same checks as the KYC form."
+      }
+    },
+    "risque_manuel": {
+      "ouvrir": "Choose the level by hand",
+      "aide": "The Medium level can only be chosen here, with a justification.",
+      "seul_eleve": "A sign is at Yes: only the High level is possible.",
+      "niveau": "Chosen level",
+      "justification": "Why this level (at least 10 characters)"
+    },
+    "recap": {
+      "titre": "Summary",
+      "aide": "What is left to do, then what is done and saved.",
+      "aide_complet": "All questions are done.",
+      "reprendre": "Resume at the first missing point",
+      "valider": "Validate the file",
+      "reste": "Left to do ({n})",
+      "rien": "Nothing left to do.",
+      "completer": "Complete",
+      "fait": "Done and saved ({n})",
+      "modifier": "Change"
+    },
+    "autres": {
+      "titre": "Other information",
+      "aide": "File information that the questions do not cover.",
+      "role": "Role",
+      "objet": "Purpose of the transaction",
+      "coherence": "Financing consistent with the profile",
+      "risque": "Risk level",
+      "mode_auto": "calculated automatically",
+      "mode_manuel": "chosen by hand",
+      "mode_ancien": "set before the flow",
+      "revue": "next review on {date}",
+      "vr_justificatifs_supplementaires": "Additional documents obtained",
+      "vr_raison_economique": "Economic reason for the transaction checked",
+      "vr_suivi_renforce": "Enhanced monitoring of the relationship",
+      "fiche": "On the contact record",
+      "origine_fonds": "source of funds",
+      "mode_paiement": "payment method",
+      "banque": "bank",
+      "ppe_fiche": "PEP answer",
+      "profession": "occupation",
+      "modifier_fiche": "Edit the record",
+      "avec_pret": "Purchase with a loan (deal)",
+      "dates": "Dates",
+      "refiltrage": "screening redone before the deed: {date}",
+      "fin_relation": "end of the relationship: {date}",
+      "beneficiaires": "Beneficial owners",
+      "pourcentage": "{n} %",
+      "conforme_rbe": "matches the RBE",
+      "etats": "Status of parts A to H",
+      "ecran_complet": "Open the full file screen"
+    },
+    "refus": {
+      "introuvable_titre": "File not found",
+      "introuvable": "This file or this question does not exist.",
+      "journal_titre": "Opening refused",
+      "journal": "The access log is not responding: the file does not open without a trace. Try again in a moment.",
+      "lecture_titre": "Cannot read",
+      "lecture": "The file could not be read. Try again in a moment.",
+      "sql61_titre": "Database not ready",
+      "sql61": "The database does not know the flow columns yet.",
+      "cle_absente_titre": "Encryption key missing",
+      "cle_absente": "Encrypted data cannot be read on this server.",
+      "retour": "Back to the file"
+    },
+    "erreurs": {
+      "interdit": "Access refused.",
+      "saisie": "Invalid answer.",
+      "introuvable": "File not found.",
+      "journal": "The log is not responding: nothing was saved.",
+      "cle_absente": "Encryption key missing: nothing was saved.",
+      "ecriture": "Saving failed.",
+      "contrainte": "Refused by a database rule.",
+      "branchement": "This question does not apply to this file.",
+      "deja_repondu": "All these signs already have an answer.",
+      "numero": "Write the document number.",
+      "date": "Invalid date.",
+      "aucun_beneficiaire": "No beneficial owner is recorded.",
+      "financement_absent": "Answer the financing question first.",
+      "compte_incomplet": "Write who the account belongs to and why.",
+      "justification": "The justification must be at least 10 characters.",
+      "niveau_interdit": "A sign is at Yes: only the High level is possible.",
+      "niveau_absent": "The risk level is not set yet.",
+      "validation": "Choose who approves.",
+      "conditions": "Write the conditions.",
+      "motif": "Choose the reason for refusal.",
+      "decision_bloquee": "The decision is blocked while a point is missing.",
+      "fichier": "Invalid file: PDF, JPEG or PNG.",
+      "fichier_trop_gros": "File too large.",
+      "depot": "Uploading the file failed.",
+      "stockage": "Uploading the file failed.",
+      "listes_absentes": "The sanctions lists are not loaded yet.",
+      "sql50": "The database is not up to date.",
+      "sql54": "The database is not up to date for the contact record.",
+      "sql55": "The database is not up to date.",
+      "sql61": "The database does not know the flow yet.",
+      "prix": "Invalid amount.",
+      "preuve_pas_pdf": "The proof must be a PDF.",
+      "preuve_trop_grosse": "Proof too large.",
+      "reponse": "Invalid client answer.",
+      "resultat": "Invalid result.",
+      "dossier": "File not found.",
+      "filtrage": "The screening could not be saved.",
+      "lecture": "Cannot read.",
+      "role": "This role does not allow this answer.",
+      "signal_niveau": "Refused by the risk level rule.",
+      "inconnu": "Unexpected error. Try again.",
+      "valide_par": "Choose who validates the client.",
+      "pas_tout_vert": "The client's KYC form is not fully green: nothing was saved.",
+      "client_non_valide": "Decision saved, but the client is not validated: their checks are no longer all green. See their KYC form.",
+      "sql58": "The database is not up to date for the decision."
+    }
   }
 }

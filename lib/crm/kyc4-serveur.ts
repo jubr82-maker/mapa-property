@@ -268,6 +268,27 @@ export async function reponseManuelle(svc: SupabaseClient, qui: string, ref: str
 }
 
 /**
+ * Controles d'« Accepter », communs a la fiche KYC et au parcours en
+ * questions (refonte KYC, 23 dec. 2026) : controles relances, fiche
+ * rechargee, refus si tout n'est pas au vert. Aucune ecriture ici.
+ */
+export async function verifierAvantAcceptation(svc: SupabaseClient, qui: string, ref: string, maintenant = new Date()): Promise<Resultat<Extract<ChargementKyc, { ok: true }>>> {
+  const lc = await lancerControles(svc, qui, ref, "bouton", { maintenant });
+  if (!lc.ok) return lc;
+  const k = await chargerFicheKyc(svc, qui, ref, { maintenant, journal: false });
+  if (!k.ok) return k;
+  if (!k.vue.fiche.decisionPossible) return { ok: false, erreur: "pas_tout_vert" };
+  return { ok: true, valeur: k };
+}
+
+/** Un client refuse n'est plus valide : commun a la fiche KYC et au parcours en questions. */
+export async function retirerValidationApresRefus(svc: SupabaseClient, contact: { id: string; valide_le: string | null }, maintenant = new Date()): Promise<void> {
+  if (!contact.valide_le) return;
+  await svc.from("crm_contacts").update({ valide_le: null, valide_par: null, validation_retiree_le: maintenant.toISOString(), validation_retiree_motif: "controle" }).eq("id", contact.id);
+  await svc.from("crm_validations").update({ retire_le: maintenant.toISOString(), retire_motif: "controle" }).eq("contact_id", contact.id).is("retire_le", null);
+}
+
+/**
  * « Accepter » : seulement quand tout est au vert, verifie a nouveau ici
  * apres de nouveaux controles. Le dossier de conformite est rempli
  * d'apres la fiche (parties au vert seulement), la decision y est
@@ -275,11 +296,9 @@ export async function reponseManuelle(svc: SupabaseClient, qui: string, ref: str
  */
 export async function accepter(svc: SupabaseClient, qui: string, ref: string, par: unknown, validateur: unknown, maintenant = new Date()): Promise<Resultat<true>> {
   if (!dans(PERSONNES_MAPA, par)) return { ok: false, erreur: "valide_par" };
-  const lc = await lancerControles(svc, qui, ref, "bouton", { maintenant });
-  if (!lc.ok) return lc;
-  const k = await chargerFicheKyc(svc, qui, ref, { maintenant, journal: false });
-  if (!k.ok) return k;
-  if (!k.vue.fiche.decisionPossible) return { ok: false, erreur: "pas_tout_vert" };
+  const verif = await verifierAvantAcceptation(svc, qui, ref, maintenant);
+  if (!verif.ok) return verif;
+  const k = verif.valeur;
   const d = k.instant.dossier;
   if (d) {
     if (!estDans(VALIDATEURS, validateur)) return { ok: false, erreur: "validateur" };
@@ -321,10 +340,7 @@ export async function refuser(svc: SupabaseClient, qui: string, ref: string, mot
     if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql58" : "ecriture" };
   }
   // Un client refuse n'est plus valide.
-  if (lu.contact.valide_le) {
-    await svc.from("crm_contacts").update({ valide_le: null, valide_par: null, validation_retiree_le: maintenant.toISOString(), validation_retiree_motif: "controle" }).eq("id", lu.contact.id);
-    await svc.from("crm_validations").update({ retire_le: maintenant.toISOString(), retire_motif: "controle" }).eq("contact_id", lu.contact.id).is("retire_le", null);
-  }
+  await retirerValidationApresRefus(svc, lu.contact, maintenant);
   return { ok: true, valeur: { motif } };
 }
 

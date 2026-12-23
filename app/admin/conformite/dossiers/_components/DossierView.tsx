@@ -156,6 +156,10 @@ export function DossierView(d: DossierVue) {
     <div className="k-page">
       <header className="k-stack">
         <Retour parent="/admin/conformite/dossiers" />
+        {/* Refonte KYC, etape 2 (23 dec. 2026) : acces au nouveau parcours en questions. */}
+        <a className="k-btn" style={{ alignSelf: "flex-start" }} href={`/admin/conformite/dossiers/${dos.reference}/parcours`}>
+          {t("parcours_bouton")}
+        </a>
         <p className="k-lbl">
           <a className="k-a-plain" href={`/admin/contacts/${d.contact.reference}`}>
             {d.contact.nom ? `${d.contact.nom} · ${d.contact.reference}` : d.contact.reference}

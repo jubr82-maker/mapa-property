@@ -8258,7 +8258,8 @@
       "H": "deine Entscheidung (Teil H)",
       "FH": "deine Entscheidung (Teile F und H)"
     },
-    "fiche_kyc": "KYC-Akte in 4 Schritten"
+    "fiche_kyc": "KYC-Akte in 4 Schritten",
+    "parcours_bouton": "Ablauf in Fragen"
   },
   "admin_contacts": {
     "titre": "Kontakte",
@@ -8906,7 +8907,8 @@
         "sans_activite": "Ohne Erwerbstätigkeit",
         "immobilier": "Immobilien",
         "finance": "Finanzwesen",
-        "autre": "Sonstiges"
+        "autre": "Sonstiges",
+        "investisseur": "Investor"
       },
       "pieces": {
         "carte_identite": "Personalausweis",
@@ -10313,5 +10315,471 @@
     "mode_manuel_accueil": "Von Ihnen gewählte Reihenfolge. Eine neue Immobilie erscheint oben in der Liste.",
     "mode_manuel_biens": "Von Ihnen gewählte Reihenfolge. Eine neue Immobilie erscheint oben in der Liste.",
     "mode_manuel_offmarket": "Von Ihnen gewählte Reihenfolge. Eine neue Immobilie erscheint nach den platzierten, gemäß dem Feld „Reihenfolge“ ihrer Anzeige."
+  },
+  "admin_parcours": {
+    "meta_titre": "Ablauf in Fragen · {ref}",
+    "meta_recap": "Übersicht des Ablaufs · {ref}",
+    "enregistre": "Gespeichert.",
+    "fil_aria": "Wo Sie sind",
+    "fil_dossier": "Akte {ref}",
+    "fil_affaire": "Vorgang {ref}",
+    "barre_aria": "Fortschritt der Akte, Teile A bis H",
+    "segment_aria": "Teil {lettre}, {libelle}: {etat}",
+    "segments": {
+      "A": "Die Partei und das Geschäft",
+      "B": "Geprüfte Identität",
+      "C": "Wirtschaftlich Berechtigte",
+      "D": "Überprüfung",
+      "E": "Herkunft der Mittel oder des Eigentums",
+      "F": "Risikostufe",
+      "G": "Verstärkte Sorgfaltspflichten",
+      "H": "Entscheidung"
+    },
+    "etats_partie": {
+      "fait": "erledigt",
+      "en_attente": "wartet",
+      "a_faire": "offen",
+      "sans_objet": "entfällt"
+    },
+    "etape": "Teil {lettre} · {libelle}",
+    "position": "Frage {n} von {total}",
+    "choix_aria": "Antwortmöglichkeiten",
+    "oui": "Ja",
+    "non": "Nein",
+    "non_renseigne": "nicht angegeben",
+    "nav": {
+      "retour": "Zurück",
+      "pas_encore": "Ich habe die Information noch nicht",
+      "recap": "Übersicht",
+      "continuer": "Nächste Frage",
+      "enregistrer": "Speichern",
+      "en_cours": "Wird gespeichert"
+    },
+    "etat": {
+      "faite": "Antwort gespeichert: {reponse}",
+      "en_attente": "Wartet seit {date}",
+      "en_attente_sans_date": "Wartet",
+      "a_faire": "Noch keine Antwort",
+      "sans_objet": "Diese Frage betrifft diese Akte nicht."
+    },
+    "doc": {
+      "aucune": "Noch kein Dokument.",
+      "depose_le": "Hochgeladen am {date}",
+      "ouvrir": "Öffnen",
+      "fichier_label": "PDF, JPEG oder PNG (höchstens 10 MB)",
+      "envoyer": "Datei hochladen",
+      "reponses": {
+        "oui_depose": "Ja, hochgeladen",
+        "recue": "Ohne Datei erhalten (Original gesehen)",
+        "non": "Nein, fehlt",
+        "sans_objet": "Entfällt"
+      }
+    },
+    "q": {
+      "role": {
+        "titre": "Welche Rolle hat der Kunde?",
+        "aide": "Aus dem Vorgang übernommen. Sie wird im Vorgang geändert.",
+        "court": "Rolle des Kunden",
+        "changer": "Die Rolle wird im Vorgang geändert.",
+        "ouvrir": "Vorgang öffnen"
+      },
+      "forme": {
+        "titre": "Ist der Kunde eine Person oder eine Gesellschaft?",
+        "aide": "Aus der Kontaktkarte übernommen.",
+        "court": "Person oder Gesellschaft",
+        "choix": {
+          "personne": "Eine Person",
+          "societe": "Eine Gesellschaft"
+        },
+        "changer": "Das wird auf der Kontaktkarte geändert.",
+        "ouvrir": "Kontaktkarte öffnen"
+      },
+      "prix": {
+        "titre": "Wie hoch ist der Preis des Geschäfts?",
+        "aide": "In Euro. Bei einer Vermietung die Monatsmiete.",
+        "court": "Preis oder Miete",
+        "sans_affaire": "Diese Akte ist mit keinem Vorgang verbunden: der Preis wird im Vorgang erfasst.",
+        "actuel": "Gespeichert: {prix}",
+        "label_vente": "Verkaufspreis in Euro",
+        "label_loyer": "Monatsmiete in Euro"
+      },
+      "rencontre": {
+        "titre": "Wie haben Sie den Kunden getroffen?",
+        "aide": "Aus der Ferne ist eine beglaubigte Kopie des Ausweises nötig.",
+        "court": "Treffen",
+        "choix": {
+          "en_personne": "Persönlich",
+          "a_distance": "Aus der Ferne"
+        }
+      },
+      "pourautrui": {
+        "titre": "Handelt der Kunde für eine andere Person?",
+        "aide": "Zum Beispiel mit einer Vollmacht.",
+        "court": "Handelt für andere",
+        "choix": {
+          "non": "Nein, für sich selbst",
+          "oui": "Ja"
+        }
+      },
+      "pouvoirs": {
+        "titre": "Ist der Nachweis der Befugnisse hochgeladen?",
+        "aide": "Vollmacht oder Zeichnungsbefugnis.",
+        "aide_personne": "Vollmacht und Ausweis der handelnden Person.",
+        "aide_societe": "Befugnis der Person, die für die Gesellschaft unterschreibt.",
+        "court": "Nachweis der Befugnisse",
+        "choix": {
+          "oui_depose": "Ja, hochgeladen",
+          "non": "Nein (Dokument beigefügt)"
+        }
+      },
+      "fiche": {
+        "titre": "Ist die Identität des Kunden vollständig?",
+        "aide": "Name, Geburt, Staatsangehörigkeit und Adresse stammen aus der Kontaktkarte. Sie werden dort korrigiert.",
+        "court": "Vollständige Identität",
+        "complete": "Vollständig",
+        "nom": "Name",
+        "naissance": "Geburt",
+        "nationalites": "Staatsangehörigkeit",
+        "adresse": "Adresse",
+        "manque": "Zu ergänzen",
+        "a_completer": "{n, plural, one {# Angabe fehlt} other {# Angaben fehlen}} auf der Karte.",
+        "corriger": "Kontaktkarte ergänzen"
+      },
+      "piece": {
+        "titre": "Welchen Ausweis hat er vorgelegt?",
+        "aide": "Schreiben Sie die Nummer und wählen Sie dann die Art des Ausweises.",
+        "court": "Ausweis",
+        "numero": "Ausweisnummer",
+        "choix": {
+          "passeport": "Reisepass",
+          "carte_identite": "Personalausweis",
+          "titre_sejour": "Aufenthaltstitel"
+        }
+      },
+      "original": {
+        "titre": "Haben Sie das Original des Ausweises gesehen?",
+        "aide": "Das Original muss in Anwesenheit des Kunden gesehen werden.",
+        "court": "Original gesehen",
+        "titre_distance": "Haben Sie eine beglaubigte Kopie des Ausweises erhalten?",
+        "aide_distance": "Kunde aus der Ferne getroffen: eine beglaubigte Kopie ersetzt das Original.",
+        "oui_distance": "Ja, hochgeladen",
+        "choix": {
+          "oui": "Ja, in seiner Anwesenheit",
+          "pas_encore": "Noch nicht"
+        }
+      },
+      "expiration": {
+        "titre": "Wann läuft der Ausweis ab?",
+        "aide": "60 Tage vorher erscheint ein Hinweis.",
+        "court": "Ablaufdatum",
+        "label": "Ablaufdatum",
+        "etats": {
+          "valide": "Gültig bis {date}.",
+          "expire_bientot": "Läuft bald ab, am {date}.",
+          "expiree": "Abgelaufen seit {date}."
+        }
+      },
+      "domicile": {
+        "titre": "Ist der Wohnsitznachweis hochgeladen?",
+        "aide": "Ein Dokument, das weniger als 3 Monate alt ist.",
+        "court": "Wohnsitznachweis",
+        "choix": {
+          "oui_depose": "Ja, hochgeladen",
+          "non": "Nein"
+        }
+      },
+      "profession": {
+        "titre": "Wie ist seine berufliche Situation?",
+        "aide": "Auf der Kontaktkarte gespeichert.",
+        "court": "Berufliche Situation",
+        "choix": {
+          "salarie": "Angestellt",
+          "independant": "Selbstständig oder Geschäftsführer",
+          "retraite": "Im Ruhestand",
+          "investisseur": "Investor",
+          "sans_activite": "Ohne Tätigkeit"
+        }
+      },
+      "rcs": {
+        "titre": "Ist der Handelsregisterauszug hochgeladen?",
+        "aide": "Aktueller amtlicher Auszug aus dem Handelsregister (RCS).",
+        "court": "Handelsregisterauszug",
+        "choix": {
+          "oui_depose": "Ja, hochgeladen",
+          "non": "Nein"
+        }
+      },
+      "statuts": {
+        "titre": "Ist die Satzung hochgeladen?",
+        "aide": "Die aktuelle konsolidierte Satzung.",
+        "court": "Satzung",
+        "choix": {
+          "oui_depose": "Ja, hochgeladen",
+          "non": "Nein"
+        }
+      },
+      "rbe": {
+        "titre": "Ist der Auszug aus dem Register der wirtschaftlich Berechtigten hochgeladen?",
+        "aide": "Amtlicher Auszug aus dem Register (RBE). Er liegt auf der Karte der Gesellschaft.",
+        "court": "RBE-Auszug",
+        "choix": {
+          "oui_depose": "Ja, hochgeladen",
+          "non": "Nein"
+        },
+        "sur_fiche": "Auf der Karte der Gesellschaft hochgeladen am {date}."
+      },
+      "ube": {
+        "titre": "Haben Sie den Ausweis jedes wirtschaftlich Berechtigten?",
+        "aide": "Jede Person, die die Gesellschaft besitzt oder kontrolliert.",
+        "court": "Identität der wirtschaftlich Berechtigten",
+        "choix": {
+          "oui_toutes": "Ja, von allen",
+          "pas_encore": "Noch nicht"
+        },
+        "aucun": "Noch kein wirtschaftlich Berechtigter erfasst: fügen Sie sie in der Übersicht unter \"Weitere Angaben\" hinzu.",
+        "verifiee": "Identität geprüft",
+        "a_verifier": "Zu prüfen"
+      },
+      "filtrage": {
+        "titre": "Wurde die Überprüfung durchgeführt?",
+        "aide": "Die Schaltfläche prüft die Sanktionslisten der Europäischen Union und der UNO für den Kunden und seine wirtschaftlich Berechtigten. Die Prüfung auf politisch exponierte Person erfolgt von Hand, mit Nachweis als PDF.",
+        "court": "Sanktionen und PEP",
+        "fait": "Erledigt",
+        "sanctions": "Sanktionslisten",
+        "liste_faite": "Für jede Person erledigt",
+        "liste_a_faire": "Offen",
+        "ligne": "{source}, am {date}:",
+        "a_examiner": "{n, plural, one {# Treffer ist} other {# Treffer sind}} zu prüfen.",
+        "examiner": "Auf der Kontaktkarte prüfen",
+        "lancer": "Überprüfung starten",
+        "ppe": "Politisch exponierte Person",
+        "ppe_fait": "Prüfung erledigt, Nachweis gespeichert. Antwort des Kunden: {reponse}.",
+        "ppe_aide": "Notieren Sie die Antwort des Kunden, das Ergebnis Ihrer Suche und laden Sie den Nachweis als PDF hoch.",
+        "ppe_reponse": "Antwort des Kunden",
+        "ppe_resultat": "Ergebnis Ihrer Suche",
+        "ppe_preuve": "Nachweis der Suche (PDF)",
+        "ppe_enregistrer": "Prüfung speichern"
+      },
+      "presse": {
+        "titre": "Haben Sie den Kunden in der Presse gesucht?",
+        "aide": "Eine Suche nach seinem Namen mit Wörtern wie Betrug oder Verurteilung.",
+        "court": "Pressesuche",
+        "choix": {
+          "rien": "Ja, nichts gefunden",
+          "quelque_chose": "Ja, etwas gefunden"
+        }
+      },
+      "financement": {
+        "titre": "Wie wird der Kauf bezahlt?",
+        "aide": "Danach richtet sich der verlangte Nachweis.",
+        "court": "Finanzierung",
+        "choix": {
+          "pret_bancaire": "Bankkredit",
+          "fonds_propres": "Eigenmittel",
+          "pret_societe": "Darlehen einer Gesellschaft",
+          "vente_bien": "Verkauf einer anderen Immobilie",
+          "mixte": "Gemischt"
+        }
+      },
+      "justif": {
+        "titre": "Ist der Nachweis der Mittelherkunft hochgeladen?",
+        "aide": "Die für diese Finanzierung verlangten Dokumente.",
+        "court": "Herkunft der Mittel",
+        "choix": {
+          "oui_depose": "Ja, hochgeladen",
+          "non": "Nein"
+        },
+        "sans_financement": "Beantworten Sie zuerst die Frage zur Finanzierung.",
+        "vers_financement": "Zur Finanzierung"
+      },
+      "compte": {
+        "titre": "Lautet das zahlende Konto auf den Namen des Kunden?",
+        "aide": "Wenn nicht, notieren Sie, wem es gehört und warum.",
+        "court": "Zahlendes Konto",
+        "choix": {
+          "oui": "Ja",
+          "non": "Nein"
+        },
+        "titulaire": "Wem das Konto gehört",
+        "raison": "Warum dieses Konto"
+      },
+      "titre": {
+        "titre": "Ist der Eigentumsnachweis hochgeladen?",
+        "aide": "Die Urkunde, die zeigt, dass der Kunde Eigentümer ist.",
+        "court": "Eigentumsnachweis",
+        "choix": {
+          "oui_depose": "Ja, hochgeladen",
+          "non": "Nein"
+        }
+      },
+      "recoit": {
+        "titre": "Lautet das Konto, das den Preis erhält, auf den Namen des Kunden?",
+        "titre_bailleur": "Lautet das Konto, das die Miete erhält, auf den Namen des Kunden?",
+        "aide": "Wenn nicht, notieren Sie, wem es gehört und warum.",
+        "court": "Empfangendes Konto",
+        "choix": {
+          "oui": "Ja",
+          "non": "Nein"
+        }
+      },
+      "signaux": {
+        "titre": "Gibt es ein Warnsignal?",
+        "aide": "Antworten Sie für jedes Signal. Ein einziges Ja macht das Risiko hoch.",
+        "court": "Warnsignale",
+        "choix": {
+          "oui": "Ja",
+          "non": "Nein"
+        },
+        "resume": "{n, plural, =0 {kein Signal auf Ja} one {# Signal auf Ja} other {# Signale auf Ja}}, Risiko {niveau}",
+        "niveau": "Risikostufe",
+        "pas_encore": "noch nicht",
+        "auto": "automatisch berechnet",
+        "manuel": "von Hand gewählt",
+        "repondre_tous": "Beantworten Sie die 8 Signale.",
+        "aucun": "Keines dieser Signale"
+      },
+      "vr": {
+        "titre": "Welche verstärkten Prüfungen sind erledigt?",
+        "aide": "Das Risiko ist hoch: kreuzen Sie jede erledigte Prüfung an und speichern Sie.",
+        "court": "Verstärkte Sorgfaltspflichten",
+        "fait": "Erledigt",
+        "choix": {
+          "origine": "Herkunft der Mittel belegt",
+          "pret": "Kreditvertrag und Zusage erhalten",
+          "comptes_societe": "Konten der Gesellschaft geprüft",
+          "accord": "Freigabe durch den Verantwortlichen GW/TF"
+        },
+        "accord_le": "Freigabe gespeichert am {date}."
+      },
+      "decision": {
+        "titre": "Wie lautet Ihre Entscheidung?",
+        "aide": "Sie wird in der Akte gespeichert, mit der Person, die sie freigibt.",
+        "court": "Entscheidung",
+        "choix": {
+          "accepter": "Annehmen",
+          "sous_conditions": "Unter Bedingungen annehmen",
+          "refuser": "Ablehnen"
+        },
+        "bloquee": "Die Entscheidung ist gesperrt: {n, plural, one {# Punkt fehlt} other {# Punkte fehlen}}.",
+        "actuelle": "Gespeicherte Entscheidung: {decision}, am {date}.",
+        "conditions": "Die Bedingungen",
+        "motif": "Ablehnungsgrund (Pflicht)",
+        "motif_choisir": "Grund wählen",
+        "qui": "Wer gibt frei?",
+        "enregistrer": "Entscheidung speichern",
+        "par": "Wer gibt den Kunden frei?",
+        "par_aide": "Annehmen gibt auch die Karte des Kunden frei, nach denselben Prüfungen wie das KYC-Formular."
+      }
+    },
+    "risque_manuel": {
+      "ouvrir": "Stufe von Hand wählen",
+      "aide": "Die Stufe Mittel kann nur hier gewählt werden, mit einer Begründung.",
+      "seul_eleve": "Ein Signal steht auf Ja: nur die Stufe Hoch ist möglich.",
+      "niveau": "Gewählte Stufe",
+      "justification": "Warum diese Stufe (mindestens 10 Zeichen)"
+    },
+    "recap": {
+      "titre": "Übersicht",
+      "aide": "Was noch zu tun ist, dann was erledigt und gespeichert ist.",
+      "aide_complet": "Alle Fragen sind erledigt.",
+      "reprendre": "Beim ersten fehlenden Punkt fortfahren",
+      "valider": "Akte freigeben",
+      "reste": "Noch zu tun ({n})",
+      "rien": "Nichts mehr zu tun.",
+      "completer": "Ergänzen",
+      "fait": "Erledigt und gespeichert ({n})",
+      "modifier": "Ändern"
+    },
+    "autres": {
+      "titre": "Weitere Angaben",
+      "aide": "Angaben der Akte, die die Fragen nicht abdecken.",
+      "role": "Rolle",
+      "objet": "Zweck des Geschäfts",
+      "coherence": "Finanzierung passt zum Profil",
+      "risque": "Risikostufe",
+      "mode_auto": "automatisch berechnet",
+      "mode_manuel": "von Hand gewählt",
+      "mode_ancien": "vor dem Ablauf festgelegt",
+      "revue": "nächste Prüfung am {date}",
+      "vr_justificatifs_supplementaires": "Zusätzliche Nachweise erhalten",
+      "vr_raison_economique": "Wirtschaftlicher Grund des Geschäfts geprüft",
+      "vr_suivi_renforce": "Verstärkte Überwachung der Beziehung",
+      "fiche": "Auf der Kontaktkarte",
+      "origine_fonds": "Herkunft der Mittel",
+      "mode_paiement": "Zahlungsart",
+      "banque": "Bank",
+      "ppe_fiche": "PEP-Antwort",
+      "profession": "Beruf",
+      "modifier_fiche": "Karte bearbeiten",
+      "avec_pret": "Kauf mit Kredit (Vorgang)",
+      "dates": "Daten",
+      "refiltrage": "Überprüfung vor der Beurkundung wiederholt: {date}",
+      "fin_relation": "Ende der Beziehung: {date}",
+      "beneficiaires": "Wirtschaftlich Berechtigte",
+      "pourcentage": "{n} %",
+      "conforme_rbe": "entspricht dem RBE",
+      "etats": "Stand der Teile A bis H",
+      "ecran_complet": "Vollständige Aktenansicht öffnen"
+    },
+    "refus": {
+      "introuvable_titre": "Akte nicht gefunden",
+      "introuvable": "Diese Akte oder diese Frage gibt es nicht.",
+      "journal_titre": "Öffnen verweigert",
+      "journal": "Das Zugriffsprotokoll antwortet nicht: die Akte öffnet sich nicht ohne Spur. Versuchen Sie es gleich noch einmal.",
+      "lecture_titre": "Lesen unmöglich",
+      "lecture": "Die Akte konnte nicht gelesen werden. Versuchen Sie es gleich noch einmal.",
+      "sql61_titre": "Datenbank nicht bereit",
+      "sql61": "Die Datenbank kennt die Spalten des Ablaufs noch nicht.",
+      "cle_absente_titre": "Schlüssel fehlt",
+      "cle_absente": "Verschlüsselte Daten können auf diesem Server nicht gelesen werden.",
+      "retour": "Zurück zur Akte"
+    },
+    "erreurs": {
+      "interdit": "Zugriff verweigert.",
+      "saisie": "Ungültige Antwort.",
+      "introuvable": "Akte nicht gefunden.",
+      "journal": "Das Protokoll antwortet nicht: nichts wurde gespeichert.",
+      "cle_absente": "Schlüssel fehlt: nichts wurde gespeichert.",
+      "ecriture": "Speichern fehlgeschlagen.",
+      "contrainte": "Von einer Regel der Datenbank abgelehnt.",
+      "branchement": "Diese Frage betrifft diese Akte nicht.",
+      "deja_repondu": "Alle diese Signale haben schon eine Antwort.",
+      "numero": "Schreiben Sie die Ausweisnummer.",
+      "date": "Ungültiges Datum.",
+      "aucun_beneficiaire": "Kein wirtschaftlich Berechtigter erfasst.",
+      "financement_absent": "Beantworten Sie zuerst die Frage zur Finanzierung.",
+      "compte_incomplet": "Schreiben Sie, wem das Konto gehört und warum.",
+      "justification": "Die Begründung muss mindestens 10 Zeichen haben.",
+      "niveau_interdit": "Ein Signal steht auf Ja: nur die Stufe Hoch ist möglich.",
+      "niveau_absent": "Die Risikostufe ist noch nicht festgelegt.",
+      "validation": "Wählen Sie, wer freigibt.",
+      "conditions": "Schreiben Sie die Bedingungen.",
+      "motif": "Wählen Sie den Ablehnungsgrund.",
+      "decision_bloquee": "Die Entscheidung ist gesperrt, solange ein Punkt fehlt.",
+      "fichier": "Ungültige Datei: PDF, JPEG oder PNG.",
+      "fichier_trop_gros": "Datei zu groß.",
+      "depot": "Hochladen fehlgeschlagen.",
+      "stockage": "Hochladen fehlgeschlagen.",
+      "listes_absentes": "Die Sanktionslisten sind noch nicht geladen.",
+      "sql50": "Die Datenbank ist nicht aktuell.",
+      "sql54": "Die Datenbank ist für die Kontaktkarte nicht aktuell.",
+      "sql55": "Die Datenbank ist nicht aktuell.",
+      "sql61": "Die Datenbank kennt den Ablauf noch nicht.",
+      "prix": "Ungültiger Betrag.",
+      "preuve_pas_pdf": "Der Nachweis muss ein PDF sein.",
+      "preuve_trop_grosse": "Nachweis zu groß.",
+      "reponse": "Ungültige Antwort des Kunden.",
+      "resultat": "Ungültiges Ergebnis.",
+      "dossier": "Akte nicht gefunden.",
+      "filtrage": "Die Überprüfung konnte nicht gespeichert werden.",
+      "lecture": "Lesen unmöglich.",
+      "role": "Diese Rolle erlaubt diese Antwort nicht.",
+      "signal_niveau": "Von der Regel der Risikostufe abgelehnt.",
+      "inconnu": "Unerwarteter Fehler. Versuchen Sie es noch einmal.",
+      "valide_par": "Wählen Sie, wer den Kunden freigibt.",
+      "pas_tout_vert": "Das KYC-Formular des Kunden ist nicht vollständig grün: nichts wurde gespeichert.",
+      "client_non_valide": "Entscheidung gespeichert, aber der Kunde ist nicht freigegeben: seine Prüfungen sind nicht mehr alle grün. Siehe sein KYC-Formular.",
+      "sql58": "Die Datenbank ist für die Entscheidung nicht aktuell."
+    }
   }
 }

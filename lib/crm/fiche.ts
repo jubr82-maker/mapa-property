@@ -22,6 +22,9 @@ export const REGIMES_MATRIMONIAUX = liste(["communaute_legale", "separation_bien
 export const SECTEURS = liste([
   "salarie_prive", "fonction_publique", "independant", "profession_liberale", "dirigeant", "retraite", "etudiant", "sans_activite",
   "immobilier", "finance", "autre",
+  // Refonte KYC, etape 2 (23 dec. 2026) : choix « Investisseur » du parcours
+  // (colonne chiffree fiche_complete : aucun SQL).
+  "investisseur",
 ]);
 export const TYPES_PIECE_ID = liste(["carte_identite", "passeport", "titre_sejour"]);
 export const ORIGINES_FONDS = liste(["epargne", "vente_bien", "pret_bancaire", "heritage_donation", "revenus_activite", "autre"]);

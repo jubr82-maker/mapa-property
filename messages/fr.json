@@ -8253,7 +8253,8 @@
       "H": "ta décision (partie H)",
       "FH": "ta décision (parties F et H)"
     },
-    "fiche_kyc": "Fiche KYC en 4 étapes"
+    "fiche_kyc": "Fiche KYC en 4 étapes",
+    "parcours_bouton": "Parcours en questions"
   },
   "admin_contacts": {
     "titre": "Contacts",
@@ -8901,7 +8902,8 @@
         "sans_activite": "Sans activité",
         "immobilier": "Immobilier",
         "finance": "Finance",
-        "autre": "Autre"
+        "autre": "Autre",
+        "investisseur": "Investisseur"
       },
       "pieces": {
         "carte_identite": "Carte d'identité",
@@ -10308,5 +10310,471 @@
     "mode_manuel_accueil": "Ordre choisi par vous. Un nouveau bien arrive en tête de liste.",
     "mode_manuel_biens": "Ordre choisi par vous. Un nouveau bien arrive en tête de liste.",
     "mode_manuel_offmarket": "Ordre choisi par vous. Un nouveau bien arrive après les biens placés, selon le champ « ordre » de sa fiche."
+  },
+  "admin_parcours": {
+    "meta_titre": "Parcours en questions · {ref}",
+    "meta_recap": "Récapitulatif du parcours · {ref}",
+    "enregistre": "Enregistré.",
+    "fil_aria": "Où vous êtes",
+    "fil_dossier": "Dossier {ref}",
+    "fil_affaire": "Affaire {ref}",
+    "barre_aria": "Avancement du dossier, parties A à H",
+    "segment_aria": "Partie {lettre}, {libelle} : {etat}",
+    "segments": {
+      "A": "La partie et l'opération",
+      "B": "Identité vérifiée",
+      "C": "Bénéficiaires effectifs",
+      "D": "Filtrage",
+      "E": "Origine des fonds ou du bien",
+      "F": "Niveau de risque",
+      "G": "Vigilance renforcée",
+      "H": "Décision"
+    },
+    "etats_partie": {
+      "fait": "fait",
+      "en_attente": "en attente",
+      "a_faire": "à faire",
+      "sans_objet": "sans objet"
+    },
+    "etape": "Partie {lettre} · {libelle}",
+    "position": "Question {n} sur {total}",
+    "choix_aria": "Choix de la réponse",
+    "oui": "Oui",
+    "non": "Non",
+    "non_renseigne": "pas renseigné",
+    "nav": {
+      "retour": "Retour",
+      "pas_encore": "Je n'ai pas encore l'info",
+      "recap": "Récapitulatif",
+      "continuer": "Question suivante",
+      "enregistrer": "Enregistrer",
+      "en_cours": "Enregistrement en cours"
+    },
+    "etat": {
+      "faite": "Réponse enregistrée : {reponse}",
+      "en_attente": "En attente depuis le {date}",
+      "en_attente_sans_date": "En attente",
+      "a_faire": "Pas encore de réponse",
+      "sans_objet": "Cette question ne s'applique pas à ce dossier."
+    },
+    "doc": {
+      "aucune": "Aucun document pour l'instant.",
+      "depose_le": "Déposé le {date}",
+      "ouvrir": "Ouvrir",
+      "fichier_label": "Fichier PDF, JPEG ou PNG (10 Mo au plus)",
+      "envoyer": "Envoyer le fichier",
+      "reponses": {
+        "oui_depose": "Oui, déposé",
+        "recue": "Reçu sans fichier (original vu)",
+        "non": "Non, il manque",
+        "sans_objet": "Sans objet"
+      }
+    },
+    "q": {
+      "role": {
+        "titre": "Quel est le rôle du client ?",
+        "aide": "Repris de l'affaire. Il se change sur la fiche de l'affaire.",
+        "court": "Rôle du client",
+        "changer": "Le rôle se change sur la fiche de l'affaire.",
+        "ouvrir": "Ouvrir l'affaire"
+      },
+      "forme": {
+        "titre": "Le client est-il une personne ou une société ?",
+        "aide": "Repris de la fiche du contact.",
+        "court": "Personne ou société",
+        "choix": {
+          "personne": "Une personne",
+          "societe": "Une société"
+        },
+        "changer": "Cela se change sur la fiche du contact.",
+        "ouvrir": "Ouvrir la fiche du contact"
+      },
+      "prix": {
+        "titre": "Quel est le prix de l'opération ?",
+        "aide": "En euros. Pour une location, le loyer par mois.",
+        "court": "Prix ou loyer",
+        "sans_affaire": "Ce dossier n'est lié à aucune affaire : le prix se saisit sur l'affaire.",
+        "actuel": "Enregistré : {prix}",
+        "label_vente": "Prix de vente en euros",
+        "label_loyer": "Loyer par mois en euros"
+      },
+      "rencontre": {
+        "titre": "Comment avez-vous rencontré le client ?",
+        "aide": "À distance, une copie certifiée de sa pièce d'identité est demandée.",
+        "court": "Rencontre",
+        "choix": {
+          "en_personne": "En personne",
+          "a_distance": "À distance"
+        }
+      },
+      "pourautrui": {
+        "titre": "Le client agit-il pour quelqu'un d'autre ?",
+        "aide": "Par exemple avec une procuration.",
+        "court": "Agit pour autrui",
+        "choix": {
+          "non": "Non, pour elle-même",
+          "oui": "Oui"
+        }
+      },
+      "pouvoirs": {
+        "titre": "Le document qui prouve ses pouvoirs est-il déposé ?",
+        "aide": "Procuration ou pouvoir du signataire.",
+        "aide_personne": "Procuration et pièce d'identité de la personne qui agit.",
+        "aide_societe": "Pouvoir de la personne qui signe pour la société.",
+        "court": "Preuve des pouvoirs",
+        "choix": {
+          "oui_depose": "Oui, déposé",
+          "non": "Non (document joint)"
+        }
+      },
+      "fiche": {
+        "titre": "L'identité du client est-elle complète ?",
+        "aide": "Nom, naissance, nationalité et adresse viennent de la fiche du contact. On les corrige sur la fiche.",
+        "court": "Identité complète",
+        "complete": "Complète",
+        "nom": "Nom",
+        "naissance": "Naissance",
+        "nationalites": "Nationalité",
+        "adresse": "Adresse",
+        "manque": "À compléter",
+        "a_completer": "{n, plural, one {# information manque} other {# informations manquent}} sur la fiche.",
+        "corriger": "Compléter la fiche du contact"
+      },
+      "piece": {
+        "titre": "Quelle pièce d'identité a-t-il présentée ?",
+        "aide": "Écrivez le numéro, puis choisissez le type de pièce.",
+        "court": "Pièce d'identité",
+        "numero": "Numéro de la pièce",
+        "choix": {
+          "passeport": "Passeport",
+          "carte_identite": "Carte d'identité",
+          "titre_sejour": "Titre de séjour"
+        }
+      },
+      "original": {
+        "titre": "Avez-vous vu l'original de la pièce ?",
+        "aide": "L'original doit être vu en présence du client.",
+        "court": "Original vu",
+        "titre_distance": "Avez-vous reçu une copie certifiée de la pièce ?",
+        "aide_distance": "Client rencontré à distance : une copie certifiée conforme remplace l'original.",
+        "oui_distance": "Oui, déposée",
+        "choix": {
+          "oui": "Oui, en sa présence",
+          "pas_encore": "Pas encore"
+        }
+      },
+      "expiration": {
+        "titre": "Quand la pièce d'identité expire-t-elle ?",
+        "aide": "Une alerte apparaît 60 jours avant.",
+        "court": "Date d'expiration",
+        "label": "Date d'expiration",
+        "etats": {
+          "valide": "Valide jusqu'au {date}.",
+          "expire_bientot": "Expire bientôt, le {date}.",
+          "expiree": "Expirée depuis le {date}."
+        }
+      },
+      "domicile": {
+        "titre": "Le justificatif de domicile est-il déposé ?",
+        "aide": "Un document de moins de 3 mois.",
+        "court": "Justificatif de domicile",
+        "choix": {
+          "oui_depose": "Oui, déposé",
+          "non": "Non"
+        }
+      },
+      "profession": {
+        "titre": "Quelle est sa situation professionnelle ?",
+        "aide": "Enregistrée sur la fiche du contact.",
+        "court": "Situation professionnelle",
+        "choix": {
+          "salarie": "Salarié",
+          "independant": "Indépendant ou dirigeant",
+          "retraite": "Retraité",
+          "investisseur": "Investisseur",
+          "sans_activite": "Sans activité"
+        }
+      },
+      "rcs": {
+        "titre": "L'extrait du RCS est-il déposé ?",
+        "aide": "Extrait officiel récent du registre de commerce.",
+        "court": "Extrait du RCS",
+        "choix": {
+          "oui_depose": "Oui, déposé",
+          "non": "Non"
+        }
+      },
+      "statuts": {
+        "titre": "Les statuts sont-ils déposés ?",
+        "aide": "Les statuts coordonnés à jour.",
+        "court": "Statuts",
+        "choix": {
+          "oui_depose": "Oui, déposés",
+          "non": "Non"
+        }
+      },
+      "rbe": {
+        "titre": "L'extrait du RBE est-il déposé ?",
+        "aide": "Extrait officiel du registre des bénéficiaires effectifs. Il est rangé sur la fiche de la société.",
+        "court": "Extrait du RBE",
+        "choix": {
+          "oui_depose": "Oui, déposé",
+          "non": "Non"
+        },
+        "sur_fiche": "Déposé sur la fiche de la société le {date}."
+      },
+      "ube": {
+        "titre": "Avez-vous la pièce d'identité de chaque bénéficiaire effectif ?",
+        "aide": "Chaque personne qui possède ou contrôle la société.",
+        "court": "Identité des bénéficiaires effectifs",
+        "choix": {
+          "oui_toutes": "Oui, toutes",
+          "pas_encore": "Pas encore"
+        },
+        "aucun": "Aucun bénéficiaire effectif n'est encore enregistré : ajoutez-les dans « Autres informations » du récapitulatif.",
+        "verifiee": "Identité vérifiée",
+        "a_verifier": "À vérifier"
+      },
+      "filtrage": {
+        "titre": "Le filtrage est-il fait ?",
+        "aide": "Le bouton vérifie les listes de sanctions de l'Union européenne et de l'ONU, pour le client et ses bénéficiaires effectifs. Le contrôle des personnes politiquement exposées se fait à la main, avec sa preuve en PDF.",
+        "court": "Filtrage sanctions et PPE",
+        "fait": "Fait",
+        "sanctions": "Listes de sanctions",
+        "liste_faite": "Faite pour chaque personne",
+        "liste_a_faire": "À faire",
+        "ligne": "{source}, le {date} :",
+        "a_examiner": "{n, plural, one {# correspondance est} other {# correspondances sont}} à examiner.",
+        "examiner": "Examiner sur la fiche du contact",
+        "lancer": "Lancer le filtrage",
+        "ppe": "Personne politiquement exposée",
+        "ppe_fait": "Contrôle fait, preuve enregistrée. Réponse du client : {reponse}.",
+        "ppe_aide": "Notez la réponse du client, le résultat de votre recherche et déposez la preuve en PDF.",
+        "ppe_reponse": "Réponse du client",
+        "ppe_resultat": "Résultat de votre recherche",
+        "ppe_preuve": "Preuve de la recherche (PDF)",
+        "ppe_enregistrer": "Enregistrer le contrôle"
+      },
+      "presse": {
+        "titre": "Avez-vous cherché le client dans la presse ?",
+        "aide": "Une recherche de son nom avec des mots comme fraude ou condamnation.",
+        "court": "Recherche dans la presse",
+        "choix": {
+          "rien": "Oui, rien trouvé",
+          "quelque_chose": "Oui, quelque chose trouvé"
+        }
+      },
+      "financement": {
+        "titre": "Comment l'achat est-il payé ?",
+        "aide": "Le justificatif demandé ensuite en dépend.",
+        "court": "Financement",
+        "choix": {
+          "pret_bancaire": "Prêt bancaire",
+          "fonds_propres": "Fonds propres",
+          "pret_societe": "Prêt d'une société",
+          "vente_bien": "Vente d'un autre bien",
+          "mixte": "Mixte"
+        }
+      },
+      "justif": {
+        "titre": "Le justificatif de l'origine des fonds est-il déposé ?",
+        "aide": "Les pièces demandées pour ce financement.",
+        "court": "Origine des fonds",
+        "choix": {
+          "oui_depose": "Oui, déposé",
+          "non": "Non"
+        },
+        "sans_financement": "Répondez d'abord à la question du financement.",
+        "vers_financement": "Aller au financement"
+      },
+      "compte": {
+        "titre": "Le compte qui paie est-il au nom du client ?",
+        "aide": "Sinon, notez à qui il appartient et pourquoi.",
+        "court": "Compte qui paie",
+        "choix": {
+          "oui": "Oui",
+          "non": "Non"
+        },
+        "titulaire": "À qui appartient le compte",
+        "raison": "Pourquoi ce compte"
+      },
+      "titre": {
+        "titre": "Le titre de propriété est-il déposé ?",
+        "aide": "L'acte qui prouve que le client est propriétaire.",
+        "court": "Titre de propriété",
+        "choix": {
+          "oui_depose": "Oui, déposé",
+          "non": "Non"
+        }
+      },
+      "recoit": {
+        "titre": "Le compte qui reçoit le prix est-il au nom du client ?",
+        "titre_bailleur": "Le compte qui reçoit les loyers est-il au nom du client ?",
+        "aide": "Sinon, notez à qui il appartient et pourquoi.",
+        "court": "Compte qui reçoit",
+        "choix": {
+          "oui": "Oui",
+          "non": "Non"
+        }
+      },
+      "signaux": {
+        "titre": "Y a-t-il un signal d'alerte ?",
+        "aide": "Répondez pour chaque signal. Un seul Oui rend le risque élevé.",
+        "court": "Signaux d'alerte",
+        "choix": {
+          "oui": "Oui",
+          "non": "Non"
+        },
+        "resume": "{n, plural, =0 {aucun signal à Oui} one {# signal à Oui} other {# signaux à Oui}}, risque {niveau}",
+        "niveau": "Niveau de risque",
+        "pas_encore": "pas encore",
+        "auto": "calculé automatiquement",
+        "manuel": "choisi à la main",
+        "repondre_tous": "Répondez aux 8 signaux.",
+        "aucun": "Aucun de ces signaux"
+      },
+      "vr": {
+        "titre": "Quelles vérifications renforcées sont faites ?",
+        "aide": "Le risque est élevé : cochez chaque vérification faite, puis enregistrez.",
+        "court": "Vigilance renforcée",
+        "fait": "Faite",
+        "choix": {
+          "origine": "Origine des fonds documentée",
+          "pret": "Contrat de prêt et décision obtenus",
+          "comptes_societe": "Comptes de la société vérifiés",
+          "accord": "Validation par le responsable LBC/FT"
+        },
+        "accord_le": "Validation enregistrée le {date}."
+      },
+      "decision": {
+        "titre": "Quelle est votre décision ?",
+        "aide": "Elle s'enregistre dans le dossier, avec la personne qui valide.",
+        "court": "Décision",
+        "choix": {
+          "accepter": "Accepter",
+          "sous_conditions": "Accepter sous conditions",
+          "refuser": "Refuser"
+        },
+        "bloquee": "La décision est bloquée : {n, plural, one {# point manque} other {# points manquent}}.",
+        "actuelle": "Décision enregistrée : {decision}, le {date}.",
+        "conditions": "Les conditions",
+        "motif": "Motif du refus (obligatoire)",
+        "motif_choisir": "Choisir un motif",
+        "qui": "Qui valide ?",
+        "enregistrer": "Enregistrer la décision",
+        "par": "Qui valide le client ?",
+        "par_aide": "Accepter valide aussi la fiche du client, après les mêmes contrôles que la fiche KYC."
+      }
+    },
+    "risque_manuel": {
+      "ouvrir": "Choisir le niveau à la main",
+      "aide": "Le niveau Moyen se choisit seulement ici, avec une justification.",
+      "seul_eleve": "Un signal est à Oui : seul le niveau Élevé est possible.",
+      "niveau": "Niveau choisi",
+      "justification": "Pourquoi ce niveau (10 caractères au moins)"
+    },
+    "recap": {
+      "titre": "Récapitulatif",
+      "aide": "Ce qui reste à faire, puis ce qui est fait et enregistré.",
+      "aide_complet": "Toutes les questions sont faites.",
+      "reprendre": "Reprendre au premier point manquant",
+      "valider": "Valider le dossier",
+      "reste": "Reste à faire ({n})",
+      "rien": "Rien ne reste à faire.",
+      "completer": "Compléter",
+      "fait": "Fait et enregistré ({n})",
+      "modifier": "Modifier"
+    },
+    "autres": {
+      "titre": "Autres informations",
+      "aide": "Les informations du dossier que les questions ne reprennent pas.",
+      "role": "Rôle",
+      "objet": "Objet de l'opération",
+      "coherence": "Financement cohérent avec le profil",
+      "risque": "Niveau de risque",
+      "mode_auto": "calculé automatiquement",
+      "mode_manuel": "choisi à la main",
+      "mode_ancien": "retenu avant le parcours",
+      "revue": "prochaine revue le {date}",
+      "vr_justificatifs_supplementaires": "Justificatifs supplémentaires obtenus",
+      "vr_raison_economique": "Raison économique de l'opération vérifiée",
+      "vr_suivi_renforce": "Suivi renforcé de la relation",
+      "fiche": "Sur la fiche du contact",
+      "origine_fonds": "origine des fonds",
+      "mode_paiement": "mode de paiement",
+      "banque": "banque",
+      "ppe_fiche": "réponse PPE",
+      "profession": "profession",
+      "modifier_fiche": "Modifier la fiche",
+      "avec_pret": "Achat avec un prêt (affaire)",
+      "dates": "Dates",
+      "refiltrage": "filtrage refait avant l'acte : {date}",
+      "fin_relation": "fin de la relation : {date}",
+      "beneficiaires": "Bénéficiaires effectifs",
+      "pourcentage": "{n} %",
+      "conforme_rbe": "conforme au RBE",
+      "etats": "État des parties A à H",
+      "ecran_complet": "Ouvrir l'écran complet du dossier"
+    },
+    "refus": {
+      "introuvable_titre": "Dossier introuvable",
+      "introuvable": "Ce dossier ou cette question n'existe pas.",
+      "journal_titre": "Ouverture refusée",
+      "journal": "Le journal des accès ne répond pas : le dossier ne s'ouvre pas sans trace. Réessayez dans un instant.",
+      "lecture_titre": "Lecture impossible",
+      "lecture": "Le dossier n'a pas pu être lu. Réessayez dans un instant.",
+      "sql61_titre": "Base pas prête",
+      "sql61": "La base ne connaît pas encore les colonnes du parcours.",
+      "cle_absente_titre": "Clé de chiffrement absente",
+      "cle_absente": "Les données chiffrées ne peuvent pas être lues sur ce serveur.",
+      "retour": "Revenir au dossier"
+    },
+    "erreurs": {
+      "interdit": "Accès refusé.",
+      "saisie": "Réponse non valable.",
+      "introuvable": "Dossier introuvable.",
+      "journal": "Le journal ne répond pas : rien n'a été enregistré.",
+      "cle_absente": "Clé de chiffrement absente : rien n'a été enregistré.",
+      "ecriture": "L'enregistrement a échoué.",
+      "contrainte": "Refusé par une règle de la base.",
+      "branchement": "Cette question ne s'applique pas à ce dossier.",
+      "deja_repondu": "Tous ces signaux ont déjà une réponse.",
+      "numero": "Écrivez le numéro de la pièce.",
+      "date": "Date non valable.",
+      "aucun_beneficiaire": "Aucun bénéficiaire effectif n'est enregistré.",
+      "financement_absent": "Répondez d'abord au financement.",
+      "compte_incomplet": "Écrivez à qui appartient le compte et pourquoi.",
+      "justification": "La justification doit faire 10 caractères au moins.",
+      "niveau_interdit": "Un signal est à Oui : seul le niveau Élevé est possible.",
+      "niveau_absent": "Le niveau de risque n'est pas encore retenu.",
+      "validation": "Choisissez qui valide.",
+      "conditions": "Écrivez les conditions.",
+      "motif": "Choisissez le motif du refus.",
+      "decision_bloquee": "La décision est bloquée tant qu'un point manque.",
+      "fichier": "Fichier non valable : PDF, JPEG ou PNG.",
+      "fichier_trop_gros": "Fichier trop gros.",
+      "depot": "Le dépôt du fichier a échoué.",
+      "stockage": "Le dépôt du fichier a échoué.",
+      "listes_absentes": "Les listes de sanctions ne sont pas encore chargées.",
+      "sql50": "La base n'est pas à jour.",
+      "sql54": "La base n'est pas à jour pour la fiche du contact.",
+      "sql55": "La base n'est pas à jour.",
+      "sql61": "La base ne connaît pas encore le parcours.",
+      "prix": "Montant non valable.",
+      "preuve_pas_pdf": "La preuve doit être un PDF.",
+      "preuve_trop_grosse": "Preuve trop grosse.",
+      "reponse": "Réponse du client non valable.",
+      "resultat": "Résultat non valable.",
+      "dossier": "Dossier introuvable.",
+      "filtrage": "Le filtrage n'a pas pu être enregistré.",
+      "lecture": "Lecture impossible.",
+      "role": "Ce rôle ne permet pas cette réponse.",
+      "signal_niveau": "Refusé par la règle du niveau de risque.",
+      "inconnu": "Erreur inattendue. Réessayez.",
+      "valide_par": "Choisissez qui valide le client.",
+      "pas_tout_vert": "La fiche KYC du client n'est pas entièrement au vert : rien n'a été enregistré.",
+      "client_non_valide": "Décision enregistrée, mais le client n'est pas validé : ses contrôles ne sont plus tous au vert. Voir sa fiche KYC.",
+      "sql58": "La base n'est pas à jour pour la décision."
+    }
   }
 }

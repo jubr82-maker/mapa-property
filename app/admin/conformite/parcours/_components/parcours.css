@@ -1,0 +1,216 @@
+/* Refonte KYC, etape 2 (23 dec. 2026) : parcours en questions, design de la
+   maquette validee, applique SEULEMENT a ces ecrans (classe .pq), limite a
+   body[data-admin]. Couleurs par variables (valeurs rgb, aucun code hexa) :
+   fond, sapin, creme, cuivre, cuivre fonce pour le texte sur fond clair.
+   Polices deja chargees par le site : Big Shoulders (titres), Archivo
+   (texte). Contenu cale a gauche, aucune boite a bordure empilee. */
+
+body[data-admin] .pq {
+  --pq-fond: rgb(250 245 233);
+  --pq-sapin: rgb(31 34 26);
+  --pq-creme: rgb(240 230 204);
+  --pq-cuivre: rgb(224 175 110);
+  --pq-cuivre-fonce: rgb(122 84 40);
+  --pq-vert: rgb(54 104 70);
+  --pq-gris: rgb(196 192 180);
+  --pq-gris-texte: rgb(88 86 78);
+  --pq-alerte: rgb(150 40 30);
+  background: var(--pq-fond);
+  color: var(--pq-sapin);
+  font-family: var(--font-sans), "Archivo", system-ui, sans-serif;
+  margin: -20px -16px 0;
+  padding: 20px 16px 0;
+  min-height: calc(100dvh - 40px);
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+@media (min-width: 768px) {
+  body[data-admin] .pq { margin: -40px -32px 0; padding: 32px 32px 0; gap: 26px; }
+}
+body[data-admin] .pq * { box-sizing: border-box; }
+body[data-admin] .pq-col { max-width: 760px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+body[data-admin] .pq-col > * { min-width: 0; overflow-wrap: anywhere; }
+
+/* Fil et liens */
+body[data-admin] .pq-fil { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--pq-gris-texte); }
+body[data-admin] .pq-fil a, body[data-admin] .pq-lien { color: var(--pq-cuivre-fonce); text-decoration: underline; text-underline-offset: 3px; }
+body[data-admin] .pq-lien { font-size: 15px; min-height: 44px; display: inline-flex; align-items: center; }
+/* Telephone : chaque lien du fil se touche au doigt (44 px). */
+@media (max-width: 640px) { body[data-admin] .pq-fil a { min-height: 44px; display: inline-flex; align-items: center; } }
+body[data-admin] .pq-ref { font-family: var(--font-mono), "JetBrains Mono", monospace; font-size: 13px; }
+
+/* Barre d'avancement A a H */
+body[data-admin] .pq-barre { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0; max-width: 760px; }
+/* Zone cliquable : toute la case (sans espace entre les cases, donc au moins
+   44 x 44 px a 393 px) ; l'ecart visible de 4 px vient des marges du trait
+   et du texte, a l'interieur de chaque case : aucun chevauchement. */
+body[data-admin] .pq-seg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 2px 6px;
+  text-decoration: none;
+  color: var(--pq-sapin);
+}
+body[data-admin] .pq-seg::before { content: ""; display: block; height: 8px; border-radius: 4px; background: var(--pq-gris); }
+body[data-admin] .pq-seg[data-etat="fait"]::before { background: var(--pq-vert); }
+body[data-admin] .pq-seg[data-etat="sans_objet"]::before { background: var(--pq-vert); opacity: 0.35; }
+body[data-admin] .pq-seg[data-etat="en_attente"]::before { background: var(--pq-cuivre); }
+body[data-admin] .pq-seg[aria-current="step"] .pq-seg-l { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+body[data-admin] .pq-seg-l { font-family: var(--font-display), "Big Shoulders", sans-serif; font-weight: 800; font-size: 18px; line-height: 1; }
+body[data-admin] .pq-seg-e { font-size: 12px; color: var(--pq-gris-texte); line-height: 1.2; }
+@media (max-width: 520px) { body[data-admin] .pq-seg-e { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+
+/* Question */
+body[data-admin] .pq-etape { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pq-cuivre-fonce); }
+body[data-admin] .pq-titre {
+  margin: 0;
+  font-family: var(--font-display), "Big Shoulders", sans-serif;
+  font-weight: 800;
+  font-size: clamp(32px, 6vw, 52px);
+  line-height: 1.04;
+  letter-spacing: 0.005em;
+  color: var(--pq-sapin);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+/* Telephone : admin-mobile.css cache le h1 des pages (repris dans l'en-tete)
+   et la ligne qui le precede. Dans le parcours, la question reste le grand
+   titre de l'ecran, et la partie reste lisible au-dessus. */
+body[data-admin] main[data-admin-main] .pq h1.pq-titre { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+body[data-admin] main[data-admin-main] .pq p.pq-etape { display: block; }
+body[data-admin] .pq-aide { margin: 0; font-size: 17px; line-height: 1.5; color: var(--pq-sapin); max-width: 62ch; }
+body[data-admin] .pq-note { margin: 0; font-size: 15px; line-height: 1.5; color: var(--pq-gris-texte); }
+body[data-admin] .pq-etat { margin: 0; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+body[data-admin] .pq-etat::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--pq-gris); flex: none; }
+body[data-admin] .pq-etat[data-etat="faite"]::before { background: var(--pq-vert); }
+body[data-admin] .pq-etat[data-etat="en_attente"] { color: var(--pq-cuivre-fonce); }
+body[data-admin] .pq-etat[data-etat="en_attente"]::before { background: var(--pq-cuivre); }
+
+/* Choix en grandes pastilles */
+body[data-admin] .pq-choix { display: flex; flex-wrap: wrap; gap: 10px; }
+body[data-admin] .pq-pastille {
+  min-height: 52px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pq-creme);
+  color: var(--pq-sapin);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+body[data-admin] .pq-pastille:hover { box-shadow: inset 0 0 0 2px var(--pq-cuivre); }
+body[data-admin] .pq-pastille:focus-visible, body[data-admin] .pq-bouton:focus-visible, body[data-admin] .pq-seg:focus-visible, body[data-admin] .pq a:focus-visible { outline: 3px solid var(--pq-cuivre-fonce); outline-offset: 2px; }
+body[data-admin] .pq-pastille[aria-pressed="true"] { background: var(--pq-sapin); color: var(--pq-fond); }
+body[data-admin] .pq-pastille:disabled { opacity: 0.5; cursor: not-allowed; }
+body[data-admin] .pq-pastille-petite { min-height: 44px; padding: 8px 18px; font-size: 16px; }
+
+/* Boutons et champs */
+body[data-admin] .pq-bouton {
+  min-height: 48px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pq-sapin);
+  color: var(--pq-fond);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  max-width: 100%;
+}
+body[data-admin] .pq-bouton:disabled, body[data-admin] .pq-bouton[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+body[data-admin] .pq-bouton-cuivre { background: var(--pq-cuivre); color: var(--pq-sapin); }
+body[data-admin] .pq-bouton-clair { background: transparent; color: var(--pq-sapin); box-shadow: inset 0 0 0 2px var(--pq-sapin); }
+body[data-admin] .pq-champ { display: flex; flex-direction: column; gap: 6px; max-width: 460px; }
+body[data-admin] .pq-champ > span { font-size: 15px; font-weight: 600; }
+body[data-admin] .pq-input {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 2px solid var(--pq-sapin);
+  border-radius: 0;
+  background: var(--pq-creme);
+  color: var(--pq-sapin);
+  font: inherit;
+  font-size: 17px;
+  width: 100%;
+}
+body[data-admin] textarea.pq-input { min-height: 96px; resize: vertical; }
+body[data-admin] .pq-rangee { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+body[data-admin] .pq-form { display: flex; flex-direction: column; gap: 14px; }
+
+/* Lignes de lecture (identite, pieces, filtrage) : filets, jamais de boites */
+body[data-admin] .pq-lignes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+body[data-admin] .pq-ligne { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 4px 18px; padding: 12px 0; border-top: 1px solid var(--pq-gris); }
+body[data-admin] .pq-ligne:last-child { border-bottom: 1px solid var(--pq-gris); }
+body[data-admin] .pq-ligne > * { min-width: 0; overflow-wrap: anywhere; margin: 0; }
+body[data-admin] .pq-ligne dt, body[data-admin] .pq-ligne .pq-lib { font-weight: 600; }
+@media (max-width: 600px) { body[data-admin] .pq-ligne { grid-template-columns: minmax(0, 1fr); } }
+body[data-admin] .pq-ok { color: var(--pq-vert); font-weight: 700; }
+body[data-admin] .pq-attention { color: var(--pq-cuivre-fonce); font-weight: 700; }
+body[data-admin] .pq-alerte { color: var(--pq-alerte); font-weight: 700; }
+
+/* Signaux : un par ligne, Oui ou Non */
+body[data-admin] .pq-signal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 18px; align-items: center; padding: 12px 0; border-top: 1px solid var(--pq-gris); }
+body[data-admin] .pq-signal:last-child { border-bottom: 1px solid var(--pq-gris); }
+body[data-admin] .pq-signal > span { font-size: 16px; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) { body[data-admin] .pq-signal { grid-template-columns: minmax(0, 1fr); } }
+body[data-admin] .pq-niveau { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 14px 18px; background: var(--pq-creme); border-radius: 14px; }
+body[data-admin] .pq-niveau strong { font-family: var(--font-display), "Big Shoulders", sans-serif; font-size: 34px; line-height: 1; }
+body[data-admin] .pq-niveau[data-niveau="eleve"] { background: var(--pq-sapin); color: var(--pq-fond); }
+body[data-admin] .pq-niveau[data-niveau="eleve"] .pq-note { color: var(--pq-creme); }
+
+/* Messages */
+body[data-admin] .pq-message { margin: 0; font-size: 15px; font-weight: 600; }
+body[data-admin] .pq-message[data-ok="false"] { color: var(--pq-alerte); }
+body[data-admin] .pq-message[data-ok="true"] { color: var(--pq-vert); }
+
+/* Barre des actions toujours visible */
+body[data-admin] .pq-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: auto -16px 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--pq-fond);
+  box-shadow: 0 -1px 0 var(--pq-gris);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+@media (min-width: 768px) { body[data-admin] .pq-actions { margin: auto -32px 0; padding: 14px 32px; } }
+@media (max-width: 767px) { body[data-admin] .pq-actions { bottom: calc(4.5rem + env(safe-area-inset-bottom)); padding-bottom: 12px; } }
+body[data-admin] .pq-actions .pq-bouton { min-height: 44px; padding: 8px 16px; font-size: 15px; }
+
+/* Recapitulatif */
+body[data-admin] .pq-zone { display: flex; flex-direction: column; gap: 10px; }
+body[data-admin] .pq-zone-titre { margin: 0; font-family: var(--font-display), "Big Shoulders", sans-serif; font-weight: 800; font-size: 30px; line-height: 1.1; }
+body[data-admin] .pq-point { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--pq-gris); }
+body[data-admin] .pq-point:last-child { border-bottom: 1px solid var(--pq-gris); }
+body[data-admin] .pq-point > * { min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .pq-point-l { font-family: var(--font-display), "Big Shoulders", sans-serif; font-weight: 800; font-size: 22px; color: var(--pq-cuivre-fonce); }
+body[data-admin] .pq-point-q { display: flex; flex-direction: column; gap: 2px; }
+body[data-admin] .pq-point-q strong { font-size: 16px; }
+body[data-admin] .pq-point-q span { font-size: 15px; color: var(--pq-gris-texte); }
+@media (max-width: 520px) {
+  body[data-admin] .pq-point { grid-template-columns: 28px minmax(0, 1fr); }
+  body[data-admin] .pq-point > .pq-bouton, body[data-admin] .pq-point > a.pq-bouton { grid-column: 2; justify-self: start; }
+}
+body[data-admin] .pq-sous-titre { margin: 8px 0 0; font-size: 18px; font-weight: 700; }

@@ -1,5 +1,7 @@
 -- =====================================================================
--- Refonte KYC, etape 1 sur 5 : SQL PROPOSE (NON EXECUTE)
+-- Exécuté le 23/12/2026, 17 éléments présents
+--
+-- Refonte KYC, etape 1 sur 5 : SQL execute par Julien (texte identique)
 -- 23 decembre 2026
 --
 -- A NE PAS placer dans supabase/migrations. A relire puis a executer par
@@ -94,6 +96,7 @@ ALTER TABLE public.kyc_dossiers ADD COLUMN IF NOT EXISTS niveau_risque_mode TEXT
 -- ---------------------------------------------------------------------
 ALTER TABLE public.kyc_parcours_attentes ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.kyc_parcours_attentes FROM PUBLIC, anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.kyc_parcours_attentes TO authenticated;
 
 DO $$
 BEGIN
@@ -106,12 +109,13 @@ BEGIN
   END IF;
 END $$;
 
--- Le site voit tout de suite la nouvelle table et les nouvelles colonnes
--- (notification envoyee au moment du COMMIT).
+COMMIT;
+
+-- Le site voit tout de suite la nouvelle table et les nouvelles colonnes.
 NOTIFY pgrst, 'reload schema';
 
 -- ---------------------------------------------------------------------
--- CONTROLE (lecture seule, dans la meme transaction) : « present » ou
+-- CONTROLE (lecture seule, apres le COMMIT) : « present » ou
 -- « absent » pour chaque nouvel element. Tout doit etre « present ».
 -- ---------------------------------------------------------------------
 WITH attendus(ordre, element, present) AS (
@@ -146,10 +150,12 @@ WITH attendus(ordre, element, present) AS (
     (14, 'contrainte kyc_parcours_attentes_dates',
         EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'kyc_parcours_attentes_dates')),
     (15, 'cle etrangere kyc_parcours_attentes.dossier_id',
-        EXISTS (SELECT 1 FROM pg_constraint WHERE contype = 'f' AND conrelid = to_regclass('public.kyc_parcours_attentes')))
+        EXISTS (SELECT 1 FROM pg_constraint WHERE contype = 'f' AND conrelid = to_regclass('public.kyc_parcours_attentes'))),
+    (16, 'aucun acces public (anon)',
+        NOT has_table_privilege('anon', 'public.kyc_parcours_attentes', 'SELECT')),
+    (17, 'acces admin connecte',
+        has_table_privilege('authenticated', 'public.kyc_parcours_attentes', 'SELECT'))
 )
 SELECT ordre, element, CASE WHEN present THEN 'present' ELSE 'absent' END AS etat
 FROM attendus
 ORDER BY ordre;
-
-COMMIT;

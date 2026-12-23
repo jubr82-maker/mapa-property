@@ -36,12 +36,17 @@ export async function enregistrerControlePpe(
   } catch {
     return { ok: false, erreur: "cle_absente" };
   }
+  // Refonte KYC, etape 2 (23 dec. 2026) : la trace est ecrite AVANT le depot
+  // et les ecritures (action « modification ») ; journal indisponible : rien
+  // n'est ecrit (defaut releve a l'inventaire, docs/kyc-refonte/inventaire.md 2.4).
+  if (!(await journaliser(svc, { qui: input.qui, objet: "piece", action: "modification", cible_id: input.dossierId, cible_reference: d.reference as string, detail: "depot preuve ppe" }))) {
+    return { ok: false, erreur: "journal" };
+  }
   const { error: eUp } = await svc.storage.from(BUCKET_CONFORMITE).upload(chemin, chiffre, { contentType: "application/octet-stream", upsert: false });
   if (eUp) return { ok: false, erreur: "depot" };
   const { error: eMaj } = await svc.from("kyc_dossiers").update(maj).eq("id", input.dossierId);
   if (eMaj) return { ok: false, erreur: `dossier:${eMaj.code ?? "?"}` };
   const { error: eF } = await svc.from("kyc_filtrages").insert({ dossier_id: input.dossierId, contact_id: input.contactId, source: "ppe", resultat: input.resultat, preuve_chemin: chemin });
   if (eF) return { ok: false, erreur: `filtrage:${eF.code ?? "?"}` };
-  await journaliser(svc, { qui: input.qui, objet: "piece", action: "ouverture", cible_id: input.dossierId, cible_reference: d.reference as string, detail: "depot preuve ppe" });
   return { ok: true, chemin };
 }

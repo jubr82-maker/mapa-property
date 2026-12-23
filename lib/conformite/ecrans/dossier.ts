@@ -1013,7 +1013,9 @@ export async function enregistrerRisque(svc: SupabaseClient, qui: string, input:
   if (!v.ok) return v;
   if (!(await tracer(svc, qui, d, "niveau_risque"))) return { ok: false, erreur: "journal" };
   const depuis = typeof d.valide_le === "string" ? d.valide_le : maintenant;
-  return maj(svc, d, { niveau_risque: v.niveau, justification_risque: v.justification, prochaine_revue: prochaineRevue(v.niveau, depuis) });
+  // Refonte KYC, etape 2 (23 dec. 2026) : un niveau retenu sur cet ecran est un
+  // choix a la main ; le parcours ne le baisse jamais tout seul.
+  return maj(svc, d, { niveau_risque: v.niveau, justification_risque: v.justification, niveau_risque_mode: "manuel", prochaine_revue: prochaineRevue(v.niveau, depuis) });
 }
 
 export async function enregistrerVigilance(
