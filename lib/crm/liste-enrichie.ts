@@ -56,6 +56,8 @@ export type ListeEnrichie = {
   sql50: boolean;
   sql59: boolean;
   sql60: boolean;
+  /** SQL 61 : client marque a la main, « Je le connais personnellement », versions des e-mails. */
+  sql61: boolean;
   cle: boolean;
   erreur: string | null;
   lignes: LigneListe[];
@@ -103,13 +105,18 @@ async function enrichir(
     return restreint ? (q as unknown as { in: (c: string, v: string[]) => Q }).in(col, filtreIds) : q;
   }
 
-  // SQL 60 : saluer par le prenom, anonymisation.
+  // SQL 60 : saluer par le prenom, anonymisation. SQL 61 : client marque a la main, connu personnellement.
   let sql60 = true;
-  const extra = new Map<string, { saluer: boolean; anonymise: boolean }>();
+  let sql61 = true;
+  const extra = new Map<string, { saluer: boolean; anonymise: boolean; clientMapa: boolean; connu: boolean }>();
   {
-    const r = await toutes((de, a) => seul(svc.from("crm_contacts").select("id,saluer_prenom,anonymise_le"), "id").range(de, a));
+    let r = await toutes((de, a) => seul(svc.from("crm_contacts").select("id,saluer_prenom,anonymise_le,client_mapa,connu_personnellement"), "id").range(de, a));
+    if (r.erreur && sqlAbsent(r.erreur)) {
+      sql61 = false;
+      r = await toutes((de, a) => seul(svc.from("crm_contacts").select("id,saluer_prenom,anonymise_le"), "id").range(de, a));
+    }
     if (r.erreur) sql60 = false;
-    for (const x of r.lignes) extra.set(String(x.id), { saluer: x.saluer_prenom === true, anonymise: !!txt(x.anonymise_le) });
+    for (const x of r.lignes) extra.set(String(x.id), { saluer: x.saluer_prenom === true, anonymise: !!txt(x.anonymise_le), clientMapa: x.client_mapa === true, connu: x.connu_personnellement === true });
   }
 
   // Demandes (SQL 59), sans message (lu seulement a l'apercu).
@@ -209,7 +216,9 @@ async function enrichir(
     const { projet, deduit } = projetDuContact(c, ds);
     // Creation de la fiche seulement a defaut (un import recent ne rajeunit pas un contact ancien).
     const dernier = [venant.get(id) ?? null, d0?.le ?? null, choixLe.get(id) ?? null, c.consentement_le].reduce<string | null>((a, b) => plusRecent(a, b), null) ?? c.cree_le;
-    const client = !!pc?.affaire;
+    // Client : affaire conclue dans le CRM, ou marque a la main par Julien (transaction conclue avec MAPA Property).
+    const clientMapa = extra.get(id)?.clientMapa ?? false;
+    const client = !!pc?.affaire || clientMapa;
     const anonymise = ex?.anonymise ?? false;
     const bienDemande = d0?.bien_id ? biensInfos.get(d0.bien_id) : undefined;
     const compatibles = c.projet === "achat" || c.projet === "location" || c.types_bien.length || c.communes.length
@@ -239,6 +248,8 @@ async function enrichir(
       prochaine_action_le: c.prochaine_action_le,
       retard: !!c.prochaine_action && !!c.prochaine_action_le && Date.parse(c.prochaine_action_le) < Date.parse(maintenantIso),
       client,
+      client_mapa: clientMapa,
+      connu_perso: ex?.connu ?? false,
       anonymise,
       a_anonymiser: aAnonymiser({ client: client || !!pc, anonymise, dernierContactLe: dernier }, maintenant),
       de_demande: ds.length > 0 || c.origine_table === "leads" || c.origine_table === "estimations",
@@ -252,7 +263,7 @@ async function enrichir(
 
   const affaires = new Map<string, AffaireConclue>();
   for (const [cid, v] of parContact) if (v.affaire) affaires.set(cid, v.affaire);
-  return { sql50: liste.sql50, sql59, sql60, cle: liste.cle, erreur: liste.erreur, lignes, contacts, biens, demandes, affaires, biensInfos, paires: liste.paires?.length ?? 0 };
+  return { sql50: liste.sql50, sql59, sql60, sql61: sql60 && sql61, cle: liste.cle, erreur: liste.erreur, lignes, contacts, biens, demandes, affaires, biensInfos, paires: liste.paires?.length ?? 0 };
 }
 
 // ---------------------------------------------------------------------------

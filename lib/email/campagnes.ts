@@ -18,11 +18,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { journaliser } from "@/lib/conformite/journal";
 import { sqlAbsent, estUuid } from "@/lib/crm/contacts-outils";
-import { chargerContactsEnrichis, donneesContact, faitsEnvoi, type ListeEnrichie } from "@/lib/crm/liste-enrichie";
+import { chargerContactsEnrichis, chargerListeEnrichie, donneesContact, faitsEnvoi, type ListeEnrichie } from "@/lib/crm/liste-enrichie";
+import { marquerClientMapa } from "@/lib/email/marquages";
 import type { LigneListe } from "@/lib/crm/liste-filtres";
 import { fetesDuJour, jourLux } from "@/lib/email/fetes";
 import { baseSite, liensChoix, localePage, nouveauJeton } from "@/lib/email/jetons";
-import { champsDe, estLangueEmail, estModele, langueEmailDe, modele as modeleDe, texteValide, type LangueEmail, type TexteModele } from "@/lib/email/modeles-clients";
+import { apercuFictif } from "@/lib/email/apercu-fictif";
+import {
+  CHAMPS_LIBRES, champsDe, estLangueEmail, estModele, estVersionEmail, langueEmailDe, modele as modeleDe, modifieAvantRemplacement, texteValide, versionDuContact,
+  type LangueEmail, type TexteModele, type VersionEmail,
+} from "@/lib/email/modeles-clients";
 import { composerEmail, type BienSelection, type EmailCompose, type RaisonEcart } from "@/lib/email/publipostage";
 import { peutRecevoir, type RaisonRegle } from "@/lib/email/regles-envoi";
 import { SMTP_REPLY_TO, sendMail } from "@/lib/email/smtp";
@@ -44,35 +49,76 @@ export const MAX_PARAGRAPHES = 12;
 
 export type TexteEnBase = TexteModele & { modifie_le: string | null };
 
-/** Textes modifies par Julien (cle « modele:langue »). SQL 60 absent : aucun. */
-export async function lireTextesModifies(svc: SupabaseClient): Promise<{ sql60: boolean; textes: Map<string, TexteEnBase> }> {
-  const { data, error } = await svc.from("email_modeles_textes").select("modele,langue,objet,paragraphes,modifie_le").limit(200);
+/** Table des textes modifies : « general » (SQL 60), « personnel » (SQL 61). */
+const TABLE_TEXTES: Record<VersionEmail, string> = { general: "email_modeles_textes", personnel: "email_modeles_textes_personnel" };
+/** Cle d'un texte modifie : « modele:langue » (general) ou « modele:langue:personnel ». */
+export const cleTexte = (id: string, l: LangueEmail, v: VersionEmail = "general") => (v === "general" ? `${id}:${l}` : `${id}:${l}:personnel`);
+
+const texteDeLigne = (r: Brut): TexteEnBase | null => {
+  const p = Array.isArray(r.paragraphes) ? r.paragraphes.filter((x): x is string => typeof x === "string") : [];
+  return typeof r.objet === "string" && p.length ? { objet: r.objet, paragraphes: p, modifie_le: txt(r.modifie_le) } : null;
+};
+
+/**
+ * Textes modifies par Julien. Un texte general modifie avant le
+ * remplacement du texte valide (Joyeux Noel fr, en, de) ne compte plus.
+ * SQL 60 absent : aucun. SQL 61 absent : aucun texte « personnel ».
+ */
+export async function lireTextesModifies(svc: SupabaseClient): Promise<{ sql60: boolean; sql61: boolean; textes: Map<string, TexteEnBase> }> {
+  const { data, error } = await svc.from(TABLE_TEXTES.general).select("modele,langue,objet,paragraphes,modifie_le").limit(200);
   if (error) {
     if (!sqlAbsent(error)) console.error("[email/campagnes] textes illisibles", { code: error.code });
-    return { sql60: !sqlAbsent(error), textes: new Map() };
+    return { sql60: !sqlAbsent(error), sql61: false, textes: new Map() };
   }
   const textes = new Map<string, TexteEnBase>();
   for (const r of (data as Brut[] | null) ?? []) {
-    const p = Array.isArray(r.paragraphes) ? r.paragraphes.filter((x): x is string => typeof x === "string") : [];
-    if (typeof r.objet === "string" && p.length) textes.set(`${r.modele}:${r.langue}`, { objet: r.objet, paragraphes: p, modifie_le: txt(r.modifie_le) });
+    const t = texteDeLigne(r);
+    const l = langueEmailDe(r.langue);
+    if (t && !modifieAvantRemplacement(String(r.modele), l, t.modifie_le)) textes.set(cleTexte(String(r.modele), l), t);
   }
-  return { sql60: true, textes };
+  const perso = await svc.from(TABLE_TEXTES.personnel).select("modele,langue,objet,paragraphes,modifie_le").limit(200);
+  if (perso.error && !sqlAbsent(perso.error)) console.error("[email/campagnes] textes personnels illisibles", { code: perso.error.code });
+  for (const r of (perso.data as Brut[] | null) ?? []) {
+    const t = texteDeLigne(r);
+    if (t) textes.set(cleTexte(String(r.modele), langueEmailDe(r.langue), "personnel"), t);
+  }
+  return { sql60: true, sql61: !perso.error, textes };
 }
 
-/** Texte utilise pour un envoi : la version modifiee, sinon la version validee. */
-export async function texteDuModele(svc: SupabaseClient, id: string, l: LangueEmail): Promise<{ texte: TexteModele; modifie: boolean } | null> {
-  const valide = texteValide(id, l);
-  if (!valide) return null;
-  const { data, error } = await svc.from("email_modeles_textes").select("objet,paragraphes").eq("modele", id).eq("langue", l).maybeSingle();
-  if (error || !data) return { texte: valide, modifie: false };
-  const r = data as Brut;
-  const p = Array.isArray(r.paragraphes) ? r.paragraphes.filter((x): x is string => typeof x === "string") : [];
-  return typeof r.objet === "string" && p.length ? { texte: { objet: r.objet, paragraphes: p }, modifie: true } : { texte: valide, modifie: false };
+/** Texte modifie en base d'une version (null : aucun, ou plus valable). */
+async function texteEnBase(svc: SupabaseClient, id: string, l: LangueEmail, v: VersionEmail): Promise<TexteEnBase | null> {
+  const { data, error } = await svc.from(TABLE_TEXTES[v]).select("objet,paragraphes,modifie_le").eq("modele", id).eq("langue", l).maybeSingle();
+  if (error || !data) return null;
+  const t = texteDeLigne(data as Brut);
+  if (!t || (v === "general" && modifieAvantRemplacement(id, l, t.modifie_le))) return null;
+  return t;
+}
+
+/** Texte propre d'une version, sans repli (editeur) : modifie en base, sinon valide, sinon rien (« personnel » vide). */
+export async function texteDeVersion(svc: SupabaseClient, id: string, l: LangueEmail, v: VersionEmail): Promise<{ texte: TexteModele | null; modifie: boolean }> {
+  const base = await texteEnBase(svc, id, l, v);
+  if (base) return { texte: { objet: base.objet, paragraphes: base.paragraphes }, modifie: true };
+  return { texte: texteValide(id, l, v), modifie: false };
 }
 
 /**
- * Un texte modifie garde les passages entre crochets du texte valide (le
- * code les remplit) : un passage nouveau ou change est refuse.
+ * Texte utilise pour un envoi : la version demandee (modifiee, sinon
+ * validee) ; « personnel » pas rempli : le texte « general » (repli).
+ */
+export async function texteDuModele(svc: SupabaseClient, id: string, l: LangueEmail, v: VersionEmail = "general"): Promise<{ texte: TexteModele; modifie: boolean; version: VersionEmail; repli: boolean } | null> {
+  if (!texteValide(id, l)) return null;
+  if (v === "personnel") {
+    const p = await texteDeVersion(svc, id, l, "personnel");
+    if (p.texte) return { texte: p.texte, modifie: p.modifie, version: "personnel", repli: false };
+  }
+  const g = await texteDeVersion(svc, id, l, "general");
+  return { texte: g.texte!, modifie: g.modifie, version: "general", repli: v === "personnel" };
+}
+
+/**
+ * Un texte modifie garde les passages entre crochets des textes valides
+ * du modele (le code les remplit), plus les champs libres [prénom] et
+ * [commune du bien] : un passage nouveau ou change est refuse.
  */
 export function validerTexte(id: string, l: LangueEmail, t: { objet: unknown; paragraphes: unknown }): Resultat<TexteModele> {
   const valide = texteValide(id, l);
@@ -81,28 +127,31 @@ export function validerTexte(id: string, l: LangueEmail, t: { objet: unknown; pa
   if (!Array.isArray(t.paragraphes)) return { ok: false, erreur: "paragraphes" };
   const p = t.paragraphes.filter((x): x is string => typeof x === "string").map((x) => x.replace(/\r\n?/g, "\n").trim()).filter(Boolean);
   if (!p.length || p.length > MAX_PARAGRAPHES || p.some((x) => x.length > MAX_PARAGRAPHE)) return { ok: false, erreur: "paragraphes" };
-  const permis = new Set([valide.objet, ...valide.paragraphes].flatMap(champsDe));
+  const perso = texteValide(id, l, "personnel");
+  const permis = new Set([...CHAMPS_LIBRES, ...[valide.objet, ...valide.paragraphes, ...(perso ? [perso.objet, ...perso.paragraphes] : [])].flatMap(champsDe)]);
   if ([t.objet, ...p].flatMap(champsDe).some((c) => !permis.has(c))) return { ok: false, erreur: "champ_inconnu" };
   return { ok: true, valeur: { objet: t.objet.trim(), paragraphes: p } };
 }
 
-export async function enregistrerTexte(svc: SupabaseClient, qui: string, id: string, l: LangueEmail, t: { objet: unknown; paragraphes: unknown }): Promise<Resultat> {
-  const v = validerTexte(id, l, t);
-  if (!v.ok) return v;
-  if (!(await journaliser(svc, { qui, objet: "email_modele", action: "modification", detail: `${id}:${l}` }))) return { ok: false, erreur: "journal" };
-  const { error } = await svc.from("email_modeles_textes").upsert({ modele: id, langue: l, objet: v.valeur.objet, paragraphes: v.valeur.paragraphes, modifie_le: new Date().toISOString(), modifie_par: qui.slice(0, 200) }, { onConflict: "modele,langue" });
-  if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql60" : "ecriture" };
+const erreurTable = (v: VersionEmail, e: { code?: string }) => (sqlAbsent(e) ? (v === "personnel" ? "sql61" : "sql60") : "ecriture");
+
+export async function enregistrerTexte(svc: SupabaseClient, qui: string, id: string, l: LangueEmail, t: { objet: unknown; paragraphes: unknown }, v: VersionEmail = "general"): Promise<Resultat> {
+  const r = validerTexte(id, l, t);
+  if (!r.ok) return r;
+  if (!(await journaliser(svc, { qui, objet: "email_modele", action: "modification", detail: v === "general" ? `${id}:${l}` : `${id}:${l}:personnel` }))) return { ok: false, erreur: "journal" };
+  const { error } = await svc.from(TABLE_TEXTES[v]).upsert({ modele: id, langue: l, objet: r.valeur.objet, paragraphes: r.valeur.paragraphes, modifie_le: new Date().toISOString(), modifie_par: qui.slice(0, 200) }, { onConflict: "modele,langue" });
+  if (error) return { ok: false, erreur: erreurTable(v, error) };
   // Texte change : les brouillons de ce modele demandent un nouveau test.
   await svc.from("email_envois").update({ test_le: null }).eq("modele", id).eq("statut", "brouillon");
   return { ok: true, valeur: true };
 }
 
-/** Retour a la version validee (la version modifiee est retiree). */
-export async function revenirAuValide(svc: SupabaseClient, qui: string, id: string, l: LangueEmail): Promise<Resultat> {
-  if (!estModele(id) || !estLangueEmail(l)) return { ok: false, erreur: "modele" };
-  if (!(await journaliser(svc, { qui, objet: "email_modele", action: "modification", detail: `${id}:${l}:version_validee` }))) return { ok: false, erreur: "journal" };
-  const { error } = await svc.from("email_modeles_textes").delete().eq("modele", id).eq("langue", l);
-  if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql60" : "ecriture" };
+/** Retour a la version validee (la version modifiee est retiree ; « personnel » valide vide : le general s'applique). */
+export async function revenirAuValide(svc: SupabaseClient, qui: string, id: string, l: LangueEmail, v: VersionEmail = "general"): Promise<Resultat> {
+  if (!estModele(id) || !estLangueEmail(l) || !estVersionEmail(v)) return { ok: false, erreur: "modele" };
+  if (!(await journaliser(svc, { qui, objet: "email_modele", action: "modification", detail: v === "general" ? `${id}:${l}:version_validee` : `${id}:${l}:personnel:version_validee` }))) return { ok: false, erreur: "journal" };
+  const { error } = await svc.from(TABLE_TEXTES[v]).delete().eq("modele", id).eq("langue", l);
+  if (error) return { ok: false, erreur: erreurTable(v, error) };
   await svc.from("email_envois").update({ test_le: null }).eq("modele", id).eq("statut", "brouillon");
   return { ok: true, valeur: true };
 }
@@ -276,7 +325,17 @@ export function composerPour(
 
 const LIENS_APERCU = { oui: "https://mapaproperty.lu/fr/garder-contact/apercu?choix=oui", non: "https://mapaproperty.lu/fr/garder-contact/apercu?choix=non" };
 
-export type Preparation = { a_envoyer: number; ecartes: Partial<Record<Raison, number>>; premier: { reference: string; langue: LangueEmail; email: EmailCompose } | null };
+export type Preparation = { a_envoyer: number; ecartes: Partial<Record<Raison, number>>; premier: { reference: string; langue: LangueEmail; version: VersionEmail; email: EmailCompose } | null };
+
+/** Cache des textes d'un envoi, par langue et version demandee. */
+function cacheTextes(svc: SupabaseClient, modeleId: string) {
+  const cache = new Map<string, Promise<TexteModele>>();
+  return (l: LangueEmail, v: VersionEmail): Promise<TexteModele> => {
+    const k = `${l}:${v}`;
+    if (!cache.has(k)) cache.set(k, texteDuModele(svc, modeleId, l, v).then((x) => x?.texte ?? { objet: "", paragraphes: [] }));
+    return cache.get(k)!;
+  };
+}
 
 /**
  * Destinataires d'un envoi encore en brouillon : chaque contact choisi est
@@ -286,7 +345,7 @@ export type Preparation = { a_envoyer: number; ecartes: Partial<Record<Raison, n
  */
 export async function preparerDestinataires(svc: SupabaseClient, qui: string, envoi: Envoi, e: ListeEnrichie, choisies: readonly LigneListe[], maintenant = new Date()): Promise<Resultat<Preparation>> {
   if (envoi.statut !== "brouillon") return { ok: false, erreur: "statut" };
-  const textes = new Map<LangueEmail, TexteModele>();
+  const texte = cacheTextes(svc, envoi.modele);
   const details = envoi.modele === "selection" ? await chargerBiensSelection(svc, envoi.bien_ids.length ? envoi.bien_ids : choisies.flatMap((l) => l.compatibles.slice(0, 3))) : new Map<string, BienDetail>();
   const lignes: Brut[] = [];
   const ecartes: Partial<Record<Raison, number>> = {};
@@ -295,11 +354,12 @@ export async function preparerDestinataires(svc: SupabaseClient, qui: string, en
     const langue = langueEmailDe(l.langue);
     const v = peutRecevoir(envoi.modele, faitsEnvoi(l, envoi.modele === "acquereurs-secteur" ? e.lignes : undefined), maintenant);
     let raison: Raison | null = v.ok ? null : v.raison;
+    // Version : « personnel » si « Je le connais personnellement » (choix a la main possible ensuite, contact par contact).
+    const version = versionDuContact(!!l.connu_perso, null);
     if (!raison) {
-      if (!textes.has(langue)) textes.set(langue, (await texteDuModele(svc, envoi.modele, langue))?.texte ?? { objet: "", paragraphes: [] });
-      const c = composerPour(e, l, envoi, textes.get(langue)!, LIENS_APERCU, details);
+      const c = composerPour(e, l, envoi, await texte(langue, version), LIENS_APERCU, details);
       if (!c.ok) raison = c.raison;
-      else if (!premier) premier = { reference: l.reference, langue, email: c.email };
+      else if (!premier) premier = { reference: l.reference, langue, version, email: c.email };
     }
     if (raison) ecartes[raison] = (ecartes[raison] ?? 0) + 1;
     lignes.push({ envoi_id: envoi.id, contact_id: l.id, langue, etat: raison ? "ecarte" : "a_envoyer", raison });
@@ -316,18 +376,32 @@ export async function preparerDestinataires(svc: SupabaseClient, qui: string, en
   return { ok: true, valeur: { a_envoyer: lignes.filter((x) => x.etat === "a_envoyer").length, ecartes, premier } };
 }
 
-export type Destinataire = { id: string; contact_id: string; langue: LangueEmail; etat: EtatDestinataire; raison: string | null; envoye_le: string | null; choix: "oui" | "non" | null; echec_code: string | null };
+/** version : choix fait a la main pour ce contact (SQL 61), null = selon « Je le connais personnellement ». */
+export type Destinataire = { id: string; contact_id: string; langue: LangueEmail; etat: EtatDestinataire; raison: string | null; envoye_le: string | null; choix: "oui" | "non" | null; echec_code: string | null; version: VersionEmail | null };
+
+const COLS_DEST = "id,contact_id,langue,etat,raison,envoye_le,choix,echec_code";
+
+/** Lecture avec la colonne « version » (SQL 61), sinon sans (lecture degradee). */
+async function avecVersion(lire: (cols: string) => PromiseLike<{ data: unknown; error: { code?: string } | null }>, cols: string): Promise<{ data: Brut[]; error: { code?: string } | null; sql61: boolean }> {
+  const a = await lire(`${cols},version`);
+  if (!a.error) return { data: (a.data as Brut[] | null) ?? [], error: null, sql61: true };
+  if (!sqlAbsent(a.error)) return { data: [], error: a.error, sql61: true };
+  const b = await lire(cols);
+  return { data: (b.data as Brut[] | null) ?? [], error: b.error, sql61: false };
+}
 
 export async function lireDestinataires(svc: SupabaseClient, envoiId: string): Promise<Destinataire[]> {
   const out: Destinataire[] = [];
   for (let de = 0; de < 10000; de += 1000) {
-    const { data, error } = await svc.from("email_envoi_destinataires").select("id,contact_id,langue,etat,raison,envoye_le,choix,echec_code").eq("envoi_id", envoiId).order("id").range(de, de + 999);
+    const { data, error } = await avecVersion((cols) => svc.from("email_envoi_destinataires").select(cols).eq("envoi_id", envoiId).order("id").range(de, de + 999), COLS_DEST);
     if (error) break;
-    const l = (data as Brut[] | null) ?? [];
-    for (const r of l) {
-      out.push({ id: String(r.id), contact_id: String(r.contact_id), langue: langueEmailDe(r.langue), etat: String(r.etat) as EtatDestinataire, raison: txt(r.raison), envoye_le: txt(r.envoye_le), choix: r.choix === "oui" || r.choix === "non" ? r.choix : null, echec_code: txt(r.echec_code) });
+    for (const r of data) {
+      out.push({
+        id: String(r.id), contact_id: String(r.contact_id), langue: langueEmailDe(r.langue), etat: String(r.etat) as EtatDestinataire, raison: txt(r.raison), envoye_le: txt(r.envoye_le),
+        choix: r.choix === "oui" || r.choix === "non" ? r.choix : null, echec_code: txt(r.echec_code), version: estVersionEmail(r.version) ? r.version : null,
+      });
     }
-    if (l.length < 1000) break;
+    if (data.length < 1000) break;
   }
   return out;
 }
@@ -338,20 +412,21 @@ async function referenceDe(svc: SupabaseClient, contactId: string): Promise<stri
 }
 
 /** E-mail reel du premier destinataire a envoyer (apercu ou essai), liens donnes. */
-async function premierEmail(svc: SupabaseClient, envoi: Envoi, liens: (l: LangueEmail) => { oui: string; non: string }, maintenant: Date): Promise<{ email: EmailCompose; langue: LangueEmail; reference: string } | null> {
-  const { data } = await svc.from("email_envoi_destinataires").select("contact_id").eq("envoi_id", envoi.id).eq("etat", "a_envoyer").order("id").limit(1);
-  const cid = txt(((data as Brut[] | null) ?? [])[0]?.contact_id);
+async function premierEmail(svc: SupabaseClient, envoi: Envoi, liens: (l: LangueEmail) => { oui: string; non: string }, maintenant: Date): Promise<{ email: EmailCompose; langue: LangueEmail; reference: string; version: VersionEmail } | null> {
+  const { data } = await avecVersion((cols) => svc.from("email_envoi_destinataires").select(cols).eq("envoi_id", envoi.id).eq("etat", "a_envoyer").order("id").limit(1), "contact_id");
+  const choisie = estVersionEmail(data[0]?.version) ? (data[0].version as VersionEmail) : null;
+  const cid = txt(data[0]?.contact_id);
   const ref = cid ? await referenceDe(svc, cid) : null;
   if (!ref) return null;
   const e = await chargerContactsEnrichis(svc, [ref], maintenant);
   const l = e.lignes[0];
   if (!l) return null;
   const langue = langueEmailDe(l.langue);
-  const t = await texteDuModele(svc, envoi.modele, langue);
+  const t = await texteDuModele(svc, envoi.modele, langue, versionDuContact(!!l.connu_perso, choisie));
   if (!t) return null;
   const details = envoi.modele === "selection" ? await chargerBiensSelection(svc, envoi.bien_ids.length ? envoi.bien_ids : l.compatibles.slice(0, 3)) : new Map<string, BienDetail>();
   const c = composerPour(e, l, envoi, t.texte, liens(langue), details);
-  return c.ok ? { email: c.email, langue, reference: l.reference } : null;
+  return c.ok ? { email: c.email, langue, reference: l.reference, version: t.version } : null;
 }
 
 export async function apercuPremier(svc: SupabaseClient, envoi: Envoi, maintenant = new Date()) {
@@ -368,13 +443,89 @@ export async function envoyerTest(svc: SupabaseClient, qui: string, envoiId: str
   if (!envoi) return { ok: false, erreur: "introuvable" };
   if (envoi.statut !== "brouillon" && envoi.statut !== "en_cours") return { ok: false, erreur: "statut" };
   const essai = nouveauJeton(maintenant).jeton;
-  const p = await premierEmail(svc, envoi, (l) => liensChoix(baseSite(), l, essai), maintenant);
-  if (!p) return { ok: false, erreur: "aucun_destinataire" };
+  // Aucun destinataire a envoyer : le test part quand meme, avec un contact fictif (« Client Exemple »).
+  const p = (await premierEmail(svc, envoi, (l) => liensChoix(baseSite(), l, essai), maintenant)) ?? (await testFictif(svc, envoi.modele, liensChoix(baseSite(), "fr", essai)));
+  if (!p) return { ok: false, erreur: "modele" };
   const res = await sendMail({ to: SMTP_REPLY_TO, subject: p.email.objet, text: p.email.text, html: p.email.html, kind: "campagne_client", locale: localePage(p.langue) });
   if (!res.ok) return { ok: false, erreur: res.error === "smtp_not_configured" ? "smtp_absent" : "envoi" };
   await journaliser(svc, { qui, objet: "email_modele", action: "envoi", detail: `envoi:${envoiId}:test` });
   await svc.from("email_envois").update({ test_le: maintenant.toISOString() }).eq("id", envoiId);
   return { ok: true, valeur: true };
+}
+
+// ---------------------------------------------------------------------------
+// Liste d'envoi : marquer des ecartes comme clients, choisir la version
+// ---------------------------------------------------------------------------
+
+export const MAX_MARQUAGE = 500;
+
+/** Un ecarte peut etre marque client seulement s'il est ecarte « pas d'accord et pas client ». */
+export const marquable = (d: Pick<Destinataire, "etat" | "raison">) => d.etat === "ecarte" && d.raison === "sans_accord";
+
+/**
+ * « Marquer comme clients (transaction conclue avec MAPA Property) » :
+ * seulement des contacts de CET envoi ecartes « pas d'accord et pas
+ * client », jamais un refus ni un contact anonymise (tout est verifie
+ * AVANT la premiere ecriture). Chaque contact : une ligne datee au journal
+ * (qui, quand), le marquage sur sa fiche, puis les regles d'envoi revues
+ * (il passe « a envoyer » s'il remplit toutes les autres conditions).
+ */
+export async function marquerClients(svc: SupabaseClient, qui: string, envoiId: string, contactIds: unknown, maintenant = new Date()): Promise<Resultat<{ marques: number; a_envoyer: number }>> {
+  if (!Array.isArray(contactIds) || !contactIds.length || contactIds.length > MAX_MARQUAGE || !contactIds.every(estUuid)) return { ok: false, erreur: "saisie" };
+  const ids = [...new Set(contactIds as string[])];
+  const envoi = await lireEnvoi(svc, envoiId);
+  if (!envoi) return { ok: false, erreur: "introuvable" };
+  if (envoi.statut !== "brouillon" && envoi.statut !== "en_cours") return { ok: false, erreur: "statut" };
+  const dest = new Map<string, Destinataire>();
+  for (const d of await lireDestinataires(svc, envoiId)) dest.set(d.contact_id, d);
+  if (ids.some((id) => !dest.has(id) || !marquable(dest.get(id)!))) return { ok: false, erreur: "pas_selectionnable" };
+  const e = await chargerListeEnrichie(svc, maintenant);
+  if (!e.sql61) return { ok: false, erreur: "sql61" };
+  const parId = new Map(e.lignes.map((l) => [l.id, l]));
+  const lignes = ids.map((id) => parId.get(id));
+  if (lignes.some((l) => !l)) return { ok: false, erreur: "introuvable" };
+  // Un refus des envois reste toujours bloquant, meme pour un client.
+  if (lignes.some((l) => l!.accord === "non" || l!.anonymise)) return { ok: false, erreur: "pas_selectionnable" };
+  const texte = cacheTextes(svc, envoi.modele);
+  let marques = 0;
+  let aEnvoyer = 0;
+  for (const l0 of lignes as LigneListe[]) {
+    const r = await marquerClientMapa(svc, qui, { id: l0.id, reference: l0.reference }, true, maintenant, `envoi:${envoiId}`);
+    if (!r.ok) return marques ? { ok: false, erreur: `${r.erreur}_partiel` } : r;
+    marques++;
+    const l: LigneListe = { ...l0, client: true, client_mapa: true };
+    const d = dest.get(l.id)!;
+    const v = peutRecevoir(envoi.modele, faitsEnvoi(l, envoi.modele === "acquereurs-secteur" ? e.lignes : undefined), maintenant);
+    let raison: Raison | null = v.ok ? null : v.raison;
+    if (!raison) {
+      const details = envoi.modele === "selection" ? await chargerBiensSelection(svc, envoi.bien_ids.length ? envoi.bien_ids : l.compatibles.slice(0, 3)) : new Map<string, BienDetail>();
+      const c = composerPour(e, l, envoi, await texte(langueEmailDe(l.langue), versionDuContact(!!l.connu_perso, d.version)), LIENS_APERCU, details);
+      if (!c.ok) raison = c.raison;
+    }
+    await svc.from("email_envoi_destinataires").update({ etat: raison ? "ecarte" : "a_envoyer", raison }).eq("id", d.id).eq("etat", "ecarte");
+    if (!raison) aEnvoyer++;
+  }
+  return { ok: true, valeur: { marques, a_envoyer: aEnvoyer } };
+}
+
+/** Version d'un destinataire choisie a la main (un clic dans la liste d'envoi). */
+export async function choisirVersion(svc: SupabaseClient, envoiId: string, destId: string, version: unknown): Promise<Resultat> {
+  if (!estUuid(destId) || !estVersionEmail(version)) return { ok: false, erreur: "saisie" };
+  const envoi = await lireEnvoi(svc, envoiId);
+  if (!envoi) return { ok: false, erreur: "introuvable" };
+  if (envoi.statut !== "brouillon" && envoi.statut !== "en_cours") return { ok: false, erreur: "statut" };
+  const { data, error } = await svc.from("email_envoi_destinataires").update({ version }).eq("id", destId).eq("envoi_id", envoiId).in("etat", ["a_envoyer", "ecarte"]).select("id");
+  if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql61" : "ecriture" };
+  if (!((data as Brut[] | null) ?? []).length) return { ok: false, erreur: "statut" };
+  return { ok: true, valeur: true };
+}
+
+/** E-mail de test avec le contact fictif (texte general en francais, tel qu'il partira). */
+export async function testFictif(svc: SupabaseClient, modeleId: string, liens: { oui: string; non: string }): Promise<{ email: EmailCompose; langue: LangueEmail } | null> {
+  const t = await texteDuModele(svc, modeleId, "fr", "general");
+  if (!t) return null;
+  const r = apercuFictif(modeleId, "fr", t.texte, liens);
+  return r.ok ? { email: r.email, langue: "fr" } : null;
 }
 
 /** « Envoyer a N contacts » apres confirmation : le test doit avoir ete fait. */
@@ -418,16 +569,16 @@ export async function envoyerSuivant(svc: SupabaseClient, envoiId: string, maint
   }
 
   // Un destinataire « a envoyer », reserve avec son jeton (empreinte seulement).
-  let dest: { id: string; contact_id: string; langue: LangueEmail } | null = null;
+  let dest: { id: string; contact_id: string; langue: LangueEmail; version: VersionEmail | null } | null = null;
   let jeton = "";
   for (let essai = 0; essai < 5 && !dest; essai++) {
-    const { data } = await svc.from("email_envoi_destinataires").select("id,contact_id,langue").eq("envoi_id", envoiId).eq("etat", "a_envoyer").order("id").limit(1);
-    const r = ((data as Brut[] | null) ?? [])[0];
+    const { data } = await avecVersion((cols) => svc.from("email_envoi_destinataires").select(cols).eq("envoi_id", envoiId).eq("etat", "a_envoyer").order("id").limit(1), "id,contact_id,langue");
+    const r = data[0];
     if (!r) break;
     const j = nouveauJeton(maintenant);
     const res = await svc.from("email_envoi_destinataires").update({ etat: "en_cours", jeton_empreinte: j.empreinte, jeton_expire_le: j.expire_le }).eq("id", String(r.id)).eq("etat", "a_envoyer").select("id");
     if (((res.data as Brut[] | null) ?? []).length) {
-      dest = { id: String(r.id), contact_id: String(r.contact_id), langue: langueEmailDe(r.langue) };
+      dest = { id: String(r.id), contact_id: String(r.contact_id), langue: langueEmailDe(r.langue), version: estVersionEmail(r.version) ? r.version : null };
       jeton = j.jeton;
     }
   }
@@ -454,7 +605,7 @@ export async function envoyerSuivant(svc: SupabaseClient, envoiId: string, maint
     await finir({ etat: "ecarte", raison: v.raison, jeton_empreinte: null, jeton_expire_le: null });
     return { etat: "ecarte", restants: await restants() };
   }
-  const t = await texteDuModele(svc, envoi.modele, dest.langue);
+  const t = await texteDuModele(svc, envoi.modele, dest.langue, versionDuContact(!!l.connu_perso, dest.version));
   const details = envoi.modele === "selection" ? await chargerBiensSelection(svc, envoi.bien_ids.length ? envoi.bien_ids : l.compatibles.slice(0, 3)) : new Map<string, BienDetail>();
   const liens = liensChoix(baseSite(), dest.langue, jeton);
   const c = t ? composerPour(e, { ...l, langue: dest.langue }, envoi, t.texte, liens, details) : ({ ok: false, raison: "champ_inconnu" } as const);

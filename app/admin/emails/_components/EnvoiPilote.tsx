@@ -71,12 +71,13 @@ export function EnvoiPilote({ id, statut, aEnvoyer, envoyes, echecs, testFait, c
       ) : null}
       <div className="ke-actions" style={{ marginTop: 12 }}>
         {statut === "brouillon" ? (
-          <button type="button" className="k-btn k-btn-ghost" disabled={enCours || boucle || aEnvoyer === 0} onClick={() => demarrer(async () => {
+          // Toujours possible, meme sans destinataire : le serveur prend alors un contact fictif.
+          <button type="button" className="k-btn k-btn-ghost" disabled={enCours || boucle} onClick={() => demarrer(async () => {
             setMessage(null);
             const r = await testAction(id).catch(() => ({ ok: false as const, erreur: "inconnue" }));
             if (!r.ok) return setMessage({ ok: false, texte: erreur(r.erreur) });
             setTest(true);
-            setMessage({ ok: true, texte: t("test_envoye") });
+            setMessage({ ok: true, texte: aEnvoyer === 0 ? t("test_envoye_fictif") : t("test_envoye") });
           })}>{t("envoyer_test")}</button>
         ) : null}
         {statut === "brouillon" && !confirmer && !boucle ? (

@@ -368,3 +368,12 @@ body[data-admin] .kl-ecrire label { display: flex; flex-direction: column; gap: 
   body[data-admin] .kl-table td.kl-c4, body[data-admin] .kl-table td.kl-c5, body[data-admin] .kl-table td.kl-c8, body[data-admin] .kl-table td.kl-c9 { grid-column: 1 / -1; }
   body[data-admin] .kl-mob { display: inline-block; }
 }
+
+/* E-mails clients (24 dec. 2026) : client marque a la main, connu personnellement. */
+body[data-admin] .kc-marquages { gap: 14px; }
+body[data-admin] .kc-marquage { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .kc-bascule { min-height: 44px; min-width: 44px; justify-content: center; }
+body[data-admin] .kc-marquages .ke-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+body[data-admin] .kc-marquages .ke-actions .k-btn { min-height: 44px; }
+body[data-admin] .kc-marquages .ke-confirmer { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--k-filet-fort); background: var(--kl-vente-fond); max-width: 100%; }
+body[data-admin] .kc-marquages .ke-confirmer-texte { margin: 0; font-weight: 600; overflow-wrap: anywhere; }

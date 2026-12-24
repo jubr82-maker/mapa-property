@@ -3,6 +3,8 @@
 // E-mails clients (16 dec. 2026) : editeur d'un modele (objet, paragraphes)
 // et apercu exact. Les passages entre crochets sont remplis par le code :
 // ils doivent rester tels quels (sinon refus, avec la raison).
+// 24 dec. 2026 : une instance par version (« Personnel », « General »),
+// cote a cote ; « Personnel » vide : le texte « General » part a sa place.
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -10,10 +12,26 @@ import { apercuAction, enregistrerTexteAction, revenirAuValideAction } from "../
 
 type Texte = { objet: string; paragraphes: string[] };
 
-export function EditeurModele({ id, langue, initial, modifie, desactive, apercu }: { id: string; langue: string; initial: Texte; modifie: boolean; desactive: boolean; apercu: { objet: string; html: string } | null }) {
+type Props = {
+  id: string;
+  langue: string;
+  version: "personnel" | "general";
+  /** null : « Personnel » pas encore ecrit. */
+  initial: Texte | null;
+  /** Texte « General » (pour partir de lui quand « Personnel » est vide). */
+  general: Texte;
+  modifie: boolean;
+  /** Une version validee existe (JSON) : « Revenir a la version validee » la retablit. */
+  valideExiste: boolean;
+  desactive: boolean;
+  apercu: { objet: string; html: string } | null;
+};
+
+export function EditeurModele({ id, langue, version, initial, general, modifie, valideExiste, desactive, apercu }: Props) {
   const t = useTranslations("admin_emails");
   const router = useRouter();
-  const [texte, setTexte] = useState<Texte>(initial);
+  const [texte, setTexte] = useState<Texte>(initial ?? { objet: "", paragraphes: [] });
+  const vide = !texte.objet.trim() && !texte.paragraphes.some((p) => p.trim());
   const [vue, setVue] = useState(apercu);
   const [enCours, demarrer] = useTransition();
   const [confirmer, setConfirmer] = useState(false);
@@ -23,8 +41,16 @@ export function EditeurModele({ id, langue, initial, modifie, desactive, apercu 
   const action = (fn: () => Promise<void>) => demarrer(async () => { setMessage(null); await fn(); });
 
   return (
-    <div className="ke-editeur" style={{ marginTop: 20 }}>
+    <section className="ke-version-bloc" aria-labelledby={`ke-version-${version}`}>
+      <h2 className="k-h2" id={`ke-version-${version}`}>{t(`version.${version}`)}</h2>
+      <p className="k-note">{t(`version_aide.${version}`)}</p>
       <div className="k-stack">
+        {vide ? (
+          <div className="ke-encart">
+            <p className="k-note" style={{ marginTop: 0 }}>{t("personnel_vide")}</p>
+            <button type="button" className="k-btn k-btn-ghost" onClick={() => setTexte({ objet: general.objet, paragraphes: [...general.paragraphes] })}>{t("partir_du_general")}</button>
+          </div>
+        ) : null}
         <label className="k-field">
           <span className="k-lbl">{t("objet")}</span>
           <input type="text" className="k-input" value={texte.objet} maxLength={300} onChange={(e) => setTexte((x) => ({ ...x, objet: e.target.value }))} />
@@ -45,15 +71,15 @@ export function EditeurModele({ id, langue, initial, modifie, desactive, apercu 
         ) : null}
         <p className="k-note">{t("crochets_aide")}</p>
         <div className="ke-actions">
-          <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => action(async () => {
-            const r = await apercuAction({ id, langue, ...texte }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
+          <button type="button" className="k-btn k-btn-ghost" disabled={enCours || vide} onClick={() => action(async () => {
+            const r = await apercuAction({ id, langue, version, ...texte }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
             if (r.ok) setVue({ objet: r.objet, html: r.html });
             else setMessage({ ok: false, texte: erreur(r.erreur) });
           })}>{t("voir_apercu")}</button>
-          <button type="button" className="k-btn" disabled={enCours || desactive} onClick={() => action(async () => {
-            const r = await enregistrerTexteAction({ id, langue, ...texte }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
+          <button type="button" className="k-btn" disabled={enCours || desactive || vide} onClick={() => action(async () => {
+            const r = await enregistrerTexteAction({ id, langue, version, ...texte }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
             if (!r.ok) return setMessage({ ok: false, texte: erreur(r.erreur) });
-            const a = await apercuAction({ id, langue, ...texte }).catch(() => null);
+            const a = await apercuAction({ id, langue, version, ...texte }).catch(() => null);
             if (a?.ok) setVue({ objet: a.objet, html: a.html });
             setMessage({ ok: true, texte: t("texte_enregistre") });
             router.refresh();
@@ -61,13 +87,13 @@ export function EditeurModele({ id, langue, initial, modifie, desactive, apercu 
         </div>
         {modifie ? (
           <div className="ke-encart">
-            <p className="k-note" style={{ marginTop: 0 }}>{t("version_modifiee")}</p>
+            <p className="k-note" style={{ marginTop: 0 }}>{t(valideExiste ? "version_modifiee" : "version_modifiee_sans_valide")}</p>
             {!confirmer ? (
               <button type="button" className="k-btn k-btn-ghost" disabled={enCours || desactive} onClick={() => setConfirmer(true)}>{t("revenir_valide")}</button>
             ) : (
               <div className="ke-actions">
                 <button type="button" className="k-btn k-btn-alerte" disabled={enCours} onClick={() => action(async () => {
-                  const r = await revenirAuValideAction({ id, langue }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
+                  const r = await revenirAuValideAction({ id, langue, version }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
                   if (!r.ok) return setMessage({ ok: false, texte: erreur(r.erreur) });
                   setConfirmer(false);
                   setMessage({ ok: true, texte: t("valide_retabli") });
@@ -81,9 +107,9 @@ export function EditeurModele({ id, langue, initial, modifie, desactive, apercu 
         ) : null}
         {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}</p> : null}
       </div>
-      <div>
+      <div className="ke-version-apercu">
         <p className="k-lbl">{t("apercu")}</p>
-        {vue ? (
+        {vide ? <p className="k-note">{t("apercu_personnel_vide")}</p> : vue ? (
           <>
             <p className="ke-objet">{vue.objet}</p>
             <iframe className="ke-apercu" title={t("apercu")} srcDoc={vue.html} sandbox="" />
@@ -93,6 +119,6 @@ export function EditeurModele({ id, langue, initial, modifie, desactive, apercu 
         )}
         <p className="k-note">{t("apercu_note")}</p>
       </div>
-    </div>
+    </section>
   );
 }

@@ -14,6 +14,7 @@ import type { ControlesProps } from "../_components/ControlesPanel";
 import { estRefContact } from "@/lib/crm/contacts-outils";
 import { supabaseService } from "@/lib/supabase-service";
 import { emailsDuContact } from "@/lib/email/campagnes";
+import { lireMarquages } from "@/lib/email/marquages";
 import { modele as modeleEmail } from "@/lib/email/modeles-clients";
 import { FicheView } from "../_components/FicheView";
 import { MessageView } from "../_components/MessageView";
@@ -35,9 +36,12 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
   const controles = await donneesControles(user.email ?? "inconnu", c, f.sql54, f.cle);
   const emailsLus = await emailsDuContact(svc, c.id);
   const saluer = await svc.from("crm_contacts").select("saluer_prenom").eq("id", c.id).maybeSingle();
+  const marquages = await lireMarquages(svc, c.id);
+  const clientAffaire = await svc.from("crm_parties").select("affaire_id,crm_affaires!inner(statut)").eq("contact_id", c.id).in("crm_affaires.statut", ["acte_signe", "bail_signe"]).limit(1);
   const emails = {
     sql60: emailsLus.sql60 && !saluer.error,
     saluerPrenom: (saluer.data as { saluer_prenom?: boolean } | null)?.saluer_prenom === true,
+    marquages: { ...marquages, clientAffaire: !clientAffaire.error && ((clientAffaire.data as unknown[] | null) ?? []).length > 0 },
     envoyes: emailsLus.emails.map((x) => ({ modele: x.modele, nom: modeleEmail(x.modele)?.nom ?? x.modele, langue: x.langue, envoye_le: x.envoye_le, choix: x.choix })),
   };
   return (

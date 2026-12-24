@@ -50,7 +50,8 @@ await test("textes valides : 17 modeles, 4 langues, objet et paragraphes complet
   assert.deepEqual([...LANGUES], ["fr", "en", "de", "lb"]);
   assert.deepEqual(M.TEXTES_EMAIL, JSON_VALIDE, "aucun texte reecrit : le JSON valide est la source");
   for (const m of M.TEXTES_EMAIL.modeles) for (const l of LANGUES) {
-    assert.ok(m.objet[l] && m.paragraphes[l].length === m.paragraphes.fr.length, `${m.id} ${l}`);
+    // 24 dec. 2026 : Joyeux Noel remplace en fr, en, de seulement (le luxembourgeois garde son texte) : nombre de paragraphes libre.
+    assert.ok(m.objet[l] && m.paragraphes[l].length > 0 && (m.remplace_le || m.paragraphes[l].length === m.paragraphes.fr.length), `${m.id} ${l}`);
   }
   assert.deepEqual(M.GROUPES_EMAIL, ["Reprendre contact", "Propriétaires", "Clients", "Fêtes et saisons"]);
   // Ligne legale : texte valide a marqueurs {LBR} {TVA}, numeros de lib/legal (16 dec. 2026).
@@ -59,10 +60,11 @@ await test("textes valides : 17 modeles, 4 langues, objet et paragraphes complet
 
 await test("passages entre crochets : meme nombre dans les 4 langues, chacun relie a un genre", () => {
   for (const m of M.TEXTES_EMAIL.modeles) {
-    const n = LANGUES.map((l) => [m.objet[l], ...m.paragraphes[l]].flatMap(M.champsDe).length);
+    // Champs libres ([prénom], [commune du bien], 24 dec. 2026) : remplis par leur nom, hors decompte.
+    const n = LANGUES.map((l) => [m.objet[l], ...m.paragraphes[l]].flatMap(M.champsDe).filter((c) => !M.estChampLibre(c)).length);
     assert.equal(new Set(n).size, 1, m.id);
     assert.equal(n[0], (P.GENRES_PAR_MODELE[m.id] ?? []).length, m.id);
-    for (const l of LANGUES) for (const p of [m.objet[l], ...m.paragraphes[l]].flatMap(M.champsDe)) assert.ok(P.passagesValides(m.id, l).has(p), `${m.id} ${l} ${p}`);
+    for (const l of LANGUES) for (const p of [m.objet[l], ...m.paragraphes[l]].flatMap(M.champsDe).filter((c) => !M.estChampLibre(c))) assert.ok(P.passagesValides(m.id, l).has(p), `${m.id} ${l} ${p}`);
   }
 });
 
@@ -90,7 +92,8 @@ await test("17 modeles x 4 langues : HTML et texte, ordre exact, aucun crochet, 
     const paras = m.paragraphes[l];
     const dernier = paras[paras.length - 1].replace(/\[[^\]]+\]/g, "").slice(0, 25);
     const pos = (s: string) => text.indexOf(s);
-    const sal = P.salutation(l, DONNEES(l));
+    // Salutation ecrite dans le texte (« Bonjour [prénom], », 24 dec. 2026) : elle remplace l'automatique, prenom connu.
+    const sal = P.estLigneSalutation(paras[0]) && P.prenomPourEmail(DONNEES(l)) ? P.remplirChampsLibres(paras[0], l, DONNEES(l)).trim() : P.salutation(l, DONNEES(l));
     const ordre = [sal, ORDRE(l)[0], dernier, JSON_VALIDE.boutons_garder_contact[l][0], JSON_VALIDE.boutons_garder_contact[l][1], JSON_VALIDE.formule_fin[l], "Julien Brebion", "W https://mapasynergy.lu", JSON_VALIDE.mentions_grises[l].agence];
     const p = ordre.map(pos);
     assert.ok(p.every((x) => x >= 0), `${ctx} element manquant ${ordre[p.findIndex((x) => x < 0)]}`);

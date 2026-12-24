@@ -32,3 +32,36 @@ body[data-admin] .ke-actions { display: flex; flex-wrap: wrap; gap: 10px; align-
 body[data-admin] .ke-actions .k-btn { min-height: 44px; }
 body[data-admin] .ke-raisons { margin: 8px 0 0; padding-left: 20px; }
 body[data-admin] .ke-raisons li { overflow-wrap: anywhere; }
+
+/* 24 dec. 2026 : liste des destinataires (vrais noms), recherche, filtres,
+   marquage client, version de l'e-mail ; editeur a deux versions. */
+body[data-admin] .ke-outils { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; margin-bottom: 12px; }
+body[data-admin] .ke-recherche { flex: 1 1 280px; min-width: 0; }
+body[data-admin] .ke-recherche input { width: 100%; min-height: 44px; }
+body[data-admin] .ke-filtres { display: flex; flex-wrap: wrap; gap: 8px; }
+body[data-admin] .ke-filtre, body[data-admin] .ke-version, body[data-admin] .kc-bascule { min-height: 44px; min-width: 44px; justify-content: center; }
+body[data-admin] .ke-marquer { margin: 0 0 12px; }
+body[data-admin] .ke-confirmer { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--k-filet-fort); background: var(--kl-vente-fond); max-width: 100%; }
+body[data-admin] .ke-confirmer-texte { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+body[data-admin] .ke-dest { list-style: none; margin: 0; padding: 0; }
+body[data-admin] .ke-dest-ligne { display: grid; grid-template-columns: 44px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.8fr); gap: 8px 16px; align-items: start; padding: 12px 0; border-top: 1px solid var(--k-filet); }
+body[data-admin] .ke-dest-ligne > * { min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .ke-dest-qui, body[data-admin] .ke-dest-etat, body[data-admin] .ke-dest-connu, body[data-admin] .ke-dest-version { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+body[data-admin] .ke-dest-nom { font-weight: 700; color: var(--k-encre); min-height: 44px; display: inline-flex; align-items: center; }
+body[data-admin] a.ke-dest-nom { text-decoration: underline; text-underline-offset: 3px; }
+body[data-admin] .ke-dest-email, body[data-admin] .ke-dest-ref, body[data-admin] .ke-dest-raison, body[data-admin] .ke-dest-detail, body[data-admin] .ke-dest-connu > span:not(.k-lbl) { font-size: 14px; color: var(--k-encre-3); }
+body[data-admin] .ke-dest-ref { font-variant-numeric: tabular-nums; }
+body[data-admin] .ke-case { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; }
+body[data-admin] .ke-case input { width: 22px; height: 22px; margin: 0; cursor: pointer; }
+@media (max-width: 1100px) {
+  body[data-admin] .ke-dest-ligne { grid-template-columns: 44px minmax(0, 1fr); }
+  body[data-admin] .ke-dest-ligne > :not(.ke-dest-choix) { grid-column: 2; }
+}
+body[data-admin] .ke-versions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 20px; }
+@media (max-width: 1100px) { body[data-admin] .ke-versions { grid-template-columns: minmax(0, 1fr); } }
+body[data-admin] .ke-version-bloc { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px; border: 1px solid var(--k-filet); border-radius: 14px; background: var(--k-blanc); }
+body[data-admin] .ke-version-bloc .k-h2 { margin: 0; }
+body[data-admin] .ke-version-bloc textarea { width: 100%; min-height: 110px; font: inherit; font-size: 15px; line-height: 1.5; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--k-filet-fort); background: var(--k-blanc); color: var(--k-encre); resize: vertical; }
+body[data-admin] .ke-version-bloc input[type="text"] { width: 100%; }
+body[data-admin] .ke-version-apercu { min-width: 0; }
+body[data-admin] .ke-version-bloc .k-btn { min-height: 44px; }

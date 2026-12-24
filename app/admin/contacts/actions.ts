@@ -17,6 +17,7 @@ import { estDans, LANGUES, SOURCES_CONTACT, TYPES_CONTACT } from "@/lib/conformi
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { journaliser } from "@/lib/conformite/journal";
 import { anonymiserContact } from "@/lib/crm/anonymiser";
+import { marquerClientMapa, marquerConnu } from "@/lib/email/marquages";
 import { biensCorrespondants, chargerBiens } from "@/lib/crm/contacts";
 import { demandesDuContact } from "@/lib/crm/demandes";
 import { enregistrerVue, supprimerVue } from "@/lib/crm/vues-contacts";
@@ -222,6 +223,37 @@ export async function saluerPrenomAction(ref: string, valeur: boolean): Promise<
   if (!(await journaliser(svc, { qui: qui(admin.user.email), objet: "contact", action: "modification", cible_id: lu.contact.id, cible_reference: ref, detail: `saluer_prenom:${valeur ? "oui" : "non"}` }))) return { ok: false, erreur: "journal" };
   const { error } = await svc.from("crm_contacts").update({ saluer_prenom: valeur && lu.contact.type_contact !== "societe" }).eq("id", lu.contact.id);
   if (error) return { ok: false, erreur: "ecriture" };
+  revalidatePath(`/admin/contacts/${ref}`);
+  return { ok: true };
+}
+
+/**
+ * E-mails clients (SQL 61) : « Client : transaction conclue avec MAPA
+ * Property » (activer ou retirer). Trace datee au journal avec qui l'a fait.
+ */
+export async function clientMapaAction(ref: string, valeur: boolean): Promise<{ ok: true } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  if (!estRefContact(ref) || typeof valeur !== "boolean") return { ok: false, erreur: "saisie" };
+  const svc = supabaseService();
+  const lu = await lireContactParReference(svc, ref);
+  if (!lu) return { ok: false, erreur: "introuvable" };
+  const r = await marquerClientMapa(svc, qui(admin.user.email), { id: lu.contact.id, reference: ref }, valeur, new Date(), "fiche");
+  if (!r.ok) return r;
+  revalidatePath(`/admin/contacts/${ref}`);
+  return { ok: true };
+}
+
+/** E-mails clients (SQL 61) : « Je le connais personnellement » (version Personnel des e-mails). */
+export async function connuPersoAction(ref: string, valeur: boolean): Promise<{ ok: true } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  if (!estRefContact(ref) || typeof valeur !== "boolean") return { ok: false, erreur: "saisie" };
+  const svc = supabaseService();
+  const lu = await lireContactParReference(svc, ref);
+  if (!lu) return { ok: false, erreur: "introuvable" };
+  const r = await marquerConnu(svc, qui(admin.user.email), { id: lu.contact.id, reference: ref }, valeur);
+  if (!r.ok) return r;
   revalidatePath(`/admin/contacts/${ref}`);
   return { ok: true };
 }

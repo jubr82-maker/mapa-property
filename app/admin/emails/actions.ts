@@ -13,37 +13,39 @@ import { appliquer, lireFiltres } from "@/lib/crm/liste-filtres";
 import { empreinteTelephone, normaliserTelephone } from "@/lib/conformite/chiffrement";
 import { apercuFictif } from "@/lib/email/apercu-fictif";
 import {
-  annulerEnvoi, creerEnvoi, enregistrerCadence, enregistrerTexte, envoyerSuivant, envoyerTest, lancerEnvoi, lireEnvoi, preparerDestinataires,
+  annulerEnvoi, choisirVersion, creerEnvoi, enregistrerCadence, marquerClients, enregistrerTexte, envoyerSuivant, envoyerTest, lancerEnvoi, lireEnvoi, preparerDestinataires,
   renvoyerEchecs, revenirAuValide, validerTexte, type OrigineEnvoi, type Pas, type Preparation,
 } from "@/lib/email/campagnes";
-import { estLangueEmail, estModele } from "@/lib/email/modeles-clients";
+import { estLangueEmail, estModele, estVersionEmail } from "@/lib/email/modeles-clients";
 import { supabaseService } from "@/lib/supabase-service";
 
 export type Echec = { ok: false; erreur: string };
 const qui = (email: string | null | undefined) => email ?? "inconnu";
 
-export async function enregistrerTexteAction(input: { id: string; langue: string; objet: string; paragraphes: string[] }): Promise<{ ok: true } | Echec> {
+export async function enregistrerTexteAction(input: { id: string; langue: string; version?: string; objet: string; paragraphes: string[] }): Promise<{ ok: true } | Echec> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "interdit" };
-  if (!input || !estModele(input.id) || !estLangueEmail(input.langue)) return { ok: false, erreur: "modele" };
-  const r = await enregistrerTexte(supabaseService(), qui(admin.user.email), input.id, input.langue, { objet: input.objet, paragraphes: input.paragraphes });
+  const version = input?.version ?? "general";
+  if (!input || !estModele(input.id) || !estLangueEmail(input.langue) || !estVersionEmail(version)) return { ok: false, erreur: "modele" };
+  const r = await enregistrerTexte(supabaseService(), qui(admin.user.email), input.id, input.langue, { objet: input.objet, paragraphes: input.paragraphes }, version);
   if (!r.ok) return r;
   revalidatePath("/admin/emails");
   return { ok: true };
 }
 
-export async function revenirAuValideAction(input: { id: string; langue: string }): Promise<{ ok: true } | Echec> {
+export async function revenirAuValideAction(input: { id: string; langue: string; version?: string }): Promise<{ ok: true } | Echec> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "interdit" };
-  if (!input || !estModele(input.id) || !estLangueEmail(input.langue)) return { ok: false, erreur: "modele" };
-  const r = await revenirAuValide(supabaseService(), qui(admin.user.email), input.id, input.langue);
+  const version = input?.version ?? "general";
+  if (!input || !estModele(input.id) || !estLangueEmail(input.langue) || !estVersionEmail(version)) return { ok: false, erreur: "modele" };
+  const r = await revenirAuValide(supabaseService(), qui(admin.user.email), input.id, input.langue, version);
   if (!r.ok) return r;
   revalidatePath("/admin/emails");
   return { ok: true };
 }
 
 /** Apercu exact d'un texte (enregistre ou non) avec des donnees inventees. */
-export async function apercuAction(input: { id: string; langue: string; objet: string; paragraphes: string[] }): Promise<{ ok: true; objet: string; html: string } | Echec> {
+export async function apercuAction(input: { id: string; langue: string; version?: string; objet: string; paragraphes: string[] }): Promise<{ ok: true; objet: string; html: string } | Echec> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!input || !estModele(input.id) || !estLangueEmail(input.langue)) return { ok: false, erreur: "modele" };
@@ -99,6 +101,32 @@ export async function testAction(envoiId: string): Promise<{ ok: true } | Echec>
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!estUuid(envoiId)) return { ok: false, erreur: "saisie" };
   const r = await envoyerTest(supabaseService(), qui(admin.user.email), envoiId);
+  if (!r.ok) return r;
+  revalidatePath(`/admin/emails/envoi/${envoiId}`);
+  return { ok: true };
+}
+
+/**
+ * « Marquer comme clients (transaction conclue avec MAPA Property) » :
+ * contacts de cet envoi ecartes « pas d'accord et pas client » seulement
+ * (verifie cote serveur), une ligne au journal par contact.
+ */
+export async function marquerClientsAction(envoiId: string, contactIds: string[]): Promise<{ ok: true; marques: number; a_envoyer: number } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  if (!estUuid(envoiId)) return { ok: false, erreur: "saisie" };
+  const r = await marquerClients(supabaseService(), qui(admin.user.email), envoiId, contactIds);
+  revalidatePath(`/admin/emails/envoi/${envoiId}`);
+  if (!r.ok) return r;
+  return { ok: true, ...r.valeur };
+}
+
+/** Version (Personnel ou General) d'un destinataire, choisie a la main. */
+export async function choisirVersionAction(envoiId: string, destId: string, version: string): Promise<{ ok: true } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  if (!estUuid(envoiId)) return { ok: false, erreur: "saisie" };
+  const r = await choisirVersion(supabaseService(), envoiId, destId, version);
   if (!r.ok) return r;
   revalidatePath(`/admin/emails/envoi/${envoiId}`);
   return { ok: true };

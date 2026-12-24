@@ -11,7 +11,7 @@
 // general des textes valides (bien, property, Immobilie, Immobilie).
 // Donnee manquante pour un passage obligatoire : le contact est ecarte avec
 // la raison (jamais de texte invente).
-import { CHAMP_CROCHETS, modele, TEXTES_EMAIL, type LangueEmail } from "@/lib/email/modeles-clients";
+import { CHAMP_CROCHETS, estChampLibre, modele, TEXTES_EMAIL, type LangueEmail } from "@/lib/email/modeles-clients";
 import { EMAIL_CLIENT_COLORS as C, emailClient, type BlocCorps, type ChoixContact } from "@/lib/email/layout";
 
 // ---------------------------------------------------------------------------
@@ -149,7 +149,8 @@ export function passagesValides(id: string, l: LangueEmail): Map<string, GenreCh
   const genres = GENRES_PAR_MODELE[id] ?? [];
   // Passages dans l'ordre (objet puis paragraphes) ; le meme passage peut revenir
   // (objet et paragraphe identiques en allemand) : il garde le genre de sa premiere place.
-  const parOrdre = [m.objet[l], ...m.paragraphes[l]].flatMap((t) => [...t.matchAll(CHAMP_CROCHETS)].map((x) => x[1]));
+  // Champs libres ([prénom], [commune du bien]) : remplis par leur nom, jamais par leur place.
+  const parOrdre = [m.objet[l], ...m.paragraphes[l]].flatMap((t) => [...t.matchAll(CHAMP_CROCHETS)].map((x) => x[1])).filter((p) => !estChampLibre(p));
   parOrdre.forEach((p, i) => {
     if (!out.has(p) && genres[i]) out.set(p, genres[i]);
   });
@@ -236,6 +237,36 @@ function remplir(g: GenreChamp, l: LangueEmail, d: DonneesContact): string | { e
   }
 }
 
+// ---------------------------------------------------------------------------
+// Champs libres (24 dec. 2026) : [prénom] et [commune du bien]
+// ---------------------------------------------------------------------------
+
+/** Prenom pour l'e-mail : jamais pour une societe. */
+export const prenomPourEmail = (d: Pick<DonneesContact, "prenom" | "typeContact">): string => (d.typeContact === "societe" ? "" : (d.prenom ?? "").trim());
+
+/** Commune du bien : affaire conclue, sinon derniere demande, bien vendu ou loue, recherche. */
+export function communeDuBien(d: DonneesContact): string | null {
+  return d.affaire?.commune ?? d.demande?.commune ?? d.vend.commune ?? d.recherche.commune ?? null;
+}
+
+/**
+ * Remplit [prénom] et [commune du bien]. Donnee absente : le champ
+ * disparait avec ce qui l'annonce (virgule, preposition), sans laisser de
+ * trou : « Joyeux Noël, [prénom] ! » devient « Joyeux Noël ! » ; « projet à
+ * [commune du bien] a été » devient « projet a été ».
+ */
+export function remplirChampsLibres(t: string, l: LangueEmail, d: DonneesContact): string {
+  const commune = communeDuBien(d);
+  const valeurs: Record<string, string> = { "prénom": prenomPourEmail(d), "commune du bien": commune ? communeEn(l, commune).nom : "" };
+  return t.replace(/(,[ \u00a0]*|[ \u00a0]+(?:à|au|in|an|zu|en)[ \u00a0]+|[ \u00a0]+)?\[(prénom|commune du bien)\]/g, (_, avant: string | undefined, champ: string) => {
+    const v = valeurs[champ];
+    return v ? `${avant ?? ""}${v}` : "";
+  });
+}
+
+/** Premier paragraphe qui tient lieu de salutation : court, avec [prénom], finit par une virgule. */
+export const estLigneSalutation = (p: string | undefined): boolean => !!p && p.includes("[prénom]") && /,\s*$/.test(p) && p.trim().length <= 60;
+
 export type BienSelection = { titre: string; prix: string; lien: string; photo: string | null };
 
 export type EmailRempli = { objet: string; paragraphes: BlocCorps[]; salutation: string };
@@ -245,8 +276,17 @@ export type EmailRempli = { objet: string; paragraphes: BlocCorps[]; salutation:
  * par Julien) pour un contact. Un passage entre crochets inconnu ou une
  * donnee obligatoire manquante : contact ecarte avec la raison.
  */
-export function remplirModele(id: string, l: LangueEmail, texte: { objet: string; paragraphes: readonly string[] }, d: DonneesContact, opts: { biens?: readonly BienSelection[] } = {}): { ok: true; email: EmailRempli } | { ok: false; raison: RaisonEcart } {
+export function remplirModele(id: string, l: LangueEmail, texteBrut: { objet: string; paragraphes: readonly string[] }, d: DonneesContact, opts: { biens?: readonly BienSelection[] } = {}): { ok: true; email: EmailRempli } | { ok: false; raison: RaisonEcart } {
   const passages = passagesValides(id, l);
+  // Salutation ecrite dans le texte (« Bonjour [prénom], ») : prenom connu, elle remplace la salutation automatique ;
+  // sinon la salutation automatique reste (formelle, ou « Bonjour, »).
+  let saluer = salutation(l, d);
+  let paras = [...texteBrut.paragraphes];
+  if (estLigneSalutation(paras[0])) {
+    if (prenomPourEmail(d)) saluer = remplirChampsLibres(paras[0], l, d).trim();
+    paras = paras.slice(1);
+  }
+  const texte = { objet: remplirChampsLibres(texteBrut.objet, l, d), paragraphes: paras.map((p) => remplirChampsLibres(p, l, d)) };
   let ecart: RaisonEcart | null = null;
   const valeur = (p: string): string => {
     const g = passages.get(p);
@@ -278,7 +318,7 @@ export function remplirModele(id: string, l: LangueEmail, texte: { objet: string
     paragraphes.push(brut.replace(CHAMP_CROCHETS, (_, p: string) => valeur(p)));
   }
   if (ecart) return { ok: false, raison: ecart };
-  return { ok: true, email: { objet, paragraphes, salutation: salutation(l, d) } };
+  return { ok: true, email: { objet, paragraphes, salutation: saluer } };
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

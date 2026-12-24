@@ -43,7 +43,12 @@ export type LigneListe = {
   prochaine_action: string | null;
   prochaine_action_le: string | null;
   retard: boolean;
+  /** Client : affaire conclue (acte ou bail signe) OU marque a la main « transaction conclue avec MAPA Property ». */
   client: boolean;
+  /** Marque a la main (SQL 61) : « Client : transaction conclue avec MAPA Property ». */
+  client_mapa?: boolean;
+  /** « Je le connais personnellement » (SQL 61) : version « Personnel » des e-mails. */
+  connu_perso?: boolean;
   anonymise: boolean;
   a_anonymiser: boolean;
   de_demande: boolean;

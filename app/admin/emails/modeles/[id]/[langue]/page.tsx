@@ -7,7 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { sql60Present } from "@/lib/crm/liste-enrichie";
 import { apercuFictif } from "@/lib/email/apercu-fictif";
-import { texteDuModele } from "@/lib/email/campagnes";
+import { texteDeVersion } from "@/lib/email/campagnes";
 import { estLangueEmail, LANGUES_EMAIL, modele, texteValide } from "@/lib/email/modeles-clients";
 import { supabaseService } from "@/lib/supabase-service";
 import { EditeurModele } from "../../../_components/EditeurModele";
@@ -22,8 +22,14 @@ export default async function ModelePage({ params }: { params: Promise<{ id: str
   const t = await getTranslations("admin_emails");
   const svc = supabaseService();
   const sql60 = await sql60Present(svc);
-  const actuel = (sql60 ? await texteDuModele(svc, id, langue) : null) ?? { texte: texteValide(id, langue)!, modifie: false };
-  const apercu = apercuFictif(id, langue, actuel.texte);
+  // Deux versions cote a cote (24 dec. 2026) : « Personnel » et « General ».
+  const general = sql60 ? await texteDeVersion(svc, id, langue, "general") : { texte: texteValide(id, langue), modifie: false };
+  const personnel = sql60 ? await texteDeVersion(svc, id, langue, "personnel") : { texte: texteValide(id, langue, "personnel"), modifie: false };
+  const sql61 = !(await svc.from("email_modeles_textes_personnel").select("modele").limit(1)).error;
+  const apercuDe = (x: { objet: string; paragraphes: string[] } | null) => {
+    const a = x ? apercuFictif(id, langue, x) : null;
+    return a?.ok ? { objet: a.email.objet, html: a.email.html } : null;
+  };
 
   return (
     <div className="k-page">
@@ -44,14 +50,33 @@ export default async function ModelePage({ params }: { params: Promise<{ id: str
           </Link>
         ))}
       </nav>
-      <EditeurModele
-        id={id}
-        langue={langue}
-        initial={actuel.texte}
-        modifie={actuel.modifie}
-        desactive={!sql60}
-        apercu={apercu.ok ? { objet: apercu.email.objet, html: apercu.email.html } : null}
-      />
+      {sql60 && !sql61 ? <p className="k-band k-band-jaune">{t("etat_sql61")}</p> : null}
+      <div className="ke-versions">
+        <EditeurModele
+          key={`personnel-${langue}`}
+          id={id}
+          langue={langue}
+          version="personnel"
+          initial={personnel.texte}
+          general={general.texte!}
+          modifie={personnel.modifie}
+          valideExiste={!!texteValide(id, langue, "personnel")}
+          desactive={!sql60 || !sql61}
+          apercu={apercuDe(personnel.texte)}
+        />
+        <EditeurModele
+          key={`general-${langue}`}
+          id={id}
+          langue={langue}
+          version="general"
+          initial={general.texte}
+          general={general.texte!}
+          modifie={general.modifie}
+          valideExiste
+          desactive={!sql60}
+          apercu={apercuDe(general.texte)}
+        />
+      </div>
     </div>
   );
 }

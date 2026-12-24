@@ -13,6 +13,7 @@ import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
 import { ChoixPays } from "./ChoixPays";
 import { SaluerPrenom } from "./SaluerPrenom";
+import { MarquagesEmails } from "./MarquagesEmails";
 import type { BienCorrespondant, BiensProposes, ListeBiensProposes } from "@/lib/crm/contacts";
 import { RAYON_RECHERCHE_KM as RAYON_KM } from "@/lib/crm/biens-proximite";
 
@@ -66,6 +67,8 @@ export type FicheProps = {
 export type EmailsFiche = {
   sql60: boolean;
   saluerPrenom: boolean;
+  /** SQL 61 (24 dec. 2026) : client marque a la main, connu personnellement. */
+  marquages?: { sql61: boolean; clientMapa: boolean; clientMapaLe: string | null; clientMapaPar: string | null; clientAffaire: boolean; connu: boolean };
   envoyes: { modele: string; nom: string; langue: string; envoye_le: string; choix: "oui" | "non" | null }[];
 };
 
@@ -308,6 +311,18 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
                 </span>
               </p>
               {emails.sql60 ? <SaluerPrenom reference={c.reference} initial={emails.saluerPrenom} desactive={c.type_contact === "societe"} /> : null}
+              {emails.sql60 && emails.marquages ? (
+                <MarquagesEmails
+                  reference={c.reference}
+                  sql61={emails.marquages.sql61}
+                  clientMapa={emails.marquages.clientMapa}
+                  clientMapaDepuis={emails.marquages.clientMapaLe ? dateCourte(emails.marquages.clientMapaLe) : null}
+                  clientMapaPar={emails.marquages.clientMapaPar}
+                  clientAffaire={emails.marquages.clientAffaire}
+                  connu={emails.marquages.connu}
+                  refus={accord === "non"}
+                />
+              ) : null}
               {emails.envoyes.length ? (
                 <ul className="kc-emails">
                   {emails.envoyes.map((x, i) => (

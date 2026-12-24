@@ -26,6 +26,14 @@ export type ModeleBrut = {
   bandeau_alt?: ParLangue<string> | null;
   objet: ParLangue<string>;
   paragraphes: ParLangue<string[]>;
+  /** Texte « Personnel » valide (24 dec. 2026) : absent ou vide = texte general. */
+  personnel?: { objet: Partial<ParLangue<string>>; paragraphes: Partial<ParLangue<string[]>> };
+  /**
+   * Textes generaux remplaces dans le JSON : un texte modifie en base
+   * AVANT cette date, dans ces langues, ne vaut plus (le nouveau texte
+   * valide s'applique). Joyeux Noel fr, en, de : 24 dec. 2026.
+   */
+  remplace_le?: { date: string; langues: string[] };
 };
 
 type Source = {
@@ -67,10 +75,44 @@ export function publicDu(m: ModeleBrut): PublicModele {
 
 /** Texte du modele (valide, ou modifie par Julien dans l'admin). */
 export type TexteModele = { objet: string; paragraphes: string[] };
-export function texteValide(id: string, l: LangueEmail): TexteModele | null {
+
+/**
+ * Deux versions par modele (24 dec. 2026) : « personnel » pour les
+ * contacts « Je le connais personnellement », « general » pour les autres.
+ */
+export const VERSIONS_EMAIL = ["personnel", "general"] as const;
+export type VersionEmail = (typeof VERSIONS_EMAIL)[number];
+export const estVersionEmail = (v: unknown): v is VersionEmail => v === "personnel" || v === "general";
+/** Version d'un contact : le choix fait a la main dans l'envoi, sinon selon « Je le connais personnellement ». */
+export const versionDuContact = (connuPerso: boolean, choix: VersionEmail | null | undefined): VersionEmail => choix ?? (connuPerso ? "personnel" : "general");
+
+/** Texte valide d'une version ; « personnel » : null s'il n'est pas rempli. */
+export function texteValide(id: string, l: LangueEmail, version: VersionEmail = "general"): TexteModele | null {
   const m = modele(id);
-  return m ? { objet: m.objet[l], paragraphes: [...m.paragraphes[l]] } : null;
+  if (!m) return null;
+  if (version === "personnel") {
+    const objet = m.personnel?.objet?.[l] ?? "";
+    const paragraphes = (m.personnel?.paragraphes?.[l] ?? []).filter((x) => x.trim());
+    return objet.trim() && paragraphes.length ? { objet, paragraphes: [...paragraphes] } : null;
+  }
+  return { objet: m.objet[l], paragraphes: [...m.paragraphes[l]] };
 }
+
+/** Texte general modifie en base avant le remplacement du texte valide : il ne vaut plus. */
+export function modifieAvantRemplacement(id: string, l: LangueEmail, modifieLe: string | null): boolean {
+  const r = modele(id)?.remplace_le;
+  if (!r || !r.langues.includes(l)) return false;
+  const t = modifieLe ? Date.parse(modifieLe) : NaN;
+  return !Number.isFinite(t) || t < Date.parse(r.date);
+}
+
+/**
+ * Champs libres (24 dec. 2026), utilisables dans tout modele et toute
+ * langue : remplis par le code depuis la fiche. Donnee absente : le champ
+ * disparait avec ce qui l'annonce (« , [prénom] », « à [commune du bien] »).
+ */
+export const CHAMPS_LIBRES = ["prénom", "commune du bien"] as const;
+export const estChampLibre = (c: string) => (CHAMPS_LIBRES as readonly string[]).includes(c);
 
 /** Champs a remplir d'un texte : passages entre crochets. */
 export const CHAMP_CROCHETS = /\[([^\]]+)\]/g;

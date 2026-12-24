@@ -15,6 +15,7 @@
     "test:import-apimo": "node --import tsx scripts/test-import-apimo.mts",
     "test:fiche-kyc4": "node --import tsx scripts/test-fiche-kyc4.mts",
     "test:kyc-parcours": "node --import tsx scripts/test-kyc-parcours.mts",
+    "test:emails-envois-clients": "node --import tsx scripts/test-emails-envois-clients.mts",
     "audit:security": "node scripts/security/audit-inventory.mjs",
     "securite:cles": "node scripts/securite-ia/cherche-cles.mjs",
     "securite:cles-historique": "node scripts/securite-ia/cherche-cles.mjs --historique",

@@ -731,31 +731,69 @@
         "lb": "Schéi Feierdeeg"
       },
       "objet": {
-        "fr": "Joyeux Noël et belles fêtes !",
-        "en": "Merry Christmas and happy holidays!",
-        "de": "Frohe Weihnachten und schöne Festtage!",
+        "fr": "Belles fêtes de fin d'année",
+        "en": "Season's greetings",
+        "de": "Frohe Festtage",
         "lb": "Schéi Chrëschtdeeg a schéi Feierdeeg!"
       },
       "paragraphes": {
         "fr": [
-          "En cette fin d'année, je tenais simplement à vous dire merci, pour votre confiance et pour tous nos échanges.",
-          "Je vous souhaite de merveilleuses fêtes, entouré de ceux que vous aimez.",
-          "Et si 2027 doit être l'année d'un projet immobilier, vous savez où me trouver !"
+          "Bonjour [prénom],",
+          "À l'approche de Noël, je tenais à vous adresser, au nom de MAPA Property, mes meilleurs vœux de fin d'année.",
+          "Que ces fêtes vous apportent du repos et de beaux moments avec vos proches.",
+          "Si un projet immobilier se présente en 2027, vente, achat ou location au Luxembourg, je reste à votre écoute, sans engagement."
         ],
         "en": [
-          "As the year draws to a close, I simply wanted to say thank you, for your trust and for all our conversations.",
-          "I wish you a wonderful holiday season, surrounded by the people you love.",
-          "And if 2027 is to be the year of a property project, you know where to find me!"
+          "Dear [prénom],",
+          "As Christmas approaches, I would like to send you my warmest wishes for the festive season on behalf of MAPA Property.",
+          "May these holidays bring you rest and happy moments with your loved ones.",
+          "Should a property project come up in 2027, whether selling, buying or renting in Luxembourg, I am here to help, with no obligation."
         ],
         "de": [
-          "Zum Jahresende möchte ich Ihnen einfach Danke sagen, für Ihr Vertrauen und all unsere Gespräche.",
-          "Ich wünsche Ihnen wundervolle Festtage im Kreise Ihrer Liebsten.",
-          "Und falls 2027 das Jahr eines Immobilienprojekts wird: Sie wissen, wo Sie mich finden!"
+          "Guten Tag [prénom],",
+          "kurz vor Weihnachten möchte ich Ihnen im Namen von MAPA Property meine besten Wünsche zum Jahresende übermitteln.",
+          "Mögen Ihnen die Feiertage Erholung und schöne Momente mit Ihren Liebsten schenken.",
+          "Sollte 2027 ein Immobilienprojekt anstehen, ob Verkauf, Kauf oder Miete in Luxemburg, bin ich gern für Sie da, ganz unverbindlich."
         ],
         "lb": [
           "Um Enn vum Joer wollt ech Iech einfach Merci soen, fir Äert Vertrauen a fir all eis Gespréicher.",
           "Ech wënschen Iech wonnerbar Feierdeeg, ëmgi vun deenen, déi Dir gär hutt.",
           "A wann 2027 d'Joer vun engem Immobilieprojet gëtt, wësst Dir, wou Dir mech fannt!"
+        ]
+      },
+      "personnel": {
+        "objet": {
+          "fr": "Joyeux Noël, [prénom] !",
+          "en": "Merry Christmas, [prénom]!",
+          "de": "Frohe Weihnachten, [prénom]!"
+        },
+        "paragraphes": {
+          "fr": [
+            "Bonjour [prénom],",
+            "En cette fin d'année, je voulais prendre un instant pour vous écrire, tout simplement. Vous accompagner dans votre projet à [commune du bien] a été un vrai plaisir, et je garde un excellent souvenir de nos échanges.",
+            "Je vous souhaite de très belles fêtes, du temps pour vous et pour ceux qui comptent.",
+            "Et si un nouveau projet se dessine en 2027, pour vous ou pour un proche, ce sera une joie d'en parler autour d'un café."
+          ],
+          "en": [
+            "Dear [prénom],",
+            "As the year draws to a close, I simply wanted to take a moment to write to you. Working with you on your project in [commune du bien] was a real pleasure, and I have very fond memories of our conversations.",
+            "I wish you a wonderful festive season, with time for yourself and for the people who matter most.",
+            "And if a new project takes shape in 2027, for you or someone close to you, I would be delighted to talk it over with you, over a coffee."
+          ],
+          "de": [
+            "Guten Tag [prénom],",
+            "zum Jahresende möchte ich mir einfach einen Moment nehmen, um Ihnen zu schreiben. Sie bei Ihrem Projekt in [commune du bien] zu begleiten, war mir eine große Freude, und ich denke gern an unsere Gespräche zurück.",
+            "Ich wünsche Ihnen wunderschöne Feiertage, mit Zeit für sich und für die Menschen, die Ihnen wichtig sind.",
+            "Und sollte 2027 ein neues Projekt entstehen, für Sie oder für jemanden aus Ihrem Umfeld, spreche ich sehr gern bei einem Kaffee mit Ihnen darüber."
+          ]
+        }
+      },
+      "remplace_le": {
+        "date": "2026-12-24T12:15:00Z",
+        "langues": [
+          "fr",
+          "en",
+          "de"
         ]
       }
     },
@@ -797,5 +835,6 @@
         ]
       }
     }
-  ]
+  ],
+  "note_versions": "24/12/2026 : chaque modele peut avoir un texte « personnel » (contacts « Je le connais personnellement ») ; vide = texte general. Champs libres utilisables partout : [prénom] et [commune du bien] ; un premier paragraphe court qui contient [prénom] et finit par une virgule remplace la salutation automatique. Joyeux Noël fr, en, de remplaces le 24/12/2026 (textes de Julien)."
 }

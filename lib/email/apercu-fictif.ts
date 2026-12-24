@@ -26,6 +26,6 @@ export const BIENS_FICTIFS: readonly BienSelection[] = [
 
 export const LIENS_FICTIFS = { oui: "https://mapaproperty.lu/fr/garder-contact/apercu?choix=oui", non: "https://mapaproperty.lu/fr/garder-contact/apercu?choix=non" };
 
-export function apercuFictif(id: string, l: LangueEmail, texte: TexteModele): { ok: true; email: EmailCompose } | { ok: false; raison: string } {
-  return composerEmail(id, l, texte, donneesFictives(l), LIENS_FICTIFS, { biens: BIENS_FICTIFS });
+export function apercuFictif(id: string, l: LangueEmail, texte: TexteModele, liens: { oui: string; non: string } = LIENS_FICTIFS): { ok: true; email: EmailCompose } | { ok: false; raison: string } {
+  return composerEmail(id, l, texte, donneesFictives(l), liens, { biens: BIENS_FICTIFS });
 }

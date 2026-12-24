@@ -2,17 +2,23 @@
 // nombre de destinataires, nombre d'ecartes et leurs raisons, « M'envoyer
 // un test », puis « Envoyer a N contacts » apres confirmation, un par un, a
 // la cadence reglee, avec la progression ; reprise apres une interruption.
+// 24 dec. 2026 : liste des destinataires avec les vrais noms et e-mails
+// (ecran de l'administrateur connecte), recherche, filtres, marquage
+// « client » des ecartes « pas d'accord et pas client », version de
+// l'e-mail (Personnel ou General) contact par contact.
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { dateCourte } from "@/lib/crm/contacts-outils";
-import { sql60Present } from "@/lib/crm/liste-enrichie";
+import { chargerListeEnrichie, sql60Present } from "@/lib/crm/liste-enrichie";
 import { VUES_LISTE } from "@/lib/crm/liste-filtres";
-import { apercuPremier, lireCadence, lireDestinataires, lireEnvoi } from "@/lib/email/campagnes";
-import { modele, TEXTES_EMAIL } from "@/lib/email/modeles-clients";
+import { apercuPremier, lireCadence, lireDestinataires, lireEnvoi, texteDeVersion } from "@/lib/email/campagnes";
+import { lignesDestinataires } from "@/lib/email/destinataires-vue";
+import { LANGUES_EMAIL, modele, TEXTES_EMAIL, type LangueEmail } from "@/lib/email/modeles-clients";
 import { supabaseService } from "@/lib/supabase-service";
 import { EnvoiPilote } from "../../_components/EnvoiPilote";
+import { ListeDestinataires } from "../../_components/ListeDestinataires";
 import { PreparerForm } from "../../_components/PreparerForm";
 
 export const dynamic = "force-dynamic";
@@ -38,12 +44,13 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
   const compte = (etat: string) => dest.filter((d) => d.etat === etat).length;
   const raisons = new Map<string, number>();
   for (const d of dest) if (d.etat === "ecarte" && d.raison) raisons.set(d.raison, (raisons.get(d.raison) ?? 0) + 1);
-  const refs = new Map<string, string>();
-  const ids = [...new Set(dest.map((d) => d.contact_id))];
-  for (let i = 0; i < ids.length; i += 200) {
-    const { data } = await svc.from("crm_contacts").select("id,reference").in("id", ids.slice(i, i + 200));
-    for (const r of (data as { id: string; reference: string }[] | null) ?? []) refs.set(r.id, r.reference);
-  }
+  // Vrais noms et e-mails pour l'administrateur connecte (dechiffres en memoire, jamais journalises).
+  const e = dest.length ? await chargerListeEnrichie(svc) : null;
+  const personnel = new Set<LangueEmail>();
+  for (const l of LANGUES_EMAIL) if ((await texteDeVersion(svc, envoi.modele, l, "personnel")).texte) personnel.add(l);
+  const lignes = e ? lignesDestinataires(e, dest, personnel) : [];
+  const dates: Record<string, string> = {};
+  for (const l of lignes) for (const d of [l.envoye_le, l.premier_contact_le]) if (d && !dates[d]) dates[d] = dateCourte(d);
   const vue = typeof sp.vue === "string" && (VUES_LISTE as readonly string[]).includes(sp.vue) ? sp.vue : "tous";
 
   return (
@@ -97,7 +104,7 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
             <h2 className="k-h2">{t("apercu_premier")}</h2>
             {premier ? (
               <>
-                <p className="k-note">{t("apercu_premier_aide", { reference: premier.reference, langue: t(`langue.${premier.langue}`) })}</p>
+                <p className="k-note">{t("apercu_premier_aide", { reference: premier.reference, langue: t(`langue.${premier.langue}`) })} {t("apercu_version", { version: t(`version.${premier.version}`) })}</p>
                 <p className="ke-objet">{premier.email.objet}</p>
                 <iframe className="ke-apercu" title={t("apercu_premier")} srcDoc={premier.email.html} sandbox="" />
               </>
@@ -105,26 +112,7 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
               <p className="k-note">{t("apercu_aucun")}</p>
             )}
           </section>
-          <section className="k-section">
-            <h2 className="k-h2">{t("destinataires")}</h2>
-            <ul className="ke-liste">
-              {dest.slice(0, 300).map((d) => {
-                const ref = refs.get(d.contact_id);
-                return (
-                  <li key={d.id}>
-                    {ref ? <Link href={`/admin/contacts/${ref}`} className="k-a">{ref}</Link> : <span>{t("contact_retire")}</span>}
-                    <span>
-                      <span className={`ke-pastille ${d.etat === "envoye" ? "ke-oui" : d.etat === "ecarte" ? "ke-orange" : d.etat === "echec" ? "ke-non" : ""}`}>{t(`etat.${d.etat}`)}</span>{" "}
-                      {d.raison ? <span className="k-note">{t.has(`raison.${d.raison}`) ? t(`raison.${d.raison}`) : d.raison}</span> : null}
-                      {d.envoye_le ? <span className="k-note"> {dateCourte(d.envoye_le)}</span> : null}
-                      {d.choix ? <span className={`ke-pastille ${d.choix === "oui" ? "ke-oui" : "ke-non"}`}> {t(`choix.${d.choix}`)}</span> : null}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            {dest.length > 300 ? <p className="k-note">{t("destinataires_plus", { n: dest.length - 300 })}</p> : null}
-          </section>
+<ListeDestinataires envoiId={id} lignes={lignes} modifiable={envoi.statut === "brouillon" || envoi.statut === "en_cours"} sql61={!!e?.sql61} dates={dates} />
         </>
       )}
     </div>
