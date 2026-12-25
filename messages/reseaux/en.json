@@ -1,0 +1,133 @@
+{
+  "lieux": {
+    "pays": {
+      "nom": "Luxembourg",
+      "a": "in Luxembourg"
+    },
+    "steinfort": {
+      "nom": "Steinfort",
+      "a": "in Steinfort"
+    },
+    "mamer": {
+      "nom": "Mamer",
+      "a": "in Mamer"
+    },
+    "capellen": {
+      "nom": "Capellen",
+      "a": "in Capellen"
+    },
+    "kehlen": {
+      "nom": "Kehlen",
+      "a": "in Kehlen"
+    },
+    "hobscheid": {
+      "nom": "Hobscheid",
+      "a": "in Hobscheid"
+    },
+    "garnich": {
+      "nom": "Garnich",
+      "a": "in Garnich"
+    }
+  },
+  "zone_commune": "in the commune of {commune}",
+  "zone_pays": "in Luxembourg",
+  "mention": "MAPA Property, a brand of MAPA Synergy Sàrl",
+  "apercu": "TO BE APPROVED",
+  "chiffre": "€{valeur} per m²",
+  "bien_appartement_vente": "Average sale price of existing apartments {zone}",
+  "bien_maison_annonce": "Average asking price of houses {zone}",
+  "question_appartement_vente": "Existing apartment, average sale price.",
+  "question_maison_annonce": "House, average asking price.",
+  "source_vente": "Average of sales signed from 1 July 2025 to 30 June 2026. Observatoire de l'Habitat, published on 24 September 2026.",
+  "source_annonce": "Average of 2025 asking prices, not sale prices. Observatoire de l'Habitat, published on 26 March 2026.",
+  "modeles": {
+    "carrousel_vendeurs": {
+      "slides": [
+        {
+          "titre": "Do you own a home {a}?"
+        },
+        {
+          "titre": "Any works since you bought it?"
+        },
+        {
+          "titre": "A garage, a cellar, a garden?"
+        },
+        {
+          "titre": "Which energy class?"
+        },
+        {
+          "titre": "What is your property worth?",
+          "sous": "Online estimate at mapaproperty.lu"
+        }
+      ],
+      "legende": "Do you own a home {a}? Works, outdoor space and energy class all count towards the value of your property.\n\nGet a first price range online, then an on-site appointment if you wish:\n{lien}\n\n{mention}"
+    },
+    "carrousel_acquereurs": {
+      "slides": [
+        {
+          "titre": "Looking for a home {a}?"
+        },
+        {
+          "titre": "House or apartment?"
+        },
+        {
+          "titre": "How many bedrooms?"
+        },
+        {
+          "titre": "Receive our properties 24 hours before publication",
+          "sous": "Sign up at mapaproperty.lu"
+        }
+      ],
+      "legende": "Looking for a home {a}? Tell us what you are looking for and receive our properties 24 hours before they are published:\n{lien}\n\n{mention}"
+    },
+    "prix_question": {
+      "slides": [
+        {
+          "titre": "What does a square metre cost {zone}?",
+          "sous": "{question} Answer tomorrow."
+        }
+      ],
+      "legende": "What does a square metre cost {zone}? {question}\n\nShare your answer in the comments. Ours comes tomorrow.\n\n{mention}"
+    },
+    "prix_reponse": {
+      "slides": [
+        {
+          "titre": "{chiffre}",
+          "sous": "{bien}",
+          "note": "{source}"
+        },
+        {
+          "titre": "And yours?",
+          "sous": "Online estimate at mapaproperty.lu"
+        }
+      ],
+      "legende": "{bien}: {chiffre}, on average.\n{source}\n\nEvery property is different. For yours:\n{lien}\n\n{mention}"
+    },
+    "sondage_vendeurs": {
+      "slides": [
+        {
+          "titre": "Do you know what your property {a} is worth?"
+        }
+      ],
+      "question": "Do you know what your property is worth?",
+      "reponses": [
+        "Yes",
+        "Not really"
+      ],
+      "legende": "To get a first idea:\n{lien}\n\n{mention}"
+    },
+    "sondage_acquereurs": {
+      "slides": [
+        {
+          "titre": "See a property {a} 24 hours before everyone else?"
+        }
+      ],
+      "question": "See a property 24 hours before everyone else?",
+      "reponses": [
+        "Yes, please",
+        "I am not looking"
+      ],
+      "legende": "Receive our properties 24 hours before they are published:\n{lien}\n\n{mention}"
+    }
+  }
+}

@@ -34,6 +34,7 @@ import { sendBackupReport } from "@/lib/backup/report-step";
 import { supabaseService } from "@/lib/supabase-service";
 import { detailTache, mettreAJourDansLeBudget, LISTES_ORDRE } from "@/lib/conformite/sanctions/planification";
 import { lancerControleFuite } from "@/lib/security/controle-fuite";
+import { annoncerPublicationsDuJour } from "@/lib/reseaux/publications";
 import { envoyerRapportDuJour } from "@/lib/security/rapport-quotidien";
 
 /** Temps laisse a l'analyse des pages publiques dans la tache du matin. */
@@ -88,6 +89,8 @@ export async function runDailyTask(now = new Date(), debutMs = Date.now()): Prom
   // Rappels Claude (nov. 2026) : e-mail a J-60, J-15 et le jour de
   // l'echeance (cle API, credits), un seul par palier (claude_reminders).
   results.push(await step("claude_reminders", () => sendClaudeReminders(now)));
+  // Publications reseaux sociaux du jour (25 dec. 2026) : notification « Publication prete ».
+  results.push(await step("publications_jour", () => annoncerPublicationsDuJour(supabaseService(), now)));
   results.push(await step("retention", () => purgeExpiredRows(now)));
   results.push(
     await step("controle_fuite", async () => {

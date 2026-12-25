@@ -1,0 +1,133 @@
+{
+  "lieux": {
+    "pays": {
+      "nom": "Lëtzebuerg",
+      "a": "zu Lëtzebuerg"
+    },
+    "steinfort": {
+      "nom": "Stengefort",
+      "a": "zu Stengefort"
+    },
+    "mamer": {
+      "nom": "Mamer",
+      "a": "zu Mamer"
+    },
+    "capellen": {
+      "nom": "Capellen",
+      "a": "zu Capellen"
+    },
+    "kehlen": {
+      "nom": "Kielen",
+      "a": "zu Kielen"
+    },
+    "hobscheid": {
+      "nom": "Habscht",
+      "a": "zu Habscht"
+    },
+    "garnich": {
+      "nom": "Garnech",
+      "a": "zu Garnech"
+    }
+  },
+  "zone_commune": "an der Gemeng {commune}",
+  "zone_pays": "zu Lëtzebuerg",
+  "mention": "MAPA Property, eng Mark vun der MAPA Synergy Sàrl",
+  "apercu": "NACH NET VALIDÉIERT",
+  "chiffre": "{valeur} € pro m²",
+  "bien_appartement_vente": "Duerchschnëttleche Verkafspräis vun existéierenden Appartementer {zone}",
+  "bien_maison_annonce": "Duerchschnëttlechen ugekënnegte Präis vun Haiser {zone}",
+  "question_appartement_vente": "Existéierenden Appartement, duerchschnëttleche Verkafspräis.",
+  "question_maison_annonce": "Haus, duerchschnëttlechen ugekënnegte Präis.",
+  "source_vente": "Duerchschnëtt vun de Verkeef vum 1. Juli 2025 bis den 30. Juni 2026. Observatoire de l'Habitat, publizéiert de 24. September 2026.",
+  "source_annonce": "Duerchschnëtt vun den ugekënnegte Präisser 2025, keng Verkafspräisser. Observatoire de l'Habitat, publizéiert de 26. Mäerz 2026.",
+  "modeles": {
+    "carrousel_vendeurs": {
+      "slides": [
+        {
+          "titre": "Hutt Dir eng Immobilie {a}?"
+        },
+        {
+          "titre": "Aarbechte gemaach zënter dem Kaf?"
+        },
+        {
+          "titre": "Eng Garage, e Keller, e Gaart?"
+        },
+        {
+          "titre": "Wéi eng Energieklass?"
+        },
+        {
+          "titre": "Wat ass Är Immobilie wäert?",
+          "sous": "Online-Schätzung op mapaproperty.lu"
+        }
+      ],
+      "legende": "Hutt Dir eng Immobilie {a}? Aarbechten, Terrass, Gaart an Energieklass zielen beim Wäert.\n\nKritt eng éischt Präisspan online, an duerno e Rendez-vous op der Plaz, wann Dir wëllt:\n{lien}\n\n{mention}"
+    },
+    "carrousel_acquereurs": {
+      "slides": [
+        {
+          "titre": "Sicht Dir {a}?"
+        },
+        {
+          "titre": "Haus oder Appartement?"
+        },
+        {
+          "titre": "Wéi vill Schlofkummeren?"
+        },
+        {
+          "titre": "Kritt eis Objeten 24 Stonne virun der Publikatioun",
+          "sous": "Aschreiwung op mapaproperty.lu"
+        }
+      ],
+      "legende": "Sicht Dir {a}? Sot eis, wat Dir sicht, a kritt eis Objeten 24 Stonne virun der Publikatioun:\n{lien}\n\n{mention}"
+    },
+    "prix_question": {
+      "slides": [
+        {
+          "titre": "Wat kascht e Quadratmeter {zone}?",
+          "sous": "{question} Äntwert muer."
+        }
+      ],
+      "legende": "Wat kascht e Quadratmeter {zone}? {question}\n\nSchreift Är Äntwert an d'Kommentaren. Eis kënnt muer.\n\n{mention}"
+    },
+    "prix_reponse": {
+      "slides": [
+        {
+          "titre": "{chiffre}",
+          "sous": "{bien}",
+          "note": "{source}"
+        },
+        {
+          "titre": "An Är Immobilie?",
+          "sous": "Online-Schätzung op mapaproperty.lu"
+        }
+      ],
+      "legende": "{bien}: {chiffre}, am Duerchschnëtt.\n{source}\n\nAll Immobilie ass anescht. Fir Är:\n{lien}\n\n{mention}"
+    },
+    "sondage_vendeurs": {
+      "slides": [
+        {
+          "titre": "Wësst Dir, wat Är Immobilie {a} wäert ass?"
+        }
+      ],
+      "question": "Wësst Dir, wat Är Immobilie wäert ass?",
+      "reponses": [
+        "Jo",
+        "Net wierklech"
+      ],
+      "legende": "Fir eng éischt Iddi ze kréien:\n{lien}\n\n{mention}"
+    },
+    "sondage_acquereurs": {
+      "slides": [
+        {
+          "titre": "En Objet {a} 24 Stonne virun deenen anere gesinn?"
+        }
+      ],
+      "question": "En Objet 24 Stonne virun deenen anere gesinn?",
+      "reponses": [
+        "Jo, gären",
+        "Ech sichen näischt"
+      ],
+      "legende": "Kritt eis Objeten 24 Stonne virun der Publikatioun:\n{lien}\n\n{mention}"
+    }
+  }
+}

@@ -39,6 +39,7 @@ import {
   Newspaper,
   BellRing,
   HousePlus,
+  Megaphone,
 } from "lucide-react";
 
 export type AdminNavItem = { href: string; key: string; icon: typeof Lock; match: "exact" | "prefix" };
@@ -74,6 +75,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/faq", key: "faq", icon: MessageCircleQuestion, match: "prefix" },
       { href: "/admin/elena-questions", key: "elena_questions", icon: MessageSquareWarning, match: "prefix" },
       { href: "/admin/documents", key: "documents", icon: FolderArchive, match: "prefix" },
+      // Publications reseaux sociaux (25 dec. 2026) : a valider puis a partager.
+      { href: "/admin/reseaux", key: "reseaux", icon: Megaphone, match: "prefix" },
       { href: "/admin/contenu", key: "content", icon: LayoutTemplate, match: "prefix" },
     ],
   },

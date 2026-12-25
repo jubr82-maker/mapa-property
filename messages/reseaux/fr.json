@@ -1,0 +1,133 @@
+{
+  "lieux": {
+    "pays": {
+      "nom": "Luxembourg",
+      "a": "au Luxembourg"
+    },
+    "steinfort": {
+      "nom": "Steinfort",
+      "a": "à Steinfort"
+    },
+    "mamer": {
+      "nom": "Mamer",
+      "a": "à Mamer"
+    },
+    "capellen": {
+      "nom": "Capellen",
+      "a": "à Capellen"
+    },
+    "kehlen": {
+      "nom": "Kehlen",
+      "a": "à Kehlen"
+    },
+    "hobscheid": {
+      "nom": "Hobscheid",
+      "a": "à Hobscheid"
+    },
+    "garnich": {
+      "nom": "Garnich",
+      "a": "à Garnich"
+    }
+  },
+  "zone_commune": "dans la commune de {commune}",
+  "zone_pays": "au Luxembourg",
+  "mention": "MAPA Property, une marque de MAPA Synergy Sàrl",
+  "apercu": "À VALIDER",
+  "chiffre": "{valeur} € par m²",
+  "bien_appartement_vente": "Prix de vente moyen des appartements existants {zone}",
+  "bien_maison_annonce": "Prix annoncé moyen des maisons {zone}",
+  "question_appartement_vente": "Appartement existant, prix de vente moyen.",
+  "question_maison_annonce": "Maison, prix annoncé moyen.",
+  "source_vente": "Moyenne des ventes signées du 1er juillet 2025 au 30 juin 2026. Observatoire de l'Habitat, publié le 24 septembre 2026.",
+  "source_annonce": "Moyenne des prix annoncés en 2025, pas des prix de vente. Observatoire de l'Habitat, publié le 26 mars 2026.",
+  "modeles": {
+    "carrousel_vendeurs": {
+      "slides": [
+        {
+          "titre": "Propriétaire {a} ?"
+        },
+        {
+          "titre": "Des travaux depuis votre achat ?"
+        },
+        {
+          "titre": "Un garage, une cave, un jardin ?"
+        },
+        {
+          "titre": "Quelle classe énergie ?"
+        },
+        {
+          "titre": "Combien vaut votre bien ?",
+          "sous": "Estimation en ligne sur mapaproperty.lu"
+        }
+      ],
+      "legende": "Propriétaire {a} ? Les travaux, les extérieurs et la classe énergie comptent dans la valeur de votre bien.\n\nObtenez une première fourchette en ligne, puis un rendez-vous sur place si vous le souhaitez :\n{lien}\n\n{mention}"
+    },
+    "carrousel_acquereurs": {
+      "slides": [
+        {
+          "titre": "Vous cherchez {a} ?"
+        },
+        {
+          "titre": "Maison ou appartement ?"
+        },
+        {
+          "titre": "Combien de chambres ?"
+        },
+        {
+          "titre": "Recevez nos biens 24 heures avant leur publication",
+          "sous": "Inscription sur mapaproperty.lu"
+        }
+      ],
+      "legende": "Vous cherchez {a} ? Dites-nous ce que vous cherchez et recevez nos biens 24 heures avant leur publication :\n{lien}\n\n{mention}"
+    },
+    "prix_question": {
+      "slides": [
+        {
+          "titre": "Combien coûte un mètre carré {zone} ?",
+          "sous": "{question} Réponse demain."
+        }
+      ],
+      "legende": "Combien coûte un mètre carré {zone} ? {question}\n\nDonnez votre réponse en commentaire. La nôtre arrive demain.\n\n{mention}"
+    },
+    "prix_reponse": {
+      "slides": [
+        {
+          "titre": "{chiffre}",
+          "sous": "{bien}",
+          "note": "{source}"
+        },
+        {
+          "titre": "Et le vôtre ?",
+          "sous": "Estimation en ligne sur mapaproperty.lu"
+        }
+      ],
+      "legende": "{bien} : {chiffre}, en moyenne.\n{source}\n\nChaque bien est différent. Pour le vôtre :\n{lien}\n\n{mention}"
+    },
+    "sondage_vendeurs": {
+      "slides": [
+        {
+          "titre": "Connaissez-vous la valeur de votre bien {a} ?"
+        }
+      ],
+      "question": "Connaissez-vous la valeur de votre bien ?",
+      "reponses": [
+        "Oui",
+        "Pas vraiment"
+      ],
+      "legende": "Pour avoir une première idée :\n{lien}\n\n{mention}"
+    },
+    "sondage_acquereurs": {
+      "slides": [
+        {
+          "titre": "Voir un bien {a} 24 heures avant les autres ?"
+        }
+      ],
+      "question": "Voir un bien 24 heures avant les autres ?",
+      "reponses": [
+        "Oui, volontiers",
+        "Je ne cherche pas"
+      ],
+      "legende": "Recevez nos biens 24 heures avant leur publication :\n{lien}\n\n{mention}"
+    }
+  }
+}
