@@ -62,6 +62,8 @@ export type FicheProps = {
   controles?: ControlesProps;
   /** E-mails clients (SQL 60) : accord, saluer par le prenom, e-mails envoyes. */
   emails?: EmailsFiche;
+  /** Suivi vendeur et details de recherche (26 dec. 2026), rendus par la page. */
+  complements?: React.ReactNode;
 };
 
 export type EmailsFiche = {
@@ -74,7 +76,7 @@ export type EmailsFiche = {
 
 const CLASSE_KYC = { verifie: "k-vert-texte", en_cours: "", refuse: "k-orange-texte", aucun: "" } as const;
 
-export function FicheView({ contact: c, historique, biens, doublons, conformite, demandes, fusions, typesEchange, maintenantIso, sql50, cle, illisible, controles, emails }: FicheProps) {
+export function FicheView({ contact: c, historique, biens, doublons, conformite, demandes, fusions, typesEchange, maintenantIso, sql50, cle, illisible, controles, emails, complements }: FicheProps) {
   const te = useTranslations("admin_emails");
   const accord = c.consentement_offres === true ? "oui" : c.consentement_offres === false ? "non" : "a_demander";
   const tc = useTranslations("admin_contact_complet");
@@ -152,6 +154,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
           <Link className="k-btn k-btn-ghost" href={`/admin/contacts/${c.reference}/kyc`}>{t("ouvrir_fiche_kyc")}</Link>
         </div>
       </header>
+      {complements}
 
       <div className="k-cols">
         <div className="k-main" style={{ gap: 44 }}>

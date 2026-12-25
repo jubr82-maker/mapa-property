@@ -8,6 +8,7 @@ import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { demandesOuvertes } from "@/lib/vendeur/gestion";
+import { chargerPartisCrm } from "@/lib/crm/vendeurs-crm";
 import { ChoixStatut, Relance } from "./_components/Vendeur";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
@@ -25,6 +26,10 @@ export default async function VendeursPage() {
   // Une relance dont le texte prepare est mal forme n'est jamais proposee.
   const relances = preparees.filter((r) => !defautRelance(r.objet, r.corps));
   const malFormees = preparees.length - relances.length;
+  // Contacts du CRM partis ailleurs (D3) : relances a 3 puis 6 mois, avec accord.
+  const crm = await chargerPartisCrm(supabaseService()).catch(() => ({ sql68: true, partis: [], relances: [] }));
+  const preparesCrm = await Promise.all(crm.relances.map(async (r) => ({ ...r, ...(await texteRelance(r.palier, r.parti.langue, r.parti.commune)) })));
+  const relancesCrm = preparesCrm.filter((r) => !defautRelance(r.objet, r.corps));
   const ligne = (v: Vendeur, fin: React.ReactNode, appeler = false) => (
     <li key={v.id}>
       <Link href={`/admin/estimations/${v.id}`} className="ks-lien">
@@ -65,6 +70,24 @@ export default async function VendeursPage() {
         {relances.length ? (
           <ul className="ks-liste">{relances.map((r) => ligne(r.vendeur, <Relance id={r.vendeur.id} palier={r.palier} objet={r.objet} corps={r.corps} />))}</ul>
         ) : <p className="k-note"><TexteEntier texte={t("relances_vide")} /></p>}
+      </section>
+      <section className="k-section" data-partis-crm>
+        <h2 className="k-h2"><TexteEntier texte={t("crm_titre")} /></h2>
+        <p className="k-sub"><TexteEntier texte={t("crm_aide")} /></p>
+        {!crm.sql68 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("crm_sql68")} /></p> : null}
+        {relancesCrm.length ? (
+          <ul className="ks-liste">{relancesCrm.map((r) => (
+            <li key={`${r.parti.contactId}${r.palier}`}>
+              <Link href={`/admin/contacts/${r.parti.reference}`} className="ks-lien"><strong>{r.parti.nom}</strong><span className="k-note">{t("crm_ligne", { date: formatDateTime(r.parti.depuis_le), palier: t(`palier_${r.palier}`) })}</span></Link>
+              <Relance id={r.parti.contactId} palier={r.palier} objet={r.objet} corps={r.corps} crm />
+            </li>
+          ))}</ul>
+        ) : null}
+        {crm.partis.length ? (
+          <ul className="ks-liste">{crm.partis.map((p) => (
+            <li key={p.contactId}><Link href={`/admin/contacts/${p.reference}`} className="ks-lien"><strong>{p.nom}</strong><span className="k-note">{t("crm_parti_depuis", { date: formatDateTime(p.depuis_le) })}</span><span className="k-note">{p.accord ? t("accord_oui") : t("crm_accord_non")}</span></Link></li>
+          ))}</ul>
+        ) : <p className="k-note"><TexteEntier texte={t("crm_vide")} /></p>}
       </section>
       <section className="k-section">
         <h2 className="k-h2">{t("autres")}</h2>

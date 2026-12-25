@@ -42,57 +42,62 @@ const remettreFiches = () => {
   fiches["C-2026-0001"] = { id: C1, reference: "C-2026-0001", prenom: "Client", nom: "Exemple 1", email: "exemple1@domaine-test.lu", langue: "fr", roles: ["vendeur"], fusionne_dans: null };
   fiches["C-2026-0002"] = { id: C2, reference: "C-2026-0002", prenom: "Client", nom: "Exemple 2", email: "exemple2@domaine-test.lu", langue: "fr", roles: ["acheteur"], fusionne_dans: null };
 };
-const lireContact = (async (_s: unknown, ref: string) => (fiches[ref] ? { contact: fiches[ref] } : null)) as never;
 const contactParId = (async (_s: unknown, id: string) => Object.values(fiches).find((c) => c.id === id) ?? null) as never;
 const mails: { to: unknown; text: string }[] = [];
 const envoyer = (async (m: { to: unknown; text: string }) => { mails.push(m); return { ok: true }; }) as never;
 
+const AF1 = ID(301);
 function poserBien() {
   for (const k of Object.keys(db.tables)) delete db.tables[k];
   db.missing.clear();
   mails.length = 0;
   remettreFiches();
-  db.tables.properties = [{ id: B1, slug: "bien-exemple", title_fr: "Maison exemple", city: "Mamer", is_published: true, mandate_type: "exclusive" }];
+  db.tables.properties = [{ id: B1, slug: "bien-exemple", reference: "REF-EX-1", title_fr: "Maison exemple", city: "Mamer", is_published: true, mandate_type: "exclusive" }];
+  db.tables.crm_affaires = [{ id: AF1, reference: "AF-EX-1", property_id: B1, type_affaire: "vente", statut: "en_cours" }];
+  db.tables.crm_parties = [{ affaire_id: AF1, contact_id: C1, role: "vendeur" }, { affaire_id: AF1, contact_id: C2, role: "acquereur" }];
   db.tables.vendeur_acces = [];
 }
-const creer = (ref: string, confirmeId?: string) => G.creerAcces(supabaseService(), { bienId: B1, contactRef: ref, confirmeId, qui: "admin" } as never, NOW, lireContact);
-const envoyerLien = (jeton: string, contactRef: string, contact: unknown = contactParId) => G.envoyerLien(supabaseService(), { bienId: B1, jeton, contactRef } as never, NOW, { envoyer, contact } as never);
+// Serie 2 (26 dec. 2026) : le lien est rattache a une affaire du bien et a un
+// vendeur partie de cette affaire ; plus de saisie de reference.
+const creer = (contactId: string) => G.creerAcces(supabaseService(), { bienId: B1, affaireId: AF1, contactId, qui: "admin" }, NOW, { contact: contactParId } as never);
+const envoyerLien = (jeton: string, contactId: string, contact: unknown = contactParId) => G.envoyerLien(supabaseService(), { bienId: B1, jeton, affaireId: AF1, contactId, emailVu: Object.values(fiches).find((f) => f.id === contactId)?.email ?? "" }, NOW, { envoyer, contact } as never);
 
 await test("defaut 1 : un contact sans role Vendeur ou Bailleur ne recoit pas de lien", async () => {
   poserBien();
-  const r = await creer("C-2026-0002", C2);
-  assert.equal(r.ok, false, "un acheteur tape par erreur ne doit pas recevoir l'acces au suivi du bien");
+  const r = await creer(C2);
+  assert.equal(r.ok, false, "un acheteur de l'affaire ne doit pas recevoir l'acces au suivi du bien");
   assert.equal(db.tables.vendeur_acces.length, 0);
 });
 
-await test("defaut 1 : aucun lien sans confirmation de la personne affichee", async () => {
+await test("defaut 1 : aucun choix par defaut, le nom et l'adresse sont montres avant la creation", async () => {
   poserBien();
-  assert.equal((await creer("C-2026-0001")).ok, false, "sans confirmation");
-  assert.equal((await creer("C-2026-0001", C2)).ok, false, "confirmation d'une autre personne");
-  assert.equal(db.tables.vendeur_acces.length, 0);
-  const v = await G.verifierContact(supabaseService(), B1, "C-2026-0001", lireContact);
-  assert.ok(v.ok && v.nom === "Client Exemple 1" && v.id === C1, "le nom est montre avant la creation");
-  assert.ok(v.ok && !v.email.includes("exemple1@"), "adresse masquee a l'ecran");
+  const c = await G.choixDestinataires(supabaseService(), B1, { contact: contactParId } as never);
+  assert.ok(c.ok, "choix lisible");
+  if (!c.ok) return;
+  const v = c.affaires.flatMap((a) => a.vendeurs);
+  assert.equal(v.length, 1, "seul le vendeur partie de l'affaire est propose");
+  assert.equal(v[0].nom, "Client Exemple 1");
+  assert.equal(v[0].email, "exemple1@domaine-test.lu");
+  assert.equal(db.tables.vendeur_acces.length, 0, "rien n'est cree a l'affichage");
 });
 
 await test("defaut 1 : a l'envoi, le destinataire est reverifie ; dans le doute, rien ne part", async () => {
   poserBien();
-  const r = await creer("C-2026-0001", C1);
+  const r = await creer(C1);
   assert.ok(r.ok, "creation pour le bon vendeur");
   const jeton = (r as { jeton: string }).jeton;
-  assert.equal((await envoyerLien(jeton, "C-2026-0002")).ok, false, "autre destinataire attendu");
+  assert.equal((await envoyerLien(jeton, C2)).ok, false, "autre destinataire attendu");
   db.tables.properties[0].mandate_type = "simple";
-  assert.equal((await envoyerLien(jeton, "C-2026-0001")).ok, false, "mandat change depuis la creation");
-  db.tables.properties[0].mandate_type = "exclusive";
-  assert.equal((await envoyerLien(jeton, "C-2026-0001", async () => undefined)).ok, false, "fiche illisible : doute");
-  fiches["C-2026-0001"].roles = [];
-  assert.equal((await envoyerLien(jeton, "C-2026-0001")).ok, false, "role vendeur retire");
-  fiches["C-2026-0001"].roles = ["vendeur"];
+  assert.equal((await envoyerLien(jeton, C1)).ok, false, "mandat change depuis la creation");
+  poserBien();
+  const r2 = await creer(C1);
+  const j2 = (r2 as { jeton: string }).jeton;
+  assert.equal((await envoyerLien(j2, C1, async () => undefined)).ok, false, "fiche illisible : doute");
   fiches["C-2026-0001"].fusionne_dans = C2;
-  assert.equal((await envoyerLien(jeton, "C-2026-0001")).ok, false, "fiche fusionnee");
+  assert.equal((await envoyerLien(j2, C1)).ok, false, "fiche fusionnee");
   fiches["C-2026-0001"].fusionne_dans = null;
   assert.equal(mails.length, 0, "aucun e-mail dans le doute");
-  assert.deepEqual(await envoyerLien(jeton, "C-2026-0001"), { ok: true });
+  assert.deepEqual(await envoyerLien(j2, C1), { ok: true });
   assert.equal(mails.length, 1);
   assert.equal(mails[0].to, "exemple1@domaine-test.lu");
 });
@@ -148,8 +153,16 @@ const fetcher = (async (_u: string, init: RequestInit) => {
   const texte = (b.messages ?? []).map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content))).join("\n");
   return new Response(JSON.stringify({ content: [{ type: "text", text: texte }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200 });
 }) as never;
-const traduire = (description: string) =>
-  appelerIA({ fonction: "traduction", champs: { langue: "en", description }, composer: (p) => ({ consigne: "Traduire en anglais.", messages: [{ role: "user", content: p.description }] }), maxTokens: 200 }, { apiKey: "cle-de-test-sans-valeur", fetcher });
+// Serie 2 : une annonce ne part qu'avec l'accord de Julien pour ce texte.
+process.env.CRON_SECRET ??= "secret-de-test-sans-valeur";
+const { preparerEnvoi } = await import("@/lib/ia/passerelle");
+const { signerAccord } = await import("@/lib/ia/accord");
+const accordDe = async (champs: Record<string, string>) => {
+  const p = await preparerEnvoi({ fonction: "traduction", champs });
+  return p.ok ? (signerAccord(p.empreinte) ?? undefined) : undefined;
+};
+const traduire = async (description: string) =>
+  appelerIA({ fonction: "traduction", champs: { langue: "en", description }, accord: await accordDe({ langue: "en", description }), composer: (p) => ({ consigne: "Traduire en anglais.", messages: [{ role: "user", content: p.description }] }), maxTokens: 200 }, { apiKey: "cle-de-test-sans-valeur", fetcher });
 
 await test("defaut 3 : un nom inconnu sans civilite ne part pas vers l'IA, et revient chez nous au retour", async () => {
   envoyes.length = 0;
@@ -187,7 +200,7 @@ await test("defaut 17 : un texte brut glisse dans la consigne ou les messages es
   const r1 = await appelerIA({ fonction: "recherche", champs: { phrase: brut }, composer: () => ({ consigne: "Rechercher.", messages: [{ role: "user", content: brut }] }), maxTokens: 50 }, { apiKey: "cle-de-test-sans-valeur", fetcher });
   assert.equal(r1.ok, false, "texte de visiteur glisse tel quel");
   const annonce = "Maison lumineuse à Mamer. Le propriétaire Vexmarel accepte les offres.";
-  const r2 = await appelerIA({ fonction: "traduction", champs: { langue: "en", description: annonce }, composer: (p) => ({ consigne: `Traduire : ${annonce}`, messages: [{ role: "user", content: p.description }] }), maxTokens: 50 }, { apiKey: "cle-de-test-sans-valeur", fetcher });
+  const r2 = await appelerIA({ fonction: "traduction", champs: { langue: "en", description: annonce }, accord: await accordDe({ langue: "en", description: annonce }), composer: (p) => ({ consigne: `Traduire : ${annonce}`, messages: [{ role: "user", content: p.description }] }), maxTokens: 50 }, { apiKey: "cle-de-test-sans-valeur", fetcher });
   assert.equal(r2.ok, false, "annonce glissee dans la consigne");
   assert.equal(envoyes.length, 0);
 });

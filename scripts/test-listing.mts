@@ -464,9 +464,14 @@ test("messages : modeles des 3 langues complets, namespace hors navigateur publi
   const ns = readFileSync(join(root, "lib/i18n-client-messages.ts"), "utf8");
   assert.ok(ns.includes('"listing_model"'));
 });
-test("Claude : consigne de redaction transmise a la traduction des annonces (import, etape 0)", () => {
+test("Claude : consigne de redaction transmise a la traduction des annonces (bouton Traduire, serie 2)", () => {
+  // Serie 2 (26 dec. 2026) : l'import ne traduit plus de lui-meme (la
+  // traduction est un autre texte, qui demande son propre accord). La
+  // traduction passe par le bouton, dont la consigne porte les regles.
   const src = readFileSync(join(root, "app/admin/properties/import-actions.ts"), "utf8");
-  assert.ok(src.includes('translateFields(source, "en", { extraRules: listingWritingPrompt("en") })') && src.includes('translateFields(source, "de", { extraRules: listingWritingPrompt("de") })'));
+  assert.ok(!src.includes("translateFields("), "plus de traduction automatique a l'import");
+  const tl = readFileSync(join(root, "lib/claude/translate-listing.ts"), "utf8");
+  assert.ok(tl.includes("${listingWritingPrompt(target)}"));
   const tr = readFileSync(join(root, "lib/claude/translate-fields.ts"), "utf8");
   assert.ok(tr.includes("${extraRules}"));
 });

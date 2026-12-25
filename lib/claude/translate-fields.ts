@@ -12,7 +12,7 @@ import { champsAnnonceVersIA } from "@/lib/conformite/versia";
 const LANG_NAME = { en: "English", de: "German" } as const;
 export type TargetLang = keyof typeof LANG_NAME;
 
-export type FieldsTranslation = { ok: true; values: Record<string, string>; usage: ClaudeUsage; champs: string[] } | { ok: false; code: string; usage: ClaudeUsage; champs: string[] };
+export type FieldsTranslation = { ok: true; values: Record<string, string>; usage: ClaudeUsage; champs: string[] } | { ok: false; code: string; usage: ClaudeUsage; champs: string[]; raison?: string };
 
 export function fieldsSystem(target: TargetLang, extraRules = ""): string {
   return `You translate real estate texts from French into ${LANG_NAME[target]} for a real estate agency in Luxembourg.
@@ -28,7 +28,7 @@ Return only one JSON object with exactly the same keys as the input, each value 
 export async function translateFields(
   fields: Record<string, string | null | undefined>,
   target: TargetLang,
-  opts: { apiKey?: string | null; fetcher?: Fetcher; extraRules?: string } = {},
+  opts: { apiKey?: string | null; fetcher?: Fetcher; extraRules?: string; accord?: string | null; masques?: readonly string[] } = {},
 ): Promise<FieldsTranslation> {
   // Chantier 2A : seules les cles de texte d'annonce sortent (versIA).
   const source = Object.fromEntries(Object.entries(champsAnnonceVersIA(fields)).filter(([, v]) => typeof v === "string" && v.trim().length > 0)) as Record<string, string>;
@@ -41,10 +41,13 @@ export async function translateFields(
       composer: (propres) => ({ consigne: fieldsSystem(target, opts.extraRules ?? ""), messages: [{ role: "user", content: JSON.stringify(propres) }] }),
       maxTokens,
       reperesObligatoires: true,
+      // Sans accord de Julien pour CE texte, la passerelle refuse (A2, 26 dec.).
+      accord: opts.accord,
+      masques: opts.masques,
     },
     { apiKey: opts.apiKey ?? process.env.ANTHROPIC_API_KEY ?? "", fetcher: opts.fetcher },
   );
-  if (!call.ok) return { ok: false, code: call.code, usage: call.usage, champs: call.champs };
+  if (!call.ok) return { ok: false, code: call.code, usage: call.usage, champs: call.champs, raison: call.raison };
   const o = parseJsonObject(call.text);
   if (!o) return { ok: false, code: "incomplete", usage: call.usage, champs: call.champs };
   const values: Record<string, string> = {};

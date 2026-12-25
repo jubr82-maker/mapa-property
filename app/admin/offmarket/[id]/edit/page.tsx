@@ -14,10 +14,11 @@ export default async function EditOffmarketPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string }>;
+  searchParams: Promise<{ created?: string; traduction?: string }>;
 }) {
   await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_offmarket" });
+  const tIa = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_ia_apercu" });
   const { id } = await params;
   const sp = await searchParams;
   const row = await fetchOffmarketAdminById(id);
@@ -45,6 +46,11 @@ export default async function EditOffmarketPage({
       {sp.created && (
         <p className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-700">
           {t("edit.created")}
+        </p>
+      )}
+      {(sp.traduction === "bloquee" || sp.traduction === "indisponible") && (
+        <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900" data-traduction-offmarket>
+          {tIa(`offmarket_${sp.traduction}`)}
         </p>
       )}
       <OffmarketForm row={row} mode="edit" />

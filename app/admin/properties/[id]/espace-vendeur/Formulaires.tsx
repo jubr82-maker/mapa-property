@@ -2,10 +2,11 @@
 
 // Espace vendeur : petits formulaires de l'admin (25 dec. 2026).
 import { DateField } from "@/components/ui/DateField";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import type { LigneVisite } from "@/lib/vendeur/gestion";
-import { avisAction, creerAccesAction, envoyerLienAction, etapeAction, immotopAction, revoquerAction, statutVisiteAction, traiterAction, verifierContactAction, visiteAction } from "./actions";
+import type { Choix, ChoixAffaire, Destinataire, LigneVisite } from "@/lib/vendeur/gestion";
+import { alerteVueAction, avisAction, choixAction, creerAccesAction, envoyerLienAction, etapeAction, immotopAction, revoquerAction, statutVisiteAction, traiterAction, visiteAction } from "./actions";
 
 type R = { ok: boolean; erreur?: string };
 
@@ -24,28 +25,59 @@ function useEnvoi() {
   return { t, enCours, faire, message };
 }
 
-export function CreerLien({ bien }: { bien: string }) {
+/**
+ * Lien vendeur (B du 26 dec. 2026) : 1. liste des vendeurs parties d'une
+ * affaire en cours du bien, aucun choix par defaut ; 2. recapitulatif (bien,
+ * mandat, nom, e-mail) puis creation ; 3. envoi a cette personne. Le serveur
+ * reverifie tout a chaque etape.
+ */
+export function CreerLien({ bien, bienNom }: { bien: string; bienNom: string }) {
   const { t, enCours, faire, message } = useEnvoi();
-  const [ref, setRef] = useState("");
-  // Etape 1 : la personne trouvee, montree avant toute creation.
-  const [vue, setVue] = useState<{ id: string; reference: string; nom: string; email: string } | null>(null);
-  const [cree, setCree] = useState<{ lien: string; jeton: string; nom: string; email: string; reference: string } | null>(null);
+  const [choix, setChoix] = useState<Choix | null>(null);
+  const [vu, setVu] = useState<{ affaire: ChoixAffaire; personne: Destinataire } | null>(null);
+  const [cree, setCree] = useState<{ lien: string; jeton: string; nom: string; email: string; affaire: string; mandat: string; affaireId: string; contactId: string } | null>(null);
   const [envoye, setEnvoye] = useState(false);
-  const recommencer = () => { setVue(null); setCree(null); setEnvoye(false); };
+  const recommencer = () => { setChoix(null); setVu(null); setCree(null); setEnvoye(false); };
+  const libMandat = (m: string) => (t.has(`mandat_${m}` as never) ? t(`mandat_${m}` as never) : m);
   return (
     <div className="ks-form">
-      <label className="k-field"><span className="k-lbl">{t("contact")}</span><input className="k-input" value={ref} maxLength={20} placeholder={t("contact_exemple")} onChange={(e) => { setRef(e.target.value); recommencer(); }} /></label>
-      {!vue && !cree ? (
-        <button type="button" className="k-btn" disabled={enCours || !ref.trim()} onClick={() => faire(async () => { const r = await verifierContactAction(bien, ref); setVue(r.ok ? r : null); return r.ok ? { ok: true, erreur: undefined } : r; }, undefined, true)}>{t("verifier")}</button>
+      {!choix && !cree ? (
+        <button type="button" className="k-btn" disabled={enCours} onClick={() => faire(async () => { const r = await choixAction(bien); setChoix(r); return { ok: true }; }, undefined, true)}>{t("preparer_lien")}</button>
       ) : null}
-      {vue && !cree ? (
-        <div className="k-box" style={{ alignSelf: "stretch" }}>
-          <p style={{ marginTop: 0 }}>{t("verif_titre")}</p>
-          <p><strong>{vue.nom}</strong> <span className="k-note">{vue.reference}</span></p>
-          <p className="k-note">{t("verif_email", { email: vue.email })}</p>
+      {choix?.ok && !vu && !cree ? (
+        <fieldset className="k-box" style={{ alignSelf: "stretch" }} data-choix-vendeur>
+          <legend className="k-lbl">{t("choisir_destinataire")}</legend>
+          {choix.affaires.map((a) => (
+            <div key={a.id} style={{ marginBottom: 12 }}>
+              <p className="k-note" style={{ marginTop: 0 }}>{t("affaire_ligne", { reference: a.reference, mandat: libMandat(choix.mandat), statut: t(`affaire_${a.statut}`) })}</p>
+              {a.vendeurs.length ? (
+                <ul className="ks-liste">
+                  {a.vendeurs.map((v) => (
+                    <li key={v.contactId}>
+                      <span style={{ overflowWrap: "anywhere" }}>{v.utilisable ? <><strong>{v.nom}</strong> <span className="k-note">{v.email}</span></> : <span className="k-note">{t(`vendeur_${v.raison ?? "contact"}`, { reference: v.reference })}</span>}</span>
+                      {v.utilisable ? <button type="button" className="k-btn k-btn-ghost" onClick={() => setVu({ affaire: a, personne: v })}>{t("choisir")}</button> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="k-note">{t("affaire_sans_vendeur")}</p>}
+            </div>
+          ))}
+          <button type="button" className="k-btn k-btn-ghost" onClick={recommencer}>{t("annuler")}</button>
+        </fieldset>
+      ) : null}
+      {choix && !choix.ok ? <p className="k-band k-band-jaune" role="alert">{t(`choix_${choix.erreur}`)}</p> : null}
+      {vu && !cree ? (
+        <div className="k-box" style={{ alignSelf: "stretch" }} data-recap-vendeur>
+          <p style={{ marginTop: 0 }}>{t("recap_titre")}</p>
+          <dl style={{ margin: 0, overflowWrap: "anywhere" }}>
+            <dt className="k-lbl">{t("recap_bien")}</dt><dd>{bienNom}</dd>
+            <dt className="k-lbl">{t("recap_mandat")}</dt><dd>{t("affaire_ligne", { reference: vu.affaire.reference, mandat: libMandat(choix?.ok ? choix.mandat : ""), statut: t(`affaire_${vu.affaire.statut}`) })}</dd>
+            <dt className="k-lbl">{t("recap_nom")}</dt><dd><strong>{vu.personne.nom}</strong></dd>
+            <dt className="k-lbl"><TexteEntier texte={t("recap_email")} /></dt><dd>{vu.personne.email}</dd>
+          </dl>
           <div className="ks-actions">
-            <button type="button" className="k-btn" disabled={enCours} onClick={() => faire(async () => { const r = await creerAccesAction(bien, vue.reference, vue.id); setEnvoye(false); setCree(r.ok ? r : null); return r; })}>{t("confirmer_creer")}</button>
-            <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => { setRef(""); recommencer(); }}>{t("pas_lui")}</button>
+            <button type="button" className="k-btn" disabled={enCours} onClick={() => faire(async () => { const r = await creerAccesAction(bien, vu.affaire.id, vu.personne.contactId); setEnvoye(false); setCree(r.ok ? { ...r, affaireId: vu.affaire.id, contactId: vu.personne.contactId } : null); return r; })}>{t("confirmer_creer")}</button>
+            <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setVu(null)}>{t("pas_lui")}</button>
           </div>
         </div>
       ) : null}
@@ -53,15 +85,23 @@ export function CreerLien({ bien }: { bien: string }) {
         <div className="k-box" style={{ alignSelf: "stretch" }}>
           <p style={{ marginTop: 0 }}>{t("lien_une_fois")}</p>
           <p style={{ overflowWrap: "anywhere" }}><strong>{cree.lien}</strong></p>
+          <p className="k-note" style={{ overflowWrap: "anywhere" }}>{t("recap_envoi", { bien: bienNom, affaire: cree.affaire, nom: cree.nom, email: cree.email })}</p>
           <div className="ks-actions">
-            <button type="button" className="k-btn" disabled={enCours || envoye} onClick={() => faire(() => envoyerLienAction(bien, cree.jeton, cree.reference), () => setEnvoye(true))}>{envoye ? t("envoye") : t("envoyer_a", { nom: cree.nom, email: cree.email })}</button>
+            <button type="button" className="k-btn" disabled={enCours || envoye} onClick={() => faire(() => envoyerLienAction(bien, cree.jeton, cree.affaireId, cree.contactId, cree.email), () => setEnvoye(true))}>{envoye ? t("envoye") : t("envoyer_a", { nom: cree.nom, email: cree.email })}</button>
             <button type="button" className="k-btn k-btn-ghost" onClick={() => void navigator.clipboard?.writeText(cree.lien)}>{t("copier")}</button>
+            <button type="button" className="k-btn k-btn-ghost" onClick={recommencer}>{t("termine")}</button>
           </div>
         </div>
       ) : null}
       {message}
     </div>
   );
+}
+
+/** Alerte : lien coupe parce que le mandat a change ou s'est termine. */
+export function AlerteVue({ bien, id }: { bien: string; id: string }) {
+  const { t, enCours, faire, message } = useEnvoi();
+  return <span><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => alerteVueAction(bien, id))}>{t("alerte_vue")}</button>{message}</span>;
 }
 
 export function Revoquer({ bien, id }: { bien: string; id: string }) {

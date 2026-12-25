@@ -18,6 +18,13 @@ import { lireMarquages } from "@/lib/email/marquages";
 import { modele as modeleEmail } from "@/lib/email/modeles-clients";
 import { FicheView } from "../_components/FicheView";
 import { MessageView } from "../_components/MessageView";
+import { getTranslations } from "next-intl/server";
+import { rechercheDetail } from "@/lib/crm/avant-premiere";
+import { TexteEntier } from "@/components/ui/NomPropre";
+import { partiDepuis } from "@/lib/crm/vendeurs-crm";
+import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
+import { estRoleVendeur } from "@/lib/vendeur/espace";
+import { PartiAilleurs } from "../../vendeurs/_components/Vendeur";
 
 export const dynamic = "force-dynamic";
 
@@ -44,8 +51,29 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
     marquages: { ...marquages, clientAffaire: !clientAffaire.error && ((clientAffaire.data as unknown[] | null) ?? []).length > 0 },
     envoyes: emailsLus.emails.map((x) => ({ modele: x.modele, nom: modeleEmail(x.modele)?.nom ?? x.modele, langue: x.langue, envoye_le: x.envoye_le, choix: x.choix })),
   };
+  // Delai et villages (D2) ; « Parti ailleurs » pour un vendeur ou bailleur (D3).
+  const tv = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_vendeurs" });
+  const detail = await rechercheDetail(svc, c.id).catch(() => null);
+  const vendeur = estRoleVendeur(c.roles);
+  const parti = vendeur ? await partiDepuis(svc, c.id).catch(() => null) : null;
+  const complements = detail || vendeur ? (
+    <section className="k-section" data-complements-fiche>
+      {detail ? (
+        <p className="k-sub" data-recherche-detail>
+          <TexteEntier texte={tv("fiche_detail", { delai: detail.delai ? tv(`delai_acquereur_${detail.delai}`) : tv("delai_inconnu"), villages: detail.villages.join(", ") || tv("villages_aucun") })} />
+        </p>
+      ) : null}
+      {vendeur ? (
+        <div className="ks-actions">
+          <span className="k-note">{parti === "sql68" ? tv("crm_sql68") : parti ? tv("crm_parti_depuis", { date: formatDateOnly(parti.slice(0, 10)) }) : tv("crm_pas_parti")}</span>
+          {parti !== "sql68" ? <PartiAilleurs contactId={c.id} depuis={parti} /> : null}
+        </div>
+      ) : null}
+    </section>
+  ) : null;
   return (
     <FicheView
+      complements={complements}
       contact={{
         reference: c.reference,
         nom: c.nom,

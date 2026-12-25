@@ -7,8 +7,10 @@
  * cliquer « Remplir l'annonce ».
  *
  * Deroulement :
- *   1. importListing (serveur) : champs reconnus et controles, traduction,
- *      brouillon enregistre (jamais publie) ;
+ *   0. ecran « Voici exactement ce qui part vers l'IA » (26 dec. 2026) :
+ *      rien ne part sans l'accord de Julien pour CE texte ;
+ *   1. importListing (serveur) : champs reconnus et controles, brouillon
+ *      enregistre (jamais publie), sans traduction automatique ;
  *   2. photos de l'annonce puis photos deposees, chacune dans son
  *      propre appel court (importPastedPhoto ou uploadPropertyPhoto,
  *      la meme chaine qu'une photo ajoutee a la main) ; une photo en echec
@@ -18,11 +20,11 @@
  * Le contenu colle n'est jamais affiche en HTML : seul son texte apparait.
  */
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { FolderOpen, ImagePlus } from "lucide-react";
-import { importListing, type ImportChoiceField, type ImportChoices, type ImportSummary } from "@/app/admin/properties/import-actions";
+import { apercuImport, importListing, type ImportChoiceField, type ImportChoices, type ImportSummary } from "@/app/admin/properties/import-actions";
 import { TRANSACTION_TYPES } from "@/lib/taxonomy/property-types";
 import { PropertyTypeOptions } from "@/components/admin/PropertyTypeOptions";
 import { COUNTRIES, countryName } from "@/lib/countries";
@@ -33,6 +35,7 @@ import { extractPasted, lightenHtml, MAX_IMPORT_PHOTOS } from "@/lib/import-list
 import { isImageName, readZipImages, sortByName, ZipError } from "@/lib/import-listing/zip";
 import { importSummaryKey, mimeOfName, type StoredImportSummary } from "@/lib/import-listing/summary";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { ApercuEnvoiIA } from "@/components/admin/ApercuEnvoiIA";
 
 type LocalPhoto = { name: string; file: File };
 type Task = { label: string; remote?: { url: string; token: string }; file?: File };
@@ -91,6 +94,11 @@ export function ListingImporter() {
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Apercu de ce qui part vers l'IA, puis accord donne pour CE texte.
+  const [apercuOuvert, setApercuOuvert] = useState(false);
+  const [accord, setAccord] = useState<{ masques: string[]; empreinte: string; cle: string } | null>(null);
+  const cleTexte = JSON.stringify([html, text]);
+  if (accord && accord.cle !== cleTexte) setAccord(null);
   // Colonnes obligatoires non reconnues : choisies ici avant d'enregistrer.
   const [needs, setNeeds] = useState<ImportChoiceField[]>([]);
   const [choices, setChoices] = useState<ImportChoices>({});
@@ -218,16 +226,25 @@ export function ListingImporter() {
     router.push(`/admin/properties/${summary.id}?import=1`);
   }
 
-  async function submit() {
+  const textEdited = Boolean(html) && text !== pastedText;
+  const chargerApercu = useCallback((masques: string[]) => apercuImport({ html, text, textEdited, masques }), [html, text, textEdited]);
+
+  function submit() {
     setError(null);
     if (!text.trim() && !html.trim()) {
       setError(t("import_need_content"));
       return;
     }
+    // Pas encore d'accord pour ce texte : l'apercu d'abord.
+    if (!accord) return setApercuOuvert(true);
+    void importer(accord);
+  }
+
+  async function importer(a: { masques: string[]; empreinte: string }) {
     setBusy(true);
     setStep(t("import_step_reading"));
     try {
-      const res = await importListing({ html, text, textEdited: Boolean(html) && text !== pastedText, choices });
+      const res = await importListing({ html, text, textEdited, choices, masques: a.masques, empreinte: a.empreinte });
       if (!res.ok) {
         if (res.needs?.length) {
           setNeeds(res.needs);
@@ -386,6 +403,20 @@ export function ListingImporter() {
           {busy ? t("import_working") : t("import_submit")}
         </button>
       </div>
+
+      {apercuOuvert && !accord && (
+        <ApercuEnvoiIA
+          charger={chargerApercu}
+          occupe={busy}
+          onAnnuler={() => setApercuOuvert(false)}
+          onAccepter={(masques, empreinte) => {
+            const a = { masques, empreinte, cle: cleTexte };
+            setAccord(a);
+            setApercuOuvert(false);
+            void importer(a);
+          }}
+        />
+      )}
 
       {needs.length > 0 && (
         <div className="mt-5 rounded-xl border border-gold/50 bg-bg-soft p-4" role="alert" data-import-choices>

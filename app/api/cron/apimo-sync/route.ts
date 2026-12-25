@@ -21,6 +21,7 @@
 
 import { NextResponse } from "next/server";
 import { isAuthorizedCron } from "@/lib/security/cron-auth";
+import { attenteAvantPremiere } from "@/lib/crm/avant-premiere";
 import { isApimoConfigured, apimoFetch, getApimoAgencyId } from "@/lib/apimo/client";
 import type { ApimoProperty } from "@/lib/apimo/client";
 import {
@@ -167,6 +168,14 @@ export async function GET(req: Request) {
         const row = mapApimoToProperty(bien);
         if (row.apimo_id !== null && row.apimo_id !== undefined && archivedApimoIds.has(String(row.apimo_id))) {
           row.is_published = false;
+        }
+        // Avant-premiere de 24 h (C1, 26 dec. 2026) : cette synchronisation
+        // ne publie JAMAIS un bien qui attend. Bien deja connu et en attente
+        // (ou attente illisible) : sa valeur de publication n'est pas touchee.
+        if (row.is_published && row.apimo_id !== null && row.apimo_id !== undefined) {
+          const { data: existant, error: exErr } = await sb.from("properties").select("id").eq("apimo_id", row.apimo_id).limit(1);
+          const bienId = (existant as { id: string }[] | null)?.[0]?.id;
+          if (exErr || (bienId && (await attenteAvantPremiere(sb, bienId)).etat !== "libre")) delete (row as Partial<typeof row>).is_published;
         }
         const { data: upserted, error: upsertErr } = await sb
           .from("properties")

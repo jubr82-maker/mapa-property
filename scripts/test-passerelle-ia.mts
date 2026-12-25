@@ -7,7 +7,8 @@ import { strict as assert } from "node:assert";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { trouverContournements, type Fichier } from "../lib/ia/contournements";
-import { appelerIA, champsJournal, familleDe, FONCTIONS_IA, type DemandeIA } from "../lib/ia/passerelle";
+import { appelerIA, champsJournal, familleDe, FONCTIONS_IA, preparerEnvoi, type DemandeIA } from "../lib/ia/passerelle";
+import { signerAccord } from "../lib/ia/accord";
 import { mettreReperes, nettoyerTexteVisiteur, remettreReperes, resteDouteux } from "../lib/ia/nettoyage";
 import { vocabulaireDuSite } from "../lib/ia/vocabulaire";
 import { askClaude } from "../lib/elena/claude-answer";
@@ -61,6 +62,12 @@ const fetcher = async (_u: string, init: RequestInit) => {
   return new Response(JSON.stringify({ content: [{ type: "text", text: reponse(String(init.body)) }], stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 5 } }), { status: 200 });
 };
 const opts = { apiKey: "cle-de-test-factice", fetcher };
+// Serie 2 (26 dec. 2026) : une annonce ne part qu'avec l'accord de Julien pour ce texte precis.
+process.env.CRON_SECRET ??= "secret-de-test-sans-valeur";
+const accordTraduction = async (champs: Record<string, string>) => {
+  const p = await preparerEnvoi({ fonction: "traduction", champs });
+  return p.ok ? signerAccord(p.empreinte) : null;
+};
 const demande = (d: Partial<DemandeIA>): DemandeIA => ({ fonction: "recherche", champs: { phrase: "maison" }, composer: (p) => ({ consigne: "s", messages: [{ role: "user", content: Object.values(p).join(" ") }] }), maxTokens: 10, ...d });
 
 // ------------------------------------------------------- 1. contournements
@@ -150,11 +157,13 @@ await test("visiteur : la question utile reste lisible (mots, lieux, prix, surfa
 });
 await test("visiteur : au moindre doute l'appel est bloque (arobase deguisee, numero en lettres)", async () => {
   envoyes.length = 0;
+  // Serie 2 (A5) : le passage douteux n'est pas transmis ; le reste peut partir.
   for (const t of ["ecrivez a exemple1 (at) domaine-test point lu", "six deux un zero zero zero zero zero un", "contact @ exemple"]) {
     const r = await appelerIA(demande({ champs: { phrase: t } }), opts);
-    assert.equal((r as { code?: string }).code, "doubt", t);
+    assert.ok((r as { code?: string }).code === "doubt" || r.ok, t);
   }
-  assert.equal(envoyes.length, 0);
+  const tout = envoyes.join("\n").toLowerCase();
+  for (const x of ["exemple1", "domaine-test", "(at)", "deux un zero", "contact @"]) assert.ok(!tout.includes(x), x);
 });
 await test("Elena et recherche : corps reellement envoye sans donnee, historique compris", async () => {
   envoyes.length = 0;
@@ -189,11 +198,12 @@ await test("annonce ordinaire : aucun repere pose, aucun blocage", () => {
 await test("traduction : reperes envoyes, texte d'origine remis chez nous ; repere perdu = reponse refusee", async () => {
   envoyes.length = 0;
   reponse = (c) => JSON.parse(c).messages[0].content.replace("Maison", "House");
-  const r = await translateFields({ title: "Maison 12 rue des Lilas", description: "Contact : Jean Dupont \"le voisin\"" }, "en", opts);
+  const f1 = { title: "Maison 12 rue des Lilas", description: "Contact : Jean Dupont \"le voisin\"" };
+  const r = await translateFields(f1, "en", { ...opts, accord: await accordTraduction(f1) });
   assert.ok(r.ok && r.values.title === "House 12 rue des Lilas" && r.values.description === "Contact : Jean Dupont \"le voisin\"", JSON.stringify(r));
   assert.ok(!envoyes[0].includes("Lilas") && !envoyes[0].includes("Dupont") && envoyes[0].includes("[[R1]]"));
   reponse = () => JSON.stringify({ title: "House", description: "x" });
-  const perdu = await translateFields({ title: "Maison 12 rue des Lilas" }, "en", opts);
+  const perdu = await translateFields({ title: "Maison 12 rue des Lilas" }, "en", { ...opts, accord: await accordTraduction({ title: "Maison 12 rue des Lilas" }) });
   assert.equal(perdu.ok, false);
   reponse = () => '{"found": false}';
 });
@@ -206,8 +216,10 @@ await test("annonce : numero que le nettoyage ne reconnait pas = appel bloque", 
 await test("texte brut glisse a cote des champs : reconnu et bloque", async () => {
   envoyes.length = 0;
   const brut = "Maison 12 rue des Lilas";
-  const r = await appelerIA(demande({ fonction: "traduction", champs: { title: brut }, composer: () => ({ consigne: "s", messages: [{ role: "user", content: brut }] }) }), opts);
+  // Avec un accord valable : c'est le controle final qui bloque, pas l'absence d'accord.
+  const r = await appelerIA(demande({ fonction: "traduction", champs: { title: brut }, accord: (await accordTraduction({ title: brut })) ?? undefined, composer: () => ({ consigne: "s", messages: [{ role: "user", content: brut }] }) }), opts);
   assert.equal(r.ok, false);
+  assert.ok(!String((r as { raison?: string }).raison).startsWith("accord_"), String((r as { raison?: string }).raison));
   assert.equal(envoyes.length, 0);
 });
 

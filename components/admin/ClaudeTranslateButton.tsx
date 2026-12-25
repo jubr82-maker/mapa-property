@@ -8,13 +8,16 @@
 // textes sont places dans la fiche pour relecture ; rien n'est enregistre
 // avant que Julien enregistre. Cle absente ou credit epuise : une phrase
 // claire. Etape 0 (dec. 2026) : le bouton Mistral est retire, Claude est le
-// seul outil de traduction.
-import { useEffect, useRef, useState } from "react";
+// seul outil de traduction. 26 dec. 2026 : le clic ouvre d'abord l'ecran
+// « Voici exactement ce qui part vers l'IA » ; rien ne part sans « J'accepte
+// d'envoyer ce texte » (ApercuEnvoiIA), accord verifie cote serveur.
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { estimateTranslationUsd } from "@/lib/claude/pricing";
 import type { ClaudeUsageSummary } from "@/lib/claude/usage";
 import type { ListingTranslation } from "@/lib/claude/translate-listing";
-import { translateWithClaude } from "@/app/admin/properties/claude-actions";
+import { apercuTraduction, translateWithClaude } from "@/app/admin/properties/claude-actions";
+import { ApercuEnvoiIA } from "@/components/admin/ApercuEnvoiIA";
 import { ClaudeBudgetBanner, ClaudeUsageLine, useMoney } from "@/components/admin/ClaudeUsage";
 import { budgetLevel } from "@/lib/claude/budget";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -48,15 +51,29 @@ export function ClaudeTranslateButton({
   const [askBudget, setAskBudget] = useState(false);
   const overBudget = usage.ready && budgetLevel(usage.monthUsd, usage.budget.usd) === "over";
 
-  async function run(confirmOverBudget = false) {
+  // Apercu ouvert pour CE texte ; une modification de la fiche le ferme.
+  const [apercu, setApercu] = useState<{ budget: boolean; cle: string } | null>(null);
+  const cleSource = JSON.stringify([source.title, source.description, source.short]);
+  if (apercu && apercu.cle !== cleSource) setApercu(null);
+  const { title, description, short } = source;
+  const charger = useCallback((masques: string[]) => apercuTraduction({ title, description, short, masques }), [title, description, short]);
+
+  function run(confirmOverBudget = false) {
     if (busy || empty) return;
     setMsg(null);
     if (overBudget && !confirmOverBudget) return setAskBudget(true);
     setAskBudget(false);
     if (filledCount > 0 && !window.confirm(t("confirm_overwrite", { count: filledCount }))) return;
+    setApercu({ budget: confirmOverBudget, cle: cleSource });
+  }
+
+  async function envoyer(masques: string[], empreinte: string) {
+    if (busy || !apercu) return;
+    const confirmOverBudget = apercu.budget;
     setBusy(true);
     try {
-      const r = await translateWithClaude({ ...source, propertyId, confirmOverBudget });
+      const r = await translateWithClaude({ ...source, propertyId, confirmOverBudget, masques, empreinte });
+      setApercu(null);
       if (r.usage) setUsage(r.usage);
       if (!r.ok && r.code === "budget_confirm") return setAskBudget(true);
       if (!r.ok) return setMsg({ ok: false, text: r.costUsd ? `${r.error} ${t("cost_spent", { cost: money(r.costUsd) })}` : r.error });
@@ -97,6 +114,7 @@ export function ClaudeTranslateButton({
         {!empty && <span className="text-xs text-ink-mid">{t("estimate", { amount: money(estimate) })}</span>}
       </div>
       <p className="text-xs text-ink-soft">{t("hint")}</p>
+      {apercu && <ApercuEnvoiIA charger={charger} onAccepter={(m, e) => void envoyer(m, e)} onAnnuler={() => setApercu(null)} occupe={busy} />}
       <ClaudeBudgetBanner usage={usage} />
       {askBudget && (
         <div role="alert" className="border-l-4 border-red-600 py-1.5 pl-3 text-sm text-red-800" data-claude-budget-confirm>

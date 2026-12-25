@@ -128,13 +128,26 @@ async function refusAvantPremiere(id: string): Promise<string | null> {
   return a.etat === "attente" ? t("refus_attente", { date: formatDateTime(a.jusqua) }) : t(`refus_${a.etat}`);
 }
 
-async function setPropertyPublishedImpl(id: string, isPublished: boolean) {
+/** Mot a ecrire pour publier pendant l'avant-premiere (C2, 26 dec. 2026). */
+const MOT_PUBLIER_QUAND_MEME = "PUBLIER";
+
+async function setPropertyPublishedImpl(id: string, isPublished: boolean, forcer?: { confirmation: string }) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
   const { user } = await assertAdminAction();
   const supabase = await createSupabaseServerClient();
+  let force: { etat: string; jusqua: string | null } | null = null;
   if (isPublished) {
     const refus = await refusAvantPremiere(id);
-    if (refus) throw new ActionFailure(refus);
+    if (refus && !forcer) throw new ActionFailure(refus);
+    if (refus && forcer) {
+      // « Publier quand meme » : confirmation ecrite, puis journal (C2).
+      if (String(forcer.confirmation ?? "").trim().toUpperCase() !== MOT_PUBLIER_QUAND_MEME) {
+        const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_avant_premiere" });
+        throw new ActionFailure(t("forcer_mot_faux", { mot: MOT_PUBLIER_QUAND_MEME }));
+      }
+      const a = await attenteAvantPremiere(supabaseService(), id);
+      force = { etat: a.etat, jusqua: a.etat === "attente" ? a.jusqua : null };
+    }
   }
   const slug = await fetchPropertySlug(supabase, id);
   const revalBefore = await readPropertyRevalRow(supabase, id);
@@ -150,10 +163,10 @@ async function setPropertyPublishedImpl(id: string, isPublished: boolean) {
   }
   await logAdminAction({
     actorEmail: user.email,
-    action: isPublished ? "property_published" : "property_unpublished",
+    action: force ? "property_published_forced" : isPublished ? "property_published" : "property_unpublished",
     targetTable: "properties",
     targetId: id,
-    diff: { slug },
+    diff: force ? { slug, avant_premiere: force.etat, prevue_le: force.jusqua, confirmation: MOT_PUBLIER_QUAND_MEME } : { slug },
   });
   revalidatePath("/admin/properties");
   // Publication : fiche, sa ville (indexable des le premier bien), liste,
@@ -887,6 +900,19 @@ export async function setPropertyPublished(id: string, isPublished: boolean): Pr
   return runAction(async () => {
     await checkInput({ id });
     await setPropertyPublishedImpl(id, isPublished === true);
+  });
+}
+
+/**
+ * « Publier quand meme » pendant l'avant-premiere (C2, 26 dec. 2026) :
+ * seulement avec le mot ecrit par Julien ; inscrit au journal.
+ */
+export async function publierQuandMeme(id: string, confirmation: string): Promise<AdminActionResult> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return sessionFailure();
+  return runAction(async () => {
+    await checkInput({ id });
+    await setPropertyPublishedImpl(id, true, { confirmation: String(confirmation ?? "") });
   });
 }
 

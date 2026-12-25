@@ -1,0 +1,95 @@
+// « Parti ailleurs » pour les vendeurs du CRM (D3 du 26 dec. 2026, defaut
+// 16). Un contact vendeur ou bailleur peut etre marque « parti ailleurs »
+// sur sa fiche. Une relance est alors proposee a 3 puis a 6 mois, SEULEMENT
+// si le contact a donne son accord (consentement aux offres sur sa fiche,
+// sans desinscription des e-mails), et rien ne part sans la validation de
+// Julien. Tables du SQL 68 ; sans lui, rien n'est propose. Serveur
+// seulement, apres la garde admin.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { empreinteEmail } from "@/lib/conformite/chiffrement";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { aRefuse, defautRelance, paliersDe, type ResultatRelance } from "@/lib/crm/vendeurs";
+import { sendMail } from "@/lib/email/smtp";
+import { contactParId, estRoleVendeur, type ContactVendeur } from "@/lib/vendeur/espace";
+
+export const PALIERS_CRM = ["parti_3m", "parti_6m"] as const;
+export type PalierCrm = (typeof PALIERS_CRM)[number];
+export const estPalierCrm = (v: unknown): v is PalierCrm => (PALIERS_CRM as readonly unknown[]).includes(v);
+
+export type PartiCrm = { contactId: string; reference: string; nom: string; email: string | null; langue: "fr" | "en" | "de"; commune: string | null; depuis_le: string; accord: boolean };
+export type RelanceCrm = { parti: PartiCrm; palier: PalierCrm; prevue_le: string };
+type Outils = { contact?: typeof contactParId };
+
+const langueDe = (c: ContactVendeur): PartiCrm["langue"] => (c.langue === "en" || c.langue === "de" ? c.langue : "fr");
+
+/** Marque (ou retire) « parti ailleurs » sur un contact vendeur ou bailleur. */
+export async function marquerPartiAilleurs(svc: SupabaseClient, contactId: string, parti: boolean, qui: string, now = new Date(), o: Outils = {}): Promise<"ok" | "sql68" | "pas_vendeur" | "echec"> {
+  const c = await (o.contact ?? contactParId)(svc, contactId);
+  if (!c || c.fusionne_dans) return "echec";
+  if (!estRoleVendeur(c.roles)) return "pas_vendeur";
+  const r = parti
+    ? await svc.from("crm_vendeurs_partis").upsert({ contact_id: contactId, depuis_le: now.toISOString(), par: qui }, { onConflict: "contact_id" })
+    : await svc.from("crm_vendeurs_partis").delete().eq("contact_id", contactId);
+  return !r.error ? "ok" : sqlAbsent(r.error) ? "sql68" : "echec";
+}
+
+/** Statut d'un contact : date depuis laquelle il est parti ailleurs, ou null ; « sql68 » si la table manque. */
+export async function partiDepuis(svc: SupabaseClient, contactId: string): Promise<string | null | "sql68"> {
+  const { data, error } = await svc.from("crm_vendeurs_partis").select("depuis_le").eq("contact_id", contactId).limit(1);
+  if (error) return sqlAbsent(error) ? "sql68" : null;
+  return ((data ?? []) as { depuis_le: string }[])[0]?.depuis_le ?? null;
+}
+
+/** Contacts partis ailleurs et relances dues aujourd'hui (aucune sans accord). */
+export async function chargerPartisCrm(svc: SupabaseClient, now = new Date(), o: Outils = {}): Promise<{ sql68: boolean; partis: PartiCrm[]; relances: RelanceCrm[] }> {
+  const [p, r] = await Promise.all([
+    svc.from("crm_vendeurs_partis").select("contact_id,depuis_le").limit(500),
+    svc.from("crm_vendeurs_relances").select("contact_id,palier").limit(5000),
+  ]);
+  if (p.error || r.error) return { sql68: !(sqlAbsent(p.error) || sqlAbsent(r.error)), partis: [], relances: [] };
+  const lignes = (p.data ?? []) as { contact_id: string; depuis_le: string }[];
+  const accords = lignes.length ? await svc.from("crm_contacts").select("id,consentement_offres,communes").in("id", lignes.map((x) => x.contact_id)) : { data: [], error: null };
+  if (accords.error) return { sql68: true, partis: [], relances: [] };
+  const parId = new Map(((accords.data ?? []) as { id: string; consentement_offres: boolean | null; communes: string[] | null }[]).map((x) => [x.id, x]));
+  const faites = new Set(((r.data ?? []) as { contact_id: string; palier: string }[]).map((x) => `${x.contact_id}|${x.palier}`));
+  const partis: PartiCrm[] = [];
+  for (const l of lignes) {
+    const c = await (o.contact ?? contactParId)(svc, l.contact_id);
+    if (!c || c.fusionne_dans || !estRoleVendeur(c.roles)) continue;
+    const a = parId.get(l.contact_id);
+    partis.push({ contactId: c.id, reference: c.reference, nom: [c.prenom, c.nom].filter(Boolean).join(" ") || c.reference, email: c.email, langue: langueDe(c), commune: a?.communes?.[0] ?? null, depuis_le: l.depuis_le, accord: a?.consentement_offres === true });
+  }
+  const relances: RelanceCrm[] = [];
+  for (const x of partis) {
+    // Sans accord du contact : aucun palier (paliersDe ne propose rien).
+    const dues = paliersDe({ statut: "parti_ailleurs", statut_le: x.depuis_le, delai: null, cree_le: x.depuis_le, accord_le: x.accord ? x.depuis_le : null }).filter((q) => Date.parse(q.le) <= now.getTime());
+    const d = dues.at(-1);
+    if (d && estPalierCrm(d.palier) && !faites.has(`${x.contactId}|${d.palier}`)) relances.push({ parti: x, palier: d.palier, prevue_le: d.le });
+  }
+  return { sql68: true, partis, relances };
+}
+
+/** Envoi valide par Julien ; decision reservee AVANT l'envoi (jamais deux fois). */
+export async function envoyerRelanceCrm(svc: SupabaseClient, a: { contactId: string; palier: PalierCrm; objet: string; corps: string; qui: string }, now = new Date(), envoyer: typeof sendMail = sendMail, empreinteDe: (e: string) => string | null = empreinteEmail, o: Outils = {}): Promise<ResultatRelance | "sql68"> {
+  const objet = a.objet.replace(/\s+/g, " ").trim();
+  const corps = a.corps.replace(/\r\n/g, "\n").trim();
+  const defaut = defautRelance(objet, corps);
+  if (defaut) return defaut;
+  const e = await chargerPartisCrm(svc, now, o);
+  if (!e.sql68) return "sql68";
+  const r = e.relances.find((x) => x.parti.contactId === a.contactId && x.palier === a.palier);
+  if (!r || !r.parti.email || !r.parti.accord) return "introuvable";
+  const refus = await aRefuse(svc, r.parti.email, empreinteDe);
+  if (refus) return refus === "illisible" ? "echec" : "refus";
+  const { error } = await svc.from("crm_vendeurs_relances").insert({ contact_id: a.contactId, palier: a.palier, decision: "envoyee", decidee_le: now.toISOString(), par: a.qui });
+  if (error) return error.code === "23505" ? "deja" : "echec";
+  const m = await envoyer({ to: r.parti.email, subject: objet, text: corps, corpsClient: corps, locale: r.parti.langue, kind: "estimation_refinement" }).catch(() => ({ ok: false }));
+  if (m.ok) return "ok";
+  await svc.from("crm_vendeurs_relances").delete().eq("contact_id", a.contactId).eq("palier", a.palier);
+  return "echec";
+}
+
+export async function ecarterRelanceCrm(svc: SupabaseClient, contactId: string, palier: PalierCrm, qui: string, now = new Date()): Promise<boolean> {
+  const { error } = await svc.from("crm_vendeurs_relances").insert({ contact_id: contactId, palier, decision: "ecartee", decidee_le: now.toISOString(), par: qui });
+  return !error;
+}

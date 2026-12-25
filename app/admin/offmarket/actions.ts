@@ -148,9 +148,14 @@ async function updateWithRetry(
 //
 // Pour UPDATE partiel : ne traduit QUE les champs presents dans le payload
 // (formData a explicitement envoye ces fields, donc edition delibérée).
+// 26 dec. 2026 (defaut 11) : un texte d'annonce ne part vers l'IA qu'avec
+// l'accord de Julien (lib/ia/accord.ts) ; ici, aucun : la traduction est
+// bloquee. Le resultat est rendu pour afficher un message clair.
+type TraductionOffmarket = "bloquee" | "indisponible" | null;
+
 async function attachI18nTranslations(
   payload: Record<string, unknown>,
-): Promise<void> {
+): Promise<TraductionOffmarket> {
   const fr: Record<string, string | null | undefined> = {};
   if ("title" in payload && typeof payload.title === "string") {
     fr.title = payload.title;
@@ -177,7 +182,7 @@ async function attachI18nTranslations(
     });
   }
 
-  if (Object.keys(fr).length === 0) return;
+  if (Object.keys(fr).length === 0) return null;
 
   try {
     const [enR, deR] = await Promise.all([translateFields(fr, "en"), translateFields(fr, "de")]);
@@ -185,7 +190,11 @@ async function attachI18nTranslations(
     if (!enR.ok || !deR.ok) {
       // Valeurs anglaises et allemandes deja en base conservees.
       console.warn("[translate] Claude indisponible pour l'off-market, valeurs EN/DE conservees", { code: !enR.ok ? enR.code : (deR as { code: string }).code });
-      return;
+      // Refus de la passerelle (pas d'accord, texte douteux) : « bloquee » ;
+      // reseau, cle ou credit : « indisponible ».
+      const raison = !enR.ok ? enR.raison : !deR.ok ? deR.raison : undefined;
+      const code = !enR.ok ? enR.code : !deR.ok ? deR.code : undefined;
+      return raison?.startsWith("accord_") || code === "doubt" ? "bloquee" : "indisponible";
     }
     const en = enR.values;
     const de = deR.values;
@@ -207,6 +216,7 @@ async function attachI18nTranslations(
       payload.highlights_en = enArr;
       payload.highlights_de = deArr;
     }
+    return null;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.warn(
@@ -216,6 +226,7 @@ async function attachI18nTranslations(
     // ajoutees -> updateWithRetry ne les touchera pas, les valeurs DB
     // existantes sont preservees.
   }
+  return "indisponible";
 }
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
@@ -570,7 +581,7 @@ export async function createOffmarket(formData: FormData): Promise<ActionResult>
 
   // Sprint I18N (Claude depuis dec. 2026) : auto-traduction des champs FR vers EN+DE
   // avant l'INSERT. Idempotent et tolerant (cf. attachI18nTranslations).
-  await attachI18nTranslations(payload);
+  const traduction = await attachI18nTranslations(payload);
 
   const { data, error } = await insertWithRetry(supabase, "properties_offmarket", payload);
 
@@ -584,7 +595,7 @@ export async function createOffmarket(formData: FormData): Promise<ActionResult>
   await audit(data.id, "offmarket.create", { reference, status });
   revalidatePath("/admin/offmarket");
   revalidateOffmarketPublic(data.id);
-  redirect(`/admin/offmarket/${data.id}/edit?created=1`);
+  redirect(`/admin/offmarket/${data.id}/edit?created=1${traduction ? `&traduction=${traduction}` : ""}`);
 }
 
 /**
@@ -682,7 +693,7 @@ export async function updateOffmarket(id: string, formData: FormData): Promise<A
   // buildOffmarketUpdatePayload n'inclut un champ que si formData l'a
   // soumis (edition deliberee), donc attachI18nTranslations ne retraduit
   // pas les champs inchanges -> economie de appels Claude.
-  await attachI18nTranslations(payload);
+  const traduction = await attachI18nTranslations(payload);
 
   const { error } = await updateWithRetry(supabase, "properties_offmarket", payload, id);
 
@@ -697,6 +708,8 @@ export async function updateOffmarket(id: string, formData: FormData): Promise<A
   revalidatePath("/admin/offmarket");
   revalidatePath(`/admin/offmarket/${id}/edit`);
   revalidateOffmarketPublic(id);
+  // Traduction bloquee ou en echec : la page le dit clairement (defaut 11).
+  if (traduction) redirect(`/admin/offmarket/${id}/edit?traduction=${traduction}`);
   return { ok: true, id };
 }
 

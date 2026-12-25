@@ -9,8 +9,8 @@ import { dateCourte, ecartJours } from "@/lib/crm/contacts-outils";
 import { ADMIN_LOCALE, formatDateTime, luxembourgIsoDate } from "@/lib/datetime";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
-import { chargerGestion, MOIS_ACCES } from "@/lib/vendeur/gestion";
-import { AjoutVisite, CreerLien, Etape, Immotop, Revoquer, Traiter, Visite } from "./Formulaires";
+import { chargerGestion, controlerLiens, liensCoupes, MOIS_ACCES } from "@/lib/vendeur/gestion";
+import { AjoutVisite, AlerteVue, CreerLien, Etape, Immotop, Revoquer, Traiter, Visite } from "./Formulaires";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,10 @@ export default async function EspaceVendeurAdminPage({ params }: { params: Promi
   const svc = supabaseService();
   const bien = await bienCandidat(svc, id);
   if (!bien) notFound();
+  // Mandat change ou termine depuis la derniere visite : liens coupes ici (B4).
+  await controlerLiens(svc).catch(() => 0);
   const g = await chargerGestion(svc, bien.id);
+  const coupes = (await liensCoupes(svc).catch(() => [])).filter((x) => x.bienId === bien.id);
   await logSensitive({ actor: user.email, action: "view", detail: "espace_vendeur", target: "properties", id: bien.id });
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_espace_vendeur" });
   const maintenant = new Date().toISOString();
@@ -38,6 +41,12 @@ export default async function EspaceVendeurAdminPage({ params }: { params: Promi
         </div>
       </header>
       {!g.sql67 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("sql67")} /></p> : null}
+      {coupes.map((c) => (
+        <section key={c.id} className="k-band k-band-orange" role="alert" data-lien-coupe>
+          <p style={{ margin: 0 }}><TexteEntier texte={t("alerte_coupe", { date: formatDateTime(c.coupe_le) })} /></p>
+          <div className="ks-actions"><a href="#lien" className="k-btn">{t("preparer_nouveau")}</a><AlerteVue bien={bien.id} id={c.id} /></div>
+        </section>
+      ))}
       {g.demandes.length ? (
         <section className="k-section">
           <h2 className="k-h2">{t("demandes")}</h2>
@@ -45,7 +54,7 @@ export default async function EspaceVendeurAdminPage({ params }: { params: Promi
         </section>
       ) : null}
       <section className="k-section">
-        <h2 className="k-h2">{t("lien")}</h2>
+        <h2 className="k-h2" id="lien">{t("lien")}</h2>
         <p className="k-sub">{t("lien_aide", { mois: MOIS_ACCES })}</p>
         {actifs.length ? (
           <ul className="ks-liste">
@@ -61,7 +70,7 @@ export default async function EspaceVendeurAdminPage({ params }: { params: Promi
             ))}
           </ul>
         ) : <p className="k-note">{t("aucun_lien")}</p>}
-        <CreerLien bien={bien.id} />
+        <CreerLien bien={bien.id} bienNom={[bien.reference, bien.titre, bien.ville].filter(Boolean).join(", ")} />
       </section>
       <section className="k-section">
         <h2 className="k-h2">{t("etape")}</h2>

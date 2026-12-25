@@ -45,24 +45,131 @@ export const NOMS_FREQUENTS: ReadonlySet<string> = new Set(
 );
 
 /**
- * Mots courants qui sont aussi des noms de famille ou des prenoms (defaut 15
- * du controle). Ils restent dans NOMS_FREQUENTS, mais un visiteur peut les
- * employer comme mots : ecrits en minuscules (« klein », « petit »), ou, pour
- * un nom commun allemand, apres un nombre (« 3 Zimmer »).
+ * Mots courants qui sont aussi des noms de famille ou des prenoms (defauts 15
+ * du controle et A4 du 26 dec.). Ils restent dans NOMS_FREQUENTS, mais ne
+ * sont plus masques automatiquement, quelle que soit leur ecriture
+ * (« 4-Zimmer-Wohnung », « drei Zimmer », « Klein aber hell ») : dans une
+ * annonce ils sont SIGNALES a Julien, qui decide ; chez un visiteur ils
+ * passent. Apres une formule qui annonce un nom (« Madame Weiss »,
+ * « je m'appelle pierre »), ils sont retires comme tout autre mot.
  */
-const MOTS_AUSSI_NOMS: ReadonlySet<string> = new Set("berg claire frank guy klein koch lang marine max petit pierre rosa weiss zimmer".split(" "));
-const NOMS_COMMUNS_ALLEMANDS: ReadonlySet<string> = new Set(["zimmer"]);
-function motAussiNomPermis(mot: string, avant: string): boolean {
-  const cle = cleMot(mot);
-  if (!MOTS_AUSSI_NOMS.has(cle)) return false;
-  if (mot === mot.toLowerCase()) return true;
-  return NOMS_COMMUNS_ALLEMANDS.has(cle) && /\d\s*$/.test(avant);
+export const MOTS_AUSSI_NOMS: ReadonlySet<string> = new Set("berg claire frank guy keller klein koch lang marine max olivier petit pierre rosa weiss zimmer".split(" "));
+const motAussiNom = (mot: string): boolean => MOTS_AUSSI_NOMS.has(cleMot(mot));
+
+// ------------------------------------------- formules qui annoncent un nom
+
+/**
+ * Formules apres lesquelles vient souvent un nom (A3 et A5 du 26 dec.), dans
+ * les langues du site. Les mots qui suivent sont traites comme un nom MEME
+ * en minuscules et MEME s'ils sont aussi une localite (« appelez Mersch »).
+ */
+const FORMULES_NOM_I = [
+  // fr
+  "appel(?:ez|er|les)", "contact(?:ez|er)", "demand(?:ez|er)", "monsieur", "madame", "mademoiselle", "mme", "mlle", "propri[ée]taires?",
+  "joign(?:ez|re)", "t[ée]l[ée]phon(?:ez|er)(?:\\s+[àa])?", "interlocut(?:eur|rice)", "vendeu(?:r|se)\\s*:", "bailleu(?:r|se)\\s*:",
+  // en
+  "call", "contact", "ask(?:\\s+for)?", "owner", "miss", "mister", "madam", "sir", "landlord", "seller\\s*:",
+  // de
+  "rufen\\s+sie", "kontaktieren\\s+sie", "fragen\\s+sie(?:\\s+nach)?", "wenden\\s+sie\\s+sich\\s+an", "herrn?", "frau", "eigent[üu]mer(?:in)?",
+  "kontakt", "ansprechpartner(?:in)?", "besitzer(?:in)?", "vermieter(?:in)?", "verk[äa]ufer(?:in)?",
+  // lb
+  "h[äa]r", "madamm",
+].join("|");
+/**
+ * Presentation et signature : le nom suit a coup sur. Jusqu'a trois mots
+ * sont retires, meme courants (« je m'appelle pierre mersch »).
+ */
+const PRESENTATIONS_I = [
+  "je\\s+m['’\\s]\\s*appelle", "nom\\s+de\\s+famille\\s*:?", "de\\s+la\\s+part\\s+de", "sign(?:é|ée)(?:\\s+par)?", "signed(?:\\s+by)?", "je\\s+me\\s+(?:nomme|pr[ée]nomme)", "mon\\s+(?:nom|pr[ée]nom)\\s+(?:est|c['’]est)", "moi\\s+c['’]est", "nom\\s*:", "pr[ée]nom\\s*:",
+  "cordialement", "bien\\s+[àa]\\s+vous", "salutations",
+  "call\\s+me", "my\\s+name\\s+is", "my\\s+name['’]s", "i['’]m\\s+called", "name\\s*:", "regards",
+  "ich\\s+hei(?:ß|ss)e", "mein\\s+(?:vor|nach|familien)?name\\s+(?:ist|lautet)", "(?:mit\\s+freundlichen|viele|liebe|beste)\\s+gr[üu](?:ß|ss)en?", "gr[üu](?:ß|ss)e",
+  "ech\\s+heeschen", "m[äa]in\\s+numm\\s+ass",
+].join("|");
+/** « M. » : ecriture exacte (« m. » serait aussi « 120 m. »). */
+const FORMULES_NOM_C = "M\\.";
+/** Autres civilites abregees, toute casse, jamais apres un nombre (« 8 hr »). */
+const FORMULES_NOM_ABR = "mrs?\\.?|ms\\.?|hr\\.?|fr\\.|dr\\.|sr\\.";
+const PRESENTATION = new RegExp(`(?<![\\p{L}])(?:${PRESENTATIONS_I})(?![\\p{L}])`, "giu");
+const FORMULES_NOM: RegExp[] = [
+  new RegExp(`(?<![\\p{L}])(?:${FORMULES_NOM_I})(?![\\p{L}])`, "giu"),
+  new RegExp(`(?<![\\p{L}])(?:${FORMULES_NOM_C})`, "gu"),
+  new RegExp(`(?<![\\p{L}\\d])(?<!\\d\\s?)(?:${FORMULES_NOM_ABR})(?![\\p{L}])`, "giu"),
+];
+/** Particule d'un nom (« Monsieur de Wiltz », « Madame d'Wiltz ») : sautee, le mot suivant est le nom. */
+const PARTICULE = /^(?:de|du|von|vom|van|der|den)$/i;
+
+/** Mots qui ne peuvent pas etre un nom apres une formule : la lecture s'arrete. */
+const PAS_UN_NOM: ReadonlySet<string> = new Set((
+  "nous notre nos vous votre vos moi me te le la les un une des du de au aux a et ou en pour par sur dans avec sans chez agence agences mapa property ce cet cette ces qui que quoi dont il elle ils elles on je tu y ne pas plus si ici svp merci afin depuis des " +
+  "directement rapidement vite maintenant aujourd demain lundi mardi mercredi jeudi vendredi samedi dimanche matin soir info infos information informations renseignements details detail visite visites rendez rdv agent agents numero telephone mail email " +
+  "us our the an your you my and or for by at in on to with now today directly please more any of from via about if whether questions question " +
+  "uns unser unsere unseren unserem ihr ihre ihren ihnen sie den die das dem der ein eine einen einem und oder fur mit bei zu jetzt heute direkt bitte ich bin mehr unter " +
+  "mir mich iech mat"
+).split(/\s+/));
+
+export type MotNom = { debut: number; fin: number; mot: string };
+
+/**
+ * Mots places juste apres une formule qui annonce un nom : un a trois, la
+ * lecture s'arrete au premier mot qui ne peut pas etre un nom (« nous »,
+ * « pour », « the »...) ou a la fin de la ligne.
+ */
+export function motsApresFormule(texte: string, vocabulaire?: ReadonlyMap<string, string>): MotNom[] {
+  const out: MotNom[] = [];
+  const trouvees = [
+    ...[...texte.matchAll(PRESENTATION)].map((f) => ({ f, presentation: true })),
+    ...FORMULES_NOM.flatMap((re) => [...texte.matchAll(re)].map((f) => ({ f, presentation: false }))),
+  ];
+  for (const { f, presentation } of trouvees) {
+    let i = (f.index ?? 0) + f[0].length;
+    for (let n = 0; n < 3; n++) {
+      const sep = /^[ \t]*(?:[:,\-–][ \t]*)?\n?[ \t]*/.exec(texte.slice(i))?.[0] ?? "";
+      if (n > 0 && /[:,\n]/.test(sep)) break;
+      const m = /^\p{L}[\p{L}'’.-]*/u.exec(texte.slice(i + sep.length));
+      if (!m) break;
+      // « d'Wiltz » : la particule colle au nom.
+      const dp = /^d['’](?=\p{L}{2,})/iu.exec(m[0]);
+      if (dp) { i += sep.length + dp[0].length; n--; continue; }
+      // « de Wiltz », « von Berg » : la particule n'arrete pas la lecture.
+      if (n === 0 && PARTICULE.test(m[0]) && /^\s+\p{L}/u.test(texte.slice(i + sep.length + m[0].length))) { i += sep.length + m[0].length; n--; continue; }
+      const mot = m[0].replace(/[.'’-]+$/, "");
+      if (mot.length < 2 || /^[dlj]['’]/i.test(mot) || PAS_UN_NOM.has(cleMot(mot)) || /^\[/.test(mot)) break;
+      // Apres « Madame », « appelez »... : le 2e et le 3e mot ne sont un nom
+      // que s'ils ont une majuscule ou sont inconnus du site (« Madame Weiss
+      // cherche » : « cherche » reste). Apres une presentation : toujours.
+      if (n > 0 && !presentation && vocabulaire && mot === mot.toLowerCase() && vocabulaire.has(cleMot(mot))) break;
+      const debut = i + sep.length;
+      if (!out.some((x) => x.debut === debut)) out.push({ debut, fin: debut + mot.length, mot });
+      i = debut + mot.length;
+    }
+  }
+  return out;
+}
+
+/** Remplace des mots reperes par leur position (de la fin vers le debut). */
+function remplacerMots(texte: string, mots: readonly MotNom[], par: (m: MotNom) => string): string {
+  let s = texte;
+  for (const m of [...mots].sort((a, b) => b.debut - a.debut)) s = s.slice(0, m.debut) + par(m) + s.slice(m.fin);
+  return s;
 }
 
 // ---------------------------------------------------------------- visiteur
 
 /** Rue nommee sans numero (« j'habite rue du Commerce ») et voie puis numero. */
 const RUE_NOMMEE = /\b(?:rue|avenue|boulevard|bd|impasse|all[ée]e|chemin|sentier|ruelle)\s+(?!(?:calme|pi[ée]tonne|commer[cç]ante|passante|tranquille|principale)\b)(?:(?:de|du|des|la|le|les)\s+|d['’]|l['’])*[\p{L}'’-]+(?:\s+(?!(?:a|à|au|et|ou|en|je|pour|avec|mais|dans|sur|pr[eè]s|est|il|elle)\b)[\p{L}'’-]+){0,3}(?:\s*,?\s*\d{1,4}[a-z]?\b)?/giu;
+/**
+ * Autres voies (route, place, cote, montee, quai, Grand-Rue) : seulement
+ * avec un nom a majuscule ou un numero, pour garder « place de parking ».
+ */
+const RUE_AUTRE: RegExp[] = [
+  /\bgrand[- ]rue\b(?:\s*,?\s*\d{1,4}[a-z]?\b)?/giu,
+  /(?:\b\d{1,4}[a-z]?\s*,?\s+)?\b(?:route|place|c[ôo]te|mont[ée]e|quai)\s+(?:(?:de|du|des|la|le|les)\s+|d['’]|l['’])*\p{Lu}[\p{L}'’-]+(?:\s*,?\s*\d{1,4}[a-z]?\b)?/gu,
+  /\b\d{1,4}[a-z]?\s*,?\s+(?:route|place|c[ôo]te|mont[ée]e|quai)\s+(?:(?:de|du|des|la|le|les)\s+|d['’]|l['’])*[\p{L}'’-]{3,}/giu,
+  /\b(?:route|place|c[ôo]te|mont[ée]e|quai)\s+(?:(?:de|du|des|la|le|les)\s+|d['’]|l['’])*[\p{L}'’-]{3,}\s*,?\s*\d{1,4}[a-z]?\b(?!\s*(?:€|eur|m2|m²|%|km|min|chambres?|pi[eè]ces?|places?|voitures?))/giu,
+  // « Luxemburger Strasse 12 » : voie allemande en deux mots, avec numero.
+  /\b\p{L}{3,}\s+(?:stra(?:ss|ß)e|str\.|weg|platz|gasse|allee)\s+\d{1,4}[a-z]?\b/giu,
+];
 const RUE_DE = /\b[\p{L}-]{3,}(?:stra(?:ss|ß)e|gasse|allee)\b(?:\s+\d{1,4}[a-z]?\b)?/giu;
 const CADASTRE = /\b(?:num[ée]ro|n[°o]\.?)?\s*(?:cadastral(?:e|es)?|cadastre|parcelle|parzelle|kataster(?:nummer)?|cadastral number|plot number)\s*(?:num[ée]ro|n[°o]\.?|nr\.?|number|:)?\s*:?\s*(?=[\w/ .-]*\d)[A-Z]{0,3}\s?\d[\d/ .-]*/giu;
 /** « 123/4567 » seul ; ni une date (01/03/2027) ni une plage d'annees (2015/2018). */
@@ -98,9 +205,30 @@ function motProche(cle: string, vocabulaire: ReadonlyMap<string, string>): strin
  */
 export function nettoyerTexteVisiteur(texte: string, vocabulaire: ReadonlyMap<string, string>, connues: readonly ValeurConnue[] = [], retires?: Set<string>): string {
   let s = normaliser(texte);
+  // Nom annonce (« je m'appelle », « Madame », « appelez »...), meme en
+  // minuscules et meme s'il est aussi un mot du site ou une localite.
+  s = remplacerMots(s, motsApresFormule(s, vocabulaire), (m) => {
+    if (m.mot.length >= 3) retires?.add(m.mot);
+    return "[nom]";
+  });
   s = s.replace(CADASTRE, " [cadastre] ").replace(NUMERO_CADASTRAL_SEUL, "[cadastre]").replace(NAISSANCE, "[naissance]");
   s = texteVersIA(s, connues);
-  s = s.replace(RUE_NOMMEE, "[adresse]").replace(RUE_DE, "[adresse]");
+  // Adresses retirees : suivies par le controle final (aucune ne doit ressortir ailleurs).
+  const adresse = (m: string) => { if (m.trim().length >= 6) retires?.add(m.trim()); return "[adresse]"; };
+  s = s.replace(RUE_NOMMEE, adresse).replace(RUE_DE, adresse);
+  for (const re of RUE_AUTRE) s = s.replace(re, adresse);
+  // Nom complet sans formule (A-1 du controle) : deux mots qui sont des
+  // prenoms ou noms frequents (« pierre weiss »), ou deux mots a majuscule
+  // dont l'un en est un (« Claire Lang here ») : retires.
+  s = s.replace(/(?<![\p{L}\d'’-])(\p{L}[\p{L}'’-]+)\s+(\p{L}[\p{L}'’-]+)(?![\p{L}'’-])/gu, (m, a: string, b: string) => {
+    const freq = (x: string) => NOMS_FREQUENTS.has(cleMot(x)) || motAussiNom(x);
+    const maj = (x: string) => /^\p{Lu}/u.test(x);
+    if ((freq(a) && freq(b)) || (maj(a) && maj(b) && (freq(a) || freq(b)))) {
+      for (const x of [a, b]) if (x.length >= 3) retires?.add(x);
+      return "[nom] [nom]";
+    }
+    return m;
+  });
   // Reperes et references mis a l'abri pendant le controle des mots.
   const abri: string[] = [];
   const cacher = (m: string) => `\uE000${String.fromCharCode(0xe100 + abri.push(m) - 1)}\uE001`;
@@ -110,17 +238,26 @@ export function nettoyerTexteVisiteur(texte: string, vocabulaire: ReadonlyMap<st
     const chiffres = m.replace(/\D/g, "");
     return UNITE.test(tout.slice(pos + m.length)) || /00$/.test(chiffres) ? m : cacher("[nombre]");
   });
-  s = s.replace(/\p{L}+/gu, (mot, pos: number, tout: string) => {
+  s = s.replace(/\p{L}+/gu, (mot) => {
     if (mot.length <= 2) return mot;
     const cle = cleMot(mot);
-    if (vocabulaire.has(cle) || motAussiNomPermis(mot, tout.slice(Math.max(0, pos - 6), pos))) return mot;
+    if (vocabulaire.has(cle) || motAussiNom(mot)) return mot;
     const proche = motProche(cle, vocabulaire);
     if (proche) return proche;
-    if (mot.length >= 4) retires?.add(mot);
+    if (mot.length >= 3) retires?.add(mot);
     return cacher("[mot]");
   });
   s = s.replace(/\uE000(.)\uE001/gu, (_m, c: string) => abri[c.charCodeAt(0) - 0xe100] ?? "");
-  return s.replace(/(?:\[mot\][\s,.'’-]*){2,}/g, "[mot] ").replace(/[ \t]{2,}/g, " ").trim();
+  // Formule devenue lisible apres la correction d'une faute (« je m'apelle
+  // Mersch » -> « je m'appelle ») : le nom qui suit est retire aussi.
+  s = remplacerMots(s, motsApresFormule(s, vocabulaire), (m) => {
+    if (m.mot.length >= 3) retires?.add(m.mot);
+    return "[nom]";
+  });
+  s = s.replace(/(?:\[mot\][\s,.'’-]*){2,}/g, "[mot] ").replace(/[ \t]{2,}/g, " ").trim();
+  // Passage encore douteux (numero ecrit en lettres, arobase deguisee...) :
+  // CE passage ne part pas, le reste de la question oui (A5).
+  return s.split(/(?<=[.!?\n])\s+/).map((p) => (resteDouteux(p, "visiteur") ? "[passage retiré]" : p)).join(" ").trim();
 }
 
 // ----------------------------------------------------------------- annonce
@@ -164,7 +301,32 @@ export const REPERE_RE = /\[\[R\d{1,4}\]\]/g;
  * (« Appelez Prenom Nom », « proprietaire Nom ») ne sort pas, et revient tel
  * quel au retour. `inconnus` et `mots` servent au controle de doute.
  */
-export function mettreReperes(texte: string, reperes: Reperes = new Map(), vocabulaire?: ReadonlyMap<string, string>): { texte: string; reperes: Reperes; inconnus: number; mots: number } {
+/**
+ * Mot montre a Julien sur l'ecran « Voici exactement ce qui part vers
+ * l'IA » (A1 du 26 dec.) :
+ *   - formule : apres « appelez », « Madame », « proprietaire »... (masque) ;
+ *   - nom_frequent : prenom ou nom frequent ecrit en minuscules (masque) ;
+ *   - mot_aussi_nom : « Zimmer », « klein »... (signale, pas masque) ;
+ *   - inconnu : mot absent des textes du site (signale, pas masque) ;
+ *   - choisi : masque par Julien.
+ */
+export type RaisonSignal = "formule" | "nom_frequent" | "mot_aussi_nom" | "inconnu" | "choisi";
+export type Signal = { mot: string; raison: RaisonSignal; masque: boolean };
+
+/** Ajoute un signal, une fois par mot et par raison. */
+function signaler(l: Signal[] | undefined, mot: string, raison: RaisonSignal, masque: boolean) {
+  if (l && !l.some((x) => x.mot === mot && x.raison === raison)) l.push({ mot, raison, masque });
+}
+
+/** Mot que Julien a choisi de masquer : lettres, chiffres, apostrophe, tiret ; 2 a 60 signes. */
+export const masqueValide = (m: unknown): m is string => typeof m === "string" && /^[\p{L}\d][\p{L}\d'’ .-]{0,58}[\p{L}\d]$|^[\p{L}\d]{2}$/u.test(m.trim()) && m.trim() === m;
+
+export function mettreReperes(
+  texte: string,
+  reperes: Reperes = new Map(),
+  vocabulaire?: ReadonlyMap<string, string>,
+  o: { masques?: readonly string[]; signales?: Signal[] } = {},
+): { texte: string; reperes: Reperes; inconnus: number; mots: number } {
   // Un repere deja ecrit dans le texte colle ne doit pas etre pris pour un des notres.
   let s = normaliser(texte).replace(/\[\[(R\d{1,4})\]\]/g, "($1)");
   const parValeur = new Map([...reperes].map(([k, v]) => [v, k] as const));
@@ -176,6 +338,18 @@ export function mettreReperes(texte: string, reperes: Reperes = new Map(), vocab
     parValeur.set(v, r);
     return r;
   };
+  // 1. Mots masques par Julien sur l'ecran d'apercu, partout ou ils figurent.
+  for (const m of o.masques ?? []) {
+    if (!masqueValide(m)) continue;
+    const re = new RegExp(`(?<![\\p{L}\\d])${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d])`, "giu");
+    s = s.replace(re, (x) => poser(x));
+    signaler(o.signales, m, "choisi", true);
+  }
+  // 2. Mots apres une formule qui annonce un nom, meme en minuscules.
+  s = remplacerMots(s, motsApresFormule(s, vocabulaire), (m) => {
+    signaler(o.signales, m.mot, "formule", true);
+    return poser(m.mot);
+  });
   for (const re of MOTIFS_ANNONCE) {
     s = s.replace(re, (m) => {
       if (m.includes("[[R")) return m;
@@ -185,22 +359,49 @@ export function mettreReperes(texte: string, reperes: Reperes = new Map(), vocab
       return coeur ? `${debut}${poser(coeur)}${fin}` : m;
     });
   }
-  s = s.replace(ROLE_NOM, (_m, role: string, nom: string) => `${role}${poser(nom)}`);
-  s = s.replace(PAIRE_NOM, (m, a: string, b: string) => (NOMS_FREQUENTS.has(cleMot(a)) || NOMS_FREQUENTS.has(cleMot(b)) ? poser(m) : m));
+  s = s.replace(ROLE_NOM, (_m, role: string, nom: string) => {
+    signaler(o.signales, nom, "formule", true);
+    return `${role}${poser(nom)}`;
+  });
+  // Paire « Prenom Nom » : masquee si l'un des deux est un nom frequent qui
+  // n'est pas aussi un mot courant ; « Klein Zimmer » est seulement signale.
+  s = s.replace(PAIRE_NOM, (m, a: string, b: string) => {
+    const nom = (x: string) => NOMS_FREQUENTS.has(cleMot(x)) && !motAussiNom(x);
+    if (nom(a) || nom(b)) {
+      signaler(o.signales, m, "nom_frequent", true);
+      return poser(m);
+    }
+    if (motAussiNom(a) && motAussiNom(b)) signaler(o.signales, m, "mot_aussi_nom", false);
+    return m;
+  });
   let inconnus = 0;
   let mots = 0;
-  if (vocabulaire) {
-    // Les reperes deja poses ne sont pas relus (« R1 » n'est pas un mot).
-    s = s.split(/(\[\[R\d{1,4}\]\])/).map((morceau, i) => (i % 2 ? morceau : morceau.replace(/\p{L}[\p{L}'’-]*/gu, (mot) => {
-      if (mot.length < 3) return mot;
-      mots++;
-      if (!/^\p{Lu}/u.test(mot)) return mot;
-      const cles = mot.split(/['’-]/).filter((x) => x.length >= 2).map(cleMot);
-      if (cles.length && cles.every((c) => vocabulaire.has(c))) return mot;
-      inconnus++;
-      return poser(mot);
-    }))).join("");
-  }
+  // Les reperes deja poses ne sont pas relus (« R1 » n'est pas un mot).
+  s = s.split(/(\[\[R\d{1,4}\]\])/).map((morceau, i) => (i % 2 ? morceau : morceau.replace(/\p{L}[\p{L}'’-]*/gu, (mot) => {
+    if (mot.length < 3) return mot;
+    mots++;
+    const cles = mot.split(/['’-]/).filter((x) => x.length >= 2).map(cleMot);
+    // Mot courant qui est aussi un nom : jamais masque d'office, signale.
+    if (cles.some((c) => MOTS_AUSSI_NOMS.has(c))) {
+      signaler(o.signales, mot, "mot_aussi_nom", false);
+      return mot;
+    }
+    // Prenom ou nom frequent en minuscules (« dupont ») : masque et signale.
+    if (!/^\p{Lu}/u.test(mot)) {
+      if (cles.some((c) => NOMS_FREQUENTS.has(c))) {
+        signaler(o.signales, mot, "nom_frequent", true);
+        return poser(mot);
+      }
+      if (vocabulaire && mot.length >= 4 && !cles.every((c) => vocabulaire.has(c))) signaler(o.signales, mot, "inconnu", false);
+      return mot;
+    }
+    if (!vocabulaire) return mot;
+    if (cles.length && cles.every((c) => vocabulaire.has(c))) return mot;
+    inconnus++;
+    // Masque d'office : montre a Julien sur l'ecran d'apercu (A-6 du controle).
+    signaler(o.signales, mot, "inconnu", true);
+    return poser(mot);
+  }))).join("");
   return { texte: s, reperes, inconnus, mots };
 }
 
@@ -218,7 +419,7 @@ export function remettreReperes(texte: string, reperes: Reperes, json = true): s
 
 const CHIFFRES_EN_LETTRES = "z[ée]ro|un|deux|trois|quatre|cinq|six|sept|huit|neuf|zero|oh|one|two|three|four|five|seven|eight|nine|null|eins|zwei|drei|vier|f[üu]nf|sechs|sieben|acht|neun";
 const SUITE_EN_LETTRES = new RegExp(`(?<!\\p{L})(?:(?:${CHIFFRES_EN_LETTRES})[\\s,.-]+){5,}(?:${CHIFFRES_EN_LETTRES})(?!\\p{L})`, "iu");
-const ARROBASE_DEGUISEE = /\b(?:arobase|arrobase|klammeraffe|at sign)\b|[([{]\s*(?:at|a)\s*[)\]}]|[\p{L}\d]\s+at\s+[\p{L}\d-]+\s*(?:\.|\bdot\b|\bpoint\b|\bpunkt\b)\s*[a-z]{2,}/iu;
+const ARROBASE_DEGUISEE = /\b(?:arobase|arrobase|klammeraffe|at sign)\b|\b(?:point|dot|punkt)\s+(?:lu|com|fr|de|be|net|org|eu|ch)\b|[([{]\s*(?:at|a)\s*[)\]}]|[\p{L}\d]\s+at\s+[\p{L}\d-]+\s*(?:\.|\bdot\b|\bpoint\b|\bpunkt\b)\s*[a-z]{2,}/iu;
 
 /**
  * Ce qui aurait echappe au nettoyage : code court de la raison, ou null si

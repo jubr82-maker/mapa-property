@@ -13,6 +13,7 @@ import { logSensitive, type JournalAction } from "@/lib/security/journal";
 export type AdminAuditAction =
   | "property_price_changed"
   | "property_published"
+  | "property_published_forced"
   | "property_unpublished"
   | "property_archived"
   | "property_restored"
@@ -53,6 +54,7 @@ export type AdminAuditAction =
 const SENSITIVE: Record<AdminAuditAction, JournalAction | null> = {
   property_price_changed: "property",
   property_published: "property",
+  property_published_forced: "property",
   property_unpublished: "property",
   property_archived: "property",
   property_restored: "property",

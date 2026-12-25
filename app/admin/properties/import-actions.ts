@@ -9,8 +9,9 @@
 //      (lib/import-listing/fields.ts) : rien d'invente, le reste "a completer" ;
 //   3. applique les seules corrections mecaniques des regles de redaction et
 //      signale les formules interdites sans les remplacer ;
-//   4. traduit titre et description en anglais et en allemand (Claude,
-//      claude-sonnet-5-5, lib/claude/translate-fields.ts) ;
+//   4. ne traduit plus rien seul (26 dec. 2026) : la traduction se fait
+//      ensuite par le bouton de la fiche, apres l'ecran d'apercu et l'accord
+//      de Julien pour ce texte (A1, A2) ;
 //   5. enregistre le bien en BROUILLON (jamais publie).
 // Les photos sont envoyees ensuite, une par une (importPastedPhoto,
 // uploadPropertyPhoto), chacune dans un appel court : l'import reste loin de
@@ -23,10 +24,10 @@ import { actionRateLimit } from "@/lib/admin/action-rate-limit";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { parseJsonObject } from "@/lib/claude/client";
 import { appelerIA } from "@/lib/ia/passerelle";
-import { translateFields } from "@/lib/claude/translate-fields";
+import { accordPour, apercuPour, lireMasques, type Apercu } from "@/lib/ia/apercu";
+import { messageRefusIA } from "@/lib/ia/refus";
 import { recordClaudeUsage } from "@/lib/claude/record";
-import { CLAUDE_FAST_MODEL, CLAUDE_MODEL } from "@/lib/claude/pricing";
-import { listingWritingPrompt } from "@/lib/listing/writing-rules";
+import { CLAUDE_FAST_MODEL } from "@/lib/claude/pricing";
 import { emptyListingData, sanitizeListingData, type ListingLang } from "@/lib/listing/listing-data";
 import { htmlToText } from "@/lib/listing/template-engine";
 import { LU_PLACES } from "@/lib/geo/lu-localities";
@@ -76,7 +77,23 @@ export type ImportResult =
 
 type InsertError = { code?: string; message?: string } | null;
 
-export async function importListing(input: { html?: string; text?: string; textEdited?: boolean; choices?: ImportChoices }): Promise<ImportResult> {
+/**
+ * Ecran « Voici exactement ce qui part vers l'IA » de l'import (A1) : meme
+ * extraction que l'import, rien n'est envoye ni enregistre ici.
+ */
+export async function apercuImport(input: { html?: string; text?: string; textEdited?: boolean; masques?: unknown }): Promise<Apercu | { ok: false; raison: string; error: string }> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "session", error: (await sessionFailure()).error };
+  const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
+  const html = typeof input?.html === "string" ? input.html : "";
+  const plain = typeof input?.text === "string" ? input.text : "";
+  if (html.length > MAX_HTML || plain.length > MAX_TEXT) return { ok: false, raison: "trop_long", error: t("import_err_too_long") };
+  const pasted = extractPasted({ html, text: plain, preferText: input?.textEdited === true });
+  if (pasted.text.replace(/\s+/g, " ").trim().length < 40) return { ok: false, raison: "vide", error: t("import_err_empty") };
+  return apercuPour("import", { texte_annonce: pasted.text }, lireMasques(input?.masques));
+}
+
+export async function importListing(input: { html?: string; text?: string; textEdited?: boolean; choices?: ImportChoices; masques?: unknown; empreinte?: unknown }): Promise<ImportResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
@@ -94,7 +111,14 @@ export async function importListing(input: { html?: string; text?: string; textE
   const pasted = extractPasted({ html, text: plain, preferText: input?.textEdited === true });
   if (pasted.text.replace(/\s+/g, " ").trim().length < 40) return { ok: false, error: t("import_err_empty") };
 
-  // 2. Reconnaissance puis controle contre le texte colle.
+  // 2. Accord de Julien pour CE texte (A2, 26 dec. 2026) : recalcule ici.
+  // Texte change depuis l'apercu, ou pas d'accord : rien ne part, rien
+  // n'est enregistre.
+  const masques = lireMasques(input?.masques);
+  const accord = await accordPour("import", { texte_annonce: pasted.text }, masques, input?.empreinte);
+  if (!accord.ok) return { ok: false, error: await messageRefusIA(accord.raison) };
+
+  // 3. Reconnaissance puis controle contre le texte colle.
   // Une seule lecture par Claude Haiku ; le texte colle de l'annonce
   // est le seul contenu envoye. 25 dec. 2026 : adresse exacte, e-mails,
   // telephones et noms annonces deviennent des reperes ; commune, dates et
@@ -110,12 +134,14 @@ export async function importListing(input: { html?: string; text?: string; textE
       maxTokens: 1500,
       noThinking: true,
       timeoutMs: 60_000,
+      accord: accord.accord,
+      masques,
     },
     { apiKey: process.env.ANTHROPIC_API_KEY ?? "" },
   );
   await recordClaudeUsage("import", CLAUDE_FAST_MODEL, call.usage, { champs: call.champs });
   // Nettoyage incertain : rien n'est parti, message clair, rien n'est enregistre.
-  if (!call.ok && call.code === "doubt") return { ok: false, error: t("import_err_doubt") };
+  if (!call.ok && call.code === "doubt") return { ok: false, error: call.raison?.startsWith("accord_") ? await messageRefusIA(call.raison) : t("import_err_doubt") };
   if (!call.ok) console.warn("[admin/import] lecture Claude indisponible", { code: call.code });
   const raw = call.ok ? parseJsonObject(call.text) : null;
   const checked = validateExtraction(raw, pasted.text, { luPlaces: LU_PLACES });
@@ -147,28 +173,12 @@ export async function importListing(input: { html?: string; text?: string; textE
   const titleFr = v.title_fr ? mechanicalFixes(v.title_fr, "fr").replace(/\s+/g, " ").trim() : null;
   const descriptionFr = v.description_fr ? plainToHtml(mechanicalFixes(v.description_fr, "fr")) : null;
 
-  // 4. Traduction existante de l'admin (memes regles de redaction).
-  let en: Record<string, string> = {};
-  let de: Record<string, string> = {};
-  let translated = false;
-  if (titleFr || descriptionFr) {
-    try {
-      const source = { title: titleFr ?? "", description: descriptionFr ?? "" };
-      const [enR, deR] = await Promise.all([
-        translateFields(source, "en", { extraRules: listingWritingPrompt("en") }),
-        translateFields(source, "de", { extraRules: listingWritingPrompt("de") }),
-      ]);
-      await Promise.all([recordClaudeUsage("import", CLAUDE_MODEL, enR.usage, { champs: enR.champs }), recordClaudeUsage("import", CLAUDE_MODEL, deR.usage, { champs: deR.champs })]);
-      if (enR.ok && deR.ok) {
-        [en, de] = [enR.values, deR.values];
-        translated = true;
-      } else {
-        console.warn("[admin/import] traduction Claude indisponible", { code: !enR.ok ? enR.code : (deR as { code: string }).code });
-      }
-    } catch (e) {
-      console.error("[admin/import] traduction echouee", { message: e instanceof Error ? e.message.slice(0, 120) : "unknown" });
-    }
-  }
+  // 4. Aucune traduction automatique (26 dec. 2026) : un texte d'annonce ne
+  // part vers l'IA qu'apres l'ecran d'apercu et l'accord de Julien. La
+  // traduction se fait ensuite par le bouton de la fiche (resume d'import).
+  const en: Record<string, string> = {};
+  const de: Record<string, string> = {};
+  const translated = false;
 
   const texts: { lang: ListingLang; field: "title" | "description"; text: string }[] = [
     { lang: "fr", field: "title", text: titleFr ?? "" },

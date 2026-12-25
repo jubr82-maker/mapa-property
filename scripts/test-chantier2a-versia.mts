@@ -11,7 +11,15 @@ import { maskPii } from "../lib/security/mask-pii";
 import { askClaude } from "../lib/elena/claude-answer";
 import { claudeSearchFallback } from "../lib/search/claude-fallback";
 import { translateFields } from "../lib/claude/translate-fields";
-import { translateListing } from "../lib/claude/translate-listing";
+import { champsTraduction, translateListing } from "../lib/claude/translate-listing";
+import { preparerEnvoi } from "../lib/ia/passerelle";
+import { signerAccord } from "../lib/ia/accord";
+// Serie 2 (26 dec. 2026) : une annonce ne part qu'avec l'accord de Julien pour ce texte precis.
+process.env.CRON_SECRET ??= "secret-de-test-sans-valeur";
+const accordTraduction = async (champs: Record<string, string>) => {
+  const p = await preparerEnvoi({ fonction: "traduction", champs });
+  return p.ok ? signerAccord(p.empreinte) : null;
+};
 import { claudeRequestBody } from "../lib/claude/client";
 
 let ok = 0;
@@ -168,11 +176,13 @@ await test("recherche intelligente : phrase masquee", async () => {
 
 await test("traductions : une cle de personne glissee dans les champs ne part pas", async () => {
   envoyes.length = 0;
-  await translateFields({ title: "Maison", client_nom: PERSONNE.nom, contact_email: PERSONNE.email }, "en", { apiKey: "test", fetcher });
+  // L'accord porte sur ce qui part vraiment : le titre seul, les cles de personne sont ecartees avant.
+  await translateFields({ title: "Maison", client_nom: PERSONNE.nom, contact_email: PERSONNE.email }, "en", { apiKey: "test", fetcher, accord: await accordTraduction({ title: "Maison" }) });
   assert.equal(envoyes.length, 1);
   assert.ok(!envoyes[0].includes(PERSONNE.nom) && !envoyes[0].includes(PERSONNE.email));
   envoyes.length = 0;
-  await translateListing({ title: "Maison", description: "<p>Belle maison</p>", short: "Belle" } as never, { apiKey: "test", fetcher });
+  const src = { title: "Maison", description: "<p>Belle maison</p>", short: "Belle" };
+  await translateListing(src, { apiKey: "test", fetcher, accord: await accordTraduction(champsTraduction(src)) });
   assert.ok(envoyes.length >= 1);
   assert.ok(envoyes.every((e) => e.includes("Belle maison")));
 });

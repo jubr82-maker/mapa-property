@@ -127,7 +127,7 @@ export async function changerStatut(svc: SupabaseClient, id: string, statut: Sta
 }
 
 /** Refus enregistre ailleurs : page de preferences des e-mails ou fiche du contact. */
-async function aRefuse(svc: SupabaseClient, email: string, empreinteDe: (e: string) => string | null): Promise<boolean | "illisible"> {
+export async function aRefuse(svc: SupabaseClient, email: string, empreinteDe: (e: string) => string | null): Promise<boolean | "illisible"> {
   const pref = await svc.from("email_preferences").select("unsubscribed_all").eq("email", email.trim().toLowerCase()).limit(1);
   // Lecture impossible : dans le doute, pas d'envoi.
   if (pref.error) return "illisible";

@@ -44,6 +44,18 @@ export async function annulerAvantPremiere(svc: SupabaseClient, bienId: string):
   return !error;
 }
 
+/** Village lisible : « Belair (Luxembourg) », ou la commune seule. */
+export const villageLu = (l: { name: string; commune: string }) => (l.name === l.commune ? l.name : `${l.name} (${l.commune})`);
+
+export type RechercheDetail = { delai: string | null; villages: string[] };
+
+/** Delai et villages precis d'un acquereur venu de l'avant-premiere ; rien ou SQL 68 absent : null. */
+export async function rechercheDetail(svc: SupabaseClient, contactId: string): Promise<RechercheDetail | null> {
+  const { data, error } = await svc.from("crm_recherche_details").select("delai,villages").eq("contact_id", contactId).limit(1);
+  const x = ((data ?? []) as { delai: string | null; villages: string[] | null }[])[0];
+  return error || !x ? null : { delai: x.delai, villages: x.villages ?? [] };
+}
+
 export type Conversion = { ok: true; reference: string } | { ok: false; erreur: "introuvable" | "sans_criteres" | "desinscrit" | "doublon" | "echec"; doublons?: string[] };
 
 /** Cree le contact d'une inscription : recherche et accord date repris tels quels. Jamais de fiche ecrasee. */
@@ -64,6 +76,11 @@ export async function contactDepuisInscription(svc: SupabaseClient, qui: string,
     ...(accord ? { consentement_offres: true } : {}),
   });
   if (!c.ok) return c.erreur === "doublon" ? { ok: false, erreur: "doublon", doublons: c.doublons } : { ok: false, erreur: "echec" };
+  // Delai et villages precis (D2, 26 dec. 2026) : la fiche contact ne
+  // connait que les communes ; ils sont gardes a cote (SQL 68) et montres
+  // sur la fiche. Sans le SQL 68 : la fiche est creee quand meme.
+  const d = await svc.from("crm_recherche_details").upsert({ contact_id: c.valeur.id, delai: r.delai, villages: r.lieux.map(villageLu), source: "avant_premiere" }, { onConflict: "contact_id" });
+  if (d.error) console.warn("[avant-premiere] delai et villages", { code: d.error.code });
   // Date de l'accord : celle de l'inscription, pas celle de la creation de la fiche.
   if (accord && !Number.isNaN(Date.parse(accord))) {
     const { error: e } = await svc.from("crm_contacts").update({ consentement_le: accord.slice(0, 10) }).eq("reference", c.valeur.reference);

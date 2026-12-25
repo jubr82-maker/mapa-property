@@ -17,7 +17,9 @@ import { sessionFailure, type ActionResult } from "@/lib/admin/action-result";
 import { actionRateLimit } from "@/lib/admin/action-rate-limit";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { claudeCostUsd, usdToEur } from "@/lib/claude/pricing";
-import { translateListing, type ClaudeErrorCode, type ListingTranslation } from "@/lib/claude/translate-listing";
+import { champsTraduction, translateListing, type ClaudeErrorCode, type ListingTranslation } from "@/lib/claude/translate-listing";
+import { accordPour, apercuPour, lireMasques, type Apercu } from "@/lib/ia/apercu";
+import { messageRefusIA } from "@/lib/ia/refus";
 import { loadClaudeUsage, missingTable, recordClaudeCall, type ClaudeUsageSummary } from "@/lib/claude/usage";
 import { maybeSendOveruseAlert } from "@/lib/claude/overuse-alert";
 import { getUsdPerEur } from "@/lib/claude/usd-rate";
@@ -38,9 +40,20 @@ export type ClaudeTranslateResult =
       saved: boolean;
       usage: ClaudeUsageSummary;
     }
-  | { ok: false; error: string; code?: ClaudeErrorCode | "empty" | "too_long" | "rate_local" | "key_expired" | "credit_expired" | "budget_confirm"; usage?: ClaudeUsageSummary; costUsd?: number };
+  | { ok: false; error: string; code?: ClaudeErrorCode | "empty" | "too_long" | "rate_local" | "key_expired" | "credit_expired" | "budget_confirm" | "accord"; usage?: ClaudeUsageSummary; costUsd?: number };
 
-export async function translateWithClaude(input: { title: string; description: string; short: string; propertyId?: string | null; confirmOverBudget?: boolean }): Promise<ClaudeTranslateResult> {
+/**
+ * Ecran « Voici exactement ce qui part vers l'IA » de la traduction : rien
+ * n'est envoye ici, seul l'apercu est calcule (A1, 26 dec. 2026).
+ */
+export async function apercuTraduction(input: { title: string; description: string; short: string; masques?: unknown }): Promise<Apercu | { ok: false; raison: "session"; error: string }> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "session", error: (await sessionFailure()).error };
+  const source = { title: String(input?.title ?? "").trim(), description: String(input?.description ?? "").trim(), short: String(input?.short ?? "").trim() };
+  return apercuPour("traduction", champsTraduction(source), lireMasques(input?.masques));
+}
+
+export async function translateWithClaude(input: { title: string; description: string; short: string; propertyId?: string | null; confirmOverBudget?: boolean; masques?: unknown; empreinte?: unknown }): Promise<ClaudeTranslateResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ...(await sessionFailure()) };
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_claude" });
@@ -75,9 +88,14 @@ export async function translateWithClaude(input: { title: string; description: s
   const limit = await actionRateLimit(`claude-translate:${admin.user.id}`, 6, 10 * 60_000);
   if (!limit.ok) return { ok: false, error: t("err_rate_local", { seconds: limit.retryInSeconds }), code: "rate_local" };
 
+  // Accord de Julien pour CE texte : recalcule ici, cote serveur (A2).
+  const masques = lireMasques(input?.masques);
+  const accord = await accordPour("traduction", champsTraduction(source), masques, input?.empreinte);
+  if (!accord.ok) return { ok: false, error: await messageRefusIA(accord.raison), code: "accord" };
+
   const propertyId = typeof input?.propertyId === "string" && UUID_RE.test(input.propertyId) ? input.propertyId : null;
   const usdPerEur = await getUsdPerEur();
-  const outcomes = await translateListing(source, { apiKey });
+  const outcomes = await translateListing(source, { apiKey, accord: accord.accord, masques });
 
   // Chaque appel facture est compte, meme en cas d'erreur.
   const requestId = randomUUID();
@@ -100,6 +118,7 @@ export async function translateWithClaude(input: { title: string; description: s
     const code = failed.call.ok ? "incomplete" : failed.call.code;
     const status = failed.call.ok ? undefined : failed.call.status;
     console.error("[admin/claude] traduction", { code, status });
+    if (!failed.call.ok && code === "doubt") return { ok: false, error: await messageRefusIA(failed.call.raison), code, usage, costUsd: usd };
     // Appels factures malgre l'erreur : cout affiche avec le message.
     return { ok: false, error: t(`err_${code}`, { status: status ?? 0 }), code, usage, costUsd: usd };
   }

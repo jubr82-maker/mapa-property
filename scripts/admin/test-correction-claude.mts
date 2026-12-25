@@ -19,6 +19,15 @@ const { callClaude, translateListing, translationSystem, CLAUDE_ENDPOINT } = awa
 const { summarize } = await import("../../lib/claude/usage");
 const { parseEcbRate } = await import("../../lib/claude/usd-rate");
 const { missingRequired } = await import("../../lib/import-listing/required");
+// Serie 2 (26 dec. 2026) : une annonce ne part qu'avec l'accord de Julien pour ce texte precis.
+process.env.CRON_SECRET ??= "secret-de-test-sans-valeur";
+const { preparerEnvoi } = await import("../../lib/ia/passerelle");
+const { signerAccord } = await import("../../lib/ia/accord");
+const { champsTraduction } = await import("../../lib/claude/translate-listing");
+const accordTraduction = async (champs: Record<string, string>) => {
+  const p = await preparerEnvoi({ fonction: "traduction", champs });
+  return p.ok ? signerAccord(p.empreinte) : null;
+};
 
 let pass = 0;
 let fail = 0;
@@ -200,10 +209,10 @@ const SOURCE = { title: "Maison à Grass", description: "<p>Jardin sans vis-à-v
 
 await check("3a. cle absente : aucun appel, code no_key, message clair (Mistral retire, etape 0)", async () => {
   const { calls, fetcher } = fakeFetch(() => ({ status: 200, json: {} }));
-  const r = await callClaude({ system: "s", champs: { title: "u" }, maxTokens: 10 }, { apiKey: "", fetcher });
+  const r = await callClaude({ system: "s", champs: { title: "u" }, maxTokens: 10 }, { apiKey: "", fetcher, accord: await accordTraduction({ title: "u" }) });
   assert.equal(r.ok, false);
   assert.equal(!r.ok && r.code, "no_key");
-  const out = await translateListing(SOURCE, { apiKey: null, fetcher });
+  const out = await translateListing(SOURCE, { apiKey: null, fetcher, accord: await accordTraduction(champsTraduction(SOURCE)) });
   assert.ok(out.every((o) => !o.call.ok && o.call.code === "no_key"));
   assert.equal(calls.length, 0);
   const action = read("app/admin/properties/claude-actions.ts");
@@ -213,7 +222,7 @@ await check("3a. cle absente : aucun appel, code no_key, message clair (Mistral 
 
 await check("3b. credit epuise : code credit, message clair, plus de bouton Mistral", async () => {
   const { fetcher } = fakeFetch(() => ({ status: 400, json: { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } } }));
-  const r = await callClaude({ system: "s", champs: { title: "u" }, maxTokens: 10 }, { apiKey: "k", fetcher });
+  const r = await callClaude({ system: "s", champs: { title: "u" }, maxTokens: 10 }, { apiKey: "k", fetcher, accord: await accordTraduction({ title: "u" }) });
   assert.equal(!r.ok && r.code, "credit");
   const fr = JSON.parse(read("messages/fr.json")).admin_claude;
   assert.ok(/épuisé/.test(fr.err_credit) && fr.use_mistral === undefined);
@@ -224,7 +233,7 @@ await check("3b. credit epuise : code credit, message clair, plus de bouton Mist
 await check("3c. requete : en-tetes fixes seulement, modele unique, pas de temperature, prompt sans nom", async () => {
   const translated = { title: "House in Grass — rare", description: "<p>Garden not overlooked!</p><p>- Cellar<br>- Garage</p>", short: "Fine house." };
   const { calls, fetcher } = fakeFetch(() => ({ status: 200, json: { content: [{ type: "text", text: JSON.stringify(translated) }], stop_reason: "end_turn", usage: { input_tokens: 1200, output_tokens: 300 } } }));
-  const out = await translateListing(SOURCE, { apiKey: "sk-test", fetcher });
+  const out = await translateListing(SOURCE, { apiKey: "sk-test", fetcher, accord: await accordTraduction(champsTraduction(SOURCE)) });
   assert.equal(calls.length, 2);
   for (const c of calls) {
     assert.equal(c.url, CLAUDE_ENDPOINT);
@@ -297,14 +306,15 @@ await check("4a. type, transaction ou pays non reconnu : choix demande, aucun en
   assert.deepEqual(missingRequired({ property_type: "villa", transaction: "location", country: "FR" }), []);
   const src = read("app/admin/properties/import-actions.ts");
   const need = src.indexOf("if (needs.length) return");
-  assert.ok(need > 0 && need < src.indexOf('.from("properties").insert') && need < src.indexOf("translateFields(source"), "le choix doit preceder traduction et enregistrement");
+  // Serie 2 : l'import ne traduit plus de lui-meme (traduction par le bouton, avec son propre accord).
+  assert.ok(need > 0 && need < src.indexOf('.from("properties").insert') && !src.includes("translateFields("), "le choix doit preceder l'enregistrement ; pas de traduction automatique");
   assert.ok(!/transaction: "sale" \}/.test(src) && !/country: "LU" \}/.test(src), "valeur par defaut encore enregistree");
   // Etape 0 : lecture par Claude Haiku, traduction par Claude Sonnet, Mistral retire.
   assert.ok(!/mistral/i.test(src.replace(/\/\/.*$/gm, "")));
   const ui = read("components/admin/ListingImporter.tsx");
   // Dec. 2026 : la liste du choix de type est celle de la source unique
   // (PropertyTypeOptions, qui couvre les memes slugs que IMPORT_TYPES).
-  assert.ok(/import_choose_type/.test(ui) && /<PropertyTypeOptions \/>/.test(ui) && /choices \}\)/.test(ui));
+  assert.ok(/import_choose_type/.test(ui) && /<PropertyTypeOptions \/>/.test(ui) && /importListing\(\{[^}]*\bchoices\b/.test(ui));
 });
 
 // --- 5. Textes de l'ecran -----------------------------------------------------------------

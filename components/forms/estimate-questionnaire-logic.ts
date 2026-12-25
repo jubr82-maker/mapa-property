@@ -188,20 +188,47 @@ export const BASEMENT_MAX = 1000;
 export const CAVE_MAX = 500;
 export const PRIX_ACHAT_MAX = 50_000_000;
 
-/** Mot de voie (FR, DE, LU, EN), pour un terrain qui n'a pas de numero. */
-const VOIE = /(?<!\p{L})(?:rue|route|chemin|impasse|all[ée]e|avenue|boulevard|place|sentier|lieu[- ]dit|cit[ée]|mont[ée]e|quai|square|stra(?:ss|ß)e|str\.|weg|gasse|platz|strooss|gaass|wee|um|op|an|am|street|road|lane|avenue)(?!\p{L})/iu;
+/** Mot de voie (FR, DE, EN, LU), ou mot qui se termine par une voie (« Wäistrooss »). */
+const VOIE = /(?<!\p{L})(?:rue|route|chemin|impasse|all[ée]e|avenue|av\.|boulevard|bd|place|sentier|lieu[- ]dit|cit[ée]|mont[ée]e|quai|square|passage|ruelle|venelle|esplanade|promenade|rond[- ]point|carrefour|val|c[ôo]te|plateau|parc|domaine|street|road|lane|drive|stra(?:ss|ß)e|str\.|weg|gasse|platz|ring|strooss|gaass|wee|pad|\p{L}+(?:stra(?:ss|ß)e|str\.|weg|gasse|platz|strooss|gaass|wee))(?!\p{L})/iu;
+/**
+ * Voie luxembourgeoise ou allemande courte (« Op der Heed », « Um Bierg »,
+ * « An der Uecht ») : seulement en tete d'adresse ou juste apres le numero,
+ * sinon « Terrain an Mamer » passerait.
+ */
+const VOIE_COURTE = /^(?:\d{1,4}\s?[a-z]?\s*,?\s*)?(?:(?:um|op|am|iwwer|[ëe]nner)\s+(?:(?:der|dem|den|de)\s+|d['’]\s*)?|(?:an|in|im)\s+(?:(?:der|dem|den|de)\s+|d['’]\s*))\p{L}{3,}/iu;
+/** Voie a la francaise : le nom vient APRES le mot (« rue 12 Luxembourg » refusee). */
+const VOIE_NOM_APRES = /^(?:rue|route|chemin|impasse|all[ée]e|avenue|av\.|boulevard|bd|place|sentier|lieu[- ]dit|cit[ée]|mont[ée]e|quai|square|passage|ruelle|venelle|esplanade|promenade|rond[- ]point|carrefour|val|c[ôo]te|plateau|parc|domaine|wee|pad|ring)$/iu;
+/** Nom colle au mot de voie, particules permises (« rue de l'Exemple », « Op der Heed »). */
+const NOM_JUSTE_APRES = /^\s*(?:(?:de|du|des|la|le|les|der|dem|den|von|of|the)\s+|d['’]\s*|l['’]\s*)*\p{L}{3,}/iu;
+/** Numero de rue : 1 a 4 chiffres, pas un code postal (« L-1234 »). */
+const NUMERO = /(?<![\dLl]-?)(?<!\d)\d{1,4}(?!\d)(?:\s?(?:bis|ter|[a-z]))?(?!\p{L}{2})/u;
 
 /**
- * Adresse exacte (controle du 26 dec. 2026) : un nom de rue d'au moins trois
- * lettres ET un numero, 200 signes au plus. « Centre » ou « Belair » seuls
- * sont refuses. Un terrain sans numero est accepte s'il nomme sa voie
- * (« rue des Champs », « Um Bierg »). Meme regle dans le navigateur et sur
- * le serveur.
+ * Adresse exacte (D1 du 26 dec. 2026), meme regle dans le navigateur et sur
+ * le serveur : un mot de voie (rue, route, Strooss, « Op der »...) suivi
+ * d'un nom d'au moins trois lettres ET un numero de rue, 200 signes au plus.
+ * « Centre », « Belair 2 » ou « L-1234 Centre » sont refuses. Un terrain sans
+ * numero est accepte s'il nomme sa voie (« rue des Champs », « Um Bierg »).
  */
 export const adresseValide = (v: string, terrain = false): boolean => {
-  const x = String(v ?? "").trim();
-  if (x.length < 4 || x.length > 200 || !/\p{L}{3}/u.test(x)) return false;
-  return /\d/.test(x) || (terrain && VOIE.test(x));
+  const x = String(v ?? "").replace(/\s+/g, " ").trim();
+  if (x.length < 6 || x.length > 200) return false;
+  const sansCodePostal = x.replace(/\bL\s?-?\s?\d{4}\b/gi, " ");
+  const voie = VOIE_COURTE.test(sansCodePostal) || (() => {
+    const m = VOIE.exec(sansCodePostal);
+    if (!m) return false;
+    // Un nom d'au moins trois lettres COLLE au mot de voie : juste apres
+    // (« rue de l'Exemple ») ou, pour une voie a l'allemande ou a l'anglaise,
+    // juste avant (« Luxemburger Strasse », « Main Street »).
+    const apres = sansCodePostal.slice((m.index ?? 0) + m[0].length);
+    const mot = m[0].length > 6 && !VOIE_NOM_APRES.test(m[0]) && !/^(?:street|road|lane|drive)$/iu.test(m[0]);
+    const avant = sansCodePostal.slice(0, m.index ?? 0);
+    // « Grand-Rue » : la voie porte son nom.
+    if (/grand[- ]$/iu.test(avant) && /^rue$/iu.test(m[0])) return true;
+    return mot || NOM_JUSTE_APRES.test(apres) || (!VOIE_NOM_APRES.test(m[0]) && /\p{L}{3,}\s*$/u.test(avant));
+  })();
+  if (!voie) return false;
+  return terrain || NUMERO.test(sansCodePostal);
 };
 
 const inRange = (v: string, min: number, max: number) => {

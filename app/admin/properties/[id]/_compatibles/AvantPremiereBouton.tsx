@@ -8,6 +8,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { annulerAvantPremiereAction, avantPremiereAction } from "@/app/admin/emails/actions";
+import { publierQuandMeme } from "@/app/admin/properties/actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function AvantPremiereBouton({ bienId, n }: { bienId: string; n: number }) {
   const t = useTranslations("admin_emails");
@@ -62,5 +64,40 @@ export function AnnulerAvantPremiere({ bienId }: { bienId: string }) {
       </button>
       {erreur ? <p className="k-error" role="status">{t("erreur_echec")}</p> : null}
     </>
+  );
+}
+
+/**
+ * « Publier quand meme » pendant l'avant-premiere (C2, 26 dec. 2026) :
+ * Julien ecrit le mot demande ; le serveur le verifie et inscrit la
+ * publication au journal.
+ */
+export function PublierQuandMeme({ bienId }: { bienId: string }) {
+  const t = useTranslations("admin_avant_premiere");
+  const router = useRouter();
+  const [enCours, demarrer] = useTransition();
+  const [mot, setMot] = useState("");
+  const [etat, setEtat] = useState<{ ok: boolean; texte: string } | null>(null);
+  return (
+    <div className="k-box" style={{ marginTop: 12 }} data-publier-quand-meme>
+      <p style={{ marginTop: 0 }}><strong>{t("forcer_titre")}</strong></p>
+      <p className="k-note"><TexteEntier texte={t("forcer_aide", { mot: "PUBLIER" })} /></p>
+      <label className="k-field"><span className="k-lbl">{t("forcer_champ")}</span><input className="k-input" value={mot} maxLength={20} autoComplete="off" onChange={(e) => setMot(e.target.value)} /></label>
+      <button
+        type="button"
+        className="k-btn"
+        disabled={enCours || !mot.trim()}
+        onClick={() =>
+          demarrer(async () => {
+            const r = await publierQuandMeme(bienId, mot).catch(() => ({ ok: false as const, error: t("erreur_echec") }));
+            setEtat(r.ok ? { ok: true, texte: t("forcer_ok") } : { ok: false, texte: r.error });
+            if (r.ok) router.refresh();
+          })
+        }
+      >
+        {t("forcer_bouton")}
+      </button>
+      {etat ? <p className={etat.ok ? "k-success" : "k-error"} role="status">{etat.texte}</p> : null}
+    </div>
   );
 }

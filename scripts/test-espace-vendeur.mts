@@ -32,10 +32,13 @@ const C1 = "00000000-0000-4000-8000-000000000201";
 const C2 = "00000000-0000-4000-8000-000000000202";
 const V1 = "00000000-0000-4000-8000-000000000301";
 const V2 = "00000000-0000-4000-8000-000000000302";
-const idDe = (ref: string) => (ref === "C-2026-0001" ? C1 : C2);
-const fiche = (ref: string) => ({ id: idDe(ref), reference: ref, prenom: "Client", nom: "Exemple 1", email: ref === "C-2026-0009" ? null : "exemple1@domaine-test.lu", langue: "fr", roles: ["vendeur"], fusionne_dans: null });
-const contact = (async (_s: unknown, ref: string) => ({ contact: fiche(ref) })) as never;
-const parId = (async (_s: unknown, id: string) => fiche(id === C1 ? "C-2026-0001" : "C-2026-0002")) as never;
+const C9 = "00000000-0000-4000-8000-000000000209";
+// 26 dec. 2026 : le lien est rattache a une affaire en cours du bien, dont le vendeur est partie.
+const AF1 = "00000000-0000-4000-8000-000000000601";
+const AF2 = "00000000-0000-4000-8000-000000000602";
+const refDe = (id: string) => (id === C1 ? "C-2026-0001" : id === C2 ? "C-2026-0002" : "C-2026-0009");
+const fiche = (id: string) => ({ id, reference: refDe(id), prenom: "Client", nom: "Exemple 1", email: id === C9 ? null : "exemple1@domaine-test.lu", langue: "fr", roles: ["vendeur"], fusionne_dans: null });
+const parId = (async (_s: unknown, id: string) => fiche(id)) as never;
 const destinataire = async () => ({ email: "exemple1@domaine-test.lu", langue: "fr" as const });
 
 let j1 = "";
@@ -58,8 +61,13 @@ async function poser() {
   db.tables.vendeur_vues_immotop = [{ property_id: B1, vues: 120, releve_le: "2026-12-14" }, { property_id: B1, vues: 180, releve_le: "2026-12-21" }, { property_id: B2, vues: 999, releve_le: "2026-12-21" }];
   db.tables.vendeur_etapes = [{ property_id: B2, texte: "SECRET ETAPE DEUX", prevue_le: null }];
   db.tables.vendeur_acces = [];
-  const a = await G.creerAcces(supabaseService(), { bienId: B1, contactRef: "C-2026-0001", confirmeId: C1, qui: "admin" }, NOW, contact);
-  const b = await G.creerAcces(supabaseService(), { bienId: B2, contactRef: "C-2026-0002", confirmeId: C2, qui: "admin" }, NOW, contact);
+  db.tables.crm_affaires = [
+    { id: AF1, reference: "A-2026-0001", property_id: B1, type_affaire: "vente", statut: "en_cours" },
+    { id: AF2, reference: "A-2026-0002", property_id: B2, type_affaire: "vente", statut: "en_cours" },
+  ];
+  db.tables.crm_parties = [{ affaire_id: AF1, contact_id: C1, role: "vendeur" }, { affaire_id: AF1, contact_id: C9, role: "vendeur" }, { affaire_id: AF2, contact_id: C2, role: "vendeur" }];
+  const a = await G.creerAcces(supabaseService(), { bienId: B1, affaireId: AF1, contactId: C1, qui: "admin" }, NOW, { contact: parId });
+  const b = await G.creerAcces(supabaseService(), { bienId: B2, affaireId: AF2, contactId: C2, qui: "admin" }, NOW, { contact: parId });
   assert.ok(a.ok && b.ok);
   j1 = a.jeton; j2 = b.jeton;
   db.tables.vendeur_acces.forEach((x, i) => { x.id = `00000000-0000-4000-8000-00000000040${i + 1}`; });
@@ -73,12 +81,12 @@ await test("jeton long et aleatoire, seule l'empreinte est en base, duree limite
   assert.equal(db.tables.vendeur_acces[0].empreinte, empreinteJeton(j1));
   assert.equal(db.tables.vendeur_acces[0].expire_le, "2027-06-25T10:00:00.000Z");
   db.tables.properties[0].mandate_type = null;
-  const creer = (ref: string) => G.creerAcces(supabaseService(), { bienId: B1, contactRef: ref, confirmeId: idDe(ref), qui: "admin" }, NOW, contact);
-  assert.deepEqual(await creer("C-2026-0001"), { ok: false, erreur: "mandat" });
+  const creer = (id: string) => G.creerAcces(supabaseService(), { bienId: B1, affaireId: AF1, contactId: id, qui: "admin" }, NOW, { contact: parId });
+  assert.deepEqual(await creer(C1), { ok: false, erreur: "sans_mandat" });
   db.tables.properties[0].mandate_type = "simple";
-  assert.deepEqual(await creer("C-2026-0009"), { ok: false, erreur: "email" });
+  assert.deepEqual(await creer(C9), { ok: false, erreur: "email" });
   db.missing.add("vendeur_acces");
-  assert.deepEqual(await creer("C-2026-0001"), { ok: false, erreur: "sql67" });
+  assert.deepEqual(await creer(C1), { ok: false, erreur: "sql67" });
   assert.equal((await ouvrir(j1)).etat, "invalide", "sans SQL 67 : lien non valable, pas d'erreur");
 });
 
@@ -103,6 +111,8 @@ await test("adresse modifiee : aucun autre bien ne s'ouvre", async () => {
   // Preuve que le controle sait echouer : un acces rattache a l'autre bien montre bien l'autre bien.
   db.tables.vendeur_acces[0].property_id = B2;
   db.tables.vendeur_acces[0].mandat = "simple";
+  db.tables.vendeur_acces[0].affaire_id = AF2;
+  db.tables.vendeur_acces[0].contact_id = C2;
   assert.match(JSON.stringify(await ouvrir(j1)), /exemple deux/);
 });
 
@@ -111,7 +121,7 @@ await test("lien coupe, expire ou remplace : ferme tout de suite, meme reponse",
   assert.equal((await ouvrir(j1, "203.0.113.2", new Date("2027-06-25T10:00:00.000Z"))).etat, "invalide");
   assert.deepEqual(await G.revoquerAcces(supabaseService(), B2, String(db.tables.vendeur_acces[0].id), "admin", NOW), { ok: true });
   assert.equal((await ouvrir(j1)).etat, "ok", "couper depuis un autre bien ne touche pas ce lien");
-  const n = await G.creerAcces(supabaseService(), { bienId: B1, contactRef: "C-2026-0001", confirmeId: C1, qui: "admin" }, NOW, contact);
+  const n = await G.creerAcces(supabaseService(), { bienId: B1, affaireId: AF1, contactId: C1, qui: "admin" }, NOW, { contact: parId });
   assert.ok(n.ok);
   assert.deepEqual(await ouvrir(j1), { etat: "invalide" }, "l'ancien lien est coupe");
   assert.equal((await ouvrir(n.jeton)).etat, "ok");
@@ -206,8 +216,8 @@ await test("envoi du lien : adresse de la fiche, et seulement le lien de ce bien
   await poser();
   const mails: { to: unknown; text: string }[] = [];
   const envoyer = (async (m: { to: unknown; text: string }) => { mails.push(m); return { ok: true }; }) as never;
-  assert.deepEqual(await G.envoyerLien(supabaseService(), { bienId: B1, jeton: j2, contactRef: "C-2026-0002" }, NOW, { envoyer, contact: parId }), { ok: false, erreur: "lien" });
-  assert.deepEqual(await G.envoyerLien(supabaseService(), { bienId: B1, jeton: j1, contactRef: "C-2026-0001" }, NOW, { envoyer, contact: parId }), { ok: true });
+  assert.deepEqual(await G.envoyerLien(supabaseService(), { bienId: B1, jeton: j2, affaireId: AF2, contactId: C2, emailVu: "exemple2@domaine-test.lu" }, NOW, { envoyer, contact: parId }), { ok: false, erreur: "lien" });
+  assert.deepEqual(await G.envoyerLien(supabaseService(), { bienId: B1, jeton: j1, affaireId: AF1, contactId: C1, emailVu: "exemple1@domaine-test.lu" }, NOW, { envoyer, contact: parId }), { ok: true });
   assert.equal(mails.length, 1); assert.ok(mails[0].text.includes(`https://mapaproperty.lu/fr/espace-vendeur/${j1}`) || mails[0].text.includes(`/fr/espace-vendeur/${j1}`));
 });
 
@@ -228,7 +238,7 @@ await test("actions de l'admin : refusees sans session complete, rien n'est ecri
   const avant = JSON.stringify(db.tables);
   for (const qui of ["anonymous", "no_second_factor", "stranger"] as const) {
     as(qui);
-    const r = await Promise.all([A.verifierContactAction(B1, "C-2026-0001"), A.creerAccesAction(B1, "C-2026-0001", C1), A.envoyerLienAction(B1, j1, "C-2026-0001"), A.revoquerAction(B1, V1), A.visiteAction(B1, "2027-01-05T10:00"), A.statutVisiteAction(B1, V1, "annulee"), A.avisAction(B1, V1, "Bonjour", true), A.immotopAction(B1, "2026-12-25", 5), A.etapeAction(B1, "x", ""), A.traiterAction(B1, V1)]);
+    const r = await Promise.all([A.choixAction(B1), A.creerAccesAction(B1, AF1, C1), A.envoyerLienAction(B1, j1, AF1, C1, "exemple1@domaine-test.lu"), A.alerteVueAction(B1, V1), A.revoquerAction(B1, V1), A.visiteAction(B1, "2027-01-05T10:00"), A.statutVisiteAction(B1, V1, "annulee"), A.avisAction(B1, V1, "Bonjour", true), A.immotopAction(B1, "2026-12-25", 5), A.etapeAction(B1, "x", ""), A.traiterAction(B1, V1)]);
     assert.ok(r.every((x) => !x.ok), qui);
   }
   assert.equal(JSON.stringify(db.tables), avant);

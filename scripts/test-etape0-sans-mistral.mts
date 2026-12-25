@@ -71,13 +71,26 @@ await test("recherche intelligente : claude-haiku-5-5, texte masque, valeurs rev
 });
 await test("import d'annonce : lecture par claude-haiku-5-5, traduction par claude-sonnet-5-5, compteur", () => {
   const s = read("app/admin/properties/import-actions.ts");
-  assert.ok(/fonction: "import"/.test(s) && /import: \{ modele: CLAUDE_FAST_MODEL/.test(read("lib/ia/passerelle.ts")) && /translateFields\(source, "en"/.test(s));
-  assert.ok(s.includes('recordClaudeUsage("import", CLAUDE_FAST_MODEL') && s.includes('recordClaudeUsage("import", CLAUDE_MODEL'));
+  // Serie 2 (26 dec. 2026) : l'import ne traduit plus de lui-meme ; la
+  // traduction (Sonnet) passe par le bouton Traduire, avec l'accord de Julien.
+  assert.ok(/fonction: "import"/.test(s) && /import: \{ modele: CLAUDE_FAST_MODEL/.test(read("lib/ia/passerelle.ts")) && !/translateFields\(/.test(s));
+  assert.ok(s.includes('recordClaudeUsage("import", CLAUDE_FAST_MODEL'));
+  assert.ok(/traduction: \{ modele: CLAUDE_MODEL/.test(read("lib/ia/passerelle.ts")));
 });
 await test("off-market : traduction a l'enregistrement par Claude (Sonnet), valeurs gardees si echec", async () => {
   const { translateFields } = await import("../lib/claude/translate-fields");
   reply = JSON.stringify({ title: "Villa test", description: "Fictional description." });
-  const r = await translateFields({ title: "Villa test", description: "Description fictive.", empty: "" }, "en", { apiKey: "k" });
+  // Serie 2 (26 dec. 2026) : sans accord de Julien pour ce texte, rien ne
+  // part ; l'off-market garde ses valeurs et l'ecran le dit (defaut 11).
+  const avant = db.externalCalls.length;
+  const bloque = await translateFields({ title: "Villa test", description: "Description fictive." }, "en", { apiKey: "k" });
+  assert.ok(!bloque.ok && String(bloque.raison).startsWith("accord_"));
+  assert.equal(db.externalCalls.length, avant, "aucun appel sans accord");
+  process.env.CRON_SECRET ??= "secret-de-test-sans-valeur";
+  const { preparerEnvoi } = await import("../lib/ia/passerelle");
+  const { signerAccord } = await import("../lib/ia/accord");
+  const p = await preparerEnvoi({ fonction: "traduction", champs: { title: "Villa test", description: "Description fictive." } });
+  const r = await translateFields({ title: "Villa test", description: "Description fictive.", empty: "" }, "en", { apiKey: "k", accord: p.ok ? signerAccord(p.empreinte) : null });
   assert.ok(r.ok && r.values.title === "Villa test" && !("empty" in r.values));
   assert.equal(JSON.parse(db.externalCalls.pop()!.body).model, "claude-sonnet-5-5");
   const off = read("app/admin/offmarket/actions.ts");

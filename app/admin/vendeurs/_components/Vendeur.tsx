@@ -4,7 +4,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import type { StatutVendeur } from "@/lib/crm/vendeurs";
-import { ecarterRelanceAction, envoyerRelanceAction, statutAction } from "../actions";
+import { ecarterRelanceAction, ecarterRelanceCrmAction, envoyerRelanceAction, envoyerRelanceCrmAction, partiAilleursAction, statutAction } from "../actions";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 const STATUTS: StatutVendeur[] = ["a_rappeler", "rappele", "parti_ailleurs", "clos"];
@@ -36,7 +36,8 @@ export function ChoixStatut({ id, statut }: { id: string; statut: StatutVendeur 
   );
 }
 
-export function Relance({ id, palier, objet, corps }: { id: string; palier: string; objet: string; corps: string }) {
+/** `crm` : relance d'un contact du CRM parti ailleurs (D3), sinon d'une estimation. */
+export function Relance({ id, palier, objet, corps, crm = false }: { id: string; palier: string; objet: string; corps: string; crm?: boolean }) {
   const { t, erreur, enCours, faire } = useEnvoi();
   const [o, setO] = useState(objet);
   const [c, setC] = useState(corps);
@@ -48,11 +49,22 @@ export function Relance({ id, palier, objet, corps }: { id: string; palier: stri
         <label className="k-field"><span className="k-lbl">{t("texte")}</span><textarea className="k-ta" rows={10} value={c} maxLength={3000} onChange={(e) => setC(e.target.value)} /></label>
         <p className="k-note">{t("texte_aide")}</p>
         <div className="ks-actions">
-          <button type="button" className="k-btn" disabled={enCours} onClick={() => { if (window.confirm(t("confirmer"))) faire(() => envoyerRelanceAction({ id, palier, objet: o, corps: c })); }}>{t("envoyer")}</button>
-          <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => ecarterRelanceAction(id, palier))}>{t("ecarter")}</button>
+          <button type="button" className="k-btn" disabled={enCours} onClick={() => { if (window.confirm(t("confirmer"))) faire(() => (crm ? envoyerRelanceCrmAction : envoyerRelanceAction)({ id, palier, objet: o, corps: c })); }}>{t("envoyer")}</button>
+          <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => (crm ? ecarterRelanceCrmAction : ecarterRelanceAction)(id, palier))}>{t("ecarter")}</button>
         </div>
         {erreur ? <p className="k-error" role="alert">{erreur}</p> : null}
       </div>
     </details>
+  );
+}
+
+/** Fiche contact vendeur ou bailleur : « Parti ailleurs » (D3, 26 dec. 2026). */
+export function PartiAilleurs({ contactId, depuis }: { contactId: string; depuis: string | null }) {
+  const { t, erreur, enCours, faire } = useEnvoi();
+  return (
+    <span className="ks-statut" data-parti-ailleurs>
+      <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => partiAilleursAction(contactId, !depuis))}>{depuis ? t("crm_plus_parti") : t("crm_marquer_parti")}</button>
+      {erreur ? <span className="k-error" role="alert">{erreur}</span> : null}
+    </span>
   );
 }

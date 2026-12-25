@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { depuisSaisieLocale, estUuid } from "@/lib/crm/contacts-outils";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
-import { ajouterVisite, creerAcces, definirEtape, enregistrerAvis, envoyerLien, releverImmotop, revoquerAcces, statutVisite, traiterDemande, verifierContact, type Creation, type Resultat, type Verification } from "@/lib/vendeur/gestion";
+import { ajouterVisite, alerteVue, choixDestinataires, creerAcces, definirEtape, enregistrerAvis, envoyerLien, releverImmotop, revoquerAcces, statutVisite, traiterDemande, type Choix, type Creation, type Resultat } from "@/lib/vendeur/gestion";
 
 const NON: { ok: false; erreur: string } = { ok: false, erreur: "echec" };
 const chemin = (id: string) => `/admin/properties/${id}/espace-vendeur`;
@@ -20,31 +20,36 @@ async function garde(...ids: string[]): Promise<string | null> {
 }
 const rendre = <T extends { ok: boolean }>(bien: string, r: T): T => { revalidatePath(chemin(bien)); return r; };
 
-const refContact = (v: unknown) => String(v ?? "").trim().toUpperCase();
-
-/** Etape 1 : montre le nom et l'adresse masquee du contact, sans rien creer. */
-export async function verifierContactAction(bien: string, contactRef: string): Promise<Verification> {
+/** Etape 1 : vendeurs parties d'une affaire en cours de ce bien ; rien n'est cree. */
+export async function choixAction(bien: string): Promise<Choix> {
   const qui = await garde(bien);
-  if (!qui) return { ok: false, erreur: "echec" };
-  return verifierContact(supabaseService(), bien, refContact(contactRef));
+  if (!qui) return { ok: false, erreur: "doute" };
+  return choixDestinataires(supabaseService(), bien);
 }
 
-/** Etape 2 : lien cree seulement pour la personne confirmee a l'etape 1. */
-export async function creerAccesAction(bien: string, contactRef: string, confirmeId: string): Promise<Creation> {
-  const qui = await garde(bien, confirmeId);
+/** Etape 2 : lien cree pour la personne choisie (affaire et contact), tout reverifie. */
+export async function creerAccesAction(bien: string, affaireId: string, contactId: string): Promise<Creation> {
+  const qui = await garde(bien, affaireId, contactId);
   if (!qui) return NON;
-  const r = await creerAcces(supabaseService(), { bienId: bien, contactRef: refContact(contactRef), confirmeId, qui });
+  const r = await creerAcces(supabaseService(), { bienId: bien, affaireId, contactId, qui });
   if (r.ok) await logSensitive({ actor: qui, action: "settings", detail: "espace_vendeur_cree", target: "properties", id: bien });
   return rendre(bien, r);
 }
 
-/** Envoi : le destinataire confirme (`contactRef`) est reverifie cote serveur. */
-export async function envoyerLienAction(bien: string, jeton: string, contactRef: string): Promise<Resultat> {
-  const qui = await garde(bien);
-  if (!qui || typeof jeton !== "string") return NON;
-  const r = await envoyerLien(supabaseService(), { bienId: bien, jeton, contactRef: refContact(contactRef) });
+/** Envoi : le destinataire vu par Julien (affaire et contact) est reverifie cote serveur. */
+export async function envoyerLienAction(bien: string, jeton: string, affaireId: string, contactId: string, emailVu: string): Promise<Resultat> {
+  const qui = await garde(bien, affaireId, contactId);
+  if (!qui || typeof jeton !== "string" || typeof emailVu !== "string") return NON;
+  const r = await envoyerLien(supabaseService(), { bienId: bien, jeton, affaireId, contactId, emailVu });
   if (r.ok) await logSensitive({ actor: qui, action: "email", detail: "espace_vendeur", target: "properties", id: bien, count: 1 });
   return r;
+}
+
+/** Alerte « lien coupe, mandat change » lue par Julien. */
+export async function alerteVueAction(bien: string, id: string): Promise<Resultat> {
+  const qui = await garde(bien, id);
+  if (!qui) return NON;
+  return rendre(bien, await alerteVue(supabaseService(), id, qui));
 }
 
 export async function revoquerAction(bien: string, id: string): Promise<Resultat> {

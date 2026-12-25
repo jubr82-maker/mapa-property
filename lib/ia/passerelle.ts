@@ -5,16 +5,20 @@
 //   1. liste fermee : chaque fonction declare ses champs et leur famille ; un
 //      champ non declare fait refuser TOUT l'appel ;
 //   2. nettoyage selon la famille (lib/ia/nettoyage.ts) ;
-//   3. controle final : au moindre doute, rien ne part (code « doubt ») ;
-//   4. au retour, les reperes [[R1]] sont remplaces chez nous par le texte
+//   3. texte d'annonce : accord de Julien obligatoire, pour CE texte
+//      (lib/ia/accord.ts), verifie ici, cote serveur ;
+//   4. controle final sur TOUTES les chaines envoyees (consigne et messages),
+//      quel que soit l'appel : au moindre doute, rien ne part (code « doubt ») ;
+//   5. au retour, les reperes [[R1]] sont remplaces chez nous par le texte
 //      d'origine ;
-//   5. journal : date, fonction, liste des CHAMPS et cout, jamais le contenu
+//   6. journal : date, fonction, liste des CHAMPS et cout, jamais le contenu
 //      (`champs` du resultat, enregistre par lib/claude/record.ts).
 // Serveur seulement.
 import { callClaudeMessages, type ClaudeCall, type ClaudeTurn, type Fetcher } from "@/lib/claude/client";
 import { CLAUDE_FAST_MODEL, CLAUDE_MODEL, type ClaudeModel } from "@/lib/claude/pricing";
 import type { ValeurConnue } from "@/lib/conformite/versia";
-import { mettreReperes, nettoyerTexteVisiteur, normaliser, remettreReperes, resteDouteux, type Reperes } from "@/lib/ia/nettoyage";
+import { mettreReperes, nettoyerTexteVisiteur, normaliser, remettreReperes, REPERE_RE, resteDouteux, type Reperes, type Signal } from "@/lib/ia/nettoyage";
+import { empreinteEnvoi, verifierAccord } from "@/lib/ia/accord";
 import { vocabulaireDuSite } from "@/lib/ia/vocabulaire";
 
 /**
@@ -63,6 +67,10 @@ export type DemandeIA = {
   /** Traduction : un repere perdu par l'IA rend la reponse incomplete. */
   reperesObligatoires?: boolean;
   valeursConnues?: readonly ValeurConnue[];
+  /** Mots masques par Julien sur l'ecran d'apercu (texte d'annonce). */
+  masques?: readonly string[];
+  /** Accord de Julien pour CE texte d'annonce (lib/ia/accord.ts). */
+  accord?: string | null;
 };
 
 export type ReponseIA = ClaudeCall & { champs: string[]; raison?: string };
@@ -70,6 +78,106 @@ export type ReponseIA = ClaudeCall & { champs: string[]; raison?: string };
 /** Texte d'annonce : au-dela de 4 mots inconnus ET de 35 % des mots, l'appel est bloque. */
 const SEUIL_INCONNUS_MIN = 4;
 const PART_INCONNUS_MAX = 0.35;
+
+export type Preparation =
+  | { ok: true; propres: Record<string, string>; reperes: Reperes; retires: Set<string>; signales: Signal[]; annonce: boolean; empreinte: string }
+  | { ok: false; raison: string };
+
+/**
+ * Nettoyage de tous les champs, sans rien envoyer. Sert a l'appel et a
+ * l'ecran d'apercu : Julien voit EXACTEMENT ce que l'appel enverra.
+ */
+export async function preparerEnvoi(d: Pick<DemandeIA, "fonction" | "champs" | "valeursConnues" | "masques">): Promise<Preparation> {
+  const regle = FONCTIONS_IA[d.fonction] as Regle | undefined;
+  if (!regle) return { ok: false, raison: "fonction_inconnue" };
+  const reperes: Reperes = new Map();
+  const retires = new Set<string>();
+  const signales: Signal[] = [];
+  const propres: Record<string, string> = {};
+  let annonce = false;
+  try {
+    for (const [nom, valeur] of Object.entries(d.champs)) {
+      const famille = familleDe(d.fonction, nom);
+      if (!famille) return { ok: false, raison: "champ_interdit" };
+      const brut = String(valeur ?? "");
+      if (famille === "publie") propres[nom] = brut;
+      else if (famille === "code") {
+        if (!/^[a-z]{2,20}$/.test(brut)) return { ok: false, raison: "code_invalide" };
+        propres[nom] = brut;
+      } else if (famille === "visiteur") {
+        propres[nom] = nettoyerTexteVisiteur(brut, await vocabulaireDuSite(), d.valeursConnues, retires);
+      } else {
+        annonce = true;
+        const r = mettreReperes(brut, reperes, await vocabulaireDuSite(), { masques: d.masques, signales });
+        // Trop de mots inconnus du site (texte dans une autre langue, liste de
+        // noms...) : le nettoyage n'est pas sur, rien ne part.
+        if (r.inconnus > SEUIL_INCONNUS_MIN && r.inconnus > r.mots * PART_INCONNUS_MAX) return { ok: false, raison: "texte_non_reconnu" };
+        propres[nom] = r.texte;
+      }
+      if (famille === "visiteur" || famille === "annonce") {
+        const doute = resteDouteux(propres[nom], famille);
+        if (doute) return { ok: false, raison: doute };
+      }
+    }
+  } catch {
+    // Nettoyage impossible : jamais d'envoi dans le doute.
+    return { ok: false, raison: "nettoyage_impossible" };
+  }
+  // L'empreinte couvre aussi les valeurs mises en repere : changer un nom
+  // masque demande un nouvel accord (A-7 du controle).
+  const masquees = [...reperes.entries()].map(([r, v]) => `${r}=${v}`).join("\n");
+  return { ok: true, propres, reperes, retires, signales, annonce, empreinte: empreinteEnvoi(d.fonction, masquees ? { ...propres, "\u0000reperes": masquees } : propres) };
+}
+
+const echapper = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Controle final (defaut 17, A6 du 26 dec.) sur TOUTES les chaines qui
+ * partent, consigne comprise, quel que soit l'appel : un appel ajoute plus
+ * tard est controle sans que le developpeur y pense. Seul le contenu deja
+ * publie (champs « publie ») est mis de cote ; tout le reste doit etre
+ * propre :
+ *   - aucun texte brut d'un champ nettoye, ni aucune valeur mise en repere ;
+ *   - aucun mot retire d'un texte de visiteur ;
+ *   - aucun e-mail, telephone, IBAN ou numero cadastral (resteDouteux).
+ * Renvoie la raison du blocage, ou null.
+ */
+export function controleFinal(
+  envoi: { consigne: string; messages: readonly ClaudeTurn[] },
+  p: { bruts: Readonly<Record<string, string>>; propres: Readonly<Record<string, string>>; publies: readonly string[]; reperes: Reperes; retires: ReadonlySet<string>; annonce: boolean },
+): string | null {
+  let reste = normaliser([envoi.consigne, ...envoi.messages.map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content)))].join("\n"));
+  for (const pub of [...p.publies].sort((a, b) => b.length - a.length)) if (pub.length >= 20) reste = reste.split(normaliser(pub)).join("\n");
+  for (const [nom, brut] of Object.entries(p.bruts)) {
+    const b = normaliser(brut).trim();
+    if (b.length >= 8 && b !== normaliser(p.propres[nom] ?? "").trim() && reste.includes(b)) return "texte_brut";
+  }
+  // Morceau du texte brut (trois mots de suite) absent du texte nettoye :
+  // un futur appel a recolle une partie du texte d'origine (A-4 du controle).
+  const mots = (x: string) => (normaliser(x).toLowerCase().match(/[\p{L}\d]+/gu) ?? []);
+  const suite = (x: string) => ` ${mots(x).join(" ")} `;
+  const resteSuite = suite(reste);
+  const propresSuite = suite(Object.values(p.propres).join("\n"));
+  for (const [nom, brut] of Object.entries(p.bruts)) {
+    if (brut === p.propres[nom]) continue;
+    const m = mots(brut);
+    for (let i = 0; i + 3 <= m.length; i++) {
+      const g = ` ${m.slice(i, i + 3).join(" ")} `;
+      if (resteSuite.includes(g) && !propresSuite.includes(g)) return "texte_brut";
+    }
+  }
+  for (const v of p.reperes.values()) if (v.length >= 4 && new RegExp(`(?<![\\p{L}\\d])${echapper(v)}(?![\\p{L}\\d])`, "u").test(reste)) return "texte_brut";
+  // Un mot retire comme nom peut rester ailleurs dans le texte nettoye pour
+  // une autre raison (« je m'appelle pierre mersch, je cherche a Mersch ») :
+  // il n'est alors pas une fuite.
+  const propresTexte = Object.values(p.propres).join("\n");
+  for (const mot of p.retires) {
+    const re = new RegExp(`(?<!\\p{L})${echapper(mot)}(?!\\p{L})`, "giu");
+    if ((reste.match(re)?.length ?? 0) > (propresTexte.match(re)?.length ?? 0)) return "texte_brut";
+  }
+  const doute = resteDouteux(reste.replace(REPERE_RE, " "), p.annonce ? "annonce" : "visiteur");
+  return doute ? `final_${doute}` : null;
+}
 
 export async function appelerIA(d: DemandeIA, opts: { apiKey?: string | null; fetcher?: Fetcher } = {}): Promise<ReponseIA> {
   const champs = champsJournal(Object.keys(d.champs));
@@ -80,50 +188,24 @@ export async function appelerIA(d: DemandeIA, opts: { apiKey?: string | null; fe
   };
   const regle = FONCTIONS_IA[d.fonction] as Regle | undefined;
   if (!regle) return refus("fonction_inconnue");
-  const reperes: Reperes = new Map();
-  const retires = new Set<string>();
-  const propres: Record<string, string> = {};
-  try {
-    for (const [nom, valeur] of Object.entries(d.champs)) {
-      const famille = familleDe(d.fonction, nom);
-      if (!famille) return refus("champ_interdit");
-      const brut = String(valeur ?? "");
-      if (famille === "publie") propres[nom] = brut;
-      else if (famille === "code") {
-        if (!/^[a-z]{2,20}$/.test(brut)) return refus("code_invalide");
-        propres[nom] = brut;
-      } else if (famille === "visiteur") {
-        propres[nom] = nettoyerTexteVisiteur(brut, await vocabulaireDuSite(), d.valeursConnues, retires);
-      } else {
-        const r = mettreReperes(brut, reperes, await vocabulaireDuSite());
-        // Trop de mots inconnus du site (texte dans une autre langue, liste de
-        // noms...) : le nettoyage n'est pas sur, rien ne part.
-        if (r.inconnus > SEUIL_INCONNUS_MIN && r.inconnus > r.mots * PART_INCONNUS_MAX) return refus("texte_non_reconnu");
-        propres[nom] = r.texte;
-      }
-      if (famille === "visiteur" || famille === "annonce") {
-        const doute = resteDouteux(propres[nom], famille);
-        if (doute) return refus(doute);
-      }
-    }
-  } catch {
-    // Nettoyage impossible : jamais d'envoi dans le doute.
-    return refus("nettoyage_impossible");
+  const p = await preparerEnvoi(d);
+  if (!p.ok) return refus(p.raison);
+  // Texte d'annonce : accord de Julien pour CE texte, verifie ici (A2).
+  if (p.annonce) {
+    const etat = verifierAccord(d.accord, p.empreinte);
+    if (etat !== "valable") return refus(`accord_${etat}`);
   }
-  const { consigne, messages } = d.composer(Object.freeze(propres));
-  // Un texte brut glisse dans composer (sans passer par les champs) est
-  // reconnu ici : valeurs mises en reperes, dans la consigne comme dans les
-  // messages ; mots retires d'un texte de visiteur, dans les messages (la
-  // consigne porte du contenu publie, qui peut contenir les memes mots).
-  const envoye = normaliser(messages.map((m) => m.content).join("\n"));
-  const envoyeTout = `${normaliser(consigne)}\n${envoye}`;
-  for (const v of reperes.values()) if (v.length >= 5 && envoyeTout.includes(v)) return refus("texte_brut");
-  for (const mot of retires) if (new RegExp(`(?<!\\p{L})${mot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "u").test(envoye)) return refus("texte_brut");
+  const { consigne, messages } = d.composer(Object.freeze({ ...p.propres }));
+  const publies = Object.keys(d.champs).filter((k) => familleDe(d.fonction, k) === "publie").map((k) => String(d.champs[k] ?? ""));
+  const bruts = Object.fromEntries(Object.entries(d.champs).filter(([k]) => { const f = familleDe(d.fonction, k); return f === "visiteur" || f === "annonce"; }).map(([k, v]) => [k, String(v ?? "")]));
+  const final = controleFinal({ consigne, messages }, { bruts, propres: p.propres, publies, reperes: p.reperes, retires: p.retires, annonce: p.annonce });
+  if (final) return refus(final);
   const call = await callClaudeMessages(
     { model: regle.modele, system: consigne, messages, maxTokens: d.maxTokens, effort: d.effort ?? "low", noThinking: d.noThinking, cacheSystem: d.cacheSystem, timeoutMs: d.timeoutMs, valeursConnues: d.valeursConnues, usage: d.fonction },
     opts,
   );
   if (!call.ok) return { ...call, champs };
-  if (d.reperesObligatoires && [...reperes.keys()].some((r) => envoye.includes(r) && !call.text.includes(r))) return { ok: false, code: "incomplete", usage: call.usage, champs };
-  return { ...call, text: remettreReperes(call.text, reperes), champs };
+  const envoye = messages.map((m) => (typeof m.content === "string" ? m.content : "")).join("\n");
+  if (d.reperesObligatoires && [...p.reperes.keys()].some((r) => envoye.includes(r) && !call.text.includes(r))) return { ok: false, code: "incomplete", usage: call.usage, champs };
+  return { ...call, text: remettreReperes(call.text, p.reperes), champs };
 }

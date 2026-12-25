@@ -5,10 +5,12 @@
 -- que la mise a jour de la base est a faire, aucun lien ne peut etre cree et
 -- la page du vendeur repond « lien non valable ».
 --
---   1. vendeur_acces : un lien par vendeur et par bien, rattache au mandat
---      du bien a sa creation (mandat change ou retire : lien sans valeur).
---      Seule l'empreinte SHA-256 du jeton est gardee, avec une date de fin
---      et une revocation.
+--   1. vendeur_acces : un lien par vendeur et par bien, rattache a UNE
+--      affaire en cours du bien (crm_affaires, le vendeur en est partie) et
+--      au type de mandat du bien a sa creation (26 dec. 2026). Mandat
+--      change ou termine : lien coupe (raison « mandat ») et alerte dans
+--      l'admin jusqu'a ce que Julien l'ait vue. Seule l'empreinte SHA-256 du
+--      jeton est gardee, avec une date de fin et une revocation.
 --   2. vendeur_etapes : prochaine etape affichee au vendeur.
 --   3. vendeur_visites : visites prevues et faites, avis relu par Julien
 --      avant d'etre montre. Aucune colonne pour l'identite du visiteur.
@@ -16,7 +18,7 @@
 --   5. vendeur_demandes : action demandee, valable apres confirmation par
 --      e-mail seulement.
 -- Tables reservees au serveur : RLS active, aucune regle.
--- Controle final : 6 lignes OK attendues.
+-- Controle final : 8 lignes OK attendues.
 -- =====================================================================
 BEGIN;
 
@@ -28,6 +30,9 @@ BEGIN
   IF to_regclass('public.crm_contacts') IS NULL THEN
     RAISE EXCEPTION 'Table crm_contacts absente : executer d''abord le SQL 49.';
   END IF;
+  IF to_regclass('public.crm_affaires') IS NULL OR to_regclass('public.crm_parties') IS NULL THEN
+    RAISE EXCEPTION 'Tables crm_affaires ou crm_parties absentes : executer d''abord le SQL 49.';
+  END IF;
 END $$;
 
 CREATE TABLE IF NOT EXISTS public.vendeur_acces (
@@ -35,19 +40,29 @@ CREATE TABLE IF NOT EXISTS public.vendeur_acces (
   property_id UUID NOT NULL REFERENCES public.properties(id) ON DELETE CASCADE,
   contact_id UUID NOT NULL REFERENCES public.crm_contacts(id) ON DELETE CASCADE,
   mandat TEXT NOT NULL CHECK (length(mandat) BETWEEN 1 AND 40),
+  affaire_id UUID NOT NULL REFERENCES public.crm_affaires(id) ON DELETE CASCADE,
   empreinte TEXT NOT NULL UNIQUE CHECK (empreinte ~ '^[0-9a-f]{64}$'),
   cree_le TIMESTAMPTZ NOT NULL DEFAULT now(),
   cree_par TEXT,
   expire_le TIMESTAMPTZ NOT NULL,
   revoque_le TIMESTAMPTZ,
   revoque_par TEXT,
+  revoque_raison TEXT CHECK (revoque_raison IS NULL OR revoque_raison IN ('manuel', 'remplace', 'mandat')),
+  alerte_vue_le TIMESTAMPTZ,
+  alerte_vue_par TEXT,
   dernier_acces_le TIMESTAMPTZ
 );
 -- Rejouable : colonne ajoutee si la table existait deja sans elle (les liens
 -- d'avant restent sans mandat, donc sans valeur ; en creer de nouveaux).
 ALTER TABLE public.vendeur_acces ADD COLUMN IF NOT EXISTS mandat TEXT CHECK (mandat IS NULL OR length(mandat) BETWEEN 1 AND 40);
+-- Idem pour l'affaire (liens d'avant sans affaire : sans valeur).
+ALTER TABLE public.vendeur_acces ADD COLUMN IF NOT EXISTS affaire_id UUID REFERENCES public.crm_affaires(id) ON DELETE CASCADE;
+ALTER TABLE public.vendeur_acces ADD COLUMN IF NOT EXISTS revoque_raison TEXT CHECK (revoque_raison IS NULL OR revoque_raison IN ('manuel', 'remplace', 'mandat'));
+ALTER TABLE public.vendeur_acces ADD COLUMN IF NOT EXISTS alerte_vue_le TIMESTAMPTZ;
+ALTER TABLE public.vendeur_acces ADD COLUMN IF NOT EXISTS alerte_vue_par TEXT;
 CREATE INDEX IF NOT EXISTS vendeur_acces_bien ON public.vendeur_acces (property_id);
 CREATE INDEX IF NOT EXISTS vendeur_acces_contact ON public.vendeur_acces (contact_id);
+CREATE INDEX IF NOT EXISTS vendeur_acces_affaire ON public.vendeur_acces (affaire_id);
 
 CREATE TABLE IF NOT EXISTS public.vendeur_etapes (
   property_id UUID PRIMARY KEY REFERENCES public.properties(id) ON DELETE CASCADE,
@@ -118,6 +133,10 @@ FROM (
     NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name IN ('vendeur_acces', 'vendeur_demandes') AND column_name IN ('jeton', 'token'))
   UNION ALL SELECT 6, 'lien rattache au mandat du bien',
     EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'vendeur_acces' AND column_name = 'mandat')
+  UNION ALL SELECT 7, 'lien rattache a une affaire du bien',
+    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'vendeur_acces' AND column_name = 'affaire_id')
+  UNION ALL SELECT 8, 'raison de la coupure et alerte',
+    (SELECT count(*) = 3 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'vendeur_acces' AND column_name IN ('revoque_raison', 'alerte_vue_le', 'alerte_vue_par'))
 ) t
 ORDER BY n;
 

@@ -13,13 +13,14 @@ import { lireContactParReference } from "@/lib/crm/contacts";
 import { notifier } from "@/lib/push/envoi";
 import { hitLimit } from "@/lib/rate-limit";
 import { estActionVendeur, type ActionVendeur } from "@/lib/vendeur/actions-possibles";
+import { etatLien, mandatsDuBien } from "@/lib/vendeur/mandat";
 
 export type Locale = "fr" | "en" | "de";
 const JOUR_MS = 86_400_000;
 /** Une demande non confirmee par e-mail s'annule seule apres 24 h. */
 export const HEURES_CONFIRMATION = 24;
 
-export type Acces = { id: string; property_id: string; contact_id: string; mandat: string };
+export type Acces = { id: string; property_id: string; contact_id: string; mandat: string; affaire_id: string };
 
 export type EspaceVendeur = {
   titre: string | null;
@@ -40,19 +41,31 @@ export type EspaceVendeur = {
 
 /**
  * Acces en cours de validite, retrouve par l'empreinte du jeton seulement.
- * Le lien est rattache a UN bien et a UN mandat : si le mandat du bien a
- * change ou a ete retire depuis la creation, le lien ne vaut plus rien.
- * Lecture impossible : refuse (jamais d'acces dans le doute).
+ * Le lien est rattache a UN bien, a UNE affaire en cours de ce bien (le
+ * mandat), au vendeur partie de cette affaire et au type de mandat du bien
+ * (lib/vendeur/mandat.ts). Mandat change ou termine : le lien est COUPE
+ * (raison « mandat », alerte dans l'admin). Lecture impossible : refuse,
+ * sans couper (jamais d'acces dans le doute).
  */
 export async function accesDuJeton(svc: SupabaseClient, jeton: unknown, now = new Date()): Promise<Acces | null> {
   if (!estJeton(jeton)) return null;
-  const { data, error } = await svc.from("vendeur_acces").select("id,property_id,contact_id,mandat,expire_le,revoque_le").eq("empreinte", empreinteJeton(jeton)).limit(1);
+  const { data, error } = await svc.from("vendeur_acces").select("id,property_id,contact_id,mandat,affaire_id,expire_le,revoque_le").eq("empreinte", empreinteJeton(jeton)).limit(1);
   const a = ((data ?? []) as (Acces & { expire_le: string; revoque_le: string | null })[])[0];
-  if (error || !a || a.revoque_le || !(Date.parse(a.expire_le) > now.getTime()) || !a.mandat) return null;
-  const b = await svc.from("properties").select("mandate_type").eq("id", a.property_id).limit(1);
-  const mandat = ((b.data ?? []) as { mandate_type: string | null }[])[0]?.mandate_type ?? null;
-  if (b.error || mandat !== a.mandat) return null;
-  return { id: a.id, property_id: a.property_id, contact_id: a.contact_id, mandat: a.mandat };
+  if (error || !a || a.revoque_le || !(Date.parse(a.expire_le) > now.getTime()) || !a.mandat || !a.affaire_id) return null;
+  const e = etatLien(await mandatsDuBien(svc, a.property_id), { affaireId: a.affaire_id, contactId: a.contact_id, mandat: a.mandat });
+  if (!e.ok) {
+    if (e.erreur !== "doute") await couperPourMandat(svc, [a.id], now);
+    return null;
+  }
+  return { id: a.id, property_id: a.property_id, contact_id: a.contact_id, mandat: a.mandat, affaire_id: a.affaire_id };
+}
+
+/** Coupe des liens dont le mandat a change ou s'est termine ; l'admin en est averti (alerte). */
+export async function couperPourMandat(svc: SupabaseClient, ids: string[], now = new Date()): Promise<boolean> {
+  if (!ids.length) return true;
+  const { error } = await svc.from("vendeur_acces").update({ revoque_le: now.toISOString(), revoque_par: "controle_mandat", revoque_raison: "mandat" }).in("id", ids).is("revoque_le", null);
+  if (error) console.warn("[espace-vendeur] coupure pour mandat", { code: error.code });
+  return !error;
 }
 
 /** Roles de la fiche contact qui autorisent un espace vendeur. */
@@ -125,8 +138,9 @@ export async function destinataireDe(svc: SupabaseClient, contactId: string): Pr
   const { data } = await svc.from("crm_contacts").select("reference").eq("id", contactId).limit(1);
   const ref = ((data ?? []) as { reference: string }[])[0]?.reference;
   const c = ref ? (await lireContactParReference(svc, ref))?.contact : null;
-  // Fiche fusionnee ou qui n'est plus celle d'un vendeur : rien ne part.
-  if (!c?.email || c.fusionne_dans || !estRoleVendeur(c.roles)) return null;
+  // Fiche fusionnee ou sans adresse : rien ne part. Le droit vient de la
+  // partie vendeur de l'affaire (accesDuJeton), pas du role de la fiche.
+  if (!c?.email || c.fusionne_dans) return null;
   return { email: c.email, langue: c.langue === "en" || c.langue === "de" ? c.langue : "fr" };
 }
 
@@ -157,9 +171,15 @@ export async function confirmerDemande(svc: SupabaseClient, jeton: unknown, now 
   const lu = await svc.from("vendeur_demandes").select("id,acces_id,action,expire_le,confirmee_le").eq("empreinte", empreinteJeton(jeton)).limit(1);
   const d = ((lu.data ?? []) as { id: string; acces_id: string; action: ActionVendeur; expire_le: string; confirmee_le: string | null }[])[0];
   if (lu.error || !d || !(Date.parse(d.expire_le) > now.getTime())) return null;
-  const a = await svc.from("vendeur_acces").select("property_id,expire_le,revoque_le").eq("id", d.acces_id).limit(1);
-  const acces = ((a.data ?? []) as { property_id: string; expire_le: string; revoque_le: string | null }[])[0];
-  if (!acces || acces.revoque_le || !(Date.parse(acces.expire_le) > now.getTime())) return null;
+  const a = await svc.from("vendeur_acces").select("id,property_id,contact_id,affaire_id,mandat,expire_le,revoque_le").eq("id", d.acces_id).limit(1);
+  const acces = ((a.data ?? []) as { id: string; property_id: string; contact_id: string; affaire_id: string | null; mandat: string | null; expire_le: string; revoque_le: string | null }[])[0];
+  if (!acces || acces.revoque_le || !(Date.parse(acces.expire_le) > now.getTime()) || !acces.mandat || !acces.affaire_id) return null;
+  // Mandat toujours en cours au moment de la confirmation (B-2 du controle).
+  const e = etatLien(await mandatsDuBien(svc, acces.property_id), { affaireId: acces.affaire_id, contactId: acces.contact_id, mandat: acces.mandat });
+  if (!e.ok) {
+    if (e.erreur !== "doute") await couperPourMandat(svc, [acces.id], now);
+    return null;
+  }
   if (d.confirmee_le) return d.action;
   const { error } = await svc.from("vendeur_demandes").update({ confirmee_le: now.toISOString() }).eq("id", d.id).is("confirmee_le", null);
   if (error) return null;

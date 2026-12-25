@@ -28,7 +28,7 @@ import { champsAnnonceVersIA } from "@/lib/conformite/versia";
 /** Une traduction par le point de passage unique (lib/ia/passerelle.ts). Ne leve jamais. */
 export async function callClaude(
   input: { system: string; champs: Record<string, string>; maxTokens: number },
-  opts: { apiKey?: string | null; fetcher?: Fetcher } = {},
+  opts: { apiKey?: string | null; fetcher?: Fetcher; accord?: string | null; masques?: readonly string[] } = {},
 ): Promise<ReponseIA> {
   return appelerIA(
     {
@@ -37,8 +37,10 @@ export async function callClaude(
       composer: (propres) => ({ consigne: input.system, messages: [{ role: "user", content: JSON.stringify(propres) }] }),
       maxTokens: input.maxTokens,
       reperesObligatoires: true,
+      accord: opts.accord,
+      masques: opts.masques,
     },
-    opts,
+    { apiKey: opts.apiKey, fetcher: opts.fetcher },
   );
 }
 
@@ -101,12 +103,15 @@ export function fixTranslation(t: ListingTranslation, lang: "en" | "de"): Listin
   };
 }
 
-export type LangOutcome = { lang: "en" | "de"; call: ClaudeCall; translation: ListingTranslation | null };
+export type LangOutcome = { lang: "en" | "de"; call: ClaudeCall & { raison?: string }; translation: ListingTranslation | null };
 
 /** Traduction anglaise et allemande (deux appels en parallele). */
-export async function translateListing(source: ListingSource, opts: { apiKey?: string | null; fetcher?: Fetcher } = {}): Promise<LangOutcome[]> {
+/** Champs d'une annonce qui partent vers l'IA (meme liste pour l'apercu et l'envoi). */
+export const champsTraduction = (source: ListingSource): Record<string, string> => champsAnnonceVersIA({ title: source.title, description: source.description, short: source.short }) as Record<string, string>;
+
+export async function translateListing(source: ListingSource, opts: { apiKey?: string | null; fetcher?: Fetcher; accord?: string | null; masques?: readonly string[] } = {}): Promise<LangOutcome[]> {
   // Chantier 2A : seules les cles de texte d'annonce sortent (versIA).
-  const champs = champsAnnonceVersIA({ title: source.title, description: source.description, short: source.short }) as Record<string, string>;
+  const champs = champsTraduction(source);
   // Sortie : environ 1,2 fois le texte source, plus la marge du JSON.
   const maxTokens = Math.min(32000, Math.max(1024, Math.ceil((JSON.stringify(champs).length / 3) * 1.6) + 512));
   return Promise.all(

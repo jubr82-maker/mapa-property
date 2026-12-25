@@ -9,6 +9,7 @@ import qa from "@/lib/elena/elena-qa.json";
 
 /** Mots courants que les textes du site n'emploient pas toujours. */
 const MOTS_COURANTS =
+  "appelle appelez appeler contactez contacter demandez demander cordialement salutations " +
   "salut coucou merci svp slt bonsoir cherche cherchons voudrais voulons aimerais besoin combien quel quelle quels quelles quand comment pourquoi peut peux puis pouvez dois faut veux vends vend acheter vendre louer visiter habiter grand grande petite petites grands grandes joli jolie belle beau pas cher chere moins plus autour proche pres loin " +
   "hello thanks please looking want need would like how much many what which when where why can could should buy sell rent visit live big small nice cheap close near far around " +
   "hallo danke bitte suche suchen mochte brauche wie viel viele was welche welcher wann wo warum kann konnte soll kaufen verkaufen mieten besichtigen wohnen gross klein schon gunstig nahe weit " +
