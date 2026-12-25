@@ -1,3 +1,6 @@
+import { adminLuPlaces } from "@/lib/admin/property-location";
+import { criteresDuMessage } from "@/lib/crm/recherche-acquereur";
+import { VersContact } from "./VersContact";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { ADMIN_LOCALE, lastModifiedAt } from "@/lib/datetime";
 import { getTranslations } from "next-intl/server";
@@ -193,6 +196,7 @@ export default async function AdminWaitlistDetailPage({
         </div>
 
         <aside className="space-y-5">
+          {criteresDuMessage(item.message, adminLuPlaces()) ? <VersContact id={item.id} /> : null}
           <WorkflowSelect
             leadId={item.id}
             initialStatus={ws}

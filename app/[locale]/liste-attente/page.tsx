@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { withPageMessages } from "@/components/i18n/withPageMessages";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { WaitlistForm } from "@/components/forms/WaitlistForm";
+import { adminLuPlaces } from "@/lib/admin/property-location";
 import { SignatureLine } from "@/components/ui/SignatureLine";
 import { pageAlternates } from "@/lib/seo";
 
@@ -49,7 +50,7 @@ async function WaitlistPage({
             {t("intro")}
           </p>
         </header>
-        <WaitlistForm />
+        <WaitlistForm places={adminLuPlaces()} />
       </div>
     </div>
     </>

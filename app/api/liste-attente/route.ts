@@ -13,6 +13,11 @@
 import { attributionColumns } from "@/lib/pilotage/attribution";
 import { withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
+import { getTranslations } from "next-intl/server";
+import { adminLuPlaces } from "@/lib/admin/property-location";
+import { ligneCriteres, lireRecherche, type RechercheAcquereur } from "@/lib/crm/recherche-acquereur";
+import { ADMIN_LOCALE } from "@/lib/datetime";
+import { formatPrice } from "@/lib/format/numbers";
 import { supabaseService } from "@/lib/supabase-service";
 import { rateLimit } from "@/lib/rate-limit";
 import { invalidField, readJsonBody, RULES } from "@/lib/validators/input";
@@ -27,6 +32,17 @@ const isEmail = (s: unknown): s is string =>
 
 const str = (v: unknown): string | undefined =>
   typeof v === "string" && v.trim().length > 0 ? v.trim() : undefined;
+
+/** Phrase lisible dans l'admin et l'e-mail interne (en francais, langue de l'agence). */
+async function phraseRecherche(r: RechercheAcquereur): Promise<string> {
+  const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "waitlist_page" });
+  return [
+    `${t(`projet_${r.projet}`)}, ${r.types.map((x) => t(`type_${x}`)).join(", ")}`,
+    r.lieux.map((l) => l.name).join(", "),
+    r.chambres ? t("chambres_n", { n: r.chambres }) : t("chambres_0"),
+    t(`delai_${r.delai}`),
+  ].join("\n");
+}
 
 const SUBJECT = "Liste d'attente, nouvelle inscription";
 
@@ -58,8 +74,13 @@ async function handlePost(req: Request) {
   const email = isEmail(body.email) ? body.email : undefined;
   const firstName = str(body.first_name);
   const lastName = str(body.last_name);
-  const budget = str(body.budget);
-  const search = str(body.search);
+  // 25 dec. 2026 : recherche a choix ferme ; l'ancien formulaire en texte
+  // libre reste accepte (pages deja ouvertes chez les visiteurs).
+  const recherche = body.recherche === undefined ? null : lireRecherche(body.recherche, adminLuPlaces());
+  if (body.recherche !== undefined && !recherche) return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  const lang0 = str(body.lang) ?? "fr";
+  const budget = recherche ? formatPrice(recherche.budget, lang0) : str(body.budget);
+  const search = recherche ? await phraseRecherche(recherche) : str(body.search);
   const budgetValidatedRaw = body.budget_validated;
   const budgetValidated =
     budgetValidatedRaw === true ||
@@ -92,8 +113,9 @@ async function handlePost(req: Request) {
 
   const composedMessage =
     `[BUDGET] ${budget}\n` +
-    `[BUDGET_VALIDE] ${budgetValidated}\n\n` +
+    (recherche ? "\n" : `[BUDGET_VALIDE] ${budgetValidated}\n\n`) +
     `[RECHERCHE]\n${search}\n\n` +
+    (recherche ? `${ligneCriteres(recherche)}\n[AVANT_PREMIERE] accord donné le ${consentAt}\n` : "") +
     `[OBJET] ${SUBJECT}\n` +
     `[RGPD] consentement accordé le ${consentAt}`;
 
@@ -134,7 +156,7 @@ async function handlePost(req: Request) {
     subject: SUBJECT,
     message:
       `Budget : ${budget}\n` +
-      `Budget validé : ${budgetValidated}\n\n` +
+      (recherche ? "\n" : `Budget validé : ${budgetValidated}\n\n`) +
       `Recherche :\n${search}`,
     type: "waitlist",
     source: "waitlist-home",

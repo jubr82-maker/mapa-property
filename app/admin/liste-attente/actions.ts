@@ -1,5 +1,6 @@
 "use server";
 
+import { contactDepuisInscription, type Conversion } from "@/lib/crm/avant-premiere";
 import { scellerFormulaire } from "@/lib/security/formulaires-crypto";
 import { revalidatePath } from "next/cache";
 import { supabaseService } from "@/lib/supabase-service";
@@ -165,4 +166,13 @@ export async function setNextFollowUp(id: string, date: string | null): Promise<
     await checkInput({ id: id, date });
     await setNextFollowUpImpl(id, date || null);
   });
+}
+
+/** Inscription vers fiche contact (25 dec. 2026) : recherche et accord repris, jamais de fiche ecrasee. */
+export async function versContactAction(id: string): Promise<Conversion> {
+  const admin = await requireAdmin();
+  if (!admin.ok || !/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, erreur: "introuvable" };
+  const r = await contactDepuisInscription(supabaseService(), admin.user.email ?? "inconnu", id);
+  if (r.ok) revalidatePath("/admin/contacts");
+  return r;
 }

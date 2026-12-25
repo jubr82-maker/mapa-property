@@ -6,6 +6,8 @@ import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/validators/input";
 import { supabaseServer } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase-service";
+import { reporterRefus } from "@/lib/crm/avant-premiere";
 import { cleanTopics, isPreferenceToken } from "@/lib/email/preferences";
 
 export const dynamic = "force-dynamic";
@@ -23,5 +25,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "db_error" }, { status: 500 });
   }
   if (data !== true) return NextResponse.json({ error: "unknown_token" }, { status: 404 });
+  if (unsubscribeAll) await reporterRefus(supabaseService(), body.token);
   return NextResponse.json({ ok: true });
 }

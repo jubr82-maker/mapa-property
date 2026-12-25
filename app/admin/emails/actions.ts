@@ -4,6 +4,7 @@
 // Chaque action verifie l'admin EN PREMIER (dans la fonction elle-meme),
 // valide toute entree (modele, langue, UUID, filtres de la liste), puis
 // appelle lib/email/campagnes.ts. Codes d'erreur fermes, traduits a l'ecran.
+import { annulerAvantPremiere } from "@/lib/crm/avant-premiere";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { estUuid } from "@/lib/crm/contacts-outils";
@@ -197,4 +198,14 @@ export async function avantPremiereAction(bienId: string): Promise<{ ok: true; i
   if (error && error.code !== "23505") return { ok: false, erreur: "ecriture" };
   revalidatePath(`/admin/properties/${bienId}`);
   return { ok: true, id: c.valeur };
+}
+
+/** Annule l'avant-premiere d'un bien (25 dec. 2026) : il peut etre publie sans attendre. */
+export async function annulerAvantPremiereAction(bienId: string): Promise<{ ok: true } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  if (!estUuid(bienId)) return { ok: false, erreur: "saisie" };
+  if (!(await annulerAvantPremiere(supabaseService(), bienId))) return { ok: false, erreur: "ecriture" };
+  revalidatePath(`/admin/properties/${bienId}`);
+  return { ok: true };
 }

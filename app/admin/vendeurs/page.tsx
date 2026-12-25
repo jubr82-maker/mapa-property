@@ -27,6 +27,7 @@ export default async function VendeursPage() {
         <span className="k-note">{v.accord_le ? t("accord_oui") : t("accord_non")}</span>
       </Link>
       {appeler && v.telephone ? <a className="k-btn k-btn-orange" href={`tel:${v.telephone.replace(/[^+\d]/g, "")}`}>{t("appeler")}</a> : null}
+      <Link className="k-a" href={`/admin/rendez-vous-vendeur?estimation=${v.id}`}>{t("fiche")}</Link>
       {fin}
     </li>
   );

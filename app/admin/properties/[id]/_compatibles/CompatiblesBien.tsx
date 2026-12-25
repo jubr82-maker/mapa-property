@@ -13,7 +13,7 @@ import { dateCourte, heureDe } from "@/lib/crm/contacts-outils";
 import { chargerListeEnrichie } from "@/lib/crm/liste-enrichie";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { supabaseService } from "@/lib/supabase-service";
-import { AvantPremiereBouton } from "./AvantPremiereBouton";
+import { AnnulerAvantPremiere, AvantPremiereBouton } from "./AvantPremiereBouton";
 
 const MAX_AFFICHES = 30;
 
@@ -21,6 +21,7 @@ export async function CompatiblesBien({ bienId, publie }: { bienId: string; publ
   await requireAdminPage();
   const svc = supabaseService();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_emails" });
+  const ta = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_avant_premiere" });
   const bien = await bienCandidat(svc, bienId);
   if (!bien) return null;
   const e = await chargerListeEnrichie(svc);
@@ -40,6 +41,8 @@ export async function CompatiblesBien({ bienId, publie }: { bienId: string; publ
           {ap.envoi_id ? <> <Link href={`/admin/emails/envoi/${ap.envoi_id}`} className="k-a">{t("ouvrir_envoi")}</Link></> : null}
         </p>
       ) : null}
+      {ap && !publie ? <AnnulerAvantPremiere bienId={bienId} /> : null}
+      <p><Link href={`/admin/rendez-vous-vendeur?bien=${bienId}`} className="k-a">{ta("fiche_vendeur")}</Link></p>
       {liste.length ? (
         <>
           <ul className="kb-compat">

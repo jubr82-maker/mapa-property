@@ -1,14 +1,16 @@
 "use client";
 
-// Sprint waitlist : formulaire d'inscription liste d'attente.
-// Clone de ContactForm avec les champs propres au flux : prenom, nom,
-// email, budget (texte libre), budget_validated (oui/non), search
-// (textarea grande), rgpd obligatoire avec texte etendu + lien policy.
+// Inscription a l'avant-premiere. 25 dec. 2026 : recherche a choix ferme
+// (achat ou location, type, localites du registre officiel comme dans
+// l'admin, budget, chambres, delai) ; accord explicite obligatoire.
 // Reutilise Turnstile + honeypot. POST -> /api/liste-attente.
 
 import { getAttribution } from "@/lib/pilotage/attribution-client";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { LuLocalityField } from "@/components/forms/LuLocalityField";
+import { CHAMBRES_MAX, DELAIS_ACQUEREUR, LIEUX_MAX, PROJETS_ACQUEREUR, TYPES_ACQUEREUR } from "@/lib/crm/recherche-choix";
+import type { LuPlace } from "@/lib/geo/lu-place-match";
 import { Turnstile } from "@/components/ui/Turnstile";
 import { Link } from "@/i18n/navigation";
 import { track, trackLead } from "@/lib/tracking/track";
@@ -19,7 +21,7 @@ type ErrorKind = "captcha" | "invalid" | "generic";
 const sitekey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const turnstileEnabled = Boolean(sitekey);
 
-export function WaitlistForm() {
+export function WaitlistForm({ places }: { places: LuPlace[] }) {
   const locale = useLocale();
   const t = useTranslations("waitlist_page");
   const tForm = useTranslations("form");
@@ -27,7 +29,10 @@ export function WaitlistForm() {
   const [errorKind, setErrorKind] = useState<ErrorKind>("generic");
   const [token, setToken] = useState<string | null>(null);
   const [captchaFailed, setCaptchaFailed] = useState(false);
-  const [budgetValidated, setBudgetValidated] = useState<"oui" | "non">("non");
+  const [projet, setProjet] = useState<(typeof PROJETS_ACQUEREUR)[number]>("achat");
+  const [types, setTypes] = useState<string[]>([]);
+  const [lieux, setLieux] = useState<LuPlace[]>([]);
+  const [manque, setManque] = useState(false);
   const [rgpd, setRgpd] = useState(false);
 
   const captchaReady = !turnstileEnabled || Boolean(token) || captchaFailed;
@@ -35,6 +40,8 @@ export function WaitlistForm() {
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (status === "submitting") return;
+    setManque(!types.length || !lieux.length);
+    if (!types.length || !lieux.length) return;
     setStatus("submitting");
     const form = e.currentTarget;
     const formData = new FormData(form);
@@ -42,9 +49,14 @@ export function WaitlistForm() {
       first_name: String(formData.get("first_name") ?? "").trim(),
       last_name: String(formData.get("last_name") ?? "").trim(),
       email: String(formData.get("email") ?? "").trim(),
-      budget: String(formData.get("budget") ?? "").trim(),
-      budget_validated: budgetValidated,
-      search: String(formData.get("search") ?? "").trim(),
+      recherche: {
+        projet,
+        types,
+        lieux: lieux.map((l) => ({ name: l.name, commune: l.commune })),
+        budget: Number(String(formData.get("budget") ?? "").replace(/\D/g, "")),
+        chambres: Number(formData.get("chambres") ?? 0),
+        delai: String(formData.get("delai") ?? ""),
+      },
       rgpd_consent: rgpd,
       lang: locale,
       honeypot: String(formData.get("honeypot") ?? ""),
@@ -59,7 +71,9 @@ export function WaitlistForm() {
       if (res.ok) {
         setStatus("success");
         form.reset();
-        setBudgetValidated("non");
+        setTypes([]);
+        setLieux([]);
+        setRgpd(false);
         trackLead("waitlist", locale);
         track("form_submit", { form: "waitlist" });
         return;
@@ -113,44 +127,68 @@ export function WaitlistForm() {
         <Field name="last_name" label={t("label_last_name")} required />
       </div>
       <Field name="email" type="email" label={t("label_email")} required />
-      <Field name="budget" label={t("label_budget")} required />
-      <fieldset className="flex flex-col gap-2">
-        <legend className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft">
-          {t("label_budget_validated")}
-          <span className="ml-1 text-gold-deep">*</span>
-        </legend>
-        <div className="flex gap-4">
-          <label className="flex items-center gap-2 text-sm text-ink">
-            <input
-              type="radio"
-              name="budget_validated"
-              value="oui"
-              checked={budgetValidated === "oui"}
-              onChange={() => setBudgetValidated("oui")}
-              className="size-4 accent-gold-deep"
-            />
-            {t("label_budget_validated_yes")}
-          </label>
-          <label className="flex items-center gap-2 text-sm text-ink">
-            <input
-              type="radio"
-              name="budget_validated"
-              value="non"
-              checked={budgetValidated === "non"}
-              onChange={() => setBudgetValidated("non")}
-              className="size-4 accent-gold-deep"
-            />
-            {t("label_budget_validated_no")}
-          </label>
+      <fieldset className="flex min-w-0 flex-col gap-2">
+        <legend className={LABEL}>{t("label_projet")}</legend>
+        <div className="flex flex-wrap gap-x-6">
+          {PROJETS_ACQUEREUR.map((p) => (
+            <label key={p} className={CHOIX}>
+              <input type="radio" name="projet" value={p} checked={projet === p} onChange={() => setProjet(p)} className="size-5 accent-gold-deep" />
+              {t(`projet_${p}`)}
+            </label>
+          ))}
         </div>
       </fieldset>
-      <Field
-        name="search"
-        label={t("label_search")}
-        as="textarea"
-        rows={6}
-        required
-      />
+      <fieldset className="flex min-w-0 flex-col gap-2">
+        <legend className={LABEL}>{t("label_types")}</legend>
+        <div className="flex flex-wrap gap-x-6">
+          {TYPES_ACQUEREUR.map((x) => (
+            <label key={x} className={CHOIX}>
+              <input type="checkbox" checked={types.includes(x)} onChange={(e) => setTypes(e.target.checked ? [...types, x] : types.filter((y) => y !== x))} className="size-5 accent-gold-deep" />
+              {t(`type_${x}`)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="flex min-w-0 flex-col gap-2">
+        <span className={LABEL}>{t("label_lieux")}</span>
+        {lieux.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {lieux.map((l) => (
+              <li key={`${l.name}|${l.commune}`}>
+                <button
+                  type="button"
+                  onClick={() => setLieux(lieux.filter((x) => x !== l))}
+                  aria-label={t("retirer_lieu", { lieu: l.name })}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-left text-sm text-ink"
+                >
+                  {l.name}
+                  <span aria-hidden>×</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {lieux.length < LIEUX_MAX && (
+          <LuLocalityField
+            places={places}
+            value={null}
+            onChange={(l) => {
+              if (l && !lieux.some((x) => x.name === l.name && x.commune === l.commune)) setLieux([...lieux, l]);
+            }}
+            className="min-h-11 w-full rounded-md border border-line bg-bg px-4 py-2.5 text-left text-sm text-ink focus:border-gold focus:outline-none"
+          />
+        )}
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field name="budget" label={t(projet === "achat" ? "label_budget_achat" : "label_budget_loyer")} inputMode="numeric" required />
+        <Choix name="chambres" label={t("label_chambres")} options={Array.from({ length: CHAMBRES_MAX + 1 }, (_, n) => [String(n), n ? t("chambres_n", { n }) : t("chambres_0")])} />
+      </div>
+      <Choix name="delai" label={t("label_delai")} options={DELAIS_ACQUEREUR.map((d) => [d, t(`delai_${d}`)])} />
+      {manque && (
+        <p role="alert" className="text-sm text-accent-warm">
+          {t("error_choix")}
+        </p>
+      )}
 
       <Turnstile
         onToken={setToken}
@@ -202,37 +240,33 @@ export function WaitlistForm() {
   );
 }
 
-interface FieldProps {
-  name: string;
-  label: string;
-  type?: string;
-  required?: boolean;
-  as?: "input" | "textarea";
-  rows?: number;
+const LABEL = "font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft";
+const CHOIX = "flex min-h-11 items-center gap-2 text-sm text-ink";
+const SAISIE = "min-h-11 w-full rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none";
+
+function Choix({ name, label, options }: { name: string; label: string; options: string[][] }) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1.5">
+      <span className={LABEL}>{label}</span>
+      <select name={name} className={SAISIE}>
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 }
 
-function Field({ name, label, type = "text", required, as = "input", rows }: FieldProps) {
+function Field({ name, label, type = "text", required, inputMode }: { name: string; label: string; type?: string; required?: boolean; inputMode?: "numeric" }) {
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft">
+    <label className="flex min-w-0 flex-col gap-1.5">
+      <span className={LABEL}>
         {label}
         {required && <span className="ml-1 text-gold-deep">*</span>}
       </span>
-      {as === "textarea" ? (
-        <textarea
-          name={name}
-          required={required}
-          rows={rows ?? 5}
-          className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
-        />
-      ) : (
-        <input
-          name={name}
-          type={type}
-          required={required}
-          className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
-        />
-      )}
+      <input name={name} type={type} inputMode={inputMode} required={required} className={SAISIE} />
     </label>
   );
 }

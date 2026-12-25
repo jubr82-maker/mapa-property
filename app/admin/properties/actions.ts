@@ -1,5 +1,7 @@
 "use server";
 
+import { attenteAvantPremiere } from "@/lib/crm/avant-premiere";
+import { supabaseService } from "@/lib/supabase-service";
 import { safeError } from "@/lib/security/safe-log";
 
 import { checkBanner } from "@/lib/property-banner";
@@ -10,7 +12,7 @@ import { getTranslations } from "next-intl/server";
 import { checkInput, checkLengths, inputMessage } from "@/lib/admin/input-guard";
 import { ActionFailure } from "@/lib/admin/action-result";
 import { isRowId, isVideoUrl } from "@/lib/validators/input";
-import { ADMIN_LOCALE } from "@/lib/datetime";
+import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { PROPERTIES_LIST_TAG } from "@/lib/data";
 import { invalidateArchivedPropertyKeys } from "@/lib/archived-properties";
@@ -118,10 +120,22 @@ async function fetchPropertySlug(
   return typeof slug === "string" && slug.length > 0 ? slug : null;
 }
 
+/** Avant-premiere de 24 h (25 dec. 2026) : motif du refus de publier, ou null. */
+async function refusAvantPremiere(id: string): Promise<string | null> {
+  const a = await attenteAvantPremiere(supabaseService(), id);
+  if (a.etat === "libre") return null;
+  const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_avant_premiere" });
+  return a.etat === "attente" ? t("refus_attente", { date: formatDateTime(a.jusqua) }) : t(`refus_${a.etat}`);
+}
+
 async function setPropertyPublishedImpl(id: string, isPublished: boolean) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
   const { user } = await assertAdminAction();
   const supabase = await createSupabaseServerClient();
+  if (isPublished) {
+    const refus = await refusAvantPremiere(id);
+    if (refus) throw new ActionFailure(refus);
+  }
   const slug = await fetchPropertySlug(supabase, id);
   const revalBefore = await readPropertyRevalRow(supabase, id);
   const { error } = await supabase
@@ -427,6 +441,12 @@ export async function updateProperty(
     }
     update.status = data.status;
     update.is_published = data.status === "published";
+    if (update.is_published) {
+      // Deja publie : simple enregistrement de la fiche, rien a attendre.
+      const { data: etat } = await supabase.from("properties").select("is_published").eq("id", id).maybeSingle();
+      const refus = (etat as { is_published?: boolean } | null)?.is_published === true ? null : await refusAvantPremiere(id);
+      if (refus) return { ok: false, error: refus };
+    }
   }
 
   // --- Badges (existant, inchangé) ---

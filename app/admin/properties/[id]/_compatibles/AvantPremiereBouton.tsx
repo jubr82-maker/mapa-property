@@ -7,7 +7,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { avantPremiereAction } from "@/app/admin/emails/actions";
+import { annulerAvantPremiereAction, avantPremiereAction } from "@/app/admin/emails/actions";
 
 export function AvantPremiereBouton({ bienId, n }: { bienId: string; n: number }) {
   const t = useTranslations("admin_emails");
@@ -34,5 +34,33 @@ export function AvantPremiereBouton({ bienId, n }: { bienId: string; n: number }
       </button>
       {erreur ? <p className="k-error" role="status">{erreur}</p> : null}
     </div>
+  );
+}
+
+/** Annuler l'avant-premiere : le bien peut alors etre publie sans attendre (25 dec. 2026). */
+export function AnnulerAvantPremiere({ bienId }: { bienId: string }) {
+  const t = useTranslations("admin_avant_premiere");
+  const router = useRouter();
+  const [enCours, demarrer] = useTransition();
+  const [erreur, setErreur] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="k-btn k-btn-ghost"
+        disabled={enCours}
+        onClick={() => {
+          if (!window.confirm(t("annuler_confirmer"))) return;
+          demarrer(async () => {
+            const r = await annulerAvantPremiereAction(bienId).catch(() => ({ ok: false }));
+            setErreur(!r.ok);
+            if (r.ok) router.refresh();
+          });
+        }}
+      >
+        {t("annuler")}
+      </button>
+      {erreur ? <p className="k-error" role="status">{t("erreur_echec")}</p> : null}
+    </>
   );
 }
