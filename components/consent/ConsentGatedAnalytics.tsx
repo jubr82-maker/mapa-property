@@ -6,6 +6,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import Script from "next/script";
 import { CONSENT_CHANGE_EVENT, hasStatsConsent } from "@/lib/consent/store";
+import { estPageAJeton } from "@/lib/consent/pages-a-jeton";
 import { effacerCookiesSuivi } from "@/lib/tracking/session-cookie";
 
 declare global {
@@ -32,6 +33,9 @@ export function ConsentGatedAnalytics({
   cfToken?: string;
 }) {
   const [statsAllowed, setStatsAllowed] = useState(false);
+  // Page a jeton personnel (25 dec. 2026) : aucune mesure, meme avec accord,
+  // car l'adresse de la page ouvre un espace prive.
+  const aJeton = estPageAJeton(usePathname());
 
   useEffect(() => {
     const sync = () => {
@@ -56,6 +60,7 @@ export function ConsentGatedAnalytics({
     };
   }, []);
 
+  if (aJeton) return null;
   if (!statsAllowed) return null;
 
   return (

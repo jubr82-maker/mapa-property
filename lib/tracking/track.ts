@@ -22,6 +22,7 @@
 
 "use client";
 
+import { estPageAJeton } from "@/lib/consent/pages-a-jeton";
 import { hasStatsConsent } from "@/lib/consent/store";
 import { lireCookieSuivi, poserCookieSuivi } from "./session-cookie";
 import { type TrackEventPayload, type TrackingEventType } from "./types";
@@ -133,6 +134,8 @@ export function track(
 ): void {
   if (typeof window === "undefined") return;
   if (!hasStatsConsent()) return;
+  // Page a jeton personnel : son adresse n'est jamais envoyee (25 dec. 2026).
+  if (estPageAJeton(window.location.pathname)) return;
 
   const ga4EventName = GA4_EVENTS[eventType];
   // GA4 ne recoit que le nom de l'evenement et la langue (oct. 2026) :

@@ -13,6 +13,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { formatPrice } from "@/lib/format/numbers";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -48,12 +49,12 @@ export default async function RendezVousVendeurPage({ searchParams }: { searchPa
       <header className="k-head">
         <div>
           <Retour parent={bienId ? `/admin/properties/${bien.id}` : "/admin/vendeurs"} />
-          <h1 className="k-h1">{t("titre")}</h1>
+          <h1 className="k-h1"><TexteEntier texte={t("titre")} /></h1>
           <p className="k-sub">{[bien.reference ?? bien.titre, bien.ville ?? bien.commune].filter(Boolean).join(", ")}</p>
         </div>
       </header>
       <section className="k-section">
-        <dl className="ks-chiffres"><div><dt className="k-lbl">{t("total", { n: f.total })}</dt><dd>{f.total}</dd></div></dl>
+        <dl className="ks-chiffres"><div><dt className="k-lbl"><TexteEntier texte={t("total", { n: f.total })} /></dt><dd>{f.total}</dd></div></dl>
         <p className="k-sub">{t("definition", { mois: MOIS_ACTIF })}</p>
         {f.total > 0 && !f.detail ? <p className="k-band k-band-gris">{t("sans_detail", { min: DETAIL_MIN })}</p> : null}
       </section>

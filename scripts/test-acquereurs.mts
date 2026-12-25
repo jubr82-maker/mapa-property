@@ -44,7 +44,7 @@ await test("chaque localite proposee mene a une commune acceptee par la fiche co
   assert.deepEqual(perdues.map((p) => p.name), []);
 });
 
-const envoyer = (corps: Record<string, unknown>) => route.POST(new Request("http://test/api/liste-attente", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `203.0.113.${Math.floor(Math.random() * 250)}` }, body: JSON.stringify({ first_name: "Client", last_name: "Exemple 1", email: "exemple1@domaine-essai.lu", lang: "fr", rgpd_consent: true, ...corps }) }));
+const envoyer = (corps: Record<string, unknown>) => route.POST(new Request("http://test/api/liste-attente", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `203.0.113.${Math.floor(Math.random() * 250)}` }, body: JSON.stringify({ first_name: "Client", last_name: "Exemple 1", email: "exemple1@domaine-test.lu", lang: "fr", rgpd_consent: true, ...corps }) }));
 await test("inscription : criteres et accord date enregistres ; sans accord ou critere faux, refus", async () => {
   vider();
   assert.equal((await envoyer({ recherche: BONNE, rgpd_consent: false })).status, 400);

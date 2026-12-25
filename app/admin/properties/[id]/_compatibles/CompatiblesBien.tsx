@@ -43,6 +43,7 @@ export async function CompatiblesBien({ bienId, publie }: { bienId: string; publ
       ) : null}
       {ap && !publie ? <AnnulerAvantPremiere bienId={bienId} /> : null}
       <p><Link href={`/admin/rendez-vous-vendeur?bien=${bienId}`} className="k-a">{ta("fiche_vendeur")}</Link></p>
+      <p><Link href={`/admin/properties/${bienId}/espace-vendeur`} className="k-a">{ta("espace_vendeur")}</Link></p>
       {liste.length ? (
         <>
           <ul className="kb-compat">

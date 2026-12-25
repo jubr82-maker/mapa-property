@@ -8,6 +8,7 @@ import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { clesVapid, listerAppareils } from "@/lib/push/envoi";
 import { listerAlertes, relaisEmail, type Alerte } from "@/lib/security/alertes-suivi";
 import { Notifications } from "./_components/Notifications";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export default async function AlertesSecuritePage() {
         </div>
         <Link href="/admin/alertes-securite/fuite" className="k-btn k-btn-ghost">{t("fiche_ouvrir")}</Link>
       </header>
-      {!disponible ? <p className="k-band k-band-jaune">{t("sql_absent")}</p> : null}
+      {!disponible ? <p className="k-band k-band-jaune"><TexteEntier texte={t("sql_absent")} /></p> : null}
       {disponible && !relaisEmail() ? <p className="k-band k-band-jaune">{t("relais_absent")}</p> : null}
       <section className="k-section">
         <h2 className="k-h2">{t("a_voir")}</h2>

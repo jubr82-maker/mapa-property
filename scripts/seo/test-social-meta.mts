@@ -25,7 +25,7 @@ for (const f of walk(join(root, "app", "[locale]"))) {
   if (!src.includes("export async function generateMetadata")) continue;
   if (/test-scroll/.test(f)) continue;
   // Etape 0 : page de preferences e-mail (jeton personnel), jamais indexee ni partagee.
-  if (/preferences-email/.test(f)) continue;
+  if (/preferences-email|garder-contact|espace-vendeur/.test(f)) continue;
   if (!HELPERS.test(src)) missing.push(relative(root, f));
 }
 assert.deepEqual(missing, [], `pages sans balises de partage propres : ${missing.join(", ")}`);

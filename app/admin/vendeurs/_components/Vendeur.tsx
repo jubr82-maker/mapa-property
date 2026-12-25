@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import type { StatutVendeur } from "@/lib/crm/vendeurs";
 import { ecarterRelanceAction, envoyerRelanceAction, statutAction } from "../actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 const STATUTS: StatutVendeur[] = ["a_rappeler", "rappele", "parti_ailleurs", "clos"];
 
@@ -41,7 +42,7 @@ export function Relance({ id, palier, objet, corps }: { id: string; palier: stri
   const [c, setC] = useState(corps);
   return (
     <details className="ks-relance">
-      <summary className="k-a">{t("relire")}</summary>
+      <summary className="k-a"><TexteEntier texte={t("relire")} /></summary>
       <div className="ks-form">
         <label className="k-field"><span className="k-lbl">{t("objet")}</span><input className="k-input" value={o} maxLength={150} onChange={(e) => setO(e.target.value)} /></label>
         <label className="k-field"><span className="k-lbl">{t("texte")}</span><textarea className="k-ta" rows={10} value={c} maxLength={3000} onChange={(e) => setC(e.target.value)} /></label>

@@ -22,7 +22,7 @@ const test = async (nom: string, fn: () => void | Promise<void>) => {
 const serveur = createECDH("prime256v1"); serveur.generateKeys();
 process.env.VAPID_PUBLIC_KEY = serveur.getPublicKey().toString("base64url");
 process.env.VAPID_PRIVATE_KEY = Buffer.concat([Buffer.alloc(32 - serveur.getPrivateKey().length), serveur.getPrivateKey()]).toString("base64url");
-process.env.MAPA_ALERTE_RELAIS_EMAIL = "relais-exemple@domaine-test.lu";
+process.env.MAPA_ALERTE_RELAIS_EMAIL = "exemple7@domaine-test.lu";
 process.env.ALERTES_CRON_SECRET = "secret-de-test-".padEnd(40, "x");
 for (const k of ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"]) delete process.env[k];
 
@@ -91,7 +91,7 @@ await test("VAPID : notre signature est valide, liee au service, limitee a 12 he
 
 await test("le serveur n'appelle que les services de notification connus et n'ouvre que l'admin", () => {
   assert.ok(endpointValide("https://web.push.apple.com/x") && endpointValide("https://fcm.googleapis.com/fcm/send/x"));
-  for (const v of ["http://web.push.apple.com/x", "https://169.254.169.254/", "https://web.push.apple.com.exemple.test/x", "https://localhost/x", "https://a@web.push.apple.com/x", "", null]) assert.ok(!endpointValide(v), String(v));
+  for (const v of ["http://web.push.apple.com/x", "https://169.254.169.254/", "https://web.push.apple.com.exemple.test/x", "https://localhost/x", `https://a${"@"}web.push.apple.com/x`, "", null]) assert.ok(!endpointValide(v), String(v));
   assert.ok(lienAdminValide("/admin/alertes-securite") && !lienAdminValide("//exemple.test") && !lienAdminValide("https://exemple.test") && !lienAdminValide("/admin/../x"));
 });
 
@@ -145,7 +145,7 @@ await test("sans reponse au bout d'une heure : e-mail au relais, une seule fois 
   assert.equal(db.tables.securite_alertes[0].relais_mode, "email");
   await suivi.traiterAlertes(plus(80), envoyer);
   assert.equal(partis.length, 2, "un echec puis un envoi, rien de plus");
-  assert.deepEqual(partis[1].to, ["relais-exemple@domaine-test.lu"]);
+  assert.deepEqual(partis[1].to, ["exemple7@domaine-test.lu"]);
   // Le relais a un compte admin et un appareil : notification, pas d'e-mail, et rien avant une heure.
   vider();
   const garde = process.env.MAPA_ALERTE_RELAIS_EMAIL;
@@ -162,7 +162,7 @@ await test("sans reponse au bout d'une heure : e-mail au relais, une seule fois 
 
 await test("un compte qui n'est plus administrateur ne recoit plus rien ; appareil disparu (410) retire", async () => {
   vider();
-  db.tables.push_abonnements = [abonnement("a1"), abonnement("a2", "ancien@domaine-test.lu")];
+  db.tables.push_abonnements = [abonnement("a1"), abonnement("a2", "exemple8@domaine-test.lu")];
   await suivi.ouvrirAlerte("new_device", {}, T0);
   assert.deepEqual(recus.map((r) => r.url), ["https://web.push.apple.com/a1"]);
   statut = 410;

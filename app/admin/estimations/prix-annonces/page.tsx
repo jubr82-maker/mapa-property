@@ -7,6 +7,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { dateCourte } from "@/lib/crm/contacts-outils";
 import { supabaseService } from "@/lib/supabase-service";
 import { ImportPrix } from "./ImportPrix";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function PrixAnnoncesPage() {
           <p className="k-sub">{t("intro")}</p>
         </div>
       </header>
-      {error ? <p className="k-band k-band-jaune">{t("erreur_sql65")}</p> : null}
+      {error ? <p className="k-band k-band-jaune"><TexteEntier texte={t("erreur_sql65")} /></p> : null}
       <section className="k-section"><ImportPrix /></section>
       <section className="k-section">
         <h2 className="k-h2">{t("deja")}</h2>

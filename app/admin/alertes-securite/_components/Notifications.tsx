@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { formatDateTime } from "@/lib/datetime";
 import type { Appareil } from "@/lib/push/envoi";
 import { essaiAction, inscrireAppareilAction, retirerAppareilAction } from "../actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type Etat = "inconnu" | "possible" | "ecran_accueil" | "impossible" | "refuse";
 
@@ -78,11 +79,11 @@ export function Notifications({ cle, disponible, appareils }: { cle: string | nu
       {disponible && !cle ? <p className="k-band k-band-jaune">{t("notif_cles_absentes")}</p> : null}
       {etat === "ecran_accueil" ? (
         <div className="k-band k-band-gris">
-          <strong>{t("notif_accueil_titre")}</strong>
+          <strong><TexteEntier texte={t("notif_accueil_titre")} /></strong>
           <ol>
             <li>{t("notif_accueil_1")}</li>
-            <li>{t("notif_accueil_2")}</li>
-            <li>{t("notif_accueil_3")}</li>
+            <li><TexteEntier texte={t("notif_accueil_2")} /></li>
+            <li><TexteEntier texte={t("notif_accueil_3")} /></li>
           </ol>
         </div>
       ) : null}

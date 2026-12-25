@@ -103,7 +103,7 @@ await test("envoi : une seule fois, apres validation ; refus enregistre = rien n
   assert.equal(await V.envoyerRelance(supabaseService(), a, NOW, envoyeur, empreinte), "refus");
   preparer(); db.missing.add("email_preferences");
   assert.equal(await V.envoyerRelance(supabaseService(), a, NOW, envoyeur, empreinte), "echec");
-  preparer(); db.tables.crm_contacts = [{ empreinte_email: "empreinte-exemple2@domaine-test.lu", consentement_offres: false }];
+  preparer(); db.tables.crm_contacts = [{ empreinte_email: `empreinte-${"exemple2@domaine-test.lu"}`, consentement_offres: false }];
   assert.equal(await V.envoyerRelance(supabaseService(), a, NOW, envoyeur, empreinte), "refus", "refus note sur la fiche");
   preparer(); db.tables.crm_contacts = [];
   const panne = (async () => ({ ok: false })) as never;

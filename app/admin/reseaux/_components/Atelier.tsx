@@ -3,12 +3,14 @@
 // Atelier d'une publication (25 dec. 2026) : langue, format, images, texte,
 // date, validation. Partager, enregistrer et copier restent fermes tant que
 // Julien n'a pas valide. Le partage est celui du telephone : aucun compte.
+import { DateField } from "@/components/ui/DateField";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import type { Format, Langue } from "@/lib/reseaux/catalogue";
 import type { Geste, Statut } from "@/lib/reseaux/publications";
 import { publicationAction } from "../actions";
 import { fabriquerFilm } from "./film";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 type Textes = { legende: string; slides: string[]; lien: string; sondage: { question: string; reponses: string[] } | null };
 type Props = { cle: string; statut: Statut; prevue: string | null; formats: Format[]; film: boolean; langues: Record<Langue, Textes> };
@@ -122,7 +124,7 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
       {x.sondage ? (
         <section className="k-section">
           <h2 className="k-h2">{t("sondage")}</h2>
-          <p className="k-sub">{t("sondage_aide")}</p>
+          <p className="k-sub"><TexteEntier texte={t("sondage_aide")} /></p>
           <dl className="k-kv">
             <dt>{t("sondage_question")}</dt><dd>{x.sondage.question}</dd>
             <dt>{t("sondage_reponses")}</dt><dd>{x.sondage.reponses.join(" / ")}</dd>
@@ -138,13 +140,13 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
       </section>
       <section className="k-section">
         <form className="ks-form" onSubmit={(e) => { e.preventDefault(); const d = String(new FormData(e.currentTarget).get("date") ?? ""); agir({ type: "date", date: d || null }, t("fait_date")); }}>
-          <label className="k-field"><span className="k-lbl">{t("date")}</span><input key={prevue ?? ""} className="k-input" type="date" name="date" defaultValue={prevue ?? ""} /></label>
+          <div className="k-field"><span className="k-lbl">{t("date")}</span><DateField key={prevue ?? ""} name="date" defaultValue={prevue ?? ""} ariaLabel={t("date")} /></div>
           <p className="k-note">{t(film ? "date_paire" : "date_aide")}</p>
           <button type="submit" className="k-btn" disabled={enCours}>{t("enregistrer_date")}</button>
         </form>
       </section>
       <section className="k-section">
-        <h2 className="k-h2">{t("lien")}</h2>
+        <h2 className="k-h2"><TexteEntier texte={t("lien")} /></h2>
         <p className="k-sub" style={{ overflowWrap: "anywhere" }}>{x.lien}</p>
         <button type="button" className="k-btn k-btn-ghost" disabled={!valide} onClick={() => copier(x.lien)}>{t("copier_lien")}</button>
       </section>

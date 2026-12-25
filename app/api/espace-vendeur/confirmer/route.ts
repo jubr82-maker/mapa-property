@@ -1,0 +1,18 @@
+// Espace vendeur (25 dec. 2026) : confirmation d'une demande par le jeton
+// recu par e-mail (43 caracteres, 24 h, une seule fois). Aucune donnee recue,
+// aucun e-mail : la demande apparait dans l'admin et sur le telephone.
+import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rate-limit";
+import { supabaseService } from "@/lib/supabase-service";
+import { readJsonBody } from "@/lib/validators/input";
+import { confirmerDemande } from "@/lib/vendeur/espace";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(req: Request) {
+  const limit = await rateLimit(req, { windowMs: 15 * 60_000, max: 10, namespace: "espace-vendeur-confirmer" });
+  if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  const body = await readJsonBody<{ jeton?: unknown }>(req, 1024);
+  const action = body ? await confirmerDemande(supabaseService(), body.jeton) : null;
+  return action ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "not_found" }, { status: 404 });
+}

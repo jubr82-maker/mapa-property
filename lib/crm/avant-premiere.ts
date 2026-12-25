@@ -7,7 +7,7 @@ import { empreinteEmail } from "@/lib/conformite/chiffrement";
 import { enregistrerContact } from "@/lib/crm/contacts";
 import { communesDe, criteresDuMessage } from "@/lib/crm/recherche-acquereur";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
-import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
+import { openLead } from "@/lib/security/lead-crypto";
 
 const JOUR_MS = 86_400_000;
 export type Attente = { etat: "libre" } | { etat: "a_envoyer" } | { etat: "attente"; jusqua: string } | { etat: "illisible" };
@@ -46,7 +46,7 @@ export async function contactDepuisInscription(svc: SupabaseClient, qui: string,
   const { data, error } = await svc.from("leads").select("id,email,first_name,last_name,message,lang,rgpd_consent_at").eq("id", leadId).eq("type", "waitlist").limit(1);
   const brut = ((data ?? []) as Record<string, string | null>[])[0];
   if (error || !brut) return { ok: false, erreur: "introuvable" };
-  const l = ouvrirFormulaire("leads", brut);
+  const l = openLead(brut);
   const r = criteresDuMessage(l.message, adminLuPlaces());
   if (!r) return { ok: false, erreur: "sans_criteres" };
   const pref = await svc.from("email_preferences").select("unsubscribed_all").eq("email", String(l.email ?? "").trim().toLowerCase()).limit(1);

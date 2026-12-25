@@ -226,6 +226,7 @@ export type EmailKind =
   | "documents_client"
   | "campagne_client"
   | "daily_report"
+  | "espace_vendeur"
   | "other";
 
 export interface SendMailResult {

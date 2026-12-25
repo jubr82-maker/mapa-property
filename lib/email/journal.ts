@@ -35,6 +35,7 @@ export const TYPES_EMAIL: readonly EmailKind[] = [
   "claude_overuse",
   "test",
   "documents_client",
+  "espace_vendeur",
   "other",
 ];
 

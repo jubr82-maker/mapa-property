@@ -7,6 +7,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { formatsDe } from "@/lib/reseaux/catalogue";
 import { chargerPublications, resultatsParPublication, type EtatPublication } from "@/lib/reseaux/publications";
 import { supabaseService } from "@/lib/supabase-service";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ export default async function ReseauxPage() {
           <p className="k-sub">{t("intro")}</p>
         </div>
       </header>
-      {!e.sql66 ? <p className="k-band k-band-jaune">{t("sql66")}</p> : null}
+      {!e.sql66 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("sql66")} /></p> : null}
       {e.erreur ? <p className="k-band k-band-jaune">{t("erreur_lecture")}</p> : null}
       <section className="k-section">
         <h2 className="k-h2">{t("calendrier")}</h2>
@@ -51,7 +52,7 @@ export default async function ReseauxPage() {
       </section>
       <section className="k-section">
         <h2 className="k-h2">{t("reserve")}</h2>
-        <p className="k-sub">{t("reserve_aide")}</p>
+        <p className="k-sub"><TexteEntier texte={t("reserve_aide")} /></p>
         <ul className="ks-liste">{reserve.map((p) => ligne(p, false))}</ul>
       </section>
       <p className="k-note">{t("mesure")}</p>

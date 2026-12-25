@@ -250,6 +250,9 @@ const CAPTCHA_EXEMPT: Record<string, string> = {
   // email_choix_enregistrer (SQL 60) ; aucune donnee recue, aucun e-mail.
   "app/api/garder-contact/route.ts": "choix par jeton signe imprevisible, aucun e-mail, aucun cout",
   "app/api/garder-contact/un-clic/[jeton]/route.ts": "desinscription un clic RFC 8058 par jeton signe, aucun e-mail, aucun cout",
+  // Espace vendeur (25 dec. 2026) : confirmation d'une demande par le jeton de
+  // 43 caracteres recu par e-mail (empreinte seule en base, 24 h, une fois).
+  "app/api/espace-vendeur/confirmer/route.ts": "confirmation par jeton imprevisible, aucun e-mail, aucun cout",
   "app/api/email-preferences/un-clic/[token]/route.ts": "desinscription un clic RFC 8058 par jeton imprevisible, aucun e-mail, aucun cout",
 };
 const publicWrites = walk("app/api", (p) => p.endsWith("route.ts"))

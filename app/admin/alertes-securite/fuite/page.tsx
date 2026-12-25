@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function FicheFuitePage() {
           <h1 className="k-h1 k-h1-xl">{t("fiche_titre")}</h1>
         </div>
       </header>
-      <p className="k-band k-band-jaune">{t("fiche_avocat")}</p>
+      <p className="k-band k-band-jaune"><TexteEntier texte={t("fiche_avocat")} /></p>
       <section className="k-section">
         <ol className="ks-etapes">
           {ETAPES.map((n) => (

@@ -163,7 +163,7 @@ await test("routes de nuit : refusees sans secret, avec un faux secret, et avec 
     const mod = await load(f);
     for (const auth of ["", "Bearer undefined", "Bearer secret-de-test-0123456788", "secret-de-test-0123456789"]) {
       db.calls.length = 0;
-      const res = await (mod.GET as (r: Request) => Promise<Response>)(new Request("https://site.test/api/cron/x", { headers: auth ? { authorization: auth } : {} }));
+      const res = await ((mod.GET ?? mod.POST) as (r: Request) => Promise<Response>)(new Request("https://site.test/api/cron/x", { method: mod.GET ? "GET" : "POST", headers: auth ? { authorization: auth } : {} }));
       assert.equal(res.status, 401, `${f} "${auth}"`);
       assert.deepEqual(db.calls, [], f);
     }

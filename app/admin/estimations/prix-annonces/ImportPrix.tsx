@@ -1,10 +1,12 @@
 "use client";
 
 // Formulaire d'import des prix annonces (25 dec. 2026) : lire, verifier, enregistrer.
+import { DateField } from "@/components/ui/DateField";
 import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/format/numbers";
 import { importerPrixAction, type Retour } from "./actions";
+import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 
 export function ImportPrix() {
   const t = useTranslations("admin_prix_annonces");
@@ -20,24 +22,24 @@ export function ImportPrix() {
   const prix = (n: number | null) => (n === null ? t("non_publie") : formatPrice(n, "fr"));
   return (
     <form ref={form} className="ks-form" onSubmit={(e) => { e.preventDefault(); lancer(false); }} onChange={() => setR(null)}>
-      <label className="k-field"><span className="k-lbl">{t("fichier")}</span><input className="k-input" type="file" name="fichier" accept=".xlsx,.csv" required /></label>
+      <label className="k-field"><span className="k-lbl"><TexteEntier texte={t("fichier")} /></span><input className="k-input" type="file" name="fichier" accept=".xlsx,.csv" required /></label>
       <label className="k-field"><span className="k-lbl">{t("type")}</span>
         <select className="k-select" name="type" defaultValue="maison"><option value="maison">{t("type_maison")}</option><option value="appartement">{t("type_appartement")}</option></select>
       </label>
       <label className="k-field"><span className="k-lbl">{t("periode")}</span><input className="k-input" name="periode" placeholder={t("periode_exemple")} minLength={4} maxLength={40} required /></label>
-      <label className="k-field"><span className="k-lbl">{t("publie_le")}</span><input className="k-input" type="date" name="publie_le" required /></label>
+      <div className="k-field"><span className="k-lbl">{t("publie_le")}</span><DateField name="publie_le" required ariaLabel={t("publie_le")} /></div>
       <div className="ks-actions">
         <button type="submit" className="k-btn k-btn-ghost" disabled={enCours}>{t("verifier")}</button>
         <button type="button" className="k-btn" disabled={enCours || !r?.ok || r.enregistre} onClick={() => lancer(true)}>{t("enregistrer")}</button>
       </div>
       {r && !r.ok ? <p className="k-error" role="alert">{t(`erreur_${r.erreur}`)}</p> : null}
       {r?.ok ? (
-        <div style={{ width: "100%" }}>
+        <div style={{ alignSelf: "stretch" }}>
           <p className={r.enregistre ? "k-success" : "k-sub"} role="status">{t(r.enregistre ? "enregistre" : "apercu", { n: r.lignes.length })}</p>
           {r.inconnues.length ? <p className="k-note">{t("inconnues", { liste: r.inconnues.join(", ") })}</p> : null}
           <ul className="ks-liste">
             {r.lignes.map((l) => (
-              <li key={l.commune}><strong>{l.commune}</strong><span>{t("ligne", { nouveau: prix(l.prix_m2), actuel: prix(l.actuel) })}</span></li>
+              <li key={l.commune}><strong><NomPropre texte={l.commune} /></strong><span>{t("ligne", { nouveau: prix(l.prix_m2), actuel: prix(l.actuel) })}</span></li>
             ))}
           </ul>
         </div>

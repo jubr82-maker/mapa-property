@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { versContactAction } from "../actions";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function VersContact({ id }: { id: string }) {
   const t = useTranslations("admin_avant_premiere");
@@ -13,7 +14,7 @@ export function VersContact({ id }: { id: string }) {
   const refs = r ? (r.ok ? [r.reference] : (r.doublons ?? [])) : [];
   return (
     <div className="k-box">
-      <p style={{ marginTop: 0 }}>{t("vers_contact_aide")}</p>
+      <p style={{ marginTop: 0 }}><TexteEntier texte={t("vers_contact_aide")} /></p>
       {r?.ok ? null : (
         <button type="button" className="k-btn" disabled={enCours} onClick={() => demarrer(async () => setR(await versContactAction(id).catch(() => ({ ok: false as const, erreur: "echec" as const }))))}>
           {t("vers_contact")}

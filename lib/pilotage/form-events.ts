@@ -13,7 +13,8 @@ export type FormName =
   | "nda_offmarket"
   | "offmarket_request"
   | "arcova"
-  | "chatbot_consent";
+  | "chatbot_consent"
+  | "espace_vendeur";
 
 export type FormOutcome = "ok" | "captcha" | "rate_limited" | "db_error" | "invalid" | "error";
 

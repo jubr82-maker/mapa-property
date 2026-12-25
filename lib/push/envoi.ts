@@ -8,7 +8,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { chiffrerMessage, deB64u, enteteVapid } from "@/lib/push/chiffrement";
 import { supabaseService } from "@/lib/supabase-service";
 
-export const TYPES_NOTIFICATION = ["securite", "vendeur", "publication"] as const;
+export const TYPES_NOTIFICATION = ["securite", "vendeur", "publication", "demande"] as const;
 export type TypeNotification = (typeof TYPES_NOTIFICATION)[number];
 
 /** Services de notification reconnus (Apple, Google, Mozilla, Microsoft) : le serveur n'appelle rien d'autre. */

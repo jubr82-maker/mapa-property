@@ -8,6 +8,7 @@ import { formatsDe, LANGUES, lienSuivi } from "@/lib/reseaux/catalogue";
 import { chargerPublication, contenuEffectif } from "@/lib/reseaux/publications";
 import { supabaseService } from "@/lib/supabase-service";
 import { Atelier } from "../_components/Atelier";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ export default async function PublicationPage({ params }: { params: Promise<{ cl
           <p className="k-sub">{t(`aide_${p.modele}`)}</p>
         </div>
       </header>
-      {!sql66 ? <p className="k-band k-band-jaune">{t("sql66")}</p> : null}
+      {!sql66 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("sql66")} /></p> : null}
       {erreur ? <p className="k-band k-band-jaune">{t("erreur_lecture")}</p> : null}
       <Atelier key={`${p.statut}|${JSON.stringify(p.textes)}`} cle={p.cle} statut={erreur ? "a_valider" : p.statut} prevue={p.prevue_le} formats={formatsDe(p.modele)} film={p.modele.startsWith("prix")} langues={langues} />
     </div>

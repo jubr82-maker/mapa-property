@@ -5,7 +5,9 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { Retour } from "@/app/admin/_k/Retour";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { chargerParcours, VISITES_MIN } from "@/lib/pilotage/parcours-estimation";
+import { formatPercent } from "@/lib/format/numbers";
 import { supabaseService } from "@/lib/supabase-service";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
 const JOURS = 30;
@@ -14,7 +16,7 @@ export default async function ParcoursEstimationPage() {
   await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_parcours_estimation" });
   const p = await chargerParcours(supabaseService(), JOURS);
-  const pct = (x: number) => `${Math.round(x * 100)} %`;
+  const pct = (x: number) => formatPercent(Math.round(x * 100), ADMIN_LOCALE);
   const max = Math.max(1, p.arrivees);
   const chiffres: [string, string][] = [
     [t("arrivees"), String(p.arrivees)],
@@ -29,7 +31,7 @@ export default async function ParcoursEstimationPage() {
         <div>
           <Retour parent="/admin/estimations" />
           <h1 className="k-h1 k-h1-xl">{t("titre")}</h1>
-          <p className="k-sub">{t("intro", { jours: JOURS })}</p>
+          <p className="k-sub"><TexteEntier texte={t("intro", { jours: JOURS })} /></p>
         </div>
       </header>
       {!p.disponible ? <p className="k-band k-band-jaune">{t("indisponible")}</p> : (
