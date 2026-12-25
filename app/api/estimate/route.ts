@@ -18,6 +18,7 @@ import { effectiveRates } from "@/lib/rates";
 import { shouldDropTestLead } from "@/lib/test-email";
 import { sendEstimationEmails } from "@/lib/email/estimation-emails";
 import { insertScelle } from "@/lib/lead-insert";
+import { nettoyerProjetVente, signalerVendeurPresse } from "@/lib/crm/vendeurs-projet";
 import {
   estimate as estimateEvs,
   isCountryNotCoveredError,
@@ -263,7 +264,13 @@ async function fetchComparablesForCommune(
 }
 
 /** Best-effort persistance dans estimation_requests. Silencieux en cas d'échec. */
-async function persistEstimationRequest(args: {
+/** Enregistre la demande, puis previent si la vente est prevue dans les 3 mois. */
+async function persistEstimationRequest(args: Parameters<typeof enregistrerEstimation>[0]) {
+  await enregistrerEstimation(args);
+  if (!shouldDropTestLead(args.contact_email)) await signalerVendeurPresse(args.inputs);
+}
+
+async function enregistrerEstimation(args: {
   inputs: unknown;
   client_output: unknown;
   internal_output: unknown;
@@ -629,7 +636,15 @@ async function handlePost(req: Request) {
     poolYear?: number;
     futureWorks?: EstimationInputs["futureWorks"];
     basementFinishedSqm?: number;
+    // 25 dec. 2026 : projet de vente, sans effet sur le calcul.
+    delaiVente?: string;
+    prixAchat?: number;
+    anneeAchat?: number;
+    adresseBien?: string;
+    relanceAccord?: boolean;
+    relanceAccordLe?: string;
   };
+  nettoyerProjetVente(body);
   // Origine de la visite (apres consentement) : bornee, conservee dans
   // l'instantane inputs de l'estimation.
   body.attribution = sanitizeAttribution(body.attribution);

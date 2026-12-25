@@ -28,8 +28,8 @@ import { empreinteEmail, empreinteTelephone } from "@/lib/conformite/chiffrement
 export const CHAMPS_FORMULAIRES = {
   // Demandes du site et liste d'attente (type « waitlist »).
   leads: ["name", "first_name", "last_name", "email", "phone", "message", "notes", "admin_notes"],
-  // Demandes d'estimation : coordonnees et message (l'adresse du bien se
-  // limite a la commune, la localite ou le quartier : pas de rue).
+  // Demandes d'estimation : coordonnees et message. L'adresse exacte du bien
+  // (25 dec. 2026) est dans inputs, chiffree aussi (CHAMPS_JSON_FORMULAIRES).
   estimation_requests: ["contact_name", "first_name", "last_name", "contact_email", "contact_phone", "message", "notes", "admin_notes"],
   // Demandes d'acces off-market : la zone recherchee (ville_quartier,
   // pays_recherche) n'est pas une donnee personnelle.
@@ -59,7 +59,7 @@ export const SOURCES_EMPREINTE: Record<TableFormulaire, { email: string; telepho
  * « estimation_requests.inputs.<cle> ») : rien n'est retire.
  */
 export const CHAMPS_JSON_FORMULAIRES: Partial<Record<TableFormulaire, Record<string, readonly string[]>>> = {
-  estimation_requests: { inputs: ["contactEmail", "contactPhone", "contactName", "contactFirstName", "contactLastName", "message"] },
+  estimation_requests: { inputs: ["contactEmail", "contactPhone", "contactName", "contactFirstName", "contactLastName", "message", "adresseBien"] },
 };
 
 /** Journal de suivi de l'admin : chaque note et chaque motif libres sont chiffres. */

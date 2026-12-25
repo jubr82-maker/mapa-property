@@ -38,7 +38,7 @@ export default async function AdminEstimationsPage({
 
   return (
     <div className="space-y-6">
-      <header className="flex items-end justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-[#3D4F63]/60">
             {t("list.eyebrow")}
@@ -50,7 +50,9 @@ export default async function AdminEstimationsPage({
             <TexteEntier texte={t("list.intro")} />
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/admin/estimations/parcours" className="k-btn k-btn-ghost">{t("list.parcours")}</Link>
+          <Link href="/admin/estimations/prix-annonces" className="k-btn k-btn-ghost">{t("list.prixAnnonces")}</Link>
           <ExcelExportButton exportPath="/api/admin/exports/estimations" />
           <Link
             href="/admin/estimations/new"

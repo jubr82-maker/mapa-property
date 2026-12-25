@@ -1,0 +1,145 @@
+// Vendeurs venus de l'estimateur (25 dec. 2026) : qui rappeler, relances a
+// valider, vendeurs partis ailleurs. Lit estimation_requests ; le suivi est
+// dans vendeurs_suivi et vendeurs_relances (SQL 65). Une relance n'est JAMAIS
+// envoyee seule : Julien la relit et la valide, et la personne doit avoir
+// donne son accord. Serveur seulement, apres la garde admin.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getTranslations } from "next-intl/server";
+import { empreinteEmail } from "@/lib/conformite/chiffrement";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { estDelai } from "@/lib/crm/vendeurs-projet";
+import type { DelaiVente } from "@/components/forms/estimate-questionnaire-logic";
+import { sendMail } from "@/lib/email/smtp";
+import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
+
+export const STATUTS_VENDEUR = ["a_rappeler", "rappele", "parti_ailleurs", "clos"] as const;
+export type StatutVendeur = (typeof STATUTS_VENDEUR)[number];
+export const estStatutVendeur = (v: unknown): v is StatutVendeur => (STATUTS_VENDEUR as readonly unknown[]).includes(v);
+
+export const PALIERS = ["annee_3m", "plus_tard_6m", "valeur_6m", "parti_3m", "parti_6m"] as const;
+export type Palier = (typeof PALIERS)[number];
+
+export type Vendeur = {
+  id: string; nom: string; email: string | null; telephone: string | null; langue: "fr" | "en" | "de"; commune: string | null;
+  delai: DelaiVente | null; cree_le: string; statut: StatutVendeur; statut_le: string; accord_le: string | null;
+};
+export type RelanceAValider = { vendeur: Vendeur; palier: Palier; prevue_le: string };
+
+type Ligne = { id: string; inputs: Record<string, unknown> | null; contact_name: string | null; contact_email: string | null; contact_phone: string | null; locale: string | null; created_at: string };
+type Suivi = { estimation_id: string; statut: StatutVendeur; statut_le: string };
+
+/** Ajoute des mois sans deborder (31 mars + 3 mois = 30 juin). */
+export function plusMois(iso: string, mois: number): string {
+  const d = new Date(iso);
+  const jour = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + mois);
+  d.setUTCDate(Math.min(jour, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  return d.toISOString();
+}
+
+/** Paliers prevus pour un vendeur, dans l'ordre ; aucun sans accord, ni pour un vendeur clos ou deja en discussion. */
+export function paliersDe(v: Pick<Vendeur, "statut" | "statut_le" | "delai" | "cree_le" | "accord_le">): { palier: Palier; le: string }[] {
+  if (!v.accord_le) return [];
+  if (v.statut === "parti_ailleurs") return [{ palier: "parti_3m", le: plusMois(v.statut_le, 3) }, { palier: "parti_6m", le: plusMois(v.statut_le, 6) }];
+  if (v.statut !== "a_rappeler") return [];
+  if (v.delai === "annee") return [{ palier: "annee_3m", le: plusMois(v.cree_le, 3) }];
+  if (v.delai === "plus_tard") return [{ palier: "plus_tard_6m", le: plusMois(v.cree_le, 6) }];
+  if (v.delai === "valeur_seule") return [{ palier: "valeur_6m", le: plusMois(v.cree_le, 6) }];
+  return [];
+}
+
+/** Relance a proposer aujourd'hui : la plus recente due, si aucune decision n'a ete prise dessus. */
+export function relanceDue(v: Vendeur, faites: ReadonlySet<string>, now: Date): RelanceAValider | null {
+  const dues = paliersDe(v).filter((p) => Date.parse(p.le) <= now.getTime());
+  const d = dues.at(-1);
+  return d && !faites.has(`${v.id}|${d.palier}`) ? { vendeur: v, palier: d.palier, prevue_le: d.le } : null;
+}
+
+export async function chargerVendeurs(svc: SupabaseClient, now = new Date()): Promise<{ sql65: boolean; erreur: boolean; vendeurs: Vendeur[]; aRappeler: Vendeur[]; relances: RelanceAValider[] }> {
+  const [est, suivi, relances] = await Promise.all([
+    svc.from("estimation_requests").select("id,inputs,contact_name,contact_email,contact_phone,locale,created_at").neq("status", "deleted").gte("created_at", plusMois(now.toISOString(), -24)).order("created_at", { ascending: false }).limit(2000),
+    svc.from("vendeurs_suivi").select("estimation_id,statut,statut_le").limit(5000),
+    svc.from("vendeurs_relances").select("estimation_id,palier").limit(5000),
+  ]);
+  const suivis = new Map(((suivi.data ?? []) as Suivi[]).map((s) => [s.estimation_id, s]));
+  const vus = new Set<string>();
+  const vendeurs: Vendeur[] = [];
+  for (const r of (ouvrirFormulaires("estimation_requests", (est.data ?? []) as Ligne[]) ?? []) as Ligne[]) {
+    const i = r.inputs ?? {};
+    if (!estDelai(i.delaiVente)) continue;
+    // Plusieurs estimations de la meme personne pour le meme lieu : la plus recente.
+    const cle = `${(r.contact_email ?? r.id).trim().toLowerCase()}|${String(i.commune ?? "")}`;
+    if (vus.has(cle)) continue;
+    vus.add(cle);
+    const s = suivis.get(r.id);
+    vendeurs.push({
+      id: r.id, nom: r.contact_name ?? "", email: r.contact_email, telephone: r.contact_phone,
+      langue: r.locale === "en" || r.locale === "de" ? r.locale : "fr",
+      commune: typeof i.locality === "string" ? i.locality : typeof i.commune === "string" ? i.commune : null,
+      delai: i.delaiVente, cree_le: r.created_at, statut: s?.statut ?? "a_rappeler", statut_le: s?.statut_le ?? r.created_at,
+      accord_le: typeof i.relanceAccordLe === "string" ? i.relanceAccordLe : null,
+    });
+  }
+  const sql65 = !suivi.error && !relances.error;
+  const faites = new Set(((relances.data ?? []) as { estimation_id: string; palier: string }[]).map((x) => `${x.estimation_id}|${x.palier}`));
+  return {
+    sql65: sql65 || !(sqlAbsent(suivi.error) || sqlAbsent(relances.error)),
+    erreur: Boolean(est.error),
+    vendeurs,
+    aRappeler: vendeurs.filter((v) => v.delai === "3_mois" && v.statut === "a_rappeler"),
+    // Sans le SQL 65, une relance deja envoyee ne pourrait pas etre notee : rien n'est propose.
+    relances: sql65 ? vendeurs.flatMap((v) => relanceDue(v, faites, now) ?? []) : [],
+  };
+}
+
+export async function texteRelance(palier: Palier, langue: Vendeur["langue"], commune: string | null): Promise<{ objet: string; corps: string }> {
+  const t = await getTranslations({ locale: langue, namespace: "vendeur_relances" });
+  const famille = palier.startsWith("parti") ? "parti" : "projet";
+  return { objet: t(`${famille}_objet`), corps: t(`${famille}_corps`, { commune: commune ?? t("commune_defaut") }) };
+}
+
+export async function changerStatut(svc: SupabaseClient, id: string, statut: StatutVendeur, qui: string, now = new Date()): Promise<"ok" | "sql65" | "echec"> {
+  const { error } = await svc.from("vendeurs_suivi").upsert({ estimation_id: id, statut, statut_le: now.toISOString(), par: qui }, { onConflict: "estimation_id" });
+  return !error ? "ok" : sqlAbsent(error) ? "sql65" : "echec";
+}
+
+/** Refus enregistre ailleurs : page de preferences des e-mails ou fiche du contact. */
+async function aRefuse(svc: SupabaseClient, email: string, empreinteDe: (e: string) => string | null): Promise<boolean | "illisible"> {
+  const pref = await svc.from("email_preferences").select("unsubscribed_all").eq("email", email.trim().toLowerCase()).limit(1);
+  // Lecture impossible : dans le doute, pas d'envoi.
+  if (pref.error) return "illisible";
+  if (((pref.data ?? []) as { unsubscribed_all: boolean }[]).some((p) => p.unsubscribed_all)) return true;
+  let empreinte: string | null;
+  try { empreinte = empreinteDe(email); } catch { return "illisible"; }
+  if (!empreinte) return "illisible";
+  const contact = await svc.from("crm_contacts").select("consentement_offres").eq("empreinte_email", empreinte).limit(20);
+  if (contact.error) return "illisible";
+  return ((contact.data ?? []) as { consentement_offres: boolean | null }[]).some((c) => c.consentement_offres === false);
+}
+
+export type ResultatRelance = "ok" | "introuvable" | "deja" | "refus" | "texte" | "sql65" | "echec";
+
+/** Envoi valide par Julien. La decision est reservee AVANT l'envoi (cle unique) : jamais deux fois. */
+export async function envoyerRelance(svc: SupabaseClient, a: { id: string; palier: Palier; objet: string; corps: string; qui: string }, now = new Date(), envoyer: typeof sendMail = sendMail, empreinteDe: (e: string) => string | null = empreinteEmail): Promise<ResultatRelance> {
+  const objet = a.objet.replace(/\s+/g, " ").trim();
+  const corps = a.corps.replace(/\r\n/g, "\n").trim();
+  if (objet.length < 3 || objet.length > 150 || corps.length < 20 || corps.length > 3000) return "texte";
+  const e = await chargerVendeurs(svc, now);
+  if (!e.sql65) return "sql65";
+  const r = e.relances.find((x) => x.vendeur.id === a.id && x.palier === a.palier);
+  if (!r || !r.vendeur.email) return "introuvable";
+  const refus = await aRefuse(svc, r.vendeur.email, empreinteDe);
+  if (refus) return refus === "illisible" ? "echec" : "refus";
+  const { error } = await svc.from("vendeurs_relances").insert({ estimation_id: a.id, palier: a.palier, decision: "envoyee", decidee_le: now.toISOString(), par: a.qui });
+  if (error) return error.code === "23505" ? "deja" : "echec";
+  const m = await envoyer({ to: r.vendeur.email, subject: objet, text: corps, corpsClient: corps, locale: r.vendeur.langue, kind: "estimation_refinement" }).catch(() => ({ ok: false }));
+  if (m.ok) return "ok";
+  await svc.from("vendeurs_relances").delete().eq("estimation_id", a.id).eq("palier", a.palier);
+  return "echec";
+}
+
+export async function ecarterRelance(svc: SupabaseClient, id: string, palier: Palier, qui: string, now = new Date()): Promise<boolean> {
+  const { error } = await svc.from("vendeurs_relances").insert({ estimation_id: id, palier, decision: "ecartee", decidee_le: now.toISOString(), par: qui });
+  return !error;
+}

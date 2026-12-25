@@ -37,6 +37,10 @@ export const WORK_GROUPS = [
 export type WorkCategory = (typeof WORK_GROUPS)[number]["items"][number];
 export const WORK_CATEGORIES: readonly WorkCategory[] = WORK_GROUPS.flatMap((g) => g.items);
 
+/** Projet de vente (25 dec. 2026) : question a reponse fermee, sans effet sur le calcul. */
+export const DELAIS_VENTE = ["3_mois", "annee", "plus_tard", "valeur_seule"] as const;
+export type DelaiVente = (typeof DELAIS_VENTE)[number];
+
 export type StepId =
   | "type"
   | "lieu"
@@ -53,12 +57,14 @@ export type StepId =
   | "energie"
   | "exterieurs"
   | "parkings"
+  | "achat"
+  | "vente"
   | "coordonnees"
   | "resultat";
 
 export const ALL_STEPS: readonly StepId[] = [
   "type", "lieu", "surface", "maison", "terrain", "etage", "logement", "pieces", "annee", "etat",
-  "travaux", "aprevoir", "energie", "exterieurs", "parkings", "coordonnees", "resultat",
+  "travaux", "aprevoir", "energie", "exterieurs", "parkings", "achat", "vente", "coordonnees", "resultat",
 ];
 
 export type YesNo = "" | "oui" | "non";
@@ -93,6 +99,14 @@ export interface QState {
   parkingIn: string;
   parkingOut: string;
   cave: string;
+  /** Facultatif : prix et annee d'achat, enregistres sans etre utilises dans le calcul. */
+  prixAchat: string;
+  anneeAchat: string;
+  delaiVente: "" | DelaiVente;
+  /** Rue et numero du bien (obligatoire, jamais garde dans le navigateur). */
+  adresse: string;
+  /** Accord facultatif pour une relance par e-mail. */
+  relance: boolean;
   firstName: string;
   lastName: string;
   email: string;
@@ -133,6 +147,11 @@ export const INITIAL_STATE: QState = {
   parkingIn: "1",
   parkingOut: "0",
   cave: "0",
+  prixAchat: "",
+  anneeAchat: "",
+  delaiVente: "",
+  adresse: "",
+  relance: false,
   firstName: "",
   lastName: "",
   email: "",
@@ -148,8 +167,8 @@ export const isHouse = (t: QState["type"]) => t === "maison";
 
 /** Ecrans du parcours, dans l'ordre, selon le type de bien. */
 export function stepsFor(type: QState["type"]): StepId[] {
-  if (type === "terrain") return ["type", "lieu", "terrain", "coordonnees", "resultat"];
-  const common: StepId[] = ["pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "coordonnees", "resultat"];
+  if (type === "terrain") return ["type", "lieu", "terrain", "achat", "vente", "coordonnees", "resultat"];
+  const common: StepId[] = ["pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "achat", "vente", "coordonnees", "resultat"];
   if (isHouse(type)) return ["type", "lieu", "surface", "maison", ...common];
   if (isFlat(type)) return ["type", "lieu", "surface", "etage", "logement", ...common];
   return ["type", "lieu", "coordonnees", "resultat"];
@@ -167,6 +186,13 @@ export const WORK_AMOUNT_MAX = 1_000_000;
 export const FUTURE_AMOUNT_MAX = 2_000_000;
 export const BASEMENT_MAX = 1000;
 export const CAVE_MAX = 500;
+export const PRIX_ACHAT_MAX = 50_000_000;
+
+/** Adresse exacte : un nom de rue, 200 signes au plus. Le numero peut manquer (terrain). */
+export const adresseValide = (v: string): boolean => {
+  const x = String(v ?? "").trim();
+  return x.length >= 4 && x.length <= 200 && /\p{L}{2}/u.test(x);
+};
 
 const inRange = (v: string, min: number, max: number) => {
   const n = num(v);
@@ -221,6 +247,10 @@ export function stepReady(id: StepId, s: QState, currentYear: number): boolean {
       return optional(s.balcony, 0, 5000) && optional(s.terrace, 0, 5000) && (!isFlat(s.type) || optional(s.garden, 0, 100_000));
     case "parkings":
       return optional(s.parkingIn, 0, 20) && optional(s.parkingOut, 0, 20) && optional(s.cave, 0, CAVE_MAX);
+    case "achat":
+      return optional(s.prixAchat, 1, PRIX_ACHAT_MAX) && optional(s.anneeAchat, YEAR_MIN, currentYear);
+    case "vente":
+      return Boolean(s.delaiVente);
     case "coordonnees":
     case "resultat":
       return true;
@@ -335,6 +365,11 @@ export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unk
   const first = s.firstName.trim();
   const last = s.lastName.trim();
   Object.assign(body, {
+    delaiVente: s.delaiVente || undefined,
+    prixAchat: optNum(s.prixAchat),
+    anneeAchat: optNum(s.anneeAchat),
+    adresseBien: s.adresse.trim() || undefined,
+    relanceAccord: s.relance || undefined,
     contactFirstName: first || undefined,
     contactLastName: last || undefined,
     contactName: `${first} ${last}`.trim() || undefined,
@@ -390,6 +425,7 @@ export function restoreState(raw: unknown): QState {
   const LEGACY_TYPES: Record<string, QType> = { penthouse: "appartement", duplex: "appartement", villa: "maison" };
   if (typeof out.type === "string" && Object.hasOwn(LEGACY_TYPES, out.type)) out.type = LEGACY_TYPES[out.type];
   if (!(PROPERTY_TYPES as readonly string[]).includes(out.type as string)) out.type = "";
+  if (!(DELAIS_VENTE as readonly string[]).includes(out.delaiVente as string)) out.delaiVente = "";
   return out as unknown as QState;
 }
 

@@ -1,0 +1,57 @@
+"use client";
+
+// Statut d'un vendeur et relance a relire (25 dec. 2026).
+import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import type { StatutVendeur } from "@/lib/crm/vendeurs";
+import { ecarterRelanceAction, envoyerRelanceAction, statutAction } from "../actions";
+
+const STATUTS: StatutVendeur[] = ["a_rappeler", "rappele", "parti_ailleurs", "clos"];
+
+function useEnvoi() {
+  const t = useTranslations("admin_vendeurs");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [enCours, demarrer] = useTransition();
+  const faire = (fn: () => Promise<{ ok: boolean; erreur?: string }>) =>
+    demarrer(async () => {
+      const r = await fn().catch(() => ({ ok: false, erreur: "echec" }));
+      setErreur(r.ok ? null : t(`erreur_${r.erreur ?? "echec"}`));
+    });
+  return { t, erreur, enCours, faire };
+}
+
+export function ChoixStatut({ id, statut }: { id: string; statut: StatutVendeur }) {
+  const { t, erreur, enCours, faire } = useEnvoi();
+  return (
+    <span className="ks-statut">
+      <label>
+        <span className="k-lbl">{t("statut")}</span>
+        <select className="k-select" value={statut} disabled={enCours} onChange={(e) => { const v = e.target.value; faire(() => statutAction(id, v)); }}>
+          {STATUTS.map((s) => <option key={s} value={s}>{t(`statut_${s}`)}</option>)}
+        </select>
+      </label>
+      {erreur ? <span className="k-error" role="alert">{erreur}</span> : null}
+    </span>
+  );
+}
+
+export function Relance({ id, palier, objet, corps }: { id: string; palier: string; objet: string; corps: string }) {
+  const { t, erreur, enCours, faire } = useEnvoi();
+  const [o, setO] = useState(objet);
+  const [c, setC] = useState(corps);
+  return (
+    <details className="ks-relance">
+      <summary className="k-a">{t("relire")}</summary>
+      <div className="ks-form">
+        <label className="k-field"><span className="k-lbl">{t("objet")}</span><input className="k-input" value={o} maxLength={150} onChange={(e) => setO(e.target.value)} /></label>
+        <label className="k-field"><span className="k-lbl">{t("texte")}</span><textarea className="k-ta" rows={10} value={c} maxLength={3000} onChange={(e) => setC(e.target.value)} /></label>
+        <p className="k-note">{t("texte_aide")}</p>
+        <div className="ks-actions">
+          <button type="button" className="k-btn" disabled={enCours} onClick={() => { if (window.confirm(t("confirmer"))) faire(() => envoyerRelanceAction({ id, palier, objet: o, corps: c })); }}>{t("envoyer")}</button>
+          <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => ecarterRelanceAction(id, palier))}>{t("ecarter")}</button>
+        </div>
+        {erreur ? <p className="k-error" role="alert">{erreur}</p> : null}
+      </div>
+    </details>
+  );
+}

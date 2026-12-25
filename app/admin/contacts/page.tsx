@@ -11,6 +11,7 @@ import { listerVues } from "@/lib/crm/vues-contacts";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { TEXTES_EMAIL } from "@/lib/email/modeles-clients";
+import { VendeursARappeler } from "./_components/VendeursARappeler";
 import { ListeContactsView, type LigneVue } from "./_components/ListeContactsView";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +65,8 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
   await logSensitive({ actor: user.email, action: "list", target: "contacts", count: Math.min(n, lignes.length) });
 
   return (
+    <>
+    <VendeursARappeler />
     <ListeContactsView
       lignes={lignes.slice(0, n).map(vers)}
       total={lignes.length}
@@ -79,5 +82,6 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
       doublons={doublons}
       modeles={TEXTES_EMAIL.modeles.map((m) => ({ id: m.id, nom: m.nom, groupe: m.groupe }))}
     />
+    </>
   );
 }

@@ -44,11 +44,11 @@ const CONTACT_KEYS = ["contactEmail", "contactFirstName", "contactLastName", "co
 const BASE_KEYS = ["country", "type", "locality", "commune", "state"];
 
 test("parcours selon le type", () => {
-  const appart = ["type", "lieu", "surface", "etage", "logement", "pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "coordonnees", "resultat"];
+  const appart = ["type", "lieu", "surface", "etage", "logement", "pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "achat", "vente", "coordonnees", "resultat"];
   assert.deepEqual(Q.stepsFor("appartement"), appart);
-  const maison = ["type", "lieu", "surface", "maison", "pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "coordonnees", "resultat"];
+  const maison = ["type", "lieu", "surface", "maison", "pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "achat", "vente", "coordonnees", "resultat"];
   assert.deepEqual(Q.stepsFor("maison"), maison);
-  assert.deepEqual(Q.stepsFor("terrain"), ["type", "lieu", "terrain", "coordonnees", "resultat"]);
+  assert.deepEqual(Q.stepsFor("terrain"), ["type", "lieu", "terrain", "achat", "vente", "coordonnees", "resultat"]);
 });
 
 test("appartement : corps complet, state toujours present, energy absent si classe inconnue", () => {
@@ -215,7 +215,7 @@ test("composant : etapes dans l'adresse, retour du navigateur, sessionStorage sa
   assert.match(comp, /window\.history\.pushState\(null, "", next\)/);
   assert.match(comp, /window\.addEventListener\("popstate", onPop\)/);
   assert.match(comp, /window\.sessionStorage\.setItem\(STORAGE_KEY/);
-  assert.match(comp, /const NOT_STORED: \(keyof QState\)\[\] = \["firstName", "lastName", "email", "phone", "message", "contactConsent", "rgpdConsent"\];/);
+  assert.match(comp, /const NOT_STORED: \(keyof QState\)\[\] = \["firstName", "lastName", "email", "phone", "message", "contactConsent", "rgpdConsent", "adresse", "relance", "prixAchat", "anneeAchat"\];/);
   // Toute lecture ou ecriture du stockage est dans un try/catch.
   for (const m of comp.matchAll(/sessionStorage\.(?:get|set)Item/g)) {
     const avant = comp.slice(0, m.index);
@@ -467,16 +467,17 @@ test("aucun envoi double pour un meme resultat", () => {
   assert.equal((comp.match(/href="\/contact"/g) ?? []).length, 1, "un seul lien /contact (refus)");
   assert.match(comp, /<Link href="\/contact"[^>]*>\s*\{tf\(keys\[2\]\)\}/);
   assert.ok(!/cta_visit/.test(comp));
-  assert.match(comp, /href="\/services"/);
+  // Une seule action apres le resultat (mission du 25 dec. 2026) : le rendez-vous.
+  assert.ok(!/href="\/services"/.test(comp));
   assert.match(comp, /\{tf\("restart"\)\}/);
 });
 
 test("textes du bouton et de la confirmation dans les trois langues", () => {
   const q = (l: string) => msgs[l].estimate_questionnaire as Record<string, string>;
-  assert.equal(q("fr").cta_request, "Demander une estimation précise et sur mesure");
-  assert.equal(q("en").cta_request, "Request a precise, tailored valuation");
-  assert.equal(q("de").cta_request, "Präzise, individuelle Bewertung anfordern");
-  assert.equal(q("fr").request_sent, "Votre demande est bien envoyée. Nous vous recontactons très vite pour organiser l'estimation sur place.");
+  assert.equal(q("fr").cta_request, "Demander un rendez-vous sur place");
+  assert.equal(q("en").cta_request, "Request an on-site appointment");
+  assert.equal(q("de").cta_request, "Termin vor Ort anfragen");
+  assert.equal(q("fr").request_sent, "Votre demande est bien envoyée. Nous vous recontactons très vite pour fixer le rendez-vous sur place.");
   for (const l of ["fr", "en", "de"]) {
     for (const k of ["cta_request", "request_sending", "request_sent", "request_error", "request_retry", "request_title", "r_result", "v_result", "request_footer"]) assert.ok(q(l)[k], `${l} ${k}`);
     assert.equal("cta_visit" in q(l), false, `${l} cta_visit`);

@@ -11,3 +11,13 @@ body[data-admin] .ks-form { display: flex; flex-direction: column; align-items: 
 body[data-admin] .ks-form .k-field { width: 100%; }
 body[data-admin] .ks-etapes { margin: 0; padding-left: 22px; max-width: 68ch; line-height: 1.6; }
 body[data-admin] .ks-etapes li { padding: 8px 0; overflow-wrap: anywhere; }
+/* Vendeurs, parcours de l'estimateur et prix annonces : memes listes. */
+body[data-admin] .ks-statut { display: flex; flex-direction: column; gap: 6px; flex: 0 1 220px; }
+body[data-admin] .ks-relance { flex: 1 1 100%; }
+body[data-admin] .ks-relance > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+body[data-admin] .ks-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 16px 24px; margin: 0; }
+body[data-admin] .ks-chiffres dd { margin: 4px 0 0; font: 800 40px/1 var(--font-display), "Big Shoulders", sans-serif; }
+body[data-admin] .ks-etape { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; width: 100%; }
+body[data-admin] .ks-barre { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: var(--k-bande); overflow: hidden; }
+body[data-admin] .ks-barre > span { display: block; height: 100%; background: var(--k-encre); }
+body[data-admin] .ks-pire .ks-barre > span { background: var(--k-orange-fonce); }

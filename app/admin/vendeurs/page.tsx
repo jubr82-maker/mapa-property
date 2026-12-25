@@ -1,0 +1,61 @@
+// Vendeurs venus de l'estimateur (25 dec. 2026) : a rappeler d'abord, puis
+// relances a valider, puis tous les autres. Garde admin, lecture journalisee.
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
+import { chargerVendeurs, texteRelance, type Vendeur } from "@/lib/crm/vendeurs";
+import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
+import { logSensitive } from "@/lib/security/journal";
+import { supabaseService } from "@/lib/supabase-service";
+import { ChoixStatut, Relance } from "./_components/Vendeur";
+
+export const dynamic = "force-dynamic";
+
+export default async function VendeursPage() {
+  const { user } = await requireAdminPage();
+  const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_vendeurs" });
+  const e = await chargerVendeurs(supabaseService());
+  await logSensitive({ actor: user.email, action: "list", target: "estimation_requests", count: e.vendeurs.length });
+  const presses = new Set(e.aRappeler.map((v) => v.id));
+  const autres = e.vendeurs.filter((v) => !presses.has(v.id));
+  const relances = await Promise.all(e.relances.map(async (r) => ({ ...r, ...(await texteRelance(r.palier, r.vendeur.langue, r.vendeur.commune)) })));
+  const ligne = (v: Vendeur, fin: React.ReactNode, appeler = false) => (
+    <li key={v.id}>
+      <Link href={`/admin/estimations/${v.id}`} className="ks-lien">
+        <strong>{v.nom || t("sans_nom")}</strong>
+        <span className="k-note">{t("ligne", { delai: v.delai ? t(`delai_${v.delai}`) : "", commune: v.commune ?? t("commune_inconnue"), date: formatDateTime(v.cree_le) })}</span>
+        <span className="k-note">{v.accord_le ? t("accord_oui") : t("accord_non")}</span>
+      </Link>
+      {appeler && v.telephone ? <a className="k-btn k-btn-orange" href={`tel:${v.telephone.replace(/[^+\d]/g, "")}`}>{t("appeler")}</a> : null}
+      {fin}
+    </li>
+  );
+  return (
+    <div className="k-page">
+      <header className="k-head">
+        <div>
+          <h1 className="k-h1 k-h1-xl">{t("titre")}</h1>
+          <p className="k-sub">{t("intro")}</p>
+        </div>
+        <Link href="/admin/estimations/parcours" className="k-btn k-btn-ghost">{t("parcours")}</Link>
+      </header>
+      {e.erreur ? <p className="k-band k-band-jaune">{t("erreur_lecture")}</p> : null}
+      {!e.sql65 ? <p className="k-band k-band-jaune">{t("sql65")}</p> : null}
+      <section className="k-section">
+        <h2 className="k-h2">{t("a_rappeler")}</h2>
+        {e.aRappeler.length ? <ul className="ks-liste">{e.aRappeler.map((v) => ligne(v, <ChoixStatut id={v.id} statut={v.statut} />, true))}</ul> : <p className="k-note">{t("a_rappeler_vide")}</p>}
+      </section>
+      <section className="k-section">
+        <h2 className="k-h2">{t("relances")}</h2>
+        <p className="k-sub">{t("relances_aide")}</p>
+        {relances.length ? (
+          <ul className="ks-liste">{relances.map((r) => ligne(r.vendeur, <Relance id={r.vendeur.id} palier={r.palier} objet={r.objet} corps={r.corps} />))}</ul>
+        ) : <p className="k-note">{t("relances_vide")}</p>}
+      </section>
+      <section className="k-section">
+        <h2 className="k-h2">{t("autres")}</h2>
+        {autres.length ? <ul className="ks-liste">{autres.map((v) => ligne(v, <ChoixStatut id={v.id} statut={v.statut} />))}</ul> : <p className="k-note">{t("autres_vide")}</p>}
+      </section>
+    </div>
+  );
+}

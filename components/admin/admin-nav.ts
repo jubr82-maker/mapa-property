@@ -38,6 +38,7 @@ import {
   Palette,
   Newspaper,
   BellRing,
+  HousePlus,
 } from "lucide-react";
 
 export type AdminNavItem = { href: string; key: string; icon: typeof Lock; match: "exact" | "prefix" };
@@ -58,6 +59,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/affaires", key: "affaires", icon: BriefcaseBusiness, match: "prefix" },
       { href: "/admin/offmarket", key: "offmarket", icon: Lock, match: "prefix" },
       { href: "/admin/estimations", key: "estimations", icon: Calculator, match: "prefix" },
+      // Vendeurs de l'estimateur (25 dec. 2026) : a rappeler, relances a valider.
+      { href: "/admin/vendeurs", key: "vendeurs", icon: HousePlus, match: "prefix" },
       { href: "/admin/leads", key: "leads", icon: Mail, match: "prefix" },
       { href: "/admin/mandats", key: "mandats", icon: FileText, match: "prefix" },
       { href: "/admin/recherches", key: "searches", icon: SearchCheck, match: "prefix" },

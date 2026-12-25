@@ -33,6 +33,7 @@ import { Valeur } from "@/components/ui/Valeur";
 import { revealFirstError, revealStep, useStepReveal } from "@/lib/forms/step-scroll";
 import type { EstimateResult } from "@/lib/estimate";
 import { readTrackingSessionId, track, trackLead } from "@/lib/tracking/track";
+import { mesurerEstimation } from "@/lib/tracking/estimation";
 import { DisclaimerLegal } from "@/components/ui/DisclaimerLegal";
 import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { PlaceCombobox, type ComboboxPlace } from "@/components/forms/PlaceCombobox";
@@ -45,11 +46,13 @@ import { displayPrices } from "@/lib/estimation/display-price";
 import {
   ATYPICALS,
   CONDITIONS,
+  DELAIS_VENTE,
   ENERGIES,
   FLOORS,
   INITIAL_STATE,
   PROPERTY_TYPES,
   WORK_GROUPS,
+  adresseValide,
   buildEstimateRequest,
   buildPayload,
   canSendRequest,
@@ -98,8 +101,8 @@ type Blocked =
 
 const CURRENT_YEAR = new Date().getFullYear();
 const STORAGE_KEY = "mapa-estimation-questionnaire";
-// Coordonnees et consentements jamais gardes dans le navigateur.
-const NOT_STORED: (keyof QState)[] = ["firstName", "lastName", "email", "phone", "message", "contactConsent", "rgpdConsent"];
+// Coordonnees, adresse, prix d'achat et consentements jamais gardes dans le navigateur.
+const NOT_STORED: (keyof QState)[] = ["firstName", "lastName", "email", "phone", "message", "contactConsent", "rgpdConsent", "adresse", "relance", "prixAchat", "anneeAchat"];
 
 // Etiquette energie officielle (escalier A+ vert a I rouge) : couleurs de
 // l'echelle reglementaire, pas de la charte (seule exception de couleur).
@@ -162,7 +165,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
   const [error, setError] = useState<"general" | "captcha" | null>(null);
   const [pending, setPending] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
-  const [touched, setTouched] = useState({ first: false, last: false, email: false, phone: false });
+  const [touched, setTouched] = useState({ first: false, last: false, email: false, phone: false, adresse: false });
   const [consentTried, setConsentTried] = useState(false);
   const [placeFieldKey, setPlaceFieldKey] = useState(0);
   const sessionIdRef = useRef("");
@@ -298,13 +301,14 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
   const lastRes = validateLastName(s.lastName);
   const emailRes = validateEmail(s.email);
   const phoneRes = validatePhone(s.phone, s.phoneCountry || DEFAULT_COUNTRY);
-  const contactValid = firstRes.valid && lastRes.valid && emailRes.valid && phoneRes.valid;
+  const adresseOk = adresseValide(s.adresse);
+  const contactValid = adresseOk && firstRes.valid && lastRes.valid && emailRes.valid && phoneRes.valid;
   const contactReady = contactValid && s.contactConsent && s.rgpdConsent && captchaReady;
 
   const submit = async (override?: PlaceSuggestion) => {
     // Double protection (inchangee) : verification juste avant l'envoi.
     if (!contactValid) {
-      setTouched({ first: true, last: true, email: true, phone: true });
+      setTouched({ first: true, last: true, email: true, phone: true, adresse: true });
       return;
     }
     const state: QState = override
@@ -413,6 +417,12 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
     }
   }, [hydrated, stepId, outcome, pending]);
 
+  // Mesure des etapes (25 dec. 2026) : nom de l'ecran seulement, apres accord
+  // aux statistiques ; jamais une reponse ni une coordonnee.
+  useEffect(() => {
+    if (hydrated) mesurerEstimation(stepId);
+  }, [hydrated, stepId]);
+
   const ready = stepId === "coordonnees" ? contactReady : stepReady(stepId, s, CURRENT_YEAR);
 
   const onContinue = () => {
@@ -423,7 +433,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
     }
     if (stepId === "coordonnees") {
       if (!contactReady) {
-        setTouched({ first: true, last: true, email: true, phone: true });
+        setTouched({ first: true, last: true, email: true, phone: true, adresse: true });
         setConsentTried(true);
         requestAnimationFrame(showFirstError);
         return;
@@ -456,7 +466,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
     setAutoSend(false);
     setRequestStatus("idle");
     setMaxIdx(0);
-    setTouched({ first: false, last: false, email: false, phone: false });
+    setTouched({ first: false, last: false, email: false, phone: false, adresse: false });
     setConsentTried(false);
     setPlaceFieldKey((k) => k + 1);
     stateRef.current = INITIAL_STATE;
@@ -477,7 +487,9 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
     const body = buildEstimateRequest({
       s,
       title: t("request_title"),
-      answers: path.filter((id) => id !== "resultat" && id !== "coordonnees").map((id) => valueOf(id)),
+      answers: path
+        .filter((id) => id !== "resultat" && id !== "coordonnees")
+        .flatMap((id) => (id === "lieu" ? [valueOf(id), { label: t("f_address"), value: s.adresse }] : [valueOf(id)])),
       note: { label: t("f_message"), value: s.message },
       result: {
         label: t("r_result"),
@@ -495,6 +507,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
       });
       if (!res.ok) throw new Error();
       setRequestStatus("sent");
+      mesurerEstimation("rendez_vous");
       track("form_submit", { form: "estimation_request", source: "estimation", commune: s.commune || undefined, type: s.type });
     } catch {
       setRequestStatus("error");
@@ -574,6 +587,14 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
             num(s.cave) > 0 ? t("v_cave", { value: sq(s.cave) }) : t("v_no_cave"),
           ].join(", "),
         };
+      case "achat": {
+        const parts: string[] = [];
+        if (num(s.prixAchat) > 0) parts.push(formatPrice(num(s.prixAchat), locale));
+        if (s.anneeAchat) parts.push(s.anneeAchat);
+        return { label: L("r_purchase"), value: parts.length ? parts.join(", ") : t("v_purchase_none") };
+      }
+      case "vente":
+        return { label: L("r_sale"), value: s.delaiVente ? t(`sale_${s.delaiVente}`) : "" };
       case "coordonnees":
         return { label: L("r_contact"), value: `${s.firstName.trim()} ${s.lastName.trim()}`.trim() };
       case "resultat":
@@ -872,8 +893,36 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
           </NumberStack>
         )}
 
+        {stepId === "achat" && (
+          <NumberStack>
+            <NumberField label={t("f_purchase_price")} unit="€" value={s.prixAchat} placeholder="" onChange={(v) => set("prixAchat", v)} min={0} max={50_000_000} step={5000} maxLength={8} t={t} />
+            <LineInput label={t("f_purchase_year")} value={s.anneeAchat} placeholder={String(CURRENT_YEAR - 10)} onChange={(v) => set("anneeAchat", v)} maxLength={4} invalid={showErrors && !ready} error={showErrors && !ready ? t("purchase_error", { max: CURRENT_YEAR }) : undefined} />
+          </NumberStack>
+        )}
+
+        {stepId === "vente" && (
+          <ChoiceList
+            options={DELAIS_VENTE.map((d) => ({ key: d, label: t(`sale_${d}`), sub: "" }))}
+            value={s.delaiVente}
+            onPick={(k) => set("delaiVente", k as QState["delaiVente"])}
+          />
+        )}
+
         {stepId === "coordonnees" && (
           <div className="mx-auto flex w-full max-w-[560px] flex-col items-stretch gap-6">
+            <LineInput
+              label={t("f_address")}
+              value={s.adresse}
+              placeholder={t("ph_address")}
+              onChange={(v) => set("adresse", v)}
+              onBlur={() => setTouched((x) => ({ ...x, adresse: true }))}
+              autoComplete="street-address"
+              text
+              required
+              maxLength={200}
+              invalid={touched.adresse && !adresseOk}
+              error={touched.adresse && !adresseOk ? t("address_error") : undefined}
+            />
             <LineInput
               label={t("f_first_name")}
               value={s.firstName}
@@ -961,6 +1010,10 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
                 </span>
               </label>
             </div>
+            <label className="flex items-start gap-3 text-left text-[14.5px] leading-normal text-ink-mid">
+              <input type="checkbox" checked={s.relance} onChange={(e) => set("relance", e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-ink" />
+              <span>{t("followup_consent")}</span>
+            </label>
             <div className="flex justify-center">
               <Turnstile ref={turnstileRef} onToken={setCaptchaToken} onUnavailable={() => setCaptchaFailed(true)} />
             </div>
@@ -1029,12 +1082,6 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
                   )}
                 </>
               )}
-              <Link href="/services" className="inline-flex min-h-11 items-center justify-center px-3 text-center text-[15px] font-semibold text-gold-text underline underline-offset-4 hover:text-ink">
-                {tf("cta_services")}
-              </Link>
-              <button type="button" onClick={restart} className="inline-flex min-h-11 items-center justify-center px-3 text-center text-[15px] font-semibold text-ink hover:text-gold-text">
-                {tf("restart")}
-              </button>
             </>
           ) : (
             <>
@@ -1095,6 +1142,9 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
                     );
                   })}
               </ul>
+              <button type="button" onClick={restart} className="mt-2 inline-flex min-h-11 items-center justify-center px-3 text-center text-[15px] text-ink-mid underline underline-offset-4 hover:text-ink">
+                {tf("restart")}
+              </button>
             </div>
             <aside role="note" aria-label={tf("result_view.footer_combined.title")} className="mx-auto flex max-w-[600px] flex-col gap-3 text-center">
               <h3 className="t-h3">{tf("result_view.footer_combined.title")}</h3>
@@ -1146,6 +1196,8 @@ function titleOf(id: StepId, s: QState, t: T): string {
     energie: "q_energy_title",
     exterieurs: "q_outdoor_title",
     parkings: "q_parking_title",
+    achat: "q_purchase_title",
+    vente: "q_sale_title",
     coordonnees: "q_contact_title",
     resultat: "q_result_title",
   };
@@ -1175,6 +1227,8 @@ function subOf(id: StepId, s: QState, t: T): string {
       return t("q_outdoor_sub");
     case "parkings":
       return isHouse(s.type) ? t("q_parking_sub_house") : t("q_parking_sub_flat");
+    case "achat":
+      return t("q_purchase_sub");
     case "coordonnees":
       return t("q_contact_sub");
     default:
@@ -1384,7 +1438,7 @@ function LineInput({
         autoComplete={autoComplete ?? "off"}
         value={value}
         placeholder={placeholder}
-        onChange={(e) => onChange(text ? e.target.value.slice(0, 120) : e.target.value.replace(/[^0-9]/g, "").slice(0, maxLength ?? 7))}
+        onChange={(e) => onChange(text ? e.target.value.slice(0, maxLength ?? 120) : e.target.value.replace(/[^0-9]/g, "").slice(0, maxLength ?? 7))}
         onBlur={onBlur}
         aria-required={required || undefined}
         aria-invalid={invalid || undefined}
@@ -1554,6 +1608,7 @@ function ResultBlock({ outcome, surface, t, tf, locale }: { outcome: Outcome; su
       )}
       {/* Mention obligatoire (16 dec. 2026), sous chaque resultat, en cuivre fonce, jamais repliee ni masquee. */}
       <p className="max-w-[600px] text-base font-semibold leading-relaxed text-gold-text">{tf("online_estimate_notice")}</p>
+      <p className="max-w-[600px] text-[15px] leading-relaxed text-ink-mid">{t("asking_vs_sold")}</p>
       <p className="max-w-[600px] text-sm leading-relaxed text-ink-mid">{usedComparables ? tf("methodology_with_sales") : tf("methodology_without_sales")}</p>
       {basis && (
         <p className="max-w-[600px] text-sm leading-relaxed text-ink-mid">
