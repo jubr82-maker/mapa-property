@@ -80,6 +80,8 @@ export const RETENTION_RULES: readonly RetentionRule[] = [
   // garde toujours le dernier controle complet : jamais de regle directe ici.
   { table: "controle_google_quota", column: "day", days: 90 },
   { table: "seo_positions_daily", column: "day", months: 12 },
+  // Alertes suivies sur le telephone (SQL 63, 25 dec. 2026) : sans donnee de client.
+  { table: "securite_alertes", column: "ouverte_le", months: 12 },
 ];
 
 /**

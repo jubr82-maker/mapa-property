@@ -64,8 +64,8 @@ export async function generateMetadata(): Promise<Metadata> {
     ...staticMetadata,
     title: t("header_title"),
     // Ajout a l'ecran d'accueil (oct. 2026) : manifeste propre a l'admin
-    // (app/admin/manifest.webmanifest), icone et nom ; aucun service worker,
-    // donc rien n'est mis en cache hors ligne.
+    // (app/admin/manifest.webmanifest), icone et nom ; le service worker ne sert
+    // qu'aux notifications, rien n'est mis en cache hors ligne.
     manifest: "/admin/manifest.webmanifest",
     appleWebApp: { capable: true, title: t("app_name"), statusBarStyle: "default" },
     // Memes icones que le site public (scripts/generate-icons-square.mjs).

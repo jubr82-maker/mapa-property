@@ -1,7 +1,8 @@
 // Manifeste de l'admin (oct. 2026) : ajout a l'ecran d'accueil de
 // l'iPhone avec icone et nom. Ne contient aucune donnee : nom, couleurs,
-// icones, perimetre /admin. Aucun service worker n'est declare, donc rien
-// n'est mis en cache hors ligne (aucune donnee client sur l'appareil).
+// icones, perimetre /admin. Le service worker (app/admin/sw.js) ne sert qu'aux
+// notifications : rien n'est mis en cache hors ligne (aucune donnee client
+// sur l'appareil).
 // Adresse avec un point : hors du proxy (matcher de proxy.ts), servie sans
 // session, jamais indexee.
 import { NextResponse } from "next/server";

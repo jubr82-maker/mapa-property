@@ -950,7 +950,10 @@ section = "P. Admin sur telephone";
   const mf = read("app/admin/manifest.webmanifest/route.ts");
   check("ecran d'accueil : manifeste de l'admin, perimetre /admin, non indexe", /scope: "\/admin"/.test(mf) && /"x-robots-tag": "noindex, nofollow, noarchive"/.test(mf) && /manifest: "\/admin\/manifest\.webmanifest"/.test(layout) && /appleWebApp: \{ capable: true/.test(layout));
   const sw = [...walk("app", (x) => /\.(tsx|ts|js)$/.test(x)), ...walk("components", (x) => /\.(tsx|ts|js)$/.test(x)), ...walk("public", (x) => /\.js$/.test(x))].filter((f) => /serviceWorker\.register|navigator\.serviceWorker/.test(read(f)));
-  check("ecran d'accueil : aucun service worker, rien en cache hors ligne", sw.length === 0, sw.join(", "));
+  // 25 dec. 2026 : un seul service worker, celui des notifications de l'admin ;
+  // il n'intercepte aucune requete et n'enregistre rien sur l'appareil.
+  const swCode = read("app/admin/sw.js/route.ts");
+  check("ecran d'accueil : service worker de l'admin seulement, rien en cache hors ligne", sw.every((f) => f === "app/admin/alertes-securite/_components/Notifications.tsx") && !/"fetch"|\bcaches\b|indexedDB|importScripts/.test(swCode), sw.join(", "));
   // Site public inchange : aucune page publique prerendue ne charge la
   // feuille mobile de l'admin.
   if (hasBuild) {

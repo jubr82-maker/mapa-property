@@ -38,7 +38,7 @@ await test("ordre d'origine : Gestion en premier avec Biens tout en haut, puis P
   // « Mes couleurs » (fin du 2B) remplace les ronds « Fond de l'ecran » du bas du menu : 33 modules.
   // Barriere IA (15 dec. 2026) : « Rapport du jour » dans Pilotage, 34 modules.
   // E-mails clients (16 dec. 2026) : « E-mails clients » dans Gestion, 35 modules.
-  assert.equal(new Set(nav.ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.key))).size, 35, "aucun module perdu (27 avant le 2B, 32 apres, 33 avec Mes couleurs, 34 avec le rapport du jour, 35 avec les e-mails clients)");
+  assert.equal(new Set(nav.ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.key))).size, 36, "aucun module perdu (27 avant le 2B, 32 apres, 33 avec Mes couleurs, 34 avec le rapport du jour, 35 avec les e-mails clients, 36 avec les alertes de securite)");
   assert.equal(nav.ADMIN_NAV_GROUPS.at(-1)!.items.at(-1)!.key, "colors", "Mes couleurs a la fin du groupe Compte");
 });
 await test("ordre enregistre applique ; module ajoute plus tard a la fin de son groupe d'origine ; module disparu ignore", () => {
@@ -56,7 +56,7 @@ await test("ordre enregistre applique ; module ajoute plus tard a la fin de son 
   assert.deepEqual(g[1].items.slice(0, 2).map((i) => i.key), ["blog", "properties"]);
   assert.ok(g[1].items.some((i) => i.key === "faq"), "module d'un groupe disparu : remis dans son groupe d'origine");
   assert.ok(!g.flatMap((x) => x.items).some((i) => (i.key as string) === "module_disparu"));
-  assert.equal(g.flatMap((x) => x.items).length, 35);
+  assert.equal(g.flatMap((x) => x.items).length, 36);
 });
 await test("ordre illisible ou absent : ordre d'origine", () => {
   for (const bad of [null, undefined, "x", 3, {}, { groups: "x" }, { groups: [{ key: 1, items: [] }] }]) assert.deepEqual(keys(order.applyNavOrder(bad)), keys(nav.ADMIN_NAV_GROUPS));

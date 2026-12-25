@@ -6,6 +6,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { exportDatabase } from "@/lib/backup/export";
 import { runNightlyBackup, type NightlyResult } from "@/lib/backup/nightly";
 import { recordCronRun } from "@/lib/pilotage/health";
+import { sendAdminAlert } from "@/lib/pilotage/alerts";
 import { deleteBackupFromR2, listBackupR2Objects, uploadBackupToR2 } from "@/lib/r2";
 
 // Duree maximale d'une fonction (formule Hobby, Fluid Compute : 300 s).
@@ -15,7 +16,7 @@ export const BACKUP_EXPORT_BUDGET_MS = 240_000;
 /** origin : "nuit" (tache planifiee) ou "manuelle" (bouton admin), note dans le journal. */
 export async function runBackupNow(origin: "nuit" | "manuelle"): Promise<NightlyResult> {
   const started = Date.now();
-  return runNightlyBackup({
+  const resultat = await runNightlyBackup({
     exportDb: () => exportDatabase(supabaseService(), { deadlineMs: started + BACKUP_EXPORT_BUDGET_MS }),
     put: async (key, body, type) => {
       await uploadBackupToR2(body, key, type);
@@ -26,4 +27,7 @@ export async function runBackupNow(origin: "nuit" | "manuelle"): Promise<Nightly
     // Lue a chaque lancement, jamais journalisee ni renvoyee.
     keyBase64: process.env.BACKUP_ENCRYPTION_KEY,
   });
+  // Echec : alerte tout de suite, sans attendre le compte rendu du matin.
+  if (!resultat.ok) await sendAdminAlert("backup_failed", {});
+  return resultat;
 }

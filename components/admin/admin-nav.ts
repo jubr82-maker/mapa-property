@@ -37,6 +37,7 @@ import {
   Siren,
   Palette,
   Newspaper,
+  BellRing,
 } from "lucide-react";
 
 export type AdminNavItem = { href: string; key: string; icon: typeof Lock; match: "exact" | "prefix" };
@@ -95,6 +96,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/journal", key: "journal", icon: ScrollText, match: "prefix" },
       // Barriere IA (15 dec. 2026) : rapport du jour (e-mail de 7 h et historique).
       { href: "/admin/rapport-du-jour", key: "daily_report", icon: Newspaper, match: "prefix" },
+      // Alertes a marquer « Vu », notifications du telephone (25 dec. 2026).
+      { href: "/admin/alertes-securite", key: "alertes_securite", icon: BellRing, match: "prefix" },
     ],
   },
   {

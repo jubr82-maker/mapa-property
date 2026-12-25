@@ -1,0 +1,13 @@
+/* Alertes de securite (25 dec. 2026). Complete la boite a outils k- de
+   app/admin/admin-theme.css ; couleurs par variables seulement. */
+body[data-admin] .ks-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+body[data-admin] .ks-liste { list-style: none; margin: 0; padding: 0; }
+body[data-admin] .ks-liste > li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 14px 0; border-top: 1px solid var(--k-filet); }
+body[data-admin] .ks-liste > li > * { min-width: 0; overflow-wrap: anywhere; }
+body[data-admin] .ks-lien { display: flex; flex-direction: column; gap: 4px; flex: 1 1 240px; min-height: 44px; justify-content: center; color: var(--k-encre); text-decoration: none; }
+body[data-admin] .ks-lien strong { text-decoration: underline; text-underline-offset: 3px; }
+body[data-admin] .ks-suivi { display: flex; flex-direction: column; gap: 24px; max-width: 560px; }
+body[data-admin] .ks-form { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+body[data-admin] .ks-form .k-field { width: 100%; }
+body[data-admin] .ks-etapes { margin: 0; padding-left: 22px; max-width: 68ch; line-height: 1.6; }
+body[data-admin] .ks-etapes li { padding: 8px 0; overflow-wrap: anywhere; }

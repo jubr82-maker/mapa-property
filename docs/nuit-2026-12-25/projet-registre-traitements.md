@@ -1,27 +1,29 @@
-# Projet de registre des traitements (article 30 du RGPD)
+# Projet de complément au registre des traitements (article 30 du RGPD)
 
-**PROJET, non publié, à valider par un avocat.** Rédigé à partir du code du site au 25/12/2026. Les bases légales et les durées sont des propositions.
+**PROJET, non publié, à valider par un avocat.** Un registre en brouillon existe déjà : `docs/securite/registre-traitements.md` (07/12/2026). Il reste la base, avec ses durées. Ce complément liste seulement ce que la branche de nuit ajoute ou change, et ce qui manque au brouillon. Rien n'est actif tant que la branche n'est pas en ligne.
 
 **Responsable du traitement :** MAPA Synergy Sàrl (marque MAPA Property), représentée par son gérant.
-**Adresse :** 26, rue du Commerce, L-3450 Dudelange.
-**Référent données indiqué sur le site :** Frédéric Mannis.
 
-« Prévu » : n'existera qu'une fois la branche de nuit mise en ligne.
+## Traitements modifiés
 
-| # | Traitement | Personnes | Données | Base légale proposée | Conservation proposée | Destinataires |
-|---|---|---|---|---|---|---|
-| 1 | Demandes de contact et de visite | Visiteurs | Identité, coordonnées, message | Mesures précontractuelles, consentement | 3 ans après le dernier contact | Supabase, Vercel, IONOS |
-| 2 | Estimation en ligne | Propriétaires | Coordonnées, caractéristiques du bien ; adresse exacte, délai de vente, prix d'achat (prévu) | Mesures précontractuelles | 3 ans après le dernier contact | Supabase, Vercel, IONOS |
-| 3 | Relance des vendeurs (prévu) | Propriétaires ayant donné leur accord | Coordonnées, délai de vente, statut | Consentement | Jusqu'au retrait, 3 ans au plus | Supabase, IONOS |
-| 4 | Recherche d'acquéreurs et avant-première | Acquéreurs, locataires | Coordonnées, critères, budget, date d'accord | Consentement | Jusqu'au retrait, 3 ans au plus | Supabase, IONOS |
-| 5 | Gestion des contacts et des affaires | Clients | Identité, coordonnées, historique | Exécution du contrat | 7 ans après la relation (durée affichée sur le site) | Supabase, notaires |
-| 6 | Lutte contre le blanchiment (KYC) | Clients, bénéficiaires effectifs | Identité, pièces, origine des fonds | Obligation légale (loi du 12/11/2004) | À confirmer | Supabase, autorités |
-| 7 | Espace vendeur (prévu) | Vendeurs sous mandat | Lien personnel haché, consultations | Exécution du mandat | Durée du lien, suite à confirmer | Supabase, Vercel |
-| 8 | Avis de visite (prévu) | Personnes ayant visité un bien | Avis, sans identité côté vendeur | Intérêt légitime | À confirmer | Supabase |
-| 9 | Assistante Eléna et recherche libre | Visiteurs | Texte nettoyé | Intérêt légitime ou consentement, à trancher | 90 jours chez nous | Anthropic (États-Unis) |
-| 10 | Traduction et lecture d'annonces | Aucune visée, présence fortuite possible | Texte d'annonce avec repères | Intérêt légitime | Aucun contenu au journal | Anthropic (États-Unis) |
-| 11 | Mesure d'audience | Visiteurs ayant accepté les statistiques | Empreinte, pages, étapes de l'estimation (prévu) | Consentement | 13 mois | Supabase, Google Analytics |
-| 12 | Sécurité de l'admin | Équipe | Connexions, appareils, alertes ; abonnement aux notifications (prévu) | Intérêt légitime | 12 mois | Supabase, service de notification d'Apple ou de Google |
-| 13 | Sauvegardes | Toutes | Copie chiffrée de la base | Obligation de sécurité (article 32) | 30 dernières sauvegardes | Cloudflare |
+| Partie du registre | Changement | Base légale proposée | Conservation proposée |
+|---|---|---|---|
+| 2. Estimations | S'ajoutent l'adresse exacte du bien, le délai de vente, le prix et l'année d'achat (facultatifs) | Mesures avant contrat | Inchangée : 3 ans après le dernier contact |
+| 4. Liste d'attente | S'ajoutent des critères précis (type, communes, budget, chambres, délai) et la date de l'accord | Consentement | Inchangée : jusqu'à la désinscription, 3 ans au plus |
+| 5. Eléna | Seuls les mots connus du site partent vers Anthropic ; dans le doute, rien ne part | À trancher (voir les points pour l'avocat) | Inchangée : 90 jours chez nous |
+| 6. Statistiques | S'ajoutent les étapes de l'estimation, sans réponse ni coordonnée | Consentement | Inchangée : 13 mois |
+| 8. Sécurité | S'ajoutent les alertes (type, qui a vu, note) et les appareils inscrits aux notifications | Intérêt légitime, obligation de sécurité | Alertes : 12 mois. Appareil : jusqu'à son retrait |
 
-**Mesures de sécurité constatées dans le code (VÉRIFIÉ) :** double authentification obligatoire (`lib/admin/require-admin.ts`), chiffrement des champs personnels des formulaires (`lib/security/formulaires-crypto.ts`), sauvegardes chiffrées et limitées à 30 (`lib/backup/crypto.ts`, `lib/backup/rotation.ts:6`), contrôle de fuite quotidien (`lib/security/controle-fuite.ts`), point de passage unique vers les IA (`lib/ia/passerelle.ts`).
+## Traitements nouveaux
+
+| Traitement | Personnes | Données | Base légale proposée | Conservation proposée | Destinataires |
+|---|---|---|---|---|---|
+| Relance des vendeurs | Propriétaires ayant donné leur accord | Coordonnées, délai de vente, statut « Parti ailleurs » | Consentement | Jusqu'au retrait, 3 ans au plus | Supabase, IONOS |
+| Espace vendeur | Vendeurs sous mandat | Lien personnel (empreinte seulement), consultations | Exécution du mandat | Durée du lien, suite à confirmer | Supabase, Vercel |
+| Visites et avis | Personnes ayant visité un bien | Date, avis relu, sans identité côté vendeur | Intérêt légitime | À confirmer | Supabase |
+| Notifications du téléphone | Équipe | Adresse technique de l'appareil ; texte fixe, sans donnée de client | Intérêt légitime | Jusqu'au retrait de l'appareil | Apple, Google, Mozilla ou Microsoft selon l'appareil |
+
+## Absents du brouillon, à ajouter
+
+- **Contacts et affaires du CRM** et **dossiers KYC** : le brouillon ne leur consacre pas de partie. Durée retenue pour le KYC : 5 ans après la fin de la relation, alors que la page en ligne annonce 7 ans.
+- **Traduction et lecture d'annonces par IA** : aucune personne visée, présence fortuite possible, texte envoyé avec repères.

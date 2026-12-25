@@ -19,12 +19,22 @@ export type AdminAlertKind =
   | "export_unusual"
   | "trap_touched"
   | "ai_blocked"
-  | "leak_detected";
+  | "leak_detected"
+  // Suivi sur le telephone (25 dec. 2026) : lib/security/alertes-suivi.ts.
+  | "backup_failed"
+  | "daily_missing";
 
 export async function sendAdminAlert(
   kind: AdminAlertKind,
   facts: Record<string, string | number | null | undefined>,
+  /** suivie : l'alerte du telephone est deja ouverte par l'appelant. */
+  options: { suivie?: boolean } = {},
 ): Promise<void> {
+  // Anomalie : en plus de l'e-mail, une alerte a marquer « Vu », repetee sur
+  // le telephone (import differe : les deux modules s'utilisent l'un l'autre).
+  const suivi = options.suivie
+    ? Promise.resolve(null)
+    : import("@/lib/security/alertes-suivi").then((m) => (m.estSuivie(kind) ? m.ouvrirAlerte(kind, facts) : null)).catch(() => null);
   try {
     const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_alerts" });
     const lines = [
@@ -51,6 +61,7 @@ export async function sendAdminAlert(
   } catch {
     console.warn("[admin-alert] envoi impossible", { kind });
   }
+  await suivi;
 }
 
 /**

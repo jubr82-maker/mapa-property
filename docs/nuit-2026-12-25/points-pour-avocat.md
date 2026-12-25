@@ -5,7 +5,7 @@
 3. **Conservation chez Anthropic** et usage éventuel des textes pour l'entraînement : à lire dans le contrat.
 4. **Base légale d'Eléna et de la recherche libre** : intérêt légitime, ou consentement avant le premier message.
 5. **Textes de visiteurs nettoyés** : pseudonymisés ou anonymes ? Position prudente retenue : pseudonymisés.
-6. **Durées de conservation** : 7 ans affichés pour le KYC et les contrats, à confirmer ; durées des avis de visite, de l'espace vendeur et des estimations à fixer.
+6. **Durées de conservation** : la page en ligne annonce 7 ans pour le KYC et la comptabilité, le registre en brouillon retient 5 ans (KYC) et 10 ans (comptabilité) ; durées des avis de visite, de l'espace vendeur et des estimations à fixer.
 7. **Copie de pièce d'identité** demandée pour exercer ses droits : est-ce proportionné ?
 8. **Droit de réclamation auprès de la CNPD** : déjà présent dans la page (`lib/legal/rgpd.ts:127`), formulation à relire.
 9. **Mesure d'audience** : la base légale affichée (intérêt légitime) ne correspond pas au fonctionnement réel (consentement).
