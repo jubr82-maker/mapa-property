@@ -4,9 +4,8 @@
 // est reverifiee contre le referentiel par l'analyseur lui-meme (lieux,
 // types) ou bornee (nombres) : jamais inventee. Le texte est MASQUE avant
 // l'envoi (meme masquage qu'Elena). Sans reponse : on continue sans lui.
-import { CLAUDE_FAST_MODEL } from "@/lib/claude/pricing";
-import { callClaudeMessages, parseJsonObject, type ClaudeUsage, type Fetcher } from "@/lib/claude/client";
-import { texteVersIA } from "@/lib/conformite/versia";
+import { parseJsonObject, type ClaudeUsage, type Fetcher } from "@/lib/claude/client";
+import { appelerIA } from "@/lib/ia/passerelle";
 import { KNOWN_TYPES, parseQuery, type ParsedQuery } from "./parse-query";
 import { isPropertyType, PROPERTY_TYPE_SLUGS } from "@/lib/taxonomy/property-types";
 import type { Place } from "./places";
@@ -50,13 +49,23 @@ export async function claudeSearchFallback(
   text: string,
   extraPlaces?: Map<string, Place[]>,
   opts: { apiKey?: string | null; fetcher?: Fetcher } = {},
-): Promise<{ parsed: ParsedQuery | null; usage: ClaudeUsage }> {
-  // Chantier 2A : texteVersIA (masquage identique a maskPii sans valeur du CRM).
-  const masked = texteVersIA(text).slice(0, 300);
-  const call = await callClaudeMessages(
-    { model: CLAUDE_FAST_MODEL, system: SEARCH_SYSTEM, messages: [{ role: "user", content: masked }], maxTokens: 200, effort: "low", noThinking: true, timeoutMs: 8000, usage: "recherche" },
+): Promise<{ parsed: ParsedQuery | null; usage: ClaudeUsage; champs: string[] }> {
+  // 25 dec. 2026 : point de passage unique (masquage, puis mots connus du site).
+  let masked = "";
+  const call = await appelerIA(
+    {
+      fonction: "recherche",
+      champs: { phrase: text },
+      composer: (propres) => {
+        masked = propres.phrase.slice(0, 300);
+        return { consigne: SEARCH_SYSTEM, messages: [{ role: "user", content: masked }] };
+      },
+      maxTokens: 200,
+      noThinking: true,
+      timeoutMs: 8000,
+    },
     { apiKey: opts.apiKey ?? process.env.ANTHROPIC_API_KEY ?? "", fetcher: opts.fetcher },
   );
-  if (!call.ok) return { parsed: null, usage: call.usage };
-  return { parsed: parsedFromClaude(parseJsonObject(call.text), masked, extraPlaces), usage: call.usage };
+  if (!call.ok) return { parsed: null, usage: call.usage, champs: call.champs };
+  return { parsed: parsedFromClaude(parseJsonObject(call.text), masked, extraPlaces), usage: call.usage, champs: call.champs };
 }

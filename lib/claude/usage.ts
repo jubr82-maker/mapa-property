@@ -139,13 +139,13 @@ export async function loadClaudeUsage(supabase: SupabaseClient, usdPerEur: numbe
 /** Enregistrement d'un appel ; false si la base n'est pas prete. */
 export async function recordClaudeCall(
   supabase: SupabaseClient,
-  row: { usage: string; inputTokens: number; outputTokens: number; usdPerEur: number | null; propertyId: string | null; requestId: string; model?: ClaudeModel },
+  row: { usage: string; inputTokens: number; outputTokens: number; usdPerEur: number | null; propertyId: string | null; requestId: string; model?: ClaudeModel; champs?: readonly string[] },
 ): Promise<boolean> {
   // Jamais le contenu du message : usage, modele, jetons et cout seulement.
   const model = row.model ?? CLAUDE_MODEL;
   const costUsd = claudeCostUsd(row.inputTokens, row.outputTokens, model);
   const costEur = usdToEur(costUsd, row.usdPerEur);
-  const { error } = await supabase.from("claude_usage").insert({
+  const ligne: Record<string, unknown> = {
     usage: row.usage,
     model,
     input_tokens: row.inputTokens,
@@ -155,7 +155,11 @@ export async function recordClaudeCall(
     usd_per_eur: row.usdPerEur,
     property_id: row.propertyId,
     request_id: row.requestId,
-  });
+  };
+  // SQL 62 : liste des champs envoyes (noms seulement). Colonne absente : meme ligne sans elle.
+  const champs = (row.champs ?? []).filter((c) => /^[a-z_]{1,40}$/.test(c)).slice(0, 20);
+  let { error } = await supabase.from("claude_usage").insert(champs.length ? { ...ligne, champs } : ligne);
+  if (error && champs.length && (error.code === "PGRST204" || error.code === "42703")) ({ error } = await supabase.from("claude_usage").insert(ligne));
   if (error && !missingTable(error)) console.error("[claude/usage] enregistrement", { code: error.code });
   return !error;
 }

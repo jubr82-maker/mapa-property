@@ -181,7 +181,7 @@ async function attachI18nTranslations(
 
   try {
     const [enR, deR] = await Promise.all([translateFields(fr, "en"), translateFields(fr, "de")]);
-    await Promise.all([recordClaudeUsage("traduction", CLAUDE_MODEL, enR.usage), recordClaudeUsage("traduction", CLAUDE_MODEL, deR.usage)]);
+    await Promise.all([recordClaudeUsage("traduction", CLAUDE_MODEL, enR.usage, { champs: enR.champs }), recordClaudeUsage("traduction", CLAUDE_MODEL, deR.usage, { champs: deR.champs })]);
     if (!enR.ok || !deR.ok) {
       // Valeurs anglaises et allemandes deja en base conservees.
       console.warn("[translate] Claude indisponible pour l'off-market, valeurs EN/DE conservees", { code: !enR.ok ? enR.code : (deR as { code: string }).code });

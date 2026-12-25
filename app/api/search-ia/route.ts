@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   let engine: "parser" | "claude" | "none" = parsed.understood ? "parser" : "none";
   if (!parsed.understood) {
     const fromClaude = await claudeSearchFallback(query, extra);
-    await recordClaudeUsage("recherche", CLAUDE_FAST_MODEL, fromClaude.usage);
+    await recordClaudeUsage("recherche", CLAUDE_FAST_MODEL, fromClaude.usage, { champs: fromClaude.champs });
     if (fromClaude.parsed) {
       parsed = fromClaude.parsed;
       engine = "claude";

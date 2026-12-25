@@ -14,7 +14,7 @@ import { maybeSendOveruseAlert } from "@/lib/claude/overuse-alert";
 /** Usages comptes separement sur l'accueil de l'admin. */
 export type ClaudeUsageKind = "elena" | "traduction" | "import" | "recherche";
 
-export async function recordClaudeUsage(kind: ClaudeUsageKind, model: ClaudeModel, usage: ClaudeUsage, opts: { propertyId?: string | null; requestId?: string } = {}): Promise<void> {
+export async function recordClaudeUsage(kind: ClaudeUsageKind, model: ClaudeModel, usage: ClaudeUsage, opts: { propertyId?: string | null; requestId?: string; champs?: readonly string[] } = {}): Promise<void> {
   if (!usage.inputTokens && !usage.outputTokens) return;
   try {
     const usdPerEur = await getUsdPerEur();
@@ -26,6 +26,7 @@ export async function recordClaudeUsage(kind: ClaudeUsageKind, model: ClaudeMode
       usdPerEur,
       propertyId: opts.propertyId ?? null,
       requestId: opts.requestId ?? randomUUID(),
+      champs: opts.champs,
     });
     await maybeSendOveruseAlert();
   } catch {

@@ -21,15 +21,25 @@ import type { ListingLang } from "@/lib/listing/listing-data";
 // Appel generique : lib/claude/client.ts (etape 0, dec. 2026), partage par
 // la traduction, Elena, l'import et la recherche.
 export { CLAUDE_ENDPOINT, CLAUDE_API_VERSION, type ClaudeErrorCode, type ClaudeUsage, type ClaudeCall, type Fetcher } from "@/lib/claude/client";
-import { callClaudeMessages, type ClaudeCall, type Fetcher } from "@/lib/claude/client";
+import type { ClaudeCall, Fetcher } from "@/lib/claude/client";
+import { appelerIA, type ReponseIA } from "@/lib/ia/passerelle";
 import { champsAnnonceVersIA } from "@/lib/conformite/versia";
 
-/** Un appel a l'API Messages (modele de traduction). Ne leve jamais. */
+/** Une traduction par le point de passage unique (lib/ia/passerelle.ts). Ne leve jamais. */
 export async function callClaude(
-  input: { system: string; user: string; maxTokens: number },
+  input: { system: string; champs: Record<string, string>; maxTokens: number },
   opts: { apiKey?: string | null; fetcher?: Fetcher } = {},
-): Promise<ClaudeCall> {
-  return callClaudeMessages({ model: CLAUDE_MODEL, system: input.system, messages: [{ role: "user", content: input.user }], maxTokens: input.maxTokens, effort: "low", usage: "traduction" }, opts);
+): Promise<ReponseIA> {
+  return appelerIA(
+    {
+      fonction: "traduction",
+      champs: input.champs,
+      composer: (propres) => ({ consigne: input.system, messages: [{ role: "user", content: JSON.stringify(propres) }] }),
+      maxTokens: input.maxTokens,
+      reperesObligatoires: true,
+    },
+    opts,
+  );
 }
 
 const LANG_NAME: Record<ListingLang, string> = { fr: "French", en: "English", de: "German" };
@@ -52,6 +62,7 @@ ${TERMS[target]}
 FIDELITY
 - Translate everything, sentence by sentence. Never summarise, never add information.
 - Keep every number, unit, amount, date, proper noun, address, phone number, e-mail address and URL exactly as written.
+- Keep every marker such as [[R1]] exactly as written, at the right place in the sentence: it replaces an address, a name or a number.
 - Keep exactly the same line breaks, paragraphs and lists as the French: each "- " list line stays a "- " list line.
 - The description is HTML: keep every tag exactly as it is (<p>, <br>, <strong>, <em>, <ul>, <li>...), translate only the text between tags.
 ${listingWritingPrompt(target)}
@@ -95,12 +106,12 @@ export type LangOutcome = { lang: "en" | "de"; call: ClaudeCall; translation: Li
 /** Traduction anglaise et allemande (deux appels en parallele). */
 export async function translateListing(source: ListingSource, opts: { apiKey?: string | null; fetcher?: Fetcher } = {}): Promise<LangOutcome[]> {
   // Chantier 2A : seules les cles de texte d'annonce sortent (versIA).
-  const user = JSON.stringify(champsAnnonceVersIA({ title: source.title, description: source.description, short: source.short }));
+  const champs = champsAnnonceVersIA({ title: source.title, description: source.description, short: source.short }) as Record<string, string>;
   // Sortie : environ 1,2 fois le texte source, plus la marge du JSON.
-  const maxTokens = Math.min(32000, Math.max(1024, Math.ceil((user.length / 3) * 1.6) + 512));
+  const maxTokens = Math.min(32000, Math.max(1024, Math.ceil((JSON.stringify(champs).length / 3) * 1.6) + 512));
   return Promise.all(
     (["en", "de"] as const).map(async (lang) => {
-      const call = await callClaude({ system: translationSystem(lang), user, maxTokens }, opts);
+      const call = await callClaude({ system: translationSystem(lang), champs, maxTokens }, opts);
       if (!call.ok) return { lang, call, translation: null };
       const parsed = parseTranslation(call.text);
       if (!parsed) return { lang, call: { ok: false as const, code: "incomplete" as const, usage: call.usage }, translation: null };

@@ -1442,7 +1442,8 @@
     "limit_conversation_full": "Wir haben uns schon viel ausgetauscht. Am einfachsten schreiben Sie der Agentur über das Kontaktformular: Ein Berater antwortet Ihnen.",
     "limit_budget": "Ich kann heute keine neuen Fragen mehr beantworten. Schreiben Sie uns über das Kontaktformular, ein Berater antwortet Ihnen.",
     "limit_contact_button": "Kontaktformular",
-    "chars_left": "{count, plural, one {# Zeichen übrig} other {# Zeichen übrig}}"
+    "chars_left": "{count, plural, one {# Zeichen übrig} other {# Zeichen übrig}}",
+    "message_non_transmis": "Zum Schutz Ihrer Daten habe ich diese Nachricht nicht verarbeitet: Sie scheint Kontaktdaten zu enthalten. Bitte formulieren Sie Ihre Frage ohne Namen, Nummer oder Adresse, oder schreiben Sie uns über das Kontaktformular."
   },
   "financing_simulator": {
     "rate_basis_fixed_over_10": "Durchschnittszins der Darlehen mit Zinsbindung über 10 Jahre",
@@ -2124,7 +2125,8 @@
     "gap_type_unclassified": "Objektart außerhalb der aktuellen Liste (nicht eingeordnete aktuelle Art)",
     "family_projet": "Projekt",
     "filter_type_all": "Alle Arten",
-    "filter_type_group": "{group}: ganze Gruppe"
+    "filter_type_group": "{group}: ganze Gruppe",
+    "import_err_doubt": "Import vorsorglich gestoppt: Die eingefügte Anzeige scheint eine Nummer oder personenbezogene Daten zu enthalten, die nicht sicher entfernt werden konnten. Es wurde nichts an die KI gesendet und nichts gespeichert. Entfernen Sie diese aus dem Text und starten Sie den Import erneut."
   },
   "property_gone": {
     "title": "Diese Immobilie ist nicht mehr verfügbar",
@@ -6039,7 +6041,9 @@
     "budget_confirm_needed": "Das Claude-Monatsbudget ist erreicht: vor dem Übersetzen bestätigen.",
     "stat_average": "Durchschnittskosten pro Übersetzung",
     "average_note": "Durchschnittskosten aus {count, plural, one {# tatsächlichen Übersetzung} other {# tatsächlichen Übersetzungen}}.",
-    "spend_title": "Claude-Ausgaben"
+    "spend_title": "Claude-Ausgaben",
+    "err_blocked": "Versand blockiert: Der Text enthält geschützte Daten. Es wurde nichts gesendet und nichts ersetzt.",
+    "err_doubt": "Versand vorsorglich blockiert: Der Text scheint eine E-Mail-Adresse, eine Nummer oder andere personenbezogene Daten zu enthalten, die nicht sicher entfernt werden konnten. Es wurde nichts gesendet. Entfernen Sie diese aus dem Text und versuchen Sie es erneut."
   },
   "admin_email_outage": {
     "banner": "Die E-Mails der Website werden seit dem {date} nicht mehr versendet. Grund: {reason}",

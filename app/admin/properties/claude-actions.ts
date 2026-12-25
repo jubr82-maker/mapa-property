@@ -87,7 +87,7 @@ export async function translateWithClaude(input: { title: string; description: s
     const u = o.call.usage;
     if (!u.inputTokens && !u.outputTokens) continue;
     usd += claudeCostUsd(u.inputTokens, u.outputTokens);
-    const ok = await recordClaudeCall(admin.supabase, { usage: `traduction_${o.lang}`, inputTokens: u.inputTokens, outputTokens: u.outputTokens, usdPerEur, propertyId, requestId });
+    const ok = await recordClaudeCall(admin.supabase, { usage: `traduction_${o.lang}`, inputTokens: u.inputTokens, outputTokens: u.outputTokens, usdPerEur, propertyId, requestId, champs: ["title", "description", "short"] });
     saved = saved && ok;
   }
   const usage = await loadClaudeUsage(admin.supabase, usdPerEur);

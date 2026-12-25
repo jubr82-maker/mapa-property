@@ -107,11 +107,12 @@ Rules:
 - "country": ISO code, one of ${COUNTRIES.map((c) => `"${c.code}"`).join(", ")}.
 - "locality": the town or district of the property, exactly as written; "commune": its municipality if written.
 - "energy" and "thermal": energy class and insulation class, one of ${ENERGY_CLASSES.map((c) => `"${c}"`).join(", ")}.
+- Markers such as [[R1]] replace an address, a name or a number: never guess what they hide; copy them as they are inside "title", "description_start" or "description_end".
 - "floor": the floor as written (for example "2" or "rez-de-chaussée").
 - "available_now": true only if the text says available immediately; "available_from": date YYYY-MM-DD only if written.
 - Booleans for amenities: true only if the text states it, otherwise false.
 - "description_start": the first 8 words of the main descriptive paragraph, copied exactly; "description_end": its last 8 words, copied exactly. The description may span several paragraphs.
-Keys: title, transaction, property_type, country, locality, commune, address, price, monthly_charges, living_surface, usable_surface, land_surface, terrace_surface, balcony_surface, garden_surface, bedrooms, bathrooms, floor, year_built, energy, thermal, available_now, available_from, parking, garage_spaces, has_pool, has_laundry, has_dressing, cellar, elevator, home_automation, landscaped_garden, description_start, description_end.`;
+Keys: title, transaction, property_type, country, locality, commune, price, monthly_charges, living_surface, usable_surface, land_surface, terrace_surface, balcony_surface, garden_surface, bedrooms, bathrooms, floor, year_built, energy, thermal, available_now, available_from, parking, garage_spaces, has_pool, has_laundry, has_dressing, cellar, elevator, home_automation, landscaped_garden, description_start, description_end.`;
   return [
     { role: "system", content: system },
     { role: "user", content: source.slice(0, SOURCE_MAX) },

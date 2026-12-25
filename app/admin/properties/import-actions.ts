@@ -21,7 +21,8 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { dbFailure, sessionFailure } from "@/lib/admin/action-result";
 import { actionRateLimit } from "@/lib/admin/action-rate-limit";
 import { ADMIN_LOCALE } from "@/lib/datetime";
-import { callClaudeMessages, parseJsonObject } from "@/lib/claude/client";
+import { parseJsonObject } from "@/lib/claude/client";
+import { appelerIA } from "@/lib/ia/passerelle";
 import { translateFields } from "@/lib/claude/translate-fields";
 import { recordClaudeUsage } from "@/lib/claude/record";
 import { CLAUDE_FAST_MODEL, CLAUDE_MODEL } from "@/lib/claude/pricing";
@@ -38,7 +39,6 @@ import { missingRequired } from "@/lib/import-listing/required";
 import { COUNTRIES } from "@/lib/countries";
 import { mechanicalFixes, plainToHtml, remainingIssues } from "@/lib/import-listing/writing-fix";
 import { imageToken } from "@/lib/import-listing/token";
-import { texteAnnonceVersIA } from "@/lib/conformite/versia";
 
 /** HTML colle accepte (deja allege par l'ecran). */
 const MAX_HTML = 4 * 1024 * 1024;
@@ -96,15 +96,26 @@ export async function importListing(input: { html?: string; text?: string; textE
 
   // 2. Reconnaissance puis controle contre le texte colle.
   // Une seule lecture par Claude Haiku ; le texte colle de l'annonce
-  // (aucune donnee de client) est le seul contenu envoye. Chantier 2A :
-  // e-mails et telephones masques avant l'envoi (texteAnnonceVersIA) ;
-  // adresse, commune, dates et prix restent pour la reconnaissance.
-  const [sys, usr] = extractionMessages(texteAnnonceVersIA(pasted.text));
-  const call = await callClaudeMessages(
-    { model: CLAUDE_FAST_MODEL, system: sys.content, messages: [{ role: "user", content: usr.content }], maxTokens: 1500, effort: "low", noThinking: true, timeoutMs: 60_000, usage: "import" },
+  // est le seul contenu envoye. 25 dec. 2026 : adresse exacte, e-mails,
+  // telephones et noms annonces deviennent des reperes ; commune, dates et
+  // prix restent pour la reconnaissance (lib/ia/passerelle.ts).
+  const call = await appelerIA(
+    {
+      fonction: "import",
+      champs: { texte_annonce: pasted.text },
+      composer: (propres) => {
+        const [sys, usr] = extractionMessages(propres.texte_annonce);
+        return { consigne: sys.content, messages: [{ role: "user", content: usr.content }] };
+      },
+      maxTokens: 1500,
+      noThinking: true,
+      timeoutMs: 60_000,
+    },
     { apiKey: process.env.ANTHROPIC_API_KEY ?? "" },
   );
-  await recordClaudeUsage("import", CLAUDE_FAST_MODEL, call.usage);
+  await recordClaudeUsage("import", CLAUDE_FAST_MODEL, call.usage, { champs: call.champs });
+  // Nettoyage incertain : rien n'est parti, message clair, rien n'est enregistre.
+  if (!call.ok && call.code === "doubt") return { ok: false, error: t("import_err_doubt") };
   if (!call.ok) console.warn("[admin/import] lecture Claude indisponible", { code: call.code });
   const raw = call.ok ? parseJsonObject(call.text) : null;
   const checked = validateExtraction(raw, pasted.text, { luPlaces: LU_PLACES });
@@ -147,7 +158,7 @@ export async function importListing(input: { html?: string; text?: string; textE
         translateFields(source, "en", { extraRules: listingWritingPrompt("en") }),
         translateFields(source, "de", { extraRules: listingWritingPrompt("de") }),
       ]);
-      await Promise.all([recordClaudeUsage("import", CLAUDE_MODEL, enR.usage), recordClaudeUsage("import", CLAUDE_MODEL, deR.usage)]);
+      await Promise.all([recordClaudeUsage("import", CLAUDE_MODEL, enR.usage, { champs: enR.champs }), recordClaudeUsage("import", CLAUDE_MODEL, deR.usage, { champs: deR.champs })]);
       if (enR.ok && deR.ok) {
         [en, de] = [enR.values, deR.values];
         translated = true;

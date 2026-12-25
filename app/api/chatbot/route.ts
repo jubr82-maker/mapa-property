@@ -331,6 +331,8 @@ export async function POST(req: Request) {
   // les regles ne reconnaissent pas, a partir du seul contenu valide.
   // Plafond de 3 dollars par jour pour Elena : au-dela, plus d'appel.
   let budgetReached = false;
+  // Message que le nettoyage ne sait pas rendre anonyme : rien n'est parti.
+  let doute = false;
   const generate = async (text: string, l: "fr" | "en" | "de") => {
     const apiKey = process.env.ANTHROPIC_API_KEY ?? "";
     if (!apiKey) return null;
@@ -359,8 +361,9 @@ export async function POST(req: Request) {
       text: [ti(`${k}.answer`), ...Array.from({ length: INTENT_PAGES[k].faqCount }, (_, i) => `${ti(`${k}.faq_q${i + 1}`)} ${ti(`${k}.faq_a${i + 1}`)}`)].join(" "),
     }));
     const r = await askClaude(text, history, l, { entries, faqs, properties: ctxProps, pages }, { apiKey });
-    await recordClaudeUsage("elena", CLAUDE_FAST_MODEL, r.usage);
+    await recordClaudeUsage("elena", CLAUDE_FAST_MODEL, r.usage, { champs: r.champs });
     if (r.kind !== "answer") {
+      if (r.kind === "unavailable" && r.code === "doubt") doute = true;
       if (r.kind === "unavailable") console.warn("[api/chatbot] Claude indisponible", { code: r.code });
       return null;
     }
@@ -378,6 +381,7 @@ export async function POST(req: Request) {
   const engine = answer.engine;
   if (answer.answered === false) {
     if (budgetReached) reply = tChat("limit_budget");
+    else if (doute) reply = tChat("message_non_transmis");
     else await recordUnanswered(lastUser, locale);
   }
 

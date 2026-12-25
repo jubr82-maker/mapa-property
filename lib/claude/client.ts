@@ -10,6 +10,9 @@
 //   - pas de "temperature" (refusee par la version 2026-10-21 de l'API) ;
 //   - cle : ANTHROPIC_API_KEY, lue par l'appelant, jamais journalisee.
 // Ne leve jamais : renvoie un code d'erreur.
+//
+// 25 dec. 2026 : RESERVE a lib/ia/passerelle.ts (appelerIA), point de passage
+// unique. Tout autre appel fait echouer scripts/test-passerelle-ia.mts.
 import type { ClaudeModel } from "@/lib/claude/pricing";
 import { controlerSortieIA, retirerValeursChiffrees, type RaisonBlocageIA, type ValeurConnue } from "@/lib/conformite/versia";
 
@@ -18,7 +21,7 @@ export const CLAUDE_ENDPOINT = "https://api.anthropic.com/v1/messages";
 export const CLAUDE_API_VERSION = "2026-10-21";
 const DEFAULT_TIMEOUT_MS = 170_000;
 
-export type ClaudeErrorCode = "no_key" | "credit" | "key_refused" | "rate" | "overloaded" | "refusal" | "incomplete" | "http" | "network" | "blocked";
+export type ClaudeErrorCode = "no_key" | "credit" | "key_refused" | "rate" | "overloaded" | "refusal" | "incomplete" | "http" | "network" | "blocked" | "doubt";
 export type ClaudeUsage = { inputTokens: number; outputTokens: number };
 export type ClaudeCall = { ok: true; text: string; usage: ClaudeUsage } | { ok: false; code: ClaudeErrorCode; status?: number; usage: ClaudeUsage };
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;

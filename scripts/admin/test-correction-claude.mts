@@ -200,7 +200,7 @@ const SOURCE = { title: "Maison à Grass", description: "<p>Jardin sans vis-à-v
 
 await check("3a. cle absente : aucun appel, code no_key, message clair (Mistral retire, etape 0)", async () => {
   const { calls, fetcher } = fakeFetch(() => ({ status: 200, json: {} }));
-  const r = await callClaude({ system: "s", user: "u", maxTokens: 10 }, { apiKey: "", fetcher });
+  const r = await callClaude({ system: "s", champs: { title: "u" }, maxTokens: 10 }, { apiKey: "", fetcher });
   assert.equal(r.ok, false);
   assert.equal(!r.ok && r.code, "no_key");
   const out = await translateListing(SOURCE, { apiKey: null, fetcher });
@@ -213,7 +213,7 @@ await check("3a. cle absente : aucun appel, code no_key, message clair (Mistral 
 
 await check("3b. credit epuise : code credit, message clair, plus de bouton Mistral", async () => {
   const { fetcher } = fakeFetch(() => ({ status: 400, json: { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } } }));
-  const r = await callClaude({ system: "s", user: "u", maxTokens: 10 }, { apiKey: "k", fetcher });
+  const r = await callClaude({ system: "s", champs: { title: "u" }, maxTokens: 10 }, { apiKey: "k", fetcher });
   assert.equal(!r.ok && r.code, "credit");
   const fr = JSON.parse(read("messages/fr.json")).admin_claude;
   assert.ok(/épuisé/.test(fr.err_credit) && fr.use_mistral === undefined);
@@ -277,7 +277,7 @@ await check("3e. aucun appel Claude sans clic : seule l'action du bouton appelle
   // Enregistrement d'un bien : jamais Claude. Import (etape 0) : Claude,
   // seulement sur le clic « Remplir l'annonce » (action importListing).
   assert.ok(!/claude/i.test(read("app/admin/properties/actions.ts").replace(/\/\/.*$/gm, "")));
-  assert.ok(/callClaudeMessages\(/.test(read("app/admin/properties/import-actions.ts")));
+  assert.ok(/appelerIA\(/.test(read("app/admin/properties/import-actions.ts")));
   // Confirmation AVANT l'appel si des champs sont remplis.
   assert.ok(btn.indexOf("window.confirm") < btn.indexOf("await translateWithClaude"));
 });

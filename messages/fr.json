@@ -1442,7 +1442,8 @@
     "limit_conversation_full": "Nous avons beaucoup échangé. Pour aller plus loin, le plus simple est d'écrire à l'agence avec le formulaire de contact : un conseiller vous répondra.",
     "limit_budget": "Je ne peux plus répondre aux nouvelles questions aujourd'hui. Écrivez-nous avec le formulaire de contact, un conseiller vous répondra.",
     "limit_contact_button": "Formulaire de contact",
-    "chars_left": "{count, plural, one {# caractère restant} other {# caractères restants}}"
+    "chars_left": "{count, plural, one {# caractère restant} other {# caractères restants}}",
+    "message_non_transmis": "Pour protéger vos données, je n'ai pas traité ce message : il semble contenir des coordonnées. Reformulez votre question sans nom, numéro ni adresse, ou écrivez-nous par le formulaire de contact."
   },
   "financing_simulator": {
     "rate_basis_fixed_over_10": "taux moyen des prêts à taux fixe de plus de 10 ans",
@@ -2124,7 +2125,8 @@
     "gap_type_unclassified": "type de bien hors de la liste actuelle (type actuel non classé)",
     "family_projet": "Projet",
     "filter_type_all": "Tous les types",
-    "filter_type_group": "{group} : tout le groupe"
+    "filter_type_group": "{group} : tout le groupe",
+    "import_err_doubt": "Import arrêté par sécurité : l'annonce collée semble contenir un numéro ou une donnée personnelle impossible à retirer avec certitude. Rien n'est parti vers l'IA et rien n'a été enregistré. Retirez cette donnée du texte, puis relancez l'import."
   },
   "property_gone": {
     "title": "Ce bien n'est plus disponible",
@@ -6034,7 +6036,9 @@
     "budget_confirm_needed": "Le budget Claude du mois est atteint : confirmez avant de traduire.",
     "stat_average": "Coût moyen d'une traduction",
     "average_note": "Coût moyen calculé sur {count, plural, one {# traduction réelle} other {# traductions réelles}}.",
-    "spend_title": "Dépense Claude"
+    "spend_title": "Dépense Claude",
+    "err_blocked": "Envoi bloqué : le texte contient une donnée protégée. Rien n'est parti et rien n'a été remplacé.",
+    "err_doubt": "Envoi bloqué par sécurité : le texte semble contenir une adresse e-mail, un numéro ou une autre donnée personnelle impossible à retirer avec certitude. Rien n'est parti. Retirez-la du texte, puis réessayez."
   },
   "admin_email_outage": {
     "banner": "Les e-mails du site ne partent plus depuis le {date}. Motif : {reason}",

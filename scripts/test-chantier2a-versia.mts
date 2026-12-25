@@ -189,7 +189,8 @@ await test("import d'annonce : e-mail et telephone masques ; adresse, commune, d
   for (const garde of ["12 rue de la Gare, 3450 Dudelange", "1 250 000 €", "01/03/2027", "185 m2"]) assert.ok(o.includes(garde), garde);
   for (const parti of ["621 000 013", "691.000.014", "exemple135@domaine-test.lu"]) assert.ok(!o.includes(parti), parti);
   const src = readFileSync("app/admin/properties/import-actions.ts", "utf8");
-  assert.ok(/extractionMessages\(texteAnnonceVersIA\(pasted\.text\)\)/.test(src));
+  // 25 dec. 2026 : l'import passe par lib/ia/passerelle.ts, qui retire AUSSI l'adresse exacte.
+  assert.ok(/champs: \{ texte_annonce: pasted\.text \}/.test(src) && !/texteAnnonceVersIA/.test(src));
 });
 
 console.log(`\n${ok} reussi(s), ${ko} echec(s)`);

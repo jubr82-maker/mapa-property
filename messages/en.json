@@ -1442,7 +1442,8 @@
     "limit_conversation_full": "We have exchanged a lot. To go further, the simplest is to write to the agency with the contact form: an advisor will reply.",
     "limit_budget": "I can no longer answer new questions today. Write to us with the contact form, an advisor will reply.",
     "limit_contact_button": "Contact form",
-    "chars_left": "{count, plural, one {# character left} other {# characters left}}"
+    "chars_left": "{count, plural, one {# character left} other {# characters left}}",
+    "message_non_transmis": "To protect your data, I did not process this message: it seems to contain contact details. Please rephrase your question without a name, number or address, or write to us using the contact form."
   },
   "financing_simulator": {
     "rate_basis_fixed_over_10": "average rate of loans with a rate fixed for over 10 years",
@@ -2124,7 +2125,8 @@
     "gap_type_unclassified": "property type outside the current list (unclassified current type)",
     "family_projet": "Project",
     "filter_type_all": "All types",
-    "filter_type_group": "{group}: whole group"
+    "filter_type_group": "{group}: whole group",
+    "import_err_doubt": "Import stopped as a precaution: the pasted listing seems to contain a number or personal data that could not be removed with certainty. Nothing was sent to the AI and nothing was saved. Remove it from the text, then start the import again."
   },
   "property_gone": {
     "title": "This property is no longer available",
@@ -6041,7 +6043,9 @@
     "budget_confirm_needed": "The Claude budget for the month is reached: confirm before translating.",
     "stat_average": "Average cost per translation",
     "average_note": "Average cost based on {count, plural, one {# real translation} other {# real translations}}.",
-    "spend_title": "Claude spending"
+    "spend_title": "Claude spending",
+    "err_blocked": "Sending blocked: the text contains protected data. Nothing was sent and nothing was replaced.",
+    "err_doubt": "Sending blocked as a precaution: the text seems to contain an e-mail address, a number or other personal data that could not be removed with certainty. Nothing was sent. Remove it from the text, then try again."
   },
   "admin_email_outage": {
     "banner": "Site e-mails have not been sent since {date}. Reason: {reason}",

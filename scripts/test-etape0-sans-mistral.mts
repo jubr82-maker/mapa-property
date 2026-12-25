@@ -71,7 +71,7 @@ await test("recherche intelligente : claude-haiku-5-5, texte masque, valeurs rev
 });
 await test("import d'annonce : lecture par claude-haiku-5-5, traduction par claude-sonnet-5-5, compteur", () => {
   const s = read("app/admin/properties/import-actions.ts");
-  assert.ok(/model: CLAUDE_FAST_MODEL/.test(s) && /translateFields\(source, "en"/.test(s));
+  assert.ok(/fonction: "import"/.test(s) && /import: \{ modele: CLAUDE_FAST_MODEL/.test(read("lib/ia/passerelle.ts")) && /translateFields\(source, "en"/.test(s));
   assert.ok(s.includes('recordClaudeUsage("import", CLAUDE_FAST_MODEL') && s.includes('recordClaudeUsage("import", CLAUDE_MODEL'));
 });
 await test("off-market : traduction a l'enregistrement par Claude (Sonnet), valeurs gardees si echec", async () => {
