@@ -61,3 +61,37 @@ Nouveaux points relevés :
   l'ancien formulaire voit une erreur générique.
 - Tests faibles : défauts 4 et 6 vérifiés par lecture du code source ;
   défaut 1 sans essai avec deux vendeurs.
+
+---
+
+## Contrôle neutre de la série 2 (26 décembre)
+
+Une seule relecture, limitée aux points A à D. L'agent a reçu les exigences et les fichiers, pas mes conclusions. Il devait chercher activement à faire sortir un nom vers l'IA et à envoyer un lien au mauvais vendeur. Il n'a modifié aucun fichier du projet. Ses 7 essais ont été déplacés vers le dossier temporaire de la session.
+
+Prouvé par un essai, puis corrigé en une seule passe (un test « neutre » par point dans `scripts/test-serie2.mts`) :
+
+- A-1 (sérieux) : paire de noms sans formule (« Claire Lang », « Pierre Weiss ») envoyée en clair. Cette fuite venait de la série 2 elle-même : la règle A4 ne masque plus les mots courants qui sont aussi des noms.
+- A-2 (important) : formules non reconnues (abréviations en minuscules, en/de/lb, « je m appelle », particules, faute de frappe corrigée après le repérage).
+- A-3 (important) : adresses de visiteur avec côte, route, Grand-Rue ou « Strasse » en deux mots ; arobase « chez ... point lu ».
+- A-4 (moyen) : texte brut tronqué recollé par un futur appel.
+- A-5 (moyen) : formules d'annonce en/de/fr manquantes.
+- A-6 (faible) : « Keller » et « olivier » masqués ; masquage d'office non signalé.
+- A-7 (faible) : un nom masqué changé gardait le même accord.
+- B-1 (moyen) : l'e-mail montré n'était pas revérifié à l'envoi.
+- B-2 (faible) : une demande pouvait être confirmée après la fin du mandat.
+- B-4 (faible) : une demande exigeait encore le rôle « Vendeur » sur la fiche.
+- D-1 (moyen) : adresses non exactes acceptées (« 12 an Mamer », « rue 12 Luxembourg », « Wee 1 Mersch »...).
+- D-4 (faible) : un texte douteux affichait « traduction échouée » au lieu de « bloquée ».
+
+Non corrigé :
+- B-3 : suppression en cascade sans alerte (aucune suppression d'affaire dans le code).
+- Couleurs `amber` du bandeau off-market, alignées sur le bandeau voisin.
+- Point C supposé sur `lib/email/campagnes.ts:271`, non vérifié.
+
+Jugé correct par l'agent :
+- accord vérifié côté serveur ;
+- aucun appel qui contourne la passerelle ;
+- lien rattaché à l'affaire, sans choix par défaut, coupé au changement ou à la fin du mandat ;
+- publication bloquée par toutes les voies, Apimo comprise ;
+- délai et villages sur la fiche ;
+- relances « Parti ailleurs » seulement avec accord et validation.
