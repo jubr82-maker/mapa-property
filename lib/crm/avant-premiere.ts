@@ -10,11 +10,12 @@ import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { openLead } from "@/lib/security/lead-crypto";
 
 const JOUR_MS = 86_400_000;
-export type Attente = { etat: "libre" } | { etat: "a_envoyer" } | { etat: "attente"; jusqua: string } | { etat: "illisible" };
+export type Attente = { etat: "libre" } | { etat: "a_envoyer" } | { etat: "en_cours" } | { etat: "attente"; jusqua: string } | { etat: "illisible" };
 
 /**
- * Un bien en avant-premiere ne se publie que 24 h apres le DEPART de l'e-mail
- * (pas apres sa preparation). Pas d'avant-premiere ou SQL 60 absent : libre.
+ * Un bien en avant-premiere ne se publie que 24 h apres le DEPART DU DERNIER
+ * e-mail (pas apres la preparation ni le lancement) : tant que l'envoi n'est
+ * pas termine, le bien attend. Pas d'avant-premiere ou SQL 60 absent : libre.
  */
 export async function attenteAvantPremiere(svc: SupabaseClient, bienId: string, now = new Date()): Promise<Attente> {
   const { data, error } = await svc.from("bien_avant_premiere").select("envoi_id,publier_apres").eq("bien_id", bienId).eq("statut", "en_attente").limit(1);
@@ -23,13 +24,17 @@ export async function attenteAvantPremiere(svc: SupabaseClient, bienId: string, 
   if (!ap) return { etat: "libre" };
   let fin = Date.parse(ap.publier_apres);
   if (ap.envoi_id) {
-    const e = await svc.from("email_envois").select("lance_le,statut").eq("id", ap.envoi_id).limit(1);
+    const e = await svc.from("email_envois").select("lance_le,statut,dernier_envoi_le,termine_le").eq("id", ap.envoi_id).limit(1);
     if (e.error) return { etat: "illisible" };
-    const envoi = ((e.data ?? []) as { lance_le: string | null; statut: string }[])[0];
+    const envoi = ((e.data ?? []) as { lance_le: string | null; statut: string; dernier_envoi_le: string | null; termine_le: string | null }[])[0];
     // E-mail annule : plus personne n'attend, l'avant-premiere n'a pas lieu.
     if (envoi?.statut === "annule") return { etat: "libre" };
     if (!envoi?.lance_le) return { etat: "a_envoyer" };
-    fin = Date.parse(envoi.lance_le) + JOUR_MS;
+    // Envoi commence mais pas fini (page fermee au milieu, cadence) : les
+    // derniers destinataires n'ont pas encore leur e-mail.
+    if (envoi.statut !== "termine") return { etat: "en_cours" };
+    const dates = [envoi.lance_le, envoi.dernier_envoi_le, envoi.termine_le].map((x) => (x ? Date.parse(x) : NaN)).filter((x) => Number.isFinite(x));
+    fin = Math.max(...dates) + JOUR_MS;
   }
   return fin > now.getTime() ? { etat: "attente", jusqua: new Date(fin).toISOString() } : { etat: "libre" };
 }

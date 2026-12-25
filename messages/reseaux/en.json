@@ -129,5 +129,12 @@
       ],
       "legende": "Receive our properties 24 hours before they are published:\n{lien}\n\n{mention}"
     }
+  },
+  "communes": {
+    "Steinfort": "Steinfort",
+    "Mamer": "Mamer",
+    "Kehlen": "Kehlen",
+    "Habscht": "Habscht",
+    "Garnich": "Garnich"
   }
 }

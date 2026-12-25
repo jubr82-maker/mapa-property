@@ -3,7 +3,7 @@
 // « Vu », relais, taches absentes, route planifiee, service worker, gardes.
 // Fausse base en memoire, aucun reseau. Lancement :
 //   node --import tsx scripts/test-alertes-telephone.mts
-import { session } from "./test-helpers/fake-next";
+import { as, session } from "./test-helpers/fake-next";
 import { strict as assert } from "node:assert";
 import { createDecipheriv, createECDH, createHmac, randomBytes, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -189,6 +189,28 @@ await test("alerte d'essai : meme chemin, sans relais, arretee au bout d'une heu
   await suivi.traiterAlertes(plus(10)); assert.equal(recus.length, 2);
   const r = await suivi.traiterAlertes(plus(61));
   assert.equal(recus.length, 2); assert.equal(r.relais, 0);
+});
+
+await test("defaut 5 du controle : un second essai sonne ; sans appareil, l'echec est annonce ; rappel meme sans tache planifiee", async () => {
+  vider();
+  as("admin");
+  assert.deepEqual(await actions.essaiAction(), { ok: true });
+  assert.deepEqual(await actions.essaiAction(), { ok: true }, "essai encore ouvert : il sonne quand meme");
+  assert.equal(recus.length, 2);
+  db.tables.push_abonnements = [];
+  assert.deepEqual(await actions.essaiAction(), { ok: false, erreur: "essai_aucun_appareil" }, "jamais de reussite sans appareil atteint");
+  vider();
+  await suivi.ouvrirAlerte("login_burst", {}, T0);
+  await suivi.ouvrirAlerte("login_burst", {}, plus(3));
+  assert.equal(recus.length, 1, "trop tot pour sonner de nouveau");
+  await suivi.ouvrirAlerte("login_burst", {}, plus(12));
+  assert.equal(recus.length, 2, "nouvelle occurrence apres 9 minutes : sonne, meme sans le SQL 64");
+  assert.equal(db.tables.securite_alertes.length, 1);
+});
+
+await test("defaut 4 du controle : apres deconnexion pour inactivite, la page de l'alerte est gardee", () => {
+  const src = readFileSync(join(import.meta.dirname, "..", "proxy.ts"), "utf8");
+  assert.match(src, /redirectTo\("\/admin\/login", \{ reason: "idle", \.\.\.\(isServerAction \|\| ADMIN_PUBLIC_PATHS\.has\(pathname\) \? \{\} : \{ from: pathname \}\) \}\)/);
 });
 
 await test("« Resolu » : note obligatoire, coordonnees masquees", async () => {

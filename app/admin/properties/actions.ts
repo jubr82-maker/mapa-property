@@ -794,6 +794,9 @@ export async function restoreProperty(id: string): Promise<PropertyLifecycleResu
   const supabase = await createSupabaseServerClient();
   const { row, error } = await readLifecycleRow(supabase, id);
   if (error || !row) return { ok: false, error: error ?? "not_found" };
+  // Restaurer remet le bien en ligne : meme attente d'avant-premiere qu'une publication.
+  const refus = await refusAvantPremiere(id);
+  if (refus) return { ok: false, error: refus };
   const revalBefore = await readPropertyRevalRow(supabase, id);
   const { error: upErr } = await supabase
     .from("properties")

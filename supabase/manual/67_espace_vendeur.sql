@@ -5,8 +5,10 @@
 -- que la mise a jour de la base est a faire, aucun lien ne peut etre cree et
 -- la page du vendeur repond « lien non valable ».
 --
---   1. vendeur_acces : un lien par vendeur et par bien. Seule l'empreinte
---      SHA-256 du jeton est gardee, avec une date de fin et une revocation.
+--   1. vendeur_acces : un lien par vendeur et par bien, rattache au mandat
+--      du bien a sa creation (mandat change ou retire : lien sans valeur).
+--      Seule l'empreinte SHA-256 du jeton est gardee, avec une date de fin
+--      et une revocation.
 --   2. vendeur_etapes : prochaine etape affichee au vendeur.
 --   3. vendeur_visites : visites prevues et faites, avis relu par Julien
 --      avant d'etre montre. Aucune colonne pour l'identite du visiteur.
@@ -14,7 +16,7 @@
 --   5. vendeur_demandes : action demandee, valable apres confirmation par
 --      e-mail seulement.
 -- Tables reservees au serveur : RLS active, aucune regle.
--- Controle final : 5 lignes OK attendues.
+-- Controle final : 6 lignes OK attendues.
 -- =====================================================================
 BEGIN;
 
@@ -32,6 +34,7 @@ CREATE TABLE IF NOT EXISTS public.vendeur_acces (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   property_id UUID NOT NULL REFERENCES public.properties(id) ON DELETE CASCADE,
   contact_id UUID NOT NULL REFERENCES public.crm_contacts(id) ON DELETE CASCADE,
+  mandat TEXT NOT NULL CHECK (length(mandat) BETWEEN 1 AND 40),
   empreinte TEXT NOT NULL UNIQUE CHECK (empreinte ~ '^[0-9a-f]{64}$'),
   cree_le TIMESTAMPTZ NOT NULL DEFAULT now(),
   cree_par TEXT,
@@ -40,6 +43,9 @@ CREATE TABLE IF NOT EXISTS public.vendeur_acces (
   revoque_par TEXT,
   dernier_acces_le TIMESTAMPTZ
 );
+-- Rejouable : colonne ajoutee si la table existait deja sans elle (les liens
+-- d'avant restent sans mandat, donc sans valeur ; en creer de nouveaux).
+ALTER TABLE public.vendeur_acces ADD COLUMN IF NOT EXISTS mandat TEXT CHECK (mandat IS NULL OR length(mandat) BETWEEN 1 AND 40);
 CREATE INDEX IF NOT EXISTS vendeur_acces_bien ON public.vendeur_acces (property_id);
 CREATE INDEX IF NOT EXISTS vendeur_acces_contact ON public.vendeur_acces (contact_id);
 
@@ -110,6 +116,8 @@ FROM (
     AND NOT has_table_privilege('anon', 'public.vendeur_demandes', 'INSERT') AND NOT has_table_privilege('authenticated', 'public.vendeur_demandes', 'INSERT')
   UNION ALL SELECT 5, 'jeton jamais garde en clair (empreinte seule)',
     NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name IN ('vendeur_acces', 'vendeur_demandes') AND column_name IN ('jeton', 'token'))
+  UNION ALL SELECT 6, 'lien rattache au mandat du bien',
+    EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'vendeur_acces' AND column_name = 'mandat')
 ) t
 ORDER BY n;
 

@@ -32,6 +32,8 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
   const url = (n: number) => `/admin/reseaux/image/${cle}/${langue}/${format}/${n}`;
   const choix = `${langue}|${format}`;
   const nb = x.slides.length;
+  // Texte change mais pas enregistre (donc pas revalide) : ni partage ni copie.
+  const modifie = textes[langue].replace(/\r\n/g, "\n").trim() !== x.legende;
 
   // Images preparees d'avance : l'iPhone n'ouvre le partage que juste apres l'appui.
   useEffect(() => {
@@ -54,7 +56,7 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
   });
   const partager = async (f: File[]) => {
     if (!navigator.canShare?.({ files: f })) { setMessage({ ok: false, texte: t("partage_absent") }); return; }
-    try { await navigator.share({ files: f, text: textes[langue] }); } catch (e) { if ((e as Error).name !== "AbortError") setMessage({ ok: false, texte: t("partage_absent") }); }
+    try { await navigator.share({ files: f, text: x.legende }); } catch (e) { if ((e as Error).name !== "AbortError") setMessage({ ok: false, texte: t("partage_absent") }); }
   };
   const enregistrer = (f: File[]) => f.forEach((x, i) => setTimeout(() => {
     const u = URL.createObjectURL(x);
@@ -102,11 +104,12 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
           ))}
         </ul>
         <div className="ks-actions">
-          <button type="button" className="k-btn k-btn-lg" disabled={!prets} onClick={() => prets && partager(prets)}>{t("partager")}</button>
+          <button type="button" className="k-btn k-btn-lg" disabled={!prets || modifie} onClick={() => prets && !modifie && partager(prets)}>{t("partager")}</button>
           <button type="button" className="k-btn k-btn-ghost" disabled={!prets} onClick={() => prets && enregistrer(prets)}>{t("enregistrer_images")}</button>
-          <button type="button" className="k-btn k-btn-ghost" disabled={!valide} onClick={() => copier(textes[langue])}>{t("copier")}</button>
+          <button type="button" className="k-btn k-btn-ghost" disabled={!valide || modifie} onClick={() => copier(x.legende)}>{t("copier")}</button>
         </div>
         {!valide ? <p className="k-note">{t("ferme")}</p> : null}
+        {valide && modifie ? <p className="k-band k-band-jaune">{t("texte_non_enregistre")}</p> : null}
       </section>
       {film ? (
         <section className="k-section">

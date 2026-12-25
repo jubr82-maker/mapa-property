@@ -67,6 +67,9 @@ await test("24 heures comptees depuis le DEPART de l'e-mail, pas sa preparation"
   attente({ lance_le: "2026-12-24T20:00:00.000Z" }); assert.deepEqual(await etat(), { etat: "attente", jusqua: "2026-12-25T20:00:00.000Z" });
   attente({ lance_le: "2026-12-24T07:59:00.000Z" }); assert.deepEqual(await etat(), { etat: "libre" });
   attente({ statut: "brouillon" }); assert.deepEqual(await etat(), { etat: "a_envoyer" });
+  // Defaut 8 du controle : compte depuis le DERNIER e-mail, et rien tant que l'envoi n'est pas fini.
+  attente({ statut: "en_cours", lance_le: "2026-12-23T20:00:00.000Z" }); assert.deepEqual(await etat(), { etat: "en_cours" }, "envoi pas fini : le bien attend");
+  attente({ lance_le: "2026-12-23T20:00:00.000Z", dernier_envoi_le: "2026-12-24T16:00:00.000Z", termine_le: "2026-12-24T16:01:00.000Z" }); assert.deepEqual(await etat(), { etat: "attente", jusqua: "2026-12-25T16:01:00.000Z" }, "repris 20 h apres : 24 h depuis la fin");
   attente({ statut: "annule" }); assert.deepEqual(await etat(), { etat: "libre" });
   attente(null); assert.equal((await etat()).etat, "attente");
   attente(null, { statut: "annule" }); assert.deepEqual(await etat(), { etat: "libre" });
@@ -83,7 +86,16 @@ await test("publication refusee pendant l'attente, possible apres annulation", a
   assert.ok(await AP.annulerAvantPremiere(supabaseService(), BIEN));
   assert.deepEqual(await AP.attenteAvantPremiere(supabaseService(), BIEN), { etat: "libre" });
   const src = lire("app/admin/properties/actions.ts");
-  assert.equal((src.match(/refusAvantPremiere\(id\)/g) ?? []).length, 2, "bouton et formulaire du bien");
+  assert.equal((src.match(/refusAvantPremiere\(id\)/g) ?? []).length, 3, "bouton, formulaire du bien et restauration");
+});
+
+await test("defaut 7 du controle : restaurer un bien archive ne contourne pas l'attente", async () => {
+  attente({ lance_le: new Date().toISOString() });
+  db.tables.properties = [{ id: BIEN, slug: "bien-exemple", is_published: false, archived_at: "2026-12-20T00:00:00.000Z" }];
+  as("admin");
+  const r = await biens.restoreProperty(BIEN);
+  assert.equal(r.ok, false);
+  assert.equal(db.tables.properties[0].is_published, false, "toujours hors ligne");
 });
 
 await test("inscription vers contact : recherche et date de l'accord reprises ; desinscrit ou doublon : rien", async () => {

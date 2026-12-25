@@ -141,7 +141,9 @@ export default async function middleware(request: NextRequest) {
           ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
           userAgent: request.headers.get("user-agent"),
         });
-        const res = redirectTo("/admin/login", { reason: "idle" });
+        // Page demandee gardee (from) : une notification d'alerte ouvre sa page
+        // apres la reconnexion, meme apres une deconnexion pour inactivite.
+        const res = redirectTo("/admin/login", { reason: "idle", ...(isServerAction || ADMIN_PUBLIC_PATHS.has(pathname) ? {} : { from: pathname }) });
         // Meme chemin que le cookie pose, sinon il survit a la suppression.
         res.cookies.delete({ name: ADMIN_ACTIVITY_COOKIE, path: ADMIN_ACTIVITY_COOKIE_PATH });
         return res;

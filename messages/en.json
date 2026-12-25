@@ -10980,7 +10980,7 @@
     "notif_retiree": "Device removed.",
     "notif_aucun": "No device registered.",
     "essai": "Send a test alert",
-    "essai_envoye": "Test alert opened. It repeats until “Seen”, for one hour at most.",
+    "essai_envoye": "Test alert sent: your phone should ring. It repeats every 10 minutes until \"Seen\", for one hour at most, once SQL file 64 has been run.",
     "type_leak_detected": "Possible data leak",
     "quoi_leak_detected": "The leak check found data that is accessible but should not be.",
     "type_export_unusual": "Unusual export",
@@ -11024,14 +11024,16 @@
     "fiche_7": "If the risk is high, without delay and in plain words: what happened, possible consequences, what is being done, whom to contact.",
     "fiche_couper": "Sign out all devices",
     "fiche_journal": "Open the security log",
-    "push_demande": "A seller request is waiting"
+    "push_demande": "A seller request is waiting",
+    "erreur_essai_aucun_appareil": "The test alert is open, but no device was reached. First enable notifications on this phone, then try again.",
+    "erreur_essai_cles": "The test alert is open, but nothing could ring: the VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY keys are missing in Vercel."
   },
   "vendeur_relances": {
     "commune_defaut": "your area",
     "projet_objet": "Your property plans: where do things stand?",
-    "projet_corps": "Hello,\n\nSome time ago, you estimated your property in {commune} on the MAPA Property website.\n\nIf your plans have moved forward, we can visit your property and give you a precise valuation, on site and without obligation. Simply reply to this email with a day that suits you.\n\nIf now is not the right time, there is no need to reply.\n\nKind regards,\nMAPA Property",
+    "projet_corps": "Some time ago, you estimated your property in {commune} on the MAPA Property website.\n\nIf your plans have moved forward, we can visit your property and give you a precise valuation, on site and without obligation. Simply reply to this email with a day that suits you.\n\nIf now is not the right time, there is no need to reply.",
     "parti_objet": "Checking in on your sale",
-    "parti_corps": "Hello,\n\nYou had told us about the sale of your property in {commune}. We hope your plans are going well.\n\nIf your situation has changed, or if a second opinion would help once your current mandate has ended, we remain at your disposal. Simply reply to this email.\n\nKind regards,\nMAPA Property"
+    "parti_corps": "You had told us about the sale of your property in {commune}. We hope your plans are going well.\n\nIf your situation has changed, or if a second opinion would help once your current mandate has ended, we remain at your disposal. Simply reply to this email."
   },
   "admin_vendeurs": {
     "titre": "Sellers",
@@ -11064,7 +11066,7 @@
     "relire": "Review the follow-up",
     "objet": "Subject",
     "texte": "Text",
-    "texte_aide": "The unsubscribe link is added automatically. Never criticise another agency.",
+    "texte_aide": "The greeting, closing, signature and unsubscribe link are added automatically: do not write them. Never criticise another agency.",
     "confirmer": "Send this email to the person?",
     "envoyer": "Approve and send",
     "ecarter": "Dismiss",
@@ -11084,7 +11086,11 @@
     "demande_rappel": "The seller wants a call back",
     "demande_prix": "The seller wants to discuss the price",
     "demande_photos": "The seller wants new photos",
-    "demande_visites": "The seller wants to change viewing times"
+    "demande_visites": "The seller wants to change viewing times",
+    "relances_mal_formees": "{n, plural, one {One follow-up is not offered} other {# follow-ups are not offered}}: the prepared text is incomplete or already contains a greeting or a closing. Nothing is sent until the text is corrected.",
+    "erreur_salutation": "Remove the greeting at the start: it is added automatically. Nothing was sent.",
+    "erreur_formule_fin": "Remove the closing and the signature: they are added automatically. Nothing was sent.",
+    "erreur_variable": "The text still contains a part to fill in between braces. Complete it. Nothing was sent."
   },
   "admin_prix_annonces": {
     "titre": "Observatory asking prices",
@@ -11122,7 +11128,7 @@
     "intro": "The last {jours} days: is nobody coming, or are people giving up?",
     "indisponible": "The figures could not be read. Reload the page.",
     "verdict_trop_peu": "Too few people reach the estimator",
-    "verdict_trop_peu_detail": "{n} visits measured. Below {min}, we cannot tell at which question people give up. The first job is to bring people in.",
+    "verdict_trop_peu_detail": "{n, plural, =0 {No visits} one {# visit} other {# visits}} measured. Below {min}, we cannot tell at which question people give up. The first job is to bring people in.",
     "verdict_abandon": "People come, but give up",
     "verdict_abandon_detail": "{n} visits measured, {taux} reach the result.",
     "verdict_bon": "The journey works",
@@ -11240,7 +11246,8 @@
     "erreur_invalide": "Text or date refused.",
     "erreur_non_validee": "Approve the post first.",
     "erreur_sql66": "Run SQL file 66 first.",
-    "erreur_echec": "The action failed. Try again."
+    "erreur_echec": "The action failed. Try again.",
+    "texte_non_enregistre": "Text changed but not saved: sharing and copying are closed. Save the text, then approve the post again."
   },
   "admin_avant_premiere": {
     "refus_attente": "This property is in early access: it can be published from {date}. To publish earlier, cancel early access on its page.",
@@ -11250,7 +11257,7 @@
     "annuler_confirmer": "Cancel early access? The property can then be published right away.",
     "fiche_vendeur": "Seller appointment sheet",
     "vers_contact": "Add to contacts",
-    "vers_contact_aide": "Creates the contact with the search and dated consent. It then counts for matching properties and early access.",
+    "vers_contact_aide": "Creates the contact with their search (buy or rent, types, municipalities, budget, bedrooms) and their dated consent. It then counts for matching properties and the preview. The timeframe and exact villages are not copied: the contact only knows municipalities. Copy them onto the contact if needed.",
     "vers_contact_ok": "Contact created.",
     "ouvrir_contact": "Open {ref}",
     "erreur_introuvable": "Sign-up not found.",
@@ -11258,7 +11265,9 @@
     "erreur_desinscrit": "This person has unsubscribed from emails: the contact is not created.",
     "erreur_doublon": "This person already has a contact. Open it to complete the search.",
     "erreur_echec": "The action failed. Try again.",
-    "espace_vendeur": "Seller space for this property"
+    "espace_vendeur": "Seller space for this property",
+    "refus_en_cours": "The preview email is still being sent. The property can be published 24 hours after the last email has gone out.",
+    "avertissement_sans_avant_premiere": "{n, plural, one {# matching contact expects our properties 24 hours before publication.} other {# matching contacts expect our properties 24 hours before publication.}} If you publish this property without preparing the preview, the promise will not be kept for it."
   },
   "admin_rendez_vous": {
     "titre": "Seller appointment",
@@ -11320,7 +11329,9 @@
     "mail_lien_objet": "Your MAPA Property seller space",
     "mail_lien_corps": "Here is the personal link to follow your property: views, enquiries, viewings, visitor feedback and next step.\n\n{lien}\n\nThis link is valid for {mois} months and needs no password. Please keep it to yourself: anyone who has it can open this page.",
     "mail_confirmer_objet": "Confirm your request",
-    "mail_confirmer_corps": "You made this request from your seller space: {action}.\n\nTo send it to us, open this link and press Confirm:\n\n{lien}\n\nThe link is valid for {heures} hours. If you did not make this request, do nothing and let us know."
+    "mail_confirmer_corps": "You made this request from your seller space: {action}.\n\nTo send it to us, open this link and press Confirm:\n\n{lien}\n\nThe link is valid for {heures} hours. If you did not make this request, do nothing and let us know.",
+    "lecture_indisponible": "Unavailable at the moment. Please come back shortly.",
+    "visites_a_confirmer": "{n, plural, one {# past visit is being updated.} other {# past visits are being updated.}}"
   },
   "admin_espace_vendeur": {
     "titre": "Seller space",
@@ -11332,7 +11343,7 @@
     "action_visites": "The seller wants to change viewing times",
     "traitee": "Mark as handled",
     "lien": "Seller link",
-    "lien_aide": "The link is valid for {mois} months and shows only this property. The mandate type must be set on the property.",
+    "lien_aide": "The link is valid for {mois} months, shows only this property and is tied to the current mandate: if the mandate type changes or is removed, the link stops working. Only a contact with the Seller or Landlord role can receive it.",
     "aucun_lien": "No active link.",
     "contact_inconnu": "Contact not found",
     "valable": "Valid until {date}",
@@ -11382,6 +11393,16 @@
     "erreur_vues": "The number of views is not valid.",
     "erreur_etape": "The text is too long or the date is not valid.",
     "erreur_avis": "The feedback must be between 3 and 1,000 characters.",
-    "erreur_coordonnees": "The feedback contains an email, a link or a number. Remove it before showing it."
+    "erreur_coordonnees": "The feedback contains an email, a link or a number. Remove it before showing it.",
+    "verifier": "Check the contact",
+    "verif_titre": "Check that this is the seller of this property:",
+    "verif_email": "The link will be sent to: {email}",
+    "confirmer_creer": "Yes, create the link for this person",
+    "pas_lui": "This is not the right person",
+    "envoyer_a": "Send to {nom} ({email})",
+    "erreur_pas_vendeur": "This contact does not have the Seller or Landlord role. Check the reference. If this is the seller, add the role to the contact.",
+    "erreur_confirmation": "First check the contact, then confirm it is the right person.",
+    "erreur_destinataire": "The recipient no longer matches this link (contact changed, merged or removed). Nothing was sent. Create a new link.",
+    "erreur_doute": "The recipient could not be checked again. Nothing was sent. Try again in a moment."
   }
 }

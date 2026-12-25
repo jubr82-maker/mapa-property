@@ -40,18 +40,19 @@ Deux anciens scripts lancés à la main envoyaient des descriptions de biens à 
 
 **Texte d'un visiteur.** Les e-mails, téléphones, IBAN, adresses, numéros cadastraux et dates de naissance sont masqués. Ensuite, seuls les mots **connus du site** passent (textes du site, réponses validées, lieux du Luxembourg). Tout autre mot devient `[mot]` : un nom de famille est donc retiré, même écrit sans majuscule.
 
-**Texte d'une annonce.** Chaque donnée personnelle reconnue devient un repère, par exemple `[[R1]]`. La table de correspondance reste sur notre serveur, le temps de l'appel. Au retour, le texte d'origine reprend sa place.
+**Texte d'une annonce.** Chaque donnée personnelle reconnue devient un repère, par exemple `[[R1]]`. Depuis le contrôle du 26 décembre, **tout mot à majuscule que le site ne connaît pas devient aussi un repère** : un nom écrit sans civilité (« Appelez Prénom Nom », « propriétaire Nom ») ne sort plus. Si un texte contient trop de mots inconnus (plus de 4 et plus de 35 % des mots), le nettoyage n'est pas sûr : **l'appel est bloqué**. La table de correspondance reste sur notre serveur, le temps de l'appel. Au retour, le texte d'origine reprend sa place. VÉRIFIÉ : `lib/ia/nettoyage.ts` (mettreReperes), `lib/ia/passerelle.ts` (texte_non_reconnu), test `scripts/test-corrections-controle.mts`.
 
-**Doute.** Un dernier contrôle cherche ce qui aurait échappé (arobase déguisée, long numéro, numéro écrit en lettres). S'il trouve quelque chose, **rien ne part**. Un message clair s'affiche dans Eléna, à l'import et à la traduction par le bouton. À l'enregistrement d'un bien off-market, les anciennes traductions restent en place sans message à l'écran.
+**Doute.** Un dernier contrôle cherche ce qui aurait échappé (arobase déguisée, long numéro, numéro écrit en lettres), et vérifie qu'aucun texte brut n'a été glissé à côté du texte nettoyé, ni dans la consigne ni dans les messages. S'il trouve quelque chose, **rien ne part**. Un message clair s'affiche dans Eléna, à l'import et à la traduction par le bouton. À l'enregistrement d'un bien off-market, les anciennes traductions restent en place sans message à l'écran.
 
 ## Limites connues
 
 - Un nom qui est aussi un mot courant ou un village (Marnach, par exemple) ne se distingue pas dans un message de visiteur. Une liste de noms fréquents réduit ce cas sans le supprimer.
-- Dans une annonce, un nom de personne isolé, sans civilité, rôle ni prénom fréquent à côté, peut ne pas être reconnu.
+- Dans une annonce, un nom écrit tout en minuscules (« appelez kohnen ») n'est pas reconnu comme nom : le contrôle repose sur la majuscule. Cas rare dans une annonce rédigée, mais possible.
+- Dans une annonce, un mot rare à majuscule (marque, début de phrase peu courant) reste dans la langue d'origine dans la traduction, puisqu'il ne part pas.
 - Un numéro donné par morceaux dans plusieurs messages peut ne pas être reconnu.
 - Conséquence visible : Eléna comprend moins bien un mot rare, remplacé par `[mot]`.
 - NON VÉRIFIÉ : la durée de conservation chez Anthropic, la région de traitement et l'existence d'un contrat de sous-traitance signé. Je n'ai pas trouvé ces documents dans le projet.
 
 ## Outil de développement
 
-Claude Code (Anthropic) aide à écrire le site. Un garde-fou local bloque ses commandes qui touchent aux clés ou aux données réelles. Cette nuit, il a bloqué deux commandes par précaution ; elles n'ont pas été exécutées.
+Claude Code (Anthropic) aide à écrire le site. Un garde-fou local bloque ses commandes qui touchent aux clés ou aux données réelles. Pendant cette mission, il a bloqué neuf commandes par précaution (sept de ma part la nuit, une de l'agent de contrôle, une le 26 décembre pendant les corrections) ; aucune n'a été exécutée telle quelle et aucun blocage n'a servi à lire une clé ou une donnée.

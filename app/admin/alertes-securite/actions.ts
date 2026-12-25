@@ -5,10 +5,10 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { estUuid } from "@/lib/crm/contacts-outils";
-import { inscrireAppareil, retirerAppareil } from "@/lib/push/envoi";
-import { marquerResolu, marquerVu, ouvrirAlerte, PAGE_ALERTES } from "@/lib/security/alertes-suivi";
+import { clesVapid, inscrireAppareil, retirerAppareil } from "@/lib/push/envoi";
+import { marquerResolu, marquerVu, ouvrirAlerteDetail, PAGE_ALERTES } from "@/lib/security/alertes-suivi";
 
-export type Resultat = { ok: true } | { ok: false; erreur: "interdit" | "invalide" | "note" | "echec" };
+export type Resultat = { ok: true } | { ok: false; erreur: "interdit" | "invalide" | "note" | "echec" | "essai_cles" | "essai_aucun_appareil" };
 const qui = (email: string | null | undefined) => email ?? "inconnu";
 const fin = (ok: boolean): Resultat => {
   revalidatePath(PAGE_ALERTES, "layout");
@@ -33,7 +33,12 @@ export async function resoluAction(id: string, note: string): Promise<Resultat> 
 export async function essaiAction(): Promise<Resultat> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "interdit" };
-  return fin((await ouvrirAlerte("essai")) !== null);
+  // Reussite annoncee seulement si au moins un appareil a ete atteint.
+  const r = await ouvrirAlerteDetail("essai");
+  revalidatePath(PAGE_ALERTES, "layout");
+  if (!r.id) return { ok: false, erreur: "echec" };
+  if (!r.appareils) return { ok: false, erreur: clesVapid() ? "essai_aucun_appareil" : "essai_cles" };
+  return { ok: true };
 }
 
 export async function inscrireAppareilAction(a: { endpoint: string; p256dh: string; auth: string; nom: string }): Promise<Resultat> {

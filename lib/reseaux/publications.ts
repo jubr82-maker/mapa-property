@@ -97,13 +97,20 @@ export async function resultatsParPublication(svc: SupabaseClient): Promise<Map<
 
 export const jourLuxembourg = (now: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 
-/** Tache du matin : « Publication prete » pour ce qui est prevu aujourd'hui ET valide. Une seule fois. */
+/**
+ * « Publication prete » pour ce qui est prevu aujourd'hui ET valide, une seule
+ * fois. Appelee par la tache du matin ET juste apres une validation ou un
+ * changement de date (une publication validee a 10 h pour le jour meme est
+ * annoncee tout de suite). Aucun appareil atteint : rien n'est note, l'annonce
+ * sera retentee.
+ */
 export async function annoncerPublicationsDuJour(svc: SupabaseClient, now = new Date(), prevenir: typeof notifier = notifier): Promise<{ ok: boolean; detail: string }> {
   const { data, error } = await svc.from("reseaux_publications").select("cle").eq("prevue_le", jourLuxembourg(now)).eq("statut", "validee").is("notifiee_le", null).limit(20);
   if (error) return sqlAbsent(error) ? { ok: true, detail: "sql66_absent" } : { ok: false, detail: "lecture" };
   const cles = ((data ?? []) as { cle: string }[]).map((x) => x.cle).filter((c) => publicationDe(c));
   if (!cles.length) return { ok: true, detail: "aucune" };
   const n = await prevenir("publication", cles.length === 1 ? `/admin/reseaux/${cles[0]}` : "/admin/reseaux");
+  if (!n) return { ok: true, detail: "aucun_appareil" };
   await svc.from("reseaux_publications").update({ notifiee_le: now.toISOString() }).in("cle", cles);
   return { ok: true, detail: `${cles.length} publication(s), ${n} appareil(s)` };
 }

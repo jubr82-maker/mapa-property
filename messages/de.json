@@ -10978,7 +10978,7 @@
     "notif_retiree": "Gerät entfernt.",
     "notif_aucun": "Kein Gerät registriert.",
     "essai": "Testwarnung senden",
-    "essai_envoye": "Testwarnung geöffnet. Sie wiederholt sich bis „Gesehen“, höchstens eine Stunde lang.",
+    "essai_envoye": "Testalarm gesendet: Dein Telefon sollte klingeln. Er wiederholt sich alle 10 Minuten bis „Gesehen“, höchstens eine Stunde lang, sobald die SQL-Datei 64 ausgeführt ist.",
     "type_leak_detected": "Mögliches Datenleck",
     "quoi_leak_detected": "Die Leckkontrolle hat Daten gefunden, die nicht zugänglich sein dürften.",
     "type_export_unusual": "Ungewöhnlicher Export",
@@ -11022,14 +11022,16 @@
     "fiche_7": "Bei hohem Risiko unverzüglich und in einfachen Worten: was passiert ist, mögliche Folgen, was getan wird, wer Ansprechpartner ist.",
     "fiche_couper": "Alle Geräte abmelden",
     "fiche_journal": "Sicherheitsprotokoll öffnen",
-    "push_demande": "Eine Verkäuferanfrage wartet"
+    "push_demande": "Eine Verkäuferanfrage wartet",
+    "erreur_essai_aucun_appareil": "Der Testalarm ist offen, aber kein Gerät wurde erreicht. Aktiviere zuerst die Benachrichtigungen auf diesem Telefon und versuche es dann erneut.",
+    "erreur_essai_cles": "Der Testalarm ist offen, aber nichts konnte klingeln: Die Schlüssel VAPID_PUBLIC_KEY und VAPID_PRIVATE_KEY fehlen in Vercel."
   },
   "vendeur_relances": {
     "commune_defaut": "Ihrer Gemeinde",
     "projet_objet": "Ihr Immobilienprojekt: Wie ist der Stand?",
-    "projet_corps": "Guten Tag,\n\nvor einiger Zeit haben Sie Ihre Immobilie in {commune} auf der Website von MAPA Property schätzen lassen.\n\nWenn Ihr Projekt vorangekommen ist, besichtigen wir Ihre Immobilie gern und geben Ihnen eine genaue Bewertung, vor Ort und unverbindlich. Antworten Sie einfach auf diese E-Mail mit einem passenden Tag.\n\nFalls es gerade nicht passt, ist keine Antwort nötig.\n\nMit freundlichen Grüßen\nMAPA Property",
+    "projet_corps": "vor einiger Zeit haben Sie Ihre Immobilie in {commune} auf der Website von MAPA Property schätzen lassen.\n\nWenn Ihr Projekt vorangekommen ist, besichtigen wir Ihre Immobilie gern und geben Ihnen eine genaue Bewertung, vor Ort und unverbindlich. Antworten Sie einfach auf diese E-Mail mit einem passenden Tag.\n\nFalls es gerade nicht passt, ist keine Antwort nötig.",
     "parti_objet": "Neuigkeiten zu Ihrem Verkaufsprojekt",
-    "parti_corps": "Guten Tag,\n\nSie hatten uns vom Verkauf Ihrer Immobilie in {commune} erzählt. Wir hoffen, dass Ihr Projekt gut vorankommt.\n\nFalls sich Ihre Situation geändert hat oder Ihnen nach Ablauf Ihres aktuellen Auftrags eine zweite Meinung nützt, sind wir gern für Sie da. Antworten Sie einfach auf diese E-Mail.\n\nMit freundlichen Grüßen\nMAPA Property"
+    "parti_corps": "Sie hatten uns vom Verkauf Ihrer Immobilie in {commune} erzählt. Wir hoffen, dass Ihr Projekt gut vorankommt.\n\nFalls sich Ihre Situation geändert hat oder Ihnen nach Ablauf Ihres aktuellen Auftrags eine zweite Meinung nützt, sind wir gern für Sie da. Antworten Sie einfach auf diese E-Mail."
   },
   "admin_vendeurs": {
     "titre": "Verkäufer",
@@ -11062,7 +11064,7 @@
     "relire": "Nachfrage prüfen",
     "objet": "Betreff",
     "texte": "Text",
-    "texte_aide": "Der Abmeldelink wird automatisch hinzugefügt. Kritisiere nie eine andere Agentur.",
+    "texte_aide": "Anrede, Grußformel, Signatur und Abmeldelink werden automatisch ergänzt: Schreibe sie nicht selbst. Kritisiere nie eine andere Agentur.",
     "confirmer": "Diese E-Mail an die Person senden?",
     "envoyer": "Freigeben und senden",
     "ecarter": "Verwerfen",
@@ -11082,7 +11084,11 @@
     "demande_rappel": "Der Verkäufer möchte zurückgerufen werden",
     "demande_prix": "Der Verkäufer möchte über den Preis sprechen",
     "demande_photos": "Der Verkäufer möchte neue Fotos",
-    "demande_visites": "Der Verkäufer möchte die Besichtigungszeiten ändern"
+    "demande_visites": "Der Verkäufer möchte die Besichtigungszeiten ändern",
+    "relances_mal_formees": "{n, plural, one {Eine Nachfassung wird nicht vorgeschlagen} other {# Nachfassungen werden nicht vorgeschlagen}}: Der vorbereitete Text ist unvollständig oder enthält bereits eine Anrede oder eine Grußformel. Nichts wird gesendet, solange der Text nicht korrigiert ist.",
+    "erreur_salutation": "Entferne die Anrede am Anfang: Sie wird automatisch ergänzt. Nichts wurde gesendet.",
+    "erreur_formule_fin": "Entferne Grußformel und Signatur: Sie werden automatisch ergänzt. Nichts wurde gesendet.",
+    "erreur_variable": "Der Text enthält noch einen auszufüllenden Teil in geschweiften Klammern. Ergänze ihn. Nichts wurde gesendet."
   },
   "admin_prix_annonces": {
     "titre": "Angebotspreise des Observatoriums",
@@ -11120,7 +11126,7 @@
     "intro": "Die letzten {jours} Tage: Kommt niemand, oder brechen die Leute ab?",
     "indisponible": "Die Messung konnte nicht gelesen werden. Lade die Seite neu.",
     "verdict_trop_peu": "Zu wenige Personen erreichen den Schätzer",
-    "verdict_trop_peu_detail": "{n} gemessene Besuche. Unter {min} lässt sich nicht sagen, bei welcher Frage abgebrochen wird. Zuerst müssen mehr Besucher kommen.",
+    "verdict_trop_peu_detail": "{n, plural, =0 {Kein gemessener Besuch} one {# gemessener Besuch} other {# gemessene Besuche}}. Unter {min} lässt sich nicht sagen, bei welcher Frage abgebrochen wird. Zuerst müssen mehr Besucher kommen.",
     "verdict_abandon": "Die Leute kommen, brechen aber ab",
     "verdict_abandon_detail": "{n} gemessene Besuche, {taux} erreichen das Ergebnis.",
     "verdict_bon": "Der Ablauf funktioniert",
@@ -11238,7 +11244,8 @@
     "erreur_invalide": "Text oder Datum abgelehnt.",
     "erreur_non_validee": "Gib den Beitrag zuerst frei.",
     "erreur_sql66": "Führe zuerst die SQL-Datei 66 aus.",
-    "erreur_echec": "Die Aktion ist fehlgeschlagen. Versuche es erneut."
+    "erreur_echec": "Die Aktion ist fehlgeschlagen. Versuche es erneut.",
+    "texte_non_enregistre": "Text geändert, aber nicht gespeichert: Teilen und Kopieren sind gesperrt. Speichere den Text und gib den Beitrag dann erneut frei."
   },
   "admin_avant_premiere": {
     "refus_attente": "Diese Immobilie ist im Vorabzugang: Sie kann ab dem {date} veröffentlicht werden. Um früher zu veröffentlichen, brich den Vorabzugang auf ihrer Seite ab.",
@@ -11248,7 +11255,7 @@
     "annuler_confirmer": "Vorabzugang abbrechen? Die Immobilie kann dann sofort veröffentlicht werden.",
     "fiche_vendeur": "Blatt für den Verkäufertermin",
     "vers_contact": "Zu den Kontakten hinzufügen",
-    "vers_contact_aide": "Erstellt den Kontakt mit Suche und datiertem Einverständnis. Er zählt dann für passende Immobilien und den Vorabzugang.",
+    "vers_contact_aide": "Erstellt den Kontakt mit seiner Suche (Kauf oder Miete, Typen, Gemeinden, Budget, Zimmer) und seiner datierten Zustimmung. Er zählt dann für passende Immobilien und den Vorabversand. Zeitrahmen und genaue Ortschaften werden nicht übernommen: Der Kontakt kennt nur Gemeinden. Übertrage sie bei Bedarf auf den Kontakt.",
     "vers_contact_ok": "Kontakt erstellt.",
     "ouvrir_contact": "{ref} öffnen",
     "erreur_introuvable": "Anmeldung nicht gefunden.",
@@ -11256,7 +11263,9 @@
     "erreur_desinscrit": "Diese Person hat sich von den E-Mails abgemeldet: Der Kontakt wird nicht erstellt.",
     "erreur_doublon": "Für diese Person gibt es bereits einen Kontakt. Öffne ihn, um die Suche zu ergänzen.",
     "erreur_echec": "Die Aktion ist fehlgeschlagen. Versuche es erneut.",
-    "espace_vendeur": "Verkäuferbereich dieser Immobilie"
+    "espace_vendeur": "Verkäuferbereich dieser Immobilie",
+    "refus_en_cours": "Die Vorab-E-Mail wird noch versendet. Die Immobilie kann 24 Stunden nach dem Versand der letzten E-Mail veröffentlicht werden.",
+    "avertissement_sans_avant_premiere": "{n, plural, one {# passender Kontakt erwartet unsere Immobilien 24 Stunden vor der Veröffentlichung.} other {# passende Kontakte erwarten unsere Immobilien 24 Stunden vor der Veröffentlichung.}} Wenn du diese Immobilie ohne Vorabversand veröffentlichst, wird das Versprechen für sie nicht eingehalten."
   },
   "admin_rendez_vous": {
     "titre": "Verkäufertermin",
@@ -11318,7 +11327,9 @@
     "mail_lien_objet": "Ihr Verkäuferbereich bei MAPA Property",
     "mail_lien_corps": "Hier ist Ihr persönlicher Link, mit dem Sie Ihre Immobilie verfolgen: Aufrufe, Anfragen, Besichtigungen, Rückmeldungen der Besucher und nächster Schritt.\n\n{lien}\n\nDer Link ist {mois} Monate gültig und braucht kein Passwort. Bitte geben Sie ihn nicht weiter: Jede Person, die ihn hat, kann diese Seite öffnen.",
     "mail_confirmer_objet": "Bestätigen Sie Ihre Anfrage",
-    "mail_confirmer_corps": "Sie haben in Ihrem Verkäuferbereich angefragt: {action}.\n\nUm uns diese Anfrage zu übermitteln, öffnen Sie diesen Link und drücken Sie auf Bestätigen:\n\n{lien}\n\nDer Link ist {heures} Stunden gültig. Falls diese Anfrage nicht von Ihnen stammt, tun Sie bitte nichts und informieren Sie uns."
+    "mail_confirmer_corps": "Sie haben in Ihrem Verkäuferbereich angefragt: {action}.\n\nUm uns diese Anfrage zu übermitteln, öffnen Sie diesen Link und drücken Sie auf Bestätigen:\n\n{lien}\n\nDer Link ist {heures} Stunden gültig. Falls diese Anfrage nicht von Ihnen stammt, tun Sie bitte nichts und informieren Sie uns.",
+    "lecture_indisponible": "Im Moment nicht verfügbar. Bitte schauen Sie gleich noch einmal vorbei.",
+    "visites_a_confirmer": "{n, plural, one {# vergangene Besichtigung wird gerade aktualisiert.} other {# vergangene Besichtigungen werden gerade aktualisiert.}}"
   },
   "admin_espace_vendeur": {
     "titre": "Verkäuferbereich",
@@ -11330,7 +11341,7 @@
     "action_visites": "Der Verkäufer möchte die Besichtigungszeiten ändern",
     "traitee": "Als erledigt markieren",
     "lien": "Link des Verkäufers",
-    "lien_aide": "Der Link ist {mois} Monate gültig und zeigt nur diese Immobilie. Die Mandatsart muss bei der Immobilie angegeben sein.",
+    "lien_aide": "Der Link ist {mois} Monate gültig, zeigt nur diese Immobilie und gilt für das laufende Mandat: Ändert sich die Mandatsart oder wird sie entfernt, funktioniert der Link nicht mehr. Nur ein Kontakt mit der Rolle Verkäufer oder Vermieter kann ihn erhalten.",
     "aucun_lien": "Kein aktiver Link.",
     "contact_inconnu": "Kontakt nicht gefunden",
     "valable": "Gültig bis {date}",
@@ -11380,6 +11391,16 @@
     "erreur_vues": "Die Anzahl der Aufrufe ist ungültig.",
     "erreur_etape": "Der Text ist zu lang oder das Datum ist ungültig.",
     "erreur_avis": "Die Rückmeldung muss zwischen 3 und 1.000 Zeichen lang sein.",
-    "erreur_coordonnees": "Die Rückmeldung enthält eine E-Mail, einen Link oder eine Nummer. Entferne sie vor dem Zeigen."
+    "erreur_coordonnees": "Die Rückmeldung enthält eine E-Mail, einen Link oder eine Nummer. Entferne sie vor dem Zeigen.",
+    "verifier": "Kontakt prüfen",
+    "verif_titre": "Prüfe, ob dies der Verkäufer dieser Immobilie ist:",
+    "verif_email": "Der Link geht an: {email}",
+    "confirmer_creer": "Ja, Link für diese Person erstellen",
+    "pas_lui": "Das ist nicht die richtige Person",
+    "envoyer_a": "An {nom} senden ({email})",
+    "erreur_pas_vendeur": "Dieser Kontakt hat nicht die Rolle Verkäufer oder Vermieter. Prüfe die Referenz. Wenn es der Verkäufer ist, ergänze die Rolle im Kontakt.",
+    "erreur_confirmation": "Prüfe zuerst den Kontakt und bestätige dann, dass es die richtige Person ist.",
+    "erreur_destinataire": "Der Empfänger passt nicht mehr zu diesem Link (Kontakt geändert, zusammengeführt oder entfernt). Nichts wurde gesendet. Erstelle einen neuen Link.",
+    "erreur_doute": "Der Empfänger konnte nicht erneut geprüft werden. Nichts wurde gesendet. Versuche es gleich noch einmal."
   }
 }

@@ -24,7 +24,7 @@ La page fonde la mesure d'audience sur l'intérêt légitime, alors que le site 
 
 ## Nouveau : espace vendeur
 
-> Le vendeur sous mandat peut suivre son bien par un lien personnel, à durée limitée et révocable. Les avis des visiteurs y figurent sans leur identité.
+> Le vendeur sous mandat peut suivre son bien par un lien personnel, à durée limitée et révocable. Les avis des visiteurs y figurent sans leur identité, après relecture. Cette page n'est jamais mesurée, même si vous avez accepté les statistiques.
 
 ## Droits, à vérifier
 

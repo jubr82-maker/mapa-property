@@ -46,6 +46,8 @@ Les changer dans l'ordre du tableau.
 | `SMTP_PASSWORD` | envoi des e-mails au nom de l'agence | IONOS, E-mail, boîte d'envoi, mot de passe | les e-mails s'arrêtent entre IONOS et le redéploiement ; les demandes restent enregistrées |
 | `CRON_SECRET` | lance les tâches de nuit, dont la sauvegarde | nouvelle valeur aléatoire dans Vercel (`openssl rand -hex 32`) | faire le changement en journée, hors des tâches de nuit |
 | `REVALIDATE_SECRET` | rafraîchit des pages depuis le Mac | idem | aucun |
+| `ALERTES_CRON_SECRET` | rappels des alertes de sécurité appelés par Supabase | nouvelle valeur aléatoire de 32 caractères au moins, dans Vercel ET dans le coffre Vault de Supabase (`alertes_cron_secret`) | les rappels s'arrêtent tant que les deux valeurs diffèrent |
+| `VAPID_PRIVATE_KEY` (avec `VAPID_PUBLIC_KEY`) | signe les notifications du téléphone | `node scripts/generer-cles-vapid.mjs` sur le Mac, puis Vercel | chaque téléphone doit activer de nouveau les notifications |
 
 ## 2. Clés des services
 
@@ -66,7 +68,7 @@ Rien à changer en cas de vol, mais ils doivent rester justes :
 
 - Adresses et identifiants : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SITE_URL`, `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, `NEXT_PUBLIC_R2_PUBLIC_URL`, `R2_BACKUP_BUCKET`, `R2_BACKUP_JURISDICTION`, `GA4_PROPERTY_ID`, `NEXT_PUBLIC_GA4_MEASUREMENT_ID`, `APIMO_API_BASE`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`.
 - Clés publiques, visibles par tous : `NEXT_PUBLIC_SUPABASE_ANON_KEY` (la base la limite par ses règles d'accès), `NEXT_PUBLIC_CF_ANALYTICS_TOKEN`. La première se change avec la clé de service si Supabase le propose ensemble.
-- Réglages : `MAPA_NOTIFICATION_EMAILS`, `EMAIL_RATE_LIMIT_PER_HOUR`, `CSP_STRICT`, `CONTROLE_SITE_BASE`, et sur le Mac `PG_DUMP_BIN`, `PSQL_BIN`.
+- Réglages : `MAPA_NOTIFICATION_EMAILS`, `MAPA_ALERTE_RELAIS_EMAIL` (adresse qui reçoit une alerte restée sans réponse pendant une heure), `EMAIL_RATE_LIMIT_PER_HOUR`, `CSP_STRICT`, `CONTROLE_SITE_BASE`, et sur le Mac `PG_DUMP_BIN`, `PSQL_BIN`.
 
 **Variables qui ne servent plus** (à supprimer de Vercel si elles existent encore) : toutes les `SENTRY_...`, `MISTRAL_API_KEY`, `GROQ_API_KEY`, `RESEND_API_KEY`, `SUPABASE_ACCESS_TOKEN`, `MAPA_PHONE`, `MAPA_EMAIL`, `MAPA_PHONE_FREDERIC`.
 

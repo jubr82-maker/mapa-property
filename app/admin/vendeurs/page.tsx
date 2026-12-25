@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
-import { chargerVendeurs, texteRelance, type Vendeur } from "@/lib/crm/vendeurs";
+import { chargerVendeurs, defautRelance, texteRelance, type Vendeur } from "@/lib/crm/vendeurs";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
@@ -21,7 +21,10 @@ export default async function VendeursPage() {
   const demandes = await demandesOuvertes(supabaseService());
   const presses = new Set(e.aRappeler.map((v) => v.id));
   const autres = e.vendeurs.filter((v) => !presses.has(v.id));
-  const relances = await Promise.all(e.relances.map(async (r) => ({ ...r, ...(await texteRelance(r.palier, r.vendeur.langue, r.vendeur.commune)) })));
+  const preparees = await Promise.all(e.relances.map(async (r) => ({ ...r, ...(await texteRelance(r.palier, r.vendeur.langue, r.vendeur.commune)) })));
+  // Une relance dont le texte prepare est mal forme n'est jamais proposee.
+  const relances = preparees.filter((r) => !defautRelance(r.objet, r.corps));
+  const malFormees = preparees.length - relances.length;
   const ligne = (v: Vendeur, fin: React.ReactNode, appeler = false) => (
     <li key={v.id}>
       <Link href={`/admin/estimations/${v.id}`} className="ks-lien">
@@ -58,6 +61,7 @@ export default async function VendeursPage() {
       <section className="k-section">
         <h2 className="k-h2"><TexteEntier texte={t("relances")} /></h2>
         <p className="k-sub">{t("relances_aide")}</p>
+        {malFormees ? <p className="k-band k-band-jaune">{t("relances_mal_formees", { n: malFormees })}</p> : null}
         {relances.length ? (
           <ul className="ks-liste">{relances.map((r) => ligne(r.vendeur, <Relance id={r.vendeur.id} palier={r.palier} objet={r.objet} corps={r.corps} />))}</ul>
         ) : <p className="k-note"><TexteEntier texte={t("relances_vide")} /></p>}

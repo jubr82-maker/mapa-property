@@ -645,6 +645,8 @@ async function handlePost(req: Request) {
     relanceAccordLe?: string;
   };
   nettoyerProjetVente(body);
+  // Adresse exacte obligatoire (numero et rue) : meme regle que le formulaire.
+  if (!body.adresseBien) return NextResponse.json({ error: "invalid_payload", field: "adresseBien", reason: "invalid" }, { status: 400 });
   // Origine de la visite (apres consentement) : bornee, conservee dans
   // l'instantane inputs de l'estimation.
   body.attribution = sanitizeAttribution(body.attribution);

@@ -188,10 +188,20 @@ export const BASEMENT_MAX = 1000;
 export const CAVE_MAX = 500;
 export const PRIX_ACHAT_MAX = 50_000_000;
 
-/** Adresse exacte : un nom de rue, 200 signes au plus. Le numero peut manquer (terrain). */
-export const adresseValide = (v: string): boolean => {
+/** Mot de voie (FR, DE, LU, EN), pour un terrain qui n'a pas de numero. */
+const VOIE = /(?<!\p{L})(?:rue|route|chemin|impasse|all[ée]e|avenue|boulevard|place|sentier|lieu[- ]dit|cit[ée]|mont[ée]e|quai|square|stra(?:ss|ß)e|str\.|weg|gasse|platz|strooss|gaass|wee|um|op|an|am|street|road|lane|avenue)(?!\p{L})/iu;
+
+/**
+ * Adresse exacte (controle du 26 dec. 2026) : un nom de rue d'au moins trois
+ * lettres ET un numero, 200 signes au plus. « Centre » ou « Belair » seuls
+ * sont refuses. Un terrain sans numero est accepte s'il nomme sa voie
+ * (« rue des Champs », « Um Bierg »). Meme regle dans le navigateur et sur
+ * le serveur.
+ */
+export const adresseValide = (v: string, terrain = false): boolean => {
   const x = String(v ?? "").trim();
-  return x.length >= 4 && x.length <= 200 && /\p{L}{2}/u.test(x);
+  if (x.length < 4 || x.length > 200 || !/\p{L}{3}/u.test(x)) return false;
+  return /\d/.test(x) || (terrain && VOIE.test(x));
 };
 
 const inRange = (v: string, min: number, max: number) => {

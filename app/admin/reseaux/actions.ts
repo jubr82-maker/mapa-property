@@ -5,7 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { estLangue, publicationDe } from "@/lib/reseaux/catalogue";
-import { appliquer, type Geste } from "@/lib/reseaux/publications";
+import { annoncerPublicationsDuJour, appliquer, type Geste } from "@/lib/reseaux/publications";
 import { supabaseService } from "@/lib/supabase-service";
 
 export type Retour = { ok: true } | { ok: false; erreur: string };
@@ -24,6 +24,8 @@ export async function publicationAction(cle: string, demande: Geste): Promise<Re
   const g = geste(demande);
   if (!g || !publicationDe(cle)) return { ok: false, erreur: "invalide" };
   const r = await appliquer(supabaseService(), cle, g, admin.user.email ?? "inconnu");
+  // Validee ou datee apres le passage du matin : annoncee tout de suite si elle est pour aujourd'hui.
+  if (r === "ok" && (g.type === "valider" || g.type === "date")) await annoncerPublicationsDuJour(supabaseService()).catch(() => null);
   revalidatePath("/admin/reseaux");
   revalidatePath(`/admin/reseaux/${cle}`);
   return r === "ok" ? { ok: true } : { ok: false, erreur: r };

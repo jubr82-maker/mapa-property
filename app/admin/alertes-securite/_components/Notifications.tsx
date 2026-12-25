@@ -94,7 +94,7 @@ export function Notifications({ cle, disponible, appareils }: { cle: string | nu
           type="button"
           className="k-btn k-btn-ghost"
           disabled={!disponible || enCours}
-          onClick={() => demarrer(async () => { const r = await essaiAction().catch(() => ({ ok: false })); dire(r.ok, r.ok ? "essai_envoye" : "erreur_echec"); })}
+          onClick={() => demarrer(async () => { const r = await essaiAction().catch(() => ({ ok: false as const, erreur: "echec" as const })); dire(r.ok, r.ok ? "essai_envoye" : `erreur_${r.erreur}`); })}
         >
           {t("essai")}
         </button>

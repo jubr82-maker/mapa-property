@@ -125,8 +125,12 @@ await test("validation : obligatoire avant « publiee », annulee si le texte ch
 await test("ecran : partager, enregistrer et copier fermes avant validation ; aucune adresse de reseau social", () => {
   const s = lire("app/admin/reseaux/_components/Atelier.tsx");
   assert.match(s, /if \(!valide\) return;/);
-  assert.equal((s.match(/disabled=\{!prets\}/g) ?? []).length, 2);
-  assert.equal((s.match(/disabled=\{!valide\}/g) ?? []).length, 2);
+  assert.equal((s.match(/disabled=\{!prets\}/g) ?? []).length, 1, "enregistrer les images");
+  assert.equal((s.match(/disabled=\{!valide\}/g) ?? []).length, 1, "copier le lien");
+  // Defaut 13 du controle : un texte change mais pas enregistre ne se partage ni ne se copie.
+  assert.match(s, /disabled=\{!prets \|\| modifie\}/);
+  assert.match(s, /disabled=\{!valide \|\| modifie\} onClick=\{\(\) => copier\(x\.legende\)\}/);
+  assert.match(s, /navigator\.share\(\{ files: f, text: x\.legende \}\)/);
   for (const f of ["app/admin/reseaux/_components/Atelier.tsx", "app/admin/reseaux/actions.ts", "lib/reseaux/publications.ts", "lib/reseaux/catalogue.ts"]) assert.doesNotMatch(lire(f), /facebook|graph\.|linkedin\.com|instagram\.com|api_key|access_token/i, f);
 });
 
@@ -154,6 +158,20 @@ await test("notification du jour : seulement si validee, une seule fois, lien ve
   db.missing.add("reseaux_publications");
   assert.deepEqual(await P.annoncerPublicationsDuJour(supabaseService(), NOW, prevenir), { ok: true, detail: "sql66_absent" });
   assert.match(lire("lib/pilotage/daily-task.ts"), /step\("publications_jour"/);
+});
+
+await test("defaut 14 du controle : aucun appareil atteint, rien n'est note ; validation dans la journee : annonce tout de suite", async () => {
+  vider();
+  const NOW = new Date("2027-01-10T23:30:00Z");
+  db.tables.reseaux_publications = [{ cle: "carrousel_vendeurs-steinfort", prevue_le: "2027-01-11", statut: "validee", notifiee_le: null }];
+  const personne = (async () => 0) as never;
+  assert.deepEqual(await P.annoncerPublicationsDuJour(supabaseService(), NOW, personne), { ok: true, detail: "aucun_appareil" });
+  assert.equal(db.tables.reseaux_publications[0].notifiee_le, null, "a retenter");
+  const envois: unknown[] = [];
+  await P.annoncerPublicationsDuJour(supabaseService(), NOW, (async (...a: unknown[]) => { envois.push(a); return 1; }) as never);
+  assert.equal(envois.length, 1);
+  assert.notEqual(db.tables.reseaux_publications[0].notifiee_le, null);
+  assert.match(lire("app/admin/reseaux/actions.ts"), /g\.type === "valider" \|\| g\.type === "date"\)\) await annoncerPublicationsDuJour/);
 });
 
 console.log(`\n${ok} OK, ${ko} ECHEC`);

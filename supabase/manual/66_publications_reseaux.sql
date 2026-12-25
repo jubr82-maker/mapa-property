@@ -36,4 +36,6 @@ FROM (
 ORDER BY n;
 
 -- RETOUR EN ARRIERE (validations, dates et textes modifies perdus) :
+-- BEGIN;
 -- DROP TABLE IF EXISTS public.reseaux_publications;
+-- COMMIT;

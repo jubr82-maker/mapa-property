@@ -5,7 +5,7 @@ import { DateField } from "@/components/ui/DateField";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import type { LigneVisite } from "@/lib/vendeur/gestion";
-import { avisAction, creerAccesAction, envoyerLienAction, etapeAction, immotopAction, revoquerAction, statutVisiteAction, traiterAction, visiteAction } from "./actions";
+import { avisAction, creerAccesAction, envoyerLienAction, etapeAction, immotopAction, revoquerAction, statutVisiteAction, traiterAction, verifierContactAction, visiteAction } from "./actions";
 
 type R = { ok: boolean; erreur?: string };
 
@@ -13,10 +13,11 @@ function useEnvoi() {
   const t = useTranslations("admin_espace_vendeur");
   const [etat, setEtat] = useState<{ ok: boolean; texte: string } | null>(null);
   const [enCours, demarrer] = useTransition();
-  const faire = (fn: () => Promise<R>, apres?: () => void) =>
+  // `silencieux` : une verification reussie n'affiche pas « C'est enregistre ».
+  const faire = (fn: () => Promise<R>, apres?: () => void, silencieux = false) =>
     demarrer(async () => {
       const r = await fn().catch((): R => ({ ok: false }));
-      setEtat({ ok: r.ok, texte: r.ok ? t("enregistre") : t(`erreur_${r.erreur ?? "echec"}`) });
+      setEtat(r.ok && silencieux ? null : { ok: r.ok, texte: r.ok ? t("enregistre") : t(`erreur_${r.erreur ?? "echec"}`) });
       if (r.ok) apres?.();
     });
   const message = etat ? <p className={etat.ok ? "k-success" : "k-error"} role="status">{etat.texte}</p> : null;
@@ -26,18 +27,34 @@ function useEnvoi() {
 export function CreerLien({ bien }: { bien: string }) {
   const { t, enCours, faire, message } = useEnvoi();
   const [ref, setRef] = useState("");
-  const [cree, setCree] = useState<{ lien: string; jeton: string } | null>(null);
+  // Etape 1 : la personne trouvee, montree avant toute creation.
+  const [vue, setVue] = useState<{ id: string; reference: string; nom: string; email: string } | null>(null);
+  const [cree, setCree] = useState<{ lien: string; jeton: string; nom: string; email: string; reference: string } | null>(null);
   const [envoye, setEnvoye] = useState(false);
+  const recommencer = () => { setVue(null); setCree(null); setEnvoye(false); };
   return (
     <div className="ks-form">
-      <label className="k-field"><span className="k-lbl">{t("contact")}</span><input className="k-input" value={ref} maxLength={20} placeholder={t("contact_exemple")} onChange={(e) => setRef(e.target.value)} /></label>
-      <button type="button" className="k-btn" disabled={enCours || !ref.trim()} onClick={() => faire(async () => { const r = await creerAccesAction(bien, ref); setEnvoye(false); setCree(r.ok ? r : null); return r; })}>{t("creer")}</button>
+      <label className="k-field"><span className="k-lbl">{t("contact")}</span><input className="k-input" value={ref} maxLength={20} placeholder={t("contact_exemple")} onChange={(e) => { setRef(e.target.value); recommencer(); }} /></label>
+      {!vue && !cree ? (
+        <button type="button" className="k-btn" disabled={enCours || !ref.trim()} onClick={() => faire(async () => { const r = await verifierContactAction(bien, ref); setVue(r.ok ? r : null); return r.ok ? { ok: true, erreur: undefined } : r; }, undefined, true)}>{t("verifier")}</button>
+      ) : null}
+      {vue && !cree ? (
+        <div className="k-box" style={{ alignSelf: "stretch" }}>
+          <p style={{ marginTop: 0 }}>{t("verif_titre")}</p>
+          <p><strong>{vue.nom}</strong> <span className="k-note">{vue.reference}</span></p>
+          <p className="k-note">{t("verif_email", { email: vue.email })}</p>
+          <div className="ks-actions">
+            <button type="button" className="k-btn" disabled={enCours} onClick={() => faire(async () => { const r = await creerAccesAction(bien, vue.reference, vue.id); setEnvoye(false); setCree(r.ok ? r : null); return r; })}>{t("confirmer_creer")}</button>
+            <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => { setRef(""); recommencer(); }}>{t("pas_lui")}</button>
+          </div>
+        </div>
+      ) : null}
       {cree ? (
         <div className="k-box" style={{ alignSelf: "stretch" }}>
           <p style={{ marginTop: 0 }}>{t("lien_une_fois")}</p>
           <p style={{ overflowWrap: "anywhere" }}><strong>{cree.lien}</strong></p>
           <div className="ks-actions">
-            <button type="button" className="k-btn" disabled={enCours || envoye} onClick={() => faire(() => envoyerLienAction(bien, cree.jeton), () => setEnvoye(true))}>{t(envoye ? "envoye" : "envoyer")}</button>
+            <button type="button" className="k-btn" disabled={enCours || envoye} onClick={() => faire(() => envoyerLienAction(bien, cree.jeton, cree.reference), () => setEnvoye(true))}>{envoye ? t("envoye") : t("envoyer_a", { nom: cree.nom, email: cree.email })}</button>
             <button type="button" className="k-btn k-btn-ghost" onClick={() => void navigator.clipboard?.writeText(cree.lien)}>{t("copier")}</button>
           </div>
         </div>

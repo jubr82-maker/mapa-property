@@ -10973,7 +10973,7 @@
     "notif_retiree": "Appareil retiré.",
     "notif_aucun": "Aucun appareil inscrit.",
     "essai": "Envoyer une alerte d'essai",
-    "essai_envoye": "Alerte d'essai ouverte. Elle se répète jusqu'à « Vu », pendant une heure au plus.",
+    "essai_envoye": "Alerte d'essai envoyée : ton téléphone doit sonner. Elle se répète toutes les 10 minutes jusqu'à « Vu », pendant une heure au plus, une fois le fichier SQL 64 exécuté.",
     "type_leak_detected": "Fuite possible de données",
     "quoi_leak_detected": "Le contrôle de fuite a trouvé une donnée accessible alors qu'elle ne devrait pas l'être.",
     "type_export_unusual": "Export inhabituel",
@@ -11017,14 +11017,16 @@
     "fiche_7": "Si le risque est élevé, sans attendre et en mots simples : ce qui s'est passé, les conséquences possibles, ce qui est fait, qui contacter.",
     "fiche_couper": "Déconnecter tous les appareils",
     "fiche_journal": "Ouvrir le journal de sécurité",
-    "push_demande": "Une demande d'un vendeur t'attend"
+    "push_demande": "Une demande d'un vendeur t'attend",
+    "erreur_essai_aucun_appareil": "L'alerte d'essai est ouverte, mais aucun appareil n'a été atteint. Active d'abord les notifications sur ce téléphone, puis réessaie.",
+    "erreur_essai_cles": "L'alerte d'essai est ouverte, mais rien n'a pu sonner : les clés VAPID_PUBLIC_KEY et VAPID_PRIVATE_KEY manquent dans Vercel."
   },
   "vendeur_relances": {
     "commune_defaut": "votre commune",
     "projet_objet": "Votre projet immobilier : où en êtes-vous ?",
-    "projet_corps": "Bonjour,\n\nIl y a quelque temps, vous avez estimé votre bien à {commune} sur le site de MAPA Property.\n\nSi votre projet a avancé, nous pouvons passer voir votre bien et vous donner une estimation précise, sur place et sans engagement. Il suffit de répondre à cet e-mail avec le jour qui vous convient.\n\nSi ce n'est pas le bon moment, aucune réponse n'est nécessaire.\n\nBien cordialement,\nMAPA Property",
+    "projet_corps": "Il y a quelque temps, vous avez estimé votre bien à {commune} sur le site de MAPA Property.\n\nSi votre projet a avancé, nous pouvons passer voir votre bien et vous donner une estimation précise, sur place et sans engagement. Il suffit de répondre à cet e-mail avec le jour qui vous convient.\n\nSi ce n'est pas le bon moment, aucune réponse n'est nécessaire.",
     "parti_objet": "Des nouvelles de votre projet de vente",
-    "parti_corps": "Bonjour,\n\nVous nous aviez parlé de la vente de votre bien à {commune}. Nous espérons que votre projet avance bien.\n\nSi votre situation a changé, ou si un deuxième avis vous est utile une fois votre mandat actuel terminé, nous restons à votre disposition. Il suffit de répondre à cet e-mail.\n\nBien cordialement,\nMAPA Property"
+    "parti_corps": "Vous nous aviez parlé de la vente de votre bien à {commune}. Nous espérons que votre projet avance bien.\n\nSi votre situation a changé, ou si un deuxième avis vous est utile une fois votre mandat actuel terminé, nous restons à votre disposition. Il suffit de répondre à cet e-mail."
   },
   "admin_vendeurs": {
     "titre": "Vendeurs",
@@ -11057,7 +11059,7 @@
     "relire": "Relire la relance",
     "objet": "Objet",
     "texte": "Texte",
-    "texte_aide": "Le lien de désinscription est ajouté automatiquement. Ne critique jamais une autre agence.",
+    "texte_aide": "La salutation, la formule de fin, la signature et le lien de désinscription sont ajoutés automatiquement : ne les écris pas. Ne critique jamais une autre agence.",
     "confirmer": "Envoyer cet e-mail à la personne ?",
     "envoyer": "Valider et envoyer",
     "ecarter": "Écarter",
@@ -11077,7 +11079,11 @@
     "demande_rappel": "Le vendeur veut être rappelé",
     "demande_prix": "Le vendeur veut parler du prix",
     "demande_photos": "Le vendeur veut refaire les photos",
-    "demande_visites": "Le vendeur veut changer les horaires de visite"
+    "demande_visites": "Le vendeur veut changer les horaires de visite",
+    "relances_mal_formees": "{n, plural, one {Une relance n'est pas proposée} other {# relances ne sont pas proposées}} : le texte préparé est incomplet ou contient déjà une salutation ou une formule de fin. Rien ne part tant que ce texte n'est pas corrigé.",
+    "erreur_salutation": "Retire la salutation du début : « Bonjour » est ajouté automatiquement. Rien n'est parti.",
+    "erreur_formule_fin": "Retire la formule de fin et la signature : elles sont ajoutées automatiquement. Rien n'est parti.",
+    "erreur_variable": "Le texte contient encore une partie à remplir entre accolades. Complète-la. Rien n'est parti."
   },
   "admin_prix_annonces": {
     "titre": "Prix annoncés de l'Observatoire",
@@ -11115,7 +11121,7 @@
     "intro": "Les {jours} derniers jours : est-ce que personne ne vient, ou est-ce que les gens abandonnent ?",
     "indisponible": "La mesure n'a pas pu être lue. Recharge la page.",
     "verdict_trop_peu": "Trop peu de monde arrive sur l'estimateur",
-    "verdict_trop_peu_detail": "{n} visites mesurées. Sous {min}, on ne peut pas dire à quelle question les gens abandonnent. Le premier travail est de faire venir du monde.",
+    "verdict_trop_peu_detail": "{n, plural, =0 {Aucune visite mesurée} one {# visite mesurée} other {# visites mesurées}}. Sous {min}, on ne peut pas dire à quelle question les gens abandonnent. Le premier travail est de faire venir du monde.",
     "verdict_abandon": "Les gens viennent, mais abandonnent",
     "verdict_abandon_detail": "{n} visites mesurées, {taux} vont jusqu'au résultat.",
     "verdict_bon": "Le parcours fonctionne",
@@ -11233,7 +11239,8 @@
     "erreur_invalide": "Texte ou date refusés.",
     "erreur_non_validee": "Valide d'abord la publication.",
     "erreur_sql66": "Exécute d'abord le fichier SQL 66.",
-    "erreur_echec": "L'action n'a pas abouti. Réessaie."
+    "erreur_echec": "L'action n'a pas abouti. Réessaie.",
+    "texte_non_enregistre": "Texte modifié mais pas enregistré : le partage et la copie sont fermés. Enregistre le texte, puis valide de nouveau la publication."
   },
   "admin_avant_premiere": {
     "refus_attente": "Ce bien est en avant-première : il peut être publié à partir du {date}. Pour publier avant, annule l'avant-première sur sa fiche.",
@@ -11243,7 +11250,7 @@
     "annuler_confirmer": "Annuler l'avant-première ? Le bien pourra être publié tout de suite.",
     "fiche_vendeur": "Fiche « Rendez-vous vendeur »",
     "vers_contact": "Ajouter aux contacts",
-    "vers_contact_aide": "Crée la fiche avec sa recherche et son accord daté. Elle compte alors dans les biens compatibles et l'avant-première.",
+    "vers_contact_aide": "Crée la fiche avec sa recherche (achat ou location, types, communes, budget, chambres) et son accord daté. Elle compte alors dans les biens compatibles et l'avant-première. Le délai et les villages précis ne sont pas repris : la fiche ne connaît que les communes. Recopie-les sur la fiche si besoin.",
     "vers_contact_ok": "Contact créé.",
     "ouvrir_contact": "Ouvrir {ref}",
     "erreur_introuvable": "Inscription introuvable.",
@@ -11251,11 +11258,13 @@
     "erreur_desinscrit": "Cette personne s'est désinscrite des e-mails : la fiche n'est pas créée.",
     "erreur_doublon": "Cette personne a déjà une fiche. Ouvre-la pour compléter sa recherche.",
     "erreur_echec": "L'action n'a pas abouti. Réessaie.",
-    "espace_vendeur": "Espace vendeur de ce bien"
+    "espace_vendeur": "Espace vendeur de ce bien",
+    "refus_en_cours": "L'e-mail d'avant-première est en cours d'envoi. Le bien pourra être publié 24 heures après le départ du dernier e-mail.",
+    "avertissement_sans_avant_premiere": "{n, plural, one {# contact compatible attend nos biens 24 heures avant leur publication.} other {# contacts compatibles attendent nos biens 24 heures avant leur publication.}} Si tu publies ce bien sans préparer l'avant-première, la promesse ne sera pas tenue pour ce bien."
   },
   "admin_rendez_vous": {
     "titre": "Rendez-vous vendeur",
-    "total": "{n, plural, one {Acquéreur cherche} other {Acquéreurs cherchent}} un bien comme celui-ci",
+    "total": "{n, plural, =0 {Acquéreurs cherchent} one {Acquéreur cherche} other {Acquéreurs cherchent}} un bien comme celui-ci",
     "definition": "Recherches réelles, dans nos contacts, actives depuis moins de {mois} mois, dans un rayon de 8 km. Aucun nom n'apparaît ici : tu peux montrer cet écran.",
     "sans_detail": "En dessous de {min} personnes, aucun détail n'est affiché, pour que personne ne soit reconnu.",
     "trop_peu": "Pas de groupe d'au moins {min} personnes : rien n'est détaillé.",
@@ -11313,7 +11322,9 @@
     "mail_lien_objet": "Votre espace vendeur MAPA Property",
     "mail_lien_corps": "Voici le lien personnel qui ouvre le suivi de votre bien : vues, demandes, visites, avis des visiteurs et prochaine étape.\n\n{lien}\n\nCe lien est valable {mois} mois et ne demande pas de mot de passe. Gardez-le pour vous : toute personne qui l'a peut ouvrir cette page.",
     "mail_confirmer_objet": "Confirmez votre demande",
-    "mail_confirmer_corps": "Vous avez demandé depuis votre espace vendeur : {action}.\n\nPour nous transmettre cette demande, ouvrez ce lien et appuyez sur Confirmer :\n\n{lien}\n\nLe lien est valable {heures} heures. Si cette demande ne vient pas de vous, ne faites rien et prévenez-nous."
+    "mail_confirmer_corps": "Vous avez demandé depuis votre espace vendeur : {action}.\n\nPour nous transmettre cette demande, ouvrez ce lien et appuyez sur Confirmer :\n\n{lien}\n\nLe lien est valable {heures} heures. Si cette demande ne vient pas de vous, ne faites rien et prévenez-nous.",
+    "lecture_indisponible": "Indisponible pour le moment. Revenez dans un instant.",
+    "visites_a_confirmer": "{n, plural, one {# visite passée est en cours de mise à jour.} other {# visites passées sont en cours de mise à jour.}}"
   },
   "admin_espace_vendeur": {
     "titre": "Espace vendeur",
@@ -11325,7 +11336,7 @@
     "action_visites": "Le vendeur veut changer les horaires de visite",
     "traitee": "Marquer comme traitée",
     "lien": "Lien du vendeur",
-    "lien_aide": "Le lien est valable {mois} mois et ne montre que ce bien. Le type de mandat doit être renseigné sur la fiche du bien.",
+    "lien_aide": "Le lien est valable {mois} mois, ne montre que ce bien et vaut pour le mandat en cours : si le type de mandat change ou est retiré, le lien s'arrête. Seul un contact avec le rôle Vendeur ou Bailleur peut le recevoir.",
     "aucun_lien": "Aucun lien actif.",
     "contact_inconnu": "Contact introuvable",
     "valable": "Valable jusqu'au {date}",
@@ -11375,6 +11386,16 @@
     "erreur_vues": "Le nombre de vues n'est pas valable.",
     "erreur_etape": "Le texte est trop long ou la date n'est pas valable.",
     "erreur_avis": "L'avis doit faire entre 3 et 1 000 caractères.",
-    "erreur_coordonnees": "L'avis contient un e-mail, un lien ou un numéro. Retire-le avant de le montrer."
+    "erreur_coordonnees": "L'avis contient un e-mail, un lien ou un numéro. Retire-le avant de le montrer.",
+    "verifier": "Vérifier le contact",
+    "verif_titre": "Vérifie que c'est bien le vendeur de ce bien :",
+    "verif_email": "Le lien partira à : {email}",
+    "confirmer_creer": "Oui, créer le lien pour cette personne",
+    "pas_lui": "Ce n'est pas la bonne personne",
+    "envoyer_a": "Envoyer à {nom} ({email})",
+    "erreur_pas_vendeur": "Ce contact n'a pas le rôle Vendeur ou Bailleur sur sa fiche. Vérifie la référence. Si c'est bien le vendeur, ajoute le rôle sur sa fiche.",
+    "erreur_confirmation": "Vérifie d'abord le contact, puis confirme que c'est la bonne personne.",
+    "erreur_destinataire": "Le destinataire ne correspond plus à ce lien (contact changé, fusionné ou retiré). Rien n'est parti. Crée un nouveau lien.",
+    "erreur_doute": "Le destinataire n'a pas pu être revérifié. Rien n'est parti. Réessaie dans un instant."
   }
 }

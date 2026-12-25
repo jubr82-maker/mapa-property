@@ -301,7 +301,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
   const lastRes = validateLastName(s.lastName);
   const emailRes = validateEmail(s.email);
   const phoneRes = validatePhone(s.phone, s.phoneCountry || DEFAULT_COUNTRY);
-  const adresseOk = adresseValide(s.adresse);
+  const adresseOk = adresseValide(s.adresse, s.type === "terrain");
   const contactValid = adresseOk && firstRes.valid && lastRes.valid && emailRes.valid && phoneRes.valid;
   const contactReady = contactValid && s.contactConsent && s.rgpdConsent && captchaReady;
 

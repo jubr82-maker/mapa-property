@@ -62,7 +62,8 @@ export async function CompatiblesBien({ bienId, publie }: { bienId: string; publ
             <Link href={`/admin/emails/envoi/nouveau?modele=selection&bien=${bienId}`} className="k-btn">{t("proposer_contacts")}</Link>
             <Link href={`/admin/contacts?bien=${bienId}`} className="k-btn k-btn-ghost">{t("voir_dans_liste")}</Link>
           </div>
-          {!publie && !ap && avecAccord > 0 && sql60 ? <AvantPremiereBouton bienId={bienId} n={avecAccord} /> : null}
+          {!publie && !ap && avecAccord > 0 && sql60 ? <p className="k-band k-band-jaune">{ta("avertissement_sans_avant_premiere", { n: avecAccord })}</p> : null}
+      {!publie && !ap && avecAccord > 0 && sql60 ? <AvantPremiereBouton bienId={bienId} n={avecAccord} /> : null}
         </>
       ) : (
         <p className="k-note">{t("bien_aucun_compatible")}</p>

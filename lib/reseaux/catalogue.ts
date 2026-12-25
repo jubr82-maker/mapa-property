@@ -62,7 +62,8 @@ export function contenuDe(p: Publication, langue: Langue): Contenu {
   const t = TEXTES[langue];
   const m = t.modeles[p.modele] as { slides: Slide[]; legende: string; question?: string; reponses?: string[] };
   const commune = LIEUX[p.lieu];
-  const nomCommune = langue === "lb" && commune ? ({ Steinfort: "Stengefort", Mamer: "Mamer", Kehlen: "Kielen", Habscht: "Habscht", Garnich: "Garnech" } as Record<string, string>)[commune] : commune;
+  // Nom de la commune dans la langue de la publication (messages/reseaux/*.json).
+  const nomCommune = commune ? ((t.communes as Record<string, string>)[commune] ?? commune) : null;
   const zone = nomCommune ? t.zone_commune.replace("{commune}", nomCommune) : t.zone_pays;
   const c = p.modele.startsWith("prix") ? chiffreDe(p.lieu) : null;
   const valeur = c ? (langue === "en" ? c.valeur.toLocaleString("en-GB") : String(c.valeur).replace(/\B(?=(\d{3})+$)/g, "\u00a0")) : "";

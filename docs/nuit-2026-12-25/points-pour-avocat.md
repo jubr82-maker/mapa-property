@@ -13,4 +13,5 @@
 11. **Fiche « Rendez-vous vendeur »** : le seuil de trois acquéreurs suffit-il pour que personne ne soit reconnaissable ?
 12. **Procédure en cas de fuite** : notification à la CNPD sous 72 heures, critères d'information des personnes, modèle de registre des violations.
 13. **Rôles de Frédéric Mannis** : référent données et responsable du contrôle KYC, sans conflit d'intérêts ?
-14. **Analyse d'impact (article 35)** : nécessaire ou non pour le CRM, le KYC et l'espace vendeur ?
+14. **Avis de visite montrés au vendeur** : faut-il en informer le visiteur au moment de la visite ?
+15. **Analyse d'impact (article 35)** : nécessaire ou non pour le CRM, le KYC et l'espace vendeur ?

@@ -44,6 +44,21 @@ export const NOMS_FREQUENTS: ReadonlySet<string> = new Set(
   ).split(/\s+/),
 );
 
+/**
+ * Mots courants qui sont aussi des noms de famille ou des prenoms (defaut 15
+ * du controle). Ils restent dans NOMS_FREQUENTS, mais un visiteur peut les
+ * employer comme mots : ecrits en minuscules (« klein », « petit »), ou, pour
+ * un nom commun allemand, apres un nombre (« 3 Zimmer »).
+ */
+const MOTS_AUSSI_NOMS: ReadonlySet<string> = new Set("berg claire frank guy klein koch lang marine max petit pierre rosa weiss zimmer".split(" "));
+const NOMS_COMMUNS_ALLEMANDS: ReadonlySet<string> = new Set(["zimmer"]);
+function motAussiNomPermis(mot: string, avant: string): boolean {
+  const cle = cleMot(mot);
+  if (!MOTS_AUSSI_NOMS.has(cle)) return false;
+  if (mot === mot.toLowerCase()) return true;
+  return NOMS_COMMUNS_ALLEMANDS.has(cle) && /\d\s*$/.test(avant);
+}
+
 // ---------------------------------------------------------------- visiteur
 
 /** Rue nommee sans numero (« j'habite rue du Commerce ») et voie puis numero. */
@@ -76,8 +91,12 @@ function motProche(cle: string, vocabulaire: ReadonlyMap<string, string>): strin
   return null;
 }
 
-/** Texte d'un visiteur : masque, puis reduit aux mots connus du site. */
-export function nettoyerTexteVisiteur(texte: string, vocabulaire: ReadonlyMap<string, string>, connues: readonly ValeurConnue[] = []): string {
+/**
+ * Texte d'un visiteur : masque, puis reduit aux mots connus du site.
+ * `retires` (facultatif) recoit les mots inconnus retires, pour le controle
+ * final de la passerelle (un texte brut glisse ailleurs est reconnu).
+ */
+export function nettoyerTexteVisiteur(texte: string, vocabulaire: ReadonlyMap<string, string>, connues: readonly ValeurConnue[] = [], retires?: Set<string>): string {
   let s = normaliser(texte);
   s = s.replace(CADASTRE, " [cadastre] ").replace(NUMERO_CADASTRAL_SEUL, "[cadastre]").replace(NAISSANCE, "[naissance]");
   s = texteVersIA(s, connues);
@@ -91,11 +110,14 @@ export function nettoyerTexteVisiteur(texte: string, vocabulaire: ReadonlyMap<st
     const chiffres = m.replace(/\D/g, "");
     return UNITE.test(tout.slice(pos + m.length)) || /00$/.test(chiffres) ? m : cacher("[nombre]");
   });
-  s = s.replace(/\p{L}+/gu, (mot) => {
+  s = s.replace(/\p{L}+/gu, (mot, pos: number, tout: string) => {
     if (mot.length <= 2) return mot;
     const cle = cleMot(mot);
-    if (vocabulaire.has(cle)) return mot;
-    return motProche(cle, vocabulaire) ?? cacher("[mot]");
+    if (vocabulaire.has(cle) || motAussiNomPermis(mot, tout.slice(Math.max(0, pos - 6), pos))) return mot;
+    const proche = motProche(cle, vocabulaire);
+    if (proche) return proche;
+    if (mot.length >= 4) retires?.add(mot);
+    return cacher("[mot]");
   });
   s = s.replace(/\uE000(.)\uE001/gu, (_m, c: string) => abri[c.charCodeAt(0) - 0xe100] ?? "");
   return s.replace(/(?:\[mot\][\s,.'’-]*){2,}/g, "[mot] ").replace(/[ \t]{2,}/g, " ").trim();
@@ -129,14 +151,20 @@ const MOTIFS_ANNONCE: RegExp[] = [
   // Nom annonce : civilite, ou role (contact, proprietaire, agent...).
   new RegExp(`(?<![\\p{L}\\d])${M_CIVILITE}\\s+${NOM_PROPRE}(?:\\s+${NOM_PROPRE}){0,2}`, "gu"),
 ];
-const ROLE_NOM = new RegExp(`(\\b(?:[Cc]ontact(?:ez)?|[Aa]gent(?:e)?|[Pp]ropri[ée]taires?|[Vv]endeurs?|[Vv]endeuse|[Nn][ée]gociat(?:eur|rice)|[Cc]onseill(?:er|[eè]re)|[Oo]wner|[Ss]eller|[Ee]igent[üu]mer(?:in)?|[Vv]erk[äa]ufer(?:in)?|[Aa]nsprechpartner(?:in)?|[Rr]endez-vous avec|[Vv]isites? avec)\\s*:?\\s*\\n?\\s*)(${NOM_PROPRE}(?:\\s+${NOM_PROPRE}){1,2})`, "gu");
+const ROLE_NOM = new RegExp(`(\\b(?:[Cc]ontact(?:ez)?|[Aa]gent(?:e)?|[Pp]ropri[ée]taires?|[Vv]endeurs?|[Vv]endeuse|[Nn][ée]gociat(?:eur|rice)|[Cc]onseill(?:er|[eè]re)|[Oo]wner|[Ss]eller|[Ee]igent[üu]mer(?:in)?|[Vv]erk[äa]ufer(?:in)?|[Aa]nsprechpartner(?:in)?|[Rr]endez-vous avec|[Vv]isites? avec)\\s*:?\\s*\\n?\\s*)(${NOM_PROPRE}(?:\\s+${NOM_PROPRE}){0,2})`, "gu");
 /** Prenom ou nom frequent suivi d'un autre nom propre : « Jean Dupont ». */
 const PAIRE_NOM = new RegExp(`(?<![\\p{L}\\d-])(${NOM_PROPRE})\\s+(${NOM_PROPRE})(?![\\p{L}-])`, "gu");
 
 export const REPERE_RE = /\[\[R\d{1,4}\]\]/g;
 
-/** Annonce : chaque donnee personnelle devient un repere [[R1]] ; la table reste chez nous. */
-export function mettreReperes(texte: string, reperes: Reperes = new Map()): { texte: string; reperes: Reperes } {
+/**
+ * Annonce : chaque donnee personnelle devient un repere [[R1]] ; la table
+ * reste chez nous. Avec `vocabulaire` (passerelle), tout mot a majuscule
+ * inconnu du site devient aussi un repere : un nom sans civilite
+ * (« Appelez Prenom Nom », « proprietaire Nom ») ne sort pas, et revient tel
+ * quel au retour. `inconnus` et `mots` servent au controle de doute.
+ */
+export function mettreReperes(texte: string, reperes: Reperes = new Map(), vocabulaire?: ReadonlyMap<string, string>): { texte: string; reperes: Reperes; inconnus: number; mots: number } {
   // Un repere deja ecrit dans le texte colle ne doit pas etre pris pour un des notres.
   let s = normaliser(texte).replace(/\[\[(R\d{1,4})\]\]/g, "($1)");
   const parValeur = new Map([...reperes].map(([k, v]) => [v, k] as const));
@@ -159,7 +187,21 @@ export function mettreReperes(texte: string, reperes: Reperes = new Map()): { te
   }
   s = s.replace(ROLE_NOM, (_m, role: string, nom: string) => `${role}${poser(nom)}`);
   s = s.replace(PAIRE_NOM, (m, a: string, b: string) => (NOMS_FREQUENTS.has(cleMot(a)) || NOMS_FREQUENTS.has(cleMot(b)) ? poser(m) : m));
-  return { texte: s, reperes };
+  let inconnus = 0;
+  let mots = 0;
+  if (vocabulaire) {
+    // Les reperes deja poses ne sont pas relus (« R1 » n'est pas un mot).
+    s = s.split(/(\[\[R\d{1,4}\]\])/).map((morceau, i) => (i % 2 ? morceau : morceau.replace(/\p{L}[\p{L}'’-]*/gu, (mot) => {
+      if (mot.length < 3) return mot;
+      mots++;
+      if (!/^\p{Lu}/u.test(mot)) return mot;
+      const cles = mot.split(/['’-]/).filter((x) => x.length >= 2).map(cleMot);
+      if (cles.length && cles.every((c) => vocabulaire.has(c))) return mot;
+      inconnus++;
+      return poser(mot);
+    }))).join("");
+  }
+  return { texte: s, reperes, inconnus, mots };
 }
 
 /** Remet le texte d'origine a la place des reperes. `json` : la reponse est du JSON, valeurs echappees. */

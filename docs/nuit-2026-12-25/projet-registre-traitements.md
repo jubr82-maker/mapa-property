@@ -19,8 +19,8 @@
 | Traitement | Personnes | Données | Base légale proposée | Conservation proposée | Destinataires |
 |---|---|---|---|---|---|
 | Relance des vendeurs | Propriétaires ayant donné leur accord | Coordonnées, délai de vente, statut « Parti ailleurs » | Consentement | Jusqu'au retrait, 3 ans au plus | Supabase, IONOS |
-| Espace vendeur | Vendeurs sous mandat | Lien personnel (empreinte seulement), consultations | Exécution du mandat | Durée du lien, suite à confirmer | Supabase, Vercel |
-| Visites et avis | Personnes ayant visité un bien | Date, avis relu, sans identité côté vendeur | Intérêt légitime | À confirmer | Supabase |
+| Espace vendeur | Vendeurs sous mandat | Lien personnel (empreinte seulement), date de dernière ouverture, demandes d'action, prochaine étape | Exécution du mandat | Lien : 6 mois. Lignes gardées ensuite : durée à fixer | Supabase, Vercel, IONOS (e-mails) |
+| Visites et avis | Personnes ayant visité un bien | Date, statut, avis relu ; aucune colonne ne reçoit l'identité du visiteur | Intérêt légitime | À confirmer | Supabase |
 | Notifications du téléphone | Équipe | Adresse technique de l'appareil ; texte fixe, sans donnée de client | Intérêt légitime | Jusqu'au retrait de l'appareil | Apple, Google, Mozilla ou Microsoft selon l'appareil |
 
 ## Absents du brouillon, à ajouter

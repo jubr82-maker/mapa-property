@@ -38,7 +38,7 @@ const vider = () => { for (const k of Object.keys(db.tables)) delete db.tables[k
 const envois: { to?: unknown; subject?: string }[] = [];
 const envoyeur = (async (m: { to: string; subject: string }) => { envois.push(m); return { ok: true }; }) as never;
 const empreinte = (e: string) => `empreinte-${e}`;
-const TEXTE = { objet: "Votre projet immobilier", corps: "Bonjour, ceci est un texte de test assez long." };
+const TEXTE = { objet: "Votre projet immobilier", corps: "Ceci est un texte de relance de test assez long." };
 
 await test("reponses du projet : bornees, date de l'accord fixee par le serveur", () => {
   const b: Record<string, unknown> = { delaiVente: "demain", prixAchat: -5, anneeAchat: 2090, adresseBien: "1", relanceAccord: "oui", relanceAccordLe: "2001-01-01" };

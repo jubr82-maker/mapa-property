@@ -40,41 +40,58 @@ export const relaisEmail = (): string | null => {
 };
 const sauf = () => ({ sauf: relaisEmail() ?? undefined });
 
+export type Ouverture = { id: string | null; appareils: number };
+
 /**
  * Ouvre une alerte et notifie. Meme type deja ouvert et non vu : l'alerte
- * compte une occurrence de plus (les rappels continuent), rien de nouveau.
- * Retourne l'identifiant, ou null (SQL 63 absent). Jamais d'exception.
+ * compte une occurrence de plus, et sonne de nouveau si la derniere
+ * notification date de 9 minutes ou plus (les rappels marchent ainsi meme
+ * avant le SQL 64). Une alerte d'essai sonne a chaque essai. Retourne
+ * l'identifiant (null : SQL 63 absent) et le nombre d'appareils atteints.
+ * Jamais d'exception.
  */
-export async function ouvrirAlerte(type: TypeAlerte, faits: Record<string, unknown> = {}, now = new Date()): Promise<string | null> {
+export async function ouvrirAlerteDetail(type: TypeAlerte, faits: Record<string, unknown> = {}, now = new Date()): Promise<Ouverture> {
   try {
     const svc = supabaseService();
     const detail = detailSur(Object.fromEntries(Object.entries(faits).map(([k, v]) => [k, typeof v === "string" ? v.replace(/^t:/, "") : v])));
+    type EnCours = { id: string; occurrences: number; notifications: number; derniere_notification_le: string | null };
     const enCours = async () => {
-      const { data, error } = await svc.from("securite_alertes").select("id,occurrences").eq("type", type).is("vu_le", null).limit(1);
+      const { data, error } = await svc.from("securite_alertes").select("id,occurrences,notifications,derniere_notification_le").eq("type", type).is("vu_le", null).limit(1);
       if (error) return undefined;
-      return ((data ?? []) as { id: string; occurrences: number }[])[0] ?? null;
+      return ((data ?? []) as EnCours[])[0] ?? null;
     };
-    const plusUne = async (a: { id: string; occurrences: number }) => {
-      await svc.from("securite_alertes").update({ occurrences: a.occurrences + 1, detail }).eq("id", a.id);
-      return a.id;
+    const sonner = (id: string) => notifier("securite", `${PAGE_ALERTES}/${id}`, sauf());
+    const plusUne = async (a: EnCours): Promise<Ouverture> => {
+      const due = type === "essai" || !a.derniere_notification_le || now.getTime() - Date.parse(a.derniere_notification_le) >= REPETITION_MS;
+      if (!due) {
+        await svc.from("securite_alertes").update({ occurrences: a.occurrences + 1, detail }).eq("id", a.id);
+        return { id: a.id, appareils: 0 };
+      }
+      // Reservee par le numero de rappel : deux ouvertures simultanees ne sonnent qu'une fois.
+      const { data } = await svc.from("securite_alertes").update({ occurrences: a.occurrences + 1, detail, notifications: a.notifications + 1, derniere_notification_le: now.toISOString() }).eq("id", a.id).eq("notifications", a.notifications).select("id");
+      return { id: a.id, appareils: (data ?? []).length ? await sonner(a.id) : 0 };
     };
     const deja = await enCours();
-    if (deja === undefined) return null;
+    if (deja === undefined) return { id: null, appareils: 0 };
     if (deja) return await plusUne(deja);
     const iso = now.toISOString();
     const { data, error } = await svc.from("securite_alertes").insert({ type, detail, ouverte_le: iso, occurrences: 1, notifications: 1, derniere_notification_le: iso, vu_le: null, relais_le: null }).select("id").single();
     if (error || !data) {
       // Deux anomalies au meme instant : l'index unique n'en garde qu'une.
       const autre = error?.code === "23505" ? await enCours() : null;
-      return autre ? await plusUne(autre) : null;
+      return autre ? await plusUne(autre) : { id: null, appareils: 0 };
     }
     const id = String((data as { id: string }).id);
-    await notifier("securite", `${PAGE_ALERTES}/${id}`, sauf());
-    return id;
+    return { id, appareils: await sonner(id) };
   } catch {
     console.warn("[alertes] ouverture impossible", { type });
-    return null;
+    return { id: null, appareils: 0 };
   }
+}
+
+/** Comme ouvrirAlerteDetail, identifiant seulement (null : SQL 63 absent). */
+export async function ouvrirAlerte(type: TypeAlerte, faits: Record<string, unknown> = {}, now = new Date()): Promise<string | null> {
+  return (await ouvrirAlerteDetail(type, faits, now)).id;
 }
 
 /** Derniere alerte de ce type ouverte apres `depuis` ? (undefined : base illisible) */

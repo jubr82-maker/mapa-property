@@ -129,5 +129,12 @@
       ],
       "legende": "Kritt eis Objeten 24 Stonne virun der Publikatioun:\n{lien}\n\n{mention}"
     }
+  },
+  "communes": {
+    "Steinfort": "Stengefort",
+    "Mamer": "Mamer",
+    "Kehlen": "Kielen",
+    "Habscht": "Habscht",
+    "Garnich": "Garnech"
   }
 }

@@ -19,7 +19,7 @@ const JOUR_MS = 86_400_000;
 /** Une demande non confirmee par e-mail s'annule seule apres 24 h. */
 export const HEURES_CONFIRMATION = 24;
 
-export type Acces = { id: string; property_id: string; contact_id: string };
+export type Acces = { id: string; property_id: string; contact_id: string; mandat: string };
 
 export type EspaceVendeur = {
   titre: string | null;
@@ -29,18 +29,49 @@ export type EspaceVendeur = {
   immotop: { vues: number; releve_le: string } | null;
   demandes: number | null;
   prevues: string[];
+  /** Visites prevues dont la date est passee, pas encore notees faites ou annulees. */
+  aConfirmer: number;
   faites: number;
   avis: { le: string; texte: string }[];
   etape: { texte: string; prevue_le: string | null } | null;
+  /** Lecture en echec : la page dit « Indisponible », jamais un faux zero. */
+  indisponible: { visites: boolean; immotop: boolean; etape: boolean };
 };
 
-/** Acces en cours de validite, retrouve par l'empreinte du jeton seulement. */
+/**
+ * Acces en cours de validite, retrouve par l'empreinte du jeton seulement.
+ * Le lien est rattache a UN bien et a UN mandat : si le mandat du bien a
+ * change ou a ete retire depuis la creation, le lien ne vaut plus rien.
+ * Lecture impossible : refuse (jamais d'acces dans le doute).
+ */
 export async function accesDuJeton(svc: SupabaseClient, jeton: unknown, now = new Date()): Promise<Acces | null> {
   if (!estJeton(jeton)) return null;
-  const { data, error } = await svc.from("vendeur_acces").select("id,property_id,contact_id,expire_le,revoque_le").eq("empreinte", empreinteJeton(jeton)).limit(1);
+  const { data, error } = await svc.from("vendeur_acces").select("id,property_id,contact_id,mandat,expire_le,revoque_le").eq("empreinte", empreinteJeton(jeton)).limit(1);
   const a = ((data ?? []) as (Acces & { expire_le: string; revoque_le: string | null })[])[0];
-  if (error || !a || a.revoque_le || !(Date.parse(a.expire_le) > now.getTime())) return null;
-  return { id: a.id, property_id: a.property_id, contact_id: a.contact_id };
+  if (error || !a || a.revoque_le || !(Date.parse(a.expire_le) > now.getTime()) || !a.mandat) return null;
+  const b = await svc.from("properties").select("mandate_type").eq("id", a.property_id).limit(1);
+  const mandat = ((b.data ?? []) as { mandate_type: string | null }[])[0]?.mandate_type ?? null;
+  if (b.error || mandat !== a.mandat) return null;
+  return { id: a.id, property_id: a.property_id, contact_id: a.contact_id, mandat: a.mandat };
+}
+
+/** Roles de la fiche contact qui autorisent un espace vendeur. */
+export const ROLES_ESPACE_VENDEUR = ["vendeur", "bailleur"] as const;
+export const estRoleVendeur = (roles: readonly string[] | null | undefined): boolean => (roles ?? []).some((r) => (ROLES_ESPACE_VENDEUR as readonly string[]).includes(r));
+
+export type ContactVendeur = { id: string; reference: string; prenom: string | null; nom: string | null; email: string | null; langue: string; roles: string[]; fusionne_dans: string | null };
+/** Fiche relue par son identifiant. null : absente ; undefined : lecture impossible (doute). */
+export async function contactParId(svc: SupabaseClient, contactId: string): Promise<ContactVendeur | null | undefined> {
+  try {
+    const { data, error } = await svc.from("crm_contacts").select("reference").eq("id", contactId).limit(1);
+    if (error) return undefined;
+    const ref = ((data ?? []) as { reference: string }[])[0]?.reference;
+    if (!ref) return null;
+    const c = (await lireContactParReference(svc, ref))?.contact;
+    return c && c.id === contactId ? c : null;
+  } catch {
+    return undefined;
+  }
 }
 
 type Bien = { slug: string | null; city: string | null; is_published: boolean | null; title_fr: string | null; title_en: string | null; title_de: string | null };
@@ -68,9 +99,11 @@ export async function contenuEspace(svc: SupabaseClient, bienId: string, locale:
     immotop: ((immotop.data ?? []) as { vues: number; releve_le: string }[])[0] ?? null,
     demandes: demandes.error ? null : (demandes.count ?? 0),
     prevues: v.filter((x) => x.statut === "prevue" && Date.parse(x.visite_le) >= now.getTime()).map((x) => x.visite_le).reverse(),
+    aConfirmer: v.filter((x) => x.statut === "prevue" && Date.parse(x.visite_le) < now.getTime()).length,
     faites: v.filter((x) => x.statut === "faite").length,
     avis: v.filter((x) => x.statut === "faite" && x.avis && x.avis_montre_le).map((x) => ({ le: x.visite_le, texte: x.avis! })),
     etape: ((etape.data ?? []) as { texte: string; prevue_le: string | null }[])[0] ?? null,
+    indisponible: { visites: Boolean(visites.error), immotop: Boolean(immotop.error), etape: Boolean(etape.error) },
   };
 }
 
@@ -92,10 +125,12 @@ export async function destinataireDe(svc: SupabaseClient, contactId: string): Pr
   const { data } = await svc.from("crm_contacts").select("reference").eq("id", contactId).limit(1);
   const ref = ((data ?? []) as { reference: string }[])[0]?.reference;
   const c = ref ? (await lireContactParReference(svc, ref))?.contact : null;
-  return c?.email ? { email: c.email, langue: c.langue === "en" || c.langue === "de" ? c.langue : "fr" } : null;
+  // Fiche fusionnee ou qui n'est plus celle d'un vendeur : rien ne part.
+  if (!c?.email || c.fusionne_dans || !estRoleVendeur(c.roles)) return null;
+  return { email: c.email, langue: c.langue === "en" || c.langue === "de" ? c.langue : "fr" };
 }
 
-export type Outils = { envoyer?: typeof sendMail; destinataire?: typeof destinataireDe; prevenir?: typeof notifier };
+export type Outils = { envoyer?: typeof sendMail; destinataire?: typeof destinataireDe; prevenir?: typeof notifier; contact?: typeof contactParId };
 
 /** Demande d'action : rien n'est transmis avant la confirmation par l'e-mail du vendeur. */
 export async function demanderAction(svc: SupabaseClient, jeton: unknown, action: unknown, now = new Date(), o: Outils = {}): Promise<"ok" | "invalide" | "limite" | "echec"> {

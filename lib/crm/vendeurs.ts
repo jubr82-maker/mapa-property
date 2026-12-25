@@ -93,6 +93,28 @@ export async function chargerVendeurs(svc: SupabaseClient, now = new Date()): Pr
   };
 }
 
+// Le modele d'e-mail client (lib/email/layout.ts, emailClient) ajoute deja
+// la salutation, la formule de fin et la signature : un texte qui les
+// contient enverrait deux « Bonjour » et deux formules de fin.
+const SALUTATION = /^\s*(?:bonjour|bonsoir|madame|monsieur|ch[eè]re?s?|salut|hello|hi|dear|good (?:morning|afternoon|evening)|guten (?:tag|morgen|abend)|hallo|sehr geehrte|liebe[rs]?|moien)\b/i;
+const FORMULE_FIN = /\b(?:cordialement|salutations|bien [àa] vous|regards|sincerely|best wishes|yours (?:faithfully|truly)|gr[üu](?:ß|ss)en?|gr[üu](?:ß|ss)e|mat beschte|gr[ée]iss)\b|^mapa property[.,]?$/im;
+
+export type DefautRelance = "texte" | "salutation" | "formule_fin" | "variable";
+
+/** Relance mal formee : code du defaut, ou null si elle peut etre proposee et envoyee. */
+export function defautRelance(objet: string, corps: string): DefautRelance | null {
+  const o = objet.replace(/\s+/g, " ").trim();
+  const c = corps.replace(/\r\n/g, "\n").trim();
+  if (o.length < 3 || o.length > 150 || c.length < 20 || c.length > 3000) return "texte";
+  // Variable non remplie (« {commune} ») : texte incomplet.
+  if (/[{}]/.test(o) || /[{}]/.test(c)) return "variable";
+  if (SALUTATION.test(c)) return "salutation";
+  // Formule de fin : cherchee dans les deux dernieres lignes.
+  const fin = c.split("\n").map((l) => l.trim()).filter(Boolean).slice(-2).join("\n");
+  if (FORMULE_FIN.test(fin)) return "formule_fin";
+  return null;
+}
+
 export async function texteRelance(palier: Palier, langue: Vendeur["langue"], commune: string | null): Promise<{ objet: string; corps: string }> {
   const t = await getTranslations({ locale: langue, namespace: "vendeur_relances" });
   const famille = palier.startsWith("parti") ? "parti" : "projet";
@@ -118,13 +140,14 @@ async function aRefuse(svc: SupabaseClient, email: string, empreinteDe: (e: stri
   return ((contact.data ?? []) as { consentement_offres: boolean | null }[]).some((c) => c.consentement_offres === false);
 }
 
-export type ResultatRelance = "ok" | "introuvable" | "deja" | "refus" | "texte" | "sql65" | "echec";
+export type ResultatRelance = "ok" | "introuvable" | "deja" | "refus" | DefautRelance | "sql65" | "echec";
 
 /** Envoi valide par Julien. La decision est reservee AVANT l'envoi (cle unique) : jamais deux fois. */
 export async function envoyerRelance(svc: SupabaseClient, a: { id: string; palier: Palier; objet: string; corps: string; qui: string }, now = new Date(), envoyer: typeof sendMail = sendMail, empreinteDe: (e: string) => string | null = empreinteEmail): Promise<ResultatRelance> {
   const objet = a.objet.replace(/\s+/g, " ").trim();
   const corps = a.corps.replace(/\r\n/g, "\n").trim();
-  if (objet.length < 3 || objet.length > 150 || corps.length < 20 || corps.length > 3000) return "texte";
+  const defaut = defautRelance(objet, corps);
+  if (defaut) return defaut;
   const e = await chargerVendeurs(svc, now);
   if (!e.sql65) return "sql65";
   const r = e.relances.find((x) => x.vendeur.id === a.id && x.palier === a.palier);

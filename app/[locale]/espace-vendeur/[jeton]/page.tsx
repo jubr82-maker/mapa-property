@@ -52,6 +52,12 @@ async function Contenu({ e, l, jeton }: { e: EspaceVendeur; l: Locale; jeton: st
   return (
     <div className="mt-4 space-y-12">
       <p className="text-lg text-ink-mid break-words">{[e.titre, e.ville].filter(Boolean).join(", ")}</p>
+      {e.indisponible.etape ? (
+        <section className="space-y-2">
+          <h2 className={TITRE}>{t("etape")}</h2>
+          <p className="text-base text-ink-mid">{t("lecture_indisponible")}</p>
+        </section>
+      ) : null}
       {e.etape ? (
         <section className="space-y-2">
           <h2 className={TITRE}>{t("etape")}</h2>
@@ -64,23 +70,28 @@ async function Contenu({ e, l, jeton }: { e: EspaceVendeur; l: Locale; jeton: st
         {e.enLigne ? null : <p className="mt-2 text-base text-ink-mid">{t("hors_ligne")}</p>}
         <dl className="mt-6 grid grid-cols-1 gap-8 sm:grid-cols-3">
           {chiffre(t("vues_site"), e.vuesSite?.mois ?? null, e.vuesSite ? t("vues_site_note", { total: e.vuesSite.total }) : "")}
-          {e.immotop ? chiffre(t("vues_immotop"), e.immotop.vues, t("vues_immotop_note", { date: formatDateOnly(e.immotop.releve_le, l) })) : null}
+          {e.immotop ? chiffre(t("vues_immotop"), e.immotop.vues, t("vues_immotop_note", { date: formatDateOnly(e.immotop.releve_le, l) })) : e.indisponible.immotop ? chiffre(t("vues_immotop"), null, "") : null}
           {chiffre(t("demandes"), e.demandes, t("demandes_note"))}
         </dl>
       </section>
       <section className="space-y-3">
         <h2 className={TITRE}>{t("visites")}</h2>
-        <p className="text-lg text-ink">{t("visites_faites", { n: e.faites })}</p>
-        {e.prevues.length ? (
+        {e.indisponible.visites ? <p className="text-base text-ink-mid">{t("lecture_indisponible")}</p> : (
           <>
-            <p className="text-base text-ink-mid">{t("visites_prevues")}</p>
-            <ul className="space-y-1 text-lg text-ink">{e.prevues.map((d, i) => <li key={`${d}${i}`}>{formatDateTime(d, l)}</li>)}</ul>
+            <p className="text-lg text-ink">{t("visites_faites", { n: e.faites })}</p>
+            {e.aConfirmer ? <p className="text-base text-ink-mid">{t("visites_a_confirmer", { n: e.aConfirmer })}</p> : null}
+            {e.prevues.length ? (
+              <>
+                <p className="text-base text-ink-mid">{t("visites_prevues")}</p>
+                <ul className="space-y-1 text-lg text-ink">{e.prevues.map((d, i) => <li key={`${d}${i}`}>{formatDateTime(d, l)}</li>)}</ul>
+              </>
+            ) : <p className="text-base text-ink-mid">{t("visites_aucune")}</p>}
           </>
-        ) : <p className="text-base text-ink-mid">{t("visites_aucune")}</p>}
+        )}
       </section>
       <section className="space-y-4">
         <h2 className={TITRE}>{t("avis")}</h2>
-        {e.avis.length ? e.avis.map((a, i) => (
+        {e.indisponible.visites ? <p className="text-base text-ink-mid">{t("lecture_indisponible")}</p> : e.avis.length ? e.avis.map((a, i) => (
           <blockquote key={`${a.le}${i}`} className="border-t border-line pt-4">
             <p className="whitespace-pre-line text-lg text-ink break-words">{a.texte}</p>
             <footer className="mt-1 text-sm text-ink-mid">{t("avis_le", { date: formatDateOnly(a.le, l) })}</footer>

@@ -67,6 +67,10 @@ export type DemandeIA = {
 
 export type ReponseIA = ClaudeCall & { champs: string[]; raison?: string };
 
+/** Texte d'annonce : au-dela de 4 mots inconnus ET de 35 % des mots, l'appel est bloque. */
+const SEUIL_INCONNUS_MIN = 4;
+const PART_INCONNUS_MAX = 0.35;
+
 export async function appelerIA(d: DemandeIA, opts: { apiKey?: string | null; fetcher?: Fetcher } = {}): Promise<ReponseIA> {
   const champs = champsJournal(Object.keys(d.champs));
   const refus = (raison: string): ReponseIA => {
@@ -77,6 +81,7 @@ export async function appelerIA(d: DemandeIA, opts: { apiKey?: string | null; fe
   const regle = FONCTIONS_IA[d.fonction] as Regle | undefined;
   if (!regle) return refus("fonction_inconnue");
   const reperes: Reperes = new Map();
+  const retires = new Set<string>();
   const propres: Record<string, string> = {};
   try {
     for (const [nom, valeur] of Object.entries(d.champs)) {
@@ -87,8 +92,16 @@ export async function appelerIA(d: DemandeIA, opts: { apiKey?: string | null; fe
       else if (famille === "code") {
         if (!/^[a-z]{2,20}$/.test(brut)) return refus("code_invalide");
         propres[nom] = brut;
+      } else if (famille === "visiteur") {
+        propres[nom] = nettoyerTexteVisiteur(brut, await vocabulaireDuSite(), d.valeursConnues, retires);
       } else {
-        propres[nom] = famille === "visiteur" ? nettoyerTexteVisiteur(brut, await vocabulaireDuSite(), d.valeursConnues) : mettreReperes(brut, reperes).texte;
+        const r = mettreReperes(brut, reperes, await vocabulaireDuSite());
+        // Trop de mots inconnus du site (texte dans une autre langue, liste de
+        // noms...) : le nettoyage n'est pas sur, rien ne part.
+        if (r.inconnus > SEUIL_INCONNUS_MIN && r.inconnus > r.mots * PART_INCONNUS_MAX) return refus("texte_non_reconnu");
+        propres[nom] = r.texte;
+      }
+      if (famille === "visiteur" || famille === "annonce") {
         const doute = resteDouteux(propres[nom], famille);
         if (doute) return refus(doute);
       }
@@ -98,9 +111,14 @@ export async function appelerIA(d: DemandeIA, opts: { apiKey?: string | null; fe
     return refus("nettoyage_impossible");
   }
   const { consigne, messages } = d.composer(Object.freeze(propres));
-  // Un texte brut glisse dans composer (sans passer par les champs) est reconnu ici.
+  // Un texte brut glisse dans composer (sans passer par les champs) est
+  // reconnu ici : valeurs mises en reperes, dans la consigne comme dans les
+  // messages ; mots retires d'un texte de visiteur, dans les messages (la
+  // consigne porte du contenu publie, qui peut contenir les memes mots).
   const envoye = normaliser(messages.map((m) => m.content).join("\n"));
-  for (const v of reperes.values()) if (v.length >= 5 && envoye.includes(v)) return refus("texte_brut");
+  const envoyeTout = `${normaliser(consigne)}\n${envoye}`;
+  for (const v of reperes.values()) if (v.length >= 5 && envoyeTout.includes(v)) return refus("texte_brut");
+  for (const mot of retires) if (new RegExp(`(?<!\\p{L})${mot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "u").test(envoye)) return refus("texte_brut");
   const call = await callClaudeMessages(
     { model: regle.modele, system: consigne, messages, maxTokens: d.maxTokens, effort: d.effort ?? "low", noThinking: d.noThinking, cacheSystem: d.cacheSystem, timeoutMs: d.timeoutMs, valeursConnues: d.valeursConnues, usage: d.fonction },
     opts,

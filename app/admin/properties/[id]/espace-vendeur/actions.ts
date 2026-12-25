@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { depuisSaisieLocale, estUuid } from "@/lib/crm/contacts-outils";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
-import { ajouterVisite, creerAcces, definirEtape, enregistrerAvis, envoyerLien, releverImmotop, revoquerAcces, statutVisite, traiterDemande, type Creation, type Resultat } from "@/lib/vendeur/gestion";
+import { ajouterVisite, creerAcces, definirEtape, enregistrerAvis, envoyerLien, releverImmotop, revoquerAcces, statutVisite, traiterDemande, verifierContact, type Creation, type Resultat, type Verification } from "@/lib/vendeur/gestion";
 
 const NON: { ok: false; erreur: string } = { ok: false, erreur: "echec" };
 const chemin = (id: string) => `/admin/properties/${id}/espace-vendeur`;
@@ -20,18 +20,29 @@ async function garde(...ids: string[]): Promise<string | null> {
 }
 const rendre = <T extends { ok: boolean }>(bien: string, r: T): T => { revalidatePath(chemin(bien)); return r; };
 
-export async function creerAccesAction(bien: string, contactRef: string): Promise<Creation> {
+const refContact = (v: unknown) => String(v ?? "").trim().toUpperCase();
+
+/** Etape 1 : montre le nom et l'adresse masquee du contact, sans rien creer. */
+export async function verifierContactAction(bien: string, contactRef: string): Promise<Verification> {
   const qui = await garde(bien);
+  if (!qui) return { ok: false, erreur: "echec" };
+  return verifierContact(supabaseService(), bien, refContact(contactRef));
+}
+
+/** Etape 2 : lien cree seulement pour la personne confirmee a l'etape 1. */
+export async function creerAccesAction(bien: string, contactRef: string, confirmeId: string): Promise<Creation> {
+  const qui = await garde(bien, confirmeId);
   if (!qui) return NON;
-  const r = await creerAcces(supabaseService(), { bienId: bien, contactRef: String(contactRef).trim().toUpperCase(), qui });
+  const r = await creerAcces(supabaseService(), { bienId: bien, contactRef: refContact(contactRef), confirmeId, qui });
   if (r.ok) await logSensitive({ actor: qui, action: "settings", detail: "espace_vendeur_cree", target: "properties", id: bien });
   return rendre(bien, r);
 }
 
-export async function envoyerLienAction(bien: string, jeton: string): Promise<Resultat> {
+/** Envoi : le destinataire confirme (`contactRef`) est reverifie cote serveur. */
+export async function envoyerLienAction(bien: string, jeton: string, contactRef: string): Promise<Resultat> {
   const qui = await garde(bien);
   if (!qui || typeof jeton !== "string") return NON;
-  const r = await envoyerLien(supabaseService(), bien, jeton);
+  const r = await envoyerLien(supabaseService(), { bienId: bien, jeton, contactRef: refContact(contactRef) });
   if (r.ok) await logSensitive({ actor: qui, action: "email", detail: "espace_vendeur", target: "properties", id: bien, count: 1 });
   return r;
 }
