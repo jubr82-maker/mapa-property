@@ -3,8 +3,20 @@
    Contrastes recalcules (formule WCAG) : sapin sur blanc chaud 14,83 ;
    sapin sur creme 12,98 ; sapin sur cuivre 8,09 ; creme sur sapin 12,98 ;
    sapin adouci (#5C5D54) sur blanc chaud 6,13, sur creme 5,37.
-   Bouton desactive : opacite 0,7, soit creme sur sapin attenue 5,26 sur
-   blanc chaud et 5,36 sur creme (AA). Texte jamais coupe. */
+   Bouton desactive : opacite 0,7, soit creme sur sapin attenue 5,22 sur
+   blanc chaud et 5,36 sur creme (AA). Texte jamais coupe.
+   Titre, introduction et fond de la page : palette fixe, quel que soit le
+   theme choisi dans « Mes couleurs » (meme methode que le menu) ; sapin sur
+   blanc chaud 14,83, sapin adouci sur blanc chaud 6,13, creme sur sapin
+   12,98 pour l'en-tete du telephone. */
+
+/* Fond de la page et en-tete du telephone : la page impose sa palette
+   (!important : le theme de l'admin pose ses propres couleurs). */
+body[data-admin] [data-admin-shell]:has(.kp-page),
+body[data-admin] main[data-admin-main]:has(> .kp-page) { background: #FAF5E9 !important; }
+body[data-admin] [data-admin-shell]:has(.kp-page) [data-admin-mobile-header] { border-color: #E0AF6E !important; background: #1F221A !important; color: #F0E6CC !important; }
+body[data-admin] .kp-page .k-h1 { color: #1F221A !important; }
+body[data-admin] .kp-page .k-sub { color: color-mix(in srgb, #1F221A 72%, #FAF5E9) !important; }
 body[data-admin] .kp-page {
   --kp-sapin: #1F221A;
   --kp-creme: #F0E6CC;
