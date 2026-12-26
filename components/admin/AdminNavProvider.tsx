@@ -1,29 +1,34 @@
 "use client";
 
-// Etat partage du menu de l'admin (etape 1C, dec. 2026) : ordre choisi par
-// l'administrateur (barre laterale et menu du telephone) et pastilles « en
-// attente ». Le serveur fournit l'ordre enregistre et les comptes au
-// chargement ; a chaque changement de page, les comptes sont relus en une
-// seule serie groupee (refreshPendingCountsAction). Le titre de l'onglet
-// commence par le total entre parentheses, par exemple « (5) ».
+// Etat partage du menu de l'admin (27 dec. 2026) : disposition du menu en
+// six espaces (barre laterale et tiroir du telephone), pastilles « en
+// attente », voyant de securite et theme de couleurs. Le serveur fournit la
+// disposition enregistree, les comptes et l'etat de securite au chargement ;
+// a chaque changement de page, comptes et voyant sont relus en une seule
+// serie groupee (refreshPendingCountsAction). Le titre de l'onglet commence
+// par le total des pastilles entre parentheses, par exemple « (5) ».
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import type { AdminNavGroup } from "@/components/admin/admin-nav";
-import { applyNavOrder, defaultNavOrder, orderOf, type NavOrder } from "@/lib/admin/nav-order";
+import { resoudre, type Disposition, type EspaceAffiche } from "@/lib/admin/menu-disposition";
 import { pendingTotal, titleWithCount } from "@/lib/admin/pending-format";
-import { refreshPendingCountsAction, saveFondAction, saveNavOrderAction } from "@/app/admin/nav-actions";
+import { refreshPendingCountsAction, saveFondAction } from "@/app/admin/nav-actions";
+import type { EtatSecurite } from "@/lib/admin/menu-securite";
 import type { Fond } from "@/lib/admin/fonds";
 
 type NavState = {
-  groups: AdminNavGroup[];
+  /** Disposition enregistree (null : menu d'origine). */
+  disposition: Disposition | null;
+  setDisposition: (d: Disposition | null) => void;
+  /** Table admin_menu_preferences presente (SQL 69 lance). */
+  disponible: boolean;
+  /** Pages a ne pas montrer a cet administrateur (reservees au responsable). */
+  masquees: readonly string[];
+  /** Menu a afficher. */
+  espaces: EspaceAffiche[];
   counts: Record<string, number>;
-  /** Nouvel ordre affiche ; `persist` : enregistre aussi en base (fin du glisser, fleche). */
-  setGroups: (next: AdminNavGroup[], persist?: boolean) => void;
-  /** Enregistre l'ordre affiche (fin d'un glisser-deposer). */
-  persist: () => void;
-  reset: () => void;
-  arranging: boolean;
-  setArranging: (v: boolean) => void;
+  securite: EtatSecurite;
+  personnalisation: boolean;
+  setPersonnalisation: (v: boolean) => void;
   /** Relit les comptes tout de suite (etape 1D : avis relu, inscriptions vues). */
   refreshCounts: () => void;
   /** Chantier 2B : theme de couleurs choisi (admin_nav_prefs.fond, onglet « Mes couleurs »). */
@@ -40,28 +45,30 @@ export function useAdminNav(): NavState {
   return v;
 }
 
-/** Retire du menu affiche les entrees masquees (chantier 2B : alertes internes hors responsables). */
-function visibles(groups: AdminNavGroup[], hidden: readonly string[]): AdminNavGroup[] {
-  if (!hidden.length) return groups;
-  return groups.map((g) => ({ ...g, items: g.items.filter((i) => !hidden.includes(i.key)) }));
-}
-
 export function AdminNavProvider({
-  initialOrder,
+  initialDisposition,
+  disponible,
   initialCounts,
-  hidden = [],
+  initialSecurite,
+  masquees = [],
   initialFond = "gris",
   children,
 }: {
-  initialOrder: NavOrder | null;
+  initialDisposition: Disposition | null;
+  disponible: boolean;
   initialCounts: Record<string, number>;
-  /** Cles du menu a ne pas montrer a cet administrateur. */
-  hidden?: readonly string[];
+  initialSecurite: EtatSecurite;
+  masquees?: readonly string[];
   initialFond?: Fond;
   children: React.ReactNode;
 }) {
-  const [groups, setGroupsState] = useState<AdminNavGroup[]>(() => visibles(applyNavOrder(initialOrder), hidden));
+  const [disposition, setDisposition] = useState<Disposition | null>(initialDisposition);
+  const [personnalisation, setPersonnalisation] = useState(false);
+  const [counts, setCounts] = useState<Record<string, number>>(initialCounts);
+  const [securite, setSecurite] = useState<EtatSecurite>(initialSecurite);
   const [fond, setFondState] = useState<Fond>(initialFond);
+  const espaces = useMemo(() => resoudre(disposition, masquees), [disposition, masquees]);
+
   // Theme applique tout de suite au cadre de l'admin (attribut data-fond,
   // lu par admin-theme.css), puis enregistre ; en cas d'echec (base sans le
   // SQL 51 pour « creme », par exemple), le choix reste pour cette visite.
@@ -74,41 +81,22 @@ export function AdminNavProvider({
       return false;
     }
   }, []);
-  const [counts, setCounts] = useState<Record<string, number>>(initialCounts);
-  const [arranging, setArranging] = useState(false);
-  const latest = useRef<AdminNavGroup[]>(groups);
 
-  const save = useCallback((g: AdminNavGroup[] | null) => {
-    void saveNavOrderAction(g ? orderOf(g) : null).catch(() => undefined);
-  }, []);
-  const setGroups = useCallback(
-    (next: AdminNavGroup[], persist = true) => {
-      setGroupsState(next);
-      latest.current = next;
-      if (persist) save(next);
-    },
-    [save],
-  );
-  const persist = useCallback(() => save(latest.current), [save]);
-  const reset = useCallback(() => {
-    const def = visibles(applyNavOrder(defaultNavOrder()), hidden);
-    setGroupsState(def);
-    latest.current = def;
-    save(null);
-  }, [save, hidden]);
-
-  // Relecture a la demande (etape 1D) : apres « Marquer comme relu » ou a
-  // l'ouverture d'une liste dont les lignes affichees viennent d'etre vues.
-  const refreshCounts = useCallback(() => {
+  const relire = useCallback((vivant: () => boolean = () => true) => {
     refreshPendingCountsAction()
       .then((r) => {
-        if (r.ok) setCounts(r.counts);
+        if (!vivant() || !r.ok) return;
+        setCounts(r.counts);
+        setSecurite(r.securite);
       })
       .catch(() => undefined);
   }, []);
+  // Relecture a la demande (etape 1D) : apres « Marquer comme relu » ou a
+  // l'ouverture d'une liste dont les lignes affichees viennent d'etre vues.
+  const refreshCounts = useCallback(() => relire(), [relire]);
 
-  // Comptes relus a chaque changement de page (le gabarit de l'admin ne se
-  // recharge pas lors d'une navigation interne).
+  // Comptes et voyant relus a chaque changement de page (le gabarit de
+  // l'admin ne se recharge pas lors d'une navigation interne).
   const pathname = usePathname();
   const first = useRef(true);
   useEffect(() => {
@@ -117,15 +105,11 @@ export function AdminNavProvider({
       return;
     }
     let live = true;
-    refreshPendingCountsAction()
-      .then((r) => {
-        if (live && r.ok) setCounts(r.counts);
-      })
-      .catch(() => undefined);
+    relire(() => live);
     return () => {
       live = false;
     };
-  }, [pathname]);
+  }, [pathname, relire]);
 
   // Titre de l'onglet : « (5) MAPA · Administration ». Next.js remplace le
   // titre a chaque page : il est recompose a chaque changement.
@@ -142,8 +126,8 @@ export function AdminNavProvider({
   }, [total, pathname]);
 
   const value = useMemo<NavState>(
-    () => ({ groups, counts, setGroups, persist, reset, arranging, setArranging, refreshCounts, fond, setFond }),
-    [groups, counts, setGroups, persist, reset, arranging, refreshCounts, fond, setFond],
+    () => ({ disposition, setDisposition, disponible, masquees, espaces, counts, securite, personnalisation, setPersonnalisation, refreshCounts, fond, setFond }),
+    [disposition, disponible, masquees, espaces, counts, securite, personnalisation, refreshCounts, fond, setFond],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

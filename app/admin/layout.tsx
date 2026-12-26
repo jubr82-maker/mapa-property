@@ -12,6 +12,8 @@ import "../globals.css";
 import "./admin-tailwind.css";
 import "./admin-theme.css";
 import "./admin-mobile.css";
+// 27/12 : menu en six espaces, palette fixe (apres le theme, qu'il complete).
+import "./admin-menu.css";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -22,9 +24,11 @@ import type { Viewport } from "next";
 import { iconUrl } from "@/lib/icons";
 import { AdminNavProvider } from "@/components/admin/AdminNavProvider";
 import { SuiviPages } from "./_k/SuiviPages";
-import { loadFond, loadNavOrder } from "@/lib/admin/nav-prefs";
+import { loadFond } from "@/lib/admin/nav-prefs";
+import { chargerMenu } from "@/lib/admin/menu-prefs";
+import { chargerEtatSecurite, ETAT_SECURITE_VIDE } from "@/lib/admin/menu-securite";
 import { loadPendingCounts, sansAlertesPour } from "@/lib/admin/pending-counts";
-import { ADMIN_NAV_RESPONSABLES } from "@/components/admin/admin-nav";
+import { MENU_RESPONSABLES } from "@/components/admin/admin-menu";
 import { chargerReglagesAcces, estResponsableConformite } from "@/lib/conformite/acces";
 import { adminSessionIsIdle } from "@/lib/admin/activity";
 
@@ -136,17 +140,19 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Etape 1C : ordre du menu de cet administrateur et pastilles « en
-  // attente », lus ensemble (comptes seulement) ; en cas d'erreur, ordre
-  // d'origine et aucune pastille, sans message a l'ecran. Session abandonnee
+  // Menu de cet administrateur (27/12 : disposition personnalisee, SQL 69),
+  // pastilles « en attente » et voyant de securite, lus ensemble (comptes
+  // seulement) ; en cas d'erreur, menu d'origine, aucune pastille et voyant
+  // « etat pas encore lisible », sans message a l'ecran. Session abandonnee
   // depuis plus de 30 minutes : aucun compte (meme regle que requireAdmin).
   const idle = await adminSessionIsIdle(supabase).catch(() => true);
   // Chantier 2B : fond de l'ecran choisi (SQL 50) et entree « Alertes
   // internes » montree seulement au responsable du controle et a son
   // suppleant (adresses de conformite_reglages, SQL 49).
-  const [navOrder, pendingCounts, fond, reglages] = await Promise.all([
-    loadNavOrder(supabase, user.email).catch(() => null),
+  const [menu, pendingCounts, securite, fond, reglages] = await Promise.all([
+    chargerMenu(supabase, user.id).catch(() => ({ disponible: false, disposition: null })),
     idle ? Promise.resolve({}) : loadPendingCounts().catch(() => ({})),
+    idle ? Promise.resolve(ETAT_SECURITE_VIDE) : chargerEtatSecurite().catch(() => ETAT_SECURITE_VIDE),
     loadFond(supabase, user.email).catch(() => "gris" as const),
     chargerReglagesAcces(supabase).catch(() => null),
   ]);
@@ -154,9 +160,11 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <AdminNavProvider
-      initialOrder={navOrder}
+      initialDisposition={menu.disposition}
+      disponible={menu.disponible}
       initialCounts={sansAlertesPour(pendingCounts, responsable)}
-      hidden={responsable ? [] : ADMIN_NAV_RESPONSABLES}
+      initialSecurite={securite}
+      masquees={responsable ? [] : MENU_RESPONSABLES}
       initialFond={fond}
     >
     <div data-admin-shell data-fond={fond} className="min-h-dvh bg-bg md:grid md:grid-cols-[260px_1fr]">

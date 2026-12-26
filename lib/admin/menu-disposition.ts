@@ -1,0 +1,258 @@
+// Disposition personnalisee du menu de l'admin (27 dec. 2026). Module pur,
+// partage par le serveur (validation a l'enregistrement, lecture) et le menu
+// (mode « Personnaliser le menu »). Enregistree en JSON dans
+// public.admin_menu_preferences.layout (SQL 69), une ligne par utilisateur.
+//
+// Regles :
+//   - seuls les id connus sont acceptes (pages de components/admin/admin-menu.ts,
+//     espaces d'origine, groupes crees « perso-... ») ; les pages du bloc
+//     Compte et securite sont refusees : ce bloc n'est jamais rangeable ;
+//   - chaque page apparait au plus une fois ; un nom fait 1 a 40 caracteres de
+//     texte brut (ni < ni >, ni caractere de commande) ;
+//   - une page absente de la disposition (page ajoutee plus tard, par exemple)
+//     est remise a sa place d'origine : aucune page ne peut disparaitre ;
+//   - un espace d'origine absent est remis a la fin ; renommer ou deplacer ne
+//     change jamais l'adresse d'une page (l'adresse n'est pas enregistree).
+import { ESPACE_D_ORIGINE, MENU_COMPTE, MENU_ESPACES, MENU_PAGES, PAGE_PAR_ID, type MenuPage } from "@/components/admin/admin-menu";
+
+export type EspaceDispo = { id: string; nom?: string; pages: string[] };
+export type Disposition = { v: 1; espaces: EspaceDispo[]; noms: Record<string, string> };
+
+export const NOM_MAX = 40;
+export const ESPACES_MAX = 30;
+/** Groupe cree par l'administrateur. */
+export const GROUPE_PERSO = /^perso-[a-z0-9]{4,16}$/;
+
+const ESPACES_ORIGINE = new Set(MENU_ESPACES.map((e) => e.id));
+const PAGES_RANGEABLES = new Set(MENU_PAGES.map((p) => p.id));
+const PAGES_COMPTE = new Set(MENU_COMPTE.map((p) => p.id));
+
+const estObjet = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const clesPermises = (o: Record<string, unknown>, permises: readonly string[]) => Object.keys(o).every((k) => permises.includes(k));
+
+/** Nom saisi, nettoye des espaces au bord ; null s'il n'est pas un texte brut de 1 a 40 caracteres. */
+export function nettoyerNom(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const s = v.trim().replace(/\s+/g, " ");
+  const n = [...s].length;
+  if (n < 1 || n > NOM_MAX) return null;
+  // Texte brut : aucun signe de balise, aucun caractere de commande ou invisible de direction.
+  if (/[<>]/.test(s) || /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(s)) return null;
+  return s;
+}
+
+export type Erreur = "format" | "id_inconnu" | "page_double" | "espace_double" | "nom_invalide" | "compte";
+export type Validation = { ok: true; disposition: Disposition } | { ok: false; erreur: Erreur };
+
+/** Disposition d'origine (celle du code). */
+export function dispositionOrigine(): Disposition {
+  return { v: 1, espaces: MENU_ESPACES.map((e) => ({ id: e.id, pages: e.pages.map((p) => p.id) })), noms: {} };
+}
+
+/**
+ * Remet a leur place d'origine les espaces d'origine et les pages absents.
+ * Ne retire rien : la disposition doit deja etre valide.
+ */
+export function completer(d: Disposition): Disposition {
+  const espaces = d.espaces.map((e) => ({ ...e, pages: [...e.pages] }));
+  for (const e of MENU_ESPACES) if (!espaces.some((x) => x.id === e.id)) espaces.push({ id: e.id, pages: [] });
+  const placees = new Set(espaces.flatMap((e) => e.pages));
+  for (const e of MENU_ESPACES) {
+    const cible = espaces.find((x) => x.id === e.id)!;
+    e.pages.forEach((p, i) => {
+      if (placees.has(p.id)) return;
+      cible.pages.splice(Math.min(i, cible.pages.length), 0, p.id);
+      placees.add(p.id);
+    });
+  }
+  return { v: 1, espaces, noms: { ...d.noms } };
+}
+
+/**
+ * Validation stricte d'une disposition recue (action serveur) : tout id
+ * inconnu, page en double, nom invalide ou page du bloc fixe la fait
+ * refuser entierement. Une page manquante est remise a sa place d'origine.
+ */
+export function validerDisposition(raw: unknown): Validation {
+  if (!estObjet(raw) || !clesPermises(raw, ["v", "espaces", "noms"]) || raw.v !== 1) return { ok: false, erreur: "format" };
+  const espacesBruts = raw.espaces;
+  if (!Array.isArray(espacesBruts) || espacesBruts.length < 1 || espacesBruts.length > ESPACES_MAX) return { ok: false, erreur: "format" };
+  const noms: Record<string, string> = {};
+  if (raw.noms !== undefined) {
+    if (!estObjet(raw.noms)) return { ok: false, erreur: "format" };
+    for (const [id, v] of Object.entries(raw.noms)) {
+      if (PAGES_COMPTE.has(id)) return { ok: false, erreur: "compte" };
+      if (!PAGES_RANGEABLES.has(id)) return { ok: false, erreur: "id_inconnu" };
+      const nom = nettoyerNom(v);
+      if (!nom) return { ok: false, erreur: "nom_invalide" };
+      noms[id] = nom;
+    }
+  }
+  const vusEspaces = new Set<string>();
+  const vuesPages = new Set<string>();
+  const espaces: EspaceDispo[] = [];
+  for (const e of espacesBruts) {
+    if (!estObjet(e) || !clesPermises(e, ["id", "nom", "pages"]) || typeof e.id !== "string" || !Array.isArray(e.pages)) return { ok: false, erreur: "format" };
+    const perso = GROUPE_PERSO.test(e.id);
+    if (!ESPACES_ORIGINE.has(e.id) && !perso) return { ok: false, erreur: "id_inconnu" };
+    if (vusEspaces.has(e.id)) return { ok: false, erreur: "espace_double" };
+    vusEspaces.add(e.id);
+    let nom: string | undefined;
+    if (e.nom !== undefined || perso) {
+      const n = nettoyerNom(e.nom);
+      if (!n) return { ok: false, erreur: "nom_invalide" };
+      nom = n;
+    }
+    if (e.pages.length > MENU_PAGES.length) return { ok: false, erreur: "format" };
+    const pages: string[] = [];
+    for (const p of e.pages) {
+      if (typeof p !== "string") return { ok: false, erreur: "format" };
+      if (PAGES_COMPTE.has(p)) return { ok: false, erreur: "compte" };
+      if (!PAGES_RANGEABLES.has(p)) return { ok: false, erreur: "id_inconnu" };
+      if (vuesPages.has(p)) return { ok: false, erreur: "page_double" };
+      vuesPages.add(p);
+      pages.push(p);
+    }
+    espaces.push(nom === undefined ? { id: e.id, pages } : { id: e.id, nom, pages });
+  }
+  return { ok: true, disposition: completer({ v: 1, espaces, noms }) };
+}
+
+/** Meme disposition que celle du code ? */
+export function estOrigine(d: Disposition): boolean {
+  return JSON.stringify(d) === JSON.stringify(dispositionOrigine());
+}
+
+/** Valeur ecrite en base : l'origine est enregistree comme telle (elle suit les evolutions du code). */
+export function pourEnregistrer(d: Disposition): Disposition | { v: 1; origine: true } {
+  return estOrigine(d) ? { v: 1, origine: true } : d;
+}
+
+/** Valeur lue en base : disposition valide (completee), ou null pour le menu d'origine. */
+export function lireDisposition(raw: unknown): Disposition | null {
+  if (estObjet(raw) && raw.origine === true) return null;
+  const v = validerDisposition(raw);
+  return v.ok ? v.disposition : null;
+}
+
+// ------------------------------------------------------------- affichage
+
+export type PageAffichee = { page: MenuPage; nom: string | null };
+export type EspaceAffiche = { id: string; perso: boolean; nom: string | null; pages: PageAffichee[] };
+
+/** Menu a afficher : disposition (ou origine), pages masquees retirees (reservees au responsable). */
+export function resoudre(d: Disposition | null, masquees: readonly string[] = []): EspaceAffiche[] {
+  const dispo = d ? completer(d) : dispositionOrigine();
+  return dispo.espaces.map((e) => ({
+    id: e.id,
+    perso: GROUPE_PERSO.test(e.id),
+    nom: e.nom ?? null,
+    pages: e.pages.filter((id) => !masquees.includes(id)).map((id) => ({ page: PAGE_PAR_ID.get(id)!, nom: dispo.noms[id] ?? null })).filter((x) => x.page),
+  }));
+}
+
+/** Retire les pages masquees d'une disposition (mode personnalisation d'un administrateur sans le role). */
+export function sansMasquees(d: Disposition, masquees: readonly string[]): Disposition {
+  if (!masquees.length) return d;
+  const noms = Object.fromEntries(Object.entries(d.noms).filter(([k]) => !masquees.includes(k)));
+  return { v: 1, espaces: d.espaces.map((e) => ({ ...e, pages: e.pages.filter((p) => !masquees.includes(p)) })), noms };
+}
+
+// ------------------------------------------------------- personnalisation
+
+const copie = (d: Disposition): Disposition => ({ v: 1, espaces: d.espaces.map((e) => ({ ...e, pages: [...e.pages] })), noms: { ...d.noms } });
+
+/** Deplace une page vers un espace, a une position donnee. */
+export function deplacerPage(d: Disposition, pageId: string, versEspace: string, index: number): Disposition {
+  const n = copie(d);
+  const de = n.espaces.find((e) => e.pages.includes(pageId));
+  const vers = n.espaces.find((e) => e.id === versEspace);
+  if (!de || !vers) return d;
+  de.pages.splice(de.pages.indexOf(pageId), 1);
+  vers.pages.splice(Math.max(0, Math.min(index, vers.pages.length)), 0, pageId);
+  return n;
+}
+
+/** Deplace un espace a une position donnee. */
+export function deplacerEspace(d: Disposition, espaceId: string, index: number): Disposition {
+  const n = copie(d);
+  const i = n.espaces.findIndex((e) => e.id === espaceId);
+  if (i < 0) return d;
+  const [e] = n.espaces.splice(i, 1);
+  n.espaces.splice(Math.max(0, Math.min(index, n.espaces.length)), 0, e);
+  return n;
+}
+
+/** Renomme une page ; un nom vide remet le nom d'origine. Nom invalide : rien ne change. */
+export function renommerPage(d: Disposition, pageId: string, nom: string): Disposition {
+  if (!PAGES_RANGEABLES.has(pageId)) return d;
+  const n = copie(d);
+  if (!nom.trim()) {
+    delete n.noms[pageId];
+    return n;
+  }
+  const propre = nettoyerNom(nom);
+  if (!propre) return d;
+  n.noms[pageId] = propre;
+  return n;
+}
+
+/** Renomme un espace ; vide : nom d'origine (espace d'origine seulement). */
+export function renommerEspace(d: Disposition, espaceId: string, nom: string): Disposition {
+  const n = copie(d);
+  const e = n.espaces.find((x) => x.id === espaceId);
+  if (!e) return d;
+  if (!nom.trim()) {
+    if (GROUPE_PERSO.test(espaceId)) return d;
+    delete e.nom;
+    return n;
+  }
+  const propre = nettoyerNom(nom);
+  if (!propre) return d;
+  e.nom = propre;
+  return n;
+}
+
+/** Nouveau groupe vide, a la fin. */
+export function nouveauGroupe(d: Disposition, id: string, nom: string): Disposition {
+  const propre = nettoyerNom(nom);
+  if (!GROUPE_PERSO.test(id) || !propre || d.espaces.some((e) => e.id === id) || d.espaces.length >= ESPACES_MAX) return d;
+  const n = copie(d);
+  n.espaces.push({ id, nom: propre, pages: [] });
+  return n;
+}
+
+/** Supprime un groupe cree ; ses eventuelles pages retournent dans leur espace d'origine. */
+export function supprimerGroupe(d: Disposition, id: string): Disposition {
+  if (!GROUPE_PERSO.test(id)) return d;
+  const n = copie(d);
+  const g = n.espaces.find((e) => e.id === id);
+  if (!g) return d;
+  n.espaces = n.espaces.filter((e) => e.id !== id);
+  for (const p of g.pages) {
+    const origine = n.espaces.find((e) => e.id === ESPACE_D_ORIGINE.get(p));
+    if (origine) origine.pages.push(p);
+  }
+  return completer(n);
+}
+
+// ----------------------------------------------------------- recherche
+
+/** Minuscules, sans accent, espaces simples. */
+export const plierRecherche = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+export type EntreeRecherche = { id: string; href: string; noms: string[] };
+
+/** Pages dont un nom (d'origine ou personnalise) contient la requete ; celles qui commencent par elle d'abord. */
+export function chercherPages(entrees: readonly EntreeRecherche[], requete: string): EntreeRecherche[] {
+  const q = plierRecherche(requete);
+  if (!q) return [];
+  const debut: EntreeRecherche[] = [];
+  const dedans: EntreeRecherche[] = [];
+  for (const e of entrees) {
+    const noms = e.noms.map(plierRecherche);
+    if (noms.some((n) => n.startsWith(q) || n.split(" ").some((m) => m.startsWith(q)))) debut.push(e);
+    else if (noms.some((n) => n.includes(q))) dedans.push(e);
+  }
+  return [...debut, ...dedans];
+}

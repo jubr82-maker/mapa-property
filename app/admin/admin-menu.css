@@ -1,0 +1,228 @@
+/* Menu de l'admin en six espaces (27 dec. 2026).
+   Feuille propre au menu, chargee seulement par le gabarit de l'admin et
+   limitee a body[data-admin] [data-admin-menu].
+   Palette fixe, quelle que soit la couleur choisie dans « Mes couleurs » :
+     sapin #1F221A, creme #F0E6CC, cuivre #E0AF6E, blanc chaud #FAF5E9.
+   Contrastes (texte normal, AA = 4,5 pour 1) :
+     sapin sur blanc chaud 15,6 ; sapin sur creme 13,4 ;
+     cuivre sur sapin 8,6 ; creme sur sapin 13,4 ;
+     sapin adouci (72 % de sapin) sur blanc chaud 6,1, sur creme 5,3.
+   Voyants (elements graphiques, 3 pour 1) : vert sur creme 5,2 ; rouge sur
+   sapin 4,3. Le cuivre n'est jamais pose sur un fond clair.
+   Aucun texte coupe : retour a la ligne partout, jamais de points de
+   suspension. Zones de toucher de 44 px au moins. */
+
+body[data-admin] [data-admin-menu] {
+  --km-sapin: #1F221A;
+  --km-creme: #F0E6CC;
+  --km-cuivre: #E0AF6E;
+  --km-blanc: #FAF5E9;
+  --km-sapin-doux: color-mix(in srgb, #1F221A 72%, #FAF5E9);
+  --km-vert: #2E6B34;
+  --km-rouge: #E5484D;
+  background: var(--km-blanc);
+  color: var(--km-sapin);
+  font-family: var(--font-sans), "Archivo", system-ui, sans-serif;
+}
+body[data-admin] [data-admin-menu] * { overflow-wrap: anywhere; }
+body[data-admin] [data-admin-menu] [hidden] { display: none !important; }
+body[data-admin] [data-admin-menu] :is(a, button, input):focus-visible {
+  outline: 2px solid var(--km-sapin);
+  outline-offset: 2px;
+}
+
+/* Barre laterale (ordinateur) : hauteur de l'ecran, defile seule. */
+body[data-admin] .km-barre {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid color-mix(in srgb, #1F221A 14%, #FAF5E9);
+}
+body[data-admin] .km-corps { display: flex; flex: 1 0 auto; flex-direction: column; gap: 14px; padding: 20px 12px 16px; }
+body[data-admin] .km-entete { padding: 20px 20px 0; }
+body[data-admin] .km-marque-petit { margin: 0; font-family: var(--font-mono), monospace; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--km-sapin-doux); }
+body[data-admin] .km-marque-grand { margin: 2px 0 0; font-family: var(--font-display), sans-serif; font-size: 26px; font-weight: 700; line-height: 1.1; color: var(--km-sapin); }
+
+/* Recherche « Rechercher partout ». */
+body[data-admin] .km-recherche { position: relative; }
+body[data-admin] .km-recherche-etiquette { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; margin: 0 0 6px; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--km-sapin); }
+body[data-admin] .km-kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--km-sapin-doux); border-radius: 4px; font-family: var(--font-mono), monospace; font-size: 12px; font-weight: 500; color: var(--km-sapin); white-space: nowrap; }
+body[data-admin] .km-recherche-icone { position: absolute; left: 12px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--km-sapin-doux); pointer-events: none; }
+body[data-admin] .km-recherche-boite { position: relative; }
+body[data-admin] [data-admin-menu] .km-champ {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--km-sapin);
+  border-radius: 8px;
+  background: var(--km-blanc);
+  color: var(--km-sapin) !important;
+  font-family: inherit;
+  font-size: 15px;
+}
+body[data-admin] [data-admin-menu] .km-champ-cherche { padding-left: 36px; }
+body[data-admin] [data-admin-menu] .km-champ::placeholder { color: var(--km-sapin-doux); opacity: 1; }
+body[data-admin] .km-resultats { margin: 6px 0 0; padding: 4px; list-style: none; border: 1px solid var(--km-sapin); border-radius: 8px; background: var(--km-blanc); }
+body[data-admin] .km-resultat { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 8px 10px; border-radius: 6px; color: var(--km-sapin); text-decoration: none; font-size: 14px; cursor: pointer; }
+body[data-admin] .km-resultat[aria-selected="true"], body[data-admin] .km-resultat:hover { background: var(--km-sapin); color: var(--km-cuivre); }
+body[data-admin] .km-resultat-detail { font-size: 13px; color: inherit; }
+body[data-admin] .km-aide { margin: 6px 4px 0; font-size: 13px; line-height: 1.4; color: var(--km-sapin-doux); }
+
+/* Espaces et pages. */
+body[data-admin] .km-espaces { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+body[data-admin] .km-espace-titre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--km-sapin);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+body[data-admin] .km-espace-titre:hover { background: var(--km-creme); }
+body[data-admin] .km-espace-titre[data-courant] { background: var(--km-sapin); color: var(--km-cuivre); }
+body[data-admin] .km-chevron { flex-shrink: 0; width: 16px; height: 16px; transition: transform 0.15s; }
+body[data-admin] .km-espace-titre[aria-expanded="true"] .km-chevron { transform: rotate(90deg); }
+body[data-admin] .km-pages { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 6px; padding: 0 0 0 6px; list-style: none; }
+body[data-admin] .km-lien {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--km-sapin);
+  font-size: 14px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+body[data-admin] .km-lien:hover { background: var(--km-creme); }
+body[data-admin] .km-lien[aria-current="page"] { background: var(--km-sapin); color: var(--km-cuivre); font-weight: 600; }
+body[data-admin] .km-icone { flex-shrink: 0; width: 16px; height: 16px; }
+body[data-admin] .km-nom { flex: 1 1 auto; min-width: 0; white-space: normal; }
+
+/* Boutons. */
+body[data-admin] .km-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--km-sapin);
+  border-radius: 8px;
+  background: var(--km-blanc);
+  color: var(--km-sapin);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+body[data-admin] .km-bouton:hover { background: var(--km-creme); }
+body[data-admin] .km-bouton:disabled { cursor: not-allowed; }
+body[data-admin] .km-bouton-plein { background: var(--km-sapin); color: var(--km-creme); }
+body[data-admin] .km-bouton-plein:hover { background: var(--km-sapin); color: var(--km-cuivre); }
+body[data-admin] .km-bouton-large { width: 100%; justify-content: flex-start; }
+body[data-admin] .km-boutons { display: flex; flex-wrap: wrap; gap: 8px; }
+body[data-admin] .km-icone-bouton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--km-sapin);
+  cursor: pointer;
+}
+body[data-admin] .km-icone-bouton:hover { background: var(--km-creme); }
+
+/* Bloc fixe du bas : voyant de securite, compte. */
+body[data-admin] .km-bas { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+body[data-admin] .km-fixe { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, #1F221A 14%, #FAF5E9); }
+body[data-admin] .km-voyant { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 10px 12px; border-radius: 10px; background: var(--km-creme); color: var(--km-sapin); text-decoration: none; }
+body[data-admin] .km-voyant[data-etat="alerte"] { background: var(--km-sapin); color: var(--km-creme); }
+body[data-admin] .km-voyant-titre { display: block; font-size: 14px; font-weight: 700; line-height: 1.3; }
+body[data-admin] .km-voyant[data-etat="alerte"] .km-voyant-titre { color: var(--km-cuivre); }
+body[data-admin] .km-voyant-detail { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; }
+body[data-admin] .km-point { flex-shrink: 0; width: 12px; height: 12px; margin-top: 4px; border-radius: 999px; }
+body[data-admin] .km-point[data-etat="ok"] { background: var(--km-vert); }
+body[data-admin] .km-point[data-etat="alerte"] { background: var(--km-rouge); box-shadow: 0 0 0 2px var(--km-creme); }
+body[data-admin] .km-point[data-etat="inconnu"] { border: 2px solid var(--km-sapin-doux); }
+body[data-admin] .km-compte { font-weight: 600; }
+body[data-admin] .km-compte[aria-expanded="true"] .km-chevron { transform: rotate(90deg); }
+body[data-admin] .km-version { margin: 4px 8px 0; font-family: var(--font-mono), monospace; font-size: 12px; color: var(--km-sapin-doux); }
+
+/* Personnalisation. */
+body[data-admin] .km-note { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--km-creme); color: var(--km-sapin); font-size: 13px; line-height: 1.45; }
+body[data-admin] .km-note-forte { border-left: 4px solid var(--km-sapin); font-weight: 600; }
+body[data-admin] .km-perso-liste { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+body[data-admin] .km-perso-espace { padding: 4px; border: 1px solid var(--km-sapin-doux); border-radius: 10px; background: var(--km-blanc); }
+body[data-admin] .km-perso-pages { display: flex; flex-direction: column; gap: 2px; min-height: 44px; margin: 2px 0 0; padding: 0 0 0 8px; list-style: none; }
+body[data-admin] .km-perso-ligne { display: flex; align-items: center; gap: 4px; min-height: 44px; border-radius: 8px; background: var(--km-blanc); }
+body[data-admin] .km-perso-ligne[data-glisse] { opacity: 0.55; }
+body[data-admin] .km-poignee { cursor: grab; touch-action: manipulation; }
+body[data-admin] .km-poignee:active { cursor: grabbing; }
+body[data-admin] .km-nom-bouton {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--km-sapin);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+  white-space: normal;
+  cursor: text;
+}
+body[data-admin] .km-nom-bouton:hover { background: var(--km-creme); }
+body[data-admin] .km-nom-espace { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 13px; }
+body[data-admin] .km-sous-nom { display: block; font-size: 13px; text-decoration: none; color: var(--km-sapin-doux); text-transform: none; letter-spacing: 0; font-weight: 400; }
+body[data-admin] .km-edition { flex: 1 1 auto; min-width: 0; padding: 4px 0; }
+body[data-admin] .km-erreur { margin: 6px 0 0; padding: 6px 8px; border-left: 4px solid var(--km-sapin); background: var(--km-creme); color: var(--km-sapin); font-size: 13px; font-weight: 600; }
+body[data-admin] .km-vide { margin: 4px 0; padding: 10px; border: 1px dashed var(--km-sapin-doux); border-radius: 8px; font-size: 13px; color: var(--km-sapin-doux); }
+body[data-admin] .km-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Tiroir du telephone. */
+body[data-admin] .km-tiroir-fond { position: fixed; inset: 0; z-index: 50; background: rgb(31 34 26 / 0.55); }
+body[data-admin] .km-tiroir {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 51;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 24rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 8px 0 24px -12px rgb(31 34 26 / 0.45);
+}
+body[data-admin] .km-tiroir-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 0 20px; }

@@ -95,6 +95,8 @@ function CadrePublic({ e, children }: { e: Ecran; children: ReactElement }) {
 }
 
 const COMPTES_DEMO = { properties: 2, contacts: 5, affaires: 1, leads: 3, kyc_files: 2, internal_alerts: 1 };
+// Voyant de securite du menu (27/12) : donnees fictives.
+const SECURITE_DEMO = { etat: "ok" as const, alertes: 0, derniere: { appareil: "Safari, macOS", le: "2026-12-27T08:15:00Z" } };
 
 // Routeur sans effet : les formulaires clients appellent useRouter().
 const rien = () => {};
@@ -106,7 +108,7 @@ function Cadre({ e, children }: { e: Ecran; children: ReactElement }) {
     <AppRouterContext.Provider value={ROUTEUR_INERTE}>
     <PathnameContext.Provider value={e.chemin ?? "/admin"}>
     <SearchParamsContext.Provider value={AUCUN_PARAMETRE}>
-      <AdminNavProvider initialOrder={null} initialCounts={e.responsable === false ? { ...COMPTES_DEMO, internal_alerts: 0 } : COMPTES_DEMO} hidden={e.responsable === false ? ["internal_alerts"] : []} initialFond={fond}>
+      <AdminNavProvider initialDisposition={null} disponible initialCounts={e.responsable === false ? { ...COMPTES_DEMO, internal_alerts: 0 } : COMPTES_DEMO} initialSecurite={SECURITE_DEMO} masquees={e.responsable === false ? ["conf.alertes"] : []} initialFond={fond}>
         <div data-admin-shell data-fond={fond} className="min-h-dvh bg-bg md:grid md:grid-cols-[260px_1fr]">
           <div className="hidden md:block">
             <AdminSidebar />
