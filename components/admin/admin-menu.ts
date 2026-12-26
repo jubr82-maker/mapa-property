@@ -120,10 +120,11 @@ export const MENU_ESPACES: readonly MenuEspace[] = [
       // (dossiers, alertes, protection des noms) l'emportent.
       { id: "conf.espace", href: "/admin/conformite", icon: Scale, match: "prefix" },
       { id: "conf.kyc", href: "/admin/conformite/dossiers", icon: FolderCheck, match: "prefix", pastille: "kyc_files" },
-      // Absente du tableau du 27/12 mais existante : gardee, toujours reservee
-      // au responsable et au suppleant (docs/menu-admin/inventaire.md).
-      { id: "conf.alertes", href: "/admin/conformite/alertes", icon: Siren, match: "prefix", pastille: "internal_alerts", responsable: true },
       { id: "conf.noms", href: "/admin/conformite/protection-des-noms", icon: ScanEye, match: "prefix" },
+      // Absente du tableau du 27/12 mais existante : gardee, toujours reservee
+      // au responsable et au suppleant (docs/menu-admin/inventaire.md), en
+      // derniere position de l'espace (corrections du 27/12).
+      { id: "conf.alertes", href: "/admin/conformite/alertes", icon: Siren, match: "prefix", pastille: "internal_alerts", responsable: true },
     ],
   },
   {

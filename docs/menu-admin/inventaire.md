@@ -17,7 +17,9 @@ conformité). Un administrateur qui n'a pas ce rôle voit donc 37 entrées.
 Cette page ne figure pas dans le tableau du nouveau menu. Pour qu'aucune
 page ne disparaisse, elle est placée dans l'espace Conformité
 (`conf.alertes`), toujours réservée au responsable et au suppléant, comme
-avant.
+avant. Elle est en dernière position de l'espace, après « Protection des
+noms » : l'ordre demandé (espace, dossiers KYC, protection des noms) reste
+le même pour tout le monde.
 
 Toutes les autres adresses du tableau existent dans le code
 (`app/admin/.../page.tsx`). La seule adresse nouvelle est

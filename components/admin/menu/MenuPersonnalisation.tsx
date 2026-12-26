@@ -41,6 +41,7 @@ import {
   deplacerEspace,
   deplacerPage,
   dispositionOrigine,
+  finGlisserPage,
   GROUPE_PERSO,
   nettoyerNom,
   NOM_MAX,
@@ -49,6 +50,7 @@ import {
   renommerPage,
   sansMasquees,
   supprimerGroupe,
+  type CibleGlisser,
   type Disposition,
   type EspaceDispo,
 } from "@/lib/admin/menu-disposition";
@@ -226,15 +228,21 @@ function BlocEspace({
 
 export function MenuPersonnalisation() {
   const t = useTranslations("admin_menu");
-  const { disposition, setDisposition, disponible, masquees, setPersonnalisation } = useAdminNav();
+  const { disposition, setDisposition, disponible, masquees, setPersonnalisation, brouillon: enCours, setBrouillon } = useAdminNav();
   const { nomOrigine } = useNomsMenu();
-  const [brouillon, setBrouillon] = useState<Disposition>(() => sansMasquees(disposition ?? dispositionOrigine(), masquees));
+  // Le brouillon vit dans AdminNavProvider : fermer puis rouvrir le tiroir
+  // du telephone le garde, jusqu'a Terminer ou Retablir.
+  const depart = () => sansMasquees(disposition ?? dispositionOrigine(), masquees);
+  const brouillon = enCours ?? depart();
   const [edition, setEdition] = useState<string | null>(null);
   const [confirmer, setConfirmer] = useState(false);
   const [etat, setEtat] = useState<"repos" | "envoi" | "echec" | "session">("repos");
+  // Photo de la disposition prise au debut du glisser, rendue s'il est annule
+  // ou lache hors du menu.
   const avantGlisser = useRef<Disposition | null>(null);
   // Toute modification garde les pages reservees hors de la vue de qui n'a pas le role.
-  const changer = (f: (d: Disposition) => Disposition) => setBrouillon((d) => sansMasquees(f(d), masquees));
+  const changer = (f: (d: Disposition) => Disposition) => setBrouillon((d) => sansMasquees(f(d ?? depart()), masquees));
+  const remplacer = (d: Disposition) => setBrouillon(sansMasquees(d, masquees));
 
   const nomEspace = (e: EspaceDispo) => e.nom ?? (GROUPE_PERSO.test(e.id) ? "" : nomOrigine(e.id));
   const espaceDe = (pageId: string) => brouillon.espaces.find((e) => e.pages.includes(pageId)) ?? null;
@@ -277,22 +285,31 @@ export function MenuPersonnalisation() {
     changer((d) => deplacerPage(d, page, vers, index));
   };
   const aLaFin = ({ active, over }: DragEndEvent) => {
+    const avant = avantGlisser.current ?? brouillon;
     avantGlisser.current = null;
-    if (!over) return;
     if (sorte(active.id) === "e:") {
+      // Espace lache hors du menu : rien ne bouge (photo d'avant le glisser).
+      if (!over) return remplacer(avant);
       const vers = espaceCible(over.id);
       const index = brouillon.espaces.findIndex((e) => e.id === vers);
       if (vers && index >= 0) changer((d) => deplacerEspace(d, cle(active.id), index));
       return;
     }
+    // Page : sans cible, la photo d'avant le glisser revient, meme si la page
+    // a survole un autre espace ; sinon elle est posee a sa nouvelle place.
     const page = cle(active.id);
     const esp = espaceDe(page);
-    if (!esp || sorte(over.id) !== "p:" || espaceDe(cle(over.id))?.id !== esp.id) return;
-    changer((d) => deplacerPage(d, page, esp.id, esp.pages.indexOf(cle(over.id))));
+    let cible: CibleGlisser = null;
+    if (over && esp) {
+      const surPage = sorte(over.id) === "p:" && espaceDe(cle(over.id))?.id === esp.id;
+      cible = { espace: esp.id, index: esp.pages.indexOf(surPage ? cle(over.id) : page) };
+    }
+    remplacer(finGlisserPage(avant, brouillon, page, cible));
   };
 
   const terminer = async () => {
     if (!disponible) {
+      setBrouillon(null);
       setPersonnalisation(false);
       return;
     }
@@ -301,6 +318,7 @@ export function MenuPersonnalisation() {
       const r = await enregistrerMenuAction(brouillon);
       if (r.ok) {
         setDisposition(completer(brouillon));
+        setBrouillon(null);
         setPersonnalisation(false);
         return;
       }
@@ -336,7 +354,7 @@ export function MenuPersonnalisation() {
         onDragOver={surDessus}
         onDragEnd={aLaFin}
         onDragCancel={() => {
-          if (avantGlisser.current) setBrouillon(avantGlisser.current);
+          if (avantGlisser.current) remplacer(avantGlisser.current);
           avantGlisser.current = null;
         }}
       >
@@ -376,7 +394,7 @@ export function MenuPersonnalisation() {
               className="km-bouton km-bouton-plein"
               autoFocus
               onClick={() => {
-                setBrouillon(sansMasquees(dispositionOrigine(), masquees));
+                remplacer(dispositionOrigine());
                 setEdition(null);
                 setConfirmer(false);
               }}

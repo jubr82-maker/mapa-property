@@ -29,6 +29,16 @@ type NavState = {
   securite: EtatSecurite;
   personnalisation: boolean;
   setPersonnalisation: (v: boolean) => void;
+  /**
+   * Disposition en cours de personnalisation, pas encore enregistree (null :
+   * pas de personnalisation en cours). Gardee ici, et non dans le menu, pour
+   * survivre a la fermeture du tiroir du telephone jusqu'a Terminer ou
+   * Retablir ; partagee par la barre laterale et le tiroir.
+   */
+  brouillon: Disposition | null;
+  setBrouillon: React.Dispatch<React.SetStateAction<Disposition | null>>;
+  /** Nom affiche sur le bouton du compte (nom du profil, sinon adresse e-mail). */
+  compte: string;
   /** Relit les comptes tout de suite (etape 1D : avis relu, inscriptions vues). */
   refreshCounts: () => void;
   /** Chantier 2B : theme de couleurs choisi (admin_nav_prefs.fond, onglet « Mes couleurs »). */
@@ -50,6 +60,7 @@ export function AdminNavProvider({
   disponible,
   initialCounts,
   initialSecurite,
+  compte = "",
   masquees = [],
   initialFond = "gris",
   children,
@@ -58,12 +69,14 @@ export function AdminNavProvider({
   disponible: boolean;
   initialCounts: Record<string, number>;
   initialSecurite: EtatSecurite;
+  compte?: string;
   masquees?: readonly string[];
   initialFond?: Fond;
   children: React.ReactNode;
 }) {
   const [disposition, setDisposition] = useState<Disposition | null>(initialDisposition);
   const [personnalisation, setPersonnalisation] = useState(false);
+  const [brouillon, setBrouillon] = useState<Disposition | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>(initialCounts);
   const [securite, setSecurite] = useState<EtatSecurite>(initialSecurite);
   const [fond, setFondState] = useState<Fond>(initialFond);
@@ -126,8 +139,8 @@ export function AdminNavProvider({
   }, [total, pathname]);
 
   const value = useMemo<NavState>(
-    () => ({ disposition, setDisposition, disponible, masquees, espaces, counts, securite, personnalisation, setPersonnalisation, refreshCounts, fond, setFond }),
-    [disposition, disponible, masquees, espaces, counts, securite, personnalisation, refreshCounts, fond, setFond],
+    () => ({ disposition, setDisposition, disponible, masquees, espaces, counts, securite, personnalisation, setPersonnalisation, brouillon, setBrouillon, compte, refreshCounts, fond, setFond }),
+    [disposition, disponible, masquees, espaces, counts, securite, personnalisation, brouillon, compte, refreshCounts, fond, setFond],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -8,7 +8,10 @@
 //  - tiroir a gauche : le meme menu que sur ordinateur (recherche, espaces,
 //    personnalisation, bloc fixe Compte et securite), toutes les entrees
 //    lisibles, zones de toucher de 44 px au moins. Cmd+K ou Ctrl+K ouvre le
-//    tiroir sur la recherche.
+//    tiroir sur la recherche. Tab reste dans le tiroir ouvert ; a la
+//    fermeture, le curseur revient sur le bouton Menu. Echap ferme le
+//    tiroir, sauf s'il sert deja a annuler un glisser au clavier. Une
+//    personnalisation en cours est gardee si l'on ferme puis rouvre.
 // Marges de securite de l'iPhone (encoche et barre d'accueil) respectees.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -30,6 +33,8 @@ const PASTILLES_POUCE = POUCE.map((p) => p.page.pastille).filter(Boolean) as str
 // reprend le texte du h1 de la page (nom du bien, du lead...), masque dans
 // la page par admin-mobile.css ; a defaut, le nom de la page dans le menu.
 const PAGE_H1 = "main[data-admin-main] h1";
+/** Elements que la touche Tab peut atteindre dans le tiroir. */
+const FOCUSABLES = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const PAGE_INTRO = "main[data-admin-main] h1 + p";
 
 export function AdminMobileHeader() {
@@ -87,6 +92,14 @@ export function AdminMobileNav() {
   const [open, setOpen] = useState(false);
   const [focusRecherche, setFocusRecherche] = useState(false);
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLButtonElement | null>(null);
+  const tiroirRef = useRef<HTMLDivElement | null>(null);
+  // Fermeture par la personne (Echap, croix, fond) : le curseur revient sur
+  // le bouton Menu, toujours present dans la barre du bas.
+  const fermer = () => {
+    setOpen(false);
+    menuRef.current?.focus();
+  };
 
   // Fermeture a chaque changement de page.
   const [lastPath, setLastPath] = useState(pathname);
@@ -115,7 +128,34 @@ export function AdminMobileNav() {
     root.style.overflow = "hidden";
     if (!focusRecherche) closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      // Echap deja traite plus bas (glisser au clavier annule par dnd-kit,
+      // champ de nom, recherche videe) : le tiroir reste ouvert.
+      // A la souris ou au doigt, dnd-kit annule sans marquer la touche : un
+      // element encore marque « en cours de glisser » suffit a garder le tiroir.
+      if (e.key === "Escape") {
+        const glisse = tiroirRef.current?.querySelector("[data-glisse]");
+        if (!e.defaultPrevented && !glisse) {
+          setOpen(false);
+          menuRef.current?.focus();
+        }
+        return;
+      }
+      // Tab reste dans le tiroir : du dernier element au premier, et inversement.
+      if (e.key !== "Tab") return;
+      const boite = tiroirRef.current;
+      if (!boite) return;
+      const elements = [...boite.querySelectorAll<HTMLElement>(FOCUSABLES)].filter((el) => !el.closest("[hidden]") && el.getClientRects().length > 0);
+      if (!elements.length) return;
+      const premier = elements[0];
+      const dernier = elements[elements.length - 1];
+      const actif = document.activeElement;
+      if (e.shiftKey && (actif === premier || !boite.contains(actif))) {
+        e.preventDefault();
+        dernier.focus();
+      } else if (!e.shiftKey && (actif === dernier || !boite.contains(actif))) {
+        e.preventDefault();
+        premier.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -151,7 +191,7 @@ export function AdminMobileNav() {
                 >
                   <span className="relative inline-flex">
                     <Icon className={`size-6 ${active ? "text-gold-deep" : ""}`} aria-hidden />
-                    <NavBadge count={page.pastille ? counts[page.pastille] : undefined} className="absolute -right-3 -top-1.5 ring-2 ring-bg" />
+                    <NavBadge count={page.pastille ? counts[page.pastille] : undefined} className="absolute -right-3 -top-1.5" />
                   </span>
                   <span className="break-words text-center leading-tight">{t(thumb)}</span>
                 </Link>
@@ -160,6 +200,7 @@ export function AdminMobileNav() {
           })}
           <li>
             <button
+              ref={menuRef}
               type="button"
               onClick={() => {
                 setFocusRecherche(false);
@@ -174,7 +215,7 @@ export function AdminMobileNav() {
             >
               <span className="relative inline-flex">
                 <Menu className="size-6" aria-hidden />
-                <NavBadge count={menuCount} className="absolute -right-3 -top-1.5 ring-2 ring-bg" />
+                <NavBadge count={menuCount} className="absolute -right-3 -top-1.5" />
               </span>
               <span aria-hidden>{t("thumb_menu")}</span>
             </button>
@@ -184,11 +225,11 @@ export function AdminMobileNav() {
 
       {open && (
         <div className="md:hidden">
-          <div className="km-tiroir-fond" aria-hidden onClick={() => setOpen(false)} />
-          <div id="admin-mobile-menu" role="dialog" aria-modal="true" aria-label={t("menu")} data-admin-menu className="km-tiroir">
+          <div className="km-tiroir-fond" aria-hidden onClick={fermer} />
+          <div ref={tiroirRef} id="admin-mobile-menu" role="dialog" aria-modal="true" aria-label={t("menu")} data-admin-menu className="km-tiroir">
             <div className="km-tiroir-tete">
               <p className="km-marque-grand">{t("menu")}</p>
-              <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label={tm("fermer_menu")} className="km-icone-bouton">
+              <button ref={closeRef} type="button" onClick={fermer} aria-label={tm("fermer_menu")} className="km-icone-bouton">
                 <X className="km-icone" aria-hidden />
               </button>
             </div>

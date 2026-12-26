@@ -173,6 +173,21 @@ export function deplacerPage(d: Disposition, pageId: string, versEspace: string,
   return n;
 }
 
+/** Place visee a la fin d'un glisser de page ; null : lache hors du menu ou annule. */
+export type CibleGlisser = { espace: string; index: number } | null;
+
+/**
+ * Fin du glisser d'une page (souris, doigt ou clavier). `avant` est la photo
+ * de la disposition prise au debut du glisser, `courante` celle du moment
+ * (la page a pu passer dans un autre espace pendant le survol). Sans cible,
+ * la disposition d'avant le glisser revient telle quelle, meme si la page a
+ * survole un autre espace ; avec une cible, la page y est posee.
+ */
+export function finGlisserPage(avant: Disposition, courante: Disposition, pageId: string, cible: CibleGlisser): Disposition {
+  if (!cible) return avant;
+  return deplacerPage(courante, pageId, cible.espace, cible.index);
+}
+
 /** Deplace un espace a une position donnee. */
 export function deplacerEspace(d: Disposition, espaceId: string, index: number): Disposition {
   const n = copie(d);
