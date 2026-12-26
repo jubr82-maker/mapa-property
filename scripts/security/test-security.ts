@@ -60,6 +60,7 @@ import { formatRateFraction } from "../../lib/format/numbers";
 import { evaluateAdminIdle, sessionStartFromClaims, parseActivityCookie } from "../../lib/admin/idle";
 import { SERVER_ONLY_NAMESPACES, clientMessages } from "../../lib/i18n-client-messages";
 import { extractLcpDiagnosis } from "../../lib/pilotage/lcp-diagnosis";
+import { controlesMenuAdmin } from "./menu-admin-checks";
 
 const ROOT = path.resolve(__dirname, "../..");
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), "utf8");
@@ -956,11 +957,12 @@ section = "P. Admin sur telephone";
   const layout = read("app/admin/layout.tsx");
   check("coque : barre laterale masquee sous 768 px, grille seulement en md", /<div className="hidden md:block">\s*<AdminSidebar \/>/.test(layout) && /md:grid md:grid-cols-\[260px_1fr\]/.test(layout));
   check("coque : en-tete compact, barre au pouce, cartes de tableaux", /<AdminMobileHeader \/>/.test(layout) && /<AdminMobileNav \/>/.test(layout) && /<AdminTableCards \/>/.test(layout));
-  const nav = read("components/admin/admin-nav.ts");
-  check("barre du bas : Tableau de bord, Leads, Biens, Activite commerciale", /ADMIN_THUMB_KEYS = \["dashboard", "leads", "properties", "activity"\]/.test(nav));
+  // 27/12 : menu en six espaces (components/admin/admin-menu.ts), meme menu
+  // dans la barre laterale et dans le tiroir du telephone.
+  const nav = read("components/admin/admin-menu.ts");
+  check("barre du bas : Ma journee, Leads, Biens, Activite commerciale", /MENU_POUCE[^=]*= \[\s*\{ id: "auj\.journee", thumb: "thumb_dashboard" \},\s*\{ id: "clients\.leads", thumb: "thumb_leads" \},\s*\{ id: "biens\.liste", thumb: "thumb_properties" \},\s*\{ id: "pilot\.activite", thumb: "thumb_activity" \},/.test(nav));
   const mnav = read("components/admin/AdminMobileNav.tsx");
-  // Etape 1C : le menu complet suit l'ordre choisi par l'administrateur (groups du contexte).
-  check("menu complet : groupes Pilotage, Gestion et Compte", /groups\.map\(\(g, gi\)/.test(mnav) && /useAdminNav\(\)/.test(mnav) && /group_pilotage/.test(nav) && /group_gestion/.test(nav) && /group_compte/.test(nav));
+  check("menu complet : tiroir du telephone avec le meme menu que l'ordinateur (six espaces, compte et securite)", /<AdminMenu focusRecherche=\{focusRecherche\} \/>/.test(mnav) && /<AdminMenu \/>/.test(read("components/admin/AdminSidebar.tsx")) && /useAdminNav\(\)/.test(mnav) && /id: "auj"/.test(nav) && /id: "pilot"/.test(nav) && /MENU_COMPTE/.test(nav));
   check("barre du bas : zones de 64 px et marge de la barre d'accueil", /min-h-16/.test(mnav) && /env\(safe-area-inset-bottom\)/.test(mnav));
   // Regles generales (feuille propre a l'admin).
   const css = read("app/admin/admin-mobile.css");
@@ -1124,7 +1126,7 @@ section = "P. Admin sur telephone";
     return ["thumb_dashboard", "thumb_leads", "thumb_properties", "thumb_activity", "thumb_menu"].every((k) => typeof n[k] === "string" && n[k].length <= 10);
   });
   const fr = JSON.parse(read("messages/fr.json")).admin_nav;
-  check("barre du bas : Accueil, Leads, Biens, Activite, Menu (trois langues, une ligne)", thumbOk && fr.thumb_dashboard === "Accueil" && fr.thumb_activity === "Activité" && /t\(`thumb_\$\{item\.key\}`\)/.test(mnav) && !/line-clamp|truncate/.test(mnav));
+  check("barre du bas : Accueil, Leads, Biens, Activite, Menu (trois langues, une ligne)", thumbOk && fr.thumb_dashboard === "Accueil" && fr.thumb_activity === "Activité" && /\{t\(thumb\)\}/.test(mnav) && !/line-clamp|truncate/.test(mnav));
   const clickTexts = (["fr", "en", "de"] as const).flatMap((l) => {
     const all = JSON.parse(read(`messages/${l}.json`));
     const out: string[] = [];
@@ -1576,6 +1578,12 @@ async function runtime() {
 
 valueOpinionChecks()
   .catch((e) => check("avis de valeur PDF", false, String(e)))
+  .then(async () => {
+    // R. Menu de l'admin en six espaces et protection des noms (27/12), sans reseau.
+    section = "R. Menu admin et protection des noms";
+    await controlesMenuAdmin(check, read);
+  })
+  .catch((e) => check("menu admin et protection des noms", false, String(e)))
   .then(runtime)
   .catch((e) => check("requetes en memoire", false, String(e)))
   .finally(() => {
