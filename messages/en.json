@@ -11597,7 +11597,7 @@
     "indisponible_detail": "Your changes will not be kept until the database update is done.",
     "echec": "The menu could not be saved. Please try again.",
     "echec_session": "Your session has ended. Sign in again, then try again.",
-    "aide_perso": "Drag pages and spaces by their handle to arrange them. With a finger, hold the handle for a moment before dragging. With the keyboard, press Space on the handle, then use the arrow keys. Click a name to change it. The address of a page never changes.",
+    "aide_perso": "Drag pages and spaces by their handle to arrange them. With a finger, hold the handle for a moment before dragging. With the keyboard, press Space on the handle, then use the arrow keys. Select a name to change it. The address of a page never changes.",
     "renommer": "Rename {nom}",
     "nom_champ": "New name for {nom}",
     "nom_aide": "1 to 40 characters. Enter to confirm, Escape to cancel.",

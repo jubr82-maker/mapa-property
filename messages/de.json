@@ -11595,7 +11595,7 @@
     "indisponible_detail": "Ihre Änderungen werden erst nach der Aktualisierung der Datenbank gespeichert.",
     "echec": "Das Menü konnte nicht gespeichert werden. Bitte erneut versuchen.",
     "echec_session": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an und versuchen Sie es noch einmal.",
-    "aide_perso": "Ziehen Sie Seiten und Bereiche an ihrem Griff, um sie zu ordnen. Mit dem Finger den Griff kurz halten, dann ziehen. Mit der Tastatur Leertaste auf dem Griff drücken, dann die Pfeiltasten nutzen. Klicken Sie auf einen Namen, um ihn zu ändern. Die Adresse einer Seite ändert sich nie.",
+    "aide_perso": "Ziehen Sie Seiten und Bereiche an ihrem Griff, um sie zu ordnen. Mit dem Finger den Griff kurz halten, dann ziehen. Mit der Tastatur Leertaste auf dem Griff drücken, dann die Pfeiltasten nutzen. Wählen Sie einen Namen aus, um ihn zu ändern. Die Adresse einer Seite ändert sich nie.",
     "renommer": "{nom} umbenennen",
     "nom_champ": "Neuer Name für {nom}",
     "nom_aide": "1 bis 40 Zeichen. Eingabetaste zum Bestätigen, Escape zum Abbrechen.",

@@ -11590,7 +11590,7 @@
     "indisponible_detail": "Vos changements ne seront pas gardés tant que la mise à jour de la base n'est pas faite.",
     "echec": "Le menu n'a pas pu être enregistré. Réessayez.",
     "echec_session": "Votre session a pris fin. Reconnectez-vous puis réessayez.",
-    "aide_perso": "Glissez les pages et les espaces par leur poignée pour les ranger. Au doigt, gardez le doigt un court instant sur la poignée avant de glisser. Au clavier, appuyez sur Espace sur la poignée, puis utilisez les flèches. Cliquez sur un nom pour le changer. L'adresse des pages ne change jamais.",
+    "aide_perso": "Glissez les pages et les espaces par leur poignée pour les ranger. Au doigt, gardez le doigt un court instant sur la poignée avant de glisser. Au clavier, appuyez sur Espace sur la poignée, puis utilisez les flèches. Sélectionnez un nom pour le changer. L'adresse des pages ne change jamais.",
     "renommer": "Renommer {nom}",
     "nom_champ": "Nouveau nom pour {nom}",
     "nom_aide": "De 1 à 40 caractères. Entrée pour valider, Échap pour annuler.",
