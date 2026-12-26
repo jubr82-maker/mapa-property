@@ -5,11 +5,15 @@
 import { ADMIN_NAV_GROUPS } from "../../components/admin/admin-nav";
 import { MENU_COMPTE, MENU_ESPACES, MENU_PAGES, MENU_RESPONSABLES, MENU_TOUTES, pageCourante } from "../../components/admin/admin-menu";
 import {
+  annulerGlisser,
   completer,
+  decisionLacher,
   deplacerPage,
   dispositionOrigine,
-  finGlisserPage,
+  espaceDans,
+  lacherVise,
   lireDisposition,
+  pointeurDansMenu,
   pourEnregistrer,
   resoudre,
   supprimerGroupe,
@@ -196,21 +200,52 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
   check("personnalisation : dnd-kit souris, doigt avec delai, clavier", /MouseSensor/.test(perso) && /TouchSensor, \{ activationConstraint: \{ delay: \d+/.test(perso) && /KeyboardSensor, \{ coordinateGetter: sortableKeyboardCoordinates \}/.test(perso));
   check("personnalisation : texte « Enregistrement pas encore disponible » sans la table", JSON.parse(read("messages/fr.json")).admin_menu.indisponible === "Enregistrement pas encore disponible" && /!disponible \?/.test(perso));
 
-  // ------------------------------------ glisser-deposer (corrections 1 et 8)
-  // Glisser lache hors du menu : la photo prise au debut revient, meme apres
-  // le survol d'un autre espace.
-  const photo = copie(base);
-  const survol = deplacerPage(photo, "clients.leads", "biens", 1);
-  const lache = finGlisserPage(photo, survol, "clients.leads", null);
+  // ------------------------------- glisser-deposer : decisionLacher (1C, 27/12)
+  // Seule regle du lacher, utilisee par le composant : ces controles echouent
+  // si le rectangle du menu ou l'absence de cible etaient de nouveau ignores.
+  const rect = { left: 0, top: 0, right: 260, bottom: 800 };
+  const dedans = { x: 120, y: 300 };
+  const dehors = { x: 700, y: 300 };
+  const memeTexte = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const placeLeads = base.espaces.find((e) => e.id === "clients")!.pages.indexOf("clients.leads");
+  // a) Pointeur hors du rectangle, avec une cible : la copie de depart revient.
+  const visee = lacherVise(base, "p:clients.leads", "p:biens.mandats");
   check(
-    "glisser lache hors du menu : la page revient exactement a sa place d'avant, meme apres avoir survole un autre espace",
-    survol.espaces.find((e) => e.id === "biens")!.pages[1] === "clients.leads" && JSON.stringify(lache) === JSON.stringify(base),
+    "lacher : pointeur hors du rectangle du menu, meme avec une cible, donne la copie de depart",
+    visee !== null && memeTexte(decisionLacher(base, base, dehors, rect, visee), base),
+  );
+  // b) Pointeur dans le rectangle, avec une cible : le deplacement est applique.
+  const posee = decisionLacher(base, base, dedans, rect, visee);
+  check(
+    "lacher : pointeur dans le menu avec une cible donne la nouvelle disposition",
+    !memeTexte(posee, base) && espaceDans(posee, "clients.leads")?.id === "biens" && validerDisposition(posee).ok,
+  );
+  // c) Pas de cible : la copie de depart revient, pointeur dedans ou dehors.
+  const survol = deplacerPage(copie(base), "clients.leads", "biens", 1);
+  check(
+    "lacher : sans cible, la copie de depart revient",
+    lacherVise(survol, "p:clients.leads", null) === null && memeTexte(decisionLacher(base, survol, dedans, rect, lacherVise(survol, "p:clients.leads", null)), base),
+  );
+  // d) Page passee par un autre espace pendant le survol, puis lachee dehors.
+  const viseeSurvol = lacherVise(survol, "p:clients.leads", "c:biens");
+  const revenue = decisionLacher(base, survol, dehors, rect, viseeSurvol);
+  check(
+    "lacher : page passee par un autre espace puis lachee hors du menu, revenue a sa place d'origine",
+    survol.espaces.find((e) => e.id === "biens")!.pages[1] === "clients.leads" && viseeSurvol !== null && memeTexte(revenue, base) &&
+      revenue.espaces.find((e) => e.id === "clients")!.pages.indexOf("clients.leads") === placeLeads,
+  );
+  check("lacher : bord du rectangle compte comme dans le menu", pointeurDansMenu({ x: 260, y: 0 }, rect) && !pointeurDansMenu({ x: 261, y: 0 }, rect) && !pointeurDansMenu(dedans, null));
+  // Dernier survol : la cible finale est lue dans la disposition la plus recente.
+  check(
+    "lacher : la cible finale est calculee sur la disposition la plus recente (page deja passee dans l'autre espace)",
+    memeTexte(lacherVise(survol, "p:clients.leads", "p:clients.leads"), { sorte: "page", page: "clients.leads", espace: "biens", index: 1 }),
   );
   // Deplacement au clavier d'une page vers un autre espace : la fleche fait
-  // passer la page dans l'espace suivant (survol), Espace la pose.
+  // passer la page dans l'espace suivant (survol), Espace ou Entree la pose.
+  // Au clavier, pas de pointeur : seule la cible compte.
   const avantClavier = copie(base);
   const pendant = deplacerPage(avantClavier, "biens.mandats", "clients", 0);
-  const pose = finGlisserPage(avantClavier, pendant, "biens.mandats", { espace: "clients", index: 0 });
+  const pose = decisionLacher(avantClavier, pendant, null, rect, lacherVise(pendant, "p:biens.mandats", "p:biens.mandats"));
   const vPose = validerDisposition(pose);
   const mandats = resoudre(vPose.ok ? vPose.disposition : null).flatMap((e) => e.pages.map((p) => ({ espace: e.id, p }))).find((x) => x.p.page.id === "biens.mandats");
   check(
@@ -218,12 +253,20 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
     vPose.ok && mandats?.espace === "clients" && pose.espaces.find((e) => e.id === "clients")!.pages[0] === "biens.mandats" && !pose.espaces.find((e) => e.id === "biens")!.pages.includes("biens.mandats") &&
       mandats.p.page.href === "/admin/mandats" && pose.espaces.flatMap((e) => e.pages).length === base.espaces.flatMap((e) => e.pages).length,
   );
-  check("clavier : Echap pendant le deplacement rend la disposition d'avant", JSON.stringify(finGlisserPage(avantClavier, pendant, "biens.mandats", null)) === JSON.stringify(base));
+  // Echap : la vraie fonction d'annulation du composant (annulerGlisser).
+  check("clavier : Echap pendant le deplacement rend la disposition d'avant (annulerGlisser)", memeTexte(annulerGlisser(avantClavier, pendant), base) && memeTexte(annulerGlisser(null, pendant), pendant));
   check(
-    "glisser : photo prise au debut, rendue a l'annulation et quand rien n'est vise ; zones des espaces visables au clavier",
-    /onDragStart=\{\(\) => \{\s*avantGlisser\.current = brouillon;/.test(perso) && /onDragCancel=\{\(\) => \{\s*if \(avantGlisser\.current\) remplacer\(avantGlisser\.current\);/.test(perso) &&
-      /remplacer\(finGlisserPage\(avant, brouillon, page, cible\)\)/.test(perso) && /if \(!over\) return remplacer\(avant\);/.test(perso) &&
-      /return closestCorners\(\{ \.\.\.args, droppableContainers: cibles \}\);/.test(perso) && /useDroppable\(\{ id: `c:\$\{espace\.id\}` \}\)/.test(perso),
+    "composant : decisionLacher decide seule au lacher (cible de l'evenement, disposition la plus recente, pointeur, rectangle de la liste) ; Echap passe par annulerGlisser",
+    /remplacer\(decisionLacher\(copie, courante, p, rect, lacherVise\(courante, active\.id, over\?\.id \?\? null\)\)\);/.test(perso) &&
+      /const rect = liste\.current\?\.getBoundingClientRect\(\) \?\? null;/.test(perso) && /<ul ref=\{liste\} className="km-perso-liste">/.test(perso) &&
+      /const courante = pendantGlisser\.current \?\? brouillon;/.test(perso) && /pendantGlisser\.current = suivante;/.test(perso) &&
+      /onDragEnd=\{aLaFin\}/.test(perso) && /onDragCancel=\{aLAnnulation\}/.test(perso) && /remplacer\(annulerGlisser\(copie, brouillon\)\);/.test(perso) &&
+      /addEventListener\("mousemove", suivre/.test(perso) && /addEventListener\("touchmove", suivre/.test(perso) && !/finGlisserPage/.test(perso),
+  );
+  check(
+    "clavier : seuls Echap (annule) et Espace ou Entree (pose) terminent le glisser ; Tab bloque pendant le glisser",
+    /keyboardCodes: \{ start: \[KeyboardCode\.Space, KeyboardCode\.Enter\], cancel: \[KeyboardCode\.Esc\], end: \[KeyboardCode\.Space, KeyboardCode\.Enter\] \}/.test(perso) &&
+      /if \(e\.key !== "Tab"\) return;\s*e\.preventDefault\(\);\s*e\.stopPropagation\(\);/.test(perso) && /addEventListener\("keydown", bloquerTab, \{ capture: true \}\)/.test(perso),
   );
   // Correction 2 et 3 : tiroir du telephone.
   const mob = read("components/admin/AdminMobileNav.tsx");
@@ -235,6 +278,10 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
   check(
     "tiroir : Tab reste dans le tiroir (boucle), le curseur revient sur le bouton Menu a la fermeture",
     /if \(e\.key !== "Tab"\) return;/.test(mob) && /dernier\.focus\(\)/.test(mob) && /premier\.focus\(\)/.test(mob) && /ref=\{menuRef\}/.test(mob) && /setOpen\(false\);\s*menuRef\.current\?\.focus\(\);/.test(mob),
+  );
+  check(
+    "tiroir ferme par un changement de page : le curseur va sur le titre de la nouvelle page, pas sur le bouton Menu",
+    /if \(open\) setVersTitre\(\(n\) => n \+ 1\);\s*setOpen\(false\);/.test(mob) && /querySelector<HTMLElement>\("\[data-admin-mobile-title\]"\)\?\.focus\(/.test(mob) && /data-admin-mobile-title tabIndex=\{-1\}/.test(mob),
   );
 
   // ---------------------------------------------- SQL 69 (fichier seulement)
@@ -346,6 +393,14 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
     "filet de droite du menu identique dans tous les themes ; bouton Tester desactive visible",
     !/\[data-admin-sidebar\][^{]*\{[^}]*border-right/.test(read("app/admin/admin-theme.css")) && /border-right: 1px solid var\(--km-filet\)/.test(cssCode) &&
       /\.kp-bouton:disabled \{ opacity: 0\.7; cursor: not-allowed; \}/.test(cssCode),
+  );
+  // 1C (27/12) : titre, introduction et fond de la page de test dans la palette, quel que soit le theme.
+  const pcss = read("app/admin/conformite/protection-des-noms/protection.css");
+  check(
+    "page de test : titre sapin, introduction sapin adouci, fond blanc chaud, imposes sur le theme ; commentaire de contraste juste (5,22)",
+    /\.kp-page \.k-h1 \{ color: #1F221A !important; \}/.test(pcss) && /\.kp-page \.k-sub \{ color: color-mix\(in srgb, #1F221A 72%, #FAF5E9\) !important; \}/.test(pcss) &&
+      /main\[data-admin-main\]:has\(> \.kp-page\) \{ background: #FAF5E9 !important; \}/.test(pcss) && /5,22 sur\s+blanc chaud/.test(pcss) && !/5,26/.test(pcss) &&
+      /className="k-page kp-page"/.test(read("app/admin/conformite/protection-des-noms/page.tsx")),
   );
   // Correction 9 : textes du raccourci et des crochets passes par les traductions ; accessibilite.
   const tp = read("app/admin/conformite/protection-des-noms/_components/TestProtection.tsx");
