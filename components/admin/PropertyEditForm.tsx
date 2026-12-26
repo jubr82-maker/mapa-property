@@ -657,7 +657,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
         const parkingTotal = listing.available && (indoor != null || outdoor != null) ? (indoor ?? 0) + (outdoor ?? 0) : numOrNull("parking");
         const highlightsFr = listingData.written.fr.highlights.trim();
         const affectationFr = listingData.written.fr.affectation.trim();
-        const result = await updateProperty(propertyId, {
+        const payload: Parameters<typeof updateProperty>[1] = {
           property_type: changed("property_type") ? form.property_type : undefined,
           mandate_type: mandateAvailable && changed("mandate_type") ? form.mandate_type || null : undefined,
           listing_data: listing.available ? listingData : undefined,
@@ -713,7 +713,18 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
               : undefined,
           country: countryOut,
           city: cityOut,
-        });
+        };
+        let result = await updateProperty(propertyId, payload);
+        // Serie 4 (26/12) : le changement de type de mandat couperait des
+        // liens d'espace vendeur en cours. Le serveur refuse et dit combien ;
+        // l'ecran avertit et n'envoie la confirmation que si on accepte.
+        if (!result.ok && result.liensVendeur) {
+          if (!window.confirm(result.error)) {
+            setError(t("mandate_change_cancelled"));
+            return;
+          }
+          result = await updateProperty(propertyId, { ...payload, confirm_mandate_change: true });
+        }
         if (result.ok) {
           setFeedback(t("saved"));
           setForm(form);

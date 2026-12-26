@@ -12,10 +12,15 @@ import type { RaisonSignal } from "@/lib/ia/nettoyage";
 
 export type ChargerApercu = (masques: string[]) => Promise<Apercu | { ok: false; raison: string; error?: string }>;
 
+/** Meme regle que masqueValide (lib/ia/nettoyage.ts), sans importer ce module serveur. */
+const masqueValideEcran = (m: string) => /^[\p{L}\d][\p{L}\d'’ .-]{0,58}[\p{L}\d]$|^[\p{L}\d]{2}$/u.test(m.trim()) && m.trim() === m;
+
 const ORDRE: RaisonSignal[] = ["choisi", "formule", "nom_frequent", "mot_aussi_nom", "inconnu"];
 
 export function ApercuEnvoiIA({ charger, onAccepter, onAnnuler, occupe = false }: { charger: ChargerApercu; onAccepter: (masques: string[], empreinte: string) => void; onAnnuler: () => void; occupe?: boolean }) {
   const t = useTranslations("admin_ia_apercu");
+  // Cle calculee avec valeur (passage bloque) : les types de next-intl ne la connaissent pas.
+  const tv = t as unknown as (cle: string, valeurs: Record<string, string>) => string;
   const [masques, setMasques] = useState<string[]>([]);
   const [etat, setEtat] = useState<{ charge: boolean; apercu: Awaited<ReturnType<ChargerApercu>> | null }>({ charge: true, apercu: null });
 
@@ -50,9 +55,19 @@ export function ApercuEnvoiIA({ charger, onAccepter, onAnnuler, occupe = false }
       <p className="mt-1 text-sm text-ink-mid">{t("intro")}</p>
       {etat.charge && <p className="mt-3 text-sm text-ink-mid">{t("calcul")}</p>}
       {!etat.charge && a && !a.ok && (
-        <p role="alert" className="mt-3 text-sm text-red-700" data-apercu-refus>
-          {"error" in a && a.error ? a.error : t.has(`refus_${a.raison}` as never) ? t(`refus_${a.raison}` as never) : t("refus_autre")}
-        </p>
+        <div role="alert" className="mt-3 text-sm text-red-700" data-apercu-refus>
+          <p>
+            {"error" in a && a.error ? a.error : t.has(`refus_${a.raison}` as never) ? t(`refus_${a.raison}` as never) : t("refus_autre")}
+          </p>
+          {"blocage" in a && a.blocage && <p className="mt-1 break-words font-medium" data-apercu-passage>{tv("passage_en_cause", { passage: a.blocage.passage })}</p>}
+          {/* Serie 4 : le mot en cause peut etre masque d'ici (il ne part pas,
+              il revient au retour) ; sinon, corriger le texte de la fiche. */}
+          {"blocage" in a && a.blocage && a.blocage.barriere !== "donnee" && masqueValideEcran(a.blocage.mot) && (
+            <button type="button" disabled={occupe || etat.charge} onClick={() => changer(a.blocage!.mot, true)} className="mt-2 min-h-11 text-xs text-gold-deep underline underline-offset-4" data-apercu-masquer-blocage>
+              {tv("masquer_blocage", { mot: a.blocage.mot })}
+            </button>
+          )}
+        </div>
       )}
       {!etat.charge && a?.ok && (
         <>

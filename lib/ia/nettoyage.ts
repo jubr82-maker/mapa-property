@@ -15,6 +15,7 @@
 // nettoyage : au moindre doute, l'appel est bloque.
 import { texteVersIA, type ValeurConnue } from "@/lib/conformite/versia";
 import { PERSONNES_MAPA } from "@/lib/crm/fiche";
+import { MOTS_COURANTS } from "@/lib/ia/mots-courants";
 
 /** Une seule forme d'ecriture : chiffres pleine chasse, caracteres invisibles, espaces speciaux. */
 export function normaliser(texte: string): string {
@@ -41,7 +42,7 @@ export const NOMS_FREQUENTS: ReadonlySet<string> = new Set(
     "karim karin karl katia klaus kevin laetitia laura laurence laurent lea leon lena liliane linda lisa louis louise luc luca lucas lucie ludovic luis luisa lydie madeleine manuel manuela marc marcel marco margot maria marianne marie marine mario marion martin martine mathieu mathilde matthias maurice max maxime melanie michael michel michele miguel mireille mohamed monika monique myriam " +
     "nadia nadine nathalie nicolas nicole noemie norbert oliver olivier oscar pascal patricia patrick paul paula paulo pedro peter petra philippe pierre rachel ralph raymond regis remi renate rene ricardo richard robert roger roland romain rosa rui sabine samuel sandra sandrine sara sarah sebastien serge silvia simon simone sofia sonia sophie stefan stephan stephane stephanie susanne suzanne sven sylvain sylvie " +
     "tania thierry thomas tom valerie veronique victor vincent virginie vivian walter werner william wolfgang xavier yann yannick yasmine yves yvette yvonne zoe " +
-    "almeida alves bauer becker berg bernardi bertrand brebion carvalho costa da-silva dias dos-santos dubois dupond dupont durand faber fernandes ferreira feller fischer fonseca garcia gomes goncalves gonzalez hansen hoffmann huber jacobs kayser keller kieffer klein koch kohn kremer krier lambert lang lefebvre legrand leroy lopes lopez ludwig marques martinez martins meier mendes meyer molitor moreau muller nguyen oliveira pereira peters petit perez pinto reding reuter ribeiro richter rodrigues rossi rousseau santos schaefer schiltz schmidt schmit schmitz schneider schroeder schumacher schulz silva simon smith soares sousa thill theis teixeira thoma wagner weber weis weiss welter weyland wolff zimmer"
+    "almeida alves bauer becker berg bernardi bertrand carvalho costa da-silva dias dos-santos dubois dupond dupont durand faber fernandes ferreira feller fischer fonseca garcia gomes goncalves gonzalez hansen hoffmann huber jacobs kayser keller kieffer klein koch kohn kremer krier lambert lang lefebvre legrand leroy lopes lopez ludwig marques martinez martins meier mendes meyer molitor moreau muller nguyen oliveira pereira peters petit perez pinto reding reuter ribeiro richter rodrigues rossi rousseau santos schaefer schiltz schmidt schmit schmitz schneider schroeder schumacher schulz silva simon smith soares sousa thill theis teixeira thoma wagner weber weis weiss welter weyland wolff zimmer"
   )
     .split(/\s+/)
     // Personnes de MAPA Property : prises dans la seule liste fermee qui les
@@ -102,10 +103,10 @@ const FORMULES_NOM: RegExp[] = [
   new RegExp(`(?<![\\p{L}\\d])(?<!\\d\\s?)(?:${FORMULES_NOM_ABR})(?![\\p{L}])`, "giu"),
 ];
 /** Particule d'un nom (« Monsieur de Wiltz », « Madame d'Wiltz ») : sautee, le mot suivant est le nom. */
-const PARTICULE = /^(?:de|du|von|vom|van|der|den)$/i;
+export const PARTICULE = /^(?:de|du|von|vom|van|der|den)$/i;
 
 /** Mots qui ne peuvent pas etre un nom apres une formule : la lecture s'arrete. */
-const PAS_UN_NOM: ReadonlySet<string> = new Set((
+export const PAS_UN_NOM: ReadonlySet<string> = new Set((
   "nous notre nos vous votre vos moi me te le la les un une des du de au aux a et ou en pour par sur dans avec sans chez agence agences mapa property ce cet cette ces qui que quoi dont il elle ils elles on je tu y ne pas plus si ici svp merci afin depuis des " +
   "directement rapidement vite maintenant aujourd demain lundi mardi mercredi jeudi vendredi samedi dimanche matin soir info infos information informations renseignements details detail visite visites rendez rdv agent agents numero telephone mail email " +
   "us our the an your you my and or for by at in on to with now today directly please more any of from via about if whether questions question " +
@@ -167,7 +168,7 @@ const RUE_NOMMEE = /\b(?:rue|avenue|boulevard|bd|impasse|all[ée]e|chemin|sentie
  * Autres voies (route, place, cote, montee, quai, Grand-Rue) : seulement
  * avec un nom a majuscule ou un numero, pour garder « place de parking ».
  */
-const RUE_AUTRE: RegExp[] = [
+export const RUE_AUTRE: RegExp[] = [
   /\bgrand[- ]rue\b(?:\s*,?\s*\d{1,4}[a-z]?\b)?/giu,
   /(?:\b\d{1,4}[a-z]?\s*,?\s+)?\b(?:route|place|c[ôo]te|mont[ée]e|quai)\s+(?:(?:de|du|des|la|le|les)\s+|d['’]|l['’])*\p{Lu}[\p{L}'’-]+(?:\s*,?\s*\d{1,4}[a-z]?\b)?/gu,
   /\b\d{1,4}[a-z]?\s*,?\s+(?:route|place|c[ôo]te|mont[ée]e|quai)\s+(?:(?:de|du|des|la|le|les)\s+|d['’]|l['’])*[\p{L}'’-]{3,}/giu,
@@ -175,11 +176,11 @@ const RUE_AUTRE: RegExp[] = [
   // « Luxemburger Strasse 12 » : voie allemande en deux mots, avec numero.
   /\b\p{L}{3,}\s+(?:stra(?:ss|ß)e|str\.|weg|platz|gasse|allee)\s+\d{1,4}[a-z]?\b/giu,
 ];
-const RUE_DE = /\b[\p{L}-]{3,}(?:stra(?:ss|ß)e|gasse|allee)\b(?:\s+\d{1,4}[a-z]?\b)?/giu;
-const CADASTRE = /\b(?:num[ée]ro|n[°o]\.?)?\s*(?:cadastral(?:e|es)?|cadastre|parcelle|parzelle|kataster(?:nummer)?|cadastral number|plot number)\s*(?:num[ée]ro|n[°o]\.?|nr\.?|number|:)?\s*:?\s*(?=[\w/ .-]*\d)[A-Z]{0,3}\s?\d[\d/ .-]*/giu;
+export const RUE_DE = /\b[\p{L}-]{3,}(?:stra(?:ss|ß)e|gasse|allee)\b(?:\s+\d{1,4}[a-z]?\b)?/giu;
+export const CADASTRE = /\b(?:num[ée]ro|n[°o]\.?)?\s*(?:cadastral(?:e|es)?|cadastre|parcelle|parzelle|kataster(?:nummer)?|cadastral number|plot number)\s*(?:num[ée]ro|n[°o]\.?|nr\.?|number|:)?\s*:?\s*(?=[\w/ .-]*\d)[A-Z]{0,3}\s?\d[\d/ .-]*/giu;
 /** « 123/4567 » seul ; ni une date (01/03/2027) ni une plage d'annees (2015/2018). */
-const NUMERO_CADASTRAL_SEUL = /(?<![\d/])\d{1,5}\/(?!(?:19|20)\d{2}\b)\d{3,6}\b(?!\/)/g;
-const NAISSANCE = /\b(?:n[ée]{1,2}(?:\(?e\)?)?\s+(?:le|en)|date de naissance|born(?: on)?|date of birth|geboren(?: am)?|geburtsdatum)\s*:?\s*[\d][\d\s./-]*(?:\s*(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|january|february|march|april|may|june|july|august|october|december|januar|februar|m[äa]rz|juni|juli|oktober|dezember)\s+\d{2,4})?/giu;
+export const NUMERO_CADASTRAL_SEUL = /(?<![\d/])\d{1,5}\/(?!(?:19|20)\d{2}\b)\d{3,6}\b(?!\/)/g;
+export const NAISSANCE = /\b(?:n[ée]{1,2}(?:\(?e\)?)?\s+(?:le|en)|date de naissance|born(?: on)?|date of birth|geboren(?: am)?|geburtsdatum)\s*:?\s*[\d][\d\s./-]*(?:\s*(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|january|february|march|april|may|june|july|august|october|december|januar|februar|m[äa]rz|juni|juli|oktober|dezember)\s+\d{2,4})?/giu;
 const REPERE_MASQUE = /\[(?:email|téléphone|adresse|iban|nom|mot|nombre|chiffré|client|cadastre|naissance)\]/g;
 const REFERENCE = /\b(?:C|B|A|KYC|AL)-\d{4}-\d{3,}\b/g;
 /** Montant ou surface : nombre suivi d'une unite. */
@@ -271,25 +272,33 @@ export type Reperes = Map<string, string>;
 
 const M_CIVILITE = "(?:M\\.|Mr\\.?|Mrs\\.?|Ms\\.?|Mme|Mlle|Monsieur|Madame|Mademoiselle|Ma[iî]tre|Me|Herrn?|Frau|Dr\\.?)";
 const NOM_PROPRE = "\\p{Lu}[\\p{L}'’-]+";
-/** Motifs personnels d'une annonce, dans l'ordre d'application. */
-const MOTIFS_ANNONCE: RegExp[] = [
+/**
+ * Donnees personnelles reconnaissables a leur forme, par type (serie 4) :
+ * servent au masquage des annonces (ci-dessous) et a la barriere 3 de
+ * lib/ia/barrieres.ts, qui bloque l'envoi.
+ */
+export const DONNEES_PAR_TYPE: readonly { type: "email" | "telephone" | "iban" | "naissance" | "cadastre" | "adresse"; re: RegExp }[] = [
   // Lien qui porte une adresse e-mail ou un numero.
-  /(?:mailto|tel|sms):[^\s"'<>]+/gi,
-  /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g,
-  /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g,
-  NAISSANCE,
-  CADASTRE,
-  NUMERO_CADASTRAL_SEUL,
+  { type: "email", re: /(?:mailto|tel|sms):[^\s"'<>]+/gi },
+  { type: "email", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g },
+  { type: "iban", re: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g },
+  { type: "naissance", re: NAISSANCE },
+  { type: "cadastre", re: CADASTRE },
+  { type: "cadastre", re: NUMERO_CADASTRAL_SEUL },
   // Telephone international, puis portable et fixe luxembourgeois.
-  /(?:\+|\b00)\d{1,3}(?:[\s./()-]*\d){6,12}/g,
-  /\b6[2-9]1[\s./-]?\d{3}[\s./-]?\d{3}\b/g,
-  /(?<![\d.,])\b\d{2}(?:[ .-]\d{2}){2,4}\b(?![ .-]?\d)(?!\s*(?:€|eur\b|euros?\b|m2|m²|%))/gi,
-  /\b(?:t[ée]l(?:[ée]phone)?|gsm|mobile|portable|phone|telefon|handy|fax)\b\.?\s*:?\s*\d[\d\s./()-]{4,}\d/gi,
+  { type: "telephone", re: /(?:\+|\b00)\d{1,3}(?:[\s./()-]*\d){6,12}/g },
+  { type: "telephone", re: /\b6[2-9]1[\s./-]?\d{3}[\s./-]?\d{3}\b/g },
+  { type: "telephone", re: /(?<![\d.,])\b\d{2}(?:[ .-]\d{2}){2,4}\b(?![ .-]?\d)(?!\s*(?:€|eur\b|euros?\b|m2|m²|%))/gi },
+  { type: "telephone", re: /\b(?:t[ée]l(?:[ée]phone)?|gsm|mobile|portable|phone|telefon|handy|fax)\b\.?\s*:?\s*\d[\d\s./()-]{4,}\d/gi },
   // Adresse exacte : numero et voie, voie et numero (FR, EN, DE).
-  /\b\d{1,4}\s?(?:bis|ter|[a-z])?,?\s+(?:rue|route|avenue|av\.|boulevard|bd|chemin|place|all[ée]e|impasse|quai|cit[ée]|square|mont[ée]e|sentier|um|op|am|an der|street|road|lane|drive)\b\s+[^,.;:|<>\n\d]{2,60}?(?=\s*(?:[,.;:|<>\n]|\d|\bà\b|\ba\b|$))/giu,
-  /\b(?:rue|route|avenue|av\.|boulevard|bd|chemin|all[ée]e|impasse|quai|mont[ée]e|sentier)\s+[^,.;:|<>\n\d]{2,50}?,?\s*\d{1,4}\s?[a-z]?\b(?!\s*(?:€|eur|m2|m²|%|chambres?|pi[eè]ces?|min|km|m\b))/giu,
-  /\b\p{Lu}[\p{L}-]*(?:stra(?:ss|ß)e|str\.|weg|platz|gasse|allee|strooss)\s+\d{1,4}\s?[a-z]?\b/gu,
-  /\b\d{1,4}[A-Za-z]?\s+(?:\p{Lu}[\p{L}'-]+\s+){1,3}(?:Street|St\.|Road|Rd\.|Avenue|Lane|Drive|Way|Close|Court)\b/gu,
+  { type: "adresse", re: /\b\d{1,4}\s?(?:bis|ter|[a-z])?,?\s+(?:rue|route|avenue|av\.|boulevard|bd|chemin|place|all[ée]e|impasse|quai|cit[ée]|square|mont[ée]e|sentier|um|op|am|an der|street|road|lane|drive)\b\s+[^,.;:|<>\n\d]{2,60}?(?=\s*(?:[,.;:|<>\n]|\d|\bà\b|\ba\b|$))/giu },
+  { type: "adresse", re: /\b(?:rue|route|avenue|av\.|boulevard|bd|chemin|all[ée]e|impasse|quai|mont[ée]e|sentier)\s+[^,.;:|<>\n\d]{2,50}?,?\s*\d{1,4}\s?[a-z]?\b(?!\s*(?:€|eur|m2|m²|%|chambres?|pi[eè]ces?|min|km|m\b))/giu },
+  { type: "adresse", re: /\b\p{Lu}[\p{L}-]*(?:stra(?:ss|ß)e|str\.|weg|platz|gasse|allee|strooss)\s+\d{1,4}\s?[a-z]?\b/gu },
+  { type: "adresse", re: /\b\d{1,4}[A-Za-z]?\s+(?:\p{Lu}[\p{L}'-]+\s+){1,3}(?:Street|St\.|Road|Rd\.|Avenue|Lane|Drive|Way|Close|Court)\b/gu },
+];
+/** Motifs personnels d'une annonce, dans l'ordre d'application. */
+export const MOTIFS_ANNONCE: RegExp[] = [
+  ...DONNEES_PAR_TYPE.map((d) => d.re),
   // Nom annonce : civilite, ou role (contact, proprietaire, agent...).
   new RegExp(`(?<![\\p{L}\\d])${M_CIVILITE}\\s+${NOM_PROPRE}(?:\\s+${NOM_PROPRE}){0,2}`, "gu"),
 ];
@@ -301,10 +310,10 @@ export const REPERE_RE = /\[\[R\d{1,4}\]\]/g;
 
 /**
  * Annonce : chaque donnee personnelle devient un repere [[R1]] ; la table
- * reste chez nous. Avec `vocabulaire` (passerelle), tout mot a majuscule
- * inconnu du site devient aussi un repere : un nom sans civilite
- * (« Appelez Prenom Nom », « proprietaire Nom ») ne sort pas, et revient tel
- * quel au retour. `inconnus` et `mots` servent au controle de doute.
+ * reste chez nous. Avec `vocabulaire` (passerelle), un mot inconnu du site
+ * est seulement SIGNALE a Julien (serie 4 : plus masque d'office). Les
+ * barrieres de lib/ia/barrieres.ts bloquent avant ce nettoyage un texte qui
+ * nomme une personne. `inconnus` et `mots` servent au controle de doute.
  */
 /**
  * Mot montre a Julien sur l'ecran « Voici exactement ce qui part vers
@@ -312,7 +321,7 @@ export const REPERE_RE = /\[\[R\d{1,4}\]\]/g;
  *   - formule : apres « appelez », « Madame », « proprietaire »... (masque) ;
  *   - nom_frequent : prenom ou nom frequent ecrit en minuscules (masque) ;
  *   - mot_aussi_nom : « Zimmer », « klein »... (signale, pas masque) ;
- *   - inconnu : mot absent des textes du site (signale, pas masque) ;
+ *   - inconnu : mot absent des textes du site et des mots courants (signale, pas masque) ;
  *   - choisi : masque par Julien.
  */
 export type RaisonSignal = "formule" | "nom_frequent" | "mot_aussi_nom" | "inconnu" | "choisi";
@@ -401,11 +410,16 @@ export function mettreReperes(
       return mot;
     }
     if (!vocabulaire) return mot;
-    if (cles.length && cles.every((c) => vocabulaire.has(c))) return mot;
+    if (cles.length && cles.every((c) => vocabulaire.has(c) || MOTS_COURANTS.has(c))) return mot;
     inconnus++;
-    // Masque d'office : montre a Julien sur l'ecran d'apercu (A-6 du controle).
-    signaler(o.signales, mot, "inconnu", true);
-    return poser(mot);
+    // Serie 4 (26 dec.) : un mot a majuscule inconnu n'est plus masque
+    // d'office. Ce masquage laissait passer un nom en minuscules ou un nom
+    // qui est aussi une localite, et masquait les noms communs allemands
+    // (« Zimmer », « Keller »). Les barrieres de lib/ia/barrieres.ts
+    // bloquent l'envoi avant ce nettoyage ; le mot reste seulement signale
+    // a Julien sur l'ecran d'apercu, qui peut le masquer.
+    signaler(o.signales, mot, "inconnu", false);
+    return mot;
   }))).join("");
   return { texte: s, reperes, inconnus, mots };
 }

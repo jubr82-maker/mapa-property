@@ -1,0 +1,50 @@
+/* Variante sombre et couleurs du theme Tailwind (serie 4, 26 dec. 2026).
+   Partagees par les deux feuilles : app/globals.css (site public) et
+   app/admin/admin-tailwind.css (admin). Deplacees ici telles quelles depuis
+   app/globals.css. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Expose les variables comme tokens Tailwind */
+@theme inline {
+  --color-bg:           var(--bg);
+  --color-bg-deep:      var(--bg-deep);
+  --color-bg-soft:      var(--bg-soft);
+  --color-bg-warm:      var(--bg-warm);
+  --color-ink:          var(--ink);
+  --color-ink-mid:      var(--ink-mid);
+  --color-ink-soft:     var(--ink-soft);
+  --color-navy:         var(--navy);
+  --color-navy-deep:    var(--navy-deep);
+  --color-gold:         var(--gold);
+  --color-gold-bright:  var(--gold-bright);
+  --color-gold-deep:    var(--gold-deep);
+  --color-gold-shine:   var(--gold-shine);
+  --color-accent-warm:  var(--accent-warm);
+  --color-line:         var(--line);
+  --color-line-strong:  var(--line-strong);
+  --color-gold-text:    var(--gold-text);
+
+  /* Tokens sémantiques exposés en utilitaires Tailwind v4.
+     --bg-base/--text-base = alias de bg/ink (déjà exposés) — documentés, pas de doublon d'utilitaire. */
+  --color-copper:            var(--copper);
+  --color-bg-contrast:       var(--bg-contrast);
+  --color-text-contrast:     var(--text-contrast);
+  --color-text-muted:        var(--text-muted);
+  --color-border-subtle:     var(--border-subtle);
+
+  /* STEP3a-FORET : tokens palette Forêt exposés Tailwind v4 */
+  --color-accent-primary:    var(--accent-primary);   /* lime mur #CFE542 */
+  --color-accent-secondary:  var(--accent-secondary); /* cuivre citron #e0af6e */
+
+  /* Badges commerciaux exposés en utilitaires Tailwind v4 */
+  --color-badge-exclu:        var(--badge-exclu);
+  --color-badge-nouveau:      var(--badge-nouveau);
+  --color-badge-nouveau-prix: var(--badge-nouveau-prix);
+  --color-badge-opportunite:  var(--badge-opportunite);
+  --color-badge-investment:   var(--badge-investment);
+  --color-badge-discover:     var(--badge-discover);
+
+  --font-display: var(--font-display);
+  --font-sans:    var(--font-sans);
+  --font-mono:    var(--font-mono);
+}

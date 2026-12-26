@@ -151,7 +151,10 @@ async function updateWithRetry(
 // 26 dec. 2026 (defaut 11) : un texte d'annonce ne part vers l'IA qu'avec
 // l'accord de Julien (lib/ia/accord.ts) ; ici, aucun : la traduction est
 // bloquee. Le resultat est rendu pour afficher un message clair.
-type TraductionOffmarket = "bloquee" | "indisponible" | null;
+// Serie 4 (26 dec.) : le message dit aussi POURQUOI (formule qui presente
+// une personne, nom d'un contact, donnee personnelle), sans jamais mettre le
+// passage dans l'adresse de la page (il finirait dans les journaux d'acces).
+type TraductionOffmarket = "bloquee" | "bloquee_formule" | "bloquee_contact" | "bloquee_donnee" | "indisponible" | null;
 
 async function attachI18nTranslations(
   payload: Record<string, unknown>,
@@ -194,6 +197,9 @@ async function attachI18nTranslations(
       // reseau, cle ou credit : « indisponible ».
       const raison = !enR.ok ? enR.raison : !deR.ok ? deR.raison : undefined;
       const code = !enR.ok ? enR.code : !deR.ok ? deR.code : undefined;
+      if (raison === "barriere_formule") return "bloquee_formule";
+      if (raison === "barriere_contact") return "bloquee_contact";
+      if (raison === "barriere_donnee") return "bloquee_donnee";
       return raison?.startsWith("accord_") || code === "doubt" ? "bloquee" : "indisponible";
     }
     const en = enR.values;

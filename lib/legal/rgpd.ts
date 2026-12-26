@@ -63,6 +63,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
           "Données de prospection / formulaires (demandes de contact non transformées) : 3 ans à compter du dernier contact.",
           "Données contractuelles (mandats, dossiers KYC AED, comptabilité) : 7 ans après la fin de la relation, conformément à la réglementation LBC/FT et fiscale luxembourgeoise.",
           "Cookies et logs techniques : 13 mois maximum.",
+          "Alertes de sécurité du site (tentatives d'accès refusées, anomalies techniques) : 12 mois, puis suppression automatique.",
         ],
       },
       {
@@ -167,7 +168,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "4. Retention",
         paragraphs: [
-          "Prospection data / forms (untransformed leads): 3 years from last contact. Contractual data (mandates, KYC AED files, accounting): 7 years after end of relationship, per Luxembourg AML/CFT and tax regulations. Cookies and technical logs: 13 months maximum.",
+          "Prospection data / forms (untransformed leads): 3 years from last contact. Contractual data (mandates, KYC AED files, accounting): 7 years after end of relationship, per Luxembourg AML/CFT and tax regulations. Cookies and technical logs: 13 months maximum. Website security alerts (refused access attempts, technical anomalies): 12 months, then automatic deletion.",
         ],
       },
       {
@@ -259,7 +260,7 @@ export const rgpd: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "4. Aufbewahrungsfristen",
         paragraphs: [
-          "Prospektionsdaten / Formulare (nicht umgewandelte Leads): 3 Jahre ab letztem Kontakt. Vertragliche Daten (Mandate, KYC-AED-Akten, Buchhaltung): 7 Jahre nach Ende der Beziehung gemäß luxemburgischer AML/CFT- und Steuerregulierung. Cookies und technische Logs: max. 13 Monate.",
+          "Prospektionsdaten / Formulare (nicht umgewandelte Leads): 3 Jahre ab letztem Kontakt. Vertragliche Daten (Mandate, KYC-AED-Akten, Buchhaltung): 7 Jahre nach Ende der Beziehung gemäß luxemburgischer AML/CFT- und Steuerregulierung. Cookies und technische Logs: max. 13 Monate. Sicherheitswarnungen der Website (abgewiesene Zugriffsversuche, technische Auffälligkeiten): 12 Monate, danach automatische Löschung.",
         ],
       },
       {

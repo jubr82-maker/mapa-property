@@ -37,6 +37,8 @@ import { contentHits } from "@/lib/listing/writing-suggest";
 import { LU_PLACES } from "@/lib/geo/lu-localities";
 import { sendAdminAlert } from "@/lib/pilotage/alerts";
 import { generateUniquePropertySlug } from "@/lib/admin/property-slug";
+import { couperPourMandat } from "@/lib/vendeur/espace";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
 
 /** Libelles des messages renvoyes a l'ecran (admin_properties). */
 const tProps = () => getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
@@ -260,13 +262,37 @@ const PROPERTY_LIMITS: Record<string, number> = {
   amenities: 10000, current_use: 5000, potential_use: 5000,
 };
 
-export type UpdatePropertyResult = { ok: true } | { ok: false; error: string };
+/** `liensVendeur` : nombre de liens d'espace vendeur que le changement de mandat couperait (confirmation demandee). */
+export type UpdatePropertyResult = { ok: true } | { ok: false; error: string; liensVendeur?: number };
+
+/**
+ * Liens d'espace vendeur en cours du bien qu'un nouveau type de mandat
+ * couperait (mandat du lien different du nouveau). null : lecture
+ * impossible. Liste vide : rien a couper (meme mandat ou aucun lien).
+ */
+async function liensVendeurActifs(bienId: string, nouveau: string | null): Promise<string[] | null> {
+  try {
+    const { data, error } = await supabaseService()
+      .from("vendeur_acces")
+      .select("id,mandat")
+      .eq("property_id", bienId)
+      .is("revoque_le", null)
+      .gt("expire_le", new Date().toISOString())
+      .limit(200);
+    if (error) return sqlAbsent(error) ? [] : null;
+    return ((data ?? []) as { id: string; mandat: string | null }[]).filter((l) => l.mandat !== nouveau).map((l) => l.id);
+  } catch {
+    return null;
+  }
+}
 
 export async function updateProperty(
   id: string,
   data: {
     property_type?: string;
     mandate_type?: string | null;
+    /** Serie 4 : confirmation du changement de mandat qui coupe des liens vendeur. */
+    confirm_mandate_change?: boolean;
     listing_data?: unknown;
     title_fr?: string | null;
     title_en?: string | null;
@@ -328,6 +354,7 @@ export async function updateProperty(
   if (tooLong) return { ok: false, error: tooLong };
   const supabase = await createSupabaseServerClient();
   const update: Record<string, unknown> = {};
+  let mandatLiensACouper: string[] = [];
 
   // --- Titre FR : NOT NULL en base (cf. lib/apimo/mapper.ts), jamais
   // écrasé par null. Bloqué AVANT toute écriture, message clair plutôt
@@ -354,6 +381,17 @@ export async function updateProperty(
       return { ok: false, error: (await tProps())("err_mandate_invalid") };
     }
     update.mandate_type = data.mandate_type;
+    // Serie 4 (26/12) : un changement de type de mandat coupe les liens
+    // d'espace vendeur en cours (lib/vendeur/espace.ts). Plus jamais en
+    // silence : sans confirmation, refus avec le nombre de liens ; avec
+    // confirmation, coupure ici meme et trace au journal. Lecture
+    // impossible : refus (jamais de coupure dans le doute).
+    const liens = await liensVendeurActifs(id, data.mandate_type);
+    if (liens === null) return { ok: false, error: (await tProps())("err_mandate_links_unreadable") };
+    if (liens.length && data.confirm_mandate_change !== true) {
+      return { ok: false, error: (await tProps())("err_mandate_links_confirm", { count: liens.length }), liensVendeur: liens.length };
+    }
+    mandatLiensACouper = liens;
   }
   // Modele d'annonce (SQL 17) : assaini (forme fermee, longueurs bornees).
   if (data.listing_data !== undefined) {
@@ -542,6 +580,10 @@ export async function updateProperty(
         },
       });
     }
+  }
+  if (mandatLiensACouper.length) {
+    const coupe = await couperPourMandat(supabaseService(), mandatLiensACouper);
+    await logAdminAction({ actorEmail: actor.email, action: "vendeur_acces_coupe_mandat", targetTable: "properties", targetId: id, diff: { slug, liens: mandatLiensACouper.length, mandat: update.mandate_type ?? null, coupe } });
   }
   if (before && "is_published" in update && before.is_published !== update.is_published) {
     await logAdminAction({ actorEmail: actor.email, action: update.is_published ? "property_published" : "property_unpublished", targetTable: "properties", targetId: id, diff: { slug } });

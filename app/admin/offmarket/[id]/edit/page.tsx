@@ -9,6 +9,9 @@ import { Retour } from "@/app/admin/_k/Retour";
 
 export const dynamic = "force-dynamic";
 
+/** Valeurs connues de ?traduction= (app/admin/offmarket/actions.ts) ; toute autre valeur est ignoree. */
+const TRADUCTION_MESSAGES = ["bloquee", "bloquee_formule", "bloquee_contact", "bloquee_donnee", "indisponible"] as const;
+
 export default async function EditOffmarketPage({
   params,
   searchParams,
@@ -48,7 +51,7 @@ export default async function EditOffmarketPage({
           {t("edit.created")}
         </p>
       )}
-      {(sp.traduction === "bloquee" || sp.traduction === "indisponible") && (
+      {TRADUCTION_MESSAGES.includes(sp.traduction as (typeof TRADUCTION_MESSAGES)[number]) && (
         <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900" data-traduction-offmarket>
           {tIa(`offmarket_${sp.traduction}`)}
         </p>

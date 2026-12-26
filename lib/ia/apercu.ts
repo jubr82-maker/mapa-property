@@ -5,13 +5,14 @@
 //     est celui que Julien a vu, puis signe l'accord pour CE texte.
 import { signerAccord } from "@/lib/ia/accord";
 import { masqueValide, type Signal } from "@/lib/ia/nettoyage";
+import type { Blocage } from "@/lib/ia/barrieres";
 import { preparerEnvoi, type FonctionIA } from "@/lib/ia/passerelle";
 
 export const MASQUES_MAX = 60;
 
 export type Apercu =
   | { ok: true; champs: { nom: string; texte: string }[]; signales: Signal[]; empreinte: string }
-  | { ok: false; raison: string };
+  | { ok: false; raison: string; blocage?: Blocage };
 
 /** Mots a masquer recus de l'ecran : liste courte, mots valables seulement. */
 export function lireMasques(v: unknown): string[] {
@@ -21,7 +22,9 @@ export function lireMasques(v: unknown): string[] {
 
 export async function apercuPour(fonction: FonctionIA, champs: Record<string, string>, masques: readonly string[]): Promise<Apercu> {
   const p = await preparerEnvoi({ fonction, champs, masques });
-  if (!p.ok) return { ok: false, raison: p.raison };
+  // Barriere (serie 4) : le passage en cause est montre a Julien, sur son
+  // ecran seulement ; il peut masquer le mot ou corriger le texte.
+  if (!p.ok) return p.blocage ? { ok: false, raison: p.raison, blocage: p.blocage } : { ok: false, raison: p.raison };
   return { ok: true, champs: Object.entries(p.propres).map(([nom, texte]) => ({ nom, texte })), signales: p.signales, empreinte: p.empreinte };
 }
 

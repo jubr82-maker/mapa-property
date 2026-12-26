@@ -1,0 +1,7 @@
+/* Feuille Tailwind de l'ADMIN (serie 4, 26 dec. 2026). Detection
+   automatique de tout le depot, comme avant la separation : l'admin garde
+   exactement les memes classes. Le site public a sa propre feuille, limitee
+   au code public (app/globals.css). Chargee apres app/globals.css par
+   app/admin/layout.tsx. */
+@import "tailwindcss";
+@import "../tailwind-theme.css";

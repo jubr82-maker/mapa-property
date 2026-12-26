@@ -1926,6 +1926,9 @@
     "energy_legacy": "Aktueller Wert: {value}",
     "err_listing_type_invalid": "Unbekannte Objektart. Wählen Sie eine Art aus der Liste.",
     "err_mandate_invalid": "Unbekannte Auftragsart. Wählen Sie Exklusiv, Halbexklusiv, Einfach oder Eigenständig.",
+    "err_mandate_links_confirm": "Dieser Wechsel der Mandatsart trennt {count, plural, one {# aktiven Link zum Verkäuferbereich} other {# aktive Links zum Verkäuferbereich}}. Der Verkäufer kann seine Seite erst wieder öffnen, wenn ein neuer Link gesendet wurde. Wechsel bestätigen?",
+    "err_mandate_links_unreadable": "Die Links zum Verkäuferbereich dieser Immobilie konnten nicht geprüft werden. Die Mandatsart wurde nicht geändert. Bitte versuchen Sie es gleich noch einmal.",
+    "mandate_change_cancelled": "Mandatswechsel abgebrochen: Nichts wurde gespeichert, die Links zum Verkäuferbereich bleiben aktiv.",
     "err_energy_invalid": "Ungültige Energieklasse. Wählen Sie eine Klasse von A+ bis I.",
     "family_appartement": "Wohnung",
     "family_maison": "Haus",
@@ -4396,7 +4399,9 @@
     "form_espace_vendeur": "Verkäuferbereich",
     "email_espace_vendeur": "Verkäuferbereich",
     "event_admin_property_published_forced": "Immobilie während der Vorschau veröffentlicht (schriftlich bestätigt)",
-    "jshort_admin_property_published_forced": "Während der Vorschau veröffentlicht"
+    "event_admin_vendeur_acces_coupe_mandat": "Links zum Verkäuferbereich durch einen Mandatswechsel getrennt (bestätigt)",
+    "jshort_admin_property_published_forced": "Während der Vorschau veröffentlicht",
+    "jshort_admin_vendeur_acces_coupe_mandat": "Verkäuferlinks getrennt (Mandat)"
   },
   "breadcrumb": {
     "home": "Startseite",
@@ -6471,7 +6476,8 @@
     "detail_espace_vendeur_coupe": "Link zum Verkäuferbereich gesperrt",
     "detail_espace_vendeur": "Verkäuferbereich",
     "detail_rendez_vous_vendeur": "Terminblatt für Verkäufer",
-    "detail_property_published_forced": "während der Vorschau veröffentlicht"
+    "detail_property_published_forced": "während der Vorschau veröffentlicht",
+    "detail_vendeur_acces_coupe_mandat": "Verkäuferlinks durch einen Mandatswechsel getrennt"
   },
   "city_page": {
     "experience_title": "Unsere Erfahrung vor Ort",
@@ -10183,6 +10189,11 @@
     "answers_aria": "Ihre bisherigen Antworten",
     "continue": "Weiter",
     "see_result": "Meine Schätzung ansehen",
+    "see_range": "Preisspanne anzeigen",
+    "contact_note_optional": "Für die Preisspanne genügt die Adresse der Immobilie. Ihre Kontaktdaten sind freiwillig: Sie werden nur für die ausführliche Wertermittlung benötigt.",
+    "contact_note_detail": "Um die ausführliche Wertermittlung zu erhalten, geben Sie bitte Ihre Kontaktdaten an. Wir senden sie Ihnen innerhalb von 48 Arbeitsstunden.",
+    "detail_needs_contact": "Diese Spanne wird online berechnet. Für eine ausführliche Wertermittlung durch einen Makler hinterlassen Sie uns Ihre Kontaktdaten.",
+    "cta_detail": "Ausführliche Wertermittlung erhalten",
     "update_result": "Meine Schätzung aktualisieren",
     "computing": "Berechnung läuft",
     "previous": "Vorherige Frage",
@@ -11464,8 +11475,8 @@
     "preparer_nouveau": "Neuen Link vorbereiten",
     "erreur_sans_mandat": "Diese Immobilie hat keinen Auftragstyp. Es wurde nichts erstellt.",
     "erreur_mandat_change": "Der Auftragstyp hat sich seit der Erstellung des Links geändert. Nichts wurde gesendet: Bereite einen neuen Link vor.",
-    "erreur_affaire_terminee": "Dieses Geschäft läuft für diese Immobilie nicht mehr. Nichts wurde gesendet.",
-    "erreur_pas_partie": "Diese Person ist keine Verkäuferpartei dieses Geschäfts. Nichts wurde gesendet.",
+    "erreur_affaire_terminee": "Dieses Geschäft läuft für diese Immobilie nicht: Es ist beendet oder betrifft eine andere Immobilie. Ein Verkäufer ist nur über ein Geschäft genau dieser Immobilie mit ihr verbunden. Nichts wurde gesendet.",
+    "erreur_pas_partie": "Diese Person ist keine Verkäuferpartei eines Geschäfts genau dieser Immobilie. Füge sie dem Geschäft der Immobilie als Verkäufer hinzu und versuche es erneut. Nichts wurde gesendet.",
     "erreur_email_change": "Die E-Mail-Adresse dieses Kontakts hat sich seit der Übersicht geändert. Es wurde nichts gesendet. Bereite einen neuen Link vor, um die neue Adresse zu prüfen."
   },
   "admin_ia_apercu": {
@@ -11502,6 +11513,15 @@
     "refus_reseau": "Vorschau unmöglich: Der Server antwortet nicht. Nichts wurde gesendet.",
     "refus_autre": "Senden blockiert: Der Text enthält noch Daten, die nicht gesendet werden dürfen (E-Mail, Nummer, IBAN, Kataster). Korrigiere den Text und versuche es erneut. Nichts wurde gesendet.",
     "offmarket_bloquee": "Auf Französisch gespeichert. Die englische und deutsche Übersetzung wurde nicht gesendet: Ein Anzeigentext geht erst nach deinem Einverständnis auf dem Vorschaubildschirm an die KI, und diesen Bildschirm gibt es für Off-Market noch nicht. Bereits gespeicherte englische und deutsche Texte bleiben erhalten; ergänze sie bei Bedarf von Hand.",
-    "offmarket_indisponible": "Auf Französisch gespeichert. Die englische und deutsche Übersetzung ist fehlgeschlagen; bereits gespeicherte englische und deutsche Texte bleiben erhalten."
+    "offmarket_indisponible": "Auf Französisch gespeichert. Die englische und deutsche Übersetzung ist fehlgeschlagen; bereits gespeicherte englische und deutsche Texte bleiben erhalten.",
+    "refus_barriere_formule": "Senden gesperrt: Auf eine Formel, die eine Person einleitet („Madame“, „Herr“, „rufen Sie“, „Familie“...), folgt ein Wort, das ein Name sein kann. Nichts wurde gesendet. Blende dieses Wort aus oder ändere den Text.",
+    "refus_barriere_contact": "Senden gesperrt: Der Text enthält den Namen eines Kontakts aus deiner Datenbank. Nichts wurde gesendet. Blende diesen Namen aus oder ändere den Text.",
+    "refus_barriere_donnee": "Senden gesperrt: Der Text enthält eine Telefonnummer, eine E-Mail-Adresse, eine IBAN, eine genaue Adresse, eine Katasternummer oder ein Geburtsdatum. Nichts wurde gesendet. Ändere den Text.",
+    "refus_contacts_illisibles": "Senden gesperrt: Die Kontaktliste konnte für die Namensprüfung nicht gelesen werden. Nichts wurde gesendet. Lade die Seite gleich neu.",
+    "passage_en_cause": "Betroffene Stelle: „{passage}“",
+    "masquer_blocage": "„{mot}“ ausblenden",
+    "offmarket_bloquee_formule": "Auf Französisch gespeichert. Die englische und deutsche Übersetzung wurde nicht gesendet: Der Text enthält eine Formel, die eine Person einleitet („Madame“, „Herr“, „kontaktieren Sie“...), gefolgt von einem Namen. Kein Name wird an die KI gesendet. Entferne diesen Namen aus dem Text oder übersetze von Hand.",
+    "offmarket_bloquee_contact": "Auf Französisch gespeichert. Die englische und deutsche Übersetzung wurde nicht gesendet: Der Text enthält den Namen eines Kontakts aus deiner Datenbank. Kein Name wird an die KI gesendet. Entferne diesen Namen aus dem Text oder übersetze von Hand.",
+    "offmarket_bloquee_donnee": "Auf Französisch gespeichert. Die englische und deutsche Übersetzung wurde nicht gesendet: Der Text enthält eine Telefonnummer, eine E-Mail-Adresse, eine IBAN, eine genaue Adresse, eine Katasternummer oder ein Geburtsdatum. Entferne sie aus dem Text oder übersetze von Hand."
   }
 }

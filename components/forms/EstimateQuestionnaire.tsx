@@ -66,6 +66,7 @@ import {
   stepsFor,
   workIssue,
   worksLevelOf,
+  contactTypedIn,
   type QState,
   type QType,
   type RequestStatus,
@@ -167,6 +168,10 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
   const [showErrors, setShowErrors] = useState(false);
   const [touched, setTouched] = useState({ first: false, last: false, email: false, phone: false, adresse: false });
   const [consentTried, setConsentTried] = useState(false);
+  // Serie 4 : avis detaille demande depuis la fourchette (coordonnees exigees)
+  // et resultat affiche calcule avec ou sans coordonnees.
+  const [wantDetail, setWantDetail] = useState(false);
+  const [outcomeWithContact, setOutcomeWithContact] = useState(false);
   const [placeFieldKey, setPlaceFieldKey] = useState(0);
   const sessionIdRef = useRef("");
 
@@ -304,11 +309,21 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
   const adresseOk = adresseValide(s.adresse, s.type === "terrain");
   const contactValid = adresseOk && firstRes.valid && lastRes.valid && emailRes.valid && phoneRes.valid;
   const contactReady = contactValid && s.contactConsent && s.rgpdConsent && captchaReady;
+  // Serie 4 (26/12, decision de Julien) : la fourchette de prix s'affiche tout
+  // de suite, sans coordonnees (adresse du bien, accord RGPD et anti-robots
+  // seulement) ; l'avis de valeur detaille n'est envoye qu'avec les
+  // coordonnees. Coordonnees commencees : completes et valides (meme regle
+  // que le serveur, app/api/estimate/route.ts).
+  const contactTyped = contactTypedIn(s);
+  const contactNeeded = wantDetail || contactTyped;
+  const rangeReady = contactNeeded ? contactReady : adresseOk && s.rgpdConsent && captchaReady;
+  const rangeReadyButCaptcha = contactNeeded ? contactValid && s.contactConsent && s.rgpdConsent : adresseOk && s.rgpdConsent;
 
   const submit = async (override?: PlaceSuggestion) => {
-    // Double protection (inchangee) : verification juste avant l'envoi.
-    if (!contactValid) {
-      setTouched({ first: true, last: true, email: true, phone: true, adresse: true });
+    // Double protection : verification juste avant l'envoi (coordonnees
+    // exigees seulement si commencees ou pour l'avis detaille).
+    if (contactNeeded ? !contactValid : !adresseOk) {
+      setTouched({ first: contactNeeded, last: contactNeeded, email: contactNeeded, phone: contactNeeded, adresse: true });
       return;
     }
     const state: QState = override
@@ -365,6 +380,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
       };
       if (override) setS(state);
       outcomeKey.current = answersKey(state);
+      setOutcomeWithContact(contactTypedIn(state));
       setOutcome({
         result: json.result,
         basis: json.basis ?? null,
@@ -402,12 +418,12 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
   useEffect(() => {
     if (!autoSend) return;
     if (stepId !== "coordonnees") return setAutoSend(false);
-    if (!contactReady || pending) return;
+    if (!rangeReady || pending) return;
     setAutoSend(false);
     void submit();
     // submit lit l'etat courant ; declenchement seulement sur ces conditions.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoSend, stepId, contactReady, pending]);
+  }, [autoSend, stepId, rangeReady, pending]);
 
   // Ecran du resultat sans resultat (reponse changee pendant l'envoi) : retour aux coordonnees.
   useEffect(() => {
@@ -423,17 +439,19 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
     if (hydrated) mesurerEstimation(stepId);
   }, [hydrated, stepId]);
 
-  const ready = stepId === "coordonnees" ? contactReady : stepReady(stepId, s, CURRENT_YEAR);
+  const ready = stepId === "coordonnees" ? rangeReady : stepReady(stepId, s, CURRENT_YEAR);
 
   const onContinue = () => {
-    // Rien de change depuis le resultat : retour au resultat, sans nouvel envoi.
-    if (outcome && !relaunch) {
+    // Rien de change depuis le resultat : retour au resultat, sans nouvel
+    // envoi. Coordonnees donnees apres une fourchette anonyme : nouvel envoi
+    // (c'est lui qui demande l'avis detaille).
+    if (outcome && !relaunch && !(contactNeeded && !outcomeWithContact)) {
       go("resultat");
       return;
     }
     if (stepId === "coordonnees") {
-      if (!contactReady) {
-        setTouched({ first: true, last: true, email: true, phone: true, adresse: true });
+      if (!rangeReady) {
+        setTouched({ first: contactNeeded, last: contactNeeded, email: contactNeeded, phone: contactNeeded, adresse: true });
         setConsentTried(true);
         requestAnimationFrame(showFirstError);
         return;
@@ -464,6 +482,8 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
     setError(null);
     setRelaunch(false);
     setAutoSend(false);
+    setWantDetail(false);
+    setOutcomeWithContact(false);
     setRequestStatus("idle");
     setMaxIdx(0);
     setTouched({ first: false, last: false, email: false, phone: false, adresse: false });
@@ -910,6 +930,9 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
 
         {stepId === "coordonnees" && (
           <div className="mx-auto flex w-full max-w-[560px] flex-col items-stretch gap-6">
+            <p className="text-center text-[15px] leading-relaxed text-ink-mid" data-coordonnees-note>
+              {wantDetail ? t("contact_note_detail") : t("contact_note_optional")}
+            </p>
             <LineInput
               label={t("f_address")}
               value={s.adresse}
@@ -931,9 +954,9 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
               onBlur={() => setTouched((x) => ({ ...x, first: true }))}
               autoComplete="given-name"
               text
-              required
-              invalid={touched.first && !firstRes.valid}
-              error={touched.first && !firstRes.valid && firstRes.error ? tf(`validation.${firstRes.error}`) : undefined}
+              required={contactNeeded}
+              invalid={contactNeeded && touched.first && !firstRes.valid}
+              error={contactNeeded && touched.first && !firstRes.valid && firstRes.error ? tf(`validation.${firstRes.error}`) : undefined}
             />
             <LineInput
               label={t("f_last_name")}
@@ -943,9 +966,9 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
               onBlur={() => setTouched((x) => ({ ...x, last: true }))}
               autoComplete="family-name"
               text
-              required
-              invalid={touched.last && !lastRes.valid}
-              error={touched.last && !lastRes.valid && lastRes.error ? tf(`validation.${lastRes.error}`) : undefined}
+              required={contactNeeded}
+              invalid={contactNeeded && touched.last && !lastRes.valid}
+              error={contactNeeded && touched.last && !lastRes.valid && lastRes.error ? tf(`validation.${lastRes.error}`) : undefined}
             />
             <LineInput
               label={t("f_email")}
@@ -956,9 +979,9 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
               autoComplete="email"
               type="email"
               text
-              required
-              invalid={touched.email && !emailRes.valid}
-              error={touched.email && !emailRes.valid && emailRes.error ? tf(`validation.${emailRes.error}`) : undefined}
+              required={contactNeeded}
+              invalid={contactNeeded && touched.email && !emailRes.valid}
+              error={contactNeeded && touched.email && !emailRes.valid && emailRes.error ? tf(`validation.${emailRes.error}`) : undefined}
             />
             <div data-field className="text-left">
               <PhoneInput
@@ -968,7 +991,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
                 onChange={(v) => set("phone", v)}
                 onCountryChange={(iso) => set("phoneCountry", iso)}
                 onBlur={() => setTouched((x) => ({ ...x, phone: true }))}
-                error={touched.phone && !phoneRes.valid && phoneRes.error ? tf(`validation.${phoneRes.error}`) : undefined}
+                error={contactNeeded && touched.phone && !phoneRes.valid && phoneRes.error ? tf(`validation.${phoneRes.error}`) : undefined}
               />
             </div>
             <label className="flex flex-col gap-1">
@@ -987,8 +1010,8 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
                   type="checkbox"
                   checked={s.contactConsent}
                   onChange={(e) => set("contactConsent", e.target.checked)}
-                  aria-required="true"
-                  aria-invalid={consentTried && !s.contactConsent ? true : undefined}
+                  aria-required={contactNeeded ? "true" : undefined}
+                  aria-invalid={contactNeeded && consentTried && !s.contactConsent ? true : undefined}
                   className="mt-0.5 size-5 shrink-0 accent-ink"
                 />
                 <span>{tf("contact_consent")}</span>
@@ -1017,7 +1040,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
             <div className="flex justify-center">
               <Turnstile ref={turnstileRef} onToken={setCaptchaToken} onUnavailable={() => setCaptchaFailed(true)} />
             </div>
-            {!captchaReady && contactValid && s.contactConsent && s.rgpdConsent && (
+            {!captchaReady && rangeReadyButCaptcha && (
               <p role="status" className="text-center text-sm text-ink-mid">{t("captcha_wait")}</p>
             )}
           </div>
@@ -1053,7 +1076,22 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
         <div className="flex flex-col items-center gap-2.5 pt-2">
           {isResult ? (
             <>
-              {requestStatus === "sent" ? (
+              {!outcomeWithContact ? (
+                <>
+                  <p className="max-w-[600px] text-center text-[15px] leading-relaxed text-ink-mid">{t("detail_needs_contact")}</p>
+                  <button
+                    type="button"
+                    data-avis-detaille
+                    onClick={() => {
+                      setWantDetail(true);
+                      go("coordonnees");
+                    }}
+                    className="inline-flex min-h-[58px] max-w-full items-center justify-center rounded-full bg-ink px-8 py-3 text-center text-[17px] font-semibold text-bg transition-colors hover:opacity-90"
+                  >
+                    {t("cta_detail")}
+                  </button>
+                </>
+              ) : requestStatus === "sent" ? (
                 <p role="status" className="max-w-[600px] text-center text-[17px] font-bold leading-relaxed text-gold-text">
                   {t("request_sent")}
                 </p>
@@ -1100,7 +1138,9 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
                     : stepId === "coordonnees"
                       ? relaunch
                         ? t("update_result")
-                        : t("see_result")
+                        : contactNeeded
+                          ? t("see_result")
+                          : t("see_range")
                       : t("continue")}
                 </span>
                 <ArrowIcon />

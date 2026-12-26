@@ -26,6 +26,7 @@ const SENSITIVE: Record<JournalEntry["source"], string[]> = {
     "property_price_changed",
     "property_published",
     "property_published_forced",
+    "vendeur_acces_coupe_mandat",
     "property_unpublished",
     "property_archived",
     "property_restored",

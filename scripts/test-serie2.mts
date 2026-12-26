@@ -140,19 +140,22 @@ await test("A1-A2 : bouton Traduire de l'admin (action serveur executee) : rien 
   }
 });
 
-await test("A3 : mot apres une formule signale et masque, meme en minuscules et meme si c'est une localite", async () => {
+// Serie 4 (26/12) : test depasse. Avant : le mot apres la formule etait
+// masque et l'appel partait. Maintenant la barriere 1 BLOQUE l'envoi (zero
+// appel) et nomme le mot. Controle au moins aussi strict : chaque phrase est
+// essayee seule, chacune doit etre bloquee sur son nom, rien ne part.
+await test("A3 : mot apres une formule : envoi bloque, meme en minuscules et meme si c'est une localite", async () => {
   envoyes.length = 0;
   const { preparerEnvoi } = await import("@/lib/ia/passerelle");
-  const champs = { description: "Appelez pierre pour visiter. Contactez mersch le matin. Le propriétaire klein accepte les offres. Madame weiss aussi. Rufen Sie herrn zimmer an. Ask for rosa. Mme berg." };
-  const p = await preparerEnvoi({ fonction: "traduction", champs });
-  assert.ok(p.ok, JSON.stringify(p));
-  const s = (p as { signales: { mot: string; raison: string; masque: boolean }[] }).signales;
-  for (const m of ["pierre", "mersch", "klein", "weiss", "zimmer", "rosa", "berg"]) {
-    assert.ok(s.some((x) => x.mot.toLowerCase() === m && x.raison === "formule"), `${m} signale`);
+  const phrases: [string, string][] = [["Appelez pierre pour visiter.", "pierre"], ["Contactez mersch le matin.", "mersch"], ["Le propriétaire klein accepte les offres.", "klein"], ["Madame weiss aussi.", "weiss"], ["Rufen Sie herrn zimmer an.", "zimmer"], ["Ask for rosa.", "rosa"], ["Mme berg.", "berg"]];
+  for (const [phrase, nom] of phrases) {
+    const champs = { description: `Maison lumineuse a Mamer. ${phrase}` };
+    const p = await preparerEnvoi({ fonction: "traduction", champs });
+    assert.ok(!p.ok && p.raison === "barriere_formule" && p.blocage?.mot.toLowerCase() === nom, `${phrase} => ${JSON.stringify(p)}`);
+    const r = await appelerIA({ fonction: "traduction", champs, composer: composerTrad, maxTokens: 50 } as never, opts);
+    assert.equal(r.ok, false, phrase);
   }
-  await appelerIA({ fonction: "traduction", champs, accord: await accordDe(champs), composer: composerTrad, maxTokens: 50 } as never, opts);
-  assert.equal(envoyes.length, 1);
-  for (const m of ["pierre", "mersch", "klein", "weiss", "herrn zimmer", "rosa", "berg"]) assert.ok(!tout().toLowerCase().includes(` ${m}`), `${m} ne part pas`);
+  assert.equal(envoyes.length, 0, "rien n'est parti");
 });
 
 await test("A4 : « Zimmer », « klein » et les mots courants sont signales, pas masques", async () => {
@@ -194,14 +197,19 @@ await test("A5 : Elena retire noms annonces, e-mails, telephones, IBAN et adress
   }
 });
 
-await test("A5 : Elena, corps reellement envoye : le nom annonce en minuscules ne part pas", async () => {
+// Serie 4 (26/12) : test depasse. Avant : Elena partait avec le nom masque.
+// Maintenant la barriere 1 bloque la question entiere : zero appel, Elena
+// repond sans IA (code « doubt »). Au moins aussi strict : rien ne part.
+await test("A5 : Elena, nom annonce en minuscules : aucun appel vers l'IA", async () => {
   envoyes.length = 0;
   const { askClaude } = await import("@/lib/elena/claude-answer");
   const ctx = { entries: [], faqs: [], properties: [] };
-  await askClaude("bonjour, je me nomme weiss, je veux vendre a Mamer. cordialement, rosa berg", [], "fr", ctx as never, opts);
-  assert.equal(envoyes.length, 1);
-  const v = JSON.stringify((JSON.parse(envoyes[0]) as { messages: unknown }).messages).toLowerCase();
-  for (const x of ["weiss", "rosa", "berg"]) assert.ok(!v.includes(x), `${x} : ${v.slice(0, 200)}`);
+  for (const q of ["bonjour, je me nomme weiss, je veux vendre a Mamer. cordialement, rosa berg", "je veux vendre a Mamer. cordialement, rosa berg"]) {
+    const r = await askClaude(q, [], "fr", ctx as never, opts);
+    assert.equal(r.kind, "unavailable", q);
+    assert.equal((r as { code?: string }).code, "doubt", q);
+  }
+  assert.equal(envoyes.length, 0, "aucun corps envoye");
 });
 
 await test("A6 : controle final sur toutes les chaines envoyees, quel que soit l'appel", async () => {
@@ -584,15 +592,18 @@ await test("neutre A-4 : texte brut tronque recolle par un futur appel : bloque"
   assert.equal(envoyes.length, 0);
 });
 
-await test("neutre A-5 : annonce, formules en/de/fr ajoutees : nom signale et masque", async () => {
+// Serie 4 (26/12) : test depasse. Avant : nom signale et masque, l'appel
+// partait. Maintenant : envoi bloque sur ce nom (barriere 1), zero appel.
+await test("neutre A-5 : annonce, formules en/de/fr ajoutees : envoi bloque sur le nom", async () => {
+  envoyes.length = 0;
   const { preparerEnvoi } = await import("@/lib/ia/passerelle");
   for (const t of ["Kontakt: Mersch", "Ansprechpartner: mersch.", "Verkäufer: mersch", "Vermieter Mersch", "Landlord Mersch", "Please ask Wiltz", "Visite avec Hr. Wiltz", "Madame d'Wiltz", "Joignez Mersch", "Téléphonez à Mersch", "Interlocuteur : Mersch"]) {
-    const p = await preparerEnvoi({ fonction: "traduction", champs: { description: `Maison lumineuse. ${t}` } });
-    assert.ok(p.ok, t);
-    const x = p as { propres: Record<string, string>; signales: { mot: string; raison: string; masque: boolean }[] };
-    assert.ok(!/mersch|wiltz/i.test(x.propres.description), `${t} => ${x.propres.description}`);
-    assert.ok(x.signales.some((g) => /mersch|wiltz/i.test(g.mot) && g.masque), `${t} signale`);
+    const champs = { description: `Maison lumineuse. ${t}` };
+    const p = await preparerEnvoi({ fonction: "traduction", champs });
+    assert.ok(!p.ok && p.raison === "barriere_formule" && /mersch|wiltz/i.test(p.blocage?.mot ?? ""), `${t} => ${JSON.stringify(p)}`);
+    assert.equal((await appelerIA({ fonction: "traduction", champs, composer: composerTrad, maxTokens: 50 } as never, opts)).ok, false, t);
   }
+  assert.equal(envoyes.length, 0, "rien n'est parti");
 });
 
 await test("neutre A-6 : « Keller » signale sans masque ; un mot masque d'office est montre a Julien", async () => {

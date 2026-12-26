@@ -108,16 +108,23 @@ db.external = (url) => {
   return new Response(JSON.stringify({ content: [{ type: "text", text: claudeReply }], stop_reason: "end_turn", usage: { input_tokens: 9000, output_tokens: 80 } }), { status: 200 });
 };
 
+// Serie 4 (26/12) : test depasse. Avant : la question avec nom et e-mail
+// partait masquee ([nom], [email]). Maintenant les barrieres la bloquent :
+// aucun appel. Au moins aussi strict ; modele et en-tetes restent controles
+// sur une question sans donnee personnelle.
 await test("appel Claude : modele claude-haiku-5-5, en-tetes neutres, question masquee", async () => {
   claudeReply = JSON.stringify({ found: true, answer: "Il faut le passeport énergétique et le titre de propriété.", sources: ["F:f1"] });
-  const r = await askClaude("Je m'appelle Paul Fictif, exemple142@domaine-test.lu. Quels documents pour vendre ?", [], "fr", ctx, { apiKey: "fausse-cle" });
+  const avant = db.externalCalls.filter((c) => c.url.includes("anthropic")).length;
+  const bloquee = await askClaude("Je m'appelle Paul Fictif, exemple142@domaine-test.lu. Quels documents pour vendre ?", [], "fr", ctx, { apiKey: "fausse-cle" });
+  assert.equal(bloquee.kind, "unavailable");
+  assert.equal(db.externalCalls.filter((c) => c.url.includes("anthropic")).length, avant, "aucun appel avec nom et e-mail");
+  const r = await askClaude("Quels documents pour vendre ?", [], "fr", ctx, { apiKey: "fausse-cle" });
   assert.equal(r.kind, "answer");
   const call = db.externalCalls.filter((c) => c.url.includes("anthropic")).pop()!;
   const body = JSON.parse(call.body);
   assert.equal(body.model, "claude-haiku-5-5");
   assert.deepEqual(Object.keys(call.headers).sort(), ["anthropic-version", "content-type", "x-api-key"]);
   assert.ok(!call.body.includes("exemple142@domaine-test.lu") && !call.body.includes("Paul Fictif"), "donnees personnelles envoyees");
-  assert.ok(call.body.includes("[email]") && call.body.includes("[nom]"));
   assert.ok(!/MAPA|Brebion/i.test(JSON.stringify(call.headers)));
 });
 await test("Claude n'invente jamais un prix : nombre absent des sources = reponse refusee", async () => {

@@ -545,3 +545,13 @@ export function buildEstimateRequest(args: {
   if (!body.captchaToken) delete body.captchaToken;
   return body;
 }
+
+/**
+ * Serie 4 (26/12, decision de Julien) : coordonnees commencees ? La
+ * fourchette de prix s'affiche sans coordonnees ; des qu'un champ est
+ * rempli, les quatre doivent etre valides (meme regle que le serveur), et
+ * l'avis de valeur detaille n'est envoye qu'avec elles.
+ */
+export function contactTypedIn(s: Pick<QState, "firstName" | "lastName" | "email" | "phone">): boolean {
+  return Boolean(s.firstName.trim() || s.lastName.trim() || s.email.trim() || s.phone.trim());
+}

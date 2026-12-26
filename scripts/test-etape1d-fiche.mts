@@ -13,6 +13,7 @@ import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { saveSansSerie4 } from "./test-helpers/serie4-save";
 
 const root = join(import.meta.dirname, "..");
 const BASE = "etape1c-20261209";
@@ -56,7 +57,12 @@ const listingWrites = (src: string) =>
     .sort();
 
 test("enregistrement : save() identique a etape1c-20261209, octet pour octet", () => {
-  assert.equal(saveOf(form), saveOf(formBefore));
+  // Serie 4 (26/12) : test depasse par une decision de Julien (confirmation
+  // du changement de type de mandat). Avant : saveOf(form) === saveOf(formBefore).
+  // Maintenant : on retire EXACTEMENT le changement de la serie 4 (texte
+  // fixe, present une seule fois, scripts/test-helpers/serie4-save.ts), et
+  // le reste doit etre identique, octet pour octet.
+  assert.equal(saveSansSerie4(saveOf(form)), saveOf(formBefore));
 });
 test("enregistrement : tout le code avant le rendu identique (etat, calculs, envoi)", () => {
   // Dec. 2026 : la liste des types vient de la source unique
@@ -66,7 +72,10 @@ test("enregistrement : tout le code avant le rendu identique (etat, calculs, env
   // entiers dans l'admin, scripts/test-confort-visuel.mts) ; seul le rendu
   // s'en sert.
   const TYPE_IMPORTS = /^ {2}LISTING_FAMILIES,\n {2}LISTING_TYPES,\n|^import \{ PropertyTypeOptions \} from "@\/components\/admin\/PropertyTypeOptions";\n|^import \{ TexteEntier \} from "@\/components\/ui\/NomPropre";\n/gm;
-  assert.equal(logicOf(form).replace(TYPE_IMPORTS, ""), logicOf(formBefore).replace(TYPE_IMPORTS, ""));
+  // Serie 4 (26/12) : test depasse (meme raison que save() ci-dessus).
+  // Avant : logicOf(form) comparee telle quelle. Maintenant : le changement
+  // EXACT de la serie 4 est retire d'abord, le reste reste compare octet pour octet.
+  assert.equal(saveSansSerie4(logicOf(form)).replace(TYPE_IMPORTS, ""), logicOf(formBefore).replace(TYPE_IMPORTS, ""));
 });
 test("etat du formulaire, action serveur et modele d'annonce inchanges", () => {
   for (const p of ["components/admin/property-form-state.ts", "app/admin/properties/actions.ts", "lib/listing/listing-data.ts", "components/admin/CityPageSelect.tsx"]) {

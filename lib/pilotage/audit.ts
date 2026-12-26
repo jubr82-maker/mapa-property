@@ -14,6 +14,7 @@ export type AdminAuditAction =
   | "property_price_changed"
   | "property_published"
   | "property_published_forced"
+  | "vendeur_acces_coupe_mandat"
   | "property_unpublished"
   | "property_archived"
   | "property_restored"
@@ -55,6 +56,7 @@ const SENSITIVE: Record<AdminAuditAction, JournalAction | null> = {
   property_price_changed: "property",
   property_published: "property",
   property_published_forced: "property",
+  vendeur_acces_coupe_mandat: "property",
   property_unpublished: "property",
   property_archived: "property",
   property_restored: "property",

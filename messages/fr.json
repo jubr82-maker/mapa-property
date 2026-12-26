@@ -1926,6 +1926,9 @@
     "energy_legacy": "Valeur actuelle : {value}",
     "err_listing_type_invalid": "Type de bien inconnu. Choisissez un type dans la liste.",
     "err_mandate_invalid": "Type de mandat inconnu. Choisissez Exclusif, Semi-exclusif, Simple ou Autonome.",
+    "err_mandate_links_confirm": "Ce changement de type de mandat coupe {count, plural, one {# lien d'espace vendeur en cours} other {# liens d'espace vendeur en cours}}. Le vendeur ne pourra plus ouvrir sa page jusqu'à l'envoi d'un nouveau lien. Confirmer le changement ?",
+    "err_mandate_links_unreadable": "Impossible de vérifier les liens d'espace vendeur de ce bien. Le type de mandat n'a pas été changé. Réessayez dans un instant.",
+    "mandate_change_cancelled": "Changement de mandat annulé : rien n'a été enregistré, les liens d'espace vendeur restent actifs.",
     "err_energy_invalid": "Classe énergétique invalide. Choisissez une classe de A+ à I.",
     "family_appartement": "Appartement",
     "family_maison": "Maison",
@@ -4396,7 +4399,9 @@
     "form_espace_vendeur": "Espace vendeur",
     "email_espace_vendeur": "Espace vendeur",
     "event_admin_property_published_forced": "Bien publié pendant l'avant-première (confirmé par écrit)",
-    "jshort_admin_property_published_forced": "Publié pendant l'avant-première"
+    "event_admin_vendeur_acces_coupe_mandat": "Liens d'espace vendeur coupés par un changement de mandat (confirmé)",
+    "jshort_admin_property_published_forced": "Publié pendant l'avant-première",
+    "jshort_admin_vendeur_acces_coupe_mandat": "Liens vendeur coupés (mandat)"
   },
   "breadcrumb": {
     "home": "Accueil",
@@ -6466,7 +6471,8 @@
     "detail_espace_vendeur_coupe": "lien d'espace vendeur coupé",
     "detail_espace_vendeur": "espace vendeur",
     "detail_rendez_vous_vendeur": "fiche de rendez-vous vendeur",
-    "detail_property_published_forced": "publié pendant l'avant-première"
+    "detail_property_published_forced": "publié pendant l'avant-première",
+    "detail_vendeur_acces_coupe_mandat": "liens vendeur coupés par un changement de mandat"
   },
   "city_page": {
     "experience_title": "Notre expérience ici",
@@ -10178,6 +10184,11 @@
     "answers_aria": "Vos réponses déjà données",
     "continue": "Continuer",
     "see_result": "Voir mon estimation",
+    "see_range": "Voir la fourchette de prix",
+    "contact_note_optional": "Pour voir la fourchette de prix, l'adresse du bien suffit. Vos coordonnées sont facultatives : elles servent seulement à recevoir l'avis de valeur détaillé.",
+    "contact_note_detail": "Pour recevoir l'avis de valeur détaillé, indiquez vos coordonnées. Nous vous l'envoyons sous 48 heures ouvrées.",
+    "detail_needs_contact": "Cette fourchette est calculée en ligne. Pour un avis de valeur détaillé, établi par un agent, laissez-nous vos coordonnées.",
+    "cta_detail": "Recevoir l'avis de valeur détaillé",
     "update_result": "Mettre à jour mon estimation",
     "computing": "Calcul en cours",
     "previous": "Question précédente",
@@ -11459,8 +11470,8 @@
     "preparer_nouveau": "Préparer un nouveau lien",
     "erreur_sans_mandat": "Ce bien n'a pas de type de mandat. Rien n'a été créé.",
     "erreur_mandat_change": "Le type de mandat a changé depuis la création du lien. Rien n'est parti : prépare un nouveau lien.",
-    "erreur_affaire_terminee": "Cette affaire n'est plus en cours pour ce bien. Rien n'est parti.",
-    "erreur_pas_partie": "Cette personne n'est pas partie vendeur de cette affaire. Rien n'est parti.",
+    "erreur_affaire_terminee": "Cette affaire n'est pas en cours pour ce bien : elle est terminée, ou elle concerne un autre bien. Un vendeur n'est lié à un bien que par une affaire de ce bien précis. Rien n'est parti.",
+    "erreur_pas_partie": "Cette personne n'est pas partie vendeur d'une affaire de ce bien précis. Ajoute-la comme vendeur à l'affaire du bien, puis recommence. Rien n'est parti.",
     "erreur_email_change": "L'adresse e-mail de ce contact a changé depuis le récapitulatif. Rien n'est parti. Prépare un nouveau lien pour vérifier la nouvelle adresse."
   },
   "admin_ia_apercu": {
@@ -11497,6 +11508,15 @@
     "refus_reseau": "Aperçu impossible : le serveur ne répond pas. Rien n'est parti.",
     "refus_autre": "Envoi bloqué : le texte contient encore une donnée qui ne peut pas partir (e-mail, numéro, IBAN, cadastre). Corrige le texte puis recommence. Rien n'est parti.",
     "offmarket_bloquee": "Enregistré en français. La traduction anglaise et allemande n'est pas partie : un texte d'annonce ne part vers l'IA qu'après ton accord, donné sur l'écran d'aperçu, et cet écran n'existe pas encore pour l'off-market. Les textes anglais et allemands déjà enregistrés sont gardés ; complète-les à la main si besoin.",
-    "offmarket_indisponible": "Enregistré en français. La traduction anglaise et allemande a échoué ; les textes anglais et allemands déjà enregistrés sont gardés."
+    "offmarket_indisponible": "Enregistré en français. La traduction anglaise et allemande a échoué ; les textes anglais et allemands déjà enregistrés sont gardés.",
+    "refus_barriere_formule": "Envoi bloqué : une formule qui présente une personne (« Madame », « Herr », « appelez », « famille »...) est suivie d'un mot qui peut être un nom. Rien n'est parti. Masque ce mot ou corrige le texte.",
+    "refus_barriere_contact": "Envoi bloqué : le texte contient le nom d'un contact de ta base. Rien n'est parti. Masque ce nom ou corrige le texte.",
+    "refus_barriere_donnee": "Envoi bloqué : le texte contient un téléphone, un e-mail, un IBAN, une adresse exacte, un numéro cadastral ou une date de naissance. Rien n'est parti. Corrige le texte.",
+    "refus_contacts_illisibles": "Envoi bloqué : la liste des contacts n'a pas pu être lue pour vérifier les noms. Rien n'est parti. Recharge la page dans un moment.",
+    "passage_en_cause": "Passage en cause : « {passage} »",
+    "masquer_blocage": "Masquer « {mot} »",
+    "offmarket_bloquee_formule": "Enregistré en français. La traduction anglaise et allemande n'est pas partie : le texte contient une formule qui présente une personne (« Madame », « Herr », « contactez »...) suivie d'un nom. Aucun nom ne part vers l'IA. Retire ce nom du texte, ou traduis à la main.",
+    "offmarket_bloquee_contact": "Enregistré en français. La traduction anglaise et allemande n'est pas partie : le texte contient le nom d'un contact de ta base. Aucun nom ne part vers l'IA. Retire ce nom du texte, ou traduis à la main.",
+    "offmarket_bloquee_donnee": "Enregistré en français. La traduction anglaise et allemande n'est pas partie : le texte contient un téléphone, un e-mail, un IBAN, une adresse exacte, un numéro cadastral ou une date de naissance. Retire-le du texte, ou traduis à la main."
   }
 }

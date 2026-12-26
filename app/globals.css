@@ -1,6 +1,22 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@import "./tailwind-theme.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* Serie 4 (26 dec. 2026) : feuille du SITE PUBLIC seulement. Tailwind ne lit
+   plus tout le depot : seulement le code des pages publiques. Les classes
+   de l'admin sont produites dans sa propre feuille
+   (app/admin/admin-tailwind.css), chargee par app/admin/layout.tsx : aucune
+   regle propre a l'admin n'est envoyee aux visiteurs.
+   Nouveau dossier de composants publics : il est lu automatiquement
+   (components/ entier, sauf components/admin). */
+@source "./";
+@source not "./admin";
+@source not "./api";
+@source "../components";
+@source not "../components/admin";
+@source "../lib";
+@source not "../lib/admin";
+@source "../messages";
+@source "../i18n";
 
 /* Fenetre ouverte en bas de l'ecran (question du pays, cookies) : la bulle
    d'Elena et son invitation se masquent pour ne recouvrir aucun bouton
@@ -183,50 +199,8 @@ body {
   --breakpoint-grandmenu: 100rem;
 }
 
-/* Expose les variables comme tokens Tailwind */
-@theme inline {
-  --color-bg:           var(--bg);
-  --color-bg-deep:      var(--bg-deep);
-  --color-bg-soft:      var(--bg-soft);
-  --color-bg-warm:      var(--bg-warm);
-  --color-ink:          var(--ink);
-  --color-ink-mid:      var(--ink-mid);
-  --color-ink-soft:     var(--ink-soft);
-  --color-navy:         var(--navy);
-  --color-navy-deep:    var(--navy-deep);
-  --color-gold:         var(--gold);
-  --color-gold-bright:  var(--gold-bright);
-  --color-gold-deep:    var(--gold-deep);
-  --color-gold-shine:   var(--gold-shine);
-  --color-accent-warm:  var(--accent-warm);
-  --color-line:         var(--line);
-  --color-line-strong:  var(--line-strong);
-  --color-gold-text:    var(--gold-text);
+/* Couleurs du theme Tailwind : app/tailwind-theme.css (serie 4). */
 
-  /* Tokens sémantiques exposés en utilitaires Tailwind v4.
-     --bg-base/--text-base = alias de bg/ink (déjà exposés) — documentés, pas de doublon d'utilitaire. */
-  --color-copper:            var(--copper);
-  --color-bg-contrast:       var(--bg-contrast);
-  --color-text-contrast:     var(--text-contrast);
-  --color-text-muted:        var(--text-muted);
-  --color-border-subtle:     var(--border-subtle);
-
-  /* STEP3a-FORET : tokens palette Forêt exposés Tailwind v4 */
-  --color-accent-primary:    var(--accent-primary);   /* lime mur #CFE542 */
-  --color-accent-secondary:  var(--accent-secondary); /* cuivre citron #e0af6e */
-
-  /* Badges commerciaux exposés en utilitaires Tailwind v4 */
-  --color-badge-exclu:        var(--badge-exclu);
-  --color-badge-nouveau:      var(--badge-nouveau);
-  --color-badge-nouveau-prix: var(--badge-nouveau-prix);
-  --color-badge-opportunite:  var(--badge-opportunite);
-  --color-badge-investment:   var(--badge-investment);
-  --color-badge-discover:     var(--badge-discover);
-
-  --font-display: var(--font-display);
-  --font-sans:    var(--font-sans);
-  --font-mono:    var(--font-mono);
-}
 
 /* CTA principal — désormais lime mur #CFE542 sur sapin (palette Forêt
    STEP3a-FORET). Hover : cuivre citron pour cohérence avec --accent-secondary. */

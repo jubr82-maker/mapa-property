@@ -12,6 +12,7 @@ import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { saveSansSerie4 } from "./test-helpers/serie4-save";
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -44,7 +45,12 @@ test("enregistrement : construction de la requete identique (save() octet pour o
   const a = form.indexOf("  function save(src: FormState, srcListing: ListingData) {");
   const b = form.indexOf("\n  return (\n", a);
   assert.ok(a > 0 && b > a);
-  assert.equal(sha(form.slice(a, b)), SAVE_BEFORE);
+  // Serie 4 (26/12) : test depasse par une decision de Julien (confirmation
+  // du changement de type de mandat). Avant : sha(save()) === SAVE_BEFORE.
+  // Maintenant : on retire EXACTEMENT le changement de la serie 4 (texte
+  // fixe, present une seule fois, scripts/test-helpers/serie4-save.ts), et
+  // le reste doit toujours donner SAVE_BEFORE, octet pour octet.
+  assert.equal(sha(saveSansSerie4(form.slice(a, b))), SAVE_BEFORE);
 });
 test("etat du formulaire et action serveur inchanges", () => {
   assert.equal(sha(read("components/admin/property-form-state.ts")), STATE_BEFORE);

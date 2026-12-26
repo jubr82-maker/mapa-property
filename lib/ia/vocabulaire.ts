@@ -6,6 +6,7 @@
 import { cleMot, NOMS_FREQUENTS } from "@/lib/ia/nettoyage";
 import { LU_PLACES } from "@/lib/geo/lu-localities";
 import qa from "@/lib/elena/elena-qa.json";
+import { MOTS_COURANTS as MOTS_COURANTS_IMMO } from "@/lib/ia/mots-courants";
 
 /** Mots courants que les textes du site n'emploient pas toujours. */
 const MOTS_COURANTS =
@@ -42,6 +43,9 @@ export function vocabulaireDuSite(): Promise<ReadonlyMap<string, string>> {
       for (const c of ["LU", "FR", "BE", "DE", "CH", "IT", "ES", "PT", "MC", "NL", "GB", "IE", "US", "AT", "GR"]) ajouter(carte, noms.of(c) ?? "");
     }
     ajouter(carte, MOTS_COURANTS);
+    // Serie 4 : mots courants fr, en, de, lb de l'immobilier (lib/ia/mots-courants.ts),
+    // pour qu'une question en allemand garde « Keller », « Garten », « Küche ».
+    ajouter(carte, [...MOTS_COURANTS_IMMO].join(" "));
     return carte;
   })().catch((e: unknown) => {
     cache = null;

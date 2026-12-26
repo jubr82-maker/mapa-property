@@ -4,6 +4,11 @@
 //
 //   1. liste fermee : chaque fonction declare ses champs et leur famille ; un
 //      champ non declare fait refuser TOUT l'appel ;
+//   1 bis. trois barrieres (serie 4, lib/ia/barrieres.ts), sur chaque champ,
+//      AVANT tout nettoyage : formule qui introduit une personne, nom d'un
+//      contact de la base, telephone, e-mail, IBAN, adresse exacte, cadastre
+//      ou date de naissance. Une barriere BLOQUE l'envoi (zero appel) et dit
+//      quel passage est en cause, pour l'ecran d'apercu de l'admin ;
 //   2. nettoyage selon la famille (lib/ia/nettoyage.ts) ;
 //   3. texte d'annonce : accord de Julien obligatoire, pour CE texte
 //      (lib/ia/accord.ts), verifie ici, cote serveur ;
@@ -17,9 +22,14 @@
 import { callClaudeMessages, type ClaudeCall, type ClaudeTurn, type Fetcher } from "@/lib/claude/client";
 import { CLAUDE_FAST_MODEL, CLAUDE_MODEL, type ClaudeModel } from "@/lib/claude/pricing";
 import type { ValeurConnue } from "@/lib/conformite/versia";
-import { mettreReperes, nettoyerTexteVisiteur, normaliser, remettreReperes, REPERE_RE, resteDouteux, type Reperes, type Signal } from "@/lib/ia/nettoyage";
+import { masqueValide, mettreReperes, nettoyerTexteVisiteur, normaliser, remettreReperes, REPERE_RE, resteDouteux, type Reperes, type Signal } from "@/lib/ia/nettoyage";
 import { empreinteEnvoi, verifierAccord } from "@/lib/ia/accord";
+import { barriereDonnees, barrieres, type Blocage } from "@/lib/ia/barrieres";
+import { indexDesContacts } from "@/lib/ia/contacts-base";
+import { ORGANIZATION_ADDRESS } from "@/lib/seo";
 import { vocabulaireDuSite } from "@/lib/ia/vocabulaire";
+
+const echapper = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Famille d'un champ :
@@ -81,7 +91,28 @@ const PART_INCONNUS_MAX = 0.35;
 
 export type Preparation =
   | { ok: true; propres: Record<string, string>; reperes: Reperes; retires: Set<string>; signales: Signal[]; annonce: boolean; empreinte: string }
-  | { ok: false; raison: string };
+  | { ok: false; raison: string; blocage?: Blocage };
+
+/**
+ * Mots que Julien a masques sur l'ecran d'apercu : ils ne partent pas (ils
+ * deviennent des reperes), les barrieres ne les lisent donc pas. Meme
+ * reconnaissance que mettreReperes (lib/ia/nettoyage.ts).
+ */
+function sansMasques(texte: string, masques: readonly string[] | undefined): string {
+  let s = normaliser(texte);
+  for (const m of masques ?? []) {
+    if (!masqueValide(m)) continue;
+    s = s.replace(new RegExp(`(?<![\\p{L}\\d])${echapper(m)}(?![\\p{L}\\d])`, "giu"), " [[R0]] ");
+  }
+  return s;
+}
+
+/**
+ * Adresse publique de l'agence (Dudelange, lib/seo.ts) : publiee sur le site
+ * et dans les reponses d'Elena, ce n'est pas la donnee d'un client. Retiree
+ * des seuls textes deja publies avant la barriere 3.
+ */
+const ADRESSE_AGENCE = new RegExp(echapper(ORGANIZATION_ADDRESS.streetAddress).replace(/\s+/g, "\\s+"), "giu");
 
 /**
  * Nettoyage de tous les champs, sans rien envoyer. Sert a l'appel et a
@@ -96,6 +127,21 @@ export async function preparerEnvoi(d: Pick<DemandeIA, "fonction" | "champs" | "
   const propres: Record<string, string> = {};
   let annonce = false;
   try {
+    // Barrieres (serie 4), avant tout nettoyage et pour TOUS les champs.
+    const familles = Object.keys(d.champs).map((nom) => familleDe(d.fonction, nom));
+    if (familles.some((f) => !f)) return { ok: false, raison: "champ_interdit" };
+    const base = familles.some((f) => f === "visiteur" || f === "annonce") ? await indexDesContacts() : null;
+    if (base && !base.ok) return { ok: false, raison: "contacts_illisibles" };
+    for (const [nom, valeur] of Object.entries(d.champs)) {
+      const famille = familleDe(d.fonction, nom);
+      const brut = String(valeur ?? "");
+      const blocage =
+        famille === "publie" ? barriereDonnees(normaliser(brut).replace(ADRESSE_AGENCE, " "))
+        : famille === "visiteur" ? barrieres(normaliser(brut), { index: base?.ok ? base.index : undefined })
+        : famille === "annonce" ? barrieres(sansMasques(brut, d.masques), { index: base?.ok ? base.index : undefined })
+        : null;
+      if (blocage) return { ok: false, raison: `barriere_${blocage.barriere}`, blocage };
+    }
     for (const [nom, valeur] of Object.entries(d.champs)) {
       const famille = familleDe(d.fonction, nom);
       if (!famille) return { ok: false, raison: "champ_interdit" };
@@ -108,9 +154,12 @@ export async function preparerEnvoi(d: Pick<DemandeIA, "fonction" | "champs" | "
         propres[nom] = nettoyerTexteVisiteur(brut, await vocabulaireDuSite(), d.valeursConnues, retires);
       } else {
         annonce = true;
+        // Serie 4 : un mot a majuscule inconnu n'est plus masque (un texte
+        // allemand perdait ses noms communs) ; les barrieres ci-dessus
+        // bloquent ce qui ressemble a une personne.
         const r = mettreReperes(brut, reperes, await vocabulaireDuSite(), { masques: d.masques, signales });
-        // Trop de mots inconnus du site (texte dans une autre langue, liste de
-        // noms...) : le nettoyage n'est pas sur, rien ne part.
+        // Trop de mots inconnus du site et des mots courants (liste de noms,
+        // autre langue) : rien ne part (defaut 3, garde telle quelle).
         if (r.inconnus > SEUIL_INCONNUS_MIN && r.inconnus > r.mots * PART_INCONNUS_MAX) return { ok: false, raison: "texte_non_reconnu" };
         propres[nom] = r.texte;
       }
@@ -128,8 +177,6 @@ export async function preparerEnvoi(d: Pick<DemandeIA, "fonction" | "champs" | "
   const masquees = [...reperes.entries()].map(([r, v]) => `${r}=${v}`).join("\n");
   return { ok: true, propres, reperes, retires, signales, annonce, empreinte: empreinteEnvoi(d.fonction, masquees ? { ...propres, "\u0000reperes": masquees } : propres) };
 }
-
-const echapper = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Controle final (defaut 17, A6 du 26 dec.) sur TOUTES les chaines qui

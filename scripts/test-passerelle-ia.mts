@@ -165,16 +165,22 @@ await test("visiteur : au moindre doute l'appel est bloque (arobase deguisee, nu
   const tout = envoyes.join("\n").toLowerCase();
   for (const x of ["exemple1", "domaine-test", "(at)", "deux un zero", "contact @"]) assert.ok(!tout.includes(x), x);
 });
+// Serie 4 (26/12) : test depasse. Avant : la question avec un telephone et
+// une adresse partait masquee (2 corps envoyes). Maintenant la barriere 3
+// bloque ces deux appels (zero corps). Au moins aussi strict : rien ne part ;
+// une question propre part toujours, sans l'adresse du titre d'un bien.
 await test("Elena et recherche : corps reellement envoye sans donnee, historique compris", async () => {
   envoyes.length = 0;
   const ctx = { entries: [], faqs: [], properties: [{ id: "p1", title: "Maison 12 rue des Lilas", type: "maison", transaction: "sale", place: "Mamer", price: "950 000 €", surface: 180, bedrooms: 4, href: "/x" }] };
   const r = await askClaude("jean dupont ici, 621 000 001, je veux vendre", [{ role: "user", content: "je suis schmit, rue des lilas 4" }, { role: "assistant", content: "Bonjour dupont" }], "fr", ctx, opts);
   assert.deepEqual(r.champs, ["langue", "contenu_publie", "historique_visiteur", "historique_elena", "question"]);
+  assert.equal((r as { code?: string }).code, "doubt", "question bloquee");
   await claudeSearchFallback("dupont jean cherche grand chalet 621000001", undefined, opts);
-  assert.equal(envoyes.length, 2);
-  // La consigne ne contient que des textes publies : on fouille ce qui vient du visiteur.
-  const visiteur = envoyes.map((e) => JSON.stringify((JSON.parse(e) as { messages: unknown }).messages).toLowerCase());
-  for (const e of visiteur) for (const x of INTERDITS) assert.ok(!e.includes(x.toLowerCase()), x);
+  assert.equal(envoyes.length, 0, "aucun corps envoye");
+  await askClaude("je veux vendre une maison a Mamer", [], "fr", ctx, opts);
+  assert.equal(envoyes.length, 1, "question propre envoyee");
+  const visiteur = JSON.stringify((JSON.parse(envoyes[0]) as { messages: unknown }).messages).toLowerCase();
+  for (const x of INTERDITS) assert.ok(!visiteur.includes(x.toLowerCase()), x);
   assert.ok(!envoyes[0].includes("rue des Lilas"), "adresse dans le titre d'un bien");
   assert.ok(envoyes[0].includes("950 000 €"));
 });
@@ -195,15 +201,26 @@ await test("annonce ordinaire : aucun repere pose, aucun blocage", () => {
     assert.equal(resteDouteux(texte, "annonce"), null, t);
   }
 });
+// Serie 4 (26/12) : test depasse. Avant : adresse et nom devenaient des
+// reperes et l'appel partait. Maintenant les barrieres bloquent ce texte
+// (zero appel). Les reperes servent aux mots que Julien masque sur l'apercu :
+// meme controle (rien ne part, texte remis au retour, repere perdu = refus).
 await test("traduction : reperes envoyes, texte d'origine remis chez nous ; repere perdu = reponse refusee", async () => {
   envoyes.length = 0;
   reponse = (c) => JSON.parse(c).messages[0].content.replace("Maison", "House");
-  const f1 = { title: "Maison 12 rue des Lilas", description: "Contact : Jean Dupont \"le voisin\"" };
-  const r = await translateFields(f1, "en", { ...opts, accord: await accordTraduction(f1) });
-  assert.ok(r.ok && r.values.title === "House 12 rue des Lilas" && r.values.description === "Contact : Jean Dupont \"le voisin\"", JSON.stringify(r));
-  assert.ok(!envoyes[0].includes("Lilas") && !envoyes[0].includes("Dupont") && envoyes[0].includes("[[R1]]"));
+  const f0 = { title: "Maison 12 rue des Lilas", description: "Contact : Jean Dupont \"le voisin\"" };
+  const bloque = await translateFields(f0, "en", { ...opts, accord: await accordTraduction(f0) });
+  assert.equal(bloque.ok, false, "adresse et nom : envoi bloque");
+  assert.equal(envoyes.length, 0);
+  const f1 = { title: "Maison Belvoran", description: "Visite \"Belvoran le voisin\"" };
+  const masques = ["Belvoran"];
+  const p = await preparerEnvoi({ fonction: "traduction", champs: f1, masques });
+  const r = await translateFields(f1, "en", { ...opts, masques, accord: p.ok ? signerAccord(p.empreinte) : null });
+  assert.ok(r.ok && r.values.title === "House Belvoran" && r.values.description === "Visite \"Belvoran le voisin\"", JSON.stringify(r));
+  assert.ok(!envoyes[0].includes("Belvoran") && envoyes[0].includes("[[R1]]"));
   reponse = () => JSON.stringify({ title: "House", description: "x" });
-  const perdu = await translateFields({ title: "Maison 12 rue des Lilas" }, "en", { ...opts, accord: await accordTraduction({ title: "Maison 12 rue des Lilas" }) });
+  const p2 = await preparerEnvoi({ fonction: "traduction", champs: { title: "Maison Belvoran" }, masques });
+  const perdu = await translateFields({ title: "Maison Belvoran" }, "en", { ...opts, masques, accord: p2.ok ? signerAccord(p2.empreinte) : null });
   assert.equal(perdu.ok, false);
   reponse = () => '{"found": false}';
 });

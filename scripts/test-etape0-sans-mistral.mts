@@ -57,7 +57,14 @@ db.external = (url) => (url.hostname === "api.anthropic.com" ? new Response(JSON
 await test("recherche intelligente : claude-haiku-5-5, texte masque, valeurs reverifiees", async () => {
   const { claudeSearchFallback } = await import("../lib/search/claude-fallback");
   reply = JSON.stringify({ place: "Strassen", type: "maison", transaction: "sale", budget_max: 900000, bedrooms_min: 3, surface_min: null });
-  const r = await claudeSearchFallback("je m'appelle Paul Fictif exemple142@domaine-test.lu, quelque chose de grand pres de Strassen sous 900000", undefined, { apiKey: "k" });
+  // Serie 4 (26/12) : test depasse. Avant : la phrase avec nom et e-mail
+  // partait masquee. Maintenant elle est bloquee (aucun appel) ; la meme
+  // recherche sans donnee personnelle part (au moins aussi strict).
+  const nAvant = db.externalCalls.length;
+  const bloquee = await claudeSearchFallback("je m'appelle Paul Fictif exemple142@domaine-test.lu, quelque chose de grand pres de Strassen sous 900000", undefined, { apiKey: "k" });
+  assert.equal(db.externalCalls.length, nAvant, "nom et e-mail : aucun appel");
+  assert.equal(bloquee.parsed, null);
+  const r = await claudeSearchFallback("quelque chose de grand pres de Strassen sous 900000", undefined, { apiKey: "k" });
   const call = db.externalCalls.pop()!;
   const body = JSON.parse(call.body);
   assert.equal(body.model, "claude-haiku-5-5");

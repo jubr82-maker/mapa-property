@@ -8,6 +8,8 @@ import { isAdminEmail } from "@/lib/admin/admin-emails";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 import "../globals.css";
+// Serie 4 (26/12) : classes Tailwind de l'admin, hors de la feuille publique.
+import "./admin-tailwind.css";
 import "./admin-theme.css";
 import "./admin-mobile.css";
 import { NextIntlClientProvider } from "next-intl";

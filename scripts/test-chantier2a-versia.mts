@@ -160,6 +160,11 @@ await test("Elena : question et historique du visiteur sans donnee personnelle",
     { entries: [], faqs: [], properties: [{ id: "p1", title: "Maison", type: "house", transaction: "sale", place: "Dudelange", price: "950 000 €", surface: 180, bedrooms: 4, href: "/fr/biens/maison" }] },
     { apiKey: "test", fetcher },
   );
+  // Serie 4 (26/12) : test depasse. Avant : 1 corps envoye, donnees masquees.
+  // Maintenant les barrieres bloquent cette question : 0 corps. Au moins
+  // aussi strict. Une question sans donnee part avec les biens publics.
+  assert.equal(envoyes.length, 0, "question avec nom, telephone, e-mail : rien ne part");
+  await askClaude("Je cherche une maison a Dudelange", [], "fr", { entries: [], faqs: [], properties: [{ id: "p1", title: "Maison", type: "house", transaction: "sale", place: "Dudelange", price: "950 000 €", surface: 180, bedrooms: 4, href: "/fr/biens/maison" }] }, { apiKey: "test", fetcher });
   assert.equal(envoyes.length, 1);
   const body = JSON.parse(envoyes[0]) as { messages: { content: string }[] };
   for (const x of [PERSONNE.telephone, "621 000 013", PERSONNE.email, "rue de la Gare", PERSONNE.nom]) {
@@ -168,9 +173,14 @@ await test("Elena : question et historique du visiteur sans donnee personnelle",
   assert.ok(envoyes[0].includes("Maison") && envoyes[0].includes("950 000"), "biens publics toujours envoyes");
 });
 
+// Serie 4 (26/12) : test depasse. Avant : la phrase partait masquee.
+// Maintenant : bloquee, aucun corps (au moins aussi strict).
 await test("recherche intelligente : phrase masquee", async () => {
   envoyes.length = 0;
   await claudeSearchFallback(`maison 4 chambres, contact ${PERSONNE.email} ${PERSONNE.telephone}`, undefined, { apiKey: "test", fetcher });
+  assert.equal(envoyes.length, 0, "e-mail et telephone : rien ne part");
+  await claudeSearchFallback("maison 4 chambres a Dudelange", undefined, { apiKey: "test", fetcher });
+  assert.equal(envoyes.length, 1);
   aucunInterdit(envoyes[0], "recherche");
 });
 

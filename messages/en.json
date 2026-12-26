@@ -1926,6 +1926,9 @@
     "energy_legacy": "Current value: {value}",
     "err_listing_type_invalid": "Unknown property type. Choose a type from the list.",
     "err_mandate_invalid": "Unknown mandate type. Choose Exclusive, Semi-exclusive, Simple or Autonomous.",
+    "err_mandate_links_confirm": "This mandate type change cuts {count, plural, one {# active seller area link} other {# active seller area links}}. The seller will not be able to open their page until a new link is sent. Confirm the change?",
+    "err_mandate_links_unreadable": "The seller area links of this property could not be checked. The mandate type was not changed. Please try again in a moment.",
+    "mandate_change_cancelled": "Mandate change cancelled: nothing was saved, the seller area links remain active.",
     "err_energy_invalid": "Invalid energy class. Choose a class from A+ to I.",
     "family_appartement": "Apartment",
     "family_maison": "House",
@@ -4396,7 +4399,9 @@
     "form_espace_vendeur": "Seller space",
     "email_espace_vendeur": "Seller space",
     "event_admin_property_published_forced": "Property published during the preview period (confirmed in writing)",
-    "jshort_admin_property_published_forced": "Published during preview"
+    "event_admin_vendeur_acces_coupe_mandat": "Seller area links cut by a mandate change (confirmed)",
+    "jshort_admin_property_published_forced": "Published during preview",
+    "jshort_admin_vendeur_acces_coupe_mandat": "Seller links cut (mandate)"
   },
   "breadcrumb": {
     "home": "Home",
@@ -6473,7 +6478,8 @@
     "detail_espace_vendeur_coupe": "seller space link disabled",
     "detail_espace_vendeur": "seller space",
     "detail_rendez_vous_vendeur": "seller appointment sheet",
-    "detail_property_published_forced": "published during the preview period"
+    "detail_property_published_forced": "published during the preview period",
+    "detail_vendeur_acces_coupe_mandat": "seller links cut by a mandate change"
   },
   "city_page": {
     "experience_title": "Our experience here",
@@ -10185,6 +10191,11 @@
     "answers_aria": "Your answers so far",
     "continue": "Continue",
     "see_result": "See my estimate",
+    "see_range": "See the price range",
+    "contact_note_optional": "The property address is enough to see the price range. Your contact details are optional: they are only needed to receive the detailed valuation.",
+    "contact_note_detail": "To receive the detailed valuation, please enter your contact details. We will send it within 48 working hours.",
+    "detail_needs_contact": "This range is calculated online. For a detailed valuation prepared by an agent, leave us your contact details.",
+    "cta_detail": "Receive the detailed valuation",
     "update_result": "Update my estimate",
     "computing": "Calculating",
     "previous": "Previous question",
@@ -11466,8 +11477,8 @@
     "preparer_nouveau": "Prepare a new link",
     "erreur_sans_mandat": "This property has no mandate type. Nothing was created.",
     "erreur_mandat_change": "The mandate type changed since the link was created. Nothing was sent: prepare a new link.",
-    "erreur_affaire_terminee": "This deal is no longer ongoing for this property. Nothing was sent.",
-    "erreur_pas_partie": "This person is not a seller party to this deal. Nothing was sent.",
+    "erreur_affaire_terminee": "This deal is not ongoing for this property: it has ended, or it concerns another property. A seller is linked to a property only through a deal on that exact property. Nothing was sent.",
+    "erreur_pas_partie": "This person is not a seller party to a deal on this exact property. Add them as seller to the property's deal, then try again. Nothing was sent.",
     "erreur_email_change": "This contact's e-mail address changed after the summary was shown. Nothing was sent. Prepare a new link to check the new address."
   },
   "admin_ia_apercu": {
@@ -11504,6 +11515,15 @@
     "refus_reseau": "Preview impossible: the server does not respond. Nothing was sent.",
     "refus_autre": "Sending blocked: the text still contains data that cannot be sent (e-mail, number, IBAN, land register). Fix the text and try again. Nothing was sent.",
     "offmarket_bloquee": "Saved in French. The English and German translation was not sent: a listing text only goes to the AI after your agreement on the preview screen, and that screen does not exist yet for off-market. English and German texts already saved are kept; complete them by hand if needed.",
-    "offmarket_indisponible": "Saved in French. The English and German translation failed; English and German texts already saved are kept."
+    "offmarket_indisponible": "Saved in French. The English and German translation failed; English and German texts already saved are kept.",
+    "refus_barriere_formule": "Sending blocked: a phrase that introduces a person (\"Mrs\", \"Herr\", \"call\", \"family\"...) is followed by a word that may be a name. Nothing was sent. Hide this word or edit the text.",
+    "refus_barriere_contact": "Sending blocked: the text contains the name of a contact from your database. Nothing was sent. Hide this name or edit the text.",
+    "refus_barriere_donnee": "Sending blocked: the text contains a phone number, an email address, an IBAN, an exact address, a land registry number or a date of birth. Nothing was sent. Edit the text.",
+    "refus_contacts_illisibles": "Sending blocked: the contact list could not be read to check names. Nothing was sent. Reload the page in a moment.",
+    "passage_en_cause": "Passage concerned: \"{passage}\"",
+    "masquer_blocage": "Hide \"{mot}\"",
+    "offmarket_bloquee_formule": "Saved in French. The English and German translation was not sent: the text contains a phrase that introduces a person (\"Mrs\", \"Herr\", \"contact\"...) followed by a name. No name is sent to the AI. Remove this name from the text, or translate by hand.",
+    "offmarket_bloquee_contact": "Saved in French. The English and German translation was not sent: the text contains the name of a contact from your database. No name is sent to the AI. Remove this name from the text, or translate by hand.",
+    "offmarket_bloquee_donnee": "Saved in French. The English and German translation was not sent: the text contains a phone number, an email address, an IBAN, an exact address, a land registry number or a date of birth. Remove it from the text, or translate by hand."
   }
 }

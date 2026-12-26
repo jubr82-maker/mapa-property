@@ -195,7 +195,12 @@ test("recalcul apres resultat : jeton neuf a chaque envoi, envoi automatique a l
   assert.ok(!/stepId === "coordonnees" && contactReady && relaunch/.test(comp));
   // Coordonnees exclues de la comparaison : taper un message n'invalide pas le resultat.
   assert.match(comp, /function answersKey\(s: QState\): string \{\n\s*const kept[^\n]*\n\s*for \(const k of NOT_STORED\) delete kept\[k\];/);
-  assert.match(comp, /if \(outcome && !relaunch\) \{\n\s*go\("resultat"\);/);
+  // Serie 4 (26/12) : test depasse. Avant : `if (outcome && !relaunch) { go("resultat")`.
+  // Maintenant (decision de Julien, fourchette sans coordonnees) : la meme
+  // condition, plus un nouvel envoi quand des coordonnees arrivent apres une
+  // fourchette anonyme (sinon l'avis detaille ne serait jamais demande).
+  // Aussi strict : la forme exacte reste exigee, et la condition ajoutee aussi.
+  assert.match(comp, /if \(outcome && !relaunch && !\(contactNeeded && !outcomeWithContact\)\) \{\n\s*go\("resultat"\);/);
   assert.match(comp, /defaultValue=\{s\.phone \|\| null\}/);
 });
 
