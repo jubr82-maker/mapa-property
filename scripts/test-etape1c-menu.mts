@@ -1,19 +1,20 @@
-// Etape 1C (dec. 2026) : menu rangeable et pastilles « en attente ». Sans reseau.
+// Etape 1C (dec. 2026) : pastilles « en attente » du menu. Sans reseau.
 // Lancement : node --import tsx scripts/test-etape1c-menu.mts
+// 27 dec. 2026 : l'ancien menu rangeable (framer-motion, lib/admin/nav-order.ts,
+// colonne nav_order) est remplace par le menu en six espaces ; ses controles
+// sont retires d'ici et ceux du nouveau menu sont dans test:security, partie R
+// (scripts/security/menu-admin-checks.ts). Restent les pastilles, toujours
+// utilisees par le nouveau menu.
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
 
 process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:9";
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test";
 delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-const nav = await import("../components/admin/admin-nav");
-const order = await import("../lib/admin/nav-order");
 const fmt = await import("../lib/admin/pending-format");
 const pending = await import("../lib/admin/pending-counts");
-const prefs = await import("../lib/admin/nav-prefs");
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -29,85 +30,15 @@ const test = async (name: string, fn: () => void | Promise<void>) => {
     console.log(`FAIL ${name}\n  ${e instanceof Error ? e.message : e}`);
   }
 };
-const keys = (groups: { key: string; items: { key: string }[] }[]) => groups.map((g) => `${g.key}:${g.items.map((i) => i.key).join(",")}`);
 
-await test("ordre d'origine : Gestion en premier avec Biens tout en haut, puis Pilotage, puis Compte", () => {
-  // Chantier 2B : groupe Conformite ajoute (3 modules), Contacts et Affaires dans Gestion.
-  assert.deepEqual(nav.ADMIN_NAV_GROUPS.map((g) => g.key), ["group_gestion", "group_conformite", "group_pilotage", "group_compte"]);
-  assert.equal(nav.ADMIN_NAV_GROUPS[0].items[0].key, "properties");
-  // « Mes couleurs » (fin du 2B) remplace les ronds « Fond de l'ecran » du bas du menu : 33 modules.
-  // Barriere IA (15 dec. 2026) : « Rapport du jour » dans Pilotage, 34 modules.
-  // E-mails clients (16 dec. 2026) : « E-mails clients » dans Gestion, 35 modules.
-  assert.equal(new Set(nav.ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.key))).size, 38, "aucun module perdu (27 avant le 2B, 32 apres, 33 avec Mes couleurs, 34 avec le rapport du jour, 35 avec les e-mails clients, 36 avec les alertes de securite, 37 avec les vendeurs, 38 avec les reseaux sociaux)");
-  assert.equal(nav.ADMIN_NAV_GROUPS.at(-1)!.items.at(-1)!.key, "colors", "Mes couleurs a la fin du groupe Compte");
-});
-await test("ordre enregistre applique ; module ajoute plus tard a la fin de son groupe d'origine ; module disparu ignore", () => {
-  const saved = {
-    groups: [
-      { key: "group_compte", items: ["settings", "leads"] },
-      { key: "group_gestion", items: ["blog", "module_disparu", "properties"] },
-      { key: "groupe_disparu", items: ["faq"] },
-    ],
-  };
-  const g = order.applyNavOrder(saved);
-  assert.deepEqual(g.map((x) => x.key), ["group_compte", "group_gestion", "group_conformite", "group_pilotage"], "groupe absent ajoute a la fin");
-  assert.deepEqual(g[0].items.slice(0, 2).map((i) => i.key), ["settings", "leads"], "Leads deplace vers Compte");
-  assert.deepEqual(g[0].items.slice(2).map((i) => i.key), ["connections", "security_journal", "account_security", "colors"], "modules non places : fin de leur groupe d'origine (Mes couleurs compris)");
-  assert.deepEqual(g[1].items.slice(0, 2).map((i) => i.key), ["blog", "properties"]);
-  assert.ok(g[1].items.some((i) => i.key === "faq"), "module d'un groupe disparu : remis dans son groupe d'origine");
-  assert.ok(!g.flatMap((x) => x.items).some((i) => (i.key as string) === "module_disparu"));
-  assert.equal(g.flatMap((x) => x.items).length, 38);
-});
-await test("ordre illisible ou absent : ordre d'origine", () => {
-  for (const bad of [null, undefined, "x", 3, {}, { groups: "x" }, { groups: [{ key: 1, items: [] }] }]) assert.deepEqual(keys(order.applyNavOrder(bad)), keys(nav.ADMIN_NAV_GROUPS));
-});
-await test("fleches : module dans son groupe, vers le groupe voisin, et groupes entiers", () => {
-  const g0 = order.applyNavOrder(null);
-  let g = order.moveItem(g0, "contacts", -1);
-  assert.deepEqual(g[0].items.slice(0, 2).map((i) => i.key), ["contacts", "properties"]);
-  g = order.moveItem(g, "contacts", -1);
-  assert.deepEqual(keys(g), keys(g), "deja tout en haut : rien ne change");
-  g = order.moveItem(g0, "content", 1);
-  assert.equal(g[1].items[0].key, "content", "en bas de Gestion : passe en tete du groupe suivant (Conformite)");
-  g = order.moveItem(g0, "dashboard", -1);
-  assert.equal(g[1].items.at(-1)!.key, "dashboard", "en haut de Pilotage : passe a la fin du groupe precedent (Conformite)");
-  g = order.moveGroup(g0, "group_compte", -1);
-  assert.deepEqual(g.map((x) => x.key), ["group_gestion", "group_conformite", "group_compte", "group_pilotage"]);
-  assert.equal(order.moveGroup(g0, "group_gestion", -1), g0);
-  g = order.moveItemTo(g0, "leads", "group_compte", 1);
-  assert.deepEqual(g[3].items.slice(0, 3).map((i) => i.key), ["settings", "leads", "connections"], "glisser-deposer vers un autre groupe");
-  assert.ok(order.isDefaultOrder(order.orderOf(order.applyNavOrder(null))));
-});
-await test("enregistrement : une ligne par adresse e-mail, ordre d'origine enregistre vide ; table absente : rien ne plante", async () => {
-  const calls: unknown[] = [];
-  const fake = (err: { code: string } | null) =>
-    ({
-      from: (t: string) => {
-        const q = {
-          select: () => q,
-          eq: (k: string, v: string) => (calls.push(["eq", t, k, v]), q),
-          maybeSingle: () => Promise.resolve({ data: err ? null : { nav_order: { groups: [{ key: "group_compte", items: ["settings"] }] } }, error: err }),
-          upsert: (row: unknown, o: unknown) => (calls.push(["upsert", t, row, o]), Promise.resolve({ error: err })),
-        };
-        return q;
-      },
-    }) as never;
-  const got = await prefs.loadNavOrder(fake(null), " Exemple170@Domaine-Test.LU ");
-  assert.deepEqual(got, { groups: [{ key: "group_compte", items: ["settings"] }] });
-  assert.deepEqual(calls[0], ["eq", "admin_nav_prefs", "admin_email", "exemple170@domaine-test.lu"]);
-  assert.equal(await prefs.saveNavOrder(fake(null), "exemple170@domaine-test.lu", order.defaultNavOrder(), new Date("2026-12-09T10:00:00Z")), true);
-  assert.deepEqual((calls[1] as unknown[])[2], { admin_email: "exemple170@domaine-test.lu", nav_order: null, updated_at: "2026-12-09T10:00:00.000Z" });
-  assert.equal(await prefs.loadNavOrder(fake({ code: "PGRST205" }), "exemple170@domaine-test.lu"), null, "table absente : ordre d'origine");
-  assert.equal(await prefs.saveNavOrder(fake({ code: "PGRST205" }), "exemple170@domaine-test.lu", null), false);
-  assert.equal(await prefs.saveNavOrder(fake(null), "exemple170@domaine-test.lu", { groups: "x" }), false, "ordre illisible refuse");
+await test("actions du menu : chacune commence par la garde administrateur", () => {
   const act = read("app/admin/nav-actions.ts");
-  // Chaque action commence par la garde administrateur (2B : saveFondAction ajoutee).
   const fns = act.split("export async function").slice(1);
-  assert.equal(fns.length, 3);
+  assert.equal(fns.length, 2, "pastilles et voyant, theme de couleurs");
   for (const f of fns) {
     const garde = f.indexOf("requireAdmin()");
     assert.ok(garde > 0, f.slice(0, 40));
-    for (const call of ["saveNavOrder(", "loadPendingCounts()", "saveFond(", "chargerReglagesAcces("]) if (f.includes(call)) assert.ok(garde < f.indexOf(call), call);
+    for (const call of ["loadPendingCounts()", "saveFond(", "chargerReglagesAcces(", "chargerEtatSecurite("]) if (f.includes(call)) assert.ok(garde < f.indexOf(call), call);
   }
 });
 await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes seulement", async () => {
@@ -176,7 +107,7 @@ await test("pastilles : table absente ou erreur = 0, aucun plantage", async () =
   const c = await pending.loadPendingCounts(svc);
   assert.ok(Object.values(c).every((n) => n === 0));
 });
-await test("pastille : rien a 0, « 99+ » au-dela de 99 ; titre de l'onglet « (5) ... »", () => {
+await test("pastille : rien a 0, « 99+ » au-dela de 99 ; titre de l'onglet « (5) ... » ; cuivre et sapin", () => {
   assert.equal(fmt.badgeText(0), null);
   assert.equal(fmt.badgeText(undefined), null);
   assert.equal(fmt.badgeText(7), "7");
@@ -187,55 +118,9 @@ await test("pastille : rien a 0, « 99+ » au-dela de 99 ; titre de l'onglet « 
   assert.equal(fmt.titleWithCount("(5) MAPA · Administration", 140), "(140) MAPA · Administration");
   assert.equal(fmt.pendingTotal({ a: 2, b: 0, c: 3 }), 5);
   const badge = read("components/admin/NavBadge.tsx");
-  assert.ok(/rounded-full bg-red-600/.test(badge) && /text-white/.test(badge) && /shrink-0/.test(badge) && /whitespace-nowrap/.test(badge) && !/truncate|ellipsis|overflow-hidden/.test(badge));
-});
-await test("menu ordinateur et telephone : meme ordre, pastilles, poignee, fleches, ordre d'origine ; barre du pouce inchangee", () => {
-  const side = read("components/admin/AdminSidebar.tsx");
-  assert.ok(/import \{ Reorder, useDragControls, type PanInfo \} from "framer-motion"/.test(side));
-  assert.ok(/<Reorder\.Group as="div" axis="y" values=\{groups\}/.test(side), "groupes deplacables");
-  assert.ok(/<Reorder\.Group\s+as="ul"/.test(side), "modules deplacables dans le groupe");
-  assert.ok(/moveItemTo\(groups, item\.key, target\.group, target\.index\)/.test(side), "vers un autre groupe");
-  assert.ok(/dragListener=\{false\}/.test(side) && /data-nav-handle/.test(side) && /opacity-0[^"]*group-hover:opacity-100/.test(side), "poignee discrete visible au survol");
-  assert.ok(side.indexOf("data-nav-handle") > side.indexOf("</Link>"), "poignee hors du lien");
-  for (const k of ["arrange_button", "arrange_reset", "arrange_item_up", "arrange_item_down", "arrange_group_up", "arrange_group_down"]) assert.ok(side.includes(`t("${k}"`), k);
-  const mob = read("components/admin/AdminMobileNav.tsx");
-  assert.ok(/const \{ groups, counts, setGroups, arranging \} = useAdminNav\(\)/.test(mob) && /groups\.map\(\(g, gi\)/.test(mob) && !/ADMIN_NAV_GROUPS\.map/.test(mob));
-  assert.ok(/<NavBadge count=\{counts\[item\.key\]\} className="absolute/.test(mob), "pastille sur la barre du pouce");
-  assert.ok(/<ArrangeControls \/>/.test(mob) && /moveItem\(groups, item\.key, -1\)/.test(mob) && /moveGroup\(groups, g\.key, 1\)/.test(mob));
-  assert.deepEqual([...nav.ADMIN_THUMB_KEYS], ["dashboard", "leads", "properties", "activity"]);
-  const layout = read("app/admin/layout.tsx");
-  assert.ok(/<AdminNavProvider\s+initialOrder=\{navOrder\}\s+initialCounts=\{sansAlertesPour\(pendingCounts, responsable\)\}/.test(layout));
-  assert.ok(/loadNavOrder\(supabase, user\.email\)\.catch\(\(\) => null\)/.test(layout) && /loadPendingCounts\(\)\.catch/.test(layout));
-});
-await test("« Blog » devient « Articles du Journal » (FR, EN, DE) ; textes du menu dans les trois langues", () => {
-  const want = { fr: "Articles du Journal", en: "Journal articles", de: "Journal-Artikel" } as Record<string, string>;
-  for (const l of ["fr", "en", "de"]) {
-    const m = JSON.parse(read(`messages/${l}.json`));
-    assert.equal(m.admin_nav.blog, want[l]);
-    assert.ok(!/\bBlog\b/.test(m.admin_nav.blog + m.admin_blog.title));
-    for (const k of ["pending_sr", "drag_handle", "drag_handle_group", "arrange_button", "arrange_done", "arrange_reset", "arrange_item_up", "arrange_item_down", "arrange_group_up", "arrange_group_down"]) {
-      assert.ok(typeof m.admin_nav[k] === "string" && m.admin_nav[k] && !/[–—]/.test(m.admin_nav[k]), `${l}.${k}`);
-    }
-  }
-});
-await test("framer-motion deja installe, licence MIT ; aucune nouvelle dependance", () => {
-  const pkg = JSON.parse(read("node_modules/framer-motion/package.json"));
-  assert.equal(pkg.license, "MIT");
-  assert.match(read("node_modules/framer-motion/LICENSE.md"), /^The MIT License \(MIT\)/);
-  let before: string;
-  try {
-    before = execFileSync("git", ["show", "2789184:package.json"], { cwd: root, encoding: "utf8" });
-  } catch {
-    console.log("  (commit 2789184 absent : comparaison sautee)");
-    return;
-  }
-  const a = JSON.parse(before);
-  const b = JSON.parse(read("package.json"));
-  // Chantier 2A (dec. 2026) : docx et exceljs installes par Julien lui-meme
-  // (commit 4b9841e), seules dependances ajoutees depuis.
-  const sans = (d: Record<string, string> = {}) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== "docx" && k !== "exceljs"));
-  assert.deepEqual([sans(b.dependencies), b.devDependencies], [sans(a.dependencies), a.devDependencies]);
-  assert.match(String(b.dependencies?.docx ?? ""), /9\.5\.1/);
+  // 27 dec. 2026 : couleurs de la palette du menu (classe km-pastille), plus de rouge ni de blanc.
+  assert.ok(/km-pastille/.test(badge) && /rounded-full/.test(badge) && /shrink-0/.test(badge) && /whitespace-nowrap/.test(badge) && !/truncate|ellipsis|overflow-hidden/.test(badge));
+  assert.ok(!/bg-red-|text-white/.test(badge), "plus de rouge ni de blanc");
 });
 
 console.log(`\n${ok} reussis, ${ko} echoues`);

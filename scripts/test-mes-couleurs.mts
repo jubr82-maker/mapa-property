@@ -16,7 +16,8 @@ delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 const fonds = await import("../lib/admin/fonds");
 const listes = await import("../lib/conformite/listes");
 const prefs = await import("../lib/admin/nav-prefs");
-const nav = await import("../components/admin/admin-nav");
+// 27 dec. 2026 : menu en six espaces ; « Mes couleurs » est dans le bloc Compte et securite.
+const menu = await import("../components/admin/admin-menu");
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -170,7 +171,10 @@ await test("« Creme d'origine » redonne exactement la palette d'avant le chant
     // valeur figee ci-dessus
   }
   assert.ok(/border-r border-ink\/10/.test(barre) && /bg-bg/.test(barre), "ancienne barre : bg-bg et border-r border-ink/10");
-  assert.match(css, /body\[data-admin\]:has\(\[data-fond="creme"\]\) \[data-admin-sidebar\] \{ border-right: 1px solid rgba\(31, 34, 26, 0\.10\); \}/, "filet a droite = ink/10 d'avant");
+  // 27 dec. 2026 : le filet de droite du menu ne depend plus du theme (meme
+  // couleur dans les 7 themes, app/admin/admin-menu.css) ; aucun theme ne le remplace.
+  assert.ok(!/\[data-admin-sidebar\][^{]*\{[^}]*border-right/.test(css), "aucun theme ne change le filet du menu");
+  assert.match(read("app/admin/admin-menu.css"), /\.km-barre \{[^}]*border-right: 1px solid var\(--km-filet\);/, "filet du menu, couleur fixe");
   // Point 3 (couleurs en dur ramenees sur les gris) : coupe en creme, sans changer la priorite des regles.
   const p3 = css.slice(css.indexOf("/* 3. Anciens ecrans"), css.indexOf("4. Boite a outils"));
   const regles = p3.split("\n").filter((l) => l.startsWith("body[data-admin]"));
@@ -224,8 +228,7 @@ await test("page gardee (requireAdminPage), action gardee (requireAdmin en tete)
   assert.match(cssPage, /@media \(max-width: 760px\) \{\s*body\[data-admin\] \.k-themes \{ grid-template-columns: minmax\(0, 1fr\); \}/);
   assert.match(cssPage, /\.k-theme-nom \{[^}]*overflow-wrap: anywhere/);
   assert.ok(!/text-overflow|ellipsis|white-space: nowrap[^}]*k-theme-nom/.test(cssPage), "aucun nom coupe");
-  const compte = nav.ADMIN_NAV_GROUPS.find((g) => g.key === "group_compte")!;
-  assert.deepEqual(compte.items.find((i) => i.key === "colors")?.href, "/admin/couleurs");
+  assert.equal(menu.MENU_COMPTE.find((p) => p.id === "compte.couleurs")?.href, "/admin/couleurs");
 });
 
 await test("les ronds « Fond de l'ecran » ont disparu du menu", () => {
@@ -281,7 +284,11 @@ await test("la page se rend : 7 cartes, theme choisi coche, aucun texte en dur",
       createElement(
         NextIntlClientProvider,
         { locale: "fr", messages, timeZone: "Europe/Luxembourg" } as never,
-        createElement(AdminNavProvider, { initialOrder: null, initialCounts: {}, initialFond: f } as never, createElement(CouleursView)),
+        createElement(
+          AdminNavProvider,
+          { initialDisposition: null, disponible: false, initialCounts: {}, initialSecurite: { etat: "inconnu", alertes: 0, precedente: null }, initialFond: f } as never,
+          createElement(CouleursView),
+        ),
       ),
     );
     assert.equal([...html.matchAll(/role="radio"/g)].length, 7);

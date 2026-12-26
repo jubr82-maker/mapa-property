@@ -66,8 +66,11 @@ test("tableau de controle final, lecture seule : existe, RLS active, regles, OK 
 test("accord avec le code : colonnes et cle de pause utilisees par le site", () => {
   const prefs = read("lib/admin/nav-prefs.ts");
   assert.match(prefs, /NAV_PREFS_TABLE = "admin_nav_prefs"/);
-  assert.match(prefs, /select\("nav_order"\)\.eq\("admin_email", key\)/);
-  assert.match(prefs, /upsert\(\{ admin_email: key, nav_order: [^}]*updated_at: now\.toISOString\(\) \}, \{ onConflict: "admin_email" \}\)/);
+  // 27 dec. 2026 : l'ordre de l'ancien menu (nav_order) n'est plus lu ni
+  // ecrit ; la table sert encore au theme de couleurs (colonne fond).
+  assert.doesNotMatch(prefs, /nav_order/);
+  assert.match(prefs, /select\("fond"\)\.eq\("admin_email", key\)/);
+  assert.match(prefs, /upsert\(\{ admin_email: key, fond, updated_at: now\.toISOString\(\) \}, \{ onConflict: "admin_email" \}\)/);
   assert.match(prefs, /trim\(\)\.toLowerCase\(\)/, "adresse en minuscules, comme la regle");
   const store = read("lib/pilotage/index-requests-store.ts");
   assert.match(store, /INDEX_PAUSE_KEY = "controle_index_pause"/);
