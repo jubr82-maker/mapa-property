@@ -6,7 +6,9 @@ import { ADMIN_NAV_GROUPS } from "../../components/admin/admin-nav";
 import { MENU_COMPTE, MENU_ESPACES, MENU_PAGES, MENU_RESPONSABLES, MENU_TOUTES, pageCourante } from "../../components/admin/admin-menu";
 import {
   completer,
+  deplacerPage,
   dispositionOrigine,
+  finGlisserPage,
   lireDisposition,
   pourEnregistrer,
   resoudre,
@@ -15,7 +17,7 @@ import {
   type Disposition,
 } from "../../lib/admin/menu-disposition";
 import { enregistrerMenu } from "../../lib/admin/menu-prefs";
-import { etatSecurite } from "../../lib/admin/menu-securite";
+import { connexionPrecedente, debutDeSession, etatSecurite, nomDuCompte } from "../../lib/admin/menu-securite";
 import { testerProtection, texteVuParIA } from "../../lib/ia/test-protection";
 import { indexerContacts } from "../../lib/ia/barrieres";
 import { vocabulaireDuSite } from "../../lib/ia/vocabulaire";
@@ -42,6 +44,12 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
   check("menu : six espaces dans l'ordre demande", MENU_ESPACES.map((e) => e.id).join(",") === "auj,biens,clients,comm,conf,pilot");
   check("menu : sept pages dans Compte et securite", MENU_COMPTE.length === 7 && MENU_COMPTE.map((p) => p.href).join(",") === "/admin/journal,/admin/alertes-securite,/admin/journal-securite,/admin/connexions,/admin/securite,/admin/settings,/admin/couleurs");
   check("menu : Alertes internes toujours reservee au responsable", MENU_RESPONSABLES.join(",") === "conf.alertes");
+  // Correction 4 (27/12) : Alertes internes en derniere position de Conformite.
+  check(
+    "menu : Conformite dans l'ordre espace, dossiers KYC, protection des noms, puis Alertes internes en dernier",
+    MENU_ESPACES.find((e) => e.id === "conf")!.pages.map((p) => p.id).join(",") === "conf.espace,conf.kyc,conf.noms,conf.alertes" &&
+      resoudre(null, MENU_RESPONSABLES).find((e) => e.id === "conf")!.pages.map((p) => p.page.id).join(",") === "conf.espace,conf.kyc,conf.noms",
+  );
   const pastillesOrigine = ["properties", "offmarket", "mandats", "leads", "estimations", "affaires", "contacts", "waitlist", "reviews", "elena_questions", "kyc_files", "internal_alerts", "google_control", "arcova", "security_journal", "connections"];
   const pastilles = MENU_TOUTES.map((p) => p.pastille).filter(Boolean);
   check("menu : les 16 pastilles reprises, une fois chacune (Affaires et Dossiers KYC comprises)", pastillesOrigine.every((k) => pastilles.filter((x) => x === k).length === 1) && pastilles.length === 16);
@@ -119,13 +127,53 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
     "bloc fixe : toujours affiche, hors personnalisation, lien vers les alertes de securite",
     /<BlocFixe courante=\{courante\} \/>/.test(am) && !/personnalisation \? [^:]*BlocFixe/.test(am) && !/MENU_COMPTE|compte\./.test(perso) && /href=\{PAGE_ALERTES_SECURITE\}/.test(am),
   );
+  // Correction 7 (27/12) : toutes les alertes non resolues, connexion precedente du meme compte, nom du compte connecte.
+  const ms = read("lib/admin/menu-securite.ts");
+  const msCode = ms.replace(/\/\/.*$/gm, "");
+  const compter = msCode.slice(msCode.indexOf("export async function compterAlertesNonResolues"), msCode.indexOf("async function lireConnexionsDuCompte"));
   check(
-    "voyant : memes sources que les pages Alertes securite et Connexions",
-    /listerAlertes\(\)/.test(read("lib/admin/menu-securite.ts")) && /loadConnections\(/.test(read("lib/admin/menu-securite.ts")) && /listerAlertes\(\)/.test(read("app/admin/alertes-securite/page.tsx")) && /loadConnections\(/.test(read("app/admin/connexions/page.tsx")),
+    "voyant : memes tables que les pages Alertes securite et Connexions, alertes comptees sans limite",
+    /from\("securite_alertes"\)\.select\("id", \{ count: "exact", head: true \}\)\.is\("resolu_le", null\)/.test(compter) && !/\.limit\(/.test(compter) &&
+      /from\("securite_alertes"\)/.test(read("lib/security/alertes-suivi.ts")) && /listerAlertes\(/.test(read("app/admin/alertes-securite/page.tsx")) &&
+      /from\("admin_connections"\)/.test(msCode) && /loadConnections\(/.test(read("app/admin/connexions/page.tsx")),
   );
-  const s = etatSecurite({ disponible: true, alertes: [{ resolu_le: null }, { resolu_le: null }, { resolu_le: "2026-12-26T10:00:00Z" }] }, { available: true, rows: [{ result: "refused", browser: "X", system: "Y", created_at: "2026-12-27T09:00:00Z" }, { result: "ok", browser: "Safari", system: "macOS", created_at: "2026-12-27T08:00:00Z" }] });
-  check("voyant : rouge avec le nombre d'alertes non traitees, derniere connexion reussie", s.etat === "alerte" && s.alertes === 2 && s.derniere?.appareil === "Safari, macOS" && s.derniere.le === "2026-12-27T08:00:00Z");
-  check("voyant : vert sans alerte, neutre si la table manque", etatSecurite({ disponible: true, alertes: [] }, { available: true, rows: [] }).etat === "ok" && etatSecurite({ disponible: false, alertes: [] }, { available: false, rows: [] }).etat === "inconnu");
+  const s = etatSecurite({ disponible: true, nonResolues: 75 }, null);
+  check("voyant : alerte avec le nombre de toutes les alertes non resolues (75, au dela des 60 de la page)", s.etat === "alerte" && s.alertes === 75);
+  check("voyant : normal sans alerte, inconnu si la table manque", etatSecurite({ disponible: true, nonResolues: 0 }, null).etat === "ok" && etatSecurite({ disponible: false, nonResolues: 3 }, null).etat === "inconnu");
+  const debut = debutDeSession([{ method: "password", timestamp: 1_798_369_200 }, { method: "totp", timestamp: 1_798_369_260 }]);
+  check("connexion precedente : debut de session = premier moyen de connexion de la session", debut === 1_798_369_200_000 && debutDeSession(["password"]) === null && debutDeSession(undefined) === null);
+  const lignes = [
+    { result: "ok" as const, account: "autre@domaine-test.lu", browser: "Firefox", system: "Linux", created_at: "2026-12-27T08:30:00Z" },
+    { result: "ok" as const, account: "exemple@domaine-test.lu", browser: "Safari", system: "iOS", created_at: "2026-12-27T08:20:01Z" },
+    { result: "refused" as const, account: "exemple@domaine-test.lu", browser: "Chrome", system: "Windows", created_at: "2026-12-27T07:00:00Z" },
+    { result: "ok" as const, account: "exemple@domaine-test.lu", browser: "Safari", system: "macOS", created_at: "2026-12-26T18:00:00Z" },
+  ];
+  const debutSession = Date.parse("2026-12-27T08:20:00Z");
+  const prec = connexionPrecedente(lignes, " Exemple@Domaine-Test.lu ", debutSession);
+  check(
+    "connexion precedente : meme compte, reussie, avant la session en cours (ni la session, ni un autre compte, ni un refus)",
+    prec?.appareil === "Safari, macOS" && prec.le === "2026-12-26T18:00:00Z" && JSON.stringify(Object.keys(prec)) === JSON.stringify(["appareil", "le"]),
+  );
+  check(
+    "connexion precedente : debut inconnu, la plus recente est la session en cours ; aucune, « Aucune connexion precedente »",
+    connexionPrecedente(lignes, "exemple@domaine-test.lu", null)?.le === "2026-12-26T18:00:00Z" && connexionPrecedente(lignes.slice(0, 2), "exemple@domaine-test.lu", debutSession) === null &&
+      JSON.parse(read("messages/fr.json")).admin_menu.precedente_aucune === "Aucune connexion précédente",
+  );
+  check(
+    "connexion precedente : appareil et heure seulement, jamais d'adresse IP ni d'empreinte reseau",
+    /select\("created_at,result,account,browser,system"\)/.test(msCode) && !/\bip\b|network_hash|device_hash|country/i.test(msCode) && /\.eq\("account", email\)/.test(msCode),
+  );
+  check(
+    "bouton du compte : nom de l'administrateur connecte (profil, sinon adresse), aucun nom ecrit en dur",
+    nomDuCompte({ email: "exemple@domaine-test.lu", user_metadata: { full_name: "Nom Exemple" } }) === "Nom Exemple" && nomDuCompte({ email: "exemple@domaine-test.lu", user_metadata: {} }) === "exemple@domaine-test.lu" &&
+      ["fr", "en", "de"].every((l) => { const m = JSON.parse(read(`messages/${l}.json`)).admin_menu; return m.compte_bouton.includes("{nom}") && !/Julien|Brebion/.test(JSON.stringify(m)); }) &&
+      /t\("compte_bouton", \{ nom: compte \}\)/.test(am) && /compte=\{nomDuCompte\(user\)\}/.test(read("app/admin/layout.tsx")),
+  );
+  check(
+    "voyant : le compte connecte et le debut de sa session sont passes au chargement et au rafraichissement",
+    /chargerEtatSecurite\(\{ email: user\.email, debutMs: debutDeSession\(aal\?\.currentAuthenticationMethods\) \}\)/.test(read("app/admin/layout.tsx")) &&
+      /chargerEtatSecurite\(\{ email: admin\.user\.email, debutMs \}\)/.test(read("app/admin/nav-actions.ts")),
+  );
 
   // ------------------------------------------------------- enregistrement
   let appels = 0;
@@ -147,6 +195,47 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
   check("ancien rangement retire (plus d'action d'ordre du menu)", !/saveNavOrderAction/.test(read("app/admin/nav-actions.ts")) && !/Ranger le menu/.test(JSON.stringify(JSON.parse(read("messages/fr.json")).admin_menu)));
   check("personnalisation : dnd-kit souris, doigt avec delai, clavier", /MouseSensor/.test(perso) && /TouchSensor, \{ activationConstraint: \{ delay: \d+/.test(perso) && /KeyboardSensor, \{ coordinateGetter: sortableKeyboardCoordinates \}/.test(perso));
   check("personnalisation : texte « Enregistrement pas encore disponible » sans la table", JSON.parse(read("messages/fr.json")).admin_menu.indisponible === "Enregistrement pas encore disponible" && /!disponible \?/.test(perso));
+
+  // ------------------------------------ glisser-deposer (corrections 1 et 8)
+  // Glisser lache hors du menu : la photo prise au debut revient, meme apres
+  // le survol d'un autre espace.
+  const photo = copie(base);
+  const survol = deplacerPage(photo, "clients.leads", "biens", 1);
+  const lache = finGlisserPage(photo, survol, "clients.leads", null);
+  check(
+    "glisser lache hors du menu : la page revient exactement a sa place d'avant, meme apres avoir survole un autre espace",
+    survol.espaces.find((e) => e.id === "biens")!.pages[1] === "clients.leads" && JSON.stringify(lache) === JSON.stringify(base),
+  );
+  // Deplacement au clavier d'une page vers un autre espace : la fleche fait
+  // passer la page dans l'espace suivant (survol), Espace la pose.
+  const avantClavier = copie(base);
+  const pendant = deplacerPage(avantClavier, "biens.mandats", "clients", 0);
+  const pose = finGlisserPage(avantClavier, pendant, "biens.mandats", { espace: "clients", index: 0 });
+  const vPose = validerDisposition(pose);
+  const mandats = resoudre(vPose.ok ? vPose.disposition : null).flatMap((e) => e.pages.map((p) => ({ espace: e.id, p }))).find((x) => x.p.page.id === "biens.mandats");
+  check(
+    "clavier : une page passe d'un espace a un autre, une seule fois, a la place visee, adresse inchangee",
+    vPose.ok && mandats?.espace === "clients" && pose.espaces.find((e) => e.id === "clients")!.pages[0] === "biens.mandats" && !pose.espaces.find((e) => e.id === "biens")!.pages.includes("biens.mandats") &&
+      mandats.p.page.href === "/admin/mandats" && pose.espaces.flatMap((e) => e.pages).length === base.espaces.flatMap((e) => e.pages).length,
+  );
+  check("clavier : Echap pendant le deplacement rend la disposition d'avant", JSON.stringify(finGlisserPage(avantClavier, pendant, "biens.mandats", null)) === JSON.stringify(base));
+  check(
+    "glisser : photo prise au debut, rendue a l'annulation et quand rien n'est vise ; zones des espaces visables au clavier",
+    /onDragStart=\{\(\) => \{\s*avantGlisser\.current = brouillon;/.test(perso) && /onDragCancel=\{\(\) => \{\s*if \(avantGlisser\.current\) remplacer\(avantGlisser\.current\);/.test(perso) &&
+      /remplacer\(finGlisserPage\(avant, brouillon, page, cible\)\)/.test(perso) && /if \(!over\) return remplacer\(avant\);/.test(perso) &&
+      /return closestCorners\(\{ \.\.\.args, droppableContainers: cibles \}\);/.test(perso) && /useDroppable\(\{ id: `c:\$\{espace\.id\}` \}\)/.test(perso),
+  );
+  // Correction 2 et 3 : tiroir du telephone.
+  const mob = read("components/admin/AdminMobileNav.tsx");
+  const prov = read("components/admin/AdminNavProvider.tsx");
+  check(
+    "tiroir : Echap deja utilise par un glisser ne ferme pas le tiroir ; personnalisation gardee a la fermeture",
+    /if \(!e\.defaultPrevented && !glisse\)/.test(mob) && /useState<Disposition \| null>\(null\)/.test(prov) && /brouillon: enCours, setBrouillon \} = useAdminNav\(\)/.test(perso) && !/useState<Disposition>\(/.test(perso),
+  );
+  check(
+    "tiroir : Tab reste dans le tiroir (boucle), le curseur revient sur le bouton Menu a la fermeture",
+    /if \(e\.key !== "Tab"\) return;/.test(mob) && /dernier\.focus\(\)/.test(mob) && /premier\.focus\(\)/.test(mob) && /ref=\{menuRef\}/.test(mob) && /setOpen\(false\);\s*menuRef\.current\?\.focus\(\);/.test(mob),
+  );
 
   // ---------------------------------------------- SQL 69 (fichier seulement)
   const sql = read("supabase/manual/69_menu_admin.sql");
@@ -230,8 +319,41 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
   check("textes ajoutes : aucun tiret long ni tiret moyen", tirets.length === 0, tirets.slice(0, 5).join(" ; "));
   const css = read("app/admin/admin-menu.css") + read("app/admin/conformite/protection-des-noms/protection.css");
   check("styles du menu et de la page : jamais de texte coupe (ni points de suspension, ni une seule ligne forcee)", !/text-overflow|line-clamp|-webkit-line-clamp/.test(css) && !/truncate|line-clamp/.test(am + perso + read("components/admin/AdminMobileNav.tsx")));
-  const couleurs = [...new Set((css.match(/#[0-9A-Fa-f]{6}\b/g) ?? []).map((c) => c.toUpperCase()))];
-  const permises = ["#1F221A", "#F0E6CC", "#E0AF6E", "#FAF5E9", "#2E6B34", "#E5484D"];
-  check("styles : palette sapin, creme, cuivre, blanc chaud (et les deux voyants)", couleurs.every((c) => permises.includes(c)), couleurs.filter((c) => !permises.includes(c)).join(", "));
+  // Correction 5 (27/12) : palette stricte, aucune autre couleur (ni vert, ni rouge), commentaires exclus.
+  const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const couleurs = [...new Set((cssCode.match(/#[0-9A-Fa-f]{3,8}\b/g) ?? []).map((c) => c.toUpperCase()))];
+  const permises = ["#1F221A", "#F0E6CC", "#E0AF6E", "#FAF5E9"];
+  const autres = cssCode.match(/\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|(?<![\w-])(red|green|white|black|blue|orange|yellow|gray|grey|crimson|tomato)(?![\w-])/gi) ?? [];
+  check(
+    "styles du menu et de la page de test : seulement sapin, creme, cuivre, blanc chaud (et leurs melanges)",
+    couleurs.every((c) => permises.includes(c)) && autres.length === 0 && !/--km-(vert|rouge)/.test(cssCode),
+    [...couleurs.filter((c) => !permises.includes(c)), ...autres].join(", "),
+  );
+  const badge = read("components/admin/NavBadge.tsx");
+  const regle = (sel: string) => (cssCode.match(new RegExp(`${sel.replace(/[[\]().="-]/g, "\\$&")} \\{([^}]*)\\}`)) ?? [])[1] ?? "";
+  check(
+    "pastilles : fond cuivre, chiffre sapin, plus de rouge ni de blanc",
+    /km-pastille/.test(badge) && !/bg-red-|text-white|ring-bg/.test(badge + mob) && /background: var\(--km-cuivre\)/.test(regle("body[data-admin] .km-pastille")) && /color: var\(--km-sapin\)/.test(regle("body[data-admin] .km-pastille")),
+  );
+  check(
+    "voyant : normal point sapin a anneau creme ; alerte fond cuivre, texte sapin, mot Alerte et nombre ecrits ; inconnu point creux a bord sapin",
+    /background: var\(--km-sapin\); box-shadow: 0 0 0 3px var\(--km-creme\)/.test(regle('body[data-admin] .km-point[data-etat="ok"]')) &&
+      /background: var\(--km-cuivre\); color: var\(--km-sapin\)/.test(regle('body[data-admin] .km-voyant[data-etat="alerte"]')) &&
+      /border: 2px solid var\(--km-sapin\); background: transparent/.test(regle('body[data-admin] .km-point[data-etat="inconnu"]')) &&
+      JSON.parse(read("messages/fr.json")).admin_menu.securite_alerte.startsWith("Alerte") && /securite\.etat === "alerte" \? <span className="km-voyant-detail">\{t\("securite_alertes", \{ count: securite\.alertes \}\)\}/.test(am),
+  );
+  check(
+    "filet de droite du menu identique dans tous les themes ; bouton Tester desactive visible",
+    !/\[data-admin-sidebar\][^{]*\{[^}]*border-right/.test(read("app/admin/admin-theme.css")) && /border-right: 1px solid var\(--km-filet\)/.test(cssCode) &&
+      /\.kp-bouton:disabled \{ opacity: 0\.7; cursor: not-allowed; \}/.test(cssCode),
+  );
+  // Correction 9 : textes du raccourci et des crochets passes par les traductions ; accessibilite.
+  const tp = read("app/admin/conformite/protection-des-noms/_components/TestProtection.tsx");
+  check(
+    "textes : raccourci et crochets passes par les traductions (fr, en, de), kbd sans aria-label, bloc fixe dans un repere de navigation",
+    !/"⌘K"|"Ctrl\+K"/.test(am) && /t\("raccourci_mac"\)/.test(am) && !/<kbd[^>]*aria-label/.test(am) && /<nav className="km-fixe" aria-label=\{t\("navigation_compte"\)\}/.test(am) &&
+      !/>\s*\[\s*</.test(tp) && /t\("masque", \{ raison: raison\(m\.raison\) \}\)/.test(tp) &&
+      ["fr", "en", "de"].every((l) => { const m = JSON.parse(read(`messages/${l}.json`)); return !!m.admin_menu.raccourci_mac && !!m.admin_menu.raccourci_autre && !!m.admin_menu.navigation_compte && m.admin_protection_noms.masque === "[{raison}]"; }),
+  );
   check("styles : zones de toucher de 44 px", (read("app/admin/admin-menu.css").match(/min-height: 44px|height: 44px/g) ?? []).length >= 8);
 }
