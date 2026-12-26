@@ -12,11 +12,9 @@
 // et les liens sont ecrits avec la langue (next/link). Controle :
 // scripts/test-helpers/rendu-statique.ts (test-serie6, point 1).
 //
-// Rendus :
-//   - app/[locale]/page-introuvable/page.tsx : page statique servie avec le
-//     statut 404 par proxy.ts pour toute adresse inconnue (HTML complet) ;
-//   - app/[locale]/not-found.tsx et les not-found.tsx de segment : quand une
-//     page appelle notFound().
+// Rendu : app/[locale]/not-found.tsx et les not-found.tsx de segment, quand
+// une page appelle notFound(). (La page servie par proxy.ts en serie 6 a ete
+// retiree en serie 7 ; ContenuIntrouvable et metadataIntrouvablePour restent.)
 import type { Metadata } from "next";
 import NextLink from "next/link";
 import { locale as localeDeLAdresse } from "next/root-params";

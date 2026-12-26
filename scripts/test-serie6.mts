@@ -14,8 +14,8 @@
 // Lancement : node --import tsx scripts/test-serie6.mts
 import "./test-helpers/fake-next";
 import { strict as assert } from "node:assert";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
 import { controlerRenduStatique } from "./test-helpers/rendu-statique";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -43,7 +43,7 @@ await test("1 : aucune page preparee a l'avance ni aucune page introuvable de se
   const r = controlerRenduStatique(ROOT);
   const detail = r.atteintes.map((a) => `${a.depart} : ${a.appel} dans ${a.fichier} (${a.chaine.join(" -> ")})`);
   assert.deepEqual(detail, [], detail.join("\n"));
-  for (const p of ["blog/[slug]", "biens/[slug]", "villes/[ville]", "mandats/[type]", "off-market/[id]", "recherches/[reference]", "page-introuvable"]) {
+  for (const p of ["blog/[slug]", "biens/[slug]", "villes/[ville]", "mandats/[type]", "off-market/[id]", "recherches/[reference]"]) {
     assert.ok(r.pages.includes(`app/[locale]/${p}/page.tsx`), `page controlee : ${p}`);
   }
   for (const s of ["[...rest]", "biens/[slug]", "blog/[slug]", "mandats/[type]", "off-market/[id]", "recherches/[reference]", "villes/[ville]", "test-bandeaux", "test-scroll"]) {
@@ -81,7 +81,7 @@ await test("1 : les articles restent prepares a l'avance (ISR 30 jours, aucune p
   const page = lire("app/[locale]/blog/[slug]/page.tsx");
   assert.match(page, /export const revalidate = 2592000;/);
   assert.match(page, /export function generateStaticParams\(\) \{\s*return \[\];\s*\}/);
-  for (const f of ["app/[locale]/blog/[slug]/page.tsx", "app/[locale]/biens/[slug]/page.tsx", "app/[locale]/villes/[ville]/page.tsx", "app/[locale]/mandats/[type]/page.tsx", "app/[locale]/off-market/[id]/page.tsx", "app/[locale]/recherches/[reference]/page.tsx", "app/[locale]/page-introuvable/page.tsx", "components/not-found/PageIntrouvable.tsx"]) {
+  for (const f of ["app/[locale]/blog/[slug]/page.tsx", "app/[locale]/biens/[slug]/page.tsx", "app/[locale]/villes/[ville]/page.tsx", "app/[locale]/mandats/[type]/page.tsx", "app/[locale]/off-market/[id]/page.tsx", "app/[locale]/recherches/[reference]/page.tsx", "components/not-found/PageIntrouvable.tsx"]) {
     assert.ok(!/force-dynamic|from\s+["']next\/headers["']|\bconnection\s*\(/.test(lire(f)), f);
   }
   // La langue des pages introuvables vient de l'adresse, jamais de la requete.
@@ -91,139 +91,31 @@ await test("1 : les articles restent prepares a l'avance (ISR 30 jours, aucune p
 });
 
 // ============================================================ POINT 2
+// Serie 7 (26 dec. 2026) : mecanisme 404 de la serie 6 retire. Les six tests
+// du point 2 sont retires avec lui ; celui-ci prouve le retrait.
 
-const { estAdresseInconnue, PAGES_CONNUES } = await import("@/lib/page-introuvable");
-const { getCitySlugs } = await import("@/lib/cities");
-const { ALL_MANDATE_SLUGS } = await import("@/lib/mandates");
-
-await test("2 : liste des pages connues = dossiers de app/[locale] (aucune page oubliee, aucune en trop)", () => {
-  const base = join(ROOT, "app/[locale]");
-  const pages: string[] = [];
-  const parcourir = (d: string) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) parcourir(p); else if (n === "page.tsx") pages.push(relative(base, d)); } };
-  parcourir(base);
-  const motifs = pages.filter((p) => p !== "[...rest]").map((p) => (p ? `/${p}` : "").replace(/\[[^\]]+\]/g, "*")).sort();
-  const connues = [...PAGES_CONNUES];
-  const ecart = { oubliees: motifs.filter((m) => !connues.includes(m)), enTrop: connues.filter((m) => !motifs.includes(m)) };
-  assert.deepEqual(ecart, { oubliees: [], enTrop: [] }, JSON.stringify(ecart));
-});
-
-await test("2 : adresse inconnue reconnue (fr, en, de), pages existantes jamais prises pour inconnues", () => {
-  const ville = getCitySlugs()[0];
-  const mandat = ALL_MANDATE_SLUGS[0];
-  for (const l of ["fr", "en", "de"]) {
-    for (const p of ["", "/", "/contact", "/biens", "/biens/un-bien", "/blog/un-article", `/villes/${ville}`, `/mandats/${mandat}`, "/services/simulateurs/financement", "/legal/rgpd", "/espace-vendeur/jeton", "/espace-vendeur/confirmer/jeton", "/recherches/R-1", "/off-market/arcova", "/page-introuvable"]) {
-      assert.equal(estAdresseInconnue(`/${l}${p}`), false, `/${l}${p}`);
-    }
-    for (const p of ["/cette-page-n-existe-pas", "/villes/ville-inconnue-exemple", "/mandats/inconnu", "/legal/autre", "/contact/autre", "/biens/a/b", "/services/autre", "/contactx", "//biens"]) {
-      assert.equal(estAdresseInconnue(`/${l}${p}`), true, `/${l}${p}`);
-    }
-  }
-  // Hors langue : jamais touche (admin, api, plans du site, redirections 308 faites avant).
-  for (const p of ["/", "/admin", "/admin/leads/1", "/api/lead", "/sitemap.xml", "/sitemaps/biens.xml", "/it/contact", "/cette-page"]) assert.equal(estAdresseInconnue(p), false, p);
-});
-
-// Page preparee lue par le proxy : doublure du site (aucun reseau).
-const pagePreparee = (l: string) => `<!DOCTYPE html><html lang="${l}"><body><header>menu</header><h1>Titre ${l}</h1><form action="/${l}/biens" method="get"></form><a href="/${l}/biens">biens</a><a href="/${l}/contact">contact</a></body></html>`;
-const lectures: string[] = [];
-const siteDoublure = (panne = false) => (async (url: URL) => {
-  if (url.hostname !== "mapaproperty.lu") return undefined;
-  lectures.push(url.pathname);
-  const m = /^\/(fr|en|de)\/page-introuvable$/.exec(url.pathname);
-  if (!m || panne) return new Response("panne", { status: 500 });
-  return new Response(pagePreparee(m[1]), { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
-}) as never;
-
-const { NextRequest } = await import("next/server");
-const proxy = (await import("../proxy")).default;
-const appeler = async (chemin: string) => {
-  const res = (await proxy(new NextRequest(`https://mapaproperty.lu${chemin}`, { headers: { host: "mapaproperty.lu", "accept-language": "fr" } }))) as Response;
-  return { status: res.status, location: res.headers.get("location"), rewrite: res.headers.get("x-middleware-rewrite"), next: res.headers.get("x-middleware-next"), type: res.headers.get("content-type"), robots: res.headers.get("x-robots-tag"), cache: res.headers.get("cache-control"), corps: res.status === 404 ? await res.text() : "" };
-};
-
-await test("2 (proxy execute) : adresse inconnue, bien, article et ville inexistants : 404 + page introuvable du site, dans la langue", async () => {
+await test("2 (serie 7) : proxy.ts revenu a 8d34d3a pour les adresses inconnues : reecriture vers adresse-introuvable, aucune lecture de page, aucune liste des villes", async () => {
+  const src = lire("proxy.ts");
+  for (const mot of ["page-introuvable", "estAdresseInconnue", "reponseIntrouvable", "lib/cities", "getCitySlugs"]) assert.ok(!src.includes(mot), mot);
+  assert.match(src, /return NextResponse\.rewrite\(new URL\(`\/\$\{locale\}\/adresse-introuvable`, request\.url\)\);/);
+  assert.match(lire("app/[locale]/page-introuvable/page.tsx"), /^\s*notFound\(\);/m);
   vider();
   db.tables.properties = [];
   db.tables.blog_posts = [];
-  db.tables.properties_offmarket = [];
-  db.external = siteDoublure();
-  for (const l of ["fr", "en", "de"]) {
-    for (const p of ["/cette-page-n-existe-pas", "/biens/bien-inexistant-exemple", "/blog/article-inexistant-exemple", "/villes/ville-inconnue-exemple", "/mandats/inconnu"]) {
-      lectures.length = 0;
-      const r = await appeler(`/${l}${p}`);
-      assert.equal(r.status, 404, `/${l}${p} -> ${r.status} ${r.rewrite ?? r.location ?? ""}`);
-      assert.equal(r.rewrite, null, `/${l}${p} : pas de reecriture`);
-      assert.match(r.type ?? "", /text\/html/);
-      assert.equal(r.robots, "noindex");
-      assert.match(r.cache ?? "", /no-store/);
-      assert.equal(r.corps, pagePreparee(l), `/${l}${p} : page introuvable de la langue`);
-      assert.ok(r.corps.includes(`action="/${l}/biens"`) && r.corps.includes(`href="/${l}/contact"`) && /<h1/.test(r.corps));
-      assert.deepEqual(lectures, [`/${l}/page-introuvable`]);
-    }
+  const lus: string[] = [];
+  db.external = (async (url: URL) => { lus.push(url.href); return undefined; }) as never;
+  const { NextRequest } = await import("next/server");
+  const proxy = (await import("../proxy")).default;
+  for (const chemin of ["/fr/biens/bien-inexistant-exemple", "/de/blog/article-inexistant-exemple"]) {
+    const r = (await proxy(new NextRequest(`https://mapaproperty.lu${chemin}`, { headers: { host: "mapaproperty.lu" } }))) as Response;
+    const l = chemin.split("/")[1];
+    assert.ok(r.headers.get("x-middleware-rewrite")?.endsWith(`/${l}/adresse-introuvable`), `${chemin} -> ${r.status} ${r.headers.get("x-middleware-rewrite")}`);
   }
-});
-
-await test("2 (proxy execute) : redirections 301 et 308, pages existantes, admin et api : inchanges", async () => {
-  vider();
-  db.tables.properties = [];
-  db.tables.blog_posts = [];
-  db.external = siteDoublure();
-  lectures.length = 0;
-  const sansLangue = await appeler("/cette-page");
-  assert.equal(sansLangue.status, 308);
-  assert.equal(new URL(sansLangue.location ?? "x:/").pathname, "/fr/cette-page");
-  const ancienne = await appeler("/fr/recherche");
-  assert.equal(ancienne.status, 301, "ancienne adresse : 301 avant la 404");
-  const ville = await appeler(`/fr/villes/${getCitySlugs()[0]}`);
-  assert.notEqual(ville.status, 404, "ville existante");
-  const mandat = await appeler(`/de/mandats/${ALL_MANDATE_SLUGS[0]}`);
-  assert.notEqual(mandat.status, 404, "mandat existant");
-  const accueil = await appeler("/fr");
-  assert.notEqual(accueil.status, 404);
-  assert.deepEqual(lectures, [], "aucune lecture de la page introuvable pour une page existante");
-  // Matcher : le proxy ne tourne pas sur la page preparee (pas de boucle), tourne sur une adresse inconnue.
-  const { config } = await import("../proxy");
-  const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server");
-  const passe = (url: string) => unstable_doesMiddlewareMatch({ config, nextConfig: {}, url });
-  for (const l of ["fr", "en", "de"]) {
-    assert.equal(passe(`/${l}/page-introuvable`), false);
-    assert.equal(passe(`/${l}/cette-page-n-existe-pas`), true);
-  }
-  for (const p of ["/api/lead", "/sitemap.xml"]) assert.equal(passe(p), false, p);
-});
-
-await test("2 (proxy execute) : page preparee illisible : ancien chemin (reecriture, notFound(), statut 404)", async () => {
-  vider();
-  db.external = siteDoublure(true);
-  const avertis: string[] = [];
-  const w = console.warn;
-  console.warn = (...a: unknown[]) => { avertis.push(a.map(String).join(" ")); };
-  let r;
-  try { r = await appeler("/en/cette-page-n-existe-pas"); } finally { console.warn = w; }
-  assert.ok(r.rewrite?.endsWith("/en/adresse-introuvable"), String(r.rewrite));
-  assert.deepEqual(avertis, ["[page-introuvable] page preparee illisible (statut 500) : repli sur l'ancienne page 404"], "repli ecrit au journal, sans l'adresse demandee");
-  assert.match(lire("app/[locale]/[...rest]/page.tsx"), /notFound\(\);/);
-});
-
-await test("2 : page preparee : h1, recherche de biens, liens vers les biens et le contact, trois langues, jamais indexee", async () => {
-  const { renderToStaticMarkup } = await import("react-dom/server");
-  const { ContenuIntrouvable, metadataIntrouvablePour } = await import("@/components/not-found/PageIntrouvable");
-  const messages = (l: string) => JSON.parse(lire(`messages/${l}.json`)).not_found as Record<string, string>;
-  for (const l of ["fr", "en", "de"]) {
-    const html = renderToStaticMarkup(await ContenuIntrouvable({ locale: l }));
-    assert.ok(html.includes(`<h1 class="mt-2 t-h1">${messages(l).title.replace(/'/g, "&#x27;")}</h1>`), `${l} : h1 traduit`);
-    assert.ok(html.includes(`action="/${l}/biens"`), `${l} : recherche`);
-    assert.ok(html.includes(`href="/${l}/biens"`) && html.includes(`href="/${l}/contact"`), `${l} : liens`);
-    const meta = await metadataIntrouvablePour(l);
-    assert.deepEqual(meta.robots, { index: false, follow: true });
-  }
-  const page = lire("app/[locale]/page-introuvable/page.tsx");
-  assert.match(page, /export const dynamicParams = false;/);
-  assert.match(page, /setRequestLocale\(locale\)/);
-  assert.match(page, /<ContenuIntrouvable locale=\{locale\} \/>/);
-  // Aucun plan du site ne la cite.
-  for (const f of ["lib/sitemaps.ts", "app/sitemap.xml/route.ts"]) {
-    try { assert.ok(!lire(f).includes("page-introuvable"), f); } catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; }
-  }
+  // Adresse inconnue sans bien ni article : le proxy la laisse a la page attrape-tout, comme en 8d34d3a.
+  const r = (await proxy(new NextRequest("https://mapaproperty.lu/fr/cette-page-n-existe-pas", { headers: { host: "mapaproperty.lu" } }))) as Response;
+  assert.notEqual(r.status, 404);
+  assert.equal(r.headers.get("x-middleware-rewrite")?.includes("page-introuvable") ?? false, false);
+  assert.deepEqual(lus, [], "aucune lecture de la page introuvable");
 });
 
 // ============================================================ POINT 3

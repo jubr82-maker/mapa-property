@@ -74,7 +74,9 @@ await test("chiffrement : utilise par les formulaires (barriere IA, ex-leads de 
   // Barriere IA (15 dec. 2026) : lead-crypto delegue a formulaires-crypto
   // (leads, estimations, liste d'attente, off-market, NDA, ARCOVA) ; le
   // controle de fuite ne lit que isFieldCryptoConfigured.
-  assert.deepEqual(users, ["lib/conformite/chiffrement.ts", "lib/conformite/fichiers.ts", "lib/security/controle-fuite.ts", "lib/security/formulaires-crypto.ts"]);
+  // Serie 7 (decision de Julien) : lib/ia/contacts-base.ts dechiffre en memoire
+  // les noms du CRM pour la barriere 2 (serie 4). Avant : 4 fichiers ; apres : 5.
+  assert.deepEqual(users, ["lib/conformite/chiffrement.ts", "lib/conformite/fichiers.ts", "lib/ia/contacts-base.ts", "lib/security/controle-fuite.ts", "lib/security/formulaires-crypto.ts"]);
   assert.ok(/import \{ isFieldCryptoConfigured \} from "@\/lib\/security\/field-crypto"/.test(read("lib/security/controle-fuite.ts")));
 });
 await test("cles dans le code : aucune cle reconnaissable dans les fichiers suivis (cherche-cles)", async () => {
