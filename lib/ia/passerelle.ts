@@ -22,9 +22,9 @@
 import { callClaudeMessages, type ClaudeCall, type ClaudeTurn, type Fetcher } from "@/lib/claude/client";
 import { CLAUDE_FAST_MODEL, CLAUDE_MODEL, type ClaudeModel } from "@/lib/claude/pricing";
 import type { ValeurConnue } from "@/lib/conformite/versia";
-import { masqueValide, mettreReperes, nettoyerTexteVisiteur, normaliser, remettreReperes, REPERE_RE, resteDouteux, type Reperes, type Signal } from "@/lib/ia/nettoyage";
+import { cleMot, gardeParLeVisiteur, masqueValide, MOTS_AUSSI_NOMS, mettreReperes, NOMS_FREQUENTS, nettoyerTexteVisiteur, normaliser, remettreReperes, REPERE_RE, resteDouteux, type Reperes, type Signal } from "@/lib/ia/nettoyage";
 import { empreinteEnvoi, verifierAccord } from "@/lib/ia/accord";
-import { barriereDonnees, barrieres, type Blocage } from "@/lib/ia/barrieres";
+import { barriereDonnees, barrieres, masquerContactsVisiteur, type Blocage } from "@/lib/ia/barrieres";
 import { indexDesContacts } from "@/lib/ia/contacts-base";
 import { ORGANIZATION_ADDRESS } from "@/lib/seo";
 import { vocabulaireDuSite } from "@/lib/ia/vocabulaire";
@@ -115,6 +115,13 @@ function sansMasques(texte: string, masques: readonly string[] | undefined): str
 const ADRESSE_AGENCE = new RegExp(echapper(ORGANIZATION_ADDRESS.streetAddress).replace(/\s+/g, "\\s+"), "giu");
 
 /**
+ * Mot d'un nom de contact laisse tel quel chez un visiteur (serie 6) : le
+ * nettoyage le traite deja comme celui d'un inconnu (prenom ou nom frequent,
+ * mot courant qui est aussi un nom).
+ */
+const garderCommeInconnu = (mot: string): boolean => NOMS_FREQUENTS.has(cleMot(mot)) || MOTS_AUSSI_NOMS.has(cleMot(mot));
+
+/**
  * Nettoyage de tous les champs, sans rien envoyer. Sert a l'appel et a
  * l'ecran d'apercu : Julien voit EXACTEMENT ce que l'appel enverra.
  */
@@ -137,7 +144,9 @@ export async function preparerEnvoi(d: Pick<DemandeIA, "fonction" | "champs" | "
       const brut = String(valeur ?? "");
       const blocage =
         famille === "publie" ? barriereDonnees(normaliser(brut).replace(ADRESSE_AGENCE, " "))
-        : famille === "visiteur" ? barrieres(normaliser(brut), { index: base?.ok ? base.index : undefined })
+        // Serie 6 : chez un visiteur, pas de barriere 2 (contacts) ; le nom
+        // d'un contact est masque plus bas, en silence, comme un nom inconnu.
+        : famille === "visiteur" ? barrieres(normaliser(brut))
         : famille === "annonce" ? barrieres(sansMasques(brut, d.masques), { index: base?.ok ? base.index : undefined })
         : null;
       if (blocage) return { ok: false, raison: `barriere_${blocage.barriere}`, blocage };
@@ -151,7 +160,15 @@ export async function preparerEnvoi(d: Pick<DemandeIA, "fonction" | "champs" | "
         if (!/^[a-z]{2,20}$/.test(brut)) return { ok: false, raison: "code_invalide" };
         propres[nom] = brut;
       } else if (famille === "visiteur") {
-        propres[nom] = nettoyerTexteVisiteur(brut, await vocabulaireDuSite(), d.valeursConnues, retires);
+        // Serie 6 (decision de Julien) : personne ne doit pouvoir deviner
+        // qui est client. Le nom d'un contact est masque en silence, puis la
+        // question suit le meme chemin qu'avec un nom inconnu (meme
+        // reponse, meme journal). Le controle des noms lit toujours le texte
+        // entier, contact ou non.
+        const index = base?.ok ? base.index : { paires: new Set<string>(), noms: new Map<string, string[][]>() };
+        const vocabulaire = await vocabulaireDuSite();
+        const masque = masquerContactsVisiteur(normaliser(brut), index, (mot) => garderCommeInconnu(mot) || gardeParLeVisiteur(mot, vocabulaire), retires);
+        propres[nom] = nettoyerTexteVisiteur(masque, vocabulaire, d.valeursConnues, retires);
       } else {
         annonce = true;
         // Serie 4 : un mot a majuscule inconnu n'est plus masque (un texte

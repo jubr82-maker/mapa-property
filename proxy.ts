@@ -9,6 +9,7 @@ import { legacyPropertyDestination, resolveLegacyPath } from "@/lib/legacy-redir
 import { blogLowercaseRedirect } from "@/lib/blog/slug";
 import { isPublishedBlogSlug } from "@/lib/published-blog-slugs";
 import { isTestPagePath, wwwRedirectTarget } from "@/lib/host-redirect";
+import { estAdresseInconnue, reponseIntrouvable } from "@/lib/page-introuvable";
 import {
   ADMIN_ACTIVITY_COOKIE,
   ADMIN_ACTIVITY_COOKIE_MAX_AGE_SECONDS,
@@ -29,12 +30,14 @@ const intlMiddleware = createMiddleware(routing);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * 404 rendue a la demande (oct. 2026, quotas Vercel) : la page attrape-tout
- * [...rest] repond 404 avec la page "introuvable" de la langue, sans entree
- * de cache ISR. L'adresse affichee reste celle demandee.
+ * 404 rendue a la demande (oct. 2026, quotas Vercel), sans entree de cache
+ * ISR. L'adresse affichee reste celle demandee. Serie 6 (26 dec. 2026) :
+ * statut 404 avec la page introuvable de la langue en HTML complet
+ * (lib/page-introuvable.ts) ; avant, la page attrape-tout [...rest]
+ * appelait notFound() et le HTML envoye etait une coquille vide.
  */
 function notFoundRewrite(request: NextRequest, locale: string) {
-  return NextResponse.rewrite(new URL(`/${locale}/adresse-introuvable`, request.url));
+  return reponseIntrouvable(request, locale);
 }
 
 
@@ -222,6 +225,15 @@ export default async function middleware(request: NextRequest) {
     return notFoundRewrite(request, pathname.split("/")[1]);
   }
 
+  // Adresse qui ne correspond a aucune page (serie 6, 26 dec. 2026), ville
+  // ou type de mandat inconnus compris : 404 avec la page introuvable du
+  // site, apres les redirections (anciennes adresses, sans langue) et avant
+  // les pages. Liste des pages : lib/page-introuvable.ts (PAGES_CONNUES).
+  const langueInconnue = /^\/(fr|en|de)(?:\/|$)/.exec(pathname);
+  if (langueInconnue && estAdresseInconnue(pathname)) {
+    return notFoundRewrite(request, langueInconnue[1]);
+  }
+
   // Fiche d'un bien ARCHIVE (oct. 2026) : 410 + page "plus disponible"
   // (app/api/property-gone), au lieu d'une erreur brute.
   const ficheMatch = pathname.match(/^\/(fr|en|de)\/biens\/([^/]+)\/?$/);
@@ -272,7 +284,7 @@ export const config = {
     // les liens hreflang sont dans la page et le sitemap). Tout le reste passe
     // ici : accueil, adresses sans langue, anciennes, inconnues, fiches, admin.
     // Liste verifiee adresse par adresse : scripts/test-etape1-cache.mts.
-    "/((?!api|_next|_vercel|.*\\..*|(?:fr|en|de)/(?:off-market|off-market/arcova|agence-immobiliere-luxembourg|services|services/acheter|services/broker-international|services/vendre|services/louer|services/estimer|services/simulateurs|services/capacite-emprunt|services/rendement-locatif|services/marches-actifs|qui-sommes-nous|auteur/julien-brebion|recherches|blog|faq|contact|mentions-acquisition|legal/mentions-legales|legal/cgu|legal/cgv|legal/rgpd|legal/honoraires|legal/intelligence-artificielle)$).*)",
+    "/((?!api|_next|_vercel|.*\\..*|(?:fr|en|de)/(?:off-market|off-market/arcova|page-introuvable|agence-immobiliere-luxembourg|services|services/acheter|services/broker-international|services/vendre|services/louer|services/estimer|services/simulateurs|services/capacite-emprunt|services/rendement-locatif|services/marches-actifs|qui-sommes-nous|auteur/julien-brebion|recherches|blog|faq|contact|mentions-acquisition|legal/mentions-legales|legal/cgu|legal/cgv|legal/rgpd|legal/honoraires|legal/intelligence-artificielle)$).*)",
     // Anciennes fiches dont l'adresse contient un point (exclues ci-dessus).
     "/:locale(fr|en|de)/:seg(propriete|proprietes|property|properties|immobilie|immobilien|objekt|eigenschaft|bien)/:rest*",
     // Hote www. : toutes les adresses (fichiers, sitemaps, API compris)

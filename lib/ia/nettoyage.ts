@@ -209,6 +209,18 @@ function motProche(cle: string, vocabulaire: ReadonlyMap<string, string>): strin
  * `retires` (facultatif) recoit les mots inconnus retires, pour le controle
  * final de la passerelle (un texte brut glisse ailleurs est reconnu).
  */
+/**
+ * Serie 6 (controle neutre, point 3) : vrai si le nettoyage visiteur garde ce
+ * mot tel quel ou le corrige vers un mot du site (localite, vocabulaire, mot
+ * courant aussi nom). Le masquage des contacts ne touche pas ces mots : un
+ * contact et un non-client du meme nom donnent alors le meme texte.
+ */
+export function gardeParLeVisiteur(mot: string, vocabulaire: ReadonlyMap<string, string>): boolean {
+  if (mot.length <= 2) return true;
+  const cle = cleMot(mot);
+  return vocabulaire.has(cle) || motAussiNom(mot) || motProche(cle, vocabulaire) !== null;
+}
+
 export function nettoyerTexteVisiteur(texte: string, vocabulaire: ReadonlyMap<string, string>, connues: readonly ValeurConnue[] = [], retires?: Set<string>): string {
   let s = normaliser(texte);
   // Nom annonce (« je m'appelle », « Madame », « appelez »...), meme en
@@ -319,7 +331,8 @@ export const REPERE_RE = /\[\[R\d{1,4}\]\]/g;
  * Mot montre a Julien sur l'ecran « Voici exactement ce qui part vers
  * l'IA » (A1 du 26 dec.) :
  *   - formule : apres « appelez », « Madame », « proprietaire »... (masque) ;
- *   - nom_frequent : prenom ou nom frequent ecrit en minuscules (masque) ;
+ *   - nom_frequent : prenom ou nom frequent (masque ; serie 6 : avec ou sans
+ *     majuscule, jamais liberable par « C'est un mot normal ») ;
  *   - mot_aussi_nom : « Zimmer », « klein »... (signale, pas masque) ;
  *   - inconnu : mot absent des textes du site et des mots courants (signale, pas masque) ;
  *   - choisi : masque par Julien.
@@ -433,6 +446,16 @@ export function mettreReperes(
       }
       if (vocabulaire && mot.length >= 4 && !cles.every((c) => vocabulaire.has(c) || MOTS_COURANTS.has(c))) return inconnu(mot);
       return mot;
+    }
+    // Serie 6 (26 dec. 2026, decision de Julien) : un nom de la liste des
+    // noms connus (« Dupont », « Schmit ») est toujours masque, avec ou sans
+    // majuscule, sans bouton « C'est un mot normal » (raison nom_frequent).
+    // Exception : un mot qui est aussi un mot courant de la langue
+    // (« klein », « petit », « Zimmer ») suit les regles ci-dessus et
+    // dessous (defaut 15 : jamais masque d'office).
+    if (cles.some((c) => NOMS_FREQUENTS.has(c) && !MOTS_COURANTS.has(c) && !MOTS_AUSSI_NOMS.has(c))) {
+      signaler(o.signales, mot, "nom_frequent", true);
+      return poser(mot);
     }
     if (!vocabulaire) return mot;
     if (cles.length && cles.every((c) => vocabulaire.has(c) || MOTS_COURANTS.has(c))) return mot;

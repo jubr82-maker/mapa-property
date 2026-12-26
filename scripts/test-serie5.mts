@@ -167,11 +167,24 @@ await test("2 : nom de contact qui est une localite : ne bloque plus seul ; bloq
     const p = await preparerEnvoi({ fonction: "traduction", champs: { description } });
     assert.ok(!p.ok && p.raison === raison, `${description} => ${JSON.stringify(p.ok ? "ok" : p.raison)}`);
   }
-  // Chez le visiteur aussi : la paire bloque, la localite seule passe.
+  // Serie 6 (decision de Julien, point 3, puis controle neutre) : chez le
+  // visiteur, la paire ne bloque plus. Avant : rv.ok === false et zero appel.
+  // Apres : un appel, exactement le meme que si Ottavia Bertrange n'etait pas
+  // cliente ; « Ottavia » est retire, « Bertrange » et « Mamer » restent comme
+  // localites. Raison : un refus ou un envoi propre aux contacts revelait
+  // qu'une personne est cliente de l'agence.
+  const phraseV = "Ottavia Bertrange cherche a Mamer";
+  const composerV = (p: Record<string, string>) => ({ consigne: "x", messages: [{ role: "user" as const, content: p.phrase }] });
   envoyes.length = 0;
-  const rv = await appelerIA({ fonction: "recherche", champs: { phrase: "Ottavia Bertrange cherche a Mamer" }, composer: (p: Record<string, string>) => ({ consigne: "x", messages: [{ role: "user" as const, content: p.phrase }] }), maxTokens: 50 } as never, opts);
-  assert.equal(rv.ok, false);
-  assert.equal(envoyes.length, 0);
+  const rv = await appelerIA({ fonction: "recherche", champs: { phrase: phraseV }, composer: composerV, maxTokens: 50 } as never, opts);
+  const envoiClient = [...envoyes];
+  db.tables.crm_contacts = [{ id: ID(2), prenom: "Zorbax", nom: "Quintillon" }];
+  viderIndexContacts();
+  envoyes.length = 0;
+  const rn = await appelerIA({ fonction: "recherche", champs: { phrase: phraseV }, composer: composerV, maxTokens: 50 } as never, opts);
+  assert.deepEqual([rv.ok, envoiClient], [rn.ok, [...envoyes]], "client et non-client : meme envoi");
+  assert.equal(envoiClient.length, 1);
+  assert.ok(!/ottavia/i.test(envoiClient[0]), envoiClient[0]);
 });
 
 await test("2 et 1 (controle neutre) : partie d'un prenom compose ou initiale a cote d'un nom-localite : bloque ; mot compose avec une partie inconnue : masque", async () => {

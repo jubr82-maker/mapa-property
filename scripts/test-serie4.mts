@@ -134,15 +134,26 @@ await test("1c-2 et 1e : prenom et nom d'un contact cote a cote, ou nom de famil
       const r = await appelerIA({ fonction: "traduction", champs, composer: composerTrad, maxTokens: 50 } as never, opts);
       assert.equal(r.ok, false);
     }
-    for (const phrase of ["je cherche une maison, quintillon ou ailleurs", "Olaf Brundtvik"]) {
+    assert.equal(envoyes.length, 0, "annonces : zero appel vers l'IA");
+    // Serie 6 (decision de Julien, point 3) : chez le visiteur, le nom d'un
+    // contact n'est plus refuse ; il est masque sans rien dire, puis suit le
+    // meme chemin qu'un nom inconnu. Avant : r.ok === false et zero appel.
+    // Apres : meme resultat et meme envoi que pour un nom inconnu, et aucun
+    // nom dans ce qui part. Raison : un refus propre aux contacts revelait
+    // qu'une personne est cliente de l'agence.
+    for (const [phrase, inconnu] of [["je cherche une maison, quintillon ou ailleurs", "je cherche une maison, pravolsk ou ailleurs"], ["Olaf Brundtvik", "Olaf Lemmivard"]]) {
+      envoyes.length = 0;
       const r = await appelerIA({ fonction: "recherche", champs: { phrase }, composer: composerRecherche, maxTokens: 50 } as never, opts);
-      assert.equal(r.ok, false, `visiteur : ${phrase}`);
+      const envoiContact = [...envoyes];
+      envoyes.length = 0;
+      const ri = await appelerIA({ fonction: "recherche", champs: { phrase: inconnu }, composer: composerRecherche, maxTokens: 50 } as never, opts);
+      assert.deepEqual([r.ok, envoiContact], [ri.ok, [...envoyes]], `visiteur : ${phrase} traite comme ${inconnu}`);
+      assert.ok(!/quintillon|brundtvik/i.test(envoiContact.join("")), `visiteur : ${phrase} : aucun nom ne part`);
     }
   } finally {
     console.warn = orig.warn;
     console.error = orig.error;
   }
-  assert.equal(envoyes.length, 0, "zero appel vers l'IA");
   assert.ok(!logs.join("\n").toLowerCase().includes("quintillon") && !logs.join("\n").toLowerCase().includes("brundtvik"), "aucun nom au journal");
   // Seules colonnes lues : prenom et nom.
   assert.ok(db.calls.some((c) => c.startsWith("crm_contacts:")) && db.calls.some((c) => c.startsWith("leads:")));

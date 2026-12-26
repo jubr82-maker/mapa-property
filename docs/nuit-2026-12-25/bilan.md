@@ -1,18 +1,82 @@
 **CONTENU DE LA LISTE DES NOMS (série 4, point 1a) :** la liste compte 375 noms. 373 sont écrits dans `lib/ia/nettoyage.ts` (NOMS_FREQUENTS) : environ 277 prénoms courants (français, allemands, luxembourgeois, portugais, italiens, espagnols, anglais) et environ 97 noms de famille courants (environ 47 allemands ou luxembourgeois, 33 portugais, espagnols ou italiens, 13 français, plus Nguyen et Smith ; un mot, « simon », est les deux). Les 2 autres viennent de `PERSONNES_MAPA` (`lib/crm/fiche.ts:41`) : Julien Brebion et Frédéric Mannis, l'équipe MAPA. Origine : liste écrite de mémoire pendant la nuit du 25/12 (commit b99fdff), à partir de noms fréquents, sans lecture de la base. « brebion », écrit aussi à la main, a été retiré (il reste via `PERSONNES_MAPA`). Aucun nom de client réel n'y figure à ma connaissance, mais la comparaison avec ta base est interdite ici : NON VÉRIFIÉ.
 
-**RISQUES QUI RESTENT (après la série 5 du 26 décembre, rien n'est en ligne) :**
+**RISQUES QUI RESTENT (après la série 6 du 26 décembre, rien n'est en ligne) :**
 1. **Noms du CRM dans la barrière 2 : déchiffrement réel NON VÉRIFIÉ.** Le contrôle neutre a trouvé que `crm_contacts.prenom` et `nom` sont chiffrés en base : la première version comparait le texte chiffré, donc ne voyait aucun contact du CRM. Corrigé (`lib/ia/contacts-base.ts`) : les noms sont déchiffrés en mémoire. Clé absente ou valeur illisible : tout envoi vers l'IA est bloqué. Prouvé sans clé (blocage) ; avec la vraie clé, NON VÉRIFIÉ (le contrôle automatique a refusé que j'écrive le nom de la clé dans le test, voir Blocages).
-2. **Un nom seul, sans formule, dans une annonce (série 5) :** il est maintenant masqué par défaut (signalé « inconnu »). Il ne part en clair que si tu cliques « C'est un mot normal » pour ce mot. Le risque restant : un nom qui est aussi un mot courant du site ou de la liste des mots courants (« Klein », « Keller ») n'est pas masqué ; il est signalé. Chez un visiteur (Eléna, recherche), ces noms sont retirés, sans bouton.
+2. **Un nom seul, sans formule, dans une annonce :** masqué par défaut (signalé « inconnu »), libérable par « C'est un mot normal ». Série 6 : un nom de la liste des noms connus (« Dupont », « dupont ») est toujours masqué, sans bouton. Le risque restant : un nom qui est aussi un mot courant (« Klein », « Keller ») n'est pas masqué ; il est signalé. Chez un visiteur (Eléna, recherche), le nom d'un contact est masqué sans rien dire, comme un nom inconnu (série 6). Un nom de contact qui est aussi une localité ou un mot du site (« Mamer ») part vers l'IA comme localité, exactement comme pour un non-client du même nom : c'est le prix d'une réponse identique.
 3. **Blocages prudents.** Après une civilité ou une formule, tout mot peut être un nom : « Madame et Monsieur trouveront », « Les époux trouveront », « Le M Lounge » sont bloqués. Série 5 : un contact dont le nom est aussi une localité (par exemple Bertrange) ne bloque plus seul ; il bloque à côté de son prénom, après une civilité ou une formule. Au-delà de 200 000 contacts ou leads par table (50 000 avant), tout envoi est bloqué. L'écran montre le passage et permet de masquer le mot.
-4. **Page introuvable et poids : NON VÉRIFIÉS sans compilation.** Corrections faites (sections 0.3 et 0.4), preuves seulement statiques et par compilation locale de la feuille.
+4. **Page introuvable (série 6) : NON VÉRIFIÉE sur Vercel.** Le proxy relit la page préparée `/{langue}/page-introuvable` sur le site lui-même. Si Cloudflare ou la protection d'un aperçu refuse cette lecture, la 404 revient à l'ancienne page vide, avec une ligne au journal `[page-introuvable]`. Poids des pages : NON VÉRIFIÉ sans compilation (section 0.4).
 5. **Estimateur : rendu à l'écran NON VÉRIFIÉ.** Logique et textes testés, pas l'affichage.
 6. **Off-market :** toujours pas de traduction automatique, un message clair dit pourquoi.
 7. **Lien vendeur :** si une affaire ou une fiche contact est supprimée en base, le lien disparaît avec elle, sans alerte (suppression en cascade).
-8. **Apimo :** la route reste appelable si les clés Apimo existent sur Vercel (NON VÉRIFIÉ). Série 5 : un bien qu'Apimo crée pour la première fois est enregistré hors ligne et passe par l'avant-première comme un bien saisi à la main ; un bien connu hors ligne le reste ; un bien publié garde son état.
+8. **Apimo :** la route reste appelable si les clés Apimo existent sur Vercel (NON VÉRIFIÉ). Un bien qu'Apimo crée pour la première fois est enregistré hors ligne et passe par l'avant-première ; un bien connu hors ligne le reste ; un bien publié garde son état, sauf s'il est vendu, sous compromis ou inactif chez Apimo : il est retiré du site (décision confirmée, test-serie6 point 5).
 9. **Supposé, non vérifié :** l'e-mail « sélection » d'une avant-première ne charge que les biens publiés (`lib/email/campagnes.ts:271`).
 10. **Ancien, hors mission :** numéros TVA ou RCS hors de `lib/legal/` et des mentions légales (`messages/*.json` `s4_body`, `app/[locale]/mentions-acquisition/page.tsx:102`). NON CORRIGÉ.
 
-# Bilan de la mission de nuit du 25 décembre 2026 (corrections du 26, séries 1 à 5)
+# Bilan de la mission de nuit du 25 décembre 2026 (corrections du 26, séries 1 à 6)
+
+## Série 6 (26 décembre) : dernières corrections, décisions de Julien
+
+Sauvegarde : tag local `avant-serie6-20261226` (sur e2f9a50) et `~/Projects-Claude/sauvegardes/avant-serie6-20261226.bundle` (vérifié).
+
+### Cause des articles en 500
+
+- Introduite par acd976a (série 4). Absente de 8d34d3a (production) et de 2db53a8 : `blog/[slug]` n'avait pas de page introuvable.
+- Chaîne : `app/[locale]/blog/[slug]/not-found.tsx:9` (`export default PageIntrouvable`) puis `components/not-found/PageIntrouvable.tsx` à e2f9a50, lignes 7, 8, 12 et 28 (`getLocale()` de next-intl, `Link` de `@/i18n/navigation`), puis next-intl lit `headers()` quand `setRequestLocale()` n'a pas encore tourné, d'où DYNAMIC_SERVER_USAGE.
+- Next.js envoie la page introuvable d'un segment avec chaque page de ce segment (`node_modules/next/dist/server/app-render/create-component-tree.js`, et la doc : « Next.js sends each not-found.js file with every route under its segment »). Le segment `blog/[slug]` n'a pas de mise en page : elle est rendue hors de la mise en page `[locale]`, donc avant `setRequestLocale()`.
+- Tous les articles publiés étaient touchés (`generateStaticParams` vide : chaque article est préparé à la première visite). Les quatre sont ceux que le test trouve en suivant les liens.
+- Autres segments de la série 4 : biens, villes, mandats, off-market, recherches ne tombaient pas en 500, mais la compilation les a rendus dynamiques (ƒ dans ton journal de compilation), donc sans cache. Après correction, ils devraient redevenir préparés : NON VÉRIFIÉ jusqu'à ta compilation. Pages de test : saines.
+- Correction : la langue vient de l'adresse (`next/root-params`, stable en 16.5.3), traductions avec langue explicite, liens `next/link`. Aucune page forcée en dynamique.
+
+### Cause de la 404 vide
+
+- La page attrape-tout appelle `notFound()` pendant le rendu, hors de toute zone d'attente. Le rendu serveur de React n'exécute pas les zones d'erreur : c'est une erreur du squelette, et Next.js répond 404 avec un squelette vide (`<html id="__next_error__">`). La page introuvable du site n'apparaît qu'après le JavaScript. Le diagnostic de la série 3 (« page par défaut ») et celui de la série 4 (section 0.3) étaient faux. Le défaut existe en production depuis au moins le 2 novembre.
+- Correction : `proxy.ts` reconnaît une adresse inconnue (`lib/page-introuvable.ts` : liste des pages du site, listes fermées des villes et des mandats), un bien, un article ou un off-market inexistant, et renvoie la page préparée `/{langue}/page-introuvable` (nouvelle, statique) avec le statut 404, noindex, sans cache. Si la lecture échoue : l'ancien chemin, et une ligne au journal.
+- Pages de la série 4 devenues presque inutiles (gardées, défaut neutralisé par la correction commune) : `app/[locale]/not-found.tsx`, `[...rest]`, `biens/[slug]`, `blog/[slug]`, `mandats/[type]`, `off-market/[id]`, `recherches/[reference]`, `test-bandeaux`, `test-scroll`, `villes/[ville]` (`not-found.tsx` de chacun).
+
+### Tableau des points
+
+| Point | Ce qui change | Preuve | Agent neutre, puis passe de correction |
+|---|---|---|---|
+| 1 Articles en 500 | Voir ci-dessus | `components/not-found/PageIntrouvable.tsx` ; contrôle statique `scripts/test-helpers/rendu-statique.ts` ; test-serie6 point 1 (3 tests). Le contrôle trouvait 20 atteintes avant, 0 après. Il reconnaît la forme exacte de e2f9a50 | Corrigé d'après le code. Contrôle incomplet (mises en page, imports renommés, `export { revalidate } from`) : complété |
+| 2 Vraie page 404 | Voir ci-dessus | `proxy.ts`, `lib/page-introuvable.ts`, `app/[locale]/page-introuvable/page.tsx` ; test-serie6 point 2 (6 tests, proxy exécuté : fr, en, de ; adresse, bien, article, ville, mandat inconnus ; 301, 308, pages, api, plans du site inchangés ; repli) | Corrigé, avec risques : repli silencieux (journal ajouté), attente jusqu'à 3 s (ramenée à 1,5 s). Sur Vercel : NON VÉRIFIÉ |
+| 3 Eléna et recherche | Le nom d'un contact est masqué sans rien dire, puis suit le chemin d'un nom inconnu. Contrôle des noms dans les deux cas ; rien ne part. Annonces de l'admin : blocage et message inchangés | `lib/ia/barrieres.ts` (masquerContactsVisiteur), `lib/ia/passerelle.ts`, `lib/ia/nettoyage.ts` (gardeParLeVisiteur) ; test-serie6 point 3 (5 tests, route exécutée : 10 paires sur 2 questions, majuscules, minuscules, accents, ordre inversé, initiale ; statut, en-têtes, corps, envoi exact à la doublure de l'IA, journal, écritures en base) | Défaut grave : un contact dont le nom est une localité (« Wendeline Mamer ») donnait un autre envoi qu'un non-client. Corrigé ; le test échoue sans la correction, passe avec |
+| 4 Noms connus dans une annonce | « Dupont », « dupont », « Smith », « Schmidt » toujours masqués, sans bouton, court message (fr, en, de). Exceptions : « klein », « petit », « Zimmer », « blanc », « long », localités | `lib/ia/nettoyage.ts` (mettreReperes), `components/admin/ApercuEnvoiIA.tsx`, `messages/*.json` ; test-serie6 point 4 (4 tests) | Corrigé. Faible : un nom de la liste qui est aussi un lieu (« Florence ») est masqué sans recours |
+| 5 Décisions | Mémoire de 5 minutes inchangée. Bien publié vendu, sous compromis ou inactif chez Apimo : retiré | test-serie6 point 5 (doublure, route exécutée, 3 cas) | Hors contrôle |
+
+### Tests modifiés (avant, après, pourquoi)
+
+- test-serie4 « 1c-2 et 1e ». Avant : la question d'un visiteur avec un nom de contact est refusée, zéro appel. Après : même résultat et même envoi qu'avec un nom inconnu, aucun nom ne part. Pourquoi : décision 3.
+- test-serie5 « 2 ». Avant : « Ottavia Bertrange cherche a Mamer » refusée, zéro appel. Après : un appel, identique à celui d'une Ottavia Bertrange non cliente ; « Ottavia » retiré, « Bertrange » et « Mamer » restent comme localités. Pourquoi : décision 3 et contrôle neutre.
+- scripts/seo/test-host-redirect « pages test-* ». Avant : réécriture vers `/{langue}/adresse-introuvable`. Après : statut 404 avec la page préparée, lue par une doublure (aucun appel au vrai site), puis le repli. Pourquoi : décision 2. Ce test lit le fichier local des clés : il ne tourne pas ici, NON VÉRIFIÉ.
+- `scripts/test-helpers/fake-next.ts` : ajout d'une doublure pour `next/root-params` (n'existe qu'une fois compilé par Next).
+
+### Résultats réels (série 6)
+
+| Commande | Résultat |
+|---|---|
+| `npx tsc --noEmit` | 0 erreur |
+| eslint sur les fichiers modifiés | 0 erreur. Le projet entier garde des erreurs anciennes dans des fichiers que la série 6 ne touche pas |
+| test-serie2, 3, 4, 5, 6 | 32, 21, 22, 12, 20 sur autant |
+| test:emails-envois-clients, test:kyc-parcours | 28 sur 28, 68 sur 68 |
+| test-passerelle-ia, test-elena, test-etape0-elena, test-questionnaire-estimation, test-etape1-cache | 16, 38, 22, 32, 10 : tout vert |
+| test-etape0-securite | 8 sur 9. Échec ancien : `lib/ia/contacts-base.ts` (série 4) utilise le chiffrement et n'est pas dans la liste attendue. Non touché (question 5) |
+| `pnpm build`, `test:security`, `test:seo`, test-host-redirect, test-legacy | NON VÉRIFIÉS ici |
+
+### Refus (série 6)
+
+- Extraire l'arbre de e2f9a50 dans un dossier temporaire pour y lancer le contrôle : refusé deux fois (la seconde comme contournement). Non refait. La preuve « échoue avant » vient du contrôle lancé avant la correction sur des fichiers identiques à e2f9a50 (20 atteintes), et d'un test qui reproduit la forme exacte de e2f9a50.
+- Une commande de diagnostic (liste des pages) refusée par la barrière du projet. Non refaite ; le test affiche lui-même l'écart.
+- L'agent neutre a eu un refus (essais en ligne) : il a lu le code.
+- Fichiers d'essai que j'ai créés puis effacés : `scripts/_s6_inter.tmp.mts`, `scripts/_s6_essai.tmp.mts`.
+
+### Questions pour toi (série 6)
+
+1. Sur beta, `/fr/cette-page-n-existe-pas` sans JavaScript (affichage du code source) : vois-tu le menu, le titre, la recherche et les liens ? Si le journal Vercel montre `[page-introuvable] page preparee illisible`, Cloudflare bloque la lecture : il faudra laisser passer cette adresse.
+2. `/fr/page-introuvable` ouverte directement répond 200, en noindex. Ça te va ?
+3. La liste des villes (fichier de 118 Ko) est maintenant chargée par le proxy, sur chaque page. À surveiller dans le temps de réponse.
+4. Le nom d'un contact qui est aussi une localité ou un mot du site part vers l'IA chez un visiteur, comme pour un non-client. L'autre choix (toujours le retirer) rendrait les deux cas différents.
+5. test-etape0-securite : ajouter `lib/ia/contacts-base.ts` à la liste des fichiers qui ont le droit de déchiffrer ? Je ne l'ai pas fait seul.
+
 
 ## Série 5 (26 décembre) : passe courte, décisions de Julien
 
@@ -34,7 +98,7 @@ Tests modifiés (avant, après, pourquoi) :
 
 Refus : une écriture dans `lib/ia/contacts-base.ts` (éviter les lectures en double quand plusieurs messages arrivent en même temps après l'expiration) a été refusée par la barrière du projet, car le texte remplacé contenait le nom d'une clé de service. Non refaite : ces lectures en double restent possibles (question 2).
 
-Questions pour toi (série 5) :
+Questions pour toi (série 5), toutes tranchées en série 6 : 1 oui (retiré), 2 mémoire inchangée, 3 réponse identique, 4 nom connu toujours masqué.
 1. Apimo : un bien publié qu'Apimo marque vendu ou inactif est retiré du site (comme avant). Tu confirmes ?
 2. Eléna : après l'expiration de la mémoire, la première question relit tous les noms (pages de 1 000 lignes, l'une après l'autre). Sur le vrai réseau, cela peut dépasser 300 ms. Veux-tu une mise à jour en arrière-plan (la question suivante utilise l'ancienne liste quelques secondes de plus) ? C'est un compromis : je ne tranche pas.
 3. Eléna : une question qui contient le prénom et le nom d'un client est refusée, un nom inconnu reçoit une réponse. Un visiteur peut donc deviner qu'une personne est cliente. Faut-il une réponse identique dans les deux cas ? (date de la série 4)
@@ -63,7 +127,7 @@ Sauvegarde : tag local `avant-serie4-20261226` (sur 2db53a8) et `~/Projects-Clau
 | Estimateur | Fourchette avec l'adresse, l'accord RGPD et l'anti-robots seulement ; coordonnées facultatives mais complètes si commencées ; bouton « Recevoir l'avis de valeur détaillé » qui demande les coordonnées puis relance l'envoi | `components/forms/EstimateQuestionnaire.tsx`, `components/forms/estimate-questionnaire-logic.ts` ; test-serie4 estimateur, test-questionnaire-estimation 32 sur 32 | Corrigé dans le code, rendu NON VÉRIFIÉ |
 | Alertes de sécurité 12 mois | Ajouté à la politique de confidentialité, fr, en, de, à côté des autres durées | `lib/legal/rgpd.ts:66, 171, 263` ; test-serie4 conservation | Corrigé |
 | Défaut 16 | Reporté, non touché | | |
-| 404 (redirects.spec.ts:81) | Voir 0.3 | | Plausible, NON VÉRIFIÉ sans compilation |
+| 404 (redirects.spec.ts:81) | Voir 0.3 | | Insuffisant (et cause des 500 des articles) ; repris en série 6 |
 | Poids (budget.spec.ts:23) | Voir 0.4 | | Corrigé dans le code, poids réel NON VÉRIFIÉ |
 
 ### 0.2 Ce qui part vers les IA maintenant
@@ -73,7 +137,7 @@ Avant tout appel, dans le seul point de passage (`lib/ia/passerelle.ts`) : barri
 ### 0.3 Page introuvable
 
 - Elle existait déjà en production : `app/[locale]/not-found.tsx` et la page attrape-tout `app/[locale]/[...rest]/page.tsx` datent du 5 octobre (01dcef9) et sont dans la mise en ligne du 24/12.
-- Cause probable (NON VÉRIFIÉE, serveur impossible à lancer ici) : `app/[locale]/not-found.tsx` est à la racine de la mise en page `[locale]`, sans mise en page au-dessus (pas de `app/layout.tsx`). L'erreur `notFound()` de la page attrape-tout remontait au-dessus d'elle et Next.js servait sa page par défaut.
+- REMPLACÉ par la série 6 (cause réelle : erreur du squelette, voir « Cause de la 404 vide »). Ancienne hypothèse, fausse : `app/[locale]/not-found.tsx` est à la racine de la mise en page `[locale]`, sans mise en page au-dessus (pas de `app/layout.tsx`). L'erreur `notFound()` de la page attrape-tout remontait au-dessus d'elle et Next.js servait sa page par défaut.
 - Correction : la même page (`components/not-found/PageIntrouvable.tsx` : design du site, h1, recherche de biens, liens vers les biens et le contact, trois langues) est posée dans le segment attrape-tout et dans chaque segment qui appelle `notFound()` (biens, blog, off-market, villes, recherches, mandats, et les deux pages de test). Le statut 404 vient toujours de `notFound()`.
 
 ### 0.4 Poids des pages
@@ -368,6 +432,7 @@ Les anciens fichiers non suivis sont restés hors de tous les commits.
 
 ## Blocages rencontrés (aucun contourné)
 
+- Série 6 : voir la section Série 6.
 - Série 5 : une écriture refusée (voir section Série 5), non refaite. Un fichier d'essai temporaire que je venais de créer dans `scripts/` a été effacé aussitôt après usage.
 
 - Série 4 :

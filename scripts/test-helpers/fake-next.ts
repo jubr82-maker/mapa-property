@@ -19,6 +19,7 @@ const STUBS: Record<string, string> = {
   "next/navigation": stub("next-navigation.cjs"),
   "next-intl/server": stub("next-intl-server.cjs"),
   "server-only": stub("empty.cjs"),
+  "next/root-params": stub("next-root-params.cjs"),
   "@/lib/supabase-ssr-server": stub("supabase-ssr-server.cjs"),
 };
 

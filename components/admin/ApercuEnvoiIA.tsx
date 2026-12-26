@@ -99,6 +99,9 @@ export function ApercuEnvoiIA({ charger, onAccepter, onAnnuler, occupe = false }
                     )
                   ) : s.raison === "choisi" ? (
                     <button type="button" disabled={occupe || etat.charge} onClick={() => changer(s.mot, false)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4">{t("demasquer")}</button>
+                  ) : s.raison === "nom_frequent" ? (
+                    // Serie 6 : nom de la liste des noms connus, toujours masque, sans bouton.
+                    <span className="text-xs text-ink-mid" data-apercu-nom-connu>{t("nom_frequent_aide")}</span>
                   ) : !s.masque ? (
                     <button type="button" disabled={occupe || etat.charge} onClick={() => changer(s.mot, true)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4">{t("masquer")}</button>
                   ) : (

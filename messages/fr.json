@@ -11489,6 +11489,7 @@
     "masquer": "Masquer",
     "demasquer": "Ne plus masquer",
     "deja_masque": "déjà masqué",
+    "nom_frequent_aide": "Nom de la liste des noms connus : toujours masqué, pour ne jamais envoyer le nom d'une personne.",
     "accepter": "J'accepte d'envoyer ce texte",
     "annuler": "Annuler",
     "accord_aide": "Ton accord vaut pour ce texte précis, pendant 15 minutes. Si le texte change, il faudra un nouvel accord.",

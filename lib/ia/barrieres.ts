@@ -192,34 +192,92 @@ export function indexerContacts(liste: readonly NomContact[]): IndexContacts {
   return { paires, noms, initiales };
 }
 
+/** Passage qui nomme un contact : positions dans le texte, mots compris. */
+export type PassageContact = { debut: number; fin: number; type: "prenom_nom" | "nom"; mots: { debut: number; fin: number }[] };
+
 /**
- * Barriere 2 : un prenom et un nom d'un meme contact cote a cote, ou un nom
- * de famille de contact qui n'est pas un mot courant.
+ * Tous les passages qui nomment un contact de la base : prenom et nom cote a
+ * cote (dans les deux ordres, prenom compose, initiale suivie d'un point), ou
+ * nom de famille qui n'est ni un mot courant ni une localite. Le texte entier
+ * est toujours lu (serie 6 : meme travail qu'il y ait un contact ou non).
  */
-export function barriereContacts(texte: string, index: IndexContacts): Blocage | null {
-  if (!index.paires.size && !index.noms.size) return null;
+export function trouverContacts(texte: string, index: IndexContacts): PassageContact[] {
+  const out: PassageContact[] = [];
+  if (!index.paires.size && !index.noms.size) return out;
   const jetons = [...texte.matchAll(/\p{L}+/gu)].map((m) => ({ cle: cleMot(m[0]), debut: m.index ?? 0, fin: (m.index ?? 0) + m[0].length }));
-  const bloque = (i: number, n: number, type: string): Blocage => {
-    const debut = jetons[i].debut;
-    const fin = jetons[i + n - 1].fin;
-    return { barriere: "contact", type, passage: extrait(texte, debut, fin), mot: texte.slice(debut, fin) };
+  const prendre = (i: number, n: number, type: PassageContact["type"]) => {
+    const mots = jetons.slice(i, i + n).map((j) => ({ debut: j.debut, fin: j.fin }));
+    out.push({ debut: jetons[i].debut, fin: jetons[i + n - 1].fin, type, mots });
+    return n;
   };
   for (let i = 0; i < jetons.length; i++) {
-    // Paires : de 2 a 6 mots (prenoms et noms composes).
-    for (let n = 2; n <= 6 && i + n <= jetons.length; n++) {
-      if (index.paires.has(jetons.slice(i, i + n).map((j) => j.cle).join(" "))) return bloque(i, n, "prenom_nom");
+    let pris = 0;
+    // Paires : de 2 a 6 mots (prenoms et noms composes) ; la plus longue d'abord.
+    for (let n = Math.min(6, jetons.length - i); n >= 2 && !pris; n--) {
+      if (index.paires.has(jetons.slice(i, i + n).map((j) => j.cle).join(" "))) pris = prendre(i, n, "prenom_nom");
     }
     // Initiale suivie d'un point, puis le nom (« O. Bertrange »).
-    if (index.initiales && jetons[i].cle.length === 1 && texte[jetons[i].fin] === ".") {
-      for (let n = 2; n <= 5 && i + n <= jetons.length; n++) {
-        if (index.initiales.has(jetons.slice(i, i + n).map((j) => j.cle).join(" "))) return bloque(i, n, "prenom_nom");
+    if (!pris && index.initiales && jetons[i].cle.length === 1 && texte[jetons[i].fin] === ".") {
+      for (let n = Math.min(5, jetons.length - i); n >= 2 && !pris; n--) {
+        if (index.initiales.has(jetons.slice(i, i + n).map((j) => j.cle).join(" "))) pris = prendre(i, n, "prenom_nom");
       }
     }
-    for (const nom of index.noms.get(jetons[i].cle) ?? []) {
-      if (nom.every((x, k) => jetons[i + k]?.cle === x)) return bloque(i, nom.length, "nom");
+    if (!pris) {
+      for (const nom of index.noms.get(jetons[i].cle) ?? []) {
+        if (nom.every((x, k) => jetons[i + k]?.cle === x)) {
+          pris = prendre(i, nom.length, "nom");
+          break;
+        }
+      }
+    }
+    if (pris) i += pris - 1;
+  }
+  return out;
+}
+
+/**
+ * Barriere 2 : un prenom et un nom d'un meme contact cote a cote, ou un nom
+ * de famille de contact qui n'est pas un mot courant. Textes d'annonce
+ * (admin) seulement depuis la serie 6 ; chez un visiteur, le nom est masque
+ * (masquerContactsVisiteur).
+ */
+export function barriereContacts(texte: string, index: IndexContacts): Blocage | null {
+  const p = trouverContacts(texte, index)[0];
+  if (!p) return null;
+  return { barriere: "contact", type: p.type, passage: extrait(texte, p.debut, p.fin), mot: texte.slice(p.debut, p.fin) };
+}
+
+/**
+ * Serie 6 (26 dec. 2026, decision de Julien) : chez un visiteur (Elena,
+ * recherche), le nom d'un contact est masque EN SILENCE, exactement comme un
+ * nom inconnu, pour que personne ne puisse deviner qui est client. Chaque
+ * mot du nom devient un mot qui n'existe pas (« Qzxw », meme casse) : le
+ * nettoyage du visiteur le traite ensuite comme n'importe quel mot inconnu
+ * ([mot], ou [nom] [nom] a cote d'un prenom frequent), par le meme chemin.
+ * Restent tels quels, pour la meme raison :
+ *   - un prenom ou nom frequent, et un mot courant qui est aussi un nom : le
+ *     nettoyage les traite deja comme ceux d'un inconnu ;
+ *   - un mot d'une ou deux lettres (initiale) : le nettoyage les garde aussi
+ *     chez un inconnu.
+ * Le texte est lu en entier dans tous les cas. `retires` recoit les mots
+ * d'origine : le controle final bloque l'envoi s'ils reapparaissent.
+ */
+export const MOT_MASQUE_CONTACT = "qzxw";
+export function masquerContactsVisiteur(texte: string, index: IndexContacts, garder: (mot: string) => boolean, retires?: Set<string>): string {
+  const passages = trouverContacts(texte, index);
+  let out = "";
+  let pos = 0;
+  for (const p of passages) {
+    for (const m of p.mots) {
+      const mot = texte.slice(m.debut, m.fin);
+      if (mot.length <= 2 || garder(mot)) continue;
+      retires?.add(mot);
+      const remplacant = mot === mot.toUpperCase() ? MOT_MASQUE_CONTACT.toUpperCase() : /^\p{Lu}/u.test(mot) ? MOT_MASQUE_CONTACT[0].toUpperCase() + MOT_MASQUE_CONTACT.slice(1) : MOT_MASQUE_CONTACT;
+      out += texte.slice(pos, m.debut) + remplacant;
+      pos = m.fin;
     }
   }
-  return null;
+  return out + texte.slice(pos);
 }
 
 // ------------------------------------------------------------ barriere 3

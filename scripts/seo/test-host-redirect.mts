@@ -63,8 +63,29 @@ await test("pages test-* : 404 en production, toutes les pages du dossier", asyn
     for (const d of dirs) {
       for (const l of ["fr", "en", "de"]) {
         assert.ok(isTestPagePath(`/${l}/${d}`));
-        const r = await call(`https://mapaproperty.lu/${l}/${d}`);
-        assert.ok(r.rewrite?.endsWith(`/${l}/adresse-introuvable`), `${l}/${d} -> ${r.status} ${r.rewrite}`);
+        // Serie 6 (point 2) : avant, reecriture vers /{l}/adresse-introuvable
+        // (statut 404 mais page vide sans JavaScript). Apres : le proxy lit la
+        // page introuvable preparee /{l}/page-introuvable et la renvoie avec
+        // le statut 404 ; s'il ne peut pas la lire, l'ancienne reecriture.
+        // Lecture remplacee ici par une doublure : aucun appel au vrai site.
+        const lues: string[] = [];
+        const vraiFetch = globalThis.fetch;
+        globalThis.fetch = (async (u: string | URL | Request) => {
+          const url = new URL(u instanceof Request ? u.url : String(u));
+          lues.push(url.pathname);
+          return new Response(`<html><h1>x</h1><form action="/${l}/biens"></form></html>`, { status: 200, headers: { "content-type": "text/html" } });
+        }) as typeof fetch;
+        try {
+          const r = await call(`https://mapaproperty.lu/${l}/${d}`);
+          assert.equal(r.status, 404, `${l}/${d} -> ${r.status} ${r.rewrite}`);
+          assert.equal(r.rewrite, null);
+          assert.deepEqual(lues, [`/${l}/page-introuvable`]);
+          globalThis.fetch = (async () => new Response("panne", { status: 500 })) as typeof fetch;
+          const repli = await call(`https://mapaproperty.lu/${l}/${d}`);
+          assert.ok(repli.rewrite?.endsWith(`/${l}/adresse-introuvable`), `${l}/${d} repli -> ${repli.status} ${repli.rewrite}`);
+        } finally {
+          globalThis.fetch = vraiFetch;
+        }
       }
       // Et la page elle-meme refuse de s'afficher en production.
       assert.ok(/NODE_ENV === "production"\) notFound\(\)/.test(readFileSync(join(root, "app", "[locale]", d, "page.tsx"), "utf8")), d);

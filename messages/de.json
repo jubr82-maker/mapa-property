@@ -11494,6 +11494,7 @@
     "masquer": "Verdecken",
     "demasquer": "Nicht mehr verdecken",
     "deja_masque": "bereits verdeckt",
+    "nom_frequent_aide": "Name aus der Liste bekannter Namen: immer verdeckt, damit nie der Name einer Person gesendet wird.",
     "accepter": "Ich bin einverstanden, diesen Text zu senden",
     "annuler": "Abbrechen",
     "accord_aide": "Dein Einverständnis gilt für genau diesen Text, 15 Minuten lang. Ändert sich der Text, ist ein neues Einverständnis nötig.",

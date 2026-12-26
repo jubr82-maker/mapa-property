@@ -11496,6 +11496,7 @@
     "masquer": "Mask",
     "demasquer": "Unmask",
     "deja_masque": "already masked",
+    "nom_frequent_aide": "Name from the list of known names: always masked, so a person's name is never sent.",
     "accepter": "I agree to send this text",
     "annuler": "Cancel",
     "accord_aide": "Your agreement applies to this exact text, for 15 minutes. If the text changes, a new agreement is needed.",
