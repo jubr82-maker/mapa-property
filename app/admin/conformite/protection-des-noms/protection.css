@@ -1,0 +1,41 @@
+/* « Tester la protection des noms » (27 dec. 2026). Palette fixe : sapin
+   #1F221A, creme #F0E6CC, cuivre #E0AF6E, blanc chaud #FAF5E9.
+   Contrastes : sapin sur blanc chaud 15,6 ; sapin sur cuivre 8,6 ; creme
+   sur sapin 13,4 ; sapin adouci sur blanc chaud 6,1. Texte jamais coupe. */
+body[data-admin] .kp-page {
+  --kp-sapin: #1F221A;
+  --kp-creme: #F0E6CC;
+  --kp-cuivre: #E0AF6E;
+  --kp-blanc: #FAF5E9;
+  --kp-sapin-doux: color-mix(in srgb, #1F221A 72%, #FAF5E9);
+  max-width: none;
+}
+body[data-admin] .kp-page * { overflow-wrap: anywhere; }
+body[data-admin] .kp-note { margin: 0; padding: 10px 14px; border-left: 4px solid var(--kp-sapin); border-radius: 6px; background: var(--kp-creme); color: var(--kp-sapin); font-size: 15px; line-height: 1.5; }
+body[data-admin] .kp-carte { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--kp-sapin-doux); border-radius: 12px; background: var(--kp-blanc); color: var(--kp-sapin); }
+body[data-admin] .kp-titre { margin: 0; font-family: var(--font-display), sans-serif; font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--kp-sapin); }
+body[data-admin] .kp-aide { margin: 0; font-size: 14px; line-height: 1.45; color: var(--kp-sapin-doux); }
+body[data-admin] .kp-liste { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+body[data-admin] .kp-phrase { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; border-radius: 8px; background: var(--kp-creme); }
+body[data-admin] .kp-phrase-texte { flex: 1 1 260px; min-width: 0; font-size: 15px; line-height: 1.45; color: var(--kp-sapin); }
+body[data-admin] .kp-bouton {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 18px;
+  border: 1px solid var(--kp-sapin); border-radius: 8px; background: var(--kp-sapin); color: var(--kp-creme);
+  font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.3; white-space: normal; cursor: pointer;
+}
+body[data-admin] .kp-bouton:hover { color: var(--kp-cuivre); }
+body[data-admin] .kp-bouton:disabled { cursor: progress; }
+body[data-admin] .kp-bouton:focus-visible, body[data-admin] .kp-champ:focus-visible { outline: 2px solid var(--kp-sapin); outline-offset: 2px; }
+body[data-admin] .kp-champ {
+  width: 100%; min-height: 140px; padding: 10px 12px; border: 1px solid var(--kp-sapin); border-radius: 8px;
+  background: var(--kp-blanc); color: var(--kp-sapin) !important; font-family: inherit; font-size: 16px; line-height: 1.5; resize: vertical;
+}
+body[data-admin] .kp-etiquette { font-size: 15px; font-weight: 600; color: var(--kp-sapin); }
+body[data-admin] .kp-erreur { margin: 0; padding: 8px 10px; border-left: 4px solid var(--kp-sapin); background: var(--kp-creme); color: var(--kp-sapin); font-size: 14px; font-weight: 600; }
+body[data-admin] .kp-colonnes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 900px) { body[data-admin] .kp-colonnes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+body[data-admin] .kp-texte { margin: 0; padding: 12px; border-radius: 8px; background: var(--kp-creme); color: var(--kp-sapin); font-size: 16px; line-height: 1.7; white-space: pre-wrap; }
+body[data-admin] .kp-masque { padding: 1px 4px; border-radius: 4px; background: var(--kp-cuivre); color: var(--kp-sapin); font-weight: 700; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+body[data-admin] .kp-masque-raison { font-size: 13px; font-weight: 600; }
+body[data-admin] .kp-bandeau { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--kp-sapin); color: var(--kp-creme); font-size: 15px; line-height: 1.5; }
+body[data-admin] .kp-raisons { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.6; color: var(--kp-sapin); }
