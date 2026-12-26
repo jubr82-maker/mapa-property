@@ -23,12 +23,12 @@ import { decryptField, fieldKey, isEncryptedField } from "@/lib/security/field-c
  */
 class NomIllisible extends Error {}
 let cleChamps: Buffer | undefined;
-function enClair(table: "crm_contacts" | "leads", champ: string, v: unknown): string | null {
+function enClair(table: "crm_contacts" | "leads", champ: string, v: unknown, cleDonnee?: Buffer): string | null {
   if (typeof v !== "string") return null;
   if (!isEncryptedField(v)) return v;
   try {
-    cleChamps ??= fieldKey();
-    return decryptField(v, { key: cleChamps, context: table === "crm_contacts" ? contexte("crm_contacts", champ) : `${table}.${champ}` });
+    const key = cleDonnee ?? (cleChamps ??= fieldKey());
+    return decryptField(v, { key, context: table === "crm_contacts" ? contexte("crm_contacts", champ) : `${table}.${champ}` });
   } catch {
     throw new NomIllisible();
   }
@@ -36,7 +36,10 @@ function enClair(table: "crm_contacts" | "leads", champ: string, v: unknown): st
 
 const DUREE_CACHE_MS = 5 * 60_000;
 const PAGE = 1000;
-const LIGNES_MAX = 50_000;
+// Serie 5 : 50 000 contacts exactement remplissaient la limite et
+// bloquaient tout envoi (liste jugee incomplete). Limite relevee, meme regle :
+// au-dela, la liste serait incomplete et rien ne part.
+const LIGNES_MAX = 200_000;
 
 let cache: { jusqua: number; index: IndexContacts } | null = null;
 
@@ -61,13 +64,14 @@ async function lireTable(table: "crm_contacts" | "leads", colonnes: string, lire
 
 export type ContactsBase = { ok: true; index: IndexContacts } | { ok: false };
 
-export async function indexDesContacts(now = Date.now()): Promise<ContactsBase> {
+/** `o.cle` : cle de dechiffrement creee en memoire par un test ; absente en production (cle du serveur). */
+export async function indexDesContacts(now = Date.now(), o: { cle?: Buffer } = {}): Promise<ContactsBase> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return { ok: true, index: indexerContacts([]) };
   if (cache && cache.jusqua > now) return { ok: true, index: cache.index };
   try {
     const [contacts, leads] = await Promise.all([
-      lireTable("crm_contacts", "prenom,nom", (r) => ({ prenom: enClair("crm_contacts", "prenom", r.prenom), nom: enClair("crm_contacts", "nom", r.nom) })),
-      lireTable("leads", "first_name,last_name", (r) => ({ prenom: enClair("leads", "first_name", r.first_name), nom: enClair("leads", "last_name", r.last_name) })),
+      lireTable("crm_contacts", "prenom,nom", (r) => ({ prenom: enClair("crm_contacts", "prenom", r.prenom, o.cle), nom: enClair("crm_contacts", "nom", r.nom, o.cle) })),
+      lireTable("leads", "first_name,last_name", (r) => ({ prenom: enClair("leads", "first_name", r.first_name, o.cle), nom: enClair("leads", "last_name", r.last_name, o.cle) })),
     ]);
     if (!contacts || !leads) return { ok: false };
     const index = indexerContacts([...contacts, ...leads]);

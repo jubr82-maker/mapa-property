@@ -12,6 +12,7 @@
 // Majuscules et accents ne comptent pas.
 import { cleMot, DONNEES_PAR_TYPE, NOMS_FREQUENTS, PARTICULE, PAS_UN_NOM } from "@/lib/ia/nettoyage";
 import { MOTS_COURANTS } from "@/lib/ia/mots-courants";
+import { LU_PLACES } from "@/lib/geo/lu-localities";
 
 export type Barriere = "formule" | "contact" | "donnee";
 /**
@@ -141,13 +142,27 @@ export function barriereFormule(texte: string): Blocage | null {
 /** Contact de la base reduit a ses noms (prenom et nom de famille). */
 export type NomContact = { prenom: string | null; nom: string | null };
 /** Index des noms : jamais ecrit dans un journal, jamais envoye. */
-export type IndexContacts = { paires: Set<string>; noms: Map<string, string[][]> };
+export type IndexContacts = { paires: Set<string>; noms: Map<string, string[][]>; initiales?: Set<string> };
 
 const mots = (s: string | null | undefined): string[] => (String(s ?? "").match(/\p{L}+/gu) ?? []).map(cleMot).filter((x) => x.length >= 2);
+
+/**
+ * Serie 5 (decision de Julien) : localites, communes et quartiers du
+ * Luxembourg, sous la meme forme que les noms indexes. Un nom de famille de
+ * contact qui en est un ne bloque plus seul (« Maison a Bertrange ») ; il
+ * bloque toujours a cote du prenom de ce contact (paires), et apres une
+ * civilite ou une formule (barriere 1).
+ */
+let localites: Set<string> | null = null;
+export function estLocaliteLu(nom: readonly string[]): boolean {
+  localites ??= new Set(LU_PLACES.map((p) => mots(p.name).join(" ")).filter(Boolean));
+  return localites.has(nom.join(" "));
+}
 
 export function indexerContacts(liste: readonly NomContact[]): IndexContacts {
   const paires = new Set<string>();
   const noms = new Map<string, string[][]>();
+  const initiales = new Set<string>();
   for (const c of liste) {
     const pr = mots(c.prenom);
     const no = mots(c.nom);
@@ -156,15 +171,25 @@ export function indexerContacts(liste: readonly NomContact[]): IndexContacts {
     if (pr.length) {
       paires.add([...pr, ...no].join(" "));
       paires.add([...no, ...pr].join(" "));
+      // Controle neutre (serie 5) : chaque partie d'un prenom compose
+      // (« Pierre » de « Jean-Pierre ») et l'initiale suivie d'un point
+      // (« O. Bertrange ») bloquent aussi a cote du nom.
+      if (pr.length > 1) {
+        for (const p of pr) {
+          paires.add([p, ...no].join(" "));
+          paires.add([...no, p].join(" "));
+        }
+      }
+      initiales.add([pr[0][0], ...no].join(" "));
     }
-    // Nom de famille seul : seulement s'il n'est pas un mot courant.
-    if (no.length > 1 || !MOTS_COURANTS.has(no[0])) {
+    // Nom de famille seul : seulement s'il n'est pas un mot courant, ni une localite (serie 5).
+    if ((no.length > 1 || !MOTS_COURANTS.has(no[0])) && !estLocaliteLu(no)) {
       const l = noms.get(no[0]) ?? [];
       if (!l.some((x) => x.join(" ") === no.join(" "))) l.push(no);
       noms.set(no[0], l);
     }
   }
-  return { paires, noms };
+  return { paires, noms, initiales };
 }
 
 /**
@@ -183,6 +208,12 @@ export function barriereContacts(texte: string, index: IndexContacts): Blocage |
     // Paires : de 2 a 6 mots (prenoms et noms composes).
     for (let n = 2; n <= 6 && i + n <= jetons.length; n++) {
       if (index.paires.has(jetons.slice(i, i + n).map((j) => j.cle).join(" "))) return bloque(i, n, "prenom_nom");
+    }
+    // Initiale suivie d'un point, puis le nom (« O. Bertrange »).
+    if (index.initiales && jetons[i].cle.length === 1 && texte[jetons[i].fin] === ".") {
+      for (let n = 2; n <= 5 && i + n <= jetons.length; n++) {
+        if (index.initiales.has(jetons.slice(i, i + n).map((j) => j.cle).join(" "))) return bloque(i, n, "prenom_nom");
+      }
     }
     for (const nom of index.noms.get(jetons[i].cle) ?? []) {
       if (nom.every((x, k) => jetons[i + k]?.cle === x)) return bloque(i, nom.length, "nom");

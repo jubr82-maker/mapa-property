@@ -96,8 +96,11 @@ await test("off-market : traduction a l'enregistrement par Claude (Sonnet), vale
   process.env.CRON_SECRET ??= "secret-de-test-sans-valeur";
   const { preparerEnvoi } = await import("../lib/ia/passerelle");
   const { signerAccord } = await import("../lib/ia/accord");
-  const p = await preparerEnvoi({ fonction: "traduction", champs: { title: "Villa test", description: "Description fictive." } });
-  const r = await translateFields({ title: "Villa test", description: "Description fictive.", empty: "" }, "en", { apiKey: "k", accord: p.ok ? signerAccord(p.empreinte) : null });
+  // Serie 5 (26/12) : « fictive », absent des textes du site, est masque par
+  // defaut. Avant : il partait tel quel. Maintenant : Julien le declare
+  // normal ("=fictive") sur l'apercu, et l'accord porte sur ce choix.
+  const p = await preparerEnvoi({ fonction: "traduction", champs: { title: "Villa test", description: "Description fictive." }, masques: ["=fictive"] });
+  const r = await translateFields({ title: "Villa test", description: "Description fictive.", empty: "" }, "en", { apiKey: "k", accord: p.ok ? signerAccord(p.empreinte) : null, masques: ["=fictive"] });
   assert.ok(r.ok && r.values.title === "Villa test" && !("empty" in r.values));
   assert.equal(JSON.parse(db.externalCalls.pop()!.body).model, "claude-sonnet-5-5");
   const off = read("app/admin/offmarket/actions.ts");

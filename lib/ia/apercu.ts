@@ -4,7 +4,7 @@
 //   - accordPour : au clic « J'accepte », recalcule le texte, verifie qu'il
 //     est celui que Julien a vu, puis signe l'accord pour CE texte.
 import { signerAccord } from "@/lib/ia/accord";
-import { masqueValide, type Signal } from "@/lib/ia/nettoyage";
+import { choixValide, type Signal } from "@/lib/ia/nettoyage";
 import type { Blocage } from "@/lib/ia/barrieres";
 import { preparerEnvoi, type FonctionIA } from "@/lib/ia/passerelle";
 
@@ -14,10 +14,10 @@ export type Apercu =
   | { ok: true; champs: { nom: string; texte: string }[]; signales: Signal[]; empreinte: string }
   | { ok: false; raison: string; blocage?: Blocage };
 
-/** Mots a masquer recus de l'ecran : liste courte, mots valables seulement. */
+/** Choix recus de l'ecran (mots a masquer, et "=mot" pour un mot normal) : liste courte, mots valables seulement. */
 export function lireMasques(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
-  return [...new Set(v.filter(masqueValide))].slice(0, MASQUES_MAX);
+  return [...new Set(v.filter(choixValide))].slice(0, MASQUES_MAX);
 }
 
 export async function apercuPour(fonction: FonctionIA, champs: Record<string, string>, masques: readonly string[]): Promise<Apercu> {

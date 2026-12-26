@@ -169,13 +169,26 @@ export async function GET(req: Request) {
         if (row.apimo_id !== null && row.apimo_id !== undefined && archivedApimoIds.has(String(row.apimo_id))) {
           row.is_published = false;
         }
-        // Avant-premiere de 24 h (C1, 26 dec. 2026) : cette synchronisation
-        // ne publie JAMAIS un bien qui attend. Bien deja connu et en attente
-        // (ou attente illisible) : sa valeur de publication n'est pas touchee.
-        if (row.is_published && row.apimo_id !== null && row.apimo_id !== undefined) {
-          const { data: existant, error: exErr } = await sb.from("properties").select("id").eq("apimo_id", row.apimo_id).limit(1);
-          const bienId = (existant as { id: string }[] | null)?.[0]?.id;
-          if (exErr || (bienId && (await attenteAvantPremiere(sb, bienId)).etat !== "libre")) delete (row as Partial<typeof row>).is_published;
+        // Avant-premiere (C1 et serie 5, 26 dec. 2026) : cette
+        // synchronisation ne publie JAMAIS un bien d'elle-meme.
+        //   - bien cree pour la premiere fois : enregistre hors ligne, il
+        //     passe par l'avant-premiere comme un bien saisi a la main ;
+        //   - bien deja connu et hors ligne : il le reste (seul Julien publie) ;
+        //   - bien deja publie : il garde son etat, sauf s'il attend son
+        //     avant-premiere (ou attente illisible) ;
+        //   - lecture impossible : le bien n'est pas touche (erreur notee).
+        if (row.apimo_id !== null && row.apimo_id !== undefined) {
+          const { data: existant, error: exErr } = await sb.from("properties").select("id,is_published").eq("apimo_id", row.apimo_id).limit(1);
+          if (exErr) {
+            errors.push({ apimo_id: bien.id, reason: "lecture_bien_existant" });
+            continue;
+          }
+          const ex = (existant as { id: string; is_published: boolean | null }[] | null)?.[0];
+          if (!ex) row.is_published = false;
+          else if (row.is_published && (!ex.is_published || (await attenteAvantPremiere(sb, ex.id)).etat !== "libre")) delete (row as Partial<typeof row>).is_published;
+        } else {
+          // Sans identifiant Apimo, rien ne permet de savoir si le bien existe : jamais publie.
+          row.is_published = false;
         }
         const { data: upserted, error: upsertErr } = await sb
           .from("properties")

@@ -11476,7 +11476,7 @@
   },
   "admin_ia_apercu": {
     "titre": "Voici exactement ce qui part vers l'IA",
-    "intro": "Relis ce texte : c'est lui, et lui seul, qui sera envoyé. Les mots signalés peuvent être un nom ; masque ceux qui en sont un.",
+    "intro": "Relis ce texte : c'est lui, et lui seul, qui sera envoyé. Les mots absents des textes du site sont masqués par défaut ; laisse passer ceux qui sont des mots normaux. Les autres mots signalés peuvent être un nom ; masque ceux qui en sont un.",
     "calcul": "Calcul de l'aperçu…",
     "reperes": "Un repère comme [[R1]] remplace un mot masqué : il ne part pas, et il est remis à sa place au retour.",
     "signales_titre": "Mots à vérifier ({n})",
@@ -11485,7 +11485,7 @@
     "raison_formule": "après une formule qui annonce un nom",
     "raison_nom_frequent": "prénom ou nom fréquent",
     "raison_mot_aussi_nom": "mot courant qui est aussi un nom",
-    "raison_inconnu": "mot absent des textes du site",
+    "raison_inconnu": "mot absent des textes du site, masqué par défaut",
     "masquer": "Masquer",
     "demasquer": "Ne plus masquer",
     "deja_masque": "déjà masqué",
@@ -11517,6 +11517,8 @@
     "masquer_blocage": "Masquer « {mot} »",
     "offmarket_bloquee_formule": "Enregistré en français. La traduction anglaise et allemande n'est pas partie : le texte contient une formule qui présente une personne (« Madame », « Herr », « contactez »...) suivie d'un nom. Aucun nom ne part vers l'IA. Retire ce nom du texte, ou traduis à la main.",
     "offmarket_bloquee_contact": "Enregistré en français. La traduction anglaise et allemande n'est pas partie : le texte contient le nom d'un contact de ta base. Aucun nom ne part vers l'IA. Retire ce nom du texte, ou traduis à la main.",
-    "offmarket_bloquee_donnee": "Enregistré en français. La traduction anglaise et allemande n'est pas partie : le texte contient un téléphone, un e-mail, un IBAN, une adresse exacte, un numéro cadastral ou une date de naissance. Retire-le du texte, ou traduis à la main."
+    "offmarket_bloquee_donnee": "Enregistré en français. La traduction anglaise et allemande n'est pas partie : le texte contient un téléphone, un e-mail, un IBAN, une adresse exacte, un numéro cadastral ou une date de naissance. Retire-le du texte, ou traduis à la main.",
+    "mot_normal": "C'est un mot normal",
+    "remasquer": "Masquer à nouveau"
   }
 }

@@ -396,11 +396,14 @@ await test("C3 (execution reelle de la synchronisation Apimo) : un bien qui atte
     const j = (await r.json()) as { synced?: number };
     assert.equal(j.synced, 1, "le bien a bien ete synchronise");
     assert.equal(db.tables.properties[0].is_published, false, "toujours hors ligne");
-    // Apres l'attente : la synchronisation publie comme avant.
+    // Serie 5 (26/12) : test depasse par une decision de Julien. Avant :
+    // apres l'attente, la synchronisation publiait le bien hors ligne.
+    // Maintenant : elle ne publie jamais un bien d'elle-meme ; seul Julien
+    // publie. Au moins aussi strict : le bien doit rester hors ligne.
     db.tables.bien_avant_premiere = [];
     page = 0;
     await route.GET(new Request("http://test/api/cron/apimo-sync", { headers: { authorization: "Bearer secret-de-test-sans-valeur" } }));
-    assert.equal(db.tables.properties[0].is_published, true);
+    assert.equal(db.tables.properties[0].is_published, false);
   } finally {
     for (const k of ["APIMO_PROVIDER_ID", "APIMO_TOKEN", "APIMO_AGENCY_ID"]) delete process.env[k];
     db.external = undefined;

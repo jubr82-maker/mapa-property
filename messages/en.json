@@ -11483,7 +11483,7 @@
   },
   "admin_ia_apercu": {
     "titre": "This is exactly what will be sent to the AI",
-    "intro": "Read this text: it is the only thing that will be sent. Flagged words may be a name; mask those that are.",
+    "intro": "Read this text: it is the only thing that will be sent. Words not used on the site are masked by default; let through those that are normal words. Other flagged words may be a name; mask those that are.",
     "calcul": "Preparing the preview…",
     "reperes": "A marker such as [[R1]] replaces a masked word: it is not sent, and it is put back on return.",
     "signales_titre": "Words to check ({n})",
@@ -11492,7 +11492,7 @@
     "raison_formule": "after a phrase that introduces a name",
     "raison_nom_frequent": "common first name or surname",
     "raison_mot_aussi_nom": "common word that is also a name",
-    "raison_inconnu": "word not used on the site",
+    "raison_inconnu": "word not used on the site, masked by default",
     "masquer": "Mask",
     "demasquer": "Unmask",
     "deja_masque": "already masked",
@@ -11524,6 +11524,8 @@
     "masquer_blocage": "Hide \"{mot}\"",
     "offmarket_bloquee_formule": "Saved in French. The English and German translation was not sent: the text contains a phrase that introduces a person (\"Mrs\", \"Herr\", \"contact\"...) followed by a name. No name is sent to the AI. Remove this name from the text, or translate by hand.",
     "offmarket_bloquee_contact": "Saved in French. The English and German translation was not sent: the text contains the name of a contact from your database. No name is sent to the AI. Remove this name from the text, or translate by hand.",
-    "offmarket_bloquee_donnee": "Saved in French. The English and German translation was not sent: the text contains a phone number, an email address, an IBAN, an exact address, a land registry number or a date of birth. Remove it from the text, or translate by hand."
+    "offmarket_bloquee_donnee": "Saved in French. The English and German translation was not sent: the text contains a phone number, an email address, an IBAN, an exact address, a land registry number or a date of birth. Remove it from the text, or translate by hand.",
+    "mot_normal": "This is a normal word",
+    "remasquer": "Mask again"
   }
 }

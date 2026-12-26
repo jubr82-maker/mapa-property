@@ -333,6 +333,18 @@ function signaler(l: Signal[] | undefined, mot: string, raison: RaisonSignal, ma
 }
 
 /** Mot que Julien a choisi de masquer : lettres, chiffres, apostrophe, tiret ; 2 a 60 signes. */
+/**
+ * Serie 5 (26 dec. 2026, decision de Julien) : un mot signale « inconnu »
+ * est masque par defaut. Le bouton « C'est un mot normal » le laisse
+ * passer, mot par mot. Ce choix voyage avec les mots masques, sous la forme
+ * "=mot" (meme liste, meme empreinte, meme accord). Il ne vaut que pour la
+ * raison « inconnu » : jamais pour un mot masque apres une formule, un nom
+ * frequent ou un mot choisi, et les trois barrieres restent actives avant.
+ */
+export const PREFIXE_NORMAL = "=";
+export const choixValide = (m: unknown): m is string => masqueValide(m) || (typeof m === "string" && m.startsWith(PREFIXE_NORMAL) && masqueValide(m.slice(PREFIXE_NORMAL.length)));
+const cleNormal = (m: string) => normaliser(m).toLowerCase();
+
 export const masqueValide = (m: unknown): m is string => typeof m === "string" && /^[\p{L}\d][\p{L}\d'’ .-]{0,58}[\p{L}\d]$|^[\p{L}\d]{2}$/u.test(m.trim()) && m.trim() === m;
 
 export function mettreReperes(
@@ -351,6 +363,17 @@ export function mettreReperes(
     reperes.set(r, v);
     parValeur.set(v, r);
     return r;
+  };
+  // Mots declares normaux par Julien (serie 5), pour la seule raison « inconnu ».
+  const normaux = new Set((o.masques ?? []).filter((m) => m.startsWith(PREFIXE_NORMAL) && masqueValide(m.slice(PREFIXE_NORMAL.length))).map((m) => cleNormal(m.slice(PREFIXE_NORMAL.length))));
+  // Mot inconnu : masque par defaut, sauf s'il a ete declare normal.
+  const inconnu = (mot: string): string => {
+    if (normaux.has(cleNormal(mot))) {
+      signaler(o.signales, mot, "inconnu", false);
+      return mot;
+    }
+    signaler(o.signales, mot, "inconnu", true);
+    return poser(mot);
   };
   // 1. Mots masques par Julien sur l'ecran d'apercu, partout ou ils figurent.
   for (const m of o.masques ?? []) {
@@ -396,7 +419,9 @@ export function mettreReperes(
     mots++;
     const cles = mot.split(/['’-]/).filter((x) => x.length >= 2).map(cleMot);
     // Mot courant qui est aussi un nom : jamais masque d'office, signale.
-    if (cles.some((c) => MOTS_AUSSI_NOMS.has(c))) {
+    // Controle neutre (serie 5) : dans un mot compose, seulement si les
+    // autres parties sont connues (« Klein-Belvorian » reste masque).
+    if (cles.some((c) => MOTS_AUSSI_NOMS.has(c)) && cles.every((c) => MOTS_AUSSI_NOMS.has(c) || MOTS_COURANTS.has(c) || !!vocabulaire?.has(c) || !vocabulaire)) {
       signaler(o.signales, mot, "mot_aussi_nom", false);
       return mot;
     }
@@ -406,20 +431,18 @@ export function mettreReperes(
         signaler(o.signales, mot, "nom_frequent", true);
         return poser(mot);
       }
-      if (vocabulaire && mot.length >= 4 && !cles.every((c) => vocabulaire.has(c))) signaler(o.signales, mot, "inconnu", false);
+      if (vocabulaire && mot.length >= 4 && !cles.every((c) => vocabulaire.has(c) || MOTS_COURANTS.has(c))) return inconnu(mot);
       return mot;
     }
     if (!vocabulaire) return mot;
     if (cles.length && cles.every((c) => vocabulaire.has(c) || MOTS_COURANTS.has(c))) return mot;
     inconnus++;
-    // Serie 4 (26 dec.) : un mot a majuscule inconnu n'est plus masque
-    // d'office. Ce masquage laissait passer un nom en minuscules ou un nom
-    // qui est aussi une localite, et masquait les noms communs allemands
-    // (« Zimmer », « Keller »). Les barrieres de lib/ia/barrieres.ts
-    // bloquent l'envoi avant ce nettoyage ; le mot reste seulement signale
-    // a Julien sur l'ecran d'apercu, qui peut le masquer.
-    signaler(o.signales, mot, "inconnu", false);
-    return mot;
+    // Serie 5 (26 dec.) : un mot inconnu est masque par defaut ; sur
+    // l'ecran d'apercu, « C'est un mot normal » le laisse passer. Les
+    // barrieres de lib/ia/barrieres.ts bloquent l'envoi avant ce nettoyage,
+    // que le mot soit masque ou non. Les noms communs courants (« Zimmer »,
+    // « Keller ») sont dans MOTS_COURANTS et ne sont pas masques.
+    return inconnu(mot);
   }))).join("");
   return { texte: s, reperes, inconnus, mots };
 }

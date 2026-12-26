@@ -29,6 +29,8 @@ const FR =
   "prix vente location loyer charges frais notaire agence agences mandat exclusif exclusive offre offres estimation estimer visite visites dossier contrat bail compromis acte " +
   "proche centre quartier rue route avenue place gare ecole ecoles commerces transports bus train autoroute frontiere vue sud nord est ouest campagne ville village " +
   "famille enfants enfant couple personne personnes investisseur investissement rendement " +
+  // Serie 5 : mots d'annonce courants, masques a tort une fois les mots inconnus masques par defaut.
+  "vis arbore arboree parental parentale " +
   "un deux trois quatre cinq six sept huit neuf dix vingt cent mille ";
 
 const EN =
@@ -46,6 +48,7 @@ const DE =
   "grundstuck baugrundstuck bauland buro gewerbe laden lager halle hof bauernhof scheune fenster tur turen boden parkett fliesen heizung gas warmepumpe dach fassade " +
   "neu neue neuer neues alt alte alter altes renoviert saniert hell helle heller ruhig ruhige gross grosse grosser grosses klein kleine kleiner kleines schon schone schoner schones geraumig modern weiss weisse schwarz grau grun blau rot gelb braun lang lange breit hoch " +
   "stein holz ziegel beton glas wald feld wiese bach see " +
+  "fein kellerabteil tiefgarage tiefgaragenstellplatz stellplatz einbaukuche " +
   "preis kauf kaufen verkauf verkaufen miete mieten pacht makler agentur angebot besichtigung termin vertrag nahe zentrum stadt dorf ort bahnhof schule schulen familie kinder paar eigentumer besitzer verkaufer vermieter mieter kaufer " +
   "eins zwei drei vier funf sechs sieben acht neun zehn hundert tausend ";
 

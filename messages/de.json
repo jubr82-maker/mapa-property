@@ -11481,7 +11481,7 @@
   },
   "admin_ia_apercu": {
     "titre": "Genau das wird an die KI gesendet",
-    "intro": "Lies diesen Text: Nur er wird gesendet. Markierte Wörter können ein Name sein; verdecke diejenigen, die einer sind.",
+    "intro": "Lies diesen Text: Nur er wird gesendet. Wörter, die auf der Website nicht vorkommen, sind standardmäßig verdeckt; lass die normalen Wörter durch. Andere markierte Wörter können ein Name sein; verdecke diejenigen, die einer sind.",
     "calcul": "Vorschau wird vorbereitet…",
     "reperes": "Eine Markierung wie [[R1]] ersetzt ein verdecktes Wort: Es wird nicht gesendet und bei der Rückkehr wieder eingesetzt.",
     "signales_titre": "Zu prüfende Wörter ({n})",
@@ -11490,7 +11490,7 @@
     "raison_formule": "nach einer Formel, die einen Namen ankündigt",
     "raison_nom_frequent": "häufiger Vor- oder Nachname",
     "raison_mot_aussi_nom": "gewöhnliches Wort, das auch ein Name ist",
-    "raison_inconnu": "Wort, das auf der Website nicht vorkommt",
+    "raison_inconnu": "Wort, das auf der Website nicht vorkommt, standardmäßig verdeckt",
     "masquer": "Verdecken",
     "demasquer": "Nicht mehr verdecken",
     "deja_masque": "bereits verdeckt",
@@ -11522,6 +11522,8 @@
     "masquer_blocage": "„{mot}“ ausblenden",
     "offmarket_bloquee_formule": "Auf Französisch gespeichert. Die englische und deutsche Übersetzung wurde nicht gesendet: Der Text enthält eine Formel, die eine Person einleitet („Madame“, „Herr“, „kontaktieren Sie“...), gefolgt von einem Namen. Kein Name wird an die KI gesendet. Entferne diesen Namen aus dem Text oder übersetze von Hand.",
     "offmarket_bloquee_contact": "Auf Französisch gespeichert. Die englische und deutsche Übersetzung wurde nicht gesendet: Der Text enthält den Namen eines Kontakts aus deiner Datenbank. Kein Name wird an die KI gesendet. Entferne diesen Namen aus dem Text oder übersetze von Hand.",
-    "offmarket_bloquee_donnee": "Auf Französisch gespeichert. Die englische und deutsche Übersetzung wurde nicht gesendet: Der Text enthält eine Telefonnummer, eine E-Mail-Adresse, eine IBAN, eine genaue Adresse, eine Katasternummer oder ein Geburtsdatum. Entferne sie aus dem Text oder übersetze von Hand."
+    "offmarket_bloquee_donnee": "Auf Französisch gespeichert. Die englische und deutsche Übersetzung wurde nicht gesendet: Der Text enthält eine Telefonnummer, eine E-Mail-Adresse, eine IBAN, eine genaue Adresse, eine Katasternummer oder ein Geburtsdatum. Entferne sie aus dem Text oder übersetze von Hand.",
+    "mot_normal": "Das ist ein normales Wort",
+    "remasquer": "Wieder ausblenden"
   }
 }

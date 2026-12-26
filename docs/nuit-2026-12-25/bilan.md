@@ -1,18 +1,44 @@
 **CONTENU DE LA LISTE DES NOMS (série 4, point 1a) :** la liste compte 375 noms. 373 sont écrits dans `lib/ia/nettoyage.ts` (NOMS_FREQUENTS) : environ 277 prénoms courants (français, allemands, luxembourgeois, portugais, italiens, espagnols, anglais) et environ 97 noms de famille courants (environ 47 allemands ou luxembourgeois, 33 portugais, espagnols ou italiens, 13 français, plus Nguyen et Smith ; un mot, « simon », est les deux). Les 2 autres viennent de `PERSONNES_MAPA` (`lib/crm/fiche.ts:41`) : Julien Brebion et Frédéric Mannis, l'équipe MAPA. Origine : liste écrite de mémoire pendant la nuit du 25/12 (commit b99fdff), à partir de noms fréquents, sans lecture de la base. « brebion », écrit aussi à la main, a été retiré (il reste via `PERSONNES_MAPA`). Aucun nom de client réel n'y figure à ma connaissance, mais la comparaison avec ta base est interdite ici : NON VÉRIFIÉ.
 
-**RISQUES QUI RESTENT (après la série 4 du 26 décembre, rien n'est en ligne) :**
+**RISQUES QUI RESTENT (après la série 5 du 26 décembre, rien n'est en ligne) :**
 1. **Noms du CRM dans la barrière 2 : déchiffrement réel NON VÉRIFIÉ.** Le contrôle neutre a trouvé que `crm_contacts.prenom` et `nom` sont chiffrés en base : la première version comparait le texte chiffré, donc ne voyait aucun contact du CRM. Corrigé (`lib/ia/contacts-base.ts`) : les noms sont déchiffrés en mémoire. Clé absente ou valeur illisible : tout envoi vers l'IA est bloqué. Prouvé sans clé (blocage) ; avec la vraie clé, NON VÉRIFIÉ (le contrôle automatique a refusé que j'écrive le nom de la clé dans le test, voir Blocages).
-2. **Un nom seul, sans formule, part encore dans une annonce si tu acceptes l'aperçu.** Exemples du contrôle neutre : « Edwige Kronsteg », « Kronsteg vend. », « Visite : Kronsteg, sur rendez-vous. », « Kronsteg, le propriétaire, fait visiter. », un nom de contact mal écrit (« Wampelhoff »). Le mot est signalé « inconnu » sur l'écran d'aperçu, il n'est plus masqué d'office (décision 1b). Chez un visiteur (Eléna, recherche), ces noms sont retirés.
-3. **Blocages prudents.** Après une civilité ou une formule, tout mot peut être un nom : « Madame et Monsieur trouveront », « Les époux trouveront », « Le M Lounge » sont bloqués. Un contact dont le nom est aussi une localité (par exemple Bertrange) bloque toute annonce ou recherche qui cite cette localité. Au-delà de 50 000 contacts ou leads, tout envoi est bloqué. L'écran montre le passage et permet de masquer le mot.
+2. **Un nom seul, sans formule, dans une annonce (série 5) :** il est maintenant masqué par défaut (signalé « inconnu »). Il ne part en clair que si tu cliques « C'est un mot normal » pour ce mot. Le risque restant : un nom qui est aussi un mot courant du site ou de la liste des mots courants (« Klein », « Keller ») n'est pas masqué ; il est signalé. Chez un visiteur (Eléna, recherche), ces noms sont retirés, sans bouton.
+3. **Blocages prudents.** Après une civilité ou une formule, tout mot peut être un nom : « Madame et Monsieur trouveront », « Les époux trouveront », « Le M Lounge » sont bloqués. Série 5 : un contact dont le nom est aussi une localité (par exemple Bertrange) ne bloque plus seul ; il bloque à côté de son prénom, après une civilité ou une formule. Au-delà de 200 000 contacts ou leads par table (50 000 avant), tout envoi est bloqué. L'écran montre le passage et permet de masquer le mot.
 4. **Page introuvable et poids : NON VÉRIFIÉS sans compilation.** Corrections faites (sections 0.3 et 0.4), preuves seulement statiques et par compilation locale de la feuille.
 5. **Estimateur : rendu à l'écran NON VÉRIFIÉ.** Logique et textes testés, pas l'affichage.
 6. **Off-market :** toujours pas de traduction automatique, un message clair dit pourquoi.
 7. **Lien vendeur :** si une affaire ou une fiche contact est supprimée en base, le lien disparaît avec elle, sans alerte (suppression en cascade).
-8. **Apimo :** la route reste appelable si les clés Apimo existent sur Vercel (NON VÉRIFIÉ). Un bien qu'Apimo crée pour la première fois est publié tout de suite (aucune avant-première possible pour lui).
+8. **Apimo :** la route reste appelable si les clés Apimo existent sur Vercel (NON VÉRIFIÉ). Série 5 : un bien qu'Apimo crée pour la première fois est enregistré hors ligne et passe par l'avant-première comme un bien saisi à la main ; un bien connu hors ligne le reste ; un bien publié garde son état.
 9. **Supposé, non vérifié :** l'e-mail « sélection » d'une avant-première ne charge que les biens publiés (`lib/email/campagnes.ts:271`).
 10. **Ancien, hors mission :** numéros TVA ou RCS hors de `lib/legal/` et des mentions légales (`messages/*.json` `s4_body`, `app/[locale]/mentions-acquisition/page.tsx:102`). NON CORRIGÉ.
 
-# Bilan de la mission de nuit du 25 décembre 2026 (corrections du 26, séries 1 à 4)
+# Bilan de la mission de nuit du 25 décembre 2026 (corrections du 26, séries 1 à 5)
+
+## Série 5 (26 décembre) : passe courte, décisions de Julien
+
+Sauvegarde : tag local `avant-serie5-20261226` (sur acd976a) et `~/Projects-Claude/sauvegardes/avant-serie5-20261226.bundle` (vérifié).
+
+| Point | Ce qui change | Preuve | Agent neutre, puis passe de correction |
+|---|---|---|---|
+| 1 Mot inconnu dans une annonce | Masqué par défaut. Bouton « C'est un mot normal » (choix « =mot ») pour ce seul mot, « Masquer à nouveau » ensuite (fr, en, de). L'aperçu est le texte envoyé ; changer un choix demande un nouvel accord. Les trois barrières lisent le texte entier, choix compris. Au retour, chaque mot reprend sa place. Mots d'annonce courants ajoutés (« vis-à-vis », « fein », « Tiefgarage »...) | `lib/ia/nettoyage.ts` (mettreReperes), `lib/ia/apercu.ts`, `components/admin/ApercuEnvoiIA.tsx`, `lib/ia/mots-courants.ts` ; test-serie5 point 1 (5 tests) | Conforme ; trou faible (« Klein-Belvorian » partait), corrigé |
+| 2 Nom de contact qui est une localité | Ne bloque plus seul (« Maison à Bertrange ») ; bloque à côté du prénom, d'une partie d'un prénom composé, de l'initiale suivie d'un point, après une civilité ou une formule | `lib/ia/barrieres.ts` (estLocaliteLu, indexerContacts, barriereContacts) ; test-serie5 point 2 (2 tests) | Défaut moyen (« Pierre Bertrange » pour « Jean-Pierre Bertrange », « O. Bertrange »), corrigé |
+| 3 Visiteurs | Rien changé. Couvert par test-serie4 (1e, estimateur), test-questionnaire-estimation, test-elena ; vérifié par test-serie5 point 3 | | Hors contrôle |
+| 4 Apimo | Bien nouveau : enregistré hors ligne, puis avant-première comme un bien saisi à la main. Bien connu hors ligne : le reste. Bien publié : garde son état. Lecture impossible : rien touché | `app/api/cron/apimo-sync/route.ts:172-192` ; test-serie5 point 4 (doublure, route exécutée, 5 cas) | Conforme |
+| 5 Vitesse d'Eléna | Noms déchiffrés une fois, puis gardés en mémoire 5 minutes par instance du serveur, pas à chaque message. Mesures sur fausse base locale, clé créée en mémoire : 500 contacts 4 à 8 ms, 5 000 contacts 27 à 29 ms, 50 000 contacts 275 ms la première fois ; ensuite 0,02 ms. 50 000 contacts bloquaient tout envoi : limite portée à 200 000 par table | `lib/ia/contacts-base.ts` ; test-serie5 point 5 (3 tests) | Conforme ; 300 ms en réel NON VÉRIFIÉ (temps réseau) |
+
+Tests modifiés (avant, après, pourquoi) :
+- test-serie2 C3 et test-serie4 Apimo. Avant : après l'attente, la synchronisation publiait un bien hors ligne. Après : il reste hors ligne. Pourquoi : décision 4.
+- test-serie4 1b. Avant : « Belvorian » partait, rien n'était masqué. Après : il est masqué par défaut, les mots courants restent. Pourquoi : décision 1.
+- test-serie4 1c-2 : expression du contrôle du code mise à jour (la clé du déchiffrement peut venir d'un test). Même vérification.
+- test-etape0-sans-mistral (off-market) : « fictive » est maintenant masqué ; le test le déclare normal (« =fictive »), avec l'accord pour ce choix.
+
+Refus : une écriture dans `lib/ia/contacts-base.ts` (éviter les lectures en double quand plusieurs messages arrivent en même temps après l'expiration) a été refusée par la barrière du projet, car le texte remplacé contenait le nom d'une clé de service. Non refaite : ces lectures en double restent possibles (question 2).
+
+Questions pour toi (série 5) :
+1. Apimo : un bien publié qu'Apimo marque vendu ou inactif est retiré du site (comme avant). Tu confirmes ?
+2. Eléna : après l'expiration de la mémoire, la première question relit tous les noms (pages de 1 000 lignes, l'une après l'autre). Sur le vrai réseau, cela peut dépasser 300 ms. Veux-tu une mise à jour en arrière-plan (la question suivante utilise l'ancienne liste quelques secondes de plus) ? C'est un compromis : je ne tranche pas.
+3. Eléna : une question qui contient le prénom et le nom d'un client est refusée, un nom inconnu reçoit une réponse. Un visiteur peut donc deviner qu'une personne est cliente. Faut-il une réponse identique dans les deux cas ? (date de la série 4)
+4. Un nom fréquent avec majuscule seul (« Dupont ») est « inconnu », donc libérable par « C'est un mot normal » ; en minuscules, il reste masqué. Ça te va ?
 
 ## Série 4 (26 décembre) : noms vers l'IA, décisions, page 404, poids des pages
 
@@ -23,7 +49,7 @@ Sauvegarde : tag local `avant-serie4-20261226` (sur 2db53a8) et `~/Projects-Clau
 | Point | Correction | Preuve | Verdict de l'agent neutre |
 |---|---|---|---|
 | 1a Liste des noms | Contenu décrit en tête ; « brebion » écrit à la main retiré | `lib/ia/nettoyage.ts`, `lib/crm/fiche.ts:41` ; test-serie4 1a | Corrigé (comparaison avec la base NON VÉRIFIÉE) |
-| 1b Mots à majuscule inconnus | Plus masqués : signalés seulement (« Zimmer », « klein », localités) | `lib/ia/nettoyage.ts` (mettreReperes) ; test-serie4 1b et 1e | Corrigé |
+| 1b Mots à majuscule inconnus | Plus masqués : signalés seulement (« Zimmer », « klein », localités). **Remplacé en série 5 :** masqués par défaut, bouton « C'est un mot normal » ; mots courants et localités intacts | `lib/ia/nettoyage.ts` (mettreReperes) ; test-serie4 1b et 1e, test-serie5 point 1 | Corrigé |
 | 1c Barrière 1, formules | Formule suivie d'un mot qui peut être un nom : envoi bloqué, passage montré. Après le contrôle neutre : point collé (« Mme.Kronsteg »), « M » seul devant une majuscule, fautes de frappe (« Apelez »), « vendue par », « époux », « auprès de », « merci à », civilités néerlandaises, portugaises, italiennes, espagnoles | `lib/ia/barrieres.ts` ; test-serie4 1c-1 (2 tests) | Partiel, puis corrigé pour les 9 cas cités ; les noms sans formule restent (risque 2) |
 | 1c Barrière 2, contacts de la base | Prénom et nom d'un même contact côte à côte, ou nom de famille rare : bloqué. Lecture du prénom et du nom seulement, en mémoire, jamais envoyée ni écrite au journal. Après le contrôle neutre : noms du CRM déchiffrés | `lib/ia/contacts-base.ts`, `lib/ia/mots-courants.ts` ; test-serie4 1c-2 (3 tests) | Partiel (défaut grave du chiffrement), corrigé ; déchiffrement avec la vraie clé NON VÉRIFIÉ |
 | 1c Barrière 3, données | Téléphones, e-mails, IBAN, adresses exactes, cadastre, dates de naissance dans tous les champs, texte des visiteurs compris | `lib/ia/barrieres.ts` (barriereDonnees), `lib/ia/passerelle.ts` ; test-serie4 1c-3 | Corrigé |
@@ -31,7 +57,7 @@ Sauvegarde : tag local `avant-serie4-20261226` (sur 2db53a8) et `~/Projects-Clau
 | 1e Preuves | Noms inventés, zéro corps envoyé pour chaque blocage ; nom sans formule retiré chez le visiteur (recherche et Eléna) | `scripts/test-serie4.mts` : 22 OK | Partiel (fausse base en clair), corrigé par la passe |
 | Défaut 1 | Déjà en place : refus clair si le vendeur n'est pas partie d'une affaire de ce bien précis. Messages réécrits en trois langues | `lib/vendeur/mandat.ts:56-63`, `lib/vendeur/gestion.ts:99` ; test-serie4 défaut 1 (deux vendeurs fictifs) | Corrigé |
 | Défaut 6 | Déjà en place : publication bloquée, « Publier quand même » avec le mot PUBLIER et trace au journal | `app/admin/properties/actions.ts` ; test-serie4 défaut 6 | Corrigé |
-| Apimo | Déjà en place ; preuve ajoutée avec doublure pour les quatre états (attente, e-mail pas lancé, envoi en cours, attente illisible), et publication quand c'est libre | `app/api/cron/apimo-sync/route.ts:172-179` ; test-serie4 Apimo | Corrigé |
+| Apimo | Déjà en place ; preuve ajoutée avec doublure pour les quatre états (attente, e-mail pas lancé, envoi en cours, attente illisible). **Série 5 :** plus aucune publication par la synchronisation, même quand c'est libre | `app/api/cron/apimo-sync/route.ts:172-179` ; test-serie4 Apimo | Corrigé |
 | Défaut 11 | Message précis selon la barrière (formule, contact, donnée) ; le passage ne va jamais dans l'adresse | `app/admin/offmarket/actions.ts`, `app/admin/offmarket/[id]/edit/page.tsx` ; test-serie4 défaut 11 | Corrigé |
 | Changement de type de mandat | Le serveur refuse et dit combien de liens vendeur seraient coupés ; l'écran demande confirmation ; confirmé : liens coupés tout de suite et trace au journal (`vendeur_acces_coupe_mandat`) ; lecture impossible : refus | `app/admin/properties/actions.ts` (updateProperty), `components/admin/PropertyEditForm.tsx` ; test-serie4 mandat (action exécutée) | Corrigé |
 | Estimateur | Fourchette avec l'adresse, l'accord RGPD et l'anti-robots seulement ; coordonnées facultatives mais complètes si commencées ; bouton « Recevoir l'avis de valeur détaillé » qui demande les coordonnées puis relance l'envoi | `components/forms/EstimateQuestionnaire.tsx`, `components/forms/estimate-questionnaire-logic.ts` ; test-serie4 estimateur, test-questionnaire-estimation 32 sur 32 | Corrigé dans le code, rendu NON VÉRIFIÉ |
@@ -82,10 +108,7 @@ Avant tout appel, dans le seul point de passage (`lib/ia/passerelle.ts`) : barri
 
 ### 0.7 Questions pour toi (série 4)
 
-1. Un nom seul sans formule dans une annonce part si tu acceptes l'aperçu (signalé « inconnu ») : te convient-il, ou faut-il le bloquer aussi (plus de blocages prudents) ?
-2. Contact dont le nom est une localité : faut-il ignorer ces noms dans la barrière 2 ?
-3. Chez le visiteur, le vocabulaire fermé masque encore les mots rares : on le garde ?
-4. Estimateur : l'accord RGPD reste demandé même sans coordonnées (l'adresse du bien est enregistrée) : d'accord ?
+Réponses reçues et appliquées en série 5 (section Série 5) : 1, mot inconnu masqué par défaut avec « C'est un mot normal » ; 2, la localité seule ne bloque plus ; 3 et 4, inchangés.
 
 ## 0 bis. Série 3 : les 28 contrôles en échec sur ton Mac
 
@@ -175,7 +198,7 @@ Verdicts : ceux de l'agent neutre, après une seule passe de correction.
 - `vercel.json` ne déclare que `/api/cron/daily` et `/api/cron/backup`. VÉRIFIÉ.
 - Aucun autre code n'appelle cette route ; `NOTES_APIMO_CRON_DESACTIVE.md` confirme la désactivation. VÉRIFIÉ.
 - Elle reste appelable à la main, avec `CRON_SECRET`, si les trois clés `APIMO_*` existent (`lib/apimo/client.ts:22-27`). Leur présence sur Vercel est NON VÉRIFIÉE.
-- Elle peut publier un bien (`lib/apimo/mapper.ts:161-169`). Désormais, un bien qui attend son avant-première garde son état hors ligne : la route a été exécutée dans un test avec une fausse réponse Apimo. VÉRIFIÉ.
+- Série 5 : elle ne publie plus jamais un bien d'elle-même. Un bien nouveau est enregistré hors ligne ; un bien connu hors ligne le reste ; un bien publié garde son état ; si la lecture du bien existant échoue, il n'est pas touché. Route exécutée dans un test avec une fausse réponse Apimo (test-serie5 point 4). VÉRIFIÉ.
 - Elle n'a pas été supprimée.
 
 ## 3. Tests : échoue avant, réussit après
@@ -278,7 +301,7 @@ Détail dans `controle-neutre.md`.
 ## 6. Ce qui part aujourd'hui vers les IA (voir aussi 0.2)
 
 1. Un seul point de passage, `lib/ia/passerelle.ts`, pour Eléna, la recherche, la traduction et l'import. Un test échoue si un appel le contourne. VÉRIFIÉ.
-2. Textes d'annonce (traduction, import) : l'écran « Voici exactement ce qui part vers l'IA » montre le texte nettoyé et les mots signalés. Tu peux masquer un mot. Rien ne part sans « J'accepte d'envoyer ce texte ». L'accord est signé par le serveur, vaut 15 minutes et ne vaut que pour ce texte précis, valeurs masquées comprises (`lib/ia/accord.ts`). Un traitement sans accord est refusé avec un message clair. VÉRIFIÉ.
+2. Textes d'annonce (traduction, import) : l'écran « Voici exactement ce qui part vers l'IA » montre le texte nettoyé et les mots signalés. Tu peux masquer un mot. Série 5 : un mot inconnu est masqué par défaut ; « C'est un mot normal » le laisse passer, les trois barrières restent actives. Rien ne part sans « J'accepte d'envoyer ce texte ». L'accord est signé par le serveur, vaut 15 minutes et ne vaut que pour ce texte précis, valeurs masquées comprises (`lib/ia/accord.ts`). Un traitement sans accord est refusé avec un message clair. VÉRIFIÉ.
 3. Eléna et la recherche (aucun accord possible pour un visiteur). Série 4 : formule suivie d'un nom, contact de la base ou donnée personnelle : rien ne part. Sinon :
    - retirés : e-mails, téléphones, IBAN, adresses, cadastre, dates de naissance, noms annoncés et paires de noms ;
    - un mot inconnu du site devient « [mot] » ;
@@ -322,7 +345,8 @@ Tous sont dans `supabase/manual`, en transaction, avec seulement des ajouts et u
 ## 10. Ce qui attend ta décision
 
 - Décisions appliquées en série 4 : avant-première, Apimo, message off-market, confirmation du changement de mandat, estimateur (fourchette d'abord), 12 mois pour les alertes. Défaut 16 reporté.
-- Questions ouvertes : section 0.7.
+- Décisions appliquées en série 5 : mot inconnu masqué par défaut, localité seule, Apimo jamais publié directement.
+- Questions ouvertes : section Série 5.
 - **Visuel des publications**, **points pour l'avocat** : inchangés depuis le bilan précédent.
 
 ## 11. Commits locaux (branche nuit-2026-12-25-vendeurs, rien de poussé)
@@ -331,9 +355,11 @@ Tous sont dans `supabase/manual`, en transaction, avec seulement des ajouts et u
 - b00c36d : série 1 de corrections ; 1935ac1 : bilan de la série 1.
 - ba03a4e : série 2 ; 89da16b : bilan de la série 2.
 - 2db53a8 : série 3.
-- Série 4 : commit suivant (tag de sauvegarde `avant-serie4-20261226`).
+- acd976a : série 4.
+- Série 5 : commit suivant (tag de sauvegarde `avant-serie5-20261226`).
 
 Sauvegardes :
+- tag `avant-serie5-20261226` (sur acd976a) et `~/Projects-Claude/sauvegardes/avant-serie5-20261226.bundle` (vérifié) ;
 - tag `avant-serie4-20261226` et `~/Projects-Claude/sauvegardes/avant-serie4-20261226.bundle` (vérifié) ;
 - tag `avant-serie2-20261226` et `~/Projects-Claude/sauvegardes/avant-serie2-20261226.bundle` (vérifié) ;
 - plus anciens : tag `avant-nuit-20261225` et son bundle.
@@ -341,6 +367,8 @@ Sauvegardes :
 Les anciens fichiers non suivis sont restés hors de tous les commits.
 
 ## Blocages rencontrés (aucun contourné)
+
+- Série 5 : une écriture refusée (voir section Série 5), non refaite. Un fichier d'essai temporaire que je venais de créer dans `scripts/` a été effacé aussitôt après usage.
 
 - Série 4 :
   - copie du dossier de compilation et lancement du serveur refusés (le serveur lirait le fichier local des clés) : page 404 vérifiée seulement dans le code ;

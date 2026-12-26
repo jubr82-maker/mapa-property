@@ -77,15 +77,19 @@ await test("1a : les noms frequents du code sont des prenoms et noms courants, p
   assert.match(lire("lib/crm/fiche.ts"), /PERSONNES_MAPA = liste\(\["julien_brebion", "frederic_mannis"\]\)/);
 });
 
-await test("1b : un mot a majuscule inconnu n'est plus masque (« Zimmer », « klein », nom de localite)", async () => {
+// Serie 5 (26/12) : test depasse par une decision de Julien. Avant : aucun
+// mot inconnu n'etait masque (« Belvorian » partait). Maintenant : un mot
+// inconnu est masque par defaut, et « C'est un mot normal » ("=mot") le
+// laisse passer. Les mots courants restent intacts, comme avant.
+await test("1b : mots courants et localites intacts ; un mot inconnu est masque par defaut", async () => {
   vider();
   const champs = { description: "Helle Wohnung in Mersch, drei Zimmer, klein aber fein, Keller, Dachboden und Garten. Belvorian Residenz." };
   const p = await preparerEnvoi({ fonction: "traduction", champs });
   assert.ok(p.ok, JSON.stringify(p));
   const x = p as { propres: Record<string, string>; signales: { mot: string; masque: boolean }[] };
-  for (const mot of ["Mersch", "Zimmer", "klein", "Keller", "Dachboden", "Garten", "Belvorian"]) assert.ok(x.propres.description.includes(mot), `${mot} garde`);
-  assert.ok(!/\[\[R\d+\]\]/.test(x.propres.description), "aucun repere de masque");
-  assert.ok(!x.signales.some((s) => s.masque), "rien de masque d'office");
+  for (const mot of ["Mersch", "Zimmer", "klein", "fein", "Keller", "Dachboden", "Garten"]) assert.ok(x.propres.description.includes(mot), `${mot} garde`);
+  assert.ok(!x.propres.description.includes("Belvorian"), "mot inconnu masque par defaut");
+  assert.deepEqual(x.signales.filter((s) => s.masque).map((s) => s.mot), ["Belvorian"], "seul le mot inconnu est masque");
 });
 
 await test("1c-1 et 1e : formule suivie d'un nom (minuscules, localite, « Herr ») : envoi bloque, passage montre, zero appel", async () => {
@@ -163,7 +167,7 @@ await test("1c-2 (controle neutre) : noms du CRM chiffres en base et cle absente
   const r = await appelerIA({ fonction: "recherche", champs: { phrase: "maison avec jardin a Mamer" }, composer: composerRecherche, maxTokens: 50 } as never, opts);
   assert.equal(r.ok, false);
   assert.equal(envoyes.length, 0, "zero appel");
-  assert.match(lire("lib/ia/contacts-base.ts"), /decryptField\(v, \{ key: cleChamps, context:/);
+  assert.match(lire("lib/ia/contacts-base.ts"), /decryptField\(v, \{ key, context:/);
 });
 
 await test("1c-1 (controle neutre) : point colle, « M » seul, faute de frappe, vendeur annonce, epoux, aupres de, merci a, civilite neerlandaise : bloque", async () => {
@@ -375,13 +379,15 @@ await test("Apimo (doublure, route executee) : jamais de republication en avant-
       assert.equal(j.synced, 1, `${nom} : synchronise`);
       assert.equal(db.tables.properties[0].is_published, false, `${nom} : toujours hors ligne`);
     }
-    // Attente terminee : publie comme avant.
+    // Serie 5 (26/12) : test depasse par une decision de Julien. Avant :
+    // attente terminee, la synchronisation publiait. Maintenant : un bien
+    // hors ligne le reste (seul Julien publie), meme apres l'attente.
     vider();
     panne = false;
     db.tables.properties = [{ id: BIEN, apimo_id: 4242, slug: "bien-exemple", is_published: false, updated_at: "2026-12-20T00:00:00.000Z", created_at: "2026-12-01T00:00:00.000Z" }];
     db.tables.bien_avant_premiere = [];
     await lancer();
-    assert.equal(db.tables.properties[0].is_published, true, "libre : publie");
+    assert.equal(db.tables.properties[0].is_published, false, "libre : toujours hors ligne");
   } finally {
     globalThis.fetch = fetchBase;
     for (const k of ["APIMO_PROVIDER_ID", "APIMO_TOKEN", "APIMO_AGENCY_ID"]) delete process.env[k];

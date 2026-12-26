@@ -44,6 +44,10 @@ export function ApercuEnvoiIA({ charger, onAccepter, onAnnuler, occupe = false }
     setMasques(m);
     void recharger(m);
   };
+  // Serie 5 : mot « inconnu », masque par defaut. « C'est un mot normal »
+  // l'ajoute sous la forme "=mot" (lib/ia/nettoyage.ts, PREFIXE_NORMAL) ;
+  // le serveur recalcule l'apercu, qui reste exactement le texte qui part.
+  const normal = (mot: string, oui: boolean) => changer(`=${mot}`, oui);
 
   const a = etat.apercu;
   const signales = a?.ok ? [...a.signales].sort((x, y) => ORDRE.indexOf(x.raison) - ORDRE.indexOf(y.raison)) : [];
@@ -87,7 +91,13 @@ export function ApercuEnvoiIA({ charger, onAccepter, onAnnuler, occupe = false }
                 <li key={`${s.raison}|${s.mot}`} className="flex max-w-full flex-wrap items-center gap-2 rounded-full border border-ink/20 px-3 py-1 text-sm">
                   <span className="break-all font-medium">{s.mot}</span>
                   <span className="text-xs text-ink-mid">{t(`raison_${s.raison}`)}</span>
-                  {s.raison === "choisi" ? (
+                  {s.raison === "inconnu" ? (
+                    s.masque ? (
+                      <button type="button" disabled={occupe || etat.charge || !masqueValideEcran(s.mot)} onClick={() => normal(s.mot, true)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4" data-apercu-mot-normal>{t("mot_normal")}</button>
+                    ) : (
+                      <button type="button" disabled={occupe || etat.charge} onClick={() => normal(s.mot, false)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4" data-apercu-remasquer>{t("remasquer")}</button>
+                    )
+                  ) : s.raison === "choisi" ? (
                     <button type="button" disabled={occupe || etat.charge} onClick={() => changer(s.mot, false)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4">{t("demasquer")}</button>
                   ) : !s.masque ? (
                     <button type="button" disabled={occupe || etat.charge} onClick={() => changer(s.mot, true)} className="min-h-11 text-xs text-gold-deep underline underline-offset-4">{t("masquer")}</button>
