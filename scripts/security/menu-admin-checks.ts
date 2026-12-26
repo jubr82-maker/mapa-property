@@ -197,7 +197,14 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
   check("action d'enregistrement : requireAdmin en tete, puis enregistrerMenu", /export async function enregistrerMenuAction\(disposition: unknown\)[^{]*\{\s*const admin = await requireAdmin\(\);\s*return enregistrerMenu\(admin, disposition\);\s*\}/.test(action));
   check("lecture et ecriture avec la session de l'administrateur, jamais la cle de service", !/supabaseService|service/.test(read("lib/admin/menu-prefs.ts").replace(/\/\/.*$/gm, "")) && /chargerMenu\(supabase, user\.id\)/.test(read("app/admin/layout.tsx")));
   check("ancien rangement retire (plus d'action d'ordre du menu)", !/saveNavOrderAction/.test(read("app/admin/nav-actions.ts")) && !/Ranger le menu/.test(JSON.stringify(JSON.parse(read("messages/fr.json")).admin_menu)));
-  check("personnalisation : dnd-kit souris, doigt avec delai, clavier", /MouseSensor/.test(perso) && /TouchSensor, \{ activationConstraint: \{ delay: \d+/.test(perso) && /KeyboardSensor, \{ coordinateGetter: sortableKeyboardCoordinates \}/.test(perso));
+  check("personnalisation : dnd-kit souris, doigt avec delai, clavier", /MouseSensor/.test(perso) && /TouchSensor, \{ activationConstraint: \{ delay: \d+/.test(perso) && /useSensor\(KeyboardSensor, \{\s*coordinateGetter: sortableKeyboardCoordinates,/.test(perso));
+  check(
+    "personnalisation : collision utilisee (espaces entre eux par closestCenter ; pages sous le pointeur, sinon closestCorners) et zone de chaque espace pour y poser une page",
+    /collisionDetection=\{collision\}/.test(perso) &&
+      /if \(sorte\(args\.active\.id\) === "e:"\) return closestCenter\(/.test(perso) && /const sous = pointerWithin\(\{ \.\.\.args, droppableContainers: cibles \}\);/.test(perso) &&
+      /return closestCorners\(\{ \.\.\.args, droppableContainers: cibles \}\);/.test(perso) &&
+      /const \{ setNodeRef: setZone \} = useDroppable\(\{ id: `c:\$\{espace\.id\}` \}\);/.test(perso) && /<ul ref=\{setZone\} className="km-perso-pages">/.test(perso),
+  );
   check("personnalisation : texte « Enregistrement pas encore disponible » sans la table", JSON.parse(read("messages/fr.json")).admin_menu.indisponible === "Enregistrement pas encore disponible" && /!disponible \?/.test(perso));
 
   // ------------------------------- glisser-deposer : decisionLacher (1C, 27/12)
@@ -397,8 +404,8 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
   // 1C (27/12) : titre, introduction et fond de la page de test dans la palette, quel que soit le theme.
   const pcss = read("app/admin/conformite/protection-des-noms/protection.css");
   check(
-    "page de test : titre sapin, introduction sapin adouci, fond blanc chaud, imposes sur le theme ; commentaire de contraste juste (5,22)",
-    /\.kp-page \.k-h1 \{ color: #1F221A !important; \}/.test(pcss) && /\.kp-page \.k-sub \{ color: color-mix\(in srgb, #1F221A 72%, #FAF5E9\) !important; \}/.test(pcss) &&
+    "page de test : titre et introduction en sapin exact, fond blanc chaud, imposes sur le theme ; commentaire de contraste juste (5,22)",
+    /\.kp-page \.k-h1 \{ color: #1F221A !important; \}/.test(pcss) && /\.kp-page \.k-sub \{ color: #1F221A !important; \}/.test(pcss) &&
       /main\[data-admin-main\]:has\(> \.kp-page\) \{ background: #FAF5E9 !important; \}/.test(pcss) && /5,22 sur\s+blanc chaud/.test(pcss) && !/5,26/.test(pcss) &&
       /className="k-page kp-page"/.test(read("app/admin/conformite/protection-des-noms/page.tsx")),
   );
