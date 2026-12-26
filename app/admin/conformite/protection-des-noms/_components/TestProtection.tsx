@@ -36,7 +36,7 @@ function Resultat({ texte, resultat, contactsLus }: { texte: string; resultat: R
             {resultat.morceaux.map((m, i) =>
               m.raison ? (
                 <mark key={i} className="kp-masque">
-                  [<span className="kp-masque-raison">{raison(m.raison)}</span>]
+                  <span className="kp-masque-raison">{t("masque", { raison: raison(m.raison) })}</span>
                 </mark>
               ) : (
                 <span key={i}>{m.texte}</span>

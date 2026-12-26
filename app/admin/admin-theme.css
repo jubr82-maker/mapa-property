@@ -223,8 +223,8 @@ body[data-admin] [data-admin-shell][data-fond="creme"] {
   --k-creme-bronze: #74591F;
   --k-creme-cuivre: #e0af6e;
 }
-/* Ancienne barre laterale : filet a droite (border-r border-ink/10). */
-body[data-admin]:has([data-fond="creme"]) [data-admin-sidebar] { border-right: 1px solid rgba(31, 34, 26, 0.10); }
+/* Barre laterale : son filet de droite ne depend plus du theme (meme couleur
+   dans les 7 themes, app/admin/admin-menu.css, 27 dec. 2026). */
 
 /* 2 ter. Ventes realisees (vue extraite au confort visuel, sans couleur en
    dur) : en « Creme d'origine », l'ardoise d'avant revient (anciennes

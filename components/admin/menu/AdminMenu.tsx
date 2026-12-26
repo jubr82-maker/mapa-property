@@ -9,9 +9,10 @@
 //      page en cours en cuivre sur sapin ; pastilles « en attente » sur la
 //      page et leur somme sur l'espace ;
 //   3. « Personnaliser le menu » (MenuPersonnalisation) ;
-//   4. bloc fixe, jamais deplacable ni masquable : voyant de securite et
-//      derniere connexion (lien vers /admin/alertes-securite), puis
-//      « Compte et securite » et ses sept pages.
+//   4. bloc fixe, jamais deplacable ni masquable, dans son propre repere
+//      de navigation : voyant de securite et connexion precedente du compte
+//      connecte (lien vers /admin/alertes-securite), puis le bouton au nom
+//      de l'administrateur connecte, « Compte et securite », et ses sept pages.
 // Couleurs et tailles : app/admin/admin-menu.css (palette fixe, AA).
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -43,7 +44,7 @@ function RechercheMenu({ entrees, focus }: { entrees: EntreeRecherche[]; focus?:
   const [q, setQ] = useState("");
   const [actif, setActif] = useState(0);
   const mac = useSyncExternalStore(rien, estMac, pasDeMac);
-  const touches = mac ? "⌘K" : "Ctrl+K";
+  const touches = mac ? t("raccourci_mac") : t("raccourci_autre");
   const resultats = useMemo(() => chercherPages(entrees, q).slice(0, 8), [entrees, q]);
   const ouvert = q.trim().length > 0;
 
@@ -74,7 +75,8 @@ function RechercheMenu({ entrees, focus }: { entrees: EntreeRecherche[]; focus?:
     <div className="km-recherche" data-menu-recherche>
       <label htmlFor={`${id}-champ`} className="km-recherche-etiquette">
         <span>{t("recherche")}</span>
-        <kbd className="km-kbd" aria-label={t("recherche_raccourci", { touches })}>{touches}</kbd>
+        <kbd className="km-kbd" aria-hidden>{touches}</kbd>
+        <span className="km-sr">{t("recherche_raccourci", { touches })}</span>
       </label>
       <div className="km-recherche-boite">
         <Search className="km-recherche-icone" aria-hidden />
@@ -210,7 +212,7 @@ function EspacesMenu({ courante }: { courante: MenuPage | null }) {
 
 function BlocFixe({ courante }: { courante: MenuPage | null }) {
   const t = useTranslations("admin_menu");
-  const { securite, counts } = useAdminNav();
+  const { securite, counts, compte } = useAdminNav();
   const { nomOrigine } = useNomsMenu();
   const pathname = usePathname();
   const id = useId();
@@ -222,18 +224,19 @@ function BlocFixe({ courante }: { courante: MenuPage | null }) {
     setOuvert(compteCourant);
   }
   const titre = securite.etat === "ok" ? t("securite_ok") : securite.etat === "alerte" ? t("securite_alerte") : t("securite_inconnu");
-  const derniere = securite.derniere
-    ? t("derniere_connexion", { appareil: securite.derniere.appareil ?? t("appareil_inconnu"), heure: formatDateTime(securite.derniere.le) })
-    : t("derniere_aucune");
+  const precedente = securite.precedente
+    ? t("precedente_connexion", { appareil: securite.precedente.appareil ?? t("appareil_inconnu"), heure: formatDateTime(securite.precedente.le) })
+    : t("precedente_aucune");
 
+  // Liens du bloc fixe dans leur propre repere de navigation.
   return (
-    <div className="km-fixe" data-menu-fixe>
+    <nav className="km-fixe" aria-label={t("navigation_compte")} data-menu-fixe>
       <Link href={PAGE_ALERTES_SECURITE} className="km-voyant" data-etat={securite.etat} data-menu-voyant>
         <span className="km-point" data-etat={securite.etat} aria-hidden />
         <span>
           <span className="km-voyant-titre">{titre}</span>
           {securite.etat === "alerte" ? <span className="km-voyant-detail">{t("securite_alertes", { count: securite.alertes })}</span> : null}
-          <span className="km-voyant-detail">{derniere}</span>
+          <span className="km-voyant-detail">{precedente}</span>
         </span>
       </Link>
       <button
@@ -245,7 +248,7 @@ function BlocFixe({ courante }: { courante: MenuPage | null }) {
         onClick={() => setOuvert((o) => !o)}
       >
         <UserRound className="km-icone" aria-hidden />
-        <span className="km-nom">{t("compte_bouton")}</span>
+        <span className="km-nom">{compte ? t("compte_bouton", { nom: compte }) : t("compte_bouton_seul")}</span>
         <NavBadge count={somme(counts, MENU_COMPTE)} />
         <ChevronRight className="km-chevron" aria-hidden />
       </button>
@@ -254,7 +257,7 @@ function BlocFixe({ courante }: { courante: MenuPage | null }) {
           <LienPage key={p.id} page={p} nom={nomOrigine(p.id)} actif={p.id === courante?.id} count={p.pastille ? counts[p.pastille] : undefined} />
         ))}
       </ul>
-    </div>
+    </nav>
   );
 }
 

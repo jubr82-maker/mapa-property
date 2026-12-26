@@ -1,7 +1,10 @@
 /* « Tester la protection des noms » (27 dec. 2026). Palette fixe : sapin
-   #1F221A, creme #F0E6CC, cuivre #E0AF6E, blanc chaud #FAF5E9.
-   Contrastes : sapin sur blanc chaud 15,6 ; sapin sur cuivre 8,6 ; creme
-   sur sapin 13,4 ; sapin adouci sur blanc chaud 6,1. Texte jamais coupe. */
+   #1F221A, creme #F0E6CC, cuivre #E0AF6E, blanc chaud #FAF5E9, aucune autre.
+   Contrastes recalcules (formule WCAG) : sapin sur blanc chaud 14,83 ;
+   sapin sur creme 12,98 ; sapin sur cuivre 8,09 ; creme sur sapin 12,98 ;
+   sapin adouci (#5C5D54) sur blanc chaud 6,13, sur creme 5,37.
+   Bouton desactive : opacite 0,7, soit creme sur sapin attenue 5,26 sur
+   blanc chaud et 5,36 sur creme (AA). Texte jamais coupe. */
 body[data-admin] .kp-page {
   --kp-sapin: #1F221A;
   --kp-creme: #F0E6CC;
@@ -24,7 +27,8 @@ body[data-admin] .kp-bouton {
   font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.3; white-space: normal; cursor: pointer;
 }
 body[data-admin] .kp-bouton:hover { color: var(--kp-cuivre); }
-body[data-admin] .kp-bouton:disabled { cursor: progress; }
+body[data-admin] .kp-bouton:disabled { opacity: 0.7; cursor: not-allowed; }
+body[data-admin] .kp-bouton:disabled:hover { color: var(--kp-creme); }
 body[data-admin] .kp-bouton:focus-visible, body[data-admin] .kp-champ:focus-visible { outline: 2px solid var(--kp-sapin); outline-offset: 2px; }
 body[data-admin] .kp-champ {
   width: 100%; min-height: 140px; padding: 10px 12px; border: 1px solid var(--kp-sapin); border-radius: 8px;

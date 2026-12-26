@@ -1,25 +1,35 @@
 /* Menu de l'admin en six espaces (27 dec. 2026).
    Feuille propre au menu, chargee seulement par le gabarit de l'admin et
    limitee a body[data-admin] [data-admin-menu].
-   Palette fixe, quelle que soit la couleur choisie dans « Mes couleurs » :
-     sapin #1F221A, creme #F0E6CC, cuivre #E0AF6E, blanc chaud #FAF5E9.
-   Contrastes (texte normal, AA = 4,5 pour 1) :
-     sapin sur blanc chaud 15,6 ; sapin sur creme 13,4 ;
-     cuivre sur sapin 8,6 ; creme sur sapin 13,4 ;
-     sapin adouci (72 % de sapin) sur blanc chaud 6,1, sur creme 5,3.
-   Voyants (elements graphiques, 3 pour 1) : vert sur creme 5,2 ; rouge sur
-   sapin 4,3. Le cuivre n'est jamais pose sur un fond clair.
+   Palette stricte, quelle que soit la couleur choisie dans « Mes couleurs »,
+   et aucune autre couleur (ni vert, ni rouge) :
+     sapin #1F221A, creme #F0E6CC, cuivre #E0AF6E, blanc chaud #FAF5E9 ;
+     sapin adouci = 72 % de sapin dans du blanc chaud (#5C5D54), filet = 14 %
+     de sapin dans du blanc chaud (#DBD7CC).
+   Contrastes recalcules (formule WCAG, texte normal, AA = 4,5 pour 1) :
+     sapin sur blanc chaud 14,83 ; sapin sur creme 12,98 ;
+     cuivre sur sapin 8,09 ; creme sur sapin 12,98 ; sapin sur cuivre 8,09 ;
+     sapin adouci sur blanc chaud 6,13, sur creme 5,37.
+   Voyant : etat normal, point sapin a anneau creme sur blanc chaud (sapin
+   sur blanc chaud 14,83) ; alerte, fond cuivre et texte sapin (8,09), avec
+   le mot « Alerte » et le nombre d'alertes ecrits, jamais la couleur seule ;
+   etat inconnu, point creux a bordure sapin (14,83).
+   Pastilles : fond cuivre, chiffre sapin (8,09), bord sapin pour rester
+   visibles sur fond clair (cuivre sur blanc chaud seulement 1,83).
    Aucun texte coupe : retour a la ligne partout, jamais de points de
    suspension. Zones de toucher de 44 px au moins. */
 
-body[data-admin] [data-admin-menu] {
+/* Palette posee sur tout l'admin : les pastilles servent aussi dans la
+   barre du pouce, hors du menu. */
+body[data-admin] {
   --km-sapin: #1F221A;
   --km-creme: #F0E6CC;
   --km-cuivre: #E0AF6E;
   --km-blanc: #FAF5E9;
   --km-sapin-doux: color-mix(in srgb, #1F221A 72%, #FAF5E9);
-  --km-vert: #2E6B34;
-  --km-rouge: #E5484D;
+  --km-filet: color-mix(in srgb, #1F221A 14%, #FAF5E9);
+}
+body[data-admin] [data-admin-menu] {
   background: var(--km-blanc);
   color: var(--km-sapin);
   font-family: var(--font-sans), "Archivo", system-ui, sans-serif;
@@ -31,7 +41,8 @@ body[data-admin] [data-admin-menu] :is(a, button, input):focus-visible {
   outline-offset: 2px;
 }
 
-/* Barre laterale (ordinateur) : hauteur de l'ecran, defile seule. */
+/* Barre laterale (ordinateur) : hauteur de l'ecran, defile seule. Le filet
+   de droite garde la meme couleur dans tous les themes de « Mes couleurs ». */
 body[data-admin] .km-barre {
   position: sticky;
   top: 0;
@@ -40,7 +51,7 @@ body[data-admin] .km-barre {
   height: 100dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-right: 1px solid color-mix(in srgb, #1F221A 14%, #FAF5E9);
+  border-right: 1px solid var(--km-filet);
 }
 body[data-admin] .km-corps { display: flex; flex: 1 0 auto; flex-direction: column; gap: 14px; padding: 20px 12px 16px; }
 body[data-admin] .km-entete { padding: 20px 20px 0; }
@@ -158,16 +169,18 @@ body[data-admin] .km-icone-bouton:hover { background: var(--km-creme); }
 
 /* Bloc fixe du bas : voyant de securite, compte. */
 body[data-admin] .km-bas { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
-body[data-admin] .km-fixe { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, #1F221A 14%, #FAF5E9); }
-body[data-admin] .km-voyant { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 10px 12px; border-radius: 10px; background: var(--km-creme); color: var(--km-sapin); text-decoration: none; }
-body[data-admin] .km-voyant[data-etat="alerte"] { background: var(--km-sapin); color: var(--km-creme); }
+body[data-admin] .km-fixe { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--km-filet); }
+body[data-admin] .km-voyant { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 10px 12px; border: 1px solid var(--km-sapin-doux); border-radius: 10px; background: var(--km-blanc); color: var(--km-sapin); text-decoration: none; }
+body[data-admin] .km-voyant[data-etat="alerte"] { border-color: var(--km-sapin); background: var(--km-cuivre); color: var(--km-sapin); }
 body[data-admin] .km-voyant-titre { display: block; font-size: 14px; font-weight: 700; line-height: 1.3; }
-body[data-admin] .km-voyant[data-etat="alerte"] .km-voyant-titre { color: var(--km-cuivre); }
 body[data-admin] .km-voyant-detail { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; }
-body[data-admin] .km-point { flex-shrink: 0; width: 12px; height: 12px; margin-top: 4px; border-radius: 999px; }
-body[data-admin] .km-point[data-etat="ok"] { background: var(--km-vert); }
-body[data-admin] .km-point[data-etat="alerte"] { background: var(--km-rouge); box-shadow: 0 0 0 2px var(--km-creme); }
-body[data-admin] .km-point[data-etat="inconnu"] { border: 2px solid var(--km-sapin-doux); }
+body[data-admin] .km-point { flex-shrink: 0; box-sizing: border-box; width: 12px; height: 12px; margin: 4px 0 0 3px; border-radius: 999px; }
+body[data-admin] .km-point[data-etat="ok"] { background: var(--km-sapin); box-shadow: 0 0 0 3px var(--km-creme); }
+body[data-admin] .km-point[data-etat="alerte"] { background: var(--km-sapin); box-shadow: 0 0 0 3px var(--km-creme); }
+body[data-admin] .km-point[data-etat="inconnu"] { border: 2px solid var(--km-sapin); background: transparent; }
+
+/* Pastilles « en attente » (menu et barre du pouce) : fond cuivre, chiffre sapin. */
+body[data-admin] .km-pastille { border: 1px solid var(--km-sapin); background: var(--km-cuivre); color: var(--km-sapin); }
 body[data-admin] .km-compte { font-weight: 600; }
 body[data-admin] .km-compte[aria-expanded="true"] .km-chevron { transform: rotate(90deg); }
 body[data-admin] .km-version { margin: 4px 8px 0; font-family: var(--font-mono), monospace; font-size: 12px; color: var(--km-sapin-doux); }
@@ -209,7 +222,7 @@ body[data-admin] .km-vide { margin: 4px 0; padding: 10px; border: 1px dashed var
 body[data-admin] .km-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* Tiroir du telephone. */
-body[data-admin] .km-tiroir-fond { position: fixed; inset: 0; z-index: 50; background: rgb(31 34 26 / 0.55); }
+body[data-admin] .km-tiroir-fond { position: fixed; inset: 0; z-index: 50; background: color-mix(in srgb, var(--km-sapin) 55%, transparent); }
 body[data-admin] .km-tiroir {
   position: fixed;
   top: 0;
@@ -223,6 +236,6 @@ body[data-admin] .km-tiroir {
   overscroll-behavior: contain;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
-  box-shadow: 8px 0 24px -12px rgb(31 34 26 / 0.45);
+  box-shadow: 8px 0 24px -12px color-mix(in srgb, var(--km-sapin) 45%, transparent);
 }
 body[data-admin] .km-tiroir-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 0 20px; }

@@ -26,7 +26,7 @@ import { AdminNavProvider } from "@/components/admin/AdminNavProvider";
 import { SuiviPages } from "./_k/SuiviPages";
 import { loadFond } from "@/lib/admin/nav-prefs";
 import { chargerMenu } from "@/lib/admin/menu-prefs";
-import { chargerEtatSecurite, ETAT_SECURITE_VIDE } from "@/lib/admin/menu-securite";
+import { chargerEtatSecurite, debutDeSession, ETAT_SECURITE_VIDE, nomDuCompte } from "@/lib/admin/menu-securite";
 import { loadPendingCounts, sansAlertesPour } from "@/lib/admin/pending-counts";
 import { MENU_RESPONSABLES } from "@/components/admin/admin-menu";
 import { chargerReglagesAcces, estResponsableConformite } from "@/lib/conformite/acces";
@@ -152,7 +152,9 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
   const [menu, pendingCounts, securite, fond, reglages] = await Promise.all([
     chargerMenu(supabase, user.id).catch(() => ({ disponible: false, disposition: null })),
     idle ? Promise.resolve({}) : loadPendingCounts().catch(() => ({})),
-    idle ? Promise.resolve(ETAT_SECURITE_VIDE) : chargerEtatSecurite().catch(() => ETAT_SECURITE_VIDE),
+    idle
+      ? Promise.resolve(ETAT_SECURITE_VIDE)
+      : chargerEtatSecurite({ email: user.email, debutMs: debutDeSession(aal?.currentAuthenticationMethods) }).catch(() => ETAT_SECURITE_VIDE),
     loadFond(supabase, user.email).catch(() => "gris" as const),
     chargerReglagesAcces(supabase).catch(() => null),
   ]);
@@ -164,6 +166,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
       disponible={menu.disponible}
       initialCounts={sansAlertesPour(pendingCounts, responsable)}
       initialSecurite={securite}
+      compte={nomDuCompte(user)}
       masquees={responsable ? [] : MENU_RESPONSABLES}
       initialFond={fond}
     >
