@@ -173,19 +173,83 @@ export function deplacerPage(d: Disposition, pageId: string, versEspace: string,
   return n;
 }
 
-/** Place visee a la fin d'un glisser de page ; null : lache hors du menu ou annule. */
-export type CibleGlisser = { espace: string; index: number } | null;
+/** Position du pointeur (coordonnees de l'ecran) ; null : glisser au clavier. */
+export type Pointeur = { x: number; y: number } | null;
+/** Rectangle de la liste du menu en personnalisation (getBoundingClientRect). */
+export type RectangleMenu = { left: number; top: number; right: number; bottom: number } | null;
+/** Ce que vise le lacher, calcule depuis la cible finale de l'evenement de fin. */
+export type Lacher =
+  | { sorte: "page"; page: string; espace: string; index: number }
+  | { sorte: "espace"; espace: string; index: number }
+  | null;
+
+/** Vrai si le pointeur est dans le rectangle du menu (bords compris). */
+export function pointeurDansMenu(pointeur: Pointeur, rectangle: RectangleMenu): boolean {
+  if (!pointeur || !rectangle) return false;
+  return pointeur.x >= rectangle.left && pointeur.x <= rectangle.right && pointeur.y >= rectangle.top && pointeur.y <= rectangle.bottom;
+}
 
 /**
- * Fin du glisser d'une page (souris, doigt ou clavier). `avant` est la photo
- * de la disposition prise au debut du glisser, `courante` celle du moment
- * (la page a pu passer dans un autre espace pendant le survol). Sans cible,
- * la disposition d'avant le glisser revient telle quelle, meme si la page a
- * survole un autre espace ; avec une cible, la page y est posee.
+ * Decision au lacher d'un glisser (souris, doigt ou clavier), seule regle
+ * utilisee par le menu en personnalisation :
+ *   - pas de cible, ou pointeur hors du rectangle du menu : la copie prise au
+ *     debut du glisser revient telle quelle (rien n'est enregistre), meme si
+ *     la page a survole un autre espace entre-temps ;
+ *   - sinon le deplacement est applique a la disposition courante.
+ * Au clavier (pointeur null), seule la cible compte : Echap annule par une
+ * autre voie (annulerGlisser), Espace ou Entree pose.
  */
-export function finGlisserPage(avant: Disposition, courante: Disposition, pageId: string, cible: CibleGlisser): Disposition {
-  if (!cible) return avant;
-  return deplacerPage(courante, pageId, cible.espace, cible.index);
+export function decisionLacher(copieDepart: Disposition, dispositionCourante: Disposition, pointeur: Pointeur, rectangleMenu: RectangleMenu, lacher: Lacher): Disposition {
+  if (!lacher) return copieDepart;
+  if (pointeur !== null && !pointeurDansMenu(pointeur, rectangleMenu)) return copieDepart;
+  if (lacher.sorte === "espace") return deplacerEspace(dispositionCourante, lacher.espace, lacher.index);
+  return deplacerPage(dispositionCourante, lacher.page, lacher.espace, lacher.index);
+}
+
+/** Espace qui contient une page. */
+export function espaceDans(d: Disposition, pageId: string): EspaceDispo | null {
+  return d.espaces.find((e) => e.pages.includes(pageId)) ?? null;
+}
+
+/**
+ * Espace vise par une cible du glisser. Identifiants du menu en
+ * personnalisation : « p:<page> » (une page), « c:<espace> » (la zone des
+ * pages d'un espace), « e:<espace> » (l'espace lui-meme).
+ */
+export function espaceVise(d: Disposition, cibleId: string | number): EspaceDispo | null {
+  const id = String(cibleId);
+  const cle = id.slice(2);
+  if (id.startsWith("p:")) return espaceDans(d, cle);
+  if (id.startsWith("c:") || id.startsWith("e:")) return d.espaces.find((e) => e.id === cle) ?? null;
+  return null;
+}
+
+/**
+ * Ce que vise le lacher, calcule depuis la cible finale de l'evenement de
+ * fin et la disposition la plus recente (jamais un etat en retard). Sans
+ * cible lisible : null.
+ */
+export function lacherVise(d: Disposition, actifId: string | number, cibleId: string | number | null): Lacher {
+  if (cibleId === null) return null;
+  const actif = String(actifId);
+  const vers = espaceVise(d, cibleId);
+  if (!vers) return null;
+  if (actif.startsWith("e:")) {
+    const index = d.espaces.findIndex((e) => e.id === vers.id);
+    return index < 0 ? null : { sorte: "espace", espace: actif.slice(2), index };
+  }
+  if (!actif.startsWith("p:")) return null;
+  const page = actif.slice(2);
+  const de = espaceDans(d, page);
+  if (!de) return null;
+  const cible = String(cibleId);
+  const index = cible.startsWith("p:") ? vers.pages.indexOf(cible.slice(2)) : vers.id === de.id ? de.pages.indexOf(page) : vers.pages.length;
+  return { sorte: "page", page, espace: vers.id, index: Math.max(0, index) };
+}
+
+/** Annulation d'un glisser (Echap, perte de la fenetre) : la copie prise au debut revient. */
+export function annulerGlisser(copieDepart: Disposition | null, dispositionCourante: Disposition): Disposition {
+  return copieDepart ?? dispositionCourante;
 }
 
 /** Deplace un espace a une position donnee. */

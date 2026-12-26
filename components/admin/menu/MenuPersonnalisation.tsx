@@ -4,8 +4,12 @@
 //   - souris : le deplacement commence apres 5 px ;
 //   - doigt : court delai d'activation (200 ms) sur la poignee, pour ne pas
 //     gener le defilement ;
-//   - clavier : Espace ou Entree sur la poignee, fleches, Espace pour poser,
-//     Echap pour annuler ; annonces en francais pour les lecteurs d'ecran.
+//   - clavier : Espace ou Entree sur la poignee, fleches, Espace ou Entree
+//     pour poser, Echap pour annuler, Tab bloque pendant le glisser ;
+//     annonces en francais pour les lecteurs d'ecran.
+// Au lacher, decisionLacher (lib/admin/menu-disposition.ts) decide seule :
+// pointeur hors du rectangle de la liste ou aucune cible, la copie prise au
+// debut du glisser revient ; sinon le deplacement est applique.
 // On peut : reordonner les pages, deplacer une page dans un autre espace,
 // reordonner les espaces, renommer un espace ou une page (clic sur le nom,
 // 1 a 40 caracteres, texte brut, Entree valide, Echap annule), creer un
@@ -14,12 +18,13 @@
 // enregistre par l'action serveur (validation cote serveur, session admin).
 // Le bloc fixe (securite, compte) n'est jamais ici. Renommer ou deplacer ne
 // change jamais l'adresse d'une page.
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   closestCenter,
   closestCorners,
   DndContext,
+  KeyboardCode,
   KeyboardSensor,
   MouseSensor,
   pointerWithin,
@@ -31,18 +36,22 @@ import {
   type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
+  type DragStartEvent,
   type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { GripVertical, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { PAGE_PAR_ID } from "@/components/admin/admin-menu";
 import {
+  annulerGlisser,
   completer,
-  deplacerEspace,
+  decisionLacher,
   deplacerPage,
   dispositionOrigine,
-  finGlisserPage,
+  espaceDans,
+  espaceVise,
   GROUPE_PERSO,
+  lacherVise,
   nettoyerNom,
   NOM_MAX,
   nouveauGroupe,
@@ -50,9 +59,9 @@ import {
   renommerPage,
   sansMasquees,
   supprimerGroupe,
-  type CibleGlisser,
   type Disposition,
   type EspaceDispo,
+  type Pointeur,
 } from "@/lib/admin/menu-disposition";
 import { useAdminNav } from "@/components/admin/AdminNavProvider";
 import { useNomsMenu } from "@/components/admin/menu/noms";
@@ -62,6 +71,15 @@ import { enregistrerMenuAction } from "@/app/admin/menu-actions";
 const deplacement = (t: { x: number; y: number } | null) => (t ? `translate3d(${Math.round(t.x)}px, ${Math.round(t.y)}px, 0)` : undefined);
 const sorte = (id: UniqueIdentifier) => String(id).slice(0, 2);
 const cle = (id: UniqueIdentifier) => String(id).slice(2);
+
+/** Position a l'ecran d'un evenement souris ou doigt ; null pour le clavier. */
+function coordonnees(e: Event | null): Pointeur {
+  if (!e) return null;
+  const doigts = (e as TouchEvent).touches?.length ? (e as TouchEvent).touches : (e as TouchEvent).changedTouches;
+  if (doigts && doigts.length) return { x: doigts[0].clientX, y: doigts[0].clientY };
+  const souris = e as MouseEvent;
+  return typeof souris.clientX === "number" && typeof souris.clientY === "number" ? { x: souris.clientX, y: souris.clientY } : null;
+}
 
 /** Pages : la cible sous le pointeur, sinon la plus proche. Espaces : entre eux seulement. */
 const collision: CollisionDetection = (args) => {
@@ -237,22 +255,25 @@ export function MenuPersonnalisation() {
   const [edition, setEdition] = useState<string | null>(null);
   const [confirmer, setConfirmer] = useState(false);
   const [etat, setEtat] = useState<"repos" | "envoi" | "echec" | "session">("repos");
-  // Photo de la disposition prise au debut du glisser, rendue s'il est annule
+  // Copie de la disposition prise au debut du glisser, rendue s'il est annule
   // ou lache hors du menu.
   const avantGlisser = useRef<Disposition | null>(null);
+  // Disposition du moment pendant le glisser, tenue a jour sans attendre le
+  // rendu de React : le lacher part toujours de la plus recente.
+  const pendantGlisser = useRef<Disposition | null>(null);
+  // Derniere position du pointeur (null : glisser au clavier).
+  const pointeur = useRef<Pointeur>(null);
+  // Liste du menu en personnalisation : son rectangle delimite « dans le menu ».
+  const liste = useRef<HTMLUListElement | null>(null);
+  // Ecouteurs poses le temps d'un glisser (pointeur ou touche Tab), retires
+  // aussi si le menu disparait pendant un glisser.
+  const finEcoute = useRef<(() => void) | null>(null);
+  useEffect(() => () => finEcoute.current?.(), []);
   // Toute modification garde les pages reservees hors de la vue de qui n'a pas le role.
   const changer = (f: (d: Disposition) => Disposition) => setBrouillon((d) => sansMasquees(f(d ?? depart()), masquees));
   const remplacer = (d: Disposition) => setBrouillon(sansMasquees(d, masquees));
 
   const nomEspace = (e: EspaceDispo) => e.nom ?? (GROUPE_PERSO.test(e.id) ? "" : nomOrigine(e.id));
-  const espaceDe = (pageId: string) => brouillon.espaces.find((e) => e.pages.includes(pageId)) ?? null;
-  /** Espace vise par une cible (page, zone d'un espace ou espace). */
-  const espaceCible = (id: UniqueIdentifier): string | null => {
-    const s = sorte(id);
-    if (s === "p:") return espaceDe(cle(id))?.id ?? null;
-    if (s === "c:" || s === "e:") return cle(id);
-    return null;
-  };
   const nomDe = (id: UniqueIdentifier): string => {
     const s = sorte(id);
     if (s === "p:") return brouillon.noms[cle(id)] ?? (PAGE_PAR_ID.has(cle(id)) ? nomOrigine(cle(id)) : "");
@@ -263,7 +284,12 @@ export function MenuPersonnalisation() {
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    // Au clavier, seuls Echap (annule) et Espace ou Entree (pose) terminent le
+    // glisser ; Tab ne pose plus rien et reste bloque pendant le glisser.
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: [KeyboardCode.Space, KeyboardCode.Enter], cancel: [KeyboardCode.Esc], end: [KeyboardCode.Space, KeyboardCode.Enter] },
+    }),
   );
 
   const annonces: Announcements = {
@@ -273,38 +299,76 @@ export function MenuPersonnalisation() {
     onDragCancel: ({ active }) => t("dnd_annule", { nom: nomDe(active.id) }),
   };
 
-  // Page passee dans un autre espace pendant le glisser.
-  const surDessus = ({ active, over }: DragOverEvent) => {
-    if (!over || sorte(active.id) !== "p:") return;
-    const page = cle(active.id);
-    const de = espaceDe(page)?.id;
-    const vers = espaceCible(over.id);
-    if (!de || !vers || de === vers) return;
-    const cible = brouillon.espaces.find((e) => e.id === vers);
-    const index = sorte(over.id) === "p:" && cible ? cible.pages.indexOf(cle(over.id)) : (cible?.pages.length ?? 0);
-    changer((d) => deplacerPage(d, page, vers, index));
-  };
-  const aLaFin = ({ active, over }: DragEndEvent) => {
-    const avant = avantGlisser.current ?? brouillon;
+  /** Fin d'un glisser : retire les ecouteurs et oublie la copie. */
+  const finir = () => {
+    finEcoute.current?.();
+    finEcoute.current = null;
     avantGlisser.current = null;
-    if (sorte(active.id) === "e:") {
-      // Espace lache hors du menu : rien ne bouge (photo d'avant le glisser).
-      if (!over) return remplacer(avant);
-      const vers = espaceCible(over.id);
-      const index = brouillon.espaces.findIndex((e) => e.id === vers);
-      if (vers && index >= 0) changer((d) => deplacerEspace(d, cle(active.id), index));
-      return;
+    pendantGlisser.current = null;
+    pointeur.current = null;
+  };
+
+  const auDebut = ({ activatorEvent }: DragStartEvent) => {
+    avantGlisser.current = brouillon;
+    pendantGlisser.current = brouillon;
+    setEdition(null);
+    finEcoute.current?.();
+    const depart = coordonnees(activatorEvent);
+    pointeur.current = depart;
+    if (depart) {
+      // Souris ou doigt : derniere position du pointeur, a chaque mouvement.
+      const suivre = (e: MouseEvent | TouchEvent) => {
+        const p = coordonnees(e);
+        if (p) pointeur.current = p;
+      };
+      document.addEventListener("mousemove", suivre, { capture: true, passive: true });
+      document.addEventListener("touchmove", suivre, { capture: true, passive: true });
+      finEcoute.current = () => {
+        document.removeEventListener("mousemove", suivre, { capture: true });
+        document.removeEventListener("touchmove", suivre, { capture: true });
+      };
+    } else {
+      // Clavier : Tab bloque jusqu'a la pose (Espace, Entree) ou l'annulation (Echap).
+      const bloquerTab = (e: KeyboardEvent) => {
+        if (e.key !== "Tab") return;
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      document.addEventListener("keydown", bloquerTab, { capture: true });
+      finEcoute.current = () => document.removeEventListener("keydown", bloquerTab, { capture: true });
     }
-    // Page : sans cible, la photo d'avant le glisser revient, meme si la page
-    // a survole un autre espace ; sinon elle est posee a sa nouvelle place.
+  };
+
+  // Page passee dans un autre espace pendant le survol (disposition tenue a
+  // jour dans pendantGlisser, puis montree).
+  const surDessus = ({ active, over }: DragOverEvent) => {
+    const d = pendantGlisser.current;
+    if (!d || !over || sorte(active.id) !== "p:") return;
     const page = cle(active.id);
-    const esp = espaceDe(page);
-    let cible: CibleGlisser = null;
-    if (over && esp) {
-      const surPage = sorte(over.id) === "p:" && espaceDe(cle(over.id))?.id === esp.id;
-      cible = { espace: esp.id, index: esp.pages.indexOf(surPage ? cle(over.id) : page) };
-    }
-    remplacer(finGlisserPage(avant, brouillon, page, cible));
+    const de = espaceDans(d, page)?.id;
+    const vers = espaceVise(d, over.id);
+    if (!de || !vers || de === vers.id) return;
+    const index = sorte(over.id) === "p:" ? vers.pages.indexOf(cle(over.id)) : vers.pages.length;
+    const suivante = sansMasquees(deplacerPage(d, page, vers.id, index), masquees);
+    pendantGlisser.current = suivante;
+    setBrouillon(suivante);
+  };
+
+  // Lacher : la cible finale de l'evenement, la disposition la plus recente et
+  // la derniere position du pointeur vont a decisionLacher, seule regle.
+  const aLaFin = ({ active, over }: DragEndEvent) => {
+    const copie = avantGlisser.current ?? brouillon;
+    const courante = pendantGlisser.current ?? brouillon;
+    const p = pointeur.current;
+    const rect = liste.current?.getBoundingClientRect() ?? null;
+    finir();
+    remplacer(decisionLacher(copie, courante, p, rect, lacherVise(courante, active.id, over?.id ?? null)));
+  };
+
+  const aLAnnulation = () => {
+    const copie = avantGlisser.current;
+    finir();
+    remplacer(annulerGlisser(copie, brouillon));
   };
 
   const terminer = async () => {
@@ -347,19 +411,13 @@ export function MenuPersonnalisation() {
         sensors={sensors}
         collisionDetection={collision}
         accessibility={{ announcements: annonces, screenReaderInstructions: { draggable: t("dnd_consigne") } }}
-        onDragStart={() => {
-          avantGlisser.current = brouillon;
-          setEdition(null);
-        }}
+        onDragStart={auDebut}
         onDragOver={surDessus}
         onDragEnd={aLaFin}
-        onDragCancel={() => {
-          if (avantGlisser.current) remplacer(avantGlisser.current);
-          avantGlisser.current = null;
-        }}
+        onDragCancel={aLAnnulation}
       >
         <SortableContext items={brouillon.espaces.map((e) => `e:${e.id}`)} strategy={verticalListSortingStrategy}>
-          <ul className="km-perso-liste">
+          <ul ref={liste} className="km-perso-liste">
             {brouillon.espaces.map((e) => (
               <BlocEspace
                 key={e.id}

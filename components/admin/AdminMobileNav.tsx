@@ -76,7 +76,7 @@ export function AdminMobileHeader() {
       data-admin-mobile-header
       className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-gold bg-ink px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-bg md:hidden"
     >
-      <p className="min-w-0 break-words font-display text-xl font-bold leading-tight" data-admin-mobile-title>
+      <p className="min-w-0 break-words font-display text-xl font-bold leading-tight" data-admin-mobile-title tabIndex={-1}>
         {pageTitle ?? nomCourant ?? t("header_title")}
       </p>
       <AdminLogoutButton />
@@ -101,12 +101,20 @@ export function AdminMobileNav() {
     menuRef.current?.focus();
   };
 
-  // Fermeture a chaque changement de page.
+  // Fermeture a chaque changement de page. Si le tiroir etait ouvert, le
+  // curseur va sur le titre de la nouvelle page (en-tete du telephone), pas
+  // sur le bouton Menu, qui ne vole pas le curseur a la page.
   const [lastPath, setLastPath] = useState(pathname);
+  const [versTitre, setVersTitre] = useState(0);
   if (lastPath !== pathname) {
     setLastPath(pathname);
+    if (open) setVersTitre((n) => n + 1);
     setOpen(false);
   }
+  useEffect(() => {
+    if (versTitre === 0) return;
+    document.querySelector<HTMLElement>("[data-admin-mobile-title]")?.focus({ preventScroll: true });
+  }, [versTitre]);
 
   // Cmd+K ou Ctrl+K sur telephone (clavier relie) : ouvre le tiroir sur la recherche.
   useEffect(() => {
