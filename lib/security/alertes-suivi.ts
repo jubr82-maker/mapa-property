@@ -1,7 +1,7 @@
 // Suivi des alertes de securite (25 dec. 2026, SQL 63) : une anomalie ouvre
 // une alerte, notifiee tout de suite puis toutes les 10 minutes tant qu'elle
 // n'est pas marquee « Vu » ; sans reponse au bout d'une heure, elle part aussi
-// chez le relais (Frederic). La repetition est lancee par Supabase (SQL 64),
+// chez le relais (MAPA_ALERTE_RELAIS_EMAIL). La repetition est lancee par Supabase (SQL 64),
 // qui appelle /api/cron/alertes. Aucune donnee de client : type, codes et
 // nombres. Sans le SQL 63 : seuls les e-mails d'alerte partent, comme avant.
 import { getTranslations } from "next-intl/server";

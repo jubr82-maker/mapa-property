@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { ContactReveal } from "@/components/contact-reveal";
 import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
-import { getGreetingKey, type GreetingKey } from "./chatbot-knowledge";
+import { getGreetingKey, type GreetingKey } from "./page-context";
 import { replyText } from "@/lib/chatbot/reply";
 import { ELENA_MAX_MESSAGE_CHARS } from "@/lib/elena/limits";
 import { TexteEntier } from "@/components/ui/NomPropre";

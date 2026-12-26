@@ -255,14 +255,14 @@ await test("2. titre d'une recherche : court, lieu en communes entieres, marque 
 });
 
 await test("3. mentions legales : donnees structurees avec un @type (meme etablissement)", () => {
-  const data = legalNoticeOrganization("https://mapaproperty.lu");
+  const data = legalNoticeOrganization("fr");
   const html = `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
   const facts = parsePage(html);
   assert.deepEqual(facts.jsonld, { valid: 1, invalid: 0, noType: 0 });
   assert.equal(data["@type"], "RealEstateAgent");
   assert.equal(data["@id"], "https://mapaproperty.lu#organization");
   const page = read("app/[locale]/legal/mentions-legales/page.tsx");
-  assert.ok(page.includes("<JsonLd data={legalNoticeOrganization()} />"));
+  assert.ok(page.includes("<JsonLd data={legalNoticeGraph(locale)} />"));
   // Avant : bloc sans @type -> signale par le controle.
   const before = parsePage(`<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@id": "x#organization", vatID: "LU0" })}</script>`);
   assert.equal(before.jsonld.noType, 1);

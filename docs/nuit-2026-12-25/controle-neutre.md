@@ -95,3 +95,25 @@ Jugé correct par l'agent :
 - publication bloquée par toutes les voies, Apimo comprise ;
 - délai et villages sur la fiche ;
 - relances « Parti ailleurs » seulement avec accord et validation.
+
+## Série 3 (26 décembre) : relecture des 28 contrôles en échec
+
+Agent neutre, sans écriture dans le projet, sans serveur ni compilation. Verdicts :
+- 1 à 11 : Corrigé (garde `requireAdmin()` en première instruction ; refus sans lecture, écriture ni envoi, test-serie3 1b).
+- 12 : Test dépassé, au moins aussi strict. 13 : Corrigé, conséquence du 12.
+- 14 : Test dépassé, avec réserve (12 mois choisis la nuit).
+- 15, 16, 18 : Corrigé. 17 : Corrigé, avec réserve de sens (défaut A).
+- 19 : Partiel, non mesuré (JavaScript traité, CSS non traité).
+- 20 à 23, 28 : Test dépassé, aussi strict. 24, 25 : Test dépassé, plus strict.
+- 26 : Non vérifié (build nécessaire). 27 : Corrigé statiquement, build non vérifié.
+
+Défauts nouveaux :
+- A. Moyen : la fiche incident disait « Le relais est le référent données ». CORRIGÉ dans la passe unique.
+- B. Moyen : le CSS du n° 19 n'est pas traité. NOTÉ (question à Julien).
+- C. Faible : la liste des noms masqués dépend de `PERSONNES_MAPA`. L'ensemble est identique (375 noms). NOTÉ.
+- D. Faible : « Rien n'a été enregistré » peut être faux. CORRIGÉ dans la passe unique.
+- E. Faible : 12 mois pour `securite_alertes`, durée choisie la nuit. NOTÉ (question).
+- F. Faible : le bloc de l'établissement est aussi recopié dans les données de la page (1 867 octets). NOTÉ.
+- G. Faible, ancien : test-correctifs-controle s'arrête avant sa partie modifiée. NOTÉ.
+- H. Info : en mode beta, la vérification des sitemaps est sautée avec « NON VERIFIE ». NOTÉ.
+- I. Ancien : TVA et RCS hors des mentions légales (`messages/*.json` s4_body, `app/[locale]/mentions-acquisition/page.tsx:102`). NOTÉ.

@@ -163,7 +163,10 @@ test("redirections 308 : un controle par format d'adresse", async () => {
       }
       const body = r.body ?? "";
       if (r.status !== 404 || !body.includes(`action="/${l}/biens"`) || !body.includes(`href="/${l}/contact"`)) {
-        failures.push(`/${l}/cette-page-n-existe-pas -> ${r.status} (attendu 404 avec recherche et liens)`);
+        // Serie 3 (26/12) : motif precis, sans rien relacher (meme condition).
+        const h1 = body.match(/<h1[^>]*>([^<]{0,80})/)?.[1] ?? "aucun h1";
+        const page404Next = /next-error-h1/.test(body) ? ", page 404 par defaut de Next.js" : "";
+        failures.push(`/${l}/cette-page-n-existe-pas -> ${r.status} (attendu 404 avec recherche et liens ; recherche ${body.includes(`action="/${l}/biens"`) ? "presente" : "absente"}, contact ${body.includes(`href="/${l}/contact"`) ? "present" : "absent"}, h1 « ${h1} »${page404Next})`);
       }
     }
   } finally {
@@ -324,7 +327,16 @@ test("sitemaps : chaque adresse indexable, canonical elle-meme (build)", async (
   try {
     const index = await server.request("/sitemap.xml");
     const files = [...(index.body ?? "").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
-    if (!files.length && !/beta\./.test(process.env.NEXT_PUBLIC_SITE_URL ?? "")) failures.push("index vide");
+    // Serie 3 (26/12) : mode beta lu sur le build teste lui-meme (son
+    // robots.txt), plus sur l'environnement du processus de test, qui ne
+    // connait pas l'adresse inscrite dans le build (lib/sitemaps.ts,
+    // isBetaSite). Index vide seulement si ce build bloque tout le site ;
+    // index rempli alors que tout est bloque : incoherence, echec aussi.
+    const robots = (await server.request("/robots.txt")).body ?? "";
+    const buildBeta = /^Disallow: \/\s*$/m.test(robots) && !/^Allow:/m.test(robots);
+    if (!files.length && !buildBeta) failures.push("index vide");
+    if (files.length && buildBeta) failures.push("index rempli alors que robots.txt bloque tout le site (beta)");
+    if (buildBeta) console.log("NON VERIFIE : build en mode beta (robots.txt bloque tout), sitemaps vides par construction");
     for (const f of files) {
       const xml = (await server.request(f)).body ?? "";
       for (const loc of [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, "&"))) {

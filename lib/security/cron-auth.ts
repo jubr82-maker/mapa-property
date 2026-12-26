@@ -23,3 +23,18 @@ export function isAuthorizedCron(req: Request): boolean {
   // longueur du secret (etape 1, dec. 2026).
   return sameSecret(req.headers.get("authorization"), `Bearer ${secret}`);
 }
+
+/** Longueur minimale du secret des rappels d'alertes (32 caracteres aleatoires). */
+export const ALERTES_SECRET_MIN = 32;
+
+/**
+ * Rappels des alertes (app/api/cron/alertes, appeles par Supabase, SQL 64).
+ * Secret SEPARE : ALERTES_CRON_SECRET, jamais CRON_SECRET (la base ne doit pas
+ * pouvoir lancer la sauvegarde). Absent, vide, trop court ou faux : refus.
+ * Comparaison a temps constant ; le secret n'est jamais journalise.
+ */
+export function isAuthorizedAlertesCron(req: Request): boolean {
+  const secret = process.env.ALERTES_CRON_SECRET;
+  if (!secret || secret.length < ALERTES_SECRET_MIN) return false;
+  return sameSecret(req.headers.get("authorization"), `Bearer ${secret}`);
+}

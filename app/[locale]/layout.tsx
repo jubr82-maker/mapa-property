@@ -1,6 +1,6 @@
 import { siteShareImage, SITE_SHARE_IMAGE_SIZE } from "@/lib/og";
 import type { Metadata } from "next";
-import { sanitizeCssColorOverrides } from "@/lib/security/sanitize";
+import { sanitizeCssColorOverrides, serializeJsonLd } from "@/lib/security/sanitize";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { Big_Shoulders, Archivo, JetBrains_Mono } from "next/font/google";
@@ -18,7 +18,7 @@ import { AttributionCapture } from "@/components/tracking/AttributionCapture";
 import { ConsentGatedMarketing } from "@/components/consent/ConsentGatedMarketing";
 import { CookieConsentBanner } from "@/components/consent/CookieConsentBanner";
 import { CONSENT_DECIDED_SCRIPT } from "@/lib/consent/decided-script";
-import { JsonLd } from "@/components/seo/JsonLd";
+import { EtablissementJsonLd } from "@/components/seo/EtablissementJsonLd";
 import { NoiseOverlay } from "@/components/ui/NoiseOverlay";
 import { AmbientBackgroundLite } from "@/components/effects/AmbientBackgroundLite";
 import { ScrollProgressBar } from "@/components/effects/ScrollProgressBar";
@@ -223,7 +223,7 @@ export default async function LocaleLayout({
         <AmbientBackgroundLite />
         <ScrollProgressBar />
         <NoiseOverlay />
-        <JsonLd data={homepageGraph(locale)} />
+        <EtablissementJsonLd html={serializeJsonLd(homepageGraph(locale))} />
         {/* SPRINT3 T1 : next-themes aligne sur le custom toggle + script
             anti-FOUC — meme storageKey 'mapa_theme', defaultTheme 'dark',
             enableSystem desactive (mode nuit force premier visiteur). Fix

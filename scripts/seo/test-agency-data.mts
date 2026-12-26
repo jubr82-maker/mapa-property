@@ -30,18 +30,34 @@ assert.equal(src.split(KG).length - 1, 1, "adresse Knowledge Graph : une seule c
 // Un seul bloc RealEstateAgent : le layout ; ni la page Agence ni les
 // mentions legales n'en publient un second.
 assert.ok(!read("app/[locale]/agence-immobiliere-luxembourg/page.tsx").includes("realEstateAgent("));
-// Mentions legales : simple complement de la meme entite (meme @id), avec
-// un @type depuis le controle Google du 13/11/2026 (bloc sans type
-// signale), meme nom et meme adresse publique.
+// Mentions legales (serie 3, 26/12) : UN SEUL bloc RealEstateAgent. La page
+// publie l'etablissement complet de la source centrale (realEstateAgent),
+// avec un @type (controle Google du 13/11/2026), plus TVA, RCS et
+// autorisation ; le layout ne publie pas le sien sur cette page.
 const legal = read("app/[locale]/legal/mentions-legales/page.tsx");
-assert.ok(legal.includes("<JsonLd data={legalNoticeOrganization()} />") && !/foundingDate|realEstateAgent\(/.test(legal));
-const { legalNoticeOrganization } = await import("../../lib/legal/notice-jsonld");
-const notice = legalNoticeOrganization("https://mapaproperty.lu");
-assert.equal(notice["@type"], "RealEstateAgent");
-assert.equal(notice["@id"], "https://mapaproperty.lu#organization");
-// Adresse publique identique a celle du layout (Dudelange), pas de date de creation.
-assert.ok(!("foundingDate" in notice));
-assert.equal((notice.address as { addressLocality: string }).addressLocality, "Dudelange");
+assert.ok(legal.includes("<JsonLd data={legalNoticeGraph(locale)} />") && !/foundingDate|realEstateAgent\(|vatID|Dudelange/.test(legal));
+const { legalNoticeOrganization, legalNoticeGraph } = await import("../../lib/legal/notice-jsonld");
+for (const l of ["fr", "en", "de"]) {
+  const notice = legalNoticeOrganization(l) as Record<string, unknown>;
+  const { vatID, identifier, ...rest } = notice;
+  // Exactement l'etablissement central, rien d'invente, plus les seuls numeros legaux.
+  assert.deepEqual(rest, realEstateAgent(l));
+  assert.equal(vatID, "LU31988923");
+  assert.equal((identifier as unknown[]).length, 2);
+  assert.equal(notice["@type"], "RealEstateAgent");
+  assert.equal(notice["@id"], realEstateAgent(l)["@id"]);
+  assert.equal((notice.address as { addressLocality: string }).addressLocality, "Dudelange");
+  const graph = legalNoticeGraph(l)["@graph"] as Record<string, unknown>[];
+  assert.equal(graph.filter((n) => n["@type"] === "RealEstateAgent").length, 1);
+}
+// Layout : le bloc central partout, sauf sur les mentions legales (trois langues).
+const layout = read("app/[locale]/layout.tsx");
+assert.ok(layout.includes("<EtablissementJsonLd html={serializeJsonLd(homepageGraph(locale))} />") && !/<JsonLd /.test(layout));
+const { MENTIONS_LEGALES_PATH } = await import("../../components/seo/EtablissementJsonLd");
+for (const l of ["fr", "en", "de"]) {
+  assert.ok(MENTIONS_LEGALES_PATH.test(`/${l}/legal/mentions-legales`));
+  for (const p of [`/${l}`, `/${l}/legal/rgpd`, `/${l}/contact`, `/${l}/legal/mentions-legales/x`]) assert.ok(!MENTIONS_LEGALES_PATH.test(p), p);
+}
 // Plus aucune creation en 2024 dans les textes, la meta et llms.txt.
 for (const l of ["fr", "en", "de"]) {
   const m = JSON.parse(read(`messages/${l}.json`));

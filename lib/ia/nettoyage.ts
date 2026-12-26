@@ -14,6 +14,7 @@
 // Dans les deux cas, un controle final cherche ce qui aurait echappe au
 // nettoyage : au moindre doute, l'appel est bloque.
 import { texteVersIA, type ValeurConnue } from "@/lib/conformite/versia";
+import { PERSONNES_MAPA } from "@/lib/crm/fiche";
 
 /** Une seule forme d'ecriture : chiffres pleine chasse, caracteres invisibles, espaces speciaux. */
 export function normaliser(texte: string): string {
@@ -35,13 +36,17 @@ export const NOMS_FREQUENTS: ReadonlySet<string> = new Set(
   (
     "adam adele adrien agnes alain alex alexandra alexandre alice aline amelie ana andre andrea andreas anna anne antoine antonio antonia arnaud arthur audrey aurelie axel " +
     "beatrice benjamin benoit bernard bettina brigitte bruno camille carine carla carlos carmen caroline catherine cecile cedric celine charles charlotte chantal christian christiane christine christophe claire claude claudia clara clement corinne cristina " +
-    "damien daniel daniela danielle david denis didier dominique edouard elena elisabeth elise elodie emilie emma emmanuel eric erika esther etienne eva fabien fabienne fabio fabrice felix fernand fernando florence florian francis francisco franck francois francoise frank frederic " +
+    "damien daniel daniela danielle david denis didier dominique edouard elena elisabeth elise elodie emilie emma emmanuel eric erika esther etienne eva fabien fabienne fabio fabrice felix fernand fernando florence florian francis francisco franck francois francoise frank " +
     "gabriel gaston genevieve georges gerard gilbert gilles giovanni gregory guillaume guy hans heinz helene henri herve hubert hugo ines ingrid irene isabelle ivan jacqueline jacques james jean jeanne jennifer jerome jessica joana joao joel johanna john jorge jose josee joseph josette josiane julia julie julien juliette jurgen " +
     "karim karin karl katia klaus kevin laetitia laura laurence laurent lea leon lena liliane linda lisa louis louise luc luca lucas lucie ludovic luis luisa lydie madeleine manuel manuela marc marcel marco margot maria marianne marie marine mario marion martin martine mathieu mathilde matthias maurice max maxime melanie michael michel michele miguel mireille mohamed monika monique myriam " +
     "nadia nadine nathalie nicolas nicole noemie norbert oliver olivier oscar pascal patricia patrick paul paula paulo pedro peter petra philippe pierre rachel ralph raymond regis remi renate rene ricardo richard robert roger roland romain rosa rui sabine samuel sandra sandrine sara sarah sebastien serge silvia simon simone sofia sonia sophie stefan stephan stephane stephanie susanne suzanne sven sylvain sylvie " +
     "tania thierry thomas tom valerie veronique victor vincent virginie vivian walter werner william wolfgang xavier yann yannick yasmine yves yvette yvonne zoe " +
-    "almeida alves bauer becker berg bernardi bertrand brebion carvalho costa da-silva dias dos-santos dubois dupond dupont durand faber fernandes ferreira feller fischer fonseca garcia gomes goncalves gonzalez hansen hoffmann huber jacobs kayser keller kieffer klein koch kohn kremer krier lambert lang lefebvre legrand leroy lopes lopez ludwig mannis marques martinez martins meier mendes meyer molitor moreau muller nguyen oliveira pereira peters petit perez pinto reding reuter ribeiro richter rodrigues rossi rousseau santos schaefer schiltz schmidt schmit schmitz schneider schroeder schumacher schulz silva simon smith soares sousa thill theis teixeira thoma wagner weber weis weiss welter weyland wolff zimmer"
-  ).split(/\s+/),
+    "almeida alves bauer becker berg bernardi bertrand brebion carvalho costa da-silva dias dos-santos dubois dupond dupont durand faber fernandes ferreira feller fischer fonseca garcia gomes goncalves gonzalez hansen hoffmann huber jacobs kayser keller kieffer klein koch kohn kremer krier lambert lang lefebvre legrand leroy lopes lopez ludwig marques martinez martins meier mendes meyer molitor moreau muller nguyen oliveira pereira peters petit perez pinto reding reuter ribeiro richter rodrigues rossi rousseau santos schaefer schiltz schmidt schmit schmitz schneider schroeder schumacher schulz silva simon smith soares sousa thill theis teixeira thoma wagner weber weis weiss welter weyland wolff zimmer"
+  )
+    .split(/\s+/)
+    // Personnes de MAPA Property : prises dans la seule liste fermee qui les
+    // nomme (lib/crm/fiche.ts), jamais recopiees ici (serie 3, 26/12).
+    .concat(PERSONNES_MAPA.flatMap((p) => p.split("_"))),
 );
 
 /**

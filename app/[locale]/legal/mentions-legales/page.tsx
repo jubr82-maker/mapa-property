@@ -6,11 +6,12 @@ import { mentions } from "@/lib/legal/mentions";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { legalNoticeOrganization } from "@/lib/legal/notice-jsonld";
+import { legalNoticeGraph } from "@/lib/legal/notice-jsonld";
 type Locale = keyof typeof mentions;
 
-// Donnees structurees : complement de l'etablissement (#organization) avec
-// les identifiants legaux, type RealEstateAgent (lib/legal/notice-jsonld.ts).
+// Donnees structurees : l'etablissement unique (#organization), complet, avec
+// les identifiants legaux (lib/legal/notice-jsonld.ts) ; le layout ne publie
+// pas le sien sur cette page (un seul bloc RealEstateAgent).
 export async function generateMetadata({
   params,
 }: {
@@ -31,7 +32,7 @@ export default async function Page({
   return (
     <>
       <PageBreadcrumb locale={locale} path="/legal/mentions-legales" />
-      <JsonLd data={legalNoticeOrganization()} />
+      <JsonLd data={legalNoticeGraph(locale)} />
     <LegalLayout
       eyebrow={data.eyebrow}
       title={data.title}

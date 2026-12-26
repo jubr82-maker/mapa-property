@@ -31,7 +31,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { chercherDansDepot } from "../securite-ia/cherche-cles.mjs";
 import { evaluateAdminAccess, adminPageRedirect } from "../../lib/admin/admin-access";
-import { isAuthorizedCron } from "../../lib/security/cron-auth";
+import { isAuthorizedAlertesCron, isAuthorizedCron } from "../../lib/security/cron-auth";
 import {
   sanitizeArticleHtml,
   serializeJsonLd,
@@ -207,9 +207,13 @@ check("actions serveur trouvees", actionCount > 0);
 // C. Taches planifiees
 // ===========================================================================
 section = "C. Taches planifiees";
+// Serie 3 (26/12) : les rappels d'alertes ont leur PROPRE secret
+// (ALERTES_CRON_SECRET), garde isAuthorizedAlertesCron ; toutes les autres
+// taches gardent isAuthorizedCron (CRON_SECRET). Aucune autre exception.
+const CRON_GUARD = (f: string) => (f === "app/api/cron/alertes/route.ts" ? /isAuthorizedAlertesCron\(req\)/ : /isAuthorizedCron\(req\)/);
 for (const f of walk("app/api/cron", (p) => p.endsWith("route.ts")).sort()) {
   for (const { name, body } of exportedFunctions(read(f))) {
-    const g = firstIndex(body, /isAuthorizedCron\(req\)/);
+    const g = firstIndex(body, CRON_GUARD(f));
     const op = firstIndex(body, SENSITIVE_OP);
     check(`${f} ${name} : secret verifie avant toute operation`, g >= 0 && (op < 0 || g < op));
   }
@@ -226,6 +230,31 @@ for (const f of walk("app/api/cron", (p) => p.endsWith("route.ts")).sort()) {
   check("secret sans prefixe refuse", !isAuthorizedCron(req("secret-de-test-0123456789")));
   if (saved === undefined) delete process.env.CRON_SECRET;
   else process.env.CRON_SECRET = saved;
+}
+{
+  // Rappels d'alertes : secret separe, 32 caracteres minimum, temps constant.
+  const savedA = process.env.ALERTES_CRON_SECRET;
+  const savedC = process.env.CRON_SECRET;
+  const req = (h?: string) => new Request("https://x/api/cron/alertes", { method: "POST", headers: h ? { authorization: h } : {} });
+  const bon = "secret-alertes-de-test-0123456789abcdef";
+  delete process.env.ALERTES_CRON_SECRET;
+  check("alertes : secret absent du serveur, 'Bearer undefined' refuse", !isAuthorizedAlertesCron(req("Bearer undefined")));
+  check("alertes : secret absent du serveur, sans en-tete refuse", !isAuthorizedAlertesCron(req()));
+  process.env.ALERTES_CRON_SECRET = "";
+  check("alertes : secret vide refuse, meme 'Bearer '", !isAuthorizedAlertesCron(req("Bearer ")));
+  process.env.ALERTES_CRON_SECRET = "court-0123456789";
+  check("alertes : secret trop court refuse, meme exact", !isAuthorizedAlertesCron(req("Bearer court-0123456789")));
+  process.env.ALERTES_CRON_SECRET = bon;
+  check("alertes : bon secret accepte", isAuthorizedAlertesCron(req(`Bearer ${bon}`)));
+  check("alertes : faux secret refuse", !isAuthorizedAlertesCron(req(`Bearer ${bon.slice(0, -1)}x`)));
+  check("alertes : secret sans prefixe refuse", !isAuthorizedAlertesCron(req(bon)));
+  process.env.CRON_SECRET = "secret-de-test-0123456789";
+  check("alertes : CRON_SECRET refuse sur cette route", !isAuthorizedAlertesCron(req("Bearer secret-de-test-0123456789")));
+  check("autres taches : ALERTES_CRON_SECRET refuse", !isAuthorizedCron(new Request("https://x/api/cron/x", { headers: { authorization: `Bearer ${bon}` } })));
+  if (savedA === undefined) delete process.env.ALERTES_CRON_SECRET;
+  else process.env.ALERTES_CRON_SECRET = savedA;
+  if (savedC === undefined) delete process.env.CRON_SECRET;
+  else process.env.CRON_SECRET = savedC;
 }
 
 // ===========================================================================
@@ -663,8 +692,13 @@ section = "L. Regles d'acces et purge";
   const f04 = read("supabase/manual/execution/04_bloc_F.sql");
   const sqlRules = [...f04.matchAll(/\(\d, '(\w+)', '(\w+)', '(\d+) months'\)/g)].map((m) => `${m[1]}.${m[2]}.${m[3]}`).sort().join(",");
   // Tables du bloc F (les tables du controle quotidien, SQL 39, ont leurs propres durees).
-  const codeRules = RETENTION_RULES.filter((r) => !/^(controle_|seo_positions_daily)/.test(r.table)).map((r) => `${r.table}.${r.column}.${r.months}`).sort().join(",");
+  // Serie 3 (26/12) : les alertes de securite (SQL 63, sans donnee de client)
+  // ont aussi leur propre duree, hors bloc F, fixee ici a sa valeur exacte.
+  const HORS_BLOC_F = /^(controle_|seo_positions_daily|securite_alertes$)/;
+  const codeRules = RETENTION_RULES.filter((r) => !HORS_BLOC_F.test(r.table)).map((r) => `${r.table}.${r.column}.${r.months}`).sort().join(",");
   check("durees de conservation identiques au bloc F", sqlRules === codeRules && codeRules === "admin_auth_log.created_at.12,chatbot_logs.created_at.6,property_views.viewed_at.13,tracking_events.created_at.13", `${codeRules} / ${sqlRules}`);
+  const alertesRules = RETENTION_RULES.filter((r) => r.table === "securite_alertes").map((r) => `${r.table}.${r.column}.${r.days ?? `${r.months}m`}`).join(",");
+  check("alertes de securite : 12 mois, dans la limite de 13 mois de la politique (logs techniques)", alertesRules === "securite_alertes.ouverte_le.12m" && /logs techniques\s:\s13\smois maximum/.test(read("lib/legal/rgpd.ts")), alertesRules);
   const controleRules = RETENTION_RULES.filter((r) => /^(controle_|seo_positions_daily)/.test(r.table)).map((r) => `${r.table}.${r.column}.${r.days ?? `${r.months}m`}`).sort().join(",");
   check("controle quotidien : resultats et passages purges par la fonction SQL 46 seulement", controleRules === "controle_google_quota.day.90,seo_positions_daily.day.12m" && (PURGE_FUNCTIONS as readonly string[]).includes("controle_results_purge"), controleRules);
   const ret = read("lib/pilotage/retention.ts");
@@ -1494,10 +1528,18 @@ async function runtime() {
         continue;
       }
       const url = fill(f);
-      const a = await server.request(url);
-      check(`GET ${url} sans secret : 401`, a.status === 401, `statut ${a.status}`);
-      const b = await server.request(url, { headers: { authorization: "Bearer undefined" } });
-      check(`GET ${url} avec 'Bearer undefined' : 401`, b.status === 401, `statut ${b.status}`);
+      // Chaque methode exportee par la route (GET pour Vercel, POST pour les
+      // rappels d'alertes appeles par Supabase) : une methode absente
+      // repondrait 405 sans prouver la garde.
+      for (const { name: method } of exportedFunctions(read(f))) {
+        if (!/^(GET|POST)$/.test(method)) continue;
+        const a = await server.request(url, { method, body: method === "POST" ? "{}" : undefined });
+        check(`${method} ${url} sans secret : 401`, a.status === 401, `statut ${a.status}`);
+        const b = await server.request(url, { method, body: method === "POST" ? "{}" : undefined, headers: { authorization: "Bearer undefined" } });
+        check(`${method} ${url} avec 'Bearer undefined' : 401`, b.status === 401, `statut ${b.status}`);
+        const c = await server.request(url, { method, body: method === "POST" ? "{}" : undefined, headers: { authorization: "Bearer faux-secret-0123456789abcdef0123456789" } });
+        check(`${method} ${url} avec un faux secret : 401`, c.status === 401, `statut ${c.status}`);
+      }
     }
     for (const p of ["/admin", "/admin/leads", "/admin/securite", "/admin/documents", "/admin/activite", "/admin/trafic", "/admin/sante", "/admin/journal"]) {
       const r = await server.request(p);

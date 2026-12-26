@@ -587,33 +587,7 @@ ${getKnowledge(locale)}`;
   return base;
 };
 
-// Deduit le contexte de page depuis le pathname (partage entre la bulle
-// discrete et le panneau du chatbot).
-export const derivePageContext = (path: string): string => {
-  if (/\/biens\/[^/]+/.test(path)) return `property:${path.split("/").pop()}`;
-  if (/\/off-market\/[^/]+/.test(path))
-    return `offmarket:${path.split("/").pop()}`;
-  if (path.includes("/mandats")) return "mandate";
-  if (path.includes("/services")) return "service";
-  if (path.includes("/blog")) return "blog";
-  if (path.includes("/legal")) return "legal";
-  return "home";
-};
-
-// Determine uniquement la CLE de traduction du message d'accueil selon le
-// contexte de page. Aucun texte en dur ici : le composant client resout la
-// clef via next-intl (namespace "chatbot"), dans les 3 langues.
-export type GreetingKey =
-  | "greeting_property"
-  | "greeting_offmarket"
-  | "greeting_mandate"
-  | "greeting_service"
-  | "greeting_default";
-
-export const getGreetingKey = (pageContext?: string): GreetingKey => {
-  if (pageContext?.startsWith("property:")) return "greeting_property";
-  if (pageContext?.startsWith("offmarket:")) return "greeting_offmarket";
-  if (pageContext?.includes("mandat")) return "greeting_mandate";
-  if (pageContext?.includes("service")) return "greeting_service";
-  return "greeting_default";
-};
+// Contexte de page et cle d'accueil : dans ./page-context (module leger,
+// seul importe par la bulle et le panneau, serie 3 du 26/12). Re-exportes ici
+// pour le code serveur qui les prendrait encore dans ce fichier.
+export { derivePageContext, getGreetingKey, type GreetingKey } from "./page-context";

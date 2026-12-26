@@ -5,7 +5,7 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { derivePageContext } from "./chatbot-knowledge";
+import { derivePageContext } from "./page-context";
 import { inviteKeyFor, showInvite, visibleAfterRender } from "@/lib/chatbot/invite";
 import { useBubbleClearance } from "@/lib/ui/bubble-clearance";
 
