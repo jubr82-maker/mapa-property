@@ -14,7 +14,7 @@
  * FeaturedCard + ViewAllCTA partages entre les deux rendus.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { Valeur } from "@/components/ui/Valeur";
 import { useTranslations, useLocale } from "next-intl";
 import Image from "next/image";
@@ -307,21 +307,21 @@ function FeaturedMobileEmbla({ items }: Props) {
     // "pause au touch, reprend").
     [Autoplay({ delay: 4000, stopOnInteraction: false, stopOnMouseEnter: false })],
   );
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [scrollSnaps, setScrollSnaps] = useState<number[]>([]);
-
-  const onSelect = useCallback(() => {
-    if (!emblaApi) return;
-    setSelectedIndex(emblaApi.selectedScrollSnap());
-  }, [emblaApi]);
-
-  useEffect(() => {
-    if (!emblaApi) return;
-    setScrollSnaps(emblaApi.scrollSnapList());
-    emblaApi.on("select", onSelect);
-    emblaApi.on("reInit", onSelect);
-    onSelect();
-  }, [emblaApi, onSelect]);
+  // Position et nombre de points lus dans Embla, a chaque changement.
+  const abonner = useCallback(
+    (prevenir: () => void) => {
+      if (!emblaApi) return () => {};
+      emblaApi.on("select", prevenir);
+      emblaApi.on("reInit", prevenir);
+      return () => {
+        emblaApi.off("select", prevenir);
+        emblaApi.off("reInit", prevenir);
+      };
+    },
+    [emblaApi],
+  );
+  const selectedIndex = useSyncExternalStore(abonner, () => emblaApi?.selectedScrollSnap() ?? 0, () => 0);
+  const nbPoints = useSyncExternalStore(abonner, () => emblaApi?.scrollSnapList().length ?? 0, () => 0);
 
   return (
     <section className="page-marges py-5">
@@ -346,9 +346,9 @@ function FeaturedMobileEmbla({ items }: Props) {
       </div>
 
       {/* Dots — crème inactif / cuivre citron actif */}
-      {scrollSnaps.length > 1 && (
+      {nbPoints > 1 && (
         <div className="mt-4 flex justify-center gap-2">
-          {scrollSnaps.map((_, i) => (
+          {Array.from({ length: nbPoints }, (_, i) => (
             <button
               key={i}
               type="button"
