@@ -34,24 +34,23 @@ export function FadeInOnScrollSafe({
   duration = 700,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
 
+  // Meme regle que FadeInOnScroll (27 dec. 2026) : visible des le depart, masque
+  // seulement s'il est encore sous l'ecran.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (prefersReduced) {
-      setVisible(true);
-      return;
-    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    let premier = true;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        const sousEcran = entry.boundingClientRect.top >= window.innerHeight;
+        if (premier && !entry.isIntersecting && sousEcran) setVisible(false);
+        else if (premier || entry.isIntersecting) {
           setVisible(true);
           observer.disconnect();
         }
+        premier = false;
       },
       { threshold: 0.15, rootMargin: "0px 0px -50px 0px" },
     );

@@ -21,6 +21,10 @@ interface Props {
  * Fade-in + translateY/scale au scroll (IntersectionObserver, one-shot).
  * Désactivé si prefers-reduced-motion: reduce (contenu visible immédiat).
  * POL3-7 — animations UI globales. STEP3b : enrichi y/scale/duration.
+ *
+ * 27 dec. 2026 : le contenu est visible des le depart. Seul un bloc encore
+ * SOUS l'ecran est masque, le temps d'arriver a lui. Avant, tout bloc partait
+ * transparent : sans JavaScript, ou avant le defilement, il laissait un grand vide.
  */
 export function FadeInOnScroll({
   children,
@@ -31,24 +35,21 @@ export function FadeInOnScroll({
   duration = 700,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (prefersReduced) {
-      setVisible(true);
-      return;
-    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    let premier = true;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        const sousEcran = entry.boundingClientRect.top >= window.innerHeight;
+        if (premier && !entry.isIntersecting && sousEcran) setVisible(false);
+        else if (premier || entry.isIntersecting) {
           setVisible(true);
           observer.disconnect();
         }
+        premier = false;
       },
       { threshold: 0.15, rootMargin: "0px 0px -50px 0px" },
     );
