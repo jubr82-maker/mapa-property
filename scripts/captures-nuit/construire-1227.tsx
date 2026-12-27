@@ -6,6 +6,8 @@
 import { as } from "../test-helpers/fake-next";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { Socket } from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import postcss from "postcss";
@@ -26,8 +28,22 @@ const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")
 const rien = () => {};
 const ROUTEUR = { back: rien, forward: rien, refresh: rien, push: rien, replace: rien, prefetch: rien, hmrRefresh: rien } as never;
 
+// Toute connexion a un serveur (adresse et port) est refusee par ce programme ;
+// seul reste permis le canal local (fichier) de l'outil qui le lance.
+const connecter = Socket.prototype.connect;
+Socket.prototype.connect = function (this: Socket, ...a: unknown[]) {
+  const o = (Array.isArray(a[0]) ? a[0][0] : a[0]) as { path?: string } | undefined;
+  if (typeof o === "object" && o?.path) return (connecter as (...x: unknown[]) => Socket).apply(this, a);
+  throw new Error("Reseau interdit dans les captures");
+} as typeof connecter;
+
+// Remarque de React sur les listes, propre au rendu en deux temps d'ici : sans interet pour les captures.
+const erreurs = console.error;
+console.error = (...a: unknown[]) => (String(a[0]).includes('unique "key" prop') ? undefined : erreurs(...a));
+
 async function main() {
-  for (const k of ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "TURNSTILE_SECRET_KEY", "OUTLOOK_BROUILLONS_ACTIF"]) delete process.env[k];
+  // Aucune cle n'est lue : celles de Supabase sont retirees, puis remplacees par des valeurs fausses (fake-supabase.ts).
+  for (const k of ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "NEXT_PUBLIC_TURNSTILE_SITE_KEY", "SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "TURNSTILE_SECRET_KEY", "OUTLOOK_BROUILLONS_ACTIF"]) delete process.env[k];
   process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
   as("admin");
   const db = installFakeSupabase();
@@ -42,13 +58,18 @@ async function main() {
     lift: true, terraceArea: 12, caveArea: 6, closedGarages: 1, year: 2004, prixAchat: 380000, anneeAchat: 2012, delaiVente: "3_mois", replyLang: "fr", works: [{ category: "cuisine", year: 2019 }], origine: { campagne: "lien-abc2345", lien: "abc2345" },
   };
   const avis = preparerAvis(bien, REGLAGES_VIDES, { annee: 2026 })!;
+  // Les deux parcours dans l'admin : vente (visite gratuite), convenance non payee, convenance payee, sur devis.
+  const demande = (n: number, x: Record<string, unknown>) => ({ id: ID(n), status: "new", locale: "fr", consent: true, engine: "evs_5_methods", created_at: dans(-n), updated_at: dans(-n), contact_name: `Client Exemple ${n}`, contact_email: `exemple${n}@domaine-test.lu`, contact_phone: "+352 000 000 001", notes: null, inputs: { ...bien, origine: undefined, ...x }, client_output: null, internal_output: null, origine: null, attribution: null });
+  const payante = { visiteDemandee: true, visiteTarif: { ht: 350, tva: 17, ttcCentimes: 40950 }, visiteTarifAccepteLe: dans(-4) };
   const { contenu, bonne, source } = QUIZ_EXEMPLE;
   const publication = (n: number, x: Record<string, unknown>) => ({ id: ID(n), code: `abc234${n % 10}`, quiz_id: null, titre: "", format: "carrousel", langue: "fr", mode: "business_suite", jour: jour(0), heure: "18:00", etapes: [], publiee_le: null, resultats: null, resultats_le: null, ...x });
   const semaines = Array.from({ length: 8 }, (_, i) => ({ code: "abc2341", jour: jour(-7 * i), nombre: [12, 18, 9, 14, 6, 3, 5, 2][i] }));
   const clientAvis = (n: number, x: Record<string, unknown> = {}) => ({ estimation_id: ID(n), avis, langue: "fr", statut: "a_faire", recu_le: dans(-20), echeance: dans(3.6), valide_le: null, ...x });
   Object.assign(db.tables, {
-    estimation_requests: [{ id: ID(1), status: "new", locale: "fr", consent: true, engine: "evs_5_methods", created_at: dans(-20), updated_at: dans(-20), contact_name: "Client Exemple 1", contact_email: "exemple1@domaine-test.lu", contact_phone: "+352 000 000 001", notes: null, inputs: bien, client_output: null, internal_output: null, origine: "lien-abc2341", attribution: null }],
-    estimation_avis: [clientAvis(1), clientAvis(2, { avis: { ...avis, type: "maison", commune: "Mamer" }, echeance: dans(20), statut: "brouillon_outlook" }), clientAvis(3, { avis: { ...avis, commune: "Kehlen" }, statut: "envoye", valide_le: dans(0) })],
+    estimation_requests: [{ id: ID(1), status: "new", locale: "fr", consent: true, engine: "evs_5_methods", created_at: dans(-20), updated_at: dans(-20), contact_name: "Client Exemple 1", contact_email: "exemple1@domaine-test.lu", contact_phone: "+352 000 000 001", notes: null, inputs: { ...bien, visiteDemandee: true }, client_output: null, internal_output: null, origine: "lien-abc2341", attribution: null },
+      demande(4, { delaiVente: "succession", ...payante }), demande(5, { delaiVente: "separation", ...payante }), demande(6, { delaiVente: "banque", type: "terrain", landSurface: 600, visiteDemandee: true, visiteSurDevis: true }), demande(7, { delaiVente: "valeur_seule", visiteDemandee: false })],
+    estimation_visite_journal: [{ id: 1, estimation_id: ID(5), evenement: "paye", le: dans(-1) }],
+    estimation_avis: [clientAvis(4, { echeance: dans(6) }), clientAvis(1), clientAvis(2, { avis: { ...avis, type: "maison", commune: "Mamer" }, echeance: dans(20), statut: "brouillon_outlook" }), clientAvis(3, { avis: { ...avis, commune: "Kehlen" }, statut: "envoye", valide_le: dans(0) })],
     reglages_prix: [{ genre: "commune", cle: "Steinfort", valeur: 2 }],
     reglages_prix_historique: [
       { id: 2, genre: "commune", cle: "Steinfort", ancienne: 0, nouvelle: 2, motif: "Motif fictif", change_le: dans(-30) },
@@ -104,7 +125,68 @@ async function main() {
   const { QuizReponse } = await import("@/components/quiz/QuizReponse");
   const quizPublic = (locale: string) => page(import("@/app/[locale]/quiz/[code]/page"), { locale, code: "exemple-fictif-abcd" });
   const reglages = (partie: string) => page(import("@/app/admin/reglages-prix/page"), {}, { partie });
-  const ECRANS: { nom: string; public?: "fr" | "en" | "de"; chemin?: string; rendu: () => Promise<ReactNode> }[] = [
+
+  // Questionnaire d'estimation, chaque question avec des reponses fictives. Le
+  // composant du site n'est pas modifie : ce programme donne seulement les
+  // valeurs de depart de ses etats (reponses, ecran, confirmation).
+  const Q = await import("@/components/forms/estimate-questionnaire-logic");
+  const { EstimateQuestionnaire } = await import("@/components/forms/EstimateQuestionnaire");
+  const LIEUX = (await import("@/lib/estimation/coverage")).getLuxembourgPlaces();
+  type Depart = { etat: Partial<import("@/components/forms/estimate-questionnaire-logic").QState>; etape: import("@/components/forms/estimate-questionnaire-logic").StepId; envoye?: { delaiHeures: 24 | 48 } };
+  let depart: Depart | null = null;
+  let rang = -1;
+  const react = createRequire(import.meta.url)("react") as { useState: (x: unknown) => unknown };
+  const etatDeReact = react.useState;
+  react.useState = (x) => {
+    rang = x === Q.INITIAL_STATE ? 0 : rang < 0 || rang > 4 ? -1 : rang + 1;
+    if (!depart) return etatDeReact(x);
+    return etatDeReact(rang === 0 ? { ...Q.INITIAL_STATE, ...depart.etat } : rang === 1 ? depart.etape : rang === 4 ? depart.envoye ?? null : x);
+  };
+  const lieu = { locality: "Steinfort", commune: "Steinfort" };
+  const logement = { ...lieu, bedrooms: "3", bathrooms: "2", year: "1998", condition: "good" as const, worksDone: "oui" as const, works: { cuisine: { year: "2019", amount: "" } }, worksFuture: "oui" as const, futureCats: ["toiture" as const], futureAmount: "20000", energy: "D" as const, outdoorPick: "terrasse,jardin", terrace: "20", garden: "150", parkingPick: "interieur", prixAchat: "380000", anneeAchat: "2012" };
+  const maison = { ...logement, type: "maison" as const, livingSurface: "165", houseKind: "jumelee" as const, landAres: "4,5", basementKind: "amenage" as const, basement: "40" };
+  const appartement = { ...logement, type: "appartement" as const, livingSurface: "85", floorType: "middle" as const, totalFloors: "4", lift: true, vefa: false, atypicalType: "standard" as const };
+  const terrain = { ...lieu, type: "terrain" as const, landAres: "6", constructible: "oui" as const, viabilise: "oui" as const, pap: "nsp" as const };
+  const immeuble = { ...lieu, type: "immeuble" as const, livingSurface: "400", units: "5", rents: "60000", occupancy: "100", year: "1970" };
+  const contact = { firstName: "Client", lastName: "Exemple 1", email: "exemple1@domaine-test.lu", phone: "000 000 001", adresse: "1 Rue Fictive" };
+  const question = (nom: string, etape: Depart["etape"], etat: Depart["etat"], l: "fr" | "en" | "de" = "fr", envoye?: Depart["envoye"]) => ({
+    nom: `questionnaire-${nom}`, public: l, depart: { etat, etape, envoye }, rendu: async () => <div className="px-4 py-12 md:px-8"><EstimateQuestionnaire places={LIEUX} /></div>,
+  });
+  const VENTE = { delaiVente: "6_mois" as const };
+  const CONVENANCE = { delaiVente: "succession" as const };
+  const QUESTIONS = [
+    ...Q.stepsFor("maison").filter((e) => !["vente", "visite", "coordonnees", "resultat"].includes(e)).map((e, i) => question(`${String(i + 1).padStart(2, "0")}-maison-${e}`, e, maison)),
+    ...(["etage", "logement"] as const).map((e) => question(`20-appartement-${e}`, e, appartement)),
+    question("21-terrain-parcelle", "parcelle", terrain),
+    ...(["immeuble", "loyers"] as const).map((e) => question(`22-immeuble-${e}`, e, immeuble)),
+    question("30-raison", "vente", appartement),
+    question("31-vente-visite-gratuite", "visite", { ...appartement, ...VENTE, visite: "oui" }),
+    question("32-vente-coordonnees", "coordonnees", { ...appartement, ...VENTE, visite: "oui", ...contact }),
+    question("33-vente-confirmation", "resultat", { ...appartement, ...VENTE, visite: "oui", ...contact }, "fr", { delaiHeures: 24 }),
+    question("40-convenance-tarif-appartement", "visite", { ...appartement, ...CONVENANCE, visite: "oui" }),
+    question("41-convenance-tarif-maison", "visite", { ...maison, ...CONVENANCE, visite: "oui" }),
+    question("42-convenance-tarif-grand-bien", "visite", { ...maison, livingSurface: "420", ...CONVENANCE, visite: "oui", tarifAccepte: "76050" }),
+    question("43-convenance-sur-devis", "visite", { ...terrain, ...CONVENANCE, visite: "oui" }),
+    question("44-convenance-coordonnees", "coordonnees", { ...appartement, ...CONVENANCE, visite: "oui", tarifAccepte: "40950", ...contact }),
+    question("45-convenance-confirmation", "resultat", { ...appartement, ...CONVENANCE, visite: "oui", tarifAccepte: "40950", ...contact }, "fr", { delaiHeures: 48 }),
+    question("46-convenance-tarif-en", "visite", { ...appartement, ...CONVENANCE, visite: "oui" }, "en"),
+    question("47-convenance-tarif-de", "visite", { ...appartement, ...CONVENANCE, visite: "oui" }, "de"),
+  ];
+  const estimation = (nom: string, n: number) => ({ nom, chemin: "/admin/estimations", rendu: () => page(import("@/app/admin/estimations/[id]/page"), { id: ID(n) }) });
+  const ECRANS: { nom: string; public?: "fr" | "en" | "de"; chemin?: string; depart?: Depart; rendu: () => Promise<ReactNode> }[] = [
+    ...QUESTIONS,
+    { nom: "estimations-liste", chemin: "/admin/estimations", rendu: async () => {
+      const { getTranslations } = await import("next-intl/server");
+      const { EstimationsTableau } = await import("@/app/admin/estimations/EstimationsTableau");
+      const t = await getTranslations({ locale: "fr", namespace: "admin_estimations" });
+      const tDate = await (await import("@/lib/admin/datetime-labels")).getAdminDateTimeT();
+      return <EstimationsTableau rows={db.tables.estimation_requests as never} t={t as never} tDate={tDate as never} unknown={t("notProvided")} dateCell={() => "27 déc. 2026"} />;
+    } },
+    estimation("estimation-convenance-non-paye", 4),
+    estimation("estimation-convenance-paye", 5),
+    estimation("estimation-convenance-devis", 6),
+    { nom: "reglages-visite", chemin: "/admin/reglages-prix", rendu: () => reglages("visite") },
+    { nom: "public-honoraires-fr", public: "fr", rendu: () => page(import("@/app/[locale]/legal/honoraires/page"), { locale: "fr" }) },
     { nom: "aujourdhui", chemin: "/admin", rendu: () => page(import("@/app/admin/page")) },
     { nom: "avis-de-valeur", chemin: "/admin/estimations", rendu: () => page(import("@/app/admin/estimations/[id]/page"), { id: ID(1) }) },
     { nom: "reglages-communes", chemin: "/admin/reglages-prix", rendu: () => reglages("communes") },
@@ -134,6 +216,8 @@ async function main() {
       const l = e.public ?? "fr";
       const messages = JSON.parse(readFileSync(path.join(RACINE, `messages/${l}.json`), "utf8")) as Record<string, unknown>;
       const dedans = await e.rendu();
+      depart = e.depart ?? null;
+      rang = -1;
       const cadre = e.public ? (
         <main className="bg-bg text-ink">{dedans}</main>
       ) : (
