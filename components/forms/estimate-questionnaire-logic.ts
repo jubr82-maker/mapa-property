@@ -8,7 +8,7 @@
 // Le dernier ecran confirme la demande ; Julien etudie le bien et repond sous
 // 24 h (48 h le week-end). Coordonnees obligatoires, telephone facultatif.
 import { luxembourgIsoDate } from "@/lib/datetime";
-import { parcoursDe, RAISONS, TARIFS_DEFAUT, tarifVisite, type Tarif, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
+import { parcoursDe, RAISONS, tarifVisite, type Tarif, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 
 // Decision du 17 dec. 2026 : trois types seulement. Le penthouse passe par
 // l'ecran etage (FLOORS), le duplex par l'ecran type de logement (ATYPICALS),
@@ -162,6 +162,8 @@ export interface QState {
   /** Deux accords facultatifs, separes, jamais coches d'avance. */
   optSixMois: boolean;
   optBarometre: boolean;
+  /** Accord facultatif pour une relance par e-mail (27 dec. 2026) : sans lui, jamais de relance. */
+  relanceAccord: boolean;
   /** Champ piege (robots) : toujours vide chez une vraie personne. */
   piege: string;
   firstName: string;
@@ -226,6 +228,7 @@ export const INITIAL_STATE: QState = {
   replyLang: "",
   optSixMois: false,
   optBarometre: false,
+  relanceAccord: false,
   piege: "",
   firstName: "",
   lastName: "",
@@ -341,11 +344,11 @@ export function workIssue(entry: { year: string; amount: string } | undefined, c
 
 export const pickedWorks = (s: QState): WorkCategory[] => WORK_CATEGORIES.filter((c) => s.works[c]);
 
-/** Tarif de la visite payante pour ces reponses ; null : sur devis. */
-export const tarifDeEtat = (s: QState, tarifs: TarifsVisite): Tarif | null => tarifVisite(s.type, num(s.livingSurface), tarifs);
+/** Tarif de la visite payante pour ces reponses ; null : sur devis, ou tarifs illisibles. */
+export const tarifDeEtat = (s: QState, tarifs: TarifsVisite | null): Tarif | null => tarifVisite(s.type, num(s.livingSurface), tarifs);
 
-/** Reponse suffisante pour passer a l'ecran suivant. */
-export function stepReady(id: StepId, s: QState, currentYear: number, tarifs: TarifsVisite = TARIFS_DEFAUT): boolean {
+/** Reponse suffisante pour passer a l'ecran suivant. Sans tarif lisible, la visite se demande sans montant a accepter. */
+export function stepReady(id: StepId, s: QState, currentYear: number, tarifs: TarifsVisite | null = null): boolean {
   switch (id) {
     case "type":
       return Boolean(s.type);
@@ -567,6 +570,7 @@ export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unk
     replyLang: s.replyLang || (REPLY_LANGS as readonly string[]).find((l) => l === ctx.locale) || "fr",
     optSixMois: s.optSixMois || undefined,
     optBarometre: s.optBarometre || undefined,
+    relanceAccord: s.relanceAccord || undefined,
     [HONEYPOT]: s.piege || undefined,
     contactFirstName: first || undefined,
     contactLastName: last || undefined,

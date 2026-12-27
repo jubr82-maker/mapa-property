@@ -29,8 +29,10 @@ export async function envoyerRelanceAction(a: { id: string; palier: string; obje
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!a || !estUuid(a.id) || !estPalier(a.palier) || typeof a.objet !== "string" || typeof a.corps !== "string") return { ok: false, erreur: "invalide" };
   const r = await envoyerRelance(supabaseService(), { id: a.id, palier: a.palier, objet: a.objet, corps: a.corps, qui: qui(admin.user.email) });
-  if (r === "ok") await logSensitive({ actor: admin.user.email, action: "email", target: "estimation_requests", count: 1 });
-  revalidatePath("/admin/vendeurs");
+  // Non confirme : l'e-mail est peut-etre parti, donc note au journal ; la
+  // page n'est pas rechargee, sinon l'avertissement disparaitrait avec la carte.
+  if (r === "ok" || r === "non_confirme") await logSensitive({ actor: admin.user.email, action: "email", target: "estimation_requests", count: 1 });
+  if (r !== "non_confirme") revalidatePath("/admin/vendeurs");
   return r === "ok" ? { ok: true } : { ok: false, erreur: r };
 }
 
@@ -61,8 +63,8 @@ export async function envoyerRelanceCrmAction(a: { id: string; palier: string; o
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!a || !estUuid(a.id) || !estPalierCrm(a.palier) || typeof a.objet !== "string" || typeof a.corps !== "string") return { ok: false, erreur: "invalide" };
   const r = await envoyerRelanceCrm(supabaseService(), { contactId: a.id, palier: a.palier, objet: a.objet, corps: a.corps, qui: qui(admin.user.email) });
-  if (r === "ok") await logSensitive({ actor: admin.user.email, action: "email", target: "crm_contacts", count: 1 });
-  revalidatePath("/admin/vendeurs");
+  if (r === "ok" || r === "non_confirme") await logSensitive({ actor: admin.user.email, action: "email", target: "crm_contacts", count: 1 });
+  if (r !== "non_confirme") revalidatePath("/admin/vendeurs");
   return r === "ok" ? { ok: true } : { ok: false, erreur: r };
 }
 

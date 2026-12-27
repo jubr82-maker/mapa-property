@@ -10,6 +10,8 @@ import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { estDelai } from "@/lib/crm/vendeurs-projet";
 import type { DelaiVente } from "@/components/forms/estimate-questionnaire-logic";
 import { sendMail } from "@/lib/email/smtp";
+import { envoyerUneFois } from "@/lib/estimation/envoi-unique";
+import { parcoursDe } from "@/lib/estimation/tarifs-visite";
 import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 
 export const STATUTS_VENDEUR = ["a_rappeler", "rappele", "parti_ailleurs", "clos"] as const;
@@ -38,7 +40,12 @@ export function plusMois(iso: string, mois: number): string {
   return d.toISOString();
 }
 
-/** Paliers prevus pour un vendeur, dans l'ordre ; aucun sans accord, ni pour un vendeur clos ou deja en discussion. */
+/**
+ * Paliers prevus pour un vendeur, dans l'ordre. Meme regle pour les deux
+ * parcours : aucun sans l'accord date pour etre recontacte (la case « nouvelle
+ * estimation tous les 6 mois » n'est pas cet accord), ni pour un vendeur clos
+ * ou deja en discussion.
+ */
 export function paliersDe(v: Pick<Vendeur, "statut" | "statut_le" | "delai" | "cree_le" | "accord_le">): { palier: Palier; le: string }[] {
   if (!v.accord_le) return [];
   if (v.statut === "parti_ailleurs") return [{ palier: "parti_3m", le: plusMois(v.statut_le, 3) }, { palier: "parti_6m", le: plusMois(v.statut_le, 6) }];
@@ -46,7 +53,8 @@ export function paliersDe(v: Pick<Vendeur, "statut" | "statut_le" | "delai" | "c
   // « Dans 6 mois » (27 dec. 2026) : meme relance a 3 mois que « dans l'annee ».
   if (v.delai === "annee" || v.delai === "6_mois") return [{ palier: "annee_3m", le: plusMois(v.cree_le, 3) }];
   if (v.delai === "plus_tard") return [{ palier: "plus_tard_6m", le: plusMois(v.cree_le, 6) }];
-  if (v.delai === "valeur_seule") return [{ palier: "valeur_6m", le: plusMois(v.cree_le, 6) }];
+  // Convenance (succession, separation, banque, simple valeur) : une relance a 6 mois (decision de Julien, 27 dec. 2026).
+  if (parcoursDe(v.delai) === "convenance") return [{ palier: "valeur_6m", le: plusMois(v.cree_le, 6) }];
   return [];
 }
 
@@ -141,9 +149,9 @@ export async function aRefuse(svc: SupabaseClient, email: string, empreinteDe: (
   return ((contact.data ?? []) as { consentement_offres: boolean | null }[]).some((c) => c.consentement_offres === false);
 }
 
-export type ResultatRelance = "ok" | "introuvable" | "deja" | "refus" | DefautRelance | "sql65" | "echec";
+export type ResultatRelance = "ok" | "introuvable" | "deja" | "refus" | DefautRelance | "sql65" | "echec" | "non_confirme";
 
-/** Envoi valide par Julien. La decision est reservee AVANT l'envoi (cle unique) : jamais deux fois. */
+/** Envoi valide par Julien. La decision est reservee AVANT l'envoi (cle unique) : jamais deux fois (envoyerUneFois). */
 export async function envoyerRelance(svc: SupabaseClient, a: { id: string; palier: Palier; objet: string; corps: string; qui: string }, now = new Date(), envoyer: typeof sendMail = sendMail, empreinteDe: (e: string) => string | null = empreinteEmail): Promise<ResultatRelance> {
   const objet = a.objet.replace(/\s+/g, " ").trim();
   const corps = a.corps.replace(/\r\n/g, "\n").trim();
@@ -155,13 +163,15 @@ export async function envoyerRelance(svc: SupabaseClient, a: { id: string; palie
   if (!r || !r.vendeur.email) return "introuvable";
   const refus = await aRefuse(svc, r.vendeur.email, empreinteDe);
   if (refus) return refus === "illisible" ? "echec" : "refus";
-  const { error } = await svc.from("vendeurs_relances").insert({ estimation_id: a.id, palier: a.palier, decision: "envoyee", decidee_le: now.toISOString(), par: a.qui });
-  if (error) return error.code === "23505" ? "deja" : "echec";
-  const m = await envoyer({ to: r.vendeur.email, subject: objet, text: corps, corpsClient: corps, locale: r.vendeur.langue, kind: "estimation_refinement" }).catch(() => ({ ok: false }));
-  if (m.ok) return "ok";
-  await svc.from("vendeurs_relances").delete().eq("estimation_id", a.id).eq("palier", a.palier);
-  return "echec";
+  const { email, langue } = r.vendeur;
+  return envoyerUneFois({
+    reserver: async () => placePrise((await svc.from("vendeurs_relances").insert({ estimation_id: a.id, palier: a.palier, decision: "envoyee", decidee_le: now.toISOString(), par: a.qui })).error),
+    envoyer: () => envoyer({ to: email, subject: objet, text: corps, corpsClient: corps, locale: langue, kind: "estimation_refinement", unique: true }),
+    liberer: () => svc.from("vendeurs_relances").delete().eq("estimation_id", a.id).eq("palier", a.palier),
+  });
 }
+/** Reponse de la base a la reservation d'une relance : la cle unique n'accepte qu'un gagnant. */
+export const placePrise = (error: { code?: string } | null): "ok" | "deja" | "echec" => (!error ? "ok" : error.code === "23505" ? "deja" : "echec");
 
 export async function ecarterRelance(svc: SupabaseClient, id: string, palier: Palier, qui: string, now = new Date()): Promise<boolean> {
   const { error } = await svc.from("vendeurs_relances").insert({ estimation_id: id, palier, decision: "ecartee", decidee_le: now.toISOString(), par: qui });

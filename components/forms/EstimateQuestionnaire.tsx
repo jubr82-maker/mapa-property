@@ -33,7 +33,7 @@ import { Link } from "@/i18n/navigation";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { validateFirstName, validateLastName, validateEmail, validatePhone } from "@/lib/validators/contact";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { ecrireTarif, parcoursDe, TARIFS_DEFAUT, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
+import { baremeDe, ecrireTarif, parcoursDe, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 import {
   ATYPICALS,
   BASEMENTS,
@@ -82,6 +82,8 @@ interface PlaceSuggestion {
 
 /** Reponse de /api/estimate : jamais un prix. */
 interface Sent {
+  /** Le serveur n'a pas pu lire les tarifs : la visite est demandee sans montant. */
+  tarifAConfirmer: boolean;
   delaiHeures: 24 | 48;
 }
 
@@ -90,7 +92,7 @@ type Blocked = { kind: "country" | "commune"; suggestions: PlaceSuggestion[] };
 const CURRENT_YEAR = new Date().getFullYear();
 const STORAGE_KEY = "mapa-estimation-questionnaire";
 // Coordonnees, adresse, prix d'achat, loyers et accords : jamais gardes dans le navigateur.
-const NOT_STORED: (keyof QState)[] = ["firstName", "lastName", "email", "phone", "message", "rgpdConsent", "adresse", "optSixMois", "optBarometre", "prixAchat", "anneeAchat", "rents", "tarifAccepte", "piege"];
+const NOT_STORED: (keyof QState)[] = ["firstName", "lastName", "email", "phone", "message", "rgpdConsent", "adresse", "optSixMois", "optBarometre", "relanceAccord", "prixAchat", "anneeAchat", "rents", "tarifAccepte", "piege"];
 
 function newId(): string {
   try {
@@ -110,7 +112,7 @@ function writeUrl(id: StepId, mode: "push" | "replace") {
 }
 
 /** Ecran autorise : dans le parcours, sans sauter une question sans reponse ; confirmation seulement apres l'envoi. */
-function resolveStep(wanted: string | null, s: QState, sent: boolean, tarifs: TarifsVisite): StepId {
+function resolveStep(wanted: string | null, s: QState, sent: boolean, tarifs: TarifsVisite | null): StepId {
   if (sent) return "resultat";
   const path = stepsFor(s.type);
   const firstMissing = path.findIndex((id) => id !== "resultat" && !stepReady(id, s, CURRENT_YEAR, tarifs));
@@ -121,8 +123,8 @@ function resolveStep(wanted: string | null, s: QState, sent: boolean, tarifs: Ta
   return path[Math.min(i, limit)];
 }
 
-/** `tarifs` : reglages du jour, lus par le serveur ; le TTC est calcule ici, jamais ecrit en dur. */
-export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = TARIFS_DEFAUT }: { places?: EstimatePlace[]; tarifs?: TarifsVisite }) {
+/** `tarifs` : reglages du jour, lus par le serveur ; le TTC est calcule ici, jamais ecrit en dur. null : illisibles, « tarif communique sur demande ». */
+export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = null }: { places?: EstimatePlace[]; tarifs?: TarifsVisite | null }) {
   const t = useTranslations("estimate_questionnaire");
   const tf = useTranslations("estimate_form");
   const tRgpd = useTranslations("rgpd");
@@ -139,7 +141,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = TAR
   const [showErrors, setShowErrors] = useState(false);
   const [touched, setTouched] = useState({ first: false, last: false, email: false, phone: false, adresse: false });
   const [consentTried, setConsentTried] = useState(false);
-  const [tarifs, setTarifs] = useState<TarifsVisite>(tarifsServeur);
+  const [tarifs, setTarifs] = useState<TarifsVisite | null>(tarifsServeur);
   /** Tarif change entre l'affichage et l'envoi : le client revoit l'ecran du tarif. */
   const [tarifChange, setTarifChange] = useState(false);
   const [placeFieldKey, setPlaceFieldKey] = useState(0);
@@ -296,9 +298,9 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = TAR
         return setBlocked({ kind: j.reason === "commune" ? "commune" : "country", suggestions: Array.isArray(j.suggestions) ? j.suggestions : [] });
       }
       if (!res.ok) throw new Error();
-      const json = (await res.json()) as { delaiHeures?: number };
+      const json = (await res.json()) as { delaiHeures?: number; tarifAConfirmer?: boolean };
       if (override) setS(state);
-      setSent({ delaiHeures: json.delaiHeures === 48 ? 48 : 24 });
+      setSent({ delaiHeures: json.delaiHeures === 48 ? 48 : 24, tarifAConfirmer: json.tarifAConfirmer === true });
       go("resultat");
       // Langue de la page lue dans l'adresse (trackLead).
       trackLead("estimation");
@@ -367,8 +369,10 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = TAR
   const convenance = parcoursDe(s.delaiVente) === "convenance";
   const tarif = convenance ? tarifDeEtat(s, tarifs) : null;
   const montant = tarif ? ecrireTarif(tarif, locale) : null;
+  const surDevis = !baremeDe(s.type, num(s.livingSurface));
   /** Derniere ligne de la confirmation : ce qui se passe vraiment pour cette demande. */
-  const suite = convenance ? t(`done_${tarif ? "paid" : "quote"}_${s.visite === "oui" ? "yes" : "no"}`, { tarif: montant?.ttc ?? "" }) : t(s.visite === "oui" ? "done_free_yes" : "done_free_no");
+  const cas = !convenance ? "free" : surDevis ? "quote" : !montant || sent?.tarifAConfirmer ? "confirm" : "paid";
+  const suite = t(`done_${cas}_${s.visite === "oui" ? "yes" : "no"}`, { tarif: montant?.ttc ?? "" });
 
   // ---- Reponses deja donnees ------------------------------------------------
   const sq = (v: string) => formatSurface(num(v) || 0, locale);
@@ -829,8 +833,8 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = TAR
             {convenance && (
               <div className="flex flex-col items-center gap-2 text-center" data-tarif-visite>
                 <span className="t-eyebrow">{t("tariff_label")}</span>
-                <p className="font-display text-[clamp(32px,9vw,52px)] font-extrabold leading-tight">{montant ? t("tariff_ttc", { tarif: montant.ttc }) : t("tariff_quote")}</p>
-                <p className="max-w-[560px] text-[17px] leading-relaxed">{montant ? t("tariff_ht", { ht: montant.ht, tva: montant.tva }) : t("tariff_quote_sub")}</p>
+                <p className="font-display text-[clamp(32px,9vw,52px)] font-extrabold leading-tight">{montant ? t("tariff_ttc", { tarif: montant.ttc }) : t(surDevis ? "tariff_quote" : "tariff_on_request")}</p>
+                <p className="max-w-[560px] text-[17px] leading-relaxed">{montant ? t("tariff_ht", { ht: montant.ht, tva: montant.tva }) : t(surDevis ? "tariff_quote_sub" : "tariff_on_request_sub")}</p>
               </div>
             )}
             <ChoiceList
@@ -954,6 +958,9 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = TAR
               </CheckLine>
               <CheckLine checked={s.optBarometre} onChange={(v) => set("optBarometre", v)}>
                 {t("opt_barometer")}
+              </CheckLine>
+              <CheckLine checked={s.relanceAccord} onChange={(v) => set("relanceAccord", v)}>
+                {t("opt_followup")}
               </CheckLine>
             </div>
             <div className="flex justify-center">

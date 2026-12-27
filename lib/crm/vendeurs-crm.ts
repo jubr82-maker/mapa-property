@@ -8,8 +8,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { empreinteEmail } from "@/lib/conformite/chiffrement";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
-import { aRefuse, defautRelance, paliersDe, type ResultatRelance } from "@/lib/crm/vendeurs";
+import { aRefuse, defautRelance, paliersDe, placePrise, type ResultatRelance } from "@/lib/crm/vendeurs";
 import { sendMail } from "@/lib/email/smtp";
+import { envoyerUneFois } from "@/lib/estimation/envoi-unique";
 import { contactParId, estRoleVendeur, type ContactVendeur } from "@/lib/vendeur/espace";
 
 export const PALIERS_CRM = ["parti_3m", "parti_6m"] as const;
@@ -81,12 +82,12 @@ export async function envoyerRelanceCrm(svc: SupabaseClient, a: { contactId: str
   if (!r || !r.parti.email || !r.parti.accord) return "introuvable";
   const refus = await aRefuse(svc, r.parti.email, empreinteDe);
   if (refus) return refus === "illisible" ? "echec" : "refus";
-  const { error } = await svc.from("crm_vendeurs_relances").insert({ contact_id: a.contactId, palier: a.palier, decision: "envoyee", decidee_le: now.toISOString(), par: a.qui });
-  if (error) return error.code === "23505" ? "deja" : "echec";
-  const m = await envoyer({ to: r.parti.email, subject: objet, text: corps, corpsClient: corps, locale: r.parti.langue, kind: "estimation_refinement" }).catch(() => ({ ok: false }));
-  if (m.ok) return "ok";
-  await svc.from("crm_vendeurs_relances").delete().eq("contact_id", a.contactId).eq("palier", a.palier);
-  return "echec";
+  const { email, langue } = r.parti;
+  return envoyerUneFois({
+    reserver: async () => placePrise((await svc.from("crm_vendeurs_relances").insert({ contact_id: a.contactId, palier: a.palier, decision: "envoyee", decidee_le: now.toISOString(), par: a.qui })).error),
+    envoyer: () => envoyer({ to: email, subject: objet, text: corps, corpsClient: corps, locale: langue, kind: "estimation_refinement", unique: true }),
+    liberer: () => svc.from("crm_vendeurs_relances").delete().eq("contact_id", a.contactId).eq("palier", a.palier),
+  });
 }
 
 export async function ecarterRelanceCrm(svc: SupabaseClient, contactId: string, palier: PalierCrm, qui: string, now = new Date()): Promise<boolean> {
