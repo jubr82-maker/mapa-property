@@ -543,7 +543,7 @@ EXEMPLES (locale=${locale}) :
 → {"message":"Au Luxembourg, le prix au m² ne se résume pas à une valeur de référence : il dépend étroitement de la nature du bien. Un appartement ancien, à rénover entièrement et souvent doté d'une performance énergétique modeste, se situe sur un tout autre niveau de prix qu'un bien neuf ou acquis en VEFA (Vente en État Futur d'Achèvement), c'est-à-dire un logement neuf livré clé en main. Entre ces deux extrêmes, la localisation, la surface, l'étage, l'exposition et la vue, la qualité des prestations, les espaces extérieurs et le stationnement font varier sensiblement la valeur. C'est précisément pour cette raison qu'une estimation sérieuse ne peut se faire à distance : le plus juste est de nous contacter afin que MAPA Property se déplace et estime votre bien sur place.","intent":{"action":"navigate","url":"/${locale}/services/estimer"}}
 
 [17] User: "Quel est l'email de Julien Brebion ?"
-→ {"message":"Pour joindre Julien Brebion, utilisez le formulaire de contact ; nous vous recontactons sous 48 heures ouvrées.","intent":{"action":"navigate","url":"/${locale}/contact"}}
+→ {"message":"Pour joindre Julien Brebion, utilisez le formulaire de contact ; MAPA Property vous recontacte personnellement sous 24\u00a0h (48 h le week-end).","intent":{"action":"navigate","url":"/${locale}/contact"}}
 
 [18] User: "Articles sur l'immobilier luxembourgeois"
 → {"message":"Notre journal éditorial publie analyses marché, fiscalité, off-market et conseils.","intent":{"action":"navigate","url":"/${locale}/blog"}}

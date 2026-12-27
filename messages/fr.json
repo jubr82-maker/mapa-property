@@ -537,7 +537,7 @@
     "advisor_block_roles": "Real Estate Director\nExclusive Sourcing Specialist",
     "form_eyebrow": "Demande d'information",
     "form_title": "Une question sur ce bien ?",
-    "form_subtitle": "MAPA Property vous recontacte personnellement sous 48 heures ouvrées.",
+    "form_subtitle": "MAPA Property vous recontacte personnellement sous 24\u00a0h (48 h le week-end).",
     "similar": "Biens similaires",
     "others_title": "Autres biens",
     "download_pdf": "Télécharger / Imprimer",
@@ -603,7 +603,7 @@
     "rgpd_notice": "Vos données sont confidentielles et utilisées uniquement pour vous recontacter.",
     "success_eyebrow": "Demande reçue",
     "success_title": "Merci, votre demande a été enregistrée.",
-    "success_text": "MAPA Property vous recontactera personnellement sous 48 heures ouvrées.",
+    "success_text": "MAPA Property vous recontacte personnellement sous 24\u00a0h (48 h le week-end).",
     "send_another": "Envoyer une nouvelle demande"
   },
   "home_waitlist": {
@@ -702,7 +702,7 @@
     "error": "Veuillez accepter le NDA et confirmer votre capacité financière, puis vérifier vos coordonnées.",
     "success_eyebrow": "Demande NDA reçue",
     "success_title": "Votre demande est en cours de validation.",
-    "success_text": "Votre demande de NDA a bien été reçue. Julien Brebion vous recontactera sous 48 heures ouvrées pour l'envoi du NDA contractuel."
+    "success_text": "Votre demande de NDA a bien été reçue. MAPA Property vous recontacte personnellement sous 24\u00a0h (48 h le week-end) pour l'envoi du NDA contractuel."
   },
   "rgpd": {
     "consent_label": "J'accepte que mes données soient utilisées par MAPA Property pour traiter ma demande conformément à la politique de confidentialité (RGPD).",
@@ -746,7 +746,7 @@
     "message_autonome": "Bonjour, je souhaite un mandat autonome (assistance ponctuelle).",
     "message_recherche": "Bonjour, je souhaite vous confier un mandat de recherche.",
     "form_eyebrow": "Démarrer",
-    "form_subtitle": "MAPA Property vous recontacte personnellement sous 48 heures ouvrées.",
+    "form_subtitle": "MAPA Property vous recontacte personnellement sous 24\u00a0h (48 h le week-end).",
     "reco_label": "Notre recommandation",
     "reco_text": "Le mandat exclusif reste notre recommandation. Le marché luxembourgeois est petit ; multiplier la même annonce dans plusieurs agences expose votre bien sur les mêmes plateformes et donne un signal de vente pressée, souvent défavorable à la négociation."
   },
@@ -1286,7 +1286,7 @@
   "contact_page": {
     "eyebrow": "Contact",
     "title": "Une conversation peut tout changer.",
-    "intro": "Mandat de vente, recherche, accès off-market, conseil patrimonial : chaque demande est traitée personnellement par MAPA Property sous 48 heures ouvrées.",
+    "intro": "Mandat de vente, recherche, accès off-market, conseil patrimonial : MAPA Property vous recontacte personnellement sous 24\u00a0h (48 h le week-end).",
     "form_title": "Écrivez-nous",
     "call_label": "Appeler",
     "email_label": "Écrire",
@@ -1634,7 +1634,7 @@
   "seo_pages": {
     "contact": {
       "title": "Contacter l'agence immobilière, MAPA Property",
-      "description": "Mandat de vente, recherche, accès off-market ou conseil patrimonial au Luxembourg : écrivez-nous, réponse personnalisée sous 48 heures ouvrées."
+      "description": "Mandat de vente, recherche, accès off-market ou conseil patrimonial au Luxembourg : écrivez-nous, réponse personnalisée sous 24\u00a0h (48 h le week-end)."
     },
     "simulators": {
       "title": "Simulateurs de crédit et de rendement, MAPA Property",
@@ -6377,7 +6377,7 @@
         "h2": "Au-delà du Luxembourg",
         "p": [
           "MAPA Property détient la carte professionnelle européenne d'agent immobilier, qui lui permet d'intervenir directement sur des biens situés en France, en Allemagne et en Italie. Ailleurs, les actes réglementés sont réalisés par une agence locale habilitée que MAPA Property sélectionne, et l'agence reste le seul interlocuteur du client jusqu'à la signature.",
-          "Pour une recherche en Europe, France comprise, les honoraires sont de 3 % à 8 % HT du prix d'acquisition selon la complexité et le pays. Hors d'Europe, ils sont fixés sur devis au mandat. Après une demande de mandat envoyée par le site, MAPA Property recontacte personnellement le client sous 48 heures ouvrées."
+          "Pour une recherche en Europe, France comprise, les honoraires sont de 3 % à 8 % HT du prix d'acquisition selon la complexité et le pays. Hors d'Europe, ils sont fixés sur devis au mandat. Après une demande de mandat envoyée par le site, MAPA Property recontacte personnellement le client sous 24\u00a0h (48 h le week-end)."
         ]
       }
     ],

@@ -537,7 +537,7 @@
     "advisor_block_roles": "Real Estate Director\nExclusive Sourcing Specialist",
     "form_eyebrow": "Informationsanfrage",
     "form_title": "Eine Frage zu diesem Objekt?",
-    "form_subtitle": "MAPA Property meldet sich persönlich innerhalb von 24 Werkstunden bei Ihnen.",
+    "form_subtitle": "MAPA Property meldet sich persönlich innerhalb von 24\u00a0Stunden bei Ihnen (48\u00a0Stunden am Wochenende).",
     "similar": "Ähnliche Objekte",
     "others_title": "Weitere Immobilien",
     "download_pdf": "Herunterladen / Drucken",
@@ -603,7 +603,7 @@
     "rgpd_notice": "Ihre Daten sind vertraulich und werden ausschließlich zur Kontaktaufnahme verwendet.",
     "success_eyebrow": "Anfrage empfangen",
     "success_title": "Danke, Ihre Anfrage wurde registriert.",
-    "success_text": "MAPA Property meldet sich persönlich innerhalb von 48 Werkstunden bei Ihnen.",
+    "success_text": "MAPA Property meldet sich persönlich innerhalb von 24\u00a0Stunden bei Ihnen (48\u00a0Stunden am Wochenende).",
     "send_another": "Neue Anfrage senden"
   },
   "home_waitlist": {
@@ -702,7 +702,7 @@
     "error": "Bitte akzeptieren Sie die NDA und bestätigen Sie Ihre Finanzkraft, dann überprüfen Sie Ihre Kontaktdaten.",
     "success_eyebrow": "NDA-Anfrage empfangen",
     "success_title": "Ihre Anfrage wird geprüft.",
-    "success_text": "Ihre NDA-Anfrage ist eingegangen. Julien Brebion meldet sich innerhalb von 24 Std. zur Übermittlung der vertraglichen NDA."
+    "success_text": "Ihre NDA-Anfrage ist eingegangen. MAPA Property meldet sich persönlich innerhalb von 24\u00a0Stunden bei Ihnen (48\u00a0Stunden am Wochenende), um die vertragliche NDA zu übermitteln."
   },
   "rgpd": {
     "consent_label": "Ich stimme zu, dass meine Daten von MAPA Property zur Bearbeitung meiner Anfrage gemäß der Datenschutzrichtlinie (DSGVO) verwendet werden.",
@@ -746,7 +746,7 @@
     "message_autonome": "Guten Tag, ich interessiere mich für ein autonomes Mandat (punktuelle Unterstützung).",
     "message_recherche": "Guten Tag, ich möchte Ihnen ein Suchmandat erteilen.",
     "form_eyebrow": "Starten",
-    "form_subtitle": "MAPA Property meldet sich persönlich innerhalb von 24 Werkstunden bei Ihnen.",
+    "form_subtitle": "MAPA Property meldet sich persönlich innerhalb von 24\u00a0Stunden bei Ihnen (48\u00a0Stunden am Wochenende).",
     "reco_label": "Unsere Empfehlung",
     "reco_text": "Das Exklusivmandat bleibt unsere Empfehlung. Der luxemburgische Markt ist klein; dasselbe Objekt bei mehreren Agenturen zu listen, zeigt es auf denselben Plattformen und signalisiert einen eiligen Verkauf, oft nachteilig in der Verhandlung."
   },
@@ -1286,7 +1286,7 @@
   "contact_page": {
     "eyebrow": "Kontakt",
     "title": "Ein Gespräch kann alles verändern.",
-    "intro": "Verkaufsmandat, Suche, Off-Market-Zugang, Vermögensberatung: jede Anfrage wird persönlich von MAPA Property innerhalb von 24 Werkstunden bearbeitet.",
+    "intro": "Verkaufsmandat, Suche, Off-Market-Zugang, Vermögensberatung: MAPA Property meldet sich persönlich innerhalb von 24\u00a0Stunden bei Ihnen (48\u00a0Stunden am Wochenende).",
     "form_title": "Schreiben Sie uns",
     "call_label": "Anrufen",
     "email_label": "E-Mail",
@@ -1634,7 +1634,7 @@
   "seo_pages": {
     "contact": {
       "title": "Kontakt zur Immobilienagentur, MAPA Property",
-      "description": "Verkaufsmandat, Suche, Off-Market-Zugang oder Vermögensberatung in Luxemburg: Schreiben Sie uns, persönliche Antwort innerhalb von 48 Werktagsstunden."
+      "description": "Verkaufsmandat, Suche, Off-Market-Zugang oder Vermögensberatung in Luxemburg: persönliche Antwort innerhalb von 24\u00a0Stunden (48\u00a0Stunden am Wochenende)."
     },
     "simulators": {
       "title": "Kredit- und Renditerechner, MAPA Property",
@@ -6382,7 +6382,7 @@
         "h2": "Über Luxemburg hinaus",
         "p": [
           "MAPA Property besitzt den Europäischen Berufsausweis für Immobilienmakler, der es ihr erlaubt, direkt bei Objekten in Frankreich, Deutschland und Italien tätig zu werden. Anderswo werden die reglementierten Handlungen von einer zugelassenen lokalen Agentur ausgeführt, die MAPA Property auswählt, und die Agentur bleibt bis zur Unterzeichnung der einzige Ansprechpartner des Kunden.",
-          "Für eine Suche in Europa, Frankreich eingeschlossen, betragen die Honorare 3 % bis 8 % zzgl. MwSt. des Kaufpreises, je nach Komplexität und Land. Außerhalb Europas werden sie per Angebot im Mandat festgelegt. Nach einer Mandatsanfrage über die Website meldet sich MAPA Property innerhalb von 48 Arbeitsstunden persönlich beim Kunden."
+          "Für eine Suche in Europa, Frankreich eingeschlossen, betragen die Honorare 3 % bis 8 % zzgl. MwSt. des Kaufpreises, je nach Komplexität und Land. Außerhalb Europas werden sie per Angebot im Mandat festgelegt. Nach einer Mandatsanfrage über die Website meldet sich MAPA Property persönlich innerhalb von 24\u00a0Stunden beim Kunden (48\u00a0Stunden am Wochenende)."
         ]
       }
     ],

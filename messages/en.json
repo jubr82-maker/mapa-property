@@ -537,7 +537,7 @@
     "advisor_block_roles": "Real Estate Director\nExclusive Sourcing Specialist",
     "form_eyebrow": "Information request",
     "form_title": "A question about this property?",
-    "form_subtitle": "MAPA Property will personally get back to you within 24 working hours.",
+    "form_subtitle": "MAPA Property will contact you personally within 24\u00a0hours (48\u00a0hours at weekends).",
     "similar": "Similar properties",
     "others_title": "Other properties",
     "download_pdf": "Download / Print",
@@ -603,7 +603,7 @@
     "rgpd_notice": "Your data is confidential and used only to reach back out to you.",
     "success_eyebrow": "Request received",
     "success_title": "Thank you, your request has been registered.",
-    "success_text": "MAPA Property will personally get back to you within 48 business hours.",
+    "success_text": "MAPA Property will contact you personally within 24\u00a0hours (48\u00a0hours at weekends).",
     "send_another": "Send another request"
   },
   "home_waitlist": {
@@ -702,7 +702,7 @@
     "error": "Please accept the NDA and confirm your financial capacity, then verify your contact details.",
     "success_eyebrow": "NDA request received",
     "success_title": "Your request is being validated.",
-    "success_text": "Your NDA request has been received. Julien Brebion will get back to you within 48 business hours to send the contractual NDA."
+    "success_text": "Your NDA request has been received. MAPA Property will contact you personally within 24\u00a0hours (48\u00a0hours at weekends) to send the contractual NDA."
   },
   "rgpd": {
     "consent_label": "I agree that my data may be used by MAPA Property to process my request in accordance with the privacy policy (GDPR).",
@@ -746,7 +746,7 @@
     "message_autonome": "Hello, I would like an autonomous mandate (occasional assistance).",
     "message_recherche": "Hello, I would like to entrust you with a search mandate.",
     "form_eyebrow": "Get started",
-    "form_subtitle": "MAPA Property will personally get back to you within 24 working hours.",
+    "form_subtitle": "MAPA Property will contact you personally within 24\u00a0hours (48\u00a0hours at weekends).",
     "reco_label": "Our recommendation",
     "reco_text": "The exclusive mandate remains our recommendation. The Luxembourg market is small; listing the same property with several agencies exposes it on the same platforms and signals a rushed sale, often unfavourable in negotiation."
   },
@@ -1286,7 +1286,7 @@
   "contact_page": {
     "eyebrow": "Contact",
     "title": "A conversation can change everything.",
-    "intro": "Sale mandate, search, off-market access, wealth advice: every request is handled personally by MAPA Property within 24 working hours.",
+    "intro": "Sale mandate, search, off-market access, wealth advice: MAPA Property will contact you personally within 24\u00a0hours (48\u00a0hours at weekends).",
     "form_title": "Write to us",
     "call_label": "Call",
     "email_label": "Email",
@@ -1634,7 +1634,7 @@
   "seo_pages": {
     "contact": {
       "title": "Contact our real estate agency, MAPA Property",
-      "description": "Sales mandate, property search, off-market access or wealth advice in Luxembourg: write to us and receive a personal reply within 48 business hours."
+      "description": "Sales mandate, property search, off-market access or wealth advice in Luxembourg: write to us, personal reply within 24\u00a0hours (48\u00a0hours at weekends)."
     },
     "simulators": {
       "title": "Mortgage and rental yield calculators, MAPA Property",
@@ -6384,7 +6384,7 @@
         "h2": "Beyond Luxembourg",
         "p": [
           "MAPA Property holds the European professional card for real estate agents, which allows it to act directly on properties located in France, Germany and Italy. Elsewhere, regulated acts are carried out by a licensed local agency selected by MAPA Property, and the agency remains the client's single point of contact until signing.",
-          "For a search in Europe, France included, fees are 3% to 8% excl. VAT of the purchase price, depending on complexity and country. Outside Europe, they are set by quotation in the mandate. After a mandate request is sent through the website, MAPA Property contacts the client personally within 48 working hours."
+          "For a search in Europe, France included, fees are 3% to 8% excl. VAT of the purchase price, depending on complexity and country. Outside Europe, they are set by quotation in the mandate. After a mandate request is sent through the website, MAPA Property contacts the client personally within 24\u00a0hours (48\u00a0hours at weekends)."
         ]
       }
     ],
