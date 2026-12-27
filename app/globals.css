@@ -246,8 +246,8 @@ body {
 
 /* CORRECTION 3 — Halo accent UNIQUE pour tout le site. Un seul halo lime
    mûr #CFE542 = rgba(207,229,66), discret comme les CTA d'accueil.
-   Source unique : .halo-accent. Reutilise par .cta-lime-glow (alias) et
-   les pills comparator mandats. Intensite calibree sur le rendu accueil
+   Source unique : .halo-accent. Reutilise par .cta-lime-glow (alias).
+   Intensite calibree sur le rendu accueil
    (0.3 base / 0.45 hover) — plus de vert fluo intense ailleurs. */
 .halo-accent,
 .cta-lime-glow {
@@ -256,14 +256,6 @@ body {
 }
 .halo-accent:hover,
 .cta-lime-glow:hover {
-  box-shadow: 0 0 38px rgba(207, 229, 66, 0.45);
-}
-
-/* CORRECTION 3 : pills comparator mandats — bordure discrete (1px rgba
-   lime 0.4 via inline page.tsx) + halo-accent. Hover : halo intensifie
-   leger + fond lime tres subtil (PAS bg plein fluo). */
-[data-comparator-pill]:hover {
-  background-color: rgba(207, 229, 66, 0.12);
   box-shadow: 0 0 38px rgba(207, 229, 66, 0.45);
 }
 

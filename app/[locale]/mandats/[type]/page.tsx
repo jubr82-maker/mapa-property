@@ -237,10 +237,9 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
         </section>
 
         {/* ZONE : comparer et demarrer.
-            SPRINT0 : Comparator agrandi 2x + bordure lime mur sur les pills.
-            Auparavant : pills compactes border-line. Maintenant : padding
-            20px 32px / text-base / bordure 2px lime / hover background lime
-            + texte sapin. Le mandat de la page courante est exclu (filter). */}
+            Boutons de comparaison dans la palette (27 dec. 2026) : bordure
+            cuivre, sans halo ; survol fond cuivre et texte sapin. Le mandat
+            de la page courante est exclu (filter). */}
         <div className="mb-16 flex flex-wrap items-center gap-4 text-base">
           <span className="font-mono text-sm uppercase tracking-[0.2em] text-ink-soft">
             {tCommon("compare")}
@@ -249,12 +248,7 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
             <Link
               key={s}
               href={`/mandats/${s}`}
-              className="halo-accent rounded-xl px-4 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink transition-colors md:px-8 md:py-5 md:text-base"
-              style={{
-                // CORRECTION 3 : bordure discrete 1px rgba lime 0.4 (vs 2px
-                // solid #CFE542 vif) + .halo-accent unifie au halo accueil.
-                border: "1px solid rgba(207, 229, 66, 0.4)",
-              }}
+              className="rounded-xl border border-gold px-4 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink transition-colors hover:bg-gold hover:text-bg-contrast md:px-8 md:py-5 md:text-base"
               data-comparator-pill
             >
               {tCommon(`label_${s.replace("-", "_")}`)}
