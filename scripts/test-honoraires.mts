@@ -99,7 +99,13 @@ await test("d, e) Bëllegen Akt sous reserve de publication, sans l'ancienne con
 await test("commissions, avances, location, Pack Video, couverture, facturation : au caractere pres comme avant", () => {
   // Empreintes prises sur le tag avant-corrections-honoraires-20261227.
   const avant = { fr: "45aa072f2db9bbb5e2b129680844d6e2ae4bde63e71708c3e5cbcf6e1eeaf7bb", en: "411f81e34745c6ef2112af6bfb6083524d5035448a3ab1f10b3da766891c78fd", de: "9910798ec146f267b7c1eb613ca573add93a267c7f892e738874e8d655e7141c" };
-  for (const l of LANGUES) assert.equal(createHash("sha256").update(JSON.stringify(honoraires[l].sections.filter((_, i) => [0, 1, 2, 3, 4, 6].includes(i)))).digest("hex"), avant[l], l);
+  // Finitions du 27 dec. 2026 : « hors TVA » devient « HT » dans la phrase des avances. Remise a
+  // l'ancienne ecriture, elle doit redonner l'empreinte d'origine : rien d'autre n'a change.
+  const ancienne = (s: string) => s.replace(/(50|00)(\s€) HT\./g, "$1$2 hors TVA.").replace(/(€[25][05]0) \(excl\. VAT\)\./g, "$1 excluding VAT.");
+  for (const l of LANGUES) {
+    const sections = honoraires[l].sections.filter((_, i) => [0, 1, 2, 3, 4, 6].includes(i)).map((s, i) => (i === 2 ? { ...s, paragraphs: s.paragraphs.map(ancienne) } : s));
+    assert.equal(createHash("sha256").update(JSON.stringify(sections)).digest("hex"), avant[l], l);
+  }
 });
 await test("Elena : nouvelles phrases et tarifs lus ; les frais annexes restent hors de son texte", () => {
   for (const [l, phrase, titres] of [["fr", "Si vous vendez : visite", /Frais à la charge/], ["en", "If you are selling: valuation visit", /Costs payable/], ["de", "Wenn Sie verkaufen: Besichtigung", /Kosten zu Lasten/]] as const) {

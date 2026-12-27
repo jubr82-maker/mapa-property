@@ -49,7 +49,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "Avance sur frais de recherche",
         paragraphs: [
           "Toute mission de recherche donne lieu à une avance sur frais, intégralement déduite de nos honoraires si la transaction se conclut avec MAPA Property.",
-          "Luxembourg : 250 € hors TVA. Régions limitrophes, jusqu'à 100 km : à partir de 500 € hors TVA. Autres pays : sur devis, selon les déplacements nécessaires.",
+          "Luxembourg : 250 € HT. Régions limitrophes, jusqu'à 100 km : à partir de 500 € HT. Autres pays : sur devis, selon les déplacements nécessaires.",
           "Pourquoi cette avance : un mandat de recherche nous engage à travailler exclusivement sur votre projet. Nous cessons de proposer les biens identifiés à d'autres acquéreurs, nous activons notre réseau, nous visitons et qualifions avant de vous présenter quoi que ce soit. Ce temps est réel, il précède toute transaction, et il ne peut pas être gratuit. L'avance formalise cet engagement réciproque : vous vous engagez sur un projet défini, nous y consacrons nos moyens.",
         ],
       },
@@ -140,7 +140,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "Search fee advance",
         paragraphs: [
           "Every search mandate carries a fee advance, fully deducted from our fees if the transaction concludes with MAPA Property.",
-          "Luxembourg: €250 excluding VAT. Neighbouring regions, up to 100 km: from €500 excluding VAT. Other countries: by quotation, depending on the travel required.",
+          "Luxembourg: €250 (excl. VAT). Neighbouring regions, up to 100 km: from €500 (excl. VAT). Other countries: by quotation, depending on the travel required.",
           "Why this advance: a search mandate commits us to working exclusively on your project. We stop offering the properties we identify to other buyers, we activate our network, we visit and qualify before presenting anything to you. This time is real, it precedes any transaction, and it cannot be free. The advance formalises this mutual commitment: you commit to a defined project, and we commit our resources to it.",
         ],
       },
