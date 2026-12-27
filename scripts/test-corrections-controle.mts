@@ -218,7 +218,10 @@ await test("defaut 10 : adresse exacte, numero et rue exiges, aussi cote serveur
   assert.equal(b.adresseBien, undefined);
   const { readFileSync } = await import("node:fs");
   const route = readFileSync(new URL("../app/api/estimate/route.ts", import.meta.url), "utf8");
-  assert.match(route, /nettoyerProjetVente\(body\);\n[^\n]*\n\s*if \(!body\.adresseBien\) return NextResponse\.json\(\{ error: "invalid_payload", field: "adresseBien"/, "la route refuse sans adresse valable");
+  // Seule exception (a497790, 27 dec. 2026) : l'immeuble de rapport sur dossier,
+  // les deux conditions ensemble, lues juste avant le refus.
+  assert.match(route, /nettoyerProjetVente\(body\);\n(?:\s*\/\/[^\n]*\n)*\s*const surDossier = body\.type === "immeuble" && body\.dossier === true;\n\s*\/\/[^\n]*\n\s*if \(!surDossier && !body\.adresseBien\) return NextResponse\.json\(\{ error: "invalid_payload", field: "adresseBien"/, "la route refuse sans adresse valable");
+  assert.equal(route.match(/surDossier =[^=]/g)?.length, 1, "exception definie une seule fois");
 });
 
 await test("defaut 6 : avertissement sur la fiche du bien quand des contacts attendent l'avant-premiere", async () => {

@@ -130,7 +130,7 @@ await test("1. les pages citees par le controle recoivent au moins 3 liens inter
   assert.ok(ficheSrc.includes("fetchOthersFor(") && ficheSrc.includes("data-fiche-others") && ficheSrc.includes('t("others_title")'));
   assert.ok(ficheSrc.includes("isCityIndexable(propertyCity, 1)"));
   assert.ok(read("lib/data.ts").includes("pickOtherProperties(target, all, { exclude: pickSimilar(target, all).map((p) => p.id) })"));
-  assert.ok(read("lib/data.ts").includes('"others-of-v2", target.id') && read("lib/data.ts").includes("cityForProperty(target)?.slug"), "cle de cache : ville resolue");
+  assert.ok(read("lib/data.ts").includes('"others-of-v3", target.id') && read("lib/data.ts").includes("cityForProperty(target)?.slug"), "cle de cache : ville resolue");
   assert.ok(ficheSrc.includes("availableFirst(others)"), "biens disponibles d'abord, comme les biens similaires");
   assert.ok(read("lib/revalidate-property.ts").includes("pickOtherProperties(f, fresh"), "revalidation des fiches qui montrent le bien");
   const biens = read("app/[locale]/biens/page.tsx");
@@ -152,7 +152,7 @@ await test("1. les pages citees par le controle recoivent au moins 3 liens inter
   const searchPage = read("app/[locale]/recherches/[reference]/page.tsx");
   assert.ok(searchPage.includes("otherSearches(await fetchPublicSearches(), s.reference)") && searchPage.includes("data-search-others"));
   const mandate = read("app/[locale]/mandats/[type]/page.tsx");
-  assert.ok(mandate.includes('config.slug === "recherche" && (') && mandate.includes('<Link href="/recherches"'), "mandat de recherche : lien vers /recherches");
+  assert.ok(mandate.includes('const recherche = config.slug === "recherche";') && /\{recherche && \(\s*<p [^>]*>\s*<Link href="\/recherches"/.test(mandate), "mandat de recherche : lien vers /recherches");
   assert.ok(read("app/[locale]/services/mandat-recherche/page.tsx").includes("permanentRedirect(`/${locale}/mandats/recherche`)"), "/services/mandat-recherche redirige vers /mandats/recherche");
 
   const links = inbound(siteLinks());
