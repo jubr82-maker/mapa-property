@@ -14,10 +14,10 @@ import { formatDecimal, formatPercent, formatPrice, formatRateFraction } from "@
 import { ficheDuBien, libelleLieu, libelleLigne, libelleMontant, libelleSource, tEstimation, type Nombres } from "@/lib/estimation/avis-textes";
 import { chargerReglages } from "@/lib/estimation/avis-donnees";
 import { attendTarifs, dossierDe, type DemandeEstimation } from "@/lib/estimation/avis-serveur";
-import { outlookActif } from "@/lib/email/outlook";
+import { copieEnvoyesActive, outlookActif } from "@/lib/email/outlook";
 import { adresseCourte, lireOrigine } from "@/lib/reseaux/liens";
-import { baremeDe, CHAMPS_VISITE, ecrireTarif, lireVisite, parcoursDe, RAISONS, tarifVisite } from "@/lib/estimation/tarifs-visite";
-import { envoiDeAvis, envoiRecent, lireEnvoi, lireJournalEnvois, quandEnvoye, type Envoi, type GenreEnvoi } from "@/lib/estimation/envoi-unique";
+import { baremeDe, CHAMPS_VISITE, facturationDe, lireVisite, parcoursDe, prixHt, RAISONS, tarifVisite } from "@/lib/estimation/tarifs-visite";
+import { envoiDeAvis, lireEnvoi, lireJournalEnvois, vueEnvoi, type GenreEnvoi } from "@/lib/estimation/envoi-unique";
 import { lireRaisons, lireSuivi, raisonBloquee, rapportBloque } from "@/lib/estimation/visite-suivi";
 import { AvisDeValeur } from "./AvisDeValeur";
 import { ChoisirRaison } from "./ChoisirRaison";
@@ -148,24 +148,39 @@ export default async function EstimationDetailPage({
   const tv = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_visite" });
   const visite = lireVisite(lu.inputs);
   const tn = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_envoi" });
-  const [suivi, envoiAvis, envoiRapport, raisons, journalEnvois] = await Promise.all([lireSuivi(supabase, id), lireEnvoi(supabase, id, "avis"), lireEnvoi(supabase, id, "rapport"), lireRaisons(supabase, id), lireJournalEnvois(supabase, id)]);
+  const [suivi, envoiAvis, envoiRapport, envoiAffinage, raisons, journalEnvois] = await Promise.all([lireSuivi(supabase, id), lireEnvoi(supabase, id, "avis"), lireEnvoi(supabase, id, "rapport"), lireEnvoi(supabase, id, "affinage"), lireRaisons(supabase, id), lireJournalEnvois(supabase, id)]);
+  const copieActive = copieEnvoyesActive();
   // La raison se change tant que le rapport n'est pas parti ; une facture notee ne bloque que le passage en Vente.
   const verrouRaison = raisonBloquee(lu.inputs?.delaiVente, envoiRapport, { ...suivi, facturation: "a_facturer" });
   const choix = (genre: GenreEnvoi) => journalEnvois.filter((x) => x.genre === genre).map((x) => tn(`journal_${x.evenement}`, { date: formatDateTime(x.le) }));
-  // Envoi unique (SQL 74) : date ecrite sous le bouton, bouton ferme apres l'envoi.
-  const vueEnvoi = (e: Envoi, sinonLe: string | null = null) => (e.disponible ? { etat: e.etat, quand: quandEnvoye(e.etat === "pret" ? sinonLe : e.le) ?? null, recent: envoiRecent(e), rouvert: e.rouvertLe !== null } : null);
-  const tarifPrevu = visite.tarif ?? tarifVisite(lu.inputs?.type, lu.inputs?.livingSurface, dossier.tarifs);
-  const montants = tarifPrevu ? ecrireTarif(tarifPrevu, ADMIN_LOCALE) : null;
   // Le tarif suit la surface habitable declaree : un autre tarif avec la surface totale est signale, jamais applique seul.
   const tarifHabitable = tarifVisite(lu.inputs?.type, lu.inputs?.livingSurface, dossier.tarifs);
   const tarifTotal = tarifVisite(lu.inputs?.type, lu.inputs?.surfaceTotal, dossier.tarifs);
-  const ecartSurface = visite.parcours === "convenance" && tarifHabitable && tarifTotal && tarifTotal.ht !== tarifHabitable.ht ? ecrireTarif(tarifTotal, ADMIN_LOCALE).ttc : null;
+  const ecartSurface = visite.parcours === "convenance" && tarifHabitable && tarifTotal && tarifTotal.ht !== tarifHabitable.ht ? prixHt(tarifTotal, ADMIN_LOCALE) : null;
+  const tarifActuel = tarifHabitable ? prixHt(tarifHabitable, ADMIN_LOCALE) : tv(baremeDe(lu.inputs?.type, lu.inputs?.livingSurface) ? "tarif_illisible" : "sur_devis");
+  const confirmerTarif = visite.ecart && !suivi.tarifConfirmeLe;
+  // Donnees a recopier par la comptabilite : seul endroit avec la TVA en euros et le total.
+  const compte = visite.tarif && !confirmerTarif ? facturationDe(visite.tarif) : null;
+  const centimes = (n: number) => formatPrice(n, ADMIN_LOCALE, { decimals: 2 });
+  const donneesFacture: [string, string][] | null = compte && [
+    [tv("facture_ht"), centimes(compte.ht)],
+    [tv("facture_tva", { taux: formatPercent(visite.tarif!.tva, ADMIN_LOCALE) }), centimes(compte.montantTva)],
+    [tv("facture_total"), centimes(compte.total)],
+  ];
+  const ligneTarif: [string, string][] = visite.parcours !== "convenance" ? []
+    : !visite.tarif ? [[tv(visite.aConfirmer ? "tarif_a_confirmer" : "tarif_du_bien"), tarifActuel]]
+    : [
+        [tv("tarif_accepte"), prixHt(visite.tarif, ADMIN_LOCALE)],
+        ...(visite.ecart ? [[tv("tarif_actuel"), tarifActuel] as [string, string]] : []),
+        ...(visite.texte ? [[tv("texte_accepte"), visite.texte] as [string, string]] : []),
+      ];
   const ficheVisite: [string, string][] = [
     [tv("raison"), visite.parcours ? te(`fiche.p_${lu.inputs.delaiVente}`) : tv("raison_absente")],
     [tv("visite"), tv(!visite.demandee ? "visite_non" : visite.parcours === "vente" ? "visite_gratuite" : "visite_payante")],
-    ...(visite.parcours === "convenance" ? [[tv(visite.tarif ? "tarif_accepte" : visite.aConfirmer ? "tarif_a_confirmer" : "tarif_du_bien"), montants ? tv("tarif", montants) : tv(baremeDe(lu.inputs?.type, lu.inputs?.livingSurface) ? "tarif_illisible" : "sur_devis")] as [string, string]] : []),
-    ...(ecartSurface ? [[tv("surface_a_verifier"), tv("surface_ecart", { ttc: ecartSurface })] as [string, string]] : []),
+    ...ligneTarif,
     ...(visite.accepteLe ? [[tv("accepte_le"), formatDateTime(visite.accepteLe)] as [string, string]] : []),
+    ...(visite.ecart && suivi.tarifConfirmeLe ? [[tv("tarif_confirme_le"), formatDateTime(suivi.tarifConfirmeLe)] as [string, string]] : []),
+    ...(ecartSurface ? [[tv("surface_a_verifier"), tv("surface_ecart", { tarif: ecartSurface })] as [string, string]] : []),
   ];
   const nb: Nombres = {
     prix: (n) => formatPrice(n, ADMIN_LOCALE),
@@ -283,8 +298,8 @@ export default async function EstimationDetailPage({
       </header>
 
       <ChoisirRaison
-        key={String(lu.inputs?.delaiVente ?? "")}
         id={r.id}
+        vue={typeof lu.inputs?.delaiVente === "string" ? lu.inputs.delaiVente : ""}
         raisons={RAISONS.map((x) => [x, te(`fiche.p_${x}`)])}
         parcours={visite.parcours}
         actuelle={(RAISONS as readonly unknown[]).includes(lu.inputs?.delaiVente) ? String(lu.inputs.delaiVente) : ""}
@@ -297,6 +312,7 @@ export default async function EstimationDetailPage({
           key={`${dossier.statut}-${dossier.langue}`}
           envoi={vueEnvoi(envoiDeAvis(envoiAvis, dossier.statut, dossier.valideLe), dossier.valideLe)}
           journal={choix("avis")}
+          copieActive={copieActive}
           attendTarifs={attendTarifs(dossier)}
           aQualifier={!visite.parcours}
           id={r.id}
@@ -325,6 +341,9 @@ export default async function EstimationDetailPage({
         fiche={ficheVisite}
         facturation={visite.parcours === "convenance" ? { etat: suivi.facturation, note: suivi.paiementLe ? tv(`${suivi.facturation}_le`, { date: formatDateTime(suivi.paiementLe) }) : tv("jamais_facture") } : null}
         journal={choix("rapport")}
+        copieActive={copieActive}
+        confirmerTarif={confirmerTarif}
+        donneesFacture={donneesFacture}
         devis={visite.surDevis ? { envoye: !!suivi.devisLe, note: suivi.devisLe ? tv("devis_envoye_le", { date: formatDateTime(suivi.devisLe) }) : tv("devis_aide") } : null}
         visite={visite.demandee ? { etat: suivi.visite, note: suivi.visiteLe ? tv(`visite_${suivi.visite}_le`, { date: formatDateTime(suivi.visiteLe) }) : tv("visite_aide") } : null}
         envoi={vueEnvoi(envoiRapport)}
@@ -348,7 +367,10 @@ export default async function EstimationDetailPage({
             ? r.created_at
             : null)
         }
-        refinementSentAt={r.refinement_sent_at ?? null}
+        refinementSentAt={r.refinement_sent_at ?? (envoiAffinage.etat === "envoye" ? envoiAffinage.le : null)}
+        refinementEnvoi={vueEnvoi(envoiAffinage)}
+        refinementJournal={choix("affinage")}
+        copieActive={copieActive}
         methods={methods}
         weightsInitial={weights}
         statusLabels={statusLabels}

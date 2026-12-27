@@ -12,9 +12,9 @@ import { emailClient } from "@/lib/email/layout";
 import { sendMail, type SendMailResult } from "@/lib/email/smtp";
 import { chargerDossier, type DossierAvis } from "@/lib/estimation/avis-serveur";
 import { textesEstimation } from "@/lib/estimation/avis-textes";
-import { conclureEnvoi, lireEnvoi, passerEnvoi, reserverEnvoi, type Refus } from "@/lib/estimation/envoi-unique";
-import { lireVisite, parcoursDe, RAISONS, type VisiteDemandee } from "@/lib/estimation/tarifs-visite";
-import { lireSuivi, noterVisite, raisonBloquee, rapportBloque, type EtatFacturation, type EtatVisite, type EvenementVisite, type SuiviVisite } from "@/lib/estimation/visite-suivi";
+import { conclureEnvoi, passerEnvoi, reserverEnvoi, type Refus } from "@/lib/estimation/envoi-unique";
+import { lireVisite, RAISONS, type VisiteDemandee } from "@/lib/estimation/tarifs-visite";
+import { changerDemande, lireSuivi, rapportBloque, type EtatFacturation, type EtatVisite, type SuiviVisite } from "@/lib/estimation/visite-suivi";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { isRowId } from "@/lib/validators/input";
@@ -40,70 +40,51 @@ const rafraichir = (id: string) => {
   revalidatePath("/admin");
 };
 
-async function noter(id: string, evenement: EvenementVisite, permis: (p: Extract<Prete, { ok: true }>) => boolean): Promise<ReponseVisite> {
-  const p = await preparer(id, true);
-  if (!p.ok) return p;
-  if (!permis(p)) return { ok: false, erreur: "valeurs" };
-  if (!(await noterVisite(supabaseService(), id, evenement))) return { ok: false, erreur: "enregistrement" };
-  await logSensitive({ actor: p.qui, action: "settings", detail: `visite_${evenement}`, target: "estimation_requests", id });
+/**
+ * Un choix de Julien, avec sa ligne de journal, par la fonction unique de la
+ * base (changerDemande). `vu` : l'etat que l'ecran montrait. Si un autre onglet
+ * a change la demande entre-temps, rien n'est ecrit et l'ecran le dit.
+ */
+async function choisir(id: string, quoi: Parameters<typeof changerDemande>[2], vu: string, nouveau: string, trace: string): Promise<ReponseVisite> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "session" };
+  if (!isRowId(id)) return { ok: false, erreur: "introuvable" };
+  const refus = await changerDemande(supabaseService(), id, quoi, String(vu), nouveau);
+  if (!refus) await logSensitive({ actor: admin.user.email, action: "settings", detail: trace, target: "estimation_requests", id });
   rafraichir(id);
-  return { ok: true };
+  return refus ? { ok: false, erreur: refus } : { ok: true };
 }
 
 /**
  * Raison de la demande, choisie ou changee dans la liste tant que le rapport
  * ecrit n'est pas parti. Badge, taches et facturation se lisent dans la raison
- * et le journal : ils suivent tout de suite. Chaque changement est date dans
- * l'historique (ancienne, nouvelle) ; sans historique, pas de changement.
+ * et le journal : ils suivent tout de suite.
  */
-export async function choisirRaisonAction(id: string, raison: string): Promise<ReponseVisite> {
-  const admin = await requireAdmin();
-  if (!admin.ok) return { ok: false, erreur: "session" };
-  if (!isRowId(id)) return { ok: false, erreur: "introuvable" };
+export async function choisirRaisonAction(id: string, raison: string, vue: string): Promise<ReponseVisite> {
   if (!(RAISONS as readonly string[]).includes(raison)) return { ok: false, erreur: "valeurs" };
-  const sb = supabaseService();
-  const verifier = async () => {
-    const [rapport, suivi] = await Promise.all([lireEnvoi(sb, id, "rapport"), lireSuivi(sb, id)]);
-    return raisonBloquee(raison, rapport, suivi);
-  };
-  // Champs lus et reecrits tels quels : ceux qui sont chiffres le restent.
-  const [{ data }, bloque] = await Promise.all([sb.from("estimation_requests").select("inputs").eq("id", id).maybeSingle(), verifier()]);
-  if (!data) return { ok: false, erreur: "introuvable" };
-  if (bloque) return { ok: false, erreur: bloque };
-  const inputs = ((data as { inputs: Record<string, unknown> | null }).inputs ?? {}) as Record<string, unknown>;
-  if (inputs.delaiVente === raison) return { ok: false, erreur: "raison_identique" };
-  const ecrire = (i: Record<string, unknown>) => sb.from("estimation_requests").update({ inputs: i }).eq("id", id).select("id");
-  const { data: change, error } = await ecrire({ ...inputs, delaiVente: raison });
-  if (error || !change.length) return { ok: false, erreur: "enregistrement" };
-  // Rapport reserve ou facture notee dans un autre onglet pendant ce temps : la raison d'avant revient.
-  const trop = await verifier();
-  const trace = trop ? null : await sb.from("estimation_raisons_journal").insert({ estimation_id: id, ancienne: parcoursDe(inputs.delaiVente) ? inputs.delaiVente : null, nouvelle: raison });
-  if (trop || trace?.error) {
-    const retour = await ecrire(inputs);
-    rafraichir(id);
-    return { ok: false, erreur: trop ?? (retour.error ? "raison_sans_trace" : "enregistrement") };
-  }
-  await logSensitive({ actor: admin.user.email, action: "settings", detail: "raison_choisie", target: "estimation_requests", id });
-  rafraichir(id);
-  return { ok: true };
+  return choisir(id, "raison", vue, raison, "raison_choisie");
 }
 
-const EVENEMENT_FACTURE = new Map<EtatFacturation, EvenementVisite>([["facturee", "facturee"], ["payee", "paye"], ["a_facturer", "non_paye"]]);
+const TRACE_FACTURE = new Map<EtatFacturation, string>([["facturee", "visite_facturee"], ["payee", "visite_paye"], ["a_facturer", "visite_non_paye"]]);
 /** Facturation notee a la main par Julien (a facturer, facturee, payee), datee par la base. Jamais pour une vente. */
-export async function changerFacturationAction(id: string, etat: EtatFacturation): Promise<ReponseVisite> {
-  const evenement = EVENEMENT_FACTURE.get(etat);
-  if (!evenement) return { ok: false, erreur: "valeurs" };
-  return noter(id, evenement, (p) => p.visite.parcours === "convenance" && p.suivi.facturation !== etat);
+export async function changerFacturationAction(id: string, etat: EtatFacturation, vu: EtatFacturation): Promise<ReponseVisite> {
+  const trace = TRACE_FACTURE.get(etat);
+  return trace ? choisir(id, "facturation", vu, etat, trace) : { ok: false, erreur: "valeurs" };
 }
 export async function devisEnvoyeAction(id: string): Promise<ReponseVisite> {
-  return noter(id, "devis_envoye", (p) => p.visite.surDevis);
+  const p = await preparer(id, true);
+  if (!p.ok) return p;
+  return p.visite.surDevis ? choisir(id, "devis", "", "", "visite_devis_envoye") : { ok: false, erreur: "valeurs" };
 }
-const EVENEMENT_VISITE = new Map<EtatVisite, EvenementVisite>([["planifiee", "visite_planifiee"], ["refusee", "visite_refusee"], ["a_planifier", "visite_a_planifier"]]);
+const TRACE_VISITE = new Map<EtatVisite, string>([["planifiee", "visite_visite_planifiee"], ["refusee", "visite_visite_refusee"], ["a_planifier", "visite_visite_a_planifier"]]);
 /** Visite demandee : planifiee, refusee, ou de nouveau a planifier. Elle quitte Aujourd'hui seulement par ce choix. */
-export async function changerVisiteAction(id: string, etat: EtatVisite): Promise<ReponseVisite> {
-  const evenement = EVENEMENT_VISITE.get(etat);
-  if (!evenement) return { ok: false, erreur: "valeurs" };
-  return noter(id, evenement, (p) => p.visite.demandee && p.suivi.visite !== etat);
+export async function changerVisiteAction(id: string, etat: EtatVisite, vu: EtatVisite): Promise<ReponseVisite> {
+  const trace = TRACE_VISITE.get(etat);
+  return trace ? choisir(id, "visite", vu, etat, trace) : { ok: false, erreur: "valeurs" };
+}
+/** « Confirmer le tarif accepte » : le montant que le client a accepte vaut pour cette demande, meme si le tarif du jour est autre. */
+export async function confirmerTarifAction(id: string): Promise<ReponseVisite> {
+  return choisir(id, "tarif", "", "", "visite_tarif_confirme");
 }
 
 /** Envoie au client le rapport ecrit prepare par Julien (PDF), signe, apres paiement s'il est du. Une seule fois. */

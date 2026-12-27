@@ -14,6 +14,8 @@ export interface ChoisirRaisonProps {
   id: string;
   raisons: [string, string][];
   parcours: Parcours | null;
+  /** Raison telle que la base la garde : le serveur refuse si un autre onglet l'a changee depuis. */
+  vue: string;
   /** Raison du jour, valeur de la liste ; vide : aucune, ou ancienne reponse qui n'est plus proposee. */
   actuelle: string;
   /** Pourquoi la raison ne peut plus changer ; null : modifiable. */
@@ -22,10 +24,12 @@ export interface ChoisirRaisonProps {
   historique: string[];
 }
 
-export function ChoisirRaison({ id, raisons, parcours, actuelle, verrou, historique }: ChoisirRaisonProps) {
+export function ChoisirRaison({ id, raisons, parcours, vue, actuelle, verrou, historique }: ChoisirRaisonProps) {
   const t = useTranslations("admin_visite");
   const router = useRouter();
-  const [raison, setRaison] = useState(actuelle);
+  // null : la liste montre la raison du jour. Le message reste apres la mise a jour de la page.
+  const [choix, setChoix] = useState<string | null>(null);
+  const raison = choix ?? actuelle;
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const [enCours, demarrer] = useTransition();
   return (
@@ -40,7 +44,8 @@ export function ChoisirRaison({ id, raisons, parcours, actuelle, verrou, histori
         onSubmit={(e) => {
           e.preventDefault();
           demarrer(async () => {
-            const r = await choisirRaisonAction(id, raison).catch(() => ({ ok: false as const, erreur: "reponse" }));
+            const r = await choisirRaisonAction(id, raison, vue).catch(() => ({ ok: false as const, erreur: "reponse" }));
+            setChoix(null);
             setMessage(r.ok ? { ok: true, texte: t("raison_changee") } : { ok: false, texte: t(`erreur_${r.erreur}`) });
             router.refresh();
           });
@@ -48,7 +53,7 @@ export function ChoisirRaison({ id, raisons, parcours, actuelle, verrou, histori
       >
         <label className="kn-champ" style={{ flex: "1 1 260px" }}>
           {t("raison")}
-          <select className="kn-saisie" value={raison} required disabled={verrou !== null} aria-describedby={verrou ? "raison-verrou" : undefined} onChange={(e) => { setRaison(e.target.value); setMessage(null); }}>
+          <select className="kn-saisie" value={raison} required disabled={verrou !== null} aria-describedby={verrou ? "raison-verrou" : undefined} onChange={(e) => { setChoix(e.target.value); setMessage(null); }}>
             <option value="">{t("choisir")}</option>
             {raisons.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>

@@ -8,9 +8,9 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import type { Parcours } from "@/lib/estimation/tarifs-visite";
-import type { EtatEnvoi, Quand } from "@/lib/estimation/envoi-unique";
+import type { Quand, VueEnvoi } from "@/lib/estimation/envoi-unique";
 import type { EtatFacturation, EtatVisite } from "@/lib/estimation/visite-suivi";
-import { changerFacturationAction, changerVisiteAction, devisEnvoyeAction, envoyerRapportAction, type ReponseVisite } from "../visite-actions";
+import { changerFacturationAction, changerVisiteAction, confirmerTarifAction, devisEnvoyeAction, envoyerRapportAction, type ReponseVisite } from "../visite-actions";
 import { EnvoiNonConfirme, JournalEnvois } from "./EnvoiNonConfirme";
 
 export interface VisiteEtRapportProps {
@@ -25,7 +25,12 @@ export interface VisiteEtRapportProps {
   /** null : aucune visite demandee. */
   visite: { etat: EtatVisite; note: string } | null;
   /** Etat de l'envoi unique du rapport ; null : SQL 74 pas encore lance. */
-  envoi: { etat: EtatEnvoi; quand: Quand | null; recent?: boolean; rouvert?: boolean } | null;
+  envoi: VueEnvoi;
+  copieActive: boolean;
+  /** Le tarif accepte par le client n'est pas le tarif verifie : Julien le confirme. */
+  confirmerTarif: boolean;
+  /** Montant HT, TVA et total pour la comptabilite ; null : aucun tarif accepte, ou tarif a confirmer. */
+  donneesFacture: [string, string][] | null;
   /** Choix deja faits sur un envoi non confirme, dates. */
   journal: string[];
   bloque: "raison" | "non_paye" | null;
@@ -54,9 +59,13 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
       setMessage(r.ok ? { ok: true, texte: t(succes) } : { ok: false, texte: t(`erreur_${r.erreur}`, r.quand ?? sansDate) });
       router.refresh();
     });
+  const [copie, setCopie] = useState<"facture_copiee" | "facture_copie_refusee" | null>(null);
+  const copier = (donnees: [string, string][]) =>
+    navigator.clipboard.writeText(donnees.map(([l, v]) => `${l} : ${v}`).join("\n")).then(() => setCopie("facture_copiee"), () => setCopie("facture_copie_refusee"));
   // Une seule raison a la fois, la plus utile, toujours ecrite sous le bouton.
   const raison = p.envoi?.etat === "envoye" ? "erreur_deja_envoye"
-    : p.envoi?.etat === "en_cours" ? (p.envoi.recent ? "erreur_envoi_en_cours" : "erreur_non_confirme")
+    : p.envoi?.etat === "non_confirme" ? "erreur_non_confirme"
+    : p.envoi?.etat === "en_cours" ? (p.envoi.interrompu ? "erreur_interrompu" : "erreur_envoi_en_cours")
     : p.bloque ? (p.bloque === "raison" ? "erreur_raison" : "bloque_paiement")
     : !p.envoi ? "erreur_sql74"
     : !p.email ? "erreur_sans_email"
@@ -69,6 +78,7 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
         <div className="kn-rang">
           <span className={`kn-etiquette${p.parcours ? "" : " kn-etiquette-vive"}`}>{t(`parcours_${p.parcours ?? "inconnu"}`)}</span>
           {p.visite ? <span className={`kn-etiquette${p.visite.etat === "a_planifier" ? " kn-etiquette-vive" : ""}`} data-visite-etat={p.visite.etat}>{t(`visite_etat_${p.visite.etat}`)}</span> : null}
+          {p.confirmerTarif ? <span className="kn-etiquette kn-etiquette-vive">{t("tarif_etiquette")}</span> : null}
           {p.facturation ? <span className={`kn-etiquette${p.facturation.etat === "payee" ? "" : " kn-etiquette-vive"}`} data-facturation={p.facturation.etat}>{t(`facturation_${p.facturation.etat}`)}</span> : null}
           {p.devis && !p.devis.envoye ? <span className="kn-etiquette kn-etiquette-vive" data-devis>{t("devis_a_envoyer")}</span> : null}
         </div>
@@ -81,12 +91,18 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
           <dl className="kn-fiche">
             {p.fiche.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}
           </dl>
+          {p.confirmerTarif ? (
+            <div className="kn-pile" data-tarif-a-confirmer>
+              <p className="kn-fort">{t("tarif_confirmer_aide")}</p>
+              <div className="kn-rang"><button type="button" className="kn-btn" disabled={enCours || !p.disponible} onClick={() => agir(() => confirmerTarifAction(p.id), "tarif_confirme_note")}>{t("tarif_confirmer")}</button></div>
+            </div>
+          ) : null}
           {p.visite ? (
             <>
               <p className="kn-note">{p.visite.note}</p>
               <div className="kn-rang">
                 {VISITES.filter(([etat]) => etat !== p.visite!.etat).map(([etat, cle]) => (
-                  <button key={etat} type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible} onClick={() => agir(() => changerVisiteAction(p.id, etat), "visite_note")}>{t(cle)}</button>
+                  <button key={etat} type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible} onClick={() => agir(() => changerVisiteAction(p.id, etat, p.visite!.etat), "visite_note")}>{t(cle)}</button>
                 ))}
               </div>
             </>
@@ -103,10 +119,20 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
               <p>{p.facturation.note}</p>
               <div className="kn-rang">
                 {FACTURATIONS.filter((etat) => etat !== p.facturation!.etat).map((etat) => (
-                  <button key={etat} type="button" className={`kn-btn${etat === "a_facturer" ? " kn-btn-2" : ""}`} disabled={enCours || !p.disponible} onClick={() => agir(() => changerFacturationAction(p.id, etat), "facturation_note")}>{t(`marquer_${etat}`)}</button>
+                  <button key={etat} type="button" className={`kn-btn${etat === "a_facturer" ? " kn-btn-2" : ""}`} disabled={enCours || !p.disponible} onClick={() => agir(() => changerFacturationAction(p.id, etat, p.facturation!.etat), "facturation_note")}>{t(`marquer_${etat}`)}</button>
                 ))}
               </div>
               <p className="kn-note">{t("facture")}</p>
+              {p.donneesFacture ? (
+                <div className="kn-pile" data-donnees-facture>
+                  <h3 className="kn-h3">{t("facture_donnees")}</h3>
+                  <dl className="kn-fiche">{p.donneesFacture.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>
+                  <div className="kn-rang">
+                    <button type="button" className="kn-btn kn-btn-2" onClick={() => copier(p.donneesFacture!)}>{t("facture_copier")}</button>
+                    <span role="status">{copie ? t(copie) : ""}</span>
+                  </div>
+                </div>
+              ) : null}
             </>
           ) : null}
         </div>
@@ -125,7 +151,7 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
             )}
           </div>
           {raison ? <p className="kn-fort" id="rapport-raison" data-raison={raison}>{t(raison, p.envoi?.quand ?? sansDate)}</p> : null}
-          {raison === "erreur_non_confirme" ? <EnvoiNonConfirme id={p.id} genre="rapport" rouvert={!!p.envoi?.rouvert} /> : null}
+          {raison === "erreur_non_confirme" || raison === "erreur_interrompu" ? <EnvoiNonConfirme id={p.id} genre="rapport" rouvert={!!p.envoi?.rouvert} interrompu={!!p.envoi?.interrompu} copieActive={p.copieActive} /> : null}
           <JournalEnvois lignes={p.journal} />
         </form>
       </div>
