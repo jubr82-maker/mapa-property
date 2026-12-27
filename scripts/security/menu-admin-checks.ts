@@ -29,6 +29,7 @@ import { vocabulaireDuSite } from "../../lib/ia/vocabulaire";
 type Check = (name: string, ok: boolean, detail?: string) => void;
 
 const NOUVELLE_PAGE = "/admin/conformite/protection-des-noms";
+const PAGES_NUIT = ["/admin/reglages-prix", "/admin/reseaux-leads"];
 const copie = (d: Disposition): Disposition => JSON.parse(JSON.stringify(d));
 
 export async function controlesMenuAdmin(check: Check, read: (p: string) => string): Promise<void> {
@@ -43,7 +44,9 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
     manquantes.join(", "),
   );
   check("menu : nouvelle page Protection des noms presente une fois", compte(NOUVELLE_PAGE) === 1);
-  check("menu : aucune autre adresse, aucun doublon", menu.length === origine.length + 1 && new Set(menu).size === menu.length, `${menu.length} entrees`);
+  // Nuit du 27/12 : Reglages des prix, Reseaux et leads.
+  check("menu : pages de la nuit du 27/12 presentes une fois", PAGES_NUIT.every((h) => compte(h) === 1));
+  check("menu : aucune autre adresse, aucun doublon", menu.length === origine.length + 1 + PAGES_NUIT.length &&new Set(menu).size === menu.length, `${menu.length} entrees`);
   check("menu : ids uniques", new Set(MENU_TOUTES.map((p) => p.id)).size === MENU_TOUTES.length);
   check("menu : six espaces dans l'ordre demande", MENU_ESPACES.map((e) => e.id).join(",") === "auj,biens,clients,comm,conf,pilot");
   check("menu : sept pages dans Compte et securite", MENU_COMPTE.length === 7 && MENU_COMPTE.map((p) => p.href).join(",") === "/admin/journal,/admin/alertes-securite,/admin/journal-securite,/admin/connexions,/admin/securite,/admin/settings,/admin/couleurs");

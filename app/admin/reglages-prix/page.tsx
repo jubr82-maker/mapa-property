@@ -1,0 +1,118 @@
+// Pilotage > Reglages des prix (A4 et A6, 27 dec. 2026) : ajustement par
+// commune, ponderations par defaut, import des prix officiels, historique.
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { requireAdminPage } from "@/lib/admin/require-admin";
+import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
+import { ajustementCommune, CRITERES, DIVERS, MONTANTS, ponderationParDefaut, propositionsApprentissage } from "@/lib/estimation/avis";
+import { chargerHistorique, chargerPrixImportes, chargerReglages, derniersAvisValides, listerImports } from "@/lib/estimation/avis-donnees";
+import { libelleLigne, libelleOption, tEstimation } from "@/lib/estimation/avis-textes";
+import { getLuxembourgPlaces } from "@/lib/estimation/coverage";
+import { reperePrix } from "@/lib/estimation/prix-reference";
+import { formatDecimal, formatPrice } from "@/lib/format/numbers";
+import { supabaseService } from "@/lib/supabase-service";
+import { ImportOfficiel } from "./_components/ImportOfficiel";
+import { Communes, Propositions, Valeurs, type GroupeReglages } from "./_components/Reglages";
+
+export const dynamic = "force-dynamic";
+
+const PARTIES = ["communes", "criteres", "import", "historique"] as const;
+
+export default async function ReglagesPrixPage({ searchParams }: { searchParams: Promise<{ partie?: string }> }) {
+  await requireAdminPage();
+  const { partie: demandee } = await searchParams;
+  const partie = PARTIES.find((p) => p === demandee) ?? "communes";
+  const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_prix" });
+  const te = tEstimation("fr");
+  const sb = supabaseService();
+  const [{ reglages, disponible }, avis] = await Promise.all([chargerReglages(sb), derniersAvisValides(sb)]);
+  const propositions = propositionsApprentissage(avis, reglages).map((p) => ({ ...p, libelle: libelleLigne(te, p) }));
+
+  const signe = (n: number, unite: string) => `${n > 0 && unite === "%" ? "+" : ""}${unite === "€" ? formatPrice(n, ADMIN_LOCALE) : `${formatDecimal(n, ADMIN_LOCALE)}\u00a0%`}`;
+  const nomReglage = (genre: string, cle: string) => {
+    if (genre === "commune") return cle;
+    if (genre === "ponderation") return libelleLigne(te, { critere: cle.slice(0, cle.indexOf(".")), option: cle.slice(cle.indexOf(".") + 1) });
+    return t.has(`${genre}_${cle}`) ? t(`${genre}_${cle}`) : cle;
+  };
+
+  let contenu: React.ReactNode;
+  if (partie === "communes") {
+    const imports = await chargerPrixImportes(sb);
+    const noms = [...new Set(getLuxembourgPlaces().map((p) => p.commune))].sort((a, b) => a.localeCompare(b, "fr"));
+    const communes = noms.map((commune) => {
+      const a = reperePrix("appartement", commune, undefined, { imports }).principal;
+      const m = reperePrix("maison", commune, undefined, { imports }).principal;
+      return { commune, ajustement: ajustementCommune(commune, reglages), appartement: a.nature === "national" ? null : a.prixCalcul, maison: m.genre === "maison" ? m.prixCalcul : null };
+    });
+    contenu = <Communes communes={communes} disponible={disponible} />;
+  } else if (partie === "criteres") {
+    const groupes: GroupeReglages[] = [
+      { titre: t("general"), lignes: Object.keys(DIVERS).map((cle) => ({ genre: "divers" as const, cle, libelle: t(`divers_${cle}`), unite: "%", valeur: reglages.divers[cle] ?? DIVERS[cle as keyof typeof DIVERS] })) },
+      { titre: t("montants"), lignes: Object.keys(MONTANTS).map((cle) => ({ genre: "montant" as const, cle, libelle: t(`montant_${cle}`), unite: "€", valeur: reglages.montants[cle] ?? MONTANTS[cle] })) },
+      ...Object.entries(CRITERES).map(([critere, options]) => ({
+        titre: te(`critere.${critere}`),
+        lignes: Object.keys(options).map((option) => ({ genre: "ponderation" as const, cle: `${critere}.${option}`, libelle: libelleOption(te, critere, option), unite: "%", valeur: ponderationParDefaut(critere, option, reglages) })),
+      })),
+    ];
+    contenu = <Valeurs groupes={groupes} disponible={disponible} />;
+  } else if (partie === "import") {
+    const imports = await listerImports(sb);
+    contenu = (
+      <>
+        <ImportOfficiel disponible={disponible} />
+        <div className="kn-bloc">
+          <h2 className="kn-h2">{t("imports_titre")}</h2>
+          {imports.length ? (
+            <ul className="kn-lignes">
+              {imports.map((i) => (
+                <li key={i.id}>
+                  <div><p className="kn-fort">{t(`genre_${i.genre}`)}, {i.periode}</p><p className="kn-note">{t("import_ligne", { source: i.source, fichier: i.fichier ?? "" })}</p></div>
+                  <p className="kn-valeur">{t("import_nombre", { n: i.nombre, date: formatDateTime(i.importe_le, ADMIN_LOCALE) })}</p>
+                </li>
+              ))}
+            </ul>
+          ) : <p>{t("imports_vide")}</p>}
+          <p className="kn-note">{t("licence")}</p>
+          <p><Link className="kn-a" href="/admin/estimations/prix-annonces">{t("lien_annonces")}</Link></p>
+        </div>
+      </>
+    );
+  } else {
+    const historique = await chargerHistorique(sb);
+    contenu = (
+      <div className="kn-bloc">
+        <h2 className="kn-h2">{t("historique_titre")}</h2>
+        {historique.length ? (
+          <ul className="kn-lignes">
+            {historique.map((h) => {
+              const unite = h.genre === "montant" ? "€" : "%";
+              return (
+                <li key={h.id} className="kn-longue">
+                  <div><p className="kn-fort">{nomReglage(h.genre, h.cle)}</p><p className="kn-note">{formatDateTime(h.change_le, ADMIN_LOCALE)}{h.motif ? `. ${h.motif}` : ""}</p></div>
+                  <p className="kn-valeur">{t("historique_ligne", { avant: signe(h.ancienne ?? 0, unite), apres: signe(h.nouvelle, unite) })}</p>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p>{t("historique_vide")}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="kn-page">
+      <header className="kn-pile">
+        <h1 className="kn-h1">{t("titre")}</h1>
+        <p>{t("intro")}</p>
+      </header>
+      {!disponible ? <p className="kn-bandeau">{t("erreur_sql70")}</p> : null}
+      <Propositions propositions={propositions} />
+      <nav className="kn-rang" aria-label={t("parties")}>
+        {PARTIES.map((p) => (
+          <Link key={p} href={`/admin/reglages-prix?partie=${p}`} className={`kn-btn${p === partie ? "" : " kn-btn-2"}`} aria-current={p === partie ? "page" : undefined}>{t(`partie_${p}`)}</Link>
+        ))}
+      </nav>
+      {contenu}
+    </div>
+  );
+}
