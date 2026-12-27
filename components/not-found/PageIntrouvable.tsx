@@ -12,9 +12,10 @@
 // et les liens sont ecrits avec la langue (next/link). Controle :
 // scripts/test-helpers/rendu-statique.ts (test-serie6, point 1).
 //
-// Rendu : app/[locale]/not-found.tsx et les not-found.tsx de segment, quand
-// une page appelle notFound(). (La page servie par proxy.ts en serie 6 a ete
-// retiree en serie 7 ; ContenuIntrouvable et metadataIntrouvablePour restent.)
+// Rendu : app/global-not-found.tsx pour toute adresse inconnue (27 dec. 2026,
+// page complete et statut 404), et les not-found.tsx de segment quand une page
+// appelle notFound(). (La page servie par proxy.ts en serie 6 a ete retiree en
+// serie 7.)
 import type { Metadata } from "next";
 import NextLink from "next/link";
 import { locale as localeDeLAdresse } from "next/root-params";
@@ -39,13 +40,15 @@ export async function metadataIntrouvablePour(locale: string): Promise<Metadata>
 }
 
 const LINKS = [
-  { href: "/biens", key: "link_properties" },
+  { href: "/services/acheter", key: "link_buy" },
+  { href: "/services/vendre", key: "link_sell" },
   { href: "/services/estimer", key: "link_estimate" },
+  { href: "/contact", key: "link_contact" },
+  { href: "/biens", key: "link_properties" },
   { href: "/services/simulateurs", key: "link_simulators" },
   { href: "/services/marches-actifs", key: "link_markets" },
   { href: "/off-market", key: "link_offmarket" },
   { href: "/blog", key: "link_blog" },
-  { href: "/contact", key: "link_contact" },
 ] as const;
 
 /** Page des not-found.tsx : la langue vient de l'adresse. */

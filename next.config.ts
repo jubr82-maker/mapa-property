@@ -109,6 +109,9 @@ const nextConfig: NextConfig = {
   // deja calculees a la generation).
   htmlLimitedBots: /.*/,
   experimental: {
+    // Vraie page 404 (27 dec. 2026) : app/global-not-found.tsx, rendue en
+    // entier par le serveur avec le statut 404.
+    globalNotFound: true,
     serverActions: {
       bodySizeLimit: "25mb",
     },
