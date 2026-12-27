@@ -36,7 +36,7 @@ db.unique.email_preferences = "email";
 const { emailClient, EMAIL_CLIENT_LOGO_URL } = await import("../lib/email/layout");
 const { withLayout, entetesDesinscription } = await import("../lib/email/smtp");
 const { mailClientLead } = await import("../lib/email/lead-emails");
-const { mailClientEstimation, mailAffinageEstimation } = await import("../lib/email/estimation-emails");
+const { mailClientEstimation, mailClientImmeuble, mailAffinageEstimation } = await import("../lib/email/estimation-emails");
 const { mailDocuments, sujetMail } = await import("../lib/conformite/mail");
 const { mailPack, objetPack } = await import("../lib/crm/pack");
 type Args = Awaited<ReturnType<typeof withLayout>>;
@@ -47,7 +47,7 @@ const BONJOUR: Record<L, string> = { fr: "Bonjour,", en: "Hello,", de: "Guten Ta
 const FIN: Record<L, string> = { fr: "Bien cordialement,", en: "Kind regards,", de: "Mit freundlichen Grüßen," };
 // E-mail d'estimation (27 dec. 2026) : la ligne de fin nomme Julien Brebion et sa fonction.
 const FIN_ESTIMATION: Record<L, string> = { fr: "Julien Brebion, directeur immobilier chez MAPA Property", en: "Julien Brebion, Real Estate Director at MAPA Property", de: "Julien Brebion, Immobiliendirektor bei MAPA Property" };
-const finDe = (nom: string, l: L) => (nom === "estimation" ? FIN_ESTIMATION[l] : FIN[l]);
+const finDe = (nom: string, l: L) => (nom.startsWith("estimation") ? FIN_ESTIMATION[l] : FIN[l]);
 // Mentions grises (lib/email/modeles-emails.json) ; 27 dec. 2026 : plus de tiret long.
 const AGENCE: Record<L, string> = { fr: "MAPA Property, agence immobilière de MAPA Synergy Sàrl", en: "MAPA Property, real estate agency of MAPA Synergy Sàrl", de: "MAPA Property, Immobilienagentur der MAPA Synergy Sàrl" };
 const LEGAL: Record<L, string> = { fr: "Luxembourg · N° LBR B241974 · TVA LU 31988923", en: "Luxembourg · No. LBR B241974 · VAT LU 31988923", de: "Luxemburg · Nr. LBR B241974 · USt-IdNr. LU 31988923" };
@@ -68,6 +68,7 @@ async function emails(): Promise<{ nom: string; lang: L; externe: boolean; mail:
   for (const l of LANGUES) {
     out.push({ nom: "reponse demande du site", lang: l, externe: true, mail: await fini(mailClientLead({ contactEmail: `fictif.${l}@test.invalid`, subject: "estimation", locale: l })) });
     out.push({ nom: "estimation", lang: l, externe: true, mail: await fini(mailClientEstimation({ contactEmail: `fictif.${l}@test.invalid`, langue: l, repere: Buffer.from("%PDF fictif") })) });
+    for (const parcours of ["vente", "convenance"] as const) out.push({ nom: `estimation immeuble ${parcours}`, lang: l, externe: true, mail: await fini(mailClientImmeuble({ contactEmail: `fictif.${l}@test.invalid`, langue: l, parcours })) });
     out.push({ nom: "affinage estimation", lang: l, externe: true, mail: await fini(mailAffinageEstimation({ contactEmail: `fictif.${l}@test.invalid`, locale: l, tarifs: TARIFS })!) });
     const p = mailPack(l, FICHIERS);
     out.push({ nom: "pack du contact", lang: l, externe: false, mail: await fini({ to: "J.Brebion@mapagroup.org", subject: objetPack(l, "C-2026-0042"), ...p, kind: "documents_client", locale: l }) });
@@ -99,7 +100,7 @@ function versTexte(html: string): string {
 const plat = (s: string) => s.replace(/\s+/g, " ").trim();
 
 await test(`inventaire : ${TOUS.length} e-mails clients construits (FR, EN, DE)`, () => {
-  assert.equal(TOUS.length, 19);
+  assert.equal(TOUS.length, 25); // dont l'immeuble de rapport : 2 raisons x 3 langues (27 dec. 2026)
   for (const l of LANGUES) assert.ok(TOUS.filter((e) => e.lang === l).length >= 6);
 });
 
@@ -207,7 +208,7 @@ await test("chaque chemin d'envoi client passe par le modele (sources)", () => {
   const lead = lire("lib/email/lead-emails.ts");
   assert.ok(/sendMail\(mailClientLead\(/.test(lead) && /corpsClient: corps/.test(lead) && /kind: "lead_client"/.test(lead));
   const est = lire("lib/email/estimation-emails.ts");
-  assert.ok(/sendMail\(mailClientEstimation\(/.test(est) && /const mail = mailAffinageEstimation\([\s\S]*envoyerUneFois\(sb, id, "affinage", \(\) => sendMail\(mail\)\)/.test(lire("app/admin/estimations/actions.ts")) &&(est.match(/corpsClient: (?:corps|m\.body)/g) ?? []).length === 2);
+  assert.ok(/sendMail\(mailClientEstimation\(/.test(est) && /const mail = mailAffinageEstimation\([\s\S]*envoyerUneFois\(sb, id, "affinage", \(\) => sendMail\(mail\)\)/.test(lire("app/admin/estimations/actions.ts")) &&(est.match(/corpsClient: (?:corps|m\.body)/g) ?? []).length === 3 && /sendMail\(mailClientImmeuble\(/.test(est));
   assert.ok(/\.\.\.mailDocuments\(/.test(lire("lib/conformite/mail.ts")) && /return mailDocuments\(o\)\.text/.test(lire("lib/conformite/mail.ts")));
   assert.ok(/\.\.\.mailPack\(langueMail, noms\)/.test(lire("lib/crm/pack.ts")));
   assert.ok(/const corps = emailClient\(\{ lang: langue, corps: t\("relance_mail\.corps"/.test(lire("app/admin/affaires/actions.ts")));

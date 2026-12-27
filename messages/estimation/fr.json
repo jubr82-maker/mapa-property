@@ -9,6 +9,12 @@
     "signature": "Julien Brebion, directeur immobilier chez MAPA Property",
     "fichier": "repere-de-votre-commune"
   },
+  "email_immeuble": {
+    "subject": "Votre demande d'estimation pour un immeuble de rapport",
+    "body": "Merci pour votre demande. Julien Brebion, directeur immobilier chez MAPA Property, vous contacte sous 24\u00a0h (48\u00a0h le week-end) pour convenir de la transmission de vos documents. L'avis de valeur de votre immeuble suit, dans un délai convenu avec vous.",
+    "vente": "L'avis de valeur et la visite sont gratuits et sans engagement.",
+    "convenance": "La visite et le rapport écrit sont sur devis."
+  },
   "avis_email": {
     "subject": "Votre avis de valeur indicatif MAPA Property",
     "salutation": "Bonjour,",

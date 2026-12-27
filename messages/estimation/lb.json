@@ -9,6 +9,12 @@
     "signature": "Julien Brebion, Immobiliedirekter bei MAPA Property",
     "fichier": "praisser-vun-aerer-gemeng"
   },
+  "email_immeuble": {
+    "subject": "Är Demande fir d'Estimatioun vun engem Renditehaus",
+    "body": "Merci fir Är Demande. De Julien Brebion, Immobiliedirekter bei MAPA Property, kontaktéiert Iech bannent 24\u00a0Stonnen (48\u00a0Stonnen um Weekend), fir mat Iech ze kucken, wéi Dir Är Dokumenter schécke kënnt. D'Wäertaschätzung vun Ärem Renditehaus kënnt duerno, an engem Delai, dee mat Iech ofgemaach gëtt.",
+    "vente": "D'Wäertaschätzung an de Besuch si gratis an ouni Engagement.",
+    "convenance": "De Besuch an de schrëftleche Rapport ginn op Devis gemaach."
+  },
   "avis_email": {
     "subject": "Är indikativ Wäertaschätzung vu MAPA Property",
     "salutation": "Moien,",

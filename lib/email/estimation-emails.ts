@@ -3,7 +3,8 @@
 // Deux emails envoyés en parallèle via lib/email/smtp.ts (IONOS) :
 //   1. CLIENT (A3, 27 dec. 2026) : un seul e-mail immédiat, dans la langue de
 //      réponse choisie (fr, en, de, lb), avec le PDF « Le repère de votre
-//      commune ». Aucune fourchette de prix du bien.
+//      commune ». Aucune fourchette de prix du bien. Immeuble de rapport : son
+//      propre e-mail, sans PDF ni promesse d'avis sous 24 h.
 //   2. INTERNE : notification complète aux destinataires configurés via
 //      MAPA_NOTIFICATION_EMAILS (cf. lib/email/smtp.ts).
 //
@@ -34,7 +35,7 @@ interface SendEstimationEmailsArgs {
   engine: string;
   locale?: Locale | string;
   langue: ReplyLang;
-  /** PDF « Le repère de votre commune » ; absent : l'e-mail au client ne part pas (il l'annonce). */
+  /** PDF « Le repère de votre commune » ; absent : l'e-mail au client ne part pas (il l'annonce), sauf pour un immeuble, qui n'en a pas. */
   repere: Buffer | null;
   estimationId?: string | null;
   /** Raison choisie dans le formulaire et visite demandee (deux parcours, 27 dec. 2026). */
@@ -85,6 +86,25 @@ export function mailClientEstimation(args: { contactEmail: string; langue: Reply
   };
 }
 
+/**
+ * E-mail immediat pour un immeuble de rapport (sans envoi) : meme modele, meme
+ * signature et meme type de journal que les autres biens. Pas de piece jointe :
+ * le PDF de la commune promet un avis sous 24 h, faux pour un immeuble.
+ */
+export function mailClientImmeuble(args: { contactEmail: string; langue: ReplyLang; parcours: VisiteDemandee["parcours"] }): SendMailArgs {
+  const { email, email_immeuble: m } = textesEstimation(args.langue);
+  const corps = args.parcours ? `${m.body}\n\n${m[args.parcours]}` : m.body;
+  return {
+    to: args.contactEmail,
+    subject: m.subject,
+    text: emailClient({ lang: args.langue, corps, fin: email.signature }).text,
+    corpsClient: corps,
+    finClient: email.signature,
+    kind: "estimation_client",
+    locale: args.langue,
+  };
+}
+
 function internalSubject(args: { commune?: string; type?: string }): string {
   const c = args.commune ?? "";
   const t = args.type ?? "";
@@ -115,7 +135,7 @@ function internalBody(args: SendEstimationEmailsArgs, receivedLine: string): str
   } else {
     lines.push(`Aucun chiffre automatique pour ce bien.`, ``);
   }
-  if (args.contactEmail && !args.repere) lines.push(`ATTENTION : le document des prix de la commune n'a pas pu être créé. Le client n'a pas reçu l'e-mail immédiat.`, ``);
+  if (args.contactEmail && !args.repere && args.type !== "immeuble") lines.push(`ATTENTION : le document des prix de la commune n'a pas pu être créé. Le client n'a pas reçu l'e-mail immédiat.`, ``);
   if (args.message) {
     lines.push(`= MESSAGE DU PROSPECT =`, args.message, ``);
   }
@@ -128,7 +148,9 @@ function internalBody(args: SendEstimationEmailsArgs, receivedLine: string): str
 /** Envoie en parallèle l'e-mail au client et l'e-mail interne. Ne throw jamais. */
 export async function sendEstimationEmails(args: SendEstimationEmailsArgs): Promise<void> {
   const tasks: Promise<{ ok: boolean; error?: string }>[] = [];
-  if (args.contactEmail && args.repere) {
+  if (args.contactEmail && args.type === "immeuble") {
+    tasks.push(sendMail(mailClientImmeuble({ contactEmail: args.contactEmail, langue: args.langue, parcours: args.visite?.parcours ?? null })));
+  } else if (args.contactEmail && args.repere) {
     tasks.push(sendMail(mailClientEstimation({ contactEmail: args.contactEmail, langue: args.langue, repere: args.repere })));
   }
   tasks.push(

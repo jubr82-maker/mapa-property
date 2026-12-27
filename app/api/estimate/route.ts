@@ -772,10 +772,14 @@ async function handlePost(req: Request) {
   }
   if (!shouldDropTestLead(email)) await signalerVendeurPresse(inputs);
 
-  const repere = await genererRepere({ type, commune: place.commune, quartier: body.quartier, vefa: body.vefa === true, langue, imports, maintenant: recuLe }).catch((err) => {
-    console.error("[api/estimate] repere de la commune non genere", safeError(err));
-    return null;
-  });
+  // Immeuble de rapport : son propre e-mail, sans le PDF de la commune (lib/email/estimation-emails.ts).
+  const repere =
+    type === "immeuble"
+      ? null
+      : await genererRepere({ type, commune: place.commune, quartier: body.quartier, vefa: body.vefa === true, langue, imports, maintenant: recuLe }).catch((err) => {
+          console.error("[api/estimate] repere de la commune non genere", safeError(err));
+          return null;
+        });
   await sendEstimationEmails({
     contactEmail: email,
     contactName: fullName,

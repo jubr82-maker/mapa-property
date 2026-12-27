@@ -9,6 +9,12 @@
     "signature": "Julien Brebion, Immobiliendirektor bei MAPA Property",
     "fichier": "preise-ihrer-gemeinde"
   },
+  "email_immeuble": {
+    "subject": "Ihre Schätzungsanfrage für ein Renditehaus",
+    "body": "Vielen Dank für Ihre Anfrage. Julien Brebion, Immobiliendirektor bei MAPA Property, meldet sich innerhalb von 24\u00a0Stunden (48\u00a0Stunden am Wochenende) bei Ihnen, um die Übermittlung Ihrer Dokumente zu vereinbaren. Die Werteinschätzung Ihres Renditehauses folgt in einer mit Ihnen vereinbarten Frist.",
+    "vente": "Die Werteinschätzung und die Besichtigung sind kostenlos und unverbindlich.",
+    "convenance": "Die Besichtigung und der schriftliche Bericht erfolgen auf Angebot."
+  },
   "avis_email": {
     "subject": "Ihre unverbindliche Werteinschätzung von MAPA Property",
     "salutation": "Guten Tag,",
