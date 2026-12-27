@@ -12,6 +12,7 @@ import { sql60Present } from "@/lib/crm/liste-enrichie";
 import { lireCadence, lireTextesModifies, listerEnvois, preparerFetes } from "@/lib/email/campagnes";
 import { GROUPES_EMAIL, LANGUES_EMAIL, modele, TEXTES_EMAIL } from "@/lib/email/modeles-clients";
 import { supabaseService } from "@/lib/supabase-service";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { CadenceForm } from "./_components/CadenceForm";
 
 export const dynamic = "force-dynamic";
@@ -120,7 +121,7 @@ export default async function EmailsPage() {
         <h2 className="k-h2">{t("reglages_titre")}</h2>
         <CadenceForm initiale={cadence} desactive={!sql60} />
         <p className="k-note">{t("cadence_note")}</p>
-        <p style={{ marginTop: 16 }}><Link href="/admin/emails/signature" className="k-btn k-btn-ghost">{ts("voir")}</Link></p>
+        <p style={{ marginTop: 16 }}><Link href="/admin/emails/signature" className="k-btn k-btn-ghost"><TexteEntier texte={ts("voir")} /></Link></p>
       </section>
     </div>
   );

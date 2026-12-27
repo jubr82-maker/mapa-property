@@ -6,6 +6,7 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { listerQuiz } from "@/lib/quiz/donnees";
 import { QUIZ_EXEMPLE, type Quiz } from "@/lib/quiz/quiz";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { supabaseService } from "@/lib/supabase-service";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export default async function QuizPage() {
           <Link className="kn-btn kn-btn-2" href="/admin/reseaux/semaine">{t("vers_semaine")}</Link>
         </div>
       </header>
-      {!disponible ? <p className="kn-bandeau">{t("erreur_sql72")}</p> : null}
+      {!disponible ? <p className="kn-bandeau"><TexteEntier texte={t("erreur_sql72")} /></p> : null}
       <section className="kn-bloc">
         <h2 className="kn-h2">{t("liste")}</h2>
         {quiz.length ? <ul className="kn-lignes">{quiz.map(ligne)}</ul> : <p>{t("liste_vide")}</p>}

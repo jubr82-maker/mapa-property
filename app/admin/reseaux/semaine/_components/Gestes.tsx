@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { retirerPublicationAction } from "../actions";
 
 /** Lien suivi court, a copier dans Instagram ou Business Suite. */
@@ -11,7 +12,7 @@ export function LienCourt({ adresse }: { adresse: string }) {
   const [etat, setEtat] = useState<"" | "copie" | "copie_impossible">("");
   return (
     <div className="kn-rang">
-      <span>{adresse}</span>
+      <span><TexteEntier texte={adresse} /></span>
       <button
         type="button"
         className="kn-btn kn-btn-2"

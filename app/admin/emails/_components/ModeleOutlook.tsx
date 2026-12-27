@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { BrouillonOutlook } from "@/components/admin/BrouillonOutlook";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { copierModeleAction, deposerModeleAction } from "../outlook-actions";
 
 type Props = { id: string; langue: string; actif: boolean; communes: string[]; avecRole: boolean; biens: { id: string; titre: string }[] | null };
@@ -24,7 +25,7 @@ export function ModeleOutlook({ id, langue, actif, communes, avecRole, biens }: 
   );
   return (
     <section className="kn-bloc" aria-labelledby="modele-outlook">
-      <h2 className="kn-h2" id="modele-outlook">{t("modele_titre")}</h2>
+      <h2 className="kn-h2" id="modele-outlook"><TexteEntier texte={t("modele_titre")} /></h2>
       <p className="kn-note">{t("modele_aide")}</p>
       <div className="kn-champs">
         <label className="kn-champ">{t("champ_version")}

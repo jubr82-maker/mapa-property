@@ -584,7 +584,7 @@ export function fautesAdmin(src: string): Record<"unites" | "composes" | "largeu
   const exInutiles = Object.keys(EXCEPTIONS_ADMIN).filter((k) => !exUtilisees.has(k));
   check("admin : chaque exception sert encore (sinon la retirer)", exInutiles.length === 0, exInutiles.join(", "));
   check(`admin (${admin.length} fichiers) : nombres et unites avec espaces insecables`, parType.unites.length === 0, parType.unites.slice(0, 20).join("\n        "));
-  check("admin : noms de communes et mots composes dans NomPropre ou TexteEntier", parType.composes.length === 0, `${parType.composes.length}\n        ${parType.composes.slice(0, 25).join("\n        ")}`);
+  check("admin : noms de communes et mots composes dans NomPropre ou TexteEntier", parType.composes.length === 0, `${parType.composes.length}\n        ${parType.composes.join("\n        ")}`);
   check("admin : aucune largeur fixe en px sur un champ ou un texte", parType.largeurs.length === 0, parType.largeurs.join("\n        "));
   check("admin : aucun overflow hidden ou clip sur du texte", parType.overflow.length === 0, parType.overflow.join("\n        "));
   check("admin : aucun nowrap sur un texte long", parType.nowrap.length === 0, parType.nowrap.join("\n        "));

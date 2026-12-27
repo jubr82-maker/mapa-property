@@ -3,6 +3,7 @@
 // bloquees ; etat de l'interrupteur des brouillons Outlook. Rien a modifier ici.
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { EMAIL_CLIENT_COLORS, EMAIL_COLORS, langueEmail, piedLegalHtml, signatureHtml } from "@/lib/email/layout";
@@ -19,7 +20,7 @@ export default async function SignaturePage({ searchParams }: { searchParams: Pr
   const contenu = `${signatureHtml(langue)}<div style="padding:16px 0 0 0">${piedLegalHtml(langue)}</div>`;
   // Le fond blanc est ecrit dans l'e-mail : sur un ecran sombre, le bloc reste blanc et lisible.
   const page = (fond: string, corps: string) =>
-    `<!doctype html><html lang="${langue}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@media (max-width:520px){.mapa-sig{width:100%!important}.mapa-logo{width:170px!important;height:auto!important}}</style></head><body style="margin:0;padding:18px;background:${fond}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:${EMAIL_CLIENT_COLORS.fond}"><tr><td style="padding:16px">${corps}</td></tr></table></body></html>`;
+    `<!doctype html><html lang="${langue}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@media (max-width:520px){.mapa-sig{width:100%!important}.mapa-logo{width:170px!important;height:auto!important}}</style></head><body style="margin:0;padding:18px;background:${fond}"><div style="max-width:600px;box-sizing:border-box;padding:16px;background:${EMAIL_CLIENT_COLORS.fond}">${corps}</div></body></html>`;
   const apercus = [
     { titre: t("fond_blanc"), html: page(EMAIL_CLIENT_COLORS.fond, contenu) },
     { titre: t("fond_sombre"), html: page(EMAIL_COLORS.fir, contenu) },
@@ -28,9 +29,9 @@ export default async function SignaturePage({ searchParams }: { searchParams: Pr
   return (
     <div className="kn-page">
       <header className="kn-pile">
-        <p><Link className="kn-a" href="/admin/emails">{t("lien_emails")}</Link></p>
-        <h1 className="kn-h1">{t("titre")}</h1>
-        <p>{t("intro")}</p>
+        <p><Link className="kn-a" href="/admin/emails"><TexteEntier texte={t("lien_emails")} /></Link></p>
+        <h1 className="kn-h1"><TexteEntier texte={t("titre")} /></h1>
+        <p><TexteEntier texte={t("intro")} /></p>
       </header>
       <nav className="kn-rang" aria-label={t("langue")}>
         {LANGUES_EMAIL.map((l) => (
