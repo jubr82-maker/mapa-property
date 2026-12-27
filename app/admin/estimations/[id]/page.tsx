@@ -10,7 +10,12 @@ import { ValueOpinionGenerator } from "@/components/admin/ValueOpinionGenerator"
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { estimationInputEntries, formatInputNumber, type NumberFormatters } from "@/lib/estimation/display";
-import { formatDecimal, formatPrice, formatRateFraction } from "@/lib/format/numbers";
+import { formatDecimal, formatPercent, formatPrice, formatRateFraction } from "@/lib/format/numbers";
+import { ficheDuBien, libelleLieu, libelleLigne, libelleMontant, libelleSource, tEstimation, type Nombres } from "@/lib/estimation/avis-textes";
+import { chargerReglages } from "@/lib/estimation/avis-donnees";
+import { dossierDe, type DemandeEstimation } from "@/lib/estimation/avis-serveur";
+import { outlookActif } from "@/lib/email/outlook";
+import { AvisDeValeur } from "./AvisDeValeur";
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
@@ -68,7 +73,7 @@ const METHOD_KEYS = [
 ];
 
 const STATUS_KEYS = ["new", "in_progress", "avis_sent", "mandate_signed", "closed"];
-const KNOWN_ENGINES = ["evs_5_methods", "hedonic_legacy", "manual_admin"];
+const KNOWN_ENGINES = ["evs_5_methods", "hedonic_legacy", "manual_admin", "land_zone_2026", "manual_estimate"];
 const KNOWN_CONFIDENCES = ["HIGH", "MEDIUM", "LOW", "MANUAL"];
 const KNOWN_LOCALES = ["fr", "en", "de"];
 
@@ -90,6 +95,8 @@ function humanizeKey(key: string): string {
     .toLowerCase();
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
+
+const nombreOuRien = (v: unknown): number | undefined => (typeof v === "number" ? v : undefined);
 
 function fmtPrice(n?: number | null) {
   if (n == null) return "";
@@ -115,7 +122,25 @@ export default async function EstimationDetailPage({
 
   if (error || !row) notFound();
   await logSensitive({ actor: user.email, action: "view", target: "estimation_requests", id });
-  const r = ouvrirFormulaire("estimation_requests", row) as EstimationRow;
+  const lu = ouvrirFormulaire("estimation_requests", row) as EstimationRow;
+  // 27 dec. 2026 : une demande sans chiffre automatique (terrain, immeuble,
+  // commerce...) n'a ni methodes ni prix : jamais d'erreur a l'ouverture.
+  const r: EstimationRow = {
+    ...lu,
+    client_output: lu.client_output ?? { price_low: 0, price_mid: 0, price_high: 0, confidence: "LOW" },
+    internal_output: lu.internal_output ?? ({} as EstimationRow["internal_output"]),
+  };
+  const chiffre = r.client_output.price_mid > 0;
+
+  // Avis de valeur ligne par ligne, prepare a la reception (A5).
+  const { reglages } = await chargerReglages(supabase);
+  const dossier = await dossierDe(supabase, lu as unknown as DemandeEstimation, reglages);
+  const te = tEstimation("fr");
+  const nb: Nombres = {
+    prix: (n) => formatPrice(n, ADMIN_LOCALE),
+    decimal: (n) => formatDecimal(n, ADMIN_LOCALE),
+    pourcent: (n) => formatPercent(n, ADMIN_LOCALE),
+  };
 
   const inputs = (r.internal_output?.inputs_snapshot ?? r.inputs) as Record<
     string,
@@ -206,6 +231,7 @@ export default async function EstimationDetailPage({
           </p>
         </div>
         <div className="flex items-start gap-3">
+          {chiffre ? (
           <div className="rounded-md border border-[#3D4F63]/15 bg-white px-4 py-3 text-right">
             <p className="font-mono text-[10px] uppercase tracking-widest text-[#3D4F63]/60">
               {t("detail.clientPrice")}
@@ -220,9 +246,33 @@ export default async function EstimationDetailPage({
               })}
             </p>
           </div>
+          ) : null}
           <PdfExportButton href={`/api/admin/exports/estimations/${r.id}`} />
         </div>
       </header>
+
+      {dossier.avis ? (
+        <AvisDeValeur
+          key={`${dossier.statut}-${dossier.langue}`}
+          id={r.id}
+          avis={dossier.avis}
+          fiche={ficheDuBien(lu.inputs, te, nb, true)}
+          libellesLignes={dossier.avis.lignes.map((l) => libelleLigne(te, l))}
+          libellesMontants={dossier.avis.montants.map((m) => libelleMontant(te, m, nb))}
+          source={libelleSource(te, dossier.avis.prixSource)}
+          lieu={libelleLieu(te, dossier.avis.prixSource)}
+          notes={dossier.avis.notes.map((n) => te(`repere.note_${n}`))}
+          langue={dossier.langue}
+          statut={dossier.statut}
+          echeance={dossier.echeance}
+          maintenant={new Date().toISOString()}
+          achat={{ prixAchat: nombreOuRien(lu.inputs.prixAchat), anneeAchat: nombreOuRien(lu.inputs.anneeAchat) }}
+          divers={reglages.divers}
+          disponible={dossier.disponible}
+          outlook={outlookActif()}
+          aEmail={Boolean(r.contact_email)}
+        />
+      ) : null}
 
       {/* Bloc Contact + Workflow status */}
       <EstimationDetailClient
@@ -266,6 +316,7 @@ export default async function EstimationDetailPage({
       </section>
 
       {/* Indicateurs croisés */}
+      {chiffre && r.internal_output.std_deviation_pct !== undefined ? (
       <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-lg border border-[#3D4F63]/15 bg-white p-4">
           <p className="font-mono text-[10px] uppercase tracking-widest text-[#3D4F63]/60">
@@ -309,6 +360,7 @@ export default async function EstimationDetailPage({
           </p>
         </div>
       </section>
+      ) : null}
 
       {/* Points d'attention globaux */}
       {r.internal_output.warnings?.length > 0 && (

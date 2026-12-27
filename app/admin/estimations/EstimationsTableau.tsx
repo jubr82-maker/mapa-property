@@ -24,7 +24,7 @@ export interface EstimationRow {
 }
 
 const KNOWN_STATUSES = ["new", "in_progress", "avis_sent", "mandate_signed", "closed"];
-const KNOWN_ENGINES = ["evs_5_methods", "hedonic_legacy", "manual_admin"];
+const KNOWN_ENGINES = ["evs_5_methods", "hedonic_legacy", "manual_admin", "land_zone_2026", "manual_estimate"];
 const KNOWN_CONFIDENCES = ["HIGH", "MEDIUM", "LOW", "MANUAL"];
 const KNOWN_TYPES = ["appartement", "maison", "penthouse", "duplex", "villa", "immeuble", "terrain"];
 const KNOWN_STATES = ["to_renovate", "good", "renovated", "new", "excellent", "fair", "major_works"];
@@ -116,15 +116,21 @@ export function EstimationsTableau({
                   </Link>
                 </td>
                 <td className="k-num px-4 py-3">
-                  <div className="font-display text-base font-bold text-[#9E7B2A]">
-                    {fmtPrice(r.client_output?.price_mid)}
-                  </div>
-                  <div className="font-mono text-[10px] text-[#1A1F2A]/60">
-                    {t("range", {
-                      low: fmtPrice(r.client_output?.price_low),
-                      high: fmtPrice(r.client_output?.price_high),
-                    })}
-                  </div>
+                  {(r.client_output?.price_mid ?? 0) > 0 ? (
+                    <>
+                      <div className="font-display text-base font-bold text-[#9E7B2A]">
+                        {fmtPrice(r.client_output?.price_mid)}
+                      </div>
+                      <div className="font-mono text-[10px] text-[#1A1F2A]/60">
+                        {t("range", {
+                          low: fmtPrice(r.client_output?.price_low),
+                          high: fmtPrice(r.client_output?.price_high),
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <span className="text-sm">{t("list.sans_chiffre")}</span>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-center">
                   <span

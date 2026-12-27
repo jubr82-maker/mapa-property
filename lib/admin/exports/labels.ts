@@ -119,12 +119,14 @@ export function etatLabel(value: string | null | undefined): string {
 }
 
 // ---------- Moteur d'estimation ----------
-// Source : app/api/estimate/route.ts:593,623,671,678 ("evs_5_methods") et
-// :706,735,739 ("hedonic_legacy") : les 2 SEULES valeurs réellement
-// écrites dans estimation_requests.engine (recherche exhaustive).
+// Source : app/api/estimate/route.ts (calculInterne) : "evs_5_methods",
+// "land_zone_2026", "manual_estimate" ; "hedonic_legacy" et "manual_admin"
+// restent dans les anciennes demandes.
 const ENGINE_LABEL: Record<string, string> = {
   evs_5_methods: "Croisement de 5 méthodes",
   hedonic_legacy: "Hédoniste (legacy)",
+  land_zone_2026: "Prix de la zone (terrain)",
+  manual_estimate: "À étudier, sans chiffre automatique",
 };
 export function engineLabel(value: string | null | undefined): string {
   return lookup(ENGINE_LABEL, value);

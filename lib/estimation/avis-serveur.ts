@@ -1,0 +1,113 @@
+// Avis de valeur d'une demande, cote serveur (27 dec. 2026) : chargement,
+// enregistrement des changements de Julien, PDF, e-mail. Toujours appele
+// apres le controle de la session admin. Aucune IA.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
+import { emailClient } from "@/lib/email/layout";
+import type { EmailPret } from "@/lib/email/outlook";
+import type { SendMailArgs } from "@/lib/email/smtp";
+import { appliquerChangements, echeanceAvis, preparerAvis, type Avis, type ReglagesPrix } from "@/lib/estimation/avis";
+import { chargerPrixImportes, chargerReglages, langueReponse, lireAvis, type AvisEnBase, type StatutAvis } from "@/lib/estimation/avis-donnees";
+import { textesEstimation } from "@/lib/estimation/avis-textes";
+import { generateValueOpinionPdf } from "@/lib/estimation/value-opinion-generate";
+import type { ValueOpinionEstimation } from "@/lib/estimation/value-opinion-pdf";
+import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
+
+export interface DemandeEstimation {
+  id: string;
+  created_at: string;
+  contact_name: string | null;
+  contact_email: string | null;
+  consent: boolean | null;
+  locale: string | null;
+  inputs: Record<string, unknown>;
+  client_output: unknown;
+  internal_output: unknown;
+}
+
+export interface DossierAvis {
+  demande: DemandeEstimation;
+  /** null : type de bien sans calcul prepare (anciennes demandes). */
+  avis: Avis | null;
+  langue: ReplyLang;
+  statut: StatutAvis;
+  recuLe: string;
+  echeance: string;
+  valideLe: string | null;
+  /** false : SQL 70 pas encore lance, rien ne peut etre enregistre. */
+  disponible: boolean;
+  /** Avis deja en base, ou seulement calcule a l'ouverture. */
+  enBase: boolean;
+}
+
+/** Avis d'une demande : celui en base, sinon calcule maintenant avec les reglages du jour. */
+export async function dossierDe(sb: SupabaseClient, demande: DemandeEstimation, reglages?: ReglagesPrix): Promise<DossierAvis> {
+  const { ligne, disponible } = await lireAvis(sb, demande.id);
+  const langue = ligne?.langue ?? langueReponse(demande.inputs?.replyLang, demande.locale);
+  if (ligne) return { demande, avis: ligne.avis, langue, statut: ligne.statut, recuLe: ligne.recu_le, echeance: ligne.echeance, valideLe: ligne.valide_le, disponible, enBase: true };
+  const [r, imports] = await Promise.all([reglages ?? chargerReglages(sb).then((x) => x.reglages), chargerPrixImportes(sb)]);
+  const avis = preparerAvis(demande.inputs ?? {}, r, { annee: new Date(demande.created_at).getFullYear(), imports });
+  return { demande, avis, langue, statut: "a_faire", recuLe: demande.created_at, echeance: echeanceAvis(demande.created_at).toISOString(), valideLe: null, disponible, enBase: false };
+}
+
+export async function chargerDossier(sb: SupabaseClient, id: string): Promise<DossierAvis | null> {
+  const { data } = await sb.from("estimation_requests").select("id, created_at, contact_name, contact_email, consent, locale, inputs, client_output, internal_output").eq("id", id).maybeSingle();
+  return data ? dossierDe(sb, ouvrirFormulaire("estimation_requests", data) as unknown as DemandeEstimation) : null;
+}
+
+/** Changements de l'ecran appliques a l'avis de reference ; null si une valeur est hors bornes. */
+export function dossierModifie(d: DossierAvis, changements: unknown): DossierAvis | null {
+  if (!d.avis) return null;
+  const avis = appliquerChangements(d.avis, changements);
+  if (!avis) return null;
+  return { ...d, avis, langue: langueReponse((changements as { langue?: unknown }).langue, d.langue) };
+}
+
+export async function rangerAvis(sb: SupabaseClient, d: DossierAvis, suite: { statut?: StatutAvis; valide?: boolean } = {}): Promise<boolean> {
+  const maintenant = new Date().toISOString();
+  const ligne: Partial<AvisEnBase> & { maj_le: string } = {
+    estimation_id: d.demande.id,
+    avis: d.avis!,
+    langue: d.langue,
+    recu_le: d.recuLe,
+    echeance: d.echeance,
+    statut: suite.statut ?? d.statut,
+    maj_le: maintenant,
+    ...(suite.valide ? { valide_le: maintenant } : {}),
+  };
+  const { error } = await sb.from("estimation_avis").upsert(ligne, { onConflict: "estimation_id" });
+  if (error) console.error("[estimation_avis] enregistrement refuse", { code: error.code });
+  return !error;
+}
+
+export const pdfAvis = (d: DossierAvis): Promise<Buffer> => generateValueOpinionPdf(d.demande as unknown as ValueOpinionEstimation, d.langue, { avis: d.avis! });
+
+export const nomPdfAvis = (l: ReplyLang): string => `mapa-${textesEstimation(l).avis_email.fichier}.pdf`;
+
+/** E-mail de l'avis, avec la signature unique. Envoye par le site : modele et lien de preferences (withLayout). */
+export function mailAvis(d: DossierAvis, pdf: Buffer): SendMailArgs {
+  const m = textesEstimation(d.langue);
+  return {
+    to: d.demande.contact_email ?? "",
+    subject: m.avis_email.subject,
+    text: emailClient({ lang: d.langue, corps: m.avis_email.body, fin: m.email.signature }).text,
+    corpsClient: m.avis_email.body,
+    finClient: m.email.signature,
+    kind: "estimation_client",
+    locale: d.langue,
+    attachments: [{ filename: nomPdfAvis(d.langue), content: pdf, contentType: "application/pdf" }],
+  };
+}
+
+/** Le meme e-mail pour Outlook ; sans PDF : pour la copie, qui ne porte pas de piece jointe. */
+export function brouillonAvis(d: DossierAvis, pdf?: Buffer): EmailPret {
+  const m = textesEstimation(d.langue);
+  const e = emailClient({ lang: d.langue, corps: m.avis_email.body, fin: m.email.signature });
+  return {
+    to: d.demande.contact_email ?? "",
+    objet: m.avis_email.subject,
+    html: e.html,
+    text: e.text,
+    ...(pdf ? { pieces: [{ filename: nomPdfAvis(d.langue), content: pdf, contentType: "application/pdf" }] } : {}),
+  };
+}
