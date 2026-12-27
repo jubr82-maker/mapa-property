@@ -1,16 +1,19 @@
 import { useTranslations } from "next-intl";
+import { HorsEstimation } from "@/components/layout/HorsEstimation";
 import { Link } from "@/i18n/navigation";
 
 /**
  * Bandeau commun, juste avant le pied de page. 27 dec. 2026 : toujours visible
  * (l'animation le laissait transparent, soit 400 a 600 px de vide) ; petite
- * marge haute, car chaque page a deja sa marge de fin de section.
+ * marge haute, car chaque page a deja sa marge de fin de section. Absent des
+ * deux parcours d'estimation (HorsEstimation).
  */
 export function CtaBand() {
   const t = useTranslations("footer");
 
   return (
-    <section className="page-cadre mb-14 mt-8 print:hidden" data-bandeau-fin>
+    <HorsEstimation>
+      <section className="page-cadre mb-14 mt-8 print:hidden" data-bandeau-fin>
         <div className="grid grid-cols-1 gap-6 overflow-hidden rounded-2xl border border-gold/30 bg-bg-contrast p-8 text-text-contrast shadow-md md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:p-10">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-gold">
@@ -26,7 +29,7 @@ export function CtaBand() {
           <div className="flex flex-wrap gap-3 md:flex-col md:items-stretch">
             <Link
               href="/mandats/exclusif"
-              className="cta-lime-glow inline-flex items-center justify-center gap-2 rounded-full bg-gold px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-bg-contrast shadow-md transition-colors hover:bg-gold-bright"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-gold px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-bg-contrast shadow-md transition-colors hover:bg-gold-bright"
             >
               {t("cta_exclusive")}
               <span aria-hidden>→</span>
@@ -40,6 +43,7 @@ export function CtaBand() {
             </Link>
           </div>
         </div>
-    </section>
+      </section>
+    </HorsEstimation>
   );
 }
