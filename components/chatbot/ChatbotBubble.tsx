@@ -148,7 +148,7 @@ export function ChatbotBubble() {
         ref={bubbleRef}
         aria-hidden={clearForButton || undefined}
         tabIndex={clearForButton ? -1 : undefined}
-        className={`fixed bottom-5 right-5 z-50 inline-flex size-14 items-center justify-center rounded-full shadow-xl shadow-gold/30 transition-all duration-300 hover:scale-105 sm:size-16 print:hidden ${
+        className={`fixed bottom-5 right-5 z-50 inline-flex size-14 items-center justify-center rounded-full shadow-xl transition-all duration-300 hover:scale-105 sm:size-16 print:hidden ${
           open || clearForButton ? "opacity-0 pointer-events-none" : "opacity-100"
         }`}
       >

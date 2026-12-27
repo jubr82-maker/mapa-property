@@ -138,7 +138,7 @@ async function AboutPage({
           </p>
           <Link
             href="/contact"
-            className="gold-shine-bg mt-6 inline-flex items-center gap-2 rounded-full px-8 py-4 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-md shadow-gold/20 transition-transform hover:scale-[1.02]"
+            className="gold-shine-bg mt-6 inline-flex items-center gap-2 rounded-full px-8 py-4 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-bg-contrast transition-transform hover:scale-[1.02]"
           >
             {t("cta_button")} →
           </Link>

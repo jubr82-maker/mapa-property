@@ -80,7 +80,7 @@ async function HomePage({
               </p>
               <Link
                 href="/liste-attente"
-                className="gold-shine-bg mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-md shadow-gold/20 transition-transform hover:scale-[1.02]"
+                className="gold-shine-bg mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-bg-contrast transition-transform hover:scale-[1.02]"
               >
                 {tWL("cta_label")}
                 <span aria-hidden>→</span>

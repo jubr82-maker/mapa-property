@@ -39,7 +39,7 @@ export async function ContactCTA({ locale }: { locale: string }) {
             <ContactReveal variant="full" align="center" theme="dark" />
             <Link
               href="/contact"
-              className="gold-shine-bg inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-md shadow-gold/20 transition-transform hover:scale-[1.02]"
+              className="gold-shine-bg inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-bg-contrast transition-transform hover:scale-[1.02]"
             >
               {cta}
               <span aria-hidden>→</span>

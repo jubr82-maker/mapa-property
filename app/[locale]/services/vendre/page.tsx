@@ -128,7 +128,7 @@ export default async function SellPage({
             </div>
             <Link
               href="/services/estimer"
-              className="gold-shine-bg inline-flex items-center justify-center gap-2 self-start rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-md shadow-gold/20 transition-transform hover:scale-[1.02] lg:self-end"
+              className="gold-shine-bg inline-flex items-center justify-center gap-2 self-start rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-bg-contrast transition-transform hover:scale-[1.02] lg:self-end"
             >
               {t("estimate_cta")} →
             </Link>

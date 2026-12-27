@@ -39,7 +39,7 @@ export function PropertyActions({ propertyId }: Props) {
       <button
         type="button"
         onClick={scrollToForm}
-        className="gold-shine-bg inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-ink shadow-md shadow-gold/20 transition-transform hover:scale-[1.02]"
+        className="gold-shine-bg inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-bg-contrast transition-transform hover:scale-[1.02]"
       >
         {t("request_info")}
         <span aria-hidden>→</span>

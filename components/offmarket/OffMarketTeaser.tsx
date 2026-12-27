@@ -23,7 +23,7 @@ export function OffMarketTeaser({
   return (
     <Link
       href={`/off-market/${property.id}`}
-      className="group flex flex-col overflow-hidden rounded-xl border border-line bg-bg transition-all hover:border-gold hover:shadow-lg hover:shadow-gold/10"
+      className="group flex flex-col overflow-hidden rounded-xl border border-line bg-bg transition-all hover:border-gold hover:shadow-lg"
     >
       {/* Cover confidentiel standardisé (BUG 2) — jamais le visuel réel. */}
       <div className="relative aspect-[2/1] overflow-hidden bg-bg-deep">

@@ -74,7 +74,7 @@ export function PropertyCard({
     <Link
       href={href}
       onClick={onClick}
-      className="group flex h-full flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg transition-all hover:border-gold hover:shadow-lg hover:shadow-gold/10"
+      className="group flex h-full flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg transition-all hover:border-gold hover:shadow-lg"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-bg-deep">
         {cover ? (
