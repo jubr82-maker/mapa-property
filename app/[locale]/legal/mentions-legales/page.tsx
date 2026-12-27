@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LegalLayout } from "@/components/legal/LegalLayout";
 import { mentions } from "@/lib/legal/mentions";
 
@@ -29,6 +29,7 @@ export default async function Page({
   const { locale } = await params;
   setRequestLocale(locale);
   const data = mentions[locale as Locale] ?? mentions.fr;
+  const tg = await getTranslations({ locale, namespace: "gabarit" });
   return (
     <>
       <PageBreadcrumb locale={locale} path="/legal/mentions-legales" />
@@ -37,6 +38,7 @@ export default async function Page({
       eyebrow={data.eyebrow}
       title={data.title}
       updatedAt={data.updatedAt}
+      sommaire={tg("sommaire")}
       pdfFile="MAPA_Mentions_Legales.pdf"
       pdfLabel={data.pdfLabel}
       intro={data.intro}

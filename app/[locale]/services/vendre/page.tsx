@@ -2,7 +2,8 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ALL_MANDATE_SLUGS, MANDATES } from "@/lib/mandates";
 import { FadeInOnScroll } from "@/components/ui/FadeInOnScroll";
-import { IntentAnswer, IntentSections, intentMetadata } from "@/components/seo/IntentSections";
+import { GabaritTexte } from "@/components/layout/GabaritTexte";
+import { IntentAnswer, IntentSections, intentMetadata, rubriquesIntent } from "@/components/seo/IntentSections";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
 import { OpenSearches } from "@/components/searches/OpenSearches";
@@ -30,9 +31,9 @@ export default async function SellPage({
   return (
     <>
       <PageBreadcrumb locale={locale} path="/services/vendre" />
-    <div className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-      <div className="mx-auto max-w-[1400px]">
-        <header className="mb-14 max-w-3xl">
+    <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+      <div className="page-large">
+        <header className="mb-14 max-w-4xl">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("eyebrow")}
           </p>
@@ -40,15 +41,25 @@ export default async function SellPage({
             {t("title")}
           </h1>
           <IntentAnswer locale={locale} intent="sell" />
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-mid sm:text-lg">
+          <p className="lecture mt-5 text-base leading-relaxed text-ink-mid sm:text-lg">
             {t("intro")}
           </p>
         </header>
 
+        <GabaritTexte
+          locale={locale}
+          rubriques={[
+            { id: "etapes", label: t("steps_title") },
+            { id: "mandats", label: t("choose_mandate") },
+            { id: "estimation", label: t("estimate_title") },
+            ...(await rubriquesIntent(locale, "sell", "vendre")),
+          ]}
+        >
         {/* Steps */}
         <FadeInOnScroll>
         <section className="mb-20">
-          <ol className="grid gap-6 lg:grid-cols-3">
+          <h2 id="etapes" className="t-h2 mb-6 scroll-mt-32">{t("steps_title")}</h2>
+          <ol className="grid gap-6 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
             {(["one", "two", "three"] as const).map((s, i) => (
               <li
                 key={s}
@@ -72,10 +83,10 @@ export default async function SellPage({
         {/* Mandates picker */}
         <FadeInOnScroll>
         <section className="mb-16">
-          <h2 className="mb-6 font-mono text-xs uppercase tracking-[0.3em] text-ink-soft">
+          <h2 id="mandats" className="t-h2 mb-6 scroll-mt-32">
             {t("choose_mandate")}
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {sellableMandates.map((slug) => {
               const config = MANDATES[slug];
               return (
@@ -111,7 +122,7 @@ export default async function SellPage({
               <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
                 {t("estimate_eyebrow")}
               </p>
-              <h2 className="mt-2 t-h2">
+              <h2 id="estimation" className="mt-2 t-h2 scroll-mt-32">
                 {t("estimate_title")}
               </h2>
               <p className="mt-3 text-base text-ink-mid">{t("estimate_text")}</p>
@@ -128,6 +139,7 @@ export default async function SellPage({
 
         <OpenSearches locale={locale} />
         <IntentSections locale={locale} intent="sell" faqKey="vendre" />
+        </GabaritTexte>
       </div>
     </div>
     </>

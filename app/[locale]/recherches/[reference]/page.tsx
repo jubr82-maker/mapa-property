@@ -98,8 +98,8 @@ async function SearchPage({ params }: { params: Params }) {
     <>
       <PageBreadcrumb locale={locale} path={`/recherches/${s.reference}`} current={title} />
       <JsonLd data={searchJsonLd(s, locale, title, description)} />
-      <div className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-        <div className="mx-auto max-w-5xl">
+      <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+        <div className="page-large">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             <Link href="/recherches" className="hover:text-gold">
               {t("back")}
@@ -116,7 +116,7 @@ async function SearchPage({ params }: { params: Params }) {
           </header>
 
           <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <section className="space-y-4 text-base leading-relaxed text-ink-mid">
+            <section className="lecture space-y-4 text-lg leading-relaxed text-ink-mid">
               {paragraphs.map((p, i) => (
                 <p key={i} className="whitespace-pre-line">
                   <TexteEntier texte={p} />

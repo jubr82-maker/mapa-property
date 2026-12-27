@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { withPageMessages } from "@/components/i18n/withPageMessages";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ContactReveal } from "@/components/contact-reveal";
+import { GabaritTexte } from "@/components/layout/GabaritTexte";
 import { pageAlternates } from "@/lib/seo";
 
 import { withSocial } from "@/lib/seo-page-meta";
@@ -53,9 +54,9 @@ async function MentionsAcquisitionPage({
   return (
     <>
       <PageBreadcrumb locale={locale} path="/mentions-acquisition" />
-    <article className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-      <div className="mx-auto max-w-[800px]">
-        <header className="mb-12">
+    <article className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+      <div className="page-large">
+        <header className="mb-12 lg:mb-16">
           <p
             className="font-mono text-xs uppercase tracking-[0.3em]"
             style={{ color: "var(--gold-text)" }}
@@ -68,27 +69,36 @@ async function MentionsAcquisitionPage({
           <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
             {t("updated_at")}
           </p>
-          <p className="mt-6 text-base leading-relaxed text-ink-mid">
+          <p className="lecture mt-6 text-lg leading-relaxed text-ink-mid">
             {t("intro")}
           </p>
         </header>
 
-        <div className="space-y-10">
+        <GabaritTexte
+          locale={locale}
+          rubriques={[
+            ...SECTIONS.map((s) => ({ id: s.titleKey, label: t(s.titleKey) })),
+            { id: "societe", label: t("company_block_title") },
+            { id: "contact", label: t("contact_block_title") },
+          ]}
+        >
+        <div className="space-y-12 lg:space-y-14">
           {SECTIONS.map((s) => (
             <section
               key={s.titleKey}
-              className="space-y-3 text-sm leading-relaxed text-ink-mid"
+              id={s.titleKey}
+              className="grid scroll-mt-32 gap-x-12 gap-y-4 text-[17px] leading-relaxed text-ink-mid xl:grid-cols-[15rem_minmax(0,1fr)]"
             >
               <h2 className="t-h3">
                 {t(s.titleKey)}
               </h2>
-              <p className="whitespace-pre-line">{t(s.bodyKey)}</p>
+              <p className="lecture whitespace-pre-line">{t(s.bodyKey)}</p>
             </section>
           ))}
         </div>
 
         {/* Bloc société MAPA SYNERGY Sàrl */}
-        <section className="mt-12 rounded-xl border border-line bg-bg-soft p-6">
+        <section id="societe" className="mt-14 scroll-mt-32 border-t border-line pt-8">
           <h2 className="t-h3">
             {t("company_block_title")}
           </h2>
@@ -112,7 +122,7 @@ async function MentionsAcquisitionPage({
         </section>
 
         {/* Bloc contact */}
-        <section className="mt-8 rounded-xl border border-line bg-bg p-6">
+        <section id="contact" className="mt-10 scroll-mt-32 border-t border-line pt-8">
           <h2 className="t-h3">
             {t("contact_block_title")}
           </h2>
@@ -127,6 +137,7 @@ async function MentionsAcquisitionPage({
         <p className="mt-12 font-mono text-[11px] leading-relaxed text-ink-soft">
           {t("copyright")}
         </p>
+        </GabaritTexte>
       </div>
     </article>
     </>

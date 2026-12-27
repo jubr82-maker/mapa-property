@@ -19,8 +19,8 @@ async function ConfirmerPage({ params }: { params: Promise<{ locale: string; jet
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "espace_vendeur" });
   return (
-    <div className="px-6 pt-28 pb-20 lg:px-10 lg:pt-36">
-      <div className="mx-auto max-w-2xl">
+    <div className="page-marges pt-28 pb-20 lg:pt-36">
+      <div className="page-large [&>*]:max-w-4xl">
         <h1 className="t-h1 break-words">{t("confirmer_titre")}</h1>
         {estJeton(jeton) ? <ConfirmerAction jeton={jeton} /> : <p className="mt-6 text-lg text-ink" role="alert">{t("confirmer_invalide")}</p>}
       </div>

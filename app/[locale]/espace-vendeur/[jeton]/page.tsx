@@ -27,8 +27,8 @@ async function EspaceVendeurPage({ params }: { params: Promise<{ locale: string;
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const r = await ouvrirEspace(supabaseService(), jeton, ip, l).catch(() => ({ etat: "invalide" as const }));
   return (
-    <div className="px-6 pt-28 pb-20 lg:px-10 lg:pt-36">
-      <div className="mx-auto max-w-3xl">
+    <div className="page-marges pt-28 pb-20 lg:pt-36">
+      <div className="page-large">
         <h1 className="t-h1 break-words">{t("titre")}</h1>
         {r.etat === "ok" ? <Contenu e={r.espace} l={l} jeton={jeton} /> : <p className="mt-6 text-lg text-ink break-words" role="alert">{t(r.etat === "limite" ? "trop_essais" : "lien_invalide")}</p>}
       </div>

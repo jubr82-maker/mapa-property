@@ -25,8 +25,8 @@ async function GarderContactPage({ params, searchParams }: { params: Promise<{ l
   const t = await getTranslations({ locale, namespace: "garder_contact" });
   const choix = sp.choix === "oui" || sp.choix === "non" ? sp.choix : null;
   return (
-    <div className="px-6 pt-28 pb-20 lg:px-10 lg:pt-36">
-      <div className="mx-auto max-w-2xl">
+    <div className="page-marges pt-28 pb-20 lg:pt-36">
+      <div className="page-large [&>*]:max-w-4xl">
         <h1 className="t-h1 break-words">{t("titre")}</h1>
         {estJeton(jeton) && choix ? (
           <ChoixContactForm jeton={jeton} choix={choix} />

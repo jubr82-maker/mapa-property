@@ -42,7 +42,7 @@ export async function StatsBand({ locale }: { locale: string }) {
     // dans CoverageStats. Padding resserré (py réduit) pour lire comme
     // un seul bloc « couverture en chiffres ».
     <div className="mt-6 rounded-2xl bg-bg-contrast px-5 py-6 text-text-contrast md:mt-10 md:px-6 md:py-12 lg:px-10">
-      <div className="mx-auto max-w-[1400px]">
+      <div className="page-large">
         <p className="mb-4 max-w-xl font-mono text-[10px] uppercase tracking-[0.3em] text-gold-bright md:mb-12 md:text-xs">
           {eyebrow}
         </p>

@@ -8,7 +8,7 @@ import { StatsBand } from "./StatsBand";
 export function CoverageStats({ locale }: { locale: string }) {
   return (
     <section className="px-6 py-5 md:py-20 lg:px-10 lg:py-20">
-      <div className="mx-auto max-w-[1400px]">
+      <div className="page-large">
         <MarketsSection />
         {/* StatsBand est un Server Component async — rendu en enfant. */}
         <StatsBand locale={locale} />

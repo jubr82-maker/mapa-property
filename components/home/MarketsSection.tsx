@@ -13,7 +13,7 @@ export function MarketsSection() {
 
   return (
     <div>
-      <div className="mx-auto max-w-4xl text-center">
+      <div className="mx-auto max-w-5xl text-center">
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft md:text-xs">
           {t("eyebrow")}
         </p>

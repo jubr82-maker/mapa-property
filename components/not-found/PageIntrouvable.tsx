@@ -57,8 +57,9 @@ export async function PageIntrouvable() {
 export async function ContenuIntrouvable({ locale }: { locale: string }) {
   const t = await getTranslations({ locale, namespace: "not_found" });
   return (
-    <div className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-      <div className="mx-auto max-w-3xl">
+    <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+      <div className="page-large grid grid-cols-1 gap-x-16 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:gap-x-24">
+        <div className="min-w-0">
         <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">{t("eyebrow")}</p>
         <h1 className="mt-2 t-h1">{t("title")}</h1>
         <p className="mt-4 text-base leading-relaxed text-ink-mid">{t("text")}</p>
@@ -90,10 +91,11 @@ export async function ContenuIntrouvable({ locale }: { locale: string }) {
             </button>
           </div>
         </form>
+        </div>
 
-        <nav aria-label={t("links_title")} className="mt-10">
+        <nav aria-label={t("links_title")} className="mt-10 lg:mt-0">
           <h2 className="font-mono text-xs uppercase tracking-[0.3em] text-ink-mid">{t("links_title")}</h2>
-          <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
             <li>
               <NextLink href={`/${locale}`} className="inline-flex min-h-11 items-center text-base text-ink underline underline-offset-4 hover:text-gold-deep">
                 {t("link_home")}

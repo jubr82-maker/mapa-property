@@ -66,7 +66,7 @@ export function Footer() {
 
   return (
     <footer className="mt-0 border-t border-line bg-bg-soft text-ink">
-      <div className="mx-auto max-w-[1400px] px-6 py-16 lg:px-10">
+      <div className="page-cadre py-16">
         <Logo height={56} tone="auto" />
 
         <div className="mt-12 grid gap-12 sm:grid-cols-2 lg:grid-cols-4">

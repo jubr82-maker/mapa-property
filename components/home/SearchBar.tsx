@@ -85,7 +85,7 @@ export function SearchBar() {
       id="search"
       className="relative -mt-14 px-4 sm:px-6 lg:-mt-20 lg:px-10"
     >
-      <div className="mx-auto max-w-[1280px]">
+      <div className="page-large">
         <div className="overflow-hidden rounded-2xl border border-line bg-bg shadow-xl shadow-ink/5">
           {/* Tabs */}
           <div className="flex items-center justify-between border-b border-line bg-bg-soft px-4 py-2 sm:px-6">

@@ -21,9 +21,9 @@ export default async function FaqPage({ params }: { params: Promise<{ locale: st
   return (
     <>
       <PageBreadcrumb locale={locale} path="/faq" />
-      <div className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-        <div className="mx-auto max-w-3xl">
-          <header>
+      <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+        <div className="page-large grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:gap-x-24">
+          <header className="lg:sticky lg:top-32 lg:self-start">
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">{t("eyebrow")}</p>
             <h1 className="mt-2 t-h1">{t("page_title")}</h1>
             <p className="mt-5 text-base leading-relaxed text-ink sm:text-lg">
@@ -33,7 +33,7 @@ export default async function FaqPage({ params }: { params: Promise<{ locale: st
               </Link>
             </p>
           </header>
-          <FaqSection pageKey="faq-generale" locale={locale} headingLevel="none" className="mt-12" />
+          <FaqSection pageKey="faq-generale" locale={locale} headingLevel="none" className="min-w-0" />
         </div>
       </div>
     </>

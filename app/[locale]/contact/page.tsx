@@ -29,8 +29,8 @@ async function ContactPage({
   return (
     <>
       <PageBreadcrumb locale={locale} path="/contact" />
-    <div className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-      <div className="mx-auto max-w-5xl">
+    <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+      <div className="page-large">
         <header className="mb-12 max-w-3xl">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("eyebrow")}
@@ -47,7 +47,7 @@ async function ContactPage({
             l'ecran (minmax(0,1fr)). Avant, la grille sans colonne prenait la
             largeur minimale de son contenu (place de 300 px reservee a
             Turnstile + 66 px de cadre = 366 px a 320, 360 et 390 px). */}
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_400px]">
           <section className="min-w-0 rounded-2xl border border-line bg-bg-soft p-5 sm:p-10">
             <h2 className="mb-6 t-h2">
               {t("form_title")}

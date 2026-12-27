@@ -45,8 +45,8 @@ async function ActiveMarketsPage({
   return (
     <>
       <PageBreadcrumb locale={locale} path="/services/marches-actifs" />
-    <div className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-      <div className="mx-auto max-w-[1400px]">
+    <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+      <div className="page-large">
         <header className="mb-14 max-w-3xl">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("eyebrow")}

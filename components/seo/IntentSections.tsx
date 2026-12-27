@@ -15,6 +15,7 @@ import { faqPage, intentService } from "@/lib/seo";
 import { FaqSection } from "@/components/faq/FaqSection";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { corrigerInsecables } from "@/lib/format/insecables-regles.mjs";
+import type { Rubrique } from "@/lib/ui/sommaire";
 
 export async function intentMetadata(locale: string, intent: IntentKey): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: "intent_pages" });
@@ -36,11 +37,21 @@ export async function intentFaq(locale: string, intent: IntentKey) {
   }));
 }
 
+/** Entrees du sommaire pour les blocs d'IntentSections (27 dec. 2026). Sans question publiee, le sommaire retire la sienne. */
+export async function rubriquesIntent(locale: string, intent: IntentKey, faqKey: string): Promise<Rubrique[]> {
+  const t = await getTranslations({ locale, namespace: "intent_pages" });
+  const tf = await getTranslations({ locale, namespace: "faq" });
+  return [
+    { id: `faq-${faqKey}`, label: tf("title") },
+    { id: `links-${intent}`, label: t("links_title") },
+  ];
+}
+
 /** Premier paragraphe : la reponse directe a la question de la page. */
 export async function IntentAnswer({
   locale,
   intent,
-  className = "mt-5 max-w-3xl text-base leading-relaxed text-ink sm:text-lg",
+  className = "lecture mt-5 text-base leading-relaxed text-ink sm:text-lg",
 }: {
   locale: string;
   intent: IntentKey;
@@ -82,8 +93,8 @@ export async function IntentSections({ locale, intent, faqKey }: { locale: strin
 
       {faqKey ? <FaqSection pageKey={faqKey} locale={locale} /> : null}
       {faq.length ? (
-      <section className="mt-16 max-w-3xl" aria-labelledby={`faq-${intent}`}>
-        <h2 id={`faq-${intent}`} className="t-h2">
+      <section className="mt-16" aria-labelledby={`faq-${intent}`}>
+        <h2 id={`faq-${intent}`} className="t-h2 scroll-mt-32">
           {t("faq_title")}
         </h2>
         <div className="mt-6 divide-y divide-line border-y border-line">
@@ -95,7 +106,7 @@ export async function IntentSections({ locale, intent, faqKey }: { locale: strin
                   +
                 </span>
               </summary>
-              <p className="mt-2 text-base leading-relaxed text-ink-mid"><TexteEntier texte={corrigerInsecables(f.answer)} /></p>
+              <p className="lecture mt-2 text-base leading-relaxed text-ink-mid"><TexteEntier texte={corrigerInsecables(f.answer)} /></p>
             </details>
           ))}
         </div>
@@ -103,7 +114,7 @@ export async function IntentSections({ locale, intent, faqKey }: { locale: strin
       ) : null}
 
       <section className="mt-16" aria-labelledby={`links-${intent}`}>
-        <h2 id={`links-${intent}`} className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
+        <h2 id={`links-${intent}`} className="scroll-mt-32 font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
           {t("links_title")}
         </h2>
         <ul className="mt-4 flex flex-wrap gap-3">

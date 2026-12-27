@@ -6,6 +6,7 @@ import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic"
 import { textesEstimation } from "@/lib/estimation/avis-textes";
 import { prixHt, SEUILS_M2, tarifDe, type TarifsVisite as Tarifs } from "@/lib/estimation/tarifs-visite";
 import { formatWithUnit } from "@/lib/format/numbers";
+import { typographie } from "@/lib/format/typographie";
 
 /** `tarifs` null : illisibles, chaque ligne dit « Tarif communique sur demande ». */
 export function TarifsVisite({ langue, tarifs }: { langue: ReplyLang; tarifs: Tarifs | null }) {
@@ -17,9 +18,10 @@ export function TarifsVisite({ langue, tarifs }: { langue: ReplyLang; tarifs: Ta
     [m.grand, tarifs?.grand],
   ];
   return (
-    <section className="space-y-3 text-sm leading-relaxed text-ink-mid" aria-labelledby="tarifs-visite" data-tarifs-visite>
-      <h2 id="tarifs-visite" className="font-display text-xl font-bold text-ink">{m.titre}</h2>
-      <p>{m.intro}</p>
+    <section className="grid gap-x-12 gap-y-4 text-[17px] leading-relaxed text-ink-mid xl:grid-cols-[15rem_minmax(0,1fr)]" aria-labelledby="tarifs-visite" data-tarifs-visite>
+      <h2 id="tarifs-visite" className="t-h3 scroll-mt-32">{typographie(m.titre)}</h2>
+      <div className="min-w-0 space-y-4">
+      <p className="lecture">{typographie(m.intro)}</p>
       <dl className="divide-y divide-gold/40 border-y border-gold/40">
         {lignes.map(([bien, ht]) => (
           <div key={bien} className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
@@ -32,6 +34,7 @@ export function TarifsVisite({ langue, tarifs }: { langue: ReplyLang; tarifs: Ta
           <dd className="font-display text-2xl font-bold text-ink sm:text-right">{m.sur_devis}</dd>
         </div>
       </dl>
+      </div>
     </section>
   );
 }

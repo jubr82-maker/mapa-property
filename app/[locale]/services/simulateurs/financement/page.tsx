@@ -40,8 +40,8 @@ async function FinancingPage({
   return (
     <>
       <PageBreadcrumb locale={locale} path="/services/simulateurs/financement" />
-    <article className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-      <div className="mx-auto max-w-[1100px]">
+    <article className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+      <div className="page-large">
         <header className="mb-12 max-w-3xl">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             Simulateur de financement

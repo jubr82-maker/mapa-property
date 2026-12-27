@@ -1,10 +1,16 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { GrilleTexte } from "@/components/layout/GabaritTexte";
+import { typographie } from "@/lib/format/typographie";
+import { lignesTarif, type LigneTarif } from "@/lib/legal/tableau-honoraires";
 import { sbUrl } from "@/lib/supabase-url";
+import { ancre } from "@/lib/ui/sommaire";
 
 export interface LegalSection {
   heading?: string;
   paragraphs: string[];
   bullets?: string[];
+  /** Rangs des phrases a presenter en tableau de tarifs (page Honoraires). */
+  tableau?: readonly number[];
   /** Bloc affiche juste apres la section (tarifs de la page Honoraires). */
   suite?: ReactNode;
 }
@@ -13,97 +19,115 @@ interface Props {
   eyebrow: string;
   title: string;
   updatedAt: string;
+  /** Titre du sommaire, dans la langue de la page (messages, gabarit.sommaire). */
+  sommaire: string;
   pdfFile?: string; // path inside Documents bucket
   pdfLabel?: string;
+  /** Titre de l'encadre d'avertissement (messages, gabarit.avis). */
+  disclaimerTitle?: string;
   disclaimer?: string;
   intro?: string[];
   sections: LegalSection[];
   copyright?: string;
 }
 
-export function LegalLayout({
-  eyebrow,
-  title,
-  updatedAt,
-  pdfFile,
-  pdfLabel,
-  disclaimer,
-  intro,
-  sections,
-  copyright,
-}: Props) {
+/** Tarifs : libelle a gauche, montant a droite, un filet entre les lignes, aucun cadre. */
+function TableauTarifs({ lignes }: { lignes: LigneTarif[] }) {
   return (
-    <article className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-      <div className="mx-auto max-w-3xl">
-        <header className="mb-10">
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
-            {eyebrow}
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-black leading-tight tracking-tight text-ink sm:text-6xl">
-            {title}
-          </h1>
-          <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
-            {updatedAt}
-          </p>
+    <dl className="divide-y divide-line border-y border-line" data-tableau-tarifs>
+      {lignes.map((l) => (
+        <div key={l.libelle} className="grid gap-x-8 gap-y-1 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-baseline">
+          <dt className="font-semibold text-ink">{typographie(l.libelle)}</dt>
+          <dd className="font-semibold text-ink sm:text-right">{typographie(l.montant)}</dd>
+          {l.note ? <dd className="text-[15px] text-ink-mid sm:col-span-2 sm:max-w-[var(--mesure-lecture)]">{typographie(l.note)}</dd> : null}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Suites de phrases et de tableaux, dans l'ordre du texte. */
+function blocs(section: LegalSection): (string | LigneTarif[])[] {
+  const suite: (string | LigneTarif[])[] = [];
+  section.paragraphs.forEach((p, i) => {
+    if (!section.tableau?.includes(i)) return void suite.push(p);
+    const lignes = lignesTarif(p);
+    const dernier = suite[suite.length - 1];
+    if (Array.isArray(dernier)) dernier.push(...lignes);
+    else suite.push(lignes);
+  });
+  return suite;
+}
+
+export function LegalLayout({ eyebrow, title, updatedAt, sommaire, pdfFile, pdfLabel, disclaimerTitle, disclaimer, intro, sections, copyright }: Props) {
+  const avecAncre = sections.map((s, i) => ({ ...s, id: ancre(s.heading ?? "", i) }));
+  const rubriques = avecAncre.flatMap((s) => (s.heading ? [{ id: s.id, label: typographie(s.heading) }] : []));
+  return (
+    <article className="page-cadre pt-32 pb-20 lg:pt-40 lg:pb-28">
+      <header className="mb-10 lg:mb-14">
+        <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-text">{eyebrow}</p>
+        <h1 className="mt-2 t-h1">{typographie(title)}</h1>
+        <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3">
+          <p className="text-[15px] text-ink-soft">{typographie(updatedAt)}</p>
           {pdfFile && (
             <a
               href={sbUrl("Documents", pdfFile)}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-bg-soft px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-gold-text hover:border-gold hover:text-gold-text"
+              className="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-gold-text underline underline-offset-4 hover:text-ink"
             >
               <span aria-hidden>↓</span>
-              {pdfLabel ?? "Télécharger le PDF officiel"}
+              {pdfLabel}
             </a>
           )}
-        </header>
+        </div>
+      </header>
 
+      <GrilleTexte titre={sommaire} rubriques={rubriques}>
         {disclaimer && (
-          <aside className="mb-10 rounded-xl border border-accent-warm/40 bg-accent-warm/5 p-5 text-sm leading-relaxed text-ink-mid">
-            <p className="font-display text-base font-bold text-ink">⚠ Avis</p>
-            <p className="mt-2 italic">{disclaimer}</p>
+          <aside className="lecture mb-10 border-l-2 border-gold pl-5 text-[17px] leading-relaxed text-ink-mid">
+            {disclaimerTitle ? <p className="font-semibold text-ink">{disclaimerTitle}</p> : null}
+            <p className="mt-1">{typographie(disclaimer)}</p>
           </aside>
         )}
 
         {intro && intro.length > 0 && (
-          <div className="mb-10 space-y-3 text-base leading-relaxed text-ink-mid">
+          <div className="lecture mb-12 space-y-4 text-lg leading-relaxed text-ink">
             {intro.map((p, i) => (
-              <p key={i}>{p}</p>
+              <p key={i}>{typographie(p)}</p>
             ))}
           </div>
         )}
 
-        <div className="space-y-10">
-          {sections.map((section, idx) => (
-            <Fragment key={idx}>
-            <section className="space-y-3 text-sm leading-relaxed text-ink-mid">
-              {section.heading && (
-                <h2 className="font-display text-xl font-bold text-ink">
-                  {section.heading}
-                </h2>
-              )}
-              {section.paragraphs.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-              {section.bullets && (
-                <ul className="ml-5 list-disc space-y-1">
-                  {section.bullets.map((b, i) => (
-                    <li key={i}>{b}</li>
-                  ))}
-                </ul>
-              )}
-            </section>
-            {section.suite}
-            </Fragment>
+        <div className="space-y-12 lg:space-y-14">
+          {avecAncre.map((section) => (
+            <div key={section.id} className="space-y-12 lg:space-y-14">
+              <section id={section.id} className="scroll-mt-32 grid gap-x-12 gap-y-4 text-[17px] leading-relaxed text-ink-mid xl:grid-cols-[15rem_minmax(0,1fr)]">
+                {section.heading ? <h2 className="t-h3">{typographie(section.heading)}</h2> : null}
+                <div className="min-w-0 space-y-4 xl:col-start-2">
+                  {blocs(section).map((b, i) =>
+                    typeof b === "string" ? (
+                      <p key={i} className="lecture">{typographie(b)}</p>
+                    ) : (
+                      <TableauTarifs key={i} lignes={b} />
+                    ),
+                  )}
+                  {section.bullets && (
+                    <ul className="lecture ml-5 list-disc space-y-1.5">
+                      {section.bullets.map((b, i) => (
+                        <li key={i}>{typographie(b)}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </section>
+              {section.suite}
+            </div>
           ))}
         </div>
 
-        {copyright && (
-          <p className="mt-12 font-mono text-[11px] leading-relaxed text-ink-soft">
-            {copyright}
-          </p>
-        )}
-      </div>
+        {copyright && <p className="lecture mt-14 text-[15px] leading-relaxed text-ink-soft">{typographie(copyright)}</p>}
+      </GrilleTexte>
     </article>
   );
 }

@@ -5,6 +5,10 @@
     "default_description": "Luxemburger Immobilienagentur und internationaler Broker. Verkauf, Vermietung, Off-Market, Trophy Assets. Unter Mandat, im Rahmen, in Ihrem Interesse.",
     "share_image_alt": "MAPA Property, Immobilienagentur in Luxemburg"
   },
+  "gabarit": {
+    "sommaire": "Inhalt",
+    "avis": "Gut zu wissen",    "par_auteur": "Verfasst von"
+  },
   "common": {
     "language": "Sprache",
     "theme_light": "Tagmodus",
@@ -837,6 +841,7 @@
   "page_sell": {
     "eyebrow": "Mit MAPA Property verkaufen",
     "title": "Vertrauen Sie uns Ihren Verkauf an.",
+    "steps_title": "Die drei Schritte des Verkaufs",
     "intro": "Eine Regel: Konsistenz. Vier Formeln zum Verkaufen je nach Engagement, eine einzige Methode: unsere.",
     "step_one_title": "Bewertung und Rahmen",
     "step_one_text": "Besichtigung, Audit, Marktstudie, Festlegung des Präsentationspreises.",
@@ -854,6 +859,7 @@
   "page_rent": {
     "eyebrow": "Mit MAPA Property mieten",
     "title": "Finden, vermieten, verwalten.",
+    "cards_title": "Ihr Mietvorhaben",
     "intro": "Mietobjekt finden, eigenes Objekt vermieten, modulare Hausverwaltung. Stets unter Beachtung der Luxemburger 5%-Mietobergrenze.",
     "find_label": "Finden",
     "find_title": "Verfügbare Mietobjekte",

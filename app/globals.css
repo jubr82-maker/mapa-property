@@ -18,6 +18,37 @@
 @source "../messages";
 @source "../i18n";
 
+/* ============================================================
+   Largeurs du site public (27 dec. 2026). Un seul systeme :
+   - page-large   : conteneur large et centre, dans un parent page-marges ;
+   - page-marges  : marges laterales fluides ;
+   - page-cadre   : les deux sur le meme element ;
+   - lecture      : longs paragraphes seulement (environ 70 caracteres).
+   Aucune page publique ne fixe sa propre largeur de conteneur.
+   ============================================================ */
+:root {
+  --largeur-page: 85rem; /* 1360 px */
+  --marge-page: clamp(1.25rem, 2.8vw, 2.5rem);
+  --mesure-lecture: 70ch;
+}
+@utility page-large {
+  width: 100%;
+  max-width: var(--largeur-page);
+  margin-inline: auto;
+}
+@utility page-marges {
+  padding-inline: var(--marge-page);
+}
+@utility page-cadre {
+  width: 100%;
+  max-width: calc(var(--largeur-page) + 2 * var(--marge-page));
+  margin-inline: auto;
+  padding-inline: var(--marge-page);
+}
+@utility lecture {
+  max-width: var(--mesure-lecture);
+}
+
 /* Fenetre ouverte en bas de l'ecran (question du pays, cookies) : la bulle
    d'Elena et son invitation se masquent pour ne recouvrir aucun bouton
    (lib/ui/bottom-sheet.ts). */
@@ -368,6 +399,17 @@ p {
 }
 .prose-mapa p {
   margin-bottom: 1.1rem;
+}
+/* Article du blog (27 dec. 2026) : mesure de lecture, texte cale a gauche de
+   sa colonne. L'editeur de l'admin, qui partage .prose-mapa, ne change pas. */
+.prose-mapa.prose-article {
+  max-width: var(--mesure-lecture);
+  margin-inline: 0;
+}
+@media (min-width: 1024px) {
+  .prose-mapa.prose-article {
+    font-size: 1.0625rem;
+  }
 }
 /* BUG T6 : typo article nettement réduite sur mobile (demande Julien). */
 @media (max-width: 640px) {

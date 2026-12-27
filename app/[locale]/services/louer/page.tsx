@@ -1,6 +1,7 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { IntentAnswer, IntentSections, intentMetadata } from "@/components/seo/IntentSections";
+import { GabaritTexte } from "@/components/layout/GabaritTexte";
+import { IntentAnswer, IntentSections, intentMetadata, rubriquesIntent } from "@/components/seo/IntentSections";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
 export async function generateMetadata({
@@ -30,9 +31,9 @@ export default async function RentPage({
   return (
     <>
       <PageBreadcrumb locale={locale} path="/services/louer" />
-    <div className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-      <div className="mx-auto max-w-[1400px]">
-        <header className="mb-14 max-w-3xl">
+    <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+      <div className="page-large">
+        <header className="mb-14 max-w-4xl">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("eyebrow")}
           </p>
@@ -40,12 +41,14 @@ export default async function RentPage({
             {t("title")}
           </h1>
           <IntentAnswer locale={locale} intent="rent" />
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-mid sm:text-lg">
+          <p className="lecture mt-5 text-base leading-relaxed text-ink-mid sm:text-lg">
             {t("intro")}
           </p>
         </header>
 
-        <div className="grid gap-5 lg:grid-cols-3">
+        <GabaritTexte locale={locale} rubriques={[{ id: "projet", label: t("cards_title") }, ...(await rubriquesIntent(locale, "rent", "louer"))]}>
+        <h2 id="projet" className="t-h2 mb-6 scroll-mt-32">{t("cards_title")}</h2>
+        <div className="grid gap-5 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
           {cards.map((c) => (
             <Link
               key={c.key}
@@ -68,11 +71,12 @@ export default async function RentPage({
           ))}
         </div>
 
-        <p className="mt-12 max-w-3xl rounded-xl border border-line bg-bg-soft p-6 text-sm leading-relaxed text-ink-mid">
+        <p className="lecture mt-12 border-l-2 border-gold pl-5 text-base leading-relaxed text-ink-mid">
           {t("legal_notice")}
         </p>
 
         <IntentSections locale={locale} intent="rent" faqKey="louer" />
+        </GabaritTexte>
       </div>
     </div>
     </>

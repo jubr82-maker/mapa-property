@@ -39,7 +39,7 @@ export default async function OffmarketArcovaPage({
       <PageBreadcrumb locale={locale} path="/off-market/arcova" />
       <ArcovaContent />
       {/* Nov. 2026 : opportunites off-market publiees (cartes de la liste). */}
-      <div className="mx-auto max-w-[1400px] px-6 lg:px-10">
+      <div className="page-cadre">
         <OtherOffmarket list={list} currentId={null} locale={locale} showArcova={false} />
       </div>
     </>
@@ -49,7 +49,7 @@ export default async function OffmarketArcovaPage({
 function ArcovaContent() {
   const t = useTranslations("arcova");
   return (
-    <main className="mx-auto max-w-3xl px-6 py-32 lg:px-10">
+    <main className="page-cadre py-32 lg:py-40">
       <Link
         href="/off-market"
         className="mb-6 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft transition-colors hover:text-gold"
@@ -62,16 +62,19 @@ function ArcovaContent() {
       <h1 className="t-h1">
         {t("title")}
       </h1>
-      <p className="mt-6 text-lg leading-relaxed text-ink-mid"><TexteEntier texte={t("intro")} /></p>
+      <p className="lecture mt-6 text-lg leading-relaxed text-ink-mid"><TexteEntier texte={t("intro")} /></p>
 
+      {/* 27 dec. 2026 : deux colonnes a partir de 1024 px. */}
+      <div className="mt-14 grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-2 xl:gap-x-24">
+      <div className="space-y-12">
       {/* Section : Le problème du off-market non régulé */}
-      <section className="mt-14">
+      <section>
         <h2 className="t-h3"><TexteEntier texte={t("problem_title")} /></h2>
         <p className="mt-4 text-base leading-relaxed text-ink-mid"><TexteEntier texte={t("problem_text")} /></p>
       </section>
 
       {/* Section : Les conséquences */}
-      <section className="mt-12">
+      <section>
         <h2 className="t-h3">{t("consequences_title")}</h2>
         <ul className="mt-4 space-y-3 text-base leading-relaxed text-ink-mid">
           <li className="flex gap-3"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-gold" />{t("consequences_item_1")}</li>
@@ -84,16 +87,18 @@ function ArcovaContent() {
       </section>
 
       {/* Paragraphe transition : valorisation */}
-      <p className="mt-10 text-base leading-relaxed text-ink-mid"><TexteEntier texte={t("valuation_text")} /></p>
+      <p className="text-base leading-relaxed text-ink-mid"><TexteEntier texte={t("valuation_text")} /></p>
+      </div>
 
+      <div className="space-y-12">
       {/* Section : La réponse ARCOVA */}
-      <section className="mt-12">
+      <section>
         <h2 className="t-h3">{t("response_title")}</h2>
         <p className="mt-4 text-base leading-relaxed text-ink-mid">{t("response_text")}</p>
       </section>
 
       {/* Section : Ce qu'ARCOVA protège, pour chaque profil */}
-      <section className="mt-12">
+      <section>
         <h2 className="t-h3">{t("protect_title")}</h2>
         <ul className="mt-4 space-y-4 text-base leading-relaxed text-ink-mid">
           <li>
@@ -112,8 +117,10 @@ function ArcovaContent() {
       </section>
 
       {/* Note finale en EVIDENCE : encart distinct, accent cuivre */}
-      <div className="mt-14 rounded-lg border-l-4 border-gold bg-gold/10 p-6">
+      <div className="rounded-lg border-l-4 border-gold bg-gold/10 p-6">
         <p className="text-base leading-relaxed text-ink">{t("platform_note")}</p>
+      </div>
+      </div>
       </div>
 
       <div className="mt-12 rounded-lg border border-line bg-bg-soft p-8">

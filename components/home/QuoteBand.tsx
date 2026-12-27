@@ -4,8 +4,8 @@ export function QuoteBand() {
   const t = useTranslations("quote_band");
 
   return (
-    <section className="bg-bg px-6 py-6 md:py-20 lg:px-10 lg:py-20">
-      <div className="mx-auto max-w-3xl text-center">
+    <section className="page-marges bg-bg py-6 md:py-20 lg:py-20">
+      <div className="mx-auto max-w-5xl text-center">
         <span aria-hidden className="font-display text-5xl text-gold-deep md:text-7xl">
           “
         </span>

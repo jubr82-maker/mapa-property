@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LegalLayout } from "@/components/legal/LegalLayout";
 import { intelligenceArtificielle } from "@/lib/legal/intelligence-artificielle";
 
@@ -24,6 +24,7 @@ export default async function Page({
   const { locale } = await params;
   setRequestLocale(locale);
   const data = intelligenceArtificielle[locale as Locale] ?? intelligenceArtificielle.fr;
+  const tg = await getTranslations({ locale, namespace: "gabarit" });
   return (
     <>
       <PageBreadcrumb locale={locale} path="/legal/intelligence-artificielle" />
@@ -31,6 +32,7 @@ export default async function Page({
       eyebrow={data.eyebrow}
       title={data.title}
       updatedAt={data.updatedAt}
+      sommaire={tg("sommaire")}
       intro={data.intro}
       sections={data.sections}
       copyright={data.copyright}

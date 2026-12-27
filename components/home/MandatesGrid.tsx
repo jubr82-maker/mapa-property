@@ -94,7 +94,7 @@ export function MandatesGrid() {
 
   return (
     <section ref={sectionRef} className="px-6 py-5 md:py-16 lg:px-10 lg:py-20">
-      <div className="mx-auto max-w-[1400px]">
+      <div className="page-large">
         {/* ════════ SECTION VENDRE ════════ */}
         <header className="mb-5 max-w-3xl md:mb-8">
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep md:text-xs">

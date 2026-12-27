@@ -5,6 +5,10 @@
     "default_description": "Agence immobilière luxembourgeoise et broker international. Vente, location, off-market, trophy assets. Sous mandat, dans le cadre, dans votre intérêt.",
     "share_image_alt": "MAPA Property, agence immobilière au Luxembourg"
   },
+  "gabarit": {
+    "sommaire": "Sommaire",
+    "avis": "À savoir",    "par_auteur": "Écrit par"
+  },
   "common": {
     "language": "Langue",
     "theme_light": "Mode jour",
@@ -837,6 +841,7 @@
   "page_sell": {
     "eyebrow": "Vendre avec MAPA Property",
     "title": "Confier la vente de votre bien.",
+    "steps_title": "Les trois étapes de la vente",
     "intro": "Une seule règle : la cohérence. Quatre formules pour vendre selon votre niveau d'engagement, et une méthode unique : la nôtre.",
     "step_one_title": "Estimation et cadrage",
     "step_one_text": "Visite, audit du bien, étude de marché, calage du prix de présentation.",
@@ -854,6 +859,7 @@
   "page_rent": {
     "eyebrow": "Louer avec MAPA Property",
     "title": "Trouver, louer, gérer.",
+    "cards_title": "Votre projet de location",
     "intro": "Recherche d'une location, mise en location de votre bien, gestion locative à la carte. Toujours dans le respect du plafond luxembourgeois de 5 %.",
     "find_label": "Trouver",
     "find_title": "Voir les locations disponibles",

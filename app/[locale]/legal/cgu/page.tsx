@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LegalLayout } from "@/components/legal/LegalLayout";
 import { cgu } from "@/lib/legal/cgu";
 
@@ -24,6 +24,7 @@ export default async function Page({
   const { locale } = await params;
   setRequestLocale(locale);
   const data = cgu[locale as Locale] ?? cgu.fr;
+  const tg = await getTranslations({ locale, namespace: "gabarit" });
   return (
     <>
       <PageBreadcrumb locale={locale} path="/legal/cgu" />
@@ -31,6 +32,7 @@ export default async function Page({
       eyebrow={data.eyebrow}
       title={data.title}
       updatedAt={data.updatedAt}
+      sommaire={tg("sommaire")}
       // MAPA_CGU.pdf absent du bucket Documents (reponse 400, oct. 2026) : pas de
       // bouton PDF, cette page HTML est la version de reference.
       intro={data.intro}

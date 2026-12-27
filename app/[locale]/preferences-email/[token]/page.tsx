@@ -37,8 +37,8 @@ async function EmailPreferencesPage({ params }: { params: Promise<{ locale: stri
   const t = await getTranslations({ locale, namespace: "email_prefs" });
   const prefs = await loadPreferences(token);
   return (
-    <div className="px-6 pt-28 pb-20 lg:px-10 lg:pt-36">
-      <div className="mx-auto max-w-2xl">
+    <div className="page-marges pt-28 pb-20 lg:pt-36">
+      <div className="page-large [&>*]:max-w-4xl">
         <h1 className="t-h1">{t("title")}</h1>
         {prefs ? (
           <>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LegalLayout } from "@/components/legal/LegalLayout";
 import { cgv } from "@/lib/legal/cgv";
 
@@ -24,6 +24,7 @@ export default async function Page({
   const { locale } = await params;
   setRequestLocale(locale);
   const data = cgv[locale as Locale] ?? cgv.fr;
+  const tg = await getTranslations({ locale, namespace: "gabarit" });
   return (
     <>
       <PageBreadcrumb locale={locale} path="/legal/cgv" />
@@ -31,6 +32,8 @@ export default async function Page({
       eyebrow={data.eyebrow}
       title={data.title}
       updatedAt={data.updatedAt}
+      sommaire={tg("sommaire")}
+      disclaimerTitle={tg("avis")}
       disclaimer={data.disclaimer}
       pdfLabel={data.pdfLabel}
       intro={data.intro}

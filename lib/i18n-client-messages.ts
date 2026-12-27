@@ -8,6 +8,7 @@
 // useTranslations vise l'un d'eux.
 export const SERVER_ONLY_NAMESPACES: ReadonlySet<string> = new Set([
   "meta",
+  "gabarit",
   "hero",
   "stats",
   "method_coverage",

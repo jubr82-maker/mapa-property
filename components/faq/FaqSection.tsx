@@ -14,7 +14,7 @@ import { corrigerInsecables } from "@/lib/format/insecables-regles.mjs";
 export async function FaqSection({
   pageKey,
   locale,
-  className = "mt-16 max-w-3xl",
+  className = "mt-16",
   headingLevel = "h2",
 }: {
   pageKey: string;
@@ -33,7 +33,7 @@ export async function FaqSection({
     <section className={className} aria-labelledby={headingLevel === "none" ? undefined : headingId} data-faq-section={pageKey}>
       <JsonLd data={faqPage(items.map((f) => ({ question: f.question, answer: f.answer.replace(/\s*\n+\s*/g, " ") })))} />
       {headingLevel === "h2" ? (
-        <h2 id={headingId} className="t-h2">
+        <h2 id={headingId} className="t-h2 scroll-mt-32">
           {t("title")}
         </h2>
       ) : null}
@@ -41,13 +41,13 @@ export async function FaqSection({
         {items.map((f) => (
           <details key={f.id} className="group py-4">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-ink">
-              <h3 className="text-base font-semibold">{f.question}</h3>
+              <h3 className="min-w-0 text-base font-semibold"><TexteEntier texte={f.question} /></h3>
               <span aria-hidden className="text-gold-deep transition-transform group-open:rotate-45">
                 +
               </span>
             </summary>
             {f.answer.split(/\n\s*\n/).map((p, i) => (
-              <p key={i} className="mt-2 text-base leading-relaxed text-ink-mid">
+              <p key={i} className="lecture mt-2 text-base leading-relaxed text-ink-mid">
                 {/* Finitions (dec. 2026) : reponses lues en base (SQL 24 et
                     36) : espaces insecables et mots composes entiers poses a
                     l'affichage, sans toucher a la base. */}

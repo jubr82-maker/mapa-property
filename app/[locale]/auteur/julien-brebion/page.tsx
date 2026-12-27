@@ -32,13 +32,13 @@ export default async function AuthorJulienPage({ params }: { params: Promise<{ l
     <>
       <PageBreadcrumb locale={locale} path={JULIEN_AUTHOR_PATH} />
       <JsonLd data={personJulien(locale, { image: PORTRAIT_SRC })} />
-      <article className="px-6 pt-24 pb-20 lg:px-10 lg:pt-32">
-        <div className="mx-auto grid grid-cols-1 max-w-[1100px] gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+      <article className="page-marges pt-24 pb-20 lg:pt-32">
+        <div className="page-large grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(300px,420px)] lg:items-start lg:gap-16">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">{t("eyebrow")}</p>
             <h1 className="mt-3 t-h1">Julien Brebion</h1>
             <p className="mt-4 font-display text-xl font-bold text-ink sm:text-2xl">{t("role")}</p>
-            <div className="mt-8 space-y-5 text-base leading-relaxed text-ink-mid sm:text-lg">
+            <div className="lecture mt-8 space-y-5 text-base leading-relaxed text-ink-mid sm:text-lg">
               <p>{t("p1")}</p>
               <p>{t("p2")}</p>
               <p>{t("p3")}</p>
@@ -69,8 +69,8 @@ export default async function AuthorJulienPage({ params }: { params: Promise<{ l
               </li>
             </ul>
           </div>
-          <div className="relative mx-auto aspect-[4/5] w-full max-w-[300px] overflow-hidden rounded-2xl bg-bg-deep">
-            <Image src={PORTRAIT_SRC} alt={t("portrait_alt")} fill sizes="300px" className="object-cover" />
+          <div className="relative mx-auto aspect-[4/5] w-full max-w-[420px] overflow-hidden rounded-2xl bg-bg-deep">
+            <Image src={PORTRAIT_SRC} alt={t("portrait_alt")} fill sizes="(min-width: 1024px) 420px, 100vw" className="object-cover" />
           </div>
         </div>
       </article>

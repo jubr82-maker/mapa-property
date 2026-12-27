@@ -17,7 +17,7 @@ export async function RatesTable({ row, locale, className = "" }: { row: Interes
       </h2>
       <p className="mt-1 text-sm text-ink-soft">{t("rates_source", { month: formatRateMonth(month, locale) })}</p>
       {/* Tableau public : fiches sous 760 px, defilement dans le cadre au-dessus (app/globals.css). */}
-      <div className="tableau-cadre mt-5 max-w-2xl">
+      <div className="tableau-cadre mt-5">
         <table data-fiches className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-line text-left">

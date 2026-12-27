@@ -25,7 +25,7 @@ export async function CityExperienceSection({ locale, city, experience }: { loca
     <section className="mt-12" data-city-experience>
       <h2 className="t-h2"><TexteEntier texte={paragraphs.length ? t("experience_title") : t("photos_title", { city })} /></h2>
       {paragraphs.length ? (
-        <div className="mt-4 space-y-4 text-base leading-relaxed text-ink-mid sm:text-lg">
+        <div className="lecture mt-4 space-y-4 text-base leading-relaxed text-ink-mid sm:text-lg">
           {paragraphs.map((p, i) => (
             <p key={i} className="whitespace-pre-line break-words">
               <TexteEntier texte={p} />
@@ -42,7 +42,7 @@ export async function CityExperienceSection({ locale, city, experience }: { loca
                 width={p.width}
                 height={p.height}
                 alt={p.alt ?? t("photo_alt", { city, n: i + 1 })}
-                sizes="(min-width: 40rem) 360px, 100vw"
+                sizes="(min-width: 40rem) 460px, 100vw"
                 unoptimized={!isOptimizedImageSrc(p.url)}
                 className="h-auto w-full rounded-lg"
               />
@@ -58,9 +58,9 @@ export async function CityPricesSection({ locale, title, prices }: { locale: Cit
   if (!prices.length) return null;
   const t = await getTranslations({ locale, namespace: "city_page" });
   return (
-    <section className="mt-12 rounded-lg border border-line bg-bg-soft p-6" data-city-prices>
-      <h2 className="t-h2"><TexteEntier texte={title} /></h2>
-      <dl className="mt-6 grid gap-6 sm:grid-cols-2">
+    <section data-city-prices>
+      <h2 className="t-h3"><TexteEntier texte={title} /></h2>
+      <dl className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
         {prices.map((p) => (
           <div key={p.kind} className="min-w-0">
             <dt className="text-sm leading-relaxed text-ink-mid">{t(`price_${p.kind}`)}</dt>
@@ -85,7 +85,7 @@ export function CityClosedSection({ locale, title, properties, kind }: { locale:
   return (
     <section className="mt-16" data-city-closed={kind}>
       <h2 className="t-h2"><TexteEntier texte={title} /></h2>
-      <ul className="mt-6 grid gap-5 sm:grid-cols-2">
+      <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {properties.slice(0, 6).map((p) => (
           <li key={p.id}>
             <PropertyCard property={p} locale={locale} />

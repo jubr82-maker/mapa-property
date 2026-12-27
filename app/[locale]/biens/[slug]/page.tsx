@@ -483,7 +483,7 @@ async function PropertyPage({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logos/mapa-logo-fond-clair.svg" alt="" aria-hidden="true" />
       </div>
-      <div className="mx-auto max-w-[1400px] px-6 lg:px-10">
+      <div className="page-cadre">
         <FicheHeader
           back={<BackButton fallback="/biens" />}
           actions={<PropertyActions propertyId={property.id} />}

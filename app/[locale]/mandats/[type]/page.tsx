@@ -73,7 +73,7 @@ function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateT
 
   return (
     <article className="pt-24 lg:pt-32">
-      <div className="mx-auto max-w-[1400px] px-6 lg:px-10">
+      <div className="page-cadre">
         <BackButton fallback="/" className="mb-6" />
 
         {/* NAV9 : recommandation mandat exclusif — sur tous les mandats

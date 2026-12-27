@@ -59,7 +59,7 @@ export default async function OffMarketListPage({
             {t("back")}
           </Link>
 
-          <div className="relative z-10 mx-auto flex h-full max-w-[1400px] flex-col items-start justify-center gap-5 px-6 pt-24 lg:px-10">
+          <div className="relative z-10 page-cadre flex h-full flex-col items-start justify-center gap-5 pt-24">
             <p className="font-mono text-[11px] uppercase tracking-[0.4em] text-gold">
               <TexteEntier texte={t("hero_eyebrow")} />
             </p>
@@ -76,8 +76,8 @@ export default async function OffMarketListPage({
         </div>
       </section>
 
-    <div className="px-6 pt-16 pb-20 lg:px-10 lg:pt-20 lg:pb-28">
-      <div className="mx-auto max-w-[1400px]">
+    <div className="page-marges pt-16 pb-20 lg:pt-20 lg:pb-28">
+      <div className="page-large">
         <header className="mb-12 max-w-3xl">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("access_eyebrow")}

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LegalLayout } from "@/components/legal/LegalLayout";
 import { TarifsVisite } from "@/components/legal/TarifsVisite";
 import { honoraires } from "@/lib/legal/honoraires";
+import { TARIFS_EN_TABLEAU } from "@/lib/legal/tableau-honoraires";
 import { remplirTarifs } from "@/lib/estimation/tarifs-visite";
 import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
 
@@ -32,8 +33,10 @@ export default async function Page({
   // Le paragraphe des tarifs (lu tel quel par Elena) devient ici un bloc clair, juste apres la section Estimation.
   const parle = (p: string) => p.includes("{tarif_appartement}");
   const langue = locale === "en" || locale === "de" ? locale : "fr";
-  const sections = data.sections.map((s) => ({
+  const tg = await getTranslations({ locale, namespace: "gabarit" });
+  const sections = data.sections.map((s, i) => ({
     ...s,
+    tableau: TARIFS_EN_TABLEAU[i],
     paragraphs: s.paragraphs.filter((p) => !parle(p)).map((p) => remplirTarifs(p, tarifs, locale)),
     suite: s.paragraphs.some(parle) ? <TarifsVisite langue={langue} tarifs={tarifs} /> : undefined,
   }));
@@ -44,6 +47,7 @@ export default async function Page({
       eyebrow={data.eyebrow}
       title={data.title}
       updatedAt={data.updatedAt}
+      sommaire={tg("sommaire")}
       pdfFile="MAPA_Honoraires.pdf"
       pdfLabel={data.pdfLabel}
       intro={data.intro}

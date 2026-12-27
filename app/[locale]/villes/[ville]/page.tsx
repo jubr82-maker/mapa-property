@@ -199,7 +199,7 @@ export default async function VillePage({
     <>
       <JsonLd data={buildJsonLd(city, loc, fr(cityDescription(tc, city, inSentence), inSentence))} />
       <PageBreadcrumb locale={locale} path={`/villes/${city.slug}`} current={city.name[loc]} />
-      <main className="mx-auto max-w-3xl px-6 pt-32 pb-20 lg:px-10 lg:pt-40">
+      <main className="page-cadre pt-32 pb-20 lg:pt-40">
         <Link
           href="/services/marches-actifs"
           className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft transition-colors hover:text-gold"
@@ -223,18 +223,48 @@ export default async function VillePage({
           </h1>
         </header>
 
+        {/* 27 dec. 2026 : texte a gauche, prix et contact dans une colonne
+            collante a droite a partir de 1024 px. */}
+        <div className="mt-10 grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-x-20">
+        <div className="min-w-0 [&>*:first-child]:mt-0">
         {/* Etape 0 : Luxembourg-Ville, contenu factuel d'au moins 800 mots qui
             commence par qui, quoi, ou (a relire par Julien). */}
         {city.slug === "luxembourg-ville" ? <LongContent locale={locale} page="city_luxembourg_ville" /> : null}
 
-        <p className="mt-8 text-lg leading-relaxed text-ink-mid">
+        <p className="lecture mt-8 text-lg leading-relaxed text-ink-mid">
           <TexteEntier texte={city.intro[loc]} />
         </p>
 
         <CityExperienceSection locale={loc} city={inSentence} experience={experience} />
 
+        {city.schools && city.schools.length > 0 ? (
+          <section className="mt-12">
+            <h2 className="t-h2">{t.schools}</h2>
+            <ul className="mt-4 grid gap-x-10 gap-y-2 md:grid-cols-2">
+              {city.schools.map((s) => (
+                <li key={s} className="text-base leading-relaxed text-ink-mid">
+                  · <TexteEntier texte={s} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <section className="mt-12">
+          <h2 className="t-h2">{t.highlights}</h2>
+          <ul className="mt-4 grid gap-x-10 gap-y-2 md:grid-cols-2">
+            {(city.highlightsByLang?.[loc] ?? city.highlights).map((h) => (
+              <li key={h} className="text-base leading-relaxed text-ink-mid">
+                · <TexteEntier texte={h} />
+              </li>
+            ))}
+          </ul>
+        </section>
+        </div>
+
+        <aside className="min-w-0 space-y-8 lg:sticky lg:top-32 lg:self-start" data-city-aside>
         {city.priceRange ? (
-          <section className="mt-12 rounded-lg border border-line bg-bg-soft p-6">
+          <section className="border-y border-line py-6">
             <h2 className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">
               {t.market}
             </h2>
@@ -261,31 +291,7 @@ export default async function VillePage({
 
         <CityPricesSection locale={loc} title={fr(tp("prices_title", { city: inSentence }), inSentence)} prices={observatoirePrices(city)} />
 
-        {city.schools && city.schools.length > 0 ? (
-          <section className="mt-12">
-            <h2 className="t-h2">{t.schools}</h2>
-            <ul className="mt-4 space-y-2">
-              {city.schools.map((s) => (
-                <li key={s} className="text-base leading-relaxed text-ink-mid">
-                  · <TexteEntier texte={s} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        <section className="mt-12">
-          <h2 className="t-h2">{t.highlights}</h2>
-          <ul className="mt-4 space-y-2">
-            {(city.highlightsByLang?.[loc] ?? city.highlights).map((h) => (
-              <li key={h} className="text-base leading-relaxed text-ink-mid">
-                · <TexteEntier texte={h} />
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="mt-14 flex flex-col gap-4 sm:flex-row">
+        <section className="flex flex-col gap-4 sm:flex-row lg:flex-col">
           <Link
             href="/mandats/recherche"
             className="inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-3 font-sans text-[13px] font-medium uppercase tracking-[0.08em] text-bg transition-opacity hover:opacity-85"
@@ -300,11 +306,13 @@ export default async function VillePage({
             {t.cta_estimate}
           </Link>
         </section>
+        </aside>
+        </div>
 
         {openProperties.length > 0 ? (
           <section className="mt-16" data-city-properties>
             <h2 className="t-h2">{fr(ts("city_properties_title", { city: inSentence }), inSentence)}</h2>
-            <ul className="mt-6 grid gap-5 sm:grid-cols-2">
+            <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {openProperties.slice(0, 6).map((p) => (
                 <li key={p.id}>
                   <PropertyCard property={p} locale={loc} />
@@ -320,8 +328,8 @@ export default async function VillePage({
         {searches.length > 0 ? (
           <section className="mt-16" data-city-searches>
             <h2 className="t-h2">{tx("city_searches_here")}</h2>
-            <p className="mt-3 text-base leading-relaxed text-ink-mid">{fr(ts("city_block_intro", { city: inSentence }), inSentence)}</p>
-            <ul className="mt-6 grid gap-4">
+            <p className="lecture mt-3 text-base leading-relaxed text-ink-mid">{fr(ts("city_block_intro", { city: inSentence }), inSentence)}</p>
+            <ul className="mt-6 grid gap-4 md:grid-cols-2">
               {searches.slice(0, 4).map((s) => (
                 <li key={s.id}>
                   <SearchCard search={s} locale={locale} />
@@ -339,7 +347,7 @@ export default async function VillePage({
             <h2 className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">
               {tx("city_articles_title")}
             </h2>
-            <ul className="mt-4 grid gap-3">
+            <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {cityArticles.map((b) => (
                 <li key={b.slug}>
                   <Link
@@ -361,7 +369,7 @@ export default async function VillePage({
             <h2 className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">
               {t.nearby}
             </h2>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {nearby.map((n) => (
                 <li key={n.slug}>
                   <Link
@@ -386,7 +394,7 @@ export default async function VillePage({
             <h2 className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">
               {tx("city_quartiers_title")}
             </h2>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {quartiers.map((q) => (
                 <li key={q.slug}>
                   <Link
@@ -405,7 +413,7 @@ export default async function VillePage({
         {communeCity || isQuartier || searches.length > 0 ? (
           <nav aria-label={tx("city_more_title")} className="mt-16 border-t border-line pt-8" data-city-more>
             <h2 className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">{tx("city_more_title")}</h2>
-            <ul className="mt-4 grid gap-3">
+            <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {isQuartier ? (
                 <li>
                   <Link href="/villes/luxembourg-ville#quartiers" className="block rounded-md border border-line bg-bg p-4 font-display text-lg font-bold text-ink transition-colors hover:border-gold hover:text-gold-text">

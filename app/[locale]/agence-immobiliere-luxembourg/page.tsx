@@ -1,8 +1,9 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
-import { IntentAnswer, IntentSections, intentMetadata } from "@/components/seo/IntentSections";
+import { GabaritTexte } from "@/components/layout/GabaritTexte";
+import { IntentAnswer, IntentSections, intentMetadata, rubriquesIntent } from "@/components/seo/IntentSections";
 import { Link } from "@/i18n/navigation";
-import { LongContent } from "@/components/seo/LongContent";
+import { LongContent, rubriquesLongContent } from "@/components/seo/LongContent";
 
 // Page d'intention "agence immobiliere au Luxembourg" (oct. 2026,
 // lib/intent-pages.ts). L'etablissement unique (#organization) est publie
@@ -21,9 +22,9 @@ export default async function AgencyPage({ params }: { params: Promise<{ locale:
   return (
     <>
       <PageBreadcrumb locale={locale} path="/agence-immobiliere-luxembourg" />
-      <div className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-        <div className="mx-auto max-w-[1400px]">
-          <header className="max-w-3xl">
+      <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+        <div className="page-large">
+          <header className="mb-12 max-w-4xl lg:mb-16">
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">{t("agency.eyebrow")}</p>
             <h1 className="mt-2 t-h1">{t("agency.title")}</h1>
             <IntentAnswer locale={locale} intent="agency" />
@@ -35,8 +36,13 @@ export default async function AgencyPage({ params }: { params: Promise<{ locale:
             </p>
           </header>
           {/* Etape 0 : contenu factuel d'au moins 800 mots (a relire par Julien). */}
-          <LongContent locale={locale} page="agency" />
-          <IntentSections locale={locale} intent="agency" faqKey="agence" />
+          <GabaritTexte
+            locale={locale}
+            rubriques={[...(await rubriquesLongContent(locale, "agency")), ...(await rubriquesIntent(locale, "agency", "agence"))]}
+          >
+            <LongContent locale={locale} page="agency" />
+            <IntentSections locale={locale} intent="agency" faqKey="agence" />
+          </GabaritTexte>
         </div>
       </div>
     </>

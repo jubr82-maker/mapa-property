@@ -6,7 +6,7 @@ export function CtaBand() {
   const t = useTranslations("footer");
 
   return (
-    <section className="mx-auto mb-14 mt-24 max-w-[1400px] px-6 lg:px-10">
+    <section className="page-cadre mb-14 mt-24">
       <FadeInOnScroll y={30}>
         <div className="grid grid-cols-1 gap-6 overflow-hidden rounded-2xl border border-gold/30 bg-bg-contrast p-8 text-text-contrast shadow-md md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:p-10">
           <div>

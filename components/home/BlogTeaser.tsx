@@ -20,7 +20,7 @@ export function BlogTeaser({ posts, locale }: Props) {
 
   return (
     <section className="px-6 py-5 md:py-20 lg:px-10 lg:py-20">
-      <div className="mx-auto max-w-[1400px]">
+      <div className="page-large">
         <header className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between md:mb-12">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft md:text-xs">

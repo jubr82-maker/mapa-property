@@ -155,7 +155,7 @@ export async function Hero({ locale }: { locale: string }) {
           (STEP3b B3 : translateY a 0.3x la vitesse scroll). */}
       <div
         data-hero-text
-        className="relative z-10 mx-auto flex min-h-[88dvh] max-w-[1400px] flex-col items-start justify-center gap-3 px-6 pt-16 pb-8 md:min-h-[62vh] md:gap-8 md:pt-32 md:pb-24 lg:min-h-[88dvh] lg:px-10"
+        className="relative z-10 page-cadre flex min-h-[88dvh] flex-col items-start justify-center gap-3 pt-16 pb-8 md:min-h-[62vh] md:gap-8 md:pt-32 md:pb-24 lg:min-h-[88dvh]"
       >
         {/* POL4 : pill retiré (affichait "TEST CMS LIVE" via override CMS). */}
 

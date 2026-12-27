@@ -33,16 +33,16 @@ async function CapaciteEmpruntPage({
   return (
     <>
       <PageBreadcrumb locale={locale} path="/services/capacite-emprunt" />
-    <div className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-      <div className="mx-auto max-w-5xl">
-        <header className="mb-10 text-center">
+    <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+      <div className="page-large">
+        <header className="mb-10">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("eyebrow")}
           </p>
           <h1 className="mt-2 t-h1">
             {t("title")}
           </h1>
-          <p className="mt-5 mx-auto max-w-2xl text-base leading-relaxed text-ink-mid">
+          <p className="lecture mt-5 text-base leading-relaxed text-ink-mid">
             {t("intro")}
           </p>
         </header>

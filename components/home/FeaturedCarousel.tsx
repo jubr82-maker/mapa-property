@@ -258,7 +258,7 @@ function FeaturedDesktop({ items }: Props) {
         ref={sectionRef}
         className="flex min-h-screen flex-col justify-center overflow-hidden bg-bg py-5 md:py-12"
       >
-        <div className="mx-auto w-full max-w-[1400px] px-6 lg:px-10">
+        <div className="page-cadre">
           <FeaturedHeader t={t} />
         </div>
         {/* Lancement (dec. 2026) : seule la bande qui defile en largeur
@@ -325,7 +325,7 @@ function FeaturedMobileEmbla({ items }: Props) {
 
   return (
     <section className="px-6 py-5">
-      <div className="mx-auto max-w-[1400px]">
+      <div className="page-large">
         <FeaturedHeader t={t} />
       </div>
 

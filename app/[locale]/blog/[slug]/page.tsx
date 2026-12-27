@@ -20,6 +20,10 @@ import { FaqSection } from "@/components/faq/FaqSection";
 import { withSocial } from "@/lib/seo-page-meta";
 import { blogFaqKey } from "@/lib/faq/keys";
 import { cityForPlace } from "@/lib/internal-links";
+import { formatDateOnly } from "@/lib/datetime";
+import { insecable } from "@/lib/format/numbers";
+import { typographie } from "@/lib/format/typographie";
+import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Servi depuis le cache (etape 1, docs/vercel-quotas.md) : rien n'est construit
 // au deploiement, chaque article l'est a sa premiere visite, puis garde 30
@@ -71,6 +75,7 @@ async function BlogPostPage({
   // Page de la commune de l'article (champ commune, admin Blog), si elle existe.
   const city = cityForPlace(post.commune);
   const tx = await getTranslations({ locale, namespace: "explore" });
+  const tg = await getTranslations({ locale, namespace: "gabarit" });
   // Articles lies (nov. 2026, audit SEO) : meme langue, meme ville d'abord.
   // Etape 1B : puis les deux articles suivants, pour que chaque article en
   // ligne recoive des liens, meme ancien.
@@ -94,12 +99,10 @@ async function BlogPostPage({
     author: post.author,
   });
   return (
-    <div className="px-6 pt-24 pb-16 lg:px-10 lg:pt-32">
+    <div className="page-marges pt-24 pb-16 lg:pt-36">
       <JsonLd data={articleJsonLd} />
       <PageBreadcrumb locale={locale} path={`/blog/${post.slug}`} current={title} />
-      {/* NAV6 : sur Mac le conteneur respire (90% viewport) ; le texte
-          reste lisible (prose-mapa cappe à 65ch en interne). */}
-      <div className="mx-auto max-w-4xl lg:max-w-[90vw] xl:max-w-[1400px]">
+      <div className="page-large">
         <BookletReader
           title={title}
           coverImage={post.cover_image}
@@ -108,7 +111,8 @@ async function BlogPostPage({
           publishedAt={post.published_at}
           primaryTag={post.primary_tag}
           // Assaini cote serveur (OWASP ASVS 5.2.1) avant injection.
-          contentHtml={fillEmptyImageAlts(
+          // Puis espaces insecables, dans les textes seulement (typographie.ts).
+          contentHtml={typographie(fillEmptyImageAlts(
             sanitizeArticleHtml(
               // Fin d'article standard (rubrique et signature), admin Blog.
               applyStandardEnding(content, ending, {
@@ -118,37 +122,55 @@ async function BlogPostPage({
               }),
             ),
             title,
-          )}
-        />
-        {city ? (
-          <p className="mx-auto mt-12 max-w-[65ch]" data-article-city>
-            <Link
-              href={`/villes/${city.slug}`}
-              className="inline-flex min-h-11 items-center text-base text-ink underline decoration-line underline-offset-4 transition-colors hover:text-gold-deep"
-            >
-              {tx("article_city_link", { city: city.name[locale as Locale] })}
-            </Link>
-          </p>
-        ) : null}
-        <FaqSection pageKey={blogFaqKey(post.slug)} locale={locale} className="mx-auto mt-16 max-w-[65ch]" />
-        {related.length > 0 ? (
-          <section className="mx-auto mt-16 max-w-[65ch]" data-related-articles>
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">{tx("related_articles_title")}</h2>
-            <ul className="mt-4 grid gap-3">
-              {related.map((b) => (
-                <li key={b.slug}>
+          ))}
+          reperes={
+            <div className="space-y-6 text-base text-ink">
+              {post.author ? (
+                <p className="hidden lg:block">
+                  <span className="block text-[15px] text-ink-soft">{tg("par_auteur")}</span>
+                  {isJulienAuthor(post.author) ? (
+                    <Link href={JULIEN_AUTHOR_PATH} rel="author" className="font-semibold underline decoration-gold underline-offset-4 hover:text-gold-text">
+                      {post.author}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold">{post.author}</span>
+                  )}
+                </p>
+              ) : null}
+              {post.published_at ? (
+                <p className="hidden text-[15px] text-ink-mid lg:block">{insecable(formatDateOnly(post.published_at, locale))}</p>
+              ) : null}
+              {city ? (
+                <p data-article-city>
                   <Link
-                    href={`/blog/${b.slug}`}
-                    className="block rounded-md border border-line bg-bg p-4 transition-colors hover:border-gold hover:text-gold-text"
+                    href={`/villes/${city.slug}`}
+                    className="inline-flex min-h-11 items-center text-base text-ink underline decoration-line underline-offset-4 transition-colors hover:text-gold-deep"
                   >
-                    <p className="font-display text-lg font-bold text-ink">{pickLang(b, "title", locale as Locale)}</p>
+                    {tx("article_city_link", { city: city.name[locale as Locale] })}
                   </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-        <p className="mx-auto mt-8 max-w-[65ch] font-mono text-[10px] leading-snug text-ink-soft">
+                </p>
+              ) : null}
+            </div>
+          }
+          annexes={
+            related.length > 0 ? (
+              <section data-related-articles>
+                <h2 className="text-[15px] font-semibold text-gold-text">{tx("related_articles_title")}</h2>
+                <ul className="mt-2 divide-y divide-line border-y border-line">
+                  {related.map((b) => (
+                    <li key={b.slug}>
+                      <Link href={`/blog/${b.slug}`} className="block py-4 font-display text-lg font-bold leading-snug text-ink transition-colors hover:text-gold-text">
+                        <TexteEntier texte={pickLang(b, "title", locale as Locale)} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null
+          }
+        />
+        <FaqSection pageKey={blogFaqKey(post.slug)} locale={locale} className="mt-16" />
+        <p className="lecture mt-8 font-mono text-[10px] leading-snug text-ink-soft">
           <Link href="/legal/intelligence-artificielle" className="hover:underline">
             {tAi("note_journal")}
           </Link>

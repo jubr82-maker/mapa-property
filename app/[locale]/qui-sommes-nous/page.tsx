@@ -46,7 +46,7 @@ async function AboutPage({
       {/* Julien Brebion : entite Person (portrait affiche ci-dessous). */}
       <JsonLd data={personJulien(locale, { image: JULIEN_PORTRAIT_SRC })} />
     <article className="pt-24 lg:pt-32">
-      <div className="mx-auto max-w-[1100px] px-6 lg:px-10">
+      <div className="page-cadre">
         <header className="mb-14">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("eyebrow")}

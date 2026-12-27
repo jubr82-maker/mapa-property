@@ -35,8 +35,9 @@ export default async function RendementLocatifPage({
   return (
     <>
       <PageBreadcrumb locale={locale} path="/services/rendement-locatif" />
-    <article className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-      <div className="mx-auto max-w-3xl text-center">
+    <article className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+      <div className="page-large grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-2 xl:gap-x-24">
+        <div>
         <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
           {t("eyebrow")}
         </p>
@@ -46,8 +47,9 @@ export default async function RendementLocatifPage({
         <p className="mt-6 text-base leading-relaxed text-ink-mid md:text-lg">
           {t("intro")}
         </p>
+        </div>
 
-        <div className="mt-12 rounded-2xl border border-gold/30 bg-bg-soft p-8 text-left">
+        <div className="rounded-2xl bg-bg-soft p-8">
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
             {t("coming_label")}
           </p>
@@ -68,7 +70,7 @@ export default async function RendementLocatifPage({
           </Link>
         </div>
 
-        <p className="mt-10 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
+        <p className="font-mono text-[10px] lg:col-span-2 uppercase tracking-[0.2em] text-ink-soft">
           {t("source", { month: formatRateMonth(rateMonth, locale) })}
         </p>
       </div>

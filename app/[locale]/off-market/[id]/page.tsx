@@ -223,7 +223,7 @@ async function OffMarketDetailPage({
         price={property.price_estimate}
         offmarket
       />
-      <div className="mx-auto max-w-[1400px] px-6 lg:px-10">
+      <div className="page-cadre">
         <FicheHeader
           back={<BackButton fallback="/off-market" />}
           actions={<FavoriteHeart propertyId={`offmarket:${property.id}`} />}

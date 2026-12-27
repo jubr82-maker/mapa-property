@@ -5,6 +5,10 @@
     "default_description": "Luxembourg real estate agency and international broker. Sales, rentals, off-market, trophy assets. Under mandate, by the rules, in your sole interest.",
     "share_image_alt": "MAPA Property, real estate agency in Luxembourg"
   },
+  "gabarit": {
+    "sommaire": "On this page",
+    "avis": "Please note",    "par_auteur": "Written by"
+  },
   "common": {
     "language": "Language",
     "theme_light": "Light mode",
@@ -837,6 +841,7 @@
   "page_sell": {
     "eyebrow": "Sell with MAPA Property",
     "title": "Entrust the sale of your property.",
+    "steps_title": "The three steps of the sale",
     "intro": "One rule: consistency. Four formulas to sell according to your level of engagement, and a single method: ours.",
     "step_one_title": "Valuation and framing",
     "step_one_text": "Visit, audit, market study, presentation price calibration.",
@@ -854,6 +859,7 @@
   "page_rent": {
     "eyebrow": "Rent with MAPA Property",
     "title": "Find, list, manage.",
+    "cards_title": "Your rental project",
     "intro": "Find a rental, list your property, à la carte property management. Always within the Luxembourg 5% rent cap.",
     "find_label": "Find",
     "find_title": "See available rentals",

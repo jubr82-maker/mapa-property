@@ -46,7 +46,7 @@ const vue = (l: (typeof LANGUES)[number]) => {
   const parle = (p: string) => p.includes("{tarif_appartement}");
   const h = honoraires[l];
   const sections = h.sections.map((s) => ({ ...s, paragraphs: s.paragraphs.filter((p) => !parle(p)).map((p) => remplirTarifs(p, D, l)), suite: s.paragraphs.some(parle) ? createElement(TarifsVisite, { langue: l, tarifs: D }) : undefined }));
-  return plat(renderToStaticMarkup(createElement(LegalLayout, { ...h, sections })).replace(/<[^>]+>/g, "\n"));
+  return plat(renderToStaticMarkup(createElement(LegalLayout, { ...h, sommaire: "Sommaire", sections })).replace(/<[^>]+>/g, "\n"));
 };
 const section = (l: (typeof LANGUES)[number], titre: string) => honoraires[l].sections.find((s) => s.heading === titre)!.paragraphs.map(plat);
 
@@ -59,7 +59,8 @@ await test("a) Estimation : les quatre phrases demandees, puis le bloc des tarif
     "Sans projet de vente (succession, séparation, banque, simple curiosité) : visite et rapport écrit payants, selon les tarifs ci-dessous, sur facture.",
     "Avis de valeur sans projet de vente", "350 € HT + TVA 17 %", "Modalités de facturation",
   ];
-  const places = attendu.map((x) => t.indexOf(x));
+  // Derniere place : depuis le 27 dec. 2026, le sommaire cite aussi les titres, en haut de page.
+  const places = attendu.map((x) => t.lastIndexOf(x));
   assert.ok(places.every((p, i) => p >= 0 && (i === 0 || p > places[i - 1])), JSON.stringify(places));
   for (const [l, titre] of [["fr", "Estimation"], ["en", "Valuation"], ["de", "Bewertung"]] as const) assert.equal(section(l, titre).length, 5, `${l} : quatre phrases et la ligne des tarifs`);
 });
