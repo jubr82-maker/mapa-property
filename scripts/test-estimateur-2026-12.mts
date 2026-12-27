@@ -373,9 +373,9 @@ test("Fiabilite : HIGH 7,5 %, MEDIUM 10 %, LOW 12,5 %", () => {
   assert.equal(maison.client_output.confidence, "LOW");
   assert.equal(maison.client_output.price_low, Math.round(maison.client_output.price_mid * 0.875));
   assert.equal(E.CONFIDENCE_SPREAD.LOW, 0.125);
-  // 27 dec. 2026 : tout le calcul reste interne ; la route ne renvoie que le delai.
-  const reussites = [...lire("app/api/estimate/route.ts").matchAll(/NextResponse\.json\((\{ ok: true[^)]*)\)/g)].map((m) => m[1]);
-  assert.deepEqual(reussites, ["{ ok: true, delaiHeures }", "{ ok: true, delaiHeures }"]);
+  // 27 dec. 2026 : tout le calcul reste interne ; la route ne renvoie que le delai, et « tarif a confirmer » pour une visite payante.
+  const reussites = [...lire("app/api/estimate/route.ts").matchAll(/NextResponse\.json\((\{ ok: true.*?\})\);/g)].map((m) => m[1]);
+  assert.deepEqual(reussites, ["{ ok: true, delaiHeures }", "{ ok: true, delaiHeures, ...(lireVisite(inputs).aConfirmer ? { tarifAConfirmer: true } : {}) }"]);
 });
 
 // ---------------------------------------------------------------------------

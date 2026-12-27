@@ -12,6 +12,7 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { as } from "./test-helpers/fake-next";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
+import { installerSql74 } from "./test-helpers/sql74";
 import { lignesTarifs, TARIFS } from "./test-helpers/tarifs";
 
 const root = join(import.meta.dirname, "..");
@@ -43,9 +44,7 @@ const db = installFakeSupabase({
 db.unique.estimation_avis = "estimation_id";
 db.unique.vendeurs_relances = "estimation_id,palier";
 db.unique.crm_vendeurs_relances = "contact_id,palier";
-let horloge = 0;
-const datee = () => ({ id: ++horloge, le: new Date().toISOString() }); // DEFAULT now() et numero du SQL 74
-for (const t of ["estimation_visite_journal", "estimation_envois_journal", "estimation_raisons_journal"]) db.defauts[t] = datee;
+installerSql74(db);
 
 const require_ = createRequire(import.meta.url);
 // Cache de Next : garde une valeur, jamais une erreur.
@@ -76,7 +75,7 @@ const N = await import("../app/admin/estimations/envoi-actions");
 const G = await import("../app/admin/estimations/actions");
 const A = await import("../lib/estimation/avis");
 const T = await import("../lib/estimation/tarifs-visite");
-const { EVENEMENTS_VISITE } = await import("../lib/estimation/visite-suivi");
+const { EVENEMENTS_VISITE, lireSuivi } = await import("../lib/estimation/visite-suivi");
 const J = await import("../lib/pilotage/journee");
 const C = await import("../lib/crm/vendeurs");
 const D = await import("../lib/crm/vendeurs-crm");
@@ -101,7 +100,7 @@ const depart = (inputs: Record<string, unknown> = { delaiVente: "3_mois" }) => {
   [envois.length, essais, panne] = [0, 0, null];
   db.missing.clear();
   cache.clear();
-  for (const t of ["estimation_avis", "estimation_envois", "estimation_envois_journal", "estimation_visite_journal", "estimation_raisons_journal", "admin_taches_cochees", "vendeurs_relances", "crm_vendeurs_relances"]) db.tables[t] = [];
+  for (const t of ["estimation_avis", "estimation_envois", "estimation_envois_journal", "estimation_visite_journal", "estimation_raisons_journal", "crm_envois", "crm_envois_journal", "admin_taches_cochees", "vendeurs_relances", "crm_vendeurs_relances"]) db.tables[t] = [];
   db.tables.reglages_prix = lignesTarifs();
   db.tables.estimation_requests = [{ id: ID, created_at: "2026-12-27T08:00:00Z", contact_name: "Client Exemple 1", contact_email: "exemple1@domaine-test.lu", consent: true, locale: "fr", refinement_sent_at: null, inputs: { ...bien, ...inputs }, client_output: {}, internal_output: null, status: "new" }];
 };
@@ -122,8 +121,10 @@ for (const [genre, envoyer] of [["avis", () => S.envoyerAvisAction(ID, change())
     panne = "perdue";
     assert.equal((await envoyer()).erreur, "non_confirme");
     panne = null;
-    // Moins de 3 minutes : l'autre onglet envoie peut-etre encore, aucun choix possible.
+    // Un envoi pas termine : aucun choix possible (corrections n° 4).
+    ligne(genre).etat = "en_cours";
     for (const c of ["confirme_parti", "rouvert"] as const) assert.equal(((await N.trancherEnvoiAction(ID, genre, c)) as Rep).erreur, "envoi_en_cours");
+    ligne(genre).etat = "non_confirme";
     vieillir(genre);
     assert.deepEqual(await N.trancherEnvoiAction(ID, genre, "confirme_parti"), { ok: true });
     assert.deepEqual([ligne(genre).etat, ligne(genre).le], ["envoye", "2026-12-20T08:00:00.000Z"]);
@@ -165,43 +166,46 @@ await test("1. sans session complete, sans SQL 74 ou sur un envoi normal : refus
 });
 await test("1. ecran : la phrase et les deux boutons de Julien, mot pour mot, l'avertissement, et un seul bouton apres une reouverture", async () => {
   const { EnvoiNonConfirme } = await import("../app/admin/estimations/[id]/EnvoiNonConfirme");
-  const h = rendu(createElement(EnvoiNonConfirme, { id: ID, genre: "avis", rouvert: false }));
-  for (const x of ["Vérifiez dans Outlook (Éléments envoyés) si ce message est parti.", "Il est bien parti", "Rien n'est parti, autoriser un nouvel envoi", "peut ne pas y apparaître"]) assert.ok(h.includes(x), x);
-  const apres = rendu(createElement(EnvoiNonConfirme, { id: ID, genre: "avis", rouvert: true }));
+  const h = rendu(createElement(EnvoiNonConfirme, { id: ID, genre: "avis", rouvert: false, copieActive: false }));
+  for (const x of ["Vérifiez vos Brouillons et vos Éléments envoyés dans Outlook.", "Il est bien parti", "Rien n'est parti, autoriser un nouvel envoi", "La copie dans Éléments envoyés n'est pas activée : en cas de doute, demandez au client."]) assert.ok(h.includes(x), x);
+  const apres = rendu(createElement(EnvoiNonConfirme, { id: ID, genre: "avis", rouvert: true, copieActive: true }));
   assert.ok(apres.includes("Il est bien parti") && !apres.includes("autoriser un nouvel envoi<"));
   for (const f of ["AvisDeValeur", "VisiteEtRapport"]) assert.ok(/<EnvoiNonConfirme /.test(lire(`app/admin/estimations/[id]/${f}.tsx`)), f);
 });
 
 // --- 2. Raison modifiable --------------------------------------------------------
 
-const PAYANTE = { delaiVente: "succession", visiteDemandee: true, visiteTarif: { ht: 350, tva: 17, ttcCentimes: 40950 }, visiteTarifAccepteLe: "2026-12-27T08:00:00Z" };
+const PAYANTE = { delaiVente: "succession", visiteDemandee: true, visiteTarif: { ht: 350, tva: 17 }, visiteTarifAccepteLe: "2026-12-27T08:00:00Z" };
 const raison = () => (db.tables.estimation_requests[0].inputs as { delaiVente: string }).delaiVente;
+/** L'ecran envoie ce qu'il montrait : ici, toujours l'etat reel. */
+const choisirRaison = (r: string) => V.choisirRaisonAction(ID, r, raison());
+const facturer = async (e: "a_facturer" | "facturee" | "payee") => V.changerFacturationAction(ID, e, (await lireSuivi(sb, ID)).facturation);
 const historique = () => db.tables.estimation_raisons_journal.map((l) => [l.ancienne, l.nouvelle, typeof l.le]);
 await test("2. raison changee avant le rapport : historique date, badge, taches et facturation suivent", async () => {
   depart(PAYANTE);
   const visite = async () => (await J.chargerJournee(sb)).taches.find((t) => t.cle === `visite:${ID}`)?.detail as Record<string, unknown> | undefined;
   assert.equal((await visite())?.visite, "payante");
-  assert.deepEqual(await V.choisirRaisonAction(ID, "3_mois"), { ok: true });
+  assert.deepEqual(await choisirRaison("3_mois"), { ok: true });
   assert.equal((await visite())?.visite, "gratuite", "la tache suit la raison");
   const v = T.lireVisite(db.tables.estimation_requests[0].inputs as Record<string, unknown>);
   assert.deepEqual([v.parcours, v.demandee, v.tarif, v.surDevis, v.aConfirmer], ["vente", true, null, false, false], "plus rien a facturer");
-  assert.equal(((await V.changerFacturationAction(ID, "facturee")) as Rep).erreur, "valeurs", "une vente ne se facture pas");
-  assert.deepEqual(await V.choisirRaisonAction(ID, "banque"), { ok: true });
+  assert.equal(((await facturer("facturee")) as Rep).erreur, "facturation_vente", "une vente ne se facture pas");
+  assert.deepEqual(await choisirRaison("banque"), { ok: true });
   assert.equal(((await V.envoyerRapportAction(ID, rapport())) as Rep).erreur, "non_paye", "convenance : de nouveau a payer");
   assert.deepEqual(historique(), [["succession", "3_mois", "string"], ["3_mois", "banque", "string"]]);
-  assert.equal(((await V.choisirRaisonAction(ID, "banque")) as Rep).erreur, "raison_identique");
+  assert.equal(((await choisirRaison("banque")) as Rep).erreur, "raison_identique");
   const page = lire("app/admin/estimations/[id]/page.tsx");
   assert.ok(/facturation=\{/.test(page) && /historique=\{/.test(page));
 });
 await test("2. facturee ou payee : passage en Vente refuse, une autre Convenance reste permise ; remise a facturer : permis", async () => {
   for (const etat of ["facturee", "payee"] as const) {
     depart(PAYANTE);
-    assert.deepEqual(await V.changerFacturationAction(ID, etat), { ok: true });
-    for (const r of T.RAISONS_VENTE) assert.deepEqual(await V.choisirRaisonAction(ID, r), { ok: false, erreur: "raison_facturee" });
+    assert.deepEqual(await facturer(etat), { ok: true });
+    for (const r of T.RAISONS_VENTE) assert.deepEqual(await choisirRaison(r), { ok: false, erreur: "raison_facturee" });
     assert.deepEqual([raison(), historique()], ["succession", []]);
-    assert.deepEqual(await V.choisirRaisonAction(ID, "separation"), { ok: true });
-    assert.deepEqual(await V.changerFacturationAction(ID, "a_facturer"), { ok: true });
-    assert.deepEqual(await V.choisirRaisonAction(ID, "annee"), { ok: true });
+    assert.deepEqual(await choisirRaison("separation"), { ok: true });
+    assert.deepEqual(await facturer("a_facturer"), { ok: true });
+    assert.deepEqual(await choisirRaison("annee"), { ok: true });
   }
   assert.match(plat(messages.admin_visite.erreur_raison_facturee), /Passage en Vente impossible.*facturée ou payée/);
 });
@@ -209,30 +213,30 @@ await test("2. rapport parti : raison verrouillee ; envoi non confirme : verroui
   depart();
   panne = "perdue";
   await V.envoyerRapportAction(ID, rapport());
-  assert.equal(((await V.choisirRaisonAction(ID, "annee")) as Rep).erreur, "raison_envoi");
+  assert.equal(((await choisirRaison("annee")) as Rep).erreur, "raison_envoi");
   vieillir("rapport");
   assert.deepEqual(await N.trancherEnvoiAction(ID, "rapport", "rouvert"), { ok: true });
-  assert.deepEqual(await V.choisirRaisonAction(ID, "annee"), { ok: true });
+  assert.deepEqual(await choisirRaison("annee"), { ok: true });
   panne = null;
   assert.deepEqual(await V.envoyerRapportAction(ID, rapport()), { ok: true });
-  for (const r of T.RAISONS) assert.equal(((await V.choisirRaisonAction(ID, r)) as Rep).erreur, "raison_verrouillee", r);
+  for (const r of T.RAISONS.filter((x) => x !== "annee")) assert.equal(((await choisirRaison(r)) as Rep).erreur, "raison_verrouillee", r);
   assert.equal(raison(), "annee");
 });
 await test("2. sans session ou sans SQL 74 : aucun changement sans historique", async () => {
   for (const table of ["estimation_raisons_journal", "estimation_envois", "estimation_visite_journal"]) {
     depart(PAYANTE);
     db.missing.add(table);
-    assert.equal(((await V.choisirRaisonAction(ID, "banque")) as Rep).ok, false, table);
+    assert.equal(((await choisirRaison("banque")) as Rep).ok, false, table);
     assert.equal(raison(), "succession", table);
   }
   depart(PAYANTE);
   as("no_second_factor");
-  assert.deepEqual(await V.choisirRaisonAction(ID, "banque"), { ok: false, erreur: "session" });
+  assert.deepEqual(await choisirRaison("banque"), { ok: false, erreur: "session" });
 });
 await test("2. ecran : liste a choix des huit raisons ; verrouillee : liste fermee, raison ecrite", async () => {
   const { ChoisirRaison } = await import("../app/admin/estimations/[id]/ChoisirRaison");
   const raisons = T.RAISONS.map((r) => [r, r] as [string, string]);
-  const base = { id: ID, raisons, parcours: "convenance" as const, actuelle: "succession", verrou: null, historique: ["27/12/2026 : Succession, puis Banque"] };
+  const base = { id: ID, raisons, parcours: "convenance" as const, vue: "succession", actuelle: "succession", verrou: null, historique: ["27/12/2026 : Succession, puis Banque"] };
   const libre = rendu(createElement(ChoisirRaison, base));
   assert.equal(libre.match(/<option/g)?.length, 9);
   assert.ok(!/<select[^>]*disabled/.test(libre) && libre.includes("Succession, puis Banque") && libre.includes("Convenance"));
@@ -316,11 +320,11 @@ await test("3. aucun e-mail avec un prix de visite : avis et affinage en attente
   db.missing.clear();
   db.tables.reglages_prix = lignesTarifs({ ...TARIFS, appartement: 400 });
   assert.deepEqual(await S.envoyerAvisAction(ID, change()), { ok: true });
-  assert.ok(plat(envois[0].text ?? "").includes("468,00 €"));
+  assert.ok(plat(envois[0].text ?? "").includes("400 € HT + TVA 17 %"));
   depart({ delaiVente: "3_mois" });
   db.tables.reglages_prix = [];
   assert.deepEqual(await S.envoyerAvisAction(ID, change()), { ok: true });
-  assert.ok(!/TTC/.test(envois[0].text ?? ""));
+  assert.ok(!/TTC|HT/.test(envois[0].text ?? ""));
 });
 await test("3. Aujourd'hui : alerte « Tarifs illisibles : verifier Pilotage », absente quand les tarifs se lisent", async () => {
   for (const [nom, casser] of ILLISIBLE) {
@@ -388,7 +392,8 @@ for (const [nom, envoyer, table] of [
     assert.equal(await envoyer(), "non_confirme");
     panne = null;
     assert.notEqual(await envoyer(), "ok");
-    assert.deepEqual([essais, db.tables[table].length], [1, 1]);
+    // Corrections n° 4 : l'envoi est note « non confirme », la decision « envoyee » attend le choix de Julien.
+    assert.deepEqual([essais, db.tables[table].length, db.tables[nom === "CRM" ? "crm_envois" : "estimation_envois"].map((l) => l.etat).join()], [1, 0, "non_confirme"]);
     pret();
     panne = "refus";
     assert.equal(await envoyer(), "echec");
@@ -408,7 +413,7 @@ await test("textes : memes cles en trois langues, aucun tiret long ni moyen, cha
     assert.ok(!/[\u2013\u2014]/.test(JSON.stringify(x[ns])), ns);
   }
   for (const c of ["session", "introuvable", "valeurs", "deja_rouvert", "journal", "sql74", "enregistrement", "statut", "envoi_en_cours", "deja_envoye", "reponse"]) assert.ok(`erreur_${c}` in m[0].admin_envoi, c);
-  for (const c of ["sql74", "raison_verrouillee", "raison_envoi", "raison_facturee", "raison_identique", "raison_sans_trace"]) assert.ok(`erreur_${c}` in m[0].admin_visite, c);
+  for (const c of ["sql74", "raison_verrouillee", "raison_envoi", "raison_facturee", "raison_identique", "journal", "autre_onglet"]) assert.ok(`erreur_${c}` in m[0].admin_visite, c);
   // Journal de securite : chaque choix de Julien y a son libelle.
   for (const x of m) for (const d of [...["avis", "rapport"].flatMap((g) => [`${g}_confirme_parti`, `${g}_rouvert`]), ...EVENEMENTS_VISITE.map((e) => `visite_${e}`), "raison_choisie", "rapport_visite"]) assert.ok(x.admin_security_journal[`detail_${d}`], d);
   assert.ok("erreur_tarifs" in m[0].admin_avis && "erreur_tarifs" in m[0].admin_outlook && "erreur_non_confirme" in m[0].admin_vendeurs);
@@ -416,7 +421,7 @@ await test("textes : memes cles en trois langues, aucun tiret long ni moyen, cha
 await test("SQL 74 : additif, rejouable, droits fermes, controle apres le COMMIT, aucune donnee personnelle", () => {
   const sql = lire("supabase/manual/74_suivi_des_visites_payantes.sql");
   const actif = sql.split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
-  assert.ok(!/\b(DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE TABLE|UPDATE public)\b/i.test(actif));
+  assert.ok(!/\b(DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE TABLE)\b/i.test(actif));
   for (const t of ["estimation_visite_journal", "estimation_envois", "estimation_envois_journal", "estimation_raisons_journal"]) {
     assert.ok(new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${t}\\b`).test(actif), t);
     assert.ok(new RegExp(`ALTER TABLE public\\.${t}\\s+ENABLE ROW LEVEL SECURITY`).test(actif), t);

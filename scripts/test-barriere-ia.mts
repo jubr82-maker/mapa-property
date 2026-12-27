@@ -166,11 +166,16 @@ await test("formulaires : routes publiques et ecritures admin scellent ; lecture
   // Ecritures sans champ personnel (statut, suppression logique, consentement) : listees ici.
   // estimations/actions.ts : date d'envoi du complement seulement.
   // estimation/avis-serveur.ts : statut « avis envoye » seulement (27 dec. 2026).
-  // estimations/visite-actions.ts : raison seulement, les autres reponses sont reecrites telles que lues, sans les ouvrir.
-  const permis = new Set<string>(["lib/pilotage/retention.ts", "app/admin/estimations/actions.ts", "lib/estimation/avis-serveur.ts", "app/admin/estimations/visite-actions.ts"]);
+  // La raison est changee par la base (estimation_changer, SQL 74) : elle seule est remplacee, les autres reponses ne sont ni lues ni reecrites.
+  const permis = new Set<string>(["lib/pilotage/retention.ts", "app/admin/estimations/actions.ts", "lib/estimation/avis-serveur.ts"]);
   const ecritures = (f: string) => [...read(f).matchAll(/from\("estimation_requests"\)\.update\(([^)]*)\)/g)].map((x) => x[1]);
-  assert.deepEqual([ecritures("app/admin/estimations/avis-actions.ts"), ecritures("lib/estimation/avis-serveur.ts"), ecritures("app/admin/estimations/visite-actions.ts")], [[], ['{ status: "avis_sent" }'], ["{ inputs: i }"]], "avis et raison : seuls le statut et la raison sont ecrits");
-  assert.ok(!/ouvrirFormulaire/.test(read("app/admin/estimations/visite-actions.ts")) && /ecrire\(\{ \.\.\.inputs, delaiVente: raison \}\)/.test(read("app/admin/estimations/visite-actions.ts")));
+  assert.deepEqual([ecritures("app/admin/estimations/avis-actions.ts"), ecritures("lib/estimation/avis-serveur.ts"), ecritures("app/admin/estimations/visite-actions.ts")], [[], ['{ status: "avis_sent" }'], []], "avis et raison : seuls le statut et la raison sont ecrits");
+  const sql74 = read("supabase/manual/74_suivi_des_visites_payantes.sql");
+  assert.deepEqual([...sql74.matchAll(/UPDATE public\.estimation_requests SET (\w+) = ([^;]*?) WHERE id = p_id;/g)].map((x) => [x[1], x[2]]), [
+    ["inputs", "jsonb_set(COALESCE(inputs, '{}'::jsonb), '{delaiVente}', to_jsonb(p_nouveau))"],
+    ["refinement_sent_at", "COALESCE(refinement_sent_at, v_le)"],
+  ], "SQL 74 : la raison et la date d'envoi, rien d'autre");
+  assert.ok(!/ouvrirFormulaire/.test(read("app/admin/estimations/visite-actions.ts")));
   assert.deepEqual(nonScelles.filter((f) => !permis.has(f)), [], "ecriture d'une table de formulaire sans scellerFormulaire");
   const champs = [...new Set(Object.values(fc.CHAMPS_FORMULAIRES).flat())].filter((c) => !["notes", "message", "reason"].includes(c));
   const lit = new RegExp(`\\.from\\(["'](${tables})["']\\)\\s*\\.select\\(\\s*["'\`][^"'\`]*\\b(\\*|${champs.join("|")})\\b`);

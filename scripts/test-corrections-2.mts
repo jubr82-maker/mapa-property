@@ -12,6 +12,7 @@ import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { as, session } from "./test-helpers/fake-next";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
+import { installerSql74 } from "./test-helpers/sql74";
 import { lignesTarifs, TARIFS } from "./test-helpers/tarifs";
 
 const root = join(import.meta.dirname, "..");
@@ -40,6 +41,7 @@ const db = installFakeSupabase({
   estimation_requests: [], estimation_avis: [], estimation_envois: [], estimation_visite_journal: [], estimation_envois_journal: [], estimation_raisons_journal: [], email_log: [], email_preferences: [], reglages_prix: lignesTarifs(),reglages_prix_historique: [],
   prix_officiels_imports: [], prix_officiels_lignes: [], admin_taches: [], admin_taches_cochees: [], quiz: [], publications_semaine: [], crm_affaires: [], kyc_dossiers: [], leads: [], reseaux_publications: [], properties: [], faqs: [],
 });
+installerSql74(db);
 db.unique.estimation_avis = "estimation_id";
 db.defauts.estimation_visite_journal = () => ({ le: new Date().toISOString() });
 
@@ -141,8 +143,8 @@ await test("1b et 1c. demande sans raison : avis, rapport, brouillon, copie et �
 
 await test("1b. raison choisie dans la liste : la tache part, les envois s'ouvrent", async () => {
   depart({ delaiVente: undefined, adresseBien: "chiffre:fictif" });
-  assert.deepEqual(await V.choisirRaisonAction(ID, "autre"), { ok: false, erreur: "valeurs" });
-  assert.deepEqual(await V.choisirRaisonAction(ID, "succession"), { ok: true });
+  assert.deepEqual(await V.choisirRaisonAction(ID, "autre", ""), { ok: false, erreur: "valeurs" });
+  assert.deepEqual(await V.choisirRaisonAction(ID, "succession", ""), { ok: true });
   const i = db.tables.estimation_requests[0].inputs as Record<string, unknown>;
   assert.deepEqual([i.delaiVente, i.adresseBien, i.commune], ["succession", "chiffre:fictif", "Steinfort"], "le reste de la demande est intact");
   assert.ok(!(await cles()).some((c) => c.startsWith("raison:")));
@@ -162,7 +164,7 @@ await test("sans session admin complete : les nouvelles actions sont refusees", 
   depart({ delaiVente: undefined, visiteDemandee: true });
   for (const qui of ["anonymous", "no_second_factor", "stranger"] as const) {
     as(qui);
-    for (const r of [await V.choisirRaisonAction(ID, "3_mois"), await V.changerVisiteAction(ID, "planifiee"), await S.abandonnerBrouillonAction(ID)]) assert.deepEqual(r, { ok: false, erreur: "session" }, qui);
+    for (const r of [await V.choisirRaisonAction(ID, "3_mois", ""), await V.changerVisiteAction(ID, "planifiee", "a_planifier"), await S.abandonnerBrouillonAction(ID)]) assert.deepEqual(r, { ok: false, erreur: "session" }, qui);
     assert.ok((await poster({ delaiVente: "3_mois" })).status >= 400);
   }
   assert.equal(db.tables.estimation_visite_journal.length, 0);
@@ -194,10 +196,10 @@ for (const [nom, genre, envoyer] of [["avis", "avis", () => S.envoyerAvisAction(
     const r = await envoyer();
     assert.deepEqual([r.ok, r.erreur, envois.length, essais], [false, "non_confirme", 1, 1]);
     panne = null;
-    // Moins de 3 minutes apres : « attendez », jamais « envoyez depuis Outlook ».
-    db.tables.estimation_envois[0].le = new Date(Date.now() - 60_000).toISOString();
-    assert.equal((await envoyer()).erreur, "envoi_en_cours");
-    if (genre === "avis") assert.equal(((await S.emailAvisAction(ID, change())) as Rep).erreur, "envoi_en_cours");
+    // Corrections n° 4 : l'envoi est termine, donc note « non confirme » tout de suite, sans delai.
+    assert.equal(etat(genre), "non_confirme");
+    assert.equal((await envoyer()).erreur, "non_confirme");
+    if (genre === "avis") for (const f of [S.emailAvisAction, S.marquerEnvoyeAction, S.enregistrerAvisAction]) assert.equal(((await f(ID, change())) as Rep).erreur, "non_confirme");
     assert.equal(envois.length, 1);
     // La ligne vieillit : elle ne redevient jamais « prete » toute seule.
     db.tables.estimation_envois[0].le = "2026-12-20T08:00:00Z";
@@ -327,13 +329,13 @@ await test("3. visite demandee : tache presente avant et apres l'avis, fermee se
     db.tables.estimation_requests[0].status = "closed";
     assert.ok((await cles()).includes(cle), "demande close : la visite reste a traiter");
     assert.equal((await J.cocherAutomatique(sb, cle, true)).ok, false, "pas de simple coche");
-    assert.deepEqual(await V.changerVisiteAction(ID, choix), { ok: true });
+    assert.deepEqual(await V.changerVisiteAction(ID, choix, "a_planifier"), { ok: true });
     assert.ok(!(await cles()).includes(cle), choix);
-    assert.deepEqual(await V.changerVisiteAction(ID, "a_planifier"), { ok: true });
+    assert.deepEqual(await V.changerVisiteAction(ID, "a_planifier", choix), { ok: true });
     assert.ok((await cles()).includes(cle), "remise a planifier");
   }
   depart({ delaiVente: "3_mois", visiteDemandee: false });
-  assert.deepEqual(await V.changerVisiteAction(ID, "planifiee"), { ok: false, erreur: "valeurs" });
+  assert.deepEqual(await V.changerVisiteAction(ID, "planifiee", "a_planifier"), { ok: false, erreur: "valeurs" });
   assert.ok(!(await cles()).some((c) => c.startsWith("visite:")));
   depart({ delaiVente: "3_mois", visiteDemandee: true });
   db.missing.add("estimation_visite_journal");
@@ -354,7 +356,7 @@ await test("4. tarif change dans Pilotage : Elena, FAQ, pages et e-mails lisent 
   assert.ok((await elena()).includes(ancien), "le faux cache garde l'ancienne valeur");
   assert.deepEqual(await R.changerReglagesAction([{ genre: "montant", cle: "visite_appartement_ht", valeur: 200 }], "Motif fictif"), { ok: true, n: 1 });
   const e = await elena();
-  assert.ok(e.includes("234,00 €") && !e.includes(ancien), "Elena : 200 € HT, 17 %, 234 € TTC");
+  assert.ok(e.includes("200 € HT + TVA 17 %") && !e.includes(ancien), "Elena : 200 € HT + TVA 17 %");
   assert.equal((await tarifsPublics())?.appartement, 200);
   // Chaque lecteur passe par la meme source, aucun tarif par defaut cache.
   for (const f of ["app/api/chatbot/route.ts", "lib/elena/qa.ts", "lib/faq/data.ts", "app/[locale]/services/estimer/page.tsx", "app/[locale]/legal/honoraires/page.tsx", "components/seo/IntentSections.tsx", "components/seo/LongContent.tsx", "app/api/estimate/route.ts"]) {
@@ -363,7 +365,7 @@ await test("4. tarif change dans Pilotage : Elena, FAQ, pages et e-mails lisent 
   }
   const { chargerDossier, corpsAvis } = await import("../lib/estimation/avis-serveur");
   depart({ delaiVente: "succession" });
-  assert.ok(plat(corpsAvis((await chargerDossier(sb, ID))!)).includes("234,00 €"), "e-mail de l'avis");
+  assert.ok(plat(corpsAvis((await chargerDossier(sb, ID))!)).includes("200 € HT + TVA 17 %"), "e-mail de l'avis");
   db.tables.reglages_prix = lignesTarifs();
   cache.clear();
 });
@@ -372,17 +374,15 @@ await test("4. tarif change dans Pilotage : Elena, FAQ, pages et e-mails lisent 
 
 /** Contenu d'un composant serveur, sans le mettre en page. */
 const rendu = async (e: ReactNode) => plat(renderToStaticMarkup(e as ReactElement));
-await test("5. bloc « Avis de valeur sans projet de vente » : TTC d'abord, HT et TVA dessous, sur devis, 4 langues", async () => {
+await test("5. bloc « Avis de valeur sans projet de vente » : HT + TVA, jamais de TTC, sur devis, 4 langues", async () => {
   const { TarifsVisite } = await import("../components/legal/TarifsVisite");
   const ATTENDU = { fr: "Avis de valeur sans projet de vente", en: "Valuation with no plan to sell", de: "Werteinschätzung ohne Verkaufsabsicht", lb: "Wäertaschätzung ouni Verkafsprojet" } as const;
   for (const l of ["fr", "en", "de", "lb"] as const) {
     const h = await rendu(createElement(TarifsVisite, { langue: l, tarifs: { ...TARIFS, appartement: 200 } }));
     assert.ok(h.includes(ATTENDU[l]), l);
     assert.ok(!/\{|undefined|[\u2013\u2014]/.test(h), l);
-    for (const ht of [200, 500, 650]) {
-      const t = T.ecrireTarif(T.tarifDe(ht, 17), l);
-      assert.ok(h.indexOf(plat(t.ttc)) > 0 && h.indexOf(plat(t.ttc)) < h.indexOf(plat(t.ht)), `${l} ${ht} : TTC avant HT`);
-    }
+    for (const ht of [200, 500, 650]) assert.ok(h.includes(plat(T.prixHt(T.tarifDe(ht, 17), l))), `${l} ${ht} : HT + TVA`);
+    assert.ok(!/TTC|incl\. VAT|inkl\. MwSt|234|585|760/.test(h), `${l} : aucun TTC`);
   }
   const page = lire("app/[locale]/legal/honoraires/page.tsx");
   assert.ok(/suite: s\.paragraphs\.some\(parle\) \? <TarifsVisite langue=\{langue\} tarifs=\{tarifs\} \/>/.test(page));
@@ -420,7 +420,7 @@ await test("ecrans : boutons desactives avec la raison ecrite, badge « A qualif
   const messages = JSON.parse(lire("messages/fr.json"));
   const page = (e: ReactElement) => rendu(createElement(NextIntlClientProvider, { locale: "fr", messages, timeZone: "Europe/Luxembourg" } as never, e));
   const quand = { date: "27/12/2026", heure: "14:05" };
-  const base = { id: ID, avis, fiche: [], libellesLignes: avis.lignes.map(() => "Ligne"), libellesMontants: avis.montants.map(() => "Montant"), source: "", lieu: "Steinfort", notes: [], langue: "fr", statut: "a_faire" as const, echeance: new Date().toISOString(), maintenant: new Date().toISOString(), achat: {}, divers: {}, disponible: true, outlook: false, aEmail: true, aQualifier: false, journal: [], attendTarifs: false, envoi: { etat: "pret" as const, quand: null } };
+  const base = { id: ID, avis, fiche: [], libellesLignes: avis.lignes.map(() => "Ligne"), libellesMontants: avis.montants.map(() => "Montant"), source: "", lieu: "Steinfort", notes: [], langue: "fr", statut: "a_faire" as const, echeance: new Date().toISOString(), maintenant: new Date().toISOString(), achat: {}, divers: {}, disponible: true, outlook: false, aEmail: true, aQualifier: false, journal: [], copieActive: false, attendTarifs: false, envoi: { etat: "pret" as const, quand: null } };
   const bouton = (h: string, marque: string) => (h.match(new RegExp(`<button[^>]*${marque}[^>]*>`)) ?? [""])[0];
   const libre = await page(createElement(AvisDeValeur, base));
   assert.ok(bouton(libre, "data-envoyer-avis") && !/disabled/.test(bouton(libre, "data-envoyer-avis")), `avis libre : ${bouton(libre, "data-envoyer-avis")}`);
@@ -428,7 +428,7 @@ await test("ecrans : boutons desactives avec la raison ecrite, badge « A qualif
   assert.ok(/disabled/.test(bouton(aQualifier, "data-envoyer-avis")) && aQualifier.includes("Choisissez d'abord la raison"), "avis a qualifier");
   const parti = await page(createElement(AvisDeValeur, { ...base, envoi: { etat: "envoye", quand } }));
   assert.ok(/disabled/.test(bouton(parti, "data-envoyer-avis")) && parti.includes("Déjà envoyé le 27/12/2026 à 14:05."), "avis parti");
-  const v = { id: ID, parcours: null, fiche: [], facturation: null, journal: [], devis: null, visite: { etat: "a_planifier" as const, note: "" }, envoi: { etat: "pret" as const, quand: null }, bloque: "raison" as const, disponible: true, email: "exemple1@domaine-test.lu" };
+  const v = { id: ID, parcours: null, fiche: [], facturation: null, journal: [], copieActive: false, confirmerTarif: false, donneesFacture: null, devis: null, visite: { etat: "a_planifier" as const, note: "" }, envoi: { etat: "pret" as const, quand: null }, bloque: "raison" as const, disponible: true, email: "exemple1@domaine-test.lu" };
   const r = await page(createElement(VisiteEtRapport, v));
   assert.ok(/disabled/.test(bouton(r, "data-envoyer-rapport")) && r.includes("Choisissez d'abord la raison") && r.includes("À qualifier") && r.includes("Marquer planifiée") && r.includes("Marquer refusée"), `rapport : ${bouton(r, "data-envoyer-rapport")}`);
   const l = messages.admin_estimations;
@@ -448,8 +448,9 @@ await test("textes : memes cles en trois langues, aucun tiret long ni moyen, tou
   assert.equal(new Set(cles4).size, 1);
   const sql = lire("supabase/manual/74_suivi_des_visites_payantes.sql");
   const actif = sql.split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
-  assert.ok(!/\b(DROP|DELETE FROM|TRUNCATE TABLE|ALTER COLUMN|UPDATE public)\b/i.test(actif));
-  assert.equal(actif.match(/CREATE TABLE IF NOT EXISTS/g)?.length, 4);
+  // Corrections n° 4 : contraintes et declencheurs sont retires puis remis (rejouable) ; aucune table, colonne ni donnee ne disparait.
+  assert.ok(!/\b(DROP (?!CONSTRAINT IF EXISTS|TRIGGER IF EXISTS)|DELETE FROM|TRUNCATE TABLE|ALTER COLUMN)/i.test(actif));
+  assert.equal(actif.match(/CREATE TABLE IF NOT EXISTS/g)?.length, 6);
   assert.ok(actif.indexOf("COMMIT;") < actif.indexOf("'present'") || actif.indexOf("COMMIT;") < actif.indexOf("present"));
 });
 await test("aucun appel exterieur pendant ces controles", () => assert.deepEqual(db.blocked, []));

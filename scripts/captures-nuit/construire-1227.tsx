@@ -63,7 +63,7 @@ async function main() {
   const avis = preparerAvis(bien, REGLAGES_VIDES, { annee: 2026 })!;
   // Les deux parcours dans l'admin : vente (visite gratuite), convenance non payee, convenance payee, sur devis.
   const demande = (n: number, x: Record<string, unknown>) => ({ id: ID(n), status: "new", locale: "fr", consent: true, engine: "evs_5_methods", created_at: dans(-n), updated_at: dans(-n), contact_name: `Client Exemple ${n}`, contact_email: `exemple${n}@domaine-test.lu`, contact_phone: "+352 000 000 001", notes: null, inputs: { ...bien, origine: undefined, ...x }, client_output: null, internal_output: null, origine: null, attribution: null });
-  const payante = { visiteDemandee: true, visiteTarif: { ht: 350, tva: 17, ttcCentimes: 40950 }, visiteTarifAccepteLe: dans(-4) };
+  const payante = { visiteDemandee: true, visiteTarif: { ht: 350, tva: 17 }, visiteTarifTexte: "J'accepte le tarif de 350 € HT + TVA 17 % pour la visite et le rapport écrit. Une facture vous sera adressée.", visiteTarifAccepteLe: dans(-4) };
   const { contenu, bonne, source } = QUIZ_EXEMPLE;
   const publication = (n: number, x: Record<string, unknown>) => ({ id: ID(n), code: `abc234${n % 10}`, quiz_id: null, titre: "", format: "carrousel", langue: "fr", mode: "business_suite", jour: jour(0), heure: "18:00", etapes: [], publiee_le: null, resultats: null, resultats_le: null, ...x });
   const semaines = Array.from({ length: 8 }, (_, i) => ({ code: "abc2341", jour: jour(-7 * i), nombre: [12, 18, 9, 14, 6, 3, 5, 2][i] }));
@@ -71,7 +71,7 @@ async function main() {
   Object.assign(db.tables, {
     estimation_requests: [{ id: ID(1), status: "new", locale: "fr", consent: true, engine: "evs_5_methods", created_at: dans(-20), updated_at: dans(-20), contact_name: "Client Exemple 1", contact_email: "exemple1@domaine-test.lu", contact_phone: "+352 000 000 001", notes: null, inputs: { ...bien, visiteDemandee: true }, client_output: null, internal_output: null, origine: "lien-abc2341", attribution: null },
       demande(4, { delaiVente: "succession", ...payante }), demande(5, { delaiVente: "separation", ...payante }), demande(6, { delaiVente: "banque", type: "terrain", landSurface: 600, visiteDemandee: true, visiteSurDevis: true }), demande(7, { delaiVente: "valeur_seule", visiteDemandee: false }), demande(8, { delaiVente: undefined })],
-    estimation_envois: [{ estimation_id: ID(5), genre: "rapport", etat: "envoye", le: dans(-1) }, { estimation_id: ID(2), genre: "avis", etat: "brouillon", le: dans(-2) }, { estimation_id: ID(4), genre: "avis", etat: "en_cours", le: dans(-1) }],
+    estimation_envois: [{ estimation_id: ID(5), genre: "rapport", etat: "envoye", le: dans(-1) }, { estimation_id: ID(2), genre: "avis", etat: "brouillon", le: dans(-2) }, { estimation_id: ID(4), genre: "avis", etat: "non_confirme", le: dans(-1) }],
     estimation_visite_journal: [{ id: 1, estimation_id: ID(5), evenement: "paye", le: dans(-1) }],
     estimation_avis: [clientAvis(4, { echeance: dans(6) }), clientAvis(1), clientAvis(2, { avis: { ...avis, type: "maison", commune: "Mamer" }, echeance: dans(20), statut: "brouillon_outlook" }), clientAvis(3, { avis: { ...avis, commune: "Kehlen" }, statut: "envoye", valide_le: dans(0) })],
     // Corrections n° 3 : envoi non confirme, raison changee, tarifs lus dans la base (aucun tarif de secours).
@@ -172,10 +172,10 @@ async function main() {
     question("33-vente-confirmation", "resultat", { ...appartement, ...VENTE, visite: "oui", ...contact }, "fr", { delaiHeures: 24 }),
     question("40-convenance-tarif-appartement", "visite", { ...appartement, ...CONVENANCE, visite: "oui" }),
     question("41-convenance-tarif-maison", "visite", { ...maison, ...CONVENANCE, visite: "oui" }),
-    question("42-convenance-tarif-grand-bien", "visite", { ...maison, livingSurface: "420", ...CONVENANCE, visite: "oui", tarifAccepte: "76050" }),
+    question("42-convenance-tarif-grand-bien", "visite", { ...maison, livingSurface: "420", ...CONVENANCE, visite: "oui", tarifAccepte: { ht: 650, tva: 17, texte: "" } }),
     question("43-convenance-sur-devis", "visite", { ...terrain, ...CONVENANCE, visite: "oui" }),
-    question("44-convenance-coordonnees", "coordonnees", { ...appartement, ...CONVENANCE, visite: "oui", tarifAccepte: "40950", ...contact }),
-    question("45-convenance-confirmation", "resultat", { ...appartement, ...CONVENANCE, visite: "oui", tarifAccepte: "40950", ...contact }, "fr", { delaiHeures: 48 }),
+    question("44-convenance-coordonnees", "coordonnees", { ...appartement, ...CONVENANCE, visite: "oui", tarifAccepte: { ht: 350, tva: 17, texte: "" }, ...contact }),
+    question("45-convenance-confirmation", "resultat", { ...appartement, ...CONVENANCE, visite: "oui", tarifAccepte: { ht: 350, tva: 17, texte: "" }, ...contact }, "fr", { delaiHeures: 48 }),
     question("46-convenance-tarif-en", "visite", { ...appartement, ...CONVENANCE, visite: "oui" }, "en"),
     question("47-convenance-tarif-de", "visite", { ...appartement, ...CONVENANCE, visite: "oui" }, "de"),
     ...(["fr", "en", "de"] as const).map((l) => question(`48-convenance-sans-tarif-${l}`, "visite", { ...appartement, ...CONVENANCE, visite: "oui" }, l, undefined, null)),

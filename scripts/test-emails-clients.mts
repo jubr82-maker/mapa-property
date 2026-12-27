@@ -207,7 +207,7 @@ await test("chaque chemin d'envoi client passe par le modele (sources)", () => {
   const lead = lire("lib/email/lead-emails.ts");
   assert.ok(/sendMail\(mailClientLead\(/.test(lead) && /corpsClient: corps/.test(lead) && /kind: "lead_client"/.test(lead));
   const est = lire("lib/email/estimation-emails.ts");
-  assert.ok(/sendMail\(mailClientEstimation\(/.test(est) && /const mail = mailAffinageEstimation\([\s\S]*envoyer: \(\) => sendMail\(mail\)/.test(lire("app/admin/estimations/actions.ts")) &&(est.match(/corpsClient: (?:corps|m\.body)/g) ?? []).length === 2);
+  assert.ok(/sendMail\(mailClientEstimation\(/.test(est) && /const mail = mailAffinageEstimation\([\s\S]*envoyerUneFois\(sb, id, "affinage", \(\) => sendMail\(mail\)\)/.test(lire("app/admin/estimations/actions.ts")) &&(est.match(/corpsClient: (?:corps|m\.body)/g) ?? []).length === 2);
   assert.ok(/\.\.\.mailDocuments\(/.test(lire("lib/conformite/mail.ts")) && /return mailDocuments\(o\)\.text/.test(lire("lib/conformite/mail.ts")));
   assert.ok(/\.\.\.mailPack\(langueMail, noms\)/.test(lire("lib/crm/pack.ts")));
   assert.ok(/const corps = emailClient\(\{ lang: langue, corps: t\("relance_mail\.corps"/.test(lire("app/admin/affaires/actions.ts")));

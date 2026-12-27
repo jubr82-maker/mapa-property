@@ -117,7 +117,7 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
       try {
         return json(handler(args));
       } catch (e) {
-        return json({ code: "P0001", message: e instanceof Error ? e.message : String(e) }, 400);
+        return json({ code: (e as { code?: string }).code ?? "P0001", message: e instanceof Error ? e.message : String(e) }, 400);
       }
     }
     const table = parts[0];

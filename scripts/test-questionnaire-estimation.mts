@@ -163,7 +163,7 @@ test("transparence avant le formulaire : les quatre points, texte de Julien en f
   assert.match(p, /\["step_1", "step_2", "step_3", "step_4"\]/);
   const plat = (x: string) => x.replace(/\s+/g, " ").replace(/’/g, "'");
   const e = Object.values(msgs.fr.estimate_page as Record<string, unknown>).filter((v): v is string => typeof v === "string").map(plat).join(" | ");
-  for (const x of ["Une estimation sérieuse ne se calcule pas en quelques secondes", "vous recevez par e-mail les prix officiels de votre commune (source : Observatoire de l'Habitat). Ce sont des repères, pas encore la valeur de votre bien.", "Julien Brebion, directeur immobilier chez MAPA Property, étudie les caractéristiques de votre bien et vous envoie un avis de valeur indicatif personnalisé.", "une visite d'estimation gratuite et sans engagement.", "une visite et un rapport écrit, à partir de {tarif} TTC. Le tarif exact est affiché avant toute demande de visite."]) assert.ok(e.includes(x), x);
+  for (const x of ["Une estimation sérieuse ne se calcule pas en quelques secondes", "vous recevez par e-mail les prix officiels de votre commune (source : Observatoire de l'Habitat). Ce sont des repères, pas encore la valeur de votre bien.", "Julien Brebion, directeur immobilier chez MAPA Property, étudie les caractéristiques de votre bien et vous envoie un avis de valeur indicatif personnalisé.", "une visite d'estimation gratuite et sans engagement.", "une visite et un rapport écrit, à partir de {tarif}. Le tarif exact est affiché avant toute demande de visite."]) assert.ok(e.includes(x), x);
 });
 
 test("textes : memes cles en fr, en, de ; chaque cle utilisee existe", () => {

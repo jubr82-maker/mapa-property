@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { as, session } from "./test-helpers/fake-next";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
+import { installerSql74 } from "./test-helpers/sql74";
 import { lignesTarifs, TARIFS as D } from "./test-helpers/tarifs";
 
 const root = join(import.meta.dirname, "..");
@@ -37,7 +38,7 @@ const db = installFakeSupabase({
   estimation_requests: [], estimation_avis: [], estimation_visite_journal: [], email_log: [], email_preferences: [], reglages_prix: lignesTarifs(),reglages_prix_historique: [],
   prix_officiels_imports: [], prix_officiels_lignes: [], admin_taches: [], admin_taches_cochees: [], quiz: [], publications_semaine: [], crm_affaires: [], kyc_dossiers: [], leads: [], reseaux_publications: [], properties: [],
 });
-db.defauts.estimation_visite_journal = () => ({ le: new Date().toISOString() }); // DEFAULT now() du SQL 74
+installerSql74(db);
 type Envoi = { to: unknown; subject?: string; text?: string; html?: string; attachments?: { filename: string; content: Buffer }[] };
 const envois: Envoi[] = [];
 (createRequire(import.meta.url)("nodemailer") as { createTransport: () => unknown }).createTransport = () => ({ sendMail: async (m: Envoi) => void envois.push(m) });
@@ -69,14 +70,14 @@ await test("huit raisons : quatre VENTE, quatre CONVENANCE, dans l'ordre ; tout 
   assert.deepEqual(T.RAISONS.map((r) => plat(q[`sale_${r}`])), libelles);
 });
 
-await test("TTC calcule depuis le HT et le taux : 409,50, 585,00 et 760,50 euros, jamais ecrits dans le code", () => {
-  const ttc = (ht: number) => T.tarifDe(ht, D.tva).ttcCentimes;
-  assert.deepEqual([ttc(D.appartement), ttc(D.maison), ttc(D.grand)], [40950, 58500, 76050]);
+await test("prix montre « 350 € HT + TVA 17 % » ; total pour la comptabilite seulement, jamais ecrit dans le code", () => {
+  const total = (ht: number, tva = D.tva) => T.facturationDe(T.tarifDe(ht, tva)).total;
+  assert.deepEqual([total(D.appartement), total(D.maison), total(D.grand)], [409.5, 585, 760.5]);
   assert.deepEqual([D.appartement, D.maison, D.grand, D.tva], [350, 500, 650, 17]);
-  const e = T.ecrireTarif(T.tarifDe(350, 17), "fr");
-  assert.deepEqual([plat(e.ttc), plat(e.ht), plat(e.tva)], ["409,50 €", "350,00 €", "17 %"]);
-  assert.equal(T.tarifDe(350, 16).ttcCentimes, 40600, "un autre taux change le total");
-  assert.equal(T.tarifDe(333.33, 17).ttcCentimes, 39000, "arrondi au centime");
+  assert.deepEqual(["fr", "en", "de", "lb"].map((l) => plat(T.prixHt(T.tarifDe(350, 17), l))), ["350 € HT + TVA 17 %", "€350 excl. VAT + VAT 17%", "350 € netto + MwSt. 17 %", "350 € ouni TVA + TVA 17 %"]);
+  assert.deepEqual(T.facturationDe(T.tarifDe(350, 17)), { ht: 350, montantTva: 59.5, total: 409.5 });
+  assert.equal(total(350, 16), 406, "un autre taux change le total");
+  assert.equal(total(333.33), 390, "arrondi au centime");
   const code = ["lib", "app", "components", "messages"].flatMap((d) => (readdirSync(join(root, d), { recursive: true }) as string[]).filter((f) => /\.(ts|tsx|json)$/.test(f)).map((f) => join(d, f)));
   // Les commentaires peuvent citer un exemple ; les textes et le code, jamais.
   const durs = code.filter((f) => /\b(409[.,]50?|760[.,]50?)\b/.test(lire(f).replace(/^\s*(\/\/|\*|\/\*).*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "")));
@@ -105,6 +106,9 @@ const poster = async (c: Record<string, unknown>) => {
   return { status: r.status, json: (await r.json()) as Record<string, unknown>, inputs: (db.tables.estimation_requests[0]?.inputs ?? null) as Record<string, unknown> | null };
 };
 
+/** Accord comme le navigateur l'envoie : le texte exact de la case cochee. */
+const accord = (ht: number, tva = 17) => ({ ht, tva, texte: (JSON.parse(lire("messages/fr.json")).estimate_questionnaire.tariff_accept as string).replace("{tarif}", T.prixHt({ ht, tva }, "fr")) });
+
 await test("route : raison obligatoire et prise dans la liste ; sinon rien n'est enregistre", async () => {
   for (const delaiVente of [undefined, "", "autre"]) {
     const r = await poster({ delaiVente });
@@ -114,15 +118,15 @@ await test("route : raison obligatoire et prise dans la liste ; sinon rien n'est
 });
 
 await test("route : parcours VENTE, visite gratuite, aucun tarif demande ni garde", async () => {
-  const r = await poster({ delaiVente: "3_mois", visiteDemandee: true, tarifAccepte: 40950, visiteTarif: { ht: 1, tva: 0, ttcCentimes: 1 } });
+  const r = await poster({ delaiVente: "3_mois", visiteDemandee: true, tarifAccepte: accord(350), visiteTarif: { ht: 1, tva: 0 }, visiteTarifEcart: true });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   const v = T.lireVisite(r.inputs);
   assert.deepEqual([v.parcours, v.demandee, v.surDevis, v.tarif, v.accepteLe], ["vente", true, false, null, null]);
-  assert.ok(!/payant|409/.test(envois.find((e) => JSON.stringify(e.to).includes("domaine-test.lu"))?.text ?? ""));
+  assert.ok(!/payant|350/.test(envois.find((e) => JSON.stringify(e.to).includes("domaine-test.lu"))?.text ?? ""));
 });
 
-await test("route : parcours CONVENANCE, visite payante refusee sans l'accord sur le montant exact du jour", async () => {
-  for (const tarifAccepte of [undefined, true, "40950", 40949, 58500]) {
+await test("route : parcours CONVENANCE, visite payante refusee sans un accord valable (montant, taux et texte qui le dit)", async () => {
+  for (const tarifAccepte of [undefined, true, "350", 350, { ht: 350, tva: 17 }, { ht: 350, tva: 17, texte: "J'accepte." }, { ...accord(350), ht: 1 }]) {
     const r = await poster({ visiteDemandee: true, tarifAccepte });
     assert.equal(r.status, 409, String(tarifAccepte));
     assert.equal(r.json.error, "tarif_change");
@@ -132,10 +136,10 @@ await test("route : parcours CONVENANCE, visite payante refusee sans l'accord su
 });
 
 await test("route : accord donne, tarif et date poses par le serveur", async () => {
-  const r = await poster({ visiteDemandee: true, tarifAccepte: 40950, visiteTarifAccepteLe: "2001-01-01T00:00:00.000Z" });
+  const r = await poster({ visiteDemandee: true, tarifAccepte: accord(350), visiteTarifAccepteLe: "2001-01-01T00:00:00.000Z" });
   assert.equal(r.status, 200, JSON.stringify(r.json));
   const v = T.lireVisite(r.inputs);
-  assert.deepEqual([v.parcours, v.demandee, v.surDevis, v.tarif], ["convenance", true, false, { ht: 350, tva: 17, ttcCentimes: 40950 }]);
+  assert.deepEqual([v.parcours, v.demandee, v.surDevis, v.tarif, v.texte, v.aConfirmer], ["convenance", true, false, { ht: 350, tva: 17 }, accord(350).texte, false]);
   assert.ok(Math.abs(Date.parse(v.accepteLe!) - Date.now()) < 60_000);
 });
 
@@ -147,15 +151,15 @@ await test("route : sans visite, l'avis en ligne reste gratuit ; type sur devis 
   assert.deepEqual([devis.inputs?.visiteSurDevis, devis.inputs?.visiteTarif, devis.inputs?.visiteTarifAccepteLe], [true, undefined, undefined]);
 });
 
-await test("ecran : tarif TTC d'abord, HT et TVA dessous, case jamais cochee d'avance, oubliee au rechargement", async () => {
+await test("ecran : tarif HT + TVA avant l'envoi, case jamais cochee d'avance, oubliee au rechargement", async () => {
   const c = lire("components/forms/EstimateQuestionnaire.tsx");
   const Q = await import("../components/forms/estimate-questionnaire-logic");
-  assert.equal(Q.INITIAL_STATE.tarifAccepte, "");
+  assert.equal(Q.INITIAL_STATE.tarifAccepte, null);
   assert.ok(/NOT_STORED[^\n]*"tarifAccepte"/.test(c));
   const s = { ...Q.INITIAL_STATE, type: "appartement" as const, livingSurface: "85", delaiVente: "succession" as const };
   assert.equal(Q.stepReady("visite", { ...s, visite: "oui" }, 2026, D), false, "visite payante sans accord : bloquee");
-  assert.equal(Q.stepReady("visite", { ...s, visite: "oui", tarifAccepte: "40950" }, 2026, D), true);
-  assert.equal(Q.stepReady("visite", { ...s, visite: "oui", tarifAccepte: "40950" }, 2026, { ...D, appartement: 400 }), false, "tarif change : accord a redonner");
+  assert.equal(Q.stepReady("visite", { ...s, visite: "oui", tarifAccepte: accord(350) }, 2026, D), true);
+  assert.equal(Q.stepReady("visite", { ...s, visite: "oui", tarifAccepte: accord(350) }, 2026, { ...D, appartement: 400 }), false, "tarif change : accord a redonner");
   assert.equal(Q.stepReady("visite", { ...s, visite: "non" }, 2026, D), true);
   assert.ok(Q.stepsFor("appartement").indexOf("visite") < Q.stepsFor("appartement").indexOf("coordonnees"), "tarif montre avant l'envoi");
   for (const l of ["fr", "en", "de"]) {
@@ -175,7 +179,9 @@ const demande = (inputs: Record<string, unknown>) => {
   db.tables.estimation_avis = [];
   db.tables.estimation_requests = [{ id: ID, created_at: "2026-12-27T08:00:00Z", contact_name: "Client Exemple 1", contact_email: "exemple1@domaine-test.lu", consent: true, locale: "fr", inputs: { type: "appartement", commune: "Steinfort", livingSurface: 85, replyLang: "fr", ...inputs }, client_output: {}, internal_output: null, status: "new" }];
 };
-const PAYANTE = { delaiVente: "succession", visiteDemandee: true, visiteTarif: { ht: 350, tva: 17, ttcCentimes: 40950 }, visiteTarifAccepteLe: "2026-12-27T08:00:00Z" };
+const PAYANTE = { delaiVente: "succession", visiteDemandee: true, visiteTarif: { ht: 350, tva: 17 }, visiteTarifAccepteLe: "2026-12-27T08:00:00Z" };
+/** L'ecran envoie l'etat qu'il montrait : ici, toujours l'etat reel. */
+const facturer = async (e: "a_facturer" | "facturee" | "payee") => A.changerFacturationAction(ID, e, (await V.lireSuivi(supabaseService(), ID)).facturation);
 const rapport = (contenu = "%PDF-1.7 fictif", nom = "Client Exemple 1.pdf") => {
   const f = new FormData();
   f.set("rapport", new File([contenu], nom, { type: "application/pdf" }));
@@ -186,7 +192,7 @@ await test("admin : sans session complete, aucune action de visite", async () =>
   demande(PAYANTE);
   for (const qui of ["anonymous", "no_second_factor", "stranger"] as const) {
     as(qui);
-    for (const r of [await A.changerFacturationAction(ID, "payee"), await A.devisEnvoyeAction(ID), await A.envoyerRapportAction(ID, rapport())]) assert.equal(r.ok, false, qui);
+    for (const r of [await facturer("payee"), await A.devisEnvoyeAction(ID), await A.envoyerRapportAction(ID, rapport())]) assert.equal(r.ok, false, qui);
   }
   assert.equal(envois.length + db.tables.estimation_visite_journal.length, 0);
 });
@@ -195,12 +201,12 @@ await test("rapport d'une convenance bloque par le serveur tant que ce n'est pas
   demande(PAYANTE);
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: false, erreur: "non_paye" });
   assert.equal(envois.length, 0);
-  assert.deepEqual(await A.changerFacturationAction(ID, "facturee"), { ok: true });
+  assert.deepEqual(await facturer("facturee"), { ok: true });
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: false, erreur: "non_paye" }, "facturee ne veut pas dire payee");
-  assert.deepEqual(await A.changerFacturationAction(ID, "payee"), { ok: true });
-  assert.deepEqual(await A.changerFacturationAction(ID, "a_facturer"), { ok: true });
+  assert.deepEqual(await facturer("payee"), { ok: true });
+  assert.deepEqual(await facturer("a_facturer"), { ok: true });
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: false, erreur: "non_paye" }, "repasse a non paye : de nouveau bloque");
-  assert.deepEqual(await A.changerFacturationAction(ID, "payee"), { ok: true });
+  assert.deepEqual(await facturer("payee"), { ok: true });
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: true });
   assert.equal(envois.length, 1);
   assert.ok(envois[0].text!.includes("Julien Brebion, directeur immobilier chez MAPA Property"));
@@ -216,7 +222,7 @@ await test("convenance sans visite demandee, base du suivi absente ou illisible 
   demande(PAYANTE);
   db.missing.add("estimation_visite_journal");
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: false, erreur: "non_paye" });
-  assert.deepEqual(await A.changerFacturationAction(ID, "payee"), { ok: false, erreur: "sql74" });
+  assert.deepEqual(await facturer("payee"), { ok: false, erreur: "sql74" });
   db.missing.clear();
   assert.equal(envois.length, 0);
   assert.equal(V.rapportBloque("convenance", { paye: false }), "non_paye");
@@ -226,7 +232,7 @@ await test("convenance sans visite demandee, base du suivi absente ou illisible 
 
 await test("vente : rapport libre, aucun paiement a noter ; fichier qui n'est pas un PDF refuse", async () => {
   demande({ delaiVente: "annee", visiteDemandee: true });
-  assert.deepEqual(await A.changerFacturationAction(ID, "payee"), { ok: false, erreur: "valeurs" });
+  assert.deepEqual(await facturer("payee"), { ok: false, erreur: "facturation_vente" });
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport("<html>")), { ok: false, erreur: "fichier" });
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: true });
 });
@@ -264,11 +270,13 @@ await test("reglages : tarif et taux changes par Julien, historique date, site r
   assert.equal((await R.changerReglagesAction([{ genre: "divers", cle: "visite_tva", valeur: 45 }], "")).ok, false);
   assert.deepEqual(await R.changerReglagesAction([{ genre: "montant", cle: "visite_appartement_ht", valeur: 400 }, { genre: "divers", cle: "visite_tva", valeur: 16 }], "Motif fictif"), { ok: true, n: 2 });
   const t = (await lireTarifs())!;
-  assert.deepEqual([t.appartement, t.tva, T.tarifVisite("appartement", 85, t)!.ttcCentimes], [400, 16, 46400]);
+  assert.deepEqual([t.appartement, t.tva, T.facturationDe(T.tarifVisite("appartement", 85, t)!).total], [400, 16, 464]);
   assert.deepEqual(db.tables.reglages_prix_historique.map((h) => [h.cle, h.ancienne, h.nouvelle]), [["visite_appartement_ht", 350, 400], ["visite_tva", 17, 16]]);
   assert.ok(session.revalidated.includes(`tag:${TARIFS_VISITE_TAG}`));
-  const r = await poster({ visiteDemandee: true, tarifAccepte: 40950 });
-  assert.equal(r.status, 409, "l'ancien montant n'est plus accepte");
+  // Corrections n° 4 : l'accord sur l'ancien montant est garde tel quel, et Julien le confirme.
+  const r = await poster({ visiteDemandee: true, tarifAccepte: accord(350) });
+  const v = T.lireVisite(r.inputs);
+  assert.deepEqual([r.status, v.tarif, v.ecart, v.aConfirmer], [200, { ht: 350, tva: 17 }, true, true]);
   db.tables.reglages_prix = lignesTarifs();
 });
 
@@ -325,13 +333,14 @@ await test("Elena et honoraires : les deux parcours, tarif rempli par les reglag
     const e = (elena.entries ?? elena).find((x: { id: string }) => x.id === id);
     for (const l of ["fr", "en", "de"] as const) {
       const r = plat(T.remplirTarifs(e.answer[l], D, l));
-      assert.ok(/409[.,]50/.test(r) && !r.includes("{tarif"), `${id} ${l} : ${r}`);
+      assert.ok(r.includes(plat(T.aPartirDe(D, l))) && !/\{tarif|TTC|incl\. VAT|inkl\. MwSt|409/.test(r), `${id} ${l} : ${r}`);
       assert.ok(/gratuit|free|kostenlos/.test(r), `${id} ${l}`);
     }
   }
   for (const l of ["fr", "en", "de"]) {
     const r = plat(T.remplirTarifs(JSON.stringify((honoraires as Record<string, unknown>)[l] ?? honoraires), D, l));
-    assert.ok(/409[.,]50/.test(r) && /585/.test(r) && /760[.,]50/.test(r) && !r.includes("{tarif"), l);
+    for (const ht of [350, 500, 650]) assert.ok(r.includes(plat(T.prixHt(T.tarifDe(ht, 17), l))), `${l} ${ht}`);
+    assert.ok(!/\{tarif|409|585|760/.test(r), l);
   }
   // Partout ou {tarif} est ecrit, la page qui l'affiche passe par remplirTarifs ou par next-intl avec la valeur.
   for (const f of ["lib/faq/data.ts", "lib/elena/qa.ts", "components/seo/LongContent.tsx", "app/[locale]/legal/honoraires/page.tsx"]) assert.ok(/remplirTarifs\(|avecTarifs\(/.test(lire(f)), f);
