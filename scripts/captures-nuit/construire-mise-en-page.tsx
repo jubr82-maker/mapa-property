@@ -128,6 +128,7 @@ async function main() {
   let ko = 0;
   for (const e of ECRANS.filter((x) => (liste.length ? liste.includes(x.nom) : x.nom.includes(filtre)))) {
     try {
+      process.env.CHEMIN_TEST = e.chemin;
       const dedans = await e.rendu();
       const bandeau = await resoudre(<CtaBand />);
       const pied = await resoudre(<Footer />);
@@ -165,7 +166,7 @@ async function main() {
         const nom = `${e.nom}${jour ? "-jour" : ""}`;
         const complet = `<!doctype html><html lang="fr" class="${jour ? "" : "dark"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${nom}</title><style>${feuille.publique}</style></head><body class="min-h-dvh bg-bg text-ink antialiased" style="background-color:var(--ambient-bg)">${corps}</body></html>`;
         if (!ESSAI) writeFileSync(path.join(SORTIE, `${nom}.html`), complet);
-        console.log(`OK   ${nom}${ESSAI ? ` (essai, rien n'est ecrit) : ${corps.length} caracteres` : ""}`);
+        console.log(`OK   ${nom}${ESSAI ? ` (essai, rien n'est ecrit) : ${corps.length} caracteres, bandeau de fin ${corps.includes("data-bandeau-fin") ? "present" : "absent"}` : ""}`);
       }
     } catch (x) {
       ko++;

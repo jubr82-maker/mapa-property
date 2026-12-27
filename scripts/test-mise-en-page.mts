@@ -316,6 +316,33 @@ await test("F1. bandeau avant le pied de page et blocs animes : visibles dans la
   for (const C of [FadeInOnScroll, FadeInOnScrollSafe]) assert.match(rendre(createElement(C, null, "x"), "fr"), /opacity:1/);
 });
 
+await test("F1b. bandeau absent des deux parcours d'estimation, present partout ailleurs", async () => {
+  const a = (chemin: string, l: Langue) => {
+    process.env.CHEMIN_TEST = chemin;
+    try {
+      return rendre(createElement(CtaBand), l);
+    } finally {
+      delete process.env.CHEMIN_TEST;
+    }
+  };
+  for (const l of LANGUES) {
+    for (const p of ["/services/estimer", "/services/estimer/immeuble-de-rapport"]) assert.equal(a(`/${l}${p}`, l), "", `${l}${p}`);
+    for (const p of ["", "/services", "/services/vendre", "/mandats/exclusif", "/contact"]) assert.match(a(`/${l}${p}`, l), /data-bandeau-fin/, `${l}${p}`);
+  }
+});
+
+await test("F1c. pages de mandat et bandeau : aucune couleur verte, olive ou rouge", async () => {
+  const interdit = /gold-shine-bg|halo-accent|cta-lime-glow|accent-primary|207, ?229, ?66|CFE542|(?:red|green|lime|emerald|olive)-\d/i;
+  for (const l of LANGUES)
+    for (const type of ALL_MANDATE_SLUGS) {
+      const h = rendre(await resoudre(createElement(PageMandat as never, { params: Promise.resolve({ locale: l, type }) } as never) as unknown as ReactNode), l);
+      assert.ok(!interdit.test(h), `${l} ${type} : ${interdit.exec(h)?.[0]}`);
+      const envoyer = /<button type="submit"[^>]*>/.exec(h)![0];
+      assert.ok(/\bbg-gold\b/.test(envoyer) && /\btext-bg-contrast\b/.test(envoyer), envoyer);
+    }
+  assert.ok(!interdit.test(rendre(createElement(CtaBand), "fr")));
+});
+
 await test("F2. formulaire immeuble : pleine largeur, tout a gauche, un seul style de champ, sans mention de chiffres", async () => {
   for (const l of LANGUES) {
     const h = await pageRendue(PageImmeuble, l);
