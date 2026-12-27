@@ -31,11 +31,9 @@ async function EstimatePage({
       <PageBreadcrumb locale={locale} path="/services/estimer" />
     <div className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
       <div className="mx-auto max-w-4xl">
-        {/* Sprint A : le sous-titre 'Notre simulateur...' s'empilait
-            visuellement sur la 2e ligne du h1 'Quel est le prix juste...'
-            (line-height tres tendu 1.04 sur t-h1 + clamp font-size jusqu'a
-            4rem). Solution : pb-2 sur le h1 pour reserver de l'espace
-            descendant + mt-6 sur le p (au lieu de mt-5). */}
+        {/* 27 dec. 2026 : texte de transparence valide par Julien, avant le
+            questionnaire. Aucune fourchette de prix sur cette page.
+            pb-2 sur le h1 : interligne serre de t-h1. */}
         <header className="mb-10 text-center">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("eyebrow")}
@@ -43,10 +41,24 @@ async function EstimatePage({
           <h1 className="mt-2 pb-2 t-h1">
             {t("title")}
           </h1>
-          <p className="mt-6 max-w-2xl mx-auto text-base leading-relaxed text-ink-mid">
-            {t("intro")}
-          </p>
         </header>
+        <section className="mx-auto mb-14 max-w-2xl text-ink" data-estimation-transparence>
+          <h2 className="text-center font-display text-2xl font-bold leading-snug sm:text-3xl">{t("intro")}</h2>
+          <p className="mt-4 text-center text-[17px] leading-relaxed">{t("how_1")}</p>
+          <ol className="mt-6 flex flex-col gap-5">
+            {(["step_1", "step_2", "step_3"] as const).map((k, i) => (
+              <li key={k} className="grid grid-cols-[36px_minmax(0,1fr)] items-start gap-3 text-[17px] leading-relaxed">
+                <span aria-hidden="true" className="font-display text-3xl font-bold leading-none text-gold-text">
+                  {i + 1}
+                </span>
+                <span>
+                  <strong className="font-semibold">{t(`${k}_label`)}</strong> {t(k)}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-6 text-center text-[17px] font-semibold">{t("how_end")}</p>
+        </section>
 
         {/* Lieux reconnus (communes, quartiers VDL, localites) et commune
             proposee, calcules cote serveur : le JSON GeoNames reste hors du

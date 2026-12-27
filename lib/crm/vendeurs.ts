@@ -43,7 +43,8 @@ export function paliersDe(v: Pick<Vendeur, "statut" | "statut_le" | "delai" | "c
   if (!v.accord_le) return [];
   if (v.statut === "parti_ailleurs") return [{ palier: "parti_3m", le: plusMois(v.statut_le, 3) }, { palier: "parti_6m", le: plusMois(v.statut_le, 6) }];
   if (v.statut !== "a_rappeler") return [];
-  if (v.delai === "annee") return [{ palier: "annee_3m", le: plusMois(v.cree_le, 3) }];
+  // « Dans 6 mois » (27 dec. 2026) : meme relance a 3 mois que « dans l'annee ».
+  if (v.delai === "annee" || v.delai === "6_mois") return [{ palier: "annee_3m", le: plusMois(v.cree_le, 3) }];
   if (v.delai === "plus_tard") return [{ palier: "plus_tard_6m", le: plusMois(v.cree_le, 6) }];
   if (v.delai === "valeur_seule") return [{ palier: "valeur_6m", le: plusMois(v.cree_le, 6) }];
   return [];

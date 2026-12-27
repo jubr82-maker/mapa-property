@@ -151,8 +151,11 @@ export type ValidationResult = { valid: boolean; error?: string };
 // Sprint C10 : separation prenom / nom en 2 champs distincts (EstimateForm
 // Step 3 + ContactForm deja separe). Regex 1 mot : lettres (avec accents)
 // + tirets/apostrophes, 2-40 chars. Tolere "Jean-Paul", "L'Heureux".
+// 27 dec. 2026 : espaces a l'interieur du nom, apostrophe typographique et
+// toutes les lettres latines acceptes (« da Silva », « Van der Berg »,
+// « Kovač ») : ces noms etaient refuses par erreur.
 // ------------------------------------------------------------------------
-const SINGLE_NAME_REGEX = /^[A-Za-zÀ-ÿ\-']{2,40}$/;
+const SINGLE_NAME_REGEX = /^(?=.{2,40}$)[\p{Script=Latin}'’-]+(?: [\p{Script=Latin}'’-]+)*$/u;
 
 export function validateFirstName(name: string): ValidationResult {
   const trimmed = (name ?? "").trim();

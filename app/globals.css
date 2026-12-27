@@ -914,6 +914,18 @@ body {
 }
 
 
+/* Estimation et quiz (27 dec. 2026) : apparition douce et coche qui se
+   dessine, immobiles si l'utilisateur prefere moins d'animations. */
+@keyframes est-coche {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
+}
+.est-apparait { animation: mapa-hero-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.est-coche path { stroke-dasharray: 1; animation: est-coche 0.5s 0.25s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .est-apparait, .est-coche path { animation: none; }
+}
+
 /* Banniere cookies rendue dans le HTML (oct. 2026) : masquee avant
    l'affichage si un choix est deja enregistre (CONSENT_DECIDED_SCRIPT). */
 html.consent-decided [data-consent-banner] {

@@ -3,17 +3,34 @@
 // testee sans navigateur (scripts/test-questionnaire-estimation.mts).
 //  - parcours (liste des ecrans) selon le type de bien ;
 //  - reponse suffisante pour chaque ecran ("Continuer" actif ou non) ;
-//  - corps envoye a /api/estimate (aucun champ de l'ancien formulaire perdu).
-//  - demande d'estimation sur mesure envoyee a /api/contact depuis le
-//    resultat (17 dec. 2026), avec un recapitulatif ecrit par le code.
-
-import { RULES } from "@/lib/validators/input";
+//  - corps envoye a /api/estimate.
+// 27 dec. 2026 (nuit) : plus aucune fourchette de prix affichee au visiteur.
+// Le dernier ecran confirme la demande ; Julien etudie le bien et repond sous
+// 24 h (48 h le week-end). Coordonnees obligatoires, telephone facultatif.
+import { luxembourgIsoDate } from "@/lib/datetime";
 
 // Decision du 17 dec. 2026 : trois types seulement. Le penthouse passe par
 // l'ecran etage (FLOORS), le duplex par l'ecran type de logement (ATYPICALS),
 // une villa est une maison.
-export const PROPERTY_TYPES = ["appartement", "maison", "terrain"] as const;
+// 27 dec. 2026 : immeuble de rapport et commerce ou bureau ajoutes.
+export const PROPERTY_TYPES = ["appartement", "maison", "terrain", "immeuble", "commerce"] as const;
 export type QType = (typeof PROPERTY_TYPES)[number];
+
+// Listes fermees ajoutees le 27 dec. 2026 (memes valeurs dans le navigateur,
+// sur le serveur et dans l'avis de valeur).
+export const HOUSE_KINDS = ["isolee", "jumelee", "en_bande"] as const;
+export const BASEMENTS = ["aucun", "non_amenage", "amenage"] as const;
+export const OUI_NON_NSP = ["oui", "non", "nsp"] as const;
+export const OUTDOORS = ["balcon", "terrasse", "jardin"] as const;
+export const PARKINGS = ["exterieur", "interieur", "garage"] as const;
+/** Langue de la reponse : l'e-mail et l'avis de valeur suivent ce choix. */
+export const REPLY_LANGS = ["fr", "en", "de", "lb"] as const;
+export type ReplyLang = (typeof REPLY_LANGS)[number];
+export type HouseKind = (typeof HOUSE_KINDS)[number];
+export type BasementKind = (typeof BASEMENTS)[number];
+export type OuiNonNsp = (typeof OUI_NON_NSP)[number];
+/** Champ piege : invisible, vide chez une vraie personne. */
+export const HONEYPOT = "societeFax";
 
 export const FLOORS = ["basement", "ground", "first", "middle", "high", "top", "penthouse"] as const;
 export type Floor = (typeof FLOORS)[number];
@@ -23,23 +40,28 @@ export type Atypical = (typeof ATYPICALS)[number];
 
 export const CONDITIONS = ["new", "excellent", "good", "fair", "to_renovate", "major_works"] as const;
 export type Condition = (typeof CONDITIONS)[number];
+/** Etats proposes au visiteur (27 dec. 2026) ; « major_works » reste lu pour les anciennes demandes. */
+export const CONDITIONS_PROPOSEES = ["new", "excellent", "good", "fair", "to_renovate"] as const satisfies readonly Condition[];
 
 // Classes officielles A+ a I (guichet.lu) ; « A++ » n'existe pas au Luxembourg.
 export const ENERGIES = ["A+", "A", "B", "C", "D", "E", "F", "G", "H", "I"] as const;
 export type Energy = (typeof ENERGIES)[number];
 
-/** Postes de travaux : categories du moteur (lib/estimation/engine.ts, WorkCategory). */
+/** Postes de travaux : categories du moteur (lib/estimation/engine.ts, WorkCategory), plus « sanitaires »
+ *  (27 dec. 2026), garde pour l'avis de valeur et ignore par le moteur. */
 export const WORK_GROUPS = [
   { key: "structure", level: "gros", items: ["toiture", "facade_isolation", "menuiseries", "pac", "chauffage", "photovoltaique"] },
-  { key: "technical", level: "moyens", items: ["electricite", "cuisine", "salle_de_bain", "piscine"] },
+  { key: "technical", level: "moyens", items: ["electricite", "sanitaires", "cuisine", "salle_de_bain", "piscine"] },
   { key: "finishing", level: "petits", items: ["peinture", "sols_revetements", "amenagement_exterieur"] },
 ] as const;
 export type WorkCategory = (typeof WORK_GROUPS)[number]["items"][number];
 export const WORK_CATEGORIES: readonly WorkCategory[] = WORK_GROUPS.flatMap((g) => g.items);
 
 /** Projet de vente (25 dec. 2026) : question a reponse fermee, sans effet sur le calcul. */
-export const DELAIS_VENTE = ["3_mois", "annee", "plus_tard", "valeur_seule"] as const;
+export const DELAIS_VENTE = ["3_mois", "6_mois", "annee", "plus_tard", "valeur_seule"] as const;
 export type DelaiVente = (typeof DELAIS_VENTE)[number];
+/** Choix proposes (27 dec. 2026) : tout de suite, dans 6 mois, dans 1 an, connaitre la valeur. */
+export const DELAIS_PROPOSES = ["3_mois", "6_mois", "annee", "valeur_seule"] as const satisfies readonly DelaiVente[];
 
 export type StepId =
   | "type"
@@ -47,6 +69,10 @@ export type StepId =
   | "surface"
   | "maison"
   | "terrain"
+  | "soussol"
+  | "parcelle"
+  | "immeuble"
+  | "loyers"
   | "etage"
   | "logement"
   | "pieces"
@@ -63,7 +89,7 @@ export type StepId =
   | "resultat";
 
 export const ALL_STEPS: readonly StepId[] = [
-  "type", "lieu", "surface", "maison", "terrain", "etage", "logement", "pieces", "annee", "etat",
+  "type", "lieu", "surface", "maison", "terrain", "soussol", "parcelle", "immeuble", "loyers", "etage", "logement", "pieces", "annee", "etat",
   "travaux", "aprevoir", "energie", "exterieurs", "parkings", "achat", "vente", "coordonnees", "resultat",
 ];
 
@@ -76,8 +102,24 @@ export interface QState {
   quartier: string;
   livingSurface: string;
   surfaceTotal: string;
-  landSurface: string;
+  /** Terrain en ares, une decimale permise (« 4,5 »). */
+  landAres: string;
+  houseKind: "" | HouseKind;
+  levels: string;
+  basementKind: "" | BasementKind;
   basement: string;
+  constructible: "" | OuiNonNsp;
+  viabilise: "" | OuiNonNsp;
+  pap: "" | OuiNonNsp;
+  units: string;
+  shops: string;
+  rents: string;
+  occupancy: string;
+  totalFloors: string;
+  /** Choix faits, separes par une virgule ; « aucun » ; vide = pas encore repondu. */
+  outdoorPick: string;
+  parkingPick: string;
+  garages: string;
   floorType: "" | Floor;
   lift: boolean | null;
   vefa: boolean | null;
@@ -105,15 +147,19 @@ export interface QState {
   delaiVente: "" | DelaiVente;
   /** Rue et numero du bien (obligatoire, jamais garde dans le navigateur). */
   adresse: string;
-  /** Accord facultatif pour une relance par e-mail. */
-  relance: boolean;
+  /** Langue de la reponse ; vide : celle de la page. */
+  replyLang: "" | ReplyLang;
+  /** Deux accords facultatifs, separes, jamais coches d'avance. */
+  optSixMois: boolean;
+  optBarometre: boolean;
+  /** Champ piege (robots) : toujours vide chez une vraie personne. */
+  piege: string;
   firstName: string;
   lastName: string;
   email: string;
   phone: string;
   phoneCountry: string;
   message: string;
-  contactConsent: boolean;
   rgpdConsent: boolean;
 }
 
@@ -124,8 +170,22 @@ export const INITIAL_STATE: QState = {
   quartier: "",
   livingSurface: "",
   surfaceTotal: "",
-  landSurface: "",
-  basement: "0",
+  landAres: "",
+  houseKind: "",
+  levels: "2",
+  basementKind: "",
+  basement: "",
+  constructible: "",
+  viabilise: "",
+  pap: "",
+  units: "",
+  shops: "0",
+  rents: "",
+  occupancy: "",
+  totalFloors: "",
+  outdoorPick: "",
+  parkingPick: "",
+  garages: "1",
   floorType: "",
   lift: null,
   vefa: null,
@@ -141,24 +201,26 @@ export const INITIAL_STATE: QState = {
   futureCats: [],
   futureAmount: "",
   energy: "",
-  balcony: "0",
-  terrace: "0",
-  garden: "0",
+  balcony: "",
+  terrace: "",
+  garden: "",
   parkingIn: "1",
-  parkingOut: "0",
+  parkingOut: "1",
   cave: "0",
   prixAchat: "",
   anneeAchat: "",
   delaiVente: "",
   adresse: "",
-  relance: false,
+  replyLang: "",
+  optSixMois: false,
+  optBarometre: false,
+  piege: "",
   firstName: "",
   lastName: "",
   email: "",
   phone: "",
   phoneCountry: "LU",
   message: "",
-  contactConsent: false,
   rgpdConsent: false,
 };
 
@@ -167,9 +229,11 @@ export const isHouse = (t: QState["type"]) => t === "maison";
 
 /** Ecrans du parcours, dans l'ordre, selon le type de bien. */
 export function stepsFor(type: QState["type"]): StepId[] {
-  if (type === "terrain") return ["type", "lieu", "terrain", "achat", "vente", "coordonnees", "resultat"];
+  if (type === "terrain") return ["type", "lieu", "terrain", "parcelle", "achat", "vente", "coordonnees", "resultat"];
+  if (type === "immeuble") return ["type", "lieu", "immeuble", "loyers", "annee", "achat", "vente", "coordonnees", "resultat"];
+  if (type === "commerce") return ["type", "lieu", "surface", "annee", "etat", "energie", "achat", "vente", "coordonnees", "resultat"];
   const common: StepId[] = ["pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "achat", "vente", "coordonnees", "resultat"];
-  if (isHouse(type)) return ["type", "lieu", "surface", "maison", ...common];
+  if (isHouse(type)) return ["type", "lieu", "surface", "maison", "terrain", "soussol", ...common];
   if (isFlat(type)) return ["type", "lieu", "surface", "etage", "logement", ...common];
   return ["type", "lieu", "coordonnees", "resultat"];
 }
@@ -179,6 +243,23 @@ export function num(v: string): number {
   const s = String(v ?? "").trim();
   return /^\d+$/.test(s) ? Number(s) : NaN;
 }
+
+/** Ares tapes par le visiteur, virgule ou point, deux decimales au plus ; sinon NaN. */
+export function numAres(v: string): number {
+  const s = String(v ?? "").trim().replace(",", ".");
+  return /^\d{1,6}(\.\d{1,2})?$/.test(s) ? Number(s) : NaN;
+}
+export const ARES_MAX = 10_000;
+export const RENTS_MAX = 100_000_000;
+
+const listOf = (pick: string): string[] => pick.split(",").filter(Boolean);
+/** Choix multiple avec « aucun » : « aucun » retire les autres, un autre choix retire « aucun ». */
+export function togglePick(pick: string, key: string): string {
+  if (key === "aucun") return pick === "aucun" ? "" : "aucun";
+  const now = listOf(pick).filter((x) => x !== "aucun");
+  return (now.includes(key) ? now.filter((x) => x !== key) : [...now, key]).join(",");
+}
+export const picked = (pick: string, key: string): boolean => listOf(pick).includes(key);
 
 export const YEAR_MIN = 1800;
 export const WORK_YEAR_MIN = 1900;
@@ -257,11 +338,19 @@ export function stepReady(id: StepId, s: QState, currentYear: number): boolean {
     case "surface":
       return inRange(s.livingSurface, 10, 100_000) && optional(s.surfaceTotal, 1, 1_000_000);
     case "maison":
-      return inRange(s.landSurface, 1, 1_000_000) && optional(s.basement, 0, BASEMENT_MAX);
+      return Boolean(s.houseKind) && inRange(s.levels, 1, 10);
     case "terrain":
-      return inRange(s.landSurface, 1, 1_000_000);
+      return numAres(s.landAres) > 0 && numAres(s.landAres) <= ARES_MAX;
+    case "soussol":
+      return Boolean(s.basementKind) && (s.basementKind !== "amenage" || inRange(s.basement, 1, BASEMENT_MAX));
+    case "parcelle":
+      return Boolean(s.constructible && s.viabilise && s.pap);
+    case "immeuble":
+      return inRange(s.units, 0, 1000) && inRange(s.shops, 0, 200) && num(s.units) + num(s.shops) > 0 && inRange(s.surfaceTotal, 10, 1_000_000);
+    case "loyers":
+      return optional(s.rents, 0, RENTS_MAX) && inRange(s.occupancy, 0, 100);
     case "etage":
-      return Boolean(s.floorType);
+      return Boolean(s.floorType) && inRange(s.totalFloors, 1, 40) && s.lift !== null;
     case "logement":
       return Boolean(s.atypicalType);
     case "pieces":
@@ -281,9 +370,20 @@ export function stepReady(id: StepId, s: QState, currentYear: number): boolean {
     case "energie":
       return Boolean(s.energy);
     case "exterieurs":
-      return optional(s.balcony, 0, 5000) && optional(s.terrace, 0, 5000) && (!isFlat(s.type) || optional(s.garden, 0, 100_000));
+      if (!s.outdoorPick) return false;
+      return (
+        (!picked(s.outdoorPick, "balcon") || inRange(s.balcony, 1, 5000)) &&
+        (!picked(s.outdoorPick, "terrasse") || inRange(s.terrace, 1, 5000)) &&
+        (!picked(s.outdoorPick, "jardin") || inRange(s.garden, 1, 100_000))
+      );
     case "parkings":
-      return optional(s.parkingIn, 0, 20) && optional(s.parkingOut, 0, 20) && optional(s.cave, 0, CAVE_MAX);
+      if (!s.parkingPick) return false;
+      return (
+        (!picked(s.parkingPick, "exterieur") || inRange(s.parkingOut, 1, 20)) &&
+        (!picked(s.parkingPick, "interieur") || inRange(s.parkingIn, 1, 20)) &&
+        (!picked(s.parkingPick, "garage") || inRange(s.garages, 1, 20)) &&
+        optional(s.cave, 0, CAVE_MAX)
+      );
     case "achat":
       return optional(s.prixAchat, 1, PRIX_ACHAT_MAX) && optional(s.anneeAchat, YEAR_MIN, currentYear);
     case "vente":
@@ -343,11 +443,31 @@ export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unk
     state: legacyStateOf(s.condition),
   };
 
+  const ares = numAres(s.landAres);
+  // La route et le moteur comptent en m2 ; 1 are = 100 m2.
+  const landSqm = Number.isFinite(ares) ? Math.round(ares * 100) : undefined;
+  const built = s.type === "immeuble" || s.type === "commerce";
   if (s.type === "terrain") {
-    body.landSurface = optNum(s.landSurface);
+    Object.assign(body, { landSurface: landSqm, constructible: s.constructible || undefined, viabilise: s.viabilise || undefined, papApprouve: s.pap || undefined });
+  } else if (s.type === "immeuble") {
+    Object.assign(body, {
+      livingSurface: optNum(s.surfaceTotal),
+      surfaceTotal: optNum(s.surfaceTotal),
+      unitsCount: optNum(s.units),
+      shopsCount: optNum(s.shops),
+      annualRent: optNum(s.rents),
+      occupancyPct: optNum(s.occupancy),
+    });
   } else {
     body.livingSurface = optNum(s.livingSurface);
     body.surfaceTotal = optNum(s.surfaceTotal);
+  }
+  if (built) {
+    body.year = s.yearUnknown ? undefined : optNum(s.year);
+    if (s.type === "commerce") {
+      body.condition = s.condition || undefined;
+      if (s.energy && s.energy !== "unknown") body.energy = s.energy;
+    }
   }
 
   if (residential) {
@@ -377,26 +497,36 @@ export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unk
       body.futureWorks = { categories: WORK_CATEGORIES.filter((c) => s.futureCats.includes(c)), ...(amount !== undefined ? { amount } : {}) };
     }
 
-    body.balconyArea = optNum(s.balcony);
-    body.terraceArea = optNum(s.terrace);
+    body.balconyArea = picked(s.outdoorPick, "balcon") ? optNum(s.balcony) : 0;
+    body.terraceArea = picked(s.outdoorPick, "terrasse") ? optNum(s.terrace) : 0;
     body.caveArea = optNum(s.cave);
   }
+  const placesOut = picked(s.parkingPick, "exterieur") ? (optNum(s.parkingOut) ?? 0) : 0;
+  const garages = picked(s.parkingPick, "garage") ? (optNum(s.garages) ?? 0) : 0;
+  // Garage ferme : place interieure pour le moteur, compte a part pour l'avis.
+  const placesIn = (picked(s.parkingPick, "interieur") ? (optNum(s.parkingIn) ?? 0) : 0) + garages;
+  if (residential && garages > 0) body.closedGarages = garages;
 
   if (flat) {
     body.floorType = s.floorType || undefined;
     if (s.lift !== null) body.lift = s.lift;
     if (s.vefa !== null) body.vefa = s.vefa;
     body.atypicalType = s.atypicalType || undefined;
-    body.gardenArea = optNum(s.garden);
-    body.parkingIndoor = optNum(s.parkingIn);
-    body.parkingOutdoor = optNum(s.parkingOut);
+    body.totalFloors = optNum(s.totalFloors);
+    body.gardenArea = picked(s.outdoorPick, "jardin") ? optNum(s.garden) : 0;
+    body.parkingIndoor = placesIn;
+    body.parkingOutdoor = placesOut;
   }
 
   if (house) {
-    body.landSurface = optNum(s.landSurface);
-    body.basementFinishedSqm = optNum(s.basement);
-    body.parkingInterior = optNum(s.parkingIn);
-    body.parkingExterior = optNum(s.parkingOut);
+    // Le jardin d'une maison fait partie du terrain, deja demande en ares.
+    body.landSurface = landSqm;
+    body.houseKind = s.houseKind || undefined;
+    body.levels = optNum(s.levels);
+    body.basementKind = s.basementKind || undefined;
+    body.basementFinishedSqm = s.basementKind === "amenage" ? optNum(s.basement) : 0;
+    body.parkingInterior = placesIn;
+    body.parkingExterior = placesOut;
   }
 
   const first = s.firstName.trim();
@@ -406,7 +536,10 @@ export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unk
     prixAchat: optNum(s.prixAchat),
     anneeAchat: optNum(s.anneeAchat),
     adresseBien: s.adresse.trim() || undefined,
-    relanceAccord: s.relance || undefined,
+    replyLang: s.replyLang || (REPLY_LANGS as readonly string[]).find((l) => l === ctx.locale) || "fr",
+    optSixMois: s.optSixMois || undefined,
+    optBarometre: s.optBarometre || undefined,
+    [HONEYPOT]: s.piege || undefined,
     contactFirstName: first || undefined,
     contactLastName: last || undefined,
     contactName: `${first} ${last}`.trim() || undefined,
@@ -426,13 +559,14 @@ export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unk
 }
 
 /** Ecran a revoir apres un refus de la route. */
-export function stepForRefusal(kind: "country" | "commune" | "unrealistic" | "no_data" | "manual" | "error", type: QState["type"]): StepId {
-  if (kind === "country" || kind === "commune" || kind === "no_data") return "lieu";
-  if (kind === "unrealistic") return type === "terrain" ? "terrain" : "surface";
-  // Avis de valeur sur visite : terrain de plus de 2 000 m2, ou travaux a
-  // prevoir au-dela du garde-fou du moteur.
-  if (kind === "manual") return type === "terrain" ? "terrain" : "aprevoir";
-  return "coordonnees";
+export function stepForRefusal(kind: "country" | "commune" | "error"): StepId {
+  return kind === "error" ? "coordonnees" : "lieu";
+}
+
+/** Delai annonce, en heures : 48 si la demande arrive un samedi ou un dimanche (jour de Luxembourg), sinon 24. */
+export function delaiReponseHeures(recu: Date): 24 | 48 {
+  const jour = new Date(`${luxembourgIsoDate(recu)}T12:00:00Z`).getUTCDay();
+  return jour === 6 || jour === 0 ? 48 : 24;
 }
 
 /** Lecture prudente d'un etat sauvegarde (sessionStorage) : champs connus seulement. */
@@ -462,96 +596,13 @@ export function restoreState(raw: unknown): QState {
   const LEGACY_TYPES: Record<string, QType> = { penthouse: "appartement", duplex: "appartement", villa: "maison" };
   if (typeof out.type === "string" && Object.hasOwn(LEGACY_TYPES, out.type)) out.type = LEGACY_TYPES[out.type];
   if (!(PROPERTY_TYPES as readonly string[]).includes(out.type as string)) out.type = "";
-  if (!(DELAIS_VENTE as readonly string[]).includes(out.delaiVente as string)) out.delaiVente = "";
-  return out as unknown as QState;
-}
-
-// ---- Demande d'estimation sur mesure depuis le resultat (17 dec. 2026) ----
-
-/** Longueur maximale du message accepte par /api/contact (RULES.message). */
-export const REQUEST_MESSAGE_MAX = RULES.message.max;
-
-export interface RecapLine {
-  label: string;
-  value: string;
-}
-
-export interface EstimateRequestBody {
-  name: string;
-  email: string;
-  phone?: string;
-  subject: "estimation";
-  message: string;
-  lang: string;
-  captchaToken?: string;
-}
-
-/** Etat du bouton du resultat : un seul envoi reussi par resultat. */
-export type RequestStatus = "idle" | "sending" | "sent" | "error";
-
-/** Envoi permis : jamais pendant un envoi ni apres un envoi reussi. */
-export function canSendRequest(status: RequestStatus, captchaReady: boolean): boolean {
-  return (status === "idle" || status === "error") && captchaReady;
-}
-
-/**
- * Corps envoye a /api/contact par le bouton du resultat. Coordonnees reprises
- * du questionnaire (rien a retaper) ; message ecrit par le code, sans IA :
- * titre, reponses en lignes courtes, resultat en ligne, mention d'origine.
- * Si le message depasse la limite de la route, le message libre du client
- * est raccourci, puis les dernieres reponses sont retirees (jamais le type,
- * le lieu, le resultat ni les coordonnees).
- */
-export function buildEstimateRequest(args: {
-  s: QState;
-  title: string;
-  answers: RecapLine[];
-  note?: RecapLine;
-  result: RecapLine;
-  footer: string;
-  locale: string;
-  captchaToken: string | null;
-}): EstimateRequestBody {
-  const { s, locale } = args;
-  // Francais : espace insecable devant les deux-points (typographie du site).
-  const sep = locale === "fr" ? "\u00a0: " : ": ";
-  const line = (r: RecapLine) => `${r.label}${sep}${r.value}`.replace(/\s*[\r\n]+\s*/g, " ").trim();
-  const answers = args.answers.filter((r) => r.value.trim()).map(line);
-  const head = [args.title, ""];
-  const tail = ["", line(args.result), "", args.footer];
-  let note = args.note && args.note.value.trim() ? line(args.note) : "";
-  const compose = () => [...head, ...answers, ...(note ? [note] : []), ...tail].join("\n");
-  let message = compose();
-  if (message.length > REQUEST_MESSAGE_MAX && note) {
-    const over = message.length - REQUEST_MESSAGE_MAX;
-    note = note.length - over - 1 > 40 ? `${note.slice(0, note.length - over - 1)}…` : "";
-    message = compose();
-  }
-  while (message.length > REQUEST_MESSAGE_MAX && answers.length > 2) {
-    answers.pop();
-    message = compose();
-  }
-  const phone = s.phone.trim();
-  const body: EstimateRequestBody = {
-    name: `${s.firstName.trim()} ${s.lastName.trim()}`.trim(),
-    email: s.email.trim(),
-    phone: phone || undefined,
-    subject: "estimation",
-    message,
-    lang: locale,
-    captchaToken: args.captchaToken ?? undefined,
+  // Listes fermees : une valeur inconnue du navigateur redevient « pas repondu ».
+  const LISTES: Partial<Record<keyof QState, readonly string[]>> = {
+    delaiVente: DELAIS_PROPOSES, houseKind: HOUSE_KINDS, basementKind: BASEMENTS, constructible: OUI_NON_NSP, viabilise: OUI_NON_NSP, pap: OUI_NON_NSP, replyLang: REPLY_LANGS, condition: CONDITIONS_PROPOSEES,
   };
-  if (!body.phone) delete body.phone;
-  if (!body.captchaToken) delete body.captchaToken;
-  return body;
-}
-
-/**
- * Serie 4 (26/12, decision de Julien) : coordonnees commencees ? La
- * fourchette de prix s'affiche sans coordonnees ; des qu'un champ est
- * rempli, les quatre doivent etre valides (meme regle que le serveur), et
- * l'avis de valeur detaille n'est envoye qu'avec elles.
- */
-export function contactTypedIn(s: Pick<QState, "firstName" | "lastName" | "email" | "phone">): boolean {
-  return Boolean(s.firstName.trim() || s.lastName.trim() || s.email.trim() || s.phone.trim());
+  for (const [k, l] of Object.entries(LISTES)) if (!l.includes(out[k] as string)) out[k] = "";
+  const propre = (v: unknown, l: readonly string[]) => (v === "aucun" ? "aucun" : listOf(String(v ?? "")).filter((x) => l.includes(x)).join(","));
+  out.outdoorPick = propre(out.outdoorPick, OUTDOORS);
+  out.parkingPick = propre(out.parkingPick, PARKINGS);
+  return out as unknown as QState;
 }
