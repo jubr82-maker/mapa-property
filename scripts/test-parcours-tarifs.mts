@@ -36,6 +36,7 @@ const db = installFakeSupabase({
   estimation_requests: [], estimation_avis: [], estimation_visite_journal: [], email_log: [], email_preferences: [], reglages_prix: [], reglages_prix_historique: [],
   prix_officiels_imports: [], prix_officiels_lignes: [], admin_taches: [], admin_taches_cochees: [], quiz: [], publications_semaine: [], crm_affaires: [], kyc_dossiers: [], leads: [], reseaux_publications: [], properties: [],
 });
+db.defauts.estimation_visite_journal = () => ({ le: new Date().toISOString() }); // DEFAULT now() du SQL 74
 type Envoi = { to: unknown; subject?: string; text?: string; html?: string; attachments?: { filename: string; content: Buffer }[] };
 const envois: Envoi[] = [];
 (createRequire(import.meta.url)("nodemailer") as { createTransport: () => unknown }).createTransport = () => ({ sendMail: async (m: Envoi) => void envois.push(m) });
@@ -170,6 +171,7 @@ const demande = (inputs: Record<string, unknown>) => {
   envois.length = 0;
   db.missing.clear();
   db.tables.estimation_visite_journal = [];
+  db.tables.estimation_envois = [];
   db.tables.estimation_avis = [];
   db.tables.estimation_requests = [{ id: ID, created_at: "2026-12-27T08:00:00Z", contact_name: "Client Exemple 1", contact_email: "exemple1@domaine-test.lu", consent: true, locale: "fr", inputs: { type: "appartement", commune: "Steinfort", livingSurface: 85, replyLang: "fr", ...inputs }, client_output: {}, internal_output: null, status: "new" }];
 };
@@ -201,7 +203,8 @@ await test("rapport d'une convenance bloque par le serveur tant que ce n'est pas
   assert.equal(envois.length, 1);
   assert.ok(envois[0].text!.includes("Julien Brebion, directeur immobilier chez MAPA Property"));
   assert.ok(!envois[0].attachments![0].filename.includes("Client"), "nom du fichier sans le nom du client");
-  assert.deepEqual(db.tables.estimation_visite_journal.map((l) => l.evenement), ["paye", "non_paye", "paye", "rapport_envoye"], "chaque changement est une ligne datee");
+  assert.deepEqual(db.tables.estimation_visite_journal.map((l) => l.evenement), ["paye", "non_paye", "paye"], "chaque changement est une ligne datee");
+  assert.deepEqual(db.tables.estimation_envois.map((l) => [l.genre, l.etat]), [["rapport", "envoye"]]);
   assert.ok(/\ble\s+timestamptz NOT NULL DEFAULT now\(\)/i.test(lire("supabase/manual/74_suivi_des_visites_payantes.sql")), "date posee par la base");
 });
 
@@ -214,8 +217,9 @@ await test("convenance sans visite demandee, base du suivi absente ou illisible 
   assert.deepEqual(await A.changerPaiementAction(ID, true), { ok: false, erreur: "sql74" });
   db.missing.clear();
   assert.equal(envois.length, 0);
-  assert.equal(V.rapportBloque("convenance", { paye: false }), true);
-  assert.equal(V.rapportBloque("vente", { paye: false }), false);
+  assert.equal(V.rapportBloque("convenance", { paye: false }), "non_paye");
+  assert.equal(V.rapportBloque("vente", { paye: false }), null);
+  assert.equal(V.rapportBloque(null, { paye: true }), "raison");
 });
 
 await test("vente : rapport libre, aucun paiement a noter ; fichier qui n'est pas un PDF refuse", async () => {

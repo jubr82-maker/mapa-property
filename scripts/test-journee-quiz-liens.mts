@@ -252,7 +252,7 @@ await test("Aujourd'hui : taches de toutes les sources, dans l'ordre d'urgence, 
   vider();
   const avis = (n: number, x: Record<string, unknown>) => ({ estimation_id: ID(n), avis: { type: "appartement", commune: "Steinfort" }, statut: "a_faire", echeance: "2027-01-06T15:00:00Z", valide_le: null, ...x });
   db.tables.estimation_avis = [avis(4, {}), avis(5, { statut: "envoye", valide_le: "2027-01-06T09:00:00Z" }), avis(6, { statut: "envoye", valide_le: "2027-01-04T09:00:00Z" })];
-  db.tables.estimation_requests = [{ id: ID(4), status: "new", created_at: "2027-01-05T10:00:00Z", contact_name: "Client Exemple 1" }, { id: "vieux", status: "new", created_at: "2027-01-02T10:00:00Z" }];
+  db.tables.estimation_requests = [{ id: ID(4), status: "new", created_at: "2027-01-05T10:00:00Z", contact_name: "Client Exemple 1", inputs: { delaiVente: "3_mois" } }, { id: "vieux", status: "new", created_at: "2027-01-02T10:00:00Z", inputs: { delaiVente: "3_mois" } }];
   db.tables.crm_affaires = [{ id: "a", reference: "AF-FICTIF-1", statut: "en_cours", date_compromis_prevue: "2027-01-08" }, { id: "b", reference: "AF-FICTIF-2", statut: "en_cours", date_compromis_prevue: "2027-03-01" }];
   db.tables.kyc_dossiers = [{ id: "k", reference: "KYC-FICTIF-1", decision: null }];
   db.tables.quiz = [structuredClone(LIGNE_QUIZ)];

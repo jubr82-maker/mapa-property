@@ -16,6 +16,8 @@ export type FakeDb = {
   externalCalls: { url: string; headers: Record<string, string>; body: string }[];
   /** Cle unique par table (insertion en double refusee, code 23505). */
   unique: Record<string, string>;
+  /** Valeurs posees par la base (DEFAULT) a l'ajout d'une ligne. */
+  defauts: Record<string, () => Row>;
   /**
    * Faux espace de stockage (copie hors ligne KYC, dec. 2026) : contenu
    * par "<espace>/<chemin>", servi sur /storage/v1/object/<espace>/<chemin>.
@@ -68,7 +70,7 @@ function matches(row: Row, key: string, expr: string): boolean {
 const RESERVED = new Set(["select", "order", "limit", "offset", "on_conflict", "columns"]);
 
 export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb {
-  const db: FakeDb = { tables: structuredClone(initial), missing: new Set(), rpc: {}, calls: [], blocked: [], externalCalls: [], unique: {}, storage: {} };
+  const db: FakeDb = { tables: structuredClone(initial), missing: new Set(), rpc: {}, calls: [], blocked: [], externalCalls: [], unique: {}, storage: {}, defauts: {} };
   let seq = 1000;
   process.env.NEXT_PUBLIC_SUPABASE_URL = FAKE_SUPABASE_URL;
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "fake-anon";
@@ -127,7 +129,8 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
     const match = (r: Row) => filters.every(([k, v]) => {
       if (k === "or") {
         if (!db.evalOr) return true;
-        return v.replace(/^\(|\)$/g, "").split(",").some((t) => {
+        // Virgules hors parentheses seulement : « col.not.in.(a,b) » reste entier.
+        return v.replace(/^\(|\)$/g, "").split(/,(?![^(]*\))/).some((t) => {
           const i = t.indexOf(".");
           return i > 0 && matches(r, t.slice(0, i), t.slice(i + 1));
         });
@@ -171,9 +174,11 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
           const hit = rows.find((x) => keys.every((k) => String(x[k]) === String(r[k])));
           if (hit) { Object.assign(hit, r); inserted.push({ ...hit }); continue; }
         }
+        // Ajout seulement si la ligne n'existe pas (ON CONFLICT DO NOTHING).
+        if (conflict && prefer.includes("resolution=ignore-duplicates") && rows.some((x) => conflict.split(",").every((k) => String(x[k]) === String(r[k])))) continue;
         const uk = db.unique[table];
         if (uk && r[uk] !== undefined && r[uk] !== null && rows.some((x) => String(x[uk]) === String(r[uk]))) return json({ code: "23505", message: "duplicate key" }, 409);
-        const row = { id: r.id ?? String(seq++), created_at: r.created_at ?? new Date().toISOString(), ...r };
+        const row = { ...db.defauts[table]?.(), id: r.id ?? String(seq++), created_at: r.created_at ?? new Date().toISOString(), ...r };
         rows.push(row);
         inserted.push({ ...row });
       }

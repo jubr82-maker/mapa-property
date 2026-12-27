@@ -33,7 +33,7 @@ for (const k of ["OUTLOOK_BROUILLONS_ACTIF", "IONOS_IMAP_HOST", "IONOS_IMAP_USER
 process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 Object.assign(process.env, { SMTP_HOST: "smtp.fictif.invalid", SMTP_PORT: "465", SMTP_USER: "fictif", SMTP_PASSWORD: "fictif" });
 const ID = "00000000-0000-4000-8000-0000000000e1";
-const db = installFakeSupabase({ estimation_requests: [], estimation_avis: [], email_log: [], email_preferences: [], reglages_prix: [], reglages_prix_historique: [], prix_officiels_imports: [], prix_officiels_lignes: [], email_modeles_textes: [], properties: [] });
+const db = installFakeSupabase({ estimation_requests: [], estimation_avis: [], estimation_envois: [], email_log: [], email_preferences: [], reglages_prix: [], reglages_prix_historique: [], prix_officiels_imports: [], prix_officiels_lignes: [], email_modeles_textes: [], properties: [] });
 db.unique.estimation_avis = "estimation_id"; // cle primaire du SQL 70
 const nodemailer =createRequire(import.meta.url)("nodemailer") as { createTransport: () => unknown };
 type Envoi = { to: unknown; subject?: string; html?: string; attachments?: { filename: string }[] };
@@ -41,7 +41,8 @@ const envois: Envoi[] = [];
 let panne = false;
 nodemailer.createTransport = () => ({
   sendMail: async (m: Envoi) => {
-    if (panne) throw new Error("panne fictive");
+    // Refus net du serveur d'e-mail : rien n'est parti (la reponse perdue : test-corrections-2.mts).
+    if (panne) throw Object.assign(new Error("panne fictive"), { code: "EAUTH" });
     envois.push(m);
   },
 });
@@ -56,7 +57,7 @@ const L = await import("../lib/email/layout");
 const { MODELES_EMAIL, LANGUES_EMAIL, texteValide } = await import("../lib/email/modeles-clients");
 const { modelePourOutlook, lireSaisie } = await import("../lib/email/modele-outlook");
 
-const bien = { type: "appartement", commune: "Steinfort", livingSurface: 85, condition: "good", lift: true, replyLang: "fr" };
+const bien = { type: "appartement", commune: "Steinfort", livingSurface: 85, condition: "good", lift: true, replyLang: "fr", delaiVente: "3_mois" };
 const avis = A.preparerAvis(bien, A.REGLAGES_VIDES, { annee: 2026 })!;
 const change = (x: Record<string, unknown> = {}) => ({ prix: avis.prix, ajustement: 2, surface: 85, fourchettePct: 5, pcts: avis.lignes.map(() => 1), montants: avis.montants.map((m) => ({ montant: m.montant })), langue: "fr", ...x });
 const depart = () => {
@@ -64,6 +65,7 @@ const depart = () => {
   envois.length = 0;
   db.missing.clear();
   db.tables.estimation_avis = [];
+  db.tables.estimation_envois = [];
   db.tables.estimation_requests = [{ id: ID, created_at: "2027-01-06T10:00:00Z", contact_name: "Client Exemple 1", contact_email: "exemple1@domaine-test.lu", consent: true, locale: "fr", inputs: bien, client_output: {}, internal_output: null, status: "new" }];
 };
 
@@ -108,7 +110,10 @@ await test("valider et envoyer : un e-mail avec le PDF, avis note envoye, jamais
   assert.equal(l.statut, "envoye");
   assert.ok(l.valide_le);
   assert.equal(db.tables.estimation_requests[0].status, "avis_sent");
-  for (const f of [S.envoyerAvisAction, S.enregistrerAvisAction, S.brouillonAvisAction, S.marquerEnvoyeAction]) assert.deepEqual(await f(ID, change({ prix: 9000 })), { ok: false, erreur: "deja_envoye" });
+  for (const f of [S.envoyerAvisAction, S.enregistrerAvisAction, S.brouillonAvisAction, S.marquerEnvoyeAction]) {
+    const x = await f(ID, change({ prix: 9000 }));
+    assert.ok(!x.ok && x.erreur === "deja_envoye" && /2026|202\d/.test(x.quand!.date) && /\d\d.\d\d/.test(x.quand!.heure), JSON.stringify(x));
+  }
   assert.equal(envois.length, 1);
 });
 await test("deux onglets en meme temps : un seul e-mail ; envoi refuse : l'avis reste a envoyer", async () => {
@@ -122,7 +127,7 @@ await test("deux onglets en meme temps : un seul e-mail ; envoi refuse : l'avis 
   const e = await S.envoyerAvisAction(ID, change());
   panne = false;
   assert.deepEqual(e, { ok: false, erreur: "envoi" });
-  assert.deepEqual([db.tables.estimation_avis[0].statut, db.tables.estimation_avis[0].valide_le], ["a_faire", null]);
+  assert.deepEqual([db.tables.estimation_avis[0].statut, db.tables.estimation_avis[0].valide_le ?? null], ["a_faire", null]);
   assert.deepEqual(await S.envoyerAvisAction(ID, change()), { ok: true }, "un nouvel essai reste possible");
 });
 await test("sans adresse ou sans accord : aucun envoi", async () => {

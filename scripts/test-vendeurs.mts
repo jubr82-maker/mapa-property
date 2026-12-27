@@ -177,7 +177,7 @@ await test("moteur et coefficients inchanges depuis la production 8d34d3a ; impo
     // Avis de valeur du 27 dec. 2026 : documents et reglages, hors moteur et coefficients.
     ...["value-opinion-generate.ts", "value-opinion-pdf.ts", "avis.ts", "avis-calcul.ts", "avis-serveur.ts", "avis-donnees.ts", "avis-textes.ts", "avis-import.ts", "prix-reference.ts", "repere-pdf.ts",
       // Deux parcours du 27 dec. 2026 : tarifs et suivi des visites, jamais lus par le moteur.
-      "tarifs-visite.ts", "tarifs-visite-publics.ts", "visite-suivi.ts"].map((f) => `:(exclude)lib/estimation/${f}`),
+      "tarifs-visite.ts", "tarifs-visite-publics.ts", "visite-suivi.ts", "envoi-unique.ts"].map((f) => `:(exclude)lib/estimation/${f}`),
     ":(exclude)lib/data/indice-prix.ts",
   ], { cwd: root, encoding: "utf8" }), "");
   assert.ok(!lire("lib/estimation/engine.ts").includes("observatoire_prix_annonces"));
