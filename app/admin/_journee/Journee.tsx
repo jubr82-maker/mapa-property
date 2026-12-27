@@ -63,6 +63,12 @@ export async function Journee({ prenom, alertes, donnees, maintenant }: { prenom
           <Link className="kn-btn" href="/admin/reglages-prix?partie=visite">{t("tarifs_ouvrir")}</Link>
         </p>
       ) : null}
+      {donnees.copiesRatees > 0 ? (
+        <p className="kn-bandeau kn-bandeau-alerte" role="alert" data-copies-ratees>
+          <span>{t("copies_ratees", { n: donnees.copiesRatees })}</span>
+          <Link className="kn-btn" href="/admin/sante">{t("copies_ouvrir")}</Link>
+        </p>
+      ) : null}
       <header>
         <h1 className="kn-h1">{prenom ? t("bonjour", { prenom }) : t("bonjour_seul")}</h1>
         <p>{jour.charAt(0).toUpperCase() + jour.slice(1)}</p>

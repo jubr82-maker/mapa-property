@@ -19,9 +19,12 @@
 //     compteurs, codes de statut/erreur techniques, jamais d'adresse,
 //     de nom ou de contenu de message.
 
+import { randomUUID } from "node:crypto";
 import { contientPiege } from "@/lib/security/piege";
 import nodemailer, { type Transporter } from "nodemailer";
+import MailComposer from "nodemailer/lib/mail-composer";
 import { emailClient, emailHtml } from "@/lib/email/layout";
+import { copierEnvoye, type OptionsImap } from "@/lib/email/outlook";
 import { ensurePreferenceToken, preferencesUrl, PREFERENCES_FOOTER } from "@/lib/email/preferences";
 
 const FROM_NAME = "MAPA Property";
@@ -253,23 +256,28 @@ function nonParti(e: unknown): boolean {
   return REFUS_CERTAINS.has(x?.code ?? "") || x?.syscall === "connect" || x?.message === "Connection timeout" || x?.message === "Greeting never received";
 }
 
+/** Le message complet. Numero et date fixes : la copie dans « Elements envoyes » est le meme e-mail que celui du client. */
+const messageDe = (args: SendMailArgs, date: Date) => ({
+  from: `"${FROM_NAME}" <${FROM_ADDRESS}>`,
+  to: args.to,
+  replyTo: stripHeaderBreaks(args.replyTo ?? SMTP_REPLY_TO),
+  // En-tetes sans retour a la ligne (injection d'en-tetes, OWASP ASVS
+  // 5.2.3) : le sujet contient des donnees saisies par les visiteurs.
+  subject: stripHeaderBreaks(args.subject),
+  text: args.text,
+  ...(args.html ? { html: args.html } : {}),
+  ...(args.attachments?.length ? { attachments: args.attachments } : {}),
+  ...(args.listUnsubscribe || args.listUnsubscribeUnClic ? { headers: entetesDesinscription(args) } : {}),
+  messageId: `<${randomUUID()}@${FROM_ADDRESS.split("@")[1]}>`,
+  date,
+});
+
 async function attemptSend(
   transporter: Transporter,
-  args: SendMailArgs,
+  message: ReturnType<typeof messageDe>,
 ): Promise<SendMailResult> {
   try {
-    await transporter.sendMail({
-      from: `"${FROM_NAME}" <${FROM_ADDRESS}>`,
-      to: args.to,
-      replyTo: stripHeaderBreaks(args.replyTo ?? SMTP_REPLY_TO),
-      // En-tetes sans retour a la ligne (injection d'en-tetes, OWASP ASVS
-      // 5.2.3) : le sujet contient des donnees saisies par les visiteurs.
-      subject: stripHeaderBreaks(args.subject),
-      text: args.text,
-      ...(args.html ? { html: args.html } : {}),
-      ...(args.attachments?.length ? { attachments: args.attachments } : {}),
-      ...(args.listUnsubscribe || args.listUnsubscribeUnClic ? { headers: entetesDesinscription(args) } : {}),
-    });
+    await transporter.sendMail(message);
     return { ok: true };
   } catch (e) {
     return { ok: false, error: errorCode(e), incertain: !nonParti(e) };
@@ -297,7 +305,9 @@ export function maskEmail(email: string): string {
 
 // Journal des envois (oct. 2026) : destinataire masque, type, resultat,
 // code d'echec. Jamais le sujet ni le contenu. Best effort.
-async function logEmail(args: SendMailArgs, result: SendMailResult): Promise<void> {
+// copie : copie dans « Elements envoyes » faite (true), echouee (false), ou
+// interrupteur eteint (null), colonne du SQL 74.
+async function logEmail(args: SendMailArgs, result: SendMailResult, copie: boolean | null = null): Promise<void> {
   try {
     const to = Array.isArray(args.to) ? args.to : [args.to];
     const { supabaseService } = await import("@/lib/supabase-service");
@@ -309,15 +319,22 @@ async function logEmail(args: SendMailArgs, result: SendMailResult): Promise<voi
     };
     // Origine de l'envoi (SQL 46) : une preversion ou un essai local ne doit
     // jamais faire croire que les e-mails du site en ligne repartent.
-    let { error } = await supabaseService().from("email_log").insert({ ...row, source: process.env.VERCEL_ENV ?? "local" });
-    if (error && (error.code === "PGRST204" || error.code === "42703")) ({ error } = await supabaseService().from("email_log").insert(row));
+    const source = process.env.VERCEL_ENV ?? "local";
+    const versions = [...(copie === null ? [] : [{ ...row, source, copie_envoyes: copie }]), { ...row, source }, row];
+    let error: { code?: string } | null = null;
+    for (const v of versions) {
+      ({ error } = await supabaseService().from("email_log").insert(v));
+      // Colonne pas encore ajoutee : la meme ligne sans elle.
+      if (error?.code !== "PGRST204" && error?.code !== "42703") break;
+    }
     if (error) console.warn("[email/smtp] journal des envois indisponible", { code: error.code });
   } catch {
     console.warn("[email/smtp] journal des envois indisponible");
   }
 }
 
-export async function sendMail(args: SendMailArgs): Promise<SendMailResult> {
+/** `imap` : faux client IMAP des controles ; en ligne, le vrai (lib/email/outlook.ts). */
+export async function sendMail(args: SendMailArgs, imap?: OptionsImap): Promise<SendMailResult> {
   // Preversion Vercel : jamais d'e-mail a un visiteur, seulement aux
   // destinataires internes configures (audit de securite, oct. 2026).
   if (process.env.VERCEL_ENV === "preview") {
@@ -356,14 +373,16 @@ export async function sendMail(args: SendMailArgs): Promise<SendMailResult> {
     return res;
   }
 
-  let result = await attemptSend(transporter, args);
+  const date = new Date();
+  const message = messageDe(args, date);
+  let result = await attemptSend(transporter, message);
   if (!result.ok && !(args.unique && result.incertain)) {
     console.error("[email/smtp] premier envoi echoue, nouvelle tentative", {
       recipients,
       error: result.error,
     });
     await sleep(RETRY_DELAY_MS);
-    result = await attemptSend(transporter, args);
+    result = await attemptSend(transporter, message);
   }
 
   if (!result.ok) {
@@ -374,6 +393,8 @@ export async function sendMail(args: SendMailArgs): Promise<SendMailResult> {
   } else {
     console.log("[email/smtp] envoi reussi", { recipients });
   }
-  await logEmail(args, result);
+  // L'e-mail est parti : une copie ratee est notee au journal et montree dans l'admin, elle ne change jamais le resultat.
+  const copie = result.ok ? await copierEnvoye(() => new MailComposer({ ...message, disableFileAccess: true, disableUrlAccess: true }).compile().build(), date, imap) : null;
+  await logEmail(args, result, copie);
   return result;
 }

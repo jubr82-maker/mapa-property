@@ -48,6 +48,8 @@ export type EmailLogRow = {
   failure_reason: string | null;
   /** Origine (SQL 46) : production, preview, local ; absente avant le SQL 46. */
   source?: string | null;
+  /** Copie dans « Elements envoyes » (SQL 74) : faite, ratee, ou null (interrupteur eteint). */
+  copie_envoyes?: boolean | null;
 };
 
 export async function loadEmailLog(limit = 100): Promise<{ available: boolean; rows: EmailLogRow[]; failuresToday: number }> {
@@ -59,7 +61,9 @@ export async function loadEmailLog(limit = 100): Promise<{ available: boolean; r
       .limit(limit);
   // Finitions (dec. 2026) : colonne source (origine de l'envoi, SQL 46) ;
   // sans elle (SQL 46 pas encore passe), lecture comme avant.
-  let { data, error } = await read("created_at,recipient_masked,kind,success,failure_reason,source");
+  // De meme pour copie_envoyes (SQL 74).
+  let { data, error } = await read("created_at,recipient_masked,kind,success,failure_reason,source,copie_envoyes");
+  if (error) ({ data, error } = await read("created_at,recipient_masked,kind,success,failure_reason,source"));
   if (error) ({ data, error } = await read("created_at,recipient_masked,kind,success,failure_reason"));
   if (error) return { available: false, rows: [], failuresToday: 0 };
   const rows = (data ?? []) as unknown as EmailLogRow[];

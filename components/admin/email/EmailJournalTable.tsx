@@ -25,7 +25,7 @@ export function EmailJournalTable({ rows, t }: { rows: EmailLogRow[]; t: T }) {
             <Td>
               <Pill tone={r.success ? "ok" : "critical"}>{r.success ? t("result_ok") : t("result_failed")}</Pill>
             </Td>
-            <Td texte>{motif ? <span className="font-semibold text-red-800">{t(motif.cle, motif.valeurs)}</span> : ""}</Td>
+            <Td texte>{motif ? <span className="font-semibold text-red-800">{t(motif.cle, motif.valeurs)}</span> : r.copie_envoyes === false ? <span className="font-semibold text-red-800">{t("copie_ratee")}</span> : ""}</Td>
           </tr>
         );
       })}

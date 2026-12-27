@@ -3,6 +3,9 @@
 // Outlook le synchronise ; Julien l'ouvre, relit et envoie. Cette voie
 // n'envoie jamais d'e-mail.
 //
+// Copie des e-mails envoyes par le site dans « Elements envoyes » (copierEnvoye,
+// memes secrets, autre interrupteur : OUTLOOK_COPIE_ENVOYES_ACTIF="1").
+//
 // Serveur seulement (secrets), apres controle de la session admin par l'action
 // qui l'appelle. ETEINT par defaut : sans OUTLOOK_BROUILLONS_ACTIF="1",
 // aucune connexion n'est ouverte. Le mot de passe ne sort jamais d'ici : ni
@@ -25,8 +28,9 @@ export type ResultatBrouillon = { ok: true } | { ok: false; raison: RaisonBrouil
 /** Ce qui sert d'imapflow (le vrai client, ou un faux client dans les controles). */
 export interface ClientImap {
   connect(): Promise<unknown>;
-  list(): Promise<{ path: string; name: string; specialUse?: string }[]>;
-  append(path: string, content: Buffer, flags?: string[]): Promise<unknown>;
+  /** specialUseSource « name » : marqueur devine par le client d'apres le nom, pas annonce par le serveur. */
+  list(): Promise<{ path: string; name: string; specialUse?: string; specialUseSource?: string }[]>;
+  append(path: string, content: Buffer, flags?: string[], date?: Date): Promise<unknown>;
   logout(): Promise<unknown>;
   close(): void;
 }
@@ -38,6 +42,9 @@ export interface ReglagesImap {
 type Env = Readonly<Record<string, string | undefined>>;
 
 export const outlookActif = (env: Env = process.env): boolean => env.OUTLOOK_BROUILLONS_ACTIF === "1";
+export const copieEnvoyesActive = (env: Env = process.env): boolean => env.OUTLOOK_COPIE_ENVOYES_ACTIF === "1";
+/** Vrai client, sauf dans les controles (faux client, aucun reseau). */
+export type OptionsImap = { env?: Env; creerClient?: (r: ReglagesImap) => ClientImap | Promise<ClientImap> };
 
 function reglagesImap(env: Env): ReglagesImap | null {
   const host = env.IONOS_IMAP_HOST?.trim();
@@ -48,7 +55,7 @@ function reglagesImap(env: Env): ReglagesImap | null {
 
 async function clientReel(r: ReglagesImap): Promise<ClientImap> {
   const { ImapFlow } = await import("imapflow");
-  return new ImapFlow({
+  const client = new ImapFlow({
     host: r.host,
     port: 993,
     secure: true,
@@ -57,7 +64,10 @@ async function clientReel(r: ReglagesImap): Promise<ClientImap> {
     connectionTimeout: 15_000,
     greetingTimeout: 10_000,
     socketTimeout: 30_000,
-  }) as unknown as ClientImap;
+  });
+  // Coupure entre deux commandes : sans cet ecouteur, elle arreterait le serveur.
+  client.on("error", () => {});
+  return client as unknown as ClientImap;
 }
 
 const uneLigne = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
@@ -96,7 +106,7 @@ export function dossierBrouillons(dossiers: readonly { path: string; name: strin
 /** Depose le brouillon. Ne throw jamais ; n'envoie jamais rien. */
 export async function deposerBrouillon(
   e: EmailPret,
-  options: { env?: Env; creerClient?: (r: ReglagesImap) => ClientImap | Promise<ClientImap> } = {},
+  options: OptionsImap = {},
 ): Promise<ResultatBrouillon> {
   const env = options.env ?? process.env;
   if (!outlookActif(env)) return { ok: false, raison: "eteint" };
@@ -128,5 +138,49 @@ export async function deposerBrouillon(
     return { ok: false, raison: depotCommence && !e?.responseStatus && !e?.serverResponseCode ? "incertain" : "depot" };
   } finally {
     if (client) await client.logout().catch(() => client?.close());
+  }
+}
+
+/** Dossier des e-mails envoyes : seulement celui que le serveur annonce avec le marqueur \Sent, jamais un nom ecrit ou devine. */
+export const dossierEnvoyes = (dossiers: readonly { path: string; specialUse?: string; specialUseSource?: string }[]): string | null =>
+  dossiers.find((d) => d.specialUse === "\\Sent" && d.specialUseSource !== "name")?.path ?? null;
+
+const DELAI_COPIE_MS = 10_000;
+/**
+ * Range dans « Elements envoyes » la copie d'un e-mail que le site vient
+ * d'envoyer. null : interrupteur eteint. false : la copie n'a pas pu etre
+ * faite ; l'e-mail, lui, est deja parti. Ne throw jamais, 10 secondes au plus.
+ */
+export async function copierEnvoye(message: () => Promise<Buffer>, date: Date, options: OptionsImap & { delaiMs?: number } = {}): Promise<boolean | null> {
+  const env = options.env ?? process.env;
+  if (!copieEnvoyesActive(env)) return null;
+  const reglages = reglagesImap(env);
+  if (!reglages) {
+    console.error("[outlook] copie impossible : configuration incomplete");
+    return false;
+  }
+  let client: ClientImap | null = null;
+  let minuterie: ReturnType<typeof setTimeout> | undefined;
+  const copier = async (): Promise<boolean> => {
+    const contenu = await message();
+    client = await (options.creerClient ?? clientReel)(reglages);
+    await client.connect();
+    const dossier = dossierEnvoyes(await client.list());
+    if (!dossier) {
+      console.error("[outlook] dossier des e-mails envoyes introuvable");
+      return false;
+    }
+    return !!(await client.append(dossier, contenu, ["\\Seen"], date));
+  };
+  try {
+    return await Promise.race([copier(), new Promise<boolean>((_, refuser) => { minuterie = setTimeout(() => refuser({ code: "DELAI" }), options.delaiMs ?? DELAI_COPIE_MS); })]);
+  } catch (err) {
+    const code = (err as { code?: unknown } | null)?.code;
+    console.error("[outlook] copie non faite", { code: typeof code === "string" && /^[A-Za-z_]{2,40}$/.test(code) ? code : "inconnu" });
+    return false;
+  } finally {
+    clearTimeout(minuterie);
+    // Fermeture sans attendre : l'e-mail est parti, rien ne doit retarder la suite.
+    (client as ClientImap | null)?.close();
   }
 }

@@ -22,7 +22,7 @@ const CONTEXTE = { context: "admin_taches.libelle" };
 /** Cle d'une tache automatique : genre et ligne, jamais un nom. Meme regle que le SQL 71. */
 export const CLE_TACHE = /^(avis|affaire|kyc|publi|story):[A-Za-z0-9_-]{1,80}$/;
 
-/** a_confirmer : visite payante demandee sans montant accepte (tarifs illisibles ce jour-la, ou raison changee). */
+/** a_confirmer : tarif accepte different du tarif en vigueur ou non verifie, ou aucun montant accepte ; ferme par « Confirmer le tarif accepte ». */
 type VisiteTache = "gratuite" | "payante" | "a_confirmer" | "devis";
 export type DetailTache =
   | { genre: "avis"; type: string; commune: string; statut: StatutAvis; parcours: Parcours | null; visite: VisiteTache | null }
@@ -68,6 +68,8 @@ export interface Journee {
   incomplete: boolean;
   /** Un des quatre tarifs de visite manque ou ne se lit pas : le site ecrit « sur demande », aucun prix ne part. */
   tarifsIllisibles: boolean;
+  /** E-mails partis depuis hier sans copie dans « Elements envoyes » (interrupteur allume, copie ratee). */
+  copiesRatees: number;
 }
 
 /** A faire d'abord, de la limite la plus proche a la plus lointaine ; sans limite ensuite ; fait en bas. */
@@ -109,7 +111,7 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
   const finDuJour = instantLux(ajouterJours(jour, 1)).toISOString();
   const compter = (table: string) => sb.from(table).select("id", { count: "exact", head: true });
 
-  const [demandes, leads, avisRestants, avisFaits, nbAffaires, affaires, nbKyc, kyc, semaine, catalogue, quiz, main, coches, tarifs] = await Promise.all([
+  const [demandes, leads, avisRestants, avisFaits, nbAffaires, affaires, nbKyc, kyc, semaine, catalogue, quiz, main, coches, tarifs, copiesRatees] = await Promise.all([
     nombre(compter("estimation_requests").gte("created_at", hier).neq("status", "deleted")),
     nombre(compter("leads").or("workflow_status.is.null,workflow_status.eq.new")),
     sb.from("estimation_avis").select("estimation_id,avis,statut,echeance,valide_le").neq("statut", "envoye").order("echeance", { ascending: true }).limit(200),
@@ -125,6 +127,8 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
     sb.from("admin_taches").select("id,libelle,faite_le,cree_le").order("cree_le", { ascending: true }).limit(300),
     sb.from("admin_taches_cochees").select("cle").eq("jour", jour).limit(500),
     lireTarifs(),
+    // Colonne du SQL 74 absente : null, donc aucune alerte.
+    nombre(compter("email_log").eq("copie_envoyes", false).gte("created_at", hier)),
   ]);
 
   const cochees = new Set(((coches.data ?? []) as { cle: string }[]).map((c) => c.cle));
@@ -141,13 +145,17 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
     lus.length ? sb.from("estimation_requests").select("id,status,inputs").in("id", lus.map((a) => a.estimation_id)) : null,
     toutLire<LigneDemande>((de, a) => sb.from("estimation_requests").select("id,status,inputs").eq("inputs->>visiteDemandee", "true").neq("status", "deleted").order("created_at", { ascending: true }).order("id").range(de, a)),
     toutLire<LigneDemande>((de, a) => sb.from("estimation_requests").select("id,status,inputs").neq("status", "deleted").or(`inputs->>delaiVente.is.null,inputs->>delaiVente.not.in.(${connues})`).order("created_at", { ascending: false }).order("id").range(de, a)),
-    toutLire<{ estimation_id: string; evenement: string; le: string }>((de, a) => sb.from("estimation_visite_journal").select("estimation_id,evenement,le").in("evenement", ["devis_envoye", "visite_planifiee", "visite_refusee", "visite_a_planifier"]).order("id", { ascending: false }).range(de, a)),
+    toutLire<{ estimation_id: string; evenement: string; le: string }>((de, a) => sb.from("estimation_visite_journal").select("estimation_id,evenement,le").in("evenement", ["devis_envoye", "visite_planifiee", "visite_refusee", "visite_a_planifier", "tarif_confirme"]).order("id", { ascending: false }).range(de, a)),
   ]);
   const parId = new Map(((demandesLues?.data ?? []) as LigneDemande[]).map((d) => [d.id, d]));
   const retirees = new Set([...parId.values()].filter((d) => d.status === "deleted").map((d) => d.id));
-  const visiteDe = (inputs: LigneDemande["inputs"] | undefined) => {
-    const v = lireVisite(inputs);
-    const visite: VisiteTache | null = !v.demandee ? null : v.surDevis ? "devis" : v.parcours === "vente" ? "gratuite" : v.aConfirmer ? "a_confirmer" : "payante";
+  const evenements = new Map<string, { evenement: string; le: string }[]>();
+  for (const l of journal.lignes) evenements.set(l.estimation_id, [...(evenements.get(l.estimation_id) ?? []), l]);
+  const suiviDe = (id: string) => suiviDepuis(evenements.get(id) ?? []);
+  const visiteDe = (d: LigneDemande | undefined) => {
+    const v = lireVisite(d?.inputs);
+    const confirme = v.ecart && !!d && suiviDe(d.id).tarifConfirmeLe !== null;
+    const visite: VisiteTache | null = !v.demandee ? null : v.surDevis ? "devis" : v.parcours === "vente" ? "gratuite" : v.aConfirmer && !confirme ? "a_confirmer" : "payante";
     return { parcours: v.parcours, visite };
   };
   const texte = (v: unknown) => (typeof v === "string" ? v : "");
@@ -160,15 +168,13 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
     .filter((a) => a.statut !== "envoye" || !partis.has(a.estimation_id) || Date.parse(partis.get(a.estimation_id)!) >= Date.parse(debut));
   const aEnvoyer = avisDuJour.filter((a) => a.statut !== "envoye");
   for (const a of avisDuJour)
-    ajouter(`avis:${a.estimation_id}`, { genre: "avis", type: a.avis?.type ?? "", commune: a.avis?.commune ?? "", statut: a.statut, ...visiteDe(parId.get(a.estimation_id)?.inputs) }, `/admin/estimations/${a.estimation_id}`, a.echeance, a.statut === "envoye");
+    ajouter(`avis:${a.estimation_id}`, { genre: "avis", type: a.avis?.type ?? "", commune: a.avis?.commune ?? "", statut: a.statut, ...visiteDe(parId.get(a.estimation_id)) }, `/admin/estimations/${a.estimation_id}`, a.echeance, a.statut === "envoye");
   const aQualifier = sansRaison.lignes.filter((d) => !parcoursDe(d.inputs?.delaiVente));
   for (const d of aQualifier.slice(0, RAISONS_VISIBLES)) ajouter(`raison:${d.id}`, { genre: "raison", ...bien(d) }, `/admin/estimations/${d.id}`, null);
   if (aQualifier.length > RAISONS_VISIBLES) ajouter("raison:autres", { genre: "raisons", n: aQualifier.length - RAISONS_VISIBLES }, "/admin/estimations", null);
-  const evenements = new Map<string, { evenement: string; le: string }[]>();
-  for (const l of journal.lignes) evenements.set(l.estimation_id, [...(evenements.get(l.estimation_id) ?? []), l]);
   for (const d of visites.lignes) {
-    const suivi = suiviDepuis(evenements.get(d.id) ?? []);
-    const { visite } = visiteDe(d.inputs);
+    const suivi = suiviDe(d.id);
+    const { visite } = visiteDe(d);
     if (visite && suivi.visite === "a_planifier") ajouter(`visite:${d.id}`, { genre: "visite", ...bien(d), visite }, `/admin/estimations/${d.id}`, null);
     if (visite === "devis" && d.status !== "closed" && !suivi.devisLe) ajouter(`devis:${d.id}`, { genre: "devis", ...bien(d) }, `/admin/estimations/${d.id}`, null);
   }
@@ -212,6 +218,7 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
     taches: trier(taches),
     coches: !coches.error && !main.error,
     tarifsIllisibles: tarifs === null,
+    copiesRatees: copiesRatees ?? 0,
     // SQL 74 pas encore lance : aucune visite n'a pu etre planifiee, toutes restent a faire.
     incomplete: [avisRestants, affaires, kyc, visites, sansRaison].some((x) => x.error) || (journal.error !== null && !sqlAbsent(journal.error)) || !semaine.disponible,
   };
