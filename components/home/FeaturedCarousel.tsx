@@ -396,7 +396,7 @@ function ViewAllCTA({ label, inline = false }: { label: string; inline?: boolean
     <div style={inline ? undefined : { scrollSnapAlign: "start" }} className={wrapperCls}>
       <Link
         href="/biens"
-        className="cta-lime-glow inline-flex items-center gap-3 rounded-full bg-[#CFE542] px-8 py-5 font-mono text-xs font-bold uppercase tracking-[0.25em] text-[#1F221A]"
+        className="inline-flex items-center gap-3 rounded-full bg-gold px-8 py-5 font-mono text-xs font-bold uppercase tracking-[0.25em] text-bg-contrast"
       >
         {label}
         <span aria-hidden>→</span>

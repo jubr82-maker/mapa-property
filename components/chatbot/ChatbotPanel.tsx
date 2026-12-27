@@ -326,7 +326,7 @@ export function ChatbotPanel({
                       type="button"
                       disabled={consentBusy || (needsTurnstile && !turnstileToken)}
                       onClick={() => submitConsent("accept")}
-                      className="gold-shine-bg rounded-full px-4 py-2 font-mono text-[10px] uppercase tracking-[0.15em] text-ink transition-transform hover:scale-105 disabled:scale-100 disabled:opacity-50"
+                      className="gold-shine-bg rounded-full px-4 py-2 font-mono text-[10px] uppercase tracking-[0.15em] text-bg-contrast transition-transform hover:scale-105 disabled:scale-100 disabled:opacity-80"
                     >
                       {t("consent_accept")}
                     </button>
@@ -402,7 +402,7 @@ export function ChatbotPanel({
             type="submit"
             disabled={pending || !input.trim()}
             aria-label={t("send_label")}
-            className="gold-shine-bg inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink shadow-md shadow-gold/20 transition-transform hover:scale-105 disabled:scale-100 disabled:opacity-50"
+            className="gold-shine-bg inline-flex size-9 shrink-0 items-center justify-center rounded-full text-bg-contrast shadow-md shadow-gold/20 transition-transform hover:scale-105 disabled:scale-100 disabled:opacity-80"
           >
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 12l18-9-9 18-2-7-7-2z" />

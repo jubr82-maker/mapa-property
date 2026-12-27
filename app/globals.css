@@ -61,16 +61,17 @@ html[data-bottom-sheet] [data-chatbot-invite] {
    STEP3a-FORET — Palette Forêt Luxembourgeoise (4 couleurs strictes)
      - Sapin profond  #1F221A : fond nuit / texte jour / Hero+OffMkt
      - Crème velin    #F0E6CC : fond jour / texte nuit
-     - Lime mur       #CFE542 : CTA unique / wave / signature SVG
-     - Cuivre citron  #e0af6e : logo / italiques / filets / bordures
-                                / line-art ambient (2 modes)
+     - Cuivre         #E0AF6E : accent unique, boutons (texte sapin), logo,
+                                filets, bordures, line-art ambient (2 modes)
+     - Blanc chaud    #FAF5E9 : cartes claires
+   Le vert de l'ancienne palette est retire du site public (27 dec. 2026).
    Bascule pilotée par .dark sur <html> (toggle mapa_theme).
    Transition 0.4s sur html/body.
    ============================================================ */
 :root {
   --bg:               #F0E6CC;
   --text:             #1F221A;
-  --accent-primary:   #CFE542;
+  --accent-primary:   #E0AF6E;
   --accent-secondary: #e0af6e;
   --ambient-bg:       #F0E6CC;
   --ambient-stroke:   #e0af6e;
@@ -83,7 +84,7 @@ html[data-bottom-sheet] [data-chatbot-invite] {
 :root.dark {
   --bg:               #1F221A;
   --text:             #F0E6CC;
-  --accent-primary:   #CFE542;
+  --accent-primary:   #E0AF6E;
   --accent-secondary: #e0af6e;
   --ambient-bg:       #1F221A;
   --ambient-stroke:   #e0af6e;
@@ -233,28 +234,10 @@ body {
 /* Couleurs du theme Tailwind : app/tailwind-theme.css (serie 4). */
 
 
-/* CTA principal — désormais lime mur #CFE542 sur sapin (palette Forêt
-   STEP3a-FORET). Hover : cuivre citron pour cohérence avec --accent-secondary. */
+/* Bouton principal : fond cuivre, texte sapin (8,09:1), jour et nuit, sans halo. */
 .gold-shine-bg {
   background-color: var(--accent-primary);
   color: var(--bg-contrast);
-  transition: background-color 200ms ease;
-}
-.gold-shine-bg:hover {
-  background-color: var(--accent-secondary);
-}
-
-/* CORRECTION 3 — Halo accent UNIQUE pour tout le site. Un seul halo lime
-   mûr #CFE542 = rgba(207,229,66), discret comme les CTA d'accueil.
-   Source unique : .cta-lime-glow.
-   Intensite calibree sur le rendu accueil
-   (0.3 base / 0.45 hover) — plus de vert fluo intense ailleurs. */
-.cta-lime-glow {
-  box-shadow: 0 0 30px rgba(207, 229, 66, 0.3);
-  transition: box-shadow 0.4s ease, background-color 200ms ease;
-}
-.cta-lime-glow:hover {
-  box-shadow: 0 0 38px rgba(207, 229, 66, 0.45);
 }
 
 /* Texte d'accent copper — solid color, pas de gradient transparent */

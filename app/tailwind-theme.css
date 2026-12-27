@@ -33,7 +33,7 @@
   --color-border-subtle:     var(--border-subtle);
 
   /* STEP3a-FORET : tokens palette Forêt exposés Tailwind v4 */
-  --color-accent-primary:    var(--accent-primary);   /* lime mur #CFE542 */
+  --color-accent-primary:    var(--accent-primary);   /* cuivre #E0AF6E */
   --color-accent-secondary:  var(--accent-secondary); /* cuivre citron #e0af6e */
 
   /* Badges commerciaux exposés en utilitaires Tailwind v4 */

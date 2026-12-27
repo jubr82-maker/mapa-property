@@ -4,7 +4,7 @@
  * Architecture :
  *   [Section VENDRE]
  *     • Header (eyebrow / h2 / signature line / subtitle)
- *     • Card pleine largeur EXCLUSIF — halo lime mur + bordure lime,
+ *     • Card pleine largeur EXCLUSIF, bordure cuivre, sans halo,
  *       label "Notre formule signature vendeur", layout horizontal
  *       (titre+honoraires gauche, description centre, CTA droite)
  *     • Grille 3 colonnes : Semi-Exclusif / Simple / Autonome
@@ -12,7 +12,7 @@
  *   [Separateur visuel — espace genereux + filet cuivre discret]
  *   [Section ACHETER]
  *     • Header (eyebrow / h2 / signature line / subtitle)
- *     • Card pleine largeur RECHERCHE — halo lime mur + bordure lime,
+ *     • Card pleine largeur RECHERCHE, bordure cuivre, sans halo,
  *       label "Notre formule signature acheteur", contenu : titre/
  *       sous-titre/honoraires/description/couverture/CTA/avance note
  *
@@ -32,20 +32,18 @@ import { FadeInOnScroll } from "@/components/ui/FadeInOnScroll";
 import { SignatureLine } from "@/components/ui/SignatureLine";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
-// Les 3 cards milieu de la pyramide (rang classique, sans halo lime).
+// Les 3 cards milieu de la pyramide (rang classique).
 const middleMandates = [
   { key: "semi", href: "/mandats/semi-exclusif", rate: "4%" },
   { key: "simple", href: "/mandats/simple", rate: "5%" },
   { key: "autonomous", href: "/mandats/autonome", rate: "1%" },
 ] as const;
 
-// Style commun aux 2 cards pleine largeur signature (halo lime + bordure
-// lime + scale 1.02 leger). Inline pour piloter precisement les valeurs
-// rgba/scale qui n'ont pas d'utilitaire Tailwind direct.
+// Style commun aux 2 cards pleine largeur signature : bordure cuivre, ombre
+// neutre sans halo colore (27 dec. 2026), scale 1.02 leger.
 const SIGNATURE_CARD_STYLE: React.CSSProperties = {
-  boxShadow:
-    "0 0 60px rgba(207, 229, 66, 0.25), 0 8px 32px rgba(0, 0, 0, 0.3)",
-  border: "1px solid rgba(207, 229, 66, 0.4)",
+  boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)",
+  border: "1px solid var(--gold)",
   transform: "scale(1.02)",
 };
 
@@ -138,7 +136,7 @@ export function MandatesGrid() {
               {/* Droite : CTA */}
               <Link
                 href="/mandats/exclusif"
-                className="inline-flex items-center justify-center gap-2 self-end rounded-full bg-[#CFE542] px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#1F221A] transition-transform hover:scale-[1.03]"
+                className="inline-flex items-center justify-center gap-2 self-end rounded-full bg-gold px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em] text-bg-contrast transition-transform hover:scale-[1.03]"
               >
                 {t("view_detail")}
                 <span aria-hidden>→</span>
@@ -260,7 +258,7 @@ export function MandatesGrid() {
               {/* Droite : CTA */}
               <Link
                 href="/mandats/recherche"
-                className="inline-flex items-center justify-center gap-2 self-end rounded-full bg-[#CFE542] px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#1F221A] transition-transform hover:scale-[1.03]"
+                className="inline-flex items-center justify-center gap-2 self-end rounded-full bg-gold px-6 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em] text-bg-contrast transition-transform hover:scale-[1.03]"
               >
                 {t("view_detail")}
                 <span aria-hidden>→</span>

@@ -220,15 +220,15 @@ export function HeaderBurger() {
             })}
           </ul>
 
-          {/* SPRINT3 T6 : CTA Nous contacter lime mûr #CFE542 sur fond
-              sapin + glow lime au hover (.cta-lime-glow). ContactReveal
-              gère l'anti-scraping (split JS + reconstruction au clic). */}
+          {/* CTA Nous contacter : fond cuivre, texte sapin, sans halo.
+              ContactReveal gère l'anti-scraping (split JS +
+              reconstruction au clic). */}
           <div className="mx-auto mt-10 flex max-w-2xl flex-col items-start gap-6">
             <ContactReveal
               variant="compact"
               align="left"
               theme="dark"
-              className="cta-lime-glow !border-[#CFE542] !bg-[#CFE542] !text-[#1F221A]"
+              className="!border-gold !bg-gold !text-bg-contrast"
             />
           </div>
         </nav>

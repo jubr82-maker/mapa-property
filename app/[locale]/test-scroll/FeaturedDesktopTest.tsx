@@ -207,7 +207,7 @@ export function FeaturedDesktopTest({
           <div className="flex w-[78vw] shrink-0 items-center justify-center sm:w-[48vw] lg:w-[400px]">
             <Link
               href="/biens"
-              className="inline-flex items-center gap-3 rounded-full bg-[#CFE542] px-8 py-5 font-mono text-xs font-bold uppercase tracking-[0.25em] text-[#1F221A]"
+              className="inline-flex items-center gap-3 rounded-full bg-gold px-8 py-5 font-mono text-xs font-bold uppercase tracking-[0.25em] text-bg-contrast"
             >
               {seeAllLabel}
               <span aria-hidden>→</span>

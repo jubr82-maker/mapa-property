@@ -223,7 +223,7 @@ export function NDAForm({ propertyRef, propertyTitle }: Props) {
         <button
           type="submit"
           disabled={status === "submitting" || !formValid || !captchaReady}
-          className="gold-shine-bg inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-ink shadow-md shadow-gold/20 transition-transform hover:scale-[1.02] disabled:scale-100 disabled:opacity-50"
+          className="gold-shine-bg inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-bg-contrast shadow-md shadow-gold/20 transition-transform hover:scale-[1.02] disabled:scale-100 disabled:opacity-80"
         >
           {status === "submitting" ? tForm("submitting") : t("submit")}
           <span aria-hidden>→</span>
