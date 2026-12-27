@@ -9,7 +9,8 @@ import { useTranslations } from "next-intl";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import type { Parcours } from "@/lib/estimation/tarifs-visite";
 import type { Quand, VueEnvoi } from "@/lib/estimation/envoi-unique";
-import type { EtatFacturation, EtatVisite } from "@/lib/estimation/visite-suivi";
+import { numeroFacture, PAS_FACTURATION, type EtatFacturation } from "@/lib/estimation/facturation";
+import type { EtatVisite } from "@/lib/estimation/visite-suivi";
 import { changerFacturationAction, changerVisiteAction, confirmerTarifAction, devisEnvoyeAction, envoyerRapportAction, type ReponseVisite } from "../visite-actions";
 import { EnvoiNonConfirme, JournalEnvois } from "./EnvoiNonConfirme";
 
@@ -19,7 +20,7 @@ export interface VisiteEtRapportProps {
   /** Lignes de la fiche : raison, visite, tarif, acceptation. */
   fiche: [string, string][];
   /** null : rien a facturer (parcours Vente ou raison inconnue). */
-  facturation: { etat: EtatFacturation; note: string } | null;
+  facturation: { etat: EtatFacturation; note: string; numero: string | null; journal: string[] } | null;
   /** null : pas de devis a faire. */
   devis: { envoye: boolean; note: string } | null;
   /** null : aucune visite demandee. */
@@ -40,13 +41,49 @@ export interface VisiteEtRapportProps {
 
 const sansDate: Quand = { date: "?", heure: "?" };
 const VISITES = [["planifiee", "visite_marquer_planifiee"], ["refusee", "visite_marquer_refusee"], ["a_planifier", "visite_marquer_a_planifier"]] as const;
-const FACTURATIONS = ["facturee", "payee", "a_facturer"] as const;
+
+/**
+ * Boutons de facturation : seulement les pas permis (lib/estimation/facturation.ts).
+ * Facturee demande le numero de la facture ; un retour demande une confirmation.
+ */
+function Facturation({ etat, numero, bloque, changer }: { etat: EtatFacturation; numero: string | null; bloque: boolean; changer: (etat: EtatFacturation, numero: string | null) => void }) {
+  const t = useTranslations("admin_visite");
+  const [saisie, setSaisie] = useState("");
+  const [retour, setRetour] = useState(false);
+  const pas = PAS_FACTURATION[etat];
+  if (retour && pas.retour) {
+    return (
+      <div className="kn-pile" data-facturation-retour={pas.retour}>
+        <p className="kn-fort">{t(`retour_${pas.retour}_question`, { numero: numero ?? "" })}</p>
+        <div className="kn-rang">
+          <button type="button" className="kn-btn" disabled={bloque} onClick={() => changer(pas.retour!, null)}>{t(`retour_${pas.retour}_oui`)}</button>
+          <button type="button" className="kn-btn kn-btn-2" disabled={bloque} onClick={() => setRetour(false)}>{t("retour_non")}</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <form className="kn-pile" data-facturation-pas={etat} onSubmit={(e) => { e.preventDefault(); if (pas.suivant) changer(pas.suivant, pas.suivant === "facturee" ? saisie : null); }}>
+      {pas.suivant === "facturee" ? (
+        <label className="kn-champ">{t("facture_numero")}
+          <input className="kn-saisie" type="text" name="numero" required maxLength={40} autoComplete="off" value={saisie} onChange={(e) => setSaisie(e.target.value)} aria-describedby="facture-numero-aide" />
+          <span className="kn-note" id="facture-numero-aide">{t("facture_numero_aide")}</span>
+        </label>
+      ) : null}
+      <div className="kn-rang">
+        {pas.suivant ? <button type="submit" className="kn-btn" disabled={bloque || (pas.suivant === "facturee" && !numeroFacture(saisie))} data-vers={pas.suivant}>{t(`marquer_${pas.suivant}`)}</button> : null}
+        {pas.retour ? <button type="button" className="kn-btn kn-btn-2" disabled={bloque} onClick={() => setRetour(true)} data-vers={pas.retour}>{t(`retour_${pas.retour}`)}</button> : null}
+      </div>
+    </form>
+  );
+}
 
 export function VisiteEtRapport(p: VisiteEtRapportProps) {
   const t = useTranslations("admin_visite");
   const router = useRouter();
   const formulaire = useRef<HTMLFormElement>(null);
-  const [choisi, setChoisi] = useState(false);
+  /** Nom du PDF choisi ; null : aucun. */
+  const [choisi, setChoisi] = useState<string | null>(null);
   const [confirmer, setConfirmer] = useState(false);
   const [enCours, demarrer] = useTransition();
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
@@ -117,11 +154,14 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
             <>
               <h3 className="kn-h3">{t("facturation")}</h3>
               <p>{p.facturation.note}</p>
-              <div className="kn-rang">
-                {FACTURATIONS.filter((etat) => etat !== p.facturation!.etat).map((etat) => (
-                  <button key={etat} type="button" className={`kn-btn${etat === "a_facturer" ? " kn-btn-2" : ""}`} disabled={enCours || !p.disponible} onClick={() => agir(() => changerFacturationAction(p.id, etat, p.facturation!.etat), "facturation_note")}>{t(`marquer_${etat}`)}</button>
-                ))}
-              </div>
+              <Facturation etat={p.facturation.etat} numero={p.facturation.numero} bloque={enCours || !p.disponible}
+                changer={(etat, numero) => agir(() => changerFacturationAction(p.id, etat, p.facturation!.etat, numero), "facturation_note")} key={p.facturation.etat} />
+              {p.facturation.journal.length ? (
+                <div className="kn-pile" data-journal-facturation>
+                  <p className="kn-fort">{t("facturation_journal")}</p>
+                  <ul className="kn-note">{p.facturation.journal.map((l, i) => <li key={i}>{l}</li>)}</ul>
+                </div>
+              ) : null}
               <p className="kn-note">{t("facture")}</p>
               {p.donneesFacture ? (
                 <div className="kn-pile" data-donnees-facture>
@@ -139,7 +179,15 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
         <form ref={formulaire} className="kn-bloc" onSubmit={(e) => { e.preventDefault(); setConfirmer(true); }}>
           <h3 className="kn-h3">{t("rapport")}</h3>
           <p className="kn-note">{t("rapport_aide")}</p>
-          <label className="kn-champ">{t("rapport_fichier")}<input className="kn-saisie" type="file" name="rapport" accept="application/pdf" required disabled={raison !== null} onChange={(e) => { setChoisi(!!e.target.files?.length); setConfirmer(false); }} /></label>
+          {/* Bouton traduit : celui du navigateur suit la langue de l'ordinateur. Le vrai champ reste dessous, au clavier aussi. */}
+          <div className="kn-champ">
+            <span id="rapport-fichier">{t("rapport_fichier")}</span>
+            <label className="kn-fichier">
+              <input type="file" name="rapport" accept="application/pdf" required disabled={raison !== null} aria-labelledby="rapport-fichier rapport-choisir rapport-choisi" onChange={(e) => { setChoisi(e.target.files?.[0]?.name ?? null); setConfirmer(false); }} />
+              <span className="kn-btn kn-btn-2" id="rapport-choisir">{t("fichier_choisir")}</span>
+              <span className="kn-fichier-nom" id="rapport-choisi" data-fichier-choisi>{choisi ?? t("fichier_aucun")}</span>
+            </label>
+          </div>
           <div className="kn-rang">
             {confirmer && !raison ? (
               <>

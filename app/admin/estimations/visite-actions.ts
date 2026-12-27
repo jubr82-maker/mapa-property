@@ -45,11 +45,11 @@ const rafraichir = (id: string) => {
  * base (changerDemande). `vu` : l'etat que l'ecran montrait. Si un autre onglet
  * a change la demande entre-temps, rien n'est ecrit et l'ecran le dit.
  */
-async function choisir(id: string, quoi: Parameters<typeof changerDemande>[2], vu: string, nouveau: string, trace: string): Promise<ReponseVisite> {
+async function choisir(id: string, quoi: Parameters<typeof changerDemande>[2], vu: string, nouveau: string, trace: string, numero: string | null = null): Promise<ReponseVisite> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "session" };
   if (!isRowId(id)) return { ok: false, erreur: "introuvable" };
-  const refus = await changerDemande(supabaseService(), id, quoi, String(vu), nouveau);
+  const refus = await changerDemande(supabaseService(), id, quoi, String(vu), nouveau, numero);
   if (!refus) await logSensitive({ actor: admin.user.email, action: "settings", detail: trace, target: "estimation_requests", id });
   rafraichir(id);
   return refus ? { ok: false, erreur: refus } : { ok: true };
@@ -66,10 +66,14 @@ export async function choisirRaisonAction(id: string, raison: string, vue: strin
 }
 
 const TRACE_FACTURE = new Map<EtatFacturation, string>([["facturee", "visite_facturee"], ["payee", "visite_paye"], ["a_facturer", "visite_non_paye"]]);
-/** Facturation notee a la main par Julien (a facturer, facturee, payee), datee par la base. Jamais pour une vente. */
-export async function changerFacturationAction(id: string, etat: EtatFacturation, vu: EtatFacturation): Promise<ReponseVisite> {
-  const trace = TRACE_FACTURE.get(etat);
-  return trace ? choisir(id, "facturation", vu, etat, trace) : { ok: false, erreur: "valeurs" };
+/**
+ * Facturation notee a la main par Julien, datee par la base : a facturer, puis
+ * facturee avec son numero, puis payee ; retour d'un seul cran. L'ordre et le
+ * numero sont controles par la base (SQL 74). Jamais pour une vente.
+ */
+export async function changerFacturationAction(id: string, etat: EtatFacturation, vu: EtatFacturation, numero: string | null = null): Promise<ReponseVisite> {
+  const trace = vu === "payee" && etat === "facturee" ? "visite_paiement_retire" : TRACE_FACTURE.get(etat);
+  return trace ? choisir(id, "facturation", vu, etat, trace, typeof numero === "string" ? numero.slice(0, 200) : null) : { ok: false, erreur: "valeurs" };
 }
 export async function devisEnvoyeAction(id: string): Promise<ReponseVisite> {
   const p = await preparer(id, true);

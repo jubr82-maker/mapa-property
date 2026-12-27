@@ -12,7 +12,7 @@ import { deposerBrouillon } from "@/lib/email/outlook";
 import { sendMail, type SendMailResult } from "@/lib/email/smtp";
 import { attendTarifs, brouillonAvis, chargerDossier, dossierModifie, mailAvis, noterAvisParti, pdfAvis, rangerAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
 import { calculerAvis } from "@/lib/estimation/avis-calcul";
-import { conclureEnvoi, envoiDeAvis, envoiInterrompu, lireEnvoi, noterEnvoye, passerEnvoi, quandEnvoye, refusEnvoi, reserverEnvoi, type Envoi, type Refus } from "@/lib/estimation/envoi-unique";
+import { conclureEnvoi, envoiDeAvis, envoiInterrompu, lireEnvoi, noterEnvoye, passerEnvoi, quandEnvoye, refusEnvoi, reserverEnvoi, trancherEnvoi, type Envoi, type Refus } from "@/lib/estimation/envoi-unique";
 import { parcoursDe } from "@/lib/estimation/tarifs-visite";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
@@ -116,20 +116,19 @@ export async function brouillonAvisAction(id: string, changements: unknown): Pro
   return r.ok ? { ok: true } : { ok: false, erreur: "incertain" };
 }
 
-/** Julien a supprime le brouillon dans Outlook sans l'envoyer : l'avis redevient a faire. */
+/**
+ * Julien a supprime le brouillon dans Outlook sans l'envoyer : l'avis redevient
+ * a faire, une seule fois, comme les autres reouvertures. La base change
+ * l'envoi, le statut de l'avis et le journal ensemble (envoi_trancher, SQL 74).
+ */
 export async function abandonnerBrouillonAction(id: string): Promise<ReponseAvis> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "session" };
   if (!isRowId(id)) return { ok: false, erreur: "introuvable" };
-  const sb = supabaseService();
-  // Statut d'abord : si la suite echoue, l'envoi reste ferme et le bouton reste la.
-  const { data, error } = await sb.from("estimation_avis").update({ statut: "a_faire", valide_le: null }).eq("estimation_id", id).eq("statut", "brouillon_outlook").select("estimation_id");
-  const { etat } = await lireEnvoi(sb, id, "avis");
-  const rouvert = etat === "brouillon" ? await passerEnvoi(sb, id, "avis", ["brouillon"], "pret") : etat === "pret" && !!data?.length;
-  if (error || !rouvert) return { ok: false, erreur: "enregistrement" };
-  await logSensitive({ actor: admin.user.email, action: "settings", detail: "brouillon_abandonne", target: "estimation_requests", id });
+  const r = await trancherEnvoi(supabaseService(), id, "avis", "brouillon_abandonne");
+  if (r.ok) await logSensitive({ actor: admin.user.email, action: "settings", detail: "brouillon_abandonne", target: "estimation_requests", id });
   rafraichir(id);
-  return { ok: true };
+  return r;
 }
 
 /** E-mail mis en forme, a copier dans Outlook (le PDF se telecharge a part). Refuse si un brouillon attend deja. */
@@ -137,8 +136,8 @@ export async function emailAvisAction(id: string, changements: unknown): Promise
   const p = await preparer(id, changements);
   if (!p.ok) return p;
   if (!parcoursDe(p.d.demande.inputs?.delaiVente)) return { ok: false, erreur: "raison" };
-  // Envoi non confirme ou interrompu : la copie sert seulement quand le site ne peut plus le rouvrir.
-  const dernierRecours = envoiInterrompu(p.envoi) || (p.envoi.etat === "non_confirme" && p.envoi.rouvertLe !== null);
+  // Envoi non confirme, interrompu, ou brouillon : la copie sert seulement quand le site ne peut plus le rouvrir.
+  const dernierRecours = envoiInterrompu(p.envoi) || ((p.envoi.etat === "non_confirme" || p.envoi.etat === "brouillon") && p.envoi.rouvertLe !== null);
   if (p.envoi.etat !== "pret" && !dernierRecours) return refusEnvoi(p.envoi)!;
   if (attendTarifs(p.d)) return { ok: false, erreur: "tarifs" };
   const e = brouillonAvis(p.d);

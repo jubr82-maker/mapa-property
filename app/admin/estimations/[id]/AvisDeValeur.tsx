@@ -123,8 +123,8 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
     : !p.aEmail ? "erreur_sans_email"
     : p.attendTarifs ? "erreur_tarifs"
     : null;
-  // Copie de l'e-mail pour l'envoyer soi-meme : apres un envoi non confirme, seulement si le site ne peut plus le rouvrir.
-  const copiePermise = raison === null || raison === "erreur_interrompu" || (raison === "erreur_non_confirme" && p.envoi?.rouvert);
+  // Copie de l'e-mail pour l'envoyer soi-meme : apres un envoi non confirme ou un brouillon supprime, seulement si le site ne peut plus le rouvrir.
+  const copiePermise = raison === null || raison === "erreur_interrompu" || ((raison === "erreur_non_confirme" || raison === "erreur_brouillon_existe") && p.envoi?.rouvert);
 
   return (
     <section className="kn-page" aria-labelledby="avis-titre" data-avis-de-valeur>
@@ -257,9 +257,10 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
         {!envoye ? (
           <div className="kn-rang">
             {!aTrancher ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible || !p.envoi || p.aQualifier} onClick={() => agir(marquerEnvoyeAction, "marque")}>{t("marquer")}</button> : null}
-            {p.envoi?.etat === "brouillon" ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => agir(abandonnerBrouillonAction, "brouillon_abandonne")}>{t("brouillon_abandonner")}</button> : null}
+            {p.envoi?.etat === "brouillon" && !p.envoi.rouvert ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => agir(abandonnerBrouillonAction, "brouillon_abandonne")}>{t("brouillon_abandonner")}</button> : null}
           </div>
         ) : null}
+        {!envoye && p.envoi?.etat === "brouillon" ? <p className="kn-note" data-brouillon-rouvert={p.envoi.rouvert ? "oui" : "non"}>{t(p.envoi.rouvert ? "erreur_deja_rouvert" : "brouillon_aide")}</p> : null}
       </div>
     </section>
   );

@@ -32,7 +32,7 @@ export interface Envoi {
   etat: EtatEnvoi;
   /** Date du dernier changement d'etat ; null : jamais touche. */
   le: string | null;
-  /** Date de la seule reouverture permise d'un envoi non confirme ; null : jamais rouvert. */
+  /** Date de la seule reouverture permise (envoi non confirme, ou brouillon supprime) ; null : jamais rouvert. */
   rouvertLe: string | null;
   /** false : SQL 74 pas encore lance, ou base illisible. */
   disponible: boolean;
@@ -150,9 +150,11 @@ export async function envoyerUneFois(sb: SupabaseClient, id: string, genre: Genr
 export const fonctionAbsente = (e: { code?: string }): boolean => sqlAbsent(e) || e.code === "PGRST202" || e.code === "42883";
 
 export type EvenementEnvoi = "confirme_parti" | "rouvert";
+/** « brouillon_abandonne » : brouillon de l'avis supprime dans Outlook sans etre envoye. */
+export type ChoixEnvoi = EvenementEnvoi | "brouillon_abandonne";
 export interface LigneJournalEnvoi {
   genre: GenreEnvoi;
-  evenement: EvenementEnvoi;
+  evenement: ChoixEnvoi;
   le: string;
 }
 
@@ -165,11 +167,11 @@ export async function lireJournalEnvois(sb: SupabaseClient, estimationId: string
 
 /**
  * « Il est bien parti » : note envoye, a la date de l'envoi. « Rien n'est
- * parti » : l'envoi redevient possible, une seule fois. Le choix et sa ligne de
- * journal sont ecrits ensemble par la base (envoi_trancher, SQL 74) : si l'un
+ * parti », ou brouillon supprime sans etre envoye : l'envoi redevient
+ * possible, une seule fois en tout. Le choix et sa ligne de journal sont ecrits ensemble par la base (envoi_trancher, SQL 74) : si l'un
  * echoue, l'autre n'existe pas.
  */
-export async function trancherEnvoi(sb: SupabaseClient, id: string, genre: GenreEnvoi, choix: EvenementEnvoi): Promise<{ ok: true } | Refus> {
+export async function trancherEnvoi(sb: SupabaseClient, id: string, genre: GenreEnvoi, choix: ChoixEnvoi): Promise<{ ok: true } | Refus> {
   const { data, error } = await sb.rpc("envoi_trancher", { p_id: id, p_genre: genre, p_choix: choix });
   if (error) {
     console.error("[envoi_trancher] refuse", { code: error.code });

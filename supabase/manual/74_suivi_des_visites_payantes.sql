@@ -13,7 +13,8 @@
 --   estimation_visite_journal : une ligne datee par evenement (facturee,
 --     paye, non paye, devis envoye, visite planifiee, refusee ou de nouveau a
 --     planifier, tarif accepte confirme par Julien). La derniere ligne
---     « facturee », « paye » ou « non_paye » donne l'etat de facturation.
+--     « facturee », « paye » ou « non_paye » donne l'etat de facturation, et
+--     numero_facture garde le numero de la facture de la comptabilite.
 --     Aucune donnee personnelle, aucun montant : le tarif accepte est dans la
 --     demande elle-meme. Supprimee avec la demande.
 --   estimation_envois : une seule ligne par demande et par e-mail (avis,
@@ -23,7 +24,8 @@
 --     serveur d'e-mail n'a pas confirme. rouvert_le : date de la seule
 --     reouverture permise.
 --   estimation_envois_journal : chaque choix de Julien sur un envoi non
---     confirme (bien parti, ou rouvert), avec sa date.
+--     confirme (bien parti, ou rouvert) ou sur un brouillon Outlook supprime
+--     sans etre envoye, avec sa date.
 --   estimation_raisons_journal : chaque changement de raison (ancienne,
 --     nouvelle, date). Une raison est un choix de liste, jamais un texte.
 --   crm_envois, crm_envois_journal : les memes tables pour les relances des
@@ -38,10 +40,15 @@
 --     facturation, la visite, le devis ou la confirmation du tarif. Elle
 --     verrouille la demande, verifie ce que l'ecran montrait, puis ecrit le
 --     choix ET sa ligne de journal ensemble : tout, ou rien.
---   envoi_trancher(...) : « Il est bien parti » ou « Rien n'est parti,
---     autoriser un nouvel envoi », avec sa ligne de journal : tout, ou rien.
+--     Facturation : A facturer, puis Facturee (numero de facture obligatoire),
+--     puis Payee. Jamais de saut ; retour d'un seul cran.
+--   envoi_trancher(...) : « Il est bien parti », « Rien n'est parti, autoriser
+--     un nouvel envoi » ou « J'ai supprime le brouillon sans l'envoyer », avec
+--     sa ligne de journal : tout, ou rien. Une seule reouverture en tout.
 --   Deux declencheurs refusent qu'une demande soit a la fois en Vente et
---     notee facturee ou payee, quel que soit le chemin de l'ecriture.
+--     notee facturee ou payee, quel que soit le chemin de l'ecriture. Le
+--     premier refuse aussi un saut dans la facturation ou une facture sans
+--     numero.
 --
 -- Acces : RLS active, aucune politique ; seul le serveur (service_role)
 -- travaille ici, apres controle de la session admin. Une ligne d'un journal ne
@@ -57,6 +64,7 @@ ALTER TABLE public.estimation_visite_journal ADD COLUMN IF NOT EXISTS id bigint 
 ALTER TABLE public.estimation_visite_journal ADD COLUMN IF NOT EXISTS estimation_id uuid NOT NULL;
 ALTER TABLE public.estimation_visite_journal ADD COLUMN IF NOT EXISTS evenement text NOT NULL;
 ALTER TABLE public.estimation_visite_journal ADD COLUMN IF NOT EXISTS le timestamptz NOT NULL DEFAULT now();
+ALTER TABLE public.estimation_visite_journal ADD COLUMN IF NOT EXISTS numero_facture text;
 
 CREATE TABLE IF NOT EXISTS public.estimation_envois (estimation_id uuid NOT NULL, genre text NOT NULL, PRIMARY KEY (estimation_id, genre));
 ALTER TABLE public.estimation_envois ADD COLUMN IF NOT EXISTS estimation_id uuid NOT NULL;
@@ -109,11 +117,15 @@ END $$;
 -- ---------------------------------------------------------------------
 -- 2. Contraintes : retirees puis remises, pour prendre la derniere liste.
 -- ---------------------------------------------------------------------
+-- « rapport_envoye » : evenement d'une toute premiere version de ce fichier.
+-- Il reste permis, pour qu'une ancienne ligne n'arrete jamais le script.
 ALTER TABLE public.estimation_visite_journal
   DROP CONSTRAINT IF EXISTS estimation_visite_journal_estimation_id_fkey,
   DROP CONSTRAINT IF EXISTS estimation_visite_journal_evenement_check,
+  DROP CONSTRAINT IF EXISTS estimation_visite_journal_numero_check,
   ADD CONSTRAINT estimation_visite_journal_estimation_id_fkey FOREIGN KEY (estimation_id) REFERENCES public.estimation_requests(id) ON DELETE CASCADE,
-  ADD CONSTRAINT estimation_visite_journal_evenement_check CHECK (evenement IN ('facturee', 'paye', 'non_paye', 'devis_envoye', 'visite_planifiee', 'visite_refusee', 'visite_a_planifier', 'tarif_confirme'));
+  ADD CONSTRAINT estimation_visite_journal_evenement_check CHECK (evenement IN ('facturee', 'paye', 'non_paye', 'devis_envoye', 'visite_planifiee', 'visite_refusee', 'visite_a_planifier', 'tarif_confirme', 'rapport_envoye')),
+  ADD CONSTRAINT estimation_visite_journal_numero_check CHECK (numero_facture IS NULL OR (evenement = 'facturee' AND numero_facture ~ '^[A-Za-z0-9][A-Za-z0-9 ./_-]{0,39}$' AND numero_facture ~ '[0-9]'));
 ALTER TABLE public.estimation_envois
   DROP CONSTRAINT IF EXISTS estimation_envois_estimation_id_fkey,
   DROP CONSTRAINT IF EXISTS estimation_envois_genre_check,
@@ -127,7 +139,7 @@ ALTER TABLE public.estimation_envois_journal
   DROP CONSTRAINT IF EXISTS estimation_envois_journal_evenement_check,
   ADD CONSTRAINT estimation_envois_journal_estimation_id_fkey FOREIGN KEY (estimation_id) REFERENCES public.estimation_requests(id) ON DELETE CASCADE,
   ADD CONSTRAINT estimation_envois_journal_genre_check CHECK (genre IN ('avis', 'rapport', 'affinage', 'relance_annee_3m', 'relance_plus_tard_6m', 'relance_valeur_6m', 'relance_parti_3m', 'relance_parti_6m')),
-  ADD CONSTRAINT estimation_envois_journal_evenement_check CHECK (evenement IN ('confirme_parti', 'rouvert'));
+  ADD CONSTRAINT estimation_envois_journal_evenement_check CHECK (evenement IN ('confirme_parti', 'rouvert', 'brouillon_abandonne'));
 ALTER TABLE public.estimation_raisons_journal
   DROP CONSTRAINT IF EXISTS estimation_raisons_journal_estimation_id_fkey,
   DROP CONSTRAINT IF EXISTS estimation_raisons_journal_ancienne_check,
@@ -149,6 +161,11 @@ ALTER TABLE public.crm_envois_journal
   ADD CONSTRAINT crm_envois_journal_contact_id_fkey FOREIGN KEY (contact_id) REFERENCES public.crm_contacts(id) ON DELETE CASCADE,
   ADD CONSTRAINT crm_envois_journal_genre_check CHECK (genre IN ('crm_parti_3m', 'crm_parti_6m')),
   ADD CONSTRAINT crm_envois_journal_evenement_check CHECK (evenement IN ('confirme_parti', 'rouvert'));
+
+-- Ancienne ligne « rapport_envoye » : le rapport est deja parti, il ne repart pas.
+INSERT INTO public.estimation_envois (estimation_id, genre, etat, le)
+  SELECT j.estimation_id, 'rapport', 'envoye', max(j.le) FROM public.estimation_visite_journal j WHERE j.evenement = 'rapport_envoye' GROUP BY j.estimation_id
+  ON CONFLICT (estimation_id, genre) DO NOTHING;
 
 CREATE INDEX IF NOT EXISTS estimation_visite_journal_idx ON public.estimation_visite_journal (estimation_id, id DESC);
 CREATE INDEX IF NOT EXISTS estimation_envois_journal_idx ON public.estimation_envois_journal (estimation_id, id DESC);
@@ -172,7 +189,8 @@ GRANT SELECT, INSERT, UPDATE ON TABLE public.estimation_envois, public.crm_envoi
 -- ---------------------------------------------------------------------
 -- 4. Jamais « Vente » et « Facturee » (ou « Payee ») en meme temps. Les deux
 --    declencheurs verrouillent la meme ligne de estimation_requests : deux
---    ecritures simultanees passent l'une apres l'autre.
+--    ecritures simultanees passent l'une apres l'autre. Le premier garde aussi
+--    l'ordre de la facturation, meme pour une ligne ajoutee sans la fonction.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.estimation_facture_sans_vente()
 RETURNS trigger
@@ -182,11 +200,23 @@ SET search_path = ''
 AS $$
 DECLARE
   v_raison text;
+  v_avant text;
 BEGIN
-  IF NEW.evenement IN ('facturee', 'paye') THEN
+  IF NEW.evenement IN ('facturee', 'paye', 'non_paye') THEN
     SELECT r.inputs->>'delaiVente' INTO v_raison FROM public.estimation_requests r WHERE r.id = NEW.estimation_id FOR UPDATE;
-    IF v_raison IN ('3_mois', '6_mois', 'annee', 'achat_vente', 'plus_tard') THEN
+    IF NEW.evenement <> 'non_paye' AND v_raison IN ('3_mois', '6_mois', 'annee', 'achat_vente', 'plus_tard') THEN
       RAISE EXCEPTION 'vente_facturee' USING ERRCODE = 'check_violation';
+    END IF;
+    IF TG_OP = 'INSERT' THEN
+      SELECT j.evenement INTO v_avant FROM public.estimation_visite_journal j
+        WHERE j.estimation_id = NEW.estimation_id AND j.evenement IN ('facturee', 'paye', 'non_paye') ORDER BY j.id DESC LIMIT 1;
+      -- Paye et non paye viennent seulement de « facturee » ; facturee, jamais d'elle-meme.
+      IF (NEW.evenement = 'facturee') = (COALESCE(v_avant, 'non_paye') = 'facturee') THEN
+        RAISE EXCEPTION 'facturation_ordre' USING ERRCODE = 'check_violation';
+      END IF;
+    END IF;
+    IF NEW.evenement = 'facturee' AND NEW.numero_facture IS NULL THEN
+      RAISE EXCEPTION 'facture_numero' USING ERRCODE = 'check_violation';
     END IF;
   END IF;
   RETURN NEW;
@@ -225,9 +255,12 @@ CREATE TRIGGER estimation_vente_sans_facture BEFORE UPDATE OF inputs ON public.e
 --    p_quoi : raison, facturation, visite, devis, tarif.
 --    p_vu : ce que l'ecran montrait ; different en base : un autre onglet a
 --    gagne, rien ne change.
+--    p_numero : numero de la facture, seulement pour noter « Facturee ».
 --    Reponse : « ok », ou la raison du refus. Toute erreur annule tout.
+--    L'ancienne version a quatre valeurs est retiree : elle permettait un saut.
 -- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.estimation_changer(p_id uuid, p_quoi text, p_vu text, p_nouveau text)
+DROP FUNCTION IF EXISTS public.estimation_changer(uuid, text, text, text);
+CREATE OR REPLACE FUNCTION public.estimation_changer(p_id uuid, p_quoi text, p_vu text, p_nouveau text, p_numero text DEFAULT NULL)
 RETURNS text
 LANGUAGE plpgsql
 SECURITY INVOKER
@@ -239,6 +272,7 @@ DECLARE
   v_facture text;
   v_visite text;
   v_rapport text;
+  v_numero text;
   v_vente boolean;
   c_ventes constant text[] := ARRAY['3_mois', '6_mois', 'annee', 'achat_vente', 'plus_tard'];
   c_convenances constant text[] := ARRAY['succession', 'separation', 'banque', 'valeur_seule'];
@@ -272,8 +306,19 @@ BEGIN
     IF v_vente AND p_nouveau <> 'a_facturer' THEN RETURN 'facturation_vente'; END IF;
     IF NOT (v_raison = ANY (c_convenances)) THEN RETURN 'valeurs'; END IF;
     IF v_facture <> COALESCE(p_vu, '') OR v_facture = p_nouveau THEN RETURN 'autre_onglet'; END IF;
-    INSERT INTO public.estimation_visite_journal (estimation_id, evenement)
-      VALUES (p_id, CASE p_nouveau WHEN 'payee' THEN 'paye' WHEN 'facturee' THEN 'facturee' ELSE 'non_paye' END);
+    -- Un seul cran a la fois, dans les deux sens : tout passe par « facturee ».
+    IF v_facture <> 'facturee' AND p_nouveau <> 'facturee' THEN RETURN 'facturation_ordre'; END IF;
+    IF p_nouveau = 'facturee' THEN
+      -- Retour depuis « payee » : la facture garde son numero.
+      IF v_facture = 'payee' THEN
+        SELECT j.numero_facture INTO v_numero FROM public.estimation_visite_journal j
+          WHERE j.estimation_id = p_id AND j.evenement = 'facturee' ORDER BY j.id DESC LIMIT 1;
+      END IF;
+      v_numero := COALESCE(v_numero, btrim(p_numero));
+      IF v_numero IS NULL OR v_numero !~ '^[A-Za-z0-9][A-Za-z0-9 ./_-]{0,39}$' OR v_numero !~ '[0-9]' THEN RETURN 'facture_numero'; END IF;
+    END IF;
+    INSERT INTO public.estimation_visite_journal (estimation_id, evenement, numero_facture)
+      VALUES (p_id, CASE p_nouveau WHEN 'payee' THEN 'paye' WHEN 'facturee' THEN 'facturee' ELSE 'non_paye' END, v_numero);
     RETURN 'ok';
   END IF;
 
@@ -311,6 +356,10 @@ $$;
 --    Un envoi « en_cours » n'est jamais rouvert, quel que soit son age. S'il
 --    dure depuis plus de 15 minutes, Julien peut seulement dire qu'il est
 --    bien parti.
+--    « brouillon_abandonne » : le brouillon de l'avis a ete supprime dans
+--    Outlook sans etre envoye. Meme limite : une seule reouverture en tout.
+--    Un brouillon depose avant ce script n'a que son statut dans
+--    estimation_avis : il compte aussi.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.envoi_trancher(p_id uuid, p_genre text, p_choix text)
 RETURNS text
@@ -323,7 +372,23 @@ DECLARE
   v_etat text;
   v_le timestamptz;
   v_rouvert timestamptz;
+  v_statut text;
 BEGIN
+  IF p_choix = 'brouillon_abandonne' THEN
+    IF p_genre IS DISTINCT FROM 'avis' THEN RETURN 'valeurs'; END IF;
+    PERFORM 1 FROM public.estimation_requests r WHERE r.id = p_id FOR UPDATE;
+    IF NOT FOUND THEN RETURN 'introuvable'; END IF;
+    SELECT a.statut INTO v_statut FROM public.estimation_avis a WHERE a.estimation_id = p_id FOR UPDATE;
+    INSERT INTO public.estimation_envois (estimation_id, genre) VALUES (p_id, 'avis') ON CONFLICT (estimation_id, genre) DO NOTHING;
+    SELECT e.etat, e.rouvert_le INTO v_etat, v_rouvert FROM public.estimation_envois e WHERE e.estimation_id = p_id AND e.genre = 'avis' FOR UPDATE;
+    IF v_etat = 'envoye' OR v_statut = 'envoye' THEN RETURN 'deja_envoye'; END IF;
+    IF v_etat <> 'brouillon' AND NOT (v_etat = 'pret' AND COALESCE(v_statut, '') = 'brouillon_outlook') THEN RETURN 'autre_onglet'; END IF;
+    IF v_rouvert IS NOT NULL THEN RETURN 'deja_rouvert'; END IF;
+    UPDATE public.estimation_envois SET etat = 'pret', le = now(), rouvert_le = now() WHERE estimation_id = p_id AND genre = 'avis';
+    UPDATE public.estimation_avis SET statut = 'a_faire', valide_le = NULL WHERE estimation_id = p_id AND statut = 'brouillon_outlook';
+    INSERT INTO public.estimation_envois_journal (estimation_id, genre, evenement) VALUES (p_id, 'avis', p_choix);
+    RETURN 'ok';
+  END IF;
   IF p_choix IS NULL OR p_choix NOT IN ('confirme_parti', 'rouvert') THEN RETURN 'valeurs'; END IF;
   IF v_crm THEN
     SELECT e.etat, e.le, e.rouvert_le INTO v_etat, v_le, v_rouvert FROM public.crm_envois e WHERE e.contact_id = p_id AND e.genre = p_genre FOR UPDATE;
@@ -358,9 +423,9 @@ $$;
 
 REVOKE ALL ON FUNCTION public.estimation_facture_sans_vente() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.estimation_vente_sans_facture() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.estimation_changer(uuid, text, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.estimation_changer(uuid, text, text, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.envoi_trancher(uuid, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.estimation_changer(uuid, text, text, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.estimation_changer(uuid, text, text, text, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.envoi_trancher(uuid, text, text) TO service_role;
 
 -- ---------------------------------------------------------------------
@@ -387,17 +452,19 @@ WITH t(nom, journal) AS (VALUES
   ('estimation_visite_journal', true), ('estimation_envois', false), ('estimation_envois_journal', true),
   ('estimation_raisons_journal', true), ('crm_envois', false), ('crm_envois_journal', true)
 ), k(tbl, col) AS (VALUES
-  ('estimation_visite_journal', 'id'), ('estimation_visite_journal', 'estimation_id'), ('estimation_visite_journal', 'evenement'), ('estimation_visite_journal', 'le'),
+  ('estimation_visite_journal', 'id'), ('estimation_visite_journal', 'estimation_id'), ('estimation_visite_journal', 'evenement'), ('estimation_visite_journal', 'le'), ('estimation_visite_journal', 'numero_facture'),
   ('estimation_envois', 'estimation_id'), ('estimation_envois', 'genre'), ('estimation_envois', 'etat'), ('estimation_envois', 'le'), ('estimation_envois', 'rouvert_le'),
   ('estimation_envois_journal', 'id'), ('estimation_envois_journal', 'estimation_id'), ('estimation_envois_journal', 'genre'), ('estimation_envois_journal', 'evenement'), ('estimation_envois_journal', 'le'),
   ('estimation_raisons_journal', 'id'), ('estimation_raisons_journal', 'estimation_id'), ('estimation_raisons_journal', 'ancienne'), ('estimation_raisons_journal', 'nouvelle'), ('estimation_raisons_journal', 'le'),
   ('crm_envois', 'contact_id'), ('crm_envois', 'genre'), ('crm_envois', 'etat'), ('crm_envois', 'le'), ('crm_envois', 'rouvert_le'),
   ('crm_envois_journal', 'id'), ('crm_envois_journal', 'contact_id'), ('crm_envois_journal', 'genre'), ('crm_envois_journal', 'evenement'), ('crm_envois_journal', 'le'),
   ('email_log', 'copie_envoyes')
-), f(sig) AS (VALUES ('public.estimation_changer(uuid,text,text,text)'), ('public.envoi_trancher(uuid,text,text)')
+), f(sig) AS (VALUES ('public.estimation_changer(uuid,text,text,text,text)'), ('public.envoi_trancher(uuid,text,text)')
 ), g(nom, tbl) AS (VALUES ('estimation_facture_sans_vente', 'estimation_visite_journal'), ('estimation_vente_sans_facture', 'estimation_requests')
 ), c(nom, tbl, valeur) AS (VALUES
   ('estimation_visite_journal_evenement_check', 'estimation_visite_journal', 'tarif_confirme'),
+  ('estimation_visite_journal_numero_check', 'estimation_visite_journal', 'numero_facture'),
+  ('estimation_envois_journal_evenement_check', 'estimation_envois_journal', 'brouillon_abandonne'),
   ('estimation_envois_genre_check', 'estimation_envois', 'relance_valeur_6m'),
   ('estimation_envois_etat_check', 'estimation_envois', 'non_confirme'),
   ('crm_envois_etat_check', 'crm_envois', 'non_confirme'))
@@ -435,7 +502,7 @@ ORDER BY n, verification;
 -- Julien a pu les changer depuis) :
 -- BEGIN;
 -- DROP TRIGGER IF EXISTS estimation_vente_sans_facture ON public.estimation_requests;
--- DROP FUNCTION IF EXISTS public.estimation_changer(uuid, text, text, text);
+-- DROP FUNCTION IF EXISTS public.estimation_changer(uuid, text, text, text, text);
 -- DROP FUNCTION IF EXISTS public.envoi_trancher(uuid, text, text);
 -- DROP TABLE IF EXISTS public.crm_envois_journal;
 -- DROP TABLE IF EXISTS public.crm_envois;

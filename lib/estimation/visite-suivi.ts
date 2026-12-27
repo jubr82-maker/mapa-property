@@ -9,19 +9,28 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { fonctionAbsente, type Envoi } from "@/lib/estimation/envoi-unique";
+import type { EtatFacturation } from "@/lib/estimation/facturation";
 import { parcoursDe, type Parcours } from "@/lib/estimation/tarifs-visite";
 
 export const EVENEMENTS_VISITE = ["facturee", "paye", "non_paye", "devis_envoye", "visite_planifiee", "visite_refusee", "visite_a_planifier", "tarif_confirme"] as const;
 export type EvenementVisite = (typeof EVENEMENTS_VISITE)[number];
 export type EtatVisite = "a_planifier" | "planifiee" | "refusee";
-/** Demande sans projet de vente seulement ; une vente n'est jamais facturee. */
-export type EtatFacturation = "a_facturer" | "facturee" | "payee";
+export type { EtatFacturation };
 
+export interface LigneFacture {
+  etat: EtatFacturation;
+  numero: string | null;
+  le: string;
+}
 export interface SuiviVisite {
   facturation: EtatFacturation;
   paye: boolean;
   /** Date du dernier changement de facturation ; null : jamais touche. */
   paiementLe: string | null;
+  /** Numero de la facture en cours ; null : a facturer, ou aucun numero garde. */
+  numeroFacture: string | null;
+  /** Chaque changement de facturation, du plus recent au plus ancien. */
+  factures: LigneFacture[];
   devisLe: string | null;
   /** Une visite demandee reste « a planifier » jusqu'au choix de Julien. */
   visite: EtatVisite;
@@ -33,14 +42,19 @@ export interface SuiviVisite {
 }
 
 /** Lignes de la plus recente a la plus ancienne. */
-export function suiviDepuis(lignes: { evenement: string; le: string }[], disponible = true): SuiviVisite {
+type LigneVisite = { evenement: string; le: string; numero_facture?: string | null };
+const ETAT_FACTURE = new Map<string, EtatFacturation>([["facturee", "facturee"], ["paye", "payee"], ["non_paye", "a_facturer"]]);
+export function suiviDepuis(lignes: LigneVisite[], disponible = true): SuiviVisite {
   const dernier = (...e: EvenementVisite[]) => lignes.find((l) => (e as string[]).includes(l.evenement));
   const facture = dernier("facturee", "paye", "non_paye");
   const visite = dernier("visite_planifiee", "visite_refusee", "visite_a_planifier");
+  const facturation = ETAT_FACTURE.get(facture?.evenement ?? "") ?? "a_facturer";
   return {
-    facturation: facture?.evenement === "paye" ? "payee" : facture?.evenement === "facturee" ? "facturee" : "a_facturer",
-    paye: facture?.evenement === "paye",
+    facturation,
+    paye: facturation === "payee",
     paiementLe: facture?.le ?? null,
+    numeroFacture: facturation === "a_facturer" ? null : (dernier("facturee")?.numero_facture ?? null),
+    factures: lignes.flatMap((l) => (ETAT_FACTURE.has(l.evenement) ? [{ etat: ETAT_FACTURE.get(l.evenement)!, numero: l.numero_facture ?? null, le: l.le }] : [])),
     devisLe: dernier("devis_envoye")?.le ?? null,
     visite: visite?.evenement === "visite_planifiee" ? "planifiee" : visite?.evenement === "visite_refusee" ? "refusee" : "a_planifier",
     visiteLe: visite?.le ?? null,
@@ -68,9 +82,9 @@ export function raisonBloquee(nouvelle: unknown, rapport: Envoi, suivi: SuiviVis
 }
 
 export async function lireSuivi(sb: SupabaseClient, estimationId: string): Promise<SuiviVisite> {
-  const { data, error } = await sb.from("estimation_visite_journal").select("evenement, le").eq("estimation_id", estimationId).order("id", { ascending: false }).limit(200);
+  const { data, error } = await sb.from("estimation_visite_journal").select("evenement, le, numero_facture").eq("estimation_id", estimationId).order("id", { ascending: false }).limit(200);
   if (error && !sqlAbsent(error)) console.error("[estimation_visite_journal] lecture impossible", { code: error.code });
-  return suiviDepuis((data ?? []) as { evenement: string; le: string }[], !error);
+  return suiviDepuis((data ?? []) as LigneVisite[], !error);
 }
 
 /**
@@ -79,10 +93,11 @@ export async function lireSuivi(sb: SupabaseClient, estimationId: string): Promi
  * l'ecran montrait) a l'etat reel, puis ecrit le choix et sa ligne de journal
  * ensemble. null : c'est fait. Sinon la raison du refus, et rien n'a change :
  * « autre_onglet » (modifie ailleurs entre-temps), « journal » (erreur de la
- * base)...
+ * base), « facturation_ordre » (saut d'etat), « facture_numero » (numero absent
+ * ou illisible)... `numero` : seulement pour noter « Facturee ».
  */
-export async function changerDemande(sb: SupabaseClient, estimationId: string, quoi: "raison" | "facturation" | "visite" | "devis" | "tarif", vu: string, nouveau: string): Promise<string | null> {
-  const { data, error } = await sb.rpc("estimation_changer", { p_id: estimationId, p_quoi: quoi, p_vu: vu, p_nouveau: nouveau });
+export async function changerDemande(sb: SupabaseClient, estimationId: string, quoi: "raison" | "facturation" | "visite" | "devis" | "tarif", vu: string, nouveau: string, numero: string | null = null): Promise<string | null> {
+  const { data, error } = await sb.rpc("estimation_changer", { p_id: estimationId, p_quoi: quoi, p_vu: vu, p_nouveau: nouveau, p_numero: numero });
   if (error) {
     console.error("[estimation_changer] refuse", { code: error.code });
     return fonctionAbsente(error) ? "sql74" : "journal";
