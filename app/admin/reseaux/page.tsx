@@ -41,6 +41,11 @@ export default async function ReseauxPage() {
         <div>
           <h1 className="k-h1 k-h1-xl">{t("titre")}</h1>
           <p className="k-sub">{t("intro")}</p>
+          <div className="ks-actions">
+            <Link className="k-btn" href="/admin/reseaux/semaine">{t("vers_semaine")}</Link>
+            <Link className="k-btn k-btn-ghost" href="/admin/reseaux/quiz">{t("vers_quiz")}</Link>
+            <Link className="k-btn k-btn-ghost" href="/admin/reseaux-leads">{t("vers_leads")}</Link>
+          </div>
         </div>
       </header>
       {!e.sql66 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("sql66")} /></p> : null}

@@ -12,8 +12,13 @@ const TITRE = readFileSync(path.join(FONTS, "BigShouldersDisplay-Bold.ttf"));
 const TEXTE = readFileSync(path.join(FONTS, "Archivo-Regular.ttf"));
 const PUBLIC = path.join(process.cwd(), "public");
 const uri = (b: Buffer) => `data:image/png;base64,${b.toString("base64")}`;
-const LOGO_NUIT = uri(readFileSync(path.join(PUBLIC, "logo_mapa_nuit.png")));
-const LOGO_JOUR = uri(readFileSync(path.join(PUBLIC, "logos", "mapa-logo-fond-clair-1600.png")));
+export const LOGO_NUIT = uri(readFileSync(path.join(PUBLIC, "logo_mapa_nuit.png")));
+export const LOGO_JOUR = uri(readFileSync(path.join(PUBLIC, "logos", "mapa-logo-fond-clair-1600.png")));
+/** Polices du projet pour next/og (aussi pour les quiz, lib/quiz/image.tsx). */
+export const POLICES = () => [
+  { name: "Big Shoulders", data: TITRE, weight: 700 as const, style: "normal" as const },
+  { name: "Archivo", data: TEXTE, weight: 400 as const, style: "normal" as const },
+];
 
 const SAPIN = "#1F221A";
 const CREME = "#F0E6CC";
@@ -65,10 +70,7 @@ export function imagePublication(a: { modele: Modele; contenu: Contenu; format: 
     {
       width,
       height,
-      fonts: [
-        { name: "Big Shoulders", data: TITRE, weight: 700, style: "normal" },
-        { name: "Archivo", data: TEXTE, weight: 400, style: "normal" },
-      ],
+      fonts: POLICES(),
       headers: { "cache-control": "private, no-store", "x-robots-tag": "noindex" },
     },
   );
