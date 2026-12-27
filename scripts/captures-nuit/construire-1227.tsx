@@ -42,8 +42,10 @@ const erreurs = console.error;
 console.error = (...a: unknown[]) => (String(a[0]).includes('unique "key" prop') ? undefined : erreurs(...a));
 
 async function main() {
-  // Aucune cle n'est lue : celles de Supabase sont retirees, puis remplacees par des valeurs fausses (fake-supabase.ts).
-  for (const k of ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "NEXT_PUBLIC_TURNSTILE_SITE_KEY", "SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "TURNSTILE_SECRET_KEY", "OUTLOOK_BROUILLONS_ACTIF"]) delete process.env[k];
+  // Aucune cle n'est gardee : TOUTES les variables du terminal sont retirees, sauf
+  // celles du systeme. Celles de Supabase recoivent ensuite des valeurs fausses (fake-supabase.ts).
+  const SYSTEME = /^(PATH|HOME|TMPDIR|LANG|LC_[A-Z]+|TZ|TERM|USER|SHELL|PWD|NODE_ENV|CAPTURES_[A-Z]+)$/;
+  for (const k of Object.keys(process.env)) if (!SYSTEME.test(k)) delete process.env[k];
   process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
   as("admin");
   const db = installFakeSupabase();
@@ -67,7 +69,8 @@ async function main() {
   const clientAvis = (n: number, x: Record<string, unknown> = {}) => ({ estimation_id: ID(n), avis, langue: "fr", statut: "a_faire", recu_le: dans(-20), echeance: dans(3.6), valide_le: null, ...x });
   Object.assign(db.tables, {
     estimation_requests: [{ id: ID(1), status: "new", locale: "fr", consent: true, engine: "evs_5_methods", created_at: dans(-20), updated_at: dans(-20), contact_name: "Client Exemple 1", contact_email: "exemple1@domaine-test.lu", contact_phone: "+352 000 000 001", notes: null, inputs: { ...bien, visiteDemandee: true }, client_output: null, internal_output: null, origine: "lien-abc2341", attribution: null },
-      demande(4, { delaiVente: "succession", ...payante }), demande(5, { delaiVente: "separation", ...payante }), demande(6, { delaiVente: "banque", type: "terrain", landSurface: 600, visiteDemandee: true, visiteSurDevis: true }), demande(7, { delaiVente: "valeur_seule", visiteDemandee: false })],
+      demande(4, { delaiVente: "succession", ...payante }), demande(5, { delaiVente: "separation", ...payante }), demande(6, { delaiVente: "banque", type: "terrain", landSurface: 600, visiteDemandee: true, visiteSurDevis: true }), demande(7, { delaiVente: "valeur_seule", visiteDemandee: false }), demande(8, { delaiVente: undefined })],
+    estimation_envois: [{ estimation_id: ID(5), genre: "rapport", etat: "envoye", le: dans(-1) }, { estimation_id: ID(2), genre: "avis", etat: "brouillon", le: dans(-2) }],
     estimation_visite_journal: [{ id: 1, estimation_id: ID(5), evenement: "paye", le: dans(-1) }],
     estimation_avis: [clientAvis(4, { echeance: dans(6) }), clientAvis(1), clientAvis(2, { avis: { ...avis, type: "maison", commune: "Mamer" }, echeance: dans(20), statut: "brouillon_outlook" }), clientAvis(3, { avis: { ...avis, commune: "Kehlen" }, statut: "envoye", valide_le: dans(0) })],
     reglages_prix: [{ genre: "commune", cle: "Steinfort", valeur: 2 }],
