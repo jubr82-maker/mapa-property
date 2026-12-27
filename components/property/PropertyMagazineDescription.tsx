@@ -2,8 +2,8 @@
  * PropertyMagazineDescription — POL3-P1-FIX
  *
  * Rendu UNIFORME des descriptions biens (utilisé sur /biens/[slug] ET
- * /off-market/[id]). Revert du wrapper font-serif Georgia + max-w-[720px]
- * + centre introduit par c381a78 (cassait le rendu) — retour à la base
+ * /off-market/[id]). Revert du wrapper font-serif Georgia, 720 px de large,
+ * centre, introduit par c381a78 (cassait le rendu) — retour à la base
  * correcte qui existait sur la prod Vercel :
  *   - Police : héritée du body (Archivo sans-serif).
  *   - Alignement : gauche.
