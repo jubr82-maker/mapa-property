@@ -63,8 +63,9 @@ test("texte brut a retours a la ligne et puces variees", () => {
   const b = descriptionBlocks("Maison familiale.\n\nPrestations :\n• Cuisine équipée\n– Chauffage au sol\n— Double vitrage\n\nSurface habitable : 180 m²");
   assert.deepEqual(b.map((x) => x.kind), ["p", "heading", "ul", "p"]);
   assert.equal((b[2] as { items: unknown[] }).items.length, 3);
-  // "Label : suite" garde son label en gras (ancien rendu).
-  assert.ok(html("Surface habitable : 180 m²").startsWith('<p class="mb-4"><span><strong class="font-semibold">Surface habitable :</strong></span>'));
+  // "Label : suite" garde son label en gras (ancien rendu) ; espace insecable
+  // avant les deux-points, posee a l'affichage depuis f8a4c28 (27 dec. 2026).
+  assert.ok(html("Surface habitable : 180 m²").startsWith('<p class="mb-4"><span><strong class="font-semibold">Surface habitable\u00a0:</strong></span>'));
 });
 
 test("phrase d'introduction, tiret colle, element isole, separateur", () => {
