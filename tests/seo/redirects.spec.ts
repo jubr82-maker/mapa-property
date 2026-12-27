@@ -391,7 +391,8 @@ test("pages de recherche immobiliere (build)", async () => {
           failures.push(`${p} : Service absent ou inexact`);
         }
         const faq = lds.find((j) => j["@type"] === "FAQPage");
-        const visibleQ = [...main.matchAll(/<summary[^>]*>[\s\S]*?<h3[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => text(m[1]));
+        // 27 dec. 2026 : h3 lu dans SON summary ; le volet « Sommaire » du telephone n'est pas une question.
+        const visibleQ = [...main.matchAll(/<summary[^>]*>(?:(?!<\/summary>)[\s\S])*?<h3[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => text(m[1]));
         const ldQ = (faq?.mainEntity ?? []).map((q: { name: string }) => q.name);
         if (ldQ.length !== cfg.faqCount || JSON.stringify(ldQ) !== JSON.stringify(visibleQ)) {
           failures.push(`${p} : FAQ visible et FAQPage differentes (${visibleQ.length} / ${ldQ.length})`);
