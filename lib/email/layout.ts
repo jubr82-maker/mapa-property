@@ -73,9 +73,11 @@ export const EMAIL_CLIENT_COLORS = {
   titre: "#6B6B64",
   or: "#CDA77B",
   orLien: "#B8865A",
-  question: "#8A877F",
+  // 27 dec. 2026 : textes gris lisibles sur fond blanc, 5,09 pour 1 (4,5 au
+  // moins ; anciennes valeurs : question #8A877F, 3,59 ; mentions #A8A59C, 2,46).
+  question: "#716E66",
   filetNon: "#D9D6CE",
-  gris: "#A8A59C",
+  gris: "#716E66",
   filetGris: "#EEECE6",
 } as const;
 
@@ -128,6 +130,8 @@ export type ArgsEmailClient = {
   bandeau?: { chemin: string; alt: string } | null;
   /** Lien de preferences des e-mails du site (reponse a une demande). */
   preferences?: PreferencesLien | null;
+  /** Ligne avant la signature, a la place de la formule de fin (estimation, 27 dec. 2026). */
+  fin?: string;
 };
 
 const lienAutoHtml = (s: string, couleur: string) =>
@@ -177,25 +181,43 @@ function choixHtml(lang: LangueEmail, ch: ChoixContact & { question: boolean }):
   return `${q}<p style="margin:0 0 18px 0;font-size:14px;line-height:1.5">${lien(ch.oui, oui, c.orLien, c.or, true)}${lien(ch.non, non, c.question, c.filetNon, false)}</p>`;
 }
 
-function signatureHtml(lang: LangueEmail): string {
+/**
+ * Signature de Julien Brebion : source UNIQUE (modeles, e-mails d'estimation,
+ * brouillons Outlook, apercu des reglages). 27 dec. 2026 : compatible Outlook
+ * (moteur Word) : tableaux seulement, police ecrite dans chaque cellule,
+ * largeurs fixes en pixels, ni flex ni grid ni inline-block, images en adresse
+ * absolue avec texte de remplacement. La classe mapa-sig remet la largeur a
+ * 100 % sur telephone.
+ */
+const LARGEUR_SIGNATURE = 420;
+export function signatureHtml(lang: LangueEmail): string {
   const c = EMAIL_CLIENT_COLORS;
   const d = EMAIL_DIMENSIONS;
-  const lettre = (l: string) => `<span style="color:${c.or};font-weight:bold;display:inline-block;width:22px">${l}</span>`;
+  const l1 = d.photo + 16;
+  const f = `font-family:${POLICE}`;
   const ligne = (href: string, l: string, txt: string) =>
-    `<tr><td style="font-size:14px;line-height:1.55;color:${c.texte}"><a href="${escapeHtml(href)}" style="color:${c.texte};text-decoration:none">${lettre(l)} ${escapeHtml(txt)}</a></td></tr>`;
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 0 0;font-family:${POLICE};color:${c.texte}">
-<tr><td style="padding:4px 0 14px 0"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="padding:0 16px 0 0;vertical-align:middle"><img src="${EMAIL_PHOTO_URL}" width="${d.photo}" height="${d.photo}" alt="${escapeHtml(SIGNATURE.nom)}" style="display:block;border:0;width:${d.photo}px;height:${d.photo}px;border-radius:50%"></td>
-<td style="vertical-align:middle"><a href="${SIGNATURE.site}" style="text-decoration:none"><img class="mapa-logo" src="${EMAIL_CLIENT_LOGO_URL}" width="${d.logo.l}" height="${d.logo.h}" alt="MAPA Property" style="display:block;border:0;width:${d.logo.l}px;max-width:100%;height:auto"></a></td>
+    `<tr><td width="22" valign="top" style="${f};width:22px;font-size:14px;line-height:22px;font-weight:bold;color:${c.or}">${l}</td><td valign="top" style="${f};font-size:14px;line-height:22px;color:${c.texte}"><a href="${escapeHtml(href)}" style="color:${c.texte};text-decoration:none">${escapeHtml(txt)}</a></td></tr>`;
+  return `<table role="presentation" class="mapa-sig" width="${LARGEUR_SIGNATURE}" cellpadding="0" cellspacing="0" border="0" bgcolor="${c.fond}" style="width:${LARGEUR_SIGNATURE}px;border-collapse:collapse;background-color:${c.fond};${f};color:${c.texte}">
+<tr><td style="padding:10px 0 14px 0"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr>
+<td width="${l1}" valign="middle" style="${f};width:${l1}px;padding:0 16px 0 0;font-size:12px;line-height:16px;color:${c.texte}"><img src="${EMAIL_PHOTO_URL}" width="${d.photo}" height="${d.photo}" alt="${escapeHtml(SIGNATURE.nom)}" style="display:block;border:0;width:${d.photo}px;height:${d.photo}px;border-radius:50%"></td>
+<td valign="middle" style="${f};font-size:14px;line-height:18px;color:${c.texte}"><a href="${SIGNATURE.site}" style="color:${c.texte};text-decoration:none"><img class="mapa-logo" src="${EMAIL_CLIENT_LOGO_URL}" width="${d.logo.l}" height="${d.logo.h}" alt="MAPA Property" style="display:block;border:0;width:${d.logo.l}px;height:${d.logo.h}px"></a></td>
 </tr></table></td></tr>
-<tr><td style="font-size:18px;line-height:1.3;font-weight:bold;color:${c.nom}">${escapeHtml(SIGNATURE.nom)}</td></tr>
-<tr><td style="font-size:14px;line-height:1.5;color:${c.titre};padding:2px 0 10px 0">${escapeHtml(SIGNATURE.titre)}</td></tr>
+<tr><td style="${f};font-size:18px;line-height:24px;font-weight:bold;color:${c.nom}">${escapeHtml(SIGNATURE.nom)}</td></tr>
+<tr><td style="${f};font-size:14px;line-height:21px;color:${c.titre};padding:2px 0 10px 0">${escapeHtml(SIGNATURE.titre)}</td></tr>
+<tr><td style="padding:0"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">
 ${ligne(SIGNATURE.telephoneLien, "T", SIGNATURE.telephone)}
 ${ligne(`mailto:${SIGNATURE.email}`, "E", SIGNATURE.email)}
 ${ligne(SIGNATURE.site, "W", SIGNATURE.site)}
 ${ligne(SIGNATURE.site2, "W", SIGNATURE.site2)}
-<tr><td style="padding:12px 0 0 0;font-size:13.5px;line-height:1.5"><a href="${escapeHtml(TEXTES_EMAIL.avis_google)}" style="color:${c.orLien};font-weight:600;text-decoration:none">${escapeHtml(TEXTES_EMAIL.avis[lang])} <img src="${EMAIL_EMBLEME_URL}" width="${d.embleme.l}" height="${d.embleme.h}" alt="" style="border:0;height:${d.embleme.h}px;width:auto;vertical-align:-3px;margin-left:4px"></a></td></tr>
+</table></td></tr>
+<tr><td style="${f};padding:12px 0 0 0;font-size:13.5px;line-height:22px"><a href="${escapeHtml(TEXTES_EMAIL.avis_google)}" style="color:${c.orLien};font-weight:600;text-decoration:none">${escapeHtml(TEXTES_EMAIL.avis[lang])} <img src="${EMAIL_EMBLEME_URL}" width="${d.embleme.l}" height="${d.embleme.h}" alt="" style="border:0;width:${d.embleme.l}px;height:${d.embleme.h}px;vertical-align:middle"></a></td></tr>
 </table>`;
+}
+
+/** Pied legal en petits caracteres, sous la signature (meme source partout). */
+export function piedLegalHtml(lang: LangueEmail): string {
+  const c = EMAIL_CLIENT_COLORS;
+  return `<p style="margin:0;padding:12px 0 0 0;border-top:1px solid ${c.filetGris};font-family:${POLICE};font-size:11px;line-height:1.6;color:${c.gris}">${mentionsGrises(lang).map(escapeHtml).join("<br>")}</p>`;
 }
 
 function signatureTexte(): string[] {
@@ -217,7 +239,7 @@ export function emailClient(args: ArgsEmailClient): { text: string; html: string
   const lang = langueEmail(args.lang);
   const c = EMAIL_CLIENT_COLORS;
   const salutation = (args.salutation ?? "").trim() || TEXTES_EMAIL.salutations.sans_civilite[lang];
-  const fin = TEXTES_EMAIL.formule_fin[lang];
+  const fin = args.fin?.trim() || TEXTES_EMAIL.formule_fin[lang];
 
   // Corps : paragraphes du modele (dispo avant le dernier) ou contenu libre.
   const blocs: BlocCorps[] = args.paragraphes ? [...args.paragraphes] : [];
@@ -272,7 +294,7 @@ export function emailClient(args: ArgsEmailClient): { text: string; html: string
     : "";
 
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
-<style>@media (max-width:520px){.mapa-logo{width:${d.logo.mobile}px!important;height:auto!important}.mapa-cadre{padding:18px 16px 22px 16px!important}}</style></head>
+<style>@media (max-width:520px){.mapa-logo{width:${d.logo.mobile}px!important;height:auto!important}.mapa-sig{width:100%!important}.mapa-cadre{padding:18px 16px 22px 16px!important}}</style></head>
 <body style="margin:0;padding:0;background:${c.fond};color:${c.texte}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${c.fond}"><tr><td class="mapa-cadre" style="padding:24px 16px;background:${c.fond};font-family:${POLICE};font-size:15px;line-height:1.5;color:${c.texte}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px"><tr><td style="font-family:${POLICE};font-size:15px;line-height:1.5;color:${c.texte}">
@@ -283,7 +305,7 @@ ${ch ? choixHtml(lang, ch) : ""}
 ${signatureHtml(lang)}
 </td></tr>
 ${bandeauH}
-<tr><td style="padding:22px 0 0 0"><p style="margin:0;padding:12px 0 0 0;border-top:1px solid ${c.filetGris};font-family:${POLICE};font-size:11px;line-height:1.6;color:${c.gris}">${mentions.map(escapeHtml).join("<br>")}</p>${prefsH}</td></tr>
+<tr><td style="padding:22px 0 0 0">${piedLegalHtml(lang)}${prefsH}</td></tr>
 </table></td></tr></table></body></html>`;
   return { text, html };
 }

@@ -160,6 +160,8 @@ export interface SendMailArgs {
    *  formule de fin ni signature) ; withLayout construit le texte et le HTML
    *  par le modele unique (lib/email/layout.ts, emailClient). */
   corpsClient?: string;
+  /** 27 dec. 2026 : ligne avant la signature, a la place de la formule de fin du modele. */
+  finClient?: string;
 }
 
 /**
@@ -187,7 +189,8 @@ export async function withLayout(args: SendMailArgs): Promise<SendMailArgs> {
     }
   }
   if (args.corpsClient !== undefined) {
-    const m = emailClient({ lang, corps: args.corpsClient, preferences });
+    // Luxembourgeois accepte pour l'e-mail ; la page de preferences reste en francais.
+    const m = emailClient({ lang: args.locale === "lb" ? "lb" : lang, corps: args.corpsClient, preferences, fin: args.finClient });
     return { ...args, text: m.text, html: m.html, ...(preferences ? { listUnsubscribe: preferences.url, listUnsubscribeUnClic: unClicPreferences(preferences.url) } : {}) };
   }
   return { ...args, text, html: args.html ?? emailHtml({ text: args.text, lang, preferences }), ...(preferences ? { listUnsubscribe: preferences.url, listUnsubscribeUnClic: unClicPreferences(preferences.url) } : {}) };
