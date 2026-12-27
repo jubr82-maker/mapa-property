@@ -15,6 +15,7 @@ import { ficheDuBien, libelleLieu, libelleLigne, libelleMontant, libelleSource, 
 import { chargerReglages } from "@/lib/estimation/avis-donnees";
 import { dossierDe, type DemandeEstimation } from "@/lib/estimation/avis-serveur";
 import { outlookActif } from "@/lib/email/outlook";
+import { adresseCourte, lireOrigine } from "@/lib/reseaux/liens";
 import { AvisDeValeur } from "./AvisDeValeur";
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -131,6 +132,8 @@ export default async function EstimationDetailPage({
     internal_output: lu.internal_output ?? ({} as EstimationRow["internal_output"]),
   };
   const chiffre = r.client_output.price_mid > 0;
+  // Publication d'ou vient la demande (E, 27 dec. 2026).
+  const origine = lireOrigine((lu.inputs?.origine as { campagne?: unknown } | undefined)?.campagne);
 
   // Avis de valeur ligne par ligne, prepare a la reception (A5).
   const { reglages } = await chargerReglages(supabase);
@@ -213,6 +216,7 @@ export default async function EstimationDetailPage({
               variant="long"
             />
           </div>
+          {origine?.lien ? <p className="mt-1 text-sm text-[#1A1F2A]">{t("detail.source_lien", { lien: adresseCourte(origine.lien) })}</p> : null}
           <p className="mt-1 font-mono text-xs text-[#1A1F2A]/60">
             {t("detail.engineLabel")}{" "}
             <span className="font-semibold">

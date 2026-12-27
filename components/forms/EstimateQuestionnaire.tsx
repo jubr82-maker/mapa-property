@@ -265,7 +265,9 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
     setError(null);
     setBlocked(null);
     try {
-      const body = buildPayload(state, { attribution: getAttribution(), sessionId: sessionIdRef.current, locale, captchaToken });
+      // La source reste dans l'adresse d'un bout a l'autre du questionnaire (writeUrl la garde).
+      const origine = new URLSearchParams(window.location.search).get("utm_campaign") ?? "";
+      const body = buildPayload(state, { attribution: getAttribution(), sessionId: sessionIdRef.current, locale, captchaToken, origine });
       const res = await fetch("/api/estimate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       // Jeton a usage unique : un nouveau pour un nouvel essai.
       turnstileRef.current?.reset();

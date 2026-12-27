@@ -5,7 +5,8 @@ import { Retour } from "@/app/admin/_k/Retour";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { formatsDe, LANGUES, lienSuivi } from "@/lib/reseaux/catalogue";
-import { chargerPublication, contenuEffectif } from "@/lib/reseaux/publications";
+import { adresseCourte } from "@/lib/reseaux/liens";
+import { chargerPublication,contenuEffectif } from "@/lib/reseaux/publications";
 import { supabaseService } from "@/lib/supabase-service";
 import { Atelier } from "../_components/Atelier";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -20,7 +21,7 @@ export default async function PublicationPage({ params }: { params: Promise<{ cl
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_reseaux" });
   const langues = Object.fromEntries(LANGUES.map((l) => {
     const c = contenuEffectif(p, l);
-    return [l, { legende: c.legende, sondage: c.sondage, slides: c.slides.map((s) => [s.titre, s.sous, s.note].filter(Boolean).join(". ")), lien: lienSuivi(p, l) }];
+    return [l, { legende: c.legende, sondage: c.sondage, slides: c.slides.map((s) => [s.titre, s.sous, s.note].filter(Boolean).join(". ")), lien: lienSuivi(p, l), court: adresseCourte(`${p.cle}-${l}`) }];
   })) as React.ComponentProps<typeof Atelier>["langues"];
   return (
     <div className="k-page">

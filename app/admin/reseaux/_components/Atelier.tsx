@@ -12,7 +12,7 @@ import { publicationAction } from "../actions";
 import { fabriquerFilm } from "./film";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
-type Textes = { legende: string; slides: string[]; lien: string; sondage: { question: string; reponses: string[] } | null };
+type Textes = { legende: string; slides: string[]; lien: string; court: string; sondage: { question: string; reponses: string[] } | null };
 type Props = { cle: string; statut: Statut; prevue: string | null; formats: Format[]; film: boolean; langues: Record<Langue, Textes> };
 const TAILLE: Record<Format, [number, number]> = { portrait: [1080, 1350], story: [1080, 1920] };
 
@@ -152,6 +152,8 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
         <h2 className="k-h2"><TexteEntier texte={t("lien")} /></h2>
         <p className="k-sub" style={{ overflowWrap: "anywhere" }}>{x.lien}</p>
         <button type="button" className="k-btn k-btn-ghost" disabled={!valide} onClick={() => copier(x.lien)}>{t("copier_lien")}</button>
+        <p className="k-sub" style={{ overflowWrap: "anywhere" }}>{t("lien_court", { lien: x.court })}</p>
+        <button type="button" className="k-btn k-btn-ghost" disabled={!valide} onClick={() => copier(x.court)}>{t("copier_lien_court")}</button>
       </section>
     </>
   );

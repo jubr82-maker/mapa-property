@@ -74,13 +74,20 @@ export async function appliquer(svc: SupabaseClient, cle: string, g: Geste, qui:
   return ecrire(svc, autre.p, { prevue_le: g.date ? ajouterJours(g.date, p.modele === "prix_question" ? 1 : -1) : null, notifiee_le: null });
 }
 
-/** Estimations et inscriptions amenees par publication (visiteurs ayant accepte les statistiques). */
+/**
+ * Estimations et inscriptions amenees par publication. Une estimation compte
+ * une seule fois : campagne de l'adresse de la page (27 dec. 2026), sinon
+ * celle des visiteurs ayant accepte les statistiques.
+ */
 export async function resultatsParPublication(svc: SupabaseClient): Promise<Map<string, { estimations: number; inscriptions: number }>> {
   const out = new Map<string, { estimations: number; inscriptions: number }>();
-  const [e, l] = await Promise.all([
-    svc.from("estimation_requests").select("campagne:inputs->attribution->>utmCampaign").like("inputs->attribution->>utmCampaign", "pub-%").neq("status", "deleted").limit(1000),
+  const [a, b, l] = await Promise.all([
+    svc.from("estimation_requests").select("id,campagne:inputs->origine->>campagne").like("inputs->origine->>campagne", "pub-%").neq("status", "deleted").limit(1000),
+    svc.from("estimation_requests").select("id,campagne:inputs->attribution->>utmCampaign").like("inputs->attribution->>utmCampaign", "pub-%").neq("status", "deleted").limit(1000),
     svc.from("leads").select("campagne:utm_campaign").like("utm_campaign", "pub-%").limit(1000),
   ]);
+  const demandes = new Map<string, { campagne: string | null }>();
+  for (const x of [...(b.data ?? []), ...(a.data ?? [])] as { id: string; campagne: string | null }[]) demandes.set(x.id, x);
   const ajouter = (lignes: unknown, champ: "estimations" | "inscriptions") => {
     for (const x of (lignes ?? []) as { campagne: string | null }[]) {
       const cle = cleDeCampagne(x.campagne);
@@ -90,7 +97,7 @@ export async function resultatsParPublication(svc: SupabaseClient): Promise<Map<
       out.set(cle, r);
     }
   };
-  ajouter(e.data, "estimations");
+  ajouter([...demandes.values()], "estimations");
   ajouter(l.data, "inscriptions");
   return out;
 }

@@ -126,7 +126,7 @@ await test("ecran : partager, enregistrer et copier fermes avant validation ; au
   const s = lire("app/admin/reseaux/_components/Atelier.tsx");
   assert.match(s, /if \(!valide\) return;/);
   assert.equal((s.match(/disabled=\{!prets\}/g) ?? []).length, 1, "enregistrer les images");
-  assert.equal((s.match(/disabled=\{!valide\}/g) ?? []).length, 1, "copier le lien");
+  assert.equal((s.match(/disabled=\{!valide\}/g) ?? []).length, 2, "copier le lien, copier le lien court (27 dec. 2026)");
   // Defaut 13 du controle : un texte change mais pas enregistre ne se partage ni ne se copie.
   assert.match(s, /disabled=\{!prets \|\| modifie\}/);
   assert.match(s, /disabled=\{!valide \|\| modifie\} onClick=\{\(\) => copier\(x\.legende\)\}/);

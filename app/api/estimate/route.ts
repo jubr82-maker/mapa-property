@@ -22,6 +22,7 @@ import { nettoyerFiche, nettoyerProjetVente, signalerVendeurPresse } from "@/lib
 import { delaiReponseHeures, HONEYPOT, PROPERTY_TYPES, type QType, type ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
 import { chargerPrixImportes, langueReponse, preparerEtRanger } from "@/lib/estimation/avis-donnees";
 import type { PrixImporte } from "@/lib/estimation/prix-reference";
+import { lireOrigine } from "@/lib/reseaux/liens";
 import { genererRepere } from "@/lib/estimation/repere-pdf";
 import {
   estimate as estimateEvs,
@@ -361,6 +362,7 @@ type Corps = Partial<Omit<EstimateInput, "type">> & {
   locale?: string;
   rgpdConsent?: boolean;
   attribution?: unknown;
+  origine?: unknown;
   parkingInterior?: number;
   parkingExterior?: number;
   works?: unknown;
@@ -538,7 +540,7 @@ const ESTIMATE_RULES = {
 // Champs gardes dans l'instantane `inputs` : ceux du formulaire, rien d'autre.
 // Les coordonnees ont leurs colonnes chiffrees, jamais une copie ici.
 const CHAMPS_FICHE = [
-  "attribution", "country", "type", "locality", "commune", "quartier", "state", "landSurface", "livingSurface", "surfaceTotal", "constructible", "viabilise",
+  "attribution", "origine", "country", "type", "locality", "commune", "quartier", "state", "landSurface", "livingSurface", "surfaceTotal", "constructible", "viabilise",
   "papApprouve", "unitsCount", "shopsCount", "annualRent", "occupancyPct", "year", "condition", "energy", "bedrooms", "bathrooms", "worksLevel", "works",
   "worksYear", "worksAmount", "poolYear", "futureWorks", "balconyArea", "terraceArea", "gardenArea", "caveArea", "cellar", "closedGarages", "floorType", "lift", "vefa",
   "atypicalType", "totalFloors", "parkingIndoor", "parkingOutdoor", "parkingInterior", "parkingExterior", "houseKind", "levels", "basementKind",
@@ -576,6 +578,11 @@ async function handlePost(req: Request) {
   // Origine de la visite (apres consentement) : bornee, conservee dans
   // l'instantane inputs de l'estimation.
   body.attribution = sanitizeAttribution(body.attribution);
+  // Publication d'ou vient la demande (E, 27 dec. 2026) : lue dans l'adresse
+  // de la page, sans cookie ; une campagne inconnue est ignoree.
+  const origine = lireOrigine(body.origine);
+  if (origine) body.origine = origine;
+  else delete body.origine;
 
   // 16 dec. 2026 : annee de calcul = annee de la date du serveur (le moteur
   // ne lit jamais la date systeme). Les nouveaux champs sont valides et

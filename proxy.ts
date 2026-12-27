@@ -46,6 +46,10 @@ export default async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
+  // Liens suivis courts /l/<code> (27 dec. 2026) : hors next-intl, sinon le
+  // lien serait envoye vers /fr/l/<code> (app/l/[code]/route.ts).
+  if (/^\/l\/[a-z0-9_-]{2,80}$/i.test(pathname)) return NextResponse.next();
+
   // Admin section — auth Supabase, hors next-intl
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     const response = NextResponse.next({ request });

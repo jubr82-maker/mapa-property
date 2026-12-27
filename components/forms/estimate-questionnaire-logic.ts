@@ -421,6 +421,8 @@ export interface PayloadContext {
   sessionId: string;
   locale: string;
   captchaToken: string | null;
+  /** Campagne lue dans l'adresse de la page seulement (liens suivis) ; aucun cookie. */
+  origine?: string;
 }
 
 /**
@@ -434,6 +436,7 @@ export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unk
   const residential = flat || house;
   const body: Record<string, unknown> = {
     attribution: ctx.attribution ?? undefined,
+    origine: ctx.origine || undefined,
     country: "LU",
     type: s.type,
     locality: s.locality.trim() || undefined,
