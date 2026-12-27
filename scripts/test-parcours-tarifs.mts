@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { as, session } from "./test-helpers/fake-next";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
+import { lignesTarifs, TARIFS as D } from "./test-helpers/tarifs";
 
 const root = join(import.meta.dirname, "..");
 const lire = (p: string) => readFileSync(join(root, p), "utf8");
@@ -33,7 +34,7 @@ for (const k of ["TURNSTILE_SECRET_KEY", "OUTLOOK_BROUILLONS_ACTIF", "NEXT_PUBLI
 process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 Object.assign(process.env, { SMTP_HOST: "smtp.fictif.invalid", SMTP_PORT: "465", SMTP_USER: "fictif", SMTP_PASSWORD: "fictif" });
 const db = installFakeSupabase({
-  estimation_requests: [], estimation_avis: [], estimation_visite_journal: [], email_log: [], email_preferences: [], reglages_prix: [], reglages_prix_historique: [],
+  estimation_requests: [], estimation_avis: [], estimation_visite_journal: [], email_log: [], email_preferences: [], reglages_prix: lignesTarifs(),reglages_prix_historique: [],
   prix_officiels_imports: [], prix_officiels_lignes: [], admin_taches: [], admin_taches_cochees: [], quiz: [], publications_semaine: [], crm_affaires: [], kyc_dossiers: [], leads: [], reseaux_publications: [], properties: [],
 });
 db.defauts.estimation_visite_journal = () => ({ le: new Date().toISOString() }); // DEFAULT now() du SQL 74
@@ -51,7 +52,6 @@ const { chargerJournee } = await import("../lib/pilotage/journee");
 const { supabaseService } = await import("../lib/supabase-service");
 const { honoraires } = await import("../lib/legal/honoraires");
 
-const D = T.TARIFS_DEFAUT;
 const plat = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 const ID = "00000000-0000-4000-8000-0000000000f1";
 
@@ -186,7 +186,7 @@ await test("admin : sans session complete, aucune action de visite", async () =>
   demande(PAYANTE);
   for (const qui of ["anonymous", "no_second_factor", "stranger"] as const) {
     as(qui);
-    for (const r of [await A.changerPaiementAction(ID, true), await A.devisEnvoyeAction(ID), await A.envoyerRapportAction(ID, rapport())]) assert.equal(r.ok, false, qui);
+    for (const r of [await A.changerFacturationAction(ID, "payee"), await A.devisEnvoyeAction(ID), await A.envoyerRapportAction(ID, rapport())]) assert.equal(r.ok, false, qui);
   }
   assert.equal(envois.length + db.tables.estimation_visite_journal.length, 0);
 });
@@ -195,15 +195,17 @@ await test("rapport d'une convenance bloque par le serveur tant que ce n'est pas
   demande(PAYANTE);
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: false, erreur: "non_paye" });
   assert.equal(envois.length, 0);
-  assert.deepEqual(await A.changerPaiementAction(ID, true), { ok: true });
-  assert.deepEqual(await A.changerPaiementAction(ID, false), { ok: true });
+  assert.deepEqual(await A.changerFacturationAction(ID, "facturee"), { ok: true });
+  assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: false, erreur: "non_paye" }, "facturee ne veut pas dire payee");
+  assert.deepEqual(await A.changerFacturationAction(ID, "payee"), { ok: true });
+  assert.deepEqual(await A.changerFacturationAction(ID, "a_facturer"), { ok: true });
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: false, erreur: "non_paye" }, "repasse a non paye : de nouveau bloque");
-  assert.deepEqual(await A.changerPaiementAction(ID, true), { ok: true });
+  assert.deepEqual(await A.changerFacturationAction(ID, "payee"), { ok: true });
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: true });
   assert.equal(envois.length, 1);
   assert.ok(envois[0].text!.includes("Julien Brebion, directeur immobilier chez MAPA Property"));
   assert.ok(!envois[0].attachments![0].filename.includes("Client"), "nom du fichier sans le nom du client");
-  assert.deepEqual(db.tables.estimation_visite_journal.map((l) => l.evenement), ["paye", "non_paye", "paye"], "chaque changement est une ligne datee");
+  assert.deepEqual(db.tables.estimation_visite_journal.map((l) => l.evenement), ["facturee", "paye", "non_paye", "paye"], "chaque changement est une ligne datee");
   assert.deepEqual(db.tables.estimation_envois.map((l) => [l.genre, l.etat]), [["rapport", "envoye"]]);
   assert.ok(/\ble\s+timestamptz NOT NULL DEFAULT now\(\)/i.test(lire("supabase/manual/74_suivi_des_visites_payantes.sql")), "date posee par la base");
 });
@@ -214,7 +216,7 @@ await test("convenance sans visite demandee, base du suivi absente ou illisible 
   demande(PAYANTE);
   db.missing.add("estimation_visite_journal");
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: false, erreur: "non_paye" });
-  assert.deepEqual(await A.changerPaiementAction(ID, true), { ok: false, erreur: "sql74" });
+  assert.deepEqual(await A.changerFacturationAction(ID, "payee"), { ok: false, erreur: "sql74" });
   db.missing.clear();
   assert.equal(envois.length, 0);
   assert.equal(V.rapportBloque("convenance", { paye: false }), "non_paye");
@@ -224,7 +226,7 @@ await test("convenance sans visite demandee, base du suivi absente ou illisible 
 
 await test("vente : rapport libre, aucun paiement a noter ; fichier qui n'est pas un PDF refuse", async () => {
   demande({ delaiVente: "annee", visiteDemandee: true });
-  assert.deepEqual(await A.changerPaiementAction(ID, true), { ok: false, erreur: "valeurs" });
+  assert.deepEqual(await A.changerFacturationAction(ID, "payee"), { ok: false, erreur: "valeurs" });
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport("<html>")), { ok: false, erreur: "fichier" });
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: true });
 });
@@ -255,19 +257,19 @@ await test("Aujourd'hui : l'avis dit Vente ou Convenance, le devis a envoyer est
 
 await test("reglages : tarif et taux changes par Julien, historique date, site rafraichi, valeurs absurdes refusees", async () => {
   as("admin");
-  db.tables.reglages_prix = [];
+  db.tables.reglages_prix = lignesTarifs();
   db.tables.reglages_prix_historique = [];
   session.revalidated.length = 0;
   for (const valeur of [0, -1, Number.NaN, 350.001, 30_000]) assert.equal((await R.changerReglagesAction([{ genre: "montant", cle: "visite_appartement_ht", valeur }], "")).ok, false, String(valeur));
   assert.equal((await R.changerReglagesAction([{ genre: "divers", cle: "visite_tva", valeur: 45 }], "")).ok, false);
   assert.deepEqual(await R.changerReglagesAction([{ genre: "montant", cle: "visite_appartement_ht", valeur: 400 }, { genre: "divers", cle: "visite_tva", valeur: 16 }], "Motif fictif"), { ok: true, n: 2 });
-  const t = await lireTarifs();
+  const t = (await lireTarifs())!;
   assert.deepEqual([t.appartement, t.tva, T.tarifVisite("appartement", 85, t)!.ttcCentimes], [400, 16, 46400]);
   assert.deepEqual(db.tables.reglages_prix_historique.map((h) => [h.cle, h.ancienne, h.nouvelle]), [["visite_appartement_ht", 350, 400], ["visite_tva", 17, 16]]);
   assert.ok(session.revalidated.includes(`tag:${TARIFS_VISITE_TAG}`));
   const r = await poster({ visiteDemandee: true, tarifAccepte: 40950 });
   assert.equal(r.status, 409, "l'ancien montant n'est plus accepte");
-  db.tables.reglages_prix = [];
+  db.tables.reglages_prix = lignesTarifs();
 });
 
 // --- Textes lus par les visiteurs --------------------------------------------

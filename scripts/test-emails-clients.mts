@@ -11,6 +11,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
+import { TARIFS } from "./test-helpers/tarifs";
 
 const root = join(import.meta.dirname, "..");
 const lire = (p: string) => readFileSync(join(root, p), "utf8");
@@ -67,7 +68,7 @@ async function emails(): Promise<{ nom: string; lang: L; externe: boolean; mail:
   for (const l of LANGUES) {
     out.push({ nom: "reponse demande du site", lang: l, externe: true, mail: await fini(mailClientLead({ contactEmail: `fictif.${l}@test.invalid`, subject: "estimation", locale: l })) });
     out.push({ nom: "estimation", lang: l, externe: true, mail: await fini(mailClientEstimation({ contactEmail: `fictif.${l}@test.invalid`, langue: l, repere: Buffer.from("%PDF fictif") })) });
-    out.push({ nom: "affinage estimation", lang: l, externe: true, mail: await fini(mailAffinageEstimation({ contactEmail: `fictif.${l}@test.invalid`, locale: l })) });
+    out.push({ nom: "affinage estimation", lang: l, externe: true, mail: await fini(mailAffinageEstimation({ contactEmail: `fictif.${l}@test.invalid`, locale: l, tarifs: TARIFS })!) });
     const p = mailPack(l, FICHIERS);
     out.push({ nom: "pack du contact", lang: l, externe: false, mail: await fini({ to: "J.Brebion@mapagroup.org", subject: objetPack(l, "C-2026-0042"), ...p, kind: "documents_client", locale: l }) });
     const m = message(l);
@@ -206,7 +207,7 @@ await test("chaque chemin d'envoi client passe par le modele (sources)", () => {
   const lead = lire("lib/email/lead-emails.ts");
   assert.ok(/sendMail\(mailClientLead\(/.test(lead) && /corpsClient: corps/.test(lead) && /kind: "lead_client"/.test(lead));
   const est = lire("lib/email/estimation-emails.ts");
-  assert.ok(/sendMail\(mailClientEstimation\(/.test(est) && /sendMail\(mailAffinageEstimation\(/.test(est) && (est.match(/corpsClient: (?:corps|m\.body)/g) ?? []).length === 2);
+  assert.ok(/sendMail\(mailClientEstimation\(/.test(est) && /const mail = mailAffinageEstimation\([\s\S]*envoyer: \(\) => sendMail\(mail\)/.test(lire("app/admin/estimations/actions.ts")) &&(est.match(/corpsClient: (?:corps|m\.body)/g) ?? []).length === 2);
   assert.ok(/\.\.\.mailDocuments\(/.test(lire("lib/conformite/mail.ts")) && /return mailDocuments\(o\)\.text/.test(lire("lib/conformite/mail.ts")));
   assert.ok(/\.\.\.mailPack\(langueMail, noms\)/.test(lire("lib/crm/pack.ts")));
   assert.ok(/const corps = emailClient\(\{ lang: langue, corps: t\("relance_mail\.corps"/.test(lire("app/admin/affaires/actions.ts")));

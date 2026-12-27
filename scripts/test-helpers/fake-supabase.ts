@@ -14,7 +14,7 @@ export type FakeDb = {
   /** Faux service exterieur (ex. API Claude) : reponse, ou undefined = refuse. */
   external?: (url: URL, init: RequestInit | undefined) => Response | Promise<Response> | undefined;
   externalCalls: { url: string; headers: Record<string, string>; body: string }[];
-  /** Cle unique par table (insertion en double refusee, code 23505). */
+  /** Cle unique par table, colonnes separees par une virgule (insertion en double refusee, code 23505). */
   unique: Record<string, string>;
   /** Valeurs posees par la base (DEFAULT) a l'ajout d'une ligne. */
   defauts: Record<string, () => Row>;
@@ -176,8 +176,8 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
         }
         // Ajout seulement si la ligne n'existe pas (ON CONFLICT DO NOTHING).
         if (conflict && prefer.includes("resolution=ignore-duplicates") && rows.some((x) => conflict.split(",").every((k) => String(x[k]) === String(r[k])))) continue;
-        const uk = db.unique[table];
-        if (uk && r[uk] !== undefined && r[uk] !== null && rows.some((x) => String(x[uk]) === String(r[uk]))) return json({ code: "23505", message: "duplicate key" }, 409);
+        const uk = db.unique[table]?.split(",") ?? [];
+        if (uk.length && uk.every((k) => r[k] !== undefined && r[k] !== null) && rows.some((x) => uk.every((k) => String(x[k]) === String(r[k])))) return json({ code: "23505", message: "duplicate key" }, 409);
         const row = { ...db.defauts[table]?.(), id: r.id ?? String(seq++), created_at: r.created_at ?? new Date().toISOString(), ...r };
         rows.push(row);
         inserted.push({ ...row });

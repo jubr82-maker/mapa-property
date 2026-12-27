@@ -165,9 +165,12 @@ await test("formulaires : routes publiques et ecritures admin scellent ; lecture
   const nonScelles = code.filter((f) => ecrit.test(read(f)) && !/scellerFormulaire|insertScelle|insertLeadWithConsent|sealLead/.test(read(f)));
   // Ecritures sans champ personnel (statut, suppression logique, consentement) : listees ici.
   // estimations/actions.ts : date d'envoi du complement seulement.
-  // estimations/avis-actions.ts : statut « avis envoye » seulement (27 dec. 2026).
-  const permis = new Set<string>(["lib/pilotage/retention.ts", "app/admin/estimations/actions.ts", "app/admin/estimations/avis-actions.ts"]);
-  assert.deepEqual([...read("app/admin/estimations/avis-actions.ts").matchAll(/\.update\(([^)]*)\)/g)].map((x) => x[1]), ['{ status: "avis_sent" }', '{ status: "avis_sent" }'], "avis-actions : seul le statut est ecrit");
+  // estimation/avis-serveur.ts : statut « avis envoye » seulement (27 dec. 2026).
+  // estimations/visite-actions.ts : raison seulement, les autres reponses sont reecrites telles que lues, sans les ouvrir.
+  const permis = new Set<string>(["lib/pilotage/retention.ts", "app/admin/estimations/actions.ts", "lib/estimation/avis-serveur.ts", "app/admin/estimations/visite-actions.ts"]);
+  const ecritures = (f: string) => [...read(f).matchAll(/from\("estimation_requests"\)\.update\(([^)]*)\)/g)].map((x) => x[1]);
+  assert.deepEqual([ecritures("app/admin/estimations/avis-actions.ts"), ecritures("lib/estimation/avis-serveur.ts"), ecritures("app/admin/estimations/visite-actions.ts")], [[], ['{ status: "avis_sent" }'], ["{ inputs: i }"]], "avis et raison : seuls le statut et la raison sont ecrits");
+  assert.ok(!/ouvrirFormulaire/.test(read("app/admin/estimations/visite-actions.ts")) && /ecrire\(\{ \.\.\.inputs, delaiVente: raison \}\)/.test(read("app/admin/estimations/visite-actions.ts")));
   assert.deepEqual(nonScelles.filter((f) => !permis.has(f)), [], "ecriture d'une table de formulaire sans scellerFormulaire");
   const champs = [...new Set(Object.values(fc.CHAMPS_FORMULAIRES).flat())].filter((c) => !["notes", "message", "reason"].includes(c));
   const lit = new RegExp(`\\.from\\(["'](${tables})["']\\)\\s*\\.select\\(\\s*["'\`][^"'\`]*\\b(\\*|${champs.join("|")})\\b`);

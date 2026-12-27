@@ -82,13 +82,14 @@ test("langue de la reponse, accords separes jamais coches d'avance, champ piege"
   const b = Q.buildPayload(etat({ type: "appartement" }), CTX);
   assert.equal(b.replyLang, "fr", "par defaut : la langue de la page");
   assert.equal(Q.buildPayload(etat({ type: "appartement", replyLang: "lb" }), CTX).replyLang, "lb");
-  assert.deepEqual([Q.INITIAL_STATE.rgpdConsent, Q.INITIAL_STATE.optSixMois, Q.INITIAL_STATE.optBarometre], [false, false, false]);
-  for (const k of ["optSixMois", "optBarometre", Q.HONEYPOT]) assert.equal(k in b, false, k);
+  assert.deepEqual([Q.INITIAL_STATE.rgpdConsent, Q.INITIAL_STATE.optSixMois, Q.INITIAL_STATE.optBarometre, Q.INITIAL_STATE.relanceAccord], [false, false, false, false]);
+  assert.equal(Q.buildPayload(etat({ type: "appartement", relanceAccord: true }), CTX).relanceAccord, true);
+  for (const k of ["optSixMois", "optBarometre", "relanceAccord", Q.HONEYPOT]) assert.equal(k in b, false, k);
   const un = Q.buildPayload(etat({ type: "appartement", optSixMois: true }), CTX);
   assert.equal(un.optSixMois, true);
   assert.equal("optBarometre" in un, false, "un accord n'entraine jamais l'autre");
-  // Accord RGPD, deux accords facultatifs, et l'acceptation du tarif de la visite payante.
-  assert.equal((comp.match(/<CheckLine /g) ?? []).length, 4);
+  // Accord RGPD, trois accords facultatifs, et l'acceptation du tarif de la visite payante.
+  assert.equal((comp.match(/<CheckLine /g) ?? []).length, 5);
   assert.match(comp, /aria-hidden="true"[^>]*>\s*<input type="text" name=\{HONEYPOT\} tabIndex=\{-1\} autoComplete="off"/);
 });
 
