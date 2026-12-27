@@ -5,12 +5,14 @@
 // white-space: nowrap, app/globals.css). Pas de trait d'union insecable
 // (U+2011) : les polices du site ne l'ont pas toutes.
 // Composant serveur sans etat : utilisable aussi dans un composant client.
-import { corrigerInsecables } from "@/lib/format/insecables-regles.mjs";
+import { typographie } from "@/lib/format/typographie";
 
 /** Decoupe le texte : mots composes (avec trait d'union) a garder entiers. */
 export function decouperNomPropre(texte: string): { mot: string; entier: boolean }[] {
   return texte
-    .split(/(\s+)/)
+    // Une espace insecable ne separe pas deux morceaux : « Mondorf-les-Bains\u00a0: »
+    // garde son deux-points dans le meme bloc (27 dec. 2026).
+    .split(/([^\S\u00a0\u202f]+)/)
     .filter((m) => m !== "")
     .map((mot) => ({ mot, entier: /\S-\S/.test(mot) }));
 }
@@ -40,7 +42,7 @@ export function NomPropre({ texte, className }: { texte: string | null | undefin
  */
 export function TexteEntier({ texte, className }: { texte: string | null | undefined; className?: string }) {
   if (!texte) return null;
-  const morceaux = decouperNomPropre(texte).map((m, i) =>
+  const morceaux = decouperNomPropre(typographie(texte)).map((m, i) =>
     m.entier ? (
       <span key={i} className="mot-entier-souple">
         {m.mot}
@@ -61,5 +63,5 @@ export function TexteEntier({ texte, className }: { texte: string | null | undef
  */
 export function TexteSaisi({ texte, className }: { texte: string | null | undefined; className?: string }) {
   if (!texte) return null;
-  return <TexteEntier texte={corrigerInsecables(texte)} className={className} />;
+  return <TexteEntier texte={texte} className={className} />;
 }

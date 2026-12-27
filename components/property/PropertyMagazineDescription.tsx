@@ -7,8 +7,8 @@
  * correcte qui existait sur la prod Vercel :
  *   - Police : héritée du body (Archivo sans-serif).
  *   - Alignement : gauche.
- *   - Largeur : full (hérite du parent conteneur de la fiche, AUCUN
- *     max-width custom ici).
+ *   - Largeur : celle du parent, plafonnée à la mesure de lecture du site
+ *     (70 caractères, --mesure-lecture, 27 déc. 2026).
  *   - Style : normal (pas d'italique, pas de lettrine).
  *   - Titres internes détectés par highlightTitles wrappés en <strong>
  *     font-semibold (héritage police via le wrapper).
@@ -17,6 +17,7 @@
  * (biens/[slug] la passe encore via parseApimoDescription) mais ignorée.
  */
 import { highlightTitles } from "@/lib/formatting/highlightTitles";
+import { typographie } from "@/lib/format/typographie";
 
 interface Props {
   description?: string | null;
@@ -31,8 +32,8 @@ export function PropertyMagazineDescription({ description }: Props) {
     // arbitrary selectors. `[&_em]:italic` redonne l'italique aux <em>
     // malgré `not-italic` parent (sinon TipTap italique invisible côté
     // public).
-    <div className="w-full text-left text-[16px] leading-[1.7] not-italic [&_p]:mb-4 [&_strong]:font-semibold [&_em]:italic">
-      {highlightTitles(description)}
+    <div className="lecture w-full text-left text-[16px] leading-[1.7] not-italic [&_p]:mb-4 [&_strong]:font-semibold [&_em]:italic">
+      {highlightTitles(typographie(description))}
     </div>
   );
 }
