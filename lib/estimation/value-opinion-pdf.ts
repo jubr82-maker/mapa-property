@@ -26,8 +26,11 @@ import { VO_BLACK, VO_GOLD, VO_GREY, VO_LINE } from "@/lib/admin/exports/theme";
 import { estimationInputEntries, formatInputNumber, realMethodShares, type NumberFormatters } from "@/lib/estimation/display";
 import { advisorContactLines } from "@/lib/contact/reveal-lines";
 import { annexLayout, EMPTY_ANNEXES, type AnnexLayout, type AnnexMeta } from "@/lib/estimation/value-opinion-annex-layout";
+import { calculerAvis, montantDe, type Avis } from "@/lib/estimation/avis";
+import { ficheDuBien, libelleLieu, libelleLigne, libelleMontant, libellePeriode, tEstimation, type Nombres } from "@/lib/estimation/avis-textes";
 
-export type ValueOpinionLang = "fr" | "en" | "de";
+/** « lb » : avis prepare ligne par ligne seulement (27 dec. 2026), jamais propose par VALUE_OPINION_LANGS. */
+export type ValueOpinionLang = "fr" | "en" | "de" | "lb";
 export const VALUE_OPINION_LANGS: ValueOpinionLang[] = ["fr", "en", "de"];
 
 export const VALUE_OPINION_METHODS = [
@@ -81,7 +84,7 @@ function decimalStr(n: number, digits: number, lang: ValueOpinionLang): string {
   let fixed = Math.abs(n).toFixed(digits);
   if (fixed.includes(".")) fixed = fixed.replace(/0+$/, "").replace(/\.$/, "");
   const [i, d] = fixed.split(".");
-  const sep = lang === "en" ? "," : lang === "de" ? "." : " ";
+  const sep = lang === "en" ? "," : lang === "de" || lang === "lb" ? "." : " ";
   const dec = lang === "en" ? "." : ",";
   return `${n < 0 ? "-" : ""}${group(i, sep)}${d ? dec + d : ""}`;
 }
@@ -104,8 +107,16 @@ function formatters(lang: ValueOpinionLang, est: (k: string) => string): NumberF
   };
 }
 
-const LOCALE_TAG: Record<ValueOpinionLang, string> = { fr: "fr-LU", en: "en-GB", de: "de-LU" };
-function dateParts(d: Date, lang: ValueOpinionLang, withDay: boolean): string {
+/** Nombres des textes de l'avis (espace ASCII, comme le reste du document). */
+export const nombresPdf = (lang: ValueOpinionLang): Nombres => ({
+  prix: (n) => voPrice(n, lang),
+  decimal: (n) => decimalStr(n, 2, lang),
+  pourcent: (n) => voPercent(n / 100, lang, 1),
+});
+const signe = (n: number, texte: string) => (n > 0 ? `+${texte}` : texte);
+
+const LOCALE_TAG: Record<ValueOpinionLang, string> = { fr: "fr-LU", en: "en-GB", de: "de-LU", lb: "lb-LU" };
+export function dateParts(d: Date, lang: ValueOpinionLang, withDay: boolean): string {
   const parts = new Intl.DateTimeFormat(LOCALE_TAG[lang], {
     timeZone: "Europe/Luxembourg",
     day: withDay ? "numeric" : undefined,
@@ -170,8 +181,39 @@ function ensureSpace(ctx: Ctx, needed: number) {
   if (ctx.doc.y + needed > BOTTOM) ctx.doc.addPage();
 }
 
+/**
+ * Document vide a la presentation de l'avis de valeur, pour un autre PDF de
+ * l'estimation (lib/estimation/repere-pdf). `entete` : logo des la page 1.
+ */
+export function creerDocument(o: { titre: string; sujet: string; trace?: TraceEvent[]; entete?: boolean }): { ctx: Ctx; fini: Promise<Buffer> } {
+  const doc = new PDFDocument({ size: "A4", margins: { top: TOP, bottom: BOTTOM_MARGIN, left: PAGE.m, right: PAGE.m }, bufferPages: true, info: { Title: o.titre, Author: "MAPA Property", Subject: o.sujet } });
+  const fini = new Promise<Buffer>((resolve, reject) => {
+    const morceaux: Buffer[] = [];
+    doc.on("data", (c: Buffer) => morceaux.push(c));
+    doc.on("end", () => resolve(Buffer.concat(morceaux)));
+    doc.on("error", reject);
+  });
+  const ctx: Ctx = { doc, fonts: resolveFonts(doc), logo: logoPath(), page: 1, kind: "text", group: 0 };
+  if (o.trace) {
+    const original = doc.text.bind(doc) as (...a: unknown[]) => PDFKit.PDFDocument;
+    (doc as unknown as { text: (...a: unknown[]) => PDFKit.PDFDocument }).text = (...a: unknown[]) => {
+      const y = doc.y;
+      const page = ctx.page;
+      const res = original(...a);
+      if (typeof a[0] === "string") o.trace!.push({ page: ctx.page, y: page === ctx.page ? y : TOP, bottom: doc.y, kind: ctx.kind, text: a[0] });
+      return res;
+    };
+  }
+  doc.on("pageAdded", () => {
+    ctx.page += 1;
+    pageHeader(ctx);
+  });
+  if (o.entete) pageHeader(ctx);
+  return { ctx, fini };
+}
+
 /** Titre de section, enchaine ; nouvelle page seulement si necessaire. */
-function section(ctx: Ctx, title: string) {
+export function section(ctx: Ctx, title: string) {
   const { doc, fonts } = ctx;
   doc.font(fonts.title).fontSize(19);
   const h = doc.heightOfString(title, { width: PAGE.w - 2 * PAGE.m });
@@ -185,7 +227,7 @@ function section(ctx: Ctx, title: string) {
   doc.y = y + 9;
 }
 
-function paragraph(ctx: Ctx, text: string, opts: { size?: number; color?: string; bold?: boolean; gap?: number } = {}) {
+export function paragraph(ctx: Ctx, text: string, opts: { size?: number; color?: string; bold?: boolean; gap?: number } = {}) {
   const { doc, fonts } = ctx;
   doc.font(opts.bold ? fonts.bodyBold : fonts.body).fontSize(opts.size ?? 10).fillColor(opts.color ?? VO_BLACK);
   // Deux lignes au moins sur la page, sinon la suivante.
@@ -241,7 +283,7 @@ function rows(ctx: Ctx, items: [string, string][]) {
   doc.moveDown(0.5);
 }
 
-function footers(ctx: Ctx, footer: string, pageLabel: (n: number, total: number) => string, extraPages = 0) {
+export function footers(ctx: Ctx, footer: string, pageLabel: (n: number, total: number) => string, extraPages = 0) {
   const { doc, fonts } = ctx;
   const range = doc.bufferedPageRange();
   // Total : pages de ce document et pages des PDF joints, ajoutees en fin
@@ -311,6 +353,44 @@ function drawAnnexFrames(ctx: Ctx, a: AnnexMeta, layout: AnnexLayout, vo: (k: st
   }
 }
 
+/** Calcul ligne par ligne et resultat (avis valide dans l'admin). Un critere a 0 % reste affiche. */
+function sectionsAvis(ctx: Ctx, a: Avis, t: (k: string, v?: Record<string, string | number>) => string, nb: Nombres, vo: (k: string, v?: Record<string, string | number>) => string) {
+  const r = calculerAvis(a);
+  const { doc, fonts } = ctx;
+  const terrain = a.type === "terrain";
+  const parUnite = (m2: number) => (terrain ? t("repere.per_are", { price: nb.prix(m2 * 100) }) : t("repere.per_sqm", { price: nb.prix(m2) }));
+  section(ctx, t("avis.s_calcul"));
+  paragraph(ctx, t("avis.calcul_intro"), { color: VO_GREY });
+  const lignes: [string, string][] = [
+    [t("avis.prix", { lieu: libelleLieu(t, a.prixSource) }), parUnite(a.prix)],
+    [t("avis.ajustement"), signe(a.ajustement, nb.pourcent(a.ajustement))],
+    [t("avis.surface"), terrain ? t("fiche.ares", { n: nb.decimal(a.surface / 100) }) : `${nb.decimal(a.surface)} m²`],
+    [t("avis.base"), nb.prix(r.base)],
+    ...a.lignes.map((l) => [libelleLigne(t, l), signe(l.pct, nb.pourcent(l.pct))] as [string, string]),
+    [t("avis.total_pct"), signe(r.totalPct, nb.pourcent(r.totalPct))],
+    [t("avis.apres"), nb.prix(r.apresPonderations)],
+    // Une ligne en euros a 0 n'apporte rien au client.
+    ...a.montants.flatMap((m) => {
+      const v = montantDe(m, r.prixAjuste);
+      return v ? [[libelleMontant(t, m, nb), signe(v, nb.prix(v))] as [string, string]] : [];
+    }),
+  ];
+  rows(ctx, lignes);
+  paragraph(ctx, t("avis.prix_source", { source: a.prixSource.source, periode: libellePeriode(t, a.prixSource) }), { size: 9, color: VO_GREY });
+  for (const n of a.notes) paragraph(ctx, t(`repere.note_${n}`), { size: 9, color: VO_GREY });
+
+  section(ctx, vo("s_synthesis"));
+  ensureSpace(ctx, 90);
+  doc.font(fonts.body).fontSize(10).fillColor(VO_GREY).text(t("avis.resultat"), PAGE.m, doc.y);
+  doc.font(fonts.title).fontSize(32).fillColor(VO_BLACK).text(nb.prix(r.valeur), PAGE.m, doc.y + 2);
+  doc.moveDown(0.5);
+  rows(ctx, [
+    [t("avis.fourchette"), vo("synthesis_range_value", { low: nb.prix(r.bas), high: nb.prix(r.haut) })],
+    [vo("synthesis_per_sqm"), nb.prix(r.valeur / a.surface)],
+  ]);
+  paragraph(ctx, t("avis.synthese_text"), { color: VO_GREY });
+}
+
 /**
  * Genere l'avis de valeur. `messages` : messages next-intl complets de la
  * langue (namespaces value_opinion, admin_estimations, disclaimer).
@@ -326,11 +406,16 @@ export function buildValueOpinionPdf(
   trace?: TraceEvent[],
   /** Metadonnees des annexes (aucun fichier : lib/estimation/value-opinion-annex-layout). */
   annexes: AnnexMeta = EMPTY_ANNEXES,
+  /** Avis valide ligne par ligne (27 dec. 2026) : remplace les sections 4 a 6 (marche, methodes, synthese). */
+  avis?: Avis,
 ): Promise<Buffer> {
+  const ta = avis ? tEstimation(lang) : null;
+  const nb = nombresPdf(lang);
   const vo = createTranslator({ locale: lang, messages, namespace: "value_opinion" as never }) as unknown as (k: string, v?: Record<string, string | number>) => string;
   const estT = createTranslator({ locale: lang, messages, namespace: "admin_estimations" as never }) as unknown as ((k: string, v?: Record<string, string | number>) => string) & { has: (k: string) => boolean };
-  const est = (k: string) => estT(k);
-  const f = formatters(lang, est);
+  // Avis ligne par ligne : textes de messages/estimation, aucun libelle de l'admin.
+  const est = (k: string) => (avis ? "" : estT(k));
+  const f =formatters(lang, est);
 
   const inputs = (e.internal_output?.inputs_snapshot ?? e.inputs ?? {}) as Record<string, unknown>;
   const methods = (e.internal_output?.methods ?? {}) as Record<string, MethodOut>;
@@ -352,7 +437,9 @@ export function buildValueOpinionPdf(
     return String(v);
   };
   const label = (k: string) => (estT.has(`inputs.${k}`) ? estT(`inputs.${k}`) : k);
-  const typeLabel = enumValue("type", inputs.type);
+  const typeLabel = ta && avis ? ta(`fiche.t_${avis.type}`) : enumValue("type", inputs.type);
+  const titre = ta ? ta("avis.title") : vo("title");
+  const sousTitre = ta ? ta("avis.subtitle") : vo("subtitle");
   const commune = typeof inputs.commune === "string" && inputs.commune ? inputs.commune : empty;
 
   return new Promise<Buffer>((resolve, reject) => {
@@ -360,7 +447,7 @@ export function buildValueOpinionPdf(
       size: "A4",
       margins: { top: TOP, bottom: BOTTOM_MARGIN, left: PAGE.m, right: PAGE.m },
       bufferPages: true,
-      info: { Title: vo("title"), Author: "MAPA Property", Subject: vo("subtitle") },
+      info: { Title: titre, Author: "MAPA Property", Subject: sousTitre },
     });
     const chunks: Buffer[] = [];
     doc.on("data", (c: Buffer) => chunks.push(c));
@@ -396,9 +483,9 @@ export function buildValueOpinionPdf(
       doc.image(ctx.logo, (PAGE.w - w) / 2, 150, { width: w, height: w / LOGO_ASPECT });
     }
     doc.moveTo(PAGE.m + 80, 260).lineTo(PAGE.w - PAGE.m - 80, 260).lineWidth(1.2).strokeColor(VO_GOLD).stroke();
-    doc.font(fonts.title).fontSize(34).fillColor(VO_BLACK).text(vo("title"), PAGE.m, 290, { width: PAGE.w - 2 * PAGE.m, align: "center" });
+    doc.font(fonts.title).fontSize(34).fillColor(VO_BLACK).text(titre, PAGE.m, 290, { width: PAGE.w - 2 * PAGE.m, align: "center" });
     doc.moveDown(0.4);
-    doc.font(fonts.body).fontSize(12.5).fillColor(VO_GREY).text(vo("subtitle"), { width: PAGE.w - 2 * PAGE.m, align: "center" });
+    doc.font(fonts.body).fontSize(12.5).fillColor(VO_GREY).text(sousTitre, { width: PAGE.w - 2 * PAGE.m, align: "center" });
     doc.moveDown(2.2);
     doc.font(fonts.bodyBold).fontSize(14).fillColor(VO_BLACK).text(vo("property_line", { type: typeLabel, commune }), { width: PAGE.w - 2 * PAGE.m, align: "center" });
     doc.moveDown(1.6);
@@ -415,17 +502,20 @@ export function buildValueOpinionPdf(
 
     // 2. Objet et limites.
     section(ctx, vo("s_scope"));
-    for (const k of ["scope_p1", "scope_p2", "scope_p3", "scope_p4"]) paragraph(ctx, vo(k));
+    for (const k of ["scope_p1", "scope_p2", "scope_p3", "scope_p4"]) paragraph(ctx, ta && k === "scope_p2" ? ta("avis.scope_p2") : vo(k));
 
     // 3. Description.
     section(ctx, vo("s_description"));
     paragraph(ctx, vo("description_intro"), { color: VO_GREY });
-    const desc = estimationInputEntries(inputs)
+    const desc = ta ? ficheDuBien(inputs, ta, nb) : estimationInputEntries(inputs)
       .filter(([k]) => !HIDDEN_INPUTS.has(k) && !k.toLowerCase().startsWith("contact"))
       .filter(([, v]) => !(v === null || v === undefined || v === ""))
       .map(([k, v]) => [label(k), enumValue(k, v)] as [string, string]);
     rows(ctx, desc);
 
+    if (avis && ta) {
+      sectionsAvis(ctx, avis, ta, nb, vo);
+    } else {
     // 4. Contexte de marche.
     const marketTitle = vo("s_market", { date: marketDate });
     section(ctx, marketTitle);
@@ -486,6 +576,7 @@ export function buildValueOpinionPdf(
       rows(ctx, synth);
     }
     paragraph(ctx, vo("synthesis_text"), { color: VO_GREY });
+    }
 
     // 7. Hypotheses et reserves.
     section(ctx, vo("s_assumptions"));
@@ -495,7 +586,7 @@ export function buildValueOpinionPdf(
     section(ctx, vo("s_legal"));
     // Texte de DisclaimerLegal adapte au document (et non au site).
     paragraph(ctx, vo("legal_title"), { bold: true });
-    for (const k of ["legal_p1", "legal_p2", "legal_p3"]) paragraph(ctx, vo(k));
+    for (const k of ["legal_p1", "legal_p2", "legal_p3"]) paragraph(ctx, ta && k === "legal_p1" ? ta("avis.legal_p1") : vo(k));
     paragraph(ctx, vo("not_expertise"), { color: VO_GREY });
 
     // 9. Signature : Julien Brebion seul, avec telephone et e-mail
@@ -507,7 +598,7 @@ export function buildValueOpinionPdf(
     ensureSpace(ctx, 190);
     paragraph(ctx, vo("signature_intro", { date: issued }), { color: VO_GREY, gap: 0.9 });
     paragraph(ctx, vo("signer_name"), { bold: true, size: 13, gap: 0.15 });
-    paragraph(ctx, vo("signer_title"), { gap: 0.6 });
+    paragraph(ctx, ta ? ta("avis.signer_title") : vo("signer_title"), { gap: 0.6 });
     paragraph(ctx, vo("signer_phone", { phone: contact.phone }), { gap: 0.15 });
     paragraph(ctx, vo("signer_email", { email: contact.email }), { gap: 0.6 });
     paragraph(ctx, vo("brand_line"), { gap: 0.15 });
@@ -521,7 +612,7 @@ export function buildValueOpinionPdf(
     const layout = annexLayout(annexes);
     if (layout.framePages > 0) drawAnnexFrames(ctx, annexes, layout, vo);
 
-    footers(ctx, vo("footer"), (n, total) => vo("page", { n, total }), layout.documentPages);
+    footers(ctx, ta ? ta("avis.footer") : vo("footer"), (n, total) => vo("page", { n, total }), layout.documentPages);
     doc.end();
   });
 }

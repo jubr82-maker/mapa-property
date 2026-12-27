@@ -1,9 +1,9 @@
 // MAPA Property : emails du formulaire d'estimation public (/api/estimate).
 //
 // Deux emails envoyés en parallèle via lib/email/smtp.ts (IONOS) :
-//   1. CLIENT : accusé de réception + fourchette indicative, dans la
-//      langue du visiteur, sans promesse de délai autre que celle déjà
-//      affichée sur le site. Envoyé si contactEmail + fourchette valide.
+//   1. CLIENT (A3, 27 dec. 2026) : un seul e-mail immédiat, dans la langue de
+//      réponse choisie (fr, en, de, lb), avec le PDF « Le repère de votre
+//      commune ». Aucune fourchette de prix du bien.
 //   2. INTERNE : notification complète aux destinataires configurés via
 //      MAPA_NOTIFICATION_EMAILS (cf. lib/email/smtp.ts).
 //
@@ -13,10 +13,8 @@ import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS, type SendMailArgs } from ".
 import { emailClient } from "@/lib/email/layout";
 import { receivedAtLine } from "@/lib/email/received-at";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
-import { displayPrices } from "@/lib/estimation/display-price";
-import fr from "@/messages/fr.json";
-import en from "@/messages/en.json";
-import de from "@/messages/de.json";
+import { textesEstimation } from "@/lib/estimation/avis-textes";
+import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
 
 type Locale = "fr" | "en" | "de";
 
@@ -33,14 +31,13 @@ interface SendEstimationEmailsArgs {
   range: Range;
   engine: string;
   locale?: Locale | string;
-  leadId?: string;
+  langue: ReplyLang;
+  /** PDF « Le repère de votre commune » ; absent : l'e-mail au client ne part pas (il l'annonce). */
+  repere: Buffer | null;
+  estimationId?: string | null;
 }
 
-// Bug corrige (mission "surfaces decimales, formats de nombres...") :
-// cette fonction ignorait la locale du destinataire, si bien qu'un client
-// anglophone recevait des chiffres au format francais (espace insecable).
-// Dec. 2026 : montant complet (unite comprise, insecable) par le module
-// commun, au format de la langue du destinataire ("€1,200,000" en anglais).
+// Montant complet (unite comprise, insecable) par le module commun.
 function fmtEur(n: number, locale: string): string {
   return formatPrice(Math.round(n), locale);
 }
@@ -50,100 +47,18 @@ function pickLocale(input: string | undefined): Locale {
   return "fr";
 }
 
-function clientSubject(locale: Locale, commune: string | undefined): string {
-  const c = commune ?? "Luxembourg";
-  switch (locale) {
-    case "en":
-      return `Your MAPA Property valuation, ${c}`;
-    case "de":
-      return `Ihre MAPA Property Bewertung, ${c}`;
-    default:
-      return `Votre estimation MAPA Property, ${c}`;
-  }
-}
-
-/**
- * Mention obligatoire (16 dec. 2026) sous chaque resultat d'estimation : meme
- * texte que le formulaire (messages/*.json, estimate_form.online_estimate_notice).
- */
-export const MENTION_ESTIMATION_EN_LIGNE: Record<Locale, string> = {
-  fr: fr.estimate_form.online_estimate_notice,
-  en: en.estimate_form.online_estimate_notice,
-  de: de.estimate_form.online_estimate_notice,
-};
-
-// Etape 11 (dec. 2026) : contenu seul. Salutation, formule de fin et
-// signature de Julien viennent du modele unique (lib/email/layout.ts).
-function clientBody(args: {
-  locale: Locale;
-  commune: string;
-  range: Range;
-}): string {
-  const { commune, locale } = args;
-  // Client : prix arrondis aux 5 000 € (17 dec. 2026), comme a l'ecran.
-  // L'e-mail interne a l'agence garde les valeurs exactes (internalBody).
-  const range = displayPrices(args.range);
-  const low = fmtEur(range.low, locale);
-  const mid = fmtEur(range.mid, locale);
-  const high = fmtEur(range.high, locale);
-  switch (locale) {
-    case "en":
-      return [
-        `Thank you for using our online valuation tool. Based on the information you provided, your property in ${commune} is estimated between:`,
-        ``,
-        `${low} and ${high} (midpoint: ${mid})`,
-        ``,
-        MENTION_ESTIMATION_EN_LIGNE[locale],
-        ``,
-        `This indicative range is calculated by our proprietary engine, which cross-checks several valuation methods.`,
-        ``,
-        `Our team will follow up with a detailed expertise report, fine tuned based on real comparable sales in your municipality and current Luxembourg market dynamics, within the timeframe indicated on our site.`,
-        ``,
-        `For an in-person assessment with one of our advisors, simply reply to this email or visit https://mapaproperty.lu/contact.`,
-      ].join("\n");
-    case "de":
-      return [
-        `vielen Dank, dass Sie unseren Online-Bewertungsrechner genutzt haben. Basierend auf Ihren Angaben wird Ihre Immobilie in ${commune} geschätzt zwischen:`,
-        ``,
-        `${low} und ${high} (Mittelwert: ${mid})`,
-        ``,
-        MENTION_ESTIMATION_EN_LIGNE[locale],
-        ``,
-        `Diese indikative Bandbreite wird von unserem hauseigenen Modell berechnet, das mehrere Bewertungsmethoden abgleicht.`,
-        ``,
-        `Unser Team meldet sich mit einem ausführlichen Gutachten-Bericht, verfeinert anhand realer Vergleichsverkäufe in Ihrer Gemeinde und der aktuellen Luxemburger Marktdynamik, innerhalb der auf unserer Website angegebenen Frist.`,
-        ``,
-        `Für eine persönliche Begutachtung mit einem unserer Berater antworten Sie einfach auf diese E-Mail oder besuchen Sie https://mapaproperty.lu/contact.`,
-      ].join("\n");
-    default:
-      return [
-        `Merci d'avoir utilisé notre simulateur d'estimation en ligne. Sur la base des informations transmises, votre bien à ${commune} est estimé entre :`,
-        ``,
-        `${low} et ${high} (valeur médiane : ${mid})`,
-        ``,
-        MENTION_ESTIMATION_EN_LIGNE[locale],
-        ``,
-        `Cette fourchette indicative est calculée par notre moteur propriétaire, qui croise plusieurs méthodes d'évaluation.`,
-        ``,
-        `Notre équipe vous enverra un rapport d'expertise détaillé, affiné sur la base des ventes comparables réelles dans votre commune et de la dynamique actuelle du marché luxembourgeois, dans le délai indiqué sur notre site.`,
-        ``,
-        `Pour une évaluation en personne avec l'un de nos conseillers, répondez simplement à ce mail ou rendez-vous sur https://mapaproperty.lu/contact.`,
-      ].join("\n");
-  }
-}
-
-/** E-mail d'estimation au client (sans envoi) : passe par le modele unique. */
-export function mailClientEstimation(args: { contactEmail: string; commune?: string; range: Range; locale?: string }): SendMailArgs {
-  const locale = pickLocale(args.locale);
-  const commune = args.commune ?? "Luxembourg";
-  const corps = clientBody({ locale, commune, range: args.range });
+/** E-mail immediat au client (sans envoi) : textes valides par Julien (messages/estimation). */
+export function mailClientEstimation(args: { contactEmail: string; langue: ReplyLang; repere: Buffer }): SendMailArgs {
+  const m = textesEstimation(args.langue).email;
   return {
     to: args.contactEmail,
-    subject: clientSubject(locale, commune),
-    text: emailClient({ lang: locale, corps }).text,
-    corpsClient: corps,
+    subject: m.subject,
+    text: emailClient({ lang: args.langue, corps: m.body, fin: m.signature }).text,
+    corpsClient: m.body,
+    finClient: m.signature,
     kind: "estimation_client",
-    locale,
+    locale: args.langue,
+    attachments: [{ filename: `${m.fichier}.pdf`, content: args.repere, contentType: "application/pdf" }],
   };
 }
 
@@ -155,68 +70,51 @@ function internalSubject(args: { commune?: string; type?: string }): string {
 
 function internalBody(args: SendEstimationEmailsArgs, receivedLine: string): string {
   const lines: string[] = [
-    `Nouveau lead estimation via le simulateur public.`,
+    `Nouvelle demande d'estimation du site.`,
     receivedLine,
     ``,
     `= PROSPECT =`,
     `Nom         : ${args.contactName ?? ""}`,
     `Email       : ${args.contactEmail ?? ""}`,
     `Téléphone   : ${args.contactPhone ?? ""}`,
-    `Locale      : ${args.locale ?? "fr"}`,
+    `Réponse en  : ${args.langue}`,
     ``,
     `= BIEN =`,
     `Type        : ${args.type ?? ""}`,
     `Commune     : ${args.commune ?? ""}`,
     `Surface     : ${args.surfaceLiving ? formatSurface(args.surfaceLiving, "fr") : ""}`,
     ``,
-    `= ESTIMATION CLIENT (${args.engine}) =`,
-    `Low         : ${fmtEur(args.range.low, "fr")}`,
-    `Mid         : ${fmtEur(args.range.mid, "fr")}`,
-    `High        : ${fmtEur(args.range.high, "fr")}`,
-    ``,
+    `= CALCUL INTERNE (${args.engine}), JAMAIS MONTRÉ AU CLIENT =`,
   ];
+  if (args.range.mid > 0) {
+    lines.push(`Low         : ${fmtEur(args.range.low, "fr")}`, `Mid         : ${fmtEur(args.range.mid, "fr")}`, `High        : ${fmtEur(args.range.high, "fr")}`, ``);
+  } else {
+    lines.push(`Aucun chiffre automatique pour ce bien.`, ``);
+  }
+  if (args.contactEmail && !args.repere) lines.push(`ATTENTION : le document des prix de la commune n'a pas pu être créé. Le client n'a pas reçu l'e-mail immédiat.`, ``);
   if (args.message) {
     lines.push(`= MESSAGE DU PROSPECT =`, args.message, ``);
   }
-  if (args.leadId) {
-    lines.push(
-      `= ADMIN =`,
-      `Détail   : https://mapaproperty.lu/admin/estimations/${args.leadId}`,
-    );
+  if (args.estimationId) {
+    lines.push(`= AVIS DE VALEUR À FAIRE =`, `https://mapaproperty.lu/admin/estimations/${args.estimationId}`);
   }
   return lines.join("\n");
 }
 
-/**
- * Envoie en parallèle :
- *   - 1 email au client (si email + nom + fourchette > 0).
- *   - 1 email interne (toujours, dès qu'une fourchette existe).
- *
- * Best effort : ne throw jamais.
- */
-export async function sendEstimationEmails(
-  args: SendEstimationEmailsArgs,
-): Promise<void> {
-  const locale = pickLocale(args.locale);
-  const commune = args.commune ?? "Luxembourg";
-
+/** Envoie en parallèle l'e-mail au client et l'e-mail interne. Ne throw jamais. */
+export async function sendEstimationEmails(args: SendEstimationEmailsArgs): Promise<void> {
   const tasks: Promise<{ ok: boolean; error?: string }>[] = [];
-
-  if (args.contactEmail && args.range.mid > 0) {
-    tasks.push(
-      sendMail(mailClientEstimation({ contactEmail: args.contactEmail, commune, range: args.range, locale })),
-    );
+  if (args.contactEmail && args.repere) {
+    tasks.push(sendMail(mailClientEstimation({ contactEmail: args.contactEmail, langue: args.langue, repere: args.repere })));
   }
-
   tasks.push(
     sendMail({
       to: INTERNAL_NOTIFICATION_RECIPIENTS,
-      subject: internalSubject({ commune, type: args.type }),
+      subject: internalSubject({ commune: args.commune, type: args.type }),
       text: internalBody(args, await receivedAtLine()),
       kind: "estimation_internal",
     }),
   );
-
   await Promise.allSettled(tasks);
 }
 

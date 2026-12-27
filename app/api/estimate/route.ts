@@ -1,24 +1,28 @@
+// Demande d'estimation du site public. 27 dec. 2026 : la route ne renvoie
+// PLUS AUCUN prix. Elle enregistre la demande, prepare l'avis de valeur de
+// l'admin (SQL 70), envoie un seul e-mail au client avec les prix officiels
+// de sa commune, et repond seulement le delai (24 h, 48 h le week-end).
+// Le calcul du moteur reste interne (e-mail a l'agence, fiche de l'admin).
 import { sanitizeAttribution } from "@/lib/pilotage/attribution";
 import { isComparableSale } from "@/lib/estimation/comparable-type";
-import { recordFormEvent } from "@/lib/pilotage/form-events";
+import { recordFormEvent, withFormEvents } from "@/lib/pilotage/form-events";
 import { recordEstimationRefusal } from "@/lib/pilotage/estimation-demand";
-import { withFormEvents } from "@/lib/pilotage/form-events";
 import { NextResponse } from "next/server";
 import { safeError } from "@/lib/security/safe-log";
 import { rateLimit } from "@/lib/rate-limit";
-import { visitorKey } from "@/lib/security/fingerprint";
 import { boundedJson, invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 import { clientIp } from "@/lib/turnstile";
 import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
 import { createClient } from "@supabase/supabase-js";
-import { estimateProperty, type EstimateInput, type EstimateResult } from "@/lib/estimate";
-import { fetchLatestInterestRates } from "@/lib/data";
-import { getRateForDuration } from "@/lib/finance-sim";
-import { effectiveRates } from "@/lib/rates";
+import type { EstimateInput } from "@/lib/estimate";
 import { shouldDropTestLead } from "@/lib/test-email";
 import { sendEstimationEmails } from "@/lib/email/estimation-emails";
 import { insertScelle } from "@/lib/lead-insert";
-import { nettoyerProjetVente, signalerVendeurPresse } from "@/lib/crm/vendeurs-projet";
+import { nettoyerFiche, nettoyerProjetVente, signalerVendeurPresse } from "@/lib/crm/vendeurs-projet";
+import { delaiReponseHeures, HONEYPOT, PROPERTY_TYPES, type QType, type ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
+import { chargerPrixImportes, langueReponse, preparerEtRanger } from "@/lib/estimation/avis-donnees";
+import type { PrixImporte } from "@/lib/estimation/prix-reference";
+import { genererRepere } from "@/lib/estimation/repere-pdf";
 import {
   estimate as estimateEvs,
   isCountryNotCoveredError,
@@ -68,13 +72,14 @@ const WORK_YEAR_MIN = 1900;
 const WORK_YEAR_MAX = new Date().getFullYear() + 1;
 const WORK_AMOUNT_MAX = 1_000_000;
 
-/** Parse + valide les postes de travaux reçus du formulaire. */
+/** Parse + valide les postes de travaux reçus du formulaire (« sanitaires » : inconnu du moteur, ignore ici). */
 function parseWorks(raw: unknown): WorkItem[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const items: WorkItem[] = [];
   const seenCategories = new Set<string>();
-  for (const r of raw.slice(0, MAX_WORK_ITEMS)) {
+  for (const r of raw) {
     if (!r || typeof r !== "object") continue;
+    if (items.length >= MAX_WORK_ITEMS) break;
     const o = r as Record<string, unknown>;
     const category = String(o.category ?? "");
     if (!WORK_CATEGORIES.has(category)) continue;
@@ -88,14 +93,13 @@ function parseWorks(raw: unknown): WorkItem[] | undefined {
     // par 2024 : le poste est ignore pour le calcul (la saisie brute reste
     // dans inputs pour l'avis de valeur).
     if (!(Number.isInteger(year) && year >= WORK_YEAR_MIN && year <= WORK_YEAR_MAX)) continue;
-    const clampedYear = year;
     const clampedAmount =
       Number.isFinite(amount) && amount > 0 && amount <= WORK_AMOUNT_MAX
         ? amount
         : 0;
     items.push({
       category: category as WorkCategory,
-      year: clampedYear,
+      year,
       amount: clampedAmount,
     });
   }
@@ -143,6 +147,13 @@ function validFutureWorks(raw: unknown): EstimationInputs["futureWorks"] | undef
   const amount = Number.isFinite(a) && a >= 0 && a <= FUTURE_WORKS_AMOUNT_MAX ? a : undefined;
   if (categories.length === 0 && amount === undefined) return undefined;
   return { categories, ...(amount !== undefined ? { amount } : {}) };
+}
+
+/** Client service_role, ou null si les variables manquent (jamais d'erreur). */
+function clientService() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false } }) : null;
 }
 
 /**
@@ -224,10 +235,8 @@ async function fetchComparablesForCommune(
   estimType: PropertyType,
 ): Promise<number[]> {
   try {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !serviceKey || !commune) return [];
-    const sb = createClient(url, serviceKey, { auth: { persistSession: false } });
+    const sb = clientService();
+    if (!sb || !commune) return [];
 
     const cutoff = new Date();
     cutoff.setMonth(cutoff.getMonth() - 12);
@@ -263,37 +272,25 @@ async function fetchComparablesForCommune(
   }
 }
 
-/** Best-effort persistance dans estimation_requests. Silencieux en cas d'échec. */
-/** Enregistre la demande, puis previent si la vente est prevue dans les 3 mois. */
-async function persistEstimationRequest(args: Parameters<typeof enregistrerEstimation>[0]) {
-  await enregistrerEstimation(args);
-  if (!shouldDropTestLead(args.contact_email)) await signalerVendeurPresse(args.inputs);
-}
-
-async function enregistrerEstimation(args: {
-  inputs: unknown;
+type LigneDemande = {
+  inputs: Record<string, unknown>;
   client_output: unknown;
   internal_output: unknown;
   engine: string;
-  contact_email?: string;
+  contact_email: string;
   contact_phone?: string;
   session_id?: string;
-  ip_hash?: string;
   locale?: string;
-  rgpd_consent_at?: string;
-  // Sprint B1 : nouveaux champs lead qualifie (migration 20260523).
-  contact_name?: string;
-  // Sprint C10 : separation prenom / nom (migration 20260528).
-  first_name?: string;
-  last_name?: string;
+  rgpd_consent_at: string;
+  contact_name: string;
+  first_name: string;
+  last_name: string;
   surface_total?: number;
   works_level?: string;
   message?: string;
-  // Sprint C1 : Travaux detailles (migration 20260525).
   works_details?: unknown;
   works_year?: number;
   works_amount?: number;
-  // Sprint C7 : 11 colonnes Observatoire LU (migration 20260525_c7).
   energy_class?: string;
   condition?: string;
   floor_type?: string;
@@ -305,193 +302,111 @@ async function enregistrerEstimation(args: {
   terrace_area?: number;
   balcony_area?: number;
   garden_area?: number;
-}) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return;
-  // BUG T7 : en prod, ne pas persister les estimations de test E2E
-  // (le calcul/résultat est tout de même renvoyé à l'appelant).
-  if (shouldDropTestLead(args.contact_email)) return;
-  const base = {
-    inputs: args.inputs,
-    client_output: args.client_output,
-    internal_output: args.internal_output,
-    engine: args.engine,
-    contact_email: args.contact_email ?? null,
-    contact_phone: args.contact_phone ?? null,
-    session_id: args.session_id ?? null,
-    ip_hash: args.ip_hash ?? null,
-    locale: args.locale ?? null,
-    // Sprint B1 : tentative AVEC les nouvelles colonnes. Fallback ci-dessous
-    // si la migration 20260523 n'est pas encore appliquee.
-    contact_name: args.contact_name ?? null,
-    // Sprint C10 : 2 colonnes prenom / nom (migration 20260528). Si la
-    // migration n'est pas appliquee, le fallback baseB1C1 ci-dessous
-    // (qui delete ces cles) prend le relais.
-    first_name: args.first_name ?? null,
-    last_name: args.last_name ?? null,
-    surface_total: args.surface_total ?? null,
-    works_level: args.works_level ?? null,
-    message: args.message ?? null,
-    // Sprint C1 : 3 colonnes Travaux detaillees (migration 20260525).
-    // Si la migration n'est pas encore appliquee, le fallback cascade
-    // ci-dessous (base sans B1 ni C1) sera utilise.
-    works_details: args.works_details ?? null,
-    works_year: args.works_year ?? null,
-    works_amount: args.works_amount ?? null,
-    // Sprint C7 : 11 colonnes Observatoire LU (migration 20260525_c7).
-    // Defaut FALSE/0 dans la migration → si args absents on n'envoie pas
-    // null pour les booleens/numeriques (laisse le default jouer).
-    energy_class: args.energy_class ?? null,
-    condition: args.condition ?? null,
-    floor_type: args.floor_type ?? null,
-    atypical_type: args.atypical_type ?? null,
-    vefa: args.vefa ?? null,
-    parking_indoor: args.parking_indoor ?? null,
-    parking_outdoor: args.parking_outdoor ?? null,
-    cellar: args.cellar ?? null,
-    terrace_area: args.terrace_area ?? null,
-    balcony_area: args.balcony_area ?? null,
-    garden_area: args.garden_area ?? null,
-  };
-  // Snapshot SANS les nouvelles colonnes B1 (fallback si migration absente).
-  const baseLegacy = {
-    inputs: args.inputs,
-    client_output: args.client_output,
-    internal_output: args.internal_output,
-    engine: args.engine,
-    contact_email: args.contact_email ?? null,
-    contact_phone: args.contact_phone ?? null,
-    session_id: args.session_id ?? null,
-    ip_hash: args.ip_hash ?? null,
-    locale: args.locale ?? null,
-  };
+};
+// Colonnes ajoutees par des migrations successives : si l'une manque, on
+// retente sans elles, jamais de demande perdue.
+const COLONNES_C7 = ["energy_class", "condition", "floor_type", "atypical_type", "vefa", "parking_indoor", "parking_outdoor", "cellar", "terrace_area", "balcony_area", "garden_area", "first_name", "last_name"];
+const COLONNES_B1 = ["contact_name", "surface_total", "works_level", "message", "works_details", "works_year", "works_amount"];
+
+/**
+ * Enregistre la demande (coordonnees et adresse chiffrees par insertScelle)
+ * et renvoie son identifiant ; null si rien n'a ete enregistre. Aucune
+ * adresse IP, meme en empreinte. Best effort : ne throw jamais.
+ */
+async function persistEstimationRequest(ligne: LigneDemande): Promise<string | null> {
+  const supabase = clientService();
+  if (!supabase) return null;
+  // BUG T7 : en prod, ne pas persister les estimations de test E2E.
+  if (shouldDropTestLead(ligne.contact_email)) return null;
+  const { rgpd_consent_at, ...reste } = ligne;
+  const base = Object.fromEntries(Object.entries(reste).map(([k, v]) => [k, v ?? null]));
+  const sans = (o: Record<string, unknown>, cles: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !cles.includes(k)));
+  const baseB1C1 = sans(base, COLONNES_C7);
+  const essais: Record<string, unknown>[] = [{ ...base, consent: true, rgpd_consent_at }, base, baseB1C1, sans(baseB1C1, COLONNES_B1)];
+  let code: string | undefined;
   try {
-    const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
-    // Consentement RGPD (BUG 7) : on tente AVEC les colonnes
-    // rgpd_consent_at/consent ; si la migration 20260518_rgpd_consent.sql
-    // n'est pas encore appliquée (colonne inconnue), on retente SANS
-    // (l'audit trail reste persisté). Jamais d'échec bloquant.
-    if (args.rgpd_consent_at) {
-      // Barriere IA (15 dec. 2026) : chaque essai passe par insertScelle
-      // (coordonnees chiffrees, empreintes de l'e-mail et du telephone).
-      const { error } = await insertScelle(supabase, "estimation_requests", {
-        ...base,
-        consent: true,
-        rgpd_consent_at: args.rgpd_consent_at,
-      });
-      if (!error) return;
-      console.warn("[api/estimate] insert dégradé (colonnes B1 ou rgpd absentes)", {
-        code: error.code,
-      });
+    for (const [k, essai] of essais.entries()) {
+      const { data, error } = await insertScelle(supabase, "estimation_requests", essai, "id");
+      if (!error) {
+        const id = (data as { id?: unknown } | null)?.id;
+        return typeof id === "string" || typeof id === "number" ? String(id) : null;
+      }
+      code = error.code;
+      console.warn("[api/estimate] insert degrade", { essai: k + 1, code });
     }
-    // Premier fallback : avec toutes les colonnes B1+C1+C7 mais sans RGPD.
-    const { error: e2 } = await insertScelle(supabase, "estimation_requests", base);
-    if (!e2) return;
-    // Sprint C7 : 2eme fallback intermediaire avec B1+C1 mais SANS les
-    // 11 colonnes C7 (cas migration 20260525_c7 pas encore appliquee).
-    // Sprint C10 : on enleve aussi first_name/last_name au cas ou la
-    // migration 20260528 ne serait pas encore appliquee.
-    const baseB1C1 = { ...base } as Record<string, unknown>;
-    delete baseB1C1.energy_class;
-    delete baseB1C1.condition;
-    delete baseB1C1.floor_type;
-    delete baseB1C1.atypical_type;
-    delete baseB1C1.vefa;
-    delete baseB1C1.parking_indoor;
-    delete baseB1C1.parking_outdoor;
-    delete baseB1C1.cellar;
-    delete baseB1C1.terrace_area;
-    delete baseB1C1.balcony_area;
-    delete baseB1C1.garden_area;
-    delete baseB1C1.first_name;
-    delete baseB1C1.last_name;
-    const { error: e3 } = await insertScelle(supabase, "estimation_requests", baseB1C1);
-    if (!e3) return;
-    console.warn("[api/estimate] insert degrade (colonnes B1+C1 absentes)", {
-      code: e3.code,
-    });
-    // Dernier fallback : schema legacy strict (migration B1 non appliquée).
-    const { error: e4 } = await insertScelle(supabase, "estimation_requests", baseLegacy);
-    if (e4) {
-      // Les 3 (ou 4) formats ont tous echoue : la demande d'estimation
-      // n'a pas ete enregistree alors que le visiteur a recu un message
-      // de succes. Log distinct et explicite pour etre repere facilement.
-      console.error("[api/estimate] PERTE ESTIMATION, tous les formats d'insertion ont echoue", {
-        code: e4.code,
-      });
-      // Visible le jour meme dans le tableau de bord (sante des formulaires).
-      await recordFormEvent("estimate", "db_error", 500);
-    }
+    // Tous les formats ont echoue : log distinct, facile a reperer.
+    console.error("[api/estimate] PERTE ESTIMATION, tous les formats d'insertion ont echoue", { code });
+    // Visible le jour meme dans le tableau de bord (sante des formulaires).
+    await recordFormEvent("estimate", "db_error", 500);
   } catch (err) {
-    console.error("[api/estimate] persist failed", {
-      code: (err as { code?: string })?.code ?? "unknown_error",
-    });
+    console.error("[api/estimate] persist failed", { code: (err as { code?: string })?.code ?? "unknown_error" });
   }
+  return null;
 }
 
-/**
- * Valeur hors seuil de vraisemblance : aucun chiffre renvoye, le formulaire
- * oriente vers un contact. Rien n'est persiste ni envoye par email (la
- * fourchette serait fausse) ; un log serveur garde la trace pour diagnostic.
- */
-function unrealisticResponse(reason: string, commune: string | undefined, mid: number) {
-  console.warn("[api/estimate] estimation bloquee (seuil de vraisemblance)", {
-    reason,
-    commune,
-    mid,
-  });
-  // Valeur nulle = la commune n'a pas de prix de reference pour ce type de
-  // bien (ex. appartement a Preizerdaul) : donnee manquante, pas une valeur
-  // aberrante. Message distinct cote formulaire.
-  if (reason === "non_positive") {
-    return NextResponse.json({ error: "NO_MARKET_DATA" }, { status: 422 });
-  }
-  return NextResponse.json({ error: "UNREALISTIC_ESTIMATE" }, { status: 422 });
-}
+type Corps = Partial<Omit<EstimateInput, "type">> & {
+  type?: string;
+  captchaToken?: string;
+  quartier?: string;
+  // Oct. 2026 : lieu saisi (commune, quartier VDL ou localite) ; `commune`
+  // porte alors la commune de rattachement choisie dans le formulaire.
+  locality?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  // Sprint C9 : ISO pays du PhoneInput pour validation libphonenumber.
+  contactPhoneCountry?: string;
+  contactFirstName?: string;
+  contactLastName?: string;
+  sessionId?: string;
+  locale?: string;
+  rgpdConsent?: boolean;
+  attribution?: unknown;
+  parkingInterior?: number;
+  parkingExterior?: number;
+  works?: unknown;
+  surfaceTotal?: number;
+  worksLevel?: string;
+  message?: string;
+  worksYear?: number;
+  worksAmount?: number;
+  // Sprint C7 : champs Observatoire (apartment).
+  condition?: string;
+  floorType?: string;
+  atypicalType?: string;
+  vefa?: boolean;
+  parkingIndoor?: number;
+  parkingOutdoor?: number;
+  cellar?: boolean;
+  terraceArea?: number;
+  balconyArea?: number;
+  gardenArea?: number;
+  // 16 dec. 2026 : vetuste par poste, cave, piscine, travaux a prevoir.
+  asOfYear?: number;
+  caveArea?: number;
+  poolYear?: number;
+  futureWorks?: EstimationInputs["futureWorks"];
+  basementFinishedSqm?: number;
+  // 25 dec. 2026 : projet de vente, sans effet sur le calcul.
+  delaiVente?: string;
+  prixAchat?: number;
+  anneeAchat?: number;
+  adresseBien?: string;
+  // 27 dec. 2026 : langue de la reponse (e-mail et avis de valeur).
+  replyLang?: ReplyLang;
+};
 
-/**
- * Mapping EstimateInput (legacy, multi-pays) → EstimationInputs (nouveau moteur EVS LU).
- * Le moteur EVS est utilisé UNIQUEMENT pour country='LU'. Pour les autres pays,
- * on retombe sur l'ancien moteur hédoniste (qui couvre 10 pays).
- */
-function mapToEvsInputs(
-  body: EstimateInput & {
-    quartier?: string;
-    parkingInterior?: number;
-    parkingExterior?: number;
-    works?: unknown;
-    // Sprint C7 : 11 champs Observatoire (apartment).
-    condition?: string;
-    floorType?: string;
-    atypicalType?: string;
-    vefa?: boolean;
-    parkingIndoor?: number;
-    parkingOutdoor?: number;
-    cellar?: boolean;
-    terraceArea?: number;
-    balconyArea?: number;
-    gardenArea?: number;
-    asOfYear?: number;
-    caveArea?: number;
-    poolYear?: number;
-    futureWorks?: EstimationInputs["futureWorks"];
-    basementFinishedSqm?: number;
-  },
-): EstimationInputs | null {
-  if (body.country !== "LU") return null;
-  if (!body.commune || !body.type || !body.state || !body.livingSurface) return null;
+const nombreOuRien = (v: unknown): number | undefined => (typeof v === "number" ? v : undefined);
+const texteOuRien = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+const boolOuRien = (v: unknown): boolean | undefined => (typeof v === "boolean" ? v : undefined);
 
-  // Mapping types : appartement/maison/penthouse/duplex/villa supportés en EVS.
-  // immeuble + terrain : traites avant l'appel (estimateLandPlot ou
-  // MANUAL_ESTIMATE), jamais par l'ancien moteur.
-  const t = body.type as string;
-  if (!["appartement", "maison", "penthouse", "duplex", "villa"].includes(t))
-    return null;
-
+/** Corps du formulaire -> entrees du moteur EVS (appartement et maison). */
+function mapToEvsInputs(body: Corps): EstimationInputs | null {
+  if (!body.commune || !body.state || !body.livingSurface) return null;
+  // Terrain, immeuble et commerce : jamais le moteur (calculInterne).
+  if (body.type !== "appartement" && body.type !== "maison") return null;
   return {
     country: "LU",
-    type: t as PropertyType,
+    type: body.type as PropertyType,
     commune: body.commune,
     quartier: body.quartier, // 25 quartiers VDL si commune = Luxembourg
     surfaceLiving: Number(body.livingSurface),
@@ -499,36 +414,23 @@ function mapToEvsInputs(
     bedrooms: body.bedrooms ? Number(body.bedrooms) : undefined,
     // 16 dec. 2026 : accepte pour tous les types (vetuste par poste), deja
     // valide et borne dans handlePost.
-    yearBuilt: typeof body.year === "number" ? body.year : undefined,
+    yearBuilt: nombreOuRien(body.year),
     state: body.state as PropertyState,
     energy: body.energy as EnergyClass | undefined,
     terrace: body.terraceSurface ? Number(body.terraceSurface) : undefined,
-    parkingInterior:
-      body.parkingInterior !== undefined
-        ? Number(body.parkingInterior)
-        : undefined,
-    parkingExterior:
-      body.parkingExterior !== undefined
-        ? Number(body.parkingExterior)
-        : undefined,
+    parkingInterior: nombreOuRien(body.parkingInterior),
+    parkingExterior: nombreOuRien(body.parkingExterior),
     works: parseWorks(body.works),
-    // Sprint C7 : champs Observatoire propages au moteur. Tous optionnels,
-    // les casts string suffisent (engine valide via les Records typed).
-    condition: c7Cast(body as unknown as Record<string, unknown>, "condition") as EstimationInputs["condition"],
-    floorType: c7Cast(body as unknown as Record<string, unknown>, "floorType") as EstimationInputs["floorType"],
-    atypicalType: c7Cast(body as unknown as Record<string, unknown>, "atypicalType") as EstimationInputs["atypicalType"],
-    vefa: typeof body.vefa === "boolean" ? body.vefa : undefined,
-    parkingIndoor:
-      typeof body.parkingIndoor === "number" ? body.parkingIndoor : undefined,
-    parkingOutdoor:
-      typeof body.parkingOutdoor === "number" ? body.parkingOutdoor : undefined,
-    cellar: typeof body.cellar === "boolean" ? body.cellar : undefined,
-    terraceArea:
-      typeof body.terraceArea === "number" ? body.terraceArea : undefined,
-    balconyArea:
-      typeof body.balconyArea === "number" ? body.balconyArea : undefined,
-    gardenArea:
-      typeof body.gardenArea === "number" ? body.gardenArea : undefined,
+    condition: texteOuRien(body.condition) as EstimationInputs["condition"],
+    floorType: texteOuRien(body.floorType) as EstimationInputs["floorType"],
+    atypicalType: texteOuRien(body.atypicalType) as EstimationInputs["atypicalType"],
+    vefa: boolOuRien(body.vefa),
+    parkingIndoor: nombreOuRien(body.parkingIndoor),
+    parkingOutdoor: nombreOuRien(body.parkingOutdoor),
+    cellar: boolOuRien(body.cellar),
+    terraceArea: nombreOuRien(body.terraceArea),
+    balconyArea: nombreOuRien(body.balconyArea),
+    gardenArea: nombreOuRien(body.gardenArea),
     // 16 dec. 2026 : annee de calcul (date du serveur) et champs valides.
     asOfYear: body.asOfYear,
     caveArea: body.caveArea,
@@ -538,10 +440,67 @@ function mapToEvsInputs(
   };
 }
 
-/** Sprint C7 — string-or-undefined cast pour les champs enumeratif body. */
-function c7Cast(body: Record<string, unknown>, key: string): string | undefined {
-  const v = body[key];
-  return typeof v === "string" && v.trim() ? v.trim() : undefined;
+type Calcul = { engine: string; client_output: { price_low: number; price_mid: number; price_high: number; confidence: string }; internal_output: Record<string, unknown> };
+/** Aucun chiffre automatique : la demande est quand meme enregistree et etudiee. */
+const sansChiffre = (reason: string, detail: Record<string, unknown> = {}): Calcul => ({
+  engine: "manual_estimate",
+  client_output: { price_low: 0, price_mid: 0, price_high: 0, confidence: "LOW" },
+  internal_output: { reason, ...detail },
+});
+
+/** Calcul interne, jamais renvoye au visiteur. Ne throw jamais. */
+async function calculInterne(body: Corps, surface: number): Promise<Calcul> {
+  if (body.type === "immeuble") return sansChiffre("building_manual");
+  if (body.type === "commerce") return sansChiffre("commerce_manual");
+  if (body.type === "terrain") {
+    // Prix median de la zone (Rapport d'analyse n°26 de l'Observatoire) ;
+    // plus de 2 000 m2 : aucun chiffre.
+    const land = estimateLandPlot(body.commune ?? "", body.quartier, surface);
+    if (!land || land.kind === "manual") return sansChiffre(land ? land.reason : "land_manual");
+    const sanity = checkEstimateSanity({ mid: land.mid, surface, isLand: true });
+    if (!sanity.ok) return sansChiffre(`sanity_${sanity.reason}`, { mid: land.mid });
+    return {
+      engine: "land_zone_2026",
+      client_output: { price_low: land.low, price_mid: land.mid, price_high: land.high, confidence: "MEDIUM" },
+      internal_output: {
+        method: "land_zone_2026",
+        zone: land.zone,
+        zone_label: land.zoneLabel,
+        price_per_sqm: land.pricePerSqm,
+        centre_factor: land.centreFactor,
+        source: "Observatoire de l'Habitat, Rapport d'analyse n°26 (29 septembre 2026)",
+      },
+    };
+  }
+  const evsInputs = mapToEvsInputs(body);
+  if (!evsInputs) return sansChiffre("inputs_incomplete");
+  // Donnees de marche et ventes comparables lues AVANT le moteur, qui reste
+  // pur. Sans base : le moteur utilise ses propres references.
+  [evsInputs.rentData, evsInputs.comparablesPpsqm] = await Promise.all([
+    fetchRentDataForCommune(evsInputs.commune),
+    fetchComparablesForCommune(evsInputs.commune, evsInputs.type),
+  ]);
+  try {
+    const evs = estimateEvs(evsInputs);
+    if (isCountryNotCoveredError(evs)) return sansChiffre("country_not_covered");
+    // Horodatage du calcul (le moteur, pur, ne lit pas la date systeme).
+    evs.internal_output.computed_at = new Date().toISOString();
+    const interne = evs.internal_output as unknown as Record<string, unknown>;
+    // Aucune donnee de prix, travaux a prevoir au-dela du garde-fou, annee
+    // de calcul absente : aucun chiffre automatique.
+    if (isManualEstimate(evs)) {
+      return { engine: "manual_estimate", client_output: evs.client_output, internal_output: interne };
+    }
+    const sanity = checkEstimateSanity({ mid: evs.client_output.price_mid, surface, isLand: false });
+    if (!sanity.ok) {
+      console.warn("[api/estimate] calcul interne ecarte (seuil de vraisemblance)", { reason: sanity.reason, commune: body.commune });
+      return sansChiffre(`sanity_${sanity.reason}`, { mid: evs.client_output.price_mid });
+    }
+    return { engine: "evs_5_methods", client_output: evs.client_output, internal_output: interne };
+  } catch (err) {
+    console.error("[api/estimate] moteur en echec, demande enregistree sans chiffre", safeError(err));
+    return sansChiffre("engine_error");
+  }
 }
 
 // Textes du formulaire : longueur maximale de chacun (etape 1). Le reste de
@@ -554,10 +513,15 @@ const ESTIMATE_RULES = {
   locality: RULES.name,
   quartier: RULES.name,
   energy: RULES.code,
-  energyClass: RULES.code,
   condition: RULES.code,
   floorType: RULES.code,
   atypicalType: RULES.code,
+  houseKind: RULES.code,
+  basementKind: RULES.code,
+  constructible: RULES.code,
+  viabilise: RULES.code,
+  papApprouve: RULES.code,
+  replyLang: RULES.code,
   worksLevel: RULES.code,
   contactEmail: RULES.email,
   contactPhone: RULES.phone,
@@ -571,8 +535,20 @@ const ESTIMATE_RULES = {
   captchaToken: RULES.token,
 };
 
-/** Instantane conserve : sans le jeton anti-robots, inutile et a usage unique. */
-const storedInputs = (body: unknown) => boundedJson(body, { maxString: RULES.message.max, drop: ["captchaToken"] });
+// Champs gardes dans l'instantane `inputs` : ceux du formulaire, rien d'autre.
+// Les coordonnees ont leurs colonnes chiffrees, jamais une copie ici.
+const CHAMPS_FICHE = [
+  "attribution", "country", "type", "locality", "commune", "quartier", "state", "landSurface", "livingSurface", "surfaceTotal", "constructible", "viabilise",
+  "papApprouve", "unitsCount", "shopsCount", "annualRent", "occupancyPct", "year", "condition", "energy", "bedrooms", "bathrooms", "worksLevel", "works",
+  "worksYear", "worksAmount", "poolYear", "futureWorks", "balconyArea", "terraceArea", "gardenArea", "caveArea", "cellar", "closedGarages", "floorType", "lift", "vefa",
+  "atypicalType", "totalFloors", "parkingIndoor", "parkingOutdoor", "parkingInterior", "parkingExterior", "houseKind", "levels", "basementKind",
+  "basementFinishedSqm", "delaiVente", "prixAchat", "anneeAchat", "adresseBien", "relanceAccord", "relanceAccordLe", "replyLang", "optSixMois", "optSixMoisLe",
+  "optBarometre", "optBarometreLe", "locale", "asOfYear",
+] as const;
+const storedInputs = (body: Record<string, unknown>): Record<string, unknown> =>
+  boundedJson(Object.fromEntries(CHAMPS_FICHE.filter((k) => body[k] !== undefined).map((k) => [k, body[k]])), { maxString: RULES.message.max }) as Record<string, unknown>;
+
+const invalide = (field: string, reason: string) => NextResponse.json({ error: "invalid_payload", field, reason }, { status: 400 });
 
 async function handlePost(req: Request) {
   // Audit de securite (oct. 2026) : cette route ecrit en base et envoie un
@@ -584,69 +560,19 @@ async function handlePost(req: Request) {
   }
   const raw = await readJsonBody(req);
   if (!raw) return NextResponse.json({ error: "too_large" }, { status: 413 });
+  const recuLe = new Date();
+  const delaiHeures = delaiReponseHeures(recuLe);
+  // Champ piege rempli : un robot. Reponse normale, rien n'est enregistre ni envoye.
+  if (raw[HONEYPOT]) return NextResponse.json({ ok: true, delaiHeures });
   const bad = invalidField(raw, ESTIMATE_RULES);
-  if (bad) return NextResponse.json({ error: "invalid_payload", field: bad, reason: "invalid" }, { status: 400 });
-  const body = boundedJson(raw, { maxString: RULES.message.max }) as Partial<EstimateInput> & {
-    captchaToken?: string;
-    quartier?: string;
-    // Oct. 2026 : lieu saisi (commune, quartier VDL ou localite) ; `commune`
-    // porte alors la commune de rattachement choisie dans le formulaire.
-    locality?: string;
-    contactEmail?: string;
-    contactPhone?: string;
-    // Sprint C9 : ISO pays du PhoneInput pour validation libphonenumber.
-    contactPhoneCountry?: string;
-    sessionId?: string;
-    locale?: string;
-    rgpdConsent?: boolean;
-    attribution?: unknown;
-    parkingInterior?: number;
-    parkingExterior?: number;
-    works?: unknown;
-    // Sprint B1 : nouveaux champs lead generator.
-    contactName?: string;
-    // Sprint C10 : separation prenom / nom (Step 3 EstimateForm).
-    contactFirstName?: string;
-    contactLastName?: string;
-    surfaceTotal?: number;
-    worksLevel?: string;
-    message?: string;
-    // Sprint C1→C2 : detail des travaux. C1 envoyait string[] (cats nues),
-    // C2 envoie WorkItem[] enrichi ({category, year, amount}). On accepte
-    // les deux formats pour retro-compat (clients caches anciens) ; la
-    // persistance JSONB accepte n'importe quoi.
-    worksDetails?: unknown;
-    worksYear?: number;
-    worksAmount?: number;
-    // Sprint C7 : 11 champs Observatoire (apartment).
-    energyClass?: string;
-    condition?: string;
-    floorType?: string;
-    atypicalType?: string;
-    vefa?: boolean;
-    parkingIndoor?: number;
-    parkingOutdoor?: number;
-    cellar?: boolean;
-    terraceArea?: number;
-    balconyArea?: number;
-    gardenArea?: number;
-    // 16 dec. 2026 : vetuste par poste, cave, piscine, travaux a prevoir.
-    asOfYear?: number;
-    caveArea?: number;
-    poolYear?: number;
-    futureWorks?: EstimationInputs["futureWorks"];
-    basementFinishedSqm?: number;
-    // 25 dec. 2026 : projet de vente, sans effet sur le calcul.
-    delaiVente?: string;
-    prixAchat?: number;
-    anneeAchat?: number;
-    adresseBien?: string;
-    relanceAccord?: boolean;
-    relanceAccordLe?: string;
-  };
+  if (bad) return invalide(bad, "invalid");
+  const body = boundedJson(raw, { maxString: RULES.message.max }) as Corps;
+  // Accord obligatoire pour traiter la demande, avant tout enregistrement.
+  if (body.rgpdConsent !== true) return NextResponse.json({ error: "consent_required", field: "rgpdConsent" }, { status: 400 });
   nettoyerProjetVente(body);
   // Adresse exacte obligatoire (numero et rue) : meme regle que le formulaire.
   if (!body.adresseBien) return NextResponse.json({ error: "invalid_payload", field: "adresseBien", reason: "invalid" }, { status: 400 });
+  nettoyerFiche(body as Record<string, unknown>, recuLe);
   // Origine de la visite (apres consentement) : bornee, conservee dans
   // l'instantane inputs de l'estimation.
   body.attribution = sanitizeAttribution(body.attribution);
@@ -677,17 +603,11 @@ async function handlePost(req: Request) {
     return NextResponse.json({ error: "captcha_failed" }, { status: 403 });
   }
 
-  const rgpdConsentAt =
-    body.rgpdConsent === true ? new Date().toISOString() : undefined;
-
-  // BUG T4 : un terrain n'a pas de surface habitable — la surface
-  // utile est la surface de terrain. On valide la bonne selon le type.
-  const isLand = body.type === "terrain";
-  const usefulSurface = isLand
-    ? Number(body.landSurface)
-    : Number(body.livingSurface);
+  // BUG T4 : un terrain n'a pas de surface habitable : la surface utile est
+  // celle du terrain. On valide la bonne selon le type.
+  const usefulSurface = Number(body.type === "terrain" ? body.landSurface : body.livingSurface);
   if (
-    !body.type ||
+    !(PROPERTY_TYPES as readonly unknown[]).includes(body.type) ||
     !body.state ||
     !usefulSurface ||
     usefulSurface <= 0 ||
@@ -695,6 +615,7 @@ async function handlePost(req: Request) {
   ) {
     return NextResponse.json({ error: "missing_fields" }, { status: 400 });
   }
+  const type = body.type as QType;
 
   // Garde couverture (oct. 2026) : estimation publique LUXEMBOURG UNIQUEMENT.
   // Le formulaire ne propose plus de pays (Luxembourg implicite), mais la
@@ -709,7 +630,7 @@ async function handlePost(req: Request) {
       reason: "country",
       country: body.country,
       place: body.locality || body.commune,
-      propertyType: body.type,
+      propertyType: type,
       locale: body.locale,
     });
     return NextResponse.json(
@@ -728,7 +649,7 @@ async function handlePost(req: Request) {
       reason: placeRes.status === "suggest" ? "place_approximate" : "place_unknown",
       country: body.country,
       place: body.locality || body.commune,
-      propertyType: body.type,
+      propertyType: type,
       locale: body.locale,
     });
     return NextResponse.json(
@@ -752,389 +673,101 @@ async function handlePost(req: Request) {
     (normalizeCommune(place.commune).startsWith("luxembourg")
       ? body.quartier
       : undefined);
-  // Emails : lieu saisi + commune de calcul si rattachement (noms seuls).
+  // E-mail interne : lieu saisi + commune de calcul si rattachement (noms seuls).
   const emailPlace = place.attached
     ? `${place.name} / ${place.commune}`
     : place.commune;
-  // Base de calcul annoncee au visiteur (jamais une donnee au village pres).
-  const basis = {
-    locality: place.name,
-    commune: place.commune,
-    quartier: body.quartier || null,
-    attached: place.attached,
-  };
 
-  // Sprint C9 + C10 — validation contact server-side avant toute persistance.
-  // Doublonne le gating client (Step 3 disabled) pour bloquer les leads
-  // forges (DevTools, scripts) qui contourneraient le bouton disabled.
-  // Tolerant si les 4 champs sont vides (estimation anonyme possible),
-  // mais STRICT si au moins un est renseigne -> les 4 doivent etre valides.
-  //
-  // Back-compat C10 : si seul contactName arrive (client cache pre-C10),
-  // on splitte au premier espace -> first/last. Fallback last_name = ''
-  // si pas d'espace (la validation rejettera alors, OK).
-  const rawFirst = (body.contactFirstName ?? "").trim();
-  const rawLast = (body.contactLastName ?? "").trim();
-  const rawName = (body.contactName ?? "").trim();
-  let firstName = rawFirst;
-  let lastName = rawLast;
-  if (!firstName && !lastName && rawName) {
-    const parts = rawName.split(/\s+/);
-    firstName = parts[0] ?? "";
-    lastName = parts.slice(1).join(" ");
+  // Coordonnees (27 dec. 2026) : nom et e-mail obligatoires, telephone
+  // facultatif mais valable s'il est donne. Memes regles que le formulaire.
+  const firstName = (body.contactFirstName ?? "").trim();
+  const lastName = (body.contactLastName ?? "").trim();
+  const email = (body.contactEmail ?? "").trim();
+  const phone = (body.contactPhone ?? "").trim();
+  const controles = [
+    ["contactFirstName", validateFirstName(firstName)],
+    ["contactLastName", validateLastName(lastName)],
+    ["contactEmail", validateEmail(email)],
+    ...(phone ? [["contactPhone", validatePhone(phone, body.contactPhoneCountry ?? "LU")] as const] : []),
+  ] as const;
+  for (const [field, res] of controles) {
+    if (!res.valid) {
+      console.warn(`[api/estimate] Validation failed: field=${field} reason=${res.error ?? "unknown"}`);
+      return invalide(field, res.error ?? "unknown");
+    }
   }
   const fullName = `${firstName} ${lastName}`.trim();
+  const langue = langueReponse(body.replyLang, body.locale);
 
-  const hasAnyContact = Boolean(
-    firstName || lastName || body.contactEmail || body.contactPhone,
-  );
-  if (hasAnyContact) {
-    const firstRes = validateFirstName(firstName);
-    const lastRes = validateLastName(lastName);
-    const emailRes = validateEmail(body.contactEmail ?? "");
-    const phoneRes = validatePhone(
-      body.contactPhone ?? "",
-      body.contactPhoneCountry ?? "LU",
-    );
-    if (!firstRes.valid || !lastRes.valid || !emailRes.valid || !phoneRes.valid) {
-      const field = !firstRes.valid
-        ? "contactFirstName"
-        : !lastRes.valid
-          ? "contactLastName"
-          : !emailRes.valid
-            ? "contactEmail"
-            : "contactPhone";
-      const reason =
-        (firstRes.error ??
-          lastRes.error ??
-          emailRes.error ??
-          phoneRes.error) ?? "unknown";
-      console.warn(
-        `[api/estimate] Validation failed: field=${field} reason=${reason}`,
-      );
-      return NextResponse.json(
-        { error: "invalid_payload", field, reason },
-        { status: 400 },
-      );
-    }
-  }
+  const calcul = await calculInterne(body, usefulSurface);
+  const inputs = storedInputs(body as Record<string, unknown>);
 
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    req.headers.get("x-real-ip") ??
-    "0.0.0.0";
-  const ipHash = visitorKey(ip) ?? undefined;
-
-  // Terrains a batir et immeubles (dec. 2026) : plus jamais l'ancien moteur
-  // (base fixe sans fondement). Terrain : prix median de la zone (Rapport
-  // d'analyse n°26 de l'Observatoire) ; immeuble ou terrain de plus de
-  // 2 000 m2 : aucun chiffre, avis de valeur sur visite (MANUAL_ESTIMATE).
-  // La demande est enregistree et l'e-mail interne envoye dans tous les cas.
-  if (body.type === "terrain" || body.type === "immeuble") {
-    const land =
-      body.type === "terrain"
-        ? estimateLandPlot(body.commune, body.quartier, Number(body.landSurface))
-        : null;
-    const commun = {
-      inputs: storedInputs(body),
-      contact_email: body.contactEmail,
-      contact_phone: body.contactPhone,
-      session_id: body.sessionId,
-      ip_hash: ipHash,
-      locale: body.locale,
-      rgpd_consent_at: rgpdConsentAt,
-      contact_name: fullName || body.contactName || undefined,
-      first_name: firstName || undefined,
-      last_name: lastName || undefined,
-      surface_total: typeof body.surfaceTotal === "number" ? body.surfaceTotal : undefined,
-      works_level: body.worksLevel,
-      message: body.message,
-    };
-    const mailCommun = {
-      contactEmail: body.contactEmail,
-      contactName: fullName || body.contactName,
-      contactPhone: body.contactPhone,
-      message: body.message,
-      commune: emailPlace,
-      type: body.type,
-      surfaceLiving: usefulSurface,
-      locale: body.locale,
-    };
-    if (!land || land.kind === "manual") {
-      const zero = { low: 0, mid: 0, high: 0 };
-      await persistEstimationRequest({
-        ...commun,
-        client_output: { price_low: 0, price_mid: 0, price_high: 0, confidence: "LOW" },
-        internal_output: { reason: land ? land.reason : "building_manual" },
-        engine: "manual_estimate",
-      });
-      // Fourchette nulle : seul l'e-mail interne part (aucun chiffre au visiteur).
-      await sendEstimationEmails({ ...mailCommun, range: zero, engine: "manual_estimate" });
-      return NextResponse.json({ error: "MANUAL_ESTIMATE" }, { status: 422 });
-    }
-    const landResult: EstimateResult = {
-      range: { low: land.low, mid: land.mid, high: land.high },
-      pricePerSqm: land.pricePerSqm,
-      financing: null,
-      helps: [],
-    };
-    const landSanity = checkEstimateSanity({ mid: land.mid, surface: usefulSurface, isLand: true });
-    if (!landSanity.ok) return unrealisticResponse(landSanity.reason, body.commune, land.mid);
-    await persistEstimationRequest({
-      ...commun,
-      client_output: { price_low: land.low, price_mid: land.mid, price_high: land.high, confidence: "MEDIUM" },
-      internal_output: {
-        method: "land_zone_2026",
-        zone: land.zone,
-        zone_label: land.zoneLabel,
-        price_per_sqm: land.pricePerSqm,
-        centre_factor: land.centreFactor,
-        source: "Observatoire de l'Habitat, Rapport d'analyse n°26 (29 septembre 2026)",
-      },
-      engine: "land_zone_2026",
-    });
-    await sendEstimationEmails({ ...mailCommun, range: landResult.range, engine: "land_zone_2026" });
-    return NextResponse.json({
-      result: landResult,
-      rate: null,
-      engine: "land_zone_2026",
-      confidence: "MEDIUM",
-      basis,
-      usedComparables: false,
-    });
-  }
-
-  // Tente le moteur EVS pour LU résidentiel.
-  const evsInputs = mapToEvsInputs(
-    body as EstimateInput & {
-      quartier?: string;
-      parkingInterior?: number;
-      parkingExterior?: number;
-      works?: unknown;
-    },
-  );
-  if (evsInputs) {
-    // Sprint 2 : lookup donnees marche commune AVANT estimateEvs (le moteur
-    // reste pur, sans I/O DB). Best-effort : toute erreur DB -> rentData
-    // {null, null} -> moteur retombe sur son fallback hardcode.
-    evsInputs.rentData = await fetchRentDataForCommune(evsInputs.commune);
-    // Sprint Comparaison Directe : charge les ventes MAPA comparables (memes
-    // commune + famille de type + regle 2 etats) en service_role. Best-effort :
-    // si vide, le moteur reste 100% observatoire.
-    evsInputs.comparablesPpsqm = await fetchComparablesForCommune(
-      evsInputs.commune,
-      evsInputs.type,
-    );
-    try {
-      const evs = estimateEvs(evsInputs);
-      // GARDE LU-ONLY (POL3-6) : le moteur EVS = Luxembourg uniquement.
-      // On renvoie le message + un flag pour que le formulaire affiche le
-      // CTA « Contactez-nous » — JAMAIS un nombre pour l'international.
-      if (isCountryNotCoveredError(evs)) {
-        return NextResponse.json(
-          {
-            error: "COUNTRY_NOT_COVERED",
-            message: evs.message,
-            engine: "evs_5_methods",
-          },
-          { status: 422 },
-        );
-      }
-      // Horodatage du calcul (le moteur, pur, ne lit pas la date systeme).
-      evs.internal_output.computed_at = new Date().toISOString();
-      // 16 dec. 2026 : aucun chiffre (aucune donnee de prix, travaux a
-      // prevoir au-dela du garde-fou, annee de calcul absente) : estimation
-      // sur visite, comme les immeubles. Demande enregistree, e-mail interne.
-      if (isManualEstimate(evs)) {
-        await persistEstimationRequest({
-          inputs: storedInputs(body),
-          client_output: evs.client_output,
-          internal_output: evs.internal_output,
-          engine: "manual_estimate",
-          contact_email: body.contactEmail,
-          contact_phone: body.contactPhone,
-          session_id: body.sessionId,
-          ip_hash: ipHash,
-          locale: body.locale,
-          rgpd_consent_at: rgpdConsentAt,
-          contact_name: fullName || body.contactName || undefined,
-          first_name: firstName || undefined,
-          last_name: lastName || undefined,
-          surface_total: typeof body.surfaceTotal === "number" ? body.surfaceTotal : undefined,
-          works_level: body.worksLevel,
-          message: body.message,
-        });
-        await sendEstimationEmails({
-          contactEmail: body.contactEmail,
-          contactName: fullName || body.contactName,
-          contactPhone: body.contactPhone,
-          message: body.message,
-          commune: emailPlace,
-          type: body.type,
-          surfaceLiving: evsInputs.surfaceLiving,
-          range: { low: 0, mid: 0, high: 0 },
-          engine: "manual_estimate",
-          locale: body.locale,
-        });
-        return NextResponse.json({ error: "MANUAL_ESTIMATE" }, { status: 422 });
-      }
-      const pricePerSqm = Math.round(
-        evs.internal_output.weighted_price / evsInputs.surfaceLiving,
-      );
-      const result: EstimateResult = {
-        range: {
-          low: evs.client_output.price_low,
-          mid: evs.client_output.price_mid,
-          high: evs.client_output.price_high,
-        },
-        pricePerSqm,
-        financing: null,
-        helps: [],
-      };
-
-      const sanity = checkEstimateSanity({
-        mid: result.range.mid,
-        surface: evsInputs.surfaceLiving,
-        isLand: false,
-      });
-      if (!sanity.ok) return unrealisticResponse(sanity.reason, body.commune, result.range.mid);
-
-      // Persistance audit trail. Bug C5-bis (juin 2026) : AWAIT obligatoire en
-      // serverless Vercel — un `void` fire-and-forget laisse le runtime tuer le
-      // process apres response avant que les INSERTs Supabase n'aient le temps
-      // de s'executer. persistEstimationRequest a un try/catch interne (best-
-      // effort, log + swallow), donc l'await ne propage jamais d'erreur au
-      // visiteur. Garantit juste que la cascade des 4 fallbacks INSERT a le
-      // temps de tenter sa chance avant le kill.
-      await persistEstimationRequest({
-        inputs: storedInputs(body),
-        client_output: evs.client_output,
-        internal_output: evs.internal_output,
-        engine: "evs_5_methods",
-        contact_email: body.contactEmail,
-        contact_phone: body.contactPhone,
-        session_id: body.sessionId,
-        ip_hash: ipHash,
-        locale: body.locale,
-        rgpd_consent_at: rgpdConsentAt,
-        // Sprint B1 : lead qualifie
-        contact_name: fullName || body.contactName || undefined,
-        // Sprint C10 : prenom / nom separes (back-compat split fait plus haut).
-        first_name: firstName || undefined,
-        last_name: lastName || undefined,
-        surface_total: typeof body.surfaceTotal === "number" ? body.surfaceTotal : undefined,
-        works_level: body.worksLevel,
-        message: body.message,
-        // Sprint C1 : Travaux detailles (3 colonnes plates pour stats admin).
-        works_details: Array.isArray(body.worksDetails) ? body.worksDetails : undefined,
-        works_year: typeof body.worksYear === "number" ? body.worksYear : undefined,
-        works_amount: typeof body.worksAmount === "number" ? body.worksAmount : undefined,
-        // Sprint C7 : 11 colonnes Observatoire (apartment).
-        energy_class: typeof body.energy === "string" ? body.energy : undefined,
-        condition: typeof body.condition === "string" ? body.condition : undefined,
-        floor_type: typeof body.floorType === "string" ? body.floorType : undefined,
-        atypical_type: typeof body.atypicalType === "string" ? body.atypicalType : undefined,
-        vefa: typeof body.vefa === "boolean" ? body.vefa : undefined,
-        parking_indoor: typeof body.parkingIndoor === "number" ? body.parkingIndoor : undefined,
-        parking_outdoor: typeof body.parkingOutdoor === "number" ? body.parkingOutdoor : undefined,
-        cellar: typeof body.cellar === "boolean" ? body.cellar : undefined,
-        terrace_area: typeof body.terraceArea === "number" ? body.terraceArea : undefined,
-        balcony_area: typeof body.balconyArea === "number" ? body.balconyArea : undefined,
-        garden_area: typeof body.gardenArea === "number" ? body.gardenArea : undefined,
-      });
-
-      // Sprint B1 : emails client (confirmation + promesse rapport 48h ouvrees) +
-      // interne (notification lead a Julien). Best-effort, jamais bloquant.
-      // AWAIT obligatoire (serverless Vercel) : sans await le process est gele
-      // apres la reponse et le mail n'est jamais envoye. La fonction a son
-      // try/catch interne (Promise.allSettled) → ne throw jamais.
-      await sendEstimationEmails({
-        contactEmail: body.contactEmail,
-        contactName: fullName || body.contactName,
-        contactPhone: body.contactPhone,
-        message: body.message,
-        commune: emailPlace,
-        type: body.type,
-        surfaceLiving:
-          typeof body.livingSurface === "number" ? body.livingSurface : undefined,
-        range: result.range,
-        engine: "evs_5_methods",
-        locale: body.locale,
-      });
-
-      return NextResponse.json({
-        result,
-        rate: null,
-        engine: "evs_5_methods",
-        confidence: evs.client_output.confidence,
-        // Booleen methodo UNIQUEMENT (jamais le nombre ni le detail des
-        // ventes) : selectionne la variante de phrase methodo cote client.
-        basis,
-        usedComparables:
-          evs.internal_output.methods.sales_comparison.applicable === true,
-      });
-    } catch (err) {
-      console.error("[api/estimate] moteur 5 methodes en echec, repli sur le modele hedoniste", safeError(err));
-      // Fallback gracieux : moteur hédoniste legacy.
-    }
-  }
-
-  // Fallback : moteur hédoniste legacy (multi-pays + immeuble/terrain).
-  // Taux BCE (nov. 2026) : derniere ligne "Statistiques BCE", sinon valeurs
-  // de secours datees (lib/rates.ts). Durees proposees 20 a 30 ans : taux
-  // moyen des prets a taux fixe de plus de 10 ans.
-  const ecb = effectiveRates(await fetchLatestInterestRates());
-  const rate = getRateForDuration(25, "fixed", { rates: ecb.rates });
-
-  const result = estimateProperty(body as EstimateInput, rate);
-  if (result.financing) result.financing.rateMonth = ecb.month;
-
-  const sanity = checkEstimateSanity({
-    mid: result.range.mid,
-    surface: usefulSurface,
-    isLand,
-  });
-  if (!sanity.ok) return unrealisticResponse(sanity.reason, body.commune, result.range.mid);
-
-  // Bug C5-bis : AWAIT obligatoire (cf. branche EVS plus haut). Same reason.
-  await persistEstimationRequest({
-    inputs: storedInputs(body),
-    client_output: result.range,
-    internal_output: { rate_used: rate, helps: result.helps, financing: result.financing },
-    engine: "hedonic_legacy",
-    contact_email: body.contactEmail,
-    contact_phone: body.contactPhone,
+  // AWAIT obligatoires (serverless Vercel) : sans eux le processus est gele
+  // apres la reponse. Chaque etape a son propre garde-fou et ne throw pas.
+  const estimationId = await persistEstimationRequest({
+    inputs,
+    client_output: calcul.client_output,
+    internal_output: calcul.internal_output,
+    engine: calcul.engine,
+    contact_email: email,
+    contact_phone: phone || undefined,
     session_id: body.sessionId,
-    ip_hash: ipHash,
     locale: body.locale,
-    rgpd_consent_at: rgpdConsentAt,
-    // Sprint B1 : lead qualifie
-    contact_name: fullName || body.contactName,
-    // Sprint C10 : prenom / nom separes.
-    first_name: firstName || undefined,
-    last_name: lastName || undefined,
-    surface_total: typeof body.surfaceTotal === "number" ? body.surfaceTotal : undefined,
+    rgpd_consent_at: recuLe.toISOString(),
+    contact_name: fullName,
+    first_name: firstName,
+    last_name: lastName,
+    surface_total: nombreOuRien(body.surfaceTotal),
     works_level: body.worksLevel,
     message: body.message,
+    // Travaux detailles (3 colonnes plates pour les statistiques).
+    works_details: Array.isArray(body.works) && body.works.length ? body.works : undefined,
+    works_year: nombreOuRien(body.worksYear),
+    works_amount: nombreOuRien(body.worksAmount),
+    energy_class: texteOuRien(body.energy),
+    condition: texteOuRien(body.condition),
+    floor_type: texteOuRien(body.floorType),
+    atypical_type: texteOuRien(body.atypicalType),
+    vefa: boolOuRien(body.vefa),
+    parking_indoor: nombreOuRien(body.parkingIndoor),
+    parking_outdoor: nombreOuRien(body.parkingOutdoor),
+    cellar: boolOuRien(body.cellar),
+    terrace_area: nombreOuRien(body.terraceArea),
+    balcony_area: nombreOuRien(body.balconyArea),
+    garden_area: nombreOuRien(body.gardenArea),
   });
 
-  // Sprint B1 : emails client + interne (cf. branche EVS ci-dessus).
-  // AWAIT obligatoire (serverless Vercel) — cf. note branche EVS.
+  const sb = clientService();
+  let imports: PrixImporte[] = [];
+  if (sb) {
+    imports = await chargerPrixImportes(sb).catch(() => []);
+    // Avis de valeur prepare et rattache a la demande des sa reception.
+    if (estimationId) await preparerEtRanger(sb, estimationId, inputs, langue, recuLe);
+  }
+  if (!shouldDropTestLead(email)) await signalerVendeurPresse(inputs);
+
+  const repere = await genererRepere({ type, commune: place.commune, quartier: body.quartier, vefa: body.vefa === true, langue, imports, maintenant: recuLe }).catch((err) => {
+    console.error("[api/estimate] repere de la commune non genere", safeError(err));
+    return null;
+  });
   await sendEstimationEmails({
-    contactEmail: body.contactEmail,
-    contactName: fullName || body.contactName,
-    contactPhone: body.contactPhone,
+    contactEmail: email,
+    contactName: fullName,
+    contactPhone: phone,
     message: body.message,
     commune: emailPlace,
-    type: body.type,
-    surfaceLiving:
-      typeof body.livingSurface === "number" ? body.livingSurface : undefined,
-    range: result.range,
-    engine: "hedonic_legacy",
+    type,
+    surfaceLiving: usefulSurface,
+    range: { low: calcul.client_output.price_low, mid: calcul.client_output.price_mid, high: calcul.client_output.price_high },
+    engine: calcul.engine,
     locale: body.locale,
+    langue,
+    repere,
+    estimationId,
   });
 
-  return NextResponse.json({ result, rate, engine: "hedonic_legacy", basis });
+  // Aucun prix, aucune fiabilite, aucune methode : seulement le delai.
+  return NextResponse.json({ ok: true, delaiHeures });
 }
 
 export const dynamic = "force-dynamic";
