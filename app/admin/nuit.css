@@ -46,7 +46,6 @@ body[data-admin] .kn-alerte-forte { background: var(--km-cuivre); }
 body[data-admin] .kn-alerte :is(p, li, a, span):not(.kn-btn, .kn-btn *) { color: inherit; }
 /* Bouton d'un ancien ecran, eteint : lisible (sapin adouci sur filet 4,65), jamais transparent. */
 body[data-admin] .kn-eteint:disabled { border-color: var(--km-filet); background: var(--km-filet); color: var(--km-sapin-doux); opacity: 1; cursor: not-allowed; }
-body[data-admin] button:is(.hover\:text-ink):hover:not(:disabled) { color: var(--km-sapin); }
 
 /* Boutons */
 body[data-admin] .kn-btn {

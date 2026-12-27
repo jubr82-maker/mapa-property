@@ -317,7 +317,7 @@ export function EstimationDetailClient({
               }}
               rows={3}
               placeholder={t("detail.notesPlaceholder")}
-              className="mt-1 w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 text-sm text-[#1A1F2A] focus:border-[#9E7B2A] focus:outline-none"
+              className="mt-1 w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 text-sm text-[#1A1F2A] placeholder:text-ink-soft placeholder:opacity-100 focus:border-[#9E7B2A] focus:outline-none"
             />
           </div>
         </div>
@@ -386,7 +386,7 @@ export function EstimationDetailClient({
                       router.refresh();
                     });
                   }}
-                  className="rounded-full bg-[#9E7B2A] px-5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#e0af6e] hover:text-ink kn-eteint"
+                  className="kn-btn"
                 >
                   {isSendingRefinement
                     ? t("refinement.sending")

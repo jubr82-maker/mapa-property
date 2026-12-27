@@ -226,6 +226,8 @@ await test("6 et 7a. ecrans de demande et Aujourd'hui : ni vert, ni rouge, ni te
     assert.ok(!couleur, `${f} : ${couleur?.[0]}`);
     const voile = /opacity-[1-6]\d\b/.exec(c);
     assert.ok(!voile, `${f} : ${voile?.[0]}`);
+    // Le fond cuivre au survol etait remplace par un brun fonce : texte sapin illisible (2,4).
+    assert.ok(!/hover:bg-\[#e0af6e\]/i.test(c), `${f} : fond change au survol`);
   }
   assert.ok(!/placeholder:text-ink\/[1-6]\d/.test(lire("components/forms/EstimateQuestionnaire.tsx")));
 });

@@ -57,7 +57,7 @@ export default async function AdminEstimationsPage({
           <ExcelExportButton exportPath="/api/admin/exports/estimations" />
           <Link
             href="/admin/estimations/new"
-            className="rounded-full bg-[#9E7B2A] px-5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#e0af6e] hover:text-ink"
+            className="kn-btn"
           >
             + {t("list.new")}
           </Link>

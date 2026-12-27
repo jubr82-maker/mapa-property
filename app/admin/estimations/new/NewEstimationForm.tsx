@@ -192,7 +192,7 @@ export function NewEstimationForm({ raisons }: { raisons: [string, string][] }) 
           type="button"
           onClick={submit}
           disabled={saving}
-          className="rounded-full bg-[#9E7B2A] px-6 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#e0af6e] hover:text-ink kn-eteint"
+          className="kn-btn"
         >
           {saving ? t("saving") : t("new.submit")}
         </button>

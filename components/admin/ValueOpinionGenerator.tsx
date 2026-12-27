@@ -246,7 +246,7 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
                           maxLength={ANNEX_LIMITS.caption}
                           onChange={(e) => update(item.id, { caption: e.target.value })}
                           placeholder={t("annex.caption_placeholder")}
-                          className="w-full rounded border border-[#3D4F63]/20 bg-white px-2 py-1 text-sm"
+                          className="w-full rounded border border-[#3D4F63]/20 bg-white px-2 py-1 text-sm placeholder:text-ink-soft placeholder:opacity-100"
                         />
                       )}
                     </div>
