@@ -190,6 +190,19 @@ await test("2. accord garde avec montant, taux, texte exact et date du serveur :
     assert.ok(Date.parse(v.accepteLe ?? "") >= avant, nom);
   }
 });
+await test("2. une autre espace que celle du serveur (vieux navigateur) : accord garde, texte exact ; un autre montant ou un texte sans prix reste refuse", async () => {
+  for (const l of ["fr", "en", "de"] as const) for (const espace of [" ", "\u00a0", "\u202f", "\u2009"]) for (const lisible of [true, false]) {
+    depart();
+    if (!lisible) db.missing.add("reglages_prix");
+    const a = accord(1350, 17, l);
+    const texte = a.texte.replace(/[\u00a0\u202f]/g, espace);
+    const r = await poster({ visiteDemandee: true, tarifAccepte: { ...a, texte } });
+    const v = T.lireVisite(r.inputs);
+    assert.deepEqual([r.status, v.tarif, v.texte, v.aConfirmer], [200, { ht: 1350, tva: 17 }, texte, true], `${l} ${JSON.stringify(espace)}`);
+  }
+  depart();
+  for (const x of [{ ...accord(350), ht: 500 }, { ...accord(350), tva: 16 }, { ht: 350, tva: 17, texte: "J'accepte." }]) assert.equal((await poster({ visiteDemandee: true, tarifAccepte: x })).status, 409);
+});
 await test("2. « Confirmer le tarif accepte » : une seule fois, au journal ; Aujourd'hui passe de « a confirmer » a la facturation", async () => {
   depart({ ...PAYANTE, visiteTarifEcart: true });
   const etat = async () => ((await J.chargerJournee(sb)).taches.find((x) => x.cle.startsWith("visite:"))?.detail as { visite?: string } | undefined)?.visite;

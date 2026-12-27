@@ -140,8 +140,12 @@ export function lireAccord(v: unknown): Accord | null {
   const { ht, tva, texte } = v as Record<string, unknown>;
   if (typeof ht !== "number" || typeof tva !== "number" || typeof texte !== "string") return null;
   if (!(ht > 0 && ht < 100_000 && tva >= 0 && tva < 100) || texte.length > 400) return null;
-  return ["fr", "en", "de"].some((l) => texte.includes(prixHt({ ht, tva }, l))) ? { ht, tva, texte } : null;
+  // Le navigateur du client et le serveur n'ecrivent pas toujours la meme espace
+  // insecable : seul le type d'espace est ignore. Le texte est garde tel quel.
+  const vu = memeEspace(texte);
+  return ["fr", "en", "de"].some((l) => vu.includes(memeEspace(prixHt({ ht, tva }, l)))) ? { ht, tva, texte } : null;
 }
+const memeEspace = (s: string): string => s.replace(/\s+/g, " ");
 
 /** Ce que la demande garde de la visite (estimation_requests.inputs) ; dates et montants poses par le serveur. */
 export interface VisiteDemandee {
