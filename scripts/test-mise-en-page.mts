@@ -343,6 +343,36 @@ await test("F1c. pages de mandat et bandeau : aucune couleur verte, olive ou rou
   assert.ok(!interdit.test(rendre(createElement(CtaBand), "fr")));
 });
 
+await test("F1d. FAQ affichee et FAQPage : memes questions, memes reponses, meme ordre, au caractere pres", async () => {
+  const { INTENT_PAGES } = await import("../lib/intent-pages");
+  const cles = { agency: "agence", buy: "acheter", sell: "vendre", rent: "louer", search: "mandat-recherche", broker: "broker-international" } as const;
+  const lu = (x: string) => x.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").trim();
+  const intent = (l: Langue) => msgs[l].intent_pages as unknown as Record<string, Record<string, string>>;
+  db.tables.faqs = Object.entries(cles).flatMap(([k, page_key]) =>
+    Array.from({ length: INTENT_PAGES[k as keyof typeof cles].faqCount }, (_, i) => ({
+      id: `${k}-${i}`, page_key, position: i, published: true, created_at: `2026-10-0${i + 1}`,
+      ...Object.fromEntries(LANGUES.flatMap((l) => [[`question_${l}`, intent(l)[k][`faq_q${i + 1}`]], [`answer_${l}`, intent(l)[k][`faq_a${i + 1}`]]])),
+    })),
+  );
+  try {
+    for (const [k, cle] of Object.entries(cles)) {
+      const cfg = INTENT_PAGES[k as keyof typeof cles];
+      const P = k === "search" ? PageMandat : ((await import(`../app/[locale]${cfg.path}/page`)) as { default: unknown }).default;
+      for (const l of LANGUES) {
+        const h = rendre(await resoudre(createElement(P as never, { params: Promise.resolve({ locale: l, type: "recherche" }), searchParams: Promise.resolve({}) } as never) as unknown as ReactNode), l);
+        const blocs = [...h.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).filter((j) => j["@type"] === "FAQPage");
+        assert.equal(blocs.length, 1, `${l} ${k}`);
+        const s = h.slice(h.indexOf(`data-faq-section="${cle}"`)).split("</section>")[0].replace(/<script[\s\S]*?<\/script>/g, "");
+        const vue = [...s.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>[\s\S]*?<\/summary>([\s\S]*?)<\/details>/g)].map((m) => [lu(m[1]), [...m[2].matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((x) => lu(x[1])).join(" ")]);
+        assert.equal(vue.length, cfg.faqCount, `${l} ${k}`);
+        assert.deepEqual(blocs[0].mainEntity.map((q: { name: string; acceptedAnswer: { text: string } }) => [q.name, q.acceptedAnswer.text]), vue, `${l} ${k}`);
+      }
+    }
+  } finally {
+    db.tables.faqs = [];
+  }
+});
+
 await test("F2. formulaire immeuble : pleine largeur, tout a gauche, un seul style de champ, sans mention de chiffres", async () => {
   for (const l of LANGUES) {
     const h = await pageRendue(PageImmeuble, l);

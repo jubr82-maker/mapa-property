@@ -7,6 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ExploreLinks } from "@/components/seo/ExploreLinks";
+import { faqAffichee } from "@/lib/faq/texte";
 import { INTENT_PAGES, type IntentKey } from "@/lib/intent-pages";
 import { buildPageMetadata } from "@/lib/seo-page-meta";
 import { remplirTarifs } from "@/lib/estimation/tarifs-visite";
@@ -30,11 +31,13 @@ export async function intentMetadata(locale: string, intent: IntentKey): Promise
 export async function intentFaq(locale: string, intent: IntentKey) {
   const t = await getTranslations({ locale, namespace: "intent_pages" });
   const tarifs = await tarifsPublics();
-  return Array.from({ length: INTENT_PAGES[intent].faqCount }, (_, i) => ({
-    question: t(`${intent}.faq_q${i + 1}`),
-    // {tarif} reste tel quel pour next-intl, puis remplirTarifs met le tarif du jour ou « sur demande ».
-    answer: remplirTarifs(t(`${intent}.faq_a${i + 1}`, { tarif: "{tarif}" }), tarifs, locale),
-  }));
+  return faqAffichee(
+    Array.from({ length: INTENT_PAGES[intent].faqCount }, (_, i) => ({
+      question: t(`${intent}.faq_q${i + 1}`),
+      // {tarif} reste tel quel pour next-intl, puis remplirTarifs met le tarif du jour ou « sur demande ».
+      answer: remplirTarifs(t(`${intent}.faq_a${i + 1}`, { tarif: "{tarif}" }), tarifs, locale),
+    })),
+  );
 }
 
 /** Entrees du sommaire pour les blocs d'IntentSections (27 dec. 2026). Sans question publiee, le sommaire retire la sienne. */
@@ -101,12 +104,12 @@ export async function IntentSections({ locale, intent, faqKey }: { locale: strin
           {faq.map((f) => (
             <details key={f.question} className="group py-4">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-ink">
-                <h3 className="text-base font-semibold"><TexteEntier texte={corrigerInsecables(f.question)} /></h3>
+                <h3 className="text-base font-semibold"><TexteEntier texte={f.question} /></h3>
                 <span aria-hidden className="text-gold-deep transition-transform group-open:rotate-45">
                   +
                 </span>
               </summary>
-              <p className="lecture mt-2 text-base leading-relaxed text-ink-mid"><TexteEntier texte={corrigerInsecables(f.answer)} /></p>
+              <p className="lecture mt-2 text-base leading-relaxed text-ink-mid"><TexteEntier texte={f.answer} /></p>
             </details>
           ))}
         </div>

@@ -8,8 +8,8 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPage } from "@/lib/seo";
 import { fetchFaqItems } from "@/lib/faq/data";
 import type { FaqLang } from "@/lib/faq/keys";
+import { faqAffichee } from "@/lib/faq/texte";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { corrigerInsecables } from "@/lib/format/insecables-regles.mjs";
 
 export async function FaqSection({
   pageKey,
@@ -24,7 +24,8 @@ export async function FaqSection({
   headingLevel?: "h2" | "none";
 }) {
   const lang: FaqLang = locale === "en" || locale === "de" ? locale : "fr";
-  const items = await fetchFaqItems(pageKey, lang);
+  // Lues en base (SQL 24 et 36) : typographie posee a l'affichage, sans toucher a la base.
+  const items = faqAffichee(await fetchFaqItems(pageKey, lang));
   if (items.length === 0) return null;
   const t = await getTranslations({ locale, namespace: "faq" });
   const headingId = `faq-${pageKey.replace(/[^a-z0-9-]/g, "-")}`;
@@ -48,10 +49,7 @@ export async function FaqSection({
             </summary>
             {f.answer.split(/\n\s*\n/).map((p, i) => (
               <p key={i} className="lecture mt-2 text-base leading-relaxed text-ink-mid">
-                {/* Finitions (dec. 2026) : reponses lues en base (SQL 24 et
-                    36) : espaces insecables et mots composes entiers poses a
-                    l'affichage, sans toucher a la base. */}
-                <TexteEntier texte={corrigerInsecables(p)} />
+                <TexteEntier texte={p} />
               </p>
             ))}
           </details>
