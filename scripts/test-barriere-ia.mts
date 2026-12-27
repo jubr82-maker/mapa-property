@@ -165,7 +165,9 @@ await test("formulaires : routes publiques et ecritures admin scellent ; lecture
   const nonScelles = code.filter((f) => ecrit.test(read(f)) && !/scellerFormulaire|insertScelle|insertLeadWithConsent|sealLead/.test(read(f)));
   // Ecritures sans champ personnel (statut, suppression logique, consentement) : listees ici.
   // estimations/actions.ts : date d'envoi du complement seulement.
-  const permis = new Set<string>(["lib/pilotage/retention.ts", "app/admin/estimations/actions.ts"]);
+  // estimations/avis-actions.ts : statut « avis envoye » seulement (27 dec. 2026).
+  const permis = new Set<string>(["lib/pilotage/retention.ts", "app/admin/estimations/actions.ts", "app/admin/estimations/avis-actions.ts"]);
+  assert.deepEqual([...read("app/admin/estimations/avis-actions.ts").matchAll(/\.update\(([^)]*)\)/g)].map((x) => x[1]), ['{ status: "avis_sent" }', '{ status: "avis_sent" }'], "avis-actions : seul le statut est ecrit");
   assert.deepEqual(nonScelles.filter((f) => !permis.has(f)), [], "ecriture d'une table de formulaire sans scellerFormulaire");
   const champs = [...new Set(Object.values(fc.CHAMPS_FORMULAIRES).flat())].filter((c) => !["notes", "message", "reason"].includes(c));
   const lit = new RegExp(`\\.from\\(["'](${tables})["']\\)\\s*\\.select\\(\\s*["'\`][^"'\`]*\\b(\\*|${champs.join("|")})\\b`);

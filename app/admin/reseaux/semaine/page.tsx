@@ -6,7 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { Retour } from "@/app/admin/_k/Retour";
 import { EtapesPublication, ResultatStory } from "@/components/admin/EtapesPublication";
 import { requireAdminPage } from "@/lib/admin/require-admin";
-import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
+import { ADMIN_LOCALE, formatDateTime, formatWeekday } from "@/lib/datetime";
 import { listerQuiz } from "@/lib/quiz/donnees";
 import { ajouterJours } from "@/lib/reseaux/catalogue";
 import { adresseCourte } from "@/lib/reseaux/liens";
@@ -35,14 +35,13 @@ export default async function SemainePage({ searchParams }: { searchParams: Prom
     listerQuiz(sb),
   ]);
   const parId = new Map(quiz.map((q) => [q.id, q]));
-  const nomJour = new Intl.DateTimeFormat(ADMIN_LOCALE, { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
   const jours = Array.from({ length: 7 }, (_, i) => ajouterJours(lundi, i));
 
   return (
     <div className="kn-page">
       <header className="kn-pile">
         <Retour parent="/admin/reseaux" />
-        <h1 className="kn-h1">{t("titre", { jour: nomJour.format(new Date(`${lundi}T00:00:00Z`)) })}</h1>
+        <h1 className="kn-h1">{t("titre", { jour: formatWeekday(lundi, ADMIN_LOCALE) })}</h1>
         <p>{t("intro")}</p>
         <nav className="kn-rang" aria-label={t("changer_semaine")}>
           <Link className="kn-btn kn-btn-2" href={`/admin/reseaux/semaine?lundi=${ajouterJours(lundi, -7)}`}>{t("avant")}</Link>
@@ -62,7 +61,7 @@ export default async function SemainePage({ searchParams }: { searchParams: Prom
         const autres = catalogue.publications.filter((p) => p.prevue_le === jour);
         return (
           <section key={jour} className="kn-bloc" aria-labelledby={`j-${jour}`}>
-            <h2 className="kn-h2" id={`j-${jour}`}>{nomJour.format(new Date(`${jour}T00:00:00Z`))}{jour === aujourdhui ? ` (${t("aujourdhui")})` : ""}</h2>
+            <h2 className="kn-h2" id={`j-${jour}`}>{formatWeekday(jour, ADMIN_LOCALE)}{jour === aujourdhui ? ` (${t("aujourdhui")})` : ""}</h2>
             {!propres.length && !autres.length ? <p className="kn-note">{t("rien")}</p> : null}
             {propres.length || autres.length ? (
               <ul className="kn-lignes">

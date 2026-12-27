@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { CompteARebours } from "@/components/admin/CompteARebours";
 import { EtapesPublication, ResultatStory } from "@/components/admin/EtapesPublication";
-import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
+import { ADMIN_LOCALE, formatDateOnly, formatWeekday } from "@/lib/datetime";
 import { formatDecimal } from "@/lib/format/numbers";
 import type { Journee as Donnees, Tache } from "@/lib/pilotage/journee";
 import { Taches, type VueTache } from "./Taches";
@@ -17,7 +17,7 @@ export async function Journee({ prenom, alertes, donnees, maintenant }: { prenom
     getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_quiz" }),
     getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_estimations" }),
   ]);
-  const jour = new Intl.DateTimeFormat(ADMIN_LOCALE, { timeZone: "Europe/Luxembourg", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(maintenant);
+  const jour = formatWeekday(maintenant, ADMIN_LOCALE, true);
   const c = donnees.chiffres;
 
   const vue = ({ cle, detail: d, href, echeance, faite, fermee }: Tache): VueTache => {

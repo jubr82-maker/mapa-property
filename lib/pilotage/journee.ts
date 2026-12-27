@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { jourLuxDans } from "@/lib/admin/pending-counts";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
-import { luxembourgIsoDate } from "@/lib/datetime";
+import { luxembourgInstant as instantLux, luxembourgIsoDate } from "@/lib/datetime";
 import type { StatutAvis } from "@/lib/estimation/avis-donnees";
 import type { Avis } from "@/lib/estimation/avis";
 import { ajouterJours, type Lieu, type Modele } from "@/lib/reseaux/catalogue";
@@ -18,17 +18,6 @@ import { isRowId } from "@/lib/validators/input";
 const CONTEXTE = { context: "admin_taches.libelle" };
 /** Cle d'une tache automatique : genre et ligne, jamais un nom. Meme regle que le SQL 71. */
 export const CLE_TACHE = /^(avis|affaire|kyc|publi|story):[A-Za-z0-9_-]{1,80}$/;
-
-/** Instant UTC d'une heure de Luxembourg (heure d'ete comprise). */
-export function instantLux(jour: string, heure = "00:00"): Date {
-  const voulu = Date.parse(`${jour}T${heure}:00Z`);
-  const affiche = (ms: number) => {
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Luxembourg", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(ms).map((x) => [x.type, x.value]));
-    return Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`);
-  };
-  const essai = voulu - (affiche(voulu) - voulu);
-  return new Date(essai - (affiche(essai) - voulu));
-}
 
 export type DetailTache =
   | { genre: "avis"; type: string; commune: string; statut: StatutAvis }

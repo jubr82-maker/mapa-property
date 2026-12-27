@@ -115,7 +115,22 @@ export function luxembourgIsoDate(value: DateInput = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: ADMIN_TIME_ZONE }).format(d);
 }
 
-/** Date en chiffres : "10/12/2026" (fr), "10/12/2026" (en-GB), "10.12.2026" (de). */
+/** Jour en toutes lettres : "lundi 4 janvier", avec l'annee si demandee (27 dec. 2026). */
+export function formatWeekday(value: DateInput, locale: string = ADMIN_LOCALE, annee = false): string {
+  const d = toDate(value);
+  if (!d) return "";
+  return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", ...(annee ? { year: "numeric" } : {}), timeZone: ADMIN_TIME_ZONE }).format(d);
+}
+
+/** Instant exact d'un jour AAAA-MM-JJ et d'une heure HH:MM de Luxembourg (heure d'ete comprise). */
+export function luxembourgInstant(jour: string, heure = "00:00"): Date {
+  const voulu = Date.parse(`${jour}T${heure}:00Z`);
+  const ecart = (ms: number) => (luxembourgWallClockDate(new Date(ms))?.getTime() ?? ms) - voulu;
+  const essai = voulu - ecart(voulu);
+  return new Date(essai - ecart(essai));
+}
+
+/** Date en chiffres :"10/12/2026" (fr), "10/12/2026" (en-GB), "10.12.2026" (de). */
 export function formatDateNumeric(value: DateInput, locale: string = ADMIN_LOCALE): string {
   const d = toDate(value);
   if (!d) return "";

@@ -4,9 +4,10 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
-import { ADMIN_LOCALE } from "@/lib/datetime";
+import { ADMIN_LOCALE, formatWeekday } from "@/lib/datetime";
 import { formatDecimal } from "@/lib/format/numbers";
-import { chargerResultats, NOMBRE_SEMAINES, type LigneResultat } from "@/lib/reseaux/leads";
+import { listerQuiz } from "@/lib/quiz/donnees";
+import { chargerResultats,NOMBRE_SEMAINES, type LigneResultat } from "@/lib/reseaux/leads";
 import { EMPLACEMENTS_META } from "@/lib/reseaux/meta";
 import { supabaseService } from "@/lib/supabase-service";
 
@@ -14,19 +15,21 @@ export const dynamic = "force-dynamic";
 
 export default async function ReseauxLeadsPage() {
   await requireAdminPage();
-  const [t, tr, tq, r] = await Promise.all([
+  const sb = supabaseService();
+  const [t, tr, tq, r, { quiz }] = await Promise.all([
     getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_reseaux_leads" }),
     getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_reseaux" }),
     getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_quiz" }),
-    chargerResultats(supabaseService()),
+    chargerResultats(sb),
+    listerQuiz(sb),
   ]);
-  const jour = new Intl.DateTimeFormat(ADMIN_LOCALE, { timeZone: "UTC", day: "numeric", month: "long" });
-  const leJour = (iso: string) => jour.format(new Date(`${iso}T00:00:00Z`));
+  const questions = new Map(quiz.map((q) => [q.id, q.contenu.fr.question]));
+  const leJour = (iso: string) => formatWeekday(iso, ADMIN_LOCALE);
   const nombre = (n: number | null) => (n === null ? <span className="kn-vide">{t("pas_de_donnees")}</span> : <b>{formatDecimal(n, ADMIN_LOCALE)}</b>);
   const cette = r.semaines[r.semaines.length - 1];
   const nom = (l: LigneResultat) =>
     l.semaine
-      ? l.semaine.titre || tq(`format_${l.semaine.format}`)
+      ? l.semaine.titre || questions.get(l.semaine.quiz_id ?? "") || tq(`format_${l.semaine.format}`)
       : tr("nom", { modele: tr(`modele_${l.catalogue!.modele}`), lieu: tr(`lieu_${l.catalogue!.lieu}`) });
   const graphique = (champ: "clics" | "demandes") => {
     const max = Math.max(1, ...r.semaines.map((s) => s[champ] ?? 0));

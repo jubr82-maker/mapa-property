@@ -44,6 +44,7 @@ const { GET: court } = await import("../app/l/[code]/route");
 const { GET: image } = await import("../app/admin/reseaux/quiz/[id]/image/[langue]/[piece]/route");
 const { supabaseService } = await import("../lib/supabase-service");
 const { buildPayload, INITIAL_STATE } = await import("../components/forms/estimate-questionnaire-logic");
+const { luxembourgInstant } = await import("../lib/datetime");
 const sb = supabaseService();
 
 const vider = () => {
@@ -243,9 +244,9 @@ await test("Meta : quatre emplacements, tous eteints, aucune adresse", () => {
 // --- Aujourd'hui --------------------------------------------------------------
 const MIDI = new Date("2027-01-06T11:00:00Z");
 await test("Aujourd'hui : heures de Luxembourg, ete et hiver", () => {
-  assert.equal(J.instantLux("2027-01-06").toISOString(), "2027-01-05T23:00:00.000Z");
-  assert.equal(J.instantLux("2027-07-06", "18:00").toISOString(), "2027-07-06T16:00:00.000Z");
-  assert.equal(J.instantLux("2027-03-28", "12:00").toISOString(), "2027-03-28T10:00:00.000Z");
+  assert.equal(luxembourgInstant("2027-01-06").toISOString(), "2027-01-05T23:00:00.000Z");
+  assert.equal(luxembourgInstant("2027-07-06", "18:00").toISOString(), "2027-07-06T16:00:00.000Z");
+  assert.equal(luxembourgInstant("2027-03-28", "12:00").toISOString(), "2027-03-28T10:00:00.000Z");
 });
 await test("Aujourd'hui : taches de toutes les sources, dans l'ordre d'urgence, sans nom de client", async () => {
   vider();

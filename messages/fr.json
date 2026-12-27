@@ -1581,7 +1581,7 @@
     },
     "estimate": {
       "title": "Estimation immobilière au Luxembourg, MAPA Property",
-      "description": "Estimez votre bien au Luxembourg : les prix officiels de votre commune tout de suite, puis un avis de valeur fait par un professionnel sous 24 h."
+      "description": "Estimez votre bien au Luxembourg : les prix officiels de votre commune tout de suite, puis un avis de valeur fait par un professionnel sous 24\u00a0h."
     },
     "markets": {
       "title": "Marchés actifs, Luxembourg et international, MAPA Property",
@@ -6232,7 +6232,7 @@
       {
         "h2": "Estimer à partir de données publiques",
         "p": [
-          "L'avis de valeur indicatif demandé en ligne est gratuit : vous recevez tout de suite les prix officiels de votre commune, puis notre avis sous 24 h (48 h le week-end). L'estimation avec visite et rapport écrit est gratuite dans le cadre d'un mandat de vente potentiel, et sur devis en dehors.",
+          "L'avis de valeur indicatif demandé en ligne est gratuit : vous recevez tout de suite les prix officiels de votre commune, puis notre avis sous 24\u00a0h (48\u00a0h le week-end). L'estimation avec visite et rapport écrit est gratuite dans le cadre d'un mandat de vente potentiel, et sur devis en dehors.",
           "Le simulateur s'appuie sur les données publiées par l'Observatoire de l'Habitat (Ministère du Logement) sur data.public.lu, sous licence Creative Commons Zero. Lorsque le prix de vente réel issu des actes notariés est disponible pour une commune, il est utilisé en priorité. À défaut, l'agence part du prix annoncé et applique une décote de 7 %, l'écart qu'elle retient entre prix demandé et prix de vente. L'agence ne collecte aucune donnée sur les portails immobiliers commerciaux.",
           "Les outils numériques, intelligence artificielle comprise, servent à croiser des données de marché et à structurer une analyse plus vite. Le jugement sur un bien, une visite ou une négociation reste celui de l'agence."
         ]
@@ -11250,7 +11250,7 @@
     "vers_semaine": "Calendrier de la semaine",
     "vers_quiz": "Quiz",
     "vers_leads": "Réseaux et leads",
-    "lien_court": "Lien court, clics comptés\u00a0: {lien}",
+    "lien_court": "Lien court, ses ouvertures sont comptées\u00a0: {lien}",
     "copier_lien_court": "Copier le lien court",
     "titre": "Réseaux sociaux",
     "intro": "Tout est préparé. Tu relis, tu valides, puis tu partages depuis ton téléphone. Rien ne part tout seul.",
@@ -11796,7 +11796,7 @@
     "erreur_texte": "Écrivez une tâche de 2 à 200 caractères.",
     "erreur_sql71": "Le fichier SQL 71 n'est pas encore passé\u00a0: les coches ne sont pas gardées et l'ajout est fermé.",
     "erreur_chiffrement": "La clé de chiffrement manque\u00a0: la tâche n'a pas été enregistrée.",
-    "erreur_enregistrement": "L'enregistrement a échoué. Réessayez.",
+    "erreur_enregistrement": "Rien n'a été enregistré. Vérifiez votre connexion internet, puis recommencez.",
     "erreur_introuvable": "Cette tâche n'existe plus. Rechargez la page."
   },
   "admin_quiz": {
@@ -11873,7 +11873,7 @@
     "erreur_langue": "Remplissez les trois langues avant de valider.",
     "erreur_tiret": "Retirez les tirets longs du texte.",
     "erreur_sql72": "Le fichier SQL 72 n'est pas encore passé\u00a0: rien ne peut être enregistré.",
-    "erreur_enregistrement": "L'enregistrement a échoué. Réessayez.",
+    "erreur_enregistrement": "Rien n'a été enregistré. Vérifiez votre connexion internet, puis recommencez.",
     "erreur_introuvable": "Ce quiz n'existe plus."
   },
   "admin_semaine": {
@@ -11922,20 +11922,20 @@
     "erreur_session": "Votre session a pris fin. Reconnectez-vous puis réessayez.",
     "erreur_valeurs": "Un choix manque ou n'est pas possible.",
     "erreur_sql72": "Le fichier SQL 72 n'est pas encore passé\u00a0: le calendrier ne peut rien garder.",
-    "erreur_enregistrement": "L'enregistrement a échoué. Réessayez.",
+    "erreur_enregistrement": "Rien n'a été enregistré. Vérifiez votre connexion internet, puis recommencez.",
     "erreur_introuvable": "Cette publication n'existe plus.",
     "erreur_pourcentages": "Écrivez des nombres entiers de 0 à 100, avec un total de 100.",
     "erreur_pas_publiee": "Cochez d'abord l'étape «\u00a0Publié\u00a0»."
   },
   "admin_reseaux_leads": {
     "titre": "Réseaux et leads",
-    "intro": "Ce que chaque publication a amené sur les {n} dernières semaines. Un clic est compté sans savoir qui a cliqué.",
+    "intro": "Ce que chaque publication a amené sur les {n} dernières semaines. Chaque ouverture d'un lien est comptée sans savoir qui l'a ouvert.",
     "cette_semaine": "Cette semaine",
     "publications": "Publications faites",
-    "clics": "Clics sur les liens",
+    "clics": "Ouvertures des liens",
     "demandes": "Demandes d'estimation",
     "pas_de_donnees": "Pas encore de données",
-    "par_semaine_clics": "Clics par semaine",
+    "par_semaine_clics": "Ouvertures des liens par semaine",
     "par_semaine_demandes": "Demandes d'estimation par semaine",
     "semaine_du": "Semaine du {jour}",
     "par_publication": "Par publication",
@@ -11943,9 +11943,9 @@
     "detail_semaine": "{jour}, {format}, {langue}",
     "detail_catalogue": "Catalogue, {langue}",
     "story": "Résultat de la story\u00a0: {liste}",
-    "n_clics": "{n, plural, =0 {Aucun clic} one {# clic} other {# clics}}",
+    "n_clics": "{n, plural, =0 {Lien pas encore ouvert} one {Lien ouvert # fois} other {Lien ouvert # fois}}",
     "n_demandes": "{n, plural, =0 {Aucune demande} one {# demande} other {# demandes}}",
-    "clics_absents": "Clics\u00a0: pas encore de données",
+    "clics_absents": "Ouvertures du lien\u00a0: pas encore de données",
     "demandes_absentes": "Demandes\u00a0: pas encore de données",
     "vers_semaine": "Ouvrir le calendrier de la semaine",
     "meta_titre": "Liaison avec Facebook et Instagram",
@@ -12046,7 +12046,7 @@
     "montant_jardin_m2": "Jardin, par m²",
     "montant_jardin_plafond": "Jardin, montant le plus haut",
     "propositions_titre": "Proposition tirée de vos derniers avis",
-    "propositions_aide": "Rien ne change sans votre clic.",
+    "propositions_aide": "Rien ne change sans votre accord.",
     "proposition_detail": "Vous l'avez modifié dans le même sens {n} fois sur vos {sur} derniers avis. Valeur actuelle {actuel}\u00a0%.",
     "proposition_oui": "Mettre {pct}\u00a0% par défaut\u00a0?",
     "proposition_non": "Non, garder",

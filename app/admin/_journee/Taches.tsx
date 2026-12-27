@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CompteARebours } from "@/components/admin/CompteARebours";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { ajouterTacheAction, cocherTacheAction, retirerTacheAction } from "../journee-actions";
 
 export interface VueTache {
@@ -55,7 +56,7 @@ export function Taches({ taches, maintenant, coches }: { taches: VueTache[]; mai
         </div>
       ) : <p>{t("rien")}</p>}
       {total > 0 && faites === total ? <p className="kn-bandeau kn-fort kn-apparait" role="status">{t("fin")}</p> : null}
-      {!coches ? <p className="kn-note">{t("erreur_sql71")}</p> : null}
+      {!coches ? <p className="kn-note"><TexteEntier texte={t("erreur_sql71")} /></p> : null}
       {erreur ? <p className="kn-bandeau kn-bandeau-alerte" role="alert">{t(`erreur_${erreur}`)}</p> : null}
       <ul>
         {vues.map((v) => (
