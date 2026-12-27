@@ -89,7 +89,7 @@ Autres pages :
 ## Cadre légal luxembourgeois (sources officielles)
 
 - Frais d'acquisition : environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 %.
-- Bëllegen Akt : crédit d'impôt sur les droits d'enregistrement, jusqu'à 45 000 euros par acquéreur pour une résidence principale, depuis le 16 juillet 2026. Source : https://logement.public.lu/fr/aides-logement/bellegen-akt.html
+- Bëllegen Akt : crédit d'impôt sur les droits d'enregistrement, jusqu'à 45 000 euros par acquéreur pour une résidence principale, depuis le 16 juillet 2026, sous réserve de la publication de la loi. Source : https://logement.public.lu/fr/aides-logement/bellegen-akt.html
 - Plafond légal du loyer : 5 % du capital investi par an (loi du 21 septembre 2006 sur le bail à usage d'habitation).
 
 ## Données personnelles et usage de l'intelligence artificielle

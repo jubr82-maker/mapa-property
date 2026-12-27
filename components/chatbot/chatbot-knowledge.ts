@@ -188,7 +188,7 @@ Le mandat exclusif est notre recommandation. Le marché luxembourgeois est petit
 - Luxembourg : 3 % à 5 % HT du prix d'acquisition.
 - Europe (hors LU) : 3 % à 8 % HT selon complexité et pays.
 - International : sur devis, défini au mandat.
-- Avance sur frais de recherche à la signature : Luxembourg 250 € HT, régions limitrophes jusqu'à 100 km à partir de 500 € HT, autres pays sur devis. Intégralement déduite de la commission finale si la transaction se conclut avec MAPA Property, acquise si le mandant renonce à son projet.
+- Avance sur frais de recherche à la signature : Luxembourg 250 € HT (+ TVA 17\u00a0%), régions limitrophes jusqu'à 100 km à partir de 500 € HT (+ TVA 17\u00a0%), autres pays sur devis. Intégralement déduite de la commission finale si la transaction se conclut avec MAPA Property, acquise si le mandant renonce à son projet.
 - Couverture : Luxembourg, Union européenne, hors UE (Émirats, Royaume-Uni, Suisse, Amériques).
 - Clause de survie (source : CGV §10, lue directement) : ${cgvParagraph("fr", "10.", 1)}
 
@@ -258,7 +258,7 @@ The exclusive mandate is our recommendation. The Luxembourg market is small; mul
 - Luxembourg: 3% to 5% (excl. VAT) of acquisition price.
 - Europe (excl. LU): 3% to 8% (excl. VAT) depending on complexity and country.
 - International: by quotation, defined at mandate signature.
-- Search fee advance at signature: Luxembourg €250 excl. VAT, neighbouring regions up to 100 km from €500 excl. VAT, other countries by quotation. Fully deducted from the final commission if the transaction concludes with MAPA Property, retained if the client withdraws from the project.
+- Search fee advance at signature: Luxembourg €250 excl. VAT (+ 17% VAT), neighbouring regions up to 100 km from €500 excl. VAT (+ 17% VAT), other countries by quotation. Fully deducted from the final commission if the transaction concludes with MAPA Property, retained if the client withdraws from the project.
 - Coverage: Luxembourg, EU, outside EU (UAE, UK, Switzerland, Americas).
 - Survival clause (source: T&Cs §10, read directly): ${cgvParagraph("en", "10.", 1)}
 
@@ -328,7 +328,7 @@ Das exklusive Mandat ist unsere Empfehlung. Der luxemburgische Markt ist klein; 
 - Luxemburg: 3 % bis 5 % (zzgl. MwSt.) des Kaufpreises.
 - Europa (außer LU): 3 % bis 8 % (zzgl. MwSt.) je nach Komplexität und Land.
 - International: auf Angebot, im Mandat definiert.
-- Vorschuss auf Suchkosten bei Unterzeichnung: Luxemburg 250 € zzgl. MwSt., angrenzende Regionen bis 100 km ab 500 € zzgl. MwSt., andere Länder auf Angebot. Vollständig auf die Endprovision angerechnet, wenn das Geschäft mit MAPA Property abgeschlossen wird, einbehalten, wenn der Mandant sein Vorhaben aufgibt.
+- Vorschuss auf Suchkosten bei Unterzeichnung: Luxemburg 250 € zzgl. 17\u00a0% MwSt., angrenzende Regionen bis 100 km ab 500 € zzgl. 17\u00a0% MwSt., andere Länder auf Angebot. Vollständig auf die Endprovision angerechnet, wenn das Geschäft mit MAPA Property abgeschlossen wird, einbehalten, wenn der Mandant sein Vorhaben aufgibt.
 - Abdeckung: Luxemburg, EU, außerhalb EU (VAE, Vereinigtes Königreich, Schweiz, Amerika).
 - Nachwirkungsklausel (Quelle: AGB §10, direkt gelesen): ${cgvParagraph("de", "10.", 1)}
 

@@ -748,7 +748,7 @@
     "form_eyebrow": "Starten",
     "form_subtitle": "MAPA Property meldet sich persönlich innerhalb von 24 Werkstunden bei Ihnen.",
     "reco_label": "Unsere Empfehlung",
-    "reco_text": "Das Alleinvermittlungsmandat bleibt unsere Empfehlung. Der luxemburgische Markt ist klein; dasselbe Objekt bei mehreren Agenturen zu listen, zeigt es auf denselben Plattformen und signalisiert einen eiligen Verkauf, oft nachteilig in der Verhandlung."
+    "reco_text": "Das Exklusivmandat bleibt unsere Empfehlung. Der luxemburgische Markt ist klein; dasselbe Objekt bei mehreren Agenturen zu listen, zeigt es auf denselben Plattformen und signalisiert einen eiligen Verkauf, oft nachteilig in der Verhandlung."
   },
   "mandate_exclusif": {
     "title": "Exklusivmandat",
@@ -826,7 +826,7 @@
     "service_1": "Erstbewertung",
     "service_2": "Juristische Prüfung der Akte",
     "service_3": "Notarielle Koordination",
-    "excluded_1": "Professionelle Foto / Video",
+    "excluded_1": "Professionelle Fotos und Videos",
     "excluded_2": "Listung auf Portalen",
     "excluded_3": "Begleitete Besichtigungen",
     "excluded_4": "Direkte Verhandlung",
@@ -856,7 +856,7 @@
     "when_text": "Sie haben weder Zeit noch Netzwerk, um das ideale Objekt selbst zu identifizieren, oder Sie suchen international (wo die Markttransparenz gering ist). Sie möchten eine Beratung, die ausschließlich Ihr Interesse verteidigt, keinen Makler, der zwei Herren dient.",
     "advance_title": "Vorschuss auf Suchkosten",
     "advance_p1": "Jeder Suchauftrag zieht einen Vorschuss auf Kosten nach sich, der vollständig von unserem Honorar abgezogen wird, wenn das Geschäft mit MAPA Property abgeschlossen wird.",
-    "advance_p2": "Luxemburg: 250 € zzgl. MwSt. Angrenzende Regionen, bis 100 km: ab 500 € zzgl. MwSt. Andere Länder: auf Angebot, je nach erforderlichen Reisen.",
+    "advance_p2": "Luxemburg: 250 € zzgl. 17\u00a0% MwSt. Angrenzende Regionen, bis 100 km: ab 500 € zzgl. 17\u00a0% MwSt. Andere Länder: auf Angebot, je nach erforderlichen Reisen.",
     "advance_p3": "Warum dieser Vorschuss: Ein Suchmandat verpflichtet uns, ausschließlich an Ihrem Vorhaben zu arbeiten. Wir bieten die identifizierten Objekte keinen anderen Käufern mehr an, wir aktivieren unser Netzwerk, wir besichtigen und qualifizieren, bevor wir Ihnen überhaupt etwas vorstellen. Diese Zeit ist real, sie geht jeder Transaktion voraus, und sie kann nicht kostenlos sein. Der Vorschuss formalisiert dieses gegenseitige Engagement: Sie verpflichten sich auf ein definiertes Vorhaben, wir setzen dafür unsere Mittel ein."
   },
   "page_sell": {
@@ -1076,7 +1076,7 @@
     "rate_used": "Verwendeter Zinssatz",
     "notary_fees": "Notarkosten ~7 %",
     "helps_title": "Anwendbare Hilfen",
-    "help_bellegen_akt_title": "Bëllegen Akt (Eintragungsgebührenrabatt)",
+    "help_bellegen_akt_title": "Bëllegen Akt (Eintragungsgebührenrabatt, vorbehaltlich der Veröffentlichung des Gesetzes)",
     "help_vat_reduced_title": "Reduzierter MwSt-Satz 3% (Neubau, Hauptwohnsitz)",
     "help_state_aid_title": "Staatliche Wohnungsbeihilfe",
     "help_climate_loan_title": "Klima-Darlehen (Renovierung)",
@@ -1218,7 +1218,7 @@
     "intro": "Monatsrate, Mietrendite, Kreditkapazität: vorausgefüllt mit den neuesten luxemburgischen Marktzinssätzen.",
     "disclaimer_title": "Nur indikative Werkzeuge, nicht vertraglich bindend.",
     "disclaimer_p1": "Unser Rechner basiert auf öffentlichen Daten des Observatoire de l'Habitat (Luxemburger Wohnungsministerium) und von der EZB veröffentlichten Durchschnittszinsen (EZB-Statistiken), unverändert übernommen.",
-    "disclaimer_p2": "Üblicher prudentieller Verschuldungsgrenzwert (35 %). Luxemburger Mietobergrenze: 5 % des investierten Kapitals pro Jahr. Notarkosten ~7 % des Kaufpreises in Luxemburg. Bëllegen Akt: Steuergutschrift von bis zu 45 000 € pro Käufer (90 000 € für ein gemeinsam erwerbendes Paar) seit dem 16. Juli 2026 auf die Eintragungsgebühren, unter der Bedingung der tatsächlichen Nutzung als Hauptwohnsitz.",
+    "disclaimer_p2": "Üblicher prudentieller Verschuldungsgrenzwert (35 %). Luxemburger Mietobergrenze: 5 % des investierten Kapitals pro Jahr. Notarkosten ~7 % des Kaufpreises in Luxemburg. Bëllegen Akt: Steuergutschrift von bis zu 45 000 € pro Käufer (90 000 € für ein gemeinsam erwerbendes Paar) seit dem 16. Juli 2026 auf die Eintragungsgebühren, unter der Bedingung der tatsächlichen Nutzung als Hauptwohnsitz und vorbehaltlich der Veröffentlichung des Gesetzes.",
     "source": "Quelle: MAPA Property. © 2026. Alle Rechte vorbehalten. Vervielfältigung untersagt."
   },
   "simulators": {
@@ -4714,7 +4714,7 @@
       "meta_title": "Suchauftrag für Immobilien in Luxemburg",
       "meta_description": "Suchauftrag MAPA Property: Die Agentur findet Ihre Immobilie in Luxemburg oder im Ausland und vertritt nur Ihre Interessen. Honorar 3 % bis 5 % zzgl. MwSt.",
       "service_name": "Immobilien-Suchauftrag",
-      "answer": "Mit einem Suchauftrag beauftragen Sie MAPA Property, die gesuchte Immobilie zu finden und ihren Kauf zu steuern, in Luxemburg oder im Ausland. Die Agentur vertritt ausschließlich Ihre Interessen als Käufer. In Luxemburg beträgt das Honorar 3 % bis 5 % zzgl. MwSt. des Kaufpreises, mit einem Kostenvorschuss von 250 Euro zzgl. MwSt., der bei Kaufabschluss vom Honorar abgezogen wird.",
+      "answer": "Mit einem Suchauftrag beauftragen Sie MAPA Property, die gesuchte Immobilie zu finden und ihren Kauf zu steuern, in Luxemburg oder im Ausland. Die Agentur vertritt ausschließlich Ihre Interessen als Käufer. In Luxemburg beträgt das Honorar 3 % bis 5 % zzgl. MwSt. des Kaufpreises, mit einem Kostenvorschuss von 250 Euro zzgl. 17\u00a0% MwSt., der bei Kaufabschluss vom Honorar abgezogen wird.",
       "faq_q1": "Was kostet ein Suchauftrag?",
       "faq_a1": "In Luxemburg 3 % bis 5 % zzgl. MwSt. des Kaufpreises. In Europa, einschließlich Frankreich, 3 % bis 8 % zzgl. MwSt. je nach Komplexität und Land. Andernorts nach Angebot im Mandat.",
       "faq_q2": "Wozu dient der Kostenvorschuss?",
@@ -6348,7 +6348,7 @@
       {
         "h2": "Verkaufen: vier Mandate und veröffentlichte Honorare",
         "p": [
-          "Ein Verkauf beginnt mit einer Bewertung und der Wahl eines Mandats. MAPA Property bietet vier Verkaufsmandate an. Die Sätze sind öffentlich, beziehen sich auf den Nettoverkaufspreis und verstehen sich ohne Mehrwertsteuer, zuzüglich der luxemburgischen MwSt. von 17 %: 3 % für das Exklusivmandat, 4 % für das halbexklusive Mandat, 5 % für das einfache Mandat und 1 % für das autonome Mandat.",
+          "Ein Verkauf beginnt mit einer Bewertung und der Wahl eines Mandats. MAPA Property bietet vier Verkaufsmandate an. Die Sätze sind öffentlich, beziehen sich auf den Nettoverkaufspreis und verstehen sich zzgl. der luxemburgischen MwSt. von 17 %: 3 % für das Exklusivmandat, 4 % für das halbexklusive Mandat, 5 % für das einfache Mandat und 1 % für das autonome Mandat.",
           "Mit dem Exklusivmandat liegt der Verkauf allein bei MAPA Property, die dafür alle ihre Vermarktungsmittel einsetzt. Beim halbexklusiven Mandat kann der Verkäufer selbst Käufer aus seinem privaten Umfeld vorstellen. Das einfache Mandat erlaubt es, mehrere Agenturen parallel zu beauftragen. Das autonome Mandat richtet sich an Verkäufer, die Besichtigungen und Verhandlungen selbst führen und dabei juristische und notarielle Unterstützung wünschen.",
           "Jedes Mandat läuft mindestens zwei Monate, die von der Agentur empfohlene Dauer, verlängert sich stillschweigend und ist mit einer Frist von 15 Tagen kündbar. Das Honorar wird bei Unterzeichnung der notariellen Urkunde fällig, sofern schriftlich nichts anderes vereinbart ist. Dazwischen übernimmt die Agentur professionelle Fotos, die Vermarktung zunächst off-market und dann öffentlich je nach Strategie, die Auswahl der Käufer, die Verhandlung, den Vorvertrag und die Begleitung bis zur Urkunde."
         ]
@@ -6357,16 +6357,16 @@
         "h2": "Kaufen: veröffentlichte Objekte, Warteliste und Suchmandat",
         "p": [
           "Käufer können die zum Verkauf veröffentlichten Objekte ansehen oder sich in die Warteliste eintragen, um neue Objekte 24 Stunden vor ihrer öffentlichen Veröffentlichung zu erhalten. Für eine gezieltere Suche beauftragt das Suchmandat MAPA Property, das passende Objekt zu finden und den Erwerb zu steuern, ausschließlich im Interesse des Käufers.",
-          "In Luxemburg betragen die Suchhonorare 3 % bis 5 % ohne MwSt. des Kaufpreises. Bei Unterzeichnung des Mandats wird ein Kostenvorschuss von 250 Euro ohne MwSt. fällig, der vollständig auf das Honorar angerechnet wird, wenn der Kauf über die Agentur zustande kommt. Der Vorschuss hält eine gegenseitige Verpflichtung fest: Die Agentur bietet die gefundenen Objekte keinen anderen Käufern mehr an und besichtigt und prüft sie, bevor sie etwas vorschlägt.",
+          "In Luxemburg betragen die Suchhonorare 3 % bis 5 % zzgl. MwSt. des Kaufpreises. Bei Unterzeichnung des Mandats wird ein Kostenvorschuss von 250 Euro zzgl. 17\u00a0% MwSt. fällig, der vollständig auf das Honorar angerechnet wird, wenn der Kauf über die Agentur zustande kommt. Der Vorschuss hält eine gegenseitige Verpflichtung fest: Die Agentur bietet die gefundenen Objekte keinen anderen Käufern mehr an und besichtigt und prüft sie, bevor sie etwas vorschlägt.",
           "Das Suchmandat öffnet auch das vertrauliche Netzwerk der Agentur: Partneragenturen, private Eigentümer und Off-Market-Quellen. Die Off-Market-Auswahl ist auf begründete Anfrage zugänglich, nach Unterzeichnung einer Vertraulichkeitsvereinbarung und Prüfung der Kaufkapazität.",
-          "Für das Budget sind in Luxemburg rund 6 % Registrierungsgebühren, 1 % Umschreibungsgebühr und rund 1 % Notarhonorar einzuplanen, insgesamt also etwa 8 % des Preises. Für einen Hauptwohnsitz senkt die Steuergutschrift Bëllegen Akt die Registrierungsgebühren seit dem 16. Juli 2026 um bis zu 45.000 Euro pro Käufer, ohne Altersgrenze und ohne Erstkäuferbedingung."
+          "Für das Budget sind in Luxemburg rund 6 % Registrierungsgebühren, 1 % Umschreibungsgebühr und rund 1 % Notarhonorar einzuplanen, insgesamt also etwa 8 % des Preises. Für einen Hauptwohnsitz senkt die Steuergutschrift Bëllegen Akt die Registrierungsgebühren seit dem 16. Juli 2026 um bis zu 45.000 Euro pro Käufer, ohne Altersgrenze und ohne Erstkäuferbedingung, vorbehaltlich der Veröffentlichung des Gesetzes."
         ]
       },
       {
         "h2": "Vermieten und verwalten lassen",
         "p": [
           "MAPA Property begleitet die Vermietung in beide Richtungen: eine Mietwohnung unter den veröffentlichten Objekten finden oder eine Immobilie vermieten. Im zweiten Fall wählt die Agentur die Mieter anhand vollständiger Unterlagen aus, mit Identitätsprüfung und Kontrollen zur Geldwäscheprävention (KYC), und bereitet einen rechtskonformen Mietvertrag vor.",
-          "Die Vermittlungsgebühr beträgt eine Monatsmiete ohne MwSt., einschließlich Übergabeprotokoll, und wird gemäß dem luxemburgischen Wohnraummietgesetz vom 23. Juli 2024 je zur Hälfte von Vermieter und Mieter getragen. Die Mietverwaltung ist optional und kostet 6 % bis 8 % ohne MwSt. der Monatsmiete: Sie umfasst Ein- und Auszüge der Mieter mit allen Übergabeprotokollen sowie die Vermittlung von Handwerksbetrieben, wenn Arbeiten nötig sind. Die Agentur zieht keine Mieten ein.",
+          "Die Vermittlungsgebühr beträgt eine Monatsmiete zzgl. MwSt., einschließlich Übergabeprotokoll, und wird gemäß dem luxemburgischen Wohnraummietgesetz vom 23. Juli 2024 je zur Hälfte von Vermieter und Mieter getragen. Die Mietverwaltung ist optional und kostet 6 % bis 8 % zzgl. MwSt. der Monatsmiete: Sie umfasst Ein- und Auszüge der Mieter mit allen Übergabeprotokollen sowie die Vermittlung von Handwerksbetrieben, wenn Arbeiten nötig sind. Die Agentur zieht keine Mieten ein.",
           "Jede vorgeschlagene Miete hält die gesetzliche Obergrenze ein: Die Jahresmiete darf 5 % des in die Wohnung investierten Kapitals nicht übersteigen, gemäß dem Gesetz vom 21. September 2006 über den Wohnraummietvertrag."
         ]
       },
@@ -6382,7 +6382,7 @@
         "h2": "Über Luxemburg hinaus",
         "p": [
           "MAPA Property besitzt den Europäischen Berufsausweis für Immobilienmakler, der es ihr erlaubt, direkt bei Objekten in Frankreich, Deutschland und Italien tätig zu werden. Anderswo werden die reglementierten Handlungen von einer zugelassenen lokalen Agentur ausgeführt, die MAPA Property auswählt, und die Agentur bleibt bis zur Unterzeichnung der einzige Ansprechpartner des Kunden.",
-          "Für eine Suche in Europa, Frankreich eingeschlossen, betragen die Honorare 3 % bis 8 % ohne MwSt. des Kaufpreises, je nach Komplexität und Land. Außerhalb Europas werden sie per Angebot im Mandat festgelegt. Nach einer Mandatsanfrage über die Website meldet sich MAPA Property innerhalb von 48 Arbeitsstunden persönlich beim Kunden."
+          "Für eine Suche in Europa, Frankreich eingeschlossen, betragen die Honorare 3 % bis 8 % zzgl. MwSt. des Kaufpreises, je nach Komplexität und Land. Außerhalb Europas werden sie per Angebot im Mandat festgelegt. Nach einer Mandatsanfrage über die Website meldet sich MAPA Property innerhalb von 48 Arbeitsstunden persönlich beim Kunden."
         ]
       }
     ],
@@ -6424,16 +6424,16 @@
         "h2": "Kaufen in der Hauptstadt: Nebenkosten und Förderungen",
         "p": [
           "Zum Kaufpreis kommen die Erwerbsnebenkosten hinzu: rund 6 % Registrierungsgebühren, 1 % Umschreibungsgebühr und rund 1 % Notarhonorar, insgesamt also etwa 8 % des Preises. Beim Neubau eines Hauptwohnsitzes kann die Mehrwertsteuer auf 3 % gesenkt werden, wobei der Vorteil auf 50.000 Euro begrenzt ist.",
-          "Der Bëllegen Akt ist eine Steuergutschrift auf die Registrierungsgebühren von höchstens 45.000 Euro pro Käufer seit dem 16. Juli 2026. Er gilt für einen Hauptwohnsitz mit einer Nutzungspflicht von zwei Jahren, vier Jahren beim Kauf vom Plan, ohne Altersgrenze und ohne Erstkäuferbedingung.",
+          "Der Bëllegen Akt ist eine Steuergutschrift auf die Registrierungsgebühren von höchstens 45.000 Euro pro Käufer seit dem 16. Juli 2026, vorbehaltlich der Veröffentlichung des Gesetzes. Er gilt für einen Hauptwohnsitz mit einer Nutzungspflicht von zwei Jahren, vier Jahren beim Kauf vom Plan, ohne Altersgrenze und ohne Erstkäuferbedingung.",
           "Die Rechner der Website für Kreditrahmen und Finanzierung liefern eine erste Einschätzung mit den Zinssätzen des luxemburgischen Marktes. Die endgültige Zusage gibt die Bank."
         ]
       },
       {
         "h2": "So arbeitet MAPA Property in Luxemburg-Stadt",
         "p": [
-          "Für Verkäufer arbeitet die Agentur mit einem Exklusivmandat zu 3 % ohne MwSt. des Nettoverkaufspreises oder mit den anderen Formen: halbexklusiv zu 4 %, einfach zu 5 % und autonom zu 1 %, jeweils zuzüglich 17 % MwSt. In Vierteln, in denen Objekte selten über Anzeigen den Besitzer wechseln, wie Grund, Clausen oder Pfaffenthal, findet ein Teil der Verkäufe off-market statt, mit geprüften Käufern und nach einer Vertraulichkeitsvereinbarung.",
-          "Für Käufer kostet das Suchmandat in Luxemburg 3 % bis 5 % ohne MwSt. des Kaufpreises, mit einem Kostenvorschuss von 250 Euro ohne MwSt., der bei Kaufabschluss auf das Honorar angerechnet wird. Über die Warteliste erhalten Käufer neue Objekte außerdem 24 Stunden vor ihrer öffentlichen Veröffentlichung.",
-          "Bei der Vermietung beträgt die Vermittlungsgebühr eine Monatsmiete ohne MwSt., je zur Hälfte von Vermieter und Mieter getragen, und die Mietverwaltung kostet 6 % bis 8 % ohne MwSt. der Monatsmiete. Um ein konkretes Objekt einzuordnen, ist die online angefragte Werteinschätzung kostenlos und stützt sich auf dieselben Daten des Observatoire de l'Habitat."
+          "Für Verkäufer arbeitet die Agentur mit einem Exklusivmandat zu 3 % zzgl. MwSt. des Nettoverkaufspreises oder mit den anderen Formen: halbexklusiv zu 4 %, einfach zu 5 % und autonom zu 1 %, jeweils zuzüglich 17 % MwSt. In Vierteln, in denen Objekte selten über Anzeigen den Besitzer wechseln, wie Grund, Clausen oder Pfaffenthal, findet ein Teil der Verkäufe off-market statt, mit geprüften Käufern und nach einer Vertraulichkeitsvereinbarung.",
+          "Für Käufer kostet das Suchmandat in Luxemburg 3 % bis 5 % zzgl. MwSt. des Kaufpreises, mit einem Kostenvorschuss von 250 Euro zzgl. 17\u00a0% MwSt., der bei Kaufabschluss auf das Honorar angerechnet wird. Über die Warteliste erhalten Käufer neue Objekte außerdem 24 Stunden vor ihrer öffentlichen Veröffentlichung.",
+          "Bei der Vermietung beträgt die Vermittlungsgebühr eine Monatsmiete zzgl. MwSt., je zur Hälfte von Vermieter und Mieter getragen, und die Mietverwaltung kostet 6 % bis 8 % zzgl. MwSt. der Monatsmiete. Um ein konkretes Objekt einzuordnen, ist die online angefragte Werteinschätzung kostenlos und stützt sich auf dieselben Daten des Observatoire de l'Habitat."
         ]
       }
     ]

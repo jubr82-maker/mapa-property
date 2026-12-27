@@ -88,7 +88,7 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
       label: `Bëllegen Akt (crédit d'impôt sur les droits, ${multiplier === 2 ? 'couple/famille' : 'acquéreur seul'})`,
       amount: -Math.round(bellegenAkt),
       isPercentage: false,
-      notes: `Crédit ${formatPrice(BELLEGEN_AKT_PER_BUYER, 'fr')}/acquéreur, sans condition primo-accédant ni d'âge. Résidence principale uniquement. Crédit plafonné aux droits dus.`,
+      notes: `Crédit ${formatPrice(BELLEGEN_AKT_PER_BUYER, 'fr')}/acquéreur, sans condition primo-accédant ni d'âge. Résidence principale uniquement. Crédit plafonné aux droits dus. Sous réserve de la publication de la loi.`,
     });
   }
 
@@ -105,7 +105,7 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
   // ── Warning si non résident
   if (!buyerProfile.isResident) {
     warnings.push(
-      "Non-résident : conditions de financement plus strictes au Luxembourg (LTV plafonné, taux majoré). Bëllegen Akt accessible uniquement si la résidence principale est établie au Luxembourg.",
+      "Non-résident : conditions de financement plus strictes au Luxembourg (LTV plafonné, taux majoré). Bëllegen Akt accessible uniquement si la résidence principale est établie au Luxembourg, sous réserve de la publication de la loi.",
     );
   }
 

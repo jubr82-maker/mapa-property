@@ -48,7 +48,7 @@ export const STATE_AIDS_LU: StateAid[] = [
     country: "LU",
     name: "Bëllegen Akt",
     description:
-      "Crédit d'impôt jusqu'à 45 000 EUR par acquéreur (depuis le 16 juillet 2026) sur les droits d'enregistrement, pour toute résidence principale, sans condition d'âge ni de primo-accession.",
+      "Crédit d'impôt jusqu'à 45 000 EUR par acquéreur (depuis le 16 juillet 2026) sur les droits d'enregistrement, pour toute résidence principale, sans condition d'âge ni de primo-accession, sous réserve de la publication de la loi.",
     maxAmount: 45000,
     conditions: {
       primoAccedant: null,

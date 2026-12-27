@@ -685,7 +685,7 @@
       ],
       "answer": {
         "fr": "MAPA Property est seule chargée de la vente, avec l'engagement le plus fort des deux côtés. Diffusion off-market d'abord, puis publique selon la stratégie. Honoraires : 3 % HT du prix net vendeur. Pack Vidéo en option.",
-        "en": "MAPA Property alone handles the sale, with the strongest commitment on both sides. Off-market marketing first, then public according to the strategy. Fees: 3% excluding VAT of the net seller price. Video Pack optional.",
+        "en": "MAPA Property alone handles the sale, with the strongest commitment on both sides. Off-market marketing first, then public according to the strategy. Fees: 3% excl. VAT of the net seller price. Video Pack optional.",
         "de": "MAPA Property übernimmt den Verkauf allein, mit dem stärksten Engagement auf beiden Seiten. Zuerst Off-Market-Vermarktung, dann öffentlich je nach Strategie. Honorar: 3 % zzgl. MwSt. des Nettoverkaufspreises. Videopaket optional."
       },
       "button": {
@@ -713,7 +713,7 @@
       ],
       "answer": {
         "fr": "Vous gardez la possibilité de vendre à un acquéreur de votre cercle privé, MAPA Property mobilise ses canaux. Honoraires : 4 % HT du prix net vendeur, dus uniquement si MAPA présente l'acquéreur.",
-        "en": "You keep the option of selling to a buyer from your private circle, while MAPA Property activates its channels. Fees: 4% excluding VAT of the net seller price, due only if MAPA introduces the buyer.",
+        "en": "You keep the option of selling to a buyer from your private circle, while MAPA Property activates its channels. Fees: 4% excl. VAT of the net seller price, due only if MAPA introduces the buyer.",
         "de": "Sie behalten die Möglichkeit, an einen Käufer aus Ihrem privaten Umfeld zu verkaufen, MAPA Property aktiviert ihre Kanäle. Honorar: 4 % zzgl. MwSt. des Nettoverkaufspreises, nur fällig, wenn MAPA den Käufer vorstellt."
       },
       "button": {
@@ -740,7 +740,7 @@
       ],
       "answer": {
         "fr": "Aucune exclusivité : vous pouvez confier la vente à plusieurs agences. Honoraires : 5 % HT du prix net vendeur.",
-        "en": "No exclusivity: you can entrust the sale to several agencies. Fees: 5% excluding VAT of the net seller price.",
+        "en": "No exclusivity: you can entrust the sale to several agencies. Fees: 5% excl. VAT of the net seller price.",
         "de": "Keine Exklusivität: Sie können mehrere Agenturen beauftragen. Honorar: 5 % zzgl. MwSt. des Nettoverkaufspreises."
       },
       "button": {
@@ -767,7 +767,7 @@
       ],
       "answer": {
         "fr": "Vous gérez vous-même les visites et la négociation. MAPA Property intervient en appui juridique et notarial. Honoraires : 1 % HT du prix net vendeur.",
-        "en": "You handle viewings and negotiation yourself. MAPA Property provides legal and notarial support. Fees: 1% excluding VAT of the net seller price.",
+        "en": "You handle viewings and negotiation yourself. MAPA Property provides legal and notarial support. Fees: 1% excl. VAT of the net seller price.",
         "de": "Sie übernehmen Besichtigungen und Verhandlung selbst. MAPA Property leistet juristische und notarielle Unterstützung. Honorar: 1 % zzgl. MwSt. des Nettoverkaufspreises."
       },
       "button": {
@@ -795,8 +795,8 @@
         "frais d'agence vente"
       ],
       "answer": {
-        "fr": "Nos honoraires de vente sont publics, hors TVA (17 %), sur le prix net vendeur : 3 % en mandat exclusif, 4 % en semi-exclusif, 5 % en mandat simple et 1 % en mandat autonome.",
-        "en": "Our sale fees are public, excluding VAT (17%), on the net seller price: 3% exclusive, 4% semi-exclusive, 5% simple and 1% autonomous.",
+        "fr": "Nos honoraires de vente sont publics, HT (+ TVA 17 %), sur le prix net vendeur : 3 % en mandat exclusif, 4 % en semi-exclusif, 5 % en mandat simple et 1 % en mandat autonome.",
+        "en": "Our sale fees are public, excl. VAT (+ 17% VAT), on the net seller price: 3% exclusive, 4% semi-exclusive, 5% simple and 1% autonomous.",
         "de": "Unsere Verkaufshonorare sind öffentlich, zzgl. MwSt. (17 %), auf den Nettoverkaufspreis: 3 % exklusiv, 4 % halb-exklusiv, 5 % einfach und 1 % autonom."
       },
       "button": {
@@ -852,8 +852,8 @@
         "paiement de la commission"
       ],
       "answer": {
-        "fr": "À la signature de l'acte authentique, sauf disposition contraire écrite. Les taux s'entendent hors TVA (17 %), sur le prix net vendeur.",
-        "en": "On signature of the notarial deed, unless otherwise agreed in writing. Rates are excluding VAT (17%), on the net seller price.",
+        "fr": "À la signature de l'acte authentique, sauf disposition contraire écrite. Les taux s'entendent HT (+ TVA 17 %), sur le prix net vendeur.",
+        "en": "On signature of the notarial deed, unless otherwise agreed in writing. Rates are excl. VAT (+ 17% VAT), on the net seller price.",
         "de": "Bei Unterzeichnung der notariellen Urkunde, sofern nicht schriftlich anders vereinbart. Die Sätze verstehen sich zzgl. MwSt. (17 %) auf den Nettoverkaufspreis."
       },
       "button": {
@@ -1359,9 +1359,9 @@
         "aide résidence principale"
       ],
       "answer": {
-        "fr": "Un crédit d'impôt sur les droits d'enregistrement pour l'achat de votre résidence principale. Depuis le 16 juillet 2026, il est porté à 45 000 euros par acquéreur.",
-        "en": "A tax credit on registration duties when buying your main residence. Since 16 July 2026, it has been raised to 45,000 euros per buyer.",
-        "de": "Eine Steuergutschrift auf die Eintragungsgebühren beim Kauf Ihres Hauptwohnsitzes. Seit dem 16. Juli 2026 beträgt sie 45.000 Euro pro Käufer."
+        "fr": "Un crédit d'impôt sur les droits d'enregistrement pour l'achat de votre résidence principale. Depuis le 16 juillet 2026, il est porté à 45 000 euros par acquéreur, sous réserve de la publication de la loi.",
+        "en": "A tax credit on registration duties when buying your main residence. Since 16 July 2026, it has been raised to 45,000 euros per buyer, subject to the law being published.",
+        "de": "Eine Steuergutschrift auf die Eintragungsgebühren beim Kauf Ihres Hauptwohnsitzes. Seit dem 16. Juli 2026 beträgt sie 45.000 Euro pro Käufer, vorbehaltlich der Veröffentlichung des Gesetzes."
       },
       "button": null,
       "source": "gouvernement.lu, 16/07/2026"
@@ -1650,8 +1650,8 @@
         "honoraires recherche"
       ],
       "answer": {
-        "fr": "Au Luxembourg, 3 % à 5 % hors TVA du prix d'acquisition. En Europe, France comprise, 3 % à 8 % hors TVA selon la complexité et le pays. Ailleurs, sur devis défini au mandat.",
-        "en": "In Luxembourg, 3% to 5% excluding VAT of the purchase price. In Europe, including France, 3% to 8% excluding VAT depending on complexity and country. Elsewhere, on quotation set in the mandate.",
+        "fr": "Au Luxembourg, 3 % à 5 % HT du prix d'acquisition. En Europe, France comprise, 3 % à 8 % HT selon la complexité et le pays. Ailleurs, sur devis défini au mandat.",
+        "en": "In Luxembourg, 3% to 5% excl. VAT of the purchase price. In Europe, including France, 3% to 8% excl. VAT depending on complexity and country. Elsewhere, on quotation set in the mandate.",
         "de": "In Luxemburg 3 % bis 5 % zzgl. MwSt. des Kaufpreises. In Europa, Frankreich eingeschlossen, 3 % bis 8 % zzgl. MwSt. je nach Komplexität und Land. Anderswo auf Angebot, im Auftrag festgelegt."
       },
       "button": {
@@ -1679,9 +1679,9 @@
         "250 euros"
       ],
       "answer": {
-        "fr": "Elle formalise l'engagement réciproque : l'agence travaille exclusivement sur votre projet. Elle est de 250 euros hors TVA au Luxembourg, à partir de 500 euros hors TVA dans les régions limitrophes jusqu'à 100 km, sur devis ailleurs, et entièrement déduite des honoraires si la transaction se conclut avec MAPA Property.",
-        "en": "It formalises the mutual commitment: the agency works exclusively on your project. It is 250 euros excluding VAT in Luxembourg, from 500 euros excluding VAT in neighbouring regions up to 100 km, on quotation elsewhere, and fully deducted from the fees if the transaction is completed with MAPA Property.",
-        "de": "Er besiegelt das gegenseitige Engagement: Die Agentur arbeitet ausschließlich an Ihrem Vorhaben. Er beträgt 250 Euro zzgl. MwSt. in Luxemburg, ab 500 Euro zzgl. MwSt. in den Grenzregionen bis 100 km, anderswo auf Angebot, und wird vollständig auf die Honorare angerechnet, wenn das Geschäft mit MAPA Property zustande kommt."
+        "fr": "Elle formalise l'engagement réciproque : l'agence travaille exclusivement sur votre projet. Elle est de 250 euros HT (+ TVA 17 %) au Luxembourg, à partir de 500 euros HT (+ TVA 17 %) dans les régions limitrophes jusqu'à 100 km, sur devis ailleurs, et entièrement déduite des honoraires si la transaction se conclut avec MAPA Property.",
+        "en": "It formalises the mutual commitment: the agency works exclusively on your project. It is 250 euros excl. VAT (+ 17% VAT) in Luxembourg, from 500 euros excl. VAT (+ 17% VAT) in neighbouring regions up to 100 km, on quotation elsewhere, and fully deducted from the fees if the transaction is completed with MAPA Property.",
+        "de": "Er besiegelt das gegenseitige Engagement: Die Agentur arbeitet ausschließlich an Ihrem Vorhaben. Er beträgt 250 Euro zzgl. 17 % MwSt. in Luxemburg, ab 500 Euro zzgl. 17 % MwSt. in den Grenzregionen bis 100 km, anderswo auf Angebot, und wird vollständig auf die Honorare angerechnet, wenn das Geschäft mit MAPA Property zustande kommt."
       },
       "button": {
         "path": "/mandats/recherche",
@@ -1847,8 +1847,8 @@
         "commission location"
       ],
       "answer": {
-        "fr": "Un mois de loyer hors TVA, état des lieux inclus. Conformément à la loi luxembourgeoise sur le bail d'habitation, ces honoraires sont partagés par moitié entre le bailleur et le locataire.",
-        "en": "One month's rent excluding VAT, inventory included. In accordance with Luxembourg residential lease law, these fees are split equally between landlord and tenant.",
+        "fr": "Un mois de loyer HT, état des lieux inclus. Conformément à la loi luxembourgeoise sur le bail d'habitation, ces honoraires sont partagés par moitié entre le bailleur et le locataire.",
+        "en": "One month's rent excl. VAT, inventory included. In accordance with Luxembourg residential lease law, these fees are split equally between landlord and tenant.",
         "de": "Eine Monatsmiete zzgl. MwSt., Übergabeprotokoll inklusive. Gemäß dem luxemburgischen Wohnmietgesetz werden diese Honorare je zur Hälfte zwischen Vermieter und Mieter geteilt."
       },
       "button": {
@@ -1878,8 +1878,8 @@
         "travaux"
       ],
       "answer": {
-        "fr": "MAPA Property n'encaisse pas les loyers. Nous prenons en charge les entrées et les sorties de vos locataires, avec tous les états des lieux, et nous pouvons vous mettre en relation avec des entreprises si des travaux sont nécessaires. Cette gestion coûte de 6 % à 8 % hors TVA du loyer mensuel, selon les services inclus.",
-        "en": "MAPA Property does not collect rents. We handle your tenants' move-ins and move-outs, with all inventories, and can put you in touch with contractors if work is needed. This service costs 6% to 8% excluding VAT of the monthly rent, depending on the services included.",
+        "fr": "MAPA Property n'encaisse pas les loyers. Nous prenons en charge les entrées et les sorties de vos locataires, avec tous les états des lieux, et nous pouvons vous mettre en relation avec des entreprises si des travaux sont nécessaires. Cette gestion coûte de 6 % à 8 % HT du loyer mensuel, selon les services inclus.",
+        "en": "MAPA Property does not collect rents. We handle your tenants' move-ins and move-outs, with all inventories, and can put you in touch with contractors if work is needed. This service costs 6% to 8% excl. VAT of the monthly rent, depending on the services included.",
         "de": "MAPA Property zieht keine Mieten ein. Wir übernehmen Ein- und Auszüge Ihrer Mieter mit allen Übergabeprotokollen und vermitteln Ihnen bei Bedarf Handwerksbetriebe. Dieser Service kostet 6 % bis 8 % zzgl. MwSt. der Monatsmiete, je nach enthaltenen Leistungen."
       },
       "button": {
@@ -2261,8 +2261,8 @@
         "prix international"
       ],
       "answer": {
-        "fr": "Pour une recherche en Europe, France comprise, 3 % à 8 % hors TVA du prix d'acquisition selon la complexité et le pays. Hors d'Europe, sur devis défini au mandat.",
-        "en": "For a search in Europe, including France, 3% to 8% excluding VAT of the purchase price depending on complexity and country. Outside Europe, on quotation set in the mandate.",
+        "fr": "Pour une recherche en Europe, France comprise, 3 % à 8 % HT du prix d'acquisition selon la complexité et le pays. Hors d'Europe, sur devis défini au mandat.",
+        "en": "For a search in Europe, including France, 3% to 8% excl. VAT of the purchase price depending on complexity and country. Outside Europe, on quotation set in the mandate.",
         "de": "Für eine Suche in Europa, Frankreich eingeschlossen, 3 % bis 8 % zzgl. MwSt. des Kaufpreises je nach Komplexität und Land. Außerhalb Europas auf Angebot, im Auftrag festgelegt."
       },
       "button": {

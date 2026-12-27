@@ -820,7 +820,7 @@
     "highlight_1_title": "You stay in the driver's seat",
     "highlight_1_text": "Listing, viewings, negotiation: you handle it. We step in on request.",
     "highlight_2_title": "Legal safety",
-    "highlight_2_text": "Compromise, suspensive conditions, notarial coordination: handled by MAPA Property.",
+    "highlight_2_text": "Preliminary sale agreement, conditions precedent, notarial coordination: handled by MAPA Property.",
     "highlight_3_title": "Fixed fees",
     "highlight_3_text": "1% excl. VAT (+ 17% VAT) for the legal and notarial side only.",
     "service_1": "Initial valuation",
@@ -856,7 +856,7 @@
     "when_text": "You don't have the time or the network to identify the ideal property yourself, or you are looking abroad (where market opacity is high). You want advice that defends exclusively your interest, not a broker serving two masters.",
     "advance_title": "Search fee advance",
     "advance_p1": "Every search mandate carries a fee advance, fully deducted from our fees if the transaction concludes with MAPA Property.",
-    "advance_p2": "Luxembourg: €250 excluding VAT. Neighbouring regions, up to 100 km: from €500 excluding VAT. Other countries: by quotation, depending on the travel required.",
+    "advance_p2": "Luxembourg: €250 excl. VAT (+ 17% VAT). Neighbouring regions, up to 100 km: from €500 excl. VAT (+ 17% VAT). Other countries: by quotation, depending on the travel required.",
     "advance_p3": "Why this advance: a search mandate commits us to working exclusively on your project. We stop offering the properties we identify to other buyers, we activate our network, we visit and qualify before presenting anything to you. This time is real, it precedes any transaction, and it cannot be free. The advance formalises this mutual commitment: you commit to a defined project, and we commit our resources to it."
   },
   "page_sell": {
@@ -1076,7 +1076,7 @@
     "rate_used": "Rate used",
     "notary_fees": "Notary fees ~7%",
     "helps_title": "Applicable aids",
-    "help_bellegen_akt_title": "Bëllegen Akt (registration duty rebate)",
+    "help_bellegen_akt_title": "Bëllegen Akt (registration duty rebate, subject to the law being published)",
     "help_vat_reduced_title": "Reduced VAT 3% (new build, primary residence)",
     "help_state_aid_title": "State housing aid",
     "help_climate_loan_title": "Climate loan (renovation)",
@@ -1218,7 +1218,7 @@
     "intro": "Monthly payment, rental yield, borrowing capacity: pre-filled with the latest Luxembourg market rates.",
     "disclaimer_title": "Indicative tools only, non-contractual.",
     "disclaimer_p1": "Our simulator is based on public data from the Observatoire de l'Habitat (Luxembourg Ministry of Housing) and average rates published by the ECB (ECB statistics), used without modification.",
-    "disclaimer_p2": "Usual prudential debt threshold (35%). Luxembourg rent cap: 5% of invested capital per year. Notary fees ~7% of acquisition price in Luxembourg. Bëllegen Akt: tax credit of up to €45,000 per buyer (€90,000 for a couple buying together) since 16 July 2026 on registration duty, subject to effective occupation as primary residence.",
+    "disclaimer_p2": "Usual prudential debt threshold (35%). Luxembourg rent cap: 5% of invested capital per year. Notary fees ~7% of acquisition price in Luxembourg. Bëllegen Akt: tax credit of up to €45,000 per buyer (€90,000 for a couple buying together) since 16 July 2026 on registration duty, subject to effective occupation as primary residence and subject to the law being published.",
     "source": "Source: MAPA Property. © 2026. All rights reserved. Reproduction prohibited."
   },
   "simulators": {
@@ -4684,9 +4684,9 @@
     },
     "sell": {
       "meta_title": "Selling property in Luxembourg",
-      "meta_description": "Selling in Luxembourg with MAPA Property: valuation, four sale mandates from 1% to 5% excluding VAT, marketing, negotiation and follow-up to the deed.",
+      "meta_description": "Selling in Luxembourg with MAPA Property: valuation, four sale mandates from 1% to 5% excl. VAT, marketing, negotiation and follow-up to the deed.",
       "service_name": "Property sales in Luxembourg",
-      "answer": "To sell your property in Luxembourg with MAPA Property, you start with a valuation, then choose one of four sale mandates: exclusive (3% excluding VAT of the net seller price), semi-exclusive (4%), simple (5%) or autonomous (1%). The agency then handles marketing, buyer selection, negotiation and follow-up through to the notarial deed.",
+      "answer": "To sell your property in Luxembourg with MAPA Property, you start with a valuation, then choose one of four sale mandates: exclusive (3% excl. VAT of the net seller price), semi-exclusive (4%), simple (5%) or autonomous (1%). The agency then handles marketing, buyer selection, negotiation and follow-up through to the notarial deed.",
       "faq_q1": "Which sale mandate should I choose?",
       "faq_a1": "The exclusive mandate entrusts the sale to MAPA Property alone, at the lowest rate of the three full mandates. The semi-exclusive mandate lets you introduce buyers from your own circle. The simple mandate lets you list with several agencies. The autonomous mandate lets you handle viewings and negotiation yourself, with legal and notarial support.",
       "faq_q2": "How long does a mandate last?",
@@ -4712,9 +4712,9 @@
     },
     "search": {
       "meta_title": "Property search mandate in Luxembourg",
-      "meta_description": "MAPA Property search mandate: the agency finds your property in Luxembourg or abroad and defends only your interests. Fees from 3% to 5% excluding VAT.",
+      "meta_description": "MAPA Property search mandate: the agency finds your property in Luxembourg or abroad and defends only your interests. Fees from 3% to 5% excl. VAT.",
       "service_name": "Property search mandate",
-      "answer": "A search mandate entrusts MAPA Property with finding the property you are looking for and managing its purchase, in Luxembourg or abroad. The agency defends only your interests as a buyer. In Luxembourg, its fees are 3% to 5% excluding VAT of the purchase price, with an advance of 250 euros excluding VAT, deducted from the fees if the purchase completes.",
+      "answer": "A search mandate entrusts MAPA Property with finding the property you are looking for and managing its purchase, in Luxembourg or abroad. The agency defends only your interests as a buyer. In Luxembourg, its fees are 3% to 5% excl. VAT of the purchase price, with an advance of 250 euros excl. VAT (+ 17% VAT), deducted from the fees if the purchase completes.",
       "faq_q1": "How much does a search mandate cost?",
       "faq_a1": "In Luxembourg, 3% to 5% excluding VAT of the purchase price. In Europe, including France, 3% to 8% excluding VAT depending on complexity and country. Elsewhere, quoted in the mandate.",
       "faq_q2": "What is the fee advance for?",
@@ -6350,7 +6350,7 @@
       {
         "h2": "Selling: four mandates and published fees",
         "p": [
-          "A sale starts with a valuation, followed by the choice of a mandate. MAPA Property offers four sale mandates. Its rates are published, calculated on the net seller price and stated excluding VAT, with Luxembourg VAT of 17% added on top: 3% for the exclusive mandate, 4% for the semi-exclusive mandate, 5% for the simple mandate and 1% for the autonomous mandate.",
+          "A sale starts with a valuation, followed by the choice of a mandate. MAPA Property offers four sale mandates. Its rates are published, calculated on the net seller price and stated excl. VAT, with Luxembourg VAT of 17% added on top: 3% for the exclusive mandate, 4% for the semi-exclusive mandate, 5% for the simple mandate and 1% for the autonomous mandate.",
           "The exclusive mandate gives the sale to MAPA Property alone and puts all of its marketing resources to work. The semi-exclusive mandate lets the seller introduce buyers from their own private circle. The simple mandate allows several agencies to work in parallel. The autonomous mandate is designed for sellers who handle viewings and negotiation themselves but want legal and notarial support.",
           "Each mandate runs for at least two months, the duration the agency recommends, renews tacitly and can be terminated with 15 days' notice. Fees are due when the notarial deed is signed, unless otherwise agreed in writing. In between, the agency handles professional photography, off-market and then public marketing depending on the agreed strategy, buyer selection, negotiation, the preliminary sale agreement and follow-up through to completion."
         ]
@@ -6359,16 +6359,16 @@
         "h2": "Buying: listed properties, waiting list and search mandate",
         "p": [
           "Buyers can browse the properties listed for sale, or join the waiting list to receive new properties 24 hours before they are published. For a more targeted search, the search mandate asks MAPA Property to find the right property and manage its purchase, acting only in the buyer's interest.",
-          "In Luxembourg, search fees are 3% to 5% excluding VAT of the purchase price. An expense advance of EUR 250 excluding VAT is requested when the mandate is signed, and it is deducted in full from the fees if the purchase goes through with the agency. The advance formalises a mutual commitment: the agency stops offering the properties it identifies to other buyers, and visits and qualifies them before presenting anything.",
+          "In Luxembourg, search fees are 3% to 5% excl. VAT of the purchase price. An expense advance of EUR 250 excl. VAT (+ 17% VAT) is requested when the mandate is signed, and it is deducted in full from the fees if the purchase goes through with the agency. The advance formalises a mutual commitment: the agency stops offering the properties it identifies to other buyers, and visits and qualifies them before presenting anything.",
           "The search mandate also opens the agency's confidential network: partner agencies, private owners and off-market sources. The Off-Market selection is available on a reasoned request, after signing a non-disclosure agreement and a check of purchasing capacity.",
-          "To plan a budget in Luxembourg, allow for around 6% registration duty, 1% transcription duty and around 1% in notary fees, an indicative total close to 8% of the price. For a primary residence, the Bëllegen Akt tax credit reduces registration duties by up to EUR 45,000 per buyer since 16 July 2026, with no age limit and no first-time buyer condition."
+          "To plan a budget in Luxembourg, allow for around 6% registration duty, 1% transcription duty and around 1% in notary fees, an indicative total close to 8% of the price. For a primary residence, the Bëllegen Akt tax credit reduces registration duties by up to EUR 45,000 per buyer since 16 July 2026, with no age limit and no first-time buyer condition, subject to the law being published."
         ]
       },
       {
         "h2": "Letting and managing a property",
         "p": [
           "MAPA Property helps on both sides of the rental market: finding a home to rent among the listed properties, or letting out a property. In the second case, the agency selects tenants on a complete file, with identity and anti-money laundering checks (KYC), and prepares a compliant lease.",
-          "The letting fee is one month's rent excluding VAT, check-in report included, split equally between landlord and tenant in line with the Luxembourg residential lease law of 23 July 2024. Property management is optional and costs 6% to 8% excluding VAT of the monthly rent: it covers tenant move-ins and move-outs with all inventory reports, and putting the owner in touch with contractors when work is needed. The agency does not collect rents.",
+          "The letting fee is one month's rent excl. VAT, check-in report included, split equally between landlord and tenant in line with the Luxembourg residential lease law of 23 July 2024. Property management is optional and costs 6% to 8% excl. VAT of the monthly rent: it covers tenant move-ins and move-outs with all inventory reports, and putting the owner in touch with contractors when work is needed. The agency does not collect rents.",
           "Every proposed rent complies with the Luxembourg legal cap: annual rent may not exceed 5% of the capital invested in the property, under the law of 21 September 2006 on residential leases."
         ]
       },
@@ -6384,7 +6384,7 @@
         "h2": "Beyond Luxembourg",
         "p": [
           "MAPA Property holds the European professional card for real estate agents, which allows it to act directly on properties located in France, Germany and Italy. Elsewhere, regulated acts are carried out by a licensed local agency selected by MAPA Property, and the agency remains the client's single point of contact until signing.",
-          "For a search in Europe, France included, fees are 3% to 8% excluding VAT of the purchase price, depending on complexity and country. Outside Europe, they are set by quotation in the mandate. After a mandate request is sent through the website, MAPA Property contacts the client personally within 48 working hours."
+          "For a search in Europe, France included, fees are 3% to 8% excl. VAT of the purchase price, depending on complexity and country. Outside Europe, they are set by quotation in the mandate. After a mandate request is sent through the website, MAPA Property contacts the client personally within 48 working hours."
         ]
       }
     ],
@@ -6426,16 +6426,16 @@
         "h2": "Buying in the capital: costs and support schemes",
         "p": [
           "On top of the price come the acquisition costs: around 6% registration duty, 1% transcription duty and around 1% in notary fees, an indicative total close to 8% of the price. For a newly built primary residence, housing VAT can be reduced to 3%, with the benefit capped at EUR 50,000.",
-          "The Bëllegen Akt is a tax credit on registration duties of up to EUR 45,000 per buyer since 16 July 2026. It applies to a primary residence, with an occupancy requirement of two years, or four years for off-plan purchases, and with no age limit and no first-time buyer condition.",
+          "The Bëllegen Akt is a tax credit on registration duties of up to EUR 45,000 per buyer since 16 July 2026, subject to the law being published. It applies to a primary residence, with an occupancy requirement of two years, or four years for off-plan purchases, and with no age limit and no first-time buyer condition.",
           "The website's simulators for borrowing capacity and financing give an initial indication using Luxembourg market rates. The final decision rests with the bank."
         ]
       },
       {
         "h2": "How MAPA Property works in Luxembourg City",
         "p": [
-          "For sellers, the agency works under an exclusive mandate at 3% excluding VAT of the net seller price, or under its other formats: semi-exclusive at 4%, simple at 5% and autonomous at 1%, plus 17% VAT. In districts where properties rarely change hands through listings, such as Grund, Clausen or Pfaffenthal, part of the sales take place off-market, with vetted buyers and after a non-disclosure agreement.",
-          "For buyers, the search mandate costs 3% to 5% excluding VAT of the purchase price in Luxembourg, with an expense advance of EUR 250 excluding VAT that is deducted from the fees if the purchase goes through. The waiting list also lets buyers receive new properties 24 hours before they are published.",
-          "For lettings, the letting fee is one month's rent excluding VAT, split equally between landlord and tenant, and property management costs 6% to 8% excluding VAT of the monthly rent. To position a specific property, the valuation requested online is free and relies on the same Housing Observatory data."
+          "For sellers, the agency works under an exclusive mandate at 3% excl. VAT of the net seller price, or under its other formats: semi-exclusive at 4%, simple at 5% and autonomous at 1%, plus 17% VAT. In districts where properties rarely change hands through listings, such as Grund, Clausen or Pfaffenthal, part of the sales take place off-market, with vetted buyers and after a non-disclosure agreement.",
+          "For buyers, the search mandate costs 3% to 5% excl. VAT of the purchase price in Luxembourg, with an expense advance of EUR 250 excl. VAT (+ 17% VAT) that is deducted from the fees if the purchase goes through. The waiting list also lets buyers receive new properties 24 hours before they are published.",
+          "For lettings, the letting fee is one month's rent excl. VAT, split equally between landlord and tenant, and property management costs 6% to 8% excl. VAT of the monthly rent. To position a specific property, the valuation requested online is free and relies on the same Housing Observatory data."
         ]
       }
     ]
