@@ -60,7 +60,7 @@ export function ReviewsCarousel({ reviews }: Props) {
   if (reviews.length === 0) return null;
 
   return (
-    <section className="px-6 py-5 md:py-20 lg:px-10 lg:py-20">
+    <section className="page-marges py-5 md:py-20 lg:py-20">
       <div className="page-large">
         <header className="mb-4 max-w-2xl md:mb-12">
           <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft md:text-xs">

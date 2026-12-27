@@ -77,7 +77,9 @@ export function ImmeubleForm({ places, textes }: { places: ComboboxPlace[]; text
   const offre = raison === "" ? null : parcoursDe(raison) === "vente" ? textes.vente : textes.convenance;
 
   const montrerErreur = () => {
-    if (raison !== "" && lieu === null && lieuRef.current) scrollToAndFocus(lieuRef.current, lieuRef.current.querySelector("input"));
+    const choix = formRef.current?.querySelector<HTMLElement>("[role=radio]");
+    if (raison === "" && formRef.current && choix) scrollToAndFocus(formRef.current, choix);
+    else if (lieu === null && lieuRef.current) scrollToAndFocus(lieuRef.current, lieuRef.current.querySelector("input"));
     else revealFirstError(formRef.current);
   };
 
@@ -153,7 +155,7 @@ export function ImmeubleForm({ places, textes }: { places: ComboboxPlace[]; text
     );
   }
 
-  const erreur = (oui: boolean, texte: string) => (oui ? <p className="text-center text-sm font-semibold text-gold-text">{texte}</p> : null);
+  const erreur = (oui: boolean, texte: string) => (oui ? <p role="alert" className="text-center text-sm font-semibold text-gold-text">{texte}</p> : null);
 
   return (
     <form
@@ -203,7 +205,7 @@ export function ImmeubleForm({ places, textes }: { places: ComboboxPlace[]; text
               {tRgpd("policy_link")}
             </Link>
           </CheckLine>
-          {tente && !accord && <p className="pl-8 text-sm font-semibold text-gold-text">{t("consent_error")}</p>}
+          {tente && !accord && <p role="alert" className="pl-8 text-sm font-semibold text-gold-text">{t("consent_error")}</p>}
         </div>
         <div className="flex justify-center">
           <Turnstile ref={turnstileRef} onToken={setJeton} onUnavailable={() => setCaptchaAbsent(true)} />

@@ -13,6 +13,7 @@ import { getGreetingKey, type GreetingKey } from "./page-context";
 import { replyText } from "@/lib/chatbot/reply";
 import { ELENA_MAX_MESSAGE_CHARS } from "@/lib/elena/limits";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { typographie } from "@/lib/format/typographie";
 
 // Sprint ELENA-AVATAR : avatar photo de profil place dans public/.
 // 512x512, decline en 3 tailles via next/image + sizes (bulle 56/64,
@@ -254,7 +255,7 @@ export function ChatbotPanel({
                     m.role === "user" ? "bg-ink text-bg" : "border border-line bg-bg-soft text-ink-mid"
                   }`}
                 >
-                  {m.content}
+                  {m.role === "assistant" && locale === "fr" ? typographie(m.content) : m.content}
                 </div>
               </div>
 

@@ -83,7 +83,7 @@ export function SearchBar() {
   return (
     <section
       id="search"
-      className="relative -mt-14 px-4 sm:px-6 lg:-mt-20 lg:px-10"
+      className="relative -mt-14 page-marges lg:-mt-20"
     >
       <div className="page-large">
         <div className="overflow-hidden rounded-2xl border border-line bg-bg shadow-xl shadow-ink/5">

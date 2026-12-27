@@ -68,6 +68,7 @@ async function main() {
   const react = createRequire(import.meta.url)("react") as { useState: (x: unknown) => unknown };
   const { NextIntlClientProvider } = createRequire(import.meta.url)("next-intl") as typeof import("next-intl");
   const Q = await import("@/components/forms/estimate-questionnaire-logic");
+  const { typographie } = await import("@/lib/format/typographie");
   const { Header } = await import("@/components/layout/Header");
   const { Footer } = await import("@/components/layout/Footer");
   const { CtaBand } = await import("@/components/layout/CtaBand");
@@ -144,7 +145,8 @@ async function main() {
       );
       depart = null;
       if (erreurs.length) throw new Error(erreurs.join(" | "));
-      let corps = await new Response(prelude).text();
+      // Meme regle que le site (i18n/request.ts), que la doublure des textes n'applique pas.
+      let corps = typographie(await new Response(prelude).text());
       // Images : prises sur le disque, jamais sur le reseau ; textes alternatifs et tailles inchanges.
       corps = corps
         .replace(/\s(?:srcSet|srcset|imageSrcSet|imagesrcset)="[^"]*"/g, "")

@@ -67,7 +67,7 @@ async function HomePage({
       {/* Sprint waitlist : accroche avant-premiere 24h, inseree entre
           le carrousel et le bloc Methode & Couverture. CTA -> /liste-attente. */}
       <FadeInOnScroll>
-        <section className="px-6 py-12 md:py-20 lg:px-10">
+        <section className="page-marges py-12 md:py-20">
           <div className="page-large">
             <div className="rounded-2xl border border-gold/30 bg-bg-soft px-8 py-10 md:px-12 md:py-14">
               <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-gold-deep">
@@ -97,7 +97,7 @@ async function HomePage({
           titre + sous-titre -> 4 familles d'actifs -> 3 etapes. */}
       <FadeInOnScroll>
         <FadeInOutSection>
-          <section className="px-6 pt-5 md:pt-20 lg:px-10 lg:pt-20">
+          <section className="page-marges pt-5 md:pt-20 lg:pt-20">
             <div className="page-large">
               <header className="mb-4 max-w-2xl md:mb-12">
                 <h2 className="t-h2">{tMC("title")}</h2>
@@ -138,7 +138,7 @@ async function HomePage({
       </FadeInOnScroll>
       <BlogTeaser posts={blogPosts} locale={locale as Locale} />
       {/* Maillage (oct. 2026) : pages villes et simulateurs. */}
-      <section className="px-6 py-12 md:py-16 lg:px-10">
+      <section className="page-marges py-12 md:py-16">
         <div className="page-large">
           <h2 className="t-h2">{tEx("section_title")}</h2>
           <SignatureLine />

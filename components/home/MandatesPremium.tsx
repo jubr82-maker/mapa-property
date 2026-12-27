@@ -89,7 +89,7 @@ export function MandatesPremium() {
     : null;
 
   return (
-    <section className="px-6 py-6 md:py-20 lg:px-10">
+    <section className="page-marges py-6 md:py-20">
       <div className="page-large">
         <header className="mb-8 max-w-3xl md:mb-12">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">

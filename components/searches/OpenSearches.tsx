@@ -4,6 +4,7 @@
 // recherches ouvertes sont listees ; sans recherche, rien ne s'affiche.
 // Rafraichi par l'etiquette property-searches a chaque enregistrement.
 import { getTranslations } from "next-intl/server";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { Link } from "@/i18n/navigation";
 import { fetchPublicSearches } from "@/lib/searches/data";
 import { localizedText } from "@/lib/searches/display";
@@ -20,7 +21,7 @@ export async function OpenSearches({ locale, className = "mt-16" }: { locale: st
         {open.map((s) => (
           <li key={s.id}>
             <Link href={`/recherches/${s.reference}`} className="block h-full rounded-md border border-line bg-bg p-4 text-left transition-colors hover:border-gold hover:text-gold-text">
-              <span className="block font-display text-lg font-bold leading-snug text-ink">{localizedText(s, "title", locale) || s.reference}</span>
+              <span className="block font-display text-lg font-bold leading-snug text-ink"><TexteEntier texte={localizedText(s, "title", locale) || s.reference} /></span>
               <span className="mt-1 block text-sm text-ink-mid">{s.communes.join(", ")}</span>
             </Link>
           </li>

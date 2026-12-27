@@ -99,6 +99,18 @@ await test("1c. sommaire : rubrique active, bas de page, ancres stables ; tarifs
   for (const p of ["cgu", "cgv", "honoraires", "intelligence-artificielle", "mentions-legales", "rgpd"]) assert.match(lire(`app/[locale]/legal/${p}/page.tsx`), /sommaire/, p);
 });
 
+await test("controle neutre : sans sommaire, une seule colonne ; consigne du choix masquee ensuite ; marges communes a l'accueil", async () => {
+  assert.match(lire("components/layout/GabaritTexte.tsx"), /lg:has-\[>\[data-sommaire\]\]:grid-cols-/);
+  assert.match(lire("app/[locale]/services/estimer/page.tsx"), /group-has-\[\[data-estimation-ecran\]:not\(\[data-estimation-ecran=type\]\)\]\/estimer:hidden/);
+  // Les deux classes existent vraiment dans la feuille compilee.
+  const { feuilles } = await import("./captures-nuit/feuille");
+  const css = (await feuilles(root)).publique;
+  assert.match(css, /:has\(>\s*\[data-sommaire\]\)/);
+  assert.match(css, /:has\(\*:is\(\[data-estimation-ecran\]:not\(\[data-estimation-ecran=type\]\)\)\)/);
+  assert.match(css, /\.page-marges\s*\{/);
+  for (const f of ["app/[locale]/page.tsx", ...readdirSync(join(root, "components/home")).filter((x) => x.endsWith(".tsx")).map((x) => `components/home/${x}`)]) assert.doesNotMatch(lire(f), /<section[^>]*\bpx-6\b/, f);
+});
+
 // --- 2. Titre fantome -------------------------------------------------------------
 
 await test("2. menu : la liste se ferme au clic, l'en-tete a un fond plein", () => {

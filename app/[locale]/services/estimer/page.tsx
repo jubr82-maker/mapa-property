@@ -43,7 +43,7 @@ async function EstimatePage({
     <>
       <PageBreadcrumb locale={locale} path="/services/estimer" />
     <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
-      <div className="page-large">
+      <div className="page-large group/estimer">
         {/* 27 dec. 2026 : le choix du bien vient tout de suite ; « Comment ça se
             passe » est place apres les cartes, par le questionnaire. Aucune
             fourchette de prix sur cette page.
@@ -55,7 +55,8 @@ async function EstimatePage({
           <h1 className="mt-2 pb-2 t-h1">
             {t("title")}
           </h1>
-          <p className="mt-3 text-[17px] leading-relaxed text-ink-mid">{t("intro")}</p>
+          {/* Consigne du premier ecran seulement : masquee pendant les questions et a la confirmation. */}
+          <p className="mt-3 text-[17px] leading-relaxed text-ink-mid group-has-[[data-estimation-ecran]:not([data-estimation-ecran=type])]/estimer:hidden">{t("intro")}</p>
         </header>
 
         {/* Lieux reconnus (communes, quartiers VDL, localites) et commune
