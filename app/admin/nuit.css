@@ -35,6 +35,19 @@ body[data-admin] .kn-champs { display: grid; grid-template-columns: repeat(auto-
 body[data-admin] .kn-bandeau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 14px 18px; border-radius: 12px; background: var(--km-creme); color: var(--km-sapin); }
 body[data-admin] .kn-bandeau-alerte { background: var(--km-cuivre); font-weight: 600; }
 
+/* Etats et alertes (components/admin/Etat.tsx) : icone et texte, sans vert ni
+   rouge. Sapin sur blanc chaud 14,83 ; sapin sur cuivre 8,09. */
+body[data-admin] .kn-icone { flex: none; width: 1.35em; height: 1.35em; }
+body[data-admin] .kn-etat { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; color: var(--km-sapin); overflow-wrap: anywhere; }
+body[data-admin] .kn-alerte { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 6px 12px; padding: 14px 18px; border: 1.5px solid var(--km-cuivre); border-left-width: 6px; border-radius: 10px; background: var(--km-blanc); color: var(--km-sapin); overflow-wrap: anywhere; }
+body[data-admin] .kn-alerte > .kn-icone { width: 24px; height: 24px; }
+body[data-admin] .kn-alerte-texte { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+body[data-admin] .kn-alerte-forte { background: var(--km-cuivre); }
+body[data-admin] .kn-alerte :is(p, li, a, span):not(.kn-btn, .kn-btn *) { color: inherit; }
+/* Bouton d'un ancien ecran, eteint : lisible (sapin adouci sur filet 4,65), jamais transparent. */
+body[data-admin] .kn-eteint:disabled { border-color: var(--km-filet); background: var(--km-filet); color: var(--km-sapin-doux); opacity: 1; cursor: not-allowed; }
+body[data-admin] button:is(.hover\:text-ink):hover:not(:disabled) { color: var(--km-sapin); }
+
 /* Boutons */
 body[data-admin] .kn-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 10px 20px;
@@ -56,6 +69,13 @@ body[data-admin] .kn-page textarea.kn-saisie { min-height: 110px; resize: vertic
 body[data-admin] .kn-page .kn-saisie-court { width: 108px; text-align: right; font-variant-numeric: tabular-nums; }
 body[data-admin] .kn-case { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 0; cursor: pointer; }
 body[data-admin] .kn-page .kn-case input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--km-sapin); }
+/* Fichier a joindre : bouton traduit et nom du fichier ; le vrai champ, invisible, reste atteint au clavier. */
+body[data-admin] .kn-fichier { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-width: 0; cursor: pointer; }
+body[data-admin] .kn-page .kn-fichier input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+body[data-admin] .kn-fichier input:focus-visible + .kn-btn { outline: 2px solid var(--km-sapin); outline-offset: 2px; }
+body[data-admin] .kn-page .kn-fichier input:disabled { cursor: not-allowed; }
+body[data-admin] .kn-fichier input:disabled + .kn-btn { border-color: var(--km-filet); background: var(--km-filet); }
+body[data-admin] .kn-fichier-nom { font-weight: 400; }
 
 /* Lignes d'un calcul ou d'une liste : libelle, puis valeur ; empilees au telephone. */
 body[data-admin] .kn-lignes > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 18px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--km-filet); }

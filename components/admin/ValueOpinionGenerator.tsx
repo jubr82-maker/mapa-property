@@ -11,6 +11,7 @@
 // 2400 px au plus) pour un document leger.
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Alerte, Etat } from "@/components/admin/Etat";
 import { ANNEX_LIMITS, DOCUMENT_KINDS, type DocumentKind } from "@/lib/estimation/value-opinion-annex-layout";
 import { annexMetaOf, assembleValueOpinion, inspectPdf, type AnnexInput, type PreparedImage } from "@/lib/estimation/value-opinion-assemble";
 
@@ -179,7 +180,7 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
     }
   }
 
-  const btn = "rounded-full border border-[#3D4F63]/25 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63] hover:border-[#e0af6e] disabled:opacity-50";
+  const btn = "rounded-full border border-[#3D4F63]/25 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63] hover:border-[#e0af6e] kn-eteint";
   const groups: { kind: Kind; title: string; pickers: { ref: React.RefObject<HTMLInputElement | null>; label: string }[] }[] = [
     { kind: "photo", title: t("annex.photos"), pickers: [{ ref: inputs.photoCamera, label: t("annex.take_photo") }, { ref: inputs.photo, label: t("annex.choose_photos") }] },
     { kind: "plan", title: t("annex.plans"), pickers: [{ ref: inputs.plan, label: t("annex.choose_plans") }] },
@@ -267,11 +268,13 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
       })}
 
       {warnings.length > 0 && (
-        <ul role="alert" className="space-y-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          {warnings.map((w, i) => (
-            <li key={i}>{w}</li>
-          ))}
-        </ul>
+        <Alerte className="text-sm">
+          <ul className="space-y-1">
+            {warnings.map((w, i) => (
+              <li key={i}>{w}</li>
+            ))}
+          </ul>
+        </Alerte>
       )}
 
       <div className="flex flex-wrap items-end gap-3">
@@ -289,15 +292,13 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
           type="button"
           onClick={() => void generate()}
           disabled={!!busy}
-          className="inline-flex items-center gap-2 rounded-md bg-[#9E7B2A] px-4 py-2 font-mono text-[11px] uppercase tracking-widest text-white hover:bg-[#9E7B2A]/90 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-md bg-[#9E7B2A] px-4 py-2 font-mono text-[11px] uppercase tracking-widest text-white kn-eteint"
         >
           {busy === "reading" ? t("annex.reading") : busy === "server" ? t("annex.generating") : busy === "assembling" ? t("annex.assembling") : t("detail.avisButton")}
         </button>
       </div>
       {result && (
-        <p role={result.ok ? "status" : "alert"} className={`text-sm ${result.ok ? "text-emerald-800" : "text-red-700"}`}>
-          {result.text}
-        </p>
+        <Etat ok={result.ok} role={result.ok ? "status" : "alert"} className="text-sm">{result.text}</Etat>
       )}
     </div>
   );

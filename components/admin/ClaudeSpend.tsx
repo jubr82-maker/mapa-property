@@ -1,6 +1,6 @@
 // Depense Claude sur l'accueil de l'admin (etape 0, dec. 2026) : budget du
 // mois restant, depense du jour et du mois, en grand ; detail par usage
-// (Elena, traduction, import, recherche) ; bandeau rouge de surconsommation
+// (Elena, traduction, import, recherche) ; bandeau d'alerte de surconsommation
 // (jour > 3 fois la moyenne des 7 jours precedents). Composants serveur.
 // Libelles : admin_claude_spend. Montants en dollars, puis en euros.
 import { getTranslations } from "next-intl/server";
@@ -10,6 +10,7 @@ import { formatCost, usdToEur } from "@/lib/claude/pricing";
 import { formatUsd } from "@/lib/claude/budget";
 import { OVERUSE_DAYS, OVERUSE_RATIO, USAGE_GROUPS } from "@/lib/claude/spend";
 import { AdminTable } from "@/components/admin/AdminTable";
+import { Alerte, Etat } from "@/components/admin/Etat";
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
@@ -22,12 +23,12 @@ export async function ClaudeOveruseBanner({ usage }: { usage: ClaudeUsageSummary
   if (!usage.overuse?.alert) return null;
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_claude_spend" });
   return (
-    <div role="alert" data-claude-overuse className="rounded-2xl border-2 border-red-600 bg-red-600/10 p-4 md:p-5">
-      <p className="break-words font-display text-xl font-bold text-red-800 md:text-2xl">
+    <Alerte forte data-claude-overuse>
+      <p className="break-words font-display text-xl font-bold md:text-2xl">
         <TexteEntier texte={t("overuse_title", { today: formatUsd(usage.overuse.todayUsd), ratio: OVERUSE_RATIO })} />
       </p>
       <p className="mt-2 break-words text-sm text-ink"><TexteEntier texte={t("overuse_text", { average: formatUsd(usage.overuse.averageUsd), days: OVERUSE_DAYS })} /></p>
-    </div>
+    </Alerte>
   );
 }
 
@@ -44,9 +45,9 @@ export async function ClaudeSpendPanel({ usage }: { usage: ClaudeUsageSummary })
     <div className="space-y-4" data-claude-spend>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {big.map((b) => (
-          <div key={b.label} className={`min-w-0 rounded-2xl border-2 bg-bg-soft p-4 md:p-5 ${b.alert ? "border-red-600" : "border-ink/15"}`}>
-            <p className="break-words text-sm font-semibold text-ink">{b.label}</p>
-            <p className={`mt-1 break-words font-display text-4xl font-bold md:text-5xl ${b.alert ? "text-red-700" : "text-ink"}`}>{b.value}</p>
+          <div key={b.label} className={`min-w-0 rounded-2xl border-2 bg-bg-soft p-4 md:p-5 ${b.alert ? "border-(--km-cuivre)" : "border-ink/15"}`} data-depense-alerte={b.alert || undefined}>
+            <p className="break-words text-sm font-semibold text-ink">{b.alert ? <Etat ok={false}>{b.label}</Etat> : b.label}</p>
+            <p className="mt-1 break-words font-display text-4xl font-bold text-ink md:text-5xl">{b.value}</p>
             <p className="mt-1 break-words text-xs text-ink-mid">{b.hint}</p>
           </div>
         ))}

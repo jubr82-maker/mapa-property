@@ -2,11 +2,12 @@
 // Aucun texte : tous les libelles arrivent traduits par les pages.
 import Link from "next/link";
 import { AdminTable } from "@/components/admin/AdminTable";
+import { IconeEtat } from "@/components/admin/Etat";
 
 export function PageHeader({ eyebrow, title, intro }: { eyebrow: string; title: string; intro?: string }) {
   return (
     <header>
-      <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-gold">{eyebrow}</p>
+      <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-gold-text">{eyebrow}</p>
       <h1 className="mt-2 font-display text-4xl font-bold text-ink">{title}</h1>
       {intro ? <p className="mt-2 max-w-3xl text-sm text-ink-mid">{intro}</p> : null}
     </header>
@@ -54,25 +55,27 @@ export function Stat({ label, value, hint, tone = "neutral" }: { label: string; 
   );
 }
 
+/** Palette stricte (27 dec. 2026) : ni vert ni rouge ; l'icone et le texte portent le sens. */
 export type Tone = "neutral" | "ok" | "warning" | "critical";
 
 const TONE_BORDER: Record<Tone, string> = {
   neutral: "border-ink/15",
-  ok: "border-emerald-600/40",
-  warning: "border-amber-500/60",
-  critical: "border-red-600/60",
+  ok: "border-(--km-sapin-doux)",
+  warning: "border-(--km-cuivre)",
+  critical: "border-2 border-(--km-sapin)",
 };
 
 const TONE_PILL: Record<Tone, string> = {
   neutral: "bg-ink/10 text-ink",
-  ok: "bg-emerald-600/15 text-emerald-800",
-  warning: "bg-amber-500/20 text-amber-900",
-  critical: "bg-red-600/15 text-red-800",
+  ok: "bg-(--km-creme) text-(--km-sapin)",
+  warning: "bg-(--km-cuivre) text-(--km-sapin)",
+  critical: "bg-(--km-sapin) text-(--km-blanc)",
 };
 
 export function Pill({ tone, children }: { tone: Tone; children: React.ReactNode }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.15em] ${TONE_PILL[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.15em] ${TONE_PILL[tone]}`}>
+      {tone === "neutral" ? null : <IconeEtat ok={tone === "ok"} />}
       {children}
     </span>
   );

@@ -8,6 +8,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { sendTestEmailAction } from "@/app/admin/email-actions";
 import { outageReasonKey } from "@/lib/email/outage";
+import { Etat } from "@/components/admin/Etat";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function TestEmailButton() {
@@ -39,9 +40,7 @@ export function TestEmailButton() {
           {pending ? t("test_running") : t("test_button")}
         </button>
         {msg ? (
-          <p role="status" className={`break-words text-sm ${msg.ok ? "text-ink" : "font-semibold text-red-700"}`}>
-            {msg.text}
-          </p>
+          <Etat ok={msg.ok} role="status" className="text-sm">{msg.text}</Etat>
         ) : null}
       </div>
     </div>

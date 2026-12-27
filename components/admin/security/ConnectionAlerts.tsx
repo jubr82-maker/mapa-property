@@ -1,4 +1,4 @@
-// Bandeau rouge de l'accueil de l'admin (etape 1, dec. 2026) : connexion
+// Bandeau d'alerte de l'accueil de l'admin (etape 1, dec. 2026) : connexion
 // depuis un appareil inconnu, ou appareil bloque apres 5 echecs. Reste affiche
 // jusqu'a ce que Julien reponde. Composant serveur ; libelles : admin_connections.
 import { getTranslations } from "next-intl/server";
@@ -7,6 +7,7 @@ import { countryName } from "@/lib/admin/device";
 import type { ConnectionRow } from "@/lib/admin/connections";
 import { GoLink } from "@/components/admin/pilotage/ui";
 import { AckConnectionButton } from "@/components/admin/security/AckConnectionButton";
+import { Alerte } from "@/components/admin/Etat";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 export async function ConnectionAlerts({ alerts }: { alerts: ConnectionRow[] }) {
@@ -14,9 +15,9 @@ export async function ConnectionAlerts({ alerts }: { alerts: ConnectionRow[] }) 
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_connections" });
   const fresh = alerts.some((a) => a.result !== "blocked");
   return (
-    <div role="alert" data-connection-alerts className="rounded-2xl border-2 border-red-600 bg-red-600/10 p-4 md:p-5">
-      <p className="break-words font-display text-xl font-bold text-red-800 md:text-2xl">{t(fresh ? "banner_device" : "banner_block")}</p>
-      <ul className="mt-3 divide-y divide-red-600/20">
+    <Alerte forte data-connection-alerts>
+      <p className="break-words font-display text-xl font-bold md:text-2xl">{t(fresh ? "banner_device" : "banner_block")}</p>
+      <ul className="mt-3 divide-y divide-ink/20">
         {alerts.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
             <span className="min-w-0 break-words text-sm text-ink">
@@ -35,6 +36,6 @@ export async function ConnectionAlerts({ alerts }: { alerts: ConnectionRow[] }) 
         <GoLink href="/admin/connexions"><TexteEntier texte={t("open_connections")} /></GoLink>
         <GoLink href="/admin/securite">{t("open_security")}</GoLink>
       </p>
-    </div>
+    </Alerte>
   );
 }

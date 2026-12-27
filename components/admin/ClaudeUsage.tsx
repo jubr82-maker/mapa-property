@@ -15,6 +15,7 @@ import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 import { formatDecimal } from "@/lib/format/numbers";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
+import { Alerte, Etat } from "@/components/admin/Etat";
 
 /** Console Claude (solde officiel : Settings, Billing). Racine seulement : adresse sure. */
 export const CLAUDE_CONSOLE_BILLING_URL = "https://platform.claude.com/";
@@ -35,19 +36,22 @@ export function useBudgetText(usage: ClaudeUsageSummary) {
   return t("budget_month", { spent: formatUsd(usage.monthUsd), budget: formatUsd(usage.budget.usd), eur });
 }
 
-/** Bandeau du budget : discret a 80 %, rouge a 100 %. */
+/** Bandeau du budget : discret a 80 %, alerte a 100 %. */
 export function ClaudeBudgetBanner({ usage, className = "" }: { usage: ClaudeUsageSummary; className?: string }) {
   const t = useTranslations("admin_claude");
   const level = usage.ready ? budgetLevel(usage.monthUsd, usage.budget.usd) : null;
   if (!level) return null;
   const values = { percent: budgetPercent(usage.monthUsd, usage.budget.usd), spent: formatUsd(usage.monthUsd), budget: formatUsd(usage.budget.usd) };
+  if (level === "over") {
+    return (
+      <Alerte data-claude-budget={level} className={className}>
+        <p className="text-sm font-semibold">{t("budget_over", values)}</p>
+      </Alerte>
+    );
+  }
   return (
-    <p
-      role={level === "over" ? "alert" : undefined}
-      data-claude-budget={level}
-      className={`border-l-4 py-1.5 pl-3 text-sm ${level === "over" ? "border-red-600 bg-red-600/5 font-semibold text-red-800" : "border-ink/25 text-ink-mid"} ${className}`}
-    >
-      {t(level === "over" ? "budget_over" : "budget_near", values)}
+    <p data-claude-budget={level} className={`border-l-4 border-ink/25 py-1.5 pl-3 text-sm text-ink-mid ${className}`}>
+      {t("budget_near", values)}
     </p>
   );
 }
@@ -142,13 +146,11 @@ export function ClaudeUsagePanel({ usage, deadlines }: { usage: ClaudeUsageSumma
           <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">{t("credit_date")}</span>
           <DateField value={date} onChange={(v) => setDate(v)} inputClassName="mt-1 rounded-md border border-ink/20 bg-bg px-3 py-2 text-sm text-ink" required />
         </label>
-        <button type="submit" disabled={busy} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50">
+        <button type="submit" disabled={busy} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold kn-eteint">
           {t("credit_save")}
         </button>
         {msg && (
-          <span role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-emerald-800" : "text-red-700"}`}>
-            {msg.text}
-          </span>
+          <Etat ok={msg.ok} role={msg.ok ? "status" : "alert"} className="text-sm">{msg.text}</Etat>
         )}
       </form>
       {/* Expiration calculee (date d'achat + 1 an), suit la saisie en cours. */}
@@ -182,13 +184,11 @@ function BudgetForm({ usage, className = "" }: { usage: ClaudeUsageSummary; clas
           <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">{t("budget_label")}</span>
           <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d.,]/g, ""))} className="mt-1 w-32 rounded-md border border-ink/20 bg-bg px-3 py-2 text-sm text-ink" required />
         </label>
-        <button type="submit" disabled={busy || !usage.budget.ready} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50">
+        <button type="submit" disabled={busy || !usage.budget.ready} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold kn-eteint">
           {t("budget_save")}
         </button>
         {msg && (
-          <span role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-emerald-800" : "text-red-700"}`}>
-            {msg.text}
-          </span>
+          <Etat ok={msg.ok} role={msg.ok ? "status" : "alert"} className="text-sm">{msg.text}</Etat>
         )}
       </div>
       <p className="mt-2 text-xs text-ink-soft">{usage.budget.ready ? t("budget_hint") : t("budget_not_ready")}</p>
@@ -217,13 +217,11 @@ function KeyExpiryForm({ deadlines, className = "" }: { deadlines: ClaudeDeadlin
           <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft"><TexteEntier texte={t("key_date")} /></span>
           <DateField value={day} onChange={(v) => setDay(v)} inputClassName="mt-1 rounded-md border border-ink/20 bg-bg px-3 py-2 text-sm text-ink" required />
         </label>
-        <button type="submit" disabled={busy || !deadlines.remindersReady} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50">
+        <button type="submit" disabled={busy || !deadlines.remindersReady} className="rounded-full border border-ink/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:border-gold kn-eteint">
           {t("key_save")}
         </button>
         {msg && (
-          <span role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-emerald-800" : "text-red-700"}`}>
-            {msg.text}
-          </span>
+          <Etat ok={msg.ok} role={msg.ok ? "status" : "alert"} className="text-sm">{msg.text}</Etat>
         )}
       </div>
       <p className="mt-2 text-xs text-ink-soft">

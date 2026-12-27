@@ -23,7 +23,7 @@ export async function AdminDateCell({
     return (
       <span className="block">
         <span className="block">{t("created", { date: created })}</span>
-        {updated && <span className="block opacity-70">{t("updated", { date: updated })}</span>}
+        {updated && <span className="block">{t("updated", { date: updated })}</span>}
       </span>
     );
   }
@@ -31,7 +31,7 @@ export async function AdminDateCell({
     <span className="block">
       <span className="block">{created}</span>
       {updated && (
-        <span className="block text-[10px] opacity-60">{t("updated", { date: updated })}</span>
+        <span className="block text-[10px]">{t("updated", { date: updated })}</span>
       )}
     </span>
   );

@@ -206,7 +206,7 @@ export function MethodDetails({ methodKey, details }: Props) {
 
   if (rows.length === 0) {
     return (
-      <p className="mt-2 text-xs italic text-ink/60">{t("details.empty")}</p>
+      <p className="mt-2 text-xs italic text-ink-soft">{t("details.empty")}</p>
     );
   }
 
@@ -216,7 +216,7 @@ export function MethodDetails({ methodKey, details }: Props) {
         {rows.map((r, i) => (
           <tr key={i} className="border-b border-ink/5 last:border-b-0">
             <td
-              className={`py-1.5 pr-4 font-mono uppercase tracking-widest text-[10px] text-ink/60 ${
+              className={`py-1.5 pr-4 font-mono uppercase tracking-widest text-[10px] text-ink-soft ${
                 r.indent ? "pl-4" : ""
               }`}
             >
