@@ -97,7 +97,8 @@ await test("1 : les articles restent prepares a l'avance (ISR 30 jours, aucune p
 await test("2 (serie 7) : proxy.ts revenu a 8d34d3a pour les adresses inconnues : reecriture vers adresse-introuvable, aucune lecture de page, aucune liste des villes", async () => {
   const src = lire("proxy.ts");
   for (const mot of ["page-introuvable", "estAdresseInconnue", "reponseIntrouvable", "lib/cities", "getCitySlugs"]) assert.ok(!src.includes(mot), mot);
-  assert.match(src, /return NextResponse\.rewrite\(new URL\(`\/\$\{locale\}\/adresse-introuvable`, request\.url\)\);/);
+  // 27 dec. 2026 (accord de Julien) : meme reecriture, avec la langue pour la page 404.
+  assert.match(src, /return NextResponse\.rewrite\(new URL\(`\/\$\{locale\}\/adresse-introuvable`, request\.url\), \{ request: \{ headers \} \}\);/);
   assert.match(lire("app/[locale]/page-introuvable/page.tsx"), /^\s*notFound\(\);/m);
   vider();
   db.tables.properties = [];
@@ -110,6 +111,7 @@ await test("2 (serie 7) : proxy.ts revenu a 8d34d3a pour les adresses inconnues 
     const r = (await proxy(new NextRequest(`https://mapaproperty.lu${chemin}`, { headers: { host: "mapaproperty.lu" } }))) as Response;
     const l = chemin.split("/")[1];
     assert.ok(r.headers.get("x-middleware-rewrite")?.endsWith(`/${l}/adresse-introuvable`), `${chemin} -> ${r.status} ${r.headers.get("x-middleware-rewrite")}`);
+    assert.equal(r.headers.get("x-middleware-request-x-next-intl-locale"), l, `${chemin} : langue transmise a la page 404`);
   }
   // Adresse inconnue sans bien ni article : le proxy la laisse a la page attrape-tout, comme en 8d34d3a.
   const r = (await proxy(new NextRequest("https://mapaproperty.lu/fr/cette-page-n-existe-pas", { headers: { host: "mapaproperty.lu" } }))) as Response;

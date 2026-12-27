@@ -9,7 +9,8 @@
 // (villes, mandats) renvoient ici avec dynamicParams = false.
 //
 // Ce rendu ne passe par aucune mise en page : le document complet est ecrit
-// ici, avec les memes blocs que app/[locale]/layout.tsx. La langue est celle
+// ici, avec les blocs utiles de app/[locale]/layout.tsx (sans donnees
+// structurees ni barre de defilement, inutiles sur une 404). La langue est celle
 // posee sur la requete par next-intl dans proxy.ts, francais par defaut. Rendu
 // a la demande, jamais mis en cache (quotas Vercel), jamais indexe.
 import type { Metadata } from "next";
@@ -26,6 +27,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { ContenuIntrouvable, metadataIntrouvablePour } from "@/components/not-found/PageIntrouvable";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { AttributionCapture } from "@/components/tracking/AttributionCapture";
 import { TrackPageView } from "@/components/tracking/TrackPageView";
 import { NoiseOverlay } from "@/components/ui/NoiseOverlay";
 import { CONSENT_DECIDED_SCRIPT } from "@/lib/consent/decided-script";
@@ -95,6 +97,7 @@ export default async function GlobalNotFound() {
           </NextIntlClientProvider>
         </ThemeProvider>
         <ConsentGatedAnalytics cfToken={process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN} />
+        <AttributionCapture />
       </body>
     </html>
   );

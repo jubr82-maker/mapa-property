@@ -31,10 +31,14 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /**
  * 404 rendue a la demande (oct. 2026, quotas Vercel) : la page attrape-tout
  * [...rest] repond 404 avec la page "introuvable" de la langue, sans entree
- * de cache ISR. L'adresse affichee reste celle demandee.
+ * de cache ISR. L'adresse affichee reste celle demandee. La langue est posee
+ * sur la requete comme le fait next-intl : app/global-not-found.tsx la lit
+ * (27 dec. 2026).
  */
 function notFoundRewrite(request: NextRequest, locale: string) {
-  return NextResponse.rewrite(new URL(`/${locale}/adresse-introuvable`, request.url));
+  const headers = new Headers(request.headers);
+  headers.set("x-next-intl-locale", locale);
+  return NextResponse.rewrite(new URL(`/${locale}/adresse-introuvable`, request.url), { request: { headers } });
 }
 
 

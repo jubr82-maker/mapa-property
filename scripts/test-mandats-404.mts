@@ -93,7 +93,7 @@ await test("localite du bien : une case visible des le premier affichage, puis l
 });
 
 await test("site public : plus aucun vert citron, plus aucun halo colore", () => {
-  const vert = /cfe542|207,\s*229,\s*66|cta-lime-glow|\blime\b/i;
+  const vert = /cfe542|207,\s*229,\s*66|cta-lime-glow|\blime\b|shadow-gold/i;
   const fichiers = (d: string): string[] =>
     readdirSync(join(racine, d), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? fichiers(`${d}/${f.name}`) : /\.(tsx?|css|svg|mjs)$/.test(f.name) ? [`${d}/${f.name}`] : []));
   const publics = ["app", "components", "lib", "public"].flatMap(fichiers).filter((f) => !/(^|\/)admin\//.test(f));
@@ -102,7 +102,8 @@ await test("site public : plus aucun vert citron, plus aucun halo colore", () =>
   assert.equal([...lire("app/globals.css").matchAll(/--accent-primary:\s*#E0AF6E;/g)].length, 2);
 });
 
-await test("404 : document complet, statut porte par Next.js, titre, recherche et liens dans trois langues", async () => {
+// Le statut 404 et le document complet se verifient sur le build : tests/seo/redirects.spec.ts.
+await test("404 : reglages en place, titre, recherche et liens dans trois langues", async () => {
   assert.match(lire("next.config.ts"), /^\s*globalNotFound: true,$/m);
   assert.match(lire("app/[locale]/[...rest]/page.tsx"), /export const dynamicParams = false;/);
   const g = lire("app/global-not-found.tsx");
