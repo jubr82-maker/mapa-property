@@ -465,24 +465,16 @@ await test("changement de type de mandat (action executee) : refus sans confirma
   }
 });
 
-await test("estimateur : fourchette tout de suite (adresse, accord, anti-robots), avis detaille seulement avec les coordonnees", async () => {
-  const Q = await import("@/components/forms/estimate-questionnaire-logic");
-  assert.equal(Q.contactTypedIn({ firstName: "", lastName: " ", email: "", phone: "" }), false);
-  assert.equal(Q.contactTypedIn({ firstName: "Client", lastName: "", email: "", phone: "" }), true);
+// 27 dec. 2026 (decision de Julien) : plus de fourchette en ligne ; nom et
+// e-mail obligatoires, telephone facultatif, accord exige avant tout.
+await test("estimateur : aucune fourchette en ligne, nom et e-mail obligatoires, telephone facultatif", () => {
   const c = lire("components/forms/EstimateQuestionnaire.tsx");
-  assert.match(c, /const rangeReady = contactNeeded \? contactReady : adresseOk && s\.rgpdConsent && captchaReady;/);
-  assert.match(c, /const ready = stepId === "coordonnees" \? rangeReady :/);
-  assert.match(c, /setOutcomeWithContact\(contactTypedIn\(state\)\);/);
-  // Resultat sans coordonnees : le bouton demande les coordonnees, jamais l'envoi de l'avis.
-  assert.match(c, /\{!outcomeWithContact \? \(/);
-  assert.match(c, /setWantDetail\(true\);\n\s*go\("coordonnees"\);/);
-  // Le serveur accepte deja une estimation sans coordonnees, et n'envoie l'e-mail au visiteur qu'avec son adresse.
-  assert.match(lire("app/api/estimate/route.ts"), /if \(hasAnyContact\) \{/);
-  assert.match(lire("lib/email/estimation-emails.ts"), /if \(args\.contactEmail && args\.range\.mid > 0\)/);
-  for (const l of ["fr", "en", "de"]) {
-    const m = JSON.parse(lire(`messages/${l}.json`)).estimate_questionnaire;
-    for (const k of ["see_range", "contact_note_optional", "contact_note_detail", "detail_needs_contact", "cta_detail"]) assert.ok(m[k], `${l} ${k}`);
-  }
+  assert.ok(!/price_low|price_mid|price_high|ResultBlock/.test(c));
+  const r = lire("app/api/estimate/route.ts");
+  assert.match(r, /\["contactEmail", validateEmail\(email\)\]/);
+  assert.match(r, /phone \? \[\["contactPhone", validatePhone\(/);
+  assert.ok(r.indexOf("consent_required") < r.indexOf("await persistEstimationRequest("));
+  assert.match(lire("lib/email/estimation-emails.ts"), /if \(args\.contactEmail && args\.repere\)/);
 });
 
 await test("conservation : alertes de securite 12 mois, dans la politique de confidentialite (fr, en, de)", () => {

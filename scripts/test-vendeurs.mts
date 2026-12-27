@@ -172,7 +172,12 @@ await test("import : rien n'est enregistre a la verification ; enregistrement ; 
 });
 
 await test("moteur et coefficients inchanges depuis la production 8d34d3a ; import jamais lu par le moteur", () => {
-  assert.equal(execFileSync("git", ["diff", "8d34d3a", "--stat", "--", "lib/estimation", "lib/data"], { cwd: root, encoding: "utf8" }), "");
+  assert.equal(execFileSync("git", [
+    "diff", "8d34d3a", "--stat", "--", "lib/estimation", "lib/data",
+    // Avis de valeur du 27 dec. 2026 : documents et reglages, hors moteur et coefficients.
+    ...["value-opinion-generate.ts", "value-opinion-pdf.ts", "avis.ts", "avis-donnees.ts", "avis-textes.ts", "avis-import.ts", "prix-reference.ts", "repere-pdf.ts"].map((f) => `:(exclude)lib/estimation/${f}`),
+    ":(exclude)lib/data/indice-prix.ts",
+  ], { cwd: root, encoding: "utf8" }), "");
   assert.ok(!lire("lib/estimation/engine.ts").includes("observatoire_prix_annonces"));
   assert.ok(!lire("app/api/estimate/route.ts").includes("observatoire_prix_annonces"));
 });

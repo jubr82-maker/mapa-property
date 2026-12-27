@@ -462,7 +462,7 @@ await test("D1 (defaut 10) : adresse exacte obligatoire, a l'ecran et cote serve
   for (const x of ["12 rue de l'Exemple", "12 Main Street", "Exemplerstrooss 4", "5, Op der Heed"]) assert.equal(adresseValide(x), true, x);
   vider();
   const route = await import("@/app/api/estimate/route");
-  const post = (adresseBien: string) => route.POST(new Request("http://test/api/estimate", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.7" }, body: JSON.stringify({ type: "maison", commune: "Mamer", adresseBien }) }));
+  const post = (adresseBien: string) => route.POST(new Request("http://test/api/estimate", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.7" }, body: JSON.stringify({ type: "maison", commune: "Mamer", adresseBien, rgpdConsent: true }) }));
   const r = await post("Belair 2");
   assert.equal(r.status, 400);
   assert.equal(((await r.json()) as { field?: string }).field, "adresseBien", "refus cote serveur");

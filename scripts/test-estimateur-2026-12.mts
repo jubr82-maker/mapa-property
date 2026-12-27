@@ -286,13 +286,15 @@ test("Phase 8 : terrain = surface x prix de zone x centre, fourchette 15 %, au-d
   assert.equal(Z.estimateLandPlot("Strassen", undefined, 2000).kind, "estimate");
 });
 
-test("Phase 8 : route : terrain et immeuble hors ancien moteur, MANUAL_ESTIMATE en 422, demande enregistree", () => {
+test("Phase 8 : route : terrain, immeuble et commerce hors moteur, demande toujours enregistree et envoyee", () => {
   const r = lire("app/api/estimate/route.ts");
-  const bloc = r.slice(r.indexOf('if (body.type === "terrain" || body.type === "immeuble")'), r.indexOf("// Tente le moteur EVS pour LU"));
-  assert.match(bloc, /error: "MANUAL_ESTIMATE" \}, \{ status: 422 \}/);
-  assert.match(bloc, /persistEstimationRequest/);
-  assert.match(bloc, /sendEstimationEmails/);
-  assert.match(bloc, /return NextResponse\.json\(\{\n      result: landResult/);
+  const bloc = r.slice(r.indexOf("async function calculInterne("), r.indexOf("const evsInputs = mapToEvsInputs(body);"));
+  assert.match(bloc, /body\.type === "immeuble"\) return sansChiffre\("building_manual"\)/);
+  assert.match(bloc, /body\.type === "commerce"\) return sansChiffre\("commerce_manual"\)/);
+  assert.match(bloc, /estimateLandPlot\(/);
+  const suite = r.slice(r.indexOf("const calcul = await calculInterne("));
+  assert.match(suite, /await persistEstimationRequest\(/);
+  assert.match(suite, /await sendEstimationEmails\(/);
   for (const l of ["fr", "en", "de"]) {
     const m = JSON.parse(lire(`messages/${l}.json`)).estimate_form;
     for (const k of ["manual_title", "manual_body", "manual_cta"]) assert.ok(m[k], `${l} ${k}`);
@@ -371,11 +373,9 @@ test("Fiabilite : HIGH 7,5 %, MEDIUM 10 %, LOW 12,5 %", () => {
   assert.equal(maison.client_output.confidence, "LOW");
   assert.equal(maison.client_output.price_low, Math.round(maison.client_output.price_mid * 0.875));
   assert.equal(E.CONFIDENCE_SPREAD.LOW, 0.125);
-  // Le nombre de ventes reste interne : la route ne renvoie que la fiabilite.
-  const route = lire("app/api/estimate/route.ts");
-  const debut = route.indexOf("return NextResponse.json({\n        result,");
-  const reponse = route.slice(debut, route.indexOf("});", debut));
-  assert.ok(debut > 0 && !/source_reference|\.details|quartier_index|base_per_m2/.test(reponse));
+  // 27 dec. 2026 : tout le calcul reste interne ; la route ne renvoie que le delai.
+  const reussites = [...lire("app/api/estimate/route.ts").matchAll(/NextResponse\.json\((\{ ok: true[^)]*)\)/g)].map((m) => m[1]);
+  assert.deepEqual(reussites, ["{ ok: true, delaiHeures }", "{ ok: true, delaiHeures }"]);
 });
 
 // ---------------------------------------------------------------------------
@@ -591,17 +591,13 @@ test("Phase 7 : mention obligatoire dans le resultat et l'e-mail client, 3 langu
     de: "Dieses Ergebnis ist eine Online-Schätzung und dient nur zur Orientierung. Für eine professionelle und genaue Bewertung müssen wir die Immobilie und ihre Umgebung besichtigen.",
   };
   for (const l of ["fr", "en", "de"]) assert.equal(JSON.parse(lire(`messages/${l}.json`)).estimate_form.online_estimate_notice, T[l], l);
-  // 17 dec. 2026 : resultat du questionnaire (une question par ecran).
-  const form = lire("components/forms/EstimateQuestionnaire.tsx");
-  const vue = form.slice(form.indexOf("function ResultBlock("), form.indexOf("function TypeIcon("));
-  assert.match(vue, /<p className="[^"]*text-gold-text[^"]*">\{tf\("online_estimate_notice"\)\}<\/p>/);
-  const mail = lire("lib/email/estimation-emails.ts");
-  assert.equal((mail.match(/MENTION_ESTIMATION_EN_LIGNE\[locale\],/g) ?? []).length, 3);
-  // E-mail client reellement construit (adresse fictive, aucun envoi).
-  for (const l of ["fr", "en", "de"]) {
-    const e = M.mailClientEstimation({ contactEmail: "fictif@test.invalid", commune: "Bertrange", range: { low: 1, mid: 2, high: 3 }, locale: l });
-    assert.ok(e.text.includes(T[l]), `e-mail ${l}`);
-    assert.ok((e.corpsClient ?? "").includes(T[l]), `corps ${l}`);
+  // 27 dec. 2026 : plus aucun resultat en ligne ; l'e-mail client annonce des
+  // reperes et ne porte aucun prix (adresse fictive, aucun envoi).
+  const reperes = { fr: "Ce sont des repères", en: "These are benchmarks", lb: "Dat sinn Uhaltspunkten" } as const;
+  for (const l of ["fr", "en", "de", "lb"] as const) {
+    const e = M.mailClientEstimation({ contactEmail: "fictif@test.invalid", langue: l, repere: Buffer.from("%PDF fictif") });
+    assert.ok(!/€|\d{3}[\s\u00a0\u202f.,]\d{3}\b/.test(e.corpsClient ?? ""), `prix ${l}`);
+    if (l !== "de") assert.ok((e.corpsClient ?? "").includes(reperes[l]), `reperes ${l}`);
   }
 });
 

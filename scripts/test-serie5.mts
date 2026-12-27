@@ -212,11 +212,10 @@ await test("3 : visiteurs inchanges : vocabulaire ferme (nom sans formule retire
   await appelerIA({ fonction: "recherche", champs: { phrase: "maison pour Edwige Kronsteg a Strassen" }, masques: ["=Edwige", "=Kronsteg"], composer: (p: Record<string, string>) => ({ consigne: "x", messages: [{ role: "user" as const, content: p.phrase }] }), maxTokens: 50 } as never, opts);
   assert.ok(envoyes.length === 1 && !/Edwige|Kronsteg/.test(envoyes[0]), "visiteur : aucun mot libere");
   const s4 = lire("scripts/test-serie4.mts");
-  assert.ok(s4.includes("1e (controle neutre) : chez le visiteur, un nom sans formule est toujours retire") && /const rangeReady = contactNeeded .{0,4}\? contactReady : adresseOk && s\\+\.rgpdConsent/.test(s4), "tests existants presents");
+  assert.ok(s4.includes("1e (controle neutre) : chez le visiteur, un nom sans formule est toujours retire") && s4.includes('r.indexOf("consent_required") < r.indexOf("await persistEstimationRequest(")'), "tests existants presents");
   const c = lire("components/forms/EstimateQuestionnaire.tsx");
-  assert.match(c, /const contactReady = contactValid && s\.contactConsent && s\.rgpdConsent && captchaReady;/);
-  assert.match(c, /const rangeReady = contactNeeded \? contactReady : adresseOk && s\.rgpdConsent && captchaReady;/);
-  assert.match(lire("scripts/test-questionnaire-estimation.mts"), /captcha, consentements, validations et refus conserves/);
+  assert.match(c, /const contactReady = contactValid && s\.rgpdConsent && captchaReady;/);
+  assert.match(lire("scripts/test-questionnaire-estimation.mts"), /accords separes jamais coches d'avance/);
 });
 
 // ============================================================ POINT 4

@@ -44,8 +44,11 @@ const LANGUES = ["fr", "en", "de"] as const;
 type L = (typeof LANGUES)[number];
 const BONJOUR: Record<L, string> = { fr: "Bonjour,", en: "Hello,", de: "Guten Tag," };
 const FIN: Record<L, string> = { fr: "Bien cordialement,", en: "Kind regards,", de: "Mit freundlichen Grüßen," };
-// Mentions grises validees par Julien (lib/email/modeles-emails.json) ; le tiret de la ligne agence est voulu.
-const AGENCE: Record<L, string> = { fr: "MAPA Property — agence immobilière de MAPA Synergy Sàrl", en: "MAPA Property — real estate agency of MAPA Synergy Sàrl", de: "MAPA Property — Immobilienagentur der MAPA Synergy Sàrl" };
+// E-mail d'estimation (27 dec. 2026) : la ligne de fin nomme Julien Brebion et sa fonction.
+const FIN_ESTIMATION: Record<L, string> = { fr: "Julien Brebion, directeur immobilier chez MAPA Property", en: "Julien Brebion, Real Estate Director at MAPA Property", de: "Julien Brebion, Immobiliendirektor bei MAPA Property" };
+const finDe = (nom: string, l: L) => (nom === "estimation" ? FIN_ESTIMATION[l] : FIN[l]);
+// Mentions grises (lib/email/modeles-emails.json) ; 27 dec. 2026 : plus de tiret long.
+const AGENCE: Record<L, string> = { fr: "MAPA Property, agence immobilière de MAPA Synergy Sàrl", en: "MAPA Property, real estate agency of MAPA Synergy Sàrl", de: "MAPA Property, Immobilienagentur der MAPA Synergy Sàrl" };
 const LEGAL: Record<L, string> = { fr: "Luxembourg · N° LBR B241974 · TVA LU 31988923", en: "Luxembourg · No. LBR B241974 · VAT LU 31988923", de: "Luxemburg · Nr. LBR B241974 · USt-IdNr. LU 31988923" };
 const CONFIDENTIALITE: Record<L, string> = { fr: "Courriel confidentiel, diffusion interdite.", en: "Confidential e-mail, distribution prohibited.", de: "Vertrauliche E-Mail, Weitergabe untersagt." };
 const TIRETS = /[\u2013\u2014]/;
@@ -53,7 +56,6 @@ const TIRETS = /[\u2013\u2014]/;
 const message = (l: L) => JSON.parse(lire(`messages/${l}.json`));
 const icu = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 const FICHIERS = ["MAPA-Questionnaire-client-C-2026-0042.pdf", "MAPA-Questionnaire-client-C-2026-0042.docx", "MAPA-Pieces-a-fournir-Acquereur.pdf", "MAPA-Notice-donnees-personnelles.pdf"];
-const RANGE = { low: 612000, mid: 645000, high: 678000 };
 
 // Tous les e-mails clients, construits par le vrai code (donnees inventees).
 async function emails(): Promise<{ nom: string; lang: L; externe: boolean; mail: { subject: string; text: string; html: string; listUnsubscribe?: string; listUnsubscribeUnClic?: string } }[]> {
@@ -64,7 +66,7 @@ async function emails(): Promise<{ nom: string; lang: L; externe: boolean; mail:
   };
   for (const l of LANGUES) {
     out.push({ nom: "reponse demande du site", lang: l, externe: true, mail: await fini(mailClientLead({ contactEmail: `fictif.${l}@test.invalid`, subject: "estimation", locale: l })) });
-    out.push({ nom: "estimation", lang: l, externe: true, mail: await fini(mailClientEstimation({ contactEmail: `fictif.${l}@test.invalid`, commune: "Bertrange", range: RANGE, locale: l })) });
+    out.push({ nom: "estimation", lang: l, externe: true, mail: await fini(mailClientEstimation({ contactEmail: `fictif.${l}@test.invalid`, langue: l, repere: Buffer.from("%PDF fictif") })) });
     out.push({ nom: "affinage estimation", lang: l, externe: true, mail: await fini(mailAffinageEstimation({ contactEmail: `fictif.${l}@test.invalid`, locale: l })) });
     const p = mailPack(l, FICHIERS);
     out.push({ nom: "pack du contact", lang: l, externe: false, mail: await fini({ to: "J.Brebion@mapagroup.org", subject: objetPack(l, "C-2026-0042"), ...p, kind: "documents_client", locale: l }) });
@@ -89,6 +91,7 @@ function versTexte(html: string): string {
       return "\n" + items.replace(/<li[^>]*>([\s\S]*?)<\/li>/g, (_m, x) => `${n++}. ${x}\n`);
     })
     .replace(/<br\s*\/?>|<\/p>|<\/tr>|<\/li>/g, "\n")
+    .replace(/<\/td>/g, " ")
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 }
@@ -110,8 +113,9 @@ await test("signature validee (16 dec. 2026) : photo, logo, coordonnees, avis, m
     assert.ok(h.includes(`<img class="mapa-logo" src="${EMAIL_CLIENT_LOGO_URL}" width="210" height="44" alt="MAPA Property"`), `${ctx} logo 210 px`);
     assert.ok(h.includes('src="https://mapaproperty.lu/email/julien-brebion.png" width="68" height="68" alt="Julien Brebion"') && h.includes("border-radius:50%"), `${ctx} photo ronde 68 px`);
     assert.ok(h.includes(".mapa-logo{width:170px!important"), `${ctx} logo 170 px sur telephone`);
-    assert.ok(/font-size:18px;line-height:1\.3;font-weight:bold;color:#20221B">Julien Brebion</.test(h), `${ctx} nom`);
-    for (const x of ["T", "E", "W"]) assert.ok(h.includes(`<span style="color:#CDA77B;font-weight:bold;display:inline-block;width:22px">${x}</span> `), `${ctx} lettre ${x}`);
+    assert.ok(/font-size:18px;line-height:24px;font-weight:bold;color:#20221B">Julien Brebion</.test(h), `${ctx} nom`);
+    for (const x of ["T", "E", "W"]) assert.match(h, new RegExp(`<td width="22" [^>]*color:#CDA77B">${x}</td>`), `${ctx} lettre ${x}`);
+    assert.ok(!/display:\s*(?:flex|grid|inline-block)|data:image/i.test(h.slice(h.indexOf("mapa-sig\" width"), h.indexOf("embleme-mapa.png"))), `${ctx} signature en tableaux, sans image integree`);
     for (const href of ["tel:+352691620127", "mailto:j.brebion@mapagroup.org", "https://mapaproperty.lu", "https://mapasynergy.lu", "https://g.page/r/CQG9KfmbALYxEBM/review"]) assert.ok(h.includes(`href="${href}"`), `${ctx} lien ${href}`);
     assert.ok(h.includes('src="https://mapaproperty.lu/email/embleme-mapa.png" width="27" height="22"'), `${ctx} oiseau dore 22 px`);
     assert.ok(h.indexOf(CONFIDENTIALITE[lang]) > h.indexOf("embleme-mapa.png"), `${ctx} mentions grises tout en bas`);
@@ -123,10 +127,10 @@ await test("signature validee (16 dec. 2026) : photo, logo, coordonnees, avis, m
 await test("salutation « Bonjour, » (sans civilite connue) au debut et formule de fin selon la langue", () => {
   for (const { nom, lang, mail } of TOUS) {
     assert.ok(mail.text.startsWith(`${BONJOUR[lang]}\n\n`), `${nom} (${lang}) debut`);
-    assert.ok(mail.text.includes(`\n\n${FIN[lang]}\n\nJulien Brebion\n`), `${nom} (${lang}) fin`);
+    assert.ok(mail.text.includes(`\n\n${finDe(nom, lang)}\n\nJulien Brebion\n`), `${nom} (${lang}) fin`);
     assert.equal(mail.text.split(BONJOUR[lang]).length - 1, 1, `${nom} (${lang}) une seule salutation`);
-    assert.equal(mail.text.split("Julien Brebion").length - 1, 1, `${nom} (${lang}) une seule signature`);
-    assert.ok(mail.html.includes(`<p style="margin:0 0 16px 0">${BONJOUR[lang]}</p>`) && mail.html.includes(`<p style="margin:0 0 16px 0">${FIN[lang]}</p>`));
+    assert.equal(mail.text.split("\nJulien Brebion\n").length - 1, 1, `${nom} (${lang}) une seule signature`);
+    assert.ok(mail.html.includes(`<p style="margin:0 0 16px 0">${BONJOUR[lang]}</p>`) && mail.html.includes(`<p style="margin:0 0 16px 0">${finDe(nom, lang)}</p>`));
   }
 });
 
@@ -169,7 +173,7 @@ await test("lien de preferences (e-mails du site) en petit gris tout en bas ; en
       assert.ok(mail.text.trimEnd().endsWith(url), `${nom} texte : lien a la fin`);
       const i = mail.html.indexOf(url);
       assert.ok(i > mail.html.indexOf(CONFIDENTIALITE[lang]), `${nom} HTML : sous les mentions`);
-      assert.ok(/<p style="margin:14px 0 0 0;font-size:11px;line-height:1\.6;color:#A8A59C">/.test(mail.html), `${nom} petit gris`);
+      assert.ok(/<p style="margin:14px 0 0 0;font-size:11px;line-height:1\.6;color:#716E66">/.test(mail.html), `${nom} petit gris`);
       const e = entetesDesinscription(mail);
       assert.match(e["List-Unsubscribe"] ?? "", /^<mailto:j\.brebion@mapagroup\.org\?subject=Unsubscribe>, <https:\/\/mapaproperty\.lu\/api\/email-preferences\/un-clic\/[A-Za-z0-9_-]{32}>$/, nom);
       assert.equal(e["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
@@ -180,8 +184,7 @@ await test("lien de preferences (e-mails du site) en petit gris tout en bas ; en
 });
 
 await test("aucun tiret long ou moyen dans aucun e-mail (sujet, HTML, texte)", () => {
-  // Seule exception : le tiret de « MAPA Property — agence... », voulu par Julien.
-  for (const { nom, lang, mail } of TOUS) assert.ok(!TIRETS.test((mail.subject + mail.text + mail.html).split(AGENCE[lang]).join("")), `${nom} (${lang})`);
+  for (const { nom, lang, mail } of TOUS) assert.ok(!TIRETS.test(mail.subject + mail.text + mail.html), `${nom} (${lang})`);
 });
 
 await test("valeurs inserees echappees dans le HTML", () => {
@@ -203,13 +206,13 @@ await test("chaque chemin d'envoi client passe par le modele (sources)", () => {
   const lead = lire("lib/email/lead-emails.ts");
   assert.ok(/sendMail\(mailClientLead\(/.test(lead) && /corpsClient: corps/.test(lead) && /kind: "lead_client"/.test(lead));
   const est = lire("lib/email/estimation-emails.ts");
-  assert.ok(/sendMail\(mailClientEstimation\(/.test(est) && /sendMail\(mailAffinageEstimation\(/.test(est) && (est.match(/corpsClient: corps/g) ?? []).length === 2);
+  assert.ok(/sendMail\(mailClientEstimation\(/.test(est) && /sendMail\(mailAffinageEstimation\(/.test(est) && (est.match(/corpsClient: (?:corps|m\.body)/g) ?? []).length === 2);
   assert.ok(/\.\.\.mailDocuments\(/.test(lire("lib/conformite/mail.ts")) && /return mailDocuments\(o\)\.text/.test(lire("lib/conformite/mail.ts")));
   assert.ok(/\.\.\.mailPack\(langueMail, noms\)/.test(lire("lib/crm/pack.ts")));
   assert.ok(/const corps = emailClient\(\{ lang: langue, corps: t\("relance_mail\.corps"/.test(lire("app/admin/affaires/actions.ts")));
   assert.ok(/emailClient\(\{ lang: locale, corps: t\("mail_bien_corps"/.test(lire("app/admin/contacts/_components/FicheView.tsx")));
   const smtp = lire("lib/email/smtp.ts");
-  assert.ok(/if \(args\.corpsClient !== undefined\) \{\s*const m = emailClient\(\{ lang, corps: args\.corpsClient, preferences \}\)/.test(smtp));
+  assert.ok(/if \(args\.corpsClient !== undefined\) \{[\s\S]{0,140}const m = emailClient\(\{ lang: args\.locale === "lb" \? "lb" : lang, corps: args\.corpsClient, preferences, fin: args\.finClient \}\)/.test(smtp));
   assert.ok(/headers: entetesDesinscription\(args\)/.test(smtp), "en-tetes de desinscription poses a l'envoi");
 });
 
@@ -257,10 +260,12 @@ await test("marqueurs {LBR} {TVA} : rendu des e-mails strictement identique avan
   const { emailClient, mentionsGrises } = await import("../lib/email/layout");
   const h = (x: string) => createHash("sha256").update(x).digest("hex");
   const AVANT: Record<string, { text: string; html: string }> = {
-    fr: { text: "c2bd8ea42044c1d826586b309ecd9a27335bdf971e50e68c42ae5a8157c5d358", html: "63671626108dd76531165c7f98221b10871c465b8810c75ccd4f4dcebc4c3988" },
-    en: { text: "7be29738018fcf7fb13ddbe97c7447c350cc3f06a8d009d86a8aed17dd21817b", html: "02420844f0d170cbac17f05224a39fdce53a7bea9fe271005394cb7e746259d6" },
-    de: { text: "d1dad7f273d34dc13580272c16e97d36127834fcc6ea06cdde0eab1f65b6ee21", html: "3d8e7ec7b69d976070a1030bf50efbd4ebfa9afdc6f9ee2cf9534a99ed6d096e" },
-    lb: { text: "ece40c99c2ed7aa71ed3d2a15c5b652994d04c230952f9eea89befac248e31de", html: "af34e9e3124b5344945675e8d0f09f9db29ce76b51f3fb1f9f5ffe80e3349949" },
+    // Empreintes relevees de nouveau le 27 dec. 2026 (signature en tableaux pour
+    // Outlook, ligne agence sans tiret long, gris lisibles).
+    fr: { text: "8171f8cdd61dd9d88de0d82e07ceb1b07741f74a10a9a904b6a9a0acf4862070", html: "926b03849886f3e5296475ec5f758370c775950a9af714bdcf8c5bbec6d8fd7c" },
+    en: { text: "9206bdfff6b94d684126fa0176b0474be0c3bc12a1a6010a159c07735e2ec3ff", html: "f6ef6742b4db405970410c912e0463a5310bc9128c8d936f9bb18b0b583cd956" },
+    de: { text: "ba3dd579e47a41471eca8711e5ffa98e6fa12382166aa1bf4a3789b75a50f6c3", html: "b0deecfd74f1ad09952c50abf876b4b85c662cfe9b21b96b6921da071390f094" },
+    lb: { text: "47819adb275d171a85a86c4ea66c3b39637c2c3da14e7a100f94fa0dfbad94ce", html: "a286986ccc5bfae75db6bb4d0b37332cc83ae3d5438ba6bc65aeba32d95643c7" },
   };
   for (const l of ["fr", "en", "de", "lb"] as const) {
     const r = emailClient({ lang: l, corps: "Texte fictif de controle.", disponibilite: true });
