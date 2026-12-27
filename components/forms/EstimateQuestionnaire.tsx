@@ -33,7 +33,7 @@ import { Link } from "@/i18n/navigation";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { validateFirstName, validateLastName, validateEmail, validatePhone } from "@/lib/validators/contact";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { baremeDe, ecrireTarif, parcoursDe, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
+import { baremeDe, parcoursDe, prixHt, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 import {
   ATYPICALS,
   BASEMENTS,
@@ -82,7 +82,7 @@ interface PlaceSuggestion {
 
 /** Reponse de /api/estimate : jamais un prix. */
 interface Sent {
-  /** Le serveur n'a pas pu lire les tarifs : la visite est demandee sans montant. */
+  /** Le serveur n'a pas pu verifier le tarif accepte, ou aucun montant n'etait lisible : Julien le confirme. */
   tarifAConfirmer: boolean;
   delaiHeures: 24 | 48;
 }
@@ -289,7 +289,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
       if (res.status === 409) {
         const j = (await res.json().catch(() => ({}))) as { tarifs?: TarifsVisite };
         if (j.tarifs) setTarifs(j.tarifs);
-        setS((d) => ({ ...d, tarifAccepte: "" }));
+        setS((d) => ({ ...d, tarifAccepte: null }));
         setTarifChange(true);
         return go("visite");
       }
@@ -368,11 +368,13 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
   // ---- Visite : gratuite pour une vente, payante sinon -------------------------
   const convenance = parcoursDe(s.delaiVente) === "convenance";
   const tarif = convenance ? tarifDeEtat(s, tarifs) : null;
-  const montant = tarif ? ecrireTarif(tarif, locale) : null;
+  const montant = tarif ? prixHt(tarif, locale) : null;
+  /** Texte de la case, envoye tel quel avec l'accord : le serveur garde ce que le client a lu. */
+  const accord = montant ? t("tariff_accept", { tarif: montant }) : "";
   const surDevis = !baremeDe(s.type, num(s.livingSurface));
   /** Derniere ligne de la confirmation : ce qui se passe vraiment pour cette demande. */
-  const cas = !convenance ? "free" : surDevis ? "quote" : !montant || sent?.tarifAConfirmer ? "confirm" : "paid";
-  const suite = t(`done_${cas}_${s.visite === "oui" ? "yes" : "no"}`, { tarif: montant?.ttc ?? "" });
+  const cas = !convenance ? "free" : surDevis ? "quote" : !montant ? "confirm" : "paid";
+  const suite = t(cas === "paid" && s.visite === "oui" && sent?.tarifAConfirmer ? "done_check_yes" : `done_${cas}_${s.visite === "oui" ? "yes" : "no"}`, { tarif: montant ?? "" });
 
   // ---- Reponses deja donnees ------------------------------------------------
   const sq = (v: string) => formatSurface(num(v) || 0, locale);
@@ -833,8 +835,8 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
             {convenance && (
               <div className="flex flex-col items-center gap-2 text-center" data-tarif-visite>
                 <span className="t-eyebrow">{t("tariff_label")}</span>
-                <p className="font-display text-[clamp(32px,9vw,52px)] font-extrabold leading-tight">{montant ? t("tariff_ttc", { tarif: montant.ttc }) : t(surDevis ? "tariff_quote" : "tariff_on_request")}</p>
-                <p className="max-w-[560px] text-[17px] leading-relaxed">{montant ? t("tariff_ht", { ht: montant.ht, tva: montant.tva }) : t(surDevis ? "tariff_quote_sub" : "tariff_on_request_sub")}</p>
+                <p className="font-display text-[clamp(32px,9vw,52px)] font-extrabold leading-tight">{montant ?? t(surDevis ? "tariff_quote" : "tariff_on_request")}</p>
+                <p className="max-w-[560px] text-[17px] leading-relaxed">{t(montant ? "tariff_invoice" : surDevis ? "tariff_quote_sub" : "tariff_on_request_sub")}</p>
               </div>
             )}
             <ChoiceList
@@ -844,12 +846,12 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
                 { key: "non", label: t("visit_no"), sub: t("visit_no_sub") },
               ]}
               value={s.visite}
-              onPick={(k) => setS((d) => ({ ...d, visite: k as QState["visite"], tarifAccepte: "" }))}
+              onPick={(k) => setS((d) => ({ ...d, visite: k as QState["visite"], tarifAccepte: null }))}
             />
-            {tarif && montant && s.visite === "oui" && (
+            {tarif && s.visite === "oui" && (
               <div className="mx-auto w-full max-w-[560px] text-left">
-                <CheckLine checked={s.tarifAccepte === String(tarif.ttcCentimes)} onChange={(v) => set("tarifAccepte", v ? String(tarif.ttcCentimes) : "")} required invalid={showErrors && !ready}>
-                  {t("tariff_accept", { tarif: montant.ttc })}
+                <CheckLine checked={stepReady("visite", s, CURRENT_YEAR, tarifs)} onChange={(v) => set("tarifAccepte", v ? { ...tarif, texte: accord } : null)} required invalid={showErrors && !ready}>
+                  {accord}
                 </CheckLine>
               </div>
             )}

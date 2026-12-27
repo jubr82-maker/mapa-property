@@ -8,7 +8,7 @@
 // Le dernier ecran confirme la demande ; Julien etudie le bien et repond sous
 // 24 h (48 h le week-end). Coordonnees obligatoires, telephone facultatif.
 import { luxembourgIsoDate } from "@/lib/datetime";
-import { parcoursDe, RAISONS, tarifVisite, type Tarif, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
+import { memeTarif, parcoursDe, RAISONS, tarifVisite, type Accord, type Tarif, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 
 // Decision du 17 dec. 2026 : trois types seulement. Le penthouse passe par
 // l'ecran etage (FLOORS), le duplex par l'ecran type de logement (ATYPICALS),
@@ -153,8 +153,8 @@ export interface QState {
   delaiVente: "" | DelaiVente;
   /** Visite souhaitee : gratuite pour une vente, payante avec rapport ecrit sinon. */
   visite: YesNo;
-  /** Montant TTC accepte (centimes) ; il doit rester egal au tarif affiche. Jamais garde dans le navigateur. */
-  tarifAccepte: string;
+  /** Tarif accepte et texte exact de la case ; il doit rester egal au tarif affiche. Jamais garde dans le navigateur. */
+  tarifAccepte: Accord | null;
   /** Rue et numero du bien (obligatoire, jamais garde dans le navigateur). */
   adresse: string;
   /** Langue de la reponse ; vide : celle de la page. */
@@ -223,7 +223,7 @@ export const INITIAL_STATE: QState = {
   anneeAchat: "",
   delaiVente: "",
   visite: "",
-  tarifAccepte: "",
+  tarifAccepte: null,
   adresse: "",
   replyLang: "",
   optSixMois: false,
@@ -412,7 +412,7 @@ export function stepReady(id: StepId, s: QState, currentYear: number, tarifs: Ta
       if (s.visite === "non" || parcoursDe(s.delaiVente) !== "convenance") return true;
       // Visite payante : le montant accepte est celui affiche maintenant.
       const tarif = tarifDeEtat(s, tarifs);
-      return !tarif || s.tarifAccepte === String(tarif.ttcCentimes);
+      return !tarif || (!!s.tarifAccepte && memeTarif(s.tarifAccepte, tarif));
     }
     case "coordonnees":
     case "resultat":
@@ -563,7 +563,7 @@ export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unk
   Object.assign(body, {
     delaiVente: s.delaiVente || undefined,
     visiteDemandee: s.visite === "oui",
-    tarifAccepte: s.visite === "oui" && parcoursDe(s.delaiVente) === "convenance" ? optNum(s.tarifAccepte) : undefined,
+    tarifAccepte: s.visite === "oui" && parcoursDe(s.delaiVente) === "convenance" ? (s.tarifAccepte ?? undefined) : undefined,
     prixAchat: optNum(s.prixAchat),
     anneeAchat: optNum(s.anneeAchat),
     adresseBien: s.adresse.trim() || undefined,

@@ -546,7 +546,7 @@ const CHAMPS_FICHE = [
   "papApprouve", "unitsCount", "shopsCount", "annualRent", "occupancyPct", "year", "condition", "energy", "bedrooms", "bathrooms", "worksLevel", "works",
   "worksYear", "worksAmount", "poolYear", "futureWorks", "balconyArea", "terraceArea", "gardenArea", "caveArea", "cellar", "closedGarages", "floorType", "lift", "vefa",
   "atypicalType", "totalFloors", "parkingIndoor", "parkingOutdoor", "parkingInterior", "parkingExterior", "houseKind", "levels", "basementKind",
-  "basementFinishedSqm", "delaiVente", "visiteDemandee", "visiteSurDevis", "visiteTarif", "visiteTarifAccepteLe", "prixAchat", "anneeAchat", "adresseBien", "relanceAccord", "relanceAccordLe", "replyLang", "optSixMois", "optSixMoisLe",
+  "basementFinishedSqm", "delaiVente", "visiteDemandee", "visiteSurDevis", "visiteTarif", "visiteTarifTexte", "visiteTarifAccepteLe", "visiteTarifEcart", "prixAchat", "anneeAchat", "adresseBien", "relanceAccord", "relanceAccordLe", "replyLang", "optSixMois", "optSixMoisLe",
   "optBarometre", "optBarometreLe", "locale", "asOfYear",
 ] as const;
 const storedInputs = (body: Record<string, unknown>): Record<string, unknown> =>
@@ -627,9 +627,10 @@ async function handlePost(req: Request) {
   const type = body.type as QType;
 
   // Raison de la demande et visite (27 dec. 2026) : parcours VENTE (visite
-  // gratuite) ou CONVENANCE (visite et rapport payants). Le tarif du moment
-  // fait foi : si le client en a accepte un autre, il voit le nouveau d'abord.
-  // Tarifs illisibles : la demande passe sans montant, « tarif a confirmer ».
+  // gratuite) ou CONVENANCE (visite et rapport payants). L'accord du
+  // client est toujours garde ; si le tarif en vigueur differe ou ne se lit
+  // pas, la demande porte « tarif a confirmer ». Refus seulement quand un
+  // tarif existe et que le client n'a rien accepte.
   const tarifs = await lireTarifs();
   const visite = poserVisite(body as Record<string, unknown>, tarifs, recuLe);
   if (visite === "raison") return invalide("delaiVente", "invalid");

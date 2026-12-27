@@ -1,7 +1,7 @@
 // Tarifs de la visite payante pour les pages publiques (27 dec. 2026). Lus
-// dans reglages_prix par le serveur, gardes en cache et rafraichis des que
-// Julien change un tarif (etiquette) : le cache ne garde donc jamais un ancien
-// tarif. Base illisible, SQL absent ou tarif manquant : null, et le site ecrit
+// dans reglages_prix par le serveur, gardes en cache 5 minutes au plus et
+// rafraichis a chaque enregistrement dans Pilotage (etiquette). Le serveur
+// compare de toute facon le tarif accepte au tarif en vigueur. Base illisible, SQL absent ou tarif manquant : null, et le site ecrit
 // « Tarif communique sur demande ». Aucun tarif de secours nulle part.
 import { unstable_cache } from "next/cache";
 import { supabaseService } from "@/lib/supabase-service";
@@ -30,22 +30,25 @@ export async function lireTarifs(): Promise<TarifsVisite | null> {
   }
 }
 
-// Une lecture ratee n'est jamais mise en cache : elle sort par une erreur.
+const DUREE_S = 300;
+// Une lecture ratee n'est jamais mise en cache : elle sort par une erreur. La
+// tranche de 5 minutes fait partie de la cle : sans elle, le cache rendrait
+// encore l'ancien tarif, une fois la duree passee, pendant qu'il se rafraichit.
 const enCache = unstable_cache(
-  async () => {
+  async (tranche: number) => {
     const t = await lireTarifs();
-    if (!t) throw new Error("tarifs illisibles");
+    if (!t) throw new Error(`tarifs illisibles (tranche ${tranche})`);
     return t;
   },
-  ["tarifs-visite-v2"],
-  { revalidate: 86400, tags: [TARIFS_VISITE_TAG] },
+  ["tarifs-visite-v3"],
+  { revalidate: DUREE_S, tags: [TARIFS_VISITE_TAG] },
 );
 // Sa seule utilite : une page faite sans tarif se refait au bout de 5 minutes, pas le lendemain.
-const nouvelEssai = unstable_cache(async () => 0, ["tarifs-visite-panne"], { revalidate: 300, tags: [TARIFS_VISITE_TAG] });
+const nouvelEssai = unstable_cache(async () => 0, ["tarifs-visite-panne"], { revalidate: DUREE_S, tags: [TARIFS_VISITE_TAG] });
 
 export async function tarifsPublics(): Promise<TarifsVisite | null> {
   try {
-    return await enCache();
+    return await enCache(Math.floor(Date.now() / (DUREE_S * 1000)));
   } catch {
     await nouvelEssai().catch(() => 0);
     return null;
