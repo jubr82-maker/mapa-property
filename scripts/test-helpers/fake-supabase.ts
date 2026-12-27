@@ -42,7 +42,9 @@ function matches(row: Row, key: string, expr: string): boolean {
   const i = expr.indexOf(".");
   const op = expr.slice(0, i);
   const raw = expr.slice(i + 1);
-  const val = row[key];
+  // « colonne->>cle » : champ d'une colonne JSON, comme PostgREST.
+  const [colonne, cle] = key.split("->>");
+  const val = cle === undefined ? row[key] : (row[colonne] as Row | null | undefined)?.[cle];
   const s = val === null || val === undefined ? null : String(val);
   switch (op) {
     case "eq": return s === String(coerce(raw)) || val === coerce(raw);

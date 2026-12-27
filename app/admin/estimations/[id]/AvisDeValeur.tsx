@@ -10,6 +10,7 @@ import { BrouillonOutlook } from "@/components/admin/BrouillonOutlook";
 import { CompteARebours } from "@/components/admin/CompteARebours";
 import { calculerAvis, coherenceAchat, montantDe, type Avis } from "@/lib/estimation/avis-calcul";
 import { formatDecimal, formatPrice } from "@/lib/format/numbers";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { brouillonAvisAction, emailAvisAction, enregistrerAvisAction, envoyerAvisAction, marquerEnvoyeAction, type ReponseAvis } from "../avis-actions";
 
 const LANGUES = ["fr", "en", "de", "lb"] as const;
@@ -106,7 +107,7 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
           {!envoye ? <CompteARebours echeance={p.echeance} maintenant={p.maintenant} /> : null}
         </div>
       </div>
-      {!p.disponible ? <p className="kn-bandeau">{t("erreur_sql70")}</p> : null}
+      {!p.disponible ? <p className="kn-bandeau"><TexteEntier texte={t("erreur_sql70")} /></p> : null}
 
       <div className="kn-bloc">
         <h3 className="kn-h3">{t("fiche")}</h3>

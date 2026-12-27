@@ -9,8 +9,17 @@
   "avis_email": {
     "subject": "Votre avis de valeur indicatif MAPA Property",
     "salutation": "Bonjour,",
-    "body": "Vous trouverez en pièce jointe l'avis de valeur indicatif de votre bien. J'y détaille le calcul ligne par ligne, à partir du prix de référence de votre commune et des informations que vous m'avez transmises.\n\nCet avis se fait sans visite. Si vous le souhaitez, je viens voir votre bien pour une estimation précise. C'est gratuit et sans engagement.\n\nPour toute question, il vous suffit de répondre à cet e-mail.",
+    "body": "Vous trouverez en pièce jointe l'avis de valeur indicatif de votre bien. J'y détaille le calcul ligne par ligne, à partir du prix de référence de votre commune et des informations que vous m'avez transmises.\n\nCet avis est gratuit et se fait sans visite. {visite}\n\nPour toute question, il vous suffit de répondre à cet e-mail.",
+    "visite_vente": "Si vous le souhaitez, je viens voir votre bien. La visite d'estimation est gratuite et sans engagement.",
+    "visite_convenance": "Si vous le souhaitez, je viens voir votre bien et je vous remets un rapport écrit. Sans projet de vente, la visite et le rapport écrit sont payants\u00a0: {tarif} TTC pour votre bien.",
+    "visite_devis": "Si vous le souhaitez, je viens voir votre bien et je vous remets un rapport écrit. Sans projet de vente, la visite et le rapport écrit sont payants\u00a0: je vous envoie d'abord un devis.",
+    "visite_general": "Si vous vendez, la visite d'estimation est gratuite et sans engagement. Sans projet de vente, la visite et le rapport écrit sont payants, à partir de {tarif} TTC.",
     "fichier": "avis-de-valeur"
+  },
+  "rapport_email": {
+    "subject": "Votre rapport écrit MAPA Property",
+    "body": "Merci de m'avoir reçu chez vous. Vous trouverez en pièce jointe le rapport écrit de la visite, avec mon avis de valeur pour votre bien.\n\nPour toute question, il vous suffit de répondre à cet e-mail.",
+    "fichier": "rapport-ecrit"
   },
   "repere": {
     "title": "Le repère de votre commune",
@@ -203,10 +212,14 @@
     "achat": "Achat",
     "projet": "Projet",
     "p_3_mois": "Vendre tout de suite",
-    "p_6_mois": "Vendre dans 6 mois",
-    "p_annee": "Vendre dans 1 an",
+    "p_achat_vente": "Acheter un autre bien et vendre celui-ci",
+    "p_succession": "Succession",
+    "p_separation": "Séparation",
+    "p_banque": "Banque ou refinancement",
+    "p_6_mois": "Vendre dans les 6 mois",
+    "p_annee": "Vendre dans l'année",
     "p_plus_tard": "Vendre plus tard",
-    "p_valeur_seule": "Connaître la valeur",
+    "p_valeur_seule": "Connaître la valeur, sans projet de vente",
     "poste_toiture": "Toiture",
     "poste_facade_isolation": "Façade et isolation",
     "poste_menuiseries": "Fenêtres",

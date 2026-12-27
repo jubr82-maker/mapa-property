@@ -33,6 +33,7 @@ import { Link } from "@/i18n/navigation";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { validateFirstName, validateLastName, validateEmail, validatePhone } from "@/lib/validators/contact";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { ecrireTarif, parcoursDe, TARIFS_DEFAUT, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 import {
   ATYPICALS,
   BASEMENTS,
@@ -61,6 +62,7 @@ import {
   stepForRefusal,
   stepReady,
   stepsFor,
+  tarifDeEtat,
   togglePick,
   workIssue,
   worksLevelOf,
@@ -88,7 +90,7 @@ type Blocked = { kind: "country" | "commune"; suggestions: PlaceSuggestion[] };
 const CURRENT_YEAR = new Date().getFullYear();
 const STORAGE_KEY = "mapa-estimation-questionnaire";
 // Coordonnees, adresse, prix d'achat, loyers et accords : jamais gardes dans le navigateur.
-const NOT_STORED: (keyof QState)[] = ["firstName", "lastName", "email", "phone", "message", "rgpdConsent", "adresse", "optSixMois", "optBarometre", "prixAchat", "anneeAchat", "rents", "piege"];
+const NOT_STORED: (keyof QState)[] = ["firstName", "lastName", "email", "phone", "message", "rgpdConsent", "adresse", "optSixMois", "optBarometre", "prixAchat", "anneeAchat", "rents", "tarifAccepte", "piege"];
 
 function newId(): string {
   try {
@@ -108,10 +110,10 @@ function writeUrl(id: StepId, mode: "push" | "replace") {
 }
 
 /** Ecran autorise : dans le parcours, sans sauter une question sans reponse ; confirmation seulement apres l'envoi. */
-function resolveStep(wanted: string | null, s: QState, sent: boolean): StepId {
+function resolveStep(wanted: string | null, s: QState, sent: boolean, tarifs: TarifsVisite): StepId {
   if (sent) return "resultat";
   const path = stepsFor(s.type);
-  const firstMissing = path.findIndex((id) => id !== "resultat" && !stepReady(id, s, CURRENT_YEAR));
+  const firstMissing = path.findIndex((id) => id !== "resultat" && !stepReady(id, s, CURRENT_YEAR, tarifs));
   const last = path.length - 2;
   const limit = firstMissing === -1 ? last : Math.min(firstMissing, last);
   const i = path.indexOf(wanted as StepId);
@@ -119,7 +121,8 @@ function resolveStep(wanted: string | null, s: QState, sent: boolean): StepId {
   return path[Math.min(i, limit)];
 }
 
-export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[] }) {
+/** `tarifs` : reglages du jour, lus par le serveur ; le TTC est calcule ici, jamais ecrit en dur. */
+export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = TARIFS_DEFAUT }: { places?: EstimatePlace[]; tarifs?: TarifsVisite }) {
   const t = useTranslations("estimate_questionnaire");
   const tf = useTranslations("estimate_form");
   const tRgpd = useTranslations("rgpd");
@@ -136,6 +139,9 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
   const [showErrors, setShowErrors] = useState(false);
   const [touched, setTouched] = useState({ first: false, last: false, email: false, phone: false, adresse: false });
   const [consentTried, setConsentTried] = useState(false);
+  const [tarifs, setTarifs] = useState<TarifsVisite>(tarifsServeur);
+  /** Tarif change entre l'affichage et l'envoi : le client revoit l'ecran du tarif. */
+  const [tarifChange, setTarifChange] = useState(false);
   const [placeFieldKey, setPlaceFieldKey] = useState(0);
   const sessionIdRef = useRef("");
 
@@ -165,10 +171,12 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
   // Refs lues par l'ecouteur du bouton retour du navigateur.
   const stateRef = useRef(s);
   const sentRef = useRef(sent);
+  const tarifsRef = useRef(tarifs);
   useEffect(() => {
     stateRef.current = s;
     sentRef.current = sent;
-  }, [s, sent]);
+    tarifsRef.current = tarifs;
+  }, [s, sent, tarifs]);
 
   // Premier affichage : reponses gardees, puis ecran demande dans l'adresse.
   useEffect(() => {
@@ -189,7 +197,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
     // Identifiant de session : celui du suivi avec l'accord statistiques
     // seulement, sinon un identifiant propre a l'onglet (aucun cookie lu).
     sessionIdRef.current = readTrackingSessionId() ?? (sid || newId());
-    const target = resolveStep(new URLSearchParams(window.location.search).get("etape"), restored, false);
+    const target = resolveStep(new URLSearchParams(window.location.search).get("etape"), restored, false, tarifsRef.current);
     // Stockage et adresse lisibles apres le premier rendu seulement (rendu serveur identique).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setS(restored);
@@ -203,7 +211,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
   useEffect(() => {
     const onPop = () => {
       const wanted = new URLSearchParams(window.location.search).get("etape");
-      const target = resolveStep(wanted, stateRef.current, Boolean(sentRef.current));
+      const target = resolveStep(wanted, stateRef.current, Boolean(sentRef.current), tarifsRef.current);
       setStepId(target);
       setShowErrors(false);
       if (target !== wanted) writeUrl(target, "replace");
@@ -256,6 +264,8 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
 
   const submit = async (override?: PlaceSuggestion) => {
     if (!contactReady || pending) return;
+    // Une reponse changee en revenant en arriere peut changer le tarif : il se relit avant l'envoi.
+    if (!stepReady("vente", s, CURRENT_YEAR) || !stepReady("visite", s, CURRENT_YEAR, tarifs)) return go(s.delaiVente ? "visite" : "vente");
     const state: QState = {
       ...s,
       ...(override ? { locality: override.name, commune: override.commune, quartier: placesByName.get(override.name)?.quartier ?? "" } : {}),
@@ -274,6 +284,13 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
       setCaptchaToken(null);
       if (res.status === 403) return setError("captcha");
       if (res.status === 429) return setError("limit");
+      if (res.status === 409) {
+        const j = (await res.json().catch(() => ({}))) as { tarifs?: TarifsVisite };
+        if (j.tarifs) setTarifs(j.tarifs);
+        setS((d) => ({ ...d, tarifAccepte: "" }));
+        setTarifChange(true);
+        return go("visite");
+      }
       if (res.status === 422) {
         const j = (await res.json().catch(() => ({}))) as { reason?: string; suggestions?: PlaceSuggestion[] };
         return setBlocked({ kind: j.reason === "commune" ? "commune" : "country", suggestions: Array.isArray(j.suggestions) ? j.suggestions : [] });
@@ -306,7 +323,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
     if (hydrated) mesurerEstimation(stepId);
   }, [hydrated, stepId]);
 
-  const ready = stepId === "coordonnees" ? contactReady : stepReady(stepId, s, CURRENT_YEAR);
+  const ready = stepId === "coordonnees" ? contactReady : stepReady(stepId, s, CURRENT_YEAR, tarifs);
 
   const onContinue = () => {
     if (stepId === "coordonnees") {
@@ -339,11 +356,19 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
     setMaxIdx(0);
     setTouched({ first: false, last: false, email: false, phone: false, adresse: false });
     setConsentTried(false);
+    setTarifChange(false);
     setPlaceFieldKey((k) => k + 1);
     stateRef.current = INITIAL_STATE;
     sentRef.current = null;
     go("type");
   };
+
+  // ---- Visite : gratuite pour une vente, payante sinon -------------------------
+  const convenance = parcoursDe(s.delaiVente) === "convenance";
+  const tarif = convenance ? tarifDeEtat(s, tarifs) : null;
+  const montant = tarif ? ecrireTarif(tarif, locale) : null;
+  /** Derniere ligne de la confirmation : ce qui se passe vraiment pour cette demande. */
+  const suite = convenance ? t(`done_${tarif ? "paid" : "quote"}_${s.visite === "oui" ? "yes" : "no"}`, { tarif: montant?.ttc ?? "" }) : t(s.visite === "oui" ? "done_free_yes" : "done_free_no");
 
   // ---- Reponses deja donnees ------------------------------------------------
   const sq = (v: string) => formatSurface(num(v) || 0, locale);
@@ -442,6 +467,8 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
       }
       case "vente":
         return { label: L("r_sale"), value: s.delaiVente ? t(`sale_${s.delaiVente}`) : "" };
+      case "visite":
+        return { label: L("r_visit"), value: !s.visite ? "" : s.visite === "non" ? t("v_visit_none") : t(convenance ? "v_visit_paid" : "v_visit_free") };
       case "coordonnees":
       case "resultat":
         return { label: "", value: "" };
@@ -451,7 +478,7 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
   const isResult = stepId === "resultat" && sent !== null;
   const answered = path
     .map((id, j) => ({ id, j }))
-    .filter(({ id, j }) => id !== "resultat" && id !== "coordonnees" && j !== idx && (j < idx || (j <= maxIdx && stepReady(id, s, CURRENT_YEAR))));
+    .filter(({ id, j }) => id !== "resultat" && id !== "coordonnees" && j !== idx && (j < idx || (j <= maxIdx && stepReady(id, s, CURRENT_YEAR, tarifs))));
   const progress = Math.round((Math.min(idx, total) / Math.max(1, total)) * 100);
   const pad = (n: number) => String(n).padStart(2, "0");
   const triplet = (key: "constructible" | "viabilise" | "pap", label: string) => (
@@ -497,11 +524,11 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
 
       <section ref={stepRef} className="flex w-full min-w-0 scroll-mt-28 flex-col items-stretch gap-9">
         {isResult && sent ? (
-          <Confirmation delai={sent.delaiHeures} onRestart={restart} t={t} />
+          <Confirmation delai={sent.delaiHeures} suite={suite} onRestart={restart} t={t} />
         ) : (
           <div className="flex flex-col items-center gap-3.5 text-center">
             <span className="t-eyebrow text-gold-text">{t("question_count", { n: pad(idx + 1), total: pad(total) })}</span>
-            <h2 className="t-h2 break-words">{t(TITLES[stepId])}</h2>
+            <h2 className="t-h2 break-words">{t(stepId === "visite" && convenance ? "q_visit_title_paid" : TITLES[stepId])}</h2>
             {subOf(stepId, s, t) && <p className="max-w-[560px] text-[17px] leading-relaxed text-ink-mid">{subOf(stepId, s, t)}</p>}
           </div>
         )}
@@ -792,9 +819,42 @@ export function EstimateQuestionnaire({ places = [] }: { places?: EstimatePlace[
           <ChoiceList label={t("q_sale_title")} options={DELAIS_PROPOSES.map((d) => ({ key: d, label: t(`sale_${d}`), sub: "" }))} value={s.delaiVente} onPick={(k) => set("delaiVente", k as QState["delaiVente"])} />
         )}
 
+        {stepId === "visite" && (
+          <>
+            {tarifChange && (
+              <p role="alert" className="text-center text-[15px] font-semibold text-gold-text">
+                {t("tariff_changed")}
+              </p>
+            )}
+            {convenance && (
+              <div className="flex flex-col items-center gap-2 text-center" data-tarif-visite>
+                <span className="t-eyebrow">{t("tariff_label")}</span>
+                <p className="font-display text-[clamp(32px,9vw,52px)] font-extrabold leading-tight">{montant ? t("tariff_ttc", { tarif: montant.ttc }) : t("tariff_quote")}</p>
+                <p className="max-w-[560px] text-[17px] leading-relaxed">{montant ? t("tariff_ht", { ht: montant.ht, tva: montant.tva }) : t("tariff_quote_sub")}</p>
+              </div>
+            )}
+            <ChoiceList
+              label={t(convenance ? "q_visit_title_paid" : "q_visit_title")}
+              options={[
+                { key: "oui", label: t(convenance ? "visit_paid_yes" : "visit_free_yes"), sub: "" },
+                { key: "non", label: t("visit_no"), sub: t("visit_no_sub") },
+              ]}
+              value={s.visite}
+              onPick={(k) => setS((d) => ({ ...d, visite: k as QState["visite"], tarifAccepte: "" }))}
+            />
+            {tarif && montant && s.visite === "oui" && (
+              <div className="mx-auto w-full max-w-[560px] text-left">
+                <CheckLine checked={s.tarifAccepte === String(tarif.ttcCentimes)} onChange={(v) => set("tarifAccepte", v ? String(tarif.ttcCentimes) : "")} required invalid={showErrors && !ready}>
+                  {t("tariff_accept", { tarif: montant.ttc })}
+                </CheckLine>
+              </div>
+            )}
+          </>
+        )}
+
         {stepId !== "coordonnees" && showErrors && !ready && (
           <p role="alert" className="text-center text-[15px] font-semibold text-gold-text">
-            {t("answer_missing")}
+            {stepId === "visite" && s.visite === "oui" ? t("tariff_accept_error") : t("answer_missing")}
           </p>
         )}
 
@@ -987,6 +1047,7 @@ const TITLES: Record<StepId, string> = {
   parkings: "q_parking_title",
   achat: "q_purchase_title",
   vente: "q_sale_title",
+  visite: "q_visit_title",
   coordonnees: "q_contact_title",
   resultat: "done_title",
 };
@@ -1006,6 +1067,7 @@ const SUBS: Partial<Record<StepId, string>> = {
 };
 
 function subOf(id: StepId, s: QState, t: T): string {
+  if (id === "visite") return t(parcoursDe(s.delaiVente) === "convenance" ? "q_visit_sub_paid" : "q_visit_sub");
   const k = SUBS[id];
   return !k || (id === "surface" && s.type === "commerce") ? "" : t(k);
 }
@@ -1014,8 +1076,8 @@ function subOf(id: StepId, s: QState, t: T): string {
 
 const chosen = (active: boolean) => (active ? "bg-ink text-bg" : "bg-ink/[0.06] text-ink hover:bg-ink/10");
 
-/** Demande recue : coche qui se remplit, suite en trois points, aucun prix. */
-function Confirmation({ delai, onRestart, t }: { delai: 24 | 48; onRestart: () => void; t: T }) {
+/** Demande recue : coche qui se remplit, suite en trois points, aucun prix du bien. `suite` : la visite, selon le parcours. */
+function Confirmation({ delai, suite, onRestart, t }: { delai: 24 | 48; suite: string; onRestart: () => void; t: T }) {
   return (
     <div role="status" className="est-apparait flex flex-col items-center gap-7 text-center" data-estimation-confirmation>
       <svg viewBox="0 0 64 64" className="est-coche size-20 text-ink" fill="none" aria-hidden="true">
@@ -1024,10 +1086,10 @@ function Confirmation({ delai, onRestart, t }: { delai: 24 | 48; onRestart: () =
       </svg>
       <h2 className="t-h2 break-words">{t("done_title")}</h2>
       <ol className="flex w-full max-w-[600px] flex-col gap-5 text-left">
-        {["done_1", "done_2", "done_3"].map((k, i) => (
-          <li key={k} className="grid grid-cols-[36px_minmax(0,1fr)] items-start gap-3 text-[17px] leading-relaxed">
+        {[t("done_1"), t("done_2", { heures: delai }), suite].map((texte, i) => (
+          <li key={i} className="grid grid-cols-[36px_minmax(0,1fr)] items-start gap-3 text-[17px] leading-relaxed">
             <span className="font-display text-3xl font-bold leading-none text-gold-text">{i + 1}</span>
-            <span>{t(k, { heures: delai })}</span>
+            <span>{texte}</span>
           </li>
         ))}
       </ol>

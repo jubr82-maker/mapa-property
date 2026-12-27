@@ -24,6 +24,7 @@ import { createTranslator } from "next-intl";
 import { resolveFonts, type ResolvedFonts } from "@/lib/admin/exports/pdf";
 import { VO_BLACK, VO_GOLD, VO_GREY, VO_LINE } from "@/lib/admin/exports/theme";
 import { estimationInputEntries, formatInputNumber, realMethodShares, type NumberFormatters } from "@/lib/estimation/display";
+import { CHAMPS_VISITE } from "@/lib/estimation/tarifs-visite";
 import { advisorContactLines } from "@/lib/contact/reveal-lines";
 import { annexLayout, EMPTY_ANNEXES, type AnnexLayout, type AnnexMeta } from "@/lib/estimation/value-opinion-annex-layout";
 import { calculerAvis, montantDe, type Avis } from "@/lib/estimation/avis";
@@ -65,6 +66,8 @@ const HIDDEN_INPUTS = new Set([
   "email", "phone", "name", "contactEmail", "contactPhone", "contactName", "rgpdConsent", "consent",
   "locale", "comparablesPpsqm", "rentData", "rentPerM2Month", "yieldRate", "attribution", "honeypot",
   "turnstileToken", "country",
+  // Raison de la demande, achat et accord de relance : usage interne, jamais dans le PDF du client.
+  "delaiVente", "prixAchat", "anneeAchat", "relanceAccord", "relanceAccordLe", "origine", "replyLang", ...CHAMPS_VISITE,
 ]);
 const ENUM_GROUP_BY_INPUT: Record<string, string> = {
   type: "propertyType",

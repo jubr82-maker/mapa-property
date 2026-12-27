@@ -7,6 +7,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { formatDecimal, formatPrice } from "@/lib/format/numbers";
+import { NomPropre } from "@/components/ui/NomPropre";
 import { changerReglagesAction, repondrePropositionAction, type Changement, type Reponse } from "../actions";
 
 const nombre = (v: string) => (v.trim() === "" || !Number.isFinite(Number(v.replace(",", "."))) ? null : Number(v.replace(",", ".")));
@@ -59,7 +60,7 @@ export function Communes({ communes, disponible }: { communes: CommuneReglee[]; 
         {vues.map((c) => (
           <div key={c.commune} className="kn-longue">
             <div>
-              <p className="kn-fort">{c.commune}</p>
+              <p className="kn-fort"><NomPropre texte={c.commune} /></p>
               <p className="kn-note">{t("utilise", { appartement: utilise(c.appartement, valeur(c)), maison: utilise(c.maison, valeur(c)) })}</p>
             </div>
             <div className="kn-valeur">
@@ -75,10 +76,10 @@ export function Communes({ communes, disponible }: { communes: CommuneReglee[]; 
   );
 }
 
-export type ReglageLigne = { genre: "ponderation" | "montant" | "divers"; cle: string; libelle: string; unite: string; valeur: number };
+export type ReglageLigne = { genre: "ponderation" | "montant" | "divers"; cle: string; libelle: string; unite: string; valeur: number; pas?: number };
 export type GroupeReglages = { titre: string; lignes: ReglageLigne[] };
 
-export function Valeurs({ groupes, disponible }: { groupes: GroupeReglages[]; disponible: boolean }) {
+export function Valeurs({ groupes, disponible, titre, aide }: { groupes: GroupeReglages[]; disponible: boolean; titre: string; aide: string }) {
   const { t, enCours, lancer, etat } = useEnregistrement();
   const [motif, setMotif] = useState("");
   const [change, setChange] = useState<Record<string, string>>({});
@@ -89,8 +90,8 @@ export function Valeurs({ groupes, disponible }: { groupes: GroupeReglages[]; di
   });
   return (
     <div className="kn-bloc">
-      <h2 className="kn-h2">{t("criteres_titre")}</h2>
-      <p className="kn-note">{t("criteres_aide")}</p>
+      <h2 className="kn-h2">{titre}</h2>
+      <p className="kn-note">{aide}</p>
       <div className="kn-champs">
         <label className="kn-champ">{t("motif")}<input className="kn-saisie" value={motif} maxLength={300} onChange={(e) => setMotif(e.target.value)} /></label>
       </div>
@@ -107,7 +108,7 @@ export function Valeurs({ groupes, disponible }: { groupes: GroupeReglages[]; di
                 <label key={cle(l)}>
                   <span>{l.libelle}</span>
                   <span className="kn-valeur">
-                    <input className="kn-saisie kn-saisie-court" type="number" inputMode="decimal" step={l.unite === "€" ? 100 : 1} value={change[cle(l)] ?? String(l.valeur)} onChange={(e) => setChange((x) => ({ ...x, [cle(l)]: e.target.value }))} />
+                    <input className="kn-saisie kn-saisie-court" type="number" inputMode="decimal" step={l.pas ?? (l.unite === "€" ? 100 : 1)} value={change[cle(l)] ?? String(l.valeur)} onChange={(e) => setChange((x) => ({ ...x, [cle(l)]: e.target.value }))} />
                     <span>{l.unite}</span>
                   </span>
                 </label>

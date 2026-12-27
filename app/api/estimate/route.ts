@@ -24,6 +24,8 @@ import { chargerPrixImportes, langueReponse, preparerEtRanger } from "@/lib/esti
 import type { PrixImporte } from "@/lib/estimation/prix-reference";
 import { lireOrigine } from "@/lib/reseaux/liens";
 import { genererRepere } from "@/lib/estimation/repere-pdf";
+import { lireVisite, poserVisite } from "@/lib/estimation/tarifs-visite";
+import { lireTarifs, tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
 import {
   estimate as estimateEvs,
   isCountryNotCoveredError,
@@ -544,7 +546,7 @@ const CHAMPS_FICHE = [
   "papApprouve", "unitsCount", "shopsCount", "annualRent", "occupancyPct", "year", "condition", "energy", "bedrooms", "bathrooms", "worksLevel", "works",
   "worksYear", "worksAmount", "poolYear", "futureWorks", "balconyArea", "terraceArea", "gardenArea", "caveArea", "cellar", "closedGarages", "floorType", "lift", "vefa",
   "atypicalType", "totalFloors", "parkingIndoor", "parkingOutdoor", "parkingInterior", "parkingExterior", "houseKind", "levels", "basementKind",
-  "basementFinishedSqm", "delaiVente", "prixAchat", "anneeAchat", "adresseBien", "relanceAccord", "relanceAccordLe", "replyLang", "optSixMois", "optSixMoisLe",
+  "basementFinishedSqm", "delaiVente", "visiteDemandee", "visiteSurDevis", "visiteTarif", "visiteTarifAccepteLe", "prixAchat", "anneeAchat", "adresseBien", "relanceAccord", "relanceAccordLe", "replyLang", "optSixMois", "optSixMoisLe",
   "optBarometre", "optBarometreLe", "locale", "asOfYear",
 ] as const;
 const storedInputs = (body: Record<string, unknown>): Record<string, unknown> =>
@@ -623,6 +625,14 @@ async function handlePost(req: Request) {
     return NextResponse.json({ error: "missing_fields" }, { status: 400 });
   }
   const type = body.type as QType;
+
+  // Raison de la demande et visite (27 dec. 2026) : parcours VENTE (visite
+  // gratuite) ou CONVENANCE (visite et rapport payants). Le tarif du moment
+  // fait foi : si le client en a accepte un autre, il voit le nouveau d'abord.
+  const tarifs = await lireTarifs().catch(() => tarifsPublics());
+  const visite = poserVisite(body as Record<string, unknown>, tarifs, recuLe);
+  if (visite === "raison") return invalide("delaiVente", "invalid");
+  if (visite === "tarif") return NextResponse.json({ error: "tarif_change", tarifs }, { status: 409 });
 
   // Garde couverture (oct. 2026) : estimation publique LUXEMBOURG UNIQUEMENT.
   // Le formulaire ne propose plus de pays (Luxembourg implicite), mais la
@@ -771,6 +781,8 @@ async function handlePost(req: Request) {
     langue,
     repere,
     estimationId,
+    raison: typeof inputs.delaiVente === "string" ? inputs.delaiVente : null,
+    visite: lireVisite(inputs),
   });
 
   // Aucun prix, aucune fiabilite, aucune methode : seulement le delai.

@@ -8,6 +8,7 @@
 // Le dernier ecran confirme la demande ; Julien etudie le bien et repond sous
 // 24 h (48 h le week-end). Coordonnees obligatoires, telephone facultatif.
 import { luxembourgIsoDate } from "@/lib/datetime";
+import { parcoursDe, RAISONS, TARIFS_DEFAUT, tarifVisite, type Tarif, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 
 // Decision du 17 dec. 2026 : trois types seulement. Le penthouse passe par
 // l'ecran etage (FLOORS), le duplex par l'ecran type de logement (ATYPICALS),
@@ -57,11 +58,15 @@ export const WORK_GROUPS = [
 export type WorkCategory = (typeof WORK_GROUPS)[number]["items"][number];
 export const WORK_CATEGORIES: readonly WorkCategory[] = WORK_GROUPS.flatMap((g) => g.items);
 
-/** Projet de vente (25 dec. 2026) : question a reponse fermee, sans effet sur le calcul. */
-export const DELAIS_VENTE = ["3_mois", "6_mois", "annee", "plus_tard", "valeur_seule"] as const;
+/**
+ * « Pourquoi souhaitez-vous une estimation ? » (27 dec. 2026) : huit raisons,
+ * qui separent le parcours VENTE du parcours CONVENANCE
+ * (lib/estimation/tarifs-visite.ts). Le nom du champ (delaiVente) reste celui
+ * de l'ancienne question « projet » ; « plus_tard » reste lu, plus propose.
+ */
+export const DELAIS_VENTE = [...RAISONS, "plus_tard"] as const;
 export type DelaiVente = (typeof DELAIS_VENTE)[number];
-/** Choix proposes (27 dec. 2026) : tout de suite, dans 6 mois, dans 1 an, connaitre la valeur. */
-export const DELAIS_PROPOSES = ["3_mois", "6_mois", "annee", "valeur_seule"] as const satisfies readonly DelaiVente[];
+export const DELAIS_PROPOSES = RAISONS;
 
 export type StepId =
   | "type"
@@ -85,12 +90,13 @@ export type StepId =
   | "parkings"
   | "achat"
   | "vente"
+  | "visite"
   | "coordonnees"
   | "resultat";
 
 export const ALL_STEPS: readonly StepId[] = [
   "type", "lieu", "surface", "maison", "terrain", "soussol", "parcelle", "immeuble", "loyers", "etage", "logement", "pieces", "annee", "etat",
-  "travaux", "aprevoir", "energie", "exterieurs", "parkings", "achat", "vente", "coordonnees", "resultat",
+  "travaux", "aprevoir", "energie", "exterieurs", "parkings", "achat", "vente", "visite", "coordonnees", "resultat",
 ];
 
 export type YesNo = "" | "oui" | "non";
@@ -145,6 +151,10 @@ export interface QState {
   prixAchat: string;
   anneeAchat: string;
   delaiVente: "" | DelaiVente;
+  /** Visite souhaitee : gratuite pour une vente, payante avec rapport ecrit sinon. */
+  visite: YesNo;
+  /** Montant TTC accepte (centimes) ; il doit rester egal au tarif affiche. Jamais garde dans le navigateur. */
+  tarifAccepte: string;
   /** Rue et numero du bien (obligatoire, jamais garde dans le navigateur). */
   adresse: string;
   /** Langue de la reponse ; vide : celle de la page. */
@@ -210,6 +220,8 @@ export const INITIAL_STATE: QState = {
   prixAchat: "",
   anneeAchat: "",
   delaiVente: "",
+  visite: "",
+  tarifAccepte: "",
   adresse: "",
   replyLang: "",
   optSixMois: false,
@@ -229,10 +241,11 @@ export const isHouse = (t: QState["type"]) => t === "maison";
 
 /** Ecrans du parcours, dans l'ordre, selon le type de bien. */
 export function stepsFor(type: QState["type"]): StepId[] {
-  if (type === "terrain") return ["type", "lieu", "terrain", "parcelle", "achat", "vente", "coordonnees", "resultat"];
-  if (type === "immeuble") return ["type", "lieu", "immeuble", "loyers", "annee", "achat", "vente", "coordonnees", "resultat"];
-  if (type === "commerce") return ["type", "lieu", "surface", "annee", "etat", "energie", "achat", "vente", "coordonnees", "resultat"];
-  const common: StepId[] = ["pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "achat", "vente", "coordonnees", "resultat"];
+  const fin: StepId[] = ["achat", "vente", "visite", "coordonnees", "resultat"];
+  if (type === "terrain") return ["type", "lieu", "terrain", "parcelle", ...fin];
+  if (type === "immeuble") return ["type", "lieu", "immeuble", "loyers", "annee", ...fin];
+  if (type === "commerce") return ["type", "lieu", "surface", "annee", "etat", "energie", ...fin];
+  const common: StepId[] = ["pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", ...fin];
   if (isHouse(type)) return ["type", "lieu", "surface", "maison", "terrain", "soussol", ...common];
   if (isFlat(type)) return ["type", "lieu", "surface", "etage", "logement", ...common];
   return ["type", "lieu", "coordonnees", "resultat"];
@@ -328,8 +341,11 @@ export function workIssue(entry: { year: string; amount: string } | undefined, c
 
 export const pickedWorks = (s: QState): WorkCategory[] => WORK_CATEGORIES.filter((c) => s.works[c]);
 
+/** Tarif de la visite payante pour ces reponses ; null : sur devis. */
+export const tarifDeEtat = (s: QState, tarifs: TarifsVisite): Tarif | null => tarifVisite(s.type, num(s.livingSurface), tarifs);
+
 /** Reponse suffisante pour passer a l'ecran suivant. */
-export function stepReady(id: StepId, s: QState, currentYear: number): boolean {
+export function stepReady(id: StepId, s: QState, currentYear: number, tarifs: TarifsVisite = TARIFS_DEFAUT): boolean {
   switch (id) {
     case "type":
       return Boolean(s.type);
@@ -388,6 +404,13 @@ export function stepReady(id: StepId, s: QState, currentYear: number): boolean {
       return optional(s.prixAchat, 1, PRIX_ACHAT_MAX) && optional(s.anneeAchat, YEAR_MIN, currentYear);
     case "vente":
       return Boolean(s.delaiVente);
+    case "visite": {
+      if (!s.visite) return false;
+      if (s.visite === "non" || parcoursDe(s.delaiVente) !== "convenance") return true;
+      // Visite payante : le montant accepte est celui affiche maintenant.
+      const tarif = tarifDeEtat(s, tarifs);
+      return !tarif || s.tarifAccepte === String(tarif.ttcCentimes);
+    }
     case "coordonnees":
     case "resultat":
       return true;
@@ -536,6 +559,8 @@ export function buildPayload(s: QState, ctx: PayloadContext): Record<string, unk
   const last = s.lastName.trim();
   Object.assign(body, {
     delaiVente: s.delaiVente || undefined,
+    visiteDemandee: s.visite === "oui",
+    tarifAccepte: s.visite === "oui" && parcoursDe(s.delaiVente) === "convenance" ? optNum(s.tarifAccepte) : undefined,
     prixAchat: optNum(s.prixAchat),
     anneeAchat: optNum(s.anneeAchat),
     adresseBien: s.adresse.trim() || undefined,
@@ -601,7 +626,7 @@ export function restoreState(raw: unknown): QState {
   if (!(PROPERTY_TYPES as readonly string[]).includes(out.type as string)) out.type = "";
   // Listes fermees : une valeur inconnue du navigateur redevient « pas repondu ».
   const LISTES: Partial<Record<keyof QState, readonly string[]>> = {
-    delaiVente: DELAIS_PROPOSES, houseKind: HOUSE_KINDS, basementKind: BASEMENTS, constructible: OUI_NON_NSP, viabilise: OUI_NON_NSP, pap: OUI_NON_NSP, replyLang: REPLY_LANGS, condition: CONDITIONS_PROPOSEES,
+    delaiVente: DELAIS_PROPOSES, visite: ["oui", "non"], houseKind: HOUSE_KINDS, basementKind: BASEMENTS, constructible: OUI_NON_NSP, viabilise: OUI_NON_NSP, pap: OUI_NON_NSP, replyLang: REPLY_LANGS, condition: CONDITIONS_PROPOSEES,
   };
   for (const [k, l] of Object.entries(LISTES)) if (!l.includes(out[k] as string)) out[k] = "";
   const propre = (v: unknown, l: readonly string[]) => (v === "aucun" ? "aucun" : listOf(String(v ?? "")).filter((x) => l.includes(x)).join(","));

@@ -9,8 +9,17 @@
   "avis_email": {
     "subject": "Your indicative valuation from MAPA Property",
     "salutation": "Hello,",
-    "body": "Please find attached the indicative valuation of your property. It shows the calculation line by line, starting from the reference price of your municipality and the information you sent me.\n\nThis valuation is made without a visit. If you wish, I can come and see your property for a precise valuation. It is free and without obligation.\n\nIf you have any questions, simply reply to this e-mail.",
+    "body": "Please find attached the indicative valuation of your property. It shows the calculation line by line, starting from the reference price of your municipality and the information you sent me.\n\nThis valuation is free and made without a visit. {visite}\n\nIf you have any questions, simply reply to this e-mail.",
+    "visite_vente": "If you wish, I can come and see your property. The valuation visit is free and without obligation.",
+    "visite_convenance": "If you wish, I can come and see your property and give you a written report. With no plan to sell, there is a charge for the visit and the written report: {tarif} incl. VAT for your property.",
+    "visite_devis": "If you wish, I can come and see your property and give you a written report. With no plan to sell, there is a charge for the visit and the written report: I will send you a quote first.",
+    "visite_general": "If you are selling, the valuation visit is free and without obligation. With no plan to sell, there is a charge for the visit and the written report, from {tarif} incl. VAT.",
     "fichier": "indicative-valuation"
+  },
+  "rapport_email": {
+    "subject": "Your written report from MAPA Property",
+    "body": "Thank you for showing me your property. Please find attached the written report of the visit, with my valuation of your property.\n\nIf you have any questions, simply reply to this e-mail.",
+    "fichier": "written-report"
   },
   "repere": {
     "title": "Prices in your municipality",
@@ -203,10 +212,14 @@
     "achat": "Purchase",
     "projet": "Plan",
     "p_3_mois": "Sell straight away",
-    "p_6_mois": "Sell in 6 months",
-    "p_annee": "Sell in 1 year",
+    "p_achat_vente": "Buy another property and sell this one",
+    "p_succession": "Inheritance",
+    "p_separation": "Separation",
+    "p_banque": "Bank or refinancing",
+    "p_6_mois": "Sell within 6 months",
+    "p_annee": "Sell within 1 year",
     "p_plus_tard": "Sell later",
-    "p_valeur_seule": "Know the value",
+    "p_valeur_seule": "Know the value, with no plan to sell",
     "poste_toiture": "Roof",
     "poste_facade_isolation": "Facade and insulation",
     "poste_menuiseries": "Windows",

@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { lireVisite } from "@/lib/estimation/tarifs-visite";
 import { formatPrice } from "@/lib/format/numbers";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { Valeur } from "@/components/ui/Valeur";
@@ -26,7 +27,7 @@ export interface EstimationRow {
 const KNOWN_STATUSES = ["new", "in_progress", "avis_sent", "mandate_signed", "closed"];
 const KNOWN_ENGINES = ["evs_5_methods", "hedonic_legacy", "manual_admin", "land_zone_2026", "manual_estimate"];
 const KNOWN_CONFIDENCES = ["HIGH", "MEDIUM", "LOW", "MANUAL"];
-const KNOWN_TYPES = ["appartement", "maison", "penthouse", "duplex", "villa", "immeuble", "terrain"];
+const KNOWN_TYPES = ["appartement", "maison", "penthouse", "duplex", "villa", "immeuble", "terrain", "commerce"];
 const KNOWN_STATES = ["to_renovate", "good", "renovated", "new", "excellent", "fair", "major_works"];
 
 const STATUS_COLOR: Record<string, string> = {
@@ -80,6 +81,7 @@ export function EstimationsTableau({
               state?: string;
               energy?: string;
             };
+            const visite = lireVisite(r.inputs);
             const surface = inputs.livingSurface ?? inputs.surfaceLiving;
             const confidence = r.client_output?.confidence;
             return (
@@ -113,6 +115,12 @@ export function EstimationsTableau({
                       {" · "}
                       {t("list.energy", { energy: inputs.energy ?? unknown })}
                     </div>
+                    {visite.parcours ? (
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        <span className="kn-etiquette" data-parcours={visite.parcours}>{t(`list.parcours_${visite.parcours}`)}</span>
+                        {visite.demandee ? <span className="kn-etiquette kn-etiquette-vive">{t(visite.surDevis ? "list.devis" : visite.parcours === "vente" ? "list.visite_gratuite" : "list.visite_payante")}</span> : null}
+                      </div>
+                    ) : null}
                   </Link>
                 </td>
                 <td className="k-num px-4 py-3">

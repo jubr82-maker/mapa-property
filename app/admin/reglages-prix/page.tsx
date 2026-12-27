@@ -9,14 +9,16 @@ import { chargerHistorique, chargerPrixImportes, chargerReglages, derniersAvisVa
 import { libelleLigne, libelleOption, tEstimation } from "@/lib/estimation/avis-textes";
 import { getLuxembourgPlaces } from "@/lib/estimation/coverage";
 import { reperePrix } from "@/lib/estimation/prix-reference";
+import { ecrireTarif, tarifDe, tarifsDepuis } from "@/lib/estimation/tarifs-visite";
 import { formatDecimal, formatPrice } from "@/lib/format/numbers";
 import { supabaseService } from "@/lib/supabase-service";
 import { ImportOfficiel } from "./_components/ImportOfficiel";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { Communes, Propositions, Valeurs, type GroupeReglages } from "./_components/Reglages";
 
 export const dynamic = "force-dynamic";
 
-const PARTIES = ["communes", "criteres", "import", "historique"] as const;
+const PARTIES = ["communes", "criteres", "visite", "import", "historique"] as const;
 
 export default async function ReglagesPrixPage({ searchParams }: { searchParams: Promise<{ partie?: string }> }) {
   await requireAdminPage();
@@ -54,7 +56,38 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
         lignes: Object.keys(options).map((option) => ({ genre: "ponderation" as const, cle: `${critere}.${option}`, libelle: libelleOption(te, critere, option), unite: "%", valeur: ponderationParDefaut(critere, option, reglages) })),
       })),
     ];
-    contenu = <Valeurs groupes={groupes} disponible={disponible} />;
+    contenu = <Valeurs groupes={groupes} disponible={disponible} titre={t("criteres_titre")} aide={t("criteres_aide")} />;
+  } else if (partie === "visite") {
+    const tarifs = tarifsDepuis(reglages);
+    const ht = { visite_appartement_ht: tarifs.appartement, visite_maison_ht: tarifs.maison, visite_grand_ht: tarifs.grand };
+    contenu = (
+      <>
+        <div className="kn-bloc">
+          <h2 className="kn-h2">{t("visite_montres")}</h2>
+          <ul className="kn-lignes">
+            {Object.entries(ht).map(([cle, montant]) => {
+              const x = ecrireTarif(tarifDe(montant, tarifs.tva), ADMIN_LOCALE);
+              return (
+                <li key={cle} className="kn-longue">
+                  <p>{t(`montant_${cle}`)}</p>
+                  <div className="kn-valeur"><p><span className="kn-fort">{t("visite_ttc", { ttc: x.ttc })}</span><br /><span className="kn-note">{t("visite_detail", { ht: x.ht, tva: x.tva })}</span></p></div>
+                </li>
+              );
+            })}
+            <li className="kn-longue"><p>{t("visite_autres")}</p><p className="kn-valeur kn-fort">{t("visite_devis")}</p></li>
+          </ul>
+        </div>
+        <Valeurs
+          titre={t("visite_titre")}
+          aide={t("visite_aide")}
+          disponible={disponible}
+          groupes={[
+            { titre: t("visite_groupe_ht"), lignes: Object.entries(ht).map(([cle, valeur]) => ({ genre: "montant" as const, cle, libelle: t(`montant_${cle}`), unite: "€", valeur, pas: 10 })) },
+            { titre: t("visite_groupe_tva"), lignes: [{ genre: "divers" as const, cle: "visite_tva", libelle: t("divers_visite_tva"), unite: "%", valeur: tarifs.tva }] },
+          ]}
+        />
+      </>
+    );
   } else if (partie === "import") {
     const imports = await listerImports(sb);
     contenu = (
@@ -105,7 +138,7 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
         <h1 className="kn-h1">{t("titre")}</h1>
         <p>{t("intro")}</p>
       </header>
-      {!disponible ? <p className="kn-bandeau">{t("erreur_sql70")}</p> : null}
+      {!disponible ? <p className="kn-bandeau"><TexteEntier texte={t("erreur_sql70")} /></p> : null}
       <Propositions propositions={propositions} />
       <nav className="kn-rang" aria-label={t("parties")}>
         {PARTIES.map((p) => (

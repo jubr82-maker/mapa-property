@@ -13,6 +13,8 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { isRowId } from "@/lib/validators/input";
 import { sendEstimationRefinementEmail } from "@/lib/email/estimation-emails";
+import { chargerReglages } from "@/lib/estimation/avis-donnees";
+import { tarifsDepuis } from "@/lib/estimation/tarifs-visite";
 
 type RefinementResult =
   | { ok: true; sentAt: string }
@@ -50,7 +52,7 @@ export async function sendRefinement(
 
   const { data, error } = await sb
     .from("estimation_requests")
-    .select("contact_email,contact_name,consent,locale,refinement_sent_at")
+    .select("contact_email,consent,locale,refinement_sent_at,inputs")
     .eq("id", id)
     .single();
 
@@ -58,7 +60,7 @@ export async function sendRefinement(
 
   const row = ouvrirFormulaire("estimation_requests", data) as {
     contact_email: string | null;
-    contact_name: string | null;
+    inputs: Record<string, unknown> | null;
     consent: boolean | null;
     locale: string | null;
     refinement_sent_at: string | null;
@@ -76,8 +78,9 @@ export async function sendRefinement(
 
   await sendEstimationRefinementEmail({
     contactEmail: row.contact_email,
-    contactName: row.contact_name ?? undefined,
     locale: row.locale ?? undefined,
+    inputs: row.inputs ?? undefined,
+    tarifs: tarifsDepuis((await chargerReglages(sb)).reglages),
   });
 
   await logSensitive({ actor: admin.user.email, action: "email", detail: "estimation_refinement", target: "estimation_requests", id });

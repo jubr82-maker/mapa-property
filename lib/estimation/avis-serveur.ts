@@ -8,7 +8,8 @@ import type { EmailPret } from "@/lib/email/outlook";
 import type { SendMailArgs } from "@/lib/email/smtp";
 import { appliquerChangements, echeanceAvis, preparerAvis, type Avis, type ReglagesPrix } from "@/lib/estimation/avis";
 import { chargerPrixImportes, chargerReglages, langueReponse, lireAvis, type AvisEnBase, type StatutAvis } from "@/lib/estimation/avis-donnees";
-import { textesEstimation } from "@/lib/estimation/avis-textes";
+import { phraseVisite, textesEstimation } from "@/lib/estimation/avis-textes";
+import { tarifsDepuis, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 import { generateValueOpinionPdf } from "@/lib/estimation/value-opinion-generate";
 import type { ValueOpinionEstimation } from "@/lib/estimation/value-opinion-pdf";
 import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
@@ -38,16 +39,19 @@ export interface DossierAvis {
   disponible: boolean;
   /** Avis deja en base, ou seulement calcule a l'ouverture. */
   enBase: boolean;
+  /** Tarifs du jour de la visite sans projet de vente. */
+  tarifs: TarifsVisite;
 }
 
 /** Avis d'une demande : celui en base, sinon calcule maintenant avec les reglages du jour. */
 export async function dossierDe(sb: SupabaseClient, demande: DemandeEstimation, reglages?: ReglagesPrix): Promise<DossierAvis> {
-  const { ligne, disponible } = await lireAvis(sb, demande.id);
+  const [{ ligne, disponible }, r] = await Promise.all([lireAvis(sb, demande.id), reglages ?? chargerReglages(sb).then((x) => x.reglages)]);
   const langue = ligne?.langue ?? langueReponse(demande.inputs?.replyLang, demande.locale);
-  if (ligne) return { demande, avis: ligne.avis, langue, statut: ligne.statut, recuLe: ligne.recu_le, echeance: ligne.echeance, valideLe: ligne.valide_le, disponible, enBase: true };
-  const [r, imports] = await Promise.all([reglages ?? chargerReglages(sb).then((x) => x.reglages), chargerPrixImportes(sb)]);
+  const tarifs = tarifsDepuis(r);
+  if (ligne) return { demande, avis: ligne.avis, langue, statut: ligne.statut, recuLe: ligne.recu_le, echeance: ligne.echeance, valideLe: ligne.valide_le, disponible, enBase: true, tarifs };
+  const imports = await chargerPrixImportes(sb);
   const avis = preparerAvis(demande.inputs ?? {}, r, { annee: new Date(demande.created_at).getFullYear(), imports });
-  return { demande, avis, langue, statut: "a_faire", recuLe: demande.created_at, echeance: echeanceAvis(demande.created_at).toISOString(), valideLe: null, disponible, enBase: false };
+  return { demande, avis, langue, statut: "a_faire", recuLe: demande.created_at, echeance: echeanceAvis(demande.created_at).toISOString(), valideLe: null, disponible, enBase: false, tarifs };
 }
 
 export async function chargerDossier(sb: SupabaseClient, id: string): Promise<DossierAvis | null> {
@@ -97,14 +101,18 @@ export const pdfAvis = (d: DossierAvis): Promise<Buffer> => generateValueOpinion
 
 export const nomPdfAvis = (l: ReplyLang): string => `mapa-${textesEstimation(l).avis_email.fichier}.pdf`;
 
+/** Texte de l'e-mail de l'avis : la phrase sur la visite suit le parcours du client. */
+export const corpsAvis = (d: DossierAvis): string => textesEstimation(d.langue).avis_email.body.replace("{visite}", phraseVisite(d.langue, d.demande.inputs ?? {}, d.tarifs));
+
 /** E-mail de l'avis, avec la signature unique. Envoye par le site : modele et lien de preferences (withLayout). */
 export function mailAvis(d: DossierAvis, pdf: Buffer): SendMailArgs {
   const m = textesEstimation(d.langue);
+  const corps = corpsAvis(d);
   return {
     to: d.demande.contact_email ?? "",
     subject: m.avis_email.subject,
-    text: emailClient({ lang: d.langue, corps: m.avis_email.body, fin: m.email.signature }).text,
-    corpsClient: m.avis_email.body,
+    text: emailClient({ lang: d.langue, corps, fin: m.email.signature }).text,
+    corpsClient: corps,
     finClient: m.email.signature,
     kind: "estimation_client",
     locale: d.langue,
@@ -115,7 +123,7 @@ export function mailAvis(d: DossierAvis, pdf: Buffer): SendMailArgs {
 /** Le meme e-mail pour Outlook ; sans PDF : pour la copie, qui ne porte pas de piece jointe. */
 export function brouillonAvis(d: DossierAvis, pdf?: Buffer): EmailPret {
   const m = textesEstimation(d.langue);
-  const e = emailClient({ lang: d.langue, corps: m.avis_email.body, fin: m.email.signature });
+  const e = emailClient({ lang: d.langue, corps: corpsAvis(d), fin: m.email.signature });
   return {
     to: d.demande.contact_email ?? "",
     objet: m.avis_email.subject,

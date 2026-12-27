@@ -8,7 +8,7 @@ import { EstimationDetailClient } from "./EstimationDetailClient";
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
 import { ValueOpinionGenerator } from "@/components/admin/ValueOpinionGenerator";
 import { getTranslations } from "next-intl/server";
-import { ADMIN_LOCALE } from "@/lib/datetime";
+import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { estimationInputEntries, formatInputNumber, type NumberFormatters } from "@/lib/estimation/display";
 import { formatDecimal, formatPercent, formatPrice, formatRateFraction } from "@/lib/format/numbers";
 import { ficheDuBien, libelleLieu, libelleLigne, libelleMontant, libelleSource, tEstimation, type Nombres } from "@/lib/estimation/avis-textes";
@@ -16,7 +16,10 @@ import { chargerReglages } from "@/lib/estimation/avis-donnees";
 import { dossierDe, type DemandeEstimation } from "@/lib/estimation/avis-serveur";
 import { outlookActif } from "@/lib/email/outlook";
 import { adresseCourte, lireOrigine } from "@/lib/reseaux/liens";
+import { CHAMPS_VISITE, ecrireTarif, lireVisite, parcoursDe, tarifVisite } from "@/lib/estimation/tarifs-visite";
+import { lireSuivi, rapportBloque } from "@/lib/estimation/visite-suivi";
 import { AvisDeValeur } from "./AvisDeValeur";
+import { VisiteEtRapport } from "./VisiteEtRapport";
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
@@ -139,6 +142,18 @@ export default async function EstimationDetailPage({
   const { reglages } = await chargerReglages(supabase);
   const dossier = await dossierDe(supabase, lu as unknown as DemandeEstimation, reglages);
   const te = tEstimation("fr");
+  // Deux parcours : visite gratuite pour une vente, payante sinon (27 dec. 2026).
+  const tv = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_visite" });
+  const visite = lireVisite(lu.inputs);
+  const suivi = await lireSuivi(supabase, id);
+  const tarifPrevu = visite.tarif ?? tarifVisite(lu.inputs?.type, lu.inputs?.livingSurface, dossier.tarifs);
+  const montants = tarifPrevu ? ecrireTarif(tarifPrevu, ADMIN_LOCALE) : null;
+  const ficheVisite: [string, string][] = [
+    [tv("raison"), visite.parcours ? te(`fiche.p_${lu.inputs.delaiVente}`) : tv("raison_absente")],
+    [tv("visite"), tv(!visite.demandee ? "visite_non" : visite.parcours === "vente" ? "visite_gratuite" : "visite_payante")],
+    ...(visite.parcours === "convenance" ? [[tv(visite.tarif ? "tarif_accepte" : "tarif_du_bien"), montants ? tv("tarif", montants) : tv("sur_devis")] as [string, string]] : []),
+    ...(visite.accepteLe ? [[tv("accepte_le"), formatDateTime(visite.accepteLe)] as [string, string]] : []),
+  ];
   const nb: Nombres = {
     prix: (n) => formatPrice(n, ADMIN_LOCALE),
     decimal: (n) => formatDecimal(n, ADMIN_LOCALE),
@@ -176,6 +191,7 @@ export default async function EstimationDetailPage({
   };
   const inputValue = (k: string, v: unknown): string => {
     if (v === null || v === undefined || v === "") return empty;
+    if (k === "delaiVente" && parcoursDe(v)) return te(`fiche.p_${v}`);
     if (typeof v === "boolean") return v ? t("yes") : t("no");
     if (typeof v === "number" && Number.isFinite(v)) return formatInputNumber(k, v, numFmt);
     const group = ENUM_GROUP_BY_INPUT[k];
@@ -278,6 +294,18 @@ export default async function EstimationDetailPage({
         />
       ) : null}
 
+      <VisiteEtRapport
+        id={r.id}
+        parcours={visite.parcours}
+        fiche={ficheVisite}
+        paiement={visite.parcours === "convenance" ? { paye: suivi.paye, note: suivi.paiementLe ? tv(suivi.paye ? "paye_le" : "non_paye_le", { date: formatDateTime(suivi.paiementLe) }) : tv("jamais_paye") } : null}
+        devis={visite.surDevis ? { envoye: !!suivi.devisLe, note: suivi.devisLe ? tv("devis_envoye_le", { date: formatDateTime(suivi.devisLe) }) : tv("devis_aide") } : null}
+        rapportLe={suivi.rapportLe ? tv("rapport_envoye_le", { date: formatDateTime(suivi.rapportLe) }) : null}
+        bloque={rapportBloque(visite.parcours, suivi)}
+        disponible={suivi.disponible}
+        email={r.contact_email}
+      />
+
       {/* Bloc Contact + Workflow status */}
       <EstimationDetailClient
         id={r.id}
@@ -306,7 +334,7 @@ export default async function EstimationDetailPage({
           {t("detail.inputsTitle")}
         </h2>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-3">
-          {estimationInputEntries(inputs).map(([k, v]) => (
+          {estimationInputEntries(inputs).filter(([k]) => !CHAMPS_VISITE.includes(k)).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-2">
               <dt className="font-mono text-[10px] uppercase tracking-widest text-[#1A1F2A]/50">
                 {inputLabel(k)}

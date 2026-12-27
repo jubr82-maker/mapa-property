@@ -8,6 +8,7 @@ import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { luxembourgInstant as instantLux, luxembourgIsoDate } from "@/lib/datetime";
 import type { StatutAvis } from "@/lib/estimation/avis-donnees";
 import type { Avis } from "@/lib/estimation/avis";
+import { lireVisite, type Parcours } from "@/lib/estimation/tarifs-visite";
 import { ajouterJours, type Lieu, type Modele } from "@/lib/reseaux/catalogue";
 import { chargerPublications } from "@/lib/reseaux/publications";
 import { chargerSemaine, expireLe, resultatANoter, type Etape, type PublicationSemaine } from "@/lib/reseaux/semaine";
@@ -20,7 +21,9 @@ const CONTEXTE = { context: "admin_taches.libelle" };
 export const CLE_TACHE = /^(avis|affaire|kyc|publi|story):[A-Za-z0-9_-]{1,80}$/;
 
 export type DetailTache =
-  | { genre: "avis"; type: string; commune: string; statut: StatutAvis }
+  | { genre: "avis"; type: string; commune: string; statut: StatutAvis; parcours: Parcours | null; visite: "gratuite" | "payante" | "devis" | null }
+  /** Demande sans projet de vente dont la visite est sur devis : fermee par « Devis envoye » dans la demande. */
+  | { genre: "devis"; type: string; commune: string }
   | { genre: "affaire"; reference: string; le: string }
   | { genre: "kyc"; reference: string }
   /** retard : jour prevu, si la publication n'a pas ete faite ce jour-la. */
@@ -62,6 +65,7 @@ export const trier = (t: Tache[]): Tache[] => {
 };
 
 type LigneAvisJour = { estimation_id: string; avis: Pick<Avis, "type" | "commune">; statut: StatutAvis; echeance: string; valide_le: string | null };
+type LigneDemande = { id: string; status: string | null; inputs: Record<string, unknown> | null };
 const nombre = async (q: PromiseLike<{ count: number | null; error: unknown }>): Promise<number | null> => {
   try {
     const { count, error } = await q;
@@ -101,12 +105,28 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
 
   // Demande supprimee dans l'admin : son avis n'est plus a faire.
   const lus = [...((avisRestants.data ?? []) as LigneAvisJour[]), ...((avisFaits.data ?? []) as LigneAvisJour[])];
-  const supprimees = lus.length ? await sb.from("estimation_requests").select("id").eq("status", "deleted").in("id", lus.map((a) => a.estimation_id)) : null;
-  const retirees = new Set(((supprimees?.data ?? []) as { id: string }[]).map((d) => d.id));
+  // Raison et visite de chaque demande : aucun champ personnel n'est lu ici.
+  const [demandesLues, surDevis] = await Promise.all([
+    lus.length ? sb.from("estimation_requests").select("id,status,inputs").in("id", lus.map((a) => a.estimation_id)) : null,
+    sb.from("estimation_requests").select("id,status,inputs").eq("inputs->>visiteSurDevis", "true").neq("status", "deleted").order("created_at", { ascending: true }).limit(100),
+  ]);
+  const parId = new Map(((demandesLues?.data ?? []) as LigneDemande[]).map((d) => [d.id, d]));
+  const retirees = new Set([...parId.values()].filter((d) => d.status === "deleted").map((d) => d.id));
+  const visiteDe = (id: string) => {
+    const v = lireVisite(parId.get(id)?.inputs);
+    return { parcours: v.parcours, visite: !v.demandee ? null : v.surDevis ? ("devis" as const) : v.parcours === "vente" ? ("gratuite" as const) : ("payante" as const) };
+  };
   const avisDuJour = lus.filter((a) => !retirees.has(a.estimation_id));
   const aEnvoyer = avisDuJour.filter((a) => a.statut !== "envoye");
   for (const a of avisDuJour)
-    ajouter(`avis:${a.estimation_id}`, { genre: "avis", type: a.avis?.type ?? "", commune: a.avis?.commune ?? "", statut: a.statut }, `/admin/estimations/${a.estimation_id}`, a.echeance, a.statut === "envoye");
+    ajouter(`avis:${a.estimation_id}`, { genre: "avis", type: a.avis?.type ?? "", commune: a.avis?.commune ?? "", statut: a.statut, ...visiteDe(a.estimation_id) }, `/admin/estimations/${a.estimation_id}`, a.echeance, a.statut === "envoye");
+  const devis = ((surDevis.data ?? []) as LigneDemande[]).filter((d) => d.status !== "closed");
+  const faits = devis.length ? await sb.from("estimation_visite_journal").select("estimation_id").eq("evenement", "devis_envoye").in("estimation_id", devis.map((d) => d.id)) : null;
+  const devisFaits = new Set(((faits?.data ?? []) as { estimation_id: string }[]).map((l) => l.estimation_id));
+  for (const d of devis.filter((x) => !devisFaits.has(x.id))) {
+    const texte = (v: unknown) => (typeof v === "string" ? v : "");
+    ajouter(`devis:${d.id}`, { genre: "devis", type: texte(d.inputs?.type), commune: texte(d.inputs?.commune) }, `/admin/estimations/${d.id}`, null);
+  }
   for (const a of (affaires.data ?? []) as { reference: string; date_compromis_prevue: string }[])
     ajouter(`affaire:${a.reference}`, { genre: "affaire", reference: a.reference, le: a.date_compromis_prevue }, `/admin/affaires/${a.reference}`, instantLux(a.date_compromis_prevue.slice(0, 10)).toISOString());
   for (const k of (kyc.data ?? []) as { reference: string }[]) ajouter(`kyc:${k.reference}`, { genre: "kyc", reference: k.reference }, `/admin/conformite/dossiers/${k.reference}`, null);
@@ -146,7 +166,7 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
     },
     taches: trier(taches),
     coches: !coches.error && !main.error,
-    incomplete: [avisRestants, affaires, kyc].some((x) => x.error) || !semaine.disponible,
+    incomplete: [avisRestants, affaires, kyc, surDevis].some((x) => x.error) || !semaine.disponible,
   };
 }
 

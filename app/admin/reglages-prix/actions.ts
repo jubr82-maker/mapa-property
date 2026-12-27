@@ -3,7 +3,7 @@
 // Reglages des prix (A4 et A6, 27 dec. 2026). Chaque action verifie la
 // session admin en premier. Rien ne change sans un clic de Julien : une
 // proposition d'apprentissage est recalculee ici avant d'etre acceptee.
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { lireClasseur, lireCsv, type ModuleExcel } from "@/lib/crm/import-apimo";
@@ -12,6 +12,8 @@ import { chargerReglages, derniersAvisValides, ecrireReglage, type GenreReglage 
 import { lirePrixOfficiels, type LectureOfficielle } from "@/lib/estimation/avis-import";
 import { findOfficialCommune } from "@/lib/estimation/coverage";
 import { GENRES_PRIX, type GenrePrix } from "@/lib/estimation/prix-reference";
+import { TARIFS_HT, TARIFS_TAUX } from "@/lib/estimation/tarifs-visite";
+import { TARIFS_VISITE_TAG } from "@/lib/estimation/tarifs-visite-publics";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 
@@ -25,14 +27,17 @@ function valable(c: Changement): boolean {
   if (typeof v !== "number" || !Number.isFinite(v) || typeof c.cle !== "string") return false;
   if (c.genre === "commune") return findOfficialCommune(c.cle) === c.cle && Number.isInteger(v) && v >= -50 && v <= 50;
   if (c.genre === "ponderation") return estClePonderation(c.cle) && v >= -90 && v <= 100;
+  // Tarifs de la visite sans projet de vente (HT, au centime) et leur taux de TVA.
+  if (c.genre === "montant" && Object.hasOwn(TARIFS_HT, c.cle)) return v >= 1 && v <= 20_000 && Number.isInteger(Math.round(v * 1e6) / 1e4);
+  if (c.genre === "divers" && Object.hasOwn(TARIFS_TAUX, c.cle)) return v >= 0 && v <= 30;
   if (c.genre === "montant") return Object.hasOwn(MONTANTS, c.cle) && v >= 0 && v <= 1_000_000;
   if (c.genre === "divers") return Object.hasOwn(DIVERS, c.cle) && v >= (c.cle === "fourchette" ? 0 : 1) && v <= (c.cle === "fourchette" ? 30 : 200);
   return false;
 }
 function actuel(r: ReglagesPrix, c: Changement): number {
   if (c.genre === "commune") return r.communes[c.cle] ?? 0;
-  if (c.genre === "montant") return r.montants[c.cle] ?? MONTANTS[c.cle];
-  if (c.genre === "divers") return r.divers[c.cle] ?? DIVERS[c.cle as keyof typeof DIVERS];
+  if (c.genre === "montant") return r.montants[c.cle] ?? MONTANTS[c.cle] ?? TARIFS_HT[c.cle];
+  if (c.genre === "divers") return r.divers[c.cle] ?? DIVERS[c.cle as keyof typeof DIVERS] ?? TARIFS_TAUX[c.cle];
   const i = c.cle.indexOf(".");
   return r.ponderations[c.cle] ?? CRITERES[c.cle.slice(0, i)][c.cle.slice(i + 1)];
 }
@@ -50,6 +55,8 @@ export async function changerReglagesAction(changements: Changement[], motif: st
     const ancienne = actuel(reglages, c);
     if (ancienne === c.valeur) continue;
     const r = await ecrireReglage(sb, c.genre, c.cle, c.valeur, raison, ancienne);
+    // Le site montre le nouveau tarif tout de suite, meme si une ligne suivante echoue.
+    if (r.ok && c.cle.startsWith("visite_")) revalidateTag(TARIFS_VISITE_TAG, { expire: 0 });
     if (!r.ok) return { ok: false, erreur: n ? "partiel" : "enregistrement" };
     n++;
   }

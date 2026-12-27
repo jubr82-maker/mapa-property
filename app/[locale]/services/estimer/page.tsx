@@ -4,6 +4,8 @@ import { seoPageMetadata } from "@/lib/seo-page-meta";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { EstimateQuestionnaire } from "@/components/forms/EstimateQuestionnaire";
 import { getLuxembourgPlaces } from "@/lib/estimation/coverage";
+import { aPartirDe } from "@/lib/estimation/tarifs-visite";
+import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
 import { FaqSection } from "@/components/faq/FaqSection";
@@ -25,6 +27,9 @@ async function EstimatePage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "estimate_page" });
+  // Tarif de la visite sans projet de vente : reglages du jour, TTC calcule par le code.
+  const tarifs = await tarifsPublics();
+  const tarif = aPartirDe(tarifs, locale);
 
   return (
     <>
@@ -46,13 +51,13 @@ async function EstimatePage({
           <h2 className="text-center font-display text-2xl font-bold leading-snug sm:text-3xl">{t("intro")}</h2>
           <p className="mt-4 text-center text-[17px] leading-relaxed">{t("how_1")}</p>
           <ol className="mt-6 flex flex-col gap-5">
-            {(["step_1", "step_2", "step_3"] as const).map((k, i) => (
+            {(["step_1", "step_2", "step_3", "step_4"] as const).map((k, i) => (
               <li key={k} className="grid grid-cols-[36px_minmax(0,1fr)] items-start gap-3 text-[17px] leading-relaxed">
                 <span aria-hidden="true" className="font-display text-3xl font-bold leading-none text-gold-text">
                   {i + 1}
                 </span>
                 <span>
-                  <strong className="font-semibold">{t(`${k}_label`)}</strong> {t(k)}
+                  <strong className="font-semibold">{t(`${k}_label`)}</strong> {t(k, { tarif })}
                 </span>
               </li>
             ))}
@@ -63,7 +68,7 @@ async function EstimatePage({
         {/* Lieux reconnus (communes, quartiers VDL, localites) et commune
             proposee, calcules cote serveur : le JSON GeoNames reste hors du
             bundle client. Questionnaire une question par ecran (17 dec. 2026). */}
-        <EstimateQuestionnaire places={getLuxembourgPlaces()} />
+        <EstimateQuestionnaire places={getLuxembourgPlaces()} tarifs={tarifs} />
         <OpenSearches locale={locale} className="mx-auto mt-16 max-w-3xl" />
         <FaqSection pageKey="estimer" locale={locale} className="mx-auto mt-16 max-w-3xl" />
       </div>

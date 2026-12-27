@@ -9,8 +9,17 @@
   "avis_email": {
     "subject": "Är indikativ Wäertaschätzung vu MAPA Property",
     "salutation": "Moien,",
-    "body": "Am Unhang fannt Dir déi indikativ Wäertaschätzung vun Ärer Immobilie. D'Berechnung ass Zeil fir Zeil erkläert, vum Referenzpräis vun Ärer Gemeng aus a mat den Informatiounen, déi Dir mir geschéckt hutt.\n\nDës Aschätzung gëtt ouni Besuch gemaach. Wann Dir wëllt, kommen ech Är Immobilie kucken, fir eng genee Estimatioun. Dat ass gratis an ouni Engagement.\n\nWann Dir Froen hutt, äntwert einfach op dës E-Mail.",
+    "body": "Am Unhang fannt Dir déi indikativ Wäertaschätzung vun Ärer Immobilie. D'Berechnung ass Zeil fir Zeil erkläert, vum Referenzpräis vun Ärer Gemeng aus a mat den Informatiounen, déi Dir mir geschéckt hutt.\n\nDës Aschätzung ass gratis a gëtt ouni Besuch gemaach. {visite}\n\nWann Dir Froen hutt, äntwert einfach op dës E-Mail.",
+    "visite_vente": "Wann Dir wëllt, kommen ech Är Immobilie kucken. De Besuch fir d'Estimatioun ass gratis an ouni Engagement.",
+    "visite_convenance": "Wann Dir wëllt, kommen ech Är Immobilie kucken a ginn Iech e schrëftleche Rapport. Ouni Verkafsprojet kaschten de Besuch an de schrëftleche Rapport eppes: {tarif} mat TVA fir Är Immobilie.",
+    "visite_devis": "Wann Dir wëllt, kommen ech Är Immobilie kucken a ginn Iech e schrëftleche Rapport. Ouni Verkafsprojet kaschten de Besuch an de schrëftleche Rapport eppes: ech schécken Iech als éischt en Devis.",
+    "visite_general": "Wann Dir verkaaft, ass de Besuch fir d'Estimatioun gratis an ouni Engagement. Ouni Verkafsprojet kaschten de Besuch an de schrëftleche Rapport eppes, ab {tarif} mat TVA.",
     "fichier": "waertaschaetzung"
+  },
+  "rapport_email": {
+    "subject": "Äre schrëftleche Rapport vu MAPA Property",
+    "body": "Merci, datt Dir mir Är Immobilie gewisen hutt. Am Unhang fannt Dir de schrëftleche Rapport vum Besuch, mat menger Wäertaschätzung vun Ärer Immobilie.\n\nWann Dir Froen hutt, äntwert einfach op dës E-Mail.",
+    "fichier": "schreftleche-rapport"
   },
   "repere": {
     "title": "D'Präisser vun Ärer Gemeng",
@@ -203,10 +212,14 @@
     "achat": "Kaf",
     "projet": "Projet",
     "p_3_mois": "Direkt verkafen",
-    "p_6_mois": "A 6 Méint verkafen",
+    "p_achat_vente": "Eng aner Immobilie kafen an dës verkafen",
+    "p_succession": "Ierfschaft",
+    "p_separation": "Trennung",
+    "p_banque": "Bank oder Refinanzéierung",
+    "p_6_mois": "Bannent 6 Méint verkafen",
     "p_annee": "An 1 Joer verkafen",
     "p_plus_tard": "Méi spéit verkafen",
-    "p_valeur_seule": "De Wäert kennen",
+    "p_valeur_seule": "De Wäert kennen, ouni Verkafsprojet",
     "poste_toiture": "Daach",
     "poste_facade_isolation": "Fassad an Isolatioun",
     "poste_menuiseries": "Fënsteren",
@@ -223,8 +236,8 @@
     "poste_amenagement_exterieur": "Bausseberäich"
   },
   "value_opinion": {
-    "not_expertise": "Dëst Dokument ass eng Wäertaschätzung. Et ass keng Immobilienexpertise an ersetzt net de Rapport vun engem Expert: et kann net géintiwwer engem Drëtte benotzt ginn (Bank, Verwaltung, Geriicht).",
-    "not_expertise_short": "Wäertaschätzung, keng Immobilienexpertise.",
+    "not_expertise": "Dëst Dokument ass eng Wäertaschätzung. Et ersetzt net de Rapport vun engem zougeloossene Schätzer: et kann net géintiwwer engem Drëtte benotzt ginn (Bank, Verwaltung, Geriicht).",
+    "not_expertise_short": "Indikativ Wäertaschätzung, net géintiwwer Drëtten ze benotzen.",
     "prepared_for": "Gemaach fir {name}",
     "reference": "Referenz vum Dossier: {ref}",
     "issued_on": "Datum: {date}",

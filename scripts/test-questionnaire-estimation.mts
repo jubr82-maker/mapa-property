@@ -35,7 +35,7 @@ const etat = (p: Partial<S>): S => ({ ...Q.INITIAL_STATE, locality: "Strassen", 
 
 test("parcours selon le type : cinq types, chacun avec ses questions", () => {
   assert.deepEqual([...Q.PROPERTY_TYPES], ["appartement", "maison", "terrain", "immeuble", "commerce"]);
-  const fin = ["achat", "vente", "coordonnees", "resultat"];
+  const fin = ["achat", "vente", "visite", "coordonnees", "resultat"];
   const logement = ["pieces", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", ...fin];
   assert.deepEqual(Q.stepsFor("appartement"), ["type", "lieu", "surface", "etage", "logement", ...logement]);
   assert.deepEqual(Q.stepsFor("maison"), ["type", "lieu", "surface", "maison", "terrain", "soussol", ...logement]);
@@ -87,7 +87,8 @@ test("langue de la reponse, accords separes jamais coches d'avance, champ piege"
   const un = Q.buildPayload(etat({ type: "appartement", optSixMois: true }), CTX);
   assert.equal(un.optSixMois, true);
   assert.equal("optBarometre" in un, false, "un accord n'entraine jamais l'autre");
-  assert.equal((comp.match(/<CheckLine /g) ?? []).length, 3);
+  // Accord RGPD, deux accords facultatifs, et l'acceptation du tarif de la visite payante.
+  assert.equal((comp.match(/<CheckLine /g) ?? []).length, 4);
   assert.match(comp, /aria-hidden="true"[^>]*>\s*<input type="text" name=\{HONEYPOT\} tabIndex=\{-1\} autoComplete="off"/);
 });
 
@@ -105,7 +106,7 @@ test("etat, ampleur des travaux, choix multiples avec « aucun »", () => {
 
 test("Continuer inactif tant que la reponse manque", () => {
   const s = Q.INITIAL_STATE;
-  for (const id of ["type", "lieu", "surface", "maison", "terrain", "soussol", "parcelle", "immeuble", "loyers", "etage", "logement", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "vente"] as const) assert.equal(Q.stepReady(id, s, ANNEE), false, id);
+  for (const id of ["type", "lieu", "surface", "maison", "terrain", "soussol", "parcelle", "immeuble", "loyers", "etage", "logement", "annee", "etat", "travaux", "aprevoir", "energie", "exterieurs", "parkings", "vente", "visite"] as const) assert.equal(Q.stepReady(id, s, ANNEE), false, id);
   const pret = (id: Parameters<typeof Q.stepReady>[0], p: Partial<S>) => Q.stepReady(id, { ...s, ...p }, ANNEE);
   assert.ok(pret("surface", { livingSurface: "85" }) && pret("annee", { yearUnknown: true }) && !pret("annee", { year: "1700" }));
   assert.ok(pret("terrain", { landAres: "4,5" }) && !pret("terrain", { landAres: "0" }) && !pret("terrain", { landAres: "abc" }));
@@ -151,16 +152,17 @@ test("aucun prix du bien affiche ; dernier ecran : confirmation avec le delai", 
   assert.match(comp, /<Confirmation delai=\{sent\.delaiHeures\}/);
   assert.equal(Q.delaiReponseHeures(new Date("2027-01-09T12:00:00Z")), 48);
   assert.equal(Q.delaiReponseHeures(new Date("2027-01-06T12:00:00Z")), 24);
-  for (const l of LANGUES) for (const k of ["done_1", "done_2", "done_3"]) assert.ok(!/€|\{(?:low|high|price)\}/.test(msgs[l].estimate_questionnaire[k]), `${l} ${k}`);
+  for (const l of LANGUES) for (const k of ["done_1", "done_2", ...["free", "paid", "quote"].flatMap((x) => [`done_${x}_yes`, `done_${x}_no`])]) assert.ok(!/€|\{(?:low|high|price)\}/.test(msgs[l].estimate_questionnaire[k]), `${l} ${k}`);
 });
 
-test("transparence avant le formulaire : les trois points, texte de Julien en francais", () => {
+test("transparence avant le formulaire : les quatre points, texte de Julien en francais", () => {
   const p = lire("app/[locale]/services/estimer/page.tsx");
   assert.ok(p.indexOf("data-estimation-transparence") > 0 && p.indexOf("data-estimation-transparence") < p.indexOf("<EstimateQuestionnaire"));
-  assert.match(p, /<EstimateQuestionnaire places=\{getLuxembourgPlaces\(\)\} \/>/);
+  assert.match(p, /<EstimateQuestionnaire places=\{getLuxembourgPlaces\(\)\} tarifs=\{tarifs\} \/>/);
+  assert.match(p, /\["step_1", "step_2", "step_3", "step_4"\]/);
   const plat = (x: string) => x.replace(/\s+/g, " ").replace(/’/g, "'");
   const e = Object.values(msgs.fr.estimate_page as Record<string, unknown>).filter((v): v is string => typeof v === "string").map(plat).join(" | ");
-  for (const x of ["Une estimation sérieuse ne se calcule pas en quelques secondes", "vous recevez par e-mail les prix officiels de votre commune (source : Observatoire de l'Habitat). Ce sont des repères, pas encore la valeur de votre bien.", "Julien Brebion, directeur immobilier chez MAPA Property, étudie les caractéristiques de votre bien et vous envoie un avis de valeur indicatif personnalisé.", "une visite pour une estimation précise", "Gratuit et sans engagement"]) assert.ok(e.includes(x), x);
+  for (const x of ["Une estimation sérieuse ne se calcule pas en quelques secondes", "vous recevez par e-mail les prix officiels de votre commune (source : Observatoire de l'Habitat). Ce sont des repères, pas encore la valeur de votre bien.", "Julien Brebion, directeur immobilier chez MAPA Property, étudie les caractéristiques de votre bien et vous envoie un avis de valeur indicatif personnalisé.", "une visite d'estimation gratuite et sans engagement.", "une visite et un rapport écrit, à partir de {tarif} TTC. Le tarif exact est affiché avant toute demande de visite."]) assert.ok(e.includes(x), x);
 });
 
 test("textes : memes cles en fr, en, de ; chaque cle utilisee existe", () => {

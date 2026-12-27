@@ -13,7 +13,9 @@ import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS, type SendMailArgs } from ".
 import { emailClient } from "@/lib/email/layout";
 import { receivedAtLine } from "@/lib/email/received-at";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
-import { textesEstimation } from "@/lib/estimation/avis-textes";
+import { formatDateTime } from "@/lib/datetime";
+import { phraseVisite, textesEstimation } from "@/lib/estimation/avis-textes";
+import { ecrireTarif, TARIFS_DEFAUT, type TarifsVisite, type VisiteDemandee } from "@/lib/estimation/tarifs-visite";
 import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
 
 type Locale = "fr" | "en" | "de";
@@ -35,6 +37,20 @@ interface SendEstimationEmailsArgs {
   /** PDF « Le repère de votre commune » ; absent : l'e-mail au client ne part pas (il l'annonce). */
   repere: Buffer | null;
   estimationId?: string | null;
+  /** Raison choisie dans le formulaire et visite demandee (deux parcours, 27 dec. 2026). */
+  raison?: string | null;
+  visite?: VisiteDemandee;
+}
+
+/** Lignes internes : parcours, raison, visite, tarif accepte ou devis a envoyer. */
+function lignesParcours(raison: string | null | undefined, v: VisiteDemandee): string[] {
+  const motif = v.parcours ? textesEstimation("fr").fiche[`p_${raison}` as "p_annee"] : "non indiquée";
+  const lignes = [`= PARCOURS =`, `Parcours    : ${v.parcours === "vente" ? "Vente" : v.parcours === "convenance" ? "Convenance" : "non précisé"}`, `Raison      : ${motif}`];
+  if (!v.demandee) lignes.push(`Visite      : pas demandée`);
+  else if (v.parcours === "vente") lignes.push(`Visite      : demandée, gratuite et sans engagement`);
+  else if (v.tarif) lignes.push(`Visite      : demandée, avec rapport écrit`, `Tarif       : ${ecrireTarif(v.tarif, "fr").ttc} TTC accepté le ${v.accepteLe ? formatDateTime(v.accepteLe, "fr") : ""}`, `Paiement    : non payé`);
+  else lignes.push(`Visite      : demandée, avec rapport écrit`, `Tarif       : DEVIS À ENVOYER`);
+  return [...lignes, ``];
 }
 
 // Montant complet (unite comprise, insecable) par le module commun.
@@ -84,6 +100,7 @@ function internalBody(args: SendEstimationEmailsArgs, receivedLine: string): str
     `Commune     : ${args.commune ?? ""}`,
     `Surface     : ${args.surfaceLiving ? formatSurface(args.surfaceLiving, "fr") : ""}`,
     ``,
+    ...(args.visite ? lignesParcours(args.raison, args.visite) : []),
     `= CALCUL INTERNE (${args.engine}), JAMAIS MONTRÉ AU CLIENT =`,
   ];
   if (args.range.mid > 0) {
@@ -120,8 +137,8 @@ export async function sendEstimationEmails(args: SendEstimationEmailsArgs): Prom
 
 // ============================================================================
 // Mail d'affinage déclenché manuellement par l'admin depuis
-// /admin/estimations/[id]. Proposition d'un Avis de Valeur détaillé offert
-// dans le cadre d'un mandat exclusif ou semi-exclusif. Uniquement au
+// /admin/estimations/[id]. Proposition d'une visite : gratuite pour une
+// vente, payante sans projet de vente (27 dec. 2026). Uniquement au
 // client (pas de copie interne, l'admin sait déjà qu'il l'envoie).
 // Signature de Julien par le modele unique (lib/email/layout.ts), pas de
 // mention Frédéric Mannis.
@@ -129,8 +146,9 @@ export async function sendEstimationEmails(args: SendEstimationEmailsArgs): Prom
 
 interface SendRefinementArgs {
   contactEmail: string;
-  contactName?: string;
   locale?: Locale | string;
+  inputs?: Record<string, unknown>;
+  tarifs?: TarifsVisite;
 }
 
 function refinementSubject(locale: Locale): string {
@@ -145,68 +163,34 @@ function refinementSubject(locale: Locale): string {
 }
 
 // Etape 11 : contenu seul, la signature de Julien vient du modele unique.
-function refinementBody(locale: Locale): string {
+// La phrase sur la visite suit le parcours : gratuite pour une vente, payante sinon.
+function refinementBody(locale: Locale, visite: string): string {
   switch (locale) {
     case "en":
       return [
-        `You recently requested a valuation on our website, thank you. An`,
-        `online valuation is indicative: it relies on official market data`,
-        `and on your answers, but it does not capture everything that makes`,
-        `your property truly valuable, its precise condition, its strengths,`,
-        `its exact location, the context of your neighbourhood.`,
-        ``,
-        `I would like to take this further: a visit and a detailed Valuation`,
-        `Report, drawn up personally by me, which gives you a reliable,`,
-        `argued, actionable price range to sell at the right value. This`,
-        `Valuation Report is offered free of charge as part of an exclusive`,
-        `or semi-exclusive mandate.`,
-        ``,
-        `If you would like to discuss it, simply reply to this email or call me.`,
-      ].join("\n");
+        `Thank you for requesting a valuation on our website. An online valuation is indicative: it relies on official market data and on your answers. It does not capture everything that makes your property valuable, such as its precise condition, its strengths and its exact location.`,
+        visite,
+        `To arrange an appointment, simply reply to this e-mail or call me.`,
+      ].join("\n\n");
     case "de":
       return [
-        `Sie haben kürzlich auf unserer Website eine Wertermittlung`,
-        `angefragt, ich danke Ihnen. Eine Online-Wertermittlung ist`,
-        `indikativ: sie stützt sich auf offizielle Marktdaten und Ihre`,
-        `Antworten, berücksichtigt aber nicht alles, was den wahren Wert`,
-        `Ihrer Immobilie ausmacht, den genauen Zustand, die Vorzüge, die`,
-        `exakte Lage, das Umfeld Ihres Stadtteils.`,
-        ``,
-        `Ich schlage Ihnen vor, weiterzugehen: eine Besichtigung und eine`,
-        `ausführliche Wertermittlung (Avis de Valeur), persönlich von mir`,
-        `erstellt, die Ihnen eine verlässliche, begründete, verwendbare`,
-        `Preisspanne liefert, um zum richtigen Preis`,
-        `zu verkaufen. Diese Wertermittlung ist kostenlos im Rahmen eines`,
-        `exklusiven oder semi-exklusiven Mandats.`,
-        ``,
-        `Wenn Sie möchten, melden Sie sich einfach, per E-Mail oder`,
-        `Telefon, und wir sprechen darüber.`,
-      ].join("\n");
+        `Vielen Dank für Ihre Anfrage zur Werteinschätzung auf unserer Website. Eine Online-Werteinschätzung ist unverbindlich: Sie stützt sich auf amtliche Marktdaten und auf Ihre Antworten. Sie berücksichtigt nicht alles, was den Wert Ihrer Immobilie ausmacht, etwa den genauen Zustand, die Vorzüge und die exakte Lage.`,
+        visite,
+        `Für einen Termin antworten Sie einfach auf diese E-Mail oder rufen Sie mich an.`,
+      ].join("\n\n");
     default:
       return [
-        `Vous avez récemment demandé un avis de valeur sur notre site, et je`,
-        `vous en remercie. Un avis fait en ligne est indicatif : il s'appuie`,
-        `sur les données officielles du marché et sur vos réponses, mais il ne`,
-        `tient pas compte de tout ce qui fait la vraie valeur de votre bien,`,
-        `son état précis, ses atouts, son emplacement exact, le contexte de`,
-        `votre quartier.`,
-        ``,
-        `Je vous propose d'aller plus loin : une visite et un Avis de Valeur`,
-        `détaillé, établi par mes soins, qui vous donne une fourchette`,
-        `fiable, argumentée, exploitable pour vendre au`,
-        `juste prix. Cet Avis de Valeur est offert dans le cadre d'un mandat`,
-        `exclusif ou semi-exclusif.`,
-        ``,
-        `Si vous le souhaitez, recontactez-moi simplement, par retour de`,
-        `mail ou par téléphone, et nous en parlons.`,
-      ].join("\n");
+        `Merci pour votre demande d'avis de valeur sur notre site. Un avis en ligne est indicatif\u00a0: il s'appuie sur les données officielles du marché et sur vos réponses. Il ne tient pas compte de tout ce qui fait la valeur de votre bien, comme son état précis, ses atouts et son emplacement exact.`,
+        visite,
+        `Pour fixer un rendez-vous, il vous suffit de répondre à cet e-mail ou de m'appeler.`,
+      ].join("\n\n");
   }
 }
 
 /** Mail d'affinage (sans envoi) : passe par le modele unique. */
-export function mailAffinageEstimation(args: { contactEmail: string; locale?: string }): SendMailArgs {
+export function mailAffinageEstimation(args: { contactEmail: string; locale?: string; inputs?: Record<string, unknown>; tarifs?: TarifsVisite }): SendMailArgs {
   const locale = pickLocale(args.locale);
-  const corps = refinementBody(locale);
+  const corps = refinementBody(locale, phraseVisite(locale, args.inputs ?? {}, args.tarifs ?? TARIFS_DEFAUT));
   return {
     to: args.contactEmail,
     subject: refinementSubject(locale),
@@ -218,11 +202,11 @@ export function mailAffinageEstimation(args: { contactEmail: string; locale?: st
 }
 
 /**
- * Envoie UN mail au client (pas de copie interne) proposant un Avis de
- * Valeur détaillé. Best effort : ne throw jamais.
+ * Envoie UN mail au client (pas de copie interne) proposant la visite.
+ * Best effort : ne throw jamais.
  */
 export async function sendEstimationRefinementEmail(
   args: SendRefinementArgs,
 ): Promise<void> {
-  await sendMail(mailAffinageEstimation({ contactEmail: args.contactEmail, locale: args.locale }));
+  await sendMail(mailAffinageEstimation(args));
 }

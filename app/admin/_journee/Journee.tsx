@@ -22,9 +22,11 @@ export async function Journee({ prenom, alertes, donnees, maintenant }: { prenom
 
   const vue = ({ cle, detail: d, href, echeance, faite, fermee }: Tache): VueTache => {
     const base = { cle, href, faite, fermee, rebours: null, manuelle: null, note: null, plus: null };
-    if (d.genre === "avis") {
+    if (d.genre === "avis" || d.genre === "devis") {
       const type = te.has(`propertyType.${d.type}`) ? te(`propertyType.${d.type}`) : t("bien");
-      return { ...base, titre: t("tache_avis", { type, commune: d.commune }), note: fermee ? t("note_envoye") : d.statut === "brouillon_outlook" ? t("note_brouillon") : t("note_avis"), rebours: echeance };
+      if (d.genre === "devis") return { ...base, titre: t("tache_devis", { type, commune: d.commune }), note: t("note_devis") };
+      const suite = fermee ? t("note_envoye") : d.statut === "brouillon_outlook" ? t("note_brouillon") : t("note_avis");
+      return { ...base, titre: t("tache_avis", { type, commune: d.commune, parcours: d.parcours ?? "inconnu" }), note: d.visite ? `${t(`visite_${d.visite}`)} ${suite}` : suite, rebours: echeance };
     }
     if (d.genre === "affaire") return { ...base, titre: t("tache_affaire", { reference: d.reference }), note: t("note_affaire", { date: formatDateOnly(d.le, ADMIN_LOCALE) }) };
     if (d.genre === "kyc") return { ...base, titre: t("tache_kyc", { reference: d.reference }) };

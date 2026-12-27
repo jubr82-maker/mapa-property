@@ -10,6 +10,7 @@ import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic"
 import type { Avis, LigneAvis, MontantAvis } from "@/lib/estimation/avis";
 import type { NaturePrix } from "@/lib/estimation/prix-reference";
 import { LAND_ZONE_LABEL } from "@/lib/estimation/land-zones";
+import { aPartirDe, ecrireTarif, lireVisite, parcoursDe, tarifVisite, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 
 const TEXTES: Record<ReplyLang, typeof FR> = { fr: FR, en: EN, de: DE, lb: { ...LB, value_opinion: {} } };
 /** Textes juridiques du PDF en luxembourgeois (fr, en, de : messages/<langue>.json). */
@@ -18,6 +19,20 @@ export const VALUE_OPINION_LB: Record<string, string> = LB.value_opinion;
 export type T = (cle: string, valeurs?: Record<string, string | number>) => string;
 export const textesEstimation = (l: ReplyLang) => TEXTES[l];
 export const tEstimation = (l: ReplyLang): T => createTranslator({ locale: l, messages: TEXTES[l] as never }) as unknown as T;
+
+/**
+ * Phrase sur la visite, selon le parcours du client : gratuite pour une vente,
+ * payante sinon (tarif deja accepte, tarif du bien, ou devis). Demande sans
+ * raison connue : les deux regles sont ecrites.
+ */
+export function phraseVisite(l: ReplyLang, inputs: Record<string, unknown>, tarifs: TarifsVisite): string {
+  const m = TEXTES[l].avis_email;
+  const v = lireVisite(inputs);
+  if (v.parcours === "vente") return m.visite_vente;
+  if (!v.parcours) return m.visite_general.replace("{tarif}", aPartirDe(tarifs, l));
+  const tarif = v.tarif ?? tarifVisite(inputs.type, inputs.livingSurface, tarifs);
+  return tarif ? m.visite_convenance.replace("{tarif}", ecrireTarif(tarif, l).ttc) : m.visite_devis;
+}
 
 /** Mise en forme des nombres, fournie par l'appelant (ecran ou PDF). */
 export interface Nombres {
@@ -107,7 +122,7 @@ export function ficheDuBien(i: Record<string, unknown>, t: T, nb: Nombres, inter
   add("fiche.cave", m2(i.caveArea));
   if (interne) {
     if (n(i.prixAchat)) add("fiche.achat", `${nb.prix(n(i.prixAchat))}${n(i.anneeAchat) ? ` · ${String(i.anneeAchat)}` : ""}`);
-    if (["3_mois", "6_mois", "annee", "plus_tard", "valeur_seule"].includes(s(i.delaiVente))) add("fiche.projet", t(`fiche.p_${s(i.delaiVente)}`));
+    if (parcoursDe(i.delaiVente)) add("fiche.projet", t(`fiche.p_${s(i.delaiVente)}`));
   }
   return out;
 }

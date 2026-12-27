@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/format/numbers";
+import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 import { importerPrixOfficielsAction, type RetourImport } from "../actions";
 
 export function ImportOfficiel({ disponible }: { disponible: boolean }) {
@@ -29,7 +30,7 @@ export function ImportOfficiel({ disponible }: { disponible: boolean }) {
   return (
     <form ref={form} className="kn-bloc" onSubmit={(e) => { e.preventDefault(); lancer(false); }} onChange={() => setR(null)}>
       <h2 className="kn-h2">{t("import_titre")}</h2>
-      <p className="kn-note">{t("import_aide")}</p>
+      <p className="kn-note"><TexteEntier texte={t("import_aide")} /></p>
       <div className="kn-champs">
         <label className="kn-champ">{t("fichier")}<input className="kn-saisie" type="file" name="fichier" accept=".csv,.xlsx" required /></label>
         <label className="kn-champ">{t("genre")}
@@ -53,7 +54,7 @@ export function ImportOfficiel({ disponible }: { disponible: boolean }) {
           {r.lecture.inconnues.length ? <p className="kn-note">{t("import_inconnues", { liste: r.lecture.inconnues.join(", ") })}</p> : null}
           <div className="kn-lignes">
             {r.lecture.lignes.map((l) => (
-              <div key={l.commune}><p>{l.commune}</p><p className="kn-valeur">{t(terrain ? "prix_are" : "prix_m2", { prix: formatPrice(l.prix, "fr") })}</p></div>
+              <div key={l.commune}><p><NomPropre texte={l.commune} /></p><p className="kn-valeur">{t(terrain ? "prix_are" : "prix_m2", { prix: formatPrice(l.prix, "fr") })}</p></div>
             ))}
           </div>
         </>
