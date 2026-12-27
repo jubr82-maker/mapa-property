@@ -316,7 +316,7 @@ await test("F1. bandeau avant le pied de page et blocs animes : visibles dans la
   for (const C of [FadeInOnScroll, FadeInOnScrollSafe]) assert.match(rendre(createElement(C, null, "x"), "fr"), /opacity:1/);
 });
 
-await test("F1b. bandeau absent des deux parcours d'estimation, present partout ailleurs", async () => {
+await test("F1b. bandeau absent des deux parcours d'estimation et des cinq pages de mandat, present partout ailleurs", async () => {
   const a = (chemin: string, l: Langue) => {
     process.env.CHEMIN_TEST = chemin;
     try {
@@ -326,8 +326,9 @@ await test("F1b. bandeau absent des deux parcours d'estimation, present partout 
     }
   };
   for (const l of LANGUES) {
-    for (const p of ["/services/estimer", "/services/estimer/immeuble-de-rapport"]) assert.equal(a(`/${l}${p}`, l), "", `${l}${p}`);
-    for (const p of ["", "/services", "/services/vendre", "/mandats/exclusif", "/contact"]) assert.match(a(`/${l}${p}`, l), /data-bandeau-fin/, `${l}${p}`);
+    // Mandats : decision de Julien du 27 dec. 2026, le formulaire est le seul appel a l'action.
+    for (const p of ["/services/estimer", "/services/estimer/immeuble-de-rapport", ...ALL_MANDATE_SLUGS.map((x) => `/mandats/${x}`)]) assert.equal(a(`/${l}${p}`, l), "", `${l}${p}`);
+    for (const p of ["", "/services", "/services/vendre", "/recherches", "/contact"]) assert.match(a(`/${l}${p}`, l), /data-bandeau-fin/, `${l}${p}`);
   }
 });
 

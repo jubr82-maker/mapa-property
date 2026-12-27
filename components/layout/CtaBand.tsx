@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
  * Bandeau commun, juste avant le pied de page. 27 dec. 2026 : toujours visible
  * (l'animation le laissait transparent, soit 400 a 600 px de vide) ; petite
  * marge haute, car chaque page a deja sa marge de fin de section. Absent des
- * deux parcours d'estimation (HorsEstimation).
+ * deux parcours d'estimation et des pages de mandat (HorsEstimation).
  */
 export function CtaBand() {
   const t = useTranslations("footer");
