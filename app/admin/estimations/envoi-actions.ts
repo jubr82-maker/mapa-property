@@ -27,7 +27,7 @@ export async function trancherEnvoiAction(id: string, genre: GenreEnvoi, choix: 
     // Avis bien parti : le contenu deja garde est celui que le client a recu, la demande n'attend plus.
     if (genre === "avis" && choix === "confirme_parti") {
       const d = await chargerDossier(sb, id);
-      if (!(d?.avis && (await noterAvisParti(sb, d)))) r = { ok: false, erreur: "statut" };
+      if (!(d?.avis && (await noterAvisParti(d)))) r = { ok: false, erreur: "statut" };
     }
   }
   if (!genre.startsWith("crm_")) revalidatePath(`/admin/estimations/${id}`);

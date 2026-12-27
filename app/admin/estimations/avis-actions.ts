@@ -7,7 +7,7 @@
 // l'envoi est reserve en base avant l'e-mail (lib/estimation/envoi-unique.ts).
 // Demande sans raison (« A qualifier ») : rien ne part, rien n'est prepare.
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/admin/require-admin";
+import { requireAdmin, type RequireAdminResult } from "@/lib/admin/require-admin";
 import { deposerBrouillon } from "@/lib/email/outlook";
 import { sendMail, type SendMailResult } from "@/lib/email/smtp";
 import { attendTarifs, brouillonAvis, chargerDossier, dossierModifie, mailAvis, noterAvisParti, pdfAvis, rangerAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
@@ -19,11 +19,11 @@ import { supabaseService } from "@/lib/supabase-service";
 import { isRowId } from "@/lib/validators/input";
 
 export type ReponseAvis = { ok: true } | Refus;
-type Prepare = { ok: true; qui: string | undefined; d: DossierAvis; envoi: Envoi } | Refus;
+type Admin = Extract<RequireAdminResult, { ok: true }>;
+type Prepare ={ ok: true; qui: string | undefined; d: DossierAvis; envoi: Envoi } | Refus;
 
-async function preparer(id: string, changements: unknown): Promise<Prepare> {
-  const admin = await requireAdmin();
-  if (!admin.ok) return { ok: false, erreur: "session" };
+/** `admin` : session deja verifiee par l'action qui appelle. */
+async function preparer(admin: Admin, id: string, changements: unknown): Promise<Prepare> {
   if (!isRowId(id)) return { ok: false, erreur: "introuvable" };
   const sb = supabaseService();
   const [dossier, lu] = await Promise.all([chargerDossier(sb, id), lireEnvoi(sb, id, "avis")]);
@@ -53,7 +53,9 @@ const rafraichir = (id: string) => {
 };
 
 export async function enregistrerAvisAction(id: string, changements: unknown): Promise<ReponseAvis> {
-  const p = await preparer(id, changements);
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "session" };
+  const p = await preparer(admin, id, changements);
   if (!p.ok) return p;
   if (!p.d.disponible) return { ok: false, erreur: "sql70" };
   // Brouillon depose ou envoi non confirme : le contenu garde est celui que le client a, ou aura.
@@ -64,7 +66,9 @@ export async function enregistrerAvisAction(id: string, changements: unknown): P
 }
 
 export async function envoyerAvisAction(id: string, changements: unknown): Promise<ReponseAvis> {
-  const p = await preparer(id, changements);
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "session" };
+  const p = await preparer(admin, id, changements);
   if (!p.ok) return p;
   // « En cours » n'est pas un refus ici : reserverEnvoi attend la fin de l'autre envoi et donne sa date.
   const refus = manqueA(p.d) ?? (p.envoi.etat === "en_cours" ? null : refusEnvoi(p.envoi));
@@ -86,13 +90,15 @@ export async function envoyerAvisAction(id: string, changements: unknown): Promi
     return fin;
   }
   await logSensitive({ actor: p.qui, action: "email", detail: "avis_valeur", target: "estimation_requests", id });
-  const note = await noterAvisParti(sb, p.d);
+  const note = await noterAvisParti(p.d);
   rafraichir(id);
   return fin.ok && !note ? { ok: false, erreur: "parti_non_note" } : fin;
 }
 
 export async function brouillonAvisAction(id: string, changements: unknown): Promise<ReponseAvis> {
-  const p = await preparer(id, changements);
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "session" };
+  const p = await preparer(admin, id, changements);
   if (!p.ok) return p;
   const refus = manqueA(p.d) ?? refusEnvoi(p.envoi);
   if (refus) return refus;
@@ -133,7 +139,9 @@ export async function abandonnerBrouillonAction(id: string): Promise<ReponseAvis
 
 /** E-mail mis en forme, a copier dans Outlook (le PDF se telecharge a part). Refuse si un brouillon attend deja. */
 export async function emailAvisAction(id: string, changements: unknown): Promise<{ ok: true; to: string; objet: string; html: string; text: string } | Refus> {
-  const p = await preparer(id, changements);
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "session" };
+  const p = await preparer(admin, id, changements);
   if (!p.ok) return p;
   if (!parcoursDe(p.d.demande.inputs?.delaiVente)) return { ok: false, erreur: "raison" };
   // Envoi non confirme, interrompu, ou brouillon : la copie sert seulement quand le site ne peut plus le rouvrir.
@@ -146,7 +154,9 @@ export async function emailAvisAction(id: string, changements: unknown): Promise
 
 /** Avis envoye par Julien depuis Outlook : la demande n'attend plus. Envoi non confirme : envoi-actions.ts. */
 export async function marquerEnvoyeAction(id: string, changements: unknown): Promise<ReponseAvis> {
-  const p = await preparer(id, changements);
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "session" };
+  const p = await preparer(admin, id, changements);
   if (!p.ok) return p;
   if (!p.d.disponible) return { ok: false, erreur: "sql70" };
   if (!p.envoi.disponible) return { ok: false, erreur: "sql74" };
@@ -156,7 +166,7 @@ export async function marquerEnvoyeAction(id: string, changements: unknown): Pro
   // Brouillon : le contenu deja garde reste celui de reference.
   const garde = p.envoi.etat === "pret" ? p.d : await chargerDossier(sb, id);
   if (!garde || !(await noterEnvoye(sb, id, "avis"))) return { ok: false, erreur: "enregistrement" };
-  const note = await noterAvisParti(sb, garde);
+  const note = await noterAvisParti(garde);
   await logSensitive({ actor: p.qui, action: "settings", detail: "avis_note_envoye", target: "estimation_requests", id });
   rafraichir(id);
   return note ? { ok: true } : { ok: false, erreur: "enregistrement" };

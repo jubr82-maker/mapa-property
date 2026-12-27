@@ -13,6 +13,7 @@ import { tarifsDepuis, type TarifsVisite } from "@/lib/estimation/tarifs-visite"
 import { generateValueOpinionPdf } from "@/lib/estimation/value-opinion-generate";
 import type { ValueOpinionEstimation } from "@/lib/estimation/value-opinion-pdf";
 import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
+import { supabaseService } from "@/lib/supabase-service";
 
 export interface DemandeEstimation {
   id: string;
@@ -91,8 +92,12 @@ export async function rangerAvis(sb: SupabaseClient, d: DossierAvis, suite: { st
   return !ajout.error;
 }
 
-/** L'avis est parti (par le site ou par Julien) : la demande n'attend plus. */
-export async function noterAvisParti(sb: SupabaseClient, d: DossierAvis): Promise<boolean> {
+/**
+ * L'avis est parti (par le site ou par Julien) : la demande n'attend plus.
+ * L'ecriture passe par la cle du serveur, prise ici et jamais recue d'un appelant.
+ */
+export async function noterAvisParti(d: DossierAvis): Promise<boolean> {
+  const sb = supabaseService();
   const range = d.statut === "envoye" || (await rangerAvis(sb, d, { statut: "envoye", valide: true }));
   const { error } = await sb.from("estimation_requests").update({ status: "avis_sent" }).eq("id", d.demande.id);
   return range && !error;
