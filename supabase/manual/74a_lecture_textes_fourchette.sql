@@ -16,7 +16,8 @@
 --   site_content                20260513_cms_site_content.sql
 --   city_experiences            46_etape1b.sql
 --   city_photos                 46_etape1b.sql (textes des photos)
---   property_searches           execution/18_recherches_en_cours.sql (textes publies)
+--   property_searches           execution/18_recherches_en_cours.sql (recherches
+--                               publiees seulement : ni en pause, ni trouvees)
 --   properties                  titres et descriptions des biens publies
 --   properties_offmarket_public vue publique, titres et descriptions
 -- Aucune table de clients (contacts, demandes, estimations, dossiers, avis).
@@ -68,7 +69,7 @@ WITH textes AS (
   UNION ALL
   SELECT 'property_searches', x.reference, e.key, e.value, (x.status = 'published')::text, x.reference
   FROM public.property_searches x CROSS JOIN LATERAL jsonb_each_text(to_jsonb(x)) e
-  WHERE e.key ~ '^(title|description|criteria)_(fr|en|de)$' AND x.status IN ('published', 'paused', 'found')
+  WHERE e.key ~ '^(title|description|criteria)_(fr|en|de)$' AND x.status = 'published'
 
   UNION ALL
   SELECT 'properties', x.id::text, e.key, e.value, 'true', to_jsonb(x) ->> 'slug'
