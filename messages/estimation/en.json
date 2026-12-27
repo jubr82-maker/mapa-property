@@ -25,7 +25,8 @@
     "autres": "Rental building, land, shop or office",
     "ttc": "{ttc} incl. VAT",
     "ht": "{ht} excl. VAT, VAT {tva}",
-    "sur_devis": "On quotation"
+    "sur_devis": "On quotation",
+    "sur_demande": "Price given on request"
   },
   "rapport_email": {
     "subject": "Your written report from MAPA Property",

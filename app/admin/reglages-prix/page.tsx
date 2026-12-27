@@ -9,7 +9,7 @@ import { chargerHistorique, chargerPrixImportes, chargerReglages, derniersAvisVa
 import { libelleLigne, libelleOption, tEstimation } from "@/lib/estimation/avis-textes";
 import { getLuxembourgPlaces } from "@/lib/estimation/coverage";
 import { reperePrix } from "@/lib/estimation/prix-reference";
-import { ecrireTarif, tarifDe, tarifsDepuis } from "@/lib/estimation/tarifs-visite";
+import { CLE_TARIF_TVA, CLES_TARIFS_HT, ecrireTarif, tarifDe, tarifsDepuis } from "@/lib/estimation/tarifs-visite";
 import { formatDecimal, formatPrice } from "@/lib/format/numbers";
 import { supabaseService } from "@/lib/supabase-service";
 import { ImportOfficiel } from "./_components/ImportOfficiel";
@@ -58,19 +58,22 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
     ];
     contenu = <Valeurs groupes={groupes} disponible={disponible} titre={t("criteres_titre")} aide={t("criteres_aide")} />;
   } else if (partie === "visite") {
-    const tarifs = tarifsDepuis(reglages);
-    const ht = { visite_appartement_ht: tarifs.appartement, visite_maison_ht: tarifs.maison, visite_grand_ht: tarifs.grand };
+    // Une valeur absente reste vide : le site n'a aucun tarif de secours.
+    const tva = reglages.divers[CLE_TARIF_TVA] ?? null;
+    const lisibles = tarifsDepuis(reglages) !== null;
+    const ht = CLES_TARIFS_HT.map((cle) => [cle, reglages.montants[cle] ?? null] as const);
     contenu = (
       <>
+        {!lisibles ? <p className="kn-bandeau kn-bandeau-alerte" role="alert" data-tarifs-illisibles>{t("visite_illisible")}</p> : null}
         <div className="kn-bloc">
           <h2 className="kn-h2">{t("visite_montres")}</h2>
           <ul className="kn-lignes">
-            {Object.entries(ht).map(([cle, montant]) => {
-              const x = ecrireTarif(tarifDe(montant, tarifs.tva), ADMIN_LOCALE);
+            {ht.map(([cle, montant]) => {
+              const x = lisibles ? ecrireTarif(tarifDe(montant!, tva!), ADMIN_LOCALE) : null;
               return (
                 <li key={cle} className="kn-longue">
                   <p>{t(`montant_${cle}`)}</p>
-                  <div className="kn-valeur"><p><span className="kn-fort">{t("visite_ttc", { ttc: x.ttc })}</span><br /><span className="kn-note">{t("visite_detail", { ht: x.ht, tva: x.tva })}</span></p></div>
+                  <div className="kn-valeur">{x ? <p><span className="kn-fort">{t("visite_ttc", { ttc: x.ttc })}</span><br /><span className="kn-note">{t("visite_detail", { ht: x.ht, tva: x.tva })}</span></p> : <p className="kn-fort">{t("visite_sur_demande")}</p>}</div>
                 </li>
               );
             })}
@@ -82,8 +85,8 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
           aide={t("visite_aide")}
           disponible={disponible}
           groupes={[
-            { titre: t("visite_groupe_ht"), lignes: Object.entries(ht).map(([cle, valeur]) => ({ genre: "montant" as const, cle, libelle: t(`montant_${cle}`), unite: "€", valeur, pas: 10 })) },
-            { titre: t("visite_groupe_tva"), lignes: [{ genre: "divers" as const, cle: "visite_tva", libelle: t("divers_visite_tva"), unite: "%", valeur: tarifs.tva }] },
+            { titre: t("visite_groupe_ht"), lignes: ht.map(([cle, valeur]) => ({ genre: "montant" as const, cle, libelle: t(`montant_${cle}`), unite: "€", valeur, pas: 10 })) },
+            { titre: t("visite_groupe_tva"), lignes: [{ genre: "divers" as const, cle: CLE_TARIF_TVA, libelle: t("divers_visite_tva"), unite: "%", valeur: tva }] },
           ]}
         />
       </>
@@ -122,7 +125,7 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
               return (
                 <li key={h.id} className="kn-longue">
                   <div><p className="kn-fort">{nomReglage(h.genre, h.cle)}</p><p className="kn-note">{formatDateTime(h.change_le, ADMIN_LOCALE)}{h.motif ? `. ${h.motif}` : ""}</p></div>
-                  <p className="kn-valeur">{t("historique_ligne", { avant: signe(h.ancienne ?? 0, unite), apres: signe(h.nouvelle, unite) })}</p>
+                  <p className="kn-valeur">{t("historique_ligne", { avant: h.ancienne === null ? t("historique_vierge") : signe(h.ancienne, unite), apres: signe(h.nouvelle, unite) })}</p>
                 </li>
               );
             })}

@@ -11,7 +11,7 @@ import { verifyTurnstile, clientIp } from "@/lib/turnstile";
 import { getLockedTopicsReply } from "@/lib/chatbot/locked-topics";
 import { fetchAllPropertiesWithCover, type PropertyWithCover } from "@/lib/data";
 import { loadElenaEntries } from "@/lib/elena/qa";
-import { aPartirDe } from "@/lib/estimation/tarifs-visite";
+import { remplirTarifs } from "@/lib/estimation/tarifs-visite";
 import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
 import { recognizeEntry } from "@/lib/elena/recognize";
 import { elenaRespond, type ElenaReply } from "@/lib/elena/respond";
@@ -358,10 +358,10 @@ export async function POST(req: Request) {
     // Pages publiques : resume et questions des pages de service, textes
     // deja publies (namespace intent_pages, lib/intent-pages.ts).
     const ti = await getTranslations({ locale: l, namespace: "intent_pages" });
-    const tarif = aPartirDe(await tarifsPublics(), l);
+    const tarifs = await tarifsPublics();
     const pages = (Object.keys(INTENT_PAGES) as (keyof typeof INTENT_PAGES)[]).map((k) => ({
       path: INTENT_PAGES[k].path,
-      text: [ti(`${k}.answer`), ...Array.from({ length: INTENT_PAGES[k].faqCount }, (_, i) => `${ti(`${k}.faq_q${i + 1}`)} ${ti(`${k}.faq_a${i + 1}`, { tarif })}`)].join(" "),
+      text: [ti(`${k}.answer`), ...Array.from({ length: INTENT_PAGES[k].faqCount }, (_, i) => `${ti(`${k}.faq_q${i + 1}`)} ${remplirTarifs(ti(`${k}.faq_a${i + 1}`, { tarif: "{tarif}" }), tarifs, l)}`)].join(" "),
     }));
     const r = await askClaude(text, history, l, { entries, faqs, properties: ctxProps, pages }, { apiKey });
     await recordClaudeUsage("elena", CLAUDE_FAST_MODEL, r.usage, { champs: r.champs });

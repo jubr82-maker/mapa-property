@@ -25,7 +25,8 @@
     "autres": "Mietshaus, Terrain, Geschäft oder Büro",
     "ttc": "{ttc} mat TVA",
     "ht": "{ht} ouni TVA, TVA {tva}",
-    "sur_devis": "Op Devis"
+    "sur_devis": "Op Devis",
+    "sur_demande": "Präis op Ufro"
   },
   "rapport_email": {
     "subject": "Äre schrëftleche Rapport vu MAPA Property",

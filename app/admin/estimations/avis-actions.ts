@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { deposerBrouillon } from "@/lib/email/outlook";
 import { sendMail, type SendMailResult } from "@/lib/email/smtp";
-import { brouillonAvis, chargerDossier, dossierModifie, mailAvis, pdfAvis, rangerAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
+import { attendTarifs, brouillonAvis, chargerDossier, dossierModifie, mailAvis, noterAvisParti, pdfAvis, rangerAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
 import { calculerAvis } from "@/lib/estimation/avis-calcul";
 import { conclureEnvoi, envoiDeAvis, envoiRecent, lireEnvoi, noterEnvoye, passerEnvoi, quandEnvoye, refusEnvoi, reserverEnvoi, type Envoi, type Refus } from "@/lib/estimation/envoi-unique";
 import { parcoursDe } from "@/lib/estimation/tarifs-visite";
@@ -42,6 +42,8 @@ function manqueA(d: DossierAvis): Refus | null {
     : !d.demande.contact_email ? "sans_email"
     : d.demande.consent === false ? "sans_accord"
     : !(calculerAvis(d.avis!).valeur > 0) ? "sans_valeur"
+    // Tarifs illisibles : un e-mail qui contient un prix attend, l'avis reste dans Aujourd'hui.
+    : attendTarifs(d) ? "tarifs"
     : null;
   return manque ? { ok: false, erreur: manque } : null;
 }
@@ -49,13 +51,6 @@ const rafraichir = (id: string) => {
   revalidatePath(`/admin/estimations/${id}`);
   revalidatePath("/admin");
 };
-/** L'avis est parti (par le site ou par Julien) : la demande n'attend plus. */
-async function noterAvisParti(d: DossierAvis): Promise<boolean> {
-  const sb = supabaseService();
-  const range = await rangerAvis(sb, d, { statut: "envoye", valide: true });
-  const { error } = await sb.from("estimation_requests").update({ status: "avis_sent" }).eq("id", d.demande.id);
-  return range && !error;
-}
 
 export async function enregistrerAvisAction(id: string, changements: unknown): Promise<ReponseAvis> {
   const p = await preparer(id, changements);
@@ -91,7 +86,7 @@ export async function envoyerAvisAction(id: string, changements: unknown): Promi
     return fin;
   }
   await logSensitive({ actor: p.qui, action: "email", detail: "avis_valeur", target: "estimation_requests", id });
-  const note = await noterAvisParti(p.d);
+  const note = await noterAvisParti(sb, p.d);
   rafraichir(id);
   return fin.ok && !note ? { ok: false, erreur: "parti_non_note" } : fin;
 }
@@ -142,23 +137,26 @@ export async function emailAvisAction(id: string, changements: unknown): Promise
   const p = await preparer(id, changements);
   if (!p.ok) return p;
   if (!parcoursDe(p.d.demande.inputs?.delaiVente)) return { ok: false, erreur: "raison" };
-  if (p.envoi.etat === "brouillon" || envoiRecent(p.envoi)) return refusEnvoi(p.envoi)!;
+  // Envoi non confirme : la copie sert seulement quand la reouverture a deja servi.
+  if (p.envoi.etat === "brouillon" || envoiRecent(p.envoi) || (p.envoi.etat === "en_cours" && !p.envoi.rouvertLe)) return refusEnvoi(p.envoi)!;
+  if (attendTarifs(p.d)) return { ok: false, erreur: "tarifs" };
   const e = brouillonAvis(p.d);
   return { ok: true, to: e.to, objet: e.objet, html: e.html, text: e.text };
 }
 
-/** Avis envoye par Julien depuis Outlook, ou arrive malgre une reponse perdue : la demande n'attend plus. */
+/** Avis envoye par Julien depuis Outlook : la demande n'attend plus. Envoi non confirme : envoi-actions.ts. */
 export async function marquerEnvoyeAction(id: string, changements: unknown): Promise<ReponseAvis> {
   const p = await preparer(id, changements);
   if (!p.ok) return p;
   if (!p.d.disponible) return { ok: false, erreur: "sql70" };
   if (!p.envoi.disponible) return { ok: false, erreur: "sql74" };
   if (!parcoursDe(p.d.demande.inputs?.delaiVente)) return { ok: false, erreur: "raison" };
+  if (p.envoi.etat === "en_cours") return refusEnvoi(p.envoi)!;
   const sb = supabaseService();
-  // Brouillon ou envoi non confirme : le contenu deja garde reste celui de reference.
+  // Brouillon : le contenu deja garde reste celui de reference.
   const garde = p.envoi.etat === "pret" ? p.d : await chargerDossier(sb, id);
   if (!garde || !(await noterEnvoye(sb, id, "avis"))) return { ok: false, erreur: "enregistrement" };
-  const note = await noterAvisParti(garde);
+  const note = await noterAvisParti(sb, garde);
   await logSensitive({ actor: p.qui, action: "settings", detail: "avis_note_envoye", target: "estimation_requests", id });
   rafraichir(id);
   return note ? { ok: true } : { ok: false, erreur: "enregistrement" };

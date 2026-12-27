@@ -12,7 +12,7 @@ import { chargerReglages, derniersAvisValides, ecrireReglage, type GenreReglage 
 import { lirePrixOfficiels, type LectureOfficielle } from "@/lib/estimation/avis-import";
 import { findOfficialCommune } from "@/lib/estimation/coverage";
 import { GENRES_PRIX, type GenrePrix } from "@/lib/estimation/prix-reference";
-import { TARIFS_HT, TARIFS_TAUX } from "@/lib/estimation/tarifs-visite";
+import { CLE_TARIF_TVA, CLES_TARIFS_HT } from "@/lib/estimation/tarifs-visite";
 import { TARIFS_VISITE_TAG } from "@/lib/estimation/tarifs-visite-publics";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
@@ -28,16 +28,17 @@ function valable(c: Changement): boolean {
   if (c.genre === "commune") return findOfficialCommune(c.cle) === c.cle && Number.isInteger(v) && v >= -50 && v <= 50;
   if (c.genre === "ponderation") return estClePonderation(c.cle) && v >= -90 && v <= 100;
   // Tarifs de la visite sans projet de vente (HT, au centime) et leur taux de TVA.
-  if (c.genre === "montant" && Object.hasOwn(TARIFS_HT, c.cle)) return v >= 1 && v <= 20_000 && Number.isInteger(Math.round(v * 1e6) / 1e4);
-  if (c.genre === "divers" && Object.hasOwn(TARIFS_TAUX, c.cle)) return v >= 0 && v <= 30;
+  if (c.genre === "montant" && CLES_TARIFS_HT.includes(c.cle)) return v >= 1 && v <= 20_000 && Number.isInteger(Math.round(v * 1e6) / 1e4);
+  if (c.genre === "divers" && c.cle === CLE_TARIF_TVA) return v >= 0 && v <= 30;
   if (c.genre === "montant") return Object.hasOwn(MONTANTS, c.cle) && v >= 0 && v <= 1_000_000;
   if (c.genre === "divers") return Object.hasOwn(DIVERS, c.cle) && v >= (c.cle === "fourchette" ? 0 : 1) && v <= (c.cle === "fourchette" ? 30 : 200);
   return false;
 }
-function actuel(r: ReglagesPrix, c: Changement): number {
+/** null : tarif de visite jamais enregistre (le site n'en garde aucun dans son code). */
+function actuel(r: ReglagesPrix, c: Changement): number | null {
   if (c.genre === "commune") return r.communes[c.cle] ?? 0;
-  if (c.genre === "montant") return r.montants[c.cle] ?? MONTANTS[c.cle] ?? TARIFS_HT[c.cle];
-  if (c.genre === "divers") return r.divers[c.cle] ?? DIVERS[c.cle as keyof typeof DIVERS] ?? TARIFS_TAUX[c.cle];
+  if (c.genre === "montant") return r.montants[c.cle] ?? MONTANTS[c.cle] ?? null;
+  if (c.genre === "divers") return r.divers[c.cle] ?? DIVERS[c.cle as keyof typeof DIVERS] ?? null;
   const i = c.cle.indexOf(".");
   return r.ponderations[c.cle] ?? CRITERES[c.cle.slice(0, i)][c.cle.slice(i + 1)];
 }

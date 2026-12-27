@@ -25,7 +25,7 @@ import type { PrixImporte } from "@/lib/estimation/prix-reference";
 import { lireOrigine } from "@/lib/reseaux/liens";
 import { genererRepere } from "@/lib/estimation/repere-pdf";
 import { lireVisite, poserVisite } from "@/lib/estimation/tarifs-visite";
-import { lireTarifs, tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
+import { lireTarifs } from "@/lib/estimation/tarifs-visite-publics";
 import {
   estimate as estimateEvs,
   isCountryNotCoveredError,
@@ -629,7 +629,8 @@ async function handlePost(req: Request) {
   // Raison de la demande et visite (27 dec. 2026) : parcours VENTE (visite
   // gratuite) ou CONVENANCE (visite et rapport payants). Le tarif du moment
   // fait foi : si le client en a accepte un autre, il voit le nouveau d'abord.
-  const tarifs = await lireTarifs().catch(() => tarifsPublics());
+  // Tarifs illisibles : la demande passe sans montant, « tarif a confirmer ».
+  const tarifs = await lireTarifs();
   const visite = poserVisite(body as Record<string, unknown>, tarifs, recuLe);
   if (visite === "raison") return invalide("delaiVente", "invalid");
   if (visite === "tarif") return NextResponse.json({ error: "tarif_change", tarifs }, { status: 409 });
@@ -785,8 +786,8 @@ async function handlePost(req: Request) {
     visite: lireVisite(inputs),
   });
 
-  // Aucun prix, aucune fiabilite, aucune methode : seulement le delai.
-  return NextResponse.json({ ok: true, delaiHeures });
+  // Aucun prix, aucune fiabilite, aucune methode : seulement le delai, et si le tarif de la visite reste a confirmer.
+  return NextResponse.json({ ok: true, delaiHeures, ...(lireVisite(inputs).aConfirmer ? { tarifAConfirmer: true } : {}) });
 }
 
 export const dynamic = "force-dynamic";

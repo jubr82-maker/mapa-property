@@ -57,6 +57,12 @@ export async function Journee({ prenom, alertes, donnees, maintenant }: { prenom
           <Link className="kn-btn" href="/admin/alertes-securite">{t("alerte_voir")}</Link>
         </p>
       ) : null}
+      {donnees.tarifsIllisibles ? (
+        <p className="kn-bandeau kn-bandeau-alerte" role="alert" data-tarifs-illisibles>
+          <span>{t("tarifs_illisibles")}</span>
+          <Link className="kn-btn" href="/admin/reglages-prix?partie=visite">{t("tarifs_ouvrir")}</Link>
+        </p>
+      ) : null}
       <header>
         <h1 className="kn-h1">{prenom ? t("bonjour", { prenom }) : t("bonjour_seul")}</h1>
         <p>{jour.charAt(0).toUpperCase() + jour.slice(1)}</p>

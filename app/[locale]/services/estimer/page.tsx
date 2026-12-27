@@ -4,7 +4,7 @@ import { seoPageMetadata } from "@/lib/seo-page-meta";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { EstimateQuestionnaire } from "@/components/forms/EstimateQuestionnaire";
 import { getLuxembourgPlaces } from "@/lib/estimation/coverage";
-import { aPartirDe } from "@/lib/estimation/tarifs-visite";
+import { remplirTarifs } from "@/lib/estimation/tarifs-visite";
 import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
@@ -29,7 +29,6 @@ async function EstimatePage({
   const t = await getTranslations({ locale, namespace: "estimate_page" });
   // Tarif de la visite sans projet de vente : reglages du jour, TTC calcule par le code.
   const tarifs = await tarifsPublics();
-  const tarif = aPartirDe(tarifs, locale);
 
   return (
     <>
@@ -57,7 +56,7 @@ async function EstimatePage({
                   {i + 1}
                 </span>
                 <span>
-                  <strong className="font-semibold">{t(`${k}_label`)}</strong> {t(k, { tarif })}
+                  <strong className="font-semibold">{t(`${k}_label`)}</strong> {remplirTarifs(t(k, { tarif: "{tarif}" }), tarifs, locale)}
                 </span>
               </li>
             ))}

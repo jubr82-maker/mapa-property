@@ -125,7 +125,7 @@ export async function loadElenaEntries(): Promise<{ entries: ElenaEntry[]; from:
   return { entries: avecTarifs(entries, await tarifsPublics()), from };
 }
 
-export const avecTarifs = (entries: ElenaEntry[], tarifs: TarifsVisite): ElenaEntry[] =>
+export const avecTarifs = (entries: ElenaEntry[], tarifs: TarifsVisite | null): ElenaEntry[] =>
   entries.map((e) => {
     if (!Object.values(e.answer).some((a) => a.includes("{tarif"))) return e;
     const texte = (l: ElenaLang) => remplirTarifs(e.answer[l], tarifs, l);

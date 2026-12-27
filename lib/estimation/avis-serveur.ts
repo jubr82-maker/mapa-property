@@ -39,8 +39,8 @@ export interface DossierAvis {
   disponible: boolean;
   /** Avis deja en base, ou seulement calcule a l'ouverture. */
   enBase: boolean;
-  /** Tarifs du jour de la visite sans projet de vente. */
-  tarifs: TarifsVisite;
+  /** Tarifs du jour de la visite sans projet de vente ; null : illisibles, aucun prix ne part. */
+  tarifs: TarifsVisite | null;
 }
 
 /** Avis d'une demande : celui en base, sinon calcule maintenant avec les reglages du jour. */
@@ -91,12 +91,27 @@ export async function rangerAvis(sb: SupabaseClient, d: DossierAvis, suite: { st
   return !ajout.error;
 }
 
+/** L'avis est parti (par le site ou par Julien) : la demande n'attend plus. */
+export async function noterAvisParti(sb: SupabaseClient, d: DossierAvis): Promise<boolean> {
+  const range = d.statut === "envoye" || (await rangerAvis(sb, d, { statut: "envoye", valide: true }));
+  const { error } = await sb.from("estimation_requests").update({ status: "avis_sent" }).eq("id", d.demande.id);
+  return range && !error;
+}
+
 export const pdfAvis = (d: DossierAvis): Promise<Buffer> => generateValueOpinionPdf(d.demande as unknown as ValueOpinionEstimation, d.langue, { avis: d.avis! });
 
 export const nomPdfAvis = (l: ReplyLang): string => `mapa-${textesEstimation(l).avis_email.fichier}.pdf`;
 
+const visiteDe = (d: DossierAvis) => phraseVisite(d.langue, d.demande.inputs ?? {}, d.tarifs);
+/** L'e-mail de l'avis contient un prix et les tarifs sont illisibles : il attend. A verifier avant tout envoi, brouillon ou copie. */
+export const attendTarifs = (d: DossierAvis): boolean => visiteDe(d) === null;
+
 /** Texte de l'e-mail de l'avis : la phrase sur la visite suit le parcours du client. */
-export const corpsAvis = (d: DossierAvis): string => textesEstimation(d.langue).avis_email.body.replace("{visite}", phraseVisite(d.langue, d.demande.inputs ?? {}, d.tarifs));
+export function corpsAvis(d: DossierAvis): string {
+  const visite = visiteDe(d);
+  if (visite === null) throw new Error("tarifs illisibles");
+  return textesEstimation(d.langue).avis_email.body.replace("{visite}", visite);
+}
 
 /** E-mail de l'avis, avec la signature unique. Envoye par le site : modele et lien de preferences (withLayout). */
 export function mailAvis(d: DossierAvis, pdf: Buffer): SendMailArgs {

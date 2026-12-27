@@ -15,7 +15,7 @@ import { receivedAtLine } from "@/lib/email/received-at";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
 import { formatDateTime } from "@/lib/datetime";
 import { phraseVisite, textesEstimation } from "@/lib/estimation/avis-textes";
-import { ecrireTarif, TARIFS_DEFAUT, type TarifsVisite, type VisiteDemandee } from "@/lib/estimation/tarifs-visite";
+import { ecrireTarif, type TarifsVisite, type VisiteDemandee } from "@/lib/estimation/tarifs-visite";
 import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
 
 type Locale = "fr" | "en" | "de";
@@ -49,6 +49,7 @@ function lignesParcours(raison: string | null | undefined, v: VisiteDemandee): s
   if (!v.demandee) lignes.push(`Visite      : pas demandée`);
   else if (v.parcours === "vente") lignes.push(`Visite      : demandée, gratuite et sans engagement`);
   else if (v.tarif) lignes.push(`Visite      : demandée, avec rapport écrit`, `Tarif       : ${ecrireTarif(v.tarif, "fr").ttc} TTC accepté le ${v.accepteLe ? formatDateTime(v.accepteLe, "fr") : ""}`, `Paiement    : non payé`);
+  else if (v.aConfirmer) lignes.push(`Visite      : demandée, avec rapport écrit`, `Tarif       : À CONFIRMER AU CLIENT (tarifs illisibles au moment de la demande)`, `Paiement    : non payé`);
   else lignes.push(`Visite      : demandée, avec rapport écrit`, `Tarif       : DEVIS À ENVOYER`);
   return [...lignes, ``];
 }
@@ -148,7 +149,8 @@ interface SendRefinementArgs {
   contactEmail: string;
   locale?: Locale | string;
   inputs?: Record<string, unknown>;
-  tarifs?: TarifsVisite;
+  /** Tarifs du jour ; null : illisibles. */
+  tarifs: TarifsVisite | null;
 }
 
 function refinementSubject(locale: Locale): string {
@@ -187,10 +189,12 @@ function refinementBody(locale: Locale, visite: string): string {
   }
 }
 
-/** Mail d'affinage (sans envoi) : passe par le modele unique. */
-export function mailAffinageEstimation(args: { contactEmail: string; locale?: string; inputs?: Record<string, unknown>; tarifs?: TarifsVisite }): SendMailArgs {
+/** Mail d'affinage (sans envoi) : passe par le modele unique. null : il contient un prix et les tarifs sont illisibles, il ne part pas. */
+export function mailAffinageEstimation(args: SendRefinementArgs): SendMailArgs | null {
   const locale = pickLocale(args.locale);
-  const corps = refinementBody(locale, phraseVisite(locale, args.inputs ?? {}, args.tarifs ?? TARIFS_DEFAUT));
+  const visite = phraseVisite(locale, args.inputs ?? {}, args.tarifs);
+  if (visite === null) return null;
+  const corps = refinementBody(locale, visite);
   return {
     to: args.contactEmail,
     subject: refinementSubject(locale),
@@ -198,15 +202,6 @@ export function mailAffinageEstimation(args: { contactEmail: string; locale?: st
     corpsClient: corps,
     kind: "estimation_refinement",
     locale,
+    unique: true,
   };
-}
-
-/**
- * Envoie UN mail au client (pas de copie interne) proposant la visite.
- * Best effort : ne throw jamais.
- */
-export async function sendEstimationRefinementEmail(
-  args: SendRefinementArgs,
-): Promise<void> {
-  await sendMail(mailAffinageEstimation(args));
 }

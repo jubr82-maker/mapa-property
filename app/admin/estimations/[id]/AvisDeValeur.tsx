@@ -12,6 +12,7 @@ import { calculerAvis, coherenceAchat, montantDe, type Avis } from "@/lib/estima
 import { formatDecimal, formatPrice } from "@/lib/format/numbers";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import type { EtatEnvoi, Quand } from "@/lib/estimation/envoi-unique";
+import { EnvoiNonConfirme, JournalEnvois } from "./EnvoiNonConfirme";
 import { abandonnerBrouillonAction, brouillonAvisAction, emailAvisAction, enregistrerAvisAction, envoyerAvisAction, marquerEnvoyeAction, type ReponseAvis } from "../avis-actions";
 
 const LANGUES = ["fr", "en", "de", "lb"] as const;
@@ -34,9 +35,13 @@ export interface AvisDeValeurProps {
   divers: Record<string, number>;
   disponible: boolean;
   /** Etat de l'envoi unique ; null : SQL 74 pas encore lance, rien ne peut partir. */
-  envoi: { etat: EtatEnvoi; quand: Quand | null; recent?: boolean } | null;
+  envoi: { etat: EtatEnvoi; quand: Quand | null; recent?: boolean; rouvert?: boolean } | null;
+  /** Choix deja faits sur un envoi non confirme, dates. */
+  journal: string[];
   /** Demande sans raison (« A qualifier ») : rien ne peut partir. */
   aQualifier: boolean;
+  /** Tarifs illisibles et e-mail qui contient un prix : l'envoi attend. */
+  attendTarifs: boolean;
   outlook: boolean;
   aEmail: boolean;
 }
@@ -113,7 +118,10 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
     : p.envoi.etat === "brouillon" ? "erreur_brouillon_existe"
     : p.envoi.etat === "en_cours" ? (p.envoi.recent ? "erreur_envoi_en_cours" : "erreur_non_confirme")
     : !p.aEmail ? "erreur_sans_email"
+    : p.attendTarifs ? "erreur_tarifs"
     : null;
+  // Copie de l'e-mail pour l'envoyer soi-meme : apres un envoi non confirme, seulement si la reouverture a deja servi.
+  const copiePermise = raison === null || (raison === "erreur_non_confirme" && p.envoi?.rouvert);
 
   return (
     <section className="kn-page" aria-labelledby="avis-titre" data-avis-de-valeur>
@@ -230,21 +238,22 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
           )}
         </div>
         <p className={raison ? "kn-fort" : "kn-note"} id="avis-raison" data-raison={raison ?? undefined}>{raison ? t(raison, p.envoi?.quand ?? sansDate) : t("pdf_aide")}</p>
+        {raison === "erreur_non_confirme" ? <EnvoiNonConfirme id={p.id} genre="avis" rouvert={!!p.envoi?.rouvert} /> : null}
+        <JournalEnvois lignes={p.journal} />
         {message ? <p className={message.ok ? "kn-fort" : "kn-bandeau kn-bandeau-alerte"} role="status">{message.texte}</p> : null}
 
         <h3 className="kn-h3">{t("outlook")}</h3>
         <BrouillonOutlook
           actif={p.outlook}
           piece
-          // Envoi non confirme : la copie reste possible, pour l'envoyer soi-meme apres verification.
-          desactive={enCours || (raison !== null && raison !== "erreur_non_confirme")}
+          desactive={enCours || !copiePermise}
           preparer={() => emailAvisAction(p.id, changements())}
           deposer={() => brouillonAvisAction(p.id, changements())}
           onDepose={() => router.refresh()}
         />
         {!envoye ? (
           <div className="kn-rang">
-            <button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible || !p.envoi || p.envoi.recent || p.aQualifier} onClick={() => agir(marquerEnvoyeAction, "marque")}>{t(p.envoi?.etat === "en_cours" ? "marquer_recu" : "marquer")}</button>
+            {p.envoi?.etat !== "en_cours" ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible || !p.envoi || p.aQualifier} onClick={() => agir(marquerEnvoyeAction, "marque")}>{t("marquer")}</button> : null}
             {p.envoi?.etat === "brouillon" ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => agir(abandonnerBrouillonAction, "brouillon_abandonne")}>{t("brouillon_abandonner")}</button> : null}
           </div>
         ) : null}

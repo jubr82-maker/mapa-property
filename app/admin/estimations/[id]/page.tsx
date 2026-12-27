@@ -13,12 +13,12 @@ import { estimationInputEntries, formatInputNumber, type NumberFormatters } from
 import { formatDecimal, formatPercent, formatPrice, formatRateFraction } from "@/lib/format/numbers";
 import { ficheDuBien, libelleLieu, libelleLigne, libelleMontant, libelleSource, tEstimation, type Nombres } from "@/lib/estimation/avis-textes";
 import { chargerReglages } from "@/lib/estimation/avis-donnees";
-import { dossierDe, type DemandeEstimation } from "@/lib/estimation/avis-serveur";
+import { attendTarifs, dossierDe, type DemandeEstimation } from "@/lib/estimation/avis-serveur";
 import { outlookActif } from "@/lib/email/outlook";
 import { adresseCourte, lireOrigine } from "@/lib/reseaux/liens";
-import { CHAMPS_VISITE, ecrireTarif, lireVisite, parcoursDe, RAISONS, tarifVisite } from "@/lib/estimation/tarifs-visite";
-import { envoiDeAvis, envoiRecent, lireEnvoi, quandEnvoye, type Envoi } from "@/lib/estimation/envoi-unique";
-import { lireSuivi, rapportBloque } from "@/lib/estimation/visite-suivi";
+import { baremeDe, CHAMPS_VISITE, ecrireTarif, lireVisite, parcoursDe, RAISONS, tarifVisite } from "@/lib/estimation/tarifs-visite";
+import { envoiDeAvis, envoiRecent, lireEnvoi, lireJournalEnvois, quandEnvoye, type Envoi, type GenreEnvoi } from "@/lib/estimation/envoi-unique";
+import { lireRaisons, lireSuivi, raisonBloquee, rapportBloque } from "@/lib/estimation/visite-suivi";
 import { AvisDeValeur } from "./AvisDeValeur";
 import { ChoisirRaison } from "./ChoisirRaison";
 import { VisiteEtRapport } from "./VisiteEtRapport";
@@ -147,9 +147,13 @@ export default async function EstimationDetailPage({
   // Deux parcours : visite gratuite pour une vente, payante sinon (27 dec. 2026).
   const tv = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_visite" });
   const visite = lireVisite(lu.inputs);
-  const [suivi, envoiAvis, envoiRapport] = await Promise.all([lireSuivi(supabase, id), lireEnvoi(supabase, id, "avis"), lireEnvoi(supabase, id, "rapport")]);
+  const tn = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_envoi" });
+  const [suivi, envoiAvis, envoiRapport, raisons, journalEnvois] = await Promise.all([lireSuivi(supabase, id), lireEnvoi(supabase, id, "avis"), lireEnvoi(supabase, id, "rapport"), lireRaisons(supabase, id), lireJournalEnvois(supabase, id)]);
+  // La raison se change tant que le rapport n'est pas parti ; une facture notee ne bloque que le passage en Vente.
+  const verrouRaison = raisonBloquee(lu.inputs?.delaiVente, envoiRapport, { ...suivi, facturation: "a_facturer" });
+  const choix = (genre: GenreEnvoi) => journalEnvois.filter((x) => x.genre === genre).map((x) => tn(`journal_${x.evenement}`, { date: formatDateTime(x.le) }));
   // Envoi unique (SQL 74) : date ecrite sous le bouton, bouton ferme apres l'envoi.
-  const vueEnvoi = (e: Envoi, sinonLe: string | null = null) => (e.disponible ? { etat: e.etat, quand: quandEnvoye(e.etat === "pret" ? sinonLe : e.le) ?? null, recent: envoiRecent(e) } : null);
+  const vueEnvoi = (e: Envoi, sinonLe: string | null = null) => (e.disponible ? { etat: e.etat, quand: quandEnvoye(e.etat === "pret" ? sinonLe : e.le) ?? null, recent: envoiRecent(e), rouvert: e.rouvertLe !== null } : null);
   const tarifPrevu = visite.tarif ?? tarifVisite(lu.inputs?.type, lu.inputs?.livingSurface, dossier.tarifs);
   const montants = tarifPrevu ? ecrireTarif(tarifPrevu, ADMIN_LOCALE) : null;
   // Le tarif suit la surface habitable declaree : un autre tarif avec la surface totale est signale, jamais applique seul.
@@ -159,7 +163,7 @@ export default async function EstimationDetailPage({
   const ficheVisite: [string, string][] = [
     [tv("raison"), visite.parcours ? te(`fiche.p_${lu.inputs.delaiVente}`) : tv("raison_absente")],
     [tv("visite"), tv(!visite.demandee ? "visite_non" : visite.parcours === "vente" ? "visite_gratuite" : "visite_payante")],
-    ...(visite.parcours === "convenance" ? [[tv(visite.tarif ? "tarif_accepte" : "tarif_du_bien"), montants ? tv("tarif", montants) : tv("sur_devis")] as [string, string]] : []),
+    ...(visite.parcours === "convenance" ? [[tv(visite.tarif ? "tarif_accepte" : visite.aConfirmer ? "tarif_a_confirmer" : "tarif_du_bien"), montants ? tv("tarif", montants) : tv(baremeDe(lu.inputs?.type, lu.inputs?.livingSurface) ? "tarif_illisible" : "sur_devis")] as [string, string]] : []),
     ...(ecartSurface ? [[tv("surface_a_verifier"), tv("surface_ecart", { ttc: ecartSurface })] as [string, string]] : []),
     ...(visite.accepteLe ? [[tv("accepte_le"), formatDateTime(visite.accepteLe)] as [string, string]] : []),
   ];
@@ -169,10 +173,8 @@ export default async function EstimationDetailPage({
     pourcent: (n) => formatPercent(n, ADMIN_LOCALE),
   };
 
-  const inputs = (r.internal_output?.inputs_snapshot ?? r.inputs) as Record<
-    string,
-    unknown
-  >;
+  // La raison du jour, pas celle gardee avec le calcul.
+  const inputs: Record<string, unknown> = { ...((r.internal_output?.inputs_snapshot ?? r.inputs) as Record<string, unknown>), ...(lu.inputs?.delaiVente ? { delaiVente: lu.inputs.delaiVente } : {}) };
   const methods = r.internal_output?.methods ?? {};
   const weights = r.internal_output?.weights_used ?? {};
   const empty = t("notProvided");
@@ -280,12 +282,22 @@ export default async function EstimationDetailPage({
         </div>
       </header>
 
-      {!visite.parcours ? <ChoisirRaison id={r.id} raisons={RAISONS.map((x) => [x, te(`fiche.p_${x}`)])} /> : null}
+      <ChoisirRaison
+        key={String(lu.inputs?.delaiVente ?? "")}
+        id={r.id}
+        raisons={RAISONS.map((x) => [x, te(`fiche.p_${x}`)])}
+        parcours={visite.parcours}
+        actuelle={(RAISONS as readonly unknown[]).includes(lu.inputs?.delaiVente) ? String(lu.inputs.delaiVente) : ""}
+        verrou={verrouRaison ? tv(`erreur_${verrouRaison}`) : null}
+        historique={raisons.map((x) => tv("raison_ligne", { date: formatDateTime(x.le), ancienne: x.ancienne ? te(`fiche.p_${x.ancienne}`) : tv("raison_absente"), nouvelle: te(`fiche.p_${x.nouvelle}`) }))}
+      />
 
       {dossier.avis ? (
         <AvisDeValeur
           key={`${dossier.statut}-${dossier.langue}`}
           envoi={vueEnvoi(envoiDeAvis(envoiAvis, dossier.statut, dossier.valideLe), dossier.valideLe)}
+          journal={choix("avis")}
+          attendTarifs={attendTarifs(dossier)}
           aQualifier={!visite.parcours}
           id={r.id}
           avis={dossier.avis}
@@ -311,7 +323,8 @@ export default async function EstimationDetailPage({
         id={r.id}
         parcours={visite.parcours}
         fiche={ficheVisite}
-        paiement={visite.parcours === "convenance" ? { paye: suivi.paye, note: suivi.paiementLe ? tv(suivi.paye ? "paye_le" : "non_paye_le", { date: formatDateTime(suivi.paiementLe) }) : tv("jamais_paye") } : null}
+        facturation={visite.parcours === "convenance" ? { etat: suivi.facturation, note: suivi.paiementLe ? tv(`${suivi.facturation}_le`, { date: formatDateTime(suivi.paiementLe) }) : tv("jamais_facture") } : null}
+        journal={choix("rapport")}
         devis={visite.surDevis ? { envoye: !!suivi.devisLe, note: suivi.devisLe ? tv("devis_envoye_le", { date: formatDateTime(suivi.devisLe) }) : tv("devis_aide") } : null}
         visite={visite.demandee ? { etat: suivi.visite, note: suivi.visiteLe ? tv(`visite_${suivi.visite}_le`, { date: formatDateTime(suivi.visiteLe) }) : tv("visite_aide") } : null}
         envoi={vueEnvoi(envoiRapport)}

@@ -9,7 +9,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { ExploreLinks } from "@/components/seo/ExploreLinks";
 import { INTENT_PAGES, type IntentKey } from "@/lib/intent-pages";
 import { buildPageMetadata } from "@/lib/seo-page-meta";
-import { aPartirDe } from "@/lib/estimation/tarifs-visite";
+import { remplirTarifs } from "@/lib/estimation/tarifs-visite";
 import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
 import { faqPage, intentService } from "@/lib/seo";
 import { FaqSection } from "@/components/faq/FaqSection";
@@ -28,10 +28,11 @@ export async function intentMetadata(locale: string, intent: IntentKey): Promise
 
 export async function intentFaq(locale: string, intent: IntentKey) {
   const t = await getTranslations({ locale, namespace: "intent_pages" });
-  const tarif = aPartirDe(await tarifsPublics(), locale);
+  const tarifs = await tarifsPublics();
   return Array.from({ length: INTENT_PAGES[intent].faqCount }, (_, i) => ({
     question: t(`${intent}.faq_q${i + 1}`),
-    answer: t(`${intent}.faq_a${i + 1}`, { tarif }),
+    // {tarif} reste tel quel pour next-intl, puis remplirTarifs met le tarif du jour ou « sur demande ».
+    answer: remplirTarifs(t(`${intent}.faq_a${i + 1}`, { tarif: "{tarif}" }), tarifs, locale),
   }));
 }
 

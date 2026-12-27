@@ -25,7 +25,8 @@
     "autres": "Immeuble de rapport, terrain, commerce ou bureau",
     "ttc": "{ttc} TTC",
     "ht": "{ht} HT, TVA {tva}",
-    "sur_devis": "Sur devis"
+    "sur_devis": "Sur devis",
+    "sur_demande": "Tarif communiqué sur demande"
   },
   "rapport_email": {
     "subject": "Votre rapport écrit MAPA Property",

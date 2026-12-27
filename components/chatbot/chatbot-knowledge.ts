@@ -372,7 +372,7 @@ ${buildLegalFrameworkSection("de")}
 `;
 
 /** `tarifs` : ceux de Pilotage (tarifsPublics), donnes par l'appelant. Jamais de tarif par defaut ici. */
-export const getKnowledge = (locale: string, tarifs: TarifsVisite): string =>
+export const getKnowledge = (locale: string, tarifs: TarifsVisite | null): string =>
   remplirTarifs(locale === "en" ? KNOWLEDGE_EN : locale === "de" ? KNOWLEDGE_DE : KNOWLEDGE_FR, tarifs, locale);
 
 // Types de biens d'Elena (dec. 2026) : calcules depuis la source unique
@@ -404,7 +404,7 @@ const TYPE_SYNONYMS = PROPERTY_TYPES.filter((t) => t.terms.length)
   .map((t) => `${t.terms.join(" / ")} → ${t.slug}`)
   .join(" ; ");
 
-export const buildSystemPrompt = (locale: string, tarifs: TarifsVisite, pageContext?: string) => {
+export const buildSystemPrompt = (locale: string, tarifs: TarifsVisite | null,pageContext?: string) => {
   const baseBiens = `/${locale}/biens`;
 
   // Sprint ELENA-NAV phase 2 — navigation étendue à toutes les routes

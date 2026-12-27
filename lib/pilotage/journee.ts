@@ -9,6 +9,7 @@ import { luxembourgInstant as instantLux, luxembourgIsoDate } from "@/lib/dateti
 import type { StatutAvis } from "@/lib/estimation/avis-donnees";
 import type { Avis } from "@/lib/estimation/avis";
 import { lireVisite, parcoursDe, RAISONS, type Parcours } from "@/lib/estimation/tarifs-visite";
+import { lireTarifs } from "@/lib/estimation/tarifs-visite-publics";
 import { suiviDepuis } from "@/lib/estimation/visite-suivi";
 import { ajouterJours, type Lieu, type Modele } from "@/lib/reseaux/catalogue";
 import { chargerPublications } from "@/lib/reseaux/publications";
@@ -21,12 +22,14 @@ const CONTEXTE = { context: "admin_taches.libelle" };
 /** Cle d'une tache automatique : genre et ligne, jamais un nom. Meme regle que le SQL 71. */
 export const CLE_TACHE = /^(avis|affaire|kyc|publi|story):[A-Za-z0-9_-]{1,80}$/;
 
+/** a_confirmer : visite payante demandee sans montant accepte (tarifs illisibles ce jour-la, ou raison changee). */
+type VisiteTache = "gratuite" | "payante" | "a_confirmer" | "devis";
 export type DetailTache =
-  | { genre: "avis"; type: string; commune: string; statut: StatutAvis; parcours: Parcours | null; visite: "gratuite" | "payante" | "devis" | null }
+  | { genre: "avis"; type: string; commune: string; statut: StatutAvis; parcours: Parcours | null; visite: VisiteTache | null }
   /** Demande sans projet de vente dont la visite est sur devis : fermee par « Devis envoye » dans la demande. */
   | { genre: "devis"; type: string; commune: string }
   /** Visite demandee : fermee seulement par « planifiee » ou « refusee » dans la demande, quel que soit l'etat de l'avis. */
-  | { genre: "visite"; type: string; commune: string; visite: "gratuite" | "payante" | "devis" }
+  | { genre: "visite"; type: string; commune: string; visite: VisiteTache }
   /** Demande « A qualifier » : fermee par le choix de la raison dans la demande. */
   | { genre: "raison"; type: string; commune: string }
   /** Les autres demandes « A qualifier », au-dela des plus recentes. */
@@ -63,6 +66,8 @@ export interface Journee {
   coches: boolean;
   /** Une source n'a pas pu etre lue : la liste peut etre incomplete. */
   incomplete: boolean;
+  /** Un des quatre tarifs de visite manque ou ne se lit pas : le site ecrit « sur demande », aucun prix ne part. */
+  tarifsIllisibles: boolean;
 }
 
 /** A faire d'abord, de la limite la plus proche a la plus lointaine ; sans limite ensuite ; fait en bas. */
@@ -104,7 +109,7 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
   const finDuJour = instantLux(ajouterJours(jour, 1)).toISOString();
   const compter = (table: string) => sb.from(table).select("id", { count: "exact", head: true });
 
-  const [demandes, leads, avisRestants, avisFaits, nbAffaires, affaires, nbKyc, kyc, semaine, catalogue, quiz, main, coches] = await Promise.all([
+  const [demandes, leads, avisRestants, avisFaits, nbAffaires, affaires, nbKyc, kyc, semaine, catalogue, quiz, main, coches, tarifs] = await Promise.all([
     nombre(compter("estimation_requests").gte("created_at", hier).neq("status", "deleted")),
     nombre(compter("leads").or("workflow_status.is.null,workflow_status.eq.new")),
     sb.from("estimation_avis").select("estimation_id,avis,statut,echeance,valide_le").neq("statut", "envoye").order("echeance", { ascending: true }).limit(200),
@@ -119,6 +124,7 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
     sb.from("quiz").select("id,contenu").limit(200),
     sb.from("admin_taches").select("id,libelle,faite_le,cree_le").order("cree_le", { ascending: true }).limit(300),
     sb.from("admin_taches_cochees").select("cle").eq("jour", jour).limit(500),
+    lireTarifs(),
   ]);
 
   const cochees = new Set(((coches.data ?? []) as { cle: string }[]).map((c) => c.cle));
@@ -141,7 +147,8 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
   const retirees = new Set([...parId.values()].filter((d) => d.status === "deleted").map((d) => d.id));
   const visiteDe = (inputs: LigneDemande["inputs"] | undefined) => {
     const v = lireVisite(inputs);
-    return { parcours: v.parcours, visite: !v.demandee ? null : v.surDevis ? ("devis" as const) : v.parcours === "vente" ? ("gratuite" as const) : ("payante" as const) };
+    const visite: VisiteTache | null = !v.demandee ? null : v.surDevis ? "devis" : v.parcours === "vente" ? "gratuite" : v.aConfirmer ? "a_confirmer" : "payante";
+    return { parcours: v.parcours, visite };
   };
   const texte = (v: unknown) => (typeof v === "string" ? v : "");
   const bien = (d: LigneDemande) => ({ type: texte(d.inputs?.type), commune: texte(d.inputs?.commune) });
@@ -204,6 +211,7 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
     },
     taches: trier(taches),
     coches: !coches.error && !main.error,
+    tarifsIllisibles: tarifs === null,
     // SQL 74 pas encore lance : aucune visite n'a pu etre planifiee, toutes restent a faire.
     incomplete: [avisRestants, affaires, kyc, visites, sansRaison].some((x) => x.error) || (journal.error !== null && !sqlAbsent(journal.error)) || !semaine.disponible,
   };

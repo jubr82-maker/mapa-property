@@ -10,7 +10,7 @@ import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic"
 import type { Avis, LigneAvis, MontantAvis } from "@/lib/estimation/avis";
 import type { NaturePrix } from "@/lib/estimation/prix-reference";
 import { LAND_ZONE_LABEL } from "@/lib/estimation/land-zones";
-import { aPartirDe, ecrireTarif, lireVisite, parcoursDe, tarifVisite, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
+import { aPartirDe, baremeDe, ecrireTarif, lireVisite, parcoursDe, tarifVisite, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 
 const TEXTES: Record<ReplyLang, typeof FR> = { fr: FR, en: EN, de: DE, lb: { ...LB, value_opinion: {} } };
 /** Textes juridiques du PDF en luxembourgeois (fr, en, de : messages/<langue>.json). */
@@ -23,15 +23,18 @@ export const tEstimation = (l: ReplyLang): T => createTranslator({ locale: l, me
 /**
  * Phrase sur la visite, selon le parcours du client : gratuite pour une vente,
  * payante sinon (tarif deja accepte, tarif du bien, ou devis). Demande sans
- * raison connue : les deux regles sont ecrites.
+ * raison connue : les deux regles sont ecrites. null : la phrase contient un
+ * prix et les tarifs sont illisibles ; l'e-mail attend, il ne part pas.
  */
-export function phraseVisite(l: ReplyLang, inputs: Record<string, unknown>, tarifs: TarifsVisite): string {
+export function phraseVisite(l: ReplyLang, inputs: Record<string, unknown>, tarifs: TarifsVisite | null): string | null {
   const m = TEXTES[l].avis_email;
   const v = lireVisite(inputs);
   if (v.parcours === "vente") return m.visite_vente;
+  if (v.parcours && !v.tarif && (v.surDevis || !baremeDe(inputs.type, inputs.livingSurface))) return m.visite_devis;
+  if (!tarifs) return null;
   if (!v.parcours) return m.visite_general.replace("{tarif}", aPartirDe(tarifs, l));
-  const tarif = v.tarif ?? tarifVisite(inputs.type, inputs.livingSurface, tarifs);
-  return tarif ? m.visite_convenance.replace("{tarif}", ecrireTarif(tarif, l).ttc) : m.visite_devis;
+  const tarif = v.tarif ?? tarifVisite(inputs.type, inputs.livingSurface, tarifs)!;
+  return m.visite_convenance.replace("{tarif}", ecrireTarif(tarif, l).ttc);
 }
 
 /** Mise en forme des nombres, fournie par l'appelant (ecran ou PDF). */

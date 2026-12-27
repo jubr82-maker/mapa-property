@@ -25,7 +25,8 @@
     "autres": "Mietshaus, Grundstück, Laden oder Büro",
     "ttc": "{ttc} inkl. MwSt.",
     "ht": "{ht} ohne MwSt., MwSt. {tva}",
-    "sur_devis": "Auf Angebot"
+    "sur_devis": "Auf Angebot",
+    "sur_demande": "Preis auf Anfrage"
   },
   "rapport_email": {
     "subject": "Ihr schriftlicher Bericht von MAPA Property",

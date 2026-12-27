@@ -76,7 +76,8 @@ export function Communes({ communes, disponible }: { communes: CommuneReglee[]; 
   );
 }
 
-export type ReglageLigne = { genre: "ponderation" | "montant" | "divers"; cle: string; libelle: string; unite: string; valeur: number; pas?: number };
+/** valeur null : jamais enregistree, la case reste vide. */
+export type ReglageLigne = { genre: "ponderation" | "montant" | "divers"; cle: string; libelle: string; unite: string; valeur: number | null; pas?: number };
 export type GroupeReglages = { titre: string; lignes: ReglageLigne[] };
 
 export function Valeurs({ groupes, disponible, titre, aide }: { groupes: GroupeReglages[]; disponible: boolean; titre: string; aide: string }) {
@@ -108,7 +109,7 @@ export function Valeurs({ groupes, disponible, titre, aide }: { groupes: GroupeR
                 <label key={cle(l)}>
                   <span>{l.libelle}</span>
                   <span className="kn-valeur">
-                    <input className="kn-saisie kn-saisie-court" type="number" inputMode="decimal" step={l.pas ?? (l.unite === "€" ? 100 : 1)} value={change[cle(l)] ?? String(l.valeur)} onChange={(e) => setChange((x) => ({ ...x, [cle(l)]: e.target.value }))} />
+                    <input className="kn-saisie kn-saisie-court" type="number" inputMode="decimal" step={l.pas ?? (l.unite === "€" ? 100 : 1)} value={change[cle(l)] ?? String(l.valeur ?? "")} onChange={(e) => setChange((x) => ({ ...x, [cle(l)]: e.target.value }))} />
                     <span>{l.unite}</span>
                   </span>
                 </label>

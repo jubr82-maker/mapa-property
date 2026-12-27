@@ -366,7 +366,9 @@ export function EstimationDetailClient({
                                 ? t("errors.sessionExpired")
                                 : res.reason === "not_found"
                                   ? t("errors.notFound")
-                                  : res.error || tn("err_http", { status: 500 });
+                                  : res.reason === "db_error"
+                                    ? res.error || tn("err_http", { status: 500 })
+                                    : t(`refinement.${res.reason}`);
                       setRefinementFeedback({ kind: "error", message: msg });
                     });
                   }}
