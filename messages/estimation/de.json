@@ -16,6 +16,17 @@
     "visite_general": "Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich. Ohne Verkaufsabsicht sind die Besichtigung und der schriftliche Bericht kostenpflichtig, ab {tarif} inkl. MwSt.",
     "fichier": "werteinschaetzung"
   },
+  "tarifs_visite": {
+    "titre": "Werteinschätzung ohne Verkaufsabsicht",
+    "intro": "Erbschaft, Trennung, Bank oder einfache Neugier: Die Online-Werteinschätzung bleibt kostenlos. Die Besichtigung Ihrer Immobilie mit schriftlichem Bericht ist kostenpflichtig.",
+    "appartement": "Wohnung bis {m2} m²",
+    "maison": "Haus bis {m2} m²",
+    "grand": "Wohnung oder Haus über diesen Flächen",
+    "autres": "Mietshaus, Grundstück, Laden oder Büro",
+    "ttc": "{ttc} inkl. MwSt.",
+    "ht": "{ht} ohne MwSt., MwSt. {tva}",
+    "sur_devis": "Auf Angebot"
+  },
   "rapport_email": {
     "subject": "Ihr schriftlicher Bericht von MAPA Property",
     "body": "Vielen Dank, dass Sie mir Ihre Immobilie gezeigt haben. Im Anhang finden Sie den schriftlichen Bericht der Besichtigung mit meiner Werteinschätzung Ihrer Immobilie.\n\nBei Fragen antworten Sie einfach auf diese E-Mail.",

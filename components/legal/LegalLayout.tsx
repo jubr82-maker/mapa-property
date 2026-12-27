@@ -1,9 +1,12 @@
+import { Fragment, type ReactNode } from "react";
 import { sbUrl } from "@/lib/supabase-url";
 
 export interface LegalSection {
   heading?: string;
   paragraphs: string[];
   bullets?: string[];
+  /** Bloc affiche juste apres la section (tarifs de la page Honoraires). */
+  suite?: ReactNode;
 }
 
 interface Props {
@@ -72,7 +75,8 @@ export function LegalLayout({
 
         <div className="space-y-10">
           {sections.map((section, idx) => (
-            <section key={idx} className="space-y-3 text-sm leading-relaxed text-ink-mid">
+            <Fragment key={idx}>
+            <section className="space-y-3 text-sm leading-relaxed text-ink-mid">
               {section.heading && (
                 <h2 className="font-display text-xl font-bold text-ink">
                   {section.heading}
@@ -89,6 +93,8 @@ export function LegalLayout({
                 </ul>
               )}
             </section>
+            {section.suite}
+            </Fragment>
           ))}
         </div>
 

@@ -16,6 +16,17 @@
     "visite_general": "Si vous vendez, la visite d'estimation est gratuite et sans engagement. Sans projet de vente, la visite et le rapport écrit sont payants, à partir de {tarif} TTC.",
     "fichier": "avis-de-valeur"
   },
+  "tarifs_visite": {
+    "titre": "Avis de valeur sans projet de vente",
+    "intro": "Succession, séparation, banque ou simple curiosité\u00a0: l'avis de valeur en ligne reste gratuit. La visite de votre bien, avec un rapport écrit, est payante.",
+    "appartement": "Appartement jusqu'à {m2} m²",
+    "maison": "Maison jusqu'à {m2} m²",
+    "grand": "Appartement ou maison au-dessus de ces surfaces",
+    "autres": "Immeuble de rapport, terrain, commerce ou bureau",
+    "ttc": "{ttc} TTC",
+    "ht": "{ht} HT, TVA {tva}",
+    "sur_devis": "Sur devis"
+  },
   "rapport_email": {
     "subject": "Votre rapport écrit MAPA Property",
     "body": "Merci de m'avoir reçu chez vous. Vous trouverez en pièce jointe le rapport écrit de la visite, avec mon avis de valeur pour votre bien.\n\nPour toute question, il vous suffit de répondre à cet e-mail.",

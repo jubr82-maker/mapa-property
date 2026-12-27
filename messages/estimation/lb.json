@@ -16,6 +16,17 @@
     "visite_general": "Wann Dir verkaaft, ass de Besuch fir d'Estimatioun gratis an ouni Engagement. Ouni Verkafsprojet kaschten de Besuch an de schrëftleche Rapport eppes, ab {tarif} mat TVA.",
     "fichier": "waertaschaetzung"
   },
+  "tarifs_visite": {
+    "titre": "Wäertaschätzung ouni Verkafsprojet",
+    "intro": "Ierfschaft, Trennung, Bank oder einfach Virwëtz: d'Wäertaschätzung online bleift gratis. De Besuch vun Ärer Immobilie mat engem schrëftleche Rapport kascht eppes.",
+    "appartement": "Appartement bis {m2} m²",
+    "maison": "Haus bis {m2} m²",
+    "grand": "Appartement oder Haus iwwer dëse Flächen",
+    "autres": "Mietshaus, Terrain, Geschäft oder Büro",
+    "ttc": "{ttc} mat TVA",
+    "ht": "{ht} ouni TVA, TVA {tva}",
+    "sur_devis": "Op Devis"
+  },
   "rapport_email": {
     "subject": "Äre schrëftleche Rapport vu MAPA Property",
     "body": "Merci, datt Dir mir Är Immobilie gewisen hutt. Am Unhang fannt Dir de schrëftleche Rapport vum Besuch, mat menger Wäertaschätzung vun Ärer Immobilie.\n\nWann Dir Froen hutt, äntwert einfach op dës E-Mail.",
