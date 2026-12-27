@@ -9,6 +9,7 @@ import { DisclaimerLegal } from "@/components/ui/DisclaimerLegal";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
 import { ExploreLinks } from "@/components/seo/ExploreLinks";
+import { GabaritTexte } from "@/components/layout/GabaritTexte";
 import { indexableCities } from "@/lib/city-indexing";
 import { fetchAllPropertiesWithCover } from "@/lib/data";
 import { cityForPlace } from "@/lib/internal-links";
@@ -41,6 +42,7 @@ async function ActiveMarketsPage({
   setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: "markets_page" });
+  const tLiens = await getTranslations({ locale, namespace: "explore" });
 
   return (
     <>
@@ -56,6 +58,16 @@ async function ActiveMarketsPage({
           </h1>
         </header>
 
+        {/* 27 dec. 2026 : meme sommaire que les pages legales. Les deux listes
+            sont l'une sous l'autre, pour que la rubrique lue soit exacte. */}
+        <GabaritTexte
+          locale={locale}
+          rubriques={[
+            { id: "luxembourg", label: "Luxembourg" },
+            { id: "international", label: "International" },
+            { id: "marches-par-ville", label: tLiens("title_cities") },
+          ]}
+        >
         {/* Founding text — section 13 du brief */}
         <FadeInOnScroll>
         <section className="mb-16 max-w-3xl space-y-4 text-base leading-relaxed text-ink-mid">
@@ -72,11 +84,11 @@ async function ActiveMarketsPage({
         </FadeInOnScroll>
 
         <FadeInOnScroll>
-        <div className="grid gap-10 lg:grid-cols-2">
+        <div className="grid gap-10">
           {/* Luxembourg */}
           <section className="rounded-xl border border-line bg-bg p-8">
-            <div className="flex items-baseline justify-between">
-              <h2 className="t-h2">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h2 id="luxembourg" className="t-h2 scroll-mt-32">
                 Luxembourg
               </h2>
               <span className="font-mono text-xs uppercase tracking-[0.2em] text-gold-deep">
@@ -84,7 +96,7 @@ async function ActiveMarketsPage({
               </span>
             </div>
             <p className="mt-3 text-sm text-ink-mid"><TexteEntier texte={t("lu_text")} /></p>
-            <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
+            <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3 xl:grid-cols-4">
               {luxembourgCommunes.map((c) => (
                 <li key={c}>
                   <Link
@@ -100,8 +112,8 @@ async function ActiveMarketsPage({
 
           {/* International */}
           <section className="rounded-xl border border-line bg-bg p-8">
-            <div className="flex items-baseline justify-between">
-              <h2 className="t-h2">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h2 id="international" className="t-h2 scroll-mt-32">
                 International
               </h2>
               <span className="font-mono text-xs uppercase tracking-[0.2em] text-gold-deep">
@@ -132,9 +144,10 @@ async function ActiveMarketsPage({
             Google du 13/11) : seulement les villes indexables (toutes celles
             du Luxembourg, et les villes etrangeres qui ont un bien publie,
             comme Algarve et Metz), jamais une page en noindex. */}
-        <section className="mt-16 border-t border-line pt-10">
+        <section id="marches-par-ville" className="mt-16 scroll-mt-32 border-t border-line pt-10">
           <ExploreLinks cities={indexableCities(await fetchAllPropertiesWithCover())} showAllCities={false} />
         </section>
+        </GabaritTexte>
       </div>
     </div>
     </>

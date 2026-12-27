@@ -2,7 +2,7 @@ import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
 import { withPageMessages } from "@/components/i18n/withPageMessages";
 import { notFound } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { useTranslations } from "next-intl";
+import { GabaritTexte } from "@/components/layout/GabaritTexte";
 import { Link } from "@/i18n/navigation";
 import { ALL_MANDATE_SLUGS, MANDATES, type MandateType } from "@/lib/mandates";
 import { LU_PLACES } from "@/lib/geo/lu-localities";
@@ -12,7 +12,7 @@ import { TexteEntier } from "@/components/ui/NomPropre";
 import { OpenSearches } from "@/components/searches/OpenSearches";
 import { pageAlternates } from "@/lib/seo";
 import { withSocial } from "@/lib/seo-page-meta";
-import { IntentAnswer, IntentSections, intentMetadata } from "@/components/seo/IntentSections";
+import { IntentAnswer, IntentSections, intentMetadata, rubriquesIntent } from "@/components/seo/IntentSections";
 
 // Types fixes : une adresse inconnue repond 404 sans rendu ni cache ISR
 // (oct. 2026, quotas Vercel).
@@ -66,10 +66,19 @@ async function MandatePage({
   );
 }
 
-function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateType]; locale: string }) {
-  const ns = `mandate_${config.slug.replace("-", "_")}`;
-  const t = useTranslations(ns);
-  const tCommon = useTranslations("mandate_common");
+async function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateType]; locale: string }) {
+  const t = await getTranslations({ locale, namespace: `mandate_${config.slug.replace("-", "_")}` });
+  const tCommon = await getTranslations({ locale, namespace: "mandate_common" });
+  const recherche = config.slug === "recherche";
+  // 27 dec. 2026 : meme sommaire que les pages legales.
+  const rubriques = [
+    { id: "pourquoi", label: tCommon("highlights") },
+    { id: "inclus", label: tCommon("included_title") },
+    { id: "quand", label: t("when_title") },
+    ...(recherche ? [{ id: "avance", label: t("advance_title") }] : []),
+    { id: "contact-form", label: tCommon("form_eyebrow") },
+    ...(recherche ? await rubriquesIntent(locale, "search", "mandat-recherche") : []),
+  ];
 
   return (
     <article className="pt-24 lg:pt-32">
@@ -138,14 +147,15 @@ function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateT
           </aside>
         </header>
 
+        <GabaritTexte locale={locale} rubriques={rubriques}>
         {/* ZONE : le mandat en detail (highlights + inclus/exclus regroupes
             dans un seul bloc borde, pour une lecture en diagonale sans
             empiler des sections isolees de meme poids visuel). */}
         <section className="mb-16 rounded-2xl border border-line p-6 sm:p-8 lg:p-10">
-          <h2 className="font-mono text-xs uppercase tracking-[0.3em] text-ink-soft">
+          <h2 id="pourquoi" className="scroll-mt-32 font-mono text-xs uppercase tracking-[0.3em] text-ink-soft">
             {tCommon("highlights")}
           </h2>
-          <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid gap-5 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2">
             {Array.from({ length: config.highlights }).map((_, i) => (
               <li
                 key={i}
@@ -164,9 +174,9 @@ function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateT
             ))}
           </ul>
 
-          <div className="mt-10 grid gap-6 border-t border-line pt-10 lg:grid-cols-2">
+          <div className="mt-10 grid gap-6 border-t border-line pt-10 xl:grid-cols-2">
             <div className="rounded-xl border border-line bg-bg p-6">
-              <h3 className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
+              <h3 id="inclus" className="scroll-mt-32 font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
                 {tCommon("included_title")}
               </h3>
               <ul className="mt-5 space-y-2.5">
@@ -207,7 +217,7 @@ function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateT
         {/* ZONE : pourquoi ce mandat (process + avance sur frais recherche
             regroupes dans le meme bloc, plutot que deux sections isolees). */}
         <section className="mb-16 rounded-2xl border border-line bg-bg p-8">
-          <h2 className="t-h2">
+          <h2 id="quand" className="t-h2 scroll-mt-32">
             {t("when_title")}
           </h2>
           <p className="mt-3 max-w-3xl text-base leading-relaxed text-ink-mid">
@@ -216,7 +226,7 @@ function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateT
 
           {config.slug === "recherche" && (
             <div className="mt-10 border-t border-line pt-10">
-              <h3 className="t-h3">{t("advance_title")}</h3>
+              <h3 id="avance" className="t-h3 scroll-mt-32">{t("advance_title")}</h3>
               <div className="mt-3 max-w-3xl space-y-3 text-base leading-relaxed text-ink-mid">
                 <p>{t("advance_p1")}</p>
                 <p>{t("advance_p2")}</p>
@@ -255,7 +265,7 @@ function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateT
         {/* Form */}
         <section
           id="contact-form"
-          className="mb-20 rounded-2xl border border-gold/40 bg-bg-soft p-8 sm:p-12"
+          className="mb-20 scroll-mt-32 rounded-2xl border border-gold/40 bg-bg-soft p-6 sm:p-12 lg:p-8 xl:p-12"
         >
           <header className="mb-8 max-w-2xl">
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
@@ -279,6 +289,7 @@ function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateT
             <IntentSections locale={locale} intent="search" faqKey="mandat-recherche" />
           </div>
         )}
+        </GabaritTexte>
       </div>
     </article>
   );
