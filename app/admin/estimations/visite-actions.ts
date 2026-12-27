@@ -13,6 +13,7 @@ import { sendMail, type SendMailResult } from "@/lib/email/smtp";
 import { chargerDossier, type DossierAvis } from "@/lib/estimation/avis-serveur";
 import { textesEstimation } from "@/lib/estimation/avis-textes";
 import { conclureEnvoi, passerEnvoi, reserverEnvoi, type Refus } from "@/lib/estimation/envoi-unique";
+import { nettoyerNumeroFacture } from "@/lib/estimation/facturation";
 import { lireVisite, RAISONS, type VisiteDemandee } from "@/lib/estimation/tarifs-visite";
 import { changerDemande, lireSuivi, rapportBloque, type EtatFacturation, type EtatVisite, type SuiviVisite } from "@/lib/estimation/visite-suivi";
 import { logSensitive } from "@/lib/security/journal";
@@ -73,7 +74,7 @@ const TRACE_FACTURE = new Map<EtatFacturation, string>([["facturee", "visite_fac
  */
 export async function changerFacturationAction(id: string, etat: EtatFacturation, vu: EtatFacturation, numero: string | null = null): Promise<ReponseVisite> {
   const trace = vu === "payee" && etat === "facturee" ? "visite_paiement_retire" : TRACE_FACTURE.get(etat);
-  return trace ? choisir(id, "facturation", vu, etat, trace, typeof numero === "string" ? numero.slice(0, 200) : null) : { ok: false, erreur: "valeurs" };
+  return trace ? choisir(id, "facturation", vu, etat, trace, typeof numero === "string" ? nettoyerNumeroFacture(numero.slice(0, 200)) : null) : { ok: false, erreur: "valeurs" };
 }
 export async function devisEnvoyeAction(id: string): Promise<ReponseVisite> {
   const p = await preparer(id, true);

@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import type { Parcours } from "@/lib/estimation/tarifs-visite";
 import type { Quand, VueEnvoi } from "@/lib/estimation/envoi-unique";
-import { numeroFacture, PAS_FACTURATION, type EtatFacturation } from "@/lib/estimation/facturation";
+import { nettoyerNumeroFacture, numeroFacture, PAS_FACTURATION, type EtatFacturation } from "@/lib/estimation/facturation";
 import type { EtatVisite } from "@/lib/estimation/visite-suivi";
 import { changerFacturationAction, changerVisiteAction, confirmerTarifAction, devisEnvoyeAction, envoyerRapportAction, type ReponseVisite } from "../visite-actions";
 import { EnvoiNonConfirme, JournalEnvois } from "./EnvoiNonConfirme";
@@ -63,7 +63,7 @@ function Facturation({ etat, numero, bloque, changer }: { etat: EtatFacturation;
     );
   }
   return (
-    <form className="kn-pile" data-facturation-pas={etat} onSubmit={(e) => { e.preventDefault(); if (pas.suivant) changer(pas.suivant, pas.suivant === "facturee" ? saisie : null); }}>
+    <form className="kn-pile" data-facturation-pas={etat} onSubmit={(e) => { e.preventDefault(); if (pas.suivant) changer(pas.suivant, pas.suivant === "facturee" ? nettoyerNumeroFacture(saisie) : null); }}>
       {pas.suivant === "facturee" ? (
         <label className="kn-champ">{t("facture_numero")}
           <input className="kn-saisie" type="text" name="numero" required maxLength={40} autoComplete="off" value={saisie} onChange={(e) => setSaisie(e.target.value)} aria-describedby="facture-numero-aide" />
