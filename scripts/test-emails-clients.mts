@@ -114,7 +114,7 @@ await test("signature validee (16 dec. 2026) : photo, logo, coordonnees, avis, m
     assert.ok(h.includes('src="https://mapaproperty.lu/email/julien-brebion.png" width="68" height="68" alt="Julien Brebion"') && h.includes("border-radius:50%"), `${ctx} photo ronde 68 px`);
     assert.ok(h.includes(".mapa-logo{width:170px!important"), `${ctx} logo 170 px sur telephone`);
     assert.ok(/font-size:18px;line-height:24px;font-weight:bold;color:#20221B">Julien Brebion</.test(h), `${ctx} nom`);
-    for (const x of ["T", "E", "W"]) assert.match(h, new RegExp(`<td width="22" [^>]*color:#CDA77B">${x}</td>`), `${ctx} lettre ${x}`);
+    for (const x of ["T", "E", "W"]) assert.match(h, new RegExp(`<td width="22" [^>]*color:#1F221A">${x}</td>`), `${ctx} lettre ${x}`);
     assert.ok(!/display:\s*(?:flex|grid|inline-block)|data:image/i.test(h.slice(h.indexOf("mapa-sig\" width"), h.indexOf("embleme-mapa.png"))), `${ctx} signature en tableaux, sans image integree`);
     for (const href of ["tel:+352691620127", "mailto:j.brebion@mapagroup.org", "https://mapaproperty.lu", "https://mapasynergy.lu", "https://g.page/r/CQG9KfmbALYxEBM/review"]) assert.ok(h.includes(`href="${href}"`), `${ctx} lien ${href}`);
     assert.ok(h.includes('src="https://mapaproperty.lu/email/embleme-mapa.png" width="27" height="22"'), `${ctx} oiseau dore 22 px`);
@@ -261,11 +261,13 @@ await test("marqueurs {LBR} {TVA} : rendu des e-mails strictement identique avan
   const h = (x: string) => createHash("sha256").update(x).digest("hex");
   const AVANT: Record<string, { text: string; html: string }> = {
     // Empreintes relevees de nouveau le 27 dec. 2026 (signature en tableaux pour
-    // Outlook, ligne agence sans tiret long, gris lisibles).
-    fr: { text: "8171f8cdd61dd9d88de0d82e07ceb1b07741f74a10a9a904b6a9a0acf4862070", html: "926b03849886f3e5296475ec5f758370c775950a9af714bdcf8c5bbec6d8fd7c" },
-    en: { text: "9206bdfff6b94d684126fa0176b0474be0c3bc12a1a6010a159c07735e2ec3ff", html: "f6ef6742b4db405970410c912e0463a5310bc9128c8d936f9bb18b0b583cd956" },
-    de: { text: "ba3dd579e47a41471eca8711e5ffa98e6fa12382166aa1bf4a3789b75a50f6c3", html: "b0deecfd74f1ad09952c50abf876b4b85c662cfe9b21b96b6921da071390f094" },
-    lb: { text: "47819adb275d171a85a86c4ea66c3b39637c2c3da14e7a100f94fa0dfbad94ce", html: "a286986ccc5bfae75db6bb4d0b37332cc83ae3d5438ba6bc65aeba32d95643c7" },
+    // Outlook, ligne agence sans tiret long, gris lisibles). HTML releve encore le
+    // meme jour : lettres T, E, W et lien d'avis en sapin, souligne en cuivre ;
+    // avec les anciennes couleurs, l'empreinte d'avant est retrouvee a l'identique.
+    fr: { text: "8171f8cdd61dd9d88de0d82e07ceb1b07741f74a10a9a904b6a9a0acf4862070", html: "bbcc158f68ecd7d2896f81e40d8d93f1af6c6442a042f522f9807ba03e078b4d" },
+    en: { text: "9206bdfff6b94d684126fa0176b0474be0c3bc12a1a6010a159c07735e2ec3ff", html: "c06d15e156ace74db0b9a3fe509c86e147cd166f3e60c11b3e65e2c19521231a" },
+    de: { text: "ba3dd579e47a41471eca8711e5ffa98e6fa12382166aa1bf4a3789b75a50f6c3", html: "3aa9a4c74c51c5d906ee909059eea1dc7266a3969570739a32c788cea10b3520" },
+    lb: { text: "47819adb275d171a85a86c4ea66c3b39637c2c3da14e7a100f94fa0dfbad94ce", html: "790322d42fac4f60988b544575198654b3ff1a9535eee31e46f4f06088c48308" },
   };
   for (const l of ["fr", "en", "de", "lb"] as const) {
     const r = emailClient({ lang: l, corps: "Texte fictif de controle.", disponibilite: true });

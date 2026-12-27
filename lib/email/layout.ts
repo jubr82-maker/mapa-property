@@ -76,6 +76,10 @@ export const EMAIL_CLIENT_COLORS = {
   // 27 dec. 2026 : textes gris lisibles sur fond blanc, 5,09 pour 1 (4,5 au
   // moins ; anciennes valeurs : question #8A877F, 3,59 ; mentions #A8A59C, 2,46).
   question: "#716E66",
+  // Signature : lettres T, E, W et lien d'avis en sapin (16,13 pour 1 sur
+  // blanc), lien souligne en cuivre. Le cuivre n'ecrit jamais de texte.
+  signature: "#1F221A",
+  signatureSouligne: "#E0AF6E",
   filetNon: "#D9D6CE",
   gris: "#716E66",
   filetGris: "#EEECE6",
@@ -196,7 +200,7 @@ export function signatureHtml(lang: LangueEmail): string {
   const l1 = d.photo + 16;
   const f = `font-family:${POLICE}`;
   const ligne = (href: string, l: string, txt: string) =>
-    `<tr><td width="22" valign="top" style="${f};width:22px;font-size:14px;line-height:22px;font-weight:bold;color:${c.or}">${l}</td><td valign="top" style="${f};font-size:14px;line-height:22px;color:${c.texte}"><a href="${escapeHtml(href)}" style="color:${c.texte};text-decoration:none">${escapeHtml(txt)}</a></td></tr>`;
+    `<tr><td width="22" valign="top" style="${f};width:22px;font-size:14px;line-height:22px;font-weight:bold;color:${c.signature}">${l}</td><td valign="top" style="${f};font-size:14px;line-height:22px;color:${c.texte}"><a href="${escapeHtml(href)}" style="color:${c.texte};text-decoration:none">${escapeHtml(txt)}</a></td></tr>`;
   return `<table role="presentation" class="mapa-sig" width="${LARGEUR_SIGNATURE}" cellpadding="0" cellspacing="0" border="0" bgcolor="${c.fond}" style="width:${LARGEUR_SIGNATURE}px;border-collapse:collapse;background-color:${c.fond};${f};color:${c.texte}">
 <tr><td style="padding:10px 0 14px 0"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr>
 <td width="${l1}" valign="middle" style="${f};width:${l1}px;padding:0 16px 0 0;font-size:12px;line-height:16px;color:${c.texte}"><img src="${EMAIL_PHOTO_URL}" width="${d.photo}" height="${d.photo}" alt="${escapeHtml(SIGNATURE.nom)}" style="display:block;border:0;width:${d.photo}px;height:${d.photo}px;border-radius:50%"></td>
@@ -210,7 +214,7 @@ ${ligne(`mailto:${SIGNATURE.email}`, "E", SIGNATURE.email)}
 ${ligne(SIGNATURE.site, "W", SIGNATURE.site)}
 ${ligne(SIGNATURE.site2, "W", SIGNATURE.site2)}
 </table></td></tr>
-<tr><td style="${f};padding:12px 0 0 0;font-size:13.5px;line-height:22px"><a href="${escapeHtml(TEXTES_EMAIL.avis_google)}" style="color:${c.orLien};font-weight:600;text-decoration:none">${escapeHtml(TEXTES_EMAIL.avis[lang])} <img src="${EMAIL_EMBLEME_URL}" width="${d.embleme.l}" height="${d.embleme.h}" alt="" style="border:0;width:${d.embleme.l}px;height:${d.embleme.h}px;vertical-align:middle"></a></td></tr>
+<tr><td style="${f};padding:12px 0 0 0;font-size:13.5px;line-height:22px"><a href="${escapeHtml(TEXTES_EMAIL.avis_google)}" style="color:${c.signature};font-weight:600;text-decoration:none"><span style="color:${c.signature};border-bottom:1px solid ${c.signatureSouligne}">${escapeHtml(TEXTES_EMAIL.avis[lang])}</span> <img src="${EMAIL_EMBLEME_URL}" width="${d.embleme.l}" height="${d.embleme.h}" alt="" style="border:0;width:${d.embleme.l}px;height:${d.embleme.h}px;vertical-align:middle"></a></td></tr>
 </table>`;
 }
 

@@ -269,7 +269,15 @@ await test("signature : tableaux, sans tiret long, gris a 4,5 pour 1 au moins, i
   const lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
   const contraste = (h: string) => 1.05 / (lum(h) + 0.05);
   for (const c of [L.EMAIL_CLIENT_COLORS.gris, L.EMAIL_CLIENT_COLORS.question, L.EMAIL_CLIENT_COLORS.titre]) assert.ok(contraste(c) >= 4.5, `${c} ${contraste(c)}`);
+  assert.ok(contraste("#CDA77B") < 4.5 && contraste("#B8865A") < 4.5, "anciennes couleurs : le calcul les refuse bien");
   for (const l of LANGUES_EMAIL) {
+    // Toute couleur de texte de la signature et du pied : 4,5 pour 1 au moins sur blanc.
+    const textes = [...(L.signatureHtml(l) + L.piedLegalHtml(l)).matchAll(/(?<![-\w])color:(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]!);
+    assert.ok(textes.length > 10);
+    for (const c of textes) assert.ok(contraste(c) >= 4.5, `${l} ${c} ${contraste(c).toFixed(2)}`);
+    const s = L.signatureHtml(l);
+    assert.equal([...s.matchAll(/font-weight:bold;color:#1F221A">[TEW]<\/td>/g)].length, 4, `${l} : T, E, W, W en sapin`);
+    assert.ok(/<span style="color:#1F221A;border-bottom:1px solid #E0AF6E">/.test(s), `${l} : lien d'avis sapin souligne en cuivre`);
     const h = L.signatureHtml(l) + L.piedLegalHtml(l);
     assert.ok(!/[\u2013\u2014]|display:\s*(flex|grid|inline-block)|data:image/.test(h), l);
     for (const m of h.matchAll(/<img [^>]*>/g)) assert.ok(/src="https:\/\/mapaproperty\.lu\//.test(m[0]) && /alt="/.test(m[0]), m[0]);
