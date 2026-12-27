@@ -20,6 +20,7 @@ export default async function EmailsPage() {
   await requireAdminPage();
   const svc = supabaseService();
   const t = await getTranslations("admin_emails");
+  const ts = await getTranslations("admin_signature");
   const sql60 = await sql60Present(svc);
   const [fetes, envois, textes, cadence] = sql60
     ? await Promise.all([preparerFetes(svc), listerEnvois(svc), lireTextesModifies(svc), lireCadence(svc)])
@@ -119,6 +120,7 @@ export default async function EmailsPage() {
         <h2 className="k-h2">{t("reglages_titre")}</h2>
         <CadenceForm initiale={cadence} desactive={!sql60} />
         <p className="k-note">{t("cadence_note")}</p>
+        <p style={{ marginTop: 16 }}><Link href="/admin/emails/signature" className="k-btn k-btn-ghost">{ts("voir")}</Link></p>
       </section>
     </div>
   );

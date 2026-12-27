@@ -14,6 +14,8 @@ import "./admin-theme.css";
 import "./admin-mobile.css";
 // 27/12 : menu en six espaces, palette fixe (apres le theme, qu'il complete).
 import "./admin-menu.css";
+// 27/12 (nuit) : ecrans Aujourd'hui, avis de valeur, reglages, quiz (classes kn-).
+import "./nuit.css";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";

@@ -1,0 +1,86 @@
+"use client";
+
+// « Preparer dans Outlook » (C2, 27 dec. 2026) : depot du brouillon par une
+// action serveur, et deux solutions de secours toujours presentes : copier
+// l'e-mail mis en forme, ouvrir la messagerie avec destinataire et objet.
+// Aucun de ces boutons n'envoie un e-mail.
+import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+
+export type EmailACopier = { ok: true; to: string; objet: string; html: string; text: string } | { ok: false; erreur: string };
+export type ReponseDepot = { ok: true } | { ok: false; erreur: string };
+
+type Props = {
+  /** Interrupteur OUTLOOK_BROUILLONS_ACTIF, lu cote serveur (jamais une valeur secrete). */
+  actif: boolean;
+  /** E-mail complet, construit par le serveur. */
+  preparer: () => Promise<EmailACopier>;
+  deposer: () => Promise<ReponseDepot>;
+  desactive?: boolean;
+  /** Une piece jointe existe : la copie ne la porte pas, on le dit. */
+  piece?: boolean;
+  onDepose?: () => void;
+};
+
+export function BrouillonOutlook({ actif, preparer, deposer, desactive = false, piece = false, onDepose }: Props) {
+  const t = useTranslations("admin_outlook");
+  const [enCours, demarrer] = useTransition();
+  const [message, setMessage] = useState<string | null>(null);
+  const erreur = (c: string) => (t.has(`erreur_${c}`) ? t(`erreur_${c}`) : t("erreur_depot"));
+  const lancer = (f: () => Promise<string>) =>
+    demarrer(async () => {
+      setMessage(null);
+      setMessage(await f().catch(() => t("erreur_depot")));
+    });
+
+  const copier = () =>
+    lancer(async () => {
+      // Safari exige que l'ecriture commence pendant le geste : le contenu arrive en promesse.
+      const p = preparer();
+      const blob = async (type: "text/html" | "text/plain") => {
+        const r = await p;
+        if (!r.ok) throw new Error(r.erreur);
+        return new Blob([type === "text/html" ? r.html : r.text], { type });
+      };
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "text/html": blob("text/html"), "text/plain": blob("text/plain") })]);
+        return t(piece ? "copie_faite_piece" : "copie_faite");
+      } catch {
+        const r = await p;
+        return r.ok ? t("copie_refusee") : erreur(r.erreur);
+      }
+    });
+  const ouvrir = () =>
+    lancer(async () => {
+      const r = await preparer();
+      if (!r.ok) return erreur(r.erreur);
+      window.location.href = `mailto:${encodeURIComponent(r.to)}?subject=${encodeURIComponent(r.objet)}`;
+      return t("ouverture_faite");
+    });
+
+  return (
+    <div className="kn-pile" data-outlook>
+      <div className="kn-rang">
+        <button
+          type="button"
+          className="kn-btn kn-btn-3"
+          disabled={!actif || desactive || enCours}
+          onClick={() =>
+            lancer(async () => {
+              const r = await deposer();
+              if (!r.ok) return erreur(r.erreur);
+              onDepose?.();
+              return t("depose");
+            })
+          }
+        >
+          {t("preparer")}
+        </button>
+        <button type="button" className="kn-btn kn-btn-2" disabled={desactive || enCours} onClick={copier}>{t("copier")}</button>
+        <button type="button" className="kn-btn kn-btn-2" disabled={desactive || enCours} onClick={ouvrir}>{t("ouvrir")}</button>
+      </div>
+      {!actif ? <p className="kn-note">{t("eteint")}</p> : null}
+      <p role="status" className="kn-fort" hidden={!message}>{message}</p>
+    </div>
+  );
+}

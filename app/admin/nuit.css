@@ -1,0 +1,114 @@
+/* Ecrans du 27 dec. 2026 : Aujourd'hui, avis de valeur, reglages des prix,
+   brouillons Outlook, quiz, calendrier, liens suivis (classes kn-).
+   Palette stricte, posee par admin-menu.css : --km-sapin #1F221A,
+   --km-creme #F0E6CC, --km-cuivre #E0AF6E, --km-blanc #FAF5E9, et leurs deux
+   melanges --km-sapin-doux et --km-filet. Aucune autre couleur.
+   Contrastes (WCAG, AA = 4,5) : sapin sur blanc chaud 14,83 ; sapin sur creme
+   12,98 ; sapin sur cuivre 8,09 ; blanc chaud sur sapin 14,83 ; sapin adouci
+   sur blanc chaud 6,13, sur creme 5,37. Le cuivre n'est jamais une couleur de
+   texte sur fond clair (1,83).
+   Un seul niveau de cadre : .kn-bloc ne contient jamais un autre .kn-bloc.
+   Zones de toucher de 44 px. Aucun texte coupe : retour a la ligne partout. */
+body[data-admin] .kn-page {
+  display: flex; flex-direction: column; gap: 24px; width: 100%; min-width: 0;
+  font-family: var(--font-sans), "Archivo", system-ui, sans-serif; font-size: 15px; line-height: 1.5; color: var(--km-sapin);
+}
+body[data-admin] .kn-page, body[data-admin] .kn-page * { box-sizing: border-box; overflow-wrap: anywhere; }
+body[data-admin] .kn-page p, body[data-admin] .kn-page h1, body[data-admin] .kn-page h2, body[data-admin] .kn-page h3, body[data-admin] .kn-page ul, body[data-admin] .kn-page ol, body[data-admin] .kn-page dl, body[data-admin] .kn-page dd { margin: 0; }
+body[data-admin] .kn-page ul, body[data-admin] .kn-page ol { padding: 0; list-style: none; }
+body[data-admin] .kn-h1 { font-family: var(--font-display), sans-serif; font-size: 44px; font-weight: 700; line-height: 1.05; color: var(--km-sapin); }
+body[data-admin] .kn-h2 { font-family: var(--font-display), sans-serif; font-size: 26px; font-weight: 700; line-height: 1.15; color: var(--km-sapin); }
+body[data-admin] .kn-h3 { font-size: 16px; font-weight: 600; line-height: 1.35; color: var(--km-sapin); }
+body[data-admin] .kn-note { font-size: 14px; color: var(--km-sapin-doux); }
+body[data-admin] .kn-fort { font-weight: 600; }
+body[data-admin] .kn-a { color: var(--km-sapin); font-weight: 600; text-decoration: underline; text-decoration-color: var(--km-cuivre); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+body[data-admin] .kn-page :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--km-sapin); outline-offset: 2px; }
+
+body[data-admin] .kn-entete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+body[data-admin] .kn-bloc { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 22px; border-radius: 14px; background: var(--km-blanc); }
+body[data-admin] .kn-pile { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+body[data-admin] .kn-rang { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-width: 0; }
+body[data-admin] .kn-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 24px; align-items: start; }
+body[data-admin] .kn-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 14px 20px; }
+
+/* Bandeau : alerte (cuivre) ou information (creme), toujours ecrit en toutes lettres. */
+body[data-admin] .kn-bandeau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 14px 18px; border-radius: 12px; background: var(--km-creme); color: var(--km-sapin); }
+body[data-admin] .kn-bandeau-alerte { background: var(--km-cuivre); font-weight: 600; }
+
+/* Boutons */
+body[data-admin] .kn-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 10px 20px;
+  border: 1.5px solid var(--km-sapin); border-radius: 999px; background: var(--km-sapin); color: var(--km-blanc);
+  font: 600 15px/1.3 var(--font-sans), "Archivo", sans-serif; text-align: center; text-decoration: none; white-space: normal; cursor: pointer;
+}
+body[data-admin] .kn-btn-2 { background: transparent; color: var(--km-sapin); }
+body[data-admin] .kn-btn-3 { border-color: var(--km-cuivre); background: var(--km-cuivre); color: var(--km-sapin); }
+body[data-admin] .kn-btn:disabled { border-color: var(--km-filet); background: var(--km-filet); color: var(--km-sapin-doux); cursor: not-allowed; }
+body[data-admin] .kn-rond { min-width: 44px; padding: 0; width: 44px; font-size: 20px; }
+
+/* Champs */
+body[data-admin] .kn-champ { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--km-sapin); }
+body[data-admin] .kn-page .kn-saisie {
+  width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--km-sapin-doux); border-radius: 10px; background: var(--km-blanc);
+  font: 400 16px/1.4 var(--font-sans), "Archivo", sans-serif; color: var(--km-sapin);
+}
+body[data-admin] .kn-page textarea.kn-saisie { min-height: 110px; resize: vertical; }
+body[data-admin] .kn-page .kn-saisie-court { width: 108px; text-align: right; font-variant-numeric: tabular-nums; }
+body[data-admin] .kn-case { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 0; cursor: pointer; }
+body[data-admin] .kn-page .kn-case input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--km-sapin); }
+
+/* Lignes d'un calcul ou d'une liste : libelle, puis valeur ; empilees au telephone. */
+body[data-admin] .kn-lignes > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 18px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--km-filet); }
+body[data-admin] .kn-lignes > *:first-child { border-top: 0; }
+body[data-admin] .kn-lignes .kn-valeur { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; font-variant-numeric: tabular-nums; text-align: right; }
+body[data-admin] .kn-total { font-family: var(--font-display), sans-serif; font-size: 34px; font-weight: 700; line-height: 1.1; color: var(--km-sapin); }
+body[data-admin] .kn-fiche { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 12px 24px; }
+body[data-admin] .kn-fiche dt { font-size: 14px; color: var(--km-sapin-doux); }
+body[data-admin] .kn-fiche dd { font-weight: 600; }
+body[data-admin] .kn-etiquette { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 12px; border-radius: 999px; background: var(--km-creme); font-size: 14px; font-weight: 600; color: var(--km-sapin); }
+body[data-admin] .kn-etiquette-vive { background: var(--km-cuivre); }
+
+/* Tuiles (chiffres du jour, reseaux et leads) */
+body[data-admin] .kn-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; }
+body[data-admin] .kn-tuile { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 124px; padding: 18px; border-radius: 14px; background: var(--km-blanc); color: var(--km-sapin); text-decoration: none; }
+body[data-admin] a.kn-tuile:hover { background: var(--km-creme); }
+body[data-admin] .kn-tuile b { font-family: var(--font-display), sans-serif; font-size: 46px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+body[data-admin] .kn-tuile .kn-vide { font-size: 16px; font-weight: 600; line-height: 1.35; }
+
+/* Barre de progression et histogrammes simples */
+body[data-admin] .kn-barre { height: 12px; border-radius: 999px; background: var(--km-filet); overflow: hidden; }
+body[data-admin] .kn-barre > span { display: block; height: 100%; border-radius: 999px; background: var(--km-sapin); transition: width 400ms ease; }
+body[data-admin] .kn-barre-cuivre > span { background: var(--km-cuivre); }
+
+/* Taches du jour : coche dessinee, la vraie case reste sous la coche. */
+body[data-admin] .kn-tache { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--km-filet); }
+body[data-admin] .kn-tache:first-child { border-top: 0; }
+body[data-admin] .kn-coche { position: relative; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+body[data-admin] .kn-page .kn-coche input { position: absolute; inset: 0; width: 44px; height: 44px; margin: 0; opacity: 0; cursor: pointer; }
+body[data-admin] .kn-coche svg { width: 28px; height: 28px; pointer-events: none; }
+body[data-admin] .kn-coche circle { fill: transparent; stroke: var(--km-sapin); stroke-width: 2; transition: fill 200ms ease; }
+body[data-admin] .kn-coche path { fill: none; stroke: var(--km-blanc); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset 260ms ease 80ms; }
+body[data-admin] .kn-coche input:checked + svg circle { fill: var(--km-sapin); }
+body[data-admin] .kn-coche input:checked + svg path { stroke-dashoffset: 0; }
+body[data-admin] .kn-coche input:focus-visible + svg { outline: 2px solid var(--km-sapin); outline-offset: 2px; border-radius: 999px; }
+body[data-admin] .kn-faite .kn-tache-titre { text-decoration: line-through; color: var(--km-sapin-doux); }
+
+/* Apercus : e-mail et signature (fond blanc ou sombre), images des publications. */
+body[data-admin] .kn-page iframe.kn-apercu { display: block; width: 100%; min-height: 460px; border: 1px solid var(--km-filet); border-radius: 10px; background: var(--km-blanc); }
+body[data-admin] .kn-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 18px; }
+body[data-admin] .kn-images img { display: block; width: 100%; height: auto; border-radius: 10px; }
+
+@keyframes kn-apparait { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+body[data-admin] .kn-apparait { animation: kn-apparait 320ms ease both; }
+@media (max-width: 640px) {
+  body[data-admin] .kn-h1 { font-size: 34px; }
+  body[data-admin] .kn-bloc { padding: 18px 16px; }
+  body[data-admin] .kn-lignes > .kn-longue { grid-template-columns: minmax(0, 1fr); }
+  body[data-admin] .kn-lignes > .kn-longue .kn-valeur { justify-content: flex-start; text-align: left; }
+  body[data-admin] .kn-tache { grid-template-columns: 44px minmax(0, 1fr); }
+  body[data-admin] .kn-tache > .kn-tache-lien { grid-column: 2; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-admin] .kn-apparait { animation: none; }
+  body[data-admin] .kn-barre > span, body[data-admin] .kn-coche circle, body[data-admin] .kn-coche path { transition: none; }
+}

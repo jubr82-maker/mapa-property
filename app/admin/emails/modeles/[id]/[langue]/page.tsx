@@ -9,10 +9,20 @@ import { sql60Present } from "@/lib/crm/liste-enrichie";
 import { apercuFictif } from "@/lib/email/apercu-fictif";
 import { texteDeVersion } from "@/lib/email/campagnes";
 import { estLangueEmail, LANGUES_EMAIL, modele, texteValide } from "@/lib/email/modeles-clients";
+import { outlookActif } from "@/lib/email/outlook";
+import { GENRES_PAR_MODELE } from "@/lib/email/publipostage";
+import { getLuxembourgPlaces } from "@/lib/estimation/coverage";
 import { supabaseService } from "@/lib/supabase-service";
 import { EditeurModele } from "../../../_components/EditeurModele";
+import { ModeleOutlook } from "../../../_components/ModeleOutlook";
 
 export const dynamic = "force-dynamic";
+
+/** Biens publies, pour choisir ceux du modele « selection ». */
+async function biensPublies(svc: ReturnType<typeof supabaseService>): Promise<{ id: string; titre: string }[]> {
+  const { data } = await svc.from("properties").select("id,reference,title_fr").eq("is_published", true).order("created_at", { ascending: false }).limit(60);
+  return ((data as { id: string; reference: string | null; title_fr: string | null }[] | null) ?? []).map((b) => ({ id: String(b.id), titre: [b.title_fr, b.reference].filter(Boolean).join(", ") }));
+}
 
 export default async function ModelePage({ params }: { params: Promise<{ id: string; langue: string }> }) {
   await requireAdminPage();
@@ -30,6 +40,9 @@ export default async function ModelePage({ params }: { params: Promise<{ id: str
     const a = x ? apercuFictif(id, langue, x) : null;
     return a?.ok ? { objet: a.email.objet, html: a.email.html } : null;
   };
+  // « Preparer dans Outlook » (27 dec. 2026).
+  const communes = [...new Set(getLuxembourgPlaces().map((p) => p.commune))].sort((a, b) => a.localeCompare(b, "fr"));
+  const biens = id === "selection" ? await biensPublies(svc) : null;
 
   return (
     <div className="k-page">
@@ -75,6 +88,17 @@ export default async function ModelePage({ params }: { params: Promise<{ id: str
           valideExiste
           desactive={!sql60}
           apercu={apercuDe(general.texte)}
+        />
+      </div>
+      <div className="kn-page">
+        <ModeleOutlook
+          key={`${id}-${langue}`}
+          id={id}
+          langue={langue}
+          actif={outlookActif()}
+          communes={communes}
+          avecRole={(GENRES_PAR_MODELE[id] ?? []).includes("affaire_action")}
+          biens={biens}
         />
       </div>
     </div>
