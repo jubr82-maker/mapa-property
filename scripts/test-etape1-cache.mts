@@ -97,7 +97,7 @@ await test("proxy : ne tourne plus sur les pages fixes, dans les trois langues, 
       if (!KEPT.includes(p)) n++;
     }
   }
-  assert.equal(n, 78);
+  assert.equal(n, 81); // 27 dec. 2026 : page « immeuble de rapport », dans les trois langues.
 });
 await test("proxy : tourne toujours partout ailleurs (admin, accueil, anciennes adresses, inconnues, fiches)", () => {
   const always = [

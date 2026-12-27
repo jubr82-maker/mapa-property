@@ -168,7 +168,7 @@ const formulaire = (etape: string, etat: Record<string, unknown>, l: "fr" | "en"
     return etatDeReact(rang === 0 ? { ...Q.INITIAL_STATE, ...etat } : rang === 1 ? etape : x);
   };
   try {
-    return rendu(createElement(EstimateQuestionnaire, { places: [], tarifs: null, mention: X.textesEstimation(l).formulaire.mention }), l);
+    return rendu(createElement(EstimateQuestionnaire, { places: [], tarifs: null, mention: X.textesEstimation(l).formulaire.mention, explications: { titre: "", question: "", etapes: [], bref: [], fin: "" } }), l);
   } finally {
     react.useState = etatDeReact;
   }
@@ -183,7 +183,9 @@ await test("5a. mention du bas : « sous 24 h (48 h le week-end) » en quatre la
   assert.match(lire("app/[locale]/services/estimer/page.tsx"), /formulaire\.mention/);
 });
 await test("5b. compteur : aucun total avant le type de bien, puis le meme total sur tout le parcours", () => {
-  for (const type of ["", ...Q.PROPERTY_TYPES]) assert.ok(!/data-question-count/.test(formulaire("type", { type })) && /role="progressbar"/.test(formulaire("type", { type })), type);
+  // 27 dec. 2026 (ergonomie) : le choix du bien passe avant tout ; la barre commence a la question suivante.
+  for (const type of ["", ...Q.PROPERTY_TYPES]) assert.ok(!/data-question-count|role="progressbar"/.test(formulaire("type", { type })), type);
+  assert.match(formulaire("lieu", { type: "maison" }), /role="progressbar"/);
   for (const type of Q.PROPERTY_TYPES) {
     const totaux = Q.stepsFor(type).filter((e) => e !== "type" && e !== "resultat").map((e) => /data-question-count[^>]*>([^<]+)</.exec(formulaire(e, { type, delaiVente: "succession" }))?.[1].match(/\d+/g)?.[1]);
     assert.deepEqual([...new Set(totaux)], [String(Q.stepsFor(type).length - 1).padStart(2, "0")], `${type} ${totaux}`);

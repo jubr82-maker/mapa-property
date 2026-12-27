@@ -30,47 +30,40 @@ async function EstimatePage({
   const t = await getTranslations({ locale, namespace: "estimate_page" });
   // Tarif de la visite sans projet de vente : reglages du jour, toujours ecrits « X € HT + TVA 17 % ».
   const tarifs = await tarifsPublics();
+  const avecTarif = (k: "step_1" | "step_2" | "step_3" | "step_4" | "bref_1" | "bref_2" | "bref_3" | "bref_4") => remplirTarifs(t(k, { tarif: "{tarif}" }), tarifs, locale);
+  const explications = {
+    titre: t("how_title"),
+    question: t("how_question"),
+    etapes: (["step_1", "step_2", "step_3", "step_4"] as const).map((k) => ({ label: t(`${k}_label`), texte: avecTarif(k) })),
+    bref: (["bref_1", "bref_2", "bref_3", "bref_4"] as const).map(avecTarif),
+    fin: t("how_end"),
+  };
 
   return (
     <>
       <PageBreadcrumb locale={locale} path="/services/estimer" />
-    <div className="px-6 pt-32 pb-20 lg:px-10 lg:pt-40 lg:pb-28">
-      <div className="mx-auto max-w-4xl">
-        {/* 27 dec. 2026 : texte de transparence valide par Julien, avant le
-            questionnaire. Aucune fourchette de prix sur cette page.
+    <div className="page-marges pt-32 pb-20 lg:pt-40 lg:pb-28">
+      <div className="page-large">
+        {/* 27 dec. 2026 : le choix du bien vient tout de suite ; « Comment ça se
+            passe » est place apres les cartes, par le questionnaire. Aucune
+            fourchette de prix sur cette page.
             pb-2 sur le h1 : interligne serre de t-h1. */}
-        <header className="mb-10 text-center">
+        <header className="mb-8 text-center lg:mb-10">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
             {t("eyebrow")}
           </p>
           <h1 className="mt-2 pb-2 t-h1">
             {t("title")}
           </h1>
+          <p className="mt-3 text-[17px] leading-relaxed text-ink-mid">{t("intro")}</p>
         </header>
-        <section className="mx-auto mb-14 max-w-2xl text-ink" data-estimation-transparence>
-          <h2 className="text-center font-display text-2xl font-bold leading-snug sm:text-3xl">{t("intro")}</h2>
-          <p className="mt-4 text-center text-[17px] leading-relaxed">{t("how_1")}</p>
-          <ol className="mt-6 flex flex-col gap-5">
-            {(["step_1", "step_2", "step_3", "step_4"] as const).map((k, i) => (
-              <li key={k} className="grid grid-cols-[36px_minmax(0,1fr)] items-start gap-3 text-[17px] leading-relaxed">
-                <span aria-hidden="true" className="font-display text-3xl font-bold leading-none text-gold-text">
-                  {i + 1}
-                </span>
-                <span>
-                  <strong className="font-semibold">{t(`${k}_label`)}</strong> {remplirTarifs(t(k, { tarif: "{tarif}" }), tarifs, locale)}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-6 text-center text-[17px] font-semibold">{t("how_end")}</p>
-        </section>
 
         {/* Lieux reconnus (communes, quartiers VDL, localites) et commune
             proposee, calcules cote serveur : le JSON GeoNames reste hors du
             bundle client. Questionnaire une question par ecran (17 dec. 2026). */}
-        <EstimateQuestionnaire places={getLuxembourgPlaces()} tarifs={tarifs} mention={textesEstimation(locale as "fr" | "en" | "de").formulaire.mention} />
-        <OpenSearches locale={locale} className="mx-auto mt-16 max-w-3xl" />
-        <FaqSection pageKey="estimer" locale={locale} className="mx-auto mt-16 max-w-3xl" />
+        <EstimateQuestionnaire places={getLuxembourgPlaces()} tarifs={tarifs} mention={textesEstimation(locale as "fr" | "en" | "de").formulaire.mention} explications={explications} />
+        <OpenSearches locale={locale} className="mt-20" />
+        <FaqSection pageKey="estimer" locale={locale} className="mt-20" />
       </div>
     </div>
     </>

@@ -58,6 +58,7 @@ export const PAGES_CONNUES: readonly string[] = [
   "/services/broker-international",
   "/services/capacite-emprunt",
   "/services/estimer",
+  "/services/estimer/immeuble-de-rapport",
   "/services/louer",
   "/services/mandat-exclusif",
   "/services/mandat-recherche",

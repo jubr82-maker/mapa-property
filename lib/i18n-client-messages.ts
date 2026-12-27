@@ -20,6 +20,7 @@ export const SERVER_ONLY_NAMESPACES: ReadonlySet<string> = new Set([
   "page_rent",
   "services_page",
   "estimate_page",
+  "estimate_building",
   "simulators_page",
   "about_page",
   "contact_page",

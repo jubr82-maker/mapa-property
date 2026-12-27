@@ -16,6 +16,8 @@ import { memeTarif, parcoursDe, RAISONS, tarifVisite, type Accord, type Tarif, t
 // 27 dec. 2026 : immeuble de rapport et commerce ou bureau ajoutes.
 export const PROPERTY_TYPES = ["appartement", "maison", "terrain", "immeuble", "commerce"] as const;
 export type QType = (typeof PROPERTY_TYPES)[number];
+/** Cartes du questionnaire : l'immeuble de rapport se demande sur sa propre page (27 dec. 2026). */
+export const TYPES_QUESTIONNAIRE = PROPERTY_TYPES.filter((p) => p !== "immeuble");
 
 // Listes fermees ajoutees le 27 dec. 2026 (memes valeurs dans le navigateur,
 // sur le serveur et dans l'avis de valeur).

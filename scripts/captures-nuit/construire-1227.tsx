@@ -156,10 +156,9 @@ async function main() {
   const maison = { ...logement, type: "maison" as const, livingSurface: "165", houseKind: "jumelee" as const, landAres: "4,5", basementKind: "amenage" as const, basement: "40" };
   const appartement = { ...logement, type: "appartement" as const, livingSurface: "85", floorType: "middle" as const, totalFloors: "4", lift: true, vefa: false, atypicalType: "standard" as const };
   const terrain = { ...lieu, type: "terrain" as const, landAres: "6", constructible: "oui" as const, viabilise: "oui" as const, pap: "nsp" as const };
-  const immeuble = { ...lieu, type: "immeuble" as const, livingSurface: "400", units: "5", rents: "60000", occupancy: "100", year: "1970" };
   const contact = { firstName: "Client", lastName: "Exemple 1", email: "exemple1@domaine-test.lu", phone: "000 000 001", adresse: "1 Rue Fictive" };
   const question = (nom: string, etape: Depart["etape"], etat: Depart["etat"], l: "fr" | "en" | "de" = "fr", envoye?: Depart["envoye"], tarifs: typeof TARIFS | null = TARIFS) => ({
-    nom: `questionnaire-${nom}`, public: l, depart: { etat, etape, envoye }, rendu: async () => <div className="px-4 py-12 md:px-8"><EstimateQuestionnaire places={LIEUX} tarifs={tarifs} mention={textesEstimation(l).formulaire.mention} /></div>,
+    nom: `questionnaire-${nom}`, public: l, depart: { etat, etape, envoye }, rendu: async () => <div className="px-4 py-12 md:px-8"><EstimateQuestionnaire places={LIEUX} tarifs={tarifs} mention={textesEstimation(l).formulaire.mention} explications={{ titre: "", question: "", etapes: [], bref: [], fin: "" }} /></div>,
   });
   const VENTE = { delaiVente: "6_mois" as const };
   const CONVENANCE = { delaiVente: "succession" as const };
@@ -167,7 +166,6 @@ async function main() {
     ...Q.stepsFor("maison").filter((e) => !["vente", "visite", "coordonnees", "resultat"].includes(e)).map((e, i) => question(`${String(i + 1).padStart(2, "0")}-maison-${e}`, e, maison)),
     ...(["etage", "logement"] as const).map((e) => question(`20-appartement-${e}`, e, appartement)),
     question("21-terrain-parcelle", "parcelle", terrain),
-    ...(["immeuble", "loyers"] as const).map((e) => question(`22-immeuble-${e}`, e, immeuble)),
     question("30-raison", "vente", appartement),
     question("31-vente-visite-gratuite", "visite", { ...appartement, ...VENTE, visite: "oui" }),
     question("32-vente-coordonnees", "coordonnees", { ...appartement, ...VENTE, visite: "oui", ...contact }),

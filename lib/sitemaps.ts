@@ -50,6 +50,7 @@ export const STATIC_PATHS = [
   "/services/vendre",
   "/services/louer",
   "/services/estimer",
+  "/services/estimer/immeuble-de-rapport",
   "/services/simulateurs",
   "/services/simulateurs/financement",
   "/services/capacite-emprunt",

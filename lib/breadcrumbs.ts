@@ -21,6 +21,7 @@ export const BREADCRUMB_KEYS: Record<string, string> = {
   "/services/broker-international": "broker",
   "/services/capacite-emprunt": "borrowing",
   "/services/estimer": "estimate",
+  "/services/estimer/immeuble-de-rapport": "estimate_building",
   "/services/louer": "rent",
   "/services/marches-actifs": "markets",
   "/services/rendement-locatif": "yield",

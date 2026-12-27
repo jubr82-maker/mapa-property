@@ -23,6 +23,7 @@ export type SeoPageKey =
   | "contact"
   | "simulators"
   | "estimate"
+  | "estimate_building"
   | "markets"
   | "blog"
   | "journal"

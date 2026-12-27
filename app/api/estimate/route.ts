@@ -397,6 +397,9 @@ type Corps = Partial<Omit<EstimateInput, "type">> & {
   adresseBien?: string;
   // 27 dec. 2026 : langue de la reponse (e-mail et avis de valeur).
   replyLang?: ReplyLang;
+  // 27 dec. 2026 : immeuble de rapport estime sur dossier (page dediee).
+  dossier?: boolean;
+  unitsCount?: number;
 };
 
 const nombreOuRien = (v: unknown): number | undefined => (typeof v === "number" ? v : undefined);
@@ -574,8 +577,12 @@ async function handlePost(req: Request) {
   // Accord obligatoire pour traiter la demande, avant tout enregistrement.
   if (body.rgpdConsent !== true) return NextResponse.json({ error: "consent_required", field: "rgpdConsent" }, { status: 400 });
   nettoyerProjetVente(body);
+  // Immeuble de rapport, sur dossier (27 dec. 2026) : la page dediee demande la
+  // commune et le nombre de lots ; l'adresse, la surface et l'etat arrivent
+  // avec les documents. Ces trois controles restent pour toutes les autres demandes.
+  const surDossier = body.type === "immeuble" && body.dossier === true;
   // Adresse exacte obligatoire (numero et rue) : meme regle que le formulaire.
-  if (!body.adresseBien) return NextResponse.json({ error: "invalid_payload", field: "adresseBien", reason: "invalid" }, { status: 400 });
+  if (!surDossier && !body.adresseBien) return NextResponse.json({ error: "invalid_payload", field: "adresseBien", reason: "invalid" }, { status: 400 });
   nettoyerFiche(body as Record<string, unknown>, recuLe);
   // Origine de la visite (apres consentement) : bornee, conservee dans
   // l'instantane inputs de l'estimation.
@@ -615,12 +622,12 @@ async function handlePost(req: Request) {
   // BUG T4 : un terrain n'a pas de surface habitable : la surface utile est
   // celle du terrain. On valide la bonne selon le type.
   const usefulSurface = Number(body.type === "terrain" ? body.landSurface : body.livingSurface);
+  const lots = Number(body.unitsCount);
   if (
     !(PROPERTY_TYPES as readonly unknown[]).includes(body.type) ||
-    !body.state ||
-    !usefulSurface ||
-    usefulSurface <= 0 ||
-    usefulSurface > 10_000_000
+    (surDossier
+      ? !Number.isInteger(lots) || lots < 1 || lots > 1000
+      : !body.state || !usefulSurface || usefulSurface <= 0 || usefulSurface > 10_000_000)
   ) {
     return NextResponse.json({ error: "missing_fields" }, { status: 400 });
   }

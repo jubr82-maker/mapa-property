@@ -2,8 +2,12 @@
 
 // Questionnaire d'estimation (17 dec. 2026), une question par ecran.
 // Reference de design : docs/estimation/maquette-questionnaire-validee-2026-12-17.html,
-// colonne unique centree de 760 px au plus, aucun cadre empile, aucun texte
-// coupe (les textes passent a la ligne, jamais tronques).
+// aucun cadre empile, aucun texte coupe (les textes passent a la ligne).
+//
+// 27 dec. 2026 (ergonomie) : le choix du bien d'abord, quatre cartes sur une
+// rangee, puis deux colonnes pendant les questions a partir de 1024 px (la
+// question a gauche, reperes et reponses a droite). L'immeuble de rapport a sa
+// page a part (/services/estimer/immeuble-de-rapport).
 //
 // 27 dec. 2026 (nuit) : AUCUN prix n'est affiche au visiteur. Le dernier ecran
 // confirme la demande : prix officiels de la commune par e-mail tout de suite,
@@ -32,6 +36,7 @@ import { PhoneInput } from "@/components/ui/PhoneInput";
 import { Link } from "@/i18n/navigation";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { validateFirstName, validateLastName, validateEmail, validatePhone } from "@/lib/validators/contact";
+import { ArrowIcon, CheckLine, ChoiceList, LineInput, Volet, chosen } from "@/components/forms/estimation-champs";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { baremeDe, parcoursDe, prixHt, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 import {
@@ -47,8 +52,8 @@ import {
   OUI_NON_NSP,
   OUTDOORS,
   PARKINGS,
-  PROPERTY_TYPES,
   REPLY_LANGS,
+  TYPES_QUESTIONNAIRE,
   WORK_GROUPS,
   adresseValide,
   buildPayload,
@@ -79,6 +84,19 @@ interface PlaceSuggestion {
   name: string;
   commune: string;
 }
+
+/** « Comment ça se passe » : textes prets a afficher. */
+export interface Explications {
+  titre: string;
+  /** Titre du volet repliable, sous 1024 px. */
+  question: string;
+  etapes: { label: string; texte: string }[];
+  /** Quatre lignes courtes, a cote des questions. */
+  bref: string[];
+  fin: string;
+}
+
+const PAGE_IMMEUBLE = "/services/estimer/immeuble-de-rapport";
 
 /** Reponse de /api/estimate : jamais un prix. */
 interface Sent {
@@ -127,8 +145,9 @@ function resolveStep(wanted: string | null, s: QState, sent: boolean, tarifs: Ta
  * `tarifs` : reglages du jour, lus par le serveur, toujours ecrits hors taxes
  * avec le taux de TVA (prixHt). null : illisibles, « tarif communique sur demande ».
  * `mention` : phrase du bas, avec le delai de l'avis (messages/estimation, quatre langues).
+ * `explications` : « Comment ça se passe », ecrit par le serveur (tarif du jour compris).
  */
-export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = null, mention }: { places?: EstimatePlace[]; tarifs?: TarifsVisite | null; mention: string }) {
+export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = null, mention, explications }: { places?: EstimatePlace[]; tarifs?: TarifsVisite | null; mention: string; explications: Explications }) {
   const t = useTranslations("estimate_questionnaire");
   const tf = useTranslations("estimate_form");
   const tRgpd = useTranslations("rgpd");
@@ -202,10 +221,30 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
     } catch {
       // Stockage indisponible (navigation privee stricte) : depart a zero.
     }
+    // Immeuble de rapport (27 dec. 2026) : une page a part. Un ancien lien vers
+    // ses questions y mene, sans perdre la source de la visite ; une ancienne
+    // reponse gardee dans l'onglet redevient « pas repondu ».
+    const adresse = new URLSearchParams(window.location.search);
+    const voulu = adresse.get("etape");
+    if (voulu === "immeuble" || voulu === "loyers" || (restored.type === "immeuble" && voulu && voulu !== "type")) {
+      adresse.delete("etape");
+      try {
+        window.sessionStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Stockage indisponible : rien a effacer.
+      }
+      const reste = adresse.toString();
+      window.location.replace(`/${locale}${PAGE_IMMEUBLE}${reste ? `?${reste}` : ""}`);
+      return;
+    }
+    if (restored.type === "immeuble") {
+      restored = INITIAL_STATE;
+      max = 0;
+    }
     // Identifiant de session : celui du suivi avec l'accord statistiques
     // seulement, sinon un identifiant propre a l'onglet (aucun cookie lu).
     sessionIdRef.current = readTrackingSessionId() ?? (sid || newId());
-    const target = resolveStep(new URLSearchParams(window.location.search).get("etape"), restored, false, tarifsRef.current);
+    const target = resolveStep(voulu, restored, false, tarifsRef.current);
     // Stockage et adresse lisibles apres le premier rendu seulement (rendu serveur identique).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setS(restored);
@@ -213,7 +252,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
     setStepId(target);
     writeUrl(target, "replace");
     setHydrated(true);
-  }, []);
+  }, [locale]);
 
   // Retour et avance du navigateur : l'ecran suit l'adresse.
   useEffect(() => {
@@ -491,6 +530,9 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
   const answered = path
     .map((id, j) => ({ id, j }))
     .filter(({ id, j }) => id !== "resultat" && id !== "coordonnees" && j !== idx && (j < idx || (j <= maxIdx && stepReady(id, s, CURRENT_YEAR, tarifs))));
+  const reponses = answered.map(({ id }) => ({ id, ...valueOf(id) }));
+  /** Questions apres le choix du bien : reperes et reponses a droite sur grand ecran. */
+  const deuxColonnes = stepId !== "type" && !isResult;
   const progress = Math.round((Math.min(idx, total) / Math.max(1, total)) * 100);
   const pad = (n: number) => String(n).padStart(2, "0");
   const triplet = (key: "constructible" | "viabilise" | "pap", label: string) => (
@@ -499,7 +541,10 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
 
   // ---- Rendu -----------------------------------------------------------------
   return (
-    <div className="mx-auto flex w-full max-w-[760px] min-w-0 flex-col items-center gap-8 text-ink">
+    <div className="flex w-full min-w-0 flex-col items-center gap-12 text-ink lg:gap-16" data-estimation-ecran={stepId}>
+      <div className={`w-full min-w-0 ${deuxColonnes ? "lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16 xl:gap-20" : ""}`}>
+        <div className={`flex w-full min-w-0 flex-col items-center gap-8 ${stepId === "type" ? "" : "mx-auto max-w-[760px]"}`}>
+      {stepId !== "type" && (
       <header className="flex w-full flex-col items-center gap-3">
         <div
           role="progressbar"
@@ -512,32 +557,18 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
           <div className="h-0.5 bg-gold-text transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${progress}%` }} />
         </div>
         <span className="t-eyebrow text-center">{isResult ? t("progress_done") : t("progress_free")}</span>
-        {answered.length > 0 && !isResult && (
-          <ul aria-label={t("answers_aria")} className="flex w-full flex-wrap justify-center gap-1.5">
-            {answered.map(({ id }) => {
-              const v = valueOf(id);
-              return (
-                <li key={id} className="max-w-full">
-                  <button
-                    type="button"
-                    onClick={() => editStep(id)}
-                    aria-label={t("edit_aria", { label: v.label })}
-                    className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-ink/[0.06] px-3.5 py-1 text-center text-[13px] leading-snug text-ink transition-colors hover:bg-ink/10"
-                  >
-                    <span className="break-words">{v.value || v.label}</span>
-                    <PencilIcon />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+        {deuxColonnes && reponses.length > 0 && (
+          <Volet key={stepId} titre={t("answers_count", { n: reponses.length })} className="lg:hidden">
+            <VosReponses reponses={reponses} onEdit={editStep} t={t} />
+          </Volet>
         )}
       </header>
+      )}
 
-      <section ref={stepRef} className="flex w-full min-w-0 scroll-mt-28 flex-col items-stretch gap-9">
+      <section ref={stepRef} className={`flex w-full min-w-0 scroll-mt-28 flex-col items-stretch ${stepId === "type" ? "gap-7" : "gap-9"}`}>
         {isResult && sent ? (
           <Confirmation delai={sent.delaiHeures} suite={suite} onRestart={restart} t={t} />
-        ) : (
+        ) : stepId === "type" ? null : (
           <div className="flex flex-col items-center gap-3.5 text-center">
             {/* Le total depend du type de bien : avant ce choix, seulement la barre de progression. */}
             {totalConnu && <span className="t-eyebrow text-gold-text" data-question-count>{t("question_count", { n: pad(idx + 1), total: pad(total) })}</span>}
@@ -547,20 +578,23 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
         )}
 
         {stepId === "type" && (
-          <div role="radiogroup" aria-label={t("q_type_title")} className="flex w-full flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
-            {PROPERTY_TYPES.map((p) => (
-              <ChoiceTile
-                key={p}
-                active={s.type === p}
-                onClick={() => {
-                  if (stepsFor(p).join() !== stepsFor(s.type).join()) setMaxIdx(0);
-                  set("type", p);
-                }}
-                label={t(`type_${p}`)}
-                icon={<TypeIcon type={p} />}
-              />
-            ))}
-          </div>
+          <>
+            <div role="radiogroup" aria-label={t("q_type_title")} className="grid w-full grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
+              {TYPES_QUESTIONNAIRE.map((p) => (
+                <ChoiceTile
+                  key={p}
+                  active={s.type === p}
+                  onClick={() => {
+                    if (stepsFor(p).join() !== stepsFor(s.type).join()) setMaxIdx(0);
+                    set("type", p);
+                  }}
+                  label={t(`type_${p}`)}
+                  icon={<TypeIcon type={p} />}
+                />
+              ))}
+            </div>
+            <LigneImmeuble t={t} />
+          </>
         )}
 
         {stepId === "lieu" && (
@@ -641,21 +675,6 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
             {triplet("viabilise", t("f_viabilise"))}
             {triplet("pap", t("f_pap"))}
           </div>
-        )}
-
-        {stepId === "immeuble" && (
-          <NumberStack>
-            <NumberField label={t("f_units")} value={s.units} placeholder="6" onChange={(v) => set("units", v)} min={0} max={1000} maxLength={4} required t={t} />
-            <NumberField label={t("f_shops")} value={s.shops} placeholder="0" onChange={(v) => set("shops", v)} min={0} max={200} maxLength={3} t={t} />
-            <NumberField label={t("f_building_surface")} unit="m²" value={s.surfaceTotal} placeholder="600" onChange={(v) => set("surfaceTotal", v)} min={0} max={5000} step={10} required t={t} />
-          </NumberStack>
-        )}
-
-        {stepId === "loyers" && (
-          <NumberStack>
-            <NumberField label={t("f_rents")} unit="€" value={s.rents} placeholder="" onChange={(v) => set("rents", v)} min={0} max={5_000_000} step={1000} maxLength={9} t={t} />
-            <NumberField label={t("f_occupancy")} unit="%" value={s.occupancy} placeholder="100" onChange={(v) => set("occupancy", v)} min={0} max={100} step={5} maxLength={3} required t={t} />
-          </NumberStack>
         )}
 
         {stepId === "etage" && (
@@ -999,7 +1018,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
         )}
 
         {!isResult && (
-          <div className="flex flex-col items-center gap-2.5 pt-2">
+          <div className={`flex flex-col items-center gap-2.5 ${stepId === "type" ? "" : "pt-2"}`}>
             <button
               type="button"
               onClick={onContinue}
@@ -1012,17 +1031,41 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
               <span>{pending ? t("sending") : stepId === "coordonnees" ? t("send_request") : t("continue")}</span>
               <ArrowIcon />
             </button>
-            <button
-              type="button"
-              onClick={onPrevious}
-              className={`inline-flex min-h-11 items-center gap-2 px-3 text-[15px] font-semibold text-ink hover:text-gold-text ${idx > 0 ? "" : "invisible"}`}
-            >
-              <ArrowIcon back />
-              <span>{t("previous")}</span>
-            </button>
+            {idx > 0 && (
+              <button type="button" onClick={onPrevious} className="inline-flex min-h-11 items-center gap-2 px-3 text-[15px] font-semibold text-ink hover:text-gold-text">
+                <ArrowIcon back />
+                <span>{t("previous")}</span>
+              </button>
+            )}
           </div>
         )}
       </section>
+        </div>
+
+        {/* Repere de droite, a partir de 1024 px : collant, defile seul si la liste est longue. */}
+        {deuxColonnes && (
+          <aside className="hidden min-w-0 lg:block" data-colonne-reperes>
+            <div className="sticky top-36 flex max-h-[calc(100dvh-10rem)] flex-col gap-9 overflow-y-auto pb-4">
+              <section>
+                <h2 className="mb-3 font-display text-2xl font-semibold leading-tight">{explications.titre}</h2>
+                <ul className="flex flex-col gap-2 text-[15px] leading-snug text-ink-mid">
+                  {explications.bref.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+              </section>
+              {reponses.length > 0 && (
+                <section>
+                  <h2 className="mb-3 font-display text-2xl font-semibold leading-tight">{t("answers_title")}</h2>
+                  <VosReponses reponses={reponses} onEdit={editStep} t={t} />
+                </section>
+              )}
+            </div>
+          </aside>
+        )}
+      </div>
+
+      {stepId === "type" && <CommentCaSePasse e={explications} />}
 
       {/* POL2-6 : mention legale obligatoire du formulaire d'estimation. */}
       <DisclaimerLegal className="text-center" texte={mention} />
@@ -1069,7 +1112,6 @@ const TITLES: Record<StepId, string> = {
 };
 
 const SUBS: Partial<Record<StepId, string>> = {
-  type: "q_type_sub",
   lieu: "q_place_sub",
   surface: "q_surface_sub",
   terrain: "q_land_sub",
@@ -1089,8 +1131,6 @@ function subOf(id: StepId, s: QState, t: T): string {
 }
 
 // ---- Elements d'ecran ----------------------------------------------------------
-
-const chosen = (active: boolean) => (active ? "bg-ink text-bg" : "bg-ink/[0.06] text-ink hover:bg-ink/10");
 
 /** Demande recue : coche qui se remplit, suite en trois points, aucun prix du bien. `suite` : la visite, selon le parcours. */
 function Confirmation({ delai, suite, onRestart, t }: { delai: 24 | 48; suite: string; onRestart: () => void; t: T }) {
@@ -1117,15 +1157,6 @@ function Confirmation({ delai, suite, onRestart, t }: { delai: 24 | 48; suite: s
   );
 }
 
-function CheckLine({ checked, onChange, required = false, invalid = false, children }: { checked: boolean; onChange: (v: boolean) => void; required?: boolean; invalid?: boolean; children: React.ReactNode }) {
-  return (
-    <label className="flex min-h-11 items-start gap-3 py-2 text-[15px] leading-normal text-ink">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-required={required || undefined} aria-invalid={invalid || undefined} className="mt-0.5 size-5 shrink-0 accent-ink" />
-      <span className="min-w-0">{children}</span>
-    </label>
-  );
-}
-
 /** Rangee de choix courts ; `multi` : plusieurs reponses possibles. */
 function ChipRow({ label, options, isOn, onPick, multi = false }: { label: string; options: { key: string; label: string }[]; isOn: (k: string) => boolean; onPick: (k: string) => void; multi?: boolean }) {
   return (
@@ -1149,6 +1180,11 @@ function ChipRow({ label, options, isOn, onPick, multi = false }: { label: strin
   );
 }
 
+/**
+ * Carte du choix du bien : icone et libelle centres. Choisie : creme sur
+ * sapin, figes dans les deux modes, avec un anneau cuivre qui la detache du
+ * fond sapin du mode sombre.
+ */
 function ChoiceTile({ active, onClick, label, icon }: { active: boolean; onClick: () => void; label: string; icon: React.ReactNode }) {
   return (
     <button
@@ -1156,31 +1192,75 @@ function ChoiceTile({ active, onClick, label, icon }: { active: boolean; onClick
       role="radio"
       aria-checked={active}
       onClick={onClick}
-      className={`flex min-h-[104px] w-full max-w-[236px] min-w-0 flex-col items-center justify-center gap-3 rounded-[18px] p-4 text-center transition-colors sm:min-h-[132px] sm:w-[236px] ${chosen(active)}`}
+      className={`flex min-h-[148px] w-full min-w-0 flex-col items-center justify-center gap-4 rounded-[18px] px-3 py-6 text-center transition-colors sm:min-h-[184px] lg:min-h-[220px] lg:gap-5 lg:px-6 ${
+        active ? "bg-[var(--bg-contrast)] text-[var(--text-contrast)] ring-2 ring-gold" : "bg-ink/[0.06] text-ink hover:bg-ink/10"
+      }`}
     >
       {icon}
-      <span className="font-display text-[22px] font-semibold leading-tight hyphens-auto break-words">{label}</span>
+      <span className="max-w-full font-display text-[clamp(19px,5.2vw,28px)] font-semibold leading-tight hyphens-auto break-words">{label}</span>
     </button>
   );
 }
 
-function ChoiceList({ label, options, value, onPick }: { label: string; options: { key: string; label: string; sub: string }[]; value: string; onPick: (k: string) => void }) {
+/** Immeuble de rapport : une ligne a part, jamais une cinquieme carte. */
+function LigneImmeuble({ t }: { t: T }) {
   return (
-    <div role="radiogroup" aria-label={label} className="mx-auto flex w-full max-w-[560px] flex-col gap-2.5">
-      {options.map((o) => (
-        <button
-          key={o.key}
-          type="button"
-          role="radio"
-          aria-checked={value === o.key}
-          onClick={() => onPick(o.key)}
-          className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl px-[18px] py-3 text-center transition-colors ${chosen(value === o.key)}`}
-        >
-          <span className="text-[17px] font-semibold leading-snug">{o.label}</span>
-          {o.sub && <span className="text-[13.5px] leading-snug opacity-80">{o.sub}</span>}
-        </button>
+    <Link href={PAGE_IMMEUBLE} data-ligne-immeuble className="group flex w-full min-w-0 items-center gap-4 border-y border-line px-1 py-5 text-left text-ink transition-colors hover:bg-ink/[0.04] sm:gap-6 sm:px-4">
+      <TypeIcon type="immeuble" taille={40} />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="font-display text-[22px] font-semibold leading-tight">{t("type_immeuble")}</span>
+        <span className="text-[15px] leading-snug text-ink-mid">{t("building_sub")}</span>
+      </span>
+      <ArrowIcon />
+    </Link>
+  );
+}
+
+/** « Comment ça se passe » : quatre etapes sur une rangee, repliees sous 1024 px. */
+function CommentCaSePasse({ e }: { e: Explications }) {
+  const etapes = (
+    <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
+      {e.etapes.map((x, i) => (
+        <li key={x.label} className="flex min-w-0 flex-col gap-2">
+          <span aria-hidden="true" className="font-display text-3xl font-bold leading-none text-gold-text">
+            {i + 1}
+          </span>
+          <strong className="text-[17px] font-semibold leading-snug">{x.label}</strong>
+          <span className="text-[15px] leading-relaxed text-ink-mid">{x.texte}</span>
+        </li>
       ))}
-    </div>
+    </ol>
+  );
+  return (
+    <section className="w-full min-w-0 text-ink" data-estimation-transparence>
+      <Volet titre={e.question} className="lg:hidden">
+        {etapes}
+      </Volet>
+      <div className="hidden lg:block">
+        <h2 className="t-h2 mb-8 text-center">{e.titre}</h2>
+        {etapes}
+      </div>
+      <p className="mt-4 text-center text-[17px] font-semibold leading-snug lg:mt-10">{e.fin}</p>
+    </section>
+  );
+}
+
+/** Reponses deja donnees, chacune avec son crayon. */
+function VosReponses({ reponses, onEdit, t }: { reponses: { id: StepId; label: string; value: string }[]; onEdit: (id: StepId) => void; t: T }) {
+  return (
+    <ul className="flex w-full min-w-0 flex-col gap-1.5" data-vos-reponses>
+      {reponses.map((r) => (
+        <li key={r.id} className="flex min-w-0 items-center gap-3">
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[13px] leading-snug text-ink-mid">{r.label}</span>
+            {r.value && <span className="text-[15px] font-medium leading-snug break-words">{r.value}</span>}
+          </span>
+          <button type="button" onClick={() => onEdit(r.id)} aria-label={t("edit_aria", { label: r.label })} className="flex size-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-ink/10">
+            <PencilIcon />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -1304,56 +1384,6 @@ function NumberField({
   );
 }
 
-/** Champ souligne centre (coordonnees, annee et montant d'un poste). */
-function LineInput({
-  label,
-  value,
-  placeholder,
-  onChange,
-  onBlur,
-  autoComplete,
-  type = "text",
-  text = false,
-  required = false,
-  invalid = false,
-  error,
-  maxLength,
-}: {
-  label: string;
-  value: string;
-  placeholder: string;
-  onChange: (v: string) => void;
-  onBlur?: () => void;
-  autoComplete?: string;
-  type?: "text" | "email";
-  text?: boolean;
-  required?: boolean;
-  invalid?: boolean;
-  error?: string;
-  maxLength?: number;
-}) {
-  return (
-    <label className="mx-auto flex w-full max-w-[560px] flex-col gap-1">
-      <span className="t-eyebrow text-center">{label}</span>
-      <input
-        type={type}
-        inputMode={text ? (type === "email" ? "email" : "text") : "numeric"}
-        autoComplete={autoComplete ?? "off"}
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(text ? e.target.value.slice(0, maxLength ?? 120) : e.target.value.replace(/[^0-9]/g, "").slice(0, maxLength ?? 7))}
-        onBlur={onBlur}
-        aria-required={required || undefined}
-        aria-invalid={invalid || undefined}
-        className={`min-h-11 w-full min-w-0 border-0 border-b bg-transparent px-0 pt-1.5 pb-2 text-center text-[19px] text-ink placeholder:text-ink/70 focus:outline-none ${
-          invalid ? "border-gold-text" : "border-ink/50 focus:border-ink"
-        }`}
-      />
-      {error && <span className="text-center text-sm font-semibold text-gold-text">{error}</span>}
-    </label>
-  );
-}
-
 function WorksPicker({ picked: on, onToggle, t, children }: { picked: readonly WorkCategory[]; onToggle: (c: WorkCategory) => void; t: T; children?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-[18px] text-center">
@@ -1466,9 +1496,9 @@ const TYPE_ICONS: Record<QType, string> = {
   commerce: "M6 15v15h22V15M4 13l3-9h20l3 9zM11 30v-9h6v9M21 21h3",
 };
 
-function TypeIcon({ type }: { type: QType }) {
+function TypeIcon({ type, taille = 60 }: { type: QType; taille?: number }) {
   return (
-    <svg width="36" height="36" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+    <svg width={taille} height={taille} viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" className="shrink-0">
       <path d={TYPE_ICONS[type]} />
     </svg>
   );
@@ -1476,16 +1506,8 @@ function TypeIcon({ type }: { type: QType }) {
 
 function PencilIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-gold-text">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-gold-text">
       <path d="M4 20h4L19 9l-4-4L4 16v4z" />
-    </svg>
-  );
-}
-
-function ArrowIcon({ back = false }: { back?: boolean }) {
-  return (
-    <svg width={back ? 16 : 18} height={back ? 16 : 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-      {back ? <path d="M19 12H5M11 6l-6 6 6 6" /> : <path d="M5 12h14M13 6l6 6-6 6" />}
     </svg>
   );
 }
