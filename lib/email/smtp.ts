@@ -327,7 +327,8 @@ export async function sendMail(args: SendMailArgs): Promise<SendMailResult> {
     );
     if (kept.length === 0) {
       console.info("[email] preversion : envoi a un destinataire externe ignore");
-      return { ok: true };
+      // Envoi unique (avis, rapport) : rien n'est parti, il ne doit pas etre note « envoye ».
+      return args.unique ? { ok: false, error: "preview" } : { ok: true };
     }
     args = { ...args, to: kept };
   }

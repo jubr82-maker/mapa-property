@@ -194,6 +194,11 @@ for (const [nom, genre, envoyer] of [["avis", "avis", () => S.envoyerAvisAction(
     const r = await envoyer();
     assert.deepEqual([r.ok, r.erreur, envois.length, essais], [false, "non_confirme", 1, 1]);
     panne = null;
+    // Moins de 3 minutes apres : « attendez », jamais « envoyez depuis Outlook ».
+    db.tables.estimation_envois[0].le = new Date(Date.now() - 60_000).toISOString();
+    assert.equal((await envoyer()).erreur, "envoi_en_cours");
+    if (genre === "avis") assert.equal(((await S.emailAvisAction(ID, change())) as Rep).erreur, "envoi_en_cours");
+    assert.equal(envois.length, 1);
     // La ligne vieillit : elle ne redevient jamais « prete » toute seule.
     db.tables.estimation_envois[0].le = "2026-12-20T08:00:00Z";
     for (let i = 0; i < 3; i++) assert.equal((await envoyer()).erreur, "non_confirme");
@@ -210,6 +215,16 @@ for (const [nom, genre, envoyer] of [["avis", "avis", () => S.envoyerAvisAction(
     panne = null;
     assert.equal((await envoyer()).ok, true);
     assert.equal(envois.length, 1);
+  });
+  await test(`2. ${nom} : preversion, rien n'est parti, donc jamais note « envoye »`, async () => {
+    depart();
+    process.env.VERCEL_ENV = "preview";
+    try {
+      assert.equal((await envoyer()).erreur, "envoi");
+      assert.deepEqual([essais, etat(genre)], [0, "pret"]);
+    } finally {
+      delete process.env.VERCEL_ENV;
+    }
   });
   await test(`2. ${nom} : SQL 74 pas lance, rien ne part`, async () => {
     depart();
@@ -285,6 +300,17 @@ await test("2. brouillon depose avant le SQL 74 : l'envoi par le site est refuse
   assert.equal(envois.length, 0);
   assert.deepEqual(await S.abandonnerBrouillonAction(ID), { ok: true });
   assert.deepEqual(await S.envoyerAvisAction(ID, change()), { ok: true });
+});
+
+await test("2. avis parti dont le statut n'a pas pu etre note : sa tache se ferme, puis disparait le lendemain", async () => {
+  depart();
+  assert.deepEqual(await S.envoyerAvisAction(ID, change()), { ok: true });
+  Object.assign(db.tables.estimation_avis[0], { statut: "a_faire", valide_le: null });
+  const tache = async () => (await J.chargerJournee(sb)).taches.find((t) => t.cle === `avis:${ID}`);
+  assert.equal((await tache())?.fermee, true);
+  assert.equal((await J.chargerJournee(sb)).chiffres.avis, 0);
+  db.tables.estimation_envois[0].le = "2026-12-01T08:00:00Z";
+  assert.equal(await tache(), undefined);
 });
 
 // --- 3. Visite jusqu'au choix de Julien ------------------------------------------
@@ -418,8 +444,8 @@ await test("textes : memes cles en trois langues, aucun tiret long ni moyen, tou
     assert.deepEqual(Object.keys(x[ns]).sort(), Object.keys(m[0][ns]).sort(), ns);
     assert.ok(!/[\u2013\u2014]/.test(JSON.stringify(x[ns])), ns);
   }
-  for (const c of ["session", "introuvable", "raison", "non_paye", "sql74", "deja_envoye", "non_confirme", "envoi", "enregistrement", "parti_non_note", "reponse", "valeurs", "fichier", "poids"]) assert.ok(`erreur_${c}` in m[0].admin_visite, c);
-  for (const c of ["raison", "sql74", "deja_envoye", "brouillon_existe", "non_confirme", "envoi", "incertain"]) assert.ok(`erreur_${c}` in m[0].admin_avis && `erreur_${c}` in m[0].admin_outlook, c);
+  for (const c of ["session", "introuvable", "raison", "non_paye", "sql74", "deja_envoye", "non_confirme", "envoi_en_cours", "envoi", "enregistrement", "parti_non_note", "reponse", "valeurs", "fichier", "poids"]) assert.ok(`erreur_${c}` in m[0].admin_visite, c);
+  for (const c of ["raison", "sql74", "deja_envoye", "brouillon_existe", "non_confirme", "envoi_en_cours", "envoi", "incertain"]) assert.ok(`erreur_${c}` in m[0].admin_avis && `erreur_${c}` in m[0].admin_outlook, c);
   const cles4 = ["fr", "en", "de", "lb"].map((l) => Object.keys(JSON.parse(lire(`messages/estimation/${l}.json`)).tarifs_visite).join());
   assert.equal(new Set(cles4).size, 1);
   const sql = lire("supabase/manual/74_suivi_des_visites_payantes.sql");

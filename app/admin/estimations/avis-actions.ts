@@ -12,7 +12,7 @@ import { deposerBrouillon } from "@/lib/email/outlook";
 import { sendMail, type SendMailResult } from "@/lib/email/smtp";
 import { brouillonAvis, chargerDossier, dossierModifie, mailAvis, pdfAvis, rangerAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
 import { calculerAvis } from "@/lib/estimation/avis-calcul";
-import { conclureEnvoi, envoiDeAvis, lireEnvoi, noterEnvoye, passerEnvoi, quandEnvoye, refusEnvoi, reserverEnvoi, type Envoi, type Refus } from "@/lib/estimation/envoi-unique";
+import { conclureEnvoi, envoiDeAvis, envoiRecent, lireEnvoi, noterEnvoye, passerEnvoi, quandEnvoye, refusEnvoi, reserverEnvoi, type Envoi, type Refus } from "@/lib/estimation/envoi-unique";
 import { parcoursDe } from "@/lib/estimation/tarifs-visite";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
@@ -142,7 +142,7 @@ export async function emailAvisAction(id: string, changements: unknown): Promise
   const p = await preparer(id, changements);
   if (!p.ok) return p;
   if (!parcoursDe(p.d.demande.inputs?.delaiVente)) return { ok: false, erreur: "raison" };
-  if (p.envoi.etat === "brouillon") return refusEnvoi(p.envoi)!;
+  if (p.envoi.etat === "brouillon" || envoiRecent(p.envoi)) return refusEnvoi(p.envoi)!;
   const e = brouillonAvis(p.d);
   return { ok: true, to: e.to, objet: e.objet, html: e.html, text: e.text };
 }

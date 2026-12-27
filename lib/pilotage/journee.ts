@@ -129,7 +129,9 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
   const lus = [...((avisRestants.data ?? []) as LigneAvisJour[]), ...((avisFaits.data ?? []) as LigneAvisJour[])];
   // Raison et visite de chaque demande : aucun champ personnel n'est lu ici.
   const connues = [...RAISONS, "plus_tard"].join(",");
-  const [demandesLues, visites, sansRaison, journal] = await Promise.all([
+  const [envoisFaits, demandesLues, visites, sansRaison, journal] = await Promise.all([
+    // Avis parti dont le statut n'a pas pu etre note : l'envoi (SQL 74) fait foi, la tache se ferme quand meme.
+    lus.length ? sb.from("estimation_envois").select("estimation_id,le").eq("genre", "avis").eq("etat", "envoye").in("estimation_id", lus.map((a) => a.estimation_id)) : null,
     lus.length ? sb.from("estimation_requests").select("id,status,inputs").in("id", lus.map((a) => a.estimation_id)) : null,
     toutLire<LigneDemande>((de, a) => sb.from("estimation_requests").select("id,status,inputs").eq("inputs->>visiteDemandee", "true").neq("status", "deleted").order("created_at", { ascending: true }).order("id").range(de, a)),
     toutLire<LigneDemande>((de, a) => sb.from("estimation_requests").select("id,status,inputs").neq("status", "deleted").or(`inputs->>delaiVente.is.null,inputs->>delaiVente.not.in.(${connues})`).order("created_at", { ascending: false }).order("id").range(de, a)),
@@ -143,7 +145,12 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
   };
   const texte = (v: unknown) => (typeof v === "string" ? v : "");
   const bien = (d: LigneDemande) => ({ type: texte(d.inputs?.type), commune: texte(d.inputs?.commune) });
-  const avisDuJour = lus.filter((a) => !retirees.has(a.estimation_id));
+  const partis = new Map(((envoisFaits?.data ?? []) as { estimation_id: string; le: string }[]).map((e) => [e.estimation_id, e.le]));
+  const avisDuJour = lus
+    .filter((a) => !retirees.has(a.estimation_id))
+    .map((a) => (partis.has(a.estimation_id) ? { ...a, statut: "envoye" as const, valide_le: a.valide_le ?? partis.get(a.estimation_id)! } : a))
+    // Parti un autre jour : il quitte la liste, comme les autres avis envoyes.
+    .filter((a) => a.statut !== "envoye" || !partis.has(a.estimation_id) || Date.parse(partis.get(a.estimation_id)!) >= Date.parse(debut));
   const aEnvoyer = avisDuJour.filter((a) => a.statut !== "envoye");
   for (const a of avisDuJour)
     ajouter(`avis:${a.estimation_id}`, { genre: "avis", type: a.avis?.type ?? "", commune: a.avis?.commune ?? "", statut: a.statut, ...visiteDe(parId.get(a.estimation_id)?.inputs) }, `/admin/estimations/${a.estimation_id}`, a.echeance, a.statut === "envoye");

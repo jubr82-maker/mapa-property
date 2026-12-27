@@ -34,7 +34,7 @@ export interface AvisDeValeurProps {
   divers: Record<string, number>;
   disponible: boolean;
   /** Etat de l'envoi unique ; null : SQL 74 pas encore lance, rien ne peut partir. */
-  envoi: { etat: EtatEnvoi; quand: Quand | null } | null;
+  envoi: { etat: EtatEnvoi; quand: Quand | null; recent?: boolean } | null;
   /** Demande sans raison (« A qualifier ») : rien ne peut partir. */
   aQualifier: boolean;
   outlook: boolean;
@@ -111,7 +111,7 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
     : !p.envoi ? "erreur_sql74"
     : p.aQualifier ? "erreur_raison"
     : p.envoi.etat === "brouillon" ? "erreur_brouillon_existe"
-    : p.envoi.etat === "en_cours" ? "erreur_non_confirme"
+    : p.envoi.etat === "en_cours" ? (p.envoi.recent ? "erreur_envoi_en_cours" : "erreur_non_confirme")
     : !p.aEmail ? "erreur_sans_email"
     : null;
 
@@ -244,7 +244,7 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
         />
         {!envoye ? (
           <div className="kn-rang">
-            <button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible || !p.envoi || p.aQualifier} onClick={() => agir(marquerEnvoyeAction, "marque")}>{t(p.envoi?.etat === "en_cours" ? "marquer_recu" : "marquer")}</button>
+            <button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible || !p.envoi || p.envoi.recent || p.aQualifier} onClick={() => agir(marquerEnvoyeAction, "marque")}>{t(p.envoi?.etat === "en_cours" ? "marquer_recu" : "marquer")}</button>
             {p.envoi?.etat === "brouillon" ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => agir(abandonnerBrouillonAction, "brouillon_abandonne")}>{t("brouillon_abandonner")}</button> : null}
           </div>
         ) : null}

@@ -24,7 +24,7 @@ export interface VisiteEtRapportProps {
   /** null : aucune visite demandee. */
   visite: { etat: EtatVisite; note: string } | null;
   /** Etat de l'envoi unique du rapport ; null : SQL 74 pas encore lance. */
-  envoi: { etat: EtatEnvoi; quand: Quand | null } | null;
+  envoi: { etat: EtatEnvoi; quand: Quand | null; recent?: boolean } | null;
   bloque: "raison" | "non_paye" | null;
   disponible: boolean;
   email: string | null;
@@ -52,7 +52,7 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
     });
   // Une seule raison a la fois, la plus utile, toujours ecrite sous le bouton.
   const raison = p.envoi?.etat === "envoye" ? "erreur_deja_envoye"
-    : p.envoi?.etat === "en_cours" ? "erreur_non_confirme"
+    : p.envoi?.etat === "en_cours" ? (p.envoi.recent ? "erreur_envoi_en_cours" : "erreur_non_confirme")
     : p.bloque ? (p.bloque === "raison" ? "erreur_raison" : "bloque_paiement")
     : !p.envoi ? "erreur_sql74"
     : !p.email ? "erreur_sans_email"

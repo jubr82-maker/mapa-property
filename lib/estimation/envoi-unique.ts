@@ -43,11 +43,14 @@ export async function lireEnvoi(sb: SupabaseClient, estimationId: string, genre:
 export const envoiDeAvis = (e: Envoi, statut: string, valideLe: string | null): Envoi =>
   e.etat === "pret" && statut === "brouillon_outlook" ? { ...e, etat: "brouillon", le: valideLe } : e;
 
-/** Pourquoi rien ne part : « Deja envoye le [date] a [heure]. », brouillon en attente, envoi non confirme. null : pret. */
+/** Reserve depuis moins de 3 minutes : l'autre onglet envoie peut-etre encore, il ne faut surtout pas envoyer a la main. */
+export const envoiRecent = (e: Envoi): boolean => e.etat === "en_cours" && !!e.le && Date.now() - Date.parse(e.le) < 180_000;
+
+/** Pourquoi rien ne part : « Deja envoye le [date] a [heure]. », brouillon en attente, envoi en cours ou non confirme. null : pret. */
 export function refusEnvoi(e: Envoi): Refus | null {
   if (!e.disponible) return { ok: false, erreur: "sql74" };
   if (e.etat === "pret") return null;
-  return { ok: false, erreur: e.etat === "envoye" ? "deja_envoye" : e.etat === "brouillon" ? "brouillon_existe" : "non_confirme", quand: quandEnvoye(e.le) };
+  return { ok: false, erreur: e.etat === "envoye" ? "deja_envoye" : e.etat === "brouillon" ? "brouillon_existe" : envoiRecent(e) ? "envoi_en_cours" : "non_confirme", quand: quandEnvoye(e.le) };
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));

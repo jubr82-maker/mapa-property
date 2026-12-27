@@ -17,7 +17,7 @@ import { dossierDe, type DemandeEstimation } from "@/lib/estimation/avis-serveur
 import { outlookActif } from "@/lib/email/outlook";
 import { adresseCourte, lireOrigine } from "@/lib/reseaux/liens";
 import { CHAMPS_VISITE, ecrireTarif, lireVisite, parcoursDe, RAISONS, tarifVisite } from "@/lib/estimation/tarifs-visite";
-import { envoiDeAvis, lireEnvoi, quandEnvoye, type Envoi } from "@/lib/estimation/envoi-unique";
+import { envoiDeAvis, envoiRecent, lireEnvoi, quandEnvoye, type Envoi } from "@/lib/estimation/envoi-unique";
 import { lireSuivi, rapportBloque } from "@/lib/estimation/visite-suivi";
 import { AvisDeValeur } from "./AvisDeValeur";
 import { ChoisirRaison } from "./ChoisirRaison";
@@ -149,7 +149,7 @@ export default async function EstimationDetailPage({
   const visite = lireVisite(lu.inputs);
   const [suivi, envoiAvis, envoiRapport] = await Promise.all([lireSuivi(supabase, id), lireEnvoi(supabase, id, "avis"), lireEnvoi(supabase, id, "rapport")]);
   // Envoi unique (SQL 74) : date ecrite sous le bouton, bouton ferme apres l'envoi.
-  const vueEnvoi = (e: Envoi, sinonLe: string | null = null) => (e.disponible ? { etat: e.etat, quand: quandEnvoye(e.etat === "pret" ? sinonLe : e.le) ?? null } : null);
+  const vueEnvoi = (e: Envoi, sinonLe: string | null = null) => (e.disponible ? { etat: e.etat, quand: quandEnvoye(e.etat === "pret" ? sinonLe : e.le) ?? null, recent: envoiRecent(e) } : null);
   const tarifPrevu = visite.tarif ?? tarifVisite(lu.inputs?.type, lu.inputs?.livingSurface, dossier.tarifs);
   const montants = tarifPrevu ? ecrireTarif(tarifPrevu, ADMIN_LOCALE) : null;
   // Le tarif suit la surface habitable declaree : un autre tarif avec la surface totale est signale, jamais applique seul.
@@ -296,7 +296,7 @@ export default async function EstimationDetailPage({
           lieu={libelleLieu(te, dossier.avis.prixSource)}
           notes={dossier.avis.notes.map((n) => te(`repere.note_${n}`))}
           langue={dossier.langue}
-          statut={dossier.statut}
+          statut={envoiAvis.etat === "envoye" ? "envoye" : dossier.statut}
           echeance={dossier.echeance}
           maintenant={new Date().toISOString()}
           achat={{ prixAchat: nombreOuRien(lu.inputs.prixAchat), anneeAchat: nombreOuRien(lu.inputs.anneeAchat) }}
