@@ -115,6 +115,8 @@ async function main() {
     { nom: "11-contact", chemin: "/fr/contact", rendu: page(() => import("@/app/[locale]/contact/page")) },
     { nom: "12-marches-actifs", chemin: "/fr/services/marches-actifs", rendu: page(() => import("@/app/[locale]/services/marches-actifs/page")) },
     { nom: "13-mandat-exclusif", chemin: "/fr/mandats/exclusif", rendu: page(() => import("@/app/[locale]/mandats/[type]/page"), { type: "exclusif" }) },
+    { nom: "14-mandat-recherche", chemin: "/fr/mandats/recherche", rendu: page(() => import("@/app/[locale]/mandats/[type]/page"), { type: "recherche" }) },
+    { nom: "15-page-404", chemin: "/fr/cette-page-n-existe-pas", rendu: async () => resoudre(await (await import("@/components/not-found/PageIntrouvable")).ContenuIntrouvable({ locale: "fr" })) },
   ];
   // CAPTURES_ECRANS : noms exacts separes par une virgule (meme reglage que capturer.mjs).
   const liste = (process.env.CAPTURES_ECRANS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
