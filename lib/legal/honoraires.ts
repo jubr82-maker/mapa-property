@@ -21,10 +21,10 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
   fr: {
     eyebrow: "Légal",
     title: "Honoraires",
-    updatedAt: "Mise à jour : 2026-05-08",
+    updatedAt: "Mise à jour : 2026-12-27",
     pdfLabel: "Télécharger le PDF officiel",
     intro: [
-      "Les honoraires de MAPA Property sont publics, indiqués HT, et soumis à la TVA luxembourgeoise (17 % à la date des présentes). Le PDF officiel ci-dessus prime en cas de différence avec la version web.",
+      "Les honoraires de MAPA Property sont publics, indiqués HT, et soumis à la TVA luxembourgeoise (17 % à la date des présentes). En cas de différence entre cette page et le PDF, les honoraires indiqués dans le mandat ou le devis signé s'appliquent. Pour l'avis de valeur sans projet de vente, les tarifs de cette page s'appliquent.",
     ],
     sections: [
       {
@@ -71,8 +71,11 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Estimation",
         paragraphs: [
-          "Pour tous : les prix officiels de la commune et l'avis de valeur en ligne sont gratuits.",
-          "Avec un projet de vente : la visite d'estimation est gratuite et sans engagement.",
+          "Prix officiels de votre commune : envoyés gratuitement par e-mail, tout de suite.",
+          "Avis de valeur personnalisé : gratuit, sous 24\u00a0h (48\u00a0h le week-end).",
+          "Si vous vendez : visite d'estimation gratuite et sans engagement.",
+          "Sans projet de vente (succession, séparation, banque, simple curiosité) : visite et rapport écrit payants, selon les tarifs ci-dessous, sur facture.",
+          // Lu par Elena seulement : sur la page, ce paragraphe devient le bloc TarifsVisite.
           "Sans projet de vente (succession, séparation, banque, simple curiosité), visite et rapport écrit : {tarif_appartement} pour un appartement jusqu'à 150\u00a0m²\u00a0; {tarif_maison} pour une maison jusqu'à 350\u00a0m²\u00a0; {tarif_grand} pour un bien plus grand ; sur devis pour un immeuble de rapport, un terrain, un commerce ou un bureau.",
         ],
       },
@@ -84,9 +87,15 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         ],
       },
       {
-        heading: "Frais annexes (à la charge du Mandant)",
+        heading: "Frais à la charge de l'acquéreur",
         paragraphs: [
-          "Frais d'enregistrement et de notaire : environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % au Luxembourg. Le Bëllegen Akt est un crédit d'impôt jusqu'à 45 000 € par acquéreur depuis le 16 juillet 2026, sans condition d'âge ni de primo-accession, pour toute résidence principale.",
+          "Frais d'enregistrement et de notaire : environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % au Luxembourg.",
+          "Le Bëllegen Akt est un crédit d'impôt sur les droits d'enregistrement, porté à 45 000 € par acquéreur pour les actes signés depuis le 16 juillet 2026, sous réserve de la publication de la loi votée le 17\u00a0décembre 2026, pour la résidence principale.",
+        ],
+      },
+      {
+        heading: "Frais à la charge du Mandant",
+        paragraphs: [
           "Frais d'huissier en cas de procédure : à la charge du Mandant.",
           "Frais de déplacement à l'international au-delà de 200 km du siège : forfait kilométrique sur devis.",
         ],
@@ -94,7 +103,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Disclaimer",
         paragraphs: [
-          "Les présents honoraires sont indicatifs et susceptibles d'évolution. Les honoraires applicables sont ceux indiqués dans le mandat signé. En cas de divergence entre la version web et le PDF officiel, le PDF prime.",
+          "Les présents honoraires sont indicatifs et susceptibles d'évolution. Les honoraires applicables sont ceux indiqués dans le mandat signé. En cas de différence entre cette page et le PDF, les honoraires indiqués dans le mandat ou le devis signé s'appliquent. Pour l'avis de valeur sans projet de vente, les tarifs de cette page s'appliquent.",
         ],
       },
     ],
@@ -103,10 +112,10 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
   en: {
     eyebrow: "Legal",
     title: "Fees",
-    updatedAt: "Updated: 2026-05-08",
+    updatedAt: "Updated: 2026-12-27",
     pdfLabel: "Download the official PDF",
     intro: [
-      "MAPA Property fees are public, expressed excluding VAT (Luxembourg VAT at 17%). The official PDF prevails over the web version in case of discrepancy.",
+      "MAPA Property fees are public, expressed excluding VAT (Luxembourg VAT at 17%). If this page and the PDF differ, the fees stated in the signed mandate or quotation apply. For a valuation with no plan to sell, the prices on this page apply.",
     ],
     sections: [
       {
@@ -153,8 +162,11 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Valuation",
         paragraphs: [
-          "For everyone: the official prices for the municipality and the online valuation are free.",
-          "With a plan to sell: the valuation visit is free and without obligation.",
+          "Official prices for your municipality: sent free of charge by email, straight away.",
+          "Personal valuation: free, within 24\u00a0hours (48\u00a0hours at weekends).",
+          "If you are selling: valuation visit free and without obligation.",
+          "With no plan to sell (inheritance, separation, bank, simple curiosity): visit and written report charged at the prices below, on invoice.",
+          // Lu par Elena seulement : sur la page, ce paragraphe devient le bloc TarifsVisite.
           "With no plan to sell (inheritance, separation, bank, simple curiosity), visit and written report: {tarif_appartement} for a flat up to 150\u00a0m²; {tarif_maison} for a house up to 350\u00a0m²; {tarif_grand} for a larger property; on quotation for a rental building, land, a shop or an office.",
         ],
       },
@@ -166,9 +178,15 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         ],
       },
       {
-        heading: "Ancillary fees (Mandant's expense)",
+        heading: "Costs payable by the buyer",
         paragraphs: [
-          "Registration and notary fees: approximately 6% registration duty, 1% transcription duty and approximately 1% notary fees, for an indicative total close to 8% in Luxembourg. The Bëllegen Akt is a tax credit of up to €45,000 per buyer on registration duty since 16 July 2026, for any primary residence, no age or first-time buyer condition.",
+          "Registration and notary fees: approximately 6% registration duty, 1% transcription duty and approximately 1% notary fees, for an indicative total close to 8% in Luxembourg.",
+          "The Bëllegen Akt is a tax credit on registration duty, raised to €45,000 per buyer for deeds signed since 16 July 2026, subject to publication of the law passed on 17\u00a0December 2026, for the primary residence.",
+        ],
+      },
+      {
+        heading: "Costs payable by the Mandant",
+        paragraphs: [
           "Bailiff fees if proceedings.",
           "International travel beyond 200 km from HQ: per-quote.",
         ],
@@ -176,7 +194,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Disclaimer",
         paragraphs: [
-          "Indicative fees, subject to evolution. Applicable fees are those in the signed mandate. PDF prevails over web version.",
+          "Indicative fees, subject to evolution. Applicable fees are those in the signed mandate. If this page and the PDF differ, the fees stated in the signed mandate or quotation apply. For a valuation with no plan to sell, the prices on this page apply.",
         ],
       },
     ],
@@ -185,10 +203,10 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
   de: {
     eyebrow: "Rechtliches",
     title: "Honorare",
-    updatedAt: "Aktualisiert: 2026-05-08",
+    updatedAt: "Aktualisiert: 2026-12-27",
     pdfLabel: "Offizielles PDF herunterladen",
     intro: [
-      "Die Honorare von MAPA Property sind öffentlich, in zzgl. MwSt. ausgewiesen (Luxemburger MwSt. 17 %). Das offizielle PDF ist maßgeblich.",
+      "Die Honorare von MAPA Property sind öffentlich, in zzgl. MwSt. ausgewiesen (Luxemburger MwSt. 17 %). Bei Abweichungen zwischen dieser Seite und dem PDF gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Werteinschätzung ohne Verkaufsabsicht gelten die Preise dieser Seite.",
     ],
     sections: [
       {
@@ -235,8 +253,11 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Bewertung",
         paragraphs: [
-          "Für alle: Die amtlichen Preise der Gemeinde und die Online-Werteinschätzung sind kostenlos.",
-          "Mit Verkaufsabsicht: Die Besichtigung für die Schätzung ist kostenlos und unverbindlich.",
+          "Amtliche Preise Ihrer Gemeinde: kostenlos und sofort per E-Mail.",
+          "Persönliche Werteinschätzung: kostenlos, innerhalb von 24\u00a0Stunden (48\u00a0Stunden am Wochenende).",
+          "Wenn Sie verkaufen: Besichtigung für die Schätzung kostenlos und unverbindlich.",
+          "Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier): Besichtigung und schriftlicher Bericht kostenpflichtig, zu den unten stehenden Preisen, auf Rechnung.",
+          // Lu par Elena seulement : sur la page, ce paragraphe devient le bloc TarifsVisite.
           "Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier), Besichtigung und schriftlicher Bericht: {tarif_appartement} für eine Wohnung bis 150\u00a0m²; {tarif_maison} für ein Haus bis 350\u00a0m²; {tarif_grand} für eine größere Immobilie; auf Angebot für ein Mietshaus, ein Grundstück, einen Laden oder ein Büro.",
         ],
       },
@@ -248,9 +269,15 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         ],
       },
       {
-        heading: "Nebenkosten (zu Lasten des Mandanten)",
+        heading: "Kosten zu Lasten des Käufers",
         paragraphs: [
-          "Eintragungs- und Notarkosten: etwa 6 % Eintragungsgebühr, 1 % Übertragungsgebühr und etwa 1 % Notarhonorar, insgesamt indikativ nahe 8 % in Luxemburg. Der Bëllegen Akt ist eine Steuergutschrift von bis zu 45 000 € pro Käufer seit dem 16. Juli 2026 auf die Eintragungsgebühr für jeden Hauptwohnsitz, ohne Alters- oder Erstkäufer-Bedingung.",
+          "Eintragungs- und Notarkosten: etwa 6 % Eintragungsgebühr, 1 % Übertragungsgebühr und etwa 1 % Notarhonorar, insgesamt indikativ nahe 8 % in Luxemburg.",
+          "Der Bëllegen Akt ist eine Steuergutschrift auf die Eintragungsgebühr, angehoben auf 45 000 € pro Käufer für Urkunden, die seit dem 16. Juli 2026 unterzeichnet wurden, vorbehaltlich der Veröffentlichung des am 17.\u00a0Dezember 2026 verabschiedeten Gesetzes, für den Hauptwohnsitz.",
+        ],
+      },
+      {
+        heading: "Kosten zu Lasten des Mandanten",
+        paragraphs: [
           "Gerichtsvollzieherkosten bei Verfahren.",
           "Internationale Reisen über 200 km vom Sitz: auf Angebot.",
         ],
@@ -258,7 +285,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Hinweis",
         paragraphs: [
-          "Indikative Honorare, Änderungen vorbehalten. Maßgeblich sind die im unterzeichneten Mandat genannten Honorare. PDF hat Vorrang vor Web-Version.",
+          "Indikative Honorare, Änderungen vorbehalten. Maßgeblich sind die im unterzeichneten Mandat genannten Honorare. Bei Abweichungen zwischen dieser Seite und dem PDF gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Werteinschätzung ohne Verkaufsabsicht gelten die Preise dieser Seite.",
         ],
       },
     ],

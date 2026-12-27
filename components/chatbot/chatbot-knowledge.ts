@@ -70,7 +70,7 @@ function cgvParagraph(
 // point 3) : ni l'une ni l'autre n'est utile a une question de visiteur.
 // - "Modalites de facturation" / "Billing" / "Abrechnung" : delais de
 //   paiement internes, jamais demandes par un visiteur.
-// - "Frais annexes..." / "Ancillary fees..." / "Nebenkosten..." : deja
+// - "Frais a la charge..." / "Costs payable..." / "Kosten zu Lasten..." : deja
 //   couverte, de facon plus concise, par buildLegalFrameworkSection()
 //   ci-dessous (memes chiffres, meme source lib/legal-fees.ts), la garder
 //   ici aurait ete une duplication pure, pas une information supplementaire.
@@ -81,9 +81,9 @@ function cgvParagraph(
 // les mandats, l'avance sur frais, la location/gestion et l'estimation
 // restent integralement transmis.
 const HONORAIRES_EXCLUDED_HEADINGS: Record<KnowledgeLocale, string[]> = {
-  fr: ["Modalités de facturation", "Frais annexes (à la charge du Mandant)", "Disclaimer"],
-  en: ["Billing", "Ancillary fees (Mandant's expense)", "Disclaimer"],
-  de: ["Abrechnung", "Nebenkosten (zu Lasten des Mandanten)", "Hinweis"],
+  fr: ["Modalités de facturation", "Frais à la charge de l'acquéreur", "Frais à la charge du Mandant", "Disclaimer"],
+  en: ["Billing", "Costs payable by the buyer", "Costs payable by the Mandant", "Disclaimer"],
+  de: ["Abrechnung", "Kosten zu Lasten des Käufers", "Kosten zu Lasten des Mandanten", "Hinweis"],
 };
 
 // Genere la section honoraires directement depuis lib/legal/honoraires.ts
