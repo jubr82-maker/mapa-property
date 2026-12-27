@@ -186,18 +186,107 @@ await test("route : plus aucun Mistral, Claude seulement sur le contenu valide e
   assert.ok(!existsSync(join(root, "lib/mistral.ts")));
 });
 
-await test("SQL 37 : colonnes, 106 entrees sans doublon, controle final", () => {
+// SQL 77 (27/12/2026) : lu tel quel, puis applique ici en memoire (replace()
+// dans l'ordre du fichier, conditions LIKE comprises). Rien n'est recopie.
+type Lang = "fr" | "en" | "de";
+type Ligne = { page: string; question: string; answer: Record<Lang, string> };
+const CHAINE = "'((?:[^']|'')*)'";
+const brut = (s: string) => s.replace(/''/g, "'");
+const chaines = (s: string) => [...s.matchAll(new RegExp(CHAINE, "g"))].map((m) => brut(m[1]));
+const sql77 = readFileSync(join(root, "supabase/manual/77_textes_ht_bellegen.sql"), "utf8").replace(/^--.*$/gm, "");
+const cibles77 = [...sql77.slice(sql77.indexOf("INSERT INTO cibles_77"), sql77.indexOf("INSERT INTO public.sauvegarde")).matchAll(new RegExp(`\\(${CHAINE}, ${CHAINE}\\)`, "g"))].map((m) => ({ page: brut(m[1]), question: brut(m[2]) }));
+const transaction77 = sql77.slice(sql77.indexOf("BEGIN;"), sql77.indexOf("COMMIT;"));
+const updates77 = transaction77.split(/(?=^UPDATE )/m).slice(1).map((b) => {
+  const fin = b.slice(0, b.indexOf(";"));
+  const [set, where] = [fin.slice(0, fin.indexOf("updated_at")), fin.slice(fin.indexOf("WHERE"))];
+  return {
+    lang: /answer_(fr|en|de) = /.exec(set)?.[1] as Lang,
+    paires: [...set.matchAll(new RegExp(`${CHAINE}, ${CHAINE}\\)`, "g"))].map((m) => [brut(m[1]), brut(m[2])] as const),
+    condition: where.slice(where.indexOf("  AND ")).replace(/\s+/g, " ").trim(),
+    question: new RegExp(`f\\.question_fr = ${CHAINE}`).exec(where)?.[1],
+    contient: [...where.matchAll(new RegExp(`answer_\\w+ LIKE ${CHAINE}`, "g"))].map((m) => brut(m[1]).slice(1, -1)),
+    sansContenir: [...where.matchAll(new RegExp(`answer_\\w+ NOT LIKE ${CHAINE}`, "g"))].map((m) => brut(m[1]).slice(1, -1)),
+  };
+});
+function applique77(l: Ligne): { ligne: Ligne; sauvegardes: number } {
+  const answer = { ...l.answer };
+  let sauvegardes = 0;
+  if (cibles77.some((c) => c.page === l.page && c.question === l.question))
+    for (const u of updates77) {
+      const t = answer[u.lang];
+      if (u.question && brut(u.question) !== l.question) continue;
+      if (!u.contient.some((x) => t.includes(x)) || u.sansContenir.some((x) => t.includes(x))) continue;
+      sauvegardes++;
+      answer[u.lang] = u.paires.reduce((s, [a, b]) => s.split(a).join(b), t);
+    }
+  return { ligne: { ...l, answer }, sauvegardes };
+}
+/** Lignes inserees par un SQL de reprise (24 ou 37) : page, question, reponses. */
+const lignesInserees = (sql: string): Ligne[] =>
+  sql.split(/^INSERT INTO public\.faqs/m).slice(1).map((b) => {
+    const [page, question, fr, , en, , de] = chaines(b.slice(b.indexOf("SELECT ")));
+    return { page, question, answer: { fr, en, de } };
+  });
+
+await test("SQL 77 : une transaction, sauvegarde avant chaque modification, seulement les 20 lignes prevues", () => {
+  assert.equal((sql77.match(/^BEGIN;/gm) ?? []).length, 1);
+  assert.equal((sql77.match(/^COMMIT;/gm) ?? []).length, 1);
+  assert.equal(cibles77.length, 20);
+  const ecritures = transaction77.split(/(?=^(?:INSERT INTO public|UPDATE )\S*)/m).slice(1);
+  assert.equal(ecritures.length, 12);
+  const condition = (b: string) => b.slice(b.indexOf("WHERE"), b.indexOf(";")).replace(/^WHERE c\.page_key = f\.page_key AND c\.question_fr = f\.question_fr\s+AND /, "").replace(/^WHERE /, "").replace(/\s+/g, " ");
+  for (let i = 0; i < 12; i += 2) {
+    assert.match(ecritures[i], /^INSERT INTO public\.sauvegarde_textes_20261227 \(tbl, id, col, ancien, le\)\nSELECT 'faqs', f\.id, 'answer_(\w\w)', f\.answer_\1, now\(\)\n/);
+    assert.match(ecritures[i], /JOIN cibles_77 c ON c\.page_key = f\.page_key AND c\.question_fr = f\.question_fr/);
+    assert.match(ecritures[i + 1], /^UPDATE public\.faqs f SET[\s\S]*FROM cibles_77 c\nWHERE c\.page_key = f\.page_key AND c\.question_fr = f\.question_fr\n/);
+    assert.equal(/'answer_(\w\w)'/.exec(ecritures[i])?.[1], /answer_(\w\w) =/.exec(ecritures[i + 1])?.[1]);
+    assert.equal(condition(ecritures[i]), condition(ecritures[i + 1]), "meme condition pour la sauvegarde et la modification");
+  }
+  assert.ok(!/\b(DELETE|TRUNCATE|ALTER|GRANT|REVOKE|POLICY)\b|DROP TABLE (?!IF EXISTS cibles_77;)/.test(sql77));
+  assert.equal((sql77.slice(sql77.indexOf("COMMIT;")).match(/^SELECT /gm) ?? []).length, 3, "trois controles");
+});
+
+await test("SQL 77 applique aux SQL 24, 36 et 37 : textes attendus, aucun effet la seconde fois", () => {
+  const sql36 = readFileSync(join(root, "supabase/sql/36_faq_corrections.sql"), "utf8");
+  const corriges = sql36.split(/^UPDATE public\.faqs SET/m).slice(1).map((b) => {
+    const [fr, en, de, question] = chaines(b);
+    return { question, answer: { fr, en, de } };
+  });
+  const base = [
+    ...lignesInserees(readFileSync(join(root, "supabase/sql/24_faq_reprise.sql"), "utf8")).map((l) => ({ ...l, answer: corriges.find((c) => c.question === l.question)?.answer ?? l.answer })),
+    ...lignesInserees(readFileSync(join(root, "supabase/sql/37_elena_reponses.sql"), "utf8")),
+  ];
+  for (const c of cibles77) assert.equal(base.filter((l) => l.page === c.page && l.question === c.question).length, 1, `${c.page} ${c.question}`);
+  for (const l of base) {
+    const une = applique77(l);
+    const deux = applique77(une.ligne);
+    const vise = cibles77.some((c) => c.page === l.page && c.question === l.question);
+    assert.equal(une.sauvegardes > 0, vise, `${l.page} ${l.question}`);
+    assert.equal(deux.sauvegardes, 0, `seconde fois : ${l.page} ${l.question}`);
+    assert.deepEqual(deux.ligne, une.ligne);
+    if (!vise) continue;
+    const { fr, en, de } = une.ligne.answer;
+    assert.ok(!/hors\s+TVA/i.test(fr) && !/excluding\s+VAT/i.test(en) && !/(zuzüglich|ohne)\s+MwSt|0 Euro zzgl\. MwSt/i.test(de), `${l.page} ${l.question}`);
+    if (/Bëllegen Akt/.test(l.question)) assert.ok(fr.endsWith(", sous réserve de la publication de la loi.") && en.endsWith(", subject to the law being published.") && de.endsWith(", vorbehaltlich der Veröffentlichung des Gesetzes."), l.page);
+    if (/avance sur frais/.test(l.question)) for (const n of [250, 500]) assert.ok(fr.includes(`${n} euros HT (+ TVA 17 %)`) && en.includes(`${n} euros excl. VAT (+ 17% VAT)`) && de.includes(`${n} Euro zzgl. 17 % MwSt.`), `${l.page} ${n}`);
+  }
+});
+
+await test("SQL 37 puis 77 : colonnes, 106 entrees sans doublon, controle final, reponses mot pour mot", () => {
   const sql = readFileSync(join(root, "supabase/sql/37_elena_reponses.sql"), "utf8");
   for (const c of ["variants_fr text[]", "button_path text", "button_label_fr text", "button_label_en text", "button_label_de text", "source text", "is_template boolean NOT NULL DEFAULT false"]) assert.ok(sql.includes(c), c);
   assert.equal((sql.match(/^INSERT INTO public\.faqs/gm) ?? []).length, 106);
   assert.equal((sql.match(/WHERE NOT EXISTS \(SELECT 1 FROM public\.faqs WHERE page_key = 'elena' AND question_fr = /g) ?? []).length, 106);
   assert.ok(/count\(\*\) AS lignes_elena/.test(sql));
   assert.ok(!/\b(GRANT|REVOKE|POLICY|ROW LEVEL)\b/.test(sql.replace(/^--.*$/gm, "")));
-  // Chaque reponse du fichier, mot pour mot, dans le SQL. Reponses sur
+  // Chaque reponse du fichier, mot pour mot : celle du SQL 37 apres le SQL 77.
+  // Reponses sur
   // l'estimation reecrites le 27/12/2026 (deux parcours, tarif de la visite) :
   // la base garde l'ancien texte jusqu'a la correction qui suivra la lecture 74a.
   const REECRITES = ["E022", "E042", "E043", "E044", "E045", "E047"];
-  for (const e of FILE_ENTRIES) if (!REECRITES.includes(e.id)) for (const l of ["fr", "en", "de"] as const) assert.ok(sql.includes(`'${e.answer[l].replace(/'/g, "''")}'`), `${e.id} ${l}`);
+  const enBase = new Map(lignesInserees(sql).map((l) => [l.question, applique77(l).ligne]));
+  assert.equal(enBase.size, 106);
+  for (const e of FILE_ENTRIES) if (!REECRITES.includes(e.id)) for (const l of ["fr", "en", "de"] as const) assert.equal(enBase.get(e.question.fr)?.answer[l], e.answer[l], `${e.id} ${l}`);
 });
 
 console.log(`${pass} PASS, 0 FAIL`);
