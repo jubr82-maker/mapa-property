@@ -543,9 +543,11 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
   return (
     <div className="flex w-full min-w-0 flex-col items-center gap-12 text-ink lg:gap-16" data-estimation-ecran={stepId}>
       <div className={`w-full min-w-0 ${deuxColonnes ? "lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16 xl:gap-20" : ""}`}>
-        <div className={`flex w-full min-w-0 flex-col items-center gap-8 ${stepId === "type" ? "" : "mx-auto max-w-[760px]"}`}>
+        {/* Finitions (27 dec. 2026) : a cote des reperes, la question est calee a gauche ;
+            sur une seule colonne (telephone, choix du bien, confirmation) elle reste centree. */}
+        <div className={`flex w-full min-w-0 flex-col items-center gap-8 ${stepId === "type" ? "" : "mx-auto max-w-[760px]"} ${deuxColonnes ? "lg:mx-0" : ""}`}>
       {stepId !== "type" && (
-      <header className="flex w-full flex-col items-center gap-3">
+      <header className={`flex w-full flex-col items-center gap-3 ${deuxColonnes ? "lg:items-start" : ""}`}>
         <div
           role="progressbar"
           aria-valuemin={0}
@@ -556,7 +558,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
         >
           <div className="h-0.5 bg-gold-text transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${progress}%` }} />
         </div>
-        <span className="t-eyebrow text-center">{isResult ? t("progress_done") : t("progress_free")}</span>
+        <span className={`t-eyebrow text-center ${deuxColonnes ? "lg:text-left" : ""}`}>{isResult ? t("progress_done") : t("progress_free")}</span>
         {deuxColonnes && reponses.length > 0 && (
           <Volet key={stepId} titre={t("answers_count", { n: reponses.length })} className="lg:hidden">
             <VosReponses reponses={reponses} onEdit={editStep} t={t} />
@@ -569,7 +571,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
         {isResult && sent ? (
           <Confirmation delai={sent.delaiHeures} suite={suite} onRestart={restart} t={t} />
         ) : stepId === "type" ? null : (
-          <div className="flex flex-col items-center gap-3.5 text-center">
+          <div className="flex flex-col items-center gap-3.5 text-center lg:items-start lg:text-left" data-question-tete>
             {/* Le total depend du type de bien : avant ce choix, seulement la barre de progression. */}
             {totalConnu && <span className="t-eyebrow text-gold-text" data-question-count>{t("question_count", { n: pad(idx + 1), total: pad(total) })}</span>}
             <h2 className="t-h2 break-words">{t(stepId === "visite" && convenance ? "q_visit_title_paid" : TITLES[stepId])}</h2>
@@ -598,7 +600,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
         )}
 
         {stepId === "lieu" && (
-          <div className="mx-auto flex w-full max-w-[560px] flex-col items-stretch gap-3 text-center [&_label]:block [&_label]:text-center [&_input]:min-h-14 [&_input]:text-center [&_input]:font-display [&_input]:text-[clamp(18px,5vw,34px)] [&_input]:font-semibold [&_input::placeholder]:font-sans [&_input::placeholder]:text-base [&_input::placeholder]:font-normal">
+          <div className="mx-auto flex w-full max-w-[560px] flex-col items-stretch gap-3 text-center lg:mx-0 lg:text-left [&_label]:block [&_input]:min-h-14 [&_input]:text-center lg:[&_input]:text-left [&_input]:font-display [&_input]:text-[clamp(18px,5vw,34px)] [&_input]:font-semibold [&_input::placeholder]:font-sans [&_input::placeholder]:text-base [&_input::placeholder]:font-normal">
             <PlaceCombobox
               key={placeFieldKey}
               autoFocus={placeFieldKey > 0}
@@ -613,7 +615,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
               listLabel={tf("place_list_label")}
             />
             {selectedPlace && (
-              <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-ink-mid">
+              <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-ink-mid lg:justify-start">
                 <span>
                   {selectedPlace.quartier ? (
                     <TexteEntier texte={tf("place_selected_quartier", { quartier: selectedPlace.quartier })} />
@@ -683,7 +685,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
             <NumberStack>
               <NumberField label={t("f_total_floors")} value={s.totalFloors} placeholder="4" onChange={(v) => set("totalFloors", v)} min={1} max={40} maxLength={2} required t={t} />
             </NumberStack>
-            <div className="flex flex-col items-center gap-4">
+            <div className="flex flex-col items-center gap-4 lg:items-start">
               <YesNo label={t("f_lift")} value={s.lift} onChange={(v) => set("lift", v)} t={t} />
               <YesNo label={t("f_vefa")} value={s.vefa} onChange={(v) => set("vefa", v)} t={t} />
             </div>
@@ -756,7 +758,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
                   const issue = showErrors ? workIssue(e, CURRENT_YEAR) : null;
                   const patch = (f: "year" | "amount", v: string) => setS((d) => ({ ...d, works: { ...d.works, [c]: { ...(d.works[c] ?? { year: "", amount: "" }), [f]: v } } }));
                   return (
-                    <div key={c} className="flex w-full flex-col items-center gap-3 border-t border-line pt-4">
+                    <div key={c} className="flex w-full flex-col items-center gap-3 border-t border-line pt-4 lg:items-start">
                       <span className="font-display text-2xl font-semibold">{t(`work_${c}`)}</span>
                       <LineInput label={t("f_work_year")} value={e.year} placeholder={String(CURRENT_YEAR - 3)} onChange={(v) => patch("year", v)} maxLength={4} required invalid={issue === "year"} />
                       {issue === "year" && <p className="text-sm text-gold-text">{t("work_year_error", { max: CURRENT_YEAR })}</p>}
@@ -854,12 +856,12 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
         {stepId === "visite" && (
           <>
             {tarifChange && (
-              <p role="alert" className="text-center text-[15px] font-semibold text-gold-text">
+              <p role="alert" className="text-center text-[15px] font-semibold text-gold-text lg:text-left">
                 {t("tariff_changed")}
               </p>
             )}
             {convenance && (
-              <div className="flex flex-col items-center gap-2 text-center" data-tarif-visite>
+              <div className="flex flex-col items-center gap-2 text-center lg:items-start lg:text-left" data-tarif-visite>
                 <span className="t-eyebrow">{t("tariff_label")}</span>
                 <p className="font-display text-[clamp(32px,9vw,52px)] font-extrabold leading-tight">{montant ?? t(surDevis ? "tariff_quote" : "tariff_on_request")}</p>
                 <p className="max-w-[560px] text-[17px] leading-relaxed">{t(montant ? "tariff_invoice" : surDevis ? "tariff_quote_sub" : "tariff_on_request_sub")}</p>
@@ -875,7 +877,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
               onPick={(k) => setS((d) => ({ ...d, visite: k as QState["visite"], tarifAccepte: null }))}
             />
             {tarif && s.visite === "oui" && (
-              <div className="mx-auto w-full max-w-[560px] text-left">
+              <div className="mx-auto w-full max-w-[560px] text-left lg:mx-0">
                 <CheckLine checked={stepReady("visite", s, CURRENT_YEAR, tarifs)} onChange={(v) => set("tarifAccepte", v ? { ...tarif, texte: accord } : null)} required invalid={showErrors && !ready}>
                   {accord}
                 </CheckLine>
@@ -885,13 +887,13 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
         )}
 
         {stepId !== "coordonnees" && showErrors && !ready && (
-          <p role="alert" className="text-center text-[15px] font-semibold text-gold-text">
+          <p role="alert" className="text-center text-[15px] font-semibold text-gold-text lg:text-left">
             {stepId === "visite" && s.visite === "oui" ? t("tariff_accept_error") : t("answer_missing")}
           </p>
         )}
 
         {stepId === "coordonnees" && (
-          <div className="relative mx-auto flex w-full max-w-[560px] flex-col items-stretch gap-6">
+          <div className="relative mx-auto flex w-full max-w-[560px] flex-col items-stretch gap-6 lg:mx-0">
             <LineInput
               label={t("f_address")}
               value={s.adresse}
@@ -960,13 +962,13 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
               onPick={(k) => set("replyLang", k as QState["replyLang"])}
             />
             <label className="flex flex-col gap-1">
-              <span className="t-eyebrow text-center">{t("f_message")}</span>
+              <span className="t-eyebrow text-center lg:text-left">{t("f_message")}</span>
               <textarea
                 value={s.message}
                 onChange={(e) => set("message", e.target.value.slice(0, 5000))}
                 placeholder={t("ph_message")}
                 rows={2}
-                className="min-h-16 w-full resize-y border-0 border-b border-ink/50 bg-transparent px-0 py-1.5 text-center text-[17px] text-ink placeholder:text-ink/70 focus:border-ink focus:outline-none"
+                className="min-h-16 w-full resize-y border-0 border-b border-ink/50 bg-transparent px-0 py-1.5 text-center text-[17px] text-ink placeholder:text-ink/70 focus:border-ink focus:outline-none lg:text-left"
               />
             </label>
             {/* Champ piege : invisible, ignore au clavier et par les lecteurs d'ecran. */}
@@ -991,11 +993,11 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
                 {t("opt_followup")}
               </CheckLine>
             </div>
-            <div className="flex justify-center">
+            <div className="flex justify-center lg:justify-start">
               <Turnstile ref={turnstileRef} onToken={setCaptchaToken} onUnavailable={() => setCaptchaFailed(true)} />
             </div>
             {!captchaReady && contactValid && s.rgpdConsent && (
-              <p role="status" className="text-center text-sm text-ink-mid">
+              <p role="status" className="text-center text-sm text-ink-mid lg:text-left">
                 {t("captcha_wait")}
               </p>
             )}
@@ -1018,7 +1020,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
         )}
 
         {!isResult && (
-          <div className={`flex flex-col items-center gap-2.5 ${stepId === "type" ? "" : "pt-2"}`}>
+          <div className={`flex flex-col items-center gap-2.5 ${stepId === "type" ? "" : "pt-2 lg:items-start"}`} data-question-boutons>
             <button
               type="button"
               onClick={onContinue}
@@ -1032,7 +1034,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
               <ArrowIcon />
             </button>
             {idx > 0 && (
-              <button type="button" onClick={onPrevious} className="inline-flex min-h-11 items-center gap-2 px-3 text-[15px] font-semibold text-ink hover:text-gold-text">
+              <button type="button" onClick={onPrevious} className="inline-flex min-h-11 items-center gap-2 px-3 text-[15px] font-semibold text-ink hover:text-gold-text lg:px-0">
                 <ArrowIcon back />
                 <span>{t("previous")}</span>
               </button>
@@ -1160,9 +1162,9 @@ function Confirmation({ delai, suite, onRestart, t }: { delai: 24 | 48; suite: s
 /** Rangee de choix courts ; `multi` : plusieurs reponses possibles. */
 function ChipRow({ label, options, isOn, onPick, multi = false }: { label: string; options: { key: string; label: string }[]; isOn: (k: string) => boolean; onPick: (k: string) => void; multi?: boolean }) {
   return (
-    <div role={multi ? "group" : "radiogroup"} aria-label={label} className="flex flex-col items-center gap-2.5 text-center">
+    <div role={multi ? "group" : "radiogroup"} aria-label={label} className="flex flex-col items-center gap-2.5 text-center lg:items-start lg:text-left">
       <span className="text-base font-medium">{label}</span>
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-2 lg:justify-start">
         {options.map((o) => (
           <button
             key={o.key}
@@ -1270,7 +1272,7 @@ function PillButton({ active, onClick, children }: { active: boolean; onClick: (
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`mx-auto inline-flex min-h-11 max-w-full items-center justify-center rounded-full px-5 py-2 text-center text-[15px] leading-snug transition-colors ${chosen(active)}`}
+      className={`mx-auto inline-flex lg:mx-0 lg:self-start min-h-11 max-w-full items-center justify-center rounded-full px-5 py-2 text-center text-[15px] leading-snug transition-colors ${chosen(active)}`}
     >
       {children}
     </button>
@@ -1279,8 +1281,8 @@ function PillButton({ active, onClick, children }: { active: boolean; onClick: (
 
 function YesNo({ label, value, onChange, t }: { label: string; value: boolean | null; onChange: (v: boolean) => void; t: T }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-col items-center gap-2">
-      <span className="text-center text-base font-medium">{label}</span>
+    <div role="radiogroup" aria-label={label} className="flex flex-col items-center gap-2 lg:items-start">
+      <span className="text-center text-base font-medium lg:text-left">{label}</span>
       <div className="flex rounded-full bg-ink/[0.07] p-1">
         {[true, false].map((v) => (
           <button
@@ -1300,7 +1302,7 @@ function YesNo({ label, value, onChange, t }: { label: string; value: boolean | 
 }
 
 function NumberStack({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto flex w-full max-w-[420px] flex-col gap-9">{children}</div>;
+  return <div className="mx-auto flex w-full max-w-[420px] flex-col gap-9 lg:mx-0">{children}</div>;
 }
 
 /** Grand chiffre a taper, boutons moins et plus, curseur en option. */
@@ -1342,7 +1344,7 @@ function NumberField({
   const put = (x: number) => onChange(String(Math.round(Math.max(min, x) * 100) / 100).replace(".", ",").slice(0, maxLength));
   return (
     <div data-field className="flex flex-col gap-2.5">
-      <span className="t-eyebrow text-center">{label}</span>
+      <span className="t-eyebrow text-center lg:text-left">{label}</span>
       <div className="flex items-center gap-2 sm:gap-3.5">
         <button type="button" aria-label={t("minus_aria", { label })} onClick={() => put(cur - step)} className="size-11 shrink-0 rounded-full bg-ink/[0.07] text-2xl leading-none text-ink sm:size-12">
           −
@@ -1386,12 +1388,12 @@ function NumberField({
 
 function WorksPicker({ picked: on, onToggle, t, children }: { picked: readonly WorkCategory[]; onToggle: (c: WorkCategory) => void; t: T; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-[18px] text-center">
+    <div className="flex flex-col items-center gap-[18px] text-center lg:items-start lg:text-left">
       <span className="t-eyebrow">{t("which_items")}</span>
       {WORK_GROUPS.map((g) => (
-        <div key={g.key} className="flex flex-col items-center gap-2.5">
+        <div key={g.key} className="flex flex-col items-center gap-2.5 lg:items-start">
           <span className="text-[15px] font-semibold">{t(`group_${g.key}`)}</span>
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="flex flex-wrap justify-center gap-2 lg:justify-start">
             {g.items.map((c) => (
               <button
                 key={c}
@@ -1415,7 +1417,7 @@ function WorksPicker({ picked: on, onToggle, t, children }: { picked: readonly W
 /** Classes A+ a I en escalier, dans la palette du site (27 dec. 2026 : plus de vert ni de rouge). */
 function EnergyLadder({ value, onPick, t }: { value: QState["energy"]; onPick: (c: (typeof ENERGIES)[number]) => void; t: T }) {
   return (
-    <div className="mx-auto flex w-full max-w-[520px] flex-col gap-1.5">
+    <div className="mx-auto flex w-full max-w-[520px] flex-col gap-1.5 lg:mx-0">
       <div role="radiogroup" aria-label={t("q_energy_title")} className="flex flex-col">
         {ENERGIES.map((c, i) => {
           const on = value === c;
@@ -1431,7 +1433,7 @@ function EnergyLadder({ value, onPick, t }: { value: QState["energy"]; onPick: (
           );
         })}
       </div>
-      {value && value !== "unknown" && <p className="pt-2 text-center text-sm font-semibold text-gold-text">{t("energy_yours", { c: value })}</p>}
+      {value && value !== "unknown" && <p className="pt-2 text-center text-sm font-semibold text-gold-text lg:text-left">{t("energy_yours", { c: value })}</p>}
     </div>
   );
 }
@@ -1453,7 +1455,7 @@ function RefusalNotice({
 }) {
   const suggestions = blocked ? blocked.suggestions : [];
   return (
-    <div role="alert" className="mx-auto flex w-full max-w-[600px] flex-col items-center gap-3 text-center">
+    <div role="alert" className="mx-auto flex w-full max-w-[600px] flex-col items-center gap-3 text-center lg:mx-0 lg:items-start lg:text-left">
       {blocked ? (
         <>
           <p className="t-eyebrow text-ink">{tf("coverage_title")}</p>
@@ -1463,7 +1465,7 @@ function RefusalNotice({
         <p className="text-[15px] font-semibold leading-relaxed text-gold-text">{error === "captcha" ? t("captcha_error") : error === "limit" ? t("limit_error") : tf("error")}</p>
       )}
       {suggestions.length > 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
           <span className="text-sm text-ink-mid">{tf("coverage_suggestions")}</span>
           {suggestions.map((p) => (
             <button key={`${p.name}|${p.commune}`} type="button" onClick={() => onPickSuggestion(p)} className="inline-flex min-h-11 items-center rounded-full bg-ink/[0.07] px-4 text-[15px] text-ink hover:bg-ink/10">
