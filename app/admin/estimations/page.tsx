@@ -10,6 +10,7 @@ import { AdminMobileFilterPanel } from "@/components/admin/AdminFilterPanel";
 import { getAdminDateTimeT } from "@/lib/admin/datetime-labels";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { Alerte } from "@/components/admin/Etat";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { EstimationsTableau, type EstimationRow } from "./EstimationsTableau";
 
@@ -56,7 +57,7 @@ export default async function AdminEstimationsPage({
           <ExcelExportButton exportPath="/api/admin/exports/estimations" />
           <Link
             href="/admin/estimations/new"
-            className="rounded-full bg-[#9E7B2A] px-5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#e0af6e]"
+            className="rounded-full bg-[#9E7B2A] px-5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#e0af6e] hover:text-ink"
           >
             + {t("list.new")}
           </Link>
@@ -80,9 +81,7 @@ export default async function AdminEstimationsPage({
       </AdminMobileFilterPanel>
 
       {error && (
-        <div className="rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-700">
-          {t("list.loadError")}
-        </div>
+        <Alerte className="text-sm"><p>{t("list.loadError")}</p></Alerte>
       )}
 
       <EstimationsTableau

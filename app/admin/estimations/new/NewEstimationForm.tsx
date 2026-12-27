@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { COUNTRIES, DEFAULT_COUNTRY } from "@/lib/countries";
+import { Alerte } from "@/components/admin/Etat";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 const TYPES = ["appartement", "maison", "penthouse", "duplex", "villa", "immeuble", "terrain"];
@@ -183,9 +184,7 @@ export function NewEstimationForm({ raisons }: { raisons: [string, string][] }) 
       </div>
 
       {err && (
-        <p className="rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-700">
-          {err}
-        </p>
+        <Alerte className="text-sm"><p>{err}</p></Alerte>
       )}
 
       <div className="flex items-center gap-3">
@@ -193,7 +192,7 @@ export function NewEstimationForm({ raisons }: { raisons: [string, string][] }) 
           type="button"
           onClick={submit}
           disabled={saving}
-          className="rounded-full bg-[#9E7B2A] px-6 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#e0af6e] disabled:opacity-50"
+          className="rounded-full bg-[#9E7B2A] px-6 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#e0af6e] hover:text-ink kn-eteint"
         >
           {saving ? t("saving") : t("new.submit")}
         </button>

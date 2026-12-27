@@ -7,6 +7,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { lireVisite } from "@/lib/estimation/tarifs-visite";
 import { formatPrice } from "@/lib/format/numbers";
 import { AdminTable } from "@/components/admin/AdminTable";
+import { IconeEtat } from "@/components/admin/Etat";
 import { Valeur } from "@/components/ui/Valeur";
 import { NomPropre } from "@/components/ui/NomPropre";
 
@@ -30,12 +31,13 @@ const KNOWN_CONFIDENCES = ["HIGH", "MEDIUM", "LOW", "MANUAL"];
 const KNOWN_TYPES = ["appartement", "maison", "penthouse", "duplex", "villa", "immeuble", "terrain", "commerce"];
 const KNOWN_STATES = ["to_renovate", "good", "renovated", "new", "excellent", "fair", "major_works"];
 
+/** Palette stricte (27 dec. 2026) : le statut se lit dans le texte, la couleur ne fait qu'aider. */
 const STATUS_COLOR: Record<string, string> = {
-  new: "bg-[#e0af6e]/15 text-[#9E7B2A]",
-  in_progress: "bg-blue-500/15 text-blue-700",
-  avis_sent: "bg-purple-500/15 text-purple-700",
-  mandate_signed: "bg-emerald-500/15 text-emerald-700",
-  closed: "bg-gray-500/15 text-gray-700",
+  new: "bg-(--km-cuivre) text-(--km-sapin)",
+  in_progress: "bg-(--km-creme) text-(--km-sapin)",
+  avis_sent: "bg-(--km-creme) text-(--km-sapin)",
+  mandate_signed: "bg-(--km-sapin) text-(--km-blanc)",
+  closed: "bg-(--km-filet) text-(--km-sapin-doux)",
 };
 
 function fmtPrice(n?: number) {
@@ -144,14 +146,11 @@ export function EstimationsTableau({
                 </td>
                 <td className="px-4 py-3 text-center">
                   <span
-                    className={`inline-block rounded-full px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest ${
-                      confidence === "HIGH"
-                        ? "bg-emerald-500/15 text-emerald-700"
-                        : confidence === "MEDIUM"
-                          ? "bg-[#e0af6e]/15 text-[#9E7B2A]"
-                          : "bg-red-500/15 text-red-700"
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-(--km-sapin) ${
+                      confidence === "LOW" ? "bg-(--km-cuivre)" : "bg-(--km-creme)"
                     }`}
                   >
+                    {confidence === "HIGH" || confidence === "LOW" ? <IconeEtat ok={confidence === "HIGH"} /> : null}
                     {confidence && KNOWN_CONFIDENCES.includes(confidence)
                       ? t(`confidence.${confidence}`)
                       : unknown}
@@ -175,7 +174,7 @@ export function EstimationsTableau({
                 </td>
                 <td className="px-4 py-3">
                   <span
-                    className={`inline-block rounded-full px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest ${
+                    className={`inline-block rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest ${
                       STATUS_COLOR[r.status] ?? STATUS_COLOR.new
                     }`}
                   >

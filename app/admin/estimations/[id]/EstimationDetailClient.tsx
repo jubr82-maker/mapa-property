@@ -4,10 +4,12 @@ import { useMemo, useState, useTransition } from "react";
 import { formatDateTime } from "@/lib/datetime";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Trash2 } from "lucide-react";
 import { sendRefinement } from "@/app/admin/estimations/actions";
 import { MethodDetails } from "@/components/admin/MethodDetails";
 import { formatPrice } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
+import { Alerte, Etat } from "@/components/admin/Etat";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import type { VueEnvoi } from "@/lib/estimation/envoi-unique";
 import { EnvoiNonConfirme, JournalEnvois } from "./EnvoiNonConfirme";
@@ -117,14 +119,18 @@ export function EstimationDetailClient({
     statec_reference: weightsInitial.statec_reference ?? 0,
   });
   const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [savedMsg, setSavedMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const aucuneMethode = !METHOD_ORDER.some((k) => methods[k]?.applicable && (methods[k]?.price ?? 0) > 0);
+  /** Terrain, immeuble, commerce : le moteur n'a rien calcule, il n'y a aucune carte a montrer. */
+  const sansMethodes = !METHOD_ORDER.some((k) => methods[k]);
+  // null : aucun calcul possible, donc aucune fourchette a montrer ni a enregistrer (jamais « 0 € »).
   const recomputed = useMemo(() => {
     const applicable = METHOD_ORDER.filter(
-      (k) => methods[k]?.applicable && methods[k]?.price != null,
+      (k) => methods[k]?.applicable && (methods[k]?.price ?? 0) > 0,
     );
     const totalW = applicable.reduce((s, k) => s + weights[k], 0);
-    if (totalW === 0) return { weighted: 0, low: 0, mid: 0, high: 0 };
+    if (totalW === 0) return null;
     let weighted = 0;
     for (const k of applicable) {
       const w = weights[k] / totalW;
@@ -163,13 +169,13 @@ export function EstimationDetailClient({
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        setSavedMsg(await errorMessage(res));
+        setSavedMsg({ ok: false, text: await errorMessage(res) });
         return;
       }
-      setSavedMsg(t("detail.saved"));
+      setSavedMsg({ ok: true, text: t("detail.saved") });
       router.refresh();
     } catch (e) {
-      setSavedMsg(t("errors.network", { message: (e as Error).message }));
+      setSavedMsg({ ok: false, text: t("errors.network", { message: (e as Error).message }) });
     } finally {
       setSaving(false);
       setTimeout(() => setSavedMsg(null), 4000);
@@ -188,13 +194,13 @@ export function EstimationDetailClient({
         method: "DELETE",
       });
       if (!res.ok) {
-        setSavedMsg(await errorMessage(res));
+        setSavedMsg({ ok: false, text: await errorMessage(res) });
         return;
       }
       router.push("/admin/estimations");
       router.refresh();
     } catch (e) {
-      setSavedMsg(t("errors.network", { message: (e as Error).message }));
+      setSavedMsg({ ok: false, text: t("errors.network", { message: (e as Error).message }) });
     } finally {
       setSaving(false);
     }
@@ -256,18 +262,14 @@ export function EstimationDetailClient({
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-[#1A1F2A]/60"><TexteEntier texte={t("detail.consent")} /></dt>
-              <dd
-                className={
-                  rgpdConsentAt || consent
-                    ? "text-emerald-700"
-                    : "text-red-700"
-                }
-              >
-                {rgpdConsentAt
-                  ? t("detail.consentGivenOn", { date: formatDateTime(rgpdConsentAt) })
-                  : consent
-                    ? t("detail.consentGiven")
-                    : t("detail.consentMissing")}
+              <dd className="text-right">
+                <Etat ok={Boolean(rgpdConsentAt || consent)} data-consentement>
+                  {rgpdConsentAt
+                    ? t("detail.consentGivenOn", { date: formatDateTime(rgpdConsentAt) })
+                    : consent
+                      ? t("detail.consentGiven")
+                      : t("detail.consentMissing")}
+                </Etat>
               </dd>
             </div>
           </dl>
@@ -285,6 +287,7 @@ export function EstimationDetailClient({
                   key={s}
                   type="button"
                   disabled={saving || isActive}
+                  aria-pressed={isActive}
                   onClick={() => {
                     setStatus(s);
                     patchEstimation({ status: s });
@@ -292,8 +295,8 @@ export function EstimationDetailClient({
                   className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-widest transition-colors ${
                     isActive
                       ? "border-[#9E7B2A] bg-[#9E7B2A] text-white"
-                      : "border-[#3D4F63]/30 bg-white text-[#3D4F63] hover:border-[#9E7B2A] hover:text-[#9E7B2A]"
-                  } disabled:cursor-not-allowed disabled:opacity-50`}
+                      : "kn-eteint border-[#3D4F63]/30 bg-white text-[#3D4F63] hover:border-[#9E7B2A] hover:text-[#9E7B2A]"
+                  } disabled:cursor-not-allowed`}
                 >
                   {statusLabels[s]}
                 </button>
@@ -383,7 +386,7 @@ export function EstimationDetailClient({
                       router.refresh();
                     });
                   }}
-                  className="rounded-full bg-[#9E7B2A] px-5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#e0af6e] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-full bg-[#9E7B2A] px-5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#e0af6e] hover:text-ink kn-eteint"
                 >
                   {isSendingRefinement
                     ? t("refinement.sending")
@@ -398,14 +401,12 @@ export function EstimationDetailClient({
                 )}
               </div>
               {refinementFeedback?.kind === "sent" && (
-                <p className="mt-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-                  <TexteEntier texte={t("refinement.sent", { date: formatDateTime(refinementFeedback.sentAt) })} />
+                <p className="mt-3 text-sm" role="status">
+                  <Etat ok><TexteEntier texte={t("refinement.sent", { date: formatDateTime(refinementFeedback.sentAt) })} /></Etat>
                 </p>
               )}
               {refinementFeedback?.kind === "error" && (
-                <p className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
-                  {refinementFeedback.message}
-                </p>
+                <Alerte className="mt-3 text-sm"><p>{refinementFeedback.message}</p></Alerte>
               )}
               {aTrancher || refinementJournal.length ? (
                 <div className="kn-pile mt-3">
@@ -419,6 +420,7 @@ export function EstimationDetailClient({
       </section>
 
       {/* Les 6 methodes - chacune avec son detail tabulaire repliable */}
+      {sansMethodes ? null : (
       <section>
         <h2 className="mb-4 font-display text-lg font-bold text-[#1A1F2A]">
           {t("methods.title")}
@@ -437,17 +439,17 @@ export function EstimationDetailClient({
                 ? "rounded-lg border border-ink/15 bg-white p-4"
                 : "rounded-lg border border-ink/10 bg-bg/40 p-4";
             const priceClass = isObservatoire
-              ? "mt-1 font-display text-3xl font-bold text-gold"
+              ? "mt-1 font-display text-3xl font-bold text-gold-text"
               : m.applicable
-                ? "mt-1 font-display text-xl font-bold text-gold"
+                ? "mt-1 font-display text-xl font-bold text-gold-text"
                 : "mt-1 font-display text-base text-ink-soft";
             return (
               <article key={k} className={cardClass}>
                 <header className="flex items-baseline justify-between gap-2">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-gold">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-gold-text">
                     {methodLabels[k] ?? k}
                     {isObservatoire && (
-                      <span className="ml-2 rounded bg-gold/10 px-1.5 py-0.5 text-[9px] text-gold">
+                      <span className="ml-2 rounded bg-gold/10 px-1.5 py-0.5 text-[10px] text-gold-text">
                         {t("methods.source")}
                       </span>
                     )}
@@ -457,13 +459,13 @@ export function EstimationDetailClient({
                   {m.applicable ? fmtPrice(m.price) : t("methods.notApplicable")}
                 </p>
                 {!m.applicable && (
-                  <p className="mt-2 text-xs italic text-ink/60">
+                  <p className="mt-2 text-xs italic text-ink-soft">
                     {(m.details as { reason?: string })?.reason ?? t("methods.noReason")}
                   </p>
                 )}
                 {m.applicable && m.details && (
                   <details className="mt-3" open={isObservatoire}>
-                    <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-widest text-ink/60 hover:text-gold">
+                    <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-widest text-ink-soft hover:text-ink">
                       {t("methods.details")}
                     </summary>
                     <MethodDetails
@@ -473,9 +475,9 @@ export function EstimationDetailClient({
                   </details>
                 )}
                 {m.warnings.length > 0 && (
-                  <ul className="mt-2 space-y-1 text-[10px] text-amber-700">
+                  <ul className="mt-2 space-y-1 text-xs">
                     {m.warnings.map((w, i) => (
-                      <li key={i}>{t("methods.warning", { text: w })}</li>
+                      <li key={i}><Etat ok={false}>{t("methods.warning", { text: w })}</Etat></li>
                     ))}
                   </ul>
                 )}
@@ -484,9 +486,17 @@ export function EstimationDetailClient({
           })}
         </div>
       </section>
+      )}
 
       {/* Curseurs de pondération */}
       <section className="rounded-lg border border-[#3D4F63]/15 bg-white p-6">
+        {aucuneMethode ? (
+          <>
+            <h2 className="font-display text-lg font-bold text-[#1A1F2A]">{t(sansMethodes ? "methods.title" : "weights.title")}</h2>
+            <p className="mt-2 text-sm text-[#1A1F2A]" data-aucune-methode>{t("weights.aucune")}</p>
+          </>
+        ) : (
+        <>
         <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="font-display text-lg font-bold text-[#1A1F2A]">
@@ -530,13 +540,17 @@ export function EstimationDetailClient({
                   value={weights[k]}
                   disabled={!applicable}
                   onChange={(e) => setSliderValue(k, Number(e.target.value))}
-                  className="mt-1 w-full accent-[#9E7B2A] disabled:opacity-30"
+                  className="mt-1 w-full accent-[var(--km-sapin)]"
                 />
               </div>
             );
           })}
         </div>
 
+        </>
+        )}
+
+        {recomputed ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#3D4F63]/10 pt-4">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-widest text-[#3D4F63]/60">
@@ -564,26 +578,23 @@ export function EstimationDetailClient({
                 },
               })
             }
-            className="rounded-md bg-[#9E7B2A] px-5 py-2 font-mono text-[11px] uppercase tracking-widest text-white hover:bg-[#9E7B2A]/90 disabled:opacity-50"
+            className="rounded-md bg-[#9E7B2A] px-5 py-2 font-mono text-[11px] uppercase tracking-widest text-white kn-eteint"
           >
             {saving ? t("saving") : t("weights.save")}
           </button>
         </div>
+        ) : aucuneMethode ? null : <p className="mt-6 text-sm text-ink">{t("weights.poidsNuls")}</p>}
         {savedMsg && (
-          <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-emerald-700">
-            {savedMsg}
+          <p className="mt-2 text-sm" role={savedMsg.ok ? "status" : "alert"}>
+            <Etat ok={savedMsg.ok}>{savedMsg.text}</Etat>
           </p>
         )}
-        <div className="mt-6 flex items-center justify-between gap-4 border-t border-red-200 pt-4">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-red-700/70">
-            {t("detail.dangerZone")}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#3D4F63]/15 pt-4">
+          <p className="text-sm">
+            <Etat ok={false}>{t("detail.dangerZone")}</Etat>
           </p>
-          <button
-            type="button"
-            onClick={deleteEstimation}
-            disabled={saving}
-            className="rounded-full border border-red-300 px-5 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
-          >
+          <button type="button" onClick={deleteEstimation} disabled={saving} className="kn-btn kn-btn-2" data-supprimer>
+            <Trash2 className="kn-icone" aria-hidden="true" />
             {t("detail.delete")}
           </button>
         </div>

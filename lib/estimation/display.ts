@@ -18,9 +18,24 @@ export const INPUT_ALIASES: string[][] = [
   ["yearBuilt", "year"],
 ];
 
-export type InputKind = "surface" | "perSqm" | "perSqmMonth" | "percent" | "count" | "year" | "plain";
+export type InputKind = "surface" | "perSqm" | "perSqmMonth" | "percent" | "percent100" | "euro" | "count" | "year" | "plain";
 
 const KIND_BY_KEY: Record<string, InputKind> = {
+  surfaceTotal: "surface",
+  caveArea: "surface",
+  bathrooms: "count",
+  closedGarages: "count",
+  levels: "count",
+  unitsCount: "count",
+  shopsCount: "count",
+  worksYear: "year",
+  poolYear: "year",
+  asOfYear: "year",
+  anneeAchat: "year",
+  annualRent: "euro",
+  worksAmount: "euro",
+  prixAchat: "euro",
+  occupancyPct: "percent100",
   surfaceLiving: "surface",
   livingSurface: "surface",
   surfaceLand: "surface",
@@ -105,6 +120,10 @@ export function formatInputNumber(key: string, n: number, f: NumberFormatters): 
       // Rendement stocke en fraction (0.0349) ; une valeur deja en
       // pourcentage (3.49) est ramenee en fraction.
       return f.percent(n > 1 ? n / 100 : n);
+    case "percent100":
+      return f.percent(n / 100);
+    case "euro":
+      return f.price(n);
     case "count":
     case "year":
       return String(Math.round(n));
