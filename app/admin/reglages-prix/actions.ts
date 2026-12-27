@@ -121,6 +121,7 @@ export async function importerPrixOfficielsAction(f: FormData): Promise<RetourIm
     if (e2) {
       // Jamais un import sans ses lignes : il masquerait les prix deja en place.
       await sb.from("prix_officiels_imports").delete().eq("id", id);
+      await logSensitive({ actor: admin.user.email, action: "delete", detail: "prix_officiels", target: "prix_officiels_imports", id });
       return { ok: false, erreur: "enregistrement" };
     }
     await logSensitive({ actor: admin.user.email, action: "settings", detail: "prix_officiels", target: "prix_officiels_imports", count: lecture.lignes.length });
