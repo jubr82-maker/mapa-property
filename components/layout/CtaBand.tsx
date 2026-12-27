@@ -10,7 +10,7 @@ export function CtaBand() {
   const t = useTranslations("footer");
 
   return (
-    <section className="page-cadre mb-14 mt-8" data-bandeau-fin>
+    <section className="page-cadre mb-14 mt-8 print:hidden" data-bandeau-fin>
         <div className="grid grid-cols-1 gap-6 overflow-hidden rounded-2xl border border-gold/30 bg-bg-contrast p-8 text-text-contrast shadow-md md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:p-10">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-gold">
