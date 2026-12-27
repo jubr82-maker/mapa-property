@@ -37,6 +37,7 @@
     "note_sans_prix_commune": "Aucun prix n'est publié pour ce type de bien dans votre commune, car il y a trop peu de ventes. Nous donnons la donnée disponible la plus proche, en la nommant.",
     "note_sans_prix_type": "Aucun prix officiel n'est publié pour les immeubles, les commerces et les bureaux. Le prix des appartements de la commune est la donnée disponible la plus proche.",
     "note_terrain_zone": "Pour les terrains, le prix officiel est publié par zone et non par commune.",
+    "note_neuf_sans_prix": "Aucun prix n'est publié pour les appartements neufs dans votre commune. Nous donnons le prix des appartements existants, la donnée disponible la plus proche.",
     "note_annonces_seulement": "Il y a trop peu de ventes dans votre commune pour un prix de vente officiel. Nous donnons le prix moyen des annonces.",
     "next_title": "La suite",
     "next_text": "Julien Brebion, directeur immobilier chez MAPA Property, étudie votre bien et vous envoie son avis de valeur indicatif personnalisé sous 24 heures (48 heures le week-end).",

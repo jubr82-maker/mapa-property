@@ -24,13 +24,13 @@ export async function Journee({ prenom, alertes, donnees, maintenant }: { prenom
     const base = { cle, href, faite, fermee, rebours: null, manuelle: null, note: null, plus: null };
     if (d.genre === "avis") {
       const type = te.has(`propertyType.${d.type}`) ? te(`propertyType.${d.type}`) : t("bien");
-      return { ...base, titre: t("tache_avis", { type, commune: d.commune }), note: fermee ? t("note_envoye") : d.statut === "brouillon_outlook" ? t("note_brouillon") : null, rebours: echeance };
+      return { ...base, titre: t("tache_avis", { type, commune: d.commune }), note: fermee ? t("note_envoye") : d.statut === "brouillon_outlook" ? t("note_brouillon") : t("note_avis"), rebours: echeance };
     }
     if (d.genre === "affaire") return { ...base, titre: t("tache_affaire", { reference: d.reference }), note: t("note_affaire", { date: formatDateOnly(d.le, ADMIN_LOCALE) }) };
     if (d.genre === "kyc") return { ...base, titre: t("tache_kyc", { reference: d.reference }) };
     if (d.genre === "publi") {
       const titre = d.titre || tq(`format_${d.format}`);
-      return { ...base, titre: t("tache_publication", { titre }), note: t("note_publication", { heure: d.heure, format: tq(`format_${d.format}`) }), plus: <EtapesPublication id={d.id} etapes={d.etapes} titre={titre} /> };
+      return { ...base, titre: t("tache_publication", { titre }), note: d.retard ? t("note_retard", { date: formatDateOnly(d.retard, ADMIN_LOCALE), format: tq(`format_${d.format}`) }) : t("note_publication", { heure: d.heure, format: tq(`format_${d.format}`) }), plus: <EtapesPublication id={d.id} etapes={d.etapes} titre={titre} /> };
     }
     if (d.genre === "catalogue") return { ...base, titre: t("tache_publication", { titre: tr("nom", { modele: tr(`modele_${d.modele}`), lieu: tr(`lieu_${d.lieu}`) }) }) };
     if (d.genre === "story") return { ...base, titre: t("tache_story", { titre: d.titre || tq("format_story_quiz") }), rebours: echeance, plus: <ResultatStory id={d.id} reponses={d.reponses} /> };

@@ -40,6 +40,7 @@ export function ImportOfficiel({ disponible }: { disponible: boolean }) {
         <label className="kn-champ">{t("periode")}<input className="kn-saisie" name="periode" placeholder={t("periode_exemple")} minLength={4} maxLength={80} required /></label>
         <label className="kn-champ">{t("source")}<input className="kn-saisie" name="source" defaultValue="Observatoire de l'Habitat" minLength={4} maxLength={200} required /></label>
       </div>
+      {genre === "maison" ? <p className="kn-bandeau" role="status">{t("import_maison_alerte")}</p> : null}
       <div className="kn-rang">
         <button type="submit" className="kn-btn kn-btn-2" disabled={enCours}>{t("verifier")}</button>
         <button type="button" className="kn-btn" disabled={enCours || !disponible || !r?.ok || r.enregistre} onClick={() => lancer(true)}>{t("import_enregistrer")}</button>

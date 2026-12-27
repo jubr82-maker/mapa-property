@@ -417,7 +417,8 @@ export function buildValueOpinionPdf(
   const est = (k: string) => (avis ? "" : estT(k));
   const f =formatters(lang, est);
 
-  const inputs = (e.internal_output?.inputs_snapshot ?? e.inputs ?? {}) as Record<string, unknown>;
+  // Avis ligne par ligne : les reponses du client. La copie du moteur porte d'autres noms (surfaceLiving...) et n'a pas l'adresse.
+  const inputs = ((avis ? e.inputs : e.internal_output?.inputs_snapshot) ?? e.inputs ?? {}) as Record<string, unknown>;
   const methods = (e.internal_output?.methods ?? {}) as Record<string, MethodOut>;
   const weights = e.internal_output?.weights_used ?? {};
   const shares = realMethodShares(methods, weights);

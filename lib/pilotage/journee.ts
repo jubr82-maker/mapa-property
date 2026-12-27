@@ -23,7 +23,8 @@ export type DetailTache =
   | { genre: "avis"; type: string; commune: string; statut: StatutAvis }
   | { genre: "affaire"; reference: string; le: string }
   | { genre: "kyc"; reference: string }
-  | { genre: "publi"; titre: string; format: FormatPublication; heure: string; id: string; etapes: Etape[] }
+  /** retard : jour prevu, si la publication n'a pas ete faite ce jour-la. */
+  | { genre: "publi"; titre: string; format: FormatPublication; heure: string; id: string; etapes: Etape[]; retard: string | null }
   | { genre: "catalogue"; modele: Modele; lieu: Lieu }
   | { genre: "story"; titre: string; id: string; reponses: number }
   | { genre: "main"; id: string; libelle: string | null };
@@ -80,13 +81,14 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
   const [demandes, leads, avisRestants, avisFaits, nbAffaires, affaires, nbKyc, kyc, semaine, catalogue, quiz, main, coches] = await Promise.all([
     nombre(compter("estimation_requests").gte("created_at", hier).neq("status", "deleted")),
     nombre(compter("leads").or("workflow_status.is.null,workflow_status.eq.new")),
-    sb.from("estimation_avis").select("estimation_id,avis,statut,echeance,valide_le", { count: "exact" }).neq("statut", "envoye").order("echeance", { ascending: true }).limit(30),
+    sb.from("estimation_avis").select("estimation_id,avis,statut,echeance,valide_le").neq("statut", "envoye").order("echeance", { ascending: true }).limit(200),
     sb.from("estimation_avis").select("estimation_id,avis,statut,echeance,valide_le").eq("statut", "envoye").gte("valide_le", debut).limit(30),
     nombre(compter("crm_affaires").eq("statut", "en_cours").lte("date_compromis_prevue", jourLuxDans(7, maintenant))),
     sb.from("crm_affaires").select("reference,date_compromis_prevue").eq("statut", "en_cours").lte("date_compromis_prevue", jourLuxDans(7, maintenant)).order("date_compromis_prevue", { ascending: true }).limit(20),
     nombre(compter("kyc_dossiers").is("decision", null)),
     sb.from("kyc_dossiers").select("reference").is("decision", null).order("reference", { ascending: true }).limit(20),
-    chargerSemaine(sb, ajouterJours(jour, -2), jour),
+    // 30 jours : une story publiee en retard garde son resultat a noter.
+    chargerSemaine(sb, ajouterJours(jour, -30), jour),
     chargerPublications(sb),
     sb.from("quiz").select("id,contenu").limit(200),
     sb.from("admin_taches").select("id,libelle,faite_le,cree_le").order("cree_le", { ascending: true }).limit(300),
@@ -95,9 +97,15 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
 
   const cochees = new Set(((coches.data ?? []) as { cle: string }[]).map((c) => c.cle));
   const taches: Tache[] = [];
-  const ajouter = (cle: string, detail: DetailTache, href: string | null, echeance: string | null, fermee = false) => taches.push({ cle, detail, href, echeance, faite: fermee || cochees.has(cle), fermee });
+  const ajouter = (cle: string, detail: DetailTache, href: string | null, echeance: string | null, fermee = false) => taches.push({ cle, detail, href, echeance, faite: fermee || (detail.genre !== "avis" && cochees.has(cle)), fermee });
 
-  for (const a of [...((avisRestants.data ?? []) as LigneAvisJour[]), ...((avisFaits.data ?? []) as LigneAvisJour[])])
+  // Demande supprimee dans l'admin : son avis n'est plus a faire.
+  const lus = [...((avisRestants.data ?? []) as LigneAvisJour[]), ...((avisFaits.data ?? []) as LigneAvisJour[])];
+  const supprimees = lus.length ? await sb.from("estimation_requests").select("id").eq("status", "deleted").in("id", lus.map((a) => a.estimation_id)) : null;
+  const retirees = new Set(((supprimees?.data ?? []) as { id: string }[]).map((d) => d.id));
+  const avisDuJour = lus.filter((a) => !retirees.has(a.estimation_id));
+  const aEnvoyer = avisDuJour.filter((a) => a.statut !== "envoye");
+  for (const a of avisDuJour)
     ajouter(`avis:${a.estimation_id}`, { genre: "avis", type: a.avis?.type ?? "", commune: a.avis?.commune ?? "", statut: a.statut }, `/admin/estimations/${a.estimation_id}`, a.echeance, a.statut === "envoye");
   for (const a of (affaires.data ?? []) as { reference: string; date_compromis_prevue: string }[])
     ajouter(`affaire:${a.reference}`, { genre: "affaire", reference: a.reference, le: a.date_compromis_prevue }, `/admin/affaires/${a.reference}`, instantLux(a.date_compromis_prevue.slice(0, 10)).toISOString());
@@ -106,7 +114,9 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
   const contenus = new Map(((quiz.data ?? []) as { id: string; contenu: Partial<Record<LangueQuiz, { question?: string; reponses?: string[] }>> }[]).map((q) => [q.id, q.contenu]));
   const titre = (p: PublicationSemaine) => p.titre || (p.quiz_id ? (contenus.get(p.quiz_id)?.fr?.question ?? "") : "");
   const duJour = semaine.publications.filter((p) => p.jour === jour);
-  for (const p of duJour) ajouter(`publi:${p.id}`, { genre: "publi", titre: titre(p), format: p.format, heure: p.heure, id: p.id, etapes: p.etapes ?? [] }, `/admin/reseaux/semaine?lundi=${jour}`, instantLux(jour, p.heure).toISOString(), !!p.publiee_le);
+  // Oubliee depuis 7 jours au plus : elle reste a faire, avec son jour prevu.
+  const oubliees = semaine.publications.filter((p) => p.jour < jour && p.jour >= ajouterJours(jour, -7) && !p.publiee_le);
+  for (const p of [...oubliees, ...duJour]) ajouter(`publi:${p.id}`, { genre: "publi", titre: titre(p), format: p.format, heure: p.heure, id: p.id, etapes: p.etapes ?? [], retard: p.jour < jour ? p.jour : null }, `/admin/reseaux/semaine?lundi=${p.jour}`, instantLux(p.jour, p.heure).toISOString(), !!p.publiee_le);
   for (const p of semaine.publications.filter((x) => resultatANoter(x, maintenant)))
     ajouter(`story:${p.id}`, { genre: "story", titre: titre(p), id: p.id, reponses: (p.quiz_id && contenus.get(p.quiz_id)?.[p.langue]?.reponses?.length) || 3 }, `/admin/reseaux/semaine?lundi=${p.jour}`, expireLe(p)!.toISOString());
   const catalogueLu = catalogue.sql66 && !catalogue.erreur;
@@ -129,8 +139,8 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
     chiffres: {
       demandes,
       leads,
-      avis: avisRestants.error ? null : (avisRestants.count ?? avisRestants.data?.length ?? 0),
-      avisUrgent: ((avisRestants.data ?? []) as LigneAvisJour[])[0]?.echeance ?? null,
+      avis: avisRestants.error ? null : aEnvoyer.length,
+      avisUrgent: aEnvoyer[0]?.echeance ?? null,
       points: nbAffaires === null || nbKyc === null ? null : nbAffaires + nbKyc,
       publications: !semaine.disponible && !catalogueLu ? null : duJour.length + duCatalogue.length,
     },
@@ -140,11 +150,13 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
   };
 }
 
-export type ResultatTache = { ok: true } | { ok: false; erreur: "texte" | "sql71" | "chiffrement" | "enregistrement" | "introuvable" };
+export type ResultatTache = { ok: true } | { ok: false; erreur: "texte" | "sql71" | "chiffrement" | "enregistrement" | "introuvable" | "avis" };
 const echec = (error: { code?: string } | null): ResultatTache => ({ ok: false, erreur: sqlAbsent(error) ? "sql71" : "enregistrement" });
 
 export async function cocherAutomatique(sb: SupabaseClient, cle: string, faite: boolean, maintenant = new Date()): Promise<ResultatTache> {
   if (!CLE_TACHE.test(cle)) return { ok: false, erreur: "introuvable" };
+  // Un avis est fait quand il est envoye, jamais par une simple coche.
+  if (cle.startsWith("avis:")) return { ok: false, erreur: "avis" };
   const jour = luxembourgIsoDate(maintenant);
   const { error } = faite
     ? await sb.from("admin_taches_cochees").upsert({ cle, jour, coche_le: maintenant.toISOString() }, { onConflict: "cle,jour" })

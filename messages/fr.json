@@ -891,7 +891,7 @@
       "estimate": {
         "eyebrow": "Estimation",
         "title": "Estimation",
-        "body": "Estimation gratuite en ligne, suivie d'un rapport d'expertise détaillé sous 48 heures ouvrées par notre équipe."
+        "body": "Demande gratuite en ligne : les prix officiels de votre commune tout de suite, puis notre avis de valeur sous 24\u00a0h, ou 48 heures le week-end."
       },
       "simulators": {
         "eyebrow": "Simulateurs",
@@ -11785,6 +11785,9 @@
     "note_brouillon": "Un brouillon attend dans Outlook.",
     "note_affaire": "Compromis prévu le {date}",
     "note_publication": "À {heure}, {format}",
+    "note_retard": "Pas encore publiée. Prévue le {date}, {format}",
+    "note_avis": "La case se coche toute seule quand l'avis est envoyé.",
+    "erreur_avis": "Un avis se coche tout seul quand il est envoyé. Ouvrez-le pour l'envoyer.",
     "illisible": "Cette tâche ne peut pas être lue.",
     "ouvrir": "Ouvrir",
     "ouvrir_quoi": "Ouvrir\u00a0: {titre}",
@@ -12011,7 +12014,7 @@
     "erreur_deja_envoye": "Cet avis a déjà été envoyé.",
     "erreur_pdf": "Le PDF n'a pas pu être préparé. Rien n'est parti.",
     "erreur_envoi": "L'e-mail n'est pas parti. Réessayez ou passez par Outlook.",
-    "erreur_envoye_non_note": "L'e-mail est parti, mais il n'a pas pu être noté comme envoyé. Ne le renvoyez pas."
+    "erreur_note_non_envoye": "L'e-mail n'est pas parti, mais l'avis est resté noté comme envoyé. Copiez l'e-mail et envoyez-le depuis Outlook."
   },
   "admin_prix": {
     "titre": "Réglages des prix",
@@ -12052,6 +12055,7 @@
     "proposition_non": "Non, garder",
     "motif_proposition": "Proposition tirée des derniers avis",
     "import_titre": "Importer un fichier de prix",
+    "import_maison_alerte": "Choisissez ce type seulement pour des prix de vente. L'Observatoire publie pour les maisons des prix d'annonces. Ne les importez pas ici, ils seraient pris pour des prix de vente. Le site utilise déjà ces prix d'annonces, avec une baisse de 7\u00a0%.",
     "import_aide": "Téléchargez le fichier des prix par commune sur le site de l'Observatoire de l'Habitat, puis choisissez-le ici. Formats lus, CSV et XLSX.",
     "fichier": "Fichier",
     "genre": "Type de prix",

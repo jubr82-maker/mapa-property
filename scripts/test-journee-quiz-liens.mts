@@ -267,6 +267,28 @@ await test("Aujourd'hui : taches de toutes les sources, dans l'ordre d'urgence, 
   for (const t of j.taches) assert.ok(t.href?.startsWith("/admin/"), t.cle);
   for (const t of j.taches) assert.match(t.cle, J.CLE_TACHE);
 });
+await test("Aujourd'hui : demande supprimee retiree, publication oubliee gardee, avis jamais coche a la main", async () => {
+  vider();
+  const avis = (n: number) => ({ estimation_id: ID(n), avis: { type: "appartement", commune: "Steinfort" }, statut: "a_faire", echeance: "2027-01-06T15:00:00Z", valide_le: null });
+  db.tables.estimation_avis = [avis(4), avis(5)];
+  db.tables.estimation_requests = [{ id: ID(4), status: "deleted", created_at: "2027-01-05T10:00:00Z" }, { id: ID(5), status: "new", created_at: "2027-01-05T10:00:00Z" }];
+  db.tables.admin_taches_cochees = [{ cle: `avis:${ID(5)}`, jour: "2027-01-06" }];
+  db.tables.quiz = [structuredClone(LIGNE_QUIZ)];
+  db.tables.publications_semaine = [
+    pub({ id: ID(6), code: "oubli23", jour: "2027-01-04" }),
+    pub({ id: ID(7), code: "vieux23", jour: "2026-12-20" }),
+    // Prevue le 28 decembre, publiee le 5 janvier : son resultat est encore a noter.
+    pub({ id: ID(8), code: "tardi23", jour: "2026-12-28", publiee_le: "2027-01-05T17:00:00Z", etapes: ["publier"] }),
+  ];
+  const j = await J.chargerJournee(sb, MIDI);
+  const cles = j.taches.map((t) => t.cle);
+  assert.ok(!cles.includes(`avis:${ID(4)}`) && j.chiffres.avis === 1);
+  assert.equal(j.taches.find((t) => t.cle === `avis:${ID(5)}`)?.faite, false, "une ancienne coche ne vaut pas un envoi");
+  assert.deepEqual(await AJ.cocherTacheAction(`avis:${ID(5)}`, true), { ok: false, erreur: "avis" });
+  const oubli = j.taches.find((t) => t.cle === `publi:${ID(6)}`)?.detail;
+  assert.equal(oubli?.genre === "publi" && oubli.retard, "2027-01-04");
+  assert.ok(!cles.includes(`publi:${ID(7)}`) && cles.includes(`story:${ID(8)}`));
+});
 await test("Aujourd'hui : source absente = null (pas encore de donnees), jamais une erreur", async () => {
   vider();
   for (const k of ["estimation_avis", "publications_semaine", "reseaux_publications", "quiz", "admin_taches", "admin_taches_cochees", "leads", "kyc_dossiers"]) db.missing.add(k);
@@ -322,7 +344,7 @@ await test("textes : chaque erreur possible a son message", () => {
   const fr = JSON.parse(lire("messages/fr.json"));
   for (const e of ["session", "vide", "longueur", "reponses", "bonne", "source", "langue", "tiret", "sql72", "enregistrement", "introuvable"]) assert.ok(fr.admin_quiz[`erreur_${e}`], e);
   for (const e of ["session", "valeurs", "sql72", "enregistrement", "introuvable", "pourcentages", "pas_publiee"]) assert.ok(fr.admin_semaine[`erreur_${e}`], e);
-  for (const e of ["session", "texte", "sql71", "chiffrement", "enregistrement", "introuvable"]) assert.ok(fr.admin_journee[`erreur_${e}`], e);
+  for (const e of ["session", "texte", "sql71", "chiffrement", "enregistrement", "introuvable", "avis"]) assert.ok(fr.admin_journee[`erreur_${e}`], e);
 });
 await test("SQL 71 a 73 : transaction, RLS, droits retires, controle final, retour en arriere", () => {
   for (const f of ["71_taches_du_jour", "72_quiz_et_semaine", "73_clics_des_liens_suivis"]) {

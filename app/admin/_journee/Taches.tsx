@@ -62,7 +62,7 @@ export function Taches({ taches, maintenant, coches }: { taches: VueTache[]; mai
         {vues.map((v) => (
           <li key={v.cle} className={`kn-tache${v.faite ? " kn-faite" : ""}`}>
             <label className="kn-coche">
-              <input type="checkbox" checked={v.faite} disabled={v.fermee || (!coches && !v.cle.startsWith("publi:"))} aria-label={v.titre} onChange={(e) => { const faite = e.target.checked; agir(() => cocherTacheAction(v.cle, faite), () => cocherVite({ cle: v.cle, faite })); }} />
+              <input type="checkbox" checked={v.faite} disabled={v.fermee || v.cle.startsWith("avis:") || (!coches && !v.cle.startsWith("publi:"))} aria-label={v.titre} onChange={(e) => { const faite = e.target.checked; agir(() => cocherTacheAction(v.cle, faite), () => cocherVite({ cle: v.cle, faite })); }} />
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" /><path d="M7 12.4l3.4 3.4L17 9" /></svg>
             </label>
             <div className="kn-pile" style={{ gap: 4 }}>

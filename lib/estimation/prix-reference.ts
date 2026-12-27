@@ -115,7 +115,7 @@ const national = (): PrixRepere => ({
 });
 
 /** Pourquoi la donnee n'est pas celle du type de bien demande dans la commune. */
-export type NoteRepere = "maison_annonces" | "sans_prix_commune" | "sans_prix_type" | "terrain_zone" | "annonces_seulement";
+export type NoteRepere = "maison_annonces" | "sans_prix_commune" | "sans_prix_type" | "terrain_zone" | "annonces_seulement" | "neuf_sans_prix";
 
 export interface ReperePrix {
   /** Prix retenu pour le bien, ou le plus proche disponible. */
@@ -140,6 +140,7 @@ export function reperePrix(type: QType, commune: string, quartier?: string, opti
 
   if (type === "immeuble" || type === "commerce") notes.push("sans_prix_type");
   if (type === "maison" && principal?.nature === "annonce") notes.push("maison_annonces");
+  if (type === "appartement" && options.vefa && !neuf && app) notes.push("neuf_sans_prix");
   if (principal?.nature === "zone") notes.push("terrain_zone");
   if (principal?.genre === "appartement" && principal.nature === "annonce") notes.push("annonces_seulement");
   if (!principal) {

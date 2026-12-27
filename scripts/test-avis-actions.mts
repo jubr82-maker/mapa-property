@@ -34,10 +34,17 @@ process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 Object.assign(process.env, { SMTP_HOST: "smtp.fictif.invalid", SMTP_PORT: "465", SMTP_USER: "fictif", SMTP_PASSWORD: "fictif" });
 const ID = "00000000-0000-4000-8000-0000000000e1";
 const db = installFakeSupabase({ estimation_requests: [], estimation_avis: [], email_log: [], email_preferences: [], reglages_prix: [], reglages_prix_historique: [], prix_officiels_imports: [], prix_officiels_lignes: [], email_modeles_textes: [], properties: [] });
-const nodemailer = createRequire(import.meta.url)("nodemailer") as { createTransport: () => unknown };
+db.unique.estimation_avis = "estimation_id"; // cle primaire du SQL 70
+const nodemailer =createRequire(import.meta.url)("nodemailer") as { createTransport: () => unknown };
 type Envoi = { to: unknown; subject?: string; html?: string; attachments?: { filename: string }[] };
 const envois: Envoi[] = [];
-nodemailer.createTransport = () => ({ sendMail: async (m: Envoi) => void envois.push(m) });
+let panne = false;
+nodemailer.createTransport = () => ({
+  sendMail: async (m: Envoi) => {
+    if (panne) throw new Error("panne fictive");
+    envois.push(m);
+  },
+});
 
 const S = await import("../app/admin/estimations/avis-actions");
 const P = await import("../app/admin/reglages-prix/actions");
@@ -103,6 +110,20 @@ await test("valider et envoyer : un e-mail avec le PDF, avis note envoye, jamais
   assert.equal(db.tables.estimation_requests[0].status, "avis_sent");
   for (const f of [S.envoyerAvisAction, S.enregistrerAvisAction, S.brouillonAvisAction, S.marquerEnvoyeAction]) assert.deepEqual(await f(ID, change({ prix: 9000 })), { ok: false, erreur: "deja_envoye" });
   assert.equal(envois.length, 1);
+});
+await test("deux onglets en meme temps : un seul e-mail ; envoi refuse : l'avis reste a envoyer", async () => {
+  depart();
+  await S.enregistrerAvisAction(ID, change());
+  const r = await Promise.all([S.envoyerAvisAction(ID, change()), S.envoyerAvisAction(ID, change())]);
+  assert.equal(r.filter((x) => x.ok).length, 1, JSON.stringify(r));
+  assert.equal(envois.length, 1);
+  depart();
+  panne = true;
+  const e = await S.envoyerAvisAction(ID, change());
+  panne = false;
+  assert.deepEqual(e, { ok: false, erreur: "envoi" });
+  assert.deepEqual([db.tables.estimation_avis[0].statut, db.tables.estimation_avis[0].valide_le], ["a_faire", null]);
+  assert.deepEqual(await S.envoyerAvisAction(ID, change()), { ok: true }, "un nouvel essai reste possible");
 });
 await test("sans adresse ou sans accord : aucun envoi", async () => {
   depart();

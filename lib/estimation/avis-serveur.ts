@@ -63,6 +63,10 @@ export function dossierModifie(d: DossierAvis, changements: unknown): DossierAvi
   return { ...d, avis, langue: langueReponse((changements as { langue?: unknown }).langue, d.langue) };
 }
 
+/**
+ * Range l'avis, sauf s'il est deja note envoye : la base tranche elle-meme, donc
+ * deux onglets ouverts sur la meme demande ne peuvent pas l'envoyer deux fois.
+ */
 export async function rangerAvis(sb: SupabaseClient, d: DossierAvis, suite: { statut?: StatutAvis; valide?: boolean } = {}): Promise<boolean> {
   const maintenant = new Date().toISOString();
   const ligne: Partial<AvisEnBase> & { maj_le: string } = {
@@ -75,8 +79,17 @@ export async function rangerAvis(sb: SupabaseClient, d: DossierAvis, suite: { st
     maj_le: maintenant,
     ...(suite.valide ? { valide_le: maintenant } : {}),
   };
-  const { error } = await sb.from("estimation_avis").upsert(ligne, { onConflict: "estimation_id" });
-  if (error) console.error("[estimation_avis] enregistrement refuse", { code: error.code });
+  const { data, error } = await sb.from("estimation_avis").update(ligne).eq("estimation_id", d.demande.id).neq("statut", "envoye").select("estimation_id");
+  if (!error && data.length) return true;
+  // Aucune ligne modifiee : pas encore en base, ou deja envoyee (la cle unique refuse alors l'ajout).
+  const ajout = error ? { error } : await sb.from("estimation_avis").insert(ligne);
+  if (ajout.error) console.error("[estimation_avis] enregistrement refuse", { code: ajout.error.code });
+  return !ajout.error;
+}
+
+/** L'e-mail n'est pas parti : l'avis redevient « a envoyer », comme avant l'essai. */
+export async function rouvrirAvis(sb: SupabaseClient, d: DossierAvis): Promise<boolean> {
+  const { error } = await sb.from("estimation_avis").update({ statut: d.statut, valide_le: d.valideLe }).eq("estimation_id", d.demande.id);
   return !error;
 }
 

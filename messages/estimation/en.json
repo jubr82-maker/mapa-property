@@ -37,6 +37,7 @@
     "note_sans_prix_commune": "No price is published for this type of property in your municipality, because there are too few sales. We give the closest data available and name it.",
     "note_sans_prix_type": "No official price is published for buildings, shops and offices. The price of apartments in the municipality is the closest data available.",
     "note_terrain_zone": "For plots, the official price is published by area and not by municipality.",
+    "note_neuf_sans_prix": "No price is published for new-build apartments in your municipality. We give the price of existing apartments, the closest data available.",
     "note_annonces_seulement": "There are too few sales in your municipality for an official sale price. We give the average asking price.",
     "next_title": "What happens next",
     "next_text": "Julien Brebion, Real Estate Director at MAPA Property, reviews your property and sends you a personalised indicative valuation within 24 hours (48 hours at weekends).",

@@ -891,7 +891,7 @@
       "estimate": {
         "eyebrow": "Schätzung",
         "title": "Schätzung",
-        "body": "Kostenlose Online-Bewertung, gefolgt von einem detaillierten Gutachten-Bericht innerhalb von 48 Werkstunden."
+        "body": "Kostenlose Online-Anfrage: sofort die offiziellen Preise Ihrer Gemeinde, dann unsere Wertermittlung innerhalb von 24\u00a0Stunden (48\u00a0Stunden am Wochenende)."
       },
       "simulators": {
         "eyebrow": "Rechner",
@@ -11790,6 +11790,9 @@
     "note_brouillon": "Ein Entwurf wartet in Outlook.",
     "note_affaire": "Vorvertrag geplant am {date}",
     "note_publication": "Um {heure}, {format}",
+    "note_retard": "Noch nicht veröffentlicht. Geplant am {date}, {format}",
+    "note_avis": "Das Kästchen wird von selbst abgehakt, sobald die Wertermittlung gesendet ist.",
+    "erreur_avis": "Eine Wertermittlung wird von selbst abgehakt, sobald sie gesendet ist. Öffnen Sie sie zum Senden.",
     "illisible": "Diese Aufgabe kann nicht gelesen werden.",
     "ouvrir": "Öffnen",
     "ouvrir_quoi": "Öffnen: {titre}",
@@ -12016,7 +12019,7 @@
     "erreur_deja_envoye": "Diese Wertermittlung wurde bereits gesendet.",
     "erreur_pdf": "Das PDF konnte nicht erstellt werden. Es wurde nichts gesendet.",
     "erreur_envoi": "Die E-Mail wurde nicht gesendet. Versuchen Sie es erneut oder nutzen Sie Outlook.",
-    "erreur_envoye_non_note": "Die E-Mail wurde gesendet, konnte aber nicht als gesendet vermerkt werden. Senden Sie sie nicht erneut."
+    "erreur_note_non_envoye": "Die E-Mail wurde nicht gesendet, die Wertermittlung ist aber weiter als gesendet vermerkt. Kopieren Sie die E-Mail und senden Sie sie aus Outlook."
   },
   "admin_prix": {
     "titre": "Preiseinstellungen",
@@ -12057,6 +12060,7 @@
     "proposition_non": "Nein, beibehalten",
     "motif_proposition": "Vorschlag aus den letzten Wertermittlungen",
     "import_titre": "Preisdatei importieren",
+    "import_maison_alerte": "Wählen Sie diese Art nur für Verkaufspreise. Für Häuser veröffentlicht das Observatoire Angebotspreise. Importieren Sie sie nicht hier, sie würden als Verkaufspreise gelten. Die Website verwendet diese Angebotspreise bereits, mit einem Abzug von 7\u00a0%.",
     "import_aide": "Laden Sie die Datei der Preise pro Gemeinde von der Website des Observatoire de l'Habitat herunter und wählen Sie sie hier. Lesbar sind CSV und XLSX.",
     "fichier": "Datei",
     "genre": "Art des Preises",

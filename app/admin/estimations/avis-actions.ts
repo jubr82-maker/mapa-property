@@ -9,7 +9,7 @@ import type { EmailACopier, ReponseDepot } from "@/components/admin/BrouillonOut
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { deposerBrouillon } from "@/lib/email/outlook";
 import { sendMail } from "@/lib/email/smtp";
-import { brouillonAvis, chargerDossier, dossierModifie, mailAvis, pdfAvis, rangerAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
+import { brouillonAvis, chargerDossier, dossierModifie, mailAvis, pdfAvis, rangerAvis, rouvrirAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
 import { calculerAvis } from "@/lib/estimation/avis-calcul";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
@@ -59,14 +59,18 @@ export async function envoyerAvisAction(id: string, changements: unknown): Promi
   if (!(await rangerAvis(sb, p.d))) return { ok: false, erreur: "enregistrement" };
   const pdf = await pdfAvis(p.d).catch(() => null);
   if (!pdf) return { ok: false, erreur: "pdf" };
-  const envoi = await sendMail(mailAvis(p.d, pdf));
-  if (!envoi.ok) return { ok: false, erreur: "envoi" };
+  // Note envoye AVANT l'envoi : un second onglet est refuse, jamais deux e-mails.
+  if (!(await rangerAvis(sb, p.d, { statut: "envoye", valide: true }))) return { ok: false, erreur: "deja_envoye" };
+  const envoi = await sendMail(mailAvis(p.d, pdf)).catch(() => ({ ok: false }));
+  if (!envoi.ok) {
+    const rouvert = await rouvrirAvis(sb, p.d);
+    rafraichir(id);
+    return { ok: false, erreur: rouvert ? "envoi" : "note_non_envoye" };
+  }
   await logSensitive({ actor: p.qui, action: "email", detail: "avis_valeur", target: "estimation_requests", id });
-  const range = await rangerAvis(sb, p.d, { statut: "envoye", valide: true });
   await sb.from("estimation_requests").update({ status: "avis_sent" }).eq("id", id);
   rafraichir(id);
-  // Parti mais non note : dit clairement, pour ne pas l'envoyer deux fois.
-  return range ? { ok: true } : { ok: false, erreur: "envoye_non_note" };
+  return { ok: true };
 }
 
 export async function brouillonAvisAction(id: string, changements: unknown): Promise<ReponseDepot> {

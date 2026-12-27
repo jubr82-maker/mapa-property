@@ -297,7 +297,33 @@ await test("PDF de l'avis de valeur : quatre langues, toutes les lignes, resulta
     assert.ok(trace.filter((e) => e.kind !== "footer").every((e) => e.bottom <= 841.89 - 54 + 1 || e.page === 1), `${l} : texte dans la marge`);
   }
 });
-await test("textes : memes cles dans les quatre langues, aucun tiret long ni moyen, jamais « Julien » seul", () => {
+await test("PDF de l'avis : une demande passee par le moteur garde surface, adresse, terrain et annee", async () => {
+  const reponses = { ...appartement, type: "maison", commune: "Mamer", livingSurface: 163, landSurface: 550, year: 1987, bathrooms: 2, houseKind: "jumelee", adresseBien: "1 rue Fictive" };
+  // Copie du moteur telle qu'elle est en base : autres noms de champs, pas d'adresse.
+  const internal_output = { inputs_snapshot: { type: "maison", commune: "Mamer", surfaceLiving: 163, surfaceLand: 550, yearBuilt: 1987 }, methods: {}, weights_used: {} };
+  for (const l of LANGUES) {
+    const trace: TraceEvent[] = [];
+    await generateValueOpinionPdf({ id: "00000000-0000-4000-8000-000000000001", created_at: "2027-01-06T10:00:00Z", contact_name: "Client Exemple 1", inputs: reponses, client_output: null, internal_output: internal_output as never }, l, { trace, avis: prep(reponses), now: new Date("2027-01-06T10:00:00Z") });
+    const tout = trace.map((e) => e.text).join("\n");
+    const t = TX.tEstimation(l);
+    for (const x of ["163", "1987", "1 rue Fictive", t("fiche.terrain"), t("critere.salles_de_bain"), t("opt.jumelee")]) assert.ok(tout.includes(x), `${l} : ${x}`);
+  }
+});
+await test("appartement neuf sans prix du neuf : le prix de l'existant est donne, et c'est dit", async () => {
+  const { LUXEMBOURG_COMMUNES_PRICES } = await import("../lib/data/luxembourg-prices");
+  let vus = 0;
+  for (const { commune } of LUXEMBOURG_COMMUNES_PRICES) {
+    const r = R.reperePrix("appartement", commune, undefined, { vefa: true });
+    if (r.principal.genre === "appartement" && r.principal.nature !== "national") {
+      vus++;
+      assert.ok(r.notes.includes("neuf_sans_prix"), commune);
+    } else assert.ok(!r.notes.includes("neuf_sans_prix"), commune);
+    assert.ok(!R.reperePrix("appartement", commune).notes.includes("neuf_sans_prix"), commune);
+  }
+  assert.ok(vus > 0);
+  for (const l of LANGUES) assert.ok(TX.tEstimation(l)("repere.note_neuf_sans_prix").length > 40, l);
+});
+await test("textes : memes cles dans les quatre langues,aucun tiret long ni moyen, jamais « Julien » seul", () => {
   const cles = (o: unknown, p = ""): string[] => (o && typeof o === "object" ? Object.entries(o).flatMap(([k, v]) => cles(v, p ? `${p}.${k}` : k)) : [p]);
   const ref = cles(JSON.parse(lire("messages/estimation/fr.json"))).filter((k) => !k.startsWith("value_opinion")).sort();
   for (const l of LANGUES) {
