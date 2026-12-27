@@ -159,7 +159,7 @@ test("aucun prix du bien affiche ; dernier ecran : confirmation avec le delai", 
 test("transparence avant le formulaire : les quatre points, texte de Julien en francais", () => {
   const p = lire("app/[locale]/services/estimer/page.tsx");
   assert.ok(p.indexOf("data-estimation-transparence") > 0 && p.indexOf("data-estimation-transparence") < p.indexOf("<EstimateQuestionnaire"));
-  assert.match(p, /<EstimateQuestionnaire places=\{getLuxembourgPlaces\(\)\} tarifs=\{tarifs\} \/>/);
+  assert.match(p, /<EstimateQuestionnaire places=\{getLuxembourgPlaces\(\)\} tarifs=\{tarifs\} mention=\{textesEstimation\([^)]*\)\.formulaire\.mention\} \/>/);
   assert.match(p, /\["step_1", "step_2", "step_3", "step_4"\]/);
   const plat = (x: string) => x.replace(/\s+/g, " ").replace(/’/g, "'");
   const e = Object.values(msgs.fr.estimate_page as Record<string, unknown>).filter((v): v is string => typeof v === "string").map(plat).join(" | ");

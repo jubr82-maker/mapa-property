@@ -94,7 +94,7 @@ const banner = async () => {
 };
 const lead = { id: "1", created_at: "2026-12-01T10:00:00.000Z", type: "contact" };
 
-await test("journal tout en echec depuis le 25/11 : bandeau rouge affiche avec la date et le motif", async () => {
+await test("journal tout en echec depuis le 25/11 : bandeau d'alerte forte affiche avec la date et le motif", async () => {
   db.tables.email_log = failing();
   db.tables.leads = [lead];
   const r = await banner();
@@ -102,7 +102,7 @@ await test("journal tout en echec depuis le 25/11 : bandeau rouge affiche avec l
   assert.equal(r.state.outage.since, START);
   assert.equal(r.state.outage.failures, 25);
   assert.match(r.banner, /data-email-outage/);
-  assert.match(r.banner, /border-red-600/);
+  assert.match(r.banner, /kn-alerte-forte/);
   assert.equal(r.counter, true);
 });
 await test("situation vue en ligne (demandes affichees sans bandeau) : un envoi isole note reussi n'eteint plus le bandeau", async () => {

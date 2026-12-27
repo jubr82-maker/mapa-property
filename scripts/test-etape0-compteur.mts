@@ -80,11 +80,11 @@ await test("alerte par e-mail : une seule fois par jour, verrou en base", async 
   const mail = overuseEmail(overuseCheck(db.tables.claude_usage as never, now), db.tables.claude_usage as never, now);
   assert.ok(!/[–—]/.test(mail.subject + mail.text));
 });
-await test("accueil admin : bandeau rouge (independant de l'e-mail), budget restant, jour et mois par usage", () => {
+await test("accueil admin : bandeau d'alerte forte (independant de l'e-mail), budget restant, jour et mois par usage", () => {
   const home = read("app/admin/page.tsx");
   assert.ok(home.includes("<ClaudeOveruseBanner") && home.includes("<ClaudeSpendPanel"));
   const c = read("components/admin/ClaudeSpend.tsx");
-  assert.ok(c.includes("border-red-600") && c.includes("usage.byUsage.todayUsd") && c.includes("usage.budget.usd - usage.byUsage.monthUsd"));
+  assert.ok(c.includes("<Alerte forte data-claude-overuse>") && c.includes("usage.byUsage.todayUsd") && c.includes("usage.budget.usd - usage.byUsage.monthUsd"));
   const fr = JSON.parse(read("messages/fr.json")).admin_claude_spend;
   assert.equal(fr.remaining, "Budget du mois restant");
 });

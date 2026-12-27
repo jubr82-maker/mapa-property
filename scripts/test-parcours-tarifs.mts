@@ -181,7 +181,7 @@ const demande = (inputs: Record<string, unknown>) => {
 };
 const PAYANTE = { delaiVente: "succession", visiteDemandee: true, visiteTarif: { ht: 350, tva: 17 }, visiteTarifAccepteLe: "2026-12-27T08:00:00Z" };
 /** L'ecran envoie l'etat qu'il montrait : ici, toujours l'etat reel. */
-const facturer = async (e: "a_facturer" | "facturee" | "payee") => A.changerFacturationAction(ID, e, (await V.lireSuivi(supabaseService(), ID)).facturation);
+const facturer = async (e: "a_facturer" | "facturee" | "payee") => A.changerFacturationAction(ID, e, (await V.lireSuivi(supabaseService(), ID)).facturation, "2026-001");
 const rapport = (contenu = "%PDF-1.7 fictif", nom = "Client Exemple 1.pdf") => {
   const f = new FormData();
   f.set("rapport", new File([contenu], nom, { type: "application/pdf" }));
@@ -204,14 +204,16 @@ await test("rapport d'une convenance bloque par le serveur tant que ce n'est pas
   assert.deepEqual(await facturer("facturee"), { ok: true });
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: false, erreur: "non_paye" }, "facturee ne veut pas dire payee");
   assert.deepEqual(await facturer("payee"), { ok: true });
-  assert.deepEqual(await facturer("a_facturer"), { ok: true });
-  assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: false, erreur: "non_paye" }, "repasse a non paye : de nouveau bloque");
+  // Corrections n° 5 : retour d'un seul cran.
+  assert.deepEqual(await facturer("a_facturer"), { ok: false, erreur: "facturation_ordre" });
+  assert.deepEqual(await facturer("facturee"), { ok: true });
+  assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: false, erreur: "non_paye" }, "paiement retire : de nouveau bloque");
   assert.deepEqual(await facturer("payee"), { ok: true });
   assert.deepEqual(await A.envoyerRapportAction(ID, rapport()), { ok: true });
   assert.equal(envois.length, 1);
   assert.ok(envois[0].text!.includes("Julien Brebion, directeur immobilier chez MAPA Property"));
   assert.ok(!envois[0].attachments![0].filename.includes("Client"), "nom du fichier sans le nom du client");
-  assert.deepEqual(db.tables.estimation_visite_journal.map((l) => l.evenement), ["facturee", "paye", "non_paye", "paye"], "chaque changement est une ligne datee");
+  assert.deepEqual(db.tables.estimation_visite_journal.map((l) => l.evenement), ["facturee", "paye", "facturee", "paye"], "chaque changement est une ligne datee");
   assert.deepEqual(db.tables.estimation_envois.map((l) => [l.genre, l.etat]), [["rapport", "envoye"]]);
   assert.ok(/\ble\s+timestamptz NOT NULL DEFAULT now\(\)/i.test(lire("supabase/manual/74_suivi_des_visites_payantes.sql")), "date posee par la base");
 });

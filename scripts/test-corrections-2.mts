@@ -449,7 +449,8 @@ await test("textes : memes cles en trois langues, aucun tiret long ni moyen, tou
   const sql = lire("supabase/manual/74_suivi_des_visites_payantes.sql");
   const actif = sql.split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
   // Corrections n° 4 : contraintes et declencheurs sont retires puis remis (rejouable) ; aucune table, colonne ni donnee ne disparait.
-  assert.ok(!/\b(DROP (?!CONSTRAINT IF EXISTS|TRIGGER IF EXISTS)|DELETE FROM|TRUNCATE TABLE|ALTER COLUMN)/i.test(actif));
+  // Corrections n° 5 : l'ancienne version de estimation_changer (quatre valeurs) est retiree, elle permettait un saut d'etat.
+  assert.ok(!/\b(DROP (?!CONSTRAINT IF EXISTS|TRIGGER IF EXISTS|FUNCTION IF EXISTS public\.estimation_changer\(uuid, text, text, text\);)|DELETE FROM|TRUNCATE TABLE|ALTER COLUMN)/i.test(actif));
   assert.equal(actif.match(/CREATE TABLE IF NOT EXISTS/g)?.length, 6);
   assert.ok(actif.indexOf("COMMIT;") < actif.indexOf("'present'") || actif.indexOf("COMMIT;") < actif.indexOf("present"));
 });

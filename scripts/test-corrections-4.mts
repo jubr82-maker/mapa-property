@@ -156,7 +156,7 @@ await test("1. e-mails, Elena, honoraires et bloc des tarifs : « a partir de 35
 });
 await test("1. admin : le total n'existe que dans « Copier les donnees de facturation »", async () => {
   const { VisiteEtRapport } = await import("../app/admin/estimations/[id]/VisiteEtRapport");
-  const props = { id: ID, parcours: "convenance" as const, fiche: [["Accepté par le client", "350 € HT + TVA 17 %"]] as [string, string][], facturation: { etat: "a_facturer" as const, note: "" }, visite: { etat: "a_planifier" as const, note: "" }, devis: null, envoi: { etat: "pret" as const, quand: null }, journal: [], copieActive: false, confirmerTarif: false, bloque: null, disponible: true, email: "exemple1@domaine-test.lu" };
+  const props = { id: ID, parcours: "convenance" as const, fiche: [["Accepté par le client", "350 € HT + TVA 17 %"]] as [string, string][], facturation: { etat: "a_facturer" as const, note: "", numero: null, journal: [] }, visite: { etat: "a_planifier" as const, note: "" }, devis: null, envoi: { etat: "pret" as const, quand: null }, journal: [], copieActive: false, confirmerTarif: false, bloque: null, disponible: true, email: "exemple1@domaine-test.lu" };
   const sans = rendu(createElement(VisiteEtRapport, { ...props, donneesFacture: null }));
   assert.ok(sans.includes("350 € HT + TVA 17 %") && !TOTAL.test(sans) && !sans.includes("Copier les données de facturation"));
   const avec = rendu(createElement(VisiteEtRapport, { ...props, donneesFacture: [["Montant HT", "350,00 €"], ["TVA 17 %", "59,50 €"], ["Total", "409,50 €"]] }));
@@ -313,21 +313,24 @@ await test("6. ecrans : une relance non confirmee, estimateur ou CRM, est dans l
 await test("4. deux onglets en meme temps : raison « vente » contre « facturee » : une seule gagne, l'autre recoit un message ecrit", async () => {
   for (const ordre of [0, 1]) for (const etat of ["facturee", "payee"] as const) {
     depart(PAYANTE);
-    const actions = [() => V.choisirRaisonAction(ID, "3_mois", "succession"), () => V.changerFacturationAction(ID, etat, "a_facturer")];
+    // Corrections n° 5 : payee vient toujours de facturee, avec un numero.
+    if (etat === "payee") assert.deepEqual(await V.changerFacturationAction(ID, "facturee", "a_facturer", "2026-001"), { ok: true });
+    const lignes = db.tables.estimation_visite_journal.length;
+    const actions = [() => V.choisirRaisonAction(ID, "3_mois", "succession"), () => V.changerFacturationAction(ID, etat, etat === "payee" ? "facturee" : "a_facturer", "2026-001")];
     if (ordre) actions.reverse();
     const r = (await Promise.all(actions.map((f) => f()))) as Rep[];
     assert.equal(r.filter((x) => x.ok).length, 1, JSON.stringify(r));
     const refus = r.find((x) => !x.ok)!.erreur!;
     assert.ok(messages.admin_visite[`erreur_${refus}`], refus);
     assert.ok(!(T.parcoursDe(raison()) === "vente" && (await facture()) !== "a_facturer"), "vente et facturee");
-    assert.equal(db.tables.estimation_raisons_journal.length + db.tables.estimation_visite_journal.length, 1);
+    assert.equal(db.tables.estimation_raisons_journal.length + db.tables.estimation_visite_journal.length - lignes, 1);
   }
 });
 await test("4. deux onglets sur le meme choix, ou un ecran perime : une seule modification, « autre onglet »", async () => {
   depart(PAYANTE);
   const r = (await Promise.all([V.choisirRaisonAction(ID, "banque", "succession"), V.choisirRaisonAction(ID, "separation", "succession")])) as Rep[];
   assert.deepEqual(r.map(code).sort(), ["autre_onglet", "ok"]);
-  const f = (await Promise.all([V.changerFacturationAction(ID, "facturee", "a_facturer"), V.changerFacturationAction(ID, "payee", "a_facturer")])) as Rep[];
+  const f = (await Promise.all([V.changerFacturationAction(ID, "facturee", "a_facturer", "2026-001"), V.changerFacturationAction(ID, "facturee", "a_facturer", "2026-002")])) as Rep[];
   assert.deepEqual(f.map(code).sort(), ["autre_onglet", "ok"]);
   assert.equal(((await V.choisirRaisonAction(ID, "annee", raison())) as Rep).erreur, "raison_facturee");
   for (const e of ["autre_onglet", "raison_facturee", "facturation_vente", "journal"]) assert.ok(messages.admin_visite[`erreur_${e}`], e);
@@ -342,7 +345,7 @@ await test("4. aucun autre chemin n'ecrit la raison ni la facturation : tout pas
 await test("5. journal en panne : raison, facturation, visite, devis et tarif ne changent pas, et un message le dit", async () => {
   const choix: [string, Record<string, unknown>, () => Promise<unknown>][] = [
     ["raison", PAYANTE, () => V.choisirRaisonAction(ID, "banque", "succession")],
-    ["facturation", PAYANTE, () => V.changerFacturationAction(ID, "facturee", "a_facturer")],
+    ["facturation", PAYANTE, () => V.changerFacturationAction(ID, "facturee", "a_facturer", "2026-001")],
     ["visite", PAYANTE, () => V.changerVisiteAction(ID, "planifiee", "a_planifier")],
     ["devis", { delaiVente: "banque", type: "terrain", visiteDemandee: true, visiteSurDevis: true }, () => V.devisEnvoyeAction(ID)],
     ["tarif", { ...PAYANTE, visiteTarifEcart: true }, () => V.confirmerTarifAction(ID)],

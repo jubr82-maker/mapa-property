@@ -179,7 +179,7 @@ const PAYANTE = { delaiVente: "succession", visiteDemandee: true, visiteTarif: {
 const raison = () => (db.tables.estimation_requests[0].inputs as { delaiVente: string }).delaiVente;
 /** L'ecran envoie ce qu'il montrait : ici, toujours l'etat reel. */
 const choisirRaison = (r: string) => V.choisirRaisonAction(ID, r, raison());
-const facturer = async (e: "a_facturer" | "facturee" | "payee") => V.changerFacturationAction(ID, e, (await lireSuivi(sb, ID)).facturation);
+const facturer = async (e: "a_facturer" | "facturee" | "payee") => V.changerFacturationAction(ID, e, (await lireSuivi(sb, ID)).facturation, "2026-001");
 const historique = () => db.tables.estimation_raisons_journal.map((l) => [l.ancienne, l.nouvelle, typeof l.le]);
 await test("2. raison changee avant le rapport : historique date, badge, taches et facturation suivent", async () => {
   depart(PAYANTE);
@@ -200,10 +200,13 @@ await test("2. raison changee avant le rapport : historique date, badge, taches 
 await test("2. facturee ou payee : passage en Vente refuse, une autre Convenance reste permise ; remise a facturer : permis", async () => {
   for (const etat of ["facturee", "payee"] as const) {
     depart(PAYANTE);
-    assert.deepEqual(await facturer(etat), { ok: true });
+    // Corrections n° 5 : facturee d'abord, retour d'un seul cran a la fois.
+    assert.deepEqual(await facturer("facturee"), { ok: true });
+    if (etat === "payee") assert.deepEqual(await facturer("payee"), { ok: true });
     for (const r of T.RAISONS_VENTE) assert.deepEqual(await choisirRaison(r), { ok: false, erreur: "raison_facturee" });
     assert.deepEqual([raison(), historique()], ["succession", []]);
     assert.deepEqual(await choisirRaison("separation"), { ok: true });
+    if (etat === "payee") assert.deepEqual(await facturer("facturee"), { ok: true });
     assert.deepEqual(await facturer("a_facturer"), { ok: true });
     assert.deepEqual(await choisirRaison("annee"), { ok: true });
   }
