@@ -75,24 +75,20 @@ export function FicheAdvisorColumn({
       {/* 2. Mandat Exclusif (vendeurs) */}
       <div
         data-fiche-mandate-exclusive
-        className="overflow-hidden rounded-xl p-5 text-white shadow-sm"
-        style={{
-          // Texte blanc lisible (nov. 2026) : le depart cuivre clair #e0af6e
-          // ne donnait que 1,9:1 ; degrade assombri, variables de globals.css.
-          backgroundImage: "linear-gradient(135deg, var(--mandate-exclu-from) 0%, var(--mandate-exclu-to) 100%)",
-        }}
+        // Palette stricte (27 dec. 2026) : fond cuivre, texte sapin (8,1:1) ;
+        // bouton sapin, texte cuivre (8,1:1). Jour et nuit identiques.
+        className="overflow-hidden rounded-xl bg-copper p-5 text-bg-contrast shadow-sm"
       >
-        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/80">
+        <p className="font-mono text-[10px] uppercase tracking-[0.3em]">
           {labels.exclusiveEyebrow}
         </p>
-        <p className="mt-2 font-display text-base font-bold leading-snug text-white">
+        <p className="mt-2 font-display text-base font-bold leading-snug">
           {labels.exclusiveTitle}
         </p>
-        <p className="mt-2 text-xs text-white/85"><TexteEntier texte={labels.exclusiveText} /></p>
+        <p className="mt-2 text-xs"><TexteEntier texte={labels.exclusiveText} /></p>
         <IntlLink
           href="/mandats/exclusif"
-          className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] shadow-sm transition-transform hover:scale-[1.02]"
-          style={{ color: "var(--mandate-exclu-from)" }}
+          className="mt-3 inline-flex items-center gap-2 rounded-full bg-bg-contrast px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-copper shadow-sm transition-transform hover:scale-[1.02]"
         >
           {labels.exclusiveCta} <span aria-hidden>→</span>
         </IntlLink>

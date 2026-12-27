@@ -3,9 +3,10 @@
  *
  * Extrait depuis components/property/PropertyCard.tsx pour réutilisation
  * sur les autres surfaces (FeaturedCarousel, etc.). Couleurs FIXES par
- * libellé, dérivées côté code, jamais stockées en DB. Texte BLANC sauf
- * Opportunité (cuivre -> sapin) et À découvrir (sapin -> cuivre + filet
- * cuivre 1px). Tokens --badge-* définis dans app/globals.css.
+ * libellé, dérivées côté code, jamais stockées en DB. Palette stricte
+ * (27 déc. 2026) : texte sapin sur crème ou cuivre, texte cuivre sur sapin ;
+ * un filet 1px distingue les deux libellés d'un même fond. Tokens --badge-*
+ * définis dans app/globals.css.
  *
  * Allowlist serveur : app/admin/properties/actions.ts BADGE_LABELS /
  * BADGE_SIZES / BADGE_POSITIONS — toute valeur hors liste -> null avant
@@ -19,24 +20,32 @@ export type BadgeStyle = {
 };
 
 export const BADGE_STYLE_MAP: Record<string, BadgeStyle> = {
-  Exclusivité: { backgroundColor: "var(--badge-exclu)", color: "#FFFFFF" },
-  Nouveau: { backgroundColor: "var(--badge-nouveau)", color: "#FFFFFF" },
+  Exclusivité: {
+    backgroundColor: "var(--badge-exclu)",
+    color: "var(--badge-texte-cuivre)",
+  },
+  Nouveau: {
+    backgroundColor: "var(--badge-nouveau)",
+    color: "var(--badge-texte-sapin)",
+  },
   "Nouveau prix": {
     backgroundColor: "var(--badge-nouveau-prix)",
-    color: "#FFFFFF",
+    color: "var(--badge-texte-sapin)",
+    border: "1px solid var(--badge-texte-sapin)",
   },
   Opportunité: {
     backgroundColor: "var(--badge-opportunite)",
-    color: "#1F221A",
+    color: "var(--badge-texte-sapin)",
   },
   Investissement: {
     backgroundColor: "var(--badge-investment)",
-    color: "#FFFFFF",
+    color: "var(--badge-texte-sapin)",
+    border: "1px solid var(--badge-texte-sapin)",
   },
   "À découvrir": {
     backgroundColor: "var(--badge-discover)",
-    color: "#e0af6e",
-    border: "1px solid #e0af6e",
+    color: "var(--badge-texte-cuivre)",
+    border: "1px solid var(--badge-texte-cuivre)",
   },
 };
 

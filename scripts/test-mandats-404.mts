@@ -93,13 +93,41 @@ await test("localite du bien : une case visible des le premier affichage, puis l
 });
 
 await test("site public : plus aucun vert citron, aucun cuivre fonce, plus aucun halo colore", () => {
-  const vert = /cfe542|7a5428|122,\s*84,\s*40|207,\s*229,\s*66|cta-lime-glow|\blime\b|shadow-gold/i;
+  const vert = /cfe542|7a5428|7a3b3b|5a6b4a|8a6d2f|3e5563|7f5d30|5e4424|--mandate-exclu-|122,\s*84,\s*40|207,\s*229,\s*66|cta-lime-glow|\blime\b|shadow-gold/i;
   const fichiers = (d: string): string[] =>
     readdirSync(join(racine, d), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? fichiers(`${d}/${f.name}`) : /\.(tsx?|css|svg|mjs)$/.test(f.name) ? [`${d}/${f.name}`] : []));
   const publics = ["app", "components", "lib", "public"].flatMap(fichiers).filter((f) => !/(^|\/)admin\//.test(f));
   assert.ok(publics.length > 300, String(publics.length));
   assert.deepEqual(publics.filter((f) => vert.test(lire(f))), []);
   assert.equal([...lire("app/globals.css").matchAll(/--accent-primary:\s*#E0AF6E;/g)].length, 2);
+});
+
+// Etiquettes, bandeaux et carte « Mandat exclusif » des fiches (27 dec. 2026).
+await test("fiches de biens : etiquettes, bandeaux et carte du mandat dans la palette, contraste AA", async () => {
+  const { BADGE_STYLE_MAP } = await import("../lib/badge-style");
+  const css = lire("app/globals.css");
+  const PALETTE = ["31,34,26", "240,230,204", "224,175,110", "250,245,233"];
+  const rvb = (v: string): number[] => (v.startsWith("#") ? [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) : (/^rgba\((\d+), (\d+), (\d+), 0\.9\d\)$/.exec(v)?.slice(1).map(Number) ?? []));
+  const variables = [...css.matchAll(/^\s*--((?:badge|banner)-[\w-]+):\s*([^;]+);/gm)].map((m) => [m[1], m[2]] as const);
+  assert.equal(variables.length, 8 * 2 + 13);
+  for (const [nom, v] of variables) assert.ok(PALETTE.includes(rvb(v).join(",")), `${nom} : ${v}`);
+  for (const nom of new Set(variables.map(([n]) => n))) assert.equal(new Set(variables.filter(([n]) => n === nom).map(([, v]) => v)).size, 1, `${nom} : jour et nuit identiques`);
+  const valeur = (nom: string) => rvb(variables.find(([n]) => n === nom)?.[1] ?? "");
+  const lum = (c: number[]) => c.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const contraste = (a: number[], b: number[]) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const nomDe = (v: string) => /^var\(--([\w-]+)\)$/.exec(v)?.[1] ?? "";
+  for (const [libelle, b] of Object.entries(BADGE_STYLE_MAP)) assert.ok(contraste(valeur(nomDe(b.backgroundColor)), valeur(nomDe(b.color))) >= 4.5, libelle);
+  assert.equal(new Set(Object.values(BADGE_STYLE_MAP).map((b) => `${valeur(nomDe(b.backgroundColor))}|${b.color}|${b.border ?? ""}`)).size, 6, "six etiquettes distinctes");
+  // Fond presque opaque : pire cas, une photo noire ou blanche dessous (elle est voilee a 50 % de creme).
+  for (const c of ["sapin", "cuivre", "creme", "blanc"]) {
+    const opacite = Number(/, (0\.\d+)\)$/.exec(variables.find(([n]) => n === `banner-${c}-bg`)?.[1] ?? "")?.[1] ?? 1);
+    for (const photo of [0, 255]) {
+      const fond = valeur(`banner-${c}-bg`).map((x, i) => x * opacite + (1 - opacite) * ((photo + valeur("banner-ground")[i]) / 2));
+      assert.ok(contraste(fond, valeur(`banner-${c}-text`)) >= 4.5, `${c} ${photo}`);
+    }
+  }
+  const carte = /data-fiche-mandate-exclusive[\s\S]*?<\/div>/.exec(lire("components/property/fiche/FicheAdvisorColumn.tsx"))?.[0] ?? "";
+  assert.ok(carte.includes("bg-copper p-5 text-bg-contrast") && /bg-bg-contrast [^"]*text-copper/.test(carte) && !/white|style=|mandate-exclu-/.test(carte));
 });
 
 // Le statut 404 et le document complet se verifient sur le build : tests/seo/redirects.spec.ts.

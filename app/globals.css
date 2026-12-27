@@ -149,34 +149,34 @@ body {
   --text-muted:     rgba(31, 34, 26, 0.6);
   --border-subtle:  rgba(31, 34, 26, 0.10);
 
-  /* ── Badges commerciaux (palette dédiée, hors palette stricte 4).
+  /* ── Badges commerciaux : palette stricte (27 déc. 2026).
      Couleurs FIGÉES jour=nuit, dupliquées dans :root.dark pour
-     explicitness (cf. pattern --bg-contrast / --text-contrast). ── */
-  --badge-exclu:        #7A3B3B;  /* Exclusivité — bordeaux */
-  --badge-nouveau:      #5A6B4A;  /* Nouveau — vert sapin */
-  --badge-nouveau-prix: #8A6D2F;  /* Nouveau prix — or bronze */
-  --badge-opportunite:  #e0af6e;  /* Opportunité — cuivre (alias --copper, texte sapin) */
-  --badge-investment:   #3E5563;  /* Investissement — bleu ardoise */
-  --badge-discover:     #1F221A;  /* À découvrir — sapin + filet cuivre, texte cuivre */
+     explicitness (cf. pattern --bg-contrast / --text-contrast).
+     Texte et filet : lib/badge-style.ts. ── */
+  --badge-exclu:        #1F221A;  /* Exclusivité : sapin, texte cuivre */
+  --badge-nouveau:      #F0E6CC;  /* Nouveau : crème, texte sapin */
+  --badge-nouveau-prix: #F0E6CC;  /* Nouveau prix : crème, texte et filet sapin */
+  --badge-opportunite:  #E0AF6E;  /* Opportunité : cuivre, texte sapin */
+  --badge-investment:   #E0AF6E;  /* Investissement : cuivre, texte et filet sapin */
+  --badge-discover:     #1F221A;  /* À découvrir : sapin, texte et filet cuivre */
+  --badge-texte-sapin:  #1F221A;
+  --badge-texte-cuivre: #E0AF6E;
 
   /* ── Bandeaux Sous compromis / Vendu / Loué (nov. 2026, SQL 35).
      FIGÉS jour=nuit : le bandeau est posé sur une photo, jamais sur le fond
-     du site. Lus par components/property/StatusBanner.tsx. ── */
-  /* Carte "Mandat exclusif" de la fiche (nov. 2026) : dégradé cuivre
-     assombri pour un texte blanc lisible (5,2:1 au plus clair). */
-  --mandate-exclu-from:   #7F5D30;  /* #8B6635 -> #7F5D30 (10 dec. 2026) : texte blanc /80 a 4,5:1 */
-  --mandate-exclu-to:     #5E4424;
+     du site. Lus par components/property/StatusBanner.tsx. Palette stricte
+     (27 déc. 2026) : texte cuivre sur sapin, texte sapin ailleurs. ── */
   --banner-ground:        #F0E6CC;  /* fond crème sous la photo à 50 % */
   --banner-sapin-bg:      rgba(31, 34, 26, 0.92);
-  --banner-sapin-text:    #F0E6CC;
-  --banner-sapin-line:    #D4A574;
-  --banner-cuivre-bg:     linear-gradient(90deg, #B8865A 0%, #D4A574 50%, #B8865A 100%);
+  --banner-sapin-text:    #E0AF6E;
+  --banner-sapin-line:    #E0AF6E;
+  --banner-cuivre-bg:     #E0AF6E;
   --banner-cuivre-text:   #1F221A;
   --banner-cuivre-line:   #1F221A;
   --banner-creme-bg:      rgba(240, 230, 204, 0.95);
   --banner-creme-text:    #1F221A;
-  --banner-creme-line:    #B8865A;
-  --banner-blanc-bg:      rgba(255, 255, 255, 0.95);
+  --banner-creme-line:    #E0AF6E;
+  --banner-blanc-bg:      rgba(250, 245, 233, 0.95);  /* blanc chaud */
   --banner-blanc-text:    #1F221A;
   --banner-blanc-line:    #1F221A;
 }
@@ -215,12 +215,14 @@ body {
   --border-subtle:  rgba(240, 230, 204, 0.10);
 
   /* ── Badges commerciaux (FIGÉS jour=nuit, dupliqués depuis :root) ── */
-  --badge-exclu:        #7A3B3B;
-  --badge-nouveau:      #5A6B4A;
-  --badge-nouveau-prix: #8A6D2F;
-  --badge-opportunite:  #e0af6e;
-  --badge-investment:   #3E5563;
+  --badge-exclu:        #1F221A;
+  --badge-nouveau:      #F0E6CC;
+  --badge-nouveau-prix: #F0E6CC;
+  --badge-opportunite:  #E0AF6E;
+  --badge-investment:   #E0AF6E;
   --badge-discover:     #1F221A;
+  --badge-texte-sapin:  #1F221A;
+  --badge-texte-cuivre: #E0AF6E;
 }
 
 /* Lancement (10 dec. 2026) : points de rupture du menu complet du haut

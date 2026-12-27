@@ -99,8 +99,7 @@ export function MandateDetailModal({ mandate, open, onClose }: Props) {
 
         <header className="mb-6 border-b border-line pb-6">
           <p
-            className="font-mono text-[11px] font-semibold uppercase tracking-[0.3em]"
-            style={{ color: mandate.accent }}
+            className="font-mono text-[11px] font-semibold uppercase tracking-[0.3em] text-gold-text"
           >
             {mandate.eyebrow}
           </p>

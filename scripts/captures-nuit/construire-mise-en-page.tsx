@@ -59,7 +59,8 @@ async function main() {
     cover_image: PHOTO, published_at: `2026-12-0${n}T10:00:00Z`, is_published: true, author: "Julien Brebion", primary_tag: "vente", tags: ["vente"], faq_fr: null, faq_en: null, faq_de: null, meta_title: null, meta_description: null, commune: null, show_standard_ending: false,
   });
   Object.assign(db.tables, {
-    properties: [1, 2, 3, 4].map((n) => bien(n)),
+    // Deux etiquettes et un bandeau, visibles sur l'accueil et sous la fiche (biens similaires).
+    properties: [bien(1), bien(2, { badge: "Exclusivité" }), bien(3, { badge: "Nouveau prix" }), bien(4, { status_banner: "under_compromise", banner_position: "straight", banner_color: "sapin" })],
     property_images: [1, 2, 3, 4].flatMap((n) => [1, 2, 3, 4, 5].map((s) => ({ id: ID(n * 10 + s), property_id: ID(n), url: PHOTO, sort: s }))),
     blog_posts: [1, 2, 3, 4].map(article),
     reglages_prix: lignesTarifs(),
