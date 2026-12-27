@@ -68,8 +68,10 @@ export function Header() {
       data-entete-site=""
       className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
         scrolled
-          ? "border-b border-line bg-bg/95 backdrop-blur-md"
-          : "border-b border-transparent bg-bg/85 backdrop-blur-sm"
+          ? // 27 dec. 2026 : fond plein. Avant, bg-bg/85 et bg-bg/95 : le titre
+            // de la page se lisait a travers l'en-tete pendant le defilement.
+            "border-b border-line bg-bg"
+          : "border-b border-transparent bg-bg"
       }`}
     >
       {/* Lancement (10 dec. 2026, decision de Julien) : menu complet a
@@ -191,6 +193,12 @@ function DropdownItem({
   items: readonly { href: string; key: string }[];
   t: ReturnType<typeof useTranslations>;
 }) {
+  // Titre fantome (27 dec. 2026) : la liste ne s'ouvrait et ne se fermait
+  // qu'au survol. Apres un clic, l'en-tete reste en place pendant que la page
+  // change : la souris est toujours sur « Honoraires », la liste restait donc
+  // ouverte par-dessus le titre de la nouvelle page. Un clic la ferme
+  // maintenant, jusqu'a ce que la souris quitte l'onglet.
+  const [ferme, setFerme] = useState(false);
   const triggerCls =
     "inline-flex whitespace-nowrap items-center gap-1 px-1.5 py-2 font-sans text-[15px] font-medium uppercase tracking-[0.02em] text-ink transition-colors group-hover:text-gold grandmenu:px-2 grandmenu:text-[17px]";
   const chevron = (
@@ -207,25 +215,31 @@ function DropdownItem({
     </svg>
   );
   return (
-    <div className="group relative">
+    <div className="group relative" onMouseLeave={() => setFerme(false)}>
       {href ? (
-        <Link href={href} className={triggerCls}>
+        <Link href={href} className={triggerCls} onClick={() => setFerme(true)}>
           {label}
           {chevron}
         </Link>
       ) : (
-        <button type="button" className={triggerCls}>
+        <button type="button" className={triggerCls} onClick={() => setFerme(false)}>
           {label}
           {chevron}
         </button>
       )}
-      <div className="invisible absolute left-1/2 top-full -translate-x-1/2 pt-2 opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100">
+      <div
+        data-liste-menu={ferme ? "fermee" : "au-survol"}
+        className={`invisible absolute left-1/2 top-full -translate-x-1/2 pt-2 opacity-0 ${
+          ferme ? "" : "transition-all duration-200 group-hover:visible group-hover:opacity-100"
+        }`}
+      >
         <div className="min-w-[240px] overflow-hidden rounded-md border border-line bg-bg shadow-lg shadow-ink/10">
           <ul className="py-2">
             {items.map((it) => (
               <li key={it.href}>
                 <Link
                   href={it.href}
+                  onClick={() => setFerme(true)}
                   className="block px-4 py-2 font-sans text-sm text-ink-mid transition-colors hover:bg-bg-soft hover:text-gold-text"
                 >
                   {t(it.key)}
