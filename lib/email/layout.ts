@@ -14,7 +14,7 @@ import { langueEmailDe, TEXTES_EMAIL, type LangueEmail } from "@/lib/email/model
 
 export type { LangueEmail } from "@/lib/email/modeles-clients";
 
-export const EMAIL_COLORS = { cream: "#F0E6CC", fir: "#1F221A", copper: "#E0AF6E", bronze: "#7A5428", paper: "#FBF7EC" } as const;
+export const EMAIL_COLORS = { cream: "#F0E6CC", fir: "#1F221A", copper: "#E0AF6E", paper: "#FBF7EC" } as const;
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://mapaproperty.lu").replace(/\/+$/, "");
 export const EMAIL_LOGO_URL = `${SITE_URL}/logo_mapa_jour.png`;
 
@@ -27,7 +27,7 @@ export function textToHtml(text: string): string {
     .split(/\n{2,}/)
     .map((para) => {
       const html = escapeHtml(para)
-        .replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" style="color:${EMAIL_COLORS.bronze};text-decoration:underline">${u}</a>`)
+        .replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" style="color:${EMAIL_COLORS.fir};text-decoration:underline">${u}</a>`)
         .replace(/\n/g, "<br>");
       return `<p style="margin:0 0 16px 0">${html}</p>`;
     })
@@ -41,7 +41,7 @@ export function textToHtml(text: string): string {
 export function emailHtml(args: { text: string; lang?: string; preferences?: { url: string; label: string; note: string } | null }): string {
   const c = EMAIL_COLORS;
   const prefs = args.preferences
-    ? `<p style="margin:24px 0 0 0;font-size:13px;line-height:1.5;color:${c.fir}">${escapeHtml(args.preferences.note)} <a href="${args.preferences.url}" style="color:${c.bronze};font-weight:bold;text-decoration:underline">${escapeHtml(args.preferences.label)}</a></p>`
+    ? `<p style="margin:24px 0 0 0;font-size:13px;line-height:1.5;color:${c.fir}">${escapeHtml(args.preferences.note)} <a href="${args.preferences.url}" style="color:${c.fir};font-weight:bold;text-decoration:underline">${escapeHtml(args.preferences.label)}</a></p>`
     : "";
   return `<!doctype html><html lang="${args.lang ?? "fr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"></head>
 <body style="margin:0;padding:0;background:${c.cream};color:${c.fir}">

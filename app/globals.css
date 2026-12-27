@@ -134,10 +134,11 @@ body {
   --line-strong:  rgba(31, 34, 26, 0.26);
   /* Texte cuivre LISIBLE (nov. 2026) : boutons, pastilles, liens-boutons
      posés sur le fond du site. Le cuivre #e0af6e sur crème ne donne que
-     1,6:1 ; en clair, cuivre foncé (5,4:1 sur crème) ; en sombre, le cuivre
-     habituel (8,1:1 sur sapin). S'inverse avec le fond. */
-  --gold-text:    #7A5428;
-  --gold-text-clair: #7A5428;  /* cuivre foncé, pour les cartes claires posées dans un bloc sombre */
+     1,6:1 ; en clair, sapin (13:1 sur crème, palette stricte du 27 dec.
+     2026) ; en sombre, le cuivre habituel (8,1:1 sur sapin). S'inverse
+     avec le fond. */
+  --gold-text:    #1F221A;
+  --gold-text-clair: #1F221A;  /* sapin, pour les cartes claires posées dans un bloc sombre */
 
   /* ── Tokens sémantiques — palette Forêt stricte ── */
   --copper:         #e0af6e;                 /* cuivre citron — fixe 2 modes */
@@ -242,7 +243,7 @@ body {
 
 /* Texte d'accent copper — solid color, pas de gradient transparent */
 .gold-text {
-  color: var(--gold-text);  /* cuivre foncé en jour (contraste AA), cuivre en nuit et sur sapin */
+  color: var(--gold-text);  /* sapin en jour (contraste AA), cuivre en nuit et sur sapin */
 }
 
 html {
@@ -426,7 +427,7 @@ p {
 
 /* Tableaux éditoriaux — colonnes alignées, cellules respirantes
    (POL2-1). Padding ≥16px horizontal / ≥12px vertical, en-têtes
-   copper #e0af6e small-caps, filet bas copper translucide par ligne. */
+   small-caps (sapin en jour, cuivre en nuit), filet bas copper translucide par ligne. */
 .prose-mapa table {
   table-layout: auto;
   width: 100%;
@@ -448,7 +449,7 @@ p {
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #e0af6e;
+  color: var(--gold-text);
 }
 
 @media print {
@@ -813,8 +814,8 @@ table[data-fiches] :is(th, td) {
 /* ============================================================
    Contraste AA (10 dec. 2026). En mode jour, le cuivre ne donne
    que 1,5:1 sur crème : tout TEXTE cuivre (text-gold, -deep, -bright,
-   accent-warm, et leurs survols) prend le cuivre foncé --gold-text
-   (4,9 a 5,4:1). Fonds, bordures et filets cuivre ne changent
+   accent-warm, et leurs survols) prend le sapin de --gold-text
+   (11,7 a 14,8:1). Fonds, bordures et filets cuivre ne changent
    pas. Dans les blocs sombres du mode jour (sapin, photo assombrie),
    --gold-text redevient le cuivre habituel (8:1 sur sapin).
    L'admin garde ses propres regles (app/admin/admin-theme.css).

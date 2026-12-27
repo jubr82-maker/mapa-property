@@ -92,8 +92,8 @@ await test("localite du bien : une case visible des le premier affichage, puis l
   }
 });
 
-await test("site public : plus aucun vert citron, plus aucun halo colore", () => {
-  const vert = /cfe542|207,\s*229,\s*66|cta-lime-glow|\blime\b|shadow-gold/i;
+await test("site public : plus aucun vert citron, aucun cuivre fonce, plus aucun halo colore", () => {
+  const vert = /cfe542|7a5428|122,\s*84,\s*40|207,\s*229,\s*66|cta-lime-glow|\blime\b|shadow-gold/i;
   const fichiers = (d: string): string[] =>
     readdirSync(join(racine, d), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? fichiers(`${d}/${f.name}`) : /\.(tsx?|css|svg|mjs)$/.test(f.name) ? [`${d}/${f.name}`] : []));
   const publics = ["app", "components", "lib", "public"].flatMap(fichiers).filter((f) => !/(^|\/)admin\//.test(f));

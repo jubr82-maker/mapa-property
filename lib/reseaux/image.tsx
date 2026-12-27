@@ -23,7 +23,6 @@ export const POLICES = () => [
 const SAPIN = "#1F221A";
 const CREME = "#F0E6CC";
 const CUIVRE = "#E0AF6E";
-const CUIVRE_FONCE = "#7A5428";
 
 /** Hauteur de la ligne au bord de chaque image, entre le logo (0) et le texte (1) : la sortie de l'une est l'entree de la suivante. */
 const HAUTEURS = [0.4, 0.75, 0.3, 0.7, 0.35, 0.65];
@@ -36,7 +35,8 @@ export function imagePublication(a: { modele: Modele; contenu: Contenu; format: 
   const clair = serieDe(a.modele) === "acquereurs";
   const fond = clair ? CREME : SAPIN;
   const encre = clair ? SAPIN : CREME;
-  const accent = clair ? CUIVRE_FONCE : CUIVRE;
+  // Ligne en cuivre partout ; petits textes en sapin sur fond creme.
+  const accent = clair ? SAPIN : CUIVRE;
   const story = a.format === "story";
   // Story : haut et bas laisses libres, l'application y pose ses boutons.
   const haut = story ? 270 : 92;
@@ -52,7 +52,7 @@ export function imagePublication(a: { modele: Modele; contenu: Contenu; format: 
     (
       <div style={{ width, height, display: "flex", flexDirection: "column", justifyContent: "space-between", background: fond, color: encre, padding: `${haut}px 92px ${bas}px`, fontFamily: "Archivo", position: "relative" }}>
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ position: "absolute", left: 0, top: 0 }}>
-          <path d={`M-10 ${y0} C ${width * 0.34} ${y0 - 90}, ${width * 0.6} ${y1 + 90}, ${width + 10} ${y1}`} fill="none" stroke={accent} strokeWidth={5} />
+          <path d={`M-10 ${y0} C ${width * 0.34} ${y0 - 90}, ${width * 0.6} ${y1 + 90}, ${width + 10} ${y1}`} fill="none" stroke={CUIVRE} strokeWidth={5} />
         </svg>
         {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- rendu next/og, pas une page */}
         <img src={clair ? LOGO_JOUR : LOGO_NUIT} width={largeurLogo} height={Math.round((largeurLogo * logoH) / logoL)} style={{ marginLeft: clair ? 0 : -9 }} />
