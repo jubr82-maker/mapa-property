@@ -120,7 +120,9 @@ export function EstimationsTableau({
                         <span className="kn-etiquette" data-parcours={visite.parcours}>{t(`list.parcours_${visite.parcours}`)}</span>
                         {visite.demandee ? <span className="kn-etiquette kn-etiquette-vive">{t(visite.surDevis ? "list.devis" : visite.parcours === "vente" ? "list.visite_gratuite" : "list.visite_payante")}</span> : null}
                       </div>
-                    ) : null}
+                    ) : (
+                      <div className="mt-1"><span className="kn-etiquette kn-etiquette-vive" data-parcours="a_qualifier">{t("list.a_qualifier")}</span></div>
+                    )}
                   </Link>
                 </td>
                 <td className="k-num px-4 py-3">

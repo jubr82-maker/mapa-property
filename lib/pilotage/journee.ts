@@ -8,7 +8,8 @@ import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { luxembourgInstant as instantLux, luxembourgIsoDate } from "@/lib/datetime";
 import type { StatutAvis } from "@/lib/estimation/avis-donnees";
 import type { Avis } from "@/lib/estimation/avis";
-import { lireVisite, type Parcours } from "@/lib/estimation/tarifs-visite";
+import { lireVisite, parcoursDe, RAISONS, type Parcours } from "@/lib/estimation/tarifs-visite";
+import { suiviDepuis } from "@/lib/estimation/visite-suivi";
 import { ajouterJours, type Lieu, type Modele } from "@/lib/reseaux/catalogue";
 import { chargerPublications } from "@/lib/reseaux/publications";
 import { chargerSemaine, expireLe, resultatANoter, type Etape, type PublicationSemaine } from "@/lib/reseaux/semaine";
@@ -24,6 +25,12 @@ export type DetailTache =
   | { genre: "avis"; type: string; commune: string; statut: StatutAvis; parcours: Parcours | null; visite: "gratuite" | "payante" | "devis" | null }
   /** Demande sans projet de vente dont la visite est sur devis : fermee par « Devis envoye » dans la demande. */
   | { genre: "devis"; type: string; commune: string }
+  /** Visite demandee : fermee seulement par « planifiee » ou « refusee » dans la demande, quel que soit l'etat de l'avis. */
+  | { genre: "visite"; type: string; commune: string; visite: "gratuite" | "payante" | "devis" }
+  /** Demande « A qualifier » : fermee par le choix de la raison dans la demande. */
+  | { genre: "raison"; type: string; commune: string }
+  /** Les autres demandes « A qualifier », au-dela des plus recentes. */
+  | { genre: "raisons"; n: number }
   | { genre: "affaire"; reference: string; le: string }
   | { genre: "kyc"; reference: string }
   /** retard : jour prevu, si la publication n'a pas ete faite ce jour-la. */
@@ -75,6 +82,21 @@ const nombre = async (q: PromiseLike<{ count: number | null; error: unknown }>):
   }
 };
 
+const PAGE = 500;
+/** Toutes les lignes, page par page : une tache ne disparait jamais parce que la liste est longue. */
+async function toutLire<T>(page: (de: number, a: number) => PromiseLike<{ data: unknown; error: { code?: string } | null }>): Promise<{ lignes: T[]; error: { code?: string } | null }> {
+  const lignes: T[] = [];
+  for (let de = 0; ; de += PAGE) {
+    const { data, error } = await page(de, de + PAGE - 1);
+    if (error) return { lignes, error };
+    const lot = (data ?? []) as T[];
+    lignes.push(...lot);
+    if (lot.length < PAGE) return { lignes, error: null };
+  }
+}
+/** Demandes « A qualifier » montrees une par une ; les autres en une seule tache. */
+const RAISONS_VISIBLES = 10;
+
 export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()): Promise<Journee> {
   const jour = luxembourgIsoDate(maintenant);
   const debut = instantLux(jour).toISOString();
@@ -106,26 +128,35 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
   // Demande supprimee dans l'admin : son avis n'est plus a faire.
   const lus = [...((avisRestants.data ?? []) as LigneAvisJour[]), ...((avisFaits.data ?? []) as LigneAvisJour[])];
   // Raison et visite de chaque demande : aucun champ personnel n'est lu ici.
-  const [demandesLues, surDevis] = await Promise.all([
+  const connues = [...RAISONS, "plus_tard"].join(",");
+  const [demandesLues, visites, sansRaison, journal] = await Promise.all([
     lus.length ? sb.from("estimation_requests").select("id,status,inputs").in("id", lus.map((a) => a.estimation_id)) : null,
-    sb.from("estimation_requests").select("id,status,inputs").eq("inputs->>visiteSurDevis", "true").neq("status", "deleted").order("created_at", { ascending: true }).limit(100),
+    toutLire<LigneDemande>((de, a) => sb.from("estimation_requests").select("id,status,inputs").eq("inputs->>visiteDemandee", "true").neq("status", "deleted").order("created_at", { ascending: true }).order("id").range(de, a)),
+    toutLire<LigneDemande>((de, a) => sb.from("estimation_requests").select("id,status,inputs").neq("status", "deleted").or(`inputs->>delaiVente.is.null,inputs->>delaiVente.not.in.(${connues})`).order("created_at", { ascending: false }).order("id").range(de, a)),
+    toutLire<{ estimation_id: string; evenement: string; le: string }>((de, a) => sb.from("estimation_visite_journal").select("estimation_id,evenement,le").in("evenement", ["devis_envoye", "visite_planifiee", "visite_refusee", "visite_a_planifier"]).order("id", { ascending: false }).range(de, a)),
   ]);
   const parId = new Map(((demandesLues?.data ?? []) as LigneDemande[]).map((d) => [d.id, d]));
   const retirees = new Set([...parId.values()].filter((d) => d.status === "deleted").map((d) => d.id));
-  const visiteDe = (id: string) => {
-    const v = lireVisite(parId.get(id)?.inputs);
+  const visiteDe = (inputs: LigneDemande["inputs"] | undefined) => {
+    const v = lireVisite(inputs);
     return { parcours: v.parcours, visite: !v.demandee ? null : v.surDevis ? ("devis" as const) : v.parcours === "vente" ? ("gratuite" as const) : ("payante" as const) };
   };
+  const texte = (v: unknown) => (typeof v === "string" ? v : "");
+  const bien = (d: LigneDemande) => ({ type: texte(d.inputs?.type), commune: texte(d.inputs?.commune) });
   const avisDuJour = lus.filter((a) => !retirees.has(a.estimation_id));
   const aEnvoyer = avisDuJour.filter((a) => a.statut !== "envoye");
   for (const a of avisDuJour)
-    ajouter(`avis:${a.estimation_id}`, { genre: "avis", type: a.avis?.type ?? "", commune: a.avis?.commune ?? "", statut: a.statut, ...visiteDe(a.estimation_id) }, `/admin/estimations/${a.estimation_id}`, a.echeance, a.statut === "envoye");
-  const devis = ((surDevis.data ?? []) as LigneDemande[]).filter((d) => d.status !== "closed");
-  const faits = devis.length ? await sb.from("estimation_visite_journal").select("estimation_id").eq("evenement", "devis_envoye").in("estimation_id", devis.map((d) => d.id)) : null;
-  const devisFaits = new Set(((faits?.data ?? []) as { estimation_id: string }[]).map((l) => l.estimation_id));
-  for (const d of devis.filter((x) => !devisFaits.has(x.id))) {
-    const texte = (v: unknown) => (typeof v === "string" ? v : "");
-    ajouter(`devis:${d.id}`, { genre: "devis", type: texte(d.inputs?.type), commune: texte(d.inputs?.commune) }, `/admin/estimations/${d.id}`, null);
+    ajouter(`avis:${a.estimation_id}`, { genre: "avis", type: a.avis?.type ?? "", commune: a.avis?.commune ?? "", statut: a.statut, ...visiteDe(parId.get(a.estimation_id)?.inputs) }, `/admin/estimations/${a.estimation_id}`, a.echeance, a.statut === "envoye");
+  const aQualifier = sansRaison.lignes.filter((d) => !parcoursDe(d.inputs?.delaiVente));
+  for (const d of aQualifier.slice(0, RAISONS_VISIBLES)) ajouter(`raison:${d.id}`, { genre: "raison", ...bien(d) }, `/admin/estimations/${d.id}`, null);
+  if (aQualifier.length > RAISONS_VISIBLES) ajouter("raison:autres", { genre: "raisons", n: aQualifier.length - RAISONS_VISIBLES }, "/admin/estimations", null);
+  const evenements = new Map<string, { evenement: string; le: string }[]>();
+  for (const l of journal.lignes) evenements.set(l.estimation_id, [...(evenements.get(l.estimation_id) ?? []), l]);
+  for (const d of visites.lignes) {
+    const suivi = suiviDepuis(evenements.get(d.id) ?? []);
+    const { visite } = visiteDe(d.inputs);
+    if (visite && suivi.visite === "a_planifier") ajouter(`visite:${d.id}`, { genre: "visite", ...bien(d), visite }, `/admin/estimations/${d.id}`, null);
+    if (visite === "devis" && d.status !== "closed" && !suivi.devisLe) ajouter(`devis:${d.id}`, { genre: "devis", ...bien(d) }, `/admin/estimations/${d.id}`, null);
   }
   for (const a of (affaires.data ?? []) as { reference: string; date_compromis_prevue: string }[])
     ajouter(`affaire:${a.reference}`, { genre: "affaire", reference: a.reference, le: a.date_compromis_prevue }, `/admin/affaires/${a.reference}`, instantLux(a.date_compromis_prevue.slice(0, 10)).toISOString());
@@ -166,7 +197,8 @@ export async function chargerJournee(sb: SupabaseClient, maintenant = new Date()
     },
     taches: trier(taches),
     coches: !coches.error && !main.error,
-    incomplete: [avisRestants, affaires, kyc, surDevis].some((x) => x.error) || !semaine.disponible,
+    // SQL 74 pas encore lance : aucune visite n'a pu etre planifiee, toutes restent a faire.
+    incomplete: [avisRestants, affaires, kyc, visites, sansRaison].some((x) => x.error) || (journal.error !== null && !sqlAbsent(journal.error)) || !semaine.disponible,
   };
 }
 

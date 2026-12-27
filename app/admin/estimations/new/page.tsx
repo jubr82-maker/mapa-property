@@ -2,6 +2,8 @@ import { Retour } from "@/app/admin/_k/Retour";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { tEstimation } from "@/lib/estimation/avis-textes";
+import { RAISONS } from "@/lib/estimation/tarifs-visite";
 import { NewEstimationForm } from "./NewEstimationForm";
 
 // Création manuelle d'une estimation. Auth SSR obligatoire,
@@ -9,6 +11,8 @@ import { NewEstimationForm } from "./NewEstimationForm";
 export default async function NewEstimationPage() {
   await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_estimations" });
+  // Memes libelles que la fiche de la demande.
+  const te = tEstimation("fr");
 
   return (
     <div className="space-y-6">
@@ -21,7 +25,7 @@ export default async function NewEstimationPage() {
           {t("new.intro")}
         </p>
       </header>
-      <NewEstimationForm />
+      <NewEstimationForm raisons={RAISONS.map((r) => [r, te(`fiche.p_${r}`)])} />
     </div>
   );
 }

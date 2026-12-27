@@ -7,8 +7,10 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
-export type EmailACopier = { ok: true; to: string; objet: string; html: string; text: string } | { ok: false; erreur: string };
-export type ReponseDepot = { ok: true } | { ok: false; erreur: string };
+/** `quand` : date de l'envoi ou du brouillon qui empeche d'en faire un autre. */
+type Echec = { ok: false; erreur: string; quand?: { date: string; heure: string } };
+export type EmailACopier = { ok: true; to: string; objet: string; html: string; text: string } | Echec;
+export type ReponseDepot = { ok: true } | Echec;
 
 type Props = {
   /** Interrupteur OUTLOOK_BROUILLONS_ACTIF, lu cote serveur (jamais une valeur secrete). */
@@ -26,7 +28,7 @@ export function BrouillonOutlook({ actif, preparer, deposer, desactive = false, 
   const t = useTranslations("admin_outlook");
   const [enCours, demarrer] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
-  const erreur = (c: string) => (t.has(`erreur_${c}`) ? t(`erreur_${c}`) : t("erreur_depot"));
+  const erreur = (e: Echec) => (t.has(`erreur_${e.erreur}`) ? t(`erreur_${e.erreur}`, e.quand ?? { date: "?", heure: "?" }) : t("erreur_depot"));
   const lancer = (f: () => Promise<string>) =>
     demarrer(async () => {
       setMessage(null);
@@ -47,13 +49,13 @@ export function BrouillonOutlook({ actif, preparer, deposer, desactive = false, 
         return t(piece ? "copie_faite_piece" : "copie_faite");
       } catch {
         const r = await p;
-        return r.ok ? t("copie_refusee") : erreur(r.erreur);
+        return r.ok ? t("copie_refusee") : erreur(r);
       }
     });
   const ouvrir = () =>
     lancer(async () => {
       const r = await preparer();
-      if (!r.ok) return erreur(r.erreur);
+      if (!r.ok) return erreur(r);
       window.location.href = `mailto:${encodeURIComponent(r.to)}?subject=${encodeURIComponent(r.objet)}`;
       return t("ouverture_faite");
     });
@@ -68,8 +70,8 @@ export function BrouillonOutlook({ actif, preparer, deposer, desactive = false, 
           onClick={() =>
             lancer(async () => {
               const r = await deposer();
-              if (!r.ok) return erreur(r.erreur);
               onDepose?.();
+              if (!r.ok) return erreur(r);
               return t("depose");
             })
           }

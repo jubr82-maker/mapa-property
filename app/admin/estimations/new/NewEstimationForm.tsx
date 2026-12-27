@@ -15,13 +15,14 @@ const inputCls =
 const labelCls =
   "font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70";
 
-export function NewEstimationForm() {
+export function NewEstimationForm({ raisons }: { raisons: [string, string][] }) {
   const t = useTranslations("admin_estimations");
   const tn = useTranslations("admin_notices");
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [f, setF] = useState({
+    delaiVente: "",
     type: "appartement",
     country: DEFAULT_COUNTRY,
     commune: "",
@@ -43,6 +44,10 @@ export function NewEstimationForm() {
 
   async function submit() {
     setErr(null);
+    if (!f.delaiVente) {
+      setErr(t("new.raisonRequired"));
+      return;
+    }
     if (!f.price_mid || Number(f.price_mid) <= 0) {
       setErr(t("new.priceMidRequired"));
       return;
@@ -53,6 +58,7 @@ export function NewEstimationForm() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
+          delaiVente: f.delaiVente,
           type: f.type,
           country: f.country,
           commune: f.commune || undefined,
@@ -73,6 +79,8 @@ export function NewEstimationForm() {
         setErr(
           body?.error === "missing_price_mid"
             ? t("new.priceMidRequired")
+            : body?.error === "raison"
+            ? t("new.raisonRequired")
             : body?.message || tn("err_http", { status: res.status }),
         );
         return;
@@ -88,6 +96,15 @@ export function NewEstimationForm() {
 
   return (
     <div className="max-w-3xl space-y-6 rounded-2xl border border-[#3D4F63]/15 bg-white p-6">
+      <label className="flex flex-col gap-1.5">
+        <span className={labelCls}>{t("new.raison")}</span>
+        <select className={inputCls} value={f.delaiVente} required aria-required="true" onChange={(e) => set("delaiVente", e.target.value)}>
+          <option value="">{t("new.choisir")}</option>
+          {raisons.map(([v, l]) => (
+            <option key={v} value={v}>{l}</option>
+          ))}
+        </select>
+      </label>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <label className="flex flex-col gap-1.5">
           <span className={labelCls}>{t("new.type")}</span>

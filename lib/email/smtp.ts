@@ -162,6 +162,8 @@ export interface SendMailArgs {
   corpsClient?: string;
   /** 27 dec. 2026 : ligne avant la signature, a la place de la formule de fin du modele. */
   finClient?: string;
+  /** 27 dec. 2026 : jamais de seconde tentative si le premier essai a peut-etre abouti (avis, rapport). */
+  unique?: boolean;
 }
 
 /**
@@ -235,6 +237,20 @@ export type EmailKind =
 export interface SendMailResult {
   ok: boolean;
   error?: string;
+  /** Echec sans preuve que rien n'est parti : la reponse du serveur s'est perdue. */
+  incertain?: boolean;
+}
+
+/**
+ * Codes de nodemailer qui prouvent que l'e-mail n'est PAS parti : refus du
+ * compte, de l'adresse ou du message par le serveur, ou connexion jamais
+ * ouverte. Tout le reste (coupure, delai depasse) peut arriver apres que le
+ * serveur a accepte le message : l'envoi est alors incertain.
+ */
+const REFUS_CERTAINS = new Set(["EAUTH", "ENOAUTH", "EDNS", "EENVELOPE", "EMESSAGE", "EREQUIRETLS"]);
+function nonParti(e: unknown): boolean {
+  const x = e as { code?: string; syscall?: string; message?: string } | null;
+  return REFUS_CERTAINS.has(x?.code ?? "") || x?.syscall === "connect" || x?.message === "Connection timeout" || x?.message === "Greeting never received";
 }
 
 async function attemptSend(
@@ -256,7 +272,7 @@ async function attemptSend(
     });
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: errorCode(e) };
+    return { ok: false, error: errorCode(e), incertain: !nonParti(e) };
   }
 }
 
@@ -340,7 +356,7 @@ export async function sendMail(args: SendMailArgs): Promise<SendMailResult> {
   }
 
   let result = await attemptSend(transporter, args);
-  if (!result.ok) {
+  if (!result.ok && !(args.unique && result.incertain)) {
     console.error("[email/smtp] premier envoi echoue, nouvelle tentative", {
       recipients,
       error: result.error,
@@ -350,7 +366,7 @@ export async function sendMail(args: SendMailArgs): Promise<SendMailResult> {
   }
 
   if (!result.ok) {
-    console.error("[email/smtp] envoi abandonne apres deux tentatives", {
+    console.error("[email/smtp] envoi abandonne", {
       recipients,
       error: result.error,
     });

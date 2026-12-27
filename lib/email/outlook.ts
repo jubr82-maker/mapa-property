@@ -18,7 +18,8 @@ export interface EmailPret {
   text: string;
   pieces?: { filename: string; content: Buffer; contentType: string }[];
 }
-export type RaisonBrouillon = "eteint" | "configuration" | "destinataire" | "depot";
+/** « incertain » : la reponse du serveur s'est perdue pendant le depot, le brouillon existe peut-etre. */
+export type RaisonBrouillon = "eteint" | "configuration" | "destinataire" | "depot" | "incertain";
 export type ResultatBrouillon = { ok: true } | { ok: false; raison: RaisonBrouillon };
 
 /** Ce qui sert d'imapflow (le vrai client, ou un faux client dans les controles). */
@@ -104,6 +105,7 @@ export async function deposerBrouillon(
   // Destinataire vide permis : Julien le choisit dans Outlook.
   if (e.to && !adresseValable(e.to)) return { ok: false, raison: "destinataire" };
   let client: ClientImap | null = null;
+  let depotCommence = false;
   try {
     const message = await construireMessage(e);
     client = await (options.creerClient ?? clientReel)(reglages);
@@ -113,14 +115,17 @@ export async function deposerBrouillon(
       console.error("[outlook] dossier des brouillons introuvable");
       return { ok: false, raison: "depot" };
     }
+    depotCommence = true;
     const depose = await client.append(dossier, message, ["\\Draft", "\\Seen"]);
     if (!depose) return { ok: false, raison: "depot" };
     return { ok: true };
   } catch (err) {
     // Code technique seulement : le message d'une erreur peut citer le compte.
-    const code = (err as { code?: unknown } | null)?.code;
+    const e = err as { code?: unknown; responseStatus?: unknown; serverResponseCode?: unknown } | null;
+    const code = e?.code;
     console.error("[outlook] brouillon non depose", { code: typeof code === "string" && /^[A-Za-z_]{2,40}$/.test(code) ? code : "inconnu" });
-    return { ok: false, raison: "depot" };
+    // Refus ecrit par le serveur : rien n'est depose. Coupure pendant le depot : on ne sait pas.
+    return { ok: false, raison: depotCommence && !e?.responseStatus && !e?.serverResponseCode ? "incertain" : "depot" };
   } finally {
     if (client) await client.logout().catch(() => client?.close());
   }

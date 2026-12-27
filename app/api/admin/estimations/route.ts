@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { insertScelle } from "@/lib/lead-insert";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { RAISONS } from "@/lib/estimation/tarifs-visite";
 import { boundedNumber, invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 
 const num = (v: unknown) => (typeof v === "number" ? boundedNumber(v, 0, 1_000_000_000) ?? undefined : undefined);
@@ -42,10 +43,16 @@ export async function POST(req: Request) {
     price_low?: number;
     price_mid?: number;
     price_high?: number;
+    delaiVente?: string;
   }>(req);
   if (!body) return NextResponse.json({ error: "too_large" }, { status: 413 });
   const bad = invalidField(body as Record<string, unknown>, FIELD_RULES);
   if (bad) return NextResponse.json({ error: "invalid_field", field: bad }, { status: 400 });
+
+  // 27 dec. 2026 : la raison est obligatoire, une des 8 de la liste du formulaire public.
+  if (!(RAISONS as readonly unknown[]).includes(body.delaiVente)) {
+    return NextResponse.json({ error: "raison" }, { status: 400 });
+  }
 
   const low = num(body.price_low);
   const mid = num(body.price_mid);
@@ -63,6 +70,7 @@ export async function POST(req: Request) {
     state: body.state ?? null,
     energy: body.energy ?? null,
     year: num(body.year) ?? null,
+    delaiVente: body.delaiVente,
     manual_admin: true,
   };
 

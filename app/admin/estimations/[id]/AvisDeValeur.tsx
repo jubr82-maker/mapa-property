@@ -11,7 +11,8 @@ import { CompteARebours } from "@/components/admin/CompteARebours";
 import { calculerAvis, coherenceAchat, montantDe, type Avis } from "@/lib/estimation/avis-calcul";
 import { formatDecimal, formatPrice } from "@/lib/format/numbers";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { brouillonAvisAction, emailAvisAction, enregistrerAvisAction, envoyerAvisAction, marquerEnvoyeAction, type ReponseAvis } from "../avis-actions";
+import type { EtatEnvoi, Quand } from "@/lib/estimation/envoi-unique";
+import { abandonnerBrouillonAction, brouillonAvisAction, emailAvisAction, enregistrerAvisAction, envoyerAvisAction, marquerEnvoyeAction, type ReponseAvis } from "../avis-actions";
 
 const LANGUES = ["fr", "en", "de", "lb"] as const;
 
@@ -32,10 +33,15 @@ export interface AvisDeValeurProps {
   achat: { prixAchat?: number; anneeAchat?: number };
   divers: Record<string, number>;
   disponible: boolean;
+  /** Etat de l'envoi unique ; null : SQL 74 pas encore lance, rien ne peut partir. */
+  envoi: { etat: EtatEnvoi; quand: Quand | null } | null;
+  /** Demande sans raison (« A qualifier ») : rien ne peut partir. */
+  aQualifier: boolean;
   outlook: boolean;
   aEmail: boolean;
 }
 
+const sansDate: Quand = { date: "?", heure: "?" };
 const eur = (n: number) => formatPrice(n, "fr");
 const versNombre = (v: string): number => {
   const x = Number(v.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
@@ -84,9 +90,10 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
   const agir = (action: (id: string, c: unknown) => Promise<ReponseAvis>, succes: string) =>
     demarrer(async () => {
       setMessage(null);
-      const x = await action(p.id, changements()).catch(() => ({ ok: false as const, erreur: "enregistrement" }));
+      // Reponse perdue en route : l'e-mail est peut-etre parti. La page rechargee dit l'etat exact.
+      const x: ReponseAvis = await action(p.id, changements()).catch(() => ({ ok: false, erreur: "reponse" }));
       setConfirmer(false);
-      setMessage(x.ok ? { ok: true, texte: t(succes) } : { ok: false, texte: t.has(`erreur_${x.erreur}`) ? t(`erreur_${x.erreur}`) : t("erreur_enregistrement") });
+      setMessage(x.ok ? { ok: true, texte: t(succes) } : { ok: false, texte: t.has(`erreur_${x.erreur}`) ? t(`erreur_${x.erreur}`, x.quand ?? sansDate) : t("erreur_enregistrement") });
       router.refresh();
     });
 
@@ -96,7 +103,17 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
       <span aria-hidden="true">{unite}</span>
     </>
   );
-  const envoye = p.statut === "envoye";
+  const envoye = p.statut === "envoye" || p.envoi?.etat === "envoye";
+  const occupe = p.envoi?.etat === "brouillon" || p.envoi?.etat === "en_cours";
+  // Une seule raison a la fois, la plus utile, toujours ecrite sous les boutons.
+  const raison = envoye ? "erreur_deja_envoye"
+    : !p.disponible ? "erreur_sql70"
+    : !p.envoi ? "erreur_sql74"
+    : p.aQualifier ? "erreur_raison"
+    : p.envoi.etat === "brouillon" ? "erreur_brouillon_existe"
+    : p.envoi.etat === "en_cours" ? "erreur_non_confirme"
+    : !p.aEmail ? "erreur_sans_email"
+    : null;
 
   return (
     <section className="kn-page" aria-labelledby="avis-titre" data-avis-de-valeur>
@@ -201,10 +218,10 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
           </label>
         </div>
         <div className="kn-rang">
-          <button type="button" className="kn-btn kn-btn-2" disabled={enCours || envoye || !p.disponible} onClick={() => agir(enregistrerAvisAction, "enregistre")}>{t("enregistrer")}</button>
+          <button type="button" className="kn-btn kn-btn-2" disabled={enCours || envoye || occupe || !p.disponible} onClick={() => agir(enregistrerAvisAction, "enregistre")}>{t("enregistrer")}</button>
           <a className="kn-btn kn-btn-2" href={`/api/admin/exports/estimations/${p.id}/avis-indicatif`} download>{t("voir_pdf")}</a>
-          {!confirmer ? (
-            <button type="button" className="kn-btn" disabled={enCours || envoye || !p.disponible || !p.aEmail || r.valeur <= 0} onClick={() => setConfirmer(true)}>{t("envoyer")}</button>
+          {!confirmer || raison ? (
+            <button type="button" className="kn-btn" disabled={enCours || raison !== null || r.valeur <= 0} aria-describedby="avis-raison" data-envoyer-avis onClick={() => setConfirmer(true)}>{t("envoyer")}</button>
           ) : (
             <>
               <button type="button" className="kn-btn" disabled={enCours} onClick={() => agir(envoyerAvisAction, "envoye")}>{t("envoyer_oui", { valeur: eur(r.valeur) })}</button>
@@ -212,21 +229,23 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
             </>
           )}
         </div>
-        <p className="kn-note">{t(p.aEmail ? "pdf_aide" : "erreur_sans_email")}</p>
+        <p className={raison ? "kn-fort" : "kn-note"} id="avis-raison" data-raison={raison ?? undefined}>{raison ? t(raison, p.envoi?.quand ?? sansDate) : t("pdf_aide")}</p>
         {message ? <p className={message.ok ? "kn-fort" : "kn-bandeau kn-bandeau-alerte"} role="status">{message.texte}</p> : null}
 
         <h3 className="kn-h3">{t("outlook")}</h3>
         <BrouillonOutlook
-          actif={p.outlook && !envoye}
+          actif={p.outlook}
           piece
-          desactive={enCours || !p.aEmail}
+          // Envoi non confirme : la copie reste possible, pour l'envoyer soi-meme apres verification.
+          desactive={enCours || (raison !== null && raison !== "erreur_non_confirme")}
           preparer={() => emailAvisAction(p.id, changements())}
           deposer={() => brouillonAvisAction(p.id, changements())}
           onDepose={() => router.refresh()}
         />
         {!envoye ? (
           <div className="kn-rang">
-            <button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible} onClick={() => agir(marquerEnvoyeAction, "marque")}>{t("marquer")}</button>
+            <button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible || !p.envoi || p.aQualifier} onClick={() => agir(marquerEnvoyeAction, "marque")}>{t(p.envoi?.etat === "en_cours" ? "marquer_recu" : "marquer")}</button>
+            {p.envoi?.etat === "brouillon" ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => agir(abandonnerBrouillonAction, "brouillon_abandonne")}>{t("brouillon_abandonner")}</button> : null}
           </div>
         ) : null}
       </div>

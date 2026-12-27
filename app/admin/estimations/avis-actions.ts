@@ -3,108 +3,163 @@
 // Avis de valeur d'une demande (A5, 27 dec. 2026). Chaque action verifie la
 // session admin en premier, relit la demande et l'avis en base, puis applique
 // les changements de l'ecran, bornes (lib/estimation/avis.ts). L'envoi au
-// client part seulement du bouton « Valider et envoyer ».
+// client part seulement du bouton « Valider et envoyer », et une seule fois :
+// l'envoi est reserve en base avant l'e-mail (lib/estimation/envoi-unique.ts).
+// Demande sans raison (« A qualifier ») : rien ne part, rien n'est prepare.
 import { revalidatePath } from "next/cache";
-import type { EmailACopier, ReponseDepot } from "@/components/admin/BrouillonOutlook";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { deposerBrouillon } from "@/lib/email/outlook";
-import { sendMail } from "@/lib/email/smtp";
-import { brouillonAvis, chargerDossier, dossierModifie, mailAvis, pdfAvis, rangerAvis, rouvrirAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
+import { sendMail, type SendMailResult } from "@/lib/email/smtp";
+import { brouillonAvis, chargerDossier, dossierModifie, mailAvis, pdfAvis, rangerAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
 import { calculerAvis } from "@/lib/estimation/avis-calcul";
+import { conclureEnvoi, envoiDeAvis, lireEnvoi, noterEnvoye, passerEnvoi, quandEnvoye, refusEnvoi, reserverEnvoi, type Envoi, type Refus } from "@/lib/estimation/envoi-unique";
+import { parcoursDe } from "@/lib/estimation/tarifs-visite";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { isRowId } from "@/lib/validators/input";
 
-export type ReponseAvis = { ok: true } | { ok: false; erreur: string };
-type Prepare = { ok: true; qui: string | undefined; d: DossierAvis } | { ok: false; erreur: string };
+export type ReponseAvis = { ok: true } | Refus;
+type Prepare = { ok: true; qui: string | undefined; d: DossierAvis; envoi: Envoi } | Refus;
 
-async function preparer(id: string, changements: unknown, besoinBase: boolean): Promise<Prepare> {
+async function preparer(id: string, changements: unknown): Promise<Prepare> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "session" };
   if (!isRowId(id)) return { ok: false, erreur: "introuvable" };
-  const dossier = await chargerDossier(supabaseService(), id);
+  const sb = supabaseService();
+  const [dossier, lu] = await Promise.all([chargerDossier(sb, id), lireEnvoi(sb, id, "avis")]);
   if (!dossier?.avis) return { ok: false, erreur: "introuvable" };
-  if (besoinBase && !dossier.disponible) return { ok: false, erreur: "sql70" };
-  // Un avis envoye ne change plus : la base garde ce que le client a recu.
-  if (besoinBase && dossier.statut === "envoye") return { ok: false, erreur: "deja_envoye" };
+  const envoi = envoiDeAvis(lu, dossier.statut, dossier.valideLe);
+  // Un avis envoye ne change plus et ne repart pas : la base garde ce que le client a recu.
+  if (dossier.statut === "envoye") return { ok: false, erreur: "deja_envoye", quand: quandEnvoye(envoi.le ?? dossier.valideLe) };
+  if (envoi.etat === "envoye") return refusEnvoi(envoi)!;
   const d = dossierModifie(dossier, changements);
-  return d ? { ok: true, qui: admin.user.email, d } : { ok: false, erreur: "valeurs" };
+  return d ? { ok: true, qui: admin.user.email, d, envoi } : { ok: false, erreur: "valeurs" };
 }
-/** Avant tout envoi ou brouillon : une adresse, un accord, une valeur. */
-function pretAEnvoyer(d: DossierAvis): string | null {
-  if (!d.demande.contact_email) return "sans_email";
-  if (d.demande.consent === false) return "sans_accord";
-  return calculerAvis(d.avis!).valeur > 0 ? null : "sans_valeur";
+/** Avant tout envoi ou brouillon : base prete, une raison, une adresse, un accord, une valeur. */
+function manqueA(d: DossierAvis): Refus | null {
+  const manque = !d.disponible ? "sql70"
+    : !parcoursDe(d.demande.inputs?.delaiVente) ? "raison"
+    : !d.demande.contact_email ? "sans_email"
+    : d.demande.consent === false ? "sans_accord"
+    : !(calculerAvis(d.avis!).valeur > 0) ? "sans_valeur"
+    : null;
+  return manque ? { ok: false, erreur: manque } : null;
 }
 const rafraichir = (id: string) => {
   revalidatePath(`/admin/estimations/${id}`);
   revalidatePath("/admin");
 };
+/** L'avis est parti (par le site ou par Julien) : la demande n'attend plus. */
+async function noterAvisParti(d: DossierAvis): Promise<boolean> {
+  const sb = supabaseService();
+  const range = await rangerAvis(sb, d, { statut: "envoye", valide: true });
+  const { error } = await sb.from("estimation_requests").update({ status: "avis_sent" }).eq("id", d.demande.id);
+  return range && !error;
+}
 
 export async function enregistrerAvisAction(id: string, changements: unknown): Promise<ReponseAvis> {
-  const p = await preparer(id, changements, true);
+  const p = await preparer(id, changements);
   if (!p.ok) return p;
+  if (!p.d.disponible) return { ok: false, erreur: "sql70" };
+  // Brouillon depose ou envoi non confirme : le contenu garde est celui que le client a, ou aura.
+  if (p.envoi.disponible && p.envoi.etat !== "pret") return refusEnvoi(p.envoi)!;
   if (!(await rangerAvis(supabaseService(), p.d))) return { ok: false, erreur: "enregistrement" };
   rafraichir(id);
   return { ok: true };
 }
 
 export async function envoyerAvisAction(id: string, changements: unknown): Promise<ReponseAvis> {
-  const p = await preparer(id, changements, true);
+  const p = await preparer(id, changements);
   if (!p.ok) return p;
-  const manque = pretAEnvoyer(p.d);
-  if (manque) return { ok: false, erreur: manque };
+  // « En cours » n'est pas un refus ici : reserverEnvoi attend la fin de l'autre envoi et donne sa date.
+  const refus = manqueA(p.d) ?? (p.envoi.etat === "en_cours" ? null : refusEnvoi(p.envoi));
+  if (refus) return refus;
   const sb = supabaseService();
-  // Enregistre d'abord : ce qui part est toujours ce qui est garde.
-  if (!(await rangerAvis(sb, p.d))) return { ok: false, erreur: "enregistrement" };
   const pdf = await pdfAvis(p.d).catch(() => null);
   if (!pdf) return { ok: false, erreur: "pdf" };
-  // Note envoye AVANT l'envoi : un second onglet est refuse, jamais deux e-mails.
-  if (!(await rangerAvis(sb, p.d, { statut: "envoye", valide: true }))) return { ok: false, erreur: "deja_envoye" };
-  const envoi = await sendMail(mailAvis(p.d, pdf)).catch(() => ({ ok: false }));
+  const place = await reserverEnvoi(sb, id, "avis");
+  if (!place.ok) return place;
+  // Enregistre d'abord : ce qui part est toujours ce qui est garde.
+  if (!(await rangerAvis(sb, p.d))) {
+    await passerEnvoi(sb, id, "avis", ["en_cours"], "pret");
+    return { ok: false, erreur: "enregistrement" };
+  }
+  const envoi: SendMailResult = await sendMail({ ...mailAvis(p.d, pdf), unique: true }).catch(() => ({ ok: false, incertain: true }));
+  const fin = await conclureEnvoi(sb, id, "avis", envoi);
   if (!envoi.ok) {
-    const rouvert = await rouvrirAvis(sb, p.d);
     rafraichir(id);
-    return { ok: false, erreur: rouvert ? "envoi" : "note_non_envoye" };
+    return fin;
   }
   await logSensitive({ actor: p.qui, action: "email", detail: "avis_valeur", target: "estimation_requests", id });
-  await sb.from("estimation_requests").update({ status: "avis_sent" }).eq("id", id);
+  const note = await noterAvisParti(p.d);
   rafraichir(id);
-  return { ok: true };
+  return fin.ok && !note ? { ok: false, erreur: "parti_non_note" } : fin;
 }
 
-export async function brouillonAvisAction(id: string, changements: unknown): Promise<ReponseDepot> {
-  const p = await preparer(id, changements, true);
+export async function brouillonAvisAction(id: string, changements: unknown): Promise<ReponseAvis> {
+  const p = await preparer(id, changements);
   if (!p.ok) return p;
-  const manque = pretAEnvoyer(p.d);
-  if (manque) return { ok: false, erreur: manque };
+  const refus = manqueA(p.d) ?? refusEnvoi(p.envoi);
+  if (refus) return refus;
   const sb = supabaseService();
-  if (!(await rangerAvis(sb, p.d))) return { ok: false, erreur: "enregistrement" };
   const pdf = await pdfAvis(p.d).catch(() => null);
   if (!pdf) return { ok: false, erreur: "pdf" };
-  const r = await deposerBrouillon(brouillonAvis(p.d, pdf));
-  if (!r.ok) return { ok: false, erreur: r.raison };
-  await logSensitive({ actor: p.qui, action: "email", detail: "brouillon_outlook", target: "estimation_requests", id });
+  // Meme reservation que l'envoi : jamais deux brouillons, jamais un brouillon et un envoi.
+  const place = await reserverEnvoi(sb, id, "avis");
+  if (!place.ok) return place;
+  const garde = await rangerAvis(sb, p.d);
+  const r = garde ? await deposerBrouillon(brouillonAvis(p.d, pdf)).catch(() => ({ ok: false as const, raison: "incertain" as const })) : null;
+  if (!r || (!r.ok && r.raison !== "incertain")) {
+    await passerEnvoi(sb, id, "avis", ["en_cours"], "pret");
+    return { ok: false, erreur: r ? r.raison : "enregistrement" };
+  }
+  // Depot peut-etre abouti : traite comme un brouillon, le site n'envoie plus rien de lui-meme.
+  await passerEnvoi(sb, id, "avis", ["en_cours"], "brouillon");
   await rangerAvis(sb, p.d, { statut: "brouillon_outlook", valide: true });
+  await logSensitive({ actor: p.qui, action: "email", detail: "brouillon_outlook", target: "estimation_requests", id });
+  rafraichir(id);
+  return r.ok ? { ok: true } : { ok: false, erreur: "incertain" };
+}
+
+/** Julien a supprime le brouillon dans Outlook sans l'envoyer : l'avis redevient a faire. */
+export async function abandonnerBrouillonAction(id: string): Promise<ReponseAvis> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "session" };
+  if (!isRowId(id)) return { ok: false, erreur: "introuvable" };
+  const sb = supabaseService();
+  // Statut d'abord : si la suite echoue, l'envoi reste ferme et le bouton reste la.
+  const { data, error } = await sb.from("estimation_avis").update({ statut: "a_faire", valide_le: null }).eq("estimation_id", id).eq("statut", "brouillon_outlook").select("estimation_id");
+  const { etat } = await lireEnvoi(sb, id, "avis");
+  const rouvert = etat === "brouillon" ? await passerEnvoi(sb, id, "avis", ["brouillon"], "pret") : etat === "pret" && !!data?.length;
+  if (error || !rouvert) return { ok: false, erreur: "enregistrement" };
+  await logSensitive({ actor: admin.user.email, action: "settings", detail: "brouillon_abandonne", target: "estimation_requests", id });
   rafraichir(id);
   return { ok: true };
 }
 
-/** E-mail mis en forme, a copier dans Outlook (le PDF se telecharge a part). */
-export async function emailAvisAction(id: string, changements: unknown): Promise<EmailACopier> {
-  const p = await preparer(id, changements, false);
+/** E-mail mis en forme, a copier dans Outlook (le PDF se telecharge a part). Refuse si un brouillon attend deja. */
+export async function emailAvisAction(id: string, changements: unknown): Promise<{ ok: true; to: string; objet: string; html: string; text: string } | Refus> {
+  const p = await preparer(id, changements);
   if (!p.ok) return p;
+  if (!parcoursDe(p.d.demande.inputs?.delaiVente)) return { ok: false, erreur: "raison" };
+  if (p.envoi.etat === "brouillon") return refusEnvoi(p.envoi)!;
   const e = brouillonAvis(p.d);
   return { ok: true, to: e.to, objet: e.objet, html: e.html, text: e.text };
 }
 
-/** Avis envoye par Julien depuis Outlook : la demande n'attend plus. */
+/** Avis envoye par Julien depuis Outlook, ou arrive malgre une reponse perdue : la demande n'attend plus. */
 export async function marquerEnvoyeAction(id: string, changements: unknown): Promise<ReponseAvis> {
-  const p = await preparer(id, changements, true);
+  const p = await preparer(id, changements);
   if (!p.ok) return p;
+  if (!p.d.disponible) return { ok: false, erreur: "sql70" };
+  if (!p.envoi.disponible) return { ok: false, erreur: "sql74" };
+  if (!parcoursDe(p.d.demande.inputs?.delaiVente)) return { ok: false, erreur: "raison" };
   const sb = supabaseService();
-  if (!(await rangerAvis(sb, p.d, { statut: "envoye", valide: true }))) return { ok: false, erreur: "enregistrement" };
-  await sb.from("estimation_requests").update({ status: "avis_sent" }).eq("id", id);
+  // Brouillon ou envoi non confirme : le contenu deja garde reste celui de reference.
+  const garde = p.envoi.etat === "pret" ? p.d : await chargerDossier(sb, id);
+  if (!garde || !(await noterEnvoye(sb, id, "avis"))) return { ok: false, erreur: "enregistrement" };
+  const note = await noterAvisParti(garde);
+  await logSensitive({ actor: p.qui, action: "settings", detail: "avis_note_envoye", target: "estimation_requests", id });
   rafraichir(id);
-  return { ok: true };
+  return note ? { ok: true } : { ok: false, erreur: "enregistrement" };
 }

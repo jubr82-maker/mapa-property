@@ -8,7 +8,9 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import type { Parcours } from "@/lib/estimation/tarifs-visite";
-import { changerPaiementAction, devisEnvoyeAction, envoyerRapportAction, type ReponseVisite } from "../visite-actions";
+import type { EtatEnvoi, Quand } from "@/lib/estimation/envoi-unique";
+import type { EtatVisite } from "@/lib/estimation/visite-suivi";
+import { changerPaiementAction, changerVisiteAction, devisEnvoyeAction, envoyerRapportAction, marquerRapportEnvoyeAction, type ReponseVisite } from "../visite-actions";
 
 export interface VisiteEtRapportProps {
   id: string;
@@ -19,11 +21,17 @@ export interface VisiteEtRapportProps {
   paiement: { paye: boolean; note: string } | null;
   /** null : pas de devis a faire. */
   devis: { envoye: boolean; note: string } | null;
-  rapportLe: string | null;
-  bloque: boolean;
+  /** null : aucune visite demandee. */
+  visite: { etat: EtatVisite; note: string } | null;
+  /** Etat de l'envoi unique du rapport ; null : SQL 74 pas encore lance. */
+  envoi: { etat: EtatEnvoi; quand: Quand | null } | null;
+  bloque: "raison" | "non_paye" | null;
   disponible: boolean;
   email: string | null;
 }
+
+const sansDate: Quand = { date: "?", heure: "?" };
+const VISITES = [["planifiee", "visite_marquer_planifiee"], ["refusee", "visite_marquer_refusee"], ["a_planifier", "visite_marquer_a_planifier"]] as const;
 
 export function VisiteEtRapport(p: VisiteEtRapportProps) {
   const t = useTranslations("admin_visite");
@@ -36,20 +44,27 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
   const agir = (f: () => Promise<ReponseVisite>, succes: string) =>
     demarrer(async () => {
       setMessage(null);
-      const r = await f().catch(() => ({ ok: false as const, erreur: "enregistrement" }));
+      // Reponse perdue en route : l'e-mail est peut-etre parti. La page rechargee dit l'etat exact.
+      const r: ReponseVisite = await f().catch(() => ({ ok: false, erreur: "reponse" }));
       setConfirmer(false);
-      setMessage(r.ok ? { ok: true, texte: t(succes) } : { ok: false, texte: t(`erreur_${r.erreur}`) });
+      setMessage(r.ok ? { ok: true, texte: t(succes) } : { ok: false, texte: t(`erreur_${r.erreur}`, r.quand ?? sansDate) });
       router.refresh();
     });
   // Une seule raison a la fois, la plus utile, toujours ecrite sous le bouton.
-  const raison = p.bloque ? "bloque_paiement" : !p.email ? "erreur_sans_email" : null;
+  const raison = p.envoi?.etat === "envoye" ? "erreur_deja_envoye"
+    : p.envoi?.etat === "en_cours" ? "erreur_non_confirme"
+    : p.bloque ? (p.bloque === "raison" ? "erreur_raison" : "bloque_paiement")
+    : !p.envoi ? "erreur_sql74"
+    : !p.email ? "erreur_sans_email"
+    : null;
 
   return (
     <section className="kn-page" aria-labelledby="visite-titre" data-visite={p.parcours ?? "inconnu"}>
       <div className="kn-entete">
         <h2 className="kn-h2" id="visite-titre">{t("titre")}</h2>
         <div className="kn-rang">
-          <span className="kn-etiquette">{t(`parcours_${p.parcours ?? "inconnu"}`)}</span>
+          <span className={`kn-etiquette${p.parcours ? "" : " kn-etiquette-vive"}`}>{t(`parcours_${p.parcours ?? "inconnu"}`)}</span>
+          {p.visite ? <span className={`kn-etiquette${p.visite.etat === "a_planifier" ? " kn-etiquette-vive" : ""}`} data-visite-etat={p.visite.etat}>{t(`visite_etat_${p.visite.etat}`)}</span> : null}
           {p.paiement ? <span className={`kn-etiquette${p.paiement.paye ? "" : " kn-etiquette-vive"}`} data-paiement={p.paiement.paye ? "paye" : "non_paye"}>{t(p.paiement.paye ? "paye" : "non_paye")}</span> : null}
           {p.devis && !p.devis.envoye ? <span className="kn-etiquette kn-etiquette-vive" data-devis>{t("devis_a_envoyer")}</span> : null}
         </div>
@@ -62,6 +77,16 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
           <dl className="kn-fiche">
             {p.fiche.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}
           </dl>
+          {p.visite ? (
+            <>
+              <p className="kn-note">{p.visite.note}</p>
+              <div className="kn-rang">
+                {VISITES.filter(([etat]) => etat !== p.visite!.etat).map(([etat, cle]) => (
+                  <button key={etat} type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible} onClick={() => agir(() => changerVisiteAction(p.id, etat), "visite_note")}>{t(cle)}</button>
+                ))}
+              </div>
+            </>
+          ) : null}
           {p.devis ? (
             <>
               <p className="kn-note">{p.devis.note}</p>
@@ -81,10 +106,10 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
         </div>
         <form ref={formulaire} className="kn-bloc" onSubmit={(e) => { e.preventDefault(); setConfirmer(true); }}>
           <h3 className="kn-h3">{t("rapport")}</h3>
-          <p className="kn-note">{p.rapportLe ?? t("rapport_aide")}</p>
+          <p className="kn-note">{t("rapport_aide")}</p>
           <label className="kn-champ">{t("rapport_fichier")}<input className="kn-saisie" type="file" name="rapport" accept="application/pdf" required disabled={raison !== null} onChange={(e) => { setChoisi(!!e.target.files?.length); setConfirmer(false); }} /></label>
           <div className="kn-rang">
-            {confirmer ? (
+            {confirmer && !raison ? (
               <>
                 <button type="button" className="kn-btn" disabled={enCours || raison !== null} onClick={() => agir(() => envoyerRapportAction(p.id, new FormData(formulaire.current!)), "rapport_envoye")}>{t("rapport_oui", { email: p.email ?? "" })}</button>
                 <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => setConfirmer(false)}>{t("rapport_non")}</button>
@@ -93,7 +118,8 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
               <button type="submit" className="kn-btn" disabled={enCours || !choisi || raison !== null} aria-describedby={raison ? "rapport-raison" : undefined} data-envoyer-rapport>{t("rapport_envoyer")}</button>
             )}
           </div>
-          {raison ? <p className="kn-fort" id="rapport-raison" data-raison>{t(raison)}</p> : null}
+          {raison ? <p className="kn-fort" id="rapport-raison" data-raison={raison}>{t(raison, p.envoi?.quand ?? sansDate)}</p> : null}
+          {raison === "erreur_non_confirme" ? <div className="kn-rang"><button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => agir(() => marquerRapportEnvoyeAction(p.id), "rapport_marque")}>{t("rapport_marquer")}</button></div> : null}
         </form>
       </div>
     </section>

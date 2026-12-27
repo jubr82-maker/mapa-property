@@ -16,9 +16,11 @@ import { chargerReglages } from "@/lib/estimation/avis-donnees";
 import { dossierDe, type DemandeEstimation } from "@/lib/estimation/avis-serveur";
 import { outlookActif } from "@/lib/email/outlook";
 import { adresseCourte, lireOrigine } from "@/lib/reseaux/liens";
-import { CHAMPS_VISITE, ecrireTarif, lireVisite, parcoursDe, tarifVisite } from "@/lib/estimation/tarifs-visite";
+import { CHAMPS_VISITE, ecrireTarif, lireVisite, parcoursDe, RAISONS, tarifVisite } from "@/lib/estimation/tarifs-visite";
+import { envoiDeAvis, lireEnvoi, quandEnvoye, type Envoi } from "@/lib/estimation/envoi-unique";
 import { lireSuivi, rapportBloque } from "@/lib/estimation/visite-suivi";
 import { AvisDeValeur } from "./AvisDeValeur";
+import { ChoisirRaison } from "./ChoisirRaison";
 import { VisiteEtRapport } from "./VisiteEtRapport";
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -145,13 +147,20 @@ export default async function EstimationDetailPage({
   // Deux parcours : visite gratuite pour une vente, payante sinon (27 dec. 2026).
   const tv = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_visite" });
   const visite = lireVisite(lu.inputs);
-  const suivi = await lireSuivi(supabase, id);
+  const [suivi, envoiAvis, envoiRapport] = await Promise.all([lireSuivi(supabase, id), lireEnvoi(supabase, id, "avis"), lireEnvoi(supabase, id, "rapport")]);
+  // Envoi unique (SQL 74) : date ecrite sous le bouton, bouton ferme apres l'envoi.
+  const vueEnvoi = (e: Envoi, sinonLe: string | null = null) => (e.disponible ? { etat: e.etat, quand: quandEnvoye(e.etat === "pret" ? sinonLe : e.le) ?? null } : null);
   const tarifPrevu = visite.tarif ?? tarifVisite(lu.inputs?.type, lu.inputs?.livingSurface, dossier.tarifs);
   const montants = tarifPrevu ? ecrireTarif(tarifPrevu, ADMIN_LOCALE) : null;
+  // Le tarif suit la surface habitable declaree : un autre tarif avec la surface totale est signale, jamais applique seul.
+  const tarifHabitable = tarifVisite(lu.inputs?.type, lu.inputs?.livingSurface, dossier.tarifs);
+  const tarifTotal = tarifVisite(lu.inputs?.type, lu.inputs?.surfaceTotal, dossier.tarifs);
+  const ecartSurface = visite.parcours === "convenance" && tarifHabitable && tarifTotal && tarifTotal.ht !== tarifHabitable.ht ? ecrireTarif(tarifTotal, ADMIN_LOCALE).ttc : null;
   const ficheVisite: [string, string][] = [
     [tv("raison"), visite.parcours ? te(`fiche.p_${lu.inputs.delaiVente}`) : tv("raison_absente")],
     [tv("visite"), tv(!visite.demandee ? "visite_non" : visite.parcours === "vente" ? "visite_gratuite" : "visite_payante")],
     ...(visite.parcours === "convenance" ? [[tv(visite.tarif ? "tarif_accepte" : "tarif_du_bien"), montants ? tv("tarif", montants) : tv("sur_devis")] as [string, string]] : []),
+    ...(ecartSurface ? [[tv("surface_a_verifier"), tv("surface_ecart", { ttc: ecartSurface })] as [string, string]] : []),
     ...(visite.accepteLe ? [[tv("accepte_le"), formatDateTime(visite.accepteLe)] as [string, string]] : []),
   ];
   const nb: Nombres = {
@@ -271,9 +280,13 @@ export default async function EstimationDetailPage({
         </div>
       </header>
 
+      {!visite.parcours ? <ChoisirRaison id={r.id} raisons={RAISONS.map((x) => [x, te(`fiche.p_${x}`)])} /> : null}
+
       {dossier.avis ? (
         <AvisDeValeur
           key={`${dossier.statut}-${dossier.langue}`}
+          envoi={vueEnvoi(envoiDeAvis(envoiAvis, dossier.statut, dossier.valideLe), dossier.valideLe)}
+          aQualifier={!visite.parcours}
           id={r.id}
           avis={dossier.avis}
           fiche={ficheDuBien(lu.inputs, te, nb, true)}
@@ -300,7 +313,8 @@ export default async function EstimationDetailPage({
         fiche={ficheVisite}
         paiement={visite.parcours === "convenance" ? { paye: suivi.paye, note: suivi.paiementLe ? tv(suivi.paye ? "paye_le" : "non_paye_le", { date: formatDateTime(suivi.paiementLe) }) : tv("jamais_paye") } : null}
         devis={visite.surDevis ? { envoye: !!suivi.devisLe, note: suivi.devisLe ? tv("devis_envoye_le", { date: formatDateTime(suivi.devisLe) }) : tv("devis_aide") } : null}
-        rapportLe={suivi.rapportLe ? tv("rapport_envoye_le", { date: formatDateTime(suivi.rapportLe) }) : null}
+        visite={visite.demandee ? { etat: suivi.visite, note: suivi.visiteLe ? tv(`visite_${suivi.visite}_le`, { date: formatDateTime(suivi.visiteLe) }) : tv("visite_aide") } : null}
+        envoi={vueEnvoi(envoiRapport)}
         bloque={rapportBloque(visite.parcours, suivi)}
         disponible={suivi.disponible}
         email={r.contact_email}

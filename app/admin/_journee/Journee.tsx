@@ -22,8 +22,11 @@ export async function Journee({ prenom, alertes, donnees, maintenant }: { prenom
 
   const vue = ({ cle, detail: d, href, echeance, faite, fermee }: Tache): VueTache => {
     const base = { cle, href, faite, fermee, rebours: null, manuelle: null, note: null, plus: null };
-    if (d.genre === "avis" || d.genre === "devis") {
+    if (d.genre === "raisons") return { ...base, titre: t("tache_raisons", { n: d.n }), note: t("note_raison") };
+    if (d.genre === "avis" || d.genre === "devis" || d.genre === "visite" || d.genre === "raison") {
       const type = te.has(`propertyType.${d.type}`) ? te(`propertyType.${d.type}`) : t("bien");
+      if (d.genre === "raison") return { ...base, titre: t("tache_raison", { type, commune: d.commune }), note: t("note_raison") };
+      if (d.genre === "visite") return { ...base, titre: t("tache_visite", { type, commune: d.commune }), note: `${t(`visite_${d.visite}`)} ${t("note_visite")}` };
       if (d.genre === "devis") return { ...base, titre: t("tache_devis", { type, commune: d.commune }), note: t("note_devis") };
       const suite = fermee ? t("note_envoye") : d.statut === "brouillon_outlook" ? t("note_brouillon") : t("note_avis");
       return { ...base, titre: t("tache_avis", { type, commune: d.commune, parcours: d.parcours ?? "inconnu" }), note: d.visite ? `${t(`visite_${d.visite}`)} ${suite}` : suite, rebours: echeance };
