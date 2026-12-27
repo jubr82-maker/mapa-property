@@ -1513,7 +1513,7 @@
     "network_error": "Ein Fehler ist aufgetreten. Bitte kontaktieren Sie uns über die Kontakt-Buttons auf der Website.",
     "fallback_reply": "Ich kann Ihnen gerade nicht antworten. Versuchen Sie es gleich noch einmal, oder nutzen Sie unser Kontaktformular: ein Berater meldet sich persönlich bei Ihnen.",
     "fallback_offmarket": "Der Off-Market-Zugang erfordert eine vertragliche NDA und geprüfte Finanzkraft. Ich kann Sie gerne mit Julien verbinden, nutzen Sie bitte die Kontakt-Buttons auf der Website.",
-    "fallback_fees": "Verkaufsmandate: Exklusiv 3 %, Halb-Exklusiv 4 %, Einfach 5 %, Autonom 1 % (zzgl. MwSt.). Suchmandat 1-3 %. Details auf der Honorare-Seite.",
+    "fallback_fees": "Verkaufsmandate: Exklusiv 3 %, Halb-Exklusiv 4 %, Einfach 5 %, Autonom 1 % (zzgl. MwSt.). Suchmandat 3\u00a0% bis 5 % zzgl. MwSt. Details auf der Honorare-Seite.",
     "fallback_mandate": "Wir bieten 4 Verkaufsmandate (Exklusiv, Halb-Exklusiv, Einfach, Autonom) und ein Suchmandat. Jedes definiert das Engagement und die Honorare.",
     "fallback_estimate": "Sie erhalten sofort die amtlichen Preise Ihrer Gemeinde, dann die Werteinschätzung eines Fachmanns. Die Anfrage dauert 3 Minuten: /services/estimer. Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich.",
     "rate_limit_reached": "Sie haben das heutige Nachrichtenlimit erreicht. Kontaktieren Sie die Agentur direkt, ein Berater hilft Ihnen gerne weiter.",
@@ -1642,7 +1642,7 @@
     },
     "estimate": {
       "title": "Immobilienbewertung in Luxemburg, MAPA Property",
-      "description": "Bewerten Sie Ihre Immobilie in Luxemburg: sofort die amtlichen Preise Ihrer Gemeinde, dann die Einschätzung eines Fachmanns innerhalb von 24\u00a0Stunden."
+      "description": "Immobilienbewertung in Luxemburg: sofort amtliche Preise Ihrer Gemeinde, dann eine fachliche Einschätzung binnen 24\u00a0Stunden (48\u00a0Stunden am Wochenende)."
     },
     "estimate_building": {
       "title": "Ein Renditehaus schätzen lassen, MAPA Property",
@@ -4658,7 +4658,7 @@
       "faq_q1": "Wo ist MAPA Property in Luxemburg tätig?",
       "faq_a1": "Im gesamten Großherzogtum, mit starker Präsenz im Zentrum, im Süden und im Westen. Die Städteseiten stellen die von der Agentur beobachteten Märkte vor.",
       "faq_q2": "Wie hoch sind die Honorare der Agentur?",
-      "faq_a2": "Sie sind öffentlich und verstehen sich zuzüglich MwSt. (17 %). Für einen Verkauf: 3 % des Nettoverkaufspreises beim Alleinauftrag, 4 % beim halbexklusiven, 5 % beim einfachen und 1 % beim autonomen Mandat. Die vollständige Übersicht, einschließlich Vermietung und Suche, steht auf der Seite Honorare.",
+      "faq_a2": "Sie sind öffentlich und verstehen sich zzgl. MwSt. (17 %). Für einen Verkauf: 3 % des Nettoverkaufspreises beim Alleinauftrag, 4 % beim halbexklusiven, 5 % beim einfachen und 1 % beim autonomen Mandat. Die vollständige Übersicht, einschließlich Vermietung und Suche, steht auf der Seite Honorare.",
       "faq_q3": "Kann die Agentur ohne Mandat tätig werden?",
       "faq_a3": "Nein. MAPA Property handelt nur mit unterzeichnetem Mandat und vertritt jeweils nur ein Interesse: das des Verkäufers oder das des Käufers, der sie beauftragt hat.",
       "faq_q4": "Kann ich meine Immobilie bewerten lassen?",
@@ -4676,7 +4676,7 @@
       "faq_q1": "Welche Kosten kommen zum Kaufpreis hinzu?",
       "faq_a1": "In Luxemburg rund 6 % Registrierungsgebühren, 1 % Umschreibungsgebühr und rund 1 % Notarhonorar, insgesamt also etwa 8 % des Preises (Richtwert).",
       "faq_q2": "Was ist der Bëllegen Akt?",
-      "faq_a2": "Eine Steuergutschrift auf die Registrierungsgebühren von bis zu 45 000 Euro pro Käufer seit dem 16. Juli 2026, beim Kauf eines Hauptwohnsitzes, ohne Alters- oder Ersterwerbsbedingung.",
+      "faq_a2": "Eine Steuergutschrift auf die Registrierungsgebühren von bis zu 45 000 Euro pro Käufer seit dem 16. Juli 2026, beim Kauf eines Hauptwohnsitzes, ohne Alters- oder Ersterwerbsbedingung, vorbehaltlich der Veröffentlichung des Gesetzes.",
       "faq_q3": "Wie erhalte ich Zugang zu nicht veröffentlichten Immobilien?",
       "faq_a3": "Die Off-Market-Auswahl ist auf begründete Anfrage nach Unterzeichnung einer Vertraulichkeitsvereinbarung zugänglich. Ein Suchauftrag aktiviert zudem das vertrauliche Netzwerk der Agentur.",
       "faq_q4": "Wie viel kann ich leihen?",
@@ -4692,7 +4692,7 @@
       "faq_q2": "Wie lange läuft ein Mandat?",
       "faq_a2": "Ab zwei Monaten, der von MAPA Property empfohlenen Dauer. Es verlängert sich stillschweigend und kann mit einer Frist von 15 Tagen gekündigt werden.",
       "faq_q3": "Wann sind die Honorare fällig?",
-      "faq_a3": "Bei Unterzeichnung der notariellen Urkunde, sofern nicht schriftlich anders vereinbart. Die Sätze verstehen sich zuzüglich MwSt. (17 %) auf den Nettoverkaufspreis.",
+      "faq_a3": "Bei Unterzeichnung der notariellen Urkunde, sofern nicht schriftlich anders vereinbart. Die Sätze verstehen sich zzgl. MwSt. (17 %) auf den Nettoverkaufspreis.",
       "faq_q4": "Ist die Bewertung kostenpflichtig?",
       "faq_a4": "Wenn Sie verkaufen, ist alles kostenlos: die amtlichen Preise Ihrer Gemeinde sofort per E-Mail, die Online-Werteinschätzung von Julien Brebion innerhalb von 24\u00a0Stunden (48\u00a0Stunden am Wochenende), dann eine unverbindliche Besichtigung für die Schätzung. Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier) sind die Besichtigung und der schriftliche Bericht kostenpflichtig, ab {tarif}."
     },
@@ -4718,7 +4718,7 @@
       "faq_q1": "Was kostet ein Suchauftrag?",
       "faq_a1": "In Luxemburg 3 % bis 5 % zzgl. MwSt. des Kaufpreises. In Europa, einschließlich Frankreich, 3 % bis 8 % zzgl. MwSt. je nach Komplexität und Land. Andernorts nach Angebot im Mandat.",
       "faq_q2": "Wozu dient der Kostenvorschuss?",
-      "faq_a2": "Er formalisiert die gegenseitige Verpflichtung: Die Agentur arbeitet ausschließlich an Ihrem Projekt. Er beträgt 250 Euro zzgl. MwSt. in Luxemburg, ab 500 Euro zzgl. MwSt. in den angrenzenden Regionen bis 100 km, andernorts nach Angebot, und wird bei Abschluss mit MAPA Property vollständig vom Honorar abgezogen.",
+      "faq_a2": "Er formalisiert die gegenseitige Verpflichtung: Die Agentur arbeitet ausschließlich an Ihrem Projekt. Er beträgt 250 Euro zzgl. 17 % MwSt. in Luxemburg, ab 500 Euro zzgl. 17 % MwSt. in den angrenzenden Regionen bis 100 km, andernorts nach Angebot, und wird bei Abschluss mit MAPA Property vollständig vom Honorar abgezogen.",
       "faq_q3": "Umfasst die Suche auch Off-Market-Immobilien?",
       "faq_a3": "Ja. Der Auftrag aktiviert das vertrauliche Netzwerk der Agentur: Partneragenturen, direkte Eigentümer und Off-Market-Quellen.",
       "faq_q4": "Kann ich auch außerhalb Luxemburgs suchen?",

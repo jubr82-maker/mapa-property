@@ -4,6 +4,7 @@ import { strict as assert } from "node:assert";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FAQ_FIXED_KEYS, blogFaqKey, cityFaqKey, faqPagePaths, isFaqPageKey, slugKey } from "../lib/faq/keys";
+import { applique77, lignesDesPages } from "./test-helpers/sql77";
 
 const root = join(import.meta.dirname, "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
@@ -41,14 +42,19 @@ test("SQL 23 : table, contrainte identique a la liste du code, lecture publique 
   for (const c of ["id uuid", "page_key text", "question_fr", "answer_fr", "question_en", "answer_en", "question_de", "answer_de", "position integer", "published boolean", "created_at", "updated_at"]) assert.ok(sql.includes(c), c);
 });
 
-test("SQL 24 : questions d'origine reprises mot pour mot (FR, EN, DE), Steinfort extrait avec garde-fous", () => {
+test("SQL 24, 36 puis 77 : questions et reponses du site mot pour mot (FR, EN, DE), Steinfort extrait avec garde-fous", () => {
   const sql = read("supabase/sql/24_faq_reprise.sql");
   // Nov. 2026 : trois reponses corrigees depuis (Bëllegen Akt, mise en
-  // location, gestion locative) par le SQL 36, qui reprend le texte du site.
-  const sql36 = read("supabase/sql/36_faq_corrections.sql");
-  const corrected = new Set(["acheter faq_a2", "louer faq_a1", "louer faq_a2"]);
+  // location, gestion locative) par le SQL 36. 27/12/2026 : HT, TVA 17 % et
+  // reserve sur le Bëllegen Akt par le SQL 77, applique ici en memoire. Chaque
+  // reponse du site est comparee a la reponse de SA question, a l'identique.
+  const { lignes, corrigees } = lignesDesPages();
+  assert.equal(corrigees.length, 3);
+  const enBase = new Map(lignes.map((l) => [`${l.page} ${l.question}`, applique77(l).ligne.answer]));
+  assert.equal(enBase.size, 25);
+  const questionsFr = JSON.parse(read("messages/fr.json")).intent_pages;
   const sets: [string, string, number][] = [["agency", "agence", 5], ["sell", "vendre", 4], ["buy", "acheter", 4], ["rent", "louer", 4], ["search", "mandat-recherche", 4], ["broker", "broker-international", 4]];
-  for (const l of ["fr", "en", "de"]) {
+  for (const l of ["fr", "en", "de"] as const) {
     const m = JSON.parse(read(`messages/${l}.json`)).intent_pages;
     for (const [intent, key, count] of sets) {
       for (let i = 1; i <= count; i++) {
@@ -56,8 +62,9 @@ test("SQL 24 : questions d'origine reprises mot pour mot (FR, EN, DE), Steinfort
           // Reecrites le 27/12/2026 (deux parcours, tarif de la visite) : la base
           // garde l'ancien texte jusqu'a la correction qui suivra la lecture 74a.
           if (["agence faq_a4", "vendre faq_a4"].includes(`${key} ${f}${i}`)) continue;
-          const v = String(m[intent][`${f}${i}`]).replace(/'/g, "''");
-          assert.ok((corrected.has(`${key} ${f}${i}`) ? sql36 : sql).includes(`'${v}'`), `${l} ${key} ${f}${i}`);
+          const v = String(m[intent][`${f}${i}`]);
+          if (f === "faq_q") assert.ok(sql.includes(`'${v.replace(/'/g, "''")}'`), `${l} ${key} ${f}${i}`);
+          else assert.equal(v, enBase.get(`${key} ${questionsFr[intent][`faq_q${i}`]}`)?.[l], `${l} ${key} ${f}${i}`);
         }
       }
     }
