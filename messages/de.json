@@ -11133,7 +11133,7 @@
   "vendeur_relances": {
     "commune_defaut": "Ihrer Gemeinde",
     "projet_objet": "Ihr Immobilienprojekt: Wie ist der Stand?",
-    "projet_corps": "vor einiger Zeit haben Sie auf der Website von MAPA Property eine Schätzung für Ihre Immobilie in {commune} angefragt.\n\nWenn Ihr Projekt vorangekommen ist, besichtigen wir Ihre Immobilie gern und geben Ihnen eine genaue Bewertung, vor Ort und unverbindlich. Antworten Sie einfach auf diese E-Mail mit einem passenden Tag.\n\nFalls es gerade nicht passt, ist keine Antwort nötig.",
+    "projet_corps": "vor einiger Zeit haben Sie auf der Website von MAPA Property eine Schätzung für Ihre Immobilie in {commune} angefragt.\n\nWenn Sie jetzt verkaufen möchten, besichtigen wir Ihre Immobilie gern: Die Besichtigung für die Schätzung ist kostenlos und unverbindlich. Antworten Sie einfach auf diese E-Mail mit einem passenden Tag.\n\nFalls es gerade nicht passt, ist keine Antwort nötig.",
     "parti_objet": "Neuigkeiten zu Ihrem Verkaufsprojekt",
     "parti_corps": "Sie hatten uns vom Verkauf Ihrer Immobilie in {commune} erzählt. Wir hoffen, dass Ihr Projekt gut vorankommt.\n\nFalls sich Ihre Situation geändert hat oder Ihnen nach Ablauf Ihres aktuellen Auftrags eine zweite Meinung nützt, sind wir gern für Sie da. Antworten Sie einfach auf diese E-Mail."
   },

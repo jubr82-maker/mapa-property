@@ -11135,7 +11135,7 @@
   "vendeur_relances": {
     "commune_defaut": "your area",
     "projet_objet": "Your property plans: where do things stand?",
-    "projet_corps": "Some time ago, you requested a valuation for your property in {commune} on the MAPA Property website.\n\nIf your plans have moved forward, we can visit your property and give you a precise valuation, on site and without obligation. Simply reply to this email with a day that suits you.\n\nIf now is not the right time, there is no need to reply.",
+    "projet_corps": "Some time ago, you requested a valuation for your property in {commune} on the MAPA Property website.\n\nIf you would now like to sell, we can visit your property: the valuation visit is free and without obligation. Simply reply to this email with a day that suits you.\n\nIf now is not the right time, there is no need to reply.",
     "parti_objet": "Checking in on your sale",
     "parti_corps": "You had told us about the sale of your property in {commune}. We hope your plans are going well.\n\nIf your situation has changed, or if a second opinion would help once your current mandate has ended, we remain at your disposal. Simply reply to this email."
   },
