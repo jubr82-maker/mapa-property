@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { GabaritTexte } from "@/components/layout/GabaritTexte";
 import { Link } from "@/i18n/navigation";
-import { ALL_MANDATE_SLUGS, MANDATES, type MandateType } from "@/lib/mandates";
+import { ALL_MANDATE_SLUGS, MANDATES, mandateKey, type MandateType } from "@/lib/mandates";
 import { LU_PLACES } from "@/lib/geo/lu-localities";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { BackButton } from "@/components/ui/BackButton";
@@ -35,7 +35,7 @@ export async function generateMetadata({
   if (type === "recherche") return intentMetadata(locale, "search");
   const t = await getTranslations({
     locale,
-    namespace: `mandate_${type.replace("-", "_")}`,
+    namespace: `mandate_${mandateKey(type as MandateType)}`,
   });
   return withSocial(locale, {
     // Etape 0 : titre Google dedie (30 a 60 caracteres) s'il existe.
@@ -57,7 +57,7 @@ async function MandatePage({
   setRequestLocale(locale);
 
   const config = MANDATES[type as MandateType];
-  const tTitle = await getTranslations({ locale, namespace: `mandate_${config.slug.replace("-", "_")}` });
+  const tTitle = await getTranslations({ locale, namespace: `mandate_${mandateKey(config.slug)}` });
   return (
     <>
       <PageBreadcrumb locale={locale} path={`/mandats/${config.slug}`} current={tTitle("title")} />
@@ -66,8 +66,17 @@ async function MandatePage({
   );
 }
 
+// 27 dec. 2026 : aucune carte ni aucun cadre. Les sections se separent par
+// l'espace et un filet cuivre fin.
+const SECTION = "mt-14 border-t border-gold/50 pt-12 lg:mt-16 lg:pt-14";
+const COLONNES: Record<number, string> = {
+  3: "sm:grid-cols-2 xl:grid-cols-3",
+  4: "sm:grid-cols-2 xl:grid-cols-4",
+};
+
 async function MandateContent({ config, locale }: { config: (typeof MANDATES)[MandateType]; locale: string }) {
-  const t = await getTranslations({ locale, namespace: `mandate_${config.slug.replace("-", "_")}` });
+  const cle = mandateKey(config.slug);
+  const t = await getTranslations({ locale, namespace: `mandate_${cle}` });
   const tCommon = await getTranslations({ locale, namespace: "mandate_common" });
   const recherche = config.slug === "recherche";
   // 27 dec. 2026 : meme sommaire que les pages legales.
@@ -81,46 +90,31 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
   ];
 
   return (
-    <article className="pt-24 lg:pt-32">
+    <article className="pt-24 pb-20 lg:pt-32">
       <div className="page-cadre">
         <BackButton fallback="/" className="mb-6" />
 
-        {/* NAV9 : recommandation mandat exclusif — sur tous les mandats
-            SAUF /mandats/exclusif. Encadré or discret, italique léger,
-            ≤ 3 lignes (label texte, pas d'emoji — règle projet). */}
-        {config.slug !== "exclusif" && (
-          <div className="mb-8 rounded-lg border border-gold/40 bg-gold/5 px-4 py-3">
-            <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
-              {tCommon("reco_label")}
-            </p>
-            <p className="mt-1 text-sm italic leading-relaxed text-ink-mid">
-              {tCommon("reco_text")}
-            </p>
-          </div>
-        )}
-
-        {/* Hero */}
-        <header className="mb-14 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-end">
+        <header className="mb-14 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-16">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
+            <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-text">
               {tCommon("eyebrow")}
             </p>
             <h1 className="mt-2 t-h1">
               {t("title")}
             </h1>
-            {config.slug === "recherche" && (
+            {recherche && (
               <IntentAnswer
                 locale={locale}
                 intent="search"
-                className="mt-4 max-w-xl text-base leading-relaxed text-ink sm:text-lg"
+                className="mt-4 max-w-3xl text-base leading-relaxed text-ink sm:text-lg"
               />
             )}
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-mid sm:text-lg">
-              {t("intro")}
+            <p className="mt-4 max-w-3xl text-base leading-relaxed text-ink-mid sm:text-lg">
+              <TexteEntier texte={t("intro")} />
             </p>
             {/* Nov. 2026 (controle Google du 13/11) : lien vers les
                 recherches en cours depuis le mandat de recherche. */}
-            {config.slug === "recherche" && (
+            {recherche && (
               <p className="mt-4">
                 <Link href="/recherches" className="inline-flex min-h-11 items-center text-base text-ink underline decoration-line underline-offset-4 transition-colors hover:text-gold-deep">
                   {tCommon("searches_link")}
@@ -129,42 +123,37 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
             )}
           </div>
 
-          <aside className="rounded-2xl border border-gold/40 bg-gradient-to-br from-bg-soft via-bg to-bg-soft p-6">
-            <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
+          {/* Honoraires : aucun cadre, un filet cuivre vertical a gauche. */}
+          <aside className="border-l-2 border-gold pl-6 lg:pl-8" data-mandat-honoraires>
+            <p className="font-mono text-xs uppercase tracking-[0.3em] text-ink-soft">
               {tCommon("rate_label")}
             </p>
-            <p className="mt-2 font-display text-5xl font-black tracking-tight gold-text">
-              {config.rate}
+            <p className="mt-2 font-display text-5xl font-black leading-none tracking-tight gold-text lg:text-6xl">
+              {tCommon(`rate_${cle}`)}
             </p>
-            <p className="mt-1 text-xs text-ink-soft">{config.rateNote}</p>
-            <div className="mt-4 grid gap-2 border-t border-line pt-4 text-sm">
-              <Stat label={tCommon("duration_label")} value={config.duration} />
+            <p className="mt-3 text-sm text-ink-mid"><TexteEntier texte={tCommon(`note_${cle}`)} /></p>
+            <dl className="mt-6 space-y-4 text-sm">
+              <Stat label={tCommon("duration_label")} value={tCommon("duration_value")} />
               <Stat
                 label={tCommon("included_label")}
-                value={`${config.servicesIncluded} ${tCommon("services")}`}
+                value={`${config.servicesIncluded}\u00a0${tCommon("services")}`}
               />
-            </div>
+            </dl>
           </aside>
         </header>
 
         <GabaritTexte locale={locale} rubriques={rubriques}>
-        {/* ZONE : le mandat en detail (highlights + inclus/exclus regroupes
-            dans un seul bloc borde, pour une lecture en diagonale sans
-            empiler des sections isolees de meme poids visuel). */}
-        <section className="mb-16 rounded-2xl border border-line p-6 sm:p-8 lg:p-10">
-          <h2 id="pourquoi" className="scroll-mt-32 font-mono text-xs uppercase tracking-[0.3em] text-ink-soft">
+        <section>
+          <h2 id="pourquoi" className="t-h2 scroll-mt-32">
             {tCommon("highlights")}
           </h2>
-          <ul className="mt-6 grid gap-5 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2">
+          <ol className={`mt-8 grid grid-cols-1 gap-x-8 gap-y-10 ${COLONNES[config.highlights]}`} data-mandat-atouts>
             {Array.from({ length: config.highlights }).map((_, i) => (
-              <li
-                key={i}
-                className="rounded-xl border border-line bg-bg-soft p-6"
-              >
-                <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
+              <li key={i} className="min-w-0">
+                <span aria-hidden className="block font-display text-3xl font-black leading-none gold-text">
                   0{i + 1}
                 </span>
-                <h3 className="mt-2 t-h3">
+                <h3 className="mt-3 font-display text-xl font-semibold leading-snug text-ink hyphens-auto">
                   <TexteEntier texte={t(`highlight_${i + 1}_title`)} />
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-mid">
@@ -172,114 +161,115 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
                 </p>
               </li>
             ))}
-          </ul>
+          </ol>
+        </section>
 
-          <div className="mt-10 grid gap-6 border-t border-line pt-10 xl:grid-cols-2">
-            <div className="rounded-xl border border-line bg-bg p-6">
-              <h3 id="inclus" className="scroll-mt-32 font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
-                {tCommon("included_title")}
-              </h3>
-              <ul className="mt-5 space-y-2.5">
-                {Array.from({ length: config.servicesIncluded }).map((_, i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm text-ink-mid">
-                    <span aria-hidden className="mt-0.5 text-gold-deep">
-                      ✓
+        <section className={`${SECTION} grid grid-cols-1 gap-x-16 gap-y-12 ${config.servicesExcluded > 0 ? "md:grid-cols-2" : ""}`}>
+          <div>
+            <h2 id="inclus" className="t-h3 scroll-mt-32">
+              {tCommon("included_title")}
+            </h2>
+            <ul className={`mt-5 ${config.servicesExcluded > 0 ? "space-y-3" : "grid gap-x-16 gap-y-3 md:grid-cols-2"}`}>
+              {Array.from({ length: config.servicesIncluded }).map((_, i) => (
+                <li key={i} className="flex items-start gap-3 text-base leading-relaxed text-ink">
+                  <span aria-hidden className="font-bold text-gold-text">
+                    ✓
+                  </span>
+                  <span className="min-w-0"><TexteEntier texte={t(`service_${i + 1}`)} /></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {config.servicesExcluded > 0 && (
+            <div>
+              <h2 className="t-h3">
+                {tCommon("excluded_title")}
+              </h2>
+              <ul className="mt-5 space-y-3">
+                {Array.from({ length: config.servicesExcluded }).map((_, i) => (
+                  <li key={i} className="flex items-start gap-3 text-base leading-relaxed text-ink-mid">
+                    <span aria-hidden className="text-ink-soft">
+                      ×
                     </span>
-                    <span><TexteEntier texte={t(`service_${i + 1}`)} /></span>
+                    <span className="min-w-0"><TexteEntier texte={t(`excluded_${i + 1}`)} /></span>
                   </li>
                 ))}
               </ul>
             </div>
-
-            {config.servicesExcluded > 0 && (
-              <div className="rounded-xl border border-line bg-bg-soft p-6">
-                <h3 className="font-mono text-xs uppercase tracking-[0.3em] text-ink-soft">
-                  {tCommon("excluded_title")}
-                </h3>
-                <ul className="mt-5 space-y-2.5">
-                  {Array.from({ length: config.servicesExcluded }).map((_, i) => (
-                    <li
-                      key={i}
-                      className="flex items-start gap-3 text-sm text-ink-soft"
-                    >
-                      <span aria-hidden className="mt-0.5">
-                        ×
-                      </span>
-                      <span><TexteEntier texte={t(`excluded_${i + 1}`)} /></span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* ZONE : pourquoi ce mandat (process + avance sur frais recherche
-            regroupes dans le meme bloc, plutot que deux sections isolees). */}
-        <section className="mb-16 rounded-2xl border border-line bg-bg p-8">
-          <h2 id="quand" className="t-h2 scroll-mt-32">
-            {t("when_title")}
-          </h2>
-          <p className="mt-3 max-w-3xl text-base leading-relaxed text-ink-mid">
-            {t("when_text")}
-          </p>
-
-          {config.slug === "recherche" && (
-            <div className="mt-10 border-t border-line pt-10">
-              <h3 id="avance" className="t-h3 scroll-mt-32">{t("advance_title")}</h3>
-              <div className="mt-3 max-w-3xl space-y-3 text-base leading-relaxed text-ink-mid">
-                <p>{t("advance_p1")}</p>
-                <p>{t("advance_p2")}</p>
-                <p>{t("advance_p3")}</p>
-              </div>
-            </div>
           )}
         </section>
 
-        {/* ZONE : comparer et demarrer.
-            Boutons de comparaison dans la palette (27 dec. 2026) : bordure
-            cuivre, sans halo ; survol fond cuivre et texte sapin. Le mandat
-            de la page courante est exclu (filter). */}
-        <div className="mb-16 flex flex-wrap items-center gap-4 text-base">
-          <span className="font-mono text-sm uppercase tracking-[0.2em] text-ink-soft">
-            {tCommon("compare")}
-          </span>
-          {ALL_MANDATE_SLUGS.filter((s) => s !== config.slug).map((s) => (
-            <Link
-              key={s}
-              href={`/mandats/${s}`}
-              className="rounded-xl border border-gold px-4 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink transition-colors hover:bg-gold hover:text-bg-contrast md:px-8 md:py-5 md:text-base"
-              data-comparator-pill
-            >
-              {tCommon(`label_${s.replace("-", "_")}`)}
-            </Link>
-          ))}
-        </div>
+        <section className={SECTION}>
+          <h2 id="quand" className="t-h2 scroll-mt-32">
+            {t("when_title")}
+          </h2>
+          <p className="lecture mt-4 text-base leading-relaxed text-ink-mid sm:text-lg">
+            <TexteEntier texte={t("when_text")} />
+          </p>
+        </section>
 
-        {/* Form */}
-        <section
-          id="contact-form"
-          className="mb-20 scroll-mt-32 rounded-2xl border border-gold/40 bg-bg-soft p-6 sm:p-12 lg:p-8 xl:p-12"
-        >
-          <header className="mb-8 max-w-2xl">
-            <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
+        {recherche && (
+          <section className={SECTION}>
+            <h2 id="avance" className="t-h2 scroll-mt-32">{t("advance_title")}</h2>
+            <div className="lecture mt-4 space-y-4 text-base leading-relaxed text-ink-mid sm:text-lg">
+              <p><TexteEntier texte={t("advance_p1")} /></p>
+              <p><TexteEntier texte={t("advance_p2")} /></p>
+              <p><TexteEntier texte={t("advance_p3")} /></p>
+            </div>
+          </section>
+        )}
+
+        {/* Comparer les mandats, avec la recommandation (NAV9) sur toutes
+            les pages sauf /mandats/exclusif. Boutons : bordure cuivre, sans
+            halo ; survol fond cuivre et texte sapin. Le mandat de la page
+            courante est exclu (filter). */}
+        <section className={SECTION}>
+          {config.slug !== "exclusif" && (
+            <div className="mb-10">
+              <h2 className="t-h3">{tCommon("reco_label")}</h2>
+              <p className="lecture mt-3 text-base leading-relaxed text-ink-mid">
+                <TexteEntier texte={tCommon("reco_text")} />
+              </p>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-3 md:gap-4">
+            <span className="font-mono text-sm uppercase tracking-[0.2em] text-ink-soft">
+              {tCommon("compare")}
+            </span>
+            {ALL_MANDATE_SLUGS.filter((s) => s !== config.slug).map((s) => (
+              <Link
+                key={s}
+                href={`/mandats/${s}`}
+                className="inline-flex min-h-11 items-center rounded-full border border-gold px-5 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink transition-colors hover:bg-gold hover:text-bg-contrast md:px-7 md:py-3 md:text-sm"
+                data-comparator-pill
+              >
+                {tCommon(`label_${mandateKey(s)}`)}
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section id="contact-form" className={`${SECTION} scroll-mt-24`}>
+          <header className="mb-8">
+            <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-text">
               {tCommon("form_eyebrow")}
             </p>
             <h2 className="mt-2 t-h2">
-              {config.formCta}
+              {tCommon(`cta_${cle}`)}
             </h2>
             <p className="mt-3 text-base text-ink-mid">{tCommon("form_subtitle")}</p>
           </header>
           <ContactForm
             type={config.formType}
             source={`mandate:${config.slug}`}
-            defaultMessage={config.defaultMessage}
+            defaultMessage={tCommon(`message_${cle}`)}
             luPlaces={LU_PLACES}
           />
         </section>
-        {config.slug === "recherche" && (
-          <div className="mb-20">
-            <OpenSearches locale={locale} />
+        {recherche && (
+          <div className="mt-14 border-t border-gold/50 lg:mt-16">
+            <OpenSearches locale={locale} sansCadre />
             <IntentSections locale={locale} intent="search" faqKey="mandat-recherche" />
           </div>
         )}
@@ -291,11 +281,11 @@ async function MandateContent({ config, locale }: { config: (typeof MANDATES)[Ma
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft">
+    <div>
+      <dt className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">
         {label}
-      </span>
-      <span className="font-display text-sm font-bold text-ink">{value}</span>
+      </dt>
+      <dd className="mt-1 leading-relaxed text-ink"><TexteEntier texte={value} /></dd>
     </div>
   );
 }

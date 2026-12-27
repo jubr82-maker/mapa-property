@@ -115,7 +115,7 @@ export function PlaceCombobox({
   const listRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState(value ? placeLabel(value) : "");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoFocus);
   const [active, setActive] = useState(0);
   const [scrollTop, setScrollTop] = useState(0);
 
@@ -130,9 +130,8 @@ export function PlaceCombobox({
   );
 
   useEffect(() => {
-    if (!autoFocus) return;
-    inputRef.current?.focus();
-    setOpen(true);
+    // La liste est deja ouverte (etat initial) : seul le focus reste a poser.
+    if (autoFocus) inputRef.current?.focus();
   }, [autoFocus]);
 
   // Fermeture au clic ou au toucher hors du composant.

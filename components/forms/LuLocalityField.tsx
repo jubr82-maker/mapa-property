@@ -36,7 +36,8 @@ export function LuLocalityField({
       optionLabel={label}
       texts={{ choose: t("city_lu_choose"), search: t("city_lu_search"), list: t("city_lu_list"), noMatch: t("city_lu_no_match") }}
       tone="site"
-      triggerClassName={className}
+      // Un bouton prend la largeur de son texte : pleine largeur, comme les autres champs.
+      triggerClassName={`${className} w-full`}
       required
     />
   );

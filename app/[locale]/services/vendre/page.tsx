@@ -1,6 +1,6 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { ALL_MANDATE_SLUGS, MANDATES } from "@/lib/mandates";
+import { ALL_MANDATE_SLUGS, mandateKey } from "@/lib/mandates";
 import { FadeInOnScroll } from "@/components/ui/FadeInOnScroll";
 import { GabaritTexte } from "@/components/layout/GabaritTexte";
 import { IntentAnswer, IntentSections, intentMetadata, rubriquesIntent } from "@/components/seo/IntentSections";
@@ -88,7 +88,6 @@ export default async function SellPage({
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {sellableMandates.map((slug) => {
-              const config = MANDATES[slug];
               return (
                 <Link
                   key={slug}
@@ -96,10 +95,10 @@ export default async function SellPage({
                   className="group flex flex-col gap-3 rounded-xl border border-line bg-bg p-6 transition-colors hover:border-gold"
                 >
                   <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-deep">
-                    {tMandate(`label_${slug.replace("-", "_")}`)}
+                    {tMandate(`label_${mandateKey(slug)}`)}
                   </p>
                   <p className="font-display text-3xl font-black gold-text">
-                    {config.rate}
+                    {tMandate(`rate_${mandateKey(slug)}`)}
                   </p>
                   <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
                     {tMandate("rate_label")}

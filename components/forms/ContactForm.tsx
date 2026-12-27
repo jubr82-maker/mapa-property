@@ -14,8 +14,21 @@ import type { LuPlace } from "@/lib/geo/lu-place-match";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Liste fermee des localites du Luxembourg (oct. 2026), chargee a la
-// demande : seules les pages de mandat telechargent ce code.
-const LuLocalityField = dynamic(() => import("./LuLocalityField").then((m) => m.LuLocalityField));
+// demande : seules les pages de mandat telechargent ce code. Rendue aussi
+// par le serveur ; tant que le code arrive, la meme case reste visible.
+export function CaseLocalite() {
+  const t = useTranslations("form");
+  return (
+    <span className="flex w-full items-center justify-between gap-2 rounded-md border border-line bg-bg px-4 py-2.5 text-sm" data-localite-attente>
+      <span className="text-ink-soft">{t("city_lu_choose")}</span>
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-4 w-4 shrink-0">
+        <path d="M5 7.5l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}
+
+const LuLocalityField = dynamic(() => import("./LuLocalityField").then((m) => m.LuLocalityField), { loading: CaseLocalite });
 
 interface Props {
   type: string;
