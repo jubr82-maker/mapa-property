@@ -184,7 +184,7 @@ export function ImmeubleForm({ places, textes }: { places: ComboboxPlace[]; text
 
       <div className={`flex w-full min-w-0 flex-col gap-6 ${memeCadre}`} data-immeuble-champs>
         <div ref={lieuRef} className="flex flex-col gap-2 [&_label]:block">
-          <PlaceCombobox places={places} value={lieu} onSelect={setLieu} label={tf("locality")} placeholder={tf("locality_placeholder")} noResultText={tf("place_no_result")} listLabel={tf("place_list_label")} />
+          <PlaceCombobox places={places} value={lieu} onSelect={setLieu} label={tf("locality")} placeholder={tf("locality_placeholder")} noResultText={tf("place_no_result")} listLabel={tf("place_list_label")} invalid={tente && lieu === null} />
           {erreur(tente && lieu === null, textes.erreurLieu)}
         </div>
         <div className="flex flex-col gap-2">

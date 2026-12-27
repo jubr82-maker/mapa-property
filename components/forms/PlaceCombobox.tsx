@@ -94,6 +94,7 @@ export function PlaceCombobox({
   noResultText,
   listLabel,
   autoFocus = false,
+  invalid = false,
 }: {
   places: ComboboxPlace[];
   /** Lieu selectionne (null = aucune selection). */
@@ -105,6 +106,8 @@ export function PlaceCombobox({
   listLabel: string;
   /** Focus et ouverture au montage (bouton "Modifier"). */
   autoFocus?: boolean;
+  /** Lieu manquant ou refuse, annonce aux lecteurs d'ecran. */
+  invalid?: boolean;
 }) {
   const id = useId();
   const listId = `${id}-list`;
@@ -226,6 +229,7 @@ export function PlaceCombobox({
         id={`${id}-input`}
         type="text"
         role="combobox"
+        aria-invalid={invalid || undefined}
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={listId}
