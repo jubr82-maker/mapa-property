@@ -5,6 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { chargerVendeurs, defautRelance, texteRelance, type Vendeur } from "@/lib/crm/vendeurs";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
+import { copieEnvoyesActive } from "@/lib/email/outlook";
+import { EnvoiNonConfirme } from "@/app/admin/estimations/[id]/EnvoiNonConfirme";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { demandesOuvertes } from "@/lib/vendeur/gestion";
@@ -27,7 +29,14 @@ export default async function VendeursPage() {
   const relances = preparees.filter((r) => !defautRelance(r.objet, r.corps));
   const malFormees = preparees.length - relances.length;
   // Contacts du CRM partis ailleurs (D3) : relances a 3 puis 6 mois, avec accord.
-  const crm = await chargerPartisCrm(supabaseService()).catch(() => ({ sql68: true, partis: [], relances: [] }));
+  const crm = await chargerPartisCrm(supabaseService()).catch(() => ({ sql68: true, partis: [], relances: [], aTrancher: [] }));
+  const nomsCrm = new Map(crm.partis.map((p) => [p.contactId, p]));
+  const nomsVendeurs = new Map(e.vendeurs.map((v) => [v.id, v.nom]));
+  // Une personne qui n'est plus dans la liste (demande ancienne, statut change) garde quand meme sa ligne ici.
+  const aTrancher = [
+    ...e.aTrancher.map((r) => ({ ...r, nom: nomsVendeurs.get(r.id), lien: `/admin/estimations/${r.id}` })),
+    ...crm.aTrancher.map((r) => ({ ...r, nom: nomsCrm.get(r.id)?.nom, lien: nomsCrm.has(r.id) ? `/admin/contacts/${nomsCrm.get(r.id)!.reference}` : "/admin/contacts" })),
+  ];
   const preparesCrm = await Promise.all(crm.relances.map(async (r) => ({ ...r, ...(await texteRelance(r.palier, r.parti.langue, r.parti.commune)) })));
   const relancesCrm = preparesCrm.filter((r) => !defautRelance(r.objet, r.corps));
   const ligne = (v: Vendeur, fin: React.ReactNode, appeler = false) => (
@@ -53,6 +62,7 @@ export default async function VendeursPage() {
       </header>
       {e.erreur ? <p className="k-band k-band-jaune">{t("erreur_lecture")}</p> : null}
       {!e.sql65 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("sql65")} /></p> : null}
+      {!e.sql74 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("erreur_sql74")} /></p> : null}
       {demandes.length ? (
         <section className="k-section">
           <h2 className="k-h2">{t("demandes_espace")}</h2>
@@ -63,6 +73,18 @@ export default async function VendeursPage() {
         <h2 className="k-h2">{t("a_rappeler")}</h2>
         {e.aRappeler.length ? <ul className="ks-liste">{e.aRappeler.map((v) => ligne(v, <ChoixStatut id={v.id} statut={v.statut} />, true))}</ul> : <p className="k-note">{t("a_rappeler_vide")}</p>}
       </section>
+      {aTrancher.length ? (
+        <section className="k-section" data-relances-a-verifier>
+          <h2 className="k-h2"><TexteEntier texte={t("a_verifier")} /></h2>
+          <p className="k-sub">{t("a_verifier_aide")}</p>
+          <ul className="ks-liste">{aTrancher.map((r) => (
+            <li key={`${r.id}${r.genre}`}>
+              <Link href={r.lien} className="ks-lien"><strong>{r.nom || t("sans_nom")}</strong><span className="k-note">{t("a_verifier_ligne", { date: r.envoi.quand?.date ?? "?", heure: r.envoi.quand?.heure ?? "?" })}</span></Link>
+              <EnvoiNonConfirme id={r.id} genre={r.genre} rouvert={!!r.envoi.rouvert} interrompu={!!r.envoi.interrompu} copieActive={copieEnvoyesActive()} />
+            </li>
+          ))}</ul>
+        </section>
+      ) : null}
       <section className="k-section">
         <h2 className="k-h2"><TexteEntier texte={t("relances")} /></h2>
         <p className="k-sub">{t("relances_aide")}</p>

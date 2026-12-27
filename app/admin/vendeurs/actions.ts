@@ -12,6 +12,7 @@ import { supabaseService } from "@/lib/supabase-service";
 
 export type Retour = { ok: true } | { ok: false; erreur: string };
 const estPalier = (v: unknown): v is Palier => (PALIERS as readonly unknown[]).includes(v);
+const PEUT_ETRE_PARTIE: ReadonlySet<string> = new Set(["ok", "non_confirme", "parti_non_note"]);
 const qui = (e: string | null | undefined) => e ?? "inconnu";
 
 export async function statutAction(id: string, statut: string): Promise<Retour> {
@@ -29,10 +30,10 @@ export async function envoyerRelanceAction(a: { id: string; palier: string; obje
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!a || !estUuid(a.id) || !estPalier(a.palier) || typeof a.objet !== "string" || typeof a.corps !== "string") return { ok: false, erreur: "invalide" };
   const r = await envoyerRelance(supabaseService(), { id: a.id, palier: a.palier, objet: a.objet, corps: a.corps, qui: qui(admin.user.email) });
-  // Non confirme : l'e-mail est peut-etre parti, donc note au journal ; la
-  // page n'est pas rechargee, sinon l'avertissement disparaitrait avec la carte.
-  if (r === "ok" || r === "non_confirme") await logSensitive({ actor: admin.user.email, action: "email", target: "estimation_requests", count: 1 });
-  if (r !== "non_confirme") revalidatePath("/admin/vendeurs");
+  // Non confirme : l'e-mail est peut-etre parti, donc note au journal. La relance
+  // passe dans « Relances a verifier », avec les deux boutons.
+  if (PEUT_ETRE_PARTIE.has(r)) await logSensitive({ actor: admin.user.email, action: "email", target: "estimation_requests", count: 1 });
+  revalidatePath("/admin/vendeurs");
   return r === "ok" ? { ok: true } : { ok: false, erreur: r };
 }
 
@@ -63,8 +64,8 @@ export async function envoyerRelanceCrmAction(a: { id: string; palier: string; o
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!a || !estUuid(a.id) || !estPalierCrm(a.palier) || typeof a.objet !== "string" || typeof a.corps !== "string") return { ok: false, erreur: "invalide" };
   const r = await envoyerRelanceCrm(supabaseService(), { contactId: a.id, palier: a.palier, objet: a.objet, corps: a.corps, qui: qui(admin.user.email) });
-  if (r === "ok" || r === "non_confirme") await logSensitive({ actor: admin.user.email, action: "email", target: "crm_contacts", count: 1 });
-  if (r !== "non_confirme") revalidatePath("/admin/vendeurs");
+  if (PEUT_ETRE_PARTIE.has(r)) await logSensitive({ actor: admin.user.email, action: "email", target: "crm_contacts", count: 1 });
+  revalidatePath("/admin/vendeurs");
   return r === "ok" ? { ok: true } : { ok: false, erreur: r };
 }
 

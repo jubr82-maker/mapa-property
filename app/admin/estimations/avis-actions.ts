@@ -12,7 +12,7 @@ import { deposerBrouillon } from "@/lib/email/outlook";
 import { sendMail, type SendMailResult } from "@/lib/email/smtp";
 import { attendTarifs, brouillonAvis, chargerDossier, dossierModifie, mailAvis, noterAvisParti, pdfAvis, rangerAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
 import { calculerAvis } from "@/lib/estimation/avis-calcul";
-import { conclureEnvoi, envoiDeAvis, envoiRecent, lireEnvoi, noterEnvoye, passerEnvoi, quandEnvoye, refusEnvoi, reserverEnvoi, type Envoi, type Refus } from "@/lib/estimation/envoi-unique";
+import { conclureEnvoi, envoiDeAvis, envoiInterrompu, lireEnvoi, noterEnvoye, passerEnvoi, quandEnvoye, refusEnvoi, reserverEnvoi, type Envoi, type Refus } from "@/lib/estimation/envoi-unique";
 import { parcoursDe } from "@/lib/estimation/tarifs-visite";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
@@ -137,8 +137,9 @@ export async function emailAvisAction(id: string, changements: unknown): Promise
   const p = await preparer(id, changements);
   if (!p.ok) return p;
   if (!parcoursDe(p.d.demande.inputs?.delaiVente)) return { ok: false, erreur: "raison" };
-  // Envoi non confirme : la copie sert seulement quand la reouverture a deja servi.
-  if (p.envoi.etat === "brouillon" || envoiRecent(p.envoi) || (p.envoi.etat === "en_cours" && !p.envoi.rouvertLe)) return refusEnvoi(p.envoi)!;
+  // Envoi non confirme ou interrompu : la copie sert seulement quand le site ne peut plus le rouvrir.
+  const dernierRecours = envoiInterrompu(p.envoi) || (p.envoi.etat === "non_confirme" && p.envoi.rouvertLe !== null);
+  if (p.envoi.etat !== "pret" && !dernierRecours) return refusEnvoi(p.envoi)!;
   if (attendTarifs(p.d)) return { ok: false, erreur: "tarifs" };
   const e = brouillonAvis(p.d);
   return { ok: true, to: e.to, objet: e.objet, html: e.html, text: e.text };
@@ -151,7 +152,7 @@ export async function marquerEnvoyeAction(id: string, changements: unknown): Pro
   if (!p.d.disponible) return { ok: false, erreur: "sql70" };
   if (!p.envoi.disponible) return { ok: false, erreur: "sql74" };
   if (!parcoursDe(p.d.demande.inputs?.delaiVente)) return { ok: false, erreur: "raison" };
-  if (p.envoi.etat === "en_cours") return refusEnvoi(p.envoi)!;
+  if (p.envoi.etat === "en_cours" || p.envoi.etat === "non_confirme") return refusEnvoi(p.envoi)!;
   const sb = supabaseService();
   // Brouillon : le contenu deja garde reste celui de reference.
   const garde = p.envoi.etat === "pret" ? p.d : await chargerDossier(sb, id);

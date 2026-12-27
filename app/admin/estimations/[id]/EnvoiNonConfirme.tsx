@@ -1,15 +1,26 @@
 "use client";
 
-// Envoi « non confirme » de l'avis ou du rapport (27 dec. 2026) : Julien
-// verifie dans Outlook, puis choisit. Un nouvel envoi se rouvre une seule fois
-// par document. Le serveur controle tout (envoi-actions.ts).
+// Envoi « non confirme » (27 dec. 2026) : avis, rapport, affinage, relances des
+// vendeurs et du CRM. Julien verifie dans Outlook, puis choisit. Un nouvel
+// envoi se rouvre une seule fois, et seulement si le precedent est termine.
+// `interrompu` : l'envoi n'a jamais fini (serveur arrete), il ne se rouvre pas.
+// Le serveur et la base controlent tout (envoi-actions.ts, SQL 74).
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { EvenementEnvoi, GenreEnvoi } from "@/lib/estimation/envoi-unique";
 import { trancherEnvoiAction } from "../envoi-actions";
 
-export function EnvoiNonConfirme({ id, genre, rouvert }: { id: string; genre: GenreEnvoi; rouvert: boolean }) {
+export interface EnvoiNonConfirmeProps {
+  id: string;
+  genre: GenreEnvoi;
+  rouvert: boolean;
+  interrompu?: boolean;
+  /** Copie dans « Elements envoyes » allumee (OUTLOOK_COPIE_ENVOYES_ACTIF). */
+  copieActive: boolean;
+}
+
+export function EnvoiNonConfirme({ id, genre, rouvert, interrompu = false, copieActive }: EnvoiNonConfirmeProps) {
   const t = useTranslations("admin_envoi");
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
@@ -23,12 +34,12 @@ export function EnvoiNonConfirme({ id, genre, rouvert }: { id: string; genre: Ge
   return (
     <div className="kn-pile" data-non-confirme={genre}>
       <p className="kn-fort">{t("verifier")}</p>
-      <p className="kn-note">{t("attention")}</p>
+      {copieActive ? null : <p className="kn-note" data-copie-eteinte>{t("copie_eteinte")}</p>}
       <div className="kn-rang">
         <button type="button" className="kn-btn" disabled={enCours} onClick={() => choisir("confirme_parti")}>{t("parti")}</button>
-        {rouvert ? null : <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => choisir("rouvert")}>{t("rouvrir")}</button>}
+        {rouvert || interrompu ? null : <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => choisir("rouvert")}>{t("rouvrir")}</button>}
       </div>
-      {rouvert ? <p>{t("erreur_deja_rouvert")}</p> : null}
+      {interrompu ? <p>{t("interrompu")}</p> : rouvert ? <p>{t("erreur_deja_rouvert")}</p> : null}
       {erreur ? <p className="kn-bandeau kn-bandeau-alerte" role="alert">{erreur}</p> : null}
     </div>
   );

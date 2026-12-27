@@ -11,7 +11,7 @@ import { CompteARebours } from "@/components/admin/CompteARebours";
 import { calculerAvis, coherenceAchat, montantDe, type Avis } from "@/lib/estimation/avis-calcul";
 import { formatDecimal, formatPrice } from "@/lib/format/numbers";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import type { EtatEnvoi, Quand } from "@/lib/estimation/envoi-unique";
+import type { Quand, VueEnvoi } from "@/lib/estimation/envoi-unique";
 import { EnvoiNonConfirme, JournalEnvois } from "./EnvoiNonConfirme";
 import { abandonnerBrouillonAction, brouillonAvisAction, emailAvisAction, enregistrerAvisAction, envoyerAvisAction, marquerEnvoyeAction, type ReponseAvis } from "../avis-actions";
 
@@ -35,7 +35,8 @@ export interface AvisDeValeurProps {
   divers: Record<string, number>;
   disponible: boolean;
   /** Etat de l'envoi unique ; null : SQL 74 pas encore lance, rien ne peut partir. */
-  envoi: { etat: EtatEnvoi; quand: Quand | null; recent?: boolean; rouvert?: boolean } | null;
+  envoi: VueEnvoi;
+  copieActive: boolean;
   /** Choix deja faits sur un envoi non confirme, dates. */
   journal: string[];
   /** Demande sans raison (« A qualifier ») : rien ne peut partir. */
@@ -109,19 +110,21 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
     </>
   );
   const envoye = p.statut === "envoye" || p.envoi?.etat === "envoye";
-  const occupe = p.envoi?.etat === "brouillon" || p.envoi?.etat === "en_cours";
+  const aTrancher = p.envoi?.etat === "en_cours" || p.envoi?.etat === "non_confirme";
+  const occupe = aTrancher || p.envoi?.etat === "brouillon";
   // Une seule raison a la fois, la plus utile, toujours ecrite sous les boutons.
   const raison = envoye ? "erreur_deja_envoye"
     : !p.disponible ? "erreur_sql70"
     : !p.envoi ? "erreur_sql74"
     : p.aQualifier ? "erreur_raison"
     : p.envoi.etat === "brouillon" ? "erreur_brouillon_existe"
-    : p.envoi.etat === "en_cours" ? (p.envoi.recent ? "erreur_envoi_en_cours" : "erreur_non_confirme")
+    : p.envoi.etat === "non_confirme" ? "erreur_non_confirme"
+    : p.envoi.etat === "en_cours" ? (p.envoi.interrompu ? "erreur_interrompu" : "erreur_envoi_en_cours")
     : !p.aEmail ? "erreur_sans_email"
     : p.attendTarifs ? "erreur_tarifs"
     : null;
-  // Copie de l'e-mail pour l'envoyer soi-meme : apres un envoi non confirme, seulement si la reouverture a deja servi.
-  const copiePermise = raison === null || (raison === "erreur_non_confirme" && p.envoi?.rouvert);
+  // Copie de l'e-mail pour l'envoyer soi-meme : apres un envoi non confirme, seulement si le site ne peut plus le rouvrir.
+  const copiePermise = raison === null || raison === "erreur_interrompu" || (raison === "erreur_non_confirme" && p.envoi?.rouvert);
 
   return (
     <section className="kn-page" aria-labelledby="avis-titre" data-avis-de-valeur>
@@ -238,7 +241,7 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
           )}
         </div>
         <p className={raison ? "kn-fort" : "kn-note"} id="avis-raison" data-raison={raison ?? undefined}>{raison ? t(raison, p.envoi?.quand ?? sansDate) : t("pdf_aide")}</p>
-        {raison === "erreur_non_confirme" ? <EnvoiNonConfirme id={p.id} genre="avis" rouvert={!!p.envoi?.rouvert} /> : null}
+        {raison === "erreur_non_confirme" || raison === "erreur_interrompu" ? <EnvoiNonConfirme id={p.id} genre="avis" rouvert={!!p.envoi?.rouvert} interrompu={!!p.envoi?.interrompu} copieActive={p.copieActive} /> : null}
         <JournalEnvois lignes={p.journal} />
         {message ? <p className={message.ok ? "kn-fort" : "kn-bandeau kn-bandeau-alerte"} role="status">{message.texte}</p> : null}
 
@@ -253,7 +256,7 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
         />
         {!envoye ? (
           <div className="kn-rang">
-            {p.envoi?.etat !== "en_cours" ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible || !p.envoi || p.aQualifier} onClick={() => agir(marquerEnvoyeAction, "marque")}>{t("marquer")}</button> : null}
+            {!aTrancher ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible || !p.envoi || p.aQualifier} onClick={() => agir(marquerEnvoyeAction, "marque")}>{t("marquer")}</button> : null}
             {p.envoi?.etat === "brouillon" ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => agir(abandonnerBrouillonAction, "brouillon_abandonne")}>{t("brouillon_abandonner")}</button> : null}
           </div>
         ) : null}

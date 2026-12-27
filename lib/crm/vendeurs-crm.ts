@@ -8,9 +8,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { empreinteEmail } from "@/lib/conformite/chiffrement";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
-import { aRefuse, defautRelance, paliersDe, placePrise, type ResultatRelance } from "@/lib/crm/vendeurs";
+import { aRefuse, defautRelance, envoyerRelanceUneFois, paliersDe, relancesATrancher, type RelanceATrancher, type ResultatRelance } from "@/lib/crm/vendeurs";
 import { sendMail } from "@/lib/email/smtp";
-import { envoyerUneFois } from "@/lib/estimation/envoi-unique";
+import { lireEnvois } from "@/lib/estimation/envoi-unique";
 import { contactParId, estRoleVendeur, type ContactVendeur } from "@/lib/vendeur/espace";
 
 export const PALIERS_CRM = ["parti_3m", "parti_6m"] as const;
@@ -42,17 +42,22 @@ export async function partiDepuis(svc: SupabaseClient, contactId: string): Promi
 }
 
 /** Contacts partis ailleurs et relances dues aujourd'hui (aucune sans accord). */
-export async function chargerPartisCrm(svc: SupabaseClient, now = new Date(), o: Outils = {}): Promise<{ sql68: boolean; partis: PartiCrm[]; relances: RelanceCrm[] }> {
-  const [p, r] = await Promise.all([
+export async function chargerPartisCrm(svc: SupabaseClient, now = new Date(), o: Outils = {}): Promise<{ sql68: boolean; partis: PartiCrm[]; relances: RelanceCrm[]; aTrancher: RelanceATrancher[] }> {
+  const [p, r, envois] = await Promise.all([
     svc.from("crm_vendeurs_partis").select("contact_id,depuis_le").limit(500),
     svc.from("crm_vendeurs_relances").select("contact_id,palier").limit(5000),
+    lireEnvois(svc, "crm", PALIERS_CRM.map((x) => `crm_${x}` as const)),
   ]);
-  if (p.error || r.error) return { sql68: !(sqlAbsent(p.error) || sqlAbsent(r.error)), partis: [], relances: [] };
+  const aTrancher = relancesATrancher(envois ?? new Map());
+  if (p.error || r.error) return { sql68: !(sqlAbsent(p.error) || sqlAbsent(r.error)), partis: [], relances: [], aTrancher };
   const lignes = (p.data ?? []) as { contact_id: string; depuis_le: string }[];
   const accords = lignes.length ? await svc.from("crm_contacts").select("id,consentement_offres,communes").in("id", lignes.map((x) => x.contact_id)) : { data: [], error: null };
-  if (accords.error) return { sql68: true, partis: [], relances: [] };
+  if (accords.error) return { sql68: true, partis: [], relances: [], aTrancher };
   const parId = new Map(((accords.data ?? []) as { id: string; consentement_offres: boolean | null; communes: string[] | null }[]).map((x) => [x.id, x]));
-  const faites = new Set(((r.data ?? []) as { contact_id: string; palier: string }[]).map((x) => `${x.contact_id}|${x.palier}`));
+  const faites = new Set([
+    ...((r.data ?? []) as { contact_id: string; palier: string }[]).map((x) => `${x.contact_id}|${x.palier}`),
+    ...[...(envois?.keys() ?? [])].map((cle) => cle.replace("|crm_", "|")),
+  ]);
   const partis: PartiCrm[] = [];
   for (const l of lignes) {
     const c = await (o.contact ?? contactParId)(svc, l.contact_id);
@@ -67,10 +72,10 @@ export async function chargerPartisCrm(svc: SupabaseClient, now = new Date(), o:
     const d = dues.at(-1);
     if (d && estPalierCrm(d.palier) && !faites.has(`${x.contactId}|${d.palier}`)) relances.push({ parti: x, palier: d.palier, prevue_le: d.le });
   }
-  return { sql68: true, partis, relances };
+  return { sql68: true, partis, relances, aTrancher };
 }
 
-/** Envoi valide par Julien ; decision reservee AVANT l'envoi (jamais deux fois). */
+/** Envoi valide par Julien, reserve en base AVANT l'e-mail : jamais deux fois. */
 export async function envoyerRelanceCrm(svc: SupabaseClient, a: { contactId: string; palier: PalierCrm; objet: string; corps: string; qui: string }, now = new Date(), envoyer: typeof sendMail = sendMail, empreinteDe: (e: string) => string | null = empreinteEmail, o: Outils = {}): Promise<ResultatRelance | "sql68"> {
   const objet = a.objet.replace(/\s+/g, " ").trim();
   const corps = a.corps.replace(/\r\n/g, "\n").trim();
@@ -83,11 +88,11 @@ export async function envoyerRelanceCrm(svc: SupabaseClient, a: { contactId: str
   const refus = await aRefuse(svc, r.parti.email, empreinteDe);
   if (refus) return refus === "illisible" ? "echec" : "refus";
   const { email, langue } = r.parti;
-  return envoyerUneFois({
-    reserver: async () => placePrise((await svc.from("crm_vendeurs_relances").insert({ contact_id: a.contactId, palier: a.palier, decision: "envoyee", decidee_le: now.toISOString(), par: a.qui })).error),
-    envoyer: () => envoyer({ to: email, subject: objet, text: corps, corpsClient: corps, locale: langue, kind: "estimation_refinement", unique: true }),
-    liberer: () => svc.from("crm_vendeurs_relances").delete().eq("contact_id", a.contactId).eq("palier", a.palier),
-  });
+  return envoyerRelanceUneFois(
+    svc, a.contactId, `crm_${a.palier}`,
+    () => envoyer({ to: email, subject: objet, text: corps, corpsClient: corps, locale: langue, kind: "estimation_refinement", unique: true }),
+    () => svc.from("crm_vendeurs_relances").insert({ contact_id: a.contactId, palier: a.palier, decision: "envoyee", decidee_le: now.toISOString(), par: a.qui }),
+  );
 }
 
 export async function ecarterRelanceCrm(svc: SupabaseClient, contactId: string, palier: PalierCrm, qui: string, now = new Date()): Promise<boolean> {

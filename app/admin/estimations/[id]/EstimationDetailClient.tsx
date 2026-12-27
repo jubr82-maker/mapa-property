@@ -9,6 +9,8 @@ import { MethodDetails } from "@/components/admin/MethodDetails";
 import { formatPrice } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import type { VueEnvoi } from "@/lib/estimation/envoi-unique";
+import { EnvoiNonConfirme, JournalEnvois } from "./EnvoiNonConfirme";
 
 type MethodKey =
   | "observatoire"
@@ -37,6 +39,10 @@ interface Props {
   consent: boolean;
   rgpdConsentAt?: string | null;
   refinementSentAt: string | null;
+  /** Etat de l'envoi unique de l'affinage ; null : SQL 74 pas encore lance. */
+  refinementEnvoi: VueEnvoi;
+  refinementJournal: string[];
+  copieActive: boolean;
   methods: Record<string, MethodResult>;
   weightsInitial: Record<string, number>;
   statusLabels: Record<string, string>;
@@ -84,6 +90,9 @@ export function EstimationDetailClient({
   consent,
   rgpdConsentAt,
   refinementSentAt: initialRefinementSentAt,
+  refinementEnvoi,
+  refinementJournal,
+  copieActive,
   methods,
   weightsInitial,
   statusLabels,
@@ -94,9 +103,8 @@ export function EstimationDetailClient({
   const router = useRouter();
   const [status, setStatus] = useState<Status>(initialStatus);
   const [notes, setNotes] = useState(initialNotes ?? "");
-  const [refinementSentAt, setRefinementSentAt] = useState<string | null>(
-    initialRefinementSentAt,
-  );
+  const [justSentAt, setRefinementSentAt] = useState<string | null>(null);
+  const refinementSentAt = initialRefinementSentAt ?? justSentAt;
   const [refinementFeedback, setRefinementFeedback] =
     useState<RefinementFeedback>(null);
   const [isSendingRefinement, startRefinementTransition] = useTransition();
@@ -323,8 +331,10 @@ export function EstimationDetailClient({
           const noEmail = !contactEmail;
           const noConsent = consent !== true;
           const alreadySent = refinementSentAt != null;
+          const aTrancher = !alreadySent && (refinementEnvoi?.etat === "non_confirme" || refinementEnvoi?.interrompu === true);
+          const bloque = !refinementEnvoi || refinementEnvoi.etat !== "pret";
           const disabled =
-            noEmail || noConsent || alreadySent || isSendingRefinement;
+            noEmail || noConsent || alreadySent || isSendingRefinement || bloque;
           let helper: string | null = null;
           if (noEmail) {
             helper = t("refinement.noEmail");
@@ -332,6 +342,8 @@ export function EstimationDetailClient({
             helper = t("refinement.noConsent");
           } else if (alreadySent) {
             helper = t("refinement.sentOn", { date: formatDateTime(refinementSentAt as string) });
+          } else if (bloque) {
+            helper = t(`refinement.${!refinementEnvoi ? "sql74" : aTrancher ? "unconfirmed" : "in_progress"}`);
           }
           return (
             <>
@@ -366,10 +378,9 @@ export function EstimationDetailClient({
                                 ? t("errors.sessionExpired")
                                 : res.reason === "not_found"
                                   ? t("errors.notFound")
-                                  : res.reason === "db_error"
-                                    ? res.error || tn("err_http", { status: 500 })
-                                    : t(`refinement.${res.reason}`);
+                                  : t(`refinement.${res.reason}`);
                       setRefinementFeedback({ kind: "error", message: msg });
+                      router.refresh();
                     });
                   }}
                   className="rounded-full bg-[#9E7B2A] px-5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#e0af6e] disabled:cursor-not-allowed disabled:opacity-50"
@@ -396,6 +407,12 @@ export function EstimationDetailClient({
                   {refinementFeedback.message}
                 </p>
               )}
+              {aTrancher || refinementJournal.length ? (
+                <div className="kn-pile mt-3">
+                  {aTrancher ? <EnvoiNonConfirme id={id} genre="affinage" rouvert={!!refinementEnvoi?.rouvert} interrompu={!!refinementEnvoi?.interrompu} copieActive={copieActive} /> : null}
+                  <JournalEnvois lignes={refinementJournal} />
+                </div>
+              ) : null}
             </>
           );
         })()}
