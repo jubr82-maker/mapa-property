@@ -15,11 +15,17 @@ export function CheckLine({ checked, onChange, required = false, invalid = false
   );
 }
 
-/** Liste de choix : une colonne jusqu'a 3 reponses, deux colonnes au-dela des que la largeur le permet. */
-export function ChoiceList({ label, options, value, onPick, invalid = false }: { label: string; options: { key: string; label: string; sub: string }[]; value: string; onPick: (k: string) => void; invalid?: boolean }) {
-  const forme = options.length > 3 ? "max-w-[760px] sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2" : "max-w-[560px]";
+/**
+ * Liste de choix : une colonne jusqu'a 3 reponses, deux colonnes au-dela des que
+ * la largeur le permet. Centree sur telephone, calee a gauche a partir de
+ * 1024 px ; `pleine` : toute la largeur et a gauche partout (page immeuble).
+ */
+export function ChoiceList({ label, options, value, onPick, invalid = false, pleine = false }: { label: string; options: { key: string; label: string; sub: string }[]; value: string; onPick: (k: string) => void; invalid?: boolean; pleine?: boolean }) {
+  const colonnes = options.length > 3 ? "sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2" : "";
+  const largeur = pleine ? "" : `mx-auto lg:mx-0 ${options.length > 3 ? "max-w-[760px]" : "max-w-[560px]"}`;
+  const cote = pleine ? "items-start text-left" : "items-center text-center lg:items-start lg:text-left";
   return (
-    <div role="radiogroup" aria-label={label} aria-invalid={invalid || undefined} className={`mx-auto grid w-full grid-cols-1 gap-2.5 ${forme}`}>
+    <div role="radiogroup" aria-label={label} aria-invalid={invalid || undefined} className={`grid w-full grid-cols-1 gap-2.5 ${colonnes} ${largeur}`}>
       {options.map((o) => (
         <button
           key={o.key}
@@ -27,7 +33,7 @@ export function ChoiceList({ label, options, value, onPick, invalid = false }: {
           role="radio"
           aria-checked={value === o.key}
           onClick={() => onPick(o.key)}
-          className={`flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-[18px] py-3 text-center transition-colors ${chosen(value === o.key)}`}
+          className={`flex min-h-[64px] min-w-0 flex-col justify-center gap-1 rounded-2xl px-[18px] py-3 transition-colors ${cote} ${chosen(value === o.key)}`}
         >
           <span className="text-[17px] font-semibold leading-snug">{o.label}</span>
           {o.sub && <span className="text-[13.5px] leading-snug opacity-80">{o.sub}</span>}
@@ -37,7 +43,27 @@ export function ChoiceList({ label, options, value, onPick, invalid = false }: {
   );
 }
 
-/** Champ souligne centre (coordonnees, annee et montant d'un poste). */
+/** Libelle et case de saisie des formulaires du site (ContactForm) : un seul style de champ. */
+const CADRE = {
+  boite: "w-full min-w-0 gap-1.5 text-left",
+  libelle: "font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft",
+  saisie: "rounded-md border bg-bg px-4 py-2.5 text-sm placeholder:text-ink-soft",
+  repos: "border-line focus:border-gold",
+  erreur: "",
+};
+const LIGNE = {
+  boite: "mx-auto w-full max-w-[560px] gap-1 lg:mx-0",
+  libelle: "t-eyebrow text-center lg:text-left",
+  saisie: "border-0 border-b bg-transparent px-0 pt-1.5 pb-2 text-center text-[19px] placeholder:text-ink/70 lg:text-left",
+  repos: "border-ink/50 focus:border-ink",
+  erreur: "text-center lg:text-left",
+};
+
+/**
+ * Champ souligne du questionnaire (coordonnees, annee et montant d'un poste) :
+ * centre sur telephone, a gauche a partir de 1024 px. `cadre` : champ encadre,
+ * a gauche et sur toute la largeur, comme les autres formulaires du site.
+ */
 export function LineInput({
   label,
   value,
@@ -51,6 +77,7 @@ export function LineInput({
   invalid = false,
   error,
   maxLength,
+  cadre = false,
 }: {
   label: string;
   value: string;
@@ -64,10 +91,12 @@ export function LineInput({
   invalid?: boolean;
   error?: string;
   maxLength?: number;
+  cadre?: boolean;
 }) {
+  const c = cadre ? CADRE : LIGNE;
   return (
-    <label className="mx-auto flex w-full max-w-[560px] flex-col gap-1">
-      <span className="t-eyebrow text-center">{label}</span>
+    <label className={`flex flex-col ${c.boite}`}>
+      <span className={c.libelle}>{label}</span>
       <input
         type={type}
         inputMode={text ? (type === "email" ? "email" : "text") : "numeric"}
@@ -78,11 +107,9 @@ export function LineInput({
         onBlur={onBlur}
         aria-required={required || undefined}
         aria-invalid={invalid || undefined}
-        className={`min-h-11 w-full min-w-0 border-0 border-b bg-transparent px-0 pt-1.5 pb-2 text-center text-[19px] text-ink placeholder:text-ink/70 focus:outline-none ${
-          invalid ? "border-gold-text" : "border-ink/50 focus:border-ink"
-        }`}
+        className={`min-h-11 w-full min-w-0 text-ink focus:outline-none ${c.saisie} ${invalid ? "border-gold-text" : c.repos}`}
       />
-      {error && <span className="text-center text-sm font-semibold text-gold-text">{error}</span>}
+      {error && <span className={`text-sm font-semibold text-gold-text ${c.erreur}`}>{error}</span>}
     </label>
   );
 }

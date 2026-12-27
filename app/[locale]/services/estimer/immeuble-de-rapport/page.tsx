@@ -6,7 +6,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ImmeubleForm } from "@/components/forms/ImmeubleForm";
 import { withPageMessages } from "@/components/i18n/withPageMessages";
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
-import { DisclaimerLegal } from "@/components/ui/DisclaimerLegal";
 import { getLuxembourgPlaces } from "@/lib/estimation/coverage";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
 
@@ -89,7 +88,6 @@ async function ImmeublePage({ params }: { params: Promise<{ locale: string }> })
               />
             </section>
           </div>
-          <DisclaimerLegal className="mt-16" />
         </div>
       </div>
     </>
@@ -97,4 +95,4 @@ async function ImmeublePage({ params }: { params: Promise<{ locale: string }> })
 }
 
 // Traductions des composants client de la page seulement (quotas Vercel).
-export default withPageMessages(ImmeublePage, ["common", "disclaimer", "estimate_form", "estimate_questionnaire", "rgpd"]);
+export default withPageMessages(ImmeublePage, ["common", "estimate_form", "estimate_questionnaire", "rgpd"]);
