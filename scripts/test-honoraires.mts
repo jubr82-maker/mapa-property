@@ -1,0 +1,129 @@
+// Corrections avant mise en ligne, 27 dec. 2026 : page Honoraires, SQL 74a,
+// numero de facture colle. En memoire : fausse session, fausse base. Aucun
+// reseau, aucun fichier de cles, donnees fictives ; aucun fichier n'est ecrit.
+// Lancement : node --import tsx scripts/test-honoraires.mts
+import { strict as assert } from "node:assert";
+import { createHash, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { as } from "./test-helpers/fake-next";
+import { installFakeSupabase } from "./test-helpers/fake-supabase";
+import { installerSql74 } from "./test-helpers/sql74";
+import { lignesTarifs } from "./test-helpers/tarifs";
+
+const root = join(import.meta.dirname, "..");
+const lire = (p: string) => readFileSync(join(root, p), "utf8");
+const plat = (s: string) => s.replace(/[\u00a0\u202f]/g, " ").replace(/&#x27;/g, "'");
+let ok = 0;
+let ko = 0;
+const test = async (nom: string, fn: () => void | Promise<void>) => {
+  try {
+    await fn();
+    ok++;
+    console.log(`PASS ${nom}`);
+  } catch (e) {
+    ko++;
+    console.log(`FAIL ${nom}\n  ${e instanceof Error ? (e.message || String(e.stack)).slice(0, 1500) : e}`);
+  }
+};
+
+process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
+const db = installFakeSupabase({ email_log: [], reglages_prix: lignesTarifs() });
+installerSql74(db);
+const { honoraires } = await import("../lib/legal/honoraires");
+const { remplirTarifs } = await import("../lib/estimation/tarifs-visite");
+const { TarifsVisite } = await import("../components/legal/TarifsVisite");
+const { LegalLayout } = await import("../components/legal/LegalLayout");
+const { getKnowledge } = await import("../components/chatbot/chatbot-knowledge");
+const F = await import("../lib/estimation/facturation");
+const V = await import("../app/admin/estimations/visite-actions");
+const LANGUES = ["fr", "en", "de"] as const;
+const D = { appartement: 350, maison: 500, grand: 650, tva: 17 };
+/** Texte vu sur la page, compose comme dans app/[locale]/legal/honoraires/page.tsx. */
+const vue = (l: (typeof LANGUES)[number]) => {
+  const parle = (p: string) => p.includes("{tarif_appartement}");
+  const h = honoraires[l];
+  const sections = h.sections.map((s) => ({ ...s, paragraphs: s.paragraphs.filter((p) => !parle(p)).map((p) => remplirTarifs(p, D, l)), suite: s.paragraphs.some(parle) ? createElement(TarifsVisite, { langue: l, tarifs: D }) : undefined }));
+  return plat(renderToStaticMarkup(createElement(LegalLayout, { ...h, sections })).replace(/<[^>]+>/g, "\n"));
+};
+const section = (l: (typeof LANGUES)[number], titre: string) => honoraires[l].sections.find((s) => s.heading === titre)!.paragraphs.map(plat);
+
+await test("a) Estimation : les quatre phrases demandees, puis le bloc des tarifs", () => {
+  const t = vue("fr");
+  const attendu = [
+    "Prix officiels de votre commune : envoyés gratuitement par e-mail, tout de suite.",
+    "Avis de valeur personnalisé : gratuit, sous 24 h (48 h le week-end).",
+    "Si vous vendez : visite d'estimation gratuite et sans engagement.",
+    "Sans projet de vente (succession, séparation, banque, simple curiosité) : visite et rapport écrit payants, selon les tarifs ci-dessous, sur facture.",
+    "Avis de valeur sans projet de vente", "350 € HT + TVA 17 %", "Modalités de facturation",
+  ];
+  const places = attendu.map((x) => t.indexOf(x));
+  assert.ok(places.every((p, i) => p >= 0 && (i === 0 || p > places[i - 1])), JSON.stringify(places));
+  for (const [l, titre] of [["fr", "Estimation"], ["en", "Valuation"], ["de", "Bewertung"]] as const) assert.equal(section(l, titre).length, 5, `${l} : quatre phrases et la ligne des tarifs`);
+});
+await test("a, b) plus de simulateur, de mandat de vente potentiel, ni de PDF qui prime ; aucun TTC", () => {
+  for (const l of LANGUES) {
+    const t = vue(l);
+    assert.ok(!/simulat|dans le cadre d'un mandat|mandat de vente potentiel|PDF (?:officiel )?(?:ci-dessus )?prime|prevails|PDF ist maßgeblich|Vorrang/i.test(t), l);
+    assert.ok(!/TTC|incl\. VAT|inkl\. MwSt|409|585|760/.test(t), l);
+    assert.ok(!/[\u2013\u2014]/.test(t), l);
+  }
+});
+await test("b) la meme regle dans l'intro et dans le Disclaimer, en trois langues", () => {
+  const regle = {
+    fr: "En cas de différence entre cette page et le PDF, les honoraires indiqués dans le mandat ou le devis signé s'appliquent. Pour l'avis de valeur sans projet de vente, les tarifs de cette page s'appliquent.",
+    en: "If this page and the PDF differ, the fees stated in the signed mandate or quotation apply. For a valuation with no plan to sell, the prices on this page apply.",
+    de: "Bei Abweichungen zwischen dieser Seite und dem PDF gelten die Honorare, die im unterzeichneten Mandat oder Angebot stehen. Für die Werteinschätzung ohne Verkaufsabsicht gelten die Preise dieser Seite.",
+  };
+  for (const l of LANGUES) assert.ok(honoraires[l].intro![0].endsWith(regle[l]) && honoraires[l].sections.at(-1)!.paragraphs[0].endsWith(regle[l]), l);
+});
+await test("c) enregistrement et notaire chez l'acquereur ; huissier et deplacements chez le Mandant", () => {
+  for (const [l, acquereur, mandant, taxe, huissier] of [
+    ["fr", "Frais à la charge de l'acquéreur", "Frais à la charge du Mandant", /enregistrement.*transcription.*notaire/, /huissier/],
+    ["en", "Costs payable by the buyer", "Costs payable by the Mandant", /[Rr]egistration.*transcription.*notary/, /Bailiff/],
+    ["de", "Kosten zu Lasten des Käufers", "Kosten zu Lasten des Mandanten", /Eintragungs.*Übertragungs.*Notar/, /Gerichtsvollzieher/],
+  ] as const) {
+    const [a, m] = [section(l, acquereur), section(l, mandant)];
+    assert.ok(a.length === 2 && taxe.test(a[0]) && a[1].includes("Bëllegen Akt"), l);
+    assert.ok(m.length === 2 && huissier.test(m[0]) && m[1].includes("200 km"), l);
+    assert.ok(!taxe.test(m.join(" ")) && !/Bëllegen/.test(m.join(" ")), l);
+  }
+});
+await test("d, e) Bëllegen Akt sous reserve de publication, sans l'ancienne condition ; date du jour", () => {
+  assert.equal(section("fr", "Frais à la charge de l'acquéreur")[1], "Le Bëllegen Akt est un crédit d'impôt sur les droits d'enregistrement, porté à 45 000 € par acquéreur pour les actes signés depuis le 16 juillet 2026, sous réserve de la publication de la loi votée le 17 décembre 2026, pour la résidence principale.");
+  for (const l of LANGUES) assert.ok(!/primo|first-time|Erstkäufer/i.test(vue(l)) && honoraires[l].updatedAt.endsWith(": 2026-12-27"), l);
+});
+await test("commissions, avances, location, Pack Video, couverture, facturation : au caractere pres comme avant", () => {
+  // Empreintes prises sur le tag avant-corrections-honoraires-20261227.
+  const avant = { fr: "45aa072f2db9bbb5e2b129680844d6e2ae4bde63e71708c3e5cbcf6e1eeaf7bb", en: "411f81e34745c6ef2112af6bfb6083524d5035448a3ab1f10b3da766891c78fd", de: "9910798ec146f267b7c1eb613ca573add93a267c7f892e738874e8d655e7141c" };
+  for (const l of LANGUES) assert.equal(createHash("sha256").update(JSON.stringify(honoraires[l].sections.filter((_, i) => [0, 1, 2, 3, 4, 6].includes(i)))).digest("hex"), avant[l], l);
+});
+await test("Elena : nouvelles phrases et tarifs lus ; les frais annexes restent hors de son texte", () => {
+  for (const [l, phrase, titres] of [["fr", "Si vous vendez : visite", /Frais à la charge/], ["en", "If you are selling: valuation visit", /Costs payable/], ["de", "Wenn Sie verkaufen: Besichtigung", /Kosten zu Lasten/]] as const) {
+    const k = plat(getKnowledge(l, D));
+    assert.ok(k.includes(phrase) && !titres.test(k) && !k.includes("{tarif"), l);
+  }
+});
+await test("2. SQL 74a : seulement les recherches publiees", () => {
+  const sql = lire("supabase/manual/74a_lecture_textes_fourchette.sql");
+  assert.ok(sql.includes("AND x.status = 'published'") && !/'paused'|'found'/.test(sql));
+});
+await test("3. numero de facture colle : nettoye avant l'envoi, accepte ; un mauvais numero reste refuse", async () => {
+  const ID = "00000000-0000-4000-8000-0000000000f1";
+  const colles: [string, string][] = [["\u00a02026-0002\u00a0", "2026-0002"], ["\u00a02026\u20110002\u202f", "2026-0002"], ["\t2026-0002\t", "2026-0002"], ["FA\u00a0 \t 2026-0002", "FA 2026-0002"]];
+  for (const [colle, propre] of colles) {
+    assert.deepEqual([F.nettoyerNumeroFacture(colle), F.numeroFacture(colle)], [propre, propre]);
+    as("admin");
+    for (const t of ["estimation_avis", "estimation_envois", "estimation_envois_journal", "estimation_visite_journal", "estimation_raisons_journal"]) db.tables[t] = [];
+    db.tables.estimation_requests = [{ id: ID, created_at: "2026-05-01T08:00:00.000Z", contact_name: "Client Exemple 1", contact_email: "exemple1@domaine-test.lu", consent: true, locale: "fr", inputs: { type: "appartement", delaiVente: "succession", visiteDemandee: true, visiteTarif: { ht: 350, tva: 17 } }, status: "new" }];
+    assert.deepEqual(await V.changerFacturationAction(ID, "facturee", "a_facturer", colle), { ok: true });
+    assert.equal(db.tables.estimation_visite_journal[0].numero_facture, propre);
+  }
+  for (const n of ["\u00a0\t", "sans chiffre", "2026\u20130002"]) assert.equal(F.numeroFacture(n), null, n);
+  assert.match(lire("app/admin/estimations/[id]/VisiteEtRapport.tsx"), /changer\(pas\.suivant, pas\.suivant === "facturee" \? nettoyerNumeroFacture\(saisie\) : null\)/);
+});
+
+console.log(`\n${ok} OK, ${ko} ECHEC`);
+process.exit(ko ? 1 : 0);
