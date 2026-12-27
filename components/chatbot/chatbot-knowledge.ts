@@ -25,7 +25,7 @@
 // lib/legal-fees.ts, lib/state-aids.ts, absente). A sourcer si une
 // reference legale canonique est ajoutee au code.
 
-import { remplirTarifs, TARIFS_DEFAUT } from "@/lib/estimation/tarifs-visite";
+import { remplirTarifs, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 import { honoraires } from "@/lib/legal/honoraires";
 import { PARENT_TO_CHILDREN, PROPERTY_TYPES } from "@/lib/taxonomy/property-types";
 import { LEGAL_FEES } from "@/lib/legal-fees";
@@ -105,7 +105,7 @@ function buildHonorairesSection(locale: KnowledgeLocale): string {
     .filter((s) => !excluded.includes(s.heading ?? ""))
     .map((s) => `### ${s.heading ?? ""}\n${s.paragraphs.join("\n")}`)
     .join("\n\n");
-  return remplirTarifs(`${heading} ${source}\n${intro}\n\n${sections}`, TARIFS_DEFAUT, locale);
+  return `${heading} ${source}\n${intro}\n\n${sections}`;
 }
 
 // Genere le rappel des frais d'acquisition luxembourgeois depuis
@@ -371,11 +371,9 @@ ${buildLegalFrameworkSection("de")}
 - Zweitwohnsitze: Côte d'Azur, Monaco, Provence, Costa del Sol, Balearen, Algarve, alpine Stationen, Mauritius, VAE, Karibik.
 `;
 
-export const getKnowledge = (locale: string): string => {
-  if (locale === "en") return KNOWLEDGE_EN;
-  if (locale === "de") return KNOWLEDGE_DE;
-  return KNOWLEDGE_FR;
-};
+/** `tarifs` : ceux de Pilotage (tarifsPublics), donnes par l'appelant. Jamais de tarif par defaut ici. */
+export const getKnowledge = (locale: string, tarifs: TarifsVisite): string =>
+  remplirTarifs(locale === "en" ? KNOWLEDGE_EN : locale === "de" ? KNOWLEDGE_DE : KNOWLEDGE_FR, tarifs, locale);
 
 // Types de biens d'Elena (dec. 2026) : calcules depuis la source unique
 // (lib/taxonomy/property-types.ts), jamais recopies. Les slugs "larges"
@@ -406,7 +404,7 @@ const TYPE_SYNONYMS = PROPERTY_TYPES.filter((t) => t.terms.length)
   .map((t) => `${t.terms.join(" / ")} → ${t.slug}`)
   .join(" ; ");
 
-export const buildSystemPrompt = (locale: string, pageContext?: string) => {
+export const buildSystemPrompt = (locale: string, tarifs: TarifsVisite, pageContext?: string) => {
   const baseBiens = `/${locale}/biens`;
 
   // Sprint ELENA-NAV phase 2 — navigation étendue à toutes les routes
@@ -587,7 +585,7 @@ RÈGLES STRICTES :
 CONTEXTE PAGE : ${pageContext ?? "page d'accueil"}.
 ${intentSection}
 BASE DE CONNAISSANCE :
-${getKnowledge(locale)}`;
+${getKnowledge(locale, tarifs)}`;
   return base;
 };
 

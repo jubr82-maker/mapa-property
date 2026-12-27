@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LEGAL_FEES } from "../lib/legal-fees";
 import { getKnowledge } from "../components/chatbot/chatbot-knowledge";
+import { TARIFS_DEFAUT } from "../lib/estimation/tarifs-visite";
 
 const root = join(import.meta.dirname, "..");
 const PUBLIC = ["app", "components", "lib", "messages", "public"];
@@ -63,7 +64,8 @@ test("Journal a la place de Blog (FR, EN, DE)", () => {
 });
 test("base d'Elena : aucune ancienne valeur, 45 000 present", () => {
   for (const l of ["fr", "en", "de"]) {
-    const k = getKnowledge(l);
+    const k = getKnowledge(l, TARIFS_DEFAUT);
+    assert.ok(!k.includes("{tarif"), l);
     assert.ok(!/40[\s  .,]?000|loyers encaiss|selon l.?usage|collected rents|eingenommenen/i.test(k), l);
     assert.ok(/45[\s  .,]?000/.test(k), l);
   }
