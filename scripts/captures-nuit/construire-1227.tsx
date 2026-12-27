@@ -10,8 +10,7 @@ import { createRequire } from "node:module";
 import { Socket } from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import postcss from "postcss";
-import tailwind from "@tailwindcss/postcss";
+import { feuilles } from "./feuille";
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -23,6 +22,10 @@ import { lignesTarifs, TARIFS } from "../test-helpers/tarifs";
 const RACINE = process.cwd();
 const SORTIE = path.join(RACINE, "docs/nuit-2026-12-27/captures/html");
 const filtre = process.argv[2] ?? "";
+/** CAPTURES_ECRANS : noms exacts, separes par une virgule. Vide : tous, ou le filtre donne en argument. */
+const LISTE = (process.env.CAPTURES_ECRANS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+/** CAPTURES_ESSAI=oui : fabrique tout en memoire, sans ecrire aucun fichier. */
+const ESSAI = process.env.CAPTURES_ESSAI === "oui";
 const MAINTENANT = Date.now();
 const dans = (heures: number) => new Date(MAINTENANT + heures * 3_600_000).toISOString();
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -70,9 +73,14 @@ async function main() {
   const clientAvis = (n: number, x: Record<string, unknown> = {}) => ({ estimation_id: ID(n), avis, langue: "fr", statut: "a_faire", recu_le: dans(-20), echeance: dans(3.6), valide_le: null, ...x });
   Object.assign(db.tables, {
     estimation_requests: [{ id: ID(1), status: "new", locale: "fr", consent: true, engine: "evs_5_methods", created_at: dans(-20), updated_at: dans(-20), contact_name: "Client Exemple 1", contact_email: "exemple1@domaine-test.lu", contact_phone: "+352 000 000 001", notes: null, inputs: { ...bien, visiteDemandee: true }, client_output: null, internal_output: null, origine: "lien-abc2341", attribution: null },
-      demande(4, { delaiVente: "succession", ...payante }), demande(5, { delaiVente: "separation", ...payante }), demande(6, { delaiVente: "banque", type: "terrain", landSurface: 600, visiteDemandee: true, visiteSurDevis: true }), demande(7, { delaiVente: "valeur_seule", visiteDemandee: false }), demande(8, { delaiVente: undefined })],
+      demande(4, { delaiVente: "succession", ...payante }), demande(5, { delaiVente: "separation", ...payante }), demande(6, { delaiVente: "banque", type: "terrain", landSurface: 600, visiteDemandee: true, visiteSurDevis: true }), demande(7, { delaiVente: "valeur_seule", visiteDemandee: false }), demande(8, { delaiVente: undefined }), demande(9, { delaiVente: "banque", ...payante })],
     estimation_envois: [{ estimation_id: ID(5), genre: "rapport", etat: "envoye", le: dans(-1) }, { estimation_id: ID(2), genre: "avis", etat: "brouillon", le: dans(-2) }, { estimation_id: ID(4), genre: "avis", etat: "non_confirme", le: dans(-1) }],
-    estimation_visite_journal: [{ id: 1, estimation_id: ID(5), evenement: "paye", le: dans(-1) }],
+    // Corrections n° 5 : jamais de saut. 5 : facturee puis payee ; 9 : facturee, pas encore payee.
+    estimation_visite_journal: [
+      { id: 1, estimation_id: ID(5), evenement: "facturee", numero_facture: "2026-0001", le: dans(-3) },
+      { id: 2, estimation_id: ID(5), evenement: "paye", numero_facture: null, le: dans(-1) },
+      { id: 3, estimation_id: ID(9), evenement: "facturee", numero_facture: "2026-0002", le: dans(-2) },
+    ],
     estimation_avis: [clientAvis(4, { echeance: dans(6) }), clientAvis(1), clientAvis(2, { avis: { ...avis, type: "maison", commune: "Mamer" }, echeance: dans(20), statut: "brouillon_outlook" }), clientAvis(3, { avis: { ...avis, commune: "Kehlen" }, statut: "envoye", valide_le: dans(0) })],
     // Corrections n° 3 : envoi non confirme, raison changee, tarifs lus dans la base (aucun tarif de secours).
     estimation_envois_journal: [],
@@ -118,16 +126,9 @@ async function main() {
   type Page = (p: { params: Promise<Record<string, string>>; searchParams: Promise<Record<string, string>> }) => Promise<ReactNode>;
   const page = async (m: Promise<{ default: unknown }>, params: Record<string, string> = {}, searchParams: Record<string, string> = {}) => resoudre(await ((await m).default as Page)({ params: Promise.resolve(params), searchParams: Promise.resolve(searchParams) }));
 
-  async function css(): Promise<string> {
-    const f = path.join(RACINE, "app/globals.css");
-    const tw = await postcss([tailwind({ base: RACINE }) as postcss.AcceptedPlugin]).process(readFileSync(f, "utf8"), { from: f });
-    const police = (x: string) => pathToFileURL(path.join(RACINE, "public/fonts", x)).href;
-    const faces = `@font-face{font-family:"Big Shoulders";src:url("${police("BigShouldersDisplay-Bold.ttf")}");font-weight:500 900}@font-face{font-family:"Archivo";src:url("${police("Archivo-Regular.ttf")}");font-weight:300 500}@font-face{font-family:"Archivo";src:url("${police("Archivo-SemiBold.ttf")}");font-weight:600 900}:root{--font-display:"Big Shoulders";--font-sans:"Archivo"}`;
-    const admin = ["app/admin/admin-tailwind.css", "app/admin/admin-theme.css", "app/admin/admin-mobile.css", "app/admin/admin-menu.css", "app/admin/nuit.css", "app/admin/emails/_components/emails.css", "app/admin/alertes-securite/_components/alertes-securite.css", "app/admin/reseaux/_components/reseaux.css"];
-    return [faces, tw.css, ...admin.map((p) => readFileSync(path.join(RACINE, p), "utf8"))].join("\n");
-  }
-
   const { AdminNavProvider } = await import("@/components/admin/AdminNavProvider");
+  const { AdminLogoutButton } = await import("@/components/admin/AdminLogoutButton");
+  const { AdminMobileHeader, AdminMobileNav } = await import("@/components/admin/AdminMobileNav");
   const { AdminSidebar } = await import("@/components/admin/AdminSidebar");
   const { QuizReponse } = await import("@/components/quiz/QuizReponse");
   const quizPublic = (locale: string) => page(import("@/app/[locale]/quiz/[code]/page"), { locale, code: "exemple-fictif-abcd" });
@@ -138,6 +139,7 @@ async function main() {
   // valeurs de depart de ses etats (reponses, ecran, confirmation).
   const Q = await import("@/components/forms/estimate-questionnaire-logic");
   const { EstimateQuestionnaire } = await import("@/components/forms/EstimateQuestionnaire");
+  const { textesEstimation } = await import("@/lib/estimation/avis-textes");
   const LIEUX = (await import("@/lib/estimation/coverage")).getLuxembourgPlaces();
   type Depart = { etat: Partial<import("@/components/forms/estimate-questionnaire-logic").QState>; etape: import("@/components/forms/estimate-questionnaire-logic").StepId; envoye?: { delaiHeures: 24 | 48 } };
   let depart: Depart | null = null;
@@ -157,7 +159,7 @@ async function main() {
   const immeuble = { ...lieu, type: "immeuble" as const, livingSurface: "400", units: "5", rents: "60000", occupancy: "100", year: "1970" };
   const contact = { firstName: "Client", lastName: "Exemple 1", email: "exemple1@domaine-test.lu", phone: "000 000 001", adresse: "1 Rue Fictive" };
   const question = (nom: string, etape: Depart["etape"], etat: Depart["etat"], l: "fr" | "en" | "de" = "fr", envoye?: Depart["envoye"], tarifs: typeof TARIFS | null = TARIFS) => ({
-    nom: `questionnaire-${nom}`, public: l, depart: { etat, etape, envoye }, rendu: async () => <div className="px-4 py-12 md:px-8"><EstimateQuestionnaire places={LIEUX} tarifs={tarifs} /></div>,
+    nom: `questionnaire-${nom}`, public: l, depart: { etat, etape, envoye }, rendu: async () => <div className="px-4 py-12 md:px-8"><EstimateQuestionnaire places={LIEUX} tarifs={tarifs} mention={textesEstimation(l).formulaire.mention} /></div>,
   });
   const VENTE = { delaiVente: "6_mois" as const };
   const CONVENANCE = { delaiVente: "succession" as const };
@@ -191,6 +193,7 @@ async function main() {
       return <EstimationsTableau rows={db.tables.estimation_requests as never} t={t as never} tDate={tDate as never} unknown={t("notProvided")} dateCell={() => "27 déc. 2026"} />;
     } },
     estimation("estimation-convenance-non-paye", 4),
+    estimation("estimation-convenance-facturee", 9),
     estimation("estimation-convenance-paye", 5),
     estimation("estimation-convenance-devis", 6),
     { nom: "reglages-visite", chemin: "/admin/reglages-prix", rendu: () => reglages("visite") },
@@ -210,7 +213,7 @@ async function main() {
     { nom: "reglages-criteres", chemin: "/admin/reglages-prix", rendu: () => reglages("criteres") },
     { nom: "reglages-import", chemin: "/admin/reglages-prix", rendu: () => reglages("import") },
     { nom: "reglages-historique", chemin: "/admin/reglages-prix", rendu: () => reglages("historique") },
-    { nom: "signature-fr", chemin: "/admin/emails", rendu: () => page(import("@/app/admin/emails/signature/page"), {}, { langue: "fr" }) },
+    ...["fr", "en", "de", "lb"].map((langue) => ({ nom: `signature-${langue}`, chemin: "/admin/emails", rendu: () => page(import("@/app/admin/emails/signature/page"), {}, { langue }) })),
     { nom: "modele-outlook", chemin: "/admin/emails", rendu: () => page(import("@/app/admin/emails/modeles/[id]/[langue]/page"), { id: "suivi-demande", langue: "fr" }) },
     { nom: "quiz-liste", chemin: "/admin/reseaux", rendu: () => page(import("@/app/admin/reseaux/quiz/page")) },
     { nom: "quiz-un", chemin: "/admin/reseaux", rendu: () => page(import("@/app/admin/reseaux/quiz/[id]/page"), { id: "exemple" }) },
@@ -224,11 +227,13 @@ async function main() {
     { nom: "public-estimateur-de", public: "de", rendu: () => page(import("@/app/[locale]/services/estimer/page"), { locale: "de" }) },
   ];
 
-  mkdirSync(SORTIE, { recursive: true });
-  const feuille = await css();
+  const inconnus = LISTE.filter((n) => !ECRANS.some((x) => x.nom === n));
+  if (inconnus.length) throw new Error(`Écran inconnu : ${inconnus.join(", ")}`);
+  if (!ESSAI) mkdirSync(SORTIE, { recursive: true });
+  const feuille = await feuilles(RACINE);
   const site = pathToFileURL(path.join(RACINE, "public")).href;
   let ko = 0;
-  for (const e of ECRANS.filter((x) => x.nom.includes(filtre))) {
+  for (const e of ECRANS.filter((x) => (LISTE.length ? LISTE.includes(x.nom) : x.nom.includes(filtre)))) {
     try {
       const l = e.public ?? "fr";
       const messages = JSON.parse(readFileSync(path.join(RACINE, `messages/${l}.json`), "utf8")) as Record<string, unknown>;
@@ -241,7 +246,19 @@ async function main() {
         <AdminNavProvider initialDisposition={null} disponible initialCounts={{ leads: 3, affaires: 1 }} initialSecurite={{ etat: "alerte", alertes: 1, precedente: null }} compte="Compte Exemple" masquees={[]} initialFond="gris">
           <div data-admin-shell data-fond="gris" className="min-h-dvh bg-bg md:grid md:grid-cols-[260px_1fr]">
             <div className="hidden md:block"><AdminSidebar /></div>
-            <main data-admin-main className="min-w-0 flex-1 px-4 pb-24 pt-5 md:px-8 md:py-10">{dedans}</main>
+            {/* Meme cadre que app/admin/layout.tsx : en-tete, page, barre du telephone. */}
+            <div className="flex min-h-dvh min-w-0 flex-col">
+              <AdminMobileHeader />
+              <header className="hidden items-center justify-between border-b border-gold bg-ink px-8 py-4 text-bg md:flex">
+                <span className="font-display text-xl font-bold uppercase tracking-[0.15em]">{(messages.admin_nav as { header_title: string }).header_title}</span>
+                <div className="flex items-center gap-4 text-sm">
+                  <span className="font-mono text-xs uppercase tracking-[0.2em] text-bg/70">compte@domaine-test.lu</span>
+                  <AdminLogoutButton />
+                </div>
+              </header>
+              <main data-admin-main className="min-w-0 flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 md:px-8 md:py-10">{dedans}</main>
+              <AdminMobileNav />
+            </div>
           </div>
         </AdminNavProvider>
       );
@@ -258,7 +275,22 @@ async function main() {
         corps = corps.replaceAll(`src="${url}"`, `src="data:image/png;base64,${png.toString("base64")}"`);
       }
       corps = corps.replace(/(src=(?:"|&quot;))https:\/\/mapaproperty\.lu\//g, `$1${site}/`).replaceAll("<details", "<details open");
-      writeFileSync(path.join(SORTIE, `${e.nom}.html`), `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${e.nom}</title><style>${feuille}</style></head><body${e.public ? "" : " data-admin"} class="min-h-dvh bg-bg text-ink antialiased">${corps}</body></html>`);
+      // Apercus d'e-mail (iframe srcdoc) : ecrits chacun dans un fichier, ouvert
+      // comme la page. Le contenu est le meme ; l'outil de capture bloquait
+      // l'adresse interne « about:srcdoc » et les apercus restaient vides.
+      const apercus: string[] = [];
+      corps = corps.replace(/<iframe\b[^>]*?\ssrcDoc="([^"]*)"[^>]*>/gi, (balise, contenuHtml: string) => {
+        apercus.push(contenuHtml.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"));
+        return balise.replace(/\ssrcDoc="[^"]*"/i, ` src="apercus/${e.nom}-${apercus.length}.html"`).replace(/\ssandbox="[^"]*"/i, "");
+      });
+      const complet = `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${e.nom}</title><style>${e.public ? feuille.publique : feuille.admin}</style></head><body${e.public ? "" : " data-admin"} class="min-h-dvh bg-bg text-ink antialiased">${corps}</body></html>`;
+      if (ESSAI) {
+        console.log(`OK   ${e.nom} (essai, rien n'est ecrit) : ${complet.length} caracteres, apercus ${apercus.map((a) => a.replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, " ").replace(/\s+/g, " ").trim().length).join(", ") || "aucun"}`);
+        continue;
+      }
+      if (apercus.length) mkdirSync(path.join(SORTIE, "apercus"), { recursive: true });
+      apercus.forEach((a, i) => writeFileSync(path.join(SORTIE, "apercus", `${e.nom}-${i + 1}.html`), a));
+      writeFileSync(path.join(SORTIE, `${e.nom}.html`), complet);
       console.log(`OK   ${e.nom}`);
     } catch (x) {
       ko++;
