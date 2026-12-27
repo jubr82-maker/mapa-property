@@ -324,7 +324,7 @@ function FeaturedMobileEmbla({ items }: Props) {
   }, [emblaApi, onSelect]);
 
   return (
-    <section className="px-6 py-5">
+    <section className="page-marges py-5">
       <div className="page-large">
         <FeaturedHeader t={t} />
       </div>

@@ -104,4 +104,5 @@ L'agent de contrôle a aussi eu une comparaison finale de `git status` bloquée 
 - `3a137b0` Gabarit commun
 - `a497790` Estimer et immeuble de rapport
 - `1e73a91` Contrôle et captures
-- Puis les corrections du contrôle neutre, et ce bilan
+- `d40e578` Corrections du contrôle neutre
+- `071e0db` Bilan, puis un dernier commit pour la marge des biens à la une
