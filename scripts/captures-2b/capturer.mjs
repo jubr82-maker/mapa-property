@@ -25,6 +25,8 @@ const RACINE = process.cwd();
 const SORTIE = process.env.CAPTURES_DOSSIER ?? path.join(RACINE, "docs/chantier2b/captures");
 const HTML = path.join(SORTIE, "html");
 const TELEPHONE = Number(process.env.CAPTURES_TELEPHONE ?? 390);
+// CAPTURES_LARGEURS (27 dec. 2026) : largeurs separees par une virgule, ex. 1440,1920,390.
+const LARGEURS = (process.env.CAPTURES_LARGEURS ?? `1440,${TELEPHONE}`).split(",").map(Number).filter((n) => n >= 280 && n <= 3840);
 const filtre = process.argv[2] ?? "";
 const liste = (process.env.CAPTURES_ECRANS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 
@@ -46,8 +48,8 @@ const attendre = (page) =>
 let vides = 0;
 const navigateur = await chromium.launch({ headless: true });
 try {
-  for (const largeur of [1440, TELEPHONE]) {
-    const contexte = await navigateur.newContext({ viewport: { width: largeur, height: largeur === TELEPHONE ? 844 : 900 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+  for (const largeur of LARGEURS) {
+    const contexte = await navigateur.newContext({ viewport: { width: largeur, height: largeur < 700 ? 844 : 900 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
     const page = await contexte.newPage();
     // Fichiers de ce dossier et pages internes du navigateur (about:) ; jamais le reseau.
     await page.route("**/*", (r) => (/^(file|about|data):/.test(r.request().url()) ? r.continue() : r.abort()));
