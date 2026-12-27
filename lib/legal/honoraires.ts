@@ -71,8 +71,9 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Estimation",
         paragraphs: [
-          "Estimation indicative en ligne : gratuite via le simulateur du site.",
-          "Estimation visite & rapport écrit : gratuite dans le cadre d'un mandat de vente potentiel ; sur devis hors mandat.",
+          "Pour tous : les prix officiels de la commune et l'avis de valeur en ligne sont gratuits.",
+          "Avec un projet de vente : la visite d'estimation est gratuite et sans engagement.",
+          "Sans projet de vente (succession, séparation, banque, simple curiosité), visite et rapport écrit : {tarif_appartement} TTC pour un appartement jusqu'à 150\u00a0m²\u00a0; {tarif_maison} TTC pour une maison jusqu'à 350\u00a0m²\u00a0; {tarif_grand} TTC pour un bien plus grand ; sur devis pour un immeuble de rapport, un terrain, un commerce ou un bureau.",
         ],
       },
       {
@@ -152,8 +153,9 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Valuation",
         paragraphs: [
-          "Online indicative valuation: free via site simulator.",
-          "On-site valuation report: free under prospective sale mandate; quote outside.",
+          "For everyone: the official prices for the municipality and the online valuation are free.",
+          "With a plan to sell: the valuation visit is free and without obligation.",
+          "With no plan to sell (inheritance, separation, bank, simple curiosity), visit and written report: {tarif_appartement} incl. VAT for a flat up to 150\u00a0m²; {tarif_maison} incl. VAT for a house up to 350\u00a0m²; {tarif_grand} incl. VAT for a larger property; on quotation for a rental building, land, a shop or an office.",
         ],
       },
       {
@@ -233,8 +235,9 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
       {
         heading: "Bewertung",
         paragraphs: [
-          "Online-Indikativbewertung: kostenlos via Site-Rechner.",
-          "Vor-Ort-Bewertungsbericht: kostenlos im Rahmen eines Verkaufsmandats; sonst auf Angebot.",
+          "Für alle: Die amtlichen Preise der Gemeinde und die Online-Werteinschätzung sind kostenlos.",
+          "Mit Verkaufsabsicht: Die Besichtigung für die Schätzung ist kostenlos und unverbindlich.",
+          "Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier), Besichtigung und schriftlicher Bericht: {tarif_appartement} inkl. MwSt. für eine Wohnung bis 150\u00a0m²; {tarif_maison} inkl. MwSt. für ein Haus bis 350\u00a0m²; {tarif_grand} inkl. MwSt. für eine größere Immobilie; auf Angebot für ein Mietshaus, ein Grundstück, einen Laden oder ein Büro.",
         ],
       },
       {

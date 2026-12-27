@@ -574,9 +574,9 @@
         "mettre en vente"
       ],
       "answer": {
-        "fr": "Avec plaisir. La première étape est une estimation : en ligne pour une fourchette, ou avec visite pour une valeur précise. Vous pouvez aussi découvrir notre accompagnement à la vente.",
-        "en": "With pleasure. The first step is a valuation: online for a range, or with a visit for a precise value. You can also discover how we support sellers.",
-        "de": "Sehr gerne. Der erste Schritt ist eine Bewertung: online für eine Spanne oder mit Besichtigung für einen genauen Wert. Sie können auch unsere Verkaufsbegleitung entdecken."
+        "fr": "Avec plaisir. La première étape est l'estimation. Tout de suite : les prix officiels de votre commune par e-mail. Sous 24 h (48 h le week-end) : l'avis de valeur personnalisé de Julien Brebion, directeur immobilier chez MAPA Property. Ensuite : une visite d'estimation gratuite et sans engagement. Vous pouvez aussi découvrir notre accompagnement à la vente.",
+        "en": "With pleasure. The first step is the valuation. Straight away: the official prices for your municipality by e-mail. Within 24 hours (48 hours at weekends): the personalised valuation by Julien Brebion, Real Estate Director at MAPA Property. Then: a valuation visit, free and without obligation. You can also discover how we support sellers.",
+        "de": "Sehr gerne. Der erste Schritt ist die Schätzung. Sofort: die amtlichen Preise Ihrer Gemeinde per E-Mail. Innerhalb von 24 Stunden (48 Stunden am Wochenende): die persönliche Werteinschätzung von Julien Brebion, Immobiliendirektor bei MAPA Property. Danach: eine kostenlose und unverbindliche Besichtigung für die Schätzung. Sie können auch unsere Verkaufsbegleitung entdecken."
       },
       "button": {
         "path": "/services/vendre",
@@ -1115,9 +1115,9 @@
         "estimation"
       ],
       "answer": {
-        "fr": "Le simulateur du site vous donne gratuitement une fourchette indicative. Pour une valeur précise, la visite reste indispensable : elle est gratuite dans le cadre d'un mandat de vente potentiel.",
-        "en": "The website's simulator gives you a free indicative range. For a precise value, a visit is essential: it is free as part of a potential sale mandate.",
-        "de": "Der Rechner der Website gibt Ihnen kostenlos eine Richtspanne. Für einen genauen Wert ist eine Besichtigung unerlässlich: Sie ist im Rahmen eines möglichen Verkaufsauftrags kostenlos."
+        "fr": "Tout de suite : les prix officiels de votre commune par e-mail. Sous 24 h (48 h le week-end) : l'avis de valeur personnalisé de Julien Brebion, directeur immobilier chez MAPA Property. Si vous vendez : une visite d'estimation gratuite et sans engagement. Sans projet de vente (succession, séparation, banque, simple curiosité) : visite et rapport écrit à partir de {tarif} TTC.",
+        "en": "Straight away: the official prices for your municipality by e-mail. Within 24 hours (48 hours at weekends): the personalised valuation by Julien Brebion, Real Estate Director at MAPA Property. If you are selling: a valuation visit, free and without obligation. With no plan to sell (inheritance, separation, bank, simple curiosity): a visit and a written report from {tarif} incl. VAT.",
+        "de": "Sofort: die amtlichen Preise Ihrer Gemeinde per E-Mail. Innerhalb von 24 Stunden (48 Stunden am Wochenende): die persönliche Werteinschätzung von Julien Brebion, Immobiliendirektor bei MAPA Property. Wenn Sie verkaufen: eine kostenlose und unverbindliche Besichtigung für die Schätzung. Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier): Besichtigung und schriftlicher Bericht ab {tarif} inkl. MwSt."
       },
       "button": {
         "path": "/services/estimer",
@@ -1143,9 +1143,9 @@
         "prix de l'estimation"
       ],
       "answer": {
-        "fr": "L'estimation indicative en ligne est gratuite. L'estimation avec visite et rapport écrit est gratuite dans le cadre d'un mandat de vente potentiel, et sur devis en dehors.",
-        "en": "The indicative online valuation is free. A valuation with a visit and a written report is free as part of a potential sale mandate, and on quotation otherwise.",
-        "de": "Die Online-Richtbewertung ist kostenlos. Die Bewertung mit Besichtigung und schriftlichem Bericht ist im Rahmen eines möglichen Verkaufsauftrags kostenlos, sonst auf Angebot."
+        "fr": "Les prix officiels de votre commune et l'avis de valeur en ligne sont gratuits pour tous. Si vous vendez, la visite d'estimation est gratuite et sans engagement. Sans projet de vente (succession, séparation, banque, simple curiosité), la visite et le rapport écrit sont payants, à partir de {tarif} TTC. Le tarif exact est affiché avant toute demande de visite.",
+        "en": "The official prices for your municipality and the online valuation are free for everyone. If you are selling, the valuation visit is free and without obligation. With no plan to sell (inheritance, separation, bank, simple curiosity), there is a charge for the visit and the written report, from {tarif} incl. VAT. The exact price is shown before any request for a visit.",
+        "de": "Die amtlichen Preise Ihrer Gemeinde und die Online-Werteinschätzung sind für alle kostenlos. Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich. Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier) sind die Besichtigung und der schriftliche Bericht kostenpflichtig, ab {tarif} inkl. MwSt. Der genaue Preis wird vor jeder Anfrage einer Besichtigung angezeigt."
       },
       "button": {
         "path": "/services/estimer",
@@ -1171,9 +1171,9 @@
         "méthode d'estimation"
       ],
       "answer": {
-        "fr": "Le modèle est calibré sur les données de l'Observatoire de l'Habitat. Il donne une fourchette indicative ; la visite la rend juste.",
-        "en": "The model is calibrated on Observatoire de l'Habitat data. It gives an indicative range; the visit makes it accurate.",
-        "de": "Das Modell ist auf Daten des Observatoire de l'Habitat kalibriert. Es liefert eine Richtspanne; die Besichtigung macht sie genau."
+        "fr": "Le site ne calcule pas de prix à l'écran. Vous répondez à quelques questions et vous recevez tout de suite par e-mail les prix officiels de votre commune (source : Observatoire de l'Habitat). Julien Brebion, directeur immobilier chez MAPA Property, étudie ensuite votre bien et vous envoie son avis de valeur personnalisé sous 24 h (48 h le week-end).",
+        "en": "The website does not calculate a price on screen. You answer a few questions and straight away you receive by e-mail the official prices for your municipality (source: Observatoire de l'Habitat). Julien Brebion, Real Estate Director at MAPA Property, then reviews your property and sends you a personalised valuation within 24 hours (48 hours at weekends).",
+        "de": "Die Website berechnet keinen Preis auf dem Bildschirm. Sie beantworten einige Fragen und erhalten sofort per E-Mail die amtlichen Preise Ihrer Gemeinde (Quelle: Observatoire de l'Habitat). Julien Brebion, Immobiliendirektor bei MAPA Property, prüft dann Ihre Immobilie und sendet Ihnen seine persönliche Werteinschätzung innerhalb von 24 Stunden (48 Stunden am Wochenende)."
       },
       "button": {
         "path": "/services/estimer",
@@ -1199,9 +1199,9 @@
         "prix moyen"
       ],
       "answer": {
-        "fr": "Les prix varient fortement d'une rue et d'un bien à l'autre, je ne donne donc pas de chiffre général. Le simulateur vous donne une fourchette pour votre bien, et notre équipe une estimation précise sur place.",
-        "en": "Prices vary greatly from one street and one property to another, so I do not give a general figure. The simulator gives you a range for your property, and our team a precise valuation on site.",
-        "de": "Die Preise schwanken stark je nach Straße und Objekt, daher nenne ich keine allgemeine Zahl. Der Rechner gibt Ihnen eine Spanne für Ihre Immobilie, unser Team eine genaue Bewertung vor Ort."
+        "fr": "Les prix varient fortement d'une rue et d'un bien à l'autre, je ne donne donc pas de chiffre général. Faites une demande d'estimation : vous recevez tout de suite par e-mail les prix officiels de votre commune, puis l'avis de valeur personnalisé de Julien Brebion, directeur immobilier chez MAPA Property, sous 24 h (48 h le week-end).",
+        "en": "Prices vary greatly from one street and one property to another, so I do not give a general figure. Request a valuation: straight away you receive by e-mail the official prices for your municipality, then the personalised valuation by Julien Brebion, Real Estate Director at MAPA Property, within 24 hours (48 hours at weekends).",
+        "de": "Die Preise schwanken stark je nach Straße und Objekt, daher nenne ich keine allgemeine Zahl. Stellen Sie eine Schätzungsanfrage: Sie erhalten sofort per E-Mail die amtlichen Preise Ihrer Gemeinde, dann die persönliche Werteinschätzung von Julien Brebion, Immobiliendirektor bei MAPA Property, innerhalb von 24 Stunden (48 Stunden am Wochenende)."
       },
       "button": {
         "path": "/services/estimer",
@@ -1254,9 +1254,9 @@
         "suite de l'estimation"
       ],
       "answer": {
-        "fr": "Vous avez reçu une fourchette indicative par e-mail. Pour une valeur précise, notre équipe peut visiter le bien : c'est gratuit dans le cadre d'un mandat de vente potentiel.",
-        "en": "You received an indicative range by email. For a precise value, our team can visit the property: it is free as part of a potential sale mandate.",
-        "de": "Sie haben per E-Mail eine Richtspanne erhalten. Für einen genauen Wert kann unser Team die Immobilie besichtigen: im Rahmen eines möglichen Verkaufsauftrags kostenlos."
+        "fr": "Vous avez reçu par e-mail les prix officiels de votre commune. L'avis de valeur personnalisé de Julien Brebion, directeur immobilier chez MAPA Property, suit sous 24 h (48 h le week-end). Si vous vendez : une visite d'estimation gratuite et sans engagement. Sans projet de vente : visite et rapport écrit à partir de {tarif} TTC.",
+        "en": "You received by e-mail the official prices for your municipality. The personalised valuation by Julien Brebion, Real Estate Director at MAPA Property, follows within 24 hours (48 hours at weekends). If you are selling: a valuation visit, free and without obligation. With no plan to sell: a visit and a written report from {tarif} incl. VAT.",
+        "de": "Sie haben per E-Mail die amtlichen Preise Ihrer Gemeinde erhalten. Die persönliche Werteinschätzung von Julien Brebion, Immobiliendirektor bei MAPA Property, folgt innerhalb von 24 Stunden (48 Stunden am Wochenende). Wenn Sie verkaufen: eine kostenlose und unverbindliche Besichtigung für die Schätzung. Ohne Verkaufsabsicht: Besichtigung und schriftlicher Bericht ab {tarif} inkl. MwSt."
       },
       "button": {
         "path": "/contact",

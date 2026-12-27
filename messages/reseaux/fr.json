@@ -57,10 +57,10 @@
         },
         {
           "titre": "Combien vaut votre bien ?",
-          "sous": "Estimation en ligne sur mapaproperty.lu"
+          "sous": "Avis de valeur gratuit sur mapaproperty.lu"
         }
       ],
-      "legende": "Propriétaire {a} ? Les travaux, les extérieurs et la classe énergie comptent dans la valeur de votre bien.\n\nObtenez une première fourchette en ligne, puis un rendez-vous sur place si vous le souhaitez :\n{lien}\n\n{mention}"
+      "legende": "Propriétaire {a} ? Les travaux, les extérieurs et la classe énergie comptent dans la valeur de votre bien.\n\nRecevez tout de suite les prix officiels de votre commune, puis l'avis de valeur de Julien Brebion sous 24 h (48 h le week-end) :\n{lien}\n\n{mention}"
     },
     "carrousel_acquereurs": {
       "slides": [
@@ -98,7 +98,7 @@
         },
         {
           "titre": "Et le vôtre ?",
-          "sous": "Estimation en ligne sur mapaproperty.lu"
+          "sous": "Avis de valeur gratuit sur mapaproperty.lu"
         }
       ],
       "legende": "{bien} : {chiffre}, en moyenne.\n{source}\n\nChaque bien est différent. Pour le vôtre :\n{lien}\n\n{mention}"

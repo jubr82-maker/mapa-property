@@ -7,6 +7,8 @@
 import { unstable_cache } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { faqTag } from "@/lib/faq/data";
+import { remplirTarifs, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
+import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
 import qaFile from "@/lib/elena/elena-qa.json";
 
 export type ElenaLang = "fr" | "en" | "de";
@@ -110,16 +112,25 @@ const readTable = unstable_cache(
   { revalidate: 2592000, tags: [faqTag("elena")] },
 );
 
-/** Entrees d'Elena : table faqs, sinon le fichier valide. */
+/** Entrees d'Elena : table faqs, sinon le fichier valide. {tarif} devient le tarif TTC du jour. */
 export async function loadElenaEntries(): Promise<{ entries: ElenaEntry[]; from: "table" | "file" }> {
+  let entries = FILE_ENTRIES;
+  let from: "table" | "file" = "file";
   try {
     const rows = await readTable();
-    if (rows.length) return { entries: rows, from: "table" };
+    if (rows.length) [entries, from] = [rows, "table"];
   } catch {
     // SQL 37 pas encore execute : repli silencieux.
   }
-  return { entries: FILE_ENTRIES, from: "file" };
+  return { entries: avecTarifs(entries, await tarifsPublics()), from };
 }
+
+export const avecTarifs = (entries: ElenaEntry[], tarifs: TarifsVisite): ElenaEntry[] =>
+  entries.map((e) => {
+    if (!Object.values(e.answer).some((a) => a.includes("{tarif"))) return e;
+    const texte = (l: ElenaLang) => remplirTarifs(e.answer[l], tarifs, l);
+    return { ...e, answer: { fr: texte("fr"), en: texte("en"), de: texte("de") } };
+  });
 
 /** Modele de la recherche (modifiable dans l'admin), sinon celui du fichier. */
 export function templateEntry(entries: ElenaEntry[], kind: TemplateKind): ElenaEntry {

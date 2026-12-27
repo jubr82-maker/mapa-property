@@ -4,6 +4,8 @@
 // a relire par Julien (docs/textes-a-valider-etape0.md). Composant serveur.
 import { getTranslations } from "next-intl/server";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { remplirTarifs } from "@/lib/estimation/tarifs-visite";
+import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
 
 type LongSection = { h2: string; p: string[] };
 
@@ -12,6 +14,7 @@ export async function LongContent({ locale, page }: { locale: string; page: "age
   if (!t.has(page)) return null;
   const sections = t.raw(page) as LongSection[];
   if (!Array.isArray(sections) || sections.length === 0) return null;
+  const tarifs = await tarifsPublics();
   return (
     <div className={`${page === "agency" ? "mt-16" : "mt-8"} max-w-3xl space-y-12`} data-long-content={page}>
       {sections.map((s, i) => (
@@ -19,7 +22,7 @@ export async function LongContent({ locale, page }: { locale: string; page: "age
           <h2 className="t-h2"><TexteEntier texte={s.h2} /></h2>
           <div className="mt-4 space-y-4 text-base leading-relaxed text-ink-mid sm:text-lg">
             {s.p.map((para, j) => (
-              <p key={j}><TexteEntier texte={para} /></p>
+              <p key={j}><TexteEntier texte={remplirTarifs(para, tarifs, locale)} /></p>
             ))}
           </div>
         </section>

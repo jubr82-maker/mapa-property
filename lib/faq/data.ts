@@ -3,6 +3,8 @@
 // absente ou erreur : liste vide, jamais d'exception (comme lib/data.ts).
 import { unstable_cache } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
+import { remplirTarifs } from "@/lib/estimation/tarifs-visite";
+import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
 import type { FaqLang } from "@/lib/faq/keys";
 
 export const FAQS_TAG = "faqs";
@@ -72,10 +74,17 @@ export type FaqItem = { id: string; question: string; answer: string };
  * sur une autre langue).
  */
 export async function fetchFaqItems(pageKey: string, lang: FaqLang): Promise<FaqItem[]> {
-  const rows = await fetchPublished(pageKey);
-  return rows
+  return traduites(await fetchPublished(pageKey), lang);
+}
+
+/** {tarif} dans une reponse : le tarif TTC du jour de la visite (Pilotage, Reglages des prix). */
+async function traduites(rows: FaqRow[], lang: FaqLang): Promise<FaqItem[]> {
+  const items = rows
     .map((r) => ({ id: r.id, question: (r[`question_${lang}`] ?? "").trim(), answer: (r[`answer_${lang}`] ?? "").trim() }))
     .filter((r) => r.question && r.answer);
+  if (!items.some((r) => r.answer.includes("{tarif"))) return items;
+  const tarifs = await tarifsPublics();
+  return items.map((r) => ({ ...r, answer: remplirTarifs(r.answer, tarifs, lang) }));
 }
 
 // Etape 0 (dec. 2026) : toutes les questions publiees (hors page 'elena'),
@@ -101,10 +110,7 @@ const fetchAllCached = unstable_cache(
 /** Toutes les questions publiees dans une langue ; erreur : liste vide. */
 export async function fetchAllFaqItems(lang: FaqLang): Promise<FaqItem[]> {
   try {
-    const rows = await fetchAllCached();
-    return rows
-      .map((r) => ({ id: r.id, question: (r[`question_${lang}`] ?? "").trim(), answer: (r[`answer_${lang}`] ?? "").trim() }))
-      .filter((r) => r.question && r.answer);
+    return await traduites(await fetchAllCached(), lang);
   } catch {
     console.error("[faq] lecture de toutes les questions impossible");
     return [];

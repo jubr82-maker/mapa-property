@@ -57,10 +57,10 @@
         },
         {
           "titre": "What is your property worth?",
-          "sous": "Online estimate at mapaproperty.lu"
+          "sous": "Free valuation at mapaproperty.lu"
         }
       ],
-      "legende": "Do you own a home {a}? Works, outdoor space and energy class all count towards the value of your property.\n\nGet a first price range online, then an on-site appointment if you wish:\n{lien}\n\n{mention}"
+      "legende": "Do you own a home {a}? Works, outdoor space and energy class all count towards the value of your property.\n\nReceive the official prices for your municipality straight away, then the valuation by Julien Brebion within 24 hours (48 hours at weekends):\n{lien}\n\n{mention}"
     },
     "carrousel_acquereurs": {
       "slides": [
@@ -98,7 +98,7 @@
         },
         {
           "titre": "And yours?",
-          "sous": "Online estimate at mapaproperty.lu"
+          "sous": "Free valuation at mapaproperty.lu"
         }
       ],
       "legende": "{bien}: {chiffre}, on average.\n{source}\n\nEvery property is different. For yours:\n{lien}\n\n{mention}"

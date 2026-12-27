@@ -25,6 +25,7 @@
 // lib/legal-fees.ts, lib/state-aids.ts, absente). A sourcer si une
 // reference legale canonique est ajoutee au code.
 
+import { remplirTarifs, TARIFS_DEFAUT } from "@/lib/estimation/tarifs-visite";
 import { honoraires } from "@/lib/legal/honoraires";
 import { PARENT_TO_CHILDREN, PROPERTY_TYPES } from "@/lib/taxonomy/property-types";
 import { LEGAL_FEES } from "@/lib/legal-fees";
@@ -104,7 +105,7 @@ function buildHonorairesSection(locale: KnowledgeLocale): string {
     .filter((s) => !excluded.includes(s.heading ?? ""))
     .map((s) => `### ${s.heading ?? ""}\n${s.paragraphs.join("\n")}`)
     .join("\n\n");
-  return `${heading} ${source}\n${intro}\n\n${sections}`;
+  return remplirTarifs(`${heading} ${source}\n${intro}\n\n${sections}`, TARIFS_DEFAUT, locale);
 }
 
 // Genere le rappel des frais d'acquisition luxembourgeois depuis
@@ -216,7 +217,8 @@ ${buildLegalFrameworkSection("fr")}
 ## Estimation
 - Modèle calibré sur données Observatoire de l'Habitat.
 - ${MESSAGES.fr.services_page.cards.estimate.body}
-- Disclaimer : "Notre simulateur vous donne une fourchette indicative. La visite la rend juste."
+- Le site n'affiche aucun prix du bien : l'avis de valeur est fait par Julien Brebion, directeur immobilier chez MAPA Property.
+- Visite d'estimation gratuite et sans engagement si le client vend ; payante sans projet de vente (tarifs : page Honoraires).
 
 ## Méthode MAPA Property
 - Sous mandat signé.
@@ -285,7 +287,8 @@ ${buildLegalFrameworkSection("en")}
 ## Valuation
 - Model calibrated on Observatoire de l'Habitat data.
 - ${MESSAGES.en.services_page.cards.estimate.body}
-- Disclaimer: "Our simulator gives you an indicative range. The visit makes it accurate."
+- The website shows no price for the property: the valuation is made by Julien Brebion, Real Estate Director at MAPA Property.
+- The valuation visit is free and without obligation if the client is selling; charged for with no plan to sell (prices: Fees page).
 
 ## Method
 - Always under signed mandate.
@@ -354,7 +357,8 @@ ${buildLegalFrameworkSection("de")}
 ## Bewertung
 - Modell kalibriert auf Daten des Observatoire de l'Habitat.
 - ${MESSAGES.de.services_page.cards.estimate.body}
-- Disclaimer: „Unser Simulator gibt Ihnen eine indikative Spanne. Die Besichtigung macht sie präzise."
+- Die Website zeigt keinen Preis der Immobilie: Die Werteinschätzung erstellt Julien Brebion, Immobiliendirektor bei MAPA Property.
+- Die Besichtigung für die Schätzung ist bei einem Verkauf kostenlos und unverbindlich; ohne Verkaufsabsicht kostenpflichtig (Preise: Seite Honorare).
 
 ## Methode
 - Immer unter unterzeichnetem Mandat.
@@ -520,7 +524,7 @@ EXEMPLES (locale=${locale}) :
 → {"message":"Le formulaire de contact est ci-dessous, choisissez \\"mandat de vente\\" dans le sujet.","intent":{"action":"navigate","url":"/${locale}/contact"}}
 
 [10] User: "Comment estimer mon bien ?"
-→ {"message":"Notre simulateur vous donne une fourchette indicative en moins de 2 minutes, basée sur les données de l'Observatoire de l'Habitat. ${MESSAGES.fr.services_page.cards.estimate.body}","intent":{"action":"navigate","url":"/${locale}/services/estimer"}}
+→ {"message":"Vous répondez aux questions en 3 minutes. ${MESSAGES.fr.services_page.cards.estimate.body}","intent":{"action":"navigate","url":"/${locale}/services/estimer"}}
 
 [11] User: "Off-market, comment ça marche ?"
 → {"message":"L'accès off-market suit 3 étapes : demande motivée et NDA, vérification de capacité, transmission du dossier complet et visites.","intent":{"action":"navigate","url":"/${locale}/off-market"}}

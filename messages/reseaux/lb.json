@@ -57,10 +57,10 @@
         },
         {
           "titre": "Wat ass Är Immobilie wäert?",
-          "sous": "Online-Schätzung op mapaproperty.lu"
+          "sous": "Gratis Wäertaschätzung op mapaproperty.lu"
         }
       ],
-      "legende": "Hutt Dir eng Immobilie {a}? Aarbechten, Terrass, Gaart an Energieklass zielen beim Wäert.\n\nKritt eng éischt Präisspan online, an duerno e Rendez-vous op der Plaz, wann Dir wëllt:\n{lien}\n\n{mention}"
+      "legende": "Hutt Dir eng Immobilie {a}? Aarbechten, Terrass, Gaart an Energieklass zielen beim Wäert.\n\nKritt direkt déi offiziell Präisser vun Ärer Gemeng, an duerno d'Wäertaschätzung vum Julien Brebion bannent 24 Stonnen (48 Stonnen um Weekend):\n{lien}\n\n{mention}"
     },
     "carrousel_acquereurs": {
       "slides": [
@@ -98,7 +98,7 @@
         },
         {
           "titre": "An Är Immobilie?",
-          "sous": "Online-Schätzung op mapaproperty.lu"
+          "sous": "Gratis Wäertaschätzung op mapaproperty.lu"
         }
       ],
       "legende": "{bien}: {chiffre}, am Duerchschnëtt.\n{source}\n\nAll Immobilie ass anescht. Fir Är:\n{lien}\n\n{mention}"

@@ -3,6 +3,8 @@ import { seoPageMetadata } from "@/lib/seo-page-meta";
 import { setRequestLocale } from "next-intl/server";
 import { LegalLayout } from "@/components/legal/LegalLayout";
 import { honoraires } from "@/lib/legal/honoraires";
+import { remplirTarifs } from "@/lib/estimation/tarifs-visite";
+import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
 type Locale = keyof typeof honoraires;
@@ -24,6 +26,9 @@ export default async function Page({
   const { locale } = await params;
   setRequestLocale(locale);
   const data = honoraires[locale as Locale] ?? honoraires.fr;
+  // Tarifs de la visite sans projet de vente : reglages du jour, TTC calcule par le code.
+  const tarifs = await tarifsPublics();
+  const sections = data.sections.map((s) => ({ ...s, paragraphs: s.paragraphs.map((p) => remplirTarifs(p, tarifs, locale)) }));
   return (
     <>
       <PageBreadcrumb locale={locale} path="/legal/honoraires" />
@@ -34,7 +39,7 @@ export default async function Page({
       pdfFile="MAPA_Honoraires.pdf"
       pdfLabel={data.pdfLabel}
       intro={data.intro}
-      sections={data.sections}
+      sections={sections}
       copyright={data.copyright}
     />
     </>
