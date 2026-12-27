@@ -300,5 +300,114 @@ await test("6. les deux phrases d'offre suivent la raison choisie", () => {
   assert.ok(!/OFFRE/.test(avec("")));
 });
 
+// --- Finitions (27 dec. 2026) ---------------------------------------------------------
+
+const { textesEstimation } = await import("../lib/estimation/avis-textes");
+const { CtaBand } = await import("../components/layout/CtaBand");
+const { FadeInOnScroll } = await import("../components/ui/FadeInOnScroll");
+const { FadeInOnScrollSafe } = await import("../components/ui/FadeInOnScrollSafe");
+const { default: PageMarches } = await import("../app/[locale]/services/marches-actifs/page");
+const { default: PageMandat } = await import("../app/[locale]/mandats/[type]/page");
+const { ALL_MANDATE_SLUGS } = await import("../lib/mandates");
+
+await test("F1. bandeau avant le pied de page et blocs animes : visibles dans la page envoyee, jamais un vide", () => {
+  const bandeau = rendre(createElement(CtaBand), "fr");
+  assert.ok(texteDe(bandeau).length > 100 && !/opacity:0/.test(bandeau) && !/\bmt-(1[2-9]|[2-9]\d)\b/.test(bandeau), bandeau.slice(0, 200));
+  for (const C of [FadeInOnScroll, FadeInOnScrollSafe]) assert.match(rendre(createElement(C, null, "x"), "fr"), /opacity:1/);
+});
+
+await test("F2. formulaire immeuble : pleine largeur, tout a gauche, un seul style de champ, sans mention de chiffres", async () => {
+  for (const l of LANGUES) {
+    const h = await pageRendue(PageImmeuble, l);
+    const f = h.slice(h.indexOf("data-immeuble-form"), h.indexOf("</form>"));
+    const mise = f.replace(/<button[^>]*type="submit"[^>]*>/, "");
+    assert.ok(!/text-center|mx-auto|max-w-\[(?:560|760)px\]|justify-center gap-2 text|border-0/.test(mise), `${l} : ${/.{80}(?:text-center|mx-auto|max-w-\[)/.exec(mise)?.[0]}`);
+    assert.match(/<button[^>]*type="submit"[^>]*>/.exec(f)![0], /self-start/);
+    // Localite, lots, prenom, nom, e-mail, telephone : meme cadre et meme taille de texte.
+    const saisies = [...f.matchAll(/<input[^>]*>/g)].map((m) => m[0]).filter((x) => !/checkbox|tabindex="-1"/i.test(x));
+    assert.equal(saisies.length, 6);
+    for (const x of saisies) assert.match(x, /rounded-md border[^"]*bg-bg px-4 py-2\.5 text-sm/, x);
+    // La raison d'abord, puis le consentement avant le bouton.
+    assert.ok(f.indexOf('role="radiogroup"') < f.indexOf('role="combobox"') && f.indexOf('type="checkbox"') < f.indexOf('type="submit"'));
+    assert.ok(!texteDe(h).includes(String(msgs[l].disclaimer.short).slice(0, 30)), l);
+  }
+});
+
+await test("F3. questions : a gauche a partir de 1024 px, centrees sur telephone ; choix du bien inchange", () => {
+  const complet = { type: "appartement", locality: "Steinfort", commune: "Steinfort", livingSurface: "85" };
+  for (const etape of ["lieu", "surface", "etage", "logement", "pieces", "annee", "etat", "travaux", "energie", "exterieurs", "parkings", "achat", "vente", "visite", "coordonnees"]) {
+    const h = question(etape, complet);
+    const gauche = h.slice(h.indexOf("lg:grid-cols-[minmax(0,2fr)"), h.indexOf("data-colonne-reperes"));
+    // Le chiffre reste au milieu de ses boutons moins et plus ; le texte d'une pastille aussi.
+    for (const m of gauche.matchAll(/<(div|p|h2|span|label|textarea|header)\b[^>]*class="([^"]*)"/g)) {
+      const c = m[2].split(/\s+/);
+      if (c.includes("text-center")) assert.ok(c.includes("lg:text-left"), `${etape} : ${m[2]}`);
+      if (c.includes("mx-auto")) assert.ok(c.includes("lg:mx-0"), `${etape} : ${m[2]}`);
+      if (c.includes("items-center") && c.includes("flex-col")) assert.ok(c.includes("lg:items-start") || c.includes("gap-8"), `${etape} : ${m[2]}`);
+    }
+    assert.match(gauche, /pt-2 lg:items-start"[^>]*data-question-boutons/);
+  }
+  assert.match(question("type", {}), /items-center gap-2\.5 "[^>]*data-question-boutons/);
+});
+
+await test("F4. avances : « HT », jamais « hors TVA », memes montants", async () => {
+  const { honoraires } = await import("../lib/legal/honoraires");
+  const attendu = { fr: ["250 € HT", "À partir de 500 € HT"], en: ["€250 (excl. VAT)", "From €500 (excl. VAT)"], de: ["250 € zzgl. MwSt.", "Ab 500 € zzgl. MwSt."] };
+  for (const l of LANGUES) {
+    const s = honoraires[l].sections[2].paragraphs;
+    assert.ok(!/hors TVA|excluding VAT/.test(s.join(" ")), l);
+    const lignes = lignesTarif(s[1]);
+    assert.equal(lignes.length, 3, l);
+    assert.deepEqual(lignes.slice(0, 2).map((x) => x.montant.replace(/\s/g, " ")), attendu[l]);
+  }
+});
+
+await test("F5. sommaire : marches actifs et les cinq mandats, chaque lien mene a une rubrique de la page", async () => {
+  const pages: [string, unknown, Record<string, string>][] = [["marches", PageMarches, {}], ...ALL_MANDATE_SLUGS.map((type): [string, unknown, Record<string, string>] => [type, PageMandat, { type }])];
+  for (const l of LANGUES)
+    for (const [nom, P, p] of pages) {
+      const h = rendre(await resoudre(createElement(P as () => ReactNode, { params: Promise.resolve({ locale: l, ...p }) } as never) as unknown as ReactNode), l);
+      const s = h.slice(h.indexOf("data-sommaire"), h.indexOf("</nav></div>", h.indexOf("data-sommaire")));
+      assert.ok(/<details[^>]*lg:hidden/.test(s) && /<nav[^>]*sticky[^>]*lg:block/.test(s), `${l} ${nom}`);
+      const liens = [...new Set([...s.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]))];
+      assert.ok(liens.length >= 3, `${l} ${nom}`);
+      // Questions frequentes : la base fictive est vide, le sommaire retire ce lien a l'ecran.
+      for (const id of liens.filter((x) => !x.startsWith("faq-"))) assert.equal(h.split(` id="${id}"`).length, 2, `${l} ${nom} #${id}`);
+    }
+});
+
+type Mail = { to: unknown; subject: string; text: string; html: string; attachments?: { filename?: string }[] };
+await test("F6. immeuble : son propre e-mail, un seul, dans quatre langues et deux parcours, jamais celui des autres biens", async () => {
+  const client = () => (envois as Mail[]).filter((e) => JSON.stringify(e.to).includes("domaine-test.lu"));
+  const plat = (x: string) => x.replace(/\s+/g, " ");
+  for (const l of ["fr", "en", "de", "lb"] as const)
+    for (const [raison, offre, autre] of [["3_mois", "vente", "convenance"], ["achat_vente", "vente", "convenance"], ["succession", "convenance", "vente"], ["valeur_seule", "convenance", "vente"]] as const) {
+      db.tables.email_log = [];
+      assert.equal((await poster({ delaiVente: raison, replyLang: l })).status, 200);
+      const recus = client();
+      assert.equal(recus.length, 1, `${l} ${raison}`);
+      const { email, email_immeuble: m } = textesEstimation(l);
+      const [e] = recus;
+      const x = plat(e.text);
+      assert.equal(e.subject, m.subject);
+      assert.ok(x.includes(plat(m.body)) && x.includes(plat(m[offre])) && !x.includes(plat(m[autre])), `${l} ${raison} : ${x}`);
+      // Le texte demande cite Julien et son titre : la signature se compte en dehors de lui.
+      assert.equal(x.replace(plat(m.body), "").split(email.signature).length, 2, "signature unique");
+      assert.ok(!x.includes(plat(email.body.split("\n\n")[0])) && !x.includes(plat(email.body.split("\n\n")[1])) && e.subject !== email.subject);
+      assert.ok(!(e.attachments ?? []).some((a) => /\.pdf$/.test(a.filename ?? "")), "aucun PDF de la commune");
+      assert.ok(!/[\u2013\u2014]/.test(m.subject + m.body + m.vente + m.convenance) && !/TTC/.test(x));
+      const interne = (envois as Mail[]).filter((y) => !recus.includes(y));
+      assert.ok(interne.length === 1 && !interne[0].text.includes("ATTENTION"), "alerte interne sans fausse panne");
+      assert.equal(db.tables.email_log.filter((y) => y.kind === "estimation_client").length, 1, "une ligne au journal");
+    }
+  // Immeuble envoye sans la page dediee (ancien appel direct) : meme regle.
+  assert.equal((await poster({ dossier: undefined, livingSurface: 400, state: "good", adresseBien: "1 rue Fictive" })).status, 200);
+  assert.equal(client()[0].subject, textesEstimation("fr").email_immeuble.subject);
+  // Les autres biens gardent leur e-mail et leur PDF.
+  assert.equal((await poster({ type: "terrain", dossier: undefined, landSurface: 500, state: "good", adresseBien: "1 rue Fictive", delaiVente: "3_mois" })).status, 200);
+  assert.equal(client()[0].subject, textesEstimation("fr").email.subject);
+  assert.ok((client()[0].attachments ?? []).some((a) => /\.pdf$/.test(a.filename ?? "")));
+});
+
 vrai.log(`\n${ok} PASS, ${ko} FAIL`);
 process.exit(ko ? 1 : 0);

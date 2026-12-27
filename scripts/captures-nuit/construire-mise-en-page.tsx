@@ -113,14 +113,20 @@ async function main() {
     { nom: "09-fiche-de-bien", chemin: "/fr/biens/bien-fictif-1", rendu: page(() => import("@/app/[locale]/biens/[slug]/page"), { slug: "bien-fictif-1" }) },
     { nom: "10-article-de-blog", chemin: "/fr/blog/article-fictif-1", rendu: page(() => import("@/app/[locale]/blog/[slug]/page"), { slug: "article-fictif-1" }) },
     { nom: "11-contact", chemin: "/fr/contact", rendu: page(() => import("@/app/[locale]/contact/page")) },
+    { nom: "12-marches-actifs", chemin: "/fr/services/marches-actifs", rendu: page(() => import("@/app/[locale]/services/marches-actifs/page")) },
+    { nom: "13-mandat-exclusif", chemin: "/fr/mandats/exclusif", rendu: page(() => import("@/app/[locale]/mandats/[type]/page"), { type: "exclusif" }) },
   ];
+  // CAPTURES_ECRANS : noms exacts separes par une virgule (meme reglage que capturer.mjs).
+  const liste = (process.env.CAPTURES_ECRANS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  const inconnus = liste.filter((n) => !ECRANS.some((e) => e.nom === n));
+  if (inconnus.length) throw new Error(`Ecran inconnu : ${inconnus.join(", ")}`);
 
   if (!ESSAI) mkdirSync(SORTIE, { recursive: true });
   const feuille = await feuilles(RACINE);
   const site = pathToFileURL(path.join(RACINE, "public")).href;
   const messages = JSON.parse(readFileSync(path.join(RACINE, "messages/fr.json"), "utf8")) as Record<string, unknown>;
   let ko = 0;
-  for (const e of ECRANS.filter((x) => x.nom.includes(filtre))) {
+  for (const e of ECRANS.filter((x) => (liste.length ? liste.includes(x.nom) : x.nom.includes(filtre)))) {
     try {
       const dedans = await e.rendu();
       const bandeau = await resoudre(<CtaBand />);
