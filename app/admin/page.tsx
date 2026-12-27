@@ -1,11 +1,15 @@
-// Tableau de bord (oct. 2026) : uniquement ce qui demande une action
-// aujourd'hui. Tout le reste est un lien vers l'espace concerne du groupe
+// Aujourd'hui (27 dec. 2026) : bonjour, chiffres du jour, taches a cocher.
+// Dessous, le tableau de bord d'oct. 2026 : ce qui demande une action. Tout le reste est un lien vers l'espace concerne du groupe
 // Pilotage. Si rien n'est a traiter, la page le dit clairement.
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { loadDashboard } from "@/lib/pilotage/dashboard";
-import { Card, GoLink, PageHeader, Pill, Section, type Tone } from "@/components/admin/pilotage/ui";
+import { chargerJournee, prenomDe } from "@/lib/pilotage/journee";
+import { chargerEtatSecurite, debutDeSession, nomDuCompte } from "@/lib/admin/menu-securite";
+import { supabaseService } from "@/lib/supabase-service";
+import { Journee } from "./_journee/Journee";
+import { Card, GoLink, Pill, Section, type Tone } from "@/components/admin/pilotage/ui";
 import { ClaudeUsagePanel } from "@/components/admin/ClaudeUsage";
 import { loadClaudeUsage } from "@/lib/claude/usage";
 import { getUsdPerEur } from "@/lib/claude/usd-rate";
@@ -31,7 +35,17 @@ export const dynamic = "force-dynamic";
 const TONE: Record<"critical" | "warning" | "info", Tone> = { critical: "critical", warning: "warning", info: "neutral" };
 
 export default async function AdminDashboardPage() {
-  const { supabase } = await requireAdminPage();
+  const { supabase, user } = await requireAdminPage();
+  const maintenant = new Date();
+  // Taches et chiffres du jour (SQL 70 a 72), voyant de securite du menu.
+  const [journee, securite] = await Promise.all([
+    chargerJournee(supabaseService(), maintenant),
+    supabase.auth.mfa
+      .getAuthenticatorAssuranceLevel()
+      .then(({ data }) => debutDeSession(data?.currentAuthenticationMethods))
+      .catch(() => null)
+      .then((debutMs) => chargerEtatSecurite({ email: user.email, debutMs })),
+  ]);
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_pilotage" });
   const tc = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_claude" });
   const { items, checked } = await loadDashboard();
@@ -57,19 +71,21 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="space-y-10">
-      {/* Connexion inconnue ou appareil bloque (etape 1) : avant tout le reste. */}
+      {/* Panne des e-mails (etape 0) : toujours en premier, independant de l'e-mail. */}
+      <EmailOutageBanner state={emailOutage} />
+      {/* 27 dec. 2026 : Aujourd'hui d'abord ; l'ancien tableau de bord reste entier dessous. */}
+      <div className="kn-page">
+        <Journee prenom={prenomDe(nomDuCompte(user))} alertes={securite.alertes} donnees={journee} maintenant={maintenant} />
+      </div>
       <ConnectionAlerts alerts={connectionAlerts} />
       <MassAccessBanner alerts={massAccess} />
       <AlerteListesTableau jamais={listesSanctions.jamais} anciennes={listesSanctions.anciennes} />
       <AlerteActesTableau alertes={actes} />
-      {/* Panne des e-mails (etape 0) : toujours en premier, independant de l'e-mail. */}
-      <EmailOutageBanner state={emailOutage} />
       <OutageRequestsCounter state={emailOutage} />
       <ClaudeOveruseBanner usage={claudeUsage} />
       <ClaudeAlerts alerts={alerts} usdPerEur={usdPerEur} />
-      <PageHeader eyebrow={t("eyebrow")} title={t("dashboard_title")} intro={t("dashboard_intro", { date: formatDateTime(new Date()) })} />
 
-      <Section title={t("dashboard_today")}>
+      <Section title={t("dashboard_title")} intro={t("dashboard_intro", { date: formatDateTime(maintenant) })}>
         {items.length === 0 ? (
           <Card>
             <p className="font-display text-2xl font-bold text-ink">{t("dashboard_nothing")}</p>
