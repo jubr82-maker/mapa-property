@@ -12,9 +12,9 @@ import { emailClient } from "@/lib/email/layout";
 import { sendMail, type SendMailResult } from "@/lib/email/smtp";
 import { chargerDossier, type DossierAvis } from "@/lib/estimation/avis-serveur";
 import { textesEstimation } from "@/lib/estimation/avis-textes";
-import { conclureEnvoi, lireEnvoi, noterEnvoye, refusEnvoi, reserverEnvoi, type Refus } from "@/lib/estimation/envoi-unique";
+import { conclureEnvoi, lireEnvoi, passerEnvoi, reserverEnvoi, type Refus } from "@/lib/estimation/envoi-unique";
 import { lireVisite, parcoursDe, RAISONS, type VisiteDemandee } from "@/lib/estimation/tarifs-visite";
-import { lireSuivi, noterVisite, rapportBloque, type EtatVisite, type EvenementVisite, type SuiviVisite } from "@/lib/estimation/visite-suivi";
+import { lireSuivi, noterVisite, raisonBloquee, rapportBloque, type EtatFacturation, type EtatVisite, type EvenementVisite, type SuiviVisite } from "@/lib/estimation/visite-suivi";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { isRowId } from "@/lib/validators/input";
@@ -50,28 +50,50 @@ async function noter(id: string, evenement: EvenementVisite, permis: (p: Extract
   return { ok: true };
 }
 
-/** Demande « A qualifier » : Julien choisit la raison dans la liste. Une raison deja connue ne change pas ici. */
+/**
+ * Raison de la demande, choisie ou changee dans la liste tant que le rapport
+ * ecrit n'est pas parti. Badge, taches et facturation se lisent dans la raison
+ * et le journal : ils suivent tout de suite. Chaque changement est date dans
+ * l'historique (ancienne, nouvelle) ; sans historique, pas de changement.
+ */
 export async function choisirRaisonAction(id: string, raison: string): Promise<ReponseVisite> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "session" };
   if (!isRowId(id)) return { ok: false, erreur: "introuvable" };
   if (!(RAISONS as readonly string[]).includes(raison)) return { ok: false, erreur: "valeurs" };
   const sb = supabaseService();
+  const verifier = async () => {
+    const [rapport, suivi] = await Promise.all([lireEnvoi(sb, id, "rapport"), lireSuivi(sb, id)]);
+    return raisonBloquee(raison, rapport, suivi);
+  };
   // Champs lus et reecrits tels quels : ceux qui sont chiffres le restent.
-  const { data } = await sb.from("estimation_requests").select("inputs").eq("id", id).maybeSingle();
+  const [{ data }, bloque] = await Promise.all([sb.from("estimation_requests").select("inputs").eq("id", id).maybeSingle(), verifier()]);
   if (!data) return { ok: false, erreur: "introuvable" };
+  if (bloque) return { ok: false, erreur: bloque };
   const inputs = ((data as { inputs: Record<string, unknown> | null }).inputs ?? {}) as Record<string, unknown>;
-  if (parcoursDe(inputs.delaiVente)) return { ok: false, erreur: "valeurs" };
-  const { error } = await sb.from("estimation_requests").update({ inputs: { ...inputs, delaiVente: raison } }).eq("id", id);
-  if (error) return { ok: false, erreur: "enregistrement" };
+  if (inputs.delaiVente === raison) return { ok: false, erreur: "raison_identique" };
+  const ecrire = (i: Record<string, unknown>) => sb.from("estimation_requests").update({ inputs: i }).eq("id", id).select("id");
+  const { data: change, error } = await ecrire({ ...inputs, delaiVente: raison });
+  if (error || !change.length) return { ok: false, erreur: "enregistrement" };
+  // Rapport reserve ou facture notee dans un autre onglet pendant ce temps : la raison d'avant revient.
+  const trop = await verifier();
+  const trace = trop ? null : await sb.from("estimation_raisons_journal").insert({ estimation_id: id, ancienne: parcoursDe(inputs.delaiVente) ? inputs.delaiVente : null, nouvelle: raison });
+  if (trop || trace?.error) {
+    const retour = await ecrire(inputs);
+    rafraichir(id);
+    return { ok: false, erreur: trop ?? (retour.error ? "raison_sans_trace" : "enregistrement") };
+  }
   await logSensitive({ actor: admin.user.email, action: "settings", detail: "raison_choisie", target: "estimation_requests", id });
   rafraichir(id);
   return { ok: true };
 }
 
-/** Paiement note a la main par Julien, date par la base. */
-export async function changerPaiementAction(id: string, paye: boolean): Promise<ReponseVisite> {
-  return noter(id, paye === true ? "paye" : "non_paye", (p) => p.visite.parcours === "convenance" && p.suivi.paye !== (paye === true));
+const EVENEMENT_FACTURE = new Map<EtatFacturation, EvenementVisite>([["facturee", "facturee"], ["payee", "paye"], ["a_facturer", "non_paye"]]);
+/** Facturation notee a la main par Julien (a facturer, facturee, payee), datee par la base. Jamais pour une vente. */
+export async function changerFacturationAction(id: string, etat: EtatFacturation): Promise<ReponseVisite> {
+  const evenement = EVENEMENT_FACTURE.get(etat);
+  if (!evenement) return { ok: false, erreur: "valeurs" };
+  return noter(id, evenement, (p) => p.visite.parcours === "convenance" && p.suivi.facturation !== etat);
 }
 export async function devisEnvoyeAction(id: string): Promise<ReponseVisite> {
   return noter(id, "devis_envoye", (p) => p.visite.surDevis);
@@ -102,6 +124,13 @@ export async function envoyerRapportAction(id: string, f: FormData): Promise<Rep
   const sb = supabaseService();
   const place = await reserverEnvoi(sb, id, "rapport");
   if (!place.ok) return place;
+  // Relu une fois la place prise : la raison ou le paiement a pu changer dans un autre onglet.
+  const relu = await preparer(id, false);
+  const change = relu.ok ? rapportBloque(relu.visite.parcours, relu.suivi) : relu.erreur;
+  if (change) {
+    await passerEnvoi(sb, id, "rapport", ["en_cours"], "pret");
+    return { ok: false, erreur: change };
+  }
   const envoi: SendMailResult = await sendMail({
     to: p.d.demande.contact_email,
     subject: m.rapport_email.subject,
@@ -118,19 +147,4 @@ export async function envoyerRapportAction(id: string, f: FormData): Promise<Rep
   if (envoi.ok) await logSensitive({ actor: p.qui, action: "email", detail: "rapport_visite", target: "estimation_requests", id });
   rafraichir(id);
   return fin;
-}
-
-/** Envoi du rapport non confirme : Julien a verifie que le client l'a, ou l'a envoye lui-meme. */
-export async function marquerRapportEnvoyeAction(id: string): Promise<ReponseVisite> {
-  const p = await preparer(id, true);
-  if (!p.ok) return p;
-  const bloque = rapportBloque(p.visite.parcours, p.suivi);
-  if (bloque) return { ok: false, erreur: bloque };
-  const sb = supabaseService();
-  const e = await lireEnvoi(sb, id, "rapport");
-  if (e.etat !== "en_cours") return refusEnvoi(e) ?? { ok: false, erreur: "valeurs" };
-  if (!(await noterEnvoye(sb, id, "rapport"))) return { ok: false, erreur: "enregistrement" };
-  await logSensitive({ actor: p.qui, action: "settings", detail: "rapport_note_envoye", target: "estimation_requests", id });
-  rafraichir(id);
-  return { ok: true };
 }

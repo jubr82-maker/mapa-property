@@ -9,22 +9,25 @@ import { useTranslations } from "next-intl";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import type { Parcours } from "@/lib/estimation/tarifs-visite";
 import type { EtatEnvoi, Quand } from "@/lib/estimation/envoi-unique";
-import type { EtatVisite } from "@/lib/estimation/visite-suivi";
-import { changerPaiementAction, changerVisiteAction, devisEnvoyeAction, envoyerRapportAction, marquerRapportEnvoyeAction, type ReponseVisite } from "../visite-actions";
+import type { EtatFacturation, EtatVisite } from "@/lib/estimation/visite-suivi";
+import { changerFacturationAction, changerVisiteAction, devisEnvoyeAction, envoyerRapportAction, type ReponseVisite } from "../visite-actions";
+import { EnvoiNonConfirme, JournalEnvois } from "./EnvoiNonConfirme";
 
 export interface VisiteEtRapportProps {
   id: string;
   parcours: Parcours | null;
   /** Lignes de la fiche : raison, visite, tarif, acceptation. */
   fiche: [string, string][];
-  /** null : pas de paiement attendu (parcours Vente ou raison inconnue). */
-  paiement: { paye: boolean; note: string } | null;
+  /** null : rien a facturer (parcours Vente ou raison inconnue). */
+  facturation: { etat: EtatFacturation; note: string } | null;
   /** null : pas de devis a faire. */
   devis: { envoye: boolean; note: string } | null;
   /** null : aucune visite demandee. */
   visite: { etat: EtatVisite; note: string } | null;
   /** Etat de l'envoi unique du rapport ; null : SQL 74 pas encore lance. */
-  envoi: { etat: EtatEnvoi; quand: Quand | null; recent?: boolean } | null;
+  envoi: { etat: EtatEnvoi; quand: Quand | null; recent?: boolean; rouvert?: boolean } | null;
+  /** Choix deja faits sur un envoi non confirme, dates. */
+  journal: string[];
   bloque: "raison" | "non_paye" | null;
   disponible: boolean;
   email: string | null;
@@ -32,6 +35,7 @@ export interface VisiteEtRapportProps {
 
 const sansDate: Quand = { date: "?", heure: "?" };
 const VISITES = [["planifiee", "visite_marquer_planifiee"], ["refusee", "visite_marquer_refusee"], ["a_planifier", "visite_marquer_a_planifier"]] as const;
+const FACTURATIONS = ["facturee", "payee", "a_facturer"] as const;
 
 export function VisiteEtRapport(p: VisiteEtRapportProps) {
   const t = useTranslations("admin_visite");
@@ -65,7 +69,7 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
         <div className="kn-rang">
           <span className={`kn-etiquette${p.parcours ? "" : " kn-etiquette-vive"}`}>{t(`parcours_${p.parcours ?? "inconnu"}`)}</span>
           {p.visite ? <span className={`kn-etiquette${p.visite.etat === "a_planifier" ? " kn-etiquette-vive" : ""}`} data-visite-etat={p.visite.etat}>{t(`visite_etat_${p.visite.etat}`)}</span> : null}
-          {p.paiement ? <span className={`kn-etiquette${p.paiement.paye ? "" : " kn-etiquette-vive"}`} data-paiement={p.paiement.paye ? "paye" : "non_paye"}>{t(p.paiement.paye ? "paye" : "non_paye")}</span> : null}
+          {p.facturation ? <span className={`kn-etiquette${p.facturation.etat === "payee" ? "" : " kn-etiquette-vive"}`} data-facturation={p.facturation.etat}>{t(`facturation_${p.facturation.etat}`)}</span> : null}
           {p.devis && !p.devis.envoye ? <span className="kn-etiquette kn-etiquette-vive" data-devis>{t("devis_a_envoyer")}</span> : null}
         </div>
       </div>
@@ -93,12 +97,14 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
               {!p.devis.envoye ? <div className="kn-rang"><button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible} onClick={() => agir(() => devisEnvoyeAction(p.id), "devis_note")}>{t("devis_marquer")}</button></div> : null}
             </>
           ) : null}
-          {p.paiement ? (
+          {p.facturation ? (
             <>
-              <h3 className="kn-h3">{t("paiement")}</h3>
-              <p>{p.paiement.note}</p>
+              <h3 className="kn-h3">{t("facturation")}</h3>
+              <p>{p.facturation.note}</p>
               <div className="kn-rang">
-                <button type="button" className={`kn-btn${p.paiement.paye ? " kn-btn-2" : ""}`} disabled={enCours || !p.disponible} onClick={() => agir(() => changerPaiementAction(p.id, !p.paiement!.paye), "paiement_note")}>{t(p.paiement.paye ? "marquer_non_paye" : "marquer_paye")}</button>
+                {FACTURATIONS.filter((etat) => etat !== p.facturation!.etat).map((etat) => (
+                  <button key={etat} type="button" className={`kn-btn${etat === "a_facturer" ? " kn-btn-2" : ""}`} disabled={enCours || !p.disponible} onClick={() => agir(() => changerFacturationAction(p.id, etat), "facturation_note")}>{t(`marquer_${etat}`)}</button>
+                ))}
               </div>
               <p className="kn-note">{t("facture")}</p>
             </>
@@ -119,7 +125,8 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
             )}
           </div>
           {raison ? <p className="kn-fort" id="rapport-raison" data-raison={raison}>{t(raison, p.envoi?.quand ?? sansDate)}</p> : null}
-          {raison === "erreur_non_confirme" ? <div className="kn-rang"><button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => agir(() => marquerRapportEnvoyeAction(p.id), "rapport_marque")}>{t("rapport_marquer")}</button></div> : null}
+          {raison === "erreur_non_confirme" ? <EnvoiNonConfirme id={p.id} genre="rapport" rouvert={!!p.envoi?.rouvert} /> : null}
+          <JournalEnvois lignes={p.journal} />
         </form>
       </div>
     </section>
