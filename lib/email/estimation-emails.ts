@@ -15,7 +15,7 @@ import { receivedAtLine } from "@/lib/email/received-at";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
 import { formatDateTime } from "@/lib/datetime";
 import { phraseVisite, textesEstimation } from "@/lib/estimation/avis-textes";
-import { ecrireTarif, type TarifsVisite, type VisiteDemandee } from "@/lib/estimation/tarifs-visite";
+import { prixHt, type TarifsVisite, type VisiteDemandee } from "@/lib/estimation/tarifs-visite";
 import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
 
 type Locale = "fr" | "en" | "de";
@@ -48,7 +48,13 @@ function lignesParcours(raison: string | null | undefined, v: VisiteDemandee): s
   const lignes = [`= PARCOURS =`, `Parcours    : ${v.parcours === "vente" ? "Vente" : v.parcours === "convenance" ? "Convenance" : "non précisé"}`, `Raison      : ${motif}`];
   if (!v.demandee) lignes.push(`Visite      : pas demandée`);
   else if (v.parcours === "vente") lignes.push(`Visite      : demandée, gratuite et sans engagement`);
-  else if (v.tarif) lignes.push(`Visite      : demandée, avec rapport écrit`, `Tarif       : ${ecrireTarif(v.tarif, "fr").ttc} TTC accepté le ${v.accepteLe ? formatDateTime(v.accepteLe, "fr") : ""}`, `Paiement    : non payé`);
+  else if (v.tarif)
+    lignes.push(
+      `Visite      : demandée, avec rapport écrit`,
+      `Tarif       : ${prixHt(v.tarif, "fr")}, accepté le ${v.accepteLe ? formatDateTime(v.accepteLe, "fr") : ""}`,
+      ...(v.ecart ? [`Attention   : TARIF À CONFIRMER, il n'est pas égal au tarif en vigueur ou n'a pas pu être vérifié`] : []),
+      `Paiement    : non payé`,
+    );
   else if (v.aConfirmer) lignes.push(`Visite      : demandée, avec rapport écrit`, `Tarif       : À CONFIRMER AU CLIENT (tarifs illisibles au moment de la demande)`, `Paiement    : non payé`);
   else lignes.push(`Visite      : demandée, avec rapport écrit`, `Tarif       : DEVIS À ENVOYER`);
   return [...lignes, ``];

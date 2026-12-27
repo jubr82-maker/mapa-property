@@ -112,7 +112,7 @@ const readTable = unstable_cache(
   { revalidate: 2592000, tags: [faqTag("elena")] },
 );
 
-/** Entrees d'Elena : table faqs, sinon le fichier valide. {tarif} devient le tarif TTC du jour. */
+/** Entrees d'Elena : table faqs, sinon le fichier valide. {tarif} devient le tarif HT du jour. */
 export async function loadElenaEntries(): Promise<{ entries: ElenaEntry[]; from: "table" | "file" }> {
   let entries = FILE_ENTRIES;
   let from: "table" | "file" = "file";

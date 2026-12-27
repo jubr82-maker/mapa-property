@@ -73,7 +73,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         paragraphs: [
           "Pour tous : les prix officiels de la commune et l'avis de valeur en ligne sont gratuits.",
           "Avec un projet de vente : la visite d'estimation est gratuite et sans engagement.",
-          "Sans projet de vente (succession, séparation, banque, simple curiosité), visite et rapport écrit : {tarif_appartement} TTC pour un appartement jusqu'à 150\u00a0m²\u00a0; {tarif_maison} TTC pour une maison jusqu'à 350\u00a0m²\u00a0; {tarif_grand} TTC pour un bien plus grand ; sur devis pour un immeuble de rapport, un terrain, un commerce ou un bureau.",
+          "Sans projet de vente (succession, séparation, banque, simple curiosité), visite et rapport écrit : {tarif_appartement} pour un appartement jusqu'à 150\u00a0m²\u00a0; {tarif_maison} pour une maison jusqu'à 350\u00a0m²\u00a0; {tarif_grand} pour un bien plus grand ; sur devis pour un immeuble de rapport, un terrain, un commerce ou un bureau.",
         ],
       },
       {
@@ -155,7 +155,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         paragraphs: [
           "For everyone: the official prices for the municipality and the online valuation are free.",
           "With a plan to sell: the valuation visit is free and without obligation.",
-          "With no plan to sell (inheritance, separation, bank, simple curiosity), visit and written report: {tarif_appartement} incl. VAT for a flat up to 150\u00a0m²; {tarif_maison} incl. VAT for a house up to 350\u00a0m²; {tarif_grand} incl. VAT for a larger property; on quotation for a rental building, land, a shop or an office.",
+          "With no plan to sell (inheritance, separation, bank, simple curiosity), visit and written report: {tarif_appartement} for a flat up to 150\u00a0m²; {tarif_maison} for a house up to 350\u00a0m²; {tarif_grand} for a larger property; on quotation for a rental building, land, a shop or an office.",
         ],
       },
       {
@@ -237,7 +237,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         paragraphs: [
           "Für alle: Die amtlichen Preise der Gemeinde und die Online-Werteinschätzung sind kostenlos.",
           "Mit Verkaufsabsicht: Die Besichtigung für die Schätzung ist kostenlos und unverbindlich.",
-          "Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier), Besichtigung und schriftlicher Bericht: {tarif_appartement} inkl. MwSt. für eine Wohnung bis 150\u00a0m²; {tarif_maison} inkl. MwSt. für ein Haus bis 350\u00a0m²; {tarif_grand} inkl. MwSt. für eine größere Immobilie; auf Angebot für ein Mietshaus, ein Grundstück, einen Laden oder ein Büro.",
+          "Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier), Besichtigung und schriftlicher Bericht: {tarif_appartement} für eine Wohnung bis 150\u00a0m²; {tarif_maison} für ein Haus bis 350\u00a0m²; {tarif_grand} für eine größere Immobilie; auf Angebot für ein Mietshaus, ein Grundstück, einen Laden oder ein Büro.",
         ],
       },
       {

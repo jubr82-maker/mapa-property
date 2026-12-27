@@ -11,9 +11,9 @@
     "salutation": "Bonjour,",
     "body": "Vous trouverez en pièce jointe l'avis de valeur indicatif de votre bien. J'y détaille le calcul ligne par ligne, à partir du prix de référence de votre commune et des informations que vous m'avez transmises.\n\nCet avis est gratuit et se fait sans visite. {visite}\n\nPour toute question, il vous suffit de répondre à cet e-mail.",
     "visite_vente": "Si vous le souhaitez, je viens voir votre bien. La visite d'estimation est gratuite et sans engagement.",
-    "visite_convenance": "Si vous le souhaitez, je viens voir votre bien et je vous remets un rapport écrit. Sans projet de vente, la visite et le rapport écrit sont payants\u00a0: {tarif} TTC pour votre bien.",
+    "visite_convenance": "Si vous le souhaitez, je viens voir votre bien et je vous remets un rapport écrit. Sans projet de vente, la visite et le rapport écrit sont payants\u00a0: {tarif} pour votre bien.",
     "visite_devis": "Si vous le souhaitez, je viens voir votre bien et je vous remets un rapport écrit. Sans projet de vente, la visite et le rapport écrit sont payants\u00a0: je vous envoie d'abord un devis.",
-    "visite_general": "Si vous vendez, la visite d'estimation est gratuite et sans engagement. Sans projet de vente, la visite et le rapport écrit sont payants, à partir de {tarif} TTC.",
+    "visite_general": "Si vous vendez, la visite d'estimation est gratuite et sans engagement. Sans projet de vente, la visite et le rapport écrit sont payants, à partir de {tarif}.",
     "fichier": "avis-de-valeur"
   },
   "tarifs_visite": {
@@ -23,8 +23,6 @@
     "maison": "Maison jusqu'à {m2} m²",
     "grand": "Appartement ou maison au-dessus de ces surfaces",
     "autres": "Immeuble de rapport, terrain, commerce ou bureau",
-    "ttc": "{ttc} TTC",
-    "ht": "{ht} HT, TVA {tva}",
     "sur_devis": "Sur devis",
     "sur_demande": "Tarif communiqué sur demande"
   },

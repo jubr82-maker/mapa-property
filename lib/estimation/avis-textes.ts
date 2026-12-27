@@ -10,7 +10,7 @@ import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic"
 import type { Avis, LigneAvis, MontantAvis } from "@/lib/estimation/avis";
 import type { NaturePrix } from "@/lib/estimation/prix-reference";
 import { LAND_ZONE_LABEL } from "@/lib/estimation/land-zones";
-import { aPartirDe, baremeDe, ecrireTarif, lireVisite, parcoursDe, tarifVisite, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
+import { aPartirDe, baremeDe, lireVisite, parcoursDe, prixHt, tarifVisite, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 
 const TEXTES: Record<ReplyLang, typeof FR> = { fr: FR, en: EN, de: DE, lb: { ...LB, value_opinion: {} } };
 /** Textes juridiques du PDF en luxembourgeois (fr, en, de : messages/<langue>.json). */
@@ -34,7 +34,7 @@ export function phraseVisite(l: ReplyLang, inputs: Record<string, unknown>, tari
   if (!tarifs) return null;
   if (!v.parcours) return m.visite_general.replace("{tarif}", aPartirDe(tarifs, l));
   const tarif = v.tarif ?? tarifVisite(inputs.type, inputs.livingSurface, tarifs)!;
-  return m.visite_convenance.replace("{tarif}", ecrireTarif(tarif, l).ttc);
+  return m.visite_convenance.replace("{tarif}", prixHt(tarif, l));
 }
 
 /** Mise en forme des nombres, fournie par l'appelant (ecran ou PDF). */

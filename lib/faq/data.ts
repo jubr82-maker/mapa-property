@@ -77,7 +77,7 @@ export async function fetchFaqItems(pageKey: string, lang: FaqLang): Promise<Faq
   return traduites(await fetchPublished(pageKey), lang);
 }
 
-/** {tarif} dans une reponse : le tarif TTC du jour de la visite (Pilotage, Reglages des prix). */
+/** {tarif} dans une reponse : le tarif HT du jour de la visite (Pilotage, Reglages des prix). */
 async function traduites(rows: FaqRow[], lang: FaqLang): Promise<FaqItem[]> {
   const items = rows
     .map((r) => ({ id: r.id, question: (r[`question_${lang}`] ?? "").trim(), answer: (r[`answer_${lang}`] ?? "").trim() }))

@@ -11,9 +11,9 @@
     "salutation": "Moien,",
     "body": "Am Unhang fannt Dir déi indikativ Wäertaschätzung vun Ärer Immobilie. D'Berechnung ass Zeil fir Zeil erkläert, vum Referenzpräis vun Ärer Gemeng aus a mat den Informatiounen, déi Dir mir geschéckt hutt.\n\nDës Aschätzung ass gratis a gëtt ouni Besuch gemaach. {visite}\n\nWann Dir Froen hutt, äntwert einfach op dës E-Mail.",
     "visite_vente": "Wann Dir wëllt, kommen ech Är Immobilie kucken. De Besuch fir d'Estimatioun ass gratis an ouni Engagement.",
-    "visite_convenance": "Wann Dir wëllt, kommen ech Är Immobilie kucken a ginn Iech e schrëftleche Rapport. Ouni Verkafsprojet kaschten de Besuch an de schrëftleche Rapport eppes: {tarif} mat TVA fir Är Immobilie.",
+    "visite_convenance": "Wann Dir wëllt, kommen ech Är Immobilie kucken a ginn Iech e schrëftleche Rapport. Ouni Verkafsprojet kaschten de Besuch an de schrëftleche Rapport eppes: {tarif} fir Är Immobilie.",
     "visite_devis": "Wann Dir wëllt, kommen ech Är Immobilie kucken a ginn Iech e schrëftleche Rapport. Ouni Verkafsprojet kaschten de Besuch an de schrëftleche Rapport eppes: ech schécken Iech als éischt en Devis.",
-    "visite_general": "Wann Dir verkaaft, ass de Besuch fir d'Estimatioun gratis an ouni Engagement. Ouni Verkafsprojet kaschten de Besuch an de schrëftleche Rapport eppes, ab {tarif} mat TVA.",
+    "visite_general": "Wann Dir verkaaft, ass de Besuch fir d'Estimatioun gratis an ouni Engagement. Ouni Verkafsprojet kaschten de Besuch an de schrëftleche Rapport eppes, ab {tarif}.",
     "fichier": "waertaschaetzung"
   },
   "tarifs_visite": {
@@ -23,8 +23,6 @@
     "maison": "Haus bis {m2} m²",
     "grand": "Appartement oder Haus iwwer dëse Flächen",
     "autres": "Mietshaus, Terrain, Geschäft oder Büro",
-    "ttc": "{ttc} mat TVA",
-    "ht": "{ht} ouni TVA, TVA {tva}",
     "sur_devis": "Op Devis",
     "sur_demande": "Präis op Ufro"
   },

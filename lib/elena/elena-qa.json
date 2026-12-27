@@ -1115,9 +1115,9 @@
         "estimation"
       ],
       "answer": {
-        "fr": "Tout de suite : les prix officiels de votre commune par e-mail. Sous 24 h (48 h le week-end) : l'avis de valeur personnalisé de Julien Brebion, directeur immobilier chez MAPA Property. Si vous vendez : une visite d'estimation gratuite et sans engagement. Sans projet de vente (succession, séparation, banque, simple curiosité) : visite et rapport écrit à partir de {tarif} TTC.",
-        "en": "Straight away: the official prices for your municipality by e-mail. Within 24 hours (48 hours at weekends): the personalised valuation by Julien Brebion, Real Estate Director at MAPA Property. If you are selling: a valuation visit, free and without obligation. With no plan to sell (inheritance, separation, bank, simple curiosity): a visit and a written report from {tarif} incl. VAT.",
-        "de": "Sofort: die amtlichen Preise Ihrer Gemeinde per E-Mail. Innerhalb von 24 Stunden (48 Stunden am Wochenende): die persönliche Werteinschätzung von Julien Brebion, Immobiliendirektor bei MAPA Property. Wenn Sie verkaufen: eine kostenlose und unverbindliche Besichtigung für die Schätzung. Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier): Besichtigung und schriftlicher Bericht ab {tarif} inkl. MwSt."
+        "fr": "Tout de suite : les prix officiels de votre commune par e-mail. Sous 24 h (48 h le week-end) : l'avis de valeur personnalisé de Julien Brebion, directeur immobilier chez MAPA Property. Si vous vendez : une visite d'estimation gratuite et sans engagement. Sans projet de vente (succession, séparation, banque, simple curiosité) : visite et rapport écrit à partir de {tarif}.",
+        "en": "Straight away: the official prices for your municipality by e-mail. Within 24 hours (48 hours at weekends): the personalised valuation by Julien Brebion, Real Estate Director at MAPA Property. If you are selling: a valuation visit, free and without obligation. With no plan to sell (inheritance, separation, bank, simple curiosity): a visit and a written report from {tarif}.",
+        "de": "Sofort: die amtlichen Preise Ihrer Gemeinde per E-Mail. Innerhalb von 24 Stunden (48 Stunden am Wochenende): die persönliche Werteinschätzung von Julien Brebion, Immobiliendirektor bei MAPA Property. Wenn Sie verkaufen: eine kostenlose und unverbindliche Besichtigung für die Schätzung. Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier): Besichtigung und schriftlicher Bericht ab {tarif}."
       },
       "button": {
         "path": "/services/estimer",
@@ -1143,9 +1143,9 @@
         "prix de l'estimation"
       ],
       "answer": {
-        "fr": "Les prix officiels de votre commune et l'avis de valeur en ligne sont gratuits pour tous. Si vous vendez, la visite d'estimation est gratuite et sans engagement. Sans projet de vente (succession, séparation, banque, simple curiosité), la visite et le rapport écrit sont payants, à partir de {tarif} TTC. Le tarif exact est affiché avant toute demande de visite.",
-        "en": "The official prices for your municipality and the online valuation are free for everyone. If you are selling, the valuation visit is free and without obligation. With no plan to sell (inheritance, separation, bank, simple curiosity), there is a charge for the visit and the written report, from {tarif} incl. VAT. The exact price is shown before any request for a visit.",
-        "de": "Die amtlichen Preise Ihrer Gemeinde und die Online-Werteinschätzung sind für alle kostenlos. Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich. Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier) sind die Besichtigung und der schriftliche Bericht kostenpflichtig, ab {tarif} inkl. MwSt. Der genaue Preis wird vor jeder Anfrage einer Besichtigung angezeigt."
+        "fr": "Les prix officiels de votre commune et l'avis de valeur en ligne sont gratuits pour tous. Si vous vendez, la visite d'estimation est gratuite et sans engagement. Sans projet de vente (succession, séparation, banque, simple curiosité), la visite et le rapport écrit sont payants, à partir de {tarif}. Le tarif exact est affiché avant toute demande de visite.",
+        "en": "The official prices for your municipality and the online valuation are free for everyone. If you are selling, the valuation visit is free and without obligation. With no plan to sell (inheritance, separation, bank, simple curiosity), there is a charge for the visit and the written report, from {tarif}. The exact price is shown before any request for a visit.",
+        "de": "Die amtlichen Preise Ihrer Gemeinde und die Online-Werteinschätzung sind für alle kostenlos. Wenn Sie verkaufen, ist die Besichtigung für die Schätzung kostenlos und unverbindlich. Ohne Verkaufsabsicht (Erbschaft, Trennung, Bank, einfache Neugier) sind die Besichtigung und der schriftliche Bericht kostenpflichtig, ab {tarif}. Der genaue Preis wird vor jeder Anfrage einer Besichtigung angezeigt."
       },
       "button": {
         "path": "/services/estimer",
@@ -1254,9 +1254,9 @@
         "suite de l'estimation"
       ],
       "answer": {
-        "fr": "Vous avez reçu par e-mail les prix officiels de votre commune. L'avis de valeur personnalisé de Julien Brebion, directeur immobilier chez MAPA Property, suit sous 24 h (48 h le week-end). Si vous vendez : une visite d'estimation gratuite et sans engagement. Sans projet de vente : visite et rapport écrit à partir de {tarif} TTC.",
-        "en": "You received by e-mail the official prices for your municipality. The personalised valuation by Julien Brebion, Real Estate Director at MAPA Property, follows within 24 hours (48 hours at weekends). If you are selling: a valuation visit, free and without obligation. With no plan to sell: a visit and a written report from {tarif} incl. VAT.",
-        "de": "Sie haben per E-Mail die amtlichen Preise Ihrer Gemeinde erhalten. Die persönliche Werteinschätzung von Julien Brebion, Immobiliendirektor bei MAPA Property, folgt innerhalb von 24 Stunden (48 Stunden am Wochenende). Wenn Sie verkaufen: eine kostenlose und unverbindliche Besichtigung für die Schätzung. Ohne Verkaufsabsicht: Besichtigung und schriftlicher Bericht ab {tarif} inkl. MwSt."
+        "fr": "Vous avez reçu par e-mail les prix officiels de votre commune. L'avis de valeur personnalisé de Julien Brebion, directeur immobilier chez MAPA Property, suit sous 24 h (48 h le week-end). Si vous vendez : une visite d'estimation gratuite et sans engagement. Sans projet de vente : visite et rapport écrit à partir de {tarif}.",
+        "en": "You received by e-mail the official prices for your municipality. The personalised valuation by Julien Brebion, Real Estate Director at MAPA Property, follows within 24 hours (48 hours at weekends). If you are selling: a valuation visit, free and without obligation. With no plan to sell: a visit and a written report from {tarif}.",
+        "de": "Sie haben per E-Mail die amtlichen Preise Ihrer Gemeinde erhalten. Die persönliche Werteinschätzung von Julien Brebion, Immobiliendirektor bei MAPA Property, folgt innerhalb von 24 Stunden (48 Stunden am Wochenende). Wenn Sie verkaufen: eine kostenlose und unverbindliche Besichtigung für die Schätzung. Ohne Verkaufsabsicht: Besichtigung und schriftlicher Bericht ab {tarif}."
       },
       "button": {
         "path": "/contact",

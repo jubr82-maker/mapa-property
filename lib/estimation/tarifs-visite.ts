@@ -3,9 +3,11 @@
 //  - CONVENANCE (succession, separation, banque, simple valeur) : la visite et
 //    le rapport ecrit sont payants. L'avis de valeur en ligne reste gratuit
 //    pour tous.
-// Module pur, partage par le formulaire, la route, l'admin et les textes. Le
-// TTC est TOUJOURS calcule ici, a partir du HT et du taux de TVA regles dans
-// Pilotage > Reglages des prix : aucun montant TTC n'est ecrit en dur.
+// Module pur, partage par le formulaire, la route, l'admin et les textes. Un
+// tarif s'ecrit partout « 350 € HT + TVA 17 % » (prixHt), a partir du HT et du
+// taux de TVA regles dans Pilotage > Reglages des prix. Aucun montant TTC n'est
+// montre au client ; seul le bloc de facturation de l'admin calcule le total
+// (facturationDe).
 import { formatPercent, formatPrice } from "@/lib/format/numbers";
 
 export const RAISONS_VENTE = ["3_mois", "6_mois", "annee", "achat_vente"] as const;
@@ -45,10 +47,15 @@ export interface Tarif {
   ht: number;
   /** Taux en %. */
   tva: number;
-  /** Total TTC en centimes entiers : compare et garde sans erreur d'arrondi. */
-  ttcCentimes: number;
 }
-export const tarifDe = (ht: number, tva: number): Tarif => ({ ht, tva, ttcCentimes: Math.round(ht * (100 + tva)) });
+export const tarifDe = (ht: number, tva: number): Tarif => ({ ht, tva });
+export const memeTarif = (a: Tarif, b: Tarif): boolean => a.ht === b.ht && a.tva === b.tva;
+/** Pour la comptabilite seulement : montants en euros, arrondis au centime, total = HT + TVA. */
+export function facturationDe(t: Tarif): { ht: number; montantTva: number; total: number } {
+  const ht = Math.round(t.ht * 100);
+  const tva = Math.round((ht * t.tva) / 100);
+  return { ht: ht / 100, montantTva: tva / 100, total: (ht + tva) / 100 };
+}
 
 /** Ligne du bareme qui s'applique au bien ; null : sur devis (immeuble, terrain, commerce ou bureau, surface inconnue). */
 export function baremeDe(type: unknown, surfaceM2: unknown): "appartement" | "maison" | "grand" | null {
@@ -64,22 +71,31 @@ export function tarifVisite(type: unknown, surfaceM2: unknown, t: TarifsVisite |
 /** Tarif le plus bas, pour « a partir de ». */
 export const tarifMinimum = (t: TarifsVisite): Tarif => tarifDe(Math.min(t.appartement, t.maison, t.grand), t.tva);
 
-/** Montants ecrits dans la langue du client (« 409,50 € », « 350,00 € », « 17 % »). */
-export const ecrireTarif = (t: Tarif, langue: string): { ttc: string; ht: string; tva: string } => ({
-  ttc: formatPrice(t.ttcCentimes / 100, langue, { decimals: 2 }),
-  ht: formatPrice(t.ht, langue, { decimals: 2 }),
-  tva: formatPercent(t.tva, langue),
-});
-/** « 409,50 € » : montant TTC le plus bas, pour remplir {tarif} dans les textes. */
-export const aPartirDe = (t: TarifsVisite, langue: string): string => ecrireTarif(tarifMinimum(t), langue).ttc;
+/** La seule ecriture d'un tarif (decision de Julien, 27 dec. 2026) : « 350 € HT + TVA 17 % ». Espaces insecables, sauf avant le « + ». */
+export function prixHt(t: Tarif, langue: string): string {
+  const ht = formatPrice(t.ht, langue, { decimals: Number.isInteger(t.ht) ? 0 : 2 });
+  const tva = formatPercent(t.tva, langue);
+  if (langue === "en") return `${ht}\u00a0excl.\u00a0VAT +\u00a0VAT\u00a0${tva}`;
+  if (langue === "de") return `${ht}\u00a0netto +\u00a0MwSt.\u00a0${tva}`;
+  if (langue === "lb") return `${ht}\u00a0ouni\u00a0TVA +\u00a0TVA\u00a0${tva}`;
+  return `${ht}\u00a0HT +\u00a0TVA\u00a0${tva}`;
+}
+/** Tarif le plus bas, pour remplir {tarif} dans les textes. */
+export const aPartirDe = (t: TarifsVisite, langue: string): string => prixHt(tarifMinimum(t), langue);
 
-// Tarifs illisibles : la tournure « , a partir de {tarif} TTC » devient
+// Anciens textes encore en base (table faqs) : « {tarif} TTC ». La mention TTC disparait.
+const ANCIENNE_TAXE: Record<string, RegExp> = {
+  fr: /(\{tarif\w*\})\sTTC/g,
+  en: /(\{tarif\w*\})\sincl\.\sVAT/g,
+  de: /(\{tarif\w*\})\sinkl\.\sMwSt(?:\.(?=\s[a-zäöü])|(?=\.))/g,
+};
+// Tarifs illisibles : la tournure « , a partir de {tarif} » devient
 // « , tarif communique sur demande », et la phrase qui promet un tarif affiche
 // disparait. `tout` : la liste des trois tarifs de la page Honoraires.
-const SANS_TARIF: Record<string, { demande: string; des: RegExp; tout: string; promesse: RegExp; taxe: RegExp }> = {
-  fr: { demande: "tarif communiqué sur demande", des: /,?\s+à partir de \{tarif\}\sTTC/g, tout: "tarif communiqué sur demande pour un appartement ou une maison\u00a0", promesse: /\s*Le tarif exact est affiché avant toute demande de visite\./g, taxe: /\{tarif\w*\}(\sTTC)?/g },
-  en: { demande: "price given on request", des: /,?\s+from \{tarif\}\sincl\.\sVAT/g, tout: "price given on request for a flat or a house", promesse: /\s*The exact price is shown before any request for a visit\./g, taxe: /\{tarif\w*\}(\sincl\.\sVAT)?/g },
-  de: { demande: "Preis auf Anfrage", des: /,?\s+ab \{tarif\}\sinkl\.\sMwSt(?=\.)/g, tout: "Preis auf Anfrage für eine Wohnung oder ein Haus", promesse: /\s*Der genaue Preis wird vor jeder Anfrage einer Besichtigung angezeigt\./g, taxe: /\{tarif\w*\}(\sinkl\.\sMwSt\.)?/g },
+const SANS_TARIF: Record<string, { demande: string; des: RegExp; tout: string; promesse: RegExp }> = {
+  fr: { demande: "tarif communiqué sur demande", des: /,?\s+à partir de \{tarif\}/g, tout: "tarif communiqué sur demande pour un appartement ou une maison\u00a0", promesse: /\s*Le tarif exact est affiché avant toute demande de visite\./g },
+  en: { demande: "price given on request", des: /,?\s+from \{tarif\}/g, tout: "price given on request for a flat or a house", promesse: /\s*The exact price is shown before any request for a visit\./g },
+  de: { demande: "Preis auf Anfrage", des: /,?\s+ab \{tarif\}/g, tout: "Preis auf Anfrage für eine Wohnung oder ein Haus", promesse: /\s*Der genaue Preis wird vor jeder Anfrage einer Besichtigung angezeigt\./g },
 };
 function sansTarif(texte: string, langue: string): string {
   const m = SANS_TARIF[langue] ?? SANS_TARIF.fr;
@@ -87,37 +103,59 @@ function sansTarif(texte: string, langue: string): string {
     .replace(/\{tarif_appartement\}[^]*?\{tarif_grand\}[^;]*/g, m.tout)
     .replace(m.promesse, "")
     .replace(m.des, `, ${m.demande}`)
-    .replace(m.taxe, m.demande);
+    .replace(/\{tarif\w*\}/g, m.demande);
 }
 
 /**
  * Remplit {tarif} (le plus bas), {tarif_appartement}, {tarif_maison} et
  * {tarif_grand} dans un texte du site : FAQ, honoraires, reponses d'Elena.
- * Le montant TTC suit toujours les reglages, il n'est jamais ecrit dans un texte.
+ * Le montant suit toujours les reglages, il n'est jamais ecrit dans un texte.
  * Tarifs illisibles (null) : « tarif communique sur demande », aucun montant.
  */
-export function remplirTarifs(texte: string, t: TarifsVisite | null, langue: string): string {
-  if (!texte.includes("{tarif")) return texte;
+export function remplirTarifs(texteBrut: string, t: TarifsVisite | null, langue: string): string {
+  if (!texteBrut.includes("{tarif")) return texteBrut;
+  const texte = texteBrut.replace(ANCIENNE_TAXE[langue] ?? ANCIENNE_TAXE.fr, "$1");
   if (!t) return sansTarif(texte, langue);
-  const ttc = (ht: number) => ecrireTarif(tarifDe(ht, t.tva), langue).ttc;
+  const prix = (ht: number) => prixHt(tarifDe(ht, t.tva), langue);
   return texte
     .replaceAll("{tarif}", aPartirDe(t, langue))
-    .replaceAll("{tarif_appartement}", ttc(t.appartement))
-    .replaceAll("{tarif_maison}", ttc(t.maison))
-    .replaceAll("{tarif_grand}", ttc(t.grand));
+    .replaceAll("{tarif_appartement}", prix(t.appartement))
+    .replaceAll("{tarif_maison}", prix(t.maison))
+    .replaceAll("{tarif_grand}", prix(t.grand));
 }
 
 /** Champs de la visite dans une demande : montres dans leur bloc de l'admin, jamais dans la fiche du bien ni dans le PDF. */
-export const CHAMPS_VISITE: readonly string[] = ["visiteDemandee", "visiteSurDevis", "visiteTarif", "visiteTarifAccepteLe"];
+export const CHAMPS_VISITE: readonly string[] = ["visiteDemandee", "visiteSurDevis", "visiteTarif", "visiteTarifTexte", "visiteTarifAccepteLe", "visiteTarifEcart"];
+
+/** Accord donne par le client : le tarif et le texte exact de la case qu'il a cochee. */
+export interface Accord extends Tarif {
+  texte: string;
+}
+/**
+ * Accord recu du navigateur. null : pas d'accord valable. Le texte doit
+ * contenir le tarif annonce : jamais un texte et un montant qui se contredisent.
+ */
+export function lireAccord(v: unknown): Accord | null {
+  if (!v || typeof v !== "object") return null;
+  const { ht, tva, texte } = v as Record<string, unknown>;
+  if (typeof ht !== "number" || typeof tva !== "number" || typeof texte !== "string") return null;
+  if (!(ht > 0 && ht < 100_000 && tva >= 0 && tva < 100) || texte.length > 400) return null;
+  return ["fr", "en", "de"].some((l) => texte.includes(prixHt({ ht, tva }, l))) ? { ht, tva, texte } : null;
+}
 
 /** Ce que la demande garde de la visite (estimation_requests.inputs) ; dates et montants poses par le serveur. */
 export interface VisiteDemandee {
   parcours: Parcours | null;
   demandee: boolean;
   surDevis: boolean;
+  /** Tarif vu et accepte par le client. */
   tarif: Tarif | null;
+  /** Texte exact de la case cochee ; null : demande d'avant le 27 dec. 2026. */
+  texte: string | null;
   accepteLe: string | null;
-  /** Visite payante demandee sans montant accepte : tarifs illisibles ce jour-la, ou raison changee par Julien. */
+  /** Le tarif accepte n'etait pas celui en vigueur, ou le serveur n'a pas pu le verifier : Julien le confirme. */
+  ecart: boolean;
+  /** Tarif a confirmer : ecart, ou visite payante demandee sans montant accepte (tarifs illisibles ce jour-la, raison changee par Julien). */
   aConfirmer: boolean;
 }
 /** La raison du jour fait foi : pour une vente, ni tarif ni devis, meme si la demande en garde un d'avant. */
@@ -127,41 +165,45 @@ export function lireVisite(inputs: Record<string, unknown> | null | undefined): 
   const demandee = i.visiteDemandee === true;
   const x = i.visiteTarif as Partial<Tarif> | undefined;
   const payante = parcours === "convenance";
-  const tarif = payante && x && typeof x.ht === "number" && typeof x.tva === "number" && typeof x.ttcCentimes === "number" ? { ht: x.ht, tva: x.tva, ttcCentimes: x.ttcCentimes } : null;
+  const tarif = payante && x && typeof x.ht === "number" && typeof x.tva === "number" ? { ht: x.ht, tva: x.tva } : null;
   const surDevis = payante && !tarif && (i.visiteSurDevis === true || (demandee && !baremeDe(i.type, i.livingSurface)));
+  const ecart = !!tarif && i.visiteTarifEcart === true;
   return {
     parcours,
     demandee,
     surDevis,
     tarif,
+    texte: tarif && typeof i.visiteTarifTexte === "string" ? i.visiteTarifTexte : null,
     accepteLe: tarif && typeof i.visiteTarifAccepteLe === "string" ? i.visiteTarifAccepteLe : null,
-    aConfirmer: payante && demandee && !surDevis && !tarif,
+    ecart,
+    aConfirmer: ecart || (payante && demandee && !surDevis && !tarif),
   };
 }
 
 /**
- * Partie « visite » d'une demande recue par la route. Le tarif est recalcule
- * avec les reglages du jour : le montant accepte par le client doit etre
- * exactement celui-la, sinon la demande est refusee et le nouveau tarif lui
- * est montre. Rien de ce que le navigateur envoie n'est garde tel quel.
- * Tarifs illisibles (null) : la demande passe sans montant, « tarif a confirmer ».
+ * Partie « visite » d'une demande recue par la route. L'accord du client
+ * (montant HT, taux, texte exact) est TOUJOURS garde, avec la date du serveur.
+ * Compare au tarif en vigueur (`tarifs`) : s'il differe ou si les tarifs sont
+ * illisibles (null), la demande porte « tarif a confirmer ».
+ * « tarif » : aucun accord valable alors qu'un tarif existe, la case est a cocher.
  */
 export function poserVisite(b: Record<string, unknown>, tarifs: TarifsVisite | null, maintenant: Date): "ok" | "raison" | "tarif" {
   const demandee = b.visiteDemandee === true;
-  const accepte = b.tarifAccepte;
+  const accord = lireAccord(b.tarifAccepte);
   for (const k of [...CHAMPS_VISITE, "tarifAccepte"]) delete b[k];
   const parcours = parcoursDe(b.delaiVente);
   if (!parcours) return "raison";
   b.visiteDemandee = demandee;
   if (parcours === "vente" || !demandee) return "ok";
-  if (!baremeDe(b.type, b.livingSurface)) {
-    b.visiteSurDevis = true;
+  const actuel = tarifVisite(b.type, b.livingSurface, tarifs);
+  if (!accord) {
+    if (actuel) return "tarif";
+    if (!baremeDe(b.type, b.livingSurface)) b.visiteSurDevis = true;
     return "ok";
   }
-  const tarif = tarifVisite(b.type, b.livingSurface, tarifs);
-  if (!tarif) return "ok";
-  if (accepte !== tarif.ttcCentimes) return "tarif";
-  b.visiteTarif = tarif;
+  b.visiteTarif = tarifDe(accord.ht, accord.tva);
+  b.visiteTarifTexte = accord.texte;
   b.visiteTarifAccepteLe = maintenant.toISOString();
+  if (!actuel || !memeTarif(accord, actuel)) b.visiteTarifEcart = true;
   return "ok";
 }

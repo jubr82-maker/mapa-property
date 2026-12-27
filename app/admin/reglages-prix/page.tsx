@@ -9,7 +9,7 @@ import { chargerHistorique, chargerPrixImportes, chargerReglages, derniersAvisVa
 import { libelleLigne, libelleOption, tEstimation } from "@/lib/estimation/avis-textes";
 import { getLuxembourgPlaces } from "@/lib/estimation/coverage";
 import { reperePrix } from "@/lib/estimation/prix-reference";
-import { CLE_TARIF_TVA, CLES_TARIFS_HT, ecrireTarif, tarifDe, tarifsDepuis } from "@/lib/estimation/tarifs-visite";
+import { CLE_TARIF_TVA, CLES_TARIFS_HT, prixHt, tarifDe, tarifsDepuis } from "@/lib/estimation/tarifs-visite";
 import { formatDecimal, formatPrice } from "@/lib/format/numbers";
 import { supabaseService } from "@/lib/supabase-service";
 import { ImportOfficiel } from "./_components/ImportOfficiel";
@@ -68,15 +68,9 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
         <div className="kn-bloc">
           <h2 className="kn-h2">{t("visite_montres")}</h2>
           <ul className="kn-lignes">
-            {ht.map(([cle, montant]) => {
-              const x = lisibles ? ecrireTarif(tarifDe(montant!, tva!), ADMIN_LOCALE) : null;
-              return (
-                <li key={cle} className="kn-longue">
-                  <p>{t(`montant_${cle}`)}</p>
-                  <div className="kn-valeur">{x ? <p><span className="kn-fort">{t("visite_ttc", { ttc: x.ttc })}</span><br /><span className="kn-note">{t("visite_detail", { ht: x.ht, tva: x.tva })}</span></p> : <p className="kn-fort">{t("visite_sur_demande")}</p>}</div>
-                </li>
-              );
-            })}
+            {ht.map(([cle, montant]) => (
+              <li key={cle} className="kn-longue"><p>{t(`montant_${cle}`)}</p><p className="kn-valeur kn-fort">{lisibles ? prixHt(tarifDe(montant!, tva!), ADMIN_LOCALE) : t("visite_sur_demande")}</p></li>
+            ))}
             <li className="kn-longue"><p>{t("visite_autres")}</p><p className="kn-valeur kn-fort">{t("visite_devis")}</p></li>
           </ul>
         </div>

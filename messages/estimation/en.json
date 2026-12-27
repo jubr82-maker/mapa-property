@@ -11,9 +11,9 @@
     "salutation": "Hello,",
     "body": "Please find attached the indicative valuation of your property. It shows the calculation line by line, starting from the reference price of your municipality and the information you sent me.\n\nThis valuation is free and made without a visit. {visite}\n\nIf you have any questions, simply reply to this e-mail.",
     "visite_vente": "If you wish, I can come and see your property. The valuation visit is free and without obligation.",
-    "visite_convenance": "If you wish, I can come and see your property and give you a written report. With no plan to sell, there is a charge for the visit and the written report: {tarif} incl. VAT for your property.",
+    "visite_convenance": "If you wish, I can come and see your property and give you a written report. With no plan to sell, there is a charge for the visit and the written report: {tarif} for your property.",
     "visite_devis": "If you wish, I can come and see your property and give you a written report. With no plan to sell, there is a charge for the visit and the written report: I will send you a quote first.",
-    "visite_general": "If you are selling, the valuation visit is free and without obligation. With no plan to sell, there is a charge for the visit and the written report, from {tarif} incl. VAT.",
+    "visite_general": "If you are selling, the valuation visit is free and without obligation. With no plan to sell, there is a charge for the visit and the written report, from {tarif}.",
     "fichier": "indicative-valuation"
   },
   "tarifs_visite": {
@@ -23,8 +23,6 @@
     "maison": "House up to {m2} m²",
     "grand": "Flat or house above these areas",
     "autres": "Rental building, land, shop or office",
-    "ttc": "{ttc} incl. VAT",
-    "ht": "{ht} excl. VAT, VAT {tva}",
     "sur_devis": "On quotation",
     "sur_demande": "Price given on request"
   },
