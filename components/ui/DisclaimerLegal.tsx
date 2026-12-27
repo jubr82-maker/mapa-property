@@ -25,9 +25,12 @@ import { TexteEntier } from "@/components/ui/NomPropre";
 export function DisclaimerLegal({
   variant = "short",
   className = "",
+  texte,
 }: {
   variant?: "short" | "full";
   className?: string;
+  /** Remplace la phrase courte commune (formulaire d'estimation : delai de l'avis). */
+  texte?: string;
 }) {
   const t = useTranslations("disclaimer");
 
@@ -54,7 +57,7 @@ export function DisclaimerLegal({
       aria-label={t("full.title")}
       className={`max-w-prose text-xs italic leading-relaxed text-ink-soft ${className}`}
     >
-      <TexteEntier texte={t("short")} />
+      <TexteEntier texte={texte ?? t("short")} />
     </aside>
   );
 }

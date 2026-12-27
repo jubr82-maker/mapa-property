@@ -143,7 +143,14 @@ export function lireAccord(v: unknown): Accord | null {
   // Le navigateur du client et le serveur n'ecrivent pas toujours la meme espace
   // insecable : seul le type d'espace est ignore. Le texte est garde tel quel.
   const vu = memeEspace(texte);
-  return ["fr", "en", "de"].some((l) => vu.includes(memeEspace(prixHt({ ht, tva }, l)))) ? { ht, tva, texte } : null;
+  return ["fr", "en", "de"].some((l) => contientLePrix(vu, memeEspace(prixHt({ ht, tva }, l)))) ? { ht, tva, texte } : null;
+}
+/** Le prix entier, jamais la fin d'un plus grand : « 1 350 € » ne vaut pas accord pour « 350 € ». */
+function contientLePrix(texte: string, prix: string): boolean {
+  for (let i = texte.indexOf(prix); i >= 0; i = texte.indexOf(prix, i + 1)) {
+    if (!/\d[ .,'’]?$/.test(texte.slice(0, i))) return true;
+  }
+  return false;
 }
 const memeEspace = (s: string): string => s.replace(/\s+/g, " ");
 

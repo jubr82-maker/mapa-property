@@ -3,6 +3,7 @@ import { withPageMessages } from "@/components/i18n/withPageMessages";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { EstimateQuestionnaire } from "@/components/forms/EstimateQuestionnaire";
+import { textesEstimation } from "@/lib/estimation/avis-textes";
 import { getLuxembourgPlaces } from "@/lib/estimation/coverage";
 import { remplirTarifs } from "@/lib/estimation/tarifs-visite";
 import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
@@ -27,7 +28,7 @@ async function EstimatePage({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "estimate_page" });
-  // Tarif de la visite sans projet de vente : reglages du jour, TTC calcule par le code.
+  // Tarif de la visite sans projet de vente : reglages du jour, toujours ecrits « X € HT + TVA 17 % ».
   const tarifs = await tarifsPublics();
 
   return (
@@ -67,7 +68,7 @@ async function EstimatePage({
         {/* Lieux reconnus (communes, quartiers VDL, localites) et commune
             proposee, calcules cote serveur : le JSON GeoNames reste hors du
             bundle client. Questionnaire une question par ecran (17 dec. 2026). */}
-        <EstimateQuestionnaire places={getLuxembourgPlaces()} tarifs={tarifs} />
+        <EstimateQuestionnaire places={getLuxembourgPlaces()} tarifs={tarifs} mention={textesEstimation(locale as "fr" | "en" | "de").formulaire.mention} />
         <OpenSearches locale={locale} className="mx-auto mt-16 max-w-3xl" />
         <FaqSection pageKey="estimer" locale={locale} className="mx-auto mt-16 max-w-3xl" />
       </div>

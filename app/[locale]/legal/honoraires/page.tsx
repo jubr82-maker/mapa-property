@@ -27,7 +27,7 @@ export default async function Page({
   const { locale } = await params;
   setRequestLocale(locale);
   const data = honoraires[locale as Locale] ?? honoraires.fr;
-  // Tarifs de la visite sans projet de vente : reglages du jour, TTC calcule par le code.
+  // Tarifs de la visite sans projet de vente : reglages du jour, toujours ecrits « X € HT + TVA 17 % ».
   const tarifs = await tarifsPublics();
   // Le paragraphe des tarifs (lu tel quel par Elena) devient ici un bloc clair, juste apres la section Estimation.
   const parle = (p: string) => p.includes("{tarif_appartement}");

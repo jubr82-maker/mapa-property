@@ -123,8 +123,12 @@ function resolveStep(wanted: string | null, s: QState, sent: boolean, tarifs: Ta
   return path[Math.min(i, limit)];
 }
 
-/** `tarifs` : reglages du jour, lus par le serveur ; le TTC est calcule ici, jamais ecrit en dur. null : illisibles, « tarif communique sur demande ». */
-export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = null }: { places?: EstimatePlace[]; tarifs?: TarifsVisite | null }) {
+/**
+ * `tarifs` : reglages du jour, lus par le serveur, toujours ecrits hors taxes
+ * avec le taux de TVA (prixHt). null : illisibles, « tarif communique sur demande ».
+ * `mention` : phrase du bas, avec le delai de l'avis (messages/estimation, quatre langues).
+ */
+export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = null, mention }: { places?: EstimatePlace[]; tarifs?: TarifsVisite | null; mention: string }) {
   const t = useTranslations("estimate_questionnaire");
   const tf = useTranslations("estimate_form");
   const tRgpd = useTranslations("rgpd");
@@ -160,6 +164,8 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
   const path = useMemo(() => stepsFor(s.type), [s.type]);
   const idx = Math.max(0, path.indexOf(stepId));
   const total = path.length - 1;
+  /** Sur la question du type, le choix peut encore changer : aucun total. */
+  const totalConnu = s.type !== "" && stepId !== "type";
 
   const stepRef = useRef<HTMLDivElement>(null);
   useStepReveal(stepId, stepRef);
@@ -533,7 +539,8 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
           <Confirmation delai={sent.delaiHeures} suite={suite} onRestart={restart} t={t} />
         ) : (
           <div className="flex flex-col items-center gap-3.5 text-center">
-            <span className="t-eyebrow text-gold-text">{t("question_count", { n: pad(idx + 1), total: pad(total) })}</span>
+            {/* Le total depend du type de bien : avant ce choix, seulement la barre de progression. */}
+            {totalConnu && <span className="t-eyebrow text-gold-text" data-question-count>{t("question_count", { n: pad(idx + 1), total: pad(total) })}</span>}
             <h2 className="t-h2 break-words">{t(stepId === "visite" && convenance ? "q_visit_title_paid" : TITLES[stepId])}</h2>
             {subOf(stepId, s, t) && <p className="max-w-[560px] text-[17px] leading-relaxed text-ink-mid">{subOf(stepId, s, t)}</p>}
           </div>
@@ -940,7 +947,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
                 onChange={(e) => set("message", e.target.value.slice(0, 5000))}
                 placeholder={t("ph_message")}
                 rows={2}
-                className="min-h-16 w-full resize-y border-0 border-b border-ink/50 bg-transparent px-0 py-1.5 text-center text-[17px] text-ink placeholder:text-ink/60 focus:border-ink focus:outline-none"
+                className="min-h-16 w-full resize-y border-0 border-b border-ink/50 bg-transparent px-0 py-1.5 text-center text-[17px] text-ink placeholder:text-ink/70 focus:border-ink focus:outline-none"
               />
             </label>
             {/* Champ piege : invisible, ignore au clavier et par les lecteurs d'ecran. */}
@@ -1018,7 +1025,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
       </section>
 
       {/* POL2-6 : mention legale obligatoire du formulaire d'estimation. */}
-      <DisclaimerLegal className="text-center" />
+      <DisclaimerLegal className="text-center" texte={mention} />
     </div>
   );
 }
@@ -1270,7 +1277,7 @@ function NumberField({
             value={value}
             placeholder={placeholder}
             onChange={(e) => onChange(clean(e.target.value))}
-            className={`w-full min-w-0 flex-1 bg-transparent pb-1.5 text-center font-display font-extrabold leading-none text-ink placeholder:text-ink/35 focus:outline-none ${
+            className={`w-full min-w-0 flex-1 bg-transparent pb-1.5 text-center font-display font-extrabold leading-none text-ink placeholder:text-ink/70 focus:outline-none ${
               big ? "text-[clamp(40px,12vw,84px)]" : "text-[clamp(32px,9vw,48px)]"
             }`}
           />
@@ -1338,7 +1345,7 @@ function LineInput({
         onBlur={onBlur}
         aria-required={required || undefined}
         aria-invalid={invalid || undefined}
-        className={`min-h-11 w-full min-w-0 border-0 border-b bg-transparent px-0 pt-1.5 pb-2 text-center text-[19px] text-ink placeholder:text-ink/60 focus:outline-none ${
+        className={`min-h-11 w-full min-w-0 border-0 border-b bg-transparent px-0 pt-1.5 pb-2 text-center text-[19px] text-ink placeholder:text-ink/70 focus:outline-none ${
           invalid ? "border-gold-text" : "border-ink/50 focus:border-ink"
         }`}
       />
