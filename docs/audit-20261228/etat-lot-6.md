@@ -8,12 +8,23 @@ Vague 1 : E1, E2 et E3, avec E4, E5 et E8 dans le mouvement d'E1, et D36 dans ce
 | E2 | CORRIGÉ | `lib/backup/fichiers.ts`, lancé chaque nuit après la base : tous les espaces Supabase, chiffrés, seulement ce qui change, reprise la nuit suivante, arrêt à 180 s, alerte avec la cause, variable absente = alerte sans panne. Remise en place : `scripts/restauration/restaurer-fichiers.mts`. Onze essais « E2 » dans `scripts/test-audit-6-stockage.mts` (avant : aucun code de copie n'existait). La vraie copie et la vraie remise en place restent à prouver par Julien |
 | E3 | PRÉPARÉ POUR JULIEN | Code corrigé : `scripts/restore-backup.mjs` (base vide, ou base préparée avec `--donnees-seulement` ; une erreur annule tout). SQL à lancer : `supabase/manual/80b_catalogue_de_sauvegarde_complet.sql`, sans lui les fonctions, vues, déclencheurs, types et droits ne sont pas sauvegardés. `scripts/test-audit-6-restauration.mts` exécute le SQL produit sur une fausse base : 15 échecs sur 16 avec l'ancien code (« type "etat_bien" does not exist »), 16 réussis après. Mode d'emploi : `docs/sauvegarde.md` et `docs/securite/plan-de-reprise.md`. NON PROUVÉ : le SQL 80b lui-même et une vraie restauration, jamais exécutés ; seul l'essai de Julien dans un projet Supabase vide le prouvera |
 | D36 | CORRIGÉ | `scripts/restore-backup.mjs` n'ouvre plus de fichier de clés à l'import. Même contrôle, en échec avant. Chaîne d'imports relue, puis `test-backup` (13 réussis) et `test-etape1-sauvegarde` (8 réussis) relancés |
-| E4 | CORRIGÉ en partie | `lib/security/controle-fuite.ts` regarde chaque jour `conformite`, `documents` et `offmarket-photos`. Même contrôle, en échec avant. Reste pour la vague 3 : compléter la liste des tables |
+| E4 | CORRIGÉ | `lib/security/controle-fuite.ts` regarde chaque jour `conformite`, `documents` et `offmarket-photos` ; un espace sans réponse donne orange. `test-audit-6-stockage` et `test-audit-6-fuites`, en échec avant |
 | E5 | CORRIGÉ | `supabase/manual/execution/02_bloc_A.sql` : une lecture ouverte d'un espace privé, ou sans espace, donne « A FAIRE » et plus « INFO ». Même contrôle |
 | E8 | CORRIGÉ | `lib/storage-signed-url.ts` rend `null` si la signature échoue, l'écran affiche « indisponible ». Même contrôle |
 | C1 | CORRIGÉ | Cookies d'activité et de Passkey signés (`lib/admin/signed-cookies.ts`), date future refusée, session déjà inactive jamais renouvelée. `scripts/test-audit-6-connexion.mts` exécute le vrai `proxy.ts` : 7 échecs avant, 10 réussis après. À la mise en ligne, une session ouverte depuis plus de 30 minutes demandera une seule fois de se reconnecter |
 | C2 | CORRIGÉ | Même correction, même contrôle |
 | F3 | CORRIGÉ, côté connexion | La connexion reste possible sans anti-robots, avec une alerte par e-mail et par jour (`lib/security/captcha-absent.ts`). Même contrôle. Le côté estimation est au lot 4 |
+| A13 | CORRIGÉ | Une seule liste des tables, `lib/security/tables-base.mjs` : 130 tables privées environ, tables publiques avec leur raison. Une table créée par un SQL et classée nulle part fait échouer `test-audit-6-fuites` (54 oubliées trouvées avant) et `test-fuites` |
+| A24 | CORRIGÉ | Même liste pour le contrôle de chaque jour. Un refus de droit (42501) est distingué d'une table vide. L'ajout anonyme reste au SQL du lot 4 (A5) |
+| A43 | CORRIGÉ | Vert seulement si la base répond « refus » ou « vide ». Panne, erreur 500, clé refusée : orange avec le nom des tables ; table absente comptée à part. `test-audit-6-fuites`, 17 réussis |
+| A50 | CORRIGÉ | `mapa_sales_agents` dans les deux contrôles |
+| I145, I146 | CORRIGÉ | Une page, un script ou une adresse sensible non lus donnent orange, avec leur nom. Même contrôle |
+| C19 | CORRIGÉ | `test-fuites` essaie un jeton faux et un jeton mal formé sur chaque page à jeton et sur `/l/`, et reconnaît `export { GET }`. Logique prouvée dans `test-audit-6-fuites`, script jamais lancé |
+| H10 | CORRIGÉ | Une 404 est comptée à part, une 401 n'est un succès que si le corps dit 42501. Même preuve |
+| D1 | CORRIGÉ | 15 noms, l'adresse Postgres avec mot de passe et le jeton de compte Supabase ajoutés à `lib/security/motifs-cles.mjs`. Liste fermée sur `.env.example`. `scripts/test-audit-6-cles.mts`, 10 réussis. Le motif a été écrit juste avant son contrôle ; avant, aucun de ces noms n'y figurait |
+| D2 | CORRIGÉ | `cherche-cles.mjs` : nom contrôlé d'abord, toutes les variantes, tous les noms de l'historique, fichier illisible = échec, compte affiché. 5 échecs avant. Dépôt et historique entiers relus : aucune clé |
+| D9 | CORRIGÉ | `test-fuites` utilise la liste de D1 |
+| D10 | CORRIGÉ | Scripts de l'accueil, du contact, de l'estimation, de la connexion admin et d'une fiche de bien |
 
 ## Demandes à un autre lot
 

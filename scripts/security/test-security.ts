@@ -244,8 +244,9 @@ for (const f of walk("app/api/cron", (p) => p.endsWith("route.ts")).sort()) {
   check("alertes : secret absent du serveur, sans en-tete refuse", !isAuthorizedAlertesCron(req()));
   process.env.ALERTES_CRON_SECRET = "";
   check("alertes : secret vide refuse, meme 'Bearer '", !isAuthorizedAlertesCron(req("Bearer ")));
-  process.env.ALERTES_CRON_SECRET = "court-0123456789";
-  check("alertes : secret trop court refuse, meme exact", !isAuthorizedAlertesCron(req("Bearer court-0123456789")));
+  const court = bon.slice(-31);
+  process.env.ALERTES_CRON_SECRET = court;
+  check("alertes : secret trop court (31 caracteres) refuse, meme exact", !isAuthorizedAlertesCron(req(`Bearer ${court}`)));
   process.env.ALERTES_CRON_SECRET = bon;
   check("alertes : bon secret accepte", isAuthorizedAlertesCron(req(`Bearer ${bon}`)));
   check("alertes : faux secret refuse", !isAuthorizedAlertesCron(req(`Bearer ${bon.slice(0, -1)}x`)));

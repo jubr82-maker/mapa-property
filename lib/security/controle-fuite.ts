@@ -29,6 +29,7 @@ import { lirePiegeAutorise } from "@/lib/security/piege-lecture";
 import { ouvrir, preparerContact } from "@/lib/conformite/chiffrement";
 import { isFieldCryptoConfigured } from "@/lib/security/field-crypto";
 import { chercherCles } from "@/lib/security/motifs-cles.mjs";
+import { TABLES_PRIVEES, verdictLecture } from "@/lib/security/tables-base.mjs";
 import { signalerFuite, signalerPiege } from "@/lib/security/alertes-securite";
 
 export const CONTROLES_FUITE = ["tables_publiques", "espace_conformite", "pages_publiques", "fichiers_sensibles", "cles_publiques", "fiche_piege"] as const;
@@ -36,16 +37,8 @@ export type ControleFuite = (typeof CONTROLES_FUITE)[number];
 export type EtatControle = "vert" | "orange" | "rouge";
 export type ResultatControle = { controle: ControleFuite; etat: EtatControle; detail: Record<string, number | string | boolean | null>; objets?: string[] };
 
-/** Tables qui contiennent des donnees de client ou de securite : jamais lisibles par le public. */
-export const TABLES_SENSIBLES = [
-  "leads", "estimation_requests", "offmarket_requests", "nda_requests", "arcova_waitlist", "mandats",
-  "crm_contacts", "crm_affaires", "crm_parties", "crm_historique", "crm_fusions", "crm_controles", "crm_controles_manuels", "crm_validations", "crm_sanctions_revues", "crm_doublons_ecartes",
-  "kyc_dossiers", "kyc_beneficiaires", "kyc_pieces", "kyc_filtrages", "kyc_alertes",
-  "journal_acces_conformite", "conformite_documents_signes", "envois_documents_client",
-  "registre_incidents_donnees", "registre_demandes_autorites",
-  "security_journal", "admin_connections", "admin_auth_log", "chatbot_logs", "email_log", "email_preferences", "property_search_private",
-  "securite_evenements", "controles_fuite", "rapports_quotidiens", "kyc_copies_hors_ligne",
-] as const;
+/** Tables qui contiennent des donnees de client ou de securite : jamais lisibles par le public. Liste unique (audit du 28 dec. 2026). */
+export const TABLES_SENSIBLES: readonly string[] = TABLES_PRIVEES;
 
 /** Espaces de stockage prives, avec les dossiers a regarder (audit du 28 dec. 2026, E4). */
 export const ESPACES_PRIVES: readonly (readonly [string, readonly string[]])[] = [
@@ -80,23 +73,35 @@ function clientPublic(opts: { url?: string; cle?: string; fetcher?: Fetcher }): 
 export async function controleTablesPubliques(opts: { url?: string; cle?: string; fetcher?: Fetcher } = {}): Promise<ResultatControle> {
   const pub = clientPublic(opts);
   if (!pub) return { controle: "tables_publiques", etat: "orange", detail: { cle_publique: false } };
-  const lues: string[] = [];
-  let injoignables = 0;
-  for (const t of TABLES_SENSIBLES) {
+  // La bibliotheque ne lance pas d'exception : une panne revient dans `error`
+  // (statut 0). Vert seulement si la base a repondu « refus » ou « vide ».
+  const verdicts = new Map<string, string>();
+  const lire = async (t: string) => {
     try {
-      const { data, error } = await pub.from(t).select("*").limit(1);
-      if (!error && Array.isArray(data) && data.length > 0) lues.push(t);
+      const { data, error, status } = await pub.from(t).select("*").limit(1).retry(false).abortSignal(AbortSignal.timeout(10_000));
+      verdicts.set(t, verdictLecture({ statut: status, code: error ? error.code || "erreur" : null, lignes: Array.isArray(data) ? data.length : null }));
     } catch {
-      injoignables++;
+      verdicts.set(t, "injoignable");
     }
-  }
+  };
+  for (let i = 0; i < TABLES_SENSIBLES.length; i += 8) await Promise.all(TABLES_SENSIBLES.slice(i, i + 8).map(lire));
+  const avec = (v: string) => TABLES_SENSIBLES.filter((t) => verdicts.get(t) === v);
+  const lues = avec("lisible");
+  const injoignables = avec("injoignable");
+  const absentes = avec("absente").length;
   return {
     controle: "tables_publiques",
-    etat: lues.length ? "rouge" : injoignables === TABLES_SENSIBLES.length ? "orange" : "vert",
-    detail: { tables: TABLES_SENSIBLES.length, lisibles: lues.length, injoignables },
-    objets: lues,
+    etat: lues.length ? "rouge" : injoignables.length || absentes === TABLES_SENSIBLES.length ? "orange" : "vert",
+    detail: { tables: TABLES_SENSIBLES.length, lisibles: lues.length, injoignables: injoignables.length, absentes },
+    objets: lues.length ? lues : injoignables,
   };
 }
+
+/** Refus de droit rendu par le stockage (HTTP 400 ou 403, code 403 dans le corps). */
+const refusStockage = (e: unknown) => {
+  const { statusCode, status } = (e ?? {}) as { statusCode?: string | number; status?: number };
+  return String(statusCode ?? "") === "403" || (statusCode == null && status === 403);
+};
 
 export async function controleEspaceConformite(opts: { url?: string; cle?: string; fetcher?: Fetcher } = {}): Promise<ResultatControle> {
   const pub = clientPublic(opts);
@@ -104,15 +109,22 @@ export async function controleEspaceConformite(opts: { url?: string; cle?: strin
   try {
     let vus = 0;
     const ouverts: string[] = [];
+    const injoignables = new Set<string>();
     for (const [espace, dossiers] of ESPACES_PRIVES) {
       const avant = vus;
       for (const dossier of dossiers) {
         const { data, error } = await pub.storage.from(espace).list(dossier, { limit: 5 });
         if (!error && Array.isArray(data)) vus += data.filter((f) => f && f.name && f.name !== ".emptyFolderPlaceholder").length;
+        else if (!refusStockage(error)) injoignables.add(espace);
       }
       if (vus > avant) ouverts.push(espace);
     }
-    return { controle: "espace_conformite", etat: vus ? "rouge" : "vert", detail: { fichiers_vus: vus }, objets: ouverts };
+    return {
+      controle: "espace_conformite",
+      etat: vus ? "rouge" : injoignables.size ? "orange" : "vert",
+      detail: { fichiers_vus: vus, injoignables: injoignables.size },
+      objets: ouverts.length ? ouverts : [...injoignables],
+    };
   } catch {
     return { controle: "espace_conformite", etat: "orange", detail: { joignable: false } };
   }
@@ -164,22 +176,29 @@ export async function controlePagesPubliques(opts: { base?: string; fetcher?: Fe
   const pages = urls.slice(0, opts.maxPages ?? 600);
   if (!pages.length) return { controle: "pages_publiques", etat: "orange", detail: { pages: 0 } };
   const touchees: string[] = [];
+  const nonLues: string[] = [];
   let lues = 0;
   let piege = false;
   const r = await runWithBudget(pages, 0, async (p) => {
-    const f = await fetchFollow(`${base}${p}`, 5, fetcher, deadline);
+    const lire = () => fetchFollow(`${base}${p}`, 5, fetcher, deadline);
+    const lue = (x: Awaited<ReturnType<typeof lire>>) => x.status >= 200 && x.status < 300 && x.html !== null;
+    let f = await lire();
+    if (!lue(f)) f = await lire();
+    if (!lue(f)) nonLues.push(p);
+    else lues++;
     if (!f.html) return;
-    lues++;
     const a = analyserPage(f.html);
     if (a.piege) piege = true;
     if (a.emails || a.telephones || a.piege) touchees.push(p);
   }, { concurrency: 6, deadline });
   if (piege) await signalerPiege("piege_page", touchees[0] ?? "page");
+  // Une page non lue (panne, temps ecoule, plan de site trop long) ne prouve rien.
+  const complet = r.done && !nonLues.length && pages.length === urls.length;
   return {
     controle: "pages_publiques",
-    etat: touchees.length ? "rouge" : r.done ? "vert" : "orange",
-    detail: { pages: pages.length, lues, touchees: touchees.length, complet: r.done },
-    objets: touchees.slice(0, 5),
+    etat: touchees.length ? "rouge" : complet ? "vert" : "orange",
+    detail: { pages: urls.length, lues, touchees: touchees.length, complet },
+    objets: (touchees.length ? touchees : nonLues).slice(0, 5),
   };
 }
 
@@ -206,7 +225,7 @@ export async function controleFichiersSensibles(opts: { base?: string; fetcher?:
   }
   return {
     controle: "fichiers_sensibles",
-    etat: ouverts.length ? "rouge" : injoignables === FICHIERS_SENSIBLES.length ? "orange" : "vert",
+    etat: ouverts.length ? "rouge" : injoignables ? "orange" : "vert",
     detail: { adresses: FICHIERS_SENSIBLES.length, ouvertes: ouverts.length, injoignables },
     objets: ouverts,
   };
@@ -220,27 +239,61 @@ export async function controleClesPubliques(opts: { base?: string; fetcher?: Fet
   const base = opts.base ?? controleBase();
   const fetcher = opts.fetcher ?? fetch;
   const trouves = new Set<string>();
+  const nonLus: string[] = [];
   let lus = 0;
+  const analyser = (t: string) => {
+    lus++;
+    for (const type of chercherCles(t, { publie: true }) as string[]) trouves.add(type);
+  };
   try {
-    const accueil = await fetchFollow(`${base}/fr`, 5, fetcher);
-    const scripts = [...new Set([...(accueil.html ?? "").matchAll(/(?:src|href)="(\/_next\/static\/[^"]+\.js)"/g)].map((m) => m[1]))].slice(0, opts.maxFichiers ?? 60);
-    const textes = [accueil.html ?? ""];
-    for (const s of scripts) {
+    // Accueil, un formulaire, l'estimation, la connexion de l'admin et une
+    // fiche de bien : chacun charge ses propres scripts (D10).
+    const pages: string[] = [...PAGES_DES_SCRIPTS];
+    const scripts = new Set<string>();
+    for (const p of pages) {
+      const { html, status } = await fetchFollow(`${base}${p}`, 5, fetcher);
+      if (html === null || status < 200 || status >= 300) {
+        nonLus.push(p);
+        continue;
+      }
+      analyser(html);
+      for (const m of html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+\.js)"/g)) scripts.add(m[1]);
+      const fiche = p === "/fr" ? /href="(\/fr\/biens\/[a-z0-9][\w-]*)"/.exec(html)?.[1] : undefined;
+      if (fiche) pages.push(fiche);
+    }
+    const liste = [...scripts];
+    const max = opts.maxFichiers ?? 200;
+    nonLus.push(...liste.slice(max));
+    for (const s of liste.slice(0, max)) {
       try {
         const r = await fetcher(`${base}${s}`, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
-        if (r.ok) textes.push(await r.text());
+        if (r.ok) analyser(await r.text());
+        else nonLus.push(s);
       } catch {
-        // fichier injoignable : ignore
+        nonLus.push(s);
       }
     }
-    for (const t of textes) {
-      lus++;
-      for (const type of chercherCles(t, { publie: true }) as string[]) trouves.add(type);
-    }
+    if (!liste.length) nonLus.push("scripts");
   } catch {
     return { controle: "cles_publiques", etat: "orange", detail: { joignable: false } };
   }
-  return { controle: "cles_publiques", etat: trouves.size ? "rouge" : lus > 1 ? "vert" : "orange", detail: { fichiers: lus, types: trouves.size }, objets: [...trouves] };
+  return { controle: "cles_publiques", etat: trouves.size ? "rouge" : nonLus.length ? "orange" : "vert", detail: { fichiers: lus, non_lus: nonLus.length, types: trouves.size }, objets: trouves.size ? [...trouves] : nonLus.slice(0, 5) };
+}
+
+const PAGES_DES_SCRIPTS = ["/fr", "/fr/contact", "/fr/services/estimer", "/admin/login"] as const;
+
+/** Noms gardes en entier dans la limite de 200 caracteres ; le reste est compte (« +12 »). */
+function resumerObjets(objets: readonly string[]): string | null {
+  let garde = 0;
+  let texte = "";
+  for (const o of objets) {
+    const suite = texte ? `${texte},${o}` : o;
+    if (suite.length > 190) break;
+    texte = suite;
+    garde++;
+  }
+  const reste = objets.length - garde;
+  return [texte, reste ? `+${reste}` : ""].filter(Boolean).join(",") || null;
 }
 
 // ---------------------------------------------------------------------------
@@ -293,7 +346,7 @@ const TYPE_FUITE: Partial<Record<ControleFuite, "fuite_table" | "fuite_espace" |
 
 export async function noterControle(svc: SupabaseClient, r: ResultatControle, declencheur: "cron" | "manuel"): Promise<void> {
   try {
-    const { error } = await svc.from("controles_fuite").insert({ controle: r.controle, etat: r.etat, declencheur, detail: { ...r.detail, objets: (r.objets ?? []).join(",").slice(0, 200) || null } });
+    const { error } = await svc.from("controles_fuite").insert({ controle: r.controle, etat: r.etat, declencheur, detail: { ...r.detail, objets: resumerObjets(r.objets ?? []) } });
     if (error) console.warn("[controle-fuite] resultat non note", { code: error.code, controle: r.controle });
   } catch {
     console.warn("[controle-fuite] resultat non note", { controle: r.controle });

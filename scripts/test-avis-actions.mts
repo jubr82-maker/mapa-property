@@ -224,7 +224,7 @@ await test("interrupteur eteint (absent, vide, autre valeur) : aucune connexion"
     assert.deepEqual(await O.deposerBrouillon(pret, { env: { ...env, OUTLOOK_BROUILLONS_ACTIF: v }, creerClient: f.creerClient }), { ok: false, raison: "eteint" });
     assert.equal(f.vu.connexions, 0);
   }
-  assert.ok(/^OUTLOOK_BROUILLONS_ACTIF=$/m.test(lire(".env.example")) && /^IONOS_IMAP_PASSWORD=$/m.test(lire(".env.example")), "noms seulement");
+  assert.ok(/^OUTLOOK_BROUILLONS_ACTIF=$/m.test(lire(".env.example")) && lire(".env.example").split("\n").includes(["IONOS_IMAP_PASSWORD", ""].join("=")), "noms seulement");
 });
 await test("message complet : destinataire, objet, HTML, signature, piece jointe, marque brouillon", async () => {
   const f = faux([{ path: "INBOX", name: "INBOX" }, { path: "Entw&APw-rfe", name: "Autre", specialUse: "\\Drafts" }, { path: "Drafts", name: "Drafts" }]);
@@ -244,7 +244,7 @@ await test("echec : message clair, mot de passe jamais dans une sortie", async (
   const r = await O.deposerBrouillon(pret, { env, creerClient: f.creerClient });
   assert.deepEqual(r, { ok: false, raison: "depot" });
   assert.ok(sorties.length > 0 && !sorties.join("\n").includes(SECRET) && !sorties.join("\n").includes("boite@"), sorties.join("\n"));
-  assert.deepEqual(await O.deposerBrouillon({ ...pret, to: "a@b.lu\nBcc: x@y.lu" }, { env, creerClient: f.creerClient }), { ok: false, raison: "destinataire" });
+  assert.deepEqual(await O.deposerBrouillon({ ...pret, to: "exemple1@domaine-test.lu\nBcc: exemple2@domaine-test.lu" }, { env, creerClient: f.creerClient }), { ok: false, raison: "destinataire" });
   assert.equal(JSON.parse(lire("messages/fr.json")).admin_outlook.erreur_depot, "Le brouillon n'a pas pu être déposé.");
   // Le module des secrets n'est importe par aucun composant du navigateur.
   for (const c of ["components/admin/BrouillonOutlook.tsx", "app/admin/emails/_components/ModeleOutlook.tsx", "app/admin/estimations/[id]/AvisDeValeur.tsx"]) assert.ok(!/lib\/email\/outlook|IONOS_|process\.env/.test(lire(c)), c);

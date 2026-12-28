@@ -325,7 +325,7 @@ await test("fuite : /.env, /.git ou une sauvegarde qui repond = rouge ; pages HT
   assert.equal((await cf.controleFichiersSensibles({ base: "https://site.test", fetcher: ferme })).etat, "vert");
 });
 await test("fuite : table sensible lisible avec la cle publique = rouge", async () => {
-  const lisible = (async (u: string | URL | Request) => (String(u).includes("/rest/v1/leads") ? reponse(200, "[{\"id\":1}]", "application/json") : reponse(200, "[]", "application/json"))) as typeof fetch;
+  const lisible = (async (u: string | URL | Request) => (String(u).includes("/rest/v1/leads?") ? reponse(200, "[{\"id\":1}]", "application/json") : reponse(200, "[]", "application/json"))) as typeof fetch;
   const r = await cf.controleTablesPubliques({ url: "https://public.test", cle: "anon-factice", fetcher: lisible });
   assert.equal(r.etat, "rouge");
   assert.deepEqual(r.objets, ["leads"]);

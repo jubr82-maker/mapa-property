@@ -21,16 +21,22 @@
 //      ecrit), corps analyse pour les e-mails, telephones et IBAN ;
 //      exception : les adresses e-mail de MAPA deja publiees dans les
 //      textes publics du site (messages/fr.json), comparees sans affichage ;
+//      Puis les pages a jeton et les liens courts, avec un jeton faux et un
+//      jeton mal forme : aucune donnee, aucune erreur du serveur ;
 //   3. base Supabase avec la cle publique anon seulement : pour chaque table
-//      a donnees personnelles, un comptage sans aucune ligne renvoyee
-//      (HEAD, count exact). Attendu : 0 ou refus ;
+//      privee (lib/security/tables-base.mjs), un comptage sans aucune ligne
+//      renvoyee (HEAD, count exact). Attendu : 0 ou refus de droit. Une table
+//      introuvable est comptee a part, avec son nom : elle ne prouve rien.
+//      Echec si une table d'un SQL du projet n'est classee nulle part ;
 //   4. fichiers publics du build (.next/static) : aucun nom de secret, et
 //      aucune valeur de secret si elle est presente dans l'environnement ;
 //   5. en-tetes de securite sur / et /admin ;
 //   6. resume.
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { NOMS_CLES_SECRETES } from "../lib/security/motifs-cles.mjs";
+import { TABLES_PRIVEES, tablesDesSql, tablesNonClassees } from "../lib/security/tables-base.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BASE = "http://localhost:3100";
@@ -154,6 +160,35 @@ async function pagesAdmin() {
 // ---------------------------------------------------------------------------
 const GARDE = /requireAdminRoute\(|requireAdmin\(|requireSalesAdmin\(|assertAdminAction\(|isAuthorizedCron\(|isAuthorizedAlertesCron\(/;
 
+const METHODES = /^(GET|POST|PUT|PATCH|DELETE)$/;
+/** Methodes rendues par une route : fonction, constante, `export { x as GET }` et reexport. */
+export function methodesExportees(src) {
+  const noms = [...src.matchAll(/export\s+(?:async\s+)?function\s+(\w+)|export\s+const\s+(\w+)\s*[=:]/g)].map((m) => m[1] ?? m[2]);
+  for (const m of src.matchAll(/export\s*\{([^}]*)\}/g)) for (const p of m[1].split(",")) noms.push(p.trim().split(/\s+as\s+/).pop());
+  return [...new Set(noms.filter((n) => n && METHODES.test(n)))];
+}
+
+/** Pages ouvertes par un jeton, et liens courts : jeton faux (bonne forme) puis mal forme. */
+export function adressesAJeton() {
+  const faux = "A".repeat(43);
+  const malForme = "x%27%22%3Cb%3E";
+  return ["/fr/espace-vendeur/", "/fr/espace-vendeur/confirmer/", "/fr/preferences-email/", "/fr/garder-contact/", "/fr/quiz/", "/l/"].flatMap((p) => [p + faux, p + malForme]);
+}
+
+async function pagesAJeton() {
+  const permises = adressesPubliquesMapa();
+  for (const url of adressesAJeton()) {
+    try {
+      const r = await requete(BASE + url);
+      // Contacts officiels de MAPA dans le pied de page : seuls les e-mails et les IBAN sont cherches ici.
+      const types = typesTrouves(await r.text(), permises).filter((t) => t !== "telephone");
+      controle(`GET ${url.replace(/[^/]+$/, "[jeton]")} (jeton invente)`, r.status < 500 && !types.length, `HTTP ${r.status}${types.length ? `, motif trouve : ${types.join(", ")}` : ""}`);
+    } catch {
+      controle(`GET ${url.replace(/[^/]+$/, "[jeton]")} (jeton invente)`, false, "pas de reponse");
+    }
+  }
+}
+
 async function routesApi() {
   titre("2. Routes de l'API sans session");
   const permises = adressesPubliquesMapa();
@@ -161,7 +196,11 @@ async function routesApi() {
   for (const f of fichiers) {
     const src = fs.readFileSync(path.join(ROOT, f), "utf8");
     const url = adresse(f, "/api");
-    const methodes = [...src.matchAll(/export\s+(?:async\s+)?function\s+(GET|POST|PUT|PATCH|DELETE)\b|export\s+const\s+(GET|POST|PUT|PATCH|DELETE)\s*=/g)].map((m) => m[1] ?? m[2]);
+    const methodes = methodesExportees(src);
+    if (!methodes.length) {
+      controle(`${url} : methodes de la route`, false, "aucune methode reconnue dans le fichier");
+      continue;
+    }
     const protegee = GARDE.test(src) || f.startsWith("app/api/admin/") || f.startsWith("app/api/cron/");
     if (protegee) {
       for (const methode of [...new Set(methodes)]) {
@@ -193,56 +232,60 @@ async function routesApi() {
 // ---------------------------------------------------------------------------
 // 3. Base Supabase avec la cle publique anon
 // ---------------------------------------------------------------------------
-// Tables qui contiennent des donnees personnelles (liste etablie depuis
-// supabase/manual et lib/admin/pending-counts.ts, 27 dec. 2026). A completer
-// a chaque nouvelle table de ce type.
-const TABLES_PERSONNELLES = [
-  "leads", "leads_notifications", "leads_backup_20261002", "leads_notifications_backup_20261002",
-  "estimation_requests", "estimation_requests_backup_20261002", "estimation_refusals", "estimations",
-  "offmarket_requests", "offmarket_requests_backup_20261002", "offmarket_audit_log",
-  "mandats", "mandats_backup_20261002",
-  "crm_contacts", "crm_affaires", "crm_parties", "crm_recherche_details", "crm_vendeurs_partis", "crm_vendeurs_relances",
-  "kyc_dossiers", "kyc_alertes",
-  "arcova_waitlist", "elena_unanswered",
-  "property_searches", "property_search_private",
-  "vendeur_acces", "vendeur_demandes", "vendeur_etapes", "vendeur_visites", "vendeur_vues_immotop", "vendeurs_relances", "vendeurs_suivi",
-  "admin_auth_log", "admin_connections", "admin_alerts", "admin_nav_prefs", "admin_menu_preferences", "bo_audit_log",
-  "email_log", "form_events", "push_abonnements", "securite_alertes", "securite_evenements",
-];
+// Liste des tables : lib/security/tables-base.mjs, partagee avec le controle
+// de fuite de chaque jour. Toute table d'un SQL doit y etre classee.
+
+/** Ce que dit la reponse a un comptage. « a_lire » : 401 ou 403, refus de droit ou cle fausse ? */
+export function jugerTable({ statut, plage = "" }) {
+  if (statut === 404) return { etat: "absente", detail: `HTTP ${statut}` };
+  if (statut === 401 || statut === 403) return { etat: "a_lire", detail: `HTTP ${statut}` };
+  const total = plage.split("/")[1];
+  const n = total && /^\d+$/.test(total) ? Number(total) : null;
+  return { etat: statut >= 200 && statut < 300 && n === 0 ? "OK" : "KO", detail: `HTTP ${statut}, ${n === null ? "nombre non lu" : `${n} ligne(s)`}` };
+}
+
+/** Vrai refus de droit de la base (42501), pas une cle publique fausse. */
+export function refusDeDroit(corps) {
+  try {
+    return JSON.parse(corps).code === "42501";
+  } catch {
+    return false;
+  }
+}
 
 async function baseAnon() {
   titre("3. Base Supabase avec la cle publique anon");
+  const sql = parcourir("supabase", (f) => f.endsWith(".sql")).map((f) => fs.readFileSync(path.join(ROOT, f), "utf8"));
+  const oubliees = tablesNonClassees(tablesDesSql(sql));
+  controle("chaque table des SQL est classee, privee ou publique", sql.length > 0 && !oubliees.length, oubliees.length ? `a classer dans lib/security/tables-base.mjs : ${oubliees.join(", ")}` : `${sql.length} fichiers SQL`);
   const adresseBase = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!adresseBase || !anon) {
     controle("variables publiques de Supabase presentes", false, "absentes de l'environnement, controle 3 non fait");
     return;
   }
-  let absentes = 0;
-  for (const table of TABLES_PERSONNELLES) {
+  const absentes = [];
+  for (const table of TABLES_PRIVEES) {
     try {
-      const r = await requete(`${adresseBase.replace(/\/$/, "")}/rest/v1/${table}?select=*`, {
-        method: "HEAD",
-        headers: { apikey: anon, authorization: `Bearer ${anon}`, prefer: "count=exact" },
-      });
-      if (r.status === 404) {
-        absentes++;
-        controle(`${table} : table introuvable pour anon`, true, `HTTP ${r.status}`);
-        continue;
-      }
-      if (r.status === 401 || r.status === 403) {
-        controle(`${table} : refus`, true, `HTTP ${r.status}`);
-        continue;
-      }
-      const plage = r.headers.get("content-range") ?? "";
-      const n = Number(plage.split("/")[1]);
-      const lisible = Number.isFinite(n);
-      controle(`${table} : lignes visibles avec anon`, r.status < 300 && lisible && n === 0, `HTTP ${r.status}, ${lisible ? `${n} ligne(s)` : "nombre non lu"}`);
+      const url = `${adresseBase.replace(/\/$/, "")}/rest/v1/${table}?select=*`;
+      const headers = { apikey: anon, authorization: `Bearer ${anon}` };
+      const r = await requete(url, { method: "HEAD", headers: { ...headers, prefer: "count=exact" } });
+      const { etat, detail } = jugerTable({ statut: r.status, plage: r.headers.get("content-range") ?? "" });
+      if (etat === "absente") {
+        absentes.push(table);
+        console.log(`--  ${table} : INTROUVABLE, rien de verifie (${detail})`);
+      } else if (etat === "a_lire") {
+        // HEAD ne rend pas de corps : un GET sans aucune ligne dit si c'est un refus de droit.
+        const refus = refusDeDroit(await (await requete(`${url}&limit=0`, { headers })).text());
+        controle(`${table} : refus de droit`, refus, refus ? detail : `${detail}, cle publique refusee ou reponse inattendue`);
+      } else controle(`${table} : lignes visibles avec anon`, etat === "OK", detail);
     } catch {
       controle(`${table}`, false, "pas de reponse");
     }
   }
-  console.log(`--  ${TABLES_PERSONNELLES.length} tables controlees, dont ${absentes} introuvables pour anon`);
+  console.log(`--  ${TABLES_PRIVEES.length} tables regardees, ${absentes.length} introuvable(s)${absentes.length ? ` : ${absentes.join(", ")}` : ""}`);
+  if (absentes.length) console.log("--  Une table introuvable est normale si son SQL n'est pas lance ou si une copie a ete supprimee. Sinon, le nom est faux : le corriger.");
+  controle("au moins une table privee trouvee dans la base", absentes.length < TABLES_PRIVEES.length);
 }
 
 // ---------------------------------------------------------------------------
@@ -250,8 +293,8 @@ async function baseAnon() {
 // ---------------------------------------------------------------------------
 // Noms de secrets cherches. La valeur de chaque variable, si elle est dans
 // l'environnement, est cherchee aussi (comparaison en memoire, jamais affichee).
-const NOMS_SECRETS = ["service_role", "SUPABASE_SERVICE_ROLE_KEY", "VAPID_PRIVATE_KEY", "ALERTES_CRON_SECRET", "FIELD_ENCRYPTION_KEY", "KYC_OFFLINE_KEY", "CRON_SECRET", "BACKUP_ENCRYPTION_KEY"];
-const VARIABLES_SECRETES = ["SUPABASE_SERVICE_ROLE_KEY", "VAPID_PRIVATE_KEY", "ALERTES_CRON_SECRET", "FIELD_ENCRYPTION_KEY", "KYC_OFFLINE_KEY", "CRON_SECRET", "BACKUP_ENCRYPTION_KEY"];
+export const VARIABLES_SECRETES = NOMS_CLES_SECRETES;
+export const NOMS_SECRETS = ["service_role", ...VARIABLES_SECRETES];
 
 function buildPublic() {
   titre("4. Fichiers publics du build (.next/static)");
@@ -317,6 +360,7 @@ async function main() {
   }
   await pagesAdmin();
   await routesApi();
+  await pagesAJeton();
   await baseAnon();
   buildPublic();
   await entetes();
@@ -328,4 +372,6 @@ async function main() {
   process.exit(ko === 0 ? 0 : 1);
 }
 
-main();
+// Importe par scripts/test-audit-6-fuites.mts pour prouver sa logique : rien ne part.
+const lanceDirectement = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (lanceDirectement) main();
