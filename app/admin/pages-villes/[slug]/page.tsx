@@ -6,6 +6,9 @@ import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { CityExperienceForm } from "@/components/admin/cities/CityExperienceForm";
 import { CityPhotos, type AdminCityPhoto } from "@/components/admin/cities/CityPhotos";
 import { PageHeader, Section } from "@/components/admin/pilotage/ui";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { safeError } from "@/lib/security/safe-log";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { getCityBySlug } from "@/lib/cities";
 import type { CityExperienceRow } from "@/lib/city-experience";
@@ -28,7 +31,18 @@ export default async function CityPageAdmin({ params }: { params: Promise<{ slug
     supabase.from("city_photos").select("id, url, hidden, alt_fr, alt_en, alt_de").eq("city_slug", city.slug).order("hidden").order("position").order("created_at").limit(200),
   ]);
   const row = text.data as CityExperienceRow | null;
-  const missing = Boolean(text.error || photos.error);
+  const missing = sqlAbsent(text.error) || sqlAbsent(photos.error);
+  // Panne de lecture : jamais un formulaire vide a la place du texte enregistre (I206).
+  const panne = missing ? null : (text.error ?? photos.error);
+  if (panne) {
+    console.error("[admin/pages-villes] lecture impossible", safeError(panne));
+    return (
+      <>
+        <AidePage route="/admin/pages-villes/[slug]" />
+        <LectureImpossible parent="/admin/pages-villes" />
+      </>
+    );
+  }
 
   return (
     <>

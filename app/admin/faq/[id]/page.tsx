@@ -6,7 +6,9 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { faqPageOptions } from "@/lib/faq/admin-options";
 import { AidePage } from "@/components/admin/aide/AidePage";
-import { FaqForm }from "@/components/admin/faq/FaqForm";
+import { FaqForm } from "@/components/admin/faq/FaqForm";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
+import { safeError } from "@/lib/security/safe-log";
 import type { FaqRow } from "@/lib/faq/data";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +18,12 @@ export default async function EditFaqPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_faq" });
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.from("faqs").select("*").eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("faqs").select("*").eq("id", id).maybeSingle();
+  // Panne (IA48) : dite, jamais « page introuvable ».
+  if (error && error.code !== "22P02") {
+    console.error("[admin/faq/[id]] lecture", safeError(error));
+    return <><AidePage route="/admin/faq/[id]" /><LectureImpossible parent="/admin/faq" /></>;
+  }
   if (!data) notFound();
   // Colonnes des reponses d'Elena (SQL 37) : absentes avant son execution.
   const r = data as FaqRow & {

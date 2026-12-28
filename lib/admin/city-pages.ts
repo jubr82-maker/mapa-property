@@ -8,6 +8,7 @@ import { isCityIndexable } from "@/lib/city-indexing";
 import type { CityExperienceRow } from "@/lib/city-experience";
 import { CITY_LANGS, cityPageText, type CityLang } from "@/lib/city-page-text";
 import { leastUniqueFirst, measureUniqueness, type Uniqueness } from "@/lib/city-uniqueness";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { fetchPublishedPropertiesFresh } from "@/lib/data";
 import { cityFaqKey } from "@/lib/faq/keys";
 import { cityForProperty } from "@/lib/internal-links";
@@ -42,7 +43,9 @@ export async function loadCityPages(supabase: SupabaseClient): Promise<CityPages
     fetchPublicSearches(),
     Promise.all(CITY_LANGS.map(async (l) => [l, longTextOf(await getTranslations({ locale: l, namespace: "seo_long" }))] as const)).then((e) => new Map(e)),
   ]);
-  if (faqs.error) partial = true;
+  // Table absente (SQL pas lance) et panne de lecture ne se disent pas pareil (I206).
+  const tableMissing = sqlAbsent(texts.error) || sqlAbsent(photos.error);
+  if (faqs.error || (texts.error && !sqlAbsent(texts.error)) || (photos.error && !sqlAbsent(photos.error))) partial = true;
   const textBy = new Map(((texts.data as ({ city_slug: string } & CityExperienceRow)[] | null) ?? []).map((r) => [r.city_slug, r]));
   const photosBy = new Map<string, number>();
   for (const p of (photos.data as { city_slug: string }[] | null) ?? []) photosBy.set(p.city_slug, (photosBy.get(p.city_slug) ?? 0) + 1);
@@ -80,7 +83,7 @@ export async function loadCityPages(supabase: SupabaseClient): Promise<CityPages
       properties: count,
     };
   });
-  return { rows: leastUniqueFirst(rows), tableMissing: Boolean(texts.error || photos.error), partial };
+  return { rows: leastUniqueFirst(rows), tableMissing, partial };
 }
 
 function longTextOf(t: { has: (k: string) => boolean; raw: (k: string) => unknown }): string[] {

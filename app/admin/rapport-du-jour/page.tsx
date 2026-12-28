@@ -10,6 +10,7 @@ import { aujourdhuiLux } from "@/lib/conformite/ecrans/dossier";
 import { supabaseService } from "@/lib/supabase-service";
 import { PastilleEtat, RapportVue } from "@/components/admin/rapport/RapportVue";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
@@ -60,6 +61,9 @@ export default async function RapportDuJourPage({ searchParams }: { searchParams
           {direct ? <p className="text-sm text-[#3D4F63]/70"><TexteEntier texte={t("page_direct")} /></p> : null}
           <RapportVue rapport={afficherRapport(rapport, t)} libelles={{ etat: etats, ouvrir: t("ouvrir") }} />
         </div>
+      ) : !demande ? (
+        // Calcul impossible ou refuse (IA89) : jamais « pas de rapport ».
+        <LectureImpossible />
       ) : disponible ? (
         <ListeVide cle="rapport.jour" />
       ) : (

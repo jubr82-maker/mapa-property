@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { Retour } from "@/app/admin/_k/Retour";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { bienCandidat } from "@/lib/crm/croisements";
 import { estUuid, type BienCandidat } from "@/lib/crm/contacts-outils";
@@ -21,9 +22,21 @@ export const dynamic = "force-dynamic";
 
 type Estimation = { id: string; inputs: Record<string, unknown> | null; client_output: { price_mid?: number } | null };
 
-async function bienDeLEstimation(id: string): Promise<BienCandidat | null> {
+/** « panne » : la base n'a pas repondu, le bien existe peut-etre (IA89). */
+async function bienDuSite(id: string): Promise<BienCandidat | null | "panne"> {
   if (!estUuid(id)) return null;
-  const { data } = await supabaseService().from("estimation_requests").select("id,inputs,client_output").eq("id", id).limit(1);
+  const svc = supabaseService();
+  const bien = await bienCandidat(svc, id);
+  if (bien) return bien;
+  // bienCandidat rend null pour une panne comme pour un bien absent.
+  const { data, error } = await svc.from("properties").select("id").eq("id", id).maybeSingle();
+  return error || data ? "panne" : null;
+}
+
+async function bienDeLEstimation(id: string): Promise<BienCandidat | null | "panne"> {
+  if (!estUuid(id)) return null;
+  const { data, error } = await supabaseService().from("estimation_requests").select("id,inputs,client_output").eq("id", id).limit(1);
+  if (error) return "panne";
   const r = ((data ?? []) as Estimation[])[0];
   if (!r) return null;
   const i = r.inputs ?? {};
@@ -35,9 +48,12 @@ async function bienDeLEstimation(id: string): Promise<BienCandidat | null> {
 export default async function RendezVousVendeurPage({ searchParams }: { searchParams: Promise<{ bien?: string; estimation?: string }> }) {
   const { user } = await requireAdminPage();
   const { bien: bienId, estimation } = await searchParams;
-  const bien = bienId ? await bienCandidat(supabaseService(), bienId) : estimation ? await bienDeLEstimation(estimation) : null;
+  const bien = bienId ? await bienDuSite(bienId) : estimation ? await bienDeLEstimation(estimation) : null;
   if (!bien) notFound();
-  const f = ficheRendezVous(await chargerListeEnrichie(supabaseService()), bien);
+  const liste = bien === "panne" ? null : await chargerListeEnrichie(supabaseService());
+  // Bien ou contacts illisibles : jamais « aucun acquereur » devant un vendeur.
+  if (bien === "panne" || !liste || liste.erreur) return <><AidePage route="/admin/rendez-vous-vendeur" /><LectureImpossible parent="/admin/vendeurs" /></>;
+  const f = ficheRendezVous(liste, bien);
   await logSensitive({ actor: user.email, action: "list", detail: "rendez_vous_vendeur", target: "crm_contacts", count: f.total });
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_rendez_vous" });
   const bloc = (titre: string, l: { cle: string; texte: string }[]) => (

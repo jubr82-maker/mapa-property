@@ -5,6 +5,8 @@ import { AidePage } from "@/components/admin/aide/AidePage";
 import { ReviewForm } from "@/components/admin/ReviewForm";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { Retour } from "@/app/admin/_k/Retour";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
+import { safeError } from "@/lib/security/safe-log";
 
 export const dynamic = "force-dynamic";
 
@@ -16,11 +18,16 @@ export default async function EditReviewPage({
   // Garde serveur (etape 1) : admin de la liste en double authentification.
   const { supabase } = await requireAdminPage();
   const { id } = await params;
-  const { data: review } = await supabase
+  const { data: review, error } = await supabase
     .from("reviews")
     .select("id,name,rating,review_date,comment,comment_en,comment_de,source_lang,is_published")
     .eq("id", id)
     .maybeSingle();
+  // Panne (IA89) : dite, jamais « page introuvable ».
+  if (error && error.code !== "22P02") {
+    console.error("[admin/reviews/[id]/edit] lecture", safeError(error));
+    return <><AidePage route="/admin/reviews/[id]/edit" /><LectureImpossible parent="/admin/reviews" /></>;
+  }
   if (!review) notFound();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_reviews" });
 
