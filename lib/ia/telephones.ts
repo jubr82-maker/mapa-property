@@ -43,7 +43,7 @@ const REPERES = /\[\[R\d{1,4}\]\]/g;
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 /** Un IBAN est deja arrete sous son propre type (DONNEES_PAR_TYPE, nettoyage.ts : meme motif). */
 const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g;
-const REFERENCES =new RegExp(`\\b[A-Z]{1,6}-${ANNEE}-\\d{2,5}\\b(?!-?\\d)`, "g");
+const REFERENCES = new RegExp(`\\b[A-Z]{1,6}-${ANNEE}-\\d{2,5}\\b(?!-?\\d)`, "g");
 const HEURE = /(?<![\d:])(?:[01]?\d|2[0-3]):[0-5]\d(?![\d:])/g;
 const DATE_ISO = new RegExp(`(?<![\\d-])${ANNEE}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])(?![\\d-])`, "g");
 const DATE = new RegExp(`(?<!\\d)(?:0?[1-9]|[12]\\d|3[01])([ ./-])(?:0?[1-9]|1[0-2])\\1${ANNEE}(?!\\d)`, "g");
@@ -298,6 +298,24 @@ export function trouverTelephones(texte: string): Telephone[] {
     }
   }
   return out.sort((a, b) => a.debut - b.debut);
+}
+
+/** Mots devant un montant, au-dela de MOT_PRIX : seulement pour un nombre qui finit par 00 ou 50. */
+const DEVANT_MONTANT = /(?:€|(?<!\p{L})(?:partir\s+de|jusqu['’]?\s*[àa]|max(?:imum)?|moins\s+de|plus\s+de|environ|vendue?s?|vendre|vente|pour|entre|ab|bis|unter|[üu]ber|f[üu]r|verkauf|from|up\s+to|under|sale|for))[\s:.]{0,4}$/iu;
+const DEVANT_REFERENCE = /(?<!\p{L})(?:r[ée]f(?:[ée]rences?)?|referenz|id|code|dossier|annonce|objekt(?:nummer)?|property|mandat)[\s:.#-]{0,4}(?:n[°o]\.?\s*)?$/iu;
+/**
+ * Fixe luxembourgeois a six chiffres sans separateur, ou coupe en deux
+ * (« 261234 », « 26 1234 ») : masque, sans bloquer la phrase. Un prix (rond,
+ * annonce ou suivi d'une unite), une reference et une annee restent.
+ */
+export function remplacerSixChiffres(texte: string, par: (numero: string) => string): string {
+  return texte.replace(/(?<![\p{L}\d][-./]?|\d[ .,/-]{1,3})(?:[2-9]\d{5}|[2-9]\d[ .-](?!(?:1[89]|20)\d{2})\d{4})(?![ .,/-]{0,3}\d|\p{L})/gu, (m, pos: number) => {
+    const avant = texte.slice(Math.max(0, pos - 30), pos);
+    const apres = texte.slice(pos + m.length);
+    if (UNITE_FORTE.test(apres) || MOT_PRIX.test(avant) || DEVANT_REFERENCE.test(avant)) return m;
+    if (/000$/.test(m) || (/(?:00|50)$/.test(m) && m.length === 6 && DEVANT_MONTANT.test(avant))) return m;
+    return par(m);
+  });
 }
 
 /** Remplace chaque numero (de la fin vers le debut). */

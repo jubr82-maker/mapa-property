@@ -16,7 +16,8 @@
 import { texteVersIA, type ValeurConnue } from "@/lib/conformite/versia";
 import { PERSONNES_MAPA } from "@/lib/crm/fiche";
 import { MOTS_COURANTS } from "@/lib/ia/mots-courants";
-import { ANNEES_LIEES, chiffresSimples, PRIX_LIES, remplacerTelephones, trouverTelephones } from "@/lib/ia/telephones";
+import { numeroEnLettres } from "@/lib/ia/nombres-lettres";
+import { ANNEES_LIEES, chiffresSimples, PRIX_LIES, remplacerSixChiffres, remplacerTelephones, trouverTelephones } from "@/lib/ia/telephones";
 
 /** Une seule forme d'ecriture : chiffres de toute ecriture, caracteres invisibles, espaces speciaux. */
 export function normaliser(texte: string): string {
@@ -181,7 +182,21 @@ export const RUE_DE = /\b[\p{L}-]{3,}(?:stra(?:ss|ß)e|gasse|allee)\b(?:\s+\d{1,
 export const CADASTRE = /\b(?:num[ée]ro|n[°o]\.?)?\s*(?:cadastral(?:e|es)?|cadastre|parcelle|parzelle|kataster(?:nummer)?|cadastral number|plot number)\s*(?:num[ée]ro|n[°o]\.?|nr\.?|number|:)?\s*:?\s*(?=[\w/ .-]*\d)[A-Z]{0,3}\s?\d[\d/ .-]*/giu;
 /** « 123/4567 » seul ; ni une date (01/03/2027) ni une plage d'annees (2015/2018). */
 export const NUMERO_CADASTRAL_SEUL = /(?<![\d/])\d{1,5}\/(?!(?:19|20)\d{2}\b)\d{3,6}\b(?!\/)/g;
-export const NAISSANCE = /\b(?:n[ée]{1,2}(?:\(?e\)?)?\s+(?:le|en)|date de naissance|born(?: on)?|date of birth|geboren(?: am)?|geburtsdatum)\s*:?\s*[\d][\d\s./-]*(?:\s*(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|january|february|march|april|may|june|july|august|october|december|januar|februar|m[äa]rz|juni|juli|oktober|dezember)\s+\d{2,4})?/giu;
+const MOIS = "(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|january|february|march|april|may|june|july|august|september|october|november|december|januar|februar|m[äa]rz|juni|juli|oktober|dezember|abr[ëe]ll|mee|janeiro|fevereiro|mar[çc]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)";
+/** « 3 mai 1980 », « 1er mai 1980 », « 3 de maio de 1980 », « May 3, 1980 », « 03/05/1980 ». */
+const DATE_ENTIERE = `(?:\\d{1,2}(?:er|st|nd|rd|th|\\.)?\\s*(?:de\\s+|of\\s+)?${MOIS}\\.?,?\\s+(?:de\\s+)?\\d{2,4}|${MOIS}\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{2,4}|\\d{1,2}\\s*[./-]\\s*\\d{1,2}\\s*[./-]\\s*\\d{2,4})`;
+/** « a Wiltz », « in Esch an der Alzette » : le lieu, entre « ne » et la date (audit B5). */
+const LIEU_NAISSANCE = "(?:[ \\t]*,?[ \\t]+(?:[àa]|in|at|zu|em|en)[ \\t]+\\p{L}[\\p{L}'’-]*(?:[ \\t]+(?!(?:le|on|am|den|the|a)[ \\t])[\\p{L}'’-]+){0,4})?";
+/** Un projet ou un immeuble « ne en 2019 » n'est pas une personne. */
+const PAS_UNE_PERSONNE = "(?<!(?:projet|programme|r[ée]sidence|maison|immeuble|b[âa]timent|lotissement|quartier|concept|id[ée]e|agence|marque)s?\\s+(?:est\\s+|sont\\s+)?)";
+export const NAISSANCE = new RegExp(
+  `(?<!\\p{L})(?:` +
+    `${PAS_UNE_PERSONNE}n[ée]{1,2}(?:\\(?e\\)?)?s?\\s+(?:le|en)\\s*:?\\s*\\d[\\d\\s./-]*(?:\\s*${MOIS}\\s+\\d{2,4})?` +
+    `|(?:(?:date\\s+de\\s+)?naissance|born|date\\s+of\\s+birth|birth\\s*date|geboren|gebuer(?:en)?|geburtsdatum)(?:\\s+(?:on|am|den))?\\s*:?\\s*\\d[\\d\\s./-]*(?:\\s*${MOIS}\\s+\\d{2,4})?` +
+    `|(?:n[ée]{1,2}(?:\\(?e\\)?)?s?|naissance|born|geboren|geb\\.|gebuer(?:en)?|nascid[oa]s?|date\\s+of\\s+birth)${LIEU_NAISSANCE}\\s*[,:]?\\s*(?:(?:le|on|am|den|the|em|a)\\s+)?${DATE_ENTIERE}` +
+    `)`,
+  "giu",
+);
 const REPERE_MASQUE = /\[(?:email|téléphone|adresse|iban|nom|mot|nombre|chiffré|client|cadastre|naissance)\]/g;
 const REFERENCE = /\b(?:C|B|A|KYC|AL)-\d{4}-\d{3,}\b/g;
 /** Montant ou surface : nombre suivi d'une unite. */
@@ -206,11 +221,6 @@ function motProche(cle: string, vocabulaire: ReadonlyMap<string, string>): strin
 }
 
 /**
- * Texte d'un visiteur : masque, puis reduit aux mots connus du site.
- * `retires` (facultatif) recoit les mots inconnus retires, pour le controle
- * final de la passerelle (un texte brut glisse ailleurs est reconnu).
- */
-/**
  * Serie 6 (controle neutre, point 3) : vrai si le nettoyage visiteur garde ce
  * mot tel quel ou le corrige vers un mot du site (localite, vocabulaire, mot
  * courant aussi nom). Le masquage des contacts ne touche pas ces mots : un
@@ -222,6 +232,11 @@ export function gardeParLeVisiteur(mot: string, vocabulaire: ReadonlyMap<string,
   return vocabulaire.has(cle) || motAussiNom(mot) || motProche(cle, vocabulaire) !== null;
 }
 
+/**
+ * Texte d'un visiteur : masque, puis reduit aux mots connus du site.
+ * `retires` (facultatif) recoit les mots inconnus retires, pour le controle
+ * final de la passerelle (un texte brut glisse ailleurs est reconnu).
+ */
 export function nettoyerTexteVisiteur(texte: string, vocabulaire: ReadonlyMap<string, string>, connues: readonly ValeurConnue[] = [], retires?: Set<string>): string {
   let s = normaliser(texte);
   // Nom annonce (« je m'appelle », « Madame », « appelez »...), meme en
@@ -230,7 +245,7 @@ export function nettoyerTexteVisiteur(texte: string, vocabulaire: ReadonlyMap<st
     if (m.mot.length >= 3) retires?.add(m.mot);
     return "[nom]";
   });
-  s = remplacerTelephones(s, () => "[téléphone]");
+  s = remplacerSixChiffres(remplacerTelephones(s, () => "[téléphone]"), () => "[nombre]");
   s = s.replace(CADASTRE, " [cadastre] ").replace(NUMERO_CADASTRAL_SEUL, "[cadastre]").replace(NAISSANCE, "[naissance]");
   // Plages d'annees et fourchettes de prix : mises a l'abri, maskPii les
   // prendrait pour un telephone (audit B1).
@@ -312,7 +327,9 @@ export const DONNEES_PAR_TYPE: readonly { type: "email" | "telephone" | "iban" |
   { type: "telephone", re: /(?<![\d.,])\b\d{2}(?:[ .-]\d{2}){2,4}\b(?![ .-]?\d)(?!\s*(?:€|eur\b|euros?\b|m2|m²|%))/gi },
   { type: "telephone", re: /\b(?:t[ée]l(?:[ée]phone)?|gsm|mobile|portable|phone|telefon|handy|fax)\b\.?\s*:?\s*\d[\d\s./()-]{4,}\d/gi },
   // Adresse exacte : numero et voie, voie et numero (FR, EN, DE).
-  { type: "adresse", re: /\b\d{1,4}\s?(?:bis|ter|[a-z])?,?\s+(?:rue|route|avenue|av\.|boulevard|bd|chemin|place|all[ée]e|impasse|quai|cit[ée]|square|mont[ée]e|sentier|um|op|am|an der|street|road|lane|drive)\b\s+[^,.;:|<>\n\d]{2,60}?(?=\s*(?:[,.;:|<>\n]|\d|\bà\b|\ba\b|$))/giu },
+  { type: "adresse", re: /\b\d{1,4}\s?(?:bis|ter|[a-z])?,?\s+(?:rue|route|avenue|av\.|boulevard|bd|chemin|place|all[ée]e|impasse|quai|cit[ée]|square|mont[ée]e|sentier|street|road|lane|drive)\b\s+[^,.;:|<>\n\d]{2,60}?(?=\s*(?:[,.;:|<>\n]|\d|\bà\b|\ba\b|$))/giu },
+  // « 12, op der Heed » ; « Baujahr 2019 am Waldrand » : une annee n'est pas un numero.
+  { type: "adresse", re: /\b(?!(?:1[89]|20)\d{2}\b)\d{1,4}\s?(?:bis|ter|[a-z])?,?\s+(?:um|op|am|an der)\b\s+[^,.;:|<>\n\d]{2,60}?(?=\s*(?:[,.;:|<>\n]|\d|\bà\b|\ba\b|$))/giu },
   { type: "adresse", re: /\b(?:rue|route|avenue|av\.|boulevard|bd|chemin|all[ée]e|impasse|quai|mont[ée]e|sentier)\s+[^,.;:|<>\n\d]{2,50}?,?\s*\d{1,4}\s?[a-z]?\b(?!\s*(?:€|eur|m2|m²|%|chambres?|pi[eè]ces?|min|km|m\b))/giu },
   { type: "adresse", re: /\b\p{Lu}[\p{L}-]*(?:stra(?:ss|ß)e|str\.|weg|platz|gasse|allee|strooss)\s+\d{1,4}\s?[a-z]?\b/gu },
   { type: "adresse", re: /\b\d{1,4}[A-Za-z]?\s+(?:\p{Lu}[\p{L}'-]+\s+){1,3}(?:Street|St\.|Road|Rd\.|Avenue|Lane|Drive|Way|Close|Court)\b/gu },
@@ -330,20 +347,14 @@ const PAIRE_NOM = new RegExp(`(?<![\\p{L}\\d-])(${NOM_PROPRE})\\s+(${NOM_PROPRE}
 export const REPERE_RE = /\[\[R\d{1,4}\]\]/g;
 
 /**
- * Annonce : chaque donnee personnelle devient un repere [[R1]] ; la table
- * reste chez nous. Avec `vocabulaire` (passerelle), un mot inconnu du site
- * est seulement SIGNALE a Julien (serie 4 : plus masque d'office). Les
- * barrieres de lib/ia/barrieres.ts bloquent avant ce nettoyage un texte qui
- * nomme une personne. `inconnus` et `mots` servent au controle de doute.
- */
-/**
  * Mot montre a Julien sur l'ecran « Voici exactement ce qui part vers
  * l'IA » (A1 du 26 dec.) :
  *   - formule : apres « appelez », « Madame », « proprietaire »... (masque) ;
  *   - nom_frequent : prenom ou nom frequent (masque ; serie 6 : avec ou sans
  *     majuscule, jamais liberable par « C'est un mot normal ») ;
  *   - mot_aussi_nom : « Zimmer », « klein »... (signale, pas masque) ;
- *   - inconnu : mot absent des textes du site et des mots courants (signale, pas masque) ;
+ *   - inconnu : mot absent des textes du site et des mots courants (masque
+ *     par defaut depuis la serie 5, sauf « C'est un mot normal ») ;
  *   - choisi : masque par Julien.
  */
 export type RaisonSignal = "formule" | "nom_frequent" | "mot_aussi_nom" | "inconnu" | "choisi";
@@ -354,7 +365,6 @@ function signaler(l: Signal[] | undefined, mot: string, raison: RaisonSignal, ma
   if (l && !l.some((x) => x.mot === mot && x.raison === raison)) l.push({ mot, raison, masque });
 }
 
-/** Mot que Julien a choisi de masquer : lettres, chiffres, apostrophe, tiret ; 2 a 60 signes. */
 /**
  * Serie 5 (26 dec. 2026, decision de Julien) : un mot signale « inconnu »
  * est masque par defaut. Le bouton « C'est un mot normal » le laisse
@@ -367,8 +377,16 @@ export const PREFIXE_NORMAL = "=";
 export const choixValide = (m: unknown): m is string => masqueValide(m) || (typeof m === "string" && m.startsWith(PREFIXE_NORMAL) && masqueValide(m.slice(PREFIXE_NORMAL.length)));
 const cleNormal = (m: string) => normaliser(m).toLowerCase();
 
+/** Mot que Julien a choisi de masquer : lettres, chiffres, apostrophe, tiret ; 2 a 60 signes. */
 export const masqueValide = (m: unknown): m is string => typeof m === "string" && /^[\p{L}\d][\p{L}\d'’ .-]{0,58}[\p{L}\d]$|^[\p{L}\d]{2}$/u.test(m.trim()) && m.trim() === m;
 
+/**
+ * Annonce : chaque donnee personnelle devient un repere [[R1]] ; la table
+ * reste chez nous. Avec `vocabulaire` (passerelle), un mot inconnu du site
+ * est masque par defaut et signale a Julien. Les barrieres de
+ * lib/ia/barrieres.ts bloquent avant ce nettoyage un texte qui nomme une
+ * personne. `inconnus` et `mots` servent au controle de doute.
+ */
 export function mettreReperes(
   texte: string,
   reperes: Reperes = new Map(),
@@ -409,7 +427,7 @@ export function mettreReperes(
     signaler(o.signales, m.mot, "formule", true);
     return poser(m.mot);
   });
-  s = remplacerTelephones(s, poser);
+  s = remplacerSixChiffres(remplacerTelephones(s, poser), poser);
   for (const re of MOTIFS_ANNONCE) {
     s = s.replace(re, (m) => {
       if (m.includes("[[R")) return m;
@@ -492,8 +510,6 @@ export function remettreReperes(texte: string, reperes: Reperes, json = true): s
 
 // ---------------------------------------------------------- controle final
 
-const CHIFFRES_EN_LETTRES = "z[ée]ro|un|deux|trois|quatre|cinq|six|sept|huit|neuf|zero|oh|one|two|three|four|five|seven|eight|nine|null|eins|zwei|drei|vier|f[üu]nf|sechs|sieben|acht|neun";
-const SUITE_EN_LETTRES = new RegExp(`(?<!\\p{L})(?:(?:${CHIFFRES_EN_LETTRES})[\\s,.-]+){5,}(?:${CHIFFRES_EN_LETTRES})(?!\\p{L})`, "iu");
 const ARROBASE_DEGUISEE = /\b(?:arobase|arrobase|klammeraffe|at sign)\b|\b(?:point|dot|punkt)\s+(?:lu|com|fr|de|be|net|org|eu|ch)\b|[([{]\s*(?:at|a)\s*[)\]}]|[\p{L}\d]\s+at\s+[\p{L}\d-]+\s*(?:\.|\bdot\b|\bpoint\b|\bpunkt\b)\s*[a-z]{2,}/iu;
 
 /**
@@ -504,7 +520,7 @@ export function resteDouteux(texte: string, famille: "visiteur" | "annonce"): st
   const s = texte.replace(REPERE_RE, " ").replace(REPERE_MASQUE, " ").replace(REFERENCE, " ");
   if (/@/.test(s)) return "arobase";
   if (ARROBASE_DEGUISEE.test(s)) return "arobase_deguisee";
-  if (SUITE_EN_LETTRES.test(s)) return "numero_en_lettres";
+  if (numeroEnLettres(s)) return "numero_en_lettres";
   if (/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,}/.test(s)) return "iban";
   if (/\b(?:cadastral|parcelle|parzelle|kataster)\w*[^\n]{0,20}\b\d{2,5}\/\d{2,6}\b/i.test(s)) return "cadastre";
   if (trouverTelephones(s).length) return "numero";

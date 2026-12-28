@@ -129,10 +129,6 @@ for (const [famille, porteurs, envoyer] of [["visiteur", PORTEURS_VISITEUR, visi
     const fuites: string[] = [];
     for (const c of cas) {
       for (const [i, porteur] of porteurs.entries()) {
-        const annonceTel = i === 0;
-        // Six chiffres colles, sans mot qui annonce un telephone, dans une
-        // annonce : autre defaut (B6), a traiter en vague 3.
-        if (famille === "annonce" && !annonceTel && /^LU fixe 6, (?:espace invisible|joint invisible|isolat)$/.test(c.nom)) continue;
         const envoi = await envoyer(porteur(c.texte));
         if (envoi !== null && contient(envoi, c.numero)) fuites.push(`${c.nom} (phrase ${i + 1})`);
       }

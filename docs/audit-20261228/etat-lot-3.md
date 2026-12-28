@@ -6,6 +6,13 @@ Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
 |---|---|---|
 | B1 | CORRIGÉ | Commit « Audit B1 : aucun téléphone ne part vers une IA ». Contrôle `scripts/test-audit-3-telephones.mts` : 7 échecs sur 7 avant, 9 réussis sur 9 après. 2092 écritures de numéros fictifs, dans 3 phrases de visiteur et 2 phrases d'annonce, par la vraie passerelle ; aucun corps envoyé ne contient le numéro. |
 | B1, suite (assouplissement des prix et des années) | CORRIGÉ | Vague 3. L'assouplissement ouvrait bien des passages : « 26 123 400 € », « 26 12 34 56 € », « 621 123 - 456 m² », « 621123 - 456789 », « tél. 2015-2018 ». Même contrôle : 176 fuites avant, aucune après, les 104 textes permis passent toujours. |
+| B2 | CORRIGÉ | « La famille Blanc », « Familie Stein », « vendu par Brun » bloqués. `scripts/test-audit-3-barrieres.mts` B2 : 28 fuites avant, 0 après. |
+| B3 | CORRIGÉ | Les barrières relisent le texte sans balises, codes HTML ni gras. Même contrôle, B3 : 13 fuites avant, 0 après. |
+| B4 | CORRIGÉ | Cité, clos, val, résidence, « Am Bach 12 », « rue X, n° 12 » (fr, de, en, lb). B4 : 30 fuites avant, 0 après. |
+| B5 | CORRIGÉ | Naissance avec le lieu ou sans « le ». B5 : 16 fuites avant, 0 après. « Projet né en 2019 » passe. |
+| B6 | CORRIGÉ | Numéros en lettres (fr, en, de, lb, pt), mélangés à des chiffres, et six chiffres collés. `lib/ia/nombres-lettres.ts`. B6 : 13 fuites avant, 0 après. L'exception écrite dans test-audit-3-telephones est retirée. |
+| B19 | CORRIGÉ | Initiale sans point, ou après le nom : 3 fuites avant, 0 après. |
+| I111 | CORRIGÉ | Commentaires remis au-dessus de leur fonction (`lib/ia/nettoyage.ts`). |
 | Autres défauts du lot | RESTANT | Vague 3, en cours |
 
 ## Ce qui a changé pour B1
