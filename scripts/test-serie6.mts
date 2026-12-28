@@ -156,7 +156,7 @@ async function poser(question: string, remplacer: [string, string][], contacts: 
   console.log = capter("log"); console.warn = capter("warn"); console.error = capter("error"); console.info = capter("info");
   let res: Response;
   try {
-    res = await route.POST(new Request("https://mapaproperty.lu/api/chatbot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ locale: "fr", messages: [{ role: "user", content: question }] }) }));
+    res = await route.POST(new Request("https://mapaproperty.lu/api/chatbot", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.6" }, body: JSON.stringify({ locale: "fr", messages: [{ role: "user", content: question }] }) }));
   } finally {
     Object.assign(console, garde);
   }

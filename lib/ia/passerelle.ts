@@ -91,7 +91,25 @@ const PART_INCONNUS_MAX = 0.35;
 
 export type Preparation =
   | { ok: true; propres: Record<string, string>; reperes: Reperes; retires: Set<string>; signales: Signal[]; annonce: boolean; empreinte: string }
-  | { ok: false; raison: string; blocage?: Blocage };
+  | { ok: false; raison: string; blocage?: Blocage; publie?: boolean };
+
+/**
+ * Refus que personne ne voit a l'ecran et qui coupe l'IA pour tout le monde
+ * (audit B20) : panne, erreur de code, ou texte deja publie qui contient une
+ * donnee personnelle. Un numero tape par un visiteur ou un accord absent est
+ * un refus ordinaire : il n'est pas signale.
+ */
+const REFUS_A_SIGNALER = /^(?:publie_|final_|contacts_illisibles$|nettoyage_impossible$|texte_brut$|fonction_inconnue$|champ_interdit$|code_invalide$)/;
+async function signalerRefus(raison: string, usage: string): Promise<void> {
+  if (!REFUS_A_SIGNALER.test(raison)) return;
+  try {
+    // Compte dans « appels bloques » du rapport du matin. Des codes, jamais le texte.
+    const { noterEvenement } = await import("@/lib/security/alertes-securite");
+    await noterEvenement("ia_bloquee", "orange", { raison, usage });
+  } catch {
+    console.warn("[ia/passerelle] refus non note", { raison });
+  }
+}
 
 /**
  * Mots que Julien a masques sur l'ecran d'apercu : ils ne partent pas (ils
@@ -160,7 +178,7 @@ export async function preparerEnvoi(d: Pick<DemandeIA, "fonction" | "champs" | "
         : famille === "annonce" ? barrieres(sansMasques(brut, d.masques), { index: base?.ok ? base.index : undefined })
         : null;
       if (blocage && TOUR_PRECEDENT.test(nom)) ecartes.add(nom);
-      else if (blocage) return { ok: false, raison: `barriere_${blocage.barriere}`, blocage };
+      else if (blocage) return { ok: false, raison: `barriere_${blocage.barriere}`, blocage, ...(famille === "publie" ? { publie: true } : {}) };
     }
     for (const [nom, valeur] of Object.entries(d.champs)) {
       const famille = familleDe(d.fonction, nom);
@@ -258,15 +276,16 @@ export function controleFinal(
 
 export async function appelerIA(d: DemandeIA, opts: { apiKey?: string | null; fetcher?: Fetcher } = {}): Promise<ReponseIA> {
   const champs = champsJournal(Object.keys(d.champs));
-  const refus = (raison: string): ReponseIA => {
+  const refus = async (raison: string, publie = false): Promise<ReponseIA> => {
     // Noms de champs et code seulement, jamais le texte.
-    console.warn("[ia/passerelle] appel bloque", { fonction: d.fonction, raison });
+    console.warn("[ia/passerelle] appel bloque", { fonction: d.fonction, raison, publie });
+    await signalerRefus(publie ? `publie_${raison}` : raison, d.fonction);
     return { ok: false, code: "doubt", usage: { inputTokens: 0, outputTokens: 0 }, champs, raison };
   };
   const regle = FONCTIONS_IA[d.fonction] as Regle | undefined;
   if (!regle) return refus("fonction_inconnue");
   const p = await preparerEnvoi(d);
-  if (!p.ok) return refus(p.raison);
+  if (!p.ok) return refus(p.raison, p.publie);
   // Texte d'annonce : accord de Julien pour CE texte, verifie ici (A2).
   if (p.annonce) {
     const etat = verifierAccord(d.accord, p.empreinte);
