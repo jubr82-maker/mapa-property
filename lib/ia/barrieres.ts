@@ -100,6 +100,12 @@ const CIVILITES = [
   // Controle neutre (serie 4) : civilites d'autres langues de la clientele.
   "mevrouw", "meneer", "signora", "signore", "senora", "senor", "senhora", "senhor",
 ];
+/** Succession et famille d'un defunt (controle neutre du 28 dec. 2026, N5) : regle propre, voir nomApresHeritage. */
+const HERITAGE = [
+  "succession", "heritier", "heritiers", "heritiere", "heritieres", "veuve", "veuf", "consorts", "indivision", "indivisaire", "indivisaires", "hoirie", "defunt", "defunte",
+  "estate of", "heir of", "heirs of", "heirs", "widow", "widower", "widow of", "widower of",
+  "erbengemeinschaft", "erben", "erbe", "erbin", "nachlass", "witwe", "witwer", "ierwen",
+];
 /** « M. », « Mr. », « Hr. », « Fr. » : abreviations a point, jamais apres un nombre (« 120 m. »). */
 const ABREVIATIONS = ["m", "mr", "mrs", "ms", "hr", "fr", "dr"];
 /**
@@ -135,12 +141,13 @@ const PRESENTATIONS = [
 const echapper = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const motif = (l: readonly string[]) => [...new Set(l.map((x) => plier(x)))].sort((a, b) => b.length - a.length).map((x) => echapper(x).replace(/ /g, "\\s+").replace(/'/g, "['’]?\\s*")).join("|");
 
-type Formule = { re: RegExp; sorte: "civilite" | "autre" | "presentation"; brut?: boolean };
+type Formule = { re: RegExp; sorte: "civilite" | "autre" | "presentation"; brut?: boolean; heritage?: boolean };
 const FORMULES: Formule[] = [
   { re: new RegExp(`(?<![\\p{L}\\d])(?:${PRESENTATIONS})(?![\\p{L}])`, "gu"), sorte: "presentation" },
   { re: new RegExp(`(?<![\\p{L}\\d])(?<!\\d\\s?)(?:${motif(CIVILITES)})\\.?(?![\\p{L}])`, "gu"), sorte: "civilite" },
   { re: new RegExp(`(?<![\\p{L}\\d])(?<!\\d\\s?)(?:${motif(ABREVIATIONS)})\\.`, "gu"), sorte: "civilite" },
   { re: new RegExp(`(?<![\\p{L}\\d])(?:${motif(AUTRES_FORMULES)})(?![\\p{L}])`, "gu"), sorte: "autre" },
+  { re: new RegExp(`(?<![\\p{L}\\d])(?:${motif(HERITAGE)})(?![\\p{L}])`, "gu"), sorte: "autre", heritage: true },
   // Controle neutre (serie 4) : « M Kronsteg », M majuscule seul devant un
   // mot a majuscule, lu sur le texte d'origine (« 120 m jardin » passe).
   { re: /(?<![\p{L}\d])(?<!\d\s?)M(?=[ \t]+\p{Lu})/gu, sorte: "civilite", brut: true },
@@ -176,6 +183,22 @@ function courantMaisNom(formule: string, sep: string, motOrig: string, apres: st
 }
 
 /**
+ * N5 : « Succession Blanc », « veuve Bois » nomment une personne ;
+ * « Succession. Maison a renover », « succession maison », « succession a
+ * Luxembourg » non. Un mot inconnu sans majuscule passe ici : le nettoyage le
+ * masque ensuite.
+ */
+function nomApresHeritage(sep: string, motOrig: string, apres: string): boolean {
+  const cle = cleMot(motOrig);
+  if (/^(?:maison|haus|house|appartement|wohnung|terrain|immeuble|luxembourg|luxemburg)$/.test(cle)) return false;
+  const majuscule = /^\p{Lu}/u.test(motOrig);
+  const courant = MOTS_COURANTS.has(cle) || COURANTS_PORTES.has(cle);
+  if (/[.,\n]/.test(sep) && (courant || !majuscule)) return false;
+  if (courant && !(majuscule && NOMS_FREQUENTS.has(cle))) return courantMaisNom("famille", sep, motOrig, apres);
+  return majuscule || NOMS_FREQUENTS.has(cle);
+}
+
+/**
  * Barriere 1 : une formule qui introduit une personne, suivie d'un mot qui
  * peut etre un nom. Sur le texte replie (minuscules, sans accent).
  * Ne bloque pas : un mot outil (« contactez-nous », « Madame et Monsieur »),
@@ -186,7 +209,7 @@ function courantMaisNom(formule: string, sep: string, motOrig: string, apres: st
 export const barriereFormule = (texte: string): Blocage | null => premiere(texte, formuleDans);
 function formuleDans(texte: string): Blocage | null {
   const p = plier(texte);
-  for (const { re, sorte, brut } of FORMULES) {
+  for (const { re, sorte, brut, heritage } of FORMULES) {
     for (const f of (brut ? texte : p).matchAll(re)) {
       let i = (f.index ?? 0) + f[0].length;
       for (let essai = 0; essai < 2; essai++) {
@@ -207,7 +230,9 @@ function formuleDans(texte: string): Blocage | null {
         const motOrig = texte.slice(debut, debut + mot.length);
         // Mot courant qui n'est pas aussi un prenom ou un nom de famille
         // (« famille nombreuse » passe, « appelez pierre » bloque).
-        if (sorte === "autre" && MOTS_COURANTS.has(cleMot(mot)) && !NOMS_FREQUENTS.has(cleMot(mot)) && !courantMaisNom(f[0].trim(), sep, motOrig, texte.slice(debut + mot.length))) break;
+        if (heritage) {
+          if (!nomApresHeritage(sep, motOrig, texte.slice(debut + mot.length))) break;
+        } else if (sorte === "autre" && MOTS_COURANTS.has(cleMot(mot)) && !NOMS_FREQUENTS.has(cleMot(mot)) && !courantMaisNom(f[0].trim(), sep, motOrig, texte.slice(debut + mot.length))) break;
         return { barriere: "formule", type: sorte, passage: extrait(texte, f.index ?? 0, debut + mot.length), mot: motOrig };
       }
     }
@@ -390,7 +415,15 @@ const MOT_DE_VOIE = "(?!(?:en|avec|au|aux|[àa]|et|ou|sur|pour|sans|lots?|bloc|e
 /** « Am Bach 12 », « op der Heed 12 » : lieu-dit allemand ou luxembourgeois. */
 const DEVANT_LIEU = "(?:am|im|zum|zur|beim|um|op|an\\s+(?:der|den|dem)|in\\s+(?:der|den|dem)|auf\\s+(?:der|den|dem)|bei\\s+(?:der|den|dem)|unter\\s+(?:der|den|dem)|hinter\\s+(?:der|den|dem)|vor\\s+(?:der|den|dem)|op\\s+(?:der|den|dem)|bei\\s+(?:de|der)|unter)";
 const PAS_UN_LIEU = "(?!(?:erdgescho(?:ss|ß)|obergescho(?:ss|ß)|dachgescho(?:ss|ß)|untergescho(?:ss|ß)|gescho(?:ss|ß)|etage|stock|stack|keller|haus|garten|jahr[e]?|monat|umkreis|zentrum|preis|durchschnitt|n[äa]he|stadt|ort|dorf|wert|bereich|kaufpreis|januar|februar|m[äa]rz|april|mai|juni|juli|august|september|oktober|november|dezember|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|verkauf|innenhof|wohnzimmer|schlafzimmer|der|den|dem)(?![\\p{L}]))";
-const FIN_ADRESSE = "(?=\\s*(?:$|[,.;:)\\n<]|in\\b|zu\\b|[àa]\\b|L-?\\d{4}|\\d{4,5}\\b))";
+/** « 2 zur Miete », « 3 zur Gartenseite » : pas un lieu-dit. */
+const PAS_UN_LIEU_DIT = "(?!(?:mieten?|vermietung|verf[üu]gung|auswahl|nutzung|gartenseite|stra(?:ss|ß)enseite|stra(?:ss|ß)e|h[äa]lfte|zeit|besichtigung|kauf|renovierung|ausbau|abschluss)(?![\\p{L}]))";
+/** « rte », « bvd », « blvd »... (controle neutre, N4) ; « r. » et « pl. » seulement devant « de », « du », « des ». */
+const VOIE_ABREGEE = `(?:(?:rte|bvd|blvd|bld|boul|ave)\\.?\\s+${PARTICULES}*|(?:r|pl)\\.\\s*(?=(?:de|du|des)\\s|d['’])${PARTICULES}+)`;
+const GRAND_RUE = "grande?(?:\\s*[-'’]\\s*|\\s+)rue(?!\\p{L})";
+const NUMERO_ECRIT = "(?:(?:n[°o]\\.?|num[ée]ro|nr\\.?)\\s*)?";
+/** Ni une annee, ni le debut d'un prix (« Grand-Rue, 450 000 € »). */
+const NUMERO_DE_RUE = `(?!(?:1[89]|20)\\d{2}(?!\\d))\\d{1,4}\\s?(?:bis|ter|[a-l](?!\\p{L}))?(?![ .]\\d{3}(?!\\d))${PAS_UN_NUMERO}`;
+const FIN_ADRESSE ="(?=\\s*(?:$|[,.;:)\\n<]|in\\b|zu\\b|[àa]\\b|L-?\\d{4}|\\d{4,5}\\b))";
 /**
  * Voies avec numero du texte libre, toute casse (« Luxemburger Strasse 12 »,
  * « 3 route d'Arlon », « place de la Gare 2 ») ; sans numero, une voie n'est
@@ -412,6 +445,15 @@ const ADRESSES_LIBRES: RegExp[] = [
   // « passer Am Bach 12 demain » : lieu a majuscule, puis un mot sans majuscule qui n'est pas une unite.
   new RegExp(`(?<!\\p{L})(?:[Aa]m|[Ii]m|[Uu]m|[Zz]um|[Zz]ur|[Bb]eim|[Aa]n\\s+de[rn]|[Oo]p\\s+de[rnm]|[Uu]nter\\s+de[rnm])\\s+(?=\\p{Lu})(?!(?:Erdgescho|Obergescho|Dachgescho|Untergescho|Gescho|Etage|Stock|Keller|Haus|Garten|Jahr|Monat|Umkreis|Zentrum|Preis|Durchschnitt|N[äa]he|Stadt|Ort|Dorf|Bereich|Januar|Februar|M[äa]rz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Sommer|Winter|Fr[üu]hling|Herbst))[\\p{L}'’-]{3,}\\s+\\d{1,3}[a-z]?${PAS_UN_NUMERO}(?!\\s*(?:qm|uhr|grad|bis|freie|gro(?:ss|ß)e|helle|kleine|neue|weitere|sch[öo]ne)(?!\\p{L}))(?=\\s+\\p{Ll})`, "gu"),
   new RegExp(`(?<![\\p{L}\\d][.,]?)\\d{1,3}[a-z]?\\s*,\\s*${DEVANT_LIEU}\\s+${PAS_UN_LIEU}\\p{L}[\\p{L}'’-]{2,}`, "giu"),
+  // Controle neutre (28 dec. 2026), N2 : « 12, Grand-Rue », « Grand-Rue 12 », « Grand-Rue n° 12 ».
+  new RegExp(`(?<![\\p{L}\\d])\\d{1,4}\\s?(?:bis|ter|[a-l](?!\\p{L}))?\\s*,?\\s*${GRAND_RUE}`, "giu"),
+  new RegExp(`(?<!\\p{L})${GRAND_RUE}\\s*,?\\s*${NUMERO_ECRIT}${NUMERO_DE_RUE}`, "giu"),
+  // N4 : « 12 rte d'Arlon », « bvd Royal 12 ».
+  new RegExp(`(?<![\\p{L}\\d])\\d{1,4}\\s?(?:bis|ter|[a-l](?!\\p{L}))?\\s*,?\\s+${VOIE_ABREGEE}(?!(?:parking|stationnement)\\b)${MOT_DE_VOIE}`, "giu"),
+  new RegExp(`(?<!\\p{L})${VOIE_ABREGEE}${MOT_DE_VOIE}(?:\\s+${MOT_DE_VOIE}){0,3}\\s*,?\\s*${NUMERO_ECRIT}${NUMERO_DE_RUE}`, "giu"),
+  // N4 : « 5 Beim Weiher », « 7 In der Wiese » (majuscules : un nom de lieu), puis « 5 zum Wald, Mamer ».
+  new RegExp(`(?<![\\p{L}\\d]|\\d[ .,])\\d{1,3}[a-z]?[ \\t]*,?[ \\t]+(?:Beim|Zum|Zur|Im|(?:In|Auf|Unter|Hinter|Bei)[ \\t]+de[rnm])[ \\t]+(?=\\p{Lu})(?!(?:Erdgescho|Obergescho|Dachgescho|Untergescho|Gescho|Etage|Stock|Keller|Haus|Garten|Jahr|Monat|Umkreis|Zentrum|Preis|Durchschnitt|N[äa]he|Stadt|Ort|Dorf|Bereich|Kauf|Verkauf|Miete|Vermietung|Verf[üu]gung|Auswahl|Nutzung|Gartenseite|Stra(?:ss|ß)e|Wohnzimmer|Schlafzimmer|Innenhof))\\p{L}[\\p{L}'’-]{2,}`, "gu"),
+  new RegExp(`(?<![\\p{L}\\d]|\\d[ .,])\\d{1,3}[a-z]?\\s+(?:beim|zum|zur)\\s+${PAS_UN_LIEU}${PAS_UN_LIEU_DIT}\\p{L}[\\p{L}'’-]{2,}${FIN_ADRESSE}`, "giu"),
   // « 8 oak street » : un ou deux mots, sans majuscule, qui ne sont pas ceux d'une description.
   /(?<![\p{L}\d.,])\d{1,4}[a-z]?\s+(?!(?:bed|bath|min|quiet|main|room|new|big|large|small|wide|busy|calm|car|park|lane|way|from|to|the|on|off|streets?|roads?)\p{L}*\b)\p{L}{3,}\s+(?:street|road|lane|avenue|drive|close|court)\b/giu,
 ];

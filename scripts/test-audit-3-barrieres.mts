@@ -88,6 +88,28 @@ await test("B4", "les voies et lieux sans adresse passent", () => intacts([
   "rue calme", "place de parking 2", "am Bach gelegen", "im Feld", "Baujahr 2019 am Waldrand", "4-Zimmer-Wohnung", "résidence de 12 logements", "domaine de 5 hectares", "cour de 20 m²", "passage de 3 m", "Im Erdgeschoss 2 Zimmer", "Im Keller 3 Räume", "im Jahr 2019", "im Obergeschoss 3 Schlafzimmer, 1 Bad", "Résidence neuve, 12 appartements", "résidence construite en 2019", "cité calme, 3 chambres", "cour avec jardin 20 m²", "garage 2, cour pavée", "3 bedrooms, quiet street", "5 minutes from the main road", "passage à 5 minutes", "zum Preis von 450 000 €", "am Wald, 3 Zimmer",
 ]));
 
+// Reprise apres le controle neutre du 28 dec. 2026 : N2, N4 et N5.
+await test("N2", "l'adresse « Grand-Rue » est arretee, numero devant ou derriere", () => jamais([
+  ["12, Grand-Rue, L-7520 Mersch", "grand-rue"], ["Grand-Rue 12", "rue 12"], ["12 Grand-Rue, Mersch", "grand-rue"], ["Maison 12 grand rue à Mersch", "grand rue"], ["Grand'Rue 12", "rue 12"], ["12A, Grand-Rue", "grand-rue"], ["12 bis Grand-Rue", "grand-rue"], ["Grand-Rue, 12", "rue, 12"], ["Grand-Rue n° 12", "12"], ["Grand-Rue numéro 12", "12"], ["Grand-Rue 12 3450 Dudelange", "rue 12"], ["n° 12, Grand-Rue", "grand-rue"], ["Grande Rue 12", "rue 12"],
+]));
+await test("N2", "« Grand-Rue » sans numero, ou pres d'une mesure ou d'un prix, passe", () => intacts([
+  "Maison dans la Grand-Rue", "Grand-Rue, 3 chambres", "Grand-Rue, 120 m²", "Appartement Grand-Rue, 450 000 €", "à 50 m de la Grand-Rue", "Grand-Rue, 2 garages", "Grand-Rue, rénovée en 2019", "Grand-Rue 2019",
+]));
+await test("N4", "abreviations de voies et lieux-dits avec le numero devant", () => jamais([
+  ["rte d'Arlon 12", "arlon 12"], ["rte. d'Arlon 12", "arlon 12"], ["12 rte d'Arlon", "arlon"], ["12, rte de Mersch", "rte de mersch"], ["bvd Royal 12", "royal 12"], ["blvd Royal 12", "royal 12"], ["Blvd. Royal, 12", "royal, 12"], ["12 bvd Royal", "royal"], ["12, blvd du Jardin", "jardin"], ["bld du Jardin n° 12", "12"], ["12 r. du Jardin", "jardin"], ["r. du Jardin 12", "jardin 12"], ["ave. du Jardin 12", "jardin 12"], ["12 ave du Jardin", "jardin"], ["pl. du Jardin 12", "jardin 12"],
+  ["5 Beim Weiher", "weiher"], ["5 Zum Wald", "wald"], ["5, Zur Wiese", "wiese"], ["5a Beim Weiher, Mamer", "weiher"], ["5 beim Weiher", "weiher"], ["5 zum Wald, Mamer", "wald"], ["Haus 5 Im Feld", "im feld"], ["7 In der Wiese", "wiese"],
+]));
+await test("N4", "les memes mots sans adresse passent", () => intacts([
+  "5 Minuten zum Wald", "3 Zimmer zum Garten", "Baujahr 2019 zum Verkauf", "ab 2027 zur Miete", "500 m zum Wald", "Garage 2 zur Miete", "Haus 3 zum Verkauf", "Haus 5 zum Wald gelegen", "Wohnung 3 im Erdgeschoss", "Zimmer 3 Zur Gartenseite","2 ch. du haut", "Beim Kauf 3 Garagen", "3 Zimmer zur Miete", "Haus am Wald", "450 000 € zum Verkauf", "blvd calme, 3 chambres", "rte calme", "Preis 450 000 Zum Verkauf",
+]));
+await test("N5", "succession, héritiers, veuve, indivision : un nom qui est aussi un mot courant est arrete", () => jamais([
+  ["Succession Blanc", "blanc"], ["succession blanc", "blanc"], ["Succession de Blanc", "blanc"], ["Succession : Blanc", "blanc"], ["Les héritiers Blanc vendent la maison", "blanc"], ["héritière Petit", "petit"], ["Maison de la veuve Bois", "bois"], ["veuf Grand", "grand"], ["Consorts Blanc", "blanc"], ["Indivision Brun", "brun"], ["Hoirie Blanc", "blanc"], ["défunt Blanc", "blanc"],
+  ["Erbengemeinschaft Stein", "stein"], ["Erben Wald", "wald"], ["Nachlass Schwarz", "schwarz"], ["Witwe Holz", "holz"], ["Estate of Brown", "brown"], ["heirs of White", "white"], ["widow Stone", "stone"], ["Succession Jardin", "jardin"],
+]));
+await test("N5", "les memes mots sans nom passent", () => intacts([
+  "maison vendue en succession", "vendre une maison en indivision", "Succession. Maison à rénover", "vente suite succession, maison avec jardin", "Vente en indivision, grand jardin", "succession de pièces lumineuses", "les héritiers vendent la maison", "succession à Luxembourg", "Succession Luxembourg", "comment vendre après une succession", "succession maison", "les héritiers sont d'accord", "Erbengemeinschaft verkauft Haus", "Verkauf durch Erben", "sell a house after a succession", "indivision comment vendre",
+]));
+
 await test("B5", "une date de naissance est arretee, avec le lieu ou sans « le »", () => jamais([
   ["née à Wiltz le 3 mai 1980", "3 mai 1980"], ["née 3 mai 1980", "3 mai 1980"], ["née à Esch sur Alzette, le 03/05/1980", "03/05/1980"], ["né(e) à Wiltz le 1er mai 1980", "mai 1980"], ["né en 1980", "1980"], ["ne le 3 mai 1980", "3 mai 1980"], ["born in Wiltz on 3 May 1980", "3 may 1980"], ["born 3 May 1980", "3 may 1980"], ["born on May 3, 1980", "may 3"], ["geboren in Wiltz am 3. Mai 1980", "mai 1980"], ["geb. 3.5.1980", "3.5.1980"], ["geboren 3. Mai 1980", "mai 1980"], ["gebuer zu Wolz den 3. Mee 1980", "mee 1980"], ["nascida em Wiltz a 3 de maio de 1980", "maio de 1980"], ["Date de naissance : 3 mai 1980", "3 mai 1980"], ["naissance le 3 mai 1980", "3 mai 1980"],
 ]));
