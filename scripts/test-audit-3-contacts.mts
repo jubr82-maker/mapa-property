@@ -121,6 +121,47 @@ await test("B8 : une seule table en panne, ou un nom que la cle n'ouvre pas : ri
   db.tables.leads = [{ id: "1", name: "f1: bonjour" }];
   assert.equal((await indexDesContacts()).ok, true, "« f1: » tape par un visiteur");
 });
+await test("N3 : une colonne de nom absente ne vide plus la liste de sa table ; aucune colonne lisible : rien ne part ; toujours une alerte", async () => {
+  const vrai = globalThis.fetch;
+  const absentes = new Map<string, string[]>();
+  let code = "42703";
+  // Comme PostgREST : une seule colonne inconnue fait refuser toute la lecture.
+  globalThis.fetch = (async (u: RequestInfo | URL, i?: RequestInit) => {
+    const url = new URL(typeof u === "string" ? u : u instanceof URL ? u.href : u.url);
+    const manque = absentes.get(url.pathname.replace("/rest/v1/", "")) ?? [];
+    const demandees = `${url.searchParams.get("select") ?? ""},${(url.searchParams.get("order") ?? "").replace(/\.\w+/g, "")}`.split(",");
+    if (manque.some((c) => demandees.includes(c))) return new Response(JSON.stringify({ code, message: "column does not exist" }), { status: 400, headers: { "content-type": "application/json" } });
+    return vrai(u, i);
+  }) as typeof fetch;
+  const erreur = console.error;
+  const alertes: string[] = [];
+  console.error = (...a: unknown[]) => { alertes.push(JSON.stringify(a)); };
+  const NOMS: Record<string, () => void> = Object.fromEntries(SOURCES);
+  const cas: [string, string, string[]][] = [
+    ["arcova_waitlist (full_name)", "arcova_waitlist", ["first_name", "last_name"]], ["arcova_waitlist (prenom, nom)", "arcova_waitlist", ["full_name"]],
+    ["estimation_requests (contact_name)", "estimation_requests", ["first_name", "last_name"]], ["estimation_requests (contact_name)", "estimation_requests", ["inputs"]], ["estimation_requests (inputs)", "estimation_requests", ["contact_name", "first_name"]], ["leads (prenom, nom)", "leads", ["name"]],
+  ];
+  try {
+    for (code of ["42703", "PGRST204"]) {
+      for (const [source, table, manque] of cas) {
+        vider(); absentes.clear(); alertes.length = 0;
+        NOMS[source]();
+        absentes.set(table, manque);
+        const { p, envois: n } = await envoyer(NOM);
+        assert.ok(!p.ok && p.raison === "barriere_contact" && n === 0, `${source} sans ${manque.join(", ")} : ${p.ok ? "part" : p.raison}`);
+        assert.ok(alertes.some((a) => a.includes(table) && manque.every((c) => a.includes(c))), `${table} : alerte avec les colonnes`);
+        assert.ok(!alertes.some((a) => /kronsteg/i.test(a)), "aucun nom dans l'alerte");
+      }
+      for (const [table, manque] of [["arcova_waitlist", ["full_name", "first_name", "last_name"]], ["mandats", ["client_name"]], ["nda_requests", ["full_name"]], ["mandats", ["id"]], ["crm_contacts", ["nom"]], ["leads", ["last_name"]]] as [string, string[]][]) {
+        vider(); absentes.clear(); alertes.length = 0;
+        absentes.set(table, manque);
+        const { p, envois: n } = await envoyer(NOM);
+        assert.ok(!p.ok && p.raison === "contacts_illisibles" && n === 0, `${table} sans ${manque.join(", ")} : ${p.ok ? "part" : p.raison}`);
+        assert.ok(alertes.some((a) => a.includes(table)), `${table} : alerte`);
+      }
+    }
+  } finally { globalThis.fetch = vrai; console.error = erreur; }
+});
 await test("B9 et I101 : pages triees : 2 500 personnes rendues dans un ordre different a chaque page, aucune perdue", async () => {
   vider();
   const lettres = (n: number) => String(n).replace(/\d/g, (c) => "bcdfghjklm"[Number(c)]);

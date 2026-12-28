@@ -55,15 +55,14 @@ type Source = {
   complets?: string[];
   /** Colonne JSON : meme chose, a l'interieur. */
   json?: { colonne: string; separes: [string, string][]; complets: string[] };
-  /** Sans cette table, la barriere n'a pas de sens : son absence bloque. */
+  /** Sans cette table, la barriere n'a pas de sens : son absence, ou celle de ses colonnes `separes`, bloque. */
   indispensable?: boolean;
 };
 
 /** Toutes les tables qui gardent le nom d'une personne. */
 export const SOURCES: readonly Source[] = [
   { table: "crm_contacts", cle: "id", colonnes: "prenom,nom", separes: [["prenom", "nom"]], indispensable: true },
-  { table: "leads", cle: "id", colonnes: "first_name,last_name", separes: [["first_name", "last_name"]], indispensable: true },
-  { table: "leads", cle: "id", colonnes: "name", complets: ["name"] },
+  { table: "leads", cle: "id", colonnes: "first_name,last_name,name", separes: [["first_name", "last_name"]], complets: ["name"], indispensable: true },
   {
     table: "estimation_requests", cle: "id", colonnes: "contact_name,first_name,last_name,inputs", separes: [["first_name", "last_name"]], complets: ["contact_name"],
     json: { colonne: "inputs", separes: [["contactFirstName", "contactLastName"]], complets: ["contactName"] },
@@ -116,7 +115,8 @@ export function viderIndexContacts() {
   cache = null;
 }
 
-const ABSENTE = new Set(["PGRST205", "42P01", "42703", "PGRST204"]);
+const TABLE_ABSENTE = new Set(["PGRST205", "42P01"]);
+const COLONNE_ABSENTE = new Set(["42703", "PGRST204"]);
 
 function nomsDe(ligne: Ligne, ctx: string, s: Pick<Source, "separes" | "complets">, cle?: Buffer): NomContact[] {
   const out: NomContact[] = [];
@@ -129,14 +129,44 @@ function nomsDe(ligne: Ligne, ctx: string, s: Pick<Source, "separes" | "complets
   return out;
 }
 
-/** Noms d'une table ; null si la lecture echoue ou serait incomplete. Table ou colonne absente : aucun nom a proteger. */
+/**
+ * Controle neutre (28 dec. 2026, N3) : une seule colonne absente faisait
+ * refuser la lecture de toute la table, prise alors pour une table sans nom.
+ * Les colonnes sont essayees une par une. Rend celles qui se lisent, ou null
+ * (rien ne part) s'il n'y en a aucune, si la cle de tri manque, si une colonne
+ * indispensable manque ou si la base est en panne. L'absence est dite au
+ * journal technique : noms de table et de colonnes, jamais une valeur.
+ */
+async function colonnesLisibles(s: Source): Promise<string | null> {
+  const svc = supabaseService();
+  const lisibles: string[] = [];
+  const absentes: string[] = [];
+  for (const c of s.colonnes.split(",")) {
+    const { error } = await svc.from(s.table).select(c).order(s.cle, { ascending: true }).range(0, 0);
+    if (!error) lisibles.push(c);
+    else if (COLONNE_ABSENTE.has(error.code)) absentes.push(c);
+    else return null;
+  }
+  const bloque = !lisibles.length || (s.indispensable && (s.separes ?? []).flat().some((c) => absentes.includes(c)));
+  console.error("[ia/contacts-base] colonnes de noms absentes", { table: s.table, absentes, envoi: bloque ? "bloque" : "autres colonnes lues" });
+  return bloque ? null : lisibles.join(",");
+}
+
+/** Noms d'une table ; null si la lecture echoue ou serait incomplete. Table absente : aucun nom a proteger. */
 async function lireTable(s: Source, cle?: Buffer): Promise<NomContact[] | null> {
   const svc = supabaseService();
-  const { colonnes } = s;
+  let { colonnes } = s;
   const out: NomContact[] = [];
   for (let debut = 0; debut < LIGNES_MAX; debut += PAGE) {
-    const { data, error } = await svc.from(s.table).select(colonnes).order(s.cle, { ascending: true }).range(debut, debut + PAGE - 1);
-    if (error) return debut === 0 && !s.indispensable && ABSENTE.has(error.code) ? [] : null;
+    const lire = () => svc.from(s.table).select(colonnes).order(s.cle, { ascending: true }).range(debut, debut + PAGE - 1);
+    let { data, error } = await lire();
+    if (error && debut === 0 && COLONNE_ABSENTE.has(error.code)) {
+      const lisibles = await colonnesLisibles(s);
+      if (!lisibles) return null;
+      colonnes = lisibles;
+      ({ data, error } = await lire());
+    }
+    if (error) return debut === 0 && !s.indispensable && TABLE_ABSENTE.has(error.code) ? [] : null;
     const lignes = (data ?? []) as unknown as Ligne[];
     for (const r of lignes) {
       out.push(...nomsDe(r, s.table, s, cle));
