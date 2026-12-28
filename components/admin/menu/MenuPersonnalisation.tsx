@@ -47,7 +47,6 @@ import {
   completer,
   decisionLacher,
   deplacerPage,
-  dispositionOrigine,
   espaceDans,
   espaceVise,
   GROUPE_PERSO,
@@ -57,8 +56,10 @@ import {
   nouveauGroupe,
   renommerEspace,
   renommerPage,
+  rubriquesOrigine,
   sansMasquees,
   supprimerGroupe,
+  versRubriques,
   type Disposition,
   type EspaceDispo,
   type Pointeur,
@@ -250,7 +251,8 @@ export function MenuPersonnalisation() {
   const { nomOrigine } = useNomsMenu();
   // Le brouillon vit dans AdminNavProvider : fermer puis rouvrir le tiroir
   // du telephone le garde, jusqu'a Terminer ou Retablir.
-  const depart = () => sansMasquees(disposition ?? dispositionOrigine(), masquees);
+  // Une disposition de l'ancien menu en six espaces est reprise en dix rubriques.
+  const depart = () => sansMasquees(versRubriques(disposition), masquees);
   const brouillon = enCours ?? depart();
   const [edition, setEdition] = useState<string | null>(null);
   const [confirmer, setConfirmer] = useState(false);
@@ -452,7 +454,7 @@ export function MenuPersonnalisation() {
               className="km-bouton km-bouton-plein"
               autoFocus
               onClick={() => {
-                remplacer(dispositionOrigine());
+                remplacer(rubriquesOrigine());
                 setEdition(null);
                 setConfirmer(false);
               }}

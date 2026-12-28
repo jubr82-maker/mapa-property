@@ -1,25 +1,30 @@
 "use client";
 
-// Menu de l'admin en six espaces (27 dec. 2026), meme contenu dans la barre
-// laterale (ordinateur) et dans le tiroir du telephone :
+// Menu de l'admin en dix rubriques (28 dec. 2026, components/admin/
+// admin-rubriques.ts), meme contenu dans la barre laterale (ordinateur) et
+// dans le tiroir du telephone :
 //   1. « Rechercher partout » (raccourci Cmd+K sur Mac, Ctrl+K ailleurs) :
-//      cherche dans les noms des pages (noms d'origine et noms choisis) et y
-//      mene directement. Aucune donnee de client n'est cherchee ;
-//   2. les espaces : seul celui de la page en cours est ouvert ; espace et
-//      page en cours en cuivre sur sapin ; pastilles « en attente » sur la
-//      page et leur somme sur l'espace ;
+//      cherche dans les noms des pages (noms d'origine et noms choisis), des
+//      rubriques et des mots du lexique, et y mene directement. Aucune donnee
+//      de client n'est cherchee ;
+//   2. les rubriques : le nom mene a la page d'accueil de la rubrique, la
+//      fleche deplie ses pages ; seule celle de la page en cours est ouverte,
+//      en cuivre sur sapin ; pastilles « en attente » sur la page et leur
+//      somme sur la rubrique ;
 //   3. « Personnaliser le menu » (MenuPersonnalisation) ;
 //   4. bloc fixe, jamais deplacable ni masquable, dans son propre repere
 //      de navigation : voyant de securite et connexion precedente du compte
-//      connecte (lien vers /admin/alertes-securite), puis le bouton au nom
-//      de l'administrateur connecte, « Compte et securite », et ses sept pages.
+//      connecte (lien vers /admin/alertes-securite), lien au nom de
+//      l'administrateur connecte, puis « Premiers pas » et « Lexique ».
 // Couleurs et tailles : app/admin/admin-menu.css (palette fixe, AA).
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Search, SlidersHorizontal, UserRound } from "lucide-react";
-import { MENU_COMPTE, PAGE_ALERTES_SECURITE, pageCourante, type MenuPage } from "@/components/admin/admin-menu";
+import { BookOpen, ChevronRight, Footprints, Search, SlidersHorizontal, UserRound } from "lucide-react";
+import { MENU_COMPTE, PAGE_ALERTES_SECURITE, PAGE_PAR_ID, pageCourante, type MenuPage } from "@/components/admin/admin-menu";
+import { adresseRubrique, LIENS_FIXES, RUBRIQUE_PAR_ID, RUBRIQUES, rubriqueDuChemin, type Rubrique } from "@/components/admin/admin-rubriques";
+import { AIDE } from "@/lib/admin/aide/libelles";
 import { chercherPages, type EntreeRecherche } from "@/lib/admin/menu-disposition";
 import { useNomsMenu } from "@/components/admin/menu/noms";
 import { useAdminNav } from "@/components/admin/AdminNavProvider";
@@ -29,6 +34,10 @@ import { formatDateTime } from "@/lib/datetime";
 
 const somme = (counts: Record<string, number>, pages: readonly Pick<MenuPage, "pastille">[]) =>
   pages.reduce((n, p) => n + (p.pastille ? Math.max(0, counts[p.pastille] ?? 0) : 0), 0);
+
+const pagesFixes = (r: Rubrique | undefined): MenuPage[] => (r?.fixes ?? []).map((id) => PAGE_PAR_ID.get(id)!).filter(Boolean);
+const ACCUEIL_COMPTE = adresseRubrique(RUBRIQUE_PAR_ID.get("rub.reglages")!.slug);
+const ICONES_AIDE: Record<string, typeof Search> = { "/admin/premiers-pas": Footprints, "/admin/lexique": BookOpen };
 
 const pasDeMac = () => false;
 const estMac = () => /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -130,7 +139,7 @@ function RechercheMenu({ entrees, focus }: { entrees: EntreeRecherche[]; focus?:
               onMouseEnter={() => setActif(i)}
             >
               <span>{r.noms[0]}</span>
-              {r.noms[1] && r.noms[1] !== r.noms[0] ? <span className="km-resultat-detail">{t("nom_origine", { nom: r.noms[1] })}</span> : null}
+              {r.sorte ? <span className="km-resultat-detail">{r.sorte}</span> : r.noms[1] && r.noms[1] !== r.noms[0] ? <span className="km-resultat-detail">{t("nom_origine", { nom: r.noms[1] })}</span> : null}
             </Link>
           </li>
         ))}
@@ -162,7 +171,13 @@ function EspacesMenu({ courante }: { courante: MenuPage | null }) {
   const { nomEspace, nomOrigine } = useNomsMenu();
   const pathname = usePathname();
   const id = useId();
-  const espaceCourant = espaces.find((e) => e.pages.some((p) => p.page.id === courante?.id))?.id ?? null;
+  // Rubrique de la page en cours : celle qui la contient (rangement choisi),
+  // celle de ses pages fixes, ou celle de l'adresse (accueil de rubrique).
+  const espaceCourant =
+    espaces.find((e) => e.pages.some((p) => p.page.id === courante?.id))?.id ??
+    RUBRIQUES.find((r) => courante !== null && r.fixes?.includes(courante.id))?.id ??
+    rubriqueDuChemin(pathname)?.id ??
+    null;
   const [ouverts, setOuverts] = useState<ReadonlySet<string>>(() => new Set(espaceCourant ? [espaceCourant] : []));
   // A chaque changement de page : seul l'espace de la page en cours reste ouvert.
   const [vuPour, setVuPour] = useState(pathname);
@@ -182,23 +197,37 @@ function EspacesMenu({ courante }: { courante: MenuPage | null }) {
     <ul className="km-espaces">
       {espaces.map((e) => {
         const ouvert = ouverts.has(e.id);
+        const nom = nomEspace(e);
+        const rubrique = RUBRIQUE_PAR_ID.get(e.id);
+        const fixes = pagesFixes(rubrique);
+        const accueil = rubrique ? adresseRubrique(rubrique.slug) : null;
+        const pastille = <NavBadge count={somme(counts, [...e.pages.map((p) => p.page), ...fixes])} />;
         return (
           <li key={e.id} data-menu-espace={e.id}>
-            <button
-              type="button"
-              className="km-espace-titre"
-              aria-expanded={ouvert}
-              aria-controls={`${id}-${e.id}`}
-              data-courant={e.id === espaceCourant ? "" : undefined}
-              onClick={() => basculer(e.id)}
-            >
-              <ChevronRight className="km-chevron" aria-hidden />
-              <span className="km-nom">{nomEspace(e)}</span>
-              <NavBadge count={somme(counts, e.pages.map((p) => p.page))} />
-            </button>
+            {/* Le nom mene a l'accueil de la rubrique ; la fleche deplie ses pages.
+                Un groupe cree par l'administrateur n'a pas de page d'accueil. */}
+            <div className="km-rubrique" data-courant={e.id === espaceCourant ? "" : undefined}>
+              {accueil ? (
+                <Link href={accueil} className="km-espace-titre" aria-current={pathname === accueil ? "page" : undefined}>
+                  <span className="km-nom">{nom}</span>
+                  {pastille}
+                </Link>
+              ) : (
+                <span className="km-espace-titre">
+                  <span className="km-nom">{nom}</span>
+                  {pastille}
+                </span>
+              )}
+              <button type="button" className="km-icone-bouton km-deplier" aria-expanded={ouvert} aria-controls={`${id}-${e.id}`} aria-label={AIDE.deplier(nom)} onClick={() => basculer(e.id)}>
+                <ChevronRight className="km-chevron" aria-hidden />
+              </button>
+            </div>
             <ul id={`${id}-${e.id}`} className="km-pages" hidden={!ouvert}>
               {e.pages.map((p) => (
                 <LienPage key={p.page.id} page={p.page} nom={p.nom ?? nomOrigine(p.page.id)} actif={p.page.id === courante?.id} count={p.page.pastille ? counts[p.page.pastille] : undefined} />
+              ))}
+              {fixes.map((p) => (
+                <LienPage key={p.id} page={p} nom={nomOrigine(p.id)} actif={p.id === courante?.id} count={p.pastille ? counts[p.pastille] : undefined} />
               ))}
             </ul>
           </li>
@@ -212,17 +241,9 @@ function EspacesMenu({ courante }: { courante: MenuPage | null }) {
 
 function BlocFixe({ courante }: { courante: MenuPage | null }) {
   const t = useTranslations("admin_menu");
-  const { securite, counts, compte } = useAdminNav();
-  const { nomOrigine } = useNomsMenu();
+  const { securite, compte } = useAdminNav();
   const pathname = usePathname();
-  const id = useId();
   const compteCourant = MENU_COMPTE.some((p) => p.id === courante?.id);
-  const [ouvert, setOuvert] = useState(compteCourant);
-  const [vuPour, setVuPour] = useState(pathname);
-  if (vuPour !== pathname) {
-    setVuPour(pathname);
-    setOuvert(compteCourant);
-  }
   const titre = securite.etat === "ok" ? t("securite_ok") : securite.etat === "alerte" ? t("securite_alerte") : t("securite_inconnu");
   const precedente = securite.precedente
     ? t("precedente_connexion", { appareil: securite.precedente.appareil ?? t("appareil_inconnu"), heure: formatDateTime(securite.precedente.le) })
@@ -239,23 +260,24 @@ function BlocFixe({ courante }: { courante: MenuPage | null }) {
           <span className="km-voyant-detail">{precedente}</span>
         </span>
       </Link>
-      <button
-        type="button"
-        className="km-bouton km-bouton-large km-compte"
-        aria-expanded={ouvert}
-        aria-controls={`${id}-compte`}
-        data-menu-compte
-        onClick={() => setOuvert((o) => !o)}
-      >
+      {/* 28 dec. 2026 : les sept pages du compte sont dans la rubrique
+          « Statistiques et reglages », toujours presentes ; ce lien y mene. */}
+      <Link href={ACCUEIL_COMPTE} className="km-bouton km-bouton-large km-compte" data-courant={compteCourant ? "" : undefined} data-menu-compte>
         <UserRound className="km-icone" aria-hidden />
         <span className="km-nom">{compte ? t("compte_bouton", { nom: compte }) : t("compte_bouton_seul")}</span>
-        <NavBadge count={somme(counts, MENU_COMPTE)} />
-        <ChevronRight className="km-chevron" aria-hidden />
-      </button>
-      <ul id={`${id}-compte`} className="km-pages" hidden={!ouvert}>
-        {MENU_COMPTE.map((p) => (
-          <LienPage key={p.id} page={p} nom={nomOrigine(p.id)} actif={p.id === courante?.id} count={p.pastille ? counts[p.pastille] : undefined} />
-        ))}
+      </Link>
+      <ul className="km-pages km-liens-fixes" data-menu-aide>
+        {LIENS_FIXES.map((l) => {
+          const Icone = ICONES_AIDE[l.href];
+          return (
+            <li key={l.href}>
+              <Link href={l.href} aria-current={pathname === l.href ? "page" : undefined} className="km-lien">
+                <Icone className="km-icone" aria-hidden />
+                <span className="km-nom">{l.nom}</span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
@@ -266,15 +288,16 @@ function BlocFixe({ courante }: { courante: MenuPage | null }) {
 export function AdminMenu({ focusRecherche = false }: { focusRecherche?: boolean }) {
   const t = useTranslations("admin_menu");
   const pathname = usePathname();
-  const { espaces, personnalisation, setPersonnalisation } = useAdminNav();
+  const { espaces, recherche, personnalisation, setPersonnalisation } = useAdminNav();
   const { nomOrigine } = useNomsMenu();
   const courante = pageCourante(pathname);
   const entrees = useMemo<EntreeRecherche[]>(
     () => [
       ...espaces.flatMap((e) => e.pages.map((p) => ({ id: p.page.id, href: p.page.href, noms: [p.nom ?? nomOrigine(p.page.id), nomOrigine(p.page.id)] }))),
       ...MENU_COMPTE.map((p) => ({ id: p.id, href: p.href, noms: [nomOrigine(p.id)] })),
+      ...recherche,
     ],
-    [espaces, nomOrigine],
+    [espaces, nomOrigine, recherche],
   );
 
   return (

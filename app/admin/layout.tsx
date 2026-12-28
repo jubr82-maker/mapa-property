@@ -16,6 +16,9 @@ import "./admin-mobile.css";
 import "./admin-menu.css";
 // 27/12 (nuit) : ecrans Aujourd'hui, avis de valeur, reglages, quiz (classes kn-).
 import "./nuit.css";
+// 28/12 : aide des pages, statuts expliques, boutons fermes (classes ka-).
+import "./aide.css";
+import { entreesRecherche } from "@/lib/admin/aide/recherche";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -170,6 +173,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
       initialSecurite={securite}
       compte={nomDuCompte(user)}
       masquees={responsable ? [] : MENU_RESPONSABLES}
+      recherche={entreesRecherche(responsable)}
       initialFond={fond}
     >
     <div data-admin-shell data-fond={fond} className="min-h-dvh bg-bg md:grid md:grid-cols-[260px_1fr]">

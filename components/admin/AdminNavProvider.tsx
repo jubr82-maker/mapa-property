@@ -9,7 +9,7 @@
 // par le total des pastilles entre parentheses, par exemple « (5) ».
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { resoudre, type Disposition, type EspaceAffiche } from "@/lib/admin/menu-disposition";
+import { resoudre, versRubriques, type Disposition, type EntreeRecherche, type EspaceAffiche } from "@/lib/admin/menu-disposition";
 import { pendingTotal, titleWithCount } from "@/lib/admin/pending-format";
 import { refreshPendingCountsAction, saveFondAction } from "@/app/admin/nav-actions";
 import type { EtatSecurite } from "@/lib/admin/menu-securite";
@@ -25,6 +25,8 @@ type NavState = {
   masquees: readonly string[];
   /** Menu a afficher. */
   espaces: EspaceAffiche[];
+  /** Rubriques, pages hors du menu et lexique, pour « Rechercher partout ». */
+  recherche: readonly EntreeRecherche[];
   counts: Record<string, number>;
   securite: EtatSecurite;
   personnalisation: boolean;
@@ -48,6 +50,7 @@ type NavState = {
 };
 
 const Ctx = createContext<NavState | null>(null);
+const SANS_RECHERCHE: readonly EntreeRecherche[] = [];
 
 export function useAdminNav(): NavState {
   const v = useContext(Ctx);
@@ -62,6 +65,7 @@ export function AdminNavProvider({
   initialSecurite,
   compte = "",
   masquees = [],
+  recherche = SANS_RECHERCHE,
   initialFond = "gris",
   children,
 }: {
@@ -71,6 +75,7 @@ export function AdminNavProvider({
   initialSecurite: EtatSecurite;
   compte?: string;
   masquees?: readonly string[];
+  recherche?: readonly EntreeRecherche[];
   initialFond?: Fond;
   children: React.ReactNode;
 }) {
@@ -80,7 +85,8 @@ export function AdminNavProvider({
   const [counts, setCounts] = useState<Record<string, number>>(initialCounts);
   const [securite, setSecurite] = useState<EtatSecurite>(initialSecurite);
   const [fond, setFondState] = useState<Fond>(initialFond);
-  const espaces = useMemo(() => resoudre(disposition, masquees), [disposition, masquees]);
+  // Dix rubriques (28 dec. 2026) : une disposition de l'ancien menu est reprise.
+  const espaces = useMemo(() => resoudre(versRubriques(disposition), masquees), [disposition, masquees]);
 
   // Theme applique tout de suite au cadre de l'admin (attribut data-fond,
   // lu par admin-theme.css), puis enregistre ; en cas d'echec (base sans le
@@ -139,8 +145,8 @@ export function AdminNavProvider({
   }, [total, pathname]);
 
   const value = useMemo<NavState>(
-    () => ({ disposition, setDisposition, disponible, masquees, espaces, counts, securite, personnalisation, setPersonnalisation, brouillon, setBrouillon, compte, refreshCounts, fond, setFond }),
-    [disposition, disponible, masquees, espaces, counts, securite, personnalisation, brouillon, compte, refreshCounts, fond, setFond],
+    () => ({ disposition, setDisposition, disponible, masquees, espaces, recherche, counts, securite, personnalisation, setPersonnalisation, brouillon, setBrouillon, compte, refreshCounts, fond, setFond }),
+    [disposition, disponible, masquees, espaces, recherche, counts, securite, personnalisation, brouillon, compte, refreshCounts, fond, setFond],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

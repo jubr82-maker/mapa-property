@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
 
-const FEUILLES_ADMIN = ["app/admin/admin-theme.css", "app/admin/admin-mobile.css", "app/admin/admin-menu.css", "app/admin/nuit.css", "app/admin/emails/_components/emails.css", "app/admin/alertes-securite/_components/alertes-securite.css", "app/admin/reseaux/_components/reseaux.css"];
+const FEUILLES_ADMIN = ["app/admin/admin-theme.css", "app/admin/admin-mobile.css", "app/admin/admin-menu.css", "app/admin/nuit.css", "app/admin/aide.css","app/admin/emails/_components/emails.css", "app/admin/alertes-securite/_components/alertes-securite.css", "app/admin/reseaux/_components/reseaux.css"];
 
 export async function feuilles(racine: string): Promise<{ publique: string; admin: string }> {
   const lire = (p: string) => readFileSync(path.join(racine, p), "utf8");

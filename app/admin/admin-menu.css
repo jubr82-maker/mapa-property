@@ -1,4 +1,4 @@
-/* Menu de l'admin en six espaces (27 dec. 2026).
+/* Menu de l'admin (27 dec. 2026), en dix rubriques depuis le 28 dec. 2026.
    Feuille propre au menu, chargee seulement par le gabarit de l'admin et
    limitee a body[data-admin] [data-admin-menu].
    Palette stricte, quelle que soit la couleur choisie dans « Mes couleurs »,
@@ -104,10 +104,16 @@ body[data-admin] .km-espace-titre {
   text-transform: uppercase;
   cursor: pointer;
 }
-body[data-admin] .km-espace-titre:hover { background: var(--km-creme); }
-body[data-admin] .km-espace-titre[data-courant] { background: var(--km-sapin); color: var(--km-cuivre); }
+/* Rubrique : le nom (lien vers son accueil) et la fleche qui deplie ses pages. */
+body[data-admin] .km-rubrique { display: flex; align-items: center; border-radius: 8px; }
+body[data-admin] .km-rubrique > .km-espace-titre { flex: 1 1 auto; min-width: 0; text-decoration: none; cursor: pointer; }
+body[data-admin] .km-rubrique > span.km-espace-titre { cursor: default; }
+body[data-admin] .km-rubrique:hover { background: var(--km-creme); }
+body[data-admin] .km-rubrique[data-courant], body[data-admin] .km-rubrique[data-courant]:hover { background: var(--km-sapin); }
+body[data-admin] .km-rubrique[data-courant] :is(.km-espace-titre, .km-deplier), body[data-admin] .km-rubrique[data-courant] .km-deplier:hover { background: transparent; color: var(--km-cuivre); }
+body[data-admin] .km-rubrique[data-courant] :is(a, button):focus-visible { outline-color: var(--km-cuivre); outline-offset: -4px; }
 body[data-admin] .km-chevron { flex-shrink: 0; width: 16px; height: 16px; transition: transform 0.15s; }
-body[data-admin] .km-espace-titre[aria-expanded="true"] .km-chevron { transform: rotate(90deg); }
+body[data-admin] .km-deplier[aria-expanded="true"] .km-chevron { transform: rotate(90deg); }
 body[data-admin] .km-pages { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 6px; padding: 0 0 0 6px; list-style: none; }
 body[data-admin] .km-lien {
   display: flex;
@@ -181,8 +187,9 @@ body[data-admin] .km-point[data-etat="inconnu"] { border: 2px solid var(--km-sap
 
 /* Pastilles « en attente » (menu et barre du pouce) : fond cuivre, chiffre sapin. */
 body[data-admin] .km-pastille { border: 1px solid var(--km-sapin); background: var(--km-cuivre); color: var(--km-sapin); }
-body[data-admin] .km-compte { font-weight: 600; }
-body[data-admin] .km-compte[aria-expanded="true"] .km-chevron { transform: rotate(90deg); }
+body[data-admin] .km-compte { font-weight: 600; text-decoration: none; }
+body[data-admin] .km-compte[data-courant] { background: var(--km-sapin); color: var(--km-cuivre); }
+body[data-admin] .km-liens-fixes { margin: 0; padding: 0; }
 body[data-admin] .km-version { margin: 4px 8px 0; font-family: var(--font-mono), monospace; font-size: 12px; color: var(--km-sapin-doux); }
 
 /* Personnalisation. */
