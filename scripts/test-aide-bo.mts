@@ -96,7 +96,9 @@ for (const f of pages) {
     if (!ts.isFunctionDeclaration(n) || !n.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword)) return;
     const retours = (x: ts.Node) => {
       if (x !== n && ts.isFunctionLike(x)) return;
-      if (ts.isReturnStatement(x) && x.expression && /<[A-Za-z>]/.test(x.expression.getText()) && !/<AidePage\b/.test(x.expression.getText())) retoursSansAide.push(`${court(f)}:${ligne(s, x)}`);
+      // Refus d'acces des alertes internes : jamais d'aide, elle revelerait la page a un autre administrateur.
+      const refus = ts.isReturnStatement(x) && /^<RefusView\b[^>]*\/>$/.test(x.expression?.getText() ?? "") && route.startsWith("/admin/conformite/alertes");
+      if (!refus && ts.isReturnStatement(x) && x.expression && /<[A-Za-z>]/.test(x.expression.getText()) && !/<AidePage\b/.test(x.expression.getText())) retoursSansAide.push(`${court(f)}:${ligne(s, x)}`);
       x.forEachChild(retours);
     };
     retours(n);
@@ -198,6 +200,19 @@ for (const f of tousTsx) {
     });
   });
 }
+// Un bouton dans un lien ou un bouton, un bloc dans un paragraphe : page invalide, erreur au chargement.
+const malPoses: string[] = [];
+for (const f of tousTsx) {
+  const s = arbre(f);
+  visiter(s, (n) => {
+    if (!estBalise(n)) return;
+    const balise = n.tagName.getText();
+    const interdits = balise === "StatutExplique" ? ["button", "a", "Link", "GoLink", "label", "option", "select"] : ["ListeVide", "AidePage", "ColonneAide", "div", "p", "ul"].includes(balise) ? ["p"] : null;
+    if (!interdits) return;
+    for (let p: ts.Node | undefined = n.parent; p; p = p.parent) if (ts.isJsxElement(p) && p.openingElement !== n && interdits.includes(p.openingElement.tagName.getText())) malPoses.push(`${court(f)}:${ligne(s, n)} : ${balise} dans ${p.openingElement.tagName.getText()}`);
+  });
+}
+check("aide jamais posee dans un lien, un bouton ou un paragraphe qui la casserait", malPoses);
 check("BoutonFerme : condition et raison toujours donnees", mauvaisFermes);
 check("statuts, listes vides et erreurs : cles connues", clesInconnues);
 
