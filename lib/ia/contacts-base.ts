@@ -1,35 +1,37 @@
-// Noms des contacts de la base pour la barriere 2 (serie 4, 26 dec. 2026).
-// SERVEUR SEULEMENT. Lit uniquement le prenom et le nom (crm_contacts :
-// prenom, nom ; leads : first_name, last_name), jamais d'autre colonne.
+// Noms des personnes de la base pour la barriere 2 (serie 4, 26 dec. 2026 ;
+// audit du 28 dec. 2026, defauts B7, B8, B9, A25).
+// SERVEUR SEULEMENT. Lit uniquement les colonnes de NOMS de chaque table qui
+// en garde (SOURCES), jamais un e-mail, un telephone ou une adresse.
 // Les noms restent en memoire de l'instance quelques minutes, sous forme
 // d'index (lib/ia/barrieres.ts) : ils ne sont ni envoyes a une IA, ni ecrits
 // dans un journal, ni renvoyes au navigateur.
 //
-// Base non configuree (aucune adresse ou cle Supabase, poste de
-// developpement, tests) : il n'existe aucun contact, la barriere n'a rien a
-// comparer. Base configuree mais illisible : { ok: false }, la passerelle
-// bloque l'envoi (au moindre doute, rien ne part).
+// Au moindre doute, { ok: false } et la passerelle bloque l'envoi : base non
+// configuree (audit B8 : on ne sait pas qui est client), base illisible, cle
+// de dechiffrement absente, liste incomplete.
 import { supabaseService } from "@/lib/supabase-service";
 import { indexerContacts, type IndexContacts, type NomContact } from "@/lib/ia/barrieres";
-import { contexte } from "@/lib/conformite/chiffrement";
-import { decryptField, fieldKey, isEncryptedField } from "@/lib/security/field-crypto";
+import { decryptField, FieldCryptoError, fieldKey, isEncryptedField } from "@/lib/security/field-crypto";
 
 /**
- * Serie 4, controle neutre : dans crm_contacts, prenom et nom sont CHIFFRES
- * (« f1:... », lib/conformite/chiffrement.ts). Ils sont dechiffres ici, en
- * memoire, sans passer par ouvrir() (qui signalerait la fiche piege a
- * chaque relecture). Cle absente ou valeur illisible : exception, donc
- * { ok: false } et la passerelle bloque (jamais un index incomplet).
+ * Serie 4, controle neutre : les noms sont CHIFFRES (« f1:... »,
+ * lib/conformite/chiffrement.ts et lib/security/formulaires-crypto.ts,
+ * contexte « table.champ »). Ils sont dechiffres ici, en memoire, sans passer
+ * par ouvrir() (qui signalerait la fiche piege a chaque relecture). Cle
+ * absente ou valeur illisible : exception, donc { ok: false } et la
+ * passerelle bloque (jamais un index incomplet).
  */
 class NomIllisible extends Error {}
 let cleChamps: Buffer | undefined;
-function enClair(table: "crm_contacts" | "leads", champ: string, v: unknown, cleDonnee?: Buffer): string | null {
+function enClair(ctx: string, v: unknown, cleDonnee?: Buffer): string | null {
   if (typeof v !== "string") return null;
   if (!isEncryptedField(v)) return v;
   try {
     const key = cleDonnee ?? (cleChamps ??= fieldKey());
-    return decryptField(v, { key, context: table === "crm_contacts" ? contexte("crm_contacts", champ) : `${table}.${champ}` });
-  } catch {
+    return decryptField(v, { key, context: ctx });
+  } catch (e) {
+    // « f1:... » tape par un visiteur dans une ligne en clair : ce n'est pas un texte chiffre.
+    if (e instanceof FieldCryptoError && e.message === "format_invalid") return v;
     throw new NomIllisible();
   }
 }
@@ -41,6 +43,72 @@ const PAGE = 1000;
 // au-dela, la liste serait incomplete et rien ne part.
 const LIGNES_MAX = 200_000;
 
+type Ligne = Record<string, unknown>;
+type Source = {
+  table: string;
+  /** Cle de tri : sans elle, une page peut sauter ou repeter des lignes (audit B9). */
+  cle: string;
+  colonnes: string;
+  /** Prenom et nom separes. */
+  separes?: [string, string][];
+  /** Nom complet dans une seule colonne. */
+  complets?: string[];
+  /** Colonne JSON : meme chose, a l'interieur. */
+  json?: { colonne: string; separes: [string, string][]; complets: string[] };
+  /** Sans cette table, la barriere n'a pas de sens : son absence bloque. */
+  indispensable?: boolean;
+};
+
+/** Toutes les tables qui gardent le nom d'une personne. */
+export const SOURCES: readonly Source[] = [
+  { table: "crm_contacts", cle: "id", colonnes: "prenom,nom", separes: [["prenom", "nom"]], indispensable: true },
+  { table: "leads", cle: "id", colonnes: "first_name,last_name", separes: [["first_name", "last_name"]], indispensable: true },
+  { table: "leads", cle: "id", colonnes: "name", complets: ["name"] },
+  {
+    table: "estimation_requests", cle: "id", colonnes: "contact_name,first_name,last_name,inputs", separes: [["first_name", "last_name"]], complets: ["contact_name"],
+    json: { colonne: "inputs", separes: [["contactFirstName", "contactLastName"]], complets: ["contactName"] },
+  },
+  { table: "offmarket_requests", cle: "id", colonnes: "prenom,nom", separes: [["prenom", "nom"]] },
+  { table: "nda_requests", cle: "id", colonnes: "full_name", complets: ["full_name"] },
+  { table: "arcova_waitlist", cle: "id", colonnes: "full_name,first_name,last_name", separes: [["first_name", "last_name"]], complets: ["full_name"] },
+  { table: "mandats", cle: "id", colonnes: "client_name", complets: ["client_name"] },
+  { table: "property_search_private", cle: "search_id", colonnes: "client_name", complets: ["client_name"] },
+  { table: "kyc_dossiers", cle: "id", colonnes: "compte_titulaire", complets: ["compte_titulaire"] },
+];
+
+/** Civilites et formes de societe : pas un nom. */
+const PAS_UN_NOM_COMPLET = /^(?:m|mr|mrs|ms|mme|mlle|dr|me|monsieur|madame|mademoiselle|messieurs|mesdames|herr|frau|famille|familie|family|[ée]poux|[ée]pouse|soci[ée]t[ée]|sarl|sarl-?s|s[àa]rl|sa|sas|sci|sc|scs|scsp|asbl|gmbh|ag|kg|ltd|llc|spf|holding|immo|invest|group|groupe|succession|indivision|consorts|n[ée]e)$/iu;
+
+/** « M. et Mme Kronsteg », « KRONSTEG Zed », « Kronsteg, Zed », « Zed et Ana Kronsteg » : une ou plusieurs personnes. */
+export function lireNomComplet(v: string | null): NomContact[] {
+  const out: NomContact[] = [];
+  let enAttente: string[] = [];
+  for (const partie of String(v ?? "").split(/\s+(?:et|and|und|ou|oder|or|a)\s+|[&/;+]/iu)) {
+    const virgule = /^([^,]+),([^,]+)$/.exec(partie);
+    const mots = (s: string) => (s.match(/\p{L}[\p{L}'’-]*/gu) ?? []).filter((x) => x.length > 1 && !PAS_UN_NOM_COMPLET.test(x));
+    let nom: string[];
+    let prenom: string[];
+    if (virgule && mots(virgule[1]).length && mots(virgule[2]).length) {
+      nom = mots(virgule[1]);
+      prenom = mots(virgule[2]);
+    } else {
+      const l = mots(partie);
+      if (!l.length) continue;
+      const capitales = l.filter((x) => x === x.toUpperCase());
+      nom = capitales.length && capitales.length < l.length ? capitales : [l[l.length - 1]];
+      prenom = l.filter((x) => !nom.includes(x));
+      // Un seul mot, suivi d'une autre personne : un prenom (« Zed et Ana Kronsteg »).
+      if (l.length === 1) { enAttente.push(l[0]); continue; }
+    }
+    out.push({ prenom: prenom.join(" ") || null, nom: nom.join(" ") });
+    for (const p of enAttente) out.push({ prenom: p, nom: nom.join(" ") });
+    enAttente = [];
+  }
+  // Un seul mot dans la case : c'est le nom.
+  for (const p of enAttente) out.push({ prenom: null, nom: p });
+  return out;
+}
+
 let cache: { jusqua: number; index: IndexContacts } | null = null;
 
 /** Vide l'index (tests, ou apres un ajout de contact si besoin). */
@@ -48,14 +116,33 @@ export function viderIndexContacts() {
   cache = null;
 }
 
-async function lireTable(table: "crm_contacts" | "leads", colonnes: string, lire: (r: Record<string, unknown>) => NomContact): Promise<NomContact[] | null> {
+const ABSENTE = new Set(["PGRST205", "42P01", "42703", "PGRST204"]);
+
+function nomsDe(ligne: Ligne, ctx: string, s: Pick<Source, "separes" | "complets">, cle?: Buffer): NomContact[] {
+  const out: NomContact[] = [];
+  for (const [p, n] of s.separes ?? []) {
+    const prenom = enClair(`${ctx}.${p}`, ligne[p], cle);
+    const nom = enClair(`${ctx}.${n}`, ligne[n], cle);
+    if (prenom || nom) out.push({ prenom, nom });
+  }
+  for (const c of s.complets ?? []) out.push(...lireNomComplet(enClair(`${ctx}.${c}`, ligne[c], cle)));
+  return out;
+}
+
+/** Noms d'une table ; null si la lecture echoue ou serait incomplete. Table ou colonne absente : aucun nom a proteger. */
+async function lireTable(s: Source, cle?: Buffer): Promise<NomContact[] | null> {
   const svc = supabaseService();
+  const { colonnes } = s;
   const out: NomContact[] = [];
   for (let debut = 0; debut < LIGNES_MAX; debut += PAGE) {
-    const { data, error } = await svc.from(table).select(colonnes).range(debut, debut + PAGE - 1);
-    if (error) return null;
-    const lignes = (data ?? []) as unknown as Record<string, unknown>[];
-    for (const r of lignes) out.push(lire(r));
+    const { data, error } = await svc.from(s.table).select(colonnes).order(s.cle, { ascending: true }).range(debut, debut + PAGE - 1);
+    if (error) return debut === 0 && !s.indispensable && ABSENTE.has(error.code) ? [] : null;
+    const lignes = (data ?? []) as unknown as Ligne[];
+    for (const r of lignes) {
+      out.push(...nomsDe(r, s.table, s, cle));
+      const j = s.json ? r[s.json.colonne] : null;
+      if (s.json && j && typeof j === "object" && !Array.isArray(j)) out.push(...nomsDe(j as Ligne, `${s.table}.${s.json.colonne}`, s.json, cle));
+    }
     if (lignes.length < PAGE) return out;
   }
   // Plus de lignes que prevu : la liste serait incomplete, donc pas sure.
@@ -66,15 +153,16 @@ export type ContactsBase = { ok: true; index: IndexContacts } | { ok: false };
 
 /** `o.cle` : cle de dechiffrement creee en memoire par un test ; absente en production (cle du serveur). */
 export async function indexDesContacts(now = Date.now(), o: { cle?: Buffer } = {}): Promise<ContactsBase> {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return { ok: true, index: indexerContacts([]) };
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return { ok: false };
   if (cache && cache.jusqua > now) return { ok: true, index: cache.index };
   try {
-    const [contacts, leads] = await Promise.all([
-      lireTable("crm_contacts", "prenom,nom", (r) => ({ prenom: enClair("crm_contacts", "prenom", r.prenom, o.cle), nom: enClair("crm_contacts", "nom", r.nom, o.cle) })),
-      lireTable("leads", "first_name,last_name", (r) => ({ prenom: enClair("leads", "first_name", r.first_name, o.cle), nom: enClair("leads", "last_name", r.last_name, o.cle) })),
-    ]);
-    if (!contacts || !leads) return { ok: false };
-    const index = indexerContacts([...contacts, ...leads]);
+    const listes = await Promise.all(SOURCES.map((s) => lireTable(s, o.cle)));
+    const noms: NomContact[] = [];
+    for (const l of listes) {
+      if (!l) return { ok: false };
+      for (const n of l) noms.push(n);
+    }
+    const index = indexerContacts(noms);
     cache = { jusqua: now + DUREE_CACHE_MS, index };
     return { ok: true, index };
   } catch {

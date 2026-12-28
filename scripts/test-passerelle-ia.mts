@@ -15,6 +15,9 @@ import { askClaude } from "../lib/elena/claude-answer";
 import { claudeSearchFallback } from "../lib/search/claude-fallback";
 import { translateFields } from "../lib/claude/translate-fields";
 import { recordClaudeCall } from "../lib/claude/usage";
+import { installFakeSupabase } from "./test-helpers/fake-supabase";
+// Base joignable et vide : sans base, la passerelle refuse tout (audit B8).
+installFakeSupabase();
 
 const root = join(import.meta.dirname, "..");
 let ok = 0;

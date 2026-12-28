@@ -21,6 +21,9 @@ const { parseEcbRate } = await import("../../lib/claude/usd-rate");
 const { missingRequired } = await import("../../lib/import-listing/required");
 // Serie 2 (26 dec. 2026) : une annonce ne part qu'avec l'accord de Julien pour ce texte precis.
 process.env.CRON_SECRET ??= "secret-de-test-sans-valeur";
+// Base joignable et vide : sans base, la passerelle refuse tout (audit B8).
+const { installFakeSupabase } = await import("../test-helpers/fake-supabase");
+installFakeSupabase();
 const { preparerEnvoi } = await import("../../lib/ia/passerelle");
 const { signerAccord } = await import("../../lib/ia/accord");
 const { champsTraduction } = await import("../../lib/claude/translate-listing");

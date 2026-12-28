@@ -13,6 +13,9 @@ Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
 | B6 | CORRIGÉ | Numéros en lettres (fr, en, de, lb, pt), mélangés à des chiffres, et six chiffres collés. `lib/ia/nombres-lettres.ts`. B6 : 13 fuites avant, 0 après. L'exception écrite dans test-audit-3-telephones est retirée. |
 | B19 | CORRIGÉ | Initiale sans point, ou après le nom : 3 fuites avant, 0 après. |
 | I111 | CORRIGÉ | Commentaires remis au-dessus de leur fonction (`lib/ia/nettoyage.ts`). |
+| B7 et A25 | CORRIGÉ | `lib/ia/contacts-base.ts` lit aussi les demandes, estimations, off-market, NDA, liste d'attente, mandats, recherches et titulaires de compte KYC. Noms chiffrés ouverts en mémoire seulement. `scripts/test-audit-3-contacts.mts` : 28 fuites avant, 0 après. |
+| B8 | CORRIGÉ | Base des noms non réglée ou injoignable : refus, rien ne part. Même contrôle. Les contrôles qui comptaient sur « sans base, tout part » installent maintenant une base vide. |
+| B9 et I101 | CORRIGÉ | Lecture par pages triée sur l'identifiant : 300 noms perdus avant, 0 après. Même contrôle. |
 | Autres défauts du lot | RESTANT | Vague 3, en cours |
 
 ## Ce qui a changé pour B1

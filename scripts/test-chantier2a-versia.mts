@@ -21,6 +21,9 @@ const accordTraduction = async (champs: Record<string, string>) => {
   return p.ok ? signerAccord(p.empreinte) : null;
 };
 import { claudeRequestBody } from "../lib/claude/client";
+import { installFakeSupabase } from "./test-helpers/fake-supabase";
+// Base joignable et vide : sans base, la passerelle refuse tout (audit B8).
+installFakeSupabase();
 
 let ok = 0;
 let ko = 0;

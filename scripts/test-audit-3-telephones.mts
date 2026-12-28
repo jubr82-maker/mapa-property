@@ -10,8 +10,12 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-for (const k of ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ANTHROPIC_API_KEY"]) delete process.env[k];
+import { installFakeSupabase } from "./test-helpers/fake-supabase";
+
+delete process.env.ANTHROPIC_API_KEY;
 process.env.CRON_SECRET = "secret-de-test-sans-valeur";
+// Base joignable et vide : sans base, la passerelle refuse tout (audit B8).
+installFakeSupabase();
 const { appelerIA, preparerEnvoi } = await import("../lib/ia/passerelle");
 const { signerAccord } = await import("../lib/ia/accord");
 const { askClaude } = await import("../lib/elena/claude-answer");
