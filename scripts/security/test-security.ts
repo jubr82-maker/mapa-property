@@ -629,7 +629,10 @@ section = "L. Regles d'acces et purge";
   // des pieces (restaurer) que depuis scripts/relire-copie-kyc.mts --restaurer-test,
   // apres adresseDeTest() : jamais vers la base ni le stockage de production.
   const STOCKAGE_CONFORMITE = ["lib/conformite/ppe.ts", "lib/conformite/copie-hors-ligne.ts"];
-  check("stockage : ecritures seulement dans l'admin", storageWriters.length > 0 && storageWriters.every((f) => f.startsWith("app/admin/") || STOCKAGE_CONFORMITE.includes(f)), storageWriters.join(", "));
+  // Documents (28 dec. 2026) : removeStoredFile efface le fichier du document
+  // supprime, appelee seulement par app/admin/documents/actions.ts apres la garde admin.
+  const STOCKAGE_DOCUMENTS = ["lib/storage-signed-url.ts"];
+  check("stockage : ecritures seulement dans l'admin", storageWriters.length > 0 && storageWriters.every((f) => f.startsWith("app/admin/") || STOCKAGE_CONFORMITE.includes(f) || STOCKAGE_DOCUMENTS.includes(f)), storageWriters.join(", "));
   check("stockage conformite : seau prive uniquement, jamais de lien public", STOCKAGE_CONFORMITE.every((f) => !/getPublicUrl|createSignedUrl/.test(read(f)) && /BUCKET_CONFORMITE/.test(read(f))));
   check("offmarket-photos : aucune ecriture dans le code", !codeFiles.some((f) => /storage\s*\.from\(["']offmarket-photos["']\)/.test(read(f))));
 
