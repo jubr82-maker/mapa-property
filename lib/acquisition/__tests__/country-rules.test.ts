@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { computeAcquisitionCost } from '../country-rules';
 import type { AcquisitionInput } from '../types';
+import { compteur } from '../../../scripts/test-helpers/compteur';
 
 const PAYS = ['LU', 'FR', 'BE', 'DE', 'MC', 'CH', 'IT', 'ES', 'PT'] as const;
 
@@ -20,18 +21,7 @@ const base: Omit<AcquisitionInput, 'countryCode'> = {
   downPaymentPercent: 20,
 };
 
-let reussis = 0;
-let echecs = 0;
-function essai(nom: string, corps: () => void) {
-  try {
-    corps();
-    reussis++;
-    console.log(`PASS  ${nom}`);
-  } catch (e) {
-    echecs++;
-    console.log(`FAIL  ${nom}\n      ${(e as Error).message}`);
-  }
-}
+const { test: essai, fin } = compteur();
 
 // Aucun numéro ni adresse, quels qu'ils soient, dans le message public.
 function sansCoordonnees(message: string) {
@@ -133,5 +123,4 @@ essai('mention légale : adresse de la page', () => {
   assert.equal(r.legalNotice.fullLegalUrl, '/mentions-acquisition');
 });
 
-console.log(`\n${reussis} réussis, ${echecs} échoués`);
-if (echecs > 0) process.exit(1);
+void fin();
