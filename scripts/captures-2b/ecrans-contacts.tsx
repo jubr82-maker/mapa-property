@@ -3,7 +3,8 @@
 // demonstration FICTIVES (noms inventes, references au bon format).
 // Rendu par construire.tsx.
 import type { Ecran } from "./construire";
-import { ListeView, type Filtre, type LigneContact } from "@/app/admin/contacts/_components/ListeView";
+import { ListeContactsView, type LigneVue } from "@/app/admin/contacts/_components/ListeContactsView";
+import { FILTRES_DEFAUT, type VueListe } from "@/lib/crm/liste-filtres";
 import { FicheView, type FicheProps } from "@/app/admin/contacts/_components/FicheView";
 import { DoublonsView, type FicheComparee } from "@/app/admin/contacts/_components/DoublonsView";
 import { FormView } from "@/app/admin/contacts/_components/FormView";
@@ -13,17 +14,40 @@ import { ADRESSE_FORMULAIRE, COMMUNES, LISTES_FORMULAIRE, VALEURS_VIDES } from "
 // Mercredi 9 decembre 2026, 18 h 30 (Luxembourg).
 const MAINTENANT = "2026-12-09T17:30:00.000Z";
 
-const vide = { projet: null, types_bien: [], communes: [], chambres_min: null, budget_min: null, budget_max: null };
-
-const lignes: LigneContact[] = [
-  { reference: "C-2026-0142", nom: "Exemple 1", prenom: "Client", telephone: "+352 000 000 001", email: "exemple1@domaine-test.lu", roles: ["acheteur", "vendeur"], projet: "achat", types_bien: ["maison"], communes: ["Steinfort", "Mamer", "Bertrange"], chambres_min: 4, budget_min: 1200000, budget_max: 1600000, prochaine_action: "Rappeler pour la visite de Hagen", prochaine_action_le: "2026-12-10T09:00:00.000Z", retard: false, nouveau: false, dernier_echange_le: "2026-12-08T15:10:00.000Z" },
-  { reference: "C-2026-0187", nom: "Exemple 2", prenom: "Client", telephone: "+352 000 000 001", email: null, roles: ["acheteur"], ...vide, projet: "achat", prochaine_action: null, prochaine_action_le: null, retard: false, nouveau: true, dernier_echange_le: null },
-  { reference: "C-2026-0139", nom: "Exemple 3", prenom: "Client", telephone: "+352 000 000 003", email: "exemple3@domaine-test.lu", roles: ["vendeur"], ...vide, types_bien: ["appartement"], communes: ["Esch-sur-Alzette"], prochaine_action: "Envoyer l'estimation signée", prochaine_action_le: "2026-12-07T10:00:00.000Z", retard: true, nouveau: false, dernier_echange_le: "2026-12-02T08:45:00.000Z" },
-  { reference: "C-2026-0131", nom: "Exemple 4", prenom: "Client", telephone: "+352 000 000 004", email: "exemple4@domaine-test.lu", roles: ["locataire"], projet: "location", types_bien: ["appartement"], communes: ["Luxembourg"], chambres_min: 2, budget_min: null, budget_max: 2400, prochaine_action: "Proposer deux visites", prochaine_action_le: "2026-12-11T14:00:00.000Z", retard: false, nouveau: false, dernier_echange_le: "2026-11-28T16:20:00.000Z" },
-  { reference: "C-2026-0118", nom: "Exemple 5", prenom: "Client", telephone: "+352 000 000 005", email: "exemple5@domaine-test.lu", roles: ["bailleur", "investisseur"], ...vide, prochaine_action: null, prochaine_action_le: null, retard: false, nouveau: false, dernier_echange_le: "2026-11-14T11:00:00.000Z" },
-  { reference: "C-2026-0102", nom: "Client Exemple 6", prenom: null, telephone: "+352 000 000 006", email: "exemple6@domaine-test.lu", roles: ["vendeur"], ...vide, types_bien: ["bureau"], communes: ["Bertrange"], prochaine_action: "Relancer pour le mandat", prochaine_action_le: "2026-12-04T09:30:00.000Z", retard: true, nouveau: false, dernier_echange_le: "2026-11-20T09:00:00.000Z" },
+// Liste reellement affichee par /admin/contacts (IA104, 28 dec. 2026) : avant,
+// la capture montrait une ancienne liste qui n'est plus a l'ecran.
+const ligne = (o: Pick<LigneVue, "reference" | "nom"> & Partial<LigneVue>): LigneVue => ({
+  prenom: "Client",
+  type_contact: "personne_physique",
+  langue: "fr",
+  roles: [],
+  projet: null,
+  projet_deduit: false,
+  recherche: { types: [], communes: [], chambres_min: null, budget_min: null, budget_max: null },
+  vend: { types: [], commune: null, prix: null },
+  demande: null,
+  etape: "nouveau",
+  accord: "a_demander",
+  kyc: "pas_commence",
+  compatibles: 0,
+  prochaine_action: null,
+  prochaine_action_le: null,
+  retard: false,
+  a_anonymiser: false,
+  anonymise: false,
+  telephone: null,
+  email: null,
+  ...o,
+});
+const lignes: LigneVue[] = [
+  ligne({ reference: "C-2026-0142", nom: "Exemple 1", telephone: "+352 000 000 001", email: "exemple1@domaine-test.lu", roles: ["acheteur", "vendeur"], projet: "achat", recherche: { types: ["maison"], communes: ["Steinfort", "Mamer", "Bertrange"], chambres_min: 4, budget_min: 1200000, budget_max: 1600000 }, demande: { le: "2026-12-08T15:10:00.000Z", origine: "Site internet", bien: "Maison 4 chambres, Hagen" }, etape: "visite", accord: "oui", kyc: "verifie", compatibles: 3, prochaine_action: "Rappeler pour la visite de Hagen", prochaine_action_le: "2026-12-10T09:00:00.000Z" }),
+  ligne({ reference: "C-2026-0187", nom: "Exemple 2", telephone: "+352 000 000 001", roles: ["acheteur"], projet: "achat", projet_deduit: true }),
+  ligne({ reference: "C-2026-0139", nom: "Exemple 3", telephone: "+352 000 000 003", email: "exemple3@domaine-test.lu", langue: "de", roles: ["vendeur"], projet: "vente", vend: { types: ["appartement"], commune: "Esch-sur-Alzette", prix: 689000 }, demande: { le: "2026-12-02T08:45:00.000Z", origine: "Estimation en ligne", bien: null }, etape: "en_cours", kyc: "en_cours", prochaine_action: "Envoyer l'estimation signée", prochaine_action_le: "2026-12-07T10:00:00.000Z", retard: true }),
+  ligne({ reference: "C-2026-0131", nom: "Exemple 4", telephone: "+352 000 000 004", email: "exemple4@domaine-test.lu", langue: "en", roles: ["locataire"], projet: "location", recherche: { types: ["appartement"], communes: ["Luxembourg"], chambres_min: 2, budget_min: null, budget_max: 2400 }, demande: { le: "2026-11-28T16:20:00.000Z", origine: "Portail immobilier", bien: "Studio meublé, Bettembourg" }, etape: "en_cours", accord: "non", kyc: "sans_objet", compatibles: 1, prochaine_action: "Proposer deux visites", prochaine_action_le: "2026-12-11T14:00:00.000Z" }),
+  ligne({ reference: "C-2026-0118", nom: "Exemple 5", telephone: "+352 000 000 005", email: "exemple5@domaine-test.lu", roles: ["bailleur", "investisseur"], projet: "achat", etape: "offre", kyc: "refuse" }),
+  ligne({ reference: "C-2023-0102", nom: "Client Exemple 6", prenom: null, telephone: "+352 000 000 006", email: "exemple6@domaine-test.lu", roles: ["vendeur"], projet: "vente", vend: { types: ["bureau"], commune: "Bertrange", prix: null }, etape: "cloture", a_anonymiser: true }),
 ];
-const compteurs: Record<Filtre, number> = { tous: 128, acheteur: 74, vendeur: 31, locataire: 15, bailleur: 8, retard: 3, nouveaux: 5, doublons: 1 };
+const compteurs: Record<VueListe, number> = { tous: 128, acquereurs: 74, location: 15, vendeurs: 31, a_relancer: 40, accord_a_demander: 22, a_anonymiser: 1 };
 
 const fiche: FicheProps = {
   contact: {
@@ -125,7 +149,27 @@ const ficheB: FicheComparee = {
 };
 
 export const ecrans: Ecran[] = [
-  { nom: "contacts-liste", chemin: "/admin/contacts", rendu: () => <ListeView lignes={lignes} q="" filtre="tous" compteurs={compteurs} maintenantIso={MAINTENANT} sql50 cle erreur={false} /> },
+  {
+    nom: "contacts-liste",
+    chemin: "/admin/contacts",
+    rendu: () => (
+      <ListeContactsView
+        lignes={lignes}
+        total={128}
+        n={100}
+        filtres={FILTRES_DEFAUT}
+        query=""
+        compteurs={compteurs}
+        vues={[{ id: "50000000-0000-4000-8000-000000000001", nom: "Maisons à Steinfort", query: "commune=Steinfort", n: 9 }]}
+        communes={["Bertrange", "Esch-sur-Alzette", "Luxembourg", "Mamer", "Steinfort"]}
+        origines={["Estimation en ligne", "Portail immobilier", "Site internet"]}
+        maintenantIso={MAINTENANT}
+        etat={{ sql50: true, sql59: true, sql60: true, cle: true, erreur: false }}
+        doublons={1}
+        modeles={[{ id: "suivi", nom: "Suivi de la demande", groupe: "Suivi" }]}
+      />
+    ),
+  },
   { nom: "contacts-fiche", chemin: "/admin/contacts/C-2026-0142", rendu: () => <FicheView {...fiche} /> },
   {
     nom: "contacts-fiche-sans-action",
