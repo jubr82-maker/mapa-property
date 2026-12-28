@@ -167,6 +167,20 @@ const EXCEPTIONS_FORMAT: Record<string, Exception> = {
     regles: ["Intl.DateTimeFormat"],
   },
 };
+// Exceptions d'UNE ligne (28 dec. 2026) : la ligne exacte, une seule fois dans
+// le fichier. Toute autre date ou heure du meme fichier fait toujours echouer.
+const LIGNES_EXACTES: Record<string, { motif: string; ligne: string }> = {
+  "lib/crm/import-apimo.ts": {
+    motif: "heure des demandes d'Apimo, voulue et utile : le fichier la donne sans fuseau, cette ligne sert a la convertir en instant de Luxembourg, puis a montrer jour et heure dans l'apercu de l'import. Decoupee en nombres (formatToParts), jamais affichee telle quelle",
+    ligne: 'const FORMAT_LUX = new Intl.DateTimeFormat("en-GB", { timeZone: FUSEAU, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });',
+  },
+};
+/** Retire la ligne exacte, une fois ; null si elle manque ou si elle est la deux fois. */
+export function sansLigneExacte(src: string, ligne: string): string | null {
+  const lignes = src.split("\n");
+  const n = lignes.filter((l) => l === ligne).length;
+  return n === 1 ? lignes.map((l) => (l === ligne ? "" : l)).join("\n") : null;
+}
 const FORMAT = [
   { re: /\.toLocale(?:Date|Time)?String\(/g, nom: "toLocaleString" },
   { re: /\bIntl\.NumberFormat\b/g, nom: "Intl.NumberFormat" },
@@ -196,7 +210,19 @@ export function formatsMain(src: string, regles?: string[]): string[] {
     if (MODULE_COMMUN.has(f)) continue;
     const ex = EXCEPTIONS_FORMAT[f];
     if (ex && !ex.regles) continue;
-    for (const h of formatsMain(read(f), ex?.regles)) fautes.push(`${f} : ${h}`);
+    const exacte = LIGNES_EXACTES[f];
+    const src = exacte ? (sansLigneExacte(read(f), exacte.ligne) ?? read(f)) : read(f);
+    for (const h of formatsMain(src, ex?.regles)) fautes.push(`${f} : ${h}`);
+  }
+  for (const [f, { motif, ligne }] of Object.entries(LIGNES_EXACTES)) {
+    const src = fichiersLib.concat(fichiers).includes(f) ? read(f) : "";
+    const reste = sansLigneExacte(src, ligne);
+    check(`exception d'une ligne : ${f}, ligne exacte presente une fois, motivee, sans exception de fichier`, reste !== null && motif.length >= 20 && !EXCEPTIONS_FORMAT[f]);
+    check(`exception d'une ligne : ${f}, toute autre heure est toujours refusee (autre ligne, copie, ligne modifiee)`,
+      formatsMain(sansLigneExacte(`${src}\nconst H = new Intl.DateTimeFormat("fr", { hour: "2-digit" });`, ligne) ?? "").length === formatsMain(reste ?? "").length + 1 &&
+        formatsMain(sansLigneExacte(`${src}\nd.toLocaleTimeString("fr")`, ligne) ?? "").length === formatsMain(reste ?? "").length + 1 &&
+        sansLigneExacte(`${src}\n${ligne}`, ligne) === null &&
+        sansLigneExacte(src.replace(ligne, `${ligne} export const h = (x: Date) => FORMAT_LUX.format(x);`), ligne) === null);
   }
   check(`aucun montant, surface, pourcentage ou date formate a la main hors du module commun (app, components, lib : ${fichiers.length + fichiersLib.length} fichiers)`, fautes.length === 0, fautes.join("\n        "));
   const sansMotif = Object.entries(EXCEPTIONS_FORMAT).filter(([f, e]) => e.motif.trim().length < 20 || !fichiers.concat(fichiersLib).includes(f));
