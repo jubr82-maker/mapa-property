@@ -34,6 +34,74 @@ _Partie en cours : premier lot. La suite est ajoutée par lots._
 | A21 | MINEUR | app/admin/leads/actions.ts (conversion) | La conversion d'un lead en mandat, qui recopie une identité, n'est pas notée au journal de sécurité. | Aucun `logSensitive` dans `convertLeadToMandat`. | Ajouter la ligne, sans donnée. |
 | A22 | MINEUR | lib/crm/vues-contacts.ts:37 | Le nom d'une vue enregistrée reste en clair ; il peut contenir le nom d'un client. Les filtres, eux, sont chiffrés. | `sceller` ne chiffre que `filtres`. | Chiffrer aussi `nom`. |
 
+| A23 | IMPORTANT | app/api/estimate/route.ts (`persistEstimationRequest`) | Une demande d'estimation peut être perdue sans que personne le sache : le visiteur lit que tout va bien. | Si la base ou la clé serveur manque, ou si l'écriture échoue, la fonction rend `null` et la réponse reste positive. | Réponse d'erreur au visiteur si ni la base ni l'e-mail interne n'ont reçu la demande, et alerte. |
+| A24 | IMPORTANT | lib/security/controle-fuite.ts:39-47, 80 | Le deuxième contrôle de fuite (tâche du matin et bouton de l'admin) a lui aussi une liste incomplète, et une table ouverte mais vide compte comme bonne. | Rouge seulement si une ligne est lue. L'ajout par un visiteur (A5) n'est jamais essayé. | Une seule liste partagée avec test-fuites ; vérifier aussi les droits, pas seulement les lignes reçues. |
+| A25 | IMPORTANT | lib/ia/contacts-base.ts | La barrière qui empêche un nom de client de partir vers une IA ne connaît pas tous les clients. | Elle ne lit pas `mandats`, `property_search_private`, `estimation_requests`, `offmarket_requests`, `nda_requests`, `arcova_waitlist`. | Ajouter ces tables, noms déchiffrés en mémoire seulement. Voir le domaine B. |
+| A26 | MINEUR | lib/crm/contacts.ts (fusion) | La copie complète des deux fiches fusionnées est gardée pour toujours, alors que l'annulation n'est possible que 30 jours. | `crm_fusions.avant_garde` et `avant_absorbe` (chiffrés) ; aucune purge. | Vider ces deux colonnes après 30 jours. |
+| A27 | MINEUR | lib/pilotage/daily-task.ts:51 | Le message d'erreur brut d'une tâche est enregistré. Un message de la base peut contenir une valeur. | `e.message.slice(0,120)` dans `cron_runs.detail`, alors que `safeError` existe. | Garder le code seulement. |
+| A28 | MINEUR | lib/pilotage/audit.ts:76-77 | Créer ou modifier une recherche, avec l'identité du client, n'est pas recopié au journal de sécurité. | `property_search_created` et `property_search_updated` valent `null` dans la liste des actions sensibles. | Les classer sensibles. |
+| A29 | MINEUR | lib/pilotage/estimation-demand.ts | Le lieu tapé par un visiteur hors zone est gardé tel quel, sans masque ni durée. | `estimation_refusals.place`, 80 caractères. | Appliquer `maskPii`. |
+| A30 | MINEUR | lib/vendeur/gestion.ts:194 | Un avis de visite caché au vendeur peut contenir un nom ou un numéro en clair. | `contientCoordonnees` n'est appelé que lorsque l'avis est montré. | Contrôler dans les deux cas, ou chiffrer (A16). |
+| A31 | MINEUR | lib/security/journal.ts:97 | Si le SQL 45 n'est pas lancé, un export de données part sans trace. | Le code `PGRST202` est accepté comme un succès. | Bloquer, comme pour les autres erreurs. |
+| A32 | MINEUR | lib/backup ; lib/conformite/copie-hors-ligne.ts:50-75 | Une personne effacée reste environ 30 jours dans les sauvegardes, et sans limite dans les copies KYC du disque externe. Une restauration la ferait revenir. | 30 sauvegardes gardées ; aucune liste des effacements à refaire. | Garder la liste des références effacées et la rejouer après une restauration. |
+| A33 | MINEUR | app/admin/affaires/actions.ts:103, 142, 201-203, 235-237, 348-351 | Dans les affaires, l'écriture se fait avant la ligne au journal. Si le journal refuse, la modification est faite quand même, sans trace. | Partout ailleurs (parcours KYC, contacts) le journal est écrit d'abord. | Même ordre partout. |
+| A34 | MINEUR | lib/apimo/push-lead.ts:65-80 ; lib/crm/anonymiser.ts | Une demande sur un bien Apimo est aussi copiée chez Apimo (nom, e-mail, téléphone, message). L'anonymisation ne le rappelle pas. | Aucun appel ni message pour Apimo dans l'anonymisation. | Afficher « à effacer aussi dans Apimo » après l'anonymisation. |
+
+### Chiffrer mandats
+
+**Le SQL seul ne suffit pas.** Le chiffrement AES-256-GCM lie chaque valeur à `table.champ` et a besoin de FIELD_ENCRYPTION_KEY, qui n'est jamais dans la base. Le SQL prépare la sauvegarde, les colonnes et les contraintes ; `scripts/chiffrer-existant.mts`, lancé par Julien, chiffre les lignes.
+
+Colonnes à chiffrer : `client_name`, `client_email`, `client_phone`, `client_city`, `bien_adresse`, `notes`, `admin_notes`, et `workflow_history` (notes et raisons, déjà géré par la fonction commune). Toutes sont du texte sans contrainte ni index : aucun type à changer. À garder en clair pour les filtres : `status`, `workflow_status`, `type_transaction`, `type_mandat`, dates, budgets, `zones`.
+
+Code à modifier :
+
+| Fichier | Lignes | Changement |
+|---|---|---|
+| lib/security/formulaires-crypto.ts | 28-41 et SOURCES_EMPREINTE | Ajouter `mandats`, avec empreintes de `client_email` et `client_phone` |
+| app/admin/leads/actions.ts | 296-315 | Sceller avant l'insertion ; corriger le commentaire 217-218 et A15 |
+| app/admin/mandats/actions.ts | 50-89, 91-121, 188-244 | Ouvrir l'historique lu, sceller chaque modification ; commentaire 30-37 |
+| app/admin/mandats/actions.ts | 271-305 | Ouvrir avant l'export |
+| app/admin/leads/actions.ts | 363-378 | Ouvrir `mandat_associe` |
+| app/admin/mandats/page.tsx | 77-104, 136-143 | Ouvrir ; la recherche partielle par nom ou e-mail ne marche plus en base : empreinte exacte, ou filtre en mémoire après ouverture |
+| app/admin/mandats/[id]/page.tsx | 116-123 | Ouvrir |
+| app/api/admin/exports/mandats/route.ts et [id]/route.ts | 98-127 ; 71-75 | Ouvrir |
+| lib/crm/contacts.ts | 1136-1139 | Ouvrir, sinon la reprise créerait des contacts nommés « f1:... » |
+| lib/admin/recherche-empreinte.ts, lib/ia/contacts-base.ts, lib/crm/anonymiser.ts | | Ajouter `mandats` |
+
+SQL à préparer pour Julien, dans l'ordre : 1) copie `mandats` dans une table de sauvegarde, règles actives, aucun droit pour `anon` ni `authenticated`, à supprimer ensuite car elle est en clair ; 2) colonnes `empreinte_email` et `empreinte_telephone` ; 3) script de chiffrement en essai puis avec `--appliquer` ; 4) contraintes `LIKE 'f1:%'` en `NOT VALID`, puis `VALIDATE`.
+
+Le script traite toute table déclarée dans CHAMPS_FORMULAIRES : pages de 500 par `id`, une valeur déjà chiffrée est laissée, il n'affiche que des nombres et refuse de démarrer sans les colonnes d'empreinte. Il ne fait pas de sauvegarde.
+
+`property_search_private` : même travail pour `client_name`, `client_email`, `client_phone`, `current_address`, `notes`, dans app/admin/recherches/actions.ts:182-195 et app/admin/recherches/load.ts. La clé est `search_id` : la pagination du script est à adapter.
+
+### Tables oubliées par test-fuites
+
+Liste actuelle : scripts/test-fuites.mjs:199-211. Il manque :
+
+- Demandes et préférences : `nda_requests`, `mandate_requests`, `mandates_requests`, `email_preferences`, `chatbot_logs`, `tracking_events`, `property_views`, `reviews`, `documents`.
+- CRM : `crm_historique`, `crm_fusions`, `crm_doublons_ecartes`, `crm_controles`, `crm_controles_manuels`, `crm_sanctions_revues`, `crm_validations`, `crm_demandes`, `crm_imports`, `crm_vues_contacts`, `crm_envois`, `crm_envois_journal`.
+- Conformité : `kyc_beneficiaires`, `kyc_pieces`, `kyc_filtrages`, `kyc_copies_hors_ligne`, `kyc_parcours_attentes`, `journal_acces_conformite`, `envois_documents_client`, `registre_*`, `conformite_reglages`, `conformite_documents_signes`.
+- Envois et estimations : `email_envois`, `email_envoi_destinataires`, `estimation_avis`, `estimation_envois`, `estimation_envois_journal`, `estimation_visite_journal`, `estimation_raisons_journal`, `mapa_historical_sales`.
+- Administration : `admin_taches`, `admin_taches_cochees`, `security_journal`, `rate_limits`, `agency_admins`, `rapports_quotidiens`, `controles_fuite`, `csp_reports`.
+- Copies : `chatbot_logs_sauvegarde_20261005`, `property_views_sauvegarde_20261005`, `tracking_events_sauvegarde_20261005`, `tmp_property_images_import` et sa sauvegarde.
+
+`lib/security/controle-fuite.ts` oublie `crm_demandes`, `crm_imports`, `crm_vues_contacts`, `crm_recherche_details`, `vendeur_*`, `vendeurs_*`, `email_envois`, `email_envoi_destinataires`, `estimation_avis`, `estimation_envois`, `estimation_visite_journal`, `elena_unanswered`, `tracking_events`, `property_views`, `push_abonnements`, `admin_taches`, `bo_audit_log`, `form_events`, `mandate_requests`, `mandates_requests`, `leads_notifications` et toutes les copies de sauvegarde.
+
+### Ce qui manque à lecture-structure.sql
+
+La requête respecte la règle : un seul SELECT, aucune table métier. Elle tranche A1, A2, A4, A5, A11 (tables présentes), A19 et E1. Il lui manque :
+
+1. La définition de `is_mapa_admin()`, avec les e-mails masqués : la double authentification est-elle vraiment exigée ?
+2. Les clés étrangères et leur effet à la suppression (A6, A10).
+3. Les index, dont ceux des empreintes, et les contraintes d'unicité.
+4. Les contraintes des domaines (`contypid`), non couvertes par la rubrique 9.
+5. La définition des vues : une vue peut montrer une colonne protégée ailleurs.
+6. Le nombre estimé de lignes (`pg_class.reltuples`), pour savoir si les copies et tables orphelines sont vides.
+7. Les tâches planifiées de la base (pg_cron), si l'extension existe.
+8. Les droits par défaut (`pg_default_acl`) : une future table serait-elle ouverte ?
+
+Elle ne peut pas dire si les valeurs sont chiffrées : lancer `scripts/chiffrer-existant.mts` en essai, il n'affiche que des nombres.
+
 <!-- PARTIE A SUITE -->
 
 ## B. Envois vers une IA
@@ -133,7 +201,148 @@ Aucun refus. Aucune commande interdite : terminal utilisé pour `git ls-files`, 
 
 ## D. Secrets
 
-<!-- PARTIE D -->
+### Ce qui a été lu
+
+- En entier : cherche-cles.mjs, garde.mjs, motifs-cles.mjs, test-fuites.mjs, test-tout.mjs, test-etape0-securite, test-etape1-documents, test-etape1-portes, test-etape1-donnees, test-security.ts ; next.config.ts, proxy.ts, les fichiers d'exclusion ; .env.example ; rotation-des-cles.md ; les modules qui tiennent un secret (Supabase, R2, SMTP, IMAP, Claude, Google, Apimo, notifications, chiffrement, sauvegarde, Turnstile) ; presque toutes les routes app/api ; les scripts de sauvegarde, de restauration, de copie KYC et de reprise.
+- Début seulement (en-tête et adresse visée) : les scripts proof-*, visual-gate, gate-pol2, mesures, captures.
+- **Pas lu** : la plupart des scripts test-*.mts ; la plupart des fichiers app/admin/**/actions.ts ; les composants clients un par un (le contrôle test-etape1-portes les parcourt) ; les PDF, DOCX et XLS suivis (voir Refus) ; maquette-emails.html (46 lignes sur 281) et la maquette de l'estimateur (150 premières lignes) ; le fond des anciens bilans.
+
+### Contrôles lancés
+
+| Contrôle | Résultat |
+|---|---|
+| `pnpm securite:cles` | aucune trouvée (fichiers suivis) |
+| `pnpm securite:cles-historique` | aucune trouvée (historique complet) |
+| test-etape0-securite.mts | 14 réussis, 0 échoué |
+| test-etape1-donnees.mts | 15 réussis, 0 échoué |
+| test-etape1-portes.mts | 27 réussis, 0 échoué |
+
+« Aucune trouvée » ne vaut que pour les types de clés couverts : voir D1 et D2.
+
+### Tableau des défauts
+
+| N° | Gravité | Fichier:ligne | Défaut | Preuve | Correction proposée |
+|---|---|---|---|---|---|
+| D1 | IMPORTANT | lib/security/motifs-cles.mjs:36-46 | La recherche de clés ne connaît qu'une partie des clés du projet. | Couverts : Anthropic, clé service Supabase, clé privée PEM, R2 (vidéos), SMTP, FIELD et BACKUP_ENCRYPTION_KEY, KYC_OFFLINE_KEY. Non couverts : R2_BACKUP_ACCESS_KEY_ID, R2_BACKUP_SECRET_ACCESS_KEY, IONOS_IMAP_PASSWORD, VAPID_PRIVATE_KEY, CRON_SECRET, ALERTES_CRON_SECRET, REVALIDATE_SECRET, TURNSTILE_SECRET_KEY, SUPABASE_DB_URL (adresse avec mot de passe), TRACKING_IP_SALT, APIMO_TOKEN, PAGESPEED_API_KEY, GA4_SERVICE_ACCOUNT_KEY et GOOGLE_SERVICE_ACCOUNT_KEY en base64, CLOUDFLARE_API_TOKEN, VERCEL_API_TOKEN, jeton de compte Supabase. | Ajouter un motif par nom, plus les adresses Postgres avec mot de passe. Ajouter un essai par type avec une valeur inventée, et un contrôle qui échoue si un secret de .env.example n'a pas de motif. |
+| D2 | IMPORTANT | scripts/securite-ia/cherche-cles.mjs:18-24, 34-39, 55, 66 | La recherche saute des fichiers sans le dire, et rate un fichier de clés resté dans l'historique. | Le nom est comparé avec une fin stricte alors que le mode historique ajoute « (historique) » au nom : un ancien fichier de clés n'est pas signalé pour son nom. `.env`, `.env.development` et les copies `.bak` ne sont jamais signalés. Fichiers binaires, de plus de 2 Mo ou illisibles : sautés sans compte affiché. | Comparer le nom avant d'ajouter le suffixe, interdire tout `.env*` sauf .env.example, afficher le nombre de fichiers lus et sautés, échouer sur un fichier illisible. |
+| D3 | IMPORTANT | docs/securite/rotation-des-cles.md | Six variables lues par le code manquent dans ce document : c'est la cause attendue de l'échec de test-etape1-documents. | Déduit en lisant le test et le code ; test non lancé. Liste plus bas. | Ajouter les six noms, avec le texte proposé plus bas. |
+| D4 | IMPORTANT | docs/securite/rotation-des-cles.md:45, 88-94 ; .env.example:47-52 | Le document dit que FIELD_ENCRYPTION_KEY protège seulement le téléphone et le message des leads. Elle protège aujourd'hui tout le CRM et les dossiers KYC. Une personne qui suit ce texte sous-estime une perte ou un changement. | `sceller` écrit crm_contacts, crm_affaires, kyc_dossiers, kyc_alertes ; `scellerFormulaire` écrit cinq tables (liste dans docs/securite-controles-20261228/liste-chiffrement.txt). | Réécrire la section : tout ce que la clé protège, ne jamais la changer sans script de rechiffrement (il n'existe pas). |
+| D5 | IMPORTANT | scripts/test-etape0-securite.mts:307-324 | Le contrôle « la console ne contient aucune donnée » exempte des fichiers entiers et ne voit pas un message d'erreur brut. | Ligne 322 : app/api/estimate/route.ts (données de clients), lib/turnstile.ts, des actions des biens, apimo-sync. `err.message` et `e.message` ne sont pas cherchés. Aujourd'hui, estimate n'écrit que des codes. | Exempter une ligne précise, jamais un fichier ; refuser `.message` dans un appel console. |
+| D6 | IMPORTANT | scripts/test-tout.mjs:10-14 | L'en-tête annonce « sans réseau ni serveur », mais le script lance aussi test-security et test-etape1-documents, qui ouvrent le fichier de clés du Mac. | Ces noms ne sont pas dans la liste SKIP. | Sauter les scripts réservés à Julien, et le dire dans le résultat. |
+| D7 | IMPORTANT | tests/seo/in-process-server.ts:126 | Le serveur de test charge les vraies clés du Mac sans l'écrire nulle part : les tests SEO et la partie serveur de test-security tournent avec la clé service et la vraie base. | `next({ dev: false })` puis `prepare()` : Next lit lui-même le fichier de clés. | Donner au serveur de test un environnement fermé (valeurs inventées), ou au moins retirer la clé service, SMTP et IMAP avant le démarrage. |
+| D8 | MINEUR | lib/supabase-service, r2, email/smtp, email/outlook, security/field-crypto, security/fingerprint, google/service-account, claude/client, push/envoi, backup/crypto, conformite/copie-hors-ligne, turnstile, apimo/client, storage-signed-url, pilotage/psi, import-listing/token | Aucun module qui tient un secret ne porte `import "server-only"`. | Lus un par un. Protection actuelle : test-etape1-portes.mts:349-384 (réussi), qui ne voit ni `process.env["X"]`, ni `const env = process.env`, ni les imports dynamiques, ni les `.mjs`. Next n'envoie pas une variable sans NEXT_PUBLIC_ au navigateur : pas de fuite constatée. | Ajouter `server-only` aux modules jamais chargés par un script lancé seul ; élargir le contrôle pour les autres. |
+| D9 | MINEUR | scripts/test-fuites.mjs:253-254 ; scripts/security/test-security.ts:404 | Listes de secrets incomplètes. | test-fuites oublie SMTP_PASSWORD, IONOS_IMAP_PASSWORD, les clés R2, ANTHROPIC_API_KEY, TURNSTILE_SECRET_KEY, REVALIDATE_SECRET, SUPABASE_DB_URL. test-security oublie les noms en SALT et les R2_*_KEY_ID. | Une seule liste, partagée avec D1. |
+| D10 | MINEUR | lib/security/controle-fuite.ts | Le contrôle quotidien des clés publiques ne regarde que /fr et 60 scripts au plus, pour trois types de clés. | Lecture du code. | Ajouter une fiche, un formulaire et la page de connexion ; motifs de D1. |
+| D11 | MINEUR | lib/pilotage/daily-task.ts:51, night-controls.ts:59, controle-run.ts:124, psi.ts:99, controle-site.ts:63 ; lib/backup/nightly.ts:48-49 | Des messages d'erreur bruts (80 à 120 caractères) sont gardés en base et rendus par les routes cron ; celui de la sauvegarde part aussi par e-mail. | `e.message.slice(...)`. Un message R2 peut citer le compte ou le bucket. | Passer par `safeError` (code et type). |
+| D12 | MINEUR | lib/turnstile.ts:34 | L'erreur brute est écrite dans la console. | `console.error` avec l'objet complet ; fichier exempté du contrôle (D5). | `safeError(e)`. |
+| D13 | MINEUR | app/api/cron/apimo-sync/route.ts:127, 156, 202, 225, 240, 251 | Messages bruts écrits et rendus. | Route en sommeil, réservée au porteur de CRON_SECRET. | Codes seulement, ou retrait avec Apimo. |
+| D14 | MINEUR | lib/pilotage/psi.ts:65, 76 | La clé PageSpeed voyage dans l'adresse de la requête. | Paramètre `key` de l'URL : une adresse finit plus facilement dans un journal. | En-tête `X-goog-api-key`. |
+| D15 | MINEUR | lib/admin/db-error.ts:19-23 ; lib/admin/action-result.ts:47-49 | L'admin affiche le détail de l'erreur de la base, qui peut citer une valeur (par exemple un e-mail en double). | Jusqu'à 200 caractères. Visible seulement par un administrateur connecté avec double authentification. | Garder le code et la colonne, retirer la valeur entre parenthèses. |
+| D16 | MINEUR | app/admin/auth-actions.ts:220, 259, 303, 358 | Le message brut de Supabase Auth revient à l'écran. | `error.message` rendu ; la ligne 358 est atteignable pendant une réinitialisation de mot de passe. | Codes traduits. |
+| D17 | MINEUR | app/api/health/route.ts | Page publique : montre 7 caractères du numéro de version et annonce le stockage « bon » sans le tester. | `supabase_storage: true` écrit en dur. | Tester vraiment ou retirer la ligne ; version réservée à l'admin. |
+| D18 | MINEUR | lib/security/fingerprint.ts:47 ; lib/import-listing/token.ts:13 | La clé service sert aussi à signer autre chose. | Empreintes si le sel manque ; jetons d'import (puis CRON_SECRET, puis REVALIDATE_SECRET). Effet d'un changement non écrit dans le document de rotation. | Une clé par usage, ou au moins l'écrire dans le document. |
+| D19 | MINEUR | lib/storage-signed-url.ts:60-68 | Si la signature échoue, l'adresse publique enregistrée est rendue. | Repli dans le code. Voir aussi le domaine E. | Rendre vide et noter l'échec. |
+| D20 | MINEUR | scripts/backup-supabase-to-r2.mjs:96-112 ; scripts/restore-backup.mjs:11-12, 171, 180 | Le mot de passe de la base passe en argument de pg_dump et psql (visible dans la liste des processus, et dans l'historique du terminal pour la restauration). Toutes les clés chargées sont transmises au programme. | `env: process.env` et adresse complète en argument. | PGPASSWORD ou fichier de service, environnement réduit, cible lue dans une variable. |
+| D21 | MINEUR | scripts/purge-offmarket-isr.mjs:31, 61-66 | Envoie REVALIDATE_SECRET à n'importe quelle adresse donnée, même en http. | Aucun contrôle du domaine. | N'accepter que https://mapaproperty.lu et localhost. |
+| D22 | MINEUR | app/api/admin/revalidate/route.ts | Aucune limite sur les essais d'un mauvais secret. | Pas de `rateLimit`. La comparaison est à temps constant. | Ajouter une limite. |
+| D23 | MINEUR | scripts/clear-contacts-from-descriptions.mjs:41-46, 360-361 | Script d'un seul usage encore actif, qui écrit dans la vraie base avec la clé service ; sa copie de secours est écrite après les modifications, en clair, dans /tmp. | Lecture du code. | Le retirer comme regen-apimo-descriptions (message et code 1). |
+| D24 | MINEUR | scripts/migrate-videos-supabase-to-r2.mjs:31 | Script d'une migration déjà faite, qui charge toutes les clés. | dotenv. | Le retirer. |
+| D25 | MINEUR | .env.example:107-113, 127-133 | Variables qui semblent ne plus servir, dont un jeton Vercel « Full Account » recommandé en commentaire. Elles manquent aussi dans le document de rotation. | CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_ZONE_ID, VERCEL_API_TOKEN, VERCEL_PROJECT_ID, VERCEL_TEAM_ID : aucun lecteur dans les fichiers lus ; leurs routes n'existent plus. | Retirer de .env.example, ajouter à « Variables qui ne servent plus ». Julien supprime les jetons s'ils existent. |
+| D26 | MINEUR | .env.example | Variables lues mais absentes de l'exemple. | KYC_OFFLINE_KEY, GOOGLE_SERVICE_ACCOUNT_KEY, CONTROLE_SITE_BASE, PG_DUMP_BIN, PSQL_BIN. | Les ajouter, vides, avec une phrase. |
+| D27 | MINEUR | package.json | `@sentry/nextjs` est installé alors que plus rien ne l'utilise. | test-etape1-donnees : aucun fichier ni import Sentry. | Retirer le paquet (Julien : besoin du réseau). |
+| D28 | MINEUR | README.md:40-42, 98 | Le README cite MISTRAL_API_KEY, dit que Turnstile est « permissif » sans clé, et conseille de copier toutes les clés du Mac dans Vercel. | Mistral est retiré ; la clé service doit rester absente de Preview (rotation-des-cles.md:10). | Mettre à jour. |
+| D29 | MINEUR | scripts/test-etape1-documents.mts:29, 41 | Le test ouvre le fichier de clés du Mac, et ne cherche les variables que dans deux scripts. | Lignes citées. | Phase 3 : motifs de D1 à la place des vraies valeurs, et tous les scripts suivis. |
+| D30 | MINEUR | docs/chantier2b/maquettes/5-affaire.html:82 | Un nom de famille reste dans une maquette alors que les autres personnes y sont « Client Exemple ». | Lecture. Rien ne prouve qu'il s'agit d'un vrai client. | Remplacer par « Client Exemple 2 ». |
+| D31 | MINEUR | scripts/seed-cms.ts:193 | L'erreur complète est écrite dans le terminal. | `console.error(..., e)`. | Message court. |
+
+### Les six variables à documenter (D3)
+
+| Nom | Rôle | Où la changer | Effet |
+|---|---|---|---|
+| `IONOS_IMAP_PASSWORD` (secret) | mot de passe de la boîte où le site dépose les brouillons et la copie des envois (lib/email/outlook.ts) | IONOS, E-mail, la boîte, mot de passe ; puis Vercel et redéploiement | brouillons et copies s'arrêtent tant que les deux valeurs diffèrent ; les e-mails partent toujours. Si c'est la même boîte que SMTP_USER, SMTP_PASSWORD change aussi |
+| `IONOS_IMAP_HOST` | serveur IMAP de la boîte | Vercel | réglage, rien à changer en cas de vol |
+| `IONOS_IMAP_USER` | adresse de la boîte | Vercel | réglage |
+| `OUTLOOK_BROUILLONS_ACTIF` | interrupteur des brouillons : 1 allumé, vide éteint | Vercel, puis redéploiement | éteint : aucune connexion |
+| `OUTLOOK_COPIE_ENVOYES_ACTIF` | interrupteur de la copie dans « Éléments envoyés » | Vercel, puis redéploiement | éteint : pas de copie |
+| `KYC_OFFLINE_KEY` (secret) | chiffre la copie mensuelle hors ligne des pièces KYC (lib/conformite/copie-hors-ligne.ts:141) ; différente des deux autres clés de chiffrement | générée et gardée sur le Mac ; le site n'en a pas besoin | les anciennes copies ne se relisent qu'avec l'ancienne clé : la garder |
+
+### Scripts qui lisent le fichier de clés du Mac
+
+| Script:ligne | Moyen | Raison | Nécessaire ? |
+|---|---|---|---|
+| scripts/security/test-security.ts:395-408 | direct | compare les vraies valeurs aux fichiers suivis | utile, Julien seulement |
+| scripts/test-etape1-documents.mts:41 | direct | même comparaison | non (D29) |
+| scripts/securite/test-attaque-exterieure.mjs:334 | direct | deux valeurs publiques | oui, Julien seulement |
+| scripts/backup-supabase-to-r2.mjs:34 | dotenv | base, R2 sauvegardes, clé de chiffrement | oui, mais charge toutes les clés |
+| scripts/restore-backup.mjs:30 | dotenv | R2 sauvegardes, clé de chiffrement | oui, même remarque |
+| scripts/restauration/verifier-sauvegarde.mjs:67-68 | dotenv | idem | oui, même remarque |
+| scripts/purge-offmarket-isr.mjs:28 | dotenv | REVALIDATE_SECRET | non, la variable seule suffit |
+| scripts/clear-contacts-from-descriptions.mjs:41 | dotenv | clé service | non (D23) |
+| scripts/migrate-videos-supabase-to-r2.mjs:31 | dotenv | clés R2 | non (D24) |
+| tests/seo/in-process-server.ts:126, donc server-process.mts, server-client.ts, les tests tests/seo, scripts/perf/measure-first-load.mts, scripts/seo/test-rendu-build.mjs sans --url, et la partie I de test-security.ts | par Next | rendu des pages | non pour la clé service (D7) |
+| `pnpm dev`, `pnpm build`, `pnpm start` | par Next | fonctionnement normal | oui |
+
+Aucun chargement direct vu dans chiffrer-existant, copie-hors-ligne-kyc, relire-copie-kyc, check-backup-key, generer-cles-vapid, seed-cms, test-fuites. Les scripts proof-* et visuels n'en montrent pas dans leur début ; leur suite n'a pas été lue.
+
+### Variables lues par le code
+
+Aucune variable NEXT_PUBLIC_ n'est un secret. « Ex. » : dans .env.example. « Rot. » : dans rotation-des-cles.md.
+
+| Nom | Lecteur principal | Ex. | Rot. |
+|---|---|---|---|
+| NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY | lib/supabase*.ts | oui | oui |
+| SUPABASE_SERVICE_ROLE_KEY | lib/supabase-service.ts | oui | oui |
+| SUPABASE_DB_URL | scripts/backup-supabase-to-r2.mjs | oui | oui |
+| SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, EMAIL_RATE_LIMIT_PER_HOUR, MAPA_NOTIFICATION_EMAILS | lib/email/smtp.ts | oui | oui |
+| IONOS_IMAP_HOST, IONOS_IMAP_USER, IONOS_IMAP_PASSWORD, OUTLOOK_BROUILLONS_ACTIF, OUTLOOK_COPIE_ENVOYES_ACTIF | lib/email/outlook.ts | oui | **non** |
+| KYC_OFFLINE_KEY | lib/conformite/copie-hors-ligne.ts | **non** | **non** |
+| FIELD_ENCRYPTION_KEY | lib/security/field-crypto.ts | oui | oui, texte dépassé (D4) |
+| BACKUP_ENCRYPTION_KEY, R2_BACKUP_* | lib/backup | oui | oui |
+| R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, R2_PUBLIC_URL, NEXT_PUBLIC_R2_PUBLIC_URL | lib/r2.ts | oui | oui |
+| TURNSTILE_SECRET_KEY, NEXT_PUBLIC_TURNSTILE_SITE_KEY | lib/turnstile.ts, composant Turnstile | oui | oui |
+| ANTHROPIC_API_KEY | lib/claude/client.ts | oui | oui |
+| CRON_SECRET, ALERTES_CRON_SECRET | lib/security/cron-auth.ts et routes cron | oui | oui |
+| REVALIDATE_SECRET | app/api/admin/revalidate | oui | oui |
+| VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY | lib/push | oui | oui |
+| MAPA_ALERTE_RELAIS_EMAIL | lib/security/alertes-suivi.ts | oui | oui |
+| TRACKING_IP_SALT | lib/security/fingerprint.ts | oui | oui |
+| GA4_PROPERTY_ID, GA4_SERVICE_ACCOUNT_KEY | lib/google | oui | oui |
+| GOOGLE_SERVICE_ACCOUNT_KEY | lib/google/service-account.ts:16 | **non** | oui |
+| PAGESPEED_API_KEY | lib/pilotage/psi.ts | oui | oui |
+| APIMO_PROVIDER_ID, APIMO_TOKEN, APIMO_AGENCY_ID, APIMO_API_BASE | lib/apimo/client.ts | oui | oui |
+| INDEXNOW_KEY | lib/indexnow.ts | oui | oui (publique par nature) |
+| CSP_STRICT | lib/security/csp.ts | oui | oui |
+| NEXT_PUBLIC_SITE_URL, NEXT_PUBLIC_GA4_MEASUREMENT_ID, NEXT_PUBLIC_CF_ANALYTICS_TOKEN | pages et mesure d'audience | oui | oui |
+| CONTROLE_SITE_BASE | lib/pilotage/controle-site.ts:29 | **non** | oui |
+| PG_DUMP_BIN, PSQL_BIN | scripts de sauvegarde | **non** | oui |
+
+### Vérifié et bon
+
+- Aucun secret trouvé dans les fichiers lus.
+- next.config.ts : `env` n'expose que la date de compilation ; cartes de source désactivées (ligne 184). .vercelignore écarte docs, scripts, supabase et les fichiers de clés.
+- Routes publiques lues : elles rendent des codes courts et n'écrivent que le code de l'erreur. Les erreurs SMTP et IMAP sont réduites à des codes.
+- Secrets des tâches comparés à temps constant, refusés s'ils sont absents ; secret séparé pour les rappels d'alertes, jamais écrit dans le SQL 64.
+- La clé Claude ne voyage que dans un en-tête ; les erreurs Google ne gardent que le statut.
+- Jetons des liens « garder le contact » gardés sous forme d'empreinte. Journal des connexions : empreinte à la place de l'adresse IP (lib/admin/auth-log.ts:55).
+- Le textes du back-office ne partent pas avant la connexion complète ; le seul jeton passé en prop est public (`cfToken`).
+- docs/documents-20261211 : produits par deux scripts lus, avec des personnes inventées et une fausse base ; le jeton du lien de préférences de l'e-mail d'exemple n'existe donc pas dans la vraie base. Maquettes 1 à 8 et liste de contacts : données inventées, sauf le doute D30.
+- public/ : images, polices, logos, llms.txt et manifeste, aucun document client.
+
+### À vérifier sur la vraie base ou par Julien
+
+- Ouvrir les PDF et DOCX de docs/chantier2a/exemples : le bilan du chantier dit « données inventées », je n'ai pas pu le vérifier. Même chose pour docs/portails/immotop-specifications-2026-12-01.pdf : contient-il un identifiant ou un mot de passe d'accès ?
+- Vercel : supprimer les variables de D25 et celles du document (Sentry, Mistral, Groq, Resend) si elles existent encore.
+- La boîte IMAP est-elle la même que la boîte SMTP ?
+- Supabase : le schéma `net` (file des appels de pg_net) garde un moment l'en-tête avec ALERTES_CRON_SECRET. Vérifier que ni `anon` ni `authenticated` ne peuvent le lire.
+- La garde locale avant commit est dans .git/hooks, donc non suivie par git : présence non vérifiée.
+
+### Refus et commandes hors règle
+
+- Lecture des PDF refusée par l'outil : « pdftoppm is not installed ». Six PDF essayés dans le même envoi, aucun nouvel essai.
+- Bac à sable, pendant les commandes pnpm : « Issue while reading "/Users/julienbrebion/.npmrc". EPERM: operation not permitted ». Les commandes ont quand même abouti.
+- test-security.ts : lecture refusée deux fois car trop longue, relue par morceaux.
+- Une commande git mal écrite (`git ls-files ... | git status`), sans effet : elle n'a fait que lire.
+- Non lancés : les scripts réservés à Julien ; test-barriere-ia (crée un dépôt temporaire) ; test-donnees-fictives (parcourt aussi les fichiers à ignorer).
 
 ## E. Stockage
 
