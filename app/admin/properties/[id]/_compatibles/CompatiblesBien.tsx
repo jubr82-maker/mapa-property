@@ -12,6 +12,7 @@ import { avantPremiereDe, bienCandidat, contactsCompatibles } from "@/lib/crm/cr
 import { dateCourte, heureDe } from "@/lib/crm/contacts-outils";
 import { chargerListeEnrichie } from "@/lib/crm/liste-enrichie";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
@@ -20,7 +21,7 @@ import { AnnulerAvantPremiere, AvantPremiereBouton, PublierQuandMeme } from "./A
 const MAX_AFFICHES = 30;
 
 export async function CompatiblesBien({ bienId, publie }: { bienId: string; publie: boolean }) {
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const svc = supabaseService();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_emails" });
   const ta = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_avant_premiere" });
@@ -28,7 +29,9 @@ export async function CompatiblesBien({ bienId, publie }: { bienId: string; publ
   if (!bien) return null;
   const e = await chargerListeEnrichie(svc);
   const liste = contactsCompatibles(e, bien);
-  const avecAccord = liste.filter((c) => c.accord === "oui").length;
+  // Noms de clients montres : une ligne au journal des acces (audit, IA63).
+  if (liste.length) await logSensitive({ actor: user.email, action: "list", target: "contacts", id: bienId, count: Math.min(liste.length, MAX_AFFICHES) });
+  const avecAccord =liste.filter((c) => c.accord === "oui").length;
   const { sql60, ap } = await avantPremiereDe(svc, bienId);
   const h = ap ? heureDe(ap.publier_apres) : null;
 

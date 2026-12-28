@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { formatPercent } from "@/lib/format/numbers";
 import { loadVisitorIntelligence, BUCKETS, type RankedItem, type ViewedConversionItem } from "@/lib/admin/visitor-intelligence";
@@ -29,7 +30,7 @@ const STATE_TONE: Record<FollowUpState, Tone> = { handled: "ok", waiting: "neutr
 const FOLLOWUP_ROWS = 50;
 
 export default async function ActivitePage() {
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_pilotage" });
   const [counts, control, vi, demand, quality] = await Promise.all([
     loadActivityCounts(30),
@@ -38,6 +39,13 @@ export default async function ActivitePage() {
     loadEstimationDemand(365),
     loadListingQuality(),
   ]);
+  // Noms de clients montres dans le tableau de suivi : une ligne au journal des
+  // acces par sorte de demande, avec leur nombre (audit du 28 dec. 2026, IA1).
+  const montrees = control.requests.slice(0, FOLLOWUP_ROWS);
+  for (const [kind, target] of [["lead", "leads"], ["estimation", "estimation_requests"]] as const) {
+    const count = montrees.filter((r) => r.kind === kind).length;
+    if (count) await logSensitive({ actor: user.email, action: "list", target, count });
+  }
   const n = (v: number | null) => (v === null ? t("unavailable_short") : v);
   const hours = (h: number | null) => (h === null ? "" : h < 1 ? t("delay_minutes", { m: Math.round(h * 60) }) : t("delay_hours", { h: Math.round(h * 10) / 10 }));
   const propertyItem = (p: RankedItem | ViewedConversionItem, value: number) => ({
@@ -90,7 +98,7 @@ export default async function ActivitePage() {
                 ))}
               </p>
               <Table head={[t("col_date"), t("col_name"), t("col_kind"), t("col_source"), t("col_followup"), t("col_delay")]}>
-                {control.requests.slice(0, FOLLOWUP_ROWS).map((r) => (
+                {montrees.map((r) => (
                   <tr key={`${r.kind}-${r.id}`}>
                     <Td mono><Valeur type="dateHeureCourte" valeur={r.createdAt} /></Td>
                     <Td>
