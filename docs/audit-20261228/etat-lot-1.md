@@ -61,10 +61,10 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 | A8 : l'import Apimo et la reprise recréaient une personne effacée | CORRIGÉ dans le code. PRÉPARÉ POUR JULIEN : SQL 78b, avant la mise en ligne | Même contrôle. Sans le SQL 78b, l'effacement, l'import et la reprise s'arrêtent avec un message |
 | A36 : aucun outil pour effacer une personne partout | CORRIGÉ : liste d'abord (nombres, jamais un nom), puis effacement confirmé de cette liste exacte. Jamais automatique | Même contrôle ; écran sur la fiche contact et sur la fiche d'une demande |
 | A10 : la suppression d'une demande ne disait pas que des copies restent | CORRIGÉ : le message est affiché et l'outil est juste à côté | `app/admin/leads/[id]/page.tsx` |
-| A35 : données d'une estimation supprimée gardées | Fonction prête (`effacerEstimation`, essayée). RESTANT : le bouton et la route sont au lot 6 | Même contrôle |
+| A35 : données d'une estimation supprimée gardées | CORRIGÉ : fonction du lot 1 (`effacerEstimation`), route et bouton du lot 8 | Même contrôle et `scripts/test-audit-8-estimations.mts` |
 | I155 (contacts, import, reprise) : lectures limitées sans le dire | CORRIGÉ : lecture page par page, une panne arrête l'opération | `lib/crm/pages.ts` |
 | I66 (export des contacts) : une panne donnait un fichier vide | CORRIGÉ : refus 503 avec un message | `app/api/admin/exports/contacts/route.ts` |
-| IA63 | CORRIGÉ par le commit 54999e4 | `app/admin/contacts/_components/CompatiblesBien.tsx` |
+| IA63 | CORRIGÉ par le commit 54999e4 | `app/admin/properties/[id]/_compatibles/CompatiblesBien.tsx` (lot 8) |
 | A5 : règles d'ajout ouvertes aux visiteurs anonymes | PRÉPARÉ POUR JULIEN : `supabase/manual/78c_fermer_ajouts_anonymes.sql`, à tout moment | `scripts/test-audit-1-ajout-anonyme.mts` : rejoue toutes les règles des SQL du dépôt, en échec avant, 9 réussis après |
 | IA82 : la note d'un lead tapée dans la liste effaçait la précédente | CORRIGÉ : la note s'ajoute au suivi, l'ancienne reste visible | `scripts/test-audit-1-suivi.mts` : 12 échecs sur 13 avant, 13 réussis après |
 | IA58, C11 : modifier ou supprimer un mandat disparu disait « enregistré » | CORRIGÉ | Même contrôle |
@@ -81,7 +81,7 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 | I66, I67, E35, F40, F46 (leads, mandats, off-market, estimations, liste d'attente) : une panne donnait un fichier vide, la liste était coupée à 100 ou 500, la recherche trouvait moins que l'écran, une colonne toujours vide | CORRIGÉ : refus 503 lisible, tout est lu, même recherche que l'écran | `scripts/test-audit-1-exports.mts` : 16 échecs sur 18 avant, 18 réussis après (un des 16 venait du contrôle, voir C14) |
 | C14 : avis de valeur sorti sans journal | FAUX DÉFAUT : `logAdminAction` passe par `logSensitive` pour cette action, qui arrête l'export | Même contrôle, dernier essai ; `lib/pilotage/audit.ts:74` et `:100` |
 | C6 : exports de listes moins protégés que l'export des contacts | RESTANT : le bouton est au lot 8, et le nom de la méthode Passkey n'est pas confirmé (I173). Avec un nom faux, plus aucun export ne serait possible | Voir « Décisions de Julien » |
-| C21 : pages Envoi et Partie d'une affaire ouvraient des noms sans journal ; la liste lisait des noms pour rien | CORRIGÉ : journal d'abord, sans journal rien n'est lu ; la liste ne demande plus aucun nom | `scripts/test-audit-1-affaires.mts` : 17 échecs sur 17 avant, 17 réussis après. Il vérifie aussi toutes les pages de clients. RESTANT pour `app/admin/emails/envoi/[id]` : lot 5 |
+| C21 : pages Envoi et Partie d'une affaire ouvraient des noms sans journal ; la liste lisait des noms pour rien | CORRIGÉ : journal d'abord, sans journal rien n'est lu ; la liste ne demande plus aucun nom | `scripts/test-audit-1-affaires.mts` : 17 échecs sur 17 avant, 17 réussis après. Il vérifie aussi toutes les pages de clients. `app/admin/emails/envoi/[id]` : fait par le lot 5 |
 | I162, I155 (affaires), I176 (affaires), IA8 (affaires) : une panne ressemblait à « rien ne manque », « introuvable » ou une liste vide | CORRIGÉ | Même contrôle |
 | A33 : écriture dans une affaire sans journal | CORRIGÉ : le journal est écrit avant | Même contrôle |
 | IA5 : affaire créée puis « échec », donc créée deux fois | CORRIGÉ : affaire montrée avec un avertissement | Même contrôle |
@@ -105,13 +105,57 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 | I180 : un investisseur seul absent de la vue des acquéreurs | CORRIGÉ | Même contrôle |
 | I191, H34 (fiche KYC), I17 (import, vues) | CORRIGÉ | `lib/crm/kyc4-serveur.ts`, tsc |
 | IA102 (vendeurs) : clé en double si un vendeur a deux relances | FAUX DÉFAUT : `relanceDue` rend une seule relance par vendeur | `lib/crm/vendeurs.ts`, lecture |
+| I161 (parcours) : client refusé mais resté « validé » quand une écriture échoue | CORRIGÉ : jamais annoncé comme fait | Commit 6b41b68, `scripts/test-audit-2-parcours.mts` |
+| IA8, IA62 (Arcova), IA14, IA47, IA48 (liste d'attente) : pannes muettes, listes coupées, date en temps universel | CORRIGÉ | Commit 1d24619, `scripts/test-audit-1-attente-arcova.mts` |
+| Demande des lots 6 et du coordinateur : `biensPubliesAvecContacts` cachait une panne | CORRIGÉ : la fonction rend `erreur`. À afficher par les lots 6 et 8 (voir « Demandes ») | Commit 1d24619, `lib/crm/croisements.ts` |
+| Demande du lot 8 : aide absente de certains écrans | CORRIGÉ dans mes pages | Commit 1d24619, `scripts/test-aide-bo.mts` : aucun de ses échecs n'est au lot 1 |
+| E10, I176 (extrait RBE, personne liée) : fichier déposé sans fiche, panne dite « introuvable » | CORRIGÉ | Commit cf9cf3a, `scripts/test-audit-1-rbe.mts` |
+| I176 (pack d'un contact) : panne dite « introuvable » ou « sans affaire » | CORRIGÉ : rien n'est préparé avec un doute | Commit 1c5db56, même contrôle, en échec avant |
+| A9, E9 (côté affaires) : la date de fin de relation restait dans l'affaire | CORRIGÉ : reportée sur les dossiers ; un dossier qui a sa propre date la garde | Commit 6412b45, `scripts/test-audit-1-affaires.mts` |
+| A34 : l'écran d'anonymisation ne disait pas que les données restent dans Apimo | CORRIGÉ : rappel dans l'aperçu et dans l'outil d'effacement. L'effacement dans Apimo se fait à la main | Commit ff7482b, lecture |
+| H33 (fiche et liste des contacts) : distance écrite à la main | CORRIGÉ : format commun | Commit ff7482b, `scripts/test-confort-visuel.mts` |
+| H33 (`lib/crm/import-apimo.ts`, ligne 583) : heure de Luxembourg calculée sur place | RESTANT, gardé exprès : la fonction commune recrée l'outil de date à chaque appel, ce qui ralentirait l'import (jusqu'à 20 000 lignes, plusieurs appels par date). Vitesse non mesurée. Résultat juste | `scripts/test-import-apimo.mts`, essai des dates |
+| Noms composés coupés en fin de ligne (contacts, import, demandes, vendeurs) | CORRIGÉ dans mes fichiers | Commit ff7482b, `scripts/test-confort-visuel.mts` : plus aucun cas au lot 1 |
+| I181 (`field-crypto.ts`) : description dépassée | CORRIGÉ | Commit ff7482b |
+| `test-audit-1-mandats` en échec (17 sur 19) depuis que le journal est obligatoire pour un export (A31) | CORRIGÉ dans le contrôle, plus strict : journal en panne, aucun export ; sinon une ligne sans donnée | Commit ff7482b, 19 réussis |
+| `test-listing` en échec sur les recherches (demande du lot 8) | CORRIGÉ par le lot 9 (18a8dc2) | 62 réussis, 0 échec |
+| IA30, IA31, IA64, IA80, IA81, A42 | CORRIGÉ en vague 2 | `docs/audit-20261228/etat-priorites.md` |
+| G2, G41 | CORRIGÉ par le lot 5 | Son état |
+| I157, I158, I159, I160, G10 | CORRIGÉ par le lot 2 | Son état |
+| A3, A12, A37 | Traités par les lots 4, 5, et 2 avec 6. La part du CRM pour A12 (préférences lues par empreinte) est commitée : 0af5118 et bca2962 | Leurs états |
+| Réglage de la grille de la liste des contacts (tableau hors du modèle commun) | RESTANT : les lignes deviennent des cartes sous 1300 px, avec un aperçu à côté. Changer de modèle change l'écran et demande un essai dans un navigateur | `ListeContactsView.tsx`, `test-confort-visuel` |
+| IA105 : couleurs écrites en dur (environ 60 fichiers) | RESTANT : `admin-theme.css` les adapte déjà. Les changer demande une vérification à l'œil sur les 7 thèmes | Lecture |
+| IA104 : `ListeView.tsx` ne sert plus dans l'admin | RESTANT : un outil de captures du lot 9 l'utilise encore | `scripts/captures-2b/ecrans-contacts.tsx` |
+| IA13, I17 (`BienSection.tsx`) : page rechargée par le navigateur | RESTANT, gardé exprès : la vue est aussi rendue hors du site pour les captures | Lecture |
+| A41 : la recherche tapée reste dans l'adresse de la page | RESTANT : les vues, les pages et les liens en dépendent, et aucune adresse ne doit changer | Lecture |
+| I192 : « donnée illisible » en français dans le code | RESTANT, gardé exprès : ce texte sert de repère pour refuser d'enregistrer une fiche abîmée. Écran de l'admin seulement | `lib/security/formulaires-crypto.ts` |
+| I193 : le CRM lit des règles rangées avec un formulaire du site | RESTANT : le fichier est au lot 4 | `lib/crm/vendeurs.ts`, `lib/crm/vendeurs-projet.ts` |
+| I182 : fichiers longs ou fonctions en double | RESTANT : une grande réorganisation est exclue par les consignes | |
+| I179 : les relances sont rangées sous un type d'e-mail qui ne leur correspond pas | RESTANT : les types sont au lot 5 | |
+| G17 (pack) : pas de ligne dans la table des envois quand le contact n'a pas d'affaire | RESTANT : cette table exige une affaire et une partie. L'envoi est déjà noté au journal et dans l'historique du contact | Lecture |
+| G23, G37 | RESTANT : à décider par Julien | Voir « Décisions » et l'état du lot 5 |
+| A4 : aucune contrainte de chiffrement sur les cinq tables de formulaires | RESTANT : une contrainte ferait perdre une demande si la clé manque. À décider | Voir « Décisions » |
+| A26 : les copies des fusions restent en base, vidées, après 30 jours | RESTANT : suppression de données, à décider | Voir « Décisions » |
+| A32 : fichiers sur le disque de la copie KYC | Lots 2 et 6 | Leurs états |
+| A28, IA95, IA96 | Lot 8 | Son état |
+
+### Contrôles lancés à la fin (28/12/2026)
+
+- Types : aucune erreur. Réussis en entier : tous les `test-audit-1-*`, `test-listing`, `test-audit-p3-anonymisation`, `test-import-apimo` (45), `test-chantier2b-contacts` (25), `test-chantier2b-affaires`, `test-contact-complet` (25), `test-fiche-kyc4`, `test-vendeurs`, `test-acquereurs`, `test-emails-crm`, `test-gardes-actions`, `test-etape1-portes`, `test-barriere-ia`.
+- Échecs qui restent : `test-etape0-securite` (1 : liste de lignes de console déjà corrigées, à vider par le lot 9), `test-aide-bo` (2, lot 8), `test-confort-visuel` (7 : une ligne d'import et le tableau des contacts sont au lot 1, voir plus haut ; le reste est à d'autres lots).
+- Aucun écran ouvert dans un navigateur, aucun SQL exécuté.
 
 ## Demandes à un autre lot
 
-- Lot 5 (C21) : `app/admin/emails/envoi/[id]/page.tsx` doit écrire au journal avant d'ouvrir le nom du client.
+- Lots 6 et 8 : montrer « lecture impossible » quand `biensPubliesAvecContacts` rend `erreur` (`lib/security/rapport-quotidien.ts`, `app/admin/page.tsx`).
+- Lot 5 : `demandesOuvertes` et `liensCoupes` doivent dire une panne au lieu de rendre une liste vide ; `contactParId` (`lib/vendeur/espace.ts`) confond panne et contact absent ; un type d'e-mail propre aux relances (I179).
+- Lot 8 : `app/admin/reseaux/quiz/[id]/page.tsx` ligne 26 sans aide ; `app/admin/properties/[id]/espace-vendeur/Formulaires.tsx` ligne 123, bouton fermé sans raison ; `CompatiblesBien.tsx` ligne 66, distance au format commun.
+- Lot 4 : sortir `estimate-questionnaire-logic.ts` du dossier des composants vers `lib` (I193).
+- Lot 9 : l'outil de captures devrait utiliser `ListeContactsView`, puis `ListeView.tsx` pourra partir (IA104). Ajouter l'exception motivée pour l'heure de `lib/crm/import-apimo.ts`. Vider la liste des lignes de console de `test-etape0-securite`.
+- Lot 5 (C21) : FAIT.
 - Lot 8 (C6) : après l'accord de Julien, remplacer `components/admin/ExcelExportButton.tsx` par un formulaire POST avec le code, comme `ExportContacts`, en même temps que les routes du lot 1.
 
-- Lot 6 : route et bouton « effacer les données » d'une estimation déjà supprimée, avec `effacerEstimation` (`lib/crm/effacement.ts`), sur confirmation de l'identifiant (A35). Ajouter la table `effacements` à la liste unique des tables privées et à la sauvegarde.
+- Lot 6 : table `effacements` et copies du SQL 78 classées et sauvegardées. FAIT (son état). A35 : FAIT par le lot 8.
 - Lots 4 et 9 : `combinerNumero` (`lib/geo/indicatifs.ts`, F10, en cours) traite « 00... » comme un numéro complet. Les numéros inventés de `scripts/test-import-apimo.mts` (« 000 000 001 ») donnent alors « +0 000 001 » : 5 essais échouent. À régler dans la fonction ou dans les exemples.
 - Lot 3 : `lib/ia/contacts-base.ts` ne connaît pas les noms des tables mandats et property_search_private (A25). Ma correction ne le casse pas. Les noms y sont maintenant chiffrés : il faut les ouvrir comme ceux des leads.
 - Lots 6 et 9 : ajouter `mandats_sauvegarde_78` et `property_search_private_sauvegarde_78` aux contrôles de fuite et au registre des tables, tant que ces copies existent.
@@ -123,11 +167,17 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 - Clé de chiffrement absente : aujourd'hui le mandat est enregistré en clair, comme pour les autres formulaires. Proposition : refuser l'enregistrement pour ces deux tables, que seul l'admin remplit (aucune demande de client ne serait perdue). Le SQL 79 a déjà cet effet.
 - Supprimer les deux copies en clair après l'étape 5. Les sauvegardes de nuit déjà faites gardent les anciennes valeurs jusqu'à leur remplacement.
 
+- Formulaires du site (A3, A4) : si la clé de chiffrement manque, garder la demande en clair (aujourd'hui), ou refuser l'écriture par une contrainte ? Proposition : garder la demande, avec l'alerte, pour ne perdre aucun client.
+- Copies des fusions, vides après 30 jours (A26) : supprimer aussi ces lignes, ou les garder comme trace ?
+- Début des 5 ans de conservation (A9, E9) : aujourd'hui, la date de fin de relation saisie à la clôture de l'affaire. Est-ce la bonne date ?
+- Documents du pack en pièces jointes (G17) et accords sans e-mail (G37) : voir les décisions du lot 5.
 - Personnes jamais clientes mais citées dans une société : le fichier RBE déposé reste dans l'espace privé après l'effacement. Proposition : le supprimer avec la fiche quand la société n'a aucune affaire.
 
 ## Refus et écarts
 
 - Aucun refus.
+- Vague 3, suite des écarts : `git grep -n -E` lancé une fois sur `messages/fr.json` (noms de clés seulement) ; `git show HEAD:<fichier>` et `git diff` utilisés pour lire ; boucles du terminal qui enchaînent des contrôles, avec `printf` puis `node -p` pour afficher le nom d'un contrôle en échec, et sorties rangées dans le dossier temporaire ; un nom de contrôle qui n'existe pas essayé deux fois ; quelques contrôles lancés sans avoir été lus en entier (`test-emails-crm-envois`, `test-kyc-parcours`, `test-aide-bo`, `test-corrections-3`, `test-chantier2b-affaires`, `test-confort-visuel`), toujours sans réseau.
+- Commit ff7482b : pour A34 et I181, pas de contrôle en échec avant. Ce sont une phrase d'écran et un commentaire.
 - Vague 3 : une commande `git grep -c` a servi à compter les lignes de `messages/fr.json`, ce que les consignes interdisent. Pas recommencé.
 - Vague 3 : une commande contenait `git ls-files ... | grep -c`, une autre `git grep --no-index` sur /dev/null, par erreur et sans lire de fichier du projet. `wc`, `tail` et `tr` ont servi à raccourcir des sorties de git.
 - Vague 3 : un `| cat` ajouté par erreur derrière `git ls-files` (noms de fichiers seulement). Pas recommencé.
