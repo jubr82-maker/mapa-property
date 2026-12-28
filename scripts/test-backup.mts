@@ -116,11 +116,13 @@ await test("nuit : fichier chiffre puis dechiffrable, resume sans contenu, resul
 
 await test("nuit : rotation appliquee par la tache elle-meme", async () => {
   const { deps, store } = fakeDeps();
-  for (let i = 0; i < 31; i++) store.set(`backups/nightly/${stampOf(new Date(Date.UTC(2026, 8, 1 + i, 1)))}.json.gz.enc`, Buffer.from("x"));
+  // Une vraie sauvegarde a toujours son resume ; sans lui, elle ne compte pas (controle neutre N5).
+  for (let i = 0; i < 31; i++) for (const fin of ["json.gz.enc", "counts.json"]) store.set(`backups/nightly/${stampOf(new Date(Date.UTC(2026, 8, 1 + i, 1)))}.${fin}`, Buffer.from("x"));
   const r = await runNightlyBackup(deps);
   assert.ok(r.ok);
   assert.equal(listStamps([...store.keys()].map((key) => ({ key }))).length, 30);
-  assert.equal(r.deleted, 2);
+  assert.equal(store.size, 60, "chaque sauvegarde avec son resume");
+  assert.equal(r.deleted, 4, "2 sauvegardes x 2 fichiers");
 });
 
 await test("echec signale : cle absente (aucun fichier envoye), export en erreur", async () => {

@@ -19,7 +19,9 @@ copie chiffrée hors de Supabase, dans Cloudflare R2.
 - Contrôles de chaque nuit : le nombre de lignes lues est comparé à celui que
   compte la base, puis le fichier déposé est relu et déchiffré. Un écart ou un
   fichier abîmé compte comme un échec, et aucune ancienne sauvegarde n'est
-  alors effacée. Si une table perd plus de la moitié de ses lignes, l'e-mail du
+  alors effacée. Le fichier abîmé est retiré. Le résumé `.counts.json` n'est
+  déposé qu'après une relecture réussie : un fichier sans résumé ne compte pas
+  comme une sauvegarde et ne prend jamais la place d'une bonne. Si une table perd plus de la moitié de ses lignes, l'e-mail du
   matin le dit dans son objet.
 - Conservation : une sauvegarde par jour pendant 30 jours, et les cinq
   dernières quoi qu'il arrive ; la tâche supprime elle-même les plus anciennes.
@@ -170,7 +172,9 @@ confirmation tapée.
    ```
 
    `--nouvelle-adresse` change l'adresse de l'ancien projet dans les liens des
-   photos. Autre nuit : `--key backups/nightly/<date>.json.gz.enc` à la place
+   photos. `--latest` prend la dernière sauvegarde qui a son résumé, donc
+   relue avec succès ; le script dit si un fichier plus récent est laissé de
+   côté. Autre nuit : `--key backups/nightly/<date>.json.gz.enc` à la place
    de `--latest`.
 6. Lire la fin. « restauration terminee » : tout est en place, chaque table a
    ses lignes. Les lignes « A VERIFIER » disent ce qui est à regarder à la

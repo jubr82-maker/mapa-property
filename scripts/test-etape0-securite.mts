@@ -245,7 +245,8 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "lib/security/field-crypto.ts": [1, 1],
     "lib/security/formulaires-crypto.ts": [1, 3],
     "lib/security/lead-crypto.ts": [1, 2],
-    "scripts/chiffrer-existant.mts": [1, 2],
+    // Controle neutre N1 : une lecture de plus, pour reconnaitre une valeur chiffree avec une autre cle.
+    "scripts/chiffrer-existant.mts": [1, 3],
   };
   assert.deepEqual(reel, Object.fromEntries(Object.entries(ATTENDU).map(([f, [c, d]]) => [f, `${c} chiffre, ${d} dechiffre`])));
 });

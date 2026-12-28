@@ -11,6 +11,7 @@
 //   read -s "RESTORE_DB_URL?Adresse : " && export RESTORE_DB_URL
 //   node --import tsx scripts/restore-backup.mjs --latest
 // Quelle sauvegarde : --latest | --key <objet R2> | --file <chemin local>.
+// --latest prend la derniere sauvegarde relue la nuit meme (avec son resume).
 // Quoi faire :
 //   --sql-out <fichier>      ecrit le SQL sans toucher a aucune base. Jamais
 //                            dans le dossier d'un projet : refuse.
@@ -76,9 +77,11 @@ async function loadEncrypted() {
   if (!isBackupR2Configured()) throw new Error("R2 non configure (.env.local : R2_ACCOUNT_ID, R2_BACKUP_*).");
   let key = arg("key");
   if (!key && flag("latest")) {
-    const objects = await listBackupR2Objects("backups/nightly/");
-    key = objects.map((o) => o.key).filter((k) => k.endsWith(".json.gz.enc")).sort().pop();
-    if (!key) throw new Error("aucune sauvegarde nocturne dans R2.");
+    const { derniereBonne } = await import("../lib/backup/rotation.ts");
+    const { cle, ignorees } = derniereBonne(await listBackupR2Objects("backups/nightly/"));
+    if (ignorees) log(`ATTENTION : ${ignorees} fichier(s) plus recent(s) sans resume (.counts.json), jamais relu(s) ou abime(s) : non pris. En choisir un : --key.`);
+    if (!cle) throw new Error("aucune sauvegarde nocturne verifiee dans R2.");
+    key = cle;
   }
   if (!key) throw new Error("indiquer --file, --key ou --latest.");
   log(`lecture de ${key}`);

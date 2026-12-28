@@ -12,10 +12,27 @@ export function backupStamp(key: string): string | null {
   return key.match(/^backups\/nightly\/(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z)\.(json\.gz\.enc|counts\.json)$/)?.[1] ?? null;
 }
 
-/** Sauvegardes presentes, de la plus recente a la plus ancienne. */
+/** Fichiers de sauvegarde, avec ou sans resume, du plus recent au plus ancien. */
+function fichiers(objects: StoredObject[]): { bonnes: string[]; sansResume: string[] } {
+  const dates = (fin: string) => new Set(objects.filter((o) => o.key.endsWith(fin)).map((o) => backupStamp(o.key)).filter((s): s is string => !!s));
+  const resumes = dates(".counts.json");
+  const toutes = [...dates(".json.gz.enc")].sort().reverse();
+  return { bonnes: toutes.filter((s) => resumes.has(s)), sansResume: toutes.filter((s) => !resumes.has(s)) };
+}
+
+/**
+ * Sauvegardes presentes, de la plus recente a la plus ancienne. Le resume est
+ * depose seulement apres la relecture complete du fichier : sans lui, le
+ * fichier est abime ou n'a jamais ete relu, il ne compte pas (N5).
+ */
 export function listStamps(objects: StoredObject[]): string[] {
-  const stamps = new Set(objects.filter((o) => o.key.endsWith(".json.gz.enc")).map((o) => backupStamp(o.key)).filter((s): s is string => !!s));
-  return [...stamps].sort().reverse();
+  return fichiers(objects).bonnes;
+}
+
+/** Derniere bonne sauvegarde, et nombre de fichiers plus recents ignores faute de resume. */
+export function derniereBonne(objects: StoredObject[]): { cle: string | null; ignorees: number } {
+  const { bonnes, sansResume } = fichiers(objects);
+  return { cle: bonnes[0] ? `${NIGHTLY_PREFIX}${bonnes[0]}.json.gz.enc` : null, ignorees: sansResume.filter((s) => !bonnes[0] || s > bonnes[0]).length };
 }
 
 /** Sauvegardes du jour gardees en plus, si plusieurs ont ete lancees a la main. */
@@ -24,13 +41,18 @@ const DERNIERES_GARDEES = 5;
 /**
  * Objets a supprimer : on garde la derniere sauvegarde de chacun des `keep`
  * jours les plus recents, et les cinq dernieres quoi qu'il arrive. Avant (E21),
- * 30 lancements a la main le meme jour chassaient tout l'historique.
+ * 30 lancements a la main le meme jour chassaient tout l'historique. Les
+ * fichiers sans resume suivent la meme regle, comptes a part : ils ne prennent
+ * jamais la place d'une bonne sauvegarde et ne s'accumulent pas.
  */
 export function keysToDelete(objects: StoredObject[], keep = KEEP_BACKUPS): string[] {
-  const stamps = listStamps(objects);
-  const parJour = new Map<string, string>();
-  for (const s of stamps) if (!parJour.has(s.slice(0, 10))) parJour.set(s.slice(0, 10), s);
-  const keepStamps = new Set([...[...parJour.values()].slice(0, keep), ...stamps.slice(0, DERNIERES_GARDEES)]);
+  const aGarder = (stamps: string[]): string[] => {
+    const parJour = new Map<string, string>();
+    for (const s of stamps) if (!parJour.has(s.slice(0, 10))) parJour.set(s.slice(0, 10), s);
+    return [...[...parJour.values()].slice(0, keep), ...stamps.slice(0, DERNIERES_GARDEES)];
+  };
+  const { bonnes, sansResume } = fichiers(objects);
+  const keepStamps = new Set([...aGarder(bonnes), ...aGarder(sansResume)]);
   return objects.filter((o) => {
     const s = backupStamp(o.key);
     return s !== null && !keepStamps.has(s);

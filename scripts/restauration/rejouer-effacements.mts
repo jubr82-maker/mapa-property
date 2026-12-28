@@ -107,12 +107,12 @@ async function main(): Promise<number> {
   const { config } = await import("dotenv");
   config({ path: join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".env.local"), quiet: true });
   const { decryptBackup, parseBackupKey } = await import("../../lib/backup/crypto");
-  const { NIGHTLY_PREFIX } = await import("../../lib/backup/rotation");
+  const { derniereBonne, NIGHTLY_PREFIX } = await import("../../lib/backup/rotation");
   const { getBackupFromR2, isBackupR2Configured, listBackupR2Objects } = await import("../../lib/r2");
   if (!isBackupR2Configured()) throw new Error("stockage des sauvegardes non configure (R2_ACCOUNT_ID, R2_BACKUP_...).");
   const cle = parseBackupKey(process.env.BACKUP_ENCRYPTION_KEY);
-  const objet = i > 0 ? process.argv[i + 1] : (await listBackupR2Objects(NIGHTLY_PREFIX)).map((x) => x.key).filter((k) => k.endsWith(".json.gz.enc")).sort().pop();
-  if (!objet) throw new Error("aucune sauvegarde trouvee dans R2.");
+  const objet = i > 0 ? process.argv[i + 1] : derniereBonne(await listBackupR2Objects(NIGHTLY_PREFIX)).cle;
+  if (!objet) throw new Error("aucune sauvegarde verifiee trouvee dans R2.");
   const contenu = JSON.parse(gunzipSync(decryptBackup(await getBackupFromR2(objet), cle)).toString("utf8")) as { data?: Record<string, Effacement[]> };
   const effacements = contenu.data?.effacements;
   if (!effacements) throw new Error("cette sauvegarde n'a pas de table effacements (SQL 78b pas lance avant elle).");

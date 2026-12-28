@@ -36,13 +36,16 @@ async function lireResume(deps: NightlyDeps, stamp: string): Promise<BackupSumma
   }
 }
 
-async function relue(deps: NightlyDeps, fileKey: string, key: Buffer, creeLe: string, counts: Record<string, number>): Promise<boolean> {
+/** « non_lue » : le stockage n'a pas rendu le fichier, qui est peut-etre bon. */
+async function relire(deps: NightlyDeps, fileKey: string, key: Buffer, creeLe: string, counts: Record<string, number>): Promise<"bonne" | "abimee" | "non_lue"> {
+  const brut = await deps.read(fileKey).catch(() => null);
+  if (!brut?.length) return "non_lue";
   try {
-    const p = JSON.parse(gunzipSync(decryptBackup(await deps.read(fileKey), key)).toString("utf8")) as BackupPayload;
+    const p = JSON.parse(gunzipSync(decryptBackup(brut, key)).toString("utf8")) as BackupPayload;
     const lus = rowCounts(p);
-    return p.created_at === creeLe && Object.keys(lus).length === Object.keys(counts).length && Object.entries(counts).every(([t, n]) => lus[t] === n);
+    return p.created_at === creeLe && Object.keys(lus).length === Object.keys(counts).length && Object.entries(counts).every(([t, n]) => lus[t] === n) ? "bonne" : "abimee";
   } catch {
-    return false;
+    return "abimee";
   }
 }
 
@@ -61,9 +64,12 @@ export async function runNightlyBackup(deps: NightlyDeps): Promise<NightlyResult
     const precedente = listStamps(await deps.list(NIGHTLY_PREFIX))[0];
     const veille = precedente ? await lireResume(deps, precedente) : null;
     await deps.put(fileKey, encrypted, "application/octet-stream");
-    // E20 : relue dans le stockage et dechiffree. Un fichier abime ne compte
-    // jamais comme une sauvegarde, et rien d'ancien n'est alors efface.
-    if (!(await relue(deps, fileKey, key, payload.created_at, counts))) throw new Error("relecture_impossible");
+    // E20 : relue dans le stockage et dechiffree. Un fichier abime est retire,
+    // un fichier non relu reste sans resume : ni l'un ni l'autre ne compte comme
+    // une sauvegarde (rotation.ts), et rien d'ancien n'est alors efface.
+    const etat = await relire(deps, fileKey, key, payload.created_at, counts);
+    if (etat === "abimee") await deps.remove(fileKey).catch(() => {});
+    if (etat !== "bonne") throw new Error("relecture_impossible");
     const summary: BackupSummary = { stamp, created_at: now.toISOString(), size_bytes: encrypted.length, counts };
     await deps.put(`${NIGHTLY_PREFIX}${stamp}.counts.json`, Buffer.from(JSON.stringify(summary)), "application/json");
     const objects = await deps.list(NIGHTLY_PREFIX);

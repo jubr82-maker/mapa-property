@@ -105,6 +105,7 @@ C'est la clé la plus importante du site. **Sans elle, les données des clients 
 Elle sert aussi à calculer les empreintes qui retrouvent un client par son e-mail ou son téléphone, et repèrent les doublons.
 
 - **Ne jamais la changer.** Une nouvelle valeur rend tout ce qui est écrit au-dessus illisible (« Donnée chiffrée illisible ») et fait rater la recherche des clients. Rien n'est perdu tant que l'ancienne clé existe : la remettre suffit.
+- Les quatre scripts `scripts/chiffrer-*.mts` chiffrent d'anciennes données encore en clair, avec la clé chargée sur le Mac. Ils essaient d'abord cette clé sur des valeurs déjà chiffrées de la base et s'arrêtent, sans rien écrire, si elle n'est pas celle du site. S'il n'y a encore aucune valeur chiffrée, ils s'arrêtent aussi et disent quoi faire. L'option `--sans-temoin` passe outre : seulement après avoir comparé soi-même la clé avec celle de Vercel.
 - Aucun script ne sait rechiffrer les données avec une nouvelle clé. Il faudrait l'écrire et l'essayer sur une copie avant de toucher à la variable.
 - En cas de vol de la clé : seule, elle ne sert à rien sans un accès à la base ou à une sauvegarde. Changer d'abord `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL` et les clés des sauvegardes, puis demander le script de rechiffrement.
 - Garder la clé dans le gestionnaire de mots de passe **et** sur papier dans un coffre. Les sauvegardes contiennent ces champs chiffrés : sans la clé, une restauration ne les relit pas.
