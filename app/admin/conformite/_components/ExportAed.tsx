@@ -11,7 +11,7 @@ import { useTranslations } from "next-intl";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { reverifierCodeAction } from "../actions";
 
-const REFUS_CONNUS = ["session", "code_absent", "code_ancien", "passkey_absente", "journal"] as const;
+const REFUS_CONNUS = ["session", "code_absent", "code_ancien", "passkey_absente", "journal", "lecture"] as const;
 const ERREURS_CODE = ["interdit", "code", "aucun_code", "echec"] as const;
 
 function nomDuFichier(disposition: string | null): string {

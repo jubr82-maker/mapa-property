@@ -42,6 +42,11 @@ export async function POST() {
 
   const date = new Date();
   const donnees = await chargerDonneesExport(svc);
+  // Audit I166 : un registre illisible, aucun fichier (et le journal le dit).
+  if (!donnees) {
+    await journaliser(svc, { qui, objet: "export_registres", action: "refus", export_id: exportId, detail: "lecture_impossible" });
+    return NextResponse.json({ ok: false, refus: "lecture" }, { status: 503, headers: NO_STORE });
+  }
   // Barriere IA (15 dec. 2026) : la fiche piege ne doit figurer dans aucun export.
   if (contientPiege(donnees, { reference: true })) await signalerPiege("piege_export", "registres_aed");
   const fichier = await construireClasseur({ donnees, exportId, date });

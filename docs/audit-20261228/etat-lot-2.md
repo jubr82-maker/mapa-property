@@ -20,6 +20,7 @@ Un seul état par défaut : CORRIGÉ, PRÉPARÉ POUR JULIEN, RESTANT, FAUX DÉFA
 | E17 | CORRIGÉ | Pièce introuvable ou table absente : « COPIE INCOMPLETE », code 1, date non notée, le rappel mensuel continue ; le fichier reste. `scripts/test-audit-2-copie-kyc.mts` : 9 échecs avant pour ce groupe, 10 réussites après ; `scripts/test-copie-hors-ligne-kyc.mts` rendu plus strict. |
 | E18 | CORRIGÉ | `scripts/relire-copie-kyc.mts --reprise-reelle` : nouveau projet vide seulement, base du site refusée, phrase à taper, pièces déposées, lignes dans un SQL qui garde les références et annule tout en cas d'erreur. Même contrôle. Le SQL produit n'a pas pu être exécuté sur une vraie base Postgres (aucune ici) : à essayer une fois sur un projet vide. |
 | G38 | CORRIGÉ | L'e-mail des documents d'une affaire est écrit dans la langue du client (français, anglais, allemand). `scripts/test-audit-2-mail.mts` : 3 échecs avant, 4 réussites après. L'aperçu de l'écran d'envoi est au lot 1 (demande plus bas). |
+| I166 | CORRIGÉ | Export AED : toutes les lignes, par pages de 1 000 ; un registre illisible, aucun fichier (réponse 503, refus noté au journal, message à l'écran). `scripts/test-audit-2-export.mts` : 4 échecs avant pour ce groupe, 4 réussites après. |
 
 ## Mineurs
 
@@ -32,4 +33,5 @@ Un seul état par défaut : CORRIGÉ, PRÉPARÉ POUR JULIEN, RESTANT, FAUX DÉFA
 | IA22 | CORRIGÉ | Veille : seul « Intégré(e)(s) » compte comme fait, « Intégrer la règle » reste à faire. `lib/conformite/ecrans/espace.ts`, `etatVeille`. |
 | A40, I175 | CORRIGÉ | Copie hors ligne : demandes, historique, fusions, doublons écartés, lots d'import, questions en attente et liste des effacements ajoutés ; ce qui n'est pas copié est écrit en tête du fichier. Même contrôle que E17. |
 | A32 (copie KYC) | CORRIGÉ | Reprise : une personne effacée depuis la copie revient vide, une personne tenue par une opération est comptée à l'écran. Reconnue par son e-mail ou son téléphone. Même contrôle. La part « sauvegarde de nuit » est au lot 6. |
+| I191, I207 (part des documents) | CORRIGÉ | Nom de l'export AED, espace conformité et date de remise des documents : jour de Luxembourg. Même contrôle que I166. |
 | IA24 | CORRIGÉ | Registres, réglages et journal : panne affichée « Lecture impossible », jamais une liste vide. La liste des dossiers et le registre des alertes sont suivis avec I168 et IA20. |

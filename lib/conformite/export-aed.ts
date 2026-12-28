@@ -14,6 +14,7 @@ import {
   AUTORITES, DECISIONS, ETATS_REPRISE, GRAVITES_INCIDENT, libelle, NIVEAUX_RISQUE, RESULTATS_CONTROLE,
   RESULTATS_FILTRAGE, ROLES, SOURCES_FILTRAGE, TYPES_CONTROLE, TYPES_FORMATION, VALIDATEURS,
 } from "@/lib/conformite/listes";
+import { luxembourgIsoDate } from "@/lib/datetime";
 
 type Ligne = Record<string, unknown>;
 type TypeCol = "texte" | "long" | "date" | "dateheure" | "nombre" | "oui_non";
@@ -254,20 +255,36 @@ const SELECTIONS: Record<string, { table: string; select: string; ordre: string;
   reprise: { table: "registre_reprise_dossiers", select: "*,crm_affaires(reference)", ordre: "annee" },
 };
 
-/** Lit les registres (cle service, apres la triple verification). Vigilance : dossiers a risque eleve. */
-export async function chargerDonneesExport(svc: SupabaseClient): Promise<Record<string, Ligne[]>> {
+const PAGE = 1000;
+
+/**
+ * Lit les registres (cle service, apres la triple verification). Vigilance :
+ * dossiers a risque eleve. Audit I166 : toutes les lignes, par pages de 1 000
+ * (limite de la base, ordre fixe grace a l'identifiant) ; une seule lecture en
+ * panne rend null, jamais un onglet vide dans un fichier remis a l'AED.
+ */
+export async function chargerDonneesExport(svc: SupabaseClient): Promise<Record<string, Ligne[]> | null> {
   const out: Record<string, Ligne[]> = {};
   for (const f of FEUILLES) {
     const s = SELECTIONS[f.cle];
-    let q = svc.from(s.table).select(s.select);
-    if (s.seulement) q = q.eq(s.seulement[0], s.seulement[1]);
-    const { data, error } = await q.order(s.ordre, { ascending: true }).limit(20000);
-    if (error) console.error("[conformite/export] lecture impossible", { feuille: f.cle, code: error.code });
-    out[f.cle] = (data ?? []) as unknown as Ligne[];
+    const lignes: Ligne[] = [];
+    for (let de = 0; ; de += PAGE) {
+      let q = svc.from(s.table).select(s.select);
+      if (s.seulement) q = q.eq(s.seulement[0], s.seulement[1]);
+      const { data, error } = await q.order(s.ordre, { ascending: true }).order("id").range(de, de + PAGE - 1);
+      if (error || !data) {
+        console.error("[conformite/export] lecture impossible", { code: error?.code });
+        return null;
+      }
+      lignes.push(...(data as unknown as Ligne[]));
+      if (data.length < PAGE) break;
+    }
+    out[f.cle] = lignes;
   }
   return out;
 }
 
+/** Jour de Luxembourg (audit I191). */
 export function nomFichierExport(date: Date): string {
-  return `MAPA-Registres-AED-${date.toISOString().slice(0, 10)}.xlsx`;
+  return `MAPA-Registres-AED-${luxembourgIsoDate(date)}.xlsx`;
 }

@@ -46,10 +46,10 @@ export function montant(n: number | null | undefined): string | null {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
-/** "2026-12-09" -> "09/12/2026". */
+/** "2026-12-09" -> "09/12/2026" ; un instant : son jour a Luxembourg (audit I207). */
 export function dateCourte(v: string | Date | null | undefined): string | null {
   if (!v) return null;
-  const iso = v instanceof Date ? v.toISOString() : v;
+  const iso = v instanceof Date ? luxembourgIsoDate(v) : v;
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
 }
