@@ -1,11 +1,21 @@
 // Barriere IA (15 dec. 2026) : reprise des lignes deja en base des tables
 // de formulaires (leads, estimation_requests, offmarket_requests,
-// nda_requests, arcova_waitlist). Lancee par Julien, coffre charge
-// (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, FIELD_ENCRYPTION_KEY
-// dans l'environnement), APRES le SQL 56 et la mise en ligne :
+// nda_requests, arcova_waitlist), et depuis l'audit du 28 dec. 2026 des
+// mandats et des donnees privees des recherches (property_search_private).
+// Lancee par Julien, coffre charge (NEXT_PUBLIC_SUPABASE_URL,
+// SUPABASE_SERVICE_ROLE_KEY, FIELD_ENCRYPTION_KEY dans l'environnement ; la
+// MEME cle que le site en ligne). Ordre exact, sans sauter d'etape :
 //
+//   1. SQL 78 (supabase/manual/78_chiffrement_mandats.sql) : copie de
+//      sauvegarde et colonnes d'empreinte ;
+//   2. mise en ligne du site ;
+//   3. essai, puis reprise, sans rien modifier dans l'admin pendant ce temps :
 //   node --import tsx scripts/chiffrer-existant.mts               essai (par defaut) : compte, n'ecrit rien
 //   node --import tsx scripts/chiffrer-existant.mts --appliquer   chiffre et calcule les empreintes
+//      puis un nouvel essai : attendu, 0 a chiffrer partout ;
+//   4. SQL 79 (contraintes) : la base refuse ensuite une valeur en clair.
+//
+// Coupure au milieu : relancer la meme commande, elle reprend ce qui reste.
 //
 // Pour chaque ligne : les champs personnels encore en clair sont chiffres
 // (f1:, contexte table.champ) ; ce qui commence deja par f1: est laisse tel
@@ -19,6 +29,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   CHAMPS_FORMULAIRES,
   CHAMPS_JSON_FORMULAIRES,
+  cleFormulaire,
   DONNEE_ILLISIBLE,
   ligneEnClair,
   ouvrirFormulaire,
@@ -71,16 +82,17 @@ export function reprendreLigne(table: TableFormulaire, ligne: Ligne, key: Buffer
   return { patch: Object.keys(patch).length ? patch : null, clair, empreintes: manqueEmail || manqueTel, illisible };
 }
 
-async function reprendreTable(svc: SupabaseClient, table: TableFormulaire, key: Buffer, appliquer: boolean, taillePage: number): Promise<Compte | "sql56_absent" | "table_absente"> {
+async function reprendreTable(svc: SupabaseClient, table: TableFormulaire, key: Buffer, appliquer: boolean, taillePage: number): Promise<Compte | "sql_absent" | "table_absente"> {
+  const cle = cleFormulaire(table);
   const c: Compte = { lues: 0, a_chiffrer: 0, empreintes_a_calculer: 0, deja_faites: 0, illisibles: 0, ecrites: 0, echecs: 0 };
   for (let debut = 0; ; debut += taillePage) {
-    const { data, error } = await svc.from(table).select("*").order("id", { ascending: true }).range(debut, debut + taillePage - 1);
+    const { data, error } = await svc.from(table).select("*").order(cle, { ascending: true }).range(debut, debut + taillePage - 1);
     if (error) {
       if (error.code === "42P01" || error.code === "PGRST205") return "table_absente";
       throw new Error(`lecture_${table}`);
     }
     const lignes = (data ?? []) as Ligne[];
-    if (debut === 0 && lignes.length && !("empreinte_email" in lignes[0])) return "sql56_absent";
+    if (debut === 0 && lignes.length && !("empreinte_email" in lignes[0])) return "sql_absent";
     for (const l of lignes) {
       c.lues++;
       const r = reprendreLigne(table, l, key);
@@ -92,7 +104,7 @@ async function reprendreTable(svc: SupabaseClient, table: TableFormulaire, key: 
       if (r.clair) c.a_chiffrer++;
       if (r.empreintes) c.empreintes_a_calculer++;
       if (!appliquer) continue;
-      const { error: e } = await svc.from(table).update(r.patch).eq("id", l.id as string);
+      const { error: e } = await svc.from(table).update(r.patch).eq(cle, l[cle] as string);
       if (e) c.echecs++;
       else c.ecrites++;
     }
@@ -130,8 +142,8 @@ export async function principal(args: string[], env: Env, sortie: Sortie, opts: 
         sortie.info(`${table} : table absente, sautee.`);
         continue;
       }
-      if (r === "sql56_absent") {
-        sortie.erreur(`${table} : colonnes d'empreinte absentes. Executer le SQL 56 avant la reprise.`);
+      if (r === "sql_absent") {
+        sortie.erreur(`${table} : colonnes d'empreinte absentes. Executer le SQL ${table === "mandats" || table === "property_search_private" ? 78 : 56} avant la reprise.`);
         erreurs++;
         continue;
       }

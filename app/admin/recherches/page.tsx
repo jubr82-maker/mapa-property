@@ -6,6 +6,7 @@ import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
+import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { AdminTable } from "@/components/admin/AdminTable";
@@ -32,7 +33,7 @@ export default async function SearchesAdminPage() {
   const rows = (searchesRes.data as Row[] | null) ?? [];
   // Statuts presents dans la liste : chacun est explique une fois, au-dessus.
   const statuts = [...new Set(rows.map((r) => r.status))];
-  const mandates = (mandatesRes.data as MandateRow[] | null) ?? [];
+  const mandates = ouvrirFormulaires("mandats", mandatesRes.data as MandateRow[] | null);
   const tt = await getTranslations({ locale: ADMIN_LOCALE, namespace: "property_types" });
   const typeLabel = (v: string) => (tt.has(`type.${v}`) ? tt(`type.${v}`) : tp.has(`family_${v}`) ? tp(`family_${v}`) : v);
   await logSensitive({ actor: user.email, action: "list", target: "property_searches", count: rows.length });

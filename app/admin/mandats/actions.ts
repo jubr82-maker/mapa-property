@@ -11,6 +11,7 @@ import { getTranslations } from "next-intl/server";
 import { checkInput, inputMessage } from "@/lib/admin/input-guard";
 import { boundedNumber, isIsoDateOrTime, isRowId } from "@/lib/validators/input";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { DONNEE_ILLISIBLE, ouvrirFormulaire, saisieIllisible, scellerFormulaire } from "@/lib/security/formulaires-crypto";
 import { safeError } from "@/lib/security/safe-log";
 
 // Messages d'erreur affiches a l'ecran (namespace "admin_mandats").
@@ -32,8 +33,12 @@ async function saveError(scope: string, error: DbError): Promise<ActionFailure> 
 // "authenticated all mandats" (USING auth.uid() IS NOT NULL) : tout
 // utilisateur Supabase Auth authentifie pouvait lire, modifier ou supprimer
 // n'importe quel mandat. Traitement aligne sur leads : requireAdmin()
-// (liste d'e-mails autorises) et supabaseService() (service_role). La policy
-// RLS elle-meme reste permissive (hors perimetre, aucun SQL).
+// (liste d'e-mails autorises) et supabaseService() (service_role).
+//
+// Audit du 28 dec. 2026 : identite, coordonnees, adresse, notes et historique
+// sont chiffres a chaque ecriture (scellerFormulaire). L'historique lu est
+// complete sans etre dechiffre : ses anciennes entrees sont deja scellees, et
+// une cle absente ne peut donc pas les abimer.
 // ============================================================================
 
 const TABLE = "mandats";
@@ -79,7 +84,7 @@ async function updateWorkflowStatusImpl(
 
   const { error } = await sb
     .from(TABLE)
-    .update({ workflow_status: newStatus, workflow_history: history })
+    .update(scellerFormulaire(TABLE, { workflow_status: newStatus, workflow_history: history }))
     .eq("id", id);
 
   if (error) throw await saveError("update", error);
@@ -112,7 +117,7 @@ async function addAdminNoteImpl(id: string, noteText: string) {
 
   const { error } = await sb
     .from(TABLE)
-    .update({ workflow_history: history, admin_notes: trimmed })
+    .update(scellerFormulaire(TABLE, { workflow_history: history, admin_notes: trimmed }))
     .eq("id", id);
 
   if (error) throw await saveError("update", error);
@@ -232,7 +237,10 @@ export async function updateMandat(
     return { ok: false, error: "invalid_status" };
   }
 
-  const { error } = await sb.from(TABLE).update(cleaned).eq("id", id);
+  // Fiche ouverte sans la bonne cle : ne pas remplacer la vraie valeur.
+  if (saisieIllisible(...Object.values(cleaned))) return { ok: false, error: DONNEE_ILLISIBLE };
+
+  const { error } = await sb.from(TABLE).update(scellerFormulaire(TABLE, cleaned)).eq("id", id);
   if (error) {
     console.error("[admin/mandats] updateMandat", safeError(error));
     return { ok: false, error: (await dbFailure(error, "mandats")).message };
@@ -291,7 +299,7 @@ export async function exportMandat(
       export_type: "mandat",
       exported_at,
       source: "MAPA Property - export RGPD",
-      mandat,
+      mandat: ouvrirFormulaire(TABLE, mandat as object),
     };
 
     const datePart = exported_at.slice(0, 10);

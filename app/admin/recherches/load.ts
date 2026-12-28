@@ -2,6 +2,7 @@
 // du client et modeles des 3 langues. Admin seulement (pages gardees).
 import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
+import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
 import { loadListingModels } from "@/lib/listing/model-server";
 import { isSearchType, type SearchStatus } from "@/lib/searches/search";
 import type { SearchFormInitial } from "@/components/admin/SearchForm";
@@ -61,9 +62,9 @@ export async function searchFromMandate(mandateId: string): Promise<{ initial: S
   const base = "id, client_name, client_email, client_phone, client_city, client_country, property_type, budget_min, budget_max, zones, notes, type_transaction";
   let res = await supabase.from("mandats").select(`${base}, min_bedrooms, min_surface`).eq("id", mandateId).maybeSingle();
   if (res.error) res = await supabase.from("mandats").select(base).eq("id", mandateId).maybeSingle();
-  const m = res.data as MandateRow | null;
   const init = emptySearch();
-  if (!m) return { initial: init, label: null };
+  if (!res.data) return { initial: init, label: null };
+  const m = ouvrirFormulaire("mandats", res.data as unknown as MandateRow);
   const type = (m.property_type ?? "").trim().toLowerCase();
   return {
     initial: {
@@ -92,7 +93,7 @@ export async function loadSearch(id: string): Promise<SearchFormInitial | null> 
   if (error || !data) return null;
   const r = data as Record<string, unknown>;
   const { data: priv } = await supabase.from("property_search_private").select("*").eq("search_id", id).maybeSingle();
-  const p = (priv ?? {}) as Record<string, unknown>;
+  const p = ouvrirFormulaire("property_search_private", (priv ?? {}) as Record<string, unknown>);
   const txt = (k: string) => (typeof r[k] === "string" ? (r[k] as string) : "");
   const sd = (r.search_data && typeof r.search_data === "object" ? r.search_data : {}) as { auto?: Record<string, boolean> };
   const transaction = r.transaction === "rent" ? "rent" : "sale";

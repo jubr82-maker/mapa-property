@@ -7,6 +7,7 @@ import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { isRowId } from "@/lib/validators/input";
 import { supabaseService } from "@/lib/supabase-service";
+import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
 import { buildFichePdf, type PdfSection } from "@/lib/admin/exports/pdf";
 import { pdfResponse, exportFicheFilename } from "@/lib/admin/exports/http";
 import { fmtDateShort, fmtDateTimeShort, fmtEuro } from "@/lib/admin/exports/format";
@@ -72,7 +73,7 @@ export async function GET(
   if (!row) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
-  const mandat = row as unknown as MandatFull;
+  const mandat = ouvrirFormulaire("mandats", row as unknown as MandatFull);
   const history: HistoryEntry[] = Array.isArray(mandat.workflow_history) ? mandat.workflow_history : [];
   const isRecherche = mandat.type_transaction === "recherche";
   const montantCle = isRecherche ? mandat.budget_max : mandat.prix_mise_en_vente;

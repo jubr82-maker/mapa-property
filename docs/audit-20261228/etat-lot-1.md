@@ -1,0 +1,73 @@
+# Lot 1, clients et CRM : état des corrections
+
+## Vague 1 (bloquants)
+
+| Défaut | État | Preuve |
+|---|---|---|
+| A1 : mandats enregistrés en clair | CORRIGÉ dans le code. Les lignes déjà en base sont PRÉPARÉ POUR JULIEN (SQL 78, reprise, SQL 79) | Commit qui ajoute ce fichier ; `scripts/test-audit-1-mandats.mts` : 19 échecs sur 19 avant, 19 réussis après |
+| A2 : données privées des recherches en clair (property_search_private) | CORRIGÉ dans le code. Les lignes déjà en base sont PRÉPARÉ POUR JULIEN (mêmes fichiers) | Même commit, même contrôle |
+| A15 : un texte illisible pouvait être recopié dans un mandat | CORRIGÉ avec A1 : la conversion est refusée | Même commit, essai « clé différente » |
+
+A1 et A2 partagent la liste des champs chiffrés, le script de reprise, les deux SQL et le contrôle : un seul commit.
+
+Les autres défauts du lot sont pour la vague 3. Ils ne sont pas commencés et seront ajoutés ici.
+
+### Ce qui est chiffré
+
+- mandats : nom, e-mail, téléphone, ville du client, adresse du bien, notes, notes de l'admin, notes de l'historique (workflow_history).
+- property_search_private : nom, e-mail, téléphone, adresse actuelle, notes.
+- Restent en clair : budgets (dont budget_exact), pays du client, zones, prix, dates, statuts.
+
+### Ordre exact pour Julien
+
+1. `supabase/manual/78_chiffrement_mandats.sql`, en entier. Attendu : quatre lignes OK.
+2. Mise en ligne du site.
+3. Reprise, coffre chargé, avec la même clé que le site en ligne. Ne rien modifier dans l'admin pendant ce temps, une modification faite au même moment pourrait être écrasée.
+   - essai : `node --import tsx scripts/chiffrer-existant.mts`
+   - reprise : `node --import tsx scripts/chiffrer-existant.mts --appliquer`
+   - nouvel essai. Attendu : 0 à chiffrer et 0 illisible pour chaque table.
+   - en cas de coupure : relancer la même commande.
+4. `supabase/manual/79_contraintes_chiffrement_mandats.sql`. Il s'arrête s'il reste une valeur en clair.
+5. Relire quelques mandats et recherches dans l'admin, puis supprimer les deux copies en clair (lignes prêtes à la fin du SQL 78).
+
+Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont encore en clair (essayé sur la fausse base).
+
+### Contrôles lancés le 28/12/2026
+
+| Contrôle | Résultat |
+|---|---|
+| test-audit-1-mandats | 19 réussis, 0 échec |
+| test-barriere-ia (mis à jour, plus strict) | 34 réussis, 0 échec |
+| test-etape0-securite (mis à jour, plus strict) | 14 réussis, 0 échec |
+| test-gardes-actions | 7 réussis, 0 échec |
+| test-etape1-donnees | 15 réussis, 0 échec |
+| test-etape1-portes | 27 réussis, 0 échec |
+| test-serie4 | 22 réussis, 0 échec |
+| test-chantier2b-contacts | 24 réussis, 1 échec déjà noté dans controles.md (contrôle périmé, traductions) |
+| test-etape1-journal | 17 réussis, 1 échec déjà noté dans controles.md (deux libellés du journal absents) |
+| tsc | 2 erreurs, toutes dans scripts/test-audit-4-estimation.mts (lot 4, en cours) |
+
+### Non vérifié
+
+- Les SQL 78 et 79 n'ont jamais été exécutés : pas de PostgreSQL ici. Ils sont seulement relus et contrôlés comme du texte.
+- Aucun serveur, aucun build, aucun écran ouvert dans un navigateur.
+- Le PDF d'un mandat sort sans erreur, mais son texte n'a pas été relu.
+
+## Demandes à un autre lot
+
+- Lot 3 : `lib/ia/contacts-base.ts` ne connaît pas les noms des tables mandats et property_search_private (A25). Ma correction ne le casse pas. Les noms y sont maintenant chiffrés : il faut les ouvrir comme ceux des leads.
+- Lots 6 et 9 : ajouter `mandats_sauvegarde_78` et `property_search_private_sauvegarde_78` aux contrôles de fuite et au registre des tables, tant que ces copies existent.
+
+## Décisions de Julien
+
+- Clé de chiffrement absente : aujourd'hui le mandat est enregistré en clair, comme pour les autres formulaires. Proposition : refuser l'enregistrement pour ces deux tables, que seul l'admin remplit (aucune demande de client ne serait perdue). Le SQL 79 a déjà cet effet.
+- Supprimer les deux copies en clair après l'étape 5. Les sauvegardes de nuit déjà faites gardent les anciennes valeurs jusqu'à leur remplacement.
+
+## Refus et écarts
+
+- Aucun refus.
+- Au tout début, avant d'avoir lu les règles, une commande du terminal a utilisé cd, ls, cat, echo et grep sur docs/audit-20261228. Ensuite, lecture avec Read seulement.
+- Le contrôle test-audit-1-mandats parcourt lui-même app, lib et components pour tenir la liste fermée des fichiers qui touchent les deux tables. Il m'a signalé `lib/security/controle-fuite.ts`, que j'ai ensuite ouvert avec Read.
+- Un essai de ce contrôle a échoué une fois après la correction, à cause d'un défaut du contrôle lui-même : il comparait toutes les tables. Il compare maintenant les deux tables et exige que l'essai ne fasse que des lectures.
+- Écart avec l'inventaire : l'historique d'un mandat n'est pas déchiffré avant d'y ajouter une ligne. Avec une clé absente, le déchiffrer l'aurait abîmé.
+- L'inventaire oubliait une lecture du nom du client dans `app/admin/recherches/page.tsx` : corrigée.

@@ -1,6 +1,7 @@
 "use server";
 
-import { scellerFormulaire } from "@/lib/security/formulaires-crypto";
+import { ouvrirFormulaire, saisieIllisible, scellerFormulaire } from "@/lib/security/formulaires-crypto";
+import { insertScelle } from "@/lib/lead-insert";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseService } from "@/lib/supabase-service";
@@ -214,8 +215,9 @@ export async function convertLeadToMandat(
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, error: "unauthorized" };
   if (!isRowId(leadId)) return { ok: false, error: "lead_not_found" };
-  // mandats reste sur le client session (RLS fonctionnelle, hors périmètre
-  // de ce correctif) ; leads passe par service_role (cf. plus haut).
+  // mandats passe par la session de l'administrateur (règles d'accès de la
+  // base), leads par service_role (cf. plus haut). Le mandat est écrit
+  // chiffré, comme le lead (insertScelle).
   const sb = admin.supabase;
 
   // 1. Charger le lead.
@@ -246,8 +248,8 @@ export async function convertLeadToMandat(
     message: string | null;
   };
   const l = openLead(lead as LeadRow);
-  // Cle absente ou differente : rien n'est recopie dans le mandat.
-  if (l.phone === LEAD_LOCKED || l.message === LEAD_LOCKED) return { ok: false, error: LEAD_LOCKED };
+  // Un seul champ illisible (cle absente ou differente) : rien n'est recopie.
+  if (saisieIllisible(l.first_name, l.last_name, l.email, l.phone, l.message)) return { ok: false, error: LEAD_LOCKED };
 
   // 2. Anti-doublon : un mandat existe-t-il déjà pour ce lead_id ?
   const { data: existing, error: existingError } = await sb
@@ -308,11 +310,7 @@ export async function convertLeadToMandat(
     workflow_status: "new",
   };
 
-  const { data: inserted, error: insertError } = await sb
-    .from("mandats")
-    .insert(payload as never)
-    .select("id")
-    .single();
+  const { data: inserted, error: insertError } = await insertScelle(sb, "mandats", payload, "id");
 
   if (insertError) {
     console.error("[admin/leads] convertLeadToMandat", safeError(insertError));
@@ -366,7 +364,7 @@ export async function exportLead(
       .eq("lead_id", id);
     if (mandatsError) return { ok: false, error: (await dbFailure(mandatsError, "leads")).message };
     const mandat_associe =
-      Array.isArray(mandats) && mandats.length > 0 ? mandats[0] : null;
+      Array.isArray(mandats) && mandats.length > 0 ? ouvrirFormulaire("mandats", mandats[0] as object) : null;
 
     const exported_at = new Date().toISOString();
     const data = {

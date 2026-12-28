@@ -92,10 +92,18 @@ function ligneFausse(table: (typeof fc.TABLES_FORMULAIRES)[number]): Record<stri
   if (src.telephone) l[src.telephone] = FAUX.tel;
   for (const [col, cles] of Object.entries(fc.CHAMPS_JSON_FORMULAIRES[table] ?? {})) l[col] = Object.fromEntries([...cles.map((c) => [c, `${FAUX.nom} ${c}`]), ["surface", 120]]);
   l.workflow_history = [{ at: "2026-12-15T08:00:00Z", status: "nouveau", note: `${FAUX.nom} note`, reason: `${FAUX.nom} raison` }];
+  // Cle propre a la table (property_search_private : search_id), sans colonne id.
+  const cle = fc.cleFormulaire(table);
+  if (cle !== "id") {
+    l[cle] = l.id;
+    delete l.id;
+  }
   return l;
 }
 
-await test("formulaires : chaque champ personnel des 5 tables chiffre (f1:), empreintes h1:, relu a l'identique", () => {
+await test("formulaires : chaque champ personnel des 7 tables chiffre (f1:), empreintes h1:, relu a l'identique", () => {
+  // Audit du 28 dec. 2026 : mandats et donnees privees des recherches (A1, A2).
+  assert.deepEqual([...fc.TABLES_FORMULAIRES].sort(), ["arcova_waitlist", "estimation_requests", "leads", "mandats", "nda_requests", "offmarket_requests", "property_search_private"]);
   for (const t of fc.TABLES_FORMULAIRES) {
     const l = ligneFausse(t);
     const s = fc.scellerFormulaire(t, l) as Record<string, unknown>;
@@ -152,7 +160,7 @@ await test("formulaires : insertScelle ecrit chiffre ; recherche admin par empre
     const enBase = JSON.stringify(db.tables[t]);
     for (const v of FAUSSES_VALEURS) assert.ok(!enBase.includes(v), `${t} : en clair dans la base`);
     const ids = await idsParEmpreinte(svc, t, "EXEMPLE1@domaine-test.lu");
-    assert.equal(ids.size, 1, `${t} : recherche par empreinte`);
+    assert.deepEqual([...ids], [String(ligneFausse(t)[fc.cleFormulaire(t)])], `${t} : recherche par empreinte`);
   }
   assert.equal((await idsParEmpreinte(svc, "leads", "Client Exemple 1")).size, 0, "un nom ne cherche pas par empreinte");
 });

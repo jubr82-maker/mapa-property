@@ -7,6 +7,7 @@ import { Retour } from "@/app/admin/_k/Retour";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
+import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { WorkflowSelect } from "@/components/admin/WorkflowSelect";
@@ -120,7 +121,7 @@ export default async function AdminMandatDetailPage({
     .maybeSingle();
 
   if (error || !data) notFound();
-  const mandat = data as unknown as MandatFull;
+  const mandat = ouvrirFormulaire("mandats", data as unknown as MandatFull);
   await logSensitive({ actor: user.email, action: "view", target: "mandats", id });
 
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_mandats" });

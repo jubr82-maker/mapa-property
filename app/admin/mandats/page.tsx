@@ -6,6 +6,8 @@ import { getTranslations } from "next-intl/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
+import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
+import { idsParEmpreinte } from "@/lib/admin/recherche-empreinte";
 import { WORKFLOW_STATUSES, type WorkflowStatus } from "@/components/admin/WorkflowBadge";
 import { ExcelExportButton } from "@/components/admin/ExcelExportButton";
 import { AidePage } from "@/components/admin/aide/AidePage";
@@ -103,6 +105,9 @@ export default async function AdminMandatsPage({
     mandats = (tryNew.data ?? []) as unknown as MandatRow[];
   }
 
+  // Dechiffres avant la recherche (lignes encore en clair inchangees).
+  mandats = ouvrirFormulaires("mandats", mandats);
+
   // Compteurs par section (sans filtre workflow).
   const sectionCounts: Record<Section, number> = {
     vente: 0,
@@ -135,10 +140,12 @@ export default async function AdminMandatsPage({
   }
   if (sp.q) {
     const needle = sp.q.toLowerCase();
+    // E-mail ou telephone exact, quelle que soit l'ecriture : par l'empreinte (SQL 78).
+    const exacts = await idsParEmpreinte(supabase, "mandats", sp.q);
     filtered = filtered.filter((m) => {
       const hay =
         `${m.client_email ?? ""} ${m.client_name ?? ""} ${m.client_phone ?? ""} ${m.client_city ?? ""} ${m.bien_adresse ?? ""}`.toLowerCase();
-      return hay.includes(needle);
+      return exacts.has(String(m.id)) || hay.includes(needle);
     });
   }
 

@@ -5,7 +5,8 @@
 //
 // Tables couvertes : demandes (leads, liste d'attente comprise : type
 // « waitlist »), demandes d'estimation, demandes off-market, demandes NDA,
-// liste ARCOVA. Les tables du CRM et du KYC restent dans
+// liste ARCOVA, et, ecrites seulement par l'admin, mandats et donnees
+// privees des recherches (audit du 28 dec. 2026). Les tables du CRM et du KYC restent dans
 // lib/conformite/chiffrement.ts (CHAMPS_CHIFFRES).
 //
 //   - scellerFormulaire : avant CHAQUE ecriture (API publiques, actions de
@@ -38,6 +39,11 @@ export const CHAMPS_FORMULAIRES = {
   nda_requests: ["full_name", "email", "phone"],
   // Liste ARCOVA : nom, coordonnees, societe et textes libres.
   arcova_waitlist: ["full_name", "first_name", "last_name", "email", "phone", "company", "reason", "message", "admin_notes"],
+  // Mandats et donnees privees des recherches (audit du 28 dec. 2026, SQL 78
+  // et 79). Restent en clair pour les filtres : statuts, types, dates,
+  // budgets, zones, pays.
+  mandats: ["client_name", "client_email", "client_phone", "client_city", "bien_adresse", "notes", "admin_notes"],
+  property_search_private: ["client_name", "client_email", "client_phone", "current_address", "notes"],
 } as const;
 
 export type TableFormulaire = keyof typeof CHAMPS_FORMULAIRES;
@@ -50,7 +56,12 @@ export const SOURCES_EMPREINTE: Record<TableFormulaire, { email: string; telepho
   offmarket_requests: { email: "email", telephone: "telephone" },
   nda_requests: { email: "email", telephone: "phone" },
   arcova_waitlist: { email: "email", telephone: "phone" },
+  mandats: { email: "client_email", telephone: "client_phone" },
+  property_search_private: { email: "client_email", telephone: "client_phone" },
 };
+
+/** Colonne qui identifie une ligne (cle primaire). */
+export const cleFormulaire = (table: TableFormulaire): "id" | "search_id" => (table === "property_search_private" ? "search_id" : "id");
 
 /**
  * Champs personnels a l'interieur d'une colonne JSON : l'instantane de la
@@ -68,6 +79,23 @@ const TEXTES_HISTORIQUE = ["note", "reason"] as const;
 
 /** Texte affiche si la cle manque ou a change : jamais le texte chiffre. */
 export const DONNEE_ILLISIBLE = "Donnée chiffrée illisible : vérifier la variable FIELD_ENCRYPTION_KEY";
+
+/**
+ * Saisie qui contient ce texte : un formulaire ouvert sans la bonne cle, puis
+ * enregistre. A refuser, sinon il remplacerait la vraie valeur chiffree.
+ */
+export const saisieIllisible = (...valeurs: unknown[]): boolean => valeurs.some((v) => typeof v === "string" && v.includes(DONNEE_ILLISIBLE));
+
+/** Ecriture refusee parce que les colonnes d'empreinte n'existent pas encore (SQL pas lance). */
+export const empreinteAbsente = (e: { code?: string; message?: string } | null): boolean => !!e && (e.code === "42703" || e.code === "PGRST204") && /empreinte_/.test(e.message ?? "");
+
+/** Meme ligne sans les empreintes, pour reessayer apres empreinteAbsente. */
+export function sansEmpreintes<R extends object>(ligne: R): R {
+  const out = { ...ligne } as Record<string, unknown>;
+  delete out.empreinte_email;
+  delete out.empreinte_telephone;
+  return out as R;
+}
 
 export function estTableFormulaire(t: string): t is TableFormulaire {
   return Object.prototype.hasOwnProperty.call(CHAMPS_FORMULAIRES, t);

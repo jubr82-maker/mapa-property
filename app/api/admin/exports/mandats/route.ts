@@ -4,6 +4,8 @@
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
+import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
+import { idsParEmpreinte } from "@/lib/admin/recherche-empreinte";
 import { buildExcelWorkbook, type ExcelColumn } from "@/lib/admin/exports/excel";
 import { excelResponse, exportListFilename } from "@/lib/admin/exports/http";
 import { toDateOrNull, toLuxembourgDateTimeCell } from "@/lib/admin/exports/format";
@@ -113,16 +115,20 @@ export async function GET(req: Request) {
     mandats = (tryNew.data ?? []) as unknown as MandatExportRow[];
   }
 
+  // Dechiffres avant la recherche, comme la page (lignes encore en clair inchangees).
+  mandats = ouvrirFormulaires("mandats", mandats);
+
   let filtered = section ? mandats.filter((m) => m.type_transaction === section) : mandats;
   if (migrationApplied && tab !== "all") {
     filtered = filtered.filter((m) => (m.workflow_status ?? "new") === tab);
   }
   if (q) {
     const needle = q.toLowerCase();
+    const exacts = await idsParEmpreinte(supabase, "mandats", q);
     filtered = filtered.filter((m) => {
       const hay =
         `${m.client_email ?? ""} ${m.client_name ?? ""} ${m.client_phone ?? ""} ${m.client_city ?? ""} ${m.bien_adresse ?? ""}`.toLowerCase();
-      return hay.includes(needle);
+      return exacts.has(String(m.id)) || hay.includes(needle);
     });
   }
 

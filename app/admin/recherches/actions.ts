@@ -30,6 +30,7 @@ import {
   publicBudgetRange,
   type SearchStatus,
 } from "@/lib/searches/search";
+import { DONNEE_ILLISIBLE, empreinteAbsente, saisieIllisible, sansEmpreintes, scellerFormulaire } from "@/lib/security/formulaires-crypto";
 import { safeError } from "@/lib/security/safe-log";
 
 const tS = () => getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_searches" });
@@ -92,6 +93,9 @@ export async function saveSearch(id: string | null, input: SearchFormPayload): P
   const { supabase, user } = admin;
   const t = await tS();
   try {
+    // Formulaire ouvert sans la bonne cle : ne pas remplacer la vraie valeur.
+    const c = input?.client ?? ({} as SearchFormPayload["client"]);
+    if (saisieIllisible(c.name, c.email, c.phone, c.current_address, c.notes)) return { ok: false, error: DONNEE_ILLISIBLE };
     const transaction = input?.transaction === "rent" ? "rent" : "sale";
     if (!isSearchType(input?.property_type)) return { ok: false, error: t("err_type") };
     const communes = (Array.isArray(input.communes) ? input.communes : []).map((c) => str(c, 80)).filter(Boolean).slice(0, 12);
@@ -178,21 +182,20 @@ export async function saveSearch(id: string | null, input: SearchFormPayload): P
       searchId = (created as { id: string }).id;
     }
 
-    const c = input.client ?? ({} as SearchFormPayload["client"]);
-    const { error: privErr } = await supabase.from("property_search_private").upsert(
-      {
-        search_id: searchId,
-        client_name: str(c.name, 200) || null,
-        client_email: str(c.email, 200) || null,
-        client_phone: str(c.phone, 60) || null,
-        budget_exact: budgetExact,
-        current_address: str(c.current_address, 300) || null,
-        notes: str(c.notes, 5000) || null,
-        source_mandate_id: str(c.source_mandate_id, 60) || null,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "search_id" },
-    );
+    // Identite du client chiffree avant l'ecriture ; sans les empreintes si le SQL 78 n'est pas encore lance.
+    const prive = scellerFormulaire("property_search_private", {
+      search_id: searchId,
+      client_name: str(c.name, 200) || null,
+      client_email: str(c.email, 200) || null,
+      client_phone: str(c.phone, 60) || null,
+      budget_exact: budgetExact,
+      current_address: str(c.current_address, 300) || null,
+      notes: str(c.notes, 5000) || null,
+      source_mandate_id: str(c.source_mandate_id, 60) || null,
+      updated_at: new Date().toISOString(),
+    });
+    let { error: privErr } = await supabase.from("property_search_private").upsert(prive, { onConflict: "search_id" });
+    if (empreinteAbsente(privErr)) ({ error: privErr } = await supabase.from("property_search_private").upsert(sansEmpreintes(prive), { onConflict: "search_id" }));
     if (privErr) throw await dbFailure(privErr, "saveSearch:private");
 
     await logAdminAction({ actorEmail: user.email, action: id ? "property_search_updated" : "property_search_created", targetTable: "property_searches", targetId: searchId, diff: { reference } });

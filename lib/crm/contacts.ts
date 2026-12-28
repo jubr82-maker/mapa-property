@@ -1135,8 +1135,9 @@ export async function chargerDemandes(svc: SupabaseClient): Promise<Demande[]> {
   }
   const { data: mandats, error: em } = await svc.from("mandats").select("id,created_at,client_name,client_email,client_phone,type_transaction,status").order("created_at", { ascending: true }).limit(5000);
   if (em) console.error("[crm/reprise] mandats illisibles", { code: em.code });
-  for (const m of ((mandats as Brut[] | null) ?? []).filter((r) => !supprime(r))) {
-    out.push({ origine_table: "mandats", origine_id: String(m.id), le: String(m.created_at ?? ""), ...couperNom(txt(m.client_name)), telephone: telLisible(m.client_phone), email: vide(txt(m.client_email)), roles: ROLES_MANDAT[String(m.type_transaction ?? "")] ?? [], source: "reprise_dossier", texte: null });
+  // Dechiffres ; une valeur illisible est ignoree (jamais un contact nomme « f1:... »).
+  for (const m of ouvrirFormulaires("mandats", ((mandats as Brut[] | null) ?? []).filter((r) => !supprime(r)))) {
+    out.push({ origine_table: "mandats", origine_id: String(m.id), le: String(m.created_at ?? ""), ...couperNom(telLisible(m.client_name)), telephone: telLisible(m.client_phone), email: vide(telLisible(m.client_email)), roles: ROLES_MANDAT[String(m.type_transaction ?? "")] ?? [], source: "reprise_dossier", texte: null });
   }
   return out.filter((d) => d.origine_id && (d.nom || d.prenom || d.telephone || d.email)).sort((x, y) => x.le.localeCompare(y.le));
 }
