@@ -26,6 +26,18 @@
 | J51, H37 | CORRIGÉ | trois liens de texte ; `test-etape1b-liens` et `compte-liens-internes` : 3 liens au moins, sans rien changer au contrôle |
 | J45 | CORRIGÉ | lien vers le simulateur existant, « Une version plus complète incluera » |
 | J70 | CORRIGÉ | « jamais publiés sur les portails », trois langues, quatre textes, même contrôle |
+| I46 | CORRIGÉ | base en panne : la fiche lève une erreur, la page précédente est gardée, jamais « introuvable » pendant 30 jours. `test-audit-7-fiches` : 12 échecs avant, 12 réussites après |
+| I113 | CORRIGÉ | plan du site : biens, off-market, journal et recherches lus sans repli, même contrôle. `seo/test-sitemaps`, `seo/test-sitemap-biens` réussis |
+| I4, F45 | CORRIGÉ | loyer « / mois » traduit, même contrôle |
+| I5 | CORRIGÉ | message rempli d'avance traduit, même contrôle |
+| I6 | CORRIGÉ | huit types de transaction traduits (`property.tx_detail`), même contrôle |
+| I7 | CORRIGÉ | points du carrousel et chambres traduits, même contrôle |
+| I43, J33 | CORRIGÉ | RCS, TVA et AE retirés de la page et des trois fichiers de messages, lien vers les mentions légales, même contrôle |
+| I48, F42 (ARCOVA) | CORRIGÉ | `arcova.back`, même contrôle |
+| I49, J73 | CORRIGÉ | `regionsInternationales(langue)`, même contrôle |
+| I50, J32, J84 | CORRIGÉ | favoris, langue et liste vide traduits, même contrôle. `OffmarketPlaceholder` : voir J84 plus bas |
+| J39 | CORRIGÉ | recherche et ancre gardées, menu fermé `inert`, même contrôle |
+| I51 (recherche de l'accueil), J41 (idem) | CORRIGÉ | flèche à la place de l'emoji, `aria-pressed` sur le mode choisi |
 
 ## Demandes à un autre lot
 

@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ContactReveal } from "@/components/contact-reveal";
 import { GabaritTexte } from "@/components/layout/GabaritTexte";
 import { pageAlternates } from "@/lib/seo";
+import { Link } from "@/i18n/navigation";
 
 import { withSocial } from "@/lib/seo-page-meta";
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
@@ -107,16 +108,12 @@ async function MentionsAcquisitionPage({
               <span className="text-ink-soft">{t("company_name_label")} :</span>{" "}
               <strong className="text-ink">MAPA SYNERGY Sàrl</strong>
             </li>
+            {/* Audit I43 : registre, TVA et autorisation seulement dans les
+                mentions legales (regle du projet). */}
             <li>
-              <span className="text-ink-soft">{t("company_lbr_label")} :</span>{" "}
-              B241974
-            </li>
-            <li>
-              <span className="text-ink-soft">{t("company_tva_label")} :</span>{" "}
-              LU 31988923
-            </li>
-            <li>
-              <span className="text-ink-soft">AE :</span> N°10108681/0-1-2-3
+              <Link href="/legal/mentions-legales" className="underline underline-offset-4 hover:text-gold-text">
+                {t("company_numbers_link")}
+              </Link>
             </li>
           </ul>
         </section>

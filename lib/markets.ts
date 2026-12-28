@@ -117,3 +117,55 @@ export const internationalRegions = [
   { region: "Amériques", cities: ["New York", "Miami", "Cancún", "Tulum"] },
   { region: "Océan Indien", cities: ["Île Maurice"] },
 ] as const;
+
+// Audit I49 et J73 (dec. 2026) : noms en anglais et en allemand des pays et
+// villes ci-dessus. Un nom absent est le meme dans les trois langues.
+const NOMS: Record<"en" | "de", Record<string, string>> = {
+  en: {
+    Belgique: "Belgium",
+    Bruxelles: "Brussels",
+    Suisse: "Switzerland",
+    Genève: "Geneva",
+    Allemagne: "Germany",
+    Italie: "Italy",
+    Espagne: "Spain",
+    Barcelone: "Barcelona",
+    Majorque: "Majorca",
+    Lisbonne: "Lisbon",
+    Émirats: "Emirates",
+    Dubaï: "Dubai",
+    Amériques: "Americas",
+    "Océan Indien": "Indian Ocean",
+    "Île Maurice": "Mauritius",
+  },
+  de: {
+    France: "Frankreich",
+    Nice: "Nizza",
+    Belgique: "Belgien",
+    Bruxelles: "Brüssel",
+    Suisse: "Schweiz",
+    Genève: "Genf",
+    Zurich: "Zürich",
+    Allemagne: "Deutschland",
+    Munich: "München",
+    Italie: "Italien",
+    Milan: "Mailand",
+    Rome: "Rom",
+    Espagne: "Spanien",
+    Barcelone: "Barcelona",
+    Majorque: "Mallorca",
+    Lisbonne: "Lissabon",
+    Émirats: "Emirate",
+    Dubaï: "Dubai",
+    Amériques: "Amerika",
+    "Océan Indien": "Indischer Ozean",
+    "Île Maurice": "Mauritius",
+  },
+};
+
+/** Pays et villes de l'etranger dans la langue de la page. */
+export function regionsInternationales(locale: string): { region: string; cities: string[] }[] {
+  const noms = locale === "en" || locale === "de" ? NOMS[locale] : {};
+  const nom = (n: string) => noms[n] ?? n;
+  return internationalRegions.map((r) => ({ region: nom(r.region), cities: r.cities.map(nom) }));
+}

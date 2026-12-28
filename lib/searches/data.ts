@@ -44,6 +44,19 @@ export async function fetchPublicSearches(): Promise<PublicSearch[]> {
   return [...all.filter((s) => s.status === "published"), ...all.filter((s) => s.status === "found")];
 }
 
+/**
+ * Recherches visibles pour le plan du site (audit I113) : une panne leve une
+ * exception, le fichier precedent est garde. Table absente : liste vide.
+ */
+export async function fetchPublicSearchesStrict(): Promise<PublicSearch[]> {
+  try {
+    return await fetchSearchesCached();
+  } catch (e) {
+    if (/property_searches.*(does not exist|schema cache)|could not find the table/i.test(e instanceof Error ? e.message : "")) return [];
+    throw e;
+  }
+}
+
 export async function fetchPublicSearch(reference: string): Promise<PublicSearch | null> {
   return (await fetchSearches()).find((s) => s.reference === reference) ?? null;
 }

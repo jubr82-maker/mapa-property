@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useLocale } from "next-intl";
-import { useParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 
@@ -21,7 +20,7 @@ export function LanguageSwitcher({ variant = "light", onSwitched }: Props) {
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
-  const params = useParams();
+  const t = useTranslations("nav");
   const [, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -54,11 +53,8 @@ export function LanguageSwitcher({ variant = "light", onSwitched }: Props) {
       return;
     }
     startTransition(() => {
-      router.replace(
-        // @ts-expect-error pathname & params typed loosely
-        { pathname, params },
-        { locale: l },
-      );
+      // Audit J39 : la recherche en cours (?city=...) et l'ancre sont gardees.
+      router.replace(`${pathname}${window.location.search}${window.location.hash}`, { locale: l });
       onSwitched?.();
     });
   };
@@ -99,7 +95,7 @@ export function LanguageSwitcher({ variant = "light", onSwitched }: Props) {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-current="true"
+        aria-label={`${t("change_language")} (${localeLabels[locale as (typeof routing.locales)[number]]})`}
         onClick={() => setOpen((v) => !v)}
         className={triggerClass}
       >
@@ -121,7 +117,7 @@ export function LanguageSwitcher({ variant = "light", onSwitched }: Props) {
         </svg>
       </button>
 
-      <div role="menu" aria-label="Language" className={menuClass}>
+      <div role="menu" aria-label={t("change_language")} inert={!open} className={menuClass}>
         {otherLocales.map((l) => (
           <button
             key={l}

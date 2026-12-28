@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import { offmarketFicheMetadata } from "@/lib/offmarket-seo";
 import { notFound } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { fetchOffmarketById, fetchOffmarketList } from "@/lib/data";
+import { fetchOffmarketByIdStrict, fetchOffmarketList } from "@/lib/data";
 import { routing } from "@/i18n/routing";
 import { pageAlternates } from "@/lib/seo";
 import { BackButton } from "@/components/ui/BackButton";
@@ -81,7 +81,7 @@ export async function generateMetadata({
   // SEO oct. 2026 : title et description generiques (type de bien et zone
   // uniquement), uniques par fiche. Aucune adresse, prix ni detail.
   const [property, all] = await Promise.all([
-    fetchOffmarketById(id, locale),
+    fetchOffmarketByIdStrict(id, locale),
     fetchOffmarketList(locale),
   ]);
   if (!property) return { alternates: pageAlternates(locale, `/off-market/${id}`) };
@@ -96,7 +96,8 @@ async function OffMarketDetailPage({
   const { locale, id } = await params;
   setRequestLocale(locale);
 
-  const [property, offmarketList] = await Promise.all([fetchOffmarketById(id, locale), fetchOffmarketList(locale)]);
+  // Base en panne : exception, la page precedente est gardee (audit I46).
+  const [property, offmarketList] = await Promise.all([fetchOffmarketByIdStrict(id, locale), fetchOffmarketList(locale)]);
   if (!property) notFound();
 
   const t = await getTranslations({ locale, namespace: "offmarket" });
@@ -323,4 +324,4 @@ async function OffMarketDetailPage({
 }
 
 // Traductions des composants client de la page seulement (oct. 2026, quotas Vercel).
-export default withPageMessages(OffMarketDetailPage, ["common", "contact", "form", "nda", "property", "rgpd"]);
+export default withPageMessages(OffMarketDetailPage, ["common", "contact", "form", "nav", "nda", "property", "rgpd"]);

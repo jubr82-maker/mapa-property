@@ -49,12 +49,12 @@ export default async function OffmarketArcovaPage({
 function ArcovaContent() {
   const t = useTranslations("arcova");
   return (
-    <main className="page-cadre py-32 lg:py-40">
+    <div className="page-cadre py-32 lg:py-40">
       <Link
         href="/off-market"
         className="mb-6 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft transition-colors hover:text-gold"
       >
-        ← Retour à Off-Market
+        <span aria-hidden>←</span> {t("back")}
       </Link>
       <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-line px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.3em] text-ink-mid">
         <LockIcon /> {t("eyebrow")}
@@ -147,7 +147,7 @@ function ArcovaContent() {
       <p className="mt-12 font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">
         {t("legal")}
       </p>
-    </main>
+    </div>
   );
 }
 

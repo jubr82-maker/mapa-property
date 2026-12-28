@@ -124,12 +124,14 @@ export async function sitemapEntries(type: SitemapType): Promise<SitemapEntry[]>
           languages: buildAlternates(`/mandats/${slug}`),
         })),
       );
+    // Toutes les lectures ci-dessous sont sans repli (audit I113) : base en
+    // panne, le fichier precedent est garde, jamais remplace par un vide.
     case "biens": {
-      const properties = await (await data()).fetchAllPropertiesWithCover().catch(() => []);
+      const properties = await (await data()).fetchAllPropertiesWithCoverStrict();
       return propertySitemapEntries(properties);
     }
     case "off-market": {
-      const offmarket = await (await data()).fetchOffmarketList().catch(() => []);
+      const offmarket = await (await data()).fetchOffmarketListStrict();
       return LOCALES.flatMap((locale) =>
         offmarket.map((o) => ({
           url: `${SITE_URL}/${locale}/off-market/${o.id}`,
@@ -140,7 +142,7 @@ export async function sitemapEntries(type: SitemapType): Promise<SitemapEntry[]>
       );
     }
     case "journal": {
-      const posts = await (await data()).fetchAllBlogPosts().catch(() => []);
+      const posts = await (await data()).fetchAllBlogPostsStrict();
       return LOCALES.flatMap((locale) =>
         posts.map((post) => ({
           url: `${SITE_URL}/${locale}/blog/${post.slug}`,
@@ -165,7 +167,7 @@ export async function sitemapEntries(type: SitemapType): Promise<SitemapEntry[]>
       );
     }
     case "recherches": {
-      const searches = await (await import("@/lib/searches/data")).fetchPublicSearches().catch(() => []);
+      const searches = await (await import("@/lib/searches/data")).fetchPublicSearchesStrict();
       return LOCALES.flatMap((locale) =>
         searches
           .filter((s) => s.status === "published")

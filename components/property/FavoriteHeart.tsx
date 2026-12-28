@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useFavorites } from "@/lib/use-favorites";
 
 interface Props {
@@ -21,6 +22,7 @@ const iconSizes = {
 } as const;
 
 export function FavoriteHeart({ propertyId, size = "md", className = "" }: Props) {
+  const t = useTranslations("nav");
   const { has, toggle, hydrated } = useFavorites();
   const active = hydrated && has(propertyId);
 
@@ -33,7 +35,7 @@ export function FavoriteHeart({ propertyId, size = "md", className = "" }: Props
         toggle(propertyId);
       }}
       aria-pressed={active}
-      aria-label={active ? "Retirer des favoris" : "Ajouter aux favoris"}
+      aria-label={t(active ? "favorite_remove" : "favorite_add")}
       className={`inline-flex ${sizes[size]} items-center justify-center rounded-full border backdrop-blur transition-all ${
         active
           ? "border-gold bg-gold/10 text-gold-text"

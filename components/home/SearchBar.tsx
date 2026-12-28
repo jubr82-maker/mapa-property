@@ -195,12 +195,12 @@ export function SearchBar() {
                   className="gold-shine-bg inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-bg-contrast transition-transform hover:scale-[1.02] disabled:scale-100 disabled:opacity-80"
                 >
                   {aiPending ? t("ai_thinking") : t("ai_search")}
-                  <span aria-hidden>✨</span>
+                  <span aria-hidden>→</span>
                 </button>
               </form>
             )}
             {aiError && mode === "ai" && (
-              <p className="mt-3 font-mono text-xs text-accent-warm">{aiError}</p>
+              <p role="alert" className="mt-3 font-mono text-xs text-erreur">{aiError}</p>
             )}
           </div>
         </div>
@@ -221,6 +221,7 @@ function ModeButton({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={`rounded-full px-4 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.2em] transition-colors ${
         active ? "bg-ink text-bg" : "text-ink-mid hover:text-gold-text"

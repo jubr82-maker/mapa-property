@@ -3,7 +3,7 @@ import { withPageMessages } from "@/components/i18n/withPageMessages";
 import { seoPageMetadata } from "@/lib/seo-page-meta";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { internationalRegions, luxembourgCommunes } from "@/lib/markets";
+import { luxembourgCommunes, regionsInternationales } from "@/lib/markets";
 import { FadeInOnScroll } from "@/components/ui/FadeInOnScroll";
 import { DisclaimerLegal } from "@/components/ui/DisclaimerLegal";
 
@@ -122,7 +122,7 @@ async function ActiveMarketsPage({
             </div>
             <p className="mt-3 text-sm text-ink-mid"><TexteEntier texte={t("intl_text")} /></p>
             <ul className="mt-6 space-y-4">
-              {internationalRegions.map((r) => (
+              {regionsInternationales(locale).map((r) => (
                 <li key={r.region}>
                   <span className="block font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft">
                     {r.region}

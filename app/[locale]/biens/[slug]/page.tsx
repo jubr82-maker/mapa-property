@@ -9,8 +9,8 @@ const MAIN_SURFACE_LABEL: Record<MainSurfaceField, string> = { living_surface: "
 import {
   fetchOthersFor,
   fetchSimilarFor,
-  fetchOffmarketById,
-  fetchPropertyByIdOrSlug,
+  fetchOffmarketByIdStrict,
+  fetchPropertyByIdOrSlugStrict,
   fetchPropertyImages,
   fetchPublishedProperties,
   fetchLatestInterestRates,
@@ -173,10 +173,11 @@ const formatPrice = (
   price: number | null,
   transaction: string,
   locale: string,
+  perMonth: (price: string) => string,
 ) => {
   if (!price) return "";
   const value = formatPriceShared(price, locale);
-  return transaction === "rent" ? `${value} / mois` : value;
+  return transaction === "rent" ? perMonth(value) : value;
 };
 
 export async function generateMetadata({
@@ -185,7 +186,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
   const { locale, slug } = await params;
-  const property = await fetchPropertyByIdOrSlug(slug);
+  const property = await fetchPropertyByIdOrSlugStrict(slug);
   if (!property) return {};
 
   const title = pickLang(property, "title", locale as Locale);
@@ -228,7 +229,8 @@ async function PropertyPage({
   setRequestLocale(locale);
 
   // 1) Résolution Apimo : slug textuel, UUID ou apimo_ref numérique.
-  const property = await fetchPropertyByIdOrSlug(slug);
+  //    Base en panne : exception, la page precedente est gardee (audit I46).
+  const property = await fetchPropertyByIdOrSlugStrict(slug);
 
   // 2) Fallback off-market : si l'identifiant est un UUID Supabase
   //    pointant vers un bien off-market, on redirige vers la bonne route
@@ -237,7 +239,7 @@ async function PropertyPage({
     const UUID_RE =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (UUID_RE.test(slug)) {
-      const off = await fetchOffmarketById(slug);
+      const off = await fetchOffmarketByIdStrict(slug);
       if (off) permanentRedirect(`/${locale}/off-market/${off.id}`);
     }
     notFound();
@@ -350,13 +352,14 @@ async function PropertyPage({
 
   const formattedPrice = closed
     ? tBanner(banner?.kind === "rented" ? "rented_price" : "sold_price")
-    : formatPrice(property.price, property.transaction, locale);
+    : formatPrice(property.price, property.transaction, locale, (p) => tBanner("card_per_month", { price: p }));
   // Libellé riche (ex. "Vente en viager") si transaction_detail est renseigné
   // (saisie manuelle post sept. 2026) ; sinon Vente/Location comme avant
   // (les 16 biens Apimo existants, sans transaction_detail).
   const txMeta =
-    transactionDetailLabel(property.transaction_detail) ??
-    t(`tx_${property.transaction}`);
+    property.transaction_detail && transactionDetailLabel(property.transaction_detail)
+      ? t(`tx_detail.${property.transaction_detail}`)
+      : t(`tx_${property.transaction}`);
 
   const mainField = mainSurfaceFieldOf(property.property_type);
   const mainSurface = mainSurfaceValue(property);
@@ -593,7 +596,7 @@ async function PropertyPage({
             source={`property:${property.slug}`}
             propertyRef={property.slug}
             propertyTitle={title}
-            defaultMessage={`Bonjour, je souhaite plus d'informations sur le bien : ${title}.`}
+            defaultMessage={t("form_default_message", { title: htmlToPlainText(title) })}
           />
         </section>
 
@@ -667,7 +670,7 @@ async function PropertyPage({
           {/* Numeros RCS, TVA et AE : uniquement dans les mentions legales
               (regle du projet). */}
           <p>{t("print_footer_brand")}</p>
-          <p>www.mapaproperty.lu</p>
+          <p>mapaproperty.lu</p>
         </footer>
       </div>
     </article>
@@ -675,4 +678,4 @@ async function PropertyPage({
 }
 
 // Traductions des composants client de la page seulement (oct. 2026, quotas Vercel).
-export default withPageMessages(PropertyPage, ["acquisition_simulator", "ai_transparency", "common", "contact", "form", "property", "rgpd", "status_banner"]);
+export default withPageMessages(PropertyPage, ["acquisition_simulator", "ai_transparency", "common", "contact", "form", "nav", "property", "rgpd", "status_banner"]);

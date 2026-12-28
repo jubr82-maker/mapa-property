@@ -686,7 +686,12 @@ async function resolvePropertyOnce(
 // fonction à la fois depuis generateMetadata() et depuis le composant de
 // page (pour la même requête). Sans ce cache request-scope, chaque visite
 // de fiche bien déclencherait 2 aller-retours Supabase identiques.
-export const fetchPropertyByIdOrSlug = cache(
+//
+// Audit I46 (dec. 2026) : la fiche est en cache 30 jours. Une panne de la
+// base leve donc une exception (comme fetchBlogPostBySlug) : Next.js garde la
+// version precedente au lieu de garder un « introuvable ». null = le bien
+// n'existe pas ou n'est pas publie, et rien d'autre.
+export const fetchPropertyByIdOrSlugStrict = cache(
   async (identifier: string): Promise<Property | null> => {
     let res = await resolvePropertyOnce(identifier);
     if (res.data) return res.data;
@@ -702,11 +707,17 @@ export const fetchPropertyByIdOrSlug = cache(
         console.error(
           `[data] fetchPropertyByIdOrSlug "${identifier}" — échec transitoire après retry`,
         );
+        throw new Error("property_unavailable");
       }
     }
     return null;
   },
 );
+
+/** Meme lecture, sans exception : une panne donne null (deja journalisee). */
+export async function fetchPropertyByIdOrSlug(identifier: string): Promise<Property | null> {
+  return fetchPropertyByIdOrSlugStrict(identifier).catch(() => null);
+}
 
 // Idem : cache() request-scope, même raison que fetchPropertyByIdOrSlug
 // (generateMetadata a besoin de l'image de cover pour openGraph).
@@ -729,6 +740,13 @@ export const fetchPropertyImages = cache(
 export async function fetchOffmarketList(
   locale = "fr",
 ): Promise<PropertyOffmarket[]> {
+  return fetchOffmarketListStrict(locale).catch(() => []);
+}
+
+/** Meme liste, mais une panne leve une exception (plan du site, audit I113). */
+export async function fetchOffmarketListStrict(
+  locale = "fr",
+): Promise<PropertyOffmarket[]> {
   const sb = supabaseServer();
   // Lecture publique EXCLUSIVEMENT via la VIEW redactée (jamais la table
   // brute côté anon). Sprint sécurisation off-market étape 2.
@@ -738,7 +756,7 @@ export async function fetchOffmarketList(
     .order("display_order", { ascending: true });
   if (error) {
     console.error("[data] fetchOffmarketList", safeError(error));
-    return [];
+    throw new Error("offmarket_list_unavailable");
   }
   return mapPublicRows(data, locale);
 }
@@ -765,6 +783,14 @@ export async function fetchOffmarketById(
   id: string,
   locale = "fr",
 ): Promise<PropertyOffmarket | null> {
+  return fetchOffmarketByIdStrict(id, locale).catch(() => null);
+}
+
+/** Meme lecture, mais une panne leve une exception : la fiche est en cache 30 jours (audit I46). */
+export async function fetchOffmarketByIdStrict(
+  id: string,
+  locale = "fr",
+): Promise<PropertyOffmarket | null> {
   const sb = supabaseServer();
   // Lecture publique EXCLUSIVEMENT via la VIEW redactée (jamais la table
   // brute). La VIEW filtre deja is_published + status='published' : un id
@@ -776,8 +802,10 @@ export async function fetchOffmarketById(
     .eq("id", id)
     .maybeSingle();
   if (error) {
+    // Identifiant mal forme : introuvable, ce n'est pas une panne.
+    if (error.code && BENIGN_PG_CODES.has(error.code)) return null;
     console.error("[data] fetchOffmarketById", safeError(error));
-    return null;
+    throw new Error("offmarket_unavailable");
   }
   if (!data) return null;
   return mapPublicRows([data], locale)[0] ?? null;
@@ -952,6 +980,11 @@ export async function fetchRelatedPool(): Promise<BlogPost[]> {
 }
 
 export async function fetchAllBlogPosts(): Promise<BlogPost[]> {
+  return fetchAllBlogPostsStrict().catch(() => []);
+}
+
+/** Memes articles, mais une panne leve une exception (plan du site, audit I113). */
+export async function fetchAllBlogPostsStrict(): Promise<BlogPost[]> {
   const sb = supabaseServer();
   const { data, error } = await sb
     .from("blog_posts")
@@ -960,7 +993,7 @@ export async function fetchAllBlogPosts(): Promise<BlogPost[]> {
     .order("published_at", { ascending: false });
   if (error) {
     console.error("[data] fetchAllBlogPosts", safeError(error));
-    return [];
+    throw new Error("blog_posts_unavailable");
   }
   return safeArray<BlogPost>(data as BlogPost[] | null).map(withLowerSlug);
 }

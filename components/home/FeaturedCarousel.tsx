@@ -352,7 +352,8 @@ function FeaturedMobileEmbla({ items }: Props) {
             <button
               key={i}
               type="button"
-              aria-label={`Bien ${i + 1}`}
+              aria-label={t("go_to", { n: i + 1 })}
+              aria-current={i === selectedIndex ? "true" : undefined}
               onClick={() => emblaApi?.scrollTo(i)}
               className="size-2 rounded-full transition-colors"
               style={{
@@ -496,7 +497,7 @@ function FeaturedCard({ item }: { item: HomeFeatured }) {
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
               {item.surface ? <Valeur type="surface" valeur={item.surface} locale={locale} /> : ""}
               {item.surface && item.bedrooms ? " · " : ""}
-              {item.bedrooms ? <Valeur texte={`${item.bedrooms}\u00a0ch`} /> : ""}
+              {item.bedrooms ? <Valeur texte={tBanner("card_bedrooms", { count: item.bedrooms })} /> : ""}
             </p>
           )}
         </div>
