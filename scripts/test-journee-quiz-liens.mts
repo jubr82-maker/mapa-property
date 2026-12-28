@@ -323,7 +323,7 @@ await test("Aujourd'hui : coche gardee pour le jour, tache manuelle chiffree, pu
   assert.deepEqual(sans, { ok: false, erreur: "chiffrement" }, "jamais en clair");
 });
 await test("bonjour : prenom du profil, sinon adresse prenom.nom, sinon rien", () => {
-  assert.deepEqual(["Camille Exemple", "camille.exemple@domaine-test.lu", "contact@domaine-test.lu", ""].map(J.prenomDe), ["Camille", "Camille", "", ""]);
+  assert.deepEqual(["Clientine Exemple", "clientine.exemple@domaine-test.lu", "contact@domaine-test.lu", ""].map(J.prenomDe), ["Clientine", "Clientine", "", ""]);
 });
 
 // --- Textes et SQL --------------------------------------------------------------

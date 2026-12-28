@@ -21,43 +21,54 @@
 // noms des personnes de MAPA (lib/crm/fiche.ts, PERSONNES_MAPA).
 // Lancement : node --import tsx scripts/test-donnees-fictives.mts
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const EXTENSIONS = new Set([".html", ".htm", ".md", ".mts", ".ts", ".tsx", ".mjs", ".js", ".cjs", ".txt", ".json", ".sql", ".sh", ".csv", ".svg", ".xml", ".yml", ".yaml"]);
-const IGNORES = new Set(["node_modules", ".git"]);
-
-const fichiers: string[] = [];
-const parcourir = (d: string) => {
-  for (const f of readdirSync(d)) {
-    if (IGNORES.has(f)) continue;
-    const p = join(d, f);
-    const st = statSync(p);
-    if (st.isDirectory()) parcourir(p);
-    else if (EXTENSIONS.has(extname(f).toLowerCase()) && st.size < 20 * 1024 * 1024) fichiers.push(p);
-  }
-};
-for (const d of ["docs", "scripts"]) parcourir(join(root, d));
+// Seulement les fichiers suivis par git : ce sont ceux qui partent dans la
+// copie de sauvegarde. Les captures regenerees et les essais jetes par
+// d'autres sessions (non suivis) ne font plus echouer le controle au hasard.
+const fichiers = execFileSync("git", ["ls-files", "-z", "docs", "scripts"], { cwd: root, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 })
+  .split("\0")
+  .filter((f) => f && EXTENSIONS.has(extname(f).toLowerCase()) && existsSync(join(root, f)))
+  .map((f) => join(root, f));
+if (fichiers.length < 300) throw new Error(`liste de fichiers trop courte (${fichiers.length})`);
 
 // ---------------------------------------------------------------------------
 // Contacts publics autorises (site) et regles
 // ---------------------------------------------------------------------------
 const TEL_PUBLICS = new Set(["+352691620127", "+352691113018"]);
+// Mots permis avant l'arobase, seulement sur un domaine d'essai : un role ou
+// un numero, jamais un prenom ni un nom.
+const MOTS_EMAIL = new Set([
+  "e2e", "scan", "contact", "autre", "compte", "boite", "responsable", "suppleant", "agent", "personne", "parti", "refus",
+  "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix",
+]);
 const emailAutorise = (e: string): boolean => {
   const [local, domaine] = e.toLowerCase().split("@");
-  if (/^exemple\d+$/.test(local) && domaine === "domaine-test.lu") return true;
-  // Adresses de preuve E2E : prefixe e2e. ou scan. (ecartees par
-  // lib/test-email.ts), ou domaine reserve aux essais (RFC 2606 : example.*,
-  // *.test, *.invalid), toujours avec la partie locale fictive.
-  if (/^((e2e|scan)\.)?exemple\d+$/.test(local) && (domaine === "domaine-test.lu" || /^example\.[a-z]+$/.test(domaine) || /\.(test|invalid)$/.test(domaine))) return true;
+  // Image nommee comme une adresse (« logo@2x.png ») : pas une adresse.
+  if (/\.(png|jpe?g|webp|svg|gif|avif)$/.test(domaine)) return true;
+  // Signature publique des commits.
+  if (e === "noreply@anthropic.com") return true;
+  // Domaine fictif du projet, ou reserve aux essais (RFC 2606 : example.*,
+  // *.test, *.invalid), toujours avec une partie locale fictive.
+  const domaineEssai = /^domaine-test(-[a-z-]+)?\.lu$/.test(domaine) || /^example\.[a-z]+$/.test(domaine) || /\.(test|invalid)$/.test(domaine);
+  if (domaineEssai && local.split(/[.+_-]+/).every((m) => !m || /^\d+$/.test(m) || /^[a-z]{1,2}$/.test(m) || MOTS_EMAIL.has(m) || RACINE_FICTIVE.test(m))) return true;
   if (domaine === "mapagroup.org" || domaine === "mapaproperty.lu" || domaine.endsWith(".mapaproperty.lu")) return true;
   if (domaine.startsWith("mapagroup.org.")) return true; // adresse piege (tests de securite)
   if (domaine.endsWith(".etat.lu") || domaine.endsWith(".public.lu")) return true;
   return false;
 };
-const telAutorise = (brut: string): boolean => {
+// Numeros des essais de la barriere des telephones : ils doivent ressembler a
+// un vrai numero. Suite « 123 456 », et une fin en « 500 ». Exacts, pas un genre.
+const TEL_ESSAIS = new Set(["+352621123456", "+352691123500"]);
+const telAutorise = (brut: string, suite = ""): boolean => {
   const n = brut.replace(/[^\d+]/g, "");
+  if (TEL_ESSAIS.has(n)) return true;
+  // « +352 621 000 ${numero} » : la fin est fabriquee par le test.
+  if (/^\+352\d{3}000$/.test(n) && /^ ?\$\{/.test(suite)) return true;
   if (/^\+352000000\d{3}$/.test(n)) return true;
   if (TEL_PUBLICS.has(n)) return true;
   return /0000/.test(n.slice(2));
@@ -68,11 +79,24 @@ const MOTS_FICTIFS = new Set([
   "client", "exemple", "societe", "société", "sarl", "sa", "agent", "démo", "demo", "et", "d", "bis",
   // roles et libelles de test, jamais des noms de personnes
   "vendeur", "vendeuse", "acheteur", "parent", "testeur", "test", "attaque", "mapa", "inconnu", "totalement",
-  "sans", "adresse", "ancien", "luxembourg", "nom", "prénom", "prenom",
+  "sans", "adresse", "ancien", "luxembourg", "nom", "prénom", "prenom", "personne", "seconde", "un", "deux", "pdf",
 ]);
+// Noms inventes qui doivent ressembler a de vrais noms (barriere des IA), et
+// libelles qui ne sont pas des personnes. Valeurs exactes, dans ces seuls
+// fichiers : tout autre nom y est refuse comme partout.
+const VALEURS_EXACTES: Record<string, readonly string[]> = {
+  "scripts/test-serie4.mts": ["Zorbax", "Quintillon", "Olaf", "Brundtvik", "Ottavia", "Wemmelstrand", "Jardin"],
+  "scripts/test-serie5.mts": ["Zorbax", "Quintillon", "Ottavia", "Bertrange", "Kasimir", "Mamer", "Jean-Pierre", "Marie-Claire", "Mersch", "Anne-Kasimira", "Anne", "Wendeline", "Ozymarck", "Pravolsk", "P${nomInvente(i + 7)}", "N${nomInvente(i)}"],
+  "scripts/test-serie6.mts": ["Wendeline", "Ozymarck", "Jean", "Quorvatel", "Ottokar", "Brimsvald", "Mamer", "Mamerr", "Jardin"],
+  "scripts/test-audit-3-barrieres.mts": ["Oskar", "Bertrange", "Alma", "Mersch"],
+  "scripts/security/menu-admin-checks.ts": ["Mes favoris", "Contactfictif"],
+  "scripts/test-audit-p2-historique.mts": ["ARCOVA"],
+  "scripts/test-helpers/rendu-statique.ts": ["Link ou redirect de @/i18n/navigation (lit la langue de la requete cote serveur)"],
+  "scripts/captures-2b/ecrans-envois-clients.tsx": ["Client Exemple 3 avec un nom de famille composé très long"],
+};
 // Variantes visiblement fausses des mots de la forme fictive, pour les tests
 // de noms proches (« Clientine Exemplaire » contre « Clientin Exemplaires »).
-const RACINE_FICTIVE = /^(client|exempl|fictiv|fictif|fiktiv)/i;
+const RACINE_FICTIVE = /^(client|exempl|fictiv|fictif|fiktiv|invent[ée])/i;
 // Liste de sanctions fictive (scripts/exemples) et tests qui la lisent : les
 // entrees ont un prenom ordinaire pour tester la translitteration (« Ivan »,
 // « Iwan »), toujours avec un nom visiblement faux (« Fiktivov », « Exempla »,
@@ -120,10 +144,10 @@ const RE_TEL = /(?<![\w/+%=.-])\+[1-9]\d{0,2}(?:[ . -]?\(?\d{1,4}\)?)(?:[ . -]
 // Portable luxembourgeois ecrit sans indicatif (« 621 123 456 »), hors numero deja precede de +352.
 const RE_TEL_LU = /(?<![\d+\w.-])(?<!\+352[ .]?)6[2-9]1[ .]?\d{3}[ .]?\d{3}(?![\d\w])/g;
 
-type Cas = { fichier: string; genre: "telephone" | "e-mail" | "nom"; n: number };
+type Cas = { fichier: string; genre: "telephone" | "e-mail" | "nom"; lignes: number[] };
 const cas: Cas[] = [];
-const noter = (fichier: string, genre: Cas["genre"], n: number) => {
-  if (n) cas.push({ fichier, genre, n });
+const noter = (fichier: string, genre: Cas["genre"], lignes: number[]) => {
+  if (lignes.length) cas.push({ fichier, genre, lignes });
 };
 
 for (const p of fichiers) {
@@ -131,24 +155,25 @@ for (const p of fichiers) {
   if (rel === "scripts/test-donnees-fictives.mts") continue;
   // Echappements « \n » et « \t » des chaines lus comme des espaces (meme longueur).
   const s = readFileSync(p, "utf8").replace(/\\[nt]/g, "  ");
-  let emails = 0;
+  const ligne = (m: RegExpExecArray) => s.slice(0, m.index).split("\n").length;
+  const emails: number[] = [];
   for (const m of s.matchAll(RE_EMAIL)) {
     const avant = s.slice(Math.max(0, (m.index ?? 0) - 12), m.index);
     if (/:\/\/[^\s]*$/.test(avant) || /:[^\s/]*$/.test(avant)) continue; // identifiant d'adresse de connexion (scheme://user:pass@hote)
-    if (!emailAutorise(m[0])) emails++;
+    if (!emailAutorise(m[0])) emails.push(ligne(m));
   }
-  let tels = 0;
+  const tels: number[] = [];
   for (const m of s.matchAll(RE_TEL)) {
     const chiffres = m[0].replace(/\D/g, "");
     if (chiffres.length < 8 || chiffres.length > 15) continue;
-    if (!telAutorise(m[0])) tels++;
+    if (!telAutorise(m[0], s.slice(m.index + m[0].length, m.index + m[0].length + 3))) tels.push(ligne(m));
   }
-  for (const m of s.matchAll(RE_TEL_LU)) if (!/000[ .]?000$/.test(m[0]) && !telAutorise(`+352${m[0]}`)) tels++;
-  let noms = 0;
+  for (const m of s.matchAll(RE_TEL_LU)) if (!/000[ .]?000$/.test(m[0]) && !telAutorise(`+352${m[0]}`)) tels.push(ligne(m));
+  const noms: number[] = [];
   const fictive = LISTES_FICTIVES.has(rel) || TITRES_DE_MODELES.has(rel);
-  for (const m of s.matchAll(RE_NOM)) if (!nomAutorise(m[1], fictive)) noms++;
-  for (const m of s.matchAll(RE_NOM_HTML)) if (!nomAutorise(m[1], fictive)) noms++;
-  for (const mot of s.match(/[A-ZÀ-Ý][a-zà-ÿ]+(?:[ -][A-ZÀ-Ý][a-zà-ÿ]+)?/g) ?? []) if (EMPREINTES_ANCIENS.has(empreinte(mot))) noms++;
+  const exactes = VALEURS_EXACTES[rel] ?? [];
+  for (const re of [RE_NOM, RE_NOM_HTML]) for (const m of s.matchAll(re)) if (!nomAutorise(m[1], fictive) && !exactes.includes(m[1])) noms.push(ligne(m));
+  for (const m of s.matchAll(/[A-ZÀ-Ý][a-zà-ÿ]+(?:[ -][A-ZÀ-Ý][a-zà-ÿ]+)?/g)) if (EMPREINTES_ANCIENS.has(empreinte(m[0]))) noms.push(ligne(m));
   noter(rel, "telephone", tels);
   noter(rel, "e-mail", emails);
   noter(rel, "nom", noms);
@@ -156,7 +181,7 @@ for (const p of fichiers) {
 
 console.log(`${fichiers.length} fichiers lus (docs/ et scripts/)`);
 if (cas.length) {
-  for (const c of cas) console.log(`FAIL ${c.fichier} : ${c.n} ${c.genre}${c.n > 1 ? "s" : ""} hors forme fictive`);
+  for (const c of cas) console.log(`FAIL ${c.fichier} : ${c.lignes.length} ${c.genre}${c.lignes.length > 1 ? "s" : ""} hors forme fictive, ligne(s) ${[...new Set(c.lignes)].join(", ")}`);
   console.log(`\n${cas.length} cas, 0 valeur affichee`);
   process.exit(1);
 }

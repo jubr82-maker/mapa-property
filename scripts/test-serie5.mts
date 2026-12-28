@@ -91,7 +91,7 @@ await test("1 : « C'est un mot normal » (\"=mot\") laisse passer ce mot seul ;
   const r = await appelerIA({ fonction: "traduction", champs, masques: ["=Belvorian"], accord: (acc as { accord: string }).accord, composer: composerTrad, maxTokens: 50 } as never, opts);
   assert.equal(r.ok, false, "accord d'un autre texte refuse");
   // Choix recus de l'ecran : "=mot" valable, rien d'autre.
-  assert.deepEqual(lireMasques(["=Belvorian", "=", "==x", "=a@b.lu", "Tamberlix"]), ["=Belvorian", "Tamberlix"]);
+  assert.deepEqual(lireMasques(["=Belvorian", "=", "==x", "=exemple1@domaine-test.lu", "Tamberlix"]), ["=Belvorian", "Tamberlix"]);
 });
 
 await test("1 : le bouton ne fait jamais passer un nom de contact, un telephone, un e-mail, un IBAN ou une adresse", async () => {

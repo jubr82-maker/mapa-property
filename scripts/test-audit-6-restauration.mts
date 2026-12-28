@@ -401,7 +401,7 @@ const sauvegarde = () => ({
       regle("documents_lecture_ouverte", "(bucket_id = 'documents'::text)", { roles: ["public"] }),
       regle("documents_admin", "((bucket_id = 'documents'::text) AND is_mapa_admin())", { cmd: "ALL" }),
     ],
-    auth_users: [{ id: ANCIEN, email: "agent@exemple.lu" }, { id: PARTI, email: "parti@exemple.lu" }],
+    auth_users: [{ id: ANCIEN, email: "agent@domaine-test.lu" }, { id: PARTI, email: "parti@domaine-test.lu" }],
     not_covered: [],
     tables: [
       {
@@ -423,14 +423,14 @@ const sauvegarde = () => ({
   },
   data: {
     biens: [{ id: 1, etat: "l'autre", prix: 10, frais: 2, total: 12, cree_par: ANCIEN }, { id: 5, etat: null, prix: 1, frais: 1, total: 2, cree_par: PARTI }],
-    contacts: [{ id: "c1", email: "personne@exemple.lu", bien: 1, lien: "https://dutfkblygfvhhwpzxmfz.supabase.co/x; fin" }],
+    contacts: [{ id: "c1", email: "personne@domaine-test.lu", bien: 1, lien: "https://dutfkblygfvhhwpzxmfz.supabase.co/x; fin" }],
     journal: lignesJournal,
     menus: [{ user_id: ANCIEN, layout: { a: "$mapa_json$" } }],
   } as Record<string, Ligne[]>,
 });
 const baseVide = () => {
   const b = new Base();
-  b.comptes.set("agent@exemple.lu", NOUVEAU);
+  b.comptes.set("agent@domaine-test.lu", NOUVEAU);
   return b;
 };
 
@@ -450,7 +450,7 @@ await test("comptes de connexion : relies par e-mail, un compte parti est vide a
   assert.deepEqual(b.tables.get("biens")!.lignes.map((l) => l.cree_par), [NOUVEAU, null]);
   assert.ok(b.avertissements.some((a) => a.includes("biens.cree_par")));
   assert.throws(() => executer(new Base(), restoreSql(sauvegarde())), /compte/i, "sans compte admin : arret avec une explication");
-  const force = executer(Object.assign(new Base(), { comptes: new Map([["autre@exemple.lu", NOUVEAU]]) }), restoreSql(sauvegarde(), { comptes: [[ANCIEN, NOUVEAU]] }));
+  const force = executer(Object.assign(new Base(), { comptes: new Map([["autre@domaine-test.lu", NOUVEAU]]) }), restoreSql(sauvegarde(), { comptes: [[ANCIEN, NOUVEAU]] }));
   assert.equal(force.tables.get("menus")!.lignes[0].user_id, NOUVEAU, "--compte ancien=nouveau");
 });
 
@@ -477,7 +477,7 @@ await test("compteurs : le prochain numero ne retombe pas sur une ligne restaure
 
 await test("lien casse par une ligne arrivee pendant la sauvegarde : avertissement, pas d'arret", () => {
   const s = sauvegarde();
-  s.data.contacts.push({ id: "c2", email: "autre@exemple.lu", bien: 99, lien: null });
+  s.data.contacts.push({ id: "c2", email: "autre@domaine-test.lu", bien: 99, lien: null });
   const b = executer(baseVide(), restoreSql(s));
   assert.equal(b.tables.get("contacts")!.lignes.length, 2);
   assert.ok(b.avertissements.some((a) => /contacts/.test(a)));
