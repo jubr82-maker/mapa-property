@@ -13,11 +13,15 @@ Tous les contrôles se lancent avec `node --import ./scripts/test-helpers/no-net
 | I2 N3 | CORRIGÉ dans `lib/crm/pack.ts` et `app/admin/conformite/actions.ts` : la ligne « envoi » est écrite juste avant l'envoi, après la création des documents. Journal en panne : rien ne part. RESTANT dans `app/admin/affaires/actions.ts`, voir « Demandes » | `test-audit-p5-textes-provisoires`, essai « journal » vu en échec avant |
 | IA N3 | CORRIGÉ | `lib/crm/liste-filtres.ts`, `appliquer` : les filtres « du » et « au » comparent le jour de Luxembourg de la demande. `test-audit-r1-liste`, essai « IA N3 » (hiver et été) vu en échec avant |
 | IA N4 | CORRIGÉ | `ListeContactsView.tsx` : le formulaire des filtres se refait quand les filtres de l'adresse changent, donc « Effacer » vide aussi les listes, les cases et les montants. `test-audit-r1-liste`, essai « IA N4 » vu en échec avant. Il lit le code ; pas d'essai dans un navigateur |
+| IA104 | CORRIGÉ | `ListeView.tsx` et `resumeRecherche` retirés : la page Contacts et les captures utilisent `ListeContactsView`, et `tsc` ne trouve aucun import après le retrait. Deux contrôles lisaient l'ancien fichier par son nom : `test-import-apimo` lit maintenant la vraie liste (bouton « Importer »), `test-contact-complet` ne le cite plus. Les anciens textes `admin_contacts` de cette liste restent dans `messages/` |
 
 ## Demandes à un autre lot
 
 - `app/admin/affaires/actions.ts`, `envoyerDocumentsChoisisAction`, lignes 435 à 439 : même défaut que I2 N3. C'est l'écran d'envoi d'une affaire. Déplacer le journal après `genererDocumentsClient`, juste avant `envoyerDocumentsAJulien`, puis ajouter ce chemin à l'essai « journal » de `test-audit-p5-textes-provisoires`.
 - `messages/fr.json`, `vendeur_relances.parti_corps` : il manque une espace avant « Nous espérons » (e-mail à un client). À vérifier aussi en anglais et en allemand.
+- Au correcteur de `scripts/test-helpers/fake-supabase.ts` et `colonnes-sql.ts` (travail pas encore enregistré le 28 décembre) : la vérification des colonnes fait échouer cinq contrôles du CRM. `test-audit-1-effacement`, `test-audit-1-attente-arcova` et `test-audit-1-mandats` : `arcova_waitlist.first_name`, `last_name`, `phone`, `company`, `message`, et `estimation_requests.admin_notes`. `test-chantier2b-contacts` : `crm_contacts.created_at`, que la fausse base ajoute elle-même à chaque ligne. `test-fiche-kyc4` : `crm_controles.le`, ajouté par l'essai. À régler avant d'enregistrer ce travail.
+- Vraie question derrière ces échecs : le SQL du dépôt crée `arcova_waitlist` avec `full_name` et `reason`, alors que la route du site y écrit `first_name`, `last_name`, `phone`, `company`, `message`. Les colonnes de la vraie base sont à vérifier. Si elles manquent, l'inscription Arcova échoue (plus aucune page du site ne l'appelle). L'effacement n'en dépend pas : il vide les colonnes de sa liste qui existent dans la ligne lue, anciennes et nouvelles.
+- `components/admin/AdminLoginForm.tsx` ligne 78 et `components/admin/ForgotPasswordForm.tsx` ligne 64 : le texte `antirobots_bloque` doit passer par `TexteEntier`. `test-confort-visuel` échoue sur ce seul point (54 réussis sur 55).
 
 ## Décisions de Julien
 
@@ -30,3 +34,5 @@ Tous les contrôles se lancent avec `node --import ./scripts/test-helpers/no-net
 
 - Aucun refus d'outil.
 - Écart : un `git diff` de `messages/fr.json` a servi à situer les clés des messages, avant toute correction.
+- Écart : `test-date-field` a été lancé une fois avant d'être relu. Lu ensuite : ni fichier de clés, ni réseau.
+- Écart : les sorties de contrôles ont été rangées dans le dossier temporaire, et des boucles ont servi à les lancer à la suite.

@@ -54,12 +54,6 @@ export function morceauxRecherche(t: T, tl: T, r: Recherche): string[] {
   ].filter(Boolean);
 }
 
-/** Une ligne pour la liste : « Achat, maison, Steinfort, Mamer, 4 chambres et plus, ... ». */
-export function resumeRecherche(t: T, tl: T, r: Recherche): string {
-  const m = morceauxRecherche(t, tl, { ...r, options_bien: [] });
-  return m.length ? m.join(", ") : t("recherche_vide");
-}
-
 /** « Demain, 10 h 00 », « Aujourd'hui, 9 h 30 », « 12/12/2026, 10 h 00 ». */
 export function quand(t: T, iso: string | null, maintenantIso: string): string {
   if (!iso) return "";

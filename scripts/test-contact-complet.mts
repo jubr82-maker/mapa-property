@@ -452,7 +452,7 @@ await test("pack sans affaire (ecran) : « Creer le pack » ouvre la fenetre des
 // 6. Textes : chaque cle utilisee par les ecrans existe en fr, en et de
 // ---------------------------------------------------------------------------
 await test("traductions : chaque tc(\"...\") des ecrans existe en fr, en et de (admin_contact_complet)", () => {
-  const ecrans = ["ContactForm.tsx", "ControlesPanel.tsx", "FicheView.tsx", "ListeView.tsx"].map((f) => lire(`app/admin/contacts/_components/${f}`)).join("\n");
+  const ecrans = ["ContactForm.tsx", "ControlesPanel.tsx", "FicheView.tsx"].map((f) => lire(`app/admin/contacts/_components/${f}`)).join("\n");
   const cles = [...new Set([...ecrans.matchAll(/\btc\("([^"]+)"/g)].map((m) => m[1]))];
   assert.ok(cles.length > 80, String(cles.length));
   for (const loc of ["fr", "en", "de"]) {

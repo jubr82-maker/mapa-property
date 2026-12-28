@@ -545,7 +545,7 @@ await test("textes : fr, en, de complets, sans tiret long ni moyen, jamais « cl
     for (const c of I.CHOIX_TYPE) assert.ok(m.admin_import.types[c], c);
     assert.ok(m.admin_listes.sources_contact.import_apimo && m.admin_listes.actions_journal.import && m.admin_contacts.importer_contacts);
   }
-  assert.match(lire("app/admin/contacts/_components/ListeView.tsx"), /href="\/admin\/contacts\/importer"/, "bouton en haut de la liste des contacts");
+  assert.match(lire("app/admin/contacts/_components/ListeContactsView.tsx"), /href="\/admin\/contacts\/importer"/, "bouton en haut de la liste des contacts");
   // Chaque t("...") ecrit en toutes lettres dans l'ecran d'import existe dans admin_import.
   const get = (o: unknown, cle: string) => cle.split(".").reduce<unknown>((x, k) => (x && typeof x === "object" ? (x as Record<string, unknown>)[k] : undefined), o);
   const utilisees = [...lire("app/admin/contacts/importer/ImportView.tsx").matchAll(/\bt\("([a-z_0-9.]+)"/g)].map((m) => m[1]);
