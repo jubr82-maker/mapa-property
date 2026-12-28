@@ -88,7 +88,15 @@ test("activation : un bien publie suffit, sa suppression la retire ; lecture en 
   assert.ok(read("lib/sitemaps.ts").includes("indexableCities(await (await data()).fetchAllPropertiesWithCoverStrict())"));
   // Page de ville : ses biens seulement (cache par ville), lecture sans repli.
   assert.ok(read("app/[locale]/villes/[ville]/page.tsx").includes("(await fetchCityPropertiesStrict(city.slug)).length"));
-  assert.ok(read("lib/data.ts").includes('["city-properties-v2", citySlug]') && read("lib/data.ts").includes("tags: [cityPropertiesTag(citySlug)]"));
+  // Cle et etiquette verifiees separement, dans la fonction elle-meme : la
+  // version de la cle peut monter (v3 en dec. 2026), jamais disparaitre.
+  const donnees = read("lib/data.ts");
+  const deb = donnees.indexOf("export async function fetchCityPropertiesStrict(");
+  assert.ok(deb > 0, "fetchCityPropertiesStrict presente");
+  const lecture = donnees.slice(deb, donnees.indexOf("\n}\n", deb));
+  assert.match(lecture, /\["city-properties-v([3-9]|\d{2,})", citySlug\]/, "cle de cache versionnee, une par ville");
+  assert.ok(lecture.includes("tags: [cityPropertiesTag(citySlug)]"), "etiquette de la ville : sans elle, modifier un bien ne rafraichit plus sa page de ville");
+  assert.ok(!/catch \(/.test(lecture), "lecture sans repli");
   assert.ok(read("lib/data.ts").includes("city_page:listing_data->facts->>city_page"));
   // Fiche, page de ville et sitemap : meme rattachement.
   assert.ok(read("app/[locale]/biens/[slug]/page.tsx").includes("cityForProperty({ city: property.city"));

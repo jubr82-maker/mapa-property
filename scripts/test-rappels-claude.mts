@@ -181,7 +181,13 @@ await test("sans SQL execute : lecture sans plantage, cle au 31/12/2027, credit 
 
 await test("branchements : tableau de bord, Sante du site, bouton, tache quotidienne", () => {
   const dash = read("app/admin/page.tsx");
-  assert.ok(dash.indexOf("<ClaudeAlerts") < dash.indexOf("<PageHeader"), "bandeaux en haut");
+  // 27 dec. 2026 : plus de PageHeader. Les bandeaux restent avant la premiere
+  // section de l'ancien tableau de bord, et recoivent les vraies alertes.
+  const rendu = dash.slice(dash.indexOf("return ("));
+  const place = rendu.indexOf("<ClaudeAlerts alerts={alerts}");
+  const section = rendu.indexOf("<Section ");
+  assert.ok(place > 0 && section > 0 && place < section, "bandeaux en haut");
+  assert.ok(dash.includes("const alerts = claudeAlerts(claudeDeadlines, claudeUsage.remainingUsd, new Date());"), "alertes calculees sur les vraies echeances");
   assert.ok(read("app/admin/sante/page.tsx").includes("<ClaudeAlerts"));
   const act = read("app/admin/properties/claude-actions.ts");
   assert.ok(act.indexOf("blockingExpiry(") < act.indexOf("translateListing(source"), "controle avant l'appel");

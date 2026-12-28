@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fillEmptyImageAlts } from "../../lib/blog/image-alts";
 import { photoAlt } from "../../lib/listing/listing-seo";
+import { sanitizeArticleHtml } from "../../lib/security/sanitize";
+import { typographie } from "../../lib/format/typographie";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
@@ -30,7 +32,21 @@ assert.equal(fillEmptyImageAlts('<p><img src="a.webp" alt=""></p>', 'Vivre "au" 
 assert.equal(fillEmptyImageAlts('<img src="a.webp">', "Titre"), '<img alt="Titre" src="a.webp">');
 assert.equal(fillEmptyImageAlts('<img src="a.webp" alt="Vue">', "Titre"), '<img src="a.webp" alt="Vue">');
 {
+  // Texte de l'article : assaini, puis textes alternatifs, puis (28 dec. 2026)
+  // espaces insecables. Le titre de l'article est bien le second argument.
   const page = read("app/[locale]/blog/[slug]/page.tsx");
-  assert.ok(/contentHtml=\{fillEmptyImageAlts\(\s*sanitizeArticleHtml\(/.test(page) && page.includes("            title,\n          )}"));
+  const debut = page.indexOf("contentHtml={");
+  assert.ok(debut > 0, "contentHtml present dans la page d'un article");
+  let fin = debut + "contentHtml=".length;
+  for (let prof = 0; fin < page.length; fin++) {
+    if (page[fin] === "{") prof++;
+    else if (page[fin] === "}" && --prof === 0) break;
+  }
+  const rendu = page.slice(debut + "contentHtml={".length, fin).replace(/\/\/.*$/gm, "").replace(/\s+/g, " ").trim();
+  assert.match(rendu, /^typographie\(fillEmptyImageAlts\( ?sanitizeArticleHtml\(/, "assaini, puis textes alternatifs, puis typographie");
+  assert.match(rendu, /\), title, ?\)\)$/, "les images sans texte recoivent le titre de l'article");
+  // Execution de la meme chaine : la typographie ne retire pas le texte alternatif.
+  const sortie = typographie(fillEmptyImageAlts(sanitizeArticleHtml('<p>Prix : 3 pièces</p><p><img src="https://example.com/a.webp" alt=""></p>'), "Vivre au Luxembourg"));
+  assert.ok(/<img\b[^>]*\balt="Vivre au Luxembourg"/.test(sortie), `image sans texte alternatif : ${sortie}`);
 }
 console.log("  PASS textes alternatifs : photos de biens, cartes, vignettes, logo imprime, images d'article\n\n1 PASS, 0 FAIL");

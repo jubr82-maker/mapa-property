@@ -225,7 +225,15 @@ await test("creation : champs personnels et prochaine action chiffres, empreinte
   const l = parRef(ref);
   for (const k of ["nom", "prenom", "telephone", "email", "prochaine_action"]) assert.ok(String(l[k]).startsWith("f1:"), k);
   assert.ok(String(l.empreinte_telephone).startsWith("h1:") && String(l.empreinte_email).startsWith("h1:"));
-  assert.ok(!JSON.stringify(l).includes("Exemple 1") && !JSON.stringify(l).includes("621"));
+  // Une valeur chiffree est du hasard en base64 : « 621 » peut y tomber seul
+  // (un essai sur deux). On separe donc : aucune donnee, meme partielle, dans
+  // ce qui est lisible ; aucune donnee entiere dans ce qui est chiffre.
+  const valeurs = Object.values(l).flatMap((v) => (Array.isArray(v) ? v : [v])).map((v) => (typeof v === "string" ? v : JSON.stringify(v) ?? ""));
+  const lisibles = valeurs.filter((v) => !/^(f1|h1):/.test(v)).filter((v) => v !== l.id).join("\n");
+  const scelles = valeurs.filter((v) => /^(f1|h1):/.test(v)).join("\n");
+  assert.ok(valeurs.some((v) => v.startsWith("f1:")) && lisibles.includes(ref), "les deux parts sont bien remplies");
+  for (const x of ["Exemple", "621", "000 011", "000011", "domaine-test", "Rappeler"]) assert.ok(!lisibles.includes(x), `donnee lisible : ${x}`);
+  for (const x of ["Exemple 1", "621 000 011", "621000011", "exemple141@domaine-test.lu", "Rappeler pour la visite"]) assert.ok(!scelles.includes(x), `donnee en clair dans un champ chiffre : ${x}`);
   assert.deepEqual(l.roles, ["acheteur"]);
   assert.ok(journal().some((j) => j.objet === "contact" && j.action === "creation" && j.cible_reference === ref));
 });
@@ -478,13 +486,28 @@ await test("traductions : chaque t(\"...\") des ecrans existe en fr, en et de (a
   const msgs = Object.fromEntries(["fr", "en", "de"].map((l) => [l, JSON.parse(lire(`messages/${l}.json`)) as Record<string, Record<string, unknown>>]));
   const get = (o: unknown, cle: string) => cle.split(".").reduce<unknown>((x, k) => (x && typeof x === "object" ? (x as Record<string, unknown>)[k] : undefined), o);
   const cles = new Set<string>();
+  /** Cles d'un autre espace de textes, lues avec leur espace (28 dec. 2026). */
+  const ailleurs = new Set<string>();
+  /** Espace de textes de chaque t(...) : la derniere declaration avant l'appel, sinon admin_contacts. */
+  const espaces = (src: string) => {
+    const decl = [...src.matchAll(/\bconst (\w+) = (?:await )?(?:useTranslations|getTranslations)\(\s*(?:\{[^}]*?namespace:\s*)?"([\w.]+)"/g)].map((m) => ({ nom: m[1], espace: m[2], i: m.index! }));
+    return { noms: new Set(["t", ...decl.map((d) => d.nom)]), de: (nom: string, i: number) => decl.filter((d) => d.nom === nom && d.i < i).at(-1)?.espace ?? "admin_contacts" };
+  };
   // L'ecran d'import (app/admin/contacts/importer) utilise l'espace admin_import,
   // verifie par scripts/test-import-apimo.mts ; la fiche KYC en 4 etapes
   // (kyc/, KycView.tsx) l'espace admin_kyc, verifie par scripts/test-fiche-kyc4.mts.
   const autreEspace = (x: string) => x.startsWith("app/admin/contacts/importer/") || x.startsWith("app/admin/contacts/[ref]/kyc/") || x.endsWith("/KycView.tsx");
   for (const f of ECRANS.filter((x) => /\.(tsx?|mts)$/.test(x) && !x.startsWith("lib/") && !autreEspace(x))) {
-    for (const m of lire(f).matchAll(/\bt\("([a-z_.]+)"/g)) cles.add(m[1]);
+    const src = lire(f);
+    const e = espaces(src);
+    for (const m of src.matchAll(/(?<![\w.])(\w+)\("([a-z][a-z_.0-9]*)"/g)) {
+      if (!e.noms.has(m[1])) continue;
+      const espace = e.de(m[1], m.index!);
+      if (espace === "admin_contacts") cles.add(m[2]);
+      else ailleurs.add(`${espace}.${m[2]}`);
+    }
   }
+  assert.ok(ailleurs.size > 30, `cles des autres espaces : ${ailleurs.size}`);
   for (const f of ["filtre.tous", "filtre.acheteur", "filtre.vendeur", "filtre.locataire", "filtre.bailleur", "filtre.retard", "filtre.nouveaux", "filtre.doublons"]) cles.add(f);
   for (const c of C.CHAMPS_FUSION) cles.add(`fusion_champ.${c}`);
   for (const k of ["verifie", "en_cours", "refuse", "aucun"]) cles.add(`kyc.${k}`);
@@ -500,6 +523,7 @@ await test("traductions : chaque t(\"...\") des ecrans existe en fr, en et de (a
     const ns = msgs[l].admin_contacts;
     const manque = [...cles].filter((k) => typeof get(ns, k) !== "string");
     assert.deepEqual(manque, [], l);
+    assert.deepEqual([...ailleurs].filter((k) => typeof get(msgs[l], k) !== "string"), [], `${l}, autres espaces`);
     assert.ok(!/[–—]/.test(JSON.stringify(ns)), `tiret dans ${l}`);
     const sj = msgs[l].admin_security_journal as Record<string, string>;
     assert.ok(sj.detail_contacts_excel && sj.target_contacts, `journal de securite ${l}`);
@@ -508,10 +532,7 @@ await test("traductions : chaque t(\"...\") des ecrans existe en fr, en et de (a
 
 await test("traductions des listes fermees utilisees par les ecrans (admin_listes, fusionne par un autre agent)", () => {
   const fr = JSON.parse(lire("messages/fr.json")) as Record<string, Record<string, Record<string, string>>>;
-  if (!fr.admin_listes) {
-    console.log("     (admin_listes pas encore fusionne : verification sautee)");
-    return;
-  }
+  assert.ok(fr.admin_listes, "admin_listes present (l'essai n'est plus jamais saute)");
   const L = C.LISTES_CONTACT;
   const attendu: [string, readonly { code: string }[]][] = [
     ["types_contact", L.TYPES_CONTACT], ["langues", L.LANGUES], ["sources_contact", L.SOURCES_CONTACT], ["roles_contact", L.ROLES_CONTACT],

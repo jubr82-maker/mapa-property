@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { blocageAffaire, blocageAffaireDetail, partiesEtat, type AffaireComplete } from "../lib/conformite/donnees";
-import { genererDocumentsClient, langueAutorisee } from "../lib/conformite/documents/generer";
+import { estLangueDoc, genererDocumentsClient, langueAutorisee, LANGUES_DOC } from "../lib/conformite/documents/generer";
 import { DESTINATAIRE_DOCUMENTS, destinataireAutorise, envoyerDocumentsAJulien } from "../lib/conformite/mail";
 import { codes, FINANCEMENTS, NIVEAUX_RISQUE, ROLES, STATUTS_AFFAIRE, TYPES_AFFAIRE, TYPES_CONTACT, TYPES_PIECE } from "../lib/conformite/listes";
 import { raisonsBlocage, typeLocationPour } from "../lib/conformite/regles";
@@ -188,7 +188,7 @@ await test("envoi partiel : garde, journal AVANT, generation, puis envoi a Julie
 
 await test("validation : UUID, listes fermees (estDans), dates, longueurs dans les actions", () => {
   const src = lire(ACTIONS);
-  for (const x of ["estDans(TYPES_AFFAIRE", "estDans(ROLES", "estDans(FINANCEMENTS", "estDans(LANGUES", "UUID.test(", "dateValide(", "NOTAIRE_MAX", "PRIX_MAX"]) assert.ok(src.includes(x), x);
+  for (const x of ["estDans(TYPES_AFFAIRE", "estDans(ROLES", "estDans(FINANCEMENTS", "!estLangueDoc(input.langue)", "UUID.test(", "dateValide(", "NOTAIRE_MAX", "PRIX_MAX"]) assert.ok(src.includes(x), x);
   assert.equal(dateValide("2026-12-16"), true);
   for (const x of ["2026-02-30", "16/12/2026", "2026-12-16T10:00", "", null, 20261216]) assert.equal(dateValide(x), false, String(x));
 });
@@ -353,8 +353,14 @@ await test("langue : anglais et allemand refuses tant que la traduction n'est pa
   const form = lire("app/admin/affaires/_components/EnvoiForm.tsx");
   assert.ok(/disabled=\{!l\.autorisee\}/.test(form) && /onClick=\{\(\) => l\.autorisee && setLangue\(l\.code\)\}/.test(form));
   const page = lire("app/admin/affaires/[ref]/envoi/page.tsx");
-  assert.ok(/autorisee: langueAutorisee\(l\.code, reglages\)/.test(page) && /langueDefaut: langueAutorisee\(langueClient, reglages\) \? langueClient : "fr"/.test(page));
-  assert.ok(/if \(!estDans\(LANGUES, input\.langue\)\) return \{ ok: false, raison: "saisie" \}/.test(lire(ACTIONS)));
+  // Langues des documents seulement (fr, en, de) : le luxembourgeois d'un contact n'a pas de document valide.
+  assert.ok(/LANGUES_DOC\.map\(\(l\) => \(\{ code: l, autorisee: langueAutorisee\(l, reglages\) \}\)\)/.test(page) && /langueDefaut: langueAutorisee\(langueClient, reglages\) \? langueClient : "fr"/.test(page));
+  assert.deepEqual([...LANGUES_DOC], ["fr", "en", "de"]);
+  for (const l of LANGUES_DOC) assert.ok(estLangueDoc(l), l);
+  for (const x of ["lb", "FR", "fr ", "", null, undefined, 1, ["fr"]]) assert.ok(!estLangueDoc(x), `langue refusee : ${String(x)}`);
+  const envoi = lire(ACTIONS).slice(lire(ACTIONS).indexOf("export async function envoyerDocumentsChoisisAction"));
+  const refus = envoi.indexOf('if (!estLangueDoc(input.langue)) return { ok: false, raison: "saisie" };');
+  assert.ok(refus > 0 && refus < envoi.indexOf("supabaseService()"), "langue refusee avant toute lecture");
 });
 
 await test("destinataire : toujours J.Brebion@mapagroup.org, jamais le client", async () => {

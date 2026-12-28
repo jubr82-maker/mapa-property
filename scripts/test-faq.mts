@@ -8,6 +8,25 @@ import { applique77, lignesDesPages } from "./test-helpers/sql77";
 
 const root = join(import.meta.dirname, "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
+/** Chaque lecture gardee en memoire : fichier et cle, sans la version. */
+const LECTURES_EN_CACHE: string[] = [
+  "lib/blog/standard-ending-data.ts blog-standard-ending",
+  "lib/data.ts blog-related",
+  "lib/data.ts city-properties",
+  "lib/data.ts ordre-biens",
+  "lib/data.ts others-of",
+  "lib/data.ts properties-similar",
+  "lib/data.ts properties-with-cover",
+  "lib/data.ts similar-of",
+  "lib/faq/data.ts faqs-all",
+  "lib/faq/data.ts faqs-page",
+  "lib/listing/public-templates.ts listing-tronc",
+  "lib/searches/data.ts property-searches-city",
+  "lib/searches/data.ts property-searches-place",
+  "lib/searches/data.ts property-searches-public",
+  "lib/site-content.ts site-content",
+  "lib/site-content.ts site-design-tokens",
+];
 let n = 0;
 let failed = 0;
 function test(name: string, fn: () => void) {
@@ -137,8 +156,8 @@ test("admin : menu Gestion, garde admin sur chaque action, tirets longs refuses,
 
 test("lectures en cache (biens, contenu, jetons, recherches, FAQ, fin d'article) : une erreur n'est jamais mise en cache", () => {
   // Chaque appel unstable_cache(...) (parentheses equilibrees) : la fonction
-  // mise en cache leve l'erreur (directement, ou via queryPropertiesWithCover
-  // qui la leve), n'avale rien, et sa cle est versionnee.
+  // mise en cache leve l'erreur (directement, ou via queryPropertiesRaw qui la
+  // leve, dec. 2026), n'avale rien, et sa cle est versionnee.
   const files = ["lib/data.ts", "lib/site-content.ts", "lib/searches/data.ts", "lib/faq/data.ts", "lib/blog/standard-ending-data.ts", "lib/listing/public-templates.ts"];
   const calls = (src: string) => {
     const out: string[] = [];
@@ -156,22 +175,28 @@ test("lectures en cache (biens, contenu, jetons, recherches, FAQ, fin d'article)
     return out.filter((c) => !c.startsWith("unstable_cache(fn") );
   };
   const data = read("lib/data.ts");
-  const query = data.slice(data.indexOf("async function queryPropertiesWithCover"), data.indexOf("// Trois caches de la meme liste"));
-  assert.ok(/if \(error\) throw new Error\(/.test(query) && !/catch \(/.test(query), "queryPropertiesWithCover leve l'erreur");
-  let total = 0;
+  const corps = (nom: string) => {
+    const i = data.indexOf(`async function ${nom}(`);
+    assert.ok(i >= 0, `${nom} presente dans lib/data.ts`);
+    return data.slice(i, data.indexOf("\n}\n", i));
+  };
+  const query = corps("queryPropertiesRaw");
+  assert.ok(/if \(error\) throw new Error\(/.test(query) && !/catch \(/.test(query), "queryPropertiesRaw leve l'erreur");
+  assert.ok(corps("queryPropertiesWithCover").includes("decorateProperties(await queryPropertiesRaw())") && !/catch \(/.test(corps("queryPropertiesWithCover")), "queryPropertiesWithCover laisse passer l'erreur");
+  const cles: string[] = [];
   for (const f of files) {
     for (const body of calls(read(f))) {
       if (/^unstable_cache\(\s*[\s\S]*?\)$/.test(body) === false) continue;
-      total++;
-      assert.ok(/throw new Error\(/.test(body) || /queryPropertiesWithCover/.test(body), `${f} : erreur levee dans la fonction mise en cache`);
+      assert.ok(/throw new Error\(/.test(body) || /queryProperties(Raw|WithCover)/.test(body), `${f} : erreur levee dans la fonction mise en cache`);
       assert.ok(!/console\.error|catch \(/.test(body), `${f} : aucune erreur avalee dans la fonction mise en cache`);
-      assert.ok(/\["[a-z-]+-v\d"/.test(body), `${f} : cle de cache versionnee`);
+      const cle = /\["([a-z-]+)-v\d+"/.exec(body);
+      assert.ok(cle, `${f} : cle de cache versionnee`);
+      cles.push(`${f} ${cle[1]}`);
     }
   }
-  // Etape 0 (dec. 2026) : + toutes les questions publiees (contexte d'Elena, lib/faq/data.ts).
-  // Etape 1 : + bloc "articles lies" du Journal (lib/data.ts).
-  // Etape 1B : + recherches d'une localite sans page de ville (lib/searches/data.ts).
-  assert.equal(total, 15, "15 lectures en cache dans le depot");
+  // Liste nommee (28 dec. 2026), a la place d'un simple nombre : une lecture
+  // ajoutee, retiree ou renommee est citee.
+  assert.deepEqual(cles.sort(), LECTURES_EN_CACHE, "lectures en cache du depot");
 });
 
 console.log(`\n${n} PASS, ${failed} FAIL`);

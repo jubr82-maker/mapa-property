@@ -425,12 +425,17 @@ await test("rendu des cinq ecrans en fr, en et de sans cle manquante (admin_list
       );
       assert.ok(html.length > 500, e.nom);
       if (l === "fr" && e.nom === "conformite-espace") {
-        assert.match(html, /Prêt pour un contrôle de l&#x27;AED : 1 point sur 9\./);
-        assert.match(html, /Le plus urgent : faire signer la nomination par le gérant\./);
+        // Espaces insecables (regle des textes) ramenees a une espace simple
+        // avant de comparer ; les chiffres et les mots restent exacts.
+        const simple = html.replace(/[\u00a0\u202f]|&nbsp;/g, " ");
+        assert.match(simple, /Prêt pour un contrôle de l&#x27;AED : 1 point sur 9\./);
+        assert.match(simple, /Le plus urgent : faire signer la nomination par le gérant\./);
+        const phrase = html.slice(html.indexOf("Prêt pour un contr"), html.indexOf("Le plus urgent"));
+        assert.match(phrase, /AED[\u00a0\u202f]: 1 /, `espace insecable avant le deux-points : ${JSON.stringify(phrase.slice(0, 90)).replace(/[\u00a0\u202f]/g, "~")}`);
         assert.equal((html.match(/class="k-lk" href="https:/g) ?? []).length, 11);
       }
       if (l === "fr" && e.nom === "conformite-espace-tout-signe") {
-        assert.match(html, /9 points sur 9/);
+        assert.match(html.replace(/[\u00a0\u202f]|&nbsp;/g, " "), /9 points sur 9/);
         assert.match(html, /par /);
         assert.ok(!/data-alerte-listes/.test(html), "alerte listes alors qu'elles sont a jour");
       }

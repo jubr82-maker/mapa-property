@@ -68,7 +68,11 @@ test("accord avec le code : colonnes et cle de pause utilisees par le site", () 
   assert.match(prefs, /NAV_PREFS_TABLE = "admin_nav_prefs"/);
   // 27 dec. 2026 : l'ordre de l'ancien menu (nav_order) n'est plus lu ni
   // ecrit ; la table sert encore au theme de couleurs (colonne fond).
-  assert.doesNotMatch(prefs, /nav_order/);
+  // Commentaires retires : le mot peut y etre explique, jamais dans le code.
+  const prefsCode = prefs.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  assert.match(prefsCode, /export async function saveFond\(/, "le code est bien garde");
+  assert.doesNotMatch(prefsCode, /nav_order/);
+  assert.doesNotMatch(prefsCode, /select\("\*"\)|select\(\)/, "aucune lecture de toutes les colonnes");
   assert.match(prefs, /select\("fond"\)\.eq\("admin_email", key\)/);
   assert.match(prefs, /upsert\(\{ admin_email: key, fond, updated_at: now\.toISOString\(\) \}, \{ onConflict: "admin_email" \}\)/);
   assert.match(prefs, /trim\(\)\.toLowerCase\(\)/, "adresse en minuscules, comme la regle");

@@ -91,6 +91,7 @@ const UE = await charger<typeof import("../lib/conformite/sanctions/ue")>("lib/c
 const ONU = await charger<typeof import("../lib/conformite/sanctions/onu")>("lib/conformite/sanctions/onu.ts");
 const CH = await charger<typeof import("../lib/conformite/chiffrement")>("lib/conformite/chiffrement.ts");
 const { DossierView } = await charger<typeof import("../app/admin/conformite/dossiers/_components/DossierView")>("app/admin/conformite/dossiers/_components/DossierView.tsx");
+const { ETAPES_KYC } = await charger<typeof import("../lib/crm/kyc4-listes")>("lib/crm/kyc4-listes.ts");
 const { supabaseService } = await charger<typeof import("../lib/supabase-service")>("lib/supabase-service.ts");
 const svc = supabaseService();
 const QUI = "exemple154@domaine-test.lu";
@@ -267,10 +268,21 @@ await test("aucune adresse mfin anglaise (page morte) dans le code ni dans messa
   assert.equal((messages("fr").admin_conformite as Record<string, Record<string, string>>).liens.mfin, "AED : sanctions financières internationales");
 });
 
-await test("dossier : les lignes UE et ONU ne menent plus a sanctionsmap.eu ni au moteur ONU (correspondance dans la fiche du contact)", () => {
+await test("dossier : les lignes UE et ONU ne menent plus a sanctionsmap.eu ni au moteur ONU (correspondance dans la fiche du contact)", async () => {
   const vue = lire("app/admin/conformite/dossiers/_components/DossierView.tsx");
   assert.ok(!/sanctionsmap\.eu|scsanctions\.un\.org/.test(vue));
-  assert.match(vue, /\/admin\/contacts\/\$\{f\.contact_reference\}#controles/);
+  // Fiche KYC en 4 etapes : le lien mene a l'etape des controles, section du
+  // filtrage. Ecran rendu avec une correspondance a examiner sur chaque liste.
+  const r = await D.chargerEcranDossier(svc, QUI, "KYC-2026-0402");
+  assert.ok(r.ok);
+  const ligne = (source: string, resultat: string) => ({ id: `f-${source}`, source, resultat, fait_le: "2026-12-10T10:00:00Z", version_liste: null, revue: null, revue_le: null, personne: "Client Exemple 22", contact_reference: "C-2026-0402" });
+  const avec = (resultat: string) => rendre({ ...r.vue, filtrages: ["sanctions_ue", "sanctions_onu"].map((s) => ligne(s, resultat)) } as unknown as typeof r.vue);
+  assert.equal((avec("a_examiner").match(/href="\/admin\/contacts\/C-2026-0402\/kyc\/controles#section-filtrage"/g) ?? []).length, 2, "un lien par liste");
+  assert.ok(!avec("aucune_correspondance").includes("#section-filtrage"), "aucun lien sans correspondance");
+  // La page d'arrivee porte bien cette etape et cette ancre.
+  assert.ok(ETAPES_KYC.includes("controles"));
+  assert.match(lire("lib/crm/kyc4.ts"), /etape\("controles", sections\(\[\["filtrage", filtrage\]/);
+  assert.match(lire("app/admin/contacts/_components/KycView.tsx"), /<section key=\{s\.cle\}[^>]* id=\{`section-\$\{s\.cle\}`\}>/);
   const espace = lire("lib/conformite/ecrans/espace.ts");
   assert.ok(espace.includes("https://sanctionsmap.eu/#/main") && espace.includes("https://scsanctions.un.org/search"), "restent dans les liens officiels");
 });

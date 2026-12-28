@@ -118,7 +118,17 @@ await test("situation vue en ligne (demandes affichees sans bandeau) : un envoi 
 await test("un essai local ou une preversion ne compte pas, ni en echec ni en succes", () => {
   const base = { failure_reason: null, kind: "test" };
   assert.equal(detectEmailOutage([...failing(), { ...base, created_at: "2026-12-07T15:30:00.000Z", success: true, source: "preview" }], now).active, true);
-  assert.equal(detectEmailOutage([1, 2, 3].map((i) => ({ ...base, created_at: new Date(now.getTime() - i * H).toISOString(), success: false, source: "local" })), now).active, false);
+  // Audit du 28 dec. 2026 : une serie entiere, pour chacune des deux origines.
+  // Un seul succes isole etait ignore de toute facon et ne prouvait rien.
+  for (const source of ["local", "preview"]) {
+    const serie = (success: boolean) => [1, 2, 3].map((i) => ({ ...base, created_at: new Date(now.getTime() - i * H).toISOString(), success, source }));
+    assert.equal(detectEmailOutage(serie(false), now).active, false, `trois echecs (${source}) n'ouvrent pas de panne`);
+    assert.equal(detectEmailOutage([...failing(), ...serie(true)], now).active, true, `trois succes de suite (${source}) ne ferment pas la panne`);
+  }
+  // Controle inverse : les memes series venues du site en ligne comptent.
+  const enLigne = (success: boolean) => [1, 2, 3].map((i) => ({ ...base, created_at: new Date(now.getTime() - i * H).toISOString(), success, source: "production" }));
+  assert.equal(detectEmailOutage(enLigne(false), now).active, true);
+  assert.equal(detectEmailOutage([...failing(), ...enLigne(true)], now).active, false);
 });
 await test("vrai retour des e-mails : bandeau retire tout de suite (site en ligne, ou bouton de test)", () => {
   const s = { created_at: "2026-12-07T15:30:00.000Z", success: true, failure_reason: null };
@@ -127,8 +137,27 @@ await test("vrai retour des e-mails : bandeau retire tout de suite (site en lign
   assert.equal(detectEmailOutage([...failing(), { ...s, kind: "test", source: null }], now).active, true, "test d'origine inconnue : pas une preuve");
   assert.equal(detectEmailOutage([...failing(), { ...s, kind: "other" }, { ...s, created_at: "2026-12-07T15:40:00.000Z", kind: "other" }], now).active, false, "deux succes de suite");
 });
-await test("chaque envoi note d'ou il part", () => {
-  assert.ok(read("lib/email/smtp.ts").includes('source: process.env.VERCEL_ENV ?? "local"'));
+await test("chaque envoi note d'ou il part", async () => {
+  // Vrai envoi, sans serveur d'e-mails regle : il echoue avant toute connexion,
+  // et sa ligne au journal porte l'origine (28 dec. 2026, a la place d'un texte exact).
+  const { sendMail, SMTP_REPLY_TO } = await import("../lib/email/smtp");
+  const noms = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "VERCEL_ENV"];
+  const avant = noms.map((n) => process.env[n]);
+  try {
+    for (const n of noms) delete process.env[n];
+    for (const [env, attendu] of [["production", "production"], ["preview", "preview"], [null, "local"]] as const) {
+      if (env) process.env.VERCEL_ENV = env;
+      else delete process.env.VERCEL_ENV;
+      db.tables.email_log = [];
+      assert.deepEqual(await sendMail({ to: SMTP_REPLY_TO, subject: "Essai", text: "Essai", kind: "test" }), { ok: false, error: "smtp_not_configured" });
+      assert.deepEqual(db.tables.email_log.map((l) => [l.source, l.success]), [[attendu, false]], attendu);
+    }
+  } finally {
+    noms.forEach((n, i) => {
+      if (avant[i] === undefined) delete process.env[n];
+      else process.env[n] = avant[i];
+    });
+  }
 });
 
 // ------------------------------------------------------------- photos des communes

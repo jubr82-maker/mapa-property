@@ -11,15 +11,24 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { TexteSaisi } from "../components/ui/NomPropre";
 import { coupureMotComposeExcusee, detecterProblemes } from "./controle-visuel/regles.mjs";
 
 const root = join(import.meta.dirname, "..");
 const lire = (f: string) => readFileSync(join(root, f), "utf8");
 let pass = 0;
+let fail = 0;
 const test = (nom: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${nom}`);
+  try {
+    fn();
+    pass++;
+    console.log(`PASS ${nom}`);
+  } catch (e) {
+    fail++;
+    console.log(`FAIL ${nom}\n     ${e instanceof Error ? e.message : String(e)}`);
+  }
 };
 
 test("coupure vue mais une seule ligne retrouvee : signale (jamais excuse par defaut)", () => {
@@ -137,13 +146,22 @@ test("formulaires : Turnstile borne a la place disponible, format compact sous 3
   assert.match(t, /compact \? \{ size: "compact" as const \}/);
   const p = lire("components/ui/PhoneInput.tsx");
   assert.match(p, /className="flex flex-wrap gap-2"/);
-  assert.match(p, /w-\[6\.5rem\] shrink-0/);
-  assert.match(p, /w-0 min-w-36 flex-1/);
+  // Dec. 2026 : l'indicatif est un bouton a sa largeur naturelle, jamais
+  // ecrase ; sa liste ouverte ne depasse jamais l'ecran.
+  assert.match(p, /<div ref=\{boite\} className="relative shrink-0">\s*<button\b/);
+  assert.match(p, /className="flex min-h-\[2\.75rem\] items-center gap-1\.5 whitespace-nowrap /, "bouton d'au moins 44 px, indicatif jamais coupe");
+  assert.match(p, /className="absolute [^"]*w-\[min\(22rem,calc\(100vw-2rem\)\)\]/, "liste bornee a l'ecran");
+  assert.match(p, /className=\{`w-0 min-w-36 flex-1 /);
+  const ligne = p.slice(p.indexOf('className="flex flex-wrap gap-2"'));
+  assert.ok(ligne.indexOf("ref={boite}") > 0 && ligne.indexOf("ref={boite}") < ligne.indexOf("w-0 min-w-36 flex-1"), "indicatif et numero dans la meme ligne souple");
 });
 
 test("ecrans hors ligne : listes admin et cartes allemandes, donnees fictives seulement", () => {
   const e = lire("scripts/captures-2b/ecrans-listes.tsx");
-  for (const x of ["2-Zimmer-Duplex-Wohnung", "Off-Market-Wertsteigerung", "@exemple.lu", "Agent Démo", "12 rue de l'Exemple"]) assert.ok(e.includes(x), x);
+  for (const x of ["2-Zimmer-Duplex-Wohnung", "Off-Market-Wertsteigerung", "@domaine-test.lu", "Client Exemple", "+352 000 000 0", "12 rue de l'Exemple"]) assert.ok(e.includes(x), x);
+  // Toute adresse e-mail et tout numero de cet ecran sont fictifs.
+  for (const [mail] of e.matchAll(/[\w.${}+-]+@[\w.-]+\.[a-z]{2,}/gi)) assert.match(mail, /@domaine-test\.lu$/, mail);
+  for (const [num] of e.matchAll(/\+\d[\d ]{5,}/g)) assert.match(num, /^\+352 000 000 0/, num);
   for (const nom of ["liste-biens", "liste-demandes", "liste-estimations", "liste-mandats", "cartes-annonces-de"]) assert.ok(e.includes(`nom: "${nom}"`), nom);
   assert.ok(!/supabase|fetch\(|@mapagroup|mapaproperty\.lu/i.test(e), "aucune lecture de la base ni adresse reelle");
   assert.match(lire("scripts/captures-2b/construire.tsx"), /SearchParamsContext\.Provider/);
@@ -168,13 +186,18 @@ test("derniers defauts (11 dec.) : grilles bornees a l'ecran (Contact, capacite 
   assert.match(b, /grid grid-cols-1 gap-8 lg:grid-cols-\[minmax\(0,1\.1fr\)_minmax\(0,1fr\)\]/);
   assert.match(b, /grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-2/);
   assert.ok(!b.includes('"€ / mois"'), "unite traduite");
-  // 17 dec. 2026 : questionnaire une question par ecran, colonne unique ;
-  // les tuiles des types passent a la ligne, centrees, bornees a l'ecran.
+  // 27 dec. 2026 : quatre cartes en deux colonnes sur telephone, quatre sur
+  // ordinateur ; question et reperes cote a cote a partir de 1024 px. Toute
+  // grille du questionnaire a des pistes bornees : grid-cols-N de Tailwind
+  // (minmax(0,1fr)), largeur fixe en px ou minmax(0,...), jamais « 1fr » ni
+  // « auto » seuls, qui laisseraient un mot long pousser l'ecran.
   const e = lire("components/forms/EstimateQuestionnaire.tsx");
-  assert.ok(!/grid-cols-\d|className="grid/.test(e), "aucune grille a colonnes dans le questionnaire d'estimation");
-  // 17 dec. 2026 : trois tuiles, une rangee centree sur ordinateur, empilees sur mobile.
-  assert.match(e, /<div className="flex w-full flex-col items-center gap-3 sm:flex-row sm:justify-center">/);
-  assert.match(e, /min-h-\[112px\] w-full max-w-\[236px\]/);
+  const pistes = [...e.matchAll(/grid-cols-(\[[^\]]+\]|\w+)/g)].map((m) => m[1]);
+  assert.ok(pistes.length >= 4, "grilles du questionnaire retrouvees");
+  for (const p of pistes) assert.match(p, /^(\d+|\[(minmax\(0,[\d.]+fr\)|\d+px)(_(minmax\(0,[\d.]+fr\)|\d+px))*\])$/, `piste non bornee : ${p}`);
+  assert.match(e, /grid w-full grid-cols-2 [^"]*lg:grid-cols-4/);
+  assert.match(e, /className=\{`flex min-h-\[148px\] w-full min-w-0 flex-col [^`]*text-center/, "carte bornee a sa colonne");
+  assert.match(e, /<span className="max-w-full [^"]*hyphens-auto break-words">\{label\}<\/span>/, "libelle borne a sa carte");
   assert.match(e, /className=\{`w-full min-w-0 flex-1 bg-transparent/);
   for (const f of ["components/forms/NDAForm.tsx", "components/forms/WaitlistForm.tsx"]) assert.match(lire(f), /<form onSubmit=\{onSubmit\} className="grid grid-cols-1 gap-4">/, f);
 });
@@ -182,7 +205,7 @@ test("derniers defauts (11 dec.) : grilles bornees a l'ecran (Contact, capacite 
 test("derniers defauts : logo centre sous le burger, banniere cookies en mots entiers", () => {
   const h = lire("components/layout/Header.tsx");
   assert.match(h, /grid-cols-\[minmax\(0,1fr\)_auto_minmax\(0,1fr\)\] items-center gap-2 px-4 sm:gap-4/);
-  assert.match(h, /<Logo height=\{44\} tone="auto" loading="eager" className="max-\[359px\]:h-9 max-\[359px\]:w-auto" \/>/);
+  assert.match(h, /<Logo height=\{44\} fond="auto" loading="eager" className="max-\[359px\]:h-9 max-\[359px\]:w-auto" \/>/);
   assert.match(lire("components/consent/CookieConsentBanner.tsx"), /<TexteEntier texte=\{t\("description"\)\} \/>/);
 });
 
@@ -203,9 +226,12 @@ test("derniers defauts : mot compose souple (titres, titre masque), cadre des ta
 });
 
 test("derniers defauts : textes saisis avec espaces insecables, noms composes entiers", () => {
-  const n = lire("components/ui/NomPropre.tsx");
-  assert.match(n, /export function TexteSaisi/);
-  assert.match(n, /corrigerInsecables\(texte\)/);
+  // Composant rendu : c'est le texte obtenu qui compte, pas l'ecriture du code.
+  const rendu = renderToStaticMarkup(createElement(TexteSaisi, { texte: "Budget 3 500 000 €, 186 m² le 10 juillet 2027 à Esch-sur-Alzette" }));
+  const simple = rendu.replace(/\u202f/g, "\u00a0");
+  for (const x of ["3\u00a0500\u00a0000\u00a0€", "186\u00a0m²", "10\u00a0juillet\u00a02027"]) assert.ok(simple.includes(x), `reste sur une ligne : ${x} (${rendu})`);
+  assert.ok(rendu.includes('<span class="mot-entier-souple">Esch-sur-Alzette</span>'), rendu);
+  assert.equal(renderToStaticMarkup(createElement(TexteSaisi, { texte: null })), "");
   assert.match(lire("components/admin/LeadsTable.tsx"), /<TexteSaisi texte=\{lead\.message\} \/>/);
   assert.match(lire("app/admin/conformite/_components/EspaceView.tsx"), /<TexteSaisi texte=\{v\.resume\} \/>/);
   assert.equal((lire("app/admin/contacts/_components/DoublonsView.tsx").match(/<TexteEntier texte=\{nomAffiche/g) ?? []).length, 4);
@@ -230,4 +256,5 @@ test("aucun U+2011 dans les fichiers modifies", () => {
   }
 });
 
-console.log(`\n${pass} tests OK`);
+console.log(`\n${pass} PASS, ${fail} FAIL`);
+if (fail) process.exit(1);
