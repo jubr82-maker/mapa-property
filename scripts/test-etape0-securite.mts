@@ -151,7 +151,8 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
   const ATTENDU: Record<string, [number, number]> = {
     "app/admin/affaires/actions.ts": [1, 1],
     "app/admin/arcova/[id]/page.tsx": [0, 2],
-    "app/admin/arcova/page.tsx": [0, 2],
+    // IA14 : lecture par pages, un seul endroit ouvre les lignes.
+    "app/admin/arcova/page.tsx": [0, 1],
     // cbbe21d : les noms d'une alerte sont ouverts a un seul endroit (nomComplet), qui refuse un nom illisible.
     "app/admin/conformite/alertes/_components/serveur.ts": [2, 1],
     "app/admin/conformite/documents-actions.ts": [1, 0],

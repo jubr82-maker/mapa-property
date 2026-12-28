@@ -15,7 +15,10 @@ import {
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { getTranslations } from "next-intl/server";
-import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
+import { LIGNES_AFFICHEES, ListeCoupee } from "@/components/admin/ListeCoupee";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { toutesPages } from "@/lib/crm/pages";
+import { ADMIN_LOCALE, formatDateOnly, luxembourgIsoDate } from "@/lib/datetime";
 import { markArcovaSeen } from "@/lib/admin/seen-marks";
 import { PendingCountsRefresh } from "@/components/admin/PendingCountsRefresh";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -56,15 +59,8 @@ const TABS: { key: string }[] = [
 ];
 
 function isPast(dateStr: string | null | undefined): boolean {
-  if (!dateStr) return false;
-  try {
-    const d = new Date(dateStr);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return d.getTime() < today.getTime();
-  } catch {
-    return false;
-  }
+  // Jour de Luxembourg, pas celui du serveur (IA62) : jamais « en retard » le jour meme.
+  return Boolean(dateStr) && dateStr!.slice(0, 10) < luxembourgIsoDate();
 }
 
 export default async function AdminArcovaPage({
@@ -84,28 +80,25 @@ export default async function AdminArcovaPage({
   let illisible = false;
   let items: ArcovaRow[] = [];
 
-  const tryNew = await supabase
-    .from("arcova_waitlist")
-    .select(
-      "id,email,first_name,last_name,phone,company,role,message,status,created_at,notes,workflow_status,next_follow_up",
-    )
-    .order("created_at", { ascending: false })
-    .limit(500);
-
-  if (tryNew.error) {
+  // Toutes les pages (IA14) : les totaux et la recherche portent sur tout.
+  const lire = (colonnes: string) =>
+    toutesPages((de, a) =>
+      supabase
+        .from("arcova_waitlist")
+        .select(colonnes)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(de, a),
+    );
+  const base = "id,email,first_name,last_name,phone,company,role,message,status,created_at,notes";
+  let lecture = await lire(`${base},workflow_status,next_follow_up`);
+  if (sqlAbsent(lecture.error)) {
+    // Colonnes de suivi absentes : repli. Une panne n'est pas un SQL manquant.
     migrationApplied = false;
-    const fallback = await supabase
-      .from("arcova_waitlist")
-      .select(
-        "id,email,first_name,last_name,phone,company,role,message,status,created_at,notes",
-      )
-      .order("created_at", { ascending: false })
-      .limit(500);
-    illisible = Boolean(fallback.error);
-    items = ouvrirFormulaires("arcova_waitlist", (fallback.data ?? []) as ArcovaRow[]);
-  } else {
-    items = ouvrirFormulaires("arcova_waitlist", (tryNew.data ?? []) as ArcovaRow[]);
+    lecture = await lire(base);
   }
+  illisible = Boolean(lecture.error);
+  items = ouvrirFormulaires("arcova_waitlist", lecture.data as ArcovaRow[]);
 
   // Compteurs
   const counts: Record<string, number> = { all: items.length };
@@ -133,10 +126,9 @@ export default async function AdminArcovaPage({
     });
   }
   await logSensitive({ actor: user.email, action: "list", target: "arcova_waitlist", count: filtered.length });
-  // Etape 1D : inscriptions affichees ici (et seulement elles : les 100
-  // premieres de la liste filtree, comme plus bas) marquees vues, comme un
-  // message lu. Avant le SQL 48 : rien, aucun message.
-  const shown = filtered.slice(0, 100);
+  // Etape 1D : inscriptions affichees ici (et seulement elles) marquees vues,
+  // comme un message lu. Avant le SQL 48 : rien, aucun message.
+  const shown = filtered.slice(0, LIGNES_AFFICHEES);
   const markedSeen = await markArcovaSeen(supabase, shown.map((i) => i.id));
 
   // Statuts presents dans la liste affichee : chacun est explique une fois.
@@ -206,6 +198,7 @@ export default async function AdminArcovaPage({
         })}
       </nav>
 
+      <ListeCoupee total={filtered.length} />
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white">
         <header className="border-b border-[#3D4F63]/10 px-4 py-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">

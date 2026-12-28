@@ -96,7 +96,7 @@ export default async function AdminLeadDetailPage({
       .eq("id", id)
       .maybeSingle();
     // IA48 : une panne de lecture n'est pas une demande introuvable.
-    if (fallback.error) return <LectureImpossible parent="/admin/leads" />;
+    if (fallback.error) return <><AidePage route="/admin/leads/[id]" /><LectureImpossible parent="/admin/leads" /></>;
     if (!fallback.data) notFound();
     lead = openLead(fallback.data as LeadFull);
   } else {

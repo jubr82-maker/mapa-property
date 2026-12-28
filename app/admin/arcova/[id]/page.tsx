@@ -17,6 +17,7 @@ import {
   setNextFollowUp,
 } from "@/app/admin/arcova/actions";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { TexteSaisi } from "@/components/ui/NomPropre";
@@ -82,7 +83,9 @@ export default async function AdminArcovaDetailPage({
       .select(FALLBACK_SELECT)
       .eq("id", id)
       .maybeSingle();
-    if (fallback.error || !fallback.data) notFound();
+    // IA8 : une panne de lecture n'est pas une inscription introuvable.
+    if (fallback.error) return <><AidePage route="/admin/arcova/[id]" /><LectureImpossible parent="/admin/arcova" /></>;
+    if (!fallback.data) notFound();
     item = ouvrirFormulaire("arcova_waitlist", fallback.data as ArcovaFull);
   } else {
     if (!tryFull.data) notFound();

@@ -66,23 +66,29 @@ export function lignesCompatibles(e: ListeEnrichie, bien: BienCandidat): LigneLi
  * publies, dont au moins un contact correspond. References et nombres
  * seulement (rapport du jour).
  */
-export async function biensPubliesAvecContacts(svc: SupabaseClient, now = new Date()): Promise<{ disponible: boolean; biens: string[]; contacts: number; detail: { id: string; reference: string | null; n: number }[] }> {
+export async function biensPubliesAvecContacts(svc: SupabaseClient, now = new Date()): Promise<{ disponible: boolean; /** Une lecture a echoue : le nombre n'est pas sur. */ erreur: boolean; biens: string[]; contacts: number; detail: { id: string; reference: string | null; n: number }[] }> {
   const depuis = new Date(now.getTime() - 86_400_000).toISOString();
   const { data, error } = await svc.from("bo_audit_log").select("target_id,created_at").eq("action", "property_published").gte("created_at", depuis).limit(200);
-  if (error) return { disponible: !sqlAbsent(error), biens: [], contacts: 0, detail: [] };
+  if (error) return { disponible: !sqlAbsent(error), erreur: !sqlAbsent(error), biens: [], contacts: 0, detail: [] };
   const ids = [...new Set(((data as Brut[] | null) ?? []).map((r) => txt(r.target_id)).filter((x): x is string => !!x && estUuid(x)))];
-  if (!ids.length) return { disponible: true, biens: [], contacts: 0, detail: [] };
+  if (!ids.length) return { disponible: true, erreur: false, biens: [], contacts: 0, detail: [] };
   const e = await chargerListeEnrichie(svc, now);
+  let erreur = !!e.erreur;
   const detail: { id: string; reference: string | null; n: number }[] = [];
   for (const id of ids) {
-    const b = await bienCandidat(svc, id);
-    if (!b) continue;
-    const { data: pub } = await svc.from("properties").select("is_published").eq("id", id).maybeSingle();
+    const { data: pub, error: panne } = await svc.from("properties").select("is_published").eq("id", id).maybeSingle();
+    if (panne) erreur = true;
     if ((pub as Brut | null)?.is_published !== true) continue;
+    const b = await bienCandidat(svc, id);
+    if (!b) {
+      // Le bien vient d'etre lu : son contenu illisible est une panne.
+      erreur = true;
+      continue;
+    }
     const n = contactsCompatibles(e, b).length;
     if (n) detail.push({ id, reference: b.reference, n });
   }
-  return { disponible: true, biens: detail.map((d) => d.reference).filter((x): x is string => !!x), contacts: detail.reduce((s, d) => s + d.n, 0), detail };
+  return { disponible: true, erreur, biens: detail.map((d) => d.reference).filter((x): x is string => !!x), contacts: detail.reduce((s, d) => s + d.n, 0), detail };
 }
 
 // ---------------------------------------------------------------------------

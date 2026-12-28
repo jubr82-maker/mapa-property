@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { DateSortToggle, parseDateSort } from "@/components/admin/DateSortToggle";
 import { AdminMobileFilterPanel } from "@/components/admin/AdminFilterPanel";
+import { LIGNES_AFFICHEES, ListeCoupee } from "@/components/admin/ListeCoupee";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { toutesPages } from "@/lib/crm/pages";
 import { supabaseService } from "@/lib/supabase-service";
 import { openLeads } from "@/lib/security/lead-crypto";
 import { AidePage } from "@/components/admin/aide/AidePage";
@@ -70,30 +73,26 @@ export default async function AdminWaitlistPage({
   let illisible = false;
   let rows: WaitlistRow[] = [];
 
-  const tryNew = await supabase
-    .from("leads")
-    .select(
-      "id,created_at,first_name,last_name,email,message,source,status,workflow_status,next_follow_up",
-    )
-    .eq("type", "waitlist")
-    .order("created_at", { ascending: sort === "asc" })
-    .limit(500);
-
-  if (tryNew.error) {
+  // Toutes les pages (IA47) : les totaux et la recherche portent sur tout.
+  const lire = (colonnes: string) =>
+    toutesPages((de, a) =>
+      supabase
+        .from("leads")
+        .select(colonnes)
+        .eq("type", "waitlist")
+        .order("created_at", { ascending: sort === "asc" })
+        .order("id")
+        .range(de, a),
+    );
+  const base = "id,created_at,first_name,last_name,email,message,source,status";
+  let lecture = await lire(`${base},workflow_status,next_follow_up`);
+  if (sqlAbsent(lecture.error)) {
+    // Colonnes de suivi absentes : repli. Une panne n'est pas un SQL manquant.
     migrationApplied = false;
-    const fallback = await supabase
-      .from("leads")
-      .select("id,created_at,first_name,last_name,email,message,source,status")
-      .eq("type", "waitlist")
-      .order("created_at", { ascending: sort === "asc" })
-      .limit(500);
-    illisible = Boolean(fallback.error);
-    rows = (fallback.data ?? []) as WaitlistRow[];
-  } else {
-    rows = (tryNew.data ?? []) as WaitlistRow[];
+    lecture = await lire(base);
   }
-
-  rows = openLeads(rows);
+  illisible = Boolean(lecture.error);
+  rows = openLeads(lecture.data as WaitlistRow[]);
 
   const counts: Record<string, number> = { all: rows.length };
   for (const s of WORKFLOW_STATUSES) counts[s] = 0;
@@ -117,7 +116,8 @@ export default async function AdminWaitlistPage({
   await logSensitive({ actor: user.email, action: "list", target: "waitlist", count: filtered.length });
   // Etape 1D : inscriptions affichees ici (et seulement elles) marquees vues,
   // comme un message lu. Avant le SQL 48 : rien, aucun message.
-  const markedSeen = await markWaitlistSeen(supabase, filtered.map((r) => r.id));
+  const shown = filtered.slice(0, LIGNES_AFFICHEES);
+  const markedSeen = await markWaitlistSeen(supabase, shown.map((r) => r.id));
 
   // Statuts presents dans la liste affichee : chacun est explique une fois.
   const suivis = WORKFLOW_STATUSES.filter((s) => filtered.some((r) => (r.workflow_status ?? "new") === s));
@@ -194,6 +194,7 @@ export default async function AdminWaitlistPage({
         <DateSortToggle basePath="/admin/liste-attente" sort={sort} params={sp as Record<string, string | undefined>} />
       </AdminMobileFilterPanel>
 
+      <ListeCoupee total={filtered.length} />
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white">
         <header className="border-b border-[#3D4F63]/10 px-4 py-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
@@ -213,7 +214,7 @@ export default async function AdminWaitlistPage({
             {illisible ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle={tab !== "all" || sp.q ? "liste_attente.filtre" : "liste_attente.liste"} />}
           </div>
         ) : (
-          <WaitlistTable items={filtered} />
+          <WaitlistTable items={shown} />
         )}
       </section>
     </div>

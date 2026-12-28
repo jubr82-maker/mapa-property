@@ -25,6 +25,7 @@ import {
   setNextFollowUp,
 } from "@/app/admin/liste-attente/actions";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { TexteSaisi } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
@@ -101,7 +102,9 @@ export default async function AdminWaitlistDetailPage({
       .eq("id", id)
       .eq("type", "waitlist")
       .maybeSingle();
-    if (fallback.error || !fallback.data) notFound();
+    // IA48 : une panne de lecture n'est pas une inscription introuvable.
+    if (fallback.error) return <><AidePage route="/admin/liste-attente/[id]" /><LectureImpossible parent="/admin/liste-attente" /></>;
+    if (!fallback.data) notFound();
     item = openLead(fallback.data as WaitlistFull);
   } else {
     if (!tryFull.data) notFound();
