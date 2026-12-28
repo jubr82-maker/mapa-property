@@ -16,6 +16,6 @@ Avant chaque Edit, si `git diff --stat -- <fichier>` montre qu'un autre agent mo
 Un défaut temporaire n'est jamais commité et ne contient jamais de vraie donnée. N'affaiblis pas une protection d'une façon qui ferait partir une requête réseau.
 Tu ne corriges rien.
 
-Écris tes résultats au fur et à mesure (tous les cinq contrôles au plus) dans docs/audit-20261228/preuves-<ton numéro>.md : `| Contrôle | Défaut introduit (fichier:ligne, avant, après) | Vérification qui a échoué | Verdict | Annulé et relancé |`. Commite CE SEUL fichier (`git add` puis `git commit -m "..." -- <fichier>`). Avant chaque commit, `git diff --cached --stat` ne montre que lui.
+Écris tes résultats au fur et à mesure (tous les cinq contrôles au plus) dans docs/audit-20261228/preuves-<ton numéro>.md : `| Contrôle | Défaut introduit (fichier:ligne, avant, après) | Vérification qui a échoué | Verdict | Annulé et relancé |`. Commite CE SEUL fichier (`git add` puis `git commit -m "..." -- <fichier>`). L'index est partagé : les fichiers preuves-* des autres agents peuvent y figurer, ce n'est pas un blocage, car `git commit -- <ton fichier>` ne prend que le tien. En revanche, si un fichier de CODE figure dans l'index, arrête et préviens l'agent principal. Après le commit, `git show --stat HEAD` ne doit montrer que ton fichier.
 À la fin : `git diff --stat` ne montre aucun fichier de code modifié par toi.
 Réponse finale, 15 lignes au plus : nombre de VU, NON VU et IMPOSSIBLE, chaque NON VU en une ligne avec la réparation, les refus et les écarts.
