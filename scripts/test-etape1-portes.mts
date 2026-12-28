@@ -337,12 +337,18 @@ await test("fichiers : type lu dans le contenu, SVG et faux JPEG refuses", async
   assert.deepEqual(detectVideoType(mp4), { ext: "mp4", mime: "video/mp4" });
 });
 await test("fichiers : noms regeneres par le serveur (photos, documents, videos, blog)", () => {
-  for (const f of ["app/admin/properties/[id]/photos/actions.ts", "app/admin/documents/actions.ts", "app/api/admin/upload-video/route.ts", "app/admin/blog/actions.ts"]) {
+  // Documents et videos : le nom est choisi dans leur module de depot (audit E6, E14), qui ne recoit pas le nom d'origine.
+  for (const f of ["app/admin/properties/[id]/photos/actions.ts", "lib/documents/fichier-document.ts", "lib/images/deposer-video.ts", "app/admin/blog/actions.ts"]) {
     const s = read(f);
     assert.ok(/randomUUID\(\)/.test(s), f);
     assert.ok(!/Math\.random/.test(s), f);
   }
-  assert.ok(!/file\.name/.test(read("app/api/admin/upload-video/route.ts")));
+  for (const f of ["app/api/admin/upload-video/route.ts", "lib/images/deposer-video.ts"]) assert.ok(!/file\.name|Math\.random/.test(read(f)), f);
+  assert.match(read("app/api/admin/upload-video/route.ts"), /return deposerVideo\(/);
+  const doc = read("app/admin/documents/actions.ts");
+  assert.match(doc, /\.upload\(path, chiffre,/);
+  assert.match(doc, /const \{ chemin: path, chiffre \} = pret;/);
+  assert.ok(!/Math\.random/.test(doc));
 });
 
 // ------------------------------------------------------------------ secrets

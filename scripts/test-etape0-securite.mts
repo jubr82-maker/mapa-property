@@ -216,6 +216,8 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "lib/crm/pack.ts": [1, 0],
     "lib/crm/vendeurs.ts": [0, 1],
     "lib/crm/vues-contacts.ts": [1, 1],
+    // Audit du 28 dec. 2026 (E6) : documents deposes dans l'admin, chiffres comme les pieces KYC.
+    "lib/documents/fichier-document.ts": [1, 1],
     "lib/estimation/avis-serveur.ts": [0, 1],
     "lib/ia/contacts-base.ts": [0, 1],
     "lib/lead-insert.ts": [2, 0],

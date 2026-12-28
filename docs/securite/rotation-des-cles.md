@@ -73,6 +73,7 @@ Rien à changer en cas de vol, mais ils doivent rester justes :
 - Clés publiques, visibles par tous : `NEXT_PUBLIC_SUPABASE_ANON_KEY` (la base la limite par ses règles d'accès), `NEXT_PUBLIC_CF_ANALYTICS_TOKEN`. La première se change avec la clé de service si Supabase le propose ensemble.
 - Réglages : `MAPA_NOTIFICATION_EMAILS`, `MAPA_ALERTE_RELAIS_EMAIL` (adresse qui reçoit une alerte restée sans réponse pendant une heure), `EMAIL_RATE_LIMIT_PER_HOUR`, `CSP_STRICT`, `CONTROLE_SITE_BASE`, et sur le Mac `PG_DUMP_BIN`, `PSQL_BIN`.
 - Écrites à la main au moment de lancer un script, jamais gardées : `MAPA_CIBLE_URL` et `MAPA_CIBLE_CLE_SERVICE` (projet Supabase où remettre les fichiers d'une sauvegarde ; la deuxième est **secrète**, elle disparaît avec le projet d'essai) ; `RESTORE_DB_URL` (**secrète** : adresse, avec son mot de passe, de la base où restaurer une sauvegarde) ; `BASE`, `BASE_URL`, `AGENT`, `IGNORER_ROBOTS`, `MAX_PAGES`, `SLUG_BIEN`, `SLUG_BLOG`, `SLUG_VILLE` (réglages des scripts de mesure du site public).
+- Posées par les scripts de sauvegarde pour le seul programme qu'ils lancent, jamais écrites à la main : `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`, `PGSSLMODE` et `PGPASSWORD` (**secrète** : elle vient de l'adresse de la base et disparaît avec le programme).
 
 **Variables qui ne servent plus** (à supprimer de Vercel si elles existent encore) : toutes les `SENTRY_...`, `MISTRAL_API_KEY`, `GROQ_API_KEY`, `RESEND_API_KEY`, `SUPABASE_ACCESS_TOKEN`, `MAPA_PHONE`, `MAPA_EMAIL`, `MAPA_PHONE_FREDERIC`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`, `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`.
 
@@ -113,7 +114,7 @@ Elle sert aussi à calculer les empreintes qui retrouvent un client par son e-ma
 En plus de l'accès à la base, elle signe les images de l'import d'annonces, et elle remplace `TRACKING_IP_SALT` si ce sel est absent. Rien n'est perdu quand elle change, mais le jour du changement :
 
 - une image d'annonce collée dans l'import et pas encore téléchargée est refusée : recommencer l'import de cette annonce ;
-- si `TRACKING_IP_SALT` est absente, l'empreinte des appareils de l'admin change aussi : voir la section suivante.
+- si `TRACKING_IP_SALT` est absente, toutes les empreintes changent aussi, celles des visiteurs comme celles des appareils de l'admin : voir la section suivante. Pour l'éviter, garder `TRACKING_IP_SALT` remplie dans Vercel.
 
 ### `TRACKING_IP_SALT`
 

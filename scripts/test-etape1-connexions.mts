@@ -161,6 +161,8 @@ await test("session abandonnee 31 minutes : exports, routes, actions et ventes r
   const exportLeads = () => (route.GET as unknown as (r: Request) => Promise<Response>)(new Request("https://site.test/x"));
   fresh();
   db.tables.leads = [];
+  // Un export ne sort qu'avec sa ligne au journal (audit A31).
+  db.rpc.security_journal_add = () => null;
   as("admin");
   session.startedAt = Date.now() - 3 * 3_600_000;
   const { signValue } = await import("../lib/admin/signed-cookies");

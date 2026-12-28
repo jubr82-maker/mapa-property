@@ -185,13 +185,15 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 const code = [...walk("app"), ...walk("components"), ...walk("lib"), "proxy.ts", "next.config.ts"];
-await test("E1 : seuls trois fichiers utilisent l'espace « documents », aucun par un lien public", () => {
-  const usage = code.filter((f) => /storage\s*\.from\(\s*["']documents["']|(?:toSignedUrl|createSignedFileUrl|extractStoragePath|sbUrl)\(\s*["']documents["']/.test(read(f))).sort();
-  assert.deepEqual(usage, ["app/admin/documents/actions.ts", "app/admin/documents/page.tsx", "lib/documents/remove-document-file.ts"]);
+await test("E1, E7 : seuls quatre fichiers utilisent l'espace « documents », aucun par un lien public ou signe", () => {
+  const usage = code.filter((f) => /storage\s*\.from\(\s*(?:["']documents["']|ESPACE_DOCUMENTS)|(?:toSignedUrl|createSignedFileUrl|extractStoragePath|sbUrl)\(\s*(?:["']documents["']|ESPACE_DOCUMENTS)/.test(read(f))).sort();
+  assert.deepEqual(usage, ["app/admin/documents/actions.ts", "app/admin/documents/page.tsx", "app/api/admin/documents/[id]/route.ts", "lib/documents/remove-document-file.ts"]);
   const liens = code.filter((f) => /object\/public\/documents\//.test(read(f)));
   assert.deepEqual(liens, []);
-  // Page admin : lien signe par la cle du serveur, jamais l'adresse enregistree.
-  assert.match(read("app/admin/documents/page.tsx"), /signed_url: await toSignedUrl\("documents", doc\.file_url\)/);
+  // Page admin : adresse de la route protegee, jamais l'adresse enregistree.
+  const page = read("app/admin/documents/page.tsx");
+  assert.match(page, /signed_url: extractStoragePath\("documents", doc\.file_url\) \? `\/api\/admin\/documents\/\$\{doc\.id\}` : null/);
+  assert.match(page, /file_url: "",/);
   assert.ok(!/\.file_url|\{[^}]*\bfile_url\b[^}]*\}\s*[=:)]/.test(read("components/admin/DocumentsManager.tsx").replace(/^\s*\/\/.*$/gm, "")), "l'ecran n'affiche pas file_url");
   // Effacement : cle du serveur. Ajout : session de l'admin (regle gardee).
   assert.match(read("lib/documents/remove-document-file.ts"), /const service = supabaseService\(\)/);
@@ -200,26 +202,19 @@ await test("E1 : seuls trois fichiers utilisent l'espace « documents », aucun 
 });
 
 // ---------------------------------------------------------------------------
-// E8 : un lien signe refuse ne rend jamais l'adresse permanente
+// E8, E7 : plus aucun lien signe nulle part, donc aucun repli sur l'adresse permanente
 // ---------------------------------------------------------------------------
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://base-inventee.supabase.co";
 // Valeurs tirees au hasard a chaque passage : aucune cle dans ce fichier.
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = randomUUID();
 process.env.SUPABASE_SERVICE_ROLE_KEY = randomUUID();
-const adresse = "https://base-inventee.supabase.co/storage/v1/object/public/documents/exemple.pdf";
-const vraiFetch = globalThis.fetch;
-await test("E8 : signature en echec ou adresse inattendue, aucun lien rendu", async () => {
-  const { toSignedUrl } = await import("../lib/storage-signed-url");
-  try {
-    globalThis.fetch = (async () => new Response(JSON.stringify({ message: "refus" }), { status: 400, headers: { "content-type": "application/json" } })) as typeof fetch;
-    assert.equal(await toSignedUrl("documents", adresse), null, "signature refusee");
-    assert.equal(await toSignedUrl("documents", "https://ailleurs.invalid/x.pdf"), null, "adresse hors de l'espace");
-    assert.equal(await toSignedUrl("documents", null), null);
-    globalThis.fetch = (async () => new Response(JSON.stringify({ signedURL: "/object/sign/documents/exemple.pdf?token=t" }), { status: 200, headers: { "content-type": "application/json" } })) as typeof fetch;
-    assert.match(String(await toSignedUrl("documents", adresse)), /\/object\/sign\/documents\/exemple\.pdf/);
-  } finally {
-    globalThis.fetch = vraiFetch;
-  }
+await test("E8, E7 : aucun fichier du site ne cree de lien signe Supabase, et une adresse inattendue ne donne rien", async () => {
+  assert.deepEqual(code.filter((f) => /createSignedUrls?\(|toSignedUrl\(|createSignedFileUrl\(/.test(read(f).replace(/^\s*(\/\/|\*).*$/gm, ""))), []);
+  const { extractStoragePath } = await import("../lib/storage-signed-url");
+  assert.equal(extractStoragePath("documents", "https://base-inventee.supabase.co/storage/v1/object/public/documents/exemple.pdf"), "exemple.pdf");
+  assert.equal(extractStoragePath("documents", "https://base-inventee.supabase.co/storage/v1/object/public/Documents/exemple.pdf"), null, "l'autre espace");
+  assert.equal(extractStoragePath("documents", "https://ailleurs.invalid/x.pdf"), null, "adresse hors de l'espace");
+  assert.equal(extractStoragePath("documents", null), null);
 });
 
 // ---------------------------------------------------------------------------

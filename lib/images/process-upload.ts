@@ -61,7 +61,7 @@ export interface ProcessedImage {
 
 // Etape 1 (dec. 2026) : surface maximale decodee, contre une petite image
 // qui se deplie en plusieurs milliards de points (memoire saturee).
-const MAX_PIXELS = 120_000_000;
+export const MAX_PIXELS = 120_000_000;
 
 /** Fichier refuse : son contenu n'est pas une photo d'un format accepte. */
 export class NotAPhotoError extends Error {
@@ -69,6 +69,25 @@ export class NotAPhotoError extends Error {
     super("not_a_photo");
     this.name = "NotAPhotoError";
   }
+}
+
+/** Photo dont la surface annoncee depasse MAX_PIXELS. */
+export class ImageTooLargeError extends Error {
+  constructor() {
+    super("image_too_large");
+    this.name = "ImageTooLargeError";
+  }
+}
+
+/**
+ * Plus grande surface annoncee par une photo HEIC : blocs « ispe », toujours
+ * presents dans ce format. Lue AVANT la conversion, qui deplie toute l'image en
+ * memoire (audit du 28 dec. 2026, E31). 0 : aucune taille, fichier abime.
+ */
+function pixelsHeif(b: Buffer): number {
+  let max = 0;
+  for (let i = b.indexOf("ispe"); i !== -1 && i + 16 <= b.length; i = b.indexOf("ispe", i + 4)) max = Math.max(max, b.readUInt32BE(i + 8) * b.readUInt32BE(i + 12));
+  return max;
 }
 
 // Table standard EXIF Orientation (1-8) -> transformation sharp
@@ -118,6 +137,9 @@ export async function processUploadedImage(
   if (!kind) throw new NotAPhotoError();
 
   if (kind === "heif") {
+    const pixels = pixelsHeif(input);
+    if (!pixels) throw new NotAPhotoError();
+    if (pixels > MAX_PIXELS) throw new ImageTooLargeError();
     // Orientation lue depuis le conteneur HEIF d'origine AVANT decodage
     // (sharp lit les metadonnees du conteneur meme s'il ne sait pas
     // decoder les pixels HEVC — verifie). Best-effort : une image sans

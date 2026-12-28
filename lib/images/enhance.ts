@@ -15,6 +15,8 @@
 import sharp from "sharp";
 
 const WEBP_QUALITY = 85;
+// Meme limite que l'envoi d'une photo (process-upload.ts) ; audit E31.
+const OUVERTURE = { failOn: "none", limitInputPixels: 120_000_000 } as const;
 
 export type EnhanceSettings = {
   gains: [number, number, number];
@@ -29,7 +31,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /** Reglages calcules sur une reduction de la photo (256 px). */
 export async function measureEnhancement(input: Buffer): Promise<EnhanceSettings> {
-  const { data, info } = await sharp(input, { failOn: "none" })
+  const { data, info } = await sharp(input, OUVERTURE)
     .rotate()
     .resize(256, 256, { fit: "inside", withoutEnlargement: true })
     .removeAlpha()
@@ -88,7 +90,7 @@ export async function measureEnhancement(input: Buffer): Promise<EnhanceSettings
 /** Photo amelioree (WebP), memes dimensions que l'entree orientee. */
 export async function enhanceImage(input: Buffer, opts: { maxWidth?: number } = {}): Promise<EnhancedImage> {
   const settings = await measureEnhancement(input);
-  let pipeline = sharp(input, { failOn: "none" })
+  let pipeline = sharp(input, OUVERTURE)
     .rotate()
     .removeAlpha()
     .linear(settings.gains, [settings.offset, settings.offset, settings.offset])

@@ -5,9 +5,9 @@
 //   - personne ne peut modifier ni effacer une ligne, meme la cle de service :
 //     c'est la base qui l'interdit, pas ce code ;
 //   - plus de 50 fiches consultees ou exportees en une heure : alerte.
-// Un journal en panne ne bloque pas le travail, sauf les EXPORTS : aucun fichier
-// de contacts ne sort sans trace (erreur levee). Avant le SQL 45, rien n'est
-// ecrit, rien n'est bloque, et la page du journal le dit.
+// Un journal en panne ou absent (SQL 45 pas lance) ne bloque pas le travail,
+// sauf les EXPORTS et l'ouverture d'un document : aucun fichier de client ne
+// sort sans trace. La page du journal dit s'il manque.
 import { supabaseService } from "@/lib/supabase-service";
 import { sendAdminAlert } from "@/lib/pilotage/alerts";
 
@@ -61,7 +61,8 @@ export class JournalUnavailableError extends Error {
   }
 }
 
-export async function logSensitive(entry: SensitiveEntry): Promise<void> {
+/** Rend faux si la ligne n'a pas pu etre ecrite : l'appelant peut alors refuser. */
+export async function logSensitive(entry: SensitiveEntry): Promise<boolean> {
   const written = await write(entry);
   if (!written && entry.action === "export") throw new JournalUnavailableError();
   // Barriere IA (15 dec. 2026) : chaque export envoie tout de suite l'alerte
@@ -70,9 +71,10 @@ export async function logSensitive(entry: SensitiveEntry): Promise<void> {
     const { alerteExport } = await import("@/lib/security/alertes-securite");
     await alerteExport({ quoi: code(entry.target, 60) ?? "inconnu", format: code(entry.detail, 60), lignes: entry.count ?? 1, qui: entry.actor ?? null });
   }
+  return written;
 }
 
-/** Faux seulement si le journal existe et refuse l'ecriture. */
+/** Faux des que la ligne n'est pas ecrite, quelle qu'en soit la cause. */
 async function write(entry: SensitiveEntry): Promise<boolean> {
   let written = false;
   try {
@@ -93,8 +95,8 @@ async function write(entry: SensitiveEntry): Promise<boolean> {
       p_count: count,
     });
     if (error) {
-      // PGRST202 : SQL 45 pas encore execute.
-      if (error.code === "PGRST202") return true;
+      // PGRST202 : SQL 45 pas encore execute. Rien n'est ecrit : un export est
+      // donc refuse comme pour toute autre erreur (audit A31).
       console.error("[journal-securite] ecriture impossible", { code: error.code });
       return false;
     }

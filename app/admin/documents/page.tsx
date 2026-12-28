@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
-import { toSignedUrl } from "@/lib/storage-signed-url";
+import { extractStoragePath } from "@/lib/storage-signed-url";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { DocumentsManager } from "@/components/admin/DocumentsManager";
@@ -18,15 +18,14 @@ export default async function AdminDocumentsPage() {
     .select("id,title,category,file_url,is_public,created_at")
     .order("created_at", { ascending: false });
 
-  // Le lien affiche est derive a chaque rendu a partir du chemin du
-  // fichier (URL signee, 60 min), jamais l'URL permanente stockee en
-  // colonne file_url. Cf. lib/storage-signed-url.ts.
-  const documents = await Promise.all(
-    (data ?? []).map(async (doc) => ({
-      ...doc,
-      signed_url: await toSignedUrl("documents", doc.file_url),
-    })),
-  );
+  // Aucun lien vers le stockage (audit E7) : chaque document s'ouvre par une
+  // route protegee, qui ecrit une ligne au journal. L'adresse enregistree ne
+  // quitte pas le serveur.
+  const documents = (data ?? []).map((doc) => ({
+    ...doc,
+    file_url: "",
+    signed_url: extractStoragePath("documents", doc.file_url) ? `/api/admin/documents/${doc.id}` : null,
+  }));
 
   return (
     <>

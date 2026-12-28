@@ -8,6 +8,7 @@ type T = ((key: string, values?: Record<string, string | number>) => string) & {
 export const JOURNAL_TARGETS = [
   "leads", "waitlist", "arcova_waitlist", "mandats", "estimation_requests", "offmarket_requests", "property_searches",
   "properties", "properties_offmarket", "documents", "blog_posts", "reviews", "faqs", "mapa_historical_sales",
+  "crm_contacts", "imports_contacts", "videos",
   "account", "settings", "security_journal",
 ] as const;
 

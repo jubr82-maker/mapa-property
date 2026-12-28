@@ -5,15 +5,16 @@ import { getTranslations } from "next-intl/server";
 import { randomUUID } from "node:crypto";
 import { checkInput } from "@/lib/admin/input-guard";
 import { ADMIN_LOCALE } from "@/lib/datetime";
-import { detectFileType } from "@/lib/security/file-type";
-
-const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
+import { chiffrerDocument, sansInfosCachees, typeDocument } from "@/lib/documents/fichier-document";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { assertAdminAction, requireAdmin } from "@/lib/admin/require-admin";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult } from "@/lib/admin/action-result";
 import { logAdminAction } from "@/lib/pilotage/audit";
 import { logSensitive } from "@/lib/security/journal";
 import { removeDocumentFile } from "@/lib/documents/remove-document-file";
+
+/** L'hebergeur coupe toute requete de plus de 4,5 Mo : limite annoncee, 4 Mo. */
+const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024;
 
 async function uploadDocumentImpl(formData: FormData) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
@@ -34,16 +35,24 @@ async function uploadDocumentImpl(formData: FormData) {
   // jamais repris du nom ou de la declaration du navigateur.
   if (file.size > MAX_DOCUMENT_BYTES) throw new ActionFailure(t("err_file_too_large"));
   if (title.length > 200 || category.length > 50) throw new ActionFailure(t("err_field_too_long"));
-  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
-  const detected = detectFileType(head, file.name);
-  if (!detected || detected.kind === "mp4" || detected.kind === "webm") {
-    throw new ActionFailure(t("err_file_type"));
-  }
+  const contenu = Buffer.from(await file.arrayBuffer());
+  const detected = typeDocument(contenu, file.name);
+  if (!detected) throw new ActionFailure(t("err_file_type"));
 
-  const path = `${randomUUID()}.${detected.ext}`;
+  // Audit du 28 dec. 2026 : position GPS retiree des photos (E28), puis fichier
+  // chiffre avant le depot (E6). Sans cle de chiffrement, rien n'est depose.
+  const propre = await sansInfosCachees(contenu, detected).catch(() => null);
+  if (!propre) throw new ActionFailure(t("err_file_type"));
+  let pret: ReturnType<typeof chiffrerDocument>;
+  try {
+    pret = chiffrerDocument(propre.contenu, propre.ext);
+  } catch {
+    throw new ActionFailure(t("err_chiffrement"));
+  }
+  const { chemin: path, chiffre } = pret;
   const { error: upErr } = await supabase.storage
     .from("documents")
-    .upload(path, file, { contentType: detected.mime, upsert: false });
+    .upload(path, chiffre, { contentType: "application/octet-stream", upsert: false });
   if (upErr) throw await dbFailure(upErr, "documents");
 
   const { data: publicUrl } = supabase.storage.from("documents").getPublicUrl(path);
@@ -54,13 +63,18 @@ async function uploadDocumentImpl(formData: FormData) {
     file_url: publicUrl.publicUrl,
     is_public: isPublic,
   });
-  if (error) throw await dbFailure(error, "documents");
+  if (error) {
+    // Pas de ligne, pas de fichier oublie dans le stockage (E26).
+    await removeDocumentFile(randomUUID(), publicUrl.publicUrl);
+    throw await dbFailure(error, "documents");
+  }
+  // Jamais le titre au journal : il peut contenir le nom d'un client (E28).
   await logAdminAction({
     actorEmail: user.email,
     action: "document_added",
     targetTable: "documents",
     targetId: path,
-    diff: { title, category, is_public: isPublic },
+    diff: { category, is_public: isPublic },
   });
 
   revalidatePath("/admin/documents");
@@ -70,11 +84,14 @@ async function toggleDocumentPublicImpl(id: string, isPublic: boolean) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
   const { user } = await assertAdminAction();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("documents")
     .update({ is_public: isPublic })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
   if (error) throw await dbFailure(error, "documents");
+  // Aucune ligne modifiee : le document a disparu, ne pas dire « enregistre » (C11).
+  if (!data?.length) throw new ActionFailure((await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_documents" }))("err_introuvable"));
   await logSensitive({ actor: user.email, action: "settings", detail: isPublic ? "document_public" : "document_private", target: "documents", id });
   revalidatePath("/admin/documents");
 }
@@ -83,7 +100,7 @@ async function deleteDocumentImpl(id: string) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
   const { user } = await assertAdminAction();
   const supabase = await createSupabaseServerClient();
-  const { data: doc, error: readErr } = await supabase.from("documents").select("title, file_url").eq("id", id).maybeSingle();
+  const { data: doc, error: readErr } = await supabase.from("documents").select("file_url").eq("id", id).maybeSingle();
   if (readErr) throw await dbFailure(readErr, "documents");
   // Le fichier d'abord (28 dec. 2026) : s'il ne peut pas etre efface, la ligne
   // reste dans la liste et un message le dit. Jamais de fichier oublie.
@@ -97,7 +114,6 @@ async function deleteDocumentImpl(id: string) {
     action: "document_deleted",
     targetTable: "documents",
     targetId: id,
-    diff: { title: (doc as { title?: string } | null)?.title ?? null },
   });
   revalidatePath("/admin/documents");
 }

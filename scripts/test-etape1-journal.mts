@@ -183,12 +183,12 @@ await test("page et exports : filtres, Excel et PDF valides, export lui-meme ecr
   assert.ok(/\.pdf"/.test(pdf.headers.get("content-disposition") ?? ""));
   assert.deepEqual(journal().slice(2).map((r) => r.detail), ["journal_excel", "journal_pdf"]);
 });
-await test("SQL 45 absent : l'admin fonctionne, la page le dit, l'export repond 503", async () => {
+await test("SQL 45 absent : l'admin fonctionne, la page le dit, aucun export ne sort sans trace (A31)", async () => {
   fresh();
   delete db.rpc.security_journal_add;
   db.missing.add("security_journal");
   await openPage("app/admin/leads/[id]/page.tsx");
-  assert.equal((await call("app/api/admin/exports/leads/route.ts")).status, 200);
+  await assert.rejects(call("app/api/admin/exports/leads/route.ts"), /journal_unavailable/);
   await openPage("app/admin/journal-securite/page.tsx");
   assert.equal((await call("app/api/admin/exports/journal-securite/route.ts")).status, 503);
   db.missing.clear();
