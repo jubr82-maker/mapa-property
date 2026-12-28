@@ -1,0 +1,281 @@
+// Audit du 28 decembre 2026, lot 6 : vue publique off-market (C24, A46),
+// suppression des anciennes copies (A11), fichier de retour arriere dangereux
+// (A47) et recherche qui montrait des extraits de clients (A48).
+// Sans reseau, sans base : la derniere definition de la vue est lue dans les
+// SQL du projet, puis chaque colonne est calculee en memoire sur des fiches
+// inventees. Une expression inconnue est une erreur, jamais ignoree.
+//
+// CE QUE CE CONTROLE NE PROUVE PAS : le contenu de la vraie vue. Le tableau de
+// fin du SQL 80c, lance par Julien, le montre.
+// Lancement :
+//   node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-audit-6-sql.mts
+import { strict as assert } from "node:assert";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { PropertyPrice } from "@/components/property/PropertyPrice";
+
+const root = join(import.meta.dirname, "..");
+const read = (p: string) => readFileSync(join(root, p), "utf8");
+let reussis = 0;
+let echecs = 0;
+const test = async (nom: string, fn: () => void | Promise<void>) => {
+  try {
+    await fn();
+    reussis++;
+    console.log(`OK   ${nom}`);
+  } catch (e) {
+    echecs++;
+    console.log(`FAIL ${nom}\n     ${(e instanceof Error ? e.message : String(e)).slice(0, 500)}`);
+  }
+};
+const sansCommentaires = (sql: string) => sql.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
+
+// ---------------------------------------------------------------------------
+// Petit calculateur des colonnes d'une vue
+// ---------------------------------------------------------------------------
+type Ligne = Record<string, unknown>;
+/** Coupe une liste sur les virgules, hors parentheses et apostrophes. */
+function colonnes(select: string): Map<string, string> {
+  const out = new Map<string, string>();
+  let prof = 0;
+  let cite = false;
+  let cur = "";
+  for (const c of `${select},`) {
+    if (c === "'") cite = !cite;
+    if (!cite && c === "(") prof++;
+    if (!cite && c === ")") prof--;
+    if (c === "," && !prof && !cite) {
+      const m = /^([\s\S]*?)(?:\s+AS\s+(\w+))?$/i.exec(cur.trim())!;
+      out.set((m[2] ?? m[1]).trim(), m[1].trim());
+      cur = "";
+    } else cur += c;
+  }
+  return out;
+}
+function calculer(expr: string, ligne: Ligne): unknown {
+  const mots = expr.match(/'(?:[^']|'')*'|\w+|<>|::|[(),=]/g) ?? [];
+  assert.equal(mots.join("").length, expr.replace(/\s+/g, "").length + (mots.filter((m) => m.startsWith("'")).join("").match(/\s/g)?.length ?? 0), `expression non lue : ${expr}`);
+  let i = 0;
+  const est = (m: string) => mots[i]?.toUpperCase() === m;
+  const prendre = (m: string) => {
+    assert.ok(est(m), `« ${m} » attendu dans : ${expr}, lu « ${mots[i]} »`);
+    i++;
+  };
+  const ou = (): unknown => {
+    let v = et();
+    while (est("OR")) {
+      i++;
+      const d = et();
+      v = v === true || d === true ? true : v === null || d === null ? null : false;
+    }
+    return v;
+  };
+  const et = (): unknown => {
+    let v = non();
+    while (est("AND")) {
+      i++;
+      const d = non();
+      v = v === false || d === false ? false : v === null || d === null ? null : true;
+    }
+    return v;
+  };
+  const non = (): unknown => {
+    if (!est("NOT")) return compare();
+    i++;
+    const v = compare();
+    return v === null ? null : !v;
+  };
+  const compare = (): unknown => {
+    const g = atome();
+    if (est("IS")) {
+      i++;
+      const inverse = est("NOT");
+      if (inverse) i++;
+      const mot = mots[i++].toUpperCase();
+      const v = mot === "TRUE" ? g === true : mot === "NULL" ? g === null : assert.fail(`IS ${mot}`);
+      return inverse ? !v : v;
+    }
+    if (est("=")) {
+      i++;
+      const d = atome();
+      return g === null || d === null ? null : g === d;
+    }
+    if (est("IN")) {
+      i++;
+      const l = args();
+      return g === null ? null : l.includes(g);
+    }
+    return g;
+  };
+  const args = (): unknown[] => {
+    prendre("(");
+    const l: unknown[] = [];
+    while (!est(")")) {
+      l.push(ou());
+      if (est(",")) i++;
+    }
+    i++;
+    return l;
+  };
+  const atome = (): unknown => {
+    const v = valeur();
+    if (est("::")) {
+      i++;
+      prendre("TEXT");
+      assert.ok(v === null || typeof v === "string", "conversion en texte d'autre chose qu'un texte");
+    }
+    return v;
+  };
+  const valeur = (): unknown => {
+    const m = mots[i++];
+    if (m === undefined) return assert.fail(`fin inattendue : ${expr}`);
+    if (m === "(") {
+      const v = ou();
+      prendre(")");
+      return v;
+    }
+    if (m.startsWith("'")) return m.slice(1, -1).replaceAll("''", "'");
+    if (/^\d+$/.test(m)) return Number(m);
+    const M = m.toUpperCase();
+    if (M === "NULL") return null;
+    if (M === "TRUE" || M === "FALSE") return M === "TRUE";
+    if (M === "CASE") {
+      let v: unknown = null;
+      let trouve = false;
+      while (est("WHEN")) {
+        i++;
+        const c = ou();
+        prendre("THEN");
+        // Une branche non choisie n'est pas calculee par Postgres : erreur ignoree.
+        const x = ou();
+        if (!trouve && c === true) {
+          v = x;
+          trouve = true;
+        }
+      }
+      if (est("ELSE")) {
+        i++;
+        const x = ou();
+        if (!trouve) v = x;
+      }
+      prendre("END");
+      return v;
+    }
+    if (est("(")) {
+      const a = args();
+      if (M === "COALESCE") return a.find((x) => x !== null) ?? null;
+      if (M === "JSONB_TYPEOF") return a[0] === null ? null : Array.isArray(a[0]) ? "array" : "object";
+      if (M === "JSONB_ARRAY_LENGTH") return Array.isArray(a[0]) ? a[0].length : null;
+      if (M === "JSONB_BUILD_OBJECT") return { [String(a[0])]: a[1] };
+      return assert.fail(`fonction inconnue : ${m}`);
+    }
+    assert.ok(m in ligne, `colonne inconnue : ${m}`);
+    return ligne[m];
+  };
+  const v = ou();
+  assert.equal(i, mots.length, `reste non lu dans : ${expr}`);
+  return v;
+}
+
+const VUE = /CREATE (?:OR REPLACE )?VIEW public\.properties_offmarket_public\s+AS\s+SELECT([\s\S]*?)\bFROM public\.properties_offmarket\s+WHERE([^;]*);/gi;
+const SQL80C = "supabase/manual/80c_vue_publique_off_market.sql";
+const AVANT = "supabase/migrations/20260908_offmarket_transaction.sql";
+const definition = (f: string) => {
+  const m = [...sansCommentaires(read(f)).matchAll(VUE)].at(-1);
+  assert.ok(m, `vue absente de ${f}`);
+  return { colonnes: colonnes(m[1]), filtre: m[2].replace(/\s+/g, " ").trim() };
+};
+/** Derniere definition posee par les SQL du projet. */
+const derniere = () => definition(existsSync(join(root, SQL80C)) ? SQL80C : AVANT);
+
+const SECRETS = ["1234567", "7654321", "1111111", "2222222", "Boulangerie Exemple", "Bureau du deuxieme", "Appartement 3B"];
+const fiche = (p: Ligne): Ligne => ({
+  price_mode: "exact", price_on_demand: false, price_label: "1234567 euros", price_display: "7654321", price_custom_text: "environ 1234567",
+  price_estimate: 1234567, price_min: 1111111, price_max: 2222222,
+  composition_commerces: [{ nom: "Boulangerie Exemple", loyer: 1111111 }], composition_bureaux: [{ nom: "Bureau du deuxieme" }, { nom: "Bureau du deuxieme" }], composition_logements: [{ nom: "Appartement 3B" }],
+  ...p,
+});
+const COLS = ["price_mode", "price_label", "price_display", "price_custom_text", "price_on_demand", "price_estimate", "price_min", "price_max", "composition_commerces", "composition_bureaux", "composition_logements"];
+const vueDe = (def: Map<string, string>, l: Ligne): Ligne => Object.fromEntries(COLS.map((c) => [c, calculer(def.get(c) ?? assert.fail(`colonne ${c} absente de la vue`), l)]));
+const ecran = (v: Ligne) =>
+  (PropertyPrice({ priceOnDemand: v.price_on_demand as boolean, priceMode: v.price_mode as string, priceMin: v.price_min as number, priceMax: v.price_max as number, priceEstimate: v.price_estimate as number, priceDisplay: v.price_display as string, locale: "fr" }) as unknown as { props: { children: string } }).props.children;
+
+await test("C24 : prix sur demande, aucun montant dans la vue publique, sous aucune colonne", () => {
+  const { colonnes: def } = derniere();
+  for (const p of [{ price_on_demand: true }, { price_mode: "on_demand" }, { price_on_demand: true, price_mode: "range" }]) {
+    const v = vueDe(def, fiche(p));
+    for (const c of COLS.filter((x) => x.startsWith("price_") && x !== "price_on_demand" && x !== "price_mode")) assert.doesNotMatch(String(v[c] ?? ""), /\d/, `${c} pour ${JSON.stringify(p)}`);
+  }
+});
+await test("C24 : un montant que l'ecran n'affiche pas n'est pas non plus dans la vue", () => {
+  const { colonnes: def } = derniere();
+  const range = vueDe(def, fiche({ price_mode: "range" }));
+  assert.equal(range.price_estimate, null, "prix exact lisible a cote d'une fourchette");
+  assert.deepEqual([range.price_min, range.price_max], [1111111, 2222222]);
+  const exact = vueDe(def, fiche({}));
+  assert.deepEqual([exact.price_estimate, exact.price_min, exact.price_max], [1234567, null, null]);
+  for (const mode of ["on_request", "custom", null]) assert.equal(vueDe(def, fiche({ price_mode: mode })).price_estimate, null, String(mode));
+});
+await test("C24 : l'ecran affiche exactement le meme prix avant et apres, pour tous les cas", () => {
+  const avant = definition(AVANT).colonnes;
+  const apres = derniere().colonnes;
+  for (const mode of ["exact", "range", "custom", "on_request", "on_demand", null])
+    for (const demande of [true, false, null])
+      for (const affichage of ["7654321", "Prix sur demande", null])
+        for (const estime of [1234567, null]) {
+          const l = fiche({ price_mode: mode, price_on_demand: demande, price_display: affichage, price_estimate: estime });
+          assert.equal(ecran(vueDe(apres, l)), ecran(vueDe(avant, l)), JSON.stringify({ mode, demande, affichage, estime }));
+        }
+});
+await test("A46 : la composition d'un immeuble n'est plus lisible, seulement un nombre", () => {
+  const { colonnes: def } = derniere();
+  const v = vueDe(def, fiche({}));
+  assert.deepEqual([v.composition_commerces, v.composition_bureaux, v.composition_logements], [{ nombre: 1 }, { nombre: 2 }, { nombre: 1 }]);
+  const texte = JSON.stringify(vueDe(def, fiche({ price_on_demand: true })));
+  for (const s of SECRETS) assert.ok(!texte.includes(s), s);
+  const vide = vueDe(def, fiche({ composition_commerces: null, composition_bureaux: [], composition_logements: { a: 1 } }));
+  assert.deepEqual([vide.composition_commerces, vide.composition_bureaux, vide.composition_logements], [null, { nombre: 0 }, null]);
+});
+await test("C24, A46 : memes colonnes, meme ordre, meme filtre, aucune colonne interne", () => {
+  const avant = definition(AVANT);
+  const apres = derniere();
+  assert.deepEqual([...apres.colonnes.keys()], [...avant.colonnes.keys()]);
+  assert.equal(apres.filtre, avant.filtre);
+  for (const interne of ["city_real", "internal_notes", "signed_mandate_url", "requests_count", "created_by"]) assert.ok(!apres.colonnes.has(interne), interne);
+});
+await test("C24, A46 : SQL 80c en une transaction, relancable, avec inventaire, verification et mode d'emploi", () => {
+  const brut = read(SQL80C);
+  const sql = sansCommentaires(brut);
+  assert.equal((sql.match(/^BEGIN;$/gm) ?? []).length, 1);
+  assert.equal((sql.match(/^COMMIT;$/gm) ?? []).length, 1);
+  assert.doesNotMatch(sql, /\b(DELETE|TRUNCATE|DROP|UPDATE|INSERT)\b/i, "aucune donnee ni table touchee");
+  assert.match(sql, /to_regclass\('public\.properties_offmarket_public'\) IS NULL/);
+  assert.ok(sql.lastIndexOf("SELECT") > sql.indexOf("COMMIT;"));
+  for (const t of ["A QUOI IL SERT", "CE QU'IL CHANGE", "CE QU'IL NE CHANGE PAS", "QUAND LE LANCER", "COMMENT VERIFIER", "RETOUR EN ARRIERE"]) assert.ok(brut.includes(t), t);
+});
+await test("A11 : le SQL 48b supprime toutes les copies d'avant l'audit, dont les deux oubliees", () => {
+  const sql = sansCommentaires(read("supabase/sql/48b_suppression_copies_anciennes.sql"));
+  const cites = [...sql.matchAll(/\(\d+, '(\w+)'\)/g)].map((m) => m[1]);
+  for (const t of ["leads_notifications_backup_20261002", "mapa_historical_sales_sauvegarde_agent_20261006"]) assert.ok(cites.includes(t), t);
+  assert.equal(new Set(cites).size, cites.length);
+  // Toute copie nominative creee par un SQL lance avant le 48b y est citee.
+  const copies = new Set<string>();
+  for (const d of ["supabase/manual", "supabase/manual/execution"])
+    for (const f of readdirSync(join(root, d)).filter((x) => x.endsWith(".sql")))
+      for (const m of sansCommentaires(read(`${d}/${f}`)).matchAll(/CREATE TABLE (?:IF NOT EXISTS )?public\.((?:leads|leads_notifications|estimation_requests|mandats|offmarket_requests|chatbot_logs|property_views|tracking_events|mapa_historical_sales)_(?:backup|sauvegarde)_\w*?2026\d{4})\b/gi)) copies.add(m[1]);
+  assert.ok(copies.size >= 5, `trop peu de copies trouvees : ${copies.size}`);
+  assert.deepEqual([...copies].filter((c) => !cites.includes(c)), []);
+});
+await test("A47 : le retour arriere de septembre s'arrete tout de suite et ne contient plus d'ordre actif", () => {
+  const sql = sansCommentaires(read("supabase/migrations/20260918_rls_admin_allowlist_ROLLBACK.sql")).trim();
+  assert.match(sql, /^DO \$\$\s*BEGIN\s*RAISE EXCEPTION/i);
+  assert.doesNotMatch(sql, /alter policy|grant /i);
+});
+await test("A48 : la recherche dans toute la base ne montre que des nombres", () => {
+  const sql = sansCommentaires(read("supabase/manual/execution/14_frederic_lecture.sql"));
+  assert.doesNotMatch(sql, /left\(|exemple|min\(/i);
+  assert.match(sql, /count\(\*\)/i);
+});
+
+console.log(`\n${reussis} reussis, ${echecs} echoues`);
+process.exit(echecs ? 1 : 0);

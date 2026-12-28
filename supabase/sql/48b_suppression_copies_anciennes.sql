@@ -7,7 +7,7 @@
 -- apres le fichier 48. Fichier separe du 48 : rien ici n'est necessaire au
 -- site.
 --
--- Supprime ces huit anciennes copies, qui contiennent des donnees
+-- Supprime ces dix anciennes copies, qui contiennent des donnees
 -- personnelles de visiteurs ou de clients et ne servent plus :
 --   public.chatbot_logs_sauvegarde_20261005
 --   public.property_views_sauvegarde_20261005
@@ -17,6 +17,12 @@
 --   public.estimation_requests_backup_20261002
 --   public.mandats_backup_20261002
 --   public.offmarket_requests_backup_20261002
+--   public.leads_notifications_backup_20261002
+--   public.mapa_historical_sales_sauvegarde_agent_20261006
+--     (adresses, prix et notes des ventes, copie faite avant le SQL 13)
+-- Les deux dernieres ont ete ajoutees par l'audit du 28 decembre 2026 (A11).
+-- Deja lance avant cette date : le relancer, les huit premieres s'affichent
+-- ABSENTE et les deux dernieres sont supprimees.
 -- Aucune autre table n'est touchee. Les tables d'origine (leads, mandats...)
 -- restent intactes.
 --
@@ -27,7 +33,7 @@
 --   regle        regle d'acces (RLS) d'une AUTRE table qui la cite, cle
 --                etrangere d'une autre table vers elle, regle de reecriture
 --                d'une autre table qui la cite.
--- S'il y en a une seule, pour n'importe laquelle des huit : le fichier ne
+-- S'il y en a une seule, pour n'importe laquelle des dix : le fichier ne
 -- supprime RIEN et le signale dans le tableau final (colonne action).
 -- Suppression sans CASCADE : Postgres refuse aussi toute dependance oubliee.
 --
@@ -59,7 +65,9 @@ WITH copies(ordre, nom) AS (
     (5, 'leads_backup_20261002'),
     (6, 'estimation_requests_backup_20261002'),
     (7, 'mandats_backup_20261002'),
-    (8, 'offmarket_requests_backup_20261002')
+    (8, 'offmarket_requests_backup_20261002'),
+    (9, 'leads_notifications_backup_20261002'),
+    (10, 'mapa_historical_sales_sauvegarde_agent_20261006')
 ),
 t AS (
   SELECT c.ordre, c.nom, to_regclass('public.' || c.nom) AS oid_table

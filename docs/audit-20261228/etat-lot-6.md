@@ -45,6 +45,10 @@ Vague 1 : E1, E2 et E3, avec E4, E5 et E8 dans le mouvement d'E1, et D36 dans ce
 | D33 | CORRIGÉ pour la sauvegarde | Même correction. Le détail de PageSpeed dépend de `lib/pilotage/psi.ts`, lot 8 |
 | E19 | CORRIGÉ | `docs/securite/plan-de-reprise.md` suit la vraie procédure |
 | E39 | PRÉPARÉ POUR JULIEN | La structure complète arrive avec le SQL 80b (voir E3) |
+| C24, A46 | PRÉPARÉ POUR JULIEN | SQL `supabase/manual/80c_vue_publique_off_market.sql`, à lancer dès que possible. Relu : la page affiche pays, ville, référence, textes, surfaces, chambres, salles de bain, énergie, vidéo et prix, jamais la composition d'un immeuble. La vue ne rend plus un montant que la page n'affiche pas (il restait aussi le prix exact à côté d'une fourchette), et la composition devient un nombre. `scripts/test-audit-6-sql.mts` calcule la vue en mémoire : 7 échecs sur 9 avant, 9 réussis après, prix à l'écran identique dans 108 cas. Le contenu de la vraie vue n'est pas prouvé : tableau de fin du SQL |
+| A11 | PRÉPARÉ POUR JULIEN | Les deux copies oubliées sont dans `supabase/sql/48b_suppression_copies_anciennes.sql`. Déjà lancé ou non : le lancer. Même contrôle, et `test-etape1d-sql` mis à jour (liste exacte des dix copies) |
+| A47 | CORRIGÉ | Le retour arrière du 18 septembre s'arrête à sa première ligne, ses ordres sont en commentaire. Même contrôle |
+| A48 | CORRIGÉ | Le SQL 14 n'affiche plus que des nombres. Même contrôle |
 
 ## Demandes à un autre lot
 

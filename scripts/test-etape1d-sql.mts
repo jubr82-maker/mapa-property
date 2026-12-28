@@ -33,6 +33,9 @@ const COPIES = [
   "estimation_requests_backup_20261002",
   "mandats_backup_20261002",
   "offmarket_requests_backup_20261002",
+  // Audit du 28 dec. 2026 (A11) : les deux copies oubliees.
+  "leads_notifications_backup_20261002",
+  "mapa_historical_sales_sauvegarde_agent_20261006",
 ];
 
 // ------------------------------------------------------------------ 48
@@ -113,10 +116,10 @@ test("48 : accord avec le code (memes colonnes et valeurs)", () => {
 });
 
 // ----------------------------------------------------------------- 48b
-test("48b : fichier separe, avertissement en clair en tete, les huit copies et elles seules", () => {
+test("48b : fichier separe, avertissement en clair en tete, les dix copies et elles seules", () => {
   assert.equal(sqlB.split("\n")[1], "-- Suppression définitive. Une copie chiffrée existe dans les sauvegardes de nuit tant qu'elles sont conservées.");
   assert.doesNotMatch(sql, /_sauvegarde_20261005|_backup_20261002/, "rien dans le 48");
-  const listed = [...codeB.matchAll(/\(\d, '(\w+)'\)/g)].map((m) => m[1]);
+  const listed = [...codeB.matchAll(/\(\d+, '(\w+)'\)/g)].map((m) => m[1]);
   assert.deepEqual(listed, COPIES);
   assert.ok(sqlB.includes("CONFIRMATION EXPLICITE"));
 });

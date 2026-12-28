@@ -7,7 +7,8 @@
 -- adresse f.mannis@ dans TOUTES les colonnes texte (text, varchar, json,
 -- jsonb) de toutes les tables du schema public, sauvegardes comprises
 -- (signalees comme telles). Le tableau donne, par table et colonne, le
--- nombre de lignes concernees et un exemple court.
+-- nombre de lignes concernees. Jamais d'extrait du texte : il pourrait
+-- contenir des donnees de clients (audit du 28 decembre 2026, A48).
 -- Attendu : rien hors des sauvegardes, une fois 13_ventes_agent_julien.sql
 -- execute. Le texte des mentions legales, des CGV et de la politique RGPD
 -- n'est pas en base (fichiers lib/legal/ du site).
@@ -15,13 +16,12 @@
 -- =====================================================================
 
 DROP TABLE IF EXISTS pg_temp.frederic_resultat;
-CREATE TEMP TABLE frederic_resultat (tab text, colonne text, lignes bigint, exemple text);
+CREATE TEMP TABLE frederic_resultat (tab text, colonne text, lignes bigint);
 
 DO $$
 DECLARE
   c record;
   n bigint;
-  ex text;
   motif text := '(fr[eé]d[eé]ric|mannis)';
 BEGIN
   FOR c IN
@@ -32,21 +32,20 @@ BEGIN
       AND col.data_type IN ('text', 'character varying', 'json', 'jsonb')
     ORDER BY col.table_name, col.ordinal_position
   LOOP
-    EXECUTE format('SELECT count(*), min(left(%2$I::text, 120)) FROM public.%1$I WHERE %2$I::text ~* %3$L',
+    EXECUTE format('SELECT count(*) FROM public.%1$I WHERE %2$I::text ~* %3$L',
                    c.table_name, c.column_name, motif)
-      INTO n, ex;
+      INTO n;
     IF n > 0 THEN
-      INSERT INTO frederic_resultat VALUES (c.table_name, c.column_name, n, ex);
+      INSERT INTO frederic_resultat VALUES (c.table_name, c.column_name, n);
     END IF;
   END LOOP;
 END $$;
 
 SELECT (CASE WHEN tab LIKE '%sauvegarde%' THEN tab || ' (sauvegarde)' ELSE tab END)::text AS table_concernee,
        colonne::text,
-       lignes::text,
-       coalesce(exemple, '')::text AS exemple
+       lignes::text
 FROM frederic_resultat
 UNION ALL
-SELECT 'aucune occurrence'::text, ''::text, '0'::text, ''::text
+SELECT 'aucune occurrence'::text, ''::text, '0'::text
 WHERE NOT EXISTS (SELECT 1 FROM frederic_resultat)
 ORDER BY 1, 2;
