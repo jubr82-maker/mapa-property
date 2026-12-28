@@ -55,6 +55,14 @@ La liste des tables et colonnes vient des fichiers lus. Une colonne créée seul
 | A32 | MINEUR | lib/backup ; lib/conformite/copie-hors-ligne.ts:50-75 | Une personne effacée reste environ 30 jours dans les sauvegardes, et sans limite dans les copies KYC du disque externe. Une restauration la ferait revenir. | 30 sauvegardes gardées ; aucune liste des effacements à refaire. | Garder la liste des références effacées et la rejouer après une restauration. |
 | A33 | MINEUR | app/admin/affaires/actions.ts:103, 142, 201-203, 235-237, 348-351 | Dans les affaires, l'écriture se fait avant la ligne au journal. Si le journal refuse, la modification est faite quand même, sans trace. | Partout ailleurs (parcours KYC, contacts) le journal est écrit d'abord. | Même ordre partout. |
 | A34 | MINEUR | lib/apimo/push-lead.ts:65-80 ; lib/crm/anonymiser.ts | Une demande sur un bien Apimo est aussi copiée chez Apimo (nom, e-mail, téléphone, message). L'anonymisation ne le rappelle pas. | Aucun appel ni message pour Apimo dans l'anonymisation. | Afficher « à effacer aussi dans Apimo » après l'anonymisation. |
+| A35 | IMPORTANT | app/api/admin/estimations/[id]/route.ts:128-167 | Supprimer une demande d'estimation ne supprime rien : le nom, l'e-mail, le téléphone et l'adresse du bien restent en base, sans durée. | Seul `status` passe à `deleted`. Aucun écran lu ne permet l'effacement réel. | Garder la corbeille, puis effacer les champs personnels après un délai fixé par Julien. |
+| A36 | IMPORTANT | lib/crm/anonymiser.ts | Aucune fonction ne répond à une personne qui demande l'effacement de ses données. | L'anonymisation refuse un client et un contact de moins de 3 ans, et ne traite qu'une fiche contact. Une personne présente seulement dans `leads`, `estimation_requests`, `mandats` ou `nda_requests` n'a aucun parcours. | Recherche par empreinte d'e-mail et de téléphone dans toutes les tables, liste de ce qui peut être effacé et de ce que la loi oblige à garder, puis effacement confirmé. |
+| A37 | IMPORTANT | lib/crm/pack.ts:107, 124, 141 ; lib/conformite/mail.ts:104 | Le texte préparé pour le client promet que ses données sont supprimées après cinq ans. Rien ne le fait ni ne prévient. | Fin de conservation calculée, aucune purge ni alerte (A9). | Ne pas retirer la promesse : ajouter la liste « à supprimer » et une alerte. |
+| A38 | MINEUR | app/api/estimate/route.ts:328 | Si la base refuse certaines colonnes, la demande est enregistrée sans la preuve de l'accord du visiteur. | Les essais simplifiés n'ont ni `consent` ni `rgpd_consent_at`. | Garder l'accord et sa date dans `inputs`. |
+| A39 | MINEUR | lib/email/lead-emails.ts:144-146 ; lib/pilotage/weekly-summary.ts:31-37 | Le nom des prospects est écrit en clair dans l'objet des e-mails internes et dans le résumé de la semaine. Ces copies échappent à l'effacement et aux durées. | L'objet finit par le nom. L'e-mail interne d'estimation, lui, ne met que la commune et le type dans l'objet. | Objet sans nom ; résumé avec un lien et des nombres. |
+| A40 | MINEUR | lib/conformite/copie-hors-ligne.ts:50-75 | La copie de sécurité hors ligne ne contient pas toutes les tables du CRM. | Absentes : `crm_demandes`, `crm_historique`, `crm_fusions`, `kyc_parcours_attentes`. L'en-tête ne le dit pas pour la première et la dernière. | Les ajouter, ou le dire à l'écran. |
+| A41 | MINEUR | app/admin/mandats/page.tsx:153 ; app/api/admin/exports/{mandats,liste-attente,offmarket-requests}/route.ts | Le nom, l'e-mail ou le téléphone cherché dans l'admin passe dans l'adresse de la page, donc dans les journaux d'accès de l'hébergeur et l'historique du navigateur. | Paramètre `q`. Même usage dans la liste des contacts (app/admin/contacts/page.tsx, `versQuery`). | Envoyer la recherche dans le corps d'une demande POST, sans changer les adresses. |
+| A42 | MINEUR | app/admin/liste-attente/actions.ts:54-65, 98-109 ; app/admin/arcova/actions.ts:49-59, 91-101 | Une panne de lecture peut effacer tout l'historique de suivi d'une personne. | L'erreur de lecture n'est pas regardée : l'historique devient vide, puis il est réécrit avec la seule nouvelle note. | Arrêter l'action si la lecture échoue. Vérifier les autres actions de suivi. |
 
 ### Chiffrer mandats
 
@@ -75,13 +83,16 @@ Code à modifier :
 | app/admin/mandats/[id]/page.tsx | 116-123 | Ouvrir |
 | app/api/admin/exports/mandats/route.ts et [id]/route.ts | 98-127 ; 71-75 | Ouvrir |
 | lib/crm/contacts.ts | 1136-1139 | Ouvrir, sinon la reprise créerait des contacts nommés « f1:... » |
+| app/admin/recherches/load.ts | 59-87 | Ouvrir, sinon une recherche créée depuis un mandat recopierait « f1:... » |
 | lib/admin/recherche-empreinte.ts, lib/ia/contacts-base.ts, lib/crm/anonymiser.ts | | Ajouter `mandats` |
+
+Déjà vérifiés, rien à changer : `lib/admin/pending-counts.ts` et `lib/crm/liste-enrichie.ts` ne lisent aucune colonne nominative de `mandats`.
 
 SQL à préparer pour Julien, dans l'ordre : 1) copie `mandats` dans une table de sauvegarde, règles actives, aucun droit pour `anon` ni `authenticated`, à supprimer ensuite car elle est en clair ; 2) colonnes `empreinte_email` et `empreinte_telephone` ; 3) script de chiffrement en essai puis avec `--appliquer` ; 4) contraintes `LIKE 'f1:%'` en `NOT VALID`, puis `VALIDATE`.
 
 Le script traite toute table déclarée dans CHAMPS_FORMULAIRES : pages de 500 par `id`, une valeur déjà chiffrée est laissée, il n'affiche que des nombres et refuse de démarrer sans les colonnes d'empreinte. Il ne fait pas de sauvegarde.
 
-`property_search_private` : même travail pour `client_name`, `client_email`, `client_phone`, `current_address`, `notes`, dans app/admin/recherches/actions.ts:182-195 et app/admin/recherches/load.ts. La clé est `search_id` : la pagination du script est à adapter.
+`property_search_private` : même travail pour `client_name`, `client_email`, `client_phone`, `current_address`, `notes`, dans app/admin/recherches/actions.ts:182-195 (sceller) et app/admin/recherches/load.ts:89-125 (ouvrir). `budget_exact` est un nombre : il reste en clair, ou change de type. La clé est `search_id` : la pagination du script est à adapter.
 
 ### Tables oubliées par test-fuites
 
@@ -111,7 +122,72 @@ La requête respecte la règle : un seul SELECT, aucune table métier. Elle tran
 
 Elle ne peut pas dire si les valeurs sont chiffrées : lancer `scripts/chiffrer-existant.mts` en essai, il n'affiche que des nombres.
 
-<!-- PARTIE A SUITE -->
+### Tables et colonnes personnelles
+
+Lecteurs, sauf mention contraire : administrateurs (`is_mapa_admin()`) et clé serveur. L'état réel des règles reste à confirmer. « Chiffré si clé » : en clair si la clé manque (A3). « Chiffré » : sans clé, l'écriture est refusée.
+
+| Table | Colonnes chiffrées | Colonnes personnelles en clair | Durée | Effacement d'une personne |
+|---|---|---|---|---|
+| `leads` | Chiffré si clé : name, first_name, last_name, email, phone, message, notes, admin_notes, notes de workflow_history | subject, source, city, country, user_agent | Aucune | Suppression à la main. Non couverte par l'anonymisation |
+| `estimation_requests` | Chiffré si clé : contact_name, first_name, last_name, contact_email, contact_phone, message, notes, admin_notes ; dans `inputs` : contactEmail, contactPhone, contactName, contactFirstName, contactLastName, message, adresseBien | session_id, le reste de `inputs` (bien, commune) | Aucune | Aucun (A35) |
+| `offmarket_requests` | Chiffré si clé : prenom, nom, email, telephone, criteres_precis, notes_admin, admin_notes | ville_quartier, pays_recherche, budget | Aucune | Aucun |
+| `nda_requests` | Chiffré si clé : full_name, email, phone | civility, capacity_range, zones, timeline, source_ip, user_agent | Aucune | Aucun |
+| `arcova_waitlist` | Chiffré si clé : full_name, first_name, last_name, email, phone, company, reason, message, admin_notes | source_ip | Aucune | Aucun |
+| `mandats` | Aucune (A1) | client_name, client_email, client_phone, client_city, client_country, bien_adresse, notes, admin_notes, workflow_history | Aucune | Suppression à la main |
+| `property_search_private` | Aucune (A2) | client_name, client_email, client_phone, current_address, notes, budget_exact | Aucune | Aucun |
+| `email_preferences` | Aucune (A12) | e-mail, jeton, choix | Aucune | Aucun ; le refus doit rester |
+| `crm_contacts` | Chiffré : nom, prenom, telephone, email, adresse et ses 4 parties, date et lieu de naissance, nationalite, prochaine_action, fiche_complete. Empreintes avec clé pour e-mail et téléphone | roles, projet, communes, budgets, reference_apimo, reference_externe, origine_table, origine_id, vend_commune, vend_prix | 3 ans sans échange, à la main | Anonymisation incomplète (A6) |
+| `crm_demandes` | Chiffré : message, demande | agence, utilisateur, produit, ville, reference_source | Avec le contact | Textes effacés |
+| `crm_historique` | Chiffré : texte | type et date d'échange | Avec le contact | Textes effacés |
+| `crm_fusions` | Chiffré : copies des deux fiches | aucune | Aucune (A26) | Aucun |
+| `crm_affaires` | Chiffré : notaire, adresse du bien | reference, dates, bien lié | Aucune | Aucun |
+| `crm_controles_manuels`, `crm_imports`, `crm_vues_contacts` | Chiffré : note ; fichier_nom ; filtres | nom de la vue (A22) | Aucune | Aucun |
+| `kyc_dossiers` | Chiffré : piece_numero, piece_expiration, ppe_reponse_detail, compte_titulaire, compte_raison | justification_risque, conditions_decision, motif_refus (A16) | 5 ans calculés, jamais appliqués (A9) | Aucun : la loi impose la conservation |
+| `kyc_alertes` | Chiffré : faits, operation_montant, analyse, motifs, instructions_crf, suite | référence et dates | Comme le dossier | Aucun. Lecture réservée au responsable de conformité |
+| `registre_*` | Aucune | textes libres (A16) | Aucune | Aucun |
+| `vendeur_*` | Aucune ; le jeton est une empreinte | avis de visite, étapes, demandes | Aucune | Aucun |
+| `email_envoi_destinataires` | Aucune ; le jeton est une empreinte | contact_id | Aucune | Aucun |
+| `email_log` | Aucune | destinataire masqué | Aucune | Sans objet |
+| `chatbot_logs` | Aucune | question masquée (B12), réponse, empreinte du visiteur | 6 mois dans la configuration ; 90 jours dans `elena_purge_logs` : à unifier | Sans objet |
+| `elena_unanswered`, `estimation_refusals` | Aucune | question masquée ; lieu tapé (A29) | Aucune | Aucun |
+| `tracking_events`, `property_views` | Aucune | empreinte du visiteur ; texte cherché dans event_data (A17) | 13 mois | Sans objet |
+| `reviews` | Aucune, contenu destiné au public | auteur, texte | Aucune | Suppression à la main |
+| `mapa_historical_sales` | Aucune | adresse, commune, prix, date de l'acte, notes ; aucun nom | Aucune | Aucun |
+| `admin_taches` | Chiffré : libelle | aucune | Aucune | Suppression à la main |
+| `admin_auth_log`, `admin_connections` | Aucune | e-mail d'administrateur, empreinte réseau, user_agent | 12 mois | Sans objet pour un client |
+| `bo_audit_log`, `security_journal` | Aucune | e-mail d'administrateur, action, référence | Aucune ; 3 ans à la main | Aucune donnée client |
+| `push_abonnements` | Aucune | adresse de l'appareil, clés, compte ; clé serveur seulement | Aucune | Aucun |
+| `mandate_requests`, `mandates_requests`, `leads_notifications` | Aucune | sans usage (A19) | Aucune | Aucun |
+| `*_backup_20261002`, `*_sauvegarde_20261005` | Aucune | copies des tables d'origine (A11) | Aucune | Aucun ; suppression par le SQL 48b |
+
+Règle de lecture réelle à vérifier en priorité : `nda_requests` et `mandate_requests` ne sont pas dans la liste du SQL 20260918 qui retire la lecture au visiteur anonyme. Pour les règles d'ajout anonymes, voir A5 ; pour le dossier de fichiers `documents`, voir le domaine E.
+
+### Vérifié et bon
+
+- Conformité et CRM : sans clé, l'écriture est refusée ; les contraintes de la base refusent une valeur en clair. Le journal est écrit avant l'ouverture d'un dossier ou d'une affaire.
+- L'accord est obligatoire dans la demande d'estimation ; coordonnées et adresse passent par la fonction de chiffrement ; aucune adresse IP n'y est gardée.
+- `estimation_avis` ne contient que le calcul, sans identité.
+- Export AED : références seulement. Filtrage des sanctions : le nom n'est ni envoyé ni enregistré. Copie hors ligne : chiffrée avec une autre clé.
+- Les documents KYC partent seulement vers une adresse fixe de l'agence. Objet et noms de fichiers : la référence, jamais le nom.
+- Notifications sur téléphone : texte fixe, sans nom.
+- Import Apimo : le fichier n'arrive pas au serveur, aucune valeur n'est renvoyée dans une erreur.
+- Listes et exports de contacts, mandats, estimations, liste d'attente et off-market : une ligne au journal de sécurité.
+- Les adresses IP des journaux sont remplacées par des empreintes avec clé.
+
+### À vérifier sur la vraie base ou par Julien
+
+- Règles d'accès réelles, en premier : ajout anonyme (A5), lecture de `nda_requests` et `mandate_requests`, avis non publiés de `reviews`, contenu réel de `is_mapa_admin()`.
+- Les anciennes lignes sont-elles vraiment chiffrées ? `scripts/chiffrer-existant.mts` en essai, sans `--appliquer`.
+- SQL 45, 46, 48b et 56 : lancés ou non.
+- Nombre de lignes des copies et des tables sans usage ; contenu possible de `leads_notifications.payload`.
+- Anciennes adresses IP en clair dans `nda_requests`, `arcova_waitlist`, `bo_audit_log` et `property_views`.
+- Durées de conservation à décider (A9), et durée de garde des e-mails internes dans la messagerie (A39).
+
+### Refus et commandes hors règle
+
+- Aucun refus. Terminal utilisé seulement pour git. Aucun contrôle lancé dans ce domaine.
+- Erreur corrigée : la première version de A20 disait à tort que l'adresse IP des administrateurs était en clair.
+- Le commit 2541407 contient aussi des lignes que d'autres agents avaient écrites dans ce fichier sans les avoir encore commitées. Rien n'est perdu.
 
 ## B. Envois vers une IA
 
@@ -879,7 +955,12 @@ La règle demande un lien dans CHAQUE e-mail client. Ces messages répondent à 
 
 ## J. Site public
 
-_Partie en cours : premier lot (consentement, textes légaux, en-tête, pied de page, feuille de style). La suite est ajoutée par lots._
+### Ce qui a été lu
+
+- Toutes les pages de `app/[locale]` et leur gabarit, la page 404 globale, `globals.css`, `next.config.ts`, `proxy.ts`, `lib/seo.ts`, les titres, l'image de partage, les sitemaps, robots, `llms.txt` et le manifeste.
+- Le consentement et la mesure d'audience, tous les textes de `lib/legal`, l'en-tête, le pied de page, les formulaires, les simulateurs, le chatbot, la recherche, les fiches, l'accueil, les pages de désinscription, `lib/email/smtp.ts`, et les routes publiques appelées par ces composants.
+- NON lu : `messages/en.json` et `de.json` en entier, `fr.json` au-delà de la ligne 762 (trop gros), `LuLocalityPicker`, `OtherOffmarket`, `OpenSearches`, une partie de `components/ui`, les composants d'accueil qui semblent inutilisés (ContactCTA, QuoteBand, MandatesPremium, LiveClock), le détail de `lib/finance-sim`, et le contenu des articles (il est dans la base).
+- Tout vient de la lecture du code et de contrôles sans serveur. Le site n'a été ni lancé ni regardé à l'écran.
 
 ### Tableau des défauts
 
