@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -8,6 +8,7 @@ import { ContactReveal } from "@/components/contact-reveal";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { usePiegeFocus } from "@/lib/ui/piege-focus";
 import { SERVICES_ITEMS, RENT_ITEMS, AGENCY_ITEMS } from "@/lib/navigation";
 
 type SubItem = { href: string; key: string };
@@ -96,6 +97,12 @@ export function HeaderBurger() {
     };
   }, [open]);
 
+  // Clavier : focus sur « Fermer » a l'ouverture, garde dans le menu, rendu au
+  // bouton du menu a la fermeture.
+  const panneau = useRef<HTMLDivElement>(null);
+  const boutonFermer = useRef<HTMLButtonElement>(null);
+  usePiegeFocus(panneau, open, boutonFermer);
+
   const close = () => {
     setOpen(false);
     setExpanded(null);
@@ -117,10 +124,12 @@ export function HeaderBurger() {
 
       {mounted && createPortal(
         <div
+        ref={panneau}
         role="dialog"
         aria-modal="true"
         aria-label={t("menu")}
         aria-hidden={!open}
+        inert={!open}
         data-sur-sombre
         className={`fixed inset-0 z-[9999] flex flex-col overflow-y-auto backdrop-blur-md ${
           open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
@@ -142,6 +151,7 @@ export function HeaderBurger() {
                 hover cuivre citron #e0af6e (palette Forêt). */}
             <ThemeToggle className="!size-10 !border-[#F0E6CC]/30 !text-[#F0E6CC] hover:!border-[#e0af6e] hover:!text-[#e0af6e]" />
             <button
+              ref={boutonFermer}
               type="button"
               aria-label={t("close_menu")}
               onClick={close}
@@ -234,23 +244,5 @@ export function HeaderBurger() {
       document.body,
       )}
     </>
-  );
-}
-
-function LockIcon() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      className="size-4 text-gold"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="5" y="11" width="14" height="9" rx="1.5" />
-      <path d="M8 11V7a4 4 0 1 1 8 0v4" />
-    </svg>
   );
 }

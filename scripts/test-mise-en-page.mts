@@ -115,7 +115,11 @@ await test("controle neutre : sans sommaire, une seule colonne ; consigne du cho
 
 await test("2. menu : la liste se ferme au clic, l'en-tete a un fond plein", () => {
   const h = lire("components/layout/Header.tsx").replace(/\/\/.*$/gm, "");
-  assert.ok(!/bg-bg\/(8|9)\d/.test(h) && /setFerme\(true\)/.test(h) && /onMouseLeave/.test(h));
+  assert.ok(!/bg-bg\/(8|9)\d/.test(h) && /onMouseLeave=\{\(\) => setEtat\("repos"\)\}/.test(h));
+  // Chaque lien (titre de rubrique et entrees de la liste) ferme la liste ;
+  // fermee, elle ne reapparait pas au survol.
+  assert.equal((h.match(/onClick=\{\(\) => setEtat\("ferme"\)\}/g) ?? []).length, 2);
+  assert.match(h, /etat === "ferme"\s*\? "invisible opacity-0"\s*:/);
 });
 
 // --- 3. Typographie ---------------------------------------------------------------

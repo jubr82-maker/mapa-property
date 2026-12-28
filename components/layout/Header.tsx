@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Logo } from "@/components/brand/Logo";
@@ -198,14 +198,23 @@ function DropdownItem({
   // change : la souris est toujours sur « Honoraires », la liste restait donc
   // ouverte par-dessus le titre de la nouvelle page. Un clic la ferme
   // maintenant, jusqu'a ce que la souris quitte l'onglet.
-  const [ferme, setFerme] = useState(false);
-  const triggerCls =
-    "inline-flex whitespace-nowrap items-center gap-1 px-1.5 py-2 font-sans text-[15px] font-medium uppercase tracking-[0.02em] text-ink transition-colors group-hover:text-gold grandmenu:px-2 grandmenu:text-[17px]";
+  // Clavier et ecran tactile (28 dec. 2026) : le bouton ouvre et ferme la
+  // liste (clic, Entree, Espace) ; Echap ferme et rend le focus au bouton ; la
+  // liste se ferme quand le focus quitte la rubrique.
+  const [etat, setEtat] = useState<"repos" | "ouvert" | "ferme">("repos");
+  const idListe = useId();
+  const bouton = useRef<HTMLButtonElement>(null);
+  const ouvert = etat === "ouvert";
+  const basculer = () => setEtat(ouvert ? "ferme" : "ouvert");
+  const commande = { ref: bouton, type: "button" as const, "aria-expanded": ouvert, "aria-controls": idListe, onClick: basculer };
+  const texteCls =
+    "inline-flex whitespace-nowrap items-center py-2 font-sans text-[15px] font-medium uppercase tracking-[0.02em] text-ink transition-colors group-hover:text-gold grandmenu:text-[17px]";
+  const triggerCls = `${texteCls} gap-1 px-1.5 grandmenu:px-2`;
   const chevron = (
     <svg
       aria-hidden
       viewBox="0 0 12 12"
-      className="size-2.5 transition-transform group-hover:rotate-180"
+      className={`size-2.5 transition-transform group-hover:rotate-180 ${ouvert ? "rotate-180" : ""}`}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.5"
@@ -215,22 +224,44 @@ function DropdownItem({
     </svg>
   );
   return (
-    <div className="group relative" onMouseLeave={() => setFerme(false)}>
+    <div
+      className="group relative"
+      onMouseLeave={() => setEtat("repos")}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setEtat("repos");
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !ouvert) return;
+        setEtat("ferme");
+        bouton.current?.focus();
+      }}
+    >
       {href ? (
-        <Link href={href} className={triggerCls} onClick={() => setFerme(true)}>
-          {label}
-          {chevron}
-        </Link>
+        // Services : le titre reste un lien, la fleche est un bouton a part
+        // (meme largeur qu'avant : 4 px entre les deux, 6 ou 8 px au bord).
+        <span className="inline-flex items-center">
+          <Link href={href} className={`${texteCls} pl-1.5 pr-1 grandmenu:pl-2`} onClick={() => setEtat("ferme")}>
+            {label}
+          </Link>
+          <button {...commande} aria-label={t("submenu", { rubrique: label })} className={`${texteCls} self-stretch pr-1.5 grandmenu:pr-2`}>
+            {chevron}
+          </button>
+        </span>
       ) : (
-        <button type="button" className={triggerCls} onClick={() => setFerme(false)}>
+        <button {...commande} className={triggerCls}>
           {label}
           {chevron}
         </button>
       )}
       <div
-        data-liste-menu={ferme ? "fermee" : "au-survol"}
-        className={`invisible absolute left-1/2 top-full -translate-x-1/2 pt-2 opacity-0 ${
-          ferme ? "" : "transition-all duration-200 group-hover:visible group-hover:opacity-100"
+        id={idListe}
+        data-liste-menu={ouvert ? "ouverte" : etat === "ferme" ? "fermee" : "au-survol"}
+        className={`absolute left-1/2 top-full -translate-x-1/2 pt-2 ${
+          ouvert
+            ? "visible opacity-100"
+            : etat === "ferme"
+              ? "invisible opacity-0"
+              : "invisible opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100"
         }`}
       >
         <div className="min-w-[240px] overflow-hidden rounded-md border border-line bg-bg shadow-lg shadow-ink/10">
@@ -239,7 +270,7 @@ function DropdownItem({
               <li key={it.href}>
                 <Link
                   href={it.href}
-                  onClick={() => setFerme(true)}
+                  onClick={() => setEtat("ferme")}
                   className="block px-4 py-2 font-sans text-sm text-ink-mid transition-colors hover:bg-bg-soft hover:text-gold-text"
                 >
                   {t(it.key)}
@@ -250,23 +281,5 @@ function DropdownItem({
         </div>
       </div>
     </div>
-  );
-}
-
-function LockIcon() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      className="size-3"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="5" y="11" width="14" height="9" rx="1.5" />
-      <path d="M8 11V7a4 4 0 1 1 8 0v4" />
-    </svg>
   );
 }
