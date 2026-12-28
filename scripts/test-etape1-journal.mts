@@ -210,7 +210,13 @@ await test("code : chaque export ecrit dans le journal", () => {
 await test("code : chaque fichier admin qui supprime ecrit une suppression dans le journal", () => {
   const files = [...walk("app/admin", (p) => p.endsWith(".ts")), ...walk("app/api/admin", (p) => p.endsWith("/route.ts"))].filter((f) => /\.delete\(\{?|\.remove\(|status: "deleted"/.test(read(f)) && !/^app\/admin\/(auth|passkey)-actions/.test(f));
   assert.ok(files.length >= 9, files.join(", "));
-  assert.deepEqual(files.filter((f) => !/action: "delete"|_deleted"|"offmarket\.delete"|listing_template_changed/.test(read(f))), []);
+  // La conformite a son propre journal (journal_acces_conformite, inalterable) :
+  // chaque retrait de fichier y laisse « fichier_retire: ». Seul ce dossier peut s'en servir.
+  const conformite = (f: string) => {
+    const s = read(f);
+    return f.startsWith("app/admin/conformite/") && !/\.delete\(/.test(s) && (s.match(/\.remove\(/g) ?? []).length === (s.match(/await journaliser\([^\n]*detail: `fichier_retire:\$\{chemin\}`/g) ?? []).length;
+  };
+  assert.deepEqual(files.filter((f) => !conformite(f) && !/action: "delete"|_deleted"|"offmarket\.delete"|listing_template_changed/.test(read(f))), []);
 });
 await test("code : le journal n'est jamais modifie ni ecrit autrement que par sa fonction", () => {
   const all = [...walk("app", (p) => /\.tsx?$/.test(p)), ...walk("lib", (p) => /\.tsx?$/.test(p)), ...walk("components", (p) => /\.tsx?$/.test(p))];

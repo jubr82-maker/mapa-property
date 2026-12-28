@@ -12,6 +12,7 @@ import {
   type Retour,
 } from "@/lib/conformite/ecrans/dossier";
 import { BUCKET_CONFORMITE } from "@/lib/conformite/fichiers";
+import { journaliser } from "@/lib/conformite/journal";
 import { supabaseService } from "@/lib/supabase-service";
 
 const refus: Retour = { ok: false, erreur: "interdit" };
@@ -70,7 +71,12 @@ export async function deposerPieceAction(form: FormData): Promise<Retour> {
   // Fichier chiffre AVANT le depot (lib/conformite/ecrans/dossier.ts), espace prive « conformite ».
   const depot = async (chemin: string, chiffre: Buffer) =>
     !(await svc.storage.from(BUCKET_CONFORMITE).upload(chemin, chiffre, { contentType: "application/octet-stream", upsert: false })).error;
-  const retirer = async (chemin: string) => !(await svc.storage.from(BUCKET_CONFORMITE).remove([chemin])).error;
+  // Depot sans ligne en base : fichier retire, avec sa trace (le chemin ne porte aucun nom).
+  const retirer = async (chemin: string) => {
+    if ((await svc.storage.from(BUCKET_CONFORMITE).remove([chemin])).error) return false;
+    await journaliser(svc, { qui: qui(admin.user.email), objet: "piece", action: "modification", cible_reference: chemin.split("/")[0], detail: `fichier_retire:${chemin}` });
+    return true;
+  };
   return deposerPiece(
     svc,
     qui(admin.user.email),

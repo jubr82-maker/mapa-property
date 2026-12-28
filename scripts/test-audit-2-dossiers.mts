@@ -263,6 +263,7 @@ await test("E10, I174 : ecriture en panne apres le depot, le nouveau fichier est
   ecriturePanne.clear();
   assert.deepEqual(r, { ok: false, erreur: "ecriture" });
   assert.equal(Object.keys(db.storage).length, 0, "fichier orphelin");
+  assert.ok(db.tables.journal_acces_conformite.some((j) => j.cible_reference === REF1 && String(j.detail).startsWith(`fichier_retire:${REF1}/piece/`)), "retrait sans trace");
 });
 await test("E10 : piece remplacee, l'ancien fichier reste retrouvable par le journal", async () => {
   semerPiece();

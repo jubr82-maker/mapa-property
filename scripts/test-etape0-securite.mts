@@ -152,9 +152,13 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "app/admin/affaires/actions.ts": [1, 1],
     "app/admin/arcova/[id]/page.tsx": [0, 2],
     "app/admin/arcova/page.tsx": [0, 2],
-    "app/admin/conformite/alertes/_components/serveur.ts": [2, 2],
+    // cbbe21d : les noms d'une alerte sont ouverts a un seul endroit (nomComplet), qui refuse un nom illisible.
+    "app/admin/conformite/alertes/_components/serveur.ts": [2, 1],
     "app/admin/conformite/documents-actions.ts": [1, 0],
+    // 645b667 (A16) : registres, texte libre chiffre a l'ecriture, ouvert a l'ecran et dans l'export AED.
+    "app/admin/conformite/espace-actions.ts": [1, 0],
     "app/admin/conformite/page.tsx": [0, 1],
+    "app/admin/conformite/registres/[registre]/page.tsx": [0, 1],
     "app/admin/contacts/controles-actions.ts": [1, 0],
     // Audit du 28 dec. 2026 (G15) : note « e-mail prepare », une seule fois par fiche.
     "app/admin/emails/outlook-actions.ts": [0, 1],
@@ -207,13 +211,15 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "lib/admin/suivi.ts": [1, 0],
     "lib/conformite/chiffrement.ts": [2, 1],
     "lib/conformite/donnees.ts": [2, 8],
-    "lib/conformite/ecrans/dossier.ts": [3, 4],
+    // 645b667 (A16) : justification du risque et conditions de la decision, dossier et parcours.
+    "lib/conformite/ecrans/dossier.ts": [5, 4],
+    "lib/conformite/export-aed.ts": [0, 1],
     "lib/conformite/fichiers.ts": [1, 1],
-    "lib/conformite/parcours/serveur.ts": [2, 0],
+    "lib/conformite/parcours/serveur.ts": [5, 1],
     "lib/conformite/ppe.ts": [2, 0],
-    "lib/crm/affaires.ts": [1, 2],
+    "lib/crm/affaires.ts": [1, 3],
     "lib/crm/avant-premiere.ts": [0, 1],
-    "lib/crm/contacts.ts": [6, 6],
+    "lib/crm/contacts.ts": [8, 6],
     "lib/crm/controles.ts": [1, 1],
     "lib/crm/demandes.ts": [0, 1],
     // bca2962 : « Anonyme » est ecrit chiffre par l'effacement (avant : lib/crm/anonymiser.ts).
@@ -256,7 +262,10 @@ await test("chiffrement : chaque champ sensible deja chiffre un jour l'est toujo
   const { CHAMPS_FORMULAIRES, CHAMPS_JSON_FORMULAIRES, scellerFormulaire, ouvrirFormulaire } = await import("../lib/security/formulaires-crypto");
   const CRM: Record<string, string[]> = {
     crm_contacts: ["nom", "prenom", "telephone", "email", "adresse", "date_naissance", "lieu_naissance", "nationalite", "prochaine_action", "adresse_rue", "adresse_code_postal", "adresse_ville", "adresse_pays", "fiche_complete"],
-    kyc_dossiers: ["piece_numero", "piece_expiration", "ppe_reponse_detail", "compte_titulaire", "compte_raison"],
+    kyc_dossiers: ["piece_numero", "piece_expiration", "ppe_reponse_detail", "compte_titulaire", "compte_raison", "justification_risque", "conditions_decision"],
+    // Audit du 28 dec. 2026 (A16) : textes libres des registres.
+    registre_incidents_donnees: ["description"],
+    registre_demandes_autorites: ["objet"],
     kyc_alertes: ["faits", "operation_montant", "analyse", "motifs", "instructions_crf", "suite"],
     crm_affaires: ["notaire", "bien_rue", "bien_code_postal", "bien_localite", "bien_pays"],
     crm_historique: ["texte"],

@@ -72,6 +72,7 @@ export async function deposerDocumentSigneAction(form: FormData): Promise<Result
     const { error: eRetrait } = await svc.storage.from(BUCKET_CONFORMITE).remove([chemin]);
     console.error("[conformite/document-signe] enregistrement impossible", { code: eLigne.code });
     if (eRetrait) console.error("[conformite/document-signe] fichier sans ligne en base, retrait impossible");
+    else await journaliser(svc, { qui: admin.user.email ?? "inconnu", objet: "registre", action: "modification", detail: `fichier_retire:${chemin}` });
     return { ok: false, raison: erreurSchema(eLigne.code) ? "sql" : "echec" };
   }
   const { error: eReglages } = await svc.from("conformite_reglages").update(majReglagesDepot(d)).eq("id", 1);
