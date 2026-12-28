@@ -84,6 +84,24 @@ export function cibleRetour(chemin: string): CibleRetour {
 const chemin = (u: string) => u.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
 
 /**
+ * Pages de l'admin visitees dans l'onglet, apres l'arrivee sur `url`.
+ *   - retour arriere du navigateur vers une page deja vue : la liste est coupee
+ *     a cette page (audit IA9 : sinon le bouton nommait la page quittee) ;
+ *   - meme page avec d'autres filtres : remplacee (le retour garde les derniers) ;
+ *   - autre page : ajoutee, meme si elle a deja ete vue plus tot.
+ */
+export function suivrePages(pages: readonly string[], url: string, retourArriere: boolean): string[] {
+  const derniere = pages[pages.length - 1];
+  if (derniere === url) return [...pages];
+  if (retourArriere) {
+    const i = pages.lastIndexOf(url);
+    if (i >= 0) return pages.slice(0, i + 1);
+  }
+  if (derniere !== undefined && chemin(derniere) === chemin(url)) return [...pages.slice(0, -1), url];
+  return [...pages, url];
+}
+
+/**
  * Ou ramene le bouton. `precedente` : page admin visitee juste avant (avec
  * ses parametres d'adresse), lue dans l'historique de l'onglet.
  *   - c'est la page parente : elle, avec ses filtres et sa recherche ;
