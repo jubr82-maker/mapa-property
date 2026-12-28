@@ -6,13 +6,30 @@ import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { faqPageOptions } from "@/lib/faq/admin-options";
 import { isFaqPageKey } from "@/lib/faq/keys";
 import { AidePage } from "@/components/admin/aide/AidePage";
-import { FaqForm,emptyFaq } from "@/components/admin/faq/FaqForm";
+import { FaqForm, emptyFaq } from "@/components/admin/faq/FaqForm";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
+import { safeError } from "@/lib/security/safe-log";
+import { supabaseService } from "@/lib/supabase-service";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewFaqPage({ searchParams }: { searchParams: Promise<{ page?: string; question?: string; lang?: string }> }) {
+export default async function NewFaqPage({ searchParams }: { searchParams: Promise<{ page?: string; elena?: string }> }) {
   await requireAdminPage();
-  const { page, question, lang } = await searchParams;
+  const { page, elena } = await searchParams;
+  // Question d'un visiteur (audit B13) : lue en base par son numero. Son texte
+  // n'est jamais dans l'adresse, que les journaux et l'historique gardent.
+  let question: string | undefined;
+  let lang: string | undefined;
+  if (typeof elena === "string" && /^[\w-]{1,64}$/.test(elena)) {
+    const { data, error } = await supabaseService().from("elena_unanswered").select("question_masked,locale").eq("id", elena).maybeSingle();
+    if (error && error.code !== "22P02") {
+      console.error("[admin/faq/new] question illisible", safeError(error));
+      return <><AidePage route="/admin/faq/new" /><LectureImpossible parent="/admin/elena-questions" /></>;
+    }
+    const q = data as { question_masked: string; locale: string } | null;
+    question = q?.question_masked;
+    lang = q?.locale;
+  }
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_faq" });
   const options = await faqPageOptions(await createSupabaseServerClient());
   return (

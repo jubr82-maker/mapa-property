@@ -37,7 +37,8 @@ export default async function ElenaQuestionsPage() {
   const open = (aTraiter.data ?? []) as Row[];
   const total = aTraiter.count ?? open.length;
   const done = (traitees.data ?? []) as Row[];
-  const draftHref = (r: Row) => `/admin/faq/new?page=elena&lang=${encodeURIComponent(r.locale)}&question=${encodeURIComponent(r.question_masked)}`;
+  // Le numero seulement : la question d'un visiteur ne va jamais dans une adresse (B13).
+  const draftHref = (r: Row) => `/admin/faq/new?page=elena&elena=${encodeURIComponent(String(r.id))}`;
 
   return (
     <>
