@@ -5607,7 +5607,10 @@
     "search_load_failed": "Les données de cette recherche n'ont pas pu être lues. La fiche reste fermée pour ne rien effacer : recharge la page dans un instant.",
     "mandate_load_failed": "Le mandat n'a pas pu être lu. Aucune recherche n'est préparée : recharge la page dans un instant.",
     "search_changed": "Rien n'est enregistré : les données du client ont changé depuis l'ouverture de cette fiche, ou n'ont pas été relues. Recharge la page, puis refais ta modification.",
-    "search_private_changed": "Les données du client ont changé pendant l'enregistrement : elles sont gardées telles quelles. Recharge la page et vérifie la fiche."
+    "search_private_changed": "Les données du client ont changé pendant l'enregistrement : elles sont gardées telles quelles. Recharge la page et vérifie la fiche.",
+    "followup_not_found": "Cette fiche n'existe plus. Rien n'est enregistré.",
+    "followup_unreadable": "L'historique de cette fiche est dans un format inconnu. Rien n'est enregistré, pour ne pas l'effacer.",
+    "followup_busy": "L'historique change en ce moment. Rien n'est enregistré : réessaie dans un instant."
   },
   "backup_report": {
     "subject_success": "Sauvegarde de la base réussie, {date}",

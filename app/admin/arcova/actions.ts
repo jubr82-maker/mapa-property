@@ -1,6 +1,6 @@
 "use server";
 
-import { scellerFormulaire } from "@/lib/security/formulaires-crypto";
+import { ajouterAuSuivi } from "@/lib/admin/suivi";
 import { revalidatePath } from "next/cache";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdmin } from "@/lib/admin/require-admin";
@@ -29,14 +29,6 @@ async function saveError(scope: string, error: DbError): Promise<ActionFailure> 
 const TABLE = "arcova_waitlist";
 const ROUTE = "/admin/arcova";
 
-type HistoryEntry = {
-  at: string;
-  from?: string;
-  to?: string;
-  reason?: string | null;
-  note?: string;
-};
-
 async function updateWorkflowStatusImpl(
   id: string,
   newStatus: string,
@@ -44,37 +36,7 @@ async function updateWorkflowStatusImpl(
 ) {
   const admin = await requireAdmin();
   if (!admin.ok) throw new ActionFailure((await actionT())("error_unauthorized"));
-  const sb = supabaseService();
-
-  const { data: current } = await sb
-    .from(TABLE)
-    .select("workflow_status, workflow_history")
-    .eq("id", id)
-    .maybeSingle();
-
-  const history: HistoryEntry[] = Array.isArray(
-    (current as { workflow_history?: unknown } | null)?.workflow_history,
-  )
-    ? ((current as { workflow_history: HistoryEntry[] }).workflow_history)
-    : [];
-
-  history.push({
-    at: new Date().toISOString(),
-    from:
-      (current as { workflow_status?: string } | null)?.workflow_status ??
-      "unknown",
-    to: newStatus,
-    reason: reason ?? null,
-  });
-
-  const { data: updated, error } = await sb
-    .from(TABLE)
-    .update(scellerFormulaire("arcova_waitlist", { workflow_status: newStatus, workflow_history: history }))
-    .eq("id", id)
-    .select("id");
-
-  if (error) throw await saveError("update", error);
-  if (!updated || updated.length === 0) throw new ActionFailure((await actionT())("error_not_found"));
+  await ajouterAuSuivi(supabaseService(), TABLE, id, { statut: newStatus, raison: reason });
 
   revalidatePath(ROUTE);
   revalidatePath(`${ROUTE}/${id}`);
@@ -86,30 +48,7 @@ async function addAdminNoteImpl(id: string, noteText: string) {
 
   const admin = await requireAdmin();
   if (!admin.ok) throw new ActionFailure((await actionT())("error_unauthorized"));
-  const sb = supabaseService();
-
-  const { data: current } = await sb
-    .from(TABLE)
-    .select("workflow_history")
-    .eq("id", id)
-    .maybeSingle();
-
-  const history: HistoryEntry[] = Array.isArray(
-    (current as { workflow_history?: unknown } | null)?.workflow_history,
-  )
-    ? ((current as { workflow_history: HistoryEntry[] }).workflow_history)
-    : [];
-
-  history.push({ at: new Date().toISOString(), note: trimmed });
-
-  const { data: updated, error } = await sb
-    .from(TABLE)
-    .update(scellerFormulaire("arcova_waitlist", { workflow_history: history, admin_notes: trimmed }))
-    .eq("id", id)
-    .select("id");
-
-  if (error) throw await saveError("update", error);
-  if (!updated || updated.length === 0) throw new ActionFailure((await actionT())("error_not_found"));
+  await ajouterAuSuivi(supabaseService(), TABLE, id, { note: trimmed });
 
   revalidatePath(`${ROUTE}/${id}`);
 }

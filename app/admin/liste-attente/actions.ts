@@ -1,7 +1,7 @@
 "use server";
 
 import { contactDepuisInscription, type Conversion } from "@/lib/crm/avant-premiere";
-import { scellerFormulaire } from "@/lib/security/formulaires-crypto";
+import { ajouterAuSuivi } from "@/lib/admin/suivi";
 import { revalidatePath } from "next/cache";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdmin } from "@/lib/admin/require-admin";
@@ -34,14 +34,6 @@ const TABLE = "leads";
 const ROUTE = "/admin/liste-attente";
 const TYPE = "waitlist";
 
-type HistoryEntry = {
-  at: string;
-  from?: string;
-  to?: string;
-  reason?: string | null;
-  note?: string;
-};
-
 async function updateWorkflowStatusImpl(
   id: string,
   newStatus: string,
@@ -49,39 +41,7 @@ async function updateWorkflowStatusImpl(
 ) {
   const admin = await requireAdmin();
   if (!admin.ok) throw new ActionFailure((await actionT())("error_unauthorized"));
-  const sb = supabaseService();
-
-  const { data: current } = await sb
-    .from(TABLE)
-    .select("workflow_status, workflow_history")
-    .eq("id", id)
-    .eq("type", TYPE)
-    .maybeSingle();
-
-  const history: HistoryEntry[] = Array.isArray(
-    (current as { workflow_history?: unknown } | null)?.workflow_history,
-  )
-    ? ((current as { workflow_history: HistoryEntry[] }).workflow_history)
-    : [];
-
-  history.push({
-    at: new Date().toISOString(),
-    from:
-      (current as { workflow_status?: string } | null)?.workflow_status ??
-      "unknown",
-    to: newStatus,
-    reason: reason ?? null,
-  });
-
-  const { data: updated, error } = await sb
-    .from(TABLE)
-    .update(scellerFormulaire("leads", { workflow_status: newStatus, workflow_history: history }))
-    .eq("id", id)
-    .eq("type", TYPE)
-    .select("id");
-
-  if (error) throw await saveError("update", error);
-  if (!updated || updated.length === 0) throw new ActionFailure((await actionT())("error_not_found"));
+  await ajouterAuSuivi(supabaseService(), TABLE, id, { statut: newStatus, raison: reason }, { type: TYPE });
 
   revalidatePath(ROUTE);
   revalidatePath(`${ROUTE}/${id}`);
@@ -93,32 +53,7 @@ async function addAdminNoteImpl(id: string, noteText: string) {
 
   const admin = await requireAdmin();
   if (!admin.ok) throw new ActionFailure((await actionT())("error_unauthorized"));
-  const sb = supabaseService();
-
-  const { data: current } = await sb
-    .from(TABLE)
-    .select("workflow_history")
-    .eq("id", id)
-    .eq("type", TYPE)
-    .maybeSingle();
-
-  const history: HistoryEntry[] = Array.isArray(
-    (current as { workflow_history?: unknown } | null)?.workflow_history,
-  )
-    ? ((current as { workflow_history: HistoryEntry[] }).workflow_history)
-    : [];
-
-  history.push({ at: new Date().toISOString(), note: trimmed });
-
-  const { data: updated, error } = await sb
-    .from(TABLE)
-    .update(scellerFormulaire("leads", { workflow_history: history, admin_notes: trimmed }))
-    .eq("id", id)
-    .eq("type", TYPE)
-    .select("id");
-
-  if (error) throw await saveError("update", error);
-  if (!updated || updated.length === 0) throw new ActionFailure((await actionT())("error_not_found"));
+  await ajouterAuSuivi(supabaseService(), TABLE, id, { note: trimmed }, { type: TYPE });
 
   revalidatePath(`${ROUTE}/${id}`);
 }

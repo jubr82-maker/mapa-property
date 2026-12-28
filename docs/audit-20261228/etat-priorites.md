@@ -5,6 +5,8 @@ Ordre demandé par Julien : IA80, IA81, IA30, IA64, A44. Un commit par défaut, 
 | Défaut | État | Preuve |
 |---|---|---|
 | IA80 : fiche recherche ouverte vide après une lecture en panne, puis enregistrée par-dessus les vraies données | CORRIGÉ | `scripts/test-audit-p1-recherche-vide.mts` : 8 échecs sur 12 avant, 12 réussis après |
+| IA81 (A42) : une lecture en panne effaçait l'historique de suivi | CORRIGÉ | `scripts/test-audit-p2-historique.mts` : 15 échecs sur 22 avant, 22 réussis après |
+| IA58 (en partie) : statut, note ou relance sur un mandat supprimé, dit réussi | CORRIGÉ avec IA81 pour ces trois actions. Modifier et supprimer un mandat restent à la vague 3 | même contrôle |
 
 ## IA80 : ce qui change
 
@@ -13,7 +15,14 @@ Ordre demandé par Julien : IA80, IA81, IA30, IA64, A44. Un commit par défaut, 
 - Deux fiches ouvertes en même temps : la seconde est refusée, elle n'écrase plus la première.
 - `scripts/test-audit-1-mandats.mts` mis à jour, plus strict : il vérifie aussi le refus sans preuve.
 
-### Autres formulaires de l'admin avec le même piège (non corrigés ici, vague 3)
+## IA81 : ce qui change
+
+- Une seule fonction écrit l'historique pour les cinq modules : `lib/admin/suivi.ts`.
+- Lecture en panne, fiche absente ou historique dans un format inconnu : rien n'est écrit, le motif s'affiche.
+- Deux personnes en même temps : l'historique est relu et les deux lignes sont gardées.
+- Reste pour la vague 3, IA82 : dans la liste des leads, sur ordinateur, la case des notes s'ouvre toujours vide et l'enregistrer remplace la note déjà là (`components/admin/LeadsTable.tsx:197, 221-231`, `updateLeadNotes`). Ce n'est pas une lecture en panne.
+
+## IA80, suite : autres formulaires de l'admin avec le même piège (non corrigés ici, vague 3)
 
 | Écran | Piège | Données perdues en enregistrant |
 |---|---|---|
@@ -25,4 +34,4 @@ Ordre demandé par Julien : IA80, IA81, IA30, IA64, A44. Un commit par défaut, 
 
 Sans perte de données, mais écran trompeur : photos d'un bien (`app/admin/properties/[id]/page.tsx:114-118`, IA71), questions d'un article (`app/admin/blog/[id]/edit`).
 
-Vérifiés, le formulaire reste fermé en cas de panne : rémunération, réglages des prix, pages de villes, fin d'article standard, fiche contact, avis, questions fréquentes, mandats, off-market, bien.
+Vérifiés par lecture du code, le formulaire reste fermé en cas de panne : rémunération, réglages des prix, pages de villes, fin d'article standard, fiche contact, avis, questions fréquentes, mandats, off-market, bien.

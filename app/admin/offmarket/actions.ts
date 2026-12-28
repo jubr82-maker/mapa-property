@@ -1,6 +1,7 @@
 "use server";
 
 import { scellerFormulaire } from "@/lib/security/formulaires-crypto";
+import { ajouterAuSuivi } from "@/lib/admin/suivi";
 import { revalidateSitemaps } from "@/lib/sitemaps";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -865,14 +866,6 @@ async function updateRequestNotesImpl(requestId: string, notes: string) {
 // n'est pas encore appliquée : remonte l'erreur Supabase telle quelle.
 // ============================================================================
 
-type WorkflowHistoryEntry = {
-  at: string;
-  from?: string;
-  to?: string;
-  reason?: string | null;
-  note?: string;
-};
-
 const WORKFLOW_TABLE = "offmarket_requests";
 const WORKFLOW_LIST_ROUTE = "/admin/offmarket/requests";
 
@@ -883,40 +876,9 @@ async function updateRequestWorkflowStatusImpl(
 ) {
   const admin = await requireAdmin();
   if (!admin.ok) throw new ActionFailure((await adminT())("actions.unauthorized"));
-  const sb = supabaseService();
+  const lue = await ajouterAuSuivi(supabaseService(), WORKFLOW_TABLE, id, { statut: newStatus, raison: reason }, { colonnes: ["property_id"] });
 
-  const { data: current } = await sb
-    .from(WORKFLOW_TABLE)
-    .select("workflow_status, workflow_history, property_id")
-    .eq("id", id)
-    .maybeSingle();
-
-  const history: WorkflowHistoryEntry[] = Array.isArray(
-    (current as { workflow_history?: unknown } | null)?.workflow_history,
-  )
-    ? ((current as { workflow_history: WorkflowHistoryEntry[] })
-        .workflow_history)
-    : [];
-
-  history.push({
-    at: new Date().toISOString(),
-    from:
-      (current as { workflow_status?: string } | null)?.workflow_status ??
-      "unknown",
-    to: newStatus,
-    reason: reason ?? null,
-  });
-
-  const { data: updated, error } = await sb
-    .from(WORKFLOW_TABLE)
-    .update(scellerFormulaire("offmarket_requests", { workflow_status: newStatus, workflow_history: history }))
-    .eq("id", id)
-    .select("id");
-
-  if (error) throw await dbFailure(error, "offmarket_requests");
-  if (!updated || updated.length === 0) throw new ActionFailure((await adminT())("actions.requestNotFound"));
-
-  const propertyId = (current as { property_id?: string } | null)?.property_id;
+  const propertyId = lue.property_id as string | null;
   revalidatePath(WORKFLOW_LIST_ROUTE);
   revalidatePath(`${WORKFLOW_LIST_ROUTE}/${id}`);
   if (propertyId) {
@@ -930,33 +892,9 @@ async function addRequestAdminNoteImpl(id: string, noteText: string) {
 
   const admin = await requireAdmin();
   if (!admin.ok) throw new ActionFailure((await adminT())("actions.unauthorized"));
-  const sb = supabaseService();
+  const lue = await ajouterAuSuivi(supabaseService(), WORKFLOW_TABLE, id, { note: trimmed }, { colonnes: ["property_id"] });
 
-  const { data: current } = await sb
-    .from(WORKFLOW_TABLE)
-    .select("workflow_history, property_id")
-    .eq("id", id)
-    .maybeSingle();
-
-  const history: WorkflowHistoryEntry[] = Array.isArray(
-    (current as { workflow_history?: unknown } | null)?.workflow_history,
-  )
-    ? ((current as { workflow_history: WorkflowHistoryEntry[] })
-        .workflow_history)
-    : [];
-
-  history.push({ at: new Date().toISOString(), note: trimmed });
-
-  const { data: updated, error } = await sb
-    .from(WORKFLOW_TABLE)
-    .update(scellerFormulaire("offmarket_requests", { workflow_history: history, admin_notes: trimmed }))
-    .eq("id", id)
-    .select("id");
-
-  if (error) throw await dbFailure(error, "offmarket_requests");
-  if (!updated || updated.length === 0) throw new ActionFailure((await adminT())("actions.requestNotFound"));
-
-  const propertyId = (current as { property_id?: string } | null)?.property_id;
+  const propertyId = lue.property_id as string | null;
   revalidatePath(`${WORKFLOW_LIST_ROUTE}/${id}`);
   if (propertyId) {
     revalidatePath(`/admin/offmarket/${propertyId}/requests`);

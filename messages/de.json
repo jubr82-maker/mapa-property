@@ -5612,7 +5612,10 @@
     "search_load_failed": "Die Daten dieser Suche konnten nicht gelesen werden. Das Formular bleibt geschlossen, damit nichts gelöscht wird: Seite in einem Moment neu laden.",
     "mandate_load_failed": "Der Auftrag konnte nicht gelesen werden. Es wurde keine Suche vorbereitet: Seite in einem Moment neu laden.",
     "search_changed": "Nichts wurde gespeichert: Die Kundendaten haben sich seit dem Öffnen dieses Formulars geändert oder wurden nicht gelesen. Seite neu laden und die Änderung wiederholen.",
-    "search_private_changed": "Die Kundendaten haben sich während des Speicherns geändert: Sie bleiben unverändert erhalten. Seite neu laden und das Formular prüfen."
+    "search_private_changed": "Die Kundendaten haben sich während des Speicherns geändert: Sie bleiben unverändert erhalten. Seite neu laden und das Formular prüfen.",
+    "followup_not_found": "Dieser Eintrag existiert nicht mehr. Nichts wurde gespeichert.",
+    "followup_unreadable": "Der Verlauf dieses Eintrags hat ein unbekanntes Format. Nichts wurde gespeichert, damit er nicht gelöscht wird.",
+    "followup_busy": "Der Verlauf ändert sich gerade. Nichts wurde gespeichert: in einem Moment erneut versuchen."
   },
   "backup_report": {
     "subject_success": "Datenbanksicherung erfolgreich, {date}",

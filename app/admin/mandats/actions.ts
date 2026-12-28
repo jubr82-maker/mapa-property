@@ -6,6 +6,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult } from "@/lib/admin/action-result";
+import { ajouterAuSuivi } from "@/lib/admin/suivi";
 import type { DbError } from "@/lib/admin/db-error";
 import { getTranslations } from "next-intl/server";
 import { checkInput, inputMessage } from "@/lib/admin/input-guard";
@@ -36,21 +37,12 @@ async function saveError(scope: string, error: DbError): Promise<ActionFailure> 
 // (liste d'e-mails autorises) et supabaseService() (service_role).
 //
 // Audit du 28 dec. 2026 : identite, coordonnees, adresse, notes et historique
-// sont chiffres a chaque ecriture (scellerFormulaire). L'historique lu est
-// complete sans etre dechiffre : ses anciennes entrees sont deja scellees, et
-// une cle absente ne peut donc pas les abimer.
+// sont chiffres a chaque ecriture (scellerFormulaire). L'historique est
+// complete par lib/admin/suivi.ts, jamais remplace.
 // ============================================================================
 
 const TABLE = "mandats";
 const ROUTE = "/admin/mandats";
-
-type HistoryEntry = {
-  at: string;
-  from?: string;
-  to?: string;
-  reason?: string | null;
-  note?: string;
-};
 
 async function updateWorkflowStatusImpl(
   id: string,
@@ -59,35 +51,7 @@ async function updateWorkflowStatusImpl(
 ) {
   const admin = await requireAdmin();
   if (!admin.ok) throw new ActionFailure((await actionT())("error_unauthorized"));
-  const sb = supabaseService();
-
-  const { data: current } = await sb
-    .from(TABLE)
-    .select("workflow_status, workflow_history")
-    .eq("id", id)
-    .maybeSingle();
-
-  const history: HistoryEntry[] = Array.isArray(
-    (current as { workflow_history?: unknown } | null)?.workflow_history,
-  )
-    ? ((current as { workflow_history: HistoryEntry[] }).workflow_history)
-    : [];
-
-  history.push({
-    at: new Date().toISOString(),
-    from:
-      (current as { workflow_status?: string } | null)?.workflow_status ??
-      "unknown",
-    to: newStatus,
-    reason: reason ?? null,
-  });
-
-  const { error } = await sb
-    .from(TABLE)
-    .update(scellerFormulaire(TABLE, { workflow_status: newStatus, workflow_history: history }))
-    .eq("id", id);
-
-  if (error) throw await saveError("update", error);
+  await ajouterAuSuivi(supabaseService(), TABLE, id, { statut: newStatus, raison: reason });
 
   revalidatePath(ROUTE);
   revalidatePath(`${ROUTE}/${id}`);
@@ -99,28 +63,7 @@ async function addAdminNoteImpl(id: string, noteText: string) {
 
   const admin = await requireAdmin();
   if (!admin.ok) throw new ActionFailure((await actionT())("error_unauthorized"));
-  const sb = supabaseService();
-
-  const { data: current } = await sb
-    .from(TABLE)
-    .select("workflow_history")
-    .eq("id", id)
-    .maybeSingle();
-
-  const history: HistoryEntry[] = Array.isArray(
-    (current as { workflow_history?: unknown } | null)?.workflow_history,
-  )
-    ? ((current as { workflow_history: HistoryEntry[] }).workflow_history)
-    : [];
-
-  history.push({ at: new Date().toISOString(), note: trimmed });
-
-  const { error } = await sb
-    .from(TABLE)
-    .update(scellerFormulaire(TABLE, { workflow_history: history, admin_notes: trimmed }))
-    .eq("id", id);
-
-  if (error) throw await saveError("update", error);
+  await ajouterAuSuivi(supabaseService(), TABLE, id, { note: trimmed });
 
   revalidatePath(`${ROUTE}/${id}`);
 }
@@ -129,11 +72,13 @@ async function setNextFollowUpImpl(id: string, date: string | null) {
   const admin = await requireAdmin();
   if (!admin.ok) throw new ActionFailure((await actionT())("error_unauthorized"));
   const sb = supabaseService();
-  const { error } = await sb
+  const { data, error } = await sb
     .from(TABLE)
     .update({ next_follow_up: date })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
   if (error) throw await saveError("update", error);
+  if (!data?.length) throw new ActionFailure((await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_protection" }))("followup_not_found"));
   revalidatePath(`${ROUTE}/${id}`);
   revalidatePath(ROUTE);
 }

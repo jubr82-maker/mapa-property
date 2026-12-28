@@ -8,6 +8,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult } from "@/lib/admin/action-result";
+import { ajouterAuSuivi } from "@/lib/admin/suivi";
 import type { DbError } from "@/lib/admin/db-error";
 import { getTranslations } from "next-intl/server";
 import { checkInput } from "@/lib/admin/input-guard";
@@ -42,19 +43,9 @@ async function updateLeadNotesImpl(id: string, notes: string) {
 
 // ---------- Suivi (statut, historique, notes, relance) ----------
 
-type HistoryEntry = {
-  at: string;
-  from?: string;
-  to?: string;
-  reason?: string | null;
-  note?: string;
-};
-
 /**
  * Met à jour le statut workflow d'un lead et trace le changement dans
- * `workflow_history`. Dégrade gracieusement si la migration n'est pas
- * appliquée : remonte l'erreur Supabase telle quelle pour que l'UI affiche
- * le message.
+ * `workflow_history` (lib/admin/suivi.ts : jamais une ligne perdue).
  */
 async function updateWorkflowStatusImpl(
   leadId: string,
@@ -63,37 +54,7 @@ async function updateWorkflowStatusImpl(
 ) {
   const admin = await requireAdmin();
   if (!admin.ok) throw new ActionFailure((await actionT())("error_unauthorized"));
-  const sb = supabaseService();
-
-  // Lecture défensive : si les colonnes n'existent pas, on récupère null
-  const { data: lead } = await sb
-    .from("leads")
-    .select("workflow_status, workflow_history")
-    .eq("id", leadId)
-    .maybeSingle();
-
-  const history: HistoryEntry[] = Array.isArray(
-    (lead as { workflow_history?: unknown } | null)?.workflow_history,
-  )
-    ? ((lead as { workflow_history: HistoryEntry[] }).workflow_history)
-    : [];
-
-  history.push({
-    at: new Date().toISOString(),
-    from:
-      (lead as { workflow_status?: string } | null)?.workflow_status ?? "unknown",
-    to: newStatus,
-    reason: reason ?? null,
-  });
-
-  const { data: updated, error } = await sb
-    .from("leads")
-    .update(scellerFormulaire("leads", { workflow_status: newStatus, workflow_history: history }))
-    .eq("id", leadId)
-    .select("id");
-
-  if (error) throw await saveError("update", error);
-  if (!updated || updated.length === 0) throw new ActionFailure((await actionT())("error_not_found"));
+  await ajouterAuSuivi(supabaseService(), "leads", leadId, { statut: newStatus, raison: reason });
 
   revalidatePath("/admin/leads");
   revalidatePath(`/admin/leads/${leadId}`);
@@ -110,30 +71,7 @@ async function addAdminNoteImpl(leadId: string, noteText: string) {
 
   const admin = await requireAdmin();
   if (!admin.ok) throw new ActionFailure((await actionT())("error_unauthorized"));
-  const sb = supabaseService();
-
-  const { data: lead } = await sb
-    .from("leads")
-    .select("workflow_history")
-    .eq("id", leadId)
-    .maybeSingle();
-
-  const history: HistoryEntry[] = Array.isArray(
-    (lead as { workflow_history?: unknown } | null)?.workflow_history,
-  )
-    ? ((lead as { workflow_history: HistoryEntry[] }).workflow_history)
-    : [];
-
-  history.push({ at: new Date().toISOString(), note: trimmed });
-
-  const { data: updated, error } = await sb
-    .from("leads")
-    .update(scellerFormulaire("leads", { workflow_history: history, admin_notes: trimmed }))
-    .eq("id", leadId)
-    .select("id");
-
-  if (error) throw await saveError("update", error);
-  if (!updated || updated.length === 0) throw new ActionFailure((await actionT())("error_not_found"));
+  await ajouterAuSuivi(supabaseService(), "leads", leadId, { note: trimmed });
 
   revalidatePath(`/admin/leads/${leadId}`);
 }

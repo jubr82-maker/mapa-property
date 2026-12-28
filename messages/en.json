@@ -5614,7 +5614,10 @@
     "search_load_failed": "The data for this search could not be read. The form stays closed so that nothing is erased: reload the page in a moment.",
     "mandate_load_failed": "The mandate could not be read. No search has been prepared: reload the page in a moment.",
     "search_changed": "Nothing has been saved: the client's details have changed since this form was opened, or were not read. Reload the page, then make your change again.",
-    "search_private_changed": "The client's details changed while saving: they have been kept as they are. Reload the page and check the form."
+    "search_private_changed": "The client's details changed while saving: they have been kept as they are. Reload the page and check the form.",
+    "followup_not_found": "This record no longer exists. Nothing has been saved.",
+    "followup_unreadable": "The history of this record is in an unknown format. Nothing has been saved, so that it is not erased.",
+    "followup_busy": "The history is changing right now. Nothing has been saved: try again in a moment."
   },
   "backup_report": {
     "subject_success": "Database backup succeeded, {date}",
