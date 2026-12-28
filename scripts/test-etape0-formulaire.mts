@@ -45,8 +45,7 @@ await test("statut Brouillon ou Publie ; ancien Vendu = Publie avec bandeau Vend
   assert.ok(/const STATUS_OPTIONS = \["draft", "published"\] as const;/.test(form));
   assert.ok(/const PROPERTY_STATUSES = \["draft", "published"\] as const;/.test(read("app/admin/properties/actions.ts")));
   const { toFormState } = await import("../components/admin/property-form-state");
-  const base = Object.fromEntries(Object.keys({}).map((k) => [k, null])) as Record<string, unknown>;
-  const init = { ...base, property_type: "appartement", status: "sold", status_banner: null, has_laundry: false, has_dressing: false, has_pool: false, price_on_demand: false, surface: 80, living_surface: null } as never;
+  const init = { property_type: "appartement", status: "sold", status_banner: null, has_laundry: false, has_dressing: false, has_pool: false, price_on_demand: false, surface: 80, living_surface: null } as never;
   const s = toFormState(init);
   assert.equal(s.status, "published");
   assert.equal(s.status_banner, "sold");
@@ -75,12 +74,21 @@ await test("une seule surface principale par type (habitable, utile, terrain)", 
 });
 await test("stationnement : un seul bloc (interieurs, exterieurs, total), garage fusionne", () => {
   assert.ok(/data-parking-block/.test(editor) && !/numFact\("garage_spaces"/.test(editor));
-  const t = { fr: fr.listing_model };
-  void t;
-  const data = emptyListingData();
-  data.facts.garage_spaces = 2;
-  const g = generateListing({ property_type: "maison-individuelle", transaction: "sale", mandate_type: null, city: "Testville", year_built: null, surface: null, living_surface: 150, usable_surface: null, land_surface: null, terrace_surface: null, balcony_surface: null, garden_surface: null, bedrooms: 3, parking: null, has_pool: false, floor: null, price: 1, price_on_demand: false, current_use: null }, data, "fr", fr.listing_model as never, fr.listing_model.vocab ?? (fr.listing_model as never));
-  void g;
+  // L'annonce est vraiment ecrite : l'ancien nombre de garages compte comme
+  // emplacements interieurs, une seule fois, et le nouveau champ l'emporte.
+  const colonnes = { property_type: "maison-individuelle", transaction: "sale", mandate_type: null, city: "Testville", year_built: null, surface: null, living_surface: 150, usable_surface: null, land_surface: null, terrace_surface: null, balcony_surface: null, garden_surface: null, bedrooms: 3, parking: null, has_pool: false, floor: null, price: 1, price_on_demand: false, current_use: null };
+  const annonce = (facts: Record<string, number>) => {
+    const data = emptyListingData();
+    Object.assign(data.facts, facts);
+    return generateListing(colonnes, data, "fr", fr.listing_model as never, fr.listing_model.vocab).text.replace(/[\u00a0\u202f]/g, " ");
+  };
+  const places = (texte: string) => texte.split("\n").filter((l) => /garage|emplacement|stationnement/i.test(l));
+  assert.deepEqual(places(annonce({})), []);
+  const ancien = places(annonce({ garage_spaces: 2 }));
+  assert.equal(ancien.length, 1, ancien.join(" | "));
+  assert.match(ancien[0], /double emplacement int[ée]rieur/i);
+  assert.deepEqual(places(annonce({ parking_indoor: 2 })), ancien, "ancien garage = emplacements interieurs");
+  assert.deepEqual(places(annonce({ parking_indoor: 2, garage_spaces: 5 })), ancien, "jamais compte deux fois");
   assert.ok(/parkingTotal = listing\.available && \(indoor != null \|\| outdoor != null\)/.test(form));
 });
 await test("listes fermees : type groupe par famille, etage, statut", () => {

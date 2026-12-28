@@ -11,6 +11,7 @@
 // Lancement : node --import tsx scripts/test-corrections-controle.mts
 import "./test-helpers/fake-next";
 import { strict as assert } from "node:assert";
+import { randomBytes } from "node:crypto";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
 
 let ok = 0;
@@ -19,6 +20,8 @@ const test = async (nom: string, fn: () => void | Promise<void>) => {
   try { await fn(); ok++; console.log(`OK   ${nom}`); } catch (e) { ko++; console.log(`FAIL ${nom}\n     ${e instanceof Error ? e.message : String(e)}`); }
 };
 for (const k of ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "TURNSTILE_SECRET_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"]) delete process.env[k];
+// Sans cle, le refus d'une adresse ne se lit pas et rien ne part (G1).
+process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 
 const db = installFakeSupabase();
 const G = await import("@/lib/vendeur/gestion");
@@ -166,14 +169,16 @@ const traduire = async (description: string) =>
 
 await test("defaut 3 : un nom inconnu sans civilite ne part pas vers l'IA, et revient chez nous au retour", async () => {
   envoyes.length = 0;
-  const texte = "Appelez Zorbax Quintillon pour visiter. Le propriétaire Vexmarel accepte les offres. Maison lumineuse à Mamer, trois chambres.";
-  const r = await traduire(texte);
-  assert.doesNotMatch(envoyes.join("\n"), /Zorbax|Quintillon|Vexmarel/, "aucun de ces noms ne doit sortir");
-  if (envoyes.length) {
-    assert.ok(r.ok, "appel fait");
-    assert.match((r as { text: string }).text, /Vexmarel/, "le nom est remis chez nous au retour");
-    assert.match(envoyes.join("\n"), /Mamer/, "les lieux connus restent lisibles");
-  }
+  // « Appelez », « Le propriétaire » : la barriere bloque l'envoi entier (serie 4).
+  assert.equal((await traduire("Appelez Zorbax Quintillon pour visiter. Le propriétaire Vexmarel accepte les offres. Maison lumineuse à Mamer, trois chambres.")).ok, false);
+  assert.equal(envoyes.length, 0, "rien ne part");
+  // Sans ces formules : l'appel part, le nom est masque, puis remis chez nous.
+  const r = await traduire("Maison lumineuse à Mamer, trois chambres. Vexmarel accepte les offres.");
+  assert.doesNotMatch(envoyes.join("\n"), /Vexmarel/i, "le nom ne doit pas sortir");
+  assert.equal(envoyes.length, 1, "appel fait");
+  assert.ok(r.ok, "appel fait");
+  assert.match((r as { text: string }).text, /Vexmarel/, "le nom est remis chez nous au retour");
+  assert.match(envoyes.join("\n"), /Mamer/, "les lieux connus restent lisibles");
 });
 
 await test("defaut 3 : texte libre dont le nettoyage n'est pas sur : appel bloque, rien ne part", async () => {

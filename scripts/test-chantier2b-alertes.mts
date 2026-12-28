@@ -429,9 +429,11 @@ await test("cles de traduction admin_alertes presentes en fr, en et de (memes va
     assert.deepEqual(manquantes, [], l);
     for (const k of cles) assert.equal(vars(String(valeur(ns, k))), vars(String(valeur(fr, k))), `${l} ${k}`);
   }
-  // Roles traduits par admin_listes (fusionne par un autre agent).
-  const listes = messages("fr").admin_listes as Record<string, Record<string, string>> | undefined;
-  if (listes?.roles) for (const r of ["vendeur", "acquereur", "bailleur", "locataire", "mandataire"]) assert.equal(typeof listes.roles[r], "string", r);
+  // Roles traduits par admin_listes, dans les trois langues.
+  for (const l of ["fr", "en", "de"]) {
+    const listes = messages(l).admin_listes as unknown as Record<string, Record<string, string>>;
+    for (const r of ["vendeur", "acquereur", "bailleur", "locataire", "mandataire"]) assert.ok(typeof listes.roles[r] === "string" && listes.roles[r].trim(), `${l} ${r}`);
+  }
 });
 
 console.log(`\n${ok} reussi(s), ${ko} echec(s)`);

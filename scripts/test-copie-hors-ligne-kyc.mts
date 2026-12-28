@@ -205,7 +205,7 @@ await test("la copie s'ecrit : fichier date, droits 600, empreinte .sha256 juste
 
 await test("empreinte verifiable par shasum -a 256 -c", () => {
   const r = spawnSync("shasum", ["-a", "256", "-c", "mapa-kyc-2026-12-15.hl1.sha256"], { cwd: dossier, encoding: "utf8" });
-  if (r.error) return; // shasum absent : verification faite au test precedent
+  assert.ok(!r.error, "shasum ne se lance pas : la verification decrite a Julien n'est pas faite");
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
 

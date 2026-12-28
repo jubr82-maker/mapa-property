@@ -9,7 +9,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { as, session } from "./test-helpers/fake-next";
-import { installFakeSupabase } from "./test-helpers/fake-supabase";
+import { FAKE_SUPABASE_URL, installFakeSupabase } from "./test-helpers/fake-supabase";
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -218,7 +218,9 @@ for (const kind of REFUSED) {
 }
 await test("routes de nuit : refusees sans secret, avec un faux secret, et avec « Bearer undefined »", async () => {
   as("admin");
-  for (const f of walk("app/api/cron", (p) => p.endsWith("/route.ts"))) {
+  const nuit = walk("app/api/cron", (p) => p.endsWith("/route.ts"));
+  assert.ok(nuit.length >= 3 && nuit.includes("app/api/cron/daily/route.ts") && nuit.includes("app/api/cron/backup/route.ts"), `routes de nuit trouvees : ${nuit.join(", ")}`);
+  for (const f of nuit) {
     const mod = await load(f);
     for (const auth of ["", "Bearer undefined", "Bearer secret-de-test-0123456788", "secret-de-test-0123456789"]) {
       db.calls.length = 0;
@@ -266,9 +268,26 @@ await test("mandat : seules les colonnes prevues sont ecrites (pas lead_id ni cl
 });
 await test("photos : un fichier d'un autre bien ou hors dossier n'est jamais supprime", async () => {
   as("admin");
-  const { deletePropertyPhoto } = (await load("app/admin/properties/[id]/photos/actions.ts")) as Record<string, (...a: unknown[]) => Promise<{ ok: boolean }>>;
-  for (const p of ["22222222-2222-4222-8222-222222222222/a.webp", `${ID}/../autre/a.webp`, "documents/x.pdf", { x: 1 }]) assert.equal((await deletePropertyPhoto(ID, p)).ok, false);
-  assert.equal((await deletePropertyPhoto("..", "../x")).ok, false);
+  // Depuis E13 (28 dec. 2026) l'effacement se fait dans l'enregistrement : les
+  // memes chemins interdits, cette fois avec de vrais fichiers dans le stockage.
+  const { savePropertyPhotos } = (await load("app/admin/properties/[id]/photos/actions.ts")) as Record<string, (...a: unknown[]) => Promise<{ ok: boolean }>>;
+  const AUTRE = "22222222-2222-4222-8222-222222222222";
+  const PUBLIC = `${FAKE_SUPABASE_URL}/storage/v1/object/public/`;
+  const interdits = [`property-images/${AUTRE}/a.webp`, "property-images/autre/a.webp", "documents/x.pdf", `documents/${ID}/x.pdf`];
+  const permis = `property-images/${ID}/b.webp`;
+  for (const f of [...interdits, permis]) db.storage[f] = Buffer.from("fictif");
+  const visees = [`${PUBLIC}property-images/${AUTRE}/a.webp`, `${PUBLIC}property-images/${ID}/../autre/a.webp`, `${PUBLIC}property-images/${ID}/%2e%2e/autre/a.webp`, `${PUBLIC}documents/x.pdf`, `${PUBLIC}documents/${ID}/x.pdf`, `https://pirate.test/storage/v1/object/public/${permis}`];
+  const ligne = (url: string, sort: number) => ({ id: `photo-${sort}`, property_id: ID, url, sort });
+  for (const url of visees) {
+    db.tables.property_images = [ligne(url, 0)];
+    await savePropertyPhotos(ID, [], [url]);
+    for (const f of [...interdits, permis]) assert.ok(db.storage[f], `${f} efface par ${url}`);
+  }
+  assert.equal((await savePropertyPhotos("..", [], ["../x"])).ok, false);
+  // L'essai voit bien un effacement : la photo de ce bien, elle, disparait.
+  db.tables.property_images = [ligne(`${PUBLIC}${permis}`, 0)];
+  assert.equal((await savePropertyPhotos(ID, [], [`${PUBLIC}${permis}`])).ok, true);
+  assert.ok(!db.storage[permis], "photo du bien effacee");
 });
 
 // ---------------------------------------------------------------- entrees

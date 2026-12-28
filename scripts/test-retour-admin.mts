@@ -9,8 +9,9 @@
 //      sans tiret long ni moyen ;
 //   5) app/admin/_k/Fenetre.tsx : bouton Fermer et touche Echap (onCancel).
 // Lancement : node --import tsx scripts/test-retour-admin.mts
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { MENU_TOUTES } from "../components/admin/admin-menu";
 import { choisirRetour, cibleRetour } from "../lib/admin/retour";
 
 const root = join(import.meta.dirname, "..");
@@ -18,23 +19,14 @@ const lire = (p: string) => readFileSync(join(root, p), "utf8");
 
 let ok = 0;
 let ko = 0;
-let signales = 0;
 const check = (nom: string, cond: boolean, detail = "") => {
   if (cond) {
     ok++;
-    console.log(`  OK      ${nom}`);
+    // La liste complete des reussites : ajouter --tout.
+    if (process.argv.includes("--tout")) console.log(`  OK      ${nom}`);
   } else {
     ko++;
     console.log(`  ECHEC   ${nom}${detail ? `\n          ${detail}` : ""}`);
-  }
-};
-const signaler = (nom: string, cond: boolean, detail = "") => {
-  if (cond) {
-    ok++;
-    console.log(`  OK      ${nom}`);
-  } else {
-    signales++;
-    console.log(`  SIGNALE ${nom}${detail ? `\n          ${detail}` : ""}`);
   }
 };
 
@@ -75,8 +67,8 @@ const PAGES = [
   "app/admin/offmarket/requests/[id]/page.tsx",
 ];
 
-// Pages tenues par d'autres chantiers : signalees si le bouton manque, sans
-// faire echouer le test. Chemins sous app/admin, sans « /page.tsx ».
+// Pages dont le bouton peut etre dans un fichier de _components importe.
+// Chemins sous app/admin, sans « /page.tsx ».
 const AUTRES = [
   "contacts/[ref]",
   "contacts/[ref]/modifier",
@@ -137,7 +129,7 @@ console.log("\n1-2 bis) Pages d'autres chantiers (dossier KYC, contacts, conform
 for (const a of AUTRES) {
   const p = `app/admin/${a}/page.tsx`;
   if (!existsSync(join(root, p))) {
-    signaler(`${p} : fichier present`, false);
+    check(`${p} : fichier present`, false);
     continue;
   }
   const fichiers = [p, ...composantsImportes(p)];
@@ -149,6 +141,46 @@ for (const a of AUTRES) {
     const r = avantTitre(src);
     check(`${f} : bouton avant le premier titre`, r.ok, r.detail);
   }
+}
+
+// Audit H21 : aucune liste a tenir. Toute page rangee sous une autre page de
+// l'admin (son dossier parent a aussi une page) mene quelque part : bouton
+// « Retour » dans la page ou dans un composant de l'admin qu'elle importe.
+console.log("\n1-2 ter) Toutes les pages de detail, trouvees dans le code");
+const pagesAdmin = (function marcher(d: string): string[] {
+  return readdirSync(join(root, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? marcher(`${d}/${e.name}`) : e.name === "page.tsx" ? [`${d}/page.tsx`] : []));
+})("app/admin");
+const dossiersAvecPage = new Set(pagesAdmin.map((p) => dirname(p)));
+const details = pagesAdmin.filter((p) => {
+  for (let d = dirname(dirname(p)); d !== "app/admin" && d.startsWith("app/admin"); d = dirname(d)) if (dossiersAvecPage.has(d)) return true;
+  return false;
+});
+check("pages de detail trouvees (au moins 45)", details.length >= 45, `${details.length}`);
+const importesAdmin = (fichier: string, vus = new Set<string>([fichier])): string[] => {
+  for (const m of lire(fichier).matchAll(/from\s+"([^"]+)"/g)) {
+    if (!/^(\.|@\/app\/admin|@\/components\/admin)/.test(m[1])) continue;
+    const base = m[1].startsWith("@/") ? join(root, m[1].slice(2)) : resolve(dirname(join(root, fichier)), m[1]);
+    const cand = [".tsx", "/index.tsx"].map((e) => base + e).find((c) => existsSync(c));
+    if (!cand || vus.has(relative(root, cand))) continue;
+    vus.add(relative(root, cand));
+    importesAdmin(relative(root, cand), vus);
+  }
+  return [...vus];
+};
+// Trois autres facons, chacune lue dans le code : une entree du menu mene a la
+// page elle-meme ; la page ne fait que renvoyer ailleurs (aucun ecran) ; un
+// vrai lien vers une page parente (« ${...} » vaut un morceau d'adresse « [..] »).
+const duMenu = new Set(MENU_TOUTES.map((m) => `app${m.href}`));
+const forme = (d: string) => d.replace(/\$\{[^}]*\}|\[[^\]]*\]/g, "*");
+const lienParent = (p: string): boolean => {
+  const parents = new Set([...dossiersAvecPage].filter((d) => d !== "app/admin" && dirname(p).startsWith(`${d}/`)).map(forme));
+  return importesAdmin(p).some((f) => [...lire(f).matchAll(/<(?:a|Link)\b[^<]*?\shref=(?:"([^"]+)"|\{`([^`]+)`\}|\{[^}?]+\? `([^`]+)` : "([^"]+)"\})/g)].some((m) => m.slice(1).some((h) => h && parents.has(`app${forme(h)}`))));
+};
+for (const p of details) {
+  const src = lire(p);
+  const avec = importesAdmin(p).filter((f) => f !== "app/admin/_k/Retour.tsx" && /<Retour\s[^>]*parent=/.test(lire(f)));
+  const renvoi = !/<[A-Za-z>]/.test(src.slice(src.indexOf("export default")).replace(/\/\/.*$/gm, "")) && src.includes("redirect(");
+  check(`${p} : bouton « Retour », lien vers la page parente, entree du menu ou simple renvoi`, avec.length > 0 || /<EnteteAlertes[^>]*\sretour="\/admin/.test(src) || duMenu.has(dirname(p)) || renvoi || lienParent(p));
 }
 
 console.log("\n3) lib/admin/retour.ts");
@@ -230,5 +262,5 @@ const regle = css.match(/body\[data-admin\] \.k-retour \{([^}]*)\}/);
 check("admin-theme.css : .k-retour sous body[data-admin], hauteur 48 px", !!regle && /min-height:\s*48px/.test(regle[1]));
 check("admin-theme.css : .k-retour jamais coupe (max-width 100 %)", !!regle && /max-width:\s*100%/.test(regle[1]));
 
-console.log(`\n${ok} OK, ${ko} ECHEC, ${signales} SIGNALE`);
+console.log(`\n${ok} OK, ${ko} ECHEC`);
 process.exit(ko ? 1 : 0);

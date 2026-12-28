@@ -2,7 +2,7 @@
 // accord avec le code (listes fermees, champs chiffres). Sans reseau.
 // Lancement : node --import tsx scripts/test-chantier2a-sql.mts
 import { strict as assert } from "node:assert";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LISTES_SQL, LISTES_TABLEAUX_SQL } from "../lib/conformite/listes";
 import { CHAMPS_CHIFFRES } from "../lib/conformite/chiffrement";
@@ -14,10 +14,10 @@ const code50 = readFileSync(join(import.meta.dirname, "..", "supabase/sql/50_cha
 // Avant la mise en ligne : le SQL 51 ajoute « creme » au domaine admin_fond_ecran (onglet « Mes couleurs »).
 const code51 = readFileSync(join(import.meta.dirname, "..", "supabase/sql/51_avant_mise_en_ligne.sql"), "utf8").replace(/^\s*--.*$/gm, "");
 // Contact complet (dec. 2026) : SQL 53 (adresse en 4 champs) et 54 (fiche complete, note de presse).
-// SQL 55 (Documents exacts) : lu s'il existe (colonnes chiffrees ajoutees).
-// Import Apimo (SQL 57) et fiche KYC en 4 etapes (SQL 58) : lus s'ils existent (listes completees, champs chiffres).
+// SQL 55 (Documents exacts) : colonnes chiffrees ajoutees.
+// Import Apimo (SQL 57) et fiche KYC en 4 etapes (SQL 58) : listes completees, champs chiffres.
+// Un fichier disparu arrete le controle : il n'est jamais saute.
 const code5354 = ["53_fiche_contact.sql", "54_contact_complet.sql", "55_documents_exacts.sql", "57_import_apimo.sql", "58_fiche_kyc_4_etapes.sql", "59_import_apimo_complet.sql", "60_emails_crm.sql"]
-  .filter((f) => existsSync(join(import.meta.dirname, "..", "supabase/sql", f)))
   .map((f) => readFileSync(join(import.meta.dirname, "..", "supabase/sql", f), "utf8").replace(/^\s*--.*$/gm, ""))
   .join("\n");
 let ok = 0;
@@ -43,13 +43,9 @@ const TABLES = [
 test("listes fermees : chaque domaine SQL a exactement les valeurs de lib/conformite/listes.ts", () => {
   const found = new Map<string, string[]>();
   // SQL 49, 50 puis 51 : la derniere definition d'un domaine l'emporte (comme en base).
-  const code57 = existsSync(join(import.meta.dirname, "..", "supabase/sql/57_import_apimo.sql"))
-    ? readFileSync(join(import.meta.dirname, "..", "supabase/sql/57_import_apimo.sql"), "utf8").replace(/^\s*--.*$/gm, "")
-    : "";
+  const code57 = readFileSync(join(import.meta.dirname, "..", "supabase/sql/57_import_apimo.sql"), "utf8").replace(/^\s*--.*$/gm, "");
   // E-mails clients (SQL 60) : langue « lb », actions et objet du journal.
-  const code60 = existsSync(join(import.meta.dirname, "..", "supabase/sql/60_emails_crm.sql"))
-    ? readFileSync(join(import.meta.dirname, "..", "supabase/sql/60_emails_crm.sql"), "utf8").replace(/^\s*--.*$/gm, "")
-    : "";
+  const code60 = readFileSync(join(import.meta.dirname, "..", "supabase/sql/60_emails_crm.sql"), "utf8").replace(/^\s*--.*$/gm, "");
   for (const c of [code, code50, code51, code57, code60]) {
     for (const m of c.matchAll(/\('(\w+)', ARRAY\[([^\]]*)\]\)/g)) {
       found.set(m[1], [...m[2].matchAll(/'([^']*)'/g)].map((x) => x[1]));
