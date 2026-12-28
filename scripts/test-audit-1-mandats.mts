@@ -406,6 +406,8 @@ await test("reprise : SQL 78 pas lance = refus clair, avec le bon numero, rien d
   remettre();
   db.tables.mandats.push(mandatClair());
   db.tables.property_search_private.push(priveClair());
+  // Valeur deja chiffree par le site : sans elle, la reprise s'arrete avant (controle neutre N1).
+  db.tables.leads.push(fc.scellerFormulaire("leads", { ...leadClair, workflow_history: [] }));
   const avant = JSON.stringify(db.tables);
   const { code, l } = await lancer(["--appliquer"]);
   assert.equal(code, 1);

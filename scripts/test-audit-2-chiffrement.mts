@@ -31,7 +31,7 @@ const test = async (nom: string, fn: () => void | Promise<void>) => {
 type Ligne = Record<string, unknown>;
 process.env.FIELD_ENCRYPTION_KEY = CLE;
 const db = installFakeSupabase({});
-const { ouvrir } = await import("../lib/conformite/chiffrement");
+const { ouvrir, sceller } = await import("../lib/conformite/chiffrement");
 const { SIGNAUX } = await import("../lib/conformite/listes");
 const D = await import("../lib/conformite/ecrans/dossier");
 const P = await import("../lib/conformite/parcours/serveur");
@@ -159,6 +159,8 @@ await test("reprise des lignes existantes : essai sans ecriture, application, re
   db.tables.kyc_dossiers.push({ id: "00000000-0000-4000-8000-000000000002", reference: "KYC-2026-0002", justification_risque: TEXTE, conditions_decision: null });
   db.tables.registre_incidents_donnees = [{ id: "i1", description: TEXTE }];
   db.tables.registre_demandes_autorites = [{ id: "d1", objet: TEXTE }];
+  // Valeur deja chiffree par le site : sans elle, la reprise s'arrete (controle neutre N1).
+  db.tables.crm_historique = [{ id: "h1", ...sceller("crm_historique", { texte: TEXTE }) }];
   assert.equal(await principal([], env, s, { taillePage: 1 }), 0);
   assert.equal(ligne().justification_risque, TEXTE, "l'essai a ecrit");
   assert.equal(await principal(["--appliquer"], env, s, { taillePage: 1 }), 0);
