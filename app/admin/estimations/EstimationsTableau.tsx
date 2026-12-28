@@ -41,6 +41,7 @@ const STATUS_COLOR: Record<string, string> = {
   avis_sent: "bg-(--km-creme) text-(--km-sapin)",
   mandate_signed: "bg-(--km-sapin) text-(--km-blanc)",
   closed: "bg-(--km-filet) text-(--km-sapin-doux)",
+  deleted: "bg-(--km-filet) text-(--km-sapin-doux)",
 };
 
 function fmtPrice(n?: number) {
@@ -113,8 +114,7 @@ export function EstimationsTableau({
             return (
               <tr
                 key={r.id}
-                className="cursor-pointer border-t border-[#3D4F63]/10 transition-colors hover:bg-[#F5EFE1]/40"
-                onClick={undefined}
+                className="border-t border-[#3D4F63]/10 transition-colors hover:bg-[#F5EFE1]/40"
               >
                 <td className="px-4 py-3 font-mono text-[11px] text-[#1A1F2A]/70">
                   <Link
@@ -202,7 +202,7 @@ export function EstimationsTableau({
                       STATUS_COLOR[r.status] ?? STATUS_COLOR.new
                     }`}
                   >
-                    {KNOWN_STATUSES.includes(r.status) ? t(`status.${r.status}`) : t("status.unknown")}
+                    {KNOWN_STATUSES.includes(r.status) || r.status === "deleted" ? t(`status.${r.status}`) : t("status.unknown")}
                   </span>
                 </td>
               </tr>

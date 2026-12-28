@@ -32,12 +32,25 @@ Tenu à jour à chaque commit.
 | I133 | CORRIGÉ | même contrôle, par `lib/admin/modeles-lisibles.ts` |
 | I204 | CORRIGÉ | même contrôle |
 | I206 (rémunération) | CORRIGÉ | même contrôle |
+| IA86 (EditMandatForm) | CORRIGÉ | 7b99461, `scripts/test-audit-8-biens.mts` |
+| D34 (properties/actions), D32 (property-photos-save) | CORRIGÉ | 7b99461, même contrôle |
+| A35 | CORRIGÉ | `scripts/test-audit-8-estimations.mts` (14 échecs avant, 15 réussites après, pour tout le groupe) : corbeille visible, puis effacement réel en deux gestes, avec la fonction du lot 1 |
+| I68 | CORRIGÉ | même contrôle |
+| IA47 (estimations) | CORRIGÉ | même contrôle |
+| IA48 (estimations) | CORRIGÉ | même contrôle |
+| IA53 | CORRIGÉ | même contrôle |
+| IA54 | CORRIGÉ | même contrôle |
+| IA55 (estimations) | CORRIGÉ | même contrôle |
+| IA56 | CORRIGÉ | même contrôle |
 
 ## Demandes à un autre lot
 
 - Lot 3, `app/admin/properties/alt-actions.ts` (IA72) : compter les lignes modifiées, aussi pour l'autre version de la photo, enregistrer le reste et rendre le texte `admin_complements.photos_absentes` avec `n`. Sa copie de `companionUrl` peut être remplacée par celle de `lib/admin/property-photos-save.ts`.
 - Lot 1, `app/admin/recherches/actions.ts` : `scripts/test-listing.mts` échoue, il cherche encore `from("property_search_private").upsert(` dans ce fichier.
 - Lot des routes publiques (`app/api/contact`, `lead`, `nda-request`) : `scripts/test-gardes-actions.mts` échoue sur la règle L (clé du serveur prise dans le fichier avant `insertLeadWithConsent`).
+- Lot 3, `lib/listing/model-server.ts` (I133) : `loadListingModels` devrait rendre un vrai indicateur « illisible » ; en attendant, l'écran passe par `lib/admin/modeles-lisibles.ts`.
+- Lot 1, `app/admin/leads/[id]/page.tsx:99` et `app/admin/mandats/[id]/page.tsx:125` : `scripts/test-aide-bo.mts` échoue, `<AidePage route="..." />` manque dans l'écran de panne.
+- Lot 5, `app/admin/estimations/avis-actions.ts` : `scripts/test-avis-actions.mts` échoue, le code d'erreur « lecture » n'a pas de texte `erreur_lecture`.
 
 ## Décisions de Julien
 

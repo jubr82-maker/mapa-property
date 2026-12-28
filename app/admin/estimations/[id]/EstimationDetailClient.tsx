@@ -25,7 +25,10 @@ type MethodKey =
   | "depreciated_replacement"
   | "statec_reference";
 
-type Status = "new" | "in_progress" | "avis_sent" | "mandate_signed" | "closed";
+/** « deleted » : a la corbeille, un statut choisi la remet dans la liste. */
+type Status = "new" | "in_progress" | "avis_sent" | "mandate_signed" | "closed" | "deleted";
+/** Ou montrer le resultat : pres du champ touche, pas en bas de la page (IA53). */
+type Zone = "suivi" | "poids";
 
 interface MethodResult {
   applicable: boolean;
@@ -122,7 +125,15 @@ export function EstimationDetailClient({
     statec_reference: weightsInitial.statec_reference ?? 0,
   });
   const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [savedMsg, setSavedMsg] = useState<{ ok: boolean; text: string; zone: Zone } | null>(null);
+  const tc = useTranslations("admin_complements");
+  const resultat = (zone: Zone) =>
+    savedMsg?.zone === zone ? (
+      <p className="mt-2 text-sm" role={savedMsg.ok ? "status" : "alert"}>
+        <Etat ok={savedMsg.ok}>{savedMsg.text}</Etat>
+        {savedMsg.ok ? null : <ErreurExpliquee cle="commun.enregistrement" suite />}
+      </p>
+    ) : null;
 
   const aucuneMethode = !METHOD_ORDER.some((k) => methods[k]?.applicable && (methods[k]?.price ?? 0) > 0);
   /** Terrain, immeuble, commerce : le moteur n'a rien calcule, il n'y a aucune carte a montrer. */
@@ -162,7 +173,8 @@ export function EstimationDetailClient({
   }
 
 
-  async function patchEstimation(payload: Record<string, unknown>) {
+  /** Vrai si c'est enregistre. Le message reste jusqu'au prochain essai. */
+  async function patchEstimation(payload: Record<string, unknown>, zone: Zone): Promise<boolean> {
     setSaving(true);
     setSavedMsg(null);
     try {
@@ -172,17 +184,25 @@ export function EstimationDetailClient({
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        setSavedMsg({ ok: false, text: await errorMessage(res) });
-        return;
+        setSavedMsg({ ok: false, text: await errorMessage(res), zone });
+        return false;
       }
-      setSavedMsg({ ok: true, text: t("detail.saved") });
+      setSavedMsg({ ok: true, text: t("detail.saved"), zone });
       router.refresh();
-    } catch (e) {
-      setSavedMsg({ ok: false, text: t("errors.network", { message: (e as Error).message }) });
+      return true;
+    } catch {
+      setSavedMsg({ ok: false, text: tn("err_network"), zone });
+      return false;
     } finally {
       setSaving(false);
-      setTimeout(() => setSavedMsg(null), 4000);
     }
+  }
+
+  /** Le statut affiche est toujours celui de la base : un echec remet l'ancien. */
+  async function changerStatut(s: Status) {
+    const avant = status;
+    setStatus(s);
+    if (!(await patchEstimation({ status: s }, "suivi"))) setStatus(avant);
   }
 
   async function deleteEstimation() {
@@ -197,13 +217,13 @@ export function EstimationDetailClient({
         method: "DELETE",
       });
       if (!res.ok) {
-        setSavedMsg({ ok: false, text: await errorMessage(res) });
+        setSavedMsg({ ok: false, text: await errorMessage(res), zone: "poids" });
         return;
       }
       router.push("/admin/estimations");
       router.refresh();
-    } catch (e) {
-      setSavedMsg({ ok: false, text: t("errors.network", { message: (e as Error).message }) });
+    } catch {
+      setSavedMsg({ ok: false, text: tn("err_network"), zone: "poids" });
     } finally {
       setSaving(false);
     }
@@ -292,10 +312,7 @@ export function EstimationDetailClient({
                   type="button"
                   disabled={saving || isActive}
                   aria-pressed={isActive}
-                  onClick={() => {
-                    setStatus(s);
-                    patchEstimation({ status: s });
-                  }}
+                  onClick={() => void changerStatut(s)}
                   className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-widest transition-colors ${
                     isActive
                       ? "border-[#9E7B2A] bg-[#9E7B2A] text-white"
@@ -308,17 +325,18 @@ export function EstimationDetailClient({
             })}
           </div>
           </BoutonFerme>
-          <p className="mt-1 text-sm"><StatutExplique statut={`estimations.${status}`}><strong>{statusLabels[status]}</strong></StatutExplique></p>
+          <p className="mt-1 text-sm">{status === "deleted" ? <strong>{statusLabels[status]}</strong> : <StatutExplique statut={`estimations.${status}`}><strong>{statusLabels[status]}</strong></StatutExplique>}</p>
           <div className="mt-4">
-            <label className="font-mono text-[10px] uppercase tracking-widest text-[#3D4F63]/60">
+            <label htmlFor="estimation-notes" className="font-mono text-[10px] uppercase tracking-widest text-[#3D4F63]/60">
               {t("detail.notes")}
             </label>
             <textarea
+              id="estimation-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               onBlur={() => {
                 if (notes !== (initialNotes ?? "")) {
-                  patchEstimation({ notes });
+                  void patchEstimation({ notes }, "suivi");
                 }
               }}
               rows={3}
@@ -326,6 +344,7 @@ export function EstimationDetailClient({
               className="mt-1 w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 text-sm text-[#1A1F2A] placeholder:text-ink-soft placeholder:opacity-100 focus:border-[#9E7B2A] focus:outline-none"
             />
           </div>
+          {resultat("suivi")}
         </div>
       </section>
 
@@ -369,7 +388,13 @@ export function EstimationDetailClient({
                   onClick={() => {
                     setRefinementFeedback(null);
                     startRefinementTransition(async () => {
-                      const res = await sendRefinement(id);
+                      // Reponse perdue : l'e-mail est peut-etre parti, l'ecran le dit (IA54).
+                      const res = await sendRefinement(id).catch(() => null);
+                      if (!res) {
+                        setRefinementFeedback({ kind: "error", message: tc("envoi_incertain") });
+                        router.refresh();
+                        return;
+                      }
                       if (res.ok) {
                         setRefinementSentAt(res.sentAt);
                         setRefinementFeedback({
@@ -531,6 +556,7 @@ export function EstimationDetailClient({
               <div key={k}>
                 <div className="flex items-center justify-between text-sm">
                   <label
+                    htmlFor={`poids-${k}`}
                     className={`font-mono text-[11px] uppercase tracking-widest ${
                       applicable ? "text-[#3D4F63]" : "text-[#1A1F2A]/30"
                     }`}
@@ -543,6 +569,7 @@ export function EstimationDetailClient({
                   </span>
                 </div>
                 <input
+                  id={`poids-${k}`}
                   type="range"
                   min={0}
                   max={1}
@@ -587,7 +614,7 @@ export function EstimationDetailClient({
                   price_mid: recomputed.mid,
                   price_high: recomputed.high,
                 },
-              })
+              }, "poids")
             }
             className="rounded-md bg-[#9E7B2A] px-5 py-2 font-mono text-[11px] uppercase tracking-widest text-white kn-eteint"
           >
@@ -596,12 +623,8 @@ export function EstimationDetailClient({
           </BoutonFerme>
         </div>
         ) : aucuneMethode ? null : <p className="mt-6 text-sm text-ink">{t("weights.poidsNuls")}</p>}
-        {savedMsg && (
-          <p className="mt-2 text-sm" role={savedMsg.ok ? "status" : "alert"}>
-            <Etat ok={savedMsg.ok}>{savedMsg.text}</Etat>
-            {savedMsg.ok ? null : <ErreurExpliquee cle="commun.enregistrement" suite />}
-          </p>
-        )}
+        {resultat("poids")}
+        {status === "deleted" ? null : (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#3D4F63]/15 pt-4">
           <p className="text-sm">
             <Etat ok={false}>{t("detail.dangerZone")}</Etat>
@@ -613,6 +636,7 @@ export function EstimationDetailClient({
             </button>
           </BoutonFerme>
         </div>
+        )}
       </section>
     </>
   );

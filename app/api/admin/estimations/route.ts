@@ -1,5 +1,4 @@
 // POST /api/admin/estimations : création manuelle d'une estimation
-import { dbFailure } from "@/lib/admin/action-result";
 // par l'admin. Auth SSR obligatoire (même pattern que le PATCH
 // existant). N'exécute PAS le moteur EVS : c'est une saisie manuelle,
 // l'admin fournit lui-même la fourchette. Écrit dans estimation_requests
@@ -7,7 +6,9 @@ import { dbFailure } from "@/lib/admin/action-result";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@/lib/supabase-service";
 import { insertScelle } from "@/lib/lead-insert";
+import { dbFailure } from "@/lib/admin/action-result";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { fourchetteDansLOrdre } from "@/lib/estimation/fourchette";
 import { RAISONS } from "@/lib/estimation/tarifs-visite";
 import { boundedNumber, invalidField, readJsonBody, RULES } from "@/lib/validators/input";
 
@@ -59,6 +60,9 @@ export async function POST(req: Request) {
   const high = num(body.price_high);
   if (!mid || mid <= 0) {
     return NextResponse.json({ error: "missing_price_mid" }, { status: 400 });
+  }
+  if (!fourchetteDansLOrdre(low ?? mid, mid, high ?? mid)) {
+    return NextResponse.json({ error: "fourchette" }, { status: 400 });
   }
 
   const inputs = {

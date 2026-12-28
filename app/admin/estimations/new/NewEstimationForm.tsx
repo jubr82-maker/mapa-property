@@ -21,6 +21,7 @@ const labelCls =
 export function NewEstimationForm({ raisons }: { raisons: [string, string][] }) {
   const t = useTranslations("admin_estimations");
   const tn = useTranslations("admin_notices");
+  const tc = useTranslations("admin_complements");
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -84,14 +85,16 @@ export function NewEstimationForm({ raisons }: { raisons: [string, string][] }) 
             ? t("new.priceMidRequired")
             : body?.error === "raison"
             ? t("new.raisonRequired")
+            : body?.error === "fourchette"
+            ? tc("fourchette_inversee")
             : body?.message || tn("err_http", { status: res.status }),
         );
         return;
       }
       router.push("/admin/estimations");
       router.refresh();
-    } catch (e) {
-      setErr(t("errors.network", { message: (e as Error).message }));
+    } catch {
+      setErr(tn("err_network"));
     } finally {
       setSaving(false);
     }

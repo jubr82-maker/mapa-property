@@ -22,6 +22,9 @@ import { adresseCourte, lireOrigine } from "@/lib/reseaux/liens";
 import { baremeDe, facturationDe, lireVisite, prixHt, RAISONS, tarifVisite } from "@/lib/estimation/tarifs-visite";
 import { envoiDeAvis, lireEnvoi, lireJournalEnvois, vueEnvoi, type GenreEnvoi } from "@/lib/estimation/envoi-unique";
 import { lireRaisons, lireSuivi, raisonBloquee, rapportBloque } from "@/lib/estimation/visite-suivi";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
+import { safeError } from "@/lib/security/safe-log";
+import { EffacerEstimation } from "./EffacerEstimation";
 import { AvisDeValeur } from "./AvisDeValeur";
 import { ChoisirRaison } from "./ChoisirRaison";
 import { VisiteEtRapport } from "./VisiteEtRapport";
@@ -63,7 +66,7 @@ interface EstimationRow {
     computed_at: string;
   };
   engine: string;
-  status: "new" | "in_progress" | "avis_sent" | "mandate_signed" | "closed";
+  status: "new" | "in_progress" | "avis_sent" | "mandate_signed" | "closed" | "deleted";
   notes: string | null;
   session_id: string | null;
   ip_hash: string | null;
@@ -108,9 +111,14 @@ export default async function EstimationDetailPage({
     .from("estimation_requests")
     .select("*")
     .eq("id", id)
-    .single();
+    .maybeSingle();
 
-  if (error || !row) notFound();
+  // Une panne n'est pas une page introuvable (IA48) ; 22P02 : identifiant mal ecrit.
+  if (error && error.code !== "22P02") {
+    console.error("[admin/estimations] lecture", safeError(error));
+    return <><AidePage route="/admin/estimations/[id]" /><LectureImpossible parent="/admin/estimations" /></>;
+  }
+  if (!row) notFound();
   await logSensitive({ actor: user.email, action: "view", target: "estimation_requests", id });
   const lu = ouvrirFormulaire("estimation_requests", row) as EstimationRow;
   // 27 dec. 2026 : une demande sans chiffre automatique (terrain, immeuble,
@@ -181,7 +189,7 @@ export default async function EstimationDetailPage({
     METHOD_KEYS.map((k) => [k, t(`method.${k}`)]),
   );
   const statusLabels: Record<string, string> = Object.fromEntries(
-    STATUS_KEYS.map((k) => [k, t(`status.${k}`)]),
+    [...STATUS_KEYS, "deleted"].map((k) => [k, t(`status.${k}`)]),
   );
   const confidence = r.client_output.confidence as string;
   const confidenceText = KNOWN_CONFIDENCES.includes(confidence)
@@ -255,6 +263,8 @@ export default async function EstimationDetailPage({
           <PdfExportButton href={`/api/admin/exports/estimations/${r.id}`} />
         </div>
       </header>
+
+      {r.status === "deleted" ? <EffacerEstimation id={r.id} /> : null}
 
       <ChoisirRaison
         id={r.id}

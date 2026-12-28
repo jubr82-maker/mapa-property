@@ -5,6 +5,8 @@ import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { ADMIN_NOTE_MAX, boundedNumber, isRowId, readJsonBody } from "@/lib/validators/input";
 import { scellerFormulaire } from "@/lib/security/formulaires-crypto";
+import { effacerEstimation } from "@/lib/crm/effacement";
+import { fourchetteDansLOrdre } from "@/lib/estimation/fourchette";
 
 type Status = "new" | "in_progress" | "avis_sent" | "mandate_signed" | "closed";
 const VALID_STATUS: Status[] = [
@@ -62,6 +64,7 @@ export async function PATCH(
     if ([o.price_low, o.price_mid, o.price_high].some((v) => typeof v !== "number" || boundedNumber(v, 0, 1_000_000_000) === null)) {
       return NextResponse.json({ error: "invalid_field", field: "client_output_override" }, { status: 400 });
     }
+    if (!fourchetteDansLOrdre(o.price_low, o.price_mid, o.price_high)) return NextResponse.json({ error: "fourchette" }, { status: 400 });
   }
 
   // Pour weights_used + client_output_override on doit récupérer la ligne et
@@ -125,10 +128,14 @@ export async function PATCH(
   return NextResponse.json({ ok: true });
 }
 
-// Suppression logique : status = "deleted" (jamais de suppression dure ;
-// la liste admin filtre déjà neq("status","deleted")).
+/** Statut HTTP de chaque refus d'effacement ; tout le reste est une panne (500). */
+const REFUS_EFFACEMENT: Record<string, number> = { saisie: 404, introuvable: 404, confirmation: 400, pas_supprimee: 409 };
+
+// Premier temps : la corbeille (status = "deleted"), rien n'est perdu. Second
+// temps (A35, 28 dec. 2026) : ?definitif=<id> retire pour de bon les donnees de
+// la personne d'une demande deja a la corbeille. Le calcul reste, sans nom.
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
@@ -136,6 +143,14 @@ export async function DELETE(
   if (!admin.ok) return admin.response;
   if (!isRowId(id)) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const supabase = supabaseService();
+
+  const definitif = new URL(req.url).searchParams.get("definitif");
+  if (definitif !== null) {
+    const r = await effacerEstimation(supabase, admin.user.email ?? admin.user.id, id, definitif);
+    if (!r.ok) return NextResponse.json({ error: r.erreur }, { status: REFUS_EFFACEMENT[r.erreur] ?? 500 });
+    await logSensitive({ actor: admin.user.email, action: "delete", detail: "definitif", target: "estimation_requests", id });
+    return NextResponse.json({ ok: true });
+  }
 
   const { data: updated, error } = await supabase
     .from("estimation_requests")
