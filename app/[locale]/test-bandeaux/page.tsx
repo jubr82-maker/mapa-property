@@ -10,7 +10,10 @@ import type { Locale } from "@/lib/types";
 
 // Banc d'essai des bandeaux (nov. 2026, captures scripts/proof-bandeaux.mjs).
 // Bien de test FICTIF, en memoire : jamais lu ni ecrit en base, jamais un
-// vrai bien. Route de developpement seulement : 404 en production.
+// vrai bien. Route de developpement seulement : 404 en production, et jamais
+// fabriquee a l'avance par le build (force-dynamic, 28 dec. 2026).
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { title: "Test bandeaux", robots: { index: false, follow: false } };
 
 async function TestBandeauxPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | undefined>> }) {

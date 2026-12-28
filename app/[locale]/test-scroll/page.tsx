@@ -16,7 +16,9 @@ import { FeaturedDesktopTest } from "./FeaturedDesktopTest";
  * Noindex strict — la route ne doit jamais être indexée.
  * Nov. 2026 : route de developpement seulement, 404 en production (comme
  * /test-bandeaux ; regle generale des pages test-* dans proxy.ts).
+ * 28 dec. 2026 : jamais fabriquee a l'avance par le build (force-dynamic).
  */
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Test scroll-hijack, MAPA Property",
