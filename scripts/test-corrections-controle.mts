@@ -230,9 +230,50 @@ await test("defaut 10 : adresse exacte, numero et rue exiges, aussi cote serveur
 });
 
 await test("defaut 6 : avertissement sur la fiche du bien quand des contacts attendent l'avant-premiere", async () => {
+  // 28 dec. 2026 : le bloc de la fiche est affiche pour de vrai (avant, le
+  // controle cherchait une ligne exacte du code, deplacee par 638e7d2).
+  const { as } = await import("./test-helpers/fake-next");
+  const { rendre, texteDe } = await import("./test-helpers/mini-rendu");
+  const { CompatiblesBien } = await import("@/app/admin/properties/[id]/_compatibles/CompatiblesBien");
+  const contact = (n: number, accord: boolean | null) => ({
+    id: ID(600 + n), reference: `C-2026-060${n}`, type_contact: "personne_physique", langue: "fr", projet: "achat", types_bien: ["maison"], communes: ["Mamer"], roles: ["acheteur"],
+    consentement_offres: accord, fusionne_dans: null, cree_le: "2026-12-20T10:00:00.000Z",
+  });
+  const poser = (accords: (boolean | null)[]) => {
+    for (const k of Object.keys(db.tables)) delete db.tables[k];
+    db.missing.clear();
+    db.tables.properties = [{ id: B1, reference: "REF-EX-1", title_fr: "Maison exemple", city: "Mamer", city_commune: "Mamer", country: "LU", price: 900000, bedrooms: 3, property_type: "maison-individuelle", transaction: "sale", is_published: false }];
+    db.tables.crm_contacts = accords.map((a, i) => contact(i + 1, a));
+    db.tables.bien_avant_premiere = [];
+  };
+  const { default: fr } = await import("../messages/fr.json", { with: { type: "json" } });
+  const { typographie } = await import("@/lib/format/typographie");
+  const { createTranslator } = await import("next-intl");
+  const attendu = (n: number) => typographie(createTranslator({ locale: "fr", messages: fr as never })("admin_avant_premiere.avertissement_sans_avant_premiere" as never, { n } as never));
+  const bandes = async (publie: boolean) => {
+    const element = await CompatiblesBien({ bienId: B1, publie });
+    const r = rendre(() => element);
+    const titres = r.tous((x) => x.type === "h2").map(texteDe).join(" ");
+    return { titres, jaunes: r.tous((x) => x.type === "p" && x.props.className === "k-band k-band-jaune").map(texteDe) };
+  };
   const { readFileSync } = await import("node:fs");
-  const src = readFileSync(new URL("../app/admin/properties/[id]/_compatibles/CompatiblesBien.tsx", import.meta.url), "utf8");
-  assert.match(src, /!publie && !ap && avecAccord > 0 && sql60 \? <p className="k-band k-band-jaune">\{ta\("avertissement_sans_avant_premiere", \{ n: avecAccord \}\)\}/);
+  const page = readFileSync(new URL("../app/admin/properties/[id]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /<CompatiblesBien\s+bienId=/, "le bloc est pose sur la fiche du bien");
+  as("admin");
+  try {
+    poser([true, true, null, false]);
+    const v = await bandes(false);
+    assert.match(v.titres, /4/, "les quatre contacts correspondent au bien");
+    assert.deepEqual(v.jaunes, [attendu(2)], "deux contacts ont donne leur accord : le texte entier, avec leur nombre");
+    assert.deepEqual((await bandes(true)).jaunes, [], "bien publie : plus d'avertissement");
+    poser([null, false]);
+    assert.deepEqual((await bandes(false)).jaunes, [], "personne n'a donne son accord : pas d'avertissement");
+    poser([true]);
+    db.tables.bien_avant_premiere = [{ id: ID(701), bien_id: B1, envoi_id: null, publier_apres: "2026-12-27T09:00:00.000Z", statut: "en_attente" }];
+    assert.ok(!(await bandes(false)).jaunes.includes(attendu(1)), "avant-premiere deja en cours : pas d'avertissement");
+  } finally {
+    as("anonymous");
+  }
 });
 
 console.log(`\n${ok} OK, ${ko} ECHEC`);
