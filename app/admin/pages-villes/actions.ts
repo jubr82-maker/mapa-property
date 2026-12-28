@@ -18,6 +18,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/images/limits";
 import { processUploadedImage } from "@/lib/images/process-upload";
 import { logAdminAction } from "@/lib/pilotage/audit";
+import { codeErreur, safeError } from "@/lib/security/safe-log";
 
 export type CityPageResult = { ok: true } | { ok: false; error: string };
 
@@ -36,7 +37,8 @@ function refresh(slug: string) {
 async function failure(e: unknown): Promise<{ ok: false; error: string }> {
   if (e instanceof ActionFailure) return { ok: false, error: e.message };
   const tn = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" });
-  return { ok: false, error: tn("err_unexpected", { detail: (e instanceof Error ? e.message : String(e)).slice(0, 200) || "?" }) };
+  console.error("[admin/pages-villes] action en echec", safeError(e));
+  return { ok: false, error: tn("err_unexpected", { detail: codeErreur(e) }) };
 }
 
 /** Texte d'une langue, ou le motif du refus (jamais coupe en silence). */
@@ -103,7 +105,12 @@ export async function uploadCityPhoto(slug: string, formData: FormData): Promise
       height: image.height,
       position: ((last as { position: number }[] | null)?.[0]?.position ?? 0) + 1,
     });
-    if (error) throw await dbFailure(error, "uploadCityPhoto:insert");
+    if (error) {
+      // Photo non enregistree : son fichier ne reste pas en ligne sans page (E26).
+      const { error: reste } = await supabase.storage.from(BUCKET).remove([path]);
+      if (reste) console.error("[admin/pages-villes] fichier non retire", safeError(reste));
+      throw await dbFailure(error, "uploadCityPhoto:insert");
+    }
     await logAdminAction({ actorEmail: user.email, action: "city_photo_added", targetTable: "city_photos", targetId: city.slug });
     refresh(city.slug);
     return { ok: true };

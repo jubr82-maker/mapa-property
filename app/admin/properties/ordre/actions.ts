@@ -14,6 +14,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { cleOrdre, estListe, lignesValides, tableOrdreAbsente, type LigneOrdre } from "@/lib/ordre-affichage";
 import { logAdminAction } from "@/lib/pilotage/audit";
 import { revalidateDisplayOrder } from "@/lib/revalidate-property";
+import { safeError } from "@/lib/security/safe-log";
 
 const TABLE = "ordre_affichage";
 type Erreur = { code?: string | null; message?: string | null };
@@ -35,24 +36,36 @@ export async function enregistrerOrdre(liste: unknown, lignes: unknown): Promise
     const publies = new Set(biens.map((b) => cleOrdre(b.source, b.id)));
     if (valides.some((l) => !publies.has(cleOrdre(l.source, l.item_id)))) throw await refus("err_inconnu");
 
-    const { data: avant, error: lecture } = await supabase.from(TABLE).select("source,item_id").eq("liste", liste);
+    const { data: avant, error: lecture } = await supabase.from(TABLE).select("source,item_id,position,updated_at").eq("liste", liste);
     if (lecture) throw await echecBase(lecture, "lecture");
 
     // Lignes qui ne font plus partie de l'ordre (bien depublie, annulation).
     // Retirees avant l'ecriture : si le retrait echoue, le nouvel ordre n'est pas ecrit.
+    // Si l'ecriture echoue, elles reviennent a leur place (IA77).
     const gardes = new Set(valides.map((l) => cleOrdre(l.source, l.item_id)));
-    const enTrop = ((avant ?? []) as Pick<LigneOrdre, "source" | "item_id">[]).filter((l) => !gardes.has(cleOrdre(l.source, l.item_id)));
+    const enTrop = ((avant ?? []) as (LigneOrdre & { updated_at?: string | null })[]).filter((l) => !gardes.has(cleOrdre(l.source, l.item_id)));
+    const remettre = async () => {
+      if (!enTrop.length) return;
+      const { error } = await supabase.from(TABLE).upsert(enTrop.map((l) => ({ liste, ...l })), { onConflict: "liste,source,item_id" });
+      if (error) console.error("[admin/ordre] anciennes positions non remises", safeError(error));
+    };
     for (const source of ["bien", "offmarket"] as const) {
       const ids = enTrop.filter((l) => l.source === source).map((l) => l.item_id);
       for (let i = 0; i < ids.length; i += 100) {
         const { error } = await supabase.from(TABLE).delete().eq("liste", liste).eq("source", source).in("item_id", ids.slice(i, i + 100));
-        if (error) throw await echecBase(error, "retrait");
+        if (error) {
+          await remettre();
+          throw await echecBase(error, "retrait");
+        }
       }
     }
 
     const maintenant = new Date().toISOString();
     const { error: ecriture } = await supabase.from(TABLE).upsert(valides.map((l) => ({ liste, ...l, updated_at: maintenant })), { onConflict: "liste,source,item_id" });
-    if (ecriture) throw await echecBase(ecriture, "ecriture");
+    if (ecriture) {
+      await remettre();
+      throw await echecBase(ecriture, "ecriture");
+    }
 
     await logAdminAction({ actorEmail: user.email, action: "display_order_changed", targetTable: TABLE, targetId: liste, diff: { liste, biens: valides.length } });
     revalidateDisplayOrder(liste);

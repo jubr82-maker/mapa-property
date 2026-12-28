@@ -15,6 +15,7 @@ import { logAdminAction } from "@/lib/pilotage/audit";
 import { faqTag, FAQS_ALL_TAG } from "@/lib/faq/data";
 import { ELENA_FAQ_KEY, FAQ_LANGS, faqPagePaths, isFaqPageKey, type FaqLang } from "@/lib/faq/keys";
 import { isElenaButtonPath } from "@/lib/elena/button-paths";
+import { codeErreur, safeError } from "@/lib/security/safe-log";
 
 export type FaqPayload = {
   page_key: string;
@@ -55,8 +56,8 @@ function revalidateFaqPages(...keys: string[]) {
 async function failure(e: unknown): Promise<{ ok: false; error: string }> {
   if (e instanceof ActionFailure) return { ok: false, error: e.message };
   const tn = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" });
-  const detail = e instanceof Error ? e.message : String(e);
-  return { ok: false, error: tn("err_unexpected", { detail: detail.slice(0, 200) || "?" }) };
+  console.error("[admin/faq] action en echec", safeError(e));
+  return { ok: false, error: tn("err_unexpected", { detail: codeErreur(e) }) };
 }
 
 export async function saveFaq(id: string | null, input: FaqPayload): Promise<FaqResult> {
@@ -152,17 +153,29 @@ export async function moveFaq(id: string, direction: "up" | "down"): Promise<Faq
     if (curErr) throw await dbFailure(curErr, "moveFaq:read");
     if (!cur) return { ok: false, error: (await t())("err_not_found") };
     const pageKey = (cur as { page_key: string }).page_key;
-    const { data: list, error } = await supabase.from("faqs").select("id").eq("page_key", pageKey).order("position", { ascending: true }).order("created_at", { ascending: true });
+    const { data: list, error } = await supabase.from("faqs").select("id,position").eq("page_key", pageKey).order("position", { ascending: true }).order("created_at", { ascending: true });
     if (error) throw await dbFailure(error, "moveFaq:list");
-    const ids = ((list as { id: string }[] | null) ?? []).map((r) => r.id);
+    const lignes = (list as { id: string; position: number | null }[] | null) ?? [];
+    const avant = new Map(lignes.map((r) => [r.id, r.position]));
+    const ids = lignes.map((r) => r.id);
     const i = ids.indexOf(id);
     const j = direction === "up" ? i - 1 : i + 1;
     if (i < 0 || j < 0 || j >= ids.length) return { ok: true };
     [ids[i], ids[j]] = [ids[j], ids[i]];
-    // Positions reecrites 1..n : ordre stable meme apres des suppressions.
+    // Positions 1..n : ordre stable meme apres des suppressions. Seules celles
+    // qui changent sont ecrites ; une panne au milieu remet les anciennes (IA57).
+    const ecrites: string[] = [];
     for (let k = 0; k < ids.length; k++) {
+      if (avant.get(ids[k]) === k + 1) continue;
       const { error: upErr } = await supabase.from("faqs").update({ position: k + 1 }).eq("id", ids[k]);
-      if (upErr) throw await dbFailure(upErr, "moveFaq:update");
+      if (upErr) {
+        for (const x of ecrites) {
+          const { error: retour } = await supabase.from("faqs").update({ position: avant.get(x) }).eq("id", x);
+          if (retour) console.error("[admin/faq] ancienne position non remise", safeError(retour));
+        }
+        throw await dbFailure(upErr, "moveFaq:update");
+      }
+      ecrites.push(ids[k]);
     }
     await logAdminAction({ actorEmail: user.email, action: "faq_reordered", targetTable: "faqs", targetId: id, diff: { page_key: pageKey, direction } });
     revalidateFaqPages(pageKey);
