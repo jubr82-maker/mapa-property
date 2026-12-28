@@ -41,3 +41,29 @@ Un seul défaut temporaire à la fois, annulé tout de suite. « Oui, vide » = 
 | scripts/controle-estimateur | 1) lib/estimation/engine.ts:2026, plafond des maisons non appliqué. 2) engine.ts:2282, plafond 2 des appartements non appliqué | 1) aucune : aucun cas de maison n'atteint son plafond. 2) plafonds dépassés : Belair, Steinfort et Mersch, 45 m2 | 1) NON VU. 2) VU | Oui, vide deux fois, sortie 0 |
 | scripts/controle-ecarts-communes | 1) lib/estimation/engine.ts:2272, prix au m2 des appartements remplacé par le double du plafond. 2) engine.ts:2324, erreur levée pour chaque maison | 1) aucune : l'écart médian de 30,7 % est affiché, sortie 0. 2) le script plante (:36, liste vide), sans verdict écrit | 1) NON VU. 2) VU, mais seulement par plantage | Oui, vide deux fois, sortie 0 |
 | scripts/securite-ia/cherche-cles | lib/test-email.ts:15, ligne en commentaire avec un faux mot de passe inventé | 1 cas trouvé, type « mot_de_passe_smtp », valeur jamais affichée | VU | Oui, vide, aucune clé trouvée |
+| seo/measure-meta | 1) messages/fr.json:4, titre d'accueil porté à 71 caractères. 2) même ligne, titre vide | 1) la ligne est affichée « titre long », 1 à corriger sur 276, mais sortie 0. 2) sortie 0 aussi (texte affiché non relu) | 1) NON VU. 2) NON VU | Oui, vide deux fois, 0 à corriger sur 276 |
+| scripts/proof-t7 | 1) lib/test-email.ts:9, les adresses `@example` ne sont plus reconnues. 2) app/api/contact/route.ts:9, import de `shouldDropTestLead` retiré | 1) aucune : le script teste sa propre copie de la règle (:10). 2) « KO wired app/api/contact/route.ts » | 1) NON VU. 2) VU | Oui, vide deux fois, T7 PROOF: OK |
+| seo/check-titles, seo/check-social, seo/check-alts | aucun | Lisent le build dans .next, accès interdit et build non refait | IMPOSSIBLE | Sans objet |
+| seo/test-person | aucun | Lit .next/server quand il existe, accès interdit | IMPOSSIBLE | Sans objet |
+| seo/mesure-unicite-villes | aucun | Mesure seule : le script ne juge rien, il ne peut pas échouer | IMPOSSIBLE | Sans objet |
+
+## Total
+
+44 contrôles en tout :
+
+- VU dès le premier défaut : 30.
+- NON VU au premier défaut, VU au second : 8.
+- NON VU aux deux défauts : 1 (measure-meta).
+- IMPOSSIBLE : 5.
+
+## Réparations à faire dans les contrôles
+
+- test-agency-data : comparer rue, code postal, localité et pays à des valeurs écrites en toutes lettres.
+- test-alts : accepter l'appel réel `typographie(fillEmptyImageAlts(...))`, ou mieux, vérifier le résultat produit. L'échec de départ (:34) cache les vrais défauts.
+- test-city-attach : chercher `city-properties-v3` et vérifier la clé et l'étiquette séparément. L'échec de départ (:91) cache les vrais défauts.
+- test-sitemaps : écrire la liste attendue des pages fixes en toutes lettres (30 pages, le nom du contrôle dit 28).
+- test-social-meta : vérifier le type et l'image de partage obtenus, pas seulement la présence de l'appel.
+- controle-estimateur : ajouter une maison dont l'estimation atteint le plafond.
+- controle-ecarts-communes : sortir en échec au-delà d'un écart maximal, et ne plus avaler les erreurs du moteur (:15-17).
+- measure-meta : sortir en échec dès qu'une ligne est « à corriger ».
+- proof-t7 : importer la règle de lib/test-email.ts au lieu de la recopier, et vérifier l'appel `shouldDropTestLead(` dans chaque route. Lu dans le code, non essayé : retirer l'appel en gardant l'import ne serait pas vu.
