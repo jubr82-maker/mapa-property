@@ -1,6 +1,7 @@
-// Controles du menu de l'admin en six espaces et de la page « Tester la
+// Controles du menu de l'admin (six espaces, format encore lu en base ; dix
+// rubriques affichees, menu-rubriques-checks.ts) et de la page « Tester la
 // protection des noms » (27 dec. 2026), appeles par test-security.ts
-// (section R). Sans reseau, sans base reelle, sans IA : fonctions pures,
+// (section R) et par scripts/test-menu-securite.mts. Sans reseau, sans base reelle, sans IA : fonctions pures,
 // fausses sessions et lecture des fichiers du depot.
 import { ADMIN_NAV_GROUPS } from "../../components/admin/admin-nav";
 import { MENU_COMPTE, MENU_ESPACES, MENU_PAGES, MENU_RESPONSABLES, MENU_TOUTES, pageCourante } from "../../components/admin/admin-menu";
@@ -25,6 +26,7 @@ import { connexionPrecedente, debutDeSession, etatSecurite, nomDuCompte } from "
 import { testerProtection, texteVuParIA } from "../../lib/ia/test-protection";
 import { indexerContacts } from "../../lib/ia/barrieres";
 import { vocabulaireDuSite } from "../../lib/ia/vocabulaire";
+import { controlesMenuRubriques } from "./menu-rubriques-checks";
 
 type Check = (name: string, ok: boolean, detail?: string) => void;
 
@@ -421,4 +423,7 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
       ["fr", "en", "de"].every((l) => { const m = JSON.parse(read(`messages/${l}.json`)); return !!m.admin_menu.raccourci_mac && !!m.admin_menu.raccourci_autre && !!m.admin_menu.navigation_compte && m.admin_protection_noms.masque === "[{raison}]"; }),
   );
   check("styles : zones de toucher de 44 px", (read("app/admin/admin-menu.css").match(/min-height: 44px|height: 44px/g) ?? []).length >= 8);
+
+  // Menu affiche depuis le 28 dec. 2026 : dix rubriques, memes exigences.
+  await controlesMenuRubriques(check, read);
 }
