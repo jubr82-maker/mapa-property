@@ -6909,7 +6909,10 @@
       "fusion": "Fusion",
       "reprise": "Reprise des demandes",
       "import": "Import de contacts",
-      "annulation_import": "Annulation d'un import"
+      "annulation_import": "Annulation d'un import",
+      "accord_envois": "Accord pour les envois",
+      "refus_envois": "Refus des envois",
+      "anonymisation": "Anonymisation"
     },
     "autorites": {
       "aed": "Administration de l'enregistrement, des domaines et de la TVA (AED)",
@@ -6985,7 +6988,8 @@
       "export_registres": "Export des registres",
       "envoi_documents": "Envoi des documents client",
       "affaire": "Affaire",
-      "registre": "Registre"
+      "registre": "Registre",
+      "email_modele": "Modèle d'e-mail"
     },
     "objets_operation": {
       "residence": "Résidence",

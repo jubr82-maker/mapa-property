@@ -6916,7 +6916,10 @@
       "fusion": "Merge",
       "reprise": "Request import",
       "import": "Contact import",
-      "annulation_import": "Import cancellation"
+      "annulation_import": "Import cancellation",
+      "accord_envois": "Mailing consent",
+      "refus_envois": "Mailing refused",
+      "anonymisation": "Anonymisation"
     },
     "autorites": {
       "aed": "Registration Duties, Estates and VAT Authority (AED)",
@@ -6992,7 +6995,8 @@
       "export_registres": "Register export",
       "envoi_documents": "Client documents sent",
       "affaire": "Deal",
-      "registre": "Register"
+      "registre": "Register",
+      "email_modele": "Email template"
     },
     "objets_operation": {
       "residence": "Residence",

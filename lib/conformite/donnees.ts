@@ -150,7 +150,8 @@ export async function ajouterPartie(svc: SupabaseClient, saisie: { affaire_id: s
 // ---------------------------------------------------------------------------
 
 export async function ouvrirDossier(svc: SupabaseClient, qui: string, dossierId: string): Promise<Resultat<Record<string, unknown>>> {
-  const { data: ref } = await svc.from("kyc_dossiers").select("reference").eq("id", dossierId).maybeSingle();
+  const { data: ref, error: eRef } = await svc.from("kyc_dossiers").select("reference").eq("id", dossierId).maybeSingle();
+  if (eRef) return { ok: false, erreur: "lecture" };
   if (!ref) return { ok: false, erreur: "introuvable" };
   if (!(await journaliser(svc, { qui, objet: "dossier", action: "ouverture", cible_id: dossierId, cible_reference: ref.reference as string }))) return { ok: false, erreur: "journal" };
   const { data, error } = await svc.from("kyc_dossiers").select("*").eq("id", dossierId).maybeSingle();
@@ -176,7 +177,8 @@ export async function ouvrirAlerte(svc: SupabaseClient, qui: string, alerteId: s
     await journaliser(svc, { qui, objet: "alerte", action: "refus", cible_id: alerteId });
     return { ok: false, erreur: "reserve_responsables" };
   }
-  const { data: ref } = await svc.from("kyc_alertes").select("reference").eq("id", alerteId).maybeSingle();
+  const { data: ref, error: eRef } = await svc.from("kyc_alertes").select("reference").eq("id", alerteId).maybeSingle();
+  if (eRef) return { ok: false, erreur: "lecture" };
   if (!ref) return { ok: false, erreur: "introuvable" };
   if (!(await journaliser(svc, { qui, objet: "alerte", action: "ouverture", cible_id: alerteId, cible_reference: ref.reference as string }))) return { ok: false, erreur: "journal" };
   const { data, error } = await svc.from("kyc_alertes").select("*").eq("id", alerteId).maybeSingle();

@@ -6914,7 +6914,10 @@
       "fusion": "Zusammenführung",
       "reprise": "Übernahme der Anfragen",
       "import": "Kontaktimport",
-      "annulation_import": "Rückgängig gemachter Import"
+      "annulation_import": "Rückgängig gemachter Import",
+      "accord_envois": "Zustimmung zum Versand",
+      "refus_envois": "Ablehnung des Versands",
+      "anonymisation": "Anonymisierung"
     },
     "autorites": {
       "aed": "Registrierungs-, Domänen- und Mehrwertsteuerverwaltung (AED)",
@@ -6990,7 +6993,8 @@
       "export_registres": "Export der Register",
       "envoi_documents": "Versand der Kundendokumente",
       "affaire": "Geschäft",
-      "registre": "Register"
+      "registre": "Register",
+      "email_modele": "E-Mail-Vorlage"
     },
     "objets_operation": {
       "residence": "Wohnsitz",

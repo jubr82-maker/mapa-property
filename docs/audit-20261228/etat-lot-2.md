@@ -11,11 +11,18 @@ Un seul état par défaut : CORRIGÉ, PRÉPARÉ POUR JULIEN, RESTANT, FAUX DÉFA
 | G10 | CORRIGÉ | Objet neutre « MAPA Property, dossier C-... » (`lib/crm/controles-regles.ts`), sans le mot sanctions. Aucun objet imposé par le ministère trouvé dans le projet : question à Julien plus bas. `scripts/test-contact-complet.mts`. |
 | IA17, I155, I164, I165, I167 | CORRIGÉ | Alertes, parties, affaire ou journal illisibles : la signature d'une affaire est refusée ; un doublon non vérifié n'est plus « aucun doublon », même au-delà de 1 000 contacts. `scripts/test-audit-2-lectures.mts`. |
 | IA18 | CORRIGÉ | Espace conformité : chaque lecture en panne donne « Lecture impossible » (points, registres, échéances, documents, chiffres, veille, listes), jamais « prêt » ni 0 ; un bandeau dit quoi ; plus de 1 000 dossiers comptés ; modèle 08 refusé si les chiffres sont illisibles. Même contrôle : 5 échecs avant, tout passe après. |
+| IA19 | CORRIGÉ | Liste des dossiers : une ligne au journal avant la lecture des noms, aucun nom si le journal est en panne ; le rapport du jour ne lit plus les noms. `scripts/test-audit-2-dossiers.mts` : 21 échecs avant pour ce groupe, 22 réussites après. |
+| A9, A37, E9 | CORRIGÉ | Dossiers dont les 5 ans sont finis : liste « À effacer », rappel, compte dans l'espace conformité (la date de fin de relation de l'affaire compte aussi). Effacement confirmé seulement (référence tapée, journal avant, fichiers puis lignes), refusé en cas de doute. Aucun effacement automatique. Même contrôle. |
+| I168, I169, I170 | CORRIGÉ | Lecture en panne : ni liste vide, ni dossier vide, ni « 0 », ni filtrage annoncé comme fait ; une seule liste de sanctions disponible est dite à l'écran. Même contrôle. |
+| IA21 | CORRIGÉ | Pièces et preuves : 4 Mo au plus, dit avant l'envoi (l'hébergeur coupe à 4,5 Mo). Même contrôle. |
+| E10, I174, E26 | CORRIGÉ | Écriture en panne après un dépôt : le nouveau fichier est retiré (pièces, preuve PPE, documents signés). Pièce remplacée : l'ancien chemin est noté au journal. Dépôt RBE de la fiche contact : demande au lot 1. |
 
 ## Mineurs
 
 | Défaut | État | Preuve |
 |---|---|---|
+| C15, E37 | CORRIGÉ | Preuve PPE refusée si le contact n'est pas la personne du dossier ; pas de doublon de pièce si la lecture échoue ; « Reçue » sans fichier est dit à l'écran. `scripts/test-audit-2-dossiers.mts`. |
+| H35 | CORRIGÉ | Textes ajoutés pour les codes modèle d'e-mail, accord et refus des envois, anonymisation. `scripts/test-chantier2b-dossier.mts` échouait, passe après. |
 | C11, C13 | CORRIGÉ | Changement de statut d'une affaire noté au journal avant l'écriture ; affaire absente : « introuvable ». Même contrôle. |
 | IA22 | CORRIGÉ | Veille : seul « Intégré(e)(s) » compte comme fait, « Intégrer la règle » reste à faire. `lib/conformite/ecrans/espace.ts`, `etatVeille`. |
 | IA24 | CORRIGÉ | Registres, réglages et journal : panne affichée « Lecture impossible », jamais une liste vide. La liste des dossiers et le registre des alertes sont suivis avec I168 et IA20. |

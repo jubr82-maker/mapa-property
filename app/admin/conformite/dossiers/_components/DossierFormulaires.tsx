@@ -9,13 +9,14 @@ import { useId, useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { enregistrerControlePpeAction } from "@/app/admin/conformite/actions";
 import {
-  changerChoixAction, changerEtatPartieAction, changerOuiNonAction, changerStatutPieceAction, deposerPieceAction, enregistrerBeneficiaireAction,
+  changerChoixAction, changerEtatPartieAction, changerOuiNonAction, changerStatutPieceAction, deposerPieceAction, effacerDossierEchuAction, enregistrerBeneficiaireAction,
   enregistrerCompteAction, enregistrerDecisionAction, enregistrerFiltrageManuelAction, enregistrerPieceIdentiteAction, enregistrerPieceVueOriginalAction, enregistrerRisqueAction,
   enregistrerVigilanceAction, lancerFiltrageAction, revoirFiltrageAction,
 } from "../actions";
 import {
   DECISIONS, ETATS_PARTIE, NIVEAUX_RISQUE, REPONSES_PPE, RESULTATS_FILTRAGE, STATUTS_PIECE, TYPES_CONTROLE, TYPES_PIECE_IDENTITE, VALIDATEURS,
 } from "@/lib/conformite/listes";
+import { fichierTropGros } from "@/lib/conformite/ecrans/signatures";
 import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
@@ -29,6 +30,7 @@ const ERREURS_CONNUES = new Set([
   "fichier", "fichier_trop_gros", "ecriture", "sql50", "signal_niveau", "deja_revu", "pas_a_examiner", "listes_absentes", "contrainte", "contact_inconnu",
   "date", "pas_societe", "preuve_pas_pdf", "preuve_trop_grosse", "reponse", "resultat", "dossier", "filtrage",
   "sql54", "sql55", "role", "compte_incomplet", "date_impossible",
+  "lecture", "contact", "confirmation", "pas_echu", "effacement_reserve", "effacement",
 ]);
 
 /** Rechargement de l'ecran apres un enregistrement (rendu statique des captures : sans routeur). */
@@ -299,7 +301,7 @@ export function PieceStatutDepot({ dossierId, typePiece, statut }: { dossierId: 
     const form = new FormData(e.currentTarget);
     form.set("dossierId", dossierId);
     form.set("typePiece", typePiece);
-    envoyer(() => deposerPieceAction(form));
+    envoyer(async () => (fichierTropGros(form.get("fichier")) ? { ok: false, erreur: "fichier_trop_gros" } : deposerPieceAction(form)));
   };
   return (
     <details className="k-kyc-details">
@@ -431,7 +433,7 @@ export function LancerFiltrage({ dossierId }: { dossierId: string }) {
             type="button"
             className="k-btn"
             disabled={enCours}
-            onClick={() => envoyer(() => lancerFiltrageAction({ dossierId }), (r) => t("d.lance", { personnes: r.info?.personnes ?? 0, a_examiner: r.info?.a_examiner ?? 0 }))}
+            onClick={() => envoyer(() => lancerFiltrageAction({ dossierId }), (r) => `${t("d.lance", { personnes: r.info?.personnes ?? 0, a_examiner: r.info?.a_examiner ?? 0 })}${r.info?.listes_absentes ? ` ${t("d.lance_incomplet")}` : ""}`)}
           >
             {t("d.lancer")}
           </button>
@@ -519,6 +521,7 @@ export function PpeForm({ dossierId, contactId, reponse }: { dossierId: string; 
           form.set("dossierId", dossierId);
           form.set("contactId", contactId);
           envoyer(async () => {
+            if (fichierTropGros(form.get("preuve"))) return { ok: false, erreur: "preuve_trop_grosse" };
             const r = await enregistrerControlePpeAction(form);
             return r.ok ? { ok: true } : { ok: false, erreur: r.raison };
           });
@@ -554,6 +557,39 @@ export function PpeForm({ dossierId, contactId, reponse }: { dossierId: string; 
           <BoutonFerme enCours={enCours}>
             <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
               {t("d.ppe_enregistrer")}
+            </button>
+          </BoutonFerme>
+          <MessageRetour message={message} />
+        </div>
+      </form>
+    </details>
+  );
+}
+
+/** Fin des 5 ans : effacement definitif, seulement apres la reference du dossier tapee. */
+export function EffacerEchuForm({ dossierId, reference }: { dossierId: string; reference: string }) {
+  const t = useTranslations("admin_dossier");
+  const { enCours, message, envoyer } = useEnvoi();
+  const [confirmation, setConfirmation] = useState("");
+  return (
+    <details className="k-kyc-details">
+      <summary>{t("liste.effacer_titre", { ref: reference })}</summary>
+      <form
+        className="k-stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          envoyer(() => effacerDossierEchuAction({ dossierId, confirmation }), () => t("liste.efface", { ref: reference }));
+        }}
+      >
+        <p className="k-note">{t("liste.effacer_attention")}</p>
+        <label className="k-field">
+          <span className="k-lbl">{t("liste.effacer_label", { ref: reference })}</span>
+          <input className="k-input" required maxLength={40} value={confirmation} onChange={(e) => setConfirmation(e.target.value)} autoComplete="off" />
+        </label>
+        <div className="k-wrap">
+          <BoutonFerme enCours={enCours}>
+            <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
+              {t("liste.effacer")}
             </button>
           </BoutonFerme>
           <MessageRetour message={message} />

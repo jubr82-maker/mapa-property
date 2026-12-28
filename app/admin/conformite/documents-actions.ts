@@ -7,7 +7,7 @@
 //
 //   1. garde administrateur ;
 //   2. validation : document, date de signature (jamais dans le futur),
-//      signataire, fichier PDF, JPEG ou PNG de 10 Mo au plus (lu dans son
+//      signataire, fichier PDF, JPEG ou PNG de 4 Mo au plus (lu dans son
 //      contenu, jamais dans son nom) ;
 //   3. ligne au journal des acces AVANT toute ecriture (refus si indisponible) ;
 //   4. fichier chiffre (AES-256-GCM, lib/conformite/fichiers.ts) puis depose
@@ -67,9 +67,11 @@ export async function deposerDocumentSigneAction(form: FormData): Promise<Result
     depose_par: (admin.user.email ?? "inconnu").toLowerCase().slice(0, 200),
   });
   if (eLigne) {
-    // Rien n'est supprime : le fichier deja range reste chiffre, sans nom,
-    // et sans ligne il n'apparait nulle part (un nouveau depot le remplace).
+    // Sans ligne en base, le fichier qui vient d'etre range serait introuvable :
+    // il est retire (audit E26). Un depot precedent n'est jamais touche.
+    const { error: eRetrait } = await svc.storage.from(BUCKET_CONFORMITE).remove([chemin]);
     console.error("[conformite/document-signe] enregistrement impossible", { code: eLigne.code });
+    if (eRetrait) console.error("[conformite/document-signe] fichier sans ligne en base, retrait impossible");
     return { ok: false, raison: erreurSchema(eLigne.code) ? "sql" : "echec" };
   }
   const { error: eReglages } = await svc.from("conformite_reglages").update(majReglagesDepot(d)).eq("id", 1);

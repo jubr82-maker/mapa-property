@@ -60,6 +60,10 @@ export function dernieresSignatures(lignes: readonly Signature[]): Partial<Recor
 
 /** 4 Mo : Vercel refuse le corps d'une requete de plus de 4,5 Mo (fichier et champs du formulaire). */
 export const TAILLE_MAX_SIGNE = 4 * 1024 * 1024;
+/** Fichier choisi trop gros : a dire AVANT l'envoi, l'hebergeur coupe la requete sans message clair (audit IA21). */
+export function fichierTropGros(f: unknown): boolean {
+  return f instanceof Blob && f.size > TAILLE_MAX_SIGNE;
+}
 export const SIGNATAIRE_MAX = 120;
 export const VERSION_MAX = 40;
 

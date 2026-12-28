@@ -10,7 +10,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { lienModele, TAILLE_MAX_SIGNE, type CleDocumentSigne } from "@/lib/conformite/ecrans/signatures";
+import { fichierTropGros, lienModele, type CleDocumentSigne } from "@/lib/conformite/ecrans/signatures";
 import { deposerDocumentSigneAction } from "../documents-actions";
 import { dateCourte } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -34,8 +34,7 @@ export function ActionSigner({ document, libelle, signataire, ouvert = false, au
     const form = new FormData(e.currentTarget);
     form.set("document", document);
     // Trop gros : refuse ici, sinon l'hebergeur coupe la requete sans message clair.
-    const f = form.get("fichier");
-    if (f instanceof Blob && f.size > TAILLE_MAX_SIGNE) {
+    if (fichierTropGros(form.get("fichier"))) {
       setMessage({ ok: false, texte: t("actions.panneau.erreurs.fichier_trop_gros") });
       return;
     }

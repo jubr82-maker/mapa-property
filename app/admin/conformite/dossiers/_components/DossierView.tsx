@@ -101,6 +101,7 @@ export function DossierView(d: DossierVue) {
             ) : null}
           </span>
         ) : null}
+        {p?.statut === "recue" && !p.a_fichier ? <span className="k-note">{t("b.sans_fichier")}</span> : null}
         <PieceStatutDepot dossierId={id} typePiece={type} statut={p?.statut ?? null} />
       </>
     );

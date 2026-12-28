@@ -435,7 +435,7 @@ export function EspaceView(p: EspaceProps) {
                 );
               else if ((e.cle === "pieces" || e.cle === "conservation") && !rien && e.statut !== "cle_absente")
                 action = (
-                  <Link className="k-btn k-btn-orange k-btn-sm" href="/admin/conformite/dossiers">
+                  <Link className="k-btn k-btn-orange k-btn-sm" href={e.cle === "conservation" ? "/admin/conformite/dossiers?filtre=a_effacer" : "/admin/conformite/dossiers"}>
                     {t("actions.voir_dossiers")}
                   </Link>
                 );

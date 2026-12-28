@@ -7,7 +7,7 @@
 // traduits a l'ecran (admin_dossier.erreurs).
 import { requireAdmin } from "@/lib/admin/require-admin";
 import {
-  deposerPiece, enregistrerBeneficiaire, enregistrerDecision, enregistrerFiltrageManuel, enregistrerRisque, enregistrerVigilance, lancerFiltrage,
+  deposerPiece, effacerDossierEchu, enregistrerBeneficiaire, enregistrerDecision, enregistrerFiltrageManuel, enregistrerRisque, enregistrerVigilance, lancerFiltrage,
   modifierChoix, modifierCompte, modifierEtatPartie, modifierOuiNon, modifierPieceIdentite, modifierPieceVueOriginal, modifierStatutPiece, revoirFiltrage, TAILLE_MAX_PIECE,
   type Retour,
 } from "@/lib/conformite/ecrans/dossier";
@@ -70,12 +70,22 @@ export async function deposerPieceAction(form: FormData): Promise<Retour> {
   // Fichier chiffre AVANT le depot (lib/conformite/ecrans/dossier.ts), espace prive « conformite ».
   const depot = async (chemin: string, chiffre: Buffer) =>
     !(await svc.storage.from(BUCKET_CONFORMITE).upload(chemin, chiffre, { contentType: "application/octet-stream", upsert: false })).error;
+  const retirer = async (chemin: string) => !(await svc.storage.from(BUCKET_CONFORMITE).remove([chemin])).error;
   return deposerPiece(
     svc,
     qui(admin.user.email),
     { dossierId: form.get("dossierId"), typePiece: form.get("typePiece"), contenu: new Uint8Array(await fichier.arrayBuffer()) },
     depot,
+    new Date(),
+    retirer,
   );
+}
+
+/** Fin des 5 ans de conservation : effacement confirme (reference du dossier tapee). Jamais automatique. */
+export async function effacerDossierEchuAction(input: { dossierId: string; confirmation: string }): Promise<Retour> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return refus;
+  return effacerDossierEchu(supabaseService(), qui(admin.user.email), input);
 }
 
 export async function enregistrerRisqueAction(input: { dossierId: string; niveau: string; justification: string }): Promise<Retour> {

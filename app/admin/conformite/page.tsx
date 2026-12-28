@@ -10,6 +10,7 @@ import {
   bilanAED, calculerPointsAED, chiffresAnnee, documentsReference, echeances, erreurSchema, etatsRegistres, fraicheurListes, jourLux,
   type CleAED, type DossierResume, type LigneVeille,
 } from "@/lib/conformite/ecrans/espace";
+import { conservationDossier } from "@/lib/conformite/ecrans/dossier";
 import { PARTIES_DOSSIER, type EtatPartie } from "@/lib/conformite/listes";
 import { supabaseService } from "@/lib/supabase-service";
 import { dernieresSignatures } from "@/lib/conformite/ecrans/signatures";
@@ -41,11 +42,11 @@ export default async function EspaceConformitePage() {
 
   // Dossiers (etats, revues, conservation, piece d'identite dechiffree ici)
   const colonnesEtats = PARTIES_DOSSIER.map((p) => p.colonne).join(",");
-  const lectureDossiers = await lireTout(
-    svc,
-    "kyc_dossiers",
-    `id,${colonnesEtats},mode_rencontre,prochaine_revue,fin_relation,fin_conservation,piece_expiration,crm_parties(affaire_id,contact_id,crm_affaires(statut))`,
-  );
+  const colonnesDossier = (affaire: string) =>
+    `id,${colonnesEtats},mode_rencontre,prochaine_revue,fin_relation,fin_conservation,piece_expiration,crm_parties(affaire_id,contact_id,crm_affaires(${affaire}))`;
+  // Fin de relation notee sur l'affaire (SQL 50) : lue aussi (audit A9) ; colonne absente, sans elle.
+  let lectureDossiers = await lireTout(svc, "kyc_dossiers", colonnesDossier("statut,fin_relation"));
+  if (lectureDossiers.sql) lectureDossiers = await lireTout(svc, "kyc_dossiers", colonnesDossier("statut"));
   const lus = (lectureDossiers.lignes ?? []).map((d): DossierResume & { illisible: boolean } => {
     const partie = un(d.crm_parties as Ligne | Ligne[] | null);
     const affaire = un(partie?.crm_affaires as Ligne | Ligne[] | null);
@@ -60,7 +61,7 @@ export default async function EspaceConformitePage() {
       mode_rencontre: (d.mode_rencontre as string) ?? null,
       prochaine_revue: (d.prochaine_revue as string) ?? null,
       fin_relation: (d.fin_relation as string) ?? null,
-      fin_conservation: (d.fin_conservation as string) ?? null,
+      fin_conservation: conservationDossier(d.fin_conservation, affaire?.fin_relation),
       expiration,
       illisible: !!o?.illisibles?.length,
     };

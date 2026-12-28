@@ -12,7 +12,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ouvrir, sceller } from "@/lib/conformite/chiffrement";
 import { alerteOuverteSurAffaire, chargerAffaire, ouvrirDossier, type AffaireComplete } from "@/lib/conformite/donnees";
-import { cheminFichier, chiffrerFichier } from "@/lib/conformite/fichiers";
+import { BUCKET_CONFORMITE, cheminFichier, chiffrerFichier } from "@/lib/conformite/fichiers";
 import { journaliser } from "@/lib/conformite/journal";
 import {
   DECISIONS, estDans, ETATS_PARTIE, MODES_RENCONTRE, NIVEAUX_RISQUE, OBJETS_OPERATION, PARTIES_DOSSIER, RESULTATS_FILTRAGE, REVUES_FILTRAGE,
@@ -21,16 +21,16 @@ import {
   type SourceFiltrage, type StatutPiece, type TypeAffaire, type TypeContact, type TypeControle, type TypePiece, type TypePieceIdentite, type Validateur,
 } from "@/lib/conformite/listes";
 import {
-  DELAI_REFILTRAGE_JOURS, filtragesARefaire, niveauPermis, niveauRisquePropose, prochaineRevue, raisonsBlocageDetail, SEUIL_LOYER_MENSUEL,
+  DELAI_REFILTRAGE_JOURS, filtragesARefaire, finConservation, niveauPermis, niveauRisquePropose, prochaineRevue, raisonsBlocageDetail, SEUIL_LOYER_MENSUEL,
   type PartieEtat, type RaisonBlocage, type Signature, type Signaux,
 } from "@/lib/conformite/regles";
 import { annuaireDepuis, nomAdmin } from "@/lib/admin/nom-admin";
-import { ADMIN_TIME_ZONE, formatDateNumeric, formatDateTimeShort } from "@/lib/datetime";
+import { ADMIN_TIME_ZONE, formatDateNumeric, formatDateTimeShort, luxembourgIsoDate } from "@/lib/datetime";
 // Documents exacts (dec. 2026) : un seul moteur de filtrage sanctions, celui
 // de « Lancer les controles » de la fiche contact.
 import { lireContactParReference } from "@/lib/crm/contacts";
 import { dateExiste } from "@/lib/crm/fiche";
-import { sanctionsDe } from "@/lib/crm/controles";
+import { ErreurLecture, sanctionsDe } from "@/lib/crm/controles";
 import { resultatFiltrageSanctions } from "@/lib/crm/controles-regles";
 
 // ===========================================================================
@@ -58,8 +58,7 @@ export function avancement(d: Record<string, unknown>): number {
 
 /** Date du jour a Luxembourg, AAAA-MM-JJ. */
 export function aujourdhuiLux(maintenant: Date = new Date()): string {
-  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg", year: "numeric", month: "2-digit", day: "2-digit" }).format(maintenant);
-  return p.slice(0, 10);
+  return luxembourgIsoDate(maintenant);
 }
 
 export function ajouterJours(date: string, n: number): string {
@@ -293,7 +292,8 @@ export type CodeErreur =
   | "interdit" | "saisie" | "introuvable" | "journal" | "cle_absente" | "justification" | "niveau_interdit" | "niveau_absent"
   | "validation" | "conditions" | "depot" | "fichier" | "fichier_trop_gros" | "ecriture" | "sql50" | "signal_niveau"
   | "deja_revu" | "pas_a_examiner" | "listes_absentes" | "contrainte" | "contact_inconnu" | "date" | "pas_societe"
-  | "sql54" | "sql55" | "role" | "compte_incomplet" | "date_impossible";
+  | "sql54" | "sql55" | "role" | "compte_incomplet" | "date_impossible"
+  | "lecture" | "confirmation" | "pas_echu" | "effacement_reserve" | "effacement";
 
 export type Retour = { ok: true; info?: Record<string, number> } | { ok: false; erreur: CodeErreur };
 
@@ -346,7 +346,8 @@ export const PIECES_ECRAN = [
   "extrait_rbe", "questionnaire_client", "preuve_fonds_propres", "accord_pret", "justificatifs_revenus", "notice_donnees_remise",
 ] as const satisfies readonly TypePiece[];
 
-export const TAILLE_MAX_PIECE = 10 * 1024 * 1024;
+/** 4 Mo : l'hebergeur refuse tout envoi de plus de 4,5 Mo (audit IA21), comme TAILLE_MAX_SIGNE. */
+export const TAILLE_MAX_PIECE = 4 * 1024 * 1024;
 
 /** Type du fichier depose, lu dans son contenu (jamais dans son nom). */
 export function typeFichier(contenu: Uint8Array): { mime: string; ext: string } | null {
@@ -385,11 +386,27 @@ export type LigneDossier = {
   /** Espace conformite (dec. 2026) : controle PPE fait et partie C (beneficiaires effectifs) encore a faire. */
   ppe_controle_fait: boolean;
   beneficiaires_a_faire: boolean;
+  /** Audit A9, E9 : fin des 5 ans de conservation (voir conservationDossier), et identifiant pour l'effacement confirme. */
+  id?: string;
+  fin_conservation?: string | null;
 };
+
+/**
+ * Fin de conservation d'un dossier : la date de la base (kyc_dossiers) ou
+ * celle calculee depuis la fin de relation notee sur l'affaire (l'ecran de
+ * cloture n'ecrit que la). Les deux connues : la plus tardive (prudence).
+ */
+export function conservationDossier(finDossier: unknown, finRelationAffaire: unknown): string | null {
+  const dates = [typeof finDossier === "string" ? finDossier.slice(0, 10) : null, typeof finRelationAffaire === "string" ? finConservation(finRelationAffaire) : null].filter((x): x is string => !!x && DATE.test(x));
+  return dates.sort().at(-1) ?? null;
+}
+
+/** Conservation terminee : a partir du lendemain de la date. */
+export const conservationEchue = (fin: string | null | undefined, aujourdhui: string): boolean => !!fin && fin.slice(0, 10) < aujourdhui;
 
 // Espace conformite (dec. 2026) : filtres ouverts depuis les lignes de
 // l'espace conformite (« voir les dossiers ou ce controle manque »).
-export const FILTRES_LISTE = ["tous", "a_decider", "incomplets", "risque_eleve", "revue", "sans_filtrage", "sans_ppe", "sans_presse", "sans_beneficiaires"] as const;
+export const FILTRES_LISTE = ["tous", "a_decider", "incomplets", "risque_eleve", "revue", "sans_filtrage", "sans_ppe", "sans_presse", "sans_beneficiaires", "a_effacer"] as const;
 export type FiltreListe = (typeof FILTRES_LISTE)[number];
 export const JOURS_REVUE_PROCHE = 30;
 
@@ -417,22 +434,30 @@ export function correspond(l: LigneDossier, f: FiltreListe, aujourdhui: string):
       return !l.filtrages.some((f) => f.source === "presse_defavorable");
     case "sans_beneficiaires":
       return l.beneficiaires_a_faire;
+    case "a_effacer":
+      return conservationEchue(l.fin_conservation, aujourdhui);
   }
 }
 
 export type Rappel =
   | { type: "filtrage"; dossier: string; contact: string; source: SourceFiltrage; jours: number }
   | { type: "revue"; dossier: string; contact: string; date: string }
-  | { type: "expiration"; dossier: string; contact: string; date: string };
+  | { type: "expiration"; dossier: string; contact: string; date: string }
+  | { type: "conservation"; dossier: string; contact: string; date: string };
 
 /**
  * Rappels de la liste : filtrages de plus de 30 jours a la date de l'acte
  * (acte a venir), revues dans les 30 jours (ou depassees), pieces d'identite
- * qui expirent dans les 60 jours (ou expirees).
+ * qui expirent dans les 60 jours (ou expirees). Dossier dont les 5 ans de
+ * conservation sont passes : ce seul rappel, tant qu'il n'est pas efface.
  */
 export function rappelsDossiers(lignes: LigneDossier[], aujourdhui: string): Rappel[] {
   const out: Rappel[] = [];
   for (const l of lignes) {
+    if (conservationEchue(l.fin_conservation, aujourdhui)) {
+      out.push({ type: "conservation", dossier: l.reference, contact: l.contact_reference, date: l.fin_conservation!.slice(0, 10) });
+      continue;
+    }
     if (l.date_acte && l.date_acte.slice(0, 10) >= aujourdhui) {
       const p: PartieEtat = { role: l.role ?? "acquereur", contact_reference: l.contact_reference, dossier: { reference: l.reference, decision: null, valide_le: null, niveau_risque: null }, pieces: [], filtrages: l.filtrages };
       for (const r of filtragesARefaire([p], new Date(`${l.date_acte.slice(0, 10)}T12:00:00Z`))) {
@@ -557,7 +582,12 @@ const parEtat = (v: unknown): EtatPartie => (estDans(ETATS_PARTIE, v) ? v : "a_f
  */
 export async function chargerEcranDossier(svc: SupabaseClient, qui: string, reference: string, maintenant: Date = new Date()): Promise<ChargementDossier> {
   if (!REF_DOSSIER.test(reference)) return { ok: false, erreur: "introuvable" };
-  const { data: trouve } = await svc.from("kyc_dossiers").select("id").eq("reference", reference).maybeSingle();
+  // Audit I170 : une lecture en panne ferme l'ecran (« lecture impossible »),
+  // jamais un dossier affiche avec des pieces ou des filtrages en moins.
+  const illisible: ChargementDossier = { ok: false, erreur: "lecture" };
+  const enPanne = (e: Erreur) => !!e && !estAbsent(e);
+  const { data: trouve, error: eTrouve } = await svc.from("kyc_dossiers").select("id").eq("reference", reference).maybeSingle();
+  if (eTrouve) return illisible;
   if (!trouve) return { ok: false, erreur: "introuvable" };
   const o = await ouvrirDossier(svc, qui, trouve.id as string);
   if (!o.ok) return { ok: false, erreur: o.erreur === "journal" ? "journal" : o.erreur === "introuvable" ? "introuvable" : "lecture" };
@@ -567,7 +597,8 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
 
   const { data: partie } = await svc.from("crm_parties").select("id,role,avec_pret,affaire_id,contact_id,societe_representee_id").eq("id", d.partie_id as string).maybeSingle();
   if (!partie) return { ok: false, erreur: "lecture" };
-  const { data: cBrut } = await svc.from("crm_contacts").select("*").eq("id", partie.contact_id as string).maybeSingle();
+  const { data: cBrut, error: eC } = await svc.from("crm_contacts").select("*").eq("id", partie.contact_id as string).maybeSingle();
+  if (eC) return illisible;
   const contact = cBrut ? (ouvrir("crm_contacts", cBrut as Record<string, unknown>) as Record<string, unknown> & { illisibles?: string[] }) : null;
   if (contact && !("consentement_offres" in contact)) sql50 = false;
   const cleAbsente = !!(d.illisibles?.length || contact?.illisibles?.length);
@@ -577,7 +608,8 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
   // Affaire (regle de blocage), bien, charge.
   const a = await chargerAffaire(svc, partie.affaire_id as string);
   const { data: aBrut, error: eA } = await svc.from("crm_affaires").select("*").eq("id", partie.affaire_id as string).maybeSingle();
-  if (eA && estAbsent(eA)) sql50 = false;
+  if (enPanne(eA)) return illisible;
+  if (eA) sql50 = false;
   const aff = (aBrut ?? {}) as Record<string, unknown>;
   if (aBrut && !("date_acte" in aff)) sql50 = false;
   let signature: Signature = "compromis";
@@ -608,7 +640,8 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
   }
 
   // Pieces : la plus recente par type.
-  const { data: pc } = await svc.from("kyc_pieces").select("id,type_piece,statut,date_reception,fichier_chemin,cree_le").eq("dossier_id", d.id as string).order("cree_le", { ascending: true });
+  const { data: pc, error: eP } = await svc.from("kyc_pieces").select("id,type_piece,statut,date_reception,fichier_chemin,cree_le").eq("dossier_id", d.id as string).order("cree_le", { ascending: true });
+  if (eP) return illisible;
   const pieces: Partial<Record<TypePiece, PieceVue>> = {};
   for (const p of (pc ?? []) as Record<string, unknown>[]) {
     if (!estDans(TYPES_PIECE, p.type_piece) || !estDans(STATUTS_PIECE, p.statut)) continue;
@@ -622,11 +655,13 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
     sql50 = false;
     rf = await lireFiltrages("id,contact_id,source,fait_le,resultat,version_liste");
   }
+  if (rf.error) return illisible;
   const lignesF = (rf.data ?? []) as unknown as Record<string, unknown>[];
   const ids = [...new Set(lignesF.map((f) => f.contact_id as string))];
   const refs = new Map<string, string>();
   if (ids.length) {
-    const { data: cs } = await svc.from("crm_contacts").select("id,reference").in("id", ids);
+    const { data: cs, error: eR } = await svc.from("crm_contacts").select("id,reference").in("id", ids);
+    if (eR) return illisible;
     for (const c of (cs ?? []) as { id: string; reference: string }[]) refs.set(c.id, c.reference);
   }
   const vus = new Set<string>();
@@ -650,7 +685,8 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
   // Beneficiaires effectifs (societe).
   const beneficiaires: BeneficiaireVue[] = [];
   if (societeId) {
-    const { data: bs } = await svc.from("kyc_beneficiaires").select("*, personne:crm_contacts!kyc_beneficiaires_personne_id_fkey(reference,nom,prenom)").eq("societe_id", societeId).order("cree_le", { ascending: true });
+    const { data: bs, error: eB } = await svc.from("kyc_beneficiaires").select("*, personne:crm_contacts!kyc_beneficiaires_personne_id_fkey(reference,nom,prenom)").eq("societe_id", societeId).order("cree_le", { ascending: true });
+    if (eB) return illisible;
     for (const b of (bs ?? []) as Record<string, unknown>[]) {
       const per = b.personne ? (ouvrir("crm_contacts", b.personne as Record<string, unknown>) as Record<string, unknown>) : null;
       beneficiaires.push({
@@ -669,11 +705,13 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
 
   // Alerte : seulement pour le responsable et le suppleant (sinon undefined).
   const alerteOuverte = await alerteOuverteSurAffaire(svc, qui, partie.affaire_id as string);
-  const { data: reg } = await svc.from("conformite_reglages").select("responsable_nom,suppleant_nom,responsable_email,suppleant_email").eq("id", 1).maybeSingle();
+  const { data: reg, error: eReg } = await svc.from("conformite_reglages").select("responsable_nom,suppleant_nom,responsable_email,suppleant_email").eq("id", 1).maybeSingle();
+  if (enPanne(eReg)) return illisible;
   const annuaire = annuaireDepuis(reg as Record<string, unknown> | null);
 
   // Documents remis au client.
-  const { data: envois } = await svc.from("envois_documents_client").select("documents,envoye_le,resultat").eq("partie_id", partie.id as string).order("envoye_le", { ascending: false });
+  const { data: envois, error: eEnv } = await svc.from("envois_documents_client").select("documents,envoye_le,resultat").eq("partie_id", partie.id as string).order("envoye_le", { ascending: false });
+  if (enPanne(eEnv)) return illisible;
   const envoye: Partial<Record<DocumentVue["cle"], string>> = {};
   for (const e of (envois ?? []) as { documents: string[]; envoye_le: string; resultat: string }[]) {
     if (e.resultat !== "envoye") continue;
@@ -690,7 +728,8 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
   ];
 
   // Journal d'acces de ce dossier et de ses pieces.
-  const { data: jl } = await svc.from("journal_acces_conformite").select("qui,objet,action,le").eq("cible_reference", reference).order("le", { ascending: false }).limit(6);
+  const { data: jl, error: eJ } = await svc.from("journal_acces_conformite").select("qui,objet,action,le").eq("cible_reference", reference).order("le", { ascending: false }).limit(6);
+  if (enPanne(eJ)) return illisible;
   const journal = ((jl ?? []) as JournalVue[]).map((j) => ({ qui: nomAdmin(j.qui, annuaire), objet: j.objet, action: j.action, le: j.le }));
 
   const signaux = signauxDe(d);
@@ -733,7 +772,7 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
         valide_par: estDans(VALIDATEURS, d.valide_par) ? d.valide_par : null,
         valide_le: (d.valide_le as string | null) ?? null,
         prochaine_revue: (d.prochaine_revue as string | null) ?? null,
-        fin_conservation: (d.fin_conservation as string | null) ?? null,
+        fin_conservation: conservationDossier(d.fin_conservation, aff.fin_relation),
         e_compte_payeur_au_nom: typeof d.e_compte_payeur_au_nom === "boolean" ? d.e_compte_payeur_au_nom : null,
         e_coherence: typeof d.e_coherence === "boolean" ? d.e_coherence : null,
         compte_recoit_au_nom: typeof d.compte_recoit_au_nom === "boolean" ? d.compte_recoit_au_nom : null,
@@ -769,20 +808,44 @@ export async function chargerEcranDossier(svc: SupabaseClient, qui: string, refe
   };
 }
 
-/** Lignes de la liste des dossiers (expiration dechiffree sur le serveur). */
-export async function chargerListeDossiers(svc: SupabaseClient): Promise<{ lignes: LigneDossier[]; sql50: boolean; cleAbsente: boolean }> {
+const un = (v: unknown): Record<string, unknown> | null => (Array.isArray(v) ? ((v[0] as Record<string, unknown>) ?? null) : ((v as Record<string, unknown> | null) ?? null));
+const PAGE = 1000;
+
+export type ListeDossiers = { lignes: LigneDossier[]; sql50: boolean; cleAbsente: boolean; erreur?: "journal" | "lecture" };
+
+/**
+ * Lignes de la liste des dossiers (expiration dechiffree sur le serveur),
+ * toutes, par pages de 1 000.
+ * Avec `qui` (l'ecran) : une ligne au journal AVANT la lecture des noms (audit
+ * IA19) ; journal ou lecture en panne : `erreur`, jamais « aucun dossier »
+ * (audit I168).
+ * Sans `qui` (rapport du jour) : aucun nom n'est demande a la base ; lecture
+ * en panne : exception.
+ */
+export async function chargerListeDossiers(svc: SupabaseClient, qui?: string): Promise<ListeDossiers> {
+  if (qui !== undefined && !(await journaliser(svc, { qui, objet: "dossier", action: "ouverture", detail: "liste" }))) return { lignes: [], sql50: true, cleAbsente: false, erreur: "journal" };
   const etats = PARTIES_DOSSIER.map((p) => p.colonne).join(",");
-  const base = `id,reference,${etats},niveau_risque,decision,prochaine_revue,piece_expiration,ppe_controle_fait,kyc_filtrages(source,fait_le,resultat),crm_parties(role,contact:crm_contacts!crm_parties_contact_id_fkey(reference,nom,prenom),crm_affaires(reference,type_affaire,prix,AFF))`;
+  const contact = qui === undefined ? "reference" : "reference,nom,prenom";
+  const base = `id,reference,${etats},niveau_risque,decision,prochaine_revue,piece_expiration,fin_conservation,ppe_controle_fait,kyc_filtrages(source,fait_le,resultat),crm_parties(role,contact:crm_contacts!crm_parties_contact_id_fkey(${contact}),crm_affaires(reference,type_affaire,prix,AFF))`;
   let sql50 = true;
-  let { data, error } = await svc.from("kyc_dossiers").select(base.replace("AFF", "date_acte")).order("reference", { ascending: false }).limit(2000);
-  if (error && estAbsent(error)) {
-    sql50 = false;
-    ({ data, error } = await svc.from("kyc_dossiers").select(base.replace(",AFF", "")).order("reference", { ascending: false }).limit(2000));
+  const data: Record<string, unknown>[] = [];
+  for (let de = 0; ; de += PAGE) {
+    const page = (colonnes: string) => svc.from("kyc_dossiers").select(colonnes).order("reference", { ascending: false }).range(de, de + PAGE - 1);
+    let r = await page(sql50 ? base.replace("AFF", "date_acte,fin_relation") : base.replace(",AFF", ""));
+    if (sql50 && r.error && estAbsent(r.error)) {
+      sql50 = false;
+      r = await page(base.replace(",AFF", ""));
+    }
+    if (r.error || !r.data) {
+      console.error("[conformite/dossiers] liste illisible", { code: r.error?.code });
+      if (qui === undefined) throw new Error("dossiers_illisibles");
+      return { lignes: [], sql50, cleAbsente: false, erreur: "lecture" };
+    }
+    data.push(...(r.data as unknown as Record<string, unknown>[]));
+    if (r.data.length < PAGE) break;
   }
-  if (error || !data) return { lignes: [], sql50, cleAbsente: false };
   let cleAbsente = false;
-  const un = (v: unknown): Record<string, unknown> | null => (Array.isArray(v) ? ((v[0] as Record<string, unknown>) ?? null) : ((v as Record<string, unknown> | null) ?? null));
-  const lignes = (data as unknown as Record<string, unknown>[]).map((r) => {
+  const lignes = data.map((r) => {
     const d = ouvrir("kyc_dossiers", r) as Record<string, unknown> & { illisibles?: string[] };
     const p = un(r.crm_parties);
     const c = p ? un(p.contact) : null;
@@ -790,9 +853,11 @@ export async function chargerListeDossiers(svc: SupabaseClient): Promise<{ ligne
     const af = p ? un(p.crm_affaires) : null;
     if (d.illisibles?.length || co?.illisibles?.length) cleAbsente = true;
     return {
+      id: d.id as string,
+      fin_conservation: conservationDossier(d.fin_conservation, af?.fin_relation),
       reference: d.reference as string,
       contact_reference: (co?.reference as string) ?? "",
-      contact_nom: nomAffiche(co),
+      contact_nom: qui === undefined ? "" : nomAffiche(co),
       affaire_reference: (af?.reference as string | null) ?? null,
       role: (p?.role as Role | null) ?? null,
       avancement: avancement({ ...d, etat_e_origine_fonds: etatEffectifE(d.etat_e_origine_fonds, origineFonds(p?.role as string | undefined, af?.type_affaire as string | undefined, af?.prix as number | null | undefined)) }),
@@ -815,10 +880,12 @@ export async function chargerListeDossiers(svc: SupabaseClient): Promise<{ ligne
 
 type DossierCharge = { id: string; reference: string } & Record<string, unknown>;
 
-async function chargerDossier(svc: SupabaseClient, dossierId: unknown, colonnes = ""): Promise<DossierCharge | null> {
-  if (typeof dossierId !== "string" || !UUID.test(dossierId)) return null;
-  const { data } = await svc.from("kyc_dossiers").select(`id,reference${colonnes ? `,${colonnes}` : ""}`).eq("id", dossierId).maybeSingle();
-  return (data as DossierCharge | null) ?? null;
+/** Ligne du dossier, ou le code du refus : une panne de lecture n'est jamais « introuvable » (audit I170). */
+async function chargerDossier(svc: SupabaseClient, dossierId: unknown, colonnes = ""): Promise<DossierCharge | "introuvable" | "lecture" | "sql50"> {
+  if (typeof dossierId !== "string" || !UUID.test(dossierId)) return "introuvable";
+  const { data, error } = await svc.from("kyc_dossiers").select(`id,reference${colonnes ? `,${colonnes}` : ""}`).eq("id", dossierId).maybeSingle();
+  if (error) return estAbsent(error) ? "sql50" : "lecture";
+  return (data as DossierCharge | null) ?? "introuvable";
 }
 
 /** Ligne au journal AVANT l'ecriture : false, rien n'est ecrit. */
@@ -838,11 +905,13 @@ async function maj(svc: SupabaseClient, d: DossierCharge, ligne: Record<string, 
 }
 
 /** Role de la partie et affaire du dossier : partie E applicable ou non. */
-async function origineFondsDuDossier(svc: SupabaseClient, partieId: unknown): Promise<{ role: string; of: OrigineFonds } | null> {
+async function origineFondsDuDossier(svc: SupabaseClient, partieId: unknown): Promise<{ role: string; of: OrigineFonds } | null | "lecture"> {
   if (typeof partieId !== "string") return null;
-  const { data: p } = await svc.from("crm_parties").select("role,affaire_id").eq("id", partieId).maybeSingle();
+  const { data: p, error: eP } = await svc.from("crm_parties").select("role,affaire_id").eq("id", partieId).maybeSingle();
+  if (eP) return "lecture";
   if (!p) return null;
-  const { data: a } = await svc.from("crm_affaires").select("type_affaire,prix").eq("id", (p as Record<string, unknown>).affaire_id as string).maybeSingle();
+  const { data: a, error: eA } = await svc.from("crm_affaires").select("type_affaire,prix").eq("id", (p as Record<string, unknown>).affaire_id as string).maybeSingle();
+  if (eA) return "lecture";
   const role = String((p as Record<string, unknown>).role ?? "");
   return { role, of: origineFonds(role, (a as Record<string, unknown> | null)?.type_affaire as string | undefined, (a as Record<string, unknown> | null)?.prix as number | null | undefined) };
 }
@@ -851,11 +920,12 @@ export async function modifierEtatPartie(svc: SupabaseClient, qui: string, input
   const col = colonneEtat(String(input?.lettre ?? ""));
   if (!col || !estDans(ETATS_PARTIE, input.etat)) return { ok: false, erreur: "saisie" };
   const d = await chargerDossier(svc, input.dossierId, input.lettre === "E" ? "partie_id" : "");
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   // Partie E « Sans objet » d'office pour qui ne paie pas : elle ne se rouvre pas.
   // Pour qui paie (acquereur, locataire de 10 000 EUR ou plus) : jamais « Sans objet ».
   if (input.lettre === "E") {
     const r = await origineFondsDuDossier(svc, d.partie_id);
+    if (r === "lecture") return { ok: false, erreur: "lecture" };
     if (r && !r.of.applicable && input.etat !== "sans_objet") return { ok: false, erreur: "role" };
     if (r && r.of.applicable && input.etat === "sans_objet") return { ok: false, erreur: "role" };
   }
@@ -869,7 +939,7 @@ export async function modifierChoix(svc: SupabaseClient, qui: string, input: { d
   const liste = CHAMPS_CHOIX[champ as ChampChoix];
   if (input.valeur !== null && !estDans(liste, input.valeur)) return { ok: false, erreur: "saisie" };
   const d = await chargerDossier(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   if (!(await tracer(svc, qui, d, champ))) return { ok: false, erreur: "journal" };
   return maj(svc, d, { [champ]: input.valeur });
 }
@@ -879,7 +949,7 @@ export async function modifierOuiNon(svc: SupabaseClient, qui: string, input: { 
   if (typeof champ !== "string" || !(CHAMPS_OUI_NON as readonly string[]).includes(champ)) return { ok: false, erreur: "saisie" };
   if (input.valeur !== null && typeof input.valeur !== "boolean") return { ok: false, erreur: "saisie" };
   const d = await chargerDossier(svc, input.dossierId, "niveau_risque");
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   // Un signal a « oui » impose le risque eleve (contrainte kyc_dossiers_signal_eleve).
   if (champ.startsWith("signal_") && input.valeur === true && d.niveau_risque && d.niveau_risque !== "eleve") return { ok: false, erreur: "signal_niveau" };
   if (!(await tracer(svc, qui, d, champ))) return { ok: false, erreur: "journal" };
@@ -901,9 +971,9 @@ export async function modifierCompte(
   const v = validerCompte({ valeur: input.valeur, titulaire: input.titulaire, raison: input.raison });
   if (!v.ok) return v;
   const d = await chargerDossier(svc, input.dossierId, "partie_id");
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   const r = await origineFondsDuDossier(svc, d.partie_id);
-  if (!r) return { ok: false, erreur: "introuvable" };
+  if (!r || r === "lecture") return { ok: false, erreur: r ?? "introuvable" };
   if (champCompteDuRole(r.role, r.of) !== input.champ) return { ok: false, erreur: "role" };
   let ligne: Record<string, unknown>;
   try {
@@ -921,7 +991,7 @@ export async function modifierPieceVueOriginal(svc: SupabaseClient, qui: string,
   const date = input?.date === "" || input?.date === null ? null : input?.date;
   if (date !== null && (typeof date !== "string" || !DATE.test(date))) return { ok: false, erreur: "date" };
   const d = await chargerDossier(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   if (!(await tracer(svc, qui, d, "piece_vue_original_le"))) return { ok: false, erreur: "journal" };
   return maj(svc, d, { piece_vue_original_le: date });
 }
@@ -941,7 +1011,7 @@ export async function modifierPieceIdentite(svc: SupabaseClient, qui: string, in
   // 24 dec. 2026 : une date qui n'existe pas (31 fevrier...) a son propre message.
   if (expiration && !dateExiste(expiration)) return { ok: false, erreur: "date_impossible" };
   const d = await chargerDossier(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   let ligne: Record<string, unknown>;
   try {
     ligne = lignePieceIdentite({ type: type as TypePieceIdentite | null, numero: numero || null, expiration: expiration || null });
@@ -952,18 +1022,22 @@ export async function modifierPieceIdentite(svc: SupabaseClient, qui: string, in
   return maj(svc, d, ligne);
 }
 
-async function pieceExistante(svc: SupabaseClient, dossierId: string, type: TypePiece): Promise<{ id: string; date_reception: string | null } | null> {
-  const { data } = await svc.from("kyc_pieces").select("id,date_reception").eq("dossier_id", dossierId).eq("type_piece", type).order("cree_le", { ascending: false }).limit(1);
-  const r = (data ?? [])[0] as { id: string; date_reception: string | null } | undefined;
-  return r ?? null;
+type PieceLue = { id: string; date_reception: string | null; fichier_chemin: string | null };
+
+/** Derniere piece de ce type ; "lecture" si la base ne repond pas (audit E37), jamais « aucune piece ». */
+async function pieceExistante(svc: SupabaseClient, dossierId: string, type: TypePiece): Promise<PieceLue | null | "lecture"> {
+  const { data, error } = await svc.from("kyc_pieces").select("id,date_reception,fichier_chemin").eq("dossier_id", dossierId).eq("type_piece", type).order("cree_le", { ascending: false }).limit(1);
+  if (error) return "lecture";
+  return ((data ?? [])[0] as PieceLue | undefined) ?? null;
 }
 
 export async function modifierStatutPiece(svc: SupabaseClient, qui: string, input: { dossierId?: unknown; typePiece?: unknown; statut?: unknown }, maintenant: Date = new Date()): Promise<Retour> {
   if (!estDans(TYPES_PIECE, input?.typePiece) || !estDans(STATUTS_PIECE, input.statut)) return { ok: false, erreur: "saisie" };
   const d = await chargerDossier(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
-  if (!(await tracer(svc, qui, d, `statut ${input.typePiece}`, "piece"))) return { ok: false, erreur: "journal" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   const ex = await pieceExistante(svc, d.id, input.typePiece);
+  if (ex === "lecture") return { ok: false, erreur: "lecture" };
+  if (!(await tracer(svc, qui, d, `statut ${input.typePiece}`, "piece"))) return { ok: false, erreur: "journal" };
   const ligne: Record<string, unknown> = { statut: input.statut };
   if (input.statut === "recue" && !ex?.date_reception) ligne.date_reception = aujourdhuiLux(maintenant);
   const { error } = ex
@@ -975,13 +1049,22 @@ export async function modifierStatutPiece(svc: SupabaseClient, qui: string, inpu
 /** Depot du fichier deja chiffre dans l'espace prive « conformite » (fourni par l'action, cote admin). */
 export type DepotChiffre = (chemin: string, chiffre: Buffer) => Promise<boolean>;
 
-/** Depot d'une piece : chiffree, espace prive « conformite », statut recue date du jour. */
+/** Retrait d'un fichier qui vient d'etre depose (l'ecriture en base a echoue). */
+export type RetraitFichier = (chemin: string) => Promise<boolean>;
+
+/**
+ * Depot d'une piece : chiffree, espace prive « conformite », statut recue date
+ * du jour. Ecriture en base en echec : le fichier depose est retire (audit
+ * E10, I174). Piece remplacee : l'ancien fichier est garde, son chemin (une
+ * reference et un numero, jamais un nom) est note au journal.
+ */
 export async function deposerPiece(
   svc: SupabaseClient,
   qui: string,
   input: { dossierId?: unknown; typePiece?: unknown; contenu?: Uint8Array | null },
   depot: DepotChiffre,
   maintenant: Date = new Date(),
+  retirer?: RetraitFichier,
 ): Promise<Retour> {
   if (!estDans(TYPES_PIECE, input?.typePiece)) return { ok: false, erreur: "saisie" };
   const contenu = input.contenu;
@@ -989,7 +1072,7 @@ export async function deposerPiece(
   if (contenu.length > TAILLE_MAX_PIECE) return { ok: false, erreur: "fichier_trop_gros" };
   if (!typeFichier(contenu)) return { ok: false, erreur: "fichier" };
   const d = await chargerDossier(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   let chemin: string;
   let chiffre: Buffer;
   try {
@@ -998,20 +1081,23 @@ export async function deposerPiece(
   } catch {
     return { ok: false, erreur: "cle_absente" };
   }
-  if (!(await tracer(svc, qui, d, `depot ${input.typePiece}`, "piece", "creation"))) return { ok: false, erreur: "journal" };
-  if (!(await depot(chemin, chiffre))) return { ok: false, erreur: "depot" };
   const ex = await pieceExistante(svc, d.id, input.typePiece);
+  if (ex === "lecture") return { ok: false, erreur: "lecture" };
+  if (!(await tracer(svc, qui, d, `depot ${input.typePiece}${ex?.fichier_chemin ? `, remplace ${ex.fichier_chemin}` : ""}`, "piece", "creation"))) return { ok: false, erreur: "journal" };
+  if (!(await depot(chemin, chiffre))) return { ok: false, erreur: "depot" };
   const ligne = { fichier_chemin: chemin, statut: "recue", date_reception: aujourdhuiLux(maintenant) };
   const { error } = ex
     ? await svc.from("kyc_pieces").update(ligne).eq("id", ex.id)
     : await svc.from("kyc_pieces").insert({ dossier_id: d.id, type_piece: input.typePiece, ...ligne });
-  return error ? { ok: false, erreur: erreurBase(error) } : { ok: true };
+  if (!error) return { ok: true };
+  if (retirer && !(await retirer(chemin))) console.error("[conformite/dossiers] fichier sans ligne en base, retrait impossible");
+  return { ok: false, erreur: erreurBase(error) };
 }
 
 export async function enregistrerRisque(svc: SupabaseClient, qui: string, input: { dossierId?: unknown; niveau?: unknown; justification?: unknown }, maintenant: Date = new Date()): Promise<Retour> {
   if (!estDans(NIVEAUX_RISQUE, input?.niveau)) return { ok: false, erreur: "saisie" };
   const d = await chargerDossier(svc, input.dossierId, `valide_le,${SIGNAUX.map((s) => s.colonne).join(",")}`);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   const v = validerRisque({ niveau: input.niveau, justification: input.justification }, signauxDe(d));
   if (!v.ok) return v;
   if (!(await tracer(svc, qui, d, "niveau_risque"))) return { ok: false, erreur: "journal" };
@@ -1032,7 +1118,7 @@ export async function enregistrerVigilance(
   if (accordLe && !DATE.test(accordLe)) return { ok: false, erreur: "date" };
   if (b(input.accord) && !accordLe) return { ok: false, erreur: "date" };
   const d = await chargerDossier(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   if (!(await tracer(svc, qui, d, "vigilance_renforcee"))) return { ok: false, erreur: "journal" };
   return maj(svc, d, {
     vr_origine_patrimoine: b(input.origine),
@@ -1048,7 +1134,7 @@ export async function enregistrerDecision(svc: SupabaseClient, qui: string, inpu
   if (!estDans(DECISIONS, input?.decision)) return { ok: false, erreur: "saisie" };
   if (!estDans(VALIDATEURS, input.validePar)) return { ok: false, erreur: "validation" };
   const d = await chargerDossier(svc, input.dossierId, "niveau_risque");
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   const niveau = estDans(NIVEAUX_RISQUE, d.niveau_risque) ? d.niveau_risque : null;
   const v = validerDecision({ decision: input.decision, validePar: input.validePar, conditions: input.conditions }, niveau);
   if (!v.ok) return v;
@@ -1063,8 +1149,9 @@ export async function enregistrerDecision(svc: SupabaseClient, qui: string, inpu
 }
 
 /** Personnes a filtrer : la partie, la societe representee, ses signataires et ses beneficiaires effectifs. */
-async function personnesAFiltrer(svc: SupabaseClient, partieId: string): Promise<string[]> {
-  const { data: p } = await svc.from("crm_parties").select("affaire_id,contact_id,societe_representee_id,contact:crm_contacts!crm_parties_contact_id_fkey(type_contact)").eq("id", partieId).maybeSingle();
+async function personnesAFiltrer(svc: SupabaseClient, partieId: string): Promise<string[] | "lecture"> {
+  const { data: p, error: eP } = await svc.from("crm_parties").select("affaire_id,contact_id,societe_representee_id,contact:crm_contacts!crm_parties_contact_id_fkey(type_contact)").eq("id", partieId).maybeSingle();
+  if (eP) return "lecture";
   if (!p) return [];
   const r = p as unknown as { affaire_id: string; contact_id: string; societe_representee_id: string | null; contact: { type_contact: string } | { type_contact: string }[] | null };
   const c = Array.isArray(r.contact) ? r.contact[0] : r.contact;
@@ -1072,9 +1159,11 @@ async function personnesAFiltrer(svc: SupabaseClient, partieId: string): Promise
   const societe = c?.type_contact === "societe" ? r.contact_id : r.societe_representee_id;
   if (societe) {
     ids.add(societe);
-    const { data: sig } = await svc.from("crm_parties").select("contact_id").eq("affaire_id", r.affaire_id).eq("societe_representee_id", societe);
+    const { data: sig, error: eS } = await svc.from("crm_parties").select("contact_id").eq("affaire_id", r.affaire_id).eq("societe_representee_id", societe);
+    if (eS) return "lecture";
     for (const s of (sig ?? []) as { contact_id: string }[]) ids.add(s.contact_id);
-    const { data: be } = await svc.from("kyc_beneficiaires").select("personne_id").eq("societe_id", societe);
+    const { data: be, error: eB } = await svc.from("kyc_beneficiaires").select("personne_id").eq("societe_id", societe);
+    if (eB) return "lecture";
     for (const b of (be ?? []) as { personne_id: string }[]) ids.add(b.personne_id);
   }
   return [...ids];
@@ -1092,26 +1181,30 @@ async function personnesAFiltrer(svc: SupabaseClient, partieId: string): Promise
  */
 export async function lancerFiltrage(svc: SupabaseClient, qui: string, input: { dossierId?: unknown }, maintenant: Date = new Date()): Promise<Retour> {
   const d = await chargerDossier(svc, input?.dossierId, "partie_id");
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   const ids = await personnesAFiltrer(svc, d.partie_id as string);
+  if (ids === "lecture") return { ok: false, erreur: "lecture" };
   if (!ids.length) return { ok: false, erreur: "introuvable" };
-  const { data: cs } = await svc.from("crm_contacts").select("id,reference").in("id", ids);
+  const { data: cs, error: eC } = await svc.from("crm_contacts").select("id,reference").in("id", ids);
+  if (eC) return { ok: false, erreur: "lecture" };
   const personnes = ((cs ?? []) as Record<string, unknown>[]).map((c) => ({ id: String(c.id), reference: String(c.reference ?? "") })).filter((p) => REF_CONTACT.test(p.reference));
-  if (!personnes.length) return { ok: false, erreur: "introuvable" };
+  // Audit I169 : une personne non lue n'est jamais sautee en silence.
+  if (personnes.length !== ids.length) return { ok: false, erreur: "introuvable" };
   if (!(await tracer(svc, qui, d, `filtrage sanctions ue onu, ${personnes.length} personne(s)`))) return { ok: false, erreur: "journal" };
   let aExaminer = 0;
   let faits = 0;
   let absentes = 0;
   for (const p of personnes) {
     const lu = await lireContactParReference(svc, p.reference);
-    if (!lu) continue;
+    // Reference lue juste avant : une fiche absente ici est une lecture en panne.
+    if (!lu) return { ok: false, erreur: "lecture" };
     if (!lu.sql54) return { ok: false, erreur: "sql54" };
     if (lu.contact.illisibles.length) return { ok: false, erreur: "cle_absente" };
     let s: Awaited<ReturnType<typeof sanctionsDe>>;
     try {
       s = await sanctionsDe(svc, lu.contact, qui, maintenant);
-    } catch {
-      return { ok: false, erreur: "cle_absente" };
+    } catch (e) {
+      return { ok: false, erreur: e instanceof ErreurLecture ? "lecture" : "cle_absente" };
     }
     for (const liste of ["ue", "onu"] as const) {
       const source = liste === "ue" ? "sanctions_ue" : "sanctions_onu";
@@ -1131,7 +1224,7 @@ export async function lancerFiltrage(svc: SupabaseClient, qui: string, input: { 
         sanctions_liste_id: l.id,
         meilleur_score: r.meilleur_score,
       });
-      if (error) continue;
+      if (error) return { ok: false, erreur: "ecriture" };
       faits++;
       if (r.resultat !== "aucune_correspondance") aExaminer++;
     }
@@ -1145,12 +1238,12 @@ export async function lancerFiltrage(svc: SupabaseClient, qui: string, input: { 
 export async function revoirFiltrage(svc: SupabaseClient, qui: string, input: { filtrageId?: unknown; revue?: unknown }, maintenant: Date = new Date()): Promise<Retour> {
   if (typeof input?.filtrageId !== "string" || !UUID.test(input.filtrageId) || !estDans(REVUES_FILTRAGE, input.revue)) return { ok: false, erreur: "saisie" };
   const { data: f, error: eL } = await svc.from("kyc_filtrages").select("id,dossier_id,resultat,revue").eq("id", input.filtrageId).maybeSingle();
-  if (eL && estAbsent(eL)) return { ok: false, erreur: "sql50" };
+  if (eL) return { ok: false, erreur: estAbsent(eL) ? "sql50" : "lecture" };
   if (!f) return { ok: false, erreur: "introuvable" };
   if (f.revue) return { ok: false, erreur: "deja_revu" };
   if (f.resultat !== "a_examiner") return { ok: false, erreur: "pas_a_examiner" };
   const d = await chargerDossier(svc, f.dossier_id);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   if (!(await tracer(svc, qui, d, `revue filtrage ${input.revue}`))) return { ok: false, erreur: "journal" };
   const { error } = await svc
     .from("kyc_filtrages")
@@ -1164,8 +1257,9 @@ export async function enregistrerFiltrageManuel(svc: SupabaseClient, qui: string
   if (!(SOURCES_MANUELLES as readonly unknown[]).includes(input?.source) || !estDans(RESULTATS_FILTRAGE, input.resultat)) return { ok: false, erreur: "saisie" };
   if (typeof input.date !== "string" || !DATE.test(input.date)) return { ok: false, erreur: "date" };
   const d = await chargerDossier(svc, input.dossierId, "partie_id");
-  if (!d) return { ok: false, erreur: "introuvable" };
-  const { data: p } = await svc.from("crm_parties").select("contact_id").eq("id", d.partie_id as string).maybeSingle();
+  if (typeof d === "string") return { ok: false, erreur: d };
+  const { data: p, error: eP } = await svc.from("crm_parties").select("contact_id").eq("id", d.partie_id as string).maybeSingle();
+  if (eP) return { ok: false, erreur: "lecture" };
   if (!p) return { ok: false, erreur: "introuvable" };
   if (!(await tracer(svc, qui, d, `filtrage ${input.source}`))) return { ok: false, erreur: "journal" };
   const { error } = await svc.from("kyc_filtrages").insert({ dossier_id: d.id, contact_id: p.contact_id, source: input.source, resultat: input.resultat, fait_le: `${input.date}T12:00:00Z` });
@@ -1187,14 +1281,16 @@ export async function enregistrerBeneficiaire(
   if (rbeDate && !DATE.test(rbeDate)) return { ok: false, erreur: "date" };
   if (input.rbeDepose === true && !rbeDate) return { ok: false, erreur: "date" };
   const d = await chargerDossier(svc, input.dossierId, "partie_id");
-  if (!d) return { ok: false, erreur: "introuvable" };
-  const { data: p } = await svc.from("crm_parties").select("contact_id,societe_representee_id,contact:crm_contacts!crm_parties_contact_id_fkey(type_contact)").eq("id", d.partie_id as string).maybeSingle();
+  if (typeof d === "string") return { ok: false, erreur: d };
+  const { data: p, error: eP } = await svc.from("crm_parties").select("contact_id,societe_representee_id,contact:crm_contacts!crm_parties_contact_id_fkey(type_contact)").eq("id", d.partie_id as string).maybeSingle();
+  if (eP) return { ok: false, erreur: "lecture" };
   if (!p) return { ok: false, erreur: "introuvable" };
   const r = p as unknown as { contact_id: string; societe_representee_id: string | null; contact: { type_contact: string } | { type_contact: string }[] | null };
   const c = Array.isArray(r.contact) ? r.contact[0] : r.contact;
   const societe = c?.type_contact === "societe" ? r.contact_id : r.societe_representee_id;
   if (!societe) return { ok: false, erreur: "pas_societe" };
-  const { data: per } = await svc.from("crm_contacts").select("id").eq("reference", ref).maybeSingle();
+  const { data: per, error: ePer } = await svc.from("crm_contacts").select("id").eq("reference", ref).maybeSingle();
+  if (ePer) return { ok: false, erreur: "lecture" };
   if (!per || per.id === societe) return { ok: false, erreur: "contact_inconnu" };
   if (!(await tracer(svc, qui, d, `beneficiaire ${ref}`))) return { ok: false, erreur: "journal" };
   const { error } = await svc.from("kyc_beneficiaires").upsert(
@@ -1211,4 +1307,64 @@ export async function enregistrerBeneficiaire(
     { onConflict: "societe_id,personne_id" },
   );
   return error ? { ok: false, erreur: erreurBase(error) } : { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Fin des 5 ans : effacement CONFIRME d'un dossier (audit A9, A37, E9)
+// ---------------------------------------------------------------------------
+
+/**
+ * Efface un dossier dont la conservation est terminee : ses fichiers (ceux
+ * cites en base et ceux restes dans son dossier de stockage), puis ses lignes,
+ * le dossier en dernier. Jamais appele par une tache automatique : seulement
+ * par un administrateur qui tape la reference du dossier.
+ *   - toute lecture en panne, tout doute sur la date : rien n'est efface ;
+ *   - dossier ou affaire liee a une alerte interne : refus, sans en dire la
+ *     raison (l'alerte reste reservee au responsable) ;
+ *   - journal ecrit avant ; une etape en echec s'arrete la, et un second essai
+ *     termine le travail.
+ */
+export async function effacerDossierEchu(svc: SupabaseClient, qui: string, input: { dossierId?: unknown; confirmation?: unknown }, maintenant: Date = new Date()): Promise<Retour> {
+  const non = (erreur: CodeErreur): Retour => ({ ok: false, erreur });
+  const d = await chargerDossier(svc, input?.dossierId, "partie_id,fin_conservation,ppe_preuve_chemin");
+  if (typeof d === "string") return non(d);
+  if (!REF_DOSSIER.test(d.reference) || typeof input.confirmation !== "string" || input.confirmation.trim().toUpperCase() !== d.reference) return non("confirmation");
+
+  const { data: partie, error: eP } = await svc.from("crm_parties").select("affaire_id,crm_affaires(fin_relation)").eq("id", d.partie_id as string).maybeSingle();
+  if (eP) return non(estAbsent(eP) ? "sql50" : "lecture");
+  if (!partie) return non("introuvable");
+  const p = partie as unknown as Record<string, unknown>;
+  const fin = conservationDossier(d.fin_conservation, un(p.crm_affaires)?.fin_relation);
+  if (!conservationEchue(fin, aujourdhuiLux(maintenant))) return non("pas_echu");
+
+  for (const [colonne, id] of [["dossier_id", d.id], ["affaire_id", p.affaire_id as string]] as const) {
+    const { data, error } = await svc.from("kyc_alertes").select("id").eq(colonne, id).limit(1);
+    if (error || !data) return non("lecture");
+    if (data.length) return non("effacement_reserve");
+  }
+
+  const { data: pieces, error: ePi } = await svc.from("kyc_pieces").select("fichier_chemin").eq("dossier_id", d.id);
+  const { data: filtrages, error: eF } = await svc.from("kyc_filtrages").select("preuve_chemin").eq("dossier_id", d.id);
+  if (ePi || eF || !pieces || !filtrages) return non("lecture");
+  const espace = svc.storage.from(BUCKET_CONFORMITE);
+  const cites = [d.ppe_preuve_chemin, ...pieces.map((x) => x.fichier_chemin), ...filtrages.map((x) => x.preuve_chemin)];
+  const chemins = new Set(cites.filter((x): x is string => typeof x === "string" && x.startsWith(`${d.reference}/`)));
+  // Fichiers d'anciennes pieces remplacees : plus cites en base, mais dans le dossier du client.
+  for (const categorie of ["piece", "filtrage", "ppe"]) {
+    const { data, error } = await espace.list(`${d.reference}/${categorie}`, { limit: PAGE });
+    if (error || !data || data.length >= PAGE) return non("lecture");
+    for (const f of data) chemins.add(`${d.reference}/${categorie}/${f.name}`);
+  }
+
+  if (!(await tracer(svc, qui, d, `effacement confirme, conservation finie le ${fin}, ${chemins.size} fichier(s)`))) return non("journal");
+  if (chemins.size) {
+    const { error } = await espace.remove([...chemins]);
+    if (error) return non("effacement");
+  }
+  for (const table of ["kyc_pieces", "kyc_filtrages", "kyc_parcours_attentes"]) {
+    const { error } = await svc.from(table).delete().eq("dossier_id", d.id);
+    if (error && !(table === "kyc_parcours_attentes" && estAbsent(error))) return non("effacement");
+  }
+  const { error } = await svc.from("kyc_dossiers").delete().eq("id", d.id);
+  return error ? non("effacement") : { ok: true };
 }

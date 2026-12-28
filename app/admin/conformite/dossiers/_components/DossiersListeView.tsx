@@ -7,18 +7,22 @@ import { codes, DECISIONS, NIVEAUX_RISQUE } from "@/lib/conformite/listes";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
+import { EffacerEchuForm } from "./DossierFormulaires";
 
 export type DossiersListeProps = {
   lignes: LigneDossier[];
   rappels: Rappel[];
   filtre: FiltreListe;
-  compteurs: Record<FiltreListe, number>;
+  /** null : dossiers non lus, aucun chiffre a montrer. */
+  compteurs: Record<FiltreListe, number> | null;
   aujourdhui: string;
   sql50: boolean;
   cleAbsente: boolean;
+  /** Journal ou lecture en panne : ni liste, ni « aucun dossier ». */
+  erreur?: "journal" | "lecture";
 };
 
-export function DossiersListeView({ lignes, rappels, filtre, compteurs, aujourdhui, sql50, cleAbsente }: DossiersListeProps) {
+export function DossiersListeView({ lignes, rappels, filtre, compteurs, aujourdhui, sql50, cleAbsente, erreur }: DossiersListeProps) {
   const t = useTranslations("admin_dossier");
   const tl = useTranslations("admin_listes");
   const colonnes = ["dossier", "contact", "affaire", "role", "avancement", "risque", "decision", "revue"] as const;
@@ -35,8 +39,14 @@ export function DossiersListeView({ lignes, rappels, filtre, compteurs, aujourdh
       </header>
       {!sql50 ? <p className="k-note">{t("sql50")}</p> : null}
       {cleAbsente ? <p className="k-error">{t("cle_absente")}</p> : null}
+      {erreur ? (
+        <div className="k-band k-band-orange" role="alert">
+          <strong>{t(`liste.refus_${erreur}_titre`)}</strong>
+          <span>{t(`liste.refus_${erreur}`)}</span>
+        </div>
+      ) : null}
 
-      <section className="k-section" aria-labelledby="kyc-rappels">
+      {erreur ? null : <section className="k-section" aria-labelledby="kyc-rappels">
         <h2 className="k-h2" id="kyc-rappels">
           {t("liste.rappels")}
         </h2>
@@ -48,7 +58,7 @@ export function DossiersListeView({ lignes, rappels, filtre, compteurs, aujourdh
                 ? t("liste.rappel_filtrage", { dossier: r.dossier, contact: r.contact, source: tl(`sources_filtrage.${r.source}`), jours: r.jours })
                 : r.type === "revue"
                   ? t("liste.rappel_revue", { dossier: r.dossier, contact: r.contact, date: dateCourte(r.date) })
-                  : t("liste.rappel_expiration", { dossier: r.dossier, contact: r.contact, date: dateCourte(r.date) })}
+                  : t(`liste.rappel_${r.type}`, { dossier: r.dossier, contact: r.contact, date: dateCourte(r.date) })}
             </span>
             {r.type === "filtrage" || r.date < aujourdhui ? (
               <span className="k-todo">{t(`liste.type_${r.type}`)}</span>
@@ -57,22 +67,33 @@ export function DossiersListeView({ lignes, rappels, filtre, compteurs, aujourdh
             )}
           </a>
         ))}
-      </section>
+      </section>}
+
+      {/* Fin des 5 ans : jamais d'effacement automatique, un dossier a la fois, reference tapee. */}
+      {filtre === "a_effacer" && lignes.length ? (
+        <section className="k-section" aria-labelledby="kyc-effacer">
+          <h2 className="k-h2" id="kyc-effacer">
+            {t("liste.effacer_section")}
+          </h2>
+          <p className="k-sub">{t("liste.effacer_intro")}</p>
+          {lignes.map((l) => (l.id ? <EffacerEchuForm key={l.id} dossierId={l.id} reference={l.reference} /> : null))}
+        </section>
+      ) : null}
 
       <div className="k-wrap" role="group" aria-label={t("liste.filtres_aria")}>
         {FILTRES_LISTE.map((f) => (
           <a
             key={f}
             href={f === "tous" ? "/admin/conformite/dossiers" : `/admin/conformite/dossiers?filtre=${f}`}
-            className={f === filtre ? "k-chip k-chip-on" : f === "a_decider" && compteurs[f] > 0 ? "k-chip k-chip-orange" : "k-chip"}
+            className={f === filtre ? "k-chip k-chip-on" : (f === "a_decider" || f === "a_effacer") && compteurs && compteurs[f] > 0 ? "k-chip k-chip-orange" : "k-chip"}
             aria-current={f === filtre ? "page" : undefined}
           >
-            {t(`liste.filtres.${f}`)} · {compteurs[f]}
+            {t(`liste.filtres.${f}`)}{compteurs ? ` · ${compteurs[f]}` : null}
           </a>
         ))}
       </div>
 
-      {lignes.length === 0 ? <ListeVide cle={filtre === "tous" ? "conformite.dossiers" : "conformite.dossiers_filtre"} /> : null}
+      {lignes.length === 0 && !erreur ? <ListeVide cle={filtre === "tous" ? "conformite.dossiers" : "conformite.dossiers_filtre"} /> : null}
       {/* Les lignes sont des liens : les explications sont dans une legende au-dessus. */}
       {niveaux.length ? (
         <p className="k-wrap">
