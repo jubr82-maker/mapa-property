@@ -180,6 +180,22 @@ Lancés : 150. Réussis : 129. En échec : 21. Le compte des contrôles existant
 | scripts/test-types-biens.mts | oui | 15 / 0 | | oui ; exemptions à la main | liste de 3 types écrite à la main dans un composant |
 | scripts/test-vendeurs.mts | oui | 12 / 1 | PÉRIMÉ, :174-185 : compare tout lib/estimation au commit 8d34d3a sauf une liste à la main ; display.ts (affichage), facturation.ts et parametres.ts ont été ajoutés depuis. Diff lu : aucun coefficient ni calcul du moteur touché | en partie | lib/crm/vendeurs.ts : relance sans accord |
 
+### Contrôles et mesures sans le nom « test »
+
+Les trois check-* lisent le build déjà présent dans .next (non refait) : à relancer après un nouveau build.
+
+| Script | Lancé | Réussis / échoués | Cause de l'échec | Vérifie vraiment ? | Défaut temporaire proposé |
+|---|---|---|---|---|---|
+| scripts/controle-statique-serie4.mts | oui | 29 / 1 | PÉRIMÉ, :118 : exige 5 textes du questionnaire (`see_range`, `contact_note_optional`, `contact_note_detail`, `detail_needs_contact`, `cta_detail`) retirés le 27 décembre, quand le prix a cessé d'être affiché. Copie de contrôles de test-security : deux copies à tenir | en partie : texte ; un essai peut finir en « NON VERIFIE » avec sortie 0 (:98) | app/admin/properties/actions.ts : retirer `property_deleted` |
+| scripts/controle-estimateur.mts | oui | réussi (aucun plafond dépassé) | | oui pour les plafonds ; 13 écarts de plus de 20 % et 2 variations seulement signalés | lib/estimation/engine.ts : ne plus appliquer le plafond |
+| scripts/controle-ecarts-communes.mts | oui | mesure seule (131 lignes calculées) | | NON comme contrôle : sort toujours 0 et avale toute erreur du moteur (:15-17), la commune passe alors en « sans prix » | lib/estimation/engine.ts : une erreur levée ; la sortie restera 0 |
+| scripts/securite-ia/cherche-cles.mjs | oui (fichiers suivis) | réussi, aucune clé | | oui ; fichiers de plus de 2 Mo ignorés sans le dire (:39), erreur de lecture avalée (:36) | une fausse clé dans un fichier de test |
+| scripts/seo/check-titles.mjs | oui | ÉCHEC : 1 sur 231 pages | VRAI DÉFAUT : description Google de 157 caractères, limite 155 (/de/biens/ladenlokal-bettembourg-85566897) | oui, mais sans build il afficherait « 0 page » et sortirait 0 | messages/fr.json : un titre en double |
+| scripts/seo/check-social.mjs --build | oui | ÉCHEC : 6 sur 336 pages | Pages introuvables seulement (page-introuvable et test-bandeaux, 3 langues) : le titre de partage est celui de l'accueil. Pages en noindex, que ce contrôle n'écarte pas, au contraire de check-titles | oui ; 0 page controlée donne aussi une réussite | lib/seo-page-meta.ts : og:title différent |
+| scripts/seo/check-alts.mjs | oui | ÉCHEC : 720 cas sur 2 568 images, 231 pages | Les mêmes 3 cas sur chaque page, donc le gabarit commun, plus 1 sur quelques pages. Alt vide sans aria-hidden ou alt en double ; nature exacte à lire avec `--detail` | en partie : un alt vide seul est permis par les normes, le contrôle est plus strict ; 0 image donne une réussite | un composant d'image sans alt |
+| scripts/seo/mesure-unicite-villes.mts | oui | mesure seule | | non, ne juge rien (le seuil est vérifié par test-etape1b-villes) | sans objet |
+| scripts/seo/measure-meta.mts | oui | 0 à corriger sur 276 | | en partie : sort 0 même s'il trouve des défauts ou des erreurs d'import (:67, :85-86) | un titre de 70 caractères ; la sortie restera 0 |
+
 ## Non lancés
 
 | Script | Raison |
