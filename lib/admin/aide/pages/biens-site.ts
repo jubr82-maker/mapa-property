@@ -140,7 +140,7 @@ export const PAGES_BIENS_SITE: readonly AideDePage[] = [
     ],
     questions: [
       { question: "Pourquoi enregistrer onglet par onglet ?", reponse: "Seul l'onglet affiché est enregistré. Si tu changes d'onglet avant, ce que tu viens d'écrire peut être perdu." },
-      { question: "Pourquoi ma fiche est-elle revenue en brouillon ?", reponse: "Cela arrive quand tu enregistres un onglet où le statut n'est pas affiché. Va dans l'onglet 4, choisis de nouveau « Publié » et enregistre." },
+      { question: "Le statut change-t-il quand j'enregistre un autre onglet ?", reponse: "Non. La fiche garde son statut. Il se change seulement dans l'onglet 4." },
       { question: "Pourquoi la publication est-elle bloquée ?", reponse: "Il manque le titre, le type de bien, le pays ou le prix. L'onglet 4 te dit ce qui manque." },
       { question: "Puis-je récupérer une fiche supprimée ?", reponse: "Non, la suppression est définitive. Si tu hésites, choisis plutôt le statut « Retiré » : la fiche quitte le site et reste ici." },
     ],
@@ -235,14 +235,14 @@ export const PAGES_BIENS_SITE: readonly AideDePage[] = [
     but: "Ranger les documents de l'agence et choisir lesquels sont ouverts aux visiteurs du site.",
     etapes: [
       "Donne un titre au document et choisis sa catégorie.",
-      "Choisis le fichier : un PDF ou une image.",
+      "Choisis le fichier : un PDF, une image, un fichier Word ou Excel.",
       "Vérifie la visibilité, puis ajoute le document.",
     ],
     questions: [
       { question: "Que veut dire « Public » ?", reponse: "Les visiteurs du site peuvent ouvrir le document. Garde ce choix pour une plaquette ou des conditions générales, jamais pour un papier de client." },
       { question: "Le lien ne s'ouvre plus, pourquoi ?", reponse: "Les liens marchent pendant 60\u00a0minutes. Recharge la page pour en avoir de nouveaux." },
-      { question: "Mon fichier est refusé, que faire ?", reponse: "Vérifie que c'est un PDF ou une image, et qu'il ne dépasse pas 20\u00a0Mo." },
-      { question: "Puis-je récupérer un document supprimé ?", reponse: "Non, il quitte la liste pour de bon. Garde une copie si tu hésites. Le fichier lui-même reste dans le stockage : pour l'effacer aussi, demande à Julien." },
+      { question: "Mon fichier est refusé, que faire ?", reponse: "Vérifie que c'est un PDF, une image, un fichier Word ou Excel, et qu'il ne dépasse pas 20\u00a0Mo." },
+      { question: "Puis-je récupérer un document supprimé ?", reponse: "Non, il quitte la liste et son fichier est effacé pour de bon. Garde une copie si tu hésites." },
     ],
   },
 
@@ -426,7 +426,7 @@ export const PAGES_BIENS_SITE: readonly AideDePage[] = [
     questions: [
       { question: "Où se voient les avis publiés ?", reponse: "Dans la partie des avis de la page d'accueil." },
       { question: "« Marquer comme relu » publie-t-il l'avis ?", reponse: "Non. Cela dit seulement à l'équipe que quelqu'un l'a lu." },
-      { question: "Puis-je corriger le texte d'un client ?", reponse: "Une faute de frappe, oui. Ne change jamais le sens ni la note : un avis doit rester celui du client." },
+      { question: "Puis-je corriger le texte d'un client ?", reponse: "Ne modifie jamais le texte ni la note d'un avis client, même pour une faute de frappe." },
     ],
   },
   {

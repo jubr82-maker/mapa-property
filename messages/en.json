@@ -2571,7 +2571,7 @@
     "add_title": "Add a document",
     "field_title": "Title",
     "field_category": "Category",
-    "field_file": "File (PDF or image, 20 MB maximum)",
+    "field_file": "File (PDF, image, Word or Excel, 20 MB maximum)",
     "field_visibility": "Public visibility",
     "visibility_hint": "Accessible to website visitors",
     "submit": "Add document",

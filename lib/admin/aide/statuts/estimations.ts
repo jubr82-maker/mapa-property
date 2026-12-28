@@ -31,7 +31,7 @@ export const STATUTS_ESTIMATIONS = {
   "mandats_suivi.new": { nom: "Nouveau", veutDire: "Le mandat vient d'être créé. Personne ne le suit encore.", change: "Tu changes le statut de suivi dans la fiche du mandat." },
   "mandats_suivi.in_progress": { nom: "En cours", veutDire: "Quelqu'un s'occupe de ce mandat.", change: "Tu changes le statut de suivi dans la fiche du mandat." },
   "mandats_suivi.on_hold": { nom: "En suspens", veutDire: "Le travail est en pause, par exemple en attente d'une réponse.", change: "Tu changes le statut de suivi dans la fiche du mandat." },
-  "mandats_suivi.validated": { nom: "Validé", veutDire: "Le dossier est vérifié et accepté.", change: "Tu changes le statut de suivi dans la fiche du mandat." },
+  "mandats_suivi.validated": { nom: "Validé", veutDire: "Le dossier est complet, vérifié et accepté par Julien.", change: "Tu changes le statut de suivi dans la fiche du mandat." },
   "mandats_suivi.rejected": { nom: "Exclu", veutDire: "Nous ne donnons pas suite.", change: "Tu changes le statut de suivi dans la fiche du mandat. Écris le motif : il reste dans l'historique." },
   "mandats_suivi.completed": { nom: "Traité", veutDire: "Il n'y a plus rien à faire sur ce mandat.", change: "Tu changes le statut de suivi dans la fiche du mandat." },
   "mandats.actif": { nom: "Actif", veutDire: "Le mandat est en cours.", change: "Tu le changes dans « Modifier le mandat »." },

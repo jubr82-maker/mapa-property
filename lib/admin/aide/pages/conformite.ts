@@ -94,7 +94,7 @@ export const PAGES_CONFORMITE: readonly AideDePage[] = [
       { question: "À quoi sert « Reprendre » ?", reponse: "Il ouvre la première question qui attend une réponse." },
       { question: "Que faire des « Autres informations » ?", reponse: "Ce sont des informations du dossier que les questions ne demandent pas. Relis-les et complète ce que tu connais." },
       { question: "Tout est fait mais la décision ne s'ouvre pas, pourquoi ?", reponse: "La fiche KYC du client a encore un point à régler. Appuie sur le bouton qui l'ouvre et suis la liste." },
-      { question: "Puis-je changer une réponse après la décision ?", reponse: "Oui, avec « Modifier ». Préviens la personne qui a validé le dossier : sa décision reposait sur l'ancienne réponse." },
+      { question: "Puis-je changer une réponse après la décision ?", reponse: "Oui, avec « Modifier ». Arrête-toi et préviens Frédéric Mannis, responsable du contrôle anti-blanchiment, ou Julien, son suppléant." },
     ],
   },
   {

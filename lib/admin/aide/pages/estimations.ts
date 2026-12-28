@@ -17,7 +17,7 @@ export const PAGES_ESTIMATIONS: readonly AideDePage[] = [
       { question: "Vente ou convenance ?", reponse: "Vente : le client pense vendre. La visite est gratuite et sans engagement. Convenance : succession, séparation, banque ou curiosité. La visite et le rapport écrit sont payants. L'avis de valeur en ligne est gratuit dans les deux cas.", lexique: "convenance" },
       { question: "Qui fait la facture ?", reponse: "Fred fait toutes les factures. Le back-office n'en crée aucune et ne donne aucun numéro. Il suit trois étapes : À facturer, Facturée avec le numéro donné par Fred, puis Payée." },
       { question: "Que voit le client, et quand ?", reponse: "Tout de suite : les prix officiels de sa commune. Ensuite, sous 24\u00a0h (48\u00a0h le week-end) : ton avis de valeur indicatif, par e-mail. En convenance, le rapport écrit part seulement après le paiement.", lexique: "avis-de-valeur" },
-      { question: "Que faire si le client ne répond plus ?", reponse: "Ouvre sa demande et propose un affinage par e-mail, une seule fois et seulement s'il a donné son accord. Note ce que tu as fait. La page Vendeurs montre les relances à valider. Si rien ne vient, mets la demande à « Clos ».", lexique: "relance", lien: { href: "/admin/vendeurs", texte: "Ouvrir les vendeurs" } },
+      { question: "Que faire si le client ne répond plus ?", reponse: "Ouvre sa demande et propose un affinage par e-mail, une seule fois et seulement s'il a donné son accord. Note ce que tu as fait. La page Vendeurs montre les relances à valider. Si le client n'a pas répondu au bout de 30 jours, passe la demande en « Clos ».", lexique: "relance", lien: { href: "/admin/vendeurs", texte: "Ouvrir les vendeurs" } },
       { question: "Que veut dire « À qualifier » ?", reponse: "La demande n'a pas de raison. Rien ne peut partir au client avant ce choix. Ouvre la demande et choisis la raison en haut de la page." },
     ],
   },
@@ -32,7 +32,7 @@ export const PAGES_ESTIMATIONS: readonly AideDePage[] = [
       { question: "Combien coûte la visite en convenance ?", reponse: "350\u00a0€ HT pour un appartement jusqu'à 150\u00a0m², 500\u00a0€ HT pour une maison jusqu'à 350\u00a0m², 650\u00a0€ HT au-delà. Immeuble, terrain, commerce et bureau sont sur devis. Toujours + TVA 17\u00a0%.", lexique: "ht" },
       { question: "Qui fait la facture ?", reponse: "C'est Fred. Donne-lui les données de facturation de cette page. Quand il t'a donné le numéro, note-le avec « Marquer facturée ». Marque « Payée » quand l'argent est arrivé." },
       { question: "Que voit le client, et quand ?", reponse: "Il voit tout de suite les prix officiels de sa commune. Il reçoit l'avis de valeur sous 24\u00a0h (48\u00a0h le week-end), avec un PDF. En convenance, le rapport écrit part seulement quand la demande est Payée. Il ne voit jamais tes notes internes." },
-      { question: "Le client ne répond plus, que faire ?", reponse: "Choisis « Proposer un affinage par e-mail ». Cet e-mail part une seule fois, et seulement si le client a donné son accord. Écris une note avec la date. Si rien ne vient, passe le statut à « Clos »." },
+      { question: "Le client ne répond plus, que faire ?", reponse: "Choisis « Proposer un affinage par e-mail ». Cet e-mail part une seule fois, et seulement si le client a donné son accord. Écris une note avec la date. Si le client n'a pas répondu au bout de 30 jours, passe la demande en « Clos »." },
     ],
   },
   {
@@ -79,7 +79,7 @@ export const PAGES_ESTIMATIONS: readonly AideDePage[] = [
     etapes: ["Choisis la section : Vente, Recherche ou Location.", "Choisis un onglet de suivi, ou cherche un client.", "Ouvre un mandat pour le modifier ou ajouter une note."],
     questions: [
       { question: "Comment créer un mandat ?", reponse: "Ouvre la demande du client, puis choisis « Convertir en mandat ». Le site reprend ses informations. Il n'y a pas de bouton de création sur cette page.", lien: { href: "/admin/leads", texte: "Ouvrir les demandes" } },
-      { question: "Exclusif, semi-exclusif, simple ou autonome : quelle différence ?", reponse: "Exclusif : le vendeur confie la vente à MAPA Property seulement. Simple : il peut passer aussi par d'autres agences. Semi-exclusif : entre les deux. Autonome : il gère sa vente et nous l'aidons sur la partie juridique.", lexique: "mandat-exclusif" },
+      { question: "Exclusif, semi-exclusif, simple ou autonome : quelle différence ?", reponse: "Exclusif : le vendeur confie la vente à MAPA Property seulement. Simple : il peut passer aussi par d'autres agences. Semi-exclusif : le vendeur garde le droit de vendre lui-même à une personne de son entourage. Pour tout le reste, MAPA Property est sa seule agence. Autonome : il gère sa vente et nous l'aidons sur la partie juridique.", lexique: "mandat-exclusif" },
       { question: "Pourquoi un mandat a-t-il deux statuts ?", reponse: "Le statut de suivi dit où en est ton travail. L'autre dit où en est le mandat : actif, vendu, loué, expiré ou résilié." },
       { question: "Un mandat expire-t-il tout seul ?", reponse: "Non. À la date de fin, c'est à toi de changer le statut dans la fiche du mandat." },
     ],
@@ -133,7 +133,7 @@ export const PAGES_ESTIMATIONS: readonly AideDePage[] = [
       { question: "Pourquoi le statut « Compromis signé » est-il refusé ?", reponse: "Il reste au moins un point qui bloque la signature. Lis le bandeau orange, règle les points, puis recommence. « En cours » et « Abandonnée » sont toujours possibles." },
       { question: "Que fait le bouton « Relancer » ?", reponse: "Il note la relance et ouvre ta messagerie avec un e-mail prêt. Rien ne part tout seul : tu relis, puis tu envoies.", lexique: "relance" },
       { question: "À quoi sert le dossier KYC de chaque partie ?", reponse: "La loi demande de vérifier l'identité des clients et l'origine de l'argent. Sans dossier complet, on ne signe pas.", lexique: "kyc", lien: { href: "/admin/conformite/dossiers", texte: "Ouvrir les dossiers KYC" } },
-      { question: "Les locations sont-elles toujours contrôlées ?", reponse: "Les contrôles sont demandés à partir de 10 000\u00a0€ de loyer par mois. En dessous, ils restent possibles si un élément du dossier le justifie. Pour une vente, ils sont toujours demandés." },
+      { question: "Les locations sont-elles toujours contrôlées ?", reponse: "Location : les contrôles anti-blanchiment sont obligatoires dès que le loyer mensuel atteint 10\u00a0000\u00a0€ ou plus. Vente : toujours." },
       { question: "Je ne connais pas encore le notaire, que faire ?", reponse: "Coche « Inconnu pour l'instant ». Le document écrira « à préciser ». Pense à le remplir avant l'acte." },
     ],
   },
@@ -170,7 +170,7 @@ export const PAGES_ESTIMATIONS: readonly AideDePage[] = [
     etapes: ["Choisis le type d'affaire et le bien.", "Écris le prix de vente ou le loyer mensuel.", "Choisis « Créer l'affaire », puis ajoute les parties."],
     questions: [
       { question: "Que faut-il au minimum ?", reponse: "Le type, le bien et le prix suffisent pour commencer. Le reste s'ajoute dans la fiche de l'affaire." },
-      { question: "Pourquoi le type de location change-t-il tout seul ?", reponse: "Il suit le loyer. À partir de 10 000\u00a0€ par mois, la loi demande plus de contrôles." },
+      { question: "Pourquoi le type de location change-t-il tout seul ?", reponse: "Il suit le loyer. Location : les contrôles anti-blanchiment sont obligatoires dès que le loyer mensuel atteint 10\u00a0000\u00a0€ ou plus. Vente : toujours." },
       { question: "Le bien n'est pas encore dans le site, que faire ?", reponse: "Choisis « Aucun bien pour l'instant ». Tu peux quand même créer l'affaire." },
     ],
   },
@@ -196,7 +196,7 @@ export const PAGES_ESTIMATIONS: readonly AideDePage[] = [
     questions: [
       { question: "Que veut dire la part de l'agent ?", reponse: "C'est le pourcentage de la commission hors taxe qui revient à l'agent. Le reste va à MAPA Property.", lexique: "ht" },
       { question: "Pourquoi la classe 1a est-elle fermée ?", reponse: "Le calcul de cette classe n'existe pas encore dans le site. Choisis la classe 1 ou 2, et ne te fie pas au résultat pour une personne en classe 1a." },
-      { question: "À quoi sert le solde de départ ?", reponse: "C'est l'argent déjà présent dans la réserve de l'agent à sa date de début. Il peut être négatif." },
+      { question: "À quoi sert le solde de départ ?", reponse: "La réserve de l'agent, c'est le surplus de l'année précédente qui n'a pas servi à payer les salaires. Le solde de départ est son montant à la date de début. Il peut être négatif." },
       { question: "Un changement modifie-t-il les ventes ?", reponse: "Non. Il change seulement les calculs de la page Rémunération." },
     ],
   },

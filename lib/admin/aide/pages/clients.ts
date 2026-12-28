@@ -18,7 +18,7 @@ export const PAGES_CLIENTS: readonly AideDePage[] = [
     questions: [
       { question: "Quelle différence entre un lead et un contact ?", reponse: "Un lead est une demande reçue. Un contact est la fiche d'une personne, avec toutes ses demandes et son historique.", lexique: "lead" },
       { question: "Pourquoi certains projets portent-ils une étoile ?", reponse: "Le projet n'a pas été noté à la main : il est déduit des demandes reçues. Ouvre la fiche et note-le pour enlever l'étoile." },
-      { question: "Que veut dire « À anonymiser » ?", reponse: "La personne n'a pas donné signe de vie depuis plus de 3 ans et n'est pas cliente. Ses données doivent être effacées. Rien ne se fait sans ta confirmation." },
+      { question: "Que veut dire « À anonymiser » ?", reponse: "La personne n'a pas donné signe de vie depuis plus de 3 ans et n'est pas cliente. Après le délai prévu, ses données sont anonymisées : nom, coordonnées et messages sont retirés, les statistiques restent. Rien ne se fait sans ta confirmation." },
       { question: "Quand un bien est-il compté comme compatible ?", reponse: "Quand il est publié, à 8 km au plus d'une commune cherchée, avec un score de 50\u00a0% ou plus." },
       { question: "Pourquoi l'export demande-t-il un code et une empreinte ?", reponse: "Le fichier contient les données de tous les contacts. Le contrôle est donc renforcé, et chaque export est noté dans le journal.", lien: { href: "/admin/journal-securite", texte: "Ouvrir le Journal de sécurité" } },
     ],

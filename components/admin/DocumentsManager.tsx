@@ -87,7 +87,7 @@ export function DocumentsManager({ documents }: { documents: Doc[] }) {
               type="file"
               name="file"
               required
-              accept="application/pdf,image/*"
+              accept="application/pdf,image/*,.doc,.docx,.xls,.xlsx"
               className="block w-full font-sans text-sm"
             />
           </Field>

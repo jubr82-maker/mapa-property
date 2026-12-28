@@ -181,7 +181,7 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
     questions: [
       { question: "Pourquoi noter l'heure ?", reponse: "Un délai de 72 heures part de la découverte de la fuite." },
       { question: "Dois-je supprimer ce qui a fuité ?", reponse: "Non, ne supprime rien. Garde les preuves et exporte le journal de sécurité en PDF.", lien: { href: "/admin/journal-securite", texte: "Ouvrir le Journal de sécurité" } },
-      { question: "Puis-je prévenir moi-même un client ?", reponse: "Non, pas seul. Cette décision se prend avec Julien, après avoir évalué le risque." },
+      { question: "Puis-je prévenir moi-même un client ?", reponse: "Non, pas seul. Cette décision se prend avec Frédéric Mannis, gérant, et Julien, après avoir évalué le risque." },
     ],
   },
   {
@@ -256,7 +256,7 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
     but: "Choisir un nouveau mot de passe pour ton compte.",
     etapes: ["Écris ton nouveau mot de passe, puis écris-le une seconde fois.", "Enregistre, puis connecte-toi avec lui."],
     questions: [
-      { question: "Le lien n'est plus valable, que faire ?", reponse: "Demande un nouveau lien. Seul le dernier reçu compte." },
+      { question: "Le lien n'est plus valable, que faire ?", reponse: "Demande un nouveau lien. Utilise toujours le dernier lien reçu." },
       { question: "Comment choisir un bon mot de passe ?", reponse: "Prends une phrase longue que toi seul connais. N'utilise pas celui d'un autre site." },
       { question: "Où le garder ?", reponse: "Dans un gestionnaire de mots de passe. Ne l'écris ni dans un e-mail, ni sur un papier." },
     ],

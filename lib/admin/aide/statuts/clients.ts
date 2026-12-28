@@ -29,7 +29,7 @@ export const STATUTS_CLIENTS = {
 
   "contacts_controle.ok": { nom: "OK", veutDire: "Ce contrôle est bon. Rien à faire.", change: "Le prochain lancement des contrôles." },
   "contacts_controle.a_faire": { nom: "À faire par toi", veutDire: "Il manque une information ou une vérification de ta part. La phrase en dessous dit laquelle.", change: "Toi : complète ce qui manque, puis relance les contrôles." },
-  "contacts_controle.bloquant": { nom: "Bloquant", veutDire: "On ne peut pas continuer avec ce client tant que ce point n'est pas réglé.", change: "Une vérification. Arrête-toi et préviens Julien." },
+  "contacts_controle.bloquant": { nom: "Bloquant", veutDire: "On ne peut pas continuer avec ce client tant que ce point n'est pas réglé.", change: "Une vérification. Arrête-toi et préviens Frédéric Mannis, responsable du contrôle anti-blanchiment, ou Julien, son suppléant." },
 
   "contacts_validation.valide": { nom: "Client validé", veutDire: "Tous les contrôles étaient bons et une personne de l'équipe a validé le client.", change: "Tout seul : la validation est retirée si une information utile change ou si un contrôle n'est plus bon." },
   "contacts_validation.retiree": { nom: "Validation retirée", veutDire: "Le client était validé, mais quelque chose a changé depuis.", change: "Toi : relance les contrôles, puis valide de nouveau." },
