@@ -77,7 +77,17 @@ test("enregistrement : tout le code avant le rendu identique (etat, calculs, env
   // Avant : logicOf(form) comparee telle quelle. Maintenant : le changement
   // EXACT de la serie 4 est retire d'abord, le reste reste compare octet pour octet.
   // Audit IA67 (28 dec. 2026) : meme methode, texte exact de la fonction ajoutee.
-  assert.equal(saveSansSerie4(logicOf(formulaireSansIA67(form))).replace(TYPE_IMPORTS, ""), logicOf(formBefore).replace(TYPE_IMPORTS, ""));
+  // Audit I17 (28 dec. 2026) : la liste NUMERIC_KEYS, qui ne servait que de type,
+  // est devenue le type NumericKey. Remise sous son ancienne ecriture, les memes
+  // champs dans le meme ordre : un champ ajoute ou retire se voit toujours.
+  const TYPE = /\/\*\* Champs du formulaire saisis en texte et enregistres en nombre\. \*\/\ntype NumericKey = Extract<\n {2}keyof FormState,\n((?: {2}\| "[a-z_]+"\n)+)>;\n/;
+  const LISTE = "key: (typeof NUMERIC_KEYS)[number])";
+  assert.equal(form.split("key: NumericKey)").length, 2, "NumericKey sert une fois");
+  const sansI17 = (src: string) =>
+    src
+      .replace(TYPE, (_, l: string) => `const NUMERIC_KEYS = [\n${l.replace(/ {2}\| ("[a-z_]+")\n/g, "  $1,\n")}] as const satisfies readonly (keyof FormState)[];\n`)
+      .replace("key: NumericKey)", LISTE);
+  assert.equal(sansI17(saveSansSerie4(logicOf(formulaireSansIA67(form)))).replace(TYPE_IMPORTS, ""), logicOf(formBefore).replace(TYPE_IMPORTS, ""));
 });
 test("modele d'annonce et choix de la page de ville inchanges", () => {
   for (const p of ["lib/listing/listing-data.ts", "components/admin/CityPageSelect.tsx"]) assert.equal(read(p), before(p), p);
