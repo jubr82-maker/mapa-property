@@ -197,7 +197,62 @@ Aucun refus. Aucune commande interdite : terminal utilisé pour `git ls-files`, 
 
 ## C. Accès
 
-<!-- PARTIE C -->
+_Premier lot : routes, actions, jetons et contrôles. Les pages suivent dans un second lot._
+
+La liste complète, avec la ligne de chaque garde, est dans `docs/audit-20261228/liste-acces.md`.
+
+### Tableau des défauts
+
+| N° | Gravité | Fichier:ligne | Défaut | Preuve | Correction proposée |
+|---|---|---|---|---|---|
+| C1 | IMPORTANT | proxy.ts:129-132, 170 ; lib/admin/idle.ts | La fermeture après 30 minutes d'inactivité peut être contournée par celui qui a déjà les cookies de session (ordinateur laissé ouvert, cookies copiés). | `loginInProgress` devient vrai pour tout POST vers /admin/login avec un en-tête `next-action` quelconque, et un cookie d'activité neuf est posé. Les cookies `mapa_admin_presence` et `mapa_passkey_attempt` ne sont pas signés : une valeur fabriquée est acceptée, même avec une date future. | Signer ces cookies, refuser une date future, et ne jamais rafraîchir une session déjà inactive. |
+| C2 | MINEUR | app/admin/passkey-actions.ts:66-81 | La fin de la connexion par Passkey peut être appelée sans passer par Turnstile. | `attemptIsOpen` lit un cookie non signé. La Passkey elle-même reste vérifiée par Supabase. | Signer le cookie (même correction que C1). |
+| C3 | IMPORTANT | app/admin/presence, app/admin/reseaux/image, app/admin/reseaux/quiz/[id]/image, app/admin/auth/callback, app/l/[code], sitemaps (route.ts) | Aucun des contrôles d'accès lus ne vérifie les routes placées hors de app/api. Retirer leur garde ne ferait rien échouer. | scripts/test-etape1-portes.mts:155 parcourt `app/api/admin` seulement. Les gardes sont présentes dans le code aujourd'hui (l.9, l.13, l.13). | Parcourir tout `app/` pour trouver les `route.ts`, exécuter les refus, et une liste fermée de routes publiques avec leur raison. |
+| C4 | IMPORTANT | scripts/security/audit-inventory.mjs:97-100, 140-142, 197 | L'inventaire automatique déclare protégées des pages et routes qu'il n'a pas vérifiées. | Toute page admin et toute route sous app/admin reçoit la note « C » d'office. Les actions Passkey manquent dans la liste des exceptions. Le script finit en succès même s'il trouve une faille. | Chercher la garde dans chaque fichier, finir en échec si elle manque. |
+| C5 | IMPORTANT | scripts/test-etape1-portes.mts:56-73 ; scripts/security/test-security.ts:1576, 1585 | 15 pages admin sur 114 sont vraiment exécutées par le contrôle. Les autres sont vérifiées par lecture du texte seulement. | Liste écrite à la main (l.73). Le contrôle du texte ne connaît que `.from(`, `supabaseService(`, `loadX(`, `fetchX(` avant la garde : il ne voit ni `lireX`, ni `chargerX`, ni `generateMetadata`, ni les layouts. | Exécuter les 114 pages dans les trois refus avec de faux paramètres, et vérifier qu'aucune lecture n'a lieu. |
+| C6 | IMPORTANT | app/api/admin/exports/{leads,liste-attente,mandats,offmarket-requests,estimations,journal-securite} ; app/admin/leads/actions.ts:343 ; app/admin/mandats/actions.ts:271 | Les exports de listes de clients sont moins protégés que l'export des contacts. | Ils partent sur un simple GET avec le second facteur de la session. L'export des contacts exige POST, un code de moins de 10 minutes et la Passkey (lib/conformite/acces.ts). | Même triple vérification pour toute liste complète de clients. |
+| C7 | MINEUR | scripts/security/test-security.ts:92, 188 ; scripts/test-gardes-actions.mts:39, 46 | Ces deux contrôles ne voient qu'une forme d'écriture des actions. | Seulement `export async function NOM(`. Pas `export const`, `export { x }`, ni les réexports. « use server » est cherché dans les 50 à 60 premiers caractères. Une action écrite dans un .tsx échappe à tous. Aucun cas aujourd'hui (manifeste du build). **portes** compense en partie en lisant les exports réels. | Échouer sur toute forme non reconnue, et sur tout « use server » hors d'un fichier d'actions. |
+| C8 | MINEUR | scripts/test-etape1-portes.mts:114 | Les actions de connexion sont exclues par leur nom, sans regarder le fichier. | `AUTH_FLOW` est une liste de noms : une action nommée pareil ailleurs échapperait au contrôle. | Exclure par fichier et nom. |
+| C9 | MINEUR | app/api/admin/performance/bundle/route.ts.disabled:10-23 | Route éteinte avec une garde trop large : la réactiver ouvrirait l'accès à tout compte connecté. | Pas de liste d'adresses, pas de second facteur. Aucun contrôle ne regarde les `.disabled`. | Supprimer le fichier. |
+| C10 | MINEUR | app/api/garder-contact/route.ts:21 ; admin/ventes-realisees:22 ; cms/content:53 ; cms/tokens:48 ; properties/[id]/photos:28 | Le corps de la demande est lu sans limite de taille propre. | `req.json()` direct. La liste des routes du contrôle (portes l.258-263) est écrite à la main et oublie garder-contact et espace-vendeur. | Lecture bornée commune, et découverte automatique dans le contrôle. |
+| C11 | MINEUR | app/api/admin/ventes-realisees/[id]/route.ts ; app/admin/conformite/actions.ts:102 ; mandats/actions.ts:80, 113, 127, 235, 254 ; documents/actions.ts:73 ; offmarket/actions.ts:743 ; lib/vendeur/gestion.ts | L'admin peut lire « enregistré » ou « supprimé » alors qu'aucune ligne n'a changé. | Seule l'erreur de la base est testée, jamais le nombre de lignes touchées. | Demander la ligne modifiée (`select`) et répondre « introuvable » si elle manque. |
+| C12 | MINEUR | app/l/[code]/route.ts | Un visiteur peut gonfler le compteur de clics d'un lien. | Chaque GET compte un clic, sans limite de débit. | Limite par visiteur ; continuer la redirection dans tous les cas. |
+| C13 | MINEUR | conformite/actions.ts:102 ; mandats/actions.ts:188 ; leads/actions.ts:211 ; reviews/actions.ts:51, 66 ; reseaux/quiz/actions.ts ; emails/actions.ts:126, 204 ; estimations/prix-annonces/actions.ts ; blog (images, création, modification) ; properties photos et vidéo ; routes upload-video, cms/revalidate, ventes-realisees, estimations | Des actions qui changent des données, un prix, une commission ou une publication ne laissent aucune ligne au journal. | Aucun appel à `logAdminAction`, `logSensitive` ni `journaliser` dans ces fonctions. | Ajouter la ligne, sans donnée client. Un contrôle qui exige une ligne de journal pour chaque action qui écrit. |
+| C14 | MINEUR | app/api/admin/exports/avis-de-valeur et avis-indicatif (route.ts) | Ces deux documents sortent même si le journal est indisponible. | `logAdminAction` au lieu de `logSensitive`, qui arrête l'export. | Utiliser `logSensitive`. |
+| C15 | MINEUR | app/admin/properties/[id]/espace-vendeur/actions.ts:55-60 et lib/vendeur/gestion.ts:170 ; lib/conformite/ppe.ts:49 ; affaires/actions.ts (ajouterPartieAction) | L'appartenance de l'objet n'est pas vérifiée dans trois actions de l'admin. | L'alerte d'un lien est marquée vue sans vérifier le bien ; le contrôle PPE est rattaché à un contact sans vérifier qu'il est la partie du dossier ; un contact déjà fusionné peut être ajouté à une affaire, alors que `creerAffaireAction` le refuse (l.81). | Vérifier le lien entre les deux identifiants en base. |
+| C16 | MINEUR | app/admin/properties/actions.ts:917-924 | La purge d'un bien supprime des fichiers sans vérifier qu'ils sont dans le dossier de ce bien. | `purgePropertyMedia` prend tous les chemins cités par `property_images`. `deletePropertyPhoto` vérifie, lui, le dossier (l.301). | Ne supprimer que les chemins qui commencent par l'identifiant du bien. |
+| C17 | MINEUR | app/api/offmarket-request/route.ts:106-110 ; app/api/nda-offmarket/route.ts:86 | Des identifiants internes sont renvoyés au visiteur. | `lead_id`, `request_id`, `nda_id` dans la réponse. | Répondre seulement `ok`. |
+| C18 | MINEUR | app/admin/conformite/alertes/_components/serveur.ts:343-347 | Un signalement est créé même si le journal est indisponible. | Le journal est écrit après la création. Ailleurs dans la conformité, il est écrit avant. | Même ordre partout, ou retour en arrière. |
+| C19 | MINEUR | scripts/test-fuites.mjs | Le contrôle extérieur n'essaie ni les pages à jeton (espace vendeur, préférences, garder le contact) ni app/l, et ne reconnaît pas `export { GET }`. | Lecture du script. Pour les tables oubliées, voir A13. | Essayer un jeton faux et un jeton mal formé sur chaque page à jeton. |
+| C20 | MINEUR | app/admin/properties/actions.ts:711 | Un code technique brut est affiché à l'administrateur. | `location.code` renvoyé tel quel par `createProperty`. | Message en français. |
+
+### Vérifié et bon
+
+- Une seule décision d'accès pour tout l'admin : utilisateur, liste fermée de deux adresses, session active, second facteur.
+- Les 30 routes admin, les 8 routes de nuit et les 57 fichiers d'actions ont leur garde en premier, et son résultat est testé. Aucune action hors d'un fichier dédié.
+- Contrôles lancés : portes, 27 réussis et 0 échec (243 actions, 30 routes, 114 pages) ; gardes, 7 réussis et 0 échec.
+- Jeton de l'espace vendeur : 32 octets au hasard, empreinte seule en base, six mois au plus, coupé si le mandat ou l'affaire change. Réponse identique pour un jeton inconnu, expiré ou coupé. Confirmation par bouton, pas par simple visite.
+- Désabonnement en un clic : POST seulement. Aucun GET lu ne modifie une donnée client (seul le compteur de C12).
+- Secrets des tâches de nuit comparés à temps constant, refus s'ils sont absents.
+- Pages `test-bandeaux` et `test-scroll` fermées en production par proxy.ts.
+- Alertes internes : responsable et suppléant revérifiés, refus écrit au journal.
+
+### À vérifier sur la vraie base ou par Julien
+
+- Réglages Supabase : durée maximale de session, inactivité, forme du lien de changement de mot de passe.
+- Turnstile configuré en production : lib/admin/captcha.ts laisse passer si les clés sont absentes.
+- Longueur de CRON_SECRET, ALERTES_CRON_SECRET et REVALIDATE_SECRET : le code n'impose aucun minimum. Regarder la longueur seulement, sans la communiquer.
+- Règle d'accès de `mandats` ouverte à tout compte connecté, citée dans mandats/actions.ts:30-37 : remplacée par le SQL 45 ou encore active ?
+- Les règles `is_mapa_admin` exigent-elles le second facteur ?
+- Fonctions de la base pour les préférences e-mail : appelables par un visiteur anonyme ?
+- Jeton des préférences e-mail gardé en clair : voir A12.
+- La seconde adresse admin de la liste est-elle toujours voulue ?
+
+### Refus et commandes hors règle
+
+- Aucun refus de permission ni de bac à sable.
+- Erreur déclarée : en lisant `.next/server/server-reference-manifest.json` pour compter les actions, la clé de chiffrement locale du build est apparue à la dernière ligne. Elle n'est ni recopiée ni utilisée. Elle est refaite à chaque build si aucune clé fixe n'est réglée.
+- Non lancés, réservés à Julien : test-security, test-fuites. Non lancé car il écrit des fichiers : audit-inventory.
 
 ## D. Secrets
 
