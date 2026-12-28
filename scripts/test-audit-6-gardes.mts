@@ -77,8 +77,11 @@ await test("C4, C7 : l'inventaire et le controle de Julien utilisent ces regles 
   for (const f of ["gardePage(", "gardeRouteAdmin(", "gardeAction(", "exportsDActions("]) assert.ok(inv.includes(f), f);
   assert.match(inv, /if \(matrixRows !== total \|\| gardesManquantes\.length\) process\.exit\(1\)/);
   assert.ok(!/Mistral/.test(inv), "service retire");
-  const sec = read("scripts/security/test-security.ts");
-  for (const f of ["exportsDActions(", "usageUseServer(", "ACTIONS_CONNEXION"]) assert.ok(sec.includes(f), f);
+  // 28 dec. 2026 : ces controles sont dans la partie sans cle, que la suite de Julien appelle.
+  const suite = read("scripts/security/test-security.ts");
+  assert.ok(suite.includes('import("./controles-statiques")') && suite.includes(".controlesStatiques(m)"), "la suite de Julien lance la partie sans cle");
+  const sec = read("scripts/security/controles-statiques.ts");
+  for (const f of ["exportsDActions(", "usageUseServer(", "ACTIONS_CONNEXION", "methodesExportees(", "envoisComptes("]) assert.ok(sec.includes(f), f);
   assert.ok(!/use server["'\\\]\/)]+\.test\(read\(f\)\.slice/.test(sec), "plus de recherche dans les premiers caracteres");
 });
 await test("H13 : un gestionnaire POST de forme inconnue n'est plus remplace par tout le fichier", () => {
@@ -87,10 +90,32 @@ await test("H13 : un gestionnaire POST de forme inconnue n'est plus remplace par
   assert.match(String(g.corpsDuPost('async function handlePost(req: Request) {\n  b();\n}\nexport const POST = withFormEvents("x", handlePost);\n')), /b\(\)/);
   assert.equal(g.corpsDuPost('import { verifyTurnstile } from "x";\nexport { POST } from "./autre";'), null);
 });
+await test("N1 : chaque facon d'exporter une methode est lue, ou signalee", () => {
+  const lire = (s: string) => g.methodesExportees(s);
+  const noms = (s: string) => lire(s).methodes.map((m: { nom: string }) => m.nom);
+  assert.deepEqual(noms("export function POST(req: Request) {\n  return handlePost(req);\n}\n\nasync function handlePost(req: Request) {\n  verifyTurnstile();\n}\n"), ["POST"]);
+  assert.match(String(g.corpsDuPost("export function POST(req: Request) {\n  return handlePost(req);\n}\n\nasync function handlePost(req: Request) {\n  verifyTurnstile();\n}\n\nfunction autre() {\n  sendMail();\n}\n")), /^(?![\s\S]*sendMail)[\s\S]*verifyTurnstile/);
+  assert.deepEqual(noms('export const dynamic = "force-dynamic";\nexport async function GET() {}\nexport const DELETE = envelopper("x", handleDelete);\nasync function handleDelete() {}\n'), ["GET", "DELETE"]);
+  for (const forme of ["export { x as POST };", "export {\n  GET,\n  POST,\n};", 'export { POST } from "./autre";', 'export * from "./autre";', "export const { GET, POST } = f();", "export const {\n  POST,\n} = f();", "export const POST = async () => {};", "export const POST: H = f;", "export let PUT = f;", 'export const POST = withFormEvents("x", absente);']) {
+    assert.equal(lire(`${forme}\n`).inconnues.length, 1, forme);
+  }
+  assert.deepEqual(lire('// export { x as POST }\nexport const runtime = "nodejs";\nexport type POST = string;\n'), { methodes: [], inconnues: [] });
+});
+await test("N1 : un envoi non compte est vu, dans les deux formes acceptees", () => {
+  const directe = 'async function handlePost(r: Request) {}\nexport const POST = withFormEvents("x", handlePost);\n';
+  assert.equal(g.envoisComptes(directe), true);
+  assert.equal(g.envoisComptes("async function handlePost(r: Request) {}\nexport function POST(r: Request) {\n  return handlePost(r);\n}\n"), false);
+  const vraie = read("app/api/estimate/route.ts");
+  assert.equal(g.envoisComptes(vraie), true, "app/api/estimate");
+  assert.equal(g.envoisComptes(vraie.replace(/withFormEvents\("estimate", /, "(")), false, "compteur retire");
+  assert.equal(g.envoisComptes(vraie.replace(/(export function POST\([^\n]*\n)/, "$1  if (rapide) return handlePost(req);\n")), false, "envoi hors du compteur");
+});
 await test("H13 : les nombres minimaux du controle de Julien collent au vrai depot, sans marge trop large", () => {
-  const sec = read("scripts/security/test-security.ts");
+  const sec = read("scripts/security/controles-statiques.ts");
   const min = Object.fromEntries([...(sec.match(/const MINIMUMS = \{([^}]*)\}/)?.[1] ?? "").matchAll(/(\w+): (\d+)/g)].map((m) => [m[1], Number(m[2])]));
-  const publiques = walk("app/api").filter((f) => f.endsWith("route.ts") && !/app\/api\/(admin|cron)\//.test(f) && /export (async function|const) (POST|PUT|PATCH|DELETE)\b/.test(read(f)));
+  const publiques = walk("app/api").filter((f) => f.endsWith("route.ts") && !/app\/api\/(admin|cron)\//.test(f) && g.methodesExportees(read(f)).methodes.some((m: { nom: string }) => m.nom !== "GET"));
+  assert.ok(publiques.includes("app/api/estimate/route.ts"), "N1 : /api/estimate est verifiee");
+  assert.deepEqual(walk("app/api").filter((f) => f.endsWith("route.ts") && (g.methodesExportees(read(f)).inconnues.length > 0 || g.methodesExportees(read(f)).methodes.length === 0)), [], "forme d'export non lue");
   const client = [...walk("components"), ...walk("app")].filter((f) => f.endsWith(".tsx") && !f.includes("admin"));
   const exemptees = new Set([...(sec.match(/const CAPTCHA_EXEMPT[\s\S]*?\n\};/)?.[0] ?? "").matchAll(/"(app\/api\/[^"]+)":/g)].map((m) => m[1]));
   const protegees = publiques.filter((f) => !exemptees.has(f));
