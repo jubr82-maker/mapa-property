@@ -5,7 +5,7 @@ import { displayableImageSrc } from "@/lib/image-hosts";
 import { CoverImage } from "@/components/blog/CoverImage";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { fetchAllBlogPosts } from "@/lib/data";
+import { fetchAllBlogPostsStrict } from "@/lib/data";
 import { pickLang, type Locale } from "@/lib/types";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
@@ -27,7 +27,8 @@ export default async function BlogIndexPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const posts = await fetchAllBlogPosts();
+  // Base en panne : exception, la page precedente est gardee.
+  const posts = await fetchAllBlogPostsStrict();
   const t = await getTranslations({ locale, namespace: "blog_page" });
   const ta = await getTranslations({ locale, namespace: "author_page" });
 

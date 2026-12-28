@@ -11,6 +11,7 @@ import { pickSimilar, type SimilarCandidate } from "./similar-properties";
 import { pickOtherProperties, type OtherCandidate } from "./other-properties";
 import { coverAlts, canonicalPropertyPaths, type PathSource } from "./listing/property-paths";
 import { blogSlugLower } from "./blog/slug";
+import { baseAbsente, videOuPanne } from "./lecture-publique";
 import { ECB_SOURCE } from "./rates";
 import { BANNER_COLUMNS, availableFirst, bannerOf, type PropertyBanner } from "./property-banner";
 import { LIMITE_ACCUEIL, appliquerOrdre, tableOrdreAbsente, type LigneOrdre, type ListeOrdre } from "./ordre-affichage";
@@ -26,22 +27,22 @@ import type {
 const safeArray = <T>(value: T[] | null | undefined): T[] => value ?? [];
 
 /**
- * Positions choisies dans l'admin (Biens, Ordre d'affichage). Table absente
- * ou en erreur : null, chaque liste garde alors exactement son ordre d'avant
- * (meme principe que withMandateColumn).
+ * Positions choisies dans l'admin (Biens, Ordre d'affichage). Table absente :
+ * null, chaque liste garde alors exactement son ordre d'avant (meme principe
+ * que withMandateColumn). Panne : exception, la page en cache est gardee.
  */
-async function lirePositions(liste: ListeOrdre): Promise<LigneOrdre[] | null> {
-  try {
-    const { data, error } = await supabaseServer().from("ordre_affichage").select("source,item_id,position").eq("liste", liste).order("position", { ascending: true });
-    if (error) {
-      if (!tableOrdreAbsente(error)) console.error("[data] ordre_affichage", safeError(error));
-      return null;
-    }
-    return safeArray(data as LigneOrdre[] | null);
-  } catch (e) {
-    console.error("[data] ordre_affichage", safeError(e));
-    return null;
+async function lirePositionsStrict(liste: ListeOrdre): Promise<LigneOrdre[] | null> {
+  const { data, error } = await supabaseServer().from("ordre_affichage").select("source,item_id,position").eq("liste", liste).order("position", { ascending: true });
+  if (error) {
+    if (!tableOrdreAbsente(error)) console.error("[data] ordre_affichage", safeError(error));
+    return videOuPanne(error, null);
   }
+  return safeArray(data as LigneOrdre[] | null);
+}
+
+/** Memes positions, sans exception : une panne donne null (deja journalisee). */
+async function lirePositions(liste: ListeOrdre): Promise<LigneOrdre[] | null> {
+  return lirePositionsStrict(liste).catch(() => null);
 }
 
 // paths : adresse lisible de la fiche par langue (lib/listing/property-paths.ts).
@@ -112,6 +113,7 @@ export type HomeFeatured = {
     | null;
 };
 
+/** Panne : exception, l'accueil en cache est garde (28 dec. 2026). */
 export async function fetchHomeFeatured(
   limit = LIMITE_ACCUEIL,
   locale = "fr",
@@ -130,7 +132,7 @@ export async function fetchHomeFeatured(
   // Tous les coups de coeur sont lus (la limite s'applique apres le tri) : un
   // bien ancien place en tete par l'admin doit pouvoir sortir en premier.
   const [positions, apimoRes, offmarketRes] = await Promise.all([
-    lirePositions("accueil"),
+    lirePositionsStrict("accueil"),
     withMandateColumn((extra) =>
       sb
         .from("properties")
@@ -146,8 +148,11 @@ export async function fetchHomeFeatured(
       .order("created_at", { ascending: false }),
   ]);
 
-  if (apimoRes.error) console.error("[data] fetchHomeFeatured apimo", safeError(apimoRes.error));
-  if (offmarketRes.error) console.error("[data] fetchHomeFeatured offmarket", safeError(offmarketRes.error));
+  for (const [nom, erreur] of [["apimo", apimoRes.error], ["offmarket", offmarketRes.error]] as const) {
+    if (!erreur) continue;
+    console.error(`[data] fetchHomeFeatured ${nom}`, safeError(erreur));
+    videOuPanne(erreur, null);
+  }
 
   type ApimoRow = {
     id: string;
@@ -411,7 +416,8 @@ export function similarTag(propertyId: string): string {
 /**
  * Biens similaires d'une fiche, mis en cache PAR FICHE (oct. 2026, quotas
  * Vercel) : modifier un bien ne regenere que les fiches dont le bloc le
- * contient (avant ou apres), plus jamais toutes les fiches. Erreur : vide.
+ * contient (avant ou apres), plus jamais toutes les fiches. Panne :
+ * exception, la fiche en cache est gardee.
  */
 export async function fetchSimilarFor(target: SimilarCandidate): Promise<PropertyWithCover[]> {
   try {
@@ -426,7 +432,7 @@ export async function fetchSimilarFor(target: SimilarCandidate): Promise<Propert
     return decorateProperties(raw);
   } catch (e) {
     console.error("[data] fetchSimilarFor", safeError(e));
-    return [];
+    return videOuPanne(e, []);
   }
 }
 
@@ -434,7 +440,7 @@ export async function fetchSimilarFor(target: SimilarCandidate): Promise<Propert
  * Bloc « Autres biens » d'une fiche (nov. 2026, lib/other-properties.ts) :
  * quatre biens publies hors biens similaires, meme cache et memes
  * etiquettes que le bloc des biens similaires (regeneration limitee aux
- * fiches qui montrent le bien modifie). Erreur : liste vide.
+ * fiches qui montrent le bien modifie). Panne : exception, idem.
  */
 export async function fetchOthersFor(target: SimilarCandidate & OtherCandidate): Promise<PropertyWithCover[]> {
   try {
@@ -453,7 +459,7 @@ export async function fetchOthersFor(target: SimilarCandidate & OtherCandidate):
     return decorateProperties(raw);
   } catch (e) {
     console.error("[data] fetchOthersFor", safeError(e));
-    return [];
+    return videOuPanne(e, []);
   }
 }
 
@@ -470,9 +476,11 @@ export function cityPropertiesTag(citySlug: string): string {
 /**
  * Biens publies rattaches a une page de ville (cityForProperty), sans
  * repli : une erreur de lecture leve une exception, la page garde alors son
- * etat precedent (jamais de noindex faute de biens lus).
+ * etat precedent (jamais de noindex faute de biens lus). Site construit sans
+ * cle de base : liste vide, decidee ici, hors du cache.
  */
 export async function fetchCityPropertiesStrict(citySlug: string): Promise<PropertyWithCover[]> {
+  if (baseAbsente()) return [];
   const raw = await unstable_cache(
     async () => {
       const rows = await queryPropertiesRaw();
@@ -491,6 +499,7 @@ export async function fetchCityPropertiesStrict(citySlug: string): Promise<Prope
  * au lieu de passer une ville en noindex faute de biens lus.
  */
 export async function fetchAllPropertiesWithCoverStrict(): Promise<PropertyWithCover[]> {
+  if (baseAbsente()) return [];
   return decorateProperties(await fetchPropertiesRawCached());
 }
 
@@ -682,6 +691,7 @@ export async function fetchPropertyByIdOrSlug(identifier: string): Promise<Prope
 
 // Idem : cache() request-scope, même raison que fetchPropertyByIdOrSlug
 // (generateMetadata a besoin de l'image de cover pour openGraph).
+// Panne : exception, sinon la fiche resterait 30 jours sans photos.
 export const fetchPropertyImages = cache(
   async (propertyId: string): Promise<PropertyImage[]> => {
     const sb = supabaseServer();
@@ -692,7 +702,7 @@ export const fetchPropertyImages = cache(
       .order("sort", { ascending: true });
     if (error) {
       console.error("[data] fetchPropertyImages", safeError(error));
-      return [];
+      return videOuPanne(error, []);
     }
     return selectPublicImages(safeArray<PropertyImage>(data as PropertyImage[] | null));
   },
@@ -704,7 +714,7 @@ export async function fetchOffmarketList(
   return fetchOffmarketListStrict(locale).catch(() => []);
 }
 
-/** Meme liste, mais une panne leve une exception (plan du site, audit I113). */
+/** Meme liste, mais une panne leve une exception (pages en cache et plan du site, audit I113). */
 export async function fetchOffmarketListStrict(
   locale = "fr",
 ): Promise<PropertyOffmarket[]> {
@@ -717,6 +727,7 @@ export async function fetchOffmarketListStrict(
     .order("display_order", { ascending: true });
   if (error) {
     console.error("[data] fetchOffmarketList", safeError(error));
+    if (baseAbsente()) return [];
     throw new Error("offmarket_list_unavailable");
   }
   return mapPublicRows(data, locale);
@@ -726,15 +737,16 @@ export async function fetchOffmarketListStrict(
  * Liste de la page off-market : ordre choisi dans l'admin, puis champ
  * « ordre » des fiches, puis date. Seule cette
  * page l'utilise : les titres numerotes des fiches, ARCOVA et le sitemap
- * gardent fetchOffmarketList (aucune page de plus a regenerer).
+ * gardent la liste sans ordre choisi (aucune page de plus a regenerer).
+ * Panne : exception, la page en cache est gardee.
  */
 export async function fetchOffmarketListOrdonnee(locale = "fr"): Promise<PropertyOffmarket[]> {
-  const positions = await lirePositions("offmarket");
-  if (!positions) return fetchOffmarketList(locale);
+  const positions = await lirePositionsStrict("offmarket");
+  if (!positions) return fetchOffmarketListStrict(locale);
   const { data, error } = await supabaseServer().from("properties_offmarket_public").select("*").order("display_order", { ascending: true });
   if (error) {
     console.error("[data] fetchOffmarketListOrdonnee", safeError(error));
-    return [];
+    return videOuPanne(error, []);
   }
   const rows = safeArray(data as { id: string; created_at: string | null; display_order: number | null }[] | null);
   return mapPublicRows(appliquerOrdre(positions, rows.map((r) => ({ ...r, source: "offmarket" as const })), "offmarket"), locale);
@@ -891,6 +903,7 @@ function mapPublicRows(
   });
 }
 
+/** Panne : exception, l'accueil en cache est garde. */
 export async function fetchPublishedReviews(limit = 12): Promise<Review[]> {
   const sb = supabaseServer();
   const { data, error } = await sb
@@ -901,11 +914,12 @@ export async function fetchPublishedReviews(limit = 12): Promise<Review[]> {
     .limit(limit);
   if (error) {
     console.error("[data] fetchPublishedReviews", safeError(error));
-    return [];
+    return videOuPanne(error, []);
   }
   return safeArray<Review>(data as Review[] | null);
 }
 
+/** Panne : exception, l'accueil en cache est garde. */
 export async function fetchLatestBlogPosts(limit = 3): Promise<BlogPost[]> {
   const sb = supabaseServer();
   const { data, error } = await sb
@@ -916,7 +930,7 @@ export async function fetchLatestBlogPosts(limit = 3): Promise<BlogPost[]> {
     .limit(limit);
   if (error) {
     console.error("[data] fetchLatestBlogPosts", safeError(error));
-    return [];
+    return videOuPanne(error, []);
   }
   return safeArray<BlogPost>(data as BlogPost[] | null).map(withLowerSlug);
 }
@@ -944,7 +958,7 @@ export async function fetchAllBlogPosts(): Promise<BlogPost[]> {
   return fetchAllBlogPostsStrict().catch(() => []);
 }
 
-/** Memes articles, mais une panne leve une exception (plan du site, audit I113). */
+/** Memes articles, mais une panne leve une exception (pages en cache et plan du site, audit I113). */
 export async function fetchAllBlogPostsStrict(): Promise<BlogPost[]> {
   const sb = supabaseServer();
   const { data, error } = await sb
@@ -954,6 +968,7 @@ export async function fetchAllBlogPostsStrict(): Promise<BlogPost[]> {
     .order("published_at", { ascending: false });
   if (error) {
     console.error("[data] fetchAllBlogPosts", safeError(error));
+    if (baseAbsente()) return [];
     throw new Error("blog_posts_unavailable");
   }
   return safeArray<BlogPost>(data as BlogPost[] | null).map(withLowerSlug);

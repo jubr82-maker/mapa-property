@@ -1,9 +1,10 @@
 // Recherches en cours, lecture du site public (oct. 2026). Client anon :
 // la regle d'acces (SQL 18) ne laisse lire que les recherches publiees ou
 // trouvees avec l'accord du client, et les droits par colonne que les
-// champs publics (PUBLIC_SEARCH_COLUMNS). Table absente ou erreur : liste
-// vide, jamais d'exception (comme lib/data.ts).
+// champs publics (PUBLIC_SEARCH_COLUMNS). Table absente : liste vide. Base en
+// panne : exception, la page en cache est gardee (lib/lecture-publique.ts).
 import { unstable_cache } from "next/cache";
+import { videOuPanne } from "@/lib/lecture-publique";
 import { supabaseServer } from "@/lib/supabase-server";
 import { cityForPlace } from "@/lib/internal-links";
 import { placeKey } from "@/lib/geo/lu-place-match";
@@ -29,13 +30,13 @@ const fetchSearchesCached = unstable_cache(
   { revalidate: 2592000, tags: [SEARCHES_TAG] }, // secours 30 jours ; etiquette revalidee a chaque enregistrement
 );
 
-/** Recherches lisibles ; table absente ou erreur : liste vide (non mise en cache). */
+/** Recherches lisibles ; table absente : liste vide (non mise en cache) ; panne : exception. */
 async function fetchSearches(): Promise<PublicSearch[]> {
   try {
     return await fetchSearchesCached();
   } catch (e) {
     console.error("[searches] lecture publique", safeError(e));
-    return [];
+    return videOuPanne(e, []);
   }
 }
 
@@ -54,7 +55,7 @@ export async function fetchPublicSearchesStrict(): Promise<PublicSearch[]> {
     return await fetchSearchesCached();
   } catch (e) {
     if (/property_searches.*(does not exist|schema cache)|could not find the table/i.test(e instanceof Error ? e.message : "")) return [];
-    throw e;
+    return videOuPanne(e, []);
   }
 }
 
@@ -106,7 +107,7 @@ export async function fetchSearchesForPlace(places: (string | null | undefined)[
     )();
   } catch (e) {
     console.error("[searches] lecture publique (localite)", safeError(e));
-    return [];
+    return videOuPanne(e, []);
   }
 }
 
@@ -133,6 +134,6 @@ export async function fetchSearchesForCity(citySlug: string): Promise<PublicSear
     )();
   } catch (e) {
     console.error("[searches] lecture publique (commune)", safeError(e));
-    return [];
+    return videOuPanne(e, []);
   }
 }

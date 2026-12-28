@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
-import { fetchOffmarketList } from "@/lib/data";
+import { fetchOffmarketListStrict } from "@/lib/data";
 import { OtherOffmarket } from "@/components/offmarket/OtherOffmarket";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
@@ -33,7 +33,8 @@ export default async function OffmarketArcovaPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const list = await fetchOffmarketList(locale);
+  // Base en panne : exception, la page precedente est gardee.
+  const list = await fetchOffmarketListStrict(locale);
   return (
     <>
       <PageBreadcrumb locale={locale} path="/off-market/arcova" />

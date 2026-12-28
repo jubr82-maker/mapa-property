@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import { offmarketFicheMetadata } from "@/lib/offmarket-seo";
 import { notFound } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { fetchOffmarketByIdStrict, fetchOffmarketList } from "@/lib/data";
+import { fetchOffmarketByIdStrict, fetchOffmarketList, fetchOffmarketListStrict } from "@/lib/data";
 import { routing } from "@/i18n/routing";
 import { pageAlternates } from "@/lib/seo";
 import { BackButton } from "@/components/ui/BackButton";
@@ -83,7 +83,7 @@ export async function generateMetadata({
   // uniquement), uniques par fiche. Aucune adresse, prix ni detail.
   const [property, all] = await Promise.all([
     fetchOffmarketByIdStrict(id, locale),
-    fetchOffmarketList(locale),
+    fetchOffmarketListStrict(locale),
   ]);
   if (!property) return { alternates: pageAlternates(locale, `/off-market/${id}`) };
   return offmarketFicheMetadata(locale, property, all);
@@ -98,7 +98,7 @@ async function OffMarketDetailPage({
   setRequestLocale(locale);
 
   // Base en panne : exception, la page precedente est gardee (audit I46).
-  const [property, offmarketList] = await Promise.all([fetchOffmarketByIdStrict(id, locale), fetchOffmarketList(locale)]);
+  const [property, offmarketList] = await Promise.all([fetchOffmarketByIdStrict(id, locale), fetchOffmarketListStrict(locale)]);
   if (!property) notFound();
 
   const t = await getTranslations({ locale, namespace: "offmarket" });

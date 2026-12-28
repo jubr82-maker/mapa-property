@@ -141,7 +141,10 @@ async function revalidateSimilarContaining(ids: string[]): Promise<void> {
     const othersAfter = pickOtherProperties(f, fresh, { exclude: similarAfter.map((p) => p.id) });
     const after = [...similarAfter, ...othersAfter].some((p) => changed.has(p.id));
     // Avant : lu dans le cache des blocs (lecture en base seulement si absent).
-    const before = after || (await fetchSimilarFor(f)).some((p) => changed.has(p.id)) || (await fetchOthersFor(f)).some((p) => changed.has(p.id));
+    // Lecture impossible : fiche regeneree par prudence, l'enregistrement du
+    // bien n'echoue jamais pour cela.
+    const montre = async () => (await fetchSimilarFor(f)).some((p) => changed.has(p.id)) || (await fetchOthersFor(f)).some((p) => changed.has(p.id));
+    const before = after || (await montre().catch(() => true));
     if (after || before) revalidateTag(similarTag(f.id), { expire: 0 });
   }
 }

@@ -40,7 +40,10 @@ export async function loadCityPages(supabase: SupabaseClient): Promise<CityPages
       partial = true;
       return [];
     }),
-    fetchPublicSearches(),
+    fetchPublicSearches().catch(() => {
+      partial = true;
+      return [];
+    }),
     Promise.all(CITY_LANGS.map(async (l) => [l, longTextOf(await getTranslations({ locale: l, namespace: "seo_long" }))] as const)).then((e) => new Map(e)),
   ]);
   // Table absente (SQL pas lance) et panne de lecture ne se disent pas pareil (I206).

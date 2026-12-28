@@ -1,7 +1,9 @@
 // Questions frequentes, lecture du site public (oct. 2026). Client anon :
 // la regle d'acces (SQL 23) ne laisse lire que les lignes publiees. Table
-// absente ou erreur : liste vide, jamais d'exception (comme lib/data.ts).
+// absente : liste vide. Base en panne : exception pour les pages en cache
+// (lib/lecture-publique.ts), liste vide pour Elena.
 import { unstable_cache } from "next/cache";
+import { videOuPanne } from "@/lib/lecture-publique";
 import { supabaseServer } from "@/lib/supabase-server";
 import { remplirTarifs } from "@/lib/estimation/tarifs-visite";
 import { tarifsPublics } from "@/lib/estimation/tarifs-visite-publics";
@@ -57,13 +59,13 @@ function fetchPageCached(pageKey: string): Promise<FaqRow[]> {
   )();
 }
 
-/** Questions publiees d'une page ; table absente ou erreur : liste vide (non mise en cache). */
+/** Questions publiees d'une page ; table absente : liste vide (non mise en cache) ; panne : exception, la page en cache est gardee. */
 async function fetchPublished(pageKey: string): Promise<FaqRow[]> {
   try {
     return await fetchPageCached(pageKey);
   } catch (e) {
     console.error("[faq] lecture publique", safeError(e));
-    return [];
+    return videOuPanne(e, []);
   }
 }
 

@@ -20,7 +20,7 @@ import { CityClosedSection, CityExperienceSection, CityPricesSection } from "@/c
 import { bannerOf, isClosed } from "@/lib/property-banner";
 import { fetchCityExperience } from "@/lib/city-experience";
 import { observatoirePrices } from "@/lib/observatoire-city";
-import { fetchAllBlogPosts, fetchCityPropertiesStrict } from "@/lib/data";
+import { fetchAllBlogPostsStrict, fetchCityPropertiesStrict } from "@/lib/data";
 import { pickLang } from "@/lib/types";
 import { FaqSection } from "@/components/faq/FaqSection";
 import { cityFaqKey } from "@/lib/faq/keys";
@@ -126,11 +126,11 @@ export default async function VillePage({
   // Indexabilite lue ville par ville (cache city-properties:<ville>), jamais
   // la liste complete des biens : modifier un bien ne regenere pas toutes les
   // pages de ville (quotas Vercel). Une ville du Luxembourg est toujours
-  // indexable ; une erreur de lecture exclut la ville (prudence).
+  // indexable ; une erreur de lecture garde la page precedente.
   const indexableSlugs = new Set<string>();
   for (const c of allCities) {
     if (c.country === "LU" || cityHasOwnContent(c)) indexableSlugs.add(c.slug);
-    else if (city.country !== "LU" && (await fetchCityPropertiesStrict(c.slug).catch(() => [])).length > 0) indexableSlugs.add(c.slug);
+    else if (city.country !== "LU" && (await fetchCityPropertiesStrict(c.slug)).length > 0) indexableSlugs.add(c.slug);
   }
   const nearby = getNearbyCities(city.slug, 4, (c) => indexableSlugs.has(c.slug));
   // Luxembourg-Ville : ses quartiers ; un quartier : lien vers tous les
@@ -151,7 +151,7 @@ export default async function VillePage({
   const ts = await getTranslations({ locale, namespace: "searches_page" });
   const tc = await getTranslations({ locale, namespace: "seo_pages" });
   // Articles du blog rattaches a la commune (champ commune, admin Blog).
-  const cityArticles = (await fetchAllBlogPosts()).filter((b) => b.slug && cityForPlace(b.commune)?.slug === city.slug);
+  const cityArticles = (await fetchAllBlogPostsStrict()).filter((b) => b.slug && cityForPlace(b.commune)?.slug === city.slug);
   const tx = await getTranslations({ locale, namespace: "explore" });
 
   return (
