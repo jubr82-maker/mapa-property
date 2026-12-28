@@ -49,7 +49,8 @@ export type SeoProperty = {
 
 export const SEO_TITLE_MAX = 60;
 export const META_MIN = 150;
-export const META_MAX = 160;
+// 155 : la limite de toutes les pages du site (scripts/seo/check-titles.mjs, H38).
+export const META_MAX = 155;
 
 const pos = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
 
@@ -165,7 +166,7 @@ export function cutOnWord(text: string, max: number): string {
  * modele "{Type} de {surface} avec {chambres} a vendre a {localite},
  * construit en {annee} et renove en {annee}. {Premier atout}. Vente
  * exclusive MAPA Property, {prix}." Accords du modele d'annonce, segments
- * vides retires. Toujours des phrases completes, 160 caracteres au plus :
+ * vides retires. Toujours des phrases completes, 155 caracteres au plus :
  * l'atout tombe d'abord, puis la mention d'exclusivite.
  */
 export function seoFactsDescription(
