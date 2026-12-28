@@ -2598,7 +2598,8 @@
     "err_title_required": "Geben Sie einen Titel ein.",
     "err_file_too_large": "Datei zu groß (maximal 20 MB).",
     "err_field_too_long": "Titel oder Kategorie zu lang.",
-    "err_file_type": "Dateityp nicht erlaubt."
+    "err_file_type": "Dateityp nicht erlaubt.",
+    "err_file_delete": "Die Datei konnte nicht aus dem Speicher gelöscht werden: Das Dokument bleibt in der Liste. Versuchen Sie es gleich noch einmal."
   },
   "admin_cms": {
     "meta_title": "Inhalt der Website, MAPA Verwaltung",

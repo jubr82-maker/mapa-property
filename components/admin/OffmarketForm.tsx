@@ -591,6 +591,7 @@ export function OffmarketForm({
             </Field>
             <Field label={t("form.lockPhotos")}>
               <label className="inline-flex items-center gap-2 text-sm">
+                <input type="hidden" name="photos_locked_present" value="1" />
                 <input
                   type="checkbox"
                   name="photos_locked"
@@ -1207,6 +1208,8 @@ function Toggle({
   const t = useTranslations("admin_offmarket");
   return (
     <label className="inline-flex cursor-pointer items-center gap-2">
+      {/* Sentinelle : une case decochee n'envoie rien, l'action doit savoir qu'elle etait affichee. */}
+      <input type="hidden" name={`${name}_present`} value="1" />
       <input
         type="checkbox"
         name={name}

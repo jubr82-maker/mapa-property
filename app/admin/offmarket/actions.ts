@@ -389,6 +389,9 @@ function buildOffmarketPayload(formData: FormData, propertyType: PropertyType, s
   };
 }
 
+/** Cases du formulaire, chacune avec sa sentinelle `<case>_present` (OffmarketForm.tsx). */
+const CASES_A_COCHER = ["is_coup_de_coeur", "photos_locked", "buanderie", "dressing", "cuisine", "has_piscine"] as const;
+
 // ─── Update payload (non destructif) ─────────────────────────────────────────
 // Construit un payload UPDATE qui ne contient QUE les champs réellement
 // présents dans formData. Les onglets démontés ne wipent plus les colonnes
@@ -419,7 +422,9 @@ function buildOffmarketUpdatePayload(
   // Clés purement calculées (pas de champ form correspondant) : il faut TOUJOURS
   // prendre la valeur recalculée de naive, jamais existing (sinon figées/stale).
   const ALWAYS_FROM_NAIVE = new Set([
-    "surface_terrain_ares",
+    // Calcule depuis surface_terrain : seulement quand ce champ est envoye,
+    // sinon un autre onglet le viderait (28 dec. 2026).
+    ...(formData.has("surface_terrain") ? ["surface_terrain_ares"] : []),
     "is_published",
     "type",
   ]);
@@ -456,6 +461,13 @@ function buildOffmarketUpdatePayload(
     payload.price_on_demand = existing.price_on_demand;
   } else {
     delete payload.price_on_demand;
+  }
+
+  // Meme regle pour toutes les cases a cocher (28 dec. 2026) : la sentinelle
+  // `<case>_present` dit que la case etait a l'ecran ; decochee, elle est
+  // enregistree a false. Sans sentinelle, la valeur en base est gardee.
+  for (const key of CASES_A_COCHER) {
+    if (formData.has(`${key}_present`)) payload[key] = bool(formData.get(key));
   }
 
   // reference : TOUJOURS utiliser existing.reference en édition
@@ -642,42 +654,6 @@ export async function updateOffmarket(id: string, formData: FormData): Promise<A
     return { ok: false, error: (await adminT())("actions.invalidType") };
   }
 
-  const requestedStatus = str(formData.get("status"));
-  const status: OffmarketStatus = ALLOWED_STATUSES.includes(
-    requestedStatus as OffmarketStatus,
-  )
-    ? (requestedStatus as OffmarketStatus)
-    : "draft";
-
-  // Garde serveur : refuse status='published' sans champs critiques.
-  // On lit la base (et non le formData), car le formData ne contient que
-  // les champs de l'onglet actif (cf. OffmarketForm.tsx).
-  if (status === "published") {
-    const { data: existing } = await supabase
-      .from("properties_offmarket")
-      .select("title, country, property_type, price_estimate, price_min, price_custom_text, price_mode")
-      .eq("id", id)
-      .maybeSingle();
-    const t = await adminT();
-    const missing: string[] = [];
-    if (!existing?.title) missing.push(t("guard.missingTitle"));
-    if (!existing?.country) missing.push(t("guard.missingCountry"));
-    if (!existing?.property_type) missing.push(t("guard.missingType"));
-    const hasPriceInfo =
-      existing?.price_mode === "on_request" ||
-      !!existing?.price_estimate ||
-      !!existing?.price_min ||
-      !!existing?.price_custom_text;
-    if (!hasPriceInfo) missing.push(t("guard.missingPrice"));
-    if (missing.length > 0) {
-      return {
-        ok: false,
-        error: t("actions.publishBlocked", { fields: missing.join(", ") }),
-      };
-    }
-  }
-
-  const reference = str(formData.get("reference")) ?? generateOffmarketReference();
   // Lecture de la row existante pour merge non destructif
   const { data: existing, error: fetchErr } = await supabase
     .from("properties_offmarket")
@@ -687,13 +663,54 @@ export async function updateOffmarket(id: string, formData: FormData): Promise<A
   if (fetchErr || !existing) {
     return { ok: false, error: (await adminT())("actions.notFound") };
   }
-  const payload = buildOffmarketUpdatePayload(
-    formData,
-    existing as Record<string, unknown>,
-    propertyType,
-    status,
-  );
-  Object.assign(payload, parseCompositionFromFormData(formData));
+  const avant = existing as Record<string, unknown>;
+
+  // Statut : seul l'onglet Identification l'envoie. Absent du formulaire, le
+  // statut en base est garde (28 dec. 2026) ; une valeur inconnue vaut brouillon.
+  const statutEnvoye = formData.has("status");
+  const requestedStatus = statutEnvoye ? str(formData.get("status")) : avant.status;
+  const status: OffmarketStatus = ALLOWED_STATUSES.includes(
+    requestedStatus as OffmarketStatus,
+  )
+    ? (requestedStatus as OffmarketStatus)
+    : "draft";
+
+  const reference = str(formData.get("reference")) ?? generateOffmarketReference();
+  const payload = buildOffmarketUpdatePayload(formData, avant, propertyType, status);
+  // Composition de l'immeuble : seulement les listes envoyees par l'onglet affiche.
+  for (const [cle, liste] of Object.entries(parseCompositionFromFormData(formData))) {
+    if (formData.has(cle)) payload[cle] = liste;
+  }
+
+  // Garde serveur : refuse status='published' sans champs critiques.
+  // Publication demandee : on lit la base (et non le formData), car le
+  // formData ne contient que les champs de l'onglet actif (OffmarketForm.tsx).
+  // Fiche deja publiee, enregistree depuis un autre onglet : elle le reste,
+  // sauf si cet enregistrement retire un champ critique qu'elle avait.
+  if (status === "published") {
+    const t = await adminT();
+    const manquants = (f: Record<string, unknown>): string[] => {
+      const missing: string[] = [];
+      if (!f.title) missing.push(t("guard.missingTitle"));
+      if (!f.country) missing.push(t("guard.missingCountry"));
+      if (!f.property_type) missing.push(t("guard.missingType"));
+      const hasPriceInfo =
+        f.price_mode === "on_request" ||
+        !!f.price_estimate ||
+        !!f.price_min ||
+        !!f.price_custom_text;
+      if (!hasPriceInfo) missing.push(t("guard.missingPrice"));
+      return missing;
+    };
+    const deja = manquants(avant);
+    const missing = statutEnvoye ? deja : manquants({ ...avant, ...payload }).filter((m) => !deja.includes(m));
+    if (missing.length > 0) {
+      return {
+        ok: false,
+        error: t("actions.publishBlocked", { fields: missing.join(", ") }),
+      };
+    }
+  }
 
   // Sprint I18N (Claude depuis dec. 2026) : auto-traduction des champs FR vers EN+DE.
   // buildOffmarketUpdatePayload n'inclut un champ que si formData l'a

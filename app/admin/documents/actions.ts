@@ -13,6 +13,7 @@ import { assertAdminAction, requireAdmin } from "@/lib/admin/require-admin";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult } from "@/lib/admin/action-result";
 import { logAdminAction } from "@/lib/pilotage/audit";
 import { logSensitive } from "@/lib/security/journal";
+import { removeStoredFile } from "@/lib/storage-signed-url";
 
 async function uploadDocumentImpl(formData: FormData) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
@@ -82,7 +83,13 @@ async function deleteDocumentImpl(id: string) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
   const { user } = await assertAdminAction();
   const supabase = await createSupabaseServerClient();
-  const { data: doc } = await supabase.from("documents").select("title").eq("id", id).maybeSingle();
+  const { data: doc, error: readErr } = await supabase.from("documents").select("title, file_url").eq("id", id).maybeSingle();
+  if (readErr) throw await dbFailure(readErr, "documents");
+  // Le fichier d'abord (28 dec. 2026) : s'il ne peut pas etre efface, la ligne
+  // reste dans la liste et un message le dit. Jamais de fichier oublie.
+  if (doc && (await removeStoredFile("documents", (doc as { file_url?: string | null }).file_url)) === "echec") {
+    throw new ActionFailure((await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_documents" }))("err_file_delete"));
+  }
   const { error } = await supabase.from("documents").delete().eq("id", id);
   if (error) throw await dbFailure(error, "documents");
   await logAdminAction({

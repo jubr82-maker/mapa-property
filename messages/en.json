@@ -2598,7 +2598,8 @@
     "err_title_required": "Enter a title.",
     "err_file_too_large": "File too large (20 MB maximum).",
     "err_field_too_long": "Title or category too long.",
-    "err_file_type": "File type not allowed."
+    "err_file_type": "File type not allowed.",
+    "err_file_delete": "The file could not be erased from storage: the document stays in the list. Try again in a moment."
   },
   "admin_cms": {
     "meta_title": "Website content, MAPA administration",

@@ -23,6 +23,8 @@ export type FakeDb = {
    * par "<espace>/<chemin>", servi sur /storage/v1/object/<espace>/<chemin>.
    */
   storage: Record<string, Buffer>;
+  /** Vrai : l'effacement d'un fichier echoue (panne du stockage). */
+  storagePanne?: boolean;
   /**
    * Filtre « or » de PostgREST, forme simple col.op.valeur separes par des
    * virgules (dec. 2026). Desactive par defaut : les tests existants
@@ -91,6 +93,14 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
     if (url.pathname.startsWith("/storage/v1/object/")) {
       const cle = decodeURIComponent(url.pathname.slice("/storage/v1/object/".length));
       db.calls.push(`storage:${method}`);
+      // Effacement (storage.remove) : espace dans l'adresse, chemins dans le corps ; rend les fichiers effaces.
+      if (method === "DELETE") {
+        if (db.storagePanne) return json({ statusCode: "500", error: "internal", message: "panne simulee" }, 500);
+        const { prefixes } = JSON.parse(String(init?.body ?? "{}")) as { prefixes?: string[] };
+        const la = (prefixes ?? []).filter((p) => db.storage[`${cle}/${p}`]);
+        for (const p of la) delete db.storage[`${cle}/${p}`];
+        return json(la.map((name) => ({ name, bucket_id: cle })));
+      }
       if (method === "GET") {
         const contenu = db.storage[cle];
         if (!contenu) return json({ statusCode: "404", error: "not_found", message: "Object not found" }, 400);

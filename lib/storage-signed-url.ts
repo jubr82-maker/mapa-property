@@ -50,6 +50,31 @@ export function extractStoragePath(
 }
 
 /**
+ * Efface le fichier d'une URL enregistree en base (28 dec. 2026). A appeler
+ * seulement apres la garde admin de l'action. Ne throw jamais :
+ *   - "efface" : le fichier n'est plus dans l'espace de stockage ;
+ *   - "absent" : il n'y etait deja plus (avec la cle de service, une reponse
+ *     vide veut dire « introuvable », jamais « refuse ») ;
+ *   - "externe" : l'adresse n'est pas dans le stockage du site, rien a effacer ;
+ *   - "echec" : il est peut-etre encore la, ne pas retirer la ligne.
+ */
+export async function removeStoredFile(
+  bucket: string,
+  storedUrl: string | null | undefined,
+): Promise<"efface" | "absent" | "externe" | "echec"> {
+  if (!storedUrl || !storedUrl.includes("/storage/v1/object/")) return "externe";
+  const path = extractStoragePath(bucket, storedUrl)?.split("?")[0];
+  if (!path) return "echec";
+  try {
+    const { data, error } = await supabaseService().storage.from(bucket).remove([decodeURIComponent(path)]);
+    if (error || !data) return "echec";
+    return data.length > 0 ? "efface" : "absent";
+  } catch {
+    return "echec";
+  }
+}
+
+/**
  * Derive le chemin depuis une URL permanente stockee en base puis genere
  * une URL signee. Repli sur l'URL d'origine si l'extraction ou la
  * signature echoue (le bucket reste en lecture publique tant que les

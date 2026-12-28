@@ -2598,7 +2598,8 @@
     "err_title_required": "Indiquez un titre.",
     "err_file_too_large": "Fichier trop volumineux (20 Mo maximum).",
     "err_field_too_long": "Titre ou catégorie trop long.",
-    "err_file_type": "Type de fichier non autorisé."
+    "err_file_type": "Type de fichier non autorisé.",
+    "err_file_delete": "Le fichier n'a pas pu être effacé du stockage : le document reste dans la liste. Réessayez dans un instant."
   },
   "admin_cms": {
     "meta_title": "Contenu du site, administration MAPA",
