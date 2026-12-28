@@ -79,7 +79,6 @@ Vague 1 : B1. Vague 3 : tous les autres défauts des fichiers du lot.
 - Lot 8 (IA79), `components/admin/ImportSummaryBanner.tsx:133-135` : dire toujours « non traduit », retirer `countryDefaulted` et `transactionDefaulted`. Les champs facultatifs de `ImportSummary` (`app/admin/properties/import-actions.ts`) pourront ensuite partir.
 - Lot 8 (I133) : `loadListingModels` rend maintenant `illisible` sur chaque langue (`models.fr.illisible`) ; `lib/admin/modeles-lisibles.ts` peut s'en servir.
 - Lot 8 (I124), `lib/pilotage/controle-core.ts:97-104` : `&amp;` décodé trop tôt, donc deux fois.
-- Lot 7, `lib/meta-text.ts` : même vérification, `&amp;` à décoder en dernier.
 - Lot 7 (B14), `components/home/SearchBar.tsx` et `components/property/FilterBar.tsx` : une ville tapée à la main (`city`) va encore dans l'adresse de la page.
 
 Demandes reçues, toutes traitées : lot 1 (A25), lot 4 (F9, F22, F27, F44), lot 6 (D18), lot 8 (IA72, I133).
