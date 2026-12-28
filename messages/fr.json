@@ -5603,6 +5603,12 @@
     "err_transition": "Passage impossible de « {from} » à « {to} ».",
     "err_consent": "Publication impossible : le client n'a pas donné son accord pour une publication anonyme (case à cocher, puis Enregistrer)."
   },
+  "admin_protection": {
+    "search_load_failed": "Les données de cette recherche n'ont pas pu être lues. La fiche reste fermée pour ne rien effacer : recharge la page dans un instant.",
+    "mandate_load_failed": "Le mandat n'a pas pu être lu. Aucune recherche n'est préparée : recharge la page dans un instant.",
+    "search_changed": "Rien n'est enregistré : les données du client ont changé depuis l'ouverture de cette fiche, ou n'ont pas été relues. Recharge la page, puis refais ta modification.",
+    "search_private_changed": "Les données du client ont changé pendant l'enregistrement : elles sont gardées telles quelles. Recharge la page et vérifie la fiche."
+  },
   "backup_report": {
     "subject_success": "Sauvegarde de la base réussie, {date}",
     "subject_failure": "Échec de la sauvegarde, {date}",

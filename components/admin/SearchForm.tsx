@@ -61,6 +61,8 @@ export type SearchFormInitial = {
   auto: Record<string, boolean>;
   consent: boolean;
   client: SearchFormPayload["client"];
+  /** Preuve que les donnees du client ont ete lues, renvoyee a l'enregistrement (IA80). */
+  version: string | null;
 };
 
 type Models = Record<ListingLang, { templates: SearchTemplates; vocab: SearchVocab }>;
@@ -223,6 +225,7 @@ export function SearchForm({ initial, models, mandateLabel }: { initial: SearchF
       auto: src.auto,
       consent: src.consent,
       client: src.client,
+      version: src.version,
     };
   }
 
@@ -243,6 +246,7 @@ export function SearchForm({ initial, models, mandateLabel }: { initial: SearchF
     startTransition(async () => {
       const r = await saveSearch(next.id, payload(next));
       if (!r.ok) return setMsg({ ok: false, text: r.error });
+      set("version", r.version);
       setMsg({ ok: true, text: t("saved", { reference: r.reference }) });
       if (!s.id) router.replace(`/admin/recherches/${r.id}`);
       else router.refresh();

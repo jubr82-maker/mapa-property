@@ -5610,6 +5610,12 @@
     "err_transition": "Cannot go from \"{from}\" to \"{to}\".",
     "err_consent": "Cannot publish: the client has not agreed to anonymous publication (tick the box, then Save)."
   },
+  "admin_protection": {
+    "search_load_failed": "The data for this search could not be read. The form stays closed so that nothing is erased: reload the page in a moment.",
+    "mandate_load_failed": "The mandate could not be read. No search has been prepared: reload the page in a moment.",
+    "search_changed": "Nothing has been saved: the client's details have changed since this form was opened, or were not read. Reload the page, then make your change again.",
+    "search_private_changed": "The client's details changed while saving: they have been kept as they are. Reload the page and check the form."
+  },
   "backup_report": {
     "subject_success": "Database backup succeeded, {date}",
     "subject_failure": "Backup failure, {date}",

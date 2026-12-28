@@ -75,6 +75,15 @@ export type PrivateSearch = {
   source_mandate_id: string | null;
 };
 
+/**
+ * Etat de la partie privee tel qu'il a ete lu (audit du 28 dec. 2026, IA80) :
+ * la fiche le renvoie en enregistrant, le serveur refuse s'il a change. Une
+ * recherche sans partie privee a son propre etat, different de « pas lue ».
+ */
+export function versionPrivee(ligne: unknown): string {
+  return ligne ? `lu:${(ligne as { updated_at?: string | null }).updated_at ?? ""}` : "aucune";
+}
+
 // --- Budget publie -----------------------------------------------------------
 
 function step(n: number): number {

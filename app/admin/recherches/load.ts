@@ -4,10 +4,20 @@ import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
 import { loadListingModels } from "@/lib/listing/model-server";
-import { isSearchType, type SearchStatus } from "@/lib/searches/search";
+import { isSearchType, versionPrivee, type SearchStatus } from "@/lib/searches/search";
 import type { SearchFormInitial } from "@/components/admin/SearchForm";
 
 const EMPTY_TEXT = { fr: "", en: "", de: "" };
+
+/**
+ * La base n'a pas repondu (audit du 28 dec. 2026, IA80). A ne jamais confondre
+ * avec une fiche vide : l'enregistrer effacerait les donnees du client.
+ */
+export class LectureImpossible extends Error {}
+const illisible = (ou: string, code?: string) => {
+  console.error(`[admin/recherches] lecture impossible : ${ou}`, { code: code ?? null });
+  return new LectureImpossible(ou);
+};
 
 export async function searchModels() {
   const m = await loadListingModels();
@@ -36,6 +46,7 @@ export function emptySearch(): SearchFormInitial {
     auto: {},
     consent: false,
     client: { name: "", email: "", phone: "", budget_exact: null, current_address: "", notes: "", source_mandate_id: null },
+    version: null,
   };
 }
 
@@ -62,6 +73,7 @@ export async function searchFromMandate(mandateId: string): Promise<{ initial: S
   const base = "id, client_name, client_email, client_phone, client_city, client_country, property_type, budget_min, budget_max, zones, notes, type_transaction";
   let res = await supabase.from("mandats").select(`${base}, min_bedrooms, min_surface`).eq("id", mandateId).maybeSingle();
   if (res.error) res = await supabase.from("mandats").select(base).eq("id", mandateId).maybeSingle();
+  if (res.error) throw illisible("mandats", res.error.code);
   const init = emptySearch();
   if (!res.data) return { initial: init, label: null };
   const m = ouvrirFormulaire("mandats", res.data as unknown as MandateRow);
@@ -87,12 +99,15 @@ export async function searchFromMandate(mandateId: string): Promise<{ initial: S
   };
 }
 
+/** Recherche complete, null si elle n'existe pas ; leve LectureImpossible si l'une des deux tables n'a pas pu etre lue. */
 export async function loadSearch(id: string): Promise<SearchFormInitial | null> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.from("property_searches").select("*").eq("id", id).maybeSingle();
-  if (error || !data) return null;
+  if (error) throw illisible("property_searches", error.code);
+  if (!data) return null;
   const r = data as Record<string, unknown>;
-  const { data: priv } = await supabase.from("property_search_private").select("*").eq("search_id", id).maybeSingle();
+  const { data: priv, error: privErr } = await supabase.from("property_search_private").select("*").eq("search_id", id).maybeSingle();
+  if (privErr) throw illisible("property_search_private", privErr.code);
   const p = ouvrirFormulaire("property_search_private", (priv ?? {}) as Record<string, unknown>);
   const txt = (k: string) => (typeof r[k] === "string" ? (r[k] as string) : "");
   const sd = (r.search_data && typeof r.search_data === "object" ? r.search_data : {}) as { auto?: Record<string, boolean> };
@@ -122,5 +137,6 @@ export async function loadSearch(id: string): Promise<SearchFormInitial | null> 
       notes: typeof p.notes === "string" ? p.notes : "",
       source_mandate_id: typeof p.source_mandate_id === "string" ? p.source_mandate_id : null,
     },
+    version: versionPrivee(priv),
   };
 }

@@ -5,7 +5,7 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { SearchForm } from "@/components/admin/SearchForm";
-import { emptySearch, searchFromMandate, searchModels } from "@/app/admin/recherches/load";
+import { LectureImpossible, emptySearch, searchFromMandate, searchModels } from "@/app/admin/recherches/load";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,26 @@ export default async function NewSearchPage({ searchParams }: { searchParams: Pr
   const { user } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_searches" });
   const { mandat } = await searchParams;
-  const fromMandate = mandat && /^[0-9a-f-]{36}$/i.test(mandat) ? await searchFromMandate(mandat) : null;
+  let fromMandate: Awaited<ReturnType<typeof searchFromMandate>> | null = null;
+  let enPanne = false;
+  try {
+    fromMandate = mandat && /^[0-9a-f-]{36}$/i.test(mandat) ? await searchFromMandate(mandat) : null;
+  } catch (e) {
+    if (!(e instanceof LectureImpossible)) throw e;
+    enPanne = true;
+  }
+  if (enPanne) {
+    const tp = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_protection" });
+    return (
+      <>
+      <AidePage route="/admin/recherches/new" />
+      <div className="space-y-6">
+        <Retour parent="/admin/recherches" />
+        <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-inset ring-red-200">{tp("mandate_load_failed")}</p>
+      </div>
+      </>
+    );
+  }
   if (fromMandate?.label) await logSensitive({ actor: user.email, action: "view", target: "mandats", id: mandat });
   return (
     <>

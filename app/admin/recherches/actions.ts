@@ -28,12 +28,14 @@ import {
   isSearchType,
   nextSearchReference,
   publicBudgetRange,
+  versionPrivee,
   type SearchStatus,
 } from "@/lib/searches/search";
 import { DONNEE_ILLISIBLE, empreinteAbsente, saisieIllisible, sansEmpreintes, scellerFormulaire } from "@/lib/security/formulaires-crypto";
 import { safeError } from "@/lib/security/safe-log";
 
 const tS = () => getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_searches" });
+const tP = () => getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_protection" });
 const tL = () => getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_listing" });
 
 export type SearchFormPayload = {
@@ -58,9 +60,11 @@ export type SearchFormPayload = {
     notes: string;
     source_mandate_id: string | null;
   };
+  /** Etat de la partie privee lu a l'ouverture (versionPrivee) ; null pour une nouvelle recherche. */
+  version: string | null;
 };
 
-export type SaveSearchResult = { ok: true; id: string; reference: string } | { ok: false; error: string };
+export type SaveSearchResult = { ok: true; id: string; reference: string; version: string } | { ok: false; error: string };
 
 const LANGS: ListingLang[] = ["fr", "en", "de"];
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\u0000/g, "").trim().slice(0, max) : "");
@@ -152,7 +156,15 @@ export async function saveSearch(id: string | null, input: SearchFormPayload): P
     let searchId = id;
     let reference: string;
     let previousCommunes: unknown = null;
+    let priveLu: { updated_at: string | null } | null = null;
     if (searchId) {
+      // Avant toute ecriture (audit du 28 dec. 2026, IA80) : la fiche doit
+      // prouver qu'elle a bien lu les donnees du client, et qu'elles n'ont pas
+      // change depuis. Une lecture en panne n'est jamais une fiche vide.
+      const { data: prv, error: prvErr } = await supabase.from("property_search_private").select("search_id, updated_at").eq("search_id", searchId).maybeSingle();
+      if (prvErr) throw await dbFailure(prvErr, "saveSearch:read_private");
+      priveLu = prv as { updated_at: string | null } | null;
+      if (input.version !== versionPrivee(priveLu)) return { ok: false, error: (await tP())("search_changed") };
       const { data: cur, error: curErr } = await supabase.from("property_searches").select("reference, status, communes").eq("id", searchId).maybeSingle();
       if (curErr) throw await dbFailure(curErr, "saveSearch:read");
       if (!cur) return { ok: false, error: t("err_not_found") };
@@ -194,13 +206,22 @@ export async function saveSearch(id: string | null, input: SearchFormPayload): P
       source_mandate_id: str(c.source_mandate_id, 60) || null,
       updated_at: new Date().toISOString(),
     });
-    let { error: privErr } = await supabase.from("property_search_private").upsert(prive, { onConflict: "search_id" });
-    if (empreinteAbsente(privErr)) ({ error: privErr } = await supabase.from("property_search_private").upsert(sansEmpreintes(prive), { onConflict: "search_id" }));
+    // Jamais d'ecrasement a l'aveugle : ajout si aucune partie privee n'a ete
+    // lue, sinon modification de la ligne lue, et d'elle seule.
+    const ecrirePrive = (valeurs: Record<string, unknown>) => {
+      const table = supabase.from("property_search_private");
+      if (!priveLu) return table.insert(valeurs).select("updated_at");
+      const maj = table.update(valeurs).eq("search_id", searchId!);
+      return (priveLu.updated_at === null ? maj.is("updated_at", null) : maj.eq("updated_at", priveLu.updated_at)).select("updated_at");
+    };
+    let { data: ecrit, error: privErr } = await ecrirePrive(prive);
+    if (empreinteAbsente(privErr)) ({ data: ecrit, error: privErr } = await ecrirePrive(sansEmpreintes(prive)));
     if (privErr) throw await dbFailure(privErr, "saveSearch:private");
+    if (!ecrit?.length) return { ok: false, error: (await tP())("search_private_changed") };
 
     await logAdminAction({ actorEmail: user.email, action: id ? "property_search_updated" : "property_search_created", targetTable: "property_searches", targetId: searchId, diff: { reference } });
     revalidatePublic(reference, previousCommunes, communes);
-    return { ok: true, id: searchId!, reference };
+    return { ok: true, id: searchId!, reference, version: versionPrivee(ecrit[0]) };
   } catch (e) {
     if (e instanceof ActionFailure) return { ok: false, error: e.message };
     const detail = e instanceof Error ? e.message : String(e);

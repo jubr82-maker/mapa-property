@@ -134,6 +134,7 @@ for (const etat of ["SQL 78 lance", "SQL 78 pas encore lance"]) {
     const saisie = {
       transaction: "sale", property_type: "maison", communes: ["Mamer"], bedrooms_min: null, surface_min: null, land_min: null, delay: null, criteria: t3, titles: t3, descriptions: t3, auto: {}, consent: false,
       client: { name: FAUX.nom, email: FAUX.email, phone: FAUX.tel, budget_exact: 850000, current_address: FAUX.adresse, notes: FAUX.notes, source_mandate_id: null },
+      version: null,
     };
     const r = await recherches.saveSearch(null, saisie);
     assert.ok(r.ok, JSON.stringify(r));
@@ -143,7 +144,9 @@ for (const etat of ["SQL 78 lance", "SQL 78 pas encore lance"]) {
     assert.equal(/^h1:/.test(String(p.empreinte_email)), colonnesEmpreinte);
     db.tables.property_searches[0].id = S;
     p.search_id = S;
-    const r2 = await recherches.saveSearch(S, { ...saisie, client: { ...saisie.client, name: "Autre Inventee", email: "" } });
+    // IA80 : une fiche existante ne s'enregistre qu'avec la preuve de sa lecture.
+    assert.equal((await recherches.saveSearch(S, { ...saisie, client: { ...saisie.client, name: "Sans preuve" } })).ok, false);
+    const r2 = await recherches.saveSearch(S, { ...saisie, version: r.version, client: { ...saisie.client, name: "Autre Inventee", email: "" } });
     assert.ok(r2.ok, JSON.stringify(r2));
     assert.equal(db.tables.property_search_private.length, 1);
     assert.equal(db.tables.property_search_private[0].client_email, null);
