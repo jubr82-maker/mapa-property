@@ -8,6 +8,7 @@
 // elle vient de la comptabilite.
 import { revalidatePath } from "next/cache";
 import { requireAdmin, type RequireAdminResult } from "@/lib/admin/require-admin";
+import { accordDemande } from "@/lib/email/accord-demande";
 import { emailClient } from "@/lib/email/layout";
 import { sendMail, type SendMailResult } from "@/lib/email/smtp";
 import { chargerDossier, type DossierAvis } from "@/lib/estimation/avis-serveur";
@@ -111,7 +112,7 @@ export async function envoyerRapportAction(id: string, f: FormData): Promise<Rep
   const bloque = rapportBloque(p.visite.parcours, p.suivi);
   if (bloque) return { ok: false, erreur: bloque };
   if (!p.d.demande.contact_email) return { ok: false, erreur: "sans_email" };
-  if (p.d.demande.consent === false) return { ok: false, erreur: "sans_accord" };
+  if (!accordDemande(p.d.demande))return { ok: false, erreur: "sans_accord" };
   const fichier = f.get("rapport");
   if (!(fichier instanceof File) || !fichier.size) return { ok: false, erreur: "fichier" };
   if (fichier.size > POIDS_MAX) return { ok: false, erreur: "poids" };

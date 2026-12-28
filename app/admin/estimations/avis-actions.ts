@@ -9,6 +9,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin, type RequireAdminResult } from "@/lib/admin/require-admin";
 import { siDefinitif } from "@/lib/documents/texte-provisoire";
+import { accordDemande } from "@/lib/email/accord-demande";
 import { deposerBrouillon } from "@/lib/email/outlook";
 import { sendMail, type SendMailResult } from "@/lib/email/smtp";
 import { attendTarifs, brouillonAvis, chargerDossier, dossierModifie, mailAvis, noterAvisParti, pdfAvis, rangerAvis, type DossierAvis } from "@/lib/estimation/avis-serveur";
@@ -41,7 +42,7 @@ function manqueA(d: DossierAvis): Refus | null {
   const manque = !d.disponible ? "sql70"
     : !parcoursDe(d.demande.inputs?.delaiVente) ? "raison"
     : !d.demande.contact_email ? "sans_email"
-    : d.demande.consent === false ? "sans_accord"
+    : !accordDemande(d.demande) ?"sans_accord"
     : !(calculerAvis(d.avis!).valeur > 0) ? "sans_valeur"
     // Tarifs illisibles : un e-mail qui contient un prix attend, l'avis reste dans Aujourd'hui.
     : attendTarifs(d) ? "tarifs"
