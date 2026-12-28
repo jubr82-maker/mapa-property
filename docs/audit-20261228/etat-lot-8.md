@@ -43,7 +43,11 @@ Tenu à jour à chaque commit.
 | IA55 (estimations) | CORRIGÉ | même contrôle |
 | IA56 | CORRIGÉ | même contrôle |
 | I3 | CORRIGÉ | `components/admin/ValueOpinionGenerator.tsx` : 19 erreurs de lint avant, 0 après, sans désactivation ; document produit inchangé ; `scripts/test-audit-8-estimations.mts` |
-| IA102, IA99 (avis de valeur) | CORRIGÉ | même contrôle |
+| IA102, IA99 (avis de valeur) | CORRIGÉ | 7a4ec1b, même contrôle |
+| I81 | CORRIGÉ | `scripts/test-audit-8-avis-donnees.mts` (8 échecs avant, 10 réussites après, pour le groupe) : réglages illisibles, aucun avis rangé, montré ni envoyable |
+| I91 | CORRIGÉ | même contrôle : la page des réglages dit la panne |
+| IA92 | CORRIGÉ | même contrôle |
+| Délai de `recordFormEvent` (demande du lot 4) | CORRIGÉ | même contrôle : 2 secondes au plus |
 
 ## Demandes à un autre lot
 

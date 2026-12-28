@@ -52,17 +52,24 @@ export async function changerReglagesAction(changements: Changement[], motif: st
   const { reglages, disponible } = await chargerReglages(sb);
   if (!disponible) return { ok: false, erreur: "sql70" };
   let n = 0;
+  let arret = false;
   for (const c of changements) {
     const ancienne = actuel(reglages, c);
     if (ancienne === c.valeur) continue;
     const r = await ecrireReglage(sb, c.genre, c.cle, c.valeur, raison, ancienne);
     // Le site montre le nouveau tarif tout de suite, meme si une ligne suivante echoue.
     if (r.ok && c.cle.startsWith("visite_")) revalidateTag(TARIFS_VISITE_TAG, { expire: 0 });
-    if (!r.ok) return { ok: false, erreur: n ? "partiel" : "enregistrement" };
+    if (!r.ok) {
+      arret = true;
+      break;
+    }
     n++;
   }
+  if (arret && !n) return { ok: false, erreur: "enregistrement" };
+  // Echec au milieu : ce qui a change est quand meme note et montre (IA92).
   await logSensitive({ actor: admin.user.email, action: "settings", detail: "reglages_prix", target: "reglages_prix", count: n });
   revalidatePath("/admin/reglages-prix");
+  if (arret) return { ok: false, erreur: "partiel" };
   return { ok: true, n };
 }
 
@@ -73,6 +80,7 @@ export async function repondrePropositionAction(critere: string, option: string,
   const sb = supabaseService();
   const [{ reglages, disponible }, avis] = await Promise.all([chargerReglages(sb), derniersAvisValides(sb)]);
   if (!disponible) return { ok: false, erreur: "sql70" };
+  if (!avis) return { ok: false, erreur: "enregistrement" };
   const p = propositionsApprentissage(avis, reglages).find((x) => x.critere === critere && x.option === option && x.propose === propose);
   if (!p) return { ok: false, erreur: "proposition" };
   const raison = typeof motif === "string" ? motif.slice(0, 300) || null : null;

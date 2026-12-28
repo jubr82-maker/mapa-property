@@ -5,7 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { ajustementCommune, CRITERES, DIVERS, MONTANTS, ponderationParDefaut, propositionsApprentissage } from "@/lib/estimation/avis";
-import { chargerHistorique, chargerPrixImportes, chargerReglages, derniersAvisValides, listerImports } from "@/lib/estimation/avis-donnees";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
+import { chargerHistorique, chargerReglages, derniersAvisValides, lirePrixImportes, listerImports } from "@/lib/estimation/avis-donnees";
 import { libelleLigne, libelleOption, tEstimation } from "@/lib/estimation/avis-textes";
 import { getLuxembourgPlaces } from "@/lib/estimation/coverage";
 import { reperePrix } from "@/lib/estimation/prix-reference";
@@ -29,8 +30,10 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_prix" });
   const te = tEstimation("fr");
   const sb = supabaseService();
-  const [{ reglages, disponible }, avis] = await Promise.all([chargerReglages(sb), derniersAvisValides(sb)]);
-  const propositions = propositionsApprentissage(avis, reglages).map((p) => ({ ...p, libelle: libelleLigne(te, p) }));
+  const [{ reglages, disponible, panne }, avis] = await Promise.all([chargerReglages(sb), derniersAvisValides(sb)]);
+  // Reglages illisibles : jamais les valeurs d'origine a leur place (I91).
+  if (panne) return <><AidePage route="/admin/reglages-prix" /><LectureImpossible /></>;
+  const propositions = propositionsApprentissage(avis ?? [], reglages).map((p) => ({ ...p, libelle: libelleLigne(te, p) }));
 
   const signe = (n: number, unite: string) => `${n > 0 && unite === "%" ? "+" : ""}${unite === "€" ? formatPrice(n, ADMIN_LOCALE) : `${formatDecimal(n, ADMIN_LOCALE)}\u00a0%`}`;
   const nomReglage = (genre: string, cle: string) => {
@@ -41,14 +44,14 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
 
   let contenu: React.ReactNode;
   if (partie === "communes") {
-    const imports = await chargerPrixImportes(sb);
+    const imports = await lirePrixImportes(sb);
     const noms = [...new Set(getLuxembourgPlaces().map((p) => p.commune))].sort((a, b) => a.localeCompare(b, "fr"));
-    const communes = noms.map((commune) => {
+    const communes = !imports ? null : noms.map((commune) => {
       const a = reperePrix("appartement", commune, undefined, { imports }).principal;
       const m = reperePrix("maison", commune, undefined, { imports }).principal;
       return { commune, ajustement: ajustementCommune(commune, reglages), appartement: a.nature === "national" ? null : a.prixCalcul, maison: m.genre === "maison" ? m.prixCalcul : null };
     });
-    contenu = <Communes communes={communes} disponible={disponible} />;
+    contenu = communes ? <Communes communes={communes} disponible={disponible} /> : <LectureImpossible />;
   } else if (partie === "criteres") {
     const groupes: GroupeReglages[] = [
       { titre: t("general"), lignes: Object.keys(DIVERS).map((cle) => ({ genre: "divers" as const, cle, libelle: t(`divers_${cle}`), unite: "%", valeur: reglages.divers[cle] ?? DIVERS[cle as keyof typeof DIVERS] })) },
@@ -94,7 +97,7 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
         <ImportOfficiel disponible={disponible} />
         <div className="kn-bloc">
           <h2 className="kn-h2">{t("imports_titre")}</h2>
-          {imports.length ? (
+          {!imports ? <LectureImpossible /> : imports.length ? (
             <ul className="kn-lignes">
               {imports.map((i) => (
                 <li key={i.id}>
@@ -114,7 +117,7 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
     contenu = (
       <div className="kn-bloc">
         <h2 className="kn-h2">{t("historique_titre")}</h2>
-        {historique.length ? (
+        {!historique ? <LectureImpossible /> : historique.length ? (
           <ul className="kn-lignes">
             {historique.map((h) => {
               const unite = h.genre === "montant" ? "€" : "%";
@@ -140,7 +143,7 @@ export default async function ReglagesPrixPage({ searchParams }: { searchParams:
         <p>{t("intro")}</p>
       </header>
       {!disponible ? <p className="kn-bandeau"><TexteEntier texte={t("erreur_sql70")} /></p> : null}
-      <Propositions propositions={propositions} />
+      {avis ? <Propositions propositions={propositions} /> : <LectureImpossible />}
       <nav className="kn-rang" aria-label={t("parties")}>
         {PARTIES.map((p) => (
           <Link key={p} href={`/admin/reglages-prix?partie=${p}`} className={`kn-btn${p === partie ? "" : " kn-btn-2"}`} aria-current={p === partie ? "page" : undefined}>{t(`partie_${p}`)}</Link>

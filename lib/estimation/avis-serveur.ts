@@ -6,8 +6,8 @@ import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic"
 import { emailClient } from "@/lib/email/layout";
 import type { EmailPret } from "@/lib/email/outlook";
 import type { SendMailArgs } from "@/lib/email/smtp";
-import { appliquerChangements, echeanceAvis, preparerAvis, type Avis, type ReglagesPrix } from "@/lib/estimation/avis";
-import { chargerPrixImportes, chargerReglages, langueReponse, lireAvis, type AvisEnBase, type StatutAvis } from "@/lib/estimation/avis-donnees";
+import { appliquerChangements, echeanceAvis, preparerAvis, type Avis } from "@/lib/estimation/avis";
+import { chargerReglages, langueReponse, lireAvis, lirePrixImportes, type AvisEnBase, type ReglagesLus, type StatutAvis } from "@/lib/estimation/avis-donnees";
 import { phraseVisite, textesEstimation } from "@/lib/estimation/avis-textes";
 import { tarifsDepuis, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 import { generateValueOpinionPdf } from "@/lib/estimation/value-opinion-generate";
@@ -29,8 +29,10 @@ export interface DemandeEstimation {
 
 export interface DossierAvis {
   demande: DemandeEstimation;
-  /** null : type de bien sans calcul prepare (anciennes demandes). */
+  /** null : type de bien sans calcul prepare (anciennes demandes), ou lecture en panne (`panne`). */
   avis: Avis | null;
+  /** Reglages, prix importes ou avis illisibles : aucun avis n'est calcule avec de fausses valeurs (I81). */
+  panne: boolean;
   langue: ReplyLang;
   statut: StatutAvis;
   recuLe: string;
@@ -45,14 +47,14 @@ export interface DossierAvis {
 }
 
 /** Avis d'une demande : celui en base, sinon calcule maintenant avec les reglages du jour. */
-export async function dossierDe(sb: SupabaseClient, demande: DemandeEstimation, reglages?: ReglagesPrix): Promise<DossierAvis> {
-  const [{ ligne, disponible }, r] = await Promise.all([lireAvis(sb, demande.id), reglages ?? chargerReglages(sb).then((x) => x.reglages)]);
+export async function dossierDe(sb: SupabaseClient, demande: DemandeEstimation, lus?: ReglagesLus): Promise<DossierAvis> {
+  const [{ ligne, disponible, panne: avisIllisible }, { reglages: r, panne: reglagesIllisibles }] = await Promise.all([lireAvis(sb, demande.id), lus ?? chargerReglages(sb)]);
   const langue = ligne?.langue ?? langueReponse(demande.inputs?.replyLang, demande.locale);
   const tarifs = tarifsDepuis(r);
-  if (ligne) return { demande, avis: ligne.avis, langue, statut: ligne.statut, recuLe: ligne.recu_le, echeance: ligne.echeance, valideLe: ligne.valide_le, disponible, enBase: true, tarifs };
-  const imports = await chargerPrixImportes(sb);
-  const avis = preparerAvis(demande.inputs ?? {}, r, { annee: new Date(demande.created_at).getFullYear(), imports });
-  return { demande, avis, langue, statut: "a_faire", recuLe: demande.created_at, echeance: echeanceAvis(demande.created_at).toISOString(), valideLe: null, disponible, enBase: false, tarifs };
+  if (ligne) return { demande, avis: ligne.avis, panne: false, langue, statut: ligne.statut, recuLe: ligne.recu_le, echeance: ligne.echeance, valideLe: ligne.valide_le, disponible, enBase: true, tarifs };
+  const imports = avisIllisible || reglagesIllisibles ? null : await lirePrixImportes(sb);
+  const avis = imports ? preparerAvis(demande.inputs ?? {}, r, { annee: new Date(demande.created_at).getFullYear(), imports }) : null;
+  return { demande, avis, panne: !imports, langue, statut: "a_faire", recuLe: demande.created_at, echeance: echeanceAvis(demande.created_at).toISOString(), valideLe: null, disponible, enBase: false, tarifs };
 }
 
 export async function chargerDossier(sb: SupabaseClient, id: string): Promise<DossierAvis | null> {

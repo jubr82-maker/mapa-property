@@ -28,11 +28,15 @@ export function outcomeFromStatus(status: number): FormOutcome {
   return "error";
 }
 
+const DELAI_COMPTAGE_MS = 2_000;
+
 export async function recordFormEvent(form: FormName, outcome: FormOutcome, httpStatus?: number): Promise<void> {
   try {
     const { error } = await supabaseService()
       .from("form_events")
-      .insert({ form, outcome, http_status: httpStatus ?? null });
+      .insert({ form, outcome, http_status: httpStatus ?? null })
+      // Une base muette ne retient jamais la reponse du visiteur.
+      .abortSignal(AbortSignal.timeout(DELAI_COMPTAGE_MS));
     if (error) console.warn("[form-events] insertion impossible", { code: error.code });
   } catch {
     console.warn("[form-events] journal indisponible");

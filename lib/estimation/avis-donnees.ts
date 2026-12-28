@@ -26,18 +26,28 @@ export const langueReponse = (v: unknown, secours: unknown = "fr"): ReplyLang =>
 const GROUPE = { commune: "communes", ponderation: "ponderations", montant: "montants", divers: "divers", refus: "refus" } as const;
 export type GenreReglage = keyof typeof GROUPE;
 
-export async function chargerReglages(sb: SupabaseClient): Promise<{ reglages: ReglagesPrix; disponible: boolean }> {
+/** Vrai si la lecture a echoue pour une autre raison qu'un SQL pas encore lance ; notee au journal technique. */
+function enPanne(table: string, error: { code?: string } | null): boolean {
+  if (!error || sqlAbsent(error)) return false;
+  console.error(`[${table}] lecture impossible`, { code: error.code });
+  return true;
+}
+
+export interface ReglagesLus {
+  reglages: ReglagesPrix;
+  disponible: boolean;
+  /** Lecture ratee : `reglages` sont les valeurs d'origine, pas celles de Julien. Aucun avis ne doit en sortir (I81). */
+  panne: boolean;
+}
+export async function chargerReglages(sb: SupabaseClient): Promise<ReglagesLus> {
   const { data, error } = await sb.from("reglages_prix").select("genre, cle, valeur").limit(2000);
-  if (error || !data) {
-    if (error && !sqlAbsent(error)) console.error("[reglages_prix] lecture impossible", { code: error.code });
-    return { reglages: REGLAGES_VIDES, disponible: false };
-  }
+  if (error || !data) return { reglages: REGLAGES_VIDES, disponible: false, panne: enPanne("reglages_prix", error) };
   const reglages: ReglagesPrix = { communes: {}, ponderations: {}, montants: {}, divers: {}, refus: {} };
   for (const l of data as { genre: GenreReglage; cle: string; valeur: number | string }[]) {
     const g = GROUPE[l.genre];
     if (g && Number.isFinite(Number(l.valeur))) reglages[g][l.cle] = Number(l.valeur);
   }
-  return { reglages, disponible: true };
+  return { reglages, disponible: true, panne: false };
 }
 
 export interface LigneHistorique {
@@ -49,8 +59,10 @@ export interface LigneHistorique {
   motif: string | null;
   change_le: string;
 }
-export async function chargerHistorique(sb: SupabaseClient, limite = 100): Promise<LigneHistorique[]> {
-  const { data } = await sb.from("reglages_prix_historique").select("id, genre, cle, ancienne, nouvelle, motif, change_le").neq("genre", "refus").order("change_le", { ascending: false }).limit(limite);
+/** null : lecture en panne. */
+export async function chargerHistorique(sb: SupabaseClient, limite = 100): Promise<LigneHistorique[] | null> {
+  const { data, error } = await sb.from("reglages_prix_historique").select("id, genre, cle, ancienne, nouvelle, motif, change_le").neq("genre", "refus").order("change_le", { ascending: false }).limit(limite);
+  if (enPanne("reglages_prix_historique", error)) return null;
   return ((data ?? []) as LigneHistorique[]).map((l) => ({ ...l, ancienne: l.ancienne === null ? null : Number(l.ancienne), nouvelle: Number(l.nouvelle) }));
 }
 
@@ -73,17 +85,21 @@ export interface ImportPrix {
   nombre: number;
   importe_le: string;
 }
-export async function listerImports(sb: SupabaseClient): Promise<ImportPrix[]> {
-  const { data } = await sb.from("prix_officiels_imports").select("id, genre, periode, source, fichier, nombre, importe_le").order("importe_le", { ascending: false }).limit(50);
+/** null : lecture en panne. */
+export async function listerImports(sb: SupabaseClient): Promise<ImportPrix[] | null> {
+  const { data, error } = await sb.from("prix_officiels_imports").select("id, genre, periode, source, fichier, nombre, importe_le").order("importe_le", { ascending: false }).limit(50);
+  if (enPanne("prix_officiels_imports", error)) return null;
   return (data ?? []) as ImportPrix[];
 }
 
-/** Lignes du dernier import de chaque genre (les precedents restent dans l'historique). */
-export async function chargerPrixImportes(sb: SupabaseClient): Promise<PrixImporte[]> {
+/** Lignes du dernier import de chaque genre (les precedents restent dans l'historique) ; null : lecture en panne. */
+export async function lirePrixImportes(sb: SupabaseClient): Promise<PrixImporte[] | null> {
   const imports = await listerImports(sb);
+  if (!imports) return null;
   const derniers = imports.filter((x, i) => imports.findIndex((y) => y.genre === x.genre) === i);
   if (!derniers.length) return [];
-  const { data } = await sb.from("prix_officiels_lignes").select("import_id, commune, prix").in("import_id", derniers.map((d) => d.id)).limit(1000);
+  const { data, error } = await sb.from("prix_officiels_lignes").select("import_id, commune, prix").in("import_id", derniers.map((d) => d.id)).limit(1000);
+  if (enPanne("prix_officiels_lignes", error)) return null;
   const parId = new Map(derniers.map((d) => [d.id, d]));
   return ((data ?? []) as { import_id: string; commune: string; prix: number | string }[]).flatMap((l) => {
     const d = parId.get(l.import_id);
@@ -91,14 +107,22 @@ export async function chargerPrixImportes(sb: SupabaseClient): Promise<PrixImpor
   });
 }
 
+/** Pour le repere de prix du client : en panne, les prix officiels du site servent (panne notee au journal). */
+export const chargerPrixImportes = async (sb: SupabaseClient): Promise<PrixImporte[]> => (await lirePrixImportes(sb)) ?? [];
+
 /**
  * Prepare l'avis d'une demande et le range (une seule fois par demande : une
  * ligne deja presente n'est jamais ecrasee). Ne bloque jamais la demande.
+ * Reglages ou prix importes illisibles : un second essai, puis rien n'est
+ * range ; la fiche calcule l'avis a l'ouverture (I81).
  */
 export async function preparerEtRanger(sb: SupabaseClient, estimationId: string, inputs: Record<string, unknown>, langue: ReplyLang, recuLe: Date): Promise<boolean> {
   try {
-    const [{ reglages }, imports] = await Promise.all([chargerReglages(sb), chargerPrixImportes(sb)]);
-    const avis = preparerAvis(inputs, reglages, { annee: recuLe.getFullYear(), imports });
+    const lire = () => Promise.all([chargerReglages(sb), lirePrixImportes(sb)]);
+    let [lus, imports] = await lire();
+    if (lus.panne || !imports) [lus, imports] = await lire();
+    if (lus.panne || !imports) return false;
+    const avis = preparerAvis(inputs, lus.reglages, { annee: recuLe.getFullYear(), imports });
     if (!avis) return false;
     const { error } = await sb.from("estimation_avis").upsert(
       { estimation_id: estimationId, avis, langue, recu_le: recuLe.toISOString(), echeance: echeanceAvis(recuLe).toISOString() },
@@ -112,9 +136,9 @@ export async function preparerEtRanger(sb: SupabaseClient, estimationId: string,
   }
 }
 
-export async function lireAvis(sb: SupabaseClient, estimationId: string): Promise<{ ligne: AvisEnBase | null; disponible: boolean }> {
+export async function lireAvis(sb: SupabaseClient, estimationId: string): Promise<{ ligne: AvisEnBase | null; disponible: boolean; panne: boolean }> {
   const { data, error } = await sb.from("estimation_avis").select(COLONNES_AVIS).eq("estimation_id", estimationId).maybeSingle();
-  return { ligne: (data as AvisEnBase | null) ?? null, disponible: !error };
+  return { ligne: (data as AvisEnBase | null) ?? null, disponible: !error, panne: enPanne("estimation_avis", error) };
 }
 
 /** Avis encore a envoyer, du plus urgent au moins urgent. Un brouillon Outlook reste a envoyer. */
@@ -123,8 +147,9 @@ export async function avisAFaire(sb: SupabaseClient, limite = 50): Promise<{ lig
   return { lignes: (data ?? []) as AvisEnBase[], disponible: !error };
 }
 
-/** Cinq derniers avis valides, pour l'apprentissage. */
-export async function derniersAvisValides(sb: SupabaseClient, limite = 5): Promise<Avis[]> {
-  const { data } = await sb.from("estimation_avis").select("avis").not("valide_le", "is", null).order("valide_le", { ascending: false }).limit(limite);
+/** Cinq derniers avis valides, pour l'apprentissage ; null : lecture en panne. */
+export async function derniersAvisValides(sb: SupabaseClient, limite = 5): Promise<Avis[] | null> {
+  const { data, error } = await sb.from("estimation_avis").select("avis").not("valide_le", "is", null).order("valide_le", { ascending: false }).limit(limite);
+  if (enPanne("estimation_avis", error)) return null;
   return ((data ?? []) as { avis: Avis }[]).map((l) => l.avis);
 }

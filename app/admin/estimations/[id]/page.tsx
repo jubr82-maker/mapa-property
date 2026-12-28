@@ -133,8 +133,9 @@ export default async function EstimationDetailPage({
   const origine = lireOrigine((lu.inputs?.origine as { campagne?: unknown } | undefined)?.campagne);
 
   // Avis de valeur ligne par ligne, prepare a la reception (A5).
-  const { reglages } = await chargerReglages(supabase);
-  const dossier = await dossierDe(supabase, lu as unknown as DemandeEstimation, reglages);
+  const reglagesLus = await chargerReglages(supabase);
+  const { reglages } = reglagesLus;
+  const dossier = await dossierDe(supabase, lu as unknown as DemandeEstimation, reglagesLus);
   const te = tEstimation("fr");
   // Deux parcours : visite gratuite pour une vente, payante sinon (27 dec. 2026).
   const tv = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_visite" });
@@ -276,6 +277,8 @@ export default async function EstimationDetailPage({
         historique={raisons.map((x) => tv("raison_ligne", { date: formatDateTime(x.le), ancienne: x.ancienne ? te(`fiche.p_${x.ancienne}`) : tv("raison_absente"), nouvelle: te(`fiche.p_${x.nouvelle}`) }))}
       />
 
+      {/* Reglages ou avis illisibles : jamais un avis calcule avec de fausses valeurs (I81). */}
+      {dossier.panne ? <LectureImpossible /> : null}
       {dossier.avis ? (
         <AvisDeValeur
           key={`${dossier.statut}-${dossier.langue}`}

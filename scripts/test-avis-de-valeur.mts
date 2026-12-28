@@ -256,6 +256,7 @@ await test("reglages : chaque changement laisse une trace datee, avec l'ancienne
   const sb = supabaseService();
   assert.equal((await D.ecrireReglage(sb, "commune", "Steinfort", 4, "Motif fictif", 0)).ok, true);
   const h = await D.chargerHistorique(sb);
+  assert.ok(h, "historique illisible");
   assert.equal(h.length, 1);
   assert.deepEqual([h[0].cle, h[0].ancienne, h[0].nouvelle, h[0].motif], ["Steinfort", 0, 4, "Motif fictif"]);
   assert.equal((await D.chargerReglages(sb)).reglages.communes.Steinfort, 4);
