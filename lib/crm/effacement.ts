@@ -132,6 +132,12 @@ export const empreinteRefApimo = (ref: string) => empreinteImport(`ref:${ref.tri
 export type Effaces = {
   /** La personne a-t-elle ete effacee depuis cette date ? Date inconnue : oui, dans le doute. */
   bloque: (empreintes: readonly (string | null | undefined)[], recueLe: string | null | undefined) => boolean;
+  /**
+   * Meme regle que lignesFormulaires : l'e-mail ou la reference Apimo d'une
+   * personne effacee suffit. Son telephone seul, sur une ligne qui porte un
+   * AUTRE e-mail (couple), ne bloque pas : la ligne passe, et est signalee.
+   */
+  juger: (qui: { apimo?: string | null; email: string | null; telephones: readonly (string | null)[] }, recueLe: string | null | undefined) => "efface" | "a_verifier" | null;
 };
 
 /** Personnes effacees. Table absente ou illisible : erreur, l'appelant s'arrete (sinon il recreerait la personne). */
@@ -144,16 +150,18 @@ export async function chargerEffaces(svc: SupabaseClient): Promise<Res<Effaces>>
     for (const l of lignes) dates.set(String(l.empreinte), Date.parse(String(l.efface_le)));
     if (lignes.length < 1000) break;
   }
+  const bloque: Effaces["bloque"] = (empreintes, recueLe) => {
+    const recue = Date.parse(String(recueLe ?? ""));
+    return empreintes.some((e) => {
+      const efface = e ? dates.get(e) : undefined;
+      return efface !== undefined && !(recue > efface);
+    });
+  };
   return {
     ok: true,
     valeur: {
-      bloque: (empreintes, recueLe) => {
-        const recue = Date.parse(String(recueLe ?? ""));
-        return empreintes.some((e) => {
-          const efface = e ? dates.get(e) : undefined;
-          return efface !== undefined && !(recue > efface);
-        });
-      },
+      bloque,
+      juger: (qui, recueLe) => (bloque([qui.apimo, qui.email], recueLe) ? "efface" : bloque(qui.telephones, recueLe) ? (qui.email ? "a_verifier" : "efface") : null),
     },
   };
 }

@@ -9168,6 +9168,7 @@
     "fait": "Effacement terminé : {effacees, plural, one {# fiche ou demande effacée} other {# fiches ou demandes effacées}}, {gardees, plural, =0 {aucune ligne gardée} one {# ligne gardée ou à vérifier} other {# lignes gardées ou à vérifier}}.",
     "import_effaces": "Personnes effacées, ignorées",
     "reprise_effaces": "{n, plural, one {# demande d'une personne effacée, ignorée} other {# demandes de personnes effacées, ignorées}}",
+    "reprise_a_verifier": "{n, plural, one {# demande à vérifier (téléphone d'une personne effacée, mais autre e-mail)} other {# demandes à vérifier (téléphone d'une personne effacée, mais autre e-mail)}}",
     "sql78b": "Mise à jour de la base à faire : lancez le SQL 78b dans Supabase. Sans lui, une personne effacée pourrait revenir.",
     "erreurs": {
       "inconnue": "Une erreur est survenue. Rien n'est confirmé : cherchez de nouveau la personne pour voir ce qui reste.",
@@ -9943,7 +9944,8 @@
       "controle": "refusée par les contrôles du formulaire contact",
       "sql59": "Mise à jour de la base à faire : passez le SQL 59 dans Supabase.",
       "langue_a_choisir": "langue non reconnue, langue par défaut",
-      "reference_apimo_prise": "référence Apimo déjà sur une autre fiche"
+      "reference_apimo_prise": "référence Apimo déjà sur une autre fiche",
+      "telephone_efface": "téléphone d'une personne effacée, mais autre e-mail : la ligne est importée, vérifiez que ce n'est pas la même personne"
     },
     "note": {
       "titre": "Import Apimo",

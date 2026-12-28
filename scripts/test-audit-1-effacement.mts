@@ -262,6 +262,39 @@ await test("reprise : une demande d'avant l'effacement ne recree pas la personne
   assert.ok(lues.ok);
   assert.equal(lues.valeur.filter((x) => x.nom === "Anonyme" || x.email === "Anonyme").length, 0);
 });
+await test("conjoint au meme telephone, autre e-mail : importe et repris, et signale ; meme e-mail, meme reference Apimo ou telephone sans autre e-mail : toujours bloque", async () => {
+  semer();
+  await anonymiser(REF(1));
+  const CONJOINT = "conjoint.invente@domaine-test.lu";
+  const lignes = [
+    { n: 2, v: { nom: "Conjoint", prenom: "Invente", email: CONJOINT, telephone: TEL } },
+    { n: 3, v: { nom: "Sansmail", prenom: "Invente", telephone: TEL } },
+    { n: 4, v: { nom: "Inventee1", prenom: "Personne", email: "nouvelle.adresse@domaine-test.lu", telephone: TEL, identifiant: "AP-1" } },
+    { n: 5, v: { nom: "Inventee1", prenom: "Personne", email: MAIL, telephone: "+352621000079" } },
+    { n: 6, v: { nom: "Fictive", prenom: "Personne", email: "exemple704@domaine-test.lu" } },
+  ];
+  const opts = { genre: "contacts", paysDefaut: "LU", types: {}, langues: {}, langueDefaut: "fr", listes: {}, listesConnues: { categorie: [], etape: [], origine: [], origine_precise: [], type: [] }, libelles: { champs: {} } } as never;
+  const a = await I.analyserLignes(svc, lignes as never, opts);
+  assert.ok(a.ok, (a as Retour).erreur);
+  assert.deepEqual(a.valeur.map((x) => x.etat), ["nouveau", "efface", "efface", "efface", "nouveau"]);
+  assert.deepEqual(a.valeur.map((x) => x.avertissements.some((w) => w.code === "telephone_efface")), [true, false, false, false, false]);
+  db.tables.crm_imports = [{ id: ID(9), numero: "IMP-1", cree_le: "2026-12-28T08:00:00Z", statut: "en_cours", details: {}, lignes_total: 5 }];
+  const b = await I.importerLignes(svc, "agent@domaine-test.lu", ID(9), lignes as never, { ...(opts as object), doublons: "completer" } as never);
+  assert.ok(b.ok, (b as Retour).erreur);
+  assert.deepEqual([b.valeur.effaces, b.valeur.crees], [3, 2]);
+  const d = (id: string, email: string | null) => ({ origine_table: "leads" as const, origine_id: id, le: "2020-01-01T08:00:00Z", nom: "Conjoint", prenom: "Invente", telephone: TEL, email, roles: [], source: "site_internet" as const, texte: null });
+  semer();
+  await anonymiser(REF(1));
+  const p = await C.planifierReprise(svc, [d("x1", null), d("x2", MAIL), d("x3", CONJOINT)]);
+  assert.ok(p.ok);
+  assert.deepEqual(p.valeur.demandes.map((x) => x.etat), ["efface", "efface", "nouveau"]);
+  assert.deepEqual([p.valeur.comptes.leads.efface, p.valeur.comptes.leads.nouveau, p.valeur.comptes.leads.a_verifier], [2, 1, 1]);
+  for (const l of ["fr", "en", "de"]) {
+    const m = JSON.parse(lire(`messages/${l}.json`));
+    assert.ok(m.admin_import.erreurs.telephone_efface?.length > 20 && m.admin_effacement.reprise_a_verifier?.includes("{n"), l);
+  }
+  assert.match(lire("app/admin/contacts/_components/RepriseView.tsx"), /reprise_a_verifier/);
+});
 await test("table effacements absente ou illisible : import et reprise s'arretent", async () => {
   semer();
   db.missing.add("effacements");

@@ -1277,7 +1277,7 @@ export type Demande = {
 
 /** efface : demande d'une personne effacee depuis, jamais reprise (A8). */
 export type EtatDemande = "nouveau" | "rattache" | "deja" | "efface";
-export type PlanReprise = { demandes: (Demande & { etat: EtatDemande; contact_id: string | null; cle_nouveau: string | null })[]; comptes: Record<OrigineReprise, Record<EtatDemande, number>>; sql50: boolean };
+export type PlanReprise = { demandes: (Demande & { etat: EtatDemande; contact_id: string | null; cle_nouveau: string | null })[]; comptes: Record<OrigineReprise, Record<EtatDemande, number> & { /** Reprises quand meme : telephone d'une personne effacee, mais un autre e-mail (couple). */ a_verifier?: number }>; sql50: boolean };
 
 const ROLES_LEAD: Record<string, RoleContact[]> = {
   buy: ["acheteur"],
@@ -1390,7 +1390,7 @@ export async function planifierReprise(svc: SupabaseClient, demandes?: Demande[]
   }
   const traces = new Set(hs.map((h) => `${h.contact_id}|${momentDe(h.le)}`));
   const zero = () => ({ nouveau: 0, rattache: 0, deja: 0, efface: 0 });
-  const comptes = { leads: zero(), estimations: zero(), mandats: zero() };
+  const comptes: PlanReprise["comptes"] = { leads: zero(), estimations: zero(), mandats: zero() };
   const plan: PlanReprise["demandes"] = [];
   for (const d of liste) {
     const origine = parOrigine.get(`${d.origine_table}|${d.origine_id}`);
@@ -1400,11 +1400,13 @@ export async function planifierReprise(svc: SupabaseClient, demandes?: Demande[]
       continue;
     }
     const empreintes = [empreinteTelephone(d.telephone), empreinteEmail(d.email)];
-    if (effaces.valeur.bloque(empreintes, d.le)) {
+    const juge = effaces.valeur.juger({ telephones: [empreintes[0]], email: empreintes[1] }, d.le);
+    if (juge === "efface") {
       plan.push({ ...d, etat: "efface", contact_id: null, cle_nouveau: null });
       comptes[d.origine_table].efface++;
       continue;
     }
+    if (juge) comptes[d.origine_table].a_verifier = (comptes[d.origine_table].a_verifier ?? 0) + 1;
     const cles = empreintes.map((x, i) => (x ? `${i ? "e" : "t"}:${x}` : null)).filter((x): x is string => !!x);
     const trouve = cles.map((k) => parEmpreinte.get(k)).find(Boolean) ?? null;
     if (trouve) {

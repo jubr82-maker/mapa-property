@@ -9,7 +9,7 @@ import { erreur, lib } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
 
-export type ComptesReprise = Record<"leads" | "estimations" | "mandats", { nouveau: number; rattache: number; deja: number; efface?: number }>;
+export type ComptesReprise = Record<"leads" | "estimations" | "mandats", { nouveau: number; rattache: number; deja: number; efface?: number; a_verifier?: number }>;
 
 export function RepriseView({ comptes, erreurCode }: { comptes: ComptesReprise | null; erreurCode: string | null }) {
   const t = useTranslations("admin_contacts");
@@ -41,7 +41,7 @@ export function RepriseView({ comptes, erreurCode }: { comptes: ComptesReprise |
           {origines.map((o) => (
             <div key={o} className="k-r">
               <span style={{ fontWeight: 600 }}>{lib(tl, "origines_reprise", o)}</span>
-              <span>{t("reprise_ligne", { nouveau: comptes[o].nouveau, rattache: comptes[o].rattache, deja: comptes[o].deja })}{comptes[o].efface ? `, ${te("reprise_effaces", { n: comptes[o].efface })}` : null}</span>
+              <span>{t("reprise_ligne", { nouveau: comptes[o].nouveau, rattache: comptes[o].rattache, deja: comptes[o].deja })}{comptes[o].efface ? `, ${te("reprise_effaces", { n: comptes[o].efface })}` : null}{comptes[o].a_verifier ? `, ${te("reprise_a_verifier", { n: comptes[o].a_verifier })}` : null}</span>
               <span className={comptes[o].nouveau + comptes[o].rattache ? "k-todo" : "k-ok"}>
                 {comptes[o].nouveau + comptes[o].rattache ? t("reprise_a_faire", { n: comptes[o].nouveau + comptes[o].rattache }) : t("reprise_rien")}
               </span>

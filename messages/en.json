@@ -9175,6 +9175,7 @@
     "fait": "Erasure finished: {effacees, plural, one {# record or request erased} other {# records or requests erased}}, {gardees, plural, =0 {no row kept} one {# row kept or to check} other {# rows kept or to check}}.",
     "import_effaces": "Erased people, skipped",
     "reprise_effaces": "{n, plural, one {# request from an erased person, skipped} other {# requests from erased people, skipped}}",
+    "reprise_a_verifier": "{n, plural, one {# request to check (phone of an erased person, but another e-mail)} other {# requests to check (phone of an erased person, but another e-mail)}}",
     "sql78b": "Database update needed: run SQL 78b in Supabase. Without it, an erased person could come back.",
     "erreurs": {
       "inconnue": "Something went wrong. Nothing is confirmed: search for the person again to see what is left.",
@@ -9950,7 +9951,8 @@
       "controle": "refused by the contact form checks",
       "sql59": "Database update needed: run SQL 59 in Supabase.",
       "langue_a_choisir": "language not recognised, default language",
-      "reference_apimo_prise": "Apimo reference already on another record"
+      "reference_apimo_prise": "Apimo reference already on another record",
+      "telephone_efface": "phone of an erased person, but another e-mail: the row is imported, check that it is not the same person"
     },
     "note": {
       "titre": "Apimo import",

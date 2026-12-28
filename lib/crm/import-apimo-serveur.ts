@@ -114,7 +114,10 @@ export function clesLigne(p: LignePreparee): string[] {
 }
 
 /** Empreintes d'une ligne a comparer aux personnes effacees : reference Apimo, e-mail, telephones. */
-const empreintesLigne = (cles: readonly string[]) => cles.filter((k) => /^[aet]:/.test(k)).map((k) => k.slice(2));
+const empreintesLigne = (cles: readonly string[]) => {
+  const de = (p: string) => cles.filter((k) => k.startsWith(p)).map((k) => k.slice(2));
+  return { apimo: de("a:")[0] ?? null, email: de("e:")[0] ?? null, telephones: de("t:") };
+};
 /** Date de la demande de la ligne ; inconnue : la personne effacee le reste. */
 const dateLigne = (p: LignePreparee) => p.demande?.recue_le ?? p.demande?.creee_le ?? null;
 
@@ -228,10 +231,12 @@ export async function analyserLignes(svc: SupabaseClient, brutes: readonly Ligne
       const commun = { erreurs: p.erreurs, avertissements: p.avertissements, a_qualifier: p.a_qualifier, telephones: p.telephones, demande } as const;
       if (p.etat !== "ok") return { n: p.n, etat: p.etat, ref: null, cles: [], ...commun, demande: p.etat === "vide" ? null : demande };
       const cles = clesLigne(p);
-      if (effaces.valeur.bloque(empreintesLigne(cles), dateLigne(p))) return { n: p.n, etat: "efface", ref: null, cles: [], ...commun, erreurs: [], demande: null };
+      const juge = effaces.valeur.juger(empreintesLigne(cles), dateLigne(p));
+      if (juge === "efface") return { n: p.n, etat: "efface", ref: null, cles: [], ...commun, erreurs: [], demande: null };
+      const avertissements: ProblemeLigne[] = juge === "a_verifier" ? [...p.avertissements, { champ: "telephone", code: "telephone_efface" }] : p.avertissements;
       const deja = idx.valeur.get(cles[0]);
       const trouve = deja ?? cles.slice(1).map((k) => idx.valeur.get(k)).find(Boolean) ?? null;
-      return { n: p.n, etat: deja ? "deja" : trouve ? "doublon" : "nouveau", ref: trouve?.reference ?? null, cles, ...commun, erreurs: [] };
+      return { n: p.n, etat: deja ? "deja" : trouve ? "doublon" : "nouveau", ref: trouve?.reference ?? null, cles, ...commun, avertissements, erreurs: [] };
     }),
   };
 }
@@ -650,7 +655,7 @@ export async function importerLignes(
       continue;
     }
     const cles = clesLigne(p);
-    if (effaces.valeur.bloque(empreintesLigne(cles), dateLigne(p))) {
+    if (effaces.valeur.juger(empreintesLigne(cles), dateLigne(p)) === "efface") {
       bilan.effaces++;
       continue;
     }
