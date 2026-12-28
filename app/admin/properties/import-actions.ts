@@ -56,11 +56,13 @@ export type ImportSummary = {
   words: ImportIssue[];
   issues: ImportIssue[];
   recognized: boolean;
-  translated: boolean;
-  /** Transaction non reconnue : "vente" enregistree par defaut, a verifier. */
-  transactionDefaulted: boolean;
-  /** Pays non reconnu et colonne obligatoire : "LU" enregistre, a verifier. */
-  countryDefaulted: boolean;
+  /**
+   * Plus jamais remplis (audit IA79) : l'import ne traduit pas et n'enregistre
+   * aucune valeur par defaut. A retirer avec le bandeau qui les lit encore.
+   */
+  translated?: boolean;
+  transactionDefaulted?: boolean;
+  countryDefaulted?: boolean;
   images: { url: string; token: string }[];
   skipped: SkippedImage[];
   /** Aucun secret serveur : les images collees ne peuvent pas etre telechargees. */
@@ -176,17 +178,9 @@ export async function importListing(input: { html?: string; text?: string; textE
   // 4. Aucune traduction automatique (26 dec. 2026) : un texte d'annonce ne
   // part vers l'IA qu'apres l'ecran d'apercu et l'accord de Julien. La
   // traduction se fait ensuite par le bouton de la fiche (resume d'import).
-  const en: Record<string, string> = {};
-  const de: Record<string, string> = {};
-  const translated = false;
-
   const texts: { lang: ListingLang; field: "title" | "description"; text: string }[] = [
     { lang: "fr", field: "title", text: titleFr ?? "" },
     { lang: "fr", field: "description", text: descriptionFr ? htmlToText(descriptionFr) : "" },
-    { lang: "en", field: "title", text: en.title ?? "" },
-    { lang: "en", field: "description", text: en.description ? htmlToText(en.description) : "" },
-    { lang: "de", field: "title", text: de.title ?? "" },
-    { lang: "de", field: "description", text: de.description ? htmlToText(de.description) : "" },
   ];
   const all: ImportIssue[] = texts.flatMap((x) => (x.text ? remainingIssues(x.text, x.lang, x.field === "title").map((i) => ({ lang: x.lang, field: x.field, code: i.code, excerpt: i.excerpt })) : []));
   const words = all.filter((i) => i.code === "forbidden" || i.code === "bare_verb");
@@ -212,22 +206,22 @@ export async function importListing(input: { html?: string; text?: string; textE
     // non reconnu : le modele peut le proposer.
     auto: {
       title_fr: !titleFr,
-      title_en: !en.title,
-      title_de: !de.title,
+      title_en: true,
+      title_de: true,
       description_fr: !descriptionFr,
-      description_en: !en.description,
-      description_de: !de.description,
+      description_en: true,
+      description_de: true,
     },
   });
   const slug = await generateUniquePropertySlug(admin.supabase, title);
   const base: Record<string, unknown> = {
     slug,
     title_fr: title,
-    title_en: en.title || null,
-    title_de: de.title || null,
+    title_en: null,
+    title_de: null,
     description_fr: descriptionFr,
-    description_en: en.description || null,
-    description_de: de.description || null,
+    description_en: null,
+    description_de: null,
     transaction: transactionBase,
     transaction_detail: transactionBase ? v.transaction : null,
     property_type: v.property_type,
@@ -263,8 +257,6 @@ export async function importListing(input: { html?: string; text?: string; textE
   // Base sans la colonne listing_data (SQL 17 non execute) : nouvel essai
   // sans elle. Type, transaction et pays sont toujours connus ici : plus
   // aucune valeur par defaut n'est enregistree a la place de Julien.
-  const transactionDefaulted = false;
-  const countryDefaulted = false;
   let payload = { ...base };
   let row: { id: string; slug: string | null } | null = null;
   let lastError: InsertError = null;
@@ -298,9 +290,6 @@ export async function importListing(input: { html?: string; text?: string; textE
       words,
       issues,
       recognized: raw != null,
-      translated,
-      transactionDefaulted,
-      countryDefaulted,
       images: tokens.filter((x): x is { url: string; token: string } => Boolean(x.token)),
       skipped: pasted.skipped,
       imagesBlocked: pasted.images.length > 0 && tokens.some((x) => !x.token),

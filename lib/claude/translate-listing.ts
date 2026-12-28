@@ -2,18 +2,14 @@
 // par l'action du bouton "Traduire maintenant avec Claude API" : rien ne
 // l'appelle a l'enregistrement, a l'import ni par une tache planifiee.
 //
-// Appel direct (fetch, sans bibliotheque) a POST /v1/messages :
-//   - en-tetes : content-type, x-api-key, anthropic-version ; AUCUN autre
-//     (ni nom, ni e-mail, ni identifiant de l'agence) ;
-//   - modele : CLAUDE_MODEL (lib/claude/pricing.ts) ;
-//   - pas de "temperature" : la version 2026-10-21 de l'API et ce modele la
-//     refusent (erreur 400) ; reponse stable par une consigne stricte et un
-//     effort de reflexion "low" ;
-//   - le prompt ne contient que les regles de redaction et le texte de
-//     l'annonce : aucun nom de personne ni de societe ajoute par le code.
-// Le resultat passe ensuite par la correction automatique de la forme
-// (lib/listing/writing-autofix.ts).
-import { CLAUDE_MODEL } from "@/lib/claude/pricing";
+// L'envoi passe par le point de passage unique (lib/ia/passerelle.ts) : il
+// nettoie le texte, bloque une donnee personnelle, exige l'accord de Julien
+// pour ce texte et choisit le modele. L'appel lui-meme (en-tetes, version de
+// l'API) est dans lib/claude/client.ts. Ici :
+//   - la consigne ne contient que les regles de redaction : aucun nom de
+//     personne ni de societe ajoute par le code ;
+//   - le resultat passe par la correction automatique de la forme
+//     (lib/listing/writing-autofix.ts).
 import { listingWritingPrompt } from "@/lib/listing/writing-rules";
 import { autoFixHtml, autoFixText } from "@/lib/listing/writing-autofix";
 import type { ListingLang } from "@/lib/listing/listing-data";
@@ -21,7 +17,7 @@ import type { ListingLang } from "@/lib/listing/listing-data";
 // Appel generique : lib/claude/client.ts (etape 0, dec. 2026), partage par
 // la traduction, Elena, l'import et la recherche.
 export { CLAUDE_ENDPOINT, CLAUDE_API_VERSION, type ClaudeErrorCode, type ClaudeUsage, type ClaudeCall, type Fetcher } from "@/lib/claude/client";
-import type { ClaudeCall, Fetcher } from "@/lib/claude/client";
+import { parseJsonObject, type ClaudeCall, type Fetcher } from "@/lib/claude/client";
 import { appelerIA, type ReponseIA } from "@/lib/ia/passerelle";
 import { champsAnnonceVersIA } from "@/lib/conformite/versia";
 
@@ -80,16 +76,10 @@ export type ListingTranslation = { title: string; description: string; short: st
 
 /** Lecture tolerante de l'objet JSON renvoye. */
 export function parseTranslation(text: string): ListingTranslation | null {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  try {
-    const o = JSON.parse(text.slice(start, end + 1)) as Record<string, unknown>;
-    const s = (k: string) => (typeof o[k] === "string" ? (o[k] as string).trim() : "");
-    return { title: s("title"), description: s("description"), short: s("short") };
-  } catch {
-    return null;
-  }
+  const o = parseJsonObject(text);
+  if (!o) return null;
+  const s = (k: string) => (typeof o[k] === "string" ? (o[k] as string).trim() : "");
+  return { title: s("title"), description: s("description"), short: s("short") };
 }
 
 /** Correction automatique de la forme (meme code que l'enregistrement). */
@@ -105,10 +95,10 @@ export function fixTranslation(t: ListingTranslation, lang: "en" | "de"): Listin
 
 export type LangOutcome = { lang: "en" | "de"; call: ClaudeCall & { raison?: string }; translation: ListingTranslation | null };
 
-/** Traduction anglaise et allemande (deux appels en parallele). */
 /** Champs d'une annonce qui partent vers l'IA (meme liste pour l'apercu et l'envoi). */
 export const champsTraduction = (source: ListingSource): Record<string, string> => champsAnnonceVersIA({ title: source.title, description: source.description, short: source.short }) as Record<string, string>;
 
+/** Traduction anglaise et allemande (deux appels en parallele). */
 export async function translateListing(source: ListingSource, opts: { apiKey?: string | null; fetcher?: Fetcher; accord?: string | null; masques?: readonly string[] } = {}): Promise<LangOutcome[]> {
   // Chantier 2A : seules les cles de texte d'annonce sortent (versIA).
   const champs = champsTraduction(source);

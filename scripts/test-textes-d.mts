@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LEGAL_FEES } from "../lib/legal-fees";
-import { getKnowledge } from "../components/chatbot/chatbot-knowledge";
+import { avecTarifs, FILE_ENTRIES } from "../lib/elena/qa";
 import { TARIFS } from "./test-helpers/tarifs";
 
 const root = join(import.meta.dirname, "..");
@@ -63,8 +63,11 @@ test("Journal a la place de Blog (FR, EN, DE)", () => {
   assert.equal(JSON.parse(readFileSync(join(root, "messages/fr.json"), "utf8")).seo_pages.blog.title, "Journal immobilier, analyses et fiscalité, MAPA Property");
 });
 test("base d'Elena : aucune ancienne valeur, 45 000 present", () => {
-  for (const l of ["fr", "en", "de"]) {
-    const k = getKnowledge(l, TARIFS);
+  // Audit I59 : les reponses vraiment lues par Elena, plus l'ancienne base jamais utilisee.
+  const entrees = avecTarifs(FILE_ENTRIES, TARIFS);
+  assert.ok(entrees.length > 100);
+  for (const l of ["fr", "en", "de"] as const) {
+    const k = entrees.map((e) => e.answer[l]).join("\n");
     assert.ok(!k.includes("{tarif"), l);
     assert.ok(!/40[\s  .,]?000|loyers encaiss|selon l.?usage|collected rents|eingenommenen/i.test(k), l);
     assert.ok(/45[\s  .,]?000/.test(k), l);

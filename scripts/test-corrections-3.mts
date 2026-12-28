@@ -82,7 +82,6 @@ const D = await import("../lib/crm/vendeurs-crm");
 const { nettoyerProjetVente } = await import("../lib/crm/vendeurs-projet");
 const { lireTarifs, tarifsPublics } = await import("../lib/estimation/tarifs-visite-publics");
 const { loadElenaEntries } = await import("../lib/elena/qa");
-const { getKnowledge } = await import("../components/chatbot/chatbot-knowledge");
 const { POST } = await import("../app/api/estimate/route");
 const { supabaseService } = await import("../lib/supabase-service");
 const { honoraires } = await import("../lib/legal/honoraires");
@@ -279,7 +278,8 @@ await test("3. pages, FAQ, honoraires, Elena et chatbot : « tarif communique su
     const bloc = plat(renderToStaticMarkup(createElement(TarifsVisite, { langue: l, tarifs: null })));
     assert.equal(bloc.match(new RegExp(DIT[l].source, "gi"))?.length, 3, l);
     assert.ok(!PRIX.test(bloc), l);
-    const textes = [...honoraires[l].sections.flatMap((s) => s.paragraphs).filter((p) => p.includes("{tarif")).map((p) => T.remplirTarifs(p, null, l)), getKnowledge(l, null)];
+    const textes = [...honoraires[l].sections.flatMap((s) => s.paragraphs).filter((p) => p.includes("{tarif")).map((p) => T.remplirTarifs(p, null, l))];
+    assert.ok(textes.length, l);
     for (const t of textes) assert.ok(DIT[l].test(plat(t)) && !/\{tarif|409|585|760/.test(t), `${l} : ${plat(t).slice(0, 200)}`);
   }
   assert.ok(!PRIX.test(plat(renderToStaticMarkup(createElement(TarifsVisite, { langue: "lb", tarifs: null })))));

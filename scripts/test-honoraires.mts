@@ -36,7 +36,7 @@ const { honoraires } = await import("../lib/legal/honoraires");
 const { remplirTarifs } = await import("../lib/estimation/tarifs-visite");
 const { TarifsVisite } = await import("../components/legal/TarifsVisite");
 const { LegalLayout } = await import("../components/legal/LegalLayout");
-const { getKnowledge } = await import("../components/chatbot/chatbot-knowledge");
+const { avecTarifs, FILE_ENTRIES } = await import("../lib/elena/qa");
 const F = await import("../lib/estimation/facturation");
 const V = await import("../app/admin/estimations/visite-actions");
 const LANGUES = ["fr", "en", "de"] as const;
@@ -107,10 +107,12 @@ await test("commissions, avances, location, Pack Video, couverture, facturation 
     assert.equal(createHash("sha256").update(JSON.stringify(sections)).digest("hex"), avant[l], l);
   }
 });
+// Audit I59 : reponses vraiment lues par Elena (l'ancienne base de connaissance, jamais utilisee, est retiree).
 await test("Elena : nouvelles phrases et tarifs lus ; les frais annexes restent hors de son texte", () => {
-  for (const [l, phrase, titres] of [["fr", "Si vous vendez : visite", /Frais à la charge/], ["en", "If you are selling: valuation visit", /Costs payable/], ["de", "Wenn Sie verkaufen: Besichtigung", /Kosten zu Lasten/]] as const) {
-    const k = plat(getKnowledge(l, D));
-    assert.ok(k.includes(phrase) && !titres.test(k) && !k.includes("{tarif"), l);
+  const entrees = avecTarifs(FILE_ENTRIES, D);
+  for (const [l, phrase, titres] of [["fr", "Si vous vendez : une visite d'estimation gratuite et sans engagement", /Frais à la charge/], ["en", "If you are selling: a valuation visit, free and without obligation", /Costs payable/], ["de", "Wenn Sie verkaufen: eine kostenlose und unverbindliche Besichtigung", /Kosten zu Lasten/]] as const) {
+    const k = plat(entrees.map((e) => e.answer[l]).join("\n"));
+    assert.ok(k.includes(phrase) && k.includes("350") && !titres.test(k) && !k.includes("{tarif"), l);
   }
 });
 await test("2. SQL 74a : seulement les recherches publiees", () => {
