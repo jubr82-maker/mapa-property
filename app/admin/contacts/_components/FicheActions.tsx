@@ -16,15 +16,15 @@ function useEnvoi() {
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
-  const envoyer = (fn: () => Promise<{ ok: boolean; erreur?: string }>, apres?: () => void) =>
+  const envoyer = <R extends { ok: boolean; erreur?: string }>(fn: () => Promise<R>, apres?: (r: R) => void) =>
     demarrer(async () => {
       setMessage(null);
-      const r = await fn().catch(() => ({ ok: false, erreur: "inconnue" }));
-      if (!r.ok) {
-        setMessage(erreur(t, r.erreur));
+      const r = await fn().catch(() => null);
+      if (!r?.ok) {
+        setMessage(erreur(t, r?.erreur));
         return;
       }
-      apres?.();
+      apres?.(r);
       router.refresh();
     });
   return { t, enCours, message, envoyer };
@@ -112,8 +112,8 @@ export function FormEchange({ reference, types }: { reference: string; types: { 
   );
 }
 
-/** Lien « Proposer » : ligne d'historique, puis e-mail prepare (si l'adresse est connue). */
-export function Proposer({ reference, bien, mailto }: { reference: string; bien: string; mailto: string | null }) {
+/** Lien « Proposer » : le serveur verifie l'accord, note l'historique et rend l'e-mail prepare (si l'adresse est connue). */
+export function Proposer({ reference, bien }: { reference: string; bien: string }) {
   const { t, enCours, message, envoyer } = useEnvoi();
   return (
     <span className="k-stack" style={{ gap: 4, alignItems: "flex-end" }}>
@@ -126,8 +126,8 @@ export function Proposer({ reference, bien, mailto }: { reference: string; bien:
         onClick={() =>
           envoyer(
             () => proposerBienAction({ reference, bien }),
-            () => {
-              if (mailto) window.location.href = mailto;
+            (r) => {
+              if (r.ok && r.mailto) window.location.href = r.mailto;
             },
           )
         }

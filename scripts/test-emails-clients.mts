@@ -7,6 +7,7 @@
 // e-mails (et withLayout, avec une fausse base en memoire pour le lien de
 // preferences). Donnees inventees seulement.
 // Lancement : node --import tsx scripts/test-emails-clients.mts
+import "./test-helpers/fake-next";
 import { strict as assert } from "node:assert";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -39,6 +40,9 @@ const { mailClientLead } = await import("../lib/email/lead-emails");
 const { mailClientEstimation, mailClientImmeuble, mailAffinageEstimation } = await import("../lib/email/estimation-emails");
 const { mailDocuments, sujetMail } = await import("../lib/conformite/mail");
 const { mailPack, objetPack } = await import("../lib/crm/pack");
+const { messageBien } = await import("../lib/email/proposer-bien");
+/** Jeton invente du contact, pour la proposition d'un bien. */
+const JETON_BIEN = "JetonFictif_0123456789-abcdefghi";
 type Args = Awaited<ReturnType<typeof withLayout>>;
 
 const LANGUES = ["fr", "en", "de"] as const;
@@ -58,6 +62,11 @@ const message = (l: L) => JSON.parse(lire(`messages/${l}.json`));
 const icu = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 const FICHIERS = ["MAPA-Questionnaire-client-C-2026-0042.pdf", "MAPA-Questionnaire-client-C-2026-0042.docx", "MAPA-Pieces-a-fournir-Acquereur.pdf", "MAPA-Notice-donnees-personnelles.pdf"];
 
+const PROPOSITION = "proposition d'un bien (mailto)";
+/** Seuls e-mails sans lien : envoyes a Julien ou reponse a un dossier en cours. Tout autre e-mail doit en porter un. */
+const SANS_LIEN = ["pack du contact", "demande de precisions (relance de piece, mailto)", "envoi de documents"];
+const LABEL_LIEN: Record<L, string> = { fr: "Gérer mes préférences ou me désinscrire", en: "Manage my preferences or unsubscribe", de: "Einstellungen verwalten oder abmelden" };
+
 // Tous les e-mails clients, construits par le vrai code (donnees inventees).
 async function emails(): Promise<{ nom: string; lang: L; externe: boolean; mail: { subject: string; text: string; html: string; listUnsubscribe?: string; listUnsubscribeUnClic?: string } }[]> {
   const out: { nom: string; lang: L; externe: boolean; mail: { subject: string; text: string; html: string; listUnsubscribe?: string; listUnsubscribeUnClic?: string } }[] = [];
@@ -75,8 +84,10 @@ async function emails(): Promise<{ nom: string; lang: L; externe: boolean; mail:
     const m = message(l);
     const relance = emailClient({ lang: l, corps: icu(m.admin_affaires.relance_mail.corps, { piece: "Pièce d'identité" }) });
     out.push({ nom: "demande de precisions (relance de piece, mailto)", lang: l, externe: false, mail: { subject: icu(m.admin_affaires.relance_mail.sujet, { affaire: "A-2026-0007" }), ...relance } });
-    const bien = emailClient({ lang: l, corps: icu(m.admin_contacts.mail_bien_corps, { titre: "Maison fictive", ref: "MP-0000" }) });
-    out.push({ nom: "proposition d'un bien (mailto)", lang: l, externe: false, mail: { subject: icu(m.admin_contacts.mail_bien_sujet, { ref: "MP-0000" }), ...bien } });
+    // Audit du 28 dec. 2026 (G2) : texte seul (mailto), construit par le vrai code, avec le lien personnel de desinscription.
+    const bien = await messageBien({ langue: l, titre: "Maison fictive", ref: "MP-0000", jeton: JETON_BIEN });
+    const memeHtml = emailClient({ lang: l, corps: icu(m.admin_contacts.mail_bien_corps, { titre: "Maison fictive", ref: "MP-0000" }) }).html;
+    out.push({ nom: PROPOSITION, lang: l, externe: false, mail: { subject: bien.sujet, text: bien.texte, html: memeHtml } });
   }
   const d = mailDocuments({ typeAffaire: "vente", role: "acquereur", dateSignature: "2027-01-20", fichiers: FICHIERS });
   out.push({ nom: "envoi de documents", lang: "fr", externe: false, mail: await fini({ to: "J.Brebion@mapagroup.org", subject: sujetMail("vente", "acquereur", "Bertrange"), ...d, kind: "documents_client", locale: "fr" }) });
@@ -159,7 +170,7 @@ await test("pieces jointes : liste numerotee « 1. 2. 3. » (texte) et <ol> (HTM
 await test("version texte presente et equivalente au HTML (memes mots, meme ordre)", () => {
   for (const { nom, lang, mail } of TOUS) {
     assert.ok(mail.text.length > 200, `${nom} texte`);
-    const sansPrefsTexte = mail.text.split(/\n\n(?=Vous recevez|You receive|Sie erhalten)/)[0];
+    const sansPrefsTexte = mail.text.split(/\n\n(?=Vous recevez|You receive|Sie erhalten|Gérer mes|Manage my|Einstellungen verwalten)/)[0];
     const sansPrefsHtml = mail.html.replace(/<p style="margin:14px 0 0 0;[\s\S]*?<\/p>/, "");
     // Texte : l'adresse de l'avis remplace l'image de l'oiseau ; meme suite de mots sinon.
     const t = plat(sansPrefsTexte).replace(/ : https:\/\/g\.page\/r\/CQG9KfmbALYxEBM\/review/, " →");
@@ -179,8 +190,14 @@ await test("lien de preferences (e-mails du site) en petit gris tout en bas ; en
       const e = entetesDesinscription(mail);
       assert.match(e["List-Unsubscribe"] ?? "", /^<mailto:j\.brebion@mapagroup\.org\?subject=Unsubscribe>, <https:\/\/mapaproperty\.lu\/api\/email-preferences\/un-clic\/[A-Za-z0-9_-]{32}>$/, nom);
       assert.equal(e["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
+    } else if (nom === PROPOSITION) {
+      // Un seul lien, celui du contact, dans sa langue, tout a la fin ; aucune phrase « suite a votre demande ».
+      assert.ok(mail.text.endsWith(`\n\n${LABEL_LIEN[lang]} : https://mapaproperty.lu/${lang}/preferences-email/${JETON_BIEN}`), `${nom} (${lang}) lien`);
+      assert.equal(mail.text.split("preferences-email").length - 1, 1, `${nom} (${lang}) un seul lien`);
+      assert.ok(!/Vous recevez|You receive|Sie erhalten/.test(mail.text) && !/\n{3,}/.test(mail.text), `${nom} (${lang}) bas de page`);
     } else {
-      assert.ok(!mail.text.includes("preferences-email") && !mail.html.includes("preferences-email") && !mail.listUnsubscribe, `${nom} : pas de lien (prepare pour Julien)`);
+      assert.ok(SANS_LIEN.includes(nom), `${nom} : e-mail sans lien non prevu`);
+      assert.ok(!mail.text.includes("preferences-email")&& !mail.html.includes("preferences-email") && !mail.listUnsubscribe, `${nom} : pas de lien (prepare pour Julien)`);
     }
   }
 });
@@ -212,7 +229,12 @@ await test("chaque chemin d'envoi client passe par le modele (sources)", () => {
   assert.ok(/\.\.\.mailDocuments\(/.test(lire("lib/conformite/mail.ts")) && /return mailDocuments\(o\)\.text/.test(lire("lib/conformite/mail.ts")));
   assert.ok(/\.\.\.mailPack\(langueMail, noms\)/.test(lire("lib/crm/pack.ts")));
   assert.ok(/const corps = emailClient\(\{ lang: langue, corps: t\("relance_mail\.corps"/.test(lire("app/admin/affaires/actions.ts")));
-  assert.ok(/emailClient\(\{ lang: locale, corps: t\("mail_bien_corps"/.test(lire("app/admin/contacts/_components/FicheView.tsx")));
+  // Proposition d'un bien : message construit par le serveur seulement, apres la verification du refus et avec le jeton du contact.
+  const bien = lire("lib/email/proposer-bien.ts");
+  assert.ok(/emailClient\(\{ lang: o\.langue, corps: t\("mail_bien_corps"[^\n]*, preferences \}\)/.test(bien));
+  assert.ok(/verifierProposition\(svc, ref\);\n {2}if \(!v\.ok\) return v;[\s\S]*ensurePreferenceToken\(v\.email, svc\);\n {2}if \(!jeton\) return \{ ok: false[\s\S]*mailto:/.test(bien));
+  assert.ok(/await preparerProposition\([\s\S]{0,140}if \(!message\.ok\) return[\s\S]{0,200}await proposerBien\(/.test(lire("app/admin/contacts/actions.ts")));
+  assert.deepEqual([...fichiers("app"), ...fichiers("lib"), ...fichiers("components")].filter((f) => !f.endsWith(".json") && lire(f).includes("mail_bien_corps")), ["lib/email/proposer-bien.ts"], "aucun autre chemin");
   const smtp = lire("lib/email/smtp.ts");
   assert.ok(/if \(args\.corpsClient !== undefined\) \{[\s\S]{0,140}const m = emailClient\(\{ lang: args\.locale === "lb" \? "lb" : lang, corps: args\.corpsClient, preferences, fin: args\.finClient \}\)/.test(smtp));
   assert.ok(/headers: entetesDesinscription\(args\)/.test(smtp), "en-tetes de desinscription poses a l'envoi");

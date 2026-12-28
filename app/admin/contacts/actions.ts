@@ -18,6 +18,7 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { journaliser } from "@/lib/conformite/journal";
 import { anonymiserContact } from "@/lib/crm/anonymiser";
 import { marquerClientMapa, marquerConnu } from "@/lib/email/marquages";
+import { preparerProposition } from "@/lib/email/proposer-bien";
 import { biensCorrespondants, chargerBiens } from "@/lib/crm/contacts";
 import { demandesDuContact } from "@/lib/crm/demandes";
 import { enregistrerVue, supprimerVue } from "@/lib/crm/vues-contacts";
@@ -159,15 +160,19 @@ export async function marquerFaitAction(input: { reference: string }): Promise<R
   return { ok: true };
 }
 
-export async function proposerBienAction(input: { reference: string; bien: string }): Promise<Reussite | Echec> {
+/** « Proposer » : refus et accord verifies ici, puis message prepare avec le lien de desinscription, puis historique. */
+export async function proposerBienAction(input: { reference: string; bien: string }): Promise<Reussite<{ mailto: string | null }> | Echec> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!input || !estRefContact(input.reference) || !estRefBien(input.bien)) return { ok: false, erreur: "saisie" };
+  const svc = supabaseService();
+  const message = await preparerProposition(svc, input.reference, input.bien);
+  if (!message.ok) return { ok: false, erreur: message.erreur };
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_contacts" });
-  const r = await proposerBien(supabaseService(), qui(admin.user.email), input.reference, input.bien, t("historique_bien_propose", { ref: input.bien }));
+  const r = await proposerBien(svc, qui(admin.user.email), input.reference, input.bien, t("historique_bien_propose", { ref: input.bien }));
   if (!r.ok) return { ok: false, erreur: r.erreur };
   revalidatePath(`/admin/contacts/${input.reference}`);
-  return { ok: true };
+  return { ok: true, mailto: message.mailto };
 }
 
 export async function ecarterDoublonAction(input: { a: string; b: string }): Promise<Reussite | Echec> {

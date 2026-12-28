@@ -2,7 +2,6 @@
 // base : la page a deja journalise l'ouverture et dechiffre la fiche.
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { emailClient } from "@/lib/email/layout";
 import { dateCourte, heureDe, montant, versSaisieLocale } from "@/lib/crm/contacts-outils";
 import type { DemandesFiche } from "@/lib/crm/demandes";
 import { cherche } from "@/lib/crm/fiche";
@@ -11,13 +10,13 @@ import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { ControlesPanel, type ControlesProps } from "./ControlesPanel";
 import { ActionFaite, DefaireFusion, FormAction, FormEchange, Proposer } from "./FicheActions";
-import { lib, morceauxRecherche, nomAffiche, quand, type Recherche } from "./format";
+import { erreur, lib, morceauxRecherche, nomAffiche, quand, type Recherche } from "./format";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
 import { ChoixPays } from "./ChoixPays";
 import { SaluerPrenom } from "./SaluerPrenom";
 import { MarquagesEmails } from "./MarquagesEmails";
-import type { BienCorrespondant, BiensProposes, ListeBiensProposes } from "@/lib/crm/contacts";
+import type { BiensProposes,ListeBiensProposes } from "@/lib/crm/contacts";
 import { RAYON_RECHERCHE_KM as RAYON_KM } from "@/lib/crm/biens-proximite";
 
 export type FicheProps = {
@@ -67,6 +66,8 @@ export type FicheProps = {
   emails?: EmailsFiche;
   /** Suivi vendeur et details de recherche (26 dec. 2026), rendus par la page. */
   complements?: React.ReactNode;
+  /** « Proposer » un bien : raison du refus (admin_contacts.erreurs), null si permis (lib/email/proposer-bien.ts). */
+  propositionRefus?: string | null;
 };
 
 export type EmailsFiche = {
@@ -79,7 +80,7 @@ export type EmailsFiche = {
 
 const CLASSE_KYC = { verifie: "k-vert-texte", en_cours: "", refuse: "k-orange-texte", aucun: "" } as const;
 
-export function FicheView({ contact: c, historique, biens, doublons, conformite, demandes, fusions, typesEchange, maintenantIso, sql50, cle, illisible, controles, emails, complements }: FicheProps) {
+export function FicheView({ contact: c, historique, biens, doublons, conformite, demandes, fusions, typesEchange, maintenantIso, sql50, cle, illisible, controles, emails, complements, propositionRefus }: FicheProps) {
   const te = useTranslations("admin_emails");
   const accord = c.consentement_offres === true ? "oui" : c.consentement_offres === false ? "non" : "a_demander";
   const tc = useTranslations("admin_contact_complet");
@@ -90,10 +91,8 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
   const recherche = morceauxRecherche(t, tl, c);
   const tel = c.telephone ? c.telephone.replace(/[^\d+]/g, "") : "";
   const motifs = [...new Set(doublons.flatMap((d) => d.motifs))].map((m) => lib(tl, "motifs_doublon", m).toLowerCase());
-  const mailBien = (b: BienCorrespondant) =>
-    c.email && b.reference
-      ? `mailto:${c.email}?subject=${encodeURIComponent(t("mail_bien_sujet", { ref: b.reference }))}&body=${encodeURIComponent(emailClient({ lang: locale, corps: t("mail_bien_corps", { titre: b.titre ?? b.reference, ref: b.reference }) }).text)}`
-      : null;
+  // Verdict du serveur (page) ; absent : ferme sans accord. L'action revérifie toujours.
+  const refusProposer = propositionRefus !== undefined ? propositionRefus : accord === "oui" ? null : accord === "non" ? "refus" : "sans_accord";
 
   const listeBiens = (l: ListeBiensProposes) => (
     <>
@@ -115,7 +114,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
               ].filter(Boolean).join(" · ")}
             </p>
           </div>
-          {b.reference ? <Proposer reference={c.reference} bien={b.reference} mailto={mailBien(b)} /> : <span />}
+          {b.reference && !refusProposer ? <Proposer reference={c.reference} bien={b.reference} /> : <span />}
         </div>
       ))}
       {l.non_situes > 0 ? <p className="k-note" style={{ marginTop: 8 }}>{t("biens_non_situes", { n: l.non_situes })}</p> : null}
@@ -248,6 +247,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
           <section className="k-section">
             <h2 className="k-h2" style={{ marginBottom: 12 }}>{t("biens_correspondants")}</h2>
             <p className="k-note" style={{ marginTop: 0 }}>{t("biens_rayon", { km: RAYON_KM })}</p>
+            {refusProposer && biens.tousPays.biens.length ? <p className="k-band k-band-orange"><TexteEntier texte={erreur(t, refusProposer)} /></p> : null}
             <ChoixPays libelle={t("pays_masquer")} memePays={listeBiens(biens.memePays)} tousPays={listeBiens(biens.tousPays)} />
           </section>
           </>) : null}

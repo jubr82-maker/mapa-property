@@ -17,6 +17,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { emailsDuContact } from "@/lib/email/campagnes";
 import { lireMarquages } from "@/lib/email/marquages";
 import { modele as modeleEmail } from "@/lib/email/modeles-clients";
+import { verifierProposition } from "@/lib/email/proposer-bien";
 import { FicheView } from "../_components/FicheView";
 import { MessageView } from "../_components/MessageView";
 import { getTranslations } from "next-intl/server";
@@ -52,6 +53,8 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
     marquages: { ...marquages, clientAffaire: !clientAffaire.error && ((clientAffaire.data as unknown[] | null) ?? []).length > 0 },
     envoyes: emailsLus.emails.map((x) => ({ modele: x.modele, nom: modeleEmail(x.modele)?.nom ?? x.modele, langue: x.langue, envoye_le: x.envoye_le, choix: x.choix })),
   };
+  // « Proposer » : verdict du serveur, lu seulement s'il y a un bien a proposer.
+  const proposition = f.biens.tousPays.biens.length ? await verifierProposition(svc, c.reference) : null;
   // Delai et villages (D2) ; « Parti ailleurs » pour un vendeur ou bailleur (D3).
   const tv = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_vendeurs" });
   const detail = await rechercheDetail(svc, c.id).catch(() => null);
@@ -77,6 +80,7 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
     <AidePage route="/admin/contacts/[ref]" />
     <FicheView
       complements={complements}
+      propositionRefus={proposition && !proposition.ok ? proposition.erreur : null}
       contact={{
         reference: c.reference,
         nom: c.nom,
