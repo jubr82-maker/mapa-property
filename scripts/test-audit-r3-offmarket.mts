@@ -26,6 +26,8 @@ type Ligne = Record<string, unknown>;
 const db = installFakeSupabase({});
 db.rpc.security_journal_add = () => null;
 const { OffmarketForm } = await import("../components/admin/OffmarketForm");
+const { updateOffmarket } = await import("../app/admin/offmarket/actions");
+const { PropertyPrice } = await import("../components/property/PropertyPrice");
 as("admin");
 
 const BIEN = "00000000-0000-4000-8000-000000000931";
@@ -86,6 +88,58 @@ await test("N1 : enregistrement refuse : rien de ce qui est saisi n'est perdu", 
   assert.match(alerte(e), /prix/i);
   assert.equal(om().status, "draft");
   assert.deepEqual([e.lire("status"), e.lire("city_real"), e.lire("price_estimate")], ["published", "Ville exemple", ""]);
+});
+
+// BC N1 : price_display et price_label gardaient l'ancien prix exact quand le
+// mode de prix changeait ; la page s'en sert en dernier recours.
+const affiche = () => {
+  const l = om();
+  return (PropertyPrice({ priceOnDemand: l.price_on_demand as boolean, priceMode: l.price_mode as string, priceMin: l.price_min as number, priceMax: l.price_max as number, priceEstimate: l.price_estimate as number, priceDisplay: l.price_display as string, locale: "fr" }) as unknown as { props: { children: string } }).props.children;
+};
+await test("BC N1 : prix exact, puis fourchette incomplete, texte libre, sur demande : l'ancien prix ne se voit plus", async () => {
+  for (const [mode, champs] of [["range", { price_min: "800000" }], ["custom", { price_custom_text: "Nous consulter" }], ["on_request", {}]] as [string, Record<string, string>][]) {
+    const e = ouvrir({ price_label: "900 000 €" });
+    e.saisir("price_mode", mode);
+    for (const [k, v] of Object.entries(champs)) e.saisir(k, v);
+    await enregistrer(e);
+    assert.equal(alerte(e), "", mode);
+    assert.equal(om().price_mode, mode);
+    assert.equal(om().price_display, null, `${mode} : price_display`);
+    assert.doesNotMatch(String(om().price_label), /900/, `${mode} : price_label`);
+    assert.equal(affiche(), "Prix sur demande", mode);
+    assert.equal(om().price_estimate, 900000, "le prix interne reste dans la fiche");
+  }
+});
+await test("BC N1 : fourchette complete, puis retour au prix exact change : les bons montants", async () => {
+  const e = ouvrir();
+  e.saisir("price_mode", "range");
+  e.saisir("price_min", "800000");
+  e.saisir("price_max", "850000");
+  await enregistrer(e);
+  assert.match(affiche(), /800.000.*850.000/);
+  e.saisir("price_mode", "exact");
+  e.saisir("price_estimate", "870000");
+  await enregistrer(e);
+  assert.equal(om().price_display, "870000");
+  assert.match(String(om().price_label), /870/);
+  assert.match(affiche(), /870.000/);
+});
+await test("BC N1 : texte libre encore affiche aujourd'hui (price_display egal au texte) : garde ; texte change : retire", async () => {
+  const e = ouvrir({ price_mode: "custom", price_custom_text: "950 000 € environ", price_display: "950 000 € environ" });
+  const avant = affiche();
+  assert.match(avant, /950.000/);
+  await enregistrer(e);
+  assert.equal(affiche(), avant);
+  e.saisir("price_custom_text", "Nous consulter");
+  await enregistrer(e);
+  assert.equal(affiche(), "Prix sur demande");
+});
+await test("BC N1 : formulaire sans la partie Prix : rien n'est touche", async () => {
+  ouvrir({ price_mode: null, price_display: "640000", price_label: "Ancien texte" });
+  const f = new FormData();
+  for (const [k, v] of Object.entries({ property_type: "maison", title: "Bien exemple", region: "Nord" })) f.set(k, v);
+  assert.equal((await updateOffmarket(BIEN, f)).ok, true);
+  assert.deepEqual([om().region, om().price_display, om().price_label], ["Nord", "640000", "Ancien texte"]);
 });
 
 console.log(`\n${ok} PASS, ${ko} FAIL`);

@@ -455,6 +455,9 @@ function buildOffmarketUpdatePayload(
     // Calcule depuis surface_terrain : seulement quand ce champ est envoye,
     // sinon un autre onglet le viderait (28 dec. 2026).
     ...(formData.has("surface_terrain") ? ["surface_terrain_ares"] : []),
+    // Calcules depuis la partie Prix : gardes tels quels, ils montraient
+    // l'ancien prix exact sur le site apres un changement de mode.
+    ...(formData.has("price_mode") ? ["price_display", "price_label"] : []),
     "is_published",
     "type",
   ]);
@@ -478,6 +481,14 @@ function buildOffmarketUpdatePayload(
       payload[key] = existing[key];
     }
     // sinon : on n'ajoute rien (Supabase ne touche pas la colonne)
+  }
+
+  // Ancienne fiche en texte libre dont price_display repete ce meme texte : le
+  // site montre son montant aujourd'hui, il reste tant que le texte ne change
+  // pas. Meme regle que la vue publique (SQL 80c) et que le SQL 80f.
+  const texteLibre = payload.price_mode === "custom" ? payload.price_custom_text : null;
+  if (texteLibre && typeof existing.price_display === "string" && existing.price_display.trim() === texteLibre) {
+    payload.price_display = existing.price_display;
   }
 
   // POL2-9 : price_on_demand. Une case décochée n'envoie AUCUNE entrée
