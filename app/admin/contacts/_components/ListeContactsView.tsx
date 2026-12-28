@@ -15,6 +15,7 @@ import { dateCourte, heureDe, montant } from "@/lib/crm/contacts-outils";
 import { ACCORDS_LISTE, ETAPES_LISTE, LANGUES_LISTE, PROJETS_LISTE, VUES_LISTE, versQuery, type ColonneTri, type EtapeListe, type FiltresListe, type KycListe, type ProjetListe, type VueListe } from "@/lib/crm/liste-filtres";
 import type { EtatAccord } from "@/lib/email/regles-envoi";
 import { formatDecimal } from "@/lib/format/numbers";
+import { AdminTable } from "@/components/admin/AdminTable";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
@@ -279,8 +280,9 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
       ) : null}
 
       <div className="kl-grille">
-        <div className="kl-table">
-          <table>
+        <div className="kl-liste">
+          {/* Modele commun des tableaux ; cartes sous 1300 px dans contacts.css, fiches communes sur telephone. */}
+          <AdminTable cadre="kl-table">
             <thead>
               <tr>
                 {COLONNES.map((c) => (
@@ -329,7 +331,7 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
                 );
               })}
             </tbody>
-          </table>
+          </AdminTable>
           {total > n ? (
             <p className="kl-plus"><Link href={lien({}, { n: String(n + 100) })} scroll={false} className="k-btn k-btn-ghost">{t("afficher_plus", { n: Math.min(100, total - n), reste: total - n })}</Link></p>
           ) : null}

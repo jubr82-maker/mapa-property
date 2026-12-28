@@ -177,7 +177,7 @@ export function DossierView(d: DossierVue) {
             {d.contact.nom ? `${d.contact.nom} · ${d.contact.reference}` : d.contact.reference}
           </a>
           {" · "}
-          <a className="k-a" href={`/admin/contacts/${d.contact.reference}/kyc/client`}>{t("fiche_kyc")}</a>
+          <a className="k-a" href={`/admin/contacts/${d.contact.reference}/kyc/client`}><TexteEntier texte={t("fiche_kyc")} /></a>
           {d.affaire ? (
             <>
               {" / "}

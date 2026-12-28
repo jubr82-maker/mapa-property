@@ -183,9 +183,9 @@ function buildMandateDurationReply(locale: Locale): string {
     if (locale === "de") return "Die genaue Laufzeit finden Sie auf der Mandatsseite, oder kontaktieren Sie uns.";
     return "La durée exacte figure sur la page du mandat, ou contactez-nous.";
   }
-  if (locale === "en") return `Our sale mandates run for a minimum term of ${months} months, renewable.`;
-  if (locale === "de") return `Unsere Verkaufsmandate haben eine Laufzeit ab ${months} Monaten, verlängerbar.`;
-  return `Nos mandats de vente ont une durée à partir de ${months} mois, reconductibles.`;
+  if (locale === "en") return `Our sale mandates run for a minimum term of ${months}\u00a0months, renewable.`;
+  if (locale === "de") return `Unsere Verkaufsmandate haben eine Laufzeit ab ${months}\u00a0Monaten, verlängerbar.`;
+  return `Nos mandats de vente ont une durée à partir de ${months}\u00a0mois, reconductibles.`;
 }
 
 // ---------------------------------------------------------------------------

@@ -105,7 +105,7 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
             {fiche.partie_dossier ? <span>{t("partie", { role: role(fiche.partie_dossier.role), ref: fiche.partie_dossier.reference })}</span> : null}
             {fiche.partie_dossier ? (
               <Link className="k-a" href={`/admin/contacts/${fiche.partie_dossier.reference}/kyc/decision#section-doute`}>
-                {t("fiche_kyc")}
+                <TexteEntier texte={t("fiche_kyc")} />
               </Link>
             ) : null}
             {fiche.dossier_reference ? (
@@ -241,7 +241,7 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
                 {t("copier")}
               </button>
               {copie ? <span className="k-success" role="status">{t("copie")}</span> : null}
-              {copie === false ? <span className="k-error" role="alert">{t("copie_echec")}</span> : null}
+              {copie === false ? <span className="k-error" role="alert"><TexteEntier texte={t("copie_echec")} /></span> : null}
             </div>
           </div>
         ) : null}

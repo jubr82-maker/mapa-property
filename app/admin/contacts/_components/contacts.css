@@ -310,7 +310,13 @@ body[data-admin] .kl-outils { display: flex; flex-wrap: wrap; gap: 10px; align-i
 body[data-admin] .kl-vue-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 body[data-admin] .kl-grille { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
 body[data-admin] .kl-grille:has(> .kl-apercu[hidden]) { grid-template-columns: minmax(0, 1fr); }
-body[data-admin] .kl-table { background: var(--k-blanc); border-radius: 16px; min-width: 0; overflow-x: auto; }
+body[data-admin] .kl-liste { background: var(--k-blanc); border-radius: 16px; min-width: 0; }
+/* Modele commun (AdminTable, k-tab-cadre et k-tab) : fond blanc de la liste,
+   aussi sous la premiere colonne fixe ; textes longs sur plusieurs lignes. */
+body[data-admin] .k-tab-cadre.kl-table { --k-tab-fond: var(--k-blanc); border-radius: 16px; }
+body[data-admin] .kl-table .k-tab td { white-space: normal; }
+body[data-admin] .kl-table .kl-r:hover { --k-tab-fond: var(--kl-survol); }
+body[data-admin] .kl-table .kl-r[aria-selected="true"] { --k-tab-fond: var(--kl-choisi); }
 body[data-admin] .kl-table table { border-collapse: collapse; width: 100%; min-width: 980px; }
 body[data-admin] .kl-table th { font-size: 12.5px; font-weight: 600; color: var(--kl-doux); text-align: left; padding: 0 12px; border-bottom: 1px solid var(--kl-ligne); white-space: nowrap; }
 body[data-admin] .kl-tri { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
@@ -367,7 +373,8 @@ body[data-admin] .kl-ecrire label { display: flex; flex-direction: column; gap: 
 }
 /* Sous 1300 px (tablette en paysage avec le menu) : chaque contact devient une carte, jamais de defilement lateral. */
 @media (max-width: 1300px) {
-  body[data-admin] .kl-table { overflow-x: visible; }
+  body[data-admin] .k-tab-cadre.kl-table { overflow-x: visible; }
+  body[data-admin] .kl-table .k-tab > tbody > tr.kl-r > td.kl-c1 { position: static; }
   body[data-admin] .kl-table table { min-width: 0; }
   body[data-admin] .kl-table thead { display: none; }
   body[data-admin] .kl-table tbody, body[data-admin] .kl-table tr.kl-r { display: block; }
@@ -376,6 +383,12 @@ body[data-admin] .kl-ecrire label { display: flex; flex-direction: column; gap: 
   body[data-admin] .kl-table td.kl-c6, body[data-admin] .kl-table td.kl-c7, body[data-admin] .kl-table td.kl-c3 { display: none; }
   body[data-admin] .kl-table td.kl-c4, body[data-admin] .kl-table td.kl-c5, body[data-admin] .kl-table td.kl-c8, body[data-admin] .kl-table td.kl-c9 { grid-column: 1 / -1; }
   body[data-admin] .kl-mob { display: inline-block; }
+}
+
+/* Telephone : fiches communes de admin-mobile.css, sans fond blanc derriere. */
+@media (max-width: 767.98px) {
+  body[data-admin] .kl-liste { background: transparent; border-radius: 0; }
+  body[data-admin] .kl-table .k-tab > tbody > tr.kl-r > td.kl-c1 { background: transparent; }
 }
 
 /* E-mails clients (24 dec. 2026) : client marque a la main, connu personnellement. */

@@ -80,7 +80,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "Frais à la charge de l'acquéreur",
         paragraphs: [
           "Frais d'enregistrement et de notaire : environ 6 % de droits d'enregistrement, 1 % de droit de transcription et environ 1 % d'honoraires de notaire, soit un total indicatif proche de 8 % au Luxembourg.",
-          "Le Bëllegen Akt est un crédit d'impôt sur les droits d'enregistrement, porté à 45 000 € par acquéreur pour les actes signés depuis le 16 juillet 2026, sous réserve de la publication de la loi votée le 17\u00a0décembre 2026, pour la résidence principale.",
+          "Le Bëllegen Akt est un crédit d'impôt sur les droits d'enregistrement, porté à 45 000 € par acquéreur pour les actes signés depuis le 16 juillet 2026, sous réserve de la publication de la loi votée le 17\u00a0décembre\u00a02026, pour la résidence principale.",
         ],
       },
       {
@@ -171,7 +171,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "Costs payable by the buyer",
         paragraphs: [
           "Registration and notary fees: approximately 6% registration duty, 1% transcription duty and approximately 1% notary fees, for an indicative total close to 8% in Luxembourg.",
-          "The Bëllegen Akt is a tax credit on registration duty, raised to €45,000 per buyer for deeds signed since 16 July 2026, subject to publication of the law passed on 17\u00a0December 2026, for the primary residence.",
+          "The Bëllegen Akt is a tax credit on registration duty, raised to €45,000 per buyer for deeds signed since 16 July 2026, subject to publication of the law passed on 17\u00a0December\u00a02026, for the primary residence.",
         ],
       },
       {
@@ -262,7 +262,7 @@ export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
         heading: "Kosten zu Lasten des Käufers",
         paragraphs: [
           "Eintragungs- und Notarkosten: etwa 6 % Eintragungsgebühr, 1 % Übertragungsgebühr und etwa 1 % Notarhonorar, insgesamt indikativ nahe 8 % in Luxemburg.",
-          "Der Bëllegen Akt ist eine Steuergutschrift auf die Eintragungsgebühr, angehoben auf 45 000 € pro Käufer für Urkunden, die seit dem 16. Juli 2026 unterzeichnet wurden, vorbehaltlich der Veröffentlichung des am 17.\u00a0Dezember 2026 verabschiedeten Gesetzes, für den Hauptwohnsitz.",
+          "Der Bëllegen Akt ist eine Steuergutschrift auf die Eintragungsgebühr, angehoben auf 45 000 € pro Käufer für Urkunden, die seit dem 16. Juli 2026 unterzeichnet wurden, vorbehaltlich der Veröffentlichung des am 17.\u00a0Dezember\u00a02026 verabschiedeten Gesetzes, für den Hauptwohnsitz.",
         ],
       },
       {
