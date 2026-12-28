@@ -50,7 +50,121 @@ _Partie en cours : premier lot. La suite est ajoutée par lots._
 
 ## E. Stockage
 
-<!-- PARTIE E -->
+### Ce qui a été lu
+
+- Code : `lib/storage-signed-url.ts`, `lib/r2.ts`, `lib/backup/*`, `lib/conformite` (fichiers, copie hors ligne, chiffrement, journal, écran dossier, documents/pieces et dossier), `lib/images/*`, `lib/import-listing` (fetch-image et zip), `lib/documents`, `lib/crm/anonymiser.ts`, `lib/pilotage` (retention et config), `lib/vendeur/espace.ts`, `lib/security/controle-fuite.ts`, les actions admin (documents, photos, off-market, pages villes, blog, conformité, RBE, sauvegarde), toutes les routes `app/api/admin/exports`, les routes de téléchargement de la conformité et des affaires, `upload-video`, la tâche `backup`, `next.config.ts`, `vercel.json`, `.vercelignore`, `.gitignore`.
+- SQL : migrations de mai 2026 (documents, off-market) et du 18 septembre, corrections du 5 octobre, exécution 01 à 06, 09 à 11, 14, 21, 22, SQL 44 à 60, manuels 62 à 74.
+- Scripts et notices : sauvegarde, restauration, copie KYC, relecture KYC, migration des vidéos, `docs/sauvegarde.md`, `plan-de-reprise.md`.
+- NON lu : `lib/vendeur/gestion.ts`, `mandat.ts` et `actions-possibles.ts`, le reste de `lib/import-listing`, `lib/reseaux/image.ts` et `lib/quiz/image.ts` (en-têtes de cache des images), `lib/crm/pack.ts`, `lib/crm/controles.ts`, SQL 39 à 43, migrations 20260510 et 20260701, `05_bloc_C`, archivage des biens. Aucun contrôle n'a été lancé.
+
+### Tableau des défauts
+
+| N° | Gravité | Fichier:ligne | Défaut | Preuve | Correction proposée |
+|---|---|---|---|---|---|
+| E1 | BLOQUANT | supabase/migrations/20260511_documents.sql:45-48 | Le bucket `documents` (mandats, pièces KYC) est dit privé, mais une règle permet à tout le monde de lister et lire tous ses fichiers avec la clé publique du site. | Règle `documents_storage_public_read` : lecture si `bucket_id = 'documents'`, sans condition d'admin. Aucun fichier du dépôt ne la retire : 20261005_correction_regles_acces.sql:69-71 ne change que l'écriture, 02_bloc_A.sql:324-325 saute exprès les lectures publiques, 49_crm_conformite.sql:866 dit encore « une regle de lecture est publique ». | SQL pour Julien : retirer cette règle, la remplacer par une lecture réservée à `is_mapa_admin()`, bucket en `public = false`. État réel à confirmer avec `lecture-structure.sql`. |
+| E2 | BLOQUANT | lib/backup/export.ts:28-49 ; docs/sauvegarde.md:22-32 | Aucun fichier du stockage n'est sauvegardé automatiquement : ni mandats, ni photos, ni vidéos, ni pièces KYC. Un bucket effacé est perdu. | L'export ne lit que les tables. Seule la copie KYC mensuelle, faite à la main, prend les fichiers de `conformite`. Pour le reste, la notice conseille un outil à lancer soi-même. | Copie des buckets vers R2, chiffrée pour `documents`, et alerte si elle est trop ancienne. |
+| E3 | BLOQUANT | scripts/restore-backup.mjs:76-117 | La restauration ne peut pas marcher avec la base actuelle. | Tout est dans une seule transaction arrêtée à la première erreur. Base vide : les types maison (49_crm_conformite.sql:57-105) et les fonctions utilisées dans des contrôles (`jsonb_que_des_nombres`, 56_barriere_ia.sql:170-171) ne sont pas dans la sauvegarde (22_sauvegarde_catalogue.sql:13-14), et des tables renvoient à `auth.users`, non sauvegardée (69_menu_admin.sql:26, 20260511_admin_offmarket.sql:34). Base préparée avec les SQL : `CREATE TABLE` (ligne 87) échoue car la table existe. | Ajouter un mode « données seulement » dans une base préparée, sauvegarder types et fonctions, traiter `auth.users`, puis essai sur une base locale avec un schéma complet. |
+| E4 | IMPORTANT | lib/security/controle-fuite.ts:93-106 | Le contrôle de fuite quotidien ne regarde que l'espace `conformite`. Il reste vert alors que `documents` est lisible (E1). | Boucle sur `BUCKET_CONFORMITE` seulement. La liste des tables (39-47) oublie aussi `documents`, `crm_demandes`, `vendeur_*`, `crm_envois`, `admin_taches` et `push_abonnements`. | Tester aussi `documents` et `offmarket-photos` ; compléter la liste des tables. |
+| E5 | IMPORTANT | supabase/manual/execution/02_bloc_A.sql:424 | Le contrôle final du SQL signale une lecture publique du stockage par un simple « INFO ». | Une fuite de mandats y passe pour normale. | Erreur pour tout bucket hors de la liste des buckets publics voulus. |
+| E6 | IMPORTANT | app/admin/documents/actions.ts:43-46 ; components/admin/DocumentsManager.tsx:32 | Mandats et pièces « kyc » déposés dans `documents` sans chiffrement. | L'envoi prend le fichier brut, alors que `conformite` chiffre tout (lib/conformite/fichiers.ts). | Chiffrer comme dans `conformite`, ou retirer « mandat » et « kyc » de ce module et renvoyer vers la conformité. Reprise des fichiers existants par script. |
+| E7 | IMPORTANT | app/admin/documents/page.tsx:24-29 ; lib/storage-signed-url.ts:15 | Un lien de 60 minutes est créé pour chaque document à chaque affichage de la liste, sans ligne au journal. Quiconque a le lien peut ouvrir le fichier. | Signature en boucle, avant tout clic. | Route protégée comme pour les pièces KYC, une ligne au journal par ouverture, plus de lien en liste. |
+| E8 | IMPORTANT | lib/storage-signed-url.ts:60-67 | Si la signature échoue, la fonction rend l'adresse publique permanente. | `signed ?? storedUrl`. | Rendre `null` et afficher « indisponible ». |
+| E9 | IMPORTANT | lib/pilotage/config.ts:73-92 | Rien n'efface les pièces KYC à la fin de la conservation de 5 ans. | `fin_conservation` est calculée (49_crm_conformite.sql:511-526), mais aucune règle ni fonction de purge ne la lit. Les clés `ON DELETE RESTRICT`, le déclencheur 52:50-64 et le journal 49:756-770 interdisent même l'effacement. | Liste « à effacer » dans l'admin, puis effacement confirmé des fichiers et des lignes, avec trace. Durées à valider par Julien. |
+| E10 | IMPORTANT | lib/conformite/ecrans/dossier.ts:1003-1007 ; app/admin/contacts/controles-actions.ts:108-121 | Remplacer une pièce KYC ou un extrait RBE laisse l'ancien fichier dans le stockage sans aucune trace dans la base. Il ne pourra jamais être retrouvé ni effacé. | La mise à jour écrase le chemin ; l'ancien n'est ni supprimé ni noté. Si l'écriture en base échoue après le dépôt, même résultat. | Garder l'ancien chemin dans un historique ; en cas d'échec, supprimer le fichier qui vient d'être déposé. |
+| E11 | IMPORTANT | lib/crm/anonymiser.ts:54-58 | L'anonymisation d'un contact laisse l'extrait RBE, et annonce un succès même si une partie a échoué. | `rbe_fichier_chemin` n'est pas traité ; les erreurs sur `crm_demandes` et `crm_historique` sont seulement écrites dans la console, puis `ok: true`. | Traiter le fichier selon la règle de conservation, rendre une erreur si une étape échoue. |
+| E12 | IMPORTANT | app/admin/properties/actions.ts:878-903 et 910-935 | Supprimer un bien laisse ses photos et vidéos en ligne, publiques, sans moyen de les effacer ensuite depuis l'admin. | `deleteProperty` ne touche pas au stockage ; la purge n'est possible qu'avant. L'original d'une photo améliorée n'est jamais effacé ; l'échec d'effacement d'une vidéo n'est pas traité (ligne 930). | Purger les médias avant la ligne, en listant le dossier du bien ; signaler tout échec. |
+| E13 | IMPORTANT | components/admin/PhotoManager.tsx:155 | Une photo retirée d'une annonce peut rester publique sans que personne le sache. | `void onDelete(path).catch(() => undefined)` : erreur avalée ; onglet fermé avant la fin, même effet. | Effacer côté serveur après l'enregistrement et afficher l'échec. |
+| E14 | IMPORTANT | app/api/admin/upload-video/route.ts | La position GPS et les autres informations d'une vidéo restent dans le fichier publié sur R2. | Le fichier mp4 est déposé tel quel ; seules les photos sont reconverties. | Retirer ces informations avant l'envoi, ou refuser une vidéo qui contient une position. |
+| E15 | IMPORTANT | .gitignore ; .vercelignore ; scripts/restore-backup.mjs:10 | La commande documentée écrit toutes les données clients en clair dans `restauration.sql`, à la racine du projet. Ce fichier peut partir dans git et chez Vercel. | Aucun des deux fichiers d'exclusion ne contient `restauration.sql` ni `*.sql.gz`. | Ajouter ces motifs aux deux fichiers ; refuser une sortie dans le dossier du projet. |
+| E16 | IMPORTANT | lib/backup/export.ts:35-40 | Au-delà de 1 000 lignes, la sauvegarde peut oublier ou répéter des lignes. | Tri sur la première colonne de la clé seulement. Ex. : `liens_clics` (code, jour), `prix_officiels_lignes` (import, commune), `admin_taches_cochees` (clé, jour). Le contrôle compare avec un nombre tiré du même export (nightly.ts:34-39) : il ne voit rien. | Trier sur toutes les colonnes de la clé et comparer avec un comptage fait par la base. |
+| E17 | IMPORTANT | scripts/copie-hors-ligne-kyc.mts:122-157 | Une copie KYC incomplète est enregistrée comme réussie. | Les pièces introuvables et tables absentes sont seulement comptées ; le script finit sans erreur. | Finir en erreur visible et ne pas remettre le rappel mensuel à zéro. |
+| E18 | IMPORTANT | scripts/relire-copie-kyc.mts ; lib/conformite/copie-hors-ligne.ts:358-367 | La copie KYC ne peut être restaurée que sur une base d'essai. Aucun outil pour un vrai sinistre. | `adresseDeTest` n'accepte que la machine locale. | Mode de reprise réelle vers un nouveau projet vide, avec confirmation tapée. |
+| E19 | IMPORTANT | docs/securite/plan-de-reprise.md:57-59 | Le plan de reprise est périmé : il s'arrête au SQL 45 et compte sur une « copie mensuelle » des photos et documents qu'aucun script ne fait. | Les SQL 46 à 60, 62 à 74 et les migrations manquent. | Réécrire l'ordre complet. |
+| E20 | MINEUR | lib/backup/nightly.ts | Après l'envoi, la sauvegarde n'est pas relue, et une chute du nombre de lignes n'alerte personne. | Aucune lecture après dépôt, aucune comparaison avec la veille. | Relire, déchiffrer, comparer avec la veille. |
+| E21 | MINEUR | lib/pilotage/config.ts:49 ; app/admin/pilotage-actions.ts:39-50 | 30 sauvegardes manuelles font disparaître toutes les anciennes. | La rotation garde 30 fichiers, manuels compris ; un lancement toutes les 5 minutes est permis. | Compter à part, ou garder une copie par jour. |
+| E22 | MINEUR | scripts/backup-supabase-to-r2.mjs:49 et 192-204 | La sauvegarde manuelle efface aussi les sauvegardes de nuit de plus de 30 jours, même si celles-ci sont arrêtées. | Préfixe `backups/`, qui contient `backups/nightly/`. | Limiter à son propre préfixe et garder toujours les dernières. |
+| E23 | MINEUR | scripts/backup-supabase-to-r2.mjs ; scripts/restore-backup.mjs:171 et 180 | Le mot de passe de la base passe dans la ligne de commande, lisible par les autres programmes du Mac. | Adresse complète donnée en argument à psql et pg_dump. | Passer par une variable d'environnement du programme lancé. |
+| E24 | MINEUR | supabase (tous les SQL lus) | Aucun bucket n'a de limite de taille ni de types permis dans la base. | Ni `file_size_limit` ni `allowed_mime_types`. Les limites sont seulement dans le code. | Les poser par SQL pour chaque bucket. |
+| E25 | MINEUR | supabase/manual/execution/09_nettoyage.sql:89-96 | Les buckets publics `Documents`, `Logo`, `Videos`, `photos`, `blog-covers` et `property-images` ont été créés à la main, sans SQL. `Documents` et `documents` se distinguent par une seule majuscule. | `Documents` sert aux PDF publics (components/legal/LegalLayout.tsx:74) ; risque de déposer un mandat au mauvais endroit. | Écrire leur définition ; renommer à terme le bucket public. |
+| E26 | MINEUR | app/admin/documents/actions.ts:51-57 ; app/admin/conformite/documents-actions.ts:69-73 ; app/admin/pages-villes/actions.ts ; app/admin/blog/actions.ts:180-234 | Fichiers orphelins : si l'écriture en base échoue après l'envoi, le fichier reste. Une couverture remplacée ou un article supprimé laisse aussi l'image. | Aucun effacement en cas d'échec, ni à la suppression de l'article. | Effacer en cas d'échec ; ajouter un contrôle qui liste les fichiers sans ligne. |
+| E27 | MINEUR | app/admin/pages-villes/actions.ts:5-6 | Une photo de commune masquée reste publique, et rien ne permet de l'effacer. | Dit dans le commentaire ; aucun droit DELETE dans 46. | Effacement réel depuis l'admin. |
+| E28 | MINEUR | app/admin/documents/actions.ts | Les photos déposées comme documents gardent leur position GPS. Le titre, qui peut être un nom de client, est écrit en clair dans le journal d'admin (63 et 100). | Fichier déposé tel quel ; `title` dans `diff`. | Reconvertir les images ; ne noter que l'identifiant. |
+| E29 | MINEUR | lib/security/file-type.ts:86-90 | Un fichier Word et un fichier Excel sont distingués par leur nom seulement. | Même signature ZIP pour les deux. | Lire la liste interne du fichier. |
+| E30 | MINEUR | lib/admin/property-photos-save.ts:19-21 | Une photo hébergée ailleurs est acceptée si son chemin ressemble à celui du bucket. | Seul le chemin est contrôlé, pas le nom du site. | Exiger l'adresse Supabase du projet. |
+| E31 | MINEUR | lib/images/process-upload.ts:134-138 ; lib/images/enhance.ts ; lib/import-listing/zip.ts | Images HEIC, images améliorées et fichiers ZIP : pas de limite sur la taille une fois décompressés. | La limite de 120 millions de points vient après la conversion HEIC. | Poser la limite avant. |
+| E32 | MINEUR | lib/import-listing/fetch-image.ts | La protection contre les adresses internes ne vérifie que le nom du site, pas l'adresse IP obtenue. | Aucune résolution DNS. | Vérifier l'adresse IP finale. |
+| E33 | MINEUR | app/api/admin/upload-video/route.ts ; app/admin/properties/actions.ts | Le code permet 50 Mo, mais Vercel refuse un envoi de plus de 4,5 Mo. Une vidéo remplacée reste sur R2, et l'envoi n'est pas journalisé. | Vidéo reçue dans le corps de la requête ; `updatePropertyVideoUrl` n'efface rien. | Envoi direct vers R2 par lien signé court ; effacer l'ancienne vidéo. |
+| E34 | MINEUR | lib/image-hosts.ts:11-13 ; next.config.ts:130 | Une image ouverte par lien signé et passée par l'optimiseur resterait 31 jours en cache, bien après la fin du lien. | Chemin `/object/sign/` autorisé et `minimumCacheTTL` de 31 jours. | Retirer ce chemin de la liste. |
+| E35 | MINEUR | app/api/admin/exports/estimations/route.ts:65-70, leads/route.ts:96, mandats/route.ts:111, offmarket-requests/route.ts:91 | Si la lecture échoue, l'export donne un fichier vide au lieu d'une erreur. Il est aussi coupé à 100 ou 500 lignes sans le dire. | Erreur jamais lue, `?? []`, `limit(100)` ou `limit(500)`. | Rendre une erreur et indiquer la coupure. |
+| E36 | MINEUR | app/admin/offmarket/actions.ts | Supprimer un bien off-market n'efface pas les fichiers cités ; le dupliquer copie le lien du mandat signé vers le nouveau bien. | `deleteOffmarket` efface la ligne seulement ; `duplicateOffmarket` copie `signed_mandate_url`. | Ne pas copier ce champ ; effacer les fichiers. |
+| E37 | MINEUR | lib/conformite/ecrans/dossier.ts:956-957 | Une erreur de lecture passe pour « pas de pièce » et peut créer un doublon. Une pièce peut aussi être notée « reçue » sans fichier. | `pieceExistante` ignore l'erreur ; `modifierStatutPiece` ne vérifie pas le fichier. | Arrêter sur erreur ; prévenir quand aucun fichier n'est joint. |
+| E38 | MINEUR | scripts/migrate-videos-supabase-to-r2.mjs | Les vidéos copiées vers R2 restent aussi dans les anciens buckets publics. | Aucun effacement après la copie. | Effacement par Julien après vérification. |
+
+### Buckets et espaces
+
+| Espace | Accès selon le code et le SQL | Contenu |
+|---|---|---|
+| `documents` (Supabase) | Déclaré privé, lecture ouverte à tous par règle (E1) | Mandats, pièces, documents admin, en clair |
+| `conformite` (Supabase) | Privé, admin en double authentification ou serveur | Pièces KYC, extraits RBE, documents signés, tous chiffrés |
+| `offmarket-photos` (Supabase) | Privé et sans règle après 02_bloc_A.sql:294-311, s'il a été lancé | Vide selon ce fichier |
+| `property-images`, `blog-covers` (Supabase) | Publics | Photos des biens (même non publiés), des communes et du blog |
+| `Documents`, `Logo`, `Videos`, `photos` (Supabase) | Publics, anciens | PDF légaux, logos, anciennes vidéos |
+| Bucket vidéos (R2) | Public | Vidéos des biens et de l'accueil |
+| Bucket des sauvegardes (R2) | Privé, clés séparées | `backups/nightly/` (30 copies) et `backups/` (manuelles) |
+
+### Liens signés
+
+Un seul endroit : `lib/storage-signed-url.ts:27-29`, 60 minutes, utilisé pour chaque ligne de `app/admin/documents/page.tsx:24-29`, reçu par l'admin connecté, non journalisé (E7). Les pièces KYC et documents signés n'ont pas de lien : ils passent par une route protégée. L'espace vendeur utilise un jeton personnel, dont seule l'empreinte est gardée, et ne donne accès à aucun fichier.
+
+### Écritures
+
+| Écriture | Garde admin | Type réel vérifié | Taille | Nom non devinable | Chiffré | GPS retiré |
+|---|---|---|---|---|---|---|
+| Documents admin | oui | oui, sauf Word/Excel (E29) | 20 Mo | oui | NON (E6) | NON (E28) |
+| Pièces KYC, documents signés | oui | oui | 10 Mo | oui | oui | sans objet, chiffré |
+| Extrait RBE | oui | oui | limite des documents signés | oui | oui | sans objet, chiffré |
+| Photos des biens, des communes, du blog | oui | oui | 20 Mo | oui (horodatage et partie au hasard) | public voulu | oui |
+| Vidéos | oui | oui | 50 Mo (E33) | oui | public voulu | NON (E14) |
+
+Aucun écrasement (`upsert: false`), sauf la photo améliorée, qui remplace volontairement sa propre version.
+
+### Suppressions
+
+- Bon : pour `documents`, le fichier part avant la ligne, et la ligne reste si l'effacement échoue.
+- Mauvais : pièces KYC (E9, E10, E11), biens et photos (E12, E13), vidéos (E33), blog et communes (E26, E27), off-market (E36).
+
+### Sauvegardes
+
+- Tables : la liste vient de la base elle-même. Aucune table du schéma public n'est donc oubliée, même les plus récentes (SQL 62 à 74). Manquent : `auth.users`, types, fonctions, déclencheurs, vues, droits, buckets et règles du stockage.
+- Chiffrement : AES-256-GCM avant l'envoi. Seuls les nombres de lignes sont en clair.
+- Rotation : 30 copies (E21, E22). Fichiers : non inclus (E2). Restauration : non faisable en l'état (E3).
+- Copie KYC : 24 tables et cinq colonnes de fichiers. Les demandes, imports, fusions et l'historique du CRM n'y sont pas ; seuls l'historique, les fusions et les doublons sont annoncés comme exclus dans le commentaire.
+
+### En-têtes des téléchargements
+
+- Pièces KYC, documents signés, modèles, exports Excel et PDF : `attachment`, `private, no-store`. `nosniff` est posé sur tout le site (next.config.ts:39).
+- Documents d'affaire : affichage dans le navigateur seulement en mode « voir ».
+- Module Documents : servi directement par Supabase, donc sans aucun de ces en-têtes.
+
+### Vérifié et bon
+
+- Pièces KYC : garde, type par contenu, taille, chiffrement lié au chemin, journal écrit avant l'action et refus si le journal est indisponible.
+- Exports des contacts et des registres : triple vérification, journal, POST seulement.
+- Clé des sauvegardes et clé KYC distinctes, contrôlées sans jamais être affichées. Fiche piège exclue de la copie KYC.
+- Restauration en production : phrase à taper.
+- `.vercelignore` exclut docs, scripts, SQL, sauvegardes et `.env`.
+
+### À vérifier sur la vraie base ou par Julien
+
+- La règle `documents_storage_public_read` existe-t-elle encore (E1), et `documents` est-il en `public = false` ? Lignes 5, 6 et 7 du résultat de `lecture-structure.sql`. À faire en premier.
+- 02_bloc_A et 09_nettoyage ont-ils été lancés ? `offmarket-photos` est-il vide ?
+- Le bucket R2 des sauvegardes est-il fermé au public et en Europe ? Les anciens fichiers `.sql.gz` en clair sont-ils effacés (docs/sauvegarde.md:138-140 et 155-176) ?
+- Y a-t-il des mandats ou pièces KYC dans `documents` aujourd'hui ? S'il y en a et que la règle E1 est active, évaluer si une violation de données doit être notée au registre.
+- Exports des demandes, mandats et estimations : sans code à 6 chiffres ni Passkey de nouveau, contrairement aux contacts (à trancher avec le domaine C).
+
+### Refus et commandes hors règle
+
+Aucun refus. Aucune commande interdite : terminal utilisé seulement pour `git ls-files` et `git commit`. Aucun script lancé.
 
 ## F. Formulaires publics et API publiques
 
