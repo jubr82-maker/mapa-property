@@ -1,16 +1,20 @@
 {
-  "note": "Build corrige, perf mobile oct. 2026 (hors ligne : /fr/biens a enregistrer en ligne avec SEO_BUDGET_RECORD=1)",
+  "note": "Build corrige, perf mobile oct. 2026",
   "pages": {
     "/fr": {
-      "html": 500326,
-      "js": 847789,
-      "css": 112236
+      "html": 285227,
+      "js": 871869,
+      "css": 116924
     },
-    "/fr/biens": null,
+    "/fr/biens": {
+      "html": 204798,
+      "js": 836641,
+      "css": 116924
+    },
     "/fr/services/estimer": {
-      "html": 467232,
-      "js": 1039101,
-      "css": 112236
+      "html": 217408,
+      "js": 927767,
+      "css": 116924
     }
   }
 }
