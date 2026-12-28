@@ -6,7 +6,8 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import Script from "next/script";
 import { CONSENT_CHANGE_EVENT, hasStatsConsent } from "@/lib/consent/store";
-import { adresseMesuree, avantEnvoi, rechercheMesuree } from "@/lib/consent/mesure";
+import { avantEnvoi } from "@/lib/consent/avant-envoi";
+import { adresseMesuree, rechercheMesuree } from "@/lib/consent/mesure";
 import { estPageAJeton } from "@/lib/consent/pages-a-jeton";
 import { effacerCookiesSuivi } from "@/lib/tracking/session-cookie";
 
@@ -29,7 +30,7 @@ const couperGa4 = (coupe: boolean) => {
  * mapa-consent-change : accepter via "Gérer les cookies" monte les
  * scripts sans recharger la page. Démonter le composant ne retire pas un
  * script déjà chargé (28 déc. 2026) : au retrait de l'accord, Vercel est
- * coupé par avantEnvoi (lib/consent/mesure.ts), Google Analytics par
+ * coupé par avantEnvoi (lib/consent/avant-envoi.ts), Google Analytics par
  * ga-disable-<ID>, et la page est rechargée une fois pour Cloudflare, qui
  * n'offre aucun interrupteur. Les autres onglets ne sont pas rechargés (un
  * formulaire peut y être en cours).

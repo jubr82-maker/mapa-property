@@ -1,14 +1,9 @@
 // Mesure d'audience (28 dec. 2026) : ce qui a le droit de sortir du
-// navigateur vers Vercel, Google Analytics et notre table de suivi.
-//  - avantEnvoi : filtre donne a Vercel Analytics et Speed Insights. Leurs
-//    scripts restent dans la page apres un retrait de l'accord ; ce filtre
-//    relit l'accord a chaque envoi et rend null sans lui, ou sur une page a
-//    jeton personnel ;
-//  - rechercheMesuree : seulement les filtres connus de la liste des biens,
-//    avec une valeur attendue. Jamais le texte libre (q) ni la ville saisie
-//    (city) : un visiteur peut y ecrire un nom ou un numero.
-import { estPageAJeton } from "@/lib/consent/pages-a-jeton";
-import { hasStatsConsent } from "@/lib/consent/store";
+// navigateur vers Vercel, Google Analytics et notre table de suivi : seulement
+// les filtres connus de la liste des biens, avec une valeur attendue. Jamais
+// le texte libre (q) ni la ville saisie (city) : un visiteur peut y ecrire un
+// nom ou un numero. Sans import : lu par le navigateur et par /api/track. Le
+// filtre de Vercel est dans avant-envoi.ts.
 
 const MOTS = /^[a-z][a-z_-]{1,30}(?:,[a-z][a-z_-]{1,30}){0,20}$/;
 const NOMBRE = /^\d{1,9}$/;
@@ -48,11 +43,4 @@ export function adresseMesuree(adresse: string): string {
   } catch {
     return "";
   }
-}
-
-/** Filtre « beforeSend » de Vercel Analytics et Speed Insights. */
-export function avantEnvoi<E extends { url: string }>(evenement: E): E | null {
-  if (!hasStatsConsent() || estPageAJeton(evenement.url)) return null;
-  const url = adresseMesuree(evenement.url);
-  return url ? { ...evenement, url } : null;
 }

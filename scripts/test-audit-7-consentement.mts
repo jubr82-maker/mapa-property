@@ -27,7 +27,7 @@ Object.assign(globalThis, {
 });
 
 const store = await import("../lib/consent/store");
-const charger = () => import("../lib/consent/mesure");
+const charger = async () => ({ ...(await import("../lib/consent/mesure")), ...(await import("../lib/consent/avant-envoi")) });
 const BIENS = "https://mapaproperty.lu/fr/biens";
 
 await test("J1 : accord puis retrait, plus aucun envoi vers Vercel", async () => {
@@ -64,6 +64,11 @@ await test("J1, B14 : les mesures passent toutes par ces deux regles", () => {
   assert.match(s, /window\.location\.reload\(\)/);
   assert.ok(!/page_location: window\.location\.href|page_path = qs/.test(s));
   assert.match(lire("components/tracking/TrackPageView.tsx"), /search: rechercheMesuree\(/);
+});
+await test("le module lu par /api/track ne charge rien du navigateur", () => {
+  assert.ok(!/^import /m.test(lire("lib/consent/mesure.ts")), "mesure.ts importe un module");
+  assert.ok(!/["']use client["']/.test(lire("lib/consent/mesure.ts") + lire("lib/consent/pages-a-jeton.ts")));
+  assert.ok(!/consent\/(?:store|avant-envoi)|tracking\/track"/.test(lire("app/api/track/route.ts") + lire("lib/tracking/nettoyer.ts") + lire("lib/tracking/vue-bien.ts")));
 });
 
 console.log(`\n${ok} PASS, ${ko} FAIL`);
