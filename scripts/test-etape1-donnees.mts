@@ -127,7 +127,7 @@ await test("limite commune absente (SQL 45 non execute) : la memoire continue, s
 });
 await test("limite commune : toutes les portes publiques l'utilisent (audience exceptee)", () => {
   const local = having(/shared: false/).sort();
-  assert.deepEqual(local, ["app/api/csp-report/route.ts", "app/api/track-view/route.ts", "app/api/track/route.ts", "lib/tracking/vue-bien.ts"]);
+  assert.deepEqual(local, ["app/api/csp-report/route.ts", "app/api/track-view/route.ts", "app/api/track/route.ts", "app/l/[code]/route.ts", "lib/tracking/vue-bien.ts"]);
   assert.deepEqual(having(/[^t] rateLimit\(req/).filter((f) => f.startsWith("app/")), [], "appel sans await");
 });
 

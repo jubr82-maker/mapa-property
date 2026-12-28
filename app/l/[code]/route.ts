@@ -1,6 +1,7 @@
 // Lien suivi court (E, 27 dec. 2026) : redirection vers la page exacte, avec
 // ses parametres de campagne. Un seul nombre par jour est garde, rien sur la
 // personne. Code inconnu : l'estimateur, sans campagne.
+import { rateLimit } from "@/lib/rate-limit";
 import { compterClic, estRobot, PAGE_DE_SECOURS, resoudreLien } from "@/lib/reseaux/liens";
 import { supabaseService } from "@/lib/supabase-service";
 
@@ -12,7 +13,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ code: string }>
   try {
     const sb = supabaseService();
     chemin = await resoudreLien(sb, code);
-    if (chemin && req.method === "GET" && !estRobot(req.headers.get("user-agent"))) await compterClic(sb, code);
+    // Cinq clics comptes au plus par visiteur, par lien et par jour (C12), en
+    // memoire et sous forme d'empreinte ; la redirection a toujours lieu.
+    const compte = !!chemin && req.method === "GET" && !estRobot(req.headers.get("user-agent"));
+    if (compte && (await rateLimit(req, { windowMs: 24 * 60 * 60_000, max: 5, namespace: `clic-${code}`, shared: false })).ok) await compterClic(sb, code);
   } catch {
     console.error("[liens] lien non resolu");
   }

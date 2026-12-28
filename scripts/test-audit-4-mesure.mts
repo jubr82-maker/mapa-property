@@ -141,6 +141,24 @@ await test("I194 : sans x-forwarded-for, la limite suit x-real-ip et n'est pas c
   assert.deepEqual([(await essai("198.51.100.1")).ok, (await essai("198.51.100.1")).ok, (await essai("198.51.100.2")).ok], [true, false, true]);
 });
 
+await test("C12 : un visiteur ne gonfle pas les clics d'un lien court, et reste toujours redirige", async () => {
+  raz();
+  const clics: string[] = [];
+  db.rpc.lien_clic = (a) => void clics.push(String(a.p_code));
+  const { GET } = await import("../app/l/[code]/route");
+  const cliquer = async (code: string, ip: string) => {
+    const r = await GET(new Request(`https://mapaproperty.lu/l/${code}`, { headers: entetes({ ip }) }), { params: Promise.resolve({ code }) });
+    assert.equal(r.status, 302);
+    assert.match(r.headers.get("location")!, new RegExp(`utm_campaign=pub-${code}$`));
+  };
+  for (let i = 0; i < 30; i++) await cliquer("prix_question-mamer-fr", "198.51.100.1");
+  assert.ok(clics.length >= 1 && clics.length <= 5, String(clics.length));
+  const avant = clics.length;
+  await cliquer("prix_question-mamer-en", "198.51.100.1");
+  await cliquer("prix_question-mamer-fr", "198.51.100.2");
+  assert.equal(clics.length, avant + 2, "un autre lien et un autre visiteur comptent");
+});
+
 await test("navigateur : l'adresse envoyee est deja nettoyee", async () => {
   const stockage = new Map<string, string>();
   const envois: Record<string, unknown>[] = [];

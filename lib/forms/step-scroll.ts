@@ -1,7 +1,6 @@
 // Formulaires a plusieurs etapes (nov. 2026) : fonction PARTAGEE par tous les
-// formulaires a etapes du site (aujourd'hui components/forms/EstimateForm.tsx,
-// le seul formulaire public a plusieurs etapes ; tout nouveau formulaire a
-// etapes doit l'utiliser).
+// formulaires a etapes du site (dont components/forms/EstimateQuestionnaire.tsx) ;
+// tout nouveau formulaire a etapes doit l'utiliser.
 //  - a chaque "Suivant" et "Retour" : remontee douce au HAUT de la nouvelle
 //    etape, en tenant compte de l'en-tete fixe, puis focus sur le premier
 //    champ a remplir (sinon le premier bouton de choix, sinon le premier

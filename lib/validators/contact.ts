@@ -1,13 +1,11 @@
 // Sprint C9 — Validation stricte contact (nom + email + telephone).
 //
-// 3 validateurs purs reutilisables cote client (EstimateForm Step 3,
-// ContactForm, NDAForm) et cote serveur (app/api/estimate/route.ts +
-// app/api/lead/route.ts). Retour uniforme : { valid: boolean; error?: code }
-// ou` `error` est une cle i18n cote UI (estimate_form.validation.<error>).
+// Validateurs purs, communs aux formulaires du site et a leurs routes. Retour
+// uniforme : { valid: boolean; error?: code }, ou `error` designe le texte
+// traduit a afficher.
 //
 // Telephone : validation officielle via libphonenumber-js (parseur E.164
-// + regles nationales). Couvre les 65 pays du dropdown (UE 27 + Europe
-// hors UE + International HNW). Si le numero est saisi avec son indicatif
+// + regles nationales). Si le numero est saisi avec son indicatif
 // (chaine combinee "+352 691 620 127"), le pays sert de fallback.
 //
 // Email : la forme seulement ; les fournisseurs connus servent a proposer une
@@ -116,8 +114,7 @@ const PREFIX_TO_ISO: Record<string, CountryCode> = {
 export type ValidationResult = { valid: boolean; error?: string };
 
 // ------------------------------------------------------------------------
-// Sprint C10 : separation prenom / nom en 2 champs distincts (EstimateForm
-// Step 3 + ContactForm deja separe). Regex 1 mot : lettres (avec accents)
+// Prenom et nom dans deux champs distincts. Regex 1 mot : lettres (avec accents)
 // + tirets/apostrophes, 2-40 chars. Tolere "Jean-Paul", "L'Heureux".
 // 27 dec. 2026 : espaces a l'interieur du nom, apostrophe typographique et
 // toutes les lettres latines acceptes (« da Silva », « Van der Berg »,
