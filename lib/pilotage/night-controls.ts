@@ -6,6 +6,7 @@ import { CONTROLE_SITE_EVERY_DAYS, CONTROLE_TIME_BUDGET_MS } from "@/lib/pilotag
 import { recordCronRun } from "@/lib/pilotage/health";
 import { runControle, type ControleOutcome } from "@/lib/pilotage/controle-run";
 import { loadRuns, type Kind, type RunRow } from "@/lib/pilotage/controle-store";
+import { codeErreur } from "@/lib/security/safe-log";
 
 /** Sous ce reste de temps, un controle n'est pas commence (il ne ferait rien d'utile). */
 export const MIN_CONTROL_MS = 30_000;
@@ -56,7 +57,7 @@ export async function runNightControls(
       const o = await deps.run(kind, left);
       r = { ok: o.ok, detail: `${o.detail}${o.progress ? ` ${o.progress.done}/${o.progress.total}` : ""}` };
     } catch (e) {
-      r = { ok: false, detail: e instanceof Error ? e.message.slice(0, 120) : "erreur" };
+      r = { ok: false, detail: codeErreur(e) };
     }
     await deps.record(`controle_${kind}`, r.ok, r.detail);
     out.push({ kind, ...r });

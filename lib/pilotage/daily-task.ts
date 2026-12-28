@@ -34,6 +34,7 @@ import { sendBackupReport } from "@/lib/backup/report-step";
 import { supabaseService } from "@/lib/supabase-service";
 import { detailTache, mettreAJourDansLeBudget, LISTES_ORDRE } from "@/lib/conformite/sanctions/planification";
 import { lancerControleFuite } from "@/lib/security/controle-fuite";
+import { codeErreur } from "@/lib/security/safe-log";
 import { annoncerPublicationsDuJour } from "@/lib/reseaux/publications";
 import { envoyerRapportDuJour } from "@/lib/security/rapport-quotidien";
 
@@ -48,7 +49,7 @@ async function step(task: string, fn: () => Promise<{ ok: boolean; detail: strin
     await recordCronRun(task, r.ok, r.detail);
     return { task, ...r };
   } catch (e) {
-    const detail = e instanceof Error ? e.message.slice(0, 120) : "unknown_error";
+    const detail = codeErreur(e);
     await recordCronRun(task, false, detail);
     return { task, ok: false, detail };
   }

@@ -252,7 +252,9 @@
     "title": "Unsere Highlight-Objekte",
     "subtitle": "Eine sorgfältige Auswahl, von der Agentur kontinuierlich aktualisiert.",
     "see_all": "Alle Objekte ansehen",
-    "go_to": "Zu Objekt {n}"
+    "go_to": "Zu Objekt {n}",
+    "pause": "Bewegung anhalten",
+    "resume": "Bewegung fortsetzen"
   },
   "coverage": {
     "eyebrow": "Unsere Abdeckung",
@@ -430,6 +432,7 @@
     "cities_value": "Mehrere Länder",
     "cities_label": "INTL-Abdeckung",
     "cities_text": "Premium-Städte weltweit, unter Suchmandat.",
+    "transactions_value": "100s",
     "transactions_label": "Transaktionen",
     "transactions_text": "Mehrere Hundert Kunden begleitet, diskret."
   },
@@ -449,6 +452,9 @@
   },
   "reviews_home": {
     "eyebrow": "Sie haben uns vertraut",
+    "rating": "Bewertung: {note} von 5",
+    "pause": "Bewegung anhalten",
+    "resume": "Bewegung fortsetzen",
     "title": "Kundenstimmen"
   },
   "blog_teaser": {
@@ -4648,6 +4654,8 @@
     "jshort_admin_display_order_deleted": "Automatische Reihenfolge",
     "field_liste": "Liste",
     "field_biens": "Immobilien",
+    "checked_cron": "Morgenaufgabe",
+    "dashboard_non_lu": "Nicht geprüft, Lesen unmöglich: {list}. Laden Sie die Seite gleich neu.",
     "outcome_ecartes": "Aussortierte Roboter und Tests",
     "form_contact_reveal": "Anzeige der Kontaktdaten",
     "form_email_preferences": "E-Mail-Einstellungen",

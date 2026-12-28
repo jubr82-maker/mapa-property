@@ -1,4 +1,6 @@
 // Sante des formulaires, des e-mails et de la tache planifiee (oct. 2026).
+import { toutesPages } from "@/lib/crm/pages";
+import { luxembourgIsoDate } from "@/lib/datetime";
 import { supabaseService } from "@/lib/supabase-service";
 import type { FormOutcome } from "@/lib/pilotage/form-events";
 
@@ -10,25 +12,24 @@ export type FormHealth = {
   today: Record<FormOutcome, number>;
 };
 
-const OUTCOMES: FormOutcome[] = ["ok", "captcha", "rate_limited", "db_error", "invalid", "error"];
+const OUTCOMES: FormOutcome[] = ["ok", "captcha", "rate_limited", "db_error", "invalid", "error", "robot", "essai"];
 const zero = () => Object.fromEntries(OUTCOMES.map((o) => [o, 0])) as Record<FormOutcome, number>;
 
 /** Jour civil a Luxembourg (AAAA-MM-JJ) d'un horodatage. */
 export function luxDay(iso: string | Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg" }).format(new Date(iso));
+  return luxembourgIsoDate(iso);
 }
 
 export async function loadFormHealth(days = 14): Promise<FormHealth> {
-  const { data, error } = await supabaseService()
-    .from("form_events")
-    .select("created_at,form,outcome")
-    .gte("created_at", new Date(Date.now() - days * 86400_000).toISOString())
-    .limit(20_000);
+  const depuis = new Date(Date.now() - days * 86400_000).toISOString();
+  const { data, error } = await toutesPages((de, a) =>
+    supabaseService().from("form_events").select("created_at,form,outcome").gte("created_at", depuis).order("id").range(de, a),
+  );
   if (error) return { available: false, rows: [], today: zero() };
   const map = new Map<string, FormDay>();
   const todayKey = luxDay(new Date());
   const today = zero();
-  for (const r of (data ?? []) as { created_at: string; form: string; outcome: FormOutcome }[]) {
+  for (const r of data as { created_at: string; form: string; outcome: FormOutcome }[]) {
     const date = luxDay(r.created_at);
     const k = `${date}|${r.form}`;
     const row = map.get(k) ?? ({ date, form: r.form, ...zero() } as FormDay);
@@ -84,7 +85,8 @@ export async function loadCronRuns(limit = 60): Promise<{ available: boolean; ro
 
 export async function recordCronRun(task: string, ok: boolean, detail: string): Promise<void> {
   try {
-    await supabaseService().from("cron_runs").insert({ task, ok, detail: detail.slice(0, 300) });
+    const { error } = await supabaseService().from("cron_runs").insert({ task, ok, detail: detail.slice(0, 300) });
+    if (error) console.error("[cron-runs] ligne non enregistree", { task, code: error.code });
   } catch {
     console.warn("[cron-runs] journal indisponible");
   }

@@ -4,13 +4,16 @@
 //    donnee personnelle (lieu ou pays saisi, type de bien, langue).
 //  - Estimations par commune : lues dans estimation_requests.inputs
 //    (instantane des saisies, colonne existante).
+import { toutesPages } from "@/lib/crm/pages";
+import { maskPii } from "@/lib/security/mask-pii";
 import { supabaseService } from "@/lib/supabase-service";
 
 export type RefusalReason = "country" | "place_unknown" | "place_approximate";
 
 function clean(v: unknown, max: number): string | null {
   if (typeof v !== "string") return null;
-  const t = v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
+  // Texte tape par un visiteur : jamais un numero, une adresse ni un e-mail (audit A29).
+  const t = maskPii(v.replace(/[\u0000-\u001f]/g, " ").trim()).slice(0, max);
   return t.length ? t : null;
 }
 
@@ -67,16 +70,19 @@ export async function loadEstimationDemand(days = 365): Promise<EstimationDemand
   const svc = supabaseService();
   const since = new Date(Date.now() - days * 86400_000).toISOString();
   const [est, ref] = await Promise.all([
-    svc.from("estimation_requests").select("inputs,created_at").gte("created_at", since).limit(5000),
-    svc
-      .from("estimation_refusals")
-      .select("created_at,reason,place,country,property_type")
-      .gte("created_at", since)
-      .order("created_at", { ascending: false })
-      .limit(5000),
+    toutesPages((de, a) => svc.from("estimation_requests").select("inputs,created_at").gte("created_at", since).order("id").range(de, a)),
+    toutesPages((de, a) =>
+      svc
+        .from("estimation_refusals")
+        .select("created_at,reason,place,country,property_type")
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(de, a),
+    ),
   ]);
-  const estRows = (est.data ?? []) as { inputs: Record<string, unknown> | null }[];
-  const refRows = (ref.data ?? []) as {
+  const estRows = est.data as { inputs: Record<string, unknown> | null }[];
+  const refRows = ref.data as {
     created_at: string;
     reason: string;
     place: string | null;

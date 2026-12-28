@@ -2,7 +2,7 @@
 // acces a la base : filtres, regroupement et resume sur les entrees deja
 // chargees par loadJournal (lib/pilotage/journal.ts). Teste par
 // pnpm test:security (section P).
-import { ADMIN_TIME_ZONE } from "@/lib/datetime";
+import { ADMIN_TIME_ZONE, luxembourgIsoDate } from "@/lib/datetime";
 import type { JournalEntry } from "@/lib/pilotage/journal";
 
 export const JOURNAL_PAGE_SIZE = 20;
@@ -51,9 +51,7 @@ export function isRoutineSignIn(e: JournalEntry): boolean {
 }
 
 /** Jour (AAAA-MM-JJ) a Luxembourg. */
-export function luxembourgDay(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: ADMIN_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
-}
+export const luxembourgDay = (iso: string): string => luxembourgIsoDate(iso);
 
 /** Heure courte "JJ/MM HH:MM" a Luxembourg. */
 export function shortTime(iso: string): string {

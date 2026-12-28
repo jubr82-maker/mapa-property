@@ -252,7 +252,9 @@
     "title": "Featured properties",
     "subtitle": "A rigorous selection, continuously updated by the agency.",
     "see_all": "View all properties",
-    "go_to": "Go to property {n}"
+    "go_to": "Go to property {n}",
+    "pause": "Stop scrolling",
+    "resume": "Resume scrolling"
   },
   "coverage": {
     "eyebrow": "Our coverage",
@@ -430,6 +432,7 @@
     "cities_value": "Several countries",
     "cities_label": "INTL coverage",
     "cities_text": "Premium cities worldwide, under search mandate.",
+    "transactions_value": "100s",
     "transactions_label": "Transactions",
     "transactions_text": "Several hundred clients supported, discreetly."
   },
@@ -449,6 +452,9 @@
   },
   "reviews_home": {
     "eyebrow": "They trusted us",
+    "rating": "Rating: {note} out of 5",
+    "pause": "Stop scrolling",
+    "resume": "Resume scrolling",
     "title": "Client reviews"
   },
   "blog_teaser": {
@@ -4648,6 +4654,8 @@
     "jshort_admin_display_order_deleted": "Automatic order",
     "field_liste": "List",
     "field_biens": "Properties",
+    "checked_cron": "morning task",
+    "dashboard_non_lu": "Not checked, could not be read: {list}. Reload the page in a moment.",
     "outcome_ecartes": "Robots and tests set aside",
     "form_contact_reveal": "Contact details shown",
     "form_email_preferences": "Email preferences",

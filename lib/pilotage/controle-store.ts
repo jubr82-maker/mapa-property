@@ -45,11 +45,22 @@ export async function tryLock(holder: string, seconds: number): Promise<boolean>
 }
 
 export async function releaseLock(holder: string): Promise<void> {
-  await supabaseService().rpc("controle_release_lock", { p_name: LOCK_NAME, p_holder: holder });
+  const { error } = await supabaseService().rpc("controle_release_lock", { p_name: LOCK_NAME, p_holder: holder });
+  if (error) console.error("[controle] verrou non libere", { code: error.code });
 }
 
+/**
+ * Lectures de ce fichier (audit I140) : une erreur est levee, jamais rendue
+ * comme « rien » ou comme une liste courte. Le passage s'arrete et reprend ;
+ * la page dit que la lecture est impossible.
+ */
+const lue = (quoi: string, error: { code?: string } | null): void => {
+  if (error) throw new Error(`${quoi}_${error.code || "error"}`);
+};
+
 export async function lockHeld(): Promise<boolean> {
-  const { data } = await supabaseService().from("controle_lock").select("locked_until").eq("name", LOCK_NAME).maybeSingle();
+  const { data, error } = await supabaseService().from("controle_lock").select("locked_until").eq("name", LOCK_NAME).maybeSingle();
+  lue("lock", error);
   return Boolean(data && new Date((data as { locked_until: string }).locked_until).getTime() > Date.now());
 }
 
@@ -61,7 +72,8 @@ export async function takeGoogleQuota(day: string, want: number, stopAt: number)
 }
 
 export async function googleQuotaUsed(day: string): Promise<number> {
-  const { data } = await supabaseService().from("controle_google_quota").select("used").eq("day", day).maybeSingle();
+  const { data, error } = await supabaseService().from("controle_google_quota").select("used").eq("day", day).maybeSingle();
+  lue("quota", error);
   return (data as { used?: number } | null)?.used ?? 0;
 }
 
@@ -70,14 +82,16 @@ const RUN_COLUMNS = "id,kind,trigger,started_at,updated_at,finished_at,state,cou
 /** Passage en cours (a reprendre) ou nouveau passage. */
 export async function openRun(kind: Kind, trigger: string, forceNew: boolean): Promise<RunRow> {
   const svc = supabaseService();
-  const { data: open } = await svc.from("controle_runs").select(RUN_COLUMNS).eq("kind", kind).in("state", ["running", "paused", "quota"]).order("started_at", { ascending: false }).limit(1);
+  const { data: open, error: illisible } = await svc.from("controle_runs").select(RUN_COLUMNS).eq("kind", kind).in("state", ["running", "paused", "quota"]).order("started_at", { ascending: false }).limit(1);
+  lue("run", illisible);
   const current = (open?.[0] as RunRow | undefined) ?? null;
   if (current) {
     const fresh = Date.now() - new Date(current.started_at).getTime() < RESUME_MAX_AGE_MS;
     // Limite Google du jour atteinte : le passage reprend des que le
     // compteur du jour le permet (le lendemain), meme apres 20 heures.
     if (!forceNew && (fresh || current.state === "quota")) return current;
-    await svc.from("controle_runs").update({ state: "failed", finished_at: new Date().toISOString(), detail: forceNew ? "remplace" : "abandonne", cursor: null }).eq("id", current.id);
+    const { error: ferme } = await svc.from("controle_runs").update({ state: "failed", finished_at: new Date().toISOString(), detail: forceNew ? "remplace" : "abandonne", cursor: null }).eq("id", current.id);
+    lue("run", ferme);
   }
   const { data, error } = await svc.from("controle_runs").insert({ kind, trigger, state: "running" }).select(RUN_COLUMNS).single();
   if (error || !data) throw new Error(`run_${error?.code ?? "insert"}`);
@@ -85,7 +99,8 @@ export async function openRun(kind: Kind, trigger: string, forceNew: boolean): P
 }
 
 export async function saveRun(id: number, patch: Partial<Pick<RunRow, "state" | "counters" | "cursor" | "summary" | "detail" | "finished_at">>): Promise<void> {
-  await supabaseService().from("controle_runs").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
+  const { error } = await supabaseService().from("controle_runs").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
+  lue("run_save", error);
 }
 
 /** Enregistre des constats (explication en francais deja calculee). */
@@ -105,7 +120,8 @@ export async function insertFindings(runId: number, findings: Finding[], explain
 }
 
 export async function loadRuns(kind: Kind, limit = 60): Promise<RunRow[]> {
-  const { data } = await supabaseService().from("controle_runs").select(RUN_COLUMNS).eq("kind", kind).order("started_at", { ascending: false }).limit(limit);
+  const { data, error } = await supabaseService().from("controle_runs").select(RUN_COLUMNS).eq("kind", kind).order("started_at", { ascending: false }).limit(limit);
+  lue("runs", error);
   return (data ?? []) as RunRow[];
 }
 
@@ -113,7 +129,8 @@ export async function loadResults(runId: number): Promise<ResultRow[]> {
   const out: ResultRow[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabaseService().from("controle_results").select("run_id,url,check_key,category,explanation,details,created_at").eq("run_id", runId).order("id").range(from, from + 999);
-    if (error || !data?.length) break;
+    lue("results", error);
+    if (!data?.length) break;
     out.push(...(data as ResultRow[]));
     if (data.length < 1000) break;
   }
@@ -122,6 +139,7 @@ export async function loadResults(runId: number): Promise<ResultRow[]> {
 
 /** Dernier passage termine avant `beforeId` (comparaison avec la veille). */
 export async function previousDoneRun(kind: Kind, beforeId: number): Promise<RunRow | null> {
-  const { data } = await supabaseService().from("controle_runs").select(RUN_COLUMNS).eq("kind", kind).eq("state", "done").lt("id", beforeId).order("id", { ascending: false }).limit(1);
+  const { data, error } = await supabaseService().from("controle_runs").select(RUN_COLUMNS).eq("kind", kind).eq("state", "done").lt("id", beforeId).order("id", { ascending: false }).limit(1);
+  lue("previous", error);
   return (data?.[0] as RunRow | undefined) ?? null;
 }

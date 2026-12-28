@@ -9,7 +9,9 @@ import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS } from "@/lib/email/smtp";
 import { categoryOf, type CheckKey, type Finding } from "@/lib/pilotage/controle-core";
 import { CONTROLE_LOCK_SECONDS } from "@/lib/pilotage/config";
 import { googleFactsOf } from "@/lib/pilotage/google-facts";
+import { recordCronRun } from "@/lib/pilotage/health";
 import { syncIndexTracking } from "@/lib/pilotage/index-requests-store";
+import { codeErreur } from "@/lib/security/safe-log";
 import { supabaseService } from "@/lib/supabase-service";
 import { controleBase, newSiteCursor, stepSite, type SiteCursor } from "@/lib/pilotage/controle-site";
 import { GOOGLE_DAILY_STOP, googleConfigured, googleQuotaDay, newGoogleCursor, stepGoogle, type GoogleCursor } from "@/lib/pilotage/controle-google";
@@ -113,15 +115,21 @@ export async function runControle(kind: Kind, opts: { trigger: string; budgetMs:
     if (done) {
       await saveRun(runId, { state: "done", finished_at: new Date().toISOString(), counters, cursor: null, summary, detail: "ok" });
       // Suivi des demandes d'indexation : Google est-il repasse, page indexee ?
-      if (kind === "google") await syncIndexTracking(supabaseService(), googleFactsOf(await loadResults(runId))).catch(() => 0);
-      await notifyIfNeeded(kind, runId).catch(() => undefined);
+      // Le passage est fini : un echec ici n'est pas repris, il laisse une trace.
+      try {
+        if (kind === "google") await syncIndexTracking(supabaseService(), googleFactsOf(await loadResults(runId)));
+      } catch (e) {
+        await recordCronRun("controle_suivi", false, codeErreur(e));
+      }
+      await notifyIfNeeded(kind, runId).catch((e) => recordCronRun("controle_alerte", false, codeErreur(e)));
       return { ok: true, detail: "done", runId, progress };
     }
     const state = stoppedBy === "limit" ? "quota" : "paused";
     await saveRun(runId, { state, counters, cursor: cursor as unknown as Record<string, unknown>, summary, detail: state === "quota" ? "limite_google_du_jour" : "reprise" });
     return { ok: true, detail: state, runId, progress };
   } catch (e) {
-    const detail = e instanceof Error ? e.message.slice(0, 120) : "erreur";
+    const detail = codeErreur(e);
+    console.error("[controle] passage interrompu", { kind, detail });
     // Le point de reprise precedent reste en base : le passage suivant reprend.
     if (run) await saveRun(run.id, { state: "paused", detail }).catch(() => undefined);
     return { ok: false, detail: "failed", runId: run?.id };
@@ -162,6 +170,10 @@ export async function notifyIfNeeded(kind: Kind, runId: number): Promise<{ sent:
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mapaproperty.lu";
   lines.push(t("mail_link", { url: `${site.replace(/\/$/, "")}/admin/controle-google` }));
   const subject = t(kind === "site" ? "mail_subject_site" : "mail_subject_google", { count: added.length + dropped.length });
-  const r = await sendMail({ to: INTERNAL_NOTIFICATION_RECIPIENTS, subject, text: lines.join("\n"), kind: "controle_report" });
-  return { sent: r.ok };
+  const envoyer = () => sendMail({ to: INTERNAL_NOTIFICATION_RECIPIENTS, subject, text: lines.join("\n"), kind: "controle_report" });
+  // Ces points ne seront plus « nouveaux » demain : un second essai, puis une
+  // ligne en echec au journal des taches (Sante du site) (audit G19).
+  const sent = (await envoyer()).ok || (await envoyer()).ok;
+  if (!sent) await recordCronRun("controle_alerte", false, "email_non_parti");
+  return { sent };
 }

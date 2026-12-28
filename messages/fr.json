@@ -252,7 +252,9 @@
     "title": "Nos biens à la une",
     "subtitle": "Une sélection rigoureuse, mise à jour en continu par l'agence.",
     "see_all": "Voir tous nos biens",
-    "go_to": "Aller au bien {n}"
+    "go_to": "Aller au bien {n}",
+    "pause": "Arrêter le défilement",
+    "resume": "Reprendre le défilement"
   },
   "coverage": {
     "eyebrow": "Notre couverture",
@@ -430,6 +432,7 @@
     "cities_value": "Plusieurs pays",
     "cities_label": "Couverture INTL",
     "cities_text": "Villes premium dans le monde, sous mandat de recherche.",
+    "transactions_value": "100s",
     "transactions_label": "Transactions",
     "transactions_text": "Plusieurs centaines de clients accompagnés, dans la discrétion."
   },
@@ -449,6 +452,9 @@
   },
   "reviews_home": {
     "eyebrow": "Ils nous ont fait confiance",
+    "rating": "Note : {note} sur 5",
+    "pause": "Arrêter le défilement",
+    "resume": "Reprendre le défilement",
     "title": "Avis clients"
   },
   "blog_teaser": {
@@ -4648,6 +4654,8 @@
     "jshort_admin_display_order_deleted": "Ordre automatique",
     "field_liste": "Liste",
     "field_biens": "Biens",
+    "checked_cron": "tâche du matin",
+    "dashboard_non_lu": "Pas vérifié, lecture impossible : {list}. Rechargez la page dans un instant.",
     "outcome_ecartes": "Robots et essais écartés",
     "form_contact_reveal": "Affichage des coordonnées",
     "form_email_preferences": "Préférences d'e-mail",

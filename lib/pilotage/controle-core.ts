@@ -44,6 +44,7 @@ export const CHECK_CATEGORY = {
   robots_ok: "normal",
   robots_unreachable: "a_corriger",
   robots_no_sitemap: "a_corriger",
+  sitemap_unreachable: "a_corriger",
   notfound_ok: "normal",
   notfound_wrong: "a_corriger",
   host_redirect_ok: "normal",

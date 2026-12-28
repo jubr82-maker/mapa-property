@@ -183,7 +183,7 @@ export default async function SantePage() {
                     )}
                   </Td>
                   <Td>
-                    <Pill tone={tone(r.field_cls ?? r.cls, CWV_THRESHOLDS.cls.good, CWV_THRESHOLDS.cls.poor)}>{(r.field_cls ?? r.cls)?.toFixed(2) ?? ""}</Pill>
+                    <Pill tone={tone(r.field_cls ?? r.cls, CWV_THRESHOLDS.cls.good, CWV_THRESHOLDS.cls.poor)}>{(r.field_cls ?? r.cls) === null ? "" : formatDecimal((r.field_cls ?? r.cls) as number, ADMIN_LOCALE, { maxDecimals: 2 })}</Pill>
                   </Td>
                   <Td mono><Valeur type="dateHeureCourte" valeur={r.created_at} /></Td>
                 </tr>
@@ -238,7 +238,7 @@ export default async function SantePage() {
         ) : forms.rows.length === 0 ? (
           <ListeVide cle="sante.formulaires" />
         ) : (
-          <Table head={[t("col_day"), t("col_form"), t("outcome_ok"), t("outcome_captcha"), t("outcome_rate_limited"), t("outcome_db_error"), t("outcome_invalid")]} nums={[2, 3, 4, 5, 6]}>
+          <Table head={[t("col_day"), t("col_form"), t("outcome_ok"), t("outcome_captcha"), t("outcome_rate_limited"), t("outcome_db_error"), t("outcome_invalid"), t("outcome_ecartes")]} nums={[2, 3, 4, 5, 6, 7]}>
             {forms.rows.map((r) => (
               <tr key={`${r.date}-${r.form}`}>
                 <Td mono><Valeur type="date" valeur={r.date} /></Td>
@@ -248,6 +248,7 @@ export default async function SantePage() {
                 <Td mono num>{r.rate_limited}</Td>
                 <Td mono num>{r.db_error + r.error > 0 ? <Pill tone="critical">{r.db_error + r.error}</Pill> : 0}</Td>
                 <Td mono num>{r.invalid}</Td>
+                <Td mono num>{r.robot + r.essai}</Td>
               </tr>
             ))}
           </Table>

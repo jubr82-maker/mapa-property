@@ -64,6 +64,8 @@ function db(rows: Row[], mode: "full" | "sql43" | "absent" = "full") {
       const q = {
         select: (c: string) => ((cols = c), q),
         limit: () => q,
+        order: () => q,
+        range: () => q,
         eq: (_k: string, v: unknown) => ((url = v), q),
         upsert: (p: Row) => ((op = "upsert"), (payload = p), q),
         update: (p: Row) => ((op = "update"), (payload = p), q),

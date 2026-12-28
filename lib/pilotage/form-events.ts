@@ -14,9 +14,24 @@ export type FormName =
   | "offmarket_request"
   | "arcova"
   | "chatbot_consent"
-  | "espace_vendeur";
+  | "espace_vendeur"
+  | "contact_reveal"
+  | "email_preferences"
+  | "garder_contact";
 
-export type FormOutcome = "ok" | "captcha" | "rate_limited" | "db_error" | "invalid" | "error";
+/** robot : champ piege rempli ; essai : adresse d'essai. La route repond « ok » sans rien garder. */
+export type FormOutcome = "ok" | "captcha" | "rate_limited" | "db_error" | "invalid" | "error" | "robot" | "essai";
+
+/**
+ * Une route qui repond 200 a un robot ou a une adresse d'essai marque sa
+ * reponse : elle part inchangee vers le navigateur, mais n'est plus comptee
+ * comme une vraie demande (audit F30).
+ */
+const marquees = new WeakMap<Response, FormOutcome>();
+export function marquerReponse<R extends Response>(res: R, outcome: "robot" | "essai"): R {
+  marquees.set(res, outcome);
+  return res;
+}
 
 /** Resultat deduit du statut HTTP de la reponse du formulaire. */
 export function outcomeFromStatus(status: number): FormOutcome {
@@ -55,7 +70,7 @@ export function withFormEvents(
   return async (req: Request) => {
     try {
       const res = await handler(req);
-      await recordFormEvent(form, outcomeFromStatus(res.status), res.status);
+      await recordFormEvent(form, marquees.get(res) ?? outcomeFromStatus(res.status), res.status);
       return res;
     } catch (e) {
       await recordFormEvent(form, "error", 500);

@@ -4,6 +4,7 @@
 import { getTranslations } from "next-intl/server";
 import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS } from "@/lib/email/smtp";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
+import { CONTROLE_PUBLIC_ORIGIN } from "@/lib/pilotage/config";
 import { loadLeadsControl } from "@/lib/pilotage/leads-control";
 import { loadSeoHistory } from "@/lib/pilotage/seo";
 import { loadFormHealth, loadEmailLog } from "@/lib/pilotage/health";
@@ -27,15 +28,19 @@ export async function buildWeeklySummary(): Promise<{ subject: string; text: str
   const lines: string[] = [t("intro"), ""];
 
   const week = leads.requests.filter((r) => new Date(r.createdAt).getTime() >= weekAgo);
-  lines.push(t("leads_title", { count: week.length }));
-  for (const r of week.slice(0, MAX_LINES)) {
-    lines.push(`  ${formatDateTime(r.createdAt)}  ${r.name}  (${tSrc(`source_${r.source}`)})  ${tSrc(`state_${r.state}`)}`);
+  // Jamais un nom de client dans cet e-mail : une boite de reception echappe a
+  // l'effacement (audit A39, G28). Des nombres, et un lien vers la page.
+  if (!leads.available) lines.push(t("non_mesure_demandes"));
+  else {
+    lines.push(t("leads_title", { count: week.length }));
+    const parSource = new Map<string, number>();
+    for (const r of week) parSource.set(r.source, (parSource.get(r.source) ?? 0) + 1);
+    for (const [source, n] of [...parSource].sort((a, b) => b[1] - a[1])) lines.push(`  ${tSrc(`source_${source}`)} : ${n}`);
+    lines.push("", t("late_title", { count: leads.late24 + leads.late48 }));
+    for (const [etat, n] of [["late24", leads.late24], ["late48", leads.late48]] as const) if (n) lines.push(`  ${tSrc(`state_${etat}`)} : ${n}`);
   }
-  lines.push("");
-  const late = leads.requests.filter((r) => r.state === "late24" || r.state === "late48");
-  lines.push(t("late_title", { count: late.length }));
-  for (const r of late.slice(0, MAX_LINES)) lines.push(`  ${r.name}  ${tSrc(`state_${r.state}`)}`);
-  lines.push("");
+  const site = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || CONTROLE_PUBLIC_ORIGIN).replace(/\/$/, "");
+  lines.push(`  ${site}/admin/activite`, "");
 
   lines.push(t("seo_title"));
   if (!seo.available || seo.trends.length === 0) lines.push(`  ${t("seo_empty")}`);
@@ -50,14 +55,14 @@ export async function buildWeeklySummary(): Promise<{ subject: string; text: str
   const okForms = forms.rows.reduce((a, r) => a + r.ok, 0);
   const emailFailures = emails.rows.filter((r) => !r.success && new Date(r.created_at).getTime() >= weekAgo).length;
   lines.push(t("health_title"));
-  lines.push(`  ${t("forms_line", { ok: okForms, failures, captcha })}`);
-  lines.push(`  ${t("emails_line", { failures: emailFailures })}`);
+  lines.push(`  ${forms.available ? t("forms_line", { ok: okForms, failures, captcha }) : t("non_mesure_formulaires")}`);
+  lines.push(`  ${emails.available ? t("emails_line", { failures: emailFailures }) : t("non_mesure_emails")}`);
   lines.push("");
 
   const logins = journal.entries.filter((e) => e.source === "auth" && e.success && ["login", "passkey_login"].includes(e.event)).length;
   const sec = securitySignals(journal.entries, 24 * 7);
   lines.push(t("security_title"));
-  lines.push(`  ${t("security_line", { logins, failed: sec.failedLogins, devices: sec.newDevices, deletions: sec.deletions })}`);
+  lines.push(`  ${journal.available.auth && journal.available.admin ? t("security_line", { logins, failed: sec.failedLogins, devices: sec.newDevices, deletions: sec.deletions }) : t("non_mesure_connexions")}`);
   lines.push("");
 
   lines.push(t("backup_title"));

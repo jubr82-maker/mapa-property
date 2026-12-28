@@ -74,7 +74,8 @@ export async function refreshBceRate(opts: { fetcher?: EcbFetcher; store?: Rates
   const { month, official } = ecb;
 
   if (!opts.store && !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return { ok: true, detail: `stubbed_${month}`, month, rate: official.average };
+    // Taux lu mais pas enregistre : ce n'est pas une reussite (audit I194).
+    return { ok: false, detail: `non_enregistre_${month}`, month, rate: official.average };
   }
   const store = opts.store ?? supabaseStore();
 

@@ -26,12 +26,14 @@ export type AdminAlertKind =
   // Audit F3 (28 dec. 2026) : anti-robots non regle sur le site en ligne.
   | "captcha_absent";
 
+/** Rend faux si l'e-mail n'est pas parti, apres deux essais (audit G19). */
 export async function sendAdminAlert(
   kind: AdminAlertKind,
   facts: Record<string, string | number | null | undefined>,
   /** suivie : l'alerte du telephone est deja ouverte par l'appelant. */
   options: { suivie?: boolean } = {},
-): Promise<void> {
+): Promise<boolean> {
+  let parti = false;
   // Anomalie : en plus de l'e-mail, une alerte a marquer « Vu », repetee sur
   // le telephone (import differe : les deux modules s'utilisent l'un l'autre).
   const suivi = options.suivie
@@ -53,39 +55,60 @@ export async function sendAdminAlert(
     // Format e-mail MAPA Property valide (fond blanc, signature) :
     // lib/email/layout.ts emailClient, par corpsClient.
     const corps = lines.join("\n");
-    await sendMail({
-      to: INTERNAL_NOTIFICATION_RECIPIENTS,
-      subject: t(`${kind}_subject`),
-      text: corps,
-      corpsClient: corps,
-      kind: "security_alert",
-    });
+    const envoyer = () =>
+      sendMail({
+        to: INTERNAL_NOTIFICATION_RECIPIENTS,
+        subject: t(`${kind}_subject`),
+        text: corps,
+        corpsClient: corps,
+        kind: "security_alert",
+      });
+    parti = (await envoyer()).ok || (await envoyer()).ok;
   } catch {
-    console.warn("[admin-alert] envoi impossible", { kind });
+    parti = false;
   }
+  if (!parti) console.error("[admin-alert] envoi impossible", { kind });
   await suivi;
+  return parti;
 }
+
+const PREFIXE_RAFALE = "rafale_connexions:";
 
 /**
  * Rafale d'echecs de connexion : une alerte quand le nombre d'echecs
  * (mot de passe, code, Passkey) des LOGIN_BURST_WINDOW_MINUTES dernieres
- * minutes atteint exactement LOGIN_BURST_THRESHOLD (une seule alerte par
- * rafale, pas une par tentative).
+ * minutes atteint LOGIN_BURST_THRESHOLD ou le depasse. Deux echecs au meme
+ * instant sautaient l'ancien « exactement 5 » (audit I142). Une seule alerte par
+ * quart d'heure : la marque est dans admin_alerts (cle unique), et elle est
+ * retiree si l'e-mail n'est pas parti, pour que l'echec suivant reessaie.
  */
 export async function maybeAlertLoginBurst(): Promise<void> {
   try {
-    const since = new Date(Date.now() - LOGIN_BURST_WINDOW_MINUTES * 60_000).toISOString();
-    const { count, error } = await supabaseService()
+    const fenetre = LOGIN_BURST_WINDOW_MINUTES * 60_000;
+    const maintenant = Date.now();
+    const since = new Date(maintenant - fenetre).toISOString();
+    const svc = supabaseService();
+    const { count, error } = await svc
       .from("admin_auth_log")
       .select("id", { count: "exact", head: true })
       .eq("success", false)
       .in("event", ["login", "mfa", "passkey_login"])
       .gte("created_at", since);
-    if (error || count !== LOGIN_BURST_THRESHOLD) return;
-    await sendAdminAlert("login_burst", {
-      failures: count,
-      window: `${LOGIN_BURST_WINDOW_MINUTES} min`,
-    });
+    if (error) {
+      console.error("[admin-alert] controle de rafale impossible", { code: error.code });
+      return;
+    }
+    if ((count ?? 0) < LOGIN_BURST_THRESHOLD) return;
+    const { data: deja } = await svc.from("admin_alerts").select("key").like("key", `${PREFIXE_RAFALE}%`).gte("created_at", since).limit(1);
+    if (deja?.length) return;
+    const key = `${PREFIXE_RAFALE}${Math.floor(maintenant / fenetre)}`;
+    const vu = new Date(maintenant).toISOString();
+    const { error: prise } = await svc.from("admin_alerts").insert({ key, created_at: vu, acknowledged_at: vu, detail: { total: count } });
+    if (prise?.code === "23505") return;
+    // Table des marques absente ou en panne : l'ancienne regle, une alerte au seuil exact.
+    if (prise && count !== LOGIN_BURST_THRESHOLD) return;
+    const parti = await sendAdminAlert("login_burst", { failures: count, window: `${LOGIN_BURST_WINDOW_MINUTES} min` });
+    if (!parti && !prise) await svc.from("admin_alerts").delete().eq("key", key);
   } catch {
     console.warn("[admin-alert] controle de rafale impossible");
   }

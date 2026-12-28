@@ -22,6 +22,7 @@ import {
   CONTROLE_TITLE_LENGTH,
 } from "@/lib/pilotage/config";
 import { LOCALES, OLD_EXACT_PAGES, OLD_SITE_PAGES } from "@/lib/legacy-redirects";
+import { codeErreur } from "@/lib/security/safe-log";
 import { STATIC_PATHS } from "@/lib/sitemaps";
 
 /** Adresse controlee : CONTROLE_SITE_BASE, sinon le domaine public. */
@@ -60,7 +61,7 @@ export async function fetchFollow(url: string, maxHops = 5, fetcher: typeof fetc
       const ms = Math.max(1000, Math.min(20_000, until - Date.now()));
       res = await fetcher(current, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(ms) });
     } catch (e) {
-      return { status: 0, hops, finalUrl: current, html: null, error: e instanceof Error ? e.message.slice(0, 80) : "fetch" };
+      return { status: 0, hops, finalUrl: current, html: null, error: codeErreur(e) };
     }
     const loc = res.headers.get("location");
     if (res.status >= 300 && res.status < 400 && loc) {
@@ -75,8 +76,12 @@ export async function fetchFollow(url: string, maxHops = 5, fetcher: typeof fetc
   return { status: 0, hops, finalUrl: current, html: null, error: "too_many_redirects" };
 }
 
-/** Adresses des sitemaps declares dans robots.txt (index compris). */
-export async function collectSitemapUrls(base: string, robotsTxt: string | null, fetcher: typeof fetch = fetch): Promise<{ sitemaps: string[]; urls: string[] }> {
+/**
+ * Adresses des sitemaps declares dans robots.txt (index compris). `illisibles` :
+ * plans annonces qui n'ont pas pu etre lus (panne, page a la place du plan) ;
+ * leurs pages ne sont pas controlees, il faut donc le dire (audit I114).
+ */
+export async function collectSitemapUrls(base: string, robotsTxt: string | null, fetcher: typeof fetch = fetch): Promise<{ sitemaps: string[]; urls: string[]; illisibles: string[] }> {
   const rebase = (u: string) => {
     const p = pathOf(u);
     return p ? `${base}${p}` : null;
@@ -84,6 +89,7 @@ export async function collectSitemapUrls(base: string, robotsTxt: string | null,
   const declared = [...(robotsTxt ?? "").matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => rebase(m[1])).filter((u): u is string => Boolean(u));
   const queue = declared.length ? declared : [`${base}/sitemap.xml`];
   const sitemaps: string[] = [];
+  const illisibles: string[] = [];
   const urls = new Set<string>();
   const seen = new Set<string>();
   while (queue.length && seen.size < 50) {
@@ -93,9 +99,12 @@ export async function collectSitemapUrls(base: string, robotsTxt: string | null,
     let xml = "";
     try {
       const r = await fetcher(sm, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
-      if (!r.ok) continue;
-      xml = await r.text();
+      if (r.ok) xml = await r.text();
     } catch {
+      xml = "";
+    }
+    if (!/<(sitemapindex|urlset)\b/i.test(xml)) {
+      illisibles.push(sm);
       continue;
     }
     sitemaps.push(sm);
@@ -109,7 +118,7 @@ export async function collectSitemapUrls(base: string, robotsTxt: string | null,
       if (p) urls.add(p);
     }
   }
-  return { sitemaps, urls: [...urls] };
+  return { sitemaps, urls: [...urls], illisibles };
 }
 
 /** Pages cles (accueils et pages fixes en francais). */
@@ -176,7 +185,8 @@ export async function stepSite(
     if (robots === null) init.push({ url: `${base}/robots.txt`, key: "robots_unreachable" });
     else if (!/^\s*sitemap:/im.test(robots)) init.push({ url: `${base}/robots.txt`, key: "robots_no_sitemap" });
     else init.push({ url: `${base}/robots.txt`, key: "robots_ok" });
-    const { urls } = await collectSitemapUrls(base, robots, fetcher);
+    const { urls, illisibles } = await collectSitemapUrls(base, robots, fetcher);
+    for (const url of illisibles) init.push({ url, key: "sitemap_unreachable" });
     const list = new Map<string, Source>();
     for (const p of urls) list.set(p, "s");
     for (const p of keyPaths()) if (!list.has(p)) list.set(p, "k");

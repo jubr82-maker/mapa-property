@@ -47,7 +47,24 @@ Tenu à jour à chaque commit.
 | I81 | CORRIGÉ | `scripts/test-audit-8-avis-donnees.mts` (8 échecs avant, 10 réussites après, pour le groupe) : réglages illisibles, aucun avis rangé, montré ni envoyable |
 | I91 | CORRIGÉ | même contrôle : la page des réglages dit la panne |
 | IA92 | CORRIGÉ | même contrôle |
-| Délai de `recordFormEvent` (demande du lot 4) | CORRIGÉ | même contrôle : 2 secondes au plus |
+| Délai de `recordFormEvent` (demande du lot 4) | CORRIGÉ | 9f170d2, même contrôle : 2 secondes au plus |
+| I114 | CORRIGÉ | `scripts/test-audit-8-pilotage.mts` (21 échecs avant, 22 réussites après, pour tout le groupe) : plan du site illisible signalé, aucun passage « terminé » sur zéro page |
+| I140 | CORRIGÉ | même contrôle : une lecture en panne arrête le passage, la page dit « lecture impossible » |
+| I141 | CORRIGÉ | même contrôle : tâche non notée, trace dans la console |
+| G19 | CORRIGÉ | même contrôle : second essai, puis échec noté |
+| I142 | CORRIGÉ | même contrôle : rafale signalée même si le compte saute le seuil |
+| I143, I190 | CORRIGÉ | même contrôle : lectures par pages |
+| I147 | CORRIGÉ | même contrôle : « non mesuré » au lieu de zéro ; le tableau de bord dit aussi ce qui n'a pas été lu |
+| A39, G28 | CORRIGÉ | même contrôle : le résumé de la semaine ne contient plus aucun nom |
+| D11, A27 (pilotage) | CORRIGÉ | même contrôle : un code, jamais le message brut |
+| A28 | CORRIGÉ | même contrôle |
+| A29 | CORRIGÉ | même contrôle |
+| F30 | CORRIGÉ dans mes fichiers | même contrôle ; les routes doivent appeler `marquerReponse` (demande au lot 4) |
+| D14 (PageSpeed) | CORRIGÉ | `lib/pilotage/psi.ts` : clé dans un en-tête ; vérifié par lecture, aucun appel réel fait (mesure suivante à regarder) |
+| I189 | CORRIGÉ | `lib/pilotage/psi.ts` : adresse de secours mapaproperty.lu |
+| I191 (pilotage) | CORRIGÉ | `luxembourgIsoDate` partout dans `lib/pilotage` ; `test-etape1b-indexation`, `test-etape1c-google` |
+| I194 | CORRIGÉ | `lib/pilotage/bce.ts` : un taux non enregistré n'est plus une réussite ; `test-taux` ; pas d'essai propre à ce cas |
+| IA102 (santé) | CORRIGÉ | `app/admin/sante/page.tsx` ; vérifié par lecture |
 
 ## Demandes à un autre lot
 
@@ -57,10 +74,15 @@ Tenu à jour à chaque commit.
 - Lot 3, `lib/listing/model-server.ts` (I133) : `loadListingModels` devrait rendre un vrai indicateur « illisible » ; en attendant, l'écran passe par `lib/admin/modeles-lisibles.ts`.
 - Lot 1, `app/admin/leads/[id]/page.tsx:99` et `app/admin/mandats/[id]/page.tsx:125` : `scripts/test-aide-bo.mts` échoue, `<AidePage route="..." />` manque dans l'écran de panne.
 - Lot 5, `app/admin/estimations/avis-actions.ts` : `scripts/test-avis-actions.mts` échoue, le code d'erreur « lecture » n'a pas de texte `erreur_lecture`.
+- Lot 4 (F30) : dans chaque route qui répond 200 à un robot (champ piège) ou à une adresse d'essai (`shouldDropTestLead`), rendre `marquerReponse(reponse, "robot")` ou `marquerReponse(reponse, "essai")` (`lib/pilotage/form-events.ts`). Envelopper aussi `app/api/contact-reveal/route.ts` avec `withFormEvents("contact_reveal", ...)`.
+- Lot 4 (I193) : `lib/pilotage/parcours-estimation.ts` prend une logique dans `components/forms/estimate-questionnaire-logic` ; déplacer cette logique dans `lib/`.
+- Lots 1, 2, 5 et 9 : `scripts/test-etape0-securite.mts` a trois échecs sur leurs fichiers : listes fermées des fichiers qui chiffrent à mettre à jour (`lib/email/preferences.ts`, `refus.ts`, `smtp.ts`, `app/admin/emails/outlook-actions.ts`, `alertes/_components/serveur.ts`, `lib/crm/affaires.ts`), et console de `lib/acquisition/__tests__/country-rules.test.ts`.
 
 ## Décisions de Julien
 
 ## Refus et écarts
 
+- Pilotage : les textes de ce groupe ont été emportés par le commit d'un autre lot (`messages/*.json` est commun). L'essai « D11, A27 » appelait mal la tâche de nuit (horloge oubliée) : essai réparé après la correction, pas affaibli.
+- Deux commandes ont relié `git ls-files` à une autre commande git, sans utilité ni effet.
 - Les essais IA39 ont été écrits après la correction, pas avant.
 - Sept contrôles existants ont été lancés avant d'être lus. Relus ensuite : aucun n'ouvre le réseau ni un fichier de clés.

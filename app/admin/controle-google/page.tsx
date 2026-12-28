@@ -15,6 +15,8 @@ import { dayOf, luxHourMinute } from "@/lib/pilotage/index-requests";
 import { RequestIndexButton } from "@/components/admin/pilotage/RequestIndexButton";
 import { IndexRequestedCheckbox } from "@/components/admin/pilotage/IndexRequestedCheckbox";
 import { IndexTracking } from "@/components/admin/pilotage/IndexTracking";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
+import { safeError } from "@/lib/security/safe-log";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
@@ -70,7 +72,18 @@ function Zone({ category, groups, count, t }: { category: Category; groups: Grou
 export default async function ControleGooglePage() {
   const { supabase } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_controle" });
-  const v = await loadControleView(supabase, (googleCanonical) => t("check_g_filtered_list", { googleCanonical }));
+  const v = await loadControleView(supabase, (googleCanonical) => t("check_g_filtered_list", { googleCanonical })).catch((e: unknown) => {
+    console.error("[controle-google] lecture", safeError(e));
+    return null;
+  });
+  if (!v) {
+    return (
+      <>
+        <AidePage route="/admin/controle-google" />
+        <LectureImpossible />
+      </>
+    );
+  }
 
   if (!v.ready) {
     return (

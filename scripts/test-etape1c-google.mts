@@ -62,6 +62,8 @@ function db(init: Row[] = []) {
       const q = {
         select: () => q,
         limit: () => q,
+        order: () => q,
+        range: () => q,
         eq: (k: string, v: unknown) => (eqs.push([k, v]), q),
         upsert: (p: Row) => ((op = "upsert"), (payload = p), q),
         update: (p: Row) => ((op = "update"), (payload = p), q),

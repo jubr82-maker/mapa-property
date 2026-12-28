@@ -3,6 +3,7 @@
 // enregistre la demande ; le controle de chaque nuit dit ensuite si Google est
 // repasse et si la page est indexee. Une adresse ne revient dans la liste du
 // jour qu'apres 14 jours sans passage de Google.
+import { luxembourgInstant, luxembourgIsoDate } from "@/lib/datetime";
 import { isIndexedKey, sortForSubmission, type CheckKey } from "@/lib/pilotage/controle-core";
 
 /** Une adresse demandee revient dans la liste apres 14 jours sans passage de Google. */
@@ -74,9 +75,7 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Jour civil a Luxembourg d'un horodatage ; null s'il est illisible. */
 export function dayOf(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg" }).format(d);
+  return iso ? luxembourgIsoDate(iso) || null : null;
 }
 
 export function daysBetween(from: string, to: string): number {
@@ -84,12 +83,7 @@ export function daysBetween(from: string, to: string): number {
 }
 
 /** Minuit (debut du jour) a Luxembourg, en heure universelle, d'un jour AAAA-MM-JJ. */
-export function luxDayStart(day: string): number {
-  const guess = Date.parse(`${day}T00:00:00Z`);
-  // Ecart de Luxembourg avec l'heure universelle ce jour-la (1 h l'hiver, 2 h l'ete).
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Luxembourg", hour: "2-digit", hourCycle: "h23" }).format(new Date(guess));
-  return guess - Number(parts) * 3600_000;
-}
+export const luxDayStart = (day: string): number => luxembourgInstant(day).getTime();
 
 /**
  * Heure d'une demande. Sans heure exacte (avant le SQL 46), la demande compte

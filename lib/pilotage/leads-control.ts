@@ -6,6 +6,7 @@
 //    par 06_pilotage_tables.sql, absentes avant execution).
 //  - estimation_requests : pas d'historique ; premier suivi approche par
 //    updated_at quand le statut n'est plus "new" (valeur approchee).
+import { toutesPages } from "@/lib/crm/pages";
 import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import { supabaseService } from "@/lib/supabase-service";
 import { displaySource, type DisplaySource } from "@/lib/pilotage/attribution";
@@ -61,7 +62,7 @@ type EstimationRow = {
   contact_email?: string | null;
 };
 
-const isUnknownColumn = (e: { code?: string } | null) => e?.code === "42703" || e?.code === "PGRST204";
+const isUnknownColumn = (e: { code?: string } | null | undefined) => e?.code === "42703" || e?.code === "PGRST204";
 
 function firstHistoryAt(h: unknown): string | null {
   if (!Array.isArray(h)) return null;
@@ -88,22 +89,25 @@ export async function loadLeadsControl(days = 90): Promise<LeadsControl> {
   // complet au plus simple (meme principe que app/admin/leads/page.tsx).
   const base = "id,created_at,first_name,last_name,email,type,source";
   const selectLeads = (cols: string) =>
-    svc.from("leads").select(cols).gte("created_at", since).order("created_at", { ascending: false }).limit(2000) as unknown as Promise<{ data: unknown[] | null; error: { code?: string } | null }>;
+    toutesPages((de, a) => svc.from("leads").select(cols).gte("created_at", since).order("created_at", { ascending: false }).order("id").range(de, a));
   let leads = await selectLeads(`${base},workflow_history,origin_channel,utm_campaign`);
   for (const cols of [`${base},workflow_history`, base]) {
     if (!isUnknownColumn(leads.error)) break;
     leads = await selectLeads(cols);
   }
   const selectEst = (cols: string) =>
-    svc.from("estimation_requests").select(cols).gte("created_at", since).order("created_at", { ascending: false }).limit(2000) as unknown as Promise<{ data: unknown[] | null; error: { code?: string } | null }>;
+    toutesPages((de, a) => svc.from("estimation_requests").select(cols).gte("created_at", since).order("created_at", { ascending: false }).order("id").range(de, a));
   let est = await selectEst("id,created_at,updated_at,status,first_name,last_name,contact_email");
   if (isUnknownColumn(est.error)) est = await selectEst("id,created_at,updated_at,status,contact_email");
-  if (leads.error && est.error) {
+  // Une seule des deux lectures en echec suffit : un total partiel se lirait
+  // comme le vrai (audit I147).
+  if (leads.error || est.error) {
+    console.error("[suivi] lecture impossible", { leads: leads.error?.code ?? null, estimations: est.error?.code ?? null });
     return { available: false, requests: [], medianDelayHours: null, late24: 0, late48: 0, bySource: [] };
   }
 
   const requests: ControlledRequest[] = [];
-  for (const l of ouvrirFormulaires("leads", (leads.data ?? []) as LeadRow[])) {
+  for (const l of ouvrirFormulaires("leads", leads.data as LeadRow[])) {
     const handledAt = firstHistoryAt(l.workflow_history);
     requests.push({
       kind: "lead",
@@ -120,7 +124,7 @@ export async function loadLeadsControl(days = 90): Promise<LeadsControl> {
       state: followUpState(l.created_at, handledAt),
     });
   }
-  for (const e of ouvrirFormulaires("estimation_requests", (est.data ?? []) as EstimationRow[])) {
+  for (const e of ouvrirFormulaires("estimation_requests", est.data as EstimationRow[])) {
     // Une estimation sans coordonnees n'attend pas de reponse.
     if (!e.contact_email) continue;
     const handledAt = e.status && e.status !== "new" ? (e.updated_at ?? null) : null;

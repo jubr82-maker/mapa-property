@@ -28,6 +28,7 @@ import {
   GOOGLE_INSPECTION_PER_MINUTE,
 } from "@/lib/pilotage/config";
 import { collectSitemapUrls } from "@/lib/pilotage/controle-site";
+import { codeErreur } from "@/lib/security/safe-log";
 
 export type PageTraffic = { page: string; clicks: number; impressions: number; position: number; prevClicks: number; prevImpressions: number; prevPosition: number | null };
 export type GoogleAnalytics = {
@@ -120,7 +121,7 @@ export async function stepGoogle(
         init.push({ url: m.path, key, params: { errors: m.errors, warnings: m.warnings, date: (m.lastDownloaded ?? "").slice(0, 10) }, details: { ...m } });
       }
     } catch (e) {
-      init.push({ url: `${CONTROLE_PUBLIC_ORIGIN}/sitemap.xml`, key: "g_inspect_failed", params: { error: e instanceof Error ? e.message.slice(0, 60) : "sitemaps" } });
+      init.push({ url: `${CONTROLE_PUBLIC_ORIGIN}/sitemap.xml`, key: "g_inspect_failed", params: { error: codeErreur(e) } });
     }
     // Clics, impressions et positions (une erreur n'arrete pas l'inspection).
     try {
@@ -136,7 +137,11 @@ export async function stepGoogle(
     } catch {
       robots = null;
     }
-    const { urls } = await collectSitemapUrls(CONTROLE_PUBLIC_ORIGIN, robots, deps.fetcher);
+    const { urls, illisibles } = await collectSitemapUrls(CONTROLE_PUBLIC_ORIGIN, robots, deps.fetcher);
+    // Aucune adresse : le passage n'est pas « termine » sur zero page. Il reste
+    // en pause et repart du debut la nuit suivante (audit I114).
+    if (!urls.length) throw new Error("sitemap_unreachable");
+    for (const url of illisibles) init.push({ url, key: "sitemap_unreachable" });
     c.urls = urls.map((p) => `${CONTROLE_PUBLIC_ORIGIN}${p}`);
     c.phase = "inspect";
     await onFindings(init);
@@ -175,7 +180,7 @@ export async function stepGoogle(
           else c.counts.notIndexed++;
         } catch (e) {
           c.counts.failed++;
-          f = { url, key: "g_inspect_failed", params: { error: e instanceof Error ? e.message.slice(0, 60) : "inspection" } };
+          f = { url, key: "g_inspect_failed", params: { error: codeErreur(e) } };
         }
         c.keys[url] = f.key;
         await onFindings([f]);

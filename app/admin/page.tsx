@@ -51,7 +51,7 @@ export default async function AdminDashboardPage() {
   ]);
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_pilotage" });
   const tc = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_claude" });
-  const { items, checked } = await loadDashboard();
+  const { items, checked, nonLus } = await loadDashboard();
   // Consommation Claude (SQL 40) : "base pas encore prete" tant qu'absent.
   const usdPerEur = await getUsdPerEur();
   const [claudeUsage, claudeDeadlines, emailOutage, connectionAlerts, massAccess] = await Promise.all([loadClaudeUsage(supabase, usdPerEur), loadClaudeDeadlines(supabase), loadEmailOutage(), loadConnectionAlerts(), loadMassAccessAlerts()]);
@@ -91,6 +91,11 @@ export default async function AdminDashboardPage() {
       <ClaudeAlerts alerts={alerts} usdPerEur={usdPerEur} />
 
       <Section title={t("dashboard_title")} intro={t("dashboard_intro", { date: formatDateTime(maintenant) })}>
+        {nonLus.length ? (
+          <p role="status" className="mb-3 text-sm text-ink">
+            {t("dashboard_non_lu", { list: nonLus.map((c) => t(`checked_${c}`)).join(", ") })}
+          </p>
+        ) : null}
         {items.length === 0 ? (
           <Card>
             <ListeVide cle="journee.points" />

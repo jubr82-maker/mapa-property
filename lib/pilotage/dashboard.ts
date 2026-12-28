@@ -30,7 +30,7 @@ export type ActionItem = {
 
 const DAILY_TASK_MAX_AGE_HOURS = 36;
 
-export async function loadDashboard(): Promise<{ items: ActionItem[]; checked: string[] }> {
+export async function loadDashboard(): Promise<{ items: ActionItem[]; checked: string[]; nonLus: string[] }> {
   const [leads, forms, emails, journal, backup, listings, cron] = await Promise.all([
     loadLeadsControl(30),
     loadFormHealth(2),
@@ -72,13 +72,15 @@ export async function loadDashboard(): Promise<{ items: ActionItem[]; checked: s
 
   const rank = { critical: 0, warning: 1, info: 2 };
   items.sort((a, b) => rank[a.severity] - rank[b.severity]);
-  const checked = [
-    leads.available ? "leads" : null,
-    forms.available ? "forms" : null,
-    emails.available ? "emails" : null,
-    journal.available.auth ? "security" : null,
-    backup.status !== "not_configured" ? "backup" : null,
-    listings.available ? "listings" : null,
-  ].filter((x): x is string => x !== null);
-  return { items, checked };
+  const lus: [string, boolean][] = [
+    ["leads", leads.available],
+    ["forms", forms.available],
+    ["emails", emails.available],
+    ["security", journal.available.auth && journal.available.admin],
+    ["backup", backup.status !== "not_configured"],
+    ["listings", listings.available],
+    ["cron", cron.available],
+  ];
+  // Ce qui n'a pas ete lu est dit, meme quand d'autres points sont affiches.
+  return { items, checked: lus.filter(([, lu]) => lu).map(([k]) => k), nonLus: lus.filter(([, lu]) => !lu).map(([k]) => k) };
 }

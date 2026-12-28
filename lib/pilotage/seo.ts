@@ -2,6 +2,7 @@
 // Semaine de reference : la derniere semaine complete (lundi a dimanche)
 // terminee depuis au moins 3 jours (delai de consolidation des donnees
 // Search Console). Enregistrement idempotent dans public.seo_positions.
+import { toutesPages } from "@/lib/crm/pages";
 import { supabaseService } from "@/lib/supabase-service";
 import { fetchQueries, searchConsoleConfigured } from "@/lib/google/search-console";
 import { isTargetQuery } from "@/lib/pilotage/seo-targets";
@@ -69,11 +70,14 @@ export type SeoHistory = {
 };
 
 export async function loadSeoHistory(maxWeeks = 26): Promise<SeoHistory> {
-  const { data, error } = await supabaseService()
-    .from("seo_positions")
-    .select("week_start,query,clicks,impressions,position")
-    .order("week_start", { ascending: false })
-    .limit(10_000);
+  const { data, error } = await toutesPages((de, a) =>
+    supabaseService()
+      .from("seo_positions")
+      .select("week_start,query,clicks,impressions,position")
+      .order("week_start", { ascending: false })
+      .order("id")
+      .range(de, a),
+  );
   if (error) return { available: false, weeks: [], trends: [], averageByWeek: [] };
   const rows = ((data ?? []) as { week_start: string; query: string; clicks: number; impressions: number; position: number | null }[]).filter(
     (r) => r.query !== "",
@@ -153,7 +157,9 @@ export type DailyPositions = { available: boolean; days: string[]; averageByDay:
 
 export async function loadDailyPositions(days = 30): Promise<DailyPositions> {
   const since = iso(new Date(Date.now() - (days + 3) * DAY));
-  const { data, error } = await supabaseService().from("seo_positions_daily").select("day,query,impressions,position").gte("day", since).order("day").limit(20_000);
+  const { data, error } = await toutesPages((de, a) =>
+    supabaseService().from("seo_positions_daily").select("day,query,impressions,position").gte("day", since).order("day").order("id").range(de, a),
+  );
   if (error) return { available: false, days: [], averageByDay: [], queries: [] };
   const rows = (data ?? []) as { day: string; query: string; impressions: number; position: number | null }[];
   const dayList = [...new Set(rows.map((r) => r.day))].sort();

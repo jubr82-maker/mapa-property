@@ -5,8 +5,9 @@
 // dans public.psi_runs. INP remplace FID : donnee terrain (CrUX) quand
 // Google en dispose, sinon Total Blocking Time en laboratoire.
 import { supabaseService } from "@/lib/supabase-service";
-import { PSI_CONCURRENCY, PSI_MODELS, PSI_STRATEGIES } from "@/lib/pilotage/config";
+import { CONTROLE_PUBLIC_ORIGIN, PSI_CONCURRENCY, PSI_MODELS, PSI_STRATEGIES } from "@/lib/pilotage/config";
 import { extractLcpDiagnosis, type LcpDiagnosis } from "@/lib/pilotage/lcp-diagnosis";
+import { codeErreur } from "@/lib/security/safe-log";
 
 const PSI_ENDPOINT = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
 
@@ -40,7 +41,7 @@ export function psiConfigured(): boolean {
 
 function siteRoot(): string {
   const env = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  return (env && env.length > 0 ? env : "https://beta.mapaproperty.lu").replace(/\/$/, "");
+  return (env || CONTROLE_PUBLIC_ORIGIN).replace(/\/$/, "");
 }
 
 type PsiJson = {
@@ -62,7 +63,7 @@ const field = (j: PsiJson, k: string) => {
 };
 
 async function measure(url: string, strategy: string, trigger: PsiTrigger): Promise<Omit<PsiRow, "created_at">> {
-  const params = new URLSearchParams({ url, strategy, key: process.env.PAGESPEED_API_KEY!.trim() });
+  const params = new URLSearchParams({ url, strategy });
   for (const c of ["performance", "accessibility", "seo", "best-practices"]) params.append("category", c);
   // Titres des pistes d'amelioration en francais (affiches dans Sante du site).
   params.append("locale", "fr");
@@ -73,7 +74,13 @@ async function measure(url: string, strategy: string, trigger: PsiTrigger): Prom
     field_lcp_ms: null, field_inp_ms: null, field_cls: null,
   };
   try {
-    const res = await fetch(`${PSI_ENDPOINT}?${params.toString()}`, { cache: "no-store" });
+    // Cle dans un en-tete, jamais dans l'adresse : une adresse finit dans les
+    // journaux (audit D14). Une mesure dure 10 a 40 s ; 90 s au plus.
+    const res = await fetch(`${PSI_ENDPOINT}?${params.toString()}`, {
+      cache: "no-store",
+      headers: { "X-goog-api-key": process.env.PAGESPEED_API_KEY!.trim() },
+      signal: AbortSignal.timeout(90_000),
+    });
     if (!res.ok) return { ...base, ...empty, error: `psi_http_${res.status}` };
     const j = (await res.json()) as PsiJson;
     const cats = j.lighthouseResult?.categories ?? {};
@@ -96,7 +103,7 @@ async function measure(url: string, strategy: string, trigger: PsiTrigger): Prom
       error: null,
     };
   } catch (e) {
-    return { ...base, ...empty, error: e instanceof Error ? e.message.slice(0, 80) : "unknown_error" };
+    return { ...base, ...empty, error: codeErreur(e) };
   }
 }
 

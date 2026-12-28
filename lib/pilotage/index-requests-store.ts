@@ -3,6 +3,7 @@
 // d'indexation). Table absente : rien ne plante et l'ecran dit quoi executer.
 // SQL 46 absent : les demandes restent enregistrees avec leur date seule.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { toutesPages } from "@/lib/crm/pages";
 import { isMissingRelation } from "@/lib/pilotage/controle-core";
 import { DAILY_REQUEST_LIMIT, REFUSAL_PAUSE_MS, dayOf, requestWindow, trackingUpdates, type GoogleFact, type IndexRequest } from "@/lib/pilotage/index-requests";
 
@@ -36,11 +37,12 @@ const toRequest = (r: DbRow): IndexRequest => ({
 export async function loadIndexRequests(supabase: SupabaseClient): Promise<IndexMemory> {
   const none: IndexMemory = { ready: false, tracking: false, requests: [] };
   try {
-    const full = await supabase.from("index_requests").select(FULL_COLUMNS).limit(2000);
-    if (!full.error) return { ready: true, tracking: true, requests: ((full.data ?? []) as DbRow[]).map(toRequest) };
+    const lire = (colonnes: string) => toutesPages((de, a) => supabase.from("index_requests").select(colonnes).order("url").range(de, a));
+    const full = await lire(FULL_COLUMNS);
+    if (!full.error) return { ready: true, tracking: true, requests: (full.data as DbRow[]).map(toRequest) };
     if (isMissingColumn(full.error.code)) {
-      const old = await supabase.from("index_requests").select("url, requested_on").limit(2000);
-      if (!old.error) return { ready: true, tracking: false, requests: ((old.data ?? []) as DbRow[]).map(toRequest) };
+      const old = await lire("url, requested_on");
+      if (!old.error) return { ready: true, tracking: false, requests: (old.data as DbRow[]).map(toRequest) };
     }
     if (!isMissingRelation(full.error.code)) console.error("[index_requests] lecture", { code: full.error.code });
     return none;
