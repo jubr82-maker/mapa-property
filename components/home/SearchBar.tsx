@@ -4,8 +4,12 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { formatPriceCompact } from "@/lib/format/numbers";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { DEFAULT_COUNTRY, sortedCountries } from "@/lib/geo/countries";
+import { sortedCountries } from "@/lib/geo/countries";
 import { TypeFilterMultiSelect } from "@/components/property/TypeFilterMultiSelect";
+
+/** Texte libre : meme longueur que /api/search-ia, qui refuse au-dela. */
+const RECHERCHE_MAX = 500;
+const VILLE_MAX = 120;
 
 const budgetSteps = [
   500_000, 750_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000, 5_000_000, 10_000_000,
@@ -184,10 +188,11 @@ export function SearchBar() {
                 <input
                   id="ai-query"
                   type="text"
+                  maxLength={RECHERCHE_MAX}
                   value={aiQuery}
                   onChange={(e) => setAiQuery(e.target.value)}
                   placeholder={t("ai_placeholder")}
-                  className="flex-1 rounded-full border border-line bg-bg px-5 py-3 font-sans text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
+                  className="flex-1 rounded-full border border-line-strong bg-bg px-5 py-3 font-sans text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -253,10 +258,11 @@ function Input({
       </span>
       <input
         type="text"
+        maxLength={VILLE_MAX}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full min-w-0 rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
+        className="w-full min-w-0 rounded-md border border-line-strong bg-bg px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
       />
     </label>
   );
@@ -281,7 +287,7 @@ function Select({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full min-w-0 rounded-md border border-line bg-bg px-3 py-2 text-sm text-ink focus:border-gold focus:outline-none"
+        className="w-full min-w-0 rounded-md border border-line-strong bg-bg px-3 py-2 text-sm text-ink focus:border-gold focus:outline-none"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

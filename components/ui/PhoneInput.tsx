@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { DEFAULT_COUNTRY, phoneMinDigits } from "@/lib/countries";
+import { DEFAULT_COUNTRY } from "@/lib/countries";
+import { lireSaisie } from "@/lib/format/telephone-saisi";
 import { combinerNumero, decouperNumero, filtrerPays, INDICATIFS, paysIndicatifs } from "@/lib/geo/indicatifs";
 
 // Champ téléphone unique réutilisable (BUG 3). Aucune dépendance
@@ -71,10 +72,11 @@ export function PhoneInput({
 
   const tous = useMemo(() => paysIndicatifs(langue), [langue]);
   const visibles = useMemo(() => filtrerPays(tous, recherche), [tous, recherche]);
-  const choisi = tous.find((p) => p.code === code) ?? tous[0];
-  const digits = national.replace(/\D/g, "");
+  // Numero complet tape (« +33... », « 0033... ») : son pays est affiche.
+  const saisie = lireSaisie(code, national);
+  const choisi = tous.find((p) => p.code === saisie.code) ?? tous[0];
   const combined = combinerNumero(choisi.code, national);
-  const tooShort = digits.length > 0 && digits.length < phoneMinDigits(code);
+  const tooShort = saisie.tropCourt;
 
   const emit = (nextCode: string, nextNational: string) => {
     onChange?.(combinerNumero(nextCode, nextNational));
@@ -82,7 +84,9 @@ export function PhoneInput({
 
   const choisir = (c: string) => {
     setCode(c);
-    emit(c, national);
+    // L'indicatif tape a la main est remplace par celui du pays choisi.
+    setNational(saisie.national);
+    emit(c, saisie.national);
     onCountryChange?.(c);
     setOuvert(false);
     setRecherche("");
@@ -120,9 +124,9 @@ export function PhoneInput({
             aria-label={tc("phone_code_aria", { label, pays: choisi.nom, indicatif: choisi.indicatif })}
             onClick={() => {
               setOuvert((o) => !o);
-              setActif(Math.max(0, visibles.findIndex((p) => p.code === code)));
+              setActif(Math.max(0, visibles.findIndex((p) => p.code === choisi.code)));
             }}
-            className="flex min-h-[2.75rem] items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-bg px-2.5 py-2.5 text-sm text-ink focus:border-gold focus:outline-none"
+            className="flex min-h-[2.75rem] items-center gap-1.5 whitespace-nowrap rounded-md border border-line-strong bg-bg px-2.5 py-2.5 text-sm text-ink focus:border-gold focus:outline-none"
           >
             <span aria-hidden="true">{choisi.drapeau}</span>
             <span>{choisi.indicatif}</span>
@@ -170,11 +174,11 @@ export function PhoneInput({
                     key={p.code}
                     id={`${idListe}-${p.code}`}
                     role="option"
-                    aria-selected={p.code === code}
+                    aria-selected={p.code === choisi.code}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => choisir(p.code)}
                     onMouseEnter={() => setActif(i)}
-                    className={`flex cursor-pointer items-start gap-2 rounded px-2 py-2 text-sm text-ink ${i === actif ? "bg-line" : ""} ${p.code === code ? "font-semibold" : ""}`}
+                    className={`flex cursor-pointer items-start gap-2 rounded px-2 py-2 text-sm text-ink ${i === actif ? "bg-line" : ""} ${p.code === choisi.code ? "font-semibold" : ""}`}
                   >
                     <span aria-hidden="true" className="shrink-0">{p.drapeau}</span>
                     <span className="min-w-0 flex-1 break-words">{p.nom}</span>
@@ -194,8 +198,10 @@ export function PhoneInput({
           value={national}
           placeholder={tc("phone_placeholder")}
           onChange={(e) => {
+            const pays = lireSaisie(code, e.target.value).code;
             setNational(e.target.value);
             emit(code, e.target.value);
+            if (pays !== saisie.code) onCountryChange?.(pays);
           }}
           onBlur={onBlur}
           aria-invalid={error ? true : undefined}
@@ -204,15 +210,15 @@ export function PhoneInput({
           // la page : 401 px de page a 390 px (page Contact).
           className={`w-0 min-w-36 flex-1 rounded-md border bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:outline-none ${
             error
-              ? "border-red-500 focus:border-red-500"
-              : "border-line focus:border-gold"
+              ? "border-erreur focus:border-erreur"
+              : "border-line-strong focus:border-gold"
           }`}
         />
       </div>
       {error ? (
-        <span className="font-mono text-[10px] text-red-500">{error}</span>
+        <span className="font-mono text-xs text-erreur">{error}</span>
       ) : tooShort ? (
-        <span className="font-mono text-[10px] text-accent-warm">
+        <span className="font-mono text-xs text-gold-text">
           {tc("phone_too_short")}
         </span>
       ) : null}
