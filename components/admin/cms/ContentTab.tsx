@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   createColumnHelper,
@@ -37,13 +37,10 @@ export function ContentTab({ initial }: { initial: ContentRow[] }) {
   const t = useTranslations("admin_cms");
   // Libelles lisibles : langue, section et emplacement (groupe de la cle,
   // ex. "home.hero.title" donne "place_home_hero"). Valeur brute si inconnue.
-  const langLabel = (l: string) => (t.has(`lang_${l}`) ? t(`lang_${l}`) : l);
-  const sectionLabel = (s: string | null) =>
-    !s ? "" : t.has(`section_${s}`) ? t(`section_${s}`) : s;
-  const placeLabel = (key: string) => {
-    const group = key.split(".").slice(0, 2).join("_");
-    return t.has(`place_${group}`) ? t(`place_${group}`) : "";
-  };
+  const sectionLabel = useCallback(
+    (s: string | null) => (!s ? "" : t.has(`section_${s}`) ? t(`section_${s}`) : s),
+    [t],
+  );
   const [rows, setRows] = useState<Editable[]>(() =>
     initial.map((r) => ({ ...r, _draft: r.content, _saving: false })),
   );
@@ -55,9 +52,10 @@ export function ContentTab({ initial }: { initial: ContentRow[] }) {
     return Array.from(set).sort();
   }, [initial]);
 
-  async function save(id: string) {
-    const row = rows.find((r) => r.id === id);
-    if (!row) return;
+  // La ligne vient du bouton (audit IA28) : les colonnes ne sont fabriquees
+  // qu'une fois, une lecture de `rows` ici rendrait toujours l'ancien texte.
+  const save = useCallback(async (row: Editable) => {
+    const id = row.id;
     setRows((rs) =>
       rs.map((r) => (r.id === id ? { ...r, _saving: true, _error: undefined } : r)),
     );
@@ -96,10 +94,17 @@ export function ContentTab({ initial }: { initial: ContentRow[] }) {
         ),
       );
     }
-  }
+  }, [t, notices]);
 
-  const columns = useMemo(
-    () => [
+  // Colonnes stables pendant la saisie : refabriquees, elles feraient perdre
+  // le curseur a chaque lettre.
+  const columns = useMemo(() => {
+    const langLabel = (l: string) => (t.has(`lang_${l}`) ? t(`lang_${l}`) : l);
+    const placeLabel = (key: string) => {
+      const group = key.split(".").slice(0, 2).join("_");
+      return t.has(`place_${group}`) ? t(`place_${group}`) : "";
+    };
+    return [
       helper.accessor("key", {
         header: t("col_place"),
         cell: (info) => {
@@ -166,7 +171,7 @@ export function ContentTab({ initial }: { initial: ContentRow[] }) {
               <BoutonFerme ferme={!dirty} cle="contenu.rien_change" enCours={r._saving}>
                 <button
                   type="button"
-                  onClick={() => save(r.id)}
+                  onClick={() => void save(r)}
                   disabled={!dirty || r._saving}
                   className="rounded bg-[#3D4F63] px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[#F5EFE1] transition-colors hover:bg-[#2D3F53] disabled:opacity-40"
                 >
@@ -183,10 +188,8 @@ export function ContentTab({ initial }: { initial: ContentRow[] }) {
           );
         },
       }),
-    ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+    ];
+  }, [t, save, sectionLabel]);
 
   const table = useReactTable({
     data: rows,
