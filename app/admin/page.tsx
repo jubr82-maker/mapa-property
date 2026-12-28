@@ -20,7 +20,7 @@ import { loadEmailOutage } from "@/lib/email/outage-store";
 import { EmailOutageBanner, OutageRequestsCounter } from "@/components/admin/email/EmailOutagePanel";
 import { TestEmailButton } from "@/components/admin/email/TestEmailButton";
 import { ClaudeOveruseBanner, ClaudeSpendPanel } from "@/components/admin/ClaudeSpend";
-import { loadConnectionAlerts } from "@/lib/admin/connections";
+import { lireAlertesConnexion } from "@/lib/admin/connections";
 import { ConnectionAlerts } from "@/components/admin/security/ConnectionAlerts";
 import { MassAccessBanner } from "@/components/admin/security/MassAccessBanner";
 import { loadMassAccessAlerts } from "@/lib/security/journal";
@@ -54,14 +54,18 @@ export default async function AdminDashboardPage() {
   const { items, checked, nonLus } = await loadDashboard();
   // Consommation Claude (SQL 40) : "base pas encore prete" tant qu'absent.
   const usdPerEur = await getUsdPerEur();
-  const [claudeUsage, claudeDeadlines, emailOutage, connectionAlerts, massAccess] = await Promise.all([loadClaudeUsage(supabase, usdPerEur), loadClaudeDeadlines(supabase), loadEmailOutage(), loadConnectionAlerts(), loadMassAccessAlerts()]);
+  const [claudeUsage, claudeDeadlines, emailOutage, connexions, massAccess] = await Promise.all([loadClaudeUsage(supabase, usdPerEur), loadClaudeDeadlines(supabase), loadEmailOutage(), lireAlertesConnexion(), loadMassAccessAlerts()]);
   // Listes de sanctions (dec. 2026) : lues avec la session admin (regle
   // is_mapa_admin() de la base), alerte si jamais telechargees ou plus de 48 h.
   // Lecture impossible : pas d'alerte (« jamais telechargees » serait faux).
   const listesLues = await lireListesSiPossible(supabase);
   const listesSanctions = listesLues ? fraicheurListes(listesLues, new Date()) : { jamais: [], anciennes: [] };
   // Documents exacts (dec. 2026) : acte dans 15 jours ou moins, client non valide.
-  const actes = alertesActes((await lireActesAVenir(supabase)) ?? []);
+  const actesLus = await lireActesAVenir(supabase);
+  const actes = alertesActes(actesLus ?? []);
+  // Lecture impossible : dite, l'absence d'alerte ne prouve rien (audit I203).
+  const tcp = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" });
+  const nonVerifies = [connexions.lu ? null : "connexions_non_lues", listesLues ? null : "listes_non_lues", actesLus ? null : "actes_non_lus"].filter((c) => c !== null);
   // Echeances Claude (nov. 2026) : bandeaux en haut du tableau de bord.
   const alerts = claudeAlerts(claudeDeadlines, claudeUsage.remainingUsd, new Date());
 
@@ -82,7 +86,10 @@ export default async function AdminDashboardPage() {
       <div className="kn-page">
         <Journee prenom={prenomDe(nomDuCompte(user))} alertes={securite.alertes} donnees={journee} maintenant={maintenant} />
       </div>
-      <ConnectionAlerts alerts={connectionAlerts} />
+      {nonVerifies.map((c) => (
+        <p key={c} role="status" data-non-verifie={c} className="rounded-xl border border-ink/15 bg-bg-soft px-4 py-3 text-sm text-ink">{tcp(c)}</p>
+      ))}
+      <ConnectionAlerts alerts={connexions.rows} />
       <MassAccessBanner alerts={massAccess} />
       <AlerteListesTableau jamais={listesSanctions.jamais} anciennes={listesSanctions.anciennes} />
       <AlerteActesTableau alertes={actes} />
