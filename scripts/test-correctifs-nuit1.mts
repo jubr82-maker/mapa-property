@@ -134,6 +134,20 @@ await test("d) chemin du fichier illisible : la ligne reste", async () => {
   assert.equal((await D.deleteDocument(DOC)).ok, false);
   assert.equal(db.tables.documents.length, 1);
 });
+await test("d) fichier utilise aussi par un autre document : la ligne part, le fichier reste", async () => {
+  document();
+  db.tables.documents.push({ ...db.tables.documents[0], id: "00000000-0000-4000-8000-0000000000d2" });
+  assert.deepEqual(await D.deleteDocument(DOC), { ok: true });
+  assert.deepEqual([db.tables.documents.length, Object.keys(db.storage).length], [1, 2]);
+});
+await test("d) adresse d'un autre domaine ou modifiee : rien n'est efface", async () => {
+  const bonne = `${FAKE_SUPABASE_URL}/storage/v1/object/public/documents/autre.pdf`;
+  for (const url of [bonne.replace(FAKE_SUPABASE_URL, "http://autre-projet.test"), `${bonne}?x=1`, bonne.replace("autre.pdf", "%61utre.pdf")]) {
+    document(url);
+    assert.equal((await D.deleteDocument(DOC)).ok, false, url);
+    assert.deepEqual([db.tables.documents.length, Object.keys(db.storage).length], [1, 2], url);
+  }
+});
 await test("d) sans session complete : ni fichier ni ligne effaces", async () => {
   for (const qui of ["anonymous", "no_second_factor", "stranger"] as const) {
     document();
