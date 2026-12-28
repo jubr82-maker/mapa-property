@@ -2,7 +2,7 @@
 // F1 et A23) : e-mail interne de secours avec TOUTE la demande, pour la
 // ressaisir a la main. Serveur seulement. Le visiteur ne lit « envoye » que
 // si cet e-mail est accepte par la messagerie.
-import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
+import type { ReplyLang } from "@/lib/estimation/estimate-questionnaire-logic";
 import { formatDateTime } from "@/lib/datetime";
 import { INTERNAL_NOTIFICATION_RECIPIENTS, sendMail, type SendMailArgs } from "@/lib/email/smtp";
 import { ficheDuBien, tEstimation } from "@/lib/estimation/avis-textes";

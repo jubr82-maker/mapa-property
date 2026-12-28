@@ -137,11 +137,11 @@ async function main() {
   // Questionnaire d'estimation, chaque question avec des reponses fictives. Le
   // composant du site n'est pas modifie : ce programme donne seulement les
   // valeurs de depart de ses etats (reponses, ecran, confirmation).
-  const Q = await import("@/components/forms/estimate-questionnaire-logic");
+  const Q = await import("@/lib/estimation/estimate-questionnaire-logic");
   const { EstimateQuestionnaire } = await import("@/components/forms/EstimateQuestionnaire");
   const { textesEstimation } = await import("@/lib/estimation/avis-textes");
   const LIEUX = (await import("@/lib/estimation/coverage")).getLuxembourgPlaces();
-  type Depart = { etat: Partial<import("@/components/forms/estimate-questionnaire-logic").QState>; etape: import("@/components/forms/estimate-questionnaire-logic").StepId; envoye?: { delaiHeures: 24 | 48 } };
+  type Depart = { etat: Partial<import("@/lib/estimation/estimate-questionnaire-logic").QState>; etape: import("@/lib/estimation/estimate-questionnaire-logic").StepId; envoye?: { delaiHeures: 24 | 48 } };
   let depart: Depart | null = null;
   let rang = -1;
   const react = createRequire(import.meta.url)("react") as { useState: (x: unknown) => unknown };

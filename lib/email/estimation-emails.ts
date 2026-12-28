@@ -17,7 +17,7 @@ import { formatPrice, formatSurface } from "@/lib/format/numbers";
 import { formatDateTime } from "@/lib/datetime";
 import { phraseVisite, textesEstimation } from "@/lib/estimation/avis-textes";
 import { prixHt, type TarifsVisite, type VisiteDemandee } from "@/lib/estimation/tarifs-visite";
-import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
+import type { ReplyLang } from "@/lib/estimation/estimate-questionnaire-logic";
 
 type Locale = "fr" | "en" | "de";
 

@@ -43,7 +43,7 @@ const AJ = await import("../app/admin/journee-actions");
 const { GET: court } = await import("../app/l/[code]/route");
 const { GET: image } = await import("../app/admin/reseaux/quiz/[id]/image/[langue]/[piece]/route");
 const { supabaseService } = await import("../lib/supabase-service");
-const { buildPayload, INITIAL_STATE } = await import("../components/forms/estimate-questionnaire-logic");
+const { buildPayload, INITIAL_STATE } = await import("../lib/estimation/estimate-questionnaire-logic");
 const { luxembourgInstant } = await import("../lib/datetime");
 const sb = supabaseService();
 

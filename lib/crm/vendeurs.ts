@@ -9,7 +9,7 @@ import { empreinteEmail } from "@/lib/conformite/chiffrement";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { toutesPages } from "@/lib/crm/pages";
 import { estDelai } from "@/lib/crm/vendeurs-projet";
-import type { DelaiVente } from "@/components/forms/estimate-questionnaire-logic";
+import type { DelaiVente } from "@/lib/estimation/estimate-questionnaire-logic";
 import { lirePreference } from "@/lib/email/preferences";
 import { sendMail } from "@/lib/email/smtp";
 import { envoyerUneFois, lireEnvois, vueEnvoi, type Envoi, type GenreEnvoi, type VueEnvoi } from "@/lib/estimation/envoi-unique";

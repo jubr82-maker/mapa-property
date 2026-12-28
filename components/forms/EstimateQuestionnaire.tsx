@@ -20,7 +20,7 @@
 // coordonnees (lib/validators/contact), captcha Turnstile (envoi permis s'il
 // ne charge pas en 10 s), attribution, adresse par ecran (?etape=...),
 // reponses hors coordonnees gardees dans sessionStorage. La logique pure est
-// dans ./estimate-questionnaire-logic.ts, testee sans navigateur.
+// dans lib/estimation/estimate-questionnaire-logic.ts, testee sans navigateur.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -76,7 +76,7 @@ import {
   type QType,
   type StepId,
   type WorkCategory,
-} from "@/components/forms/estimate-questionnaire-logic";
+} from "@/lib/estimation/estimate-questionnaire-logic";
 
 /** Lieu propose au questionnaire (cf. lib/estimation/coverage.ts). */
 export type EstimatePlace = ComboboxPlace;

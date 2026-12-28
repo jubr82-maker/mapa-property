@@ -211,7 +211,7 @@ await test("defaut 17 : un texte brut glisse dans la consigne ou les messages es
 });
 
 await test("defaut 10 : adresse exacte, numero et rue exiges, aussi cote serveur", async () => {
-  const { adresseValide } = await import("@/components/forms/estimate-questionnaire-logic");
+  const { adresseValide } = await import("@/lib/estimation/estimate-questionnaire-logic");
   const { nettoyerProjetVente } = await import("@/lib/crm/vendeurs-projet");
   for (const x of ["Centre", "Belair", "Mamer", "rue", "12"]) assert.equal(adresseValide(x), false, x);
   for (const x of ["12 rue de l'Exemple", "Exemplerstrooss 4", "4A, route d'Exemple"]) assert.equal(adresseValide(x), true, x);

@@ -4,7 +4,7 @@
 import {
   adresseValide, ATYPICALS, BASEMENTS, CONDITIONS, DELAIS_VENTE, ENERGIES, FLOORS, HOUSE_KINDS, OUI_NON_NSP, PRIX_ACHAT_MAX, RENTS_MAX, REPLY_LANGS,
   WORK_AMOUNT_MAX, WORK_CATEGORIES, WORK_YEAR_MIN, YEAR_MIN, type DelaiVente,
-} from "@/components/forms/estimate-questionnaire-logic";
+} from "@/lib/estimation/estimate-questionnaire-logic";
 import { notifier } from "@/lib/push/envoi";
 
 type Projet = { type?: unknown; delaiVente?: unknown; prixAchat?: unknown; anneeAchat?: unknown; adresseBien?: unknown; relanceAccord?: unknown; relanceAccordLe?: unknown };

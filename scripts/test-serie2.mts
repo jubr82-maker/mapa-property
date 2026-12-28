@@ -469,7 +469,7 @@ await test("C1 : l'import cree toujours un brouillon ; aucune autre ecriture ne 
 // ====================================================================== D.
 
 await test("D1 (defaut 10) : adresse exacte obligatoire, a l'ecran et cote serveur (route executee)", async () => {
-  const { adresseValide } = await import("@/components/forms/estimate-questionnaire-logic");
+  const { adresseValide } = await import("@/lib/estimation/estimate-questionnaire-logic");
   for (const x of ["Belair 2", "L-1234 Centre", "Terrain an Mamer", "rue de la Gare", "L-3450 Dudelange", "avenue 12"]) assert.equal(adresseValide(x), false, x);
   for (const x of ["12 rue de l'Exemple", "12 Main Street", "Exemplerstrooss 4", "5, Op der Heed"]) assert.equal(adresseValide(x), true, x);
   vider();
@@ -667,7 +667,7 @@ await test("neutre B-2 : une demande ne se confirme plus apres la fin du mandat"
 });
 
 await test("neutre D-1 : adresses non exactes refusees (« 12 an Mamer », « rue 12 Luxembourg », « Wee 1 Mersch »...)", async () => {
-  const { adresseValide } = await import("@/components/forms/estimate-questionnaire-logic");
+  const { adresseValide } = await import("@/lib/estimation/estimate-questionnaire-logic");
   for (const x of ["12 an Mamer", "3 im Zentrum", "1 bei Luxembourg", "rue 12 Luxembourg", "Wee 1 Mersch", "Val 4 Hesperange", "Ring 5 Strassen"]) assert.equal(adresseValide(x), false, x);
   for (const x of ["12 rue de l'Exemple", "12 an der Uecht", "3 Um Bierg", "Luxemburger Strasse 12", "26 Grand-Rue", "15 Val Sainte-Croix"]) assert.equal(adresseValide(x), true, x);
 });

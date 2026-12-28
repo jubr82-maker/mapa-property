@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowIcon, CheckLine, ChoiceList, LineInput, SuggestionEmail } from "@/components/forms/estimation-champs";
 import { PlaceCombobox, type ComboboxPlace } from "@/components/forms/PlaceCombobox";
-import { DELAIS_PROPOSES, HONEYPOT, REPLY_LANGS } from "@/components/forms/estimate-questionnaire-logic";
+import { DELAIS_PROPOSES, HONEYPOT, REPLY_LANGS } from "@/lib/estimation/estimate-questionnaire-logic";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { Link } from "@/i18n/navigation";

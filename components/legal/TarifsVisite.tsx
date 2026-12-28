@@ -2,7 +2,7 @@
 // 2026). Les montants viennent de Pilotage > Reglages des prix, ecrits
 // « 350 € HT + TVA 17 % ». Aucun montant dans les textes. Pas de hook : rendu par
 // le serveur. Textes : messages/estimation/<langue>.json (fr, en, de, lb).
-import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
+import type { ReplyLang } from "@/lib/estimation/estimate-questionnaire-logic";
 import { textesEstimation } from "@/lib/estimation/avis-textes";
 import { prixHt, SEUILS_M2, tarifDe, type TarifsVisite as Tarifs } from "@/lib/estimation/tarifs-visite";
 import { formatWithUnit } from "@/lib/format/numbers";

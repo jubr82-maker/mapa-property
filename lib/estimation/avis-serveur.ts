@@ -2,7 +2,7 @@
 // enregistrement des changements de Julien, PDF, e-mail. Toujours appele
 // apres le controle de la session admin. Aucune IA.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
+import type { ReplyLang } from "@/lib/estimation/estimate-questionnaire-logic";
 import { emailClient } from "@/lib/email/layout";
 import type { EmailPret } from "@/lib/email/outlook";
 import type { SendMailArgs } from "@/lib/email/smtp";

@@ -69,7 +69,7 @@ async function main() {
 
   const react = createRequire(import.meta.url)("react") as { useState: (x: unknown) => unknown };
   const { NextIntlClientProvider } = createRequire(import.meta.url)("next-intl") as typeof import("next-intl");
-  const Q = await import("@/components/forms/estimate-questionnaire-logic");
+  const Q = await import("@/lib/estimation/estimate-questionnaire-logic");
   const { typographie } = await import("@/lib/format/typographie");
   const { Header } = await import("@/components/layout/Header");
   const { Footer } = await import("@/components/layout/Footer");

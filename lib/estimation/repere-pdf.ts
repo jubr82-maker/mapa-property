@@ -2,7 +2,7 @@
 // a defaut, la donnee la plus proche, toujours nommee, avec sa source et sa
 // periode. Ce n'est JAMAIS l'estimation du bien et le document le dit.
 // Meme presentation que l'avis de valeur (lib/estimation/value-opinion-pdf).
-import type { QType, ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
+import type { QType, ReplyLang } from "@/lib/estimation/estimate-questionnaire-logic";
 import { libelleLieu, libelleSource, tEstimation } from "@/lib/estimation/avis-textes";
 import { reperePrix, type PrixImporte, type PrixRepere } from "@/lib/estimation/prix-reference";
 import { creerDocument, dateParts, footers, paragraph, section, voPrice, type TraceEvent } from "@/lib/estimation/value-opinion-pdf";

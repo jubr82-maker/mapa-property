@@ -23,7 +23,7 @@ import {
 } from "@/lib/data/observatoire-appartements-affines";
 import { normaliserCommune, VENTES_MINIMUM } from "@/lib/data/observatoire-appartements";
 import { developmentCentreFactor, getLandZone, LAND_PRICE_PER_ARE, LAND_ZONE_LABEL } from "@/lib/estimation/land-zones";
-import type { QType } from "@/components/forms/estimate-questionnaire-logic";
+import type { QType } from "@/lib/estimation/estimate-questionnaire-logic";
 
 /** Genres de prix d'un fichier importe et du repere. */
 export const GENRES_PRIX = ["appartement", "vefa", "maison", "terrain"] as const;

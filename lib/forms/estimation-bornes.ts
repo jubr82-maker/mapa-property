@@ -3,7 +3,7 @@
 // stepReady). Une valeur impossible est retiree, la demande n'est pas perdue ;
 // la route refuse ensuite s'il manque l'etat ou la surface. Le reste de la fiche
 // est borne par nettoyerProjetVente et nettoyerFiche (lib/crm/vendeurs-projet.ts).
-import { ARES_MAX, WORK_AMOUNT_MAX, WORK_CATEGORIES, WORK_YEAR_MIN } from "@/components/forms/estimate-questionnaire-logic";
+import { ARES_MAX, WORK_AMOUNT_MAX, WORK_CATEGORIES, WORK_YEAR_MIN } from "@/lib/estimation/estimate-questionnaire-logic";
 import { boundedNumber } from "@/lib/validators/input";
 
 const ETATS = ["new", "renovated", "good", "to_renovate"];

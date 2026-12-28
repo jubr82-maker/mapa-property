@@ -24,7 +24,7 @@ import { envoyerSecours } from "@/lib/forms/estimation-secours";
 import { autreSite } from "@/lib/forms/saisie";
 import { colonneAbsente, envoiDejaRecu, insertScelle } from "@/lib/lead-insert";
 import { nettoyerFiche, nettoyerProjetVente, signalerVendeurPresse } from "@/lib/crm/vendeurs-projet";
-import { delaiReponseHeures, HONEYPOT, PROPERTY_TYPES, YEAR_MIN, type QType, type ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
+import { delaiReponseHeures, HONEYPOT, PROPERTY_TYPES, YEAR_MIN, type QType, type ReplyLang } from "@/lib/estimation/estimate-questionnaire-logic";
 import { chargerPrixImportes, langueReponse, preparerEtRanger } from "@/lib/estimation/avis-donnees";
 import type { PrixImporte } from "@/lib/estimation/prix-reference";
 import { lireOrigine } from "@/lib/reseaux/liens";

@@ -2,7 +2,7 @@
 // abandonnent, et a quelle question ? Lit tracking_events (visiteurs ayant
 // accepte les statistiques) et le nombre total de demandes recues.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ALL_STEPS, type StepId } from "@/components/forms/estimate-questionnaire-logic";
+import { ALL_STEPS, type StepId } from "@/lib/estimation/estimate-questionnaire-logic";
 import { FORMULAIRE_ESTIMATION } from "@/lib/tracking/estimation-nom";
 
 export type LigneEtape = { etape: StepId; vues: number; arrets: number; taux: number };

@@ -1,7 +1,7 @@
 // Calcul de l'avis de valeur (27 dec. 2026), partage par le serveur, le PDF et
 // l'ecran de l'admin (recalcul immediat). Separe de lib/estimation/avis.ts
 // pour que les coefficients du moteur ne partent jamais dans le navigateur.
-import { delaiReponseHeures, type QType } from "@/components/forms/estimate-questionnaire-logic";
+import { delaiReponseHeures, type QType } from "@/lib/estimation/estimate-questionnaire-logic";
 import { INDICE_PRIX } from "@/lib/data/indice-prix";
 import { roundDisplayPrice } from "@/lib/estimation/display-price";
 import type { NaturePrix, NoteRepere } from "@/lib/estimation/prix-reference";

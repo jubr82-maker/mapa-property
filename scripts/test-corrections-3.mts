@@ -310,7 +310,7 @@ await test("3. visite payante demandee sans tarif lisible : acceptee, sans monta
   const t = (await J.chargerJournee(sb)).taches.find((x) => x.cle.startsWith("visite:"));
   assert.equal((t?.detail as { visite?: string })?.visite, "a_confirmer");
   assert.match(plat(messages.admin_journee.visite_a_confirmer), /tarif à confirmer/);
-  const Q = await import("../components/forms/estimate-questionnaire-logic");
+  const Q = await import("../lib/estimation/estimate-questionnaire-logic");
   assert.equal(Q.stepReady("visite", { ...Q.INITIAL_STATE, type: "appartement", livingSurface: "85", delaiVente: "succession", visite: "oui" }, 2026, null), true, "le formulaire ne bloque pas");
 });
 await test("3. aucun e-mail avec un prix de visite : avis et affinage en attente, rien de note ; une vente, sans prix, part", async () => {
@@ -375,7 +375,7 @@ await test("4b. Convenance : relance a 6 mois seulement avec l'accord ; sans acc
 await test("4b. l'accord est une case a part, jamais cochee d'avance, datee par le serveur ; la phrase exacte est dans le texte", async () => {
   const f = lire("components/forms/EstimateQuestionnaire.tsx");
   assert.ok(/<CheckLine checked=\{s\.relanceAccord\}[^\n]*>\s*\{t\("opt_followup"\)\}/.test(f) && /NOT_STORED[^\n]*"relanceAccord"/.test(f));
-  const Q = await import("../components/forms/estimate-questionnaire-logic");
+  const Q = await import("../lib/estimation/estimate-questionnaire-logic");
   assert.equal(Q.INITIAL_STATE.relanceAccord, false);
   const b: Record<string, unknown> = { delaiVente: "valeur_seule", relanceAccord: true, relanceAccordLe: "2001-01-01" };
   nettoyerProjetVente(b, NOW);

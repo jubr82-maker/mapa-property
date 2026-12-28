@@ -6,7 +6,7 @@ import FR from "@/messages/estimation/fr.json";
 import EN from "@/messages/estimation/en.json";
 import DE from "@/messages/estimation/de.json";
 import LB from "@/messages/estimation/lb.json";
-import type { ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
+import type { ReplyLang } from "@/lib/estimation/estimate-questionnaire-logic";
 import type { Avis, LigneAvis, MontantAvis } from "@/lib/estimation/avis";
 import type { NaturePrix } from "@/lib/estimation/prix-reference";
 import { LAND_ZONE_LABEL } from "@/lib/estimation/land-zones";

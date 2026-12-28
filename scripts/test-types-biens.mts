@@ -237,7 +237,7 @@ const EXEMPT: Record<string, string> = {
   // Avis de valeur (27 dec. 2026) : options des ponderations, memes cles que le moteur.
   "lib/estimation/avis.ts": "options des ponderations de l'avis",
   // Questionnaire d'estimation (17 dec. 2026) : liste des modeles proposes.
-  "components/forms/estimate-questionnaire-logic.ts": "modeles d'estimation",
+  "lib/estimation/estimate-questionnaire-logic.ts": "modeles d'estimation",
   "components/forms/EstimateQuestionnaire.tsx": "modeles d'estimation",
   "app/admin/estimations/new/NewEstimationForm.tsx": "modeles d'estimation",
   "app/admin/estimations/page.tsx": "modeles d'estimation",

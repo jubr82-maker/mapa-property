@@ -9,7 +9,7 @@
 // (etage, etat, energie, type de logement, taille) sont reprises de ses
 // coefficients ; toutes les autres partent a 0 % et se reglent a la main
 // (Pilotage > Reglages des prix).
-import { HOUSE_KINDS, type QType } from "@/components/forms/estimate-questionnaire-logic";
+import { HOUSE_KINDS, type QType } from "@/lib/estimation/estimate-questionnaire-logic";
 import { DIVERS, type Avis, type LigneAvis, type MontantAvis } from "@/lib/estimation/avis-calcul";
 import { ATYPICAL_COEF_C7, CPE_COEF_C7, FLOOR_COEF_C7, STATE_COEF_C7, surfaceClassCoef, vdlQuartierIndex, weightedOutdoorSqm } from "@/lib/estimation/engine";
 import { ANNEXE_CAVE_EUR, ANNEXE_PLACE_EXTERIEURE_EUR, ANNEXE_PLACE_INTERIEURE_EUR } from "@/lib/data/observatoire-appartements-affines";

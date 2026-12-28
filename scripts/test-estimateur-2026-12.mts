@@ -266,7 +266,7 @@ test("Phase 4 : 0,4 jusqu'a 20 m2, 0,3 au-dela, des le premier m2, jamais dans l
 // ---------------------------------------------------------------------------
 test("Phase 5 : A++ lue comme A+, formulaire A+ a I", () => {
   assert.equal(run({ energy: "A++" }).client_output.price_mid, run({ energy: "A+" }).client_output.price_mid);
-  const f = lire("components/forms/estimate-questionnaire-logic.ts");
+  const f = lire("lib/estimation/estimate-questionnaire-logic.ts");
   assert.match(f, /const ENERGIES = \["A\+", "A", "B", "C", "D", "E", "F", "G", "H", "I"\] as const;/);
   const src = lire("lib/estimation/engine.ts");
   assert.match(src, /E: 0\.93,\n  F: 0\.87,\n  G: 0\.8,/);

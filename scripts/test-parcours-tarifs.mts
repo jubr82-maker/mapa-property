@@ -153,7 +153,7 @@ await test("route : sans visite, l'avis en ligne reste gratuit ; type sur devis 
 
 await test("ecran : tarif HT + TVA avant l'envoi, case jamais cochee d'avance, oubliee au rechargement", async () => {
   const c = lire("components/forms/EstimateQuestionnaire.tsx");
-  const Q = await import("../components/forms/estimate-questionnaire-logic");
+  const Q = await import("../lib/estimation/estimate-questionnaire-logic");
   assert.equal(Q.INITIAL_STATE.tarifAccepte, null);
   assert.ok(/NOT_STORED[^\n]*"tarifAccepte"/.test(c));
   const s = { ...Q.INITIAL_STATE, type: "appartement" as const, livingSurface: "85", delaiVente: "succession" as const };

@@ -22,8 +22,8 @@ const test = (nom: string, fn: () => void) => {
   }
 };
 
-const Q = await import("../components/forms/estimate-questionnaire-logic");
-type S = import("../components/forms/estimate-questionnaire-logic").QState;
+const Q = await import("../lib/estimation/estimate-questionnaire-logic");
+type S = import("../lib/estimation/estimate-questionnaire-logic").QState;
 const ANNEE = 2026;
 const comp = lire("components/forms/EstimateQuestionnaire.tsx");
 const LANGUES = ["fr", "en", "de"] as const;

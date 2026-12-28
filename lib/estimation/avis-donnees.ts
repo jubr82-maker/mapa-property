@@ -4,7 +4,7 @@
 // SQL 70 pas encore lance : listes vides, reglages d'origine, jamais d'erreur.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
-import { REPLY_LANGS, type ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
+import { REPLY_LANGS, type ReplyLang } from "@/lib/estimation/estimate-questionnaire-logic";
 import { echeanceAvis, preparerAvis, REGLAGES_VIDES, type Avis, type ReglagesPrix } from "@/lib/estimation/avis";
 import type { GenrePrix, PrixImporte } from "@/lib/estimation/prix-reference";
 
