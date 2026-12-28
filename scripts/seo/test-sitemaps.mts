@@ -10,11 +10,12 @@
 // verifiees sur le serveur par tests/seo/redirects.spec.ts.
 // Lancement : node --import tsx scripts/seo/test-sitemaps.mts
 import { strict as assert } from "node:assert";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SITEMAP_TYPES, STATIC_PATHS, renderSitemapIndex, renderSitemapXml, sitemapEntries } from "../../lib/sitemaps";
 import { PRIVATE_PATHS, QUERY_ALLOW, QUERY_DISALLOW } from "../../lib/robots-rules";
 import { luxembourgCities } from "../../lib/cities";
+import { isTestPagePath } from "../../lib/host-redirect";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
@@ -89,6 +90,21 @@ await test("format : hreflang fr, en, de, x-default ; pas de date sur les pages 
   for (const h of ["fr", "en", "de", "x-default"]) assert.ok(xml.includes(`hreflang="${h}"`), h);
   assert.ok(!xml.includes("<lastmod>"));
   assert.ok(!/hreflang="[a-z]{2}-[A-Z]{2}"/.test(xml));
+});
+
+await test("pages de test (test-*) : hors des sitemaps, noindex, page introuvable en production", () => {
+  const dossiers = readdirSync(join(root, "app/[locale]")).filter((d) => d.startsWith("test-"));
+  assert.ok(dossiers.includes("test-bandeaux") && dossiers.includes("test-scroll"));
+  const adresses = [...pages, ...mandats].map((e) => e.url).concat(STATIC_PATHS);
+  assert.ok(!adresses.some((u) => /\/test-/.test(u)), "page de test dans un sitemap");
+  for (const d of dossiers) {
+    const src = read(`app/[locale]/${d}/page.tsx`);
+    assert.ok(/robots: \{ index: false, follow: false \}/.test(src), `${d} : indexable`);
+    // Premiere instruction de la page : rien n'est lu ni affiche avant.
+    assert.ok(/async function \w+\([\s\S]*?\) \{\s*if \(process\.env\.NODE_ENV === "production"\) notFound\(\);/.test(src), `${d} : ouverte en production`);
+    for (const l of ["fr", "en", "de"]) assert.ok(isTestPagePath(`/${l}/${d}`), `${l}/${d} : non bloquee par le proxy`);
+  }
+  assert.ok(/NODE_ENV === "production" && isTestPagePath\(pathname\)\) \{\s*return notFoundRewrite\(/.test(read("proxy.ts")));
 });
 
 console.log(`${pass} PASS, 0 FAIL`);
