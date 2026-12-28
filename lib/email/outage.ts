@@ -35,6 +35,9 @@ export type EmailOutage = {
 const DAY_MS = 24 * 3_600_000;
 const time = (iso: string) => new Date(iso).getTime();
 
+/** Refus decides par le site pour un seul destinataire : la messagerie, elle, marche. */
+const HORS_PANNE = new Set(["recipient_limit", "no_preferences_link", "preview"]);
+
 /**
  * Journal utile, du plus ancien au plus recent (etape 1B, dec. 2026). Le
  * 07/12/2026, tous les envois echouaient depuis le 25/11 mais le bandeau ne
@@ -49,7 +52,7 @@ const time = (iso: string) => new Date(iso).getTime();
  *     nouvel echec.
  */
 export function reliableLog(rows: EmailLogEntry[], now: Date = new Date()): { rows: EmailLogEntry[]; ignoredSuccesses: string[] } {
-  const asc = rows.filter((r) => !r.source || r.source === "production").sort((a, b) => time(a.created_at) - time(b.created_at));
+  const asc = rows.filter((r) => (!r.source || r.source === "production") && (r.success || !HORS_PANNE.has(r.failure_reason ?? ""))).sort((a, b) => time(a.created_at) - time(b.created_at));
   const ignoredSuccesses: string[] = [];
   const kept = asc.filter((r, i) => {
     if (!r.success || r.source === "production") return true;

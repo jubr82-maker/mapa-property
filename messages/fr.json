@@ -67,7 +67,13 @@
     "agency_luxembourg": "Agence immobilière au Luxembourg",
     "broker_international": "Broker international",
     "our_searches": "Nos recherches en cours",
-    "faq": "Questions fréquentes"
+    "faq": "Questions fréquentes",
+    "favorite_add": "Ajouter aux favoris",
+    "favorite_remove": "Retirer des favoris",
+    "change_language": "Changer de langue",
+    "theme_to_dark": "Passer en mode nuit",
+    "theme_to_light": "Passer en mode jour",
+    "skip_to_content": "Aller au contenu"
   },
   "footer": {
     "col_services": "Services",
@@ -250,7 +256,8 @@
     "eyebrow": "Coups de cœur",
     "title": "Nos biens à la une",
     "subtitle": "Une sélection rigoureuse, mise à jour en continu par l'agence.",
-    "see_all": "Voir tous nos biens"
+    "see_all": "Voir tous nos biens",
+    "go_to": "Aller au bien {n}"
   },
   "coverage": {
     "eyebrow": "Notre couverture",
@@ -484,6 +491,7 @@
   },
   "property_list": {
     "cities_title": "Nos biens par ville",
+    "grid_empty": "Aucun bien ne correspond à votre recherche.",
     "eyebrow": "Catalogue",
     "title": "Tous nos biens",
     "subtitle": "Filtrez par pays, ville, type, budget, ou laissez Eléna vous guider depuis le chatbot.",
@@ -562,7 +570,18 @@
     "print_footer_brand": "MAPA PROPERTY, une marque de MAPA Synergy Sàrl",
     "gallery_swipe_hint": "Glissez pour changer de photo, vers le bas pour fermer",
     "insulation": "Classe d'isolation thermique",
-    "usable_surface": "Surface utile"
+    "usable_surface": "Surface utile",
+    "form_default_message": "Bonjour, je souhaite plus d'informations sur le bien\u00a0: {title}.",
+    "tx_detail": {
+      "vente": "Vente",
+      "location": "Location",
+      "location-saisonniere": "Location saisonnière",
+      "vente-en-viager": "Vente en viager",
+      "vente-occupee": "Vente occupée",
+      "location-avec-option-d-achat": "Location avec option d'achat",
+      "cession-de-fonds-de-commerce": "Cession de fonds de commerce",
+      "cession-de-bail": "Cession de bail"
+    }
   },
   "property_financing": {
     "eyebrow": "Plan de financement indicatif",
@@ -1316,6 +1335,7 @@
     "next": "Page suivante"
   },
   "arcova": {
+    "back": "Retour à Off-Market",
     "eyebrow": "ARCOVA : espace privé",
     "title": "ARCOVA · l'accès privé MAPA Property",
     "intro": "ARCOVA est l'espace confidentiel réservé aux clients qualifiés sous mandat MAPA Property : dossiers off-market complets, propositions confidentielles et échanges sécurisés, sur invitation uniquement.",
@@ -1374,7 +1394,7 @@
     "s3_title": "3. Limites méthodologiques",
     "s3_body": "Le simulateur couvre neuf pays : Luxembourg, France, Belgique, Allemagne, Monaco, Suisse, Italie, Espagne et Portugal. Les coûts inclus sont les droits d'enregistrement / mutation, les frais notariés réglementés, la TVA applicable au neuf, et les principaux abattements de droit commun (primo-accédant, résidence principale, profil familial). Sont exclus : honoraires d'agence, diagnostics techniques, taxes locales annuelles, charges de copropriété, intérêts d'emprunt, assurances, frais bancaires, conversion de devises, fiscalité personnelle de l'acquéreur (IR, IFI, plus-values) et frais postérieurs à l'acquisition. La variabilité régionale (Länder allemands, Communautés autonomes espagnoles, Régions belges, cantons suisses) est intégrée à la maille la plus fine disponible, mais reste indicative. La réglementation immobilière évolue fréquemment : une vérification auprès d'un notaire local agréé à la date effective de la transaction est indispensable.",
     "s4_title": "4. Limitation de responsabilité, MAPA SYNERGY Sàrl",
-    "s4_body": "MAPA SYNERGY Sàrl (RCS Luxembourg B241974, TVA LU 31988923, AE N°10108681/0-1-2-3), exploitant la marque MAPA Property, ainsi que ses dirigeants, salariés, partenaires et prestataires, déclinent expressément toute responsabilité civile, fiscale ou pénale quant à l'exactitude, l'exhaustivité, la disponibilité ou l'actualité des informations affichées par le simulateur, et quant aux décisions d'acquisition, de financement ou d'investissement prises sur la base de ces estimations. Aucun recours indemnitaire ne pourra être engagé contre MAPA SYNERGY Sàrl sur ce fondement.",
+    "s4_body": "MAPA SYNERGY Sàrl,exploitant la marque MAPA Property, ainsi que ses dirigeants, salariés, partenaires et prestataires, déclinent expressément toute responsabilité civile, fiscale ou pénale quant à l'exactitude, l'exhaustivité, la disponibilité ou l'actualité des informations affichées par le simulateur, et quant aux décisions d'acquisition, de financement ou d'investissement prises sur la base de ces estimations. Aucun recours indemnitaire ne pourra être engagé contre MAPA SYNERGY Sàrl sur ce fondement.",
     "s5_title": "5. Obligations de l'utilisateur",
     "s5_body": "L'utilisateur reconnaît que l'usage du simulateur ne le dispense en aucun cas de la consultation OBLIGATOIRE d'un notaire local agréé dans le pays de l'acquisition, ainsi que, le cas échéant, d'un conseiller fiscal indépendant et d'un avocat spécialisé. Toute décision engageante (signature de compromis, versement d'arrhes, demande de prêt, déclaration fiscale) doit reposer sur des chiffrages contradictoires fournis par ces professionnels et non sur les estimations du simulateur.",
     "s6_title": "6. Recommandation MAPA Property",
@@ -1385,8 +1405,7 @@
     "s8_body": "MAPA SYNERGY Sàrl se réserve le droit de modifier à tout moment, sans préavis, les paramètres, sources, méthodologies du simulateur ainsi que les présentes mentions légales. La version en vigueur est celle accessible à l'instant de l'utilisation du simulateur. Il appartient à l'utilisateur de se tenir informé des mises à jour.",
     "company_block_title": "Société exploitante",
     "company_name_label": "Raison sociale",
-    "company_lbr_label": "RCS Luxembourg",
-    "company_tva_label": "Numéro de TVA",
+    "company_numbers_link": "Numéros d'immatriculation : voir les mentions légales",
     "contact_block_title": "Contact MAPA Property",
     "contact_block_intro": "Pour toute question relative à l'utilisation du simulateur ou à votre projet d'acquisition :",
     "contact_block_phone_label": "Téléphone",
@@ -3557,6 +3576,7 @@
     "field_message": "Message",
     "field_legacy_status": "Statut initial",
     "last_note": "Dernière note interne",
+    "list_cut": "Seules les {shown} premières lignes sont affichées, sur {total}. Utilisez un onglet, un filtre ou la recherche pour voir les autres.",
     "legacy_notes": "Notes (ancienne version)",
     "rgpd_title": "Actions RGPD",
     "danger_title": "Suppression définitive",
@@ -6659,6 +6679,8 @@
     "detail_list_excel": "liste en Excel",
     "detail_registres_aed": "registres pour l'AED",
     "detail_file_pdf": "fiche en PDF",
+    "detail_lead_converti": "Demande transformée en mandat",
+    "detail_mandat_modifie": "Mandat modifié",
     "detail_file_json": "fiche complète (RGPD)",
     "detail_journal_excel": "Excel",
     "detail_journal_pdf": "PDF",
@@ -8831,6 +8853,7 @@
       "code_ancien": "Le code a été saisi il y a plus de 10 minutes : saisissez-le de nouveau.",
       "passkey_absente": "Connectez-vous avec votre empreinte ou votre visage (Passkey) avant d'exporter.",
       "journal": "Le journal des accès est indisponible : export refusé.",
+      "lecture": "Les contacts n'ont pas pu être lus en entier : aucun fichier n'est préparé. Réessayez dans un instant.",
       "inconnu": "Export refusé."
     },
     "code": {

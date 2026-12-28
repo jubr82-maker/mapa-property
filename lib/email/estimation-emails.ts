@@ -10,7 +10,7 @@
 //
 // Best effort : ne throw jamais, ne bloque jamais la réponse au visiteur.
 
-import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS, type SendMailArgs } from "./smtp";
+import { echecInattendu, sendMail, INTERNAL_NOTIFICATION_RECIPIENTS, type SendMailArgs, type SendMailResult } from "./smtp";
 import { emailClient } from "@/lib/email/layout";
 import { receivedAtLine } from "@/lib/email/received-at";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
@@ -105,12 +105,6 @@ export function mailClientImmeuble(args: { contactEmail: string; langue: ReplyLa
   };
 }
 
-function internalSubject(args: { commune?: string; type?: string }): string {
-  const c = args.commune ?? "";
-  const t = args.type ?? "";
-  return `Nouveau lead estimation, ${c}, ${t}`;
-}
-
 function internalBody(args: SendEstimationEmailsArgs, receivedLine: string): string {
   const lines: string[] = [
     `Nouvelle demande d'estimation du site.`,
@@ -145,23 +139,26 @@ function internalBody(args: SendEstimationEmailsArgs, receivedLine: string): str
   return lines.join("\n");
 }
 
-/** Envoie en parallèle l'e-mail au client et l'e-mail interne. Ne throw jamais. */
-export async function sendEstimationEmails(args: SendEstimationEmailsArgs): Promise<void> {
-  const tasks: Promise<{ ok: boolean; error?: string }>[] = [];
+/**
+ * Envoie en parallèle l'e-mail au client et l'e-mail interne. Ne throw jamais.
+ * Rend le résultat de chaque envoi (client : null si aucun e-mail à lui écrire).
+ */
+export async function sendEstimationEmails(args: SendEstimationEmailsArgs): Promise<{ interne: SendMailResult; client: SendMailResult | null }> {
+  const receivedLine = await receivedAtLine();
+  let client: Promise<SendMailResult> | null = null;
   if (args.contactEmail && args.type === "immeuble") {
-    tasks.push(sendMail(mailClientImmeuble({ contactEmail: args.contactEmail, langue: args.langue, parcours: args.visite?.parcours ?? null })));
+    client = sendMail(mailClientImmeuble({ contactEmail: args.contactEmail, langue: args.langue, parcours: args.visite?.parcours ?? null })).catch(echecInattendu);
   } else if (args.contactEmail && args.repere) {
-    tasks.push(sendMail(mailClientEstimation({ contactEmail: args.contactEmail, langue: args.langue, repere: args.repere })));
+    client = sendMail(mailClientEstimation({ contactEmail: args.contactEmail, langue: args.langue, repere: args.repere })).catch(echecInattendu);
   }
-  tasks.push(
-    sendMail({
-      to: INTERNAL_NOTIFICATION_RECIPIENTS,
-      subject: internalSubject({ commune: args.commune, type: args.type }),
-      text: internalBody(args, await receivedAtLine()),
-      kind: "estimation_internal",
-    }),
-  );
-  await Promise.allSettled(tasks);
+  const interne = sendMail({
+    to: INTERNAL_NOTIFICATION_RECIPIENTS,
+    // Ni commune ni type de bien dans l'objet (G26) : ils sont dans le texte.
+    subject: "Nouveau lead estimation",
+    text: internalBody(args, receivedLine),
+    kind: "estimation_internal",
+  }).catch(echecInattendu);
+  return { interne: await interne, client: await client };
 }
 
 // ============================================================================

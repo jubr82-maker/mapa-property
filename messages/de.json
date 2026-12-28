@@ -67,7 +67,13 @@
     "agency_luxembourg": "Immobilienagentur in Luxemburg",
     "broker_international": "Internationaler Broker",
     "our_searches": "Unsere aktuellen Suchaufträge",
-    "faq": "Häufige Fragen"
+    "faq": "Häufige Fragen",
+    "favorite_add": "Zu den Favoriten hinzufügen",
+    "favorite_remove": "Aus den Favoriten entfernen",
+    "change_language": "Sprache wechseln",
+    "theme_to_dark": "Zum Nachtmodus wechseln",
+    "theme_to_light": "Zum Tagmodus wechseln",
+    "skip_to_content": "Zum Inhalt springen"
   },
   "footer": {
     "col_services": "Leistungen",
@@ -250,7 +256,8 @@
     "eyebrow": "Auswahl",
     "title": "Unsere Highlight-Objekte",
     "subtitle": "Eine sorgfältige Auswahl, von der Agentur kontinuierlich aktualisiert.",
-    "see_all": "Alle Objekte ansehen"
+    "see_all": "Alle Objekte ansehen",
+    "go_to": "Zu Objekt {n}"
   },
   "coverage": {
     "eyebrow": "Unsere Abdeckung",
@@ -484,6 +491,7 @@
   },
   "property_list": {
     "cities_title": "Unsere Immobilien nach Stadt",
+    "grid_empty": "Keine Immobilie entspricht Ihrer Suche.",
     "eyebrow": "Katalog",
     "title": "Alle unsere Objekte",
     "subtitle": "Filtern Sie nach Land, Stadt, Typ, Budget, oder lassen Sie sich von Eléna im Chatbot führen.",
@@ -562,7 +570,18 @@
     "print_footer_brand": "MAPA PROPERTY, eine Marke der MAPA Synergy Sàrl",
     "gallery_swipe_hint": "Wischen, um das Foto zu wechseln, nach unten zum Schließen",
     "insulation": "Wärmeschutzklasse",
-    "usable_surface": "Nutzfläche"
+    "usable_surface": "Nutzfläche",
+    "form_default_message": "Guten Tag, ich hätte gern weitere Informationen zu dieser Immobilie: {title}.",
+    "tx_detail": {
+      "vente": "Verkauf",
+      "location": "Vermietung",
+      "location-saisonniere": "Saisonvermietung",
+      "vente-en-viager": "Verkauf auf Leibrente",
+      "vente-occupee": "Verkauf (bewohnt)",
+      "location-avec-option-d-achat": "Mietkauf",
+      "cession-de-fonds-de-commerce": "Verkauf eines Geschäftsbetriebs",
+      "cession-de-bail": "Mietvertragsübernahme"
+    }
   },
   "property_financing": {
     "eyebrow": "Indikativer Finanzierungsplan",
@@ -1316,6 +1335,7 @@
     "next": "Nächste Seite"
   },
   "arcova": {
+    "back": "Zurück zu Off-Market",
     "eyebrow": "ARCOVA: privater Bereich",
     "title": "ARCOVA · der private MAPA Property-Zugang",
     "intro": "ARCOVA ist der vertrauliche Bereich, der qualifizierten Kunden unter MAPA Property-Mandat vorbehalten ist: vollständige Off-Market-Dossiers, vertrauliche Angebote und gesicherter Austausch, ausschließlich auf Einladung.",
@@ -1374,7 +1394,7 @@
     "s3_title": "3. Methodische Grenzen",
     "s3_body": "Der Rechner deckt neun Länder ab: Luxemburg, Frankreich, Belgien, Deutschland, Monaco, Schweiz, Italien, Spanien und Portugal. Eingeschlossen sind Eintragungs- / Übertragungsabgaben, regulierte Notargebühren, die auf Neubauten anwendbare Mehrwertsteuer und die wichtigsten allgemeinrechtlichen Freibeträge (Ersterwerber, Hauptwohnsitz, Familienprofil). Ausgeschlossen sind: Maklergebühren, technische Diagnosen, jährliche lokale Steuern, Wohngeldumlagen, Kreditzinsen, Versicherungen, Bankgebühren, Währungsumrechnung, persönliche Besteuerung des Erwerbers (Einkommensteuer, Vermögensteuer, Wertzuwachs) sowie Kosten nach dem Erwerb. Die regionale Variabilität (deutsche Länder, spanische Autonome Gemeinschaften, belgische Regionen, Schweizer Kantone) wird in der feinstmöglichen Granularität berücksichtigt, bleibt aber indikativ. Die Immobilienregulierung entwickelt sich häufig: Eine Überprüfung bei einem lokal zugelassenen Notar am tatsächlichen Transaktionsdatum ist unerlässlich.",
     "s4_title": "4. Haftungsbeschränkung, MAPA SYNERGY Sàrl",
-    "s4_body": "MAPA SYNERGY Sàrl (RCS Luxemburg B241974, USt LU 31988923, AE Nr. 10108681/0-1-2-3), Betreiberin der Marke MAPA Property, sowie ihre Geschäftsführer, Mitarbeiter, Partner und Dienstleister lehnen ausdrücklich jegliche zivilrechtliche, steuerliche oder strafrechtliche Haftung in Bezug auf die Genauigkeit, Vollständigkeit, Verfügbarkeit oder Aktualität der vom Rechner angezeigten Informationen sowie für Erwerbs-, Finanzierungs- oder Anlageentscheidungen ab, die auf der Grundlage dieser Schätzungen getroffen werden. Auf dieser Grundlage kann kein Schadensersatzanspruch gegen MAPA SYNERGY Sàrl geltend gemacht werden.",
+    "s4_body": "MAPA SYNERGY Sàrl,Betreiberin der Marke MAPA Property, sowie ihre Geschäftsführer, Mitarbeiter, Partner und Dienstleister lehnen ausdrücklich jegliche zivilrechtliche, steuerliche oder strafrechtliche Haftung in Bezug auf die Genauigkeit, Vollständigkeit, Verfügbarkeit oder Aktualität der vom Rechner angezeigten Informationen sowie für Erwerbs-, Finanzierungs- oder Anlageentscheidungen ab, die auf der Grundlage dieser Schätzungen getroffen werden. Auf dieser Grundlage kann kein Schadensersatzanspruch gegen MAPA SYNERGY Sàrl geltend gemacht werden.",
     "s5_title": "5. Pflichten des Nutzers",
     "s5_body": "Der Nutzer erkennt an, dass die Nutzung des Rechners ihn in keiner Weise von der OBLIGATORISCHEN Konsultation eines lokal zugelassenen Notars im Erwerbsland sowie gegebenenfalls eines unabhängigen Steuerberaters und eines spezialisierten Anwalts entbindet. Jede verbindliche Entscheidung (Unterzeichnung eines Vorvertrags, Zahlung einer Anzahlung, Kreditantrag, Steuererklärung) muss auf Gegenrechnungen dieser Fachleute beruhen und nicht auf den Schätzungen des Rechners.",
     "s6_title": "6. Empfehlung MAPA Property",
@@ -1385,8 +1405,7 @@
     "s8_body": "MAPA SYNERGY Sàrl behält sich das Recht vor, die Parameter, Quellen und Methoden des Rechners sowie diese rechtlichen Hinweise jederzeit ohne Vorankündigung zu ändern. Die geltende Version ist diejenige, die zum Zeitpunkt der Nutzung des Rechners zugänglich ist. Es liegt in der Verantwortung des Nutzers, sich über Aktualisierungen zu informieren.",
     "company_block_title": "Betreibergesellschaft",
     "company_name_label": "Firma",
-    "company_lbr_label": "RCS Luxembourg",
-    "company_tva_label": "USt-Nummer",
+    "company_numbers_link": "Registernummern: siehe Impressum",
     "contact_block_title": "Kontakt MAPA Property",
     "contact_block_intro": "Für alle Fragen zur Nutzung des Rechners oder zu Ihrem Erwerbsprojekt:",
     "contact_block_phone_label": "Telefon",
@@ -3557,6 +3576,7 @@
     "field_message": "Nachricht",
     "field_legacy_status": "Ursprünglicher Status",
     "last_note": "Letzte interne Notiz",
+    "list_cut": "Nur die ersten {shown} von {total} Zeilen werden angezeigt. Nutzen Sie einen Reiter, einen Filter oder die Suche für die übrigen.",
     "legacy_notes": "Notizen (frühere Version)",
     "rgpd_title": "DSGVO-Aktionen",
     "danger_title": "Endgültige Löschung",
@@ -6664,6 +6684,8 @@
     "detail_list_excel": "Liste in Excel",
     "detail_registres_aed": "Register für die AED",
     "detail_file_pdf": "Datensatz als PDF",
+    "detail_lead_converti": "Anfrage in Mandat umgewandelt",
+    "detail_mandat_modifie": "Mandat geändert",
     "detail_file_json": "vollständiger Datensatz (DSGVO)",
     "detail_journal_excel": "Excel",
     "detail_journal_pdf": "PDF",
@@ -8836,6 +8858,7 @@
       "code_ancien": "Der Code wurde vor mehr als 10 Minuten eingegeben: Bitte erneut eingeben.",
       "passkey_absente": "Melden Sie sich vor dem Export mit Fingerabdruck oder Gesicht (Passkey) an.",
       "journal": "Das Zugriffsprotokoll ist nicht verfügbar: Export abgelehnt.",
+      "lecture": "Die Kontakte konnten nicht vollständig gelesen werden: Es wurde keine Datei erstellt. Versuchen Sie es gleich noch einmal.",
       "inconnu": "Export abgelehnt."
     },
     "code": {

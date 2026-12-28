@@ -10,11 +10,13 @@
 // Regles :
 //   - Ne bloque jamais la reponse au visiteur : ne throw jamais, retourne
 //     toujours un resultat { ok, error? }.
-//   - Une nouvelle tentative apres un court delai si le premier envoi
-//     echoue, puis abandon journalise.
-//   - Limite de debit best effort en memoire (par instance serverless,
-//     donc non garantie de facon globale entre toutes les instances
-//     Vercel : voir le rapport de mission pour le detail de la limite).
+//   - Une nouvelle tentative apres un court delai seulement si l'erreur est
+//     passagere et que rien n'est parti (ou si l'e-mail est interne), puis
+//     abandon journalise.
+//   - Limite par heure comptee dans la base, commune a toutes les instances
+//     (lib/rate-limit.ts), avec une part reservee aux demandes et aux alertes.
+//   - Delais courts partout : une messagerie ou une base muette ne bloque
+//     jamais le visiteur.
 //   - Aucune donnee personnelle dans les journaux : uniquement des
 //     compteurs, codes de statut/erreur techniques, jamais d'adresse,
 //     de nom ou de contenu de message.
@@ -26,6 +28,7 @@ import MailComposer from "nodemailer/lib/mail-composer";
 import { emailClient, emailHtml } from "@/lib/email/layout";
 import { copierEnvoye, type OptionsImap } from "@/lib/email/outlook";
 import { ensurePreferenceToken, preferencesUrl, PREFERENCES_FOOTER } from "@/lib/email/preferences";
+import { hitLimit } from "@/lib/rate-limit";
 
 const FROM_NAME = "MAPA Property";
 const FROM_ADDRESS = "site@mapagroup.org";
@@ -98,25 +101,37 @@ function getTransporter(): Transporter | null {
     port: Number(port),
     secure: true,
     auth: { user, pass },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   });
   cachedConfigKey = key;
   return cachedTransporter;
 }
 
-let windowStartedAt = Date.now();
-let windowSentCount = 0;
+const HEURE_MS = 60 * 60 * 1000;
+/** E-mails de service recus par une meme adresse en une heure (F15 : une adresse inscrite par un robot) ; 1 % de la limite si elle est tres haute. */
+const MAX_PAR_DESTINATAIRE = 6;
+/** Alertes et rapports du site : hors de la limite des autres e-mails, avec leur propre plafond. */
+const MAX_ALERTES = 30;
 
-function withinRateLimit(): boolean {
-  const limit =
-    Number(process.env.EMAIL_RATE_LIMIT_PER_HOUR) || DEFAULT_RATE_LIMIT_PER_HOUR;
-  const now = Date.now();
-  if (now - windowStartedAt > 60 * 60 * 1000) {
-    windowStartedAt = now;
-    windowSentCount = 0;
+/**
+ * Limite par heure (audit du 28 dec. 2026, G13), dans l'ordre : la prospection
+ * a la moitie de la limite, tous les e-mails aux clients 80 %, les demandes
+ * internes le reste. Les alertes ne sont jamais arretees par les autres. Rend
+ * le code du refus, ou null.
+ */
+async function limiteAtteinte(args: SendMailArgs): Promise<"rate_limit_exceeded" | "recipient_limit" | null> {
+  const max = Number(process.env.EMAIL_RATE_LIMIT_PER_HOUR) || DEFAULT_RATE_LIMIT_PER_HOUR;
+  const passe = async (value: string, part: number) => (await hitLimit(value, { windowMs: HEURE_MS, max: Math.max(1, Math.floor(part)), namespace: "emails" })).ok;
+  const kind = args.kind ?? "other";
+  if (ALERTES.includes(kind)) return (await passe("alertes", MAX_ALERTES)) ? null : "rate_limit_exceeded";
+  if (PROSPECTION.includes(kind) && !(await passe("prospection", max * 0.5))) return "rate_limit_exceeded";
+  if (PROSPECTION.includes(kind) || SERVICE.includes(kind)) {
+    if (SERVICE.includes(kind)) for (const a of [args.to].flat()) if (!(await passe(`a:${String(a).trim().toLowerCase()}`, Math.max(MAX_PAR_DESTINATAIRE, max / 100)))) return "recipient_limit";
+    if (!(await passe("clients", max * 0.8))) return "rate_limit_exceeded";
   }
-  if (windowSentCount >= limit) return false;
-  windowSentCount += 1;
-  return true;
+  return (await passe("tous", max)) ? null : "rate_limit_exceeded";
 }
 
 function stripHeaderBreaks(value: string | undefined): string | undefined {
@@ -175,6 +190,15 @@ export interface SendMailArgs {
  */
 export const EXTERNAL_EMAIL_KINDS: readonly EmailKind[] = ["lead_client", "estimation_client", "estimation_refinement"];
 
+/** E-mails que le client n'a pas demandes : jamais sans lien de desinscription. */
+const PROSPECTION: readonly EmailKind[] = ["campagne_client", "estimation_refinement"];
+/** Reponses a une demande du client. */
+const SERVICE: readonly EmailKind[] = ["lead_client", "estimation_client", "espace_vendeur"];
+/** Alertes et rapports du site, pour Julien seulement. */
+const ALERTES: readonly EmailKind[] = ["security_alert", "weekly_summary", "backup_report", "controle_report", "claude_reminder", "claude_overuse", "daily_report"];
+/** Code note au journal quand le lien personnel n'a pas pu etre cree (G6). */
+const SANS_LIEN = "no_preferences_link";
+
 /** Ajoute le lien de preferences (externe) et la version HTML. */
 export async function withLayout(args: SendMailArgs): Promise<SendMailArgs> {
   const lang = args.locale === "en" || args.locale === "de" ? args.locale : "fr";
@@ -190,6 +214,7 @@ export async function withLayout(args: SendMailArgs): Promise<SendMailArgs> {
       preferences = { url: preferencesUrl(token, lang), label: f.label, note: f.note };
       text = `${text}\n\n${f.note}\n${f.label} : ${preferences.url}`;
     } else {
+      // Suite dans sendMail : prospection arretee, service envoye et signale.
       console.warn("[email/smtp] lien de preferences indisponible (SQL 44 a executer ?)");
     }
   }
@@ -242,7 +267,12 @@ export interface SendMailResult {
   error?: string;
   /** Echec sans preuve que rien n'est parti : la reponse du serveur s'est perdue. */
   incertain?: boolean;
+  /** Echec passager (serveur occupe ou injoignable) : un second essai peut reussir. */
+  passager?: boolean;
 }
+
+/** Pour un envoi lance en parallele d'un autre : une exception imprevue devient un echec, jamais une page en erreur. */
+export const echecInattendu = (): SendMailResult => ({ ok: false, error: "unknown_error" });
 
 /**
  * Codes de nodemailer qui prouvent que l'e-mail n'est PAS parti : refus du
@@ -254,6 +284,13 @@ const REFUS_CERTAINS = new Set(["EAUTH", "ENOAUTH", "EDNS", "EENVELOPE", "EMESSA
 function nonParti(e: unknown): boolean {
   const x = e as { code?: string; syscall?: string; message?: string } | null;
   return REFUS_CERTAINS.has(x?.code ?? "") || x?.syscall === "connect" || x?.message === "Connection timeout" || x?.message === "Greeting never received";
+}
+
+/** Reponse 4xx du serveur, ou serveur jamais joint. Un compte ou une adresse refuses (5xx) le seront encore 2 secondes plus tard. */
+function estPassager(e: unknown): boolean {
+  const x = e as { code?: string; responseCode?: number } | null;
+  if (x?.responseCode) return x.responseCode >= 400 && x.responseCode < 500;
+  return !["EAUTH", "ENOAUTH", "EENVELOPE", "EMESSAGE", "EREQUIRETLS"].includes(x?.code ?? "");
 }
 
 /** Le message complet. Numero et date fixes : la copie dans « Elements envoyes » est le meme e-mail que celui du client. */
@@ -280,16 +317,10 @@ async function attemptSend(
     await transporter.sendMail(message);
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: errorCode(e), incertain: !nonParti(e) };
+    return { ok: false, error: errorCode(e), incertain: !nonParti(e), passager: estPassager(e) };
   }
 }
 
-/**
- * Envoie un email via le serveur SMTP IONOS. Best effort : ne throw
- * jamais. Une tentative, puis une seconde apres un court delai si la
- * premiere echoue, puis abandon journalise (code technique uniquement,
- * jamais d'adresse ni de contenu).
- */
 /**
  * Adresse masquee pour le journal des envois : premiere lettre, domaine
  * reduit a sa premiere lettre, extension conservee (j***@g***.com).
@@ -307,6 +338,7 @@ export function maskEmail(email: string): string {
 // code d'echec. Jamais le sujet ni le contenu. Best effort.
 // copie : copie dans « Elements envoyes » faite (true), echouee (false), ou
 // interrupteur eteint (null), colonne du SQL 74.
+const DELAI_JOURNAL_MS = 3000;
 async function logEmail(args: SendMailArgs, result: SendMailResult, copie: boolean | null = null): Promise<void> {
   try {
     const to = Array.isArray(args.to) ? args.to : [args.to];
@@ -315,7 +347,8 @@ async function logEmail(args: SendMailArgs, result: SendMailResult, copie: boole
       recipient_masked: to.map(maskEmail).join(", ").slice(0, 300),
       kind: args.kind ?? "other",
       success: result.ok,
-      failure_reason: result.ok ? null : (result.error ?? "unknown_error").slice(0, 100),
+      // Envoi reussi : seul motif possible, le lien de desinscription absent (G6).
+      failure_reason: result.ok ? (result.error ?? null) : (result.error ?? "unknown_error").slice(0, 100),
     };
     // Origine de l'envoi (SQL 46) : une preversion ou un essai local ne doit
     // jamais faire croire que les e-mails du site en ligne repartent.
@@ -323,7 +356,7 @@ async function logEmail(args: SendMailArgs, result: SendMailResult, copie: boole
     const versions = [...(copie === null ? [] : [{ ...row, source, copie_envoyes: copie }]), { ...row, source }, row];
     let error: { code?: string } | null = null;
     for (const v of versions) {
-      ({ error } = await supabaseService().from("email_log").insert(v));
+      ({ error } = await supabaseService().from("email_log").insert(v).abortSignal(AbortSignal.timeout(DELAI_JOURNAL_MS)));
       // Colonne pas encore ajoutee : la meme ligne sans elle.
       if (error?.code !== "PGRST204" && error?.code !== "42703") break;
     }
@@ -333,7 +366,21 @@ async function logEmail(args: SendMailArgs, result: SendMailResult, copie: boole
   }
 }
 
-/** `imap` : faux client IMAP des controles ; en ligne, le vrai (lib/email/outlook.ts). */
+/** Lien de desinscription impossible a creer : l'agence l'apprend, une fois par jour au plus (G6). */
+async function prevenirSansLien(): Promise<void> {
+  if (!(await hitLimit("sans-lien", { windowMs: 24 * HEURE_MS, max: 1, namespace: "emails" })).ok) return;
+  await sendMail({
+    to: INTERNAL_NOTIFICATION_RECIPIENTS,
+    subject: "Alerte : lien de désinscription absent des e-mails",
+    text: "Le site n'a pas pu créer le lien de désinscription d'un e-mail client (table email_preferences absente ou en panne).\n\nLes réponses aux demandes partent quand même, sans ce lien. Les relances et les campagnes ne partent pas.\n\nÀ vérifier dans l'admin, page Santé.",
+    kind: "security_alert",
+  });
+}
+
+/**
+ * Envoie un email via le serveur SMTP IONOS. Best effort : ne throw jamais.
+ * `imap` : faux client IMAP des controles ; en ligne, le vrai (lib/email/outlook.ts).
+ */
 export async function sendMail(args: SendMailArgs, imap?: OptionsImap): Promise<SendMailResult> {
   // Preversion Vercel : jamais d'e-mail a un visiteur, seulement aux
   // destinataires internes configures (audit de securite, oct. 2026).
@@ -344,8 +391,10 @@ export async function sendMail(args: SendMailArgs, imap?: OptionsImap): Promise<
     );
     if (kept.length === 0) {
       console.info("[email] preversion : envoi a un destinataire externe ignore");
-      // Envoi unique (avis, rapport) : rien n'est parti, il ne doit pas etre note « envoye ».
-      return args.unique ? { ok: false, error: "preview" } : { ok: true };
+      // Rien n'est parti : jamais annonce ni note « envoye » (G14).
+      const res = { ok: false, error: "preview" };
+      await logEmail(args, res);
+      return res;
     }
     args = { ...args, to: kept };
   }
@@ -359,6 +408,15 @@ export async function sendMail(args: SendMailArgs, imap?: OptionsImap): Promise<
   // Etape 0 : version HTML (fond creme) et lien de preferences si externe.
   // Etape 11 : e-mail client (corpsClient) par le modele unique, fond blanc.
   args = await withLayout(args);
+  const sansLien = !!args.kind && EXTERNAL_EMAIL_KINDS.includes(args.kind) && !args.listUnsubscribe;
+  if (sansLien) {
+    await prevenirSansLien();
+    if (PROSPECTION.includes(args.kind!)) {
+      const res = { ok: false, error: SANS_LIEN };
+      await logEmail(args, res);
+      return res;
+    }
+  }
   const transporter = getTransporter();
   if (!transporter) {
     console.warn("[email/smtp] configuration SMTP absente", { recipients });
@@ -366,9 +424,10 @@ export async function sendMail(args: SendMailArgs, imap?: OptionsImap): Promise<
     await logEmail(args, res);
     return res;
   }
-  if (!withinRateLimit()) {
-    console.error("[email/smtp] limite horaire atteinte", { recipients });
-    const res = { ok: false, error: "rate_limit_exceeded" };
+  const limite = await limiteAtteinte(args);
+  if (limite) {
+    console.error("[email/smtp] limite horaire atteinte", { recipients, code: limite });
+    const res = { ok: false, error: limite };
     await logEmail(args, res);
     return res;
   }
@@ -376,7 +435,9 @@ export async function sendMail(args: SendMailArgs, imap?: OptionsImap): Promise<
   const date = new Date();
   const message = messageDe(args, date);
   let result = await attemptSend(transporter, message);
-  if (!result.ok && !(args.unique && result.incertain)) {
+  // Reponse perdue : jamais de double a un client ; une demande ou une alerte interne recue deux fois vaut mieux que perdue.
+  const client = args.unique || [...PROSPECTION, ...SERVICE].includes(args.kind ?? "other");
+  if (!result.ok && result.passager && !(client && result.incertain)) {
     console.error("[email/smtp] premier envoi echoue, nouvelle tentative", {
       recipients,
       error: result.error,
@@ -394,7 +455,8 @@ export async function sendMail(args: SendMailArgs, imap?: OptionsImap): Promise<
     console.log("[email/smtp] envoi reussi", { recipients });
   }
   // L'e-mail est parti : une copie ratee est notee au journal et montree dans l'admin, elle ne change jamais le resultat.
-  const copie = result.ok ? await copierEnvoye(() => new MailComposer({ ...message, disableFileAccess: true, disableUrlAccess: true }).compile().build(), date, imap) : null;
-  await logEmail(args, result, copie);
+  // Lien d'acces a l'espace vendeur, valable des mois : jamais copie (G34).
+  const copie = result.ok && args.kind !== "espace_vendeur" ? await copierEnvoye(() => new MailComposer({ ...message, disableFileAccess: true, disableUrlAccess: true }).compile().build(), date, imap) : null;
+  await logEmail(args, result.ok && sansLien ? { ok: true, error: SANS_LIEN } : result, copie);
   return result;
 }

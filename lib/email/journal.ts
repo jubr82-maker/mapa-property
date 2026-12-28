@@ -20,24 +20,30 @@ export function origineEnvoi(source: string | null | undefined): OrigineEnvoi {
   return "unknown";
 }
 
-/** Types connus : chacun a son libelle email_<type> (test : scripts/test-confort-visuel.mts). */
-export const TYPES_EMAIL: readonly EmailKind[] = [
-  "lead_client",
-  "lead_internal",
-  "estimation_client",
-  "estimation_internal",
-  "estimation_refinement",
-  "security_alert",
-  "weekly_summary",
-  "backup_report",
-  "controle_report",
-  "claude_reminder",
-  "claude_overuse",
-  "test",
-  "documents_client",
-  "espace_vendeur",
-  "other",
-];
+/**
+ * Types connus : chacun a son libelle email_<type> (test : scripts/test-confort-visuel.mts).
+ * Un type ajoute a EmailKind et oublie ici arrete la compilation (G20).
+ */
+const TYPES: Record<EmailKind, true> = {
+  lead_client: true,
+  lead_internal: true,
+  estimation_client: true,
+  estimation_internal: true,
+  estimation_refinement: true,
+  security_alert: true,
+  weekly_summary: true,
+  backup_report: true,
+  controle_report: true,
+  claude_reminder: true,
+  claude_overuse: true,
+  test: true,
+  documents_client: true,
+  campagne_client: true,
+  daily_report: true,
+  espace_vendeur: true,
+  other: true,
+};
+export const TYPES_EMAIL = Object.keys(TYPES) as readonly EmailKind[];
 
 /** Cle du libelle d'un type ; type inconnu : « Autre ». */
 export function cleTypeEmail(kind: string | null | undefined): string {
@@ -48,6 +54,9 @@ export function cleTypeEmail(kind: string | null | undefined): string {
 export const MOTIFS_EMAIL = [
   "smtp_not_configured",
   "rate_limit_exceeded",
+  "recipient_limit",
+  "no_preferences_link",
+  "preview",
   "unknown_error",
   "EAUTH",
   "ENOAUTH",

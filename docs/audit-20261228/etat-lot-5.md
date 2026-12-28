@@ -10,6 +10,19 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 | C21, C13 (campagnes) | CORRIGÉ | La liste des noms, le choix d'une version et l'annulation d'une avant-première sont notés au journal de sécurité. |
 | G1 | CORRIGÉ | `scripts/test-audit-5-refus.mts`, tests « G1 » : 5 échecs avant la correction, 0 après. Le serveur relit le refus juste avant l'envoi (`app/admin/estimations/actions.ts`). |
 | G2 | CORRIGÉ | `scripts/test-audit-5-refus.mts`, tests « G2 » : 6 échecs avant la correction, 0 après. Le serveur décide et prépare le message (`lib/email/proposer-bien.ts`, `proposerBienAction`). `scripts/test-emails-clients.mts` exige maintenant le lien personnel dans cet e-mail et refuse tout nouvel e-mail sans lien non prévu. |
+| G6 | CORRIGÉ | `scripts/test-audit-5-envoi.mts` (15 échecs avant, 0 après). Sans lien de désinscription : la prospection ne part pas ; une réponse à une demande part, l'absence est écrite au journal et l'agence reçoit une alerte par jour au plus. |
+| G8, A39 (lib/email) | CORRIGÉ | Même contrôle. Objet interne : « Nouveau lead, » et un libellé d'une liste fermée. Ni nom, ni texte du visiteur, ni titre de bien. |
+| G9, F4 (lib/email) | CORRIGÉ | Même contrôle. Un objet inconnu devient « votre demande », en fr, en et de. |
+| G13, F15 | CORRIGÉ | Même contrôle. Compteur commun dans la base (SQL 45, déjà en place), mémoire du serveur en secours. Prospection : la moitié de la limite ; e-mails aux clients : 80 % ; alertes : à part. Une même adresse reçoit 6 e-mails de service par heure au plus. |
+| G14 | CORRIGÉ | Même contrôle. Préversion : échec « preview », écrit au journal. |
+| G20, I187 | CORRIGÉ | `lib/email/journal.ts` : un type d'e-mail oublié arrête la compilation. Libellés ajoutés en trois langues. |
+| G21 | CORRIGÉ | Même contrôle, essai « G21 » : tout fichier qui envoie doit être rangé (prospection ou service), et chaque prospection relit le refus. |
+| G29 | CORRIGÉ | Même contrôle. Second essai seulement si l'erreur est passagère ; jamais de double pour un client. |
+| G30, I184 | CORRIGÉ | Même contrôle. Phrases entières, lien contact dans la langue du client. Le luxembourgeois n'existe pas dans ces formulaires (fr, en, de). |
+| G34 | CORRIGÉ | Même contrôle. L'e-mail du lien d'accès vendeur n'est plus copié dans « Éléments envoyés ». |
+| Demandes du lot 4 | CORRIGÉ | Même contrôle. Délais courts sur la messagerie, le journal et les préférences ; `sendEstimationEmails` et `sendLeadEmails` rendent `{ interne, client }`. |
+| I181 | CORRIGÉ | Commentaire de `sendMail` remis à sa place. |
+| G26 (estimation interne) | CORRIGÉ | Objet « Nouveau lead estimation », sans commune ni type. Pour les modèles aux clients, voir « Décisions de Julien ». |
 
 ## Demandes à un autre lot
 

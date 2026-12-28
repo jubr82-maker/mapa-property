@@ -67,7 +67,13 @@
     "agency_luxembourg": "Real estate agency in Luxembourg",
     "broker_international": "International broker",
     "our_searches": "Our current searches",
-    "faq": "FAQ"
+    "faq": "FAQ",
+    "favorite_add": "Add to favourites",
+    "favorite_remove": "Remove from favourites",
+    "change_language": "Change language",
+    "theme_to_dark": "Switch to dark mode",
+    "theme_to_light": "Switch to light mode",
+    "skip_to_content": "Skip to content"
   },
   "footer": {
     "col_services": "Services",
@@ -250,7 +256,8 @@
     "eyebrow": "Curated picks",
     "title": "Featured properties",
     "subtitle": "A rigorous selection, continuously updated by the agency.",
-    "see_all": "View all properties"
+    "see_all": "View all properties",
+    "go_to": "Go to property {n}"
   },
   "coverage": {
     "eyebrow": "Our coverage",
@@ -484,6 +491,7 @@
   },
   "property_list": {
     "cities_title": "Our properties by city",
+    "grid_empty": "No property matches your search.",
     "eyebrow": "Catalogue",
     "title": "All our properties",
     "subtitle": "Filter by country, city, type, budget, or let Eléna guide you from the chatbot.",
@@ -562,7 +570,18 @@
     "print_footer_brand": "MAPA PROPERTY, a brand of MAPA Synergy Sàrl",
     "gallery_swipe_hint": "Swipe to change photo, down to close",
     "insulation": "Thermal insulation class",
-    "usable_surface": "Usable area"
+    "usable_surface": "Usable area",
+    "form_default_message": "Hello, I would like more information about this property: {title}.",
+    "tx_detail": {
+      "vente": "Sale",
+      "location": "Rental",
+      "location-saisonniere": "Seasonal rental",
+      "vente-en-viager": "Life annuity sale",
+      "vente-occupee": "Occupied property sale",
+      "location-avec-option-d-achat": "Rental with purchase option",
+      "cession-de-fonds-de-commerce": "Business transfer",
+      "cession-de-bail": "Lease transfer"
+    }
   },
   "property_financing": {
     "eyebrow": "Indicative financing plan",
@@ -1316,6 +1335,7 @@
     "next": "Next page"
   },
   "arcova": {
+    "back": "Back to Off-Market",
     "eyebrow": "ARCOVA: private space",
     "title": "ARCOVA · the MAPA Property private access",
     "intro": "ARCOVA is the confidential space reserved for qualified clients under MAPA Property mandate: complete off-market files, confidential proposals and secure exchanges, by invitation only.",
@@ -1374,7 +1394,7 @@
     "s3_title": "3. Methodological limitations",
     "s3_body": "The simulator covers nine countries: Luxembourg, France, Belgium, Germany, Monaco, Switzerland, Italy, Spain and Portugal. Costs included are registration / transfer duties, regulated notarial fees, VAT applicable to new-build, and the main common-law allowances (first-time buyer, primary residence, family profile). Excluded are: agency fees, technical diagnostics, annual local taxes, condominium charges, loan interest, insurance, banking fees, currency conversion, the buyer's personal taxation (IR, IFI, capital gains) and any post-acquisition costs. Regional variability (German Länder, Spanish autonomous communities, Belgian regions, Swiss cantons) is integrated at the finest available granularity but remains indicative. Real estate regulation evolves frequently: a check with a locally licensed notary at the effective transaction date is essential.",
     "s4_title": "4. Limitation of liability, MAPA SYNERGY Sàrl",
-    "s4_body": "MAPA SYNERGY Sàrl (RCS Luxembourg B241974, VAT LU 31988923, AE N°10108681/0-1-2-3), operating the MAPA Property brand, together with its directors, employees, partners and service providers, expressly declines any civil, tax or criminal liability with respect to the accuracy, completeness, availability or timeliness of the information displayed by the simulator, and with respect to acquisition, financing or investment decisions made on the basis of these estimates. No claim for damages may be brought against MAPA SYNERGY Sàrl on this basis.",
+    "s4_body": "MAPA SYNERGY Sàrl,operating the MAPA Property brand, together with its directors, employees, partners and service providers, expressly declines any civil, tax or criminal liability with respect to the accuracy, completeness, availability or timeliness of the information displayed by the simulator, and with respect to acquisition, financing or investment decisions made on the basis of these estimates. No claim for damages may be brought against MAPA SYNERGY Sàrl on this basis.",
     "s5_title": "5. User obligations",
     "s5_body": "The user acknowledges that use of the simulator does not in any way release them from the MANDATORY consultation of a locally licensed notary in the country of acquisition, as well as, where applicable, of an independent tax advisor and a specialised lawyer. Any binding decision (signing of a preliminary contract, payment of a deposit, loan application, tax declaration) must rely on contradictory figures provided by these professionals and not on the simulator's estimates.",
     "s6_title": "6. MAPA Property recommendation",
@@ -1385,8 +1405,7 @@
     "s8_body": "MAPA SYNERGY Sàrl reserves the right to modify, at any time and without notice, the parameters, sources and methodologies of the simulator as well as this legal notice. The version in force is the one accessible at the moment the simulator is used. It is the user's responsibility to keep informed of updates.",
     "company_block_title": "Operating company",
     "company_name_label": "Legal name",
-    "company_lbr_label": "RCS Luxembourg",
-    "company_tva_label": "VAT number",
+    "company_numbers_link": "Registration numbers: see the legal notice",
     "contact_block_title": "Contact MAPA Property",
     "contact_block_intro": "For any question regarding the use of the simulator or your acquisition project:",
     "contact_block_phone_label": "Phone",
@@ -3557,6 +3576,7 @@
     "field_message": "Message",
     "field_legacy_status": "Initial status",
     "last_note": "Latest internal note",
+    "list_cut": "Only the first {shown} rows are shown, out of {total}. Use a tab, a filter or the search to see the others.",
     "legacy_notes": "Notes (previous version)",
     "rgpd_title": "GDPR actions",
     "danger_title": "Permanent deletion",
@@ -6666,6 +6686,8 @@
     "detail_list_excel": "list in Excel",
     "detail_registres_aed": "registers for the AED",
     "detail_file_pdf": "record as PDF",
+    "detail_lead_converti": "Enquiry turned into a mandate",
+    "detail_mandat_modifie": "Mandate changed",
     "detail_file_json": "full record (GDPR)",
     "detail_journal_excel": "Excel",
     "detail_journal_pdf": "PDF",
@@ -8838,6 +8860,7 @@
       "code_ancien": "The code was entered more than 10 minutes ago: please enter it again.",
       "passkey_absente": "Log in with your fingerprint or face (passkey) before exporting.",
       "journal": "The access log is unavailable: export refused.",
+      "lecture": "The contacts could not be read in full: no file has been prepared. Try again in a moment.",
       "inconnu": "Export refused."
     },
     "code": {

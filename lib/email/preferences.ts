@@ -33,12 +33,16 @@ export function cleanTopics(v: unknown): EmailTopic[] {
   return Array.isArray(v) ? EMAIL_TOPICS.filter((t) => v.includes(t)) : [];
 }
 
+/** Une base muette ne retient jamais la reponse au visiteur. */
+const DELAI_MS = 3000;
+
 /** Jeton de l'adresse (cree a la premiere utilisation), ou null. */
-export async function ensurePreferenceToken(email: string, db: SupabaseClient = supabaseService()): Promise<string | null> {
+export async function ensurePreferenceToken(email: string, svc?: SupabaseClient): Promise<string | null> {
   const address = String(email ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return null;
   try {
-    const found = await db.from("email_preferences").select("token").eq("email", address).maybeSingle();
+    const db = svc ?? supabaseService();
+    const found = await db.from("email_preferences").select("token").eq("email", address).abortSignal(AbortSignal.timeout(DELAI_MS)).maybeSingle();
     if (found.error) return null;
     const existing = (found.data as { token?: string } | null)?.token;
     if (isPreferenceToken(existing)) return existing;

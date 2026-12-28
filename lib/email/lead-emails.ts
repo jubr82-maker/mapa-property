@@ -15,7 +15,7 @@
 // Best effort : ne throw jamais. Aucune donnée personnelle dans les
 // journaux (compteurs et codes de statut uniquement, cf. lib/email/smtp.ts).
 
-import { sendMail, INTERNAL_NOTIFICATION_RECIPIENTS, type SendMailArgs } from "./smtp";
+import { echecInattendu, sendMail, INTERNAL_NOTIFICATION_RECIPIENTS, type SendMailArgs, type SendMailResult } from "./smtp";
 import { emailClient } from "@/lib/email/layout";
 import { receivedAtLine } from "@/lib/email/received-at";
 
@@ -41,9 +41,9 @@ function pickLocale(input: string | undefined): Locale {
   return "fr";
 }
 
-// Libellé humain pour les sujets pré-cadrés du formulaire /contact.
-// Fallback : la valeur brute si le sujet est hors énumération (NDA,
-// mandat, off-market, ARCOVA, liste d'attente, etc.).
+// Libellés fermés (audit du 28 dec. 2026, G9) : les objets du formulaire
+// /contact, puis le type de la demande. Tout autre texte est ignoré : n'importe
+// qui pourrait sinon faire envoyer son propre message par MAPA.
 const SUBJECT_LABELS: Record<Locale, Record<string, string>> = {
   fr: {
     mandat_vente: "Mandat de vente",
@@ -71,9 +71,63 @@ const SUBJECT_LABELS: Record<Locale, Record<string, string>> = {
   },
 };
 
-function subjectLabel(subject: string | undefined, locale: Locale): string {
-  if (!subject) return locale === "de" ? "Kontakt" : "Contact";
-  return SUBJECT_LABELS[locale][subject] ?? subject;
+/** Type de demande, écrit par le serveur (routes de app/api). */
+const TYPE_LABELS: Record<Locale, Record<string, string>> = {
+  fr: {
+    waitlist: "Liste d'attente",
+    arcova_waitlist: "Projet ARCOVA",
+    nda_offmarket: "Accès aux biens off-market",
+    offmarket_request: "Bien off-market",
+    property_request: "Demande sur un bien",
+    owner_search: "Recherche d'un client",
+    search_mandate: "Mandat de recherche",
+    mandate_exclusive: "Mandat de vente",
+    mandate_semi: "Mandat de vente",
+    mandate_simple: "Mandat de vente",
+    mandate_autonomous: "Mandat de vente",
+  },
+  en: {
+    waitlist: "Waiting list",
+    arcova_waitlist: "ARCOVA project",
+    nda_offmarket: "Access to off-market properties",
+    offmarket_request: "Off-market property",
+    property_request: "Request about a property",
+    owner_search: "Client search",
+    search_mandate: "Search mandate",
+    mandate_exclusive: "Sale mandate",
+    mandate_semi: "Sale mandate",
+    mandate_simple: "Sale mandate",
+    mandate_autonomous: "Sale mandate",
+  },
+  de: {
+    waitlist: "Warteliste",
+    arcova_waitlist: "Projekt ARCOVA",
+    nda_offmarket: "Zugang zu Off-Market-Immobilien",
+    offmarket_request: "Off-Market-Immobilie",
+    property_request: "Anfrage zu einer Immobilie",
+    owner_search: "Suche eines Kunden",
+    search_mandate: "Suchmandat",
+    mandate_exclusive: "Verkaufsmandat",
+    mandate_semi: "Verkaufsmandat",
+    mandate_simple: "Verkaufsmandat",
+    mandate_autonomous: "Verkaufsmandat",
+  },
+};
+
+/** Libellé de la liste, ou null (demande de contact, chatbot, texte inconnu). */
+function requestLabel(args: { subject?: string; type?: string }, locale: Locale): string | null {
+  const de = (t: Record<string, string>, k: string | undefined) => (k && Object.hasOwn(t, k) ? t[k] : null);
+  return de(SUBJECT_LABELS[locale], args.subject) ?? de(TYPE_LABELS[locale], args.type);
+}
+
+/**
+ * Titre du bien off-market, lu dans la base par /api/nda-request (« NDA, <titre> »)
+ * et montré au client seulement. Le type offmarket_request ne peut pas être
+ * fabriqué par un visiteur ; un texte avec une adresse est écarté quand même.
+ */
+function titreOffmarket(args: { subject?: string; type?: string }): string | null {
+  const titre = args.type === "offmarket_request" ? /^NDA, (.{1,150})$/.exec(args.subject ?? "")?.[1] : undefined;
+  return titre && titre !== "bien off-market" && !/[@/<>]|www\.|:/i.test(titre) ? titre : null;
 }
 
 function clientSubject(locale: Locale): string {
@@ -90,47 +144,33 @@ function clientSubject(locale: Locale): string {
 // Etape 11 (dec. 2026) : contenu seul. Salutation « Bonjour, », formule de
 // fin et signature de Julien sont ajoutees par le modele unique des e-mails
 // clients (lib/email/layout.ts, emailClient).
-function clientBody(args: { locale: Locale; subjectStr: string }): string {
-  const { subjectStr, locale } = args;
+function clientBody(locale: Locale, label: string | null): string {
   switch (locale) {
     case "en":
       return [
-        `We have received your request regarding "${subjectStr}".`,
-        ``,
-        `The MAPA Property team will get back to you personally, within the`,
-        `timeframe indicated on our site for this type of request.`,
-        ``,
-        `For any urgent matter, you can also reach us via`,
-        `https://mapaproperty.lu/contact.`,
-      ].join("\n");
+        label ? `We have received your request (${label}).` : `We have received your request.`,
+        `The MAPA Property team will get back to you personally, within the timeframe indicated on our site for this type of request.`,
+        `For any urgent matter, you can also reach us here: https://mapaproperty.lu/en/contact`,
+      ].join("\n\n");
     case "de":
       return [
-        `wir haben Ihre Anfrage zu „${subjectStr}" erhalten.`,
-        ``,
-        `Das MAPA Property Team wird sich persönlich bei Ihnen melden,`,
-        `innerhalb der auf unserer Website für diese Anfrageart angegebenen Frist.`,
-        ``,
-        `Bei dringenden Anliegen erreichen Sie uns auch über`,
-        `https://mapaproperty.lu/contact.`,
-      ].join("\n");
+        label ? `wir haben Ihre Anfrage erhalten (${label}).` : `wir haben Ihre Anfrage erhalten.`,
+        `Das MAPA Property Team wird sich persönlich bei Ihnen melden, innerhalb der auf unserer Website für diese Anfrageart angegebenen Frist.`,
+        `Bei dringenden Anliegen erreichen Sie uns auch hier: https://mapaproperty.lu/de/contact`,
+      ].join("\n\n");
     default:
       return [
-        `Nous avons bien reçu votre demande concernant « ${subjectStr} ».`,
-        ``,
-        `L'équipe MAPA Property vous recontactera personnellement, dans le`,
-        `délai indiqué sur notre site pour ce type de demande.`,
-        ``,
-        `Pour toute urgence, vous pouvez également nous joindre via`,
-        `https://mapaproperty.lu/contact.`,
-      ].join("\n");
+        label ? `Nous avons bien reçu votre demande (${label}).` : `Nous avons bien reçu votre demande.`,
+        `L'équipe MAPA Property vous recontactera personnellement, dans le délai indiqué sur notre site pour ce type de demande.`,
+        `Pour toute urgence, vous pouvez également nous joindre ici\u00a0: https://mapaproperty.lu/fr/contact`,
+      ].join("\n\n");
   }
 }
 
 /** Accuse de reception au client (sans envoi) : passe par le modele unique. */
-export function mailClientLead(args: { contactEmail: string; subject?: string; locale?: string }): SendMailArgs {
+export function mailClientLead(args: { contactEmail: string; subject?: string; type?: string; locale?: string }): SendMailArgs {
   const locale = pickLocale(args.locale);
-  const subjectStr = subjectLabel(args.subject, locale);
-  const corps = clientBody({ locale, subjectStr });
+  const corps = clientBody(locale, [requestLabel(args, locale), titreOffmarket(args)].filter(Boolean).join(", ") || null);
   return {
     to: args.contactEmail,
     subject: clientSubject(locale),
@@ -141,12 +181,13 @@ export function mailClientLead(args: { contactEmail: string; subject?: string; l
   };
 }
 
-function internalSubject(args: { subjectStr: string; name: string }): string {
-  return `Nouveau lead, ${args.subjectStr}, ${args.name}`;
+/** Libellé fermé seulement (G8) : ni nom, ni texte du visiteur, ni titre de bien sur un écran verrouillé. */
+function internalSubject(args: SendLeadEmailsArgs): string {
+  return `Nouveau lead, ${requestLabel(args, "fr") ?? (args.type === "chatbot" ? "Conversation avec Eléna" : "Contact")}`;
 }
 
 function internalBody(
-  args: SendLeadEmailsArgs & { locale: Locale; subjectStr: string; receivedLine: string },
+  args: SendLeadEmailsArgs & { locale: Locale; receivedLine: string },
 ): string {
   const fullName = [args.firstName, args.lastName].filter(Boolean).join(" ") || "";
   const lines: string[] = [
@@ -160,7 +201,7 @@ function internalBody(
     `Locale      : ${args.locale}`,
     ``,
     `= DEMANDE =`,
-    `Objet       : ${args.subjectStr}`,
+    `Objet       : ${requestLabel({ subject: args.subject }, "fr") ?? args.subject ?? "non précisé"}`,
     `Type form   : ${args.type ?? ""}`,
     `Source      : ${args.source ?? ""}`,
   ];
@@ -180,48 +221,30 @@ function internalBody(
  *   - 1 email interne (toujours), notification complète.
  *
  * Best effort : ne throw jamais. Ne bloque jamais la réponse au visiteur.
+ * Rend le résultat de chaque envoi (client : null si aucun e-mail à lui écrire).
  */
-export async function sendLeadEmails(args: SendLeadEmailsArgs): Promise<void> {
+export async function sendLeadEmails(args: SendLeadEmailsArgs): Promise<{ interne: SendMailResult; client: SendMailResult | null }> {
   const locale = pickLocale(args.locale);
-  const subjectStr = subjectLabel(args.subject, locale);
   const internalTo: string | string[] =
     args.internalTo ?? INTERNAL_NOTIFICATION_RECIPIENTS;
-  const fullName = [args.firstName, args.lastName].filter(Boolean).join(" ") || "Prospect";
 
   console.log("[lead-emails] start", {
     hasClientEmail: Boolean(args.contactEmail),
     internalRecipients: Array.isArray(internalTo) ? internalTo.length : 1,
   });
 
-  const tasks: Array<Promise<{ ok: boolean; error?: string }>> = [];
-  const labels: string[] = [];
-
-  if (args.contactEmail) {
-    labels.push("client_email_result");
-    tasks.push(
-      sendMail(mailClientLead({ contactEmail: args.contactEmail, subject: args.subject, locale })),
-    );
-  }
-
-  labels.push("internal_email_result");
-  tasks.push(
+  const receivedLine = await receivedAtLine();
+  const [interne, client] = await Promise.all([
     sendMail({
       to: internalTo,
-      subject: internalSubject({ subjectStr, name: fullName }),
-      text: internalBody({ ...args, locale, subjectStr, receivedLine: await receivedAtLine() }),
+      subject: internalSubject(args),
+      text: internalBody({ ...args, locale, receivedLine }),
       kind: "lead_internal",
-    }),
-  );
-
-  const results = await Promise.allSettled(tasks);
-  results.forEach((r, i) => {
-    if (r.status === "fulfilled") {
-      console.log(`[lead-emails] ${labels[i]}`, {
-        ok: r.value.ok,
-        error: r.value.error,
-      });
-    } else {
-      console.error(`[lead-emails] ${labels[i]} rejected`);
-    }
-  });
+    }).catch(echecInattendu),
+    args.contactEmail
+      ? sendMail(mailClientLead({ contactEmail: args.contactEmail, subject: args.subject, type: args.type, locale })).catch(echecInattendu)
+      : null,
+  ]);
+  console.log("[lead-emails] resultats", { interne: interne.ok, interne_erreur: interne.error, client: client?.ok, client_erreur: client?.error });
+  return { interne, client };
 }
