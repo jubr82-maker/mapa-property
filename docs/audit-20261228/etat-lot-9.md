@@ -15,6 +15,14 @@ Après, par genre : 256 fichiers test-* (250 lancés, 248 réussis, 2 en échec,
 
 Limites : les 261 n'ont pas été relancés tous ensemble sur un code figé, les autres lots travaillaient en même temps. Les trois check-* lisent l'ancien build de `.next`.
 
+### Passage complet sur le code réuni (après la fin du lot 9)
+
+Les 258 contrôles permis lancés ensemble, réseau coupé. Corrigé ensuite :
+- vrais défauts du site : filtres de dates des contacts et durée du mandat (89f5a97), pastille des biens lue en entier (724c912), description allemande et textes d'image en double (8c8997e) ;
+- contrôles qui n'avaient pas suivi une correction, réparés sans être affaiblis : test-audit-4-mesure (« 621 » tiré au sort dans une empreinte), test-audit-5-refus, test-menu-securite (espaces insécables, les deux sortes sont maintenant essayées), test-audit-6-tout (deux scripts sortis de la liste réservée, 03db611), test-estimateur-2026-12 (réponse au robot marquée, F30), test-etape1c-menu.
+
+Le tableau ci-dessous est l'état d'avant ce passage. Restent check-titles et check-alts : ils lisent l'ancien build, à relancer après `pnpm build`.
+
 ### Les 4 encore en échec
 
 | Contrôle | Cause | À qui |
@@ -80,7 +88,7 @@ test-confort-visuel avait 7 échecs, tous levés : 243 espaces insécables dans 
 | H30 | CORRIGÉ | bebfba0. Défaut temporaire : un nom réel glissé dans un essai. VU |
 | H31, H32, H33, H34 | DOUBLON DE | Défauts du site, corrigés par leurs lots : cb88621, d796233, ff7482b, 5b2d5d7 |
 | H35, H37 | DOUBLON DE | Lots 2 (217e83e) et 7 (7bd6c75) |
-| H38 | RESTANT | Description allemande de 157 caractères, voir Demandes, lot 7 |
+| H38 | CORRIGÉ | 8c8997e : 155 caractères au plus. Preuve finale par check-titles après un nouveau build |
 | C3, C8, C10 | CORRIGÉ | 92f11d8 : 71 routes trouvées et classées, 34 routes gardées exécutées. test-etape1-portes 31 réussis. Deux défauts temporaires. VU, VU |
 | C5 | CORRIGÉ | 3f76479 : 111 pages de l'admin exécutées sans session. VU |
 | C7 | DOUBLON DE | Lot 6, test-audit-6-gardes |
