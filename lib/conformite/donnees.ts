@@ -56,11 +56,20 @@ export function validerContact(s: SaisieContact): Resultat<SaisieContact> {
   return { ok: true, valeur: s };
 }
 
-/** Contacts connus, noms dechiffres en memoire (serveur), pour les doublons. */
+/**
+ * Contacts connus, noms dechiffres en memoire (serveur), pour les doublons.
+ * Lus par pages de 1 000 (audit I155 : une seule lecture s'arretait a la
+ * limite de la base) ; null si la lecture echoue (audit I164).
+ */
 async function contactsConnus(svc: SupabaseClient) {
-  const { data, error } = await svc.from("crm_contacts").select("reference,empreinte_telephone,empreinte_email,nom,prenom").neq("reference", REF_PIEGE).limit(20000);
-  if (error || !data) return [];
-  return data.map((r) => ouvrir("crm_contacts", r as Record<string, unknown>)) as { reference: string; empreinte_telephone: string | null; empreinte_email: string | null; nom: string | null; prenom: string | null }[];
+  const lignes: Record<string, unknown>[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await svc.from("crm_contacts").select("reference,empreinte_telephone,empreinte_email,nom,prenom").neq("reference", REF_PIEGE).order("reference").range(de, de + 999);
+    if (error || !data) return null;
+    lignes.push(...(data as Record<string, unknown>[]));
+    if (data.length < 1000) break;
+  }
+  return lignes.map((r) => ouvrir("crm_contacts", r)) as { reference: string; empreinte_telephone: string | null; empreinte_email: string | null; nom: string | null; prenom: string | null }[];
 }
 
 /**
@@ -77,7 +86,10 @@ export async function creerContact(
   if (!v.ok) return v;
   // Import Apimo (15 dec. 2026) : doublons deja cherches par l'import (forcer
   // et dejaVerifie) : pas de nouvelle lecture de tous les contacts par ligne.
-  const doublons = opts.forcer && opts.dejaVerifie ? [] : trouverDoublons(saisie, await contactsConnus(svc));
+  const connus = opts.forcer && opts.dejaVerifie ? [] : await contactsConnus(svc);
+  // Doublons non verifies (panne) : pas de creation, sauf si l'administrateur l'a deja decidee.
+  if (!connus && !opts.forcer) return { ok: false, erreur: "lecture" };
+  const doublons = trouverDoublons(saisie, connus ?? []);
   if (!opts.forcer && doublons.some((d) => d.motifs.includes("meme_telephone") || d.motifs.includes("meme_email"))) {
     return { ok: false, erreur: `doublon:${doublons.map((d) => d.reference).join(",")}` };
   }
@@ -176,8 +188,18 @@ export async function ouvrirAlerte(svc: SupabaseClient, qui: string, alerteId: s
 export async function alerteOuverteSurAffaire(svc: SupabaseClient, qui: string, affaireId: string): Promise<boolean | undefined> {
   const reglages = await chargerReglagesAcces(svc);
   if (!estResponsableConformite(qui, reglages)) return undefined;
-  const { count } = await svc.from("kyc_alertes").select("id", { count: "exact", head: true }).eq("affaire_id", affaireId).eq("statut", "ouverte");
-  return (count ?? 0) > 0;
+  // Lecture impossible : comptee comme une alerte ouverte (audit I165), jamais comme « rien ».
+  return (await alerteOuverte(svc, affaireId)) ?? true;
+}
+
+/** Alerte ouverte sur l'affaire ? null si la lecture echoue : l'appelant refuse alors de signer. */
+export async function alerteOuverte(svc: SupabaseClient, affaireId: string): Promise<boolean | null> {
+  const { count, error } = await svc.from("kyc_alertes").select("id", { count: "exact", head: true }).eq("affaire_id", affaireId).eq("statut", "ouverte");
+  if (error || count === null) {
+    console.error("[conformite/donnees] alertes illisibles", { code: error?.code });
+    return null;
+  }
+  return count > 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -222,16 +244,19 @@ export async function chargerAffaire(svc: SupabaseClient, affaireId: string): Pr
     .select("id,reference,type_affaire,prix,date_compromis_prevue,notaire,statut,property_id,properties(id,reference,title_fr,city)")
     .eq("id", affaireId)
     .maybeSingle();
-  if (error || !a) return { ok: false, erreur: "introuvable" };
+  if (error) return { ok: false, erreur: "lecture" };
+  if (!a) return { ok: false, erreur: "introuvable" };
   const ao = ouvrir("crm_affaires", a as Record<string, unknown>) as Record<string, unknown>;
   type BienLu = { id: string; reference: string | null; title_fr: string | null; city: string | null };
   const lu = (a as unknown as { properties?: BienLu | BienLu[] | null }).properties ?? null;
   const p = Array.isArray(lu) ? (lu[0] ?? null) : lu;
-  const { data: parts } = await svc
+  const { data: parts, error: eParties } = await svc
     .from("crm_parties")
     .select("id,role,avec_pret,contact:crm_contacts!crm_parties_contact_id_fkey(*),societe:crm_contacts!crm_parties_societe_representee_id_fkey(*),kyc_dossiers(*, kyc_pieces(type_piece,statut,bloquante), kyc_filtrages(source,fait_le,resultat))")
     .eq("affaire_id", affaireId);
-  const parties = (parts ?? []).map((row) => {
+  // Audit I167 : une affaire sans ses parties n'est jamais rendue comme complete.
+  if (eParties || !parts) return { ok: false, erreur: "lecture" };
+  const parties = parts.map((row) => {
     const r = row as Record<string, unknown>;
     const dossiers = (r.kyc_dossiers as Record<string, unknown>[] | Record<string, unknown> | null) ?? null;
     const dossier = Array.isArray(dossiers) ? (dossiers[0] ?? null) : dossiers;

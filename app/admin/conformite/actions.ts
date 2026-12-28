@@ -5,7 +5,7 @@
 // Admin seulement (liste autorisee + session aal2), verifie en premier.
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { logAdminAuthEvent } from "@/lib/admin/auth-log";
-import { blocageAffaire, chargerAffaire } from "@/lib/conformite/donnees";
+import { alerteOuverte, blocageAffaire, chargerAffaire } from "@/lib/conformite/donnees";
 import { enregistrerControlePpe } from "@/lib/conformite/ppe";
 import type { Signature } from "@/lib/conformite/regles";
 import { chargerReglagesTraduction, estLangueDoc, genererDocumentsClient, type LangueDoc } from "@/lib/conformite/documents/generer";
@@ -95,14 +95,24 @@ export async function changerStatutAffaireAction(input: { affaireId: string; sta
   const signature = SIGNATURE_DU_STATUT[input.statut];
   if (signature) {
     const a = await chargerAffaire(svc, input.affaireId);
-    if (!a.ok) return { ok: false, raison: "introuvable" };
+    if (!a.ok) return { ok: false, raison: a.erreur === "lecture" ? "echec" : "introuvable" };
     // Alerte ouverte : comptee par la cle de service, sans dire laquelle.
-    const { count } = await svc.from("kyc_alertes").select("id", { count: "exact", head: true }).eq("affaire_id", input.affaireId).eq("statut", "ouverte");
-    const raisons = blocageAffaire(a.valeur, signature, { alerteOuverte: (count ?? 0) > 0 });
+    // Lecture impossible (audit IA17) : pas de signature.
+    const alerte = await alerteOuverte(svc, input.affaireId);
+    if (alerte === null) return { ok: false, raison: "echec" };
+    const raisons = blocageAffaire(a.valeur, signature, { alerteOuverte: alerte });
     if (raisons.length) return { ok: false, raison: "bloque", raisons };
   }
-  const { error } = await svc.from("crm_affaires").update({ statut: input.statut }).eq("id", input.affaireId);
-  return error ? { ok: false, raison: "echec" } : { ok: true };
+  const { data: lue, error: eLue } = await svc.from("crm_affaires").select("reference,statut").eq("id", input.affaireId).maybeSingle();
+  if (eLue) return { ok: false, raison: "echec" };
+  if (!lue) return { ok: false, raison: "introuvable" };
+  // Journal d'abord (audit C13) : qui, quelle affaire, quel statut.
+  const tracee = await journaliser(svc, { qui: admin.user.email ?? "inconnu", objet: "affaire", action: "modification", cible_id: input.affaireId, cible_reference: String(lue.reference), detail: `statut:${String(lue.statut)}>${input.statut}` });
+  if (!tracee) return { ok: false, raison: "journal" };
+  // Lignes changees verifiees (audit C11) : zero ligne n'est pas une reussite.
+  const { data: ecrites, error } = await svc.from("crm_affaires").update({ statut: input.statut }).eq("id", input.affaireId).select("id");
+  if (error) return { ok: false, raison: "echec" };
+  return ecrites?.length ? { ok: true } : { ok: false, raison: "introuvable" };
 }
 
 /**
