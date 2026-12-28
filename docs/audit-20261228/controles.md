@@ -49,6 +49,26 @@
 | scripts/test-bandeaux.mts | oui | 8 / 0 | |
 | scripts/test-biens-proximite.mts | oui | 8 / 0 | |
 | scripts/test-chantier-admin.mts | oui | 20 / 0 | |
+| scripts/test-barriere-ia.mts | oui | 34 / 0 | |
+| scripts/test-chantier2a-attaque.mts | oui | 11 / 0 | |
+| scripts/test-chantier2a-documents.mts | oui | 15 / 0 | |
+| scripts/test-chantier2a-export.mts | oui | 7 / 0 | |
+| scripts/test-chantier2a-logique.mts | oui | 21 / 0 | |
+| scripts/test-chantier2a-mail.mts | oui | 7 / 0 | |
+| scripts/test-chantier2a-sanctions.mts | oui | 12 / 0 | |
+| scripts/test-chantier2a-sql.mts | oui | 14 / 0 | |
+| scripts/test-chantier2a-versia.mts | oui | 15 / 0 | |
+| scripts/test-chantier2b-affaires.mts | oui | 22 / 2 | Contrôle périmé, deux fois : (1) ligne 186, cherche `estDans(LANGUES`, le code utilise la garde plus stricte `estLangueDoc(input.langue)` (app/admin/affaires/actions.ts:369) ; (2) ligne 351, cherche `langueAutorisee(l.code, reglages)`, la page écrit `langueAutorisee(l, reglages)` (app/admin/affaires/[ref]/envoi/page.tsx:44) |
+| scripts/test-chantier2b-alertes.mts | oui | 21 / 0 | |
+| scripts/test-chantier2b-conformite.mts | oui | 22 / 1 | Contrôle périmé probable, ligne 428 : le rendu affiche bien « Prêt pour un contrôle de l'AED : 1 point sur 9. », seuls des caractères invisibles (espaces insécables) peuvent différer |
+| scripts/test-chantier2b-contacts.mts | oui | 24 / 1 | Traductions absentes de admin_contacts, ligne 502 (cause en cours de lecture) |
+| scripts/test-chantier2b-dossier.mts | oui | 24 / 1 | VRAI DÉFAUT : email_modele, accord_envois, refus_envois et anonymisation (lib/conformite/listes.ts:359, 378-380) n'ont aucune traduction dans admin_listes en fr, en, de ; le journal affiche le code brut (JournalView.tsx:20) |
+| scripts/test-confort-visuel.mts | oui | 45 / 6 | VRAIS DÉFAUTS de mise en forme : 13 formats à la main, tableau et th hors AdminTable (ListeContactsView.tsx:265), 228 espaces insécables manquantes dans messages, 3 dans lib/legal/honoraires.ts, 60 mots composés hors TexteEntier |
+| scripts/test-connexion-sans-texte-interne.mts | oui | 18 / 0 | |
+| scripts/test-contact-complet.mts | oui | 25 / 0 | |
+| scripts/test-controle.mts | oui | 15 / 0 | |
+| scripts/test-cookie-suivi.mts | oui | 14 / 0 | |
+| scripts/test-copie-hors-ligne-kyc.mts | oui | 18 / 0 | |
 
 ## Non lancés
 
