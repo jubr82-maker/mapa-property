@@ -10,6 +10,8 @@ import { codes } from "@/lib/conformite/listes";
 import { REGISTRES, type ChampRegistre, type SlugRegistre } from "@/lib/conformite/ecrans/espace";
 import { ajouterLigneRegistreAction } from "../espace-actions";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 
 const cleRegistre = (slug: SlugRegistre) => slug.replace(/-/g, "_");
 
@@ -121,13 +123,16 @@ export function RegistreForm({ slug }: { slug: SlugRegistre }) {
       <p className="k-note">{t(`registres.pages.${cleRegistre(slug)}.consigne`)}</p>
       <div className="k-grid-fields">{def.champs.map(champ)}</div>
       <div className="k-wrap">
-        <button type="submit" className="k-btn" disabled={enCours}>
-          {enCours ? t("registres.en_cours") : t("registres.enregistrer")}
-        </button>
+        <BoutonFerme enCours={enCours}>
+          <button type="submit" className="k-btn" disabled={enCours}>
+            {enCours ? t("registres.en_cours") : t("registres.enregistrer")}
+          </button>
+        </BoutonFerme>
       </div>
       {message && (
         <p className={message.ok ? "k-success" : "k-error"} role={message.ok ? "status" : "alert"}>
           {message.texte}
+          {message.ok ? null : <ErreurExpliquee cle="conformite.registre" suite />}
         </p>
       )}
     </form>

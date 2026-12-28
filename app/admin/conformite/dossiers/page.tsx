@@ -2,6 +2,7 @@
 // Admin seulement (garde en tete, dans la meme fonction que supabaseService()).
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { aujourdhuiLux, chargerListeDossiers, correspond, FILTRES_LISTE, rappelsDossiers, type FiltreListe } from "@/lib/conformite/ecrans/dossier";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -26,6 +27,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   const { lignes, sql50, cleAbsente } = await chargerListeDossiers(svc);
   const compteurs = Object.fromEntries(FILTRES_LISTE.map((f) => [f, lignes.filter((l) => correspond(l, f, aujourdhui)).length])) as Record<FiltreListe, number>;
   return (
+    <>
+    <AidePage route="/admin/conformite/dossiers" />
     <DossiersListeView
       lignes={lignes.filter((l) => correspond(l, filtre, aujourdhui))}
       rappels={rappelsDossiers(lignes, aujourdhui)}
@@ -35,5 +38,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
       sql50={sql50}
       cleAbsente={cleAbsente}
     />
+    </>
   );
 }

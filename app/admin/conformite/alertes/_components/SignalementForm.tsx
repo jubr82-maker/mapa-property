@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { signalerAlerteAction } from "../actions";
 import type { ContexteSignalement, ErreurAlerte } from "./regles";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 export function SignalementForm({ contexte, operationInitiale, estResponsable }: { contexte: ContexteSignalement; operationInitiale: string; estResponsable: boolean }) {
   const t = useTranslations("admin_alertes");
@@ -107,9 +108,11 @@ export function SignalementForm({ contexte, operationInitiale, estResponsable }:
         <DateField inputClassName="k-input" value={echeance} ariaLabel={t("l_echeance")} onChange={(v) => setEcheance(v)} />
       </div>
       <div className="k-wrap-lg" style={{ paddingTop: 16 }}>
-        <button type="button" className="k-btn k-btn-orange" onClick={envoyer} disabled={enCours || !faits.trim()}>
-          {enCours ? t("en_cours_action") : t("btn_signaler")}
-        </button>
+        <BoutonFerme ferme={!faits.trim()} enCours={enCours} cle="conformite.texte_vide">
+          <button type="button" className="k-btn k-btn-orange" onClick={envoyer} disabled={enCours || !faits.trim()}>
+            {enCours ? t("en_cours_action") : t("btn_signaler")}
+          </button>
+        </BoutonFerme>
       </div>
       {erreur ? <p className="k-error" role="alert" style={{ marginTop: 10 }}>{t(`err.${erreur}`)}</p> : null}
     </section>

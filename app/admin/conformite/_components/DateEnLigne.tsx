@@ -9,6 +9,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { enregistrerReglagesAction } from "../espace-actions";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 type Champ = "goaml_acces_le" | "questionnaire_societe_relu_le" | "notice_relue_le";
 const ERREURS_CONNUES = ["interdit", "date", "date_future", "vide", "journal", "sql", "echec"];
@@ -43,9 +44,11 @@ export function DateEnLigne({ champ, valeur, libelle }: { champ: Champ; valeur: 
   return (
     <form className="k-wrap" onSubmit={enregistrer} id={`date-${champ}`}>
       <DateField inputClassName="k-input" ariaLabel={libelle} value={date} onChange={(v) => setDate(v)} />
-      <button type="submit" className="k-btn k-btn-sm" disabled={enCours || date === (valeur ?? "")}>
-        {enCours ? t("actions.date.en_cours") : t("actions.date.enregistrer")}
-      </button>
+      <BoutonFerme ferme={date === (valeur ?? "")} enCours={enCours} cle={!date ? "conformite.date_vide" : "conformite.date_identique"}>
+        <button type="submit" className="k-btn k-btn-sm" disabled={enCours || date === (valeur ?? "")}>
+          {enCours ? t("actions.date.en_cours") : t("actions.date.enregistrer")}
+        </button>
+      </BoutonFerme>
       {message && (
         <span className={message.ok ? "k-success" : "k-error"} role={message.ok ? "status" : "alert"}>
           {message.texte}

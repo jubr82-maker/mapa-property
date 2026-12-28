@@ -2,6 +2,7 @@
 // alerte interne » du dossier KYC : ?dossier=KYC-... (ou ?affaire=A-...).
 // Seules les references et les roles sont lus ici, jamais un nom.
 import "../_components/alertes.css";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { supabaseService } from "@/lib/supabase-service";
 import { NouvelleView } from "../_components/NouvelleView";
@@ -35,5 +36,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
       } else erreur = c.erreur;
     }
   }
-  return <NouvelleView contexte={contexte} erreur={erreur} estResponsable={await estResponsable(svc, user.email ?? "")} />;
+  return (
+    <>
+      <AidePage route="/admin/conformite/alertes/nouvelle" />
+      <NouvelleView contexte={contexte} erreur={erreur} estResponsable={await estResponsable(svc, user.email ?? "")} />
+    </>
+  );
 }

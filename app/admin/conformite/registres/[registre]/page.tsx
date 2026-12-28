@@ -3,6 +3,7 @@
 // donnees, veille reglementaire, reprise des dossiers depuis 2024.
 // Saisie et liste ; seules les colonnes de saisie partent vers l'ecran.
 import { notFound } from "next/navigation";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { erreurSchema, estSlugRegistre, REGISTRES } from "@/lib/conformite/ecrans/espace";
 import { supabaseService } from "@/lib/supabase-service";
@@ -33,5 +34,10 @@ export default async function RegistrePage({ params }: { params: Promise<{ regis
     }
     return out;
   });
-  return <RegistreView slug={registre} lignes={lignes} sqlManquant={!!error && erreurSchema(error.code)} />;
+  return (
+    <>
+      <AidePage route="/admin/conformite/registres/[registre]" />
+      <RegistreView slug={registre} lignes={lignes} sqlManquant={!!error && erreurSchema(error.code)} />
+    </>
+  );
 }

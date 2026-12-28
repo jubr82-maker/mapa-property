@@ -5,7 +5,7 @@
 // le code d'erreur traduit (admin_dossier.erreurs) et recharge l'ecran.
 // Aucune donnee lue ici : seulement ce que l'ecran affiche deja.
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useId, useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { enregistrerControlePpeAction } from "@/app/admin/conformite/actions";
 import {
@@ -18,6 +18,8 @@ import {
 } from "@/lib/conformite/listes";
 import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 
 type Retour = { ok: true; info?: Record<string, number> } | { ok: false; erreur: string };
 type Message = { ok: boolean; texte: string } | null;
@@ -70,6 +72,7 @@ function MessageRetour({ message }: { message: Message }) {
   return (
     <p className={message.ok ? "k-success" : "k-error"} role={message.ok ? "status" : "alert"}>
       {message.texte}
+      {message.ok ? null : <ErreurExpliquee cle="conformite.dossier" suite />}
     </p>
   );
 }
@@ -84,20 +87,22 @@ export function EtatPartiePuces({ dossierId, lettre, etat }: { dossierId: string
   const { enCours, message, envoyer } = useEnvoi();
   return (
     <div className="k-kyc-mini">
-      <div className="k-wrap" role="group" aria-label={t("etat_aria", { lettre })}>
-        {ETATS_PARTIE.map((e) => (
-          <button
-            key={e.code}
-            type="button"
-            className="k-chip"
-            aria-pressed={etat === e.code}
-            disabled={enCours}
-            onClick={() => envoyer(() => changerEtatPartieAction({ dossierId, lettre, etat: e.code }))}
-          >
-            {tl(`etats_partie.${e.code}`)}
-          </button>
-        ))}
-      </div>
+      <BoutonFerme enCours={enCours}>
+        <span className="k-wrap" role="group" aria-label={t("etat_aria", { lettre })}>
+          {ETATS_PARTIE.map((e) => (
+            <button
+              key={e.code}
+              type="button"
+              className="k-chip"
+              aria-pressed={etat === e.code}
+              disabled={enCours}
+              onClick={() => envoyer(() => changerEtatPartieAction({ dossierId, lettre, etat: e.code }))}
+            >
+              {tl(`etats_partie.${e.code}`)}
+            </button>
+          ))}
+        </span>
+      </BoutonFerme>
       {message && !message.ok ? <MessageRetour message={message} /> : null}
     </div>
   );
@@ -111,13 +116,15 @@ export function ChoixPuces({ dossierId, champ, valeur }: { dossierId: string; ch
   const { enCours, message, envoyer } = useEnvoi();
   return (
     <span className="k-stack">
-      <span className="k-wrap">
-        {CODES_CHOIX[champ].map((c) => (
-          <button key={c} type="button" className="k-chip" aria-pressed={valeur === c} disabled={enCours} onClick={() => envoyer(() => changerChoixAction({ dossierId, champ, valeur: c }))}>
-            {tl(`${LISTES_CHOIX[champ]}.${c}`)}
-          </button>
-        ))}
-      </span>
+      <BoutonFerme enCours={enCours}>
+        <span className="k-wrap">
+          {CODES_CHOIX[champ].map((c) => (
+            <button key={c} type="button" className="k-chip" aria-pressed={valeur === c} disabled={enCours} onClick={() => envoyer(() => changerChoixAction({ dossierId, champ, valeur: c }))}>
+              {tl(`${LISTES_CHOIX[champ]}.${c}`)}
+            </button>
+          ))}
+        </span>
+      </BoutonFerme>
       {message && !message.ok ? <MessageRetour message={message} /> : null}
     </span>
   );
@@ -134,23 +141,25 @@ export function CompteForm({ dossierId, champ, valeur, titulaire, raison }: { do
   const [v, setV] = useState({ titulaire: titulaire ?? "", raison: raison ?? "" });
   return (
     <span className="k-stack">
-      <span className="k-wrap">
-        <button
-          type="button"
-          className="k-chip"
-          aria-pressed={valeur === true && !non}
-          disabled={enCours}
-          onClick={() => {
-            setNon(false);
-            envoyer(() => enregistrerCompteAction({ dossierId, champ, valeur: true, titulaire: "", raison: "" }));
-          }}
-        >
-          {t("oui")}
-        </button>
-        <button type="button" className="k-chip" aria-pressed={non} disabled={enCours} onClick={() => setNon(true)}>
-          {t("non")}
-        </button>
-      </span>
+      <BoutonFerme enCours={enCours}>
+        <span className="k-wrap">
+          <button
+            type="button"
+            className="k-chip"
+            aria-pressed={valeur === true && !non}
+            disabled={enCours}
+            onClick={() => {
+              setNon(false);
+              envoyer(() => enregistrerCompteAction({ dossierId, champ, valeur: true, titulaire: "", raison: "" }));
+            }}
+          >
+            {t("oui")}
+          </button>
+          <button type="button" className="k-chip" aria-pressed={non} disabled={enCours} onClick={() => setNon(true)}>
+            {t("non")}
+          </button>
+        </span>
+      </BoutonFerme>
       {non ? (
         <form
           className="k-stack"
@@ -167,9 +176,11 @@ export function CompteForm({ dossierId, champ, valeur, titulaire, raison }: { do
             <span className="k-lbl">{t("compte.raison")}</span>
             <input className="k-input" required maxLength={500} value={v.raison} onChange={(e) => setV((x) => ({ ...x, raison: e.target.value }))} autoComplete="off" />
           </label>
-          <button type="submit" className="k-btn k-btn-sm" style={{ alignSelf: "flex-start" }} disabled={enCours}>
-            {t("enregistrer")}
-          </button>
+          <BoutonFerme enCours={enCours}>
+            <button type="submit" className="k-btn k-btn-sm" style={{ alignSelf: "flex-start" }} disabled={enCours}>
+              {t("enregistrer")}
+            </button>
+          </BoutonFerme>
         </form>
       ) : null}
       <MessageRetour message={message} />
@@ -182,13 +193,15 @@ export function OuiNonPuces({ dossierId, champ, valeur }: { dossierId: string; c
   const { enCours, message, envoyer } = useEnvoi();
   return (
     <span className="k-stack">
-      <span className="k-wrap">
-        {([true, false] as const).map((v) => (
-          <button key={String(v)} type="button" className="k-chip" aria-pressed={valeur === v} disabled={enCours} onClick={() => envoyer(() => changerOuiNonAction({ dossierId, champ, valeur: v }))}>
-            {t(v ? "oui" : "non")}
-          </button>
-        ))}
-      </span>
+      <BoutonFerme enCours={enCours}>
+        <span className="k-wrap">
+          {([true, false] as const).map((v) => (
+            <button key={String(v)} type="button" className="k-chip" aria-pressed={valeur === v} disabled={enCours} onClick={() => envoyer(() => changerOuiNonAction({ dossierId, champ, valeur: v }))}>
+              {t(v ? "oui" : "non")}
+            </button>
+          ))}
+        </span>
+      </BoutonFerme>
       {message && !message.ok ? <MessageRetour message={message} /> : null}
     </span>
   );
@@ -216,9 +229,11 @@ export function PieceVueOriginalForm({ dossierId, date }: { dossierId: string; d
         <span className="k-lbl">{t("b.date_label")}</span>
         <DateField inputClassName="k-input" value={valeur} onChange={(v) => setValeur(v)} />
       </label>
-      <button type="submit" className="k-btn k-btn-sm k-btn-ghost self-end" disabled={enCours}>
-        {t("enregistrer")}
-      </button>
+      <BoutonFerme enCours={enCours} className="self-end">
+        <button type="submit" className="k-btn k-btn-sm k-btn-ghost" disabled={enCours}>
+          {t("enregistrer")}
+        </button>
+      </BoutonFerme>
       <MessageRetour message={message} />
     </form>
     </details>
@@ -262,9 +277,11 @@ export function PieceIdentiteForm({ dossierId, type, numero, expiration }: { dos
         </label>
       </div>
       <div className="k-wrap">
-        <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
-          {t("enregistrer")}
-        </button>
+        <BoutonFerme enCours={enCours}>
+          <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
+            {t("enregistrer")}
+          </button>
+        </BoutonFerme>
         <MessageRetour message={message} />
       </div>
     </form>
@@ -288,21 +305,25 @@ export function PieceStatutDepot({ dossierId, typePiece, statut }: { dossierId: 
     <details className="k-kyc-details">
       <summary>{t(statut ? "modifier" : "renseigner")}</summary>
     <span className="k-stack k-kyc-mini">
-      <span className="k-wrap" role="group" aria-label={t("b.statut_aria")}>
-        {STATUTS_PIECE.map((s) => (
-          <button key={s.code} type="button" className="k-chip" aria-pressed={statut === s.code} disabled={enCours} onClick={() => envoyer(() => changerStatutPieceAction({ dossierId, typePiece, statut: s.code }))}>
-            {tl(`statuts_piece.${s.code}`)}
-          </button>
-        ))}
-      </span>
+      <BoutonFerme enCours={enCours}>
+        <span className="k-wrap" role="group" aria-label={t("b.statut_aria")}>
+          {STATUTS_PIECE.map((s) => (
+            <button key={s.code} type="button" className="k-chip" aria-pressed={statut === s.code} disabled={enCours} onClick={() => envoyer(() => changerStatutPieceAction({ dossierId, typePiece, statut: s.code }))}>
+              {tl(`statuts_piece.${s.code}`)}
+            </button>
+          ))}
+        </span>
+      </BoutonFerme>
       <form className="k-wrap" onSubmit={deposer}>
         <label className="k-field">
           <span className="k-lbl">{t("b.deposer")}</span>
           <input type="file" name="fichier" accept="application/pdf,image/jpeg,image/png" required className="k-input" />
         </label>
-        <button type="submit" className="k-btn k-btn-sm self-end" disabled={enCours}>
-          {t("b.envoyer")}
-        </button>
+        <BoutonFerme enCours={enCours} className="self-end">
+          <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
+            {t("b.envoyer")}
+          </button>
+        </BoutonFerme>
       </form>
       <MessageRetour message={message} />
     </span>
@@ -383,9 +404,11 @@ export function BeneficiaireForm({ dossierId }: { dossierId: string }) {
           </label>
         </div>
         <div className="k-wrap">
-          <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
-            {t("c.ajouter")}
-          </button>
+          <BoutonFerme enCours={enCours}>
+            <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
+              {t("c.ajouter")}
+            </button>
+          </BoutonFerme>
           <MessageRetour message={message} />
         </div>
       </form>
@@ -403,14 +426,16 @@ export function LancerFiltrage({ dossierId }: { dossierId: string }) {
   return (
     <div className="k-stack">
       <div className="k-wrap-lg">
-        <button
-          type="button"
-          className="k-btn"
-          disabled={enCours}
-          onClick={() => envoyer(() => lancerFiltrageAction({ dossierId }), (r) => t("d.lance", { personnes: r.info?.personnes ?? 0, a_examiner: r.info?.a_examiner ?? 0 }))}
-        >
-          {t("d.lancer")}
-        </button>
+        <BoutonFerme enCours={enCours}>
+          <button
+            type="button"
+            className="k-btn"
+            disabled={enCours}
+            onClick={() => envoyer(() => lancerFiltrageAction({ dossierId }), (r) => t("d.lance", { personnes: r.info?.personnes ?? 0, a_examiner: r.info?.a_examiner ?? 0 }))}
+          >
+            {t("d.lancer")}
+          </button>
+        </BoutonFerme>
         <span className="k-note">{t("d.lancer_aide")}</span>
       </div>
       <MessageRetour message={message} />
@@ -423,14 +448,16 @@ export function RevueFiltrage({ filtrageId }: { filtrageId: string }) {
   const { enCours, message, envoyer } = useEnvoi();
   return (
     <span className="k-stack">
-      <span className="k-wrap k-kyc-mini">
-        <button type="button" className="k-chip" disabled={enCours} onClick={() => envoyer(() => revoirFiltrageAction({ filtrageId, revue: "faux_positif" }))}>
-          {t("d.faux_positif")}
-        </button>
-        <button type="button" className="k-chip k-chip-orange" disabled={enCours} onClick={() => envoyer(() => revoirFiltrageAction({ filtrageId, revue: "confirme" }))}>
-          {t("d.confirmer")}
-        </button>
-      </span>
+      <BoutonFerme enCours={enCours}>
+        <span className="k-wrap k-kyc-mini">
+          <button type="button" className="k-chip" disabled={enCours} onClick={() => envoyer(() => revoirFiltrageAction({ filtrageId, revue: "faux_positif" }))}>
+            {t("d.faux_positif")}
+          </button>
+          <button type="button" className="k-chip k-chip-orange" disabled={enCours} onClick={() => envoyer(() => revoirFiltrageAction({ filtrageId, revue: "confirme" }))}>
+            {t("d.confirmer")}
+          </button>
+        </span>
+      </BoutonFerme>
       <MessageRetour message={message} />
     </span>
   );
@@ -465,9 +492,11 @@ export function FiltrageManuelForm({ dossierId, source, aujourdhui }: { dossierI
           <span className="k-lbl">{t("d.date_label")}</span>
           <DateField inputClassName="k-input" value={v.date} required onChange={(iso) => setV({ ...v, date: iso })} />
         </label>
-        <button type="submit" className="k-btn k-btn-sm self-end" disabled={enCours}>
-          {t("enregistrer")}
-        </button>
+        <BoutonFerme enCours={enCours} className="self-end">
+          <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
+            {t("enregistrer")}
+          </button>
+        </BoutonFerme>
         <MessageRetour message={message} />
       </form>
     </details>
@@ -522,9 +551,11 @@ export function PpeForm({ dossierId, contactId, reponse }: { dossierId: string; 
           </label>
         </div>
         <div className="k-wrap">
-          <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
-            {t("d.ppe_enregistrer")}
-          </button>
+          <BoutonFerme enCours={enCours}>
+            <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
+              {t("d.ppe_enregistrer")}
+            </button>
+          </BoutonFerme>
           <MessageRetour message={message} />
         </div>
       </form>
@@ -541,6 +572,9 @@ export function RisqueForm({ dossierId, niveau, justification, permis }: { dossi
   const tl = useTranslations("admin_listes");
   const { enCours, message, envoyer } = useEnvoi();
   const [v, setV] = useState({ niveau: niveau ?? "", justification: justification ?? "" });
+  // Raison deja ecrite sous les puces : reliee aux puces fermees.
+  const idUnique = useId();
+  const idSeulEleve = permis.length < NIVEAUX_RISQUE.length ? idUnique : undefined;
   return (
     <form
       className="k-stack"
@@ -551,20 +585,22 @@ export function RisqueForm({ dossierId, niveau, justification, permis }: { dossi
     >
       <div className="k-wrap" role="group" aria-label={t("f.retenu")}>
         {NIVEAUX_RISQUE.map((n) => (
-          <button key={n.code} type="button" className="k-chip" aria-pressed={v.niveau === n.code} disabled={!permis.includes(n.code)} onClick={() => setV({ ...v, niveau: n.code })}>
+          <button key={n.code} type="button" className="k-chip" aria-pressed={v.niveau === n.code} disabled={!permis.includes(n.code)} aria-describedby={idSeulEleve} data-raison-ecrite onClick={() => setV({ ...v, niveau: n.code })}>
             {tl(`niveaux_risque.${n.code}`)}
           </button>
         ))}
       </div>
-      {permis.length < NIVEAUX_RISQUE.length ? <p className="k-note">{t("f.seul_eleve")}</p> : null}
+      {permis.length < NIVEAUX_RISQUE.length ? <p id={idSeulEleve} className="k-note">{t("f.seul_eleve")}</p> : null}
       <label className="k-field">
         <span className="k-lbl">{t("f.justification_label")}</span>
         <textarea className="k-ta" rows={2} required minLength={10} maxLength={2000} value={v.justification} onChange={(e) => setV({ ...v, justification: e.target.value })} />
       </label>
       <div className="k-wrap">
-        <button type="submit" className="k-btn k-btn-sm" disabled={enCours || !v.niveau}>
-          {t("enregistrer")}
-        </button>
+        <BoutonFerme ferme={!v.niveau} enCours={enCours} cle="conformite.dossier_niveau">
+          <button type="submit" className="k-btn k-btn-sm" disabled={enCours || !v.niveau}>
+            {t("enregistrer")}
+          </button>
+        </BoutonFerme>
         <MessageRetour message={message} />
       </div>
     </form>
@@ -603,9 +639,11 @@ export function VigilanceForm({ dossierId, vr }: { dossierId: string; vr: Vr }) 
         </div>
       ))}
       <div className="k-wrap">
-        <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
-          {t("enregistrer")}
-        </button>
+        <BoutonFerme enCours={enCours}>
+          <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
+            {t("enregistrer")}
+          </button>
+        </BoutonFerme>
         <MessageRetour message={message} />
       </div>
     </form>
@@ -653,9 +691,15 @@ export function DecisionForm({
       </label>
       {!niveauRetenu ? <p className="k-note">{t("h.niveau_d_abord")}</p> : null}
       <div className="k-wrap">
-        <button type="submit" className="k-btn k-btn-sm" disabled={enCours || !v.decision || !v.validePar || !niveauRetenu}>
-          {t("h.enregistrer")}
-        </button>
+        <BoutonFerme
+          ferme={!v.decision || !v.validePar || !niveauRetenu}
+          enCours={enCours}
+          cle={!niveauRetenu ? "conformite.dossier_decision_niveau" : !v.decision ? "conformite.dossier_decision" : "conformite.dossier_validateur"}
+        >
+          <button type="submit" className="k-btn k-btn-sm" disabled={enCours || !v.decision || !v.validePar || !niveauRetenu}>
+            {t("h.enregistrer")}
+          </button>
+        </BoutonFerme>
         <MessageRetour message={message} />
       </div>
     </form>

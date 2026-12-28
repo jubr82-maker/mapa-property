@@ -4,7 +4,7 @@
 // enregistrement par l'action serveur (responsable ou suppleant, verifie
 // cote serveur). Le resume goAML est un texte a copier : rien n'est envoye.
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { formatDateTimeShort } from "@/lib/datetime";
 import { nomAdmin } from "@/lib/admin/nom-admin";
@@ -13,6 +13,7 @@ import { enregistrerAlerteAction, preparerResumeGoamlAction } from "../actions";
 import { dateCourte, DECISIONS_PRISES, URL_GOAML, type ErreurAlerte, type FicheAlerte } from "./regles";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
   const t = useTranslations("admin_alertes");
@@ -31,6 +32,7 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
   const [resume, setResume] = useState<string | null>(null);
   const [copie, setCopie] = useState(false);
   const [enCours, demarrer] = useTransition();
+  const idAide = useId();
   const close = fiche.statut === "close";
 
   const changer = <T,>(f: (v: T) => void) => (v: T) => {
@@ -199,21 +201,27 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
                 className="k-chip"
                 aria-pressed={cloturer}
                 disabled={decision === "en_analyse"}
+                aria-describedby={idAide}
+                data-raison-ecrite
                 onClick={() => changer(setCloturer)(!cloturer)}
               >
                 {t("cloturer")}
               </button>
-              <span className="k-note">{t("cloture_aide")}</span>
+              <span id={idAide} className="k-note">{t("cloture_aide")}</span>
             </span>
           )}
         </div>
         <div className="k-wrap-lg" style={{ paddingTop: 16 }}>
-          <button type="button" className="k-btn k-btn-ecrire" onClick={enregistrer} disabled={enCours}>
-            {enCours ? t("en_cours_action") : t("enregistrer")}
-          </button>
-          <button type="button" className="k-btn" onClick={preparerResume} disabled={enCours}>
-            {t("btn_resume")}
-          </button>
+          <BoutonFerme enCours={enCours}>
+            <span className="k-wrap-lg">
+              <button type="button" className="k-btn k-btn-ecrire" onClick={enregistrer} disabled={enCours}>
+                {enCours ? t("en_cours_action") : t("enregistrer")}
+              </button>
+              <button type="button" className="k-btn" onClick={preparerResume} disabled={enCours}>
+                {t("btn_resume")}
+              </button>
+            </span>
+          </BoutonFerme>
           <a className="k-btn k-btn-jaune" href={URL_GOAML} target="_blank" rel="noopener noreferrer">
             {t("btn_goaml")}
           </a>

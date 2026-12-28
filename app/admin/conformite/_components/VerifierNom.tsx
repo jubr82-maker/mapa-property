@@ -13,6 +13,8 @@ import { verifierNomAction, type ResultatListe, type ResultatVerification } from
 import { dateHeure, nombre } from "./format";
 import { Pastille } from "./ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { LIEN_CONTROLE_MANQUANT, type ControleACocher } from "@/lib/conformite/ecrans/signatures";
 
 type ListeActive = { liste: "ue" | "onu"; telechargeLe: string | null };
@@ -41,9 +43,17 @@ export function VerifierNom({ listes, jamais = [], controles = null }: { listes:
     const date = r?.telechargeLe ?? listes.find((l) => l.liste === liste)?.telechargeLe ?? null;
     const note = date ? t("verifier.auto_le", { date: dateHeure(date, locale) }) : t("verifier.auto_absente");
     let pastille = <Pastille etat="na">{t("verifier.pas_encore")}</Pastille>;
-    if (jamais.includes(liste) || (r && !r.disponible)) pastille = <Pastille etat="todo">{t("verifier.liste_absente")}</Pastille>;
-    else if (r?.resultat === "aucune_correspondance") pastille = <Pastille etat="ok">{t("verifier.aucune")}</Pastille>;
-    else if (r?.resultat === "a_examiner") pastille = <Pastille etat="warn">{t("verifier.a_examiner")}</Pastille>;
+    let etat = "pas_encore";
+    if (jamais.includes(liste) || (r && !r.disponible)) {
+      pastille = <Pastille etat="todo">{t("verifier.liste_absente")}</Pastille>;
+      etat = "liste_absente";
+    } else if (r?.resultat === "aucune_correspondance") {
+      pastille = <Pastille etat="ok">{t("verifier.aucune")}</Pastille>;
+      etat = "aucune";
+    } else if (r?.resultat === "a_examiner") {
+      pastille = <Pastille etat="warn">{t("verifier.a_examiner")}</Pastille>;
+      etat = "a_examiner";
+    }
     return (
       <div key={liste} className="k-r k-r2">
         <span>
@@ -59,7 +69,7 @@ export function VerifierNom({ listes, jamais = [], controles = null }: { listes:
             </>
           )}
         </span>
-        {pastille}
+        <StatutExplique statut={`conf_verifier.${etat}`} compact>{pastille}</StatutExplique>
       </div>
     );
   };
@@ -74,7 +84,9 @@ export function VerifierNom({ listes, jamais = [], controles = null }: { listes:
           <br />
           <span className="k-note"><TexteEntier texte={t(`verifier.${cle}_note`)} /></span>
         </span>
-        {n === 0 ? <Pastille etat="ok">{t("verifier_action.manquants", { n: 0 })}</Pastille> : <Pastille etat="warn"><TexteEntier texte={t("verifier_action.a_cocher")} /></Pastille>}
+        <StatutExplique statut={n === 0 ? "conf_verifier.tout_coche" : "conf_verifier.a_cocher"} compact>
+          {n === 0 ? <Pastille etat="ok">{t("verifier_action.manquants", { n: 0 })}</Pastille> : <Pastille etat="warn"><TexteEntier texte={t("verifier_action.a_cocher")} /></Pastille>}
+        </StatutExplique>
         {n !== 0 && (
           <div className="k-r-suite">
             <Link className="k-btn k-btn-orange k-btn-sm" href={LIEN_CONTROLE_MANQUANT[controle]}>
@@ -106,9 +118,11 @@ export function VerifierNom({ listes, jamais = [], controles = null }: { listes:
           </svg>
           <input aria-label={t("verifier.champ")} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={200} autoComplete="off" spellCheck={false} />
         </label>
-        <button type="submit" className="k-btn k-btn-lg" disabled={enCours || nom.trim().length < 2}>
-          {enCours ? t("verifier.en_cours") : t("verifier.bouton")}
-        </button>
+        <BoutonFerme ferme={nom.trim().length < 2} enCours={enCours} cle="conformite.verifier_nom">
+          <button type="submit" className="k-btn k-btn-lg" disabled={enCours || nom.trim().length < 2}>
+            {enCours ? t("verifier.en_cours") : t("verifier.bouton")}
+          </button>
+        </BoutonFerme>
       </form>
       {resultat && !resultat.ok && resultat.raison !== "indisponible" && (
         <p className="k-error" role="alert">

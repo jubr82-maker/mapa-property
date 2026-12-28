@@ -1,6 +1,7 @@
 // Chantier 2B (dec. 2026) : espace conformite (maquette 7). Lecture avec la
 // cle de service APRES la garde admin ; seuls les chiffres, dates et etats
 // partent vers l'ecran (aucun nom de client, aucune piece).
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ouvrir } from "@/lib/conformite/chiffrement";
 import {
@@ -130,6 +131,8 @@ export default async function EspaceConformitePage() {
   });
 
   return (
+    <>
+    <AidePage route="/admin/conformite" />
     <EspaceView
       sqlManquant={sqlReglages || (!!eDossiers && erreurSchema(eDossiers.code)) || (!!eVeille && erreurSchema(eVeille.code))}
       sql52={sql52}
@@ -157,5 +160,6 @@ export default async function EspaceConformitePage() {
       controles={controles}
       aujourdhui={jourLux(maintenant)}
     />
+    </>
   );
 }

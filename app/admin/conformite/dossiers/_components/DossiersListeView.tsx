@@ -3,6 +3,9 @@
 // qui expire) et les puces de filtre. Vue sans acces base.
 import { useTranslations } from "next-intl";
 import { dateCourte, FILTRES_LISTE, TOTAL_PARTIES, type FiltreListe, type LigneDossier, type Rappel } from "@/lib/conformite/ecrans/dossier";
+import { codes, DECISIONS, NIVEAUX_RISQUE } from "@/lib/conformite/listes";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 
 export type DossiersListeProps = {
@@ -19,6 +22,8 @@ export function DossiersListeView({ lignes, rappels, filtre, compteurs, aujourdh
   const t = useTranslations("admin_dossier");
   const tl = useTranslations("admin_listes");
   const colonnes = ["dossier", "contact", "affaire", "role", "avancement", "risque", "decision", "revue"] as const;
+  const niveaux = codes(NIVEAUX_RISQUE).filter((n) => lignes.some((l) => l.niveau_risque === n));
+  const decisions = [...codes(DECISIONS), "a_decider"].filter((x) => lignes.some((l) => (l.decision ?? "a_decider") === x));
   return (
     <div className="k-page">
       <header className="k-head">
@@ -35,7 +40,7 @@ export function DossiersListeView({ lignes, rappels, filtre, compteurs, aujourdh
         <h2 className="k-h2" id="kyc-rappels">
           {t("liste.rappels")}
         </h2>
-        {rappels.length === 0 ? <p className="k-note">{t("liste.aucun_rappel")}</p> : null}
+        {rappels.length === 0 ? <ListeVide cle="conformite.rappels" /> : null}
         {rappels.map((r, i) => (
           <a key={i} className="k-r k-r2 k-row-link" href={`/admin/conformite/dossiers/${r.dossier}`}>
             <span>
@@ -67,6 +72,28 @@ export function DossiersListeView({ lignes, rappels, filtre, compteurs, aujourdh
         ))}
       </div>
 
+      {lignes.length === 0 ? <ListeVide cle={filtre === "tous" ? "conformite.dossiers" : "conformite.dossiers_filtre"} /> : null}
+      {/* Les lignes sont des liens : les explications sont dans une legende au-dessus. */}
+      {niveaux.length ? (
+        <p className="k-wrap">
+          <span className="k-lbl">{t("liste.col.risque")}</span>
+          {niveaux.map((n) => (
+            <StatutExplique key={n} statut={`conf_risque.${n}`} compact>
+              <span>{tl(`niveaux_risque.${n}`)}</span>
+            </StatutExplique>
+          ))}
+        </p>
+      ) : null}
+      {decisions.length ? (
+        <p className="k-wrap">
+          <span className="k-lbl">{t("liste.col.decision")}</span>
+          {decisions.map((x) => (
+            <StatutExplique key={x} statut={`conf_decision.${x}`} compact>
+              <span>{x === "a_decider" ? t("liste.a_decider") : tl(`decisions.${x}`)}</span>
+            </StatutExplique>
+          ))}
+        </p>
+      ) : null}
       <div className="k-scroll">
         <div className="k-tw k-kyc-tw">
           <div className="k-kyc-row k-hide-sm" style={{ paddingTop: 0 }}>
@@ -76,7 +103,6 @@ export function DossiersListeView({ lignes, rappels, filtre, compteurs, aujourdh
               </span>
             ))}
           </div>
-          {lignes.length === 0 ? <p className="k-note">{t(filtre === "tous" ? "liste.vide" : "liste.vide_filtre")}</p> : null}
           {lignes.map((l) => (
             <a key={l.reference} className="k-kyc-row k-row-link" href={`/admin/conformite/dossiers/${l.reference}`} aria-label={t("liste.ouvrir", { ref: l.reference })}>
               <span className="k-kyc-ref">{l.reference}</span>

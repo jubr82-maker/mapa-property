@@ -9,6 +9,8 @@ import { SEUIL_MAX, SEUIL_MIN, type ReglagesConformite } from "@/lib/conformite/
 import { enregistrerReglagesAction } from "../espace-actions";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 
 const DATES = ["nomination_signee_le", "goaml_acces_le", "politique_approuvee_le", "evaluation_risques_le"] as const;
 
@@ -94,13 +96,16 @@ export function ReglagesForm({ reglages }: { reglages: ReglagesConformite }) {
       </section>
 
       <div className="k-wrap">
-        <button type="submit" className="k-btn k-btn-lg" disabled={enCours}>
-          {enCours ? t("reglages.en_cours") : t("reglages.enregistrer")}
-        </button>
+        <BoutonFerme enCours={enCours}>
+          <button type="submit" className="k-btn k-btn-lg" disabled={enCours}>
+            {enCours ? t("reglages.en_cours") : t("reglages.enregistrer")}
+          </button>
+        </BoutonFerme>
       </div>
       {message && (
         <p className={message.ok ? "k-success" : "k-error"} role={message.ok ? "status" : "alert"}>
           {message.texte}
+          {message.ok ? null : <ErreurExpliquee cle="conformite.reglages" suite />}
         </p>
       )}
     </form>

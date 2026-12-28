@@ -5,13 +5,15 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { RaisonsBlocage } from "@/app/admin/_k/raisons";
 import { nomAdmin } from "@/lib/admin/nom-admin";
-import { PARTIES_DOSSIER, SIGNAUX, type ResultatFiltrage, type SourceFiltrage, type StatutPiece, type TypePiece } from "@/lib/conformite/listes";
+import { DECISIONS, ETATS_PARTIE, NIVEAUX_RISQUE, PARTIES_DOSSIER, SIGNAUX, type ResultatFiltrage, type SourceFiltrage, type StatutPiece, type TypePiece } from "@/lib/conformite/listes";
 import { bandeauDossier, champCompteDuRole, dateCourte, dateHeure, etatLigneLux, jourHeure, TOTAL_PARTIES, versionListe, type DossierVue, type FiltrageVue, type Lettre } from "@/lib/conformite/ecrans/dossier";
 import {
   BeneficiaireForm, ChoixPuces, CompteForm, DecisionForm, EtatPartiePuces, FiltrageManuelForm, LancerFiltrage, OuiNonPuces, PieceIdentiteForm, PieceStatutDepot,
   PieceVueOriginalForm, PpeForm, RisqueForm, VigilanceForm,
 } from "./DossierFormulaires";
 import { formatPrice } from "@/lib/format/numbers";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
 
@@ -62,10 +64,19 @@ export function DossierView(d: DossierVue) {
   const fait = PARTIES_DOSSIER.filter((p) => dos.etats[p.lettre] === "fait" || dos.etats[p.lettre] === "sans_objet").length;
   const nom = d.contact.nom || d.contact.reference;
 
-  const puce = (statut: StatutPiece | null | undefined) =>
-    statut === "recue" ? <span className="k-ok">{tl("statuts_piece.recue")}</span> : statut === "sans_objet" ? <span className="k-na">{tl("statuts_piece.sans_objet")}</span> : <span className="k-todo">{tl("statuts_piece.manque")}</span>;
+  const puce = (statut: StatutPiece | null | undefined) => (
+    <StatutExplique statut={`conf_piece.${statut === "recue" || statut === "sans_objet" ? statut : "manque"}`} compact>
+      {statut === "recue" ? <span className="k-ok">{tl("statuts_piece.recue")}</span> : statut === "sans_objet" ? <span className="k-na">{tl("statuts_piece.sans_objet")}</span> : <span className="k-todo">{tl("statuts_piece.manque")}</span>}
+    </StatutExplique>
+  );
   const resultat = (r: ResultatFiltrage | null) =>
     r === "aucune_correspondance" ? <span className="k-ok">{t("d.rien")}</span> : r === "a_examiner" ? <span className="k-warn">{t("d.a_examiner")}</span> : r === "confirmee" ? <span className="k-todo">{t("d.confirme")}</span> : <span className="k-todo">{tl("etats_partie.a_faire")}</span>;
+  // Resultat de la ligne, avec son explication (« A faire » se comprend seul).
+  const resultatExplique = (r: ResultatFiltrage | null) => (
+    <StatutExplique statut={`conf_filtrage.${r ?? ""}`} compact>
+      {resultat(r)}
+    </StatutExplique>
+  );
   const sansObjet = <span className="k-na">{tl("etats_partie.sans_objet")}</span>;
   const pire = (fs: FiltrageVue[]): ResultatFiltrage | null => (fs.length ? fs.reduce((a, f) => (GRAVITE[f.resultat] > GRAVITE[a] ? f.resultat : a), "aucune_correspondance" as ResultatFiltrage) : null);
   const ouiNon = (v: boolean | null) => (v === true ? t("oui") : v === false ? t("non") : t("non_renseigne"));
@@ -99,7 +110,7 @@ export function DossierView(d: DossierVue) {
   const sanctions = (s: "sanctions_ue" | "sanctions_onu") => {
     const fs = filtragesDe(s);
     return (
-      <Ligne key={s} libelle={tl(`sources_filtrage.${s}`)} etat={resultat(pire(fs))}>
+      <Ligne key={s} libelle={tl(`sources_filtrage.${s}`)} etat={resultatExplique(pire(fs))}>
         {fs.length === 0 ? <span>{t("d.pas_fait")}</span> : null}
         {fs.map((f) => (
           <span key={f.id} className="k-kyc-lines">
@@ -123,7 +134,7 @@ export function DossierView(d: DossierVue) {
   const manuel = (s: "pays_haut_risque" | "presse_defavorable" | "rbe", libelle: React.ReactNode, aide: string) => {
     const f = filtragesDe(s)[0];
     return (
-      <Ligne key={s} libelle={libelle} etat={resultat(f?.resultat ?? null)}>
+      <Ligne key={s} libelle={libelle} etat={resultatExplique(f?.resultat ?? null)}>
         <span>{f ? t("d.manuel_le", { date: dateCourte(f.fait_le.slice(0, 10)) }) : aide}</span>
         <FiltrageManuelForm dossierId={id} source={s} aujourdhui={d.aujourdhui} />
       </Ligne>
@@ -256,7 +267,9 @@ export function DossierView(d: DossierVue) {
             <Ligne
               libelle={t("b.piece")}
               etat={
-                dos.etat_piece === "valide" ? <span className="k-ok">{t("b.valide")}</span> : dos.etat_piece === "expire_bientot" ? <span className="k-warn">{t("b.expire_bientot")}</span> : dos.etat_piece === "expiree" ? <span className="k-todo">{t("b.expiree")}</span> : <span className="k-todo">{tl("etats_partie.a_faire")}</span>
+                <StatutExplique statut={`conf_identite.${dos.etat_piece}`} compact>
+                  {dos.etat_piece === "valide" ? <span className="k-ok">{t("b.valide")}</span> : dos.etat_piece === "expire_bientot" ? <span className="k-warn">{t("b.expire_bientot")}</span> : dos.etat_piece === "expiree" ? <span className="k-todo">{t("b.expiree")}</span> : <span className="k-todo">{tl("etats_partie.a_faire")}</span>}
+                </StatutExplique>
               }
             >
               {dos.piece_type || dos.piece_numero || dos.piece_expiration ? (
@@ -310,11 +323,7 @@ export function DossierView(d: DossierVue) {
               </Ligne>
             ) : (
               <>
-                {d.beneficiaires.length === 0 ? (
-                  <Ligne libelle={t("c.cette_partie")} etat={<span className="k-todo">{tl("etats_partie.a_faire")}</span>}>
-                    <span>{t("c.aucun")}</span>
-                  </Ligne>
-                ) : null}
+                {d.beneficiaires.length === 0 ? <ListeVide cle="conformite.dossier_beneficiaires" /> : null}
                 {d.beneficiaires.map((b) => (
                   <Ligne
                     key={b.id}
@@ -356,10 +365,12 @@ export function DossierView(d: DossierVue) {
             <Ligne
               libelle={t("d.lux")}
               etat={
-                lux === "couvert" ? <span className="k-ok">{t("d.couvert")}</span>
-                  : lux === "a_examiner" ? <span className="k-warn">{t("d.a_examiner")}</span>
-                  : lux === "confirme" ? <span className="k-todo">{t("d.confirme")}</span>
-                  : <span className="k-todo">{tl("etats_partie.a_faire")}</span>
+                <StatutExplique statut={`conf_lux.${lux}`} compact>
+                  {lux === "couvert" ? <span className="k-ok">{t("d.couvert")}</span>
+                    : lux === "a_examiner" ? <span className="k-warn">{t("d.a_examiner")}</span>
+                    : lux === "confirme" ? <span className="k-todo">{t("d.confirme")}</span>
+                    : <span className="k-todo">{tl("etats_partie.a_faire")}</span>}
+                </StatutExplique>
               }
             >
               <span>{t("d.lux_detail")}</span>
@@ -368,7 +379,7 @@ export function DossierView(d: DossierVue) {
                 {t("d.lux_aed")}
               </a>
             </Ligne>
-            <Ligne libelle={t("d.ppe")} etat={dos.ppe_controle_fait || ppe ? resultat(ppe?.resultat ?? null) : <span className="k-todo">{tl("etats_partie.a_faire")}</span>}>
+            <Ligne libelle={t("d.ppe")} etat={dos.ppe_controle_fait || ppe ? resultatExplique(ppe?.resultat ?? null) : <span className="k-todo">{tl("etats_partie.a_faire")}</span>}>
               <span>
                 {t("d.ppe_reponse", { reponse: tl(`reponses_ppe.${dos.ppe_reponse}`) })} · {t(dos.ppe_controle_fait ? "d.ppe_fait" : "d.ppe_absent")}
                 {ppe ? <> · {dateCourte(ppe.fait_le.slice(0, 10))}</> : null}
@@ -396,7 +407,14 @@ export function DossierView(d: DossierVue) {
                 <span>{t("d.rbe_sans_objet")}</span>
               </Ligne>
             )}
-            <Ligne libelle={t("d.avant_acte")} etat={d.refiltrage.length ? <span className="k-todo">{t("d.a_refaire")}</span> : <span className="k-na">{t("d.prevu")}</span>}>
+            <Ligne
+              libelle={t("d.avant_acte")}
+              etat={
+                <StatutExplique statut={d.refiltrage.length ? "conf_avant_acte.a_refaire" : "conf_avant_acte.prevu"} compact>
+                  {d.refiltrage.length ? <span className="k-todo">{t("d.a_refaire")}</span> : <span className="k-na">{t("d.prevu")}</span>}
+                </StatutExplique>
+              }
+            >
               <span>{t("d.avant_acte_detail")}</span>
               {d.refiltrage.map((r) => (
                 <span key={`${r.contact}-${r.source}`}>{t("d.a_refaire_detail", { contact: r.contact, source: tl(`sources_filtrage.${r.source}`), jours: r.jours })}</span>
@@ -461,6 +479,13 @@ export function DossierView(d: DossierVue) {
               {t("f.propose")} <strong>{d.proposition.niveau ? tl(`niveaux_risque.${d.proposition.niveau}`) : t("f.propose_attente")}</strong> {t(`f.propose_${d.proposition.cle}`, { n: d.proposition.n })}
             </p>
             <div className="k-stack" style={{ marginTop: 12 }}>
+              <p className="k-wrap">
+                {NIVEAUX_RISQUE.map((n) => (
+                  <StatutExplique key={n.code} statut={`conf_risque.${n.code}`} compact>
+                    <span className="k-note">{tl(`niveaux_risque.${n.code}`)}</span>
+                  </StatutExplique>
+                ))}
+              </p>
               <RisqueForm dossierId={id} niveau={dos.niveau_risque} justification={dos.justification_risque} permis={d.niveauxPermis} />
             </div>
           </Section>
@@ -476,7 +501,21 @@ export function DossierView(d: DossierVue) {
           </Section>
 
           <Section lettre="H" d={d}>
-            <Ligne libelle={t("h.decision")} etat={dos.decision ? <span className={dos.decision === "accepter" ? "k-ok" : dos.decision === "refuser" || dos.decision === "suspendre" ? "k-todo" : "k-warn"}>{tl(`decisions.${dos.decision}`)}</span> : <span className="k-todo">{t("h.a_decider")}</span>}>
+            <p className="k-wrap">
+              {DECISIONS.map((x) => (
+                <StatutExplique key={x.code} statut={`conf_decision.${x.code}`} compact>
+                  <span className="k-note">{tl(`decisions.${x.code}`)}</span>
+                </StatutExplique>
+              ))}
+            </p>
+            <Ligne
+              libelle={t("h.decision")}
+              etat={
+                <StatutExplique statut={`conf_decision.${dos.decision ?? "a_decider"}`} compact>
+                  {dos.decision ? <span className={dos.decision === "accepter" ? "k-ok" : dos.decision === "refuser" || dos.decision === "suspendre" ? "k-todo" : "k-warn"}>{tl(`decisions.${dos.decision}`)}</span> : <span className="k-todo">{t("h.a_decider")}</span>}
+                </StatutExplique>
+              }
+            >
               {dos.decision === "sous_conditions" && dos.conditions_decision ? <span>{dos.conditions_decision}</span> : null}
               <DecisionForm dossierId={id} decision={dos.decision} conditions={dos.conditions_decision} validePar={dos.valide_par} noms={d.validateurs} niveauRetenu={!!dos.niveau_risque} />
             </Ligne>
@@ -509,21 +548,33 @@ export function DossierView(d: DossierVue) {
             <div className="k-progress" role="progressbar" aria-valuemin={0} aria-valuemax={TOTAL_PARTIES} aria-valuenow={fait}>
               <span style={{ width: `${Math.round((fait / TOTAL_PARTIES) * 100)}%` }} />
             </div>
+            <p className="k-wrap">
+              {ETATS_PARTIE.map((e) => (
+                <StatutExplique key={e.code} statut={`conf_partie.${e.code}`} compact>
+                  <span className="k-note">{tl(`etats_partie.${e.code}`)}</span>
+                </StatutExplique>
+              ))}
+            </p>
           </section>
           <section className="k-section">
             <h2 className="k-h3">{t("cote.documents")}</h2>
             {d.documents.map((doc) => (
               <div key={doc.cle} className="k-r k-r2">
                 <span>{doc.cle === "pieces" ? t("cote.doc_pieces", { role: tl(`roles.${d.partie.role}`).toLowerCase() }) : t(`cote.doc_${doc.cle}`)}</span>
-                {doc.cle === "questionnaire" && doc.recue_le ? (
-                  <span className="k-ok">{t("cote.signe")}</span>
-                ) : doc.cle === "notice" && doc.recue_le ? (
-                  <span className="k-ok">{t("cote.remise", { date: dateCourte(doc.recue_le).slice(0, 5) })}</span>
-                ) : doc.envoye_le ? (
-                  <span className="k-ok">{t("cote.envoyee", { date: jourHeure(doc.envoye_le).slice(0, 5) })}</span>
-                ) : (
-                  <span className="k-na">{t("cote.pas_envoye")}</span>
-                )}
+                <StatutExplique
+                  statut={`conf_envoi.${doc.cle === "questionnaire" && doc.recue_le ? "signe" : doc.cle === "notice" && doc.recue_le ? "remise" : doc.envoye_le ? "envoye" : "pas_envoye"}`}
+                  compact
+                >
+                  {doc.cle === "questionnaire" && doc.recue_le ? (
+                    <span className="k-ok">{t("cote.signe")}</span>
+                  ) : doc.cle === "notice" && doc.recue_le ? (
+                    <span className="k-ok">{t("cote.remise", { date: dateCourte(doc.recue_le).slice(0, 5) })}</span>
+                  ) : doc.envoye_le ? (
+                    <span className="k-ok">{t("cote.envoyee", { date: jourHeure(doc.envoye_le).slice(0, 5) })}</span>
+                  ) : (
+                    <span className="k-na">{t("cote.pas_envoye")}</span>
+                  )}
+                </StatutExplique>
               </div>
             ))}
             <div className="k-r k-r2">
@@ -548,7 +599,7 @@ export function DossierView(d: DossierVue) {
           </section>
           <section className="k-section">
             <h2 className="k-h3">{t("cote.journal")}</h2>
-            {d.journal.length === 0 ? <p className="k-note">{t("cote.journal_vide")}</p> : null}
+            {d.journal.length === 0 ? <ListeVide cle="conformite.dossier_acces" /> : null}
             {d.journal.map((j, i) => (
               <div key={i} className="k-r k-r2">
                 <span>{t("cote.journal_ligne", { qui: nomAdmin(j.qui), objet: tl(`objets_journal.${j.objet}`).toLowerCase(), action: tl(`actions_journal.${j.action}`).toLowerCase() })}</span>
@@ -569,9 +620,11 @@ export function DossierView(d: DossierVue) {
 }
 
 /** Ouverture refusee (journal indisponible) ou dossier introuvable. */
-export function DossierRefusView({ raison }: { raison: "journal" | "introuvable" | "lecture" }) {
+export function DossierRefusView({ raison, aide }: { raison: "journal" | "introuvable" | "lecture"; aide?: React.ReactNode }) {
   const t = useTranslations("admin_dossier");
   return (
+    <>
+    {aide}
     <div className="k-page">
       <header className="k-stack">
         <Retour parent="/admin/conformite/dossiers" />
@@ -585,5 +638,6 @@ export function DossierRefusView({ raison }: { raison: "journal" | "introuvable"
         </Link>
       </header>
     </div>
+    </>
   );
 }

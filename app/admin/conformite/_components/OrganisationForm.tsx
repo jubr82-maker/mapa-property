@@ -8,6 +8,8 @@ import { useTranslations } from "next-intl";
 import { enregistrerReglagesAction } from "../espace-actions";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 
 export function OrganisationForm({ nominationLe, goamlLe }: { nominationLe: string | null; goamlLe: string | null }) {
   const t = useTranslations("admin_conformite");
@@ -49,13 +51,16 @@ export function OrganisationForm({ nominationLe, goamlLe }: { nominationLe: stri
           </label>
         </div>
         <div className="k-wrap">
-          <button type="submit" className="k-btn" disabled={enCours}>
-            {enCours ? t("reglages.en_cours") : t("reglages.enregistrer")}
-          </button>
+          <BoutonFerme enCours={enCours}>
+            <button type="submit" className="k-btn" disabled={enCours}>
+              {enCours ? t("reglages.en_cours") : t("reglages.enregistrer")}
+            </button>
+          </BoutonFerme>
         </div>
         {message && (
           <p className={message.ok ? "k-success" : "k-error"} role={message.ok ? "status" : "alert"}>
             {message.texte}
+            {message.ok ? null : <ErreurExpliquee cle="conformite.reglages" suite />}
           </p>
         )}
       </form>

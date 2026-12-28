@@ -1,11 +1,12 @@
 // Chantier 2B : tableau du registre des alertes (references, dates, decisions).
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { dateCourte, type LigneRegistre } from "./regles";
 
 export function RegistreTableau({ lignes, actuelle }: { lignes: LigneRegistre[]; actuelle?: string }) {
   const t = useTranslations("admin_alertes");
-  if (!lignes.length) return <p className="k-sub">{t("registre_vide")}</p>;
+  if (!lignes.length) return <ListeVide cle="conformite.tableau" />;
   return (
     <div className="k-scroll">
       <div className="k-tw k-al-tw">

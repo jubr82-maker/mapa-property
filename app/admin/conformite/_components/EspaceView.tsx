@@ -28,6 +28,8 @@ import { BandeauSql, EtatListesSanctions, LiensEspace, Pastille } from "./ui";
 import { VerifierNom } from "./VerifierNom";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import type { EcheanceActes } from "@/lib/conformite/actes";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 export type EspaceProps = {
   sqlManquant: boolean;
@@ -222,7 +224,7 @@ export function EspaceView(p: EspaceProps) {
             <h2 className="k-h2"><TexteEntier texte={t("aed.titre")} /></h2>
             <p className="k-sub"><TexteEntier texte={t("aed.sous")} /></p>
             {p.points.map((x) => (
-              <Ligne key={x.cle} id={`point-${x.cle}`} titre={t(`aed.points.${x.cle}`)} etat={etatPoint(x)} action={actionPoint(x)} />
+              <Ligne key={x.cle} id={`point-${x.cle}`} titre={t(`aed.points.${x.cle}`)} etat={<StatutExplique statut={`conf_points.${x.statut}`} compact>{etatPoint(x)}</StatutExplique>} action={actionPoint(x)} />
             ))}
           </section>
 
@@ -321,7 +323,7 @@ export function EspaceView(p: EspaceProps) {
                     </Link>
                   );
               }
-              return <Ligne key={d.cle} titre={<strong>{t(`docs.${d.cle}.titre`)}</strong>} note={note} etat={etat} action={action} />;
+              return <Ligne key={d.cle} titre={<strong>{t(`docs.${d.cle}.titre`)}</strong>} note={note} etat={<StatutExplique statut={`conf_documents.${d.statut}`} compact>{etat}</StatutExplique>} action={action} />;
             })}
           </section>
 
@@ -372,7 +374,11 @@ export function EspaceView(p: EspaceProps) {
                   )
                 }
                 note={g.slug ? t("actions.registres.manuel") : t("actions.registres.auto")}
-                etat={<Pastille etat={g.etat}>{t(`registres.statuts.${g.statut}`, { n: g.statut === "a_regulariser" ? (g.aRegulariser ?? 0) : g.n })}</Pastille>}
+                etat={
+                  <StatutExplique statut={`conf_registres.${g.statut}`} compact>
+                    <Pastille etat={g.etat}>{t(`registres.statuts.${g.statut}`, { n: g.statut === "a_regulariser" ? (g.aRegulariser ?? 0) : g.n })}</Pastille>
+                  </StatutExplique>
+                }
                 action={
                   g.slug ? (
                     <Link className={g.etat === "todo" || g.etat === "warn" ? "k-btn k-btn-orange k-btn-sm" : "k-btn k-btn-ghost k-btn-sm"} href={lienAjouter(g.slug)}>
@@ -415,7 +421,15 @@ export function EspaceView(p: EspaceProps) {
                 <Ligne
                   key={e.cle}
                   titre={t(`echeances.${e.cle}`, { n: e.n ?? 0 })}
-                  etat={rien ? <span className="k-note">{t("actions.rien_a_faire")}</span> : <Pastille etat={e.etat}>{t(`echeances.statuts.${e.statut}`, { n: e.n ?? 0, date: dateCourte(e.date ?? null, locale) })}</Pastille>}
+                  etat={
+                    rien ? (
+                      <span className="k-note">{t("actions.rien_a_faire")}</span>
+                    ) : (
+                      <StatutExplique statut={`conf_echeances.${e.statut}`} compact>
+                        <Pastille etat={e.etat}>{t(`echeances.statuts.${e.statut}`, { n: e.n ?? 0, date: dateCourte(e.date ?? null, locale) })}</Pastille>
+                      </StatutExplique>
+                    )
+                  }
                   action={action}
                 />
               );
@@ -427,9 +441,11 @@ export function EspaceView(p: EspaceProps) {
                   p.actes.etat === "na" ? (
                     <span className="k-note">{t("actions.rien_a_faire")}</span>
                   ) : (
-                    <Pastille etat={p.actes.etat}>
-                      <TexteEntier texte={p.actes.statut === "alerte" ? t("actes.alerte_espace", { n: p.actes.n, date: dateCourte(p.actes.date, locale) }) : t("actes.prochain", { date: dateCourte(p.actes.date, locale) })} />
-                    </Pastille>
+                    <StatutExplique statut={p.actes.statut === "alerte" ? "conf_actes.alerte" : "conf_actes.prochain"} compact>
+                      <Pastille etat={p.actes.etat}>
+                        <TexteEntier texte={p.actes.statut === "alerte" ? t("actes.alerte_espace", { n: p.actes.n, date: dateCourte(p.actes.date, locale) }) : t("actes.prochain", { date: dateCourte(p.actes.date, locale) })} />
+                      </Pastille>
+                    </StatutExplique>
                   )
                 }
                 action={
@@ -450,7 +466,7 @@ export function EspaceView(p: EspaceProps) {
                 {t("actions.ajouter")}
               </Link>
             </div>
-            {p.veille.length === 0 && <p className="k-note">{t("veille.vide")}</p>}
+            {p.veille.length === 0 && <ListeVide cle="conformite.veille" />}
             {p.veille.map((v) => {
               const e = etatVeille(v);
               return (
@@ -458,7 +474,7 @@ export function EspaceView(p: EspaceProps) {
                   key={v.id}
                   titre={<strong><TexteSaisi texte={v.texte_reference} /></strong>}
                   note={v.resume ? <TexteSaisi texte={v.resume} /> : undefined}
-                  etat={<Pastille etat={e.etat}>{t(`veille.${e.statut}`)}</Pastille>}
+                  etat={<StatutExplique statut={`conf_veille.${e.statut}`} compact><Pastille etat={e.etat}>{t(`veille.${e.statut}`)}</Pastille></StatutExplique>}
                   action={
                     e.etat !== "ok" && (
                       <Link className="k-a" href="/admin/conformite/registres/veille">

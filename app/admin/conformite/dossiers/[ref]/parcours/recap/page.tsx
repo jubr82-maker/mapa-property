@@ -3,6 +3,7 @@
 // Admin seulement ; ouverture journalisee AVANT toute lecture du contenu.
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { chargerParcours } from "@/lib/conformite/parcours/serveur";
@@ -26,6 +27,17 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
   const { ref } = await params;
   const reference = decodeURIComponent(ref);
   const r = await chargerParcours(svc, user.email ?? "inconnu", reference);
-  if (!r.ok) return <RefusView raison={r.erreur} reference={r.erreur === "introuvable" ? undefined : reference} />;
-  return <RecapView vue={r.vue} />;
+  if (!r.ok)
+    return (
+      <>
+        <AidePage route="/admin/conformite/dossiers/[ref]/parcours/recap" />
+        <RefusView raison={r.erreur} reference={r.erreur === "introuvable" ? undefined : reference} />
+      </>
+    );
+  return (
+    <>
+      <AidePage route="/admin/conformite/dossiers/[ref]/parcours/recap" />
+      <RecapView vue={r.vue} />
+    </>
+  );
 }

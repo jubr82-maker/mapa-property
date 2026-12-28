@@ -7,6 +7,8 @@ import { dateCourte, nombre } from "./format";
 import { RegistreForm } from "./RegistreForm";
 import { BandeauSql, LiensEspace, Pastille } from "./ui";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { Retour } from "@/app/admin/_k/Retour";
 
 export type LigneRegistreEcran = { id: string } & Record<string, string | number | boolean | string[] | null>;
@@ -64,7 +66,7 @@ export function RegistreView({ slug, lignes, sqlManquant }: { slug: SlugRegistre
           </section>
           <section className="k-section">
             <h2 className="k-h2">{t("registres.lignes", { n: lignes.length })}</h2>
-            {lignes.length === 0 && <p className="k-note">{t("registres.vide")}</p>}
+            {lignes.length === 0 && <ListeVide cle="conformite.registre" />}
             {lignes.map((l) => {
               const titre = valeur(def.affichage.titre, l[def.affichage.titre]) || (typeof l.affaire_reference === "string" ? l.affaire_reference : "") || t("registres.sans_titre");
               const sous = def.affichage.sous ? valeur(def.affichage.sous, l[def.affichage.sous]) : "";
@@ -76,10 +78,15 @@ export function RegistreView({ slug, lignes, sqlManquant }: { slug: SlugRegistre
               let pastille: ReactNode = null;
               if (slug === "veille") {
                 const e = etatVeille({ faite_le: (l.faite_le as string) ?? null, action_prevue: (l.action_prevue as string) ?? null });
-                pastille = <Pastille etat={e.etat}>{t(`veille.${e.statut}`)}</Pastille>;
+                pastille = <StatutExplique statut={`conf_veille.${e.statut}`} compact><Pastille etat={e.etat}>{t(`veille.${e.statut}`)}</Pastille></StatutExplique>;
               } else if (def.affichage.pastille) {
                 const code = String(l[def.affichage.pastille] ?? "");
-                pastille = code ? <Pastille etat={ETAT_VALEUR[code] ?? "na"}>{valeur(def.affichage.pastille, code)}</Pastille> : null;
+                // Une valeur sans explication (formations, demandes) n'affiche que sa pastille.
+                pastille = code ? (
+                  <StatutExplique statut={slug === "controles-internes" ? `conf_controle.${code}` : slug === "incidents-donnees" ? `conf_gravite.${code}` : `conf_reprise.${code}`} compact>
+                    <Pastille etat={ETAT_VALEUR[code] ?? "na"}>{valeur(def.affichage.pastille, code)}</Pastille>
+                  </StatutExplique>
+                ) : null;
               }
               return (
                 <div key={l.id} className="k-r">

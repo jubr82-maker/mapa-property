@@ -3,6 +3,7 @@
 // toute lecture du contenu (ouvrirDossier) : sans journal, refus.
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { chargerEcranDossier } from "@/lib/conformite/ecrans/dossier";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -23,6 +24,11 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
   const svc = supabaseService();
   const { ref } = await params;
   const r = await chargerEcranDossier(svc, user.email ?? "inconnu", decodeURIComponent(ref));
-  if (!r.ok) return <DossierRefusView raison={r.erreur} />;
-  return <DossierView {...r.vue} />;
+  if (!r.ok) return <DossierRefusView raison={r.erreur} aide={<AidePage route="/admin/conformite/dossiers/[ref]" />} />;
+  return (
+    <>
+      <AidePage route="/admin/conformite/dossiers/[ref]" />
+      <DossierView {...r.vue} />
+    </>
+  );
 }

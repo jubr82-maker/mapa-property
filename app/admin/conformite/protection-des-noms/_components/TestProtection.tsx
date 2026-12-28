@@ -7,6 +7,8 @@
 // (ni stockage local, ni adresse de la page).
 import { useId, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { testerProtectionAction, type ReponseTest } from "../actions";
 import { TEXTE_MAX, type Raison, type ResultatTest } from "@/lib/ia/test-protection-types";
 
@@ -84,16 +86,18 @@ export function TestProtection() {
       <section className="kp-carte">
         <h2 className="kp-titre">{t("exemples_titre")}</h2>
         <p className="kp-aide">{t("exemples_intro")}</p>
-        <ul className="kp-liste">
-          {EXEMPLES.map((n) => (
-            <li key={n} className="kp-phrase" data-protection-exemple={n}>
-              <span className="kp-phrase-texte">{t(`exemple_${n}`)}</span>
-              <button type="button" className="kp-bouton" disabled={enCours} onClick={() => tester(t(`exemple_${n}`))} aria-label={t("tester_phrase", { n })}>
-                {t("tester")}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <BoutonFerme enCours={enCours} className="ka-ferme-large">
+          <ul className="kp-liste">
+            {EXEMPLES.map((n) => (
+              <li key={n} className="kp-phrase" data-protection-exemple={n}>
+                <span className="kp-phrase-texte">{t(`exemple_${n}`)}</span>
+                <button type="button" className="kp-bouton" disabled={enCours} onClick={() => tester(t(`exemple_${n}`))} aria-label={t("tester_phrase", { n })}>
+                  {t("tester")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </BoutonFerme>
       </section>
 
       <section className="kp-carte">
@@ -114,15 +118,18 @@ export function TestProtection() {
           onChange={(e) => setLibre(e.target.value)}
         />
         <div>
-          <button type="button" className="kp-bouton" disabled={enCours} onClick={() => tester(libre)}>
-            {enCours ? t("en_cours") : t("tester")}
-          </button>
+          <BoutonFerme enCours={enCours}>
+            <button type="button" className="kp-bouton" disabled={enCours} onClick={() => tester(libre)}>
+              {enCours ? t("en_cours") : t("tester")}
+            </button>
+          </BoutonFerme>
         </div>
       </section>
 
       {messageErreur ? (
         <p className="kp-erreur" role="alert">
           {messageErreur}
+          <ErreurExpliquee cle="conformite.protection" suite />
         </p>
       ) : null}
       {teste && teste.reponse.ok ? <Resultat texte={teste.texte} resultat={teste.reponse.resultat} contactsLus={teste.reponse.contactsLus} /> : null}

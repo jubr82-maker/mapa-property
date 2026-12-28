@@ -4,8 +4,10 @@
 // question en titre, aide courte dessous, choix en grandes pastilles. Un
 // choix fait passe tout seul a la question suivante. Toujours visibles :
 // « Retour », « Je n'ai pas encore l'info » et le recapitulatif.
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { formatPrice } from "@/lib/format/numbers";
 import { REPONSES_PPE, RESULTATS_FILTRAGE, SIGNAUX, type ColonneSignal } from "@/lib/conformite/listes";
 import { ANCRE_CHAMP, PERSONNES_MAPA, type ChampManquant } from "@/lib/crm/fiche";
@@ -49,10 +51,11 @@ export function QuestionView({ vue, code }: P) {
         <h1 className="pq-titre">{titre}</h1>
         <p className="pq-aide">{aide}</p>
         {etat === "sans_objet" ? (
-          <p className="pq-etat">{t("etat.sans_objet")}</p>
+          <p className="pq-etat">{t("etat.sans_objet")} <StatutExplique statut="conf_question.sans_objet" compact /></p>
         ) : (
           <p className="pq-etat" data-etat={etat}>
-            {etat === "faite" ? t("etat.faite", { reponse: libelle(code, rep) }) : etat === "en_attente" ? (depuis ? t("etat.en_attente", { date: depuis }) : t("etat.en_attente_sans_date")) : t("etat.a_faire")}
+            {etat === "faite" ? t("etat.faite", { reponse: libelle(code, rep) }) : etat === "en_attente" ? (depuis ? t("etat.en_attente", { date: depuis }) : t("etat.en_attente_sans_date")) : t("etat.a_faire")}{" "}
+            <StatutExplique statut={`conf_question.${etat}`} compact />
           </p>
         )}
         <Corps vue={vue} code={code} />
@@ -62,9 +65,11 @@ export function QuestionView({ vue, code }: P) {
           {t("nav.retour")}
         </a>
         {code !== "decision" && attentePossible(code) ? (
-          <button type="button" className="pq-bouton pq-bouton-cuivre" disabled={enCours} onClick={() => envoyer(() => mettreEnAttenteAction({ dossierId: vue.dossierId, question: code }))}>
-            {t("nav.pas_encore")}
-          </button>
+          <BoutonFerme enCours={enCours}>
+            <button type="button" className="pq-bouton pq-bouton-cuivre" disabled={enCours} onClick={() => envoyer(() => mettreEnAttenteAction({ dossierId: vue.dossierId, question: code }))}>
+              {t("nav.pas_encore")}
+            </button>
+          </BoutonFerme>
         ) : null}
         <a className="pq-bouton pq-bouton-clair" href={`${base(vue.reference)}/recap`}>
           {t("nav.recap")}
@@ -107,24 +112,26 @@ function Choix({ vue, code }: P) {
   return (
     <div className="pq-form">
       {code === "ube" ? <Beneficiaires vue={vue} /> : null}
-      <div className="pq-choix" role="group" aria-label={t("choix_aria")}>
-        {choixDe(code).map((c) => (
-          <button
-            key={c}
-            type="button"
-            className="pq-pastille"
-            aria-pressed={rep === c}
-            disabled={enCours}
-            onClick={() =>
-              envoyer(() =>
-                c === "pas_encore" ? mettreEnAttenteAction({ dossierId: vue.dossierId, question: code }) : repondreAction({ dossierId: vue.dossierId, question: code, valeur: c }),
-              )
-            }
-          >
-            {t(`q.${code}.choix.${c}`)}
-          </button>
-        ))}
-      </div>
+      <BoutonFerme enCours={enCours} className="ka-ferme-large">
+        <span className="pq-choix" role="group" aria-label={t("choix_aria")}>
+          {choixDe(code).map((c) => (
+            <button
+              key={c}
+              type="button"
+              className="pq-pastille"
+              aria-pressed={rep === c}
+              disabled={enCours}
+              onClick={() =>
+                envoyer(() =>
+                  c === "pas_encore" ? mettreEnAttenteAction({ dossierId: vue.dossierId, question: code }) : repondreAction({ dossierId: vue.dossierId, question: code, valeur: c }),
+                )
+              }
+            >
+              {t(`q.${code}.choix.${c}`)}
+            </button>
+          ))}
+        </span>
+      </BoutonFerme>
       <MessageRetour message={message} />
     </div>
   );
@@ -210,7 +217,9 @@ function Prix({ vue }: { vue: VueParcours }) {
         <input className="pq-input" inputMode="decimal" autoComplete="off" required value={v} onChange={(e) => setV(e.target.value)} />
       </label>
       <div className="pq-rangee">
-        <button type="submit" className="pq-bouton" disabled={enCours}>{t("nav.enregistrer")}</button>
+        <BoutonFerme enCours={enCours}>
+          <button type="submit" className="pq-bouton" disabled={enCours}>{t("nav.enregistrer")}</button>
+        </BoutonFerme>
         <MessageRetour message={message} />
       </div>
     </form>
@@ -236,7 +245,9 @@ function Expiration({ vue }: { vue: VueParcours }) {
         <input className="pq-input" type="date" required value={v} onChange={(e) => setV(e.target.value)} />
       </label>
       <div className="pq-rangee">
-        <button type="submit" className="pq-bouton" disabled={enCours}>{t("nav.enregistrer")}</button>
+        <BoutonFerme enCours={enCours}>
+          <button type="submit" className="pq-bouton" disabled={enCours}>{t("nav.enregistrer")}</button>
+        </BoutonFerme>
         <MessageRetour message={message} />
       </div>
     </form>
@@ -265,7 +276,9 @@ function PaysPiece({ vue }: { vue: VueParcours }) {
         </select>
       </label>
       <div className="pq-rangee">
-        <button type="submit" className="pq-bouton" disabled={enCours || !v}>{t("nav.enregistrer")}</button>
+        <BoutonFerme ferme={!v} enCours={enCours} cle="conformite.parcours_pays">
+          <button type="submit" className="pq-bouton" disabled={enCours || !v}>{t("nav.enregistrer")}</button>
+        </BoutonFerme>
         <MessageRetour message={message} />
       </div>
     </form>
@@ -283,20 +296,22 @@ function Piece({ vue }: { vue: VueParcours }) {
         <span>{t("q.piece.numero")}</span>
         <input className="pq-input" autoComplete="off" maxLength={40} value={numero} onChange={(e) => setNumero(e.target.value)} />
       </label>
-      <div className="pq-choix" role="group" aria-label={t("choix_aria")}>
-        {choixDe("piece").map((c) => (
-          <button
-            key={c}
-            type="button"
-            className="pq-pastille"
-            aria-pressed={vue.details.piece.type === c}
-            disabled={enCours}
-            onClick={() => envoyer(() => repondreAction({ dossierId: vue.dossierId, question: "piece", valeur: c, numero }))}
-          >
-            {t(`q.piece.choix.${c}`)}
-          </button>
-        ))}
-      </div>
+      <BoutonFerme enCours={enCours} className="ka-ferme-large">
+        <span className="pq-choix" role="group" aria-label={t("choix_aria")}>
+          {choixDe("piece").map((c) => (
+            <button
+              key={c}
+              type="button"
+              className="pq-pastille"
+              aria-pressed={vue.details.piece.type === c}
+              disabled={enCours}
+              onClick={() => envoyer(() => repondreAction({ dossierId: vue.dossierId, question: "piece", valeur: c, numero }))}
+            >
+              {t(`q.piece.choix.${c}`)}
+            </button>
+          ))}
+        </span>
+      </BoutonFerme>
       <MessageRetour message={message} />
     </div>
   );
@@ -311,14 +326,16 @@ function Compte({ vue, code }: { vue: VueParcours; code: "compte" | "recoit" }) 
   const [v, setV] = useState({ titulaire: vue.details.compte.titulaire ?? "", raison: vue.details.compte.raison ?? "" });
   return (
     <div className="pq-form">
-      <div className="pq-choix" role="group" aria-label={t("choix_aria")}>
-        <button type="button" className="pq-pastille" aria-pressed={rep === "oui" && !non} disabled={enCours} onClick={() => envoyer(() => repondreAction({ dossierId: vue.dossierId, question: code, valeur: "oui" }))}>
-          {t(`q.${code}.choix.oui`)}
-        </button>
-        <button type="button" className="pq-pastille" aria-pressed={non} disabled={enCours} onClick={() => setNon(true)}>
-          {t(`q.${code}.choix.non`)}
-        </button>
-      </div>
+      <BoutonFerme enCours={enCours} className="ka-ferme-large">
+        <span className="pq-choix" role="group" aria-label={t("choix_aria")}>
+          <button type="button" className="pq-pastille" aria-pressed={rep === "oui" && !non} disabled={enCours} onClick={() => envoyer(() => repondreAction({ dossierId: vue.dossierId, question: code, valeur: "oui" }))}>
+            {t(`q.${code}.choix.oui`)}
+          </button>
+          <button type="button" className="pq-pastille" aria-pressed={non} disabled={enCours} onClick={() => setNon(true)}>
+            {t(`q.${code}.choix.non`)}
+          </button>
+        </span>
+      </BoutonFerme>
       {non ? (
         <form
           className="pq-form"
@@ -336,7 +353,9 @@ function Compte({ vue, code }: { vue: VueParcours; code: "compte" | "recoit" }) 
             <input className="pq-input" required minLength={3} maxLength={500} autoComplete="off" value={v.raison} onChange={(e) => setV((x) => ({ ...x, raison: e.target.value }))} />
           </label>
           <div className="pq-rangee">
-            <button type="submit" className="pq-bouton" disabled={enCours}>{t("nav.enregistrer")}</button>
+            <BoutonFerme enCours={enCours}>
+              <button type="submit" className="pq-bouton" disabled={enCours}>{t("nav.enregistrer")}</button>
+            </BoutonFerme>
           </div>
         </form>
       ) : null}
@@ -387,7 +406,9 @@ function Depot({ vue, code, type, apres }: { vue: VueParcours; code: CodeQuestio
         <input className="pq-input" type="file" name="fichier" accept="application/pdf,image/jpeg,image/png" required />
       </label>
       <div className="pq-rangee">
-        <button type="submit" className="pq-bouton" disabled={enCours}>{enCours ? t("nav.en_cours") : t("doc.envoyer")}</button>
+        <BoutonFerme enCours={enCours}>
+          <button type="submit" className="pq-bouton" disabled={enCours}>{enCours ? t("nav.en_cours") : t("doc.envoyer")}</button>
+        </BoutonFerme>
         <MessageRetour message={message} />
       </div>
     </form>
@@ -408,24 +429,26 @@ function Document({ vue, code }: P) {
       <p className="pq-note">
         {rbeFiche ? t("q.rbe.sur_fiche", { date: vue.details.rbe_fiche_le }) : type ? <EtatPiece vue={vue} type={type} /> : null}
       </p>
-      <div className="pq-choix" role="group" aria-label={t("choix_aria")}>
-        {choix.map((c) => (
-          <button
-            key={c}
-            type="button"
-            className="pq-pastille"
-            aria-pressed={c === "oui" || c === "oui_depose" ? rep === "oui" || rep === "oui_depose" || depot : rep === c}
-            disabled={enCours}
-            onClick={() => {
-              if (c === "oui_depose" || c === "oui") return setDepot(true);
-              setDepot(false);
-              envoyer(() => (c === "pas_encore" ? mettreEnAttenteAction({ dossierId: vue.dossierId, question: code }) : repondreAction({ dossierId: vue.dossierId, question: code, valeur: c })));
-            }}
-          >
-            {code === "original" && c === "oui" ? t("q.original.oui_distance") : t(`q.${code}.choix.${c}`)}
-          </button>
-        ))}
-      </div>
+      <BoutonFerme enCours={enCours} className="ka-ferme-large">
+        <span className="pq-choix" role="group" aria-label={t("choix_aria")}>
+          {choix.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className="pq-pastille"
+              aria-pressed={c === "oui" || c === "oui_depose" ? rep === "oui" || rep === "oui_depose" || depot : rep === c}
+              disabled={enCours}
+              onClick={() => {
+                if (c === "oui_depose" || c === "oui") return setDepot(true);
+                setDepot(false);
+                envoyer(() => (c === "pas_encore" ? mettreEnAttenteAction({ dossierId: vue.dossierId, question: code }) : repondreAction({ dossierId: vue.dossierId, question: code, valeur: c })));
+              }}
+            >
+              {code === "original" && c === "oui" ? t("q.original.oui_distance") : t(`q.${code}.choix.${c}`)}
+            </button>
+          ))}
+        </span>
+      </BoutonFerme>
       {depot && type ? <Depot vue={vue} code={code} type={type} apres="suivante" /> : null}
       <MessageRetour message={message} />
     </div>
@@ -457,14 +480,16 @@ function Justif({ vue }: { vue: VueParcours }) {
           </li>
         ))}
       </ul>
-      <div className="pq-choix" role="group" aria-label={t("choix_aria")}>
-        <button type="button" className="pq-pastille" aria-pressed={rep === "oui_depose" || depot} disabled={enCours} onClick={() => setDepot(true)}>
-          {t("q.justif.choix.oui_depose")}
-        </button>
-        <button type="button" className="pq-pastille" aria-pressed={rep === "non"} disabled={enCours} onClick={() => envoyer(() => repondreAction({ dossierId: vue.dossierId, question: "justif", valeur: "non" }))}>
-          {t("q.justif.choix.non")}
-        </button>
-      </div>
+      <BoutonFerme enCours={enCours} className="ka-ferme-large">
+        <span className="pq-choix" role="group" aria-label={t("choix_aria")}>
+          <button type="button" className="pq-pastille" aria-pressed={rep === "oui_depose" || depot} disabled={enCours} onClick={() => setDepot(true)}>
+            {t("q.justif.choix.oui_depose")}
+          </button>
+          <button type="button" className="pq-pastille" aria-pressed={rep === "non"} disabled={enCours} onClick={() => envoyer(() => repondreAction({ dossierId: vue.dossierId, question: "justif", valeur: "non" }))}>
+            {t("q.justif.choix.non")}
+          </button>
+        </span>
+      </BoutonFerme>
       {depot
         ? pieces.map((p) => (
             <div key={p} className="pq-form">
@@ -529,9 +554,11 @@ function Filtrage({ vue }: { vue: VueParcours }) {
         </p>
       ) : null}
       <div className="pq-rangee">
-        <button type="button" className="pq-bouton" disabled={lancer.enCours} onClick={() => lancer.envoyer(() => lancerFiltrageAction({ dossierId: vue.dossierId }), "rester")}>
-          {lancer.enCours ? t("nav.en_cours") : t("q.filtrage.lancer")}
-        </button>
+        <BoutonFerme enCours={lancer.enCours}>
+          <button type="button" className="pq-bouton" disabled={lancer.enCours} onClick={() => lancer.envoyer(() => lancerFiltrageAction({ dossierId: vue.dossierId }), "rester")}>
+            {lancer.enCours ? t("nav.en_cours") : t("q.filtrage.lancer")}
+          </button>
+        </BoutonFerme>
         <MessageRetour message={lancer.message} />
       </div>
       <p className="pq-sous-titre">{t("q.filtrage.ppe")}</p>
@@ -566,7 +593,9 @@ function Filtrage({ vue }: { vue: VueParcours }) {
             <input className="pq-input" type="file" name="preuve" accept="application/pdf" required />
           </label>
           <div className="pq-rangee">
-            <button type="submit" className="pq-bouton" disabled={ppe.enCours}>{t("q.filtrage.ppe_enregistrer")}</button>
+            <BoutonFerme enCours={ppe.enCours}>
+              <button type="submit" className="pq-bouton" disabled={ppe.enCours}>{t("q.filtrage.ppe_enregistrer")}</button>
+            </BoutonFerme>
             <MessageRetour message={ppe.message} />
           </div>
         </form>
@@ -596,33 +625,38 @@ function Signaux({ vue }: { vue: VueParcours }) {
         <strong>{niveau ? tl(`niveaux_risque.${niveau}`) : t("q.signaux.pas_encore")}</strong>
         <span className="pq-note">{niveau ? t(manuel && niveau === vue.details.risque.niveau ? "q.signaux.manuel" : "q.signaux.auto") : t("q.signaux.repondre_tous")}</span>
       </div>
-      <div>
-        {SIGNAUX.map((x) => (
-          <div className="pq-signal" key={x.colonne}>
-            <span>{tl(`signaux.${x.colonne}`)}</span>
-            <span className="pq-choix" role="group" aria-label={tl(`signaux.${x.colonne}`)}>
-              {([true, false] as const).map((v) => (
-                <button key={String(v)} type="button" className="pq-pastille pq-pastille-petite" aria-pressed={s[x.colonne] === v} disabled={enCours} onClick={() => repondre(x.colonne, v)}>
-                  {t(v ? "q.signaux.choix.oui" : "q.signaux.choix.non")}
-                </button>
-              ))}
+      {/* Une seule raison pour les 16 choix : ils se ferment ensemble. */}
+      <BoutonFerme enCours={enCours} className="ka-ferme-large">
+        <span>
+          {SIGNAUX.map((x) => (
+            <span className="pq-signal" key={x.colonne}>
+              <span>{tl(`signaux.${x.colonne}`)}</span>
+              <span className="pq-choix" role="group" aria-label={tl(`signaux.${x.colonne}`)}>
+                {([true, false] as const).map((v) => (
+                  <button key={String(v)} type="button" className="pq-pastille pq-pastille-petite" aria-pressed={s[x.colonne] === v} disabled={enCours} onClick={() => repondre(x.colonne, v)}>
+                    {t(v ? "q.signaux.choix.oui" : "q.signaux.choix.non")}
+                  </button>
+                ))}
+              </span>
             </span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </span>
+      </BoutonFerme>
       <div className="pq-rangee">
-        <button
-          type="button"
-          className="pq-bouton"
-          disabled={enCours}
-          onClick={() => {
-            const tous = Object.fromEntries(SIGNAUX.map((x) => [x.colonne, false])) as Record<ColonneSignal, boolean>;
-            setS(tous);
-            envoyer(() => enregistrerSignauxAction({ dossierId: vue.dossierId, signaux: tous }));
-          }}
-        >
-          {t("q.signaux.aucun")}
-        </button>
+        <BoutonFerme enCours={enCours}>
+          <button
+            type="button"
+            className="pq-bouton"
+            disabled={enCours}
+            onClick={() => {
+              const tous = Object.fromEntries(SIGNAUX.map((x) => [x.colonne, false])) as Record<ColonneSignal, boolean>;
+              setS(tous);
+              envoyer(() => enregistrerSignauxAction({ dossierId: vue.dossierId, signaux: tous }));
+            }}
+          >
+            {t("q.signaux.aucun")}
+          </button>
+        </BoutonFerme>
         <MessageRetour message={message} />
       </div>
       <RisqueManuel vue={vue} />
@@ -637,6 +671,8 @@ export function RisqueManuel({ vue }: { vue: VueParcours }) {
   const { enCours, message, envoyer } = useEnvoi(vue.reference, null);
   const unOui = Object.values(vue.instant.dossier.signaux).some((x) => x === true);
   const [v, setV] = useState({ niveau: "", justification: "" });
+  // Raison deja ecrite au-dessus des pastilles : reliee a celles qui sont fermees.
+  const idNote = useId();
   return (
     <details>
       <summary className="pq-lien">{t("risque_manuel.ouvrir")}</summary>
@@ -647,10 +683,17 @@ export function RisqueManuel({ vue }: { vue: VueParcours }) {
           envoyer(() => enregistrerRisqueManuelAction({ dossierId: vue.dossierId, ...v }), "rester");
         }}
       >
-        <p className="pq-note">{t(unOui ? "risque_manuel.seul_eleve" : "risque_manuel.aide")}</p>
+        <p id={idNote} className="pq-note">{t(unOui ? "risque_manuel.seul_eleve" : "risque_manuel.aide")}</p>
+        <p className="pq-rangee">
+          {(["faible", "moyen", "eleve"] as const).map((n) => (
+            <StatutExplique key={n} statut={`conf_risque.${n}`} compact>
+              <span className="pq-note">{tl(`niveaux_risque.${n}`)}</span>
+            </StatutExplique>
+          ))}
+        </p>
         <div className="pq-choix" role="group" aria-label={t("risque_manuel.niveau")}>
           {(["faible", "moyen", "eleve"] as const).map((n) => (
-            <button key={n} type="button" className="pq-pastille pq-pastille-petite" aria-pressed={v.niveau === n} disabled={unOui && n !== "eleve"} onClick={() => setV((x) => ({ ...x, niveau: n }))}>
+            <button key={n} type="button" className="pq-pastille pq-pastille-petite" aria-pressed={v.niveau === n} disabled={unOui && n !== "eleve"} aria-describedby={idNote} data-raison-ecrite onClick={() => setV((x) => ({ ...x, niveau: n }))}>
               {tl(`niveaux_risque.${n}`)}
             </button>
           ))}
@@ -660,7 +703,9 @@ export function RisqueManuel({ vue }: { vue: VueParcours }) {
           <textarea className="pq-input" required minLength={10} maxLength={2000} value={v.justification} onChange={(e) => setV((x) => ({ ...x, justification: e.target.value }))} />
         </label>
         <div className="pq-rangee">
-          <button type="submit" className="pq-bouton" disabled={enCours || !v.niveau}>{t("nav.enregistrer")}</button>
+          <BoutonFerme ferme={!v.niveau} enCours={enCours} cle="conformite.parcours_niveau">
+            <button type="submit" className="pq-bouton" disabled={enCours || !v.niveau}>{t("nav.enregistrer")}</button>
+          </BoutonFerme>
           <MessageRetour message={message} />
         </div>
       </form>
@@ -692,7 +737,9 @@ function Vigilance({ vue }: { vue: VueParcours }) {
       </div>
       {d.accord && d.accord_le ? <p className="pq-note">{t("q.vr.accord_le", { date: d.accord_le })}</p> : null}
       <div className="pq-rangee">
-        <button type="submit" className="pq-bouton" disabled={enCours}>{t("nav.enregistrer")}</button>
+        <BoutonFerme enCours={enCours}>
+          <button type="submit" className="pq-bouton" disabled={enCours}>{t("nav.enregistrer")}</button>
+        </BoutonFerme>
         <MessageRetour message={message} />
       </div>
     </form>
@@ -774,6 +821,13 @@ function Decision({ vue }: { vue: VueParcours }) {
           </button>
         ))}
       </div>
+      <p className="pq-rangee">
+        {choix.map((c) => (
+          <StatutExplique key={c} statut={`conf_decision.${c}`} compact>
+            <span className="pq-note">{t(`q.decision.choix.${c}`)}</span>
+          </StatutExplique>
+        ))}
+      </p>
       {v.decision === "sous_conditions" ? (
         <label className="pq-champ">
           <span>{t("q.decision.conditions")}</span>
@@ -811,9 +865,20 @@ function Decision({ vue }: { vue: VueParcours }) {
         </>
       ) : null}
       <div className="pq-rangee">
-        <button type="submit" className="pq-bouton" disabled={enCours || !v.decision || !v.validePar || (v.decision === "refuser" && !v.motif) || (accepte && !v.par)}>
-          {t("q.decision.enregistrer")}
-        </button>
+        <BoutonFerme
+          ferme={!v.decision || !v.validePar || (v.decision === "refuser" && !v.motif) || (accepte && !v.par)}
+          enCours={enCours}
+          cle={
+            !v.decision ? "conformite.parcours_decision"
+              : v.decision === "refuser" && !v.motif ? "conformite.parcours_motif"
+              : !v.validePar ? "conformite.parcours_validateur"
+              : "conformite.parcours_personne"
+          }
+        >
+          <button type="submit" className="pq-bouton" disabled={enCours || !v.decision || !v.validePar || (v.decision === "refuser" && !v.motif) || (accepte && !v.par)}>
+            {t("q.decision.enregistrer")}
+          </button>
+        </BoutonFerme>
         <MessageRetour message={message} />
       </div>
     </form>

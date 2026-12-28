@@ -2,6 +2,7 @@
 // (client, controles, documents, decision). Ouverture journalisee AVANT
 // toute lecture dechiffree (chargerFicheKyc).
 import { notFound, redirect } from "next/navigation";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { estRefContact } from "@/lib/crm/contacts-outils";
 import { chargerFicheKyc } from "@/lib/crm/kyc4-serveur";
@@ -16,14 +17,30 @@ export default async function EtapeKycPage({ params }: { params: Promise<{ ref: 
   const { user } = await requireAdminPage();
   const { ref, etape } = await params;
   if (!estEtapeKyc(etape)) notFound();
-  if (!estRefContact(ref)) return <MessageView code="introuvable" />;
+  if (!estRefContact(ref))
+    return (
+      <>
+        <AidePage route="/admin/contacts/[ref]/kyc/[etape]" />
+        <MessageView code="introuvable" />
+      </>
+    );
   const svc = supabaseService();
   const k = await chargerFicheKyc(svc, user.email ?? "inconnu", ref);
   if (!k.ok) {
     if (k.erreur === "fusionne" && k.garde && estRefContact(k.garde)) redirect(lienEtape(k.garde, etape));
-    return <MessageView code={k.erreur} />;
+    return (
+      <>
+        <AidePage route="/admin/contacts/[ref]/kyc/[etape]" />
+        <MessageView code={k.erreur} />
+      </>
+    );
   }
   const { data: reglages } = await svc.from("conformite_reglages").select("responsable_nom").eq("id", 1).maybeSingle();
   const gerant = typeof reglages?.responsable_nom === "string" && reglages.responsable_nom ? reglages.responsable_nom : null;
-  return <KycView vue={k.vue} etape={etape} gerant={gerant} />;
+  return (
+    <>
+      <AidePage route="/admin/contacts/[ref]/kyc/[etape]" />
+      <KycView vue={k.vue} etape={etape} gerant={gerant} />
+    </>
+  );
 }

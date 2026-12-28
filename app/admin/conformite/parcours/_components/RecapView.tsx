@@ -6,6 +6,9 @@
 // existantes que les questions ne reprennent pas, en lecture et modification
 // (formulaires existants de l'ecran du dossier, inchanges).
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { CODES_QUESTIONS, reponse, type LettreParcours } from "@/lib/conformite/parcours/questions";
 import type { VueParcours } from "@/lib/conformite/parcours/serveur";
@@ -26,6 +29,14 @@ export function RecapView({ vue }: { vue: VueParcours }) {
       <Fil vue={vue} />
       <Barre vue={vue} actuelle={null} />
       <div className="pq-col">
+        {/* Les cases de la barre sont des liens : leurs etats sont expliques ici. */}
+        <p className="pq-rangee">
+          {[...new Set(Object.values(vue.parties))].map((e) => (
+            <StatutExplique key={e} statut={`conf_segment.${e}`} compact>
+              <span className="pq-note">{t(`etats_partie.${e}`)}</span>
+            </StatutExplique>
+          ))}
+        </p>
         <h1 className="pq-titre">{t("recap.titre")}</h1>
         <p className="pq-aide">{t(reste.length ? "recap.aide" : "recap.aide_complet")}</p>
         {/* Questions faites mais fiche KYC pas entierement au vert : le dossier n'est pas complet. */}
@@ -43,7 +54,7 @@ export function RecapView({ vue }: { vue: VueParcours }) {
 
         <section className="pq-zone" aria-labelledby="pq-reste">
           <h2 className="pq-zone-titre" id="pq-reste">{t("recap.reste", { n: reste.length })}</h2>
-          {reste.length === 0 ? <p className="pq-note">{t("recap.rien")}</p> : null}
+          {reste.length === 0 ? <ListeVide cle="conformite.parcours_reste" /> : null}
           <div>
             {reste.map((q) => (
               <div className="pq-point" key={q} data-etat={vue.etats[q]}>
@@ -127,12 +138,16 @@ function Autres({ vue }: { vue: VueParcours }) {
           return (
             <div className="pq-ligne" key={champ}>
               <dt>{t(`autres.${champ}`)}</dt>
-              <dd className="pq-choix">
-                {([true, false] as const).map((x) => (
-                  <button key={String(x)} type="button" className="pq-pastille pq-pastille-petite" aria-pressed={v === x} disabled={vr.enCours} onClick={() => vr.envoyer(() => enregistrerVigilanceAutresAction({ dossierId: vue.dossierId, champ, valeur: x }), "rester")}>
-                    {t(x ? "oui" : "non")}
-                  </button>
-                ))}
+              <dd>
+                <BoutonFerme enCours={vr.enCours} className="ka-ferme-large">
+                  <span className="pq-choix">
+                    {([true, false] as const).map((x) => (
+                      <button key={String(x)} type="button" className="pq-pastille pq-pastille-petite" aria-pressed={v === x} disabled={vr.enCours} onClick={() => vr.envoyer(() => enregistrerVigilanceAutresAction({ dossierId: vue.dossierId, champ, valeur: x }), "rester")}>
+                        {t(x ? "oui" : "non")}
+                      </button>
+                    ))}
+                  </span>
+                </BoutonFerme>
               </dd>
             </div>
           );

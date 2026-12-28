@@ -14,6 +14,9 @@ import { lienPresse, lienRecherchePpe, mailtoSanctions, LIEN_GOAML } from "@/lib
 import { PERSONNES_MAPA } from "@/lib/crm/fiche";
 import { ETAPES_KYC, lienEtape, MOTIFS_REFUS, type ActionKyc, type CodeActionKyc, type DetailKyc, type EtapeKyc, type LigneKyc, type MotifRefus } from "@/lib/crm/kyc4-listes";
 import type { VueKyc } from "@/lib/crm/kyc4-serveur";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { ActionSigner } from "@/app/admin/conformite/_components/ActionSigner";
 import { kycAction } from "../[ref]/kyc/actions";
 
@@ -121,9 +124,11 @@ export function KycView({ vue, etape, gerant }: { vue: VueKyc; etape: EtapeKyc; 
           );
         }
         return (
-          <button key={i} type="button" className={`kq-btn kq-b-${a.style}`} disabled={enCours} onClick={() => lancer(a.code)}>
-            {libelle}
-          </button>
+          <BoutonFerme key={i} enCours={enCours}>
+            <button type="button" className={`kq-btn kq-b-${a.style}`} disabled={enCours} onClick={() => lancer(a.code)}>
+              {libelle}
+            </button>
+          </BoutonFerme>
         );
     }
   };
@@ -150,7 +155,9 @@ export function KycView({ vue, etape, gerant }: { vue: VueKyc; etape: EtapeKyc; 
       {choixValidateur}
       <p className="kq-consigne">{t("decision.consigne_accepter")}</p>
       <div className="kq-actions">
-        <button type="button" className="kq-btn kq-b-ok" disabled={enCours || !par || (!!vue.dossier && !validateur)} onClick={() => lancer("accepter", { par, validateur })}>{t("actions.confirmer_accepter")}</button>
+        <BoutonFerme ferme={!par || (!!vue.dossier && !validateur)} enCours={enCours} cle={!par ? "conformite.fiche_personne" : "conformite.fiche_validateur"}>
+          <button type="button" className="kq-btn kq-b-ok" disabled={enCours || !par || (!!vue.dossier && !validateur)} onClick={() => lancer("accepter", { par, validateur })}>{t("actions.confirmer_accepter")}</button>
+        </BoutonFerme>
       </div>
     </div>
   ) : panneau === "refuser" ? (
@@ -173,7 +180,9 @@ export function KycView({ vue, etape, gerant }: { vue: VueKyc; etape: EtapeKyc; 
         </div>
       ) : null}
       <div className="kq-actions">
-        <button type="button" className="kq-btn kq-b-probleme" disabled={enCours || !motif || (!!vue.dossier && !validateur)} onClick={() => lancer("refuser", { motif, validateur })}>{t("actions.confirmer_refuser")}</button>
+        <BoutonFerme ferme={!motif || (!!vue.dossier && !validateur)} enCours={enCours} cle={!motif ? "conformite.fiche_motif" : "conformite.fiche_validateur"}>
+          <button type="button" className="kq-btn kq-b-probleme" disabled={enCours || !motif || (!!vue.dossier && !validateur)} onClick={() => lancer("refuser", { motif, validateur })}>{t("actions.confirmer_refuser")}</button>
+        </BoutonFerme>
       </div>
     </div>
   ) : null;
@@ -204,10 +213,26 @@ export function KycView({ vue, etape, gerant }: { vue: VueKyc; etape: EtapeKyc; 
 
       {etape === "controles" ? (
         <div className="kq-actions">
-          <button type="button" className="kq-btn kq-b-principal" disabled={enCours} onClick={() => lancer("lancer_controles")}>{t("actions.lancer")}</button>
+          <BoutonFerme enCours={enCours}>
+            <button type="button" className="kq-btn kq-b-principal" disabled={enCours} onClick={() => lancer("lancer_controles")}>{t("actions.lancer")}</button>
+          </BoutonFerme>
         </div>
       ) : null}
-      {message ? <p className={`kq-message${message.ok ? "" : " kq-message-erreur"}`} role="status">{message.texte}</p> : null}
+      {message ? (
+        <p className={`kq-message${message.ok ? "" : " kq-message-erreur"}`} role="status">
+          {message.texte}
+          {message.ok ? null : <ErreurExpliquee cle="conformite.fiche" suite />}
+        </p>
+      ) : null}
+
+      {/* Une seule fois par ecran : ce que veulent dire les pastilles presentes. */}
+      <p className="kq-actions">
+        {[...new Set(vueEtape.sections.flatMap((s) => s.lignes.map((l) => l.etat)))].map((e) => (
+          <StatutExplique key={e} statut={`conf_fiche.${e}`} compact>
+            <span className={`kq-pastille kq-p-${e}`}>{t(`etats.${e}`)}</span>
+          </StatutExplique>
+        ))}
+      </p>
 
       {vueEtape.sections.map((s) => (
         <section key={s.cle} className="kq-section" aria-labelledby={`kq-${s.cle}`} id={`section-${s.cle}`}>

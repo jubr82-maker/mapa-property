@@ -8,6 +8,7 @@
 //   3. fichier telecharge, ou refus traduit.
 import { useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { reverifierCodeAction } from "../actions";
 
 const REFUS_CONNUS = ["session", "code_absent", "code_ancien", "passkey_absente", "journal"] as const;
@@ -96,9 +97,11 @@ export function ExportAed() {
           </label>
           <p className="k-note">{t("export.code_note")}</p>
           <div className="k-wrap">
-            <button type="submit" className="k-btn" disabled={enCours || code.length !== 6}>
-              {enCours ? t("export.en_cours") : t("export.valider")}
-            </button>
+            <BoutonFerme ferme={code.length !== 6} enCours={enCours} cle="conformite.export_code">
+              <button type="submit" className="k-btn" disabled={enCours || code.length !== 6}>
+                {enCours ? t("export.en_cours") : t("export.valider")}
+              </button>
+            </BoutonFerme>
             <button type="button" className="k-btn k-btn-ghost" onClick={() => { setOuvert(false); setCode(""); setMessage(null); }}>
               {t("export.annuler")}
             </button>

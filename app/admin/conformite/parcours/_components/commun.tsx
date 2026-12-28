@@ -6,6 +6,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { formatPrice } from "@/lib/format/numbers";
 import { nomPays } from "@/lib/geo/pays";
 import { choixDe, LETTRES_PARCOURS, premiereDePartie, QUESTIONS, type CodeQuestion, type LettreParcours } from "@/lib/conformite/parcours/questions";
@@ -74,6 +75,7 @@ export function MessageRetour({ message }: { message: Message }) {
   return (
     <p className="pq-message" data-ok={message.ok ? "true" : "false"} role={message.ok ? "status" : "alert"}>
       {message.texte}
+      {message.ok ? null : <ErreurExpliquee cle="conformite.parcours" suite />}
     </p>
   );
 }

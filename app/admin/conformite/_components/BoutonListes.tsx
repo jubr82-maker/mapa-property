@@ -12,6 +12,7 @@ import type { ResultatListeEcran } from "@/lib/conformite/sanctions/planificatio
 import { telechargerListesAction, type ResultatTelechargement } from "../listes-actions";
 import { dateCourte, nombre } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 export function BoutonListes({ vif = false }: { vif?: boolean }) {
   const t = useTranslations("admin_conformite");
@@ -50,9 +51,11 @@ export function BoutonListes({ vif = false }: { vif?: boolean }) {
   return (
     <div className="k-stack">
       <div className="k-wrap">
-        <button type="button" className={vif ? "k-btn k-btn-orange" : "k-btn"} onClick={lancer} disabled={enCours} aria-busy={enCours}>
-          {enCours ? t("listes_action.en_cours") : t("listes_action.bouton")}
-        </button>
+        <BoutonFerme enCours={enCours}>
+          <button type="button" className={vif ? "k-btn k-btn-orange" : "k-btn"} onClick={lancer} disabled={enCours} aria-busy={enCours}>
+            {enCours ? t("listes_action.en_cours") : t("listes_action.bouton")}
+          </button>
+        </BoutonFerme>
       </div>
       {resultat === "echec" && (
         <p className="k-error" role="alert">

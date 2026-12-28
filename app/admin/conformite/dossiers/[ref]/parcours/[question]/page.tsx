@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { estQuestion, suivante } from "@/lib/conformite/parcours/questions";
@@ -29,11 +30,28 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { ref, question } = await params;
   const { apres } = await searchParams;
   const reference = decodeURIComponent(ref);
-  if (!estQuestion(question)) return <RefusView raison="introuvable" reference={reference} />;
+  if (!estQuestion(question))
+    return (
+      <>
+        <AidePage route="/admin/conformite/dossiers/[ref]/parcours/[question]" />
+        <RefusView raison="introuvable" reference={reference} />
+      </>
+    );
   const r = await chargerParcours(svc, user.email ?? "inconnu", reference);
-  if (!r.ok) return <RefusView raison={r.erreur} reference={r.erreur === "introuvable" ? undefined : reference} />;
+  if (!r.ok)
+    return (
+      <>
+        <AidePage route="/admin/conformite/dossiers/[ref]/parcours/[question]" />
+        <RefusView raison={r.erreur} reference={r.erreur === "introuvable" ? undefined : reference} />
+      </>
+    );
   const base = `/admin/conformite/dossiers/${reference}/parcours`;
   // Apres une reponse, ou question ecartee par un branchement : la suivante qui s'applique.
   if (apres === "1" || r.vue.etats[question] === "sans_objet") redirect(`${base}/${suivante(question, r.vue.instant) ?? "recap"}`);
-  return <QuestionView vue={r.vue} code={question} />;
+  return (
+    <>
+      <AidePage route="/admin/conformite/dossiers/[ref]/parcours/[question]" />
+      <QuestionView vue={r.vue} code={question} />
+    </>
+  );
 }

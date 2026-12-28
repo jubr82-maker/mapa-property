@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { jourDeVersion, type EtatListe, type EtatPastille } from "@/lib/conformite/ecrans/espace";
 import { dateCourte, dateHeure, nombre } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 export const CLASSE_ETAT: Record<EtatPastille, string> = { ok: "k-ok", todo: "k-todo", warn: "k-warn", na: "k-na" };
 
@@ -39,7 +40,9 @@ export function EtatListesSanctions({ listes, bouton }: { listes: EtatListe[]; b
                 : t("listes.jamais")}
             </span>
           </span>
-          {ligne?.active ? <Pastille etat="ok">{t("listes.active")}</Pastille> : <Pastille etat="todo">{ligne ? t("listes.inactive") : t("listes.jamais")}</Pastille>}
+          <StatutExplique statut={ligne?.active ? "conf_liste.active" : ligne ? "conf_liste.inactive" : "conf_liste.jamais"} compact>
+            {ligne?.active ? <Pastille etat="ok">{t("listes.active")}</Pastille> : <Pastille etat="todo">{ligne ? t("listes.inactive") : t("listes.jamais")}</Pastille>}
+          </StatutExplique>
         </div>
       ))}
       {bouton}

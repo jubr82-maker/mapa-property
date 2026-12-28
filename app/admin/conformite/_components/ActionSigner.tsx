@@ -15,6 +15,7 @@ import { deposerDocumentSigneAction } from "../documents-actions";
 import { dateCourte } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 export function ActionSigner({ document, libelle, signataire, ouvert = false, aujourdhui, discret = false }: { document: CleDocumentSigne; libelle: string; signataire: string; ouvert?: boolean; aujourdhui: string; discret?: boolean }) {
   const t = useTranslations("admin_conformite");
@@ -93,9 +94,11 @@ export function ActionSigner({ document, libelle, signataire, ouvert = false, au
             )}
           </div>
           <div className="k-wrap">
-            <button type="submit" className="k-btn" disabled={enCours} aria-busy={enCours}>
-              {enCours ? t("actions.panneau.en_cours") : t("actions.panneau.deposer")}
-            </button>
+            <BoutonFerme enCours={enCours}>
+              <button type="submit" className="k-btn" disabled={enCours} aria-busy={enCours}>
+                {enCours ? t("actions.panneau.en_cours") : t("actions.panneau.deposer")}
+              </button>
+            </BoutonFerme>
           </div>
           {message && (
             <p className={message.ok ? "k-success" : "k-error"} role={message.ok ? "status" : "alert"}>

@@ -1,6 +1,7 @@
 // Chantier 2B (dec. 2026) : reglages de la conformite (ecran 14 du bilan 2A).
 // Les adresses e-mail du responsable et du suppleant sont affichees en
 // lecture seule : elles se changent par SQL seulement (declencheur du SQL 49).
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { supabaseService } from "@/lib/supabase-service";
 import { lireListes, lireReglages } from "../_components/lecture";
@@ -13,5 +14,10 @@ export default async function ReglagesConformitePage() {
   const svc = supabaseService();
   const { reglages, sql } = await lireReglages(svc);
   const listes = await lireListes(svc);
-  return <ReglagesView reglages={reglages} sqlManquant={sql} listes={listes} />;
+  return (
+    <>
+      <AidePage route="/admin/conformite/reglages" />
+      <ReglagesView reglages={reglages} sqlManquant={sql} listes={listes} />
+    </>
+  );
 }
