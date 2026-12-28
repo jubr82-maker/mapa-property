@@ -55,6 +55,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { isFilteredListOfMain, isMissingRelation } from "@/lib/pilotage/controle-core";
 import { loadConnectionAlerts } from "@/lib/admin/connections";
 import { isMissingColumn } from "@/lib/admin/seen-marks";
+import { toutesPages } from "@/lib/crm/pages";
 import { isPropertyToComplete, PROPERTY_GAP_COLUMNS, type PropertyGapInput } from "@/lib/admin/property-gaps";
 
 export type PendingCounts = Record<string, number>;
@@ -138,10 +139,12 @@ export async function googleToFix(svc: SupabaseClient): Promise<number> {
 export async function propertiesToComplete(svc: SupabaseClient): Promise<number> {
   // Biens non archives, comme l'onglet Actifs de la page ; sans la colonne
   // archived_at (SQL d'archivage pas execute), meme repli que la page.
-  const query = (withArchive: boolean) => {
-    const q = svc.from("properties").select(`id,${PROPERTY_GAP_COLUMNS}`).eq("is_published", true);
-    return (withArchive ? q.is("archived_at", null) : q).limit(5000);
-  };
+  // Lecture page par page, comme la page : la base rend 1 000 lignes au plus.
+  const query = (withArchive: boolean) =>
+    toutesPages((de, a) => {
+      const q = svc.from("properties").select(`id,${PROPERTY_GAP_COLUMNS}`).eq("is_published", true);
+      return (withArchive ? q.is("archived_at", null) : q).order("id").range(de, a);
+    });
   let { data, error } = await query(true);
   if (error && (isMissingColumn(error.code) || /archived_at/.test((error as { message?: string }).message ?? ""))) ({ data, error } = await query(false));
   if (error) return settle("properties", { count: 0, error });

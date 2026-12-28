@@ -58,7 +58,7 @@ function fakeClient(answer: (table: string, parts: string[]) => unknown) {
       const parts: string[] = [t];
       const q: Record<string, unknown> = {};
       const chain = (name: string) => (...a: unknown[]) => (parts.push(`${name}(${a.map((x) => JSON.stringify(x)).join(",")})`), q);
-      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "update", "maybeSingle", "lt", "lte"]) q[m] = chain(m);
+      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "range", "update", "maybeSingle", "lt", "lte"]) q[m] = chain(m);
       q.then = (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => {
         seen.push(parts.join("."));
         return Promise.resolve(answer(t, parts)).then(res, rej);
@@ -130,7 +130,7 @@ await test("pastilles : definitions exactes des quatre nouvelles", async () => {
   assert.equal(c.waitlist, 5);
   const head = 'select("*",{"count":"exact","head":true})';
   for (const s of [
-    'properties.select("id,property_type,price,price_on_demand,property_images(url,sort)").eq("is_published",true).is("archived_at",null).limit(5000)',
+    'properties.select("id,property_type,price,price_on_demand,property_images(url,sort)").eq("is_published",true).is("archived_at",null).order("id").range(0,999)',
     `reviews.${head}.is("reviewed_at",null)`,
     `leads.${head}.eq("type","waitlist").is("seen_at",null)`,
     `arcova_waitlist.${head}.is("seen_at",null)`,
@@ -141,6 +141,17 @@ await test("pastilles : definitions exactes des quatre nouvelles", async () => {
   for (const [href, key] of [["/admin/properties", "properties"], ["/admin/reviews", "reviews"], ["/admin/liste-attente", "waitlist"], ["/admin/arcova", "arcova"]]) {
     assert.ok(nav.includes(`{ href: "${href}", key: "${key}"`), key);
   }
+});
+await test("pastille Biens : au-dela de 1 000 biens publies, tous sont comptes (la base rend 1 000 lignes au plus)", async () => {
+  // Chaque lecture rend une page : 1 000 biens complets, puis 300 dont 7 incomplets.
+  const lignes = Array.from({ length: 1300 }, (_, i) => ({ id: String(i), property_type: TYPE_OK, price: 1, price_on_demand: false, property_images: i >= 1293 ? [] : photo }));
+  const { client, seen } = fakeClient((_t, parts) => {
+    const m = /range\((\d+),(\d+)\)/.exec(parts.join("."));
+    const de = m ? Number(m[1]) : 0;
+    return { data: lignes.slice(de, Math.min(m ? Number(m[2]) + 1 : 1000, de + 1000)), error: null };
+  });
+  assert.equal(await pending.propertiesToComplete(client), 7);
+  assert.equal(seen.length, 2);
 });
 await test("pastilles : colonne absente (SQL 48 pas execute) = pas de pastille, aucun message", async () => {
   const { client } = fakeClient((t) => (t === "reviews" || t === "arcova_waitlist" || t === "leads" ? { count: null, error: { code: "42703" } } : t === "properties" ? { data: [], error: null } : t === "controle_runs" ? { data: [], error: null } : { count: 0, error: null }));
