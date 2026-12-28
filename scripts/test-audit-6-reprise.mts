@@ -34,8 +34,8 @@ const { supabaseService } = await import("../lib/supabase-service");
 const R = await import("./restauration/rejouer-effacements.mjs");
 
 const ID = (n: number) => `00000000-0000-4000-8000-0000000006${n}`;
-const MAIL = "personne.effacee@domaine-test.lu";
-const TEL = "+352621000632";
+const MAIL = "personne.inventee@domaine-test.lu";
+const TEL = "+352621000062";
 const EFFACE = "2026-12-20T10:00:00.000Z";
 const LISTE = [{ empreinte: empreinteEmail(MAIL)!, efface_le: EFFACE }, { empreinte: empreinteTelephone(TEL)!, efface_le: EFFACE }];
 const fiche = (n: number, email: string | null, plus: Ligne = {}): Ligne => ({
@@ -47,8 +47,8 @@ const semer = () => {
   db.missing.clear();
   for (const k of Object.keys(db.tables)) delete db.tables[k];
   // La base restauree : la personne effacee est revenue, et sa conjointe (meme telephone) aussi.
-  db.tables.crm_contacts = [fiche(10, MAIL), fiche(11, "conjoint@domaine-test.lu")];
-  db.tables.leads = [lead(10, MAIL, "2026-12-01T08:00:00Z"), lead(11, "conjoint@domaine-test.lu", "2026-12-01T08:00:00Z")];
+  db.tables.crm_contacts = [fiche(10, MAIL), fiche(11, "autre@domaine-test.lu")];
+  db.tables.leads = [lead(10, MAIL, "2026-12-01T08:00:00Z"), lead(11, "autre@domaine-test.lu", "2026-12-01T08:00:00Z")];
 };
 const lignes: string[] = [];
 const rejouer = (appliquer: boolean) => {
@@ -72,7 +72,7 @@ await test("A32 : la personne effacee est de nouveau effacee partout, celle qui 
   assert.equal(await rejouer(true), 0);
   assert.equal(db.tables.crm_contacts[0].email, null);
   assert.equal(db.tables.crm_contacts[0].anonymise_le, EFFACE, "date d'origine gardee");
-  assert.doesNotMatch(JSON.stringify(ouvrirFormulaire("leads", db.tables.leads[0])), /Exemple10|personne\.effacee/);
+  assert.doesNotMatch(JSON.stringify(ouvrirFormulaire("leads", db.tables.leads[0])), /Exemple10|personne\.inventee/);
   assert.equal(JSON.stringify([db.tables.crm_contacts[1], db.tables.leads[1]]), autre);
   assert.deepEqual(db.tables.effacements.map((l) => l.empreinte).sort(), LISTE.map((l) => l.empreinte).sort(), "la liste est remise dans la base");
   // Relancer ne trouve plus rien.
@@ -89,7 +89,7 @@ await test("A32 : une demande recue apres l'effacement n'est jamais effacee ; el
 });
 await test("A32 : telephone seul, partage par une autre personne : rien n'est efface, signale", async () => {
   semer();
-  db.tables.crm_contacts = [fiche(10, null), fiche(11, "conjoint@domaine-test.lu")];
+  db.tables.crm_contacts = [fiche(10, null), fiche(11, "autre@domaine-test.lu")];
   db.tables.leads = [];
   const avant = etat();
   assert.equal(await rejouer(true), 1);

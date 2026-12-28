@@ -33,7 +33,7 @@ const db = installFakeSupabase({});
 const M = await import("../app/admin/emails/outlook-actions");
 const { empreinteEmail, ouvrir } = await import("../lib/conformite/chiffrement");
 
-const ADRESSE = "exemple.outlook@domaine-test.lu";
+const ADRESSE = "exemple.deux@domaine-test.lu";
 const CONTACT = "00000000-0000-4000-8000-0000000000c1";
 const depart = (accord: boolean | null = null) => {
   as("admin");
@@ -87,7 +87,7 @@ await test("e-mail prepare : note sur la fiche, une seule fois pour deux boutons
 });
 await test("personne sans fiche : l'e-mail est prepare, rien a noter", async () => {
   depart();
-  assert.equal(code(await copier("inconnu@domaine-test.lu")), "ok");
+  assert.equal(code(await copier("exemple90@domaine-test.lu")), "ok");
   assert.equal(db.tables.crm_historique.length, 0);
 });
 await test("aucun appel reseau exterieur", () => assert.deepEqual(db.blocked, []));

@@ -37,13 +37,13 @@ const journalMarche = (a: Ligne) => void journal().push({ action: a.p_action, de
 const ID = "00000000-0000-4000-8000-000000000501";
 const uuid = (n: number) => `00000000-0000-4000-9000-${String(n).padStart(12, "0")}`;
 const bienOff = { reference: "OFF-1", title: "Bien fictif", city_label: "Villefictive" };
-/** Une ligne fictive par table, avec son telephone ecrit « +352621000501 ». */
+/** Une ligne fictive par table, avec son telephone ecrit « +352621000051 ». */
 const LISTES: [string, "leads" | "mandats" | "offmarket_requests" | "estimation_requests", (n: number) => Ligne][] = [
-  ["leads", "leads", (n) => ({ first_name: "Personne", last_name: `Inventee${n}`, email: "exemple501@domaine-test.lu", phone: "+352621000501", type: "contact" })],
-  ["liste-attente", "leads", (n) => ({ first_name: "Personne", last_name: `Inventee${n}`, email: "exemple501@domaine-test.lu", phone: "+352621000501", type: "waitlist", message: "[RECHERCHE] maison" })],
-  ["mandats", "mandats", (n) => ({ client_name: `Inventee${n}`, client_email: "exemple501@domaine-test.lu", client_phone: "+352621000501", type_transaction: "vente", status: "actif" })],
-  ["offmarket-requests", "offmarket_requests", (n) => ({ prenom: "Personne", nom: `Inventee${n}`, email: "exemple501@domaine-test.lu", telephone: "+352621000501", property_id: ID, properties_offmarket: bienOff })],
-  ["estimations", "estimation_requests", (n) => ({ contact_name: `Inventee${n}`, contact_email: "exemple501@domaine-test.lu", contact_phone: "+352621000501", inputs: { type: "maison" }, engine: "v1", status: "new" })],
+  ["leads", "leads", (n) => ({ first_name: "Personne", last_name: `Inventee${n}`, email: "exemple501@domaine-test.lu", phone: "+352621000051", type: "contact" })],
+  ["liste-attente", "leads", (n) => ({ first_name: "Personne", last_name: `Inventee${n}`, email: "exemple501@domaine-test.lu", phone: "+352621000051", type: "waitlist", message: "[RECHERCHE] maison" })],
+  ["mandats", "mandats", (n) => ({ client_name: `Inventee${n}`, client_email: "exemple501@domaine-test.lu", client_phone: "+352621000051", type_transaction: "vente", status: "actif" })],
+  ["offmarket-requests", "offmarket_requests", (n) => ({ prenom: "Personne", nom: `Inventee${n}`, email: "exemple501@domaine-test.lu", telephone: "+352621000051", property_id: ID, properties_offmarket: bienOff })],
+  ["estimations", "estimation_requests", (n) => ({ contact_name: `Inventee${n}`, contact_email: "exemple501@domaine-test.lu", contact_phone: "+352621000051", inputs: { type: "maison" }, engine: "v1", status: "new" })],
 ];
 const remettre = () => {
   for (const t of ["leads", "mandats", "offmarket_requests", "estimation_requests", "security_journal", "admin_alerts", "bo_audit_log"]) db.tables[t] = [];
@@ -85,8 +85,8 @@ for (const nom of ["leads", "offmarket-requests", "liste-attente", "mandats"]) {
     remettre();
     const [, table, f] = LISTES.find((l) => l[0] === nom)!;
     semer(table, f, 2);
-    db.tables[table].push(scellerFormulaire(table, { id: uuid(9), created_at: "2026-01-02T08:00:00Z", ...f(9), phone: "+352621000999", telephone: "+352621000999", client_phone: "+352621000999" }));
-    assert.equal((await appeler(nom, `?q=${encodeURIComponent("+352 621 000 501")}`)).status, 200);
+    db.tables[table].push(scellerFormulaire(table, { id: uuid(9), created_at: "2026-01-02T08:00:00Z", ...f(9), phone: "+352621000099", telephone: "+352621000099", client_phone: "+352621000099" }));
+    assert.equal((await appeler(nom, `?q=${encodeURIComponent("+352 621 000 051")}`)).status, 200);
     assert.equal(journal()[0].item_count, 2);
   });
 }

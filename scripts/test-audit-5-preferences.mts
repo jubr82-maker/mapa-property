@@ -134,7 +134,7 @@ const doublon = async (de: Ligne) => {
 };
 const demande = (corps: unknown, url = "http://local.test/x") => new Request(url, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.9" }, body: typeof corps === "string" ? corps : JSON.stringify(corps) });
 const desinscrire = (token: string) => enregistrer(demande({ token, topics: [], unsubscribeAll: true }));
-const ADRESSE = "exemple.prefs@domaine-test.lu";
+const ADRESSE = "exemple.trois@domaine-test.lu";
 
 await test("F7 : desinscription, toutes les fiches de l'adresse passent en refus, avec la date", async () => {
   depart();

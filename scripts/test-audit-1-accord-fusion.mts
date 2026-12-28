@@ -80,7 +80,7 @@ await test("IA29 : modifier un contact dont l'accord est a demander ne note jama
 await test("G5 : un refus ne devient un accord que sur confirmation, et le changement est au journal", async () => {
   for (const v of [true, null]) {
     poser(contact(1, { consentement_offres: false, consentement_le: "2025-02-03" }));
-    const r = await A.enregistrerContactAction({ reference: REF, saisie: saisie({ consentement_offres: v, nom: "Autre" }) });
+    const r = await A.enregistrerContactAction({ reference: REF, saisie: saisie({ consentement_offres: v, nom: "Exemple 2" }) });
     assert.deepEqual([r.ok, (r as { erreur?: string }).erreur], [false, "accord_a_confirmer"]);
     assert.deepEqual([c(1).consentement_offres, c(1).consentement_le, clair(1).nom], [false, "2025-02-03", "Inventee 1"], "rien ecrit");
   }
@@ -188,12 +188,12 @@ await test("I156 : une fiche modifiee depuis la fusion demande une confirmation,
   poser(contact(1), contact(2));
   const r = await C.fusionner(svc, QUI, REF, "C-2026-0002", {}, LIB);
   assert.ok(r.ok);
-  Object.assign(c(1), preparerContact({ telephone: "+352691000777" }), { modifie_le: new Date(Date.now() + 3_600_000).toISOString() });
+  Object.assign(c(1), preparerContact({ telephone: "+352691000077" }), { modifie_le: new Date(Date.now() + 3_600_000).toISOString() });
   assert.deepEqual(await C.annulerFusion(svc, QUI, idFusion()), { ok: false, erreur: "fusion_modifiee" });
   assert.equal(c(2).fusionne_dans, uuid(1), "rien n'a bouge");
   assert.ok((await C.annulerFusion(svc, QUI, idFusion(), { confirmee: true, titre: "Annulation" })).ok);
   assert.equal(c(1).telephone, null);
-  assert.ok(db.tables.crm_historique.some((h) => String((ouvrir("crm_historique", h) as Ligne).texte ?? "").includes("+352691000777")), "la valeur remplacee est dans l'historique");
+  assert.ok(db.tables.crm_historique.some((h) => String((ouvrir("crm_historique", h) as Ligne).texte ?? "").includes("+352691000077")), "la valeur remplacee est dans l'historique");
 });
 await test("I163, I176 : une lecture en panne est dite sur la fiche, une panne n'est pas « introuvable »", async () => {
   for (const [t, quoi] of [["crm_historique", "historique"], ["crm_parties", "conformite"], ["crm_demandes", "demandes"]]) {

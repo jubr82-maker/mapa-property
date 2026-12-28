@@ -172,8 +172,8 @@ await test("A22 : le nom d'une vue enregistree n'est plus en clair, et se relit 
   const l = await U.listerVues(svc);
   assert.deepEqual(l.vues.map((v) => [v.nom, v.query]), [["Famille Inventee", "q=Inventee&projet=achat"]]);
   const { sceller } = await import("../lib/conformite/chiffrement");
-  db.tables.crm_vues_contacts = [sceller("crm_vues_contacts", { id: uuid(3), nom: "Ancienne", filtres: "projet=vente" })];
-  assert.deepEqual((await U.listerVues(svc)).vues.map((v) => v.nom), ["Ancienne"]);
+  db.tables.crm_vues_contacts = [sceller("crm_vues_contacts", { id: uuid(3), nom: "Ancien exemple", filtres: "projet=vente" })];
+  assert.deepEqual((await U.listerVues(svc)).vues.map((v) => v.nom), ["Ancien exemple"]);
 });
 await test("I178 : nombre de vues illisible, rien n'est enregistre", async () => {
   poser();

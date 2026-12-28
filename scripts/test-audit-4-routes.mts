@@ -179,7 +179,7 @@ await test("F11 : les etiquettes du site ne peuvent pas etre fabriquees dans un 
 
 await test("F18, G33 : une vraie personne n'est jamais prise pour un essai ; les adresses reservees ne sont pas enregistrees", async () => {
   for (const nom of TOUTES) {
-    for (const email of ["scan@domaine-test.lu", "scan.dupont@domaine-test.lu", "e2e.martin@domaine-test.lu", "marie@example.lu"]) assert.equal((await poster(nom, { email })).lignes.length, 1, `${nom} ${email}`);
+    for (const email of ["scan@domaine-test.lu", "scan.exemple@domaine-test.lu", "e2e.exemple@domaine-test.lu", "exemple@example.lu"]) assert.equal((await poster(nom, { email })).lignes.length, 1, `${nom} ${email}`);
     for (const email of ["e2e.x@mapaproperty.lu", "x@example.com", "x@essai.invalid"]) {
       const r = await poster(nom, { email });
       assert.deepEqual([r.status, r.lignes.length, envois.length], [200, 0, 0], `${nom} ${email}`);
@@ -189,8 +189,8 @@ await test("F18, G33 : une vraie personne n'est jamais prise pour un essai ; les
 
 await test("F12, I73 : une adresse valable est acceptee par toutes les routes, une adresse impossible refusee par toutes", async () => {
   for (const nom of TOUTES) {
-    for (const email of ["j@domaine-test.lu", "client@domaine-test.immo", "client@domaine-test.bank", "o'neil@domaine-test.ie"]) assert.equal((await poster(nom, { email })).status, 200, `${nom} ${email}`);
-    for (const email of ["client", "client@domaine", "client@@domaine.lu", "a b@domaine.lu", "a@domaine-test.lu,b@domaine-test.lu", "a@domaine..lu"]) assert.equal((await poster(nom, { email })).status, 400, `${nom} ${email}`);
+    for (const email of ["j@domaine-test.lu", "client@domaine-test.immo", "client@domaine-test.bank", "o'exemple@domaine-test.ie"]) assert.equal((await poster(nom, { email })).status, 200, `${nom} ${email}`);
+    for (const email of ["client", "client@domaine", "client@@domaine.lu", "a b@domaine-test.lu", "a@domaine-test.lu,b@domaine-test.lu", "a@domaine..lu"]) assert.equal((await poster(nom, { email })).status, 400, `${nom} ${email}`);
   }
 });
 

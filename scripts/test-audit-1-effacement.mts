@@ -63,12 +63,12 @@ const E = (await import("../lib/crm/effacement").catch(() => ({}))) as unknown a
 as("admin");
 const svc = supabaseService();
 const MAINTENANT = new Date("2026-12-28T10:00:00Z");
-const anonymiser = (ref: string) => anonymiserContact(svc, "admin@test.lu", ref, ref, MAINTENANT) as Promise<Retour>;
+const anonymiser = (ref: string) => anonymiserContact(svc, "agent@domaine-test.lu", ref, ref, MAINTENANT) as Promise<Retour>;
 
 const ID = (n: number) => `00000000-0000-4000-8000-00000000070${n}`;
 const REF = (n: number) => `C-2020-070${n}`;
 const MAIL = "personne.inventee@domaine-test.lu";
-const TEL = "+352621000701";
+const TEL = "+352621000071";
 const fiche = (n: number, plus: Ligne = {}): Ligne => ({
   id: ID(n), reference: REF(n), cree_le: "2020-01-01T08:00:00Z", type_contact: "personne_physique", langue: "fr", roles: ["vendeur"], types_bien: [], communes: [], options_bien: [], vend_types_bien: ["maison"],
   fusionne_dans: null, consentement_offres: null, consentement_le: null, anonymise_le: null, saluer_prenom: true, vend_commune: "Dudelange", vend_prix: 500000, origine_table: "leads", origine_id: `lead-${n}`, reference_apimo: `AP-${n}`, reference_externe: `EXT-${n}`,
@@ -82,7 +82,7 @@ const semer = () => {
   for (const t of Object.keys(db.tables)) db.tables[t] = [];
   const s = (n: number, table: "leads" | "estimation_requests" | "offmarket_requests" | "nda_requests" | "arcova_waitlist" | "mandats" | "property_search_private", l: Ligne): Ligne => scellerFormulaire(table, { id: ID(n), created_at: "2020-01-01T08:00:00Z", ...l });
   Object.assign(db.tables, {
-    crm_contacts: [fiche(1), fiche(2, { fusionne_dans: ID(1), fusionne_le: "2020-02-01T08:00:00Z" }), fiche(3, { ...preparerContact({ nom: "Autre", email: "autre@domaine-test.lu", telephone: "+352621000703" }) })],
+    crm_contacts: [fiche(1), fiche(2, { fusionne_dans: ID(1), fusionne_le: "2020-02-01T08:00:00Z" }), fiche(3, { ...preparerContact({ nom: "Exemple 3", email: "autre@domaine-test.lu", telephone: "+352621000073" }) })],
     crm_demandes: [{ id: "d1", contact_id: ID(1), recue_le: "2020-01-01T08:00:00Z", ...sceller("crm_demandes", { message: "Message de Inventee1", demande: "x" }) }],
     crm_historique: [{ id: "h1", contact_id: ID(1), le: "2020-01-01T08:00:00Z", type_echange: "note", ...sceller("crm_historique", { texte: "Note sur Inventee1" }) }],
     crm_fusions: [{ id: "f1", garde_id: ID(1), absorbe_id: ID(2), avant_garde: fiche(1), avant_absorbe: fiche(2), annulee_le: null, annulable_jusqu: "2020-03-01T08:00:00Z" }],
@@ -90,7 +90,7 @@ const semer = () => {
     crm_recherche_details: [{ contact_id: ID(1), delai: "annee", villages: ["Belair"] }],
     leads: [
       s(1, "leads", { first_name: "Personne", last_name: "Inventee1", email: MAIL, phone: TEL, message: "Bonjour", status: "new", user_agent: "Navigateur", workflow_history: [{ at: "2020-01-02", to: "contacted", note: "vu avec Inventee1" }] }),
-      s(2, "leads", { first_name: "Autre", last_name: "Autre", email: "autre@domaine-test.lu", phone: TEL, status: "new" }),
+      s(2, "leads", { first_name: "Client", last_name: "Exemple 2", email: "autre@domaine-test.lu", phone: TEL, status: "new" }),
     ],
     estimation_requests: [s(1, "estimation_requests", { contact_name: "Inventee1", contact_email: MAIL, contact_phone: TEL, status: "deleted", ip_hash: "abc", inputs: { commune: "Dudelange", contactEmail: MAIL, contactName: "Inventee1", adresseBien: "1 rue du Test" }, internal_output: { total: 1, inputs_snapshot: { commune: "Dudelange", contactEmail: MAIL } } })],
     offmarket_requests: [s(1, "offmarket_requests", { prenom: "Personne", nom: "Inventee1", email: MAIL, telephone: TEL })],
@@ -183,13 +183,13 @@ await test("import Apimo : la personne effacee est ignoree et comptee, jamais re
   assert.equal(e.valeur.bloque([empreinteTelephone(TEL)], "2026-12-29T00:00:00Z"), false, "demande recue apres l'effacement");
   assert.equal(e.valeur.bloque([empreinteEmail("autre@domaine-test.lu")], null), false);
   // Une vraie ligne de fichier, dans l'apercu puis dans l'import.
-  const lignes = [{ n: 2, v: { nom: "Inventee1", prenom: "Personne", email: MAIL, telephone: TEL } }, { n: 3, v: { nom: "Nouvelle", prenom: "Personne", email: "nouvelle@domaine-test.lu" } }];
+  const lignes = [{ n: 2, v: { nom: "Inventee1", prenom: "Personne", email: MAIL, telephone: TEL } }, { n: 3, v: { nom: "Fictive", prenom: "Personne", email: "exemple704@domaine-test.lu" } }];
   const opts = { genre: "contacts", paysDefaut: "LU", types: {}, langues: {}, langueDefaut: "fr", listes: {}, listesConnues: { categorie: [], etape: [], origine: [], origine_precise: [], type: [] }, libelles: { champs: {} } } as never;
   const a = await I.analyserLignes(svc, lignes as never, opts);
   assert.ok(a.ok, (a as Retour).erreur);
   assert.deepEqual(a.valeur.map((x) => x.etat), ["efface", "nouveau"]);
   db.tables.crm_imports = [{ id: ID(9), numero: "IMP-1", cree_le: "2026-12-28T08:00:00Z", statut: "en_cours", details: {}, lignes_total: 2 }];
-  const b = await I.importerLignes(svc, "admin@test.lu", ID(9), lignes as never, { ...(opts as object), doublons: "completer" } as never);
+  const b = await I.importerLignes(svc, "agent@domaine-test.lu", ID(9), lignes as never, { ...(opts as object), doublons: "completer" } as never);
   assert.ok(b.ok, (b as Retour).erreur);
   assert.deepEqual([b.valeur.effaces, b.valeur.crees], [1, 1]);
   assert.equal(db.tables.crm_contacts.length, 4);
@@ -224,7 +224,7 @@ await test("table effacements absente ou illisible : import et reprise s'arreten
 await test("personne : la liste montre tout, sans un nom, et ne modifie rien", async () => {
   semer();
   const avant = JSON.stringify([db.tables.crm_contacts, db.tables.leads, db.tables.crm_fusions]);
-  const r = await E.listerPersonne(svc, "admin@test.lu", MAIL.toUpperCase());
+  const r = await E.listerPersonne(svc, "agent@domaine-test.lu", MAIL.toUpperCase());
   assert.ok(r.ok);
   const l = r.valeur.lignes;
   for (const t of ["crm_contacts", "crm_demandes", "crm_historique", "crm_fusions", ...FORMS]) assert.ok(l.some((x) => x.table === t && x.decision === "effacable"), `${t} absent de la liste`);
@@ -236,15 +236,15 @@ await test("personne : la liste montre tout, sans un nom, et ne modifie rien", a
 });
 await test("personne : effacement refuse sans la bonne liste, puis fait pour elle", async () => {
   semer();
-  const l = await E.listerPersonne(svc, "admin@test.lu", MAIL);
+  const l = await E.listerPersonne(svc, "agent@domaine-test.lu", MAIL);
   assert.ok(l.ok);
-  for (const s of [undefined, "", true, "0".repeat(64)]) assert.equal(((await E.effacerPersonne(svc, "admin@test.lu", MAIL, s)) as Retour).erreur, "liste_changee");
+  for (const s of [undefined, "", true, "0".repeat(64)]) assert.equal(((await E.effacerPersonne(svc, "agent@domaine-test.lu", MAIL, s)) as Retour).erreur, "liste_changee");
   db.tables.leads.push(scellerFormulaire("leads", { id: ID(8), email: MAIL, status: "new" }));
-  assert.equal(((await E.effacerPersonne(svc, "admin@test.lu", MAIL, l.valeur.signature)) as Retour).erreur, "liste_changee", "une demande arrivee entre-temps");
+  assert.equal(((await E.effacerPersonne(svc, "agent@domaine-test.lu", MAIL, l.valeur.signature)) as Retour).erreur, "liste_changee", "une demande arrivee entre-temps");
   assert.ok(contact(1).email);
-  const l2 = await E.listerPersonne(svc, "admin@test.lu", MAIL);
+  const l2 = await E.listerPersonne(svc, "agent@domaine-test.lu", MAIL);
   assert.ok(l2.ok);
-  const r = await E.effacerPersonne(svc, "admin@test.lu", MAIL, l2.valeur.signature, MAINTENANT);
+  const r = await E.effacerPersonne(svc, "agent@domaine-test.lu", MAIL, l2.valeur.signature, MAINTENANT);
   assert.ok(r.ok, (r as Retour).erreur);
   vide(contact(1), ["email", "telephone"]);
   assert.ok(contact(3).email, "autre personne touchee");
@@ -255,13 +255,13 @@ await test("personne cliente : fiche et affaire gardees avec la raison, formulai
   db.tables.crm_parties = [{ id: ID(5), contact_id: ID(2), affaire_id: ID(6), role: "vendeur" }];
   db.tables.crm_affaires = [{ id: ID(6), reference: "A-2020-0001" }];
   db.tables.kyc_dossiers = [{ id: ID(7), reference: "KYC-2020-0001", partie_id: ID(5) }];
-  const l = await E.listerPersonne(svc, "admin@test.lu", TEL);
+  const l = await E.listerPersonne(svc, "agent@domaine-test.lu", TEL);
   assert.ok(l.ok);
   const de = (t: string) => l.valeur.lignes.filter((x) => x.table === t);
   assert.ok(de("crm_contacts").some((x) => x.id === ID(1) && x.decision === "a_garder" && x.raison === "conformite"), "la fiche gardee par la fusion suit sa fiche absorbee");
   assert.equal(de("crm_affaires")[0].decision, "a_garder");
   assert.equal(de("kyc_dossiers")[0].decision, "a_garder");
-  await E.effacerPersonne(svc, "admin@test.lu", TEL, l.valeur.signature, MAINTENANT);
+  await E.effacerPersonne(svc, "agent@domaine-test.lu", TEL, l.valeur.signature, MAINTENANT);
   assert.ok(contact(1).email, "fiche d'un client effacee");
 });
 await test("personne : une lecture en panne arrete la liste ; saisie sans e-mail ni telephone refusee", async () => {

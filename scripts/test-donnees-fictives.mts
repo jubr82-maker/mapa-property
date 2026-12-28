@@ -46,7 +46,16 @@ const MOTS_EMAIL = new Set([
   "e2e", "scan", "contact", "autre", "compte", "boite", "responsable", "suppleant", "agent", "personne", "parti", "refus",
   "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix",
 ]);
-const emailAutorise = (e: string): boolean => {
+// Adresses dont le domaine lui-meme est l'objet de l'essai (« gmial.com »,
+// extension longue, « exemple.lu » qui n'est pas « example »). Exactes, dans
+// ces seuls fichiers ; rien n'y est jamais envoye.
+const EMAILS_EXACTS: Record<string, readonly string[]> = {
+  "scripts/proof-t7.mjs": ["exemple100@exemple.lu"],
+  "scripts/test-audit-4-navigateur.mts": ["client.exemple@gmial.com", "client.exemple@gmail.com"],
+  "scripts/test-audit-4-routes.mts": ["client@domaine-test.immo", "client@domaine-test.bank", "exemple@domaine-test.ie"],
+};
+const emailAutorise = (e: string, fichier: string): boolean => {
+  if (EMAILS_EXACTS[fichier]?.includes(e)) return true;
   const [local, domaine] = e.toLowerCase().split("@");
   // Image nommee comme une adresse (« logo@2x.png ») : pas une adresse.
   if (/\.(png|jpe?g|webp|svg|gif|avif)$/.test(domaine)) return true;
@@ -54,7 +63,7 @@ const emailAutorise = (e: string): boolean => {
   if (e === "noreply@anthropic.com") return true;
   // Domaine fictif du projet, ou reserve aux essais (RFC 2606 : example.*,
   // *.test, *.invalid), toujours avec une partie locale fictive.
-  const domaineEssai = /^domaine-test(-[a-z-]+)?\.lu$/.test(domaine) || /^example\.[a-z]+$/.test(domaine) || /\.(test|invalid)$/.test(domaine);
+  const domaineEssai = /^domaine-test(-[a-z-]+)?\.lu$/.test(domaine) || /^example\.[a-z]+$/.test(domaine) || /\.example\.(com|net|org)$/.test(domaine) || /\.(test|invalid)$/.test(domaine);
   if (domaineEssai && local.split(/[.+_-]+/).every((m) => !m || /^\d+$/.test(m) || /^[a-z]{1,2}$/.test(m) || MOTS_EMAIL.has(m) || RACINE_FICTIVE.test(m))) return true;
   if (domaine === "mapagroup.org" || domaine === "mapaproperty.lu" || domaine.endsWith(".mapaproperty.lu")) return true;
   if (domaine.startsWith("mapagroup.org.")) return true; // adresse piege (tests de securite)
@@ -92,6 +101,13 @@ const VALEURS_EXACTES: Record<string, readonly string[]> = {
   "scripts/security/menu-admin-checks.ts": ["Mes favoris", "Contactfictif"],
   "scripts/test-audit-p2-historique.mts": ["ARCOVA"],
   "scripts/test-helpers/rendu-statique.ts": ["Link ou redirect de @/i18n/navigation (lit la langue de la requete cote serveur)"],
+  "scripts/test-audit-3-contacts.mts": ["Zed", "Kronsteg", "Zed Kronsteg", "M. et Mme KRONSTEG Zed", "Zed Kro${lettres(10_000 + i)}"],
+  "scripts/test-audit-3-conversation.mts": ["Oskar", "Kronsteg"],
+  "scripts/test-audit-3-journal.mts": ["Wendeline", "Ozymarck"],
+  "scripts/test-audit-5-envoi.mts": ["Prenomfictif", "Nomfictif"],
+  // Libelles, pas des personnes : lots d'un immeuble, vue enregistree, modele d'e-mail.
+  "scripts/test-audit-6-sql.mts": ["Boulangerie Exemple", "Bureau du deuxieme", "Appartement 3B"],
+  "scripts/captures-2b/ecrans-contacts.tsx": ["Maisons à Steinfort", "Suivi de la demande"],
   "scripts/captures-2b/ecrans-envois-clients.tsx": ["Client Exemple 3 avec un nom de famille composé très long"],
 };
 // Variantes visiblement fausses des mots de la forme fictive, pour les tests
@@ -160,7 +176,7 @@ for (const p of fichiers) {
   for (const m of s.matchAll(RE_EMAIL)) {
     const avant = s.slice(Math.max(0, (m.index ?? 0) - 12), m.index);
     if (/:\/\/[^\s]*$/.test(avant) || /:[^\s/]*$/.test(avant)) continue; // identifiant d'adresse de connexion (scheme://user:pass@hote)
-    if (!emailAutorise(m[0])) emails.push(ligne(m));
+    if (!emailAutorise(m[0], rel)) emails.push(ligne(m));
   }
   const tels: number[] = [];
   for (const m of s.matchAll(RE_TEL)) {

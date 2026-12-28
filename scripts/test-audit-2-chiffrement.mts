@@ -43,7 +43,7 @@ const svc = supabaseService();
 as("admin");
 
 const ID = "00000000-0000-4000-8000-000000000001";
-const QUI = "admin@domaine-test.lu";
+const QUI = "agent@domaine-test.lu";
 const TEXTE = "Client Exemple connu depuis dix ans, revenus réguliers";
 const signaux = (v: boolean | null) => Object.fromEntries(SIGNAUX.map((s) => [s.colonne, v]));
 const semer = (plus: Ligne = {}) => {

@@ -154,7 +154,7 @@ await test("G13 : le compteur de la base, commun a tous les serveurs, est respec
 await test("F15 : une meme adresse ne recoit pas des dizaines d'accuses, sans faire croire a une panne", async () => {
   depart();
   let bons = 0;
-  for (let i = 0; i < 12; i++) if ((await sendMail(mail({ to: "victime@domaine-test.lu" }))).ok) bons++;
+  for (let i = 0; i < 12; i++) if ((await sendMail(mail({ to: "exemple157@domaine-test.lu" }))).ok) bons++;
   assert.ok(bons >= 3 && bons <= 8, String(bons));
   assert.equal((await sendMail(mail())).ok, true, "les autres recoivent toujours le leur");
   const lignes = db.tables.email_log.slice(0, -1).map((l) => ({ created_at: String(l.created_at), success: l.success === true, failure_reason: l.failure_reason as string | null }));

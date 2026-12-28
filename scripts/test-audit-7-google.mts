@@ -5,7 +5,7 @@ import { strict as assert } from "node:assert";
 import { generateKeyPairSync } from "node:crypto";
 
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
-process.env.GOOGLE_SERVICE_ACCOUNT_KEY = JSON.stringify({ client_email: "essai@exemple.invalid", private_key: privateKey });
+process.env.GOOGLE_SERVICE_ACCOUNT_KEY = JSON.stringify({ client_email: "exemple1@exemple.invalid", private_key: privateKey });
 process.env.GA4_PROPERTY_ID = "123";
 
 const appels: { hote: string; delai: boolean }[] = [];
