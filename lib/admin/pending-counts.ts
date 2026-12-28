@@ -127,7 +127,10 @@ export async function googleToFix(svc: SupabaseClient): Promise<number> {
   // differente » sont lues (url et canonique) pour retirer les listes filtrees.
   const [all, canon] = await Promise.all([
     svc.from("controle_results").select("*", { count: "exact", head: true }).in("run_id", ids).eq("category", "a_corriger"),
-    svc.from("controle_results").select("url,check_key,gc:details->>googleCanonical").in("run_id", ids).eq("category", "a_corriger").eq("check_key", "g_canonical_other").limit(5000),
+    // Page par page : la base rend 1 000 lignes au plus par lecture.
+    toutesPages((de, a) =>
+      svc.from("controle_results").select("url,check_key,gc:details->>googleCanonical").in("run_id", ids).eq("category", "a_corriger").eq("check_key", "g_canonical_other").order("id").range(de, a),
+    ),
   ]);
   if (all.error || canon.error) return settle("controle_results", { count: 0, error: all.error ?? canon.error });
   const rows = (canon.data ?? []) as unknown as { url: string; check_key: string; gc: string | null }[];

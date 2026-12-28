@@ -82,7 +82,7 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
   has(`elena_unanswered.${head}.is("handled_at",null)`);
   has(`admin_alerts.${head}.like("key","consultation:%").is("acknowledged_at",null)`);
   has(`controle_results.${head}.in("run_id",[7,8]).eq("category","a_corriger")`);
-  has('controle_results.select("url,check_key,gc:details->>googleCanonical").in("run_id",[7,8]).eq("category","a_corriger").eq("check_key","g_canonical_other").limit(5000)');
+  has('controle_results.select("url,check_key,gc:details->>googleCanonical").in("run_id",[7,8]).eq("category","a_corriger").eq("check_key","g_canonical_other").order("id").range(0,999)');
   // Aucune lecture hors des tables des pastilles (Sante et Tableau de bord : pas de pastille).
   const allowed = new Set(["properties", "leads", "estimation_requests", "offmarket_requests", "mandats", "arcova_waitlist", "reviews", "elena_unanswered", "admin_alerts", "controle_runs", "controle_results", "crm_contacts", "kyc_dossiers", "kyc_alertes", "crm_affaires"]);
   const tables = seen.map((s) => s.split(".")[0]);

@@ -153,6 +153,28 @@ await test("pastille Biens : au-dela de 1 000 biens publies, tous sont comptes (
   assert.equal(await pending.propertiesToComplete(client), 7);
   assert.equal(seen.length, 2);
 });
+await test("pastille Controle Google : au-dela de 1 000 canoniques differentes, toutes les listes filtrees sont retirees", async () => {
+  // 1 300 points a corriger, tous « canonique differente », dont 1 293 listes filtrees : 7 restent.
+  const lignes = Array.from({ length: 1300 }, (_, i) => ({ url: i >= 1293 ? `https://mapaproperty.lu/en/x${i}` : "https://mapaproperty.lu/en/biens?transaction=sale", check_key: "g_canonical_other", gc: "https://mapaproperty.lu/en/biens" }));
+  const { client, seen } = fakeClient((t, parts) => {
+    if (t === "controle_runs") return { data: [{ id: 7 }], error: null };
+    const requete = parts.join(".");
+    if (requete.includes('"head":true')) return { count: 1300, error: null };
+    const m = /range\((\d+),(\d+)\)/.exec(requete);
+    const de = m ? Number(m[1]) : 0;
+    return { data: lignes.slice(de, Math.min(m ? Number(m[2]) + 1 : 1000, de + 1000)), error: null };
+  });
+  assert.equal(await pending.googleToFix(client), 7);
+  const pages = seen.filter((s) => s.includes("googleCanonical"));
+  assert.deepEqual(pages.map((s) => s.slice(s.indexOf(".order("))), ['.order("id").range(0,999)', '.order("id").range(1000,1999)']);
+});
+await test("pastille Controle Google : lecture en panne = 0, jamais un nombre faux", async () => {
+  const { client } = fakeClient((t, parts) => {
+    if (t === "controle_runs") return { data: [{ id: 7 }], error: null };
+    return parts.join(".").includes('"head":true') ? { count: 1300, error: null } : { data: null, error: { code: "57014" } };
+  });
+  assert.equal(await errorsDuring(async () => assert.equal(await pending.googleToFix(client), 0)), 1);
+});
 await test("pastilles : colonne absente (SQL 48 pas execute) = pas de pastille, aucun message", async () => {
   const { client } = fakeClient((t) => (t === "reviews" || t === "arcova_waitlist" || t === "leads" ? { count: null, error: { code: "42703" } } : t === "properties" ? { data: [], error: null } : t === "controle_runs" ? { data: [], error: null } : { count: 0, error: null }));
   let c: Record<string, number> = {};
