@@ -8,12 +8,10 @@
  * Observatoire de l'Habitat). Pas de dépendance DB : le moteur est pur, testable,
  * sans I/O. Inputs reçoit tout le nécessaire en argument.
  *
- * Pondération par défaut (réglable via opts.weights) :
- *   - Hédoniste enrichi      : 35%
- *   - STATEC référentiel     : 30%
- *   - Comparaison directe    : 20%
- *   - Coût de remplacement   : 10%
- *   - Capitalisation         :  5%
+ * Pondération par défaut (DEFAULT_WEIGHTS, réglable via opts.weights) :
+ *   - Observatoire           : 70% (100% sans vente comparable)
+ *   - Comparaison directe    : 30% (seulement avec au moins une vente comparable)
+ *   - Les 4 autres méthodes  :  0% (affichées dans l'admin, sans effet sur le prix)
  *
  * Output split :
  *   - client_output : 3 prix (low/mid/high) + confidence : affichage public
@@ -691,33 +689,6 @@ export const DEFAULT_WEIGHTS: MethodWeights = {
 // ============================================================================
 // Coefficients (TEGoVA EVS + Observatoire Habitat + ajustements MAPA)
 // ============================================================================
-
-/**
- * État : coefficient multiplicateur sur prix de base m².
- *
- * Recalibration POL2-6 (2026-05-19) : le brief définit l'état « bon » comme
- * −5/−10 % vs la baseline « neuf ». On retient le milieu (−7,5 %) :
- *   new = 1.20 (réf neuf) ; renovated = new −5 % ≈ 1.13 ;
- *   good = new −7,5 % ≈ 1.11 ; to_renovate = 0.80 (décote travaux ~33 % vs neuf).
- * Cf. docs/qa/EVS_RECALIBRATION_2026-05-18.md (TEGoVA EVS 2020 + Observatoire).
- */
-// Sprint C7 : PropertyState etendu de 4 a 7 valeurs (mapping doux des
-// anciennes : renovated → excellent). Cette table reste utilisee par les
-// methodes legacy code-mort (methodHedonic / methodStatecReference /
-// estimateApartment / estimateHouse). Les nouveaux etats (excellent / fair /
-// major_works) heritent par defaut des coefs proches pour eviter une
-// regression silencieuse des fixtures maisons (qui continuent d'utiliser
-// estimateHouse → STATE_COEF).
-const STATE_COEF: Record<PropertyState, number> = {
-  to_renovate: 0.8,
-  good: 1.11,
-  renovated: 1.13,
-  new: 1.2,
-  // Sprint C7 ajouts (alignes sur valeurs proches existantes pour code mort) :
-  excellent: 1.13, // alias renovated
-  fair: 0.95, // entre to_renovate (0.8) et good (1.11)
-  major_works: 0.7, // pire que to_renovate
-};
 
 /**
  * Classe énergétique : coefficient (impact sur prix au m²).
