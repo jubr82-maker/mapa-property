@@ -84,7 +84,8 @@ export async function rejouerEffacements(o: { svc: SupabaseClient; effacements: 
       continue;
     }
     if (o.appliquer) {
-      const r = await effacerPersonne(o.svc, QUI, saisie, l.valeur.signature, new Date(siennes[0].date));
+      // Demandes recentes confirmees : deja effacees une fois a cette date, et toutes plus vieilles que l'effacement (verifie ci-dessus).
+      const r = await effacerPersonne(o.svc, QUI, saisie, l.valeur.signature, new Date(siennes[0].date), true);
       if (!r.ok) throw new Error(`effacement interrompu (${r.erreur}), ${faites} personne(s) deja refaite(s) : relancer.`);
     }
     faites++;

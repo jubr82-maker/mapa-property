@@ -9159,6 +9159,10 @@
     "effacer": "Effacer ces données",
     "confirmer": "Oui, effacer définitivement",
     "confirmer_aide": "Cet effacement ne s'annule pas.",
+    "recentes_titre": "Attention, cette personne a fait une demande il y a moins de trois ans. Elle sera effacée aussi.",
+    "recente_le": "{table}, le {date}",
+    "recente_sans_date": "{table}, date inconnue",
+    "recentes_confirmer": "J'ai vu ces demandes récentes. La personne demande bien l'effacement de toutes ses données.",
     "annuler": "Annuler",
     "en_cours": "Effacement en cours",
     "fait": "Effacement terminé : {effacees, plural, one {# fiche ou demande effacée} other {# fiches ou demandes effacées}}, {gardees, plural, =0 {aucune ligne gardée} one {# ligne gardée ou à vérifier} other {# lignes gardées ou à vérifier}}.",
@@ -9174,6 +9178,7 @@
       "journal": "Le journal des accès est indisponible : rien n'est effacé.",
       "lecture_incomplete": "Une partie des données n'a pas pu être lue : rien n'est effacé. Réessayez dans un instant.",
       "ecriture": "L'effacement n'est pas terminé : une partie des données reste. Cherchez de nouveau la personne, puis recommencez.",
+      "demande_recente": "Cette personne a fait une demande il y a moins de trois ans : rien n'est effacé. Vieille fiche : lancez la reprise des demandes pour rattacher la demande au contact. Si la personne demande elle-même l'effacement : « Effacer les données d'une personne », sur sa fiche.",
       "cle": "La clé de chiffrement manque : l'effacement n'est pas terminé.",
       "sql78b": "Mise à jour de la base à faire : lancez le SQL 78b dans Supabase. Rien n'est effacé."
     }

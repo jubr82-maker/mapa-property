@@ -151,6 +151,43 @@ await test("telephone partage, fiche sans e-mail : la demande qui porte l'e-mail
   assert.ok(l.ok);
   assert.deepEqual([...new Set(l.valeur.lignes.filter((x) => x.table === "leads").map((x) => x.decision))], ["a_verifier"]);
 });
+await test("vieille fiche, demande de moins de 3 ans : anonymisation refusee, rien n'est ecrit ; une autre personne au meme telephone ne la bloque pas", async () => {
+  // property_search_private n'a que updated_at (SQL 18) ; date absente : recente, dans le doute.
+  for (const [t, dates] of [...FORMS.map((t) => [t, t === "property_search_private" ? { created_at: undefined, updated_at: "2026-12-20T08:00:00Z" } : { created_at: "2026-12-20T08:00:00Z" }] as const), ["leads", { created_at: null }] as const]) {
+    semer();
+    Object.assign(db.tables[t][0], dates);
+    const avant = JSON.stringify(db.tables);
+    assert.equal((await anonymiser(REF(1))).erreur, "demande_recente", t);
+    assert.equal(JSON.stringify(db.tables), avant, `${t} : quelque chose est ecrit`);
+  }
+  semer();
+  db.tables.leads[1].created_at = "2026-12-20T08:00:00Z";
+  assert.equal((await anonymiser(REF(1))).ok, true);
+  for (const l of ["fr", "en", "de"]) assert.ok(JSON.parse(lire(`messages/${l}.json`)).admin_effacement.erreurs.demande_recente?.length > 20, l);
+  assert.match(lire("app/admin/contacts/_components/ListeContactsView.tsx"), /\[[^\]]*"demande_recente"[^\]]*\]\.includes\(code\)/);
+});
+await test("personne qui demande son effacement : la demande recente est montree avec sa date, une confirmation en plus est exigee, puis l'effacement est fait", async () => {
+  semer();
+  db.tables.leads[0].created_at = "2026-12-20T08:00:00Z";
+  db.tables.crm_demandes[0].recue_le = "2026-12-21T08:00:00Z";
+  const l = await E.listerPersonne(svc, "agent@domaine-test.lu", MAIL, MAINTENANT);
+  assert.ok(l.ok);
+  assert.deepEqual(l.valeur.recentes, [{ table: "crm_demandes", le: "2026-12-21T08:00:00Z" }, { table: "leads", le: "2026-12-20T08:00:00Z" }]);
+  const avant = JSON.stringify([db.tables.crm_contacts, db.tables.leads, db.tables.effacements ?? []]);
+  for (const x of [undefined, false, "true", 1]) assert.equal(((await E.effacerPersonne(svc, "agent@domaine-test.lu", MAIL, l.valeur.signature, MAINTENANT, x)) as Retour).erreur, "demande_recente", String(x));
+  assert.equal(JSON.stringify([db.tables.crm_contacts, db.tables.leads, db.tables.effacements ?? []]), avant);
+  assert.ok((await E.effacerPersonne(svc, "agent@domaine-test.lu", MAIL, l.valeur.signature, MAINTENANT, true)).ok);
+  assert.ok(!JSON.stringify(ouvrirFormulaire("leads", db.tables.leads[0])).includes("Inventee1"));
+  // Rien de recent : aucune confirmation en plus.
+  semer();
+  const v = await E.listerPersonne(svc, "agent@domaine-test.lu", MAIL, MAINTENANT);
+  assert.ok(v.ok);
+  assert.deepEqual(v.valeur.recentes, []);
+  assert.ok((await E.effacerPersonne(svc, "agent@domaine-test.lu", MAIL, v.valeur.signature, MAINTENANT)).ok);
+  const vue = lire("app/admin/contacts/_components/EffacerPersonne.tsx");
+  assert.match(vue, /effacerPersonneAction\(saisie, liste\.signature, recentesVues\)/);
+  assert.match(vue, /disabled=\{enCours \|\| \(liste\.recentes\.length > 0 && !recentesVues\)\}/);
+});
 await test("une table en panne : jamais « reussi », fiche non marquee, un second essai finit le travail", async () => {
   for (const table of ["crm_demandes", "crm_historique", "crm_fusions", "crm_controles_manuels", "crm_recherche_details", "leads", "mandats", "property_search_private", "effacements"]) {
     semer();
@@ -259,7 +296,9 @@ await test("personne : effacement refuse sans la bonne liste, puis fait pour ell
   assert.ok(contact(1).email);
   const l2 = await E.listerPersonne(svc, "agent@domaine-test.lu", MAIL);
   assert.ok(l2.ok);
-  const r = await E.effacerPersonne(svc, "agent@domaine-test.lu", MAIL, l2.valeur.signature, MAINTENANT);
+  // La demande arrivee entre-temps n'a pas de date : recente, dans le doute.
+  assert.equal(((await E.effacerPersonne(svc, "agent@domaine-test.lu", MAIL, l2.valeur.signature, MAINTENANT)) as Retour).erreur, "demande_recente");
+  const r = await E.effacerPersonne(svc, "agent@domaine-test.lu", MAIL, l2.valeur.signature, MAINTENANT, true);
   assert.ok(r.ok, (r as Retour).erreur);
   vide(contact(1), ["email", "telephone"]);
   assert.ok(contact(3).email, "autre personne touchee");

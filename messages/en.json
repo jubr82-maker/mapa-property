@@ -9166,6 +9166,10 @@
     "effacer": "Erase this data",
     "confirmer": "Yes, erase permanently",
     "confirmer_aide": "This cannot be undone.",
+    "recentes_titre": "Warning: this person sent a request less than three years ago. It will be erased too.",
+    "recente_le": "{table}, on {date}",
+    "recente_sans_date": "{table}, unknown date",
+    "recentes_confirmer": "I have seen these recent requests. The person does ask for all their data to be erased.",
     "annuler": "Cancel",
     "en_cours": "Erasing",
     "fait": "Erasure finished: {effacees, plural, one {# record or request erased} other {# records or requests erased}}, {gardees, plural, =0 {no row kept} one {# row kept or to check} other {# rows kept or to check}}.",
@@ -9181,6 +9185,7 @@
       "journal": "The access log is unavailable: nothing was erased.",
       "lecture_incomplete": "Some of the data could not be read: nothing was erased. Try again in a moment.",
       "ecriture": "The erasure is not finished: some of the data is still there. Search for the person again, then retry.",
+      "demande_recente": "This person sent a request less than three years ago: nothing was erased. Old record: run the import of website requests to link the request to the contact. If the person asks for the erasure themselves: « Erase a person's data », on their record.",
       "cle": "The encryption key is missing: the erasure is not finished.",
       "sql78b": "Database update needed: run SQL 78b in Supabase. Nothing was erased."
     }

@@ -16,6 +16,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { empreinteImport, sceller } from "@/lib/conformite/chiffrement";
 import { journaliser } from "@/lib/conformite/journal";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { sansContactDepuis3Ans } from "@/lib/email/regles-envoi";
 import {
   CHAMPS_FORMULAIRES, CHAMPS_JSON_FORMULAIRES, cleFormulaire, empreintesRecherche, scellerFormulaire, TABLES_FORMULAIRES, type TableFormulaire,
 } from "@/lib/security/formulaires-crypto";
@@ -208,6 +209,16 @@ async function viderFormulaire(svc: SupabaseClient, table: TableFormulaire, lign
 
 type LigneFormulaire = { table: TableFormulaire; id: string; decision: Decision; raison: string; ligne: Brut };
 
+/** Demande de moins de 3 ans qui serait effacee : table et date, jamais un nom. */
+export type Recente = { table: string; le: string | null };
+
+/** Moins de 3 ans. Date absente ou illisible : recente, dans le doute (l'effacement est definitif). */
+const estRecente = (le: string | null, maintenant: Date): boolean => !Number.isFinite(Date.parse(le ?? "")) || !sansContactDepuis3Ans(le, maintenant);
+
+/** Demandes recentes parmi les lignes a effacer. property_search_private n'a que updated_at (SQL 18). */
+const recentesDe = (formulaires: readonly LigneFormulaire[], maintenant: Date): Recente[] =>
+  formulaires.filter((f) => f.decision === "effacable").map((f) => ({ table: f.table, le: txt(f.ligne.created_at) ?? txt(f.ligne.updated_at) })).filter((x) => estRecente(x.le, maintenant));
+
 /**
  * Lignes des formulaires de la personne. L'e-mail suffit ; le telephone seul
  * ne suffit pas quand la ligne porte un autre e-mail (telephone partage par
@@ -310,6 +321,9 @@ async function effacerTout(svc: SupabaseClient, qui: string, fiches: Brut[], for
  * Anonymisation d'une fiche (lib/crm/anonymiser.ts, qui a deja verifie la
  * confirmation et les 3 ans) : la fiche, ses fiches absorbees, ses textes et
  * les formulaires de la meme personne. gardes : lignes laissees (mandat).
+ * Une demande de moins de 3 ans, pas encore reprise dans la fiche : la
+ * personne n'est pas « sans contact », rien n'est efface. Quelqu'un qui
+ * DEMANDE son effacement passe par effacerPersonne, qui montre la demande.
  */
 export async function effacerFiche(svc: SupabaseClient, qui: string, contact: { id: string; reference: string }, detail: string, maintenant: Date): Promise<{ ok: true; gardes: number } | Echec> {
   const f = await toutLire(svc, "crm_contacts", "*", "id", "id", [contact.id]);
@@ -320,6 +334,7 @@ export async function effacerFiche(svc: SupabaseClient, qui: string, contact: { 
   const e = empreintesDe(fiches.valeur);
   const forms = await lignesFormulaires(svc, e.emails, e.telephones);
   if (!forms.ok) return forms;
+  if (recentesDe(forms.valeur, maintenant).length) return { ok: false, erreur: "demande_recente" };
   if (!(await journaliser(svc, { qui, objet: "contact", action: "anonymisation", cible_id: contact.id, cible_reference: contact.reference, detail }))) return { ok: false, erreur: "journal" };
   const echec = await effacerTout(svc, qui, fiches.valeur, forms.valeur.filter((l) => l.decision === "effacable"), [...e.emails, ...e.telephones, ...e.apimo], maintenant);
   if (echec) return echec;
@@ -333,11 +348,11 @@ export async function effacerFiche(svc: SupabaseClient, qui: string, contact: { 
 export type Decision = "effacable" | "a_garder" | "a_verifier";
 /** Une ligne de la liste : table, reference ou identifiant, nombre. Jamais un nom. */
 export type LignePersonne = { table: string; id: string; reference: string | null; nombre: number; decision: Decision; raison: string };
-export type ListePersonne = { lignes: LignePersonne[]; hors_du_site: readonly (typeof HORS_DU_SITE)[number][]; signature: string };
+export type ListePersonne = { lignes: LignePersonne[]; /** Demandes de moins de 3 ans qui seraient effacees : montrees, et a confirmer en plus. */ recentes: Recente[]; hors_du_site: readonly (typeof HORS_DU_SITE)[number][]; signature: string };
 
 type Recherche = { liste: ListePersonne; fiches: Brut[]; formulaires: LigneFormulaire[]; empreintes: string[] };
 
-async function chercherPersonne(svc: SupabaseClient, saisie: unknown): Promise<Res<Recherche>> {
+async function chercherPersonne(svc: SupabaseClient, saisie: unknown, maintenant: Date): Promise<Res<Recherche>> {
   const texte = typeof saisie === "string" ? saisie.trim().slice(0, 254) : "";
   const s = empreintesRecherche(texte);
   if (!s.email && !s.telephone) return { ok: false, erreur: "saisie" };
@@ -395,9 +410,11 @@ async function chercherPersonne(svc: SupabaseClient, saisie: unknown): Promise<R
     lignes.push({ table: "crm_contacts", id: String(f.id), reference: txt(f.reference), nombre: 1, decision: garde ? "a_garder" : "effacable", raison: garde ? "conformite" : "fiche" });
   }
   const idsLibres = libres.map((f) => String(f.id));
+  const recentes: Recente[] = [];
   for (const [table, col] of [...TABLES_FICHE.map((t) => [t.table, t.colonne] as const), ["crm_fusions", "garde_id"] as const]) {
-    const r = await toutLire(svc, table, col, col, col, idsLibres);
+    const r = await toutLire(svc, table, table === "crm_demandes" ? `${col},recue_le` : col, col, col, idsLibres);
     if (!r.ok) return r;
+    if (table === "crm_demandes") recentes.push(...r.valeur.map((l) => ({ table, le: txt(l.recue_le) })).filter((x) => estRecente(x.le, maintenant)));
     const parFiche = new Map<string, number>();
     for (const l of r.valeur) parFiche.set(String(l[col]), (parFiche.get(String(l[col])) ?? 0) + 1);
     for (const [id, nombre] of parFiche) lignes.push({ table, id, reference: txt(libres.find((f) => String(f.id) === id)?.reference), nombre, decision: "effacable", raison: "fiche" });
@@ -409,6 +426,7 @@ async function chercherPersonne(svc: SupabaseClient, saisie: unknown): Promise<R
   const forms = await lignesFormulaires(svc, e.emails, e.telephones);
   if (!forms.ok) return forms;
   for (const f of forms.valeur) lignes.push({ table: f.table, id: f.id, reference: null, nombre: 1, decision: f.decision, raison: f.raison });
+  recentes.push(...recentesDe(forms.valeur, maintenant));
 
   // Refus des e-mails : garde. Adresse en clair, ou par son empreinte (SQL 81 ; colonne absente avant lui).
   if (s.email) {
@@ -428,7 +446,7 @@ async function chercherPersonne(svc: SupabaseClient, saisie: unknown): Promise<R
   return {
     ok: true,
     valeur: {
-      liste: { lignes, hors_du_site: HORS_DU_SITE, signature },
+      liste: { lignes, recentes, hors_du_site: HORS_DU_SITE, signature },
       fiches: libres.filter((f) => !txt(f.anonymise_le)),
       formulaires: forms.valeur.filter((f) => f.decision === "effacable"),
       empreintes: [...e.emails, ...e.telephones, ...empreintesDe(libres).apimo],
@@ -437,8 +455,8 @@ async function chercherPersonne(svc: SupabaseClient, saisie: unknown): Promise<R
 }
 
 /** Premiere etape, lecture seule : ou sont les donnees de cette personne, et ce qui peut etre efface. */
-export async function listerPersonne(svc: SupabaseClient, qui: string, saisie: unknown): Promise<Res<ListePersonne>> {
-  const r = await chercherPersonne(svc, saisie);
+export async function listerPersonne(svc: SupabaseClient, qui: string, saisie: unknown, maintenant = new Date()): Promise<Res<ListePersonne>> {
+  const r = await chercherPersonne(svc, saisie, maintenant);
   if (!r.ok) return r;
   if (!(await journaliser(svc, { qui, objet: "contact", action: "ouverture", detail: `recherche_effacement lignes:${r.valeur.liste.lignes.length}` }))) return { ok: false, erreur: "journal" };
   return { ok: true, valeur: r.valeur.liste };
@@ -446,15 +464,18 @@ export async function listerPersonne(svc: SupabaseClient, qui: string, saisie: u
 
 /**
  * Deuxieme etape, confirmee : la signature est celle de la liste montree. Si
- * une ligne a change depuis, rien n'est efface et la liste est a revoir.
+ * une ligne a change depuis, rien n'est efface et la liste est a revoir. Une
+ * personne a droit a son effacement meme avec une demande recente : elle est
+ * montree, et recentesVues (true) dit que l'administrateur l'a confirmee.
  */
-export async function effacerPersonne(svc: SupabaseClient, qui: string, saisie: unknown, signature: unknown, maintenant = new Date()): Promise<Res<{ effacees: number; gardees: number }>> {
-  const r = await chercherPersonne(svc, saisie);
+export async function effacerPersonne(svc: SupabaseClient, qui: string, saisie: unknown, signature: unknown, maintenant = new Date(), recentesVues: unknown = false): Promise<Res<{ effacees: number; gardees: number }>> {
+  const r = await chercherPersonne(svc, saisie, maintenant);
   if (!r.ok) return r;
   const { liste, fiches, formulaires, empreintes } = r.valeur;
   if (typeof signature !== "string" || signature !== liste.signature) return { ok: false, erreur: "liste_changee" };
   const effacees = fiches.length + formulaires.length;
   if (!effacees) return { ok: false, erreur: "rien_a_effacer" };
+  if (liste.recentes.length && recentesVues !== true) return { ok: false, erreur: "demande_recente" };
   const seule = fiches.length === 1 ? fiches[0] : null;
   if (!(await journaliser(svc, { qui, objet: "contact", action: "anonymisation", cible_id: seule ? String(seule.id) : null, cible_reference: seule ? txt(seule.reference) : null, detail: `demande_effacement fiches:${fiches.length} formulaires:${formulaires.length}` }))) return { ok: false, erreur: "journal" };
   const echec = await effacerTout(svc, qui, fiches, formulaires, empreintes, maintenant);

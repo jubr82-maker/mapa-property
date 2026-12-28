@@ -300,11 +300,11 @@ export async function listerPersonneAction(saisie: string): Promise<{ ok: true; 
   return r.ok ? { ok: true, liste: r.valeur } : r;
 }
 
-/** Audit A36 : efface la liste montree (signature), jamais une autre. */
-export async function effacerPersonneAction(saisie: string, signature: string): Promise<{ ok: true; effacees: number; gardees: number } | Echec> {
+/** Audit A36 : efface la liste montree (signature), jamais une autre. recentesVues : demandes de moins de 3 ans montrees et confirmees. */
+export async function effacerPersonneAction(saisie: string, signature: string, recentesVues: boolean): Promise<{ ok: true; effacees: number; gardees: number } | Echec> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "interdit" };
-  const r = await effacerPersonne(supabaseService(), qui(admin.user.email), saisie, signature);
+  const r = await effacerPersonne(supabaseService(), qui(admin.user.email), saisie, signature, new Date(), recentesVues);
   if (!r.ok) return r;
   revalidatePath("/admin", "layout");
   return { ok: true, ...r.valeur };

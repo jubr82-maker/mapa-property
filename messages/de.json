@@ -9164,6 +9164,10 @@
     "effacer": "Diese Daten löschen",
     "confirmer": "Ja, endgültig löschen",
     "confirmer_aide": "Diese Löschung kann nicht rückgängig gemacht werden.",
+    "recentes_titre": "Achtung: Diese Person hat vor weniger als drei Jahren eine Anfrage gestellt.Sie wird auch gelöscht.",
+    "recente_le": "{table}, am {date}",
+    "recente_sans_date": "{table}, Datum unbekannt",
+    "recentes_confirmer": "Ich habe diese neueren Anfragen gesehen. Die Person verlangt wirklich die Löschung aller ihrer Daten.",
     "annuler": "Abbrechen",
     "en_cours": "Löschung läuft",
     "fait": "Löschung abgeschlossen: {effacees, plural, one {# Karte oder Anfrage gelöscht} other {# Karten oder Anfragen gelöscht}}, {gardees, plural, =0 {keine Zeile behalten} one {# Zeile behalten oder zu prüfen} other {# Zeilen behalten oder zu prüfen}}.",
@@ -9179,6 +9183,7 @@
       "journal": "Das Zugriffsprotokoll ist nicht verfügbar: Es wurde nichts gelöscht.",
       "lecture_incomplete": "Ein Teil der Daten konnte nicht gelesen werden: Es wurde nichts gelöscht. Bitte gleich erneut versuchen.",
       "ecriture": "Die Löschung ist nicht abgeschlossen: Ein Teil der Daten ist noch da. Suchen Sie die Person erneut und wiederholen Sie den Vorgang.",
+      "demande_recente": "Diese Person hat vor weniger als drei Jahren eine Anfrage gestellt:Es wurde nichts gelöscht. Alte Karte: Starten Sie die Übernahme der Anfragen, um die Anfrage mit dem Kontakt zu verbinden. Wenn die Person die Löschung selbst verlangt: « Daten einer Person löschen » auf ihrer Karte.",
       "cle": "Der Verschlüsselungsschlüssel fehlt: Die Löschung ist nicht abgeschlossen.",
       "sql78b": "Datenbank-Update nötig: Führen Sie SQL 78b in Supabase aus. Es wurde nichts gelöscht."
     }
