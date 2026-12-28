@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import Script from "next/script";
 import { CONSENT_CHANGE_EVENT, hasStatsConsent } from "@/lib/consent/store";
+import { adresseMesuree, avantEnvoi, rechercheMesuree } from "@/lib/consent/mesure";
 import { estPageAJeton } from "@/lib/consent/pages-a-jeton";
 import { effacerCookiesSuivi } from "@/lib/tracking/session-cookie";
 
@@ -17,14 +18,21 @@ declare global {
 }
 
 const GA4_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID;
+const couperGa4 = (coupe: boolean) => {
+  (window as unknown as Record<string, unknown>)[`ga-disable-${GA4_MEASUREMENT_ID}`] = coupe;
+};
 
 /**
  * Monte Vercel Analytics, Speed Insights, le beacon Cloudflare Insights et
  * le tag GA4 (gtag.js) UNIQUEMENT après consentement explicite de la
  * catégorie "Statistiques" (RGPD opt-in strict). Réagit en direct à
  * mapa-consent-change : accepter via "Gérer les cookies" monte les
- * scripts sans reload ; refuser les démonte immédiatement (plus aucun
- * hit GA4 envoyé après démontage, cf. GA4PageView ci-dessous).
+ * scripts sans recharger la page. Démonter le composant ne retire pas un
+ * script déjà chargé (28 déc. 2026) : au retrait de l'accord, Vercel est
+ * coupé par avantEnvoi (lib/consent/mesure.ts), Google Analytics par
+ * ga-disable-<ID>, et la page est rechargée une fois pour Cloudflare, qui
+ * n'offre aucun interrupteur. Les autres onglets ne sont pas rechargés (un
+ * formulaire peut y être en cours).
  */
 export function ConsentGatedAnalytics({
   cfToken,
@@ -37,9 +45,13 @@ export function ConsentGatedAnalytics({
   // car l'adresse de la page ouvre un espace prive.
   const aJeton = estPageAJeton(usePathname());
 
+  // Au moins une mesure montee depuis le chargement de la page.
+  const mesureChargee = useRef(false);
+
   useEffect(() => {
     const sync = () => {
       const ok = hasStatsConsent();
+      if (ok) mesureChargee.current = true;
       // Sans accord (refus, retrait, y compris dans un autre onglet ou avant
       // cette correction) : aucun cookie de suivi ne reste, ni mp_sess ni les
       // cookies Google Analytics (_ga, _ga_*). gtag.js reste charge dans la
@@ -51,22 +63,32 @@ export function ConsentGatedAnalytics({
       if (!ok) effacerCookiesSuivi();
       setStatsAllowed(ok);
     };
+    const surChoix = () => {
+      sync();
+      if (mesureChargee.current && !hasStatsConsent()) window.location.reload();
+    };
     sync();
-    window.addEventListener(CONSENT_CHANGE_EVENT, sync);
+    window.addEventListener(CONSENT_CHANGE_EVENT, surChoix);
     window.addEventListener("storage", sync);
     return () => {
-      window.removeEventListener(CONSENT_CHANGE_EVENT, sync);
+      window.removeEventListener(CONSENT_CHANGE_EVENT, surChoix);
       window.removeEventListener("storage", sync);
     };
   }, []);
+
+  // Page a jeton ouverte apres une page mesuree : gtag.js est deja charge, il
+  // est coupe le temps de cette page (son adresse ouvre un espace prive).
+  useEffect(() => {
+    if (aJeton && GA4_MEASUREMENT_ID) couperGa4(true);
+  }, [aJeton]);
 
   if (aJeton) return null;
   if (!statsAllowed) return null;
 
   return (
     <>
-      <Analytics />
-      <SpeedInsights />
+      <Analytics beforeSend={avantEnvoi} />
+      <SpeedInsights beforeSend={avantEnvoi} />
       {cfToken ? (
         <Script
           src="https://static.cloudflareinsights.com/beacon.min.js"
@@ -117,14 +139,17 @@ function GA4PageView() {
   useEffect(() => {
     if (!hasStatsConsent()) return;
     if (typeof window.gtag !== "function") return;
-    const qs = searchParams.toString();
-    const page_path = qs ? `${pathname}?${qs}` : pathname;
-    window.gtag("event", "page_view", {
-      page_path,
-      page_location: window.location.href,
-      page_title: document.title,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    couperGa4(false);
+    // Adresses reduites aux filtres connus : jamais le texte libre tape dans
+    // la recherche. « set » : les autres evenements (generate_lead) prennent
+    // la meme adresse, au lieu de l'adresse complete de la page.
+    const page = {
+      page_path: `${pathname}${rechercheMesuree(searchParams.toString())}`,
+      page_location: adresseMesuree(window.location.href),
+      page_referrer: adresseMesuree(document.referrer),
+    };
+    window.gtag("set", page);
+    window.gtag("event", "page_view", { ...page, page_title: document.title });
   }, [pathname, searchParams]);
 
   return null;

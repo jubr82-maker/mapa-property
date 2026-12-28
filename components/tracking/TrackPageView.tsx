@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { rechercheMesuree } from "@/lib/consent/mesure";
 import { estPageAJeton } from "@/lib/consent/pages-a-jeton";
 import { track } from "@/lib/tracking/track";
 
@@ -19,12 +20,8 @@ export function TrackPageView() {
     if (pathname.includes("/preferences-email/")) return;
     // 16 et 25 dec. 2026 : « garder le contact » et espace vendeur, meme regle.
     if (estPageAJeton(pathname)) return;
-    const qs = sp.toString();
-    track("page_view", {
-      pathname,
-      search: qs ? `?${qs}` : "",
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Filtres connus seulement : jamais le texte libre ni la ville saisis.
+    track("page_view", { pathname, search: rechercheMesuree(sp.toString()) });
   }, [pathname, sp]);
 
   return null;
