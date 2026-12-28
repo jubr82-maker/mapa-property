@@ -6,6 +6,7 @@
 // "Tout appliquer" qui corrige tout puis enregistre). Aucun texte en dur :
 // libelles admin_listing.
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import type { FixChange } from "@/lib/listing/writing-autofix";
 import type { ContentHit } from "@/lib/listing/writing-suggest";
 
@@ -63,25 +64,29 @@ export function WritingFixPanel({
                   <span className="block">{tl("content_item", { match: c.hit.match, replacement: c.hit.replacement })}</span>
                   <span className="block text-xs text-ink-soft">{c.hit.excerpt}</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onApply(c)}
-                  disabled={busy}
-                  className="rounded-full border border-ink/30 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50"
-                >
-                  {tl("content_apply")}
-                </button>
+                <BoutonFerme enCours={busy}>
+                  <button
+                    type="button"
+                    onClick={() => onApply(c)}
+                    disabled={busy}
+                    className="rounded-full border border-ink/30 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50"
+                  >
+                    {tl("content_apply")}
+                  </button>
+                </BoutonFerme>
               </li>
             ))}
           </ul>
-          <button
-            type="button"
-            onClick={onApplyAll}
-            disabled={busy}
-            className="mt-3 rounded-full bg-ink px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-bg hover:bg-gold-deep disabled:opacity-50"
-          >
-            {tl("content_apply_all")}
-          </button>
+          <BoutonFerme enCours={busy} className="mt-3">
+            <button
+              type="button"
+              onClick={onApplyAll}
+              disabled={busy}
+              className="rounded-full bg-ink px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-bg hover:bg-gold-deep disabled:opacity-50"
+            >
+              {tl("content_apply_all")}
+            </button>
+          </BoutonFerme>
         </div>
       )}
     </div>

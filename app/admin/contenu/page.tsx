@@ -6,6 +6,8 @@ import { ContenuTabs } from "@/components/admin/cms/ContenuTabs";
 import type { ContentRow } from "@/components/admin/cms/ContentTab";
 import type { TokenRow } from "@/components/admin/cms/FontsTab";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
@@ -64,6 +66,8 @@ export default async function AdminContenuPage() {
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_cms" });
 
   return (
+    <>
+    <AidePage route="/admin/contenu" />
     <div className="space-y-6">
       <header>
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#3D4F63]/60">
@@ -76,8 +80,10 @@ export default async function AdminContenuPage() {
       </header>
 
       {warning && <AdminNotice kind="cms_unavailable" />}
+      {warning && <ErreurExpliquee cle="commun.lecture" suite />}
 
       <ContenuTabs initialContent={content} initialTokens={tokens} />
     </div>
+    </>
   );
 }

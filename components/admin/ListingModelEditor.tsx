@@ -29,6 +29,7 @@ import {
 } from "@/lib/listing/listing-data";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 const inputCls =
   "block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 text-sm text-[#1A1F2A] focus:border-[#e0af6e] focus:outline-none";
@@ -95,9 +96,11 @@ interface Props {
   rent: boolean;
   lang: ListingLang;
   onLang: (l: ListingLang) => void;
+  /** Partie « advanced » : bouton qui refait les textes depuis le modele. */
+  regen?: { onClick: () => void; ferme: boolean; bouton: string; etat: string };
 }
 
-export function ListingModelEditor({ part, data, onChange, family, block, rent, lang, onLang }: Props) {
+export function ListingModelEditor({ part, data, onChange, family, block, rent, lang, onLang, regen }: Props) {
   const t = useTranslations("admin_listing");
   const w = data.written[lang];
 
@@ -331,6 +334,21 @@ export function ListingModelEditor({ part, data, onChange, family, block, rent, 
         {boolFact("shopfront", t("f_shopfront"))}
         {numFact("shopfront_length", t("f_shopfront_length"), "0.1")}
       </fieldset>
+      {regen ? (
+        <div className="flex flex-wrap items-center gap-2" data-listing-regen>
+          <BoutonFerme ferme={regen.ferme} cle="biens.modele_vide">
+            <button
+              type="button"
+              onClick={regen.onClick}
+              disabled={regen.ferme}
+              className="rounded-full border border-[#3D4F63]/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] disabled:opacity-50"
+            >
+              {regen.bouton}
+            </button>
+          </BoutonFerme>
+          <span className="text-xs text-[#3D4F63]/70">{regen.etat}</span>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -366,12 +384,16 @@ function LevelsEditor({ levels, onChange, lang }: { levels: ListingLevel[]; onCh
                 ))}
               </select>
             </label>
-            <button type="button" className={iconBtn} aria-label={t("level_up")} disabled={i === 0} onClick={() => onChange(move(levels, i, i - 1))}>
-              <ArrowUp className="size-4" aria-hidden />
-            </button>
-            <button type="button" className={iconBtn} aria-label={t("level_down")} disabled={i === levels.length - 1} onClick={() => onChange(move(levels, i, i + 1))}>
-              <ArrowDown className="size-4" aria-hidden />
-            </button>
+            <BoutonFerme ferme={i === 0 || i === levels.length - 1} cle={levels.length === 1 ? "biens.niveau_seul" : i === 0 ? "biens.niveau_premier" : "biens.niveau_dernier"}>
+              <span className="flex gap-2">
+                <button type="button" className={iconBtn} aria-label={t("level_up")} disabled={i === 0} onClick={() => onChange(move(levels, i, i - 1))}>
+                  <ArrowUp className="size-4" aria-hidden />
+                </button>
+                <button type="button" className={iconBtn} aria-label={t("level_down")} disabled={i === levels.length - 1} onClick={() => onChange(move(levels, i, i + 1))}>
+                  <ArrowDown className="size-4" aria-hidden />
+                </button>
+              </span>
+            </BoutonFerme>
             <button type="button" className={iconBtn} aria-label={t("level_remove")} onClick={() => onChange(levels.filter((_, j) => j !== i))}>
               <Trash2 className="size-4" aria-hidden />
             </button>
@@ -400,7 +422,7 @@ function LevelsEditor({ levels, onChange, lang }: { levels: ListingLevel[]; onCh
                   drag.current = null;
                   setOver(null);
                 }}
-                className={`flex items-center gap-2 rounded-md ${over === r.id ? "ring-2 ring-[#e0af6e]" : ""}`}
+                className={`flex flex-wrap items-start gap-2 rounded-md ${over === r.id ? "ring-2 ring-[#e0af6e]" : ""}`}
                 data-listing-room
               >
                 <GripVertical className="size-4 shrink-0 cursor-grab text-[#3D4F63]/40 max-md:hidden" aria-hidden />
@@ -409,14 +431,18 @@ function LevelsEditor({ levels, onChange, lang }: { levels: ListingLevel[]; onCh
                   onChange={(e) => update(i, { ...lv, rooms: lv.rooms.map((x, j) => (j === k ? { ...x, text: { ...x.text, [lang]: e.target.value } } : x)) })}
                   placeholder={t("ph_room")}
                   aria-label={t("room_label", { n: k + 1 })}
-                  className={`min-w-0 flex-1 ${inputCls}`}
+                  className={`min-w-40 flex-1 ${inputCls}`}
                 />
-                <button type="button" className={iconBtn} aria-label={t("room_up")} disabled={k === 0} onClick={() => update(i, { ...lv, rooms: move(lv.rooms, k, k - 1) })}>
-                  <ArrowUp className="size-4" aria-hidden />
-                </button>
-                <button type="button" className={iconBtn} aria-label={t("room_down")} disabled={k === lv.rooms.length - 1} onClick={() => update(i, { ...lv, rooms: move(lv.rooms, k, k + 1) })}>
-                  <ArrowDown className="size-4" aria-hidden />
-                </button>
+                <BoutonFerme ferme={k === 0 || k === lv.rooms.length - 1} cle={lv.rooms.length === 1 ? "biens.piece_seule" : k === 0 ? "biens.piece_premiere" : "biens.piece_derniere"}>
+                  <span className="flex gap-2">
+                    <button type="button" className={iconBtn} aria-label={t("room_up")} disabled={k === 0} onClick={() => update(i, { ...lv, rooms: move(lv.rooms, k, k - 1) })}>
+                      <ArrowUp className="size-4" aria-hidden />
+                    </button>
+                    <button type="button" className={iconBtn} aria-label={t("room_down")} disabled={k === lv.rooms.length - 1} onClick={() => update(i, { ...lv, rooms: move(lv.rooms, k, k + 1) })}>
+                      <ArrowDown className="size-4" aria-hidden />
+                    </button>
+                  </span>
+                </BoutonFerme>
                 <button type="button" className={iconBtn} aria-label={t("room_remove")} onClick={() => update(i, { ...lv, rooms: lv.rooms.filter((_, j) => j !== k) })}>
                   <Trash2 className="size-4" aria-hidden />
                 </button>

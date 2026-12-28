@@ -1,6 +1,8 @@
 import { Retour } from "@/app/admin/_k/Retour";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { CityExperienceForm } from "@/components/admin/cities/CityExperienceForm";
 import { CityPhotos, type AdminCityPhoto } from "@/components/admin/cities/CityPhotos";
 import { PageHeader, Section } from "@/components/admin/pilotage/ui";
@@ -29,6 +31,8 @@ export default async function CityPageAdmin({ params }: { params: Promise<{ slug
   const missing = Boolean(text.error || photos.error);
 
   return (
+    <>
+    <AidePage route="/admin/pages-villes/[slug]" />
     <div className="space-y-10">
       <Retour parent="/admin/pages-villes" />
       <PageHeader eyebrow={t("eyebrow")} title={city.name.fr} intro={t("city_intro")} />
@@ -40,7 +44,7 @@ export default async function CityPageAdmin({ params }: { params: Promise<{ slug
         ))}
       </p>
       {missing ? (
-        <p className="rounded-xl border border-red-600/60 bg-red-600/10 p-4 text-sm font-semibold text-red-800"><TexteEntier texte={t("table_missing")} /></p>
+        <p className="rounded-xl border border-red-600/60 bg-red-600/10 p-4 text-sm font-semibold text-red-800"><TexteEntier texte={t("table_missing")} /> <ErreurExpliquee cle="site.table_absente" suite /></p>
       ) : (
         <>
           <Section title={t("experience_title")} intro={t("experience_intro")}>
@@ -52,5 +56,6 @@ export default async function CityPageAdmin({ params }: { params: Promise<{ slug
         </>
       )}
     </div>
+    </>
   );
 }

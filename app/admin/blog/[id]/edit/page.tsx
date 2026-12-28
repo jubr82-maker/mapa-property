@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { BlogPostForm } from "@/components/admin/BlogPostForm";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { BlogFaqBlock } from "@/components/admin/faq/BlogFaqBlock";
@@ -42,6 +43,8 @@ export default async function EditBlogPostPage({
   }));
 
   return (
+    <>
+    <AidePage route="/admin/blog/[id]/edit" />
     <div className="space-y-8">
       <header>
         <Retour parent="/admin/blog" />
@@ -55,5 +58,6 @@ export default async function EditBlogPostPage({
       <BlogPostForm post={post} mode="edit" />
       <BlogFaqBlock pageKey={faqKey} items={faqItems} />
     </div>
+    </>
   );
 }

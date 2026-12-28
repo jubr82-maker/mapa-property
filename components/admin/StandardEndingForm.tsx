@@ -6,6 +6,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { BlogBodyEditor } from "@/components/admin/BlogBodyEditor";
 import { saveStandardEnding, type EndingPayload } from "@/app/admin/blog/ending-actions";
 import type { StandardEnding } from "@/lib/blog/standard-ending";
@@ -84,15 +86,17 @@ export function StandardEndingForm({ initial }: { initial: StandardEnding | null
         <span className={labelCls}>{t("ending_signature", { lang: langName })}</span>
         <input value={v[lang].signature} onChange={(e) => set("signature", e.target.value)} maxLength={160} className={inputCls} />
       </label>
-      {msg ? <p className={`rounded-md px-3 py-2 text-sm ${msg.ok ? "border border-emerald-300 bg-emerald-50 text-emerald-800" : "border border-red-300 bg-red-50 text-red-700"}`}>{msg.text}</p> : null}
-      <button
-        type="button"
-        onClick={save}
-        disabled={busy}
-        className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:opacity-90 disabled:opacity-60"
-      >
-        {busy ? t("busy") : t("submit_save")}
-      </button>
+      {msg ? <p className={`rounded-md px-3 py-2 text-sm ${msg.ok ? "border border-emerald-300 bg-emerald-50 text-emerald-800" : "border border-red-300 bg-red-50 text-red-700"}`}>{msg.text}{msg.ok ? null : <ErreurExpliquee cle="fiches.enregistrement" suite />}</p> : null}
+      <BoutonFerme enCours={busy}>
+        <button
+          type="button"
+          onClick={save}
+          disabled={busy}
+          className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:opacity-90 disabled:opacity-60"
+        >
+          {busy ? t("busy") : t("submit_save")}
+        </button>
+      </BoutonFerme>
     </div>
   );
 }

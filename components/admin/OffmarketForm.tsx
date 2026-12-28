@@ -26,6 +26,8 @@ import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 
 type Tab = "location" | "specs" | "content" | "identity";
 
@@ -607,16 +609,19 @@ export function OffmarketForm({
           {error}
         </p>
       )}
+      {error && <ErreurExpliquee cle="fiches.enregistrement" suite />}
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#3D4F63]/15 pt-6">
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] transition-colors hover:bg-[#e0af6e] disabled:opacity-50"
-          >
-            {busy ? t("form.saving") : mode === "create" ? t("form.create") : t("form.save")}
-          </button>
+        <div className="flex flex-wrap items-start gap-2">
+          <BoutonFerme enCours={busy}>
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] transition-colors hover:bg-[#e0af6e] disabled:opacity-50"
+            >
+              {busy ? t("form.saving") : mode === "create" ? t("form.create") : t("form.save")}
+            </button>
+          </BoutonFerme>
           {mode === "edit" && row && (
             <Link
               href={`/fr/off-market/${row.id}`}
@@ -1318,31 +1323,34 @@ function DeleteButton({ id }: { id: string }) {
   const tn = useTranslations("admin_notices");
   return (
     <span className="inline-flex flex-col">
-    <button
-      type="button"
-      disabled={busy}
-      onClick={() => {
-        if (!confirm(t("form.deleteConfirm"))) return;
-        setError(null);
-        startTransition(async () => {
-          try {
-            const r = await deleteOffmarket(id);
-            if (!r.ok) setError(r.error);
-          } catch (e) {
-            if (isNextInternalError(e)) throw e;
-            setError(tn("err_network"));
-          }
-        });
-      }}
-      className="rounded-full border border-red-200 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
-    >
-      {busy ? "…" : t("form.delete")}
-    </button>
+    <BoutonFerme enCours={busy}>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          if (!confirm(t("form.deleteConfirm"))) return;
+          setError(null);
+          startTransition(async () => {
+            try {
+              const r = await deleteOffmarket(id);
+              if (!r.ok) setError(r.error);
+            } catch (e) {
+              if (isNextInternalError(e)) throw e;
+              setError(tn("err_network"));
+            }
+          });
+        }}
+        className="rounded-full border border-red-200 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
+      >
+        {busy ? "…" : t("form.delete")}
+      </button>
+    </BoutonFerme>
     {error && (
       <span role="alert" className="mt-2 text-sm text-red-700">
         {error}
       </span>
     )}
+    {error && <ErreurExpliquee cle="biens.action" suite />}
     </span>
   );
 }

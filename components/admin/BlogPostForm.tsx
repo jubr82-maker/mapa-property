@@ -8,6 +8,8 @@ import {
   deleteBlogPost,
   uploadBlogImage,
 } from "@/app/admin/blog/actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { BlogBodyEditor } from "@/components/admin/BlogBodyEditor";
 import { compressImageFile } from "@/lib/image-compress";
 import { SEO_DESCRIPTION_ADVISED, SEO_TITLE_ADVISED } from "@/lib/blog/seo-meta";
@@ -151,19 +153,21 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
               )}
             </div>
             <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => cameraRef.current?.click()} disabled={coverBusy} className={coverBtnCls}>
-                  {t("cover_take_photo")}
-                </button>
-                <button type="button" onClick={() => galleryRef.current?.click()} disabled={coverBusy} className={coverBtnCls}>
-                  {t("cover_choose")}
-                </button>
-                {cover ? (
-                  <button type="button" onClick={() => { setCover(""); setCoverBroken(false); }} disabled={coverBusy} className={coverBtnCls}>
-                    {t("cover_remove")}
+              <BoutonFerme enCours={coverBusy}>
+                <span className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => cameraRef.current?.click()} disabled={coverBusy} className={coverBtnCls}>
+                    {t("cover_take_photo")}
                   </button>
-                ) : null}
-              </div>
+                  <button type="button" onClick={() => galleryRef.current?.click()} disabled={coverBusy} className={coverBtnCls}>
+                    {t("cover_choose")}
+                  </button>
+                  {cover ? (
+                    <button type="button" onClick={() => { setCover(""); setCoverBroken(false); }} disabled={coverBusy} className={coverBtnCls}>
+                      {t("cover_remove")}
+                    </button>
+                  ) : null}
+                </span>
+              </BoutonFerme>
               <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onCoverFile} />
               <input ref={galleryRef} type="file" accept="image/*" className="hidden" onChange={onCoverFile} />
               {coverBusy && <p className="text-sm text-ink-mid">{t("cover_uploading")}</p>}
@@ -309,26 +313,31 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
       {error && (
         <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
+          <ErreurExpliquee cle="fiches.enregistrement" suite />
         </p>
       )}
 
       <footer className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
-        >
-          {busy ? t("busy") : mode === "create" ? t("submit_create") : t("submit_save")}
-        </button>
-        {mode === "edit" && post && (
+        <BoutonFerme enCours={busy}>
           <button
-            type="button"
-            onClick={onDelete}
+            type="submit"
             disabled={busy}
-            className="rounded-full border border-red-200 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 hover:bg-red-50 disabled:opacity-50"
+            className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
           >
-            {t("delete")}
+            {busy ? t("busy") : mode === "create" ? t("submit_create") : t("submit_save")}
           </button>
+        </BoutonFerme>
+        {mode === "edit" && post && (
+          <BoutonFerme enCours={busy}>
+            <button
+              type="button"
+              onClick={onDelete}
+              disabled={busy}
+              className="rounded-full border border-red-200 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 hover:bg-red-50 disabled:opacity-50"
+            >
+              {t("delete")}
+            </button>
+          </BoutonFerme>
         )}
       </footer>
     </form>

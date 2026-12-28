@@ -3,6 +3,9 @@
 // Espace vendeur : petits formulaires de l'admin (25 dec. 2026).
 import { DateField } from "@/components/ui/DateField";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import type { Choix, ChoixAffaire, Destinataire, LigneVisite } from "@/lib/vendeur/gestion";
@@ -21,7 +24,7 @@ function useEnvoi() {
       setEtat(r.ok && silencieux ? null : { ok: r.ok, texte: r.ok ? t("enregistre") : t(`erreur_${r.erreur ?? "echec"}`) });
       if (r.ok) apres?.();
     });
-  const message = etat ? <p className={etat.ok ? "k-success" : "k-error"} role="status">{etat.texte}</p> : null;
+  const message = etat ? <><p className={etat.ok ? "k-success" : "k-error"} role="status">{etat.texte}</p>{etat.ok ? null : <ErreurExpliquee cle="vendeur.enregistrement" suite />}</> : null;
   return { t, enCours, faire, message };
 }
 
@@ -42,7 +45,9 @@ export function CreerLien({ bien, bienNom }: { bien: string; bienNom: string }) 
   return (
     <div className="ks-form">
       {!choix && !cree ? (
-        <button type="button" className="k-btn" disabled={enCours} onClick={() => faire(async () => { const r = await choixAction(bien); setChoix(r); return { ok: true }; }, undefined, true)}>{t("preparer_lien")}</button>
+        <BoutonFerme enCours={enCours}>
+          <button type="button" className="k-btn" disabled={enCours} onClick={() => faire(async () => { const r = await choixAction(bien); setChoix(r); return { ok: true }; }, undefined, true)}>{t("preparer_lien")}</button>
+        </BoutonFerme>
       ) : null}
       {choix?.ok && !vu && !cree ? (
         <fieldset className="k-box" style={{ alignSelf: "stretch" }} data-choix-vendeur>
@@ -75,10 +80,12 @@ export function CreerLien({ bien, bienNom }: { bien: string; bienNom: string }) 
             <dt className="k-lbl">{t("recap_nom")}</dt><dd><strong>{vu.personne.nom}</strong></dd>
             <dt className="k-lbl"><TexteEntier texte={t("recap_email")} /></dt><dd>{vu.personne.email}</dd>
           </dl>
-          <div className="ks-actions">
+          <BoutonFerme enCours={enCours}>
+          <span className="ks-actions">
             <button type="button" className="k-btn" disabled={enCours} onClick={() => faire(async () => { const r = await creerAccesAction(bien, vu.affaire.id, vu.personne.contactId); setEnvoye(false); setCree(r.ok ? { ...r, affaireId: vu.affaire.id, contactId: vu.personne.contactId } : null); return r; })}>{t("confirmer_creer")}</button>
             <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setVu(null)}>{t("pas_lui")}</button>
-          </div>
+          </span>
+          </BoutonFerme>
         </div>
       ) : null}
       {cree ? (
@@ -87,7 +94,9 @@ export function CreerLien({ bien, bienNom }: { bien: string; bienNom: string }) 
           <p style={{ overflowWrap: "anywhere" }}><strong>{cree.lien}</strong></p>
           <p className="k-note" style={{ overflowWrap: "anywhere" }}>{t("recap_envoi", { bien: bienNom, affaire: cree.affaire, nom: cree.nom, email: cree.email })}</p>
           <div className="ks-actions">
-            <button type="button" className="k-btn" disabled={enCours || envoye} onClick={() => faire(() => envoyerLienAction(bien, cree.jeton, cree.affaireId, cree.contactId, cree.email), () => setEnvoye(true))}>{envoye ? t("envoye") : t("envoyer_a", { nom: cree.nom, email: cree.email })}</button>
+            <BoutonFerme enCours={enCours} ferme={envoye} cle="vendeur.lien_envoye">
+              <button type="button" className="k-btn" disabled={enCours || envoye} onClick={() => faire(() => envoyerLienAction(bien, cree.jeton, cree.affaireId, cree.contactId, cree.email), () => setEnvoye(true))}>{envoye ? t("envoye") : t("envoyer_a", { nom: cree.nom, email: cree.email })}</button>
+            </BoutonFerme>
             <button type="button" className="k-btn k-btn-ghost" onClick={() => void navigator.clipboard?.writeText(cree.lien)}>{t("copier")}</button>
             <button type="button" className="k-btn k-btn-ghost" onClick={recommencer}>{t("termine")}</button>
           </div>
@@ -101,17 +110,17 @@ export function CreerLien({ bien, bienNom }: { bien: string; bienNom: string }) 
 /** Alerte : lien coupe parce que le mandat a change ou s'est termine. */
 export function AlerteVue({ bien, id }: { bien: string; id: string }) {
   const { t, enCours, faire, message } = useEnvoi();
-  return <span><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => alerteVueAction(bien, id))}>{t("alerte_vue")}</button>{message}</span>;
+  return <span><BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => alerteVueAction(bien, id))}>{t("alerte_vue")}</button></BoutonFerme>{message}</span>;
 }
 
 export function Revoquer({ bien, id }: { bien: string; id: string }) {
   const { t, enCours, faire, message } = useEnvoi();
-  return <span><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => revoquerAction(bien, id))}>{t("couper")}</button>{message}</span>;
+  return <span><BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => revoquerAction(bien, id))}>{t("couper")}</button></BoutonFerme>{message}</span>;
 }
 
 export function Traiter({ bien, id }: { bien: string; id: string }) {
   const { t, enCours, faire, message } = useEnvoi();
-  return <span><button type="button" className="k-btn" disabled={enCours} onClick={() => faire(() => traiterAction(bien, id))}>{t("traitee")}</button>{message}</span>;
+  return <span><BoutonFerme enCours={enCours}><button type="button" className="k-btn" disabled={enCours} onClick={() => faire(() => traiterAction(bien, id))}>{t("traitee")}</button></BoutonFerme>{message}</span>;
 }
 
 export function Etape({ bien, texte, le }: { bien: string; texte: string; le: string }) {
@@ -122,7 +131,7 @@ export function Etape({ bien, texte, le }: { bien: string; texte: string; le: st
     <div className="ks-form">
       <label className="k-field"><span className="k-lbl">{t("etape_texte")}</span><textarea className="k-ta" rows={3} maxLength={300} value={x} onChange={(e) => setX(e.target.value)} /></label>
       <div className="k-field"><span className="k-lbl">{t("etape_date")}</span><DateField value={d} onChange={setD} ariaLabel={t("etape_date")} /></div>
-      <button type="button" className="k-btn" disabled={enCours} onClick={() => faire(() => etapeAction(bien, x, d))}>{t("enregistrer")}</button>
+      <BoutonFerme enCours={enCours}><button type="button" className="k-btn" disabled={enCours} onClick={() => faire(() => etapeAction(bien, x, d))}>{t("enregistrer")}</button></BoutonFerme>
       {message}
     </div>
   );
@@ -136,7 +145,7 @@ export function Immotop({ bien, aujourdhui }: { bien: string; aujourdhui: string
     <div className="ks-form">
       <label className="k-field"><span className="k-lbl">{t("immotop_vues")}</span><input className="k-input" inputMode="numeric" value={n} onChange={(e) => setN(e.target.value.replace(/\D/g, ""))} /></label>
       <div className="k-field"><span className="k-lbl">{t("immotop_date")}</span><DateField value={d} max={aujourdhui} onChange={setD} ariaLabel={t("immotop_date")} /></div>
-      <button type="button" className="k-btn" disabled={enCours || !n} onClick={() => faire(() => immotopAction(bien, d, Number(n)), () => setN(""))}>{t("enregistrer")}</button>
+      <BoutonFerme enCours={enCours} ferme={!n} cle="vendeur.vues"><button type="button" className="k-btn" disabled={enCours || !n} onClick={() => faire(() => immotopAction(bien, d, Number(n)), () => setN(""))}>{t("enregistrer")}</button></BoutonFerme>
       {message}
     </div>
   );
@@ -148,7 +157,7 @@ export function AjoutVisite({ bien }: { bien: string }) {
   return (
     <div className="ks-form">
       <label className="k-field"><span className="k-lbl">{t("visite_date")}</span><input type="datetime-local" className="k-input" value={d} onChange={(e) => setD(e.target.value)} /></label>
-      <button type="button" className="k-btn" disabled={enCours || !d} onClick={() => faire(() => visiteAction(bien, d), () => setD(""))}>{t("visite_ajouter")}</button>
+      <BoutonFerme enCours={enCours} ferme={!d} cle="vendeur.date_visite"><button type="button" className="k-btn" disabled={enCours || !d} onClick={() => faire(() => visiteAction(bien, d), () => setD(""))}>{t("visite_ajouter")}</button></BoutonFerme>
       {message}
     </div>
   );
@@ -164,13 +173,14 @@ export function Visite({ bien, v }: { bien: string; v: LigneVisite }) {
           {(["prevue", "faite", "annulee"] as const).map((s) => <option key={s} value={s}>{t(`statut_${s}`)}</option>)}
         </select>
       </label>
+      <StatutExplique statut={`visite_vendeur.${v.statut}`} />
       {v.statut === "faite" ? (
         <>
           <label className="k-field"><span className="k-lbl">{t("avis")}</span><textarea className="k-ta" rows={4} maxLength={1000} value={avis} onChange={(e) => setAvis(e.target.value)} /></label>
           <p className="k-note">{t(v.avis_montre_le ? "avis_montre" : "avis_cache")}</p>
           <div className="ks-actions">
-            <button type="button" className="k-btn" disabled={enCours || avis.trim().length < 3} onClick={() => faire(() => avisAction(bien, v.id, avis, true))}>{t("avis_montrer")}</button>
-            <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => avisAction(bien, v.id, avis, false))}>{t("avis_garder")}</button>
+            <BoutonFerme enCours={enCours} ferme={avis.trim().length < 3} cle="vendeur.avis_vide"><button type="button" className="k-btn" disabled={enCours || avis.trim().length < 3} onClick={() => faire(() => avisAction(bien, v.id, avis, true))}>{t("avis_montrer")}</button></BoutonFerme>
+            <BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => avisAction(bien, v.id, avis, false))}>{t("avis_garder")}</button></BoutonFerme>
           </div>
         </>
       ) : null}

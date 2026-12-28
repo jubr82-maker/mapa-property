@@ -10,6 +10,10 @@ import {
 } from "@/app/admin/documents/actions";
 import { AdminListCard } from "@/components/admin/AdminListCard";
 import { AdminSwitch } from "@/components/admin/AdminSwitch";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 import { Valeur } from "@/components/ui/Valeur";
 import { AdminTable } from "@/components/admin/AdminTable";
@@ -101,20 +105,30 @@ export function DocumentsManager({ documents }: { documents: Doc[] }) {
         {error && (
           <p className="mt-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
             {error}
+            <ErreurExpliquee cle="documents.envoi" suite />
           </p>
         )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="mt-5 rounded-full bg-[#3D4F63] px-5 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
-        >
-          {busy ? t("busy") : t("submit")}
-        </button>
+        <BoutonFerme enCours={busy} className="mt-5">
+          <button
+            type="submit"
+            disabled={busy}
+            className="rounded-full bg-[#3D4F63] px-5 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
+          >
+            {busy ? t("busy") : t("submit")}
+          </button>
+        </BoutonFerme>
       </form>
+
+      {documents.length > 0 ? (
+        <p className="flex flex-wrap gap-x-6 text-sm text-ink">
+          <StatutExplique statut="document.public">{t("public")}</StatutExplique>
+          <StatutExplique statut="document.prive">{t("private")}</StatutExplique>
+        </p>
+      ) : null}
 
       <ul className="space-y-3 md:hidden" data-admin-list-cards>
         {documents.length === 0 ? (
-          <li className="rounded-2xl border border-ink/15 bg-bg-soft p-5 text-center text-base text-ink-mid">{t("empty")}</li>
+          <li><ListeVide cle="documents.liste" /></li>
         ) : (
           documents.map((d) => <DocRow key={d.id} doc={d} variant="card" />)
         )}
@@ -136,8 +150,8 @@ export function DocumentsManager({ documents }: { documents: Doc[] }) {
           <tbody className="divide-y divide-[#3D4F63]/10">
             {documents.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-sm text-[#3D4F63]/60">
-                  {t("empty")}
+                <td colSpan={6} className="px-4 py-4">
+                  <ListeVide cle="documents.liste" />
                 </td>
               </tr>
             ) : (
@@ -197,9 +211,11 @@ function DocRow({ doc, variant = "row" }: { doc: Doc; variant?: "row" | "card" }
             ) : (
               <span className="rounded border border-ink/10 text-[14px] text-ink-mid">{t("unavailable")}</span>
             )}
-            <button type="button" disabled={busy} onClick={remove} className="rounded border border-red-200 text-[14px] text-red-700">
-              {t("delete")}
-            </button>
+            <BoutonFerme enCours={busy}>
+              <button type="button" disabled={busy} onClick={remove} className="rounded border border-red-200 text-[14px] text-red-700">
+                {t("delete")}
+              </button>
+            </BoutonFerme>
           </div>
         }
       />
@@ -244,19 +260,22 @@ function DocRow({ doc, variant = "row" }: { doc: Doc; variant?: "row" | "card" }
         )}
       </td>
       <td className="px-4 py-3 text-right">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={remove}
-          aria-label={t("delete")}
-          title={t("delete")}
-          className="rounded border border-red-200 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 hover:bg-red-50"
-        >
-          ✕
-        </button>
+        <BoutonFerme enCours={busy}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={remove}
+            aria-label={t("delete")}
+            title={t("delete")}
+            className="rounded border border-red-200 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 hover:bg-red-50"
+          >
+            ✕
+          </button>
+        </BoutonFerme>
         {rowError && (
           <p role="alert" className="mt-1 text-xs text-red-700">
             {rowError}
+            <ErreurExpliquee cle="commun.enregistrement" suite />
           </p>
         )}
       </td>

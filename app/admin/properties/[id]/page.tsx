@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { PropertyVideoForm } from "@/components/admin/PropertyVideoForm";
 import { adminLuPlaces, foreignCitySuggestions } from "@/lib/admin/property-location";
 import { PropertyEditForm } from "@/components/admin/PropertyEditForm";
@@ -159,6 +161,8 @@ export default async function AdminPropertyEditPage({
       : (data.transaction ?? "");
 
   return (
+    <>
+    <AidePage route="/admin/properties/[id]" />
     <div className="space-y-8">
       <header className="space-y-2">
         <Retour parent="/admin/properties" />
@@ -179,6 +183,11 @@ export default async function AdminPropertyEditPage({
             </>
           )}
         </p>
+        {pubRes.error ? null : (
+          <div className="text-sm font-semibold text-ink">
+            <StatutExplique statut={`bien.${publie ? "published" : "draft"}`}>{t(publie ? "status_published" : "status_draft")}</StatutExplique>
+          </div>
+        )}
       </header>
 
       {importTodo && <ImportSummaryBanner propertyId={data.id} todo={importTodo} />}
@@ -364,5 +373,6 @@ export default async function AdminPropertyEditPage({
         )}
       </section>
     </div>
+    </>
   );
 }

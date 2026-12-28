@@ -762,7 +762,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
             <PropertyTypeOptions />
           </select>
         </Field>
-        <Field label={t("f_mandate")} hint={mandateAvailable ? t("hint_mandate") : t("mandate_unavailable")} full>
+        <Field label={t("f_mandate")} full>
           <div role="radiogroup" aria-label={t("f_mandate")} className="flex flex-wrap gap-2" data-mandate-buttons>
             {MANDATE_TYPES.map((m) => {
               const active = form.mandate_type === m;
@@ -773,6 +773,8 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
                   role="radio"
                   aria-checked={active}
                   disabled={!mandateAvailable}
+                  aria-describedby="raison-mandat"
+                  data-raison-ecrite
                   onClick={() => set("mandate_type", active ? "" : m)}
                   className={`rounded-full border px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] transition-colors disabled:opacity-50 ${
                     active ? "border-[#3D4F63] bg-[#3D4F63] text-[#F5EFE1]" : "border-[#3D4F63]/30 text-[#3D4F63] hover:border-[#e0af6e]"
@@ -783,6 +785,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
               );
             })}
           </div>
+          <span id="raison-mandat" className="mt-1 block text-xs text-[#3D4F63]/60">{mandateAvailable ? t("hint_mandate") : t("mandate_unavailable")}</span>
         </Field>
         <Field label={t("field_country")} mark="country">
           <select
@@ -1234,22 +1237,13 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
             rent={listing.transaction === "rent"}
             lang={listingLang}
             onLang={setListingLang}
+            regen={{
+              onClick: regenerateAll,
+              ferme: !engaged,
+              bouton: t("regen_button_all"),
+              etat: LISTING_LANGS.map((l) => t(listingData.auto[`description_${l}`] ? "auto_live" : "auto_manual", { lang: l.toUpperCase() })).join(" "),
+            }}
           />
-        )}
-        {listing.available && (
-          <div className="md:col-span-2 flex flex-wrap items-center gap-2" data-listing-regen>
-            <button
-              type="button"
-              onClick={regenerateAll}
-              disabled={!engaged}
-              className="rounded-full border border-[#3D4F63]/30 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] disabled:opacity-50"
-            >
-              {t("regen_button_all")}
-            </button>
-            <span className="text-xs text-[#3D4F63]/70">
-              {LISTING_LANGS.map((l) => t(listingData.auto[`description_${l}`] ? "auto_live" : "auto_manual", { lang: l.toUpperCase() })).join(" ")}
-            </span>
-          </div>
         )}
       </AdvancedSection>
 
@@ -1262,9 +1256,11 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
         <button
           type="submit"
           disabled={busy}
+          aria-describedby="raison-enregistrer"
+          data-raison-ecrite
           className="rounded-full bg-[#3D4F63] max-md:w-full max-md:py-3.5 px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] transition-colors hover:bg-[#e0af6e] disabled:opacity-50"
         >
-          {busy ? t("saving") : t("save")}
+          <span id="raison-enregistrer">{busy ? t("saving") : t("save")}</span>
         </button>
         {feedback && <span className="text-sm text-emerald-700">{feedback}</span>}
         {error && <span role="alert" className="whitespace-pre-line text-sm text-red-700">{t("error_prefix", { message: error })}</span>}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 // Bouton suppression d'une vente (avec confirmation). DELETE
 // /api/admin/ventes-realisees/[id] puis refresh de la liste.
@@ -45,13 +46,15 @@ export function DeleteSaleButton({ id, label }: { id: string; label: string }) {
   };
 
   return (
-    <button
-      type="button"
-      onClick={onDelete}
-      disabled={pending}
-      className="rounded border border-red-300 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.15em] text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
-    >
-      {pending ? "…" : t("delete.button")}
-    </button>
+    <BoutonFerme enCours={pending}>
+      <button
+        type="button"
+        onClick={onDelete}
+        disabled={pending}
+        className="rounded border border-red-300 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.15em] text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
+      >
+        {pending ? "…" : t("delete.button")}
+      </button>
+    </BoutonFerme>
   );
 }

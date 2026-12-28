@@ -36,6 +36,8 @@ import { isImageName, readZipImages, sortByName, ZipError } from "@/lib/import-l
 import { importSummaryKey, mimeOfName, type StoredImportSummary } from "@/lib/import-listing/summary";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { ApercuEnvoiIA } from "@/components/admin/ApercuEnvoiIA";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 
 type LocalPhoto = { name: string; file: File };
 type Task = { label: string; remote?: { url: string; token: string }; file?: File };
@@ -320,19 +322,21 @@ export function ListingImporter() {
       {(text.trim() || html) && (
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-mid" role="status">
           <span>{t("import_pasted_stats", { chars: preview.text.length, images: preview.images.length })}</span>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setText("");
-              setHtml("");
-              setNeeds([]);
-              setChoices({});
-            }}
-            className="min-h-11 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft underline underline-offset-4 hover:text-gold-deep"
-          >
-            {t("import_clear")}
-          </button>
+          <BoutonFerme enCours={busy}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setText("");
+                setHtml("");
+                setNeeds([]);
+                setChoices({});
+              }}
+              className="min-h-11 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft underline underline-offset-4 hover:text-gold-deep"
+            >
+              {t("import_clear")}
+            </button>
+          </BoutonFerme>
         </p>
       )}
 
@@ -347,7 +351,8 @@ export function ListingImporter() {
       >
         <p className="text-base text-ink"><TexteEntier texte={t("import_drop_title")} /></p>
         <p className="mx-auto mt-1 max-w-xl text-xs text-ink-soft">{t("import_drop_hint", { max: MAX_IMPORT_PHOTOS })}</p>
-        <div className="mt-5 flex flex-wrap justify-center gap-3">
+        <BoutonFerme enCours={busy} className="mt-5">
+        <span className="flex flex-wrap justify-center gap-3">
           <button type="button" disabled={busy} onClick={() => folderInput.current?.click()} className={`${btnGhost} max-md:hidden`}>
             <FolderOpen className="size-4" aria-hidden />
             {t("import_pick_folder")}
@@ -356,7 +361,8 @@ export function ListingImporter() {
             <ImagePlus className="size-4" aria-hidden />
             {t("import_pick_files")}
           </button>
-        </div>
+        </span>
+        </BoutonFerme>
         <input
           ref={folderInput}
           type="file"
@@ -374,9 +380,11 @@ export function ListingImporter() {
               {" · "}
               <span className="font-mono text-xs">{photos.slice(0, 3).map((p) => p.name.split("/").pop()).join(", ")}{photos.length > 3 ? ", ..." : ""}</span>
             </p>
-            <button type="button" disabled={busy} onClick={() => setPhotos([])} className="mt-1 min-h-11 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft underline underline-offset-4 hover:text-gold-deep">
-              {t("import_files_clear")}
-            </button>
+            <BoutonFerme enCours={busy}>
+              <button type="button" disabled={busy} onClick={() => setPhotos([])} className="mt-1 min-h-11 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft underline underline-offset-4 hover:text-gold-deep">
+                {t("import_files_clear")}
+              </button>
+            </BoutonFerme>
           </div>
         )}
         {fileNotes.map((n) => (
@@ -394,14 +402,16 @@ export function ListingImporter() {
             <span className="block text-xs text-ink-soft">{t("import_enhance_hint")}</span>
           </span>
         </label>
-        <button
-          type="button"
-          onClick={submit}
-          disabled={busy || reading || job != null || choicesMissing}
-          className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-ink px-8 font-mono text-xs uppercase tracking-[0.2em] text-bg transition-colors hover:bg-gold-deep disabled:opacity-50"
-        >
-          {busy ? t("import_working") : t("import_submit")}
-        </button>
+        <BoutonFerme enCours={busy || reading} ferme={job != null || choicesMissing} cle={job != null ? "biens.import_photos_en_echec" : "biens.import_choix_manquants"}>
+          <button
+            type="button"
+            onClick={submit}
+            disabled={busy || reading || job != null || choicesMissing}
+            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-ink px-8 font-mono text-xs uppercase tracking-[0.2em] text-bg transition-colors hover:bg-gold-deep disabled:opacity-50"
+          >
+            {busy ? t("import_working") : t("import_submit")}
+          </button>
+        </BoutonFerme>
       </div>
 
       {apercuOuvert && !accord && (
@@ -472,6 +482,7 @@ export function ListingImporter() {
           {error}
         </p>
       )}
+      {error && <ErreurExpliquee cle="biens.import" suite />}
 
       {job && (
         <div className="mt-6 border-t border-line pt-5" role="alert">
@@ -483,14 +494,16 @@ export function ListingImporter() {
               </li>
             ))}
           </ul>
-          <div className="mt-4 flex flex-wrap gap-3">
+          <BoutonFerme enCours={busy} className="mt-4">
+          <span className="flex flex-wrap gap-3">
             <button type="button" onClick={retry} disabled={busy} className={btnGhost}>
               {t("import_retry")}
             </button>
             <button type="button" onClick={() => finish(job.summary, job.tasks, job.done, job.failures)} disabled={busy} className="inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 font-mono text-[11px] uppercase tracking-[0.18em] text-bg hover:bg-gold-deep disabled:opacity-50">
               {t("import_open_draft")}
             </button>
-          </div>
+          </span>
+          </BoutonFerme>
         </div>
       )}
     </section>

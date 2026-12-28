@@ -13,6 +13,8 @@ import { dateCourte, heureDe } from "@/lib/crm/contacts-outils";
 import { chargerListeEnrichie } from "@/lib/crm/liste-enrichie";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { supabaseService } from "@/lib/supabase-service";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { AnnulerAvantPremiere, AvantPremiereBouton, PublierQuandMeme } from "./AvantPremiereBouton";
 
 const MAX_AFFICHES = 30;
@@ -47,6 +49,11 @@ export async function CompatiblesBien({ bienId, publie }: { bienId: string; publ
       <p><Link href={`/admin/properties/${bienId}/espace-vendeur`} className="k-a">{ta("espace_vendeur")}</Link></p>
       {liste.length ? (
         <>
+          <p className="k-wrap">
+            {(["oui", "a_demander", "non"] as const).filter((a) => liste.slice(0, MAX_AFFICHES).some((c) => c.accord === a)).map((a) => (
+              <StatutExplique key={a} statut={`contacts_accord.${a}`}><span className={`kb-accord kb-accord-${a}`}>{t(`accord.${a}`)}</span></StatutExplique>
+            ))}
+          </p>
           <ul className="kb-compat">
             {liste.slice(0, MAX_AFFICHES).map((c) => (
               <li key={c.reference}>
@@ -67,7 +74,7 @@ export async function CompatiblesBien({ bienId, publie }: { bienId: string; publ
       {!publie && !ap && avecAccord > 0 && sql60 ? <AvantPremiereBouton bienId={bienId} n={avecAccord} /> : null}
         </>
       ) : (
-        <p className="k-note">{t("bien_aucun_compatible")}</p>
+        <ListeVide cle="biens.compatibles" />
       )}
     </section>
   );

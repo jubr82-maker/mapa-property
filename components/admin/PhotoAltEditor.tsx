@@ -13,6 +13,9 @@ import { LISTING_LANGS, type ListingLang } from "@/lib/listing/listing-data";
 import { photoAlt, type ListingSeoVocab } from "@/lib/listing/listing-seo";
 import { savePhotoAlts, type PhotoAltInput } from "@/app/admin/properties/alt-actions";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 
 const inputCls =
   "block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 text-sm text-[#1A1F2A] focus:border-[#e0af6e] focus:outline-none";
@@ -35,7 +38,7 @@ export function PhotoAltEditor({ propertyId, available, photos: initial, rooms, 
   const set = (i: number, patch: Partial<PhotoAltInput>) => setPhotos((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)));
 
   if (!available) return <p className="text-sm text-[#3D4F63]/70"><TexteEntier texte={t("alt_unavailable")} /></p>;
-  if (!photos.length) return <p className="text-sm text-[#3D4F63]/70">{t("alt_no_photos")}</p>;
+  if (!photos.length) return <ListeVide cle="biens.photos_a_decrire" />;
 
   return (
     <div className="space-y-4" data-photo-alts>
@@ -74,21 +77,24 @@ export function PhotoAltEditor({ propertyId, available, photos: initial, rooms, 
         })}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() =>
-            start(async () => {
-              setMsg(null);
-              const r = await savePhotoAlts(propertyId, photos);
-              setMsg(r.ok ? { ok: true, text: t("alt_saved") } : { ok: false, text: r.error });
-            })
-          }
-          className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
-        >
-          {busy ? t("tpl_saving") : t("alt_save")}
-        </button>
+        <BoutonFerme enCours={busy}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              start(async () => {
+                setMsg(null);
+                const r = await savePhotoAlts(propertyId, photos);
+                setMsg(r.ok ? { ok: true, text: t("alt_saved") } : { ok: false, text: r.error });
+              })
+            }
+            className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
+          >
+            {busy ? t("tpl_saving") : t("alt_save")}
+          </button>
+        </BoutonFerme>
         {msg && <span role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-emerald-800" : "text-red-700"}`}>{msg.text}</span>}
+        {msg && !msg.ok && <ErreurExpliquee cle="fiches.enregistrement" suite />}
       </div>
     </div>
   );

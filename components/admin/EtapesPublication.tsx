@@ -5,7 +5,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { etapeAction, resultatAction } from "@/app/admin/reseaux/semaine/actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { etapeAction,resultatAction } from "@/app/admin/reseaux/semaine/actions";
 import type { Etape } from "@/lib/reseaux/semaine";
 
 const ETAPES: Etape[] = ["telecharger", "copier", "publier"];
@@ -63,7 +64,7 @@ export function ResultatStory({ id, reponses }: { id: string; reponses: number }
             <input className="kn-saisie kn-saisie-court" type="number" inputMode="numeric" min={0} max={100} step={1} required value={x} onChange={(e) => setV((l) => l.map((y, j) => (j === i ? e.target.value : y)))} />
           </label>
         ))}
-        <button type="submit" className="kn-btn kn-btn-2" disabled={enCours} style={{ alignSelf: "flex-end" }}>{t("resultat_noter")}</button>
+        <BoutonFerme className="self-end" enCours={enCours}><button type="submit" className="kn-btn kn-btn-2" disabled={enCours}>{t("resultat_noter")}</button></BoutonFerme>
       </div>
       {erreur ? <p className="kn-fort" role="alert">{t(`erreur_${erreur}`)}</p> : null}
     </form>

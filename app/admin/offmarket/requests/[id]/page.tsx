@@ -20,6 +20,8 @@ import {
 } from "@/app/admin/offmarket/actions";
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { NomPropre, TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
@@ -111,6 +113,8 @@ export default async function AdminOffmarketRequestDetailPage({
   const property = item.properties_offmarket;
 
   return (
+    <>
+    <AidePage route="/admin/offmarket/requests/[id]" />
     <div className="space-y-8">
       <Retour parent="/admin/offmarket/requests" />
 
@@ -128,7 +132,7 @@ export default async function AdminOffmarketRequestDetailPage({
         </div>
         <div className="flex items-center gap-3">
           <PdfExportButton href={`/api/admin/exports/offmarket-requests/${item.id}`} />
-          <WorkflowBadge status={ws} size="md" />
+          <StatutExplique statut={`suivi.${ws}`}><WorkflowBadge status={ws} size="md" /></StatutExplique>
         </div>
       </header>
 
@@ -199,6 +203,7 @@ export default async function AdminOffmarketRequestDetailPage({
                 }
               />
             </dl>
+            {item.status ? <StatutExplique statut={`offmarket_dossier.${item.status}`} /> : null}
           </div>
 
           {item.criteres_precis && (
@@ -267,6 +272,7 @@ export default async function AdminOffmarketRequestDetailPage({
         </aside>
       </div>
     </div>
+    </>
   );
 }
 

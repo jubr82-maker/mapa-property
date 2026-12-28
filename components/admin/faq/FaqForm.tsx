@@ -8,6 +8,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { deleteFaq, saveFaq } from "@/app/admin/faq/actions";
 import type { FaqPageOption } from "@/lib/faq/admin-options";
 import { ELENA_BUTTON_PATHS } from "@/lib/elena/button-paths";
@@ -226,35 +228,37 @@ export function FaqForm({
         <span>{t("field_published")}</span>
       </label>
 
-      {error ? <p className="whitespace-pre-line rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="whitespace-pre-line rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">{error}<ErreurExpliquee cle="fiches.enregistrement" suite /></p> : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={submit}
-            disabled={busy}
-            className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:opacity-90 disabled:opacity-60"
-          >
-            {busy ? t("busy") : value.id ? t("submit_save") : t("submit_create")}
-          </button>
-          {onDone ? (
-            <button type="button" onClick={onDone} disabled={busy} className="rounded-full border border-[#3D4F63]/20 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]">
-              {t("cancel")}
+      <BoutonFerme enCours={busy} className="ka-ferme-large">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={submit}
+              disabled={busy}
+              className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:opacity-90 disabled:opacity-60"
+            >
+              {busy ? t("busy") : value.id ? t("submit_save") : t("submit_create")}
+            </button>
+            {onDone ? (
+              <button type="button" onClick={onDone} disabled={busy} className="rounded-full border border-[#3D4F63]/20 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]">
+                {t("cancel")}
+              </button>
+            ) : null}
+          </div>
+          {value.id ? (
+            <button
+              type="button"
+              onClick={remove}
+              disabled={busy}
+              className="rounded-full border border-red-200 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 hover:bg-red-50 disabled:opacity-60"
+            >
+              {t("delete")}
             </button>
           ) : null}
         </div>
-        {value.id ? (
-          <button
-            type="button"
-            onClick={remove}
-            disabled={busy}
-            className="rounded-full border border-red-200 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 hover:bg-red-50 disabled:opacity-60"
-          >
-            {t("delete")}
-          </button>
-        ) : null}
-      </div>
+      </BoutonFerme>
     </div>
   );
 }

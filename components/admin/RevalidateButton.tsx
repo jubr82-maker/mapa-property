@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 type Status = "idle" | "running" | "ok" | "err";
 
@@ -52,14 +53,16 @@ export function RevalidateButton({
 
   return (
     <div className="flex items-center gap-3">
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={status === "running"}
-        className="rounded-full border border-[#3D4F63]/30 px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e] disabled:opacity-50"
-      >
-        {status === "running" ? t("refresh_running") : (label ?? t("refresh_label"))}
-      </button>
+      <BoutonFerme enCours={status === "running"}>
+        <button
+          type="button"
+          onClick={onClick}
+          disabled={status === "running"}
+          className="rounded-full border border-[#3D4F63]/30 px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e] disabled:opacity-50"
+        >
+          {status === "running" ? t("refresh_running") : (label ?? t("refresh_label"))}
+        </button>
+      </BoutonFerme>
       <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
         {path}
       </span>

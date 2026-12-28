@@ -10,6 +10,8 @@ import {
 } from "@/app/admin/reviews/actions";
 import { reviewSourceLang, reviewSourceText, type ReviewRow } from "@/lib/reviews";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 
 // Champs envoyes (oct. 2026) : name, rating, review_date, lang (ecrit dans
 // source_lang), text (ecrit dans comment, comment_en ou comment_de selon la
@@ -140,26 +142,31 @@ export function ReviewForm({
       {error && (
         <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
+          <ErreurExpliquee cle="fiches.enregistrement" suite />
         </p>
       )}
 
       <footer className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
-        >
-          {busy ? t("busy") : mode === "create" ? t("submit_create") : t("submit_save")}
-        </button>
-        {mode === "edit" && review && (
+        <BoutonFerme enCours={busy}>
           <button
-            type="button"
-            onClick={onDelete}
+            type="submit"
             disabled={busy}
-            className="rounded-full border border-red-200 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 hover:bg-red-50 disabled:opacity-50"
+            className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
           >
-            {t("delete")}
+            {busy ? t("busy") : mode === "create" ? t("submit_create") : t("submit_save")}
           </button>
+        </BoutonFerme>
+        {mode === "edit" && review && (
+          <BoutonFerme enCours={busy}>
+            <button
+              type="button"
+              onClick={onDelete}
+              disabled={busy}
+              className="rounded-full border border-red-200 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 hover:bg-red-50 disabled:opacity-50"
+            >
+              {t("delete")}
+            </button>
+          </BoutonFerme>
         )}
       </footer>
     </form>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 // Controle 3 etats de la comparabilite d'une vente (pilote comparable_override,
 // la colonne que le moteur EVS lit) :
@@ -13,6 +14,12 @@ import { useTranslations } from "next-intl";
 // (auto / forcé), pour que Julien voie d'un coup d'oeil l'etat reel.
 
 type Override = boolean | null;
+
+const CHOIX: { cle: "comparable.auto" | "comparable.yes" | "comparable.no"; valeur: Override }[] = [
+  { cle: "comparable.auto", valeur: null },
+  { cle: "comparable.yes", valeur: true },
+  { cle: "comparable.no", valeur: false },
+];
 
 export function ComparableControl({
   id,
@@ -65,11 +72,23 @@ export function ComparableControl({
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="inline-flex rounded border border-[#3D4F63]/30 [&>*:first-child]:rounded-l [&>*:last-child]:rounded-r">
-        <Seg label={t("comparable.auto")} active={current === null} onClick={() => setOverride(null)} disabled={pending} />
-        <Seg label={t("comparable.yes")} active={current === true} onClick={() => setOverride(true)} disabled={pending} />
-        <Seg label={t("comparable.no")} active={current === false} onClick={() => setOverride(false)} disabled={pending} />
-      </div>
+      <BoutonFerme enCours={pending}>
+        <span className="inline-flex rounded border border-[#3D4F63]/30 [&>*:first-child]:rounded-l [&>*:last-child]:rounded-r">
+          {CHOIX.map(({ cle, valeur }) => (
+            <button
+              key={cle}
+              type="button"
+              onClick={() => setOverride(valeur)}
+              disabled={pending}
+              className={`px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors disabled:opacity-50 ${
+                current === valeur ? "bg-[#3D4F63] text-white" : "bg-white text-[#3D4F63] hover:bg-[#3D4F63]/10"
+              }`}
+            >
+              {t(cle)}
+            </button>
+          ))}
+        </span>
+      </BoutonFerme>
       <span className="font-mono text-[9px] uppercase tracking-[0.1em]">
         {effective ? (
           <span className="text-emerald-700">● {t("comparable.counts")}</span>
@@ -79,30 +98,5 @@ export function ComparableControl({
         <span className="text-[#3D4F63]/50"> · {mode}</span>
       </span>
     </div>
-  );
-}
-
-function Seg({
-  label,
-  active,
-  onClick,
-  disabled,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors disabled:opacity-50 ${
-        active ? "bg-[#3D4F63] text-white" : "bg-white text-[#3D4F63] hover:bg-[#3D4F63]/10"
-      }`}
-    >
-      {label}
-    </button>
   );
 }

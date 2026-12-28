@@ -2,6 +2,7 @@
 // « Nos biens », page off-market. Un sous-onglet par liste (?liste=).
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { dbFailure } from "@/lib/admin/action-result";
 import { chargerOrdre } from "@/lib/admin/ordre-affichage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
@@ -28,8 +29,8 @@ export default async function OrdreAffichagePage({ searchParams }: { searchParam
     getTranslations({ locale: ADMIN_LOCALE, namespace: "status_banner" }),
   ]);
 
-  if (ordre.etat === "inactif") return <OrdreView liste={liste} etat="inactif" />;
-  if (ordre.etat === "erreur") return <OrdreView liste={liste} etat="erreur" motif={(await dbFailure(ordre.erreur, "ordre:lecture")).message} />;
+  if (ordre.etat === "inactif") return <><AidePage route="/admin/properties/ordre" /><OrdreView liste={liste} etat="inactif" /></>;
+  if (ordre.etat === "erreur") return <><AidePage route="/admin/properties/ordre" /><OrdreView liste={liste} etat="erreur" motif={(await dbFailure(ordre.erreur, "ordre:lecture")).message} /></>;
 
   const lignes: LigneVue[] = ordre.biens.map((b) => {
     const prix = b.price ? formatPrice(b.price, ADMIN_LOCALE) : null;
@@ -49,5 +50,10 @@ export default async function OrdreAffichagePage({ searchParams }: { searchParam
   // Bien publie ou depublie entre-temps : la liste repart des biens a jour. Un
   // simple deplacement ne change pas la cle (« Annuler » reste affiche).
   const ensemble = lignes.map((l) => l.cle).sort().join();
-  return <OrdreView key={`${liste}|${ensemble}`} liste={liste} etat="pret" lignes={lignes} automatique={ordre.automatique} positions={ordre.positions} />;
+  return (
+    <>
+      <AidePage route="/admin/properties/ordre" />
+      <OrdreView key={`${liste}|${ensemble}`} liste={liste} etat="pret" lignes={lignes} automatique={ordre.automatique} positions={ordre.positions} />
+    </>
+  );
 }

@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { SimpleTable } from "@/components/admin/SimpleTable";
+import { STATUTS } from "@/lib/admin/aide/statuts";
 import { reviewSourceText } from "@/lib/reviews";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 import { loadUnreviewedIds } from "@/lib/admin/seen-marks";
@@ -13,7 +18,7 @@ export default async function AdminReviewsPage() {
   // Garde serveur (etape 1) : admin de la liste en double authentification.
   const { supabase } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_reviews" });
-  const [{ data }, unreviewed] = await Promise.all([
+  const [{ data, error }, unreviewed] = await Promise.all([
     supabase
       .from("reviews")
       .select("id,name,rating,comment,comment_en,comment_de,source_lang,review_date,is_published")
@@ -79,6 +84,8 @@ export default async function AdminReviewsPage() {
   }));
 
   return (
+    <>
+    <AidePage route="/admin/reviews" />
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -109,11 +116,25 @@ export default async function AdminReviewsPage() {
         </div>
       </header>
 
-      <SimpleTable
-        headers={[t("col_name"), t("col_rating"), t("col_date"), t("col_status"), t("col_actions")]}
-        rows={rows}
-        emptyText={t("empty")}
-      />
+      {error ? (
+        <ErreurExpliquee cle="commun.lecture" />
+      ) : rows.length === 0 ? (
+        <ListeVide cle="avis.liste" />
+      ) : (
+        <>
+          <p className="flex flex-wrap gap-x-6 text-sm text-ink">
+            <StatutExplique statut="avis_client.publie">{t("status_published")}</StatutExplique>
+            <StatutExplique statut="avis_client.brouillon">{t("status_draft")}</StatutExplique>
+            {toReviewCount > 0 ? <StatutExplique statut="avis_client.a_relire">{STATUTS["avis_client.a_relire"].nom}</StatutExplique> : null}
+          </p>
+          <SimpleTable
+            headers={[t("col_name"), t("col_rating"), t("col_date"), t("col_status"), t("col_actions")]}
+            rows={rows}
+            emptyText={t("empty")}
+          />
+        </>
+      )}
     </div>
+    </>
   );
 }

@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { markAllReviewsReviewedAction, markReviewReviewedAction } from "@/app/admin/reviews/actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { useAdminNav } from "@/components/admin/AdminNavProvider";
 
 export function MarkReviewedButton({ id, all = false }: { id?: string; all?: boolean }) {
@@ -17,6 +19,7 @@ export function MarkReviewedButton({ id, all = false }: { id?: string; all?: boo
   const [error, setError] = useState<string | null>(null);
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
+      <BoutonFerme enCours={pending}>
       <button
         type="button"
         disabled={pending}
@@ -37,9 +40,11 @@ export function MarkReviewedButton({ id, all = false }: { id?: string; all?: boo
       >
         {all ? t("mark_all_reviewed") : t("mark_reviewed")}
       </button>
+      </BoutonFerme>
       {error ? (
         <span role="status" className="text-xs font-semibold text-red-700">
           {error}
+          <ErreurExpliquee cle="commun.enregistrement" suite />
         </span>
       ) : null}
     </span>

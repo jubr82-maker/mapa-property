@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { PropertyCreateForm } from "@/components/admin/PropertyCreateForm";
 import { ListingImporter } from "@/components/admin/ListingImporter";
 import { adminLuPlaces, foreignCitySuggestions } from "@/lib/admin/property-location";
@@ -22,6 +23,8 @@ export default async function NewPropertyPage() {
   const luPlaces = adminLuPlaces();
   const foreignSuggestions = foreignCitySuggestions();
   return (
+    <>
+    <AidePage route="/admin/properties/new" />
     <div className="space-y-8">
       <header>
         <Retour parent="/admin/properties" />
@@ -38,5 +41,6 @@ export default async function NewPropertyPage() {
       <ListingImporter />
       <PropertyCreateForm luPlaces={luPlaces} foreignSuggestions={foreignSuggestions} cityPages={cityPageOptions()} />
     </div>
+    </>
   );
 }

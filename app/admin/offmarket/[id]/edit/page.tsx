@@ -4,6 +4,9 @@ import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { fetchOffmarketAdminById } from "@/lib/admin/offmarket-server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { OFFMARKET_STATUS_TONES } from "@/lib/admin/offmarket";
 import { OffmarketForm } from "@/components/admin/OffmarketForm";
 import { Retour } from "@/app/admin/_k/Retour";
 
@@ -27,7 +30,10 @@ export default async function EditOffmarketPage({
   const row = await fetchOffmarketAdminById(id);
   if (!row) notFound();
 
+  const statut = row.status ?? "draft";
   return (
+    <>
+    <AidePage route="/admin/offmarket/[id]/edit" />
     <div className="space-y-8">
       <Retour parent="/admin/offmarket" />
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -38,6 +44,9 @@ export default async function EditOffmarketPage({
           <h1 className="mt-2 font-display text-3xl font-bold text-[#3D4F63]">
             {row.title ?? t("untitled")}
           </h1>
+          <StatutExplique statut={`offmarket.${statut}`}>
+            <span className={`inline-flex rounded-full px-2.5 py-1 font-mono text-xs ${OFFMARKET_STATUS_TONES[statut]}`}>{t(`status.${statut}`)}</span>
+          </StatutExplique>
         </div>
         <Link
           href={`/admin/offmarket/${row.id}/requests`}
@@ -58,5 +67,6 @@ export default async function EditOffmarketPage({
       )}
       <OffmarketForm row={row} mode="edit" />
     </div>
+    </>
   );
 }

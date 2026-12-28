@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { SimpleTable } from "@/components/admin/SimpleTable";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -11,7 +15,7 @@ export default async function AdminBlogPage() {
   // Garde serveur (etape 1) : admin de la liste en double authentification.
   const { supabase } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_blog" });
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("blog_posts")
     .select("id,slug,title_fr,primary_tag,published_at,is_published,cover_image")
     .order("published_at", { ascending: false });
@@ -70,6 +74,8 @@ export default async function AdminBlogPage() {
   }));
 
   return (
+    <>
+    <AidePage route="/admin/blog" />
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -99,11 +105,24 @@ export default async function AdminBlogPage() {
         </div>
       </header>
 
-      <SimpleTable
-        headers={[t("col_title"), t("col_category"), t("col_date"), t("col_status"), t("col_actions")]}
-        rows={rows}
-        emptyText={t("empty")}
-      />
+      {error ? (
+        <ErreurExpliquee cle="commun.lecture" />
+      ) : rows.length === 0 ? (
+        <ListeVide cle="articles.liste" />
+      ) : (
+        <>
+          <p className="flex flex-wrap gap-x-6 text-sm">
+            <StatutExplique statut="article.publie">{pill(true)}</StatutExplique>
+            <StatutExplique statut="article.brouillon">{pill(false)}</StatutExplique>
+          </p>
+          <SimpleTable
+            headers={[t("col_title"), t("col_category"), t("col_date"), t("col_status"), t("col_actions")]}
+            rows={rows}
+            emptyText={t("empty")}
+          />
+        </>
+      )}
     </div>
+    </>
   );
 }

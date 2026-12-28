@@ -5,6 +5,10 @@ import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { PropertiesTable } from "@/components/admin/PropertiesTable";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { isPropertyToComplete, propertyGaps } from "@/lib/admin/property-gaps";
 import { isPropertyType, PROPERTY_TYPE_GROUP_KEYS } from "@/lib/taxonomy/property-types";
@@ -85,6 +89,7 @@ export default async function AdminPropertiesPage({
     const hay = `${p.slug ?? ""} ${p.title_fr ?? ""} ${p.city ?? ""}`.toLowerCase();
     return hay.includes(needle);
   });
+  const filtre = Boolean(sp.q || sp.transaction || sp.type || sp.featured === "1");
   const rows = filtered.map((p) => {
     type Img = { url: string; sort: number | null };
     // Photo principale : meme regle que le site (lib/property-images.ts).
@@ -117,6 +122,8 @@ export default async function AdminPropertiesPage({
   });
 
   return (
+    <>
+    <AidePage route="/admin/properties" />
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -132,7 +139,7 @@ export default async function AdminPropertiesPage({
             {tArchive("list_hint")}
           </p>
           {error && (
-            <div className="mt-2"><AdminNotice kind="read_error" reason={(await dbFailure(error, "properties")).message} /></div>
+            <div className="mt-2"><AdminNotice kind="read_error" reason={(await dbFailure(error, "properties")).message} /><ErreurExpliquee cle="commun.lecture" suite /></div>
           )}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -203,8 +210,15 @@ export default async function AdminPropertiesPage({
         </Link>
       </nav>
       {sp.todo && <p className="text-sm text-ink/70">{tArchive("to_complete_hint")}</p>}
-      {archivedTab && rows.length === 0 ? (
-        <p className="text-sm text-[#3D4F63]/70">{tArchive("empty_archived")}</p>
+      {!archivedTab && rows.length > 0 ? (
+        <p className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-semibold text-ink">
+          {(["published", "draft"] as const).filter((s) => rows.some((r) => r.is_published === (s === "published"))).map((s) => (
+            <StatutExplique key={s} statut={`bien.${s}`}>{tArchive(`status_${s}`)}</StatutExplique>
+          ))}
+        </p>
+      ) : null}
+      {archivedTab && rows.length === 0 && !filtre ? (
+        <ListeVide cle="biens.archives" />
       ) : (
         <PropertiesTable
           rows={rows}
@@ -227,14 +241,11 @@ export default async function AdminPropertiesPage({
             purgeConfirm: tArchive("purge_confirm"),
             purgeDoneTemplate: tArchive.raw("purge_done") as string,
             errorTemplate: tArchive.raw("error") as string,
-            emptyList: sp.todo
-              ? tArchive("empty_to_complete")
-              : sp.q || sp.transaction || sp.featured === "1"
-                ? tArchive("empty_filtered")
-                : tArchive("empty_list"),
           }}
+          videCle={sp.todo && !filtre ? "biens.a_completer" : filtre ? "biens.filtre" : "biens.liste"}
         />
       )}
     </div>
+    </>
   );
 }

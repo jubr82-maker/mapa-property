@@ -3,6 +3,8 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { updatePropertyVideoUrl } from "@/app/admin/properties/actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 
 interface Props {
   propertyId: string;
@@ -81,24 +83,28 @@ export function PropertyVideoForm({ propertyId, initialVideoUrl }: Props) {
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={busy}
-          className="rounded-full bg-[#3D4F63] px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] disabled:opacity-50"
-        >
-          {busy ? t("saving") : t("save")}
-        </button>
-        {initialVideoUrl && (
-          <button
-            type="button"
-            onClick={onClear}
-            disabled={busy}
-            className="rounded-full border border-[#3D4F63]/30 px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] disabled:opacity-50"
-          >
-            {t("remove_video")}
-          </button>
-        )}
+        <BoutonFerme enCours={busy}>
+          <span className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={onSave}
+              disabled={busy}
+              className="rounded-full bg-[#3D4F63] px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] disabled:opacity-50"
+            >
+              {busy ? t("saving") : t("save")}
+            </button>
+            {initialVideoUrl && (
+              <button
+                type="button"
+                onClick={onClear}
+                disabled={busy}
+                className="rounded-full border border-[#3D4F63]/30 px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] disabled:opacity-50"
+              >
+                {t("remove_video")}
+              </button>
+            )}
+          </span>
+        </BoutonFerme>
         {status === "ok" && (
           <span className="font-mono text-xs uppercase tracking-[0.2em] text-emerald-700">
             {t("saved_check")}
@@ -109,6 +115,7 @@ export function PropertyVideoForm({ propertyId, initialVideoUrl }: Props) {
             {errorMsg}
           </span>
         )}
+        {status === "err" && <ErreurExpliquee cle="biens.video" suite />}
       </div>
     </div>
   );

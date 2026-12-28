@@ -3,7 +3,7 @@
 // Ordre d'affichage des biens (21 dec. 2026) : lignes a glisser (souris,
 // appui long au doigt, clavier) ou a deplacer avec les boutons. Chaque
 // deplacement est enregistre tout de suite. Aucun texte en dur (admin_ordre).
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
@@ -12,12 +12,22 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { Fenetre } from "@/app/admin/_k/Fenetre";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { LIMITE_ACCUEIL, LISTES_ORDRE, fermesALaFin, type LigneOrdre, type ListeOrdre, type SourceOrdre } from "@/lib/ordre-affichage";
-import type { StatusBannerKind } from "@/lib/property-banner";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { FERMES } from "@/lib/admin/aide/fermes";
+import { AIDE } from "@/lib/admin/aide/libelles";
+import { STATUS_BANNERS, type StatusBannerKind } from "@/lib/property-banner";
 import type { ActionResult } from "@/lib/admin/action-result";
 import { enregistrerOrdre, reinitialiserOrdre } from "../actions";
 
 /** Duree du bouton « Annuler ». */
 const DELAI_ANNULER_MS = 10_000;
+
+/** Bandeaux expliques une fois au-dessus de la liste. */
+const BANDEAUX = ["available", ...STATUS_BANNERS] as const;
+const classeBandeau = (k: (typeof BANDEAUX)[number]) => (k === "available" ? "k-ok" : k === "under_compromise" ? "k-warn" : "k-na");
 
 export type LigneVue = {
   cle: string;
@@ -60,7 +70,10 @@ export function OrdreView(props: Props) {
       {props.etat === "inactif" ? (
         <p className="k-band k-band-jaune" role="status">{t("inactif")}</p>
       ) : props.etat === "erreur" ? (
-        <p className="k-band k-band-orange" role="alert">{t("err_lecture", { motif: props.motif })}</p>
+        <>
+          <p className="k-band k-band-orange" role="alert">{t("err_lecture", { motif: props.motif })}</p>
+          <ErreurExpliquee cle="commun.lecture" suite />
+        </>
       ) : (
         <ListeOrdonnee {...props} />
       )}
@@ -143,7 +156,8 @@ function ListeOrdonnee({ liste, lignes, automatique, positions }: Extract<Props,
   const nomDe = (id: string | number) => parCle.get(String(id))?.titre ?? "";
   const rangDe = (id: string | number) => etat.cles.indexOf(String(id)) + 1;
 
-  if (lignes.length === 0) return <p className="k-sub"><TexteEntier texte={t(`vide_${liste}`)} /></p>;
+  if (lignes.length === 0) return <ListeVide cle={`ordre.${liste}`} />;
+  const bandeaux = BANDEAUX.filter((k) => lignes.some((l) => (l.banner?.kind ?? "available") === k));
 
   return (
     <section className="k-section">
@@ -153,10 +167,17 @@ function ListeOrdonnee({ liste, lignes, automatique, positions }: Extract<Props,
           <p className="k-sub">{t("note_vendus")}</p>
           <p className="k-sub">{t("aide")}</p>
         </div>
-        <button type="button" className="k-btn k-btn-ghost" disabled={etat.positions.length === 0} onClick={() => setConfirmer(true)}>
-          {t("reinitialiser")}
-        </button>
+        <BoutonFerme ferme={etat.positions.length === 0} cle="ordre.deja_automatique">
+          <button type="button" className="k-btn k-btn-ghost" disabled={etat.positions.length === 0} onClick={() => setConfirmer(true)}>
+            {t("reinitialiser")}
+          </button>
+        </BoutonFerme>
       </div>
+      <p className="k-wrap">
+        {bandeaux.map((k) => (
+          <StatutExplique key={k} statut={`bien_bandeau.${k}`}><span className={classeBandeau(k)}>{t(`statut_${k}`)}</span></StatutExplique>
+        ))}
+      </p>
 
       <div className="ko-etat" role="status" aria-live="polite">
         {message ? <span className={message === "enregistrement" ? "k-sub" : "k-success"}>{t(`msg_${message}`)}</span> : null}
@@ -165,6 +186,7 @@ function ListeOrdonnee({ liste, lignes, automatique, positions }: Extract<Props,
         ) : null}
       </div>
       {erreur ? <p className="k-error" role="alert">{t("err_enregistrement", { motif: erreur })}</p> : null}
+      {erreur ? <ErreurExpliquee cle="ordre.enregistrement" suite /> : null}
 
       <DndContext
         id={`ordre-${liste}`}
@@ -219,6 +241,9 @@ function Ligne({ ligne, rang, total, nouveau, monter, descendre }: { ligne: Lign
   const t = useTranslations("admin_ordre");
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: ligne.cle });
   const statut = ligne.banner?.kind ?? "available";
+  // La colonne des fleches est trop etroite pour une phrase : la raison est ecrite sous le titre du bien.
+  const idRaison = useId();
+  const ferme = total === 1 ? FERMES["ordre.seul"] : rang === 1 ? FERMES["ordre.premier"] : rang === total ? FERMES["ordre.dernier"] : null;
   return (
     <li
       ref={setNodeRef}
@@ -245,15 +270,16 @@ function Ligne({ ligne, rang, total, nouveau, monter, descendre }: { ligne: Lign
       <p className="ko-prix valeur">{ligne.prix}</p>
       <div className="ko-marques">
         {nouveau ? <span className="k-todo">{t("nouveau")}</span> : null}
-        <span className={statut === "available" ? "k-ok" : statut === "under_compromise" ? "k-warn" : "k-na"}>{t(`statut_${statut}`)}</span>
+        <span className={classeBandeau(statut)}>{t(`statut_${statut}`)}</span>
         {ligne.source === "offmarket" ? <span className="k-fmt"><TexteEntier texte={t("badge_offmarket")} /></span> : null}
         {ligne.badge ? <span className="k-fmt">{t("badge", { badge: ligne.badge })}</span> : null}
+        {ferme ? <span id={idRaison} role="note" className="ka-ferme-note"><strong>{AIDE.ferme}</strong> {ferme.raison} {ferme.ouvrir}</span> : null}
       </div>
       <div className="ko-boutons">
-        <button type="button" className="ko-fleche" onClick={monter} disabled={rang === 1} aria-label={t("monter", { titre: ligne.titre })}>
+        <button type="button" className="ko-fleche" onClick={monter} disabled={rang === 1} aria-describedby={idRaison} data-raison-ecrite aria-label={t("monter", { titre: ligne.titre })}>
           <ArrowUp size={20} aria-hidden />
         </button>
-        <button type="button" className="ko-fleche" onClick={descendre} disabled={rang === total} aria-label={t("descendre", { titre: ligne.titre })}>
+        <button type="button" className="ko-fleche" onClick={descendre} disabled={rang === total} aria-describedby={idRaison} data-raison-ecrite aria-label={t("descendre", { titre: ligne.titre })}>
           <ArrowDown size={20} aria-hidden />
         </button>
       </div>

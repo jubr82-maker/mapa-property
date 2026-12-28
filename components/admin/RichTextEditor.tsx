@@ -25,7 +25,8 @@ import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { NO_AUTO_FORMAT, OnlyBoldItalicShortcuts, useMarkState } from "@/components/admin/editor-safety";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { NO_AUTO_FORMAT,OnlyBoldItalicShortcuts, useMarkState } from "@/components/admin/editor-safety";
 
 interface Props {
   value: string;
@@ -97,61 +98,32 @@ function Toolbar({ editor }: { editor: Editor | null }) {
   // selectionne est deja en gras ou en italique.
   const marks = useMarkState(editor);
   return (
-    <div className="flex gap-1 border-b border-[#3D4F63]/15 px-2 py-1.5">
-      <ToolbarButton
-        onClick={() => editor?.chain().focus().toggleBold().run()}
-        active={marks.bold}
-        disabled={!editor}
-        ariaLabel={t("editor_bold")}
-        title={t("editor_bold_title")}
-      >
-        <span className="font-display font-bold">B</span>
-      </ToolbarButton>
-      <ToolbarButton
-        onClick={() => editor?.chain().focus().toggleItalic().run()}
-        active={marks.italic}
-        disabled={!editor}
-        ariaLabel={t("editor_italic")}
-        title={t("editor_italic_title")}
-      >
-        <span className="font-display italic">I</span>
-      </ToolbarButton>
+    <div className="border-b border-[#3D4F63]/15 px-2 py-1.5">
+      {/* L'editeur se charge en un instant : patience, pas une regle. */}
+      <BoutonFerme enCours={!editor}>
+        <span className="flex gap-1">
+          {(["bold", "italic"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              // La selection reste en place : seul le clic agit.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => (m === "bold" ? editor?.chain().focus().toggleBold().run() : editor?.chain().focus().toggleItalic().run())}
+              disabled={!editor}
+              aria-label={t(`editor_${m}`)}
+              aria-pressed={marks[m]}
+              title={t(`editor_${m}_title`)}
+              className={`flex size-7 items-center justify-center rounded text-xs transition-colors disabled:opacity-40 ${
+                marks[m]
+                  ? "bg-[#e0af6e] text-white"
+                  : "text-[#3D4F63] hover:bg-[#3D4F63]/10"
+              }`}
+            >
+              <span className={m === "bold" ? "font-display font-bold" : "font-display italic"}>{m === "bold" ? "B" : "I"}</span>
+            </button>
+          ))}
+        </span>
+      </BoutonFerme>
     </div>
-  );
-}
-
-function ToolbarButton({
-  onClick,
-  active,
-  disabled,
-  ariaLabel,
-  title,
-  children,
-}: {
-  onClick: () => void;
-  active: boolean;
-  disabled?: boolean;
-  ariaLabel: string;
-  title?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      // La selection reste en place : seul le clic agit.
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={ariaLabel}
-      aria-pressed={active}
-      title={title}
-      className={`flex size-7 items-center justify-center rounded text-xs transition-colors disabled:opacity-40 ${
-        active
-          ? "bg-[#e0af6e] text-white"
-          : "text-[#3D4F63] hover:bg-[#3D4F63]/10"
-      }`}
-    >
-      {children}
-    </button>
   );
 }

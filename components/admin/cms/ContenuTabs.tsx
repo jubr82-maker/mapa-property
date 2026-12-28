@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ContentTab, type ContentRow } from "./ContentTab";
 import { FontsTab, type TokenRow } from "./FontsTab";
 import { ColorsTab } from "./ColorsTab";
@@ -58,14 +59,16 @@ export function ContenuTabs({
               {flash}
             </span>
           )}
-          <button
-            type="button"
-            onClick={onRevalidate}
-            disabled={revalidating}
-            className="rounded-lg border border-[#3D4F63]/20 bg-[#3D4F63] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F5EFE1] transition-colors hover:bg-[#2D3F53] disabled:opacity-50"
-          >
-            {revalidating ? t("busy") : t("refresh")}
-          </button>
+          <BoutonFerme enCours={revalidating}>
+            <button
+              type="button"
+              onClick={onRevalidate}
+              disabled={revalidating}
+              className="rounded-lg border border-[#3D4F63]/20 bg-[#3D4F63] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F5EFE1] transition-colors hover:bg-[#2D3F53] disabled:opacity-50"
+            >
+              {revalidating ? t("busy") : t("refresh")}
+            </button>
+          </BoutonFerme>
         </div>
       </div>
 

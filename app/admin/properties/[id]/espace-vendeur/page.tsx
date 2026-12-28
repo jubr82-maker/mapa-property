@@ -3,6 +3,8 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Retour } from "@/app/admin/_k/Retour";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { bienCandidat } from "@/lib/crm/croisements";
 import { dateCourte, ecartJours } from "@/lib/crm/contacts-outils";
@@ -32,6 +34,8 @@ export default async function EspaceVendeurAdminPage({ params }: { params: Promi
   const dernier = g.immotop[0];
   const age = dernier ? ecartJours(maintenant, dernier.releve_le) : null;
   return (
+    <>
+    <AidePage route="/admin/properties/[id]/espace-vendeur" />
     <div className="k-page">
       <header className="k-head">
         <div>
@@ -69,7 +73,7 @@ export default async function EspaceVendeurAdminPage({ params }: { params: Promi
               </li>
             ))}
           </ul>
-        ) : <p className="k-note">{t("aucun_lien")}</p>}
+        ) : <ListeVide cle="vendeur.liens" />}
         <CreerLien bien={bien.id} bienNom={[bien.reference, bien.titre, bien.ville].filter(Boolean).join(", ")} />
       </section>
       <section className="k-section">
@@ -86,8 +90,9 @@ export default async function EspaceVendeurAdminPage({ params }: { params: Promi
         <h2 className="k-h2">{t("visites")}</h2>
         <p className="k-sub">{t("visites_aide")}</p>
         <AjoutVisite bien={bien.id} />
-        {g.visites.length ? <ul className="ks-liste">{g.visites.map((v) => <li key={v.id}><strong>{formatDateTime(v.visite_le)}</strong><Visite key={`${v.statut}${v.avis_montre_le ?? ""}`} bien={bien.id} v={v} /></li>)}</ul> : <p className="k-note">{t("visites_aucune")}</p>}
+        {g.visites.length ? <ul className="ks-liste">{g.visites.map((v) => <li key={v.id}><strong>{formatDateTime(v.visite_le)}</strong><Visite key={`${v.statut}${v.avis_montre_le ?? ""}`} bien={bien.id} v={v} /></li>)}</ul> : <ListeVide cle="vendeur.visites" />}
       </section>
     </div>
+    </>
   );
 }

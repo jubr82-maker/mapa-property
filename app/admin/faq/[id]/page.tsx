@@ -5,7 +5,8 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { faqPageOptions } from "@/lib/faq/admin-options";
-import { FaqForm } from "@/components/admin/faq/FaqForm";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { FaqForm }from "@/components/admin/faq/FaqForm";
 import type { FaqRow } from "@/lib/faq/data";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,8 @@ export default async function EditFaqPage({ params }: { params: Promise<{ id: st
   };
   const options = await faqPageOptions(supabase);
   return (
+    <>
+    <AidePage route="/admin/faq/[id]" />
     <div className="space-y-6">
       <Retour parent="/admin/faq" />
       <h1 className="font-display text-3xl font-bold text-[#3D4F63]">{t("edit_title")}</h1>
@@ -51,5 +54,6 @@ export default async function EditFaqPage({ params }: { params: Promise<{ id: st
         }}
       />
     </div>
+    </>
   );
 }

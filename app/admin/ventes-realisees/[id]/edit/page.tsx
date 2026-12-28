@@ -7,6 +7,8 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { adminLuPlaces } from "@/lib/admin/property-location";
 import { SaleForm } from "../../SaleForm";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { DEFAULT_VAT_RATE, storedCommission } from "@/lib/admin/sale-commission";
 
@@ -36,12 +38,16 @@ export default async function EditSalePage({
 
   if (error) {
     return (
+      <>
+      <AidePage route="/admin/ventes-realisees/[id]/edit" />
       <div className="space-y-4">
         <Retour parent="/admin/ventes-realisees" />
         <p className="rounded border border-red-300 bg-red-50 p-4 text-sm text-red-700">
           {t("loadErrorOne")}
+          <ErreurExpliquee cle="commun.lecture" suite />
         </p>
       </div>
+      </>
     );
   }
   if (!row) notFound();
@@ -56,6 +62,8 @@ export default async function EditSalePage({
   const decimal = (n: number) => String(n).replace(".", ",");
 
   return (
+    <>
+    <AidePage route="/admin/ventes-realisees/[id]/edit" />
     <div className="space-y-6">
       <header>
         <Retour parent="/admin/ventes-realisees" />
@@ -94,5 +102,6 @@ export default async function EditSalePage({
         />
       </section>
     </div>
+    </>
   );
 }

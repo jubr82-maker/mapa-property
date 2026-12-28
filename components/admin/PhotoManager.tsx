@@ -27,7 +27,7 @@
  * lue par la fiche publique, restait inchangee.
  */
 
-import { useEffect, useState, useTransition, useRef } from "react";
+import { useEffect, useId, useState, useTransition, useRef } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Camera, GripVertical, ImagePlus, Trash2 } from "lucide-react";
@@ -37,6 +37,11 @@ import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/images/limits";
 import { isEnhancedPath } from "@/lib/images/enhance-paths";
 import { BeforeAfter } from "@/components/admin/BeforeAfter";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { FERMES } from "@/lib/admin/aide/fermes";
+import { AIDE } from "@/lib/admin/aide/libelles";
 
 // Valeur large (HEIC/HEIF sans type MIME reconnu sur certains OS/
 // navigateurs) : le controle reel du format se fait server-side, par le
@@ -98,6 +103,7 @@ export function PhotoManager({
   initialHiddenCount = 0,
 }: Props) {
   const t = useTranslations("admin_properties");
+  const idAttente = useId();
   // On normalise toujours l'ordre à partir de l'index courant : order/isCover
   // recalculés à chaque mutation pour rester cohérents.
   const [photos, setPhotos] = useState<PhotoData[]>(() =>
@@ -556,11 +562,12 @@ export function PhotoManager({
               <li key={i}>{msg}</li>
             ))}
           </ul>
+          <ErreurExpliquee cle="biens.photos" suite />
         </div>
       )}
 
       {photos.length === 0 && !uploadProgress && (
-        <p className="text-sm text-[#3D4F63]/60"><TexteEntier texte={t("photos_empty")} /></p>
+        <ListeVide cle="biens.photos" />
       )}
 
       {photos.length > 0 && (
@@ -622,23 +629,28 @@ export function PhotoManager({
                 </button>
               </div>
               <div className="flex items-center justify-between gap-2 px-2 py-2 text-[10px] uppercase tracking-[0.15em]">
-                <button
-                  type="button"
-                  onClick={() => setCover(idx)}
-                  disabled={idx === 0 || busy}
-                  className={`rounded border px-2 py-1 transition-colors disabled:opacity-40 ${
-                    idx === 0
-                      ? "border-[#e0af6e] text-[#e0af6e]"
-                      : "border-[#3D4F63]/20 text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e]"
-                  }`}
-                  title={t("set_main_title")}
-                >
-                  {t("set_main")}
-                </button>
+                <BoutonFerme ferme={idx === 0} cle="biens.photo_deja_principale">
+                  <button
+                    type="button"
+                    onClick={() => setCover(idx)}
+                    disabled={idx === 0 || busy}
+                    aria-describedby={idAttente}
+                    className={`rounded border px-2 py-1 transition-colors disabled:opacity-40 ${
+                      idx === 0
+                        ? "border-[#e0af6e] text-[#e0af6e]"
+                        : "border-[#3D4F63]/20 text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e]"
+                    }`}
+                    title={t("set_main_title")}
+                  >
+                    {t("set_main")}
+                  </button>
+                </BoutonFerme>
                 <button
                   type="button"
                   onClick={() => removeAt(idx)}
                   disabled={busy}
+                  aria-describedby={idAttente}
+                  data-raison-ecrite
                   className="rounded border border-red-200 px-2 py-1 text-red-700 hover:bg-red-50 disabled:opacity-40"
                   title={t("delete_photo_title")}
                   aria-label={t("delete_photo_title")}
@@ -653,6 +665,8 @@ export function PhotoManager({
                       type="button"
                       onClick={() => revert(idx)}
                       disabled={busy || applying || preparing != null}
+                      aria-describedby={idAttente}
+                      data-raison-ecrite
                       className="min-h-11 w-full rounded border border-ink/20 px-2 font-mono text-[10px] uppercase tracking-[0.15em] text-ink hover:border-gold disabled:opacity-40"
                     >
                       {t("enhance_revert")}
@@ -662,6 +676,8 @@ export function PhotoManager({
                       type="button"
                       onClick={() => openReview([p])}
                       disabled={busy || applying || preparing != null}
+                      aria-describedby={idAttente}
+                      data-raison-ecrite
                       className="min-h-11 w-full rounded border border-ink/20 px-2 font-mono text-[10px] uppercase tracking-[0.15em] text-ink hover:border-gold disabled:opacity-40"
                     >
                       {t("enhance_one")}
@@ -683,6 +699,8 @@ export function PhotoManager({
             type="button"
             onClick={save}
             disabled={busy || uploadProgress != null}
+            aria-describedby={idAttente}
+            data-raison-ecrite
             className="min-h-11 rounded-full bg-[#3D4F63] px-6 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] transition-colors hover:bg-[#e0af6e] disabled:opacity-50"
           >
             {t("photos_retry")}
@@ -693,6 +711,8 @@ export function PhotoManager({
             type="button"
             onClick={() => openReview(photos.filter(canEnhance))}
             disabled={busy || uploadProgress != null || applying || preparing != null}
+            aria-describedby={idAttente}
+            data-raison-ecrite
             className="min-h-11 rounded-full border border-ink/30 px-6 font-mono text-xs uppercase tracking-[0.2em] text-ink transition-colors hover:border-gold disabled:opacity-50"
           >
             {t("enhance_all")}
@@ -703,6 +723,13 @@ export function PhotoManager({
         )}
         {error && (
           <span className="text-sm text-red-700">{t("error_prefix", { message: error })}</span>
+        )}
+        {error && <ErreurExpliquee cle="biens.photos" suite />}
+        {/* Une seule raison pour tous les boutons des photos, jamais une par carte. */}
+        {(busy || uploadProgress != null || applying || preparing != null) && (
+          <p id={idAttente} role="note" className="ka-ferme-note ka-ferme-patience">
+            <strong>{AIDE.ferme}</strong> {FERMES["commun.en_cours"].raison} {FERMES["commun.en_cours"].ouvrir}
+          </p>
         )}
         <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
           {t("photo_count", { count: photos.length })}
@@ -716,15 +743,17 @@ export function PhotoManager({
           <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-t-2xl bg-bg px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:px-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <h3 className="font-display text-xl font-bold text-ink">{t("enhance_title")}</h3>
-              <button
-                type="button"
-                onClick={fermerRevue}
-                disabled={applying}
-                data-photo-fermer
-                className="min-h-11 min-w-11 rounded-full border border-ink/30 px-5 font-mono text-xs uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50"
-              >
-                {tk("fenetre.fermer")}
-              </button>
+              <BoutonFerme enCours={applying}>
+                <button
+                  type="button"
+                  onClick={fermerRevue}
+                  disabled={applying}
+                  data-photo-fermer
+                  className="min-h-11 min-w-11 rounded-full border border-ink/30 px-5 font-mono text-xs uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50"
+                >
+                  {tk("fenetre.fermer")}
+                </button>
+              </BoutonFerme>
             </div>
             <p className="mt-1 text-sm text-ink-mid">{t("enhance_hint")}</p>
             {preparing && (
@@ -757,22 +786,26 @@ export function PhotoManager({
               ))}
             </ul>
             <div className="sticky bottom-0 mt-6 flex flex-wrap justify-end gap-3 bg-bg pt-3">
-              <button
-                type="button"
-                onClick={fermerRevue}
-                disabled={applying}
-                className="min-h-11 rounded-full border border-ink/30 px-6 font-mono text-xs uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50"
-              >
-                {t("enhance_cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={applyReview}
-                disabled={applying || preparing != null || !review.some((x) => x.keep && x.after)}
-                className="min-h-11 rounded-full bg-ink px-6 font-mono text-xs uppercase tracking-[0.2em] text-bg hover:bg-gold-deep disabled:opacity-50"
-              >
-                {applying ? t("enhance_applying") : review.length > 1 ? t("enhance_apply_all", { count: review.filter((x) => x.keep && x.after).length }) : t("enhance_apply")}
-              </button>
+              <BoutonFerme enCours={applying}>
+                <button
+                  type="button"
+                  onClick={fermerRevue}
+                  disabled={applying}
+                  className="min-h-11 rounded-full border border-ink/30 px-6 font-mono text-xs uppercase tracking-[0.2em] text-ink hover:border-gold disabled:opacity-50"
+                >
+                  {t("enhance_cancel")}
+                </button>
+              </BoutonFerme>
+              <BoutonFerme enCours={applying || preparing != null} ferme={!review.some((x) => x.keep && x.after)} cle="biens.photo_aucune_choisie">
+                <button
+                  type="button"
+                  onClick={applyReview}
+                  disabled={applying || preparing != null || !review.some((x) => x.keep && x.after)}
+                  className="min-h-11 rounded-full bg-ink px-6 font-mono text-xs uppercase tracking-[0.2em] text-bg hover:bg-gold-deep disabled:opacity-50"
+                >
+                  {applying ? t("enhance_applying") : review.length > 1 ? t("enhance_apply_all", { count: review.filter((x) => x.keep && x.after).length }) : t("enhance_apply")}
+                </button>
+              </BoutonFerme>
             </div>
           </div>
         </div>

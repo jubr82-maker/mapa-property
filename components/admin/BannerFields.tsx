@@ -7,6 +7,7 @@
 // direct le bandeau ET l'etiquette commerciale avant enregistrement. Le
 // serveur refuse toute combinaison hors liste (app/admin/properties/actions.ts).
 import { useTranslations } from "next-intl";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { StatusBanner } from "@/components/property/StatusBanner";
 import {
   BANNER_COLORS,
@@ -112,6 +113,11 @@ export function BannerFields({
         </label>
       </div>
       <p className="text-xs text-[#3D4F63]/60">{t("hint_banner")}</p>
+      {isStatusBanner(value.kind) ? (
+        <div className="text-sm font-semibold text-ink">
+          <StatutExplique statut={`bien_bandeau.${value.kind}`}>{t(`banner_${value.kind}`)}</StatutExplique>
+        </div>
+      ) : null}
     </div>
   );
 }

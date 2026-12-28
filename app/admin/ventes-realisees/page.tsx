@@ -36,6 +36,10 @@ import { DEFAULT_AGENT, DEFAULT_AGENT_SHARE_PCT, loadSalesAgents, saleAgentKey }
 import { commissionTotals, isUpcomingSale, luxembourgToday, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 // Types : liste unique des types de biens (libelles property_types.type.*).
 // Agents : ceux des reglages, limites aux valeurs que la base accepte
@@ -227,6 +231,8 @@ export default async function AdminVentesRealiseesPage({
   }));
 
   return (
+    <>
+    <AidePage route="/admin/ventes-realisees" />
     <div className="space-y-10">
       <header>
         <h1 className="font-display text-3xl font-bold uppercase tracking-[0.05em]">
@@ -360,11 +366,17 @@ export default async function AdminVentesRealiseesPage({
         {error && (
           <p className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-700">
             {t("loadError")}
+            <ErreurExpliquee cle="commun.lecture" suite />
           </p>
         )}
         {!error && rows.length === 0 && (
-          <p className="rounded border border-[#3D4F63]/20 bg-white p-6 text-sm text-[#3D4F63]/70">
-            {allRows.length === 0 && !communeFilter && !agentFilter && !periodFiltered ? t("empty") : t("emptyFiltered")}
+          <ListeVide cle={!communeFilter && !agentFilter && !periodFiltered ? "ventes.liste" : "ventes.filtre"} />
+        )}
+        {!error && rows.length > 0 && (
+          <p className="mb-3 flex flex-wrap gap-x-6 text-sm">
+            <StatutExplique statut="vente_comparable.compte">{t("comparable.counts")}</StatutExplique>
+            <StatutExplique statut="vente_comparable.ignoree">{t("comparable.ignored")}</StatutExplique>
+            {rows.some((r) => isUpcomingSale(r.date_acte, today)) ? <StatutExplique statut="vente_comparable.a_venir">{t("upcoming.badge")}</StatutExplique> : null}
           </p>
         )}
 
@@ -435,5 +447,6 @@ export default async function AdminVentesRealiseesPage({
         </section>
       )}
     </div>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { OffmarketForm } from "@/components/admin/OffmarketForm";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
@@ -12,6 +13,8 @@ export default async function NewOffmarketPage() {
   await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_offmarket" });
   return (
+    <>
+    <AidePage route="/admin/offmarket/new" />
     <div className="space-y-8">
       <header>
         <Retour parent="/admin/offmarket" />
@@ -24,5 +27,6 @@ export default async function NewOffmarketPage() {
       </header>
       <OffmarketForm row={null} mode="create" />
     </div>
+    </>
   );
 }

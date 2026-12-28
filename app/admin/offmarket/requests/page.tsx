@@ -14,6 +14,10 @@ import {
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
 import { ExcelExportButton } from "@/components/admin/ExcelExportButton";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
@@ -85,6 +89,7 @@ export default async function AdminOffmarketRequestsPage({
   const supabase = supabaseService();
 
   let migrationApplied = true;
+  let lectureImpossible = false;
   let list: RequestRow[] = [];
 
   const FULL_SELECT =
@@ -105,6 +110,7 @@ export default async function AdminOffmarketRequestsPage({
       .select(FALLBACK_SELECT)
       .order("created_at", { ascending: false })
       .limit(500);
+    lectureImpossible = !!fallback.error;
     list = ouvrirFormulaires("offmarket_requests", (fallback.data ?? []) as unknown as RequestRow[]);
   } else {
     list = ouvrirFormulaires("offmarket_requests", (tryNew.data ?? []) as unknown as RequestRow[]);
@@ -144,7 +150,10 @@ export default async function AdminOffmarketRequestsPage({
     return `/admin/offmarket/requests?${params.toString()}`;
   };
 
+  const affichees = filtered.slice(0, 100);
   return (
+    <>
+    <AidePage route="/admin/offmarket/requests" />
     <div className="space-y-8">
       <Retour parent="/admin/offmarket" />
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -210,11 +219,23 @@ export default async function AdminOffmarketRequestsPage({
         </header>
         <ul className="divide-y divide-[#3D4F63]/10">
           {filtered.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-[#3D4F63]/60">
-              {list.length === 0 ? t("requests.empty") : t("requests.emptyFiltered")}
+            <li className="px-4 py-2">
+              {lectureImpossible ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle={list.length === 0 ? "offmarket.demandes" : "offmarket.demandes_filtre"} />}
             </li>
           )}
-          {filtered.slice(0, 100).map((r) => {
+          {affichees.length > 0 && (
+            <li className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+              {WORKFLOW_STATUSES.filter((s) => affichees.some((r) => (r.workflow_status ?? "new") === s)).map((s) => (
+                <StatutExplique key={s} statut={`suivi.${s}`}><WorkflowBadge status={s} /></StatutExplique>
+              ))}
+              {REQUEST_STATUSES.filter((s) => affichees.some((r) => r.status === s)).map((s) => (
+                <StatutExplique key={s} statut={`offmarket_dossier.${s}`}>
+                  <span className="rounded-full bg-[#3D4F63]/10 px-2.5 py-0.5 text-sm text-[#3D4F63]">{t(`requestStatus.${s}`)}</span>
+                </StatutExplique>
+              ))}
+            </li>
+          )}
+          {affichees.map((r) => {
             const fullName = [r.prenom, r.nom].filter(Boolean).join(" ");
             const ws = (r.workflow_status as WorkflowStatus | null) ?? "new";
             const followUpPast = isPast(r.next_follow_up);
@@ -272,5 +293,6 @@ export default async function AdminOffmarketRequestsPage({
         </ul>
       </section>
     </div>
+    </>
   );
 }

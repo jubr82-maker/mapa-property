@@ -4,6 +4,8 @@
 // langue, les trois visibles en meme temps. Un champ vide : rien sur le site.
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { saveCityExperience } from "@/app/admin/pages-villes/actions";
 import { CITY_LANGS, type CityLang } from "@/lib/city-page-text";
 
@@ -44,11 +46,14 @@ export function CityExperienceForm({ slug, initial }: { slug: string; initial: R
         </label>
       ))}
       <div className="flex flex-wrap items-center gap-4">
-        <button type="button" onClick={submit} disabled={busy} className="min-h-11 rounded-full bg-ink px-6 text-sm font-semibold text-bg hover:opacity-90 disabled:opacity-60">
-          {busy ? t("saving") : t("save")}
-        </button>
+        <BoutonFerme enCours={busy}>
+          <button type="button" onClick={submit} disabled={busy} className="min-h-11 rounded-full bg-ink px-6 text-sm font-semibold text-bg hover:opacity-90 disabled:opacity-60">
+            {busy ? t("saving") : t("save")}
+          </button>
+        </BoutonFerme>
         <p role="status" className={`text-sm font-semibold ${notice?.ok ? "text-emerald-700" : "text-red-700"}`}>
           {notice?.text}
+          {notice && !notice.ok ? <ErreurExpliquee cle="fiches.enregistrement" suite /> : null}
         </p>
       </div>
     </div>

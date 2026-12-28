@@ -20,6 +20,9 @@ import { formatPrice, formatSurface } from "@/lib/format/numbers";
 import { PROPERTY_TYPE_GROUPS } from "@/lib/taxonomy/property-types";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { NomPropre } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import type { CleVide } from "@/lib/admin/aide/vides";
 
 type Row = {
   id: string;
@@ -61,7 +64,8 @@ export type PropertiesTableLabels = {
   purgeConfirm: string;
   purgeDoneTemplate: string;
   errorTemplate: string;
-  emptyList: string;
+  /** Plus affiche (videCle le remplace) : accepte pour les captures existantes. */
+  emptyList?: string;
 };
 
 const fill = (template: string, values: Record<string, string | number>) =>
@@ -72,11 +76,14 @@ export function PropertiesTable({
   mode = "active",
   archiveEnabled = false,
   labels,
+  videCle = "biens.liste",
 }: {
   rows: Row[];
   mode?: "active" | "archived";
   archiveEnabled?: boolean;
   labels: PropertiesTableLabels;
+  /** Texte de la liste vide (lib/admin/aide/vides/biens-site.ts). */
+  videCle?: CleVide;
 }) {
   const t = useTranslations("admin_properties");
   const tt = useTranslations("property_types");
@@ -157,7 +164,7 @@ export function PropertiesTable({
     {/* Telephone (seconde passe, oct. 2026) : cartes compactes. */}
     <ul className="space-y-3 md:hidden" data-admin-list-cards>
       {rows.length === 0 ? (
-        <li className="rounded-2xl border border-ink/15 bg-bg-soft p-5 text-center text-base text-ink-mid">{labels.emptyList}</li>
+        <li><ListeVide cle={videCle} /></li>
       ) : (
         rows.map((r) => (
           <PropertyRow
@@ -198,8 +205,8 @@ export function PropertiesTable({
         <tbody className="divide-y divide-[#3D4F63]/10">
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={9} className="px-4 py-10 text-center text-sm text-[#3D4F63]/60">
-                {labels.emptyList}
+              <td colSpan={9} className="px-4 py-4">
+                <ListeVide cle={videCle} />
               </td>
             </tr>
           ) : (
@@ -335,12 +342,15 @@ function PropertyRow({
             >
               {t("view")}
             </Link>
-            <button type="button" onClick={onArchive} disabled={busy || !archiveEnabled} className="rounded border border-[#3D4F63]/20 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e] disabled:cursor-not-allowed disabled:opacity-40">
-              {labels.archive}
-            </button>
+            <BoutonFerme enCours={busy} ferme={!archiveEnabled} cle="biens.archivage_inactif">
+              <button type="button" onClick={onArchive} disabled={busy || !archiveEnabled} className="rounded border border-[#3D4F63]/20 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e] disabled:cursor-not-allowed disabled:opacity-40">
+                {labels.archive}
+              </button>
+            </BoutonFerme>
           </>
         ) : (
-          <>
+          <BoutonFerme enCours={busy} ferme={!archiveEnabled} cle="biens.archivage_inactif">
+            <span className="flex flex-wrap justify-end gap-1.5">
             <button type="button" onClick={onRestore} disabled={busy || !archiveEnabled} className="rounded border border-[#3D4F63]/20 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e] disabled:cursor-not-allowed disabled:opacity-40">
               {labels.restore}
             </button>
@@ -359,7 +369,8 @@ function PropertyRow({
             >
               {labels.delete}
             </button>
-          </>
+            </span>
+          </BoutonFerme>
         )}
       </div>
       {confirmDelete && (
@@ -385,14 +396,16 @@ function PropertyRow({
             <button type="button" onClick={() => setConfirmDelete(false)} className="rounded border border-[#3D4F63]/20 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e] disabled:cursor-not-allowed disabled:opacity-40">
               {labels.cancel}
             </button>
-            <button
-              type="button"
-              onClick={onDelete}
-              disabled={busy || typedRef.trim() !== reference}
-              className="rounded border border-red-300 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {labels.delete}
-            </button>
+            <BoutonFerme enCours={busy} ferme={typedRef.trim() !== reference} cle="biens.reference_a_taper">
+              <button
+                type="button"
+                onClick={onDelete}
+                disabled={busy || typedRef.trim() !== reference}
+                className="rounded border border-red-300 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {labels.delete}
+              </button>
+            </BoutonFerme>
           </div>
         </div>
       )}

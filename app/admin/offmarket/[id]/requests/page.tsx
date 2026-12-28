@@ -6,6 +6,9 @@ import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { fetchOffmarketAdminById } from "@/lib/admin/offmarket-server";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { RequestRow } from "@/components/admin/RequestRow";
 import { Retour } from "@/app/admin/_k/Retour";
 
@@ -36,6 +39,8 @@ export default async function OffmarketRequestsPage({
   await logSensitive({ actor: user.email, action: "list", target: "offmarket_requests", id, count: requests.length });
 
   return (
+    <>
+    <AidePage route="/admin/offmarket/[id]/requests" />
     <div className="space-y-8">
       <Retour parent={`/admin/offmarket/${property.id}/edit`} />
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -52,10 +57,10 @@ export default async function OffmarketRequestsPage({
         </div>
       </header>
 
-      {requests.length === 0 ? (
-        <div className="rounded-2xl border border-[#3D4F63]/15 bg-white px-6 py-16 text-center text-sm text-[#3D4F63]/70">
-          {t("propertyRequests.empty")}
-        </div>
+      {requestsRes.error ? (
+        <ErreurExpliquee cle="commun.lecture" />
+      ) : requests.length === 0 ? (
+        <ListeVide cle="offmarket.demandes_du_bien" />
       ) : (
         <ul className="space-y-4">
           {requests.map((r) => (
@@ -64,5 +69,6 @@ export default async function OffmarketRequestsPage({
         </ul>
       )}
     </div>
+    </>
   );
 }

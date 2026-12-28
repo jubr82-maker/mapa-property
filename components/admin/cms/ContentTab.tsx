@@ -13,6 +13,9 @@ import {
 
 import { Valeur } from "@/components/ui/Valeur";
 import { AdminTable } from "@/components/admin/AdminTable";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 /** Motif renvoye par le serveur (distinct d'une coupure reseau). */
 class CmsError extends Error {}
 
@@ -160,16 +163,21 @@ export function ContentTab({ initial }: { initial: ContentRow[] }) {
           const dirty = r._draft !== r.content;
           return (
             <div className="flex flex-col items-end gap-1">
-              <button
-                type="button"
-                onClick={() => save(r.id)}
-                disabled={!dirty || r._saving}
-                className="rounded bg-[#3D4F63] px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[#F5EFE1] transition-colors hover:bg-[#2D3F53] disabled:opacity-40"
-              >
-                {r._saving ? t("busy") : t("save")}
-              </button>
+              <BoutonFerme ferme={!dirty} cle="contenu.rien_change" enCours={r._saving}>
+                <button
+                  type="button"
+                  onClick={() => save(r.id)}
+                  disabled={!dirty || r._saving}
+                  className="rounded bg-[#3D4F63] px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[#F5EFE1] transition-colors hover:bg-[#2D3F53] disabled:opacity-40"
+                >
+                  {r._saving ? t("busy") : t("save")}
+                </button>
+              </BoutonFerme>
               {r._error && (
-                <span className="font-mono text-[10px] text-red-600">{r._error}</span>
+                <span className="font-mono text-[10px] text-red-600">
+                  {r._error}
+                  <ErreurExpliquee cle="fiches.enregistrement" suite />
+                </span>
               )}
             </div>
           );
@@ -202,14 +210,7 @@ export function ContentTab({ initial }: { initial: ContentRow[] }) {
 
   if (initial.length === 0) {
     // Avertissement sans commande technique (audit oct. 2026).
-    return (
-      <div className="rounded-lg border border-dashed border-[#3D4F63]/30 bg-white p-8 text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63]/70">
-          {notices("cms_empty_title")}
-        </p>
-        <p className="mt-2 text-sm text-[#3D4F63]">{notices("cms_empty")}</p>
-      </div>
-    );
+    return <ListeVide cle="contenu.textes" />;
   }
 
   return (
@@ -273,6 +274,11 @@ export function ContentTab({ initial }: { initial: ContentRow[] }) {
                 ))}
               </tr>
             ))}
+            {table.getRowModel().rows.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-3 py-2"><ListeVide cle="contenu.filtre" /></td>
+              </tr>
+            ) : null}
           </tbody>
         </AdminTable>
     </div>

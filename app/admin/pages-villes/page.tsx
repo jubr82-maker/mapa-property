@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { STATUTS } from "@/lib/admin/aide/statuts";
 import { PageHeader, Pill, Section, Stat, Table, Td } from "@/components/admin/pilotage/ui";
 import { loadCityPages, type CityPageRow } from "@/lib/admin/city-pages";
 import { requireAdminPage } from "@/lib/admin/require-admin";
@@ -63,15 +67,22 @@ export default async function CityPagesAdmin() {
   );
 
   return (
+    <>
+    <AidePage route="/admin/pages-villes" />
     <div className="space-y-10">
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro")} />
-      {tableMissing ? <p className="rounded-xl border border-red-600/60 bg-red-600/10 p-4 text-sm font-semibold text-red-800"><TexteEntier texte={t("table_missing")} /></p> : null}
-      {partial ? <p className="rounded-xl border border-amber-500/60 bg-amber-500/10 p-4 text-sm text-amber-900">{t("partial")}</p> : null}
+      {tableMissing ? <p className="rounded-xl border border-red-600/60 bg-red-600/10 p-4 text-sm font-semibold text-red-800"><TexteEntier texte={t("table_missing")} /> <ErreurExpliquee cle="site.table_absente" suite /></p> : null}
+      {partial ? <p className="rounded-xl border border-amber-500/60 bg-amber-500/10 p-4 text-sm text-amber-900">{t("partial")} <ErreurExpliquee cle="commun.lecture" suite /></p> : null}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Stat label={t("stat_low")} value={shown.filter((r) => r.score < LOW_UNIQUENESS).length} hint={t("stat_low_hint", { score: LOW_UNIQUENESS })} tone="critical" />
         <Stat label={t("stat_short")} value={shown.filter((r) => r.words < SHORT_PAGE_WORDS).length} hint={t("stat_short_hint", { count: SHORT_PAGE_WORDS })} tone="warning" />
         <Stat label={t("stat_filled")} value={t("stat_filled_value", { done: shown.filter((r) => r.filled.fr).length, total: shown.length })} />
       </div>
+      <p className="flex flex-wrap gap-x-6 text-sm text-ink">
+        <StatutExplique statut="page_ville.unique"><Pill tone="ok">{STATUTS["page_ville.unique"].nom}</Pill></StatutExplique>
+        <StatutExplique statut="page_ville.trop_proche"><Pill tone="critical">{STATUTS["page_ville.trop_proche"].nom}</Pill></StatutExplique>
+        <StatutExplique statut="page_ville.courte"><Pill tone="warning">{STATUTS["page_ville.courte"].nom}</Pill></StatutExplique>
+      </p>
       <Section title={t("section_shown")} intro={t("section_shown_intro")}>
         {table(shown)}
       </Section>
@@ -81,5 +92,6 @@ export default async function CityPagesAdmin() {
         </Section>
       ) : null}
     </div>
+    </>
   );
 }

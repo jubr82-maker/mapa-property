@@ -5,7 +5,8 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { faqPageOptions } from "@/lib/faq/admin-options";
 import { isFaqPageKey } from "@/lib/faq/keys";
-import { FaqForm, emptyFaq } from "@/components/admin/faq/FaqForm";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { FaqForm,emptyFaq } from "@/components/admin/faq/FaqForm";
 
 export const dynamic = "force-dynamic";
 
@@ -15,11 +16,14 @@ export default async function NewFaqPage({ searchParams }: { searchParams: Promi
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_faq" });
   const options = await faqPageOptions(await createSupabaseServerClient());
   return (
+    <>
+    <AidePage route="/admin/faq/new" />
     <div className="space-y-6">
       <Retour parent="/admin/faq" />
       <h1 className="font-display text-3xl font-bold text-[#3D4F63]">{t("new_title")}</h1>
       <FaqForm initial={prefilled(emptyFaq(isFaqPageKey(page) ? page : ""), question, lang)} options={options} />
     </div>
+    </>
   );
 }
 

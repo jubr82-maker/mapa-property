@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { BlogPostForm } from "@/components/admin/BlogPostForm";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { BlogFaqBlock } from "@/components/admin/faq/BlogFaqBlock";
@@ -13,6 +14,8 @@ export default async function NewBlogPostPage() {
   await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_blog" });
   return (
+    <>
+    <AidePage route="/admin/blog/new" />
     <div className="space-y-8">
       <header>
         <Retour parent="/admin/blog" />
@@ -26,5 +29,6 @@ export default async function NewBlogPostPage() {
       <BlogPostForm post={null} mode="create" />
       <BlogFaqBlock pageKey={null} items={[]} />
     </div>
+    </>
   );
 }

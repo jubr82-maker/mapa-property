@@ -19,6 +19,8 @@ import {
 import { isUpcomingSale, luxembourgToday } from "@/lib/admin/sales-summary";
 import { formatPrice } from "@/lib/format/numbers";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 
 // Formulaire vente realisee : modes "create" (POST /api/admin/ventes-realisees)
 // et "edit" (PATCH /api/admin/ventes-realisees/[id]). En edition, les champs
@@ -455,6 +457,7 @@ export function SaleForm({
       {error && (
         <p className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-700">
           {error}
+          <ErreurExpliquee cle="ventes.enregistrement" suite />
         </p>
       )}
       {success && (
@@ -473,17 +476,19 @@ export function SaleForm({
             {t("form.cancel")}
           </button>
         )}
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded bg-[#9E7B2A] px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-white disabled:opacity-50"
-        >
-          {pending
-            ? t("form.saving")
-            : mode === "edit"
-              ? t("form.saveChanges")
-              : t("form.add")}
-        </button>
+        <BoutonFerme enCours={pending}>
+          <button
+            type="submit"
+            disabled={pending}
+            className="rounded bg-[#9E7B2A] px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-white disabled:opacity-50"
+          >
+            {pending
+              ? t("form.saving")
+              : mode === "edit"
+                ? t("form.saveChanges")
+                : t("form.add")}
+          </button>
+        </BoutonFerme>
       </div>
     </form>
   );

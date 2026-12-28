@@ -23,6 +23,8 @@ import {
 import { PropertyTypeOptions } from "@/components/admin/PropertyTypeOptions";
 import { CitySuggestInput } from "@/components/admin/CitySuggestInput";
 import { LuLocalityCombobox } from "@/components/admin/LuLocalityCombobox";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { COUNTRIES } from "@/lib/countries";
 import { isLuCountry, type LuPlace } from "@/lib/geo/lu-place-match";
 
@@ -238,15 +240,18 @@ export function PropertyCreateForm({
           {error}
         </p>
       )}
+      {error && <ErreurExpliquee cle="fiches.enregistrement" suite />}
 
       <footer className="flex items-center justify-between gap-3 border-t border-[#3D4F63]/15 pt-6">
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] transition-colors hover:bg-[#e0af6e] disabled:opacity-50"
-        >
-          {busy ? t("creating") : t("create_submit")}
-        </button>
+        <BoutonFerme enCours={busy}>
+          <button
+            type="submit"
+            disabled={busy}
+            className="rounded-full bg-[#3D4F63] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-[#F5EFE1] transition-colors hover:bg-[#e0af6e] disabled:opacity-50"
+          >
+            {busy ? t("creating") : t("create_submit")}
+          </button>
+        </BoutonFerme>
       </footer>
     </form>
   );

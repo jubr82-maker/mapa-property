@@ -17,6 +17,7 @@ import { estimateTranslationUsd } from "@/lib/claude/pricing";
 import type { ClaudeUsageSummary } from "@/lib/claude/usage";
 import type { ListingTranslation } from "@/lib/claude/translate-listing";
 import { apercuTraduction, translateWithClaude } from "@/app/admin/properties/claude-actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ApercuEnvoiIA } from "@/components/admin/ApercuEnvoiIA";
 import { ClaudeBudgetBanner, ClaudeUsageLine, useMoney } from "@/components/admin/ClaudeUsage";
 import { budgetLevel } from "@/lib/claude/budget";
@@ -102,15 +103,17 @@ export function ClaudeTranslateButton({
   return (
     <div ref={rootRef} className="mt-3 space-y-1" data-claude-translate>
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          ref={buttonRef}
-          type="button"
-          onClick={() => void run()}
-          disabled={busy || empty}
-          className="rounded-full bg-ink px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-bg hover:bg-gold-deep disabled:opacity-50"
-        >
-          {busy ? t("running") : t("button")}
-        </button>
+        <BoutonFerme ferme={empty} cle="biens.traduction_vide" enCours={busy}>
+          <button
+            ref={buttonRef}
+            type="button"
+            onClick={() => void run()}
+            disabled={busy || empty}
+            className="rounded-full bg-ink px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-bg hover:bg-gold-deep disabled:opacity-50"
+          >
+            {busy ? t("running") : t("button")}
+          </button>
+        </BoutonFerme>
         {!empty && <span className="text-xs text-ink-mid">{t("estimate", { amount: money(estimate) })}</span>}
       </div>
       <p className="text-xs text-ink-soft">{t("hint")}</p>
@@ -120,9 +123,11 @@ export function ClaudeTranslateButton({
         <div role="alert" className="border-l-4 border-red-600 py-1.5 pl-3 text-sm text-red-800" data-claude-budget-confirm>
           <p><TexteEntier texte={t("budget_confirm_question")} /></p>
           <div className="mt-2 flex flex-wrap gap-3">
-            <button type="button" onClick={() => void run(true)} disabled={busy} className="min-h-11 rounded-full bg-ink px-4 font-mono text-[11px] uppercase tracking-[0.2em] text-bg disabled:opacity-50">
-              {t("budget_confirm_yes")}
-            </button>
+            <BoutonFerme enCours={busy}>
+              <button type="button" onClick={() => void run(true)} disabled={busy} className="min-h-11 rounded-full bg-ink px-4 font-mono text-[11px] uppercase tracking-[0.2em] text-bg disabled:opacity-50">
+                {t("budget_confirm_yes")}
+              </button>
+            </BoutonFerme>
             <button type="button" onClick={() => setAskBudget(false)} className="min-h-11 rounded-full border border-ink/30 px-4 font-mono text-[11px] uppercase tracking-[0.2em] text-ink">
               {t("budget_confirm_no")}
             </button>

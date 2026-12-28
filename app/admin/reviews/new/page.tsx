@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { ReviewForm } from "@/components/admin/ReviewForm";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { Retour } from "@/app/admin/_k/Retour";
@@ -11,6 +12,8 @@ export default async function NewReviewPage() {
   await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_reviews" });
   return (
+    <>
+    <AidePage route="/admin/reviews/new" />
     <div className="space-y-8">
       <header>
         <Retour parent="/admin/reviews" />
@@ -23,5 +26,6 @@ export default async function NewReviewPage() {
       </header>
       <ReviewForm review={null} mode="create" />
     </div>
+    </>
   );
 }

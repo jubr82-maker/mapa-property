@@ -8,6 +8,9 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { supabaseService } from "@/lib/supabase-service";
 import { Empty, GoLink, PageHeader, Pill, Section } from "@/components/admin/pilotage/ui";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { MarkHandledButton } from "@/components/admin/elena/MarkHandledButton";
 
 import { Valeur } from "@/components/ui/Valeur";
@@ -29,15 +32,20 @@ export default async function ElenaQuestionsPage() {
   const draftHref = (r: Row) => `/admin/faq/new?page=elena&lang=${encodeURIComponent(r.locale)}&question=${encodeURIComponent(r.question_masked)}`;
 
   return (
+    <>
+    <AidePage route="/admin/elena-questions" />
     <div className="space-y-10">
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} intro={t("intro")} />
       {error ? (
-        <Empty>{t("not_ready")}</Empty>
+        <div>
+          <Empty>{t("not_ready")}</Empty>
+          <ErreurExpliquee cle="commun.lecture" suite />
+        </div>
       ) : (
         <>
           <Section title={t("open_title", { count: open.length })}>
             {open.length === 0 ? (
-              <Empty>{t("empty")}</Empty>
+              <ListeVide cle="elena.a_traiter" />
             ) : (
               <ul className="space-y-3" data-elena-unanswered>
                 {open.map((r) => (
@@ -70,5 +78,6 @@ export default async function ElenaQuestionsPage() {
         </>
       )}
     </div>
+    </>
   );
 }

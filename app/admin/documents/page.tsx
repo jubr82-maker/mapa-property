@@ -2,6 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { toSignedUrl } from "@/lib/storage-signed-url";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { DocumentsManager } from "@/components/admin/DocumentsManager";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 
@@ -11,7 +13,7 @@ export default async function AdminDocumentsPage() {
   await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_documents" });
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("documents")
     .select("id,title,category,file_url,is_public,created_at")
     .order("created_at", { ascending: false });
@@ -27,6 +29,8 @@ export default async function AdminDocumentsPage() {
   );
 
   return (
+    <>
+    <AidePage route="/admin/documents" />
     <div className="space-y-8">
       <header>
         <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#e0af6e]">
@@ -39,7 +43,9 @@ export default async function AdminDocumentsPage() {
           {t("count", { count: documents.length })}
         </p>
       </header>
+      {error ? <ErreurExpliquee cle="commun.lecture" /> : null}
       <DocumentsManager documents={documents} />
     </div>
+    </>
   );
 }

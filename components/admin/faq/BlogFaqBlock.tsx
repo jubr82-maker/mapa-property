@@ -6,6 +6,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { FaqForm, emptyFaq, type FaqFormValue } from "@/components/admin/faq/FaqForm";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { FaqMoveButtons } from "@/components/admin/faq/FaqMoveButtons";
 
 export function BlogFaqBlock({ pageKey, items }: { pageKey: string | null; items: FaqFormValue[] }) {
@@ -20,7 +22,14 @@ export function BlogFaqBlock({ pageKey, items }: { pageKey: string | null; items
         <p className="mt-4 text-sm text-[#3D4F63]">{t("blog_block_need_slug")}</p>
       ) : (
         <div className="mt-5 space-y-3">
-          {items.length === 0 ? <p className="text-sm text-[#3D4F63]/80">{t("empty")}</p> : null}
+          {items.length === 0 ? (
+            <ListeVide cle="articles.questions" />
+          ) : (
+            <p className="flex flex-wrap gap-x-6 text-sm text-ink">
+              <StatutExplique statut="question_site.visible">{t("visible_yes")}</StatutExplique>
+              <StatutExplique statut="question_site.masquee">{t("visible_no")}</StatutExplique>
+            </p>
+          )}
           <ol className="space-y-3">
             {items.map((f, i) => (
               <li key={f.id} className="rounded-xl border border-[#3D4F63]/15 p-4">

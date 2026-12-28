@@ -6,6 +6,9 @@ import { useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { saveCityPhotoAlt, setCityPhotoHidden, uploadCityPhoto, type CityPageResult } from "@/app/admin/pages-villes/actions";
 import { CITY_LANGS, type CityLang } from "@/lib/city-page-text";
 import { compressImageFile } from "@/lib/image-compress";
@@ -60,7 +63,7 @@ export function CityPhotos({ slug, photos }: { slug: string; photos: AdminCityPh
           ))}
         </ul>
       ) : null}
-      {photos.length === 0 ? <p className="text-sm text-ink-mid">{t("photos_empty")}</p> : null}
+      {photos.length === 0 ? <ListeVide cle="villes.photos" /> : null}
       <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {photos.map((p, i) => (
           <PhotoCard key={p.id} photo={p} n={i + 1} />
@@ -100,16 +103,19 @@ function PhotoCard({ photo, n }: { photo: AdminCityPhoto; n: number }) {
           <input lang={l} maxLength={160} value={alts[l]} onChange={(e) => setAlts((a) => ({ ...a, [l]: e.target.value }))} className="mt-1 block min-h-11 w-full rounded-lg border border-ink/30 bg-bg px-3 text-base text-ink focus:border-ink focus:outline-none" />
         </label>
       ))}
-      <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={() => run(() => saveCityPhotoAlt(photo.id, alts))} className="min-h-11 rounded-full bg-ink px-4 text-sm font-semibold text-bg hover:opacity-90 disabled:opacity-60">
-          {t("save_alt")}
-        </button>
-        <button type="button" disabled={busy} onClick={() => run(() => setCityPhotoHidden(photo.id, !photo.hidden))} className="min-h-11 rounded-full border border-ink/30 px-4 text-sm font-semibold text-ink hover:border-ink disabled:opacity-60">
-          {photo.hidden ? t("photo_show") : t("photo_hide")}
-        </button>
-      </div>
+      <BoutonFerme enCours={busy}>
+        <span className="flex flex-wrap gap-2">
+          <button type="button" disabled={busy} onClick={() => run(() => saveCityPhotoAlt(photo.id, alts))} className="min-h-11 rounded-full bg-ink px-4 text-sm font-semibold text-bg hover:opacity-90 disabled:opacity-60">
+            {t("save_alt")}
+          </button>
+          <button type="button" disabled={busy} onClick={() => run(() => setCityPhotoHidden(photo.id, !photo.hidden))} className="min-h-11 rounded-full border border-ink/30 px-4 text-sm font-semibold text-ink hover:border-ink disabled:opacity-60">
+            {photo.hidden ? t("photo_show") : t("photo_hide")}
+          </button>
+        </span>
+      </BoutonFerme>
       <p role="status" className={`text-sm font-semibold ${notice?.ok ? "text-emerald-700" : "text-red-700"}`}>
         {notice?.text}
+        {notice && !notice.ok ? <ErreurExpliquee cle="fiches.enregistrement" suite /> : null}
       </p>
     </li>
   );

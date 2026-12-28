@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 /** Motif renvoye par le serveur (distinct d'une coupure reseau). */
 class CmsError extends Error {}
@@ -130,14 +131,16 @@ function FontCard({
         {t("font_preview")}
       </p>
       <div className="mt-4 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={!dirty || saving}
-          className="rounded bg-[#3D4F63] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[#F5EFE1] transition-colors hover:bg-[#2D3F53] disabled:opacity-40"
-        >
-          {saving ? t("busy") : t("save")}
-        </button>
+        <BoutonFerme ferme={!dirty} cle="apparence.sans_changement" enCours={saving}>
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={!dirty || saving}
+            className="rounded bg-[#3D4F63] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[#F5EFE1] transition-colors hover:bg-[#2D3F53] disabled:opacity-40"
+          >
+            {saving ? t("busy") : t("save")}
+          </button>
+        </BoutonFerme>
         {flash && (
           <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63]/70">
             {flash}

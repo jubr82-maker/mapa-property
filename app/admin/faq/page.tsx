@@ -5,6 +5,10 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { faqPageLabel, faqPageOptions } from "@/lib/faq/admin-options";
 import { FAQ_LANGS, isFaqPageKey } from "@/lib/faq/keys";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { FaqMoveButtons } from "@/components/admin/faq/FaqMoveButtons";
 
 import { AdminTable } from "@/components/admin/AdminTable";
@@ -35,6 +39,8 @@ export default async function FaqAdminPage({ searchParams }: { searchParams: Pro
   const used = new Set(rows.map((r) => r.page_key));
 
   return (
+    <>
+    <AidePage route="/admin/faq" />
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -47,7 +53,7 @@ export default async function FaqAdminPage({ searchParams }: { searchParams: Pro
         </Link>
       </header>
 
-      {error ? <p className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">{t("unavailable")}</p> : null}
+      {error ? <p className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">{t("unavailable")} <ErreurExpliquee cle="site.table_absente" suite /></p> : null}
 
       <form method="get" className="flex flex-wrap items-end gap-3">
         <label className="block">
@@ -67,7 +73,13 @@ export default async function FaqAdminPage({ searchParams }: { searchParams: Pro
         </button>
       </form>
 
-      <section>
+      <section className="space-y-3">
+        {rows.length > 0 ? (
+          <p className="flex flex-wrap gap-x-6 text-sm text-ink">
+            <StatutExplique statut="question_site.visible">{t("visible_yes")}</StatutExplique>
+            <StatutExplique statut="question_site.masquee">{t("visible_no")}</StatutExplique>
+          </p>
+        ) : null}
         <AdminTable cadre="rounded-2xl border border-[#3D4F63]/15 bg-white" className="text-left text-sm">
           <thead className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/80">
             <tr>
@@ -81,8 +93,8 @@ export default async function FaqAdminPage({ searchParams }: { searchParams: Pro
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-[#3D4F63]/80">
-                  {t("empty")}
+                <td colSpan={5} className="px-4 py-4">
+                  {error ? null : <ListeVide cle={filter ? "faq.filtre" : "faq.liste"} />}
                 </td>
               </tr>
             ) : (
@@ -112,5 +124,6 @@ export default async function FaqAdminPage({ searchParams }: { searchParams: Pro
         </AdminTable>
       </section>
     </div>
+    </>
   );
 }

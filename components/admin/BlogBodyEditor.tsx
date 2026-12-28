@@ -15,7 +15,8 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useTranslations } from "next-intl";
 import { EditorContent, Node, mergeAttributes, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { NO_AUTO_FORMAT, OnlyBoldItalicShortcuts } from "@/components/admin/editor-safety";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { NO_AUTO_FORMAT,OnlyBoldItalicShortcuts } from "@/components/admin/editor-safety";
 import { uploadBlogImage } from "@/app/admin/blog/actions";
 import { compressImageFile } from "@/lib/image-compress";
 
@@ -224,6 +225,7 @@ function Toolbar({
       ]
     : [];
   return (
+    <BoutonFerme enCours={busy}>
     <div className="flex flex-wrap gap-1" role="toolbar" aria-label={t("editor_toolbar")}>
       {items.map((it) => (
         <button
@@ -243,5 +245,6 @@ function Toolbar({
         </button>
       ))}
     </div>
+    </BoutonFerme>
   );
 }

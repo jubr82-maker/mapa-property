@@ -3,7 +3,11 @@ import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 
 export const dynamic = "force-dynamic";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import {
+  OFFMARKET_STATUSES,
   OFFMARKET_STATUS_TONES,
   offmarketTypeOf,
   type OffmarketStatus,
@@ -45,6 +49,8 @@ export default async function AdminOffmarketListPage({
   });
 
   return (
+    <>
+    <AidePage route="/admin/offmarket" />
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -68,6 +74,16 @@ export default async function AdminOffmarketListPage({
 
       <OffmarketListFilters />
 
+      {filtered.length ? (
+        <p className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {OFFMARKET_STATUSES.filter((s) => filtered.some((row) => (row.status ?? "draft") === s)).map((s) => (
+            <StatutExplique key={s} statut={`offmarket.${s}`}>
+              <span className={`inline-flex rounded-full px-2.5 py-1 text-sm ${OFFMARKET_STATUS_TONES[s]}`}>{t(`status.${s}`)}</span>
+            </StatutExplique>
+          ))}
+        </p>
+      ) : null}
+
       <AdminTable cadre="rounded-2xl border border-[#3D4F63]/15 bg-white" data-card-primary="2" data-card-keep="1,2,4,5,8" className="text-sm">
           <thead className="bg-[#3D4F63]/5 text-left font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/70">
             <tr>
@@ -84,8 +100,8 @@ export default async function AdminOffmarketListPage({
           <tbody className="divide-y divide-[#3D4F63]/10">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-sm text-[#3D4F63]/60">
-                  {all.length === 0 ? t("list.empty") : t("list.emptyFiltered")}
+                <td colSpan={8} className="px-4 py-4">
+                  <ListeVide cle={all.length === 0 ? "offmarket.liste" : "offmarket.filtre"} />
                 </td>
               </tr>
             ) : (
@@ -150,5 +166,6 @@ export default async function AdminOffmarketListPage({
           </tbody>
         </AdminTable>
     </div>
+    </>
   );
 }

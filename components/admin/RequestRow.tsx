@@ -19,6 +19,9 @@ import {
 } from "@/components/admin/WorkflowBadge";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
 
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 type Request = {
@@ -93,6 +96,7 @@ export function RequestRow({ request }: { request: Request }) {
           {rowError}
         </p>
       )}
+      {rowError && <ErreurExpliquee cle="biens.action" suite />}
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -166,23 +170,26 @@ export function RequestRow({ request }: { request: Request }) {
             <p className="mt-0.5 text-xs text-[#3D4F63]/60">
               {t("requestRow.workflowHint")}
             </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {WORKFLOW_STATUSES.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  disabled={busy || s === workflowStatus}
-                  onClick={() => changeWorkflowStatus(s)}
-                  className={`rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] transition-colors disabled:opacity-50 ${
-                    s === workflowStatus
-                      ? "bg-[#3D4F63] text-[#F5EFE1]"
-                      : "border border-[#3D4F63]/20 text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e]"
-                  }`}
-                >
-                  {t(`workflow.${s}`)}
-                </button>
-              ))}
-            </div>
+            <BoutonFerme enCours={busy} ferme cle="offmarket.etape_actuelle" className="mt-2">
+              <span className="flex flex-wrap gap-2">
+                {WORKFLOW_STATUSES.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={busy || s === workflowStatus}
+                    onClick={() => changeWorkflowStatus(s)}
+                    className={`rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] transition-colors disabled:opacity-50 ${
+                      s === workflowStatus
+                        ? "bg-[#3D4F63] text-[#F5EFE1]"
+                        : "border border-[#3D4F63]/20 text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e]"
+                    }`}
+                  >
+                    {t(`workflow.${s}`)}
+                  </button>
+                ))}
+              </span>
+            </BoutonFerme>
+            <StatutExplique statut={`suivi.${workflowStatus}`} />
           </div>
 
           <div>
@@ -192,23 +199,26 @@ export function RequestRow({ request }: { request: Request }) {
             <p className="mt-0.5 text-xs text-[#3D4F63]/60">
               <TexteEntier texte={t("requestRow.dossierHint")} />
             </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {REQUEST_STATUSES.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  disabled={busy || s === status}
-                  onClick={() => changeStatus(s)}
-                  className={`rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] transition-colors disabled:opacity-50 ${
-                    s === status
-                      ? "bg-[#3D4F63] text-[#F5EFE1]"
-                      : "border border-[#3D4F63]/20 text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e]"
-                  }`}
-                >
-                  {t(`requestStatus.${s}`)}
-                </button>
-              ))}
-            </div>
+            <BoutonFerme enCours={busy} ferme={(REQUEST_STATUSES as readonly string[]).includes(status)} cle="offmarket.etape_actuelle" className="mt-2">
+              <span className="flex flex-wrap gap-2">
+                {REQUEST_STATUSES.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={busy || s === status}
+                    onClick={() => changeStatus(s)}
+                    className={`rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] transition-colors disabled:opacity-50 ${
+                      s === status
+                        ? "bg-[#3D4F63] text-[#F5EFE1]"
+                        : "border border-[#3D4F63]/20 text-[#3D4F63] hover:border-[#e0af6e] hover:text-[#e0af6e]"
+                    }`}
+                  >
+                    {t(`requestStatus.${s}`)}
+                  </button>
+                ))}
+              </span>
+            </BoutonFerme>
+            <StatutExplique statut={`offmarket_dossier.${status}`} />
           </div>
 
           <div>
@@ -225,14 +235,16 @@ export function RequestRow({ request }: { request: Request }) {
               onChange={(e) => setNotes(e.target.value)}
               className="mt-1 block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
             />
-            <button
-              type="button"
-              onClick={saveNotes}
-              disabled={busy}
-              className="mt-2 rounded-full bg-[#3D4F63] px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#F5EFE1] transition-colors hover:bg-[#e0af6e] disabled:opacity-50"
-            >
-              {busy ? "…" : t("requestRow.saveNotes")}
-            </button>
+            <BoutonFerme enCours={busy}>
+              <button
+                type="button"
+                onClick={saveNotes}
+                disabled={busy}
+                className="mt-2 rounded-full bg-[#3D4F63] px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#F5EFE1] transition-colors hover:bg-[#e0af6e] disabled:opacity-50"
+              >
+                {busy ? "…" : t("requestRow.saveNotes")}
+              </button>
+            </BoutonFerme>
           </div>
         </div>
       )}
