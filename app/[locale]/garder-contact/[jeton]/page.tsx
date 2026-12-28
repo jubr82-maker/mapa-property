@@ -31,7 +31,7 @@ async function GarderContactPage({ params, searchParams }: { params: Promise<{ l
         {estJeton(jeton) && choix ? (
           <ChoixContactForm jeton={jeton} choix={choix} />
         ) : (
-          <p className="mt-6 rounded-xl border-2 border-red-600 bg-bg-soft p-4 text-base font-semibold text-red-800 break-words" role="alert">
+          <p className="mt-6 rounded-xl border-2 border-erreur bg-bg-soft p-4 text-base font-semibold text-erreur break-words" role="alert">
             {t("lien_invalide")}
           </p>
         )}

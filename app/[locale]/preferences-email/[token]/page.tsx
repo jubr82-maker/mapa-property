@@ -46,7 +46,7 @@ async function EmailPreferencesPage({ params }: { params: Promise<{ locale: stri
             <EmailPreferencesForm token={token} initial={prefs} />
           </>
         ) : (
-          <p className="mt-6 rounded-xl border-2 border-red-600 bg-bg-soft p-4 text-base font-semibold text-red-800" role="alert">
+          <p className="mt-6 rounded-xl border-2 border-erreur bg-bg-soft p-4 text-base font-semibold text-erreur" role="alert">
             {t("invalid")}
           </p>
         )}

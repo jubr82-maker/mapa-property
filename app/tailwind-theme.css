@@ -23,6 +23,7 @@
   --color-line:         var(--line);
   --color-line-strong:  var(--line-strong);
   --color-gold-text:    var(--gold-text);
+  --color-erreur:       var(--erreur);
 
   /* Tokens sémantiques exposés en utilitaires Tailwind v4.
      --bg-base/--text-base = alias de bg/ink (déjà exposés) — documentés, pas de doublon d'utilitaire. */
