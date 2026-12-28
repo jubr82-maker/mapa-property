@@ -35,6 +35,7 @@ Vague 1 : E1, E2 et E3, avec E4, E5 et E8 dans le mouvement d'E1, et D36 dans ce
 | C5 | CORRIGÉ pour test-security | Toutes les pages de l'admin sont demandées sans session, plus huit. L'exécution des pages dans `test-etape1-portes` est au lot 9 |
 | C7 | CORRIGÉ pour test-security | Toute forme d'export inconnue, et tout « use server » dans une fonction, font échouer. Même contrôle |
 | H13 | CORRIGÉ, à lancer par Julien | Nombres minimaux, tous les noms de clés, un gestionnaire illisible ou une partie non faite sont des échecs et plus des notes. Même contrôle ; `test-security` jamais lancé |
+| D6, H14 | CORRIGÉ, à lancer par Julien | `test-tout` affiche chaque script réservé avec sa raison, exige 150 tests au moins, refuse un test qui ouvre un fichier de clés même par un import, et ne dit plus « tous ». `scripts/test-audit-6-tout.mts` : en échec avant (rien ne pouvait être importé sans tout lancer), 5 réussis après. `test-tout` jamais lancé |
 
 ## Demandes à un autre lot
 

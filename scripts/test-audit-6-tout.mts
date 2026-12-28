@@ -1,0 +1,87 @@
+// Audit du 28 decembre 2026, lot 6 (D6, H14) : test-tout ne lance plus en
+// silence un script reserve a Julien, dit ce qu'il saute, exige un nombre
+// minimal et refuse un test qui ouvre un fichier de cles. test-tout lui-meme
+// n'est pas lance : seules ses fonctions de choix le sont.
+// Lancement :
+//   node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-audit-6-tout.mts
+import { strict as assert } from "node:assert";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+// L'ancien fichier lancait tout des l'import : on lit d'abord le texte.
+const source = readFileSync(join(import.meta.dirname, "test-tout.mjs"), "utf8");
+if (!/export function choisir\(/.test(source)) {
+  console.log("FAIL test-tout ne peut pas etre controle sans tout lancer (D6)\n\n0 reussis, 1 echoues");
+  process.exit(1);
+}
+const t = await import("./test-tout.mjs");
+let reussis = 0;
+let echecs = 0;
+const test = (nom: string, fn: () => void) => {
+  try {
+    fn();
+    reussis++;
+    console.log(`OK   ${nom}`);
+  } catch (e) {
+    echecs++;
+    console.log(`FAIL ${nom}\n     ${e instanceof Error ? e.message : String(e)}`);
+  }
+};
+const tests: string[] = t.trouverTests();
+
+test("D6 : les sept scripts reserves a Julien ne sont jamais choisis, chacun avec sa raison affichee", () => {
+  const attendus = ["scripts/security/test-security.ts", "scripts/test-fuites.mjs", "scripts/test-etape1-documents.mts", "scripts/securite/test-attaque-exterieure.mjs", "scripts/seo/test-rendu-build.mjs", "scripts/seo/test-host-redirect.mts", "scripts/seo/test-legacy.mts"];
+  assert.deepEqual(Object.keys(t.RESERVES).sort(), attendus.sort());
+  const { lances, sautes } = t.choisir(tests);
+  assert.deepEqual(lances.filter((f: string) => attendus.includes(f)), []);
+  assert.deepEqual(sautes.map((s: { fichier: string }) => s.fichier).sort(), attendus);
+  assert.ok(sautes.every((s: { raison: string }) => s.raison.length > 10));
+  assert.deepEqual(t.choisir(tests, "test-fuites").lances, [], "meme demande par son nom");
+  assert.match(source, /SAUTE, reserve a Julien/);
+});
+test("D6 : aucun test choisi n'ouvre un fichier de cles, ni par un import", () => {
+  assert.deepEqual(t.choisir(tests).erreurs, []);
+  assert.ok(!t.trouverTests().includes("scripts/test-tout.mjs"));
+  // Exceptions verifiees : la lecture des cles est dans main(), jamais a l'import.
+  for (const f of t.CLES_DANS_MAIN as string[]) {
+    const src = readFileSync(join(import.meta.dirname, "..", f), "utf8");
+    assert.match(src, /process\.argv\[1\]/, f);
+    assert.ok(!/^import [^\n]*dotenv/m.test(src), f);
+    const i = src.search(/import\(\s*["']dotenv/);
+    assert.ok(i > src.indexOf("async function main("), f);
+  }
+});
+test("D6 : un test qui ouvre les cles, directement ou par un import, arrete tout", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mapa-tout-"));
+  try {
+    mkdirSync(join(dir, "scripts"));
+    mkdirSync(join(dir, "lib"));
+    const nom = [".env", "local"].join(".");
+    writeFileSync(join(dir, "scripts/test-a.mts"), `const x = ${"readFile" + "Sync"}("${nom}", "utf8");`);
+    writeFileSync(join(dir, "scripts/test-b.mts"), 'import { y } from "../lib/y";');
+    writeFileSync(join(dir, "lib/y.ts"), `import { config } from "${"dot" + "env"}";\nexport const y = config();`);
+    writeFileSync(join(dir, "scripts/test-c.mts"), `// ne lit pas ${nom}\nconst propre = 1;`);
+    const r = t.choisir(t.trouverTests(dir), "test-", { racine: dir, minimum: 1 });
+    const cles = r.erreurs.filter((e: string) => /ouvre un fichier de cles/.test(e));
+    assert.equal(cles.length, 2, r.erreurs.join(" | "));
+    assert.ok(cles.some((e: string) => e.includes("test-a.mts")) && cles.some((e: string) => e.includes("test-b.mts") && e.includes("lib/y.ts")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+test("H14 : trop peu de tests trouves, un mot inconnu ou un script reserve deplace font echouer", () => {
+  const n = t.choisir(tests).lances.length;
+  assert.ok(n >= t.MINIMUM && t.MINIMUM >= n * 0.75, `${n} tests, minimum ${t.MINIMUM}`);
+  assert.match(t.choisir(tests.slice(0, 40)).erreurs.join(), /attendus au moins/);
+  assert.match(t.choisir(tests, "mot-qui-n-existe-pas").erreurs.join(), /aucun test/);
+  assert.match(t.choisir(tests.filter((f) => f !== "scripts/test-fuites.mjs")).erreurs.join(), /introuvable/);
+});
+test("H14 : la phrase de fin ne dit plus « tous » quand des controles n'ont pas ete lances", () => {
+  assert.equal(t.resume(170, 0, [1, 2]), "170 test(s) reussi(s) ; 2 NON lance(s), reserve(s) a Julien");
+  assert.equal(t.resume(170, 3, []), "3 fichier(s) de test en echec sur 170");
+  assert.ok(!/Tous les tests sont reussis/.test(source));
+});
+
+console.log(`\n${reussis} reussis, ${echecs} echoues`);
+process.exit(echecs ? 1 : 0);
