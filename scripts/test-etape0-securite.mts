@@ -5,6 +5,7 @@ import { strict as assert } from "node:assert";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
+import { appelsChiffrement } from "./test-helpers/appels-chiffrement";
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -24,7 +25,7 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const e of readdirSync(join(root, dir))) {
     const p = join(dir, e);
     if (statSync(join(root, p)).isDirectory()) walk(p, out);
-    else if (/\.(ts|tsx)$/.test(e)) out.push(p);
+    else if (/\.(ts|tsx|js|jsx|mjs|mts)$/.test(e)) out.push(p);
   }
   return out;
 }
@@ -81,7 +82,7 @@ const ligneDe = (f: string, re: RegExp) => {
       .findIndex((l) => {
         if (/^\s*import\b(?!\s*\()/.test(l)) dansImport = true;
         const ignoree = dansImport || /^\s*(\/\/|\/?\*)/.test(l);
-        if (dansImport && /["'];?\s*$/.test(l)) dansImport = false;
+        if (dansImport && /["'];?\s*(\/\/.*|\/\*.*)?$/.test(l)) dansImport = false;
         return !ignoree && re.test(l);
       }) + 1
   );
@@ -111,10 +112,10 @@ await test("chiffrement : utilise par les formulaires, la conformite, la barrier
   assert.deepEqual(absentes, []);
 });
 await test("chiffrement : taches du jour, texte jamais enregistre en clair (une seule ecriture, refus sans cle)", () => {
-  const ecritures = code.flatMap((f) => [...read(f).matchAll(/from\(\s*["'`]admin_taches["'`]\s*\)\s*\.(insert|upsert|update)\(([^\n]*)/g)].map((m) => `${f} ${m[1]} ${m[2].slice(0, 45)}`));
+  const ecritures = code.flatMap((f) => [...read(f).matchAll(/from\(\s*["'`]admin_taches["'`]\s*\)\s*\.(insert|upsert|update)\(([^\n]*)/g)].map((m) => `${f} ${m[1]} ${m[2]}`));
   assert.deepEqual(ecritures.sort(), [
     "lib/pilotage/journee.ts insert { libelle: encryptField(net, CONTEXTE) });",
-    "lib/pilotage/journee.ts update { faite_le: faite ? maintenant.toISOString() ",
+    "lib/pilotage/journee.ts update { faite_le: faite ? maintenant.toISOString() : null }).eq(\"id\", id);",
   ]);
   const s = read("lib/pilotage/journee.ts");
   const refus = s.indexOf('if (!isFieldCryptoConfigured()) return { ok: false, erreur: "chiffrement" };');
@@ -127,33 +128,91 @@ await test("chiffrement : fonctions de chiffrement de Node employees par cinq fi
   assert.deepEqual(users, ["lib/backup/crypto.ts", "lib/conformite/copie-hors-ligne.ts", "lib/conformite/fichiers.ts", "lib/push/chiffrement.ts", "lib/security/field-crypto.ts"]);
 });
 await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffre un champ sensible", () => {
-  const MODULES = /["'`][^"'`\n]*(security\/field-crypto|conformite\/chiffrement|security\/formulaires-crypto|security\/lead-crypto|lead-insert|conformite\/fichiers|\.\/(field-crypto|chiffrement|formulaires-crypto|lead-crypto|fichiers))["'`]/;
-  const CHIFFRE = /\b(encryptField|sceller|preparerContact|scellerFormulaire|sealLead|insertScelle|insertLeadWithConsent|chiffrerFichier)\b/;
-  const DECHIFFRE = /\b(decryptField|ouvrir|ouvrirFormulaires?|openLeads?|dechiffrerFichier)\b/;
+  // Chaque appel compte (scripts/test-helpers/appels-chiffrement.ts) : retirer
+  // un seul chiffrement dans un fichier qui en a plusieurs fait echouer.
+  // scripts/chiffrer-existant.mts : reprise des anciennes lignes, lancee par Julien.
   const reel: Record<string, string> = {};
-  for (const f of code) {
-    if (f !== "lib/security/field-crypto.ts" && !MODULES.test(read(f))) continue;
-    const c = ligneDe(f, CHIFFRE);
-    const d = ligneDe(f, DECHIFFRE);
-    if (!c && !d) continue;
-    reel[f] = [c && "chiffre", d && "dechiffre"].filter(Boolean).join(" et ");
-    if (process.argv.includes("--liste")) for (const n of [c, d]) if (n) console.log(`  ${f}:${n} | ${read(f).split("\n")[n - 1].trim().slice(0, 150)}`);
+  const relais: string[] = [];
+  for (const f of [...code, "scripts/chiffrer-existant.mts"]) {
+    const a = appelsChiffrement(f, read(f));
+    if (a.relais) relais.push(f);
+    if (!a.chiffre.length && !a.dechiffre.length) continue;
+    reel[f] = `${a.chiffre.length} chiffre, ${a.dechiffre.length} dechiffre`;
+    if (process.argv.includes("--liste")) for (const [sens, lignes] of [["chiffre", a.chiffre], ["dechiffre", a.dechiffre]] as const) for (const n of lignes) console.log(`  ${sens} | ${f}:${n} | ${read(f).split("\n")[n - 1].trim().slice(0, 150)}`);
   }
-  const LES_DEUX = ["app/admin/affaires/actions.ts", "app/admin/conformite/alertes/_components/serveur.ts", "app/admin/leads/actions.ts", "lib/conformite/chiffrement.ts", "lib/conformite/donnees.ts", "lib/conformite/ecrans/dossier.ts", "lib/conformite/fichiers.ts", "lib/crm/affaires.ts", "lib/crm/contacts.ts", "lib/crm/controles.ts", "lib/crm/import-apimo-serveur.ts", "lib/crm/vues-contacts.ts", "lib/pilotage/journee.ts", "lib/security/controle-fuite.ts", "lib/security/field-crypto.ts", "lib/security/formulaires-crypto.ts", "lib/security/lead-crypto.ts"];
-  const CHIFFRE_SEUL = [
-    "app/admin/arcova/actions.ts", "app/admin/conformite/documents-actions.ts", "app/admin/contacts/controles-actions.ts", "app/admin/liste-attente/actions.ts", "app/admin/offmarket/actions.ts",
-    "app/api/admin/estimations/[id]/route.ts", "app/api/admin/estimations/route.ts", "app/api/arcova-waitlist/route.ts", "app/api/chatbot/route.ts", "app/api/contact/route.ts", "app/api/estimate/route.ts", "app/api/lead/route.ts", "app/api/liste-attente/route.ts", "app/api/nda-offmarket/route.ts", "app/api/nda-request/route.ts", "app/api/offmarket-request/route.ts",
-    "lib/conformite/parcours/serveur.ts", "lib/conformite/ppe.ts", "lib/crm/anonymiser.ts", "lib/crm/pack.ts", "lib/lead-insert.ts",
-  ];
-  const DECHIFFRE_SEUL = [
-    "app/admin/arcova/[id]/page.tsx", "app/admin/arcova/page.tsx", "app/admin/conformite/page.tsx", "app/admin/estimations/[id]/page.tsx", "app/admin/estimations/actions.ts", "app/admin/estimations/page.tsx", "app/admin/leads/[id]/page.tsx", "app/admin/leads/page.tsx", "app/admin/liste-attente/[id]/page.tsx", "app/admin/liste-attente/page.tsx",
-    "app/admin/offmarket/[id]/requests/page.tsx", "app/admin/offmarket/requests/[id]/page.tsx", "app/admin/offmarket/requests/page.tsx",
-    "app/api/admin/conformite/documents-signes/[id]/route.ts", "app/api/admin/conformite/pieces/[id]/route.ts",
-    "app/api/admin/exports/estimations/[id]/avis-de-valeur/route.ts", "app/api/admin/exports/estimations/[id]/route.ts", "app/api/admin/exports/estimations/route.ts", "app/api/admin/exports/leads/[id]/route.ts", "app/api/admin/exports/leads/route.ts", "app/api/admin/exports/liste-attente/route.ts", "app/api/admin/exports/offmarket-requests/[id]/route.ts", "app/api/admin/exports/offmarket-requests/route.ts",
-    "lib/crm/avant-premiere.ts", "lib/crm/demandes.ts", "lib/crm/vendeurs.ts", "lib/estimation/avis-serveur.ts", "lib/ia/contacts-base.ts", "lib/pilotage/leads-control.ts",
-  ];
-  const attendu = Object.fromEntries([...LES_DEUX.map((f) => [f, "chiffre et dechiffre"]), ...CHIFFRE_SEUL.map((f) => [f, "chiffre"]), ...DECHIFFRE_SEUL.map((f) => [f, "dechiffre"])]);
-  assert.deepEqual(reel, attendu);
+  assert.deepEqual(relais, [], "fichier qui redonne une fonction de chiffrement : ses utilisateurs echapperaient a la liste");
+  /** Fichier : [appels qui chiffrent, appels qui dechiffrent]. */
+  const ATTENDU: Record<string, [number, number]> = {
+    "app/admin/affaires/actions.ts": [1, 1],
+    "app/admin/arcova/[id]/page.tsx": [0, 2],
+    "app/admin/arcova/actions.ts": [2, 0],
+    "app/admin/arcova/page.tsx": [0, 2],
+    "app/admin/conformite/alertes/_components/serveur.ts": [2, 2],
+    "app/admin/conformite/documents-actions.ts": [1, 0],
+    "app/admin/conformite/page.tsx": [0, 1],
+    "app/admin/contacts/controles-actions.ts": [1, 0],
+    "app/admin/estimations/[id]/page.tsx": [0, 1],
+    "app/admin/estimations/actions.ts": [0, 1],
+    "app/admin/estimations/page.tsx": [0, 1],
+    "app/admin/leads/[id]/page.tsx": [0, 2],
+    "app/admin/leads/actions.ts": [3, 2],
+    "app/admin/leads/page.tsx": [0, 1],
+    "app/admin/liste-attente/[id]/page.tsx": [0, 2],
+    "app/admin/liste-attente/actions.ts": [2, 0],
+    "app/admin/liste-attente/page.tsx": [0, 1],
+    "app/admin/offmarket/[id]/requests/page.tsx": [0, 1],
+    "app/admin/offmarket/actions.ts": [4, 0],
+    "app/admin/offmarket/requests/[id]/page.tsx": [0, 2],
+    "app/admin/offmarket/requests/page.tsx": [0, 2],
+    "app/api/admin/conformite/documents-signes/[id]/route.ts": [0, 1],
+    "app/api/admin/conformite/pieces/[id]/route.ts": [0, 1],
+    "app/api/admin/estimations/[id]/route.ts": [1, 0],
+    "app/api/admin/estimations/route.ts": [1, 0],
+    "app/api/admin/exports/estimations/[id]/avis-de-valeur/route.ts": [0, 1],
+    "app/api/admin/exports/estimations/[id]/route.ts": [0, 1],
+    "app/api/admin/exports/estimations/route.ts": [0, 1],
+    "app/api/admin/exports/leads/[id]/route.ts": [0, 1],
+    "app/api/admin/exports/leads/route.ts": [0, 1],
+    "app/api/admin/exports/liste-attente/route.ts": [0, 1],
+    "app/api/admin/exports/offmarket-requests/[id]/route.ts": [0, 2],
+    "app/api/admin/exports/offmarket-requests/route.ts": [0, 2],
+    "app/api/arcova-waitlist/route.ts": [1, 0],
+    "app/api/chatbot/route.ts": [1, 0],
+    "app/api/contact/route.ts": [1, 0],
+    "app/api/estimate/route.ts": [1, 0],
+    "app/api/lead/route.ts": [1, 0],
+    "app/api/liste-attente/route.ts": [1, 0],
+    "app/api/nda-offmarket/route.ts": [1, 0],
+    "app/api/nda-request/route.ts": [1, 0],
+    "app/api/offmarket-request/route.ts": [2, 0],
+    "lib/conformite/chiffrement.ts": [2, 1],
+    "lib/conformite/donnees.ts": [2, 8],
+    "lib/conformite/ecrans/dossier.ts": [3, 4],
+    "lib/conformite/fichiers.ts": [1, 1],
+    "lib/conformite/parcours/serveur.ts": [2, 0],
+    "lib/conformite/ppe.ts": [2, 0],
+    "lib/crm/affaires.ts": [1, 2],
+    "lib/crm/anonymiser.ts": [1, 0],
+    "lib/crm/avant-premiere.ts": [0, 1],
+    "lib/crm/contacts.ts": [6, 5],
+    "lib/crm/controles.ts": [1, 1],
+    "lib/crm/demandes.ts": [0, 1],
+    "lib/crm/import-apimo-serveur.ts": [4, 2],
+    "lib/crm/pack.ts": [1, 0],
+    "lib/crm/vendeurs.ts": [0, 1],
+    "lib/crm/vues-contacts.ts": [1, 1],
+    "lib/estimation/avis-serveur.ts": [0, 1],
+    "lib/ia/contacts-base.ts": [0, 1],
+    "lib/lead-insert.ts": [2, 0],
+    "lib/pilotage/journee.ts": [1, 1],
+    "lib/pilotage/leads-control.ts": [0, 2],
+    "lib/security/controle-fuite.ts": [1, 1],
+    "lib/security/field-crypto.ts": [1, 1],
+    "lib/security/formulaires-crypto.ts": [1, 3],
+    "lib/security/lead-crypto.ts": [1, 2],
+    "scripts/chiffrer-existant.mts": [1, 2],
+  };
+  assert.deepEqual(reel, Object.fromEntries(Object.entries(ATTENDU).map(([f, [c, d]]) => [f, `${c} chiffre, ${d} dechiffre`])));
 });
 await test("chiffrement : chaque champ sensible deja chiffre un jour l'est toujours (essai reel, cle inventee)", async () => {
   // Union des champs de toutes les versions depuis la creation (7 dec. 2026).
@@ -204,6 +263,34 @@ await test("chiffrement : chaque champ sensible deja chiffre un jour l'est toujo
   assert.ok(INPUTS.every((c) => CHAMPS_JSON_FORMULAIRES.estimation_requests?.inputs.includes(c)));
   assert.deepEqual(bad, [], "champs sensibles qui ne sont plus chiffres");
 });
+await test("chiffrement : les fonctions d'enregistrement n'ecrivent jamais un champ sensible en clair (essai reel, base en memoire)", async () => {
+  const { insertScelle, insertLeadWithConsent } = await import("../lib/lead-insert");
+  const { sealLead, openLead } = await import("../lib/security/lead-crypto");
+  const { preparerContact } = await import("../lib/conformite/chiffrement");
+  const { chiffrerFichier, dechiffrerFichier } = await import("../lib/conformite/fichiers");
+  const ecrit: Record<string, unknown>[] = [];
+  const base = { from: () => ({ insert: async (l: Record<string, unknown>) => (ecrit.push(l), { data: null, error: null }) }) } as unknown as Parameters<typeof insertScelle>[0];
+  const ligne = { name: "Nom invente", email: "exemple161@domaine-test.lu", phone: "+352 000 000 001", message: "Texte invente" };
+  const avant = process.env.FIELD_ENCRYPTION_KEY;
+  process.env.FIELD_ENCRYPTION_KEY = key.toString("base64");
+  try {
+    assert.equal((await insertScelle(base, "leads", ligne)).error, null);
+    assert.equal((await insertLeadWithConsent(base, "leads", ligne, "2026-12-28T08:00:00Z")).ok, true);
+    ecrit.push(sealLead(ligne), preparerContact({ nom: ligne.name, email: ligne.email, telephone: ligne.phone }));
+    assert.equal(ecrit.length, 4);
+    for (const l of ecrit) {
+      for (const v of Object.values(ligne)) assert.ok(!JSON.stringify(l).includes(v), "valeur en clair");
+      assert.ok(String(l.email).startsWith("f1:"));
+    }
+    assert.equal(openLead(ecrit[0]).email, ligne.email);
+  } finally {
+    if (avant === undefined) delete process.env.FIELD_ENCRYPTION_KEY;
+    else process.env.FIELD_ENCRYPTION_KEY = avant;
+  }
+  const piece = chiffrerFichier(Buffer.from("Piece inventee"), "essai/a.enc", { key });
+  assert.ok(!piece.includes("Piece inventee"));
+  assert.equal(dechiffrerFichier(piece, "essai/a.enc", { key }).toString(), "Piece inventee");
+});
 await test("cles dans le code : aucune cle reconnaissable dans les fichiers suivis (cherche-cles)", async () => {
   const { chercherDansDepot } = await import("./securite-ia/cherche-cles.mjs");
   const trouves = (chercherDansDepot("suivis") as { fichier: string; type: string }[]).map((c) => `${c.fichier} : ${c.type}`);
@@ -212,7 +299,9 @@ await test("cles dans le code : aucune cle reconnaissable dans les fichiers suiv
 await test("erreurs : seulement le code et le type, jamais le message", () => {
   const e = Object.assign(new Error('Key (email)=(exemple161@domaine-test.lu) already exists'), { code: "23505" });
   const s = JSON.stringify(safeError(e));
-  assert.ok(!s.includes("fictif") && s.includes("23505"));
+  // 28 dec. 2026 : l'adresse d'essai avait change (6d2fa1f), le mot cherche non ;
+  // une fuite du message n'etait plus vue. Les deux morceaux sont cherches.
+  assert.ok(e.message.includes("exemple161") && !/exemple161|domaine-test|already exists/.test(s) && s.includes("23505"));
   assert.equal(safeError({ message: "Jean Fictif", details: "x" }).code, "unknown_error");
 });
 await test("console du serveur : aucune IP, adresse, nom ni texte de message", () => {
