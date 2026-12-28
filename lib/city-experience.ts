@@ -2,9 +2,10 @@
 // SQL 46) : texte ecrit par Julien dans l'admin « Pages villes », jamais
 // genere. Lecture publique (client anon), cache PAR COMMUNE : enregistrer ne
 // rafraichit que les trois pages de cette commune (quotas Vercel). Table
-// absente ou erreur : rien n'est affiche, rien n'est mis en cache.
+// absente : rien n'est affiche. Panne : exception, la page en cache est gardee.
 import { unstable_cache } from "next/cache";
 import { displayableImageSrc } from "@/lib/image-hosts";
+import { videOuPanne } from "@/lib/lecture-publique";
 import { supabaseServer } from "@/lib/supabase-server";
 import type { CityLang } from "@/lib/city-page-text";
 
@@ -29,8 +30,8 @@ function readCached(citySlug: string): Promise<Stored> {
         db.from("city_experiences").select("text_fr, text_en, text_de").eq("city_slug", citySlug).maybeSingle(),
         db.from("city_photos").select("id, url, width, height, alt_fr, alt_en, alt_de").eq("city_slug", citySlug).eq("hidden", false).order("position").order("created_at").limit(CITY_PHOTOS_MAX),
       ]);
-      if (text.error) throw new Error(text.error.message);
-      if (photos.error) throw new Error(photos.error.message);
+      const erreur = text.error ?? photos.error;
+      if (erreur) throw Object.assign(new Error(erreur.message), { code: erreur.code });
       return { text: (text.data as CityExperienceRow | null) ?? null, photos: (photos.data as CityPhotoRow[] | null) ?? [] };
     },
     ["city-experience-v1", citySlug],
@@ -54,8 +55,8 @@ export function cityExperienceIn(stored: Stored, lang: CityLang): CityExperience
 export async function fetchCityExperience(citySlug: string, lang: CityLang): Promise<CityExperience> {
   try {
     return cityExperienceIn(await readCached(citySlug), lang);
-  } catch {
+  } catch (e) {
     console.error("[city-experience] lecture publique impossible");
-    return { paragraphs: [], photos: [] };
+    return videOuPanne(e, { paragraphs: [], photos: [] });
   }
 }

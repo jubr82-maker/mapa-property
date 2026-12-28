@@ -6,6 +6,9 @@
 // Vraies pages, fausse base en memoire, aucun reseau, aucun fichier de cles.
 // Lancement : node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-reprise6-cache-panne.mts
 import { strict as assert } from "node:assert";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import "./test-helpers/fake-next";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
 import { installerPanneLecture } from "./test-helpers/panne-lecture";
@@ -81,6 +84,42 @@ for (const [nom, rendre, tables] of PAGES) {
       }
     });
 }
+
+// Textes ecrits par Julien, affiches dans des pages gardees 30 jours : une panne
+// ne les remplace jamais par du vide ou par le modele d'origine.
+const { fetchStandardEnding } = await import("../lib/blog/standard-ending-data");
+const { fetchCityExperience } = await import("../lib/city-experience");
+const { publicListingTemplates } = await import("../lib/listing/public-templates");
+const TEXTES: [string, string, () => Promise<unknown>][] = [
+  ["fin des articles", "blog_standard_ending", () => fetchStandardEnding()],
+  ["texte d'une ville", "city_experiences", () => fetchCityExperience("mamer", "fr")],
+  ["photos d'une ville", "city_photos", () => fetchCityExperience("mamer", "fr")],
+  ["fin des annonces", "listing_templates", () => publicListingTemplates("fr")],
+];
+for (const [nom, table, lire] of TEXTES)
+  await test(`${nom} : panne, erreur ; table absente ou vide, la page se fait`, async () => {
+    await lire();
+    panne.tables = new Set([table]);
+    try {
+      await muet(() => assert.rejects(lire));
+    } finally {
+      panne.tables = new Set();
+    }
+    db.missing.add(table);
+    try {
+      await muet(lire);
+    } finally {
+      db.missing.clear();
+    }
+  });
+
+await test("ces trois lectures ne servent qu'aux pages du site en cache", () => {
+  const racine = join(import.meta.dirname, "..");
+  const fichiers = execFileSync("git", ["ls-files", "-z", "app", "components", "lib"], { cwd: racine, encoding: "utf8" }).split("\0").filter((f) => /\.tsx?$/.test(f) && existsSync(join(racine, f)));
+  assert.ok(fichiers.length > 500);
+  const vus = fichiers.filter((f) => /\b(fetchStandardEnding|fetchCityExperience|publicListingTemplates)\(/.test(readFileSync(join(racine, f), "utf8"))).sort();
+  assert.deepEqual(vus, ["app/[locale]/biens/[slug]/page.tsx", "app/[locale]/blog/[slug]/page.tsx", "app/[locale]/villes/[ville]/page.tsx", "lib/blog/standard-ending-data.ts", "lib/city-experience.ts", "lib/listing/public-templates.ts"]);
+});
 
 const data = await import("../lib/data");
 await test("biens similaires et autres biens : panne, erreur", async () => {

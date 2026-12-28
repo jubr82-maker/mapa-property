@@ -4,6 +4,7 @@
 import { unstable_cache } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import type { StandardEnding } from "@/lib/blog/standard-ending";
+import { videOuPanne } from "@/lib/lecture-publique";
 import { safeError } from "@/lib/security/safe-log";
 
 export const BLOG_ENDING_TAG = "blog-standard-ending";
@@ -25,6 +26,7 @@ export async function fetchStandardEnding(): Promise<StandardEnding | null> {
     return await fetchEndingCached();
   } catch (e) {
     console.error("[blog] fin standard", safeError(e));
-    return null;
+    // Panne : exception, l'article en cache est garde avec sa fin.
+    return videOuPanne(e, null);
   }
 }

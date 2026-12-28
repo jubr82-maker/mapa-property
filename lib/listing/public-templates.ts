@@ -3,8 +3,8 @@
 // enregistre dans Parametres > Modeles d'annonces (table listing_templates,
 // lignes part = 'tronc', lisibles par le site apres le SQL 29), sinon le
 // tronc par defaut des messages. Lecture refusee (SQL 29 pas encore
-// execute) : tronc par defaut, sans erreur. Autre erreur : jamais mise en
-// cache (exception dans la fonction cachee), tronc par defaut.
+// execute) : tronc par defaut, sans erreur. Panne : exception, la fiche en
+// cache est gardee avec la fin ecrite par Julien.
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -14,6 +14,7 @@ import de from "@/messages/de.json";
 import type { ListingLang } from "@/lib/listing/listing-data";
 import type { ListingTemplates } from "@/lib/listing/generate";
 import type { TemplateBlock } from "@/lib/listing/families";
+import { videOuPanne } from "@/lib/lecture-publique";
 import { safeError } from "@/lib/security/safe-log";
 
 export const LISTING_TEMPLATES_TAG = "listing-templates";
@@ -46,7 +47,8 @@ export async function publicListingTemplates(lang: ListingLang): Promise<Listing
   try {
     tronc = (await fetchTroncCached())[lang] ?? m.tronc;
   } catch (e) {
-    console.error("[listing] tronc public : lecture impossible, modele par defaut", safeError(e));
+    console.error("[listing] tronc public : lecture impossible", safeError(e));
+    videOuPanne(e, null);
   }
   return { title: m.title, tronc, blocks: { ...m.blocks } };
 }
