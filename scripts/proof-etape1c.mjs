@@ -18,6 +18,7 @@ import { chromium } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { confirmerEnvoi } from "./test-helpers/confirmer-envoi.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:3000";
 const STATE = process.env.ADMIN_STATE;
@@ -26,6 +27,8 @@ if (!STATE) {
   console.error("ADMIN_STATE manquant : une session admin est necessaire.");
   process.exit(2);
 }
+confirmerEnvoi(BASE, "ouvre l'admin avec une session et enregistre l'ordre du menu");
+if (process.env.BASE_AVANT) confirmerEnvoi(process.env.BASE_AVANT, "ouvre l'admin avec une session");
 const OUT = path.join(os.homedir(), "Projects-Claude", "Backups-MAPA-a-deplacer", "captures-etape1c");
 await mkdir(OUT, { recursive: true });
 

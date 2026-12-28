@@ -4,7 +4,9 @@
 //   node --import tsx scripts/captures-nuit/construire.tsx
 //   CAPTURES_DOSSIER=scripts/output/nuit-2026-12-25 node scripts/captures-2b/capturer.mjs
 import { as } from "../test-helpers/fake-next";
+import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { Socket } from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import postcss from "postcss";
@@ -20,8 +22,20 @@ const MAINTENANT = Date.now();
 const jour = (n: number) => new Date(MAINTENANT + n * 86_400_000).toISOString();
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
+// Toute connexion a un serveur est refusee par ce programme ; seul reste le
+// canal local (fichier) de l'outil qui le lance.
+const connecter = Socket.prototype.connect;
+Socket.prototype.connect = function (this: Socket, ...a: unknown[]) {
+  const o = (Array.isArray(a[0]) ? a[0][0] : a[0]) as { path?: string } | undefined;
+  if (typeof o === "object" && o?.path) return (connecter as (...x: unknown[]) => Socket).apply(this, a);
+  throw new Error("Reseau interdit dans les captures");
+} as typeof connecter;
+
 async function main() {
-for (const k of ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "TURNSTILE_SECRET_KEY"]) delete process.env[k];
+// Aucune cle n'est gardee : toutes les variables du terminal sont retirees, sauf celles du systeme.
+const SYSTEME = /^(PATH|HOME|TMPDIR|LANG|LC_[A-Z]+|TZ|TERM|USER|SHELL|PWD|NODE_ENV|CAPTURES_[A-Z]+)$/;
+for (const k of Object.keys(process.env)) if (!SYSTEME.test(k)) delete process.env[k];
+process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 as("admin");
 const db = installFakeSupabase();
 const { empreinteJeton } = await import("@/lib/email/jetons");

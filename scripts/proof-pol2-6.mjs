@@ -18,6 +18,7 @@
  */
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { confirmerEnvoi } from "./test-helpers/confirmer-envoi.mjs";
 
 const SHOT = "docs/qa/screenshots-2026-05-18/pol2-6";
 const URL = "http://localhost:3002/fr/services/estimer";
@@ -32,6 +33,7 @@ const IPHONE_17_PM = {
 };
 
 const run = async () => {
+  confirmerEnvoi(URL, "envoie une vraie demande d'estimation");
   mkdirSync(SHOT, { recursive: true });
   const browser = await chromium.launch();
   const ctx = await browser.newContext(IPHONE_17_PM);

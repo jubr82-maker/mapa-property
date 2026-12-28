@@ -14,12 +14,6 @@ await p.goto(`${BASE}/fr`, { waitUntil: "domcontentloaded", timeout: 60000 });
 await p.waitForTimeout(2500);
 
 const data = await p.evaluate(() => {
-  // Texte VISIBLE d'un élément (exclut .sr-only / script / style).
-  const visText = (root) => {
-    const c = root.cloneNode(true);
-    c.querySelectorAll(".sr-only, script, style").forEach((e) => e.remove());
-    return (c.innerText || "").replace(/\s+/g, " ");
-  };
   // Séquence des <section> : label déduit du h1/h2 + eyebrow PROPRES
   // de chaque section (pas du texte global → pas de collision Hero).
   const secs = [...document.querySelectorAll("section")];

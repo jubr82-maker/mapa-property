@@ -27,7 +27,6 @@ for (const v of [
   const p = await ctx.newPage();
   await p.goto(`${BASE}/fr`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await p.waitForTimeout(2500);
-  const sec = p.locator("section", { hasText: "" }).filter({ has: p.locator(".gold-text") }).first();
   const fs = await p.evaluate(() => {
     const el = [...document.querySelectorAll("p")].find(
       (e) => e.querySelector(".gold-text") && /font-black/.test(e.className),

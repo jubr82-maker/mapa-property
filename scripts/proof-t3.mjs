@@ -9,6 +9,7 @@
 import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { confirmerEnvoi } from "./test-helpers/confirmer-envoi.mjs";
 
 const BASE = "http://localhost:3001";
 const SCENARIO = process.env.SCENARIO ?? "A";
@@ -21,6 +22,7 @@ const device = {
   userAgent:
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
 };
+confirmerEnvoi(BASE, "envoie une vraie demande de mandat");
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 const ctx = await browser.newContext(device);

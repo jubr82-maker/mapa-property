@@ -16,8 +16,10 @@
 import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { confirmerEnvoi } from "./test-helpers/confirmer-envoi.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:3000";
+if (process.env.ADMIN_STATE) confirmerEnvoi(BASE, "ouvre l'admin avec une session");
 const OUT = path.join("docs", "qa", "captures-etape0-2026-12");
 await mkdir(OUT, { recursive: true });
 const WIDTHS = [375, 768, 1440];

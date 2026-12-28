@@ -10,7 +10,7 @@
 //    - playsInline mobile (iPhone 17 Pro Max)
 // 4. Vraie fiche /biens sans video_url ⇒ pas de bloc vidéo cassé.
 import { chromium } from "@playwright/test";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:http";

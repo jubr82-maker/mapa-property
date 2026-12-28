@@ -8,8 +8,10 @@
 //   - /admin/estimations : guard login (le bouton "+ Nouvelle" ne
 //     s'affiche que connecté)
 import { chromium, request as pwRequest } from "@playwright/test";
+import { confirmerEnvoi } from "./test-helpers/confirmer-envoi.mjs";
 
 const BASE = "http://localhost:3001";
+confirmerEnvoi(BASE, "tente de créer et de supprimer une estimation sans connexion");
 const browser = await chromium.launch();
 const ctx = await browser.newContext();
 const page = await ctx.newPage();

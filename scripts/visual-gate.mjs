@@ -19,7 +19,7 @@
 //  le status HTTP et le texte d'erreur).
 // Exit 0 si tout rend, exit 1 si >=1 combinaison KO (GATE FAIL).
 
-import { chromium, devices } from "@playwright/test";
+import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 

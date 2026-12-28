@@ -4,6 +4,7 @@
 import { chromium, request as pwRequest } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { confirmerEnvoi } from "./test-helpers/confirmer-envoi.mjs";
 
 const BASE = "http://localhost:3001";
 const OUT = path.join("docs", "qa", "screenshots-2026-05-18", "bug7");
@@ -15,6 +16,7 @@ const device = {
   userAgent:
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
 };
+confirmerEnvoi(BASE, "envoie de vraies demandes de contact");
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 const ctx = await browser.newContext(device);
