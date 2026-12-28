@@ -161,6 +161,9 @@ export function preparerAvis(i: Record<string, unknown>, r: ReglagesPrix, option
   const quartier = texte(i.quartier) || null;
   const vefa = i.vefa === true;
   const { principal, notes } = reperePrix(type, commune, quartier ?? undefined, { vefa, imports: options.imports });
+  // Audit I80 : un terrain ne se calcule jamais avec le prix au m2 des
+  // appartements. Sans prix de terrain, l'avis se fait a la main.
+  if (type === "terrain" && principal.genre !== "terrain") return null;
 
   const lignes: LigneAvis[] = optionsDuBien(i, options.annee).map(([critere, option]) => {
     // Neuf vendu sur plan : le prix de reference est deja celui d'un neuf.

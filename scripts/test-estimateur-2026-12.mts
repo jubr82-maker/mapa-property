@@ -351,7 +351,7 @@ test("Phase 2.5 et 2.7 : plafonds 1 et 2 jamais depasses, traces", () => {
 test("Maisons : terrain au prix de zone sans prime de centre ; terrain a batir avec", () => {
   const m = E.estimate({ country: "LU", type: "maison", commune: "Mersch", surfaceLiving: 160, surfaceLand: 600, state: "good", energy: "C", yearBuilt: 1995, asOfYear: ANNEE } as Inp) as Res;
   const dm = det(m);
-  assert.equal(dm.land_value, Math.round(Z.calcLandValue(600, Z.getLandZone("Mersch"))));
+  assert.equal(dm.land_value, Math.round(Z.calcLandValue(600, Z.getLandZone("Mersch")!)));
   assert.equal(dm.land_centre_factor, undefined);
   const t = Z.estimateLandPlot("Mersch", undefined, 500);
   assert.ok(t.kind === "estimate" && proche(t.centreFactor, 1.21));

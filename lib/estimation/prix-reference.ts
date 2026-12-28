@@ -94,10 +94,12 @@ function maison(commune: string, quartier: string | undefined, imports: readonly
   return { genre: "maison", nature: "annonce", prix: Math.round(a.annonce_m2), prixCalcul: Math.round(salePricePerM2FromAnnounced(a.annonce_m2)), fourchette: null, ventes: null, lieu: a.quartier ?? commune, periode: LUXEMBOURG_DATA_AS_OF, source: SOURCE_OBS };
 }
 
-function terrain(commune: string, quartier: string | undefined, imports: readonly PrixImporte[]): PrixRepere {
+function terrain(commune: string, quartier: string | undefined, imports: readonly PrixImporte[]): PrixRepere | null {
   const lu = importe(commune, "terrain", imports);
   if (lu) return lu;
   const zone = getLandZone(commune, quartier);
+  // Audit I80 : commune sans zone ecrite, aucun prix de terrain invente.
+  if (!zone) return null;
   const are = Math.round(LAND_PRICE_PER_ARE[zone] * developmentCentreFactor(commune));
   return { genre: "terrain", nature: "zone", prix: are, prixCalcul: are / 100, fourchette: null, ventes: null, lieu: LAND_ZONE_LABEL[zone], periode: PERIODE_TERRAIN, source: SOURCE_TERRAIN };
 }
