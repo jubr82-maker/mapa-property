@@ -144,6 +144,7 @@ export async function createBlogPost(formData: FormData): Promise<BlogActionResu
     .select("id")
     .single();
   if (error) return blogFailure(error);
+  await logSensitive({ actor: admin.user.email, action: "settings", detail: "article_created", target: "blog_posts", id: data.id });
   revalidatePath("/admin/blog");
   const created = buildPostPayload(formData) as { slug?: string | null; commune?: string | null };
   revalidateBlogChange({ slugs: [created.slug], communes: [created.commune] });
@@ -169,6 +170,7 @@ export async function updateBlogPost(id: string, formData: FormData): Promise<Bl
     .eq("id", id);
   if (error) return blogFailure(error);
   if (!count) return blogFailure({ code: "PGRST116" });
+  await logSensitive({ actor: admin.user.email, action: "settings", detail: "article_changed", target: "blog_posts", id });
   // Adresse changee : les questions de l'article suivent (oct. 2026).
   const oldSlug = (before as { slug: string | null } | null)?.slug;
   if (oldSlug && payload.slug && blogFaqKey(oldSlug) !== blogFaqKey(payload.slug)) {
@@ -239,6 +241,7 @@ export async function uploadBlogImage(formData: FormData): Promise<UploadCoverRe
     if (error) {
       return { ok: false, error: t("err_upload_failed", { reason: (await dbFailure(error, "blog-covers")).message }) };
     }
+    await logSensitive({ actor: admin.user.email, action: "settings", detail: "article_image_added", target: "blog_posts" });
     const { data } = supabase.storage.from(COVER_BUCKET).getPublicUrl(path);
     return { ok: true, url: data.publicUrl };
   } catch (e) {

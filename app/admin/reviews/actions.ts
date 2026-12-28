@@ -59,6 +59,8 @@ export async function createReview(formData: FormData): Promise<ReviewActionResu
   // regles de lecture (un avis non publie reste invisible au public).
   const { error } = await supabase.from("reviews").insert({ ...built.data, source: "manuel" });
   if (error) return dbFailure(error);
+  // Journal : sans nom ni texte, et sans numero (ligne non relue).
+  await logSensitive({ actor: admin.user.email, action: "settings", detail: "review_created", target: "reviews" });
   revalidateReviews();
   return { ok: true };
 }
@@ -80,6 +82,7 @@ export async function updateReview(id: string, formData: FormData): Promise<Revi
   const { count, error } = await supabase.from("reviews").update(built.data, { count: "exact" }).eq("id", id);
   if (error) return dbFailure(error);
   if (!count) return { ok: false, error: (await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" }))("db_not_found") };
+  await logSensitive({ actor: admin.user.email, action: "settings", detail: "review_changed", target: "reviews", id });
   const wasPublished = (before.data as { is_published?: boolean | null } | null)?.is_published === true;
   if (!before.error && before.data && wasPublished !== (built.data.is_published === true)) {
     // Publie ou depublie : l'avis est aussi marque comme relu (sans effet
