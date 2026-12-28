@@ -10,7 +10,7 @@ import { recordEstimationRefusal } from "@/lib/pilotage/estimation-demand";
 import { NextResponse } from "next/server";
 import { safeError } from "@/lib/security/safe-log";
 import { rateLimit } from "@/lib/rate-limit";
-import { boundedJson, invalidField, readJsonBody, RULES } from "@/lib/validators/input";
+import { boundedJson, invalidField, isUuid, readJsonBody, RULES } from "@/lib/validators/input";
 import { clientIp } from "@/lib/turnstile";
 import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
 import { createClient } from "@supabase/supabase-js";
@@ -19,10 +19,12 @@ import { shouldDropTestLead } from "@/lib/test-email";
 import { mailClientEstimation, mailClientImmeuble, sendEstimationEmails } from "@/lib/email/estimation-emails";
 import { sendMail } from "@/lib/email/smtp";
 import { textesEstimation } from "@/lib/estimation/avis-textes";
+import { bornerEstimation } from "@/lib/forms/estimation-bornes";
 import { envoyerSecours } from "@/lib/forms/estimation-secours";
-import { colonneAbsente, insertScelle } from "@/lib/lead-insert";
+import { autreSite } from "@/lib/forms/saisie";
+import { colonneAbsente, envoiDejaRecu, insertScelle } from "@/lib/lead-insert";
 import { nettoyerFiche, nettoyerProjetVente, signalerVendeurPresse } from "@/lib/crm/vendeurs-projet";
-import { delaiReponseHeures, HONEYPOT, PROPERTY_TYPES, type QType, type ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
+import { delaiReponseHeures, HONEYPOT, PROPERTY_TYPES, YEAR_MIN, type QType, type ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
 import { chargerPrixImportes, langueReponse, preparerEtRanger } from "@/lib/estimation/avis-donnees";
 import type { PrixImporte } from "@/lib/estimation/prix-reference";
 import { lireOrigine } from "@/lib/reseaux/liens";
@@ -120,7 +122,7 @@ const BASEMENT_FINISHED_MAX = 1000;
 const POOL_YEAR_MIN = 1950;
 const FUTURE_WORKS_AMOUNT_MAX = 2_000_000;
 // Annee de construction : un logement neuf (VEFA) peut etre livre plus tard.
-const YEAR_BUILT_MIN = 1000;
+const YEAR_BUILT_MIN = YEAR_MIN;
 const YEAR_BUILT_AHEAD = 5;
 
 function validCaveArea(raw: unknown): number | undefined {
@@ -224,6 +226,7 @@ async function fetchRentDataForCommune(
       .select("commune,loyer_median_m2_mensuel,rendement_locatif,trimestre")
       .eq("segment", "global")
       .order("trimestre", { ascending: false });
+    if (error) console.error("[api/estimate] loyers de la commune : lecture refusee", { code: error.code });
     if (error || !data) return empty;
     const row = (data as Array<{
       commune: string;
@@ -239,7 +242,8 @@ async function fetchRentDataForCommune(
       yieldRate:
         row.rendement_locatif != null ? row.rendement_locatif / 100 : null,
     };
-  } catch {
+  } catch (err) {
+    console.error("[api/estimate] loyers de la commune : lecture impossible", safeError(err));
     return empty;
   }
 }
@@ -281,6 +285,7 @@ async function fetchComparablesForCommune(
         `comparable_override.eq.true,and(comparable_override.is.null,date_acte.gte.${cutoffIso})`,
       )
       .limit(2000);
+    if (error) console.error("[api/estimate] ventes comparables : lecture refusee", { code: error.code });
     if (error || !data) return [];
 
     const norm = (s: string) => s.trim().toLowerCase().replace(/-/g, " ");
@@ -299,12 +304,15 @@ async function fetchComparablesForCommune(
       if (Number.isFinite(ppsqm) && ppsqm > 0) out.push(ppsqm);
     }
     return out;
-  } catch {
+  } catch (err) {
+    console.error("[api/estimate] ventes comparables : lecture impossible", safeError(err));
     return [];
   }
 }
 
 type LigneDemande = {
+  /** Numero au hasard de l'envoi (F32, SQL 85) : le meme envoi n'est garde qu'une fois. */
+  envoi_id?: string;
   inputs: Record<string, unknown>;
   client_output: unknown;
   internal_output: unknown;
@@ -340,7 +348,7 @@ type LigneDemande = {
 const COLONNES_C7 = ["energy_class", "condition", "floor_type", "atypical_type", "vefa", "parking_indoor", "parking_outdoor", "cellar", "terrace_area", "balcony_area", "garden_area", "first_name", "last_name"];
 const COLONNES_B1 = ["contact_name", "surface_total", "works_level", "message", "works_details", "works_year", "works_amount"];
 
-const COLONNES_FACULTATIVES = [...COLONNES_C7, ...COLONNES_B1, "consent", "rgpd_consent_at"];
+const COLONNES_FACULTATIVES = ["envoi_id", ...COLONNES_C7, ...COLONNES_B1, "consent", "rgpd_consent_at"];
 // Valeurs qui n'existent que dans leur colonne : si elle manque, elles sont
 // gardees dans l'instantane `inputs` (nom et message chiffres par insertScelle).
 // Les autres colonnes facultatives y sont deja (CHAMPS_FICHE).
@@ -364,7 +372,7 @@ function sansColonnes(ligne: Record<string, unknown>, colonnes: readonly string[
 }
 
 /** `raison` : pourquoi rien n'est enregistre, en clair, pour l'e-mail interne. */
-type Enregistrement = { ok: true; id: string | null } | { ok: false; raison: string; test?: boolean };
+type Enregistrement = { ok: true; id: string | null; dejaRecu?: boolean } | { ok: false; raison: string; test?: boolean };
 
 /**
  * Enregistre la demande (coordonnees et adresse chiffrees par insertScelle).
@@ -378,7 +386,9 @@ async function persistEstimationRequest(ligne: LigneDemande): Promise<Enregistre
   const supabase = clientService();
   if (!supabase) return { ok: false, raison: "clé de la base absente sur le serveur" };
   let essai: Record<string, unknown> = { ...Object.fromEntries(Object.entries(ligne).map(([k, v]) => [k, v ?? null])), consent: true };
-  const groupes = [COLONNES_C7, COLONNES_B1];
+  if (!ligne.envoi_id) delete essai.envoi_id;
+  // Colonne non nommee : la plus recente d'abord.
+  const groupes = [["envoi_id"], COLONNES_C7, COLONNES_B1];
   const fin = Date.now() + DELAI_ESSAIS_MS;
   let code: string | undefined;
   try {
@@ -389,6 +399,7 @@ async function persistEstimationRequest(ligne: LigneDemande): Promise<Enregistre
         return { ok: true, id: typeof id === "string" || typeof id === "number" ? String(id) : null };
       }
       code = error.code;
+      if (await envoiDejaRecu(supabase, "estimation_requests", ligne.envoi_id, error)) return { ok: true, id: null, dejaRecu: true };
       console.warn("[api/estimate] insert degrade", { code });
       const absente = colonneAbsente(error);
       if (absente) {
@@ -633,6 +644,7 @@ async function handlePost(req: Request) {
   const delaiHeures = delaiReponseHeures(recuLe);
   // Champ piege rempli : un robot. Reponse normale, rien n'est enregistre ni envoye.
   if (raw[HONEYPOT]) return NextResponse.json({ ok: true, delaiHeures });
+  if (autreSite(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const bad = invalidField(raw, ESTIMATE_RULES);
   if (bad) return invalide(bad, "invalid");
   const body = boundedJson(raw, { maxString: RULES.message.max }) as Corps;
@@ -660,6 +672,7 @@ async function handlePost(req: Request) {
   // bornes ici, sinon ignores ; enregistres tels quels dans inputs.
   const asOfYear = new Date().getFullYear();
   body.asOfYear = asOfYear;
+  bornerEstimation(body as Record<string, unknown>, asOfYear);
   const yearBuilt = validYearBuilt(body.year, asOfYear);
   if (yearBuilt === undefined) delete body.year;
   else body.year = yearBuilt;
@@ -793,6 +806,7 @@ async function handlePost(req: Request) {
   // AWAIT obligatoires (serverless Vercel) : sans eux le processus est gele
   // apres la reponse. Chaque etape a son propre garde-fou et ne throw pas.
   const enregistrement = await persistEstimationRequest({
+    envoi_id: isUuid(raw.envoi_id) ? raw.envoi_id : undefined,
     inputs,
     client_output: calcul.client_output,
     internal_output: calcul.internal_output,
@@ -824,6 +838,11 @@ async function handlePost(req: Request) {
     balcony_area: nombreOuRien(body.balconyArea),
     garden_area: nombreOuRien(body.gardenArea),
   });
+
+  // Aucun prix, aucune fiabilite, aucune methode : seulement le delai, et si le tarif de la visite reste a confirmer.
+  const recu = () => NextResponse.json({ ok: true, delaiHeures, ...(lireVisite(inputs).aConfirmer ? { tarifAConfirmer: true } : {}) });
+  // Meme envoi recommence apres une coupure : deja garde, e-mails deja partis.
+  if (enregistrement.ok && enregistrement.dejaRecu) return recu();
 
   // Rien dans la base (F1, 28 dec. 2026) : la demande part en entier par l'e-mail
   // interne. S'il n'est pas accepte non plus, personne ne l'a recue : le
@@ -891,8 +910,7 @@ async function handlePost(req: Request) {
     await avecDelai(ecrireAuClient(), DELAI_SUITE_MS, undefined);
   }
 
-  // Aucun prix, aucune fiabilite, aucune methode : seulement le delai, et si le tarif de la visite reste a confirmer.
-  return NextResponse.json({ ok: true, delaiHeures, ...(lireVisite(inputs).aConfirmer ? { tarifAConfirmer: true } : {}) });
+  return recu();
 }
 
 export const dynamic = "force-dynamic";

@@ -90,11 +90,11 @@ const corps = {
   message: "Message fictif du client", rgpdConsent: true, locale: "fr", replyLang: "fr", delaiVente: "valeur_seule", visiteDemandee: false,
 };
 let visiteur = 1;
-const poster = async (c: Record<string, unknown> = {}, limiteMs = 60_000) => {
+const poster = async (c: Record<string, unknown> = {}, limiteMs = 60_000, { garder = false, entetes = {} }: { garder?: boolean; entetes?: Record<string, string> } = {}) => {
   envois.length = 0;
   db.calls.length = 0;
-  for (const t of ["estimation_requests", "estimation_avis", "email_log", "form_events", "email_preferences"]) db.tables[t] = [];
-  const reponse = POST(new Request("http://local.test/api/estimate", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `198.51.100.${visiteur++}` }, body: JSON.stringify({ ...corps, ...c }) })).catch(() => null);
+  if (!garder) for (const t of ["estimation_requests", "estimation_avis", "email_log", "form_events", "email_preferences"]) db.tables[t] = [];
+  const reponse = POST(new Request("http://local.test/api/estimate", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `198.51.100.${visiteur++}`, ...entetes }, body: JSON.stringify({ ...corps, ...c }) })).catch(() => null);
   let minuterie: NodeJS.Timeout | undefined;
   const r = await Promise.race([reponse, new Promise<"muette">((f) => (minuterie = setTimeout(() => f("muette"), limiteMs)))]);
   clearTimeout(minuterie);
@@ -310,6 +310,66 @@ await test("adresse prise pour un essai (jamais enregistree en ligne) : succes s
   assert.equal((await poster({ contactEmail: "scan@domaine-test.lu" })).lignes.length, 1);
   smtp = EN_PANNE;
   assert.equal((await poster({ contactEmail: "scan@mapaproperty.lu" })).status, 500);
+});
+
+// --- Bornes, doublons, origine, journal ---------------------------------------------
+
+await test("F28 : valeurs impossibles ignorees, valeurs du questionnaire gardees, etat ou surface impossibles refuses", async () => {
+  remettre();
+  const bonnes = { surfaceTotal: 110, worksLevel: "moyens", worksYear: 2021, worksAmount: 15000, parkingIndoor: 3, parkingOutdoor: 1, terraceArea: 0, balconyArea: 8, gardenArea: 0, year: 1995, vefa: false };
+  const l = (await poster(bonnes)).lignes[0];
+  assert.deepEqual([l.surface_total, l.works_level, l.works_year, l.works_amount, l.parking_indoor, l.parking_outdoor, l.terrace_area, l.balcony_area, l.garden_area, l.vefa], [110, "moyens", 2021, 15000, 3, 1, 0, 8, 0, false]);
+  assert.equal((l.inputs as Record<string, unknown>).year, 1995);
+  const folles = { surfaceTotal: 9e9, worksLevel: "pirate", worksYear: 99999, worksAmount: 9e12, parkingIndoor: 5000, parkingOutdoor: -1, terraceArea: 1e9, balconyArea: "beaucoup", gardenArea: -5, year: 1200, vefa: "oui", landSurface: 9e9 };
+  const r = await poster(folles);
+  assert.deepEqual([r.status, r.lignes.length], [200, 1], "la demande n'est pas perdue");
+  const inputs = r.lignes[0].inputs as Record<string, unknown>;
+  for (const k of Object.keys(folles)) assert.ok(!(k in inputs), `${k} : ${JSON.stringify(inputs[k])}`);
+  for (const k of ["surface_total", "works_level", "works_year", "works_amount", "parking_indoor", "parking_outdoor", "terrace_area", "balcony_area", "garden_area", "vefa"]) assert.equal(r.lignes[0][k] ?? null, null, k);
+  for (const c of [{ state: "pirate" }, { livingSurface: 5 }, { livingSurface: 2e6 }]) assert.equal((await poster(c)).status, 400, JSON.stringify(c));
+});
+
+await test("F28 : immeuble sur dossier, sans etat ni surface : toujours accepte", async () => {
+  remettre();
+  const r = await poster({ type: "immeuble", dossier: true, unitsCount: 6, state: undefined, livingSurface: undefined, adresseBien: undefined, condition: undefined, energy: undefined, bedrooms: undefined, floorType: undefined });
+  assert.deepEqual([r.status, r.lignes.length], [200, 1], JSON.stringify(r.json));
+});
+
+await test("F32 : le meme envoi recommence n'est enregistre qu'une fois, « envoye », sans second e-mail ; un autre envoi passe", async () => {
+  remettre();
+  db.unique.estimation_requests = "envoi_id";
+  try {
+    const envoi_id = "00000000-0000-4000-8000-0000000000e1";
+    assert.equal((await poster({ envoi_id })).lignes[0].envoi_id, envoi_id);
+    const encore = await poster({ envoi_id }, 60_000, { garder: true });
+    assert.deepEqual([encore.status, encore.json.ok, encore.lignes.length, envois.length], [200, true, 1, 0]);
+    assert.equal((await poster({ envoi_id: "00000000-0000-4000-8000-0000000000e2" }, 60_000, { garder: true })).lignes.length, 2);
+    // SQL 85 pas encore lance : la demande est gardee, rien d'autre n'est retire.
+    panneBase = colonneAbsente("envoi_id");
+    const sans = await poster({ envoi_id });
+    verifierRepli(sans, "envoi_id");
+    assert.ok("energy_class" in sans.lignes[0] && "message" in sans.lignes[0]);
+  } finally {
+    delete db.unique.estimation_requests;
+  }
+});
+
+await test("F31 : demande envoyee par la page d'un autre site : refusee ; depuis le site : acceptee", async () => {
+  remettre();
+  const autre = await poster({}, 60_000, { entetes: { origin: "https://pirate.invalid" } });
+  assert.deepEqual([autre.status, autre.lignes.length, envois.length], [403, 0, 0]);
+  assert.equal((await poster({}, 60_000, { entetes: { origin: "https://www.mapaproperty.lu" } })).status, 200);
+});
+
+await test("I76 : une lecture refusee (loyers, ventes comparables) laisse une trace, la demande passe", async () => {
+  remettre();
+  panneBase = (table) => (table === "lu_market_prices_by_commune" || table === "mapa_historical_sales" ? { code: "42501", message: "refus" } : undefined);
+  const traces: string[] = [];
+  console.error = (...a: unknown[]) => void traces.push(JSON.stringify(a));
+  const r = await poster();
+  console.error = muet;
+  assert.deepEqual([r.status, r.lignes.length], [200, 1]);
+  assert.ok(traces.some((t) => t.includes("loyers") && t.includes("42501")) && traces.some((t) => t.includes("comparables") && t.includes("42501")), traces.join("\n"));
 });
 
 // --- Cote navigateur ---------------------------------------------------------------
