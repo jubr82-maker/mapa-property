@@ -4,7 +4,7 @@
 // communes en mots entiers (TexteEntier).
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { formatDateOnly } from "@/lib/datetime";
+import { formatDateOnly, luxembourgIsoDate } from "@/lib/datetime";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
@@ -67,19 +67,13 @@ function formatZonesOrCity(
 }
 
 function isPast(dateStr: string | null | undefined): boolean {
-  if (!dateStr) return false;
-  try {
-    const d = new Date(dateStr);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return d.getTime() < today.getTime();
-  } catch {
-    return false;
-  }
+  // Jour de Luxembourg, pas celui du serveur (IA62) : jamais « en retard » le jour meme.
+  return Boolean(dateStr) && dateStr!.slice(0, 10) < luxembourgIsoDate();
 }
 
 export function MandatsListe({
   rows,
+  total,
   section,
   sectionLabel,
   t,
@@ -93,6 +87,8 @@ export function MandatsListe({
   /** La lecture a echoue : la liste n'est pas « vide ». */
   illisible?: boolean;
   rows: MandatRow[];
+  /** Nombre reel de mandats quand la page n'en affiche qu'une partie. */
+  total?: number;
   section: Section;
   sectionLabel: string;
   t: Translator;
@@ -106,7 +102,7 @@ export function MandatsListe({
     <section className="rounded-2xl border border-[#3D4F63]/15 bg-white">
       <header className="border-b border-[#3D4F63]/10 px-4 py-3">
         <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
-          {t("list_title", { section: sectionLabel, count: rows.length })}
+          {t("list_title", { section: sectionLabel, count: total ?? rows.length })}
         </p>
         {rows.length ? (
           <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" data-legende-statuts>
@@ -125,7 +121,7 @@ export function MandatsListe({
             {illisible ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle={filtre ? "mandats.filtre" : "mandats.liste"} />}
           </li>
         )}
-        {rows.slice(0, 100).map((m) => {
+        {rows.map((m) => {
           const ws = (m.workflow_status as WorkflowStatus | null) ?? "new";
           const followUpPast = isPast(m.next_follow_up);
           const localite =

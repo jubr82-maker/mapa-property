@@ -125,7 +125,8 @@ for (const etat of ["SQL 78 lance", "SQL 78 pas encore lance"]) {
     if (colonnesEmpreinte) assert.ok(/^h1:/.test(String(m.empreinte_email)) && /^h1:/.test(String(m.empreinte_telephone)));
     else assert.ok(!("empreinte_email" in m));
     const lu = fc.ouvrirFormulaire("mandats" as never, m) as Ligne;
-    assert.deepEqual([lu.client_name, lu.client_email, lu.client_phone, lu.client_city, lu.bien_adresse, lu.notes], [FAUX.nom, FAUX.email, FAUX.tel, FAUX.ville, FAUX.ville, FAUX.notes]);
+    // IA59 : la ville du client n'est jamais recopiee comme adresse du bien.
+    assert.deepEqual([lu.client_name, lu.client_email, lu.client_phone, lu.client_city, lu.bien_adresse, lu.notes], [FAUX.nom, FAUX.email, FAUX.tel, FAUX.ville, null, FAUX.notes]);
   });
   await test(`A2 : recherche creee puis modifiee, identite du client chiffree (${etat})`, async () => {
     remettre();

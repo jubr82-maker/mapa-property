@@ -66,6 +66,18 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 | I66 (export des contacts) : une panne donnait un fichier vide | CORRIGÉ : refus 503 avec un message | `app/api/admin/exports/contacts/route.ts` |
 | IA63 | CORRIGÉ par le commit 54999e4 | `app/admin/contacts/_components/CompatiblesBien.tsx` |
 | A5 : règles d'ajout ouvertes aux visiteurs anonymes | PRÉPARÉ POUR JULIEN : `supabase/manual/78c_fermer_ajouts_anonymes.sql`, à tout moment | `scripts/test-audit-1-ajout-anonyme.mts` : rejoue toutes les règles des SQL du dépôt, en échec avant, 9 réussis après |
+| IA82 : la note d'un lead tapée dans la liste effaçait la précédente | CORRIGÉ : la note s'ajoute au suivi, l'ancienne reste visible | `scripts/test-audit-1-suivi.mts` : 12 échecs sur 13 avant, 13 réussis après |
+| IA58, C11 : modifier ou supprimer un mandat disparu disait « enregistré » | CORRIGÉ | Même contrôle |
+| A21, C13 : conversion d'un lead et modification d'un mandat absentes du journal | CORRIGÉ, sans donnée dans la ligne | Même contrôle |
+| D32 : message technique brut montré après un export ou une recherche en échec | CORRIGÉ | Même contrôle |
+| IA47 (leads, mandats) : totaux faux au-delà de 500 | CORRIGÉ : tout est lu, la coupure de l'affichage est dite | Même contrôle, 1 200 lignes |
+| IA48 (leads, mandats) : panne affichée comme « introuvable » | CORRIGÉ | Même contrôle |
+| IA59 : ville du client recopiée comme adresse du bien | CORRIGÉ | Même contrôle et `scripts/test-audit-1-mandats.mts` |
+| IA60 : accord affiché « absent » alors qu'il est daté | CORRIGÉ | Même contrôle |
+| IA62 : relance du jour « en retard » entre minuit et 2 h | CORRIGÉ | Même contrôle |
+| IA84 : recherche à moitié créée, date d'accord remplacée | CORRIGÉ | Même contrôle |
+| IA89 (recherches), IA91, C22 : mandats coupés à 50, panne muette, lecture absente du journal | CORRIGÉ | Même contrôle |
+| IA83 : prix à virgule d'un mandat | CORRIGÉ par le commit 7b99461 (lot 8) | `components/admin/EditMandatForm.tsx`, relu |
 
 ## Demandes à un autre lot
 
@@ -85,6 +97,7 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 
 - Aucun refus.
 - Vague 3 : une commande `git grep -c` a servi à compter les lignes de `messages/fr.json`, ce que les consignes interdisent. Pas recommencé.
+- Vague 3 : une commande contenait `git ls-files ... | grep -c`, une autre `git grep --no-index` sur /dev/null, par erreur et sans lire de fichier du projet. `wc`, `tail` et `tr` ont servi à raccourcir des sorties de git.
 - Vague 3 : la version corrigée d'`anonymiser.ts` a été écrite avant d'avoir vu le contrôle échouer. L'ancien comportement a été remis un moment pour voir l'échec, puis la correction est revenue.
 - Vague 3 : le classement des tables « à regarder à la main » vient en partie des noms et des en-têtes, sans lire chaque fichier qui y écrit.
 - Les fichiers `messages/*.json` sont partagés : mes commits peuvent contenir des lignes en cours d'autres lots.

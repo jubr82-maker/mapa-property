@@ -1,6 +1,6 @@
 "use server";
 
-import { ouvrirFormulaire, saisieIllisible, scellerFormulaire } from "@/lib/security/formulaires-crypto";
+import { ouvrirFormulaire, saisieIllisible } from "@/lib/security/formulaires-crypto";
 import { insertScelle } from "@/lib/lead-insert";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -25,20 +25,6 @@ function actionT() {
 // Erreur Supabase : motif reel a l'ecran (lib/admin/action-result.ts).
 async function saveError(scope: string, error: DbError): Promise<ActionFailure> {
   return dbFailure(error, scope);
-}
-
-async function updateLeadNotesImpl(id: string, notes: string) {
-  const admin = await requireAdmin();
-  if (!admin.ok) throw new ActionFailure((await actionT())("error_unauthorized"));
-  const supabase = supabaseService();
-  const { data, error } = await supabase
-    .from("leads")
-    .update(scellerFormulaire("leads", { notes }))
-    .eq("id", id)
-    .select("id");
-  if (error) throw await saveError("update", error);
-  if (!data || data.length === 0) throw new ActionFailure((await actionT())("error_not_found"));
-  revalidatePath("/admin/leads");
 }
 
 // ---------- Suivi (statut, historique, notes, relance) ----------
@@ -240,7 +226,8 @@ export async function convertLeadToMandat(
     client_phone: l.phone,
     client_country: l.country,
     client_city: l.city,
-    bien_adresse: l.city,
+    // La ville du client n'est pas l'adresse du bien (IA59) : a remplir sur la fiche.
+    bien_adresse: null,
     notes: l.message,
     type_transaction,
     type_mandat,
@@ -255,13 +242,16 @@ export async function convertLeadToMandat(
     return { ok: false, error: (await dbFailure(insertError, "leads")).message };
   }
 
+  const mandatId = (inserted as { id: string }).id;
+  // A21 : la conversion recopie une identite, elle laisse une trace (sans donnee).
+  await logSensitive({ actor: admin.user.email, action: "property", detail: "lead_converti", target: "mandats", id: mandatId });
   revalidatePath("/admin/leads");
   revalidatePath(`/admin/leads/${leadId}`);
   revalidatePath("/admin/mandats");
 
   return {
     ok: true,
-    mandatId: (inserted as { id: string }).id,
+    mandatId,
     alreadyExisted: false,
   };
 }
@@ -293,7 +283,8 @@ export async function exportLead(
       .select("*")
       .eq("id", id)
       .single();
-    if (leadError || !lead) return { ok: false, error: "not_found" };
+    if (leadError && leadError.code !== "PGRST116") return { ok: false, error: (await dbFailure(leadError, "leads")).message };
+    if (!lead) return { ok: false, error: "not_found" };
 
     // Mandat associe eventuel (0 ou 1, anti-doublon dans convertLeadToMandat).
     const { data: mandats, error: mandatsError } = await sb
@@ -319,21 +310,12 @@ export async function exportLead(
     return { ok: true, data, filename };
   } catch (e) {
     console.error("[exportLead]", safeError(e));
-    return { ok: false, error: (await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" }))("err_unexpected", { detail: (e as Error)?.message ?? String(e) }) };
+    return { ok: false, error: (await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" }))("err_unexpected", { detail: safeError(e).code }) };
   }
 }
 
 // Actions exportees : resultat { ok, error } avec le motif reel, jamais une
 // exception (dont Next.js masque le texte en production).
-export async function updateLeadNotes(id: string, notes: string): Promise<ActionResult> {
-  const admin = await requireAdmin();
-  if (!admin.ok) return sessionFailure();
-  return runAction(async () => {
-    await checkInput({ id, note: notes });
-    await updateLeadNotesImpl(id, notes);
-  });
-}
-
 export async function updateWorkflowStatus(leadId: string, newStatus: string, reason?: string): Promise<ActionResult> {
   const admin = await requireAdmin();
   if (!admin.ok) return sessionFailure();

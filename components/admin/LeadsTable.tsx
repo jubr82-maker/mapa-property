@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Mail, MessageSquarePlus, Phone } from "lucide-react";
-import { updateWorkflowStatus, updateLeadNotes, addAdminNote } from "@/app/admin/leads/actions";
+import { updateWorkflowStatus, addAdminNote } from "@/app/admin/leads/actions";
 import { AdminFilterPanel } from "@/components/admin/AdminFilterPanel";
 import {
   WORKFLOW_STATUSES,
@@ -195,6 +195,7 @@ function LeadRow({
       : "new",
   );
   const [notes, setNotes] = useState("");
+  const [noteSaved, setNoteSaved] = useState(false);
   const [busy, startTransition] = useTransition();
   // Motif reel d'un echec (action { ok, error }), affiche sous la ligne.
   const [rowError, setRowError] = useState<string | null>(null);
@@ -218,12 +219,17 @@ function LeadRow({
     });
   };
 
+  // IA82 : la note s'ajoute au suivi, elle ne remplace jamais la precedente.
   const saveNotes = () => {
+    if (!notes.trim()) return;
     setRowError(null);
+    setNoteSaved(false);
     startTransition(async () => {
       try {
-        const r = await updateLeadNotes(lead.id, notes);
-        if (!r.ok) setRowError(r.error);
+        const r = await addAdminNote(lead.id, notes);
+        if (!r.ok) return setRowError(r.error);
+        setNotes("");
+        setNoteSaved(true);
       } catch {
         setRowError(tn("err_network"));
       }
@@ -320,24 +326,27 @@ function LeadRow({
                   </BoutonFerme>
                 </div>
                 <div>
-                  <label className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
+                  <label htmlFor={`note-ligne-${lead.id}`} className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
                     {t("notes_label")}
                   </label>
                   <textarea
+                    id={`note-ligne-${lead.id}`}
                     rows={3}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     className="mt-1 block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
                   />
-                  <BoutonFerme enCours={busy}>
+                  <BoutonFerme ferme={!notes.trim()} cle="leads.note_vide" enCours={busy}>
                     <button
+                      type="button"
                       onClick={saveNotes}
-                      disabled={busy}
+                      disabled={busy || !notes.trim()}
                       className="mt-2 rounded-full bg-[#3D4F63] px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
                     >
                       {busy ? tw("busy") : t("notes_save")}
                     </button>
                   </BoutonFerme>
+                  {noteSaved && <p role="status" className="mt-2 text-sm text-ink">{t("quick_note_saved")}</p>}
                   {rowError && (
                     <div role="alert" className="mt-2 text-sm text-red-700">
                       {rowError}

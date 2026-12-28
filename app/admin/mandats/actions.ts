@@ -25,6 +25,11 @@ async function saveError(scope: string, error: DbError): Promise<ActionFailure> 
   return dbFailure(error, scope);
 }
 
+/** IA58 : mandat supprime entre-temps ; jamais « enregistre » quand rien n'a change. */
+async function introuvable(): Promise<string> {
+  return (await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_protection" }))("followup_not_found");
+}
+
 // ============================================================================
 // Suivi admin generique sur la table `mandats` (anciennement
 // mandats_recherche). Aligne exactement sur app/admin/leads/actions.ts.
@@ -78,7 +83,7 @@ async function setNextFollowUpImpl(id: string, date: string | null) {
     .eq("id", id)
     .select("id");
   if (error) throw await saveError("update", error);
-  if (!data?.length) throw new ActionFailure((await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_protection" }))("followup_not_found"));
+  if (!data?.length) throw new ActionFailure(await introuvable());
   revalidatePath(`${ROUTE}/${id}`);
   revalidatePath(ROUTE);
 }
@@ -185,11 +190,13 @@ export async function updateMandat(
   // Fiche ouverte sans la bonne cle : ne pas remplacer la vraie valeur.
   if (saisieIllisible(...Object.values(cleaned))) return { ok: false, error: DONNEE_ILLISIBLE };
 
-  const { error } = await sb.from(TABLE).update(scellerFormulaire(TABLE, cleaned)).eq("id", id);
+  const { data, error } = await sb.from(TABLE).update(scellerFormulaire(TABLE, cleaned)).eq("id", id).select("id");
   if (error) {
     console.error("[admin/mandats] updateMandat", safeError(error));
     return { ok: false, error: (await dbFailure(error, "mandats")).message };
   }
+  if (!data?.length) return { ok: false, error: await introuvable() };
+  await logSensitive({ actor: admin.user.email, action: "property", detail: "mandat_modifie", target: "mandats", id });
 
   revalidatePath(`${ROUTE}/${id}`);
   revalidatePath(ROUTE);
@@ -204,8 +211,9 @@ async function deleteMandatImpl(id: string) {
   const admin = await requireAdmin();
   if (!admin.ok) throw new ActionFailure((await actionT())("error_unauthorized"));
   const sb = supabaseService();
-  const { error } = await sb.from(TABLE).delete().eq("id", id);
+  const { data, error } = await sb.from(TABLE).delete().eq("id", id).select("id");
   if (error) throw await saveError("update", error);
+  if (!data?.length) throw new ActionFailure(await introuvable());
   await logSensitive({ actor: admin.user.email, action: "delete", target: "mandats", id });
   revalidatePath(ROUTE);
   redirect(ROUTE);
@@ -237,7 +245,8 @@ export async function exportMandat(
       .select("*")
       .eq("id", id)
       .single();
-    if (error || !mandat) return { ok: false, error: "not_found" };
+    if (error && error.code !== "PGRST116") return { ok: false, error: (await dbFailure(error, "mandats")).message };
+    if (!mandat) return { ok: false, error: "not_found" };
 
     const exported_at = new Date().toISOString();
     const data = {
@@ -253,7 +262,7 @@ export async function exportMandat(
     return { ok: true, data, filename };
   } catch (e) {
     console.error("[exportMandat]", safeError(e));
-    return { ok: false, error: (await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" }))("err_unexpected", { detail: (e as Error)?.message ?? String(e) }) };
+    return { ok: false, error: (await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" }))("err_unexpected", { detail: safeError(e).code }) };
   }
 }
 

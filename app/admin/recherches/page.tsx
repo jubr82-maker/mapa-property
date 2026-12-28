@@ -7,6 +7,7 @@ import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
+import { toutesPages } from "@/lib/crm/pages";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { AdminTable } from "@/components/admin/AdminTable";
@@ -26,8 +27,8 @@ export default async function SearchesAdminPage() {
   const tp = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_properties" });
   const supabase = await createSupabaseServerClient();
   const [searchesRes, mandatesRes] = await Promise.all([
-    supabase.from("property_searches").select("id, reference, status, property_type, communes, consent_anonymous, updated_at").order("updated_at", { ascending: false }).limit(300),
-    supabase.from("mandats").select("id, client_name, zones, created_at").eq("type_transaction", "recherche").eq("status", "actif").order("created_at", { ascending: false }).limit(50),
+    toutesPages((de, a) => supabase.from("property_searches").select("id, reference, status, property_type, communes, consent_anonymous, updated_at").order("updated_at", { ascending: false }).order("id").range(de, a)),
+    toutesPages((de, a) => supabase.from("mandats").select("id, client_name, zones, created_at").eq("type_transaction", "recherche").eq("status", "actif").order("created_at", { ascending: false }).order("id").range(de, a)),
   ]);
   const unavailable = Boolean(searchesRes.error);
   const rows = (searchesRes.data as Row[] | null) ?? [];
@@ -37,6 +38,8 @@ export default async function SearchesAdminPage() {
   const tt = await getTranslations({ locale: ADMIN_LOCALE, namespace: "property_types" });
   const typeLabel = (v: string) => (tt.has(`type.${v}`) ? tt(`type.${v}`) : tp.has(`family_${v}`) ? tp(`family_${v}`) : v);
   await logSensitive({ actor: user.email, action: "list", target: "property_searches", count: rows.length });
+  // C22 : les noms des clients des mandats sont aussi montres sur cette page.
+  if (mandates.length) await logSensitive({ actor: user.email, action: "list", target: "mandats", count: mandates.length });
 
   return (
     <>
@@ -98,6 +101,7 @@ export default async function SearchesAdminPage() {
           </tbody>
         </AdminTable>
 
+      {mandatesRes.error ? <ErreurExpliquee cle="commun.lecture" /> : null}
       {mandates.length > 0 && (
         <section className="rounded-2xl border border-[#3D4F63]/15 bg-white p-5">
           <h2 className="font-display text-lg font-bold text-[#3D4F63]">{t("mandates_title")}</h2>

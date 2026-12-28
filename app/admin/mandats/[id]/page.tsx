@@ -30,6 +30,7 @@ import {
 import { DeleteMandatButton } from "@/components/admin/DeleteMandatButton";
 import { ExportMandatButton } from "@/components/admin/ExportMandatButton";
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
 
 import { insecable } from "@/lib/format/numbers";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
@@ -120,7 +121,9 @@ export default async function AdminMandatDetailPage({
     .eq("id", id)
     .maybeSingle();
 
-  if (error || !data) notFound();
+  // IA48 : une panne de lecture n'est pas un mandat introuvable.
+  if (error) return <LectureImpossible parent="/admin/mandats" />;
+  if (!data) notFound();
   const mandat = ouvrirFormulaire("mandats", data as unknown as MandatFull);
   await logSensitive({ actor: user.email, action: "view", target: "mandats", id });
 

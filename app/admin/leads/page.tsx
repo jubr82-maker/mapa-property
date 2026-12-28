@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { idsParEmpreinte } from "@/lib/admin/recherche-empreinte";
+import { toutesPages } from "@/lib/crm/pages";
 import { supabaseService } from "@/lib/supabase-service";
 import { openLeads } from "@/lib/security/lead-crypto";
 import { AidePage } from "@/components/admin/aide/AidePage";
@@ -7,6 +8,7 @@ import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { LeadsTable } from "@/components/admin/LeadsTable";
+import { LIGNES_AFFICHEES, ListeCoupee } from "@/components/admin/ListeCoupee";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { DateSortToggle, parseDateSort } from "@/components/admin/DateSortToggle";
 import { getAdminDateTimeT } from "@/lib/admin/datetime-labels";
@@ -108,41 +110,28 @@ export default async function AdminLeadsPage({
 
   // Tentative avec subject ; repli en cascade vers les colonnes de suivi
   // puis vers les colonnes d'origine si certaines colonnes manquent.
-  const tryC3 = await supabase
-    .from("leads")
-    .select(
-      "id,created_at,first_name,last_name,email,phone,type,source,country,city,message,status,property_ref,workflow_status,next_follow_up,subject,workflow_history",
-    )
-    .order("created_at", { ascending: sort === "asc" })
-    .limit(500);
-
-  if (!tryC3.error) {
-    leads = (tryC3.data ?? []) as LeadRow[];
-  } else {
-    const tryNew = await supabase
-      .from("leads")
-      .select(
-        "id,created_at,first_name,last_name,email,phone,type,source,country,city,message,status,property_ref,workflow_status,next_follow_up,workflow_history",
-      )
-      .order("created_at", { ascending: sort === "asc" })
-      .limit(500);
-
-    if (tryNew.error) {
-      // Colonnes de suivi absentes : repli sur les colonnes existantes
-      migrationApplied = false;
-      const fallback = await supabase
+  // Toutes les pages (IA47) : les totaux et la recherche portent sur tout.
+  const lire = (colonnes: string) =>
+    toutesPages((de, a) =>
+      supabase
         .from("leads")
-        .select(
-          "id,created_at,first_name,last_name,email,phone,type,source,country,city,message,status,property_ref",
-        )
+        .select(colonnes)
         .order("created_at", { ascending: sort === "asc" })
-        .limit(500);
-      illisible = Boolean(fallback.error);
-      leads = (fallback.data ?? []) as LeadRow[];
-    } else {
-      leads = (tryNew.data ?? []) as LeadRow[];
-    }
+        .order("id")
+        .range(de, a),
+    );
+  const base =
+    "id,created_at,first_name,last_name,email,phone,type,source,country,city,message,status,property_ref";
+  const suivi = `${base},workflow_status,next_follow_up,workflow_history`;
+  let lecture = await lire(`${suivi},subject,rgpd_consent_at`);
+  if (lecture.error) lecture = await lire(suivi);
+  if (lecture.error) {
+    // Colonnes de suivi absentes : repli sur les colonnes existantes
+    migrationApplied = false;
+    lecture = await lire(base);
+    illisible = Boolean(lecture.error);
   }
+  leads = lecture.data as LeadRow[];
 
   // Telephone et message dechiffres avant la recherche (lignes en clair inchangees).
   leads = openLeads(leads);
@@ -261,6 +250,7 @@ export default async function AdminLeadsPage({
 
       {/* Date et heure formatees cote serveur (fuseau Europe/Luxembourg,
           libelles next-intl) puis transmises au tableau client. */}
+      <ListeCoupee total={filtered.length} />
       <LeadsTable
         sortControl={
           <DateSortToggle
@@ -270,7 +260,7 @@ export default async function AdminLeadsPage({
           />
         }
         leads={
-          filtered.map((l) => {
+          filtered.slice(0, LIGNES_AFFICHEES).map((l) => {
             const updated = lastModifiedAt(l);
             return {
               ...l,
@@ -293,6 +283,7 @@ export default async function AdminLeadsPage({
           <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
             {t("quick_view", { count: filtered.length })}
           </p>
+          <ListeCoupee total={filtered.length} affichees={50} />
         </header>
         <ul className="divide-y divide-[#3D4F63]/10">
           {filtered.length === 0 && (

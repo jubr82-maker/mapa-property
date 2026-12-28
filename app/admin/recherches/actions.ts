@@ -165,19 +165,22 @@ export async function saveSearch(id: string | null, input: SearchFormPayload): P
       if (prvErr) throw await dbFailure(prvErr, "saveSearch:read_private");
       priveLu = prv as { updated_at: string | null } | null;
       if (input.version !== versionPrivee(priveLu)) return { ok: false, error: (await tP())("search_changed") };
-      const { data: cur, error: curErr } = await supabase.from("property_searches").select("reference, status, communes").eq("id", searchId).maybeSingle();
+      const { data: cur, error: curErr } = await supabase.from("property_searches").select("reference, status, communes, consent_anonymous, consent_at").eq("id", searchId).maybeSingle();
       if (curErr) throw await dbFailure(curErr, "saveSearch:read");
       if (!cur) return { ok: false, error: t("err_not_found") };
       reference = (cur as { reference: string }).reference;
       previousCommunes = (cur as { communes?: unknown }).communes;
       // Accord retire : une recherche visible repasse en pause.
       if (!row.consent_anonymous && (PUBLIC_SEARCH_STATUSES as readonly string[]).includes((cur as { status: string }).status)) row.status = "paused";
-      if (row.consent_anonymous) row.consent_at = new Date().toISOString();
+      // La date de l'accord est celle ou il a ete donne : gardee tant qu'il n'est pas retire (IA84).
+      const accord = cur as { consent_anonymous?: boolean; consent_at?: string | null };
+      if (row.consent_anonymous && !(accord.consent_anonymous && accord.consent_at)) row.consent_at = new Date().toISOString();
       const { error } = await supabase.from("property_searches").update(row).eq("id", searchId);
       if (error) throw await dbFailure(error, "saveSearch:update");
     } else {
       const year = new Date().getFullYear();
-      const { data: refs } = await supabase.from("property_searches").select("reference").like("reference", `R-${year}-%`);
+      const { data: refs, error: refsErr } = await supabase.from("property_searches").select("reference").like("reference", `R-${year}-%`);
+      if (refsErr) throw await dbFailure(refsErr, "saveSearch:references");
       reference = nextSearchReference(year, ((refs as { reference: string }[] | null) ?? []).map((r) => r.reference));
       // Textes ecrits avant la creation : reference provisoire remplacee.
       for (const l of LANGS) {
@@ -216,7 +219,14 @@ export async function saveSearch(id: string | null, input: SearchFormPayload): P
     };
     let { data: ecrit, error: privErr } = await ecrirePrive(prive);
     if (empreinteAbsente(privErr)) ({ data: ecrit, error: privErr } = await ecrirePrive(sansEmpreintes(prive)));
-    if (privErr) throw await dbFailure(privErr, "saveSearch:private");
+    if (privErr) {
+      // IA84 : pas de recherche a moitie creee, un second essai ferait un doublon.
+      if (!id) {
+        const { error: retrait } = await supabase.from("property_searches").delete().eq("id", searchId!);
+        if (retrait) console.error("[admin] saveSearch:rollback", safeError(retrait));
+      }
+      throw await dbFailure(privErr, "saveSearch:private");
+    }
     if (!ecrit?.length) return { ok: false, error: (await tP())("search_private_changed") };
 
     await logAdminAction({ actorEmail: user.email, action: id ? "property_search_updated" : "property_search_created", targetTable: "property_searches", targetId: searchId, diff: { reference } });
@@ -224,10 +234,9 @@ export async function saveSearch(id: string | null, input: SearchFormPayload): P
     return { ok: true, id: searchId!, reference, version: versionPrivee(ecrit[0]) };
   } catch (e) {
     if (e instanceof ActionFailure) return { ok: false, error: e.message };
-    const detail = e instanceof Error ? e.message : String(e);
     console.error("[admin] saveSearch", safeError(e));
     const tn = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_notices" });
-    return { ok: false, error: tn("err_unexpected", { detail: detail.slice(0, 200) || "?" }) };
+    return { ok: false, error: tn("err_unexpected", { detail: safeError(e).code }) };
   }
 }
 
@@ -271,7 +280,8 @@ export async function deleteSearch(id: string): Promise<ActionResult> {
   return runAction(async () => {
     await checkInput({ id });
     const t = await tS();
-    const { data: cur } = await admin.supabase.from("property_searches").select("reference, communes").eq("id", id).maybeSingle();
+    const { data: cur, error: lecture } = await admin.supabase.from("property_searches").select("reference, communes").eq("id", id).maybeSingle();
+    if (lecture) throw await dbFailure(lecture, "deleteSearch:read");
     if (!cur) throw new ActionFailure(t("err_not_found"));
     // property_search_private suit (ON DELETE CASCADE).
     const { error } = await admin.supabase.from("property_searches").delete().eq("id", id);

@@ -22,6 +22,7 @@ import { ExportLeadButton } from "@/components/admin/ExportLeadButton";
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
 import { EffacerPersonne } from "@/app/admin/contacts/_components/EffacerPersonne";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 
 export const dynamic = "force-dynamic";
@@ -94,9 +95,9 @@ export default async function AdminLeadDetailPage({
       .select(FALLBACK_SELECT)
       .eq("id", id)
       .maybeSingle();
-    if (fallback.error || !fallback.data) {
-      notFound();
-    }
+    // IA48 : une panne de lecture n'est pas une demande introuvable.
+    if (fallback.error) return <LectureImpossible parent="/admin/leads" />;
+    if (!fallback.data) notFound();
     lead = openLead(fallback.data as LeadFull);
   } else {
     if (!tryFull.data) notFound();
@@ -211,7 +212,7 @@ export default async function AdminLeadDetailPage({
             </div>
           )}
 
-          {lead.notes && !lead.admin_notes && (
+          {lead.notes && (
             <div className="rounded-xl border border-[#3D4F63]/15 bg-white p-5">
               <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
                 {tw("legacy_notes")}

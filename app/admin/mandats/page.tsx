@@ -3,6 +3,8 @@ import { AdminMobileFilterPanel } from "@/components/admin/AdminFilterPanel";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { ADMIN_LOCALE, lastModifiedAt } from "@/lib/datetime";
 import { getTranslations } from "next-intl/server";
+import { toutesPages } from "@/lib/crm/pages";
+import { LIGNES_AFFICHEES, ListeCoupee } from "@/components/admin/ListeCoupee";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
@@ -69,9 +71,8 @@ export default async function AdminMandatsPage({
   const tw = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_workflow" });
   const sectionLabel = (key: Section) => t(`section_${key}`);
 
-  // 1 SELECT global (limit 500), filtrage section + workflow + q cote JS.
-  // Pour 500 lignes max en admin (table peu volumineuse) c'est plus simple
-  // que 4 requetes (1 par section + counts).
+  // Toute la table, page par page (IA47), filtrage section + workflow + q
+  // cote JS : plus simple que 4 requetes (1 par section + counts).
   let migrationApplied = true;
   let illisible = false;
   let mandats: MandatRow[] = [];
@@ -86,24 +87,22 @@ export default async function AdminMandatsPage({
     "property_type,type_transaction,type_mandat,bien_adresse,prix_mise_en_vente," +
     "budget_min,budget_max,zones,status,notes";
 
-  const tryNew = await supabase
-    .from("mandats")
-    .select(fullSelect)
-    .order("created_at", { ascending: sortDir === "asc" })
-    .limit(500);
-
-  if (tryNew.error) {
+  const lire = (colonnes: string) =>
+    toutesPages((de, a) =>
+      supabase
+        .from("mandats")
+        .select(colonnes)
+        .order("created_at", { ascending: sortDir === "asc" })
+        .order("id")
+        .range(de, a),
+    );
+  let lecture = await lire(fullSelect);
+  if (lecture.error) {
     migrationApplied = false;
-    const fallback = await supabase
-      .from("mandats")
-      .select(fallbackSelect)
-      .order("created_at", { ascending: sortDir === "asc" })
-      .limit(500);
-    illisible = Boolean(fallback.error);
-    mandats = (fallback.data ?? []) as unknown as MandatRow[];
-  } else {
-    mandats = (tryNew.data ?? []) as unknown as MandatRow[];
+    lecture = await lire(fallbackSelect);
+    illisible = Boolean(lecture.error);
   }
+  mandats = lecture.data as unknown as MandatRow[];
 
   // Dechiffres avant la recherche (lignes encore en clair inchangees).
   mandats = ouvrirFormulaires("mandats", mandats);
@@ -284,8 +283,10 @@ export default async function AdminMandatsPage({
             </Link>
       </AdminMobileFilterPanel>
 
+      <ListeCoupee total={filtered.length} />
       <MandatsListe
-        rows={filtered}
+        rows={filtered.slice(0, LIGNES_AFFICHEES)}
+        total={filtered.length}
         filtre={workflowTab !== "all" || Boolean(sp.q)}
         illisible={illisible}
         section={section}
