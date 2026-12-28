@@ -666,7 +666,21 @@ partie("L. Regles d'acces et purge", () => {
     const ecritures = (src.replace(/\bsiens\.delete\(c\)/g, "").match(/\.(upload\w*|remove|update|move|copy|insert|upsert|delete|rpc|createSignedUploadUrl)\(/g) ?? []).join();
     check(`stockage : ${f} ne fait qu'un effacement, dans son espace`, ecritures === ".remove(" && attendus.every((a) => src.includes(a)), ecritures);
   }
-  const horsAdmin = storageWriters.filter((f) => !f.startsWith("app/admin/") && !STOCKAGE_CONFORMITE.includes(f) && !Object.hasOwn(UN_SEUL_EFFACEMENT, f));
+  // Extrait RBE d'une societe (28 dec. 2026) : efface avec sa fiche, dans l'espace
+  // prive "conformite", seulement dans le dossier de cette fiche. Les deux fonctions
+  // qui effacent ne sont appelees que par une action de l'admin (gardee, partie B),
+  // ou par lib/crm/anonymiser.ts, lui-meme appele seulement par l'admin.
+  const EFFACEMENT = "lib/crm/effacement.ts";
+  {
+    const src = sansCommentaires(read(EFFACEMENT));
+    const acces = (src.match(/\bstorage\b[^(]*\([^)]*\)\s*\.\w+\(/g) ?? []).join(" ");
+    const citent = (re: RegExp) => codeFiles.filter((f) => f !== EFFACEMENT && re.test(sansCommentaires(read(f)))).filter((f) => !f.startsWith("app/admin/") && f !== "lib/crm/anonymiser.ts");
+    const dehors = [...citent(/\b(?:effacerFiche|effacerPersonne)\b/), ...citent(/\banonymiserContact\b|crm\/anonymiser["']/)];
+    check("stockage : lib/crm/effacement.ts n'efface que les extraits RBE de la fiche, pour l'admin seul",
+      (src.match(/\bstorage\b/g) ?? []).length === 2 && acces === "storage.from(BUCKET_CONFORMITE).list( storage.from(BUCKET_CONFORMITE).remove(" && src.includes("const dossier = `contacts/${f.reference}/rbe`;") && src.includes(".remove(avant.valeur.slice(i, i + 100).map((x) => x.chemin))") && dehors.length === 0,
+      `${acces} ; appels hors de l'admin : ${dehors.join(", ")}`);
+  }
+  const horsAdmin = storageWriters.filter((f) => !f.startsWith("app/admin/") && f !== EFFACEMENT && !STOCKAGE_CONFORMITE.includes(f) &&!Object.hasOwn(UN_SEUL_EFFACEMENT, f));
   check("stockage : ecritures seulement dans l'admin", storageWriters.length > 0 && horsAdmin.length === 0, horsAdmin.join(", "));
   check("stockage conformite : seau prive uniquement, jamais de lien public", STOCKAGE_CONFORMITE.every((f) => !/getPublicUrl|createSignedUrl/.test(read(f)) && /BUCKET_CONFORMITE/.test(read(f))));
   // N5 (28 dec. 2026) : le nom de l'espace compte aussi quand il est dans une

@@ -18,7 +18,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { exportsDActions, gardeAction, gardePage, gardeRouteAdmin, PAGES_CONNEXION, usageUseServer } from "./gardes.mjs";
+import { exportsDActions, gardeAction, gardePage, gardeRouteAdmin, methodesExportees, PAGES_CONNEXION, usageUseServer } from "./gardes.mjs";
 
 /** Pages, routes et actions sans garde trouvee : l'inventaire echoue s'il en reste une. */
 const gardesManquantes = [];
@@ -133,7 +133,10 @@ for (const f of routes) {
   const isAdminApi = f.includes("app/api/admin/");
   const isCron = f.includes("app/api/cron/");
   const isAdminAuthRoute = f.includes("app/admin/");
-  const methods = [...s.matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)/g)].map((m) => m[1]);
+  // N1 (28 dec. 2026) : toutes les formes d'export, et une forme inconnue echoue.
+  const lues = methodesExportees(s);
+  const methods = lues.methodes.map((m) => m.nom);
+  if (f.startsWith("app/api/") && (lues.inconnues.length || !methods.length)) manque(f, `methode exportee non lue : ${lues.inconnues.join(" ; ")}`);
   const writes = /\.(insert|update|upsert|delete)\(|uploadToR2|revalidate(Path|Tag)\(|sendMail|send[A-Za-z]*Emails?\(/.test(s);
   if (isAdminApi) {
     const guard = /requireAdminRoute|requireSalesAdmin/.test(s) || (/x-revalidate-secret/.test(s) && /requireAdminRoute/.test(s));
@@ -141,9 +144,11 @@ for (const f of routes) {
     g.auth = guard ? C(lineOf(f, /requireAdminRoute|requireSalesAdmin/)) : F("aucune garde admin (ASVS 4.1.1)");
     g.authz = guard ? C("liste admin + session aal2") : F("compte non admin accepte (ASVS 4.1.3)");
   } else if (isCron) {
-    const secret = /isAuthorizedCron\(req\)/.test(s);
+    // Rappels d'alertes : leur propre secret, comme dans controles-statiques.ts.
+    const GARDE_TACHE = f === "app/api/cron/alertes/route.ts" ? /isAuthorizedAlertesCron\(req\)/ : /isAuthorizedCron\(req\)/;
+    const secret = GARDE_TACHE.test(s);
     if (!secret) manque(f, "tache planifiee sans secret");
-    g.auth = secret ? C(`${lineOf(f, /isAuthorizedCron\(req\)/)} (secret obligatoire, comparaison a temps constant)`) : F("tache planifiee sans secret strict (ASVS 4.1.1)");
+    g.auth = secret ? C(`${lineOf(f, GARDE_TACHE)} (secret obligatoire, comparaison a temps constant)`) : F("tache planifiee sans secret strict (ASVS 4.1.1)");
     g.authz = secret ? C("secret partage Vercel Cron") : F("appelable par tous");
   } else if (isAdminAuthRoute) {
     const garde = gardeRouteAdmin(f, s);
