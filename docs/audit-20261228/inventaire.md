@@ -1328,7 +1328,95 @@ La règle demande un lien dans CHAQUE e-mail client. Ces messages répondent à 
 
 ## H. Contrôles eux-mêmes
 
-<!-- PARTIE H -->
+41 défauts : 0 bloquant, 18 importants, 23 mineurs. Première partie seulement : aucun défaut n'a encore été introduit exprès pour prouver que chaque contrôle sait échouer.
+
+### Compte des contrôles
+
+248 existants, 160 lancés, 135 réussis (dont 2 simples mesures), 25 en échec, 88 non lancés. Une ligne par script, avec la cause, le jugement et le défaut temporaire à introduire : `docs/audit-20261228/controles.md`.
+
+### Ce qui a été lu
+
+- En entier, avant lancement : les 150 `test-*` lancés, 9 contrôles et mesures sans ce nom, proof-t7. Une exception déclarée plus bas.
+- En entier, sans lancement : test-security.ts, test-fuites, test-etape1-documents, test-attaque-exterieure, test-tout, test-etape1-sauvegarde, les trois contrôles de référencement interdits, les six fichiers de tests/seo.
+- **Lu en partie** : audit-inventory.mjs (jusqu'à la ligne 90) ; 50 des 55 `proof-*` (en-tête seulement) ; visual-gate, gate-pol2 et les outils de mesure de mai ; captures-2b/essai-ordre (début). essai-envois-clients, essai-fenetre et essai-kyc-parcours n'ont PAS été ouverts.
+
+### Tableau des défauts
+
+#### Contrôles trompeurs : au vert sans vérifier
+
+| N° | Gravité | Fichier:ligne | Défaut | Preuve | Correction proposée |
+|---|---|---|---|---|---|
+| H1 | IMPORTANT | scripts/test-engine.mjs:18, 25-31 | `pnpm test:engine`, le contrôle du moteur d'estimation, ne peut pas échouer. | Il ne sort jamais en erreur ; dans les cas 12 à 14 une exception compte comme réussie ; chemin absolu de cette machine. | Sortir 1 au premier écart, compter une exception comme un échec, chemin relatif. Ne toucher à aucune cible. |
+| H2 | IMPORTANT | scripts/test-chantier2a-versia.mts:43, 51, 170, 207, 210 | Le contrôle qui doit prouver que le téléphone du client ne part pas chez Versia cherche un autre numéro. | Téléphone fictif « 621 000 011 », numéro interdit « 621 000 013 ». | Construire la liste interdite à partir de `PERSONNE`. |
+| H3 | IMPORTANT | scripts/test-backup.mts:102, 138 | Le contrôle « aucune donnée lisible dans la sauvegarde » est toujours vrai. | Il cherche « marie », absent des données d'essai. | Chercher une valeur réellement présente dans les données fictives, et vérifier d'abord qu'elle y est. |
+| H4 | IMPORTANT | scripts/restore-backup.mjs:30 | Deux contrôles hors réseau tentent d'ouvrir .env.local dès l'import. Voir D36. | Appel de dotenv en tête du module. | Le déplacer dans `main()`. |
+| H5 | IMPORTANT | scripts/test-textes-d.mts:30-32 | Toute erreur de git compte comme « rien trouvé », donc réussi. | `catch` qui rend un texte vide. | N'accepter que le code de sortie 1, échouer sur le reste. |
+| H6 | IMPORTANT | scripts/seo/test-legacy.mts:97, 99 ; tests/seo/redirects.spec.ts:101-106 | Une ancienne adresse de bien qui n'arrive plus sur la fiche ne serait pas vue. | La simple liste des biens est aussi acceptée. | Fausse base, adresse exacte exigée (détail dans controles.md). |
+| H7 | IMPORTANT | scripts/seo/test-rendu-build.mjs:159-180 | Les articles liés ne sont pas vérifiés si la base ne répond pas, et le script sort en réussite. | Essai sauté puis sortie 0. | Trois articles fictifs, essai obligatoire. |
+| H8 | IMPORTANT | scripts/seo/test-legacy.mts:12-15 ; test-host-redirect.mts:11-14 ; test-rendu-build.mjs:147 | Ces trois contrôles ouvrent .env.local sans en avoir besoin. | Lecture directe du fichier. | Valeurs fictives : corrections écrites une par une dans controles.md. |
+| H9 | IMPORTANT | tests/seo/budget.spec.ts:33-37, 42, 47 | Le budget de poids est au vert même si aucune page n'est mesurée. | Page non rendue = « NON VERIFIES » ; fichier absent = poids 0 ; référence nulle ignorée. | Hors mode hors ligne, exiger 200, un fichier présent, une référence et un nombre minimal de pages. |
+| H10 | IMPORTANT | scripts/test-fuites.mjs:199-211, 228 | Une réponse 404 compte comme « table fermée » : un nom mal écrit passe. La liste des tables est écrite à la main (voir A13). | Condition de réussite à :228. | Refuser le 404 ; tirer la liste du SQL. |
+| H11 | IMPORTANT | scripts/test-estimateur-2026-12.mts:587-602 | L'essai « mention obligatoire » compte toujours comme réussi. | Fonction asynchrone non attendue. | L'attendre. |
+| H12 | IMPORTANT | scripts/test-helpers/fake-supabase.ts:68, 141 | La fausse base, utilisée par beaucoup de contrôles, cache des erreurs. | Filtre `or` ignoré, opérateur inconnu = vrai, colonne inexistante jamais signalée. | Lever une erreur sur tout ce qu'elle ne sait pas faire. Relancer ensuite tous les contrôles : certains échoueront peut-être pour de bonnes raisons. |
+| H13 | IMPORTANT | scripts/security/test-security.ts:107, 188, 216, 339, 454, 1201, 1496, 1597 | Le grand contrôle de sécurité peut sauter des fichiers ou des pages sans échouer. | `"use server"` cherché seulement dans les 60 ou 80 premiers caractères ; listes pouvant être vides ; .env.local absent, accueil absent ou page non rendue : simple note. | Chercher la première instruction réelle ; exiger un nombre minimal ; échec au lieu d'une note. test-gardes-actions et test-etape1-portes couvrent une partie. |
+| H14 | IMPORTANT | scripts/test-tout.mjs:10-14, 41 | Il n'écrit pas ce qu'il saute et finit par « Tous les tests sont reussis ». Il fait tourner test-security avec sa partie serveur coupée, sans le dire. Voir aussi D6. | Liste SKIP muette ; `TESTS_SANS_RESEAU` posé à :28. | Afficher les scripts sautés et réservés, exiger un nombre minimal. |
+| H15 | MINEUR | lib/acquisition/__tests__/country-rules.test.ts | Ce contrôle n'a jamais tourné. | Ni jest ni vitest installés. | Le réécrire en script tsx. |
+| H16 | MINEUR | scripts/seo/check-titles.mjs, check-social.mjs, check-alts.mjs ; crawl-maillage.mjs:147 | Sans build ou sans serveur : 0 page examinée, donc réussi. | Aucun minimum. | Échouer sous un nombre minimal de pages. |
+| H17 | MINEUR | scripts/controle-ecarts-communes.mts:15-17 ; scripts/seo/measure-meta.mts:67, 85-86 ; scripts/seo/audit-prod.mjs ; tests/seo/blog-covers.spec.ts:30, 40 ; tests/seo/robots.spec.ts:145-148 | Sortie en réussite malgré un défaut, une erreur ou rien à examiner. | Lignes citées. | Sortir 1, ou écrire clairement « mesure, pas contrôle ». |
+| H18 | MINEUR | scripts/securite-ia/cherche-cles.mjs:36, 39 ; scripts/securite/test-attaque-exterieure.mjs:342 | Fichier illisible ou trop gros sauté (voir D2) ; résultat « à vérifier » compté comme réussi. | Lignes citées. | Afficher et compter. |
+| H19 | MINEUR | scripts/test-chantier2a-logique.mts:69 ; test-chantier2a-sanctions.mts:50 ; test-chantier2a-attaque.mts:83, 86 ; test-listing.mts:64-67 ; test-serie4.mts:283 ; test-avis-de-valeur.mts:297 ; test-biens-proximite.mts:73-78 | Vérifications toujours vraies. | Liste filtrée par elle-même, valeur comparée à elle-même, condition annulée. | Une valeur attendue écrite, différente dans le cas inverse. |
+| H20 | MINEUR | scripts/test-etape0-formulaire.mts:48, 76-85 ; test-corrections-controle.mts:167-177 ; test-chantier2a-sql.mts:20 ; test-chantier2b-contacts.mts:511-514 ; test-copie-hors-ligne-kyc.mts:198 ; test-chantier2b-alertes.mts:431-432 ; test-etape1-portes.mts:178, 298 ; test-acquereurs.mts:56 ; test-retour-admin.mts:80-92, 137-142 ; seo/test-sitemaps.mts:80-84 ; seo/test-person.mts:93-95 | Essais sautés en silence, ou boucle sur une liste vide. | Lignes citées. | Exiger que la liste ne soit pas vide ; échouer si le fichier attendu manque. |
+| H21 | MINEUR | scripts/test-regle-admin.mts ; test-etape0-securite.mts ; test-retour-admin.mts ; test-donnees-fictives.mts ; test-espace-conformite.mts:47, 274 | Listes à la main incomplètes. | test-regle-admin ne lit que deux dossiers ; test-etape0-securite oublie `mandats` (voir A1). | Construire les listes depuis les fichiers ou le SQL. |
+| H22 | MINEUR | scripts/test-cookie-suivi.mts:80-90 ; test-correctifs-f.mts ; seo/test-sitemaps.mts | Le nom annonce plus que ce qui est vérifié : « 90 jours », F4, « 28 pages ». | Aucune vérification correspondante. | Ajouter la vérification. |
+| H23 | MINEUR | scripts/test-helpers/sql74.ts ; test-corrections-5.mts:203-217 ; proof-t7.mjs:9-11 ; proof-t5.mjs:8-18 ; controle-statique-serie4.mts | Copies à la main du code ou du SQL : la copie est contrôlée, pas l'original. | Copies visibles aux lignes citées. | Lire ou importer l'original. |
+| H24 | MINEUR | scripts/geo, scripts/payroll, une partie de scripts/seo, test-bandeaux, test-controle, test-elena, test-search, test-textes-d, entre autres | Arrêt au premier échec, « 0 FAIL » écrit en dur : les défauts suivants restent cachés. | test-regles-controle : 7 essais jamais passés ; seo/test-city-attach : 3. | Capturer chaque essai, compter les échecs, sortir 1 à la fin. |
+| H25 | MINEUR | scripts/test-avis-actions.mts:115 ; test-serie5.mts:318 ; test-mes-couleurs.mts ; test-serie3.mts | Résultat qui dépend de la date (2030), de la vitesse de la machine (300 ms) ou d'anciens commits présents sur ce Mac. | Lignes citées. | Date calculée, délai large, valeurs attendues écrites. |
+| H26 | MINEUR | scripts/proof-*.mjs, gate-pol2, visual-gate, calibrate-logo-live, measure-header, probe-logo-bbox | 49 `proof-*` et 5 outils de mai périmés ; cinq envoient de vrais formulaires au serveur local. Le défilement du nouveau questionnaire d'estimation n'a plus de preuve en navigateur. | Classement dans controles.md. | Suppression, si Julien est d'accord. Réécrire la preuve du questionnaire. |
+
+#### Contrôles périmés, en échec sans défaut du site
+
+| N° | Gravité | Fichier:ligne | Défaut | Preuve | Correction proposée |
+|---|---|---|---|---|---|
+| H27 | IMPORTANT | seo/test-alts:34 ; seo/test-city-attach:91 ; test-chantier2b-affaires:186, 351 ; test-chantier2b-contacts:500-502 ; test-documents-exacts-kyc:273 ; test-etape1b-admin:131 ; test-etape1c-sql ; test-faq:160 ; test-import-apimo:989-999 ; test-rappels-claude:184 ; test-regles-controle:140 ; controle-statique-serie4:118 | Douze contrôles rouges parce que le code a changé de forme. Un vrai défaut dans le même contrôle passerait inaperçu. | Cause de chacun dans controles.md. | Vérifier le comportement, ou la nouvelle forme exacte, sans rien retirer. Contacts : chaque clé dans son propre espace de textes. |
+| H28 | MINEUR | scripts/test-chantier2b-conformite.mts:428 | Échec très probablement dû aux espaces insécables. | Le texte affiché est le bon à l'oeil ; différence non prouvée octet par octet. | Normaliser les insécables avant de comparer, garder les chiffres exacts. |
+| H29 | IMPORTANT | scripts/test-etape1c-fiche.mts ; test-etape1d-fiche.mts ; test-vendeurs.mts:174-185 | L'enregistrement d'un bien et le moteur sont protégés par une empreinte ou une comparaison avec une ancienne branche. Toute évolution voulue les casse, et remettre l'empreinte à jour ne prouve rien. | Empreintes figées ; branche locale `etape1c-20261209` ; commit 8d34d3a. | Exécuter le vrai enregistrement sur la fausse base et comparer les colonnes écrites. Pour le moteur : jeu de résultats fixes. |
+| H30 | MINEUR | scripts/test-donnees-fictives.mts | 40 alertes, surtout fausses : le rouge permanent cache une vraie donnée. | Noms inventés, clés techniques, adresses `.invalid`, sorties d'essai. | Lire seulement les fichiers suivis par git ; exceptions précises, une par une ; examiner chaque cas restant. |
+
+#### Vrais défauts du site trouvés par les contrôles
+
+| N° | Gravité | Fichier:ligne | Défaut | Preuve | Correction proposée |
+|---|---|---|---|---|---|
+| H31 | IMPORTANT | components/legal/TarifsVisite.tsx:14 ; messages/*.json ; lib/legal/honoraires.ts | Textes visibles par les clients mal composés : un montant mis en forme à la main, 228 espaces insécables manquantes dans les messages, 3 dans les honoraires. | test-confort-visuel. | Fonction commune de format ; `node scripts/insecables-messages.mjs` et `insecables-textes.mjs`, puis relire le diff. |
+| H32 | MINEUR | ContactForm.tsx:128, FicheView.tsx:112, ListeContactsView.tsx:398, CompatiblesBien.tsx:63, app/admin/reseaux/page.tsx:22, lib/crm/import-apimo.ts:583, lib/crm/kyc4-serveur.ts:108, lib/email/apercu-fictif.ts:23-24, lib/email/fetes.ts:65, lib/reseaux/publications.ts:105, lib/security/rapport-quotidien.ts:345 | Dates et montants mis en forme à la main. | test-confort-visuel. | Fonctions communes de lib/format. |
+| H33 | MINEUR | ListeContactsView.tsx:265 et 60 textes | Tableau hors AdminTable, mots composés pouvant être coupés. | test-confort-visuel. | AdminTable ; TexteEntier. |
+| H34 | MINEUR | QuestionView.tsx:245 ; ListeContactsView.tsx:205, 209 | Champs de date du navigateur, différents du reste de l'admin. | test-date-field. | DateField. |
+| H35 | MINEUR | lib/conformite/listes.ts:359, 378-380 ; JournalView.tsx:20 | Le journal de conformité montre quatre codes bruts : `email_modele`, `accord_envois`, `refus_envois`, `anonymisation`. | test-chantier2b-dossier. | Textes dans admin_listes, trois langues. |
+| H36 | MINEUR | app/admin/journal-securite/page.tsx:52 | Le filtre du journal montre deux clés brutes : `target_imports_contacts`, `target_crm_contacts`. | test-etape1-journal. | Textes dans admin_security_journal, trois langues. |
+| H37 | IMPORTANT | app/[locale]/services/estimer/immeuble-de-rapport ; EstimateQuestionnaire.tsx:99, 598 | La page « immeuble de rapport » n'a qu'un lien interne réel : Google et les visiteurs la trouvent mal. | test-etape1b-liens en compte 0, car il ne voit pas une adresse en constante (compte-liens-internes.mts:99-110). | Deux liens de plus, depuis des pages du même sujet ; faire voir les constantes à l'outil. |
+| H38 | MINEUR | /de/biens/ladenlokal-bettembourg-85566897 | Description Google de 157 caractères, limite 155. | check-titles, sur l'ancien build. | Couper à 155 dans le générateur ; relancer après un build. |
+| H39 | MINEUR | pages introuvables, trois langues | Titre de partage de l'accueil sur une page 404. Pages en noindex. | check-social --build, 6 pages. | Titre propre à la 404, ou écarter les pages en noindex comme check-titles, avec le motif écrit. |
+| H40 | MINEUR | gabarit commun des pages | 720 cas d'images sans texte utile ou en double, les mêmes 3 par page. | check-alts ; nature exacte NON établie (`--detail` pas lancé, sortie trop longue). | Lire le détail d'une page, puis `aria-hidden` sur une image décorative ou un texte. |
+| H41 | MINEUR | scripts/proof-etape1c.mjs:15-16 | Ce script écrit l'ordre du menu dans la vraie table, avec une session admin. | En-tête du script. | Intercepter l'écriture, comme il le fait déjà pour « Enregistrer ». |
+
+### Vérifié et bon
+
+- Lus comme solides, exécutant le vrai code : gardes des actions (57 fichiers, 236 actions), garde de l'IA (303 vérifications), passerelle IA, parcours KYC (68), Eléna (40), import Apimo (44 sur 45), menu et sécurité (124), estimateur.
+- Aucune clé trouvée dans les fichiers suivis.
+- test-security et test-fuites sortent bien en erreur : limites en H10 et H13.
+
+### À vérifier par Julien
+
+- test-security, test-fuites, test-etape1-documents, test:seo, puis check-titles, check-social et check-alts après un nouveau build.
+- Accord pour supprimer les scripts périmés (H26).
+- Seconde partie : introduire un par un les défauts temporaires listés dans controles.md. Aucun ne l'a été.
+
+### Refus et commandes hors règle
+
+- Aucun refus de permission ni de bac à sable.
+- **Faute déclarée** : scripts/test-backup.mts lancé une fois, avant le message qui l'interdit et sans avoir lu restore-backup.mjs, qu'il importe et qui tente d'ouvrir .env.local. Affiché : 13 réussis, 0 échec, « injected env (0) from .env.local ». Aucune variable chargée, aucune valeur affichée, réseau coupé. Non relancé.
+- `printf` utilisé dans deux boucles de lancement ; un tube `git show | git stripspace` et un `git check-ignore` inutiles, en lecture seule.
+- test-donnees-fictives parcourt aussi les fichiers non suivis à ignorer ; il n'affiche aucune valeur et je ne les ai pas lus.
+- test-legacy, test-host-redirect, test-rendu-build et test-etape1-sauvegarde : jamais lancés.
 
 ## I. Qualité
 
