@@ -30,7 +30,7 @@ _Partie en cours : premier lot. La suite est ajoutée par lots._
 | A17 | MINEUR | app/api/track/route.ts | Un texte de recherche tapé par le visiteur est gardé tel quel 13 mois ; il peut contenir un nom ou un numéro. | `event_data` accepte jusqu'à 30 champs de 300 caractères, sans `maskPii`. | Masquer avant l'enregistrement. |
 | A18 | MINEUR | app/api/lead/route.ts, contact/route.ts | L'objet du message est gardé en clair (`leads.subject`, copié dans `source`), alors qu'il accepte un texte libre. | `RULES.subject` ; `subject` absent de CHAMPS_FORMULAIRES. | Liste fermée d'objets, ou chiffrement. |
 | A19 | MINEUR | supabase/migrations/20260510_night_run.sql | Tables sans usage qui peuvent contenir des noms, e-mails et adresses en clair : `mandate_requests`, `mandates_requests`, `leads_notifications`. | Aucune des routes lues n'y écrit. | Compter les lignes, puis suppression par Julien. |
-| A20 | MINEUR | admin_auth_log, bo_audit_log (SQL 06) | L'adresse IP des connexions à l'admin est gardée en clair, 12 mois pour l'une, sans limite pour l'autre. | Colonnes `ip` et `user_agent`. Seuls les administrateurs sont concernés. | Durée pour `bo_audit_log`, ou empreinte. |
+| A20 | MINEUR | lib/pilotage/audit.ts:121 ; lib/admin/auth-log.ts:55 | Le navigateur des administrateurs est gardé en clair, et `bo_audit_log` n'a pas de durée de conservation. | Colonne `user_agent`. L'adresse IP, elle, est bien remplacée par une empreinte (`securityKey`) : la première version de cette ligne disait le contraire, c'était une erreur. Seules d'anciennes lignes peuvent contenir une adresse en clair. | Durée pour `bo_audit_log` ; compter les anciennes lignes. |
 | A21 | MINEUR | app/admin/leads/actions.ts (conversion) | La conversion d'un lead en mandat, qui recopie une identité, n'est pas notée au journal de sécurité. | Aucun `logSensitive` dans `convertLeadToMandat`. | Ajouter la ligne, sans donnée. |
 | A22 | MINEUR | lib/crm/vues-contacts.ts:37 | Le nom d'une vue enregistrée reste en clair ; il peut contenir le nom d'un client. Les filtres, eux, sont chiffrés. | `sceller` ne chiffre que `filtres`. | Chiffrer aussi `nom`. |
 
@@ -38,7 +38,94 @@ _Partie en cours : premier lot. La suite est ajoutée par lots._
 
 ## B. Envois vers une IA
 
-<!-- PARTIE B -->
+### Ce qui a été lu
+
+- Passerelle et barrières : `lib/ia/*` en entier, `lib/claude/*`, `lib/security` (mask-pii, piege, formulaires-crypto, alertes-securite, safe-log, csp), `lib/conformite` (versia, chiffrement).
+- Usages : `lib/elena` (claude-answer, respond, unanswered, limits, qa, recognize), `lib/chatbot/reply`, `app/api` (chatbot, search-ia, lead, contact, track), `lib/search` (claude-fallback, url), `lib/import-listing` (extract, fields, writing-fix, fetch-image), `lib/listing` (generate, model-server, writing-suggest), `lib/images/enhance`, `lib/estimation/value-opinion-generate`, les actions admin des biens, de l'off-market, des avis, des questions d'Eléna et de la protection des noms, et les composants qui les appellent.
+- Autres tiers : `lib/apimo` (push-lead, client), `lib/google/*`, `lib/pilotage` (retention, config, psi, controle-google), `lib/indexnow`, `lib/turnstile`, `lib/reseaux` (meta, leads), `lib/push/envoi`, mesure d'audience, carte des biens.
+- Scripts de traduction et de génération, `supabase/sql/45_securite.sql`, `supabase/manual/62_ia_champs_envoyes.sql`, `package.json`, `next.config.ts`, `lib/legal` (intelligence-artificielle, rgpd).
+- NON lu : `lib/elena/button-paths.ts`, `lib/elena/elena-qa.json`, `lib/chatbot/locked-topics.ts` et `invite.ts`, `lib/import-listing` (token, required, summary, todo, zip), les règles d'écriture de `lib/listing`, `lib/email/*`, `lib/r2.ts`, `lib/backup`, `scripts/securite-ia/garde.mjs`, `scripts/seo/*`, `scripts/proof-*`, `proxy.ts`. Pour ces fichiers et le reste du code, l'absence d'appel direct à une IA repose sur le contrôle automatique de test-passerelle-ia, dont les limites sont en B22.
+
+Les exemples ci-dessous sont fictifs. Ils ont été comparés à la main aux règles du code : ils n'ont pas été exécutés. La phase 3 doit commencer par en faire des tests, qui doivent d'abord échouer.
+
+### Appels à une IA
+
+Un seul appel réseau : `lib/claude/client.ts:95`, vers `api.anthropic.com/v1/messages`, atteint seulement par `lib/ia/passerelle.ts:267`. Les cinq usages passent par la passerelle et ses barrières.
+
+| Appel | Usage et modèle | Champs envoyés et origine | Qui déclenche | Gardé en journal |
+|---|---|---|---|---|
+| lib/elena/claude-answer.ts:200, depuis app/api/chatbot/route.ts:366 | Eléna, claude-haiku-5-5 | `langue`. `contenu_publie` : consigne, réponses validées, FAQ publiées, textes des pages et tarifs, biens publiés seulement (identifiant, titre nettoyé, type, transaction, ville et pays, prix, surface, chambres). `question` : dernier message du visiteur, texte libre, 500 caractères. `historique_visiteur_N` et `historique_elena_N` : 6 tours envoyés par le navigateur | Tout visiteur, si les règles fixes n'ont pas répondu. 30 par minute et par adresse, 40 par jour, 20 messages, 3 dollars par jour | `claude_usage` : noms des champs et coût. `chatbot_logs` : question masquée par `maskPii`, réponse entière. `elena_unanswered` : question masquée |
+| lib/search/claude-fallback.ts:55, depuis app/api/search-ia/route.ts:32 | Recherche, claude-haiku-5-5 | `phrase` : texte libre du visiteur, 300 caractères au plus | Tout visiteur, si l'analyseur n'a rien compris. 30 par minute et par adresse | `claude_usage` |
+| lib/claude/translate-listing.ts:33, depuis app/admin/properties/claude-actions.ts:98 | Traduction en et de, claude-sonnet-5-5 | `title`, `description` (HTML), `short` : formulaire du bien | Admin, après aperçu et accord. 6 par 10 minutes | `claude_usage`, avec l'identifiant du bien |
+| lib/claude/translate-fields.ts:37, depuis app/admin/offmarket/actions.ts:191 | Traduction off-market, claude-sonnet-5-5 | `title`, `description`, `short_pitch`, `hl_N` : table `properties_offmarket` | Admin à l'enregistrement, mais toujours refusé (B11) | Rien, car rien ne part |
+| app/admin/properties/import-actions.ts:126 | Lecture d'une annonce collée, claude-haiku-5-5 | `texte_annonce` : texte collé, nettoyé, 15 000 caractères | Admin, après aperçu et accord. 10 par 10 minutes | `claude_usage` |
+
+Aucune image, aucun nom de fichier ni aucune métadonnée ne part vers une IA. Aucune nouvelle tentative ne renvoie un message d'erreur à l'IA. Sans IA : rédaction d'annonces, conseils d'écriture, avis de valeur, avis clients, retouche des photos (outil local). Les deux scripts Mistral restants affichent un message et s'arrêtent. Aucune dépendance Mistral, Groq, OpenAI ou autre dans `package.json`.
+
+### Tableau des défauts
+
+| N° | Gravité | Fichier:ligne | Défaut | Preuve | Correction proposée |
+|---|---|---|---|---|---|
+| B1 | BLOQUANT | lib/ia/nettoyage.ts:255, 302 et 501 ; lib/security/mask-pii.ts:33 | Un téléphone écrit avec certains séparateurs part en clair chez Anthropic, depuis Eléna, la recherche ou une annonce. | « Rappelez-moi au 621 - 123 - 456 », « 621 / 123 / 456 », « 621,123,456 », ou avec un tiret demi-cadratin. La règle accepte un seul séparateur parmi espace, point, barre et tiret ; le contrôle final en accepte deux, sans la virgule. Contredit rgpd.ts:80. | Retirer tout ce qui n'est pas un chiffre entre deux chiffres avant de comparer, dans les trois endroits. Garder les prix et les surfaces. |
+| B2 | IMPORTANT | lib/ia/barrieres.ts:131 et 186 ; lib/ia/nettoyage.ts:72-83 et 461 | Un nom de famille qui est aussi un mot courant part en clair après « famille », « Familie », « vendu par », « verkauft von », « sold by ». | « La famille Blanc vend sa maison à Mersch », « Familie Stein ». Ces formules manquent dans la liste, le mot est dans les mots courants, et un nom de contact seul n'est pas indexé dans ce cas. Aucun signal. « Vendeur : Bach » est en revanche bien masqué. | Ajouter ces formules dans les 3 langues et masquer le mot qui suit, même courant. |
+| B3 | IMPORTANT | lib/ia/nettoyage.ts:21 ; components/admin/RichTextEditor.tsx:66 | La mise en forme d'une annonce cache des données aux barrières. | La description envoyée est du HTML : « Madame &lt;strong&gt;Stein&lt;/strong&gt; », « 26 &lt;b&gt;12&lt;/b&gt; 34 56 », ou un numéro séparé par des espaces insécables écrites en code. `normaliser` ne retire ni balises ni codes. | Passer aussi les barrières sur le texte sans balises ni codes HTML. |
+| B4 | IMPORTANT | lib/ia/nettoyage.ts:306-309 ; lib/ia/barrieres.ts:295-300 ; lib/security/mask-pii.ts:37-44 | Des adresses exactes ne sont pas reconnues. | « Am Bach 12 », « Im Feld 8 », « cité du Bois 12 », « 12 clos du Bois », « rue de l'Alzette, n° 12 » ; manquent aussi val, résidence, domaine, passage, cour. | Compléter les types de voie en fr, de, en et lb, et accepter le numéro avant ou après. |
+| B5 | IMPORTANT | lib/ia/nettoyage.ts:183 | Une date de naissance passe si le mot « le » ne suit pas « né ». | « née à Wiltz le 3 mai 1980 », « née 3 mai 1980 ». | Chercher une date dans les mots qui suivent « né », « geboren », « born ». |
+| B6 | IMPORTANT | lib/ia/barrieres.ts:288 ; lib/ia/nettoyage.ts:257, 485-486 et 508 | Des numéros écrits en lettres ou groupés autrement passent. | Seuls 6 chiffres isolés de suite, en fr, en ou de, sont vus. Passent : « six cent vingt et un, cent vingt-trois... », « zwo », le luxembourgeois, le portugais. Dans une annonce : « 261234 », « 26 1234 », « 6 2 1 1 2 3 4 5 6 ». Un numéro de 6 ou 7 chiffres finissant par 00 est gardé pour un visiteur. | Reconnaître dizaines et centaines, ajouter lb et pt, contrôler les chiffres isolés et les suites de 6 chiffres hors prix. |
+| B7 | IMPORTANT | lib/ia/contacts-base.ts:72-75 ; app/api/contact/route.ts:58-65 | La liste des noms de clients est incomplète. | Elle lit `crm_contacts` et `leads.first_name`, `last_name`. La page Contact n'écrit que `leads.name` : aucun de ses expéditeurs n'est protégé. Manquent aussi `estimation_requests`, `offmarket_requests`, `nda_requests`, `arcova_waitlist`, `mandats`, `property_search_private` et les titulaires des dossiers KYC. | Lire toutes ces tables. Une table illisible doit provoquer le refus. |
+| B8 | IMPORTANT | lib/ia/contacts-base.ts:69 | Si l'adresse ou la clé de la base manque, la barrière s'ouvre au lieu de refuser. | Liste vide rendue avec `ok: true`. Le commentaire (lignes 8-11) dit que c'est voulu. Une panne de lecture ou de déchiffrement, elle, refuse bien. | Refuser aussi dans ce cas, sauf dans les tests avec un faux envoi. |
+| B9 | MINEUR | lib/ia/contacts-base.ts:55 | La liste des noms peut sauter des lignes, et un nouveau contact n'est protégé qu'après 5 minutes. | Lecture par pages sans tri ; mémoire de 5 minutes. | Trier par clé ; vider la mémoire à la création d'un contact. |
+| B10 | IMPORTANT | lib/ia/passerelle.ts:146-149 | Après une réponse d'Eléna qui donne l'adresse ou le téléphone de l'agence, ou après un message bloqué, les questions suivantes qui demandent l'IA sont refusées, tant que ce tour est dans les six derniers. | L'adresse de l'agence est retirée avant contrôle dans `contenu_publie`, pas dans l'historique. | Retirer l'adresse de l'agence aussi dans les tours d'Eléna ; enlever le tour bloqué au lieu de refuser tout l'envoi. |
+| B11 | IMPORTANT | app/admin/offmarket/actions.ts:151-153, 191 et 436-449 ; components/admin/OffmarketForm.tsx | La traduction des biens off-market ne peut jamais marcher. Les textes anglais et allemands restent vides ou anciens. | Aucun accord n'est transmis à la passerelle, qui refuse toujours. Le formulaire n'a aucun champ EN ou DE. Titre et description étant toujours dans l'enregistrement, l'avis « traduction bloquée » revient à chaque sauvegarde, contrairement au commentaire (715-718). | Bouton de traduction avec aperçu et accord, comme pour les biens publics, et champs EN et DE modifiables. |
+| B12 | IMPORTANT | app/api/chatbot/route.ts:124 ; lib/elena/unanswered.ts:13 | Des noms et numéros de visiteurs restent en clair dans `chatbot_logs` et `elena_unanswered`. | Seul `maskPii` est appliqué, plus faible que la passerelle : les numéros de B1 et un nom sans « je m'appelle » passent. `elena_purge_logs` (45_securite.sql:243-259) n'efface que `chatbot_logs` ; pour l'autre table, voir A9. | Même nettoyage que la passerelle avant l'enregistrement, et durée pour `elena_unanswered`. |
+| B13 | MINEUR | app/admin/elena-questions/page.tsx:32 | La question d'un visiteur est mise dans une adresse de l'admin, donc dans les journaux d'accès. | Texte passé en paramètre de lien. | Passer l'identifiant de la question. |
+| B14 | IMPORTANT | lib/search/url.ts:99 ; components/consent/ConsentGatedAnalytics.tsx:120-125 ; lib/tracking/track.ts:150 ; app/api/track/route.ts:100 | Le texte tapé dans la recherche, s'il n'est pas compris, part chez Google Analytics et reste 13 mois dans nos statistiques. | Il est mis dans l'adresse (`/biens?q=...`, 200 caractères bruts), et GA4 reçoit l'adresse entière. Même effet pour une ville tapée à la main (`city`). Complète A17. | Retirer `q` et `city` libres de l'adresse envoyée à la mesure d'audience et à `tracking_events`. |
+| B15 | IMPORTANT | lib/legal/intelligence-artificielle.ts:25-56 (et en, de) | La page publique sur l'IA est incomplète. | Elle ne cite ni Anthropic, ni la recherche en texte libre, ni la lecture et la traduction des annonces, ni le masquage, ni le transfert hors UE. Même sujet que J6. | Corriger avec J6, dans les 3 langues. |
+| B16 | IMPORTANT | lib/legal/rgpd.ts:70-88 (et en, de) | Des destinataires de données manquent dans la politique. | Apimo reçoit nom, e-mail, téléphone et message d'un client si l'envoi est actif (lib/apimo/push-lead.ts:65-80) : non cité. Manquent aussi OpenStreetMap et les services de notification. Google et la mesure d'audience : voir J3. | Ajouter ces destinataires. Texte à valider par Julien. |
+| B17 | IMPORTANT | lib/legal/rgpd.ts:80 | La politique promet que les coordonnées sont masquées avant l'envoi à l'IA. Ce n'est pas toujours vrai. | B1 à B7. | Corriger le code ; ne pas affaiblir la promesse. |
+| B18 | MINEUR | components/property/fiche/FicheLocationMap.tsx:70 | La carte d'un bien envoie l'adresse IP du visiteur à OpenStreetMap, sans accord ni mention. | Images chargées depuis `tile.openstreetmap.org`. | Afficher la carte au clic, ou servir les images par le site, et le dire dans la politique. |
+| B19 | MINEUR | lib/ia/barrieres.ts:220 ; lib/ia/nettoyage.ts:260 | Noms courts ou composés mal reconnus. | Une initiale sans point (« O Bertrange ») passe ; un nom composé n'est connu qu'en entier ; un nom de 2 lettres (« Li ») est gardé. | Indexer chaque partie d'un nom composé ; accepter l'initiale sans point. |
+| B20 | MINEUR | lib/ia/passerelle.ts:146 et 250 | Un refus de la passerelle n'est visible nulle part dans l'admin. Une seule FAQ publiée avec un téléphone ou une adresse autre que ceux de l'agence arrête toute l'IA d'Eléna en silence. | Seulement un `console.warn`. | Compter les refus et alerter, sans le texte. |
+| B21 | MINEUR | app/api/search-ia/route.ts ; lib/elena/limits.ts:24 | Pas de plafond de dépense par jour pour la recherche. Celui d'Eléna laisse passer si la dépense est inconnue. | Seule limite de la recherche : 30 par minute et par adresse. `spentUsd !== null` exigé pour bloquer. | Plafond commun par jour ; dépense inconnue : refuser. |
+| B22 | IMPORTANT | scripts/test-passerelle-ia.mts:147 et 163 ; lib/ia/contournements.ts:10 | Les quatre contrôles sont au vert alors que B1 à B7 existent. | Aucun cas pour ces écritures. Un nom qui est aussi un mot courant ou un village est une limite acceptée en commentaire. Ligne 163 : une réponse `ok` est acceptée. La recherche d'appels cachés ignore les fichiers .py, .sh, .jsx et une partie des scripts, et sa liste de sites d'IA est fermée. | Ajouter chaque exemple comme cas qui doit être bloqué ou masqué ; couvrir tous les fichiers. |
+| B23 | MINEUR | lib/ia/passerelle.ts (paramètre `valeursConnues`) | Une protection prévue ne sert jamais. | Aucun des cinq appels ne fournit `valeursConnues`, par exemple le nom du vendeur ou l'adresse exacte du bien traduit. | La remplir pour la traduction, à partir du bien et de son mandat. |
+
+### Autres envois vers des tiers
+
+Avec une donnée personnelle :
+
+| Destinataire | Ce qui part | Condition |
+|---|---|---|
+| Apimo (lib/apimo/push-lead.ts:65-80, depuis app/api/lead/route.ts:180-205) | Prénom, nom, e-mail, téléphone, message, référence du bien, langue | Demande sur un bien Apimo, et les 3 variables APIMO présentes. Voir B16 |
+| IONOS (e-mails) | Contenu des e-mails de demande | Variables SMTP présentes. Cité dans la politique |
+| Cloudflare Turnstile (lib/turnstile.ts:15-16) | Jeton et adresse IP du visiteur | Formulaires. Cité |
+| Google Analytics, Vercel Analytics, Speed Insights, Cloudflare | Adresse IP, page vue ; `q` et `city` au moins pour Google (B14) | Après accord. Coupé sur les pages à jeton, sous réserve de J1 |
+| OpenStreetMap | Adresse IP | Fiche d'un bien avec carte (B18) |
+
+Sans donnée personnelle : lecture des statistiques Google, Search Console, PageSpeed, IndexNow, taux de la BCE, notifications (texte fixe). Meta est désactivé. Sentry est dans `package.json` mais aucune configuration n'est suivie dans git : rien ne part. Immotop : aucun envoi, seulement la lecture d'un texte collé et le téléchargement de ses images.
+
+### Vérifié et bon
+
+- Un champ non déclaré fait refuser tout l'envoi. Une liste de noms illisible, un déchiffrement raté ou une erreur de nettoyage aussi.
+- L'accord donné sur un aperçu est lié au texte exact et vérifié côté serveur ; il expire après 15 minutes.
+- Les valeurs chiffrées (`f1:`, `h1:`) et la fiche piège sont bloquées à la sortie.
+- Un message de rôle « système » envoyé par le navigateur est écarté. L'historique reste falsifiable, mais il passe les mêmes barrières.
+- `claude_usage` ne garde aucun contenu. Les biens off-market ne sont pas donnés à Eléna.
+- « Tester la protection des noms » n'appelle aucune IA et n'enregistre rien.
+
+Contrôles lancés, sans réseau : test-passerelle-ia 16 réussis, test-barriere-ia 34 réussis, test-garde-ia 303 vérifications, test-elena 40 réussis, 0 échec. Voir B22 : ce résultat ne prouve pas l'absence de trou.
+
+### À vérifier sur la vraie base ou par Julien
+
+- Les variables APIMO sont-elles présentes en production ? Si oui, B16 est à traiter en premier parmi les textes.
+- Les variables de la base et la clé Anthropic sont-elles bien présentes en production (B8) ?
+- Des lignes de `chatbot_logs`, `elena_unanswered` et `tracking_events` contiennent-elles déjà des numéros ou des noms ? Reprise à faire après la correction de B12 et B14.
+- Le SQL 62 et le SQL 45 ont-ils été lancés ?
+- Contrats de sous-traitance avec Anthropic et Apimo : à retrouver.
+
+### Refus et commandes hors règle
+
+Aucun refus. Aucune commande interdite : terminal utilisé pour `git ls-files`, `git commit` et les quatre contrôles cités.
 
 ## C. Accès
 
