@@ -94,6 +94,15 @@ Vérifiés par lecture du code, le formulaire reste fermé en cas de panne : ré
 | `test-documents-exacts-kyc` | 17 réussis, 1 échec | lien de `DossierView.tsx`, fichier non touché ; pas de lancement avant pour comparer |
 | `test-etape1c-fiche` | 8 réussis, 1 échec | empreinte figée de fichiers, déjà dépassée avant ; IA64 y ajoute un fichier |
 | `test-etape1d-fiche` | 8 réussis, 2 échecs | même empreinte, et `available_from`, déjà là avant |
+| `test-etape1-journal` | 17 réussis, 1 échec | deux libellés du journal manquants (`imports_contacts`, `crm_contacts`), hors de mes changements |
+| `test-import-apimo` | 44 réussis, 1 échec | un numéro de téléphone dans `messages/fr.json`, hors de mes changements |
+
+## Contrôles remis d'accord après coup
+
+La relance finale a montré deux contrôles cassés par IA81 et IA64, non vus au moment de leurs commits. Le code était juste. Ils sont corrigés dans un commit à part, plus stricts :
+
+- `test-etape0-securite` (15 réussis) : la liste fermée des fichiers qui chiffrent connaît `lib/admin/suivi.ts`. Un contrôle de plus vérifie que le suivi n'a qu'une écriture, chiffrée, et que les cinq modules passent par elle.
+- `test-etape1-journal` : publier depuis la fiche demande un vrai changement de statut. Sans lui, rien n'est publié ni écrit au journal.
 
 ## Refus et écarts
 

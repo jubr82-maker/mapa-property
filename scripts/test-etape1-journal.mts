@@ -84,8 +84,12 @@ await test("liste, export Excel, fiche PDF, export complet et suppression : chac
 await test("statut d'un bien change depuis la fiche : ecrit, et rien si le statut ne change pas", async () => {
   fresh();
   const { updateProperty } = await load("app/admin/properties/actions.ts");
-  assert.deepEqual(await updateProperty(ID as never, { status: "published" } as never), { ok: true });
-  assert.deepEqual(await updateProperty(ID as never, { status: "published" } as never), { ok: true });
+  // IA64 (28 dec. 2026) : la fiche dit aussi le statut montre a l'ouverture ; sans choix de Julien, rien ne change et rien n'est ecrit.
+  assert.equal(((await updateProperty(ID as never, { status: "published" } as never)) as { status?: string }).status, "draft");
+  assert.deepEqual([db.tables.properties[0].is_published, journal().length], [false, 0]);
+  assert.deepEqual(await updateProperty(ID as never, { status: "published", status_from: "draft" } as never), { ok: true });
+  assert.equal(db.tables.properties[0].is_published, true);
+  assert.deepEqual(await updateProperty(ID as never, { status: "published", status_from: "published" } as never), { ok: true });
   assert.deepEqual(journal().map((r) => [r.action, r.detail, r.target_id]), [["property", "property_published", ID]]);
 });
 await test("reglage et compte : ecrits sans l'ancienne ni la nouvelle valeur", async () => {

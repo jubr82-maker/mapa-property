@@ -145,7 +145,6 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
   const ATTENDU: Record<string, [number, number]> = {
     "app/admin/affaires/actions.ts": [1, 1],
     "app/admin/arcova/[id]/page.tsx": [0, 2],
-    "app/admin/arcova/actions.ts": [2, 0],
     "app/admin/arcova/page.tsx": [0, 2],
     "app/admin/conformite/alertes/_components/serveur.ts": [2, 2],
     "app/admin/conformite/documents-actions.ts": [1, 0],
@@ -156,16 +155,17 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "app/admin/estimations/page.tsx": [0, 1],
     "app/admin/leads/[id]/page.tsx": [0, 2],
     // Audit du 28 dec. 2026 (A1, A2) : mandat ecrit chiffre a la conversion et ouvert a l'export.
-    "app/admin/leads/actions.ts": [4, 3],
+    // IA81 : statut et note du suivi (arcova, leads, liste d'attente, mandats, off-market)
+    // sont ecrits par lib/admin/suivi.ts seul ; deux appels de moins dans chacun de ces fichiers.
+    "app/admin/leads/actions.ts": [2, 3],
     "app/admin/leads/page.tsx": [0, 1],
     "app/admin/liste-attente/[id]/page.tsx": [0, 2],
-    "app/admin/liste-attente/actions.ts": [2, 0],
     "app/admin/liste-attente/page.tsx": [0, 1],
     "app/admin/mandats/[id]/page.tsx": [0, 1],
-    "app/admin/mandats/actions.ts": [3, 1],
+    "app/admin/mandats/actions.ts": [1, 1],
     "app/admin/mandats/page.tsx": [0, 1],
     "app/admin/offmarket/[id]/requests/page.tsx": [0, 1],
-    "app/admin/offmarket/actions.ts": [4, 0],
+    "app/admin/offmarket/actions.ts": [2, 0],
     "app/admin/offmarket/requests/[id]/page.tsx": [0, 2],
     "app/admin/offmarket/requests/page.tsx": [0, 2],
     "app/admin/recherches/actions.ts": [1, 0],
@@ -194,6 +194,7 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "app/api/nda-offmarket/route.ts": [1, 0],
     "app/api/nda-request/route.ts": [1, 0],
     "app/api/offmarket-request/route.ts": [2, 0],
+    "lib/admin/suivi.ts": [1, 0],
     "lib/conformite/chiffrement.ts": [2, 1],
     "lib/conformite/donnees.ts": [2, 8],
     "lib/conformite/ecrans/dossier.ts": [3, 4],
@@ -222,6 +223,14 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "scripts/chiffrer-existant.mts": [1, 2],
   };
   assert.deepEqual(reel, Object.fromEntries(Object.entries(ATTENDU).map(([f, [c, d]]) => [f, `${c} chiffre, ${d} dechiffre`])));
+});
+await test("chiffrement : suivi, une seule ecriture, chiffree, et les cinq modules passent par elle (IA81)", () => {
+  assert.deepEqual([...read("lib/admin/suivi.ts").matchAll(/\.(insert|upsert|update)\(([^\n]*?)\)\.eq/g)].map((m) => `${m[1]} ${m[2]}`), ["update scellerFormulaire(table, valeurs)"]);
+  for (const m of ["arcova", "leads", "liste-attente", "mandats", "offmarket"]) {
+    const s = read(`app/admin/${m}/actions.ts`);
+    assert.equal([...s.matchAll(/await ajouterAuSuivi\(/g)].length, 2, `${m} : statut et note`);
+    assert.ok(!/history\.push\(/.test(s), `${m} : historique ecrit a part`);
+  }
 });
 await test("chiffrement : chaque champ sensible deja chiffre un jour l'est toujours (essai reel, cle inventee)", async () => {
   // Union des champs de toutes les versions depuis la creation (7 dec. 2026).
