@@ -169,9 +169,12 @@ Liste actuelle : scripts/test-fuites.mjs:199-211. Il manque :
 - Conformité : `kyc_beneficiaires`, `kyc_pieces`, `kyc_filtrages`, `kyc_copies_hors_ligne`, `kyc_parcours_attentes`, `journal_acces_conformite`, `envois_documents_client`, `registre_*`, `conformite_reglages`, `conformite_documents_signes`.
 - Envois et estimations : `email_envois`, `email_envoi_destinataires`, `estimation_avis`, `estimation_envois`, `estimation_envois_journal`, `estimation_visite_journal`, `estimation_raisons_journal`, `mapa_historical_sales`.
 - Administration : `admin_taches`, `admin_taches_cochees`, `security_journal`, `rate_limits`, `agency_admins`, `rapports_quotidiens`, `controles_fuite`, `csp_reports`.
-- Copies : `chatbot_logs_sauvegarde_20261005`, `property_views_sauvegarde_20261005`, `tracking_events_sauvegarde_20261005`, `tmp_property_images_import` et sa sauvegarde.
+- Copies : `chatbot_logs_sauvegarde_20261005`, `property_views_sauvegarde_20261005`, `tracking_events_sauvegarde_20261005`, `tmp_property_images_import` et sa sauvegarde, `mapa_historical_sales_sauvegarde_agent_20261006`.
+- Ajoutées après la lecture de tous les SQL : `properties_offmarket` (ville réelle, notes internes), `mapa_sales_agents` (A50).
 
-`lib/security/controle-fuite.ts` oublie `crm_demandes`, `crm_imports`, `crm_vues_contacts`, `crm_recherche_details`, `vendeur_*`, `vendeurs_*`, `email_envois`, `email_envoi_destinataires`, `estimation_avis`, `estimation_envois`, `estimation_visite_journal`, `elena_unanswered`, `tracking_events`, `property_views`, `push_abonnements`, `admin_taches`, `bo_audit_log`, `form_events`, `mandate_requests`, `mandates_requests`, `leads_notifications` et toutes les copies de sauvegarde.
+Une table qui n'existe pas (404) y est comptée comme bonne (l.228-232) : une faute de frappe dans un nom passerait donc inaperçue. La compter à part.
+
+`lib/security/controle-fuite.ts` oublie `estimations`, `properties_offmarket`, `mapa_historical_sales`, `mapa_sales_agents`, `crm_demandes`, `crm_imports`, `crm_vues_contacts`, `crm_recherche_details`, `vendeur_*`, `vendeurs_*`, `email_envois`, `email_envoi_destinataires`, `estimation_avis`, `estimation_envois`, `estimation_visite_journal`, `elena_unanswered`, `tracking_events`, `property_views`, `push_abonnements`, `admin_taches`, `bo_audit_log`, `form_events`, `mandate_requests`, `mandates_requests`, `leads_notifications` et toutes les copies de sauvegarde.
 
 ### Ce qui manque à lecture-structure.sql
 
@@ -196,7 +199,7 @@ Lecteurs, sauf mention contraire : administrateurs (`is_mapa_admin()`) et clé s
 |---|---|---|---|---|
 | `leads` | Chiffré si clé : name, first_name, last_name, email, phone, message, notes, admin_notes, notes de workflow_history | subject, source, city, country, user_agent | Aucune | Suppression à la main. Non couverte par l'anonymisation |
 | `estimation_requests` | Chiffré si clé : contact_name, first_name, last_name, contact_email, contact_phone, message, notes, admin_notes ; dans `inputs` : contactEmail, contactPhone, contactName, contactFirstName, contactLastName, message, adresseBien | session_id, le reste de `inputs` (bien, commune) | Aucune | Aucun (A35) |
-| `offmarket_requests` | Chiffré si clé : prenom, nom, email, telephone, criteres_precis, notes_admin, admin_notes | ville_quartier, pays_recherche, budget | Aucune | Aucun |
+| `offmarket_requests` | Chiffré si clé : prenom, nom, email, telephone, criteres_precis, notes_admin, admin_notes | ville_quartier, pays_recherche, budget, nda_url (A49), lead_id | Aucune | Aucun |
 | `nda_requests` | Chiffré si clé : full_name, email, phone | civility, capacity_range, zones, timeline, source_ip, user_agent | Aucune | Aucun |
 | `arcova_waitlist` | Chiffré si clé : full_name, first_name, last_name, email, phone, company, reason, message, admin_notes | source_ip | Aucune | Aucun |
 | `mandats` | Aucune (A1) | client_name, client_email, client_phone, client_city, client_country, bien_adresse, notes, admin_notes, workflow_history | Aucune | Suppression à la main |
@@ -223,8 +226,13 @@ Lecteurs, sauf mention contraire : administrateurs (`is_mapa_admin()`) et clé s
 | `admin_auth_log`, `admin_connections` | Aucune | e-mail d'administrateur, empreinte réseau, user_agent | 12 mois | Sans objet pour un client |
 | `bo_audit_log`, `security_journal` | Aucune | e-mail d'administrateur, action, référence | Aucune ; 3 ans à la main | Aucune donnée client |
 | `push_abonnements` | Aucune | adresse de l'appareil, clés, compte ; clé serveur seulement | Aucune | Aucun |
-| `mandate_requests`, `mandates_requests`, `leads_notifications` | Aucune | sans usage (A19) | Aucune | Aucun |
-| `*_backup_20261002`, `*_sauvegarde_20261005` | Aucune | copies des tables d'origine (A11) | Aucune | Aucun ; suppression par le SQL 48b |
+| `mandate_requests` (A19) | Aucune | civility, first_name, last_name, email, phone, property_city, message, source_ip | Aucune | Aucun |
+| `mandates_requests` (A19) | Aucune | name, email, phone, property_address | Aucune | Aucun |
+| `leads_notifications` (A19) | Aucune | lead_id, payload (contenu libre) | Aucune | Aucun |
+| `estimations` (A19) | Inconnu | colonnes inconnues, table créée hors du dépôt | Inconnue | Aucun |
+| `properties_offmarket` | Aucune | city_real, district_label, internal_notes, internal_ref, signed_mandate_url, created_by | Aucune | Suppression à la main |
+| `mapa_sales_agents` | Aucune | données d'un agent : display_name, classe_impot, net_mensuel_actuel, part_agent_pct, frais_deplacement_annuels, solde_depart_reserve | Aucune | Aucun |
+| `*_backup_20261002`, `*_sauvegarde_20261005`, `mapa_historical_sales_sauvegarde_agent_20261006` | Aucune | copies des tables d'origine (A11) | Aucune | Aucun ; suppression par le SQL 48b, deux tables à y ajouter |
 
 Règle de lecture réelle à vérifier en priorité : `nda_requests` et `mandate_requests` ne sont pas dans la liste du SQL 20260918 qui retire la lecture au visiteur anonyme. Pour les règles d'ajout anonymes, voir A5 ; pour le dossier de fichiers `documents`, voir le domaine E.
 
@@ -244,7 +252,10 @@ Règle de lecture réelle à vérifier en priorité : `nda_requests` et `mandate
 
 - Règles d'accès réelles, en premier : ajout anonyme (A5), lecture de `nda_requests` et `mandate_requests`, avis non publiés de `reviews`, contenu réel de `is_mapa_admin()`.
 - Les anciennes lignes sont-elles vraiment chiffrées ? `scripts/chiffrer-existant.mts` en essai, sans `--appliquer`.
-- SQL 45, 46, 48b et 56 : lancés ou non.
+- SQL 45, 46, 48b, 56 et `execution/02_bloc_A` : lancés ou non. Sans le bloc A, l'ajout anonyme est ouvert sur cinq tables de plus (A5).
+- Colonnes de `estimations` et de `leads` ; colonnes réelles de la vue `properties_offmarket_public` (A46).
+- `estimation_requests.contact_email` accepte-t-elle le vide (A35) ?
+- Texte de la phrase sur l'hébergement (A44). Des notices sont-elles déjà parties avec la phrase entre crochets ?
 - Nombre de lignes des copies et des tables sans usage ; contenu possible de `leads_notifications.payload`.
 - Anciennes adresses IP en clair dans `nda_requests`, `arcova_waitlist`, `bo_audit_log` et `property_views`.
 - Durées de conservation à décider (A9), et durée de garde des e-mails internes dans la messagerie (A39).
@@ -1369,6 +1380,47 @@ La règle demande un lien dans CHAQUE e-mail client. Ces messages répondent à 
 | I40 | MINEUR | `.env.example` | Il manque `GOOGLE_SERVICE_ACCOUNT_KEY`, pourtant lue en premier | `lib/google/service-account.ts:16` | Ajouter le nom, sans valeur |
 | I41 | MINEUR | `next.config.ts:100-110` | Un commentaire sur `bodySizeLimit` est placé au-dessus d'un autre réglage | Lecture | Le remettre à sa place |
 | I42 | MINEUR | Racine du projet : `NIGHT_REPORT.md`, `FINAL_REPORT.md`, `BLOCKERS.md`, `PHASE_5_PDF_TODO.md`, `RESTAURATION_LOG.md` | Anciens rapports à la racine, mêlés à la documentation actuelle | `git ls-files` ; contenu non lu | Les ranger dans `docs/archives/` après vérification des liens |
+
+### Tableau des défauts, deuxième lecture (site public, API, lib)
+
+| N° | Gravité | Fichier:ligne | Défaut | Preuve | Correction proposée |
+|---|---|---|---|---|---|
+| I43 | IMPORTANT | `app/[locale]/mentions-acquisition/page.tsx:106-120` | La page publie le RCS, la TVA et l'autorisation AE hors des mentions légales, contre la règle « UNIQUEMENT dans mentions légales et lib/legal » | Numéros écrits en dur lignes 112, 116 et 119 ; page ouverte aux moteurs de recherche (lignes 23-26) | Remplacer le bloc par un lien vers `/legal/mentions-legales`. Contrôle : un test qui échoue si l'un des numéros de `lib/legal/mentions.ts` est écrit ailleurs |
+| I44 | IMPORTANT | `lib/acquisition/country-rules.ts:64`, `:71-74`, `:93`, `lib/acquisition/countries/*.ts`, `lib/acquisition/legal-notice.ts:1`, affichés par `components/property/AcquisitionSimulator.tsx:268`, `:296`, `:403`, `:426`, `:446`, `:509` | Le simulateur de frais d'achat des fiches EN et DE montre des lignes, notes, avertissements et une mention juridique en français | Phrases françaises écrites dans le calcul, montants forcés au format français (`formatPrice(..., 'fr')`) ; aucune langue n'est reçue | Le calcul rend un code et des valeurs ; le composant traduit par next-intl. Contrôle : chaque code a sa clé dans les trois langues |
+| I45 | MINEUR | `components/property/AcquisitionSimulator.tsx:277`, `:280` | L'affichage dépend du texte exact « Note importante » : traduire ou corriger ce texte casserait le tri des lignes | Comparaison avec le libellé de `country-rules.ts:71` | Tester un code, pas un libellé. À faire avec I44 |
+| I46 | IMPORTANT | `lib/data.ts:689-709`, `:764-784`, `app/[locale]/biens/[slug]/page.tsx:231-243`, `app/[locale]/off-market/[id]/page.tsx:99-100` | Une panne passagère de la base peut transformer la page d'un bien en « page introuvable », gardée en cache jusqu'à 30 jours | L'échec rend `null`, donc `notFound()`, avec `revalidate = 2592000`. Pour les articles, le même risque est écrit en commentaire et évité (`data.ts:981-997` lève une erreur). Non essayé en conditions réelles | Lever une erreur quand la lecture échoue ; garder `null` pour un bien vraiment absent. Contrôle : faux client qui échoue, la page doit lever et non répondre 404 |
+| I47 | IMPORTANT | `app/[locale]/services/simulateurs/financement/page.tsx:47-55` | Tout le haut de la page (surtitre, titre, introduction) est en français sur les versions EN et DE. Il annonce « selon le pays » alors que seul le Luxembourg est proposé | Textes écrits dans la page ; `lib/legal-fees.ts:46-51` | Clés next-intl dans les trois langues, texte corrigé |
+| I48 | IMPORTANT | `app/[locale]/off-market/arcova/page.tsx:57` | « Retour à Off-Market » en français sur EN et DE | Texte écrit dans la page | Clé next-intl |
+| I49 | IMPORTANT | `lib/markets.ts:101-119`, `app/[locale]/services/marches-actifs/page.tsx:125-134` | Pays et villes des marchés internationaux en français sur EN et DE (« Belgique », « Suisse », « Genève », « Lisbonne ») | Liste unique, sans langue | Noms par langue, comme dans `lib/cities.ts` |
+| I50 | IMPORTANT | `components/property/FavoriteHeart.tsx:36`, `components/property/fiche/FicheLocationMap.tsx:125`, `components/property/PropertyGrid.tsx:17` | Textes en français dans les trois langues : bouton des favoris et carte (lecteurs d'écran), message « aucun bien » | Textes écrits dans les composants. La page des biens n'affiche la grille que s'il y a des biens : le dernier se voit rarement | Clés next-intl |
+| I51 | IMPORTANT | `components/home/SearchBar.tsx:198`, `components/property/AcquisitionSimulator.tsx:508`, `components/simulators/SimulatorTabs.tsx:242` | Emojis dans l'interface (étincelles, panneau d'alerte), contre la règle du projet | Lecture. Les drapeaux de `CountrySelect.tsx:45` et `PhoneInput.tsx:127`, `:179` sont aussi des emojis : à garder ou non, choix de Julien | Icône SVG du projet |
+| I52 | IMPORTANT | `lib/acquisition/countries/` (FR, BE, DE, IT, ES, PT, CH, MC), `lib/legal-fees.ts:46-49` | Deux règles contraires : les chiffres étrangers ont été retirés du simulateur de financement « sans source vérifiable pour chaque chiffre », mais la fiche d'un bien étranger calcule encore ses frais avec des taux écrits dans le code | `biens/[slug]/page.tsx:450-458` affiche le simulateur pour tout pays. Sources citées de façon générale, vérifiées le 12 mai 2026 | Décision de Julien : sourcer chaque taux, ou ne calculer que le Luxembourg et proposer un contact |
+| I53 | MINEUR | `components/simulators/SimulatorTabs.tsx:287-292`, `BorrowingCapacitySimulator.tsx:30-34`, `lib/legal-fees.ts:53-57` | Deux simulateurs publics de capacité d'emprunt donnent deux résultats différents pour la même personne | L'un prend 35 % des revenus moins les charges et des frais de 7 % ; l'autre 40 % des revenus, puis retire les charges, et explique que 35 % est une règle française. Les frais du Luxembourg sont ailleurs de 7 %, plus 1 % de notaire et 5 000 euros | Une seule formule, dans `lib/finance-sim.ts` |
+| I54 | MINEUR | `app/[locale]/off-market/arcova/page.tsx:52`, `app/[locale]/villes/[ville]/page.tsx:202` | Deux balises `<main>` l'une dans l'autre | `layout.tsx:248` en contient déjà une | Remplacer par `<div>` |
+| I55 | MINEUR | `app/[locale]/villes/[ville]/page.tsx:79-118`, `:212`, `:380`, `app/[locale]/services/marches-actifs/page.tsx:66-67`, `:92`, `:117`, `app/[locale]/layout.tsx:126` | Textes hors next-intl : libellés des villes en trois langues dans la page, code de pays affiché brut, titres de rubriques, année du copyright figée à 2026 | Lecture | Déplacer dans `messages`, année calculée |
+| I56 | MINEUR | `components/property/fiche/FicheAccordion.tsx:126-138` | Un panneau fermé est caché aux lecteurs d'écran, mais ses liens et boutons restent atteignables au clavier | `aria-hidden` avec une hauteur nulle, sans `inert` | Ajouter `inert` quand le panneau est fermé |
+| I57 | MINEUR | `components/property/fiche/FicheReviews.tsx:32` | Un avis sans note s'afficherait avec cinq étoiles. Composant sans appelant connu | `r.rating ?? 5` | Supprimer le fichier (code mort), ou masquer les étoiles sans note |
+| I58 | MINEUR | `components/consent/ConsentGatedMarketing.tsx:28-31` | Le bandeau demande un accord « marketing » qui ne sert à rien | Le composant n'affiche rien, un commentaire « à faire » le dit | Retirer la catégorie, ou brancher l'outil prévu |
+| I59 | MINEUR | `components/chatbot/chatbot-knowledge.ts` (595 lignes), dont `:147`, `:188-191`, `:258-261`, `:328-331`, `:519` | Ancien texte de consignes du chatbot, plus utilisé par la route ; il recopie des taux alors qu'il dit ne jamais les recopier | `app/api/chatbot/route.ts` importe `lib/elena/*`, pas ce fichier | Vérifier les scripts qui le lisent (`test-textes-d`), puis supprimer |
+| I60 | MINEUR | `app/[locale]/faq/page.tsx:43`, `villes/[ville]/page.tsx:449-450`, `recherches/page.tsx:11-12`, `biens/[slug]/page.tsx:119-148`, `components/property/fiche/FicheSpecs.tsx:1-4`, `lib/data.ts:142-147` | Commentaires faux : délais de 1 heure, 30 minutes ou 24 heures alors que la valeur est de 30 jours ; tiret affiché pour une valeur absente alors qu'elle est masquée ; « jamais d'erreur levée » | Le code dit le contraire à côté | Corriger les commentaires |
+| I61 | MINEUR | `lib/nav-services.ts`, `lib/state-aids.ts`, `lib/properties.ts`, `components/search/RadiusCTA.tsx`, `components/property/fiche/FicheReviews.tsx` | Fichiers sans appelant trouvé dans le site public. Le premier est marqué « à supprimer » ; le deuxième contient des aides françaises non vérifiées et des listes « à faire » | Imports de toutes les pages publiques lus ; à confirmer avec le lot admin | Supprimer un par un, `tsc` à 0 erreur |
+| I62 | MINEUR | `lib/data.ts:253` | « Prix sur demande » en français dans les données de l'accueil, jamais affiché : la carte recalcule le texte | `FeaturedCarousel.tsx:493` | Retirer le champ `price_label` |
+| I63 | MINEUR | `lib/utils.ts:3-11` | Commentaire périmé : installation bloquée par un ancien dossier d'un autre compte | Lecture ; `pnpm` fonctionne aujourd'hui | Raccourcir le commentaire |
+| I64 | MINEUR | `app/[locale]/blog/[slug]/page.tsx:73` | Traductions chargées et jamais utilisées | `await getTranslations({ namespace: "booklet" })` sans variable | Retirer la ligne |
+
+### Correction précise et contrôle qui la prouve, I1 à I9
+
+| N° | Correction | Contrôle |
+|---|---|---|
+| I1 | Corriger I3 puis I12 à I16. Aucune dérogation nouvelle | `pnpm lint` rend 0 erreur |
+| I2 | Dans `globalIgnores` : `.claude/**`, `scripts/output/**`, `._*` | La sortie ne cite plus ces dossiers ; une variable inutilisée ajoutée dans `lib` est toujours signalée |
+| I3 | Voir la section suivante | `eslint` sur ce fichier : 0 ; `tsc` : 0 |
+| I4 | `formatPrice` de la page appelle `tBanner("card_per_month", { price })`, déjà chargé ligne 267 | Test : plus de « / mois » écrit dans `app/[locale]`, clé présente en fr, en, de |
+| I5 | Clé `property.form_default_message` avec `{title}` | Même test sur « Bonjour, je souhaite » |
+| I6 | `transactionDetailLabel(code, langue)` ; l'admin garde le français par défaut | Pour chaque code de `TRANSACTION_TYPES`, un libellé non vide dans les trois langues, différent du français en EN et DE |
+| I7 | Clé pour « Bien {n} » et `status_banner.card_bedrooms` pour « ch » | Rendu EN et DE sans « Bien 1 » ni « ch » |
+| I8 | Retirer `supabase_storage`, ou lister le stockage avec un délai court | Faux client en échec : la réponse passe à `false` et au statut 503 |
+| I9 | `scripts/test-acquisition.mts` avec `node:assert`, mêmes cas que le fichier actuel, puis suppression de celui-ci | Lancé sans réseau : sortie 0 ; un taux modifié dans une copie d'essai le rend rouge |
 
 ### Vraie correction de ValueOpinionGenerator (I3)
 
