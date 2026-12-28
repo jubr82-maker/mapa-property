@@ -50,7 +50,7 @@ Google :
 - EN : « Google (Google Analytics): measurement of site traffic, only with your consent. »
 - DE : « Google (Google Analytics): Messung der Nutzung der Website, nur mit Ihrer Einwilligung. »
 
-Apimo (seulement si cet envoi est gardé, voir la question plus bas) :
+Apimo. **Question à Julien : garder ou arrêter l'envoi des demandes à Apimo ?** L'envoi a lieu aujourd'hui, pour les demandes portant sur un bien venu d'Apimo, et la politique ne le dit pas. S'il est gardé, ajouter ces phrases ; s'il est arrêté, elles sont inutiles :
 
 - FR : « Sous-traitant, Apimo : logiciel de gestion immobilière. Il reçoit le nom, l'e-mail, le téléphone et le message des demandes portant sur un bien géré dans ce logiciel. »
 - EN : « Apimo: property management software. It receives the name, e-mail address, phone number and message of enquiries about a property managed in this software. »

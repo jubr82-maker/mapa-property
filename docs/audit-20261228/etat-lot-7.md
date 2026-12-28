@@ -126,6 +126,7 @@ Deux choix :
 ### Données et textes
 
 - **J30** : effacer les anciennes mesures `emprunt_simulate`, qui contiennent des revenus et des charges saisis par des visiteurs ? Rien n'a été effacé.
+- **J27, Apimo** : garder ou arrêter l'envoi des demandes à Apimo ? Aujourd'hui, une demande envoyée sur un bien venu d'Apimo part vers ce logiciel avec le nom, l'e-mail, le téléphone et le message (`app/api/lead/route.ts` lignes 48 à 70 et 177). La politique de confidentialité ne le dit pas. Si l'envoi est gardé : ajouter les phrases de `textes-a-valider.md`, partie 3. S'il est arrêté : me le dire, je retire l'envoi. Rien n'a changé.
 - **J12** : durée de validité du choix des cookies (`CONSENT_DUREE_JOURS`). Rien n'a changé.
 - **I119** : les CGV et la politique RGPD doivent-elles afficher les numéros légaux, déjà dans les mentions légales ?
 - **J81** : en allemand, un seul mot entre « Suchauftrag » et « Suchmandat » ? En français, garder « certificat de performance énergétique » ?

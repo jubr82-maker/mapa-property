@@ -13,9 +13,11 @@ Suite du contrôle neutre (`controle-neutre-I1.md`, `controle-neutre-F.md`, `con
 | J64 : année des copyrights écrite à la main | CORRIGÉ | `lib/legal/annee-copyright.ts` donne l'année en cours, heure de Luxembourg, aux six pages légales, à « Qui sommes-nous », « Marchés actifs » et aux mentions du simulateur. Trois autres textes, que je n'ai vus affichés nulle part, n'ont plus d'année. Dates de version, de loi et de source inchangées. Une page fixe prend l'année quand elle est fabriquée : une mise en ligne en janvier suffit. `test-reprise6-annee-copyright`, horloge placée en 2031 : 9 échecs avant, 10 réussites après |
 | J, N1 : Eléna annonce en anglais une durée minimale de deux mois | CORRIGÉ | « Our sale mandates run from 2 months, renewable. », comme la page des mandats et les deux autres langues. `test-textes-d` compare maintenant Eléna et la page : 1 échec avant, 10 réussites après ; `test-elena` réussi |
 | I1, N2 : phrase fausse donnée à Julien dans `etat-lot-7.md` | CORRIGÉ | Les erreurs de frais à l'étranger sont dans un code qui n'est pas affiché (`AcquisitionSimulator.tsx` ligne 79, Luxembourg seul). Question réécrite : supprimer ce code ou le sourcer. Texte seulement, aucun contrôle |
+| J, N2 : question sur Apimo jamais posée | CORRIGÉ | Question ajoutée dans `etat-lot-7.md` (décisions, données et textes) et `textes-a-valider.md` (partie 3). Texte seulement |
 
 ## Décisions de Julien
 
+- **Apimo** : garder ou arrêter l'envoi des demandes des visiteurs à Apimo ? Il continue aujourd'hui, et la politique de confidentialité ne le dit pas. Détail dans `etat-lot-7.md`.
 - **Mise en ligne pendant une panne de la base** : la construction du site s'arrête maintenant avec une erreur, et l'ancien site reste en ligne. Avant, un site avec un accueil vide pouvait partir en ligne. Rien à faire, à savoir seulement.
 
 ## Refus et écarts
