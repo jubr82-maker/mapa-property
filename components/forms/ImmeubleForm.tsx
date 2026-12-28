@@ -7,7 +7,7 @@
 // questionnaire (/api/estimate, type « immeuble », dossier: true).
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowIcon, CheckLine, ChoiceList, LineInput } from "@/components/forms/estimation-champs";
+import { ArrowIcon, CheckLine, ChoiceList, LineInput, SuggestionEmail } from "@/components/forms/estimation-champs";
 import { PlaceCombobox, type ComboboxPlace } from "@/components/forms/PlaceCombobox";
 import { DELAIS_PROPOSES, HONEYPOT, REPLY_LANGS } from "@/components/forms/estimate-questionnaire-logic";
 import { PhoneInput } from "@/components/ui/PhoneInput";
@@ -202,6 +202,7 @@ export function ImmeubleForm({ places, textes }: { places: ComboboxPlace[]; text
         <LineInput cadre label={t("f_first_name")} value={prenom} placeholder={t("ph_first_name")} onChange={setPrenom} autoComplete="given-name" text required invalid={tente && !rPrenom.valid} error={tente && rPrenom.error ? tf(`validation.${rPrenom.error}`) : undefined} />
         <LineInput cadre label={t("f_last_name")} value={nom} placeholder={t("ph_last_name")} onChange={setNom} autoComplete="family-name" text required invalid={tente && !rNom.valid} error={tente && rNom.error ? tf(`validation.${rNom.error}`) : undefined} />
         <LineInput cadre label={t("f_email")} value={email} placeholder={t("ph_email")} onChange={setEmail} autoComplete="email" type="email" text required invalid={tente && !rEmail.valid} error={tente && rEmail.error ? tf(`validation.${rEmail.error}`) : undefined} />
+        <SuggestionEmail email={email} texte={tf("coverage_suggestions")} onPick={setEmail} />
         <div data-field>
           <PhoneInput label={t("f_phone_optional")} onChange={setTelephone} onCountryChange={setPays} error={tente && rTelephone.error ? tf(`validation.${rTelephone.error}`) : undefined} />
         </div>

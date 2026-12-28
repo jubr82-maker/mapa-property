@@ -43,6 +43,13 @@ Contrôle des sept routes de formulaire : `scripts/test-audit-4-routes.mts`, 0 O
 | F32 | PRÉPARÉ POUR JULIEN | `supabase/manual/85_envois_uniques_formulaires.sql` ; le site marche sans |
 | A3 | CORRIGÉ | Clé de chiffrement absente : demande gardée, alerte une fois par jour (`lib/forms/alerte-panne.ts`) |
 | C17 | CORRIGÉ | Les routes ne rendent plus aucun numéro interne |
+| F8, J26 | CORRIGÉ | Envoi commun `lib/forms/envoi-formulaire.ts` : « envoyé » seulement si la route le dit, jeton neuf après chaque essai, un texte par raison. `scripts/test-audit-4-navigateur.mts` : 2 OK et 8 ECHEC avant, 10 OK et 0 ECHEC après |
+| F23 | CORRIGÉ | Champs arrêtés à la longueur acceptée par le serveur (`LONGUEURS`, une seule source) |
+| J40 | CORRIGÉ | Erreur et confirmation annoncées, remplissage automatique, raison du bouton gris écrite, erreur lisible sur fond clair |
+| J43 (part du formulaire) | CORRIGÉ | `/contact?subject=…` choisit l'objet, anciens mots compris |
+| J59 | CORRIGÉ | Flèches du clavier dans les cinq sortes de groupes de choix |
+| I27 (`contact-reveal.tsx`) | CORRIGÉ | Couleur du thème à la place de la couleur écrite en dur |
+| I27 (`LuLocalityPicker.tsx`) | RESTANT | Couleurs du seul mode « admin », les mêmes que tout l'admin, qui n'a pas de variable. Agit : lot 8, avec le reste de l'admin |
 | G32, I72, I79 | CORRIGÉ | Plus de tiret long dans les e-mails internes, plus de copie du code d'accord, commentaires à jour |
 
 ### Valeurs `type` et `source` relevées dans les vrais formulaires (avant F5 et F11)

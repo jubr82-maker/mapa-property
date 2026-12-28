@@ -6,17 +6,18 @@
 // Reutilise Turnstile + honeypot. POST -> /api/liste-attente.
 
 import { getAttribution } from "@/lib/pilotage/attribution-client";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { LuLocalityField } from "@/components/forms/LuLocalityField";
 import { CHAMBRES_MAX, DELAIS_ACQUEREUR, LIEUX_MAX, PROJETS_ACQUEREUR, TYPES_ACQUEREUR } from "@/lib/crm/recherche-choix";
 import type { LuPlace } from "@/lib/geo/lu-place-match";
-import { Turnstile } from "@/components/ui/Turnstile";
+import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { Link } from "@/i18n/navigation";
+import { posterFormulaire, type ErreurEnvoi } from "@/lib/forms/envoi-formulaire";
+import { LONGUEURS } from "@/lib/forms/listes";
 import { track, trackLead } from "@/lib/tracking/track";
 
 type Status = "idle" | "submitting" | "success" | "error";
-type ErrorKind = "captcha" | "invalid" | "generic";
 
 const sitekey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const turnstileEnabled = Boolean(sitekey);
@@ -26,7 +27,9 @@ export function WaitlistForm({ places }: { places: LuPlace[] }) {
   const t = useTranslations("waitlist_page");
   const tForm = useTranslations("form");
   const [status, setStatus] = useState<Status>("idle");
-  const [errorKind, setErrorKind] = useState<ErrorKind>("generic");
+  const [erreur, setErreur] = useState<ErreurEnvoi>("panne");
+  const turnstileRef = useRef<TurnstileHandle>(null);
+  const aideId = useId();
   const [token, setToken] = useState<string | null>(null);
   const [captchaFailed, setCaptchaFailed] = useState(false);
   const [projet, setProjet] = useState<(typeof PROJETS_ACQUEREUR)[number]>("achat");
@@ -62,44 +65,32 @@ export function WaitlistForm({ places }: { places: LuPlace[] }) {
       honeypot: String(formData.get("honeypot") ?? ""),
       turnstile_token: token ?? undefined,
     };
-    try {
-      const res = await fetch("/api/liste-attente", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, attribution: getAttribution() }),
-      });
-      if (res.ok) {
-        setStatus("success");
-        form.reset();
-        setTypes([]);
-        setLieux([]);
-        setRgpd(false);
-        trackLead("waitlist", locale);
-        track("form_submit", { form: "waitlist" });
-        return;
-      }
-      if (res.status === 403) setErrorKind("captcha");
-      else if (res.status === 400) setErrorKind("invalid");
-      else setErrorKind("generic");
-      setStatus("error");
-    } catch {
-      setErrorKind("generic");
-      setStatus("error");
+    const envoi = await posterFormulaire("/api/liste-attente", { ...payload, attribution: getAttribution() }, () => {
+      // Jeton a usage unique : un nouveau pour un nouvel essai.
+      turnstileRef.current?.reset();
+      setToken(null);
+    });
+    if (envoi.ok) {
+      setStatus("success");
+      form.reset();
+      setTypes([]);
+      setLieux([]);
+      setRgpd(false);
+      trackLead("waitlist", locale);
+      track("form_submit", { form: "waitlist" });
+      return;
     }
+    setErreur(envoi.erreur);
+    setStatus("error");
   };
 
   const errorMessage =
-    errorKind === "captcha"
-      ? t("error_captcha")
-      : errorKind === "invalid"
-        ? t("error_invalid")
-        : t("error");
-  const submitDisabled =
-    status === "submitting" || !rgpd || (turnstileEnabled && !captchaReady);
+    erreur === "captcha" ? t("error_captcha") : erreur === "saisie" ? t("error_invalid") : tForm(erreur === "limite" ? "error_limit" : "error_server");
+  const submitDisabled = status === "submitting" || !rgpd || !captchaReady;
 
   if (status === "success") {
     return (
-      <div className="rounded-xl border border-gold bg-gold/5 p-6 text-ink">
+      <div role="status" className="rounded-xl border border-gold bg-gold/5 p-6 text-ink">
         <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
           {tForm("success_eyebrow")}
         </p>
@@ -123,10 +114,10 @@ export function WaitlistForm({ places }: { places: LuPlace[] }) {
         className="pointer-events-none absolute -left-[9999px] size-0 opacity-0"
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field name="first_name" label={t("label_first_name")} required />
-        <Field name="last_name" label={t("label_last_name")} required />
+        <Field name="first_name" label={t("label_first_name")} autoComplete="given-name" maxLength={LONGUEURS.nom} required />
+        <Field name="last_name" label={t("label_last_name")} autoComplete="family-name" maxLength={LONGUEURS.nom} required />
       </div>
-      <Field name="email" type="email" label={t("label_email")} required />
+      <Field name="email" type="email" label={t("label_email")} autoComplete="email" maxLength={LONGUEURS.email} required />
       <fieldset className="flex min-w-0 flex-col gap-2">
         <legend className={LABEL}>{t("label_projet")}</legend>
         <div className="flex flex-wrap gap-x-6">
@@ -185,19 +176,20 @@ export function WaitlistForm({ places }: { places: LuPlace[] }) {
       </div>
       <Choix name="delai" label={t("label_delai")} options={DELAIS_ACQUEREUR.map((d) => [d, t(`delai_${d}`)])} />
       {manque && (
-        <p role="alert" className="text-sm text-accent-warm">
+        <p role="alert" className="text-sm text-[var(--erreur)]">
           {t("error_choix")}
         </p>
       )}
 
       <Turnstile
+        ref={turnstileRef}
         onToken={setToken}
         onUnavailable={() => setCaptchaFailed(true)}
         className="mt-2"
       />
 
       {status === "error" && (
-        <p className="rounded-md border border-accent-warm/40 bg-accent-warm/10 px-4 py-2 font-mono text-xs text-accent-warm">
+        <p role="alert" className="rounded-md border border-[var(--erreur)] px-4 py-2 text-sm text-[var(--erreur)]">
           {errorMessage}
         </p>
       )}
@@ -222,9 +214,10 @@ export function WaitlistForm({ places }: { places: LuPlace[] }) {
       </label>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-ink-soft">{t("rgpd_notice")}</p>
+        <p id={aideId} className="text-xs text-ink-soft">{rgpd ? t("rgpd_notice") : tForm("missing_hint")}</p>
         <button
           type="submit"
+          aria-describedby={aideId}
           disabled={submitDisabled}
           className="gold-shine-bg inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-bg-contrast transition-transform hover:scale-[1.02] disabled:scale-100 disabled:opacity-80"
         >
@@ -259,14 +252,14 @@ function Choix({ name, label, options }: { name: string; label: string; options:
   );
 }
 
-function Field({ name, label, type = "text", required, inputMode }: { name: string; label: string; type?: string; required?: boolean; inputMode?: "numeric" }) {
+function Field({ name, label, type = "text", required, inputMode, autoComplete, maxLength }: { name: string; label: string; type?: string; required?: boolean; inputMode?: "numeric"; autoComplete?: string; maxLength?: number }) {
   return (
     <label className="flex min-w-0 flex-col gap-1.5">
       <span className={LABEL}>
         {label}
         {required && <span className="ml-1 text-gold-deep">*</span>}
       </span>
-      <input name={name} type={type} inputMode={inputMode} required={required} className={SAISIE} />
+      <input name={name} type={type} inputMode={inputMode} autoComplete={autoComplete} maxLength={maxLength} required={required} className={SAISIE} />
     </label>
   );
 }

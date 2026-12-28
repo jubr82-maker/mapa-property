@@ -31,16 +31,18 @@ assert.ok(loader.includes("if (!statsAllowed) return null;") && loader.includes(
 
 // Chaque formulaire : generate_lead seulement apres une reponse serveur OK.
 const forms: [string, string, string][] = [
-  ["components/forms/ContactForm.tsx", "if (res.ok) {", "trackLead(leadFormTypeOf(type), locale);"],
-  ["components/forms/WaitlistForm.tsx", "if (res.ok) {", 'trackLead("waitlist", locale);'],
-  ["components/forms/NDAForm.tsx", "if (!res.ok) throw new Error();", 'trackLead("offmarket_access", locale);'],
-  ["components/forms/EstimateQuestionnaire.tsx", "if (!res.ok) throw new Error();", 'trackLead("estimation");'],
+  ["components/forms/ContactForm.tsx", "if (envoi.ok) {", "trackLead(leadFormTypeOf(type), locale);"],
+  ["components/forms/WaitlistForm.tsx", "if (envoi.ok) {", 'trackLead("waitlist", locale);'],
+  ["components/forms/NDAForm.tsx", "if (envoi.ok) {", 'trackLead("offmarket_access", locale);'],
+  ["components/forms/EstimateQuestionnaire.tsx", "if (json?.ok !== true) return", 'trackLead("estimation");'],
 ];
 for (const [f, okGuard, call] of forms) {
   const src = read(f);
   const i = src.indexOf(call);
   assert.ok(i > 0, `${f} : appel absent`);
-  assert.ok(src.lastIndexOf(okGuard, i) > 0 && src.lastIndexOf("await fetch(", i) < i, `${f} : appel apres la reponse OK`);
+  // Envoi commun (lib/forms/envoi-formulaire.ts), puis garde, puis mesure, dans cet ordre.
+  const envoi = src.search(/await poster(Formulaire|Estimation)\(/);
+  assert.ok(envoi > 0 && src.indexOf(okGuard, envoi) > envoi && src.indexOf(okGuard, envoi) < i, `${f} : appel apres la reponse OK`);
   assert.equal((src.match(/trackLead\(/g) ?? []).length, 1, `${f} : un seul appel`);
 }
 // Telephone revele : contact_click sans le numero.

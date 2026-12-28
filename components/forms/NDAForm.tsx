@@ -1,9 +1,11 @@
 "use client";
 
 import { getAttribution } from "@/lib/pilotage/attribution-client";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Turnstile } from "@/components/ui/Turnstile";
+import { posterFormulaire, type ErreurEnvoi } from "@/lib/forms/envoi-formulaire";
+import { LONGUEURS } from "@/lib/forms/listes";
+import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { CountrySelect } from "@/components/ui/CountrySelect";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { Link } from "@/i18n/navigation";
@@ -17,6 +19,8 @@ interface Props {
 }
 
 type Status = "idle" | "submitting" | "success" | "error";
+/** Texte de chaque echec (namespace form). */
+const TEXTES_ERREUR: Record<ErreurEnvoi, string> = { captcha: "error_captcha", limite: "error_limit", saisie: "error_invalid", panne: "error_server" };
 
 const sitekey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const turnstileEnabled = Boolean(sitekey);
@@ -34,6 +38,9 @@ export function NDAForm({ propertyRef, propertyTitle }: Props) {
   const tRgpd = useTranslations("rgpd");
 
   const [status, setStatus] = useState<Status>("idle");
+  const [erreur, setErreur] = useState<ErreurEnvoi>("panne");
+  const turnstileRef = useRef<TurnstileHandle>(null);
+  const aideId = useId();
   const [token, setToken] = useState<string | null>(null);
   const [captchaFailed, setCaptchaFailed] = useState(false);
   const [f, setF] = useState({
@@ -69,34 +76,34 @@ export function NDAForm({ propertyRef, propertyTitle }: Props) {
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (status === "submitting") return;
-    if (!formValid || !captchaReady) {
-      setStatus("error");
-      return;
-    }
+    if (!formValid || !captchaReady) return;
     setStatus("submitting");
-    try {
-      const res = await fetch("/api/nda-request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          attribution: getAttribution(),
-          first_name: f.first_name,
-          last_name: f.last_name,
-          email: f.email,
-          phone: f.phone,
-          country: f.country,
-          message: f.message,
-          honeypot: f.honeypot,
-          property_ref: propertyRef,
-          property_title: propertyTitle,
-          nda_accepted: nda,
-          proof_of_funds: proof,
-          rgpd_consent: rgpd,
-          lang: locale,
-          turnstile_token: token ?? undefined,
-        }),
-      });
-      if (!res.ok) throw new Error();
+    const envoi = await posterFormulaire(
+      "/api/nda-request",
+      {
+        attribution: getAttribution(),
+        first_name: f.first_name,
+        last_name: f.last_name,
+        email: f.email,
+        phone: f.phone,
+        country: f.country,
+        message: f.message,
+        honeypot: f.honeypot,
+        property_ref: propertyRef,
+        property_title: propertyTitle,
+        nda_accepted: nda,
+        proof_of_funds: proof,
+        rgpd_consent: rgpd,
+        lang: locale,
+        turnstile_token: token ?? undefined,
+      },
+      () => {
+        // Jeton a usage unique : un nouveau pour un nouvel essai.
+        turnstileRef.current?.reset();
+        setToken(null);
+      },
+    );
+    if (envoi.ok) {
       setStatus("success");
       trackLead("offmarket_access", locale);
       track("form_submit", {
@@ -104,14 +111,15 @@ export function NDAForm({ propertyRef, propertyTitle }: Props) {
         property_id: propertyRef,
         property_title: propertyTitle,
       });
-    } catch {
-      setStatus("error");
+      return;
     }
+    setErreur(envoi.erreur);
+    setStatus("error");
   };
 
   if (status === "success") {
     return (
-      <div className="rounded-xl border border-gold bg-gold/5 p-6 text-ink">
+      <div role="status" className="rounded-xl border border-gold bg-gold/5 p-6 text-ink">
         <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
           {t("success_eyebrow")}
         </p>
@@ -132,12 +140,16 @@ export function NDAForm({ propertyRef, propertyTitle }: Props) {
           label={tForm("first_name")}
           value={f.first_name}
           onChange={(v) => set("first_name", v)}
+          autoComplete="given-name"
+          maxLength={LONGUEURS.nom}
           required
         />
         <Field
           label={tForm("last_name")}
           value={f.last_name}
           onChange={(v) => set("last_name", v)}
+          autoComplete="family-name"
+          maxLength={LONGUEURS.nom}
           required
         />
       </div>
@@ -147,6 +159,8 @@ export function NDAForm({ propertyRef, propertyTitle }: Props) {
           type="email"
           value={f.email}
           onChange={(v) => set("email", v)}
+          autoComplete="email"
+          maxLength={LONGUEURS.email}
           required
         />
         <PhoneInput
@@ -166,6 +180,7 @@ export function NDAForm({ propertyRef, propertyTitle }: Props) {
         placeholder={t("project_placeholder")}
         value={f.message}
         onChange={(v) => set("message", v)}
+        maxLength={LONGUEURS.message}
         required
       />
 
@@ -207,25 +222,27 @@ export function NDAForm({ propertyRef, propertyTitle }: Props) {
       />
 
       <Turnstile
+        ref={turnstileRef}
         onToken={setToken}
         onUnavailable={() => setCaptchaFailed(true)}
         className="mt-2"
       />
 
       {status === "error" && (
-        <p className="rounded-md border border-accent-warm/40 bg-accent-warm/10 px-4 py-2 font-mono text-xs text-accent-warm">
-          {t("error")}
+        <p role="alert" className="rounded-md border border-[var(--erreur)] px-4 py-2 text-sm text-[var(--erreur)]">
+          {tForm(TEXTES_ERREUR[erreur])}
         </p>
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-ink-soft">{tForm("rgpd_notice")}</p>
+        <p id={aideId} className="text-xs text-ink-soft">{tForm(formValid ? "rgpd_notice" : "missing_hint")}</p>
         <button
           type="submit"
+          aria-describedby={aideId}
           disabled={status === "submitting" || !formValid || !captchaReady}
           className="gold-shine-bg inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-bg-contrast transition-transform hover:scale-[1.02] disabled:scale-100 disabled:opacity-80"
         >
-          {status === "submitting" ? tForm("submitting") : t("submit")}
+          {status === "submitting" ? tForm("submitting") : captchaReady ? t("submit") : tForm("captcha_pending")}
           <span aria-hidden>→</span>
         </button>
       </div>
@@ -240,6 +257,8 @@ function Field({
   type = "text",
   required,
   placeholder,
+  autoComplete,
+  maxLength,
   as = "input",
 }: {
   label: string;
@@ -248,6 +267,8 @@ function Field({
   type?: string;
   required?: boolean;
   placeholder?: string;
+  autoComplete?: string;
+  maxLength?: number;
   as?: "input" | "textarea";
 }) {
   return (
@@ -261,6 +282,8 @@ function Field({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
+          maxLength={maxLength}
+          required={required}
           rows={5}
           className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
         />
@@ -270,6 +293,9 @@ function Field({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
+          autoComplete={autoComplete}
+          maxLength={maxLength}
+          required={required}
           className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
         />
       )}

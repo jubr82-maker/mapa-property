@@ -2,7 +2,36 @@
 
 // Champs communs du questionnaire d'estimation et de la page « immeuble de
 // rapport » (27 dec. 2026) : memes choix, memes lignes de saisie, memes cases.
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
+import { suggestionEmail } from "@/lib/validators/contact";
+
+const PAS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+/** J59 : dans un groupe de choix, les fleches passent au choix voisin, comme de vrais boutons radio. */
+export function flechesRadio(e: KeyboardEvent<HTMLElement>) {
+  const pas = PAS[e.key];
+  if (!pas) return;
+  const choix = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")];
+  const i = choix.indexOf(e.target as HTMLElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const voisin = choix[(i + pas + choix.length) % choix.length];
+  voisin.focus();
+  voisin.click();
+}
+
+/** F12 : adresse probablement voulue (« gmial.com »), proposee sous le champ. L'envoi reste toujours possible. */
+export function SuggestionEmail({ email, texte, onPick }: { email: string; texte: string; onPick: (v: string) => void }) {
+  const voulue = suggestionEmail(email);
+  if (!voulue) return null;
+  return (
+    <p role="status" className="text-sm text-ink-mid">
+      {texte}{" "}
+      <button type="button" onClick={() => onPick(voulue)} className="inline-flex min-h-11 items-center break-all font-semibold text-ink underline underline-offset-4">
+        {voulue}
+      </button>
+    </p>
+  );
+}
 
 export const chosen = (active: boolean) => (active ? "bg-ink text-bg" : "bg-ink/[0.06] text-ink hover:bg-ink/10");
 
@@ -25,7 +54,7 @@ export function ChoiceList({ label, options, value, onPick, invalid = false, ple
   const largeur = pleine ? "" : `mx-auto lg:mx-0 ${options.length > 3 ? "max-w-[760px]" : "max-w-[560px]"}`;
   const cote = pleine ? "items-start text-left" : "items-center text-center lg:items-start lg:text-left";
   return (
-    <div role="radiogroup" aria-label={label} aria-invalid={invalid || undefined} className={`grid w-full grid-cols-1 gap-2.5 ${colonnes} ${largeur}`}>
+    <div role="radiogroup" aria-label={label} onKeyDown={flechesRadio} aria-invalid={invalid || undefined} className={`grid w-full grid-cols-1 gap-2.5 ${colonnes} ${largeur}`}>
       {options.map((o) => (
         <button
           key={o.key}

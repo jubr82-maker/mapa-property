@@ -2,8 +2,10 @@
 
 import { getAttribution } from "@/lib/pilotage/attribution-client";
 import dynamic from "next/dynamic";
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { posterFormulaire, type ErreurEnvoi } from "@/lib/forms/envoi-formulaire";
+import { LONGUEURS, objetContact, OBJETS_CONTACT } from "@/lib/forms/listes";
 import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { CountrySelect } from "@/components/ui/CountrySelect";
 import { PhoneInput } from "@/components/ui/PhoneInput";
@@ -47,7 +49,8 @@ interface Props {
 }
 
 type Status = "idle" | "submitting" | "success" | "error";
-type ErrorKind = "captcha" | "invalid" | "generic";
+/** Texte de chaque echec (namespace form) : la vraie raison, jamais « verifiez vos informations » pour une panne. */
+const TEXTES_ERREUR: Record<ErreurEnvoi, string> = { captcha: "error_captcha", limite: "error_limit", saisie: "error_invalid", panne: "error_server" };
 
 const sitekey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const turnstileEnabled = Boolean(sitekey);
@@ -73,7 +76,7 @@ export function ContactForm({
   const t = useTranslations("form");
   const tRgpd = useTranslations("rgpd");
   const [status, setStatus] = useState<Status>("idle");
-  const [errorKind, setErrorKind] = useState<ErrorKind>("generic");
+  const [erreur, setErreur] = useState<ErreurEnvoi>("panne");
   const [token, setToken] = useState<string | null>(null);
   const [captchaFailed, setCaptchaFailed] = useState(false);
   const turnstileRef = useRef<TurnstileHandle>(null);
@@ -81,6 +84,7 @@ export function ContactForm({
   const [city, setCity] = useState("");
   const [luPlace, setLuPlace] = useState<LuPlace | null>(null);
   const [rgpd, setRgpd] = useState(false);
+  const aideId = useId();
   const isMandateForm = isMandateFormType(type);
   // Code pays de CountrySelect : "LU" (aucun module de recherche ici, seul
   // le champ charge a la demande l'embarque).
@@ -124,55 +128,32 @@ export function ContactForm({
       lang: locale,
       turnstile_token: token ?? undefined,
     };
-    try {
-      const res = await fetch("/api/lead", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, attribution: getAttribution() }),
+    const envoi = await posterFormulaire("/api/lead", { ...payload, attribution: getAttribution() }, () => {
+      // Jeton a usage unique : un nouveau pour un nouvel essai. captchaFailed
+      // reste tel quel : widget bloque, le bouton ne se referme pas.
+      turnstileRef.current?.reset();
+      setToken(null);
+    });
+    if (envoi.ok) {
+      setStatus("success");
+      form.reset();
+      setLuPlace(null);
+      setCity("");
+      trackLead(leadFormTypeOf(type), locale);
+      track("form_submit", {
+        form: type,
+        source,
+        property_id: propertyRef,
+        property_title: propertyTitle,
       });
-      if (res.ok) {
-        setStatus("success");
-        form.reset();
-        setLuPlace(null);
-        trackLead(leadFormTypeOf(type), locale);
-        track("form_submit", {
-          form: type,
-          source,
-          property_id: propertyRef,
-          property_title: propertyTitle,
-        });
-        return;
-      }
-      if (res.status === 403) setErrorKind("captcha");
-      else if (res.status === 400) setErrorKind("invalid");
-      else setErrorKind("generic");
-      setStatus("error");
-      // Le token Turnstile est a usage unique (5 min) : sans reset, un
-      // second essai renverrait le meme token deja consomme/expire et
-      // echouerait systematiquement (timeout-or-duplicate cote Cloudflare).
-      setToken(null);
-      setCaptchaFailed(false);
-      turnstileRef.current?.reset();
-    } catch {
-      setErrorKind("generic");
-      setStatus("error");
-      setToken(null);
-      setCaptchaFailed(false);
-      turnstileRef.current?.reset();
+      return;
     }
+    setErreur(envoi.erreur);
+    setStatus("error");
   };
 
-  const errorMessage =
-    errorKind === "captcha"
-      ? t("error_captcha")
-      : errorKind === "invalid"
-        ? t("error_invalid")
-        : t("error");
-  const submitDisabled =
-    status === "submitting" ||
-    !rgpd ||
-    (turnstileEnabled && !captchaReady) ||
-    (isMandateForm && (luCity ? !luPlace : !city.trim()));
+  const incomplet = !rgpd || (isMandateForm && (luCity ? !luPlace : !city.trim()));
+  const submitDisabled = status === "submitting" || incomplet || !captchaReady;
   const submitLabel =
     status === "submitting"
       ? t("submitting")
@@ -187,7 +168,7 @@ export function ContactForm({
   // par defaut. Aucune persistance localStorage/sessionStorage volontaire.
   if (status === "success") {
     return (
-      <div className="rounded-xl border border-gold bg-gold/5 p-6 text-ink">
+      <div role="status" className="rounded-xl border border-gold bg-gold/5 p-6 text-ink">
         <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
           {t("success_eyebrow")}
         </p>
@@ -197,10 +178,8 @@ export function ContactForm({
           type="button"
           onClick={() => {
             setStatus("idle");
-            setErrorKind("generic");
             setRgpd(false);
             setToken(null);
-            setCaptchaFailed(false);
           }}
           className="mt-5 inline-flex items-center gap-2 rounded-full border border-gold px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-gold-text transition-colors hover:bg-gold/10"
         >
@@ -213,11 +192,11 @@ export function ContactForm({
   return (
     <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field name="first_name" label={t("first_name")} required />
-        <Field name="last_name" label={t("last_name")} required />
+        <Field name="first_name" label={t("first_name")} autoComplete="given-name" maxLength={LONGUEURS.nom} required />
+        <Field name="last_name" label={t("last_name")} autoComplete="family-name" maxLength={LONGUEURS.nom} required />
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field name="email" type="email" label={t("email")} required />
+        <Field name="email" type="email" label={t("email")} autoComplete="email" maxLength={LONGUEURS.email} required />
         <PhoneInput name="phone" label={t("phone")} />
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -248,6 +227,7 @@ export function ContactForm({
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder={t("city_placeholder")}
+              maxLength={LONGUEURS.nom}
               required
               className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
             />
@@ -260,6 +240,7 @@ export function ContactForm({
         label={t("message")}
         as="textarea"
         defaultValue={defaultMessage}
+        maxLength={LONGUEURS.message}
         required
       />
 
@@ -271,8 +252,8 @@ export function ContactForm({
       />
 
       {status === "error" && (
-        <p className="rounded-md border border-accent-warm/40 bg-accent-warm/10 px-4 py-2 font-mono text-xs text-accent-warm">
-          {errorMessage}
+        <p role="alert" className="rounded-md border border-[var(--erreur)] px-4 py-2 text-sm text-[var(--erreur)]">
+          {t(TEXTES_ERREUR[erreur])}
         </p>
       )}
 
@@ -296,10 +277,11 @@ export function ContactForm({
       </label>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-ink-soft">{t("rgpd_notice")}</p>
+        <p id={aideId} className="text-xs text-ink-soft">{incomplet ? t("missing_hint") : t("rgpd_notice")}</p>
         <button
           type="submit"
           disabled={submitDisabled}
+          aria-describedby={aideId}
           className="inline-flex items-center justify-center gap-2 rounded-full bg-gold px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-bg-contrast transition-transform hover:scale-[1.02] disabled:scale-100 disabled:cursor-not-allowed disabled:opacity-80"
         >
           {submitLabel}
@@ -316,26 +298,24 @@ interface FieldProps {
   type?: string;
   required?: boolean;
   defaultValue?: string;
+  autoComplete?: string;
+  maxLength?: number;
   as?: "input" | "textarea";
 }
 
-// Sprint B3 : 6 sujets pre-cadres pour le formulaire contact (au lieu
-// d'un input texte libre). Valeurs envoyees au backend sous name='subject'
-// pour rester retro-compatible avec l'API /api/contact existante.
-const SUBJECT_OPTIONS = [
-  "mandat_vente",
-  "mandat_recherche",
-  "estimation",
-  "mise_en_location",
-  "informations",
-  "offmarket_arcova",
-] as const;
-
+// Objets de la liste fermee (lib/forms/listes.ts), lue aussi par la route.
+// J43 : un lien « /contact?subject=mise-en-location » choisit l'objet d'avance.
 function SubjectSelect({
   t,
 }: {
   t: ReturnType<typeof useTranslations>;
 }) {
+  const ref = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    // Apres le premier rendu : la page reste la meme pour tous sur le serveur.
+    const objet = objetContact(new URLSearchParams(window.location.search).get("subject"));
+    if (objet && ref.current && !ref.current.value) ref.current.value = objet;
+  }, []);
   return (
     <label className="flex flex-col gap-1.5">
       <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft">
@@ -343,6 +323,7 @@ function SubjectSelect({
         <span className="ml-1 text-gold-deep">*</span>
       </span>
       <select
+        ref={ref}
         name="subject"
         required
         defaultValue=""
@@ -351,7 +332,7 @@ function SubjectSelect({
         <option value="" disabled>
           {t("subject_select")}
         </option>
-        {SUBJECT_OPTIONS.map((opt) => (
+        {OBJETS_CONTACT.map((opt) => (
           <option key={opt} value={opt}>
             {t(`subject_${opt}`)}
           </option>
@@ -367,6 +348,8 @@ function Field({
   type = "text",
   required,
   defaultValue,
+  autoComplete,
+  maxLength,
   as = "input",
 }: FieldProps) {
   return (
@@ -380,6 +363,7 @@ function Field({
           name={name}
           required={required}
           defaultValue={defaultValue}
+          maxLength={maxLength}
           rows={5}
           className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
         />
@@ -389,6 +373,8 @@ function Field({
           type={type}
           required={required}
           defaultValue={defaultValue}
+          autoComplete={autoComplete}
+          maxLength={maxLength}
           className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"
         />
       )}

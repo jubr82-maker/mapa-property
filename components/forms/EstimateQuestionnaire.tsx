@@ -37,7 +37,7 @@ import { PhoneInput } from "@/components/ui/PhoneInput";
 import { Link } from "@/i18n/navigation";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { validateFirstName, validateLastName, validateEmail, validatePhone } from "@/lib/validators/contact";
-import { ArrowIcon, CheckLine, ChoiceList, LineInput, Volet, chosen } from "@/components/forms/estimation-champs";
+import { ArrowIcon, CheckLine, ChoiceList, LineInput, SuggestionEmail, Volet, chosen, flechesRadio } from "@/components/forms/estimation-champs";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { baremeDe, parcoursDe, prixHt, type TarifsVisite } from "@/lib/estimation/tarifs-visite";
 import {
@@ -590,7 +590,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
 
         {stepId === "type" && (
           <>
-            <div role="radiogroup" aria-label={t("q_type_title")} className="grid w-full grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
+            <div role="radiogroup" aria-label={t("q_type_title")} onKeyDown={flechesRadio} className="grid w-full grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
               {TYPES_QUESTIONNAIRE.map((p) => (
                 <ChoiceTile
                   key={p}
@@ -953,6 +953,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
               invalid={touched.email && !emailRes.valid}
               error={touched.email && emailRes.error ? tf(`validation.${emailRes.error}`) : undefined}
             />
+            {touched.email && <SuggestionEmail email={s.email} texte={tf("coverage_suggestions")} onPick={(v) => set("email", v)} />}
             <div data-field className="text-left">
               <PhoneInput
                 label={t("f_phone_optional")}
@@ -1171,7 +1172,7 @@ function Confirmation({ delai, suite, onRestart, t }: { delai: 24 | 48; suite: s
 /** Rangee de choix courts ; `multi` : plusieurs reponses possibles. */
 function ChipRow({ label, options, isOn, onPick, multi = false }: { label: string; options: { key: string; label: string }[]; isOn: (k: string) => boolean; onPick: (k: string) => void; multi?: boolean }) {
   return (
-    <div role={multi ? "group" : "radiogroup"} aria-label={label} className="flex flex-col items-center gap-2.5 text-center lg:items-start lg:text-left">
+    <div role={multi ? "group" : "radiogroup"} aria-label={label} onKeyDown={multi ? undefined : flechesRadio} className="flex flex-col items-center gap-2.5 text-center lg:items-start lg:text-left">
       <span className="text-base font-medium">{label}</span>
       <div className="flex flex-wrap justify-center gap-2 lg:justify-start">
         {options.map((o) => (
@@ -1290,7 +1291,7 @@ function PillButton({ active, onClick, children }: { active: boolean; onClick: (
 
 function YesNo({ label, value, onChange, t }: { label: string; value: boolean | null; onChange: (v: boolean) => void; t: T }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-col items-center gap-2 lg:items-start">
+    <div role="radiogroup" aria-label={label} onKeyDown={flechesRadio} className="flex flex-col items-center gap-2 lg:items-start">
       <span className="text-center text-base font-medium lg:text-left">{label}</span>
       <div className="flex rounded-full bg-ink/[0.07] p-1">
         {[true, false].map((v) => (
@@ -1427,7 +1428,7 @@ function WorksPicker({ picked: on, onToggle, t, children }: { picked: readonly W
 function EnergyLadder({ value, onPick, t }: { value: QState["energy"]; onPick: (c: (typeof ENERGIES)[number]) => void; t: T }) {
   return (
     <div className="mx-auto flex w-full max-w-[520px] flex-col gap-1.5 lg:mx-0">
-      <div role="radiogroup" aria-label={t("q_energy_title")} className="flex flex-col">
+      <div role="radiogroup" aria-label={t("q_energy_title")} onKeyDown={flechesRadio} className="flex flex-col">
         {ENERGIES.map((c, i) => {
           const on = value === c;
           return (

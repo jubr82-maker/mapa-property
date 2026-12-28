@@ -60,18 +60,20 @@ export function advisorContact(): { phone: string; email: string } {
   };
 }
 
-async function fetchLines(token?: string): Promise<RevealLine[] | null> {
+/** Coordonnees, ou la cle du texte a afficher (F8 : la vraie raison du refus). */
+async function fetchLines(token?: string): Promise<RevealLine[] | "error" | "error_limit" | "error_captcha"> {
   try {
     const res = await fetch("/api/contact-reveal", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token }),
+      signal: AbortSignal.timeout(20_000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) return res.status === 429 ? "error_limit" : res.status === 403 ? "error_captcha" : "error";
     const json = (await res.json()) as { lines?: RevealLine[] };
-    return Array.isArray(json.lines) && json.lines.length > 0 ? json.lines : null;
+    return Array.isArray(json.lines) && json.lines.length > 0 ? json.lines : "error";
   } catch {
-    return null;
+    return "error";
   }
 }
 
@@ -97,7 +99,7 @@ export function ContactReveal({
 
   useEffect(() => {
     if (!error) return;
-    const id = setTimeout(() => setError(null), 4000);
+    const id = setTimeout(() => setError(null), 8000);
     return () => clearTimeout(id);
   }, [error]);
 
@@ -133,8 +135,8 @@ export function ContactReveal({
   async function reveal(token?: string) {
     const next = await fetchLines(token);
     setChecking(false);
-    if (next) show(next);
-    else setError(t("error"));
+    if (typeof next === "string") setError(t(next));
+    else show(next);
   }
 
   function handleReveal() {
@@ -180,13 +182,13 @@ export function ContactReveal({
 
   // Style commun aux lignes de coordonnees revelees.
   const linkBase = isDark
-    ? "text-white hover:text-[#e0af6e]"
+    ? "text-white hover:text-[var(--copper)]"
     : "text-ink hover:text-gold-deep";
   const iconColor = isDark ? "text-white/70" : "text-ink-soft";
 
   // Bouton initial "Nous contacter".
   const btnBase = isDark
-    ? "border-white/30 text-white hover:border-[#e0af6e] hover:text-[#e0af6e]"
+    ? "border-white/30 text-white hover:border-[var(--copper)] hover:text-[var(--copper)]"
     : "border-line text-ink hover:border-gold-deep hover:text-gold-deep";
   const btnSize =
     variant === "compact" ? "text-[10px] px-3 py-2" : "text-[11px] px-4 py-2.5";

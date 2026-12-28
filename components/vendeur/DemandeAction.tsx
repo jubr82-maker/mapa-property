@@ -2,9 +2,10 @@
 
 // Espace vendeur (25 dec. 2026) : demande d'action. Liste fermee, aucun texte
 // libre ; la demande part chez l'agence apres confirmation par e-mail.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Turnstile } from "@/components/ui/Turnstile";
+import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
+import { posterFormulaire } from "@/lib/forms/envoi-formulaire";
 import { ACTIONS_VENDEUR } from "@/lib/vendeur/actions-possibles";
 
 type Etat = "attente" | "envoi" | "ok" | "limite" | "erreur";
@@ -16,10 +17,15 @@ export function DemandeAction({ jeton }: { jeton: string }) {
   const [verif, setVerif] = useState<string | null>(null);
   const [sansVerif, setSansVerif] = useState(false);
   const [etat, setEtat] = useState<Etat>("attente");
+  const turnstileRef = useRef<TurnstileHandle>(null);
   const envoyer = async () => {
     setEtat("envoi");
-    const r = await fetch("/api/espace-vendeur/demande", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jeton, action, turnstile_token: verif ?? undefined }) }).catch(() => null);
-    setEtat(r?.ok ? "ok" : r?.status === 429 ? "limite" : "erreur");
+    const r = await posterFormulaire("/api/espace-vendeur/demande", { jeton, action, turnstile_token: verif ?? undefined }, () => {
+      // Jeton anti-robots a usage unique : un nouveau pour un nouvel essai.
+      turnstileRef.current?.reset();
+      setVerif(null);
+    });
+    setEtat(r.ok ? "ok" : r.erreur === "limite" ? "limite" : "erreur");
   };
   if (etat === "ok") return <p role="status" className="text-lg font-semibold text-ink break-words">{t("demande_envoyee")}</p>;
   return (
@@ -30,7 +36,7 @@ export function DemandeAction({ jeton }: { jeton: string }) {
           {ACTIONS_VENDEUR.map((a) => <option key={a} value={a}>{t(`action_${a}`)}</option>)}
         </select>
       </label>
-      {turnstile ? <Turnstile onToken={setVerif} onUnavailable={() => setSansVerif(true)} /> : null}
+      {turnstile ? <Turnstile ref={turnstileRef} onToken={setVerif} onUnavailable={() => setSansVerif(true)} /> : null}
       <button type="button" onClick={envoyer} disabled={etat === "envoi" || (turnstile && !verif && !sansVerif)} className="min-h-11 rounded-full bg-ink px-6 py-3 text-base font-semibold text-bg disabled:opacity-60">{t("demander_bouton")}</button>
       <p role="status" aria-live="polite" className="text-base font-semibold text-ink break-words">{etat === "limite" ? t("demande_limite") : etat === "erreur" ? t("erreur") : ""}</p>
     </div>
