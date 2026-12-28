@@ -7,6 +7,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import type { Parcours } from "@/lib/estimation/tarifs-visite";
 import { choisirRaisonAction } from "../visite-actions";
 
@@ -36,7 +38,9 @@ export function ChoisirRaison({ id, raisons, parcours, vue, actuelle, verrou, hi
     <section className="kn-bloc" aria-labelledby="qualifier-titre" data-raison-demande={parcours ?? "inconnu"} data-a-qualifier={parcours ? undefined : true}>
       <div className="kn-entete">
         <h2 className="kn-h2" id="qualifier-titre">{t(parcours ? "raison_titre" : "choisir_raison")}</h2>
-        <span className={`kn-etiquette${parcours ? "" : " kn-etiquette-vive"}`}>{t(`parcours_${parcours ?? "inconnu"}`)}</span>
+        <StatutExplique statut={`estimations_parcours.${parcours ?? "inconnu"}`}>
+          <span className={`kn-etiquette${parcours ? "" : " kn-etiquette-vive"}`}>{t(`parcours_${parcours ?? "inconnu"}`)}</span>
+        </StatutExplique>
       </div>
       {verrou ? <p className="kn-fort" id="raison-verrou" data-raison-verrou>{verrou}</p> : <p>{t(parcours ? "raison_aide" : "choisir_raison_aide")}</p>}
       <form
@@ -58,7 +62,15 @@ export function ChoisirRaison({ id, raisons, parcours, vue, actuelle, verrou, hi
             {raisons.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </label>
-        <button type="submit" className="kn-btn" disabled={enCours || verrou !== null || !raison || raison === actuelle} style={{ alignSelf: "flex-end" }}>{t("raison_enregistrer")}</button>
+        {/* Pleine largeur : le bouton passe sous la liste, sa raison juste en dessous. */}
+        <BoutonFerme
+          className="w-full"
+          ferme={verrou !== null || !raison || raison === actuelle}
+          cle={verrou !== null ? "estimations.raison_verrou" : !raison ? "estimations.raison_absente" : "estimations.raison_identique"}
+          enCours={enCours}
+        >
+          <button type="submit" className="kn-btn" disabled={enCours || verrou !== null || !raison || raison === actuelle}>{t("raison_enregistrer")}</button>
+        </BoutonFerme>
       </form>
       {message ? <p className={message.ok ? "kn-bandeau" : "kn-bandeau kn-bandeau-alerte"} role={message.ok ? "status" : "alert"}>{message.texte}</p> : null}
       {historique.length ? (

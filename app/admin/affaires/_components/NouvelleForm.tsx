@@ -11,6 +11,7 @@ import { typeLocationPour } from "@/lib/conformite/regles";
 import type { BienChoix } from "@/lib/crm/affaires";
 import { creerAffaireAction } from "../actions";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 export function NouvelleForm({ biens, cle, contact = null }: { biens: BienChoix[]; cle: boolean; contact?: { reference: string; role: Role | null } | null }) {
   const t = useTranslations("admin_affaires");
@@ -110,9 +111,11 @@ export function NouvelleForm({ biens, cle, contact = null }: { biens: BienChoix[
       </div>
 
       <div className="k-wrap-lg">
-        <button type="submit" className="k-btn k-btn-orange" disabled={enCours || !cle || (!!contact && !role)}>
-          {t(enCours ? "nouvelle.creation" : "nouvelle.creer")}
-        </button>
+        <BoutonFerme ferme={!cle || (!!contact && !role)} cle={cle ? "affaires.role_absent" : "affaires.cle_absente"} enCours={enCours}>
+          <button type="submit" className="k-btn k-btn-orange" disabled={enCours || !cle || (!!contact && !role)}>
+            {t(enCours ? "nouvelle.creation" : "nouvelle.creer")}
+          </button>
+        </BoutonFerme>
         {erreur ? <p className="k-error" role="alert">{erreur}</p> : null}
       </div>
     </form>

@@ -4,6 +4,8 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Retour } from "@/app/admin/_k/Retour";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { bienCandidat } from "@/lib/crm/croisements";
 import { estUuid, type BienCandidat } from "@/lib/crm/contacts-outils";
@@ -45,6 +47,8 @@ export default async function RendezVousVendeurPage({ searchParams }: { searchPa
     </section>
   );
   return (
+    <>
+    <AidePage route="/admin/rendez-vous-vendeur" />
     <div className="k-page">
       <header className="k-head">
         <div>
@@ -65,6 +69,8 @@ export default async function RendezVousVendeurPage({ searchParams }: { searchPa
           {bloc(t("budgets"), f.detail.budgets.map((x) => ({ cle: String(x.max), texte: t("ligne", { quoi: t("budget_max", { prix: formatPrice(x.max, "fr") }), n: x.n }) })))}
         </>
       ) : null}
+      {f.total === 0 ? <ListeVide cle="rendez_vous.acquereurs" /> : null}
     </div>
+    </>
   );
 }

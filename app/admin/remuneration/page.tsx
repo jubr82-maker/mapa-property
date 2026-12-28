@@ -8,6 +8,8 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireSalesAdminPage } from "@/lib/admin/sales-auth";
 import { ADMIN_LOCALE, formatDateOnly, formatMonthYear } from "@/lib/datetime";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { SALE_AGENT_KEYS, loadEmployerSettings, loadSalesAgents, saleAgentKey } from "@/lib/admin/remuneration-reglages";
 import { luxembourgToday, periodMonths, reserveData, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
@@ -95,6 +97,8 @@ export default async function RemunerationPage({ searchParams }: { searchParams:
   const labelCls = "font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63]/70";
 
   return (
+    <>
+    <AidePage route="/admin/remuneration" />
     <div className="space-y-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -154,6 +158,8 @@ export default async function RemunerationPage({ searchParams }: { searchParams:
         </p>
       </form>
 
+      {!loadError && summary.count === 0 ? <ListeVide cle="remuneration.ventes" /> : null}
+
       <RemunerationScreen
         agent={{
           name: agentName(agent.key),
@@ -177,5 +183,6 @@ export default async function RemunerationPage({ searchParams }: { searchParams:
         reserve={reserve}
       />
     </div>
+    </>
   );
 }

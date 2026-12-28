@@ -6,6 +6,9 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Trash2 } from "lucide-react";
 import { sendRefinement } from "@/app/admin/estimations/actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { MethodDetails } from "@/components/admin/MethodDetails";
 import { formatPrice } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
@@ -279,6 +282,7 @@ export function EstimationDetailClient({
           <h2 className="mb-3 font-mono text-[10px] uppercase tracking-widest text-[#3D4F63]/60">
             <TexteEntier texte={t("detail.followUpTitle")} />
           </h2>
+          <BoutonFerme className="ka-ferme-large" ferme={STATUS_FLOW.includes(status)} cle="estimations.statut_actuel" enCours={saving}>
           <div className="flex flex-wrap gap-2">
             {STATUS_FLOW.map((s) => {
               const isActive = s === status;
@@ -303,6 +307,8 @@ export function EstimationDetailClient({
               );
             })}
           </div>
+          </BoutonFerme>
+          <p className="mt-1 text-sm"><StatutExplique statut={`estimations.${status}`}><strong>{statusLabels[status]}</strong></StatutExplique></p>
           <div className="mt-4">
             <label className="font-mono text-[10px] uppercase tracking-widest text-[#3D4F63]/60">
               {t("detail.notes")}
@@ -354,9 +360,12 @@ export function EstimationDetailClient({
                 <TexteEntier texte={t("refinement.intro")} />
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
+                <BoutonFerme enCours={isSendingRefinement}>
                 <button
                   type="button"
                   disabled={disabled}
+                  aria-describedby="affinage-raison"
+                  data-raison-ecrite={helper ? true : undefined}
                   onClick={() => {
                     setRefinementFeedback(null);
                     startRefinementTransition(async () => {
@@ -394,8 +403,9 @@ export function EstimationDetailClient({
                       ? t("refinement.alreadySent")
                       : t("refinement.send")}
                 </button>
+                </BoutonFerme>
                 {helper && (
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#1A1F2A]/60">
+                  <p id="affinage-raison" className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#1A1F2A]/60">
                     {helper}
                   </p>
                 )}
@@ -565,6 +575,7 @@ export function EstimationDetailClient({
               {t("weights.rawWeighted", { price: fmtPrice(recomputed.weighted) })}
             </p>
           </div>
+          <BoutonFerme enCours={saving}>
           <button
             type="button"
             disabled={saving}
@@ -582,21 +593,25 @@ export function EstimationDetailClient({
           >
             {saving ? t("saving") : t("weights.save")}
           </button>
+          </BoutonFerme>
         </div>
         ) : aucuneMethode ? null : <p className="mt-6 text-sm text-ink">{t("weights.poidsNuls")}</p>}
         {savedMsg && (
           <p className="mt-2 text-sm" role={savedMsg.ok ? "status" : "alert"}>
             <Etat ok={savedMsg.ok}>{savedMsg.text}</Etat>
+            {savedMsg.ok ? null : <ErreurExpliquee cle="commun.enregistrement" suite />}
           </p>
         )}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#3D4F63]/15 pt-4">
           <p className="text-sm">
             <Etat ok={false}>{t("detail.dangerZone")}</Etat>
           </p>
-          <button type="button" onClick={deleteEstimation} disabled={saving} className="kn-btn kn-btn-2" data-supprimer>
-            <Trash2 className="kn-icone" aria-hidden="true" />
-            {t("detail.delete")}
-          </button>
+          <BoutonFerme enCours={saving}>
+            <button type="button" onClick={deleteEstimation} disabled={saving} className="kn-btn kn-btn-2" data-supprimer>
+              <Trash2 className="kn-icone" aria-hidden="true" />
+              {t("detail.delete")}
+            </button>
+          </BoutonFerme>
         </div>
       </section>
     </>

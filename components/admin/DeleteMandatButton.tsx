@@ -6,6 +6,8 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { deleteMandat } from "@/app/admin/mandats/actions";
 
 export function DeleteMandatButton({ id }: { id: string }) {
@@ -32,6 +34,7 @@ export function DeleteMandatButton({ id }: { id: string }) {
 
   return (
     <div>
+    <BoutonFerme enCours={isPending}>
     <button
       type="button"
       onClick={onClick}
@@ -40,9 +43,11 @@ export function DeleteMandatButton({ id }: { id: string }) {
     >
       {isPending ? t("deleting") : t("delete_button")}
     </button>
+    </BoutonFerme>
       {error && (
         <p role="alert" className="mt-2 text-sm text-red-700">
           {error}
+          <ErreurExpliquee cle="mandats.suppression" suite />
         </p>
       )}
     </div>

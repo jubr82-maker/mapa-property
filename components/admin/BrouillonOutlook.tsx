@@ -4,8 +4,9 @@
 // action serveur, et deux solutions de secours toujours presentes : copier
 // l'e-mail mis en forme, ouvrir la messagerie avec destinataire et objet.
 // Aucun de ces boutons n'envoie un e-mail.
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 /** `quand` : date de l'envoi ou du brouillon qui empeche d'en faire un autre. */
 type Echec = { ok: false; erreur: string; quand?: { date: string; heure: string } };
@@ -26,6 +27,7 @@ type Props = {
 
 export function BrouillonOutlook({ actif, preparer, deposer, desactive = false, piece = false, onDepose }: Props) {
   const t = useTranslations("admin_outlook");
+  const idEteint = useId();
   const [enCours, demarrer] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   const erreur = (e: Echec) => (t.has(`erreur_${e.erreur}`) ? t(`erreur_${e.erreur}`, e.quand ?? { date: "?", heure: "?" }) : t("erreur_depot"));
@@ -62,11 +64,13 @@ export function BrouillonOutlook({ actif, preparer, deposer, desactive = false, 
 
   return (
     <div className="kn-pile" data-outlook>
+      <BoutonFerme ferme={desactive} cle="outlook.incomplet" enCours={enCours} className="ka-ferme-large">
       <div className="kn-rang">
         <button
           type="button"
           className="kn-btn kn-btn-3"
           disabled={!actif || desactive || enCours}
+          aria-describedby={actif ? undefined : idEteint}
           onClick={() =>
             lancer(async () => {
               const r = await deposer();
@@ -81,7 +85,8 @@ export function BrouillonOutlook({ actif, preparer, deposer, desactive = false, 
         <button type="button" className="kn-btn kn-btn-2" disabled={desactive || enCours} onClick={copier}>{t("copier")}</button>
         <button type="button" className="kn-btn kn-btn-2" disabled={desactive || enCours} onClick={ouvrir}>{t("ouvrir")}</button>
       </div>
-      {!actif ? <p className="kn-note">{t("eteint")}</p> : null}
+      </BoutonFerme>
+      {!actif ? <p id={idEteint} className="kn-note">{t("eteint")}</p> : null}
       <p role="status" className="kn-fort" hidden={!message}>{message}</p>
     </div>
   );

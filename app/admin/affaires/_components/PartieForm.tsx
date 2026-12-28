@@ -8,6 +8,8 @@ import { useTranslations } from "next-intl";
 import { FINANCEMENTS, ROLES, type Financement, type Role } from "@/lib/conformite/listes";
 import type { ContactChoix } from "@/lib/crm/affaires";
 import { ajouterPartieAction } from "../actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 
 export function PartieForm({ affaireId, reference, resultats, societes }: { affaireId: string; reference: string; resultats: ContactChoix[]; societes: ContactChoix[] }) {
   const t = useTranslations("admin_affaires");
@@ -35,7 +37,7 @@ export function PartieForm({ affaireId, reference, resultats, societes }: { affa
     <div className="k-stack" style={{ gap: 28 }}>
       <section className="k-section">
         <h2 className="k-h2">{t("partie.resultats")}</h2>
-        {resultats.length === 0 ? <p className="k-note">{t("partie.aucun_resultat")}</p> : null}
+        {resultats.length === 0 ? <ListeVide cle="affaires.contacts" /> : null}
         {resultats.map((c) => (
           <label key={c.id} className="k-aff-choix">
             <input type="radio" name="contact" className="k-box" checked={contact === c.id} onChange={() => setContact(c.id)} />
@@ -90,9 +92,11 @@ export function PartieForm({ affaireId, reference, resultats, societes }: { affa
       </div>
 
       <div className="k-wrap-lg">
-        <button type="button" className="k-btn k-btn-orange" onClick={ajouter} disabled={enCours}>
-          {t(enCours ? "partie.ajout" : "partie.ajouter")}
-        </button>
+        <BoutonFerme enCours={enCours}>
+          <button type="button" className="k-btn k-btn-orange" onClick={ajouter} disabled={enCours}>
+            {t(enCours ? "partie.ajout" : "partie.ajouter")}
+          </button>
+        </BoutonFerme>
         {erreur ? <p className="k-error" role="alert">{erreur}</p> : null}
       </div>
     </div>

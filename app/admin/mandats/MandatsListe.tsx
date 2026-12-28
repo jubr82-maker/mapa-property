@@ -5,6 +5,9 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { formatDateOnly } from "@/lib/datetime";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { WorkflowBadge, type AdminTranslator, type WorkflowStatus } from "@/components/admin/WorkflowBadge";
 import { formatPrice as formatPriceShared, formatPriceCompact } from "@/lib/format/numbers";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -82,7 +85,13 @@ export function MandatsListe({
   t,
   tw,
   dateCell,
+  filtre = false,
+  illisible = false,
 }: {
+  /** Un filtre de suivi ou une recherche est actif : la liste vide ne se dit pas pareil. */
+  filtre?: boolean;
+  /** La lecture a echoue : la liste n'est pas « vide ». */
+  illisible?: boolean;
   rows: MandatRow[];
   section: Section;
   sectionLabel: string;
@@ -90,17 +99,30 @@ export function MandatsListe({
   tw: Translator;
   dateCell: (m: MandatRow) => ReactNode;
 }) {
+  // Legende : chaque statut present dans la liste, explique une seule fois.
+  const suivis = [...new Set(rows.map((m) => m.workflow_status ?? "new"))];
+  const statuts = [...new Set(rows.flatMap((m) => (m.status ? [m.status] : [])))];
   return (
     <section className="rounded-2xl border border-[#3D4F63]/15 bg-white">
       <header className="border-b border-[#3D4F63]/10 px-4 py-3">
         <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
           {t("list_title", { section: sectionLabel, count: rows.length })}
         </p>
+        {rows.length ? (
+          <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" data-legende-statuts>
+            {suivis.map((s) => (
+              <StatutExplique key={s} statut={`mandats_suivi.${s}`} compact><WorkflowBadge status={s} /></StatutExplique>
+            ))}
+            {statuts.map((s) => (
+              <StatutExplique key={s} statut={`mandats.${s}`} compact><strong>{labelOf(t, "status_", s)}</strong></StatutExplique>
+            ))}
+          </div>
+        ) : null}
       </header>
       <ul className="divide-y divide-[#3D4F63]/10">
         {rows.length === 0 && (
-          <li className="px-4 py-6 text-center text-sm text-[#3D4F63]/60">
-            {t("empty_selection")}
+          <li className="px-4 py-3">
+            {illisible ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle={filtre ? "mandats.filtre" : "mandats.liste"} />}
           </li>
         )}
         {rows.slice(0, 100).map((m) => {

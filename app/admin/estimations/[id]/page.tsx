@@ -5,7 +5,8 @@ import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { EstimationDetailClient } from "./EstimationDetailClient";
-import { PdfExportButton } from "@/components/admin/PdfExportButton";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { PdfExportButton} from "@/components/admin/PdfExportButton";
 import { ValueOpinionGenerator } from "@/components/admin/ValueOpinionGenerator";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
@@ -200,6 +201,8 @@ export default async function EstimationDetailPage({
   const parametres = parametresSaisis(inputs, { t, te, nombres: numFmt, date: (iso) => formatDateTime(iso), pays: (code) => pays.of(code) ?? code });
 
   return (
+    <>
+    <AidePage route="/admin/estimations/[id]" />
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -423,6 +426,7 @@ export default async function EstimationDetailPage({
         />
       </section>
     </div>
+    </>
   );
 }
 

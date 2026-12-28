@@ -5,6 +5,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { DateField } from "@/components/ui/DateField";
 import type { FormatPublication } from "@/lib/quiz/quiz";
 import { ajouterPublicationAction } from "../actions";
@@ -18,7 +20,7 @@ export function Ajout({ quiz, jour, disponible }: { quiz: { id: string; titre: s
   const router = useRouter();
   const depart = { titre: "", quiz_id: "", format: "story_quiz" as FormatPublication, langue: "fr", mode: "instagram_main", jour, heure: "18:00" };
   const [s, setS] = useState(depart);
-  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string; refus?: boolean } | null>(null);
   const [enCours, demarrer] = useTransition();
   const mettre = (x: Partial<typeof depart>) => {
     setS((v) => ({ ...v, ...x }));
@@ -34,7 +36,7 @@ export function Ajout({ quiz, jour, disponible }: { quiz: { id: string; titre: s
           e.preventDefault();
           demarrer(async () => {
             const r = await ajouterPublicationAction({ ...s, quiz_id: s.quiz_id || null }).catch(() => ({ ok: false as const, erreur: "enregistrement" as const }));
-            setMessage(r.ok ? { ok: true, texte: t("ajoutee") } : { ok: false, texte: t(`erreur_${r.erreur}`) });
+            setMessage(r.ok ? { ok: true, texte: t("ajoutee") } : { ok: false, texte: t(`erreur_${r.erreur}`), refus: r.erreur === "valeurs" });
             if (r.ok) {
               setS(depart);
               router.refresh();
@@ -74,8 +76,8 @@ export function Ajout({ quiz, jour, disponible }: { quiz: { id: string; titre: s
             </select>
           </label>
         </div>
-        <div className="kn-rang"><button type="submit" className="kn-btn" disabled={enCours || !disponible}>{t("ajouter_bouton")}</button></div>
-        {message ? <p className={message.ok ? "kn-fort" : "kn-bandeau kn-bandeau-alerte"} role={message.ok ? "status" : "alert"}>{message.texte}</p> : null}
+        <div className="kn-rang"><BoutonFerme ferme={!disponible} cle="reseaux.semaine_sql72" enCours={enCours}><button type="submit" className="kn-btn" disabled={enCours || !disponible}>{t("ajouter_bouton")}</button></BoutonFerme></div>
+        {message ? <p className={message.ok ? "kn-fort" : "kn-bandeau kn-bandeau-alerte"} role={message.ok ? "status" : "alert"}>{message.texte}{message.refus ? <ErreurExpliquee cle="reseaux.ajout" suite /> : null}</p> : null}
       </form>
     </details>
   );

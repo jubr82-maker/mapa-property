@@ -6,6 +6,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { LANGUES_QUIZ, LETTRES, LIMITES, type ContenuQuiz, type LangueQuiz, type Quiz, type SaisieQuiz } from "@/lib/quiz/quiz";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { enregistrerQuizAction, statutQuizAction } from "../actions";
 
 const VIDE: ContenuQuiz = { question: "", reponses: ["", ""], explication: "" };
@@ -64,7 +66,7 @@ export function Editeur({ quiz }: { quiz: Quiz | null }) {
     <section className="kn-bloc">
       <div className="kn-entete">
         <h2 className="kn-h2">{t("saisie")}</h2>
-        {quiz && !exemple ? <span className={`kn-etiquette${quiz.statut === "valide" ? "" : " kn-etiquette-vive"}`}>{t(`statut_${quiz.statut}`)}</span> : null}
+        {quiz ? <StatutExplique statut={`reseaux_quiz.${exemple ? "exemple" : quiz.statut}`}><span className={`kn-etiquette${quiz.statut === "valide" ? "" : " kn-etiquette-vive"}`}>{t(exemple ? "statut_exemple" : `statut_${quiz.statut}`)}</span></StatutExplique> : null}
       </div>
       <p className="kn-note">{t("saisie_aide")}</p>
       <div className="kn-rang" role="group" aria-label={t("langue")}>
@@ -74,6 +76,7 @@ export function Editeur({ quiz }: { quiz: Quiz | null }) {
           </button>
         ))}
       </div>
+      <BoutonFerme className="ka-ferme-large" ferme={exemple} cle="reseaux.quiz_exemple">
       <fieldset className="kn-pile" disabled={exemple || enCours} style={{ border: 0, margin: 0, padding: 0 }}>
         <label className="kn-champ">
           {t("question")}
@@ -109,14 +112,17 @@ export function Editeur({ quiz }: { quiz: Quiz | null }) {
         </label>
         <p className="kn-note">{t("source_aide")}</p>
       </fieldset>
+      </BoutonFerme>
       {!exemple ? (
-        <div className="kn-rang">
+        <BoutonFerme className="ka-ferme-large" ferme={!!quiz && (!modifie || quiz.statut === "brouillon")} cle={modifie ? "reseaux.quiz_a_enregistrer" : "reseaux.quiz_rien_change"} enCours={enCours}>
+        <span className="kn-rang">
           <button type="button" className="kn-btn" disabled={enCours || (!modifie && !!quiz)} onClick={enregistrer}>{t("enregistrer")}</button>
           {quiz?.statut === "brouillon" ? <button type="button" className="kn-btn kn-btn-3" disabled={enCours || modifie} onClick={() => statut(true)}>{t("valider")}</button> : null}
           {quiz?.statut === "valide" ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => statut(false)}>{t("devalider")}</button> : null}
-        </div>
+        </span>
+        </BoutonFerme>
       ) : null}
-      {modifie && quiz ? <p className="kn-note">{t("modifie")}</p> : null}
+      {modifie && quiz?.statut === "valide" ?<p className="kn-note">{t("modifie")}</p> : null}
       {message ? <p className={message.ok ? "kn-fort" : "kn-bandeau kn-bandeau-alerte"} role={message.ok ? "status" : "alert"}>{message.texte}</p> : null}
     </section>
   );

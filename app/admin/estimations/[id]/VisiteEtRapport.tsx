@@ -6,6 +6,8 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import type { Parcours } from "@/lib/estimation/tarifs-visite";
 import type { Quand, VueEnvoi } from "@/lib/estimation/envoi-unique";
@@ -46,8 +48,9 @@ const VISITES = [["planifiee", "visite_marquer_planifiee"], ["refusee", "visite_
  * Boutons de facturation : seulement les pas permis (lib/estimation/facturation.ts).
  * Facturee demande le numero de la facture ; un retour demande une confirmation.
  */
-function Facturation({ etat, numero, bloque, changer }: { etat: EtatFacturation; numero: string | null; bloque: boolean; changer: (etat: EtatFacturation, numero: string | null) => void }) {
+function Facturation({ etat, numero, disponible, enCours, changer }: { etat: EtatFacturation; numero: string | null; disponible: boolean; enCours: boolean; changer: (etat: EtatFacturation, numero: string | null) => void }) {
   const t = useTranslations("admin_visite");
+  const bloque = enCours || !disponible;
   const [saisie, setSaisie] = useState("");
   const [retour, setRetour] = useState(false);
   const pas = PAS_FACTURATION[etat];
@@ -55,10 +58,12 @@ function Facturation({ etat, numero, bloque, changer }: { etat: EtatFacturation;
     return (
       <div className="kn-pile" data-facturation-retour={pas.retour}>
         <p className="kn-fort">{t(`retour_${pas.retour}_question`, { numero: numero ?? "" })}</p>
-        <div className="kn-rang">
-          <button type="button" className="kn-btn" disabled={bloque} onClick={() => changer(pas.retour!, null)}>{t(`retour_${pas.retour}_oui`)}</button>
-          <button type="button" className="kn-btn kn-btn-2" disabled={bloque} onClick={() => setRetour(false)}>{t("retour_non")}</button>
-        </div>
+        <BoutonFerme className="ka-ferme-large" ferme={!disponible} cle="estimations.base_sql74" enCours={enCours}>
+          <div className="kn-rang">
+            <button type="button" className="kn-btn" disabled={bloque} onClick={() => changer(pas.retour!, null)}>{t(`retour_${pas.retour}_oui`)}</button>
+            <button type="button" className="kn-btn kn-btn-2" disabled={bloque} onClick={() => setRetour(false)}>{t("retour_non")}</button>
+          </div>
+        </BoutonFerme>
       </div>
     );
   }
@@ -70,10 +75,12 @@ function Facturation({ etat, numero, bloque, changer }: { etat: EtatFacturation;
           <span className="kn-note" id="facture-numero-aide">{t("facture_numero_aide")}</span>
         </label>
       ) : null}
-      <div className="kn-rang">
-        {pas.suivant ? <button type="submit" className="kn-btn" disabled={bloque || (pas.suivant === "facturee" && !numeroFacture(saisie))} data-vers={pas.suivant}>{t(`marquer_${pas.suivant}`)}</button> : null}
-        {pas.retour ? <button type="button" className="kn-btn kn-btn-2" disabled={bloque} onClick={() => setRetour(true)} data-vers={pas.retour}>{t(`retour_${pas.retour}`)}</button> : null}
-      </div>
+      <BoutonFerme className="ka-ferme-large" ferme={!disponible || (pas.suivant === "facturee" && !numeroFacture(saisie))} cle={disponible ? "estimations.facture_numero" : "estimations.base_sql74"} enCours={enCours}>
+        <div className="kn-rang">
+          {pas.suivant ? <button type="submit" className="kn-btn" disabled={bloque || (pas.suivant === "facturee" && !numeroFacture(saisie))} data-vers={pas.suivant}>{t(`marquer_${pas.suivant}`)}</button> : null}
+          {pas.retour ? <button type="button" className="kn-btn kn-btn-2" disabled={bloque} onClick={() => setRetour(true)} data-vers={pas.retour}>{t(`retour_${pas.retour}`)}</button> : null}
+        </div>
+      </BoutonFerme>
     </form>
   );
 }
@@ -113,11 +120,11 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
       <div className="kn-entete">
         <h2 className="kn-h2" id="visite-titre">{t("titre")}</h2>
         <div className="kn-rang">
-          <span className={`kn-etiquette${p.parcours ? "" : " kn-etiquette-vive"}`}>{t(`parcours_${p.parcours ?? "inconnu"}`)}</span>
-          {p.visite ? <span className={`kn-etiquette${p.visite.etat === "a_planifier" ? " kn-etiquette-vive" : ""}`} data-visite-etat={p.visite.etat}>{t(`visite_etat_${p.visite.etat}`)}</span> : null}
-          {p.confirmerTarif ? <span className="kn-etiquette kn-etiquette-vive">{t("tarif_etiquette")}</span> : null}
-          {p.facturation ? <span className={`kn-etiquette${p.facturation.etat === "payee" ? "" : " kn-etiquette-vive"}`} data-facturation={p.facturation.etat}>{t(`facturation_${p.facturation.etat}`)}</span> : null}
-          {p.devis && !p.devis.envoye ? <span className="kn-etiquette kn-etiquette-vive" data-devis>{t("devis_a_envoyer")}</span> : null}
+          <StatutExplique compact statut={`estimations_parcours.${p.parcours ?? "inconnu"}`}><span className={`kn-etiquette${p.parcours ? "" : " kn-etiquette-vive"}`}>{t(`parcours_${p.parcours ?? "inconnu"}`)}</span></StatutExplique>
+          {p.visite ? <StatutExplique compact statut={`estimations_visite.${p.visite.etat}`}><span className={`kn-etiquette${p.visite.etat === "a_planifier" ? " kn-etiquette-vive" : ""}`} data-visite-etat={p.visite.etat}>{t(`visite_etat_${p.visite.etat}`)}</span></StatutExplique> : null}
+          {p.confirmerTarif ? <StatutExplique compact statut="estimations_visite.tarif_a_confirmer"><span className="kn-etiquette kn-etiquette-vive">{t("tarif_etiquette")}</span></StatutExplique> : null}
+          {p.facturation ? <StatutExplique compact statut={`estimations_facturation.${p.facturation.etat}`}><span className={`kn-etiquette${p.facturation.etat === "payee" ? "" : " kn-etiquette-vive"}`} data-facturation={p.facturation.etat}>{t(`facturation_${p.facturation.etat}`)}</span></StatutExplique> : null}
+          {p.devis && !p.devis.envoye ? <StatutExplique compact statut="estimations_visite.devis_a_envoyer"><span className="kn-etiquette kn-etiquette-vive" data-devis>{t("devis_a_envoyer")}</span></StatutExplique> : null}
         </div>
       </div>
       {!p.disponible ? <p className="kn-bandeau"><TexteEntier texte={t("erreur_sql74")} /></p> : null}
@@ -131,30 +138,32 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
           {p.confirmerTarif ? (
             <div className="kn-pile" data-tarif-a-confirmer>
               <p className="kn-fort">{t("tarif_confirmer_aide")}</p>
-              <div className="kn-rang"><button type="button" className="kn-btn" disabled={enCours || !p.disponible} onClick={() => agir(() => confirmerTarifAction(p.id), "tarif_confirme_note")}>{t("tarif_confirmer")}</button></div>
+              <BoutonFerme className="ka-ferme-large" ferme={!p.disponible} cle="estimations.base_sql74" enCours={enCours}><div className="kn-rang"><button type="button" className="kn-btn" disabled={enCours || !p.disponible} onClick={() => agir(() => confirmerTarifAction(p.id), "tarif_confirme_note")}>{t("tarif_confirmer")}</button></div></BoutonFerme>
             </div>
           ) : null}
           {p.visite ? (
             <>
               <p className="kn-note">{p.visite.note}</p>
-              <div className="kn-rang">
-                {VISITES.filter(([etat]) => etat !== p.visite!.etat).map(([etat, cle]) => (
-                  <button key={etat} type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible} onClick={() => agir(() => changerVisiteAction(p.id, etat, p.visite!.etat), "visite_note")}>{t(cle)}</button>
-                ))}
-              </div>
+              <BoutonFerme className="ka-ferme-large" ferme={!p.disponible} cle="estimations.base_sql74" enCours={enCours}>
+                <div className="kn-rang">
+                  {VISITES.filter(([etat]) => etat !== p.visite!.etat).map(([etat, cle]) => (
+                    <button key={etat} type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible} onClick={() => agir(() => changerVisiteAction(p.id, etat, p.visite!.etat), "visite_note")}>{t(cle)}</button>
+                  ))}
+                </div>
+              </BoutonFerme>
             </>
           ) : null}
           {p.devis ? (
             <>
               <p className="kn-note">{p.devis.note}</p>
-              {!p.devis.envoye ? <div className="kn-rang"><button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible} onClick={() => agir(() => devisEnvoyeAction(p.id), "devis_note")}>{t("devis_marquer")}</button></div> : null}
+              {!p.devis.envoye ? <BoutonFerme className="ka-ferme-large" ferme={!p.disponible} cle="estimations.base_sql74" enCours={enCours}><div className="kn-rang"><button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible} onClick={() => agir(() => devisEnvoyeAction(p.id), "devis_note")}>{t("devis_marquer")}</button></div></BoutonFerme> : null}
             </>
           ) : null}
           {p.facturation ? (
             <>
               <h3 className="kn-h3">{t("facturation")}</h3>
               <p>{p.facturation.note}</p>
-              <Facturation etat={p.facturation.etat} numero={p.facturation.numero} bloque={enCours || !p.disponible}
+              <Facturation etat={p.facturation.etat} numero={p.facturation.numero} disponible={p.disponible} enCours={enCours}
                 changer={(etat, numero) => agir(() => changerFacturationAction(p.id, etat, p.facturation!.etat, numero), "facturation_note")} key={p.facturation.etat} />
               {p.facturation.journal.length ? (
                 <div className="kn-pile" data-journal-facturation>
@@ -188,6 +197,8 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
               <span className="kn-fichier-nom" id="rapport-choisi" data-fichier-choisi>{choisi ?? t("fichier_aucun")}</span>
             </label>
           </div>
+          {/* Envoi bloque : la raison est ecrite juste en dessous (rapport-raison). */}
+          <BoutonFerme className="ka-ferme-large" ferme={raison === null && !choisi} cle="estimations.rapport_sans_fichier" enCours={enCours}>
           <div className="kn-rang">
             {confirmer && !raison ? (
               <>
@@ -195,9 +206,10 @@ export function VisiteEtRapport(p: VisiteEtRapportProps) {
                 <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => setConfirmer(false)}>{t("rapport_non")}</button>
               </>
             ) : (
-              <button type="submit" className="kn-btn" disabled={enCours || !choisi || raison !== null} aria-describedby={raison ? "rapport-raison" : undefined} data-envoyer-rapport>{t("rapport_envoyer")}</button>
+              <button type="submit" className="kn-btn" disabled={enCours || !choisi || raison !== null} aria-describedby={raison ? "rapport-raison" : undefined} data-raison-ecrite={raison ? true : undefined} data-envoyer-rapport>{t("rapport_envoyer")}</button>
             )}
           </div>
+          </BoutonFerme>
           {raison ? <p className="kn-fort" id="rapport-raison" data-raison={raison}>{t(raison, p.envoi?.quand ?? sansDate)}</p> : null}
           {raison === "erreur_non_confirme" || raison === "erreur_interrompu" ? <EnvoiNonConfirme id={p.id} genre="rapport" rouvert={!!p.envoi?.rouvert} interrompu={!!p.envoi?.interrompu} copieActive={p.copieActive} /> : null}
           <JournalEnvois lignes={p.journal} />

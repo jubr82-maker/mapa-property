@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { retirerPublicationAction } from "../actions";
 
@@ -42,6 +43,7 @@ export function Retirer({ id, titre }: { id: string; titre: string }) {
   if (!sur) return <button type="button" className="kn-btn kn-btn-2" aria-label={t("retirer_quoi", { titre })} onClick={() => setSur(true)}>{t("retirer")}</button>;
   return (
     <span className="kn-rang">
+      <BoutonFerme enCours={enCours}>
       <button
         type="button"
         className="kn-btn kn-btn-3"
@@ -56,6 +58,7 @@ export function Retirer({ id, titre }: { id: string; titre: string }) {
       >
         {t("retirer_oui")}
       </button>
+      </BoutonFerme>
       <button type="button" className="kn-btn kn-btn-2" onClick={() => setSur(false)}>{t("retirer_non")}</button>
       {erreur ? <span role="alert">{t(`erreur_${erreur}`)}</span> : null}
     </span>

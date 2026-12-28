@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { COUNTRIES, DEFAULT_COUNTRY } from "@/lib/countries";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { Alerte } from "@/components/admin/Etat";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
@@ -184,18 +186,20 @@ export function NewEstimationForm({ raisons }: { raisons: [string, string][] }) 
       </div>
 
       {err && (
-        <Alerte className="text-sm"><p>{err}</p></Alerte>
+        <Alerte className="text-sm"><p>{err}</p><ErreurExpliquee cle="estimations.creation" suite /></Alerte>
       )}
 
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={submit}
-          disabled={saving}
-          className="kn-btn"
-        >
-          {saving ? t("saving") : t("new.submit")}
-        </button>
+      <div className="flex flex-wrap items-start gap-3">
+        <BoutonFerme enCours={saving}>
+          <button
+            type="button"
+            onClick={submit}
+            disabled={saving}
+            className="kn-btn"
+          >
+            {saving ? t("saving") : t("new.submit")}
+          </button>
+        </BoutonFerme>
         <button
           type="button"
           onClick={() => router.push("/admin/estimations")}

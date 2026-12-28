@@ -3,6 +3,9 @@
 // donnee de client. Sans donnee : « pas encore de donnees », jamais un zero.
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE, formatWeekday } from "@/lib/datetime";
 import { formatDecimal } from "@/lib/format/numbers";
@@ -46,11 +49,13 @@ export default async function ReseauxLeadsPage() {
               </li>
             ))}
           </ul>
-        ) : <p>{t("pas_de_donnees")}</p>}
+        ) : <ListeVide cle={champ === "clics" ? "reseaux.ouvertures" : "reseaux.demandes"} />}
       </section>
     );
   };
   return (
+    <>
+    <AidePage route="/admin/reseaux-leads" />
     <div className="kn-page">
       <header className="kn-pile">
         <h1 className="kn-h1">{t("titre")}</h1>
@@ -89,12 +94,13 @@ export default async function ReseauxLeadsPage() {
               </li>
             ))}
           </ul>
-        ) : <p>{t("pas_de_donnees")}</p>}
+        ) : <ListeVide cle="reseaux.resultats" />}
         <p><Link className="kn-a" href="/admin/reseaux/semaine">{t("vers_semaine")}</Link></p>
       </section>
       <section className="kn-bloc">
         <h2 className="kn-h2">{t("meta_titre")}</h2>
         <p>{t("meta_aide")}</p>
+        <p><StatutExplique statut="reseaux_liaison.eteint" compact><strong>{t("eteint")}</strong></StatutExplique></p>
         <ul className="kn-lignes">
           {EMPLACEMENTS_META.map((e) => (
             <li key={e.cle}><p>{t(`meta_${e.cle}`)}</p><p className="kn-valeur"><span className="kn-etiquette">{t("eteint")}</span></p></li>
@@ -102,5 +108,6 @@ export default async function ReseauxLeadsPage() {
         </ul>
       </section>
     </div>
+    </>
   );
 }

@@ -7,6 +7,8 @@ import { ADMIN_LOCALE } from "@/lib/datetime";
 import { lireVisite } from "@/lib/estimation/tarifs-visite";
 import { formatPrice } from "@/lib/format/numbers";
 import { AdminTable } from "@/components/admin/AdminTable";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { IconeEtat } from "@/components/admin/Etat";
 import { Valeur } from "@/components/ui/Valeur";
 import { NomPropre } from "@/components/ui/NomPropre";
@@ -26,6 +28,7 @@ export interface EstimationRow {
 }
 
 const KNOWN_STATUSES = ["new", "in_progress", "avis_sent", "mandate_signed", "closed"];
+const PARCOURS = ["vente", "convenance", "inconnu"] as const;
 const KNOWN_ENGINES = ["evs_5_methods", "hedonic_legacy", "manual_admin", "land_zone_2026", "manual_estimate"];
 const KNOWN_CONFIDENCES = ["HIGH", "MEDIUM", "LOW", "MANUAL"];
 const KNOWN_TYPES = ["appartement", "maison", "penthouse", "duplex", "villa", "immeuble", "terrain", "commerce"];
@@ -52,14 +55,35 @@ export function EstimationsTableau({
   tDate,
   unknown,
   dateCell,
+  illisible = false,
 }: {
   rows: EstimationRow[];
   t: Traduire;
   tDate: Traduire;
   unknown: string;
   dateCell: (r: EstimationRow) => ReactNode;
+  /** La lecture a echoue : le message est au-dessus, la liste n'est pas « vide ». */
+  illisible?: boolean;
 }) {
+  // Legende : chaque statut present dans la liste, explique une seule fois.
+  const statuts = KNOWN_STATUSES.filter((s) => rows.some((r) => r.status === s));
+  const parcours = PARCOURS.filter((x) => rows.some((r) => (lireVisite(r.inputs).parcours ?? "inconnu") === x));
   return (
+    <>
+    {rows.length ? (
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1" data-legende-statuts>
+        {statuts.map((s) => (
+          <StatutExplique key={s} statut={`estimations.${s}`} compact>
+            <span className={`inline-block rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest ${STATUS_COLOR[s]}`}>{t(`status.${s}`)}</span>
+          </StatutExplique>
+        ))}
+        {parcours.map((x) => (
+          <StatutExplique key={x} statut={`estimations_parcours.${x}`} compact>
+            <span className="kn-etiquette">{t(x === "inconnu" ? "list.a_qualifier" : `list.parcours_${x}`)}</span>
+          </StatutExplique>
+        ))}
+      </div>
+    ) : null}
     <AdminTable cadre="rounded-lg border border-[#3D4F63]/15 bg-white" data-card-primary="2" data-card-keep="1,2,3,7" className="text-sm">
         <thead className="bg-[#F5EFE1] text-left font-mono text-[10px] uppercase tracking-widest text-[#3D4F63]/70">
           <tr>
@@ -184,11 +208,10 @@ export function EstimationsTableau({
               </tr>
             );
           })}
-          {rows.length === 0 && (
+          {rows.length === 0 && !illisible && (
             <tr>
-              <td colSpan={7} className="px-4 py-12 text-center text-sm text-[#1A1F2A]/50">
-                {t("list.empty")}
-                <br />
+              <td colSpan={7} className="px-4 py-6">
+                <ListeVide cle="estimations.liste" />
                 <Link
                   href="/fr/services/estimer"
                   target="_blank"
@@ -201,5 +224,6 @@ export function EstimationsTableau({
           )}
         </tbody>
       </AdminTable>
+    </>
   );
 }

@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { chargerAffaire } from "@/lib/conformite/donnees";
 import { chercherContacts, cleDisponible, estRefAffaire, idAffaireParRef, titrePour } from "@/lib/crm/affaires";
@@ -32,6 +33,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const recherche = typeof q === "string" ? q.slice(0, 80) : "";
   const { resultats, societes } = await chercherContacts(svc, recherche);
   return (
+    <>
+    <AidePage route="/admin/affaires/[ref]/partie" />
     <PartieView
       affaireId={id}
       reference={ref}
@@ -41,5 +44,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       societes={societes}
       cle={cleDisponible()}
     />
+    </>
   );
 }

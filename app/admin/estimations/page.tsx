@@ -3,7 +3,8 @@ import Link from "next/link";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
-import { ExcelExportButton } from "@/components/admin/ExcelExportButton";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ExcelExportButton} from "@/components/admin/ExcelExportButton";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { DateSortToggle, parseDateSort } from "@/components/admin/DateSortToggle";
 import { AdminMobileFilterPanel } from "@/components/admin/AdminFilterPanel";
@@ -38,6 +39,8 @@ export default async function AdminEstimationsPage({
   await logSensitive({ actor: user.email, action: "list", target: "estimation_requests", count: (rows ?? []).length });
 
   return (
+    <>
+    <AidePage route="/admin/estimations" />
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -89,6 +92,7 @@ export default async function AdminEstimationsPage({
         t={t}
         tDate={tDate}
         unknown={unknown}
+        illisible={Boolean(error)}
         dateCell={(r) => <AdminDateCell createdAt={r.created_at} updatedAt={r.updated_at} />}
       />
 
@@ -96,6 +100,7 @@ export default async function AdminEstimationsPage({
         <TexteEntier texte={t("list.footer")} />
       </p>
     </div>
+    </>
   );
 }
 

@@ -3,6 +3,7 @@
 // le responsable et le suppleant (lib/crm/affaires.ts).
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { chargerListeAffaires } from "@/lib/crm/affaires";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -23,5 +24,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   const { filtre } = await searchParams;
   const f: Filtre = (FILTRES as readonly string[]).includes(String(filtre)) ? (filtre as Filtre) : "toutes";
   const r = await chargerListeAffaires(svc, user.email ?? "");
-  return <ListeView lignes={r.ok ? r.lignes : []} filtre={f} erreur={r.ok ? null : r.erreur} />;
+  return (
+    <>
+      <AidePage route="/admin/affaires" />
+      <ListeView lignes={r.ok ? r.lignes : []} filtre={f} erreur={r.ok ? null : r.erreur} />
+    </>
+  );
 }

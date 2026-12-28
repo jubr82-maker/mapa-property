@@ -10,6 +10,8 @@ import { changerStatutAffaireAction } from "@/app/admin/conformite/actions";
 import { STATUTS_AFFAIRE, type StatutAffaire } from "@/lib/conformite/listes";
 import { enregistrerClotureAction, enregistrerControleAction, ouvrirDossierPartieAction, relancerPieceAction } from "../actions";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 const recharger = () => window.location.reload();
 
@@ -40,9 +42,12 @@ export function StatutSelect({ affaireId, statut }: { affaireId: string; statut:
           ))}
         </select>
       </label>
-      <button type="button" className="k-btn k-btn-sm" onClick={valider} disabled={enCours || choix === statut}>
-        {t("fiche.statut.changer")}
-      </button>
+      <BoutonFerme ferme={choix === statut} cle="affaires.statut_actuel" enCours={enCours}>
+        <button type="button" className="k-btn k-btn-sm" onClick={valider} disabled={enCours || choix === statut}>
+          {t("fiche.statut.changer")}
+        </button>
+      </BoutonFerme>
+      <StatutExplique statut={`affaires.${statut}`}><strong>{tl(`statuts_affaire.${statut}`)}</strong></StatutExplique>
       {msg ? <p className="k-error" role="alert">{msg}</p> : null}
     </div>
   );
@@ -63,9 +68,11 @@ export function OuvrirDossierBouton({ partieId }: { partieId: string }) {
   };
   return (
     <span className="k-wrap">
-      <button type="button" className="k-btn k-btn-sm k-btn-orange" onClick={ouvrirDossier} disabled={enCours}>
-        {t("fiche.parties.ouvrir_dossier")}
-      </button>
+      <BoutonFerme enCours={enCours}>
+        <button type="button" className="k-btn k-btn-sm k-btn-orange" onClick={ouvrirDossier} disabled={enCours}>
+          {t("fiche.parties.ouvrir_dossier")}
+        </button>
+      </BoutonFerme>
       {msg ? <span className="k-error" role="alert">{msg}</span> : null}
     </span>
   );
@@ -87,9 +94,11 @@ export function RelancerBouton({ pieceId }: { pieceId: string }) {
   };
   return (
     <span className="k-wrap">
-      <button type="button" className="k-btn k-btn-sm" onClick={relancer} disabled={enCours}>
-        {t("fiche.manquantes.relancer")}
-      </button>
+      <BoutonFerme enCours={enCours}>
+        <button type="button" className="k-btn k-btn-sm" onClick={relancer} disabled={enCours}>
+          {t("fiche.manquantes.relancer")}
+        </button>
+      </BoutonFerme>
       {msg ? <span className="k-note" role="status">{msg}</span> : null}
     </span>
   );
@@ -109,12 +118,16 @@ export function ControleOuiNon({ affaireId, champ, valeur }: { affaireId: string
   };
   return (
     <span className="k-wrap">
-      <button type="button" className="k-chip" aria-pressed={valeur === true} onClick={() => choisir(true)} disabled={enCours}>
-        {t("commun.oui")}
-      </button>
-      <button type="button" className="k-chip" aria-pressed={valeur === false} onClick={() => choisir(false)} disabled={enCours}>
-        {t("commun.non")}
-      </button>
+      <BoutonFerme enCours={enCours}>
+        <span className="k-wrap">
+          <button type="button" className="k-chip" aria-pressed={valeur === true} onClick={() => choisir(true)} disabled={enCours}>
+            {t("commun.oui")}
+          </button>
+          <button type="button" className="k-chip" aria-pressed={valeur === false} onClick={() => choisir(false)} disabled={enCours}>
+            {t("commun.non")}
+          </button>
+        </span>
+      </BoutonFerme>
       {msg ? <span className="k-error" role="alert">{msg}</span> : null}
     </span>
   );
@@ -142,9 +155,11 @@ export function ClotureForm({ affaireId, dateActe, finRelation }: { affaireId: s
         <span className="k-lbl">{t("fiche.cloture.fin_relation")}</span>
         <DateField name="fin" inputClassName="k-input" defaultValue={finRelation ?? ""} />
       </label>
-      <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
-        {t("commun.enregistrer")}
-      </button>
+      <BoutonFerme enCours={enCours}>
+        <button type="submit" className="k-btn k-btn-sm" disabled={enCours}>
+          {t("commun.enregistrer")}
+        </button>
+      </BoutonFerme>
       {msg ? <p className="k-error" role="alert">{msg}</p> : null}
     </form>
   );

@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { chargerAffaire } from "@/lib/conformite/donnees";
 import { chargerReglagesTraduction, langueAutorisee, langueDoc, LANGUES_DOC, type LangueDoc } from "@/lib/conformite/documents/generer";
@@ -37,7 +38,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const parties = a.parties.map((p) => ({ id: p.id, role: p.role, nom: nomContact(p.contact), contactRef: p.contact.reference }));
   const p = a.parties.find((x) => x.id === partieId) ?? null;
   const commun = { reference: ref, titre, bienRef: a.bien?.reference ?? null, dateCompromis: a.affaire.date_compromis_prevue, compromisSigne: a.details?.compromisEtat === "signe", parties };
-  if (!p) return <EnvoiView {...commun} partie={null} form={null} />;
+  if (!p) return <><AidePage route="/admin/affaires/[ref]/envoi" /><EnvoiView {...commun} partie={null} form={null} /></>;
 
   const reglages = await chargerReglagesTraduction(svc);
   const langues = LANGUES_DOC.map((l) => ({ code: l, autorisee: langueAutorisee(l, reglages) }));
@@ -50,6 +51,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   }
   const bien = await sectionBien(svc, a);
   return (
+    <>
+    <AidePage route="/admin/affaires/[ref]/envoi" />
     <EnvoiView
       {...commun}
       bien={bien}
@@ -66,5 +69,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         emailClient: p.contact.email,
       }}
     />
+    </>
   );
 }

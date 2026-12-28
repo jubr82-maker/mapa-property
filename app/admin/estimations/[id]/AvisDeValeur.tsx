@@ -6,6 +6,8 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { BrouillonOutlook } from "@/components/admin/BrouillonOutlook";
 import { CompteARebours } from "@/components/admin/CompteARebours";
 import { calculerAvis, coherenceAchat, montantDe, type Avis } from "@/lib/estimation/avis-calcul";
@@ -131,7 +133,7 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
       <div className="kn-entete">
         <h2 className="kn-h2" id="avis-titre">{t("titre")}</h2>
         <div className="kn-rang">
-          <span className="kn-etiquette">{t(`statut_${p.statut}`)}</span>
+          <StatutExplique statut={`estimations_avis.${p.statut}`}><span className="kn-etiquette">{t(`statut_${p.statut}`)}</span></StatutExplique>
           {!envoye ? <CompteARebours echeance={p.echeance} maintenant={p.maintenant} /> : null}
         </div>
       </div>
@@ -228,11 +230,13 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
             </select>
           </label>
         </div>
+        {/* Raison du blocage : ecrite juste en dessous (avis-raison). Valeur a zero : dite ici. */}
+        <BoutonFerme className="ka-ferme-large" ferme={raison === null && r.valeur <= 0} cle="estimations.avis_sans_valeur" enCours={enCours}>
         <div className="kn-rang">
-          <button type="button" className="kn-btn kn-btn-2" disabled={enCours || envoye || occupe || !p.disponible} onClick={() => agir(enregistrerAvisAction, "enregistre")}>{t("enregistrer")}</button>
+          <button type="button" className="kn-btn kn-btn-2" disabled={enCours || envoye || occupe || !p.disponible} aria-describedby="avis-raison" data-raison-ecrite onClick={() => agir(enregistrerAvisAction, "enregistre")}>{t("enregistrer")}</button>
           <a className="kn-btn kn-btn-2" href={`/api/admin/exports/estimations/${p.id}/avis-indicatif`} download>{t("voir_pdf")}</a>
           {!confirmer || raison ? (
-            <button type="button" className="kn-btn" disabled={enCours || raison !== null || r.valeur <= 0} aria-describedby="avis-raison" data-envoyer-avis onClick={() => setConfirmer(true)}>{t("envoyer")}</button>
+            <button type="button" className="kn-btn" disabled={enCours || raison !== null || r.valeur <= 0} aria-describedby="avis-raison" data-raison-ecrite data-envoyer-avis onClick={() => setConfirmer(true)}>{t("envoyer")}</button>
           ) : (
             <>
               <button type="button" className="kn-btn" disabled={enCours} onClick={() => agir(envoyerAvisAction, "envoye")}>{t("envoyer_oui", { valeur: eur(r.valeur) })}</button>
@@ -240,6 +244,7 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
             </>
           )}
         </div>
+        </BoutonFerme>
         <p className={raison ? "kn-fort" : "kn-note"} id="avis-raison" data-raison={raison ?? undefined}>{raison ? t(raison, p.envoi?.quand ?? sansDate) : t("pdf_aide")}</p>
         {raison === "erreur_non_confirme" || raison === "erreur_interrompu" ? <EnvoiNonConfirme id={p.id} genre="avis" rouvert={!!p.envoi?.rouvert} interrompu={!!p.envoi?.interrompu} copieActive={p.copieActive} /> : null}
         <JournalEnvois lignes={p.journal} />
@@ -255,10 +260,12 @@ export function AvisDeValeur(p: AvisDeValeurProps) {
           onDepose={() => router.refresh()}
         />
         {!envoye ? (
+          <BoutonFerme className="ka-ferme-large" enCours={enCours}>
           <div className="kn-rang">
-            {!aTrancher ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible || !p.envoi || p.aQualifier} onClick={() => agir(marquerEnvoyeAction, "marque")}>{t("marquer")}</button> : null}
+            {!aTrancher ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours || !p.disponible || !p.envoi || p.aQualifier} aria-describedby="avis-raison" data-raison-ecrite onClick={() => agir(marquerEnvoyeAction, "marque")}>{t("marquer")}</button> : null}
             {p.envoi?.etat === "brouillon" && !p.envoi.rouvert ? <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => agir(abandonnerBrouillonAction, "brouillon_abandonne")}>{t("brouillon_abandonner")}</button> : null}
           </div>
+          </BoutonFerme>
         ) : null}
         {!envoye && p.envoi?.etat === "brouillon" ? <p className="kn-note" data-brouillon-rouvert={p.envoi.rouvert ? "oui" : "non"}>{t(p.envoi.rouvert ? "erreur_deja_rouvert" : "brouillon_aide")}</p> : null}
       </div>

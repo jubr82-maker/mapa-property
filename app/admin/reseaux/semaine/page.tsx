@@ -5,13 +5,16 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Retour } from "@/app/admin/_k/Retour";
 import { EtapesPublication, ResultatStory } from "@/components/admin/EtapesPublication";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE, formatDateTime, formatWeekday } from "@/lib/datetime";
 import { listerQuiz } from "@/lib/quiz/donnees";
 import { ajouterJours } from "@/lib/reseaux/catalogue";
 import { adresseCourte } from "@/lib/reseaux/liens";
 import { chargerPublications } from "@/lib/reseaux/publications";
-import { aujourdhuiLuxembourg, chargerSemaine, estJour, expireLe, lundiDe, resultatANoter } from "@/lib/reseaux/semaine";
+import { aujourdhuiLuxembourg, chargerSemaine, estJour, ETAPES, expireLe, lundiDe, resultatANoter } from "@/lib/reseaux/semaine";
 import { supabaseService } from "@/lib/supabase-service";
 import { Ajout } from "./_components/Ajout";
 import { LienCourt, Retirer } from "./_components/Gestes";
@@ -37,7 +40,11 @@ export default async function SemainePage({ searchParams }: { searchParams: Prom
   const parId = new Map(quiz.map((q) => [q.id, q]));
   const jours = Array.from({ length: 7 }, (_, i) => ajouterJours(lundi, i));
 
+  const prevues = semaine.publications.length + catalogue.publications.filter((p) => p.prevue_le && jours.includes(p.prevue_le)).length;
+
   return (
+    <>
+    <AidePage route="/admin/reseaux/semaine" />
     <div className="kn-page">
       <header className="kn-pile">
         <Retour parent="/admin/reseaux" />
@@ -56,6 +63,14 @@ export default async function SemainePage({ searchParams }: { searchParams: Prom
         jour={jours.includes(aujourdhui) ? aujourdhui : lundi}
         quiz={quiz.map((q) => ({ id: q.id, titre: q.contenu.fr.question, valide: q.statut === "valide" }))}
       />
+      {semaine.publications.length ? (
+        <div className="kn-rang" data-legende-statuts>
+          {ETAPES.map((e) => (
+            <StatutExplique key={e} statut={`reseaux_etape.${e}`} compact><strong>{t(`etape_${e}`)}</strong></StatutExplique>
+          ))}
+        </div>
+      ) : null}
+      {semaine.disponible && !catalogue.erreur && prevues === 0 ? <ListeVide cle="reseaux.semaine" /> : null}
       {jours.map((jour) => {
         const propres = semaine.publications.filter((p) => p.jour === jour);
         const autres = catalogue.publications.filter((p) => p.prevue_le === jour);
@@ -100,7 +115,7 @@ export default async function SemainePage({ searchParams }: { searchParams: Prom
                     <div className="kn-pile">
                       <p className="kn-fort"><Link className="kn-a" href={`/admin/reseaux/${p.cle}`}>{tr("nom", { modele: tr(`modele_${p.modele}`), lieu: tr(`lieu_${p.lieu}`) })}</Link></p>
                       <p className="kn-rang">
-                        <span className="kn-etiquette">{tr(`statut_${p.statut}`)}</span>
+                        <StatutExplique statut={`reseaux.${p.statut}`} compact><span className="kn-etiquette">{tr(`statut_${p.statut}`)}</span></StatutExplique>
                         <span className="kn-etiquette kn-etiquette-vive">{t(p.modele.startsWith("sondage") ? "mode_instagram_main" : "mode_business_suite")}</span>
                       </p>
                     </div>
@@ -112,5 +127,6 @@ export default async function SemainePage({ searchParams }: { searchParams: Prom
         );
       })}
     </div>
+    </>
   );
 }

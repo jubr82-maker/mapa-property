@@ -5,6 +5,10 @@ import { useTranslations } from "next-intl";
 import type { LigneAffaire } from "@/lib/crm/affaires";
 import { jour, prixAffaire, titreAffaire } from "./commun";
 import { NomPropre } from "@/components/ui/NomPropre";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { STATUTS } from "@/lib/admin/aide/statuts";
 
 export const FILTRES = ["toutes", "en_cours", "bloquees", "signees", "abandonnees", "vente", "location_10000_plus", "location_inferieure"] as const;
 export type Filtre = (typeof FILTRES)[number];
@@ -44,7 +48,7 @@ export function ListeView({ lignes, filtre, erreur }: { lignes: LigneAffaire[]; 
         </Link>
       </header>
 
-      {erreur ? <p className="k-error">{t(erreur === "schema" ? "erreurs.schema" : "erreurs.lecture")}</p> : null}
+      {erreur ? <p className="k-error">{t(erreur === "schema" ? "erreurs.schema" : "erreurs.lecture")}{erreur === "lecture" ? <ErreurExpliquee cle="affaires.lecture" suite /> : null}</p> : null}
 
       <nav className="k-wrap" aria-label={t("liste.filtres")}>
         {FILTRES.map((f) => {
@@ -59,7 +63,17 @@ export function ListeView({ lignes, filtre, erreur }: { lignes: LigneAffaire[]; 
       </nav>
 
       <section className="k-section">
-        {visibles.length === 0 ? <p className="k-note">{t(lignes.length ? "liste.vide_filtre" : "liste.vide")}</p> : null}
+        {visibles.length === 0 && !erreur ? <ListeVide cle={lignes.length ? "affaires.filtre" : "affaires.liste"} /> : null}
+        {visibles.length ? (
+          <div className="k-wrap" data-legende-statuts>
+            {/* Legende : chaque etat affiche dans la liste, explique une seule fois. */}
+            {visibles.some((l) => l.statut === "en_cours" && l.points === 0) ? <StatutExplique statut="affaires_signature.possible" compact><span className="k-ok">{t("commun.signature_possible")}</span></StatutExplique> : null}
+            {visibles.some((l) => l.statut === "en_cours" && l.points > 0) ? <StatutExplique statut="affaires_signature.bloquee" compact><span className="k-todo">{STATUTS["affaires_signature.bloquee"].nom}</span></StatutExplique> : null}
+            {[...new Set(visibles.map((l) => l.statut))].filter((s) => s !== "en_cours").map((s) => (
+              <StatutExplique key={s} statut={`affaires.${s}`} compact><span className="k-na">{tl(`statuts_affaire.${s}`)}</span></StatutExplique>
+            ))}
+          </div>
+        ) : null}
         {visibles.map((l) => (
           <Link key={l.reference} href={`/admin/affaires/${l.reference}`} className="k-aff-ligne">
             <span className="k-stack" style={{ gap: 4 }}>

@@ -2,6 +2,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Retour } from "@/app/admin/_k/Retour";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { formatsDe, LANGUES, lienSuivi } from "@/lib/reseaux/catalogue";
@@ -24,6 +25,8 @@ export default async function PublicationPage({ params }: { params: Promise<{ cl
     return [l, { legende: c.legende, sondage: c.sondage, slides: c.slides.map((s) => [s.titre, s.sous, s.note].filter(Boolean).join(". ")), lien: lienSuivi(p, l), court: adresseCourte(`${p.cle}-${l}`) }];
   })) as React.ComponentProps<typeof Atelier>["langues"];
   return (
+    <>
+    <AidePage route="/admin/reseaux/[cle]" />
     <div className="k-page">
       <header className="k-head">
         <div>
@@ -36,5 +39,6 @@ export default async function PublicationPage({ params }: { params: Promise<{ cl
       {erreur ? <p className="k-band k-band-jaune">{t("erreur_lecture")}</p> : null}
       <Atelier key={`${p.statut}|${JSON.stringify(p.textes)}`} cle={p.cle} statut={erreur ? "a_valider" : p.statut} prevue={p.prevue_le} formats={formatsDe(p.modele)} film={p.modele.startsWith("prix")} langues={langues} />
     </div>
+    </>
   );
 }

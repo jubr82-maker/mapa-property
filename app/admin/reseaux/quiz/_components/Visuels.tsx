@@ -4,6 +4,7 @@
 // L'apercu ne demarre jamais seul et peut se parcourir scene par scene.
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { DUREES_REEL, PIECES_DE, taillePiece, type FormatPublication, type LangueQuiz, type Piece, type textesACopier } from "@/lib/quiz/quiz";
 
 type Textes = ReturnType<typeof textesACopier>;
@@ -95,11 +96,13 @@ function ApercuReel({ src }: { src: (p: Piece) => string }) {
         ))}
       </div>
       <p className="kn-note" role="status">{t("scene", { n: n + 1, total: SCENES.length, s: DUREES_REEL[n] })}</p>
-      <div className="kn-rang">
+      <BoutonFerme className="ka-ferme-large" ferme={n === 0 || n === SCENES.length - 1} cle={n === 0 ? "reseaux.reel_debut" : "reseaux.reel_fin"}>
+      <span className="kn-rang">
         <button type="button" className="kn-btn" onClick={() => { if (!lecture && n === SCENES.length - 1) setN(0); setLecture(!lecture); }}>{t(lecture ? "pause" : "lire")}</button>
         <button type="button" className="kn-btn kn-btn-2" disabled={n === 0} onClick={() => aller(-1)}>{t("precedente")}</button>
         <button type="button" className="kn-btn kn-btn-2" disabled={n === SCENES.length - 1} onClick={() => aller(1)}>{t("suivante")}</button>
-      </div>
+      </span>
+      </BoutonFerme>
     </div>
   );
 }

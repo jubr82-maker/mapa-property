@@ -1,6 +1,7 @@
 // Chantier 2B (dec. 2026) : nouvelle affaire. Garde admin en tete.
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { biensAuChoix, cleDisponible } from "@/lib/crm/affaires";
 import { estRefContact } from "@/lib/crm/contacts-outils";
@@ -37,5 +38,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
       contact = { reference: String(r.reference), role: propose };
     }
   }
-  return <NouvelleView biens={biens} cle={cleDisponible()} contact={contact} />;
+  return <><AidePage route="/admin/affaires/nouvelle" /><NouvelleView biens={biens} cle={cleDisponible()} contact={contact} /></>;
 }

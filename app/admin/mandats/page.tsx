@@ -8,6 +8,7 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { WORKFLOW_STATUSES, type WorkflowStatus } from "@/components/admin/WorkflowBadge";
 import { ExcelExportButton } from "@/components/admin/ExcelExportButton";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { MandatsListe, type MandatRow, type Section } from "./MandatsListe";
@@ -70,6 +71,7 @@ export default async function AdminMandatsPage({
   // Pour 500 lignes max en admin (table peu volumineuse) c'est plus simple
   // que 4 requetes (1 par section + counts).
   let migrationApplied = true;
+  let illisible = false;
   let mandats: MandatRow[] = [];
 
   const fullSelect =
@@ -95,6 +97,7 @@ export default async function AdminMandatsPage({
       .select(fallbackSelect)
       .order("created_at", { ascending: sortDir === "asc" })
       .limit(500);
+    illisible = Boolean(fallback.error);
     mandats = (fallback.data ?? []) as unknown as MandatRow[];
   } else {
     mandats = (tryNew.data ?? []) as unknown as MandatRow[];
@@ -152,6 +155,8 @@ export default async function AdminMandatsPage({
   };
 
   return (
+    <>
+    <AidePage route="/admin/mandats" />
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -274,6 +279,8 @@ export default async function AdminMandatsPage({
 
       <MandatsListe
         rows={filtered}
+        filtre={workflowTab !== "all" || Boolean(sp.q)}
+        illisible={illisible}
         section={section}
         sectionLabel={sectionLabel(section)}
         t={t}
@@ -281,5 +288,6 @@ export default async function AdminMandatsPage({
         dateCell={(m) => <AdminDateCell createdAt={m.created_at} updatedAt={lastModifiedAt(m as { workflow_history?: unknown })} />}
       />
     </div>
+    </>
   );
 }

@@ -11,6 +11,9 @@ import type { Geste, Statut } from "@/lib/reseaux/publications";
 import { publicationAction } from "../actions";
 import { fabriquerFilm } from "./film";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 type Textes = { legende: string; slides: string[]; lien: string; court: string; sondage: { question: string; reponses: string[] } | null };
 type Props = { cle: string; statut: Statut; prevue: string | null; formats: Format[]; film: boolean; langues: Record<Langue, Textes> };
@@ -22,7 +25,7 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
   const [format, setFormat] = useState<Format>(formats[0]);
   const [textes, setTextes] = useState(() => Object.fromEntries(Object.entries(langues).map(([l, x]) => [l, x.legende])) as Record<Langue, string>);
   const [fichiers, setFichiers] = useState<{ de: string; f: File[] } | null>(null);
-  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string; refus?: boolean } | null>(null);
   const [filmPret, setFilmPret] = useState<{ de: string; f: File; url: string } | null>(null);
   const [filmEnCours, setFilmEnCours] = useState(false);
   const toile = useRef<HTMLCanvasElement>(null);
@@ -52,7 +55,7 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
   const filmActuel = filmPret?.de === choix ? filmPret : null;
   const agir = (g: Geste, bon: string) => demarrer(async () => {
     const r = await publicationAction(cle, g).catch(() => ({ ok: false as const, erreur: "echec" }));
-    setMessage(r.ok ? { ok: true, texte: bon } : { ok: false, texte: t(`erreur_${r.erreur}`) });
+    setMessage(r.ok ? { ok: true, texte: bon } : { ok: false, texte: t(`erreur_${r.erreur}`), refus: r.erreur === "invalide" });
   });
   const partager = async (f: File[]) => {
     if (!navigator.canShare?.({ files: f })) { setMessage({ ok: false, texte: t("partage_absent") }); return; }
@@ -80,12 +83,15 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
     <>
       <section className="k-section">
         <p className={`k-band ${valide ? "k-band-vert" : "k-band-jaune"}`}>{t(`statut_${statut}`)}. {t(valide ? "valide_aide" : "a_valider_aide")}</p>
-        <div className="ks-actions">
+        <p><StatutExplique statut={`reseaux.${statut}`}><strong>{t(`statut_${statut}`)}</strong></StatutExplique></p>
+        <BoutonFerme className="ka-ferme-large" enCours={enCours}>
+        <span className="ks-actions">
           {statut === "a_valider" ? <button type="button" className="k-btn k-btn-lg k-btn-orange" disabled={enCours} onClick={() => agir({ type: "valider" }, t("fait_valider"))}>{t("valider")}</button> : null}
           {statut === "validee" ? <button type="button" className="k-btn" disabled={enCours} onClick={() => agir({ type: "publiee" }, t("fait_publiee"))}>{t("marquer_publiee")}</button> : null}
           {valide ? <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => agir({ type: "retirer" }, t("fait_retirer"))}>{t("retirer")}</button> : null}
-        </div>
-        {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}</p> : null}
+        </span>
+        </BoutonFerme>
+        {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.refus ? <ErreurExpliquee cle="reseaux.texte_ou_date" suite /> : null}</p> : null}
       </section>
       <section className="k-section">
         <div className="kp-onglets" role="group" aria-label={t("langue")}>
@@ -103,13 +109,13 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
             <li key={`${choix}${n}`}><img src={url(n)} alt={alt} width={TAILLE[format][0]} height={TAILLE[format][1]} /></li>
           ))}
         </ul>
-        <div className="ks-actions">
+        <BoutonFerme className="ka-ferme-large" ferme={!valide || modifie || !prets} cle={!valide ? "reseaux.validation" : modifie ? "reseaux.texte_modifie" : "reseaux.images"}>
+        <span className="ks-actions">
           <button type="button" className="k-btn k-btn-lg" disabled={!prets || modifie} onClick={() => prets && !modifie && partager(prets)}>{t("partager")}</button>
           <button type="button" className="k-btn k-btn-ghost" disabled={!prets} onClick={() => prets && enregistrer(prets)}>{t("enregistrer_images")}</button>
           <button type="button" className="k-btn k-btn-ghost" disabled={!valide || modifie} onClick={() => copier(x.legende)}>{t("copier")}</button>
-        </div>
-        {!valide ? <p className="k-note">{t("ferme")}</p> : null}
-        {valide && modifie ? <p className="k-band k-band-jaune">{t("texte_non_enregistre")}</p> : null}
+        </span>
+        </BoutonFerme>
       </section>
       {film ? (
         <section className="k-section">
@@ -118,7 +124,9 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
           <canvas ref={toile} hidden />
           {filmActuel ? <video className="kp-film" src={filmActuel.url} width={1080} height={1920} controls muted playsInline /> : null}
           <div className="ks-actions">
-            <button type="button" className="k-btn k-btn-ghost" disabled={!prets || format !== "story" || filmEnCours} onClick={faireFilm}>{t(filmEnCours ? "film_en_cours" : "film_creer")}</button>
+            <BoutonFerme ferme={!prets || format !== "story"} cle={!valide ? "reseaux.validation" : format !== "story" ? "reseaux.format_story" : "reseaux.images"} enCours={filmEnCours}>
+              <button type="button" className="k-btn k-btn-ghost" disabled={!prets || format !== "story" || filmEnCours} onClick={faireFilm}>{t(filmEnCours ? "film_en_cours" : "film_creer")}</button>
+            </BoutonFerme>
             {filmActuel ? <button type="button" className="k-btn" onClick={() => partager([filmActuel.f])}>{t("film_partager")}</button> : null}
             {filmActuel ? <button type="button" className="k-btn k-btn-ghost" onClick={() => enregistrer([filmActuel.f])}>{t("film_enregistrer")}</button> : null}
           </div>
@@ -138,22 +146,26 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
         <form className="ks-form" onSubmit={(e) => { e.preventDefault(); agir({ type: "texte", langue, texte: textes[langue] }, t("fait_texte")); }}>
           <label className="k-field"><span className="k-lbl">{t("texte")}</span><textarea className="k-ta" rows={11} maxLength={2200} value={textes[langue]} onChange={(e) => setTextes({ ...textes, [langue]: e.target.value })} /></label>
           <p className="k-note">{t("texte_aide")}</p>
-          <button type="submit" className="k-btn" disabled={enCours}>{t("enregistrer_texte")}</button>
+          <BoutonFerme enCours={enCours}><button type="submit" className="k-btn" disabled={enCours}>{t("enregistrer_texte")}</button></BoutonFerme>
         </form>
       </section>
       <section className="k-section">
         <form className="ks-form" onSubmit={(e) => { e.preventDefault(); const d = String(new FormData(e.currentTarget).get("date") ?? ""); agir({ type: "date", date: d || null }, t("fait_date")); }}>
           <div className="k-field"><span className="k-lbl">{t("date")}</span><DateField key={prevue ?? ""} name="date" defaultValue={prevue ?? ""} ariaLabel={t("date")} /></div>
           <p className="k-note">{t(film ? "date_paire" : "date_aide")}</p>
-          <button type="submit" className="k-btn" disabled={enCours}>{t("enregistrer_date")}</button>
+          <BoutonFerme enCours={enCours}><button type="submit" className="k-btn" disabled={enCours}>{t("enregistrer_date")}</button></BoutonFerme>
         </form>
       </section>
       <section className="k-section">
         <h2 className="k-h2"><TexteEntier texte={t("lien")} /></h2>
         <p className="k-sub" style={{ overflowWrap: "anywhere" }}>{x.lien}</p>
-        <button type="button" className="k-btn k-btn-ghost" disabled={!valide} onClick={() => copier(x.lien)}>{t("copier_lien")}</button>
         <p className="k-sub" style={{ overflowWrap: "anywhere" }}>{t("lien_court", { lien: x.court })}</p>
-        <button type="button" className="k-btn k-btn-ghost" disabled={!valide} onClick={() => copier(x.court)}>{t("copier_lien_court")}</button>
+        <BoutonFerme className="ka-ferme-large" ferme={!valide} cle="reseaux.liens">
+          <span className="ks-actions">
+            <button type="button" className="k-btn k-btn-ghost" disabled={!valide} onClick={() => copier(x.lien)}>{t("copier_lien")}</button>
+            <button type="button" className="k-btn k-btn-ghost" disabled={!valide} onClick={() => copier(x.court)}>{t("copier_lien_court")}</button>
+          </span>
+        </BoutonFerme>
       </section>
     </>
   );

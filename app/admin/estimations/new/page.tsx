@@ -1,6 +1,7 @@
 import { Retour } from "@/app/admin/_k/Retour";
 import { getTranslations } from "next-intl/server";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { tEstimation } from "@/lib/estimation/avis-textes";
 import { RAISONS } from "@/lib/estimation/tarifs-visite";
@@ -15,6 +16,8 @@ export default async function NewEstimationPage() {
   const te = tEstimation("fr");
 
   return (
+    <>
+    <AidePage route="/admin/estimations/new" />
     <div className="space-y-6">
       <header>
         <Retour parent="/admin/estimations" />
@@ -27,6 +30,7 @@ export default async function NewEstimationPage() {
       </header>
       <NewEstimationForm raisons={RAISONS.map((r) => [r, te(`fiche.p_${r}`)])} />
     </div>
+    </>
   );
 }
 

@@ -7,6 +7,7 @@ import { Retour } from "@/app/admin/_k/Retour";
 import { getTranslations } from "next-intl/server";
 import { requireSalesAdminPage } from "@/lib/admin/sales-auth";
 import { ADMIN_LOCALE } from "@/lib/datetime";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { DEFAULT_AGENT, SALE_AGENT_KEYS, loadEmployerSettings, loadSalesAgents } from "@/lib/admin/remuneration-reglages";
 import { SettingsForm } from "./SettingsForm";
@@ -30,6 +31,8 @@ export default async function RemunerationSettingsPage() {
   const unavailable = agentsSource === "unavailable" || employerSource === "unavailable";
 
   return (
+    <>
+    <AidePage route="/admin/remuneration/reglages" />
     <div className="space-y-6">
       <header>
         <Retour parent="/admin/remuneration" />
@@ -45,5 +48,6 @@ export default async function RemunerationSettingsPage() {
         </>
       )}
     </div>
+    </>
   );
 }

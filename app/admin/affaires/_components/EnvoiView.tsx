@@ -7,6 +7,7 @@ import { ManquantsAvantEnvoi } from "./BienSection";
 import { jour } from "./commun";
 import { EnvoiForm, type EnvoiFormProps } from "./EnvoiForm";
 import { Retour } from "@/app/admin/_k/Retour";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 
 export type EnvoiViewProps = {
   reference: string;
@@ -42,7 +43,7 @@ export function EnvoiView({ reference, titre, bienRef, dateCompromis, compromisS
           <p className="k-sub">{t("envoi.choisir_aide")}</p>
         </header>
         <section className="k-section">
-          {parties.length === 0 ? <p className="k-note">{t("fiche.docs.sans_partie")}</p> : null}
+          {parties.length === 0 ? <ListeVide cle="affaires.parties" /> : null}
           {parties.map((p) => (
             <div key={p.id} className="k-r k-r2">
               <span>

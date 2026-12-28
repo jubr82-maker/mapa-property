@@ -9,6 +9,8 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { convertLeadToMandat } from "@/app/admin/leads/actions";
 
 type Status =
@@ -57,6 +59,7 @@ export function ConvertToMandatButton({ leadId }: { leadId: string }) {
       <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
         {t("convert_title")}
       </p>
+      <BoutonFerme className="ka-ferme-large" enCours={isPending || status.kind === "pending"}>
       <button
         type="button"
         onClick={onClick}
@@ -65,6 +68,7 @@ export function ConvertToMandatButton({ leadId }: { leadId: string }) {
       >
         {status.kind === "pending" ? t("converting") : t("convert_button")}
       </button>
+      </BoutonFerme>
       {status.kind === "success" && (
         <p className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
           {t("convert_success")}{" "}
@@ -90,6 +94,7 @@ export function ConvertToMandatButton({ leadId }: { leadId: string }) {
       {status.kind === "error" && (
         <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
           {status.message}
+          <ErreurExpliquee cle="mandats.conversion" suite />
         </p>
       )}
     </div>

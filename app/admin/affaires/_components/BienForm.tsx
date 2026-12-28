@@ -16,6 +16,7 @@ import { villesPourCode, type PlageCodePostal } from "@/lib/crm/fiche";
 import { JOURS_NOTAIRE, joursAvant, type ChampUtile, type EtatCompromis, type PrecisionActe } from "@/lib/crm/affaire-details";
 import { enregistrerDetailsAffaireAction, type SaisieDetails } from "../actions";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 
 export type ValeursBien = {
   rue: string;
@@ -262,9 +263,11 @@ export function BienForm({
       ) : null}
 
       <div className="k-wrap-lg">
+        <BoutonFerme enCours={enCours}>
         <button type="button" className="k-btn k-btn-orange" disabled={enCours} onClick={enregistrer}>
           {t(enCours ? (surValider ? "bien.creation_pack" : "bien.enregistrement") : surValider ? "bien.creer_pack" : seulement ? "bien.enregistrer_et_creer" : "bien.enregistrer")}
         </button>
+        </BoutonFerme>
         {message ? (
           <p className={message.ok ? "k-ok" : "k-error"} role={message.ok ? "status" : "alert"} style={{ margin: 0 }}>
             {message.texte}

@@ -1,6 +1,7 @@
 // Un seul ecran (25 dec. 2026) : personne ne vient, ou les gens abandonnent,
 // et a quelle question. Aucune donnee personnelle.
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { Retour } from "@/app/admin/_k/Retour";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -26,6 +27,8 @@ export default async function ParcoursEstimationPage() {
     [t("demandes"), p.demandes === null ? "?" : String(p.demandes)],
   ];
   return (
+    <>
+    <AidePage route="/admin/estimations/parcours" />
     <div className="k-page">
       <header className="k-head">
         <div>
@@ -64,5 +67,6 @@ export default async function ParcoursEstimationPage() {
         </ul>
       </section>
     </div>
+    </>
   );
 }

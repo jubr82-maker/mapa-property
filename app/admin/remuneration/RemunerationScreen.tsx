@@ -14,6 +14,7 @@ import { possibilityFromShare, reserveAccount, salaryFromBrut, salaryFromNet, ss
 import { formatDecimal, formatInputDecimal, formatPrice } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 type Props = {
   agent: {
@@ -312,6 +313,11 @@ export function RemunerationScreen({ agent, employer, period, reserve }: Props) 
         <p>{t("footer.notice")}</p>
         <details className="mt-2">
           <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">{t("footer.details")}</summary>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1" data-legende-statuts>
+            {[...new Set(PARAMS_2026_LIST.map((p) => p.status))].map((s) => (
+              <StatutExplique key={s} statut={`remuneration.${s}`} compact><strong>{t(`status.${s}`)}</strong></StatutExplique>
+            ))}
+          </div>
           <ul className="mt-2 space-y-1">
             {PARAMS_2026_LIST.map((p) => (
               <li key={p.key} className="flex flex-wrap justify-between gap-2">

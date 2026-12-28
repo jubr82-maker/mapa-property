@@ -12,6 +12,8 @@ import { parseDecimalInput } from "@/lib/admin/sale-commission";
 import { ACCIDENT_FACTORS, MUTUALITE_RATES, SSM_LEVELS, parseSignedDecimal, type EmployerSettings, type SalesAgent } from "@/lib/admin/remuneration-reglages";
 import { formatDecimal } from "@/lib/format/numbers";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 
 type AgentState = {
   key: string;
@@ -225,12 +227,14 @@ export function SettingsForm({ agents, employer }: { agents: (SalesAgent & { dis
         </div>
       </section>
 
-      {error && <p className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <p className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}<ErreurExpliquee cle="remuneration.reglages" suite /></p>}
       {saved && <p className="rounded border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-700">{t("settings.saved")}</p>}
       <div className="flex justify-end">
-        <button type="submit" disabled={pending} className="rounded bg-[#9E7B2A] px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-white disabled:opacity-50">
-          {pending ? t("settings.saving") : t("settings.save")}
-        </button>
+        <BoutonFerme enCours={pending}>
+          <button type="submit" disabled={pending} className="rounded bg-[#9E7B2A] px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-white disabled:opacity-50">
+            {pending ? t("settings.saving") : t("settings.save")}
+          </button>
+        </BoutonFerme>
       </div>
     </form>
   );

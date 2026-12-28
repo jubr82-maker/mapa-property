@@ -4,6 +4,8 @@
 import { DateField } from "@/components/ui/DateField";
 import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { formatPrice } from "@/lib/format/numbers";
 import { importerPrixAction, type Retour } from "./actions";
 import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
@@ -28,11 +30,13 @@ export function ImportPrix() {
       </label>
       <label className="k-field"><span className="k-lbl">{t("periode")}</span><input className="k-input" name="periode" placeholder={t("periode_exemple")} minLength={4} maxLength={40} required /></label>
       <div className="k-field"><span className="k-lbl">{t("publie_le")}</span><DateField name="publie_le" required ariaLabel={t("publie_le")} /></div>
-      <div className="ks-actions">
-        <button type="submit" className="k-btn k-btn-ghost" disabled={enCours}>{t("verifier")}</button>
-        <button type="button" className="k-btn" disabled={enCours || !r?.ok || r.enregistre} onClick={() => lancer(true)}>{t("enregistrer")}</button>
-      </div>
-      {r && !r.ok ? <p className="k-error" role="alert">{t(`erreur_${r.erreur}`)}</p> : null}
+      <BoutonFerme className="ka-ferme-large" ferme={!r?.ok || r.enregistre} cle={r?.ok ? "estimations.import_deja_enregistre" : "estimations.import_pas_lu"} enCours={enCours}>
+        <div className="ks-actions">
+          <button type="submit" className="k-btn k-btn-ghost" disabled={enCours}>{t("verifier")}</button>
+          <button type="button" className="k-btn" disabled={enCours || !r?.ok || r.enregistre} onClick={() => lancer(true)}>{t("enregistrer")}</button>
+        </div>
+      </BoutonFerme>
+      {r && !r.ok ? <p className="k-error" role="alert">{t(`erreur_${r.erreur}`)}{r.erreur === "fichier" || r.erreur === "colonnes" || r.erreur === "aucune_commune" ? <ErreurExpliquee cle="estimations.import" suite /> : null}</p> : null}
       {r?.ok ? (
         <div style={{ alignSelf: "stretch" }}>
           <p className={r.enregistre ? "k-success" : "k-sub"} role="status">{t(r.enregistre ? "enregistre" : "apercu", { n: r.lignes.length })}</p>

@@ -3,6 +3,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Retour } from "@/app/admin/_k/Retour";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { lireQuiz } from "@/lib/quiz/donnees";
@@ -23,6 +24,8 @@ export default async function UnQuizPage({ params }: { params: Promise<{ id: str
   const textes = Object.fromEntries(pretes.map((l) => [l, textesACopier(q!, l)])) as Partial<Record<LangueQuiz, ReturnType<typeof textesACopier>>>;
   const version = q ? JSON.stringify([q.contenu, q.bonne, q.source, q.statut]) : "";
   return (
+    <>
+    <AidePage route="/admin/reseaux/quiz/[id]" />
     <div className="kn-page">
       <header className="kn-pile">
         <Retour parent="/admin/reseaux/quiz" />
@@ -32,5 +35,6 @@ export default async function UnQuizPage({ params }: { params: Promise<{ id: str
       <Editeur key={version} quiz={q} />
       {q && pretes.length ? <Visuels key={`v${version}`} id={q.id} code={q.code} valide={q.statut === "valide"} langues={pretes} textes={textes} /> : null}
     </div>
+    </>
   );
 }

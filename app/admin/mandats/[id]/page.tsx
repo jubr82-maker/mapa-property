@@ -7,6 +7,8 @@ import { Retour } from "@/app/admin/_k/Retour";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { WorkflowSelect } from "@/components/admin/WorkflowSelect";
 import { AdminNotes } from "@/components/admin/AdminNotes";
 import {
@@ -157,6 +159,8 @@ export default async function AdminMandatDetailPage({
   const isLocation = mandat.type_transaction === "location";
 
   return (
+    <>
+    <AidePage route="/admin/mandats/[id]" />
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-4">
         {/* Sans historique : la section du mandat (vente, location, recherche). */}
@@ -188,10 +192,11 @@ export default async function AdminMandatDetailPage({
             />
             {t("status_line", { status: statusLabel })}
           </p>
+          {mandat.status ? <StatutExplique statut={`mandats.${mandat.status}`}><strong className="text-sm">{statusLabel}</strong></StatutExplique> : null}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <PdfExportButton href={`/api/admin/exports/mandats/${mandat.id}`} />
-          <WorkflowBadge status={ws} size="md" />
+          <StatutExplique statut={`mandats_suivi.${ws}`}><WorkflowBadge status={ws} size="md" /></StatutExplique>
         </div>
       </header>
 
@@ -358,6 +363,7 @@ export default async function AdminMandatDetailPage({
         </aside>
       </div>
     </div>
+    </>
   );
 }
 

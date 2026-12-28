@@ -8,6 +8,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import type { EvenementEnvoi, GenreEnvoi } from "@/lib/estimation/envoi-unique";
 import { trancherEnvoiAction } from "../envoi-actions";
 
@@ -35,10 +36,12 @@ export function EnvoiNonConfirme({ id, genre, rouvert, interrompu = false, copie
     <div className="kn-pile" data-non-confirme={genre}>
       <p className="kn-fort">{t("verifier")}</p>
       {copieActive ? null : <p className="kn-note" data-copie-eteinte>{t("copie_eteinte")}</p>}
-      <div className="kn-rang">
-        <button type="button" className="kn-btn" disabled={enCours} onClick={() => choisir("confirme_parti")}>{t("parti")}</button>
-        {rouvert || interrompu ? null : <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => choisir("rouvert")}>{t("rouvrir")}</button>}
-      </div>
+      <BoutonFerme className="ka-ferme-large" enCours={enCours}>
+        <div className="kn-rang">
+          <button type="button" className="kn-btn" disabled={enCours} onClick={() => choisir("confirme_parti")}>{t("parti")}</button>
+          {rouvert || interrompu ? null : <button type="button" className="kn-btn kn-btn-2" disabled={enCours} onClick={() => choisir("rouvert")}>{t("rouvrir")}</button>}
+        </div>
+      </BoutonFerme>
       {interrompu ? <p>{t("interrompu")}</p> : rouvert ? <p>{t("erreur_deja_rouvert")}</p> : null}
       {erreur ? <p className="kn-bandeau kn-bandeau-alerte" role="alert">{erreur}</p> : null}
     </div>

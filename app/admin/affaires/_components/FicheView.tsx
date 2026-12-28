@@ -12,6 +12,9 @@ import { ClotureForm, ControleOuiNon, OuvrirDossierBouton, RelancerBouton, Statu
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { BienSection, GardeDocument } from "./BienSection";
 import { Retour } from "@/app/admin/_k/Retour";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
 const CLASSE_ETAT: Record<Etat, string> = { fait: "k-ok", a_faire: "k-todo", sans_objet: "k-na" };
 const CLASSE_CELLULE: Record<Cellule, string> = { recue: "k-ok", manque: "k-todo", selon: "k-na", sans_objet: "k-na", non_concernee: "k-na" };
@@ -76,7 +79,7 @@ export function FicheView({ fiche: f }: { fiche: FicheAffaire }) {
 
           <section className="k-section">
             <h2 className="k-h2">{t("fiche.parties.titre")}</h2>
-            {f.parties.length === 0 ? <p className="k-note">{t("fiche.parties.aucune")}</p> : null}
+            {f.parties.length === 0 ? <ListeVide cle="affaires.parties" /> : null}
             {f.parties.map((p) => (
               <div key={p.id} className="k-r k-r2">
                 <span>
@@ -102,6 +105,11 @@ export function FicheView({ fiche: f }: { fiche: FicheAffaire }) {
           <section className="k-section">
             <h2 className="k-h2">{t("fiche.avant.titre")}</h2>
             <p className="k-sub">{t("fiche.avant.sous_titre")}</p>
+            <div className="k-wrap" data-legende-statuts>
+              {([{ etat: "fait" }, { etat: "a_faire" }, { etat: "sans_objet" }] as const).map((c) => (
+                <StatutExplique key={c.etat} statut={`affaires_controle.${c.etat}`} compact><span className={CLASSE_ETAT[c.etat]}>{t(`commun.etat.${c.etat}`)}</span></StatutExplique>
+              ))}
+            </div>
             {f.controles.map((c) => (
               <div key={c.cle} className="k-r k-r2">
                 <span>{t(`fiche.avant.${c.cle}`)}</span>
@@ -118,6 +126,12 @@ export function FicheView({ fiche: f }: { fiche: FicheAffaire }) {
             {f.parties.length === 0 ? (
               <p className="k-note">{t("fiche.parties.aucune")}</p>
             ) : (
+              <>
+              <div className="k-wrap" data-legende-statuts>
+                {(["recue", "manque", "selon", "sans_objet"] as const).map((c) => (
+                  <StatutExplique key={c} statut={`affaires_piece.${c}`} compact><span className={CLASSE_CELLULE[c]}>{t(`fiche.pieces.cellule.${c}`)}</span></StatutExplique>
+                ))}
+              </div>
               <div className="k-scroll">
                 <div className="k-tw" style={{ minWidth: 260 + 136 * f.parties.length, ["--k-aff-cols" as string]: f.parties.length }}>
                   <div className="k-aff-m k-aff-th k-hide-sm">
@@ -140,12 +154,13 @@ export function FicheView({ fiche: f }: { fiche: FicheAffaire }) {
                   ))}
                 </div>
               </div>
+              </>
             )}
           </section>
 
           <section className="k-section">
             <h2 className="k-h2">{t("fiche.manquantes.titre")}</h2>
-            {f.manquantes.length === 0 ? <p className="k-note">{t("fiche.manquantes.aucune")}</p> : null}
+            {f.manquantes.length === 0 ? <ListeVide cle="affaires.manquantes" /> : null}
             {f.manquantes.map((m) => (
               <div key={m.id} className="k-r k-r3">
                 <span>
@@ -258,25 +273,36 @@ function LigneDoc({ t, tl, d, affaireId, affaireRef, partie, bien }: { t: T; tl:
       ? t("fiche.docs.note.pieces", { role: tl(`roles.${partie.role}`).toLowerCase(), client: partie.societe ? "societe" : "personne", pret: partie.avecPret === null ? "inconnu" : partie.avecPret ? "oui" : "non" })
       : t(`fiche.docs.note.${d.doc}`);
   const actif = d.etat !== "sans_objet";
-  const bouton = (libelle: string, doc: string, voir = false, plein = true) =>
-    actif ? (
-      <GardeDocument affaireId={affaireId} bien={bien} href={lienDoc(affaireId, partie.id, doc, voir)} className={plein ? "k-btn k-btn-sm" : "k-btn k-btn-sm k-btn-ghost"} nouvelOnglet={voir}>
-        {libelle}
-      </GardeDocument>
-    ) : (
-      <button type="button" className={plein ? "k-btn k-btn-sm" : "k-btn k-btn-sm k-btn-ghost"} disabled>
-        {libelle}
-      </button>
-    );
+  const idLien = `lien-ferme-${d.doc}`;
+  const bouton = (libelle: string, doc: string, voir = false, plein = true) => (
+    <GardeDocument affaireId={affaireId} bien={bien} href={lienDoc(affaireId, partie.id, doc, voir)} className={plein ? "k-btn k-btn-sm" : "k-btn k-btn-sm k-btn-ghost"} nouvelOnglet={voir}>
+      {libelle}
+    </GardeDocument>
+  );
+  // Document sans objet : memes boutons, fermes, avec une seule raison pour le groupe.
+  const libellesFermes =
+    d.doc === "pieces" || d.doc === "notice"
+      ? [t("fiche.docs.pdf"), t("fiche.docs.voir")]
+      : [t("fiche.docs.pdf_prerempli"), t("fiche.docs.word"), t("fiche.docs.voir"), ...(d.doc === "questionnaire" ? [t("fiche.docs.lien_securise")] : [])];
   return (
     <div className="k-aff-doc">
       <div className="k-aff-doc-tete">
         <strong>{t(`fiche.docs.nom.${d.doc}`)}</strong>
-        {etat}
+        <StatutExplique statut={`affaires_document.${d.etat}`} compact>{etat}</StatutExplique>
       </div>
       <span className="k-aff-note">{note}</span>
       <div className="k-wrap">
-        {d.doc === "pieces" || d.doc === "notice" ? (
+        {!actif ? (
+          <BoutonFerme ferme={!actif} cle="affaires.document_sans_objet">
+            <span className="k-wrap">
+              {libellesFermes.map((l, i) => (
+                <button key={l} type="button" className={i === 0 ? "k-btn k-btn-sm" : "k-btn k-btn-sm k-btn-ghost"} disabled>
+                  {l}
+                </button>
+              ))}
+            </span>
+          </BoutonFerme>
+        ) : d.doc === "pieces" || d.doc === "notice" ? (
           <>
             {bouton(t("fiche.docs.pdf"), d.doc)}
             {bouton(t("fiche.docs.voir"), d.doc, true, false)}
@@ -287,7 +313,7 @@ function LigneDoc({ t, tl, d, affaireId, affaireRef, partie, bien }: { t: T; tl:
             {bouton(t("fiche.docs.word"), "questionnaire_docx", false, false)}
             {bouton(t("fiche.docs.voir"), "questionnaire_pdf", true, false)}
             {d.doc === "questionnaire" ? (
-              <button type="button" className="k-btn k-btn-sm k-btn-ghost" disabled title={t("fiche.docs.lien_bientot")}>
+              <button type="button" className="k-btn k-btn-sm k-btn-ghost" disabled title={t("fiche.docs.lien_bientot")} aria-describedby={idLien} data-raison-ecrite>
                 {t("fiche.docs.lien_securise")}
               </button>
             ) : null}
@@ -299,15 +325,17 @@ function LigneDoc({ t, tl, d, affaireId, affaireRef, partie, bien }: { t: T; tl:
           </Link>
         ) : null}
       </div>
-      {d.doc === "questionnaire" && actif ? <span className="k-note">{t("fiche.docs.lien_bientot")}</span> : null}
+      {d.doc === "questionnaire" && actif ? <span className="k-note" id={idLien}>{t("fiche.docs.lien_bientot")}</span> : null}
     </div>
   );
 }
 
-/** Fiche impossible a ouvrir (journal indisponible, SQL absent) : message traduit. */
-export function FicheMessage({ reference, code }: { reference: string; code: "journal" | "schema" }) {
+/** Fiche impossible a ouvrir (journal indisponible, SQL absent) : message traduit. `children` : aide de la page. */
+export function FicheMessage({ reference, code, children }: { reference: string; code: "journal" | "schema"; children?: React.ReactNode }) {
   const t = useTranslations("admin_affaires");
   return (
+    <>
+    {children}
     <div className="k-page">
       <Retour parent="/admin/affaires" />
       <p className="k-lbl">
@@ -315,5 +343,6 @@ export function FicheMessage({ reference, code }: { reference: string; code: "jo
       </p>
       <p className="k-error" role="alert">{t(`erreurs.${code}`)}</p>
     </div>
+    </>
   );
 }

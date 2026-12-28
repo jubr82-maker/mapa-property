@@ -11,6 +11,9 @@
 // 2400 px au plus) pour un document leger.
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { Alerte, Etat } from "@/components/admin/Etat";
 import { ANNEX_LIMITS, DOCUMENT_KINDS, type DocumentKind } from "@/lib/estimation/value-opinion-annex-layout";
 import { annexMetaOf, assembleValueOpinion, inspectPdf, type AnnexInput, type PreparedImage } from "@/lib/estimation/value-opinion-assemble";
@@ -187,7 +190,9 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
     { kind: "document", title: t("annex.documents"), pickers: [{ ref: inputs.document, label: t("annex.choose_documents") }] },
   ];
 
+  // Action en cours : tous les boutons se ferment ensemble, une seule note, en bas du bloc.
   return (
+    <BoutonFerme className="ka-ferme-large" enCours={!!busy}>
     <div className="mt-4 space-y-5" data-admin-value-opinion-generator>
       <input ref={inputs.photoCamera} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void addFiles("photo", e.target.files); e.target.value = ""; }} />
       <input ref={inputs.photo} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="hidden" onChange={(e) => { void addFiles("photo", e.target.files); e.target.value = ""; }} />
@@ -213,9 +218,10 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
                 ))}
               </div>
             </div>
-            {list.length === 0 ? (
+            {items.length === 0 ? null : list.length === 0 ? (
               <p className="mt-2 text-sm text-[#1A1F2A]/60">{t("annex.none")}</p>
             ) : (
+              <BoutonFerme className="ka-ferme-large" ferme cle="estimations.annexe_ordre">
               <ul className="mt-3 space-y-2">
                 {list.map((item, idx) => (
                   <li key={item.id} className="flex flex-wrap items-center gap-3 rounded border border-[#3D4F63]/10 p-2">
@@ -262,10 +268,13 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
                   </li>
                 ))}
               </ul>
+              </BoutonFerme>
             )}
           </section>
         );
       })}
+
+      {items.length === 0 ? <ListeVide cle="estimations.annexes" /> : null}
 
       {warnings.length > 0 && (
         <Alerte className="text-sm">
@@ -300,6 +309,8 @@ export function ValueOpinionGenerator({ estimationId, defaultLang }: { estimatio
       {result && (
         <Etat ok={result.ok} role={result.ok ? "status" : "alert"} className="text-sm">{result.text}</Etat>
       )}
+      {result && !result.ok ? <ErreurExpliquee cle="estimations.pdf" suite /> : null}
     </div>
+    </BoutonFerme>
   );
 }

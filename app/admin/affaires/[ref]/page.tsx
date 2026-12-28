@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { journaliser } from "@/lib/conformite/journal";
 import { relancerPartiesAvantActe } from "@/lib/crm/controles";
@@ -31,13 +32,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!id) notFound();
   const qui = user.email ?? "inconnu";
   const trace = await journaliser(svc, { qui, objet: "affaire", action: "ouverture", cible_id: id, cible_reference: ref });
-  if (!trace) return <FicheMessage reference={ref} code="journal" />;
+  if (!trace) return <FicheMessage reference={ref} code="journal"><AidePage route="/admin/affaires/[ref]" /></FicheMessage>;
   // Contact complet : parties recontrolees avant l'acte (jamais ou plus de 30 jours).
   await relancerPartiesAvantActe(svc, qui, id);
   const r = await chargerFicheAffaire(svc, qui, ref, typeof docs === "string" ? docs : null);
   if (!r.ok) {
     if (r.erreur === "introuvable") notFound();
-    return <FicheMessage reference={ref} code="schema" />;
+    return <FicheMessage reference={ref} code="schema"><AidePage route="/admin/affaires/[ref]" /></FicheMessage>;
   }
-  return <FicheView fiche={r.fiche} />;
+  return <><AidePage route="/admin/affaires/[ref]" /><FicheView fiche={r.fiche} /></>;
 }

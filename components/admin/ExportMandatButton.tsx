@@ -6,6 +6,8 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { exportMandat } from "@/app/admin/mandats/actions";
 import { downloadJson } from "@/lib/admin/download";
 
@@ -35,6 +37,7 @@ export function ExportMandatButton({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-2">
+      <BoutonFerme className="self-start" enCours={isPending}>
       <button
         type="button"
         onClick={onClick}
@@ -43,9 +46,11 @@ export function ExportMandatButton({ id }: { id: string }) {
       >
         {isPending ? t("export_preparing") : t("export_button")}
       </button>
+      </BoutonFerme>
       {error && (
         <p className="rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-xs text-red-900">
           {error}
+          <ErreurExpliquee cle="mandats.export" suite />
         </p>
       )}
     </div>

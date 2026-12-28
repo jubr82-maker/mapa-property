@@ -2,6 +2,9 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Retour } from "@/app/admin/_k/Retour";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { listerQuiz } from "@/lib/quiz/donnees";
@@ -21,10 +24,12 @@ export default async function QuizPage() {
         <p className="kn-fort"><Link className="kn-a" href={`/admin/reseaux/quiz/${q.id}`}>{q.contenu.fr.question}</Link></p>
         {q.source ? <p className="kn-note">{t("source_ligne", { source: q.source })}</p> : null}
       </div>
-      <p className="kn-valeur"><span className={`kn-etiquette${q.statut === "valide" ? "" : " kn-etiquette-vive"}`}>{t(q.exemple ? "statut_exemple" : `statut_${q.statut}`)}</span></p>
+      <p className="kn-valeur"><StatutExplique statut={`reseaux_quiz.${q.exemple ? "exemple" : q.statut}`} compact><span className={`kn-etiquette${q.statut === "valide" ? "" : " kn-etiquette-vive"}`}>{t(q.exemple ? "statut_exemple" : `statut_${q.statut}`)}</span></StatutExplique></p>
     </li>
   );
   return (
+    <>
+    <AidePage route="/admin/reseaux/quiz" />
     <div className="kn-page">
       <header className="kn-entete">
         <div className="kn-pile">
@@ -40,7 +45,7 @@ export default async function QuizPage() {
       {!disponible ? <p className="kn-bandeau"><TexteEntier texte={t("erreur_sql72")} /></p> : null}
       <section className="kn-bloc">
         <h2 className="kn-h2">{t("liste")}</h2>
-        {quiz.length ? <ul className="kn-lignes">{quiz.map(ligne)}</ul> : <p>{t("liste_vide")}</p>}
+        {quiz.length ? <ul className="kn-lignes">{quiz.map(ligne)}</ul> : disponible ? <ListeVide cle="reseaux.quiz" /> : null}
       </section>
       <section className="kn-bloc">
         <h2 className="kn-h2">{t("exemple_titre")}</h2>
@@ -48,5 +53,6 @@ export default async function QuizPage() {
         <ul className="kn-lignes">{ligne(QUIZ_EXEMPLE)}</ul>
       </section>
     </div>
+    </>
   );
 }

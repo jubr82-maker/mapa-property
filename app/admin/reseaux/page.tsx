@@ -2,6 +2,9 @@
 // publie, et ce que chaque publication a amene.
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { formatsDe } from "@/lib/reseaux/catalogue";
@@ -36,6 +39,8 @@ export default async function ReseauxPage() {
     );
   };
   return (
+    <>
+    <AidePage route="/admin/reseaux" />
     <div className="k-page">
       <header className="k-head">
         <div>
@@ -53,14 +58,20 @@ export default async function ReseauxPage() {
       <section className="k-section">
         <h2 className="k-h2">{t("calendrier")}</h2>
         <p className="k-sub">{t("calendrier_aide")}</p>
-        <ul className="ks-liste">{datees.map((p) => ligne(p, true))}</ul>
+        <div className="k-wrap" data-legende-statuts>
+          {[...new Set(e.publications.map((p) => p.statut))].map((s) => (
+            <StatutExplique key={s} statut={`reseaux.${s}`} compact><strong>{t(`statut_${s}`)}</strong></StatutExplique>
+          ))}
+        </div>
+        {datees.length ? <ul className="ks-liste">{datees.map((p) => ligne(p, true))}</ul> : <ListeVide cle="reseaux.calendrier" />}
       </section>
       <section className="k-section">
         <h2 className="k-h2">{t("reserve")}</h2>
         <p className="k-sub"><TexteEntier texte={t("reserve_aide")} /></p>
-        <ul className="ks-liste">{reserve.map((p) => ligne(p, false))}</ul>
+        {reserve.length ? <ul className="ks-liste">{reserve.map((p) => ligne(p, false))}</ul> : <ListeVide cle="reseaux.reserve" />}
       </section>
       <p className="k-note">{t("mesure")}</p>
     </div>
+    </>
   );
 }
