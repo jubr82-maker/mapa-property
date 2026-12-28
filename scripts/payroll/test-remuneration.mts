@@ -188,7 +188,11 @@ test("rendu de l'ecran : blocs, valeurs, alertes, bandeau ; toutes les traductio
   assert.ok(html.includes("Attention : la réserve ne couvre plus un mois de salaire au net actuel."), "24 000 pour 11 mois : reserve negative");
   assert.ok(html.includes("Attention : le brut permis par les commissions de la période est sous le salaire social minimum"), "2 000 par mois");
   assert.ok(html.includes("Estimations sur les paramètres 2026, mis à jour le 1er juin 2026. L&#x27;impôt réel est fixé par l&#x27;Administration des contributions directes. Vérifiez avec le simulateur officiel saturn.etat.lu."));
-  assert.ok(html.includes("<details") && (html.match(/Vérifié|Supposé/g) ?? []).length === 14);
+  // 28 dec. 2026 : une legende explique les statuts au-dessus de la liste ; on
+  // compte toujours les 14 parametres, dans la liste seulement.
+  const legende = html.indexOf("data-legende-statuts");
+  assert.ok(html.includes("<details") && legende > 0);
+  assert.equal((html.slice(html.indexOf('<ul class="mt-2 space-y-1">', legende)).match(/Vérifié|Supposé/g) ?? []).length, 14);
   assert.ok(html.includes("Saisissez le revenu annuel imposable du partenaire"));
   // Charges prises sur la part de MAPA Property.
   const mapa = render({ ...props, agent: { ...props.agent, paysEmployerCharges: false }, reserve: null as never });
