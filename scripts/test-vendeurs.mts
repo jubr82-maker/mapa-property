@@ -4,8 +4,7 @@
 // Lancement : node --import tsx scripts/test-vendeurs.mts
 import { as } from "./test-helpers/fake-next";
 import { strict as assert } from "node:assert";
-import { execFileSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
@@ -171,15 +170,46 @@ await test("import : rien n'est enregistre a la verification ; enregistrement ; 
   assert.deepEqual(await I.importerPrixAction(f(csv, { enregistrer: "oui" })), { ok: false, erreur: "sql65" });
 });
 
-await test("moteur et coefficients inchanges depuis la production 8d34d3a ; import jamais lu par le moteur", () => {
-  assert.equal(execFileSync("git", [
-    "diff", "8d34d3a", "--stat", "--", "lib/estimation", "lib/data",
-    // Avis de valeur du 27 dec. 2026 : documents et reglages, hors moteur et coefficients.
-    ...["value-opinion-generate.ts", "value-opinion-pdf.ts", "avis.ts", "avis-calcul.ts", "avis-serveur.ts", "avis-donnees.ts", "avis-textes.ts", "avis-import.ts", "prix-reference.ts", "repere-pdf.ts",
-      // Deux parcours du 27 dec. 2026 : tarifs et suivi des visites, jamais lus par le moteur.
-      "tarifs-visite.ts", "tarifs-visite-publics.ts", "visite-suivi.ts", "envoi-unique.ts"].map((f) => `:(exclude)lib/estimation/${f}`),
-    ":(exclude)lib/data/indice-prix.ts",
-  ], { cwd: root, encoding: "utf8" }), "");
+await test("moteur et coefficients inchanges depuis la production 8d34d3a : memes prix, au euro pres ; import jamais lu par le moteur", async () => {
+  // 28 dec. 2026 : le controle comparait des fichiers entiers a un ancien
+  // commit et echouait des qu'un document voisin changeait. Il compare
+  // maintenant les PRIX : chaque commune, chaque quartier, chaque etat, chaque
+  // classe et chaque etage, calcules puis compares a l'empreinte fixee le
+  // 28 dec. 2026 (ce jour-la, `git diff 8d34d3a` etait vide sur engine.ts et
+  // sur tous les fichiers qu'il lit). Un seul coefficient change : il echoue.
+  const { estimate } = await import("@/lib/estimation/engine");
+  const { LUXEMBOURG_COMMUNES_PRICES, VDL_QUARTIERS_PRICES } = await import("@/lib/data/luxembourg-prices");
+  type Entree = Parameters<typeof estimate>[0];
+  const prix = (i: Partial<Entree>) => {
+    const r = estimate({ country: "LU", state: "good", energy: "D", asOfYear: 2026, commune: "Steinfort", type: "appartement", surfaceLiving: 95, ...i } as Entree) as { error?: string; client_output?: { price_low: number; price_mid: number; price_high: number; confidence: string } };
+    return r.error ?? Object.values(r.client_output ?? {}).join("/");
+  };
+  const maison: Partial<Entree> = { type: "maison", surfaceLiving: 160, surfaceLand: 600, yearBuilt: 1985, parkingInterior: 2 };
+  const cas: string[] = [];
+  const noter = (nom: string, i: Partial<Entree>) => cas.push(`${nom} : ${prix(i)}`);
+  const lieux = [...LUXEMBOURG_COMMUNES_PRICES.map((c) => ({ commune: c.commune, quartier: undefined as string | undefined })), ...VDL_QUARTIERS_PRICES.map((q) => ({ commune: "Luxembourg", quartier: q.quartier }))];
+  assert.ok(lieux.length >= 120, `${lieux.length} lieux`);
+  for (const l of lieux) {
+    noter(`${l.commune} ${l.quartier ?? ""} appartement`, { ...l, yearBuilt: 2000, parkingIndoor: 1 });
+    noter(`${l.commune} ${l.quartier ?? ""} vefa`, { ...l, yearBuilt: 2026, vefa: true, energy: "A" });
+    noter(`${l.commune} ${l.quartier ?? ""} maison`, { ...l, ...maison });
+  }
+  for (const state of ["new", "excellent", "renovated", "good", "fair", "to_renovate", "major_works"] as const) for (const b of [{}, maison]) noter(`etat ${state}`, { ...b, state });
+  for (const energy of ["A++", "A+", "A", "B", "C", "D", "E", "F", "G", "H", "I"] as const) for (const b of [{}, maison]) noter(`classe ${energy}`, { ...b, energy });
+  for (const floorType of ["basement", "ground", "first", "middle", "high", "top", "penthouse"] as const) noter(`etage ${floorType}`, { floorType });
+  for (const type of ["penthouse", "duplex", "villa"] as const) noter(type, { type, surfaceLand: type === "villa" ? 600 : undefined });
+  for (const atypicalType of ["studio", "duplex", "triplex", "loft"] as const) noter(`forme ${atypicalType}`, { atypicalType });
+  for (const surfaceLiving of [28, 40, 55, 72, 101, 137, 190]) noter(`surface ${surfaceLiving}`, { surfaceLiving });
+  noter("annexes", { parkingIndoor: 2, parkingOutdoor: 1, cellar: true, terraceArea: 32, balconyArea: 6, gardenArea: 40 });
+  noter("travaux faits", { ...maison, works: [{ category: "toiture", year: 2018, amount: 0 }, { category: "menuiseries", year: 2022, amount: 0 }, { category: "piscine", year: 2020, amount: 0 }] });
+  noter("travaux a prevoir", { ...maison, state: "to_renovate", futureWorks: { amount: 80000 } });
+  noter("ventes comparables", { comparablesPpsqm: [6100, 6400, 6900, 14000] });
+  noter("hors du Luxembourg", { country: "FR", commune: "Paris" });
+  const chiffres = cas.filter((c) => /\d{5,}\/\d{5,}\/\d{5,}/.test(c)).length;
+  assert.ok(chiffres > 300, `${chiffres} prix calcules`);
+  assert.equal(createHash("sha256").update(cas.join("\n")).digest("hex"), "fea9f84aee232e117c444cab2002c273f663221d8501c24b6e9eac00a3901b01", `un prix de l'estimateur a change (${cas.length} cas)`);
+  // Quatre prix en clair, pour situer un ecart.
+  for (const attendu of ["Mamer  appartement : 709037/766527/824017/HIGH", "Steinfort  maison : 797757/911722/1025687/LOW", "Wiltz  vefa : 491000/545556/600112/MEDIUM", "annexes : 843844/912264/980684/HIGH"]) assert.ok(cas.includes(attendu), attendu);
   assert.ok(!lire("lib/estimation/engine.ts").includes("observatoire_prix_annonces"));
   assert.ok(!lire("app/api/estimate/route.ts").includes("observatoire_prix_annonces"));
 });

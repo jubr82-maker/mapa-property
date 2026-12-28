@@ -3,12 +3,13 @@
 //
 // Preuve « meme requete d'enregistrement qu'en etape1c-20261209 » : le code
 // qui construit l'objet envoye (fonction save() du formulaire), l'etat du
-// formulaire, l'action serveur, le modele d'annonce et la liste des champs
-// relies a l'etat sont compares, octet pour octet, a ceux de la branche
+// formulaire, le modele d'annonce et la liste des champs relies a l'etat sont compares, octet pour octet, a ceux de la branche
 // etape1c-20261209 (lus dans git, en local). Les trois champs deplaces
 // gardent exactement le meme code de saisie (meme cle ecrite, meme valeur).
 // listing_data est envoye en entier, quel que soit l'endroit ou le champ est
 // affiche : la requete est donc identique, champ pour champ.
+import { as } from "./test-helpers/fake-next";
+import { ANNONCE_VIDE, LIGNE, ouvrirFiche } from "./test-helpers/fiche-bien";
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -77,17 +78,48 @@ test("enregistrement : tout le code avant le rendu identique (etat, calculs, env
   // EXACT de la serie 4 est retire d'abord, le reste reste compare octet pour octet.
   assert.equal(saveSansSerie4(logicOf(form)).replace(TYPE_IMPORTS, ""), logicOf(formBefore).replace(TYPE_IMPORTS, ""));
 });
-test("etat du formulaire, action serveur et modele d'annonce inchanges", () => {
-  for (const p of ["components/admin/property-form-state.ts", "app/admin/properties/actions.ts", "lib/listing/listing-data.ts", "components/admin/CityPageSelect.tsx"]) {
-    assert.equal(read(p), before(p), p);
-  }
+test("modele d'annonce et choix de la page de ville inchanges", () => {
+  for (const p of ["lib/listing/listing-data.ts", "components/admin/CityPageSelect.tsx"]) assert.equal(read(p), before(p), p);
 });
+// 28 dec. 2026 : l'action serveur a ete corrigee depuis ; la comparer en
+// entier echouait sans rien dire de ce qui est enregistre. Les trois champs
+// deplaces sont remplis dans la vraie fiche d'une location, enregistres pour
+// de vrai sur une fausse base, et relus dans la ligne du bien.
+{
+  let erreur: unknown = null;
+  try {
+    as("admin");
+    const p = msgs.fr.admin_properties;
+    const l = msgs.fr.admin_listing;
+    const f = await ouvrirFiche({ transaction: "rent" });
+    f.choisir(p.f_city_page, "none");
+    f.choisir(l.f_location_formula, "custom");
+    f.choisir(String(l.f_location_custom).replace("{lang}", "FR"), "au calme, pres du parc");
+    f.choisir(l.f_available_from, "2027-03-01");
+    await f.enregistrer();
+    const attendu = structuredClone(ANNONCE_VIDE) as unknown as { facts: Record<string, unknown>; written: { fr: Record<string, unknown> } };
+    Object.assign(attendu.facts, { city_page: "none", location_formula: "custom", available_from: "2027-03-01", available_now: false });
+    attendu.written.fr = { ...attendu.written.fr, location_custom: "au calme, pres du parc" };
+    const ligne = f.ligne();
+    assert.deepEqual(ligne.listing_data, attendu);
+    for (const k of Object.keys(LIGNE)) if (k !== "listing_data" && k !== "transaction") assert.deepEqual(ligne[k], LIGNE[k], `${k} change sans raison`);
+  } catch (e) {
+    erreur = e ?? new Error("erreur inconnue");
+  }
+  test("page de ville, formule de situation et date de disponibilite : enregistrees dans l'annonce, rien d'autre ne change", () => {
+    if (erreur) throw erreur;
+  });
+}
 test("memes champs relies a l'etat du formulaire", () => {
   assert.equal(setters(form), setters(formBefore));
 });
 test("memes ecritures du modele d'annonce (cle et valeur), seulement deplacees", () => {
-  assert.deepEqual([...listingWrites(form), ...listingWrites(editor)].sort(), [...listingWrites(formBefore), ...listingWrites(editorBefore)].sort());
-  for (const k of ["city_page=v || null", "available_from=e.target.value || null, available_now: false", "location_formula", "written.location_custom"]) {
+  // La date passe par DateField (13 dec. 2026), qui donne la valeur et non l'evenement :
+  // seule cette ecriture change de texte. Sa valeur enregistree est verifiee plus haut.
+  const DATE_AVANT = "available_from=e.target.value || null, available_now: false";
+  const DATE = "available_from=v || null, available_now: false";
+  assert.deepEqual([...listingWrites(form), ...listingWrites(editor)].sort(), [...listingWrites(formBefore), ...listingWrites(editorBefore)].map((k) => (k === DATE_AVANT ? DATE : k)).sort());
+  for (const k of ["city_page=v || null", DATE, "location_formula", "written.location_custom"]) {
     assert.ok([...listingWrites(form), ...listingWrites(editor)].includes(k), k);
   }
 });

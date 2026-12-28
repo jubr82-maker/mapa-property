@@ -17,6 +17,9 @@ Preuve « défaut temporaire » : une petite faute posée dans le code, le contr
 | scripts/test-etape1c-sql.mts | CORRIGÉ | 5 réussis. Défaut temporaire : ancienne colonne relue, nav-prefs.ts. VU |
 | scripts/test-rappels-claude.mts | CORRIGÉ | 17 réussis. Défaut temporaire : bandeau sans alertes, admin/page.tsx. VU |
 | scripts/test-regles-controle.mts | CORRIGÉ | 22 réussis. Il s'arrêtait à la première faute et en cachait 4 autres. Deux défauts temporaires : NomPropre.tsx, PhoneInput.tsx. VU |
+| scripts/test-vendeurs.mts | CORRIGÉ | 13 réussis. 440 prix calculés comparés un par un, à la place de l'empreinte du fichier. Défaut temporaire : coefficient de la classe F, engine.ts. VU |
+| scripts/test-etape1c-fiche.mts | CORRIGÉ | 10 réussis. La vraie fiche est ouverte, modifiée et enregistrée sur une fausse base. Défaut temporaire : taille L de l'étiquette refusée, actions.ts. VU |
+| scripts/test-etape1d-fiche.mts | CORRIGÉ | 11 réussis. Même méthode pour les trois champs déplacés. Défaut temporaire : formule de situation figée, ListingModelEditor.tsx. VU |
 
 ## Demandes à un autre lot
 

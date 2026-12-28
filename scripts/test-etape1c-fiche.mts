@@ -4,14 +4,15 @@
 // Preuve « meme contenu envoye avant et apres » : la fonction save() du
 // formulaire (qui construit l'objet envoye a updateProperty) est comparee a
 // l'empreinte de sa version d'avant le chantier (branche etape1b-20261207,
-// commit 2789184), octet pour octet. L'etat du formulaire
-// (property-form-state.ts) et l'action serveur (actions.ts) aussi. Les
-// champs relies a l'etat (set("...")) sont les memes. Donc, pour une meme
-// saisie, la requete envoyee est identique, bandeau et etiquette compris.
+// commit 2789184), octet pour octet. Puis la fiche est ouverte et enregistree
+// pour de vrai sur une fausse base : ce qui est ecrit est compare, colonne
+// par colonne, avec et sans modification, bandeau et etiquette compris.
+import { as } from "./test-helpers/fake-next";
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ANNONCE_VIDE, LIGNE, ouvrirFiche } from "./test-helpers/fiche-bien";
 import { saveSansSerie4 } from "./test-helpers/serie4-save";
 
 const root = join(import.meta.dirname, "..");
@@ -30,14 +31,27 @@ const test = (name: string, fn: () => void) => {
   }
 };
 
+const testAsync = async (name: string, fn: () => Promise<void>) => {
+  let erreur: unknown = null;
+  try {
+    await fn();
+  } catch (e) {
+    erreur = e ?? new Error("erreur inconnue");
+  }
+  test(name, () => {
+    if (erreur) throw erreur;
+  });
+};
+/** Colonnes ecrites a chaque enregistrement (statut, bandeau, type, mandat, classes, pays et ville : seulement s'ils changent). */
+const COLONNES_ECRITES = ["amenities", "area_total", "badge", "badge_position", "badge_size", "balcony_surface", "bathrooms", "bedrooms", "bureaux", "current_use", "description_de", "description_en", "description_fr", "douches", "floor", "garden_surface", "ges", "has_dressing", "has_laundry", "has_pool", "kitchen_surface", "land_surface", "listing_data", "living_surface", "locaux_stockage", "parking", "potential_use", "price", "price_max", "price_min", "price_on_demand", "short_description_de", "short_description_en", "short_description_fr", "surface", "terrace_surface", "title_de", "title_en", "title_fr", "usable_surface", "wc", "year", "year_built"];
+const BASE: Record<string, unknown> = Object.fromEntries(COLONNES_ECRITES.map((k) => [k, k === "listing_data" ? ANNONCE_VIDE : LIGNE[k]]));
+
 const form = read("components/admin/PropertyEditForm.tsx");
 const banner = read("components/admin/BannerFields.tsx");
 const msgs = Object.fromEntries(["fr", "en", "de"].map((l) => [l, JSON.parse(read(`messages/${l}.json`))]));
 
 // Empreintes d'avant le chantier (etape1b-20261207, 2789184).
 const SAVE_BEFORE = "a05a0b9f4d255b122b1edf71f07289f020843fae33af1189cb9a39fe4130d2be";
-const STATE_BEFORE = "7aacc13fa797435279ad3b2f8f8a45d96c12d8394874efbda01cb008131ed19e";
-const ACTIONS_BEFORE = "beb4b090466d31a83c30c8845c0c83532f43a65c4ead23577fad09a35d6df891";
 const SETTERS_BEFORE =
   "badge,badge_position,badge_size,bathrooms,bedrooms,description_de,description_en,description_fr,energy,floor,has_pool,mandate_type,parking,price,price_on_demand,property_type,status,thermal,title_de,title_en,title_fr,year";
 
@@ -52,9 +66,32 @@ test("enregistrement : construction de la requete identique (save() octet pour o
   // le reste doit toujours donner SAVE_BEFORE, octet pour octet.
   assert.equal(sha(saveSansSerie4(form.slice(a, b))), SAVE_BEFORE);
 });
-test("etat du formulaire et action serveur inchanges", () => {
-  assert.equal(sha(read("components/admin/property-form-state.ts")), STATE_BEFORE);
-  assert.equal(sha(read("app/admin/properties/actions.ts")), ACTIONS_BEFORE);
+// 28 dec. 2026 : l'empreinte de deux fichiers entiers echouait a la moindre
+// correction et ne disait rien de ce qui est enregistre. La fiche est ouverte
+// et enregistree pour de vrai, puis chaque colonne ecrite est comparee.
+as("admin");
+await testAsync("fiche enregistree sans rien changer : chaque colonne garde sa valeur, rien d'autre n'est ecrit", async () => {
+  const f = await ouvrirFiche();
+  const e = await f.enregistrer();
+  assert.deepEqual(e, BASE);
+  assert.deepEqual(Object.keys(e).sort(), COLONNES_ECRITES, "colonnes ecrites");
+  assert.equal(f.ligne().is_published, true, "toujours en ligne");
+});
+await testAsync("chaque champ modifie est ecrit dans sa colonne, et dans elle seule", async () => {
+  const m = msgs.fr.admin_properties as Record<string, string>;
+  const cas: [string, string, Record<string, unknown>][] = [
+    [m.field_price, "990000", { price: 990000 }],
+    [m.f_title_en, "Another house", { title_en: "Another house" }],
+    [m.f_mandate, m.mandate_exclusive, { mandate_type: "exclusive" }],
+    [m.f_banner, "sold", { status_banner: "sold", banner_position: "straight", banner_color: "sapin" }],
+    [m.f_badge, "", { badge: null, badge_size: null, badge_position: null }],
+    [m.field_status, m.status_draft, { status: "draft", is_published: false }],
+  ];
+  for (const [libelle, valeur, attendu] of cas) {
+    const f = await ouvrirFiche();
+    f.choisir(libelle, valeur);
+    assert.deepEqual(await f.enregistrer(), { ...BASE, ...attendu }, libelle);
+  }
 });
 test("memes champs relies a l'etat, bandeau compris", () => {
   const setters = [...new Set([...form.matchAll(/\bset\("([a-z_]+)"/g)].map((m) => m[1]))].sort().join(",");
