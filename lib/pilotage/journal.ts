@@ -7,6 +7,7 @@
 //  - offmarket_audit_log : created_at, action, details, property_id,
 //    request_id, user_id (app/admin/offmarket/actions.ts)
 import { supabaseService } from "@/lib/supabase-service";
+import { toutesPages } from "@/lib/crm/pages";
 
 export type JournalEntry = {
   at: string;
@@ -18,13 +19,16 @@ export type JournalEntry = {
   ip: string | null;
 };
 
-export async function loadJournal(days = 30, limit = 300): Promise<{ available: Record<JournalEntry["source"], boolean>; entries: JournalEntry[] }> {
+export type JournalLu = Record<JournalEntry["source"], boolean>;
+
+/** Les lignes les plus recentes, et `total` : combien la periode en compte (IA47). */
+export async function loadJournal(days = 30, limit = 300): Promise<{ available: JournalLu; entries: JournalEntry[]; total: number }> {
   const svc = supabaseService();
   const since = new Date(Date.now() - days * 86400_000).toISOString();
   const [auth, bo, om] = await Promise.all([
-    svc.from("admin_auth_log").select("created_at,event,email,success,reason,ip").gte("created_at", since).order("created_at", { ascending: false }).limit(limit),
-    svc.from("bo_audit_log").select("created_at,actor_email,action,target_table,target_id,diff,ip").gte("created_at", since).order("created_at", { ascending: false }).limit(limit),
-    svc.from("offmarket_audit_log").select("created_at,action,details").gte("created_at", since).order("created_at", { ascending: false }).limit(limit),
+    svc.from("admin_auth_log").select("created_at,event,email,success,reason,ip", { count: "exact" }).gte("created_at", since).order("created_at", { ascending: false }).limit(limit),
+    svc.from("bo_audit_log").select("created_at,actor_email,action,target_table,target_id,diff,ip", { count: "exact" }).gte("created_at", since).order("created_at", { ascending: false }).limit(limit),
+    svc.from("offmarket_audit_log").select("created_at,action,details", { count: "exact" }).gte("created_at", since).order("created_at", { ascending: false }).limit(limit),
   ]);
   const entries: JournalEntry[] = [];
   for (const r of (auth.data ?? []) as { created_at: string; event: string; email: string | null; success: boolean; reason: string | null; ip: string | null }[]) {
@@ -40,6 +44,33 @@ export async function loadJournal(days = 30, limit = 300): Promise<{ available: 
   return {
     available: { auth: !auth.error, admin: !bo.error, offmarket: !om.error },
     entries: entries.slice(0, limit),
+    total: Math.max(entries.length, (auth.count ?? 0) + (bo.count ?? 0) + (om.count ?? 0)),
+  };
+}
+
+/**
+ * TOUS les evenements des N derniers jours, sans leur detail : base des
+ * compteurs (alertes, resume). Compter les seules lignes affichees faisait
+ * oublier des alertes des que le journal etait long (IA47).
+ */
+export async function loadRecentEvents(days = 7): Promise<{ available: JournalLu; entries: JournalEntry[] }> {
+  const svc = supabaseService();
+  const since = new Date(Date.now() - days * 86400_000).toISOString();
+  const lire = (table: string, colonnes: string) =>
+    toutesPages((de, a) => svc.from(table).select(`id,created_at,${colonnes}`).gte("created_at", since).order("id", { ascending: false }).range(de, a));
+  const [auth, bo, om] = await Promise.all([lire("admin_auth_log", "event,success"), lire("bo_audit_log", "action"), lire("offmarket_audit_log", "action")]);
+  const ligne = (source: JournalEntry["source"], r: Record<string, unknown>): JournalEntry => ({
+    at: String(r.created_at),
+    source,
+    event: String(source === "auth" ? r.event : r.action),
+    actor: null,
+    success: source === "auth" ? r.success === true : true,
+    detail: null,
+    ip: null,
+  });
+  return {
+    available: { auth: !auth.error, admin: !bo.error, offmarket: !om.error },
+    entries: [...auth.data.map((r) => ligne("auth", r)), ...bo.data.map((r) => ligne("admin", r)), ...om.data.map((r) => ligne("offmarket", r))],
   };
 }
 

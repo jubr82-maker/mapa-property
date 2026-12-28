@@ -7,7 +7,7 @@
 import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
-import { loadJournal, securitySignals, type JournalEntry } from "@/lib/pilotage/journal";
+import { loadJournal, loadRecentEvents, securitySignals, type JournalEntry } from "@/lib/pilotage/journal";
 import { Empty, GoLink, PageHeader, Pill, Section, Stat, Table, Td } from "@/components/admin/pilotage/ui";
 import Link from "next/link";
 import {
@@ -27,9 +27,13 @@ import { TexteEntier } from "@/components/ui/NomPropre";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeCoupee } from "@/components/admin/ListeCoupee";
 export const dynamic = "force-dynamic";
 
 const DAYS = 30;
+/** Lignes affichees au plus. */
+const LIGNES = 400;
 
 const eur = (v: unknown) =>
   typeof v === "number" ? formatPrice(v, "fr") : v === null || v === undefined ? "" : String(v);
@@ -42,14 +46,21 @@ export default async function JournalPage({
   await requireAdminPage();
   const params = parseJournalParams(await searchParams);
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_pilotage" });
-  const { available, entries } = await loadJournal(DAYS, 400);
-  const day = securitySignals(entries, 24);
-  const week = securitySignals(entries, 24 * 7);
+  const [{ available, entries, total }, recents] = await Promise.all([loadJournal(DAYS, LIGNES), loadRecentEvents(7)]);
+  // Compteurs sur TOUS les evenements de la semaine, pas sur les lignes affichees (IA47).
+  const day = securitySignals(recents.entries, 24);
+  const week = securitySignals(recents.entries, 24 * 7);
+  // Une source illisible : jamais « 0 », jamais « aucun evenement ».
+  const lus = (x: typeof available) => x.auth && x.admin && x.offmarket;
+  const complet = lus(available) && lus(recents.available);
+  const compte = (v: number, lu: boolean) => (lu ? v : t("unavailable_short"));
+  const semaine = (v: number, lu: boolean) => (lu ? t("signal_week", { n: v }) : undefined);
+  const ton = (v: number, lu: boolean) => (lu && !v ? ("ok" as const) : ("warning" as const));
 
   // Telephone (seconde passe, oct. 2026) : resume 7 jours, une ligne par
   // evenement, echecs et evenements sensibles par defaut, connexions
   // reussies regroupees par jour, filtres type et resultat, pages de 20.
-  const summary = journalSummary(entries);
+  const summary = journalSummary(recents.entries);
   const lines = journalLines(entries, params);
   const pageOf = paginate(lines, params.page);
   const shortLabel = (e: JournalEntry) => {
@@ -100,6 +111,8 @@ export default async function JournalPage({
         <StatutExplique statut="resultat.ok" compact><Pill tone="ok">{t("result_ok")}</Pill></StatutExplique>
         <StatutExplique statut="resultat.failed" compact><Pill tone="critical">{t("result_failed")}</Pill></StatutExplique>
       </p>
+      {complet ? null : <Empty>{t("journal_partial")} <ErreurExpliquee cle="commun.lecture" suite /></Empty>}
+      <ListeCoupee total={total} affichees={LIGNES} />
 
       <div className="space-y-5 md:hidden" data-admin-journal-mobile>
         <section aria-label={t("journal_summary_title")}>
@@ -107,10 +120,10 @@ export default async function JournalPage({
           <dl className="mt-2 grid grid-cols-2 gap-2">
             {(
               [
-                ["summary_sign_ins", summary.signIns, "neutral"],
-                ["summary_failures", summary.failures, summary.failures ? "warning" : "ok"],
-                ["summary_devices", summary.devices, summary.devices ? "warning" : "ok"],
-                ["summary_sensitive", summary.sensitive, "neutral"],
+                ["summary_sign_ins", compte(summary.signIns, recents.available.auth), "neutral"],
+                ["summary_failures", compte(summary.failures, recents.available.auth), ton(summary.failures, recents.available.auth)],
+                ["summary_devices", compte(summary.devices, recents.available.auth), ton(summary.devices, recents.available.auth)],
+                ["summary_sensitive", compte(summary.sensitive, recents.available.admin && recents.available.offmarket), "neutral"],
               ] as const
             ).map(([k, v, tone]) => (
               <div key={k} className={`min-w-0 rounded-xl border bg-bg-soft px-3 py-2 ${tone === "warning" ? "border-amber-500/60" : "border-ink/15"}`}>
@@ -139,9 +152,8 @@ export default async function JournalPage({
           </Link>
         </nav>
 
-        {(!available.admin || !available.auth) && <Empty>{t("journal_partial")}</Empty>}
         {pageOf.items.length === 0 ? (
-          <ListeVide cle={entries.length === 0 ? "journal.vide" : "journal.filtre"} />
+          lus(available) ? <ListeVide cle={entries.length === 0 ? "journal.vide" : "journal.filtre"} /> : null
         ) : (
           <ol className="divide-y divide-ink/10 rounded-2xl border border-ink/15 bg-bg-soft">
             {pageOf.items.map((line, i) => {
@@ -200,9 +212,9 @@ export default async function JournalPage({
       <div className="hidden space-y-12 md:block">
       <Section title={t("journal_alerts")} intro={t("journal_alerts_intro")}>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-          <Stat label={t("signal_failed_logins")} value={day.failedLogins} hint={t("signal_week", { n: week.failedLogins })} tone={day.failedLogins ? "warning" : "ok"} />
-          <Stat label={t("signal_new_devices")} value={day.newDevices} hint={t("signal_week", { n: week.newDevices })} tone={day.newDevices ? "warning" : "ok"} />
-          <Stat label={t("signal_deletions")} value={day.deletions} hint={t("signal_week", { n: week.deletions })} tone={day.deletions ? "warning" : "ok"} />
+          <Stat label={t("signal_failed_logins")} value={compte(day.failedLogins, recents.available.auth)} hint={semaine(week.failedLogins, recents.available.auth)} tone={ton(day.failedLogins, recents.available.auth)} />
+          <Stat label={t("signal_new_devices")} value={compte(day.newDevices, recents.available.auth)} hint={semaine(week.newDevices, recents.available.auth)} tone={ton(day.newDevices, recents.available.auth)} />
+          <Stat label={t("signal_deletions")} value={compte(day.deletions, recents.available.admin)} hint={semaine(week.deletions, recents.available.admin)} tone={ton(day.deletions, recents.available.admin)} />
         </div>
         <p className="text-sm">
           <GoLink href="/admin/securite">{t("journal_account_link")}</GoLink>
@@ -210,9 +222,8 @@ export default async function JournalPage({
       </Section>
 
       <Section title={t("journal_entries")}>
-        {(!available.admin || !available.auth) && <Empty>{t("journal_partial")}</Empty>}
         {entries.length === 0 ? (
-          <ListeVide cle="journal.vide" />
+          lus(available) ? <ListeVide cle="journal.vide" /> : null
         ) : (
           <Table head={[t("col_date"), t("col_category"), t("col_event"), t("col_actor"), t("col_result"), t("col_detail")]}>
             {entries.map((e, i) => (

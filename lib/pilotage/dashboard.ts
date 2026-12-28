@@ -2,7 +2,7 @@
 // aujourd'hui. Chaque point renvoie vers l'espace concerne.
 import { loadLeadsControl } from "@/lib/pilotage/leads-control";
 import { loadFormHealth, loadEmailLog, loadCronRuns } from "@/lib/pilotage/health";
-import { loadJournal, securitySignals } from "@/lib/pilotage/journal";
+import { loadRecentEvents, securitySignals } from "@/lib/pilotage/journal";
 import { loadBackupStatus, domainStatus } from "@/lib/pilotage/site-facts";
 import { loadListingQuality } from "@/lib/pilotage/listing-quality";
 import { LOGIN_BURST_THRESHOLD } from "@/lib/pilotage/config";
@@ -35,7 +35,7 @@ export async function loadDashboard(): Promise<{ items: ActionItem[]; checked: s
     loadLeadsControl(30),
     loadFormHealth(2),
     loadEmailLog(200),
-    loadJournal(2, 500),
+    loadRecentEvents(2),
     loadBackupStatus(),
     loadListingQuality(),
     loadCronRuns(20),
