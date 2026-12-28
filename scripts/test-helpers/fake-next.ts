@@ -6,6 +6,7 @@
 import * as nodeModule from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import "./json-exact.mjs";
 
 // Present dans Node 22.15 et suivants, absent des types installes.
 type Resolved = { url: string; format?: string; shortCircuit?: boolean };

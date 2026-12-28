@@ -12,6 +12,17 @@ import "./test-helpers/fake-next";
 import { FAKE_SUPABASE_URL, installFakeSupabase } from "./test-helpers/fake-supabase";
 import { lignesTarifs } from "./test-helpers/tarifs";
 
+// Horloge acceleree : toute attente d'une seconde ou plus (site et controle) dure
+// 20 fois moins. Leur ordre ne change pas, donc « le site repond avant la limite
+// du visiteur » reste verifie. Avant, ce controle durait 3 a 4 minutes, trop pour
+// la limite de 240 s de la suite complete.
+const ACCELERE = 20;
+const attendre = globalThis.setTimeout;
+const plusCourt = (ms?: number) => (ms && ms >= 1000 ? ms / ACCELERE : ms);
+globalThis.setTimeout = Object.assign(((f: () => void, ms?: number, ...a: []) => attendre(f, plusCourt(ms), ...a)) as typeof setTimeout, attendre);
+const delaiSignal = AbortSignal.timeout.bind(AbortSignal);
+AbortSignal.timeout = (ms) => delaiSignal(plusCourt(ms)!);
+
 const root = join(import.meta.dirname, "..");
 const lire = (p: string) => readFileSync(join(root, p), "utf8");
 const vrai = { log: console.log, info: console.info, warn: console.warn, error: console.error };
@@ -82,9 +93,9 @@ const { POST } = await import("../app/api/estimate/route");
 const { ouvrirFormulaire } = await import("../lib/security/formulaires-crypto");
 
 const CLIENT = "exemple1@domaine-test.lu";
-// Sans telephone : libphonenumber-js ne lit pas ses donnees sous tsx (tout numero y est
-// refuse). Le telephone est controle plus bas, sur l'e-mail interne lui-meme.
+const TELEPHONE = "+352 621 000 001";
 const corps = {
+  contactPhone: TELEPHONE, contactPhoneCountry: "+352",
   type: "appartement", state: "good", country: "LU", commune: "Steinfort", locality: "Steinfort", livingSurface: 85, condition: "good", energy: "D", bedrooms: 2,
   floorType: "middle", adresseBien: "1 rue de l'Exemple", contactFirstName: "Client", contactLastName: "Exemple Un", contactEmail: CLIENT,
   message: "Message fictif du client", rgpdConsent: true, locale: "fr", replyLang: "fr", delaiVente: "valeur_seule", visiteDemandee: false,
@@ -125,6 +136,7 @@ await test("tout marche : une ligne avec l'accord date, les deux e-mails, aucun 
   const r = await poster();
   assert.deepEqual([r.status, r.json.ok, r.lignes.length], [200, true, 1], JSON.stringify(r.json));
   assert.equal(r.lignes[0].consent, true);
+  assert.equal(r.lignes[0].contact_phone, TELEPHONE);
   assert.ok(dateProche(r.lignes[0].rgpd_consent_at));
   assert.deepEqual([r.interne.length, r.client.length], [1, 1]);
   assert.doesNotMatch(r.interne[0].text!, NON_ENREGISTREE);
@@ -155,7 +167,7 @@ await test("base en echec, e-mail interne recu : succes, et l'e-mail interne por
   assert.deepEqual([r.interne.length, r.client.length], [1, 1]);
   assert.match(r.interne[0].subject!, NON_ENREGISTREE);
   assert.match(r.interne[0].text!, NON_ENREGISTREE);
-  for (const x of ["Client Exemple Un", CLIENT, "1 rue de l'Exemple", "Message fictif du client", "Steinfort", new Date().toISOString().slice(0, 10)]) assert.ok(r.interne[0].text!.includes(x), x);
+  for (const x of ["Client Exemple Un", CLIENT, "1 rue de l'Exemple", TELEPHONE, "Message fictif du client", "Steinfort", new Date().toISOString().slice(0, 10)]) assert.ok(r.interne[0].text!.includes(x), x);
   assert.ok(db.tables.form_events.some((e) => e.form === "estimate" && e.outcome === "db_error"), "echec compte dans la sante des formulaires");
 });
 

@@ -2,6 +2,7 @@
 // aucune connexion ne sort de la machine, meme si un test lit .env.local.
 // Seules les adresses locales restent permises (faux serveur SMTP).
 import net from "node:net";
+import "./json-exact.mjs";
 
 const LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|::1|\[::1\])$/;
 const refuse = (host) => Object.assign(new Error(`reseau coupe pendant les tests (${host})`), { code: "ENETWORKOFF" });
