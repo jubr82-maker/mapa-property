@@ -16,13 +16,14 @@
 import { texteVersIA, type ValeurConnue } from "@/lib/conformite/versia";
 import { PERSONNES_MAPA } from "@/lib/crm/fiche";
 import { MOTS_COURANTS } from "@/lib/ia/mots-courants";
+import { ANNEES_LIEES, chiffresSimples, PRIX_LIES, remplacerTelephones, trouverTelephones } from "@/lib/ia/telephones";
 
-/** Une seule forme d'ecriture : chiffres pleine chasse, caracteres invisibles, espaces speciaux. */
+/** Une seule forme d'ecriture : chiffres de toute ecriture, caracteres invisibles, espaces speciaux. */
 export function normaliser(texte: string): string {
-  return String(texte ?? "")
-    .normalize("NFKC")
-    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF\u00AD]/g, "")
-    .replace(/[\u00A0\u202F\u2007\u2009]/g, " ");
+  return chiffresSimples(String(texte ?? "").normalize("NFKC"))
+    .replace(/[\p{Cf}\u034F\u115F\u1160\u3164\uFFA0\uFE00-\uFE0F]/gu, "")
+    .replace(/(?<=\d)\p{Me}/gu, "")
+    .replace(/\p{Zs}/gu, " ");
 }
 
 const sansAccent = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -229,8 +230,14 @@ export function nettoyerTexteVisiteur(texte: string, vocabulaire: ReadonlyMap<st
     if (m.mot.length >= 3) retires?.add(m.mot);
     return "[nom]";
   });
+  s = remplacerTelephones(s, () => "[téléphone]");
   s = s.replace(CADASTRE, " [cadastre] ").replace(NUMERO_CADASTRAL_SEUL, "[cadastre]").replace(NAISSANCE, "[naissance]");
-  s = texteVersIA(s, connues);
+  // Plages d'annees et fourchettes de prix : mises a l'abri, maskPii les
+  // prendrait pour un telephone (audit B1).
+  const plages: string[] = [];
+  const garder = (m: string) => `\uE010${String.fromCharCode(0xe200 + plages.push(m) - 1)}\uE011`;
+  s = texteVersIA(s.replace(ANNEES_LIEES, garder).replace(PRIX_LIES, garder), connues);
+  s = s.replace(/\uE010(.)\uE011/gu, (_m, c: string) => plages[c.charCodeAt(0) - 0xe200] ?? "");
   // Adresses retirees : suivies par le controle final (aucune ne doit ressortir ailleurs).
   const adresse = (m: string) => { if (m.trim().length >= 6) retires?.add(m.trim()); return "[adresse]"; };
   s = s.replace(RUE_NOMMEE, adresse).replace(RUE_DE, adresse);
@@ -297,8 +304,10 @@ export const DONNEES_PAR_TYPE: readonly { type: "email" | "telephone" | "iban" |
   { type: "naissance", re: NAISSANCE },
   { type: "cadastre", re: CADASTRE },
   { type: "cadastre", re: NUMERO_CADASTRAL_SEUL },
-  // Telephone international, puis portable et fixe luxembourgeois.
-  { type: "telephone", re: /(?:\+|\b00)\d{1,3}(?:[\s./()-]*\d){6,12}/g },
+  // Telephone international, puis portable et fixe luxembourgeois. Tous les
+  // separateurs : lib/ia/telephones.ts (audit B1). « 000 » n'est pas un
+  // indicatif : c'est la fin d'un prix (« 450 000 - 500 000 »).
+  { type: "telephone", re: /(?:\+|\b00(?!0))\d{1,3}(?:[\s./()-]*\d){6,12}/g },
   { type: "telephone", re: /\b6[2-9]1[\s./-]?\d{3}[\s./-]?\d{3}\b/g },
   { type: "telephone", re: /(?<![\d.,])\b\d{2}(?:[ .-]\d{2}){2,4}\b(?![ .-]?\d)(?!\s*(?:€|eur\b|euros?\b|m2|m²|%))/gi },
   { type: "telephone", re: /\b(?:t[ée]l(?:[ée]phone)?|gsm|mobile|portable|phone|telefon|handy|fax)\b\.?\s*:?\s*\d[\d\s./()-]{4,}\d/gi },
@@ -400,6 +409,7 @@ export function mettreReperes(
     signaler(o.signales, m.mot, "formule", true);
     return poser(m.mot);
   });
+  s = remplacerTelephones(s, poser);
   for (const re of MOTIFS_ANNONCE) {
     s = s.replace(re, (m) => {
       if (m.includes("[[R")) return m;
@@ -497,8 +507,10 @@ export function resteDouteux(texte: string, famille: "visiteur" | "annonce"): st
   if (SUITE_EN_LETTRES.test(s)) return "numero_en_lettres";
   if (/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,}/.test(s)) return "iban";
   if (/\b(?:cadastral|parcelle|parzelle|kataster)\w*[^\n]{0,20}\b\d{2,5}\/\d{2,6}\b/i.test(s)) return "cadastre";
+  if (trouverTelephones(s).length) return "numero";
   // Suite de 8 chiffres ou plus : ni date, ni annees, ni montant.
-  for (const m of s.matchAll(/(?<![\d.,])\+?\d(?:[ ./()-]{0,2}\d){7,}/g)) {
+  const horsPrix = s.replace(PRIX_LIES, (m) => "x".repeat(m.length));
+  for (const m of horsPrix.matchAll(/(?<![\d.,])\+?\d(?:[ ./()-]{0,2}\d){7,}/g)) {
     const brut = m[0].trim();
     if (UNITE.test(s.slice((m.index ?? 0) + m[0].length))) continue;
     if (/^\d{1,2}[ ./-]\d{1,2}[ ./-]\d{4}(?:[ -]+\d{1,2}[ ./-]\d{1,2}[ ./-]\d{4})?$/.test(brut) || /^\d{4}-\d{2}-\d{2}$/.test(brut)) continue;

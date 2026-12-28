@@ -12,6 +12,7 @@
 // Majuscules et accents ne comptent pas.
 import { cleMot, DONNEES_PAR_TYPE, NOMS_FREQUENTS, PARTICULE, PAS_UN_NOM } from "@/lib/ia/nettoyage";
 import { MOTS_COURANTS } from "@/lib/ia/mots-courants";
+import { trouverTelephones } from "@/lib/ia/telephones";
 import { LU_PLACES } from "@/lib/geo/lu-localities";
 
 export type Barriere = "formule" | "contact" | "donnee";
@@ -304,6 +305,9 @@ const ADRESSES_LIBRES: RegExp[] = [
  * numero cadastral, date de naissance.
  */
 export function barriereDonnees(texte: string): Blocage | null {
+  // Audit B1 : telephone, quels que soient les separateurs (lib/ia/telephones.ts).
+  const tel = trouverTelephones(texte)[0];
+  if (tel) return { barriere: "donnee", type: "telephone", passage: extrait(texte, tel.debut, tel.fin), mot: texte.slice(tel.debut, tel.fin) };
   const candidats: { type: string; re: RegExp }[] = [
     ...DONNEES_PAR_TYPE,
     ...ADRESSES_LIBRES.map((re) => ({ type: "adresse", re })),

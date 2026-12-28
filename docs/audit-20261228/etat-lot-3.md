@@ -1,0 +1,40 @@
+# État du lot 3 (IA)
+
+Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
+
+| Défaut | État | Preuve |
+|---|---|---|
+| B1 | CORRIGÉ | Commit « Audit B1 : aucun téléphone ne part vers une IA ». Contrôle `scripts/test-audit-3-telephones.mts` : 7 échecs sur 7 avant, 9 réussis sur 9 après. 2092 écritures de numéros fictifs, dans 3 phrases de visiteur et 2 phrases d'annonce, par la vraie passerelle ; aucun corps envoyé ne contient le numéro. |
+| B2 à B14, B19 à B23 (fichiers du lot 3) | RESTANT | Vague 3, lot 3 |
+
+## Ce qui a changé pour B1
+
+- `lib/ia/telephones.ts` (nouveau) : repère un numéro par sa suite de chiffres, quel que soit le séparateur, avec ou sans indicatif.
+- `lib/ia/barrieres.ts` : la barrière 3 s'en sert en premier et refuse l'envoi.
+- `lib/ia/nettoyage.ts` : le masquage du visiteur, les repères d'une annonce et le contrôle final s'en servent aussi. `normaliser` retire tous les signes invisibles et lit les chiffres de toute écriture.
+- Deux assouplissements voulus, pour des textes légitimes bloqués avant ce travail : une fourchette de prix ronds (« 450 000 - 500 000 € ») et une plage d'années (« 2015/2018 ») passent maintenant.
+
+## Limites connues
+
+- Une liste séparée par des virgules, qui ne fait que monter ou descendre, sans mot qui annonce un téléphone, reste une liste : « 21, 23, 45 » passe. Avec « rappelez-moi au » ou « tél. », elle est bloquée.
+- Une liste qui ressemble vraiment à un numéro est bloquée : « 621, 123, 456 » sans unité, même s'il s'agit de surfaces. Avec « m² » à la fin, elle passe.
+- Chez un visiteur, une date complète et une colonne de 8 chiffres ou plus étaient déjà masquées par `lib/security/mask-pii.ts`. Inchangé : une date peut être une date de naissance. La question part quand même.
+- Pour la vague 3 : six chiffres collés dans une annonce et numéros en lettres (B6), numéro coupé par des balises HTML (B3 : passer `trouverTelephones` sur le texte sans balises).
+
+## Demandes à un autre lot
+
+- Lot 6, `lib/security/mask-pii.ts:33 et 55` : `maskPii` garde l'ancienne règle de séparateurs. Il n'est plus la seule protection avant l'IA, mais il sert seul pour `chatbot_logs` et `elena_unanswered` (B12). Remplacer ses deux règles de téléphone par `remplacerTelephones` de `lib/ia/telephones.ts`, ou me laisser le faire avec B12 en vague 3.
+- Lot 6, `supabase/sql/45_securite.sql:264-290` : la copie SQL `pii_mask` a la même faiblesse. À revoir par un nouveau fichier SQL.
+- Lot 6, `scripts/test-tout.mjs` : vérifier que le nouveau contrôle y est lancé.
+
+## Décisions de Julien
+
+Aucune pour B1.
+
+## Refus et écarts
+
+- Aucun refus de permission.
+- Écart, règle 2 : mes deux premières commandes ont utilisé cat, grep, ls et head, avant ou pendant la lecture de la règle. Elles ont lu les consignes, des titres de l'inventaire et des noms de fichiers. Plus aucune ensuite. Une boucle du terminal a aussi lancé les contrôles à la suite, avec printf pour le code de sortie.
+- Écart, règle 6 : test-garde-ia, test-chantier2a-versia, test-serie2 et test-serie5 lancés sans les avoir lus avant, réseau coupé par no-network.mjs. Tous réussis.
+- `tsc` : deux erreurs, toutes dans `scripts/test-audit-4-estimation.mts` (lot 4, travail en cours). Aucune dans mes fichiers.
+- `test-donnees-fictives` échoue sur de nombreux fichiers d'autres lots, dont des captures non suivies. Mon fichier y était signalé pour un libellé, corrigé ensuite ; contrôle relancé après.
