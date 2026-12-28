@@ -8,12 +8,16 @@
 //
 // Usage (depuis la racine du depot, Terminal.app) :
 //   node --import tsx scripts/restore-backup.mjs --latest --sql-out ~/restauration.sql
-//   node --import tsx scripts/restore-backup.mjs --latest --target "postgresql://..."
+//   read -s "RESTORE_DB_URL?Adresse : " && export RESTORE_DB_URL
+//   node --import tsx scripts/restore-backup.mjs --latest
 // Quelle sauvegarde : --latest | --key <objet R2> | --file <chemin local>.
 // Quoi faire :
-//   --sql-out <fichier>      ecrit le SQL sans toucher a aucune base ;
-//   --target <adresse>       execute le SQL avec psql. La base doit etre VIDE
-//                            (aucune table dans le schema public).
+//   --sql-out <fichier>      ecrit le SQL sans toucher a aucune base. Jamais
+//                            dans le dossier d'un projet : refuse.
+//   RESTORE_DB_URL           adresse de la base ou executer le SQL avec psql.
+//                            La base doit etre VIDE (aucune table dans le schema
+//                            public). --target <adresse> marche aussi, mais
+//                            seulement sans mot de passe.
 //   --donnees-seulement      base DEJA PREPAREE : la structure n'est pas
 //                            touchee, seules les lignes sont remises. Refus si
 //                            une table contient deja une ligne.
@@ -39,6 +43,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { createInterface } from "node:readline/promises";
+import { environnementPg, lireCible, refuserDansUnProjet } from "./restauration/outils-pg.mjs";
 
 const execFileP = promisify(execFile);
 const PRODUCTION_REF = "dutfkblygfvhhwpzxmfz";
@@ -330,10 +335,12 @@ async function confirm(expected, question) {
 }
 
 async function main() {
-  const target = arg("target");
+  const target = lireCible(arg("target"), process.env.RESTORE_DB_URL);
+  const sqlOut = arg("sql-out");
+  if (sqlOut) await refuserDansUnProjet(sqlOut);
   const donneesSeulement = flag("donnees-seulement");
   const viderAvant = flag("vider-avant");
-  if (viderAvant && !target) throw new Error("--vider-avant demande --target : jamais dans un fichier SQL, qui pourrait etre lance ailleurs.");
+  if (viderAvant && !target) throw new Error("--vider-avant demande une base cible (RESTORE_DB_URL) : jamais dans un fichier SQL, qui pourrait etre lance ailleurs.");
   if (viderAvant && target.includes(PRODUCTION_REF)) throw new Error("--vider-avant est interdit sur la base de production.");
   const comptes = process.argv.flatMap((a, i) => (a === "--compte" ? [(process.argv[i + 1] ?? "").split("=")] : []));
 
@@ -358,20 +365,20 @@ async function main() {
     if (donneesSeulement) throw new Error("--donnees-seulement ne marche qu'avec une sauvegarde de nuit.");
   }
 
-  const sqlOut = arg("sql-out");
   if (sqlOut) {
     await writeFile(sqlOut, sql, { mode: 0o600 });
     log(`SQL ecrit dans ${sqlOut} (aucune base modifiee). Il contient des donnees personnelles : le supprimer apres usage.`);
   }
   if (!target) {
-    if (!sqlOut) log("aucune cible : indiquer --target <adresse postgresql> ou --sql-out <fichier>.");
+    if (!sqlOut) log("aucune cible : mettre l'adresse dans RESTORE_DB_URL, ou indiquer --sql-out <fichier>.");
     return;
   }
   const bin = await psqlBin();
   if (target.includes(PRODUCTION_REF)) {
     await confirm(PROD_CONFIRMATION, "ATTENTION : la cible est la base de PRODUCTION.");
   }
-  const { stdout } = await execFileP(bin, [target, "-tAc", "select count(*) from pg_tables where schemaname = 'public'"]);
+  const env = environnementPg(target);
+  const { stdout } = await execFileP(bin, ["-tAc", "select count(*) from pg_tables where schemaname = 'public'"], { env });
   const presentes = Number(stdout.trim());
   if (presentes > 0) {
     if (!donneesSeulement) throw new Error(`la base cible contient deja ${presentes} tables. Utiliser une base vide, ou --donnees-seulement si sa structure est deja prete.`);
@@ -382,7 +389,7 @@ async function main() {
   try {
     await writeFile(file, sql, { mode: 0o600 });
     log(`execution dans ${mask(target)}`);
-    const { stderr } = await execFileP(bin, [target, "-v", "ON_ERROR_STOP=1", "-q", "-f", file], { maxBuffer: 1024 * 1024 * 64 });
+    const { stderr } = await execFileP(bin, ["-v", "ON_ERROR_STOP=1", "-q", "-f", file], { env, maxBuffer: 1024 * 1024 * 64 });
     const avertissements = stderr.split("\n").filter((l) => l.includes("WARNING")).map((l) => l.replace(/^.*WARNING:\s*/, ""));
     for (const a of avertissements) log(`A VERIFIER : ${mask(a)}`);
     log(`restauration terminee, ${avertissements.length} point(s) a verifier.`);

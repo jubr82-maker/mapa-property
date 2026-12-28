@@ -36,6 +36,15 @@ Vague 1 : E1, E2 et E3, avec E4, E5 et E8 dans le mouvement d'E1, et D36 dans ce
 | C7 | CORRIGÉ pour test-security | Toute forme d'export inconnue, et tout « use server » dans une fonction, font échouer. Même contrôle |
 | H13 | CORRIGÉ, à lancer par Julien | Nombres minimaux, tous les noms de clés, un gestionnaire illisible ou une partie non faite sont des échecs et plus des notes. Même contrôle ; `test-security` jamais lancé |
 | D6, H14 | CORRIGÉ, à lancer par Julien | `test-tout` affiche chaque script réservé avec sa raison, exige 150 tests au moins, refuse un test qui ouvre un fichier de clés même par un import, et ne dit plus « tous ». `scripts/test-audit-6-tout.mts` : en échec avant (rien ne pouvait être importé sans tout lancer), 5 réussis après. `test-tout` jamais lancé |
+| E16, I84 | CORRIGÉ | `lib/backup/export.ts` trie sur toute la clé et compare le nombre lu à celui de la base ; un écart fait échouer la sauvegarde. `scripts/test-audit-6-sauvegarde.mts` : 12 échecs avant, 13 réussis après |
+| E20 | CORRIGÉ | Le fichier envoyé est relu et déchiffré avant toute suppression d'une ancienne sauvegarde ; une forte baisse de lignes est dite en tête de l'e-mail. Même contrôle |
+| E21, E22 | CORRIGÉ | Une sauvegarde par jour gardée sur 30 jours, plus les cinq dernières ; la sauvegarde à la main ne retire que les siennes. Même contrôle |
+| E23, D20 | CORRIGÉ | Le mot de passe de la base n'est plus dans la ligne de commande : variable `RESTORE_DB_URL`. Une adresse avec mot de passe tapée dans la commande est refusée. Même contrôle |
+| E15 | CORRIGÉ | Aucune copie en clair dans un dossier de projet ; motifs exclus de git et de Vercel. Même contrôle |
+| D11 | CORRIGÉ pour la sauvegarde | Codes seulement (`codeErreur`, `lib/security/safe-log.ts`). Le reste est dans `lib/pilotage` : voir « Demandes », lot 8 |
+| D33 | CORRIGÉ pour la sauvegarde | Même correction. Le détail de PageSpeed dépend de `lib/pilotage/psi.ts`, lot 8 |
+| E19 | CORRIGÉ | `docs/securite/plan-de-reprise.md` suit la vraie procédure |
+| E39 | PRÉPARÉ POUR JULIEN | La structure complète arrive avec le SQL 80b (voir E3) |
 
 ## Demandes à un autre lot
 

@@ -19,6 +19,12 @@
 /scripts
 /._*
 
+# Sauvegardes et SQL de restauration, ou qu'ils soient : donnees de clients (E15)
+restauration*.sql
+*.sql.gz
+*.sql.gz.enc
+*.json.gz.enc
+
 # Sources de marque (le site utilise les copies de public/)
 /brand-source
 /brand-sources

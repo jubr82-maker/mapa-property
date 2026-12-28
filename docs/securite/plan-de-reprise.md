@@ -49,12 +49,13 @@ Signes : page modifiée, publicité ou redirection, alerte Google, bandeau rouge
 
 La sauvegarde de la nuit contient toutes les tables. Au pire, une journée de données est perdue. Les e-mails reçus à chaque demande permettent de ressaisir les demandes de la journée.
 
-1. **Stopper les dégâts.** Vercel, Settings, Cron Jobs : désactiver les tâches. Sans cela, la sauvegarde de la nuit suivante copierait la base abîmée. Les 30 dernières nuits restent gardées.
+1. **Stopper les dégâts.** Vercel, Settings, Cron Jobs : désactiver les tâches. Sans cela, la sauvegarde de la nuit suivante copierait la base abîmée. Les 30 derniers jours restent gardés.
 2. Changer `SUPABASE_SERVICE_ROLE_KEY` et le mot de passe de la base si l'effacement n'est pas une erreur de votre part.
 3. Vérifier la dernière sauvegarde saine : `node --import tsx scripts/restauration/verifier-sauvegarde.mjs` (ajouter `--key` pour choisir une autre nuit).
 4. Créer un **nouveau projet Supabase vide**, région Stockholm (eu-north-1). Ne jamais restaurer par dessus la base abîmée : elle sert encore de preuve.
 5. **Avant** de restaurer, recréer dans ce projet chaque compte de l'admin avec la même adresse e-mail (Authentication, Users). Les mots de passe ne sont pas dans la sauvegarde.
 6. Suivre `docs/sauvegarde.md`, « Restaurer une sauvegarde », cas « Dans un projet vide ». Une sauvegarde qui finit par `structure=complete` ramène tables, lignes, fonctions, vues, déclencheurs, droits et règles : aucun autre SQL à lancer. Sinon, suivre « Ancienne sauvegarde ».
+   Ne pas essayer de reconstruire la base en relançant tous les SQL du projet : plusieurs anciens fichiers s'arrêtent en erreur, et les premières tables n'ont pas de fichier de création. La structure vient de la sauvegarde (SQL 80b), pas des SQL.
 7. Remettre les photos et documents depuis la copie de nuit : même page, « Remettre les photos et documents ». Les vidéos viennent de la copie mensuelle sur disque.
 8. Contrôler : relancer `45_securite.sql` et `80_fermer_lecture_documents.sql`, OK partout. Se connecter à l'admin et remettre la double authentification.
 9. Vercel : changer `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, puis redéployer. L'adresse Supabase est aussi écrite dans `lib/image-hosts.ts` : la changer dans le code.

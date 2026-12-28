@@ -60,6 +60,12 @@ scripts/output/
 # Rapport d'audit interne (carte des vulnérabilités, ne jamais versionner)
 /AUDIT_CONFORMITE.md
 
+# Sauvegardes et SQL de restauration : donnees de clients (audit du 28 dec. 2026, E15)
+restauration*.sql
+*.sql.gz
+*.sql.gz.enc
+*.json.gz.enc
+
 # Sources brutes volumineuses (cf. docs/REGISTRE_LOCALITES.md)
 data/sources/
 data/caclr/

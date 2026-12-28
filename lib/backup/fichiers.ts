@@ -16,6 +16,7 @@ import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { decryptBackup, encryptBackup, parseBackupKey } from "@/lib/backup/crypto";
 import { stampOf, type StoredObject } from "@/lib/backup/rotation";
+import { codeErreur } from "@/lib/security/safe-log";
 
 export const PREFIXE_OBJETS = "fichiers/objets/";
 export const PREFIXE_INVENTAIRES = "fichiers/inventaires/";
@@ -115,7 +116,7 @@ export async function copierFichiers(d: DepsFichiers): Promise<ResultatFichiers>
   try {
     r = await passage(d);
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
+    const message = codeErreur(e);
     r = { ok: false, complet: false, detail: `echec ${message}`.slice(0, 300), cause: causeSauvegarde(message), fichiers: 0, copies: 0 };
   }
   await d.noter(TACHE_FICHIERS, r.ok, r.detail).catch(() => undefined);

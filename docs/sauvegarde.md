@@ -16,8 +16,14 @@ copie chiffrée hors de Supabase, dans Cloudflare R2.
   public), sous le préfixe `backups/nightly/`. Chaque sauvegarde a deux
   fichiers : `<date>.json.gz.enc` (la sauvegarde) et `<date>.counts.json`
   (nombres de lignes par table, sans aucun contenu).
-- Conservation : les 30 sauvegardes les plus récentes ; la tâche supprime
-  elle-même les plus anciennes.
+- Contrôles de chaque nuit : le nombre de lignes lues est comparé à celui que
+  compte la base, puis le fichier déposé est relu et déchiffré. Un écart ou un
+  fichier abîmé compte comme un échec, et aucune ancienne sauvegarde n'est
+  alors effacée. Si une table perd plus de la moitié de ses lignes, l'e-mail du
+  matin le dit dans son objet.
+- Conservation : une sauvegarde par jour pendant 30 jours, et les cinq
+  dernières quoi qu'il arrive ; la tâche supprime elle-même les plus anciennes.
+  Des lancements à la main ne chassent donc plus l'historique.
 
 ## Ce qui n'est PAS sauvegardé
 
@@ -152,11 +158,15 @@ confirmation tapée.
    **la même adresse e-mail** qu'avant. Sans cela, le script s'arrête et le dit.
 4. Bouton « Connect » du projet : copier l'adresse « Session pooler »
    (`postgresql://...`, port 5432) et y mettre le mot de passe de la base.
-5. Restaurer :
+5. Restaurer. L'adresse se colle après la deuxième ligne, sans s'afficher :
+   elle contient un mot de passe et ne doit pas rester dans l'historique du
+   Terminal (une adresse avec mot de passe dans la commande est refusée).
 
    ```
    cd ~/Projects-Claude/mapa-property-nextjs
-   node --import tsx scripts/restore-backup.mjs --latest --nouvelle-adresse "https://NOUVEAU.supabase.co" --target "postgresql://..."
+   read -s "RESTORE_DB_URL?Adresse de la base : " && export RESTORE_DB_URL
+   node --import tsx scripts/restore-backup.mjs --latest --nouvelle-adresse "https://NOUVEAU.supabase.co"
+   unset RESTORE_DB_URL
    ```
 
    `--nouvelle-adresse` change l'adresse de l'ancien projet dans les liens des
@@ -222,12 +232,10 @@ C'est long et incertain : lancer le SQL 80b dès maintenant évite ce cas.
 ### Règles communes
 
 - Pour lire le SQL sans rien toucher : `--sql-out ~/restauration.sql`, sans
-  `--target`. Écrire ce fichier **hors du projet**, et le supprimer après : il
-  contient toutes les données en clair.
+  base cible. Ce fichier contient toutes les données en clair : le script refuse
+  de l'écrire dans le dossier d'un projet. Le supprimer après usage.
 - Si la cible est la base du site en ligne, le script fait taper
   `RESTAURER EN PRODUCTION dutfkblygfvhhwpzxmfz`. Toute autre réponse annule.
-- L'adresse `postgresql://...` contient un mot de passe et reste dans
-  l'historique du Terminal : le changer après l'essai.
 - Après un essai, supprimer le projet d'essai : il contient les vraies données
   des clients.
 
@@ -236,7 +244,8 @@ C'est long et incertain : lancer le SQL 80b dès maintenant évite ce cas.
 `pnpm backup` (scripts/backup-supabase-to-r2.mjs) reste disponible depuis le
 Mac : `pg_dump` complet en SQL, compressé, puis chiffré avec
 `BACKUP_ENCRYPTION_KEY` (étape 1, 07/12/2026 : avant, le fichier partait en
-clair), déposé sous `backups/` et gardé 30 jours. Sans la clé dans
+clair), déposé sous `backups/` et gardé 30 jours (les cinq dernières toujours).
+Elle ne touche jamais aux sauvegardes de la nuit. Sans la clé dans
 `.env.local`, la commande s'arrête avant d'exporter. Elle se restaure avec le
 même script : `--key backups/backup-<date>.sql.gz.enc`.
 

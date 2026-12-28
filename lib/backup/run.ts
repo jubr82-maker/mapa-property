@@ -29,6 +29,7 @@ export async function runBackupNow(origin: "nuit" | "manuelle"): Promise<Nightly
     put: async (key, body, type) => {
       await uploadBackupToR2(body, key, type);
     },
+    read: (key) => getBackupFromR2(key),
     list: (prefix) => listBackupR2Objects(prefix),
     remove: (key) => deleteBackupFromR2(key),
     record: (task, ok, detail) => recordCronRun(task, ok, origin === "manuelle" ? `manuelle : ${detail}` : detail),

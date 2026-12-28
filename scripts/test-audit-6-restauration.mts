@@ -41,7 +41,12 @@ const source = read("scripts/restore-backup.mjs");
 const importsSurs = !/^import .*["']dotenv/m.test(source) && !/^(?:const .*= )?await import\(/m.test(source) && !/^config\(/m.test(source);
 await test("D36 : importer le script de restauration n'ouvre aucun fichier de cles", () => {
   assert.ok(importsSurs, "dotenv ou un module du projet est charge des l'import");
-  for (const m of source.matchAll(/^import .* from "([^"]+)";/gm)) assert.ok(m[1].startsWith("node:"), m[1]);
+  // Un seul module du projet est admis, et il est soumis a la meme regle.
+  const outils = "./restauration/outils-pg.mjs";
+  for (const m of source.matchAll(/^import .* from "([^"]+)";/gm)) assert.ok(m[1].startsWith("node:") || m[1] === outils, m[1]);
+  const code = read("scripts/restauration/outils-pg.mjs");
+  for (const m of code.matchAll(/^import .*["']([^"']+)["'];/gm)) assert.ok(m[1].startsWith("node:"), m[1]);
+  assert.doesNotMatch(code, /import\(|dotenv|loadEnvFile|createRequire/);
 });
 if (!importsSurs) {
   // Ancien code : on s'arrete la, plutot que d'ouvrir le fichier de cles.

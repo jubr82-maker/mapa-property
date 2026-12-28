@@ -44,6 +44,8 @@ const {
   isBackupR2Configured,
 } = await import("../lib/r2.ts");
 const { encryptBackup, parseBackupKey } = await import("../lib/backup/crypto.ts");
+const { manuellesAEffacer } = await import("../lib/backup/rotation.ts");
+const { environnementPg } = await import("./restauration/outils-pg.mjs");
 
 const PROJECT_REF = "dutfkblygfvhhwpzxmfz";
 const PREFIX = "backups/";
@@ -93,18 +95,19 @@ async function runPgDump({ binary, dbUrl, outFile }) {
   // ne sont pas valides pour une restauration cross-environnement Supabase
   // (utilisateurs/roles differents entre projets).
   // Format plain SQL (default) : restaurable via psql, lisible, gzip-friendly.
+  // Adresse et mot de passe par l'environnement, jamais en argument (D20, E23).
+  const connexion = environnementPg(dbUrl);
   const args = [
-    dbUrl,
     "--no-owner",
     "--no-privileges",
     "--format=plain",
     "--file",
     outFile,
   ];
-  log(`> pg_dump ${maskDbUrl(dbUrl)} --no-owner --no-privileges --format=plain --file ${outFile}`);
+  log(`> pg_dump (base ${connexion.PGHOST}) --no-owner --no-privileges --format=plain --file ${outFile}`);
   try {
     const { stderr } = await execFileP(binary, args, {
-      env: process.env,
+      env: connexion,
       maxBuffer: 1024 * 1024 * 1024, // 1 GB safety
     });
     if (stderr) {
@@ -187,23 +190,15 @@ async function main() {
     log(`  uploaded   : ${result.key} (${result.size} bytes)`);
 
     // --- Rotation 30 jours ---
-    log(`rotation : suppression des backups > ${RETENTION_DAYS} jours`);
-    const cutoff = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;
-    const all = await listBackupR2Objects(PREFIX);
-    log(`  ${all.length} objets dans ${PREFIX}`);
-    let deleted = 0;
-    for (const obj of all) {
-      if (!obj.lastModified) continue;
-      if (obj.lastModified.getTime() < cutoff) {
-        await deleteBackupFromR2(obj.key);
-        log(
-          `  - delete ${obj.key} (${obj.lastModified.toISOString().slice(0, 10)})`,
-        );
-        deleted++;
-      }
+    // Les sauvegardes de la nuit ne sont jamais touchees d'ici (E22).
+    log(`rotation : sauvegardes manuelles de plus de ${RETENTION_DAYS} jours, les cinq dernieres toujours gardees`);
+    const all = await listBackupR2Objects(`${PREFIX}backup-`);
+    const aEffacer = manuellesAEffacer(all, Date.now(), RETENTION_DAYS);
+    for (const cle of aEffacer) {
+      await deleteBackupFromR2(cle);
+      log(`  - delete ${cle}`);
     }
-    const kept = all.length - deleted;
-    log(`  rotation terminee : ${deleted} supprime(s), ${kept} conserve(s) (incluant celui qu'on vient d'uploader)`);
+    log(`  rotation terminee : ${aEffacer.length} supprime(s), ${all.length - aEffacer.length} conserve(s)`);
 
     log("OK — backup termine avec succes.");
   } catch (e) {

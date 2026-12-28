@@ -22,6 +22,11 @@ export type BackupReportInput = {
 const mb = (n: number) => formatDecimal(n / 1048576, "fr", { maxDecimals: 2 });
 const int = (n: number) => formatNumber(n, "fr");
 
+/** Tables qui ont perdu plus de la moitie de leurs lignes depuis la veille, ou qui ont disparu (au moins 10 lignes la veille). */
+export function tablesEnBaisse(counts: Record<string, number>, prev: Record<string, number> | null): string[] {
+  return Object.entries(prev ?? {}).filter(([t, n]) => n >= 10 && (counts[t] ?? 0) < n / 2).map(([t]) => t).sort();
+}
+
 export function buildBackupReport(input: BackupReportInput, t: T): { subject: string; text: string } {
   const f = input.files;
   const files = t(!f ? "files_none" : !f.ok ? "files_failed" : f.complete ? "files_ok" : "files_progress", { count: int(f?.count ?? 0) });
@@ -42,9 +47,11 @@ export function buildBackupReport(input: BackupReportInput, t: T): { subject: st
       return t(d === 0 ? "row_line_same" : "row_line_delta", { table, count: int(n), delta: d > 0 ? `+${int(d)}` : `-${int(-d)}` });
     });
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const baisses = tablesEnBaisse(counts, prev);
   return {
-    subject: t("subject_success", { date: input.date }),
+    subject: t(baisses.length ? "subject_drop" : "subject_success", { date: input.date }),
     text: [
+      ...(baisses.length ? [t("drop_intro"), ...baisses.map((table) => t("drop_line", { table, before: int(prev![table]), count: int(counts[table] ?? 0) })), ""] : []),
       t("success_intro", { date: input.date }),
       t("size", { size: mb(input.sizeBytes ?? 0) }),
       t("total_rows", { count: int(total), tables: Object.keys(counts).length }),

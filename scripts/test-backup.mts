@@ -53,6 +53,7 @@ function fakeDeps(over: Partial<NightlyDeps> = {}) {
   const deps: NightlyDeps = {
     exportDb: async () => payload,
     put: async (k, b) => void store.set(k, b),
+    read: async (k) => store.get(k) ?? Buffer.alloc(0),
     list: async (p) => [...store.keys()].filter((k) => k.startsWith(p)).map((key) => ({ key })),
     remove: async (k) => void store.delete(k),
     record: async (task, ok, detail) => void records.push({ task, ok, detail }),
