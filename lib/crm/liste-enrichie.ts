@@ -52,9 +52,10 @@ async function parPaquets(ids: readonly string[], lire: (paquet: string[]) => Pr
  * Contacts lies a la conformite sans etre eux-memes partie (I154) : societe
  * representee par un mandataire, beneficiaire effectif, representant ou
  * beneficiaire cite dans la fiche d'une societe cliente. Jamais a anonymiser.
+ * parReference : reference d'un contact (ou d'une fiche qu'il a absorbee) vers son identifiant.
  * null : reponse impossible (panne ou fiche illisible), rien n'est propose.
  */
-async function liesALaConformite(svc: SupabaseClient, contacts: ReadonlyMap<string, ContactLu>, seulement: string[] | null): Promise<Set<string> | null> {
+async function liesALaConformite(svc: SupabaseClient, parReference: ReadonlyMap<string, string>, seulement: string[] | null): Promise<Set<string> | null> {
   const lies = new Set<string>();
   let panne = false;
   const verifier = (e: Erreur) => { if (e && !sqlAbsent(e)) panne = true; };
@@ -68,7 +69,6 @@ async function liesALaConformite(svc: SupabaseClient, contacts: ReadonlyMap<stri
   };
   await Promise.all([colonne("crm_parties", "societe_representee_id"), colonne("kyc_beneficiaires", "personne_id"), colonne("kyc_beneficiaires", "societe_id")]);
 
-  const parReference = new Map([...contacts.values()].map((c) => [c.reference, c.id]));
   const societes = await toutes((de, a) => svc.from("crm_contacts").select("id,fiche_complete").eq("type_contact", "societe").not("fiche_complete", "is", null).order("id").range(de, a));
   verifier(societes.erreur);
   const cites = new Map<string, string[]>();
@@ -141,15 +141,36 @@ async function enrichir(
 ): Promise<ListeEnrichie> {
   const contacts = new Map(liste.contacts.map((c) => [c.id, c]));
   const ids = [...contacts.keys()];
-  // Restreint : seulement les lignes de ces contacts (sinon toute la table).
-  const filtreIds = ids.length ? ids : ["00000000-0000-0000-0000-000000000000"];
-  function seul<Q>(q: Q, col = "contact_id"): Q {
-    return restreint ? (q as unknown as { in: (c: string, v: string[]) => Q }).in(col, filtreIds) : q;
-  }
 
   // Panne d'une lecture (une table pas encore creee n'est pas une panne).
   let incomplet = false;
   const verifier = (erreur: Erreur) => { if (erreur && !sqlAbsent(erreur)) incomplet = true; };
+
+  // Fiches absorbees par une fusion : leurs demandes, envois et liens restent a leur nom, ils comptent pour la fiche gardee.
+  const absorbees = new Map<string, { dans: string; reference: string }>();
+  for (let suite: string[] | null = restreint ? ids : null; !suite || suite.length; ) {
+    const de: string[] | null = suite;
+    const r = await toutes((d, a) => {
+      const q = svc.from("crm_contacts").select("id,reference,fusionne_dans");
+      return (de ? q.in("fusionne_dans", de) : q.not("fusionne_dans", "is", null)).order("id").range(d, a);
+    });
+    verifier(r.erreur);
+    suite = r.lignes.map((x) => String(x.id)).filter((id) => !absorbees.has(id));
+    for (const x of r.lignes) absorbees.set(String(x.id), { dans: String(x.fusionne_dans), reference: String(x.reference) });
+    if (!de) break;
+  }
+  const garde = (v: unknown): string => {
+    let id = String(v);
+    // Borne : une boucle dans les donnees ne bloque pas la page.
+    for (let i = 0; i < 50 && absorbees.has(id); i++) id = absorbees.get(id)!.dans;
+    return id;
+  };
+
+  // Restreint : seulement les lignes de ces contacts (sinon toute la table).
+  const filtreIds = ids.length ? [...ids, ...absorbees.keys()] : ["00000000-0000-0000-0000-000000000000"];
+  function seul<Q>(q: Q, col = "contact_id"): Q {
+    return restreint ? (q as unknown as { in: (c: string, v: string[]) => Q }).in(col, filtreIds) : q;
+  }
 
   // SQL 60 : saluer par le prenom, anonymisation. SQL 61 : client marque a la main, connu personnellement.
   let sql60 = true;
@@ -174,7 +195,7 @@ async function enrichir(
     if (r.erreur) sql59 = !sqlAbsent(r.erreur);
     verifier(r.erreur);
     for (const x of r.lignes) {
-      const cid = String(x.contact_id);
+      const cid = garde(x.contact_id);
       const l = demandes.get(cid) ?? [];
       l.push({ id: String(x.id), le: txt(x.recue_le) ?? txt(x.creee_le), origine: txt(x.origine), type: txt(x.type), categorie: txt(x.categorie), etape: txt(x.etape), ville: txt(x.ville), produit: txt(x.produit), bien_id: txt(x.bien_id) });
       demandes.set(cid, l);
@@ -190,7 +211,9 @@ async function enrichir(
   const affaireDe = new Map(affairesBrut.map((a) => [String(a.id), a]));
   const partIds = parties.lignes.map((p) => String(p.id));
   const dossiers = await parPaquets(partIds, (p) => svc.from("kyc_dossiers").select("partie_id,decision,valide_le").in("partie_id", p), verifier);
-  const lies = await liesALaConformite(svc, contacts, restreint ? filtreIds : null);
+  const references = new Map([...[...absorbees].map(([id, x]) => [x.reference, garde(id)] as const), ...[...contacts.values()].map((c) => [c.reference, c.id] as const)]);
+  const liens = await liesALaConformite(svc, references, restreint ? filtreIds : null);
+  const lies = liens && new Set([...liens].map(garde));
   if (!lies) incomplet = true;
   const dossierDe = new Map<string, Brut[]>();
   for (const d of dossiers) dossierDe.set(String(d.partie_id), [...(dossierDe.get(String(d.partie_id)) ?? []), d]);
@@ -204,7 +227,7 @@ async function enrichir(
 
   const parContact = new Map<string, { statuts: string[]; affaire: AffaireConclue | null; kyc: KycListe }>();
   for (const p of parties.lignes) {
-    const cid = String(p.contact_id);
+    const cid = garde(p.contact_id);
     const a = affaireDe.get(String(p.affaire_id));
     const cur = parContact.get(cid) ?? { statuts: [], affaire: null, kyc: "pas_commence" as KycListe };
     const statut = String(a?.statut ?? "");
@@ -234,7 +257,7 @@ async function enrichir(
     const r = await toutes((de, a) => seul(svc.from("crm_historique").select("contact_id,le,type_echange").in("type_echange", TYPES_VENANT_DE_LUI)).order("id").range(de, a), 100000);
     verifier(r.erreur);
     for (const x of r.lignes) {
-      const cid = String(x.contact_id);
+      const cid = garde(x.contact_id);
       const le = txt(x.le);
       if (le) venant.set(cid, plusRecent(venant.get(cid) ?? null, le) as string);
       if (x.type_echange === "visite") visites.add(cid);
@@ -251,7 +274,7 @@ async function enrichir(
     const r = await toutes((de, a) => seul(svc.from("email_envoi_destinataires").select("envoi_id,contact_id,etat,choix_le").or("etat.eq.envoye,choix_le.not.is.null")).order("envoi_id").order("contact_id").range(de, a), 200000);
     verifier(r.erreur);
     for (const x of r.lignes) {
-      const cid = String(x.contact_id);
+      const cid = garde(x.contact_id);
       if (x.etat === "envoye" && suivis.has(String(x.envoi_id))) suiviEnvoye.add(cid);
       const c = txt(x.choix_le);
       if (c) choixLe.set(cid, plusRecent(choixLe.get(cid) ?? null, c) as string);

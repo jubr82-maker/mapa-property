@@ -248,6 +248,28 @@ await test("I154 : societe representee, representant ou beneficiaire d'une clien
     assert.equal((await L.chargerListeEnrichie(svc)).lignes.find((x) => x.reference === REF)!.a_anonymiser, false);
   }
 });
+await test("I2 N1 : demande, suivi, choix et lien KYC d'une fiche absorbee (meme deux fois) comptent pour la fiche gardee", async () => {
+  // 3 absorbee par 2, 2 absorbee par 1 : toute la chaine est la meme personne.
+  const chaine = () => poser(contact(1), contact(2, { fusionne_dans: uuid(1) }), contact(3, { fusionne_dans: uuid(2) }));
+  const partout = async () => [(await ligneDe()).l, (await L.chargerListeEnrichie(svc)).lignes.find((x) => x.reference === REF)!];
+  chaine();
+  for (const l of await partout()) assert.deepEqual([l.a_anonymiser, l.nb_demandes], [true, 0], "temoin");
+  const recent = new Date(Date.now() - 86_400_000).toISOString();
+  for (const n of [2, 3]) {
+    chaine();
+    db.tables.crm_demandes = [{ id: uuid(80), contact_id: uuid(n), recue_le: recent }, { id: uuid(81), contact_id: uuid(1), recue_le: "2020-01-01T00:00:00Z" }];
+    for (const l of await partout()) assert.deepEqual([l.a_anonymiser, l.nb_demandes, l.demande?.le], [false, 2, recent], `demande de la fiche ${n}`);
+    assert.deepEqual(await anonymiserContact(svc, QUI, REF, REF), { ok: false, erreur: "pas_a_anonymiser" });
+    assert.ok(clair(1).email && clair(n).email, "rien n'est efface");
+    chaine();
+    db.tables.email_envois = [{ id: uuid(82), modele: "suivi-demande" }];
+    db.tables.email_envoi_destinataires = [{ envoi_id: uuid(82), contact_id: uuid(n), etat: "envoye", choix_le: recent }];
+    for (const l of await partout()) assert.deepEqual([l.suivi_envoye, l.a_anonymiser], [true, false], `suivi et choix de la fiche ${n}`);
+    chaine();
+    db.tables.kyc_beneficiaires = [{ id: uuid(72), personne_id: uuid(n), societe_id: null }];
+    for (const l of await partout()) assert.equal(l.a_anonymiser, false, `beneficiaire, fiche ${n}`);
+  }
+});
 
 assert.deepEqual(db.blocked, [], "aucun appel reseau");
 console.log(`\n${ok} PASS, ${ko} FAIL`);
