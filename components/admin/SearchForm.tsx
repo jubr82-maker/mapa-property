@@ -10,7 +10,7 @@
  * annonces. Publication impossible sans l'accord du client.
  */
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { LISTING_FAMILIES } from "@/lib/listing/families";
@@ -80,6 +80,8 @@ export function SearchForm({ initial, models, mandateLabel }: { initial: SearchF
   const tp = useTranslations("admin_properties");
   const tpt = useTranslations("property_types");
   const tl = useTranslations("admin_listing");
+  const tc = useTranslations("admin_complements");
+  const tn = useTranslations("admin_notices");
   const router = useRouter();
   const [s, setS] = useState(initial);
   const [communesText, setCommunesText] = useState(initial.communes.join(", "));
@@ -229,6 +231,19 @@ export function SearchForm({ initial, models, mandateLabel }: { initial: SearchF
     };
   }
 
+  // Publier met en ligne la derniere version ENREGISTREE : la saisie en cours
+  // est comparee a elle (28 dec. 2026). Elle avertit aussi avant de quitter.
+  const empreinte = (src: SearchFormInitial) => JSON.stringify({ ...payload(src), version: null });
+  const [enregistree, setEnregistree] = useState(() => empreinte(initial));
+  const modifiee = empreinte(s) !== enregistree;
+  useEffect(() => {
+    if (!modifiee) return;
+    const avertir = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", avertir);
+    return () => window.removeEventListener("beforeunload", avertir);
+  }, [modifiee]);
+  const reseau = () => ({ ok: false as const, error: tn("err_network") });
+
   function save() {
     saveWith(s);
   }
@@ -244,8 +259,9 @@ export function SearchForm({ initial, models, mandateLabel }: { initial: SearchF
     }
     setShowContent(false);
     startTransition(async () => {
-      const r = await saveSearch(next.id, payload(next));
+      const r = await saveSearch(next.id, payload(next)).catch(reseau);
       if (!r.ok) return setMsg({ ok: false, text: r.error });
+      setEnregistree(empreinte(next));
       set("version", r.version);
       setMsg({ ok: true, text: t("saved", { reference: r.reference }) });
       if (!s.id) router.replace(`/admin/recherches/${r.id}`);
@@ -256,8 +272,9 @@ export function SearchForm({ initial, models, mandateLabel }: { initial: SearchF
     if (!s.id) return;
     setMsg(null);
     if ((next === "published" || next === "found") && !s.consent) return setMsg({ ok: false, text: t("err_consent") });
+    if ((next === "published" || next === "found") && modifiee) return setMsg({ ok: false, text: tc("recherche_a_enregistrer") });
     startTransition(async () => {
-      const r = await setSearchStatus(s.id!, next);
+      const r = await setSearchStatus(s.id!, next).catch(reseau);
       if (!r.ok) return setMsg({ ok: false, text: r.error });
       set("status", next);
       setMsg({ ok: true, text: t("status_changed", { status: t(`status_${next}`) }) });
@@ -266,8 +283,9 @@ export function SearchForm({ initial, models, mandateLabel }: { initial: SearchF
   }
   function remove() {
     if (!s.id || !window.confirm(t("delete_confirm", { reference: s.reference ?? "" }))) return;
+    setMsg(null);
     startTransition(async () => {
-      const r = await deleteSearch(s.id!);
+      const r = await deleteSearch(s.id!).catch(reseau);
       if (!r.ok) return setMsg({ ok: false, text: r.error });
       router.replace("/admin/recherches");
     });

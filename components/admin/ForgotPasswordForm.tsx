@@ -25,10 +25,10 @@ export function ForgotPasswordForm() {
     e.preventDefault();
     setError(null);
     setBusy(true);
-    const res = await forgotPasswordAction({ email, captchaToken });
+    const res = await forgotPasswordAction({ email, captchaToken }).catch(() => ({ ok: false as const, error: "reseau" }));
     setBusy(false);
     if (!res.ok) {
-      setError(t(res.error === "blocked" ? "blocked_error" : "captcha_error"));
+      setError(t(res.error === "reseau" ? "reseau_coupe" : res.error === "blocked" ? "blocked_error" : "captcha_error"));
       turnstileRef.current?.reset();
       setCaptchaToken("");
       return;

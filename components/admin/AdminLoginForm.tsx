@@ -37,10 +37,10 @@ export function AdminLoginForm({
     e.preventDefault();
     setError(null);
     setBusy(true);
-    const res = await loginAction({ email, password, captchaToken });
+    const res = await loginAction({ email, password, captchaToken }).catch(() => ({ ok: false as const, error: "reseau" }));
     setBusy(false);
     if (!res.ok) {
-      setError(res.error === "blocked" ? t("blocked_error") : res.error === "captcha" ? t("captcha_error") : t("login_error"));
+      setError(t(res.error === "blocked" ? "blocked_error" : res.error === "captcha" ? "captcha_error" : res.error === "reseau" ? "reseau_coupe" : "login_error"));
       setPassword("");
       turnstileRef.current?.reset();
       setCaptchaToken("");

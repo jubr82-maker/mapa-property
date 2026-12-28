@@ -5,6 +5,7 @@ import { revalidateBlogChange } from "@/lib/revalidate-property";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
+import { safeError } from "@/lib/security/safe-log";
 import { getTranslations } from "next-intl/server";
 import { randomUUID } from "node:crypto";
 import { checkLengths, inputMessage } from "@/lib/admin/input-guard";
@@ -103,6 +104,8 @@ const BLOG_LIMITS: Record<string, number> = {
 async function blogFormIssue(formData: FormData): Promise<string | null> {
   const tooLong = await checkLengths(formData.entries(), BLOG_LIMITS, 500);
   if (tooLong) return tooLong;
+  // Sans adresse, l'article serait introuvable sur le site (28 dec. 2026).
+  if (!buildPostPayload(formData).slug) return (await complements())("article_sans_adresse");
   const date = String(formData.get("published_at") ?? "");
   return date && !isIsoDateOrTime(date) ? inputMessage("date") : null;
 }
@@ -114,7 +117,10 @@ function relatedFieldsChanged(before: Record<string, unknown> | null, after: Rec
   return BLOG_RELATED_COLUMNS.split(", ").some((k) => norm(k, before[k]) !== norm(k, after[k]));
 }
 
-export type BlogActionResult = { ok: true } | { ok: false; error: string };
+export type BlogActionResult = { ok: true; /** Ce qui n'a pas suivi, a dire a l'ecran. */ avertissement?: string } | { ok: false; error: string };
+
+/** Textes admin_complements (28 dec. 2026). */
+const complements = () => getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" });
 
 /** Motif clair d'un echec (garde ou base), jamais un message generique. */
 async function blogFailure(e: DbError | "session"): Promise<BlogActionResult> {
@@ -153,7 +159,10 @@ export async function updateBlogPost(id: string, formData: FormData): Promise<Bl
   if (issue) return { ok: false, error: issue };
   const supabase = admin.supabase;
   const payload = buildPostPayload(formData);
-  const { data: before } = await supabase.from("blog_posts").select(BLOG_RELATED_COLUMNS).eq("id", id).maybeSingle();
+  // Ancien article illisible : rien n'est ecrit (ses questions et ses pages ne suivraient pas).
+  const { data: before, error: lu } = await supabase.from("blog_posts").select(BLOG_RELATED_COLUMNS).eq("id", id).maybeSingle();
+  if (lu) return blogFailure(lu);
+  let avertissement: string | undefined;
   const { count, error } = await supabase
     .from("blog_posts")
     .update(payload, { count: "exact" })
@@ -164,7 +173,10 @@ export async function updateBlogPost(id: string, formData: FormData): Promise<Bl
   const oldSlug = (before as { slug: string | null } | null)?.slug;
   if (oldSlug && payload.slug && blogFaqKey(oldSlug) !== blogFaqKey(payload.slug)) {
     const { error: faqErr } = await supabase.from("faqs").update({ page_key: blogFaqKey(payload.slug) }).eq("page_key", blogFaqKey(oldSlug));
-    if (faqErr) console.error("[admin/blog] questions de l'article non deplacees", { code: faqErr.code ?? null });
+    if (faqErr) {
+      console.error("[admin/blog] questions de l'article non deplacees", { code: faqErr.code ?? null });
+      avertissement = (await complements())("questions_non_deplacees", { ancienne: oldSlug });
+    }
     revalidateTag(faqTag(blogFaqKey(oldSlug)), { expire: 0 });
     revalidateTag(faqTag(blogFaqKey(payload.slug)), { expire: 0 });
   }
@@ -174,7 +186,7 @@ export async function updateBlogPost(id: string, formData: FormData): Promise<Bl
   const prev = before as ({ slug: string | null; commune?: string | null } & Record<string, unknown>) | null;
   const next = payload as { slug?: string | null; commune?: string | null } & Record<string, unknown>;
   revalidateBlogChange({ slugs: [prev?.slug, next.slug], communes: [prev?.commune, next.commune], related: relatedFieldsChanged(prev, next) });
-  return { ok: true };
+  return { ok: true, ...(avertissement ? { avertissement } : {}) };
 }
 
 export async function deleteBlogPost(id: string): Promise<BlogActionResult> {
@@ -183,7 +195,8 @@ export async function deleteBlogPost(id: string): Promise<BlogActionResult> {
   if (!admin.ok) return blogFailure("session");
   if (!isRowId(id)) return { ok: false, error: await inputMessage("id") };
   const supabase = admin.supabase;
-  const { data: before } = await supabase.from("blog_posts").select("slug, commune").eq("id", id).maybeSingle();
+  const { data: before, error: lu } = await supabase.from("blog_posts").select("slug, commune").eq("id", id).maybeSingle();
+  if (lu) return blogFailure(lu);
   const { count, error } = await supabase.from("blog_posts").delete({ count: "exact" }).eq("id", id);
   if (error) return blogFailure(error);
   if (!count) return blogFailure({ code: "PGRST116" });
@@ -229,6 +242,7 @@ export async function uploadBlogImage(formData: FormData): Promise<UploadCoverRe
     const { data } = supabase.storage.from(COVER_BUCKET).getPublicUrl(path);
     return { ok: true, url: data.publicUrl };
   } catch (e) {
-    return { ok: false, error: t("err_upload_failed", { reason: e instanceof Error ? e.message : String(e) }) };
+    console.error("[admin/blog] envoi d'image en echec", safeError(e));
+    return { ok: false, error: t("err_network") };
   }
 }

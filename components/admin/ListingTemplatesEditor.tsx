@@ -58,6 +58,7 @@ export function ListingTemplatesEditor({ models }: { models: Record<ListingLang,
   const [fixLog, setFixLog] = useState<FixLogEntry[]>([]);
   const t = useTranslations("admin_listing");
   const tp = useTranslations("admin_properties");
+  const tn = useTranslations("admin_notices");
   const [lang, setLang] = useState<ListingLang>("fr");
   const [part, setPart] = useState<TemplatePart>("tronc");
   const [drafts, setDrafts] = useState<Record<ListingLang, Tpl>>(() => ({
@@ -107,6 +108,7 @@ export function ListingTemplatesEditor({ models }: { models: Record<ListingLang,
     ? Object.keys(searchValues(sampleSearch, lang, models[lang].search.vocab)).map((k) => `search_${k}`)
     : [...Object.keys(listingValues(cols, sample, lang, models[lang].vocab).values), "prestations"];
 
+  const reseau = () => ({ ok: false as const, error: tn("err_network") });
   function save() {
     setMsg(null);
     // Forme corrigee automatiquement (nov. 2026), meme code que le serveur ;
@@ -116,7 +118,7 @@ export function ListingTemplatesEditor({ models }: { models: Record<ListingLang,
     if (fixed.changes.length) setDrafts((d) => ({ ...d, [lang]: withPart(d[lang], part, text) }));
     setFixLog(fixed.changes.length ? [{ label: `${part} (${lang.toUpperCase()})`, changes: fixed.changes }] : []);
     startTransition(async () => {
-      const r = await saveListingTemplate(lang, part, text);
+      const r = await saveListingTemplate(lang, part, text).catch(reseau);
       if (!r.ok) return setMsg({ ok: false, text: r.error });
       setSaved((s) => ({ ...s, [lang]: withPart(s[lang], part, text) }));
       setOverridden((o) => ({ ...o, [lang]: o[lang].includes(part) ? o[lang] : [...o[lang], part] }));
@@ -127,7 +129,7 @@ export function ListingTemplatesEditor({ models }: { models: Record<ListingLang,
     if (!window.confirm(t("tpl_reset_confirm"))) return;
     setMsg(null);
     startTransition(async () => {
-      const r = await resetListingTemplate(lang, part);
+      const r = await resetListingTemplate(lang, part).catch(reseau);
       if (!r.ok) return setMsg({ ok: false, text: r.error });
       const def = partOf({ listing: models[lang].defaults, search: models[lang].search.defaults }, part);
       setDrafts((d) => ({ ...d, [lang]: withPart(d[lang], part, def) }));

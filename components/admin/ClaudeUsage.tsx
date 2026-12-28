@@ -81,12 +81,19 @@ export function ClaudeUsageLine({ usage }: { usage: ClaudeUsageSummary }) {
   );
 }
 
+/** Reponse mise a la place de celle du serveur quand il ne repond pas. */
+function useReseauCoupe() {
+  const tn = useTranslations("admin_notices");
+  return () => ({ ok: false as const, error: tn("err_network") });
+}
+
 /** Encart "Consommation Claude" du tableau de bord. */
 export function ClaudeUsagePanel({ usage, deadlines }: { usage: ClaudeUsageSummary; deadlines: ClaudeDeadlines }) {
   const t = useTranslations("admin_claude");
   const money = useMoney(usage.usdPerEur);
   const [amount, setAmount] = useState(usage.credit ? String(usage.credit.amountUsd) : "");
   const [date, setDate] = useState(usage.credit?.loadedOn ?? "");
+  const reseau = useReseauCoupe();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, start] = useTransition();
   const budgetText = useBudgetText(usage);
@@ -113,7 +120,7 @@ export function ClaudeUsagePanel({ usage, deadlines }: { usage: ClaudeUsageSumma
     setMsg(null);
     const value = Number(amount.replace(",", "."));
     start(async () => {
-      const r = await saveClaudeCredit(value, date);
+      const r = await saveClaudeCredit(value, date).catch(reseau);
       setMsg(r.ok ? { ok: true, text: t("credit_saved") } : { ok: false, text: r.error });
     });
   }
@@ -172,13 +179,14 @@ function BudgetForm({ usage, className = "" }: { usage: ClaudeUsageSummary; clas
   // Texte sous le bouton : il dit deja pourquoi le bouton est ferme (28 dec. 2026).
   const raisonId = useId();
   const [value, setValue] = useState(String(usage.budget.usd));
+  const reseau = useReseauCoupe();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, start] = useTransition();
   function save(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
     start(async () => {
-      const r = await saveClaudeBudget(Number(value.replace(",", ".")));
+      const r = await saveClaudeBudget(Number(value.replace(",", "."))).catch(reseau);
       setMsg(r.ok ? { ok: true, text: t("budget_saved") } : { ok: false, text: r.error });
     });
   }
@@ -206,13 +214,14 @@ function KeyExpiryForm({ deadlines, className = "" }: { deadlines: ClaudeDeadlin
   const t = useTranslations("admin_claude");
   const raisonId = useId();
   const [day, setDay] = useState(deadlines.apiKeyExpiresOn);
+  const reseau = useReseauCoupe();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, start] = useTransition();
   function save(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
     start(async () => {
-      const r = await saveClaudeKeyExpiry(day);
+      const r = await saveClaudeKeyExpiry(day).catch(reseau);
       setMsg(r.ok ? { ok: true, text: t("key_saved") } : { ok: false, text: r.error });
     });
   }

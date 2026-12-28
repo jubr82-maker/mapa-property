@@ -170,6 +170,8 @@ export class MiniRendu {
       useContext: contexte,
       use: (x: unknown) => {
         if (symbole(x) === "react.context") return contexte(x);
+        // Promesse deja tenue, marquee comme React le fait (status, value).
+        if ((x as { status?: string } | null)?.status === "fulfilled") return (x as { value: unknown }).value;
         throw new Error("mini-rendu : use(promesse) non gere");
       },
       useId: () => memoire(() => `id-${cle}-${i}`, []),
@@ -238,7 +240,7 @@ export class MiniRendu {
     if (genre === "react.forward_ref") f = f.render as typeof f;
     if (typeof f !== "function") throw new Error(`mini-rendu : composant non gere (${genre || typeof f})`);
     // Editeur de texte (tiptap) : il exige un vrai navigateur. Remplace par une zone de texte.
-    if ((f as { name?: string }).name === "RichTextEditor") {
+    if (["RichTextEditor", "BlogBodyEditor"].includes((f as { name?: string }).name ?? "")) {
       const { value, onChange } = props as { value?: string; onChange?: (v: string) => void };
       return this.poser(React.createElement("textarea", { "data-editeur": "", value, onChange: (e: { target: { value: string } }) => onChange?.(e.target.value) }), cle, parent);
     }

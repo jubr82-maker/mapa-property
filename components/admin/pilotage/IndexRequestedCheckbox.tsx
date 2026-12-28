@@ -9,6 +9,7 @@ import { markIndexRequested } from "@/app/admin/controle-google/actions";
 
 export function IndexRequestedCheckbox({ url, checked, disabled = false }: { url: string; checked: boolean; disabled?: boolean }) {
   const t = useTranslations("admin_controle");
+  const tn = useTranslations("admin_notices");
   const [pending, start] = useTransition();
   const [value, setValue] = useState(checked);
   const [error, setError] = useState<string | null>(null);
@@ -17,7 +18,7 @@ export function IndexRequestedCheckbox({ url, checked, disabled = false }: { url
     setValue(next);
     setError(null);
     start(async () => {
-      const r = await markIndexRequested(url, next);
+      const r = await markIndexRequested(url, next).catch(() => ({ ok: false as const, error: tn("err_network") }));
       if (!r.ok) {
         setValue(!next);
         setError(r.error);

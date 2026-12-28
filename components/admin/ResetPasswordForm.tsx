@@ -10,7 +10,7 @@ import { resetPasswordAction, type FactorSummary } from "@/app/admin/auth-action
 import { MfaVerify } from "@/components/admin/MfaPanel";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFermeCompte";
 import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
-import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authLinkCls, authOkCls } from "@/components/admin/auth-ui";
+import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authLinkCls, authOkCls, cleRefusCompte } from "@/components/admin/auth-ui";
 
 export function ResetPasswordForm({ needsMfa, factors }: { needsMfa: boolean; factors: FactorSummary[] }) {
   const t = useTranslations("admin_security");
@@ -37,7 +37,7 @@ export function ResetPasswordForm({ needsMfa, factors }: { needsMfa: boolean; fa
     if (password.length < ADMIN_PASSWORD_MIN_LENGTH) return setError(t("too_short", { min: ADMIN_PASSWORD_MIN_LENGTH }));
     if (password !== confirm) return setError(t("mismatch"));
     setBusy(true);
-    const res = await resetPasswordAction({ next: password, confirm });
+    const res = await resetPasswordAction({ next: password, confirm }).catch(() => ({ ok: false as const, error: "reseau" }));
     setBusy(false);
     if (!res.ok) {
       setError(
@@ -47,7 +47,7 @@ export function ResetPasswordForm({ needsMfa, factors }: { needsMfa: boolean; fa
             ? t("mismatch")
             : res.error === "invalid_link"
               ? t("reset_invalid_link")
-              : t("update_error", { message: res.error }),
+              : t(res.error === "reseau" ? "reseau_coupe" : cleRefusCompte(res.error)),
       );
       return;
     }

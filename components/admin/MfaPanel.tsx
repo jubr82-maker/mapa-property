@@ -12,9 +12,12 @@ import {
   mfaVerifyAction,
   type FactorSummary,
 } from "@/app/admin/auth-actions";
-import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } from "@/components/admin/auth-ui";
+import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls, cleRefusCompte } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFermeCompte";
+
+const RESEAU = () => ({ ok: false as const, error: "reseau" });
+const cleCode = (e: string) => (e === "reseau" ? "reseau_coupe" : e === "blocked" ? "blocked_error" : "mfa_error");
 
 function CodeInput({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
   return (
@@ -47,10 +50,10 @@ export function MfaVerify({ factors, onSuccess }: { factors: FactorSummary[]; on
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const res = await mfaVerifyAction(factorId, code);
+    const res = await mfaVerifyAction(factorId, code).catch(RESEAU);
     setBusy(false);
     if (!res.ok) {
-      setError(t(res.error === "blocked" ? "blocked_error" : "mfa_error"));
+      setError(t(cleCode(res.error)));
       setCode("");
       return;
     }
@@ -96,10 +99,10 @@ export function MfaEnroll({ defaultName, onSuccess }: { defaultName: string; onS
   const start = async () => {
     setBusy(true);
     setError(null);
-    const res = await enrollStartAction(name);
+    const res = await enrollStartAction(name).catch(RESEAU);
     setBusy(false);
     if (!res.ok) {
-      setError(t("update_error", { message: res.error }));
+      setError(t(res.error === "reseau" ? "reseau_coupe" : cleRefusCompte(res.error)));
       return;
     }
     setEnrolment({ factorId: res.factorId, qrCode: res.qrCode, secret: res.secret });
@@ -110,10 +113,10 @@ export function MfaEnroll({ defaultName, onSuccess }: { defaultName: string; onS
     if (!enrolment) return;
     setBusy(true);
     setError(null);
-    const res = await enrollConfirmAction(enrolment.factorId, code);
+    const res = await enrollConfirmAction(enrolment.factorId, code).catch(RESEAU);
     setBusy(false);
     if (!res.ok) {
-      setError(t(res.error === "blocked" ? "blocked_error" : "mfa_error"));
+      setError(t(cleCode(res.error)));
       setCode("");
       return;
     }

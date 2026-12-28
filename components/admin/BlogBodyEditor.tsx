@@ -18,6 +18,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { NO_AUTO_FORMAT,OnlyBoldItalicShortcuts } from "@/components/admin/editor-safety";
 import { uploadBlogImage } from "@/app/admin/blog/actions";
+import { cibleLien } from "@/lib/blog/lien-externe";
 import { compressImageFile } from "@/lib/image-compress";
 
 /** Image du texte : <img src alt title>, rien d'autre. */
@@ -68,6 +69,7 @@ export function BlogBodyEditor({
   slug: string;
 }) {
   const t = useTranslations("admin_blog");
+  const tc = useTranslations("admin_complements");
   const [mode, setMode] = useState<"visual" | "html">(() => (unsupportedForVisual(value).length ? "html" : "visual"));
   const unsupported = mode === "html" ? unsupportedForVisual(value) : [];
   const [busy, setBusy] = useState(false);
@@ -81,7 +83,7 @@ export function BlogBodyEditor({
         codeBlock: false,
         // Nov. 2026 : aucune transformation automatique du texte (liens
         // seulement par le bouton), pas de soulignement.
-        link: { openOnClick: false, autolink: false, linkOnPaste: false, protocols: ["https", "mailto"] },
+        link: { openOnClick: false, autolink: false, linkOnPaste: false, protocols: ["https", "mailto"], HTMLAttributes: { target: null, rel: null } },
         underline: false,
       }),
       ArticleImage,
@@ -120,10 +122,11 @@ export function BlogBodyEditor({
     const fd = new FormData();
     fd.set("file", await compressImageFile(file).catch(() => file));
     fd.set("slug", slug);
-    const r = await uploadBlogImage(fd);
+    const r = await uploadBlogImage(fd).catch(() => ({ ok: false as const, error: t("err_network") }));
     setBusy(false);
     if (!r.ok) return setError(r.error);
-    editor.chain().focus().insertContent({ type: "image", attrs: { src: r.url, alt: "" } }).run();
+    const alt = window.prompt(tc("image_description"), "")?.trim() ?? "";
+    editor.chain().focus().insertContent({ type: "image", attrs: { src: r.url, alt } }).run();
   };
 
   const setLink = () => {
@@ -132,7 +135,7 @@ export function BlogBodyEditor({
     const url = window.prompt(t("link_prompt"), previous || "https://");
     if (url === null) return;
     if (!url.trim() || url.trim() === "https://") return void editor.chain().focus().unsetLink().run();
-    editor.chain().focus().extendMarkRange("link").setLink({ href: url.trim() }).run();
+    editor.chain().focus().extendMarkRange("link").setLink({ href: url.trim(), ...cibleLien(url) }).run();
   };
 
   return (
@@ -160,7 +163,7 @@ export function BlogBodyEditor({
         </div>
       </div>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onImage} />
-      {error && <p className="px-3 pt-2 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="px-3 pt-2 text-sm text-red-700">{error}</p>}
       {mode === "visual" ? (
         <EditorContent editor={editor} />
       ) : (

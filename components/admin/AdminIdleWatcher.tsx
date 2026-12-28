@@ -54,7 +54,13 @@ export function AdminIdleWatcher() {
         schedule(remaining);
         return;
       }
-      await logoutAction();
+      const fait = await logoutAction().then(() => true, () => false);
+      if (!fait) {
+        // Reseau coupe (reveil du Mac) : chargement complet, pour que les
+        // donnees des clients quittent l'ecran meme sans reponse du serveur.
+        window.location.replace("/admin/login?reason=idle");
+        return;
+      }
       router.replace("/admin/login?reason=idle");
       router.refresh();
     };

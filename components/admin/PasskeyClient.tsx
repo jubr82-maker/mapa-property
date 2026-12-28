@@ -27,7 +27,7 @@ import {
   type PasskeyClientStep,
 } from "@/lib/admin/security-config";
 import { formatDateTimeShort } from "@/lib/datetime";
-import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } from "@/components/admin/auth-ui";
+import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls, cleRefusCompte } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFermeCompte";
 
@@ -248,9 +248,9 @@ export function PasskeysCard({ passkeys, available }: { passkeys: PasskeySummary
     if (!editing) return;
     setMsg(null);
     setBusy(editing.id);
-    const res = await passkeyRenameAction(editing.id, editing.name);
+    const res = await passkeyRenameAction(editing.id, editing.name).catch(() => ({ ok: false as const, error: "reseau" }));
     setBusy(null);
-    if (!res.ok) return setMsg({ ok: false, text: t("update_error", { message: res.error }) });
+    if (!res.ok) return setMsg({ ok: false, text: t(res.error === "reseau" ? "reseau_coupe" : cleRefusCompte(res.error)) });
     setEditing(null);
     setMsg({ ok: true, text: t("passkey_renamed") });
     router.refresh();
@@ -260,9 +260,9 @@ export function PasskeysCard({ passkeys, available }: { passkeys: PasskeySummary
     if (!window.confirm(t("passkey_remove_confirm"))) return;
     setMsg(null);
     setBusy(id);
-    const res = await passkeyDeleteAction(id);
+    const res = await passkeyDeleteAction(id).catch(() => ({ ok: false as const, error: "reseau" }));
     setBusy(null);
-    if (!res.ok) return setMsg({ ok: false, text: t("update_error", { message: res.error }) });
+    if (!res.ok) return setMsg({ ok: false, text: t(res.error === "reseau" ? "reseau_coupe" : cleRefusCompte(res.error)) });
     setMsg({ ok: true, text: t("passkey_removed") });
     router.refresh();
   };
@@ -338,7 +338,7 @@ export function PasskeysCard({ passkeys, available }: { passkeys: PasskeySummary
             )}
           </>
         )}
-        {msg && <p role="status" className={msg.ok ? authOkCls : authErrorCls}>{msg.text}</p>}
+        {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? authOkCls : authErrorCls}>{msg.text}</p>}
       </div>
     </section>
   );

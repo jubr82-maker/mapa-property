@@ -9,17 +9,26 @@ import { BoutonFerme } from "@/components/admin/aide/BoutonFermeCompte";
 export function AdminLogoutButton() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [echec, setEchec] = useState(false);
   const t = useTranslations("admin_security");
 
   const logout = async () => {
     setBusy(true);
+    setEchec(false);
     // Cote serveur : deconnexion + journal des connexions.
-    await logoutAction();
+    const fait = await logoutAction().then(() => true, () => false);
+    if (!fait) {
+      setBusy(false);
+      setEchec(true);
+      return;
+    }
     router.replace("/admin/login");
     router.refresh();
   };
 
   return (
+    <>
+    {echec ? <p role="alert" className="max-w-64 text-xs text-bg">{t("reseau_coupe")}</p> : null}
     <BoutonFerme enCours={busy}>
       <button
         type="button"
@@ -30,5 +39,6 @@ export function AdminLogoutButton() {
         {busy ? "…" : t("logout")}
       </button>
     </BoutonFerme>
+    </>
   );
 }

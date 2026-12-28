@@ -12,5 +12,15 @@ export const authErrorCls =
   "rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700";
 export const authOkCls =
   "rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800";
+/**
+ * Texte (admin_security) d'un refus du compte : jamais le message technique,
+ * en anglais (28 dec. 2026). Le motif reconnu est dit en clair.
+ */
+export function cleRefusCompte(motif: string): "compte_identique" | "compte_faible" | "compte_nom_pris" | "compte_refus" {
+  if (/same_password|different from the old/i.test(motif)) return "compte_identique";
+  if (/weak_password|weak|easy to guess|pwned/i.test(motif)) return "compte_faible";
+  if (/friendly.?name|name_conflict|already exists/i.test(motif)) return "compte_nom_pris";
+  return "compte_refus";
+}
 export const authLinkCls =
   "inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.2em] text-[#3D4F63] underline underline-offset-4 hover:no-underline";

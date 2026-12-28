@@ -13,6 +13,7 @@ import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { BlogBodyEditor } from "@/components/admin/BlogBodyEditor";
 import { compressImageFile } from "@/lib/image-compress";
 import { SEO_DESCRIPTION_ADVISED, SEO_TITLE_ADVISED } from "@/lib/blog/seo-meta";
+import { luxembourgIsoDate } from "@/lib/datetime";
 import { slugKey } from "@/lib/faq/keys";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
@@ -53,6 +54,8 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
   const langName = t(`lang_${lang}`);
   const [busy, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [enregistre, setEnregistre] = useState<string | null>(null);
+  const tc = useTranslations("admin_complements");
   // Textes des trois langues en etat controle (seconde passe, oct. 2026) :
   // avant, changer de langue remontait les champs avec la valeur d'origine
   // et la saisie de la langue quittee etait perdue.
@@ -83,7 +86,7 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
     const fd = new FormData();
     fd.set("file", await compressImageFile(file).catch(() => file));
     fd.set("slug", slug || texts.title.fr);
-    const r = await uploadBlogImage(fd);
+    const r = await uploadBlogImage(fd).catch(() => ({ ok: false as const, error: t("err_network") }));
     setCoverBusy(false);
     if (!r.ok) return setCoverError(r.error);
     setCoverBroken(false);
@@ -92,10 +95,12 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
 
   const submit = (formData: FormData) => {
     setError(null);
+    setEnregistre(null);
     startTransition(async () => {
       try {
         const r = mode === "create" ? await createBlogPost(formData) : post ? await updateBlogPost(post.id, formData) : null;
         if (r && !r.ok) setError(r.error);
+        else if (r) setEnregistre(r.avertissement ? `${tc("enregistre")} ${r.avertissement}` : tc("enregistre"));
       } catch (e) {
         if (isRedirect(e)) throw e;
         setError(t("err_network"));
@@ -119,7 +124,15 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
   };
 
   return (
-    <form action={submit} className="space-y-6">
+    // onSubmit et non action : React remet a zero les champs libres (auteur,
+    // rubrique, date...) apres une action de formulaire, meme refusee.
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(new FormData(e.currentTarget));
+      }}
+      className="space-y-6"
+    >
       <Section title={t("section_info")}>
         <Field label={t("field_slug")} hint={t("slug_hint")}>
           <input name="slug" value={slug} onChange={(e) => setSlug(e.target.value)} onBlur={() => setSlug((v) => slugKey(v))} className={inputCls} />
@@ -171,7 +184,7 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
               <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onCoverFile} />
               <input ref={galleryRef} type="file" accept="image/*" className="hidden" onChange={onCoverFile} />
               {coverBusy && <p className="text-sm text-ink-mid">{t("cover_uploading")}</p>}
-              {coverError && <p className="text-sm text-red-700">{coverError}</p>}
+              {coverError && <p role="alert" className="text-sm text-red-700">{coverError}</p>}
               <label className="block">
                 <span className="block text-xs text-[#3D4F63]/70">{t("cover_url_label")}</span>
                 <input
@@ -188,13 +201,13 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
             </div>
           </div>
         </div>
-        <Field label={t("field_date")}>
+        <Field label={t("field_date")} groupe>
           <DateField
             name="published_at"
             defaultValue={
               post?.published_at
                 ? post.published_at.slice(0, 10)
-                : new Date().toISOString().slice(0, 10)
+                : luxembourgIsoDate()
             }
             inputClassName={inputCls}
           />
@@ -203,7 +216,7 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
         <Field label={t("field_commune")} hint={t("commune_hint", { commune: "{commune}" })}>
           <input name="commune" defaultValue={post?.commune ?? ""} maxLength={80} className={inputCls} />
         </Field>
-        <Field label={t("field_show_ending")}>
+        <Field label={t("field_show_ending")} groupe>
           <label className="inline-flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -214,7 +227,7 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
             <span><TexteEntier texte={t("show_ending_hint")} /></span>
           </label>
         </Field>
-        <Field label={t("field_published")}>
+        <Field label={t("field_published")} groupe>
           <label className="inline-flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -310,8 +323,11 @@ export function BlogPostForm({ post, mode }: { post: Post | null; mode: "create"
         </span>
       ))}
 
+      {enregistre && (
+        <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{enregistre}</p>
+      )}
       {error && (
-        <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
           <ErreurExpliquee cle="fiches.enregistrement" suite />
         </p>
@@ -363,19 +379,23 @@ function Field({
   label,
   hint,
   children,
+  groupe = false,
 }: {
   label: string;
   hint?: string;
   children: React.ReactNode;
+  /** Le contenu porte deja ses etiquettes : un groupe nomme, jamais une etiquette dans une autre. */
+  groupe?: boolean;
 }) {
+  const Cadre = groupe ? "div" : "label";
   return (
-    <label className="block">
+    <Cadre className="block" {...(groupe ? { role: "group", "aria-label": label } : {})}>
       <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">
         {label}
       </span>
       <div className="mt-1">{children}</div>
       {hint && <span className="mt-1 block text-xs text-[#3D4F63]/60">{hint}</span>}
-    </label>
+    </Cadre>
   );
 }
 

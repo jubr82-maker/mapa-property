@@ -38,16 +38,19 @@ export function ControleRunPanel({
   const [live, setLive] = useState<{ kind: "site" | "google"; done: number; total: number } | null>(null);
   const [liveQuota, setLiveQuota] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [coupe, setCoupe] = useState(false);
+  const tn = useTranslations("admin_notices");
 
   const run = () =>
     start(async () => {
       setMsg(null);
+      setCoupe(false);
       let last: ControleActionResult = { ok: false, detail: "failed" };
       for (const kind of ["site", "google"] as const) {
         for (let n = 0; n < MAX_CALLS; n++) {
           // Un passage en pause (tache de la nuit ou clic precedent) est
           // repris, jamais recommence ; sinon un nouveau passage demarre.
-          last = await runControleStepAction(kind, n === 0);
+          last = await runControleStepAction(kind, n === 0).catch(() => ({ ok: false, detail: "reseau" }));
           if (last.progress) setLive({ kind, done: last.progress.done, total: last.progress.total });
           if (typeof last.quotaUsed === "number") setLiveQuota(last.quotaUsed);
           if (last.detail !== "paused") break;
@@ -56,6 +59,7 @@ export function ControleRunPanel({
       }
       setLive(null);
       setLiveQuota(null);
+      if (last.detail === "reseau") return setCoupe(true);
       setMsg(t(`result_${["done", "busy", "db_not_ready", "no_key", "quota"].includes(last.detail) ? last.detail : "failed"}`));
       router.refresh();
     });
@@ -99,6 +103,7 @@ export function ControleRunPanel({
           {pending ? null : msg}
         </p>
       </div>
+      {coupe && !pending ? <p role="alert" className="text-sm text-ink">{tn("err_network")}</p> : null}
       {lockRunning && !pending ? <p className="text-sm text-ink-mid">{t("result_busy")}</p> : null}
     </div>
   );

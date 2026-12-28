@@ -74,15 +74,15 @@ export function AdminNotes({
   };
 
   const submitFollowUp = (value: string) => {
+    // Refus ou reseau coupe : la date enregistree revient a l'ecran.
+    const avant = followUp;
     setFollowUp(value);
     setError(null);
     startTransition(async () => {
-      try {
-        const r = await setNextFollowUp(leadId, value || null);
-        if (!r.ok) setError(r.error);
-      } catch {
-        setError(tn("err_network"));
-      }
+      const r = await setNextFollowUp(leadId, value || null).catch(() => ({ ok: false as const, error: tn("err_network") }));
+      if (r.ok) return;
+      setFollowUp(avant);
+      setError(r.error);
     });
   };
 
@@ -95,6 +95,7 @@ export function AdminNotes({
         <div className="mt-2 flex items-center gap-3">
           <DateField
             value={followUp}
+            ariaLabel={t("followup_title")}
             disabled={busy}
             onChange={(v) => submitFollowUp(v)}
             inputClassName="rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
@@ -122,6 +123,7 @@ export function AdminNotes({
           rows={3}
           value={note}
           onChange={(e) => setNote(e.target.value)}
+          aria-label={t("note_title")}
           placeholder={t("note_placeholder")}
           className="mt-2 block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
         />
@@ -137,7 +139,7 @@ export function AdminNotes({
             </button>
           </BoutonFerme>
           {error && (
-            <p className="rounded-md bg-red-50 px-3 py-1 font-mono text-[11px] text-red-700 ring-1 ring-inset ring-red-200">
+            <p role="alert" className="rounded-md bg-red-50 px-3 py-1 font-mono text-[11px] text-red-700 ring-1 ring-inset ring-red-200">
               {error}
             </p>
           )}

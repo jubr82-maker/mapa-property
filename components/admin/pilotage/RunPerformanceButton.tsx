@@ -12,13 +12,15 @@ export function RunPerformanceButton() {
   const t = useTranslations("admin_pilotage");
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<string | null>(null);
+  const tn = useTranslations("admin_notices");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const run = () =>
     start(async () => {
       setMsg(null);
-      const r = await runPerformanceNowAction();
-      setMsg(r.ok ? t("psi_run_done", { detail: r.detail }) : t(`psi_run_${r.error}`));
+      const r = await runPerformanceNowAction().catch(() => null);
+      if (!r) return setMsg({ ok: false, text: tn("err_network") });
+      setMsg({ ok: r.ok, text: r.ok ? t("psi_run_done", { detail: r.detail }) : t(`psi_run_${r.error}`) });
       router.refresh();
     });
 
@@ -34,7 +36,7 @@ export function RunPerformanceButton() {
           {pending ? t("psi_running") : t("psi_run")}
         </button>
       </BoutonFerme>
-      {msg ? <p role="status" className="text-sm text-ink-mid">{msg}</p> : null}
+      {msg ? <p role={msg.ok ? "status" : "alert"} className="text-sm text-ink-mid">{msg.text}</p> : null}
     </div>
   );
 }

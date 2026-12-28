@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { BlogPostForm } from "@/components/admin/BlogPostForm";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
+import { safeError } from "@/lib/security/safe-log";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { BlogFaqBlock } from "@/components/admin/faq/BlogFaqBlock";
 import { blogFaqKey } from "@/lib/faq/keys";
@@ -20,18 +22,28 @@ export default async function EditBlogPostPage({
   // Garde serveur (etape 1) : admin de la liste en double authentification.
   const { supabase } = await requireAdminPage();
   const { id } = await params;
-  const { data: post } = await supabase
+  const { data: post, error } = await supabase
     .from("blog_posts")
     .select("*")
     .eq("id", id)
     .maybeSingle();
+  if (error && error.code !== "22P02") {
+    console.error("[admin/blog] article illisible", safeError(error));
+    return (
+      <>
+      <AidePage route="/admin/blog/[id]/edit" />
+      <LectureImpossible parent="/admin/blog" />
+      </>
+    );
+  }
   if (!post) notFound();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_blog" });
   // Questions frequentes de l'article (oct. 2026), page "blog:<adresse>".
   const faqKey = post.slug ? blogFaqKey(post.slug) : null;
-  const { data: faqData } = faqKey
+  const { data: faqData, error: faqErreur } = faqKey
     ? await supabase.from("faqs").select("*").eq("page_key", faqKey).order("position").order("created_at")
-    : { data: [] };
+    : { data: [], error: null };
+  if (faqErreur) console.error("[admin/blog] questions illisibles", safeError(faqErreur));
   const faqItems = ((faqData as (FaqRow & { published: boolean })[] | null) ?? []).map((r) => ({
     id: r.id,
     page_key: r.page_key,
@@ -56,7 +68,7 @@ export default async function EditBlogPostPage({
         </h1>
       </header>
       <BlogPostForm post={post} mode="edit" />
-      <BlogFaqBlock pageKey={faqKey} items={faqItems} />
+      {faqErreur ? <LectureImpossible /> : <BlogFaqBlock pageKey={faqKey} items={faqItems} />}
     </div>
     </>
   );

@@ -6,9 +6,12 @@ import { useTranslations } from "next-intl";
 import { changePasswordAction, signOutEverywhereAction, unenrollAction, type FactorSummary } from "@/app/admin/auth-actions";
 import { MfaEnroll } from "@/components/admin/MfaPanel";
 import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
-import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } from "@/components/admin/auth-ui";
+import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls, cleRefusCompte } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+
+/** Pas de reponse du serveur : l'ecran le dit, le bouton est rendu. */
+const RESEAU = () => ({ ok: false as const, error: "reseau" });
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -33,14 +36,14 @@ export function ChangePasswordCard() {
     if (next.length < ADMIN_PASSWORD_MIN_LENGTH) return setMsg({ ok: false, text: t("too_short", { min: ADMIN_PASSWORD_MIN_LENGTH }) });
     if (next !== confirm) return setMsg({ ok: false, text: t("mismatch") });
     setBusy(true);
-    const res = await changePasswordAction({ current, next, confirm });
+    const res = await changePasswordAction({ current, next, confirm }).catch(RESEAU);
     setBusy(false);
     if (!res.ok) {
       const text =
         res.error === "wrong_current" ? t("wrong_current")
         : res.error === "too_short" ? t("too_short", { min: ADMIN_PASSWORD_MIN_LENGTH })
         : res.error === "mismatch" ? t("mismatch")
-        : t("update_error", { message: res.error });
+        : t(res.error === "reseau" ? "reseau_coupe" : cleRefusCompte(res.error));
       return setMsg({ ok: false, text });
     }
     setCurrent("");
@@ -68,7 +71,7 @@ export function ChangePasswordCard() {
           <input id="confirm" type="password" required minLength={ADMIN_PASSWORD_MIN_LENGTH} autoComplete="new-password" value={confirm}
             onChange={(e) => setConfirm(e.target.value)} className={authInputCls} />
         </div>
-        {msg && <p role="status" className={msg.ok ? authOkCls : authErrorCls}>{msg.text}</p>}
+        {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? authOkCls : authErrorCls}>{msg.text}</p>}
         <BoutonFerme enCours={busy} className="ka-ferme-large">
           <button type="submit" disabled={busy} className={authButtonCls}>
             {busy ? t("submitting") : t("change_submit")}
@@ -84,12 +87,18 @@ export function SignOutEverywhereCard() {
   const t = useTranslations("admin_security");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const router = useRouter();
   const run = async () => {
     if (!window.confirm(t("signout_all_confirm"))) return;
     setBusy(true);
     setFailed(false);
     const res = await signOutEverywhereAction().catch(() => ({ ok: false as const }));
-    if (res.ok) return window.location.assign("/admin/login");
+    if (res.ok) {
+      // Comme la deconnexion simple : page de connexion, puis pages gardees en memoire oubliees.
+      router.replace("/admin/login");
+      router.refresh();
+      return;
+    }
     setBusy(false);
     setFailed(true);
   };
@@ -118,10 +127,10 @@ export function FactorsCard({ factors, backupName }: { factors: FactorSummary[];
     if (verified.length <= 1) return setMsg({ ok: false, text: t("remove_last_forbidden") });
     if (!window.confirm(t("remove_confirm"))) return;
     setBusyId(id);
-    const res = await unenrollAction(id);
+    const res = await unenrollAction(id).catch(RESEAU);
     setBusyId(null);
     if (!res.ok) {
-      return setMsg({ ok: false, text: res.error === "last_factor" ? t("remove_last_forbidden") : t("update_error", { message: res.error }) });
+      return setMsg({ ok: false, text: t(res.error === "last_factor" ? "remove_last_forbidden" : res.error === "reseau" ? "reseau_coupe" : cleRefusCompte(res.error)) });
     }
     setMsg({ ok: true, text: t("factor_removed") });
     router.refresh();
@@ -146,7 +155,7 @@ export function FactorsCard({ factors, backupName }: { factors: FactorSummary[];
           </li>
         ))}
       </ul>
-      {msg && <p role="status" className={msg.ok ? authOkCls : authErrorCls}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? authOkCls : authErrorCls}>{msg.text}</p>}
       {adding ? (
         <MfaEnroll defaultName={backupName} onSuccess={() => { setAdding(false); router.refresh(); }} />
       ) : (

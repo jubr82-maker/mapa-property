@@ -65,6 +65,13 @@ Tenu à jour à chaque commit.
 | I191 (pilotage) | CORRIGÉ | `luxembourgIsoDate` partout dans `lib/pilotage` ; `test-etape1b-indexation`, `test-etape1c-google` |
 | I194 | CORRIGÉ | `lib/pilotage/bce.ts` : un taux non enregistré n'est plus une réussite ; `test-taux` ; pas d'essai propre à ce cas |
 | IA102 (santé) | CORRIGÉ | `app/admin/sante/page.tsx` ; vérifié par lecture |
+| IA36 (pilotage), IA86 | CORRIGÉ | `scripts/test-audit-8-coupures.mts` (22 échecs avant, 23 réussites après, pour tout le groupe) |
+| IA85 | CORRIGÉ | même contrôle : publication refusée tant que la saisie n'est pas enregistrée, avertissement à la sortie |
+| IA87 | CORRIGÉ | même contrôle |
+| IA88 | CORRIGÉ | même contrôle : la page est quittée même sans réseau |
+| IA98 | CORRIGÉ | même contrôle ; en plus, une erreur ne remet plus à zéro les champs libres de l'article |
+| IA99, F37 (compte) | CORRIGÉ | même contrôle |
+| IA100, IA101 | CORRIGÉ | même contrôle |
 
 ## Demandes à un autre lot
 

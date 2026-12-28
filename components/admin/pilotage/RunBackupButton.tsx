@@ -12,6 +12,7 @@ import { BACKUP_MANUAL_COOLDOWN_MINUTES } from "@/lib/pilotage/config";
 
 export function RunBackupButton() {
   const t = useTranslations("admin_pilotage");
+  const tn = useTranslations("admin_notices");
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string; echec?: boolean } | null>(null);
@@ -19,7 +20,8 @@ export function RunBackupButton() {
   const run = () =>
     start(async () => {
       setMsg(null);
-      const r = await runBackupNowAction();
+      const r = await runBackupNowAction().catch(() => null);
+      if (!r) return setMsg({ ok: false, text: tn("err_network"), echec: true });
       if (r.ok) setMsg({ ok: true, text: t("backup_run_done", { detail: r.detail }) });
       else if (r.error === "cooldown") setMsg({ ok: false, text: t("backup_run_cooldown", { minutes: BACKUP_MANUAL_COOLDOWN_MINUTES }) });
       else setMsg({ ok: false, text: t("backup_run_failed", { detail: r.detail ?? "" }), echec: true });
@@ -41,7 +43,7 @@ export function RunBackupButton() {
           </button>
         </BoutonFerme>
         {msg ? (
-          <p role="status" className={`break-all text-sm ${msg.ok ? "text-ink-mid" : "text-ink"}`}>
+          <p role={msg.echec ? "alert" : "status"} className={`break-all text-sm ${msg.ok ? "text-ink-mid" : "text-ink"}`}>
             {msg.text}
             {msg.echec ? <ErreurExpliquee cle="sante.sauvegarde" suite /> : null}
           </p>
