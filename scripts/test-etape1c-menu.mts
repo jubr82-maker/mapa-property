@@ -48,7 +48,7 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
       const parts: string[] = [t];
       const q: Record<string, unknown> = {};
       const chain = (name: string) => (...a: unknown[]) => (parts.push(`${name}(${a.map((x) => JSON.stringify(x)).join(",")})`), q);
-      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "lt", "lte"]) q[m] = chain(m);
+      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "lt", "lte", "range"]) q[m] = chain(m);
       q.then = (res: (v: unknown) => unknown) => {
         seen.push(parts.join("."));
         if (t === "controle_runs") return Promise.resolve({ data: [{ id: parts.some((p) => p.includes('"site"')) ? 7 : 8 }], error: null }).then(res);
@@ -87,6 +87,8 @@ await test("pastilles : definitions exactes (tables, colonnes, valeurs), comptes
   const allowed = new Set(["properties", "leads", "estimation_requests", "offmarket_requests", "mandats", "arcova_waitlist", "reviews", "elena_unanswered", "admin_alerts", "controle_runs", "controle_results", "crm_contacts", "kyc_dossiers", "kyc_alertes", "crm_affaires"]);
   const tables = seen.map((s) => s.split(".")[0]);
   assert.deepEqual(tables.filter((t) => !allowed.has(t)), [], "table lue hors des pastilles");
+  // Biens a completer : liste lue page par page (audit du 28 dec. 2026), une seule page ici.
+  assert.ok(seen.some((x) => x.startsWith("properties.select(") && x.endsWith('.order("id").range(0,999)')), `biens lus page par page\n  vu : ${seen.find((x) => x.startsWith("properties"))}`);
   has(`kyc_dossiers.${head}.is("decision",null)`);
   has(`kyc_alertes.${head}.eq("statut","ouverte")`);
   assert.ok(seen.some((x) => x.startsWith(`crm_contacts.${head}.lt("prochaine_action_le",`) && x.endsWith('.is("fusionne_dans",null)')), "contacts : action en retard, hors fiches fusionnees");
@@ -99,7 +101,7 @@ await test("pastilles : table absente ou erreur = 0, aucun plantage", async () =
   const svc = {
     from: () => {
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "lt", "lte"]) q[m] = () => q;
+      for (const m of ["select", "eq", "or", "is", "like", "in", "order", "limit", "lt", "lte", "range"]) q[m] = () => q;
       q.then = (res: (v: unknown) => unknown) => Promise.resolve({ count: null, data: null, error: { code: "PGRST205" } }).then(res);
       return q;
     },

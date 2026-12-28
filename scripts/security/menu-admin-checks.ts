@@ -318,6 +318,8 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
     7: ["Exemple"],
     8: ["Testmuller"],
   };
+  const ordinaire = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
+  const ex = Object.fromEntries(Object.entries(fr).map(([k, v]) => [k, ordinaire(v)]));
   let vocabulaire: ReadonlyMap<string, string> | undefined;
   try {
     vocabulaire = await vocabulaireDuSite();
@@ -331,11 +333,13 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
   let tousBloques = true;
   try {
     for (let n = 1; n <= 8; n++) {
-      const phrase = fr[`exemple_${n}`];
-      const res = testerProtection(phrase, indexerContacts([]), vocabulaire);
-      const vu = texteVuParIA(res, (x) => x);
-      if (!res.bloque) tousBloques = false;
-      for (const s of SECRETS[n]) if (vu.includes(s)) fuites.push(`phrase ${n}`);
+      // Telle qu'affichee (espaces insecables), puis telle qu'on la tape.
+      for (const phrase of [fr[`exemple_${n}`], ordinaire(fr[`exemple_${n}`])]) {
+        const res = testerProtection(phrase, indexerContacts([]), vocabulaire);
+        const vu = ordinaire(texteVuParIA(res, (x) => x));
+        if (!res.bloque) tousBloques = false;
+        for (const s of SECRETS[n]) if (vu.includes(s)) fuites.push(`phrase ${n}`);
+      }
     }
     // Nom d'un contact de la base (index fictif, en memoire) : masque meme sans formule.
     const contact = texteVuParIA(testerProtection("Le dossier de Contactfictif est pret.", indexerContacts([{ prenom: "Exemple", nom: "Contactfictif" }]), vocabulaire), (x) => x);
@@ -345,7 +349,7 @@ export async function controlesMenuAdmin(check: Check, read: (p: string) => stri
   }
   check("protection des noms : sur les 8 phrases d'essai, aucune donnee fictive en clair, chacune bloquee", fuites.length === 0 && tousBloques, fuites.join(", "));
   check("protection des noms : les phrases d'essai sont celles de la mission (donnees visiblement fausses)",
-    fr.exemple_1.includes("Client Exemple 1") && fr.exemple_2.includes("+352 000 000 001") && fr.exemple_3.includes("exemple1@domaine-test.lu") && fr.exemple_4.includes("LU00 0000 0000 0000 0000") && fr.exemple_5.includes("1 rue de l'Exemple") && fr.exemple_5.includes("L-0000 Exempleville") && /naissance/.test(fr.exemple_6) && fr.exemple_7.includes("Je vous présente Monsieur Exemple"));
+    ex.exemple_1.includes("Client Exemple 1") && ex.exemple_2.includes("+352 000 000 001") && ex.exemple_3.includes("exemple1@domaine-test.lu") && ex.exemple_4.includes("LU00 0000 0000 0000 0000") && ex.exemple_5.includes("1 rue de l'Exemple") && ex.exemple_5.includes("L-0000 Exempleville") && /naissance/.test(ex.exemple_6) && ex.exemple_7.includes("Je vous présente Monsieur Exemple"));
   const neutre = testerProtection("Je cherche une maison avec jardin à Dudelange.", indexerContacts([]), vocabulaire);
   check("protection des noms : un texte sans donnee n'est pas masque", !neutre.bloque && texteVuParIA(neutre, (x) => x) === "Je cherche une maison avec jardin à Dudelange.");
   check("protection des noms : aucun journal pendant le test", ecrits === 0, `${ecrits} ecriture(s) dans la console`);
