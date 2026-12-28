@@ -825,7 +825,8 @@ export async function enregistrerDecisionParcours(
     const vc = await validerClient(svc, qui, contactRef, input.par as string, { maintenant });
     if (!vc.ok) return { ok: false, erreur: `client_non_valide:${vc.erreur}` };
   } else if (lu) {
-    await retirerValidationApresRefus(svc, lu.contact, maintenant);
+    // Client refuse mais encore « valide » : jamais annonce comme fait, un second essai termine.
+    if (!(await retirerValidationApresRefus(svc, lu.contact, maintenant))) return { ok: false, erreur: "ecriture" };
   }
   return { ok: true };
 }

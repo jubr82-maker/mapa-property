@@ -157,6 +157,50 @@ await test("I178 : resultat du controle ou retrait de la validation non enregist
   assert.ok(r.ok && r.valeur.validationRetiree);
   assert.equal(db.tables.crm_contacts[0].valide_le, null);
 });
+await test("I161 : client refuse par le parcours mais reste « valide » (ecriture en panne) : jamais annonce comme fait", () => {
+  const src = lire("lib/conformite/parcours/serveur.ts");
+  const corps = src.slice(src.indexOf("export async function enregistrerDecisionParcours"));
+  assert.match(corps, /if \(!\(await retirerValidationApresRefus\(svc, lu\.contact, maintenant\)\)\) return \{ ok: false, erreur: "ecriture" \};/);
+  for (const l of ["fr", "en", "de"]) assert.ok(JSON.parse(lire(`messages/${l}.json`)).admin_parcours.erreurs.ecriture, l);
+});
+await test("I161 : retrait de la validation en panne, la fonction commune repond faux", async () => {
+  const { retirerValidationApresRefus } = await import("../lib/crm/kyc4-serveur");
+  semer();
+  Object.assign(db.tables.crm_contacts[0], { valide_le: "2026-12-01T08:00:00Z" });
+  const c = { id: String(db.tables.crm_contacts[0].id), valide_le: "2026-12-01T08:00:00Z" };
+  refuser = (t, m) => t === "crm_contacts" && m === "PATCH";
+  assert.equal(await retirerValidationApresRefus(svc, c, MAINTENANT), false);
+  refuser = null;
+  assert.equal(await retirerValidationApresRefus(svc, c, MAINTENANT), true);
+  assert.equal(db.tables.crm_contacts[0].valide_le, null);
+});
+await test("I161 : vrai refus depuis le parcours, dossier complet : retrait en panne dit, un second essai termine", async () => {
+  const { MOTIFS_REFUS } = await import("../lib/crm/kyc4-listes");
+  const { SIGNAUX } = await import("../lib/conformite/listes");
+  semer();
+  const identite = { nom_naissance: "Exemple", prenoms: ["Cliente"], date_naissance: "1980-05-04", ville_naissance: "Exempleville", pays_naissance: "LU", nationalites: ["LU"], piece_type: "passeport", piece_numero: "PX1", piece_pays: "LU", piece_expiration: "2031-01-01", secteur: "salarie_prive" };
+  Object.assign(db.tables.crm_contacts[0], {
+    valide_le: "2026-12-01T08:00:00Z",
+    ...sceller("crm_contacts", { fiche_complete: JSON.stringify(identite), adresse_rue: "1 rue Exemple", adresse_code_postal: "L-3450", adresse_ville: "Dudelange", adresse_pays: "LU" }),
+  });
+  Object.assign(db.tables.kyc_dossiers[0], {
+    mode_rencontre: "en_personne", pour_autrui: false, piece_vue_original_le: "2026-12-20", compte_recoit_au_nom: true, ppe_controle_fait: true, niveau_risque: "faible", niveau_risque_mode: "auto",
+    ...Object.fromEntries(SIGNAUX.map((s) => [s.colonne, false])),
+  });
+  db.tables.kyc_pieces.push({ id: U(502), dossier_id: DOSSIER, type_piece: "titre_propriete", statut: "recue", date_reception: "2026-12-02", fichier_chemin: `${REF}/piece/b.enc` });
+  db.tables.kyc_filtrages = ["sanctions_ue", "sanctions_onu", "presse_defavorable"].map((source, i) => ({ id: U(701 + i), dossier_id: DOSSIER, contact_id: U(401), source, resultat: "aucune_correspondance", fait_le: "2026-12-27T08:00:00Z", version_liste: "2026-12-27" }));
+  const p = await S.chargerParcours(svc, QUI, REF, MAINTENANT);
+  assert.ok(p.ok, JSON.stringify(p));
+  assert.deepEqual(p.vue.manquesDecision, [], "le dossier d'essai doit etre complet");
+  const refuserClient = () => S.enregistrerDecisionParcours(svc, QUI, { reference: REF, decision: "refuser", validePar: "responsable", motif: MOTIFS_REFUS[0] }, MAINTENANT);
+  refuser = (t, m) => t === "crm_contacts" && m === "PATCH";
+  assert.deepEqual(await refuserClient(), { ok: false, erreur: "ecriture" });
+  assert.equal(db.tables.crm_contacts[0].valide_le, "2026-12-01T08:00:00Z");
+  refuser = null;
+  assert.deepEqual(await refuserClient(), { ok: true });
+  assert.equal(db.tables.crm_contacts[0].valide_le, null);
+  assert.equal(db.tables.kyc_dossiers[0].decision, "refuser");
+});
 
 // ---------------------------------------------------------------------------
 await test("I170 : details de l'affaire illisibles, l'affaire n'est pas rendue comme complete", async () => {
