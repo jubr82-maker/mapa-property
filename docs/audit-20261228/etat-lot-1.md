@@ -87,6 +87,7 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 | IA5 : affaire créée puis « échec », donc créée deux fois | CORRIGÉ : affaire montrée avec un avertissement | Même contrôle |
 | C15 : une fiche fusionnée pouvait entrer dans une affaire | CORRIGÉ | Même contrôle |
 | IA3, IA4, IA6, IA7, IA12 : coupure du réseau muette, « Voir » quitte la page, dates en temps universel, compromis signé « prévu », second envoi par erreur | CORRIGÉ | Même contrôle |
+| G38 (demande du lot 2) : l'e-mail part dans la langue du client, l'aperçu restait en français | CORRIGÉ | Même contrôle : aperçu et e-mail envoyé identiques, objet et texte, en fr, en et de, pour les 7 combinaisons de documents ; en échec avant |
 | IA13 : la page se recharge en entier après une action | RESTANT, gardé exprès : le formulaire relit ainsi les valeurs enregistrées. Aucun risque pour les données | Lecture |
 
 ## Demandes à un autre lot
@@ -113,6 +114,7 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 - Aucun refus.
 - Vague 3 : une commande `git grep -c` a servi à compter les lignes de `messages/fr.json`, ce que les consignes interdisent. Pas recommencé.
 - Vague 3 : une commande contenait `git ls-files ... | grep -c`, une autre `git grep --no-index` sur /dev/null, par erreur et sans lire de fichier du projet. `wc`, `tail` et `tr` ont servi à raccourcir des sorties de git.
+- Vague 3 : un `| cat` ajouté par erreur derrière `git ls-files` (noms de fichiers seulement). Pas recommencé.
 - Vague 3 : la version corrigée d'`anonymiser.ts` a été écrite avant d'avoir vu le contrôle échouer. L'ancien comportement a été remis un moment pour voir l'échec, puis la correction est revenue.
 - Vague 3 : le classement des tables « à regarder à la main » vient en partie des noms et des en-têtes, sans lire chaque fichier qui y écrit.
 - Les fichiers `messages/*.json` sont partagés : mes commits peuvent contenir des lignes en cours d'autres lots.

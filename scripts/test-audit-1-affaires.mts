@@ -233,6 +233,40 @@ await test("IA4, IA12 : « Voir » ne change plus la page en cours ; pas de seco
   assert.ok(/disabled=\{enCours \|\| coches\.length === 0\}/.test(lire("app/admin/affaires/_components/EnvoiForm.tsx")));
   assert.ok(/resultat\?\.ok/.test(lire("app/admin/affaires/_components/EnvoiForm.tsx")));
 });
+await test("G38 : l'apercu montre a l'administrateur est l'e-mail envoye, objet et texte, en fr, en et de", async () => {
+  const { chargerAffaire } = await import("../lib/conformite/donnees");
+  const { envoyerDocumentsAJulien } = await import("../lib/conformite/mail");
+  const objets = new Set<string>();
+  for (const langue of ["fr", "en", "de"] as const) {
+    remettre();
+    const partie = db.tables.crm_parties[0] as { contact: Ligne };
+    partie.contact.langue = langue;
+    Object.assign(db.tables.crm_affaires[0], { compromis_etat: "prevu", date_compromis_prevue: "2099-01-20", properties: { id: uuid(7), reference: "B-2026-0001", title: null, city: "Dudelange", commune: "Dudelange" } });
+    let form: { sujet: string; corps: Record<string, string>; docs: { code: string; fichiers: { nom: string }[] }[] } | undefined;
+    parcourir(await ouvrir(PageEnvoi, { partie: PARTIE }), (x) => {
+      if (typeof x.type === "function" && x.type.name === "EnvoiView") form = (x as { props: { form: typeof form } }).props.form;
+    });
+    assert.ok(form, langue);
+    assert.equal(Object.keys(form.corps).length, 7, "toutes les combinaisons");
+    const a = await chargerAffaire(svc(), AFFAIRE);
+    assert.ok(a.ok);
+    for (const [cle, corps] of Object.entries(form.corps)) {
+      const noms = form.docs.filter((d) => cle.split("+").includes(d.code)).flatMap((d) => d.fichiers.map((f) => f.nom));
+      const partis: { subject: string; text?: string; locale?: string }[] = [];
+      const envoi = await envoyerDocumentsAJulien(svc(), {
+        affaire: a.valeur, partieId: PARTIE, langue: "fr", envoyePar: "autre@domaine-test.lu",
+        fichiers: noms.map((nom) => ({ nom, type: "application/pdf" as const, contenu: new Uint8Array([1]) })),
+        envoyer: async (m) => (partis.push(m), { ok: true }),
+      });
+      assert.equal(envoi.ok, true);
+      assert.equal(partis[0].locale, langue);
+      assert.equal(form.sujet, partis[0].subject, `${langue} ${cle}`);
+      assert.equal(corps, partis[0].text, `${langue} ${cle}`);
+    }
+    objets.add(form.sujet);
+  }
+  assert.equal(objets.size, 3, "trois langues, trois objets");
+});
 
 assert.deepEqual(db.blocked, [], "aucun appel reseau");
 console.log(`\n${ok} PASS, ${ko} FAIL`);

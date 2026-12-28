@@ -53,12 +53,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
 
   const reglages = await chargerReglagesTraduction(svc);
   const langues = LANGUES_DOC.map((l) => ({ code: l, autorisee: langueAutorisee(l, reglages) }));
+  // Audit G38 : l'e-mail part dans la langue du client, l'apercu aussi (meme
+  // si ses documents partent en francais, traduction non validee).
   const langueClient: LangueDoc = langueDoc(p.contact.langue);
   const docs = documentsPrevus(a, p.id);
   const corps: Record<string, string> = {};
   for (const c of combinaisons(docs)) {
     const fichiers = docs.filter((d) => c.includes(d.code)).flatMap((d) => d.fichiers.map((f) => f.nom));
-    corps[cleCombinaison(c)] = corpsMail({ typeAffaire: a.affaire.type_affaire, role: p.role, ...signaturePourMail(a), fichiers });
+    corps[cleCombinaison(c)] = corpsMail({ typeAffaire: a.affaire.type_affaire, role: p.role, ...signaturePourMail(a), fichiers, langue: langueClient });
   }
   const bien = await sectionBien(svc, a);
   return (
@@ -75,7 +77,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         langues,
         langueDefaut: langueAutorisee(langueClient, reglages) ? langueClient : "fr",
         destinataire: DESTINATAIRE_DOCUMENTS,
-        sujet: sujetMail(a.affaire.type_affaire, p.role, a.bien?.commune ?? null),
+        sujet: sujetMail(a.affaire.type_affaire, p.role, a.bien?.commune ?? null, langueClient),
         corps,
         emailClient: p.contact.email,
       }}
