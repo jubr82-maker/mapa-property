@@ -20,6 +20,13 @@ Un défaut appartient au lot qui possède le FICHIER à corriger, quelle que soi
 
 messages/*.json est commun : modifie seulement tes clés, par petits Edit, dans TOUTES les langues.
 
+## Les trois vagues (consigne de priorité de Julien, 28/12/2026)
+
+- Vague 1, les bloquants seulement : A1 et A2 (lot 1), B1 (lot 3), F1 (lot 4), G1 et G2 (lot 5, y compris app/admin/contacts/_components/FicheView.tsx pour G2), E1 à E3 (lot 6).
+- Vague 2, un seul agent, une fois la vague 1 finie, dans cet ordre exact : IA80, IA81, IA30, IA64, A44 (I196 est le même défaut que A44). Ils peuvent effacer ou toucher des données réelles de clients, remettre un bien en ligne sans accord, ou envoyer un document provisoire à un client. Pour chacun : un contrôle sur la fausse base qui échoue AVANT la correction et passe APRÈS, et un commit séparé.
+  A44 : bloquer l'envoi de TOUT document qui contient encore un texte à valider. Lister pour le bilan chaque texte provisoire trouvé, avec son fichier et sa ligne, sans inventer la phrase finale.
+- Vague 3, tous les lots : le reste, IMPORTANT puis MINEUR. Personne ne commence un autre « important » avant la fin de la vague 2.
+
 ## Ordre et preuve
 
 1. BLOQUANT, puis IMPORTANT, puis MINEUR. Un commit par correction (plusieurs défauts mineurs de même nature et d'un même endroit peuvent partager un commit). Une coupure ne doit jamais faire perdre plus d'une correction.
