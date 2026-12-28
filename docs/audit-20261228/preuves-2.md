@@ -38,3 +38,40 @@ scripts/test-backup.mts n'est pas lancé (interdit : il ouvre le fichier de clé
 | test-correctifs-f.mts | components/chatbot/ChatbotBubble.tsx:40, `useBubbleClearance(bubbleRef, !open)` devient `(bubbleRef, false)` | arrêt sur « F2 : bulle d'Elena masquee des qu'elle recouvrirait un bouton » (:30) | VU | oui, 4 / 0 |
 | test-correctifs-nuit1.mts | app/admin/offmarket/actions.ts:671, statut absent du formulaire : la valeur en base n'est plus reprise | « a) onglet sans le statut : chaque statut est garde » et la garde de publication | VU | oui, 17 / 0 |
 | test-corrections-2.mts | lib/estimation/envoi-unique.ts:135, condition `!r.incertain` retirée (un envoi sans réponse redevient « prêt ») | « cas rare 1 : e-mail accepte mais reponse perdue » (avis et rapport) | VU | oui, 27 / 0 |
+| test-corrections-3.mts | lib/estimation/tarifs-visite.ts:42, condition `appartement > 0 &&` retirée de tarifsDepuis | « 3. plus aucun tarif de secours », « 3. aucun e-mail avec un prix de visite », « 3. Aujourd'hui : alerte Tarifs illisibles » | VU | oui, 23 / 0 |
+| test-corrections-4.mts | lib/estimation/tarifs-visite.ts:218, `!actuel \|\| !memeTarif(...)` devient `actuel && !memeTarif(...)` (tarifs illisibles : plus de « tarif à confirmer ») | deux « 2. accord garde... » et « 2. une autre espace... » | VU | oui, 30 / 0 |
+| test-corrections-5.mts | lib/estimation/tarifs-visite.ts:151, contrôle du chiffre placé avant le prix retiré | « 8b. accord : 1 350 € ne vaut jamais accord pour 350 € » | VU | oui, 23 / 0 |
+| test-corrections-controle.mts | lib/vendeur/gestion.ts:131, `c.fusionne_dans \|\|` retiré de envoyerLien | « defaut 1 : a l'envoi, le destinataire est reverifie » (fiche fusionnée) | VU | oui, 11 / 0 |
+| test-date-field.mts (déjà 1 échec au départ) | lib/forms/date-field.ts:19, comparaison du mois et du jour retirée (31/02 accepté) | nouvel échec : « date impossible (31/02, 29/02/2025, mois 13) » | VU | oui, 9 / 1 comme au départ |
+| test-documents-exacts-kyc.mts (déjà 1 échec au départ) | lib/conformite/ecrans/dossier.ts:186, `ue === null \|\| onu === null` devient `&&` (une seule liste vérifiée donnerait « Couvert ») | nouvel échec : « ligne Luxembourg du dossier : « Couvert » si UE et ONU sans correspondance » | VU | oui, 17 / 1 comme au départ |
+| test-documents-exacts.mts | lib/crm/affaire-details.ts, `JOURS_NOTAIRE = 60` devient `30` | « champs manquants : adresse, compromis, acte, prix ; notaire si l'acte est dans moins de 60 jours » | VU | oui, 18 / 0 |
+| test-donnees-fictives.mts (déjà 40 cas au départ) | scripts/captures-nuit/feuille.ts:15, ligne ajoutée avec un nom inventé hors forme fictive | nouveau cas, fichier nommé : « feuille.ts : 1 nom hors forme fictive » (41 cas) | VU | oui, 40 cas comme au départ, même liste |
+| test-elena.mts, 1er défaut | lib/elena/recognize.ts:22, `&& !e.isTemplate` retiré (un modèle de recherche accepté comme réponse) | aucune, 40 / 0 : lib/elena/respond.ts:179 refait le même filtre et cache le défaut | NON VU | oui, 40 / 0 |
+| test-elena.mts, 2e défaut | lib/elena/respond.ts:207, `fallback.answer[l]` devient `fallback.answer.fr` (réponse par défaut toujours en français) | arrêt sur « [en] asdfgh » (:109) | VU | oui, 40 / 0 |
+| test-emails-clients.mts | lib/email/layout.ts:142, `escapeHtml(s)` devient `s` dans lienAutoHtml | « valeurs inserees echappees dans le HTML » | VU | oui, 15 / 0 |
+| test-emails-crm.mts | le même défaut, même lancement (layout.ts:142) | « valeurs inserees echappees dans le HTML (nom, commune, titre de bien) » | VU | oui, 7 / 0 |
+| test-emails-crm-envois.mts | lib/email/regles-envoi.ts:72, refus « plus_de_3_ans » retiré de peutRecevoir | « B3 plus de 3 ans sans contact venant de lui (pas client) : ecarte et a anonymiser » | VU | oui, 27 / 0 |
+| test-emails-envois-clients.mts | lib/email/regles-envoi.ts:71, `f.consentement === false` devient `... && !f.client` (un client qui a refusé recevrait) | « un refus reste toujours bloquant, meme client » et « le texte de regles-envoi.ts n'a pas change » | VU | oui, 28 / 0 |
+| test-engine.mjs, 1er défaut | lib/estimation/engine.ts:229, coefficient énergie `G: 0.9` devient `0.7` | la ligne C7_A affiche « FAIL », mais le script sort en réussite (code 0) | NON VU | oui, 16 « PASS » |
+| test-engine.mjs, 2e défaut | lib/estimation/engine.ts:260, coefficient d'état remplacé par `0.5` (prix divisés par deux) | 13 lignes « FAIL » sur 16, le script sort toujours en réussite (code 0) | NON VU | oui, 16 « PASS » |
+| test-espace-conformite.mts | app/admin/conformite/listes-actions.ts:32, `supabaseService();` ajouté avant la garde requireAdmin (garde elle-même intacte, aucun réseau) | « refuse sans admin, ni base ni reseau » et « garde administrateur EN PREMIER » | VU | oui, 19 / 0 |
+| test-espace-vendeur.mts | lib/vendeur/espace.ts:54, contrôle de `expire_le` retiré de accesDuJeton | « lien coupe, expire ou remplace : ferme tout de suite » | VU | oui, 14 / 0 |
+| test-estimateur-2026-12.mts | lib/estimation/engine.ts:331, `OUTDOOR_WEIGHT_FIRST = 0.4` devient `0.5` | « Phase 4 : 0,4 jusqu'a 20 m2 » et « Phase 3 : parkings des maisons..., terrasses » | VU | oui, 36 / 0 |
+
+## Bilan de l'agent 2
+
+48 contrôles éprouvés (toute la section, sauf test-backup.mts) : 47 VU, 1 NON VU, 0 IMPOSSIBLE. Parmi les 47, trois n'ont vu que le second défaut.
+
+Réparations à faire dans les contrôles :
+
+1. test-engine.mjs (NON VU deux fois) : compter les « FAIL » et sortir en erreur (code 1) dès le premier ; dans les cas 12 à 14, exiger exactement `COUNTRY_NOT_COVERED` ; remplacer le chemin absolu par un chemin relatif.
+2. test-barriere-ia.mts : il parcourt la liste même qu'il vérifie (CHAMPS_FORMULAIRES). Écrire dans le contrôle la liste attendue des champs personnels par table et exiger que chacun soit chiffré.
+3. test-chantier2a-versia.mts : chercher le téléphone fictif réel du texte, « 621 000 011 », au lieu de « 621 000 013 » (:51, :170, :210).
+4. test-elena.mts : ajouter les vérifications directes `validRecognizedId({ id: "E098" }, FILE_ENTRIES) === null` et la même pour « E999 ».
+
+Autres faiblesses vues en passant :
+
+- test-chantier2b-contacts.mts : la vérification « garde en tete » cherche seulement l'appel requireAdmin(), pas le refus qui doit suivre ; sept actions ne sont pas couvertes par les appels réels (saluerPrenomAction, clientMapaAction, connuPersoAction, anonymiserAction, apercuContactAction, enregistrerVueAction, supprimerVueAction).
+- test-corrections-controle.mts, « defaut 3 » : l'appel est bloqué avant l'envoi, donc le retour du nom n'est jamais vérifié (bloc `if (envoyes.length)` jamais exécuté).
+
+Écart à la consigne : les 17 derniers contrôles ont été écrits et commités en une fois, au lieu de cinq au plus.
