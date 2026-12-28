@@ -1420,7 +1420,7 @@ La règle demande un lien dans CHAQUE e-mail client. Ces messages répondent à 
 
 ## I. Qualité
 
-42 défauts : 0 bloquant, 11 importants, 31 mineurs. Cette partie n'est pas complète : la recherche automatique a été refusée (voir la fin), les textes en dur, les couleurs en dur et le code mort sont donc relevés seulement dans les fichiers lus.
+Hors lot admin (IA, compté à part) : 215 défauts, I1 à I215, dont 1 bloquant (I196), 67 importants et 147 mineurs. La recherche automatique a été refusée (voir la fin) : tout est relevé par la lecture des fichiers, un par un.
 
 ### Ce qui a été lu
 
@@ -1429,8 +1429,9 @@ La règle demande un lien dans CHAQUE e-mail client. Ces messages répondent à 
 - Pages publiques lues en entier : accueil, mise en page commune, fiche d'un bien, fiche off-market, qui sommes-nous, contact, acheter, mandats, mentions légales, `test-scroll`, `test-bandeaux`. Lues en partie : index des services, vendre.
 - Composants lus : la plupart de `components/home`, `components/ui`, `components/layout`, `components/effects`, la galerie, la carte et une partie de la fiche d'un bien, `ContactForm`, `ValueOpinionGenerator`, `MandateDetailModal`.
 - Traductions : zones choisies de `messages/fr.json`, `en.json` et `de.json` ; `messages/estimation` fr et lb en entier ; `quiz` et `reseaux` comparés au nombre de lignes.
-- NON lu : le reste des pages publiques, les formulaires d'estimation, le chatbot (composants), les simulateurs, la quasi-totalité des écrans de l'admin et de `lib`, la plupart des scripts, et les anciens rapports de la racine (`MAPA_BRIEF_CLAUDE_CODE.md`, `NIGHT_REPORT.md`, `FINAL_REPORT.md`, `BLOCKERS.md`, `PHASE_5_PDF_TODO.md`, `RESTAURATION_LOG.md`).
-- NON fait : comparaison clé par clé des trois fichiers de traduction, liste complète des clés jamais utilisées, liste complète des exports inutilisés, liste complète des couleurs en dur.
+- Deuxième lecture, fichier par fichier : tout `app/[locale]`, `app/*.ts(x)`, `app/api`, `i18n`, `hooks`, les composants hors admin et tout `lib`. Exception : les grandes tables de données (JSON et tables générées de `lib`) ont été lues par morceaux.
+- NON lu, hors de cette demande : la plupart des scripts (voir domaine H), une grande partie des fichiers `messages`, et les anciens rapports de la racine (`MAPA_BRIEF_CLAUDE_CODE.md`, `NIGHT_REPORT.md`, `FINAL_REPORT.md`, `BLOCKERS.md`, `PHASE_5_PDF_TODO.md`, `RESTAURATION_LOG.md`). `app/admin` et `components/admin` : voir « Lot admin ».
+- NON fait : comparaison clé par clé des trois fichiers de traduction, liste complète des clés jamais utilisées. Les fichiers et exports sans appelant viennent de la lecture des imports, sans preuve par outil : `tsc` doit confirmer après chaque suppression.
 
 ### Tableau des défauts
 
@@ -1468,7 +1469,7 @@ La règle demande un lien dans CHAQUE e-mail client. Ces messages répondent à 
 | I30 | MINEUR | `components/property/PropertyMagazineDescription.tsx:25`, `lib/validators/contact.ts:190` | Restes conservés pour un ancien code : propriété `parsed` ignorée, fonction `validateName` dépréciée | Les commentaires le disent ; les deux fiches lues ne passent plus `parsed` | Retirer, puis `tsc` |
 | I31 | MINEUR | `app/admin/conformite/dossiers/_components/DossierFormulaires.tsx:38`, `app/admin/conformite/parcours/_components/commun.tsx:32` | Règle des hooks désactivée pour appeler `useRouter` dans un `try`, seulement pour que les captures hors ligne fonctionnent | Les commentaires donnent cette raison ; l'ordre des appels reste stable, donc pas de panne visible | Fournir un faux routeur dans l'outil de captures et retirer le `try` et la dérogation |
 | I32 | MINEUR | `package.json:31` | `@google-analytics/data` n'est pas utilisé pour lire Google Analytics | `lib/google/ga4.ts:1-38` et `service-account.ts:1-5` passent par des appels directs, « aucune bibliothèque supplémentaire » | Retirer, puis `tsc` |
-| I33 | MINEUR | `package.json:37`, `:48`, `:49` | `@tanstack/react-table`, `framer-motion` et `gsap` : aucun usage trouvé | Absents de tous les fichiers lus, dont 8 tableaux de l'admin et les composants animés. Preuve incomplète | Chercher l'import sur tout le projet, puis retirer si rien |
+| I33 | MINEUR | `package.json:37`, `:48`, `:49` | `framer-motion` et `gsap` : aucun usage trouvé. Ligne corrigée : `@tanstack/react-table` est utilisé par `components/admin/cms/ContentTab.tsx:5-12`, à garder | Aucun import dans `app`, `components`, `lib`, `hooks` et `i18n`, tous lus (site public et lot admin). Scripts non vérifiés | Retirer les deux paquets, puis `tsc` et construction |
 | I34 | MINEUR | `package.json:41`, `:71`, `:72` | Types mal rangés ou d'une autre version : `@types/leaflet` parmi les paquets de production, `@types/node` 20, `@types/nodemailer` 8 pour `nodemailer` 10 | `pnpm ls` ; aucune version de Node déclarée dans `package.json` | Déplacer le premier ; aligner les deux autres quand Julien pourra installer ; déclarer `engines.node` avec la version réglée sur Vercel |
 | I35 | MINEUR | `package.json:5-25` | Pas de commande `typecheck` ni de commande unique pour les tests | Lecture | Ajouter `typecheck` (`tsc --noEmit`) et `test:tout` (`node scripts/test-tout.mjs`) |
 | I36 | MINEUR | `tsconfig.json` | Les scripts `.mjs` et `.cjs` ne sont pas vérifiés par le contrôle de types ; `include` prend en revanche les essais non suivis `scripts/_*.tmp.mts` | Lecture ; deux signalements viennent de `scripts/_explore.tmp.mts` | Exclure `scripts/_*.tmp.*`. Vérification des `.mjs` : à décider plus tard |
@@ -1653,6 +1654,9 @@ La règle demande un lien dans CHAQUE e-mail client. Ces messages répondent à 
 | I210 | MINEUR | `lib/admin/offmarket.ts:21`, `:23`, `:113` | Couleurs hexadécimales et couleurs Tailwind hors charte dans un fichier de `lib` | `bg-[#3D4F63]/10`, `bg-[#e0af6e]/15 text-[#7B5C36]`, `bg-violet-100` | Variables de l'admin |
 | I211 | MINEUR | `lib/admin/input-guard.ts:6`, `lib/admin/exports/labels.ts:8`, `lib/admin/menu-disposition.ts:24-25`, `lib/admin/aide/recherche.ts:4-5`, `lib/admin/aide/rubriques.ts:3`, `lib/admin/aide/types.ts:11` | Suite de I193 : `lib` importe des composants | Imports cités | Déplacer les listes dans `lib` |
 | I212 | MINEUR | `lib/admin/aide/types.ts:8`, `lib/admin/sales-auth.ts:30-33`, `:54` | Commentaire qui cite un fichier inexistant (`premiers-pas.ts`) ; la garde des ventes compare l'adresse sans tenir compte des majuscules, contrairement à la garde commune | `git ls-files lib/admin/aide` ne le montre pas ; `isAdminEmail` met en minuscules | Corriger ; utiliser une seule garde |
+| I213 | MINEUR | `lib/admin/aide/lexique.ts:11-12`, `:20-24`, `lib/admin/aide/pages/estimations.ts:32` | Tarifs de visite (350, 500 et 650 €), taux d'honoraires et montant du Bëllegen Akt recopiés dans les textes d'aide : ils deviennent faux dès qu'un réglage change | Les tarifs de visite se changent dans « Réglages des prix » (`lib/admin/aide/pages/pilotage.ts:195`). Même famille que I25 | Lire la valeur réglée, ou renvoyer vers la page qui fait foi |
+| I214 | MINEUR | `lib/admin/aide/pages/biens-site.ts:194` | L'aide dit que le client ne peut pas lire les notes d'une demande off-market. Une personne qui demande ses données peut les obtenir | L'aide des mandats dit le contraire (`pages/estimations.ts:94`). À trancher avec le domaine F | Même phrase que pour les mandats : écrire seulement des faits |
+| I215 | MINEUR | `lib/admin/aide/statuts/sources-estimations.ts:7-22`, `sources-clients.ts:11-18`, `sources-biens-site.ts:9-19`, `sources-conformite.ts:8-36` | Beaucoup de listes de statuts sont recopiées à la main, sans lien avec le code : un statut ajouté ne ferait pas échouer le contrôle de l'aide | `mandats_suivi` est recopié alors que `sources-clients.ts:2` importe déjà la vraie liste. `sources-pilotage.ts` vérifie au moins par le type | Importer les listes, ou les vérifier par le type (`satisfies`), qui doit aussi signaler un statut manquant |
 
 ### Correction précise et contrôle qui la prouve, I1 à I9
 
@@ -1717,7 +1721,12 @@ Avertissements (43), sauf mention contraire variable ou import inutilisé :
 - Prouvé : `components/home/MandatesPremium.tsx`, `components/MandateDetailModal.tsx`.
 - Très probable, à confirmer par `tsc` après suppression : `components/home/QuoteBand.tsx`, `components/home/ContactCTA.tsx`, `components/home/LiveClock.tsx`, `components/effects/LivingBackground.tsx`, `components/ui/LangSwitcher.tsx`, `components/ui/ThemeToggle.tsx`, `components/ui/FadeInOnScrollSafe.tsx`, `components/ui/RevealEmail.tsx`, `components/ui/RevealPhone.tsx`, `hooks/useScrollFadeIn.ts`, `lib/contrast.ts`.
 - `lib/i18n-client-messages.ts:15` et `:51` cite encore `contact_cta` et `quote_band` : à nettoyer en même temps que les textes.
-- Non vérifié : le reste de `lib` et de `components/admin`.
+- Ajoutés par la deuxième lecture, aucun import vu : `lib/nav-services.ts`, `lib/state-aids.ts`, `lib/properties.ts`, `lib/property-description-parser.ts`, `lib/acquisition/sources.json`, `components/property/fiche/FicheReviews.tsx`, `components/search/RadiusCTA.tsx`, `components/chatbot/chatbot-knowledge.ts`. Non tranchés : `components/home/HeroScrollContainer.tsx`, `components/property/ProtectedImage.tsx`.
+- Fonctions sans appelant vu : dans `lib/data.ts`, `fetchFeaturedProperties` et `fetchPropertyBySlug` ; l'ancien calcul de `lib/estimate.ts` (I89).
+- Exports à confirmer : `estMotCourant`, `placeLabel` (`import-listing/fields.ts` et `search/places.ts`), `isCommuneName`, `ownTextWords`, `META_MIN`, `valuesForGroup`, `allCatalogValues`, `useTrack`, `publicDu`, `orDash`, `fmtPercent`, `recognitionList`, `LIBELLES_MOTIF`.
+- Exports qui semblent servir seulement aux contrôles : `LISTES_CONTACT`, `telephoneDe`, `RESULTATS_RBE`, `TERMINE`, `corpsPack`, `raisonsBlocage`, `signaturePossible`, `blocageAffaire`, `resetConnectionMemory`, `lastFontsEmbedded`.
+- À confirmer avec le lot admin : `components/ui/DateField.tsx`, `lib/image-compress.ts`, `lib/documents/remove-document-file.ts`, `sbUrl` de `lib/supabase-url.ts`, les routes `api/admin/performance/psi`, `upload-video` et `revalidate`, et dans `lib/admin` : `action-rate-limit`, `auth-log`, `city-pages`, `download`, `input-guard`, `menu-prefs`, `menu-securite`, `nav-prefs`, `offmarket`, `offmarket-server`, `ordre-affichage`, `pending-format`, `property-slug`, `recherche-empreinte`, `recovery`, `retour`, `sales-summary`, `session-cookie`, `visitor-intelligence`, `webauthn-browser`, `aide/*`. Aucun n'est importé par le site public.
+- `app/[locale]/page-introuvable` paraît sans lien mais sert à `proxy.ts` : à garder.
 
 ### Dépendances
 
@@ -1725,7 +1734,8 @@ Avertissements (43), sauf mention contraire variable ou import inutilisé :
 |---|---|
 | `@sentry/nextjs` | Installé, non branché (I11) |
 | `@google-analytics/data` | Non utilisé (I32) |
-| `@tanstack/react-table`, `framer-motion`, `gsap` | Aucun usage trouvé, preuve incomplète (I33) |
+| `framer-motion`, `gsap` | Aucun usage dans `app`, `components`, `lib`, `hooks`, `i18n` (I33) |
+| `@tanstack/react-table` | Utilisé : `components/admin/cms/ContentTab.tsx:5-12` |
 | `adm-zip` | Utilisé : `scripts/fetch-luxembourg-geonames.mjs:39` |
 | `dotenv` | Utilisé par des scripts de maintenance : `backup-supabase-to-r2.mjs:29`, `purge-offmarket-isr.mjs:22` |
 | `@dnd-kit/core`, `@dnd-kit/sortable` | Utilisés : `OrdreView.tsx:10-11` |
@@ -1749,14 +1759,21 @@ Paquets manquants : aucun pour les fichiers `.ts` et `.tsx`, puisque `tsc` passe
 
 ### Couleurs en dur vues
 
-`HeaderBurger.tsx` (12 lignes entre 130 et 208), `Hero.tsx:115` et `:125`, `ReviewsCarousel.tsx:84` et `:125`, `FeaturedCarousel.tsx:359`, `:447` et `:457`, `ScrollProgressBar.tsx:17`, `LivingBackground.tsx:31`, `MandatesPremium.tsx:23-45`, `FeaturedDesktopTest.tsx`, `ValueOpinionGenerator.tsx` (8 lignes au moins), `SimpleTable.tsx:31-32`, `ColorsTab.tsx:13-15` (valeurs de départ du choix de couleurs, acceptable). La liste n'est pas complète.
+`HeaderBurger.tsx` (12 lignes entre 130 et 208), `Hero.tsx:115` et `:125`, `ReviewsCarousel.tsx:84` et `:125`, `FeaturedCarousel.tsx:359`, `:447` et `:457`, `ScrollProgressBar.tsx:17`, `LivingBackground.tsx:31`, `MandatesPremium.tsx:23-45`, `FeaturedDesktopTest.tsx`, `ValueOpinionGenerator.tsx` (8 lignes au moins), `SimpleTable.tsx:31-32`, `ColorsTab.tsx:13-15` (valeurs de départ du choix de couleurs, acceptable).
+
+Deuxième lecture : `OffMarketBand:19`, `:43`, `:49`, `ServicesTable:43`, `LanguageSwitcher:71-72`, `:91`, `contact-reveal:183`, `:189`, `AcquisitionSimulator:31`, `OffmarketPlaceholder:61-73`, `LuLocalityPicker:39-45`, `FicheAccordion:59`, `FicheLocationMap:62-64` (choix de Julien) et `:133`, `RadiusCTA:24`, `FeaturedCarousel:455-456`, `lib/admin/offmarket.ts` (I210).
+
+Couleurs Tailwind hors charte : rouge dans la page des préférences e-mail, la page « garder contact », `EmailPreferencesForm` et `ChoixContactForm` ; vert et jaune dans `AcquisitionSimulator` ; vert et rouge dans `BorrowingCapacitySimulator:107-110` ; ambre dans `FinancingSimulator:166`, `:296` ; rouge dans `PhoneInput:207`, `:213`.
+
+Justifiées, car hors du site (images fabriquées, e-mails, PDF) : `lib/quiz/image.tsx`, `lib/reseaux/image.tsx`, `lib/email/layout.ts`, `lib/security/rapport-quotidien.ts`, `lib/conformite/documents/theme.ts`, `lib/admin/exports/theme.ts`.
 
 ### Vérifié et bon
 
 - Types : 0 erreur en mode strict.
-- Numéros AE, RCS et TVA : dans les fichiers lus, présents seulement dans `lib/legal/`. L'impression d'une fiche ne les porte pas, et les e-mails les reçoivent de `lib/legal/ligne-legale.ts`.
+- Fonctions « use server » : aucune dans `app/[locale]`, `app/*.ts(x)`, `app/api`, les composants publics, `hooks`, `i18n` et `lib`. Rien à ajouter à `liste-acces.md` pour ce périmètre.
+- Numéros AE, RCS et TVA : écrits en dur dans `lib/legal/`, et à un seul endroit en dehors, `app/[locale]/mentions-acquisition/page.tsx:112`, `:116`, `:119` (I43, confirmé). Voir aussi I119 pour les copies dans `lib/legal`. L'impression d'une fiche ne les porte pas, et les e-mails les reçoivent de `lib/legal/ligne-legale.ts`.
 - Adresse : seule celle de Dudelange apparaît dans les fichiers lus. La page contact affiche « Luxembourg » sans adresse.
-- Aucun domaine `mapaproperty.com` ni emoji vu dans les fichiers lus.
+- Aucun domaine `mapaproperty.com` vu dans les fichiers lus. Emojis : seulement ceux de I51.
 - `PropertyCard`, `PropertyGallery`, `PropertyLightbox`, `ContactForm` et les pages de mandat passent bien par les traductions.
 - R2, Google Analytics, les textes modifiables et les e-mails (d'après `.env.example`) sont prévus pour s'éteindre sans planter si une clé manque.
 - Turnstile sans clé secrète : refusé en production, donc plus sûr que ce que dit la documentation.
@@ -1774,6 +1791,8 @@ Paquets manquants : aucun pour les fichiers `.ts` et `.tsx`, puisque `tsc` passe
 - Refus 1, recherche par ESLint des textes en dur, couleurs, erreurs avalées et emojis : « Barrière IA : accès refusé (règle : motif glob illisible). Les IA ne lisent jamais les clés ni les données réelles. » Arrêt sur ce point.
 - Refus 2, liste par ESLint des fichiers qui importent chaque paquet : « Barrière IA : accès refusé (règle : chargement des fichiers de clés). Les IA ne lisent jamais les clés ni les données réelles. » Arrêt sur ce point. La suite a été faite en lisant les fichiers un par un.
 - Mes écarts : ESLint avec des règles ajoutées et `tsc --explainFiles` ont servi à analyser le code, au-delà de la simple lecture ; `git diff --no-index` et `pnpm why` ont servi à compter des lignes et à voir d'où viennent des paquets ; les premiers passages de `tsc` et de `pnpm lint` ont pris aussi les fichiers non suivis `_*.tmp.*` ; des sorties temporaires sont dans le dossier d'essai de la session, hors du projet ; `scripts/securite-ia/garde.mjs` a été lu, sans modification.
+- Autre écart, deuxième lecture : une commande `git ls-files` a été reliée à `grep -v '^$'`, interdit même dans un tube. Elle retirait seulement les lignes vides d'une liste de fichiers. La même commande comptait les lignes avec `git diff --numstat`. Non refait.
+- Deuxième lecture : aucun nouveau refus. Le dossier `.next` n'a jamais été ouvert.
 - Avertissement sans effet à chaque commande pnpm : lecture de `~/.npmrc` bloquée par le bac à sable.
 
 ### Lot admin
