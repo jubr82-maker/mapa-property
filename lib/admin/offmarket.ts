@@ -69,6 +69,23 @@ export function offmarketIsLand(type: string | null | undefined): boolean {
   return fam(type) === "terrain";
 }
 
+/**
+ * Prix renseigne, donc fiche publiable : un montant (exact, minimum ou
+ * maximum), un texte libre, ou un prix volontairement sur demande. Une seule
+ * regle pour l'ecran et pour l'action (audit IA45).
+ */
+export function offmarketHasPrice(f: { price_mode?: unknown; price_on_demand?: unknown; price_estimate?: unknown; price_min?: unknown; price_max?: unknown; price_custom_text?: unknown }): boolean {
+  return (
+    f.price_mode === "on_request" ||
+    f.price_mode === "on_demand" ||
+    f.price_on_demand === true ||
+    !!f.price_estimate ||
+    !!f.price_min ||
+    !!f.price_max ||
+    !!f.price_custom_text
+  );
+}
+
 export const IMMEUBLE_SUB_TYPES = [
   "rapport",
   "mixte",
@@ -151,6 +168,15 @@ export interface OffmarketRow {
   short_pitch: string | null;
   full_description: string | null;
   description: string | null;
+  /** Textes anglais et allemands (absents tant que leur migration n'est pas passee). */
+  title_en?: string | null;
+  title_de?: string | null;
+  short_pitch_en?: string | null;
+  short_pitch_de?: string | null;
+  description_en?: string | null;
+  description_de?: string | null;
+  highlights_en?: string[] | null;
+  highlights_de?: string[] | null;
   prestations: string[] | null;
   highlights: string[] | null;
   cover_image_url: string | null;

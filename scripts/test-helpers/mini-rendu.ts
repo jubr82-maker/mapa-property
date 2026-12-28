@@ -9,7 +9,10 @@ import { NextIntlClientProvider } from "next-intl";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-type Props = Record<string, unknown> & { children?: unknown };
+// next/link lit « self » au chargement, comme dans un navigateur.
+(globalThis as { self?: unknown }).self ??= globalThis;
+
+type Props =Record<string, unknown> & { children?: unknown };
 export type Noeud = { type: string; props: Props; enfants: (Noeud | string)[]; parent: Noeud | null };
 type Case = { valeur?: unknown; deps?: readonly unknown[]; nettoyer?: (() => void) | void; file?: (a: unknown) => void };
 type Fiche = { type: unknown; cases: Case[] };
@@ -187,6 +190,11 @@ export class MiniRendu {
   }
   /** Erreurs sorties d'une transition : a l'ecran, ce serait la page d'erreur. */
   erreurs: unknown[] = [];
+  private vus = new Map<string, Props>();
+  /** Proprietes recues par le dernier composant de ce nom. */
+  proprietes(nom: string): Props | undefined {
+    return this.vus.get(nom);
+  }
   /** Composants refabriques a la meme place : a l'ecran, le champ perd le curseur. */
   recrees: string[] = [];
 
@@ -227,6 +235,12 @@ export class MiniRendu {
     if (genre === "react.memo") return this.poser({ ...(x as object), type: f.type }, cle, parent);
     if (genre === "react.forward_ref") f = f.render as typeof f;
     if (typeof f !== "function") throw new Error(`mini-rendu : composant non gere (${genre || typeof f})`);
+    // Editeur de texte (tiptap) : il exige un vrai navigateur. Remplace par une zone de texte.
+    if ((f as { name?: string }).name === "RichTextEditor") {
+      const { value, onChange } = props as { value?: string; onChange?: (v: string) => void };
+      return this.poser(React.createElement("textarea", { "data-editeur": "", value, onChange: (e: { target: { value: string } }) => onChange?.(e.target.value) }), cle, parent);
+    }
+    this.vus.set((f as { name?: string }).name ?? "", props);
     const ici = `${cle}/${(f as { name?: string }).name || "x"}`;
     const avant = internes.H;
     internes.H = this.crochets(ici, f);

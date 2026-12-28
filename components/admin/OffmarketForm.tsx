@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDecimal } from "@/lib/format/numbers";
@@ -8,6 +8,7 @@ import {
   OFFMARKET_STATUSES,
   OFFMARKET_TRANSACTIONS,
   IMMEUBLE_SUB_TYPES,
+  offmarketHasPrice,
   offmarketIsLand,
   offmarketIsProfessional,
   offmarketShowsBedrooms,
@@ -29,6 +30,11 @@ import { DateField } from "@/components/ui/DateField";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 
+import { ClaudeTranslateButton } from "@/components/admin/ClaudeTranslateButton";
+import type { ClaudeUsageSummary } from "@/lib/claude/usage";
+import type { ListingTranslation } from "@/lib/claude/translate-listing";
+
+type ChampTraduit = `${"title" | "short_pitch" | "description"}_${"en" | "de"}`;
 type Tab = "location" | "specs" | "content" | "identity";
 
 const TABS: Tab[] = ["location", "specs", "content", "identity"];
@@ -38,17 +44,23 @@ const COUNTRIES = ["LU", "BE", "FR", "DE", "CH", "MC", "PT", "ES"] as const;
 export function OffmarketForm({
   row,
   mode,
+  claudeUsage,
 }: {
   row: OffmarketRow | null;
   mode: "create" | "edit";
+  /** Consommation Claude : presente sur une fiche existante, avec le bouton de traduction. */
+  claudeUsage?: ClaudeUsageSummary;
 }) {
   const t = useTranslations("admin_offmarket");
+  const tp = useTranslations("admin_properties");
   const locale = useLocale();
   const [tab, setTab] = useState<Tab>(mode === "create" ? "location" : "identity");
   // En création : on commence par Localisation (étapes 1 à 4).
   // En édition : on ouvre sur Identification pour passer de brouillon à publié rapidement.
   const [busy, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const tc = useTranslations("admin_complements");
   const [propertyType, setPropertyType] = useState<PropertyType>(
     offmarketTypeOf(row?.property_type) ?? "maison",
   );
@@ -58,6 +70,28 @@ export function OffmarketForm({
   const [fullDescription, setFullDescription] = useState<string>(
     row?.full_description ?? row?.description ?? "",
   );
+  // Audit B11 : textes francais suivis pour la traduction, textes anglais et
+  // allemands modifiables a la main ou remplis par le bouton Claude.
+  const [title, setTitle] = useState(row?.title ?? "");
+  const [pitch, setPitch] = useState(row?.short_description ?? row?.short_pitch ?? "");
+  const [traduits, setTraduits] = useState<Record<ChampTraduit, string>>(() => ({
+    title_en: row?.title_en ?? "",
+    title_de: row?.title_de ?? "",
+    short_pitch_en: row?.short_pitch_en ?? "",
+    short_pitch_de: row?.short_pitch_de ?? "",
+    description_en: row?.description_en ?? "",
+    description_de: row?.description_de ?? "",
+  }));
+  const poserTraduit = (k: ChampTraduit, v: string) => setTraduits((x) => ({ ...x, [k]: v }));
+  function appliquerTraduction(en: ListingTranslation, de: ListingTranslation): number {
+    const recus: [ChampTraduit, string][] = [
+      ["title_en", en.title], ["description_en", en.description], ["short_pitch_en", en.short],
+      ["title_de", de.title], ["description_de", de.description], ["short_pitch_de", de.short],
+    ];
+    const utiles = recus.filter(([, v]) => v.trim());
+    setTraduits((x) => ({ ...x, ...Object.fromEntries(utiles) }));
+    return utiles.length;
+  }
 
   const isImmeuble = propertyType === "immeuble";
   // Champs selon la famille du type (source unique, dec. 2026).
@@ -68,6 +102,7 @@ export function OffmarketForm({
 
   const submit = (formData: FormData) => {
     setError(null);
+    setSaved(false);
     startTransition(async () => {
       try {
         const result =
@@ -76,9 +111,8 @@ export function OffmarketForm({
             : row
               ? await updateOffmarket(row.id, formData)
               : null;
-        if (result && !result.ok) {
-          setError(result.error);
-        }
+        if (result && !result.ok) setError(result.error);
+        else if (result) setSaved(true);
       } catch (e) {
         // Ne pas masquer les exceptions internes Next (redirect / notFound) :
         // elles doivent remonter pour que Next gère la navigation.
@@ -92,10 +126,23 @@ export function OffmarketForm({
     });
   };
 
-  const ref = row?.reference ?? generateOffmarketReference();
+  // Une seule reference par ouverture : sans cela, elle changeait a chaque rendu.
+  const [ref] = useState(() => row?.reference ?? generateOffmarketReference());
 
+  // Champ refuse par le navigateur dans un onglet cache : on ouvre cet onglet,
+  // sinon le bouton semblerait ne rien faire.
+  const ouvrirOngletRefuse = (e: React.FormEvent<HTMLFormElement>) => {
+    const premier = e.currentTarget.querySelector("input:invalid, select:invalid, textarea:invalid");
+    if (premier !== e.target) return;
+    const id = premier.closest("[data-onglet]")?.getAttribute("data-onglet");
+    const cible = TABS.find((x) => x === id);
+    if (cible) setTab(cible);
+  };
+
+  // Audit IA42 : les quatre onglets restent dans la page (hidden). Retires,
+  // leurs champs perdaient tout ce qui venait d'etre saisi.
   return (
-    <form action={submit} className="space-y-8">
+    <form action={submit} onInvalid={ouvrirOngletRefuse} className="space-y-8">
       <input type="hidden" name="property_type" value={propertyType} />
       <nav className="flex flex-wrap gap-2 border-b border-[#3D4F63]/15 pb-3">
         {TABS.map((id) => (
@@ -114,7 +161,7 @@ export function OffmarketForm({
         ))}
       </nav>
 
-      {tab === "identity" && (
+      <div data-onglet="identity" hidden={tab !== "identity"}>
         <Section title={t("form.section_identity")}>
           <div className="md:col-span-2">
             <PublishGuard row={row} mode={mode} />
@@ -170,9 +217,9 @@ export function OffmarketForm({
             />
           </Field>
         </Section>
-      )}
+      </div>
 
-      {tab === "location" && (
+      <div data-onglet="location" hidden={tab !== "location"}>
         <Section title={t("form.section_location")}>
           <Field label={t("form.country")}>
             <select name="country" defaultValue={row?.country ?? "LU"} className={inputCls}>
@@ -208,10 +255,9 @@ export function OffmarketForm({
             />
           </Field>
         </Section>
-      )}
+      </div>
 
-      {tab === "specs" && (
-        <div className="space-y-6">
+        <div data-onglet="specs" hidden={tab !== "specs"} className="space-y-6">
           <Section title={t("form.section_type")}>
             <Field label={t("form.mainType")}>
               <select
@@ -495,15 +541,14 @@ export function OffmarketForm({
             </div>
           </Section>
         </div>
-      )}
 
-      {tab === "content" && (
-        <div className="space-y-6">
+        <div data-onglet="content" hidden={tab !== "content"} className="space-y-6">
           <Section title={t("form.section_content")}>
             <Field label={t("form.title")}>
               <input
                 name="title"
-                defaultValue={row?.title ?? ""}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
                 required
                 className={inputCls}
               />
@@ -516,7 +561,8 @@ export function OffmarketForm({
                 name="short_description"
                 rows={3}
                 maxLength={200}
-                defaultValue={row?.short_description ?? row?.short_pitch ?? ""}
+                value={pitch}
+                onChange={(e) => setPitch(e.target.value)}
                 className={inputCls + " font-sans"}
               />
             </Field>
@@ -558,6 +604,43 @@ export function OffmarketForm({
                 />
               </Field>
             </div>
+          </Section>
+
+          <Section title={tp("sub_translations")}>
+            <div className="md:col-span-2" data-offmarket-traductions>
+              <p className="text-sm text-[#3D4F63]/80">{tc(claudeUsage ? "traduction_intro" : "traduction_apres_creation")}</p>
+              {claudeUsage && (
+                // propertyId vide : ce bien n'est pas dans la table des biens publics.
+                <ClaudeTranslateButton
+                  source={{ title, description: fullDescription, short: pitch }}
+                  filledCount={Object.values(traduits).filter((v) => v.trim()).length}
+                  usage={claudeUsage}
+                  propertyId=""
+                  onTranslated={appliquerTraduction}
+                />
+              )}
+            </div>
+            {(["en", "de"] as const).map((l) => (
+              <Fragment key={l}>
+                <Field label={tp(`f_title_${l}`)}>
+                  <input name={`title_${l}`} maxLength={300} value={traduits[`title_${l}`]} onChange={(e) => poserTraduit(`title_${l}`, e.target.value)} className={inputCls} />
+                </Field>
+                <Field label={tc(`phrase_${l}`)}>
+                  <textarea name={`short_pitch_${l}`} rows={3} value={traduits[`short_pitch_${l}`]} onChange={(e) => poserTraduit(`short_pitch_${l}`, e.target.value)} className={inputCls + " font-sans"} />
+                </Field>
+                <div className="md:col-span-2">
+                  <Field label={tp(`f_description_${l}`)}>
+                    <RichTextEditor value={traduits[`description_${l}`]} onChange={(v) => poserTraduit(`description_${l}`, v)} placeholder={tp(`ph_description_${l}`)} />
+                    <input type="hidden" name={`description_${l}`} value={traduits[`description_${l}`]} />
+                  </Field>
+                </div>
+                <div className="md:col-span-2">
+                  <Field label={tc(`atouts_${l}`)} hint={t("form.amenitiesHint")}>
+                    <textarea name={`highlights_${l}`} rows={2} defaultValue={(row?.[`highlights_${l}`] ?? []).join(", ")} className={inputCls + " font-sans"} />
+                  </Field>
+                </div>
+              </Fragment>
+            ))}
           </Section>
 
           <PriceSection row={row} />
@@ -605,10 +688,14 @@ export function OffmarketForm({
             </Field>
           </Section>
         </div>
-      )}
 
+      {saved && (
+        <p role="status" className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          {tc("enregistre")}
+        </p>
+      )}
       {error && (
-        <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
         </p>
       )}
@@ -731,7 +818,7 @@ function PriceSection({ row }: { row: OffmarketRow | null }) {
             name="price_estimate"
             type="number"
             min="0"
-            step="1000"
+            step="any"
             defaultValue={row?.price_estimate ?? ""}
             className={inputCls}
           />
@@ -745,7 +832,7 @@ function PriceSection({ row }: { row: OffmarketRow | null }) {
               name="price_min"
               type="number"
               min="0"
-              step="1000"
+              step="any"
               defaultValue={row?.price_min ?? ""}
               className={inputCls}
             />
@@ -755,7 +842,7 @@ function PriceSection({ row }: { row: OffmarketRow | null }) {
               name="price_max"
               type="number"
               min="0"
-              step="1000"
+              step="any"
               defaultValue={row?.price_max ?? ""}
               className={inputCls}
             />
@@ -1255,12 +1342,7 @@ function PublishGuard({
   if (!row?.title) missing.push(t("guard.missingTitle"));
   if (!row?.property_type) missing.push(t("guard.missingType"));
   if (!row?.country) missing.push(t("guard.missingCountry"));
-  const hasPriceInfo =
-    row?.price_estimate ||
-    row?.price_min ||
-    row?.price_custom_text ||
-    row?.price_mode === "on_request";
-  if (!hasPriceInfo) missing.push(t("guard.missingPrice"));
+  if (!offmarketHasPrice(row ?? {})) missing.push(t("guard.missingPrice"));
 
   if (missing.length === 0) {
     return (

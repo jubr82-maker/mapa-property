@@ -9,6 +9,8 @@ import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { OFFMARKET_STATUS_TONES } from "@/lib/admin/offmarket";
 import { OffmarketForm } from "@/components/admin/OffmarketForm";
 import { Retour } from "@/app/admin/_k/Retour";
+import { loadClaudeUsage } from "@/lib/claude/usage";
+import { getUsdPerEur } from "@/lib/claude/usd-rate";
 
 export const dynamic = "force-dynamic";
 
@@ -22,13 +24,14 @@ export default async function EditOffmarketPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ created?: string; traduction?: string }>;
 }) {
-  await requireAdminPage();
+  const { supabase } = await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_offmarket" });
   const tIa = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_ia_apercu" });
   const { id } = await params;
   const sp = await searchParams;
   const row = await fetchOffmarketAdminById(id);
   if (!row) notFound();
+  const claudeUsage = await loadClaudeUsage(supabase, await getUsdPerEur());
 
   const statut = row.status ?? "draft";
   return (
@@ -65,7 +68,7 @@ export default async function EditOffmarketPage({
           {tIa(`offmarket_${sp.traduction}`)}
         </p>
       )}
-      <OffmarketForm row={row} mode="edit" />
+      <OffmarketForm row={row} mode="edit" claudeUsage={claudeUsage} />
     </div>
     </>
   );

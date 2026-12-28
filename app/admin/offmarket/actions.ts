@@ -12,6 +12,7 @@ import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult 
 import {
   generateOffmarketReference,
   isOffmarketType,
+  offmarketHasPrice,
   type OffmarketStatus,
   type PropertyType,
   type RequestStatus,
@@ -24,7 +25,7 @@ import { formatPrice as formatPriceShared, parseDecimalInput } from "@/lib/forma
 import { assertAdminAction } from "@/lib/admin/require-admin";
 import { getTranslations } from "next-intl/server";
 import { checkInput, checkLengths, inputMessage } from "@/lib/admin/input-guard";
-import { boundedJson, isRowId, isVideoUrl } from "@/lib/validators/input";
+import { boundedJson, isHttpsUrl, isRowId, isVideoUrl } from "@/lib/validators/input";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { safeError } from "@/lib/security/safe-log";
 import { logSensitive } from "@/lib/security/journal";
@@ -47,6 +48,8 @@ const OPTIONAL_OFFMARKET_COLUMNS = [
   "description_de",
   "short_pitch_en",
   "short_pitch_de",
+  "highlights_en",
+  "highlights_de",
   "sub_type",
   "surface_utile",
   "surface_ponderee",
@@ -94,8 +97,10 @@ const OPTIONAL_OFFMARKET_COLUMNS = [
 ];
 
 function extractMissingColumn(err: unknown): string | null {
-  const msg = err instanceof Error ? err.message : String(err);
-  const m = msg.match(/column "?([a-z_]+)"? .* does not exist/i);
+  // L'erreur de Supabase est un objet simple, pas une Error ; pour une colonne
+  // absente d'une ecriture, elle dit « Could not find the 'x' column ».
+  const msg = String((err as { message?: unknown } | null)?.message ?? err);
+  const m = msg.match(/column "?(?:[a-z_]+\.)?([a-z_]+)"? .*does not exist/i) ?? msg.match(/could not find the '([a-z_]+)' column/i);
   return m?.[1] ?? null;
 }
 
@@ -157,25 +162,28 @@ async function updateWithRetry(
 // passage dans l'adresse de la page (il finirait dans les journaux d'acces).
 type TraductionOffmarket = "bloquee" | "bloquee_formule" | "bloquee_contact" | "bloquee_donnee" | "indisponible" | null;
 
+// Audit B11 (28 dec.) : la traduction se fait par le bouton de la fiche
+// (apercu puis accord), et les textes anglais et allemands se modifient a la
+// main. Ici, seul un texte francais CHANGE dont l'anglais ou l'allemand n'a pas
+// suivi est signale : une fiche enregistree sans changement ne dit plus rien.
 async function attachI18nTranslations(
   payload: Record<string, unknown>,
+  avant: Record<string, unknown> | null,
 ): Promise<TraductionOffmarket> {
+  const rempli = (v: unknown) => (Array.isArray(v) ? v.length > 0 : typeof v === "string" && v.trim() !== "");
+  const change = (k: string) => JSON.stringify(payload[k] ?? null) !== JSON.stringify(avant?.[k] ?? null);
+  const aTraduire = (k: string) => change(k) && !["en", "de"].every((l) => rempli(payload[`${k}_${l}`]) && change(`${k}_${l}`));
   const fr: Record<string, string | null | undefined> = {};
-  if ("title" in payload && typeof payload.title === "string") {
-    fr.title = payload.title;
-  }
-  if ("description" in payload && typeof payload.description === "string") {
-    fr.description = payload.description;
-  }
-  if ("short_pitch" in payload && typeof payload.short_pitch === "string") {
-    fr.short_pitch = payload.short_pitch;
+  for (const k of ["title", "description", "short_pitch"]) {
+    const v = payload[k];
+    if (typeof v === "string" && aTraduire(k)) fr[k] = v;
   }
 
   // Sprint UI-I18N : highlights traduits par item via translateFields.
   // Encodage via cles hl_0, hl_1, ..., hl_N pour preserver l'ordre.
   // Si highlights est array non vide, on enrichit fr avec ces cles.
   const hlSource =
-    "highlights" in payload && Array.isArray(payload.highlights)
+    Array.isArray(payload.highlights) && aTraduire("highlights")
       ? (payload.highlights as unknown[]).filter(
           (h): h is string => typeof h === "string" && h.trim().length > 0,
         )
@@ -243,8 +251,17 @@ const OFFMARKET_LIMITS: Record<string, number> = {
   title: 300,
   short_description: 3000,
   full_description: 50000,
+  title_en: 300,
+  title_de: 300,
+  short_pitch_en: 3000,
+  short_pitch_de: 3000,
+  description_en: 50000,
+  description_de: 50000,
+  highlights_en: 10000,
+  highlights_de: 10000,
   prestations: 10000,
   video_url: 2000,
+  signed_mandate_url: 2000,
   composition_commerces: 50000,
   composition_bureaux: 50000,
   composition_logements: 50000,
@@ -256,7 +273,9 @@ async function offmarketFormIssue(formData: FormData): Promise<string | null> {
   const tooLong = await checkLengths(formData.entries(), OFFMARKET_LIMITS, 500);
   if (tooLong) return tooLong;
   const video = str(formData.get("video_url"));
-  return video && !isVideoUrl(video) ? inputMessage("value") : null;
+  if (video && !isVideoUrl(video)) return inputMessage("value");
+  const mandat = str(formData.get("signed_mandate_url"));
+  return mandat && !isHttpsUrl(mandat) ? (await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" }))("mandat_signe_adresse") : null;
 }
 
 const ALLOWED_STATUSES: OffmarketStatus[] = ["draft", "published", "sold", "withdrawn"];
@@ -378,6 +397,15 @@ function buildOffmarketPayload(formData: FormData, propertyType: PropertyType, s
     // Contenu
     short_pitch: str(formData.get("short_description")),
     description: str(formData.get("full_description")),
+    // Textes anglais et allemands, modifiables dans la fiche (audit B11).
+    title_en: str(formData.get("title_en")),
+    title_de: str(formData.get("title_de")),
+    short_pitch_en: str(formData.get("short_pitch_en")),
+    short_pitch_de: str(formData.get("short_pitch_de")),
+    description_en: str(formData.get("description_en")),
+    description_de: str(formData.get("description_de")),
+    highlights_en: formData.has("highlights_en") ? arr(formData.get("highlights_en")) : null,
+    highlights_de: formData.has("highlights_de") ? arr(formData.get("highlights_de")) : null,
     // POL2-10 : URL vidéo de présentation (colonne optionnelle tolérante).
     video_url: str(formData.get("video_url")),
 
@@ -385,6 +413,8 @@ function buildOffmarketPayload(formData: FormData, propertyType: PropertyType, s
     photos_locked: bool(formData.get("photos_locked")),
     is_published: status === "published",
     exclusive_until: str(formData.get("exclusive_until")),
+    // Audit IA43 : saisi depuis toujours, jamais enregistre.
+    signed_mandate_url: str(formData.get("signed_mandate_url")),
     display_order: num(formData.get("display_order")) ?? 100,
     is_coup_de_coeur: bool(formData.get("is_coup_de_coeur")),
   };
@@ -600,7 +630,7 @@ export async function createOffmarket(formData: FormData): Promise<ActionResult>
 
   // Sprint I18N (Claude depuis dec. 2026) : auto-traduction des champs FR vers EN+DE
   // avant l'INSERT. Idempotent et tolerant (cf. attachI18nTranslations).
-  const traduction = await attachI18nTranslations(payload);
+  const traduction = await attachI18nTranslations(payload, null);
 
   const { data, error } = await insertWithRetry(supabase, "properties_offmarket", payload);
 
@@ -686,9 +716,9 @@ export async function updateOffmarket(id: string, formData: FormData): Promise<A
   }
 
   // Garde serveur : refuse status='published' sans champs critiques.
-  // Publication demandee : on lit la base (et non le formData), car le
-  // formData ne contient que les champs de l'onglet actif (OffmarketForm.tsx).
-  // Fiche deja publiee, enregistree depuis un autre onglet : elle le reste,
+  // Publication demandee : on juge la fiche telle qu'elle sera enregistree
+  // (base completee par le formulaire, qui envoie ses quatre onglets : IA42).
+  // Fiche deja publiee, enregistree sans changer le statut : elle le reste,
   // sauf si cet enregistrement retire un champ critique qu'elle avait.
   if (status === "published") {
     const t = await adminT();
@@ -697,16 +727,12 @@ export async function updateOffmarket(id: string, formData: FormData): Promise<A
       if (!f.title) missing.push(t("guard.missingTitle"));
       if (!f.country) missing.push(t("guard.missingCountry"));
       if (!f.property_type) missing.push(t("guard.missingType"));
-      const hasPriceInfo =
-        f.price_mode === "on_request" ||
-        !!f.price_estimate ||
-        !!f.price_min ||
-        !!f.price_custom_text;
-      if (!hasPriceInfo) missing.push(t("guard.missingPrice"));
+      if (!offmarketHasPrice(f)) missing.push(t("guard.missingPrice"));
       return missing;
     };
     const deja = manquants(avant);
-    const missing = statutEnvoye ? deja : manquants({ ...avant, ...payload }).filter((m) => !deja.includes(m));
+    const apres = manquants({ ...avant, ...payload });
+    const missing = statutEnvoye ? apres : apres.filter((m) => !deja.includes(m));
     if (missing.length > 0) {
       return {
         ok: false,
@@ -715,11 +741,9 @@ export async function updateOffmarket(id: string, formData: FormData): Promise<A
     }
   }
 
-  // Sprint I18N (Claude depuis dec. 2026) : auto-traduction des champs FR vers EN+DE.
-  // buildOffmarketUpdatePayload n'inclut un champ que si formData l'a
-  // soumis (edition deliberee), donc attachI18nTranslations ne retraduit
-  // pas les champs inchanges -> economie de appels Claude.
-  const traduction = await attachI18nTranslations(payload);
+  // Textes anglais et allemands : compares a la fiche en base, donc un texte
+  // francais inchange ne demande aucune traduction.
+  const traduction = await attachI18nTranslations(payload, avant);
 
   const { error } = await updateWithRetry(supabase, "properties_offmarket", payload, id);
 
