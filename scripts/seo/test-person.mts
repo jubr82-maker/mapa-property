@@ -3,15 +3,11 @@
 import { strict as assert } from "node:assert";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { compteur } from "../test-helpers/compteur";
 import { JULIEN_INSTAGRAM_URL, JULIEN_LINKEDIN_URL, JULIEN_PERSON_ID, personJulien, realEstateAgent } from "../../lib/seo";
 
 const root = join(import.meta.dirname, "..", "..");
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 type Node = Record<string, unknown>;
 /** Tous les objets JSON-LD d'une page HTML (blocs et objets imbriques). */
@@ -56,6 +52,18 @@ test("entite Person : identifiant, nom, poste, agence, LinkedIn et Instagram, pa
   assert.ok(!a.sameAs.some((u) => /julien/i.test(u)));
 });
 
+const FACEBOOK = /facebook\.com\/julien\.brebion/i;
+const walk = (d: string): string[] =>
+  readdirSync(d).flatMap((f) => {
+    const p = join(d, f);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+test("code du site : aucun compte personnel Facebook de Julien, avec ou sans build", () => {
+  const files = ["app", "components", "lib", "messages", "public"].flatMap((d) => walk(join(root, d))).filter((x) => /\.(ts|tsx|mjs|json|txt|md|html|svg|xml)$/.test(x));
+  assert.ok(files.length > 500, `${files.length} fichiers lus`);
+  for (const f of files) assert.ok(!FACEBOOK.test(readFileSync(f, "utf8")), f);
+});
+
 const app = join(root, ".next/server/app");
 if (existsSync(app)) {
   test("build : Qui sommes-nous (3 langues) = une Person et une agence ; ailleurs aucune Person", () => {
@@ -80,18 +88,12 @@ if (existsSync(app)) {
   });
 
   test("build : aucun compte personnel Facebook de Julien (Instagram autorise depuis le 06/12/2026)", () => {
-    const bad = /facebook\.com\/julien\.brebion/i;
-    const walk = (d: string): string[] =>
-      readdirSync(d).flatMap((f) => {
-        const p = join(d, f);
-        return statSync(p).isDirectory() ? walk(p) : [p];
-      });
     const files = [...walk(join(root, ".next/server")), ...walk(join(root, ".next/static"))].filter((f) => /\.(html|rsc|js|json|meta|body|txt)$/.test(f));
-    for (const f of files) assert.ok(!bad.test(readFileSync(f, "utf8")), f);
-    for (const d of ["app", "components", "lib", "messages", "public"]) for (const f of walk(join(root, d)).filter((x) => /\.(ts|tsx|json|txt|md)$/.test(x))) assert.ok(!bad.test(readFileSync(f, "utf8")), f);
+    for (const f of files) assert.ok(!FACEBOOK.test(readFileSync(f, "utf8")), f);
   });
 } else {
-  console.log("NON VERIFIE : pas de build (.next absent)");
+  // Rien de verifie n'est jamais une reussite (28 dec. 2026).
+  test("site compile present", () => assert.fail("NON VERIFIE : pas de build (.next absent), lancer d'abord pnpm build"));
 }
 
-console.log(`${pass} PASS, 0 FAIL`);
+void fin();

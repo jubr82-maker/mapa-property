@@ -9,22 +9,22 @@
 // Les adresses lues en base (biens, articles, recherches, off-market) sont
 // verifiees sur le serveur par tests/seo/redirects.spec.ts.
 // Lancement : node --import tsx scripts/seo/test-sitemaps.mts
+import "../test-helpers/fake-next";
 import { strict as assert } from "node:assert";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { SITEMAP_TYPES, STATIC_PATHS, renderSitemapIndex, renderSitemapXml, sitemapEntries } from "../../lib/sitemaps";
+import { compteur } from "../test-helpers/compteur";
+import { installFakeSupabase } from "../test-helpers/fake-supabase";
+import { SITE_URL, SITEMAP_TYPES, STATIC_PATHS, renderSitemapIndex, renderSitemapXml, sitemapEntries } from "../../lib/sitemaps";
 import { PRIVATE_PATHS, QUERY_ALLOW, QUERY_DISALLOW } from "../../lib/robots-rules";
 import { luxembourgCities } from "../../lib/cities";
 import { isTestPagePath } from "../../lib/host-redirect";
+// Aucun bien publie : une ville du Luxembourg reste indexable quand meme.
+const base = installFakeSupabase({ properties: [] });
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
-let pass = 0;
-const test = async (name: string, fn: () => void | Promise<void>) => {
-  await fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 
 // Correspondance robots.txt (Google) : * = n'importe quoi, $ = fin ; la
 // regle la plus longue l'emporte, Allow gagne a egalite.
@@ -80,20 +80,39 @@ await test("liste d'attente : noindex, follow ; ARCOVA indexable", () => {
   assert.ok(STATIC_PATHS.includes("/off-market/arcova"));
 });
 
-await test("chaque adresse : jamais bloquee, jamais noindex, canonical = elle-meme", () => {
+/** Balises OBTENUES : la vraie fonction de chaque page est executee (28 dec. 2026), son texte n'est plus seulement relu. */
+type Balises = { alternates?: { canonical?: string | URL; languages?: Record<string, string> }; robots?: string | { index?: boolean } };
+const absolue = (u?: string | URL) => (u === undefined ? undefined : new URL(u, SITE_URL).href.replace(/\/$/, ""));
+async function balises(fichier: string, adresse: string): Promise<Balises> {
+  const u = new URL(adresse, SITE_URL);
+  const [locale, ...reste] = u.pathname.slice(1).split("/");
+  if (!reste.length) {
+    // Accueil : la page ne definit rien elle-meme, elle prend les balises du gabarit commun.
+    assert.ok(!/generateMetadata|export const metadata/.test(read(fichier)), "accueil : balises du gabarit");
+    const gabarit = read("app/[locale]/layout.tsx");
+    const m = /canonical: `\/\$\{locale\}`,\s*languages: \{\s*fr: "\/fr",\s*en: "\/en",\s*de: "\/de",\s*"x-default": "\/fr",\s*\},/.exec(gabarit);
+    const index = /robots: \{\s*index: (true|false),/.exec(gabarit)?.[1] === "true";
+    return m ? { alternates: { canonical: `/${locale}`, languages: { fr: "/fr", en: "/en", de: "/de", "x-default": "/fr" } }, robots: { index } } : {};
+  }
+  const page = (await import(`../../${fichier.replace(/\.tsx$/, "")}`)) as { generateMetadata?: (a: unknown) => Promise<Balises> };
+  assert.ok(page.generateMetadata, `${fichier} : aucune balise propre`);
+  const dernier = reste.at(-1);
+  return page.generateMetadata({ params: Promise.resolve({ locale, type: dernier, ville: dernier }), searchParams: Promise.resolve(Object.fromEntries(u.searchParams)) });
+}
+
+await test("chaque adresse : jamais bloquee, jamais noindex, canonical = elle-meme", async () => {
   const villes = ["fr", "en", "de"].flatMap((l) => luxembourgCities.map((c) => `/${l}/villes/${c.slug}`));
   const all = [...pages, ...mandats].map((e) => new URL(e.url).pathname + new URL(e.url).search).concat(villes);
   for (const p of all) {
     assert.ok(!blocked(p), `${p} bloquee par robots.txt`);
     const f = pageFile(p);
     assert.ok(existsSync(join(root, f)), `${p} : page absente (${f})`);
-    const src = read(f);
-    const bare = p.replace(/^\/(fr|en|de)/, "");
-    if (f.includes("[")) continue; // modeles dynamiques : canonical construite depuis l'adresse
-    assert.ok(!/robots:\s*\{\s*index:\s*false/.test(src), `${p} : noindex`);
-    if (bare.startsWith("/biens?transaction=")) assert.ok(src.includes("pageAlternates(locale, `/biens?transaction=${tx}`)"), p);
-    else if (bare === "") assert.ok(/pageAlternates\(locale, "\/?"\)|seoPageMetadata\(locale, "home", ""\)|alternates/.test(src), p);
-    else assert.ok(src.includes(`"${bare}"`) || src.includes("intentPageMetadata") || src.includes("intent"), `${p} : canonical`);
+    const m = await balises(f, p);
+    assert.equal(absolue(m.alternates?.canonical), `${SITE_URL}${p}`, `${p} : canonical`);
+    assert.ok(typeof m.robots !== "string" && m.robots?.index !== false, `${p} : noindex`);
+    // Chaque langue pointe vers la meme page, jamais vers une autre.
+    const bare = p.slice(3);
+    assert.deepEqual(Object.fromEntries(Object.entries(m.alternates?.languages ?? {}).map(([l, u]) => [l, absolue(u)])), { fr: `${SITE_URL}/fr${bare}`, en: `${SITE_URL}/en${bare}`, de: `${SITE_URL}/de${bare}`, "x-default": `${SITE_URL}/fr${bare}` }, `${p} : hreflang`);
   }
 });
 
@@ -119,4 +138,5 @@ await test("pages de test (test-*) : hors des sitemaps, noindex, page introuvabl
   assert.ok(/NODE_ENV === "production" && isTestPagePath\(pathname\)\) \{\s*return notFoundRewrite\(/.test(read("proxy.ts")));
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+await test("aucun appel exterieur pendant ces controles", () => assert.deepEqual(base.blocked, []));
+await fin();
