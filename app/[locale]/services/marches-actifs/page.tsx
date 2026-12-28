@@ -15,6 +15,7 @@ import { fetchAllPropertiesWithCover } from "@/lib/data";
 import { cityForPlace } from "@/lib/internal-links";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { nomPays } from "@/lib/geo/pays";
+import { anneeCopyright } from "@/lib/legal/annee-copyright";
 import type { Locale } from "@/lib/types";
 
 // Nov. 2026 (audit SEO) : chaque commune pointe vers sa page de ville quand
@@ -80,7 +81,7 @@ async function ActiveMarketsPage({
           <p><TexteEntier texte={t("found_p3")} /></p>
           <p><TexteEntier texte={t("found_p4")} /></p>
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink-soft">
-            {t("found_source")}
+            {t("found_source", { year: anneeCopyright() })}
           </p>
         </section>
         </FadeInOnScroll>

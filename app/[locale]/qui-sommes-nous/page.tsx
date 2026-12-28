@@ -6,6 +6,7 @@ import { ContactReveal } from "@/components/contact-reveal";
 import { pageAlternates, personJulien } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BROKER_POSITION } from "@/lib/legal/broker-position";
+import { anneeCopyright } from "@/lib/legal/annee-copyright";
 
 import { withSocial } from "@/lib/seo-page-meta";
 import { PageBreadcrumb } from "@/components/seo/PageBreadcrumb";
@@ -146,7 +147,7 @@ async function AboutPage({
 
         {/* Founding text & copyright */}
         <p className="mb-8 text-[11px] leading-relaxed text-ink-soft">
-          {t("copyright")}
+          {t("copyright", { year: anneeCopyright() })}
         </p>
       </div>
     </article>

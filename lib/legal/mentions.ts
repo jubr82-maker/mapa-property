@@ -1,11 +1,12 @@
 import type { LegalContent } from "./types";
+import { anneeCopyright } from "./annee-copyright";
 
 const COPYRIGHT_FR =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Source : MAPA Property (https://mapaproperty.lu). Tous droits réservés. Toute reproduction interdite.";
+  `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Source : MAPA Property (https://mapaproperty.lu). Tous droits réservés. Toute reproduction interdite.`;
 const COPYRIGHT_EN =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Source: MAPA Property (https://mapaproperty.lu). All rights reserved. Reproduction prohibited.";
+  `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Source: MAPA Property (https://mapaproperty.lu). All rights reserved. Reproduction prohibited.`;
 const COPYRIGHT_DE =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Quelle: MAPA Property (https://mapaproperty.lu). Alle Rechte vorbehalten. Vervielfältigung untersagt.";
+  `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Quelle: MAPA Property (https://mapaproperty.lu). Alle Rechte vorbehalten. Vervielfältigung untersagt.`;
 
 export const mentions: Record<"fr" | "en" | "de", LegalContent> = {
   fr: {

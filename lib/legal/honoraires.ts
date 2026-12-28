@@ -1,11 +1,12 @@
 import type { LegalContent } from "./types";
+import { anneeCopyright } from "./annee-copyright";
 
 const COPYRIGHT_FR =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Tous droits réservés. Honoraires HT, TVA luxembourgeoise applicable.";
+  `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Tous droits réservés. Honoraires HT, TVA luxembourgeoise applicable.`;
 const COPYRIGHT_EN =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. All rights reserved. Fees excl. VAT, Luxembourg VAT applicable.";
+  `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. All rights reserved. Fees excl. VAT, Luxembourg VAT applicable.`;
 const COPYRIGHT_DE =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Alle Rechte vorbehalten. Honorare zzgl. MwSt., luxemburgische MwSt. anwendbar.";
+  `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Alle Rechte vorbehalten. Honorare zzgl. MwSt., luxemburgische MwSt. anwendbar.`;
 
 export const honoraires: Record<"fr" | "en" | "de", LegalContent> = {
   fr: {

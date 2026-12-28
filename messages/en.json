@@ -986,7 +986,7 @@
     "disclaimer_title": "A professional reviews your property. A visit makes the valuation precise.",
     "disclaimer_p1": "Our valuation relies on public data from the Observatoire de l'Habitat (Luxembourg Ministry of Housing) and on our agency's knowledge of the market.",
     "disclaimer_p2": "The online valuation is indicative. To refine it, a visit by one of our advisors remains essential: it is the only way to account for the view, orientation, layout, actual condition and specifics of the property.",
-    "source": "Source: MAPA Property. © 2026. All rights reserved. Reproduction prohibited."
+    "source": "Source: MAPA Property. All rights reserved. Reproduction prohibited."
   },
   "estimate_building": {
     "eyebrow": "Valuation based on a file",
@@ -1174,7 +1174,7 @@
         "p1": "Methodology aligned with the Observatoire de l'Habitat (Luxembourg Ministry of Housing, LISER) standards and the Luxembourg hedonic model, continuously adapted by our agency to current market trends.",
         "p2": "The online valuation is indicative. To refine it, a visit by one of our advisors remains essential: it is the only way to account for the view, orientation, layout, actual condition and specific features of the property.",
         "p3": "This estimate is not a contractual valuation. MAPA Property provides a detailed Valuation Report on request. Financing and notarial matters fall to your bank and notary.",
-        "source": "SOURCE: MAPA PROPERTY. © 2026. ALL RIGHTS RESERVED."
+        "source": "SOURCE: MAPA PROPERTY. ALL RIGHTS RESERVED."
       }
     },
     "works_cat_toiture": "Roof",
@@ -1234,7 +1234,7 @@
     "title": "Three instant calculators.",
     "intro": "Monthly payment, rental yield, borrowing capacity: pre-filled with the latest Luxembourg market rates.",
     "disclaimer_p2": "Usual prudential debt threshold (35%). Luxembourg rent cap: 5% of invested capital per year. Notary fees ~7% of acquisition price in Luxembourg. Bëllegen Akt: tax credit of up to €45,000 per buyer (€90,000 for a couple buying together) since 16 July 2026 on registration duty, subject to effective occupation as primary residence and subject to the law being published.",
-    "source": "Source: MAPA Property. © 2026. All rights reserved. Reproduction prohibited."
+    "source": "Source: MAPA Property. All rights reserved. Reproduction prohibited."
   },
   "simulators": {
     "rate_basis_fixed_over_10": "average rate of loans with a rate fixed for over 10 years",
@@ -1291,7 +1291,7 @@
     "portrait_alt": "Julien Brebion, Real Estate Director, MAPA Property",
     "cta_title": "A conversation can change everything.",
     "cta_button": "Book a meeting",
-    "copyright": "Source: MAPA Property (https://mapaproperty.lu). © 2026. All rights reserved. Reproduction prohibited.",
+    "copyright": "Source: MAPA Property (https://mapaproperty.lu). © {year}. All rights reserved. Reproduction prohibited.",
     "coverage_eyebrow": "Where we operate",
     "coverage_text": "MAPA Property is a Luxembourg real estate agency combined with an international broking practice. Within the Grand Duchy, we cover the whole territory, with a strong presence in the centre, the south and the west. Internationally, we support our clients on request, wherever their projects take them, working with partners we select one by one, to the same standards we hold ourselves to.",
     "meta_title": "Our real estate agency in Luxembourg, MAPA Property",
@@ -1359,7 +1359,7 @@
     "found_p2": "In Luxembourg, we conduct the transaction as a real estate agency. The European Professional Card also allows us to operate on properties located in France, Germany and Italy. Elsewhere, we act as a broker under a mandate signed in Luxembourg: regulated acts are carried out by a licensed local agency that we select, and we remain the client's single point of contact.",
     "found_p3": "This approach allows us to support our clients on Trophy Assets, prestige secondary residences, wealth investments or off-market assets in the most sought-after markets in Europe, the UAE and the Americas.",
     "found_p4": "Each international search is handled with the same rigour as in the Grand Duchy: local due diligence, coordination with the notary, contractual confidentiality.",
-    "found_source": "Source: MAPA Property (https://mapaproperty.lu). © 2026. All rights reserved. Reproduction prohibited.",
+    "found_source": "Source: MAPA Property (https://mapaproperty.lu). © {year}. All rights reserved. Reproduction prohibited.",
     "communes": "municipalities",
     "lu_coverage": "Nationwide",
     "lu_text": "Across the entire Grand Duchy, including all premium districts of the capital. Click to see published properties.",
@@ -1398,7 +1398,7 @@
     "contact_block_intro": "For any question regarding the use of the simulator or your acquisition project:",
     "contact_block_phone_label": "Phone",
     "contact_block_email_label": "Email",
-    "copyright": "© 2026 MAPA SYNERGY Sàrl (MAPA Property). All rights reserved. Reproduction prohibited."
+    "copyright": "© {year} MAPA SYNERGY Sàrl (MAPA Property). All rights reserved. Reproduction prohibited."
   },
   "rendement_locatif": {
     "eyebrow": "RENTAL YIELD",

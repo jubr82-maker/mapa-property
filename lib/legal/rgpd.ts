@@ -1,11 +1,12 @@
 import type { LegalContent } from "./types";
+import { anneeCopyright } from "./annee-copyright";
 
 const COPYRIGHT_FR =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Politique conforme RGPD (UE 2016/679) et loi luxembourgeoise du 1er août 2018.";
+  `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Politique conforme RGPD (UE 2016/679) et loi luxembourgeoise du 1er août 2018.`;
 const COPYRIGHT_EN =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Policy compliant with GDPR (EU 2016/679) and Luxembourg law of 1 August 2018.";
+  `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Policy compliant with GDPR (EU 2016/679) and Luxembourg law of 1 August 2018.`;
 const COPYRIGHT_DE =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Richtlinie im Einklang mit der DSGVO (EU 2016/679) und dem luxemburgischen Gesetz vom 1. August 2018.";
+  `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Richtlinie im Einklang mit der DSGVO (EU 2016/679) und dem luxemburgischen Gesetz vom 1. August 2018.`;
 
 // Etape 1 (07/12/2026) : sous-traitants (partie 5) et transferts (partie 6)
 // reecrits a partir du code et des documents du depot.

@@ -986,7 +986,7 @@
     "disclaimer_title": "Ein Fachmann prüft Ihre Immobilie. Die Besichtigung macht die Schätzung genau.",
     "disclaimer_p1": "Unsere Werteinschätzung stützt sich auf öffentliche Daten des Observatoire de l'Habitat (Luxemburger Wohnungsministerium) und auf die Marktkenntnis unserer Agentur.",
     "disclaimer_p2": "Die Online-Werteinschätzung ist ein Richtwert. Um sie zu verfeinern, bleibt eine Besichtigung durch einen unserer Berater unverzichtbar: nur so können Aussicht, Ausrichtung, Aufteilung, tatsächlicher Zustand und Besonderheiten berücksichtigt werden.",
-    "source": "Quelle: MAPA Property. © 2026. Alle Rechte vorbehalten. Vervielfältigung untersagt."
+    "source": "Quelle: MAPA Property. Alle Rechte vorbehalten. Vervielfältigung untersagt."
   },
   "estimate_building": {
     "eyebrow": "Schätzung anhand der Unterlagen",
@@ -1174,7 +1174,7 @@
         "p1": "Methodik entspricht den Standards des Observatoire de l'Habitat (Luxemburgisches Wohnungsbauministerium, LISER) und dem luxemburgischen hedonischen Modell, fortlaufend von unserer Agentur an die Marktentwicklung angepasst.",
         "p2": "Die Online-Werteinschätzung ist ein Richtwert. Um sie zu verfeinern, bleibt eine Besichtigung durch einen unserer Berater unverzichtbar: nur so können Aussicht, Ausrichtung, Grundriss, tatsächlicher Zustand und Besonderheiten der Immobilie berücksichtigt werden.",
         "p3": "Diese Schätzung stellt keine vertragliche Wertermittlung dar. Auf Anfrage erstellt MAPA Property eine ausführliche Wertermittlung (Avis de Valeur). Fragen zur Finanzierung und zu notariellen Formalitäten obliegen Ihrer Bank und Ihrem Notar.",
-        "source": "QUELLE: MAPA PROPERTY. © 2026. ALLE RECHTE VORBEHALTEN."
+        "source": "QUELLE: MAPA PROPERTY. ALLE RECHTE VORBEHALTEN."
       }
     },
     "works_cat_toiture": "Dach",
@@ -1234,7 +1234,7 @@
     "title": "Drei sofortige Rechner.",
     "intro": "Monatsrate, Mietrendite, Kreditkapazität: vorausgefüllt mit den neuesten luxemburgischen Marktzinssätzen.",
     "disclaimer_p2": "Üblicher prudentieller Verschuldungsgrenzwert (35 %). Luxemburger Mietobergrenze: 5 % des investierten Kapitals pro Jahr. Notarkosten ~7 % des Kaufpreises in Luxemburg. Bëllegen Akt: Steuergutschrift von bis zu 45 000 € pro Käufer (90 000 € für ein gemeinsam erwerbendes Paar) seit dem 16. Juli 2026 auf die Eintragungsgebühren, unter der Bedingung der tatsächlichen Nutzung als Hauptwohnsitz und vorbehaltlich der Veröffentlichung des Gesetzes.",
-    "source": "Quelle: MAPA Property. © 2026. Alle Rechte vorbehalten. Vervielfältigung untersagt."
+    "source": "Quelle: MAPA Property. Alle Rechte vorbehalten. Vervielfältigung untersagt."
   },
   "simulators": {
     "rate_basis_fixed_over_10": "Durchschnittszins der Darlehen mit Zinsbindung über 10 Jahre",
@@ -1291,7 +1291,7 @@
     "portrait_alt": "Julien Brebion, Real Estate Director, MAPA Property",
     "cta_title": "Ein Gespräch kann alles verändern.",
     "cta_button": "Termin vereinbaren",
-    "copyright": "Quelle: MAPA Property (https://mapaproperty.lu). © 2026. Alle Rechte vorbehalten. Vervielfältigung untersagt.",
+    "copyright": "Quelle: MAPA Property (https://mapaproperty.lu). © {year}. Alle Rechte vorbehalten. Vervielfältigung untersagt.",
     "coverage_eyebrow": "Wo wir tätig sind",
     "coverage_text": "MAPA Property ist eine luxemburgische Immobilienagentur mit einer zusätzlichen Tätigkeit als internationaler Broker. Im Großherzogtum decken wir das gesamte Staatsgebiet ab, mit starker Präsenz im Zentrum, im Süden und im Westen. International begleiten wir unsere Kunden auf Anfrage, überall dort, wo ihre Vorhaben es erfordern, gestützt auf Partner, die wir einzeln auswählen, nach denselben Ansprüchen, die wir uns selbst auferlegen.",
     "meta_title": "Unsere Immobilienagentur in Luxemburg, MAPA Property",
@@ -1359,7 +1359,7 @@
     "found_p2": "In Luxemburg führen wir die Transaktion als Immobilienagentur durch. Der Europäische Berufsausweis erlaubt es uns zudem, bei Immobilien in Frankreich, Deutschland und Italien tätig zu werden. Andernorts handeln wir als Broker mit einem in Luxemburg unterzeichneten Mandat: Die reglementierten Tätigkeiten führt eine von uns ausgewählte, zugelassene lokale Agentur aus, und wir bleiben der einzige Ansprechpartner des Kunden.",
     "found_p3": "Dieser Ansatz ermöglicht es uns, unsere Kunden bei Trophy Assets, prestigeträchtigen Zweitwohnsitzen, Vermögensinvestitionen oder Off-Market-Werten in den begehrtesten Märkten Europas, der VAE und Amerikas zu begleiten.",
     "found_p4": "Jede internationale Suche wird mit derselben Sorgfalt behandelt wie im Großherzogtum: lokale Due Diligence, Abstimmung mit dem Notar, vertragliche Vertraulichkeit.",
-    "found_source": "Quelle: MAPA Property (https://mapaproperty.lu). © 2026. Alle Rechte vorbehalten. Vervielfältigung untersagt.",
+    "found_source": "Quelle: MAPA Property (https://mapaproperty.lu). © {year}. Alle Rechte vorbehalten. Vervielfältigung untersagt.",
     "communes": "Gemeinden",
     "lu_coverage": "Landesweit",
     "lu_text": "Im gesamten Großherzogtum, einschließlich aller Premium-Bezirke der Hauptstadt. Klicken Sie, um veröffentlichte Objekte zu sehen.",
@@ -1398,7 +1398,7 @@
     "contact_block_intro": "Für alle Fragen zur Nutzung des Rechners oder zu Ihrem Erwerbsprojekt:",
     "contact_block_phone_label": "Telefon",
     "contact_block_email_label": "E-Mail",
-    "copyright": "© 2026 MAPA SYNERGY Sàrl (MAPA Property). Alle Rechte vorbehalten. Vervielfältigung untersagt."
+    "copyright": "© {year} MAPA SYNERGY Sàrl (MAPA Property). Alle Rechte vorbehalten. Vervielfältigung untersagt."
   },
   "rendement_locatif": {
     "eyebrow": "MIETRENDITE",

@@ -1,14 +1,15 @@
 import type { LegalSection } from "@/components/legal/LegalLayout";
 import type { LegalContent as ContenuLegal } from "./types";
+import { anneeCopyright } from "./annee-copyright";
 
 type LegalContent = ContenuLegal & { disclaimer: string };
 
 const COPYRIGHT_FR =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Tous droits réservés. Toute reproduction interdite. Document susceptible d'évolution, version en vigueur consultable sur mapaproperty.lu.";
+  `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Tous droits réservés. Toute reproduction interdite. Document susceptible d'évolution, version en vigueur consultable sur mapaproperty.lu.`;
 const COPYRIGHT_EN =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. All rights reserved. Reproduction prohibited. This document is subject to change; the version in force is available on mapaproperty.lu.";
+  `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. All rights reserved. Reproduction prohibited. This document is subject to change; the version in force is available on mapaproperty.lu.`;
 const COPYRIGHT_DE =
-  "© 2026 MAPA Synergy Sàrl, MAPA Property. Alle Rechte vorbehalten. Vervielfältigung untersagt. Dieses Dokument kann sich ändern, die geltende Fassung ist auf mapaproperty.lu einsehbar.";
+  `© ${anneeCopyright()} MAPA Synergy Sàrl, MAPA Property. Alle Rechte vorbehalten. Vervielfältigung untersagt. Dieses Dokument kann sich ändern, die geltende Fassung ist auf mapaproperty.lu einsehbar.`;
 
 const DISCLAIMER_FR =
   "Ces CGV constituent une base de travail rédigée à titre indicatif. Elles doivent impérativement être validées et amendées par un avocat luxembourgeois inscrit au Barreau avant toute utilisation contractuelle effective. MAPA Synergy Sàrl recommande une revue juridique annuelle.";

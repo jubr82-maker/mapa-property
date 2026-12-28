@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ContactReveal } from "@/components/contact-reveal";
 import { GabaritTexte } from "@/components/layout/GabaritTexte";
 import { pageAlternates } from "@/lib/seo";
+import { anneeCopyright } from "@/lib/legal/annee-copyright";
 import { Link } from "@/i18n/navigation";
 
 import { withSocial } from "@/lib/seo-page-meta";
@@ -132,7 +133,7 @@ async function MentionsAcquisitionPage({
         </section>
 
         <p className="mt-12 font-mono text-[11px] leading-relaxed text-ink-soft">
-          {t("copyright")}
+          {t("copyright", { year: anneeCopyright() })}
         </p>
         </GabaritTexte>
       </div>

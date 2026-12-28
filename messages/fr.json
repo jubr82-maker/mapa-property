@@ -986,7 +986,7 @@
     "disclaimer_title": "Un professionnel étudie votre bien. La visite précise l'estimation.",
     "disclaimer_p1": "Notre avis de valeur s'appuie sur les données publiques de l'Observatoire de l'Habitat (Ministère du Logement luxembourgeois) et sur la connaissance du marché de notre agence.",
     "disclaimer_p2": "L'avis de valeur en ligne est indicatif. Pour l'affiner, une visite par un de nos conseillers reste indispensable : c'est le seul moyen de tenir compte de la vue, l'orientation, l'agencement, l'état réel et les spécificités du bien.",
-    "source": "Source : MAPA Property. © 2026. Tous droits réservés. Toute reproduction interdite."
+    "source": "Source : MAPA Property. Tous droits réservés. Toute reproduction interdite."
   },
   "estimate_building": {
     "eyebrow": "Estimation sur dossier",
@@ -1174,7 +1174,7 @@
         "p1": "Méthodologie conforme aux standards Observatoire de l'Habitat (Ministère du Logement luxembourgeois, LISER) et au modèle hédonique luxembourgeois, adaptée en continu par notre agence aux tendances du marché.",
         "p2": "L'avis de valeur en ligne est indicatif. Pour l'affiner, une visite par un de nos conseillers reste indispensable : c'est le seul moyen de tenir compte de la vue, l'orientation, l'agencement, l'état réel et les spécificités du bien.",
         "p3": "Cette estimation n'est pas un avis de valeur contractuel. MAPA Property réalise sur demande un Avis de Valeur détaillé. Les questions de financement et de formalités notariales relèvent de votre banque et de votre notaire.",
-        "source": "SOURCE : MAPA PROPERTY. © 2026. TOUS DROITS RÉSERVÉS."
+        "source": "SOURCE : MAPA PROPERTY. TOUS DROITS RÉSERVÉS."
       }
     },
     "works_cat_toiture": "Toiture",
@@ -1234,7 +1234,7 @@
     "title": "Trois calculateurs immédiats.",
     "intro": "Mensualité, rendement locatif, capacité d'emprunt : pré-remplis avec les derniers taux du marché luxembourgeois.",
     "disclaimer_p2": "Seuil prudentiel usuel d'endettement (35 %). Plafond loyer luxembourgeois : 5 % du capital investi par an. Frais de notaire ~7 % du prix d'acquisition au Luxembourg. Bëllegen Akt : crédit d'impôt jusqu'à 45 000 € par acquéreur (90 000 € pour un couple acquérant ensemble), depuis le 16 juillet 2026, sur les droits d'enregistrement, sous conditions d'occupation effective comme résidence principale et sous réserve de la publication de la loi.",
-    "source": "Source : MAPA Property. © 2026. Tous droits réservés. Toute reproduction interdite."
+    "source": "Source : MAPA Property. Tous droits réservés. Toute reproduction interdite."
   },
   "simulators": {
     "rate_basis_fixed_over_10": "taux moyen des prêts à taux fixe de plus de 10 ans",
@@ -1291,7 +1291,7 @@
     "portrait_alt": "Julien Brebion, Directeur Immobilier, MAPA Property",
     "cta_title": "Une conversation peut tout changer.",
     "cta_button": "Prendre rendez-vous",
-    "copyright": "Source : MAPA Property (https://mapaproperty.lu). © 2026. Tous droits réservés. Toute reproduction interdite.",
+    "copyright": "Source : MAPA Property (https://mapaproperty.lu). © {year}. Tous droits réservés. Toute reproduction interdite.",
     "coverage_eyebrow": "Où nous intervenons",
     "coverage_text": "MAPA Property est une agence immobilière luxembourgeoise doublée d'une activité de broker international. Au Grand-Duché, nous couvrons l'ensemble du territoire, avec une présence forte sur le centre, le sud et l'ouest. À l'international, nous accompagnons nos clients sur demande, partout où leurs projets l'exigent, en nous appuyant sur des partenaires choisis un par un, selon les exigences que nous nous imposons à nous-mêmes.",
     "meta_title": "Notre agence immobilière au Luxembourg, MAPA Property",
@@ -1359,7 +1359,7 @@
     "found_p2": "Au Luxembourg, nous conduisons la transaction en qualité d'agence immobilière. La carte professionnelle européenne nous permet aussi d'intervenir sur des biens situés en France, en Allemagne et en Italie. Ailleurs, nous opérons comme broker, sous mandat signé au Luxembourg : les actes réglementés sont réalisés par une agence locale habilitée que nous sélectionnons, et nous restons l'interlocuteur unique du client.",
     "found_p3": "Cette approche nous permet d'accompagner nos clients sur des Trophy Assets, des résidences secondaires de prestige, des investissements patrimoniaux ou des actifs off-market dans les marchés les plus recherchés d'Europe, des Émirats et d'Amérique.",
     "found_p4": "Chaque recherche à l'international est traitée avec la même rigueur qu'au Grand-Duché : due diligence locale, coordination avec le notaire, confidentialité contractuelle.",
-    "found_source": "Source : MAPA Property (https://mapaproperty.lu). © 2026. Tous droits réservés. Toute reproduction interdite.",
+    "found_source": "Source : MAPA Property (https://mapaproperty.lu). © {year}. Tous droits réservés. Toute reproduction interdite.",
     "communes": "communes",
     "lu_coverage": "Couverture nationale",
     "lu_text": "Tout le Grand-Duché, dont l'ensemble des quartiers premium de la capitale. Cliquez pour voir les biens publiés.",
@@ -1398,7 +1398,7 @@
     "contact_block_intro": "Pour toute question relative à l'utilisation du simulateur ou à votre projet d'acquisition :",
     "contact_block_phone_label": "Téléphone",
     "contact_block_email_label": "Email",
-    "copyright": "© 2026 MAPA SYNERGY Sàrl (MAPA Property). Tous droits réservés. Toute reproduction interdite."
+    "copyright": "© {year} MAPA SYNERGY Sàrl (MAPA Property). Tous droits réservés. Toute reproduction interdite."
   },
   "rendement_locatif": {
     "eyebrow": "RENDEMENT LOCATIF",
