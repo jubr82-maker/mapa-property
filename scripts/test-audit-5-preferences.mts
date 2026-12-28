@@ -298,6 +298,52 @@ await test("G35 : des desinscriptions groupees par une messagerie ne sont pas re
   for (let i = 0; i < 60; i++) assert.equal((await unClic(demande(""), { params: Promise.resolve({ token }) })).status, 200, String(i));
   for (let i = 0; i < 60; i++) assert.notEqual((await choixUnClic(demande(""), { params: Promise.resolve({ jeton: "k".repeat(43) }) })).status, 429, String(i));
 });
+await test("F30 : desinscription, choix et confirmation du vendeur comptes par resultat ; le comptage en panne ne bloque rien", async () => {
+  const { POST: confirmer } = await import("../app/api/espace-vendeur/confirmer/route");
+  const { FORMULAIRES } = (await import("../lib/pilotage/form-events")) as { FORMULAIRES?: readonly string[] };
+  const comptes = () => (db.tables.form_events ?? []).map((l) => [l.form, l.outcome]);
+  const jeton = "j".repeat(43);
+  const parcours: [string, string, (bon: boolean, token: string) => Promise<Response>][] = [
+    ["page des preferences", "email_preferences", (bon, t) => desinscrire(bon ? t : "faux")],
+    ["preferences, un clic", "email_preferences", (bon, t) => unClic(demande(""), { params: Promise.resolve({ token: bon ? t : "faux" }) })],
+    ["page du choix", "garder_contact", (bon) => choisir(demande({ jeton: bon ? jeton : "faux", choix: "non" }))],
+    ["choix, un clic", "garder_contact", (bon) => choixUnClic(demande(""), { params: Promise.resolve({ jeton: bon ? jeton : "faux" }) })],
+  ];
+  for (const [nom, form, appel] of parcours) {
+    for (const comptage of [true, false]) {
+      depart();
+      db.tables.form_events = [];
+      const a = await creer(ADRESSE);
+      const token = (await P.ensurePreferenceToken(ADRESSE))!;
+      db.tables.email_envoi_destinataires = [{ id: "d1", contact_id: a.id, jeton_empreinte: sha(jeton) }];
+      if (!comptage) panne = (u) => u.includes("/form_events");
+      assert.equal((await appel(true, token)).status, 200, `${nom}, comptage ${comptage}`);
+      assert.equal(a.consentement_offres, false, `${nom} : refus enregistre, comptage ${comptage}`);
+      assert.deepEqual(comptes(), comptage ? [[form, "ok"]] : [], nom);
+    }
+    db.tables.form_events = [];
+    panne = () => false;
+    assert.equal((await appel(false, "")).status, 400, nom);
+    assert.deepEqual(comptes(), [[form, "invalid"]], nom);
+    assert.ok(!/domaine-test|jjjj|faux/.test(JSON.stringify(db.tables.form_events)), "ni adresse ni jeton dans le comptage");
+  }
+  // Base en panne : visible dans la page Sante, la ou rien ne l'etait.
+  depart();
+  db.tables.form_events = [];
+  panne = (u) => u.includes("/rpc/email_");
+  assert.equal((await unClic(demande(""), { params: Promise.resolve({ token: "x".repeat(32) }) })).status, 500);
+  assert.equal((await choixUnClic(demande(""), { params: Promise.resolve({ jeton }) })).status, 503);
+  assert.deepEqual(comptes(), [["email_preferences", "db_error"], ["garder_contact", "db_error"]]);
+  depart();
+  db.tables.form_events = [];
+  assert.equal((await confirmer(demande({ jeton: "faux" }))).status, 404);
+  assert.deepEqual(comptes(), [["espace_vendeur", "invalid"]]);
+  // Chaque parcours a son nom en clair dans la page Sante, dans les trois langues.
+  assert.ok(FORMULAIRES?.includes("garder_contact"));
+  const manque: string[] = [];
+  for (const l of ["fr", "en", "de"]) for (const f of FORMULAIRES!) if (!JSON.parse(lire(`messages/${l}.json`)).admin_pilotage[`form_${f}`]) manque.push(`${l} form_${f}`);
+  assert.deepEqual(manque, []);
+});
 await test("F25, C10, I75 : choix du contact : corps enorme ou illisible refuse avant la base", async () => {
   depart();
   db.calls.length = 0;

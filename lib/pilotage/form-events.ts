@@ -4,31 +4,38 @@
 // au-dela d'une insertion.
 import { supabaseService } from "@/lib/supabase-service";
 
-export type FormName =
-  | "contact"
-  | "lead"
-  | "estimate"
-  | "waitlist"
-  | "nda_request"
-  | "nda_offmarket"
-  | "offmarket_request"
-  | "arcova"
-  | "chatbot_consent"
-  | "espace_vendeur"
-  | "contact_reveal"
-  | "email_preferences"
-  | "garder_contact";
+/** Chaque nom a son libelle dans la page Sante (admin_pilotage, form_<nom>). */
+export const FORMULAIRES = [
+  "contact",
+  "lead",
+  "estimate",
+  "waitlist",
+  "nda_request",
+  "nda_offmarket",
+  "offmarket_request",
+  "arcova",
+  "chatbot_consent",
+  "espace_vendeur",
+  "contact_reveal",
+  "email_preferences",
+  "garder_contact",
+] as const;
+export type FormName = (typeof FORMULAIRES)[number];
 
-/** robot : champ piege rempli ; essai : adresse d'essai. La route repond « ok » sans rien garder. */
-export type FormOutcome = "ok" | "captcha" | "rate_limited" | "db_error" | "invalid" | "error" | "robot" | "essai";
+/**
+ * robot : champ piege rempli ; essai : adresse d'essai (la route repond « ok »
+ * sans rien garder) ; refuse : page d'un autre site ou outil de collecte.
+ */
+export type FormOutcome = "ok" | "captcha" | "rate_limited" | "db_error" | "invalid" | "error" | "robot" | "essai" | "refuse";
 
 /**
  * Une route qui repond 200 a un robot ou a une adresse d'essai marque sa
  * reponse : elle part inchangee vers le navigateur, mais n'est plus comptee
- * comme une vraie demande (audit F30).
+ * comme une vraie demande (audit F30). De meme pour un refus 403 qui n'est pas
+ * un echec de l'anti-robots.
  */
 const marquees = new WeakMap<Response, FormOutcome>();
-export function marquerReponse<R extends Response>(res: R, outcome: "robot" | "essai"): R {
+export function marquerReponse<R extends Response>(res: R, outcome: "robot" | "essai" | "refuse"): R {
   marquees.set(res, outcome);
   return res;
 }
@@ -61,15 +68,16 @@ export async function recordFormEvent(form: FormName, outcome: FormOutcome, http
 /**
  * Enveloppe un gestionnaire POST de formulaire : la reponse est renvoyee
  * telle quelle, son statut est compte. Une exception est comptee en
- * erreur puis relancee (comportement inchange).
+ * erreur puis relancee (comportement inchange). Les autres arguments de la
+ * route (`params` d'une adresse avec jeton) sont transmis tels quels.
  */
-export function withFormEvents(
+export function withFormEvents<Suite extends unknown[]>(
   form: FormName,
-  handler: (req: Request) => Promise<Response>,
-): (req: Request) => Promise<Response> {
-  return async (req: Request) => {
+  handler: (req: Request, ...suite: Suite) => Promise<Response>,
+): (req: Request, ...suite: Suite) => Promise<Response> {
+  return async (req: Request, ...suite: Suite) => {
     try {
-      const res = await handler(req);
+      const res = await handler(req, ...suite);
       await recordFormEvent(form, marquees.get(res) ?? outcomeFromStatus(res.status), res.status);
       return res;
     } catch (e) {

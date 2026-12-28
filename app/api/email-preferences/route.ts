@@ -3,6 +3,7 @@
 // cle publique ne peut rien lire ni ecrire d'autre. Une desinscription
 // totale est enregistree avec sa date. Limite de debit par visiteur.
 import { NextResponse } from "next/server";
+import { withFormEvents } from "@/lib/pilotage/form-events";
 import { rateLimit } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/validators/input";
 import { supabaseServer } from "@/lib/supabase-server";
@@ -12,7 +13,7 @@ import { reporterRefus } from "@/lib/email/refus";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: Request) {
+async function handlePost(req: Request) {
   const limit = await rateLimit(req, { windowMs: 60_000, max: 10, namespace: "email-preferences" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   const body = (await readJsonBody<{ token?: unknown; topics?: unknown; unsubscribeAll?: unknown }>(req, 8192)) ?? {};
@@ -30,3 +31,6 @@ export async function POST(req: Request) {
   if (unsubscribeAll) await reporterRefus(supabaseService(), body.token);
   return NextResponse.json({ ok: true });
 }
+
+// Compte par resultat, sans adresse ni jeton ; un comptage en panne ne change rien (F30).
+export const POST = withFormEvents("email_preferences", handlePost);

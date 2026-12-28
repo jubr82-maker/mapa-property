@@ -5,6 +5,7 @@
 // (12 mois), oui = accord donne avec sa date, non = refus definitif, une
 // ligne au journal par clic. Journaux techniques : codes seulement.
 import { NextResponse } from "next/server";
+import { withFormEvents } from "@/lib/pilotage/form-events";
 import { rateLimit } from "@/lib/rate-limit";
 import { supabaseServer } from "@/lib/supabase-server";
 import { supabaseService } from "@/lib/supabase-service";
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 const RESULTATS = new Set(["oui", "non", "refus", "expire", "inconnu"]);
 
-export async function POST(req: Request) {
+async function handlePost(req: Request) {
   const limit = await rateLimit(req, { windowMs: 60_000, max: 10, namespace: "garder-contact" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   const body = await readJsonBody<{ jeton?: unknown; choix?: unknown }>(req, 4096);
@@ -32,3 +33,6 @@ export async function POST(req: Request) {
   if (resultat === "non") await reporterNon(supabaseService(), body.jeton);
   return NextResponse.json({ resultat }, { status: resultat === "inconnu" ? 404 : 200 });
 }
+
+// Compte par resultat, sans adresse ni jeton ; un comptage en panne ne change rien (F30).
+export const POST = withFormEvents("garder_contact", handlePost);

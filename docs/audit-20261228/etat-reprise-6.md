@@ -6,6 +6,7 @@ Suite du contrôle neutre (`controle-neutre-I1.md`, `controle-neutre-F.md`, `con
 |---|---|---|
 | I1, N1 : page vide gardée jusqu'à 30 jours après une panne de la base | CORRIGÉ | `lib/lecture-publique.ts` : une panne lève une erreur, Next.js garde la page précédente (guide ISR, « Handling uncaught exceptions »). Liste vide seulement si la base répond, si la table n'existe pas encore, ou si le site est construit sans clé. `test-reprise6-cache-panne` : 20 échecs avant, 36 réussites après, sur les vraies pages |
 | F24 : champ piège absent du formulaire de contact | CORRIGÉ | `ContactForm.tsx` : même champ que la liste d'attente (hors écran, hors tabulation, sans remplissage automatique), envoyé à la route qui le lisait déjà. `test-audit-4-navigateur` : 1 échec avant, 11 réussites après, sur les trois formulaires |
+| F30 : cinq routes sans suivi | CORRIGÉ | `email-preferences`, `garder-contact`, leurs deux « un clic » et `espace-vendeur/confirmer` sont comptées par résultat, sans adresse ni jeton. Les noms et leurs libellés dans la page Santé existaient déjà dans les trois langues. `test-audit-5-preferences` : 1 échec avant, 15 réussites après, dont : comptage en panne, la désinscription est quand même enregistrée |
 
 ## Décisions de Julien
 
