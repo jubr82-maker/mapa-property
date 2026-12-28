@@ -24,10 +24,20 @@ import { adminPageRedirect, evaluateAdminAccess } from "@/lib/admin/admin-access
 import { logAdminAuthEvent } from "@/lib/admin/auth-log";
 import { DEVICE_COOKIE } from "@/lib/admin/device";
 import { sessionCookieOptions } from "@/lib/admin/session-cookie";
+import { reglagesSupabase } from "@/lib/supabase-reglages";
 
 const intlMiddleware = createMiddleware(routing);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Morceau d'adresse decode, ou null s'il est mal code. */
+function decoder(segment: string): string | null {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * 404 rendue a la demande (oct. 2026, quotas Vercel) : la page attrape-tout
@@ -59,10 +69,12 @@ export default async function middleware(request: NextRequest) {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     const response = NextResponse.next({ request });
 
+    const reglages = reglagesSupabase(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
     const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      reglages.url,
+      reglages.cle,
       {
+        global: reglages.global,
         cookies: {
           getAll() {
             return request.cookies.getAll();
@@ -237,8 +249,11 @@ export default async function middleware(request: NextRequest) {
   // (app/api/property-gone), au lieu d'une erreur brute.
   const ficheMatch = pathname.match(/^\/(fr|en|de)\/biens\/([^/]+)\/?$/);
   if (ficheMatch) {
+    // Adresse mal codee (« %ff ») : aucune fiche possible, 404 (F33).
+    const seg = decoder(ficheMatch[2]);
+    if (seg === null) return notFoundRewrite(request, ficheMatch[1]);
     const archived = await getArchivedPropertyKeys();
-    if (archived.has(decodeURIComponent(ficheMatch[2]))) {
+    if (archived.has(seg)) {
       const gone = new URL(`/api/property-gone?locale=${ficheMatch[1]}`, request.url);
       return NextResponse.rewrite(gone);
     }
@@ -248,7 +263,6 @@ export default async function middleware(request: NextRequest) {
     // d'entree de cache ISR. Liste illisible : la page decide, comme avant.
     // UUID inconnu des biens publies : la page s'il designe un bien
     // off-market (redirection vers sa page), sinon 404 a la demande.
-    const seg = decodeURIComponent(ficheMatch[2]);
     const found = await lookupPublishedProperty(ficheMatch[1] as "fr" | "en" | "de", seg);
     if (found.kind === "alias") {
       const to = new URL(`/${ficheMatch[1]}${found.paths[ficheMatch[1] as "fr" | "en" | "de"]}`, request.url);

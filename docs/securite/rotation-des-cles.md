@@ -99,7 +99,7 @@ C'est la clé la plus importante du site. **Sans elle, les données des clients 
 - demandes du site : `leads`, `estimation_requests`, `offmarket_requests`, `nda_requests`, `arcova_waitlist` ;
 - mandats et recherches : `mandats`, `property_search_private` ;
 - contacts et affaires : `crm_contacts`, `crm_affaires`, `crm_historique`, `crm_demandes`, `crm_controles_manuels`, `crm_imports`, `crm_vues_contacts` ;
-- conformité : `kyc_dossiers`, `kyc_alertes`, et les pièces déposées dans l'espace « conformite » ;
+- conformité : `kyc_dossiers`, `kyc_alertes`, `registre_incidents_donnees`, `registre_demandes_autorites`, et les pièces déposées dans l'espace « conformite » ;
 - d'autres textes protégés, dont les tâches de l'admin.
 
 Elle sert aussi à calculer les empreintes qui retrouvent un client par son e-mail ou son téléphone, et repèrent les doublons.

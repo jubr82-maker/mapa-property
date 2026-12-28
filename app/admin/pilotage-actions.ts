@@ -12,6 +12,7 @@ import { googleQuotaUsed } from "@/lib/pilotage/controle-store";
 import { googleQuotaDay } from "@/lib/pilotage/controle-google";
 import { loadCronRuns } from "@/lib/pilotage/health";
 import { runBackupNow } from "@/lib/backup/run";
+import { safeError } from "@/lib/security/safe-log";
 
 export type PilotageResult = { ok: true; detail: string } | { ok: false; error: "cooldown" | "not_configured" | "failed"; detail?: string };
 
@@ -72,14 +73,20 @@ export async function runControleStepAction(kind: "site" | "google", first: bool
   const r = await runControle(kind, { trigger: "manual", budgetMs: CONTROLE_CLICK_BUDGET_MS, forceNew: false });
   // Barriere IA (15 dec. 2026) : le controle du site lance aussi le controle
   // de fuite (resultats sur la page Securite), une fois, au premier appel.
+  let fuiteRatee = false;
   if (kind === "site" && first === true && r.detail !== "busy" && r.detail !== "db_not_ready") {
     const { lancerControleFuite } = await import("@/lib/security/controle-fuite");
-    await lancerControleFuite({ declencheur: "manuel", budgetPagesMs: 20_000 }).catch(() => undefined);
+    await lancerControleFuite({ declencheur: "manuel", budgetPagesMs: 20_000 }).catch((e) => {
+      fuiteRatee = true;
+      console.error("[controle-fuite] passage a la main interrompu", safeError(e));
+    });
     revalidatePath("/admin/securite");
   }
   if (first === true && r.detail !== "busy" && r.detail !== "db_not_ready") {
     await logAdminAction({ actorEmail: user.email, action: "controle_started", diff: { kind, result: r.detail } });
   }
+  // IA10 (28 dec. 2026) : l'ecran dit l'echec ; un nouvel appui reprend le passage.
+  if (fuiteRatee) return { ok: false, detail: "failed", progress: r.progress };
   if (r.detail === "done" || r.detail === "no_key" || r.detail === "quota") revalidatePath("/admin/controle-google");
   // Etape 1C : inspections Google du jour lues apres chaque etape, pour que
   // l'ecran affiche un seul etat a jour pendant le controle.

@@ -62,6 +62,14 @@ test("D6 : un test qui ouvre les cles, directement ou par un import, arrete tout
     writeFileSync(join(dir, "scripts/test-b.mts"), 'import { y } from "../lib/y";');
     writeFileSync(join(dir, "lib/y.ts"), `import { config } from "${"dot" + "env"}";\nexport const y = config();`);
     writeFileSync(join(dir, "scripts/test-c.mts"), `// ne lit pas ${nom}\nconst propre = 1;`);
+    // Le test qui charge un faux fichier : seul son appel exact est permis, un autre appel est refuse.
+    const [exempte, permis] = Object.entries(t.FAUX_FICHIER as Record<string, string>)[0];
+    const charge = "loadEnv" + "Config";
+    writeFileSync(join(dir, exempte), `${permis}{});`);
+    assert.equal(t.ouvreLesCles(exempte, dir), null);
+    writeFileSync(join(dir, exempte), `${permis}{});\nnextEnv.${charge}(process.cwd());`);
+    assert.equal(t.ouvreLesCles(exempte, dir), exempte);
+    rmSync(join(dir, exempte));
     const r = t.choisir(t.trouverTests(dir), "test-", { racine: dir, minimum: 1 });
     const cles = r.erreurs.filter((e: string) => /ouvre un fichier de cles/.test(e));
     assert.equal(cles.length, 2, r.erreurs.join(" | "));

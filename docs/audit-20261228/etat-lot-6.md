@@ -73,6 +73,24 @@ Vague 1 : E1, E2 et E3, avec E4, E5 et E8 dans le mouvement d'E1, et D36 dans ce
 | D22 | CORRIGÉ | Vingt essais d'un faux secret de purge par quart d'heure. Même contrôle |
 | I70 | CORRIGÉ pour mes routes | Commentaires faux ou coupés refaits (textes du site, estimations, ventes) |
 | A35 | CORRIGÉ par un autre lot | `app/api/admin/estimations/[id]/route.ts`, effacement définitif depuis la corbeille |
+| F33 | CORRIGÉ | Adresse de bien mal codée : page introuvable, plus de panne (`proxy.ts`). `scripts/test-audit-6-mineurs.mts` : 13 échecs sur 13 avant, 13 réussis après, pour ce groupe |
+| F34, I28 | CORRIGÉ | Clé Supabase absente : la base est traitée comme en panne, sans erreur levée ni appel réseau (`lib/supabase-reglages.ts`, cinq clients). Même contrôle |
+| F38 | CORRIGÉ pour l'action | Mot de passe perdu : même temps de réponse (1,5 s au moins) pour toute adresse. Même contrôle. `app/admin/auth/callback` : lot 8 |
+| D16, IA27 | CORRIGÉ | Codes courts à l'écran, et une panne n'est plus « aucun appareil ». Même contrôle |
+| I203 | CORRIGÉ dans mes fichiers | Lecture en panne : l'alerte « appareil inconnu » part ; `lireAlertesConnexion` et `lireJournalConnexions` disent si la liste a été lue. Même contrôle. Affichage : lot 8 |
+| I212 | CORRIGÉ | Garde des ventes sans effet des majuscules, liste propre gardée exprès. Même contrôle |
+| D21, B25 | CORRIGÉ | Le secret de purge ne part que vers `https://mapaproperty.lu` ou ce Mac ; le script n'ouvre plus le fichier de clés. Même contrôle, script jamais lancé |
+| D23, B26, D24 | CORRIGÉ | Deux scripts d'un seul usage retirés (code dans l'historique git). Même contrôle |
+| D31 | CORRIGÉ | `scripts/seed-cms.ts` : type de l'erreur seulement. Même contrôle |
+| D30 | CORRIGÉ | Nom inventé et réaliste remplacé par « Client Exemple 2 » dans la maquette. Lecture |
+| E34 | CORRIGÉ | Un lien privé de courte durée ne peut plus entrer dans le cache des images. Même contrôle |
+| F39, I41 | CORRIGÉ | `next.config.ts` : 4,5 Mo, la vraie limite de l'hébergeur, commentaire juste et à sa place. Même contrôle |
+| IA10 | CORRIGÉ | Un contrôle de fuite interrompu est dit à l'écran. Même contrôle |
+| IA89, IA99 (page Sécurité) | CORRIGÉ | Appareils illisibles : dit à l'écran ; détails du contrôle de fuite en mots, trois langues. Même contrôle |
+| IA101 (nettoyage des articles) | CORRIGÉ | Lien vers une page du site : même fenêtre. Même contrôle |
+| D8 | RESTANT, gardé exprès | `server-only` lève une erreur hors de Next, donc dans les contrôles et les scripts qui chargent ces modules. Aucune fuite trouvée ; `test-etape1-portes` vérifie déjà qu'aucun composant du navigateur ne les importe |
+| H18 | CORRIGÉ pour `cherche-cles` | Voir D2. `scripts/securite/test-attaque-exterieure.mjs` : lot 9 |
+| IA40 (part serveur) | CORRIGÉ | Limite de 4 Mo annoncée, voir E33. Affichage au téléphone : lot 8 |
 | E38 | RESTANT, Julien | Effacer à la main, dans Storage, l'espace `property-videos`, après avoir vérifié que chaque vidéo s'ouvre sur le site. Suppression de fichiers : jamais par Claude |
 
 ## Demandes à un autre lot

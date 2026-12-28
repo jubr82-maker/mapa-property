@@ -144,11 +144,12 @@ await test("F3 : anti-robots non regle en ligne, la connexion reste possible et 
     resetRateLimitMemory();
     db.tables.email_log = [];
     assert.equal((await connexion()).ok, true, "Julien n'est pas enferme dehors");
-    assert.equal(alertes(), 1);
+    // Sans serveur d'envoi, une alerte est essayee deux fois (G19) : deux lignes.
+    assert.equal(alertes(), 2);
     await connexion();
     as("anonymous");
     await passkey.passkeyLoginStartAction("x");
-    assert.equal(alertes(), 1, "une alerte par jour, pas une par connexion");
+    assert.equal(alertes(), 2, "une alerte par jour, pas une par connexion");
   } finally {
     if (avant === undefined) delete process.env.VERCEL_ENV;
     else process.env.VERCEL_ENV = avant;

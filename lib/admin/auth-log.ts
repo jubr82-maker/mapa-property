@@ -72,15 +72,23 @@ export type AdminAuthLogRow = {
 };
 
 export async function readAdminAuthLog(limit = 50): Promise<AdminAuthLogRow[]> {
+  return (await lireJournalConnexions(limit)).rows;
+}
+
+/** `lu` faux : journal illisible, a ne pas confondre avec un journal vide (I203). */
+export async function lireJournalConnexions(limit = 50): Promise<{ lu: boolean; rows: AdminAuthLogRow[] }> {
   try {
     const { data, error } = await supabaseService()
       .from("admin_auth_log")
       .select("id,created_at,event,email,success,reason,ip")
       .order("created_at", { ascending: false })
       .limit(limit);
-    if (error) return [];
-    return (data ?? []) as AdminAuthLogRow[];
+    if (error) {
+      console.error("[admin-auth-log] lecture impossible", { code: error.code });
+      return { lu: false, rows: [] };
+    }
+    return { lu: true, rows: (data ?? []) as AdminAuthLogRow[] };
   } catch {
-    return [];
+    return { lu: false, rows: [] };
   }
 }

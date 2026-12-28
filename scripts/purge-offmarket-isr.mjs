@@ -4,8 +4,9 @@
 // n'est pas declenche automatiquement, le cache ISR reste fige sur la
 // version pre-update jusqu'au TTL revalidate (1800s) ou redeploy.
 //
-// Pre-requis (.env.local) :
-//   - REVALIDATE_SECRET   (meme valeur que dans Vercel env vars)
+// Pre-requis : la variable REVALIDATE_SECRET (meme valeur que dans Vercel),
+// donnee au lancement. Le script n'ouvre plus le fichier de cles du Mac : il
+// n'a besoin que de cette valeur (audit du 28 dec. 2026, D21).
 //
 // Usage :
 //   pnpm purge:offmarket <id> [base_url]
@@ -13,33 +14,28 @@
 // Exemples :
 //   pnpm purge:offmarket 84bb5a23-edbe-43f5-817f-1c3f86eaa13a
 //     -> purge contre http://localhost:3000 (defaut)
-//   pnpm purge:offmarket 84bb5a23-... https://beta.mapaproperty.lu
-//     -> purge contre staging Vercel
+//   pnpm purge:offmarket 84bb5a23-... https://mapaproperty.lu
+//     -> purge du site en ligne
+// Aucune autre adresse n'est acceptee : le secret ne part jamais ailleurs.
 //
 // L'endpoint /api/admin/revalidate (OPTIM-1B C3) accepte le header
 // X-Revalidate-Secret en alternative a l'auth admin SSR (cookies).
 
-import { config } from "dotenv";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-config({ path: join(__dirname, "..", ".env.local") });
+import { adresseDePurge } from "./security/adresse-purge.mjs";
 
 const ID = process.argv[2];
-const BASE_URL = process.argv[3] ?? "http://localhost:3000";
+const BASE_URL = adresseDePurge(process.argv[3] ?? "http://localhost:3000");
 
-if (!ID) {
+if (!ID || !BASE_URL) {
+  if (!BASE_URL) console.error("[purge] Adresse refusee : https://mapaproperty.lu ou http://localhost seulement.");
   console.error("Usage: pnpm purge:offmarket <id> [base_url]");
-  console.error("  ex: pnpm purge:offmarket 84bb5a23-... https://beta.mapaproperty.lu");
+  console.error("  ex: pnpm purge:offmarket 84bb5a23-... https://mapaproperty.lu");
   process.exit(1);
 }
 
 const SECRET = process.env.REVALIDATE_SECRET;
 if (!SECRET) {
-  console.error("[purge] REVALIDATE_SECRET manquant dans .env.local");
-  console.error("[purge] Generer une valeur aleatoire et l'ajouter aussi dans Vercel env vars.");
+  console.error("[purge] Variable REVALIDATE_SECRET absente : la donner au lancement (meme valeur que dans Vercel).");
   process.exit(1);
 }
 

@@ -10,12 +10,9 @@
 // N'importer que depuis du code server-only (Route Handlers, Server
 // Actions). Ne jamais exposer ce module a un composant client.
 import { createClient } from "@supabase/supabase-js";
+import { reglagesSupabase } from "@/lib/supabase-reglages";
 
-export const supabaseService = () =>
-  createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      auth: { persistSession: false },
-    },
-  );
+export const supabaseService = () => {
+  const { url, cle, global } = reglagesSupabase(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+  return createClient(url, cle, { auth: { persistSession: false }, global });
+};

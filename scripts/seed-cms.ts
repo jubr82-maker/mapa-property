@@ -179,6 +179,7 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error("[seed-cms] crash:", e);
+  // Type de l'erreur seulement : son texte peut citer une adresse ou une valeur.
+  console.error(`[seed-cms] arret : ${e instanceof Error ? e.name : "erreur"}`);
   process.exit(1);
 });

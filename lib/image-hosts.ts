@@ -8,9 +8,8 @@ export const IMAGE_REMOTE_PATTERNS = [
   // Poster de la video hero (Cloudflare R2, cf. components/home/Hero.tsx).
   { protocol: "https", hostname: "pub-c9fa8716c00f4a0c965197a93086bdce.r2.dev", pathname: "/**" },
   { protocol: "https", hostname: "dutfkblygfvhhwpzxmfz.supabase.co", pathname: "/storage/v1/object/public/**" },
-  // URL signees (buckets prives "documents"/"offmarket-photos", cf.
-  // lib/storage-signed-url.ts) : chemin /object/sign/.
-  { protocol: "https", hostname: "dutfkblygfvhhwpzxmfz.supabase.co", pathname: "/storage/v1/object/sign/**" },
+  // Jamais /object/sign/ (E34, 28 dec. 2026) : un lien prive de courte duree
+  // resterait 31 jours dans le cache des images.
   { protocol: "https", hostname: "media.apimo.pro" },
   { protocol: "https", hostname: "*.apimo.pro" },
   { protocol: "https", hostname: "images.unsplash.com" },

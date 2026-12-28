@@ -198,12 +198,18 @@ async function insert(d: Device, row: { step: ConnectionStep; result: Connection
 /** Seul un compte de la liste admin est note ; une adresse inconnue ne l'est jamais. */
 const accountOf = (email: string | null | undefined) => (isAdminEmail(email) ? String(email).trim().toLowerCase() : null);
 
+/**
+ * Lecture impossible (I203, 28 dec. 2026) : dans le doute, l'alerte part. Seule
+ * exception, la table absente (SQL 45 pas lance) : la page Connexions le dit,
+ * et une alerte a chaque connexion ne voudrait plus rien dire.
+ */
 async function isNewDevice(d: Device): Promise<boolean> {
   try {
     const { data, error } = await supabaseService().from("admin_connections").select("id").eq("result", "ok").eq("device_hash", d.deviceHash).limit(1);
-    return !error && (data ?? []).length === 0;
+    if (error) return error.code !== "PGRST205" && error.code !== "42P01";
+    return (data ?? []).length === 0;
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -301,29 +307,39 @@ export function sameConnection(a: ConnectionRow, b: ConnectionRow): boolean {
 
 /** Lignes a confirmer ensemble : celle choisie et ses doubles. */
 export async function connectionIdsToConfirm(id: number): Promise<(number | string)[]> {
-  const rows = await pendingAlerts();
+  const { rows } = await pendingAlerts();
   const chosen = rows.find((r) => String(r.id) === String(id));
   return chosen ? [...new Set([id, ...rows.filter((r) => sameConnection(r, chosen)).map((r) => r.id)].map(String))] : [id];
 }
 
-/** Appareils inconnus et blocages des 30 derniers jours, pas encore confirmes par Julien. */
-export async function loadConnectionAlerts(): Promise<ConnectionRow[]> {
-  const rows = await pendingAlerts();
-  return rows.filter((r, i) => !rows.slice(0, i).some((x) => sameConnection(x, r)));
+/**
+ * Appareils inconnus et blocages des 30 derniers jours, pas encore confirmes par
+ * Julien. `lu` faux : la liste n'a pas pu etre lue, elle n'est pas vide (I203).
+ */
+export async function lireAlertesConnexion(): Promise<{ lu: boolean; rows: ConnectionRow[] }> {
+  const { lu, rows } = await pendingAlerts();
+  return { lu, rows: rows.filter((r, i) => !rows.slice(0, i).some((x) => sameConnection(x, r))) };
 }
 
-async function pendingAlerts(): Promise<ConnectionRow[]> {
+export async function loadConnectionAlerts(): Promise<ConnectionRow[]> {
+  return (await lireAlertesConnexion()).rows;
+}
+
+async function pendingAlerts(): Promise<{ lu: boolean; rows: ConnectionRow[] }> {
   try {
     const svc = supabaseService();
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const base = () => svc.from("admin_connections").select(COLUMNS).gte("created_at", since).order("created_at", { ascending: false }).limit(20);
     const [fresh, blocked] = await Promise.all([base().eq("new_device", true), base().eq("result", "blocked")]);
+    const lu = !fresh.error && !blocked.error;
+    if (!lu) console.error("[admin-connexions] alertes illisibles", { code: (fresh.error ?? blocked.error)?.code });
     const rows = [...((fresh.data ?? []) as ConnectionRow[]), ...((blocked.data ?? []) as ConnectionRow[])];
-    if (rows.length === 0) return [];
+    if (rows.length === 0) return { lu, rows };
+    // Confirmations illisibles : toutes les alertes restent affichees.
     const { data: seen } = await svc.from("admin_alerts").select("key").in("key", rows.map((r) => connectionAlertKey(r.id)));
     const done = new Set(((seen ?? []) as { key: string }[]).map((s) => s.key));
-    return rows.filter((r) => !done.has(connectionAlertKey(r.id))).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return { lu, rows: rows.filter((r) => !done.has(connectionAlertKey(r.id))).sort((a, b) => b.created_at.localeCompare(a.created_at)) };
   } catch {
-    return [];
+    return { lu: false, rows: [] };
   }
 }

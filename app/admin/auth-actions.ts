@@ -140,8 +140,10 @@ export async function mfaStatusAction(): Promise<AuthResult<{ aal2: boolean; fac
   } = await supabase.auth.getUser();
   if (!user || !isAdminEmail(user.email)) return { ok: false, error: "forbidden" };
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  const { data } = await supabase.auth.mfa.listFactors();
-  const factors = (data?.totp ?? []).map((f) => ({
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  // Panne : jamais « aucun appareil » (IA27).
+  if (error || !data) return { ok: false, error: "unavailable" };
+  const factors = (data.totp ?? []).map((f) => ({
     id: f.id,
     name: f.friendly_name ?? null,
     status: f.status,
@@ -220,7 +222,7 @@ export async function enrollStartAction(
     friendlyName: name,
     issuer: "MAPA Property Admin",
   });
-  if (error || !data) return { ok: false, error: error?.message ?? "enroll" };
+  if (error || !data) return { ok: false, error: error?.code ?? "enroll" };
   return { ok: true, factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
 }
 
@@ -259,7 +261,7 @@ export async function unenrollAction(factorId: string): Promise<AuthResult> {
   }
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
   await logAdminAuthEvent({ event: "factor_remove", success: !error, email: user.email, reason: error?.code });
-  return error ? { ok: false, error: error.message } : { ok: true };
+  return error ? { ok: false, error: error.code ?? "unenroll" } : { ok: true };
 }
 
 // ---------------------------------------------------------------------------
@@ -303,14 +305,18 @@ export async function changePasswordAction(input: {
   // actuel requis" est active ; sans effet sinon.
   const { error } = await supabase.auth.updateUser({ password: input.next, current_password: input.current });
   await logAdminAuthEvent({ event: "password_change", success: !error, email: user.email, reason: error?.code });
-  return error ? { ok: false, error: error.message } : { ok: true };
+  return error ? { ok: false, error: error.code ?? "update" } : { ok: true };
 }
 
 /**
  * Mot de passe oublie : Turnstile, puis envoi du lien UNIQUEMENT pour une
- * adresse de la liste admin. Reponse identique dans tous les cas.
+ * adresse de la liste admin. Reponse identique dans tous les cas, et jamais
+ * avant REPONSE_OUBLI_MS (F38, 28 dec. 2026) : l'envoi du lien prend du temps,
+ * une reponse plus rapide aurait dit que l'adresse n'est pas celle d'un admin.
  */
+const REPONSE_OUBLI_MS = 1500;
 export async function forgotPasswordAction(input: { email: string; captchaToken: string }): Promise<AuthResult> {
+  const debut = Date.now();
   const email = short(input?.email, 254).trim().toLowerCase();
   if (await connectionRefused(await currentDevice(), "forgot")) {
     await logAdminAuthEvent({ event: "reset_request", success: false, email, reason: "device_blocked" });
@@ -331,6 +337,7 @@ export async function forgotPasswordAction(input: { email: string; captchaToken:
   } else {
     await logAdminAuthEvent({ event: "reset_request", success: false, email, reason: "not_allowlisted" });
   }
+  await new Promise((fini) => setTimeout(fini, Math.max(0, debut + REPONSE_OUBLI_MS - Date.now())));
   return { ok: true };
 }
 
@@ -358,7 +365,7 @@ export async function resetPasswordAction(input: { next: string; confirm: string
   }
   const { error } = await supabase.auth.updateUser({ password: input.next });
   await logAdminAuthEvent({ event: "password_reset", success: !error, email: user.email, reason: error?.code });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: error.code ?? "update" };
   await closeRecovery();
   // Reconnexion complete (mot de passe + second facteur) exigee ensuite.
   await supabase.auth.signOut();

@@ -27,6 +27,8 @@ export const RESERVES = {
 export const CLES_DANS_MAIN = ["scripts/restore-backup.mjs", "scripts/restauration/verifier-sauvegarde.mjs"];
 /** Tests qui citent des commandes interdites comme exemples, en texte, sans jamais les executer. */
 export const EXEMPLES_EN_TEXTE = ["scripts/test-garde-ia.mts"];
+/** Appel exact permis : il charge un FAUX fichier, ecrit par le test dans un dossier temporaire. Tout autre appel du meme test reste refuse. */
+export const FAUX_FICHIER = { "scripts/test-serveur-protege.mts": "nextEnv.loadEnvConfig" + "(faux, false, " };
 /** Sous ce nombre, la recherche des tests est cassee. A monter avec le projet. */
 export const MINIMUM = 200;
 /** Temps laisse a chaque test : certains (estimation, tous les cas) durent plusieurs minutes. */
@@ -52,7 +54,8 @@ const OUVRE_CLES = /\bfrom\s+["']dotenv["']|import\(\s*["']dotenv["']|import\s+[
 export function ouvreLesCles(fichier, racine = RACINE, vus = new Set()) {
   if (vus.has(fichier) || CLES_DANS_MAIN.includes(fichier) || EXEMPLES_EN_TEXTE.includes(fichier)) return null;
   vus.add(fichier);
-  const src = readFileSync(join(racine, fichier), "utf8");
+  const lu = readFileSync(join(racine, fichier), "utf8");
+  const src = FAUX_FICHIER[fichier] ? lu.replace(FAUX_FICHIER[fichier], "") : lu;
   if (OUVRE_CLES.test(src.replace(/(^|\s)\/\/[^\n]*/g, "$1"))) return fichier;
   for (const m of src.matchAll(/(?:\bfrom\s+|\bimport\s+|\bimport\(\s*)["'](\.{1,2}\/[^"']+|@\/[^"']+)["']/g)) {
     const base = m[1].startsWith("@/") ? join(racine, m[1].slice(2)) : join(racine, dirname(fichier), m[1]);

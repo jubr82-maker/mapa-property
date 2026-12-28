@@ -3,6 +3,9 @@
 // (encodage de sortie adapte au contexte).
 import sanitizeHtml from "sanitize-html";
 
+/** Page du site, ancre, telephone ou e-mail : rien qui demande un nouvel onglet. */
+const lienInterne = (href: string | undefined) => /^(?:\/(?!\/)|#|tel:|mailto:|https?:\/\/(?:www\.)?mapaproperty\.lu(?:[/?#]|$))/i.test(href ?? "");
+
 /**
  * Corps d'article (blog) : mise en forme conservee (titres, listes, liens,
  * images, tableaux, citations, code), tout le reste retire : scripts,
@@ -35,8 +38,12 @@ export function sanitizeArticleHtml(html: string | null | undefined): string {
     exclusiveFilter: (frame) =>
       frame.tag === "img" && !/^(https:\/\/|\/(?!\/))/i.test(String(frame.attribs.src ?? "")),
     transformTags: {
-      // Lien externe : jamais d'acces a window.opener.
-      a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer" }, true),
+      // Lien externe : jamais d'acces a window.opener. Lien vers une page du
+      // site : meme fenetre, quel que soit le reglage de l'editeur (IA101).
+      a: (tagName, { target, ...attribs }) => ({
+        tagName,
+        attribs: { ...attribs, ...(target && !lienInterne(attribs.href) ? { target } : {}), rel: "noopener noreferrer" },
+      }),
       // Image a chargement differe (adresse dans data-src, src vide ou
       // absent) : l'adresse est reprise dans src, puis filtree comme toute
       // autre (https uniquement). Sinon l'image restait vide.

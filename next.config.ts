@@ -97,10 +97,6 @@ const nextConfig: NextConfig = {
   // Date de construction, affichee dans Sante du site (oct. 2026). Valeur
   // non secrete, utilisee seulement cote serveur.
   env: { BUILD_TIMESTAMP: new Date().toISOString() },
-  // Défaut Next.js = 1 MB pour le body des Server Actions ; trop bas pour
-  // l'upload de photos brutes (2-10 Mo) avant compression côté client.
-  // 25mb absorbe même les photos non compressées, en fallback si la
-  // compression échoue côté navigateur (lib/image-compress.ts).
   // Etape 0 (dec. 2026, Search Console du 22/11) : metadonnees toujours
   // dans <head>, jamais envoyees en flux dans <body>. Sans ce reglage, une
   // page rendue a la demande (liste /biens filtree) recevait sa balise
@@ -112,8 +108,13 @@ const nextConfig: NextConfig = {
     // Vraie page 404 (27 dec. 2026) : app/global-not-found.tsx, rendue en
     // entier par le serveur avec le statut 404.
     globalNotFound: true,
+    // Next.js : 1 Mo par defaut, trop bas pour une photo ou un document. 4,5 Mo
+    // est la vraie limite de l'hebergeur (F39, 28 dec. 2026) : permettre plus
+    // n'aidait aucun envoi, et laissait des inconnus poster 25 Mo a la page de
+    // connexion d'un serveur local. Les photos sont reduites avant l'envoi
+    // (lib/image-compress.ts).
     serverActions: {
-      bodySizeLimit: "25mb",
+      bodySizeLimit: "4.5mb",
     },
     // Quotas Vercel (oct. 2026, docs/vercel-quotas.md) : inlineCss retire.
     // Il copiait la feuille de style (110 Ko) deux fois dans chaque page HTML
