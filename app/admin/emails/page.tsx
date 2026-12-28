@@ -5,6 +5,9 @@
 // faire », sans erreur.
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { dateCourte } from "@/lib/crm/contacts-outils";
 import { biensPubliesAvecContacts } from "@/lib/crm/croisements";
@@ -26,10 +29,14 @@ export default async function EmailsPage() {
   const [fetes, envois, textes, cadence] = sql60
     ? await Promise.all([preparerFetes(svc), listerEnvois(svc), lireTextesModifies(svc), lireCadence(svc)])
     : [{ brouillons: [] }, { envois: [] }, { textes: new Map() }, 20];
+  // Statuts presents dans la liste des envois : chacun est explique une fois.
+  const statutsEnvoi = [...new Set(envois.envois.map((e) => e.statut))];
   // Biens publies depuis 24 h dont des contacts correspondent (references et nombres).
   const publies = await biensPubliesAvecContacts(svc).catch(() => ({ detail: [] as { id: string; reference: string | null; n: number }[] }));
 
   return (
+    <>
+    <AidePage route="/admin/emails" />
     <div className="k-page">
       <header className="k-head">
         <div>
@@ -99,6 +106,11 @@ export default async function EmailsPage() {
 
       <section className="k-section">
         <h2 className="k-h2">{t("envois_titre")}</h2>
+        {statutsEnvoi.length ? (
+          <div className="k-wrap" data-legende-statuts>
+            {statutsEnvoi.map((s) => <StatutExplique key={s} statut={`emails_envoi.${s}`} compact><span className="k-note">{t(`statut.${s}`)}</span></StatutExplique>)}
+          </div>
+        ) : null}
         {envois.envois.length ? (
           <ul className="ke-liste">
             {envois.envois.map((e) => (
@@ -113,7 +125,7 @@ export default async function EmailsPage() {
             ))}
           </ul>
         ) : (
-          <p className="k-note">{t("aucun_envoi")}</p>
+          <ListeVide cle="emails.envois" />
         )}
       </section>
 
@@ -124,5 +136,6 @@ export default async function EmailsPage() {
         <p style={{ marginTop: 16 }}><Link href="/admin/emails/signature" className="k-btn k-btn-ghost"><TexteEntier texte={ts("voir")} /></Link></p>
       </section>
     </div>
+    </>
   );
 }

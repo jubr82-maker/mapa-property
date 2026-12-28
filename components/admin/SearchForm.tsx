@@ -33,6 +33,11 @@ import {
 } from "@/lib/searches/search";
 import { deleteSearch, saveSearch, setSearchStatus, type SearchFormPayload } from "@/app/admin/recherches/actions";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+
+/** Phrase « accord du client » deja ecrite sous les boutons. */
+const idAccord = "recherche-accord-requis";
 
 const inputCls =
   "block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 text-sm text-[#1A1F2A] focus:border-[#e0af6e] focus:outline-none";
@@ -450,6 +455,7 @@ export function SearchForm({ initial, models, mandateLabel }: { initial: SearchF
             <span className="mt-1 block text-xs text-[#3D4F63]/70">{t("consent_hint")}</span>
           </span>
         </label>
+        <BoutonFerme enCours={busy} className="ka-ferme-large">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -466,6 +472,8 @@ export function SearchForm({ initial, models, mandateLabel }: { initial: SearchF
                 type="button"
                 className={btn}
                 disabled={busy || ((n === "published" || n === "found") && !s.consent)}
+                aria-describedby={(n === "published" || n === "found") && !s.consent ? idAccord : undefined}
+                data-raison-ecrite
                 onClick={() => changeStatus(n)}
                 data-status-action={n}
               >
@@ -477,9 +485,10 @@ export function SearchForm({ initial, models, mandateLabel }: { initial: SearchF
               {t("delete")}
             </button>
           )}
-          {s.id && <span className="text-xs text-[#3D4F63]/70">{t("current_status", { status: t(`status_${s.status}`) })}</span>}
+          {s.id && <StatutExplique statut={`recherches.${s.status}`}><span className="text-xs text-[#3D4F63]/70">{t("current_status", { status: t(`status_${s.status}`) })}</span></StatutExplique>}
         </div>
-        {!s.consent && <p className="text-xs text-red-700">{t("consent_required")}</p>}
+        </BoutonFerme>
+        {!s.consent && <p id={idAccord} className="text-xs text-red-700">{t("consent_required")}</p>}
         {msg && (
           <p role={msg.ok ? "status" : "alert"} className={`whitespace-pre-line text-sm ${msg.ok ? "text-emerald-800" : "text-red-700"}`}>
             {msg.text}

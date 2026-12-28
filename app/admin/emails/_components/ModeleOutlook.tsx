@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { BrouillonOutlook } from "@/components/admin/BrouillonOutlook";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { copierModeleAction, deposerModeleAction } from "../outlook-actions";
 
@@ -50,7 +51,7 @@ export function ModeleOutlook({ id, langue, actif, communes, avecRole, biens }: 
               <input type="checkbox" checked={s.biens.includes(b.id)} disabled={!s.biens.includes(b.id) && s.biens.length >= 5} onChange={(e) => setS((x) => ({ ...x, biens: e.target.checked ? [...x.biens, b.id] : x.biens.filter((i) => i !== b.id) }))} />
               <span>{b.titre}</span>
             </label>
-          )) : <p>{t("erreur_biens_manquants")}</p>}
+          )) : <ListeVide cle="emails.biens" />}
         </fieldset>
       ) : null}
       <BrouillonOutlook actif={actif} preparer={() => copierModeleAction(id, langue, version, s)} deposer={() => deposerModeleAction(id, langue, version, s)} />

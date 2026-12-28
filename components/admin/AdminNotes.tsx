@@ -12,6 +12,8 @@ import { workflowLabelKey } from "@/components/admin/WorkflowBadge";
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import { DateField } from "@/components/ui/DateField";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 type AddNoteAction = (id: string, noteText: string) => Promise<ActionResult>;
 type SetFollowUpAction = (id: string, date: string | null) => Promise<ActionResult>;
 
@@ -98,14 +100,16 @@ export function AdminNotes({
             inputClassName="rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
           />
           {followUp && (
-            <button
-              type="button"
-              onClick={() => submitFollowUp("")}
-              disabled={busy}
-              className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60 hover:text-[#e0af6e]"
-            >
-              {t("clear")}
-            </button>
+            <BoutonFerme enCours={busy}>
+              <button
+                type="button"
+                onClick={() => submitFollowUp("")}
+                disabled={busy}
+                className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60 hover:text-[#e0af6e]"
+              >
+                {t("clear")}
+              </button>
+            </BoutonFerme>
           )}
         </div>
       </div>
@@ -121,15 +125,17 @@ export function AdminNotes({
           placeholder={t("note_placeholder")}
           className="mt-2 block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
         />
-        <div className="mt-2 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={submitNote}
-            disabled={busy || !note.trim()}
-            className="rounded-full bg-[#3D4F63] px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
-          >
-            {busy ? t("busy") : t("note_submit")}
-          </button>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <BoutonFerme ferme={!note.trim()} cle="suivi.note_vide" enCours={busy}>
+            <button
+              type="button"
+              onClick={submitNote}
+              disabled={busy || !note.trim()}
+              className="rounded-full bg-[#3D4F63] px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
+            >
+              {busy ? t("busy") : t("note_submit")}
+            </button>
+          </BoutonFerme>
           {error && (
             <p className="rounded-md bg-red-50 px-3 py-1 font-mono text-[11px] text-red-700 ring-1 ring-inset ring-red-200">
               {error}
@@ -143,9 +149,7 @@ export function AdminNotes({
           <TexteEntier texte={t("history_title", { count: sortedHistory.length })} />
         </p>
         {sortedHistory.length === 0 ? (
-          <p className="mt-2 text-sm text-[#3D4F63]/60">
-            {t("history_empty")}
-          </p>
+          <ListeVide cle="suivi.historique" />
         ) : (
           <ul className="mt-3 space-y-3">
             {sortedHistory.map((entry, i) => (

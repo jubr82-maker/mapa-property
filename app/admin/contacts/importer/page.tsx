@@ -3,6 +3,7 @@
 // reste du CRM. Le fichier est lu dans le navigateur ; cette page ne
 // charge que l'etat de la base et la liste des imports passes (date,
 // fichier, nombres : aucune donnee de contact).
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { cleDisponible } from "@/lib/crm/contacts";
 import { listerLots, sql57Present, sql59Present, valeursListes } from "@/lib/crm/import-apimo-serveur";
@@ -24,5 +25,10 @@ export default async function ImporterContactsPage() {
   const listes = await valeursListes(svc);
   const pays = paysTries("fr").filter((p) => INDICATIFS[p.code]);
   await logSensitive({ actor: user.email, action: "list", target: "imports_contacts", count: lots.length });
-  return <ImportView sql57={sql57} sql59={sql59} cle={cleDisponible()} lots={lots} pays={pays} listes={listes} />;
+  return (
+    <>
+      <AidePage route="/admin/contacts/importer" />
+      <ImportView sql57={sql57} sql59={sql59} cle={cleDisponible()} lots={lots} pays={pays} listes={listes} />
+    </>
+  );
 }

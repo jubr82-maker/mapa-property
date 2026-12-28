@@ -3,6 +3,8 @@
 // E-mails clients (16 dec. 2026) : cadence des envois (e-mails par minute).
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { cadenceAction } from "../actions";
 
 const CHOIX = [5, 10, 20, 30, 40, 60];
@@ -23,6 +25,7 @@ export function CadenceForm({ initiale, desactive }: { initiale: number; desacti
           ))}
         </select>
       </label>
+      <BoutonFerme ferme={desactive || n === initiale} cle={desactive ? "emails.base" : "emails.cadence_actuelle"} enCours={enCours}>
       <button
         type="button"
         className="k-btn"
@@ -36,7 +39,8 @@ export function CadenceForm({ initiale, desactive }: { initiale: number; desacti
       >
         {t("enregistrer")}
       </button>
-      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}</p> : null}
+      </BoutonFerme>
+      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.ok ? null : <ErreurExpliquee cle="commun.enregistrement" suite />}</p> : null}
     </div>
   );
 }

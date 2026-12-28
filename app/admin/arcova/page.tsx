@@ -1,6 +1,10 @@
 import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import Link from "next/link";
 import { supabaseService } from "@/lib/supabase-service";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import {
@@ -76,6 +80,8 @@ export default async function AdminArcovaPage({
   const tw = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_workflow" });
 
   let migrationApplied = true;
+  // Aucune lecture n'a abouti : la liste vide n'est pas une vraie liste vide.
+  let illisible = false;
   let items: ArcovaRow[] = [];
 
   const tryNew = await supabase
@@ -95,6 +101,7 @@ export default async function AdminArcovaPage({
       )
       .order("created_at", { ascending: false })
       .limit(500);
+    illisible = Boolean(fallback.error);
     items = ouvrirFormulaires("arcova_waitlist", (fallback.data ?? []) as ArcovaRow[]);
   } else {
     items = ouvrirFormulaires("arcova_waitlist", (tryNew.data ?? []) as ArcovaRow[]);
@@ -132,6 +139,9 @@ export default async function AdminArcovaPage({
   const shown = filtered.slice(0, 100);
   const markedSeen = await markArcovaSeen(supabase, shown.map((i) => i.id));
 
+  // Statuts presents dans la liste affichee : chacun est explique une fois.
+  const suivis = WORKFLOW_STATUSES.filter((s) => shown.some((i) => (i.workflow_status ?? "new") === s));
+
   const buildTabHref = (key: string) => {
     const params = new URLSearchParams();
     params.set("tab", key);
@@ -141,6 +151,8 @@ export default async function AdminArcovaPage({
   };
 
   return (
+    <>
+    <AidePage route="/admin/arcova" />
     <div className="space-y-8">
       {markedSeen > 0 && <PendingCountsRefresh />}
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -199,11 +211,16 @@ export default async function AdminArcovaPage({
           <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
             {t("list_title", { count: filtered.length })}
           </p>
+          {suivis.length ? (
+            <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" data-legende-statuts>
+              {suivis.map((s) => <StatutExplique key={s} statut={`suivi.${s}`} compact><WorkflowBadge status={s} /></StatutExplique>)}
+            </div>
+          ) : null}
         </header>
         <ul className="divide-y divide-[#3D4F63]/10">
           {filtered.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-[#3D4F63]/60">
-              <TexteEntier texte={t("empty_selection")} />
+            <li className="px-4 py-6">
+              {illisible ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle={tab !== "all" || sp.q || sp.role ? "arcova.filtre" : "arcova.liste"} />}
             </li>
           )}
           {shown.map((i) => {
@@ -258,5 +275,6 @@ export default async function AdminArcovaPage({
         </ul>
       </section>
     </div>
+    </>
   );
 }

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { dateCourte } from "@/lib/crm/contacts-outils";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { FusionForm, type LigneComparaison } from "./FusionForm";
 import { budget, lib, morceauxRecherche, nomAffiche, type Recherche, type T } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -63,7 +64,7 @@ export function DoublonsView(props: DoublonsProps) {
         {!props.sql50 ? <p className="k-band k-band-jaune">{t("etat_sql50")}</p> : null}
         {!props.cle ? <p className="k-band k-band-orange">{t("etat_cle")}</p> : null}
         <div className="k-section">
-          {props.paires.length === 0 ? <p className="kc-vide">{t("doublons_aucun")}</p> : null}
+          {props.paires.length === 0 && props.sql50 && props.cle ? <ListeVide cle="contacts.doublons" /> : null}
           {props.paires.map((p) => (
             <div key={`${p.a}-${p.b}`} className="k-r k-r3">
               <span>

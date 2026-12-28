@@ -1,4 +1,30 @@
 // Listes vides des rubriques « Clients » et « E-mails ».
 import type { VideAide } from "../types";
 
-export const VIDES_CLIENTS = {} as const satisfies Record<string, VideAide>;
+export const VIDES_CLIENTS = {
+  "contacts.liste": { titre: "Aucun contact.", normal: "C'est normal au tout début.", origine: "Un contact se crée à la main, par un import ou en reprenant les demandes reçues.", action: { href: "/admin/contacts/nouveau", texte: "Créer un contact" } },
+  "contacts.filtre": { titre: "Aucun contact pour ces filtres.", normal: "Les contacts existent peut-être, mais les filtres les cachent.", origine: "Change la vue ou un filtre, ou efface la recherche.", action: { href: "/admin/contacts", texte: "Voir tous les contacts" } },
+  "contacts.doublons": { titre: "Aucun doublon possible.", normal: "C'est une bonne nouvelle.", origine: "Une paire apparaît ici quand deux fiches se ressemblent, par exemple avec le même téléphone ou le même e-mail." },
+  "contacts.biens": { titre: "Aucun bien ne lui correspond.", normal: "C'est normal si nos biens publiés ne vont pas avec sa recherche.", origine: "Un bien apparaît ici dès qu'il est publié près d'une commune cherchée. Vérifie aussi ses critères." },
+  "contacts.biens_sans_criteres": { titre: "Sa recherche n'est pas notée.", normal: "Sans critères, aucun bien ne peut être proposé.", origine: "Clique sur « Modifier les critères » et note le type de bien, les communes et le budget." },
+  "contacts.historique": { titre: "Aucun échange noté.", normal: "C'est normal pour une nouvelle fiche.", origine: "Note chaque appel, visite ou message juste en dessous." },
+  "contacts.emails": { titre: "Aucun e-mail envoyé depuis le back-office.", normal: "C'est normal si personne ne lui a écrit d'ici.", origine: "Les e-mails des envois arrivent ici tout seuls. Ceux de ta messagerie n'y sont pas." },
+  "contacts.representants": { titre: "Aucun représentant.", normal: "C'est normal au début, mais une société a toujours quelqu'un qui signe pour elle.", origine: "Ajoute cette personne avec le formulaire en dessous." },
+  "contacts.beneficiaires": { titre: "Aucun bénéficiaire.", normal: "C'est normal au début. Il s'agit des personnes à qui la société appartient.", origine: "Ajoute-les avec le formulaire en dessous." },
+  "contacts.imports": { titre: "Aucun import pour l'instant.", normal: "C'est normal si tu n'as jamais importé de fichier.", origine: "Chaque import apparaît ici avec ses nombres. Tu peux aussi l'annuler d'ici." },
+  "leads.liste": { titre: "Aucune demande reçue.", normal: "C'est rare. Vérifie que les formulaires du site marchent.", origine: "Les demandes arrivent toutes seules depuis les formulaires du site.", action: { href: "/admin/sante", texte: "Ouvrir la santé du site" } },
+  "leads.filtre": { titre: "Aucun lead pour cette sélection.", normal: "C'est normal : aucun lead n'a ce statut, ce type ou ce nom.", origine: "Choisis l'onglet « Tous », ou efface le type et la recherche.", action: { href: "/admin/leads", texte: "Voir tous les leads" } },
+  "vendeurs.a_rappeler": { titre: "Personne à rappeler.", normal: "C'est normal : tout le monde a été rappelé.", origine: "Les vendeurs qui répondent « dans les 3 mois » à l'estimateur du site arrivent ici tout seuls." },
+  "vendeurs.relances": { titre: "Aucune relance à valider aujourd'hui.", normal: "C'est normal la plupart des jours.", origine: "Une relance apparaît quelques mois après la demande, seulement si la personne a donné son accord." },
+  "vendeurs.partis": { titre: "Aucun contact marqué « Parti ailleurs ».", normal: "C'est normal.", origine: "Ouvre la fiche d'un vendeur ou d'un bailleur et clique sur « Parti ailleurs »." },
+  "vendeurs.autres": { titre: "Aucun autre vendeur.", normal: "C'est normal si peu de personnes ont répondu.", origine: "Les personnes qui estiment leur bien sur le site et parlent de leur projet arrivent ici.", action: { href: "/admin/estimations", texte: "Ouvrir les estimations" } },
+  "recherches.liste": { titre: "Aucune recherche.", normal: "C'est normal si aucun client n'a donné son accord.", origine: "Tu crées une recherche à la main, ou à partir d'un mandat de recherche actif.", action: { href: "/admin/recherches/new", texte: "Créer une recherche" } },
+  "liste_attente.liste": { titre: "Aucune inscription.", normal: "C'est normal si personne ne s'est encore inscrit.", origine: "Les inscriptions arrivent toutes seules depuis la page liste d'attente du site." },
+  "liste_attente.filtre": { titre: "Aucune inscription pour cette sélection.", normal: "C'est normal : aucune inscription n'a ce statut.", origine: "Choisis un autre onglet.", action: { href: "/admin/liste-attente", texte: "Voir toutes les inscriptions" } },
+  "arcova.liste": { titre: "Aucune inscription ARCOVA.", normal: "C'est normal si personne ne s'est encore inscrit.", origine: "Les inscriptions arrivent toutes seules depuis la page ARCOVA du site." },
+  "arcova.filtre": { titre: "Aucune inscription pour cette sélection.", normal: "C'est normal : aucune inscription n'a ce statut.", origine: "Choisis un autre onglet.", action: { href: "/admin/arcova", texte: "Voir toutes les inscriptions" } },
+  "emails.envois": { titre: "Aucun envoi pour l'instant.", normal: "C'est normal si tu n'as encore rien préparé.", origine: "Chaque envoi préparé apparaît ici avec ses nombres.", action: { href: "/admin/emails/envoi/nouveau", texte: "Préparer un envoi" } },
+  "emails.apercu": { titre: "Aucun e-mail à montrer.", normal: "Personne n'est à envoyer : l'envoi est fini, ou tous les contacts sont écartés.", origine: "Lis les raisons des contacts écartés, juste au-dessus." },
+  "emails.destinataires": { titre: "Aucun destinataire ici.", normal: "Le filtre ou la recherche les cache peut-être.", origine: "Choisis « Tous » et efface la recherche." },
+  "emails.biens": { titre: "Aucun bien publié.", normal: "Ce modèle a besoin d'au moins un bien publié.", origine: "Publie un bien, puis reviens ici.", action: { href: "/admin/properties", texte: "Ouvrir les biens" } },
+} as const satisfies Record<string, VideAide>;

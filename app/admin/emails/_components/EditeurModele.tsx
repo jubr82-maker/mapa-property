@@ -8,6 +8,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { apercuAction, enregistrerTexteAction, revenirAuValideAction } from "../actions";
 
 type Texte = { objet: string; paragraphes: string[] };
@@ -71,41 +73,41 @@ export function EditeurModele({ id, langue, version, initial, general, modifie, 
         ) : null}
         <p className="k-note">{t("crochets_aide")}</p>
         <div className="ke-actions">
-          <button type="button" className="k-btn k-btn-ghost" disabled={enCours || vide} onClick={() => action(async () => {
+          <BoutonFerme ferme={vide} cle="emails.texte_vide" enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours || vide} onClick={() => action(async () => {
             const r = await apercuAction({ id, langue, version, ...texte }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
             if (r.ok) setVue({ objet: r.objet, html: r.html });
             else setMessage({ ok: false, texte: erreur(r.erreur) });
-          })}>{t("voir_apercu")}</button>
-          <button type="button" className="k-btn" disabled={enCours || desactive || vide} onClick={() => action(async () => {
+          })}>{t("voir_apercu")}</button></BoutonFerme>
+          <BoutonFerme ferme={desactive || vide} cle={desactive ? "emails.base" : "emails.texte_vide"} enCours={enCours}><button type="button" className="k-btn" disabled={enCours || desactive || vide} onClick={() => action(async () => {
             const r = await enregistrerTexteAction({ id, langue, version, ...texte }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
             if (!r.ok) return setMessage({ ok: false, texte: erreur(r.erreur) });
             const a = await apercuAction({ id, langue, version, ...texte }).catch(() => null);
             if (a?.ok) setVue({ objet: a.objet, html: a.html });
             setMessage({ ok: true, texte: t("texte_enregistre") });
             router.refresh();
-          })}>{t("enregistrer")}</button>
+          })}>{t("enregistrer")}</button></BoutonFerme>
         </div>
         {modifie ? (
           <div className="ke-encart">
             <p className="k-note" style={{ marginTop: 0 }}>{t(valideExiste ? "version_modifiee" : "version_modifiee_sans_valide")}</p>
             {!confirmer ? (
-              <button type="button" className="k-btn k-btn-ghost" disabled={enCours || desactive} onClick={() => setConfirmer(true)}>{t("revenir_valide")}</button>
+              <BoutonFerme ferme={desactive} cle="emails.base" enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours || desactive} onClick={() => setConfirmer(true)}>{t("revenir_valide")}</button></BoutonFerme>
             ) : (
               <div className="ke-actions">
-                <button type="button" className="k-btn k-btn-alerte" disabled={enCours} onClick={() => action(async () => {
+                <BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-alerte" disabled={enCours} onClick={() => action(async () => {
                   const r = await revenirAuValideAction({ id, langue, version }).catch(() => ({ ok: false as const, erreur: "inconnue" }));
                   if (!r.ok) return setMessage({ ok: false, texte: erreur(r.erreur) });
                   setConfirmer(false);
                   setMessage({ ok: true, texte: t("valide_retabli") });
                   router.refresh();
                   window.location.reload();
-                })}>{t("revenir_valide_confirmer")}</button>
+                })}>{t("revenir_valide_confirmer")}</button></BoutonFerme>
                 <button type="button" className="k-btn k-btn-ghost" onClick={() => setConfirmer(false)}>{t("annuler")}</button>
               </div>
             )}
           </div>
         ) : null}
-        {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}</p> : null}
+        {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.ok ? null : <ErreurExpliquee cle="commun.enregistrement" suite />}</p> : null}
       </div>
       <div className="ke-version-apercu">
         <p className="k-lbl">{t("apercu")}</p>
@@ -115,7 +117,7 @@ export function EditeurModele({ id, langue, version, initial, general, modifie, 
             <iframe className="ke-apercu" title={t("apercu")} srcDoc={vue.html} sandbox="" />
           </>
         ) : (
-          <p className="k-error">{t("apercu_impossible")}</p>
+          <p className="k-error">{t("apercu_impossible")}<ErreurExpliquee cle="emails.apercu" suite /></p>
         )}
         <p className="k-note">{t("apercu_note")}</p>
       </div>

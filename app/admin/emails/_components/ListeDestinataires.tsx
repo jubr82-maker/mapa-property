@@ -12,6 +12,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { correspond, filtrer, FILTRES_DESTINATAIRES, type FiltreDestinataires, type LigneDestinataire } from "@/lib/email/destinataires-vue";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { TexteEntier } from "@/components/ui/NomPropre";
+import { FERMES } from "@/lib/admin/aide/fermes";
+import { AIDE } from "@/lib/admin/aide/libelles";
 import { choisirVersionAction, marquerClientsAction } from "../actions";
 
 type Props = {
@@ -43,6 +50,11 @@ export function ListeDestinataires({ envoiId, lignes, modifiable, sql61, dates }
   const visibles = useMemo(() => lignes.filter((l) => filtrer(l, filtre) && correspond(l, q)), [lignes, filtre, q]);
   const marquablesVisibles = visibles.filter((l) => l.marquable);
   const peutMarquer = modifiable && sql61;
+  const affiches = visibles.slice(0, MAX_AFFICHES);
+  const etats = [...new Set(affiches.map((l) => l.etat))];
+  const versionOuverte = (l: LigneDestinataire) => modifiable && sql61 && (l.etat === "a_envoyer" || l.etat === "ecarte");
+  const raisonVersion = FERMES[modifiable && !sql61 ? "emails.base" : "emails.version"];
+  const idVersion = "ke-version-raison";
 
   const basculer = (id: string) => setChoisis((s) => {
     const n = new Set(s);
@@ -92,30 +104,41 @@ export function ListeDestinataires({ envoiId, lignes, modifiable, sql61, dates }
         <div className="ke-encart ke-marquer">
           <p className="k-note" style={{ margin: 0 }}>{t("marquer_aide")}</p>
           <div className="ke-actions">
-            <button type="button" className="k-btn k-btn-ghost" disabled={enCours || !marquablesVisibles.length} onClick={toutChoisir}>{t("tout_choisir", { n: marquablesVisibles.length })}</button>
-            {choisis.size ? <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setChoisis(new Set())}>{t("rien_choisir")}</button> : null}
+            <BoutonFerme ferme={!marquablesVisibles.length} cle="emails.rien_a_cocher" enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours || !marquablesVisibles.length} onClick={toutChoisir}>{t("tout_choisir", { n: marquablesVisibles.length })}</button></BoutonFerme>
+            {choisis.size ? <BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setChoisis(new Set())}>{t("rien_choisir")}</button></BoutonFerme> : null}
             {!confirmer ? (
-              <button type="button" className="k-btn" disabled={enCours || !choisis.size} onClick={() => setConfirmer(true)}>{t("marquer_clients", { n: choisis.size })}</button>
+              <BoutonFerme ferme={!choisis.size} cle="emails.rien_coche" enCours={enCours}><button type="button" className="k-btn" disabled={enCours || !choisis.size} onClick={() => setConfirmer(true)}>{t("marquer_clients", { n: choisis.size })}</button></BoutonFerme>
             ) : null}
           </div>
           {confirmer ? (
             <div className="ke-confirmer" role="alertdialog" aria-labelledby="ke-confirmer-texte">
               <p id="ke-confirmer-texte" className="ke-confirmer-texte">{t("marquer_confirmer_texte", { n: choisis.size })}</p>
+              <BoutonFerme enCours={enCours} className="ka-ferme-large">
               <div className="ke-actions">
                 <button type="button" className="k-btn k-btn-alerte" disabled={enCours} onClick={marquer}>{t("marquer_confirmer", { n: choisis.size })}</button>
                 <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setConfirmer(false)}>{t("annuler")}</button>
               </div>
+              </BoutonFerme>
             </div>
           ) : null}
         </div>
       ) : null}
       {modifiable && !sql61 ? <p className="k-band k-band-jaune">{t("etat_sql61")}</p> : null}
-      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}</p> : null}
+      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.ok ? null : <ErreurExpliquee cle="commun.enregistrement" suite />}</p> : null}
 
       <p className="k-note">{t("dest_affiches", { n: Math.min(visibles.length, MAX_AFFICHES), total: lignes.length })}</p>
+      {etats.length ? (
+        <div className="k-wrap" data-legende-statuts>
+          {etats.map((x) => <StatutExplique key={x} statut={`emails_destinataire.${x}`} compact><span className="k-note">{t(`etat.${x}`)}</span></StatutExplique>)}
+        </div>
+      ) : null}
+      {/* Une seule raison pour toutes les lignes : elle n'est pas repetee sous chaque version fermee. */}
+      {affiches.some((l) => !versionOuverte(l)) ? (
+        <p id={idVersion} className="ka-ferme-note">{t("version_colonne")}. <strong>{AIDE.ferme}</strong> <TexteEntier texte={`${raisonVersion.raison} ${raisonVersion.ouvrir}`} /></p>
+      ) : null}
       <ul className="ke-dest">
-        {visibles.slice(0, MAX_AFFICHES).map((l) => {
-          const versionModifiable = modifiable && sql61 && (l.etat === "a_envoyer" || l.etat === "ecarte");
+        {affiches.map((l) => {
+          const versionModifiable = versionOuverte(l);
           return (
             <li key={l.id} className="ke-dest-ligne" data-etat={l.etat}>
               <div className="ke-dest-choix">
@@ -156,6 +179,8 @@ export function ListeDestinataires({ envoiId, lignes, modifiable, sql61, dates }
                   className="k-chip ke-version"
                   aria-pressed={(l.version_choisie ?? (l.connu ? "personnel" : "general")) === "personnel"}
                   disabled={enCours || !versionModifiable}
+                  aria-describedby={idVersion}
+                  data-raison-ecrite
                   onClick={() => changerVersion(l)}
                   title={versionModifiable ? t("version_basculer") : undefined}
                 >
@@ -168,7 +193,7 @@ export function ListeDestinataires({ envoiId, lignes, modifiable, sql61, dates }
         })}
       </ul>
       {visibles.length > MAX_AFFICHES ? <p className="k-note">{t("destinataires_plus", { n: visibles.length - MAX_AFFICHES })}</p> : null}
-      {!visibles.length ? <p className="k-note">{t("dest_aucun")}</p> : null}
+      {!visibles.length ? <ListeVide cle="emails.destinataires" /> : null}
     </section>
   );
 }

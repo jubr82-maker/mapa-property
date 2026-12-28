@@ -1,6 +1,7 @@
 import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
 import { notFound } from "next/navigation";
 import { supabaseService } from "@/lib/supabase-service";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { WorkflowSelect } from "@/components/admin/WorkflowSelect";
@@ -107,6 +108,8 @@ export default async function AdminArcovaDetailPage({
     : [];
 
   return (
+    <>
+    <AidePage route="/admin/arcova/[id]" />
     <div className="space-y-8">
       <Retour parent="/admin/arcova" />
 
@@ -195,6 +198,7 @@ export default async function AdminArcovaDetailPage({
         </aside>
       </div>
     </div>
+    </>
   );
 }
 

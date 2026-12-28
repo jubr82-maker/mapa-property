@@ -9,6 +9,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { dateCourte } from "@/lib/crm/contacts-outils";
 import { chargerListeEnrichie, sql60Present } from "@/lib/crm/liste-enrichie";
@@ -31,10 +34,13 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
   const svc = supabaseService();
   if (!(await sql60Present(svc))) {
     return (
+      <>
+      <AidePage route="/admin/emails/envoi/[id]" />
       <div className="k-page">
         <Link href="/admin/emails" className="k-retour"><span className="k-retour-fleche" aria-hidden="true">←</span>{t("retour")}</Link>
         <p className="k-band k-band-jaune">{t("etat_sql60")}</p>
       </div>
+      </>
     );
   }
   const envoi = await lireEnvoi(svc, id);
@@ -54,13 +60,15 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
   const vue = typeof sp.vue === "string" && (VUES_LISTE as readonly string[]).includes(sp.vue) ? sp.vue : "tous";
 
   return (
+    <>
+    <AidePage route="/admin/emails/envoi/[id]" />
     <div className="k-page">
       <Link href="/admin/emails" className="k-retour"><span className="k-retour-fleche" aria-hidden="true">←</span>{t("retour")}</Link>
       <header className="k-head">
         <div>
           <p className="k-lbl" style={{ marginBottom: 10 }}>{t(`origine.${envoi.origine}`)}</p>
           <h1 className="k-h1">{m?.nom ?? envoi.modele}</h1>
-          <p className="k-sub">{t(`statut.${envoi.statut}`)} · {t("cree_le", { date: dateCourte(envoi.cree_le) })}</p>
+          <p className="k-sub"><StatutExplique statut={`emails_envoi.${envoi.statut}`}>{t(`statut.${envoi.statut}`)}</StatutExplique> ·{t("cree_le", { date: dateCourte(envoi.cree_le) })}</p>
         </div>
       </header>
 
@@ -109,12 +117,13 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
                 <iframe className="ke-apercu" title={t("apercu_premier")} srcDoc={premier.email.html} sandbox="" />
               </>
             ) : (
-              <p className="k-note">{t("apercu_aucun")}</p>
+              <ListeVide cle="emails.apercu" />
             )}
           </section>
 <ListeDestinataires envoiId={id} lignes={lignes} modifiable={envoi.statut === "brouillon" || envoi.statut === "en_cours"} sql61={!!e?.sql61} dates={dates} />
         </>
       )}
     </div>
+    </>
   );
 }

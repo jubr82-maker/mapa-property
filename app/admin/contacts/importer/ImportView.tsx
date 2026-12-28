@@ -20,6 +20,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import {
   associerEntetes, CHAMP_DE_LISTE, CHAMPS_DATE_HEURE, cellulesRemplies, champsDuGenre, CHOIX_TYPE, colonnesSansDestination, genreDepuisEntetes, GENRES_FICHIER, LANGUES_IMPORT, lignesBrutes, LISTES_DEMANDE,
@@ -303,7 +307,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
           </ol>
 
           {message ? (
-            <p className={`k-band ${message.ok ? "k-band-vert" : "k-band-orange"}`} role={message.ok ? "status" : "alert"}>{message.texte}</p>
+            <p className={`k-band ${message.ok ? "k-band-vert" : "k-band-orange"}`} role={message.ok ? "status" : "alert"}>{message.texte}{message.ok || bilan?.interrompu ? null : <ErreurExpliquee cle="contacts.import_refus" suite />}</p>
           ) : null}
 
           {etape === 1 || etape === 2 ? (
@@ -548,15 +552,17 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
               ))}
 
               {!pretApercu && !sansDestination.length ? (
-                <p className="k-note" role="status">
+                <p id="ki-apercu-ferme" className="k-note" role="status">
                   {languesManquantes.length ? t("bloque_langues", { n: languesManquantes.length }) : !langueDefaut ? t("bloque_langue_defaut") : t("bloque_aucune_colonne")}
                 </p>
               ) : null}
 
               <div className="k-wrap">
-                <button type="button" className="k-btn ki-principal" onClick={() => void lancerApercu()} disabled={enCours || !pretApercu}>
+                <BoutonFerme ferme={sansDestination.length > 0} cle="contacts.import_colonnes" enCours={enCours}>
+                <button type="button" className="k-btn ki-principal" onClick={() => void lancerApercu()} disabled={enCours || !pretApercu} aria-describedby={!pretApercu && !sansDestination.length ? "ki-apercu-ferme" : undefined}>
                   {enCours ? t("apercu_en_cours") : t("voir_apercu")}
                 </button>
+                </BoutonFerme>
                 <button type="button" className="k-btn k-btn-ghost" onClick={() => setEtape(1)}>{t("retour_fichier")}</button>
               </div>
             </section>
@@ -632,9 +638,11 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
               ) : null}
 
               <div className="k-wrap">
+                <BoutonFerme ferme={compte.nouveaux + compte.demandes + (doublons === "completer" ? compte.doublons + compte.internes + compte.deja : 0) === 0} cle="contacts.import_rien" enCours={enCours}>
                 <button type="button" className="k-btn ki-principal" onClick={() => void importer()} disabled={enCours || compte.nouveaux + compte.demandes + (doublons === "completer" ? compte.doublons + compte.internes + compte.deja : 0) === 0}>
                   {genre === "demandes" ? t("importer_demandes", { n: compte.nouveaux, d: compte.demandes }) : t("importer_n", { n: compte.nouveaux })}
                 </button>
+                </BoutonFerme>
                 <button type="button" className="k-btn k-btn-ghost" onClick={() => setEtape(2)}>{t("retour_colonnes")}</button>
               </div>
             </section>
@@ -664,7 +672,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                     <div><dt>{t("telephones.corriges")}</dt><dd>{bilan.telephones.corriges}</dd></div>
                     <div><dt>{t("telephones.a_verifier")}</dt><dd>{bilan.telephones.a_verifier}</dd></div>
                   </dl>
-                  {bilan.interrompu ? <p className="k-band k-band-orange" role="alert">{t("bilan_interrompu")}</p> : null}
+                  {bilan.interrompu ? <p className="k-band k-band-orange" role="alert">{t("bilan_interrompu")}<ErreurExpliquee cle="contacts.import" suite /></p> : null}
                   {bilan.erreurs.length ? (
                     <details className="kc-details">
                       <summary className="kc-summary k-h3">{t("apercu.erreurs_liste", { n: bilan.erreurs.length })}</summary>
@@ -698,7 +706,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                   <div className="ki-lot-tete">
                     <span className="kc-ref">{l.numero}</span>
                     <span className="k-note">{t("historique.le", { date: dateCourte(l.cree_le), heure: h ? `${h.h}:${h.mi}` : "" })}</span>
-                    <span className={`ki-statut ki-statut-${l.statut}`}>{t(`historique.statut.${l.statut}`)}</span>
+                    <StatutExplique statut={`contacts_import.${l.statut}`} compact><span className={`ki-statut ki-statut-${l.statut}`}>{t(`historique.statut.${l.statut}`)}</span></StatutExplique>
                   </div>
                   <p className="ki-lot-fichier">{l.fichier_nom ? <TexteEntier texte={l.fichier_nom} /> : t("historique.fichier_illisible")}</p>
                   <p className="k-note">
@@ -711,12 +719,12 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                       <div className="ki-confirmer" role="group" aria-label={t("historique.confirmer_titre")}>
                         <p className="k-note">{t("historique.confirmer")}</p>
                         <div className="k-wrap">
-                          <button type="button" className="k-btn kc-btn-rouge" onClick={() => void annuler(l.id)} disabled={enCours}>{t("historique.oui_annuler")}</button>
+                          <BoutonFerme enCours={enCours}><button type="button" className="k-btn kc-btn-rouge" onClick={() => void annuler(l.id)} disabled={enCours}>{t("historique.oui_annuler")}</button></BoutonFerme>
                           <button type="button" className="k-btn k-btn-ghost" onClick={() => setAnnulation(null)}>{t("historique.non")}</button>
                         </div>
                       </div>
                     ) : (
-                      <button type="button" className="k-btn k-btn-ghost" onClick={() => setAnnulation(l.id)} disabled={enCours}>{t("annuler_cet_import")}</button>
+                      <BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-ghost" onClick={() => setAnnulation(l.id)} disabled={enCours}>{t("annuler_cet_import")}</button></BoutonFerme>
                     )
                   ) : null}
                 </li>
@@ -724,7 +732,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
             })}
           </ul>
         ) : (
-          <p className="k-note">{t("historique.vide")}</p>
+          <ListeVide cle="contacts.imports" />
         )}
       </section>
     </div>

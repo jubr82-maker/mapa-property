@@ -3,6 +3,7 @@
 // seulement, puis confirmation. Vue sans acces a la base.
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { RepriseBouton } from "./RepriseBouton";
 import { erreur, lib } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -27,7 +28,7 @@ export function RepriseView({ comptes, erreurCode }: { comptes: ComptesReprise |
           <p className="k-sub" style={{ maxWidth: 760 }}><TexteEntier texte={t("reprise_intro")} /></p>
         </div>
       </header>
-      {erreurCode ? <p className={`k-band ${erreurCode === "sql50" ? "k-band-jaune" : "k-band-orange"}`}>{erreur(t, erreurCode)}</p> : null}
+      {erreurCode ? <p className={`k-band ${erreurCode === "sql50" ? "k-band-jaune" : "k-band-orange"}`}>{erreur(t, erreurCode)}<ErreurExpliquee cle="commun.lecture" suite /></p> : null}
       {comptes ? (
         <section className="k-section">
           <h2 className="k-h2" style={{ marginBottom: 12 }}>{t("reprise_apercu")}</h2>

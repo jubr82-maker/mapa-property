@@ -5,6 +5,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { repriseAction } from "../actions";
 import { erreur } from "./format";
 
@@ -15,6 +17,7 @@ export function RepriseBouton({ aFaire, desactive = false }: { aFaire: number; d
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   return (
     <div className="k-stack">
+      <BoutonFerme ferme={desactive || aFaire === 0} cle={desactive ? "contacts.reglage_absent" : "contacts.reprise_rien"} enCours={enCours}>
       <button
         type="button"
         className="k-btn k-btn-lg kc-btn-plat"
@@ -34,7 +37,8 @@ export function RepriseBouton({ aFaire, desactive = false }: { aFaire: number; d
       >
         {enCours ? t("reprise_en_cours") : t("reprise_confirmer", { n: aFaire })}
       </button>
-      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}</p> : null}
+      </BoutonFerme>
+      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.ok ? null : <ErreurExpliquee cle="commun.enregistrement" suite />}</p> : null}
     </div>
   );
 }

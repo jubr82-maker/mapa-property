@@ -6,6 +6,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { ecarterDoublonAction, fusionnerAction } from "../actions";
 import { erreur } from "./format";
 
@@ -60,14 +62,18 @@ export function FusionForm({ a, b, lignes, desactive = false }: { a: string; b: 
           </fieldset>
         ))}
       </div>
-      {message ? <p className="k-error" role="status">{message}</p> : null}
+      {message ? <p className="k-error" role="status">{message}<ErreurExpliquee cle="contacts.fusion" suite /></p> : null}
       <div className="k-wrap-lg" style={{ paddingTop: 8 }}>
+        <BoutonFerme ferme={desactive} cle="contacts.reglage_absent" enCours={enCours}>
         <button type="button" className="k-btn k-btn-lg" style={{ fontSize: 15, minHeight: 48 }} disabled={enCours || desactive} onClick={fusionner}>
           {t("fusionner")}
         </button>
+        </BoutonFerme>
+        <BoutonFerme enCours={enCours}>
         <button type="button" className="k-btn k-btn-ghost k-btn-lg" style={{ fontSize: 15, minHeight: 48 }} disabled={enCours} onClick={ecarter}>
           {t("deux_personnes")}
         </button>
+        </BoutonFerme>
         <span className="k-note" style={{ fontSize: 14 }}>{t("fusion_30_jours")}</span>
       </div>
     </>

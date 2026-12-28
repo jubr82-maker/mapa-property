@@ -7,6 +7,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ajouterEchangeAction, annulerFusionAction, definirProchaineActionAction, marquerFaitAction, proposerBienAction } from "../actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { erreur } from "./format";
 
 function useEnvoi() {
@@ -49,8 +51,8 @@ export function FormAction({ reference, initialTexte = "", initialLe = "", onFin
         <span className="k-lbl">{t("champ_prochaine_action_le")}</span>
         <input className="k-input" type="datetime-local" value={le} onChange={(e) => setLe(e.target.value)} />
       </label>
-      <button type="submit" className="k-btn kc-btn-plat" disabled={enCours}>{t("action_enregistrer")}</button>
-      {message ? <p className="k-error" role="status">{message}</p> : null}
+      <BoutonFerme enCours={enCours}><button type="submit" className="k-btn kc-btn-plat" disabled={enCours}>{t("action_enregistrer")}</button></BoutonFerme>
+      {message ? <p className="k-error" role="status">{message}<ErreurExpliquee cle="commun.enregistrement" suite /></p> : null}
     </form>
   );
 }
@@ -62,14 +64,16 @@ export function ActionFaite({ reference, texte, leLocal }: { reference: string; 
   return (
     <>
       <div className="k-wrap">
+        <BoutonFerme enCours={enCours}>
         <button type="button" className="k-btn k-btn-noir-orange" disabled={enCours} onClick={() => envoyer(() => marquerFaitAction({ reference }))}>
           {t("marquer_fait")}
         </button>
+        </BoutonFerme>
         <button type="button" className="k-btn k-btn-ghost k-btn-sm" aria-expanded={changer} onClick={() => setChanger((v) => !v)}>
           {t("action_changer")}
         </button>
       </div>
-      {message ? <p className="k-error" role="status">{message}</p> : null}
+      {message ? <p className="k-error" role="status">{message}<ErreurExpliquee cle="commun.enregistrement" suite /></p> : null}
       {changer ? <FormAction reference={reference} initialTexte={texte} initialLe={leLocal} onFini={() => setChanger(false)} /> : null}
     </>
   );
@@ -102,8 +106,8 @@ export function FormEchange({ reference, types }: { reference: string; types: { 
         <span className="kc-sr">{t("echange_texte")}</span>
         <textarea className="k-ta" rows={3} maxLength={2000} value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={t("echange_placeholder")} />
       </label>
-      <button type="submit" className="k-btn kc-btn-plat" disabled={enCours}>{t("echange_enregistrer")}</button>
-      {message ? <p className="k-error" role="status">{message}</p> : null}
+      <BoutonFerme enCours={enCours}><button type="submit" className="k-btn kc-btn-plat" disabled={enCours}>{t("echange_enregistrer")}</button></BoutonFerme>
+      {message ? <p className="k-error" role="status">{message}<ErreurExpliquee cle="commun.enregistrement" suite /></p> : null}
     </form>
   );
 }
@@ -113,6 +117,7 @@ export function Proposer({ reference, bien, mailto }: { reference: string; bien:
   const { t, enCours, message, envoyer } = useEnvoi();
   return (
     <span className="k-stack" style={{ gap: 4, alignItems: "flex-end" }}>
+      <BoutonFerme enCours={enCours}>
       <button
         type="button"
         className="k-a"
@@ -129,7 +134,8 @@ export function Proposer({ reference, bien, mailto }: { reference: string; bien:
       >
         {t("proposer")}
       </button>
-      {message ? <span className="k-error" role="status">{message}</span> : null}
+      </BoutonFerme>
+      {message ? <span className="k-error" role="status">{message}<ErreurExpliquee cle="commun.enregistrement" suite /></span> : null}
     </span>
   );
 }
@@ -139,6 +145,7 @@ export function DefaireFusion({ fusionId }: { fusionId: string }) {
   const { t, enCours, message, envoyer } = useEnvoi();
   return (
     <span className="k-stack" style={{ gap: 4 }}>
+      <BoutonFerme enCours={enCours}>
       <button
         type="button"
         className="k-btn k-btn-ghost k-btn-sm kc-btn-plat"
@@ -149,7 +156,8 @@ export function DefaireFusion({ fusionId }: { fusionId: string }) {
       >
         {t("defaire_fusion")}
       </button>
-      {message ? <span className="k-error" role="status">{message}</span> : null}
+      </BoutonFerme>
+      {message ? <span className="k-error" role="status">{message}<ErreurExpliquee cle="contacts.fusion" suite /></span> : null}
     </span>
   );
 }

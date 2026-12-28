@@ -3,6 +3,7 @@
 // cle de service, noms dechiffres sur le serveur. Vues avec compteurs (et
 // vues enregistrees), recherche, filtres, tri sur chaque colonne, apercu
 // lateral, chargement progressif au-dela de 100 contacts.
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { empreinteTelephone, normaliserTelephone } from "@/lib/conformite/chiffrement";
 import { chargerListeEnrichie } from "@/lib/crm/liste-enrichie";
@@ -66,6 +67,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
+    <AidePage route="/admin/contacts" />
     <VendeursARappeler />
     <ListeContactsView
       lignes={lignes.slice(0, n).map(vers)}

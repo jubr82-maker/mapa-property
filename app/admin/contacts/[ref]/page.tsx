@@ -2,6 +2,7 @@
 // journalisee AVANT tout dechiffrement (lib/crm/contacts.ts ouvrirFiche) :
 // si le journal est indisponible, la fiche ne s'affiche pas.
 import { redirect } from "next/navigation";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { lireContactParReference, ouvrirFiche, TYPES_ECHANGE_SAISIS, type ContactLu } from "@/lib/crm/contacts";
 import { chargerFichesEntrees, dernierControle, manuelsPourFiche, relancerAvantActeSiBesoin } from "@/lib/crm/controles";
@@ -32,11 +33,11 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
   const { user } = await requireAdminPage();
   const svc = supabaseService();
   const { ref } = await params;
-  if (!estRefContact(ref)) return <MessageView code="introuvable" />;
+  if (!estRefContact(ref)) return <><AidePage route="/admin/contacts/[ref]" /><MessageView code="introuvable" /></>;
   const r = await ouvrirFiche(svc, user.email ?? "inconnu", ref);
   if (!r.ok) {
     if (r.erreur === "fusionne" && r.garde && estRefContact(r.garde)) redirect(`/admin/contacts/${r.garde}`);
-    return <MessageView code={r.erreur} />;
+    return <><AidePage route="/admin/contacts/[ref]" /><MessageView code={r.erreur} /></>;
   }
   const f = r.valeur;
   const c = f.contact;
@@ -72,6 +73,8 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
     </section>
   ) : null;
   return (
+    <>
+    <AidePage route="/admin/contacts/[ref]" />
     <FicheView
       complements={complements}
       contact={{
@@ -114,6 +117,7 @@ export default async function FicheContactPage({ params }: { params: Promise<{ r
       controles={controles}
       emails={emails}
     />
+    </>
   );
 }
 

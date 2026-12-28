@@ -14,7 +14,12 @@ import { useTranslations } from "next-intl";
 import { dateCourte, heureDe, montant } from "@/lib/crm/contacts-outils";
 import { ACCORDS_LISTE, ETAPES_LISTE, LANGUES_LISTE, PROJETS_LISTE, VUES_LISTE, versQuery, type ColonneTri, type EtapeListe, type FiltresListe, type KycListe, type ProjetListe, type VueListe } from "@/lib/crm/liste-filtres";
 import type { EtatAccord } from "@/lib/email/regles-envoi";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AIDE } from "@/lib/admin/aide/libelles";
 import { anonymiserAction, apercuContactAction, enregistrerVueAction, supprimerVueAction, type Apercu } from "../actions";
 import { ExportContacts } from "./ExportContacts";
 import { budget, lib, nomAffiche, quand } from "./format";
@@ -123,6 +128,8 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
   const pastilleProjet = (p: ProjetListe | null, deduit: boolean) =>
     p ? <span className={`kl-pill kl-${p}`} title={deduit ? t("projet_deduit") : undefined}>{t(`projet.${p}`)}{deduit ? " *" : ""}</span> : <span className="kl-sub">{t("projet_aucun")}</span>;
   const pastilleAccord = (a: EtatAccord) => <span className={`kl-pill kl-accord-${a}`}>{t(`accord.${a}`)}</span>;
+  // Liste vide : un filtre actif et « aucun contact » n'appellent pas la meme explication.
+  const filtre = filtres.vue !== "tous" || [filtres.q, filtres.projet, filtres.etape, filtres.accord, filtres.langue, filtres.commune, filtres.origine, filtres.compatibles, filtres.du, filtres.au, filtres.bien].some(Boolean);
   const ecrire = `/admin/emails/envoi/nouveau${query ? `?${query}` : ""}`;
 
   return (
@@ -142,7 +149,7 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
       {!etat.sql50 ? <p className="k-band k-band-jaune">{tc("etat_sql50")}</p> : null}
       {etat.sql50 && !etat.sql60 ? <p className="k-band k-band-jaune">{t("etat_sql60")}</p> : null}
       {!etat.cle ? <p className="k-band k-band-orange">{tc("etat_cle")}</p> : null}
-      {etat.erreur ? <p className="k-band k-band-orange">{tc("etat_lecture")}</p> : null}
+      {etat.erreur ? <p className="k-band k-band-orange">{tc("etat_lecture")}<ErreurExpliquee cle="commun.lecture" suite /></p> : null}
       {doublons > 0 ? <p className="k-note"><Link href="/admin/contacts/doublons" className="k-a">{t("doublons", { n: doublons })}</Link></p> : null}
 
       <nav className="kl-vues" aria-label={t("vues")}>
@@ -228,11 +235,30 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
               <span className="kc-sr">{t("vue_nom")}</span>
               <input type="text" value={nomVue} maxLength={60} placeholder={t("vue_nom")} onChange={(e) => setNomVue(e.target.value)} />
             </label>
-            <button type="submit" className="k-btn k-btn-ghost" disabled={!nomVue.trim() || enCours}>{t("vue_enregistrer")}</button>
+            <BoutonFerme ferme={!nomVue.trim()} cle="contacts.vue_sans_nom" enCours={enCours}><button type="submit" className="k-btn k-btn-ghost" disabled={!nomVue.trim() || enCours}>{t("vue_enregistrer")}</button></BoutonFerme>
           </form>
         ) : null}
-        {messageVue ? <p className="k-error" role="status">{messageVue}</p> : null}
+        {messageVue ? <p className="k-error" role="status">{messageVue}<ErreurExpliquee cle="commun.enregistrement" suite /></p> : null}
       </div>
+
+      {/* Les lignes sont cliquables : les statuts presents sont expliques ici, une fois chacun. */}
+      {lignes.length ? (
+        <details className="kl-legende" data-legende-statuts>
+          <summary>{AIDE.statut}</summary>
+          <div className="kl-legende-ligne">
+            <strong>{t("col.etape")}</strong>
+            {[...new Set(lignes.map((l) => l.etape))].map((e) => <StatutExplique key={e} statut={`contacts_etape.${e}`} compact>{t(`etape.${e}`)}</StatutExplique>)}
+          </div>
+          <div className="kl-legende-ligne">
+            <strong>{t("col.accord")}</strong>
+            {[...new Set(lignes.map((l) => l.accord))].map((a) => <StatutExplique key={a} statut={`contacts_accord.${a}`} compact>{pastilleAccord(a)}</StatutExplique>)}
+          </div>
+          <div className="kl-legende-ligne">
+            <strong>{t("col.kyc")}</strong>
+            {[...new Set(lignes.map((l) => l.kyc))].map((k) => <StatutExplique key={k} statut={`contacts_kyc.${k}`} compact>{t(`kyc.${k}`)}</StatutExplique>)}
+          </div>
+        </details>
+      ) : null}
 
       <div className="kl-grille">
         <div className="kl-table">
@@ -251,7 +277,7 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
             </thead>
             <tbody>
               {lignes.length === 0 ? (
-                <tr><td colSpan={COLONNES.length} className="kl-vide">{t("vide")}</td></tr>
+                <tr><td colSpan={COLONNES.length} className="kl-vide">{etat.erreur || !etat.sql50 || !etat.cle ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle={filtre ? "contacts.filtre" : "contacts.liste"} />}</td></tr>
               ) : null}
               {lignes.map((l) => {
                 const r = rechercheDe(l);
@@ -349,12 +375,12 @@ function ApercuContact({ ligne, apercu, erreur, chargement, fermer, dateHeure, p
       </div>
       <div className="kl-ligne-pills">
         {pastilleProjet(ligne.projet, ligne.projet_deduit)}
-        <span className="kl-pill kl-gris">{t(`etape.${ligne.etape}`)}</span>
-        {pastilleAccord(ligne.accord)}
-        <span className="kl-pill kl-gris">{t("kyc_pastille", { etat: t(`kyc.${ligne.kyc}`) })}</span>
+        <StatutExplique statut={`contacts_etape.${ligne.etape}`} compact><span className="kl-pill kl-gris">{t(`etape.${ligne.etape}`)}</span></StatutExplique>
+        <StatutExplique statut={`contacts_accord.${ligne.accord}`} compact>{pastilleAccord(ligne.accord)}</StatutExplique>
+        <StatutExplique statut={`contacts_kyc.${ligne.kyc}`} compact><span className="kl-pill kl-gris">{t("kyc_pastille", { etat: t(`kyc.${ligne.kyc}`) })}</span></StatutExplique>
       </div>
       {chargement ? <p className="k-note">{t("chargement")}</p> : null}
-      {erreur ? <p className="k-error" role="status">{erreur}</p> : null}
+      {erreur ? <p className="k-error" role="status">{erreur}<ErreurExpliquee cle="contacts.fiche" suite /></p> : null}
       <dl>
         <dt>{t("telephone")}</dt><dd>{apercu?.telephone ?? ligne.telephone ?? t("non_renseigne")}</dd>
         <dt>{t("email")}</dt><dd>{apercu?.email ?? ligne.email ?? t("non_renseigne")}</dd>
@@ -411,15 +437,15 @@ function ApercuContact({ ligne, apercu, erreur, chargement, fermer, dateHeure, p
             <button type="button" className="k-btn k-btn-ghost" onClick={() => setConfirmer(true)}>{t("anonymiser")}</button>
           ) : (
             <div className="kl-ac">
-              <button type="button" className="k-btn k-btn-alerte" disabled={enCours} onClick={() => demarrer(async () => {
+              <BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-alerte" disabled={enCours} onClick={() => demarrer(async () => {
                 const x = await anonymiserAction(ligne.reference).catch(() => ({ ok: false as const, erreur: "inconnue" }));
                 if (!x.ok) return setMessage(t.has(`erreur.${x.erreur}`) ? t(`erreur.${x.erreur}`) : t("erreur.inconnue"));
                 apresAnonymisation();
-              })}>{t("anonymiser_confirmer")}</button>
+              })}>{t("anonymiser_confirmer")}</button></BoutonFerme>
               <button type="button" className="k-btn k-btn-ghost" onClick={() => setConfirmer(false)}>{t("annuler")}</button>
             </div>
           )}
-          {message ? <p className="k-error" role="status">{message}</p> : null}
+          {message ? <p className="k-error" role="status">{message}<ErreurExpliquee cle="commun.enregistrement" suite /></p> : null}
         </div>
       ) : null}
     </div>

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { EMAIL_CLIENT_COLORS, EMAIL_COLORS, langueEmail, piedLegalHtml, signatureHtml } from "@/lib/email/layout";
@@ -27,6 +28,8 @@ export default async function SignaturePage({ searchParams }: { searchParams: Pr
     { titre: t("sans_images"), html: page(EMAIL_CLIENT_COLORS.fond, contenu.replace(/ src="[^"]*"/g, ' src="data:,"')) },
   ];
   return (
+    <>
+    <AidePage route="/admin/emails/signature" />
     <div className="kn-page">
       <header className="kn-pile">
         <p><Link className="kn-a" href="/admin/emails"><TexteEntier texte={t("lien_emails")} /></Link></p>
@@ -52,5 +55,6 @@ export default async function SignaturePage({ searchParams }: { searchParams: Pr
         </section>
       </div>
     </div>
+    </>
   );
 }

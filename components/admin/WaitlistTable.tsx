@@ -11,6 +11,8 @@ import {
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
 
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 type WaitlistRow = {
@@ -41,17 +43,12 @@ function extractTag(message: string | null, tag: string): string | null {
   return null;
 }
 
+/** Liste vide ou lecture echouee : la page l'explique elle-meme et n'affiche pas ce tableau. */
 export function WaitlistTable({ items }: { items: WaitlistRow[] }) {
-  const t = useTranslations("admin_waitlist");
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
     <ul className="divide-y divide-[#3D4F63]/10">
-      {items.length === 0 && (
-        <li className="px-4 py-6 text-center text-sm text-[#3D4F63]/60">
-          <TexteEntier texte={t("empty")} />
-        </li>
-      )}
       {items.map((r) => (
         <WaitlistRow
           key={r.id}
@@ -169,6 +166,7 @@ function WaitlistRow({
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
             <TexteEntier texte={tw("select_title")} />
           </p>
+          <BoutonFerme ferme cle="suivi.actuel" enCours={busy} className="ka-ferme-large">
           <div className="mt-2 flex flex-wrap gap-2">
             {WORKFLOW_STATUSES.map((s) => (
               <button
@@ -186,10 +184,12 @@ function WaitlistRow({
               </button>
             ))}
           </div>
+          </BoutonFerme>
           {rowError && (
-            <p role="alert" className="mt-2 text-sm text-red-700">
+            <div role="alert" className="mt-2 text-sm text-red-700">
               {rowError}
-            </p>
+              <ErreurExpliquee cle="commun.enregistrement" suite />
+            </div>
           )}
         </div>
       )}

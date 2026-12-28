@@ -1,5 +1,6 @@
 // Chantier 2B (dec. 2026) : nouveau contact. ?retour=/admin/affaires/...
 // accepte pour revenir a une affaire (chemin interne seulement).
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { cleDisponible } from "@/lib/crm/contacts";
 import { retourAutorise } from "@/lib/crm/contacts-outils";
@@ -12,6 +13,8 @@ export default async function NouveauContactPage({ searchParams }: { searchParam
   await requireAdminPage();
   const sp = await searchParams;
   return (
+    <>
+    <AidePage route="/admin/contacts/nouveau" />
     <FormView
       reference={null}
       initial={VALEURS_VIDES}
@@ -22,5 +25,6 @@ export default async function NouveauContactPage({ searchParams }: { searchParam
       sql50
       cle={cleDisponible()}
     />
+    </>
   );
 }

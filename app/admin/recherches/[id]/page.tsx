@@ -1,6 +1,7 @@
 import { Retour } from "@/app/admin/_k/Retour";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -17,6 +18,8 @@ export default async function EditSearchPage({ params }: { params: Promise<{ id:
   if (!search) notFound();
   await logSensitive({ actor: user.email, action: "view", target: "property_searches", id });
   return (
+    <>
+    <AidePage route="/admin/recherches/[id]" />
     <div className="space-y-6">
       <header>
         <Retour parent="/admin/recherches" />
@@ -32,5 +35,6 @@ export default async function EditSearchPage({ params }: { params: Promise<{ id:
       </header>
       <SearchForm initial={search} models={await searchModels()} mandateLabel={null} />
     </div>
+    </>
   );
 }

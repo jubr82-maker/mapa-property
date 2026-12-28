@@ -30,6 +30,8 @@ body[data-admin] .ke-progression { width: 100%; height: 12px; border-radius: 999
 body[data-admin] .ke-progression > span { display: block; height: 100%; background: var(--k-vert-texte); transition: width .3s; }
 body[data-admin] .ke-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 body[data-admin] .ke-actions .k-btn { min-height: 44px; }
+/* Une raison de fermeture sous un bouton : les boutons restent alignes en haut. */
+body[data-admin] .ke-actions:has(> .ka-ferme > .ka-ferme-note) { align-items: flex-start; }
 body[data-admin] .ke-raisons { margin: 8px 0 0; padding-left: 20px; }
 body[data-admin] .ke-raisons li { overflow-wrap: anywhere; }
 

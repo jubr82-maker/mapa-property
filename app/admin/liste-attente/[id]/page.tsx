@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { Retour } from "@/app/admin/_k/Retour";
 import { supabaseService } from "@/lib/supabase-service";
 import { openLead } from "@/lib/security/lead-crypto";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { WorkflowSelect } from "@/components/admin/WorkflowSelect";
@@ -131,6 +132,8 @@ export default async function AdminWaitlistDetailPage({
   const search = extractTag(item.message, "RECHERCHE");
 
   return (
+    <>
+    <AidePage route="/admin/liste-attente/[id]" />
     <div className="space-y-8">
       <Retour parent="/admin/liste-attente" />
 
@@ -212,6 +215,7 @@ export default async function AdminWaitlistDetailPage({
         </aside>
       </div>
     </div>
+    </>
   );
 }
 

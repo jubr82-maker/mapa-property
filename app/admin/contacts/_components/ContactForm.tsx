@@ -25,6 +25,8 @@ import {
   cherche, CIVILITES, paie, completude, doitJustifierFonds, ETATS_CIVILS, FORMES_JURIDIQUES, ORIGINES_FONDS, MODES_PAIEMENT, PERSONNES_MAPA,
   ANCRE_CHAMP, RAISONS_NOM_USAGE, REGIMES_MATRIMONIAUX, REPONSES_PPE_FICHE, SECTEURS, TYPES_PIECE_ID, vend, villesPourCode, type Beneficiaire, type PlageCodePostal,
 } from "@/lib/crm/fiche";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { enregistrerContactAction } from "../actions";
 import { erreur, lib } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -624,15 +626,17 @@ export function ContactForm({ reference, initial, listes, communes, retour, desa
               </span>
             ))}
           </span>
-          <button type="button" className="k-btn" disabled={enCours} onClick={() => envoyer(true)}>{t("creer_quand_meme")}</button>
+          <BoutonFerme enCours={enCours}><button type="button" className="k-btn" disabled={enCours} onClick={() => envoyer(true)}>{t("creer_quand_meme")}</button></BoutonFerme>
         </div>
       ) : null}
 
-      {message ? <p className="k-error" role="status">{message}</p> : null}
-      <div className="k-wrap-lg">
+      {message ? <p className="k-error" role="status">{message}<ErreurExpliquee cle="commun.enregistrement" suite /></p> : null}
+      <div className="k-wrap-lg" style={{ alignItems: "flex-start" }}>
+        <BoutonFerme ferme={desactive} cle="contacts.reglage_absent" enCours={enCours}>
         <button type="submit" className="k-btn k-btn-lg" disabled={enCours || desactive}>
           {enCours ? t("enregistrement") : reference ? t("enregistrer") : t("creer")}
         </button>
+        </BoutonFerme>
         <Link href={retour ?? (reference ? `/admin/contacts/${reference}` : "/admin/contacts")} className="k-btn k-btn-ghost k-btn-lg">{t("annuler")}</Link>
       </div>
     </form>

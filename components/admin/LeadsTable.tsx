@@ -16,6 +16,9 @@ import {
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
 import { AdminTable } from "@/components/admin/AdminTable";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { NomPropre, TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 
 type Lead = {
@@ -75,8 +78,11 @@ export function LeadsTable({
   leads,
   createdColumnLabel,
   sortControl,
+  illisible = false,
 }: {
   leads: Lead[];
+  /** La lecture a echoue : la liste vide n'en est pas une. */
+  illisible?: boolean;
   createdColumnLabel: string;
   /** Tri par date (rendu serveur), place dans le panneau des filtres. */
   sortControl?: React.ReactNode;
@@ -97,6 +103,8 @@ export function LeadsTable({
   };
 
   const activeFilters = (sp.get("q") ? 1 : 0) + (sp.get("type") ? 1 : 0);
+  const filtre = activeFilters > 0 || Boolean(sp.get("status")) || (sp.get("tab") ?? "all") !== "all";
+  const vide = illisible ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle={filtre ? "leads.filtre" : "leads.liste"} />;
 
   return (
     <div className="space-y-4">
@@ -129,7 +137,7 @@ export function LeadsTable({
           statut, note) en un ou deux gestes. Ordinateur : tableau. */}
       <ul className="space-y-3 md:hidden" data-admin-lead-cards>
         {leads.length === 0 ? (
-          <li className="rounded-2xl border border-ink/15 bg-bg-soft p-5 text-center text-base text-ink-mid">{t("empty")}</li>
+          <li>{vide}</li>
         ) : (
           leads.map((l) => <LeadCard key={l.id} lead={l} />)
         )}
@@ -150,8 +158,8 @@ export function LeadsTable({
           <tbody className="divide-y divide-[#3D4F63]/10">
             {leads.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-sm text-[#3D4F63]/60">
-                  {t("empty")}
+                <td colSpan={7} className="px-4 py-6">
+                  {vide}
                 </td>
               </tr>
             ) : (
@@ -291,6 +299,7 @@ function LeadRow({
                   <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
                     <TexteEntier texte={tw("select_title")} />
                   </p>
+                  <BoutonFerme ferme cle="suivi.actuel" enCours={busy} className="ka-ferme-large">
                   <div className="mt-2 flex flex-wrap gap-2">
                     {WORKFLOW_STATUSES.map((s) => (
                       <button
@@ -308,6 +317,7 @@ function LeadRow({
                       </button>
                     ))}
                   </div>
+                  </BoutonFerme>
                 </div>
                 <div>
                   <label className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
@@ -319,17 +329,20 @@ function LeadRow({
                     onChange={(e) => setNotes(e.target.value)}
                     className="mt-1 block w-full rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
                   />
-                  <button
-                    onClick={saveNotes}
-                    disabled={busy}
-                    className="mt-2 rounded-full bg-[#3D4F63] px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
-                  >
-                    {busy ? tw("busy") : t("notes_save")}
-                  </button>
+                  <BoutonFerme enCours={busy}>
+                    <button
+                      onClick={saveNotes}
+                      disabled={busy}
+                      className="mt-2 rounded-full bg-[#3D4F63] px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#F5EFE1] hover:bg-[#e0af6e] disabled:opacity-50"
+                    >
+                      {busy ? tw("busy") : t("notes_save")}
+                    </button>
+                  </BoutonFerme>
                   {rowError && (
-                    <p role="alert" className="mt-2 text-sm text-red-700">
+                    <div role="alert" className="mt-2 text-sm text-red-700">
                       {rowError}
-                    </p>
+                      <ErreurExpliquee cle="commun.enregistrement" suite />
+                    </div>
                   )}
                 </div>
               </div>
@@ -418,6 +431,7 @@ function LeadCard({ lead }: { lead: Lead }) {
         {lead.updated_label ? ` · ${lead.updated_label}` : ""}
       </p>
 
+      <BoutonFerme ferme={!telHref} cle="leads.sans_telephone" className="ka-ferme-large">
       <div className="mt-3 grid grid-cols-4 gap-2">
         {telHref ? (
           <a href={telHref} className={actionCls}>
@@ -455,6 +469,7 @@ function LeadCard({ lead }: { lead: Lead }) {
           {t("quick_note")}
         </button>
       </div>
+      </BoutonFerme>
 
       {noteOpen && (
         <form
@@ -478,20 +493,23 @@ function LeadCard({ lead }: { lead: Lead }) {
             onChange={(e) => setNote(e.target.value)}
             className="block w-full rounded-xl border border-ink/20 bg-bg px-3 py-2 text-base text-ink"
           />
-          <button
-            type="submit"
-            disabled={busy || !note.trim()}
-            className="w-full rounded-xl bg-ink px-4 py-3 text-base font-semibold text-bg disabled:opacity-50"
-          >
-            {busy ? tw("busy") : t("notes_save")}
-          </button>
+          <BoutonFerme ferme={!note.trim()} cle="leads.note_vide" enCours={busy} className="ka-ferme-large">
+            <button
+              type="submit"
+              disabled={busy || !note.trim()}
+              className="w-full rounded-xl bg-ink px-4 py-3 text-base font-semibold text-bg disabled:opacity-50"
+            >
+              {busy ? tw("busy") : t("notes_save")}
+            </button>
+          </BoutonFerme>
         </form>
       )}
 
       {feedback && (
-        <p role="status" className={`mt-2 text-[14px] ${feedback.ok ? "text-emerald-800" : "text-red-700"}`}>
+        <div role="status" className={`mt-2 text-[14px] ${feedback.ok ? "text-emerald-800" : "text-red-700"}`}>
           {feedback.text}
-        </p>
+          {feedback.ok ? null : <ErreurExpliquee cle="commun.enregistrement" suite />}
+        </div>
       )}
 
       <details className="mt-3 border-t border-ink/10 pt-2">

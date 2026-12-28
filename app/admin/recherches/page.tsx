@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -26,12 +30,16 @@ export default async function SearchesAdminPage() {
   ]);
   const unavailable = Boolean(searchesRes.error);
   const rows = (searchesRes.data as Row[] | null) ?? [];
+  // Statuts presents dans la liste : chacun est explique une fois, au-dessus.
+  const statuts = [...new Set(rows.map((r) => r.status))];
   const mandates = (mandatesRes.data as MandateRow[] | null) ?? [];
   const tt = await getTranslations({ locale: ADMIN_LOCALE, namespace: "property_types" });
   const typeLabel = (v: string) => (tt.has(`type.${v}`) ? tt(`type.${v}`) : tp.has(`family_${v}`) ? tp(`family_${v}`) : v);
   await logSensitive({ actor: user.email, action: "list", target: "property_searches", count: rows.length });
 
   return (
+    <>
+    <AidePage route="/admin/recherches" />
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -45,6 +53,12 @@ export default async function SearchesAdminPage() {
       </header>
 
       {unavailable && <p className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900"><TexteEntier texte={t("unavailable")} /></p>}
+
+      {statuts.length ? (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" data-legende-statuts>
+          {statuts.map((s) => <StatutExplique key={s} statut={`recherches.${s}`} compact>{t(`status_${s}`)}</StatutExplique>)}
+        </div>
+      ) : null}
 
       <AdminTable cadre="rounded-2xl border border-[#3D4F63]/15 bg-white" className="text-left text-sm">
           <thead className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">
@@ -61,7 +75,7 @@ export default async function SearchesAdminPage() {
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-6 text-[#3D4F63]/70">
-                  {t("empty")}
+                  {unavailable ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle="recherches.liste" />}
                 </td>
               </tr>
             ) : (
@@ -103,5 +117,6 @@ export default async function SearchesAdminPage() {
         </section>
       )}
     </div>
+    </>
   );
 }

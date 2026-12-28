@@ -1,6 +1,7 @@
 // Chantier 2B (dec. 2026) : doublons possibles (maquette 3). Sans parametre :
 // paires detectees entre contacts non fusionnes (moins les paires ecartees) ;
 // avec ?a=C-...&b=C-... : comparaison, chaque fiche ouverte est journalisee.
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { chargerComparaison, chargerListe, type ContactLu } from "@/lib/crm/contacts";
 import { estRefContact } from "@/lib/crm/contacts-outils";
@@ -41,22 +42,30 @@ export default async function DoublonsPage({ searchParams }: { searchParams: Pro
   const b = typeof sp.b === "string" ? sp.b : null;
 
   if (a || b) {
-    if (!estRefContact(a) || !estRefContact(b) || a === b) return <MessageView code="reference" />;
+    if (!estRefContact(a) || !estRefContact(b) || a === b) return <><AidePage route="/admin/contacts/doublons" /><MessageView code="reference" /></>;
     const r = await chargerComparaison(svc, user.email ?? "inconnu", a, b);
-    if (!r.ok) return <MessageView code={r.erreur} />;
+    if (!r.ok) return <><AidePage route="/admin/contacts/doublons" /><MessageView code={r.erreur} /></>;
     const v = r.valeur;
-    return <DoublonsView mode="comparaison" a={comparee(v.a)} b={comparee(v.b)} motifs={v.motifs} ecartee={v.ecartee} sql50={v.sql50} cle={v.cle} />;
+    return (
+      <>
+        <AidePage route="/admin/contacts/doublons" />
+        <DoublonsView mode="comparaison" a={comparee(v.a)} b={comparee(v.b)} motifs={v.motifs} ecartee={v.ecartee} sql50={v.sql50} cle={v.cle} />
+      </>
+    );
   }
 
   const liste = await chargerListe(svc);
   await logSensitive({ actor: user.email, action: "list", target: "contacts", count: liste.paires.length });
   const nom = new Map(liste.contacts.map((c) => [c.reference, [c.prenom, c.nom].filter(Boolean).join(" ") || null]));
   return (
+    <>
+    <AidePage route="/admin/contacts/doublons" />
     <DoublonsView
       mode="liste"
       paires={liste.paires.map((p) => ({ a: p.a, b: p.b, nomA: nom.get(p.a) ?? null, nomB: nom.get(p.b) ?? null, motifs: p.motifs }))}
       sql50={liste.sql50}
       cle={liste.cle}
     />
+    </>
   );
 }

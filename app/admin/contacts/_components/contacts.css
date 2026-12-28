@@ -63,6 +63,15 @@ body[data-admin] .kc-btn-plat { align-self: flex-start; }
 body[data-admin] .kc-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 body[data-admin] .kc-card-orange .k-input, body[data-admin] .kc-card-orange .k-ta { background: var(--k-blanc); }
 
+/* Aide du back-office (28 dec. 2026) : bouton a cote d'un champ, avec sa
+   raison de fermeture ; boutons alignes en haut quand une raison s'affiche ;
+   explication des statuts de la liste, repliee. */
+body[data-admin] .kc-ferme-bas { align-self: flex-end; }
+body[data-admin] .kc-marquages .ke-actions:has(> .ka-ferme > .ka-ferme-note) { align-items: flex-start; }
+body[data-admin] .kl-legende { margin: 0 0 12px; }
+body[data-admin] .kl-legende > summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
+body[data-admin] .kl-legende-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; padding: 4px 0; font-size: 14px; }
+
 /* Doublons (maquette 3) */
 body[data-admin] .kc-cmp {
   display: grid;

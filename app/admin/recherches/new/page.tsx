@@ -1,5 +1,6 @@
 import { Retour } from "@/app/admin/_k/Retour";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { ADMIN_LOCALE } from "@/lib/datetime";
@@ -15,6 +16,8 @@ export default async function NewSearchPage({ searchParams }: { searchParams: Pr
   const fromMandate = mandat && /^[0-9a-f-]{36}$/i.test(mandat) ? await searchFromMandate(mandat) : null;
   if (fromMandate?.label) await logSensitive({ actor: user.email, action: "view", target: "mandats", id: mandat });
   return (
+    <>
+    <AidePage route="/admin/recherches/new" />
     <div className="space-y-6">
       <header>
         <Retour parent="/admin/recherches" />
@@ -29,5 +32,6 @@ export default async function NewSearchPage({ searchParams }: { searchParams: Pr
         mandateLabel={fromMandate?.label ? t("from_mandate", { client: fromMandate.label }) : null}
       />
     </div>
+    </>
   );
 }

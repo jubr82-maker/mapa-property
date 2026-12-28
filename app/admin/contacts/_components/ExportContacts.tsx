@@ -7,6 +7,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { reverifierCodeAction } from "@/app/admin/conformite/actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 export function ExportContacts() {
@@ -81,13 +83,15 @@ export function ExportContacts() {
               onChange={(e) => setCode(e.target.value)}
             />
           </label>
-          <button type="submit" className="k-btn" disabled={enCours} style={{ alignSelf: "flex-end" }}>
+          <BoutonFerme enCours={enCours} className="kc-ferme-bas">
+          <button type="submit" className="k-btn" disabled={enCours}>
             {enCours ? t("export_en_cours") : t("export_lancer")}
           </button>
+          </BoutonFerme>
         </form>
       ) : null}
       {ouvert ? <p className="k-note"><TexteEntier texte={t("export_aide")} /></p> : null}
-      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}</p> : null}
+      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.ok ? null : <ErreurExpliquee cle="contacts.export" />}</p> : null}
     </div>
   );
 }

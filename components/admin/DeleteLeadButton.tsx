@@ -10,6 +10,8 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { deleteLead } from "@/app/admin/leads/actions";
 
 export function DeleteLeadButton({ id }: { id: string }) {
@@ -36,6 +38,7 @@ export function DeleteLeadButton({ id }: { id: string }) {
 
   return (
     <div>
+    <BoutonFerme enCours={isPending}>
     <button
       type="button"
       onClick={onClick}
@@ -44,9 +47,11 @@ export function DeleteLeadButton({ id }: { id: string }) {
     >
       {isPending ? t("deleting") : t("delete_button")}
     </button>
+    </BoutonFerme>
       {error && (
         <p role="alert" className="mt-2 text-sm text-red-700">
           {error}
+          <ErreurExpliquee cle="leads.suppression" />
         </p>
       )}
     </div>

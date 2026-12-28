@@ -4,6 +4,7 @@
 // l'envoi s'ouvre : apercu du premier e-mail reel, nombres, ecartes et raisons.
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { chargerListeEnrichie, sql60Present } from "@/lib/crm/liste-enrichie";
 import { appliquer, lireFiltres, versQuery, VUES_LISTE } from "@/lib/crm/liste-filtres";
@@ -29,6 +30,8 @@ export default async function NouvelEnvoiPage({ searchParams }: { searchParams: 
   const lienVue = (v: string) => `/admin/emails/envoi/nouveau?${new URLSearchParams({ ...(modeleChoisi ? { modele: modeleChoisi } : {}), ...Object.fromEntries(new URLSearchParams(versQuery({ ...filtres, vue: v as typeof filtres.vue }))) }).toString()}`;
 
   return (
+    <>
+    <AidePage route="/admin/emails/envoi/nouveau" />
     <div className="k-page">
       <Link href="/admin/emails" className="k-retour"><span className="k-retour-fleche" aria-hidden="true">←</span>{t("retour")}</Link>
       <header className="k-head"><h1 className="k-h1">{t("nouvel_envoi")}</h1></header>
@@ -49,7 +52,9 @@ export default async function NouvelEnvoiPage({ searchParams }: { searchParams: 
         query={query}
         envoiId={null}
         desactive={!sql60 || n === 0}
+        listeVide={sql60 && n === 0}
       />
     </div>
+    </>
   );
 }

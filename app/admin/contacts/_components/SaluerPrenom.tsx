@@ -4,6 +4,7 @@
 // (salutation des e-mails, inseree par le code). Jamais pour une societe.
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { saluerPrenomAction } from "../actions";
 
 export function SaluerPrenom({ reference, initial, desactive }: { reference: string; initial: boolean; desactive: boolean }) {
@@ -30,7 +31,7 @@ export function SaluerPrenom({ reference, initial, desactive }: { reference: str
         />
         <span>{t("saluer_prenom")}</span>
       </label>
-      {erreur ? <p className="k-error" role="status">{t("erreur.ecriture")}</p> : null}
+      {erreur ? <p className="k-error" role="status">{t("erreur.ecriture")}<ErreurExpliquee cle="commun.enregistrement" suite /></p> : null}
     </div>
   );
 }

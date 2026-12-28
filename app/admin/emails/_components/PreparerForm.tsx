@@ -5,14 +5,18 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { preparerEnvoiAction } from "../actions";
 
-export function PreparerForm({ modeles, modeleInitial, query, envoiId, desactive, modeleFixe = false }: {
+export function PreparerForm({ modeles, modeleInitial, query, envoiId, desactive, listeVide = false, modeleFixe = false }: {
   modeles: { id: string; nom: string; groupe: string }[];
   modeleInitial: string;
   query: string;
   envoiId: string | null;
   desactive: boolean;
+  /** `desactive` parce que la liste choisie est vide (sinon : base pas a jour). */
+  listeVide?: boolean;
   modeleFixe?: boolean;
 }) {
   const t = useTranslations("admin_emails");
@@ -40,6 +44,7 @@ export function PreparerForm({ modeles, modeleInitial, query, envoiId, desactive
         </label>
       ) : null}
       <div className="ke-actions" style={{ marginTop: 14 }}>
+        <BoutonFerme ferme={desactive || !modele} cle={listeVide ? "emails.liste_vide" : desactive ? "emails.base" : "emails.modele_absent"} enCours={enCours}>
         <button
           type="button"
           className="k-btn"
@@ -56,9 +61,10 @@ export function PreparerForm({ modeles, modeleInitial, query, envoiId, desactive
         >
           {enCours ? t("preparation_en_cours") : t("preparer")}
         </button>
+        </BoutonFerme>
       </div>
       <p className="k-note">{t("preparer_aide")}</p>
-      {message ? <p className="k-error" role="status">{message}</p> : null}
+      {message ? <p className="k-error" role="status">{message}<ErreurExpliquee cle="commun.enregistrement" suite /></p> : null}
     </section>
   );
 }

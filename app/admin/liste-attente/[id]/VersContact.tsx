@@ -4,6 +4,8 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { versContactAction } from "../actions";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
@@ -16,11 +18,11 @@ export function VersContact({ id }: { id: string }) {
     <div className="k-box">
       <p style={{ marginTop: 0 }}><TexteEntier texte={t("vers_contact_aide")} /></p>
       {r?.ok ? null : (
-        <button type="button" className="k-btn" disabled={enCours} onClick={() => demarrer(async () => setR(await versContactAction(id).catch(() => ({ ok: false as const, erreur: "echec" as const }))))}>
+        <BoutonFerme enCours={enCours}><button type="button" className="k-btn" disabled={enCours} onClick={() => demarrer(async () => setR(await versContactAction(id).catch(() => ({ ok: false as const, erreur: "echec" as const }))))}>
           {t("vers_contact")}
-        </button>
+        </button></BoutonFerme>
       )}
-      {r ? <p className={r.ok ? "k-success" : "k-error"} role="status">{r.ok ? t("vers_contact_ok") : t(`erreur_${r.erreur}`)}</p> : null}
+      {r ? <p className={r.ok ? "k-success" : "k-error"} role="status">{r.ok ? t("vers_contact_ok") : t(`erreur_${r.erreur}`)}{!r.ok && r.erreur === "echec" ? <ErreurExpliquee cle="commun.enregistrement" suite /> : null}</p> : null}
       {refs.map((x) => <p key={x}><Link className="k-a" href={`/admin/contacts/${x}`}>{t("ouvrir_contact", { ref: x })}</Link></p>)}
     </div>
   );

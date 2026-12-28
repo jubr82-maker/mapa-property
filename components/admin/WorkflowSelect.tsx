@@ -10,6 +10,9 @@ import {
   WorkflowBadge,
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 // Signature des Server Actions de suivi (alignee sur leads/actions.ts)
@@ -67,12 +70,13 @@ export function WorkflowSelect({
 
   return (
     <div className="space-y-3 rounded-xl border border-[#3D4F63]/15 bg-white p-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
           <TexteEntier texte={t("select_title")} />
         </p>
-        <WorkflowBadge status={status} size="md" />
+        <StatutExplique statut={`suivi.${status}`}><WorkflowBadge status={status} size="md" /></StatutExplique>
       </div>
+      <BoutonFerme ferme cle="suivi.actuel" enCours={busy} className="ka-ferme-large">
       <div className="flex flex-wrap gap-2">
         {WORKFLOW_STATUSES.map((s) => (
           <button
@@ -90,6 +94,7 @@ export function WorkflowSelect({
           </button>
         ))}
       </div>
+      </BoutonFerme>
       <div>
         <label className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
           {t("reason_label")}
@@ -103,9 +108,10 @@ export function WorkflowSelect({
         />
       </div>
       {error && (
-        <p className="rounded-md bg-red-50 px-3 py-2 font-mono text-[11px] text-red-700 ring-1 ring-inset ring-red-200">
+        <div className="rounded-md bg-red-50 px-3 py-2 font-mono text-[11px] text-red-700 ring-1 ring-inset ring-red-200">
           {error}
-        </p>
+          <ErreurExpliquee cle="commun.enregistrement" suite />
+        </div>
       )}
     </div>
   );

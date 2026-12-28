@@ -20,6 +20,10 @@ import { useTranslations } from "next-intl";
 import { ANCRE_CHAMP, PERSONNES_MAPA, type ChampManquant } from "@/lib/crm/fiche";
 import { LIEN_GOAML, lienArticleValide, lienPresse, lienRecherchePpe, mailtoSanctions, notePresse, MOTIFS_PAS_LUI, validationPossible, type EtatLigne, type LigneControle } from "@/lib/crm/controles-regles";
 import { creerPackAction, deposerRbeAction, enregistrerManuelAction, lancerControlesAction, lierPersonneAction, revoirSanctionAction, validerClientAction } from "../controles-actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import { Fenetre } from "@/app/admin/_k/Fenetre";
 import { BienForm, type ListesAdresse, type ValeursBien } from "@/app/admin/affaires/_components/BienForm";
@@ -211,24 +215,28 @@ export function ControlesPanel(p: ControlesProps) {
                         {MOTIFS_PAS_LUI.map((m) => <option key={m} value={m}>{tc(`motifs_pas_lui.${m}`)}</option>)}
                       </select>
                     </label>
+                    <BoutonFerme ferme={!actif || !motifs[cle]} cle={actif ? "contacts.motif_absent" : "contacts.reglage_absent"} enCours={enCours} className="kc-ferme-bas">
                     <button
                       type="button"
                       className="k-btn k-btn-sm"
-                      style={{ alignSelf: "flex-end" }}
                       disabled={enCours || !actif || !motifs[cle]}
                       onClick={() => agir(() => revoirSanctionAction({ reference: p.reference, liste: x.liste, identifiant: x.identifiant, decision: "faux_positif", motif: motifs[cle] }), tc("ok.pas_lui"))}
                     >
                       {tc("pas_lui")}
                     </button>
-                    <button type="button" className="k-btn k-btn-sm kc-btn-rouge" style={{ alignSelf: "flex-end" }} disabled={enCours || !actif} onClick={() => setConfirme(confirme === cle ? null : cle)}>
+                    </BoutonFerme>
+                    <BoutonFerme ferme={!actif} cle="contacts.reglage_absent" enCours={enCours} className="kc-ferme-bas">
+                    <button type="button" className="k-btn k-btn-sm kc-btn-rouge" disabled={enCours || !actif} onClick={() => setConfirme(confirme === cle ? null : cle)}>
                       {tc("cest_lui")}
                     </button>
+                    </BoutonFerme>
                   </div>
                 )}
                 {confirme === cle && !estConfirme ? (
                   <Fenetre ouverte titre={tc("cest_lui_titre")} onFermer={() => setConfirme(null)}>
                   <div className="k-band kc-band-rouge" role="alert">
                     <span><TexteEntier texte={tc("cest_lui_texte")} /></span>
+                    <BoutonFerme enCours={enCours}>
                     <button
                       type="button"
                       className="k-btn"
@@ -237,6 +245,7 @@ export function ControlesPanel(p: ControlesProps) {
                     >
                       {tc("cest_lui_confirmer")}
                     </button>
+                    </BoutonFerme>
                   </div>
                   </Fenetre>
                 ) : null}
@@ -260,9 +269,11 @@ export function ControlesPanel(p: ControlesProps) {
       return (
         <div className="k-stack" style={{ gap: 8 }}>
           <p className="k-note"><TexteEntier texte={tc("vigilance_pays_aide")} /></p>
+          <BoutonFerme ferme={!actif} cle="contacts.reglage_absent" enCours={enCours}>
           <button type="button" className="k-btn k-btn-sm k-btn-orange" style={{ alignSelf: "flex-start" }} disabled={enCours || !actif} onClick={() => agir(() => enregistrerManuelAction({ reference: p.reference, controle: "vigilance_pays", resultat: "fait" }), tc("ok.enregistre"))}>
             {tc("vigilance_faite")}
           </button>
+          </BoutonFerme>
         </div>
       );
     }
@@ -278,9 +289,11 @@ export function ControlesPanel(p: ControlesProps) {
       return (
         <div className="k-stack" style={{ gap: 8 }}>
           <p className="k-note"><TexteEntier texte={tc("vigilance_ppe_aide")} /></p>
+          <BoutonFerme ferme={!actif} cle="contacts.reglage_absent" enCours={enCours}>
           <button type="button" className="k-btn k-btn-sm k-btn-orange" style={{ alignSelf: "flex-start" }} disabled={enCours || !actif} onClick={() => agir(() => enregistrerManuelAction({ reference: p.reference, controle: "vigilance_ppe", resultat: "fait" }), tc("ok.enregistre"))}>
             {tc("vigilance_faite")}
           </button>
+          </BoutonFerme>
         </div>
       );
     }
@@ -309,6 +322,7 @@ export function ControlesPanel(p: ControlesProps) {
           >
             {tc("chercher_presse")}
           </button>
+          <BoutonFerme ferme={!actif} cle="contacts.reglage_absent" enCours={enCours} className="ka-ferme-large">
           <div className="k-wrap" role="group" aria-label={tc("lignes.presse")}>
             <button type="button" className="k-btn k-btn-sm kc-btn-vert" disabled={enCours || !actif} onClick={() => agir(() => enregistrerManuelAction({ reference: p.reference, controle: "presse", resultat: "rien_trouve" }), tc("ok.enregistre"), () => setArticleOuvert(false))}>
               {tc("presse_rien_negatif")}
@@ -317,6 +331,7 @@ export function ControlesPanel(p: ControlesProps) {
               {tc("presse_article_negatif")}
             </button>
           </div>
+          </BoutonFerme>
           {articleOuvert ? (
             <form
               className="k-stack"
@@ -335,9 +350,11 @@ export function ControlesPanel(p: ControlesProps) {
                 <input className="k-input" type="url" inputMode="url" autoComplete="off" maxLength={2000} placeholder="https://" value={lienPresseSaisi} onChange={(e) => setLienPresseSaisi(e.target.value)} aria-invalid={!!lienPresseSaisi.trim() && !lienOk} />
               </label>
               {lienPresseSaisi.trim() && !lienOk ? <p className="k-note k-orange-texte" role="alert" style={{ margin: 0 }}>{tc("erreurs.lien")}</p> : null}
+              <BoutonFerme ferme={!actif || !lienOk} cle={actif ? "contacts.lien_article" : "contacts.reglage_absent"} enCours={enCours}>
               <button type="submit" className="k-btn k-btn-sm kc-btn-rouge" style={{ alignSelf: "flex-start" }} disabled={enCours || !actif || !lienOk}>
                 {tc("presse_enregistrer_article")}
               </button>
+              </BoutonFerme>
             </form>
           ) : null}
         </div>
@@ -361,7 +378,7 @@ export function ControlesPanel(p: ControlesProps) {
           <a className="k-a" href={p.lienLbr} target="_blank" rel="noopener noreferrer"><TexteEntier texte={tc("ouvrir_lbr")} /></a>
           <div className="k-wrap">
             <input ref={fichierRbe} className="k-input" type="file" accept="application/pdf,image/jpeg,image/png" aria-label={tc("rbe_fichier")} />
-            <button type="submit" className="k-btn k-btn-sm k-btn-orange" disabled={enCours || !actif}>{tc("deposer_rbe")}</button>
+            <BoutonFerme ferme={!actif} cle="contacts.reglage_absent" enCours={enCours}><button type="submit" className="k-btn k-btn-sm k-btn-orange" disabled={enCours || !actif}>{tc("deposer_rbe")}</button></BoutonFerme>
           </div>
         </form>
       );
@@ -382,15 +399,17 @@ export function ControlesPanel(p: ControlesProps) {
       <div className="k-head" style={{ alignItems: "baseline" }}>
         <h2 className="k-h2">{tc("controles_titre")}</h2>
         <Link className="k-btn k-btn-ghost" href={`/admin/contacts/${p.reference}/kyc/controles`}>{tc("fiche_kyc_controles")}</Link>
+        <BoutonFerme ferme={!actif} cle="contacts.reglage_absent" enCours={enCours}>
         <button type="button" className="k-btn k-btn-orange" disabled={enCours || !actif} onClick={() => agir(() => lancerControlesAction({ reference: p.reference }), tc("ok.controles"))}>
           {enCours ? tc("en_cours") : tc("lancer_controles")}
         </button>
+        </BoutonFerme>
       </div>
       {!p.sql54 ? <p className="k-band k-band-jaune"><TexteEntier texte={tc("erreurs.sql54")} /></p> : null}
       {v.valide_le ? (
-        <p className="k-band k-band-vert"><strong><TexteEntier texte={tc("valide_le", { date: jour(v.valide_le), par: v.valide_par && tc.has(`listes.personnes.${v.valide_par}`) ? tc(`listes.personnes.${v.valide_par}`) : "" })} /></strong></p>
+        <p className="k-band k-band-vert"><StatutExplique statut="contacts_validation.valide"><strong><TexteEntier texte={tc("valide_le", { date: jour(v.valide_le), par: v.valide_par && tc.has(`listes.personnes.${v.valide_par}`) ? tc(`listes.personnes.${v.valide_par}`) : "" })} /></strong></StatutExplique></p>
       ) : v.retiree_le ? (
-        <p className="k-band kc-band-rouge" role="alert"><strong><TexteEntier texte={tc("validation_retiree", { date: jour(v.retiree_le), motif: v.retiree_motif && tc.has(`retrait.${v.retiree_motif}`) ? tc(`retrait.${v.retiree_motif}`) : "" })} /></strong></p>
+        <p className="k-band kc-band-rouge" role="alert"><StatutExplique statut="contacts_validation.retiree"><strong><TexteEntier texte={tc("validation_retiree", { date: jour(v.retiree_le), motif: v.retiree_motif && tc.has(`retrait.${v.retiree_motif}`) ? tc(`retrait.${v.retiree_motif}`) : "" })} /></strong></StatutExplique></p>
       ) : null}
       {p.controle ? (
         <p className="k-note">{tc("dernier_controle", { date: jour(p.controle.fait_le) })}</p>
@@ -398,6 +417,13 @@ export function ControlesPanel(p: ControlesProps) {
         <p className="k-note"><TexteEntier texte={tc("jamais_controle")} /></p>
       )}
 
+      {lignes.length ? (
+        <div className="k-wrap" data-legende-statuts>
+          {[...new Set(lignes.map((l) => l.etat))].map((etat) => (
+            <StatutExplique key={etat} statut={`contacts_controle.${etat}`} compact><span className={CLASSE[etat]}>{tc(`etats.${etat}`)}</span></StatutExplique>
+          ))}
+        </div>
+      ) : null}
       {lignes.length ? (
         <div className="k-stack" style={{ gap: 0 }}>
           {lignes.map((l) => (
@@ -420,7 +446,7 @@ export function ControlesPanel(p: ControlesProps) {
             <p className="k-lbl">{tc("representants")}</p>
             {p.liens.representants.length ? p.liens.representants.map((x) => (
               <Link key={x.reference} href={`/admin/contacts/${x.reference}`} className="k-a"><TexteSaisi texte={x.nom} /> <span className="k-ref">{x.reference}</span></Link>
-            )) : <p className="k-note">{tc("aucun")}</p>}
+            )) : <ListeVide cle="contacts.representants" />}
           </div>
           <div className="k-stack" style={{ gap: 6 }}>
             <p className="k-lbl">{tc("beneficiaires")}</p>
@@ -428,7 +454,7 @@ export function ControlesPanel(p: ControlesProps) {
               <Link key={x.reference} href={`/admin/contacts/${x.reference}`} className="k-a">
                 <TexteSaisi texte={x.nom} /> <span className="k-ref">{x.reference}</span>{x.pourcentage !== null ? ` · ${tc("pourcentage_n", { n: x.pourcentage })}` : ""}
               </Link>
-            )) : <p className="k-note">{tc("aucun")}</p>}
+            )) : <ListeVide cle="contacts.beneficiaires" />}
           </div>
           <form
             className="k-stack"
@@ -472,14 +498,14 @@ export function ControlesPanel(p: ControlesProps) {
                 <input className="k-input" type="number" min={0} max={100} step="0.01" value={pct} onChange={(e) => setPct(e.target.value)} />
               </label>
             ) : null}
-            <button type="submit" className="k-btn k-btn-sm" style={{ alignSelf: "flex-start" }} disabled={enCours || !actif}>{tc("ajouter_lien")}</button>
+            <BoutonFerme ferme={!actif} cle="contacts.reglage_absent" enCours={enCours}><button type="submit" className="k-btn k-btn-sm" style={{ alignSelf: "flex-start" }} disabled={enCours || !actif}>{tc("ajouter_lien")}</button></BoutonFerme>
           </form>
         </div>
       ) : null}
 
       <div className="k-stack" style={{ gap: 10, paddingTop: 12, borderTop: "1px solid var(--k-filet)" }}>
         <h3 className="k-h3">{tc("valider_titre")}</h3>
-        {!validationPossible(lignes) ? <p className="k-note"><TexteEntier texte={tc("valider_impossible")} /></p> : null}
+        {!validationPossible(lignes) ? <p id="valider-impossible" className="k-note"><TexteEntier texte={tc("valider_impossible")} /></p> : null}
         <div className="k-wrap">
           <label className="k-field" style={{ flex: "1 1 220px" }}>
             <span className="k-lbl">{tc("valide_par")}</span>
@@ -488,15 +514,19 @@ export function ControlesPanel(p: ControlesProps) {
               {PERSONNES_MAPA.map((x) => <option key={x} value={x}>{tc(`listes.personnes.${x}`)}</option>)}
             </select>
           </label>
-          <button type="button" className="k-btn" style={{ alignSelf: "flex-end" }} disabled={enCours || !peutValider} onClick={() => agir(() => validerClientAction({ reference: p.reference, par }), tc("ok.valide"))}>
+          {/* Controles pas tous bons : la raison est deja ecrite au-dessus (valider-impossible). */}
+          <BoutonFerme ferme={!actif || !par} cle={actif ? "contacts.valider_qui" : "contacts.reglage_absent"} enCours={enCours} className="kc-ferme-bas">
+          <button type="button" className="k-btn" disabled={enCours || !peutValider} aria-describedby={validationPossible(lignes) ? undefined : "valider-impossible"} onClick={() => agir(() => validerClientAction({ reference: p.reference, par }), tc("ok.valide"))}>
             {tc("client_valide")}
           </button>
+          </BoutonFerme>
         </div>
       </div>
 
       <div id="pack" className="k-stack" style={{ gap: 10, paddingTop: 12, borderTop: "1px solid var(--k-filet)" }}>
         <h3 className="k-h3">{tc("pack_titre")}</h3>
         <p className="k-note"><TexteEntier texte={tc("pack_aide")} /></p>
+        <BoutonFerme ferme={!p.cle} cle="contacts.reglage_absent" enCours={enCours}>
         <button
           type="button"
           className="k-btn k-btn-orange"
@@ -522,6 +552,7 @@ export function ControlesPanel(p: ControlesProps) {
         >
           {tc("creer_pack")}
         </button>
+        </BoutonFerme>
         {p.packSansAffaire ? (
           <Fenetre ouverte={fenetreBien} titre={ta("bien.manquants_titre")} modifie={bienModifie} onFermer={() => { setFenetreBien(false); setBienModifie(false); }}>
             <p className="k-sub" style={{ margin: 0 }}><TexteEntier texte={ta("bien.manquants_intro")} /></p>
@@ -564,7 +595,7 @@ export function ControlesPanel(p: ControlesProps) {
         ) : null}
       </div>
 
-      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}</p> : null}
+      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.ok ? null : <ErreurExpliquee cle="contacts.pack" suite />}</p> : null}
     </section>
   );
 }

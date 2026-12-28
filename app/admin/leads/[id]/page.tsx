@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Retour } from "@/app/admin/_k/Retour";
 import { supabaseService } from "@/lib/supabase-service";
 import { openLead } from "@/lib/security/lead-crypto";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { WorkflowSelect } from "@/components/admin/WorkflowSelect";
@@ -127,6 +128,8 @@ export default async function AdminLeadDetailPage({
     : [];
 
   return (
+    <>
+    <AidePage route="/admin/leads/[id]" />
     <div className="space-y-8">
       <Retour parent="/admin/leads" />
 
@@ -261,6 +264,7 @@ export default async function AdminLeadDetailPage({
         </aside>
       </div>
     </div>
+    </>
   );
 }
 

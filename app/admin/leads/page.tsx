@@ -2,6 +2,8 @@ import Link from "next/link";
 import { idsParEmpreinte } from "@/lib/admin/recherche-empreinte";
 import { supabaseService } from "@/lib/supabase-service";
 import { openLeads } from "@/lib/security/lead-crypto";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { LeadsTable } from "@/components/admin/LeadsTable";
@@ -100,6 +102,8 @@ export default async function AdminLeadsPage({
 
   // Tentative avec les nouvelles colonnes (workflow_status, next_follow_up)
   let migrationApplied = true;
+  // Aucune lecture n'a abouti : la liste vide n'est pas une vraie liste vide.
+  let illisible = false;
   let leads: LeadRow[] = [];
 
   // Tentative avec subject ; repli en cascade vers les colonnes de suivi
@@ -133,6 +137,7 @@ export default async function AdminLeadsPage({
         )
         .order("created_at", { ascending: sort === "asc" })
         .limit(500);
+      illisible = Boolean(fallback.error);
       leads = (fallback.data ?? []) as LeadRow[];
     } else {
       leads = (tryNew.data ?? []) as LeadRow[];
@@ -174,6 +179,9 @@ export default async function AdminLeadsPage({
   }
   await logSensitive({ actor: user.email, action: "list", target: "leads", count: filtered.length });
 
+  // Statuts presents dans la liste affichee : chacun est explique une fois.
+  const suivis = WORKFLOW_STATUSES.filter((s) => filtered.some((l) => (l.workflow_status ?? "new") === s));
+
   // URL helper conservant les autres params
   const buildTabHref = (key: string) => {
     const params = new URLSearchParams();
@@ -185,6 +193,8 @@ export default async function AdminLeadsPage({
   };
 
   return (
+    <>
+    <AidePage route="/admin/leads" />
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -243,6 +253,12 @@ export default async function AdminLeadsPage({
         })}
       </nav>
 
+      {suivis.length ? (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" data-legende-statuts>
+          {suivis.map((s) => <StatutExplique key={s} statut={`suivi.${s}`} compact><WorkflowBadge status={s} /></StatutExplique>)}
+        </div>
+      ) : null}
+
       {/* Date et heure formatees cote serveur (fuseau Europe/Luxembourg,
           libelles next-intl) puis transmises au tableau client. */}
       <LeadsTable
@@ -266,6 +282,7 @@ export default async function AdminLeadsPage({
             };
           }) as never
         }
+        illisible={illisible}
         createdColumnLabel={tDate("created_col")}
       />
 
@@ -340,5 +357,6 @@ export default async function AdminLeadsPage({
         </ul>
       </section>
     </div>
+    </>
   );
 }

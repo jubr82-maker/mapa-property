@@ -2,6 +2,10 @@
 // relances a valider, puis tous les autres. Garde admin, lecture journalisee.
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { chargerVendeurs, defautRelance, texteRelance, type Vendeur } from "@/lib/crm/vendeurs";
 import { ADMIN_LOCALE, formatDateTime } from "@/lib/datetime";
@@ -39,6 +43,8 @@ export default async function VendeursPage() {
   ];
   const preparesCrm = await Promise.all(crm.relances.map(async (r) => ({ ...r, ...(await texteRelance(r.palier, r.parti.langue, r.parti.commune)) })));
   const relancesCrm = preparesCrm.filter((r) => !defautRelance(r.objet, r.corps));
+  // Statuts presents dans les listes : chacun est explique une fois, en haut.
+  const statuts = [...new Set(e.vendeurs.map((v) => v.statut))];
   const ligne = (v: Vendeur, fin: React.ReactNode, appeler = false) => (
     <li key={v.id}>
       <Link href={`/admin/estimations/${v.id}`} className="ks-lien">
@@ -52,6 +58,8 @@ export default async function VendeursPage() {
     </li>
   );
   return (
+    <>
+    <AidePage route="/admin/vendeurs" />
     <div className="k-page">
       <header className="k-head">
         <div>
@@ -63,6 +71,11 @@ export default async function VendeursPage() {
       {e.erreur ? <p className="k-band k-band-jaune">{t("erreur_lecture")}</p> : null}
       {!e.sql65 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("sql65")} /></p> : null}
       {!e.sql74 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("erreur_sql74")} /></p> : null}
+      {statuts.length ? (
+        <div className="k-wrap" data-legende-statuts>
+          {statuts.map((s) => <StatutExplique key={s} statut={`vendeurs.${s}`} compact><span className="k-note">{t(`statut_${s}`)}</span></StatutExplique>)}
+        </div>
+      ) : null}
       {demandes.length ? (
         <section className="k-section">
           <h2 className="k-h2">{t("demandes_espace")}</h2>
@@ -71,7 +84,7 @@ export default async function VendeursPage() {
       ) : null}
       <section className="k-section">
         <h2 className="k-h2">{t("a_rappeler")}</h2>
-        {e.aRappeler.length ? <ul className="ks-liste">{e.aRappeler.map((v) => ligne(v, <ChoixStatut id={v.id} statut={v.statut} />, true))}</ul> : <p className="k-note">{t("a_rappeler_vide")}</p>}
+        {e.aRappeler.length ? <ul className="ks-liste">{e.aRappeler.map((v) => ligne(v, <ChoixStatut id={v.id} statut={v.statut} />, true))}</ul> : e.erreur ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle="vendeurs.a_rappeler" />}
       </section>
       {aTrancher.length ? (
         <section className="k-section" data-relances-a-verifier>
@@ -91,7 +104,7 @@ export default async function VendeursPage() {
         {malFormees ? <p className="k-band k-band-jaune">{t("relances_mal_formees", { n: malFormees })}</p> : null}
         {relances.length ? (
           <ul className="ks-liste">{relances.map((r) => ligne(r.vendeur, <Relance id={r.vendeur.id} palier={r.palier} objet={r.objet} corps={r.corps} />))}</ul>
-        ) : <p className="k-note"><TexteEntier texte={t("relances_vide")} /></p>}
+        ) : e.erreur ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle="vendeurs.relances" />}
       </section>
       <section className="k-section" data-partis-crm>
         <h2 className="k-h2"><TexteEntier texte={t("crm_titre")} /></h2>
@@ -109,12 +122,13 @@ export default async function VendeursPage() {
           <ul className="ks-liste">{crm.partis.map((p) => (
             <li key={p.contactId}><Link href={`/admin/contacts/${p.reference}`} className="ks-lien"><strong>{p.nom}</strong><span className="k-note">{t("crm_parti_depuis", { date: formatDateTime(p.depuis_le) })}</span><span className="k-note">{p.accord ? t("accord_oui") : t("crm_accord_non")}</span></Link></li>
           ))}</ul>
-        ) : <p className="k-note"><TexteEntier texte={t("crm_vide")} /></p>}
+        ) : <ListeVide cle="vendeurs.partis" />}
       </section>
       <section className="k-section">
         <h2 className="k-h2">{t("autres")}</h2>
-        {autres.length ? <ul className="ks-liste">{autres.map((v) => ligne(v, <ChoixStatut id={v.id} statut={v.statut} />))}</ul> : <p className="k-note">{t("autres_vide")}</p>}
+        {autres.length ? <ul className="ks-liste">{autres.map((v) => ligne(v, <ChoixStatut id={v.id} statut={v.statut} />))}</ul> : e.erreur ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle="vendeurs.autres" />}
       </section>
     </div>
+    </>
   );
 }

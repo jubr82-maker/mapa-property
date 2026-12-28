@@ -3,10 +3,15 @@ import { DateSortToggle, parseDateSort } from "@/components/admin/DateSortToggle
 import { AdminMobileFilterPanel } from "@/components/admin/AdminFilterPanel";
 import { supabaseService } from "@/lib/supabase-service";
 import { openLeads } from "@/lib/security/lead-crypto";
+import { AidePage } from "@/components/admin/aide/AidePage";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import {
   WORKFLOW_STATUSES,
+  WorkflowBadge,
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
 import { ExcelExportButton } from "@/components/admin/ExcelExportButton";
@@ -61,6 +66,8 @@ export default async function AdminWaitlistPage({
   const tw = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_workflow" });
 
   let migrationApplied = true;
+  // Aucune lecture n'a abouti : la liste vide n'est pas une vraie liste vide.
+  let illisible = false;
   let rows: WaitlistRow[] = [];
 
   const tryNew = await supabase
@@ -80,6 +87,7 @@ export default async function AdminWaitlistPage({
       .eq("type", "waitlist")
       .order("created_at", { ascending: sort === "asc" })
       .limit(500);
+    illisible = Boolean(fallback.error);
     rows = (fallback.data ?? []) as WaitlistRow[];
   } else {
     rows = (tryNew.data ?? []) as WaitlistRow[];
@@ -111,6 +119,9 @@ export default async function AdminWaitlistPage({
   // comme un message lu. Avant le SQL 48 : rien, aucun message.
   const markedSeen = await markWaitlistSeen(supabase, filtered.map((r) => r.id));
 
+  // Statuts presents dans la liste affichee : chacun est explique une fois.
+  const suivis = WORKFLOW_STATUSES.filter((s) => filtered.some((r) => (r.workflow_status ?? "new") === s));
+
   const buildTabHref = (key: string) => {
     const params = new URLSearchParams();
     params.set("tab", key);
@@ -119,6 +130,8 @@ export default async function AdminWaitlistPage({
   };
 
   return (
+    <>
+    <AidePage route="/admin/liste-attente" />
     <div className="space-y-8">
       {markedSeen > 0 && <PendingCountsRefresh />}
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -186,12 +199,24 @@ export default async function AdminWaitlistPage({
           <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#3D4F63]/60">
             <TexteEntier texte={t("list_title", { count: filtered.length })} />
           </p>
+          {suivis.length ? (
+            <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm" data-legende-statuts>
+              {suivis.map((s) => <StatutExplique key={s} statut={`suivi.${s}`} compact><WorkflowBadge status={s} /></StatutExplique>)}
+            </div>
+          ) : null}
         </header>
         <div className="hidden md:block">
           <DateSortToggle basePath="/admin/liste-attente" sort={sort} params={sp as Record<string, string | undefined>} />
         </div>
-        <WaitlistTable items={filtered} />
+        {filtered.length === 0 ? (
+          <div className="px-4 py-6">
+            {illisible ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle={tab !== "all" || sp.q ? "liste_attente.filtre" : "liste_attente.liste"} />}
+          </div>
+        ) : (
+          <WaitlistTable items={filtered} />
+        )}
       </section>
     </div>
+    </>
   );
 }

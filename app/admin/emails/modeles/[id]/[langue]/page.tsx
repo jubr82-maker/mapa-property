@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { AidePage } from "@/components/admin/aide/AidePage";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { sql60Present } from "@/lib/crm/liste-enrichie";
 import { apercuFictif } from "@/lib/email/apercu-fictif";
@@ -45,6 +46,8 @@ export default async function ModelePage({ params }: { params: Promise<{ id: str
   const biens = id === "selection" ? await biensPublies(svc) : null;
 
   return (
+    <>
+    <AidePage route="/admin/emails/modeles/[id]/[langue]" />
     <div className="k-page">
       <Link href="/admin/emails" className="k-retour"><span className="k-retour-fleche" aria-hidden="true">←</span>{t("retour")}</Link>
       <header className="k-head">
@@ -102,5 +105,6 @@ export default async function ModelePage({ params }: { params: Promise<{ id: str
         />
       </div>
     </div>
+    </>
   );
 }

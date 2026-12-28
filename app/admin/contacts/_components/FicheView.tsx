@@ -6,6 +6,9 @@ import { emailClient } from "@/lib/email/layout";
 import { dateCourte, heureDe, montant, versSaisieLocale } from "@/lib/crm/contacts-outils";
 import type { DemandesFiche } from "@/lib/crm/demandes";
 import { cherche } from "@/lib/crm/fiche";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { ControlesPanel, type ControlesProps } from "./ControlesPanel";
 import { ActionFaite, DefaireFusion, FormAction, FormEchange, Proposer } from "./FicheActions";
 import { lib, morceauxRecherche, nomAffiche, quand, type Recherche } from "./format";
@@ -94,7 +97,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
 
   const listeBiens = (l: ListeBiensProposes) => (
     <>
-      {l.biens.length === 0 ? <p className="kc-vide" style={{ paddingLeft: 0 }}>{recherche.length ? t("biens_aucun") : t("biens_sans_criteres")}</p> : null}
+      {l.biens.length === 0 ? <ListeVide cle={recherche.length ? "contacts.biens" : "contacts.biens_sans_criteres"} /> : null}
       {l.biens.map((b) => (
         <div key={b.reference ?? b.titre ?? b.score} className="kc-match">
           <span className="kc-score">{t("score", { n: b.score })}</span>
@@ -147,8 +150,8 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
           </div>
         </div>
         <div className="k-wrap-lg">
-          {tel ? <a className="k-btn" style={{ fontWeight: 500 }} href={`tel:${tel}`}>{t("appeler")}</a> : <span className="k-btn" aria-disabled="true">{t("appeler")}</span>}
-          {c.email ? <a className="k-btn k-btn-ecrire" style={{ fontWeight: 500 }} href={`mailto:${c.email}`}>{t("ecrire")}</a> : <span className="k-btn k-btn-ecrire" aria-disabled="true">{t("ecrire")}</span>}
+          {tel ? <a className="k-btn" style={{ fontWeight: 500 }} href={`tel:${tel}`}>{t("appeler")}</a> : <BoutonFerme ferme cle="contacts.appeler"><span className="k-btn" aria-disabled="true">{t("appeler")}</span></BoutonFerme>}
+          {c.email ? <a className="k-btn k-btn-ecrire" style={{ fontWeight: 500 }} href={`mailto:${c.email}`}>{t("ecrire")}</a> : <BoutonFerme ferme cle="contacts.ecrire"><span className="k-btn k-btn-ecrire" aria-disabled="true">{t("ecrire")}</span></BoutonFerme>}
           <a className="k-btn k-btn-ghost" href="#prochaine-action">{t("ajouter_action")}</a>
           <Link className="k-btn k-btn-ghost" href={`/admin/contacts/${c.reference}/modifier`}>{t("modifier")}</Link>
           <Link className="k-btn k-btn-ghost" href={`/admin/contacts/${c.reference}/kyc`}>{t("ouvrir_fiche_kyc")}</Link>
@@ -251,7 +254,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
 
           <section className="k-section">
             <h2 className="k-h2" style={{ marginBottom: 12 }}>{t("historique")}</h2>
-            {historique.length === 0 ? <p className="kc-vide" style={{ paddingLeft: 0 }}>{t("historique_vide")}</p> : null}
+            {historique.length === 0 ? <ListeVide cle="contacts.historique" /> : null}
             {historique.map((h) => (
               <div key={h.id} className="kc-hist">
                 <span className="k-lbl" style={{ paddingTop: 3 }}>{dateCourte(h.le)}</span>
@@ -291,7 +294,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
 
           <section className="k-stack">
             <h2 className="k-h2">{t("conformite")}</h2>
-            <div className="k-kv"><span>{t("kyc_identite")}</span><strong className={CLASSE_KYC[conformite.kyc]}>{t(`kyc.${conformite.kyc}`)}</strong></div>
+            <div className="k-kv"><span>{t("kyc_identite")}</span><StatutExplique statut={`contacts_kyc.${conformite.kyc}`} compact><strong className={CLASSE_KYC[conformite.kyc]}>{t(`kyc.${conformite.kyc}`)}</strong></StatutExplique></div>
             <div className="k-kv"><span>{t("piece_identite")}</span><span>{conformite.piece_fichiers ? t("piece_chiffree", { n: conformite.piece_fichiers }) : t("piece_absente")}</span></div>
             <div className="k-kv">
               <span><TexteEntier texte={t("consentement_emails")} /></span>
@@ -309,9 +312,11 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
               <h2 className="k-h2">{te("fiche_titre")}</h2>
               {!emails.sql60 ? <p className="k-band k-band-jaune">{te("etat_sql60")}</p> : null}
               <p style={{ margin: 0 }}>
-                <span className={`kc-accord kc-accord-${accord}`}>
-                  {accord === "oui" && c.consentement_le ? te("accord_oui_depuis", { date: dateCourte(c.consentement_le) }) : te(`accord.${accord}`)}
-                </span>
+                <StatutExplique statut={`contacts_accord.${accord}`}>
+                  <span className={`kc-accord kc-accord-${accord}`}>
+                    {accord === "oui" && c.consentement_le ? te("accord_oui_depuis", { date: dateCourte(c.consentement_le) }) : te(`accord.${accord}`)}
+                  </span>
+                </StatutExplique>
               </p>
               {emails.sql60 ? <SaluerPrenom reference={c.reference} initial={emails.saluerPrenom} desactive={c.type_contact === "societe"} /> : null}
               {emails.sql60 && emails.marquages ? (
@@ -336,7 +341,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
                   ))}
                 </ul>
               ) : (
-                <p className="k-note">{te("fiche_aucun")}</p>
+                <ListeVide cle="contacts.emails" />
               )}
               {c.email && accord !== "non" ? <Link href={`/admin/emails/envoi/nouveau?q=${encodeURIComponent(c.reference)}`} className="k-btn k-btn-ghost">{te("ecrire_email")}</Link> : null}
             </section>

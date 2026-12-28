@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import type { StatutVendeur } from "@/lib/crm/vendeurs";
 import { ecarterRelanceAction, ecarterRelanceCrmAction, envoyerRelanceAction, envoyerRelanceCrmAction, partiAilleursAction, statutAction } from "../actions";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { TexteEntier } from "@/components/ui/NomPropre";
 
 const STATUTS: StatutVendeur[] = ["a_rappeler", "rappele", "parti_ailleurs", "clos"];
@@ -48,10 +49,12 @@ export function Relance({ id, palier, objet, corps, crm = false }: { id: string;
         <label className="k-field"><span className="k-lbl">{t("objet")}</span><input className="k-input" value={o} maxLength={150} onChange={(e) => setO(e.target.value)} /></label>
         <label className="k-field"><span className="k-lbl">{t("texte")}</span><textarea className="k-ta" rows={10} value={c} maxLength={3000} onChange={(e) => setC(e.target.value)} /></label>
         <p className="k-note">{t("texte_aide")}</p>
+        <BoutonFerme enCours={enCours} className="ka-ferme-large">
         <div className="ks-actions">
           <button type="button" className="k-btn" disabled={enCours} onClick={() => { if (window.confirm(t("confirmer"))) faire(() => (crm ? envoyerRelanceCrmAction : envoyerRelanceAction)({ id, palier, objet: o, corps: c })); }}>{t("envoyer")}</button>
           <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => (crm ? ecarterRelanceCrmAction : ecarterRelanceAction)(id, palier))}>{t("ecarter")}</button>
         </div>
+        </BoutonFerme>
         {erreur ? <p className="k-error" role="alert">{erreur}</p> : null}
       </div>
     </details>
@@ -63,7 +66,7 @@ export function PartiAilleurs({ contactId, depuis }: { contactId: string; depuis
   const { t, erreur, enCours, faire } = useEnvoi();
   return (
     <span className="ks-statut" data-parti-ailleurs>
-      <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => partiAilleursAction(contactId, !depuis))}>{depuis ? t("crm_plus_parti") : t("crm_marquer_parti")}</button>
+      <BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => partiAilleursAction(contactId, !depuis))}>{depuis ? t("crm_plus_parti") : t("crm_marquer_parti")}</button></BoutonFerme>
       {erreur ? <span className="k-error" role="alert">{erreur}</span> : null}
     </span>
   );

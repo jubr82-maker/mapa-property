@@ -8,6 +8,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { clientMapaAction, connuPersoAction } from "../actions";
 
 type Props = {
@@ -53,22 +55,27 @@ export function MarquagesEmails({ reference, sql61, clientMapa, clientMapaDepuis
         {refus ? <p className="k-note" style={{ margin: 0 }}>{t("client_refus_bloque")}</p> : null}
         {!confirmer ? (
           <div className="ke-actions">
+            <BoutonFerme enCours={enCours}>
             <button type="button" className="k-chip kc-bascule" aria-pressed={clientMapa} disabled={enCours} onClick={() => (clientMapa ? lancer(() => clientMapaAction(reference, false), t("client_mapa_retire")) : setConfirmer(true))}>
               {t(clientMapa ? "client_mapa_retirer" : "client_mapa_activer")}
             </button>
+            </BoutonFerme>
           </div>
         ) : (
           <div className="ke-confirmer" role="alertdialog" aria-labelledby="kc-client-confirmer">
             <p id="kc-client-confirmer" className="ke-confirmer-texte">{t("client_mapa_confirmer_texte")}</p>
+            <BoutonFerme enCours={enCours} className="ka-ferme-large">
             <div className="ke-actions">
               <button type="button" className="k-btn k-btn-alerte" disabled={enCours} onClick={() => lancer(() => clientMapaAction(reference, true), t("client_mapa_ok"))}>{t("client_mapa_confirmer")}</button>
               <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setConfirmer(false)}>{t("annuler")}</button>
             </div>
+            </BoutonFerme>
           </div>
         )}
       </div>
       <div className="kc-marquage">
         <span className="k-lbl" id="kc-connu">{t("connu_perso")}</span>
+        <BoutonFerme ferme cle="contacts.connu_actuel" enCours={enCours} className="ka-ferme-large">
         <div className="ke-actions" role="group" aria-labelledby="kc-connu">
           {[true, false].map((v) => (
             <button key={String(v)} type="button" className="k-chip kc-bascule" aria-pressed={connu === v} disabled={enCours || connu === v} onClick={() => lancer(() => connuPersoAction(reference, v), t("connu_perso_ok"))}>
@@ -76,9 +83,10 @@ export function MarquagesEmails({ reference, sql61, clientMapa, clientMapaDepuis
             </button>
           ))}
         </div>
+        </BoutonFerme>
         <p className="k-note" style={{ margin: 0 }}>{t("connu_perso_aide")}</p>
       </div>
-      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}</p> : null}
+      {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.ok ? null : <ErreurExpliquee cle="commun.enregistrement" suite />}</p> : null}
     </div>
   );
 }
