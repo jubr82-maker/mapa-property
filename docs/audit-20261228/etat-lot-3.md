@@ -16,6 +16,7 @@ Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
 | B7 et A25 | CORRIGÉ | `lib/ia/contacts-base.ts` lit aussi les demandes, estimations, off-market, NDA, liste d'attente, mandats, recherches et titulaires de compte KYC. Noms chiffrés ouverts en mémoire seulement. `scripts/test-audit-3-contacts.mts` : 28 fuites avant, 0 après. |
 | B8 | CORRIGÉ | Base des noms non réglée ou injoignable : refus, rien ne part. Même contrôle. Les contrôles qui comptaient sur « sans base, tout part » installent maintenant une base vide. |
 | B9 et I101 | CORRIGÉ | Lecture par pages triée sur l'identifiant : 300 noms perdus avant, 0 après. Même contrôle. |
+| B10 | CORRIGÉ | Adresse de l'agence retirée aussi des tours d'Eléna avant le contrôle ; un tour bloqué est écarté seul. `scripts/test-audit-3-conversation.mts` : la question suivante était refusée après un tour bloqué, elle part maintenant, sans la donnée. |
 | Autres défauts du lot | RESTANT | Vague 3, en cours |
 
 ## Ce qui a changé pour B1

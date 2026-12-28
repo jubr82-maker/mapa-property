@@ -110,9 +110,17 @@ function sansMasques(texte: string, masques: readonly string[] | undefined): str
 /**
  * Adresse publique de l'agence (Dudelange, lib/seo.ts) : publiee sur le site
  * et dans les reponses d'Elena, ce n'est pas la donnee d'un client. Retiree
- * des seuls textes deja publies avant la barriere 3.
+ * des textes deja publies et des reponses precedentes d'Elena avant la
+ * barriere 3 (audit B10).
  */
 const ADRESSE_AGENCE = new RegExp(echapper(ORGANIZATION_ADDRESS.streetAddress).replace(/\s+/g, "\\s+"), "giu");
+
+/**
+ * Tour precedent d'une conversation (audit B10). S'il est arrete par une
+ * barriere ou un doute, lui seul est ecarte (il part vide) : la question du
+ * moment, elle, bloque toujours tout l'envoi.
+ */
+const TOUR_PRECEDENT = /^historique_(?:visiteur|elena)_\d{1,3}$/;
 
 /**
  * Mot d'un nom de contact laisse tel quel chez un visiteur (serie 6) : le
@@ -139,9 +147,11 @@ export async function preparerEnvoi(d: Pick<DemandeIA, "fonction" | "champs" | "
     if (familles.some((f) => !f)) return { ok: false, raison: "champ_interdit" };
     const base = familles.some((f) => f === "visiteur" || f === "annonce") ? await indexDesContacts() : null;
     if (base && !base.ok) return { ok: false, raison: "contacts_illisibles" };
+    const ecartes = new Set<string>();
+    const lu = (nom: string, valeur: unknown) => (nom.startsWith("historique_elena_") ? normaliser(String(valeur ?? "")).replace(ADRESSE_AGENCE, " ") : String(valeur ?? ""));
     for (const [nom, valeur] of Object.entries(d.champs)) {
       const famille = familleDe(d.fonction, nom);
-      const brut = String(valeur ?? "");
+      const brut = lu(nom, valeur);
       const blocage =
         famille === "publie" ? barriereDonnees(normaliser(brut).replace(ADRESSE_AGENCE, " "))
         // Serie 6 : chez un visiteur, pas de barriere 2 (contacts) ; le nom
@@ -149,12 +159,14 @@ export async function preparerEnvoi(d: Pick<DemandeIA, "fonction" | "champs" | "
         : famille === "visiteur" ? barrieres(normaliser(brut))
         : famille === "annonce" ? barrieres(sansMasques(brut, d.masques), { index: base?.ok ? base.index : undefined })
         : null;
-      if (blocage) return { ok: false, raison: `barriere_${blocage.barriere}`, blocage };
+      if (blocage && TOUR_PRECEDENT.test(nom)) ecartes.add(nom);
+      else if (blocage) return { ok: false, raison: `barriere_${blocage.barriere}`, blocage };
     }
     for (const [nom, valeur] of Object.entries(d.champs)) {
       const famille = familleDe(d.fonction, nom);
       if (!famille) return { ok: false, raison: "champ_interdit" };
-      const brut = String(valeur ?? "");
+      if (ecartes.has(nom)) { propres[nom] = ""; continue; }
+      const brut = lu(nom, valeur);
       if (famille === "publie") propres[nom] = brut;
       else if (famille === "code") {
         if (!/^[a-z]{2,20}$/.test(brut)) return { ok: false, raison: "code_invalide" };
@@ -182,7 +194,8 @@ export async function preparerEnvoi(d: Pick<DemandeIA, "fonction" | "champs" | "
       }
       if (famille === "visiteur" || famille === "annonce") {
         const doute = resteDouteux(propres[nom], famille);
-        if (doute) return { ok: false, raison: doute };
+        if (doute && TOUR_PRECEDENT.test(nom)) propres[nom] = "";
+        else if (doute) return { ok: false, raison: doute };
       }
     }
   } catch {
