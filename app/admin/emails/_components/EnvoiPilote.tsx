@@ -20,13 +20,15 @@ export function EnvoiPilote({ id, statut, aEnvoyer, envoyes, echecs, testFait, c
   const t = useTranslations("admin_emails");
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
-  const [confirmer, setConfirmer] = useState(false);
+  const tp = useTranslations("admin_protection");
+  // Nombre affiche au moment de la confirmation : si la liste change, elle est a refaire (IA30).
+  const [confirmer, setConfirmer] = useState<number | null>(null);
   const [boucle, setBoucle] = useState(false);
   const [fait, setFait] = useState({ envoyes, restants: aEnvoyer });
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const [test, setTest] = useState(testFait);
   const stop = useRef(false);
-  const erreur = (c: string) => (t.has(`erreur.${c}`) ? t(`erreur.${c}`) : t("erreur.inconnue"));
+  const erreur = (c: string) => (c === "nombre_change" ? tp("count_changed") : t.has(`erreur.${c}`) ? t(`erreur.${c}`) : t("erreur.inconnue"));
   const total = fait.envoyes + fait.restants;
 
   const lancerBoucle = async () => {
@@ -82,18 +84,22 @@ export function EnvoiPilote({ id, statut, aEnvoyer, envoyes, echecs, testFait, c
             setMessage({ ok: true, texte: aEnvoyer === 0 ? t("test_envoye_fictif") : t("test_envoye") });
           })}>{t("envoyer_test")}</button></BoutonFerme>
         ) : null}
-        {statut === "brouillon" && !confirmer && !boucle ? (
-          <BoutonFerme ferme={aEnvoyer === 0} cle="emails.personne" enCours={enCours}><button type="button" className="k-btn" disabled={enCours || !test || aEnvoyer === 0} aria-describedby={test ? undefined : "envoi-test-requis"} onClick={() => setConfirmer(true)}>{t("envoyer_a", { n: aEnvoyer })}</button></BoutonFerme>
+        {statut === "brouillon" && confirmer !== aEnvoyer && !boucle ? (
+          <BoutonFerme ferme={aEnvoyer === 0} cle="emails.personne" enCours={enCours}><button type="button" className="k-btn" disabled={enCours || !test || aEnvoyer === 0} aria-describedby={test ? undefined : "envoi-test-requis"} onClick={() => setConfirmer(aEnvoyer)}>{t("envoyer_a", { n: aEnvoyer })}</button></BoutonFerme>
         ) : null}
-        {statut === "brouillon" && confirmer ? (
+        {statut === "brouillon" && confirmer === aEnvoyer ? (
           <>
             <BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-alerte" disabled={enCours} onClick={() => demarrer(async () => {
-              const r = await lancerAction(id).catch(() => ({ ok: false as const, erreur: "inconnue" }));
-              setConfirmer(false);
-              if (!r.ok) return setMessage({ ok: false, texte: erreur(r.erreur) });
+              const r = await lancerAction(id, confirmer).catch(() => ({ ok: false as const, erreur: "inconnue" }));
+              setConfirmer(null);
+              if (!r.ok) {
+                setMessage({ ok: false, texte: erreur(r.erreur) });
+                if (r.erreur === "nombre_change") router.refresh();
+                return;
+              }
               await lancerBoucle();
             })}>{t("confirmer_envoi", { n: aEnvoyer })}</button></BoutonFerme>
-            <button type="button" className="k-btn k-btn-ghost" onClick={() => setConfirmer(false)}>{t("annuler")}</button>
+            <button type="button" className="k-btn k-btn-ghost" onClick={() => setConfirmer(null)}>{t("annuler")}</button>
           </>
         ) : null}
         {statut === "en_cours" && !boucle ? (

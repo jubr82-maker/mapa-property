@@ -7,6 +7,7 @@ Ordre demandé par Julien : IA80, IA81, IA30, IA64, A44. Un commit par défaut, 
 | IA80 : fiche recherche ouverte vide après une lecture en panne, puis enregistrée par-dessus les vraies données | CORRIGÉ | `scripts/test-audit-p1-recherche-vide.mts` : 8 échecs sur 12 avant, 12 réussis après |
 | IA81 (A42) : une lecture en panne effaçait l'historique de suivi | CORRIGÉ | `scripts/test-audit-p2-historique.mts` : 15 échecs sur 22 avant, 22 réussis après |
 | IA58 (en partie) : statut, note ou relance sur un mandat supprimé, dit réussi | CORRIGÉ avec IA81 pour ces trois actions. Modifier et supprimer un mandat restent à la vague 3 | même contrôle |
+| IA30 : confirmer l'anonymisation d'un contact pouvait effacer un autre contact | CORRIGÉ | `scripts/test-audit-p3-anonymisation.mts` : 8 échecs sur 9 avant, 9 réussis après |
 
 ## IA80 : ce qui change
 
@@ -21,6 +22,22 @@ Ordre demandé par Julien : IA80, IA81, IA30, IA64, A44. Un commit par défaut, 
 - Lecture en panne, fiche absente ou historique dans un format inconnu : rien n'est écrit, le motif s'affiche.
 - Deux personnes en même temps : l'historique est relu et les deux lignes sont gardées.
 - Reste pour la vague 3, IA82 : dans la liste des leads, sur ordinateur, la case des notes s'ouvre toujours vide et l'enregistrer remplace la note déjà là (`components/admin/LeadsTable.tsx:197, 221-231`, `updateLeadNotes`). Ce n'est pas une lecture en panne.
+
+## IA30 : ce qui change
+
+- Écran : l'aperçu repart de zéro pour chaque contact. La confirmation garde la référence affichée quand elle a été donnée.
+- Serveur : il compare la référence confirmée et celle du contact à effacer. Différentes ou absente : rien n'est effacé.
+- En plus, trouvé en cherchant : si les demandes, les affaires, l'historique ou les choix ne se lisent pas, un contact récent ou un client passait pour « plus de 3 ans » et pouvait être effacé. C'est maintenant refusé.
+- En plus : une réponse lente pour un contact ne s'affiche plus sous le nom d'un autre.
+
+Autres confirmations définitives relues :
+
+| Écran | Constat |
+|---|---|
+| Envoi « à N contacts » (`EnvoiPilote.tsx`, `lancerEnvoi`) | même défaut, CORRIGÉ : si la liste a changé depuis la confirmation, rien ne part |
+| Fusion de deux fiches (`FusionForm.tsx`) | choix gardés d'une paire à l'autre, CORRIGÉ |
+| Relance d'un vendeur (`vendeurs/page.tsx`) | texte gardé d'un palier à l'autre, CORRIGÉ |
+| Bien (référence à taper, vérifiée aussi par le serveur), lead, mandat, document, vente, photo, question fréquente, appareil de connexion, publication de la semaine, « C'est lui » des sanctions, décision du dossier, lien vendeur | pas le défaut : la confirmation est liée à la ligne ou à la page de l'élément |
 
 ## IA80, suite : autres formulaires de l'admin avec le même piège (non corrigés ici, vague 3)
 

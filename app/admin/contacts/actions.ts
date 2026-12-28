@@ -263,12 +263,15 @@ export async function connuPersoAction(ref: string, valeur: boolean): Promise<{ 
   return { ok: true };
 }
 
-/** E-mails clients (SQL 60) : anonymiser un contact de la vue « A anonymiser », sur confirmation. */
-export async function anonymiserAction(ref: string): Promise<{ ok: true } | Echec> {
+/**
+ * E-mails clients (SQL 60) : anonymiser un contact de la vue « A anonymiser »,
+ * sur confirmation. confirmee : reference affichee au moment de la confirmation.
+ */
+export async function anonymiserAction(ref: string, confirmee: string): Promise<{ ok: true } | Echec> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!estRefContact(ref)) return { ok: false, erreur: "saisie" };
-  const r = await anonymiserContact(supabaseService(), qui(admin.user.email), ref);
+  const r = await anonymiserContact(supabaseService(), qui(admin.user.email), ref, confirmee);
   if (!r.ok) return r;
   revalidatePath("/admin/contacts");
   return { ok: true };

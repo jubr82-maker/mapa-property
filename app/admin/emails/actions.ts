@@ -133,11 +133,12 @@ export async function choisirVersionAction(envoiId: string, destId: string, vers
   return { ok: true };
 }
 
-export async function lancerAction(envoiId: string): Promise<{ ok: true; n: number } | Echec> {
+/** confirmes : nombre de contacts affiche au moment de la confirmation. */
+export async function lancerAction(envoiId: string, confirmes: number): Promise<{ ok: true; n: number } | Echec> {
   const admin = await requireAdmin();
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!estUuid(envoiId)) return { ok: false, erreur: "saisie" };
-  const r = await lancerEnvoi(supabaseService(), qui(admin.user.email), envoiId);
+  const r = await lancerEnvoi(supabaseService(), qui(admin.user.email), envoiId, confirmes);
   if (!r.ok) return r;
   return { ok: true, n: r.valeur };
 }

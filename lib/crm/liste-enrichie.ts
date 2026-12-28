@@ -60,6 +60,8 @@ export type ListeEnrichie = {
   sql61: boolean;
   cle: boolean;
   erreur: string | null;
+  /** Une lecture qui date le dernier contact a echoue : rien de definitif ne doit etre decide (IA30). */
+  incomplet: boolean;
   lignes: LigneListe[];
   /** Serveur seulement (jamais envoye tel quel au navigateur). */
   contacts: Map<string, ContactLu>;
@@ -105,6 +107,10 @@ async function enrichir(
     return restreint ? (q as unknown as { in: (c: string, v: string[]) => Q }).in(col, filtreIds) : q;
   }
 
+  // Panne d'une lecture (une table pas encore creee n'est pas une panne).
+  let incomplet = false;
+  const verifier = (erreur: Erreur) => { if (erreur && !sqlAbsent(erreur)) incomplet = true; };
+
   // SQL 60 : saluer par le prenom, anonymisation. SQL 61 : client marque a la main, connu personnellement.
   let sql60 = true;
   let sql61 = true;
@@ -125,6 +131,7 @@ async function enrichir(
   {
     const r = await toutes((de, a) => seul(svc.from("crm_demandes").select("id,contact_id,recue_le,creee_le,origine,type,categorie,etape,ville,produit,bien_id")).range(de, a));
     if (r.erreur) sql59 = !sqlAbsent(r.erreur);
+    verifier(r.erreur);
     for (const x of r.lignes) {
       const cid = String(x.contact_id);
       const l = demandes.get(cid) ?? [];
@@ -136,6 +143,7 @@ async function enrichir(
 
   // Affaires et parties : clients (affaire conclue), etape, KYC.
   const parties = await toutes((de, a) => seul(svc.from("crm_parties").select("id,affaire_id,contact_id,role")).range(de, a));
+  verifier(parties.erreur);
   const affIds = [...new Set(parties.lignes.map((p) => String(p.affaire_id)))];
   const affairesBrut = await parPaquets(affIds, (p) => svc.from("crm_affaires").select("id,statut,type_affaire,property_id").in("id", p));
   const affaireDe = new Map(affairesBrut.map((a) => [String(a.id), a]));
@@ -181,6 +189,7 @@ async function enrichir(
   const visites = new Set<string>();
   {
     const r = await toutes((de, a) => seul(svc.from("crm_historique").select("contact_id,le,type_echange").in("type_echange", TYPES_VENANT_DE_LUI)).range(de, a), 100000);
+    verifier(r.erreur);
     for (const x of r.lignes) {
       const cid = String(x.contact_id);
       const le = txt(x.le);
@@ -196,6 +205,7 @@ async function enrichir(
     const envois = await toutes((de, a) => svc.from("email_envois").select("id,modele").range(de, a));
     const suivis = new Set(envois.lignes.filter((e) => e.modele === "suivi-demande").map((e) => String(e.id)));
     const r = await toutes((de, a) => seul(svc.from("email_envoi_destinataires").select("envoi_id,contact_id,etat,choix_le").or("etat.eq.envoye,choix_le.not.is.null")).range(de, a), 200000);
+    verifier(r.erreur);
     for (const x of r.lignes) {
       const cid = String(x.contact_id);
       if (x.etat === "envoye" && suivis.has(String(x.envoi_id))) suiviEnvoye.add(cid);
@@ -263,7 +273,7 @@ async function enrichir(
 
   const affaires = new Map<string, AffaireConclue>();
   for (const [cid, v] of parContact) if (v.affaire) affaires.set(cid, v.affaire);
-  return { sql50: liste.sql50, sql59, sql60, sql61: sql60 && sql61, cle: liste.cle, erreur: liste.erreur, lignes, contacts, biens, demandes, affaires, biensInfos, paires: liste.paires?.length ?? 0 };
+  return { sql50: liste.sql50, sql59, sql60, sql61: sql60 && sql61, cle: liste.cle, erreur: liste.erreur, incomplet, lignes, contacts, biens, demandes, affaires, biensInfos, paires: liste.paires?.length ?? 0 };
 }
 
 // ---------------------------------------------------------------------------

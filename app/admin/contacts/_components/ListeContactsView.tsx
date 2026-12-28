@@ -319,9 +319,11 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
 
         <aside className="kl-apercu" hidden={!choisi} aria-live="polite" aria-label={t("apercu")}>
           {choisi ? (
+            // Une fiche, un apercu : confirmation, modele et message ne passent jamais a un autre contact (IA30).
             <ApercuContact
+              key={choisi}
               ligne={ligneChoisie}
-              apercu={apercu}
+              apercu={apercu?.reference === choisi ? apercu : null}
               erreur={erreurApercu}
               chargement={enCours && !apercu}
               fermer={() => setChoisi(null)}
@@ -357,10 +359,14 @@ function ApercuContact({ ligne, apercu, erreur, chargement, fermer, dateHeure, p
   const tc = useTranslations("admin_contacts");
   const tl = useTranslations("admin_listes");
   const [modele, setModele] = useState("");
-  const [confirmer, setConfirmer] = useState(false);
+  const tp = useTranslations("admin_protection");
+  // Reference affichee quand la confirmation est demandee : c'est elle que le serveur verifie.
+  const [confirmer, setConfirmer] = useState<string | null>(null);
   const [enCours, demarrer] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   if (!ligne) return null;
+  const refus = (code: string) =>
+    code === "confirmation" ? tp("confirmation_changed") : code === "lecture_incomplete" ? tp("read_incomplete") : t.has(`erreur.${code}`) ? t(`erreur.${code}`) : t("erreur.inconnue");
   const r = rechercheDe(ligne);
   const tel = (apercu?.telephone ?? ligne.telephone ?? "").replace(/[^\d+]/g, "");
   const groupes = [...new Set(modeles.map((m) => m.groupe))];
@@ -433,16 +439,16 @@ function ApercuContact({ ligne, apercu, erreur, chargement, fermer, dateHeure, p
       {ligne.a_anonymiser ? (
         <div className="k-box" style={{ marginTop: 14 }}>
           <p style={{ marginTop: 0 }}>{t("anonymiser_aide")}</p>
-          {!confirmer ? (
-            <button type="button" className="k-btn k-btn-ghost" onClick={() => setConfirmer(true)}>{t("anonymiser")}</button>
+          {confirmer !== ligne.reference ? (
+            <button type="button" className="k-btn k-btn-ghost" onClick={() => setConfirmer(ligne.reference)}>{t("anonymiser")}</button>
           ) : (
             <div className="kl-ac">
               <BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-alerte" disabled={enCours} onClick={() => demarrer(async () => {
-                const x = await anonymiserAction(ligne.reference).catch(() => ({ ok: false as const, erreur: "inconnue" }));
-                if (!x.ok) return setMessage(t.has(`erreur.${x.erreur}`) ? t(`erreur.${x.erreur}`) : t("erreur.inconnue"));
+                const x = await anonymiserAction(ligne.reference, confirmer).catch(() => ({ ok: false as const, erreur: "inconnue" }));
+                if (!x.ok) return setMessage(refus(x.erreur));
                 apresAnonymisation();
               })}>{t("anonymiser_confirmer")}</button></BoutonFerme>
-              <button type="button" className="k-btn k-btn-ghost" onClick={() => setConfirmer(false)}>{t("annuler")}</button>
+              <button type="button" className="k-btn k-btn-ghost" onClick={() => setConfirmer(null)}>{t("annuler")}</button>
             </div>
           )}
           {message ? <p className="k-error" role="status">{message}<ErreurExpliquee cle="commun.enregistrement" suite /></p> : null}

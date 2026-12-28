@@ -234,10 +234,14 @@ await test("Reprise : apres une interruption on repart des contacts a envoyer ; 
 await test("Lancement : test obligatoire avant d'envoyer a N contacts", async () => {
   db.tables.email_envois = [{ ...envoiBase, statut: "brouillon", test_le: null, lance_le: null }];
   db.tables.email_envoi_destinataires = [dest(1)];
-  assert.deepEqual(await C.lancerEnvoi(svc, "admin-test", ENVOI, MAINTENANT), { ok: false, erreur: "test_requis" });
+  assert.deepEqual(await C.lancerEnvoi(svc, "admin-test", ENVOI, 1, MAINTENANT), { ok: false, erreur: "test_requis" });
   assert.equal(db.tables.email_envois[0].statut, "brouillon");
   db.tables.email_envois = [{ ...envoiBase, statut: "annule" }];
-  assert.deepEqual(await C.lancerEnvoi(svc, "admin-test", ENVOI, MAINTENANT), { ok: false, erreur: "statut" });
+  assert.deepEqual(await C.lancerEnvoi(svc, "admin-test", ENVOI, 1, MAINTENANT), { ok: false, erreur: "statut" });
+  // Audit IA30 : la confirmation vaut pour le nombre affiche, pas pour une liste qui a change depuis.
+  db.tables.email_envois = [{ ...envoiBase, statut: "brouillon", lance_le: null }];
+  assert.deepEqual(await C.lancerEnvoi(svc, "admin-test", ENVOI, 2, MAINTENANT), { ok: false, erreur: "nombre_change" });
+  assert.equal(db.tables.email_envois[0].statut, "brouillon");
 });
 
 await test("Envoi : limite horaire ou SMTP absent remettent le contact a envoyer, jamais en copie visible", () => {

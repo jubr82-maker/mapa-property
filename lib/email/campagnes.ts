@@ -528,8 +528,12 @@ export async function testFictif(svc: SupabaseClient, modeleId: string, liens: {
   return r.ok ? { email: r.email, langue: "fr" } : null;
 }
 
-/** « Envoyer a N contacts » apres confirmation : le test doit avoir ete fait. */
-export async function lancerEnvoi(svc: SupabaseClient, qui: string, envoiId: string, maintenant = new Date()): Promise<Resultat<number>> {
+/**
+ * « Envoyer a N contacts » apres confirmation : le test doit avoir ete fait.
+ * confirmes : nombre affiche au moment de la confirmation ; si la liste a
+ * change depuis, rien ne part (IA30).
+ */
+export async function lancerEnvoi(svc: SupabaseClient, qui: string, envoiId: string, confirmes: unknown, maintenant = new Date()): Promise<Resultat<number>> {
   const envoi = await lireEnvoi(svc, envoiId);
   if (!envoi) return { ok: false, erreur: "introuvable" };
   if (envoi.statut === "en_cours") return { ok: true, valeur: (await comptes(svc, envoiId)).a_envoyer };
@@ -537,6 +541,7 @@ export async function lancerEnvoi(svc: SupabaseClient, qui: string, envoiId: str
   if (!envoi.test_le) return { ok: false, erreur: "test_requis" };
   const n = (await comptes(svc, envoiId)).a_envoyer;
   if (!n) return { ok: false, erreur: "aucun_destinataire" };
+  if (confirmes !== n) return { ok: false, erreur: "nombre_change" };
   if (!(await journaliser(svc, { qui, objet: "email_modele", action: "envoi", detail: `envoi:${envoiId}:lance:${n}` }))) return { ok: false, erreur: "journal" };
   const { error } = await svc.from("email_envois").update({ statut: "en_cours", lance_le: maintenant.toISOString(), lance_par: qui.slice(0, 200) }).eq("id", envoiId).eq("statut", "brouillon");
   return error ? { ok: false, erreur: "ecriture" } : { ok: true, valeur: n };

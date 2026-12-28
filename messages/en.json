@@ -5617,7 +5617,10 @@
     "search_private_changed": "The client's details changed while saving: they have been kept as they are. Reload the page and check the form.",
     "followup_not_found": "This record no longer exists. Nothing has been saved.",
     "followup_unreadable": "The history of this record is in an unknown format. Nothing has been saved, so that it is not erased.",
-    "followup_busy": "The history is changing right now. Nothing has been saved: try again in a moment."
+    "followup_busy": "The history is changing right now. Nothing has been saved: try again in a moment.",
+    "confirmation_changed": "Nothing has been erased: the confirmation was given for another contact. Check the name shown, then confirm again.",
+    "read_incomplete": "Nothing has been erased: part of this contact's file could not be read. Try again in a moment.",
+    "count_changed": "Nothing has been sent: the number of contacts has changed since you confirmed. Check the list, then confirm again."
   },
   "backup_report": {
     "subject_success": "Database backup succeeded, {date}",

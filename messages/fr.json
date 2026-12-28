@@ -5610,7 +5610,10 @@
     "search_private_changed": "Les données du client ont changé pendant l'enregistrement : elles sont gardées telles quelles. Recharge la page et vérifie la fiche.",
     "followup_not_found": "Cette fiche n'existe plus. Rien n'est enregistré.",
     "followup_unreadable": "L'historique de cette fiche est dans un format inconnu. Rien n'est enregistré, pour ne pas l'effacer.",
-    "followup_busy": "L'historique change en ce moment. Rien n'est enregistré : réessaie dans un instant."
+    "followup_busy": "L'historique change en ce moment. Rien n'est enregistré : réessaie dans un instant.",
+    "confirmation_changed": "Rien n'est effacé : la confirmation a été donnée pour un autre contact. Vérifie le nom affiché, puis confirme à nouveau.",
+    "read_incomplete": "Rien n'est effacé : une partie du dossier de ce contact n'a pas pu être lue. Réessaie dans un instant.",
+    "count_changed": "Rien n'est envoyé : le nombre de contacts a changé depuis ta confirmation. Vérifie la liste, puis confirme à nouveau."
   },
   "backup_report": {
     "subject_success": "Sauvegarde de la base réussie, {date}",

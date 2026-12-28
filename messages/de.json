@@ -5615,7 +5615,10 @@
     "search_private_changed": "Die Kundendaten haben sich während des Speicherns geändert: Sie bleiben unverändert erhalten. Seite neu laden und das Formular prüfen.",
     "followup_not_found": "Dieser Eintrag existiert nicht mehr. Nichts wurde gespeichert.",
     "followup_unreadable": "Der Verlauf dieses Eintrags hat ein unbekanntes Format. Nichts wurde gespeichert, damit er nicht gelöscht wird.",
-    "followup_busy": "Der Verlauf ändert sich gerade. Nichts wurde gespeichert: in einem Moment erneut versuchen."
+    "followup_busy": "Der Verlauf ändert sich gerade. Nichts wurde gespeichert: in einem Moment erneut versuchen.",
+    "confirmation_changed": "Nichts wurde gelöscht: Die Bestätigung galt für einen anderen Kontakt. Angezeigten Namen prüfen und erneut bestätigen.",
+    "read_incomplete": "Nichts wurde gelöscht: Ein Teil der Akte dieses Kontakts konnte nicht gelesen werden. In einem Moment erneut versuchen.",
+    "count_changed": "Nichts wurde versendet: Die Anzahl der Kontakte hat sich seit der Bestätigung geändert. Liste prüfen und erneut bestätigen."
   },
   "backup_report": {
     "subject_success": "Datenbanksicherung erfolgreich, {date}",

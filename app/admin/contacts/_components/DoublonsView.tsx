@@ -120,7 +120,7 @@ export function DoublonsView(props: DoublonsProps) {
               <p className="kc-cmp-titre"><TexteEntier texte={nomAffiche(t, b)} /></p>
             </div>
           </div>
-          <FusionForm a={a.reference} b={b.reference} lignes={lignes} desactive={!props.sql50 || !props.cle} />
+          <FusionForm key={`${a.reference}-${b.reference}`} a={a.reference} b={b.reference} lignes={lignes} desactive={!props.sql50 || !props.cle} />
         </div>
       </div>
     </div>

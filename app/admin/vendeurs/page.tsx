@@ -103,7 +103,7 @@ export default async function VendeursPage() {
         <p className="k-sub">{t("relances_aide")}</p>
         {malFormees ? <p className="k-band k-band-jaune">{t("relances_mal_formees", { n: malFormees })}</p> : null}
         {relances.length ? (
-          <ul className="ks-liste">{relances.map((r) => ligne(r.vendeur, <Relance id={r.vendeur.id} palier={r.palier} objet={r.objet} corps={r.corps} />))}</ul>
+          <ul className="ks-liste">{relances.map((r) => ligne(r.vendeur, <Relance key={r.palier} id={r.vendeur.id} palier={r.palier} objet={r.objet} corps={r.corps} />))}</ul>
         ) : e.erreur ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle="vendeurs.relances" />}
       </section>
       <section className="k-section" data-partis-crm>

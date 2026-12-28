@@ -18,12 +18,16 @@ import { chargerContactsEnrichis } from "@/lib/crm/liste-enrichie";
 
 export const NOM_ANONYME = "Anonyme";
 
-export async function anonymiserContact(svc: SupabaseClient, qui: string, ref: string, maintenant = new Date()): Promise<{ ok: true } | { ok: false; erreur: string }> {
+/** confirmee : reference affichee quand la confirmation a ete donnee ; elle doit etre celle du contact a effacer (IA30). */
+export async function anonymiserContact(svc: SupabaseClient, qui: string, ref: string, confirmee: unknown, maintenant = new Date()): Promise<{ ok: true } | { ok: false; erreur: string }> {
   if (!estRefContact(ref)) return { ok: false, erreur: "reference" };
+  if (confirmee !== ref) return { ok: false, erreur: "confirmation" };
   const e = await chargerContactsEnrichis(svc, [ref], maintenant);
   const l = e.lignes[0];
   if (!l) return { ok: false, erreur: "introuvable" };
   if (!e.sql60) return { ok: false, erreur: "sql60" };
+  // Demandes, affaires, historique ou choix illisibles : le contact est peut-etre recent ou client.
+  if (e.incomplet) return { ok: false, erreur: "lecture_incomplete" };
   if (l.anonymise) return { ok: false, erreur: "deja_anonymise" };
   if (!l.a_anonymiser) return { ok: false, erreur: "pas_a_anonymiser" };
   if (!(await journaliser(svc, { qui, objet: "contact", action: "anonymisation", cible_id: l.id, cible_reference: ref, detail: "plus_de_3_ans" }))) return { ok: false, erreur: "journal" };
