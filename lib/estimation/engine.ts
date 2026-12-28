@@ -783,7 +783,7 @@ function yearCoef(year: number | undefined, asOfYear: number | undefined): numbe
  */
 function computeParkingValue(inputs: EstimationInputs): number {
   let interior = inputs.parkingInterior ?? 0;
-  let exterior = inputs.parkingExterior ?? 0;
+  const exterior = inputs.parkingExterior ?? 0;
   if (
     inputs.parkingInterior === undefined &&
     inputs.parkingExterior === undefined &&
@@ -1245,7 +1245,7 @@ export function methodHedonic(inputs: EstimationInputs): MethodResult {
   const surfaceDegCoef =
     propType === "appartement" ? surfaceClassCoef(inputs.surfaceLiving, inputs.vefa ? "vefa" : "existant") : 1.0;
 
-  let pricePerM2 =
+  const pricePerM2 =
     eff.pricePerM2 *
     stateCoef *
     energyCoef *
