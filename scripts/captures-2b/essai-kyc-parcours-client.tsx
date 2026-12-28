@@ -21,7 +21,7 @@ const note = (href: string) => {
   window.__routes.push(href);
 };
 const routeur = { back: rien, forward: rien, refresh: () => note("rafraichir"), push: note, replace: note, prefetch: rien, hmrRefresh: rien } as never;
-const messages = Object.fromEntries(Object.entries(fr).filter(([ns]) => ns.startsWith("admin_")));
+const messages = Object.fromEntries(Object.entries(fr).filter(([ns]) => ns.startsWith("admin_") || ns === "common"));
 const nom = decodeURIComponent(location.hash.slice(1));
 const ecran = ecrans.find((e) => e.nom === nom) ?? ecrans[0];
 const cadre = document.querySelector("[data-admin-main]")!;

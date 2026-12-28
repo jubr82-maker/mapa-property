@@ -270,6 +270,8 @@ export async function attack({ url, key, tables, functions, fetch = globalThis.f
 // ---------------------------------------------------------------- tableau
 const LABEL = { read: "lire", add: "ajouter", update: "modifier", remove: "supprimer", call: "appeler" };
 export const statusOf = (r) => (r.absent ? "absent" : ["bad", "check"].find((s) => Object.values(r.cells).some((c) => c.status === s)) ?? "ok");
+/** 0 seulement si tout est conclu et ferme ; 1 porte ouverte ; 3 au moins un point a verifier ; 2 test arrete (H18). */
+export const codeDeSortie = ({ results }) => (results.some((r) => statusOf(r) === "bad") ? 1 : !results.length || results.some((r) => statusOf(r) === "check") ? 3 : 0);
 
 export function report({ results, leftovers, announced }, color = false) {
   const paint = (n, s) => (color ? `\u001b[${n}m${s}\u001b[0m` : s);
@@ -285,7 +287,7 @@ export function report({ results, leftovers, announced }, color = false) {
   };
   const [bad, check, ok, absent] = ["bad", "check", "ok", "absent"].map(by);
   out.push("TEST D'ATTAQUE DE L'EXTÉRIEUR (visiteur anonyme)");
-  out.push(paint(`1;${bad.length ? 31 : 32}`, bad.length ? `${bad.length} PORTE(S) OUVERTE(S) À TORT` : "AUCUNE PORTE OUVERTE À TORT"), `${ok.length} conformes, ${check.length} à vérifier, ${absent.length} absentes de la base`);
+  out.push(paint(`1;${bad.length ? 31 : check.length ? 33 : 32}`, bad.length ? `${bad.length} PORTE(S) OUVERTE(S) À TORT` : check.length ? `NON CONCLU : ${check.length} point(s) à vérifier, aucune porte ouverte vue ailleurs` : "AUCUNE PORTE OUVERTE À TORT"),`${ok.length} conformes, ${check.length} à vérifier, ${absent.length} absentes de la base`);
   block("ROUGE : accepté à tort", bad, "bad");
   if (leftovers.length) {
     out.push("", paint("1;31", "FAUSSES LIGNES À RETIRER (Supabase, SQL Editor) :"));
@@ -339,7 +341,7 @@ async function main() {
   console.log(report(result, Boolean(process.stdout.isTTY)));
   const copied = spawnSync("pbcopy", { input: report(result) });
   console.log(copied.status === 0 ? "\nRésultat copié : collez-le dans la conversation." : "\nCopie automatique impossible : sélectionnez le texte ci-dessus.");
-  process.exitCode = result.results.some((r) => statusOf(r) === "bad") ? 1 : 0;
+  process.exitCode = codeDeSortie(result);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

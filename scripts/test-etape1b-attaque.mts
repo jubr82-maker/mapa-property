@@ -15,6 +15,7 @@ const s = (await import(file)) as {
   attack: (a: Args) => Promise<Outcome>;
   report: (o: Outcome) => string;
   statusOf: (r: Result) => string;
+  codeDeSortie: (o: Outcome) => number;
   publicSettings: (t: string) => { url: string; key: string };
   inventoryFromSql: (t: string[]) => { tables: Map<string, string[]>; functions: Map<string, [string, string][]> };
   projectInventory: (root: string) => { tables: Map<string, string[]>; functions: Map<string, [string, string][]> };
@@ -169,6 +170,22 @@ await test("panne pendant l'essai, ou fonction annoncee sans ses parametres : a 
   assert.deepEqual([c.add.status, c.update.status, c.remove.status], ["bad", "check", "check"]);
   assert.equal(o.leftovers.length, 1);
   assert.equal(s.statusOf(o.results.find((r) => r.name === "annoncee()")!), "check");
+});
+
+await test("« à vérifier » n'est jamais une réussite : code 3 et titre « NON CONCLU » ; 1 si une porte est ouverte, 0 seulement si tout est fermé", async () => {
+  const ferme = await run({ leads: { columns: ["message"] } });
+  assert.equal(s.codeDeSortie(ferme.o), 0);
+  const doute = await run({ leads: { rows: [], removeGranted: true, columns: ["message"] }, reviews: { rows: [{ id: 3 }], removeGranted: true, columns: ["author"] } });
+  assert.equal(s.statusOf(doute.get("reviews")), "check");
+  assert.ok(!doute.o.results.some((r) => s.statusOf(r) === "bad"));
+  assert.equal(s.codeDeSortie(doute.o), 3);
+  assert.match(doute.text, /NON CONCLU : 1 point\(s\) à vérifier/);
+  assert.doesNotMatch(doute.text, /AUCUNE PORTE OUVERTE À TORT/);
+  assert.equal(s.codeDeSortie((await run({ nda_requests: { insert: "open", columns: ["full_name"] }, reviews: { rows: [{ id: 3 }], removeGranted: true, columns: ["author"] } })).o), 1);
+  assert.equal(s.codeDeSortie({ results: [], leftovers: [], announced: true }), 3, "rien d'essayé n'est pas une réussite");
+  // Le lancement réel sort avec ce code.
+  const source = readFileSync(join(import.meta.dirname, "securite/test-attaque-exterieure.mjs"), "utf8").split("async function main() {")[1];
+  assert.match(source, /\n {2}process\.exitCode = codeDeSortie\(result\);\n\}/);
 });
 
 await test("jamais lance par la serie de tests automatiques", async () => {
