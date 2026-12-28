@@ -29,6 +29,8 @@ export function estResponsableConformite(email: string | null | undefined, regla
 /** Lit les deux adresses ; absentes ou illisibles : personne n'est responsable. */
 export async function chargerReglagesAcces(svc: SupabaseClient): Promise<Reglages | null> {
   const { data, error } = await svc.from("conformite_reglages").select("responsable_email,suppleant_email").eq("id", 1).maybeSingle();
+  // Panne : acces refuse, et la raison technique est notee (audit I173).
+  if (error) console.error("[conformite/acces] reglages illisibles", { code: error.code });
   if (error || !data) return null;
   return data as Reglages;
 }

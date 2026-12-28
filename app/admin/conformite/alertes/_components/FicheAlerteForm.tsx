@@ -30,7 +30,7 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
   const [erreur, setErreur] = useState<ErreurAlerte | null>(null);
   const [enregistre, setEnregistre] = useState(false);
   const [resume, setResume] = useState<string | null>(null);
-  const [copie, setCopie] = useState(false);
+  const [copie, setCopie] = useState<boolean | null>(null);
   const [enCours, demarrer] = useTransition();
   const idAide = useId();
   const close = fiche.statut === "close";
@@ -45,7 +45,8 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
     demarrer(async () => {
       setErreur(null);
       setEnregistre(false);
-      const r = await enregistrerAlerteAction({
+      // Connexion coupee (audit IA25) : l'ecran le dit, la saisie reste.
+      const r: Awaited<ReturnType<typeof enregistrerAlerteAction>> = await enregistrerAlerteAction({
         reference: fiche.reference,
         operation_suspendue: suspendue,
         analyse,
@@ -56,7 +57,7 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
         instructions_crf: instructions,
         suite,
         cloturer: cloturer && !close,
-      });
+      }).catch(() => ({ ok: false as const, erreur: "base" as const }));
       if (r.ok) setEnregistre(true);
       else setErreur(r.erreur);
     });
@@ -64,8 +65,10 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
   const preparerResume = () =>
     demarrer(async () => {
       setErreur(null);
-      setCopie(false);
-      const r = await preparerResumeGoamlAction(fiche.reference);
+      setCopie(null);
+      // Un ancien resume ne reste pas a l'ecran a cote d'une erreur.
+      setResume(null);
+      const r: Awaited<ReturnType<typeof preparerResumeGoamlAction>> = await preparerResumeGoamlAction(fiche.reference).catch(() => ({ ok: false as const, erreur: "base" as const }));
       if (r.ok) setResume(r.texte);
       else setErreur(r.erreur);
     });
@@ -238,6 +241,7 @@ export function FicheAlerteForm({ fiche }: { fiche: FicheAlerte }) {
                 {t("copier")}
               </button>
               {copie ? <span className="k-success" role="status">{t("copie")}</span> : null}
+              {copie === false ? <span className="k-error" role="alert">{t("copie_echec")}</span> : null}
             </div>
           </div>
         ) : null}

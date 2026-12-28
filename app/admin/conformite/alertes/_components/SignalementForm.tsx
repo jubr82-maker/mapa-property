@@ -28,7 +28,8 @@ export function SignalementForm({ contexte, operationInitiale, estResponsable }:
   const envoyer = () =>
     demarrer(async () => {
       setErreur(null);
-      const r = await signalerAlerteAction({
+      // Connexion coupee (audit IA25) : l'ecran le dit, la saisie reste.
+      const r: Awaited<ReturnType<typeof signalerAlerteAction>> = await signalerAlerteAction({
         dossier: contexte.dossier_reference,
         affaire: contexte.affaire_reference,
         personnes,
@@ -36,7 +37,7 @@ export function SignalementForm({ contexte, operationInitiale, estResponsable }:
         operation_montant: operation,
         operation_suspendue: suspendue,
         echeance_operation: echeance || null,
-      });
+      }).catch(() => ({ ok: false as const, erreur: "base" as const }));
       if (r.ok) setTransmis({ reference: r.reference });
       else setErreur(r.erreur);
     });

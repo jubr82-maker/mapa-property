@@ -3541,7 +3541,7 @@
       "assembling": "Assemblage des annexes…",
       "done": "Avis téléchargé ({size} Ko).",
       "err_rate": "Trop d'avis générés en peu de temps : patientez quelques minutes, puis recommencez.",
-      "err_assemble": "L'assemblage des annexes a échoué : {detail}"
+      "err_assemble": "L'assemblage des annexes a échoué. Retirez la dernière annexe ajoutée, puis recommencez."
     }
   },
   "admin_workflow": {
@@ -7266,6 +7266,7 @@
     "resume_titre": "Résumé à recopier dans goAML",
     "copier": "Copier",
     "copie": "Copié.",
+    "copie_echec": "Copie impossible : sélectionne le texte et copie-le à la main.",
     "sanctions_titre": "Si une personne figure sur une liste de sanctions",
     "sanctions_1": "Ne rien exécuter et bloquer l'opération.",
     "sanctions_2": "Geler les fonds concernés.",

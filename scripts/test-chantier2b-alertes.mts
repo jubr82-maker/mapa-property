@@ -212,7 +212,9 @@ await test("non responsable : le signalement passe, sans reference en retour (ne
   assert.equal(row.affaire_id, "a1");
   assert.deepEqual(row.personnes_concernees, ["c1"]);
   assert.ok(!("reference" in row), "reference attribuee par la base");
-  assert.deepEqual(b.journal.map((j) => [j.objet, j.action, j.cible_reference]), [["alerte", "creation", "AL-2026-004"]]);
+  // Audit C18 : trace ecrite AVANT l'alerte, reliee par son numero (la reference AL- n'existe pas encore).
+  assert.deepEqual(b.journal.map((j) => [j.objet, j.action, j.cible_id]), [["alerte", "creation", row.id]]);
+  assert.match(String(row.id), /^[0-9a-f-]{36}$/);
 });
 
 await test("responsable et suppleant : signalement avec reference, fiche ouverte et journalisee", async () => {

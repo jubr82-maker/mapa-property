@@ -23,7 +23,8 @@ export function RegistreView({ lignes, erreur = false, responsables }: RegistreV
                 {t("nouvelle_alerte")}
               </Link>
             </div>
-            <p className="k-sub">{t("registre_compte", { ouvertes, total: lignes.length })}</p>
+            {/* Lecture en panne : aucun « 0 alerte » (audit IA20). */}
+            {erreur ? null : <p className="k-sub">{t("registre_compte", { ouvertes, total: lignes.length })}</p>}
             {erreur ? <p className="k-error">{t("lecture_erreur")}</p> : <RegistreTableau lignes={lignes} />}
             <p className="k-sub" style={{ marginTop: 10 }}>{t("registre_note")}</p>
           </section>

@@ -8,6 +8,7 @@
 //   - le dossier client ne pointe jamais vers l'alerte : rien n'est ecrit
 //     dans kyc_dossiers.
 // Aucun reseau hors Supabase, aucun envoi, aucune IA.
+import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { chargerAnnuaire, nomAdmin } from "@/lib/admin/nom-admin";
 import { chargerReglagesAcces, estResponsableConformite } from "@/lib/conformite/acces";
@@ -93,17 +94,33 @@ export async function lireResponsables(svc: SupabaseClient): Promise<Responsable
   }
 }
 
+/**
+ * Lecture impossible ou nom illisible (audit IA20) : la fiche, le resume goAML
+ * et le signalement sont refuses, jamais composes avec une personne en moins.
+ */
+class RefusLecture extends Error {
+  constructor(readonly erreur: "base" | "cle_absente") {
+    super(erreur);
+  }
+}
+
+const erreurDe = (e: unknown): ErreurAlerte => (e instanceof RefusLecture ? e.erreur : "base");
+
+function nomComplet(c: Ligne): string | null {
+  const o = ouvrir("crm_contacts", c) as Ligne & { illisibles?: string[] };
+  if (o.illisibles?.length) throw new RefusLecture("cle_absente");
+  return [o.prenom, o.nom].filter((x) => typeof x === "string" && x.trim()).join(" ") || null;
+}
+
 /** Parties d'une affaire : contact (id, reference), role. Noms dechiffres sur demande. */
 async function partiesAffaire(svc: SupabaseClient, affaireId: string, avecNoms = false): Promise<{ contact_id: string; reference: string; role: string; nom: string | null }[]> {
   const champs = avecNoms ? "id,reference,nom,prenom" : "id,reference";
   const { data, error } = await svc.from("crm_parties").select(`role,contact:crm_contacts!crm_parties_contact_id_fkey(${champs})`).eq("affaire_id", affaireId);
-  if (error || !data) return [];
-  return (data as Ligne[]).flatMap((p) => {
+  if (error || !data) throw new RefusLecture("base");
+  return (data as unknown as Ligne[]).flatMap((p) => {
     const c = un(p.contact as Ligne | Ligne[] | null);
     if (!c) return [];
-    const o = avecNoms ? (ouvrir("crm_contacts", c) as Ligne) : c;
-    const nom = avecNoms ? [o.prenom, o.nom].filter((x) => typeof x === "string" && x.trim()).join(" ") || null : null;
-    return [{ contact_id: String(c.id), reference: String(c.reference), role: String(p.role), nom }];
+    return [{ contact_id: String(c.id), reference: String(c.reference), role: String(p.role), nom: avecNoms ? nomComplet(c) : null }];
   });
 }
 
@@ -121,11 +138,12 @@ export async function lireContexte(
     let partieAffaireId: string | null = null;
     let partieContactRef: string | null = null;
     if (refs.dossier) {
-      const { data } = await svc
+      const { data, error } = await svc
         .from("kyc_dossiers")
         .select("id,reference,partie:crm_parties(affaire_id,contact:crm_contacts!crm_parties_contact_id_fkey(reference))")
         .eq("reference", refs.dossier)
         .maybeSingle();
+      if (error) throw new RefusLecture("base");
       if (!data) return { ok: false, erreur: "introuvable" };
       const d = data as Ligne;
       const partie = un(d.partie as Ligne | Ligne[] | null);
@@ -137,7 +155,8 @@ export async function lireContexte(
     let affaire: Ligne | null = null;
     if (refs.affaire || partieAffaireId) {
       const q = svc.from("crm_affaires").select("id,reference,prix,date_compromis_prevue");
-      const { data } = await (refs.affaire ? q.eq("reference", refs.affaire) : q.eq("id", partieAffaireId as string)).maybeSingle();
+      const { data, error } = await (refs.affaire ? q.eq("reference", refs.affaire) : q.eq("id", partieAffaireId as string)).maybeSingle();
+      if (error) throw new RefusLecture("base");
       if (!data) return { ok: false, erreur: "introuvable" };
       affaire = data as Ligne;
       if (partieAffaireId && String(affaire.id) !== partieAffaireId) return { ok: false, erreur: "incoherent" };
@@ -159,15 +178,16 @@ export async function lireContexte(
         prix: affaire?.prix === null || affaire?.prix === undefined ? null : Number(affaire.prix),
       },
     };
-  } catch {
-    return { ok: false, erreur: "base" };
+  } catch (e) {
+    return { ok: false, erreur: erreurDe(e) };
   }
 }
 
 /** Identifiant d'une alerte par sa reference. */
 async function alerteParReference(svc: SupabaseClient, reference: string): Promise<{ id: string; statut: StatutAlerte; decision: DecisionAlerte } | null> {
   if (!REF_ALERTE.test(reference)) return null;
-  const { data } = await svc.from("kyc_alertes").select("id,statut,decision").eq("reference", reference).maybeSingle();
+  const { data, error } = await svc.from("kyc_alertes").select("id,statut,decision").eq("reference", reference).maybeSingle();
+  if (error) throw new RefusLecture("base");
   if (!data) return null;
   const d = data as Ligne;
   return { id: String(d.id), statut: d.statut as StatutAlerte, decision: d.decision as DecisionAlerte };
@@ -190,11 +210,12 @@ export async function chargerFiche(svc: SupabaseClient, qui: string, reference: 
     let dossierRef: string | null = null;
     let partieDossier: PersonneAlerte | null = null;
     if (al.dossier_id) {
-      const { data } = await svc
+      const { data, error } = await svc
         .from("kyc_dossiers")
         .select("reference,partie:crm_parties(role,contact:crm_contacts!crm_parties_contact_id_fkey(reference))")
         .eq("id", al.dossier_id as string)
         .maybeSingle();
+      if (error) throw new RefusLecture("base");
       if (data) {
         const d = data as Ligne;
         dossierRef = String(d.reference);
@@ -206,7 +227,8 @@ export async function chargerFiche(svc: SupabaseClient, qui: string, reference: 
     let affaireRef: string | null = null;
     let parties: Awaited<ReturnType<typeof partiesAffaire>> = [];
     if (al.affaire_id) {
-      const { data } = await svc.from("crm_affaires").select("reference").eq("id", al.affaire_id as string).maybeSingle();
+      const { data, error } = await svc.from("crm_affaires").select("reference").eq("id", al.affaire_id as string).maybeSingle();
+      if (error) throw new RefusLecture("base");
       affaireRef = data ? String((data as Ligne).reference) : null;
       parties = await partiesAffaire(svc, al.affaire_id as string, opts.avecNoms === true);
     }
@@ -220,11 +242,13 @@ export async function chargerFiche(svc: SupabaseClient, qui: string, reference: 
     }
     if (inconnus.length) {
       const champs = opts.avecNoms ? "id,reference,nom,prenom" : "id,reference";
-      const { data } = await svc.from("crm_contacts").select(champs).in("id", inconnus);
-      for (const c of (data ?? []) as unknown as Ligne[]) {
-        const oc = opts.avecNoms ? (ouvrir("crm_contacts", c) as Ligne) : c;
-        const nom = opts.avecNoms ? [oc.prenom, oc.nom].filter((x) => typeof x === "string" && x.trim()).join(" ") || null : undefined;
-        personnes.push({ reference: String(c.reference), role: null, ...(opts.avecNoms ? { nom } : {}) });
+      const { data, error } = await svc.from("crm_contacts").select(champs).in("id", inconnus);
+      if (error || !data) throw new RefusLecture("base");
+      const lus = new Map((data as unknown as Ligne[]).map((c) => [String(c.id), c]));
+      for (const id of inconnus) {
+        const c = lus.get(id);
+        // Fiche de contact absente : la personne reste citee, par son numero.
+        personnes.push({ reference: c ? String(c.reference) : id, role: null, ...(opts.avecNoms ? { nom: c ? nomComplet(c) : null } : {}) });
       }
     }
     if (partieDossier && opts.avecNoms) {
@@ -259,8 +283,8 @@ export async function chargerFiche(svc: SupabaseClient, qui: string, reference: 
         personnes,
       },
     };
-  } catch {
-    return { ok: false, erreur: "base" };
+  } catch (e) {
+    return { ok: false, erreur: erreurDe(e) };
   }
 }
 
@@ -325,9 +349,13 @@ export async function creerSignalement(svc: SupabaseClient, qui: string, s: Sais
     } else if (s.personnes.length) {
       return { ok: false, erreur: "personne" };
     }
+    // Numero choisi ici : la trace part AVANT l'ecriture (audit C18). La
+    // reference AL- est attribuee ensuite par la base.
+    const id = randomUUID();
     let ligne: Ligne;
     try {
       ligne = sceller("kyc_alertes", {
+        id,
         signale_par: String(qui).trim().toLowerCase().slice(0, 200) || "inconnu",
         dossier_id: dossierId,
         affaire_id: affaireId,
@@ -340,11 +368,10 @@ export async function creerSignalement(svc: SupabaseClient, qui: string, s: Sais
     } catch {
       return { ok: false, erreur: "cle_absente" };
     }
+    if (!(await journaliser(svc, { qui, objet: "alerte", action: "creation", cible_id: id }))) return { ok: false, erreur: "journal" };
     const { data, error } = await svc.from("kyc_alertes").insert(ligne).select("id,reference").single();
     if (error || !data) return { ok: false, erreur: "base" };
     const cree = data as Ligne;
-    const trace = await journaliser(svc, { qui, objet: "alerte", action: "creation", cible_id: String(cree.id), cible_reference: String(cree.reference) });
-    if (!trace) console.error("[alertes] creation non journalisee");
     return { ok: true, reference: (await estResponsable(svc, qui)) ? String(cree.reference) : null };
   } catch {
     return { ok: false, erreur: "base" };

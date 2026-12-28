@@ -3541,7 +3541,7 @@
       "assembling": "Anlagen werden zusammengefügt…",
       "done": "Werteinschätzung heruntergeladen ({size} KB).",
       "err_rate": "Zu viele Werteinschätzungen in kurzer Zeit: Warten Sie einige Minuten und versuchen Sie es erneut.",
-      "err_assemble": "Das Zusammenfügen der Anlagen ist fehlgeschlagen: {detail}"
+      "err_assemble": "Das Zusammenfügen der Anlagen ist fehlgeschlagen. Entfernen Sie die zuletzt hinzugefügte Anlage und versuchen Sie es erneut."
     }
   },
   "admin_workflow": {
@@ -7271,6 +7271,7 @@
     "resume_titre": "Zusammenfassung zum Übertragen in goAML",
     "copier": "Kopieren",
     "copie": "Kopiert.",
+    "copie_echec": "Kopieren nicht möglich: markiere den Text und kopiere ihn von Hand.",
     "sanctions_titre": "Wenn eine Person auf einer Sanktionsliste steht",
     "sanctions_1": "Nichts ausführen und die Transaktion sperren.",
     "sanctions_2": "Die betroffenen Gelder einfrieren.",

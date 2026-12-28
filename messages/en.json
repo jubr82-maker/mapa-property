@@ -3541,7 +3541,7 @@
       "assembling": "Assembling the appendices…",
       "done": "Opinion downloaded ({size} KB).",
       "err_rate": "Too many opinions generated in a short time: wait a few minutes, then retry.",
-      "err_assemble": "Assembling the appendices failed: {detail}"
+      "err_assemble": "Assembling the appendices failed. Remove the last appendix you added, then try again."
     }
   },
   "admin_workflow": {
@@ -7273,6 +7273,7 @@
     "resume_titre": "Summary to copy into goAML",
     "copier": "Copy",
     "copie": "Copied.",
+    "copie_echec": "Copy not possible: select the text and copy it by hand.",
     "sanctions_titre": "If a person is on a sanctions list",
     "sanctions_1": "Do not carry out anything and block the transaction.",
     "sanctions_2": "Freeze the funds concerned.",

@@ -16,11 +16,13 @@ Un seul état par défaut : CORRIGÉ, PRÉPARÉ POUR JULIEN, RESTANT, FAUX DÉFA
 | I168, I169, I170 | CORRIGÉ | Lecture en panne : ni liste vide, ni dossier vide, ni « 0 », ni filtrage annoncé comme fait ; une seule liste de sanctions disponible est dite à l'écran. Même contrôle. |
 | IA21 | CORRIGÉ | Pièces et preuves : 4 Mo au plus, dit avant l'envoi (l'hébergeur coupe à 4,5 Mo). Même contrôle. |
 | E10, I174, E26 | CORRIGÉ | Écriture en panne après un dépôt : le nouveau fichier est retiré (pièces, preuve PPE, documents signés). Pièce remplacée : l'ancien chemin est noté au journal. Dépôt RBE de la fiche contact : demande au lot 1. |
+| IA20 | CORRIGÉ | Résumé goAML et fiche d'alerte : une lecture en panne ou un nom illisible les refuse, jamais une personne en moins ; registre en panne sans « 0 alerte ». `scripts/test-audit-2-alertes.mts` : 5 échecs avant, 6 réussites après. |
 
 ## Mineurs
 
 | Défaut | État | Preuve |
 |---|---|---|
+| C18, IA25 | CORRIGÉ | Signalement : la trace est écrite avant l'alerte (reliée par son numéro) ; connexion coupée ou copie impossible dites à l'écran, la saisie reste. Même contrôle. |
 | C15, E37 | CORRIGÉ | Preuve PPE refusée si le contact n'est pas la personne du dossier ; pas de doublon de pièce si la lecture échoue ; « Reçue » sans fichier est dit à l'écran. `scripts/test-audit-2-dossiers.mts`. |
 | H35 | CORRIGÉ | Textes ajoutés pour les codes modèle d'e-mail, accord et refus des envois, anonymisation. `scripts/test-chantier2b-dossier.mts` échouait, passe après. |
 | C11, C13 | CORRIGÉ | Changement de statut d'une affaire noté au journal avant l'écriture ; affaire absente : « introuvable ». Même contrôle. |
