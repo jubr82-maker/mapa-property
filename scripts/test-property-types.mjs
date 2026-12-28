@@ -2,29 +2,14 @@
 /**
  * Tests unitaires lib/property-types.ts + lib/taxonomy/property-types.ts
  * (taxonomie hiérarchique unique). Lancement : pnpm test:types
- * (re-spawn via tsx pour le path .ts)
+ * (node --import tsx scripts/test-property-types.mjs)
  */
 import { strict as assert } from "node:assert";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const root = join(__dirname, "..");
-
-if (!process.env.__TSX__) {
-  const r = spawnSync(
-    "npx",
-    ["tsx", join(__dirname, "test-property-types.mjs")],
-    { stdio: "inherit", cwd: root, env: { ...process.env, __TSX__: "1" } },
-  );
-  process.exit(r.status ?? 1);
-}
 
 const { TYPE_GROUPS, getTypeGroup, getEquivalentTypes, matchesTypeQuery } =
-  await import(join(root, "lib", "property-types.ts"));
+  await import("../lib/property-types.ts");
 const { expandType, PARENT_TO_CHILDREN, CHILD_TO_PARENT } = await import(
-  join(root, "lib", "taxonomy", "property-types.ts")
+  "../lib/taxonomy/property-types.ts"
 );
 
 let n = 0;
@@ -33,7 +18,7 @@ const ok = (m) => {
   console.log(`  ✅ ${m}`);
 };
 
-// ─── TYPE_GROUPS — 8 familles de la taxonomie ───
+// ─── TYPE_GROUPS — 9 familles de la taxonomie ───
 assert.deepEqual(
   Object.keys(TYPE_GROUPS).sort(),
   [

@@ -994,7 +994,10 @@ await test("règles : pas d'IA dans l'import, pas d'adresse ni téléphone de MA
   for (const l of ["fr", "en", "de"]) {
     const s = lire(`messages/${l}.json`);
     assert.ok(!/@mapaproperty\.lu/i.test(s), `e-mail MAPA dans messages/${l}.json`);
-    assert.ok(!/\+352\s?\d{2,3}\s?\d{2,3}\s?\d{2,3}/.test(s), `telephone dans messages/${l}.json`);
+    // Seul numéro permis : la forme visiblement fausse « +352 000 000 0NN »
+    // (exemple montré dans Protection des noms). Tout autre numéro échoue.
+    const numeros = [...s.matchAll(/(?:\+|\b00)352(?:[\s.-]?\d){6,9}/g)].map((m) => m[0].replace(/\D/g, "").replace(/^00/, ""));
+    assert.equal(numeros.filter((n) => !/^3520000000\d{2}$/.test(n)).length, 0, `telephone dans messages/${l}.json`);
     assert.ok(!/[–—]/.test(JSON.stringify(JSON.parse(s).admin_import)), "tiret long");
   }
   // Envoi d'un lot au serveur : 40 lignes au plus (messages de 8000 caracteres : sous la limite de 4,5 Mo).

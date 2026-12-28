@@ -1,7 +1,7 @@
 // Namespaces next-intl lus par des composants client, par point d'entree
 // public (oct. 2026, quotas Vercel). Utilise par scripts/seo/test-client-messages.mts
 // pour verifier que chaque page recoit exactement ce que ses composants lisent.
-import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname, normalize } from "node:path";
 
 const root = join(import.meta.dirname, "..", "..");

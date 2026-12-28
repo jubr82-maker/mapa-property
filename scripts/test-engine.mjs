@@ -14,25 +14,56 @@ process.env.TSX_RUNNING = "1";
 // moins 7,5 % sur le nouveau resultat (anciennes cibles en commentaire de
 // chaque cas). Les 3 cas de ventes reelles (C7_A, C7_B, C7_C) et les autres
 // cas passent sans modification. Annee de calcul fournie : 2026.
-const { estimate } = await import(
-  "/Users/julienbrebion/Projects-Claude/mapa-property-nextjs/lib/estimation/engine.ts"
-);
+const { estimate } = await import("../lib/estimation/engine.ts");
 
+let reussis = 0;
+let echecs = 0;
+const compter = (bon) => {
+  if (bon) reussis++;
+  else echecs++;
+  return bon ? "PASS" : "FAIL";
+};
+
+// Montant exact rendu aujourd'hui par le moteur, a l'euro pres (28 dec. 2026).
+// Les cibles larges ci-dessous laissaient passer un coefficient change de
+// quelques pour cent. Un moteur change volontairement demande donc de relire
+// ces montants.
+const MONTANTS = {
+  C1: 1123017,
+  C2: 1594765,
+  C3: 1208614,
+  C5: 489774,
+  "7V2": 733889,
+  8: 1244619,
+  9: 1712072,
+  10: 479013,
+  11: 2130604,
+  "11b": 1900204,
+  C7_A: 565763,
+  C7_B: 596948,
+  C7_C: 774678,
+};
+
+// Sans cible : le pays n'est pas couvert, et seul ce refus precis est accepte.
 function show(label, inp, targetLow, targetHigh) {
-  // 16 dec. 2026 : annee de calcul fournie en entree (2026 pour ces cas).
-  const r = estimate({ asOfYear: 2026, ...inp });
-  if (r.error) {
-    const pass =
-      label.startsWith("12") ||
-      label.startsWith("13") ||
-      label.startsWith("14");
-    const status = pass ? "PASS" : "FAIL";
-    console.log(`[${status}] ${label} => ${r.error}`);
+  let r;
+  try {
+    // 16 dec. 2026 : annee de calcul fournie en entree (2026 pour ces cas).
+    r = estimate({ asOfYear: 2026, ...inp });
+  } catch (e) {
+    console.log(`[${compter(false)}] ${label} => erreur levee : ${e.message}`);
+    return;
+  }
+  if (r.error || targetLow === undefined) {
+    const attendu = targetLow === undefined && r.error === "COUNTRY_NOT_COVERED";
+    console.log(`[${compter(attendu)}] ${label} => ${r.error ?? "un prix a ete rendu"}`);
     return;
   }
   const c = r.client_output;
   const inRange = c.price_mid >= targetLow && c.price_mid <= targetHigh;
-  const status = inRange ? "PASS" : "FAIL";
+  const montant = MONTANTS[label.split(" ")[0]];
+  const status = compter(inRange && c.price_mid === montant);
+  if (c.price_mid !== montant) console.log(`  montant attendu : ${montant}, rendu : ${c.price_mid}`);
   const ecart = (
     ((c.price_mid - (targetLow + targetHigh) / 2) /
       ((targetLow + targetHigh) / 2)) *
@@ -343,3 +374,7 @@ show(
   679000,
   790000,
 );
+
+const CAS = 16;
+console.log(`\n${reussis} PASS, ${echecs} FAIL (${CAS} cas attendus)`);
+if (echecs > 0 || reussis !== CAS) process.exit(1);

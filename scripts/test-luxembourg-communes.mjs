@@ -1,27 +1,13 @@
 #!/usr/bin/env node
 /**
  * Tests unitaires lib/geo/luxembourg-communes.ts (Sprint C13-bis C3).
- * Lancement : pnpm test:geo (re-spawn via tsx).
+ * Lancement : pnpm test:geo
+ * (node --import tsx scripts/test-luxembourg-communes.mjs).
  */
 import { strict as assert } from "node:assert";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const root = join(__dirname, "..");
-
-if (!process.env.__TSX__) {
-  const r = spawnSync(
-    "npx",
-    ["tsx", join(__dirname, "test-luxembourg-communes.mjs")],
-    { stdio: "inherit", cwd: root, env: { ...process.env, __TSX__: "1" } },
-  );
-  process.exit(r.status ?? 1);
-}
 
 const { LOCALITIES, haversineKm, getLocalityCoords } = await import(
-  join(root, "lib", "geo", "luxembourg-communes.ts")
+  "../lib/geo/luxembourg-communes.ts"
 );
 
 let n = 0;

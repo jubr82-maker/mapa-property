@@ -25,7 +25,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   if (url.origin === FAKE_SUPABASE_URL && (init?.method ?? "GET") === "GET" && Number(url.searchParams.get("limit") ?? 1e9) > 1000) url.searchParams.set("limit", "1000");
   return suite(url, init);
 }) as typeof fetch;
-let reponse = JSON.stringify({ found: false, answer: "", sources: [] });
+const reponse = JSON.stringify({ found: false, answer: "", sources: [] });
 db.external = (url) => (url.hostname === "api.anthropic.com" ? Response.json({ content: [{ type: "text", text: reponse }], stop_reason: "end_turn", usage: { input_tokens: 1000, output_tokens: 10 } }) : undefined);
 const appels = () => db.externalCalls.filter((c) => c.url.includes("anthropic")).length;
 

@@ -9,14 +9,20 @@ const root = join(import.meta.dirname, "..");
 const lire = (p: string) => readFileSync(join(root, p), "utf8");
 let ok = 0;
 let ko = 0;
-const test = (nom: string, fn: () => void) => {
-  try {
-    fn();
-    ok++;
-    console.log(`PASS ${nom}`);
-  } catch (e) {
-    ko++;
-    console.log(`FAIL ${nom}\n  ${e instanceof Error ? e.message : e}`);
+// Les essais sont ranges puis lances a la fin, un par un et attendus : un
+// essai asynchrone qui echoue compte donc bien comme un echec.
+const essais: [string, () => void | Promise<void>][] = [];
+const test = (nom: string, fn: () => void | Promise<void>) => { essais.push([nom, fn]); };
+const lancer = async () => {
+  for (const [nom, fn] of essais) {
+    try {
+      await fn();
+      ok++;
+      console.log(`PASS ${nom}`);
+    } catch (e) {
+      ko++;
+      console.log(`FAIL ${nom}\n  ${e instanceof Error ? e.message : e}`);
+    }
   }
 };
 
@@ -25,7 +31,6 @@ const O = await import("../lib/data/observatoire-appartements");
 const A = await import("../lib/data/observatoire-appartements-affines");
 const M = await import("../lib/email/estimation-emails");
 const Z = await import("../lib/estimation/land-zones");
-const P = await import("../lib/estimation/parking-coeff");
 const { resolveLuxembourgLocation, findOfficialCommune, normalizeCommune } = await import("../lib/estimation/coverage");
 const { VDL_QUARTIERS_PRICES } = await import("../lib/data/luxembourg-prices");
 
@@ -35,7 +40,37 @@ type Res = import("../lib/estimation/engine").EstimationResult;
 // les cas de test la fixent a 2026.
 const ANNEE = 2026;
 const run = (i: Partial<Inp>): Res => E.estimate({ country: "LU", type: "appartement", commune: "Strassen", surfaceLiving: 80, state: "good", asOfYear: ANNEE, ...i } as Inp) as Res;
-const det = (r: Res) => r.internal_output.methods.observatoire.details as Record<string, any>;
+// Details lus par ces essais (le moteur les range sans type).
+type Details = {
+  reason: string;
+  surface: number;
+  segment: string;
+  quartier_index: number;
+  source_reference: { commune: string };
+  coef_atypique: number;
+  coef_etat: number;
+  coef_cpe: number;
+  coef_surface: number;
+  coef_etage: number;
+  prix_m2_retenu: number;
+  annexes_detail: { balcon: number; parking: number; cave: number };
+  fourchette_affinee: number[];
+  fourchette_brute: number[];
+  plafond1_m2: number;
+  plafond2_total: number;
+  plafond: number;
+  land_value: number;
+  land_centre_factor?: number;
+  bati_value: number;
+  vetuste: { poste: string; part: number; annee: number; valeur_restante: number }[];
+  ajustement_vetuste_eur: number;
+  terrasses_m2_ponderes: number;
+  terrasses_value: number;
+  piscine_taux: number;
+  parking_ecart_norme: { euros: number; renseigne: boolean };
+  calibrage: { annonce_maisons_source: string; annonce_maisons_m2: number };
+};
+const det = (r: Res) => r.internal_output.methods.observatoire.details as unknown as Details;
 const proche = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) <= eps;
 
 // ---------------------------------------------------------------------------
@@ -428,7 +463,7 @@ test("Phase 4 : facteur d'une maison neuve = 1 ; reference 1985 ; annee de calcu
   const c = maison({ works: [{ category: "cuisine", year: 2024, amount: 0 }] }).client_output.price_mid;
   assert.ok(c > a);
   // Detail interne poste par poste.
-  const v = det(maison()).vetuste as { poste: string; part: number; annee: number; valeur_restante: number }[];
+  const v = det(maison()).vetuste;
   assert.equal(v.length, 10);
   assert.ok(v.every((x) => typeof x.part === "number" && typeof x.annee === "number" && typeof x.valeur_restante === "number"));
 });
@@ -586,9 +621,11 @@ test("Phase 5 : route : champs valides et bornes, annee de calcul fournie, MANUA
 
 test("Phase 7 : mention obligatoire dans le resultat et l'e-mail client, 3 langues", async () => {
   const T: Record<string, string> = {
-    fr: "Ce résultat est une estimation en ligne, donnée à titre indicatif. Pour une estimation professionnelle et précise, nous devons voir le bien et son environnement.",
-    en: "This result is an online estimate, given for information only. For a professional and accurate valuation, we need to see the property and its surroundings.",
-    de: "Dieses Ergebnis ist eine Online-Schätzung und dient nur zur Orientierung. Für eine professionelle und genaue Bewertung müssen wir die Immobilie und ihre Umgebung besichtigen.",
+    // Textes actuels du site. Cet essai n'etait pas attendu : son echec, du a
+    // un changement de texte voulu, est passe inapercu jusqu'au 28 dec. 2026.
+    fr: "Cet avis de valeur en ligne est donné à titre indicatif. Pour l'affiner, nous devons voir le bien et son environnement.",
+    en: "This online valuation is given for information only. To refine it, we need to see the property and its surroundings.",
+    de: "Diese Online-Werteinschätzung dient nur zur Orientierung. Um sie zu verfeinern, müssen wir die Immobilie und ihre Umgebung besichtigen.",
   };
   for (const l of ["fr", "en", "de"]) assert.equal(JSON.parse(lire(`messages/${l}.json`)).estimate_form.online_estimate_notice, T[l], l);
   // 27 dec. 2026 : plus aucun resultat en ligne ; l'e-mail client annonce des
@@ -629,5 +666,6 @@ test("17 dec. 2026 : une villa est une maison (prime de type 1,0), rien d'autre 
   assert.ok(!/villa: 1\.(15|2)\b/.test(eng));
 });
 
+await lancer();
 console.log(`\n${ok} OK, ${ko} ECHEC`);
 process.exit(ko ? 1 : 0);

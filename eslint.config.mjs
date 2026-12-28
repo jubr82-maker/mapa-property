@@ -12,6 +12,13 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Copies de travail, sorties d'essai et brouillons non suivis par git :
+    // ce n'est pas le code du site. Aucune regle n'est baissee.
+    ".claude/**",
+    ".remember/**",
+    "scripts/output/**",
+    "**/._*",
+    "**/_*.tmp.*",
   ]),
 ]);
 

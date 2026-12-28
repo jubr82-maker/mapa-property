@@ -10,7 +10,6 @@ import { emptyListingData } from "../../lib/listing/listing-data";
 import { textToHtml } from "../../lib/listing/template-engine";
 import {
   META_MAX,
-  META_MIN,
   SEO_TITLE_MAX,
   photoAlt,
   propertyPath,

@@ -7,7 +7,6 @@
 
 import http from "node:http";
 import { Duplex } from "node:stream";
-import path from "node:path";
 import next from "next";
 
 export interface InProcessResponse {

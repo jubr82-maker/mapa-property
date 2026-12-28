@@ -28,12 +28,24 @@ Preuve « défaut temporaire » : une petite faute posée dans le code, le contr
 | H12 | CORRIGÉ | scripts/test-helpers/fake-supabase.ts applique tous les filtres et tris comme la vraie base ; un filtre inconnu fait échouer. Contrôle : scripts/test-fausse-base.mts, 7 réussis. Tous les contrôles qui l'utilisent sont relancés. |
 | H29 | CORRIGÉ | 4c1d916. Fiche d'un bien et moteur contrôlés par leur résultat. |
 | H30 | CORRIGÉ | bebfba0. Défaut temporaire : un nom réel glissé dans un essai. VU |
+| H1 | CORRIGÉ | test-engine.mjs : 16 cas exigés, montant exact à l'euro, une erreur levée échoue. Défaut temporaire : prix de départ + 2 %, engine.ts. VU (9 cas) ; les anciennes cibles larges le laissaient passer. |
+| H11 | CORRIGÉ | test-estimateur-2026-12.mts : les essais lancés sans attendre sont attendus un par un ; un essai échouait en silence. 36 réussis. |
+| H15, I9 | CORRIGÉ | lib/acquisition/__tests__/country-rules.test.ts tourne avec tsx (`pnpm test:acquisition`), 34 réussis, montants exacts. Défaut temporaire : taux de la Catalogne, spain.ts. VU |
+| H27 | CORRIGÉ | test-import-apimo.mts et controle-statique-serie4.mts : la bannière est vraiment rendue, trois boutons exigés. Défaut temporaire : bannière cachée dans la page servie. VU |
+| I1, I2 | CORRIGÉ | eslint.config.mjs : dossiers copiés et sorties ignorés, aucune règle baissée. |
+| I15 | CORRIGÉ | Types précis à la place de `any` dans mes contrôles. |
+| I16 | CORRIGÉ | mesure-menu.cjs devient mesure-menu.mjs. |
+| I35, I36 | CORRIGÉ | package.json : `typecheck`, `test:acquisition`, et lancement sans réseau ; tsconfig.json : brouillons et copies exclus. |
+| Téléphones (demande du lot 4) | CORRIGÉ | Cause : tsx lisait `metadata.min.json.js` à la place de `metadata.min.json`, donc tout numéro valable était refusé. Réparé dans test-helpers/json-exact.mjs. Contrôle : test-telephones-sous-tsx.mts, 3 réussis, en échec avant. test-audit-4-estimation.mts essaie un vrai téléphone à travers la route, en 8 secondes. |
+| NON VU : controle-estimateur | CORRIGÉ | Une grande maison doit toucher le plafond. Défaut temporaire : plafond retiré, engine.ts. VU |
+| NON VU : test-engine | CORRIGÉ | Voir H1. |
+| test-luxembourg-communes, test-property-types | CORRIGÉ | Ne relancent plus un autre programme. Défauts temporaires : distance divisée par deux ; duplex sorti des appartements. VU, VU |
 
 Contrôles remis à jour après les corrections des autres lots, sans rien assouplir :
 
 | Contrôle | Cause | Preuve |
 |---|---|---|
-| test-corrections-2, 3, 4, test-mise-en-page | Nouveau plafond de 6 e-mails par heure et par adresse (lot 5) : remis à zéro entre deux essais | 24, 30 et 23 réussis ; test-corrections-2 : voir Demandes |
+| test-corrections-2, 3, 4, test-mise-en-page | Nouveau plafond de 6 e-mails par heure et par adresse (lot 5) : remis à zéro entre deux essais | 23, 30 et 24 réussis ; test-corrections-2 : voir Demandes |
 | test-gardes-actions | La clé du serveur est prise sur place : chaque appel est maintenant vérifié | 7 réussis. VU |
 | test-listing | Écriture de la partie privée d'une recherche (IA80) | 62 réussis. VU |
 | test-etape1b-attaque | Lit le vrai choix de test-tout, plus une ligne de texte | 15 réussis. VU |

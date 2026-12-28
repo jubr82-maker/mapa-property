@@ -39,7 +39,23 @@ const ligne = (cells: string[], w: number[]) => console.log(cells.map((c, i) => 
 const sep = (w: number[]) => ligne(w.map((n) => "-".repeat(n)), w);
 
 type R = EstimationResult;
-const det = (r: R) => r.internal_output.methods.observatoire.details as Record<string, any>;
+// Details lus par ce controle (le moteur les range sans type).
+type Details = {
+  prix_m2_retenu: number;
+  plafond1_m2: number;
+  plafond1_applique: boolean;
+  plafond2_total: number;
+  plafond2_applique: boolean;
+  plafond: number;
+  plafond_applique: boolean;
+  market_coef: number;
+  facteur_vetuste: number;
+  bati_value: number;
+  land_value: number;
+  calibrage: { annonce_maisons_m2: number };
+  vetuste: { poste: string; part: number; annee: number; valeur_restante: number }[];
+};
+const det = (r: R) => r.internal_output.methods.observatoire.details as unknown as Details;
 const apres = (i: Partial<EstimationInputs>) => estimate({ country: "LU", state: "good", asOfYear: ANNEE, ...i } as EstimationInputs) as R;
 const avant = (i: Partial<EstimationInputs>) => ancien.estimate({ country: "LU", state: "good", ...i } as EstimationInputs) as R;
 
@@ -154,7 +170,7 @@ console.log("\ne) Maison de 1975, toiture refaite en 2018, fenetres en 2022 (Ste
   const w = [18, 6, 13, 15, 14];
   ligne(["Poste", "Part", "Annee retenue", "Valeur restante", "Part x restante"], w);
   sep(w);
-  for (const p of d.vetuste as { poste: string; part: number; annee: number; valeur_restante: number }[]) {
+  for (const p of d.vetuste) {
     ligne([p.poste, `${Math.round(p.part * 100)} %`, String(p.annee), `${(p.valeur_restante * 100).toFixed(0)} %`, `${(p.part * p.valeur_restante * 100).toFixed(2)} %`], w);
   }
   console.log(`Facteur de vetuste : ${(d.facteur_vetuste * 100).toFixed(2)} % ; bati ${fmt(d.bati_value)} ; terrain ${fmt(d.land_value)} ; coefficient de commune ${d.market_coef} ; prix ${fmt(r.client_output.price_mid)}`);
@@ -200,6 +216,26 @@ console.log("\n   Maison recente de Steinfort (cas c) sans aucun champ parking, 
     const r = apres(inp);
     ligne([nom, fmt(avantFix(inp).client_output.price_mid), fmt(r.client_output.price_mid), fmt(det(r).plafond)], w);
     if (r.client_output.price_mid > det(r).plafond + 0.5) depassements.push(`f) Steinfort ${nom}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// g) Petites maisons sur de tres grands terrains : sans le plafond, le prix
+//    partirait bien au-dela. Sans ce cas, retirer le plafond des maisons ne se
+//    verrait pas (aucune maison ci-dessus ne l'atteint).
+// ---------------------------------------------------------------------------
+console.log("\ng) Maison de 100 m2, terrain 5 000 m2, neuve, classe A, piscine : le plafond doit jouer.");
+{
+  const w = [18, 11, 11, 3];
+  ligne(["Commune", "Apres", "Plafond", "P"], w);
+  sep(w);
+  for (const commune of ["Steinfort", "Strassen", "Esch-sur-Alzette"]) {
+    const r = apres({ type: "maison", commune, surfaceLiving: 100, surfaceLand: 5000, yearBuilt: 2024, energy: "A", parkingInterior: 2, poolYear: 2024 });
+    const d = det(r);
+    const m = r.client_output.price_mid;
+    ligne([commune, fmt(m), fmt(d.plafond), d.plafond_applique ? "oui" : "non"], w);
+    if (!d.plafond_applique) depassements.push(`g) ${commune} : le plafond des maisons n'a pas joue`);
+    if (!(m <= d.plafond + 0.5)) depassements.push(`g) ${commune} : prix au-dessus du plafond`);
   }
 }
 

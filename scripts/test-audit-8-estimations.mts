@@ -55,12 +55,6 @@ const tousPar = (v: unknown, filtre: (type: unknown) => boolean, vus = new Set<u
   return [...ici, ...(Array.isArray(v) ? v : Object.values((v as { props?: object }).props ?? {})).flatMap((x) => tousPar(x, filtre, vus))];
 };
 const nomme = (nom: string) => (t: unknown) => typeof t === "function" && t.name === nom;
-const textes = (v: unknown, vus = new Set<unknown>()): string => {
-  if (typeof v === "string") return v;
-  if (!v || typeof v !== "object" || vus.has(v)) return "";
-  vus.add(v);
-  return (Array.isArray(v) ? v : Object.values((v as { props?: object }).props ?? {})).map((x) => textes(x, vus)).join(" ");
-};
 
 const ID = "00000000-0000-4000-8000-000000008350";
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(835000 + n).padStart(12, "0")}`;

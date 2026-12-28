@@ -5,9 +5,18 @@
 // serveur et n'appelle aucun reseau. Il ne remplace pas test:security ni
 // test:seo : Julien les lance sur son Mac.
 // Lancement : node --import tsx scripts/controle-statique-serie4.mts
+import "./test-helpers/fake-next";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
+import { createElement, type FunctionComponent } from "react";
+import { renderToString } from "react-dom/server";
 import { clientNamespaces, publicEntries } from "./seo/client-namespaces.mjs";
+
+// Meme exemplaire de next-intl que le composant (.tsx, charge par require).
+const { NextIntlClientProvider } = createRequire(import.meta.url)("next-intl") as typeof import("next-intl");
+const { CookieConsentBanner } = await import("../components/consent/CookieConsentBanner");
+const { CONSENT_DECIDED_SCRIPT } = await import("../lib/consent/decided-script");
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), "utf8");
@@ -101,8 +110,21 @@ if (SERVER_ONLY_NAMESPACES) {
 // test-security.ts:1455-1461 (layout public)
 const pl = read("app/[locale]/layout.tsx");
 check("layout public : messages filtres", /pickMessages\(\(await getMessages\(\)\) as Record<string, unknown>, LAYOUT_CLIENT_NAMESPACES\)/.test(pl));
-const banner = read("components/consent/CookieConsentBanner.tsx");
-check("banniere cookies : rendue dans le HTML, masquee avant affichage si choix", !/setMounted/.test(banner) && /useState\(true\)/.test(banner) && /CONSENT_DECIDED_SCRIPT/.test(pl) && /html\.consent-decided \[data-consent-banner\]/.test(read("app/globals.css")));
+// 28 dec. 2026 : la banniere est vraiment rendue comme le fait le serveur
+// (aucun navigateur, aucun effet) : elle doit etre dans le HTML servi, avec
+// ses trois boutons. Le nom d'une variable du composant ne prouvait rien.
+{
+  const html = renderToString(
+    createElement(
+      NextIntlClientProvider as unknown as FunctionComponent<Record<string, unknown>>,
+      { locale: "fr", messages: JSON.parse(read("messages/fr.json")), timeZone: "Europe/Luxembourg" },
+      createElement(CookieConsentBanner),
+    ),
+  );
+  const boutons = [...html.matchAll(/<button\b/g)].length;
+  check("banniere cookies : rendue dans le HTML servi, avec ses trois boutons", /<div data-consent-banner=/.test(html) && /role="dialog"/.test(html) && boutons === 3, `${boutons} boutons, ${html.length} caracteres`);
+  check("banniere cookies : masquee avant l'affichage si un choix existe", /<script dangerouslySetInnerHTML=\{\{ __html: CONSENT_DECIDED_SCRIPT \}\} \/>/.test(pl) && /html\.consent-decided \[data-consent-banner\]\s*\{[^}]*display:\s*none/.test(read("app/globals.css")) && /classList\.add\(["']consent-decided["']\)/.test(CONSENT_DECIDED_SCRIPT));
+}
 
 // Messages des trois langues : memes cles (parite), aucun tiret long ou moyen dans les textes ajoutes.
 {
@@ -115,11 +137,16 @@ check("banniere cookies : rendue dans le HTML, masquee avant affichage si choix"
     const trop = [...x].filter((k) => !fr.has(k));
     check(`messages : ${l} a les memes cles que fr`, manque.length === 0 && trop.length === 0, `${manque.slice(0, 5).join(", ")} / ${trop.slice(0, 5).join(", ")}`);
   }
-  const nouvelles = ["admin_ia_apercu.refus_barriere_formule", "admin_ia_apercu.refus_barriere_contact", "admin_ia_apercu.refus_barriere_donnee", "admin_ia_apercu.refus_contacts_illisibles", "admin_ia_apercu.passage_en_cause", "admin_ia_apercu.masquer_blocage", "admin_ia_apercu.offmarket_bloquee_formule", "admin_ia_apercu.offmarket_bloquee_contact", "admin_ia_apercu.offmarket_bloquee_donnee", "admin_properties.err_mandate_links_confirm", "admin_properties.err_mandate_links_unreadable", "admin_properties.mandate_change_cancelled", "estimate_questionnaire.see_range", "estimate_questionnaire.contact_note_optional", "estimate_questionnaire.contact_note_detail", "estimate_questionnaire.detail_needs_contact", "estimate_questionnaire.cta_detail", "admin_espace_vendeur.erreur_affaire_terminee", "admin_espace_vendeur.erreur_pas_partie"];
+  const nouvelles = ["admin_ia_apercu.refus_barriere_formule", "admin_ia_apercu.refus_barriere_contact", "admin_ia_apercu.refus_barriere_donnee", "admin_ia_apercu.refus_contacts_illisibles", "admin_ia_apercu.passage_en_cause", "admin_ia_apercu.masquer_blocage", "admin_ia_apercu.offmarket_bloquee_formule", "admin_ia_apercu.offmarket_bloquee_contact", "admin_ia_apercu.offmarket_bloquee_donnee", "admin_properties.err_mandate_links_confirm", "admin_properties.err_mandate_links_unreadable", "admin_properties.mandate_change_cancelled", "estimate_questionnaire.done_title", "estimate_questionnaire.done_1", "estimate_questionnaire.done_2", "estimate_questionnaire.done_spam", "estimate_questionnaire.send_request", "estimate_questionnaire.consent_error", "admin_espace_vendeur.erreur_affaire_terminee", "admin_espace_vendeur.erreur_pas_partie"];
   const get = (o: unknown, k: string) => k.split(".").reduce((a: unknown, x) => (a as Record<string, unknown> | undefined)?.[x], o);
   const tirets = ["fr", "en", "de"].flatMap((l) => nouvelles.filter((k) => /[\u2013\u2014]/.test(String(get(m[l], k) ?? ""))).map((k) => `${l} ${k}`));
   const absents = ["fr", "en", "de"].flatMap((l) => nouvelles.filter((k) => typeof get(m[l], k) !== "string").map((k) => `${l} ${k}`));
   check("textes ajoutes : presents en fr, en, de, sans tiret long ni moyen", tirets.length === 0 && absents.length === 0, [...tirets, ...absents].join(", "));
+  // 27 dec. 2026 : l'estimation ne montre plus de fourchette en ligne. Les
+  // textes de cet ancien ecran ne doivent revenir dans aucune langue.
+  const retires = ["see_range", "contact_note_optional", "contact_note_detail", "detail_needs_contact", "cta_detail"].map((k) => `estimate_questionnaire.${k}`);
+  const revenus = ["fr", "en", "de"].flatMap((l) => retires.filter((k) => get(m[l], k) !== undefined).map((k) => `${l} ${k}`));
+  check("estimation : textes de l'ancienne fourchette en ligne retires des trois langues", revenus.length === 0, revenus.join(", "));
 }
 
 // test:seo (redirects.spec.ts:81, partie statique) : la page introuvable du site existe pour chaque segment.
