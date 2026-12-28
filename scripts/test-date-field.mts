@@ -12,6 +12,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createRequire } from "node:module";
 import { avancer, controleDate, depuisIso, lireCollage, ouvrirSelecteur, toucheCase, versIso } from "../lib/forms/date-field";
 import { DateField } from "../components/ui/DateField";
+import { luxembourgIsoDate } from "../lib/datetime";
 
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -77,7 +78,12 @@ test("regles min, max et « pas dans le futur » gardees", () => {
   assert.equal(controleDate({ j: "31", m: "12", a: "1899" }, { min: "1900-01-01" }), "avant_min");
   const signer = read("app/admin/conformite/_components/ActionSigner.tsx");
   assert.ok(/<DateField[^>]*name="signe_le"[^>]*max=\{aujourdhui\}[^>]*required/.test(signer), "date de signature : jamais dans le futur");
-  assert.ok(/dateChamp\("champ-date-naissance"[^\n]*aujourdhuiIso\(\)\)/.test(read("app/admin/contacts/_components/ContactForm.tsx")), "naissance : pas dans le futur");
+  // 28 dec. 2026 : le jour est celui de Luxembourg, dernier argument (max) du champ, transmis tel quel a DateField.
+  const contact = read("app/admin/contacts/_components/ContactForm.tsx");
+  assert.ok(/dateChamp\("champ-date-naissance"[^\n]*, luxembourgIsoDate\(\)\)\}/.test(contact), "naissance : pas dans le futur");
+  assert.ok(/import \{[^}]*\bluxembourgIsoDate\b[^}]*\} from "@\/lib\/datetime"/.test(contact), "jour de Luxembourg, fonction commune");
+  assert.ok(/const dateChamp = \([^)]*\([^)]*\) => void, max\?: string\) => \([\s\S]{0,200}?<DateField [^>]*?max=\{max\}/.test(contact), "la limite arrive au champ");
+  assert.equal(luxembourgIsoDate(new Date("2026-12-28T23:30:00Z")), "2026-12-29", "minuit a Luxembourg, pas en UTC");
 });
 test("calendrier : showPicker du champ date cache, sinon clic", () => {
   const appels: string[] = [];

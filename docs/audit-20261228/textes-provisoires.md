@@ -8,7 +8,7 @@ La notice « Vos données personnelles » contient une phrase à valider. Tant q
 
 | Fichier et ligne | Document | Texte exact |
 |---|---|---|
-| `lib/conformite/documents/textes-fr.ts:311` | Notice, français | [PHRASE SUR L'HÉBERGEMENT À VALIDER APRÈS LE CHOIX DE L'HÉBERGEUR] |
+| `lib/conformite/documents/textes-fr.ts:312` | Notice, français | [PHRASE SUR L'HÉBERGEMENT À VALIDER APRÈS LE CHOIX DE L'HÉBERGEUR] |
 | `lib/conformite/documents/textes-en.ts:306` | Notice, anglais | [PHRASE SUR L'HÉBERGEMENT À VALIDER APRÈS LE CHOIX DE L'HÉBERGEUR] (en français dans la version anglaise) |
 | `lib/conformite/documents/textes-de.ts:306` | Notice, allemand | [PHRASE SUR L'HÉBERGEMENT À VALIDER APRÈS LE CHOIX DE L'HÉBERGEUR] (en français dans la version allemande) |
 
@@ -24,9 +24,9 @@ Conditions générales de vente, `/legal/cgv`, encadré affiché aux visiteurs.
 
 | Fichier et ligne | Langue | Texte exact |
 |---|---|---|
-| `lib/legal/cgv.ts:22` | Français | Ces CGV constituent une base de travail rédigée à titre indicatif. Elles doivent impérativement être validées et amendées par un avocat luxembourgeois inscrit au Barreau avant toute utilisation contractuelle effective. MAPA Synergy Sàrl recommande une revue juridique annuelle. |
-| `lib/legal/cgv.ts:24` | Anglais | These Terms are a working draft prepared for information purposes. They must be reviewed and amended by a Luxembourg-admitted lawyer before any effective contractual use. MAPA Synergy Sàrl recommends an annual legal review. |
-| `lib/legal/cgv.ts:26` | Allemand | Diese AGB sind eine zu informativen Zwecken erstellte Arbeitsvorlage. Sie müssen vor jeder tatsächlichen vertraglichen Verwendung von einem in Luxemburg zugelassenen Rechtsanwalt geprüft und ergänzt werden. MAPA Synergy Sàrl empfiehlt eine jährliche Rechtsprüfung. |
+| `lib/legal/cgv.ts:14` | Français | Ces CGV constituent une base de travail rédigée à titre indicatif. Elles doivent impérativement être validées et amendées par un avocat luxembourgeois inscrit au Barreau avant toute utilisation contractuelle effective. MAPA Synergy Sàrl recommande une revue juridique annuelle. |
+| `lib/legal/cgv.ts:16` | Anglais | These Terms are a working draft prepared for information purposes. They must be reviewed and amended by a Luxembourg-admitted lawyer before any effective contractual use. MAPA Synergy Sàrl recommends an annual legal review. |
+| `lib/legal/cgv.ts:18` | Allemand | Diese AGB sind eine zu informativen Zwecken erstellte Arbeitsvorlage. Sie müssen vor jeder tatsächlichen vertraglichen Verwendung von einem in Luxemburg zugelassenen Rechtsanwalt geprüft und ergänzt werden. MAPA Synergy Sàrl empfiehlt eine jährliche Rechtsprüfung. |
 
 ## 3. Notes internes : jamais visibles par un client
 
@@ -35,7 +35,7 @@ Conditions générales de vente, `/legal/cgv`, encadré affiché aux visiteurs.
 | `lib/conformite/documents/textes-fr.ts:4` et `:213` | textes à relire par Julien |
 | `lib/conformite/documents/textes-en.ts:2`, `textes-de.ts:2` | « TRADUCTION A VALIDER ». L'envoi en anglais ou en allemand est déjà bloqué par le réglage de conformité |
 | `lib/conformite/documents/notice.ts:2` | rappel de la phrase d'hébergement |
-| `lib/legal/rgpd.ts:22` | « A VERIFIER PAR JULIEN » : contrats avec les prestataires, non vérifiables dans le dépôt |
+| `lib/legal/rgpd.ts:12` | « A VERIFIER PAR JULIEN » : contrats avec les prestataires, non vérifiables dans le dépôt |
 | `docs/textes-a-valider-etape0.md`, `docs/textes-a-valider-etape1.md` | textes de travail, dont des points sur la page de protection des données déjà en ligne |
 
 Fichiers d'exemple à ne pas envoyer, ils contiennent la phrase entre crochets : `docs/chantier2a/exemples/fr-MAPA-Notice-donnees-personnelles.pdf` et `docs/chantier2a/exemples/de-MAPA-Notice-donnees-personnelles.pdf`.

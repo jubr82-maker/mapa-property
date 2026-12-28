@@ -99,7 +99,9 @@ const plan = await import("../lib/admin/photo-save-plan");
 const ps = await import("../lib/admin/property-photos-save");
 const pimg = await import("../lib/property-images");
 const PID = "11111111-1111-1111-1111-111111111111";
-const S = (n: string) => `https://dutfkblygfvhhwpzxmfz.supabase.co/storage/v1/object/public/property-images/${PID}/${n}.webp`;
+// Stockage du site de ce controle (28 dec. 2026) : une nouvelle photo n'est
+// acceptee que depuis le dossier du bien, sur ce stockage la (E30).
+const S = (n: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/property-images/${PID}/${n}.webp`;
 const A = (n: number) => `https://media.apimo.pro/cache/${n}.jpg`;
 const rowsOf = (db: ReturnType<typeof fakeDb>) => (db.tables.property_images ?? []).filter((r) => r.property_id === PID);
 const publicOf = (db: ReturnType<typeof fakeDb>) => pimg.selectPublicImages(rowsOf(db) as { url: string; sort: number }[]).map((r) => r.url);
@@ -183,7 +185,9 @@ await test("photos : enregistrement interrompu a chaque etape, la galerie n'est 
   for (const step of ["insert", "update", "delete"]) {
     const db = fakeDb(seed().tables, { failOn: (t, op) => t === "property_images" && op === step });
     const r = await ps.savePhotoRows(db, PID, [S("new"), S("c"), S("a")], [S("b")]);
-    assert.equal(r.ok, false, step);
+    // L'arret vient bien de l'etape voulue, pas d'un refus plus tot.
+    assert.equal(r.ok ? "aucun arret" : r.step, step);
+    assert.equal(!r.ok && r.error.code, "XX000", step);
     const visible = publicOf(db);
     assert.ok(visible.length >= 3, `${step} : ${visible.length} photo(s) visibles`);
     assert.ok(visible.includes(S("a")) && visible.includes(S("c")), step);
@@ -219,6 +223,10 @@ await test("photos (controle neutre) : adresse etrangere refusee, amelioration d
   assert.equal(rowsOf(db).length, 5, "rien d'ecrit");
   const other = await ps.savePhotoRows(db, PID, [S("a"), S("b").replace(PID, "22222222-2222-2222-2222-222222222222")], []);
   assert.equal(other.ok, false);
+  // Meme chemin de dossier, mais sur un autre stockage : refuse aussi (E30).
+  const ailleurs = await ps.savePhotoRows(db, PID, [S("a"), S("new").replace("http://127.0.0.1:9", "https://autre-projet.supabase.co")], []);
+  assert.equal(!ailleurs.ok && ailleurs.error.code, "foreign_url");
+  assert.equal(rowsOf(db).length, 5, "toujours rien d'ecrit");
   const pm = read("components/admin/PhotoManager.tsx");
   assert.match(pm, /await exclusive\(async \(\) => \{\s*const res = await enhance\.apply/);
   assert.match(pm, /await exclusive\(async \(\) => \{\s*const res = await enhance\.revert/);
