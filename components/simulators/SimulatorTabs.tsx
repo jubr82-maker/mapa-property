@@ -9,6 +9,8 @@ import type { InterestRates } from "@/lib/types";
 import { formatPercent, formatPrice } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { IconeAlerte } from "@/components/ui/IconeAlerte";
+import { ENDETTEMENT_USUEL, FRAIS_ACQUISITION_CAPACITE } from "@/lib/chiffres-simulateurs";
 
 type RateType = "fixed" | "variable";
 
@@ -239,7 +241,8 @@ function YieldSim() {
 
           {overCap && (
             <p className="rounded-md border border-accent-warm/40 bg-accent-warm/10 p-4 text-sm text-accent-warm">
-              ⚠ {t("alert_5pct")}
+              <IconeAlerte className="mr-1.5 inline-block size-4 align-[-0.15em]" />
+              {t("alert_5pct")}
             </p>
           )}
 
@@ -284,12 +287,12 @@ function CapacitySim({ rates, sourceText }: { rates: RatesJson; sourceText: stri
     }
   };
 
-  const dispo = Math.max(0, (income - charges) * 0.35);
+  const dispo = Math.max(0, (income - charges) * ENDETTEMENT_USUEL);
   const r = displayRate / 100 / 12;
   const n = years * 12;
   const maxBorrow = r === 0 ? dispo * n : (dispo * (1 - Math.pow(1 + r, -n))) / r;
   const totalBudget = maxBorrow + down;
-  const indicativeAcquisition = totalBudget / 1.07; // moins frais notaire
+  const indicativeAcquisition = totalBudget / (1 + FRAIS_ACQUISITION_CAPACITE);
 
   return (
     <section className="rounded-2xl border border-line bg-bg p-5 sm:p-8">

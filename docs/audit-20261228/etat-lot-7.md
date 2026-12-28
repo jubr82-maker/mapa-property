@@ -13,11 +13,22 @@
 | J71 | CORRIGÉ (« à venir ») | trois langues. Le mot « anonymisée » reste : texte proposé avec J2 |
 | I12 (bannière) | CORRIGÉ | `useSyncExternalStore`, plus de `setState` dans l'effet |
 | I99 (store.ts) | CORRIGÉ | commentaire « GA4 à venir » |
+| J22, I47 | CORRIGÉ | page Financement en trois langues. `test-audit-7-simulateurs` : 7 échecs avant, 7 réussites après |
+| J23, I44, I45 | CORRIGÉ | le calcul rend des codes, l'affichage traduit (lignes, notes, alertes) ; mêmes montants vérifiés, même contrôle |
+| J24 | CORRIGÉ | `text-gold-text` à la place du cuivre fixe, même contrôle |
+| J30 | CORRIGÉ dans la page | seule la durée est mesurée, même contrôle. Refus côté serveur : lot 4. Lignes déjà en base : décision de Julien |
+| J36, I51 (simulateurs) | CORRIGÉ | `components/ui/IconeAlerte.tsx`, même contrôle |
+| J17, J46, J67, J68, I53 | PRÉPARÉ POUR JULIEN | `lib/chiffres-simulateurs.ts` : une seule source, chiffres affichés inchangés, accord avec les textes vérifié |
 
 ## Demandes à un autre lot
 
+- **Lot 4**, `app/api/track` : refuser côté serveur les champs `income_monthly`, `charges_monthly`, `down_payment`, `rate_pct`, `capacity_estimated` et `debt_ratio_pct` de `emprunt_simulate` (J30).
 - **Lot 4**, `lib/tracking/track.ts` ligne 150 : `page` envoie encore l'adresse complète, avec le texte tapé dans la recherche. Remplacer `window.location.search` par `rechercheMesuree(window.location.search)` (`lib/consent/mesure.ts`), et appliquer la même fonction côté serveur dans `app/api/track`.
 
 ## Décisions de Julien
+
+- **J30** : faut-il effacer les anciennes mesures `emprunt_simulate`, qui contiennent des revenus et des charges saisis par des visiteurs ? Rien n'a été effacé.
+- **J17, J67, frais d'acquisition** : les textes et l'onglet « Capacité d'emprunt » disent environ 7 % (droits seuls), le plan de financement d'un bien et la page Honoraires disent 8 % (droits et notaire). Quel chiffre afficher partout ? À changer dans `lib/chiffres-simulateurs.ts`, puis dans les textes.
+- **J46, J68, endettement** : 35 % dans trois simulateurs, 40 % dans « Capacité d'emprunt ». Quel seuil retenir ? Même fichier.
 
 ## Refus et écarts

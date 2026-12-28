@@ -51,6 +51,8 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
   if (propertyType === 'new' && isPrimary) {
     // TVA super-réduite 3% sur logement neuf RP (plafond crédit TVA 50 000 €)
     lineItems.push({
+      code: 'tva_neuf',
+      values: { plafond: VAT_NEW_PRIMARY_CAP },
       label: 'TVA logement neuf RP (3 % super-réduite)',
       amount: 0,
       rate: VAT_NEW_PRIMARY_RATE,
@@ -61,6 +63,8 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
 
   lineItems.push({
     label: "Droits d'enregistrement (6 %)",
+    code: 'enregistrement',
+    values: { minimum: MIN_REGISTRATION_FEE },
     amount: Math.round(registrationTax),
     rate: REGISTRATION_RATE,
     isPercentage: true,
@@ -68,6 +72,7 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
   });
   lineItems.push({
     label: 'Droit de transcription (1 %)',
+    code: 'transcription',
     amount: Math.round(transcriptionTax),
     rate: TRANSCRIPTION_RATE,
     isPercentage: true,
@@ -85,6 +90,8 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
     bellegenAkt = Math.min(bellegenAkt, dueDuties);
 
     lineItems.push({
+      code: multiplier === 2 ? 'bellegen_famille' : 'bellegen_seul',
+      values: { credit: BELLEGEN_AKT_PER_BUYER },
       label: `Bëllegen Akt (crédit d'impôt sur les droits, ${multiplier === 2 ? 'couple/famille' : 'acquéreur seul'})`,
       amount: -Math.round(bellegenAkt),
       isPercentage: false,
@@ -96,6 +103,7 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
   const notaryFees = price * NOTARY_AVG_RATE;
   lineItems.push({
     label: 'Frais de notaire (≈ 1 %)',
+    code: 'notaire',
     amount: Math.round(notaryFees),
     rate: NOTARY_AVG_RATE,
     isPercentage: true,
@@ -103,7 +111,9 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
   });
 
   // ── Warning si non résident
+  const warningCodes: string[] = [];
   if (!buyerProfile.isResident) {
+    warningCodes.push('non_resident');
     warnings.push(
       "Non-résident : conditions de financement plus strictes au Luxembourg (LTV plafonné, taux majoré). Bëllegen Akt accessible uniquement si la résidence principale est établie au Luxembourg, sous réserve de la publication de la loi.",
     );
@@ -121,6 +131,7 @@ export function computeLuxembourg(input: AcquisitionInput): AcquisitionResult {
     totalCostPercent: Math.round(totalCostPercent * 100) / 100,
     lineItems,
     warnings,
+    warningCodes,
     sources: SOURCES,
     legalNotice: { ...DEFAULT_LEGAL_NOTICE },
   };

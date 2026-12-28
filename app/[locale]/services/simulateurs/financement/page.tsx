@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { withPageMessages } from "@/components/i18n/withPageMessages";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { FinancingSimulator } from "@/components/simulators/FinancingSimulator";
 import { fetchLatestInterestRates } from "@/lib/data";
 
@@ -27,6 +27,7 @@ async function FinancingPage({
   const { locale } = await params;
   const sp = await searchParams;
   setRequestLocale(locale);
+  const t = await getTranslations({ locale, namespace: "financing_simulator" });
   const rates = await fetchLatestInterestRates();
 
   const initial = {
@@ -44,14 +45,13 @@ async function FinancingPage({
       <div className="page-large">
         <header className="mb-12 max-w-3xl">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-gold-deep">
-            Simulateur de financement
+            {t("eyebrow")}
           </p>
           <h1 className="mt-2 t-h1">
-            Votre acquisition, chiffrée.
+            {t("title")}
           </h1>
           <p className="mt-4 text-base leading-relaxed text-ink-mid">
-            Simulation complète mensualité, frais d&apos;acquisition, capacité
-            empruntable et aides applicables selon le pays.
+            {t("intro")}
           </p>
         </header>
 

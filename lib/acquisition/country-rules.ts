@@ -63,11 +63,13 @@ export function computeAcquisitionCost(
     result.warnings.push(
       "Apport inférieur à 20 % : financement à conditions strictes selon banque (LTV maximum, garanties supplémentaires, profil emprunteur exigeant). Contactez-nous pour conseil personnalisé.",
     );
+    result.warningCodes?.push('apport_faible');
   }
 
   // ── Note importante systématique
   if (!result.notCovered) {
     result.lineItems.push({
+      code: 'note_importante',
       label: 'Note importante',
       amount: 0,
       isPercentage: false,

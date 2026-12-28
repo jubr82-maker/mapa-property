@@ -11,6 +11,7 @@ import { effectiveRates, formatRateMonth, rateBasis } from "@/lib/rates";
 import type { InterestRates } from "@/lib/types";
 import { formatPercent, formatPrice } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
+import { ENDETTEMENT_USUEL } from "@/lib/chiffres-simulateurs";
 import {
   LEGAL_FEES,
   computeAcquisitionCosts,
@@ -146,7 +147,7 @@ export function FinancingSimulator({ initial, rates: row = null }: Props) {
           <Row
             label={t("debt_ratio")}
             value={formatPercent(debtRatio, locale, { decimals: 1 })}
-            warn={debtRatio > 35}
+            warn={debtRatio > ENDETTEMENT_USUEL * 100}
           />
           <hr className="border-line/60" />
           <Row label={t("registration")} value={eur(acquisition.registration)} />

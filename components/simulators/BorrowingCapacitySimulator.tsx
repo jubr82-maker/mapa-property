@@ -7,6 +7,7 @@ import { effectiveRates, formatOfficialRate, formatRateMonth } from "@/lib/rates
 import type { InterestRates } from "@/lib/types";
 import { formatPrice, perMonthSuffix } from "@/lib/format/numbers";
 import { Valeur } from "@/components/ui/Valeur";
+import { ENDETTEMENT_CONFORT, ENDETTEMENT_LIMITE_HAUTE } from "@/lib/chiffres-simulateurs";
 
 /**
  * Calcule la capacité d'emprunt à partir d'une mensualité max et d'un taux annuel.
@@ -30,8 +31,8 @@ function borrowingCapacity(
 // Seuils prudentiels usuels pratiques bancaires LU — PAS d'obligation
 // legale au Luxembourg (le 35% souvent cite est une reference francaise).
 // La CSSF impose un LTV 80% max ; le DSTI reste a la discretion bancaire.
-const MAX_DEBT_RATIO = 0.4; // Limite haute usuelle
-const SAFE_DEBT_RATIO = 0.33; // Zone confort recommandee
+const MAX_DEBT_RATIO = ENDETTEMENT_LIMITE_HAUTE;
+const SAFE_DEBT_RATIO = ENDETTEMENT_CONFORT;
 
 // Montant au format de la langue de la page (dec. 2026 : etait fige en "fr").
 function fmtEur(n: number, locale: string) {
@@ -89,15 +90,9 @@ export function BorrowingCapacitySimulator({ rates: ratesRow = null }: { rates?:
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!computed) return;
-    track("emprunt_simulate", {
-      income_monthly: Number(income) || undefined,
-      charges_monthly: Number(charges) || undefined,
-      down_payment: Number(downPayment) || undefined,
-      duration_years: Number(duration) || undefined,
-      rate_pct: Number(rate) || undefined,
-      capacity_estimated: Math.round(computed.capacity),
-      debt_ratio_pct: Math.round(computed.debtRatio * 100),
-    });
+    // Seule la duree part : revenus, charges, apport et capacite sont des
+    // donnees financieres personnelles, ils restent dans la page (J30).
+    track("emprunt_simulate", { duration_years: Number(duration) || undefined });
   }
 
   const debtClass =

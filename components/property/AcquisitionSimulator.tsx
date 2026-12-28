@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { computeAcquisitionCost } from "@/lib/acquisition/country-rules";
 import type {
   AcquisitionInput,
+  AcquisitionLineItem,
   AcquisitionResult,
 } from "@/lib/acquisition/types";
 import { computeMortgage, computeDebtRatio, getRateForDuration } from "@/lib/finance-sim";
@@ -15,6 +16,8 @@ import { formatDecimal, formatPercent, formatPrice, formatRateFraction } from "@
 import { Valeur } from "@/components/ui/Valeur";
 import { ContactReveal } from "@/components/contact-reveal";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { IconeAlerte } from "@/components/ui/IconeAlerte";
+import { ENDETTEMENT_USUEL } from "@/lib/chiffres-simulateurs";
 
 interface Props {
   price: number;
@@ -76,7 +79,7 @@ function mapCountry(raw: string): string {
 const SUPPORTED_CODES = ["LU"];
 
 /** Disclaimer minimaliste affiché sous le résultat. */
-function MinimalDisclaimer({ locale }: { locale: string }) {
+function MinimalDisclaimer() {
   const t = useTranslations("acquisition_simulator");
   return (
     <p className="mt-4 text-xs italic leading-relaxed text-ink-soft">
@@ -93,7 +96,7 @@ function MinimalDisclaimer({ locale }: { locale: string }) {
 }
 
 /** Boutons de contact : aucun numéro ni nom en SSR (anti-scraping ContactReveal). */
-function ContactButtonsRow({ locale }: { locale: string }) {
+function ContactButtonsRow() {
   const t = useTranslations("acquisition_simulator");
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -151,8 +154,8 @@ export function AcquisitionSimulator({
         <p className="text-sm leading-relaxed text-ink-mid">
           <TexteEntier texte={t("country_not_covered_body")} />
         </p>
-        <ContactButtonsRow locale={locale} />
-        <MinimalDisclaimer locale={locale} />
+        <ContactButtonsRow />
+        <MinimalDisclaimer />
       </section>
     );
   }
@@ -242,7 +245,7 @@ function SimulatorActive({
     durationYears: duration,
   });
 
-  const incomeRequired = mortgage.monthlyPayment / 0.35;
+  const incomeRequired = mortgage.monthlyPayment / ENDETTEMENT_USUEL;
   const debtRatio = computeDebtRatio(mortgage.monthlyPayment, incomeRequired);
 
   // Cas notCovered (pays supporté côté UI mais non calculé — eg. Lex Koller CH)
@@ -254,10 +257,7 @@ function SimulatorActive({
         }`}
       >
         <header className="mb-3">
-          <p
-            className="font-mono text-[10px] uppercase tracking-[0.3em]"
-            style={{ color: COPPER }}
-          >
+          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-text">
             {t("eyebrow")} · {countryLabel}
           </p>
           <h3 className="mt-1 font-display text-lg font-bold text-ink">
@@ -265,20 +265,33 @@ function SimulatorActive({
           </h3>
         </header>
         <p className="text-sm leading-relaxed text-ink-mid">
-          {result.contactMessage}
+          <TexteEntier texte={t("country_not_covered_body")} />
         </p>
-        <ContactButtonsRow locale={locale} />
-        <MinimalDisclaimer locale={locale} />
+        <ContactButtonsRow />
+        <MinimalDisclaimer />
       </section>
     );
   }
 
-  const noteImportante = result.lineItems.find(
-    (li) => li.amount === 0 && li.label === "Note importante",
-  );
-  const lineItemsToDisplay = result.lineItems.filter(
-    (li) => !(li.amount === 0 && li.label === "Note importante"),
-  );
+  // Le calcul rend un code et des nombres ; le texte vient des messages de la
+  // langue de la page (texte francais du calcul seulement sans code connu).
+  const texteDe = (li: AcquisitionLineItem) => {
+    const cle = `postes.${li.code}`;
+    if (!li.code || !t.has(`${cle}.label`)) return { label: li.label, notes: li.notes };
+    const valeurs = Object.fromEntries(
+      Object.entries(li.values ?? {}).map(([k, v]) => [k, typeof v === "number" ? formatPrice(v, locale) : v]),
+    );
+    return {
+      label: t(`${cle}.label`),
+      notes: t.has(`${cle}.note`) ? t(`${cle}.note`, { ...valeurs, pays: countryLabel }) : undefined,
+    };
+  };
+  const alertes = result.warningCodes?.map((c) => t(`alertes.${c}`)) ?? result.warnings;
+  const ligneNote = result.lineItems.find((li) => li.code === "note_importante");
+  const noteImportante = ligneNote && texteDe(ligneNote);
+  const lineItemsToDisplay = result.lineItems
+    .filter((li) => li !== ligneNote)
+    .map((li) => ({ ...li, ...texteDe(li) }));
 
   return (
     <section
@@ -288,12 +301,9 @@ function SimulatorActive({
       style={{ borderColor: `${COPPER}33` }}
     >
       <header className="mb-4">
-        <p
-          className="font-mono text-[10px] uppercase tracking-[0.3em]"
-          style={{ color: COPPER }}
-        >
+        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-text">
           {t("eyebrow")} · {countryLabel}
-          {result.region ? ` · ${result.region}` : ""}
+          {result.region && result.region !== result.countryName ? ` · ${result.region}` : ""}
         </p>
         <h3 className="mt-1 font-display text-lg font-bold text-ink">
           {t("title")}
@@ -436,10 +446,7 @@ function SimulatorActive({
           className="mt-4 rounded-xl border bg-bg-soft p-4"
           style={{ borderColor: `${COPPER}55` }}
         >
-          <p
-            className="font-mono text-[10px] uppercase tracking-[0.3em]"
-            style={{ color: COPPER }}
-          >
+          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-gold-text">
             {noteImportante.label}
           </p>
           <p className="mt-1.5 text-xs leading-relaxed text-ink-mid">
@@ -464,10 +471,7 @@ function SimulatorActive({
             />
           </p>
         </div>
-        <p
-          className="mt-2 font-display text-3xl font-black tracking-tight"
-          style={{ color: COPPER }}
-        >
+        <p className="mt-2 font-display text-3xl font-black tracking-tight text-gold-text">
           {formatPrice(result.totalCost, locale)}
         </p>
       </div>
@@ -498,21 +502,21 @@ function SimulatorActive({
         {t("source_label", { month: formatRateMonth(rateMonth, locale) })}
       </p>
 
-      {result.warnings.length > 0 && (
+      {alertes.length > 0 && (
         <ul className="mt-5 space-y-2 rounded-md border border-yellow-400 bg-yellow-50 p-3 dark:bg-yellow-900/10">
-          {result.warnings.map((w, i) => (
+          {alertes.map((w, i) => (
             <li
               key={i}
               className="flex gap-2 text-[11px] leading-relaxed text-ink-mid"
             >
-              <span aria-hidden className="select-none">⚠️</span>
+              <IconeAlerte className="mt-0.5 size-3.5" />
               <span>{w}</span>
             </li>
           ))}
         </ul>
       )}
 
-      <MinimalDisclaimer locale={locale} />
+      <MinimalDisclaimer />
     </section>
   );
 }
