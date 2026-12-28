@@ -84,7 +84,11 @@ await test("accord : identifiant aleatoire pose (90 jours, path /), puis relu", 
   tracking.track("page_view");
   const sid = jar.get("mp_sess");
   assert.match(sid ?? "", /^[0-9a-f-]{36}$/);
-  assert.ok(journal.some((j) => j.op === "ecriture" && /path=\/;/.test(j.valeur ?? "")));
+  const pose = journal.filter((j) => j.op === "ecriture" && j.valeur?.startsWith("mp_sess=")).at(-1)?.valeur ?? "";
+  assert.match(pose, /; path=\/; SameSite=Lax$/);
+  // Durée écrite dans la politique des cookies : 90 jours, à une minute près.
+  const fin = Date.parse(/; expires=([^;]+);/.exec(pose)?.[1] ?? "");
+  assert.ok(Math.abs(fin - Date.now() - 90 * 86_400_000) < 60_000, `durée : ${(fin - Date.now()) / 86_400_000} jours`);
   assert.equal(tracking.readTrackingSessionId(), sid);
   assert.equal((envois[0] as { session_id: string }).session_id, sid);
 });
