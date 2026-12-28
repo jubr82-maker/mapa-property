@@ -8,7 +8,8 @@
 // SECURITY_VERBOSE=1 montre aussi les controles reussis.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { controlesStatiques } from "./security/controles-statiques";
+import { controlesStatiques, REQUIRED_HEADERS, routesAdmin, routesPlanifiees, walk } from "./security/controles-statiques";
+import { methodesExportees, PAGES_CONNEXION } from "./security/gardes.mjs";
 import { creerMoteur } from "./security/moteur";
 
 /** 28 dec. 2026. A monter avec le projet ; une baisse demande une raison ecrite. */
@@ -45,5 +46,17 @@ await m.partie("Suite de Julien", () => {
   // Le nombre de controles ne baisse pas sans que cela se voie.
   m.check("nombre de controles sans cle", statiques >= MINIMUM, `${statiques} controles, ${MINIMUM} attendus au moins`);
 });
+
+// Nombre que Julien doit lire a la fin de pnpm test:security (tout reussi) :
+// fichier de cles et build (chargement 1, cles 2, build 3, HTML 1, feuille 1,
+// accueil 4), puis les vraies requetes (demarrage 1, routes de l'admin 1 par
+// methode, taches 3 par methode, pages de l'admin 2 chacune et 1, pages
+// publiques 15 et 1, en-tetes 1 chacun et 1).
+{
+  const methodes = (fichiers: string[]) => fichiers.reduce((n, f) => n + methodesExportees(readFileSync(join(import.meta.dirname, "..", f), "utf8")).methodes.length, 0);
+  const pages = walk("app/admin", (p) => /[\\/]page\.tsx$/.test(p)).filter((f) => !Object.hasOwn(PAGES_CONNEXION, f)).length;
+  const requetes = 1 + methodes(routesAdmin()) + 3 * methodes(routesPlanifiees()) + 2 * pages + 1 + 16 + REQUIRED_HEADERS.length + 1;
+  console.log(`Attendu pour pnpm test:security : ${statiques + 12 + requetes} controles, dont ${statiques} essayes ici sans cle (12 sur les cles et le build, ${requetes} avec le site demarre).`);
+}
 
 process.exit(m.resumer((l) => console.log(l), process.env.SECURITY_VERBOSE === "1"));

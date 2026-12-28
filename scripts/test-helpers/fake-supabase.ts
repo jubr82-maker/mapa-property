@@ -3,6 +3,8 @@
 // (/rest/v1/<table> ou /rest/v1/rpc/<fonction>) est servie depuis la
 // memoire, sans reseau. Toute autre requete est refusee (le test echoue
 // s'il tente un appel reseau reel).
+import { colonneAcceptee, colonnesDuDepot } from "./colonnes-sql";
+
 type Row = Record<string, unknown>;
 
 export type FakeDb = {
@@ -162,6 +164,64 @@ function trier(list: Row[], order: string): Row[] {
 
 const RESERVED = new Set(["select", "order", "limit", "offset", "on_conflict", "columns"]);
 
+/** La vraie base ne rend jamais plus de 1 000 lignes par lecture (reglage « Max rows » de Supabase). */
+export const LIGNES_MAX = 1000;
+
+/**
+ * Colonnes inconnues (28 dec. 2026, H12) : d'apres les fichiers SQL du depot
+ * (colonnes-sql.ts). La requete est refusee avec les memes codes que la vraie
+ * base, et le controle entier sort en echec, meme si le code avale l'erreur.
+ */
+const colonnesAbsentes: string[] = [];
+process.on("exit", () => {
+  if (!colonnesAbsentes.length) return;
+  process.stderr.write(`FAIL fausse base : colonne(s) qu'aucun fichier SQL du depot ne cree : ${[...new Set(colonnesAbsentes)].join(", ")}\n`);
+  process.exitCode = 1;
+});
+/** Pour scripts/test-fausse-base.mts seulement : rend et oublie les colonnes refusees expres. */
+export const colonnesRefusees = (): string[] => colonnesAbsentes.splice(0);
+
+const nomDeColonne = (s: string) => s.replace(/^[\w ]+:(?!:)/, "").split(/->|::|\./)[0].replace(/^"|"$/g, "").trim();
+/** Colonnes citees par une lecture : [table, colonne]. */
+function colonnesDuSelect(table: string, select: string): [string, string][] {
+  return couper(select).flatMap((brut): [string, string][] => {
+    const s = brut.trim();
+    const joint = s.match(/^(?:\.\.\.)?(?:[\w ]+:)?(\w+)(?:!\w+)*\(([\s\S]*)\)$/);
+    if (joint) return colonnesDuSelect(joint[1], joint[2]);
+    return !s || s === "*" || /\(\)/.test(s) ? [] : [[table, nomDeColonne(s)]];
+  });
+}
+function colonnesDuGroupe(v: string): string[] {
+  return couper(v.replace(/^\(|\)$/g, "")).flatMap((t) => {
+    const g = t.match(/^(?:not\.)?(?:or|and)\(([\s\S]*)\)$/);
+    return g ? colonnesDuGroupe(`(${g[1]})`) : [t.slice(0, Math.max(0, t.search(/\.(not\.)?(eq|neq|gte?|lte?|i?like|i?match|is|in|cs|cd|ov)\./)))];
+  });
+}
+function colonneInconnue(table: string, url: URL, corps: unknown): { ecriture: boolean; table: string; colonne: string } | null {
+  const connues = colonnesDuDepot();
+  const lues: [string, string][] = colonnesDuSelect(table, url.searchParams.get("select") ?? "");
+  /** « col », « col->>cle » ou « jointe.col ». */
+  const citer = (k: string) => {
+    const j = k.match(/^(\w+)(?:!\w+)*\.(\w+)/);
+    lues.push(j ? [j[1], j[2]] : [table, nomDeColonne(k)]);
+  };
+  for (const [k, v] of url.searchParams) {
+    const r = k.match(/^(?:(\w+)\.)?(?:not\.)?(order|limit|offset|or|and)$/);
+    const cible = r?.[1] ?? table;
+    if (r?.[2] === "order") for (const c of couper(v)) { const p = c.replace(/(?:\.(?:asc|desc|nullsfirst|nullslast))+$/, "").replace(/^(\w+)\((.*)\)$/, "$1.$2"); if (r[1]) lues.push([cible, nomDeColonne(p)]); else citer(p); }
+    else if (r && /^(or|and)$/.test(r[2])) for (const c of colonnesDuGroupe(v)) { if (r[1]) lues.push([cible, nomDeColonne(c)]); else if (c) citer(c); }
+    else if (k === "on_conflict") for (const c of v.split(",")) citer(c);
+    else if (!r && !RESERVED.has(k)) citer(k);
+  }
+  const absente = ([t, c]: [string, string]) => Boolean(c) && c !== "*" && connues.has(t) && !connues.get(t)!.has(c) && !colonneAcceptee(t, c);
+  const lue = lues.find(absente);
+  const ecrite = (Array.isArray(corps) ? corps : corps ? [corps] : []).flatMap((l) => Object.keys(l as Row)).map((c): [string, string] => [table, c]).find(absente);
+  const trouvee = ecrite ?? lue;
+  if (!trouvee) return null;
+  colonnesAbsentes.push(trouvee.join("."));
+  return { ecriture: Boolean(ecrite), table: trouvee[0], colonne: trouvee[1] };
+}
+
 export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb {
   const db: FakeDb = { tables: structuredClone(initial), missing: new Set(), rpc: {}, calls: [], blocked: [], externalCalls: [], unique: {}, storage: {}, defauts: {} };
   let seq = 1000;
@@ -224,6 +284,9 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
     const table = parts[0];
     db.calls.push(`${table}:${method}`);
     if (db.missing.has(table)) return json({ code: "PGRST205", message: "table absente" }, 404);
+    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    const absente = colonneInconnue(table, url, body);
+    if (absente) return absente.ecriture ? json({ code: "PGRST204", message: `Could not find the '${absente.colonne}' column of '${absente.table}' in the schema cache` }, 400) : json({ code: "42703", message: `column ${absente.table}.${absente.colonne} does not exist` }, 400);
     const rows = (db.tables[table] ??= []);
     const filters: [string, string][] = [];
     // Reglages d'une ressource jointe (« crm_parties.order ») et filtres sur
@@ -269,14 +332,14 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
       const offset = url.searchParams.get("offset");
       if (offset) list = list.slice(Number(offset));
       const limit = url.searchParams.get("limit");
-      if (limit) list = list.slice(0, Number(limit));
+      // Au plus 1 000 lignes, meme sans limite ou avec une limite plus haute (H12).
+      list = list.slice(0, limit ? Math.min(Number(limit), LIGNES_MAX) : LIGNES_MAX);
       const res = out(list);
       if (method === "HEAD" || (headers.get("prefer") ?? "").includes("count=")) {
         return new Response(method === "HEAD" ? null : await res.text(), { status: res.status, headers: { "content-type": "application/json", "content-range": `0-${list.length}/${rows.filter(match).length}` } });
       }
       return res;
     }
-    const body = init?.body ? JSON.parse(String(init.body)) : null;
     const prefer = headers.get("prefer") ?? "";
     const wantReturn = prefer.includes("return=representation");
     if (method === "POST") {
@@ -294,7 +357,9 @@ export function installFakeSupabase(initial: Record<string, Row[]> = {}): FakeDb
         if (conflict && prefer.includes("resolution=ignore-duplicates") && rows.some((x) => conflict.split(",").every((k) => String(x[k]) === String(r[k])))) continue;
         const uk = db.unique[table]?.split(",") ?? [];
         if (uk.length && uk.every((k) => r[k] !== undefined && r[k] !== null) && rows.some((x) => uk.every((k) => String(x[k]) === String(r[k])))) return json({ code: "23505", message: "duplicate key" }, 409);
-        const row = { ...db.defauts[table]?.(), id: r.id ?? String(seq++), created_at: r.created_at ?? new Date().toISOString(), ...r };
+        // « id » et « created_at » poses par la base, seulement si la table les a.
+        const a = (c: string) => colonnesDuDepot().get(table)?.has(c) ?? true;
+        const row: Row = { ...db.defauts[table]?.(), ...(a("id") ? { id: r.id ?? String(seq++) } : {}), ...(a("created_at") ? { created_at: r.created_at ?? new Date().toISOString() } : {}), ...r };
         rows.push(row);
         inserted.push({ ...row });
       }

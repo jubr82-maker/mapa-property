@@ -3,8 +3,11 @@
 // Vrai client Supabase, base en memoire, donnees inventees, aucun reseau.
 // Lancement : node --import tsx scripts/test-fausse-base.mts
 import { strict as assert } from "node:assert";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { FAKE_SUPABASE_URL, filtresRefuses, installFakeSupabase } from "./test-helpers/fake-supabase";
+import { colonneAcceptee, colonnesDuDepot, EXCEPTIONS, HORS_DEPOT, lireColonnes } from "./test-helpers/colonnes-sql";
+import { colonnesRefusees, FAKE_SUPABASE_URL, filtresRefuses, installFakeSupabase } from "./test-helpers/fake-supabase";
 
 let ok = 0;
 let ko = 0;
@@ -77,6 +80,43 @@ await test("filtre inconnu : la requete echoue et le controle le sait, meme si l
   await T().or("nom.fts.deux");
   // Le client Supabase reessaie plusieurs fois : chaque filtre compte une fois.
   assert.deepEqual([...new Set(filtresRefuses())],["fts", "or(nom.fts.deux)"]);
+});
+await test("colonnes : lues dans les fichiers SQL du depot ; aucune liste pour les tables creees hors du depot", async () => {
+  const lues = lireColonnes([
+    "CREATE TABLE IF NOT EXISTS public.a (\n  id uuid PRIMARY KEY, -- cle, unique\n  n numeric(10,2) DEFAULT 0,\n  CONSTRAINT x CHECK (n > 0),\n  UNIQUE (id, n)\n);\nCREATE TABLE b (LIKE public.a);\nCREATE TABLE leads (id uuid);",
+    "ALTER TABLE public.a ADD COLUMN IF NOT EXISTS c text, ADD COLUMN d int;\nALTER TABLE public.inconnue ADD COLUMN z text;\nDO $$ BEGIN FOREACH t IN ARRAY ARRAY['a','b'] LOOP EXECUTE format('ALTER TABLE public.%I ADD COLUMN IF NOT EXISTS e text', t); END LOOP; END $$;",
+  ]);
+  assert.deepEqual([...lues].map(([t, c]) => [t, [...c]]), [["a", ["id", "n", "c", "d", "e"]]]);
+  const depot = colonnesDuDepot();
+  assert.ok(depot.size >= 60, `${depot.size} tables`);
+  assert.deepEqual(HORS_DEPOT.filter((t) => depot.has(t)), []);
+  const racine = join(import.meta.dirname, "..");
+  for (const [f, { colonnes, raison }] of Object.entries(EXCEPTIONS)) {
+    assert.ok(existsSync(join(racine, f)) && raison.length > 20, f);
+    // Une exception devenue inutile (colonne creee depuis) est a retirer.
+    for (const c of colonnes) assert.ok(depot.has(c.split(".")[0]) && !depot.get(c.split(".")[0])!.has(c.split(".")[1]), `${f} : ${c}`);
+    assert.ok(colonneAcceptee(...(colonnes[0].split(".") as [string, string]), join(racine, f)) && !colonneAcceptee("crm_contacts", "colonne_fausse", join(racine, f)), f);
+  }
+  console.log(`     ${depot.size} tables verifiees ; non verifiees : ${HORS_DEPOT.join(", ")} ; exceptions : ${Object.entries(EXCEPTIONS).map(([f, e]) => `${f} (${e.colonnes.join(", ")})`).join(", ")}`);
+});
+await test("colonne inconnue : refusee partout ou elle est citee, meme code que la vraie base, et le controle entier le sait", async () => {
+  const C = () => sb.from("crm_contacts");
+  const lectures = [C().select("id,colonne_fausse"), C().select("*").eq("colonne_fausse", 1), C().select("id").order("colonne_fausse"), C().select("id").or("id.eq.1,and(colonne_fausse.is.null,id.eq.2)"), C().select("autre:colonne_fausse"), sb.from("crm_affaires").select("id,crm_contacts!inner(colonne_fausse)"), C().delete().eq("colonne_fausse", 1)];
+  for (const [i, q] of lectures.entries()) assert.equal((await q).error?.code, "42703", `lecture ${i + 1}`);
+  assert.equal((await C().insert({ colonne_fausse: 1 })).error?.code, "PGRST204");
+  assert.equal((await C().update({ colonne_fausse: 1 }).eq("id", "1")).error?.code, "PGRST204");
+  assert.equal(db.tables.crm_contacts?.length ?? 0, 0);
+  assert.deepEqual([...new Set(colonnesRefusees())], ["crm_contacts.colonne_fausse"]);
+  await C().insert({ type_contact: "societe" });
+  assert.deepEqual(Object.keys(db.tables.crm_contacts[0]).sort(), ["id", "type_contact"], "la fausse base n'ajoute pas created_at a une table qui ne l'a pas");
+  assert.equal((await C().select("id,ref:reference,crm_affaires(id)").or("email.is.null,id.eq.1").order("id")).error, null);
+  assert.equal((await sb.from("leads").select("colonne_fausse")).error, null, "table hors du depot : non verifiee");
+  assert.deepEqual(colonnesRefusees(), []);
+});
+await test("1 000 lignes au plus par lecture, avec ou sans limite ; le compte reste entier ; les pages lisent tout", async () => {
+  db.tables.gros = Array.from({ length: 1203 }, (_, i) => ({ id: i }));
+  const G = () => sb.from("gros").select("*", { count: "exact" });
+  assert.deepEqual([(await G()).data?.length, (await G()).count, (await G().limit(5000)).data?.length, (await G().range(1000, 1999)).data?.length, (await G().limit(3)).data?.length], [1000, 1203, 1000, 203, 3]);
 });
 
 console.log(`\n${ok} PASS, ${ko} FAIL`);
