@@ -23,6 +23,7 @@ import {
   type EtatLigne, type EtatSanctions, type LigneControle, type MotifPasLui, type ResultatPresse,
 } from "@/lib/crm/controles-regles";
 import { champsManquants, dans, doitJustifierFonds, nomsAFiltrer, PERSONNES_MAPA, valeursUtiles, type EtatFiche, type PersonneMapa } from "@/lib/crm/fiche";
+import { luxembourgIsoDate } from "@/lib/datetime";
 
 type Brut = Record<string, unknown>;
 export type Declencheur = "bouton" | "modification" | "avant_acte" | "nouvelle_liste";
@@ -133,17 +134,19 @@ async function chargerManuels(svc: SupabaseClient, contactId: string, empreinte:
   });
 }
 
-/** Reponse PPE : fiche (questionnaire recu), sinon un dossier KYC du contact. */
+/**
+ * Reponse PPE, fiche et dossiers KYC du contact reunis : la plus prudente
+ * l'emporte, un « oui » d'un seul cote compte (I158, comme kyc4.ts).
+ */
 async function reponsePpe(svc: SupabaseClient, c: ContactLu): Promise<string | null> {
-  if (c.fiche.ppe_reponse && c.fiche.ppe_reponse !== "sans_reponse") return c.fiche.ppe_reponse;
   const { data: parts, error: eP } = await svc.from("crm_parties").select("id").eq("contact_id", c.id).limit(200);
   if (eP && !sqlAbsent(eP)) throw new ErreurLecture("crm_parties");
   const ids = ((parts as Brut[] | null) ?? []).map((p) => String(p.id));
   if (!ids.length) return c.fiche.ppe_reponse ?? null;
   const { data, error } = await svc.from("kyc_dossiers").select("ppe_reponse").in("partie_id", ids);
   if (error && !sqlAbsent(error)) throw new ErreurLecture("kyc_dossiers");
-  const r = ((data as Brut[] | null) ?? []).map((d) => String(d.ppe_reponse ?? "")).find((x) => x && x !== "sans_reponse");
-  return r ?? c.fiche.ppe_reponse ?? null;
+  const reponses = [c.fiche.ppe_reponse, ...((data as Brut[] | null) ?? []).map((d) => txt(d.ppe_reponse))].filter((x): x is string => !!x && x !== "sans_reponse");
+  return reponses.find((x) => x.startsWith("oui_")) ?? reponses[0] ?? c.fiche.ppe_reponse ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -245,7 +248,7 @@ const ANCRE_EXCLUE =new Set(["piece", "origine_fonds", "banque", "nationalites"]
 /** Calcule les lignes d'un contact (sans rien enregistrer d'autre que les classements automatiques). */
 async function calculerLignes(svc: SupabaseClient, c: ContactLu, qui: string, declencheur: Declencheur, maintenant: Date, profondeur: number): Promise<{ lignes: LigneControle[]; versions: Record<string, string>; empreinte: string }> {
   const empreinte = empreinteDe(c);
-  const aujourdhui = maintenant.toISOString().slice(0, 10);
+  const aujourdhui = luxembourgIsoDate(maintenant);
   const societe = c.type_contact === "societe";
   const [sanctions, manuels, ppe] = await Promise.all([sanctionsDe(svc, c, qui, maintenant), chargerManuels(svc, c.id, empreinte), societe ? Promise.resolve(null) : reponsePpe(svc, c)]);
   const manuel = (k: Manuel["controle"]) => manuels.find((m) => m.controle === k && m.a_jour) ?? null;
@@ -481,11 +484,13 @@ export async function apresModification(svc: SupabaseClient, qui: string, ref: s
 
 /** Societes validees dont la fiche (chiffree) cite ce contact comme representant ou beneficiaire. */
 async function societesValideesLiees(svc: SupabaseClient, ref: string): Promise<ContactLu[]> {
-  const { data, error } = await svc.from("crm_contacts").select("reference").eq("type_contact", "societe").not("valide_le", "is", null).is("fusionne_dans", null).limit(500);
-  if (error) console.error("[crm/controles] societes liees illisibles, leur validation n'est pas revue", { code: error.code });
-  if (error || !data) return [];
+  const societes = await toutLire((de, a) => svc.from("crm_contacts").select("reference").eq("type_contact", "societe").not("valide_le", "is", null).is("fusionne_dans", null).order("reference").range(de, a));
+  if (!societes) {
+    console.error("[crm/controles] societes liees illisibles, leur validation n'est pas revue");
+    return [];
+  }
   const out: ContactLu[] = [];
-  for (const r of data as Brut[]) {
+  for (const r of societes) {
     const lu = await lireContactParReference(svc, String(r.reference));
     const f = lu?.contact.fiche;
     if (lu && f && ((f.representants ?? []).includes(ref) || (f.beneficiaires ?? []).some((b) => b.reference === ref))) out.push(lu.contact);

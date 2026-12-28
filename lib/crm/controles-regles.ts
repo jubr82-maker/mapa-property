@@ -49,11 +49,14 @@ export function dateCompatible(client: string, liste: { a: string; m: string | n
  * Classement d'une correspondance de nom, sans intervention :
  *   1. date de naissance du client connue, l'entree en porte au moins une
  *      lisible et aucune ne concorde : faux positif ;
- *   2. nationalites du client connues, celles de l'entree toutes reconnues
- *      et aucune en commun : faux positif ;
+ *   2. l'entree ne porte AUCUNE date, nationalites du client connues, celles de
+ *      l'entree toutes reconnues et aucune en commun : faux positif ;
  *   3. date de naissance du client inconnue : « ajoute la date » ;
  *   4. sinon les elements concordent : a examiner.
  * Prudence : une date ou un pays illisible dans la liste n'exclut jamais.
+ * Audit I160 (28 dec. 2026) : meme nom et date qui concorde, ou date encore a
+ * comparer, la nationalite seule n'ecarte plus personne. Les listes officielles
+ * la donnent souvent de facon incomplete.
  */
 export function classerCorrespondance(
   client: { date_naissance: string | null; nationalites: readonly string[] },
@@ -65,7 +68,7 @@ export function classerCorrespondance(
       return { decision: "faux_positif", motif: "date_naissance_differente" };
     }
   }
-  if (client.nationalites.length && entree.nationalites.length) {
+  if (!entree.dates_naissance.length && client.nationalites.length && entree.nationalites.length) {
     const codes = entree.nationalites.map(codePaysDepuisNom);
     if (codes.every((c) => c !== null) && !codes.some((c) => client.nationalites.includes(c!))) {
       return { decision: "faux_positif", motif: "nationalite_differente" };

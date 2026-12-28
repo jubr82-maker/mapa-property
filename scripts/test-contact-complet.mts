@@ -101,9 +101,12 @@ await test("sanctions : date de naissance differente -> faux positif automatique
 });
 
 await test("sanctions : nationalite connue absente de l'entree -> faux positif automatique", () => {
-  const r = R.classerCorrespondance({ date_naissance: "1980-05-12", nationalites: ["LU"] }, { dates_naissance: ["1980"], nationalites: ["Iran (Islamic Republic of)"] });
+  const classer = (dates_naissance: string[]) => R.classerCorrespondance({ date_naissance: "1980-05-12", nationalites: ["LU"] }, { dates_naissance, nationalites: ["Iran (Islamic Republic of)"] });
+  const r = classer([]);
   assert.equal(r.decision, "faux_positif");
   assert.equal(r.decision === "faux_positif" && r.motif, "nationalite_differente");
+  // Audit I160 : si la date concorde (annee seule comprise), une personne doit regarder.
+  assert.equal(classer(["1980"]).decision, "a_examiner");
 });
 
 await test("sanctions : date du client inconnue -> « Ajoute la date de naissance »", () => {

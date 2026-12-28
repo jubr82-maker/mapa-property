@@ -194,5 +194,40 @@ await test("I198 : panne pendant un controle : la validation n'est pas retiree a
   assert.ok(db.tables.crm_contacts[0].valide_le);
 });
 
+await test("I158 : « non » sur la fiche mais « oui » dans un dossier : la reponse la plus prudente compte", async () => {
+  for (const [dossiers, etat] of [[["oui_famille"], "a_faire"], [["non", "oui_lui_meme"], "a_faire"], [["non"], "ok"], [["sans_reponse"], "ok"]] as const) {
+    semer([contact(1, "Exemple", "Clientine")]);
+    const partie = db.tables.crm_parties[0];
+    db.tables.crm_parties = dossiers.map((_, i) => ({ ...partie, id: ID(i + 3) }));
+    db.tables.kyc_dossiers = dossiers.map((ppe_reponse, i) => ({ id: ID(i + 5), reference: `KYC-2026-070${i + 5}`, partie_id: ID(i + 3), ppe_reponse }));
+    const r = await K.lancerControles(svc, QUI, REF(1), "bouton", { maintenant: MAINTENANT });
+    assert.ok(r.ok, JSON.stringify(r));
+    assert.equal(ligne(r.valeur.lignes, "ppe").etat, etat, dossiers.join());
+  }
+});
+await test("I160 : meme nom et date qui concorde : la nationalite seule n'ecarte jamais", () => {
+  const c = (date_naissance: string | null, dates_naissance: string[]) => R.classerCorrespondance({ date_naissance, nationalites: ["LU"] }, { dates_naissance, nationalites: ["IR"] }).decision;
+  assert.equal(c("1961-02-03", ["1961-02-03"]), "a_examiner");
+  assert.equal(c("1961-02-03", ["1961"]), "a_examiner", "annee seule");
+  assert.equal(c("1961-02-03", ["vers 1961"]), "a_examiner", "date illisible");
+  assert.equal(c(null, ["1961-02-03"]), "date_manquante", "date du client a demander d'abord");
+  assert.equal(c("1961-02-03", ["1975-01-01"]), "faux_positif", "date differente");
+  assert.equal(c("1961-02-03", []), "faux_positif", "aucune date dans la liste");
+});
+await test("I157 : decisions illisibles : le controle s'arrete, « C'est lui » reste", async () => {
+  semer([contact(1, "Fiktivov", "Ivan")]);
+  db.tables.crm_sanctions_revues = [{ contact_id: ID(1), liste: "ue", identifiant_source: "T.1", decision: "confirme", automatique: false, empreinte_entree: null }];
+  panne.tables.add("crm_sanctions_revues");
+  assert.deepEqual(await K.lancerControles(svc, QUI, REF(1), "bouton", { maintenant: MAINTENANT }), { ok: false, erreur: "lecture" });
+  assert.deepEqual(db.tables.crm_sanctions_revues.map((x) => x.decision), ["confirme"]);
+});
+await test("I159 : personne modifiee, sa societe validee est revue meme au-dela de 500 societes", async () => {
+  const societe = (i: number, plus: Ligne = {}): Ligne => ({ ...contact(1, "Exemple SA", ""), id: `s${i}`, reference: `C-2025-${String(i).padStart(4, "0")}`, type_contact: "societe", ...VALIDE, fiche_complete: null, ...plus });
+  const liee = sceller("crm_contacts", { fiche_complete: JSON.stringify({ representants: [REF(1)] }) });
+  semer([contact(1, "Exemple", "Clientine", { empreinte_controle: "h1:ancienne" }), ...Array.from({ length: 501 }, (_, i) => societe(i + 1)), societe(502, liee)]);
+  const r = await K.apresModification(svc, QUI, REF(1));
+  assert.equal(db.tables.crm_contacts.at(-1)!.valide_le, null, JSON.stringify(r));
+});
+
 console.log(`\n${ok} PASS, ${ko} FAIL`);
 process.exit(ko ? 1 : 0);
