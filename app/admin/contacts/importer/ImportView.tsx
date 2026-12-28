@@ -301,12 +301,12 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
             <Link href="/admin/contacts" className="k-a">{t("fil")}</Link>
           </p>
           <h1 className="k-h1 k-h1-xl">{t("titre")}</h1>
-          <p className="k-sub">{t("intro")}</p>
+          <p className="k-sub"><TexteEntier texte={t("intro")} /></p>
         </div>
       </header>
 
-      {!sql57 ? <p className="k-band k-band-jaune" role="status">{t("etat_sql57")}</p> : null}
-      {sql57 && !sql59 ? <p className="k-band k-band-jaune" role="status">{t("etat_sql59")}</p> : null}
+      {!sql57 ? <p className="k-band k-band-jaune" role="status"><TexteEntier texte={t("etat_sql57")} /></p> : null}
+      {sql57 && !sql59 ? <p className="k-band k-band-jaune" role="status"><TexteEntier texte={t("etat_sql59")} /></p> : null}
       {sql57 && sql59 && !cle ? <p className="k-band k-band-orange" role="status">{t("etat_cle")}</p> : null}
 
       {!bloque ? (
@@ -385,7 +385,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                 <span className="k-note">{t("genre_lu", { genre: t(`genres.${genreLu}`) })} {t(`genres_aide.${genre}`)}</span>
               </label>
 
-              <p className="k-note">{t("colonnes_aide")}</p>
+              <p className="k-note"><TexteEntier texte={t("colonnes_aide")} /></p>
               {sansDestination.length ? (
                 <div className="k-band k-band-orange" role="alert">
                   <p style={{ margin: 0 }}>{t("sans_destination", { n: sansDestination.length })}</p>
@@ -407,7 +407,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                         <span className="k-note">{t("remplies", { n: remplies[i] ?? 0, total: tableau.lignes.length })}</span>
                       </div>
                       <label className="k-field ki-champ">
-                        <span className="kc-sr">{t("champ_pour", { colonne: e || String(i + 1) })}</span>
+                        <span className="kc-sr"><TexteEntier texte={t("champ_pour", { colonne: e || String(i + 1) })} /></span>
                         <select
                           className="k-input"
                           value={c}
@@ -480,7 +480,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                             <span>{t(`langues.${v.connue}`)}</span>
                           ) : (
                             <label className="k-field ki-champ">
-                              <span className="kc-sr">{t("langue_pour", { valeur: v.exemple })}</span>
+                              <span className="kc-sr"><TexteEntier texte={t("langue_pour", { valeur: v.exemple })} /></span>
                               <select className="k-input" value={langues[v.cle] ?? ""} onChange={(e) => setLangues((p) => ({ ...p, [v.cle]: e.target.value as LangueImport }))}>
                                 <option value="">{t("choisir")}</option>
                                 {LANGUES_IMPORT.map((l) => (
@@ -501,7 +501,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
               {choix.includes("type") ? (
                 <div className="ki-types">
                   <h3 className="k-h3">{t("types_titre")}</h3>
-                  <p className="k-note">{t("types_aide")}</p>
+                  <p className="k-note"><TexteEntier texte={t("types_aide")} /></p>
                   {valeursType.length ? (
                     <ul className="ki-liste">
                       {valeursType.map((v) => (
@@ -533,7 +533,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                   <h3 className="k-h3">{t(`listes.${liste}`)}</h3>
                   {valeurs.length ? (
                     <>
-                      <p className="k-note">{t("listes_aide")}</p>
+                      <p className="k-note"><TexteEntier texte={t("listes_aide")} /></p>
                       <ul className="ki-liste">
                         {valeurs.map((v) => (
                           <li key={v.cle} className="ki-type">
@@ -543,7 +543,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                               <span className="ki-puce-orange">{t("valeur_nouvelle")}</span>
                             </span>
                             <label className="k-field ki-champ">
-                              <span className="kc-sr">{t("valeur_pour", { valeur: v.exemple })}</span>
+                              <span className="kc-sr"><TexteEntier texte={t("valeur_pour", { valeur: v.exemple })} /></span>
                               <select
                                 className="k-input"
                                 value={choixListes[liste]?.[v.cle] ?? NOUVELLE_VALEUR}
@@ -560,7 +560,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                       </ul>
                     </>
                   ) : (
-                    <p className="k-note">{t("listes_toutes_connues")}</p>
+                    <p className="k-note"><TexteEntier texte={t("listes_toutes_connues")} /></p>
                   )}
                 </div>
               ))}
@@ -590,7 +590,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                 <div><dt>{t("apercu.doublons")}</dt><dd>{compte.doublons}</dd></div>
                 <div><dt>{t("apercu.internes")}</dt><dd>{compte.internes}</dd></div>
                 <div><dt>{t("apercu.deja")}</dt><dd>{compte.deja}</dd></div>
-                <div><dt>{t("apercu.vides")}</dt><dd>{compte.vides}</dd></div>
+                <div><dt><TexteEntier texte={t("apercu.vides")} /></dt><dd>{compte.vides}</dd></div>
                 {compte.effaces ? <div><dt>{te("import_effaces")}</dt><dd>{compte.effaces}</dd></div> : null}
                 <div><dt>{t("apercu.erreurs")}</dt><dd>{compte.erreurs.length}</dd></div>
                 {genre === "demandes" ? <div><dt>{t("apercu.demandes")}</dt><dd>{compte.demandes}</dd></div> : null}

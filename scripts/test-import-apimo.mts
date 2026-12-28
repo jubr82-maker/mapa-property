@@ -493,7 +493,7 @@ await test("SQL 57 absent : actions refusées avec « sql57 », page avec le mes
   const page = lire("app/admin/contacts/importer/page.tsx");
   assert.ok(page.indexOf("await requireAdminPage()") < page.indexOf("supabaseService()"));
   assert.match(page, /sql57 \? await listerLots/);
-  assert.match(lire("app/admin/contacts/importer/ImportView.tsx"), /!sql57 \? <p className="k-band k-band-jaune" role="status">\{t\("etat_sql57"\)\}/);
+  assert.match(lire("app/admin/contacts/importer/ImportView.tsx"), /!sql57 \? <p className="k-band k-band-jaune" role="status"><TexteEntier texte=\{t\("etat_sql57"\)\} \/><\/p>/);
 });
 
 await test("aucune valeur dans les erreurs : codes, numéros de ligne et noms de colonne seulement", async () => {

@@ -91,7 +91,7 @@ export default async function VendeursPage() {
       {aTrancher.length ? (
         <section className="k-section" data-relances-a-verifier>
           <h2 className="k-h2"><TexteEntier texte={t("a_verifier")} /></h2>
-          <p className="k-sub">{t("a_verifier_aide")}</p>
+          <p className="k-sub"><TexteEntier texte={t("a_verifier_aide")} /></p>
           <ul className="ks-liste">{aTrancher.map((r) => (
             <li key={`${r.id}${r.genre}`}>
               <Link href={r.lien} className="ks-lien"><strong>{r.nom || t("sans_nom")}</strong><span className="k-note">{t("a_verifier_ligne", { date: r.envoi.quand?.date ?? "?", heure: r.envoi.quand?.heure ?? "?" })}</span></Link>
@@ -103,7 +103,7 @@ export default async function VendeursPage() {
       <section className="k-section">
         <h2 className="k-h2"><TexteEntier texte={t("relances")} /></h2>
         <p className="k-sub">{t("relances_aide")}</p>
-        {malFormees ? <p className="k-band k-band-jaune">{t("relances_mal_formees", { n: malFormees })}</p> : null}
+        {malFormees ? <p className="k-band k-band-jaune"><TexteEntier texte={t("relances_mal_formees", { n: malFormees })} /></p> : null}
         {relances.length ? (
           <ul className="ks-liste">{relances.map((r) => ligne(r.vendeur, <Relance key={r.palier} id={r.vendeur.id} palier={r.palier} objet={r.objet} corps={r.corps} />))}</ul>
         ) : e.erreur ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle="vendeurs.relances" />}

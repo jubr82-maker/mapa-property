@@ -8,6 +8,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import type { Decision, ListePersonne } from "@/lib/crm/effacement";
 import { effacerPersonneAction, listerPersonneAction } from "../actions";
 import { erreur } from "./format";
@@ -69,7 +70,7 @@ export function EffacerPersonne({ initial }: { initial: string }) {
           }}
         >
           <label className="block">
-            <span className="block">{t("champ")}</span>
+            <span className="block"><TexteEntier texte={t("champ")} /></span>
             <input
               type="text"
               value={saisie}
@@ -89,7 +90,7 @@ export function EffacerPersonne({ initial }: { initial: string }) {
         </form>
         {liste ? (
           <div className="space-y-3">
-            {liste.lignes.length ? null : <p>{t("rien")}</p>}
+            {liste.lignes.length ? null : <p><TexteEntier texte={t("rien")} /></p>}
             {GROUPES.map((d) => {
               const l = lignes(d);
               return l.length ? (
@@ -100,9 +101,9 @@ export function EffacerPersonne({ initial }: { initial: string }) {
               ) : null;
             })}
             <div>
-              <p style={{ fontWeight: 600 }}>{t("ailleurs_titre")}</p>
+              <p style={{ fontWeight: 600 }}><TexteEntier texte={t("ailleurs_titre")} /></p>
               <ul className="list-disc pl-5">{liste.hors_du_site.map((x) => <li key={x}>{t(`ailleurs.${x}`)}</li>)}</ul>
-              <p>{t("a_la_main")}</p>
+              <p><TexteEntier texte={t("a_la_main")} /></p>
             </div>
             {!effacables ? null : confirmer ? (
               <div className="space-y-3">

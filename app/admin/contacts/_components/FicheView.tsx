@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { dateCourte, heureDe, montant, versSaisieLocale } from "@/lib/crm/contacts-outils";
+import { formatDecimal } from "@/lib/format/numbers";
 import type { DemandesFiche } from "@/lib/crm/demandes";
 import { cherche } from "@/lib/crm/fiche";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
@@ -111,7 +112,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
               {[
                 b.prix !== null ? t("prix", { prix: montant(b.prix) }) : "",
                 b.commune ?? "",
-                b.distance_km !== null ? t("distance_km", { km: b.distance_km.toLocaleString(locale, { maximumFractionDigits: 1 }) }) : "",
+                b.distance_km !== null ? t("distance_km", { km: formatDecimal(b.distance_km, locale, { maxDecimals: 1 }) }) : "",
                 b.chambres !== null ? t("chambres", { n: b.chambres }) : "",
                 b.au_dessus_pct ? t("au_dessus_budget", { n: b.au_dessus_pct }) : "",
               ].filter(Boolean).join(" · ")}
@@ -157,7 +158,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
           {c.email ? <a className="k-btn k-btn-ecrire" style={{ fontWeight: 500 }} href={`mailto:${c.email}`}>{t("ecrire")}</a> : <BoutonFerme ferme cle="contacts.ecrire"><span className="k-btn k-btn-ecrire" aria-disabled="true">{t("ecrire")}</span></BoutonFerme>}
           <a className="k-btn k-btn-ghost" href="#prochaine-action">{t("ajouter_action")}</a>
           <Link className="k-btn k-btn-ghost" href={`/admin/contacts/${c.reference}/modifier`}>{t("modifier")}</Link>
-          <Link className="k-btn k-btn-ghost" href={`/admin/contacts/${c.reference}/kyc`}>{t("ouvrir_fiche_kyc")}</Link>
+          <Link className="k-btn k-btn-ghost" href={`/admin/contacts/${c.reference}/kyc`}><span><TexteEntier texte={t("ouvrir_fiche_kyc")} /></span></Link>
         </div>
       </header>
       {complements}
@@ -193,7 +194,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
           {demandes && (demandes.demandes.length || !demandes.sql59) ? (
             <section id="demandes" className="k-section">
               <h2 className="k-h2" style={{ marginBottom: 12 }}>{t("demandes_titre", { n: demandes.demandes.length })}</h2>
-              {!demandes.sql59 ? <p className="k-note">{t("demandes_sql59")}</p> : null}
+              {!demandes.sql59 ? <p className="k-note"><TexteEntier texte={t("demandes_sql59")} /></p> : null}
               {demandes.demandes.map((d) => {
                 const h = heureDe(d.recue_le);
                 return (
@@ -214,7 +215,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
                           ) : (
                             <TexteEntier texte={d.produit ?? t("non_renseigne")} />
                           )}
-                          {d.produit_id ? <span className="k-ref" style={{ marginLeft: 8 }}>{t("demande_produit_id", { id: d.produit_id })}</span> : null}
+                          {d.produit_id ? <span className="k-ref" style={{ marginLeft: 8 }}><TexteEntier texte={t("demande_produit_id", { id: d.produit_id })} /></span> : null}
                         </dd>
                       </div>
                       <div><dt>{t("demande_etape")}</dt><dd><TexteEntier texte={d.etape ?? t("non_renseigne")} /></dd></div>
@@ -315,8 +316,8 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
 
           {emails ? (
             <section id="emails" className="k-stack">
-              <h2 className="k-h2">{te("fiche_titre")}</h2>
-              {!emails.sql60 ? <p className="k-band k-band-jaune">{te("etat_sql60")}</p> : null}
+              <h2 className="k-h2"><TexteEntier texte={te("fiche_titre")} /></h2>
+              {!emails.sql60 ? <p className="k-band k-band-jaune"><TexteEntier texte={te("etat_sql60")} /></p> : null}
               <p style={{ margin: 0 }}>
                 <StatutExplique statut={`contacts_accord.${accord}`}>
                   <span className={`kc-accord kc-accord-${accord}`}>
@@ -349,7 +350,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
               ) : (
                 <ListeVide cle="contacts.emails" />
               )}
-              {c.email && accord !== "non" ? <Link href={`/admin/emails/envoi/nouveau?q=${encodeURIComponent(c.reference)}`} className="k-btn k-btn-ghost">{te("ecrire_email")}</Link> : null}
+              {c.email && accord !== "non" ? <Link href={`/admin/emails/envoi/nouveau?q=${encodeURIComponent(c.reference)}`} className="k-btn k-btn-ghost"><span><TexteEntier texte={te("ecrire_email")} /></span></Link> : null}
             </section>
           ) : null}
 
@@ -357,7 +358,7 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
             <h2 className="k-h2">{t("origine")}</h2>
             <div className="k-kv"><span>{t("champ_source")}</span><span>{c.source ? lib(tl, "sources_contact", c.source) : t("non_renseigne")}</span></div>
             {c.reference_externe ? <div className="k-kv"><span>{t("champ_reference_externe")}</span><span className="k-ref" style={{ fontSize: 14 }}>{c.reference_externe}</span></div> : null}
-            {conformite.reference_apimo ? <div className="k-kv"><span>{t("reference_apimo")}</span><span className="k-ref" style={{ fontSize: 14, overflowWrap: "anywhere" }}>{conformite.reference_apimo}</span></div> : null}
+            {conformite.reference_apimo ? <div className="k-kv"><span><TexteEntier texte={t("reference_apimo")} /></span><span className="k-ref" style={{ fontSize: 14, overflowWrap: "anywhere" }}>{conformite.reference_apimo}</span></div> : null}
             {c.origine_table ? <div className="k-kv"><span>{t("origine_reprise")}</span><span>{lib(tl, "origines_reprise", c.origine_table)}</span></div> : null}
             {conformite.importe ? <div className="k-kv"><span>{t("origine_reprise")}</span><span>{t("importe_le", { date: dateCourte(conformite.importe.le), numero: conformite.importe.numero ?? "" })}</span></div> : null}
             <div className="k-kv"><span>{t("champ_charge_par")}</span><span>{c.charge_par ? (tc.has(`listes.personnes.${c.charge_par}`) ? tc(`listes.personnes.${c.charge_par}`) : c.charge_par) : t("non_renseigne")}</span></div>

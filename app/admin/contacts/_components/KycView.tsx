@@ -17,6 +17,7 @@ import type { VueKyc } from "@/lib/crm/kyc4-serveur";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { ActionSigner } from "@/app/admin/conformite/_components/ActionSigner";
 import { kycAction } from "../[ref]/kyc/actions";
 
@@ -154,7 +155,7 @@ export function KycView({ vue, etape, gerant }: { vue: VueKyc; etape: EtapeKyc; 
         </select>
       </label>
       {choixValidateur}
-      <p className="kq-consigne">{t("decision.consigne_accepter")}</p>
+      <p className="kq-consigne"><TexteEntier texte={t("decision.consigne_accepter")} /></p>
       <div className="kq-actions">
         <BoutonFerme ferme={!par || (!!vue.dossier && !validateur)} enCours={enCours} cle={!par ? "conformite.fiche_personne" : "conformite.fiche_validateur"}>
           <button type="button" className="kq-btn kq-b-ok" disabled={enCours || !par || (!!vue.dossier && !validateur)} onClick={() => lancer("accepter", { par, validateur })}>{t("actions.confirmer_accepter")}</button>

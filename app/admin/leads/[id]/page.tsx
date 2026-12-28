@@ -254,7 +254,7 @@ export default async function AdminLeadDetailPage({
             </div>
             {/* A10 et A36 : les autres copies restent, l'outil les montre et les efface. */}
             <div className="mt-4 text-sm text-red-900">
-              <p>{te("copies")}</p>
+              <p><TexteEntier texte={te("copies")} /></p>
               <EffacerPersonne initial={lead.email ?? lead.phone ?? ""} />
             </div>
           </div>

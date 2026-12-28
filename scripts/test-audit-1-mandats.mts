@@ -36,6 +36,8 @@ const env = { NEXT_PUBLIC_SUPABASE_URL: FAKE_SUPABASE_URL, SUPABASE_SERVICE_ROLE
 
 const db = installFakeSupabase({ mandats: [], property_search_private: [], property_searches: [], leads: [], crm_contacts: [], crm_historique: [], estimation_requests: [], security_journal: [], bo_audit_log: [] });
 const TABLES = ["mandats", "property_search_private"] as const;
+// Un export sort seulement si le journal est ecrit : il marche ici.
+db.rpc.security_journal_add = (a: Ligne) => void db.tables.security_journal.push({ action: a.p_action, target_type: a.p_target_type, detail: a.p_detail });
 
 // Etats de la vraie base que la fausse base ne sait pas jouer seule.
 let colonnesEmpreinte = true;
@@ -254,9 +256,17 @@ await test("exports JSON (mandat, lead et son mandat) et PDF : ouverts, sans emp
   remettre();
   db.tables.leads.push(fc.scellerFormulaire("leads", leadClair));
   db.tables.mandats.push(sceller("mandats", mandatClair(M, { lead_id: L })));
+  // Journal en panne : aucun export ne sort.
+  const marche = db.rpc.security_journal_add;
+  delete db.rpc.security_journal_add;
+  assert.deepEqual([(await mandats.exportMandat(M)).ok, (await leads.exportLead(L)).ok], [false, false]);
+  db.rpc.security_journal_add = marche;
+  db.tables.security_journal = [];
   const a = await mandats.exportMandat(M);
   const b = await leads.exportLead(L);
   assert.ok(a.ok && b.ok);
+  assert.ok(db.tables.security_journal.length >= 2, "une ligne au journal par export");
+  sansClair(db.tables.security_journal, "journal");
   for (const [nom, d] of [["mandat", a.data], ["lead", (b.data as Ligne).mandat_associe]] as const) {
     const s = JSON.stringify(d);
     sansChiffre(s, `export ${nom}`);

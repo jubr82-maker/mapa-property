@@ -126,7 +126,7 @@ export function DoublonsView(props: DoublonsProps) {
       {!props.sql50 ? <p className="k-band k-band-jaune">{t("etat_sql50")}</p> : null}
       {!props.cle ? <p className="k-band k-band-orange">{t("etat_cle")}</p> : null}
       {props.ecartee ? <p className="k-band k-band-gris">{t("paire_ecartee")}</p> : null}
-      {a.consentement_offres !== b.consentement_offres && (a.consentement_offres === false || b.consentement_offres === false) ? <p className="k-band k-band-jaune">{t("fusion_refus_garde")}</p> : null}
+      {a.consentement_offres !== b.consentement_offres && (a.consentement_offres === false || b.consentement_offres === false) ? <p className="k-band k-band-jaune"><TexteEntier texte={t("fusion_refus_garde")} /></p> : null}
 
       <div className="k-scroll">
         <div className="k-tw kc-tw-cmp">

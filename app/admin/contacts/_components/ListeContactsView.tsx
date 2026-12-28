@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { dateCourte, heureDe, montant } from "@/lib/crm/contacts-outils";
 import { ACCORDS_LISTE, ETAPES_LISTE, LANGUES_LISTE, PROJETS_LISTE, VUES_LISTE, versQuery, type ColonneTri, type EtapeListe, type FiltresListe, type KycListe, type ProjetListe, type VueListe } from "@/lib/crm/liste-filtres";
 import type { EtatAccord } from "@/lib/email/regles-envoi";
+import { formatDecimal } from "@/lib/format/numbers";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
@@ -150,7 +151,7 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
       </header>
 
       {!etat.sql50 ? <p className="k-band k-band-jaune">{tc("etat_sql50")}</p> : null}
-      {etat.sql50 && !etat.sql60 ? <p className="k-band k-band-jaune">{t("etat_sql60")}</p> : null}
+      {etat.sql50 && !etat.sql60 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("etat_sql60")} /></p> : null}
       {!etat.cle ? <p className="k-band k-band-orange">{tc("etat_cle")}</p> : null}
       {etat.erreur ? <p className="k-band k-band-orange">{tc("etat_lecture")}<ErreurExpliquee cle="commun.lecture" suite /></p> : null}
       {doublons > 0 ? <p className="k-note"><Link href="/admin/contacts/doublons" className="k-a">{t("doublons", { n: doublons })}</Link></p> : null}
@@ -239,7 +240,7 @@ export function ListeContactsView({ lignes, total, n, filtres, query, compteurs,
 
       <div className="kl-outils">
         <p className="k-sub" style={{ margin: 0 }}>{t("resultat", { n: total })}</p>
-        {etat.sql60 && total > 0 ? <Link href={ecrire} className="k-btn k-btn-ghost">{t("ecrire_liste", { n: total })}</Link> : null}
+        {etat.sql60 && total > 0 ? <Link href={ecrire} className="k-btn k-btn-ghost"><span><TexteEntier texte={t("ecrire_liste", { n: total })} /></span></Link> : null}
         {etat.sql60 ? (
           <form className="kl-vue-form" onSubmit={(e) => { e.preventDefault(); demarrer(async () => {
             setMessageVue(null);
@@ -407,7 +408,7 @@ function ApercuContact({ ligne, apercu, erreur, chargement, fermer, dateHeure, p
       {erreur ? <p className="k-error" role="status">{erreur}<ErreurExpliquee cle="contacts.fiche" suite /></p> : null}
       <dl>
         <dt>{t("telephone")}</dt><dd>{apercu?.telephone ?? ligne.telephone ?? t("non_renseigne")}</dd>
-        <dt>{t("email")}</dt><dd>{apercu?.email ?? ligne.email ?? t("non_renseigne")}</dd>
+        <dt><TexteEntier texte={t("email")} /></dt><dd>{apercu?.email ?? ligne.email ?? t("non_renseigne")}</dd>
         <dt>{t("recherche")}</dt><dd>{[r.haut, r.bas].filter(Boolean).join(", ")}</dd>
         <dt>{t("bien")}</dt><dd>{apercu?.derniere?.bien ? (apercu.derniere.lien ? <Link href={apercu.derniere.lien} className="k-a">{apercu.derniere.bien}</Link> : apercu.derniere.bien) : (ligne.demande?.bien ?? t("non_renseigne"))}</dd>
         <dt>{t("recue_le")}</dt><dd>{ligne.demande ? [dateHeure(ligne.demande.le), ligne.demande.origine].filter(Boolean).join(" · ") : t("demande_aucune")}</dd>
@@ -419,7 +420,7 @@ function ApercuContact({ ligne, apercu, erreur, chargement, fermer, dateHeure, p
           <ul className="kl-bl">
             {apercu.biens.map((b, i) => (
               <li key={`${b.reference}-${i}`}>
-                <span>{[b.titre ?? b.reference, b.commune, b.distance_km !== null ? t("km", { km: b.distance_km.toLocaleString("fr-LU", { maximumFractionDigits: 1 }) }) : ""].filter(Boolean).join(", ")}</span>
+                <span>{[b.titre ?? b.reference, b.commune, b.distance_km !== null ? t("km", { km: formatDecimal(b.distance_km, "fr", { maxDecimals: 1 }) }) : ""].filter(Boolean).join(", ")}</span>
                 <b>{t("score", { n: b.score })}</b>
               </li>
             ))}
@@ -441,7 +442,7 @@ function ApercuContact({ ligne, apercu, erreur, chargement, fermer, dateHeure, p
       {ligne.email && ligne.accord !== "non" && !ligne.anonymise ? (
         <div className="kl-ecrire">
           <label>
-            <span className="k-lbl">{t("ecrire_email")}</span>
+            <span className="k-lbl"><TexteEntier texte={t("ecrire_email")} /></span>
             <select value={modele} onChange={(e) => setModele(e.target.value)}>
               <option value="">{t("choisir_modele")}</option>
               {groupes.map((g) => (
@@ -451,12 +452,14 @@ function ApercuContact({ ligne, apercu, erreur, chargement, fermer, dateHeure, p
               ))}
             </select>
           </label>
-          {modele ? <Link href={`/admin/emails/envoi/nouveau?modele=${modele}&q=${encodeURIComponent(ligne.reference)}`} className="k-btn k-btn-ghost">{t("ecrire_email")}</Link> : null}
+          {modele ? <Link href={`/admin/emails/envoi/nouveau?modele=${modele}&q=${encodeURIComponent(ligne.reference)}`} className="k-btn k-btn-ghost"><span><TexteEntier texte={t("ecrire_email")} /></span></Link> : null}
         </div>
       ) : null}
       {ligne.a_anonymiser ? (
         <div className="k-box" style={{ marginTop: 14 }}>
-          <p style={{ marginTop: 0 }}>{t("anonymiser_aide")}</p>
+          <p style={{ marginTop: 0 }}><TexteEntier texte={t("anonymiser_aide")} /></p>
+          {/* A34 : le site n'efface rien dans Apimo, c'est a faire a la main. */}
+          <p className="k-note"><strong><TexteEntier texte={te("ailleurs_titre")} /></strong> <TexteEntier texte={te("ailleurs.apimo")} /></p>
           {confirmer !== ligne.reference ? (
             <button type="button" className="k-btn k-btn-ghost" onClick={() => setConfirmer(ligne.reference)}>{t("anonymiser")}</button>
           ) : (

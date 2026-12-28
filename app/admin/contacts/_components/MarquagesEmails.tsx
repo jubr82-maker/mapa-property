@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { clientMapaAction, connuPersoAction } from "../actions";
 
 type Props = {
@@ -52,7 +53,7 @@ export function MarquagesEmails({ reference, sql61, clientMapa, clientMapaDepuis
         ) : clientAffaire ? (
           <p className="k-note" style={{ margin: 0 }}>{t("client_affaire")}</p>
         ) : null}
-        {refus ? <p className="k-note" style={{ margin: 0 }}>{t("client_refus_bloque")}</p> : null}
+        {refus ? <p className="k-note" style={{ margin: 0 }}><TexteEntier texte={t("client_refus_bloque")} /></p> : null}
         {!confirmer ? (
           <div className="ke-actions">
             <BoutonFerme enCours={enCours}>
@@ -84,7 +85,7 @@ export function MarquagesEmails({ reference, sql61, clientMapa, clientMapaDepuis
           ))}
         </div>
         </BoutonFerme>
-        <p className="k-note" style={{ margin: 0 }}>{t("connu_perso_aide")}</p>
+        <p className="k-note" style={{ margin: 0 }}><TexteEntier texte={t("connu_perso_aide")} /></p>
       </div>
       {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.ok ? null : <ErreurExpliquee cle="commun.enregistrement" suite />}</p> : null}
     </div>
