@@ -61,6 +61,7 @@ import { evaluateAdminIdle, sessionStartFromClaims, parseActivityCookie } from "
 import { SERVER_ONLY_NAMESPACES, clientMessages } from "../../lib/i18n-client-messages";
 import { extractLcpDiagnosis } from "../../lib/pilotage/lcp-diagnosis";
 import { controlesMenuAdmin } from "./menu-admin-checks";
+import { logoPourFond, type FondDuLogo } from "../../lib/brand/logo";
 
 const ROOT = path.resolve(__dirname, "../..");
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), "utf8");
@@ -630,8 +631,13 @@ section = "L. Regles d'acces et purge";
   // apres adresseDeTest() : jamais vers la base ni le stockage de production.
   const STOCKAGE_CONFORMITE = ["lib/conformite/ppe.ts", "lib/conformite/copie-hors-ligne.ts"];
   // Documents (28 dec. 2026) : removeDocumentFile efface le fichier du document
-  // supprime, appelee seulement par app/admin/documents/actions.ts apres la garde admin.
-  const STOCKAGE_DOCUMENTS = ["lib/storage-signed-url.ts"];
+  // supprime, appelee seulement par app/admin/documents/actions.ts apres la garde
+  // admin. Elle est seule dans son fichier, autorise tant qu'il ne contient
+  // qu'une ecriture : cet effacement, dans l'espace "documents".
+  const STOCKAGE_DOCUMENTS = ["lib/documents/remove-document-file.ts"].filter((f) => {
+    const src = read(f);
+    return (src.match(/\.(upload\w*|remove|update|move|copy|insert|upsert|delete)\(/g) ?? []).join() === ".remove(" && src.includes('.storage.from("documents").remove([path])');
+  });
   check("stockage : ecritures seulement dans l'admin", storageWriters.length > 0 && storageWriters.every((f) => f.startsWith("app/admin/") || STOCKAGE_CONFORMITE.includes(f) || STOCKAGE_DOCUMENTS.includes(f)), storageWriters.join(", "));
   check("stockage conformite : seau prive uniquement, jamais de lien public", STOCKAGE_CONFORMITE.every((f) => !/getPublicUrl|createSignedUrl/.test(read(f)) && /BUCKET_CONFORMITE/.test(read(f))));
   check("offmarket-photos : aucune ecriture dans le code", !codeFiles.some((f) => /storage\s*\.from\(["']offmarket-photos["']\)/.test(read(f))));
@@ -1383,7 +1389,27 @@ async function valueOpinionChecks() {
       svgSrc.replace(/viewBox="[^"]*"/, "") === svgPub.replace(/viewBox="[^"]*"/, "") && /#03200A/i.test(svgPub) && /<linearGradient/.test(svgPub));
     // Quotas Vercel (oct. 2026) : logo du dossier public servi tel quel
     // (aucune transformation d'image), cache immuable d'un an.
-    check("logo : logo officiel en mode clair en PNG servi tel quel et mis en cache un an, logo or en mode sombre", /const LIGHT_SRC = "\/logos\/mapa-logo-fond-clair-1600\.png"/.test(logo) && /const DARK_SRC = "\/logo_mapa_nuit\.png"/.test(logo) && /LIGHT_RATIO = 1600 \/ 336/.test(logo) && /\n\s*unoptimized\n/.test(logo) && /max-age=31536000, immutable/.test(read("next.config.ts")));
+    // Decision de Julien (28 dec. 2026) : sapin en mode clair, or en mode
+    // sombre, aucun autre fichier. Le PDF et Google gardent leur propre logo.
+    section = "Logo du site";
+    const sansCommentaires = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const IMAGE = /[^"'`\s]*\.(?:png|svg|webp|avif|gif|jpe?g)\b/gi;
+    const code = sansCommentaires(logo);
+    const regles = sansCommentaires(read("lib/brand/logo.ts"));
+    const cfg = read("next.config.ts");
+    const SAPIN = JSON.stringify({ src: "/logos/mapa-logo-sapin.png", largeur: 1080, hauteur: 247 });
+    const OR = JSON.stringify({ src: "/logo_mapa_nuit.png", largeur: 2000, hauteur: 458 });
+    const servi = (f: FondDuLogo) => JSON.stringify(logoPourFond(f));
+    check("logo : sapin en mode clair en PNG servi tel quel et mis en cache un an, logo or en mode sombre, aucune autre variante",
+      servi("creme") === SAPIN && servi("blanc") === SAPIN && servi("cuivre") === SAPIN && servi("sapin") === OR && servi("photo") === OR &&
+      (regles.match(IMAGE) ?? []).join() === "/logo_mapa_nuit.png,/logos/mapa-logo-sapin.png" && !IMAGE.test(code) &&
+      code.includes('{image(logoPourFond("creme"), "dark:hidden", "lazy")}') && code.includes('{image(logoPourFond("sapin"), "hidden dark:block", loading)}') &&
+      [...code.matchAll(/logoPourFond\(([^)]*)\)/g)].map((m) => m[1]).join() === '"creme","sapin",fond,fond' &&
+      (code.match(/<Image\b/g) ?? []).length === 1 && !/<img\b|<svg\b|url\(/.test(code) && (code.match(/\bsrc=\S+/g) ?? []).join() === "src={logo.src}" &&
+      /\n\s*unoptimized\n/.test(code) && fs.existsSync(path.join(ROOT, "public/logos/mapa-logo-sapin.png")) && fs.existsSync(path.join(ROOT, "public/logo_mapa_nuit.png")) &&
+      /STATIC_ASSET_CACHE = "public, max-age=31536000, immutable"/.test(cfg) && /source: "\/:dir\([^)]*\blogos\b[^)]*\)\/:path\*",\s*headers: \[\{ key: "Cache-Control", value: STATIC_ASSET_CACHE \}\]/.test(cfg) &&
+      /"logo_mapa_nuit\.png"/.test(cfg) && /source: `\/:file\(\$\{ROOT_STATIC_FILES\}\)`,\s*headers: \[\{ key: "Cache-Control", value: STATIC_ASSET_CACHE \}\]/.test(cfg));
+    section = "R. Avis de valeur PDF";
     const oldLight = [...walk("app", (x) => /\.tsx?$/.test(x)), ...walk("components", (x) => /\.tsx?$/.test(x))].filter((f) => /logo_mapa_jour\.png/.test(read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")));
     check("logo : plus aucun ancien logo clair affiche (en-tete, pied de page, fiche imprimable)", oldLight.length === 0, oldLight.join(", "));
     // Contraste WCAG du texte des avis en mode clair (encre sur fond clair).

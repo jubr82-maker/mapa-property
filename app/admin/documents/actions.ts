@@ -13,7 +13,7 @@ import { assertAdminAction, requireAdmin } from "@/lib/admin/require-admin";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult } from "@/lib/admin/action-result";
 import { logAdminAction } from "@/lib/pilotage/audit";
 import { logSensitive } from "@/lib/security/journal";
-import { removeDocumentFile } from "@/lib/storage-signed-url";
+import { removeDocumentFile } from "@/lib/documents/remove-document-file";
 
 async function uploadDocumentImpl(formData: FormData) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
