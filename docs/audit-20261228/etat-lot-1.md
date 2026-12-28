@@ -78,8 +78,13 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 | IA84 : recherche à moitié créée, date d'accord remplacée | CORRIGÉ | Même contrôle |
 | IA89 (recherches), IA91, C22 : mandats coupés à 50, panne muette, lecture absente du journal | CORRIGÉ | Même contrôle |
 | IA83 : prix à virgule d'un mandat | CORRIGÉ par le commit 7b99461 (lot 8) | `components/admin/EditMandatForm.tsx`, relu |
+| I66, I67, E35, F40, F46 (leads, mandats, off-market, estimations, liste d'attente) : une panne donnait un fichier vide, la liste était coupée à 100 ou 500, la recherche trouvait moins que l'écran, une colonne toujours vide | CORRIGÉ : refus 503 lisible, tout est lu, même recherche que l'écran | `scripts/test-audit-1-exports.mts` : 16 échecs sur 18 avant, 18 réussis après (un des 16 venait du contrôle, voir C14) |
+| C14 : avis de valeur sorti sans journal | FAUX DÉFAUT : `logAdminAction` passe par `logSensitive` pour cette action, qui arrête l'export | Même contrôle, dernier essai ; `lib/pilotage/audit.ts:74` et `:100` |
+| C6 : exports de listes moins protégés que l'export des contacts | RESTANT : le bouton est au lot 8, et le nom de la méthode Passkey n'est pas confirmé (I173). Avec un nom faux, plus aucun export ne serait possible | Voir « Décisions de Julien » |
 
 ## Demandes à un autre lot
+
+- Lot 8 (C6) : après l'accord de Julien, remplacer `components/admin/ExcelExportButton.tsx` par un formulaire POST avec le code, comme `ExportContacts`, en même temps que les routes du lot 1.
 
 - Lot 6 : route et bouton « effacer les données » d'une estimation déjà supprimée, avec `effacerEstimation` (`lib/crm/effacement.ts`), sur confirmation de l'identifiant (A35). Ajouter la table `effacements` à la liste unique des tables privées et à la sauvegarde.
 - Lots 4 et 9 : `combinerNumero` (`lib/geo/indicatifs.ts`, F10, en cours) traite « 00... » comme un numéro complet. Les numéros inventés de `scripts/test-import-apimo.mts` (« 000 000 001 ») donnent alors « +0 000 001 » : 5 essais échouent. À régler dans la fonction ou dans les exemples.
@@ -87,6 +92,8 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 - Lots 6 et 9 : ajouter `mandats_sauvegarde_78` et `property_search_private_sauvegarde_78` aux contrôles de fuite et au registre des tables, tant que ces copies existent.
 
 ## Décisions de Julien
+
+- Exports de listes (C6) : demander aussi le code de moins de 10 minutes et la Passkey pour les leads, mandats, off-market, estimations et liste d'attente ? Proposition : oui, mais seulement après avoir vérifié sur une vraie session que l'export des contacts marche avec la Passkey.
 
 - Clé de chiffrement absente : aujourd'hui le mandat est enregistré en clair, comme pour les autres formulaires. Proposition : refuser l'enregistrement pour ces deux tables, que seul l'admin remplit (aucune demande de client ne serait perdue). Le SQL 79 a déjà cet effet.
 - Supprimer les deux copies en clair après l'étape 5. Les sauvegardes de nuit déjà faites gardent les anciennes valeurs jusqu'à leur remplacement.

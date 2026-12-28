@@ -4,6 +4,7 @@
 // façon à l'ensemble du module (cf. commit 38509c1).
 import { ouvrirFormulaire } from "@/lib/security/formulaires-crypto";
 import { NextResponse } from "next/server";
+import { exportIllisible } from "@/app/api/admin/exports/_lecture";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { isRowId } from "@/lib/validators/input";
@@ -79,6 +80,7 @@ export async function GET(
       .select(FALLBACK_SELECT)
       .eq("id", id)
       .maybeSingle();
+    if (fallback.error) return exportIllisible();
     row = fallback.data ? ouvrirFormulaire("offmarket_requests", fallback.data as unknown as RequestFull) : null;
   }
 

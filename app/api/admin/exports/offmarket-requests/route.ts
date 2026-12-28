@@ -2,6 +2,8 @@
 // filtres que app/admin/offmarket/requests/page.tsx (tab/q/property).
 // Aucune photo/visuel de bien off-market dans cet export (donnees
 // tabulaires uniquement, cf. politique OFF MARKET sans visuel).
+import { exportIllisible, lireExport } from "@/app/api/admin/exports/_lecture";
+import { idsParEmpreinte } from "@/lib/admin/recherche-empreinte";
 import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
@@ -72,37 +74,22 @@ export async function GET(req: Request) {
   const FALLBACK_SELECT =
     "id,created_at,property_id,prenom,nom,email,telephone,pays_recherche,ville_quartier,budget_max_eur,surface_souhaitee_m2,status,notes_admin,properties_offmarket!inner(reference,title)";
 
-  let migrationApplied = true;
-  let list: RequestExportRow[] = [];
+  const lu = await lireExport<RequestExportRow>("offmarket_requests", [FULL_SELECT, FALLBACK_SELECT], (c, de, a) =>
+    supabase.from("offmarket_requests").select(c).order("created_at", { ascending: false }).order("id").range(de, a),
+  );
+  if (!lu) return exportIllisible();
 
-  const tryNew = await supabase
-    .from("offmarket_requests")
-    .select(FULL_SELECT)
-    .order("created_at", { ascending: false })
-    .limit(500);
-
-  if (tryNew.error) {
-    migrationApplied = false;
-    const fallback = await supabase
-      .from("offmarket_requests")
-      .select(FALLBACK_SELECT)
-      .order("created_at", { ascending: false })
-      .limit(500);
-    list = ouvrirFormulaires("offmarket_requests", (fallback.data ?? []) as unknown as RequestExportRow[]);
-  } else {
-    list = ouvrirFormulaires("offmarket_requests", (tryNew.data ?? []) as unknown as RequestExportRow[]);
-  }
-
-  let filtered = list;
-  if (migrationApplied && tab !== "all") {
+  let filtered = ouvrirFormulaires("offmarket_requests", lu.lignes);
+  if (lu.complet && tab !== "all") {
     filtered = filtered.filter((r) => (r.workflow_status ?? "new") === tab);
   }
   if (property) filtered = filtered.filter((r) => r.property_id === property);
   if (q) {
     const needle = q.toLowerCase();
+    const exacts = await idsParEmpreinte(supabase, "offmarket_requests", q);
     filtered = filtered.filter((r) => {
       const hay = `${r.email ?? ""} ${r.prenom ?? ""} ${r.nom ?? ""} ${r.telephone ?? ""}`.toLowerCase();
-      return hay.includes(needle);
+      return exacts.has(String(r.id)) || hay.includes(needle);
     });
   }
 

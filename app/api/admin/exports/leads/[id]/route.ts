@@ -1,6 +1,7 @@
 // Export PDF de la fiche d'un lead, sur le modèle validé (bandeau,
 // cartouches, sections, historique, pied de page).
 import { NextResponse } from "next/server";
+import { exportIllisible } from "@/app/api/admin/exports/_lecture";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { isRowId } from "@/lib/validators/input";
@@ -75,6 +76,7 @@ export async function GET(
     row = tryFull.data as LeadFull | null;
   } else {
     const fallback = await supabase.from("leads").select(FALLBACK_SELECT).eq("id", id).maybeSingle();
+    if (fallback.error) return exportIllisible();
     row = (fallback.data as LeadFull | null) ?? null;
   }
 

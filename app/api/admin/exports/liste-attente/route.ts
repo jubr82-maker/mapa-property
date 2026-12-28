@@ -1,6 +1,8 @@
 // Export Excel de la liste d'attente : memes filtres que
 // app/admin/liste-attente/page.tsx (tab/q). Table `leads` filtree
 // type='waitlist' (pas une table dediee).
+import { exportIllisible, lireExport } from "@/app/api/admin/exports/_lecture";
+import { idsParEmpreinte } from "@/lib/admin/recherche-empreinte";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { openLeads } from "@/lib/security/lead-crypto";
@@ -44,7 +46,6 @@ function buildColumns(t: AdminTranslator, tw: AdminTranslator): ExcelColumn<Wait
     { header: tw("col_name"), key: "nom", type: "text", value: (r) => [r.first_name, r.last_name].filter(Boolean).join(" ") },
     { header: tw("field_email"), key: "email", type: "text", width: 28, value: (r) => r.email },
     { header: t("budget"), key: "budget", type: "text", value: (r) => extractTag(r.message, "BUDGET") ?? "" },
-    { header: t("budget_validated"), key: "budget_valide", type: "text", value: (r) => extractTag(r.message, "BUDGET_VALIDE") ?? "" },
     { header: t("search"), key: "recherche", type: "longText", value: (r) => extractTag(r.message, "RECHERCHE") ?? "" },
     { header: tw("field_source"), key: "source", type: "text", value: (r) => sourceLabel(tw, r.source) },
     { header: tw("select_title"), key: "workflow", type: "text", value: (r) => tw(workflowLabelKey(r.workflow_status ?? "new")) },
@@ -62,40 +63,21 @@ export async function GET(req: Request) {
 
   const supabase = supabaseService();
 
-  let migrationApplied = true;
-  let rows: WaitlistExportRow[] = [];
+  const base = "id,created_at,first_name,last_name,email,message,source,status";
+  const lu = await lireExport<WaitlistExportRow>("leads", [`${base},workflow_status,next_follow_up`, base], (c, de, a) =>
+    supabase.from("leads").select(c).eq("type", "waitlist").order("created_at", { ascending: false }).order("id").range(de, a),
+  );
+  if (!lu) return exportIllisible();
 
-  const tryNew = await supabase
-    .from("leads")
-    .select(
-      "id,created_at,first_name,last_name,email,message,source,status,workflow_status,next_follow_up",
-    )
-    .eq("type", "waitlist")
-    .order("created_at", { ascending: false })
-    .limit(500);
-
-  if (tryNew.error) {
-    migrationApplied = false;
-    const fallback = await supabase
-      .from("leads")
-      .select("id,created_at,first_name,last_name,email,message,source,status")
-      .eq("type", "waitlist")
-      .order("created_at", { ascending: false })
-      .limit(500);
-    rows = (fallback.data ?? []) as WaitlistExportRow[];
-  } else {
-    rows = (tryNew.data ?? []) as WaitlistExportRow[];
-  }
-
-  rows = openLeads(rows);
-  let filtered = rows;
-  if (migrationApplied && tab !== "all") {
+  let filtered = openLeads(lu.lignes);
+  if (lu.complet && tab !== "all") {
     filtered = filtered.filter((r) => (r.workflow_status ?? "new") === tab);
   }
   if (q) {
     const needle = q.toLowerCase();
+    const exacts = await idsParEmpreinte(supabase, "leads", q);
     filtered = filtered.filter((r) =>
-      `${r.email} ${r.first_name ?? ""} ${r.last_name ?? ""}`.toLowerCase().includes(needle),
+      exacts.has(String(r.id)) || `${r.email} ${r.first_name ?? ""} ${r.last_name ?? ""}`.toLowerCase().includes(needle),
     );
   }
 

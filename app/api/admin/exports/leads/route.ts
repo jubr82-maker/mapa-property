@@ -1,6 +1,7 @@
 // Export Excel de la liste des leads : respecte les memes filtres que
-// app/admin/leads/page.tsx (tab/type/status/q), pas seulement la page
-// affichee (limit 500, comme la page admin elle-meme).
+// app/admin/leads/page.tsx (tab/type/status/q), sur toute la table.
+import { exportIllisible, lireExport } from "@/app/api/admin/exports/_lecture";
+import { idsParEmpreinte } from "@/lib/admin/recherche-empreinte";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { openLeads } from "@/lib/security/lead-crypto";
@@ -71,43 +72,24 @@ export async function GET(req: Request) {
 
   const supabase = supabaseService();
 
-  let migrationApplied = true;
-  let leads: LeadExportRow[] = [];
+  const base = "id,created_at,first_name,last_name,email,phone,type,source,country,city,message,status,property_ref";
+  const lu = await lireExport<LeadExportRow>("leads", [`${base},workflow_status,next_follow_up,subject`, base], (c, de, a) =>
+    supabase.from("leads").select(c).order("created_at", { ascending: false }).order("id").range(de, a),
+  );
+  if (!lu) return exportIllisible();
 
-  const tryC3 = await supabase
-    .from("leads")
-    .select(
-      "id,created_at,first_name,last_name,email,phone,type,source,country,city,message,status,property_ref,workflow_status,next_follow_up,subject",
-    )
-    .order("created_at", { ascending: false })
-    .limit(500);
-
-  if (!tryC3.error) {
-    leads = (tryC3.data ?? []) as LeadExportRow[];
-  } else {
-    migrationApplied = false;
-    const fallback = await supabase
-      .from("leads")
-      .select(
-        "id,created_at,first_name,last_name,email,phone,type,source,country,city,message,status,property_ref",
-      )
-      .order("created_at", { ascending: false })
-      .limit(500);
-    leads = (fallback.data ?? []) as LeadExportRow[];
-  }
-
-  leads = openLeads(leads);
-  let filtered = leads;
-  if (migrationApplied && tab !== "all") {
+  let filtered = openLeads(lu.lignes);
+  if (lu.complet && tab !== "all") {
     filtered = filtered.filter((l) => (l.workflow_status ?? "new") === tab);
   }
   if (type) filtered = filtered.filter((l) => l.type === type);
   if (status) filtered = filtered.filter((l) => l.status === status);
   if (q) {
     const needle = q.toLowerCase();
+    const exacts = await idsParEmpreinte(supabase, "leads", q);
     filtered = filtered.filter((l) => {
       const hay = `${l.email} ${l.first_name ?? ""} ${l.last_name ?? ""} ${l.phone ?? ""}`.toLowerCase();
-      return hay.includes(needle);
+      return exacts.has(String(l.id)) || hay.includes(needle);
     });
   }
 

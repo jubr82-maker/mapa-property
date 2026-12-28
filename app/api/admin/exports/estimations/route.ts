@@ -1,6 +1,6 @@
-// Export Excel de la liste des demandes d'estimation : memes
-// donnees/tri que app/admin/estimations/page.tsx (pas de filtre sur
-// cette page a ce jour : neq status 'deleted', limit 100).
+// Export Excel de la liste des demandes d'estimation : memes donnees et meme
+// tri que app/admin/estimations/page.tsx, sans la limite d'affichage.
+import { exportIllisible, lireExport } from "@/app/api/admin/exports/_lecture";
 import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
@@ -62,20 +62,18 @@ export async function GET() {
   if (!admin.ok) return admin.response;
 
   const supabase = supabaseService();
-  const { data: rows } = await supabase
-    .from("estimation_requests")
-    .select("id, inputs, client_output, contact_email, contact_phone, engine, status, created_at")
-    .neq("status", "deleted")
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const lu = await lireExport<EstimationExportRow>("estimation_requests", ["id, inputs, client_output, contact_email, contact_phone, engine, status, created_at"], (c, de, a) =>
+    supabase.from("estimation_requests").select(c).neq("status", "deleted").order("created_at", { ascending: false }).order("id").range(de, a),
+  );
+  if (!lu) return exportIllisible();
 
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_estimations" });
   const buffer = await buildExcelWorkbook({
     sheetName: t("export.sheetName"),
     columns: buildColumns(t),
-    rows: ouvrirFormulaires("estimation_requests", (rows ?? []) as EstimationExportRow[]),
+    rows: ouvrirFormulaires("estimation_requests", lu.lignes),
   });
 
-  await logSensitive({ actor: admin.user.email, action: "export", detail: "list_excel", target: "estimation_requests", count: (rows ?? []).length });
+  await logSensitive({ actor: admin.user.email, action: "export", detail: "list_excel", target: "estimation_requests", count: lu.lignes.length });
   return excelResponse(buffer, exportListFilename("estimations"));
 }

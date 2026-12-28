@@ -3,6 +3,7 @@
 // lib/datetime.ts), construits sans Intl pour rester compatibles avec
 // l'encodage des polices PDF.
 import { NextResponse } from "next/server";
+import { exportIllisible } from "@/app/api/admin/exports/_lecture";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { isRowId } from "@/lib/validators/input";
@@ -69,7 +70,8 @@ export async function GET(
   if (!isRowId(id)) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const supabase = supabaseService();
 
-  const { data: row } = await supabase.from("mandats").select(FULL_SELECT).eq("id", id).maybeSingle();
+  const { data: row, error } = await supabase.from("mandats").select(FULL_SELECT).eq("id", id).maybeSingle();
+  if (error) return exportIllisible();
   if (!row) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }

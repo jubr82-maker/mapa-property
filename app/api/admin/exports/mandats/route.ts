@@ -1,6 +1,6 @@
 // Export Excel de la liste des mandats : respecte les memes filtres que
-// app/admin/mandats/page.tsx (section/tab/q), pas seulement la page
-// affichee (limit 500, comme la page admin elle-meme).
+// app/admin/mandats/page.tsx (section/tab/q), sur toute la table.
+import { exportIllisible, lireExport } from "@/app/api/admin/exports/_lecture";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
@@ -94,32 +94,16 @@ export async function GET(req: Request) {
     "property_type,type_transaction,type_mandat,bien_adresse,prix_mise_en_vente," +
     "budget_min,budget_max,zones,status,notes";
 
-  let migrationApplied = true;
-  let mandats: MandatExportRow[] = [];
-
-  const tryNew = await supabase
-    .from("mandats")
-    .select(fullSelect)
-    .order("created_at", { ascending: false })
-    .limit(500);
-
-  if (tryNew.error) {
-    migrationApplied = false;
-    const fallback = await supabase
-      .from("mandats")
-      .select(fallbackSelect)
-      .order("created_at", { ascending: false })
-      .limit(500);
-    mandats = (fallback.data ?? []) as unknown as MandatExportRow[];
-  } else {
-    mandats = (tryNew.data ?? []) as unknown as MandatExportRow[];
-  }
+  const lu = await lireExport<MandatExportRow>("mandats", [fullSelect, fallbackSelect], (c, de, a) =>
+    supabase.from("mandats").select(c).order("created_at", { ascending: false }).order("id").range(de, a),
+  );
+  if (!lu) return exportIllisible();
 
   // Dechiffres avant la recherche, comme la page (lignes encore en clair inchangees).
-  mandats = ouvrirFormulaires("mandats", mandats);
+  const mandats = ouvrirFormulaires("mandats", lu.lignes);
 
   let filtered = section ? mandats.filter((m) => m.type_transaction === section) : mandats;
-  if (migrationApplied && tab !== "all") {
+  if (lu.complet && tab !== "all") {
     filtered = filtered.filter((m) => (m.workflow_status ?? "new") === tab);
   }
   if (q) {
