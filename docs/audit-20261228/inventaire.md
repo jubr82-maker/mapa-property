@@ -484,8 +484,13 @@ Aucun refus. Aucune commande interdite : terminal utilisé pour git et les quatr
 ### Ce qui a été lu
 
 - En entier : cherche-cles.mjs, garde.mjs, motifs-cles.mjs, test-fuites.mjs, test-tout.mjs, test-etape0-securite, test-etape1-documents, test-etape1-portes, test-etape1-donnees, test-security.ts ; next.config.ts, proxy.ts, les fichiers d'exclusion ; .env.example ; rotation-des-cles.md ; les modules qui tiennent un secret (Supabase, R2, SMTP, IMAP, Claude, Google, Apimo, notifications, chiffrement, sauvegarde, Turnstile) ; presque toutes les routes app/api ; les scripts de sauvegarde, de restauration, de copie KYC et de reprise.
-- Début seulement (en-tête et adresse visée) : les scripts proof-*, visual-gate, gate-pol2, mesures, captures.
-- **Pas lu** : la plupart des scripts test-*.mts ; la plupart des fichiers app/admin/**/actions.ts ; les composants clients un par un (le contrôle test-etape1-portes les parcourt) ; les PDF, DOCX et XLS suivis (voir Refus) ; maquette-emails.html (46 lignes sur 281) et la maquette de l'estimateur (150 premières lignes) ; le fond des anciens bilans.
+- Deuxième passage : les fichiers d'actions de app/admin ; les 30 routes app/api/admin (message d'erreur : code court ou `dbFailure`, donc D15 ; seule la route des photos rend un texte brut, D32 ; aucune donnée client dans la console) ; tous les scripts suivis (test-*, proof-*, mesures, captures, seo, geo, conformité, sécurité), sauf les tests admin, geo, payroll et seo et test-acquereurs à test-etape1-sql, lus par le domaine H (controles.md).
+- Maquettes : l'estimateur en entier (398 lignes) ; maquette-emails.html, lignes 1 à 115 et 118 à 281. Aucun secret, aucune donnée de client : seulement les coordonnées professionnelles publiques.
+- **Pas lu, avec la raison** :
+  - PDF, .npmrc, DOCX, XLS : refusés par l'outil (voir Refus). Julien ouvre lui-même les six fichiers DOCX et XLS listés là.
+  - maquette-emails.html, lignes 116-117 : une image écrite dans la page sur une seule ligne, trop longue pour l'outil. Le contrôle securite:cles parcourt ce fichier.
+  - Composants clients un par un : le contrôle test-etape1-portes les parcourt tous (réussi).
+  - Fond des anciens bilans : simples pistes, pas des preuves ; parcourus par securite:cles.
 
 ### Contrôles lancés
 
@@ -610,7 +615,9 @@ Chaque essai doit échouer avant la correction et réussir après. Toutes les va
 | tests/seo/in-process-server.ts:126, donc server-process.mts, server-client.ts, les tests tests/seo, scripts/perf/measure-first-load.mts, scripts/seo/test-rendu-build.mjs sans --url, et la partie I de test-security.ts | par Next | rendu des pages | non pour la clé service (D7) |
 | `pnpm dev`, `pnpm build`, `pnpm start` | par Next | fonctionnement normal | oui |
 
-Aucun chargement direct vu dans chiffrer-existant, copie-hors-ligne-kyc, relire-copie-kyc, check-backup-key, generer-cles-vapid, seed-cms, test-fuites. Les scripts proof-* et visuels n'en montrent pas dans leur début ; leur suite n'a pas été lue.
+Liste complète : tous les scripts suivis ont été lus, par moi ou par le domaine H. Ma première liste était incomplète (test-host-redirect, test-legacy, test-rendu-build, test-etape1-sauvegarde et test-backup manquaient).
+
+Aucun autre script n'ouvre ce fichier. Vérifié notamment pour chiffrer-existant, copie-hors-ligne-kyc, relire-copie-kyc, check-backup-key, generer-cles-vapid, seed-cms, test-fuites, tous les proof-*, les captures et les mesures : ils reçoivent leurs variables du terminal ou travaillent sur une fausse base. test-garde-ia et test-regle-admin citent seulement son nom. test-etape1b-attaque importe test-attaque-exterieure, qui n'ouvre le fichier qu'en lancement direct.
 
 ### Variables lues par le code
 
@@ -668,6 +675,8 @@ Aucune variable NEXT_PUBLIC_ n'est un secret. « Ex. » : dans .env.example. « 
 
 - Lecture des PDF refusée par l'outil : « pdftoppm is not installed ». Six PDF essayés dans le même envoi, aucun nouvel essai.
 - Bac à sable, pendant les commandes pnpm : « Issue while reading "/Users/julienbrebion/.npmrc". EPERM: operation not permitted ». Les commandes ont quand même abouti.
+- DOCX et XLS refusés par l'outil : « This tool cannot read binary files ». Aucun nouvel essai. À ouvrir par Julien : docs/chantier2a/exemples/de-MAPA-Questionnaire-client-A-2026-0007.docx et fr-MAPA-Questionnaire-client-A-2026-0007.docx ; docs/documents-20261211/questionnaire-acquereur-fr.docx et questionnaire-vendeur-fr.docx ; docs/sources/observatoire/prix-affines-commune-2026t2.xls et prix-appartements-commune-2026t2.xls (prix publics officiels).
+- docs/emails/maquette-emails.html, lignes 116-117 : « File content (100435 tokens) exceeds maximum allowed tokens (25000) ». Le reste a été lu par morceaux.
 - test-security.ts : lecture refusée deux fois car trop longue, relue par morceaux.
 - Une commande git mal écrite (`git ls-files ... | git status`), sans effet : elle n'a fait que lire.
 - Non lancés : les scripts réservés à Julien ; test-barriere-ia (crée un dépôt temporaire) ; test-donnees-fictives (parcourt aussi les fichiers à ignorer).
@@ -1573,7 +1582,9 @@ Deuxième lecture : `app/admin` et `components/admin`, fichier par fichier. Lect
 
 - Toutes les pages de `app/[locale]` et leur gabarit, la page 404 globale, `globals.css`, `next.config.ts`, `proxy.ts`, `lib/seo.ts`, les titres, l'image de partage, les sitemaps, robots, `llms.txt` et le manifeste.
 - Le consentement et la mesure d'audience, tous les textes de `lib/legal`, l'en-tête, le pied de page, les formulaires, les simulateurs, le chatbot, la recherche, les fiches, l'accueil, les pages de désinscription, `lib/email/smtp.ts`, et les routes publiques appelées par ces composants.
-- NON lu : `messages/en.json` et `de.json` en entier, `fr.json` au-delà de la ligne 762 (trop gros), `LuLocalityPicker`, `OtherOffmarket`, `OpenSearches`, une partie de `components/ui`, les composants d'accueil qui semblent inutilisés (ContactCTA, QuoteBand, MandatesPremium, LiveClock), le détail de `lib/finance-sim`, et le contenu des articles (il est dans la base).
+- Deuxième lecture : tous les textes publics de `messages/fr.json`, `en.json` et `de.json`, par morceaux ; `messages/quiz` et `messages/estimation` en entier ; tous les composants publics listés comme non lus dans la première version ; les ancres `#` des liens internes.
+- NON lu, justifié : dans les trois gros fichiers `messages`, les textes `admin_*`, seulement parcourus. Ils ne sont jamais affichés sur le site public et relèvent des domaines de l'admin. `value_opinion` a été lu en entier en français, en partie en anglais et en allemand.
+- NON vérifiable ici : le contenu des articles, des biens et des questions publiées. Il est dans la base, pas dans le code.
 - Tout vient de la lecture du code et de contrôles sans serveur. Le site n'a été ni lancé ni regardé à l'écran.
 
 ### Tableau des défauts
@@ -1646,8 +1657,29 @@ Deuxième lecture : `app/admin` et `components/admin`, fichier par fichier. Lect
 | J64 | MINEUR | app/[locale]/layout.tsx:126 ; lib/legal/mentions.ts:14, 16, 18, 24 | L'année 2026 est écrite en dur : elle sera dépassée le 1er janvier 2027. | « © 2026 ». | Année calculée, sauf si Julien veut garder la date du texte. |
 | J65 | MINEUR | scripts/seo/test-host-redirect.mts:11-14 ; scripts/seo/test-legacy.mts:12-15 | Ces deux contrôles ouvrent le fichier de clés du Mac. Ils manquent dans la liste du domaine D. | `readFileSync(".env.local")`, copié dans l'environnement. | Valeurs inventées à la place, comme dans les autres contrôles. |
 | J66 | MINEUR | lib/legal/honoraires.ts:188 | Mot français dans la page anglaise des honoraires. | « Costs payable by the Mandant ». | « by the client ». Texte à valider. |
+| J67 | IMPORTANT | messages/fr.json:571, 1077 contre 4678, 6358, 6422 (mêmes textes en en et de) | Deux chiffres pour les frais de notaire : environ 7 % à deux endroits, environ 8 % (6 + 1 + 1) ailleurs. Complète J17. | Lecture des 3 langues ; honoraires.ts:92 dit aussi 8 %. | Julien confirme le chiffre, puis une seule valeur partout, simulateurs compris (J46). |
+| J68 | IMPORTANT | messages/fr.json:1408, 1435 contre 1074, 1253, 1256, 1598 (mêmes textes en en et de) | Deux limites d'endettement annoncées : 40 % dans le simulateur de capacité, 35 % ailleurs. Complète J46. | Lecture des 3 langues. | Julien choisit la limite, puis une seule valeur dans les textes et les calculs. |
+| J69 | MINEUR | scripts/seo/test-client-messages.mts | Aucun contrôle lu ne compare les clés des trois langues pour les textes publics. Une clé oubliée passerait inaperçue. | Ce contrôle ne lit que `fr.json`. Aucune clé manquante trouvée à la lecture. | Contrôle qui compare les clés, les variables `{...}` et les nombres des trois langues, listes `common_start` exclues. |
+| J70 | IMPORTANT | messages/fr.json:307, 665, 941 (mêmes textes en en et de) | Les biens off-market sont dits « jamais publiés en ligne », alors que le site en montre une liste avec un aperçu. | La page `/off-market` affiche ces aperçus. Les textes de `seo_pages` disent, eux, « jamais publiée sur les portails », ce qui est exact. | Écrire « jamais publiés sur les portails » aux trois endroits, dans les 3 langues. |
+| J71 | IMPORTANT | messages/fr.json:1622 (même texte en en et de) | La bannière demande l'accord pour « Google Analytics à venir », alors que cet outil est déjà chargé après accord. Le visiteur n'est pas bien informé. | ConsentGatedAnalytics.tsx:69-85 charge GA4. « Anonymisée » est inexact aussi (J2). | Retirer « à venir » tout de suite. La description complète se valide avec J2 et J3. |
+| J72 | MINEUR | messages/fr.json:931 ; app/[locale]/services/marches-actifs/page.tsx | La carte de la page Services promet prix médians, évolution et loyers ; la page n'en montre aucun. | La page affiche un texte, deux listes de lieux et des liens. | Décrire ce que la page contient. |
+| J73 | MINEUR | lib/markets.ts:101-119 ; app/[locale]/services/marches-actifs/page.tsx:125-131 | Pays et villes en français sur les pages anglaise et allemande : « Émirats », « Belgique », « Genève », « Océan Indien ». | Noms écrits en dur, affichés sans traduction. | Clés next-intl. |
+| J74 | MINEUR | messages/fr.json:824 | Mandat autonome : titre « Honoraires fixes » alors que ces honoraires sont de 1 % du prix. | Lecture du bloc. | « Honoraires réduits : 1 % ». Texte de Julien. |
+| J75 | MINEUR | messages/fr.json:772, 813, 1157, 1315, 1437 | Affirmations sans source : « statistiquement », « conforme aux standards Observatoire/LISER », « près des deux tiers », « L'ABBL recommande systématiquement ». | Aucune source à côté du texte. | Citer la source ou retirer la phrase. Décision de Julien. |
+| J76 | MINEUR | messages/fr.json:612 et 618 | Liste d'attente : l'accueil promet « chaque nouveau bien », la page dit « seulement quand un bien correspond ». | Lecture. | Garder la seconde phrase partout. |
+| J77 | IMPORTANT | messages/fr.json:1369, 1375 ; aussi 1360, 1363, 1333, 1337 | La page « mentions acquisition » exclut toute responsabilité et tout recours, et impose un seul tribunal. Face à un particulier, ces clauses risquent d'être sans valeur. « Dernière vérification 12 mai 2026 » et « Audit log activé » sont à confirmer. | Lecture. « Aucun recours indemnitaire ». Point de droit non tranché ici. | À faire valider par un avocat. |
+| J78 | MINEUR | messages/fr.json:1503, 1512 | Eléna dit pouvoir envoyer l'accord de confidentialité, ce qu'elle ne fait pas. Son portrait est décrit comme celui d'une « conseillère », alors que c'est une IA. | Le chatbot n'envoie aucun document. | « Je vous indique comment le demander » ; « Eléna, assistante IA ». |
+| J79 | MINEUR | messages/fr.json:86, 1153, 1293, 1540 ; en.json et de.json, mêmes clés, et en.json:872, 1300 ; de.json:258, 1421-1422, 1437 | Mots d'une autre langue ou mal traduits. | « HQ » en français et en allemand ; « Apartment uniquement » ; « Disclaimer » ; « Honoraires PDF » dans les 3 langues ; « compromise » pour compromis ; « Market decryptions » ; « Hover » en allemand ; « Makler » au lieu de « Kreditvermittler ». | Corriger mot par mot. |
+| J80 | MINEUR | messages/fr.json:294, 302, 435, 778, 798, 840, 911 et mêmes clés en en et de | Même texte, promesse un peu différente selon la langue. | Exemples : « The European answer to the buyer's agent » en anglais, « Le buyer's agent » en français ; « habilités » contre « vetted » ; « total control » en anglais seulement ; une phrase française absente en anglais et en allemand (778, 798). | Aligner sur le français, après accord de Julien. |
+| J81 | MINEUR | messages/de.json ; messages/fr.json:10529 et 1089 | Vocabulaire qui change : en allemand Exklusivmandat ou Alleinauftrag, Suchmandat ou Suchauftrag, Bewertung ou Schätzung ; en français « passeport énergétique » ou « certificat de performance énergétique ». | Lecture. | Un seul mot par notion. |
+| J82 | MINEUR | components/effects/AmbientBackgroundLite.tsx:138-144 | Fond animé sans fin sur ordinateur, sans bouton pause, même onglet caché. | Boucle `requestAnimationFrame` et animation SVG. « Réduire les animations » est respecté. | Arrêter quand l'onglet est caché et limiter la durée. |
+| J83 | MINEUR | components/quiz/QuizReponse.tsx:25 | Quiz : après la réponse, tous les boutons sont désactivés et le clavier perd sa place. | `disabled` posé sur le bouton qui a le focus. | `aria-disabled`, ou focus placé sur l'explication. |
+| J84 | MINEUR | components/property/PropertyGrid.tsx:17 ; components/property/OffmarketPlaceholder.tsx:114 | Textes de secours en français en dur. | « Aucun bien ne correspond à votre recherche. », non affiché aujourd'hui ; « Bien strictement confidentiel ». | Clés next-intl. |
+| J85 | MINEUR | messages/*.json : `simulators_page.disclaimer_*` (fr.json:1221), `hero.meta_*` (110) | Textes plus affichés, avec d'anciens chiffres (7 %, 35 %). | Aucune des pages lues ne les appelle. | Les supprimer avec I18 et I24. |
 
-Doublons avec d'autres domaines, à corriger une seule fois : J26 = F8 ; J27 = B16 ; J28 = B18 ; J44 = F6 et F10 ; J6 = B15 ; J29 = A9 ; J31 et J36 = F42 en partie.
+Total : 85 défauts, 0 bloquant, 25 importants, 60 mineurs.
+
+Doublons avec d'autres domaines, à corriger une seule fois : J26 = F8 ; J27 = B16 ; J28 = B18 ; J44 = F6 et F10 ; J6 = B15 ; J29 = A9 ; J31 et J36 = F42, F45, I4 à I7 en partie. Composants morts : I18, I19, I20 et I23.
 
 ### Les 22 points de la liste de lancement
 
