@@ -19,7 +19,8 @@ import { derniersControlesFuite, type DernierControle } from "@/lib/security/con
 import { contientPiege } from "@/lib/security/piege";
 import { loadClaudeBudget } from "@/lib/claude/usage";
 import { toutesPages } from "@/lib/crm/pages";
-import { luxembourgIsoDate } from "@/lib/datetime";
+import { ADMIN_LOCALE, luxembourgIsoDate } from "@/lib/datetime";
+import { formatDecimal } from "@/lib/format/numbers";
 import { baseSite } from "@/lib/email/adresse-site";
 import { escapeHtml } from "@/lib/email/layout";
 import { chargerListeDossiers, rappelsDossiers, aujourdhuiLux, ajouterJours, TOTAL_PARTIES } from "@/lib/conformite/ecrans/dossier";
@@ -255,8 +256,8 @@ async function blocEmails(svc: SupabaseClient, now: Date): Promise<BlocRapport> 
   try {
     const { biensPubliesAvecContacts } = await import("@/lib/crm/croisements");
     const b = await biensPubliesAvecContacts(svc, now);
-    // Meme precaution : le journal des publications est relu.
-    const lu = b.disponible && (await compter(svc.from("bo_audit_log").select("id", { count: "exact", head: true }).eq("action", "property_published"))) !== null;
+    // Journal, contacts ou bien illisible : le nombre n'est pas sur, il n'est pas donne.
+    const lu = b.disponible && !b.erreur;
     lignes.push({ cle: "biens_contacts", etat: b.biens.length || !lu ? "orange" : "vert", valeurs: { biens: lu ? b.biens.length : null, contacts: lu ? b.contacts : null }, lien: "/admin/properties", refs: b.biens.slice(0, 20) });
   } catch {
     lignes.push({ cle: "biens_contacts", etat: "orange", valeurs: { biens: null, contacts: null }, lien: "/admin/properties" });
@@ -357,7 +358,7 @@ export function dateRapport(iso: string): string {
 
 function valeurAffichee(v: number | string | null, t: Traduire): string {
   if (v === null) return t("nd");
-  if (typeof v === "number") return new Intl.NumberFormat("fr-LU", { maximumFractionDigits: 2 }).format(v);
+  if (typeof v === "number") return formatDecimal(v, ADMIN_LOCALE);
   if (DATE.test(v)) return dateRapport(v);
   if (CODES_TRADUITS.has(v)) return t(`v_${v}`);
   return v;
@@ -426,7 +427,6 @@ export function corpsEmailRapport(a: RapportAffiche, t: Traduire, base = baseSit
 
 async function traducteur(): Promise<Traduire> {
   const { getTranslations } = await import("next-intl/server");
-  const { ADMIN_LOCALE } = await import("@/lib/datetime");
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_rapport" });
   return (cle, valeurs) => t(cle as never, valeurs as never);
 }

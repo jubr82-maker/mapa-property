@@ -35,7 +35,7 @@ export default async function EmailsPage() {
   // Statuts presents dans la liste des envois : chacun est explique une fois.
   const statutsEnvoi = [...new Set(envois.envois.map((e) => e.statut))];
   // Biens publies depuis 24 h dont des contacts correspondent (references et nombres).
-  const publies = await biensPubliesAvecContacts(svc).catch(() => ({ detail: null }));
+  const publies = await biensPubliesAvecContacts(svc).catch(() => ({ detail: null, erreur: true }));
 
   return (
     <>
@@ -52,7 +52,7 @@ export default async function EmailsPage() {
       </header>
       {!sql60 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("etat_sql60")} /></p> : null}
 
-      {!publies.detail || ("illisible" in envois && envois.illisible) || ("illisible" in fetes && fetes.illisible) ?<p className="k-error" role="alert">{t("lecture_impossible")}</p> : null}
+      {publies.erreur || ("illisible" in envois && envois.illisible) || ("illisible" in fetes && fetes.illisible) ? <p className="k-error" role="alert">{t("lecture_impossible")}</p> : null}
       {publies.detail?.length ? (
         <section className="k-section">
           <h2 className="k-h2">{t("biens_publies_titre")}</h2>

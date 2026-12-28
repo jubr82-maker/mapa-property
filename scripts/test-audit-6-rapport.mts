@@ -80,6 +80,22 @@ await test("I148 : une lecture en panne donne orange, jamais vert ni zero", asyn
   panne.tables.add("bo_audit_log");
   assert.equal((await etat("biens_contacts")).valeurs.biens, null);
 });
+await test("Lot 1 : bien publie, contacts ou bien illisibles : orange et non disponible, jamais « aucun contact »", async () => {
+  const bien = "00000000-0000-4000-8000-000000000201";
+  db.tables.bo_audit_log = [{ id: 1, action: "property_published", target_id: bien, created_at: ilYA(2) }];
+  db.tables.properties = [{ id: bien, reference: "B-2026-0001", title_fr: "Maison exemple", city: "Mamer", country: "LU", price: 1, bedrooms: 3, property_type: "maison", transaction: "sale", is_published: true }];
+  try {
+    assert.deepEqual([(await etat("biens_contacts")).etat, (await etat("biens_contacts")).valeurs.biens], ["vert", 0]);
+    for (const table of ["crm_contacts", "properties"]) {
+      panne.tables.clear();
+      panne.tables.add(table);
+      assert.deepEqual([(await etat("biens_contacts")).etat, (await etat("biens_contacts")).valeurs], ["orange", { biens: null, contacts: null }], table);
+    }
+  } finally {
+    db.tables.bo_audit_log = [];
+    db.tables.properties = [];
+  }
+});
 await test("I148 : un controle vert mais trop ancien donne orange", async () => {
   fuite(60);
   for (const c of ["fiche_piege", "controle_fuite", "cles_code"]) assert.equal((await etat(c)).etat, "orange", c);
