@@ -1,17 +1,21 @@
 // API admin /api/admin/ventes-realisees/[id]
-import { dbFailure } from "@/lib/admin/action-result";
-//   - PATCH  : edition complete d'une vente OU toggle use_as_comparable seul.
+//   - PATCH  : edition complete d'une vente OU comparable_override seul.
 //   - DELETE : suppression d'une vente.
+// Aucune ligne touchee (vente deja supprimee ailleurs) : 404, jamais « ok ».
 //
 // Meme allowlist admin + RLS que le POST (lib/admin/sales-auth.ts). Client
 // anon+cookie soumis a la RLS partners_write (FOR ALL, admin@ + j.brebion@).
 
 import { NextResponse } from "next/server";
+import { dbFailure } from "@/lib/admin/action-result";
 import { requireSalesAdmin, parseSaleInput } from "@/lib/admin/sales-auth";
 import { COMMISSION_COLUMNS, isCommissionColumnMissing, parseSaleCommission } from "@/lib/admin/sale-commission";
 import { safeError } from "@/lib/security/safe-log";
 import { logSensitive } from "@/lib/security/journal";
 import { isRowId, readJsonBody } from "@/lib/validators/input";
+
+const absente = () => NextResponse.json({ error: "not_found" }, { status: 404 });
+const noter = (actor: string, id: string) => logSensitive({ actor, action: "property", detail: "historical_sale_saved", target: "mapa_historical_sales", id });
 
 export async function PATCH(
   req: Request,
@@ -38,14 +42,17 @@ export async function PATCH(
     if (!overrideValid) {
       return NextResponse.json({ error: "invalid_comparable_override" }, { status: 400 });
     }
-    const { error } = await auth.supabase
+    const { data, error } = await auth.supabase
       .from("mapa_historical_sales")
       .update({ comparable_override: overrideValue })
-      .eq("id", id);
+      .eq("id", id)
+      .select("id");
     if (error) {
       console.error("[admin/ventes-realisees/[id]] override error", safeError(error));
       return NextResponse.json({ error: "db_error", message: (await dbFailure(error, "ventes")).message }, { status: 500 });
     }
+    if (!data?.length) return absente();
+    await noter(auth.userEmail, id);
     return NextResponse.json({ ok: true });
   }
 
@@ -66,15 +73,15 @@ export async function PATCH(
     update.comparable_override = overrideValue;
   }
 
-  const save = (row: Record<string, unknown>) => auth.supabase.from("mapa_historical_sales").update(row).eq("id", id);
-  let { error } = await save(update);
+  const save = (row: Record<string, unknown>) => auth.supabase.from("mapa_historical_sales").update(row).eq("id", id).select("id");
+  let { data, error } = await save(update);
   // Colonnes de commission pas encore creees (supabase/sql/32) : une vente
   // sans commission s'enregistre comme avant ; avec commission, refus clair.
   if (isCommissionColumnMissing(error)) {
     if (commission.commission_mode !== null) {
       return NextResponse.json({ error: "commission_unavailable" }, { status: 409 });
     }
-    ({ error } = await save(Object.fromEntries(Object.entries(update).filter(([k]) => !(COMMISSION_COLUMNS as readonly string[]).includes(k)))));
+    ({ data, error } = await save(Object.fromEntries(Object.entries(update).filter(([k]) => !(COMMISSION_COLUMNS as readonly string[]).includes(k)))));
   }
 
   if (error) {
@@ -82,6 +89,8 @@ export async function PATCH(
     return NextResponse.json({ error: "db_error", message: (await dbFailure(error, "ventes")).message }, { status: 500 });
   }
 
+  if (!data?.length) return absente();
+  await noter(auth.userEmail, id);
   return NextResponse.json({ ok: true });
 }
 
@@ -94,17 +103,19 @@ export async function DELETE(
   if (!auth.ok) return auth.response;
   if (!isRowId(id)) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
-  const { error } = await auth.supabase
+  const { data, error } = await auth.supabase
     .from("mapa_historical_sales")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
 
   if (error) {
     console.error("[admin/ventes-realisees/[id]] delete error", safeError(error));
     return NextResponse.json({ error: "db_error", message: (await dbFailure(error, "ventes")).message }, { status: 500 });
   }
 
-  await logSensitive({ actor: auth.userEmail, action: "delete", target: "mapa_historical_sales", id });
+  if (!data?.length) return absente();
+  await logSensitive({ actor: auth.userEmail, action: "delete",target: "mapa_historical_sales", id });
   return NextResponse.json({ ok: true });
 }
 

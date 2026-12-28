@@ -23,6 +23,7 @@ import { revalidatePath } from "next/cache";
 import { sameSecret } from "@/lib/security/cron-auth";
 import { readJsonBody } from "@/lib/validators/input";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { rateLimit } from "@/lib/rate-limit";
 
 const ALLOWED_PREFIXES = ["/fr/", "/en/", "/de/"];
 const MAX_PATHS = 300;
@@ -41,6 +42,10 @@ export async function POST(req: Request) {
     sameSecret(secretHeader, secretEnv);
 
   if (!hasValidSecret) {
+    // Secret faux : 20 essais par quart d'heure et par connexion internet.
+    if (secretHeader !== null && !(await rateLimit(req, { windowMs: 15 * 60_000, max: 20, namespace: "purge-secret" })).ok) {
+      return NextResponse.json({ error: "too_many_requests" }, { status: 429 });
+    }
     // Compte de la liste admin ET session aal2, comme le reste de l'admin.
     const adminCheck = await requireAdminRoute();
     if (!adminCheck.ok) return adminCheck.response;

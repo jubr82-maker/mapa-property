@@ -1,5 +1,4 @@
 // API admin POST /api/admin/ventes-realisees : insertion d'une vente
-import { dbFailure } from "@/lib/admin/action-result";
 // realisee MAPA Property dans la table mapa_historical_sales.
 //
 //   - Authentification : allowlist admin (admin@mapagroup.org +
@@ -7,19 +6,22 @@ import { dbFailure } from "@/lib/admin/action-result";
 //     en profondeur). Source unique : lib/admin/sales-auth.ts.
 //   - Validation minimale partagee (parseSaleInput, parseSaleCommission).
 //   - INSERT direct. Edition / suppression : /api/admin/ventes-realisees/[id].
-//   - use_as_comparable non fourni ici -> DEFAULT TRUE en base (migration
-//     20260701c).
+//   - comparable_override n'est pas fourni ici : vide en base = automatique.
 
 import { NextResponse } from "next/server";
+import { dbFailure } from "@/lib/admin/action-result";
 import { requireSalesAdmin, parseSaleInput } from "@/lib/admin/sales-auth";
 import { isCommissionColumnMissing, parseSaleCommission } from "@/lib/admin/sale-commission";
+import { logSensitive } from "@/lib/security/journal";
 import { safeError } from "@/lib/security/safe-log";
+import { readJsonBody } from "@/lib/validators/input";
 
 export async function POST(req: Request) {
   const auth = await requireSalesAdmin();
   if (!auth.ok) return auth.response;
 
-  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const body = await readJsonBody(req);
+  if (!body) return NextResponse.json({ error: "invalid" }, { status: 413 });
   const { insert, error: validationError } = parseSaleInput(body);
   if (validationError || !insert) {
     return NextResponse.json({ error: validationError ?? "invalid" }, { status: 400 });
@@ -53,6 +55,7 @@ export async function POST(req: Request) {
     );
   }
 
+  await logSensitive({ actor: auth.userEmail, action: "property", detail: "historical_sale_saved", target: "mapa_historical_sales", id: data?.id });
   return NextResponse.json({ ok: true, id: data?.id });
 }
 

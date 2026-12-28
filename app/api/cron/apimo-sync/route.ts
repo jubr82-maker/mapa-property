@@ -21,6 +21,7 @@
 
 import { NextResponse } from "next/server";
 import { isAuthorizedCron } from "@/lib/security/cron-auth";
+import { codeErreur, safeError } from "@/lib/security/safe-log";
 import { isApimoConfigured, apimoFetch, getApimoAgencyId } from "@/lib/apimo/client";
 import type { ApimoProperty } from "@/lib/apimo/client";
 import {
@@ -90,40 +91,38 @@ export async function GET(req: Request) {
   );
 
   // --- Biens archives (oct. 2026) : jamais republies par la synchro. ---
-  // Silencieux si la colonne archived_at n'existe pas encore.
+  // Lecture impossible (D13, 28 dec. 2026) : rien n'est synchronise. Avant,
+  // aucun bien n'etait alors tenu pour archive.
+  const illisible = (quoi: string, e: unknown) => {
+    console.error("[cron/apimo-sync] lecture impossible", { quoi, ...safeError(e) });
+    return NextResponse.json({ ok: false, error: "lecture_impossible", detail: `${quoi}: ${codeErreur(e)}` }, { status: 503 });
+  };
   const archivedApimoIds = new Set<string>();
-  try {
-    const { data: archivedRows, error: archivedErr } = await sb
-      .from("properties")
-      .select("apimo_id")
-      .not("archived_at", "is", null)
-      .not("apimo_id", "is", null);
-    if (!archivedErr) {
-      for (const r of (archivedRows ?? []) as { apimo_id: string | number }[]) {
-        archivedApimoIds.add(String(r.apimo_id));
-      }
-    }
-  } catch {
-    // ignore : aucun bien considere comme archive
+  const { data: archivedRows, error: archivedErr } = await sb
+    .from("properties")
+    .select("apimo_id")
+    .not("archived_at", "is", null)
+    .not("apimo_id", "is", null);
+  if (archivedErr) return illisible("biens_archives", archivedErr);
+  for (const r of (archivedRows ?? []) as { apimo_id: string | number }[]) {
+    archivedApimoIds.add(String(r.apimo_id));
   }
 
   // --- TIMESTAMP sync incrementale ---
+  // Illisible : arret aussi, sinon tout Apimo serait relu et reecrit.
   let sinceUnix: number | undefined;
-  try {
-    const { data: lastRow } = await sb
-      .from("properties")
-      .select("updated_at")
-      .not("apimo_id", "is", null)
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const lastIso = (lastRow as { updated_at?: string } | null)?.updated_at;
-    if (lastIso) {
-      const ms = new Date(lastIso).getTime();
-      if (Number.isFinite(ms)) sinceUnix = Math.floor(ms / 1000);
-    }
-  } catch (e) {
-    console.warn("[cron/apimo-sync] lookup last updated_at failed:", (e as Error).message);
+  const { data: lastRow, error: lastErr } = await sb
+    .from("properties")
+    .select("updated_at")
+    .not("apimo_id", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (lastErr) return illisible("derniere_synchronisation", lastErr);
+  const lastIso = (lastRow as { updated_at?: string } | null)?.updated_at;
+  if (lastIso) {
+    const ms = new Date(lastIso).getTime();
+    if (Number.isFinite(ms)) sinceUnix = Math.floor(ms / 1000);
   }
 
   const agencyId = getApimoAgencyId();
@@ -152,7 +151,8 @@ export async function GET(req: Request) {
           ok: false,
           error: "apimo_fetch_failed",
           status: res.status,
-          detail: res.error,
+          // Jamais la reponse d'Apimo elle-meme.
+          detail: codeErreur(res.error),
           synced: totalSynced,
         },
         { status: 502 },
@@ -199,7 +199,7 @@ export async function GET(req: Request) {
         if (upsertErr || !upserted) {
           errors.push({
             apimo_id: bien.id,
-            reason: upsertErr?.message ?? "upsert_returned_null",
+            reason: upsertErr ? codeErreur(upsertErr) : "upsert_returned_null",
           });
           continue;
         }
@@ -222,7 +222,7 @@ export async function GET(req: Request) {
         if (delErr) {
           errors.push({
             apimo_id: bien.id,
-            reason: `delete_images: ${delErr.message}`,
+            reason: `delete_images: ${codeErreur(delErr)}`,
           });
         }
         if (imgRows.length > 0) {
@@ -237,7 +237,7 @@ export async function GET(req: Request) {
           if (insErr) {
             errors.push({
               apimo_id: bien.id,
-              reason: `insert_images: ${insErr.message}`,
+              reason: `insert_images: ${codeErreur(insErr)}`,
             });
           } else {
             images += imgRows.length;
@@ -248,7 +248,7 @@ export async function GET(req: Request) {
       } catch (e) {
         errors.push({
           apimo_id: bien.id,
-          reason: `exception: ${(e as Error).message}`,
+          reason: `exception: ${codeErreur(e)}`,
         });
       }
     }

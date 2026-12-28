@@ -1,6 +1,6 @@
 // POST /api/admin/estimations : création manuelle d'une estimation
-// par l'admin. Auth SSR obligatoire (même pattern que le PATCH
-// existant). N'exécute PAS le moteur EVS : c'est une saisie manuelle,
+// par l'admin. Accès : liste admin et double authentification
+// (requireAdminRoute). N'exécute PAS le moteur EVS : c'est une saisie manuelle,
 // l'admin fournit lui-même la fourchette. Écrit dans estimation_requests
 // (table déjà écrite par le tunnel public + le PATCH admin).
 import { NextResponse } from "next/server";
@@ -8,6 +8,7 @@ import { supabaseService } from "@/lib/supabase-service";
 import { insertScelle } from "@/lib/lead-insert";
 import { dbFailure } from "@/lib/admin/action-result";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 import { fourchetteDansLOrdre } from "@/lib/estimation/fourchette";
 import { RAISONS } from "@/lib/estimation/tarifs-visite";
 import { boundedNumber, invalidField, readJsonBody, RULES } from "@/lib/validators/input";
@@ -96,6 +97,7 @@ export async function POST(req: Request) {
   if (error) {
     return NextResponse.json({ error: "db_error", message: (await dbFailure(error, "estimations")).message }, { status: 500 });
   }
+  await logSensitive({ actor: user.email, action: "property", detail: "estimation_updated", target: "estimation_requests" });
   return NextResponse.json({ ok: true });
 }
 

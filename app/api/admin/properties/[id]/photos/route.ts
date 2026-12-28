@@ -9,6 +9,8 @@
 import { NextResponse } from "next/server";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { persistPropertyPhotos } from "@/lib/admin/property-photos-save";
+import { logSensitive } from "@/lib/security/journal";
+import { readJsonBody } from "@/lib/validators/input";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_PHOTOS = 200;
@@ -25,10 +27,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!(req.headers.get("content-type") ?? "").includes("application/json")) return NextResponse.json({ ok: false, error: "bad_body" }, { status: 400 });
   const { id } = await ctx.params;
   if (!UUID_RE.test(id)) return NextResponse.json({ ok: false, error: "bad_id" }, { status: 400 });
-  const body = (await req.json().catch(() => null)) as { photos?: unknown; removed?: unknown } | null;
-  const photos = urls(body?.photos);
-  const removed = urls(body?.removed ?? []);
+  // Deux listes de 200 adresses de 2 000 caracteres : moins de 1 Mo.
+  const body = await readJsonBody<{ photos?: unknown; removed?: unknown }>(req, 1024 * 1024);
+  if (!body) return NextResponse.json({ ok: false, error: "bad_body" }, { status: 413 });
+  const photos = urls(body.photos);
+  const removed = urls(body.removed ?? []);
   if (!photos || !removed) return NextResponse.json({ ok: false, error: "bad_body" }, { status: 400 });
   const r = await persistPropertyPhotos(admin.supabase, id, photos, removed);
+  if (r.ok) await logSensitive({ actor: admin.user.email, action: "property", detail: "photos_saved", target: "properties", id });
   return NextResponse.json(r, { status: r.ok ? 200 : 500, headers: { "cache-control": "no-store" } });
 }

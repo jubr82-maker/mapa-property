@@ -7,6 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { SITE_DESIGN_TOKENS_TAG } from "@/lib/site-content";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logAdminAction } from "@/lib/pilotage/audit";
+import { readJsonBody } from "@/lib/validators/input";
 
 /**
  * PATCH /api/admin/cms/tokens
@@ -43,14 +44,9 @@ async function handle(req: Request) {
   const adminCheck = await requireAdminRoute();
   if (!adminCheck.ok) return adminCheck.response;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: t("api_invalid_request") }, { status: 400 });
-  }
-
-  const b = body as Record<string, unknown>;
+  const b = await readJsonBody(req);
+  if (!b) return NextResponse.json({ error: t("api_value_too_long") }, { status: 413 });
+  if (Object.keys(b).length === 0) return NextResponse.json({ error: t("api_invalid_request") }, { status: 400 });
   const category = typeof b.category === "string" ? b.category.trim() : "";
   const tokenKey = typeof b.token_key === "string" ? b.token_key.trim() : "";
   const tokenValue = typeof b.token_value === "string" ? b.token_value : "";

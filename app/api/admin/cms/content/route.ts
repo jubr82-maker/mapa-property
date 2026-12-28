@@ -7,14 +7,14 @@ import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { SITE_CONTENT_TAG } from "@/lib/site-content";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
 import { logAdminAction } from "@/lib/pilotage/audit";
+import { readJsonBody } from "@/lib/validators/input";
 
 /**
  * PATCH /api/admin/cms/content
  * Met à jour ou crée une row site_content (upsert sur key+locale).
  *
- * Auth : session Supabase admin (cookie). Pattern aligné avec les
- * autres routes /admin/* : toute session authentifiée = admin MAPA
- * (RLS `auth.role() = 'authenticated'`).
+ * Accès : compte de la liste admin ET double authentification
+ * (requireAdminRoute). Une session seule ne suffit pas.
  *
  * Body JSON :
  *   { key: string, locale: "fr"|"en"|"de", content: string,
@@ -48,14 +48,10 @@ async function handle(req: Request) {
   const adminCheck = await requireAdminRoute();
   if (!adminCheck.ok) return adminCheck.response;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: t("api_invalid_request") }, { status: 400 });
-  }
-
-  const b = body as Record<string, unknown>;
+  // Un texte de 20 000 caracteres accentues, avec le reste, tient dans 128 Ko.
+  const b = await readJsonBody(req, 128 * 1024);
+  if (!b) return NextResponse.json({ error: t("api_text_too_long") }, { status: 413 });
+  if (Object.keys(b).length === 0) return NextResponse.json({ error: t("api_invalid_request") }, { status: 400 });
   const key = typeof b.key === "string" ? b.key.trim() : "";
   const locale = typeof b.locale === "string" ? b.locale.trim() : "";
   const content = typeof b.content === "string" ? b.content : "";

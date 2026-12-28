@@ -5,6 +5,7 @@ import { revalidateTag } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { SITE_CONTENT_TAG, SITE_DESIGN_TOKENS_TAG } from "@/lib/site-content";
 import { requireAdminRoute } from "@/lib/admin/require-admin";
+import { logSensitive } from "@/lib/security/journal";
 
 /**
  * POST /api/admin/cms/revalidate
@@ -38,6 +39,7 @@ export async function POST() {
   // = invalidation immédiate (équivalent ancienne signature 1-arg).
   revalidateTag(SITE_CONTENT_TAG, { expire: 0 });
   revalidateTag(SITE_DESIGN_TOKENS_TAG, { expire: 0 });
+  await logSensitive({ actor: user.email, action: "settings", detail: "site_refreshed" });
 
   return NextResponse.json({ ok: true });
 }

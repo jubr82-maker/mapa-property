@@ -65,6 +65,14 @@ Vague 1 : E1, E2 et E3, avec E4, E5 et E8 dans le mouvement d'E1, et D36 dans ce
 | I189, I190, I195, H32, I98 | CORRIGÉ pour le rapport | Une seule adresse du site, une seule protection HTML, un seul calcul du jour, dépense lue par pages. Même contrôle. Autres fichiers : lots 5 et 8 |
 | F36 | PRÉPARÉ POUR JULIEN | SQL `supabase/manual/80d_rapports_de_securite_du_navigateur.sql` : table pleine, la ligne la plus rare est effacée. L'écran montre les plus fréquentes d'abord (fait). `test-audit-6-sql`. Regrouper les sous-domaines n'aiderait pas : un inconnu peut inventer n'importe quel nom |
 | E24, E25 | PRÉPARÉ POUR JULIEN | SQL `supabase/manual/80e_limites_des_espaces_de_fichiers.sql`, à lancer APRÈS la mise en ligne. Même contrôle |
+| C10, I75 | CORRIGÉ | Corps borné (413) sur les ventes, les textes, les réglages et les photos. `scripts/test-audit-6-routes.mts` : 9 échecs sur 10 avant, 10 réussis après |
+| C11 | CORRIGÉ pour mes routes | Vente absente = 404, à la modification comme à la suppression. Même contrôle. Documents : voir E7. Le reste : lots 5 et 8 |
+| C13 | CORRIGÉ pour mes routes | Ventes, estimations, photos, « Actualiser le site » et vidéos laissent une ligne au journal, sans contenu. Même contrôle |
+| C9, I22 | CORRIGÉ | Route désactivée retirée du dépôt. Même contrôle |
+| D13, I78 | CORRIGÉ | `apimo-sync` : codes seulement dans la réponse, et arrêt avant toute écriture si la liste des biens archivés ou la dernière date est illisible. Même contrôle |
+| D22 | CORRIGÉ | Vingt essais d'un faux secret de purge par quart d'heure. Même contrôle |
+| I70 | CORRIGÉ pour mes routes | Commentaires faux ou coupés refaits (textes du site, estimations, ventes) |
+| A35 | CORRIGÉ par un autre lot | `app/api/admin/estimations/[id]/route.ts`, effacement définitif depuis la corbeille |
 | E38 | RESTANT, Julien | Effacer à la main, dans Storage, l'espace `property-videos`, après avoir vérifié que chaque vidéo s'ouvre sur le site. Suppression de fichiers : jamais par Claude |
 
 ## Demandes à un autre lot

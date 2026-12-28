@@ -125,6 +125,7 @@ export async function PATCH(
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
 
+  await logSensitive({ actor: admin.user.email, action: "property", detail: "estimation_updated", target: "estimation_requests", id });
   return NextResponse.json({ ok: true });
 }
 
