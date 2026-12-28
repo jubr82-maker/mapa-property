@@ -22,10 +22,12 @@
 //      metadonnees de partage
 import { clientNamespaces, publicEntries } from "../seo/client-namespaces.mjs";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { chercherDansDepot } from "../securite-ia/cherche-cles.mjs";
 import { ACTIONS_CONNEXION, corpsDuPost, envoisComptes, exportsDActions, gardePage, gardeRouteAdmin, methodesExportees, sansCommentaires, usageUseServer } from "./gardes.mjs";
+import type { FunctionComponent } from "react";
 import type { Check, Moteur } from "./moteur";
 import { evaluateAdminAccess, adminPageRedirect } from "../../lib/admin/admin-access";
 import { isAuthorizedAlertesCron, isAuthorizedCron } from "../../lib/security/cron-auth";
@@ -36,6 +38,7 @@ import {
   safeInternalPath,
 } from "../../lib/security/sanitize";
 import { detectFileType } from "../../lib/security/file-type";
+import { typeDocument } from "../../lib/documents/fichier-document";
 import { maskEmail } from "../../lib/email/smtp";
 import { classifyChannel, sanitizeAttribution } from "../../lib/pilotage/attribution";
 import { isTargetQuery } from "../../lib/pilotage/seo-targets";
@@ -414,7 +417,12 @@ partie("F. Assainissement et fichiers", () => {
   const html = new TextEncoder().encode("<html><script>alert(1)</script></html>");
   check("fichier : vrai PDF reconnu", detectFileType(pdf, "a.pdf")?.ext === "pdf");
   check("fichier : HTML deguise en .pdf refuse", detectFileType(html, "a.pdf") === null);
-  check("envoi de documents : type par contenu et taille bornee", /detectFileType\(/.test(read("app/admin/documents/actions.ts")) && /MAX_DOCUMENT_BYTES/.test(read("app/admin/documents/actions.ts")));
+  // N3 (28 dec. 2026) : la vraie fonction est essayee, puis son usage avant le depot.
+  const mp4 = Buffer.from("\0\0\0\x18ftypmp42\0\0\0\0mp42isom", "latin1");
+  check("envoi de documents : HTML deguise refuse, video refusee, vrai PDF accepte", typeDocument(Buffer.from(html), "contrat.pdf") === null && detectFileType(mp4, "a.mp4") !== null && typeDocument(mp4, "a.mp4") === null && typeDocument(Buffer.from(pdf), "contrat.pdf")?.ext === "pdf");
+  const depot = sansCommentaires(read("app/admin/documents/actions.ts"));
+  const ordre = [/if \(file\.size > MAX_DOCUMENT_BYTES\) throw/, /const detected = typeDocument\(contenu, file\.name\);\s*if \(!detected\) throw/, /sansInfosCachees\(contenu, detected\)/, /chiffrerDocument\(propre\.contenu, propre\.ext\)/, /\.upload\(path, chiffre,/].map((re) => depot.search(re));
+  check("envoi de documents : type par contenu et taille bornee", /const MAX_DOCUMENT_BYTES = 4 \* 1024 \* 1024;/.test(depot) && ordre.every((i, k) => i >= 0 && (k === 0 || i > ordre[k - 1])) && (depot.match(/\.upload\w*\(/g) ?? []).length === 1, ordre.join(", "));
   check("envoi video : signature verifiee", /ftyp|EBML/i.test(read("app/api/admin/upload-video/route.ts")));
   check("e-mails : retours a la ligne retires des en-tetes", /stripHeaderBreaks/.test(read("lib/email/smtp.ts")));
   check("e-mails : aucun envoi a un visiteur depuis une preversion", /VERCEL_ENV === "preview"/.test(read("lib/email/smtp.ts")));
@@ -609,8 +617,22 @@ partie("L. Regles d'acces et purge", () => {
       check(`${t} : ${f} ecrit par la cle service_role, cote serveur`, usesService(src) && !isClient(src));
     }
   }
-  for (const f of codeFiles.filter((f) => /insertLeadWithConsent\(\s*\w/.test(read(f)) && f !== "lib/lead-insert.ts")) {
-    check(`leads : ${f} insere par la cle service_role`, /insertLeadWithConsent\(\s*(sb|sbWrite)\b/.test(read(f)) && /const (sb|sbWrite) = supabaseService\(\)/.test(read(f)));
+  // N2 (28 dec. 2026) : CHAQUE appel est regarde. Premier argument accepte :
+  // supabaseService(), ou une constante du fichier qui vaut exactement cela.
+  // Un autre usage du nom (alias, passage en parametre) echoue aussi.
+  const appelants = codeFiles.filter((f) => /insertLeadWithConsent/.test(sansCommentaires(read(f))) && f !== "lib/lead-insert.ts");
+  check("leads : fichiers qui inserent une demande trouves", appelants.length >= 5, appelants.join(", "));
+  for (const f of appelants) {
+    const src = sansCommentaires(read(f)).replace(/^import\b[^;]*;/gm, "");
+    const usages = [...src.matchAll(/\binsertLeadWithConsent\b(?:\(\s*(\w+)(\(\))?\s*,)?/g)];
+    // Toutes les declarations du nom valent supabaseService(), et il n'est jamais un parametre.
+    const nomSur = (nom: string) => {
+      const n = (re: string) => (src.match(new RegExp(re, "g")) ?? []).length;
+      const bonnes = n(`\\bconst ${nom} = supabaseService\\(\\);`);
+      return bonnes > 0 && bonnes === n(`\\b(?:const|let|var) ${nom}\\b`) && n(`[(,{\\s]${nom}\\??\\s*:|\\(${nom}\\) =>|\\b${nom} =>`) === 0;
+    };
+    const mauvais = usages.filter(([, arg, appel]) => !(arg === "supabaseService" ? appel === "()" : Boolean(arg) && !appel && nomSur(arg)));
+    check(`leads : ${f} insere par la cle service_role`, usages.length > 0 && mauvais.length === 0 && /import \{[^}]*\bsupabaseService\b[^}]*\} from "@\/lib\/supabase-service"/.test(read(f)), `${mauvais.length} appel(s) sans supabaseService() sur ${usages.length}`);
   }
   const browserWriters = codeFiles.filter((f) => isClient(read(f)) && /\.from\(["'][\w-]+["']\)\s*\.(insert|upsert|update|delete|upload|remove)\(/.test(read(f)));
   check("aucune ecriture en base ni dans le stockage depuis le navigateur", browserWriters.length === 0, browserWriters.join(", "));
@@ -631,13 +653,31 @@ partie("L. Regles d'acces et purge", () => {
   // supprime, appelee seulement par app/admin/documents/actions.ts apres la garde
   // admin. Elle est seule dans son fichier, autorise tant qu'il ne contient
   // qu'une ecriture : cet effacement, dans l'espace "documents".
-  const STOCKAGE_DOCUMENTS = ["lib/documents/remove-document-file.ts"].filter((f) => {
-    const src = read(f);
-    return (src.match(/\.(upload\w*|remove|update|move|copy|insert|upsert|delete)\(/g) ?? []).join() === ".remove(" && src.includes('.storage.from("documents").remove([path])');
-  });
-  check("stockage : ecritures seulement dans l'admin", storageWriters.length > 0 && storageWriters.every((f) => f.startsWith("app/admin/") || STOCKAGE_CONFORMITE.includes(f) || STOCKAGE_DOCUMENTS.includes(f)), storageWriters.join(", "));
+  // N4 (28 dec. 2026) : de meme pour les photos d'un bien et celles d'une fiche
+  // off-market (E12, E36). Fichiers nommes un par un, jamais tout lib/admin.
+  const UN_SEUL_EFFACEMENT: Record<string, string[]> = {
+    "lib/documents/remove-document-file.ts": ['.storage.from("documents").remove([path])'],
+    "lib/admin/property-media.ts": ['export const PHOTO_BUCKET = "property-images";', "supabase.storage.from(PHOTO_BUCKET).remove(chemins.slice(i, i + PAGE))"],
+    "lib/admin/offmarket-fichiers.ts": ['const ESPACE = "offmarket-photos";', "svc.storage.from(ESPACE).remove([...siens])"],
+  };
+  for (const [f, attendus] of Object.entries(UN_SEUL_EFFACEMENT)) {
+    const src = sansCommentaires(read(f));
+    // siens.delete(c) : ensemble en memoire, pas une ecriture en base.
+    const ecritures = (src.replace(/\bsiens\.delete\(c\)/g, "").match(/\.(upload\w*|remove|update|move|copy|insert|upsert|delete|rpc|createSignedUploadUrl)\(/g) ?? []).join();
+    check(`stockage : ${f} ne fait qu'un effacement, dans son espace`, ecritures === ".remove(" && attendus.every((a) => src.includes(a)), ecritures);
+  }
+  const horsAdmin = storageWriters.filter((f) => !f.startsWith("app/admin/") && !STOCKAGE_CONFORMITE.includes(f) && !Object.hasOwn(UN_SEUL_EFFACEMENT, f));
+  check("stockage : ecritures seulement dans l'admin", storageWriters.length > 0 && horsAdmin.length === 0, horsAdmin.join(", "));
   check("stockage conformite : seau prive uniquement, jamais de lien public", STOCKAGE_CONFORMITE.every((f) => !/getPublicUrl|createSignedUrl/.test(read(f)) && /BUCKET_CONFORMITE/.test(read(f))));
-  check("offmarket-photos : aucune ecriture dans le code", !codeFiles.some((f) => /storage\s*\.from\(["']offmarket-photos["']\)/.test(read(f))));
+  // N5 (28 dec. 2026) : le nom de l'espace compte aussi quand il est dans une
+  // constante ou une liste. Un seul fichier y ecrit, et seulement pour effacer
+  // (ci-dessus). Les autres ne font que regarder la liste (controle de fuite).
+  const listeSeule = (src: string) => {
+    const acces = src.match(/\bstorage\b/g) ?? [];
+    return acces.length > 0 && acces.length === (src.match(/\.storage\.from\(\w+\)\.list\(/g) ?? []).length;
+  };
+  const touchent =codeFiles.filter((f) => { const src = sansCommentaires(read(f)); return src.includes("offmarket-photos") && (/\bstorage\b\s*(?:\.from|\))/.test(src) || /export const \w+[^\n]*["'`]offmarket-photos/.test(src)) && !listeSeule(src); });
+  check("offmarket-photos : aucun depot, un seul fichier y efface",touchent.join() === "lib/admin/offmarket-fichiers.ts", touchent.join(", "));
 
   // Variables revoquees : plus aucune lecture.
   const REVOKED = ["SUPABASE_ACCESS_TOKEN", "GROQ_API_KEY", "RESEND_API_KEY"];
@@ -1461,6 +1501,49 @@ partie("Q. Cause du LCP", () => {
   const sante = read("app/admin/sante/page.tsx");
   check("cause du LCP : affichee sous chaque ligne mobile, repliable", /r\.strategy === "mobile" && !r\.error/.test(sante) && /<details[^>]*data-lcp-details/.test(sante));
 });
+partie("Q. Banniere des cookies", async () => {
+  // H27 (28 dec. 2026) : la banniere est vraiment rendue comme le fait le
+  // serveur, au lieu de chercher le nom d'une variable dans son code.
+  const { createElement } = await import("react");
+  const { renderToString } = await import("react-dom/server");
+  // Meme exemplaire de next-intl que le composant (.tsx, charge par require).
+  const { NextIntlClientProvider } = createRequire(__filename)("next-intl") as typeof import("next-intl");
+  const { CookieConsentBanner } = await import("../../components/consent/CookieConsentBanner");
+  const { CONSENT_DECIDED_SCRIPT } = await import("../../lib/consent/decided-script");
+  const layout = read("app/[locale]/layout.tsx");
+  for (const locale of ["fr", "en", "de"]) {
+    const messages = JSON.parse(read(`messages/${locale}.json`)) as { cookies: Record<string, string> };
+    const html = renderToString(createElement(NextIntlClientProvider as unknown as FunctionComponent<Record<string, unknown>>, { locale, messages, timeZone: "Europe/Luxembourg" }, createElement(CookieConsentBanner)));
+    const textes = html.replace(/<[^>]+>/g, "|").replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+    check(`banniere cookies ${locale} : dans le HTML servi, avec accepter, refuser et personnaliser`, /<div data-consent-banner=/.test(html) && /role="dialog"/.test(html) && (html.match(/<button\b/g) ?? []).length === 3 && ["accept_all", "reject_all", "customize"].every((k) => Boolean(messages.cookies[k]) && textes.includes(messages.cookies[k])), `${html.length} caracteres`);
+  }
+  check("banniere cookies : rendue dans le HTML, masquee avant affichage si choix", !/setMounted/.test(read("components/consent/CookieConsentBanner.tsx")) && /<CookieConsentBanner\b/.test(layout) && /<script dangerouslySetInnerHTML=\{\{ __html: CONSENT_DECIDED_SCRIPT \}\} \/>/.test(layout) && /classList\.add\(["']consent-decided["']\)/.test(CONSENT_DECIDED_SCRIPT) && /html\.consent-decided \[data-consent-banner\]\s*\{[^}]*display:\s*none/.test(read("app/globals.css")));
+});
+partie("Q. Elena : adresses", async () => {
+  // H13 (28 dec. 2026) : ce qu'Elena dit vraiment (l'ancien chatbot-knowledge.ts
+  // est supprime) : reponses validees du fichier et de leur SQL, reponses
+  // figees, consigne donnee a l'IA.
+  const { FILE_ENTRIES } = await import("../../lib/elena/qa");
+  const { elenaSystem } = await import("../../lib/elena/claude-answer");
+  const { reponsesVerrouillees } = await import("../test-helpers/elena-verrouillee");
+  const DUDELANGE = "26 Rue du Commerce, L-3450 Dudelange";
+  const langues = ["fr", "en", "de"] as const;
+  const ou = FILE_ENTRIES.find((e) => e.question.fr === "Où se trouve votre agence ?");
+  check("chatbot : adresse publique de Dudelange dans les trois langues", langues.every((l) => ou?.answer[l].includes(DUDELANGE) && elenaSystem({ entries: FILE_ENTRIES, faqs: [], properties: [] }, l).includes(DUDELANGE)));
+  const dits: [string, string][] = [
+    ...FILE_ENTRIES.flatMap((e) => langues.map((l): [string, string] => [`${e.id} ${l}`, `${e.question[l]}\n${e.answer[l]}\n${e.button?.label[l] ?? ""}`])),
+    ...reponsesVerrouillees().map((r): [string, string] => [`reponse figee ${r.sujet} ${r.langue}`, r.texte]),
+    ...langues.map((l): [string, string] => [`consigne ${l}`, elenaSystem({ entries: [], faqs: [], properties: [] }, l)]),
+    ["SQL 37", read("supabase/sql/37_elena_reponses.sql")],
+  ];
+  // Toute adresse (numero et voie, ou code postal) autre que celle de Dudelange.
+  const VOIE = "(?:rue|avenue|av\\.|boulevard|bd|route|place|all[ée]e|mont[ée]e|c[ôo]te|impasse|chemin|val|street|stra(?:ss|ß)e|weg|platz)";
+  const ADRESSE = new RegExp(`\\b\\d{1,4}\\s?[a-z]?\\s*,?\\s+${VOIE}\\s+\\p{L}|\\bL\\s?-\\s?\\d{4}\\b|\\p{L}{3,}(?:strasse|straße)\\s+\\d`, "iu");
+  const autreAdresse = (t: string) => ADRESSE.test(t.replaceAll(DUDELANGE, ""));
+  check("chatbot : le controle reconnait une autre adresse", ["12, rue de la Gare", "3 bd Royal", "L-1234 Luxembourg", "Hauptstrasse 5"].every(autreAdresse) && !autreAdresse(`Bureau : ${DUDELANGE}. Trois chambres, 120 m2.`));
+  const fuites = dits.filter(([, t]) => autreAdresse(t)).map(([ou]) => ou);
+  check("chatbot : adresse de Luxembourg-Ville jamais communiquee", dits.length > 300 && fuites.length === 0, `${dits.length} textes ; ${fuites.join(", ")}`);
+});
 partie("Q. Performance mobile et diffusion", () => {
   const src = [...walk("app", (x) => /\.(ts|tsx)$/.test(x)), ...walk("components", (x) => /\.(ts|tsx)$/.test(x)), ...walk("lib", (x) => /\.(ts|tsx)$/.test(x))];
   // Composants client seulement (oct. 2026) : un composant serveur peut lire
@@ -1473,8 +1556,6 @@ partie("Q. Performance mobile et diffusion", () => {
   check("layout public : messages filtres", /pickMessages\(\(await getMessages\(\)\) as Record<string, unknown>, LAYOUT_CLIENT_NAMESPACES\)/.test(layout));
   check("layout public : aucun preconnect vers Apimo, Supabase ou Cloudflare", !/rel="preconnect"/.test(layout));
   check("layout public : police des etiquettes non prechargee", /preload: false/.test(layout));
-  const banner = read("components/consent/CookieConsentBanner.tsx");
-  check("banniere cookies : rendue dans le HTML, masquee avant affichage si choix", !/setMounted/.test(banner) && /useState\(true\)/.test(banner) && /CONSENT_DECIDED_SCRIPT/.test(layout) && /html\.consent-decided \[data-consent-banner\]/.test(read("app/globals.css")));
   check("Turnstile : charge a l'approche du formulaire ou au premier geste", /new IntersectionObserver/.test(read("components/ui/Turnstile.tsx")) && /"pointerdown", "keydown", "focusin"/.test(read("components/ui/Turnstile.tsx")));
   check("logos et pastille du chatbot : jamais precharges", !/<Logo[^>]*priority/.test(read("components/layout/Header.tsx")) && /fetchPriority="low"/.test(read("components/chatbot/ChatbotBubble.tsx")) && /fetchPriority=\{priority \? undefined : "low"\}/.test(read("components/brand/Logo.tsx")));
   // Accueil compile : test-security.ts.
@@ -1483,10 +1564,6 @@ partie("Q. Performance mobile et diffusion", () => {
   check("IndexNow : envoi apres la reponse et journalise", /after\(async \(\) =>/.test(inx) && /recordCronRun\("indexnow"/.test(inx) && !/user-agent/i.test(inx));
   check("IndexNow : active seulement par INDEXNOW_KEY et hors beta", /process\.env\.INDEXNOW_KEY/.test(inx) && /SITE_URL\.includes\("beta\."\)/.test(inx));
   check("IndexNow : fichier de cle a la racine", /source: "\/:key\(\[a-f0-9\]\{8,128\}\)\.txt"/.test(read("next.config.ts")));
-  // Chatbot : adresse publique de Dudelange, jamais celle de Luxembourg-Ville.
-  const kb = read("components/chatbot/chatbot-knowledge.ts");
-  check("chatbot : adresse publique de Dudelange dans les trois langues", (kb.match(/26 Rue du Commerce, L-3450 Dudelange/g) ?? []).length === 3);
-  check("chatbot : adresse de Luxembourg-Ville jamais communiquee", /dont l'adresse n'est JAMAIS communiquée/.test(kb) && /NEVER disclosed/.test(kb) && /NIE mitgeteilt/.test(kb) && !/n'apparaît que dans les pages légales|only appears on legal pages|nur im Impressum/.test(kb));
   check("accueil : image principale servie par le site, pas par r2.dev", !/r2\.dev/.test(read("components/home/Hero.tsx").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "")) && /HeroPoster/.test(read("components/home/Hero.tsx")) && /\/images\/hero\/mapa-showcase-poster/.test(read("components/home/HeroPoster.tsx")));
   check("IndexNow : biens et articles signales", /revalidateBlogChange\(\{ slugs: \[prev\?\.slug, next\.slug\]/.test(read("app/admin/blog/actions.ts")) && (read("lib/revalidate-property.ts").match(/scheduleIndexNow\(/g) ?? []).length === 2);
 });

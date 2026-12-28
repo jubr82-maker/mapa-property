@@ -31,7 +31,7 @@ export function creerMoteur(): Moteur {
         if (resultats.length === avant) check("partie vide : aucun controle n'a eu lieu", false);
       } catch (e) {
         section = nom;
-        check("partie interrompue par une erreur : ses controles suivants n'ont PAS eu lieu", false, e instanceof Error ? e.message : String(e));
+        check("partie interrompue par une erreur : ses controles suivants n'ont PAS eu lieu", false, e instanceof Error ? e.message || String(e.stack ?? e.name).slice(0, 600) : String(e));
       }
     },
     resumer(ecrire, toutMontrer = false) {
