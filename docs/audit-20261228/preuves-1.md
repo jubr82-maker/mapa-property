@@ -25,3 +25,9 @@ Un seul défaut temporaire à la fois, annulé tout de suite. « Oui, vide » = 
 | seo/test-ending | lib/blog/standard-ending.ts:44, `!hasOwnSection` retiré | Jamais en double : « 2 !== 1 » (:31) | VU | Oui, vide, 1 / 0 |
 | seo/test-ga4 | lib/tracking/track.ts:88, `generate_lead` devient `lead` | Nom de l'événement (:21) | VU | Oui, vide, 1 / 0 |
 | seo/test-jsonld | lib/seo.ts:406, `inLanguage` ajouté au type Service | Propriété inexistante pour Service (:100) | VU (limite lue dans le code : une propriété obligatoire manquante n'est pas cherchée) | Oui, vide, 10 / 0 |
+| seo/test-liens-internes | lib/blog/related.ts:32, priorité à la même ville retirée du tri | Articles liés, même ville d'abord : f, e, b au lieu de c, d, f (:25) | VU | Oui, vide, 4 / 0 |
+| seo/test-listing-transactions | lib/search/url.ts:128, un autre paramètre est accepté en plus de `transaction` | Seul paramètre `transaction` : « sale » au lieu de null (:24) | VU | Oui, vide, 5 / 0 |
+| seo/test-maillage-villes | lib/cities.ts:1021, les voisines réciproques ne sont plus ajoutées | Au moins 3 liens : Differdange, Walferdange et Steinfort en ont moins (:62) | VU | Oui, vide, 4 / 0 |
+| seo/test-property-lookup | lib/published-property-keys.ts:103, recherche en minuscules retirée | Adresse en majuscules retrouvée (:35) | VU | Oui, vide, 3 / 0 |
+| seo/test-psi-modeles | lib/pilotage/config.ts:37, modèle « city » retiré | Liste des modèles mesurés (:9) | VU | Oui, vide, 1 / 0 |
+| seo/test-sale-commission | lib/admin/sale-commission.ts:33, `toPrecision(12)` retiré de l'arrondi | Arrondi au centime : « 1 !== 1.01 » (:41) | VU | Oui, vide, 7 / 0 |
