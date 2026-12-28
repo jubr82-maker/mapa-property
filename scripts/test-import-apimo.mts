@@ -109,12 +109,12 @@ const OPTS = { paysDefaut: "LU", types: {}, libelles: LIBELLES };
 //    telephones avec et sans indicatif, doublon interne, ligne vide, type inconnu.
 const CSV_1252 = [
   "Civilité;Prénom;Nom;E-mail;Téléphone;Portable;Adresse;Type;Origine;Commentaire;Date de création;Budget;Type de bien;Communes recherchées;Chambres;Surface",
-  "M.;Client;Exemple 1;exemple1@domaine-test.lu;;+352 000 000 001;\"12 rue de l'Exemple, L-3450 Dudelange, Luxembourg\";Acquéreur;Site web;Cherche près de la gare;15/03/2024;300 000 - 450 000 €;Appartement, Maison;Mamer; 3 ;120 m²",
-  "Mme;Client;Exemple 2;exemple2@domaine-test.lu;000 000 002;;;Vendeur;Panneau;;2024-01-10;;;;;",
+  "M.;Client;Exemple 1;exemple1@domaine-test.lu;;+352 100 000 001;\"12 rue de l'Exemple, L-3450 Dudelange, Luxembourg\";Acquéreur;Site web;Cherche près de la gare;15/03/2024;300 000 - 450 000 €;Appartement, Maison;Mamer; 3 ;120 m²",
+  "Mme;Client;Exemple 2;exemple2@domaine-test.lu;100 000 002;;;Vendeur;Panneau;;2024-01-10;;;;;",
   ";;;;;;;;;;;;;;;",
   "M.;Client;Exemple 3;exemple3@domaine-test.lu;;;;Prospect froid;;;;;;Ville-Test;;",
   "Mme;Client;Exemple 1 bis;exemple1@domaine-test.lu;;;;Acquéreur;;Doublon interne du même e-mail;;;;;;",
-  "M.;Client;;;;+352 000 000 009;;Locataire;;;;;;;;",
+  "M.;Client;;;;+352 100 000 009;;Locataire;;;;;;;;",
 ].join("\r\n");
 // Windows-1252 : comme Latin-1 pour les lettres accentuees, « € » en 0x80.
 const octets1252 = new Uint8Array([...CSV_1252].map((c) => (c === "€" ? 0x80 : c.charCodeAt(0))));
@@ -133,7 +133,7 @@ async function classeur(): Promise<Uint8Array> {
   wb.addWorksheet("Vide");
   const ws = wb.addWorksheet("Contacts");
   ws.addRow(["ID", "Nom complet", "Mail", "GSM", "Code postal", "Ville", "Pays", "Type de contact", "Date de naissance", "Société"]);
-  ws.addRow(["AP-0006", "EXEMPLE Client", "exemple6@domaine-test.lu", "+352 000 000 006", "L-3450", "DUDELANGE", "Luxembourg", "Bailleur", new Date(Date.UTC(1975, 5, 1)), ""]);
+  ws.addRow(["AP-0006", "EXEMPLE Client", "exemple6@domaine-test.lu", "+352 100 000 006", "L-3450", "DUDELANGE", "Luxembourg", "Bailleur", new Date(Date.UTC(1975, 5, 1)), ""]);
   ws.addRow(["AP-0007", "", "exemple7@domaine-test.lu", "", "", "", "", "Propriétaire", "", "Société Exemple 7"]);
   const buf = await wb.xlsx.writeBuffer();
   return new Uint8Array(buf as ArrayBuffer);
@@ -227,8 +227,8 @@ await test("adresse en un bloc decoupee comme le formulaire contact (numero et r
 });
 
 await test("telephones : format international, pays par defaut pour les numeros sans indicatif, invalides refuses", () => {
-  assert.deepEqual(L.telephoneDe("+352 000 000 001", "LU"), { numero: "+352 000 000 001", pays: "LU" });
-  assert.deepEqual(L.telephoneDe("000 000 002", "LU"), { numero: "+352 000 000 002", pays: "LU" });
+  assert.deepEqual(L.telephoneDe("+352 100 000 001", "LU"), { numero: "+352 100 000 001", pays: "LU" });
+  assert.deepEqual(L.telephoneDe("100 000 002", "LU"), { numero: "+352 100 000 002", pays: "LU" });
   assert.deepEqual(L.telephoneDe("0600000004", "FR"), { numero: "+33 600000004", pays: "FR" }, "zero national retire");
   assert.deepEqual(L.telephoneDe("0033 6 00 00 00 05", "LU"), { numero: "+33 6 00 00 00 05", pays: "FR" });
   assert.equal(L.telephoneDe("12", "LU"), null);
@@ -259,7 +259,7 @@ await test("ligne preparee : recherche remplie (budget, types, communes, chambre
   assert.equal(p.etat, "ok");
   const s = p.saisie!;
   assert.equal(s.nom, "Exemple 1");
-  assert.equal(s.telephone, "+352 000 000 001");
+  assert.equal(s.telephone, "+352 100 000 001");
   assert.deepEqual(s.adresse4, { rue: "12 rue de l'Exemple", code_postal: "L-3450", ville: "Dudelange", pays: "LU" });
   assert.deepEqual(s.roles, ["acheteur"]);
   assert.equal(s.projet, "achat");
@@ -314,7 +314,7 @@ await test("apercu : nouveaux, doublon de la base (meme e-mail), ligne vide, err
   const cles0 = new Set(r.valeur[0].cles.slice(1));
   assert.ok(r.valeur[4].cles.slice(1).some((k) => cles0.has(k)), "doublon interne visible par ses empreintes");
   const texte = JSON.stringify(r.valeur);
-  for (const v of ["exemple1@", "Exemple 1", "000 000 001", "Dudelange"]) assert.ok(!texte.includes(v), "aucune valeur dans l'apercu");
+  for (const v of ["exemple1@", "Exemple 1", "100 000 001", "Dudelange"]) assert.ok(!texte.includes(v), "aucune valeur dans l'apercu");
   for (const x of r.valeur) for (const k of x.cles) assert.match(k, /^[oeti]:h1:/);
 });
 
@@ -346,7 +346,7 @@ await test("import : meme fonction de creation (f1:, h1:, reference C-), origine
     assert.ok(c.importe_le);
   }
   const un = C.contactLu(crees.find((c) => C.contactLu(c).nom === "Exemple 1")!);
-  assert.equal(un.telephone, "+352000000001", "format international du formulaire contact");
+  assert.equal(un.telephone, "+352100000001", "format international du formulaire contact");
   assert.deepEqual(un.communes, ["Mamer"]);
   assert.equal(un.adresse4.ville, "Dudelange");
   assert.match(String(un.adresse), /Dudelange/);
@@ -361,7 +361,9 @@ await test("compléter sans écraser : seuls les champs vides de la fiche exista
   assert.equal(lu.nom, "Exemple 2", "nom gardé");
   assert.deepEqual(lu.roles, ["vendeur"], "rôles gardés");
   assert.equal(lu.adresse4.rue, "1, rue de l'Exemple", "adresse gardée");
-  assert.equal(lu.telephone, "+352000000002", "téléphone vide rempli");
+  assert.equal(lu.telephone, "+352100000002", "téléphone vide rempli");
+  assert.match(String(apres.telephone), /^f1:/, "le téléphone ajouté est chiffré en base");
+  assert.match(String(apres.empreinte_telephone), /^h1:/, "et retrouvable par son empreinte");
   assert.equal(apres.nom, avantExistant.nom, "valeur chiffrée du nom inchangée");
   assert.equal(apres.import_lot_id ?? null, null, "fiche existante pas rattachée au lot");
 });
@@ -406,7 +408,7 @@ await test("journal : une ligne de nombres par import, aucun nom ni valeur", asy
   const l = lignes.find((j) => j.cible_id === lotId)!;
   assert.match(String(l.detail), /^IMP-2026-\d{4} lignes:6 crees:2 completes:2 ignores:0 vides:1 erreurs:1$/);
   const tout = JSON.stringify(db.tables.journal_acces_conformite) + JSON.stringify(db.tables.crm_imports);
-  for (const v of ["Exemple", "exemple1@", "000 000 00", "Dudelange", "export-exemple"]) assert.ok(!tout.includes(v), `aucune valeur (${v.length} car.)`);
+  for (const v of ["Exemple", "exemple1@", "100 000 00","Dudelange", "export-exemple"]) assert.ok(!tout.includes(v), `aucune valeur (${v.length} car.)`);
   const importes = new Set(contacts().filter((c) => c.import_lot_id).map((c) => c.id));
   assert.equal((db.tables.journal_acces_conformite as Ligne[]).filter((j) => j.action === "creation" && importes.has(j.cible_id)).length, 0, "pas de ligne par contact importe");
 });
@@ -580,21 +582,21 @@ const base = (ref: string, contact: string, nom: string, x: LigneDemandeTest = {
 });
 // Lignes communes au CSV et au XLSX ; `excel` : valeurs ecrites autrement dans le classeur (dates natives, nombres).
 const LIGNES_DEMANDES: { csv: LigneDemandeTest; excel?: LigneDemandeTest }[] = [
-  { csv: base("D-0001", "AP-C-0020", "Exemple 20", { "e-mail": "exemple20@domaine-test.lu", Mobile: "+352 000 000 001", Langue: "français", "Produit ID": "AP-B-0001", "Received at": "2026-12-01 09:15:00", Message: "Bonjour,\nmessage inventé sur deux lignes ; avec « guillemets »." }),
+  { csv: base("D-0001", "AP-C-0020", "Exemple 20", { "e-mail": "exemple20@domaine-test.lu", Mobile: "+352 100 000 001", Langue: "français", "Produit ID": "AP-B-0001", "Received at": "2026-12-01 09:15:00", Message: "Bonjour,\nmessage inventé sur deux lignes ; avec « guillemets »." }),
     excel: { "Received at": new Date(Date.UTC(2026, 11, 1, 9, 15, 0)) } },
-  { csv: base("D-0002", "AP-C-0020", "Exemple 20", { "e-mail": "exemple20@domaine-test.lu", Mobile: "+352 000 000 001", Langue: "français", "Received at": "15/12/2026 14:35", "Étape": "Clôturée", "Closed at": "15/12/2026 16:00:30" }) },
-  { csv: base("D-0003", "AP-C-0020", "Exemple 20", { "e-mail": "exemple20@domaine-test.lu", Mobile: "+352 000 000 001", Langue: "français", "Received at": "46357.375", "Type": "Location" }),
+  { csv: base("D-0002", "AP-C-0020", "Exemple 20", { "e-mail": "exemple20@domaine-test.lu", Mobile: "+352 100 000 001", Langue: "français", "Received at": "15/12/2026 14:35", "Étape": "Clôturée", "Closed at": "15/12/2026 16:00:30" }) },
+  { csv: base("D-0003", "AP-C-0020", "Exemple 20", { "e-mail": "exemple20@domaine-test.lu", Mobile: "+352 100 000 001", Langue: "français", "Received at": "46357.375", "Type": "Location" }),
     excel: { "Received at": 46357.375 } },
-  { csv: base("D-0004", "AP-C-0021", "Exemple 21", { "e-mail": "exemple21@domaine-test.lu", "Téléphone": "00352000000002", Langue: "anglais", "Received at": "2026-11-30T08:00:00Z" }) },
+  { csv: base("D-0004", "AP-C-0021", "Exemple 21", { "e-mail": "exemple21@domaine-test.lu", "Téléphone": "00352100000002", Langue: "anglais", "Received at": "2026-11-30T08:00:00Z" }) },
   { csv: base("D-0005", "AP-C-0022", "Exemple 22", { "Téléphone": "0032 0 000 00 00 03", Langue: "allemand" }) },
   { csv: base("D-0006", "AP-C-0023", "Exemple 23", { Mobile: "0033 (0)6 00 00 00 04", Langue: "fr" }) },
   { csv: base("D-0007", "AP-C-0024", "Exemple 24", { Mobile: "+33 6.00.00.00.05", Langue: "en" }) },
   { csv: base("D-0008", "AP-C-0025", "Exemple 25", { "Téléphone": "+1 (000) 000-0006", Langue: "de" }) },
   { csv: base("D-0009", "AP-C-0026", "Exemple 26", { "Téléphone": "001 000 000 0007", Langue: "Anglais" }) },
-  { csv: base("D-0010", "AP-C-0027", "Exemple 27", { "Téléphone": "000 001", Langue: "portugais" }) },
+  { csv: base("D-0010", "AP-C-0027", "Exemple 27", { "Téléphone": "010 0001", Langue: "portugais" }) },
   { csv: {} },
   // Meme personne que la ligne D-0004 : ni reference ni e-mail, numero ecrit autrement.
-  { csv: base("D-0011", "", "Exemple 21", { "Téléphone": "+352 000 000 002", Langue: "" }) },
+  { csv: base("D-0011", "", "Exemple 21", { "Téléphone": "+352 100 000 002", Langue: "" }) },
   { csv: base("D-0012", "AP-C-0028", "Exemple 28", { Mobile: "3.3600000009E+10" }), excel: { Mobile: 33600000009 } },
   { csv: base("D-0013", "AP-C-0029", "Exemple 29", { Mobile: "pas un numero" }) },
 ];
@@ -706,8 +708,8 @@ await test("téléphones : liste du chantier lue au format international, numér
     const r = L.lireTelephone(v, pays, { excel });
     return r ? [r.etat, r.international] : null;
   };
-  assert.deepEqual(T("+352 000 000 001"), ["lu", "+352000000001"]);
-  assert.deepEqual(T("00352000000002"), ["lu", "+352000000002"]);
+  assert.deepEqual(T("+352 100 000 001"), ["lu", "+352100000001"]);
+  assert.deepEqual(T("00352100000002"), ["lu", "+352100000002"]);
   assert.deepEqual(T("0032 0 000 00 00 03"), ["lu", "+3200000003"], "« 0 » national retire apres l'indicatif belge");
   assert.equal(T("0032 0 000 00 03")?.[0], "a_verifier", "7 chiffres en Belgique : trop court, garde tel quel a verifier");
   assert.deepEqual(T("0033 (0)6 00 00 00 04"), ["lu", "+33600000004"], "« (0) » retire");
@@ -715,7 +717,7 @@ await test("téléphones : liste du chantier lue au format international, numér
   assert.deepEqual(T("+1 (000) 000-0006"), ["lu", "+10000000006"]);
   assert.deepEqual(T("001 000 000 0007"), ["lu", "+10000000007"]);
   assert.deepEqual(T("06 00 00 00 08", "FR"), ["lu", "+33600000008"], "pays par defaut France, 0 national retire");
-  assert.deepEqual(T("000 001", "LU"), ["lu", "+352000001"], "Luxembourg : aucun 0 national a retirer");
+  assert.deepEqual(T("010 0001", "LU"), ["lu", "+3520100001"], "Luxembourg : aucun 0 national a retirer");
   assert.deepEqual(T("33600000009", "LU", true), ["corrige", "+33600000009"], "nombre Excel valide : corrige");
   assert.equal(T("352000000009", "LU", true)?.[0], "a_verifier", "nombre Excel non valide : a verifier, jamais devine");
   assert.deepEqual(T("3.3600000009E+10"), ["corrige", "+33600000009"], "notation scientifique");
@@ -726,7 +728,10 @@ await test("téléphones : liste du chantier lue au format international, numér
   }
   // Forme enregistree : celle du formulaire contact (combinerNumero).
   assert.equal(L.lireTelephone("+33 6.00.00.00.05", "LU")?.numero, "+33 6 00 00 00 05");
-  assert.equal(L.lireTelephone("000 001", "LU")?.numero, "+352 000 001");
+  assert.equal(L.lireTelephone("010 0001", "LU")?.numero, "+352 010 0001");
+  // 28 dec. 2026 : « 00 » en tete est un numero deja complet (F10), l'indicatif
+  // n'est jamais ajoute une seconde fois.
+  assert.equal(L.lireTelephone("00352 100 000 001", "FR")?.international, "+352100000001");
 });
 
 const OPTS_D = {
