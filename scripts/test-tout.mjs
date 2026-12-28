@@ -28,7 +28,9 @@ export const CLES_DANS_MAIN = ["scripts/restore-backup.mjs", "scripts/restaurati
 /** Tests qui citent des commandes interdites comme exemples, en texte, sans jamais les executer. */
 export const EXEMPLES_EN_TEXTE = ["scripts/test-garde-ia.mts"];
 /** Sous ce nombre, la recherche des tests est cassee. A monter avec le projet. */
-export const MINIMUM = 150;
+export const MINIMUM = 200;
+/** Temps laisse a chaque test : certains (estimation, tous les cas) durent plusieurs minutes. */
+export const DELAI_MS = 10 * 60_000;
 
 /** Tous les test-*.(mts|mjs|ts) de scripts/, sauf les outils et ce fichier. */
 export function trouverTests(racine = RACINE) {
@@ -92,10 +94,11 @@ function main() {
   }
   let bad = 0;
   for (const f of lances) {
-    const r = spawnSync(process.execPath, ["--import", "./scripts/test-helpers/no-network.mjs", "--import", "tsx", f], { cwd: RACINE, env: { ...process.env, TESTS_SANS_RESEAU: "1" }, encoding: "utf8", timeout: 240_000, maxBuffer: 64 * 1024 * 1024 });
+    const r = spawnSync(process.execPath, ["--import", "./scripts/test-helpers/no-network.mjs", "--import", "tsx", f], { cwd: RACINE, env: { ...process.env, TESTS_SANS_RESEAU: "1" }, encoding: "utf8", timeout: DELAI_MS, maxBuffer: 64 * 1024 * 1024 });
     const out = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
     const ok = r.status === 0;
     if (!ok) bad++;
+    if (r.error?.code === "ETIMEDOUT") console.log(`ECHEC  ${f} : arrete apres ${DELAI_MS / 60_000} minutes`);
     const last = (r.stdout?.trim() || out).trim().split("\n").filter((l) => l.trim()).pop() ?? "";
     console.log(`${ok ? "OK    " : "ECHEC "} ${f} : ${last.slice(0, 140)}`);
     if (!ok) {

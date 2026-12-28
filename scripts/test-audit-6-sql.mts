@@ -277,5 +277,34 @@ await test("A48 : la recherche dans toute la base ne montre que des nombres", ()
   assert.match(sql, /count\(\*\)/i);
 });
 
+const entete = (brut: string, f: string) => {
+  for (const t of ["A QUOI IL SERT", "CE QU'IL CHANGE", "CE QU'IL NE CHANGE PAS", "QUAND LE LANCER", "COMMENT VERIFIER", "RETOUR EN ARRIERE"]) assert.ok(brut.includes(t), `${f} : ${t}`);
+  const sql = sansCommentaires(brut);
+  assert.equal((sql.match(/^BEGIN;$/gm) ?? []).length, 1, f);
+  assert.equal((sql.match(/^COMMIT;$/gm) ?? []).length, 1, f);
+  return sql;
+};
+await test("F36 : table des rapports pleine, la ligne la plus rare laisse la place (SQL 80d) ; l'ecran montre les plus frequentes", () => {
+  const sql = entete(read("supabase/manual/80d_rapports_de_securite_du_navigateur.sql"), "80d");
+  assert.doesNotMatch(sql, />= 500 THEN\s*RETURN/, "un nouveau rapport ne doit plus etre jete");
+  assert.match(sql, /count\(\*\) - 499 INTO v_trop[\s\S]*DELETE FROM public\.csp_reports[\s\S]*ORDER BY x\.hits ASC, x\.last_seen ASC\s*LIMIT v_trop[\s\S]*INSERT INTO public\.csp_reports/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.csp_report_add\(TEXT, TEXT\) FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /SECURITY DEFINER\s*SET search_path = pg_catalog, public, pg_temp/);
+  assert.match(read("lib/security/csp-reports.ts"), /order\("hits", \{ ascending: false \}\)/);
+});
+await test("E24, E25 : chaque espace du site a sa definition et une limite, sans changer public ou prive (SQL 80e)", () => {
+  const brut = read("supabase/manual/80e_limites_des_espaces_de_fichiers.sql");
+  const sql = entete(brut, "80e");
+  const espaces = [...sql.matchAll(/\('([\w-]+)', '\1', (true|false)\)/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(Object.fromEntries(espaces), { documents: "false", conformite: "false", "offmarket-photos": "false", "property-images": "true", "blog-covers": "true", Documents: "true" });
+  assert.match(sql, /ON CONFLICT \(id\) DO NOTHING/);
+  assert.doesNotMatch(sql, /SET public|DELETE|DROP|storage\.objects/i);
+  for (const m of sql.matchAll(/UPDATE storage\.buckets SET (\w+) = [^;]*;/g)) assert.match(m[0], new RegExp(`${m[1]} IS NULL;$`), "une limite deja posee ne change pas");
+  // Le site ne depose dans « documents » que ce type, sous cette taille.
+  assert.match(read("app/admin/documents/actions.ts"), /contentType: "application\/octet-stream"/);
+  assert.match(sql, /ARRAY\['application\/octet-stream'\] WHERE id = 'documents'/);
+  assert.match(brut, /APRES la mise en ligne/);
+});
+
 console.log(`\n${reussis} reussis, ${echecs} echoues`);
 process.exit(echecs ? 1 : 0);

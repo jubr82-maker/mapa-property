@@ -15,11 +15,15 @@ export async function addCspReport(r: { directive: string; source: string }): Pr
   }
 }
 
-/** Ecarts vus pendant les 7 derniers jours ; available false avant le SQL 45. */
+/**
+ * Ecarts vus pendant les 7 derniers jours, les plus frequents d'abord (F36 :
+ * des noms inventes une seule fois ne cachent pas les vrais) ; available
+ * false avant le SQL 45.
+ */
 export async function loadCspGaps(): Promise<{ available: boolean; gaps: CspGap[] }> {
   try {
     const since = new Date(Date.now() - CSP_WATCH_DAYS * 86_400_000).toISOString();
-    const { data, error } = await supabaseService().from("csp_reports").select("directive,source,hits,first_seen,last_seen").gte("last_seen", since).order("last_seen", { ascending: false }).limit(50);
+    const { data, error } = await supabaseService().from("csp_reports").select("directive,source,hits,first_seen,last_seen").gte("last_seen", since).order("hits", { ascending: false }).order("last_seen", { ascending: false }).limit(50);
     if (error) return { available: false, gaps: [] };
     return { available: true, gaps: (data ?? []) as CspGap[] };
   } catch {

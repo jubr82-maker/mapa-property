@@ -77,6 +77,12 @@ test("H14 : trop peu de tests trouves, un mot inconnu ou un script reserve depla
   assert.match(t.choisir(tests, "mot-qui-n-existe-pas").erreurs.join(), /aucun test/);
   assert.match(t.choisir(tests.filter((f) => f !== "scripts/test-fuites.mjs")).erreurs.join(), /introuvable/);
 });
+test("un controle long (test-audit-4-estimation, 3 a 4 minutes) a au moins 10 minutes, et un arret est dit", () => {
+  assert.ok(t.DELAI_MS >= 600_000, String(t.DELAI_MS));
+  assert.match(source, /timeout: DELAI_MS/);
+  assert.match(source, /ETIMEDOUT/);
+  for (const f of ["scripts/test-audit-4-estimation.mts", "scripts/test-audit-3-plafonds.mts"]) assert.ok(tests.includes(f), f);
+});
 test("H14 : la phrase de fin ne dit plus « tous » quand des controles n'ont pas ete lances", () => {
   assert.equal(t.resume(170, 0, [1, 2]), "170 test(s) reussi(s) ; 2 NON lance(s), reserve(s) a Julien");
   assert.equal(t.resume(170, 3, []), "3 fichier(s) de test en echec sur 170");
