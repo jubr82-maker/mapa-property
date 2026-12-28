@@ -236,32 +236,6 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
     ],
   },
   {
-    route: "/admin/forgot-password",
-    titre: "Mot de passe oublié",
-    rubrique: "rub.reglages",
-    horsMenu: true,
-    but: "Recevoir un lien par e-mail pour choisir un nouveau mot de passe.",
-    etapes: ["Écris l'adresse e-mail de ton compte.", "Ouvre l'e-mail reçu et clique sur le lien."],
-    questions: [
-      { question: "Je ne reçois pas l'e-mail, que faire ?", reponse: "Regarde dans les courriers indésirables, puis vérifie l'adresse écrite." },
-      { question: "Sur quel appareil ouvrir le lien ?", reponse: "Sur celui où tu as fait la demande, dans le même navigateur." },
-      { question: "Je me suis souvenu de mon mot de passe, que faire ?", reponse: "Reviens à la page de connexion. Ton mot de passe actuel marche toujours." },
-    ],
-  },
-  {
-    route: "/admin/reset-password",
-    titre: "Nouveau mot de passe",
-    rubrique: "rub.reglages",
-    horsMenu: true,
-    but: "Choisir un nouveau mot de passe pour ton compte.",
-    etapes: ["Écris ton nouveau mot de passe, puis écris-le une seconde fois.", "Enregistre, puis connecte-toi avec lui."],
-    questions: [
-      { question: "Le lien n'est plus valable, que faire ?", reponse: "Demande un nouveau lien. Utilise toujours le dernier lien reçu." },
-      { question: "Comment choisir un bon mot de passe ?", reponse: "Prends une phrase longue que toi seul connais. N'utilise pas celui d'un autre site." },
-      { question: "Où le garder ?", reponse: "Dans un gestionnaire de mots de passe. Ne l'écris ni dans un e-mail, ni sur un papier." },
-    ],
-  },
-  {
     route: "/admin/mfa",
     titre: "Code de connexion",
     rubrique: "rub.reglages",

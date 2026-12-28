@@ -88,7 +88,7 @@ for (const f of pages) {
     if (!(route in REDIRECTIONS)) horsInventaire.push(`${route} (redirection)`);
     continue;
   }
-  // Page de connexion : ouverte a tous, elle ne doit porter aucune aide.
+  // Page ouverte a tous, sans compte : elle ne doit porter aucune aide.
   if (route in SANS_AIDE) {
     if (routes.length || inventaire.has(route)) sansAide.push(`${court(f)} : ne doit avoir aucune aide`);
     continue;
@@ -110,8 +110,9 @@ for (const f of pages) {
   });
 }
 const routesReelles = new Set(pages.map(routeDe));
-check("une seule page sans aide : la connexion", Object.keys(SANS_AIDE).join() === "/admin/login");
-check(`${pages.length} pages lues dans app/admin, chacune avec AidePage a sa propre adresse (sauf la connexion)`, sansAide);
+// Audit C23 (28 dec. 2026) : les trois pages ouvertes a un visiteur sans compte, et elles seules.
+check("trois pages sans aide : connexion, mot de passe oublie, nouveau mot de passe", Object.keys(SANS_AIDE).sort().join() === "/admin/forgot-password,/admin/login,/admin/reset-password");
+check(`${pages.length} pages lues dans app/admin, chacune avec AidePage a sa propre adresse (sauf ces trois pages)`, sansAide);
 check("chaque ecran d'une page (retours anticipes compris) porte AidePage", retoursSansAide);
 check("chaque page est dans l'inventaire", horsInventaire);
 check("aucune entree d'inventaire sans page, aucune en double", [

@@ -137,6 +137,17 @@ async function main() {
   for (const f of Object.keys(interdits)) check(`donnees envoyees au navigateur : aucun texte de la famille « ${f} »`, presents(connexion.vu.textes, f));
   check("textes de l'interface envoyes : seulement ceux des pages de connexion", [...connexion.vu.espaces].filter((e) => e !== "admin_security"));
 
+  // Audit C23 : les deux autres pages ouvertes sans compte, memes interdits.
+  const { default: PageOubli } = await import("../app/admin/forgot-password/page");
+  const { default: PageNouveau } = await import("../app/admin/reset-password/page");
+  for (const [nom, chemin, page] of [
+    ["mot de passe oublie", "/admin/forgot-password", await PageOubli()],
+    ["nouveau mot de passe", "/admin/reset-password", await PageNouveau({ searchParams: Promise.resolve({}) })],
+  ] as const) {
+    const r = await rendre(page, chemin);
+    check(`${nom} : la page s'affiche, sans aucun texte interne`, [...r.erreurs, ...(/<h1/.test(r.html) ? [] : ["titre absent"]), ...[...r.vu.espaces].filter((e) => e !== "admin_security"), ...Object.keys(interdits).flatMap((f) => [...presents(r.morceaux, f), ...presents(r.vu.textes, f)].map((x) => `${f} : ${x}`))]);
+  }
+
   // ---------------------------------------- code charge d'office par la page
   const lire = (f: string) => readFileSync(f, "utf8");
   const directive = (f: string, d: string) => new RegExp(`^(?:\\s|//[^\\n]*\\n|/\\*[\\s\\S]*?\\*/)*["']${d}["']`).test(lire(f));

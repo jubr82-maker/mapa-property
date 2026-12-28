@@ -21,10 +21,15 @@ export const REDIRECTIONS: Readonly<Record<string, RubriqueId>> = {
 };
 
 /**
- * Page de connexion : ouverte a tous, donc sans aucun texte d'aide (decision
- * du 28 dec. 2026, controle : scripts/test-connexion-sans-texte-interne.mts).
+ * Connexion, mot de passe oublie et nouveau mot de passe : ouvertes a tous,
+ * donc sans aucun texte d'aide (decision du 28 dec. 2026, audit C23,
+ * controle : scripts/test-connexion-sans-texte-interne.mts).
  */
-export const SANS_AIDE: Readonly<Record<string, RubriqueId>> = { "/admin/login": "rub.reglages" };
+export const SANS_AIDE: Readonly<Record<string, RubriqueId>> = {
+  "/admin/login": "rub.reglages",
+  "/admin/forgot-password": "rub.reglages",
+  "/admin/reset-password": "rub.reglages",
+};
 
 export const AIDE_PAR_ROUTE: ReadonlyMap<string, AideDePage> = new Map(PAGES_AIDE.map((p) => [p.route, p]));
 
