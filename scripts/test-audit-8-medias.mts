@@ -174,12 +174,19 @@ await test("E30 : ajouter, reordonner et retirer par l'ecran des photos ; rien n
   assert.equal((await enregistrer([ancien("n.webp"), ancien("a.webp"), photo("b.webp")])).ok, true);
   // Refuses : autre bien, remontee de dossier, autre site, nom qui commence pareil, et une image Apimo n'ouvre rien.
   const apimo = "https://media.apimo.pro/cache/1.jpg";
-  for (const mauvaise of [ancien("x.webp", AUTRE), ancien(`../${AUTRE}/x.webp`), ancien("x.webp").replace("ancien-stockage", "ailleurs"), ancien("x.webp").replace("exemple.test", "exemple.test.ailleurs.test"), "https://media.apimo.pro/cache/2.jpg"]) {
+  const encodees = ["%2e%2e/", "%2E%2e/", ".%2e/", "%2e./", "..\\", "%2e%2e%5c"].flatMap((r) => [photo(`${r}${AUTRE}/x.webp`), ancien(`${r}${AUTRE}/x.webp`)]);
+  for (const mauvaise of [...encodees, ancien("x.webp", AUTRE),ancien(`../${AUTRE}/x.webp`), ancien("x.webp").replace("ancien-stockage", "ailleurs"), ancien("x.webp").replace("exemple.test", "exemple.test.ailleurs.test"), "https://media.apimo.pro/cache/2.jpg"]) {
     semer([], {}, [ancien("a.webp"), photo("b.webp"), apimo]);
     const r = await enregistrer([mauvaise, ancien("a.webp"), photo("b.webp")]);
     assert.equal(r.ok, false, mauvaise);
     assert.equal(db.tables.property_images.length, 3, mauvaise);
   }
+  // Retrait d'une photo de l'ancienne adresse : son fichier ne peut pas etre efface d'ici, l'ecran le dit.
+  semer(["b.webp"], {}, [ancien("a.webp"), photo("b.webp")]);
+  const retrait = (await enregistrer([photo("b.webp")], [ancien("a.webp")])) as { ok: boolean; avertissement?: string };
+  assert.equal(retrait.ok, true);
+  assert.ok((retrait.avertissement ?? "").length > 30);
+  assert.deepEqual(urls(), [photo("b.webp")]);
   // Une ligne d'un AUTRE bien sur un autre site n'autorise rien ici ; un lot mixte est refuse en entier.
   semer([], {}, [photo("b.webp"), ancien("x.webp", AUTRE)]);
   assert.equal((await enregistrer([photo("z.webp"), ancien("y.webp"), photo("b.webp")])).ok, false);

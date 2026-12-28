@@ -10,7 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { planPhotoSave, type DbPhotoRow } from "@/lib/admin/photo-save-plan";
 import { enhancedPathOf, isEnhancedPath, isPropertyPhotoPath, originalPathOf, swapPathInUrl } from "@/lib/images/enhance-paths";
 import { selectPublicImages } from "@/lib/property-images";
-import { dossiersDejaUtilises, effacerFichiersDuBien, estPhotoDuBien } from "@/lib/admin/property-media";
+import { dansUnDossier, dossiersDejaUtilises, effacerFichiersDuBien, estPhotoDuBien } from "@/lib/admin/property-media";
 import { logSensitive } from "@/lib/security/journal";
 
 export type SavedPhoto = { url: string; path: string };
@@ -47,7 +47,7 @@ export async function savePhotoRows(supabase: SupabaseClient, propertyId: string
   // stockage du site ou sur celui de ses photos deja enregistrees, jamais une
   // adresse quelconque (E30).
   const connus = dossiersDejaUtilises(propertyId, lignes.map((l) => l.url));
-  const foreign = plan.insert.find((p) => !estPhotoDuBien(propertyId, p.url) && !(connus.some((d) => p.url.startsWith(d)) && !p.url.includes("..")));
+  const foreign = plan.insert.find((p) => !estPhotoDuBien(propertyId, p.url) && !dansUnDossier(connus, p.url));
   if (foreign) return { ok: false, step: "insert", error: { code: "foreign_url", message: "foreign_url" } };
 
   if (plan.insert.length) {
@@ -79,7 +79,10 @@ async function effacerRetirees(supabase: SupabaseClient, propertyId: string, rem
     const path = decodeURIComponent(storagePathOf(u).split(/[?#]/)[0]);
     return isPropertyPhotoPath(propertyId, path) ? [originalPathOf(path), enhancedPathOf(originalPathOf(path))] : [path];
   }))].filter((c) => !gardes.has(c));
-  if (!chemins.length) return true;
+  // Photo du bien rangee sous une autre adresse de stockage : le site ne peut
+  // pas effacer son fichier, l'ecran doit le dire.
+  const ailleurs = dossiersDejaUtilises(propertyId, removed.filter((u) => !estPhotoDuBien(propertyId, u))).length > 0;
+  if (!chemins.length) return !ailleurs;
   const reste = await effacerFichiersDuBien(supabase, propertyId, chemins).catch(() => null);
   if (reste !== 0) {
     console.error("[admin/properties/photos] fichiers retires encore en ligne", { reste });
@@ -87,7 +90,7 @@ async function effacerRetirees(supabase: SupabaseClient, propertyId: string, rem
   }
   const { data } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
   await logSensitive({ actor: data.user?.email, action: "delete", detail: "property_photo", target: "properties", id: propertyId, count: removed.length });
-  return true;
+  return !ailleurs;
 }
 
 /**

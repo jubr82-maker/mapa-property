@@ -13,9 +13,17 @@ const PAGES_MAX = 20;
 /** Adresse publique d'un dossier de bien dans le stockage du site. */
 const dossierPublic = (id: string) => `${(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "")}/storage/v1/object/public/${PHOTO_BUCKET}/${id}/`;
 
+/** « .. », meme encode (%2e) ou avec une barre inverse : l'adresse sortirait du dossier du bien. */
+const sortDuDossier = (url: string) => /\.\.|%2e|%5c|\\/i.test(url);
+
 /** Vrai pour une photo du dossier de CE bien, sur le stockage du site (E30). */
 export function estPhotoDuBien(id: string, url: string): boolean {
-  return url.startsWith(dossierPublic(id)) && !url.includes("..");
+  return url.startsWith(dossierPublic(id)) && !sortDuDossier(url);
+}
+
+/** Vrai pour une photo placee dans un de ces dossiers (dossiersDejaUtilises). */
+export function dansUnDossier(dossiers: string[], url: string): boolean {
+  return !sortDuDossier(url) && dossiers.some((d) => url.startsWith(d));
 }
 
 const ADRESSE_STOCKAGE = /^https?:\/\/[^/?#\s]+\/storage\/v1\/object\/public\//;
@@ -30,7 +38,7 @@ export function dossiersDejaUtilises(id: string, enregistrees: string[]): string
   const dossiers = new Set<string>();
   for (const url of enregistrees) {
     const base = url.match(ADRESSE_STOCKAGE)?.[0];
-    if (base && url.startsWith(`${base}${PHOTO_BUCKET}/${id}/`) && !url.includes("..")) dossiers.add(`${base}${PHOTO_BUCKET}/${id}/`);
+    if (base && url.startsWith(`${base}${PHOTO_BUCKET}/${id}/`) && !sortDuDossier(url)) dossiers.add(`${base}${PHOTO_BUCKET}/${id}/`);
   }
   return [...dossiers];
 }
