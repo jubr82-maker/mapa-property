@@ -4,16 +4,20 @@
 -- CE QUE CETTE REQUETE LIT
 --   La structure seulement : noms des tables et des colonnes, types, regles
 --   d'acces, droits du role public (anon) et du role connecte
---   (authenticated), vues, fonctions, contraintes, declencheurs, tables
---   diffusees en direct, et reglages des espaces de stockage.
+--   (authenticated), vues, fonctions, contraintes, liens entre tables, index,
+--   declencheurs, tables diffusees en direct, droits par defaut, et reglages
+--   des espaces de stockage. Pour chaque table, le nombre de lignes ESTIME par
+--   Postgres (une statistique interne : la table elle-meme n'est pas ouverte).
 --
 -- CE QU'ELLE NE LIT PAS
 --   Aucune ligne d'aucune table du site : pas un nom, pas un e-mail, pas un
 --   telephone, pas un document. Les seules lignes lues sont celles du
 --   catalogue interne de Postgres et la liste des espaces de stockage (leur
 --   nom et leurs reglages, jamais les fichiers).
---   Le texte des fonctions n'est pas lu. Si une regle d'acces contient une
---   adresse e-mail, elle est remplacee par [e-mail].
+--   Le texte d'une seule fonction est lu : is_mapa_admin, celle qui decide qui
+--   est administrateur. Partout, une adresse e-mail est remplacee par [e-mail].
+--   Les taches planifiees de la base ne sont pas lues, car leur texte pourrait
+--   contenir une cle : le sujet 12 dit seulement si pg_cron est installe.
 --
 -- CE QU'ELLE CHANGE
 --   Rien. C'est un seul SELECT.
@@ -21,7 +25,7 @@
 -- MODE D'EMPLOI (Julien)
 --   1. Supabase, menu SQL Editor, nouvelle requete.
 --   2. Coller tout ce fichier, puis Run.
---   3. Le resultat a 12 lignes (une par sujet). Bouton Export, puis
+--   3. Le resultat a 18 lignes (une par sujet). Bouton Export, puis
 --      « Copy as JSON », et coller le resultat dans la prochaine session.
 -- =====================================================================
 with
@@ -109,7 +113,7 @@ where n.nspname = 'public'
 union all
 select 9, 'contraintes de verification (dont le chiffrement)', count(*),
        string_agg(r.nom || ' | ' || k.conname || ' | verifiee sur les anciennes lignes : ' || case when k.convalidated then 'oui' else 'NON' end
-         || ' | ' || left(pg_get_constraintdef(k.oid), 400), E'\n' order by r.nom, k.conname)
+         || ' | ' || pg_get_constraintdef(k.oid), E'\n' order by r.nom, k.conname)
 from pg_catalog.pg_constraint k join rel r on r.oid = k.conrelid where k.contype = 'c'
 
 union all
@@ -126,5 +130,38 @@ union all
 select 12, 'extensions', count(*),
        string_agg(e.extname || ' ' || e.extversion || ' (schema ' || n.nspname || ')', E'\n' order by e.extname)
 from pg_catalog.pg_extension e join pg_catalog.pg_namespace n on n.oid = e.extnamespace
+
+union all
+select 13, 'regle qui decide qui est administrateur', count(*),
+       string_agg(p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ') : '
+         || regexp_replace(p.prosrc, '[[:alnum:]._+-]+@[[:alnum:].-]+', '[e-mail]', 'g'), E'\n' order by p.proname)
+from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname = 'is_mapa_admin'
+
+union all
+select 14, 'texte des vues', count(*),
+       string_agg(r.nom || ' : ' || regexp_replace(pg_get_viewdef(r.oid), '[[:alnum:]._+-]+@[[:alnum:].-]+', '[e-mail]', 'g'), E'\n' order by r.nom)
+from rel r where r.relkind in ('v', 'm')
+
+union all
+select 15, 'liens entre tables et effet d''une suppression', count(*),
+       string_agg(r.nom || ' | ' || k.conname || ' | ' || pg_get_constraintdef(k.oid), E'\n' order by r.nom, k.conname)
+from pg_catalog.pg_constraint k join rel r on r.oid = k.conrelid where k.contype = 'f'
+
+union all
+select 16, 'index', count(*),
+       string_agg(tablename || ' | ' || indexdef, E'\n' order by tablename, indexname)
+from pg_catalog.pg_indexes where schemaname = 'public'
+
+union all
+select 17, 'nombre de lignes estime (-1 : jamais mesure)', count(*),
+       string_agg(r.nom || ' : ' || c.reltuples::bigint, E'\n' order by r.nom)
+from rel r join pg_catalog.pg_class c on c.oid = r.oid where r.relkind in ('r', 'p')
+
+union all
+select 18, 'droits par defaut des futures tables et fonctions', count(*),
+       string_agg(pg_get_userbyid(d.defaclrole) || ' | schema : ' || coalesce(n.nspname, 'tous') || ' | objet : ' || d.defaclobjtype::text
+         || ' | ' || array_to_string(d.defaclacl, ' ; '), E'\n' order by n.nspname, d.defaclobjtype)
+from pg_catalog.pg_default_acl d left join pg_catalog.pg_namespace n on n.oid = d.defaclnamespace
 
 order by 1;
