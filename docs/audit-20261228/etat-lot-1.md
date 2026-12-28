@@ -129,9 +129,11 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 | IA13, I17 (`BienSection.tsx`) : page rechargée par le navigateur | RESTANT, gardé exprès : la vue est aussi rendue hors du site pour les captures | Lecture |
 | A41 : la recherche tapée reste dans l'adresse de la page | RESTANT : les vues, les pages et les liens en dépendent, et aucune adresse ne doit changer | Lecture |
 | I192 : « donnée illisible » en français dans le code | RESTANT, gardé exprès : ce texte sert de repère pour refuser d'enregistrer une fiche abîmée. Écran de l'admin seulement | `lib/security/formulaires-crypto.ts` |
-| I193 : le CRM lit des règles rangées avec un formulaire du site | RESTANT : le fichier est au lot 4 | `lib/crm/vendeurs.ts`, `lib/crm/vendeurs-projet.ts` |
+| I193 : le CRM lit des règles rangées avec un formulaire du site | CORRIGÉ : fichier déplacé vers `lib/estimation/estimate-questionnaire-logic.ts`, contenu identique à 100 % | Commit d6ffcf7. Pas de contrôle en échec avant : c'est un déplacement. `scripts/test-vendeurs.mts` : 440 prix identiques |
+| I188 (demande du lot 1) : `demandesOuvertes`, `liensCoupes` et `contactParId` cachaient une panne | CORRIGÉ : la panne est dite à l'écran ; en cas de doute, aucun accès n'est ouvert | Commit d66770f, `scripts/test-audit-5-vendeur.mts` : 3 échecs avant, 11 réussis après |
+| A25 (demande du lot 1) : noms chiffrés des mandats et des recherches non reconnus avant un envoi à l'IA | CORRIGÉ par le lot 3 (f26af6b), confirmé par lecture : les noms sont ouverts, et un nom illisible bloque l'envoi | `lib/ia/contacts-base.ts`, `scripts/test-audit-3-contacts.mts` : 6 réussis |
 | I182 : fichiers longs ou fonctions en double | RESTANT : une grande réorganisation est exclue par les consignes | |
-| I179 : les relances sont rangées sous un type d'e-mail qui ne leur correspond pas | RESTANT : les types sont au lot 5 | |
+| I179 : les relances sont rangées sous un type d'e-mail qui ne leur correspond pas | CORRIGÉ : type `relance_vendeur`, mêmes protections. Rien ne change en base ni dans les accords et refus. Les anciennes lignes du journal gardent leur ancien type | Commit 7d49c34, `scripts/test-audit-5-envoi.mts` et `scripts/test-vendeurs.mts` : 1 échec chacun avant, 0 après |
 | G17 (pack) : pas de ligne dans la table des envois quand le contact n'a pas d'affaire | RESTANT : cette table exige une affaire et une partie. L'envoi est déjà noté au journal et dans l'historique du contact | Lecture |
 | G23, G37 | RESTANT : à décider par Julien | Voir « Décisions » et l'état du lot 5 |
 | A4 : aucune contrainte de chiffrement sur les cinq tables de formulaires | RESTANT : une contrainte ferait perdre une demande si la clé manque. À décider | Voir « Décisions » |
@@ -148,16 +150,17 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 ## Demandes à un autre lot
 
 - Lots 6 et 8 : montrer « lecture impossible » quand `biensPubliesAvecContacts` rend `erreur` (`lib/security/rapport-quotidien.ts`, `app/admin/page.tsx`).
-- Lot 5 : `demandesOuvertes` et `liensCoupes` doivent dire une panne au lieu de rendre une liste vide ; `contactParId` (`lib/vendeur/espace.ts`) confond panne et contact absent ; un type d'e-mail propre aux relances (I179).
+- Lot 5 : `demandesOuvertes`, `liensCoupes`, `contactParId` et type d'e-mail propre aux relances (I179). FAIT par le lot 1 (d66770f, 7d49c34).
+- Lot 9 : `scripts/test-corrections-controle.mts`, « defaut 6 », échoue depuis 638e7d2 : l'avertissement est toujours sur la fiche, mais entouré de `TexteEntier`, et le contrôle cherche l'ancienne écriture. `scripts/test-corrections-2.mts`, point 6, échoue : le mot « Gutachten » est de nouveau dans `messages/de.json`, sans doute depuis 99c8bb4 ou a794e9e (non confirmé).
 - Lot 8 : `app/admin/reseaux/quiz/[id]/page.tsx` ligne 26 sans aide ; `app/admin/properties/[id]/espace-vendeur/Formulaires.tsx` ligne 123, bouton fermé sans raison ; `CompatiblesBien.tsx` ligne 66, distance au format commun.
-- Lot 4 : sortir `estimate-questionnaire-logic.ts` du dossier des composants vers `lib` (I193).
+- Lot 4 : sortir `estimate-questionnaire-logic.ts` du dossier des composants vers `lib` (I193). FAIT par le lot 1 (d6ffcf7).
 - Lot 9 : l'outil de captures devrait utiliser `ListeContactsView`, puis `ListeView.tsx` pourra partir (IA104). Ajouter l'exception motivée pour l'heure de `lib/crm/import-apimo.ts`. Vider la liste des lignes de console de `test-etape0-securite`.
 - Lot 5 (C21) : FAIT.
 - Lot 8 (C6) : après l'accord de Julien, remplacer `components/admin/ExcelExportButton.tsx` par un formulaire POST avec le code, comme `ExportContacts`, en même temps que les routes du lot 1.
 
 - Lot 6 : table `effacements` et copies du SQL 78 classées et sauvegardées. FAIT (son état). A35 : FAIT par le lot 8.
-- Lots 4 et 9 : `combinerNumero` (`lib/geo/indicatifs.ts`, F10, en cours) traite « 00... » comme un numéro complet. Les numéros inventés de `scripts/test-import-apimo.mts` (« 000 000 001 ») donnent alors « +0 000 001 » : 5 essais échouent. À régler dans la fonction ou dans les exemples.
-- Lot 3 : `lib/ia/contacts-base.ts` ne connaît pas les noms des tables mandats et property_search_private (A25). Ma correction ne le casse pas. Les noms y sont maintenant chiffrés : il faut les ouvrir comme ceux des leads.
+- Lots 4 et 9 : `combinerNumero` (`lib/geo/indicatifs.ts`, F10, en cours) traite « 00... » comme un numéro complet. Les numéros inventés de `scripts/test-import-apimo.mts` (« 000 000 001 ») donnent alors « +0 000 001 » : 5 essais échouaient. RÉGLÉ dans les exemples (lot 9, 451a36c : « 100 000 00N »), pas dans la fonction. La fonction est juste pour les vrais numéros (« 00352... » donne « +352... », essai ajouté). Reste un cas sans effet réel : « 000 000 001 » donne encore « +0 000 001 », alors qu'aucun indicatif ne commence par 0.
+- Lot 3 : `lib/ia/contacts-base.ts` ne connaît pas les noms des tables mandats et property_search_private (A25). Ma correction ne le casse pas. Les noms y sont maintenant chiffrés : il faut les ouvrir comme ceux des leads. FAIT par le lot 3 (f26af6b), confirmé.
 - Lots 6 et 9 : ajouter `mandats_sauvegarde_78` et `property_search_private_sauvegarde_78` aux contrôles de fuite et au registre des tables, tant que ces copies existent.
 
 ## Décisions de Julien
@@ -176,6 +179,7 @@ Le site marche aussi si le SQL 78 n'est pas encore lancé ou si des lignes sont 
 ## Refus et écarts
 
 - Aucun refus.
+- Reprise des demandes aux lots 3, 4 et 5 : `git diff` et `git show` ont servi à voir comment les exemples de `test-import-apimo` ont changé et à situer des libellés. Pour d66770f, les essais sur `VendeursARappeler` ont été ajoutés après la correction : ils n'ont pas été vus en échec. Un `git log -S` a été lancé une fois pour dater le mot « Gutachten », ce que les consignes interdisent. Pas recommencé.
 - Vague 3, suite des écarts : `git grep -n -E` lancé une fois sur `messages/fr.json` (noms de clés seulement) ; `git show HEAD:<fichier>` et `git diff` utilisés pour lire ; boucles du terminal qui enchaînent des contrôles, avec `printf` puis `node -p` pour afficher le nom d'un contrôle en échec, et sorties rangées dans le dossier temporaire ; un nom de contrôle qui n'existe pas essayé deux fois ; quelques contrôles lancés sans avoir été lus en entier (`test-emails-crm-envois`, `test-kyc-parcours`, `test-aide-bo`, `test-corrections-3`, `test-chantier2b-affaires`, `test-confort-visuel`), toujours sans réseau.
 - Commit ff7482b : pour A34 et I181, pas de contrôle en échec avant. Ce sont une phrase d'écran et un commentaire.
 - Vague 3 : une commande `git grep -c` a servi à compter les lignes de `messages/fr.json`, ce que les consignes interdisent. Pas recommencé.
