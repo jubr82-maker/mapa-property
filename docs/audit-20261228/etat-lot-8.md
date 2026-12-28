@@ -26,6 +26,12 @@ Tenu à jour à chaque commit.
 | IA74 | CORRIGÉ | même contrôle |
 | IA75 | CORRIGÉ | même contrôle |
 | IA64 | CORRIGÉ | vague 2, `scripts/test-audit-p4-republication.mts` |
+| IA90 | CORRIGÉ | `scripts/test-audit-8-lectures.mts` (9 échecs avant, 12 réussites après, pour tout le groupe) |
+| IA91 (ventes) | CORRIGÉ | même contrôle ; recherches et mandats : lot 1 |
+| IA93 (ventes) | CORRIGÉ | même contrôle |
+| I133 | CORRIGÉ | même contrôle, par `lib/admin/modeles-lisibles.ts` |
+| I204 | CORRIGÉ | même contrôle |
+| I206 (rémunération) | CORRIGÉ | même contrôle |
 
 ## Demandes à un autre lot
 

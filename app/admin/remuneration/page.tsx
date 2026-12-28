@@ -11,6 +11,7 @@ import { ADMIN_LOCALE, formatDateOnly, formatMonthYear } from "@/lib/datetime";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { isCommissionColumnMissing } from "@/lib/admin/sale-commission";
 import { SALE_AGENT_KEYS, loadEmployerSettings, loadSalesAgents, saleAgentKey } from "@/lib/admin/remuneration-reglages";
 import { luxembourgToday, periodMonths, reserveData, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
 import { RemunerationScreen } from "./RemunerationScreen";
@@ -60,11 +61,12 @@ export default async function RemunerationPage({ searchParams }: { searchParams:
   let commissionMissing = false;
   const read = (select: string) => supabase.from("mapa_historical_sales").select(select).order("date_acte", { ascending: true }).limit(5000);
   let res = await read(COLS);
-  if (res.error) {
+  if (isCommissionColumnMissing(res.error)) {
     commissionMissing = true;
     res = await read("agent, date_acte");
   }
-  const loadError = !!res.error;
+  // Panne d'une seule des lectures : aucun montant a l'ecran (I206).
+  const loadError = !!res.error || agentsSource === "erreur" || employerSource === "erreur";
   const keys = agents.map((a) => a.key);
   const mine = ((res.data ?? []) as unknown as SaleRow[]).filter((r) => saleAgentKey(r.agent, keys) === agent.key);
   const inRange = (from: string | null, to: string | null) => mine.filter((r) => (!from || r.date_acte >= from) && (!to || r.date_acte <= to));
@@ -115,7 +117,7 @@ export default async function RemunerationPage({ searchParams }: { searchParams:
 
       {loadError && <AdminNotice kind="read_error" />}
       {!loadError && commissionMissing && <AdminNotice kind="commission" />}
-      {(agentsSource !== "saved" || employerSource !== "saved") && (
+      {!loadError && (agentsSource !== "saved" || employerSource !== "saved") && (
         <p className="text-xs text-[#3D4F63]/70">{t("defaultsNotice")}</p>
       )}
 
@@ -160,7 +162,7 @@ export default async function RemunerationPage({ searchParams }: { searchParams:
 
       {!loadError && summary.count === 0 ? <ListeVide cle="remuneration.ventes" /> : null}
 
-      <RemunerationScreen
+      {loadError ? null : <RemunerationScreen
         agent={{
           name: agentName(agent.key),
           sharePct: agent.sharePct,
@@ -181,7 +183,7 @@ export default async function RemunerationPage({ searchParams }: { searchParams:
           upcoming: { count: upcoming.count, ht: upcoming.ht, agentHt: upcoming.agentHt, mapaHt: upcoming.mapaHt },
         }}
         reserve={reserve}
-      />
+      />}
     </div>
     </>
   );

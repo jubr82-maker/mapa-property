@@ -10,7 +10,7 @@ import { getTranslations } from "next-intl/server";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { ADMIN_LOCALE } from "@/lib/datetime";
-import { DEFAULT_VAT_RATE, storedCommission } from "@/lib/admin/sale-commission";
+import { DEFAULT_VAT_RATE, isCommissionColumnMissing, storedCommission } from "@/lib/admin/sale-commission";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +33,9 @@ export default async function EditSalePage({
   const read = (select: string) =>
     supabase.from("mapa_historical_sales").select(select).eq("id", id).maybeSingle<Record<string, unknown> & { id: string }>();
   let res = await read(`${BASE}, commission_mode, commission_taux, commission_ht, tva_taux`);
-  if (res.error) res = await read(BASE);
+  // Seulement si ces colonnes manquent (IA90) : apres une panne passagere, la
+  // fiche s'ouvrirait sans la commission et l'enregistrement l'effacerait.
+  if (isCommissionColumnMissing(res.error)) res = await read(BASE);
   const { data: row, error } = res;
 
   if (error) {

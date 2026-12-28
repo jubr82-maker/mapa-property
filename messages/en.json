@@ -3053,6 +3053,8 @@
   },
   "admin_complements": {
     "enregistre": "Saved.",
+    "menu_non_lu": "Your menu could not be read: the original menu is shown. Nothing will be saved. Reload the page to get your menu back.",
+    "modeles_non_lus": "Your listing templates could not be read. The suggested texts come from the original templates. Reload the page before creating a text.",
     "liste_coupee": "Only the {n} most recent rows are read. The totals, the tabs and the search cover only these rows.",
     "bien_cree": "Property created as a draft. Complete the form, then publish it.",
     "photos_absentes": "{n, plural, one {One photo is no longer on this property: its text was not saved.} other {# photos are no longer on this property: their texts were not saved.}} The other texts are saved. Reload the page to see the current photos.",

@@ -248,7 +248,8 @@ function BlocEspace({
 
 export function MenuPersonnalisation() {
   const t = useTranslations("admin_menu");
-  const { disposition, setDisposition, disponible, masquees, setPersonnalisation, brouillon: enCours, setBrouillon } = useAdminNav();
+  const tc = useTranslations("admin_complements");
+  const { disposition, setDisposition, disponible, illisible, masquees, setPersonnalisation, brouillon: enCours, setBrouillon } = useAdminNav();
   const { nomOrigine } = useNomsMenu();
   // Le brouillon vit dans AdminNavProvider : fermer puis rouvrir le tiroir
   // du telephone le garde, jusqu'a Terminer ou Retablir.
@@ -403,7 +404,11 @@ export function MenuPersonnalisation() {
 
   return (
     <div className="km-corps" style={{ padding: 0 }} data-menu-personnalisation>
-      {!disponible ? (
+      {illisible ? (
+        <p className="km-note km-note-forte" role="alert">
+          {tc("menu_non_lu")}
+        </p>
+      ) : !disponible ? (
         <p className="km-note km-note-forte" role="status">
           {t("indisponible")}
           <span className="km-sous-nom">{t("indisponible_detail")}</span>

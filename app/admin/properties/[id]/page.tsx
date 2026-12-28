@@ -10,6 +10,7 @@ import { adminLuPlaces, foreignCitySuggestions } from "@/lib/admin/property-loca
 import { PropertyEditForm } from "@/components/admin/PropertyEditForm";
 import { cityPageOptions } from "@/lib/internal-links";
 import { loadListingModels } from "@/lib/listing/model-server";
+import { modelesLisibles } from "@/lib/admin/modeles-lisibles";
 import { PhotoAltEditor } from "@/components/admin/PhotoAltEditor";
 import { propertyPathFor, seoContext } from "@/lib/listing/property-paths";
 import { selectPublicImages } from "@/lib/property-images";
@@ -89,7 +90,7 @@ export default async function AdminPropertyEditPage({
   const listingRes = await supabase.from("properties").select("listing_data").eq("id", id).maybeSingle();
   const listingAvailable = !listingRes.error;
   const listingData = listingAvailable ? ((listingRes.data as { listing_data?: unknown } | null)?.listing_data ?? null) : null;
-  const models = await loadListingModels();
+  const [models, modelesLus] = await Promise.all([loadListingModels(), modelesLisibles(supabase)]);
   // Croisements (16 dec. 2026) : etat de publication (alerte, avant-premiere).
   const publie = data.is_published === true;
 
@@ -215,6 +216,7 @@ export default async function AdminPropertyEditPage({
             {t("content_hint")}
           </p>
         </header>
+        {modelesLus ? null : <p role="alert" className="mb-4 rounded-md border border-ink/15 bg-bg-soft p-4 text-sm text-ink">{tc("modeles_non_lus")}</p>}
         <PropertyEditForm
           propertyId={data.id}
           claudeUsage={claudeUsage}

@@ -29,7 +29,7 @@ import type { Viewport } from "next";
 import { iconUrl } from "@/lib/icons";
 import { SuiviPages } from "./_k/SuiviPages";
 import { loadFond } from "@/lib/admin/nav-prefs";
-import { chargerMenu } from "@/lib/admin/menu-prefs";
+import { chargerMenu, MENU_ILLISIBLE } from "@/lib/admin/menu-prefs";
 import { chargerEtatSecurite, debutDeSession, ETAT_SECURITE_VIDE, nomDuCompte } from "@/lib/admin/menu-securite";
 import { loadPendingCounts, sansAlertesPour } from "@/lib/admin/pending-counts";
 import { MENU_RESPONSABLES } from "@/components/admin/admin-menu";
@@ -164,7 +164,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
   // internes » montree seulement au responsable du controle et a son
   // suppleant (adresses de conformite_reglages, SQL 49).
   const [menu, pendingCounts, securite, fond, reglages] = await Promise.all([
-    chargerMenu(supabase, user.id).catch(() => ({ disponible: false, disposition: null })),
+    chargerMenu(supabase, user.id).catch(() => MENU_ILLISIBLE),
     idle ? Promise.resolve({}) : loadPendingCounts().catch(() => ({})),
     idle
       ? Promise.resolve(ETAT_SECURITE_VIDE)
@@ -179,6 +179,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
     <AdminNavProvider
       initialDisposition={menu.disposition}
       disponible={menu.disponible}
+      illisible={menu.illisible === true}
       initialCounts={sansAlertesPour(pendingCounts, responsable)}
       initialSecurite={securite}
       compte={nomDuCompte(user)}

@@ -39,7 +39,9 @@ export default async function RemunerationSettingsPage() {
         <h1 className="mt-3 font-display text-2xl font-bold uppercase tracking-[0.05em]">{t("settings.title")}</h1>
         <p className="mt-1 text-sm text-[#3D4F63]/80">{t("settings.intro")}</p>
       </header>
-      {unavailable ? (
+      {agentsSource === "erreur" || employerSource === "erreur" ? (
+        <AdminNotice kind="read_error" />
+      ) : unavailable ? (
         <AdminNotice kind="remuneration" />
       ) : (
         <>

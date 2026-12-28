@@ -31,7 +31,7 @@ import { getTranslations } from "next-intl/server";
 import { isPropertyType } from "@/lib/taxonomy/property-types";
 import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
 import { formatPrice, insecable } from "@/lib/format/numbers";
-import { commissionAmounts, storedCommission } from "@/lib/admin/sale-commission";
+import { commissionAmounts, isCommissionColumnMissing, storedCommission } from "@/lib/admin/sale-commission";
 import { DEFAULT_AGENT, DEFAULT_AGENT_SHARE_PCT, loadSalesAgents, saleAgentKey } from "@/lib/admin/remuneration-reglages";
 import { commissionTotals, isUpcomingSale, luxembourgToday, resolvePeriod, splitBySaleDate, summaryByAgent, type PeriodKey } from "@/lib/admin/sales-summary";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -77,6 +77,12 @@ const SELECT_WITH_OVERRIDE =
   "id, property_type, surface_habitable, surface_terrain, chambres, classe_energie, annee_construction, etat, adresse, commune, prix_vente, date_acte, agent, notes, created_at, comparable_override";
 const SELECT_LEGACY =
   "id, property_type, surface_habitable, surface_terrain, chambres, classe_energie, annee_construction, etat, adresse, commune, prix_vente, date_acte, agent, notes, created_at";
+
+/** Lignes lues a la fois : sous la limite de 1000 de la base. */
+const PAGE_VENTES = 500;
+
+/** Colonne comparable_override pas encore creee (migration 20260701d). */
+const overrideAbsente = (e: { code?: string; message?: string } | null) => !!e && (e.code === "42703" || e.code === "PGRST204") && /comparable_override/.test(e.message ?? "");
 
 /** Commission HT et TTC d'une vente, ou null (non renseignee). */
 function commissionOf(r: SaleRow): { ht: number; ttc: number } | null {
@@ -128,16 +134,16 @@ export default async function AdminVentesRealiseesPage({
   const vue = params.vue === "commune" ? "commune" : "liste";
 
   // Fenetre auto 12 mois (meme regle que le moteur), calculee cote serveur.
-  const cutoff = new Date();
-  cutoff.setMonth(cutoff.getMonth() - 12);
-  const cutoffIso = cutoff.toISOString().slice(0, 10);
+  // Meme jour, un an plus tot, au calendrier de Luxembourg (IA91).
+  const cutoffIso = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
 
-  function buildQuery(select: string) {
+  function buildQuery(select: string, debut: number) {
     let q = supabase
       .from("mapa_historical_sales")
       .select(select)
       .order("date_acte", { ascending: false })
-      .limit(500);
+      .order("id", { ascending: true })
+      .range(debut, debut + PAGE_VENTES - 1);
     if (communeFilter) q = q.ilike("commune", `%${communeFilter}%`);
     // Filtre agent : ses ventes ; pour l'agent par defaut, aussi celles
     // encore enregistrees sous une ancienne valeur (toutes sauf celles des
@@ -152,21 +158,38 @@ export default async function AdminVentesRealiseesPage({
     return q;
   }
 
-  // Best-effort : tente avec comparable_override, fallback si colonne absente.
-  // Puis commission (nov. 2026) : d'abord avec ses colonnes, sinon sans.
+  // Toutes les ventes, page par page (IA91) : au-dela de 500, les totaux et les
+  // commissions etaient faux sans le dire.
+  const lireVentes = async (select: string) => {
+    const data: SaleRow[] = [];
+    for (;;) {
+      const r = await buildQuery(select, data.length);
+      if (r.error) return { data: null, error: r.error };
+      const lot = (r.data as unknown as SaleRow[] | null) ?? [];
+      data.push(...lot);
+      if (lot.length < PAGE_VENTES) return { data, error: null };
+    }
+  };
+
+  // Colonne absente seulement (SQL pas encore lance) : lecture sans elle. Une
+  // panne reste une panne (IA91), jamais « commission non renseignee ».
   let overrideColumnMissing = false;
   let commissionColumnsMissing = false;
-  let res = await buildQuery(SELECT_WITH_OVERRIDE + COMMISSION_SELECT);
-  if (res.error) {
+  let res = await lireVentes(SELECT_WITH_OVERRIDE + COMMISSION_SELECT);
+  if (isCommissionColumnMissing(res.error)) {
     commissionColumnsMissing = true;
-    res = await buildQuery(SELECT_WITH_OVERRIDE);
+    res = await lireVentes(SELECT_WITH_OVERRIDE);
   }
-  if (res.error) {
+  if (overrideAbsente(res.error)) {
     overrideColumnMissing = true;
-    res = await buildQuery(SELECT_LEGACY);
+    res = await lireVentes(SELECT_LEGACY + (commissionColumnsMissing ? "" : COMMISSION_SELECT));
+    if (isCommissionColumnMissing(res.error)) {
+      commissionColumnsMissing = true;
+      res = await lireVentes(SELECT_LEGACY);
+    }
   }
   const error = res.error;
-  const allRows: SaleRow[] = ((res.data as unknown as SaleRow[] | null) ?? []).map((r) => ({
+  const allRows: SaleRow[] = (res.data ?? []).map((r) => ({
     ...r,
     comparable_override: overrideColumnMissing ? null : (r.comparable_override ?? null),
   }));
@@ -443,7 +466,7 @@ export default async function AdminVentesRealiseesPage({
               ))}
             </tbody>
           </AdminTable>
-          {agentsSource !== "saved" && <p className="text-xs text-[#3D4F63]/60"><TexteEntier texte={t("recap.defaults", { pct: DEFAULT_AGENT_SHARE_PCT })} /></p>}
+          {agentsSource === "erreur" ? <AdminNotice kind="read_error" /> : agentsSource !== "saved" && <p className="text-xs text-[#3D4F63]/60"><TexteEntier texte={t("recap.defaults", { pct: DEFAULT_AGENT_SHARE_PCT })} /></p>}
         </section>
       )}
     </div>

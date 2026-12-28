@@ -3053,6 +3053,8 @@
   },
   "admin_complements": {
     "enregistre": "Enregistré.",
+    "menu_non_lu": "Votre menu n'a pas pu être lu : c'est le menu d'origine qui s'affiche. Rien ne sera enregistré. Rechargez la page pour retrouver votre menu.",
+    "modeles_non_lus": "Vos modèles d'annonces n'ont pas pu être lus. Les textes proposés viennent des modèles d'origine. Rechargez la page avant de créer un texte.",
     "liste_coupee": "Seules les {n} lignes les plus récentes sont lues. Les totaux, les onglets et la recherche ne portent que sur elles.",
     "bien_cree": "Bien créé, en brouillon. Complétez la fiche, puis publiez-la.",
     "photos_absentes": "{n, plural, one {Une photo n'est plus sur ce bien : son texte n'a pas été enregistré.} other {# photos ne sont plus sur ce bien : leurs textes n'ont pas été enregistrés.}} Les autres textes sont enregistrés. Rechargez la page pour voir les photos actuelles.",

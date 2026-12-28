@@ -62,7 +62,8 @@ interface State {
   tva_taux: string;
 }
 
-const emptyState: State = {
+/** Vente vide, datee du jour a Luxembourg au moment de l'appel (IA93). */
+const emptyState = (): State => ({
   property_type: "appartement",
   surface_habitable: "",
   surface_terrain: "",
@@ -73,14 +74,14 @@ const emptyState: State = {
   adresse: "",
   commune: "",
   prix_vente: "",
-  date_acte: new Date().toISOString().slice(0, 10),
+  date_acte: luxembourgToday(),
   agent: "julien",
   notes: "",
   commission_mode: "pourcentage",
   commission_taux: "",
   commission_ht: "",
   tva_taux: String(DEFAULT_VAT_RATE),
-};
+});
 
 const MODE_LABEL: Record<CommissionMode, string> = { pourcentage: "form.commissionModePercent", montant_fixe: "form.commissionModeFixed" };
 
@@ -107,7 +108,7 @@ export function SaleForm({
   const t = useTranslations("admin_sales");
   const tn = useTranslations("admin_notices");
   const router = useRouter();
-  const [data, setData] = useState<State>({ ...emptyState, ...initial });
+  const [data, setData] = useState<State>(() => ({ ...emptyState(), ...initial }));
   // Commune deja enregistree : correspondance officielle sure, sinon vide.
   const [place, setPlace] = useState<LuPlace | null>(() => resolveSaleCommune(luPlaces, initial?.commune));
   const [placeKey, setPlaceKey] = useState(0);
@@ -202,7 +203,7 @@ export function SaleForm({
         router.push("/admin/ventes-realisees");
         router.refresh();
       } else {
-        setData(emptyState);
+        setData(emptyState());
         setPlace(null);
         setPlaceKey((k) => k + 1);
         router.refresh();

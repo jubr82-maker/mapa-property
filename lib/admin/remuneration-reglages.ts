@@ -62,8 +62,13 @@ export const DEFAULT_AGENT: SalesAgent = {
 
 export const DEFAULT_EMPLOYER: EmployerSettings = { mutualiteRate: 0.23, accidentFactor: 1 };
 
-/** "unavailable" : tables absentes ; "defaults" : tables vides ; "saved" : reglages enregistres. */
-export type SettingsSource = "saved" | "defaults" | "unavailable";
+/**
+ * "unavailable" : tables absentes ; "defaults" : tables vides ; "saved" :
+ * reglages enregistres ; "erreur" : lecture en panne (audit du 28 dec. 2026,
+ * I206) : les valeurs rendues sont celles par defaut, a ne montrer ni comme
+ * les vraies ni dans un formulaire.
+ */
+export type SettingsSource = "saved" | "defaults" | "unavailable" | "erreur";
 
 const num = (v: unknown): number | null => {
   if (v === null || v === undefined || v === "") return null;
@@ -111,14 +116,14 @@ export function employerFromRow(row: Record<string, unknown>): EmployerSettings 
 /** Agents enregistres (tous, actifs ou non), ou l'agent par defaut. */
 export async function loadSalesAgents(supabase: SupabaseClient): Promise<{ agents: SalesAgent[]; source: SettingsSource }> {
   const { data, error } = await supabase.from("mapa_sales_agents").select("*").order("agent_key");
-  if (error) return { agents: [DEFAULT_AGENT], source: "unavailable" };
+  if (error) return { agents: [DEFAULT_AGENT], source: isSettingsTableMissing(error) ? "unavailable" : "erreur" };
   const agents = ((data ?? []) as Record<string, unknown>[]).map(agentFromRow).filter((a): a is SalesAgent => a !== null);
   return agents.length ? { agents, source: "saved" } : { agents: [DEFAULT_AGENT], source: "defaults" };
 }
 
 export async function loadEmployerSettings(supabase: SupabaseClient): Promise<{ employer: EmployerSettings; source: SettingsSource }> {
   const { data, error } = await supabase.from("mapa_employer_settings").select("*").eq("id", 1).maybeSingle();
-  if (error) return { employer: DEFAULT_EMPLOYER, source: "unavailable" };
+  if (error) return { employer: DEFAULT_EMPLOYER, source: isSettingsTableMissing(error) ? "unavailable" : "erreur" };
   return data ? { employer: employerFromRow(data as Record<string, unknown>), source: "saved" } : { employer: DEFAULT_EMPLOYER, source: "defaults" };
 }
 

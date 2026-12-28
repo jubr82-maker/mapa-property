@@ -138,7 +138,9 @@ test("branchement : formulaire, routes, liste, modification, fichier SQL", () =>
   const list = read("app/admin/ventes-realisees/page.tsx") + read("app/admin/ventes-realisees/VentesTableau.tsx");
   assert.ok(list.includes('t("col.commissionHt")') && list.includes('t("col.commissionTtc")') && list.includes("SELECT_WITH_OVERRIDE + COMMISSION_SELECT"));
   const edit = read("app/admin/ventes-realisees/[id]/edit/page.tsx");
-  assert.ok(edit.includes("storedCommission(row)") && edit.includes("if (res.error) res = await read(BASE);"));
+  assert.ok(edit.includes("storedCommission(row)") && edit.includes("if (isCommissionColumnMissing(res.error)) res = await read(BASE);"));
+  // Audit du 28 dec. 2026 (IA90, IA91) : le repli sans commission seulement si ses colonnes manquent, jamais apres une panne.
+  assert.ok(!/if \(res\.error\)/.test(edit + list), "repli sur toute erreur");
   const sql = read("supabase/sql/32_ventes_commission.sql");
   const statements = sql.split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
   assert.ok(!/\bDROP\b|\bDELETE\b|\bUPDATE\b|\bTRUNCATE\b/i.test(statements));

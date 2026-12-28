@@ -3053,6 +3053,8 @@
   },
   "admin_complements": {
     "enregistre": "Gespeichert.",
+    "menu_non_lu": "Ihr Menü konnte nicht gelesen werden: Angezeigt wird das ursprüngliche Menü. Es wird nichts gespeichert. Laden Sie die Seite neu, um Ihr Menü wiederzufinden.",
+    "modeles_non_lus": "Ihre Anzeigenvorlagen konnten nicht gelesen werden. Die vorgeschlagenen Texte stammen aus den ursprünglichen Vorlagen. Laden Sie die Seite neu, bevor Sie einen Text erstellen.",
     "liste_coupee": "Nur die {n} neuesten Zeilen werden gelesen. Summen, Reiter und Suche beziehen sich nur auf diese Zeilen.",
     "bien_cree": "Objekt als Entwurf angelegt. Ergänzen Sie die Angaben und veröffentlichen Sie es dann.",
     "photos_absentes": "{n, plural, one {Ein Foto gehört nicht mehr zu diesem Objekt: Sein Text wurde nicht gespeichert.} other {# Fotos gehören nicht mehr zu diesem Objekt: Ihre Texte wurden nicht gespeichert.}} Die anderen Texte sind gespeichert. Laden Sie die Seite neu, um die aktuellen Fotos zu sehen.",

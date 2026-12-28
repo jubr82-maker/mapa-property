@@ -21,6 +21,8 @@ type NavState = {
   setDisposition: (d: Disposition | null) => void;
   /** Table admin_menu_preferences presente (SQL 69 lance). */
   disponible: boolean;
+  /** Disposition non lue au chargement : rien ne s'enregistre (I204). */
+  illisible: boolean;
   /** Pages a ne pas montrer a cet administrateur (reservees au responsable). */
   masquees: readonly string[];
   /** Menu a afficher. */
@@ -61,6 +63,7 @@ export function useAdminNav(): NavState {
 export function AdminNavProvider({
   initialDisposition,
   disponible,
+  illisible = false,
   initialCounts,
   initialSecurite,
   compte = "",
@@ -71,6 +74,7 @@ export function AdminNavProvider({
 }: {
   initialDisposition: Disposition | null;
   disponible: boolean;
+  illisible?: boolean;
   initialCounts: Record<string, number>;
   initialSecurite: EtatSecurite;
   compte?: string;
@@ -145,8 +149,8 @@ export function AdminNavProvider({
   }, [total, pathname]);
 
   const value = useMemo<NavState>(
-    () => ({ disposition, setDisposition, disponible, masquees, espaces, recherche, counts, securite, personnalisation, setPersonnalisation, brouillon, setBrouillon, compte, refreshCounts, fond, setFond }),
-    [disposition, disponible, masquees, espaces, recherche, counts, securite, personnalisation, brouillon, compte, refreshCounts, fond, setFond],
+    () => ({ disposition, setDisposition, disponible, illisible, masquees, espaces, recherche, counts, securite, personnalisation, setPersonnalisation, brouillon, setBrouillon, compte, refreshCounts, fond, setFond }),
+    [disposition, disponible, illisible, masquees, espaces, recherche, counts, securite, personnalisation, brouillon, compte, refreshCounts, fond, setFond],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

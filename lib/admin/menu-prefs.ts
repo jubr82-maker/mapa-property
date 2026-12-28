@@ -13,7 +13,15 @@ import type { RequireAdminResult } from "@/lib/admin/require-admin";
 
 export const MENU_PREFS_TABLE = "admin_menu_preferences";
 
-export type MenuLu = { disponible: boolean; disposition: Disposition | null };
+/** illisible : la lecture a echoue, la vraie disposition existe peut-etre. */
+export type MenuLu = { disponible: boolean; disposition: Disposition | null; illisible?: true };
+
+/**
+ * Lecture en panne (audit du 28 dec. 2026, I204) : menu d'origine a l'ecran,
+ * mais rien ne s'enregistre. Avant, « Terminer » ecrivait ce menu d'origine
+ * par-dessus la disposition de l'administrateur.
+ */
+export const MENU_ILLISIBLE: MenuLu = { disponible: false, disposition: null, illisible: true };
 
 /** Disposition enregistree de l'utilisateur (completee), ou null pour l'origine. */
 export async function chargerMenu(supabase: SupabaseClient, userId: string | null | undefined): Promise<MenuLu> {
@@ -23,11 +31,11 @@ export async function chargerMenu(supabase: SupabaseClient, userId: string | nul
     if (error) {
       if (isMissingRelation(error.code)) return { disponible: false, disposition: null };
       console.error("[admin_menu_preferences] lecture", { code: error.code });
-      return { disponible: true, disposition: null };
+      return MENU_ILLISIBLE;
     }
     return { disponible: true, disposition: lireDisposition((data as { layout?: unknown } | null)?.layout) };
   } catch {
-    return { disponible: false, disposition: null };
+    return MENU_ILLISIBLE;
   }
 }
 
