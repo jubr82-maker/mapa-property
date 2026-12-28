@@ -19,3 +19,9 @@ Un seul défaut temporaire à la fois, annulé tout de suite. « Oui, vide » = 
 | seo/test-city-attach (échoue au départ, :91) | 1) lib/data.ts:504, étiquette `cityPropertiesTag(citySlug)` retirée. 2) lib/city-match.ts:12, `.toLowerCase()` retiré | 1) même échec :91 qu'au départ. 2) nouvel échec :47, « downtown dubai » sans page | 1) NON VU (masqué : :91 cherche `city-properties-v2`, le code est en v3). 2) VU | Oui, vide deux fois, même échec de départ :91 |
 | seo/test-city-indexing | lib/city-indexing.ts:25, `> 0` devient `>= 0` | Une ville étrangère vide n'est pas indexable : amsterdam (:31) | VU | Oui, vide, 4 / 0 |
 | seo/test-city-steinfort | lib/cities.ts:467, « Grass » retiré des localités | Biens des quatre localités rattachés : Grass (:34) | VU | Oui, vide, 6 / 0 |
+| seo/test-client-messages | app/[locale]/blog/[slug]/page.tsx:184, `["booklet"]` devient `[]` | Chaque page déclare ses textes : liste vide au lieu de « booklet » (:37) | VU | Oui, vide, 4 / 0 |
+| seo/test-correctifs-controle | lib/other-properties.ts:87, `p.id !== target.id` retiré | 1b, jamais le bien lui-même (:178) | VU | Oui, vide, 7 / 0 |
+| seo/test-description | lib/listing/description-text.ts:69, retrait des hashtags supprimé | Liste collée, gras, intertitres, hashtags (:38) | VU | Oui, vide, 12 / 0 |
+| seo/test-ending | lib/blog/standard-ending.ts:44, `!hasOwnSection` retiré | Jamais en double : « 2 !== 1 » (:31) | VU | Oui, vide, 1 / 0 |
+| seo/test-ga4 | lib/tracking/track.ts:88, `generate_lead` devient `lead` | Nom de l'événement (:21) | VU | Oui, vide, 1 / 0 |
+| seo/test-jsonld | lib/seo.ts:406, `inLanguage` ajouté au type Service | Propriété inexistante pour Service (:100) | VU (limite lue dans le code : une propriété obligatoire manquante n'est pas cherchée) | Oui, vide, 10 / 0 |
