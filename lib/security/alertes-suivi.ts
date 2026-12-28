@@ -5,6 +5,7 @@
 // qui appelle /api/cron/alertes. Aucune donnee de client : type, codes et
 // nombres. Sans le SQL 63 : seuls les e-mails d'alerte partent, comme avant.
 import { getTranslations } from "next-intl/server";
+import { TACHE_FICHIERS } from "@/lib/backup/fichiers";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { sendMail } from "@/lib/email/smtp";
 import { sendAdminAlert, type AdminAlertKind } from "@/lib/pilotage/alerts";
@@ -107,9 +108,9 @@ async function surveillerTaches(now: Date): Promise<string[]> {
     const { data, error } = await supabaseService().from("cron_runs").select("created_at,ok,detail").eq("task", tache).order("created_at", { ascending: false }).limit(1);
     return error ? undefined : ((data ?? []) as { created_at: string; ok: boolean; detail: string | null }[])[0] ?? null;
   };
-  const verifier = async (type: "backup_failed" | "daily_missing", tache: string, enEchec: (r: { ok: boolean; detail: string | null }) => boolean) => {
+  const verifier = async (type: "backup_failed" | "daily_missing", tache: string, enEchec: (r: { ok: boolean; detail: string | null }) => boolean, dejaTournee = false) => {
     const r = await derniere(tache);
-    if (r === undefined) return;
+    if (r === undefined || (dejaTournee && !r)) return;
     const absente = !r || now.getTime() - Date.parse(r.created_at) > TACHE_ABSENTE_MS;
     if (!absente && !enEchec(r)) return;
     // Un seul signalement par echec, ou par jour d'absence.
@@ -121,6 +122,8 @@ async function surveillerTaches(now: Date): Promise<string[]> {
     }
   };
   await verifier("backup_failed", "backup", (r) => !r.ok);
+  // Copie des fichiers (28 dec. 2026) : surveillee des sa premiere nuit, pas avant.
+  await verifier("backup_failed", TACHE_FICHIERS, (r) => !r.ok, true);
   // Le controle de fuite note « ok » ou « rouge » quand il a tourne (une fuite a deja sa propre alerte) ; autre chose : il s'est arrete.
   await verifier("daily_missing", "controle_fuite", (r) => !r.ok && !String(r.detail ?? "").startsWith("rouge"));
   return ouvertes;

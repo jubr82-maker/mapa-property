@@ -1,11 +1,12 @@
-// Audit du 28 decembre 2026, lot 6 : espaces de stockage prives (E1, E4, E5, E8).
+// Audit du 28 decembre 2026, lot 6 : espaces de stockage prives (E1, E4, E5,
+// E8) et copie de nuit des fichiers (E2).
 // Sans reseau, sans base, sans fichier de cles : les SQL du projet sont relus
 // dans l'ordre et rejoues sur un petit modele en memoire des espaces
 // (storage.buckets) et des regles (storage.objects).
 // Lancement :
 //   node --import ./scripts/test-helpers/no-network.mjs --import tsx scripts/test-audit-6-stockage.mts
 import { strict as assert } from "node:assert";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -252,6 +253,253 @@ await test("E5 : SQL 02, lecture ouverte d'un espace prive ou sans espace = A FA
   const stricte = sql.indexOf("WHEN p.cmd = 'SELECT' AND p.schemaname = 'storage' AND p.cond NOT ILIKE '%is_mapa_admin%' AND (EXISTS (SELECT 1 FROM storage.buckets sb WHERE NOT sb.public AND p.cond LIKE '%' || quote_literal(sb.id) || '%') OR NOT EXISTS (SELECT 1 FROM storage.buckets sb WHERE p.cond LIKE '%' || quote_literal(sb.id) || '%')) THEN 'A FAIRE dans Storage, Policies'");
   assert.ok(stricte > 0, "regle stricte absente");
   assert.ok(stricte < sql.indexOf("WHEN p.cmd = 'SELECT' THEN 'INFO'"));
+});
+
+// ---------------------------------------------------------------------------
+// E2 : copie de nuit des fichiers, et leur remise en place
+// ---------------------------------------------------------------------------
+const f2 = await import("../lib/backup/fichiers").catch(() => null);
+const r2 = await import("./restauration/restaurer-fichiers.mjs").catch(() => null);
+const cleTest = randomBytes(32);
+const JOUR = 86_400_000;
+type Fichier = { contenu: Buffer; marque: string };
+
+/** Faux site (espaces et fichiers inventes) et faux stockage des sauvegardes. */
+function fauxStockage(espaces: Record<string, { public: boolean; fichiers: Record<string, string> }>) {
+  const e = {
+    heure: Date.UTC(2026, 11, 29, 1, 0, 0),
+    dureeLecture: 0,
+    lectures: 0,
+    refuser: null as string | null,
+    espaces: new Map(Object.entries(espaces).map(([id, v]) => [id, { public: v.public, fichiers: new Map<string, Fichier>(Object.entries(v.fichiers).map(([c, t]) => [c, { contenu: Buffer.from(t), marque: t }])) }])),
+    r2: new Map<string, { corps: Buffer; depuis: number }>(),
+    notes: [] as { tache: string; ok: boolean; detail: string }[],
+  };
+  const nuit = (budgetMs = 180_000, plus: Record<string, unknown> = {}) => f2!.copierFichiers({
+    configure: true,
+    cleBase64: cleTest.toString("base64"),
+    finMs: e.heure + budgetMs,
+    maintenant: () => e.heure,
+    espaces: async () => [...e.espaces].map(([id, v]) => ({ id, public: v.public })),
+    lister: async (espace, dossier, debut, limite) => {
+      const base = dossier ? `${dossier}/` : "";
+      const vus = new Map<string, { name: string; id: string | null; metadata: Record<string, unknown> | null }>();
+      for (const [chemin, f] of e.espaces.get(espace)!.fichiers) {
+        if (!chemin.startsWith(base)) continue;
+        const [nom, ...reste] = chemin.slice(base.length).split("/");
+        vus.set(nom, reste.length ? { name: nom, id: null, metadata: null } : { name: nom, id: chemin, metadata: { size: f.contenu.length, eTag: f.marque, mimetype: "application/pdf" } });
+      }
+      return [...vus.values()].sort((a, b) => a.name.localeCompare(b.name)).slice(debut, debut + limite);
+    },
+    lire: async (espace, chemin) => {
+      e.lectures++;
+      e.heure += e.dureeLecture;
+      if (chemin === e.refuser) throw new Error("refus");
+      return e.espaces.get(espace)!.fichiers.get(chemin)!.contenu;
+    },
+    deposer: async (k, corps) => void e.r2.set(k, { corps, depuis: e.heure }),
+    inventorier: async (p) => [...e.r2].filter(([k]) => k.startsWith(p)).map(([key, v]) => ({ key, lastModified: new Date(v.depuis) })),
+    relire: async (k) => e.r2.get(k)!.corps,
+    effacer: async (k) => void e.r2.delete(k),
+    noter: async (tache, ok, detail) => void e.notes.push({ tache, ok, detail }),
+    ...plus,
+  });
+  const inventaire = () => f2!.lireInventaire(e.r2.get(f2!.dernierInventaire([...e.r2.keys()].map((key) => ({ key })))!)!.corps, cleTest);
+  const objets = () => [...e.r2.keys()].filter((k) => k.startsWith("fichiers/objets/"));
+  return Object.assign(e, { nuit, inventaire, objets });
+}
+const site = () => fauxStockage({
+  documents: { public: false, fichiers: { "a.pdf": "mandat invente", "sous/dossier/b.pdf": "piece inventee" } },
+  conformite: { public: false, fichiers: { "pieces/x/c.bin": "deja chiffre" } },
+  "property-images": { public: true, fichiers: { "p1/1.webp": "photo 1", "p1/2.webp": "photo 2" } },
+  Documents: { public: true, fichiers: { "cgv.pdf": "conditions" } },
+});
+
+await test("E2 : premiere nuit, tous les fichiers copies, rien en clair, jamais sous « backups/ »", async () => {
+  const s = site();
+  const r = await s.nuit();
+  assert.deepEqual([r.ok, r.complet, r.fichiers, r.copies], [true, true, 6, 6], r.detail);
+  assert.equal(s.notes.length, 1);
+  assert.equal(s.notes[0].tache, "backup_fichiers");
+  for (const [k, { corps }] of s.r2) {
+    assert.match(k, /^fichiers\/(objets\/[0-9a-f]{64}\.enc|inventaires\/[\dTZ-]+\.json\.gz\.enc)$/, "aucun nom de fichier dans l'adresse");
+    for (const clair of ["mandat", "piece", "photo", "a.pdf", "property-images"]) assert.ok(!corps.includes(clair), `${clair} en clair`);
+  }
+  assert.deepEqual(s.inventaire().espaces.map((x) => x.id), ["conformite", "documents", "Documents", "property-images"], "espaces prives d'abord");
+});
+await test("E2 : nuits suivantes, seulement les fichiers nouveaux ou changes ; un objet perdu est recopie", async () => {
+  const s = site();
+  await s.nuit();
+  s.lectures = 0;
+  s.heure += JOUR;
+  assert.equal((await s.nuit()).copies, 0);
+  assert.equal(s.lectures, 0);
+  s.espaces.get("documents")!.fichiers.set("a.pdf", { contenu: Buffer.from("mandat corrige"), marque: "v2" });
+  s.r2.delete(s.inventaire().fichiers.find((l) => l.chemin === "p1/1.webp")!.cle);
+  s.heure += JOUR;
+  const r = await s.nuit();
+  assert.deepEqual([r.ok, r.copies, r.fichiers], [true, 2, 6], r.detail);
+  // L'ancienne version reste 30 jours, sans compter parmi les fichiers actifs.
+  assert.deepEqual(s.inventaire().fichiers.filter((l) => l.chemin === "a.pdf").map((l) => Boolean(l.disparu_le)).sort(), [false, true]);
+});
+await test("E2 : temps ecoule, arret propre puis reprise la nuit suivante, sans rien recommencer", async () => {
+  const s = site();
+  s.dureeLecture = 60_000;
+  const un = await s.nuit(100_000);
+  assert.ok(un.ok && !un.complet && un.copies > 0 && un.copies < 6, un.detail);
+  assert.equal(s.inventaire().fichiers.filter((l) => l.disparu_le).length, 0, "un fichier non lu n'est pas « disparu »");
+  let nuits = 1;
+  let r = un;
+  while (!r.complet && nuits < 6) {
+    s.heure += JOUR;
+    r = await s.nuit(100_000);
+    nuits++;
+  }
+  assert.ok(r.complet && r.ok, r.detail);
+  assert.equal(s.lectures, 6, "chaque fichier lu une seule fois");
+  assert.equal(s.inventaire().dernier_complet?.slice(0, 10), new Date(s.heure).toISOString().slice(0, 10));
+});
+await test("E2 : un fichier illisible ne bloque pas les autres, l'echec est dit et l'ancienne copie gardee", async () => {
+  const s = site();
+  await s.nuit();
+  s.espaces.get("documents")!.fichiers.set("a.pdf", { contenu: Buffer.from("nouveau"), marque: "v2" });
+  s.espaces.get("documents")!.fichiers.set("z.pdf", { contenu: Buffer.from("autre"), marque: "z" });
+  s.refuser = "a.pdf";
+  s.heure += JOUR;
+  const r = await s.nuit();
+  assert.deepEqual([r.ok, r.complet, r.copies, r.cause], [false, false, 1, "copie"], r.detail);
+  assert.equal(s.inventaire().fichiers.find((l) => l.chemin === "a.pdf")!.disparu_le, null);
+});
+await test("E2 : variable manquante, aucune lecture ni copie, cause claire, jamais d'exception", async () => {
+  for (const [plus, cause] of [[{ cleBase64: undefined }, "cle_absente"], [{ cleBase64: "trop-court" }, "cle_invalide"], [{ configure: false }, "r2_absent"]] as const) {
+    const s = site();
+    const r = await s.nuit(180_000, plus);
+    assert.deepEqual([r.ok, r.cause, s.lectures, s.r2.size, s.notes[0].ok], [false, cause, 0, 0, false], r.detail);
+    for (const l of ["fr", "en", "de"]) assert.ok(JSON.parse(read(`messages/${l}.json`)).admin_alerts[`backup_cause_${cause}`], `${l} ${cause}`);
+  }
+  for (const cause of ["inventaire", "copie", "disparition", "retard", "autre"]) for (const l of ["fr", "en", "de"]) assert.ok(JSON.parse(read(`messages/${l}.json`)).admin_alerts[`backup_cause_${cause}`], `${l} ${cause}`);
+});
+await test("E2 : inventaire illisible (autre cle), rien n'est ecrase", async () => {
+  const s = site();
+  await s.nuit();
+  const avant = [...s.r2.keys()].sort();
+  s.heure += JOUR;
+  const r = await s.nuit(180_000, { cleBase64: randomBytes(32).toString("base64") });
+  assert.deepEqual([r.ok, r.cause], [false, "inventaire"]);
+  assert.deepEqual([...s.r2.keys()].sort(), avant);
+});
+await test("E2 : fichier efface du site, garde 30 jours puis vraiment efface ; revenu entre-temps, garde", async () => {
+  const s = site();
+  await s.nuit();
+  const cle = s.inventaire().fichiers.find((l) => l.chemin === "a.pdf")!.cle;
+  const f = s.espaces.get("documents")!.fichiers.get("a.pdf")!;
+  s.espaces.get("documents")!.fichiers.delete("a.pdf");
+  s.heure += JOUR;
+  assert.equal((await s.nuit()).fichiers, 5);
+  s.espaces.get("documents")!.fichiers.set("a.pdf", f);
+  s.heure += JOUR;
+  assert.equal((await s.nuit()).fichiers, 6);
+  s.espaces.get("documents")!.fichiers.delete("a.pdf");
+  s.heure += JOUR;
+  await s.nuit();
+  s.heure += 30 * JOUR;
+  await s.nuit();
+  assert.ok(s.r2.has(cle), "30 jours : encore la");
+  s.heure += JOUR;
+  await s.nuit();
+  assert.ok(!s.r2.has(cle), "31 jours : efface");
+  assert.ok(!s.inventaire().fichiers.some((l) => l.chemin === "a.pdf"));
+  assert.ok([...s.r2.keys()].filter((k) => k.startsWith("fichiers/inventaires/")).length <= 30);
+});
+await test("E2 : disparition massive, espace supprime ou copie en retard = echec, donc alerte", async () => {
+  const s = fauxStockage({ photos: { public: true, fichiers: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`${i}.webp`, `photo ${i}`])) } });
+  await s.nuit();
+  for (let i = 0; i < 12; i++) s.espaces.get("photos")!.fichiers.delete(`${i}.webp`);
+  s.heure += JOUR;
+  const r = await s.nuit();
+  assert.deepEqual([r.ok, r.cause], [false, "disparition"], r.detail);
+  assert.equal(s.objets().length, 20, "les copies restent");
+  const t = site();
+  await t.nuit();
+  t.espaces.delete("documents");
+  t.heure += JOUR;
+  assert.equal((await t.nuit()).cause, "disparition");
+  const u = site();
+  await u.nuit();
+  u.heure += 9 * JOUR;
+  assert.equal((await u.nuit(5_000)).cause, "retard", "toutes les nuits reportees faute de temps");
+});
+await test("E2 : la tache de nuit lance la copie apres la base, avec un budget sous 300 s, alerte et surveillance", () => {
+  const route = read("app/api/cron/backup/route.ts");
+  const ordre = ['runBackupNow("nuit")', "runFilesBackup(startedAt)", "runNightControls(startedAt"].map((x) => route.indexOf(x));
+  assert.ok(ordre.every((x) => x > 0) && ordre[0] < ordre[1] && ordre[1] < ordre[2]);
+  const run = read("lib/backup/run.ts");
+  const budget = Number(/FICHIERS_BUDGET_MS = ([\d_]+)/.exec(run)![1].replaceAll("_", ""));
+  assert.ok(budget + 60_000 <= 270_000);
+  assert.match(run, /if \(!resultat\.ok\) await sendAdminAlert\("backup_failed", \{ backup_part: "t:backup_part_fichiers"/);
+  assert.match(read("lib/security/alertes-suivi.ts"), /verifier\("backup_failed", TACHE_FICHIERS/);
+  assert.ok(!/BACKUP|R2_/.test(read("lib/backup/fichiers.ts").replace(/^\s*(\/\/|\*|\/\*).*$/gm, "").replace(/R2 not configured/g, "").match(/process\.env[^\n]*/)?.[0] ?? ""), "aucune variable lue ici");
+});
+
+/** Fausse cible : espaces et fichiers en memoire. */
+function fausseCible(limite = Infinity) {
+  const espaces = new Map<string, { public: boolean; fichiers: Map<string, string> }>();
+  let n = 0;
+  return {
+    espaces,
+    deps: {
+      espaces: async () => [...espaces].map(([id, v]) => ({ id, public: v.public })),
+      creer: async (e: { id: string; public: boolean }) => void espaces.set(e.id, { public: e.public, fichiers: new Map() }),
+      deposer: async (espace: string, chemin: string, contenu: Buffer) => {
+        if (++n > limite) throw new Error("coupure");
+        const f = espaces.get(espace)!.fichiers;
+        if (f.has(chemin)) return "present" as const;
+        f.set(chemin, contenu.toString("utf8"));
+        return "depose" as const;
+      },
+    },
+  };
+}
+await test("E2 : remise en place, relancable apres une coupure, sans rien remplacer, espaces prives gardes prives", async () => {
+  const s = site();
+  s.espaces.get("documents")!.fichiers.set("efface.pdf", { contenu: Buffer.from("efface"), marque: "e" });
+  await s.nuit();
+  s.espaces.get("documents")!.fichiers.delete("efface.pdf");
+  s.heure += JOUR;
+  await s.nuit();
+  const copie = { lister: async (p: string) => [...s.r2.keys()].filter((k) => k.startsWith(p)).map((key) => ({ key })), lire: async (k: string) => s.r2.get(k)!.corps };
+  const lignes: string[] = [];
+  const base = { copie, cle: cleTest, afficher: (m: string) => void lignes.push(m) };
+  assert.equal(await r2!.restaurerFichiers({ ...base, cible: null }), 0, "relecture seule");
+  const coupee = fausseCible(3);
+  assert.equal(await r2!.restaurerFichiers({ ...base, cible: coupee.deps }), 1);
+  const cible = { ...fausseCible(), espaces: coupee.espaces };
+  const deps = fausseCible();
+  for (const [k, v] of cible.espaces) deps.espaces.set(k, v);
+  deps.espaces.get("documents")!.fichiers.set("a.pdf", "deja la, plus recent");
+  assert.equal(await r2!.restaurerFichiers({ ...base, cible: deps.deps }), 0);
+  assert.deepEqual(Object.fromEntries([...deps.espaces].map(([k, v]) => [k, v.public])), { conformite: false, documents: false, Documents: true, "property-images": true });
+  assert.deepEqual(Object.fromEntries(deps.espaces.get("documents")!.fichiers), { "a.pdf": "deja la, plus recent", "sous/dossier/b.pdf": "piece inventee" });
+  assert.equal(deps.espaces.get("property-images")!.fichiers.size, 2);
+  assert.ok(!lignes.some((l) => /a\.pdf|webp/.test(l)), "aucun nom de fichier affiche");
+  // Espace prive ouvert dans la cible : refus avant tout envoi.
+  const ouverte = fausseCible();
+  ouverte.espaces.set("documents", { public: true, fichiers: new Map() });
+  assert.equal(await r2!.restaurerFichiers({ ...base, cible: ouverte.deps }), 1);
+  assert.equal(ouverte.espaces.get("documents")!.fichiers.size, 0);
+  // Objet abime : dit, jamais envoye.
+  const abime = s.inventaire().fichiers.find((l) => l.chemin === "p1/1.webp")!.cle;
+  const corps = Buffer.from(s.r2.get(abime)!.corps);
+  corps[corps.length - 1] ^= 1;
+  s.r2.set(abime, { corps, depuis: 0 });
+  assert.equal(await r2!.restaurerFichiers({ ...base, cible: null }), 1);
+});
+await test("E2 : le script de remise en place ne charge aucun fichier de cles a l'import et protege le site en ligne", () => {
+  const src = read("scripts/restauration/restaurer-fichiers.mts");
+  const avant = src.slice(0, src.indexOf("async function main"));
+  assert.ok(!/dotenv|process\.env|lib\/r2/.test(avant.replace(/^\/\/.*$/gm, "")));
+  assert.match(src, /if \(url\.includes\(PRODUCTION_REF\)\)/);
+  assert.match(src, /upsert: false/);
 });
 
 console.log(`\n${reussis} reussis, ${echecs} en echec.`);

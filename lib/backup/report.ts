@@ -14,6 +14,8 @@ export type BackupReportInput = {
   counts?: Record<string, number> | null;
   previousCounts?: Record<string, number> | null;
   kept?: number | null;
+  /** Derniere copie des fichiers (tache backup_fichiers) ; absente : pas encore lancee. */
+  files?: { ok: boolean; complete: boolean; count: number } | null;
 };
 
 // Module commun (dec. 2026) : milliers separes par une espace insecable.
@@ -21,10 +23,12 @@ const mb = (n: number) => formatDecimal(n / 1048576, "fr", { maxDecimals: 2 });
 const int = (n: number) => formatNumber(n, "fr");
 
 export function buildBackupReport(input: BackupReportInput, t: T): { subject: string; text: string } {
+  const f = input.files;
+  const files = t(!f ? "files_none" : !f.ok ? "files_failed" : f.complete ? "files_ok" : "files_progress", { count: int(f?.count ?? 0) });
   if (!input.ok) {
     return {
       subject: t("subject_failure", { date: input.date }),
-      text: [t("failure_intro", { date: input.date }), t("failure_cause", { cause: input.cause || t("cause_unknown") }), "", t("failure_action"), t("kept", { count: input.kept ?? 0 })].join("\n"),
+      text: [t("failure_intro", { date: input.date }), t("failure_cause", { cause: input.cause || t("cause_unknown") }), "", t("failure_action"), t("kept", { count: input.kept ?? 0 }), files].join("\n"),
     };
   }
   const counts = input.counts ?? {};
@@ -45,6 +49,7 @@ export function buildBackupReport(input: BackupReportInput, t: T): { subject: st
       t("size", { size: mb(input.sizeBytes ?? 0) }),
       t("total_rows", { count: int(total), tables: Object.keys(counts).length }),
       t("kept", { count: input.kept ?? 0 }),
+      files,
       "",
       prev ? t("rows_title") : t("rows_title_first"),
       ...lines,

@@ -8,6 +8,7 @@ import { sendMail } from "@/lib/email/smtp";
 import { BACKUP_REPORT_RECIPIENT } from "@/lib/pilotage/config";
 import { loadCronRuns } from "@/lib/pilotage/health";
 import { getBackupFromR2, isBackupR2Configured, listBackupR2Objects } from "@/lib/r2";
+import { TACHE_FICHIERS } from "@/lib/backup/fichiers";
 import { NIGHTLY_PREFIX, listStamps } from "@/lib/backup/rotation";
 import { buildBackupReport } from "@/lib/backup/report";
 import type { BackupSummary } from "@/lib/backup/nightly";
@@ -38,7 +39,9 @@ export async function sendBackupReport(now = new Date()): Promise<{ ok: boolean;
       ? { date, ok: true, sizeBytes: cur.size_bytes, counts: cur.counts, previousCounts: prev?.counts ?? null, kept: stamps.length }
       : { date, ok: false, cause: t("cause_summary_missing") };
   }
-  const mail = buildBackupReport(input, (k, v) => t(k, v));
+  const copie = rows.find((r) => r.task === TACHE_FICHIERS && now.getTime() - new Date(r.created_at).getTime() < 26 * 3600_000);
+  if (copie) input.files = { ok: copie.ok, complete: String(copie.detail ?? "").startsWith("ok complet"), count: Number(/\bfichiers=(\d+)/.exec(copie.detail ?? "")?.[1] ?? 0) };
+  const mail = buildBackupReport(input,(k, v) => t(k, v));
   const sent = await sendMail({ to: BACKUP_REPORT_RECIPIENT, subject: mail.subject, text: mail.text, kind: "backup_report" });
   return { ok: sent.ok && input.ok, detail: `${input.ok ? "sauvegarde ok" : "sauvegarde en echec"}, e-mail ${sent.ok ? "envoye" : `non envoye (${sent.error ?? "?"})`}` };
 }

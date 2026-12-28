@@ -1,4 +1,4 @@
-# Sauvegarde quotidienne de la base
+# Sauvegarde quotidienne de la base et des fichiers
 
 Projet Supabase en formule gratuite : aucune sauvegarde automatique chez
 Supabase. Le site exporte donc lui-même la base chaque nuit et en garde une
@@ -21,15 +21,41 @@ copie chiffrée hors de Supabase, dans Cloudflare R2.
 
 ## Ce qui n'est PAS sauvegardé
 
-- Les photos et documents des stockages Supabase (photos des biens,
-  couvertures du blog, documents, photos off-market) et de R2 (vidéos,
-  médias).
+- Les vidéos du bucket R2 public. Pour elles : une fois par mois, depuis le
+  Mac, copier ce bucket avec rclone (`rclone sync`) vers un disque externe.
 - Les comptes de connexion (schéma `auth`), les fonctions SQL, les
   déclencheurs et les vues : ils se recréent depuis les fichiers SQL du
   dossier `supabase/` du dépôt.
-- Solution la plus simple pour les fichiers : une fois par mois, depuis le
-  Mac, copier les buckets avec rclone (`rclone sync`) vers un disque externe
-  ou un second bucket R2. Les buckets R2 sont déjà hors de Supabase.
+
+## La copie des photos et documents (28/12/2026)
+
+- Chaque nuit, juste après la base, la même tâche copie les fichiers de tous
+  les espaces du stockage Supabase : documents, conformité, photos des biens,
+  couvertures du blog, PDF légaux. Les espaces privés passent en premier.
+- Seuls les fichiers nouveaux ou changés sont copiés. Si le temps manque, la
+  copie s'arrête proprement et reprend la nuit suivante. Les premières nuits
+  peuvent donc afficher « en cours » : c'est normal.
+- Tout est chiffré avec `BACKUP_ENCRYPTION_KEY`, noms de fichiers compris,
+  dans le même bucket R2 privé, sous `fichiers/`. Rien à créer ni à régler.
+- Un fichier effacé du site reste encore 30 jours dans la copie, puis il est
+  vraiment effacé. Un fichier de plus de 100 Mo n'est pas copié et compte
+  comme un échec.
+- Résultat : Santé du site, tableau « Tâche quotidienne », ligne « Copie des
+  photos et documents », et une ligne dans le compte rendu du matin.
+- Une alerte part (e-mail et téléphone) si une variable manque, si un fichier
+  n'a pas pu être copié, si beaucoup de fichiers disparaissent d'un coup, ou
+  si aucune copie complète n'a été faite depuis 7 jours. L'alerte dit la cause.
+- Les pièces de conformité sont déjà chiffrées par le site avec
+  `FIELD_ENCRYPTION_KEY`. Leur copie ne se relit qu'avec cette clé en plus.
+
+**Relire la copie** (une fois par mois, dans Terminal.app, sans rien envoyer) :
+
+```
+cd ~/Projects-Claude/mapa-property-nextjs && node --import tsx scripts/restauration/restaurer-fichiers.mts --verifier
+```
+
+La dernière ligne doit être « RESULTAT : la copie des fichiers se relit et elle
+est complete. »
 
 ## Déroulement
 
@@ -39,6 +65,8 @@ copie chiffrée hors de Supabase, dans Cloudflare R2.
    la formule Hobby : 300 secondes), avec une cause en clair.
 3. Le résultat est écrit dans `cron_runs` (tâche `backup`) et visible dans
    l'admin, Santé du site.
+   Vient ensuite la copie des photos et documents, notée à part (tâche
+   `backup_fichiers`) : elle s'arrête d'elle-même après 180 secondes.
    Ensuite seulement, et dans le temps qui reste, la même tâche lance les
    contrôles du site et de Google (étape 1, 07/12/2026). Un contrôle en
    échec ne change rien à la sauvegarde.
