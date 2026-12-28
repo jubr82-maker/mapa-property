@@ -668,7 +668,9 @@ export async function updateOffmarket(id: string, formData: FormData): Promise<A
 
   // Statut : seul l'onglet Identification l'envoie. Absent du formulaire, le
   // statut en base est garde (28 dec. 2026) ; une valeur inconnue vaut brouillon.
-  const statutEnvoye = formData.has("status");
+  // Audit IA64 : sans changement par rapport au statut montre a l'ouverture, il
+  // n'est pas ecrit non plus (fiche retiree entre-temps depuis un autre onglet).
+  const statutEnvoye = formData.has("status") && (!formData.has("status_from") || str(formData.get("status")) !== str(formData.get("status_from")));
   const requestedStatus = statutEnvoye ? str(formData.get("status")) : avant.status;
   const status: OffmarketStatus = ALLOWED_STATUSES.includes(
     requestedStatus as OffmarketStatus,

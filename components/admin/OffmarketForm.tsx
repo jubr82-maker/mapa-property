@@ -136,6 +136,8 @@ export function OffmarketForm({
                 : t("form.statusHintEdit")
             }
           >
+            {/* Statut montre a l'ouverture : le serveur n'ecrit le statut que s'il a ete change ici. */}
+            <input type="hidden" name="status_from" value={row?.status ?? "draft"} />
             <select
               name="status"
               defaultValue={mode === "create" ? "draft" : (row?.status ?? "draft")}

@@ -50,6 +50,8 @@ export interface PropertyEditFormInitial {
   current_use: string | null;
   potential_use: string | null;
   status: string;
+  /** Etat reel du bien sur le site : il decide du statut montre (IA64, 28 dec. 2026). */
+  is_published?: boolean;
   badge: string | null;
   badge_size: string | null;
   badge_position: string | null;
@@ -163,7 +165,7 @@ export function toFormState(initial: PropertyEditFormInitial): FormState {
     amenities: s(initial.amenities),
     current_use: s(initial.current_use),
     potential_use: s(initial.potential_use),
-    status: initial.status === "sold" ? "published" : initial.status === "withdrawn" ? "draft" : initial.status,
+    status: initial.is_published !== undefined ? (initial.is_published ? "published" : "draft") : initial.status === "sold" ? "published" : initial.status === "withdrawn" ? "draft" : initial.status,
     badge: s(initial.badge),
     badge_size: initial.badge_size ?? "M",
     badge_position: initial.badge_position ?? "top-left",

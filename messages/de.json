@@ -5618,7 +5618,11 @@
     "followup_busy": "Der Verlauf ändert sich gerade. Nichts wurde gespeichert: in einem Moment erneut versuchen.",
     "confirmation_changed": "Nichts wurde gelöscht: Die Bestätigung galt für einen anderen Kontakt. Angezeigten Namen prüfen und erneut bestätigen.",
     "read_incomplete": "Nichts wurde gelöscht: Ein Teil der Akte dieses Kontakts konnte nicht gelesen werden. In einem Moment erneut versuchen.",
-    "count_changed": "Nichts wurde versendet: Die Anzahl der Kontakte hat sich seit der Bestätigung geändert. Liste prüfen und erneut bestätigen."
+    "count_changed": "Nichts wurde versendet: Die Anzahl der Kontakte hat sich seit der Bestätigung geändert. Liste prüfen und erneut bestätigen.",
+    "publish_archived": "Nichts wurde veröffentlicht: Diese Immobilie ist archiviert. Zuerst im Reiter der archivierten Immobilien wiederherstellen.",
+    "publish_unreadable": "Nichts wurde veröffentlicht: Der Status der Immobilie konnte nicht geprüft werden. In einem Moment erneut versuchen.",
+    "status_kept_draft": "Gespeichert. Die Immobilie wurde nach dem Öffnen dieser Seite von der Website genommen: Sie bleibt ein Entwurf.",
+    "status_kept_published": "Gespeichert. Die Immobilie wurde nach dem Öffnen dieser Seite veröffentlicht: Sie bleibt online."
   },
   "backup_report": {
     "subject_success": "Datenbanksicherung erfolgreich, {date}",

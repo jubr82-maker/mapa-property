@@ -54,7 +54,7 @@ export default async function AdminPropertyEditPage({
     // sélectionnées à partir du littéral exact passé à .select() : une
     // concaténation ou un .join() runtime dégrade le type en GenericStringError.
     .select(
-      "id, slug, property_type, title_fr, title_en, title_de, description_fr, description_en, description_de, short_description_fr, short_description_en, short_description_de, price, price_on_demand, price_min, price_max, city, country, transaction, video_url, badge, badge_size, badge_position, surface, living_surface, usable_surface, land_surface, terrace_surface, balcony_surface, garden_surface, kitchen_surface, area_total, bedrooms, bathrooms, douches, wc, bureaux, locaux_stockage, floor, has_laundry, has_dressing, has_pool, parking, energy, thermal, ges, year, year_built, amenities, current_use, potential_use, status",
+      "id, slug, property_type, title_fr, title_en, title_de, description_fr, description_en, description_de, short_description_fr, short_description_en, short_description_de, price, price_on_demand, price_min, price_max, city, country, transaction, video_url, badge, badge_size, badge_position, surface, living_surface, usable_surface, land_surface, terrace_surface, balcony_surface, garden_surface, kitchen_surface, area_total, bedrooms, bathrooms, douches, wc, bureaux, locaux_stockage, floor, has_laundry, has_dressing, has_pool, parking, energy, thermal, ges, year, year_built, amenities, current_use, potential_use, status, is_published",
     )
     .eq("id", id)
     .maybeSingle();
@@ -276,7 +276,8 @@ export default async function AdminPropertyEditPage({
             amenities: data.amenities ?? null,
             current_use: data.current_use ?? null,
             potential_use: data.potential_use ?? null,
-            status: data.status ?? "published",
+            status: data.status ?? "draft",
+            is_published: data.is_published === true,
             badge: data.badge ?? null,
             badge_size: data.badge_size ?? null,
             badge_position: data.badge_position ?? null,

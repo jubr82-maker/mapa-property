@@ -27,11 +27,29 @@ const APRES_2 = [
   "",
 ].join("\n");
 
-const compte = (s: string, x: string) => s.split(x).length - 1;
+// Audit du 28 dec. 2026, IA64 (priorite de Julien) : la fiche dit quel statut
+// elle montrait a l'ouverture, et suit l'etat reel rendu par le serveur. Meme
+// methode : texte fixe, present une seule fois, retire tel quel.
+const IA64_1 = "          status_from: baseline.status,\n";
+const IA64_2 = [
+  "          // IA64 (28/12) : statut change ailleurs depuis l'ouverture de la",
+  "          // fiche. Il n'est pas touche ; l'ecran montre l'etat reel et le dit.",
+  "          const reel = result.status;",
+  "          if (reel) {",
+  '            setFeedback(result.note ?? t("saved"));',
+  '            set("status", reel);',
+  "            setBaseline({ ...form, status: reel });",
+  "          }",
+  "",
+].join("\n");
 
-/** save() d'aujourd'hui, sans le changement de la serie 4. Echoue si ce changement n'y est pas tel quel. */
+const compte =(s: string, x: string) => s.split(x).length - 1;
+
+/** save() d'aujourd'hui, sans les changements de la serie 4 et d'IA64. Echoue si l'un d'eux n'y est pas tel quel. */
 export function saveSansSerie4(save: string): string {
   assert.equal(compte(save, APRES_1), 1, "serie 4 : objet de la requete");
   assert.equal(compte(save, APRES_2), 1, "serie 4 : confirmation du changement de mandat");
-  return save.replace(APRES_1, AVANT_1).replace(APRES_2, AVANT_2);
+  assert.equal(compte(save, IA64_1), 1, "IA64 : statut montre a l'ouverture");
+  assert.equal(compte(save, IA64_2), 1, "IA64 : etat reel rendu par le serveur");
+  return save.replace(APRES_1, AVANT_1).replace(APRES_2, AVANT_2).replace(IA64_1, "").replace(IA64_2, "");
 }

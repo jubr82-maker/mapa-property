@@ -5613,7 +5613,11 @@
     "followup_busy": "L'historique change en ce moment. Rien n'est enregistré : réessaie dans un instant.",
     "confirmation_changed": "Rien n'est effacé : la confirmation a été donnée pour un autre contact. Vérifie le nom affiché, puis confirme à nouveau.",
     "read_incomplete": "Rien n'est effacé : une partie du dossier de ce contact n'a pas pu être lue. Réessaie dans un instant.",
-    "count_changed": "Rien n'est envoyé : le nombre de contacts a changé depuis ta confirmation. Vérifie la liste, puis confirme à nouveau."
+    "count_changed": "Rien n'est envoyé : le nombre de contacts a changé depuis ta confirmation. Vérifie la liste, puis confirme à nouveau.",
+    "publish_archived": "Rien n'est mis en ligne : ce bien est archivé. Restaure-le d'abord, depuis l'onglet des biens archivés.",
+    "publish_unreadable": "Rien n'est mis en ligne : l'état du bien n'a pas pu être vérifié. Réessaie dans un instant.",
+    "status_kept_draft": "Enregistré. Le bien a été retiré du site depuis l'ouverture de cette fiche : il reste en brouillon.",
+    "status_kept_published": "Enregistré. Le bien a été publié depuis l'ouverture de cette fiche : il reste en ligne."
   },
   "backup_report": {
     "subject_success": "Sauvegarde de la base réussie, {date}",

@@ -8,6 +8,7 @@ Ordre demandé par Julien : IA80, IA81, IA30, IA64, A44. Un commit par défaut, 
 | IA81 (A42) : une lecture en panne effaçait l'historique de suivi | CORRIGÉ | `scripts/test-audit-p2-historique.mts` : 15 échecs sur 22 avant, 22 réussis après |
 | IA58 (en partie) : statut, note ou relance sur un mandat supprimé, dit réussi | CORRIGÉ avec IA81 pour ces trois actions. Modifier et supprimer un mandat restent à la vague 3 | même contrôle |
 | IA30 : confirmer l'anonymisation d'un contact pouvait effacer un autre contact | CORRIGÉ | `scripts/test-audit-p3-anonymisation.mts` : 8 échecs sur 9 avant, 9 réussis après |
+| IA64 : enregistrer la fiche d'un bien dépublié le remettait en ligne | CORRIGÉ | `scripts/test-audit-p4-republication.mts` : 12 échecs sur 13 avant, 13 réussis après |
 
 ## IA80 : ce qui change
 
@@ -38,6 +39,16 @@ Autres confirmations définitives relues :
 | Fusion de deux fiches (`FusionForm.tsx`) | choix gardés d'une paire à l'autre, CORRIGÉ |
 | Relance d'un vendeur (`vendeurs/page.tsx`) | texte gardé d'un palier à l'autre, CORRIGÉ |
 | Bien (référence à taper, vérifiée aussi par le serveur), lead, mandat, document, vente, photo, question fréquente, appareil de connexion, publication de la semaine, « C'est lui » des sanctions, décision du dossier, lien vendeur | pas le défaut : la confirmation est liée à la ligne ou à la page de l'élément |
+
+## IA64 : ce qui change
+
+- Cause : le statut et la visibilité étaient deux informations écrites séparément. Dépublier dans la liste laissait le statut « Publié » dans la fiche, et l'enregistrer remettait le bien en ligne. Les deux sont maintenant écrits ensemble, partout.
+- Fiche : le statut affiché vient de l'état réel du bien. Il n'est écrit que si Julien l'a changé lui-même. Si le bien a changé ailleurs entre-temps, son état est gardé et l'écran le dit.
+- Bien archivé : aucune publication possible, ni par la liste, ni par la fiche, ni par « Publier quand même ». Si l'état du bien ne se lit pas, rien n'est publié.
+- Restaurer un bien archivé : il revient en brouillon. Avant, il repartait en ligne tout seul. Il faut maintenant le publier d'un clic.
+- Import Apimo (en sommeil) : il ne remet jamais en ligne un bien connu. Un bien neuf arrive en brouillon.
+- Off-market : le statut n'est écrit que s'il a été changé dans la fiche.
+- Limite : une fiche ouverte dans le navigateur avant la mise en ligne de cette correction garde l'ancien écran. Recharger la page suffit.
 
 ## IA80, suite : autres formulaires de l'admin avec le même piège (non corrigés ici, vague 3)
 

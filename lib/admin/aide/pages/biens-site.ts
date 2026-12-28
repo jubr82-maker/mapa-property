@@ -19,7 +19,7 @@ export const PAGES_BIENS_SITE: readonly AideDePage[] = [
     questions: [
       { question: "Quand j'utilise l'interrupteur « Publié », c'est immédiat ?", reponse: "Oui. Il n'y a pas de bouton pour confirmer. Si tu t'es trompé, remets l'interrupteur comme avant." },
       { question: "Pourquoi un bien est-il dans « À compléter » ?", reponse: "Il est publié, mais il lui manque une photo, un prix ou un type de bien. Ouvre sa fiche et complète ce qui manque." },
-      { question: "Que se passe-t-il si j'archive un bien ?", reponse: "Il quitte le site tout de suite et passe dans l'onglet des biens archivés. Tu peux le remettre plus tard : rien n'est perdu." },
+      { question: "Que se passe-t-il si j'archive un bien ?", reponse: "Il quitte le site tout de suite et passe dans l'onglet des biens archivés. Rien n'est perdu : si tu le restaures, il revient en brouillon, et c'est toi qui le publies." },
       { question: "Comment supprimer un bien pour de bon ?", reponse: "Archive-le d'abord. Dans les biens archivés, tu peux ensuite le supprimer en tapant sa référence. On ne peut pas revenir en arrière." },
       { question: "Le bien est vendu : je le cache ?", reponse: "Non. Garde-le publié et choisis le bandeau « Vendu » dans sa fiche. Il reste visible, sans son prix, après les biens disponibles." },
     ],

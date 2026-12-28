@@ -703,6 +703,7 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           current_use: affectationFr || form.current_use,
           potential_use: form.potential_use,
           status: form.status,
+          status_from: baseline.status,
           badge: form.badge.length > 0 ? form.badge : null,
           badge_size: form.badge.length > 0 ? form.badge_size : null,
           badge_position: form.badge.length > 0 ? form.badge_position : null,
@@ -732,6 +733,14 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
           setListingBaseline(JSON.stringify(listingData));
           setSaved({ country: countryOut ?? saved.country, city: cityOut !== undefined ? cityOut : saved.city });
           setLocationTouched(false);
+          // IA64 (28/12) : statut change ailleurs depuis l'ouverture de la
+          // fiche. Il n'est pas touche ; l'ecran montre l'etat reel et le dit.
+          const reel = result.status;
+          if (reel) {
+            setFeedback(result.note ?? t("saved"));
+            set("status", reel);
+            setBaseline({ ...form, status: reel });
+          }
         } else {
           setError(result.error);
         }

@@ -21,7 +21,6 @@
 
 import { NextResponse } from "next/server";
 import { isAuthorizedCron } from "@/lib/security/cron-auth";
-import { attenteAvantPremiere } from "@/lib/crm/avant-premiere";
 import { isApimoConfigured, apimoFetch, getApimoAgencyId } from "@/lib/apimo/client";
 import type { ApimoProperty } from "@/lib/apimo/client";
 import {
@@ -174,25 +173,26 @@ export async function GET(req: Request) {
         //   - bien cree pour la premiere fois : enregistre hors ligne, il
         //     passe par l'avant-premiere comme un bien saisi a la main ;
         //   - bien deja connu et hors ligne : il le reste (seul Julien publie) ;
-        //   - bien deja publie : il garde son etat, sauf s'il attend son
-        //     avant-premiere (ou attente illisible) ;
+        //   - bien deja publie : is_published n'est pas envoye (IA64, 28 dec.
+        //     2026), une depublication faite entre-temps n'est jamais ecrasee ;
         //   - lecture impossible : le bien n'est pas touche (erreur notee).
         if (row.apimo_id !== null && row.apimo_id !== undefined) {
-          const { data: existant, error: exErr } = await sb.from("properties").select("id,is_published").eq("apimo_id", row.apimo_id).limit(1);
+          const { data: existant, error: exErr } = await sb.from("properties").select("id").eq("apimo_id", row.apimo_id).limit(1);
           if (exErr) {
             errors.push({ apimo_id: bien.id, reason: "lecture_bien_existant" });
             continue;
           }
-          const ex = (existant as { id: string; is_published: boolean | null }[] | null)?.[0];
-          if (!ex) row.is_published = false;
-          else if (row.is_published && (!ex.is_published || (await attenteAvantPremiere(sb, ex.id)).etat !== "libre")) delete (row as Partial<typeof row>).is_published;
+          if (!existant?.length) row.is_published = false;
+          else if (row.is_published) delete (row as Partial<typeof row>).is_published;
         } else {
           // Sans identifiant Apimo, rien ne permet de savoir si le bien existe : jamais publie.
           row.is_published = false;
         }
+        // Statut et visibilite changent toujours ensemble (IA64).
+        const envoi: typeof row & { status?: string } = row.is_published === false ? { ...row, status: "draft" } : row;
         const { data: upserted, error: upsertErr } = await sb
           .from("properties")
-          .upsert(row, { onConflict: "apimo_id" })
+          .upsert(envoi, { onConflict: "apimo_id" })
           .select("id, created_at, updated_at")
           .single();
 

@@ -130,6 +130,23 @@ async function refusAvantPremiere(id: string): Promise<string | null> {
   return a.etat === "attente" ? t("refus_attente", { date: formatDateTime(a.jusqua) }) : t(`refus_${a.etat}`);
 }
 
+/**
+ * Statut et visibilite d'un bien (audit du 28 dec. 2026, IA64) : toujours
+ * ecrits ensemble. Avant, depublier et archiver laissaient status a
+ * « published », et la fiche remettait le bien en ligne a l'enregistrement.
+ */
+const publication = (enLigne: boolean) => ({ is_published: enLigne, status: enLigne ? "published" : "draft" });
+const tProtection = () => getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_protection" });
+
+/** Un bien archive, ou impossible a relire, ne se publie jamais : motif, ou null. */
+async function refusArchive(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, id: string): Promise<string | null> {
+  const { data, error } = await supabase.from("properties").select("id, archived_at").eq("id", id).maybeSingle();
+  // Colonne absente (SQL d'archivage non passe) : aucun bien n'est archive.
+  if (error && /archived_at/.test(error.message)) return null;
+  if (error || !data) return (await tProtection())("publish_unreadable");
+  return (data as { archived_at: string | null }).archived_at ? (await tProtection())("publish_archived") : null;
+}
+
 /** Mot a ecrire pour publier pendant l'avant-premiere (C2, 26 dec. 2026). */
 const MOT_PUBLIER_QUAND_MEME = "PUBLIER";
 
@@ -139,6 +156,8 @@ async function setPropertyPublishedImpl(id: string, isPublished: boolean, forcer
   const supabase = await createSupabaseServerClient();
   let force: { etat: string; jusqua: string | null } | null = null;
   if (isPublished) {
+    const archive = await refusArchive(supabase, id);
+    if (archive) throw new ActionFailure(archive);
     const refus = await refusAvantPremiere(id);
     if (refus && !forcer) throw new ActionFailure(refus);
     if (refus && forcer) {
@@ -155,7 +174,7 @@ async function setPropertyPublishedImpl(id: string, isPublished: boolean, forcer
   const revalBefore = await readPropertyRevalRow(supabase, id);
   const { error } = await supabase
     .from("properties")
-    .update({ is_published: isPublished })
+    .update(publication(isPublished))
     .eq("id", id);
   if (error) throw await dbFailure(error, "properties");
   // Avant-premiere de 24 h (SQL 60) : la publication par Julien la clot (sans effet si absente).
@@ -263,7 +282,10 @@ const PROPERTY_LIMITS: Record<string, number> = {
 };
 
 /** `liensVendeur` : nombre de liens d'espace vendeur que le changement de mandat couperait (confirmation demandee). */
-export type UpdatePropertyResult = { ok: true } | { ok: false; error: string; liensVendeur?: number };
+export type UpdatePropertyResult =
+  /** `status` : etat reel du bien, quand il n'est pas celui que l'ecran montrait ; `note` le dit. */
+  | { ok: true; status?: "draft" | "published"; note?: string }
+  | { ok: false; error: string; liensVendeur?: number };
 
 /**
  * Liens d'espace vendeur en cours du bien qu'un nouveau type de mandat
@@ -336,6 +358,8 @@ export async function updateProperty(
     current_use?: string | null;
     potential_use?: string | null;
     status?: string;
+    /** Statut montre a l'ouverture : sans changement par rapport a lui, le statut n'est jamais ecrit (IA64). */
+    status_from?: string;
     badge?: string | null;
     badge_size?: string | null;
     badge_position?: string | null;
@@ -486,17 +510,24 @@ export async function updateProperty(
   setText("potential_use", data.potential_use);
 
   // --- Statut + pont is_published ---
+  // Ecrit seulement si Julien l'a change dans la fiche (IA64) : la fiche
+  // renvoie toujours son statut, qui peut dater d'avant une depublication.
+  const etatReel: { status?: "draft" | "published"; note?: string } = {};
   if (data.status !== undefined) {
     if (!PROPERTY_STATUSES.includes(data.status as (typeof PROPERTY_STATUSES)[number])) {
       return { ok: false, error: (await tProps())("err_status_invalid") };
     }
-    update.status = data.status;
-    update.is_published = data.status === "published";
-    if (update.is_published) {
-      // Deja publie : simple enregistrement de la fiche, rien a attendre.
-      const { data: etat } = await supabase.from("properties").select("is_published").eq("id", id).maybeSingle();
-      const refus = (etat as { is_published?: boolean } | null)?.is_published === true ? null : await refusAvantPremiere(id);
-      if (refus) return { ok: false, error: refus };
+    const { data: etat, error: etatErr } = await supabase.from("properties").select("is_published").eq("id", id).maybeSingle();
+    const publie = etatErr || !etat ? null : (etat as { is_published: boolean | null }).is_published === true;
+    if (data.status_from !== undefined && data.status !== data.status_from) {
+      if (data.status === "published") {
+        const refus = (await refusArchive(supabase, id)) ?? (publie === true ? null : await refusAvantPremiere(id));
+        if (refus) return { ok: false, error: refus };
+      }
+      Object.assign(update, publication(data.status === "published"));
+    } else if (publie !== null && publie !== (data.status === "published")) {
+      etatReel.status = publie ? "published" : "draft";
+      etatReel.note = (await tProtection())(`status_kept_${etatReel.status}`);
     }
   }
 
@@ -543,7 +574,7 @@ export async function updateProperty(
     if (location.city !== undefined) update.city = location.city;
   }
 
-  if (Object.keys(update).length === 0) return { ok: true };
+  if (Object.keys(update).length === 0) return { ok: true, ...etatReel };
   const writing = await listingWritingFailure(supabase, id, update);
   if (writing) return { ok: false, error: writing };
   const slug = await fetchPropertySlug(supabase, id);
@@ -597,7 +628,7 @@ export async function updateProperty(
   // (ancienne et nouvelle), liste, sitemap ; biens similaires si une carte change.
   const revalAfter = await readPropertyRevalRow(supabase, id);
   await revalidatePropertyChange([revalBefore, revalAfter], { cards: cardFieldsChanged(revalBefore, revalAfter) });
-  return { ok: true };
+  return { ok: true, ...etatReel };
 }
 
 /**
@@ -790,7 +821,8 @@ export async function createProperty(
 // Archiver = depublier (is_published = false) + horodater archived_at : le
 // site public ne lit que les biens publies (lib/data.ts), le bien disparait
 // donc partout ; sa fiche repond 410 (proxy.ts + app/api/property-gone).
-// Restaurer = remettre en ligne tel quel (is_published = true).
+// Restaurer = rendre le bien a la liste, en brouillon (IA64, 28 dec. 2026) :
+// il n'est remis en ligne que par l'action volontaire « Publier ».
 // Supprimer = UNIQUEMENT un bien deja archive, apres saisie de sa reference
 // (slug, sinon id), verifiee ICI cote serveur. Les fichiers (photos du
 // bucket property-images, video R2) ne sont jamais supprimes avec le bien :
@@ -835,7 +867,7 @@ export async function archiveProperty(id: string): Promise<PropertyLifecycleResu
   const revalBefore = await readPropertyRevalRow(supabase, id);
   const { error: upErr } = await supabase
     .from("properties")
-    .update({ is_published: false, archived_at: new Date().toISOString() })
+    .update({ ...publication(false), archived_at: new Date().toISOString() })
     .eq("id", id);
   if (upErr) return { ok: false, error: (await dbFailure(upErr, "properties")).message };
   await logAdminAction({ actorEmail: user.email, action: "property_archived", targetTable: "properties", targetId: id, diff: { slug: row.slug } });
@@ -849,13 +881,14 @@ export async function restoreProperty(id: string): Promise<PropertyLifecycleResu
   const supabase = await createSupabaseServerClient();
   const { row, error } = await readLifecycleRow(supabase, id);
   if (error || !row) return { ok: false, error: error ?? "not_found" };
-  // Restaurer remet le bien en ligne : meme attente d'avant-premiere qu'une publication.
+  // Restaurer rend le bien en BROUILLON (IA64) : seule l'action « Publier » le
+  // met en ligne. L'attente d'avant-premiere reste verifiee ici, comme avant.
   const refus = await refusAvantPremiere(id);
   if (refus) return { ok: false, error: refus };
   const revalBefore = await readPropertyRevalRow(supabase, id);
   const { error: upErr } = await supabase
     .from("properties")
-    .update({ is_published: true, archived_at: null })
+    .update({ ...publication(false), archived_at: null })
     .eq("id", id);
   if (upErr) return { ok: false, error: (await dbFailure(upErr, "properties")).message };
   await logAdminAction({ actorEmail: user.email, action: "property_restored", targetTable: "properties", targetId: id, diff: { slug: row.slug } });
