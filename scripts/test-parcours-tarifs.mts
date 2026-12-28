@@ -297,7 +297,15 @@ plonger(elena, "elena");
 plonger(honoraires, "honoraires");
 plonger(JSON.parse(lire("lib/email/modeles-emails.json")), "modeles-emails");
 plonger(lire("public/llms.txt").split("\n"), "llms.txt");
-plonger(lire("components/chatbot/chatbot-knowledge.ts").split("\n").filter((x) => !/^\s*(\/\/|\*)|JAMAIS citer|toute question sur/.test(x)), "chatbot-knowledge");
+// Le reste de ce qu'Elena peut dire : ses reponses figees et la consigne donnee
+// a l'IA, calculees par le vrai code (l'ancien chatbot-knowledge.ts est retire).
+const { reponsesVerrouillees } = await import("./test-helpers/elena-verrouillee");
+const { elenaSystem } = await import("../lib/elena/claude-answer");
+const { FILE_ENTRIES } = await import("../lib/elena/qa");
+const avantElena = textes.length;
+for (const r of reponsesVerrouillees()) plonger(r.texte, `elena-verrouillee.${r.langue}.${r.sujet}`);
+for (const l of ["fr", "en", "de"] as const) plonger(elenaSystem({ entries: FILE_ENTRIES, faqs: [], properties: [] }, l).split("\n"), `elena-consigne.${l}`);
+const ditesParElena = textes.slice(avantElena);
 
 // « Expertise » au sens d'une evaluation, dans les quatre langues.
 const EXPERTISE = /expertis|gutachten|appraisal/i;
@@ -327,7 +335,8 @@ await test("aucun « expertise » dans les textes visiteurs, quatre langues", ()
 await test("aucune promesse de fourchette ou d'estimation instantanee, aucune visite gratuite « dans le cadre d'un mandat »", () => {
   const fautes = textes.filter((x) => !PERMIS.test(x.ou) && (PROMESSE.some((r) => r.test(x.texte)) || MANDAT.test(x.texte)));
   assert.deepEqual(fautes.map((x) => `${x.ou} : ${x.texte.slice(0, 160)}`), []);
-  assert.ok(!/simulateur vous donne une fourchette|simulator gives you an indicative range|Simulator gibt Ihnen eine indikative Spanne/.test(lire("components/chatbot/chatbot-knowledge.ts")));
+  assert.ok(ditesParElena.length > 300, `${ditesParElena.length} textes d'Elena lus`);
+  assert.deepEqual(ditesParElena.filter((x) => /simulateur vous donne une fourchette|simulator gives you an indicative range|Simulator gibt Ihnen eine indikative Spanne/.test(x.texte)).map((x) => x.ou), []);
 });
 
 await test("Elena et honoraires : les deux parcours, tarif rempli par les reglages, aucun {tarif} visible", () => {

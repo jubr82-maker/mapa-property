@@ -56,10 +56,15 @@ function check(nom: string, cond: boolean, detail = "") {
 
 // Commentaires retires (les explications citent les motifs interdits).
 function sansCommentaires(src: string): string {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
-    .replace(/(^|[^:"'`\\])\/\/[^\n]*/g, (m, p1: string) => p1 + " ".repeat(m.length - p1.length));
+  // De gauche a droite, en une fois : « messages/*.json » dans un commentaire
+  // ou "image/*" dans une chaine n'ouvrent pas un commentaire. Avant le 28 dec.
+  // 2026, tout le code qui suivait etait efface, donc jamais controle.
+  return src.replace(/("(?:[^"\\\n]|\\.)*"|'[^'\s\\]*')|\/\*[\s\S]*?\*\/|(^|[^:"'`\\])\/\/[^\n]*/g, (m, chaine?: string, p1?: string) =>
+    chaine !== undefined ? m : p1 !== undefined ? p1 + " ".repeat(m.length - p1.length) : m.replace(/[^\n]/g, " "),
+  );
 }
+check("commentaires : « /* » dans un commentaire ou une chaine n'efface pas le code qui suit",
+  sansCommentaires('// messages/*.json\na = "image/*"; b; /* c */ d // e\nf').replace(/ +/g, " ") === ' \na = "image/*"; b; d \nf');
 
 const fichiers = [...walk("app"), ...walk("components")].sort();
 const fichiersLib = walk("lib").sort();
@@ -116,9 +121,6 @@ const CLE_DE_DATE =
   "date du jour (AAAA-MM-JJ), heure ou jour de la semaine a Luxembourg calcules pour comparer ou regrouper, jamais affiches tels quels";
 const EXCEPTIONS_FORMAT: Record<string, Exception> = {
   // Textes envoyes aux modeles d'IA (jamais affiches tels quels).
-  "components/chatbot/chatbot-knowledge.ts": {
-    motif: "consignes envoyees au modele d'Elena (texte de travail du modele, jamais affiche tel quel a l'ecran) : montants ecrits en toutes lettres dans la langue de la consigne",
-  },
   "lib/listing/writing-rules.ts": {
     motif: "consignes de redaction envoyees au modele (exemple de typographie « 1 200 000 € » cite dans la consigne), jamais affichees",
   },
@@ -388,8 +390,13 @@ export function tableauxSansFiches(src: string): string[] {
   }
   check("messages/*.json : nombres, unites, montants, dates et heures avec espaces insecables", fautes.length === 0, `${fautes.length} faute(s)\n        ${fautes.slice(0, 20).join("\n        ")}`);
   const LITTERAL = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
-  const fautesCode = FICHIERS_TEXTES.flatMap((f: string) => [...read(f).matchAll(LITTERAL)].flatMap((m) => fautesInsecables(m[0]).map((x: string) => `${f} : ${x}`)));
+  const fautesCode = FICHIERS_TEXTES.flatMap((f: string) => [...sansCommentaires(read(f)).matchAll(LITTERAL)].flatMap((m) => fautesInsecables(m[0]).map((x: string) => `${f} : ${x}`)));
   check(`textes des pages dans le code (${FICHIERS_TEXTES.length} fichiers) : espaces insecables`, fautesCode.length === 0, `${fautesCode.length} faute(s)\n        ${fautesCode.slice(0, 20).join("\n        ")}`);
+  // Ce qu'Elena dit vraiment sur les sujets verrouilles, calcule par le code du site.
+  const { reponsesVerrouillees } = await import("./test-helpers/elena-verrouillee");
+  const dites = reponsesVerrouillees();
+  const fautesElena = dites.flatMap((r) => fautesInsecables(r.texte).map((x: string) => `${r.langue} ${r.sujet} : ${x}`));
+  check(`reponses figees d'Elena (${dites.length}, trois langues) : espaces insecables`, dites.length === 21 && fautesElena.length === 0, fautesElena.slice(0, 20).join("\n        "));
   const NB = "\u00a0";
   check("controle des espaces insecables : detecte et corrige « 4 % », « 1 600 000 € », « 16 juillet 2026 », « 6 h 00 », « {n} ans »",
     ["4 %", "1 600 000 €", "16 juillet 2026", "10. Dezember 2026", "December 10, 2026", "à 6 h 00", "{n} ans", "€ 1,600,000"].every((t) => fautesInsecables(t).length > 0) &&

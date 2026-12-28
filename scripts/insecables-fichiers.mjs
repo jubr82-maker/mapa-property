@@ -26,5 +26,8 @@ export const FICHIERS_TEXTES = [
   "lib/acquisition/countries/portugal.ts",
   "lib/acquisition/countries/spain.ts",
   "lib/acquisition/countries/switzerland.ts",
-  "components/chatbot/chatbot-knowledge.ts",
+  // Reponses figees d'Elena et leur source (l'ancien chatbot-knowledge.ts, que
+  // rien ne lisait plus, a ete retire le 28 dec. 2026).
+  "lib/chatbot/locked-topics.ts",
+  "lib/legal/broker-position.ts",
 ];

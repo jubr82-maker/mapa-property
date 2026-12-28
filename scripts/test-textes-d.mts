@@ -9,16 +9,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LEGAL_FEES } from "../lib/legal-fees";
 import { avecTarifs, FILE_ENTRIES } from "../lib/elena/qa";
+import { compteur } from "./test-helpers/compteur";
+import { reponsesVerrouillees } from "./test-helpers/elena-verrouillee";
 import { TARIFS } from "./test-helpers/tarifs";
 
 const root = join(import.meta.dirname, "..");
 const PUBLIC = ["app", "components", "lib", "messages", "public"];
-let pass = 0;
-const test = (name: string, fn: () => void) => {
-  fn();
-  pass++;
-  console.log(`PASS ${name}`);
-};
+const { test, fin } = compteur();
 const grep = (pattern: string) => {
   try {
     // Finitions (dec. 2026) : une espace du motif trouve aussi une espace
@@ -27,10 +24,17 @@ const grep = (pattern: string) => {
       .split("\n")
       .filter(Boolean)
       .filter((l) => !l.startsWith("lib/payroll/") && !l.startsWith("app/admin/"));
-  } catch {
-    return [];
+  } catch (e) {
+    // Sortie 1 : rien trouve. Toute autre sortie est une recherche en panne (audit H5).
+    if ((e as { status?: number }).status === 1) return [];
+    throw new Error("recherche git impossible", { cause: e });
   }
 };
+
+test("la recherche fonctionne : un mot present est trouve, un motif faux est une erreur", () => {
+  assert.ok(grep("Bëllegen Akt").length > 5);
+  assert.throws(() => grep("(non ferme"), /recherche git impossible/);
+});
 
 test("Bëllegen Akt : 45 000 euros par acquereur (lib/legal-fees.ts)", () => {
   const b = LEGAL_FEES.LU.aids.find((a) => a.name === "Bëllegen Akt") as { amount_per_person?: number; legal_ref?: string };
@@ -83,4 +87,13 @@ test("SQL 36 : trois UPDATE cibles, controle final", () => {
   assert.ok(!/40 000|encaissés|selon l''usage/.test(s.replace(/^--.*$/gm, "")));
 });
 
-console.log(`${pass} PASS, 0 FAIL`);
+test("reponses figees d'Elena : aucune ancienne valeur, et la vraie duree des mandats (28 dec. 2026)", () => {
+  const dites = reponsesVerrouillees();
+  assert.deepEqual(dites.filter((r) => /40[\s\u00a0\u202f.,]?000|loyers encaiss|selon l.?usage|collected rents|eingenommenen/i.test(r.texte)).map((r) => `${r.langue} ${r.sujet}`), []);
+  for (const l of ["fr", "en", "de"]) {
+    assert.match(dites.find((r) => r.langue === l && r.sujet === "bellegen")!.texte, /45[\s\u00a0\u202f.,]?000/, l);
+    assert.match(dites.find((r) => r.langue === l && r.sujet === "duree")!.texte, /\b2[\s\u00a0](mois|months|Monaten)/, `${l} : duree des mandats remplacee par un renvoi`);
+  }
+});
+
+await fin();
