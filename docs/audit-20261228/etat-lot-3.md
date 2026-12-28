@@ -1,6 +1,6 @@
 # État du lot 3 (IA)
 
-Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
+Vague 1 : B1. Vague 3 : tous les autres défauts des fichiers du lot.
 
 | Défaut | État | Preuve |
 |---|---|---|
@@ -41,7 +41,22 @@ Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
 | I134 | CORRIGÉ | Une seule liste de signes interdits, dans `writing-rules.ts`. Même contrôle : tout signe refusé est retiré par la correction. |
 | E31 (part `zip.ts`) | CORRIGÉ | Photo coupée un octet après 20 Mo puis refusée par l'écran, total borné, photos en trop non décompressées. Même contrôle. |
 | E32 | CORRIGÉ | L'adresse IP est contrôlée pendant la connexion elle-même, à chaque redirection. Même contrôle : 9 échecs avant, 11 réussis après, pour tout le fichier. |
-| Autres défauts du lot | RESTANT | Vague 3, en cours |
+| J42, suite | CORRIGÉ | Fenêtre d'Eléna fermée hors du clavier, ouverte annoncée, fermée par Échap, réponses lues, curseur rendu à la pastille. `scripts/test-audit-3-mineurs.mts` : 8 échecs avant, 8 réussis après, pour tout ce groupe. |
+| B20 | CORRIGÉ | Un contenu publié bloqué, la base des noms en panne ou une erreur interne sont notés au journal (`ia_bloquee`, codes seulement) et comptés dans le rapport du matin. Un refus ordinaire ne l'est pas. Même contrôle. |
+| IA41 | CORRIGÉ | Questions d'Eléna : celles à traiter sont lues à part (300 au plus, coupure dite), jamais cachées par les traitées. Même contrôle. |
+| I99 (lot 3) | CORRIGÉ | Réponses d'Eléna illisibles : celles du fichier servent, la panne va au journal technique ; en-tête de `translate-listing.ts` remis juste. Même contrôle. |
+| I195 (lot 3) | CORRIGÉ | Une seule lecture du JSON rendu par l'IA (`parseJsonObject`). Même contrôle. |
+| D18 (`lib/import-listing/token.ts`) | CORRIGÉ | Secret dédié d'abord (`CRON_SECRET`, puis `REVALIDATE_SECRET`), clé de la base en dernier secours. Même contrôle. |
+| J62 (part chatbot) | CORRIGÉ | Portrait d'Eléna réduit par le site. Même contrôle. Autres images : lots 5 et 7. |
+| I59 | CORRIGÉ | `components/chatbot/chatbot-knowledge.ts` supprimé : le site ne le lisait pas. Trois contrôles le lisaient encore, contrairement à l'inventaire : ils lisent maintenant les vraies réponses d'Eléna (`test-honoraires` 9, `test-textes-d` 8, `test-corrections-3` 23 réussis). |
+| I1, I17 (`translate-listing.ts`) | CORRIGÉ | Import inutile retiré, eslint sans erreur sur tout le lot. |
+| IA79 (part `import-actions.ts`) | CORRIGÉ | Valeurs jamais remplies retirées. Le bandeau est au lot 8 (demande plus bas). |
+| J78 (textes d'Eléna) | DOUBLON DE J78 du lot 7 | Corrigé par f87a339 (`messages/fr.json`). |
+| B23 | DOUBLON DE B7 et A25 | Tous les noms de la base passent par le même index ; cas « mandats » dans `scripts/test-audit-3-contacts.mts`. |
+| B13 | RESTANT | Le texte d'une question passe encore dans l'adresse de la page « nouvelle question fréquente » de l'admin. Il est nettoyé avant d'être gardé (B12). La page qui le reçoit est au lot 8 (demande plus bas). |
+| D8 (`lib/claude/client.ts`, `lib/import-listing/token.ts`) | RESTANT | `server-only` lève une erreur hors de Next, donc dans les contrôles qui chargent ces fichiers. |
+| I192 (`overuse-alert.ts`) | RESTANT, gardé exprès | E-mail interne à l'agence, toujours en français, comme les autres alertes. |
+| I37 (part chatbot de la notice) | RESTANT | Fichier AGENTS.md : à l'agent principal. |
 
 ## Ce qui a changé pour B1
 
@@ -55,17 +70,27 @@ Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
 - Une liste séparée par des virgules, qui ne fait que monter ou descendre, sans mot qui annonce un téléphone, reste une liste : « 21, 23, 45 » passe. Avec « rappelez-moi au » ou « tél. », elle est bloquée.
 - Une liste qui ressemble vraiment à un numéro est bloquée : « 621, 123, 456 » sans unité, même s'il s'agit de surfaces. Avec « m² » à la fin, elle passe.
 - Chez un visiteur, une date complète et une colonne de 8 chiffres ou plus étaient déjà masquées par `lib/security/mask-pii.ts`. Inchangé : une date peut être une date de naissance. La question part quand même.
-- Pour la vague 3 : six chiffres collés dans une annonce et numéros en lettres (B6), numéro coupé par des balises HTML (B3 : passer `trouverTelephones` sur le texte sans balises).
+- Le SQL 83 n'a jamais été exécuté sur une vraie base Postgres : ses règles sont rejouées en mémoire par `scripts/test-audit-3-journal.mts`.
+- Rien n'a été essayé dans un vrai navigateur ni avec une vraie IA.
 
 ## Demandes à un autre lot
 
-- Lot 6, `lib/security/mask-pii.ts:33 et 55` : `maskPii` garde l'ancienne règle de séparateurs. Il n'est plus la seule protection avant l'IA, mais il sert seul pour `chatbot_logs` et `elena_unanswered` (B12). Remplacer ses deux règles de téléphone par `remplacerTelephones` de `lib/ia/telephones.ts`, ou me laisser le faire avec B12 en vague 3.
-- Lot 6, `supabase/sql/45_securite.sql:264-290` : la copie SQL `pii_mask` a la même faiblesse. À revoir par un nouveau fichier SQL.
-- Lot 6, `scripts/test-tout.mjs` : vérifier que le nouveau contrôle y est lancé.
+- Lot 8 (B13), `app/admin/faq/new/page.tsx` : accepter `elena=<identifiant>` et lire lui-même la question dans `elena_unanswered`. `app/admin/elena-questions/page.tsx` pourra alors ne plus mettre le texte dans l'adresse.
+- Lot 8 (IA79), `components/admin/ImportSummaryBanner.tsx:133-135` : dire toujours « non traduit », retirer `countryDefaulted` et `transactionDefaulted`. Les champs facultatifs de `ImportSummary` (`app/admin/properties/import-actions.ts`) pourront ensuite partir.
+- Lot 8 (I133) : `loadListingModels` rend maintenant `illisible` sur chaque langue (`models.fr.illisible`) ; `lib/admin/modeles-lisibles.ts` peut s'en servir.
+- Lot 8 (I124), `lib/pilotage/controle-core.ts:97-104` : `&amp;` décodé trop tôt, donc deux fois.
+- Lot 7, `lib/meta-text.ts` : même vérification, `&amp;` à décoder en dernier.
+- Lot 7 (B14), `components/home/SearchBar.tsx` et `components/property/FilterBar.tsx` : une ville tapée à la main (`city`) va encore dans l'adresse de la page.
+
+Demandes reçues, toutes traitées : lot 1 (A25), lot 4 (F9, F22, F27, F44), lot 6 (D18), lot 8 (IA72, I133).
 
 ## Décisions de Julien
 
-Aucune pour B1.
+- Lancer `supabase/manual/83_masquage_questions_elena.sql` : masque les données personnelles des anciennes questions à Eléna, avec une copie protégée avant.
+- Durée de conservation des questions sans réponse (`elena_unanswered`) : aucune aujourd'hui.
+- Plafond de 3 $ par jour, maintenant commun à Eléna et à la recherche : le garder ou le changer ?
+- Annonce de location sans date : le texte dit « disponible immédiatement » (I130). À garder ?
+- Anciennes demandes d'Eléna avec la fausse adresse `no-email@chatbot.mapaproperty.lu` (F27) : les corriger à la main ou les laisser ? Rien n'a été modifié.
 
 ## Refus et écarts
 
@@ -75,5 +100,8 @@ Aucune pour B1.
 - Écart, règle 2, vague 3 : un `grep` dans un tube, une fois, pour raccourcir la sortie de trois contrôles (B14). Non répété. Deux `git ls-files` ou `git status` reliés à `cat`. Contrôles enchaînés dans une boucle du terminal.
 - Écart, règle « un commit par correction » : B2 à B6, B19, I111 ensemble ; B7, A25, B8, B9, I101 ensemble (mêmes fichiers).
 - Écart, règle 6 : test-garde-ia, test-chantier2a-versia, test-serie2 et test-serie5 lancés sans les avoir lus avant, réseau coupé par no-network.mjs. Tous réussis.
-- `tsc` : deux erreurs, toutes dans `scripts/test-audit-4-estimation.mts` (lot 4, travail en cours). Aucune dans mes fichiers.
+- Écart, vague 3 : `printf` et des boucles ont encore servi à enchaîner des contrôles ; un `git show` a servi à lire un fichier JSON. Commit 966513e (neuf mineurs) et les quatre commits de `test-audit-3-mineurs` groupent plusieurs défauts.
+- La correction F14 (af6a272) avait cassé un essai de `scripts/test-serie6.mts` (visiteur sans adresse IP) : réparé dans 2dee1a8, essai inchangé, l'adresse est ajoutée à la requête.
+- `tsc` en fin de lot : aucune erreur dans mes fichiers. Erreurs dans des fichiers en cours : `lib/crm/contacts.ts`, `scripts/test-audit-1-accord-fusion.mts` (lot 1), `scripts/test-etape1-portes.mts`, `app/[locale]/test-scroll/FeaturedDesktopTest.tsx`.
+- Contrôles en échec en fin de lot, hors de mes fichiers : `test-gardes-actions` (1, `lib/crm/contacts.ts` ne compile pas), `test-etape0-securite` (4, listes fermées à mettre à jour par les lots 1, 2, 5 et console d'un essai du lot 9), `test-corrections-2` (1, « Gutachten » dans `messages/de.json`, lot 7).
 - `test-donnees-fictives` échoue sur de nombreux fichiers d'autres lots, dont des captures non suivies. Mon fichier y était signalé pour un libellé, corrigé ensuite ; contrôle relancé après.
