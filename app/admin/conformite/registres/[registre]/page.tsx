@@ -22,11 +22,11 @@ export default async function RegistrePage({ params }: { params: Promise<{ regis
   const colonnes = ["id", ...def.champs.filter((c) => c.type !== "affaire").map((c) => c.nom)];
   const select = registre === "reprise-dossiers" ? `${colonnes.join(",")},crm_affaires(reference)` : colonnes.join(",");
   const { data, error } = await svc.from(def.table).select(select).order(def.ordre, { ascending: false, nullsFirst: false }).limit(500);
-  let texteIllisible = false;
-  const lignes: LigneRegistreEcran[] = ((data ?? []) as unknown as Record<string, unknown>[]).map((brute) => {
-    // Textes chiffres (A16) : illisibles, la page le dit ; jamais le texte chiffre.
-    const l: Record<string, unknown> = estTableChiffree(def.table) ? ouvrir(def.table, brute) : brute;
-    if (l.illisibles) texteIllisible = true;
+  // Textes chiffres (A16) : illisibles, la page le dit ; jamais le texte chiffre.
+  const table = def.table;
+  const ouvertes = ((data ?? []) as unknown as Record<string, unknown>[]).map((brute): Record<string, unknown> => (estTableChiffree(table) ? ouvrir(table, brute) : brute));
+  const texteIllisible = ouvertes.some((l) => !!l.illisibles);
+  const lignes: LigneRegistreEcran[] = ouvertes.map((l) => {
     const out: LigneRegistreEcran = { id: String(l.id) };
     for (const c of colonnes) {
       const v = l[c];
