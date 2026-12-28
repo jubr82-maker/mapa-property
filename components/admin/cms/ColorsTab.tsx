@@ -15,6 +15,9 @@ const COLOR_SLOTS = [
   { key: "bg", label: "color_bg", fallback: "#F5EFE1" },
 ] as const;
 
+/** Formes acceptees par le serveur (app/api/admin/cms/tokens), verifiees avant l'envoi. */
+const COLOR_FORMAT = /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgb|rgba|hsl|hsla)\([^)]+\))$/i;
+
 export function ColorsTab({ initial }: { initial: TokenRow[] }) {
   const t = useTranslations("admin_cms");
   const colors = initial.filter((t) => t.category === "color");
@@ -53,11 +56,17 @@ function ColorCard({
   const tn = useTranslations("admin_notices");
   const [saving, setSaving] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
-  const dirty = value.toLowerCase() !== initialValue.toLowerCase();
+  const [error, setError] = useState<string | null>(null);
+  // Valeur en base : suit chaque enregistrement reussi, pour fermer le bouton.
+  const [saved, setSaved] = useState(initialValue);
+  const dirty = value.toLowerCase() !== saved.toLowerCase();
+  const valid = COLOR_FORMAT.test(value.trim());
 
   async function onSave() {
+    if (!valid) return;
     setSaving(true);
     setFlash(null);
+    setError(null);
     try {
       const r = await fetch("/api/admin/cms/tokens", {
         method: "PATCH",
@@ -65,7 +74,7 @@ function ColorCard({
         body: JSON.stringify({
           category: "color",
           token_key: slotKey,
-          token_value: value,
+          token_value: value.trim(),
           description,
         }),
       });
@@ -79,12 +88,14 @@ function ColorCard({
               : tn("err_http", { status: r.status }),
         );
       }
+      setSaved(value);
       setFlash(t("saved"));
+      setTimeout(() => setFlash(null), 3000);
     } catch (e) {
-      setFlash(e instanceof CmsError ? e.message : tn("err_network"));
+      // Un refus reste affiche jusqu'au prochain essai.
+      setError(e instanceof CmsError ? e.message : tn("err_network"));
     } finally {
       setSaving(false);
-      setTimeout(() => setFlash(null), 3000);
     }
   }
 
@@ -110,6 +121,8 @@ function ColorCard({
         />
         <input
           type="text"
+          aria-label={label}
+          aria-invalid={!valid}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           className="flex-1 rounded border border-[#3D4F63]/20 bg-white px-2 py-1 font-mono text-xs"
@@ -121,18 +134,19 @@ function ColorCard({
           <button
             type="button"
             onClick={onSave}
-            disabled={!dirty || saving}
+            disabled={!dirty || !valid || saving}
             className="rounded bg-[#3D4F63] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.15em] text-[#F5EFE1] transition-colors hover:bg-[#2D3F53] disabled:opacity-40"
           >
             {saving ? t("busy") : t("save")}
           </button>
         </BoutonFerme>
         {flash && (
-          <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63]/70">
+          <span role="status" className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63]/70">
             {flash}
           </span>
         )}
       </div>
+      {(error || !valid) && <p role="alert" className="mt-3 text-sm text-red-700">{!valid ? t("api_color_invalid") : error}</p>}
     </div>
   );
 }

@@ -69,15 +69,19 @@ function FontCard({
   description: string | null;
 }) {
   const [value, setValue] = useState(initialValue || FONT_OPTIONS[0]);
+  // Valeur en base : suit chaque enregistrement reussi, pour fermer le bouton.
+  const [saved, setSaved] = useState(initialValue);
   const t = useTranslations("admin_cms");
   const tn = useTranslations("admin_notices");
   const [saving, setSaving] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
-  const dirty = value !== initialValue;
+  const [error, setError] = useState<string | null>(null);
+  const dirty = value !== saved;
 
   async function onSave() {
     setSaving(true);
     setFlash(null);
+    setError(null);
     try {
       const r = await fetch("/api/admin/cms/tokens", {
         method: "PATCH",
@@ -99,12 +103,14 @@ function FontCard({
               : tn("err_http", { status: r.status }),
         );
       }
+      setSaved(value);
       setFlash(t("saved"));
+      setTimeout(() => setFlash(null), 3000);
     } catch (e) {
-      setFlash(e instanceof CmsError ? e.message : tn("err_network"));
+      // Un refus reste affiche jusqu'au prochain essai.
+      setError(e instanceof CmsError ? e.message : tn("err_network"));
     } finally {
       setSaving(false);
-      setTimeout(() => setFlash(null), 3000);
     }
   }
 
@@ -114,6 +120,7 @@ function FontCard({
         {label}
       </p>
       <select
+        aria-label={label}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         className="mt-4 w-full rounded border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm"
@@ -142,11 +149,12 @@ function FontCard({
           </button>
         </BoutonFerme>
         {flash && (
-          <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63]/70">
+          <span role="status" className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#3D4F63]/70">
             {flash}
           </span>
         )}
       </div>
+      {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
     </div>
   );
 }

@@ -30,12 +30,15 @@ export function ContenuTabs({
       if (!r.ok) {
         const json = (await r.json().catch(() => ({}))) as { error?: unknown };
         setFlash(r.status === 401 || r.status === 403 ? tn("err_session") : typeof json.error === "string" ? json.error : tn("err_http", { status: r.status }));
-      } else setFlash(t("refresh_ok"));
+      } else {
+        // Seule la reussite s'efface toute seule ; un refus reste affiche.
+        setFlash(t("refresh_ok"));
+        setTimeout(() => setFlash(null), 4000);
+      }
     } catch {
       setFlash(tn("err_network"));
     } finally {
       setRevalidating(false);
-      setTimeout(() => setFlash(null), 4000);
     }
   }
 
@@ -55,7 +58,7 @@ export function ContenuTabs({
         </nav>
         <div className="flex items-center gap-3">
           {flash && (
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">
+            <span role="status" className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/70">
               {flash}
             </span>
           )}
@@ -72,9 +75,11 @@ export function ContenuTabs({
         </div>
       </div>
 
-      {tab === "content" && <ContentTab initial={initialContent} />}
-      {tab === "fonts" && <FontsTab initial={initialTokens} />}
-      {tab === "colors" && <ColorsTab initial={initialTokens} />}
+      {/* Les trois onglets restent dans la page (audit IA39) : changer d'onglet
+          ne perd ni la saisie en cours ni la valeur qui vient d'etre enregistree. */}
+      <div hidden={tab !== "content"}><ContentTab initial={initialContent} /></div>
+      <div hidden={tab !== "fonts"}><FontsTab initial={initialTokens} /></div>
+      <div hidden={tab !== "colors"}><ColorsTab initial={initialTokens} /></div>
     </div>
   );
 }
