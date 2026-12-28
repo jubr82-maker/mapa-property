@@ -483,7 +483,7 @@ Aucun refus. Aucune commande interdite : terminal utilisé pour git et les quatr
 
 ### Ce qui a été lu
 
-- En entier : cherche-cles.mjs, garde.mjs, motifs-cles.mjs, test-fuites.mjs, test-tout.mjs, test-etape0-securite, test-etape1-documents, test-etape1-portes, test-etape1-donnees, test-security.ts ; next.config.ts, proxy.ts, les fichiers d'exclusion ; .env.example ; rotation-des-cles.md ; les modules qui tiennent un secret (Supabase, R2, SMTP, IMAP, Claude, Google, Apimo, notifications, chiffrement, sauvegarde, Turnstile) ; presque toutes les routes app/api ; les scripts de sauvegarde, de restauration, de copie KYC et de reprise.
+- En entier : cherche-cles.mjs, garde.mjs, motifs-cles.mjs, test-fuites.mjs, test-tout.mjs, test-etape0-securite, test-etape1-documents, test-etape1-portes, test-etape1-donnees, test-security.ts ; next.config.ts, proxy.ts, les fichiers d'exclusion ; .env.example ; rotation-des-cles.md ; les modules qui tiennent un secret (Supabase, R2, SMTP, IMAP, Claude, Google, Apimo, notifications, chiffrement, sauvegarde, Turnstile) ; les 61 routes app/api (30 admin, 31 autres) ; les scripts de sauvegarde, de restauration, de copie KYC et de reprise.
 - Deuxième passage : les fichiers d'actions de app/admin ; les 30 routes app/api/admin (message d'erreur : code court ou `dbFailure`, donc D15 ; seule la route des photos rend un texte brut, D32 ; aucune donnée client dans la console) ; tous les scripts suivis (test-*, proof-*, mesures, captures, seo, geo, conformité, sécurité), sauf les tests admin, geo, payroll et seo et test-acquereurs à test-etape1-sql, lus par le domaine H (controles.md).
 - Maquettes : l'estimateur en entier (398 lignes) ; maquette-emails.html, lignes 1 à 115 et 118 à 281. Aucun secret, aucune donnée de client : seulement les coordonnées professionnelles publiques.
 - **Pas lu, avec la raison** :
@@ -1704,7 +1704,7 @@ Le verdict vaut pour fr, en et de, sauf mention contraire. « Défaut » ne veut
 | 15. Contraste | Défaut | Bon : sapin sur crème 12,98:1, texte secondaire de 4,55 à 4,90:1. Mauvais : J18, J24, J25, J34, J35, J42 |
 | 16. Responsive | Non vérifiable par le code | Largeurs souples et boutons de 44 px dans l'estimation. Défauts vus : J7 sur grande tablette, J37, J58. À regarder sur un vrai téléphone |
 | 17. Page 404 | Bon | Dans la langue du visiteur, avec recherche et liens (composant PageIntrouvable et page 404 globale) |
-| 18. Liens cassés | Bon pour le code | Tous les liens lus mènent à une page qui existe ; test-liens-internes : 4 réussis. Défauts : J16, J43, J51. Liens des articles et ancres `#` : non vérifiés |
+| 18. Liens cassés | Bon pour le code | Tous les liens lus mènent à une page qui existe ; test-liens-internes : 4 réussis. Ancres `#` : toutes celles des pages et composants lus ont une cible (détail plus bas). Défauts : J16, J43, J51. Liens écrits dans les articles : non vérifiables, ils sont dans la base |
 | 19. Validation des formulaires | Défaut | Contrôle dans le navigateur et sur le serveur, mais J26, J40, J44, F10, F12, F22 |
 | 20. Anti-spam | Défaut | Turnstile, limite de débit et champ piège présents, mais F3 (clé absente) et F24 (pas de piège sur le formulaire principal) |
 | 21. Mesure d'audience | Défaut | Rien avant l'accord (lib/tracking/track.ts:136), mais J1 (Vercel continue après un retrait), J30 et B14 |
@@ -1716,8 +1716,38 @@ Le verdict vaut pour fr, en et de, sauf mention contraire. « Défaut » ne veut
 - Adresse : seul Dudelange est publié dans les fichiers lus. L'adresse du bureau de Luxembourg-Ville n'y apparaît pas.
 - hreflang et canonical : fr, en, de et x-default (app/[locale]/layout.tsx:76-84, contrôle test-sitemaps).
 - Données structurées : 10 contrôles réussis (test-jsonld), même établissement dans les 3 langues (test-agency-data).
-- Langue mélangée : J22, J23, J31, J32, J61, J66.
-- Règle des numéros RCS et TVA : J33.
+- Langue mélangée : J22, J23, J31, J32, J61, J66, J73, J79, J84.
+- Règle des numéros RCS et TVA : J33. Ces numéros sont aussi dans `mentions_acquisition` (messages/fr.json:1369 et mêmes clés en en et de).
+- Textes des 3 langues : aucune clé publique manquante, aucun lien interne faux, aucune ancre `#` dans `messages`. Mêmes chiffres d'une langue à l'autre (honoraires, TVA, délais, prix) ; les contradictions J67 et J68 existent à l'identique dans les 3.
+- Ancres `#` : `#search` (accueil), `#quartiers` (villes), et les sommaires des pages vendre, louer, acheter, marchés actifs, mandats, agence, broker international, mentions acquisition et pages légales. Le sommaire et les titres prennent leurs identifiants dans la même liste, et une entrée sans cible est retirée à l'affichage. Sur les fiches, le bouton « Demander des informations » descend vers `contact-form`, qui existe.
+
+### Corrections précises (J1, J7 à J9, J22 à J25, J28, J30, J34, J51)
+
+Les contrastes sont calculés à partir des couleurs du code, pas mesurés à l'écran. Chaque contrôle est à écrire : il doit échouer avant la correction et réussir après.
+
+| N° | Où | Correction | Contrôle qui la prouve |
+|---|---|---|---|
+| J1 | ConsentGatedAnalytics.tsx:64-68 | `beforeSend` sur Analytics et SpeedInsights : rend `null` sans accord ou sur une page à jeton (lib/consent/pages-a-jeton.ts). Recharger la page après un retrait, ce qui coupe aussi Cloudflare. | test-cookie-suivi : accord puis retrait, `beforeSend` rend `null` |
+| J7 | Header.tsx:184-254 | État `ouvert` : clic, Entrée et Espace basculent ; `aria-expanded`, `aria-controls` ; Échap ferme et rend le focus ; fermeture quand le focus sort. Services (ligne 220) est un lien : ajouter un petit bouton à côté. | test-etape1c-menu : `aria-expanded` passe à vrai et la liste devient visible |
+| J8 | HeaderBurger.tsx:106, 119-134, 144 | `inert={!open}` sur le panneau ; focus sur « Fermer » à l'ouverture, retour au bouton du menu à la fermeture. | Rendu fermé : attribut `inert` présent ; ouvert : absent |
+| J9 | CookieConsentBanner.tsx:199-222 | Identifiant (`useId`) sur le titre et la description ; `Toggle` reçoit `aria-labelledby` et `aria-describedby`. | test-cookie-suivi : chaque `role="switch"` a un nom qui désigne un texte existant |
+| J22 | services/simulateurs/financement/page.tsx:46-55 | Clés `eyebrow`, `title`, `intro` dans `financing_simulator`. Fin de l'introduction : « aides applicables au Luxembourg », « support available in Luxembourg », « in Luxemburg verfügbare Beihilfen ». | Rendu en et de : aucun des trois textes français ; clés comparées (J69) |
+| J23 | AcquisitionSimulator.tsx:268, 276-281, 403, 426, 443-446, 509 ; luxembourg.ts:54-108 ; country-rules.ts:64-74 | Le calcul rend un code et des nombres ; l'écran traduit. La note est repérée par son code, plus par le texte « Note importante » (ligne 277). `formatPrice(valeur, locale)`. | Le test décrit en I9 : mêmes montants avant et après ; rendu en et de sans « Frais », « Droits » ni « Note importante » |
+| J24 | AcquisitionSimulator.tsx:259, 293, 441, 469 | Remplacer `style={{ color: COPPER }}` par `text-gold-text`. Jour : cuivre #E0AF6E, 1,5 à 1,6:1 ; après, sapin #1F221A, environ 12,5:1 sur le fond de la carte et 12,98:1 sur crème. Nuit : inchangé, 8,08:1 sur sapin. | Aucun texte avec le cuivre en style direct ; calcul d'au moins 4,5:1 dans les deux modes |
+| J25 | FadeInOutSection.tsx:42-49 ; app/[locale]/page.tsx:99-113, 127-129, 135-137 | Diviser la part visible par le plus petit de la section et de l'écran, au lieu de la section seule. À opacité 0,65, texte secondaire de 4,77:1 à environ 2,5:1 ; après, 4,77:1. | Fonction isolée : section trois fois plus haute que l'écran et qui le remplit, opacité 1 |
+| J28 | FicheLocationMapLoader.tsx:21-29 ; FicheLocationMap.tsx:70-74 | Bouton « Afficher la carte » et phrase « La carte est fournie par OpenStreetMap, qui recevra votre adresse IP », en 3 langues. Carte chargée au clic. La mention RGPD revient à Julien. | Premier rendu : ni image ni adresse `tile.openstreetmap.org` ; après le clic : présente |
+| J30 | BorrowingCapacitySimulator.tsx:92-100 ; app/api/track/route.ts | Envoyer `emprunt_simulate` sans aucun montant ; refuser ces champs sur le serveur aussi. Les lignes déjà gardées : effacement par Julien. | test-cookie-suivi : l'envoi ne contient ni revenu, ni charge, ni apport |
+| J34 | preferences-email/[token]/page.tsx:49 ; garder-contact/[jeton]/page.tsx:34 ; EmailPreferencesForm.tsx:46, 50 ; ChoixContactForm.tsx:42 ; globals.css | Variable `--erreur` : #9F0712 le jour, #F2A38F la nuit. Nuit : de 1,7 et 2:1 à environ 8,0:1 sur sapin et 7,3:1 sur fond doux. Jour : environ 6,7:1 sur crème, 6,0:1 au plus bas. Variante sans nouvelle couleur : `text-gold-text` et le mot « Erreur » (12,98 et 8,08:1). | Calcul du contraste sur les deux modes, au moins 4,5:1 ; plus aucun `text-red-` dans ces fichiers |
+| J51 | services/page.tsx:28-38 ; services/vendre/page.tsx:129-134 ; compte-liens-internes.mts:99-110 | Une carte sur Services et un lien sur Vendre vers `/services/estimer/immeuble-de-rapport` : 3 liens avec celui d'aujourd'hui. Le compteur lit aussi les constantes déclarées dans le même fichier. | test-etape1b-liens : de 3 échecs à 0, minimum de 3 inchangé |
+
+### Textes à valider, erreurs à corriger tout de suite
+
+| Qui | Défauts |
+|---|---|
+| Avocat | J5 (CGV), J52 (mentions légales), J77 (responsabilité, tribunal) |
+| Julien, texte légal ou promesse | J2, J3, J4, J6, J13, J14, J27, J29, J50, J66, J74, J75, J80 ; mention OpenStreetMap de J28 ; description complète de J71 ; carte professionnelle européenne (messages/fr.json:946, 1343, 4726-4740, 6380) ; « garantit le respect strict » (895) |
+| Julien donne le chiffre, puis le code | J17 et J67 (7 ou 8 %), J46 et J68 (35 ou 40 %), J57 |
+| Code, tout de suite | J1, J7, J8, J9, J15, J16, J22, J23, J24, J25, J28 (carte au clic), J30, J34, J51, J70, J71 (« à venir »), J72, J73, J76, J78, J79, J81 à J85 |
 
 ### Contrôles lancés, sans réseau
 
@@ -1753,6 +1783,7 @@ Limites : test-ga4 est au vert malgré J1 et B14. La partie « build » de test-
 
 ### Refus et commandes hors règle
 
-- Aucun refus de permission ni de bac à sable. `fr.json` a été lu en partie seulement, car il est trop gros pour l'outil.
+- Aucun refus de permission ni de bac à sable. Les trois gros fichiers `messages` ont été lus par morceaux.
 - Une lecture sur un fichier au nom mal écrit (`compte-liens-internes.mjs`), sans effet.
-- Commandes : `git ls-files`, `git ls-tree`, `git status`, `git log`, `git commit`, et les contrôles cités.
+- Commandes : `git ls-files`, `git ls-tree`, `git status`, `git log`, `git show`, `git diff`, `git commit`, et les contrôles cités. Deuxième lecture : aucun contrôle relancé.
+- Mon écart : `git diff --no-index --numstat` et `git show ... | git hash-object --stdin` ont servi à comparer des fichiers `messages`, au-delà de la simple lecture. Ces commandes n'ont affiché que des nombres et des empreintes.
