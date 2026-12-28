@@ -1,0 +1,99 @@
+PASS sauvegardes : adresse .eu avec R2_BACKUP_JURISDICTION=eu, inchangee sinon
+PASS chiffrement : un texte chiffre puis dechiffre revient identique
+PASS chiffrement : mauvaise cle, texte modifie ou autre champ = echec
+PASS chiffrement : cle absente ou invalide refusee sans citer la cle
+PASS chiffrement : utilise par les formulaires, la conformite, la barriere IA et les taches du jour seulement, ligne de chiffrement presente
+PASS chiffrement : taches du jour, texte jamais enregistre en clair (une seule ecriture, refus sans cle)
+PASS chiffrement : fonctions de chiffrement de Node employees par cinq fichiers seulement
+  app/admin/affaires/actions.ts:344 | ligne = sceller("crm_affaires", champs);
+  app/admin/affaires/actions.ts:198 | const contact = contactLu ? (ouvrir("crm_contacts", contactLu) as Record<string, unknown>) : null;
+  app/admin/arcova/[id]/page.tsx:86 | item = ouvrirFormulaire("arcova_waitlist", fallback.data as ArcovaFull);
+  app/admin/arcova/actions.ts:72 | .update(scellerFormulaire("arcova_waitlist", { workflow_status: newStatus, workflow_history: history }))
+  app/admin/arcova/page.tsx:105 | items = ouvrirFormulaires("arcova_waitlist", (fallback.data ?? []) as ArcovaRow[]);
+  app/admin/conformite/alertes/_components/serveur.ts:282 | ligne = sceller("kyc_alertes", {
+  app/admin/conformite/alertes/_components/serveur.ts:104 | const o = avecNoms ? (ouvrir("crm_contacts", c) as Ligne) : c;
+  app/admin/conformite/documents-actions.ts:50 | chiffre = chiffrerFichier(contenu, chemin);
+  app/admin/conformite/page.tsx:47 | const o = typeof d.piece_expiration === "string" && d.piece_expiration ? ouvrir("kyc_dossiers", { piece_expiration: d.piece_expiration }) : null;
+  app/admin/contacts/controles-actions.ts:111 | chiffre = chiffrerFichier(contenu, ch);
+  app/admin/estimations/[id]/page.tsx:115 | const lu = ouvrirFormulaire("estimation_requests", row) as EstimationRow;
+  app/admin/estimations/actions.ts:66 | const row = ouvrirFormulaire("estimation_requests", data) as {
+  app/admin/estimations/page.tsx:38 | const rows = ouvrirFormulaires("estimation_requests", rowsBrutes);
+  app/admin/leads/[id]/page.tsx:99 | lead = openLead(fallback.data as LeadFull);
+  app/admin/leads/actions.ts:34 | .update(scellerFormulaire("leads", { notes }))
+  app/admin/leads/actions.ts:248 | const l = openLead(lead as LeadRow);
+  app/admin/leads/page.tsx:148 | leads = openLeads(leads);
+  app/admin/liste-attente/[id]/page.tsx:105 | item = openLead(fallback.data as WaitlistFull);
+  app/admin/liste-attente/actions.ts:78 | .update(scellerFormulaire("leads", { workflow_status: newStatus, workflow_history: history }))
+  app/admin/liste-attente/page.tsx:96 | rows = openLeads(rows);
+  app/admin/offmarket/[id]/requests/page.tsx:38 | const requests = ouvrirFormulaires("offmarket_requests", requestsRes.data ?? []);
+  app/admin/offmarket/actions.ts:824 | .update(scellerFormulaire("offmarket_requests", update))
+  app/admin/offmarket/requests/[id]/page.tsx:99 | item = ouvrirFormulaire("offmarket_requests", fallback.data as unknown as RequestFull);
+  app/admin/offmarket/requests/page.tsx:114 | list = ouvrirFormulaires("offmarket_requests", (fallback.data ?? []) as unknown as RequestRow[]);
+  app/api/admin/conformite/documents-signes/[id]/route.ts:35 | contenu = dechiffrerFichier(Buffer.from(await data.arrayBuffer()), chemin);
+  app/api/admin/conformite/pieces/[id]/route.ts:38 | contenu = dechiffrerFichier(Buffer.from(await data.arrayBuffer()), chemin);
+  app/api/admin/estimations/[id]/route.ts:113 | .update(scellerFormulaire("estimation_requests", update))
+  app/api/admin/estimations/route.ts:77 | const { error } = await insertScelle(supabase, "estimation_requests", {
+  app/api/admin/exports/estimations/[id]/avis-de-valeur/route.ts:43 | const buffer = await generateValueOpinionPdf(ouvrirFormulaire("estimation_requests", row) as unknown as ValueOpinionEstimation, lang, { annexes });
+  app/api/admin/exports/estimations/[id]/route.ts:60 | const est = ouvrirFormulaire("estimation_requests", row) as unknown as EstimationFull;
+  app/api/admin/exports/estimations/route.ts:76 | rows: ouvrirFormulaires("estimation_requests", (rows ?? []) as EstimationExportRow[]),
+  app/api/admin/exports/leads/[id]/route.ts:84 | row = openLead(row);
+  app/api/admin/exports/leads/route.ts:99 | leads = openLeads(leads);
+  app/api/admin/exports/liste-attente/route.ts:90 | rows = openLeads(rows);
+  app/api/admin/exports/offmarket-requests/[id]/route.ts:75 | row = tryFull.data ? ouvrirFormulaire("offmarket_requests", tryFull.data as unknown as RequestFull) : null;
+  app/api/admin/exports/offmarket-requests/route.ts:91 | list = ouvrirFormulaires("offmarket_requests", (fallback.data ?? []) as unknown as RequestExportRow[]);
+  app/api/arcova-waitlist/route.ts:45 | const { error } = await insertScelle(sb, "arcova_waitlist", {
+  app/api/chatbot/route.ts:190 | const res = await insertLeadWithConsent(
+  app/api/contact/route.ts:58 | const { error } = await insertScelle(sb, "leads", {
+  app/api/estimate/route.ts:332 | const { data, error } = await insertScelle(supabase, "estimation_requests", essai, "id");
+  app/api/lead/route.ts:137 | const res = await insertLeadWithConsent(
+  app/api/liste-attente/route.ts:123 | const res = await insertLeadWithConsent(
+  app/api/nda-offmarket/route.ts:46 | const { error, data } = await insertScelle(sb, "nda_requests", {
+  app/api/nda-request/route.ts:99 | const ins = await insertLeadWithConsent(
+  app/api/offmarket-request/route.ts:51 | const { data: lead } = await insertScelle(sb, "leads", {
+  lib/conformite/chiffrement.ts:77 | export function sceller<T extends TableChiffree, R extends Record<string, unknown>>(table: T, ligne: R, opts: { key?: Buffer } = {}): R {
+  lib/conformite/chiffrement.ts:98 | export function ouvrir<T extends TableChiffree, R extends Record<string, unknown>>(
+  lib/conformite/donnees.ts:86 | ligne = preparerContact({
+  lib/conformite/donnees.ts:63 | return data.map((r) => ouvrir("crm_contacts", r as Record<string, unknown>)) as { reference: string; empreinte_telephone: string | null; empreinte_ema
+  lib/conformite/ecrans/dossier.ts:910 | ligne = sceller("kyc_dossiers", { [input.champ]: v.valeur, compte_titulaire: v.titulaire, compte_raison: v.raison }, opts);
+  lib/conformite/ecrans/dossier.ts:571 | const contact = cBrut ? (ouvrir("crm_contacts", cBrut as Record<string, unknown>) as Record<string, unknown> & { illisibles?: string[] }) : null;
+  lib/conformite/fichiers.ts:31 | export function chiffrerFichier(contenu: Buffer, chemin: string, opts: { key?: Buffer } = {}): Buffer {
+  lib/conformite/fichiers.ts:40 | export function dechiffrerFichier(chiffre: Buffer, chemin: string, opts: { key?: Buffer } = {}): Buffer {
+  lib/conformite/parcours/serveur.ts:498 | ligne = sceller("crm_contacts", { fiche_complete: JSON.stringify(fiche) });
+  lib/conformite/ppe.ts:34 | chiffre = chiffrerFichier(Buffer.from(input.preuvePdf), chemin);
+  lib/crm/affaires.ts:34 | sceller("crm_affaires", { notaire: "x" });
+  lib/crm/affaires.ts:220 | const o = ouvrir("crm_affaires", data as Record<string, unknown>) as Record<string, unknown>;
+  lib/crm/anonymiser.ts:32 | chiffre = sceller("crm_contacts", {
+  lib/crm/avant-premiere.ts:66 | const l = openLead(brut);
+  lib/crm/contacts.ts:1225 | ligne = preparerContact({
+  lib/crm/contacts.ts:117 | const o = ouvrir("crm_contacts", brut) as Brut & { illisibles?: string[] };
+  lib/crm/controles.ts:401 | ligne = sceller("crm_controles_manuels", { contact_id: lu.contact.id, controle: m.controle, resultat: m.resultat, note: m.note?.trim() || null, le: ne
+  lib/crm/controles.ts:125 | const o = ouvrir("crm_controles_manuels", r) as Brut;
+  lib/crm/demandes.ts:57 | const lignes = ((data as Brut[] | null) ?? []).map((r) => ouvrir("crm_demandes", r) as Brut & { illisibles?: string[] });
+  lib/crm/import-apimo-serveur.ts:315 | ligne = sceller("crm_imports", { fichier_nom: nom, fichier_type: f.fichier_type, lignes_total: f.lignes_total, par: qui, statut: "en_cours", details: 
+  lib/crm/import-apimo-serveur.ts:133 | const o = ouvrir("crm_contacts", brut) as Brut;
+  lib/crm/pack.ts:214 | const ligne = sceller("crm_historique", { contact_id: c.id, type_echange: "documents_envoyes", texte: noms.join("\n"), par: qui, le });
+  lib/crm/vendeurs.ts:88 | for (const r of (ouvrirFormulaires("estimation_requests", (est.data ?? []) as Ligne[]) ?? []) as Ligne[]) {
+  lib/crm/vues-contacts.ts:37 | ligne = sceller("crm_vues_contacts", { nom: n, filtres: filtres || "vue=tous", cree_par: qui.slice(0, 200) || "inconnu" });
+  lib/crm/vues-contacts.ts:18 | const o = ouvrir("crm_vues_contacts", r) as Record<string, unknown>;
+  lib/estimation/avis-serveur.ts:60 | return data ? dossierDe(sb, ouvrirFormulaire("estimation_requests", data) as unknown as DemandeEstimation) : null;
+  lib/ia/contacts-base.ts:31 | return decryptField(v, { key, context: table === "crm_contacts" ? contexte("crm_contacts", champ) : `${table}.${champ}` });
+  lib/lead-insert.ts:64 | export async function insertLeadWithConsent(
+  lib/pilotage/journee.ts:250 | const { error } = await sb.from("admin_taches").insert({ libelle: encryptField(net, CONTEXTE) });
+  lib/pilotage/journee.ts:202 | libelle = decryptField(m.libelle, CONTEXTE);
+  lib/pilotage/leads-control.ts:106 | for (const l of ouvrirFormulaires("leads", (leads.data ?? []) as LeadRow[])) {
+  lib/security/controle-fuite.ts:254 | const ligne = preparerContact({ nom: VALEURS_PIEGE.nom, prenom: VALEURS_PIEGE.prenom, email: VALEURS_PIEGE.email, telephone: VALEURS_PIEGE.telephone }
+  lib/security/controle-fuite.ts:258 | const o = ouvrir("crm_contacts", brut);
+  lib/security/field-crypto.ts:52 | export function encryptField(plain: string, opts: { key?: Buffer; context?: string } = {}): string {
+  lib/security/field-crypto.ts:61 | export function decryptField(stored: string, opts: { key?: Buffer; context?: string } = {}): string {
+  lib/security/formulaires-crypto.ts:105 | typeof v === "string" && v.trim() !== "" && !vraimentChiffre(v, key, ctx) ? encryptField(v, { key, context: ctx }) : v;
+  lib/security/formulaires-crypto.ts:93 | decryptField(v, { key, context: ctx });
+  lib/security/lead-crypto.ts:17 | export function sealLead<T extends object>(row: T): T {
+  lib/security/lead-crypto.ts:21 | export function openLead<T extends object>(row: T): T {
+PASS chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffre un champ sensible
+PASS chiffrement : chaque champ sensible deja chiffre un jour l'est toujours (essai reel, cle inventee)
+PASS cles dans le code : aucune cle reconnaissable dans les fichiers suivis (cherche-cles)
+PASS erreurs : seulement le code et le type, jamais le message
+PASS console du serveur : aucune IP, adresse, nom ni texte de message
+PASS contact-reveal : plus d'adresse IP ni de navigateur dans la console
+
+13 reussis, 0 echoues
