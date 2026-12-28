@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { getAttribution } from "@/lib/pilotage/attribution-client";
 import { formatDecimal, formatPrice, formatSurface } from "@/lib/format/numbers";
+import { panneServeur, posterEstimation } from "@/lib/forms/envoi-estimation";
 import { revealFirstError, revealStep, useStepReveal } from "@/lib/forms/step-scroll";
 import { readTrackingSessionId, track, trackLead } from "@/lib/tracking/track";
 import { mesurerEstimation } from "@/lib/tracking/estimation";
@@ -107,6 +108,9 @@ interface Sent {
 
 type Blocked = { kind: "country" | "commune"; suggestions: PlaceSuggestion[] };
 
+/** `serveur` : demande non confirmee par le serveur, texte a afficher. */
+type Erreur = "general" | "captcha" | "limit" | { serveur: string };
+
 const CURRENT_YEAR = new Date().getFullYear();
 const STORAGE_KEY = "mapa-estimation-questionnaire";
 // Coordonnees, adresse, prix d'achat, loyers et accords : jamais gardes dans le navigateur.
@@ -159,7 +163,7 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
   const [hydrated, setHydrated] = useState(false);
   const [sent, setSent] = useState<Sent | null>(null);
   const [blocked, setBlocked] = useState<Blocked | null>(null);
-  const [error, setError] = useState<"general" | "captcha" | "limit" | null>(null);
+  const [error, setError] = useState<Erreur | null>(null);
   const [pending, setPending] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [touched, setTouched] = useState({ first: false, last: false, email: false, phone: false, adresse: false });
@@ -325,10 +329,13 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
       // La source reste dans l'adresse d'un bout a l'autre du questionnaire (writeUrl la garde).
       const origine = new URLSearchParams(window.location.search).get("utm_campaign") ?? "";
       const body = buildPayload(state, { attribution: getAttribution(), sessionId: sessionIdRef.current, locale, captchaToken, origine });
-      const res = await fetch("/api/estimate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      // Jeton a usage unique : un nouveau pour un nouvel essai.
-      turnstileRef.current?.reset();
-      setCaptchaToken(null);
+      const res = await posterEstimation(body, () => {
+        // Jeton a usage unique : un nouveau pour un nouvel essai.
+        turnstileRef.current?.reset();
+        setCaptchaToken(null);
+      });
+      const panne = await panneServeur(res);
+      if (!res || panne) return setError({ serveur: panne?.message ?? t("server_error") });
       if (res.status === 403) return setError("captcha");
       if (res.status === 429) return setError("limit");
       if (res.status === 409) {
@@ -343,7 +350,9 @@ export function EstimateQuestionnaire({ places = [], tarifs: tarifsServeur = nul
         return setBlocked({ kind: j.reason === "commune" ? "commune" : "country", suggestions: Array.isArray(j.suggestions) ? j.suggestions : [] });
       }
       if (!res.ok) throw new Error();
-      const json = (await res.json()) as { delaiHeures?: number; tarifAConfirmer?: boolean };
+      // « Envoye » seulement si la route le dit.
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; delaiHeures?: number; tarifAConfirmer?: boolean } | null;
+      if (json?.ok !== true) return setError({ serveur: t("server_error") });
       if (override) setS(state);
       setSent({ delaiHeures: json.delaiHeures === 48 ? 48 : 24, tarifAConfirmer: json.tarifAConfirmer === true });
       go("resultat");
@@ -1447,7 +1456,7 @@ function RefusalNotice({
   tf,
 }: {
   blocked: Blocked | null;
-  error: "general" | "captcha" | "limit" | null;
+  error: Erreur | null;
   onPickSuggestion: (p: PlaceSuggestion) => void;
   onBack: () => void;
   t: T;
@@ -1462,7 +1471,7 @@ function RefusalNotice({
           <p className="text-[15px] leading-relaxed text-ink-mid">{tf(blocked.kind === "country" ? "coverage_country" : "coverage_commune")}</p>
         </>
       ) : (
-        <p className="text-[15px] font-semibold leading-relaxed text-gold-text">{error === "captcha" ? t("captcha_error") : error === "limit" ? t("limit_error") : tf("error")}</p>
+        <p className="text-[15px] font-semibold leading-relaxed text-gold-text">{error && typeof error === "object" ? error.serveur : error === "captcha" ? t("captcha_error") : error === "limit" ? t("limit_error") : tf("error")}</p>
       )}
       {suggestions.length > 0 && (
         <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">

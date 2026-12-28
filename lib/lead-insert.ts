@@ -42,6 +42,11 @@ function extractMissingColumn(message: string | undefined): string | null {
   return null;
 }
 
+/** Colonne absente de la base : son nom, "" si la base ne le dit pas, null pour toute autre erreur. */
+export function colonneAbsente(err: { code?: string; message?: string } | null): string | null {
+  return isUnknownColumnError(err) ? (extractMissingColumn(err?.message) ?? "") : null;
+}
+
 /**
  * Insère `row` dans `table`, en degradation gracieuse face aux colonnes
  * absentes (migrations Julien appliquees a posteriori).

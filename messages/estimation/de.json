@@ -1,6 +1,7 @@
 {
   "formulaire": {
-    "mention": "Richtwerte auf Basis von Marktdaten: Sie haben keinen vertraglichen Wert. Für Ihre Immobilie sendet Ihnen Julien Brebion, Immobiliendirektor bei MAPA Property, innerhalb von 24\u00a0Stunden (48\u00a0Stunden am Wochenende) eine persönliche Werteinschätzung. Fragen zur Finanzierung und zu notariellen Formalitäten obliegen Ihrer Bank und Ihrem Notar."
+    "mention": "Richtwerte auf Basis von Marktdaten: Sie haben keinen vertraglichen Wert. Für Ihre Immobilie sendet Ihnen Julien Brebion, Immobiliendirektor bei MAPA Property, innerhalb von 24\u00a0Stunden (48\u00a0Stunden am Wochenende) eine persönliche Werteinschätzung. Fragen zur Finanzierung und zu notariellen Formalitäten obliegen Ihrer Bank und Ihrem Notar.",
+    "echec_envoi": "Wir konnten den Eingang Ihrer Anfrage nicht bestätigen. Ihre Antworten stehen noch auf dem Bildschirm. Bitte versuchen Sie es in einigen Augenblicken erneut. Falls das Problem bleibt, kontaktieren Sie uns bitte."
   },
   "email": {
     "subject": "Ihre Schätzungsanfrage: die Preise Ihrer Gemeinde",

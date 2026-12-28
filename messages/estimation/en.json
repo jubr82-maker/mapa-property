@@ -1,6 +1,7 @@
 {
   "formulaire": {
-    "mention": "Indicative figures based on market data: they have no contractual value. For your property, Julien Brebion, Real Estate Director at MAPA Property, sends you a personalised valuation within 24\u00a0hours (48\u00a0hours at weekends). Financing and notarial matters fall to your bank and notary."
+    "mention": "Indicative figures based on market data: they have no contractual value. For your property, Julien Brebion, Real Estate Director at MAPA Property, sends you a personalised valuation within 24\u00a0hours (48\u00a0hours at weekends). Financing and notarial matters fall to your bank and notary.",
+    "echec_envoi": "We could not confirm that your request was received. Your answers are still on the screen. Please try again in a few moments. If the problem continues, please contact us."
   },
   "email": {
     "subject": "Your valuation request: prices in your municipality",

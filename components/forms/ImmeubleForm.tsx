@@ -15,13 +15,15 @@ import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { Link } from "@/i18n/navigation";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { parcoursDe } from "@/lib/estimation/tarifs-visite";
+import { panneServeur, posterEstimation } from "@/lib/forms/envoi-estimation";
 import { revealFirstError, scrollToAndFocus } from "@/lib/forms/step-scroll";
 import { getAttribution } from "@/lib/pilotage/attribution-client";
 import { readTrackingSessionId, trackLead } from "@/lib/tracking/track";
 import { validateEmail, validateFirstName, validateLastName, validatePhone } from "@/lib/validators/contact";
 
 const LOTS_MAX = 1000;
-type Echec = "general" | "captcha" | "limit" | "country" | "commune";
+/** `serveur` : demande non confirmee par le serveur, texte a afficher. */
+type Echec = "general" | "captcha" | "limit" | "country" | "commune" | { serveur: string };
 
 /** Textes de la page, ecrits par le serveur (namespace estimate_building). */
 export interface TextesImmeuble {
@@ -119,10 +121,13 @@ export function ImmeubleForm({ places, textes }: { places: ComboboxPlace[]; text
         origine: new URLSearchParams(window.location.search).get("utm_campaign") || undefined,
         [HONEYPOT]: piege || undefined,
       };
-      const res = await fetch("/api/estimate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
-      // Jeton a usage unique : un nouveau pour un nouvel essai.
-      turnstileRef.current?.reset();
-      setJeton(null);
+      const res = await posterEstimation(corps, () => {
+        // Jeton a usage unique : un nouveau pour un nouvel essai.
+        turnstileRef.current?.reset();
+        setJeton(null);
+      });
+      const panne = await panneServeur(res);
+      if (!res || panne) return setEchec({ serveur: panne?.message ?? t("server_error") });
       if (res.status === 403) return setEchec("captcha");
       if (res.status === 429) return setEchec("limit");
       if (res.status === 422) {
@@ -130,6 +135,9 @@ export function ImmeubleForm({ places, textes }: { places: ComboboxPlace[]; text
         return setEchec(j.reason === "commune" ? "commune" : "country");
       }
       if (!res.ok) throw new Error();
+      // « Envoye » seulement si la route le dit.
+      const json = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+      if (json?.ok !== true) return setEchec({ serveur: t("server_error") });
       setEnvoye(true);
       trackLead("estimation");
       window.scrollTo({ top: 0, behavior: "auto" });
@@ -220,7 +228,7 @@ export function ImmeubleForm({ places, textes }: { places: ComboboxPlace[]; text
         )}
         {echec && (
           <p role="alert" className="text-[15px] font-semibold leading-relaxed text-gold-text">
-            {echec === "captcha" ? t("captcha_error") : echec === "limit" ? t("limit_error") : echec === "general" ? tf("error") : tf(echec === "country" ? "coverage_country" : "coverage_commune")}
+            {typeof echec === "object" ? echec.serveur : echec === "captcha" ? t("captcha_error") : echec === "limit" ? t("limit_error") : echec === "general" ? tf("error") : tf(echec === "country" ? "coverage_country" : "coverage_commune")}
           </p>
         )}
         <button

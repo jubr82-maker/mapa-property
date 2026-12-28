@@ -16,8 +16,11 @@ import { verifyCaptchaIfConfigured } from "@/lib/security/captcha";
 import { createClient } from "@supabase/supabase-js";
 import type { EstimateInput } from "@/lib/estimate";
 import { shouldDropTestLead } from "@/lib/test-email";
-import { sendEstimationEmails } from "@/lib/email/estimation-emails";
-import { insertScelle } from "@/lib/lead-insert";
+import { mailClientEstimation, mailClientImmeuble, sendEstimationEmails } from "@/lib/email/estimation-emails";
+import { sendMail } from "@/lib/email/smtp";
+import { textesEstimation } from "@/lib/estimation/avis-textes";
+import { envoyerSecours } from "@/lib/forms/estimation-secours";
+import { colonneAbsente, insertScelle } from "@/lib/lead-insert";
 import { nettoyerFiche, nettoyerProjetVente, signalerVendeurPresse } from "@/lib/crm/vendeurs-projet";
 import { delaiReponseHeures, HONEYPOT, PROPERTY_TYPES, type QType, type ReplyLang } from "@/components/forms/estimate-questionnaire-logic";
 import { chargerPrixImportes, langueReponse, preparerEtRanger } from "@/lib/estimation/avis-donnees";
@@ -152,11 +155,37 @@ function validFutureWorks(raw: unknown): EstimationInputs["futureWorks"] | undef
   return { categories, ...(amount !== undefined ? { amount } : {}) };
 }
 
-/** Client service_role, ou null si les variables manquent (jamais d'erreur). */
+// Delais (audit du 28 dec. 2026, F1) : une base ou une messagerie muette ne
+// laisse jamais le visiteur attendre sans fin. Leur somme reste sous les 90 s
+// du navigateur (lib/forms/envoi-estimation.ts).
+const DELAI_BASE_MS = 8_000;
+const DELAI_ESSAIS_MS = 16_000;
+const DELAI_SECOURS_MS = 25_000;
+const DELAI_SUITE_MS = 20_000;
+const DELAI_JOURNAL_MS = 3_000;
+
+/** Resultat de la promesse, ou `repli` si elle echoue ou depasse le delai. Ne throw jamais. */
+async function avecDelai<V, R>(promesse: Promise<V>, ms: number, repli: R): Promise<V | R> {
+  let minuterie: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([promesse, new Promise<R>((f) => (minuterie = setTimeout(() => f(repli), ms)))]);
+  } catch (err) {
+    console.error("[api/estimate] etape en echec", safeError(err));
+    return repli;
+  } finally {
+    clearTimeout(minuterie);
+  }
+}
+
+/** Client service_role, ou null si les variables manquent (jamais d'erreur). Chaque requete est arretee apres DELAI_BASE_MS. */
 function clientService() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return url && serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false } }) : null;
+  if (!url || !serviceKey) return null;
+  return createClient(url, serviceKey, {
+    auth: { persistSession: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(DELAI_BASE_MS) }) },
+  });
 }
 
 /**
@@ -307,44 +336,77 @@ type LigneDemande = {
   garden_area?: number;
 };
 // Colonnes ajoutees par des migrations successives : si l'une manque, on
-// retente sans elles, jamais de demande perdue.
+// retente sans elle, jamais de demande perdue.
 const COLONNES_C7 = ["energy_class", "condition", "floor_type", "atypical_type", "vefa", "parking_indoor", "parking_outdoor", "cellar", "terrace_area", "balcony_area", "garden_area", "first_name", "last_name"];
 const COLONNES_B1 = ["contact_name", "surface_total", "works_level", "message", "works_details", "works_year", "works_amount"];
 
+const COLONNES_FACULTATIVES = [...COLONNES_C7, ...COLONNES_B1, "consent", "rgpd_consent_at"];
+// Valeurs qui n'existent que dans leur colonne : si elle manque, elles sont
+// gardees dans l'instantane `inputs` (nom et message chiffres par insertScelle).
+// Les autres colonnes facultatives y sont deja (CHAMPS_FICHE).
+const VERS_INPUTS: Record<string, string> = {
+  contact_name: "contactName",
+  first_name: "contactFirstName",
+  last_name: "contactLastName",
+  message: "message",
+  consent: "rgpdConsent",
+  rgpd_consent_at: "rgpdConsentAt",
+};
+
+function sansColonnes(ligne: Record<string, unknown>, colonnes: readonly string[]): Record<string, unknown> {
+  const out = { ...ligne };
+  const inputs = { ...(ligne.inputs as Record<string, unknown>) };
+  for (const c of colonnes) {
+    if (VERS_INPUTS[c] && out[c] !== undefined && out[c] !== null) inputs[VERS_INPUTS[c]] = out[c];
+    delete out[c];
+  }
+  return { ...out, inputs };
+}
+
+/** `raison` : pourquoi rien n'est enregistre, en clair, pour l'e-mail interne. */
+type Enregistrement = { ok: true; id: string | null } | { ok: false; raison: string; test?: boolean };
+
 /**
- * Enregistre la demande (coordonnees et adresse chiffrees par insertScelle)
- * et renvoie son identifiant ; null si rien n'a ete enregistre. Aucune
- * adresse IP, meme en empreinte. Best effort : ne throw jamais.
+ * Enregistre la demande (coordonnees et adresse chiffrees par insertScelle).
+ * Aucune adresse IP, meme en empreinte. Un nouvel essai seulement si la base a
+ * refuse la ligne ; apres une coupure ou un delai depasse, la ligne est
+ * peut-etre deja la : jamais de second essai. Ne throw jamais.
  */
-async function persistEstimationRequest(ligne: LigneDemande): Promise<string | null> {
-  const supabase = clientService();
-  if (!supabase) return null;
+async function persistEstimationRequest(ligne: LigneDemande): Promise<Enregistrement> {
   // BUG T7 : en prod, ne pas persister les estimations de test E2E.
-  if (shouldDropTestLead(ligne.contact_email)) return null;
-  const { rgpd_consent_at, ...reste } = ligne;
-  const base = Object.fromEntries(Object.entries(reste).map(([k, v]) => [k, v ?? null]));
-  const sans = (o: Record<string, unknown>, cles: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !cles.includes(k)));
-  const baseB1C1 = sans(base, COLONNES_C7);
-  const essais: Record<string, unknown>[] = [{ ...base, consent: true, rgpd_consent_at }, base, baseB1C1, sans(baseB1C1, COLONNES_B1)];
+  if (shouldDropTestLead(ligne.contact_email)) return { ok: false, test: true, raison: "adresse reconnue comme une adresse d'essai, jamais enregistrée" };
+  const supabase = clientService();
+  if (!supabase) return { ok: false, raison: "clé de la base absente sur le serveur" };
+  let essai: Record<string, unknown> = { ...Object.fromEntries(Object.entries(ligne).map(([k, v]) => [k, v ?? null])), consent: true };
+  const groupes = [COLONNES_C7, COLONNES_B1];
+  const fin = Date.now() + DELAI_ESSAIS_MS;
   let code: string | undefined;
   try {
-    for (const [k, essai] of essais.entries()) {
+    do {
       const { data, error } = await insertScelle(supabase, "estimation_requests", essai, "id");
       if (!error) {
         const id = (data as { id?: unknown } | null)?.id;
-        return typeof id === "string" || typeof id === "number" ? String(id) : null;
+        return { ok: true, id: typeof id === "string" || typeof id === "number" ? String(id) : null };
       }
       code = error.code;
-      console.warn("[api/estimate] insert degrade", { essai: k + 1, code });
-    }
-    // Tous les formats ont echoue : log distinct, facile a reperer.
-    console.error("[api/estimate] PERTE ESTIMATION, tous les formats d'insertion ont echoue", { code });
-    // Visible le jour meme dans le tableau de bord (sante des formulaires).
-    await recordFormEvent("estimate", "db_error", 500);
+      console.warn("[api/estimate] insert degrade", { code });
+      const absente = colonneAbsente(error);
+      if (absente) {
+        // La base nomme la colonne qui manque : elle seule est retiree.
+        if (!COLONNES_FACULTATIVES.includes(absente) || !(absente in essai)) break;
+        essai = sansColonnes(essai, [absente]);
+      } else if (absente === "" || /^2[23]/.test(code ?? "")) {
+        // Colonne non nommee, ou valeur refusee : par groupe, jamais l'accord.
+        const groupe = groupes.shift();
+        if (!groupe) break;
+        essai = sansColonnes(essai, groupe);
+      } else break;
+    } while (Date.now() < fin);
   } catch (err) {
-    console.error("[api/estimate] persist failed", { code: (err as { code?: string })?.code ?? "unknown_error" });
+    code = (err as { code?: string })?.code;
   }
-  return null;
+  console.error("[api/estimate] DEMANDE NON ENREGISTREE", { code: code || "unknown_error" });
+  return { ok: false, raison: code ? `refus de la base (code ${code})` : "aucune réponse sûre de la base ; vérifiez dans l'admin que la demande n'y est pas avant de la ressaisir" };
 }
 
 type Corps = Partial<Omit<EstimateInput, "type">> & {
@@ -484,8 +546,8 @@ async function calculInterne(body: Corps, surface: number): Promise<Calcul> {
   // Donnees de marche et ventes comparables lues AVANT le moteur, qui reste
   // pur. Sans base : le moteur utilise ses propres references.
   [evsInputs.rentData, evsInputs.comparablesPpsqm] = await Promise.all([
-    fetchRentDataForCommune(evsInputs.commune),
-    fetchComparablesForCommune(evsInputs.commune, evsInputs.type),
+    avecDelai(fetchRentDataForCommune(evsInputs.commune), DELAI_BASE_MS, { rentPerM2Month: null, yieldRate: null }),
+    avecDelai(fetchComparablesForCommune(evsInputs.commune, evsInputs.type), DELAI_BASE_MS, []),
   ]);
   try {
     const evs = estimateEvs(evsInputs);
@@ -638,7 +700,7 @@ async function handlePost(req: Request) {
   // client est toujours garde ; si le tarif en vigueur differe ou ne se lit
   // pas, la demande porte « tarif a confirmer ». Refus seulement quand un
   // tarif existe et que le client n'a rien accepte.
-  const tarifs = await lireTarifs();
+  const tarifs = await avecDelai(lireTarifs(), DELAI_BASE_MS, null);
   const visite = poserVisite(body as Record<string, unknown>, tarifs, recuLe);
   if (visite === "raison") return invalide("delaiVente", "invalid");
   if (visite === "tarif") return NextResponse.json({ error: "tarif_change", tarifs }, { status: 409 });
@@ -730,7 +792,7 @@ async function handlePost(req: Request) {
 
   // AWAIT obligatoires (serverless Vercel) : sans eux le processus est gele
   // apres la reponse. Chaque etape a son propre garde-fou et ne throw pas.
-  const estimationId = await persistEstimationRequest({
+  const enregistrement = await persistEstimationRequest({
     inputs,
     client_output: calcul.client_output,
     internal_output: calcul.internal_output,
@@ -763,40 +825,71 @@ async function handlePost(req: Request) {
     garden_area: nombreOuRien(body.gardenArea),
   });
 
-  const sb = clientService();
-  let imports: PrixImporte[] = [];
-  if (sb) {
-    imports = await chargerPrixImportes(sb).catch(() => []);
-    // Avis de valeur prepare et rattache a la demande des sa reception.
-    if (estimationId) await preparerEtRanger(sb, estimationId, inputs, langue, recuLe);
+  // Rien dans la base (F1, 28 dec. 2026) : la demande part en entier par l'e-mail
+  // interne. S'il n'est pas accepte non plus, personne ne l'a recue : le
+  // visiteur le lit et peut recommencer, aucun e-mail ne lui dit le contraire.
+  if (!enregistrement.ok) {
+    const recue = await avecDelai(
+      envoyerSecours({ raison: enregistrement.raison, recuLe, nom: fullName, email, telephone: phone, message: body.message, langue, commune: emailPlace, type, inputs, calcul }),
+      DELAI_SECOURS_MS,
+      false,
+    );
+    if (!recue) {
+      console.error("[api/estimate] demande ni enregistree ni recue par e-mail : erreur dite au visiteur");
+      return NextResponse.json({ error: "not_saved", message: textesEstimation(langue).formulaire.echec_envoi }, { status: 500 });
+    }
+    // Visible le jour meme dans le tableau de bord (sante des formulaires).
+    if (!enregistrement.test) await avecDelai(recordFormEvent("estimate", "db_error", 500), DELAI_JOURNAL_MS, undefined);
   }
-  if (!shouldDropTestLead(email)) await signalerVendeurPresse(inputs);
 
+  const sb = clientService();
   // Immeuble de rapport : son propre e-mail, sans le PDF de la commune (lib/email/estimation-emails.ts).
-  const repere =
-    type === "immeuble"
-      ? null
-      : await genererRepere({ type, commune: place.commune, quartier: body.quartier, vefa: body.vefa === true, langue, imports, maintenant: recuLe }).catch((err) => {
-          console.error("[api/estimate] repere de la commune non genere", safeError(err));
-          return null;
-        });
-  await sendEstimationEmails({
-    contactEmail: email,
-    contactName: fullName,
-    contactPhone: phone,
-    message: body.message,
-    commune: emailPlace,
-    type,
-    surfaceLiving: usefulSurface,
-    range: { low: calcul.client_output.price_low, mid: calcul.client_output.price_mid, high: calcul.client_output.price_high },
-    engine: calcul.engine,
-    locale: body.locale,
-    langue,
-    repere,
-    estimationId,
-    raison: typeof inputs.delaiVente === "string" ? inputs.delaiVente : null,
-    visite: lireVisite(inputs),
-  });
+  const faireRepere = async (): Promise<Buffer | null> => {
+    if (type === "immeuble") return null;
+    const imports: PrixImporte[] = sb ? await avecDelai(chargerPrixImportes(sb), DELAI_BASE_MS, []) : [];
+    return genererRepere({ type, commune: place.commune, quartier: body.quartier, vefa: body.vefa === true, langue, imports, maintenant: recuLe });
+  };
+
+  if (enregistrement.ok) {
+    const { id } = enregistrement;
+    // La demande est gardee : plus rien, ni panne ni lenteur, ne change la reponse.
+    const [repere] = await Promise.all([
+      avecDelai(faireRepere(), DELAI_SUITE_MS, null),
+      // Avis de valeur prepare et rattache a la demande des sa reception.
+      sb && id ? avecDelai(preparerEtRanger(sb, id, inputs, langue, recuLe), DELAI_SUITE_MS, false) : null,
+      avecDelai(signalerVendeurPresse(inputs), DELAI_SUITE_MS, undefined),
+    ]);
+    const ecrire = async () => {
+      await sendEstimationEmails({
+        contactEmail: email,
+        contactName: fullName,
+        contactPhone: phone,
+        message: body.message,
+        commune: emailPlace,
+        type,
+        surfaceLiving: usefulSurface,
+        range: { low: calcul.client_output.price_low, mid: calcul.client_output.price_mid, high: calcul.client_output.price_high },
+        engine: calcul.engine,
+        locale: body.locale,
+        langue,
+        repere,
+        estimationId: id,
+        raison: typeof inputs.delaiVente === "string" ? inputs.delaiVente : null,
+        visite: lireVisite(inputs),
+      });
+      return true;
+    };
+    // Un refus de la messagerie est deja dans le journal des envois ; un envoi sans reponse n'y arrive pas.
+    if (!(await avecDelai(ecrire(), DELAI_SECOURS_MS, false))) await avecDelai(recordFormEvent("estimate", "error"), DELAI_JOURNAL_MS, undefined);
+  } else {
+    // L'e-mail interne est deja parti : il reste celui du client.
+    const ecrireAuClient = async () => {
+      if (type === "immeuble") return void (await sendMail(mailClientImmeuble({ contactEmail: email, langue, parcours: lireVisite(inputs).parcours })));
+      const repere = await faireRepere();
+      if (repere) await sendMail(mailClientEstimation({ contactEmail: email, langue, repere }));
+    };
+    await avecDelai(ecrireAuClient(), DELAI_SUITE_MS, undefined);
+  }
 
   // Aucun prix, aucune fiabilite, aucune methode : seulement le delai, et si le tarif de la visite reste a confirmer.
   return NextResponse.json({ ok: true, delaiHeures, ...(lireVisite(inputs).aConfirmer ? { tarifAConfirmer: true } : {}) });
@@ -804,5 +897,22 @@ async function handlePost(req: Request) {
 
 export const dynamic = "force-dynamic";
 
-// Sante des formulaires (oct. 2026) : chaque envoi est compte par resultat.
-export const POST = withFormEvents("estimate", handlePost);
+// Sante des formulaires (oct. 2026) : chaque envoi est compte par resultat. Le
+// comptage n'a que DELAI_JOURNAL_MS : ensuite la reponse part sans lui.
+export function POST(req: Request): Promise<Response> {
+  return new Promise((repondre, echouer) => {
+    let minuterie: ReturnType<typeof setTimeout> | undefined;
+    const compter = withFormEvents("estimate", async (r) => {
+      const res = await handlePost(r).catch((err: unknown) => {
+        // Le formulaire affiche son propre texte de panne (pas de `message`).
+        console.error("[api/estimate] exception, erreur dite au visiteur", safeError(err));
+        return NextResponse.json({ error: "not_saved" }, { status: 500 });
+      });
+      minuterie = setTimeout(() => repondre(res), DELAI_JOURNAL_MS);
+      return res;
+    });
+    compter(req)
+      .then(repondre, echouer)
+      .finally(() => clearTimeout(minuterie));
+  });
+}
