@@ -159,7 +159,7 @@ test("mandat (site public) : localite du registre au Luxembourg, refus d'une loc
   const form = read("components/forms/ContactForm.tsx");
   assert.ok(form.includes('dynamic(() => import("./LuLocalityField")') && form.includes('isMandateForm && Boolean(luPlaces) && country === "LU"') && !/import \{[^}]*isLuCountry/.test(form));
   // Meme apparence : classes du champ identiques au texte libre.
-  const cls = 'className="rounded-md border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"';
+  const cls = 'className="rounded-md border border-line-strong bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:border-gold focus:outline-none"';
   const block = form.slice(form.indexOf("{luCity && luPlaces ?"), form.indexOf("{showSubject"));
   assert.equal(block.split(cls).length - 1, 2);
   assert.ok(read("app/[locale]/mandats/[type]/page.tsx").includes("luPlaces={LU_PLACES}"));

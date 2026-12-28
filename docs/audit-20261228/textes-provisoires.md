@@ -24,9 +24,9 @@ Conditions générales de vente, `/legal/cgv`, encadré affiché aux visiteurs.
 
 | Fichier et ligne | Langue | Texte exact |
 |---|---|---|
-| `lib/legal/cgv.ts:14` | Français | Ces CGV constituent une base de travail rédigée à titre indicatif. Elles doivent impérativement être validées et amendées par un avocat luxembourgeois inscrit au Barreau avant toute utilisation contractuelle effective. MAPA Synergy Sàrl recommande une revue juridique annuelle. |
-| `lib/legal/cgv.ts:16` | Anglais | These Terms are a working draft prepared for information purposes. They must be reviewed and amended by a Luxembourg-admitted lawyer before any effective contractual use. MAPA Synergy Sàrl recommends an annual legal review. |
-| `lib/legal/cgv.ts:18` | Allemand | Diese AGB sind eine zu informativen Zwecken erstellte Arbeitsvorlage. Sie müssen vor jeder tatsächlichen vertraglichen Verwendung von einem in Luxemburg zugelassenen Rechtsanwalt geprüft und ergänzt werden. MAPA Synergy Sàrl empfiehlt eine jährliche Rechtsprüfung. |
+| `lib/legal/cgv.ts:15` | Français | Ces CGV constituent une base de travail rédigée à titre indicatif. Elles doivent impérativement être validées et amendées par un avocat luxembourgeois inscrit au Barreau avant toute utilisation contractuelle effective. MAPA Synergy Sàrl recommande une revue juridique annuelle. |
+| `lib/legal/cgv.ts:17` | Anglais | These Terms are a working draft prepared for information purposes. They must be reviewed and amended by a Luxembourg-admitted lawyer before any effective contractual use. MAPA Synergy Sàrl recommends an annual legal review. |
+| `lib/legal/cgv.ts:19` | Allemand | Diese AGB sind eine zu informativen Zwecken erstellte Arbeitsvorlage. Sie müssen vor jeder tatsächlichen vertraglichen Verwendung von einem in Luxemburg zugelassenen Rechtsanwalt geprüft und ergänzt werden. MAPA Synergy Sàrl empfiehlt eine jährliche Rechtsprüfung. |
 
 ## 3. Notes internes : jamais visibles par un client
 
