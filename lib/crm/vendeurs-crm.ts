@@ -106,7 +106,7 @@ export async function envoyerRelanceCrm(svc: SupabaseClient, a: { contactId: str
   const { email, langue } = r.parti;
   return envoyerRelanceUneFois(
     svc, a.contactId, `crm_${a.palier}`,
-    () => envoyer({ to: email, subject: objet, text: corps, corpsClient: corps, locale: langue, kind: "estimation_refinement", unique: true }),
+    () => envoyer({ to: email, subject: objet, text: corps, corpsClient: corps, locale: langue, kind: "relance_vendeur", unique: true }),
     () => svc.from("crm_vendeurs_relances").insert({ contact_id: a.contactId, palier: a.palier, decision: "envoyee", decidee_le: now.toISOString(), par: a.qui }),
   );
 }

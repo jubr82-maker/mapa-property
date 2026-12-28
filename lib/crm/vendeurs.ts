@@ -204,7 +204,7 @@ export async function envoyerRelance(svc: SupabaseClient, a: { id: string; palie
   const { email, langue } = r.vendeur;
   return envoyerRelanceUneFois(
     svc, a.id, `relance_${a.palier}`,
-    () => envoyer({ to: email, subject: objet, text: corps, corpsClient: corps, locale: langue, kind: "estimation_refinement", unique: true }),
+    () => envoyer({ to: email, subject: objet, text: corps, corpsClient: corps, locale: langue, kind: "relance_vendeur", unique: true }),
     () => svc.from("vendeurs_relances").insert({ estimation_id: a.id, palier: a.palier, decision: "envoyee", decidee_le: now.toISOString(), par: a.qui }),
   );
 }

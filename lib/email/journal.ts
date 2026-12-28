@@ -30,6 +30,7 @@ const TYPES: Record<EmailKind, true> = {
   estimation_client: true,
   estimation_internal: true,
   estimation_refinement: true,
+  relance_vendeur: true,
   security_alert: true,
   weekly_summary: true,
   backup_report: true,

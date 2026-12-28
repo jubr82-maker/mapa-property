@@ -91,6 +91,26 @@ await test("G6 : lien impossible, la prospection ne part pas", async () => {
   const note = db.tables.email_log.find((l) => l.kind === "estimation_refinement");
   assert.deepEqual([note?.success, note?.failure_reason], [false, "no_preferences_link"]);
 });
+await test("I179 : une relance de vendeur a son propre type, avec toutes les protections de la prospection", async () => {
+  const kind = "relance_vendeur" as Args["kind"];
+  depart();
+  db.missing.add("email_preferences");
+  const r = await sendMail(mail({ kind }));
+  assert.deepEqual([r.ok, r.error], [false, "no_preferences_link"]);
+  assert.equal(partis.filter((m) => m.subject === "Objet fictif").length, 0);
+  depart();
+  assert.equal((await sendMail(mail({ kind, corpsClient: "Texte fictif" }))).ok, true);
+  assert.ok(partis[0].headers?.["List-Unsubscribe"], "lien de desinscription");
+  assert.ok(!/suite à votre demande/i.test(partis[0].text), "jamais « suite a votre demande »");
+  assert.equal(db.tables.email_log[0]?.kind, kind);
+  depart();
+  process.env.EMAIL_RATE_LIMIT_PER_HOUR = "10";
+  let bons = 0;
+  for (let i = 0; i < 12; i++) if ((await sendMail(mail({ kind }))).ok) bons++;
+  assert.equal(bons, 5, "moitie de la limite, comme toute prospection");
+  const { readFileSync } = createRequire(import.meta.url)("node:fs") as typeof import("node:fs");
+  for (const f of ["vendeurs", "vendeurs-crm"]) assert.match(readFileSync(`${import.meta.dirname}/../lib/crm/${f}.ts`, "utf8"), /kind: "relance_vendeur"/, f);
+});
 await test("G6 : lien impossible, l'e-mail de service part, l'absence est notee, l'agence est prevenue une seule fois", async () => {
   depart();
   db.missing.add("email_preferences");

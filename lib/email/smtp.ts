@@ -189,10 +189,10 @@ export interface SendMailArgs {
  * E-mails envoyes a un contact externe (etape 0, dec. 2026) : lien personnel
  * de preferences en bas. Les e-mails internes (alertes, rapports) n'en ont pas.
  */
-export const EXTERNAL_EMAIL_KINDS: readonly EmailKind[] = ["lead_client", "estimation_client", "estimation_refinement"];
+export const EXTERNAL_EMAIL_KINDS: readonly EmailKind[] = ["lead_client", "estimation_client", "estimation_refinement", "relance_vendeur"];
 
 /** E-mails que le client n'a pas demandes : jamais sans lien de desinscription. */
-const PROSPECTION: readonly EmailKind[] = ["campagne_client", "estimation_refinement"];
+const PROSPECTION: readonly EmailKind[] = ["campagne_client", "estimation_refinement", "relance_vendeur"];
 /** Reponses a une demande du client. */
 const SERVICE: readonly EmailKind[] = ["lead_client", "estimation_client", "espace_vendeur"];
 /** Alertes et rapports du site, pour Julien seulement. */
@@ -252,6 +252,7 @@ export type EmailKind =
   | "estimation_client"
   | "estimation_internal"
   | "estimation_refinement"
+  | "relance_vendeur"
   | "security_alert"
   | "weekly_summary"
   | "backup_report"

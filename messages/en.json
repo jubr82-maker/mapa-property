@@ -4473,6 +4473,7 @@
     "email_estimation_client": "Valuation sent to prospect",
     "email_estimation_internal": "Internal valuation notification",
     "email_estimation_refinement": "Valuation report offer",
+    "email_relance_vendeur": "Follow-up to a seller",
     "email_security_alert": "Security alert",
     "email_weekly_summary": "Weekly summary",
     "email_other": "Other",

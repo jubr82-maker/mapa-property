@@ -36,7 +36,7 @@ const est = (n: number, delai: string, cree: string, accord = true) => ({
   inputs: { commune: "Mamer", delaiVente: delai, ...(accord ? { relanceAccord: true, relanceAccordLe: cree } : {}) },
 });
 const vider = () => { for (const k of Object.keys(db.tables)) delete db.tables[k]; db.missing.clear(); db.calls.length = 0; };
-const envois: { to?: unknown; subject?: string }[] = [];
+const envois: { to?: unknown; subject?: string; kind?: string }[] = [];
 const envoyeur = (async (m: { to: string; subject: string }) => { envois.push(m); return { ok: true }; }) as never;
 const empreinte = (e: string) => `empreinte-${e}`;
 const TEXTE = { objet: "Votre projet immobilier", corps: "Ceci est un texte de relance de test assez long." };
@@ -99,6 +99,7 @@ await test("envoi : une seule fois, apres validation ; refus enregistre = rien n
   assert.equal(await V.envoyerRelance(supabaseService(), a, NOW, envoyeur, empreinte), "ok");
   assert.equal(await V.envoyerRelance(supabaseService(), a, NOW, envoyeur, empreinte), "introuvable");
   assert.equal(envois.length, 1);
+  assert.equal(envois[0].kind, "relance_vendeur", "type propre au journal des e-mails (I179)");
   assert.equal(await V.envoyerRelance(supabaseService(), { ...a, id: ID(4) }, NOW, envoyeur, empreinte), "introuvable", "sans accord");
   preparer(); db.tables.email_preferences = [{ email: "exemple2@domaine-test.lu", unsubscribed_all: true }];
   assert.equal(await V.envoyerRelance(supabaseService(), a, NOW, envoyeur, empreinte), "refus");
