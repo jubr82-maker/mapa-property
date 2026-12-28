@@ -389,7 +389,7 @@ function ApercuContact({ ligne, apercu, erreur, chargement, fermer, dateHeure, p
   const [message, setMessage] = useState<string | null>(null);
   if (!ligne) return null;
   const refus = (code: string) =>
-    code === "confirmation" ? tp("confirmation_changed") : code === "lecture_incomplete" ? tp("read_incomplete") : ["sql78b", "ecriture", "cle", "demande_recente"].includes(code) ? te(`erreurs.${code}`) : t.has(`erreur.${code}`) ? t(`erreur.${code}`) : t("erreur.inconnue");
+    code === "confirmation" ? tp("confirmation_changed") : code === "lecture_incomplete" ? tp("read_incomplete") : ["sql78b", "ecriture", "cle", "demande_recente", "stockage", "conformite"].includes(code) ? te(`erreurs.${code}`) : t.has(`erreur.${code}`) ? t(`erreur.${code}`) : t("erreur.inconnue");
   const r = rechercheDe(ligne);
   const tel = (apercu?.telephone ?? ligne.telephone ?? "").replace(/[^\d+]/g, "");
   const groupes = [...new Set(modeles.map((m) => m.groupe))];

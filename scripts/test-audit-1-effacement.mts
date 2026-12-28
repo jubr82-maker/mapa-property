@@ -12,6 +12,7 @@ import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FAKE_SUPABASE_URL, installFakeSupabase } from "./test-helpers/fake-supabase";
+import { installerListeStockage } from "./test-helpers/liste-stockage";
 import { installerPanneLecture } from "./test-helpers/panne-lecture";
 
 let ok = 0;
@@ -35,6 +36,7 @@ process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 const db = installFakeSupabase({ crm_contacts: [], security_journal: [] });
 db.evalOr = true;
 const panne = installerPanneLecture();
+const stockage = installerListeStockage(db);
 // Panne d'ecriture, table par table, et colonnes obligatoires (NOT NULL), comme la vraie base.
 const refus = new Set<string>();
 const obligatoires: Record<string, string[]> = { nda_requests: ["full_name", "email"], leads: ["email"] };
@@ -359,6 +361,65 @@ await test("personne : une lecture en panne arrete la liste ; saisie sans e-mail
   }
   semer();
   for (const s of [undefined, "", "Inventee1", 12, {}]) assert.equal(((await E.listerPersonne(svc, "a", s)) as Retour).erreur, "saisie");
+});
+// E11 : extrait RBE d'une societe, avec un ancien extrait remplace (fichier sans lien) et celui de la fiche absorbee.
+const RBE = (n: number, f: string) => `contacts/${REF(n)}/rbe/${f}.enc`;
+const semerRbe = () => {
+  semer();
+  Object.assign(stockage, { panne: false, muet: false });
+  db.storagePanne = false;
+  for (const k of Object.keys(db.storage)) delete db.storage[k];
+  for (const n of [1, 2, 3]) {
+    Object.assign(contact(n), { type_contact: "societe", rbe_fichier_chemin: RBE(n, "actuel"), rbe_fichier_type: "application/pdf", rbe_depose_le: "2020-01-01T08:00:00Z" });
+    for (const f of ["actuel", "remplace"]) db.storage[`conformite/${RBE(n, f)}`] = Buffer.from("x");
+  }
+};
+const fichiersDe = (n: number) => Object.keys(db.storage).filter((k) => k.includes(`/${REF(n)}/`)).length;
+await test("E11 : l'extrait RBE (actuel, remplace, fiche absorbee) est efface avec la fiche, celui d'une autre societe reste", async () => {
+  semerRbe();
+  const r = await anonymiser(REF(1));
+  assert.equal(r.ok, true, r.erreur);
+  assert.deepEqual([fichiersDe(1), fichiersDe(2), fichiersDe(3)], [0, 0, 2]);
+  for (const n of [1, 2]) vide(contact(n), ["rbe_fichier_chemin", "rbe_fichier_type", "rbe_depose_le"]);
+  assert.ok(contact(3).rbe_fichier_chemin);
+  semerRbe();
+  const l = await E.listerPersonne(svc, "a", MAIL, MAINTENANT);
+  assert.ok(l.ok);
+  assert.deepEqual(l.valeur.lignes.filter((x) => x.table === "extrait_rbe").map((x) => [x.reference, x.nombre, x.decision]), [[REF(1), 2, "effacable"], [REF(2), 2, "effacable"]]);
+  assert.ok((await E.effacerPersonne(svc, "a", MAIL, l.valeur.signature, MAINTENANT)).ok);
+  assert.deepEqual([fichiersDe(1), fichiersDe(2), fichiersDe(3)], [0, 0, 2]);
+});
+await test("E11 : stockage en panne, ou qui repond sans rien effacer : erreur, fiche non marquee, un second essai finit", async () => {
+  for (const poser of [() => { stockage.panne = true; }, () => { stockage.muet = true; }, () => { db.storagePanne = true; }]) {
+    semerRbe();
+    poser();
+    assert.equal((await anonymiser(REF(1))).erreur, "stockage");
+    assert.deepEqual([contact(1).anonymise_le, contact(1).rbe_fichier_chemin], [null, RBE(1, "actuel")]);
+    Object.assign(stockage, { panne: false, muet: false });
+    db.storagePanne = false;
+    assert.equal((await anonymiser(REF(1))).ok, true);
+    assert.equal(fichiersDe(1), 0);
+  }
+});
+await test("E11 : fiche liee a une affaire, un filtrage ou une validation : l'extrait est garde et l'ecran le dit", async () => {
+  for (const [table, ligne] of [["crm_parties", { id: ID(5), contact_id: ID(2), affaire_id: ID(6), role: "vendeur" }], ["crm_validations", { id: ID(5), contact_id: ID(1) }], ["kyc_filtrages", { id: ID(5), contact_id: ID(1) }]] as const) {
+    semerRbe();
+    db.tables[table] = [ligne];
+    const l = await E.listerPersonne(svc, "a", MAIL, MAINTENANT);
+    assert.ok(l.ok);
+    assert.deepEqual(l.valeur.lignes.filter((x) => x.table === "extrait_rbe").map((x) => [x.decision, x.raison]), [["a_garder", "conformite"], ["a_garder", "conformite"]], table);
+    await E.effacerPersonne(svc, "a", MAIL, l.valeur.signature, MAINTENANT);
+    const r = await anonymiser(REF(1));
+    assert.equal(r.ok, false, table);
+    if (table !== "crm_parties") assert.equal(r.erreur, "conformite", table);
+    assert.deepEqual([fichiersDe(1), fichiersDe(2), contact(1).anonymise_le], [2, 2, null], table);
+  }
+  for (const l of ["fr", "en", "de"]) {
+    const m = JSON.parse(lire(`messages/${l}.json`)).admin_effacement;
+    assert.ok(m.tables.extrait_rbe && m.erreurs.stockage && m.erreurs.conformite, l);
+  }
+  const codes = lire("app/admin/contacts/_components/ListeContactsView.tsx");
+  for (const c of ["stockage", "conformite"]) assert.match(codes, new RegExp(`\\[[^\\]]*"${c}"[^\\]]*\\]\\.includes\\(code\\)`));
 });
 await test("estimation supprimee : donnees personnelles retirees sur confirmation, calcul garde", async () => {
   semer();

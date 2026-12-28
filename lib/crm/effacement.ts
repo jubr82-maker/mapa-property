@@ -14,8 +14,9 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { empreinteImport, sceller } from "@/lib/conformite/chiffrement";
+import { BUCKET_CONFORMITE } from "@/lib/conformite/fichiers";
 import { journaliser } from "@/lib/conformite/journal";
-import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { estRefContact, sqlAbsent } from "@/lib/crm/contacts-outils";
 import { sansContactDepuis3Ans } from "@/lib/email/regles-envoi";
 import {
   CHAMPS_FORMULAIRES, CHAMPS_JSON_FORMULAIRES, cleFormulaire, empreintesRecherche, scellerFormulaire, TABLES_FORMULAIRES, type TableFormulaire,
@@ -96,6 +97,9 @@ export const TABLES_PERSONNES: Record<string, "effacable" | "a_garder" | "a_la_m
 
 /** Ce que le site ne peut pas effacer : montre a l'ecran a chaque fois. */
 export const HORS_DU_SITE = ["apimo", "messagerie", "sauvegardes", "disque_kyc"] as const;
+
+/** Operations et conformite rattachees a une fiche : elle est gardee, avec son extrait RBE. */
+const TABLES_CONFORMITE = [["crm_parties", "contact_id"], ["crm_parties", "societe_representee_id"], ["kyc_beneficiaires", "personne_id"], ["kyc_beneficiaires", "societe_id"], ["kyc_filtrages", "contact_id"], ["crm_validations", "contact_id"]] as const;
 
 /** Colonnes techniques en clair qui designent aussi la personne (videes si elles existent). */
 const TECHNIQUES = ["source_ip", "user_agent", "ip_hash", "session_id"] as const;
@@ -265,7 +269,44 @@ const FICHE_VIDE: Brut = {
   adresse_rue: null, adresse_code_postal: null, adresse_ville: null, adresse_pays: null, fiche_complete: null,
   empreinte_telephone: null, empreinte_email: null, empreinte_controle: null, reference_externe: null, reference_apimo: null,
   origine_table: null, origine_id: null, vend_commune: null, vend_prix: null, prochaine_action_le: null, saluer_prenom: false, connu_personnellement: false,
+  rbe_fichier_chemin: null, rbe_fichier_type: null, rbe_depose_le: null,
 };
+
+/**
+ * Extraits RBE des fiches (E11) : tout le dossier contacts/<reference>/rbe/,
+ * donc aussi les extraits remplaces. Seule une societe en a, ou une fiche qui
+ * en cite un. Le chemin ne porte aucun nom.
+ */
+async function extraitsRbe(svc: SupabaseClient, fiches: readonly Brut[]): Promise<Res<{ fiche: string; chemin: string }[]>> {
+  const out: { fiche: string; chemin: string }[] = [];
+  for (const f of fiches) {
+    if (!estRefContact(f.reference) || !(f.type_contact === "societe" || txt(f.rbe_fichier_chemin))) continue;
+    const dossier = `contacts/${f.reference}/rbe`;
+    for (let de = 0; ; de += 100) {
+      const { data, error } = await svc.storage.from(BUCKET_CONFORMITE).list(dossier, { limit: 100, offset: de, sortBy: { column: "name", order: "asc" } });
+      if (error || !data) {
+        console.error("[crm/effacement] extraits illisibles");
+        return { ok: false, erreur: "stockage" };
+      }
+      out.push(...data.map((x) => ({ fiche: String(f.id), chemin: `${dossier}/${x.name}` })));
+      if (data.length < 100) break;
+    }
+  }
+  return { ok: true, valeur: out };
+}
+
+/** Efface les extraits, puis relit : le stockage peut repondre sans erreur et ne rien effacer. */
+async function effacerExtraits(svc: SupabaseClient, fiches: readonly Brut[]): Promise<Echec | null> {
+  const avant = await extraitsRbe(svc, fiches);
+  if (!avant.ok) return avant;
+  if (!avant.valeur.length) return null;
+  for (let i = 0; i < avant.valeur.length; i += 100) await svc.storage.from(BUCKET_CONFORMITE).remove(avant.valeur.slice(i, i + 100).map((x) => x.chemin));
+  const apres = await extraitsRbe(svc, fiches);
+  if (!apres.ok) return apres;
+  if (!apres.valeur.length) return null;
+  console.error("[crm/effacement] extraits non effaces", { n: apres.valeur.length });
+  return { ok: false, erreur: "stockage" };
+}
 
 /** Fiches et toutes les fiches qu'elles ont absorbees (jusqu'au bout de la chaine). */
 async function avecAbsorbees(svc: SupabaseClient, fiches: Brut[]): Promise<Res<Brut[]>> {
@@ -287,8 +328,8 @@ function empreintesDe(fiches: readonly Brut[]): { emails: Set<string>; telephone
 
 /**
  * Efface des fiches (avec leurs fiches absorbees) et les lignes de
- * formulaires donnees. Ordre : effacements, formulaires, tables liees, fiches,
- * et la date d'anonymisation en DERNIER.
+ * formulaires donnees. Ordre : effacements, formulaires, extraits RBE, tables
+ * liees, fiches, et la date d'anonymisation en DERNIER.
  */
 async function effacerTout(svc: SupabaseClient, qui: string, fiches: Brut[], formulaires: LigneFormulaire[], empreintes: Iterable<string>, maintenant: Date): Promise<Echec | null> {
   const le = maintenant.toISOString();
@@ -300,6 +341,8 @@ async function effacerTout(svc: SupabaseClient, qui: string, fiches: Brut[], for
   }
   const ids = fiches.map((f) => String(f.id));
   if (!ids.length) return null;
+  const extraits = await effacerExtraits(svc, fiches);
+  if (extraits) return extraits;
   for (const { table, colonne, vider } of TABLES_FICHE) {
     const { error } = vider === "supprimer" ? await svc.from(table).delete().in(colonne, ids) : await svc.from(table).update(vider).in(colonne, ids);
     if (error && !tableAbsente(error)) return echecDe(table, error);
@@ -343,7 +386,18 @@ export async function effacerFiche(svc: SupabaseClient, qui: string, contact: { 
   const forms = await lignesFormulaires(svc, e.emails, e.telephones);
   if (!forms.ok) return forms;
   if (recentesDe(forms.valeur, maintenant).length) return { ok: false, erreur: "demande_recente" };
-  if (!(await journaliser(svc, { qui, objet: "contact", action: "anonymisation", cible_id: contact.id, cible_reference: contact.reference, detail }))) return { ok: false, erreur: "journal" };
+  // Extrait RBE d'une fiche liee a la conformite : jamais efface (la duree de garde est a decider par Julien).
+  const extraits = await extraitsRbe(svc, fiches.valeur);
+  if (!extraits.ok) return extraits;
+  if (extraits.valeur.length) {
+    const ids = fiches.valeur.map((x) => String(x.id));
+    for (const [table, col] of TABLES_CONFORMITE) {
+      const r = await toutLire(svc, table, `id,${col}`, "id", col, ids);
+      if (!r.ok) return r;
+      if (r.valeur.length) return { ok: false, erreur: "conformite" };
+    }
+  }
+  if (!(await journaliser(svc, { qui, objet: "contact", action: "anonymisation", cible_id: contact.id,cible_reference: contact.reference, detail }))) return { ok: false, erreur: "journal" };
   const echec = await effacerTout(svc, qui, fiches.valeur, forms.valeur.filter((l) => l.decision === "effacable"), [...e.emails, ...e.telephones, ...e.apimo], maintenant);
   if (echec) return echec;
   return { ok: true, gardes: forms.valeur.filter((l) => l.decision !== "effacable").length };
@@ -388,7 +442,7 @@ async function chercherPersonne(svc: SupabaseClient, saisie: unknown, maintenant
   const tenues = new Set<string>();
   const parties = new Set<string>();
   const affaires = new Set<string>();
-  for (const [table, col] of [["crm_parties", "contact_id"], ["crm_parties", "societe_representee_id"], ["kyc_beneficiaires", "personne_id"], ["kyc_beneficiaires", "societe_id"], ["kyc_filtrages", "contact_id"], ["crm_validations", "contact_id"]] as const) {
+  for (const [table, col] of TABLES_CONFORMITE) {
     const r = await toutLire(svc, table, "*", "id", col, ids);
     if (!r.ok) return r;
     for (const l of r.valeur) {
@@ -416,6 +470,13 @@ async function chercherPersonne(svc: SupabaseClient, saisie: unknown, maintenant
     const garde = racinesTenues.has(racine(f));
     if (!garde && txt(f.anonymise_le)) continue;
     lignes.push({ table: "crm_contacts", id: String(f.id), reference: txt(f.reference), nombre: 1, decision: garde ? "a_garder" : "effacable", raison: garde ? "conformite" : "fiche" });
+  }
+  const extraits = await extraitsRbe(svc, toutes.valeur.filter((f) => racinesTenues.has(racine(f)) || !txt(f.anonymise_le)));
+  if (!extraits.ok) return extraits;
+  for (const f of toutes.valeur) {
+    const nombre = extraits.valeur.filter((x) => x.fiche === String(f.id)).length;
+    const garde = racinesTenues.has(racine(f));
+    if (nombre) lignes.push({ table: "extrait_rbe", id: String(f.id), reference: txt(f.reference), nombre, decision: garde ? "a_garder" : "effacable", raison: garde ? "conformite" : "fiche" });
   }
   const idsLibres = libres.map((f) => String(f.id));
   const recentes: Recente[] = [];

@@ -9,6 +9,7 @@ Tous les contrôles se lancent avec `node --import ./scripts/test-helpers/no-net
 | AG N3 | CORRIGÉ | `chargerEffaces().juger` : l'e-mail ou la référence Apimo d'une personne effacée bloque toujours, son téléphone aussi si la ligne n'a pas d'e-mail. Avec un autre e-mail, la ligne passe et elle est signalée (aperçu de l'import, compte « à vérifier » de la reprise). `test-audit-1-effacement`, essai « conjoint » vu en échec avant |
 | I2 N1 | CORRIGÉ | `lib/crm/liste-enrichie.ts`, `enrichir` : demandes, envois, choix, historique, affaires et liens KYC des fiches absorbées (toute la chaîne) comptent pour la fiche gardée, en liste complète et pour une seule fiche. Lecture en panne : `incomplet`, donc jamais « à anonymiser ». `test-audit-1-accord-fusion`, essai « I2 N1 » vu en échec avant. `anonymiser.ts` n'avait rien à changer : il refait ce calcul |
 | DE E10 | CORRIGÉ | `controles-actions.ts`, `deposerRbeAction` : l'ancien chemin est lu avant tout dépôt et noté au journal (« extrait_rbe, remplace ... »), l'ancien fichier est gardé. Lecture en panne : rien n'est déposé. `test-audit-1-rbe`, essai « extrait remplace » vu en échec avant |
+| DE E11 | CORRIGÉ | `lib/crm/effacement.ts` : le dossier `contacts/<référence>/rbe/` de chaque société effacée (extraits remplacés et fiches absorbées compris) est effacé puis relu, les trois colonnes sont vidées, avant la date d'anonymisation. Stockage en panne ou muet : erreur, fiche non marquée. Fiche liée à une affaire, un KYC, un filtrage ou une validation : extrait gardé, et l'écran le dit. `test-audit-1-effacement`, trois essais « E11 » vus en échec avant |
 
 ## Demandes à un autre lot
 
@@ -16,7 +17,10 @@ Aucune.
 
 ## Décisions de Julien
 
-Aucune.
+- Durée de garde de l'extrait RBE. Aujourd'hui : société sans affaire, KYC, filtrage ni validation, l'extrait part avec la fiche ; sinon il est gardé sans limite automatique. À confirmer.
+- Vieille société « à anonymiser » qui a un extrait RBE et une validation de client ou un filtrage, mais aucune affaire : l'anonymisation est refusée, avec la raison à l'écran. Quand pourra-t-elle être effacée ?
+- Sociétés anonymisées avant cette correction : leur extrait est peut-être encore dans l'espace privé. Le site ne les cherche plus. À regarder une fois à la main, dossiers `contacts/C-.../rbe/`.
+- Extrait remplacé par un nouveau : l'ancien fichier est gardé, son chemin est au journal. Aucune durée n'est fixée.
 
 ## Refus et écarts
 
