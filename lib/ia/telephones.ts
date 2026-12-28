@@ -62,6 +62,31 @@ const MOTS_APPEL = "r?app?el\\p{L}*|joindre|joign\\p{L}*|contact\\p{L}*|kontakt\
 const ANNONCE_TEL = new RegExp(`(?<!\\p{L})(?:${MOTS_TEL})(?!\\p{L})[^\\d\\n.!?]{0,24}$`, "iu");
 const ANNONCE_APPEL = new RegExp(`(?<!\\p{L})(?:${MOTS_TEL}|${MOTS_APPEL})(?!\\p{L})[^\\d\\n.!?]{0,24}$`, "iu");
 
+// ------------------------------------- numero court apres un mot d'appel
+
+// Reprise de B1 (controle neutre du 28 dec. 2026) : un fixe luxembourgeois peut
+// n'avoir que six chiffres. Apres un mot d'appel, toute suite de six chiffres
+// ou plus est un numero, quelle que soit sa coupe (« 512-345 », « 5 12 345 »,
+// « 512345-1 »), meme si elle finit par 00. Seuls restent un nombre suivi d'une
+// unite, ou juste apres un mot de prix, de reference ou de liste.
+const APPEL_COURT = `${MOTS_TEL}|${MOTS_APPEL}|phon\\p{L}*|ring(?:ing|s)?|dial|reach|compos(?:ez|er)|texto|uruf\\p{L}*|w[äa]hl(?:en|e|t)|meld(?:en|et|e)|mellt|landline|festnetz\\p{L}*|(?:mon|notre|ligne)\\s+(?:num|fixe)|[\\u260E\\u260F\\u2706\\u{1F4DE}\\u{1F4F1}\\u{1F4F2}]`;
+/** Dans la meme phrase ; le point d'une abreviation (« M. », « tél. ») ne la finit pas. */
+const MEME_PHRASE = "(?:[^\\d.!?]|(?<=(?<!\\p{L})(?:mr?|mmes?|mrs|dr|hr|fr|t[ée]l|n[or]?))\\.)";
+const APPEL_PROCHE = new RegExp(`(?:(?<!\\p{L})(?:${APPEL_COURT})(?!\\p{L})${MEME_PHRASE}{0,24}|(?<![\\p{L}\\d])(?:t|ph)\\s?[.:][\\s(]*)$`, "iu");
+const APPEL_LOIN = new RegExp(`(?<!\\p{L})(?:${APPEL_COURT})(?!\\p{L})${MEME_PHRASE}{0,90}$`, "iu");
+/** Le nombre est annonce directement : « appelez-nous 51... », « ... au 51... », « ... : 51... ». */
+const APPEL_DIRECT = new RegExp(`(?:(?<!\\p{L})(?:${APPEL_COURT})(?:[\\s-]+(?:moi|nous|me|us|uns|mich|eis|mech|sie|an))*|(?<!\\p{L})(?:aux?|le|on|at|unter|sous|op|num[ée]ro|number|nummer)|:)[\\s(-]*$`, "iu");
+/** « Bitte unter 51... anrufen » : le mot d'appel vient apres. */
+const APPEL_APRES = /^[\s)]*(?:\p{L}+\s+){0,2}(?:anrufen|erreichbar|erreichen|uruffen|uzeruffen|melden|joignable|pour\s+(?:me|nous)\s+joindre)(?!\p{L})/iu;
+/** « ... ou le 51... » apres un numero deja repere. */
+const NUMERO_SUIVANT = /^[\s,;/)]*(?:(?:ou|et|or|and|oder|und|sinon|puis)\s+)?(?:(?:aux?|le|on|at|unter|op)\s+)?[\s(]*$/iu;
+/** « avant 18h », « 24/7 » entre le mot d'appel et le numero : ce ne sont pas des chiffres du numero. */
+const HORAIRE = /(?<!\d)\d{1,2}(?:\s?(?:h(?:eures?)?(?:\s?\d{2})?|uhr|auer|am|pm)(?![\p{L}\d])|\s?j?\s?\/\s?[67]\s?j?(?=\s+\p{L}))/giu;
+const PRIX_JUSTE_AVANT = /(?:€|\$|£|(?<!\p{L})(?:eur|prix|budget|loyer|price|rent|preis|kaufpreis|kaafpr[äe]is|miete)(?:\s+(?:de(?:\s+(?:vente|d[ée]part))?|demand[ée]|est|von|of|is|ist))*)[\s:]{0,4}$/iu;
+const MONTANT_JUSTE_AVANT = /(?<!\p{L})(?:partir\s+de|jusqu['’]?\s*[àa]|moins\s+de|plus\s+de|environ|vendue?s?|up\s+to|ab)[\s:]{0,4}$/iu;
+const REFERENCE_JUSTE_AVANT = /(?<!\p{L})(?:r[ée]f(?:[ée]rences?)?|referenz|dossier|mandat|objekt(?:nummer)?)[\s:.#-]{0,4}(?:n[°o]\.?\s*)?$/iu;
+const LISTE_JUSTE_AVANT = /(?<!\p{L})(?:lots?|surfaces?|fl[äa]chen?|chambres?|pi[eè]ces?|[ée]tages?|niveaux|bedrooms?|floors?|units?|zimmer)(?:\s+(?:de|von|of))?[\s:]{0,4}$/iu;
+
 function sansNombresOrdinaires(t: string): string {
   return t
     .replace(REPERES, effacer)
@@ -208,13 +233,18 @@ export function trouverTelephones(texte: string): Telephone[] {
   if ((texte.match(/\p{Nd}/gu)?.length ?? 0) < 6) return [];
   const t = sansNombresOrdinaires(chiffresSimples(texte));
   const out: Telephone[] = [];
+  /** Fin de la chaine precedente, si elle portait un numero. */
+  let finNumero = -1;
   for (const ch of lireChaines(t)) {
     const nombres = lireNombres(ch);
     const avant = t.slice(Math.max(0, ch[0].debut - 60), ch[0].debut);
     const apres = t.slice(ch[ch.length - 1].fin);
     const annonce = ANNONCE_APPEL.test(avant);
     const pris = new Array<boolean>(ch.length).fill(false);
+    const suivant = finNumero >= 0 && NUMERO_SUIVANT.test(t.slice(finNumero, ch[0].debut));
+    finNumero = -1;
     const prendre = (i: number, j: number) => {
+      finNumero = ch[ch.length - 1].fin;
       out.push({ debut: ch[i].plus >= 0 ? ch[i].plus : ch[i].debut, fin: ch[j].fin });
       pris.fill(true, i, j + 1);
     };
@@ -267,10 +297,34 @@ export function trouverTelephones(texte: string): Telephone[] {
       if (pris[i] || pris[i + 1] || deListe(ch[i + 1].sep) || a.length < 5 || a.length > 8 || b.length < 5 || !/^(?:6[2-9][18]|0[1-9])/.test(a) || (/00$/.test(a) && /00$/.test(b))) continue;
       prendre(i, i + 1);
     }
-    // 3. Formes probables : jamais dans une liste de prix, de surfaces ou d'annees.
     const suite = SUITE_DE_LISTE.exec(apres);
     const listeAvecUnite = suite && (UNITE_FORTE.test(apres.slice(suite[0].length)) || UNITE_FAIBLE.test(apres.slice(suite[0].length)));
     const uniforme = ch.length > 1 && ch.slice(2).every((g) => g.sep === ch[1].sep);
+    // Mot d'appel dans la phrase : tout morceau restant de six chiffres ou plus.
+    const phrase = t.slice(Math.max(0, ch[0].debut - 130), ch[0].debut).replace(HORAIRE, effacer);
+    const proche = suivant || APPEL_PROCHE.test(phrase) || APPEL_APRES.test(apres);
+    if (proche || APPEL_LOIN.test(phrase)) {
+      const direct = APPEL_DIRECT.test(phrase);
+      // « appelez le 51 23 45 € » : coupe ainsi, ce n'est pas un prix.
+      const borne = direct && forte && nombres.length > 1 && ch.slice(1).every((g) => /^[\s.]+$/.test(g.sep)) ? ch.length : fin;
+      for (let i = 0; i < borne; i++) {
+        if (pris[i]) continue;
+        let j = i;
+        while (j + 1 < borne && !pris[j + 1]) j++;
+        const g = ch.slice(i, j + 1);
+        const lus = nombres.filter((n) => n.a >= i && n.b <= j);
+        const rond = lus.length > 0 && lus.every((n) => n.rond);
+        const juste = t.slice(Math.max(0, ch[i].debut - 40), ch[i].debut);
+        const ordinaire =
+          PRIX_JUSTE_AVANT.test(juste) || REFERENCE_JUSTE_AVANT.test(juste) || (rond && MONTANT_JUSTE_AVANT.test(juste)) ||
+          (LISTE_JUSTE_AVANT.test(juste) && toutes(g, (x) => deListe(x.sep))) ||
+          (!direct && ((rond && !!(forte || (suite && UNITE_FORTE.test(apres.slice(suite[0].length))))) || (forte && uniforme && ch.length > 2) || g.every((x) => new RegExp(`^${ANNEE}$`).test(x.v))));
+        // Loin du mot d'appel, un nombre rond peut etre un prix, sauf « ... au 512 300 ».
+        if (valeur(g).length >= 6 && !ordinaire && (proche || direct || !rond)) prendre(i, j);
+        i = j;
+      }
+    }
+    // 3. Formes probables : jamais dans une liste de prix, de surfaces ou d'annees.
     if (!annonce && (listeAvecUnite || (forte && (uniforme || fin === 0)) || MOT_PRIX.test(avant))) continue;
     if (annonce && fin > 0 && !pris.some(Boolean)) {
       const lus = nombres.filter((n) => n.a < fin);
@@ -305,14 +359,22 @@ const DEVANT_MONTANT = /(?:€|(?<!\p{L})(?:partir\s+de|jusqu['’]?\s*[àa]|max
 const DEVANT_REFERENCE = /(?<!\p{L})(?:r[ée]f(?:[ée]rences?)?|referenz|id|code|dossier|annonce|objekt(?:nummer)?|property|mandat)[\s:.#-]{0,4}(?:n[°o]\.?\s*)?$/iu;
 /**
  * Fixe luxembourgeois a six chiffres sans separateur, ou coupe en deux
- * (« 261234 », « 26 1234 ») : masque, sans bloquer la phrase. Un prix (rond,
- * annonce ou suivi d'une unite), une reference et une annee restent.
+ * (« 261234 », « 26 1234 », « 512-345 »), un par un (« 2 6 1 2 3 4 ») ou avec
+ * un poste (« 512345-1 »), sans mot d'appel : masque, sans bloquer la phrase.
+ * Un prix (rond, annonce ou suivi d'une unite), une reference et une annee
+ * restent.
  */
+const SIX_CHIFFRES = /(?<![\p{L}\d][-./]?|\d[ .,/-]{1,3})(?:[2-9]\d{5}|[2-9]\d[ .-](?!(?:1[89]|20)\d{2})\d{4}|[2-9]\d{2}[ ./-]\d{3}|[2-9]([ ./-])\d(?:\1\d){4}|[2-9]\d([ .])\d{2}\2\d{2}(?=-\d{1,2}(?!\d)))(?:-\d{1,2})?(?![ .,/-]{0,3}\d|\p{L})/gu;
 export function remplacerSixChiffres(texte: string, par: (numero: string) => string): string {
-  return texte.replace(/(?<![\p{L}\d][-./]?|\d[ .,/-]{1,3})(?:[2-9]\d{5}|[2-9]\d[ .-](?!(?:1[89]|20)\d{2})\d{4})(?![ .,/-]{0,3}\d|\p{L})/gu, (m, pos: number) => {
+  return texte.replace(SIX_CHIFFRES, (m, _s1: string, _s2: string, pos: number) => {
     const avant = texte.slice(Math.max(0, pos - 30), pos);
     const apres = texte.slice(pos + m.length);
     if (UNITE_FORTE.test(apres) || MOT_PRIX.test(avant) || DEVANT_REFERENCE.test(avant)) return m;
+    // « 512 300 », « 250-300 » : prix ou fourchette ; « de 312 480 à 512 345 € » : l'unite vient a la fin.
+    if (/^\d{3}[ ./-]\d{3}$/.test(m)) {
+      const suite = SUITE_DE_LISTE.exec(apres);
+      if (/(?:00|50)$/.test(m) || (suite && UNITE_FORTE.test(apres.slice(suite[0].length)))) return m;
+    }
     if (/000$/.test(m) || (/(?:00|50)$/.test(m) && m.length === 6 && DEVANT_MONTANT.test(avant))) return m;
     return par(m);
   });
