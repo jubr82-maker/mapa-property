@@ -9,6 +9,7 @@ import { as } from "./test-helpers/fake-next";
 import { strict as assert } from "node:assert";
 import { installFakeSupabase } from "./test-helpers/fake-supabase";
 import { estCache, rendre, texteDe, type MiniRendu, type Noeud } from "./test-helpers/mini-rendu";
+import { Ecran } from "./test-helpers/navigateur";
 
 let ok = 0;
 let ko = 0;
@@ -106,10 +107,9 @@ await test("IA45 : « prix sur demande » et prix maximum seul suffisent pour pu
 });
 await test("IA46 : apres un enregistrement reussi, l'ecran le dit", async () => {
   semer();
-  const r = rendre(OffmarketForm, { row: om(), mode: "edit" });
-  (r.un((n) => n.type === "form").props.action as (f: FormData) => void)(champs(r));
-  await r.attendre();
-  assert.match(texteDe(r.un((n) => n.props.role === "status", "message")), /enregistr/i);
+  const e = new Ecran(OffmarketForm, { row: om(), mode: "edit" });
+  await e.envoyer();
+  assert.match(texteDe(e.rendu.un((n) => n.props.role === "status", "message")), /enregistr/i);
 });
 await test("B11 : les textes anglais et allemands se saisissent et s'enregistrent ; sans eux, un texte francais change est signale", async () => {
   semer();

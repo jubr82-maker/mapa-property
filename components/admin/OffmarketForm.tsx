@@ -123,6 +123,13 @@ export function OffmarketForm({
     });
   };
 
+  // Le menu du statut suit la fiche en base : apres un enregistrement, ou si le
+  // statut a change ailleurs, il montre le nouveau statut. Reste a l'ancien, il
+  // passait pour un choix volontaire et le bien etait remis en ligne.
+  const statutEnBase = row?.status ?? "draft";
+  const [statut, setStatut] = useState({ base: statutEnBase, choix: statutEnBase });
+  if (statut.base !== statutEnBase) setStatut({ base: statutEnBase, choix: statutEnBase });
+
   // Une seule reference par ouverture : sans cela, elle changeait a chaque rendu.
   const [ref] = useState(() => row?.reference ?? generateOffmarketReference());
 
@@ -139,7 +146,16 @@ export function OffmarketForm({
   // Audit IA42 : les quatre onglets restent dans la page (hidden). Retires,
   // leurs champs perdaient tout ce qui venait d'etre saisi.
   return (
-    <form action={submit} onInvalid={ouvrirOngletRefuse} className="space-y-8">
+    // onSubmit et non action : React remet a zero les champs libres apres une
+    // action de formulaire, meme refusee (ancien statut, saisie perdue).
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(new FormData(e.currentTarget));
+      }}
+      onInvalid={ouvrirOngletRefuse}
+      className="space-y-8"
+    >
       <input type="hidden" name="property_type" value={propertyType} />
       <nav className="flex flex-wrap gap-2 border-b border-[#3D4F63]/15 pb-3">
         {TABS.map((id) => (
@@ -184,7 +200,8 @@ export function OffmarketForm({
             <input type="hidden" name="status_from" value={row?.status ?? "draft"} />
             <select
               name="status"
-              defaultValue={mode === "create" ? "draft" : (row?.status ?? "draft")}
+              value={statut.choix}
+              onChange={(e) => setStatut({ base: statutEnBase, choix: e.target.value as typeof statutEnBase })}
               disabled={mode === "create"}
               className={inputCls + (mode === "create" ? " bg-[#F5EFE1] cursor-not-allowed" : "")}
             >
