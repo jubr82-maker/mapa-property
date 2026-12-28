@@ -365,31 +365,10 @@ await test("console du serveur : aucune IP, adresse, nom ni texte de message", (
     });
   }
   assert.ok(server.length > 500, `seulement ${server.length} fichiers lus`);
-  // 28 dec. 2026 (D5) : des fichiers entiers etaient exemptes, dont la route
-  // d'estimation. Il reste ces lignes exactes : elles notent l'erreur d'une
-  // LECTURE de table publique (biens, textes du site, questions, recherches
-  // publiees, modeles d'annonce), sans donnee de client. Une ligne corrigee doit
-  // quitter la liste, une nouvelle ligne doit etre corrigee dans le code.
-  const LIGNES_PERMISES = [
-    'app/[locale]/biens/[slug]/page.tsx | console.warn("[biens/[slug]] generateStaticParams failed:", e);',
-    'app/[locale]/off-market/[id]/page.tsx | console.warn("[off-market/[id]] generateStaticParams failed:", e);',
-    'app/admin/contenu/page.tsx | console.error( "[admin/contenu] erreur lecture", contentRes.error?.message,',
-    'app/admin/properties/page.tsx | console.error("[admin/properties] query error:", error);',
-    'lib/admin/offmarket-server.ts | console.error("[admin] fetchOffmarketAdminList", error.message);',
-    'lib/admin/offmarket-server.ts | console.error("[admin] fetchOffmarketAdminById", error.message);',
-    'lib/blog/standard-ending-data.ts | console.error("[blog] fin standard", e instanceof Error ? e.message : String(e));',
-    'lib/elena/qa.ts | console.error("[elena] reponses illisibles, celles du fichier servent", { code: e instanceof Error ? e.message.slice(0, 80) : "inconnu" });',
-    'lib/faq/data.ts | console.error("[faq] lecture publique", e instanceof Error ? e.message : String(e));',
-    'lib/listing/model-server.ts | console.error("[listing] modeles : lecture impossible", e instanceof Error ? e.message : String(e));',
-    'lib/listing/public-templates.ts | console.error("[listing] tronc public : lecture impossible, modele par defaut", e instanceof Error ? e.message : String(e));',
-    'lib/published-property-keys.ts | console.error("[legacy] biens publies : lecture impossible", e instanceof Error ? e.message : String(e));',
-    'lib/published-property-keys.ts | console.error("[legacy] biens off-market : lecture impossible", e instanceof Error ? e.message : String(e));',
-    'lib/searches/data.ts | console.error("[searches] lecture publique", e instanceof Error ? e.message : String(e));',
-    'lib/searches/data.ts | console.error("[searches] lecture publique (localite)", e instanceof Error ? e.message : String(e));',
-    'lib/searches/data.ts | console.error("[searches] lecture publique (commune)", e instanceof Error ? e.message : String(e));',
-    'lib/site-content.ts | console.error("[site-design-tokens] unexpected error", e);',
-  ];
-  assert.deepEqual(bad.sort(), LIGNES_PERMISES.sort());
+  // 28 dec. 2026 (D5) : des fichiers entiers etaient exemptes, puis 17 lignes
+  // exactes ; toutes sont corrigees (46cc4e7). Plus aucune exception : une
+  // nouvelle ligne se corrige dans le code, avec safeError.
+  assert.deepEqual(bad, []);
 });
 await test("contact-reveal : plus d'adresse IP ni de navigateur dans la console", () => {
   const s = read("app/api/contact-reveal/route.ts");
