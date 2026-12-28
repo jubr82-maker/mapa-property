@@ -40,14 +40,14 @@ export function EmailPreferencesForm({ token, initial }: { token: string; initia
         <button type="button" onClick={() => save(false, [...EMAIL_TOPICS])} disabled={state === "saving"} className="rounded-full bg-ink px-5 py-3 text-sm font-semibold text-bg disabled:opacity-60">
           {t("keep_all")}
         </button>
-        <button type="button" onClick={() => save(false, topics)} disabled={state === "saving"} className="rounded-full border border-ink px-5 py-3 text-sm font-semibold text-ink disabled:opacity-60">
+        <button type="button" onClick={() => save(topics.length === 0, topics)} disabled={state === "saving"} className="rounded-full border border-ink px-5 py-3 text-sm font-semibold text-ink disabled:opacity-60">
           {t("save_topics")}
         </button>
-        <button type="button" onClick={() => { setTopics([]); save(true, []); }} disabled={state === "saving"} className="rounded-full border-2 border-red-600 px-5 py-3 text-sm font-semibold text-red-800 disabled:opacity-60">
+        <button type="button" onClick={() => { setTopics([]); save(true, []); }} disabled={state === "saving"} className="rounded-full border-2 border-erreur px-5 py-3 text-sm font-semibold text-erreur disabled:opacity-60">
           {t("unsubscribe_all")}
         </button>
       </div>
-      <p role="status" aria-live="polite" className={`break-words text-base font-semibold ${state === "error" ? "text-red-700" : "text-ink"}`}>
+      <p role="status" aria-live="polite" className={`break-words text-base font-semibold ${state === "error" ? "text-erreur" : "text-ink"}`}>
         {state === "saved" ? t("saved") : state === "unsubscribed" ? t("unsubscribed") : state === "error" ? t("error") : state === "saving" ? t("saving") : ""}
       </p>
     </div>

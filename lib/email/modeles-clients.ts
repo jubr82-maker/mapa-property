@@ -4,6 +4,7 @@
 // passages entre crochets sont remplis par le code (lib/email/publipostage.ts),
 // jamais par une IA. Aucun import serveur : lisible par un composant client.
 import SOURCE from "@/lib/email/modeles-emails.json";
+import type { EmailTopic } from "@/lib/email/preference-topics";
 
 export const LANGUES_EMAIL = ["fr", "en", "de", "lb"] as const;
 export type LangueEmail = (typeof LANGUES_EMAIL)[number];
@@ -65,6 +66,22 @@ export const GROUPES_EMAIL = [...new Set(TEXTES_EMAIL.modeles.map((m) => m.group
 
 /** Modeles de fete : un bandeau GIF, jamais ailleurs. */
 export const estFete = (m: ModeleBrut | null) => !!m?.bandeau_gif;
+
+/**
+ * Sujet de la page de preferences auquel appartient chaque modele (audit du
+ * 28 dec. 2026, G4) : une personne qui a decoche ce sujet ne le recoit plus.
+ * null : aucun sujet ne correspond, seule la desinscription totale compte.
+ * undefined : modele nouveau a ranger ici (le controle le refuse).
+ */
+const SUJETS_MODELES: Readonly<Record<string, EmailTopic | null>> = {
+  "recherche-achat": "biens", "recherche-location": "biens", selection: "biens",
+  "avis-de-valeur": "marche", "acquereurs-secteur": "marche", bailleur: "marche",
+  "suivi-demande": null, anniversaire: null, "avis-google": null,
+};
+export function sujetDuModele(id: string, origine?: string): EmailTopic | null | undefined {
+  if (origine === "avant_premiere") return "offmarket";
+  return estFete(modele(id)) ? null : SUJETS_MODELES[id];
+}
 
 /** Qui peut recevoir le modele (B3) : « demande » (suivi-demande), « accord » ou « client ou accord ». */
 export type PublicModele = "demande" | "accord" | "client_ou_accord";

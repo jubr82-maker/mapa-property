@@ -7,8 +7,8 @@ import { rateLimit } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/validators/input";
 import { supabaseServer } from "@/lib/supabase-server";
 import { supabaseService } from "@/lib/supabase-service";
-import { reporterRefus } from "@/lib/crm/avant-premiere";
 import { cleanTopics, isPreferenceToken } from "@/lib/email/preferences";
+import { reporterRefus } from "@/lib/email/refus";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +17,10 @@ export async function POST(req: Request) {
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   const body = (await readJsonBody<{ token?: unknown; topics?: unknown; unsubscribeAll?: unknown }>(req, 8192)) ?? {};
   if (!isPreferenceToken(body.token)) return NextResponse.json({ error: "invalid_token" }, { status: 400 });
-  const unsubscribeAll = body.unsubscribeAll === true;
-  const topics = unsubscribeAll ? [] : cleanTopics(body.topics);
+  // Plus aucun sujet coche : la personne ne veut plus rien recevoir (G4).
+  const chosen = cleanTopics(body.topics);
+  const unsubscribeAll = body.unsubscribeAll === true || chosen.length === 0;
+  const topics = unsubscribeAll ? [] : chosen;
   const { data, error } = await supabaseServer().rpc("email_preferences_set", { p_token: body.token, p_topics: topics, p_unsubscribe_all: unsubscribeAll });
   if (error) {
     console.error("[api/email-preferences] enregistrement", { code: error.code });

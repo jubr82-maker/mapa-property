@@ -7,13 +7,14 @@ import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { supabaseServer } from "@/lib/supabase-server";
 import { supabaseService } from "@/lib/supabase-service";
-import { reporterRefus } from "@/lib/crm/avant-premiere";
 import { isPreferenceToken } from "@/lib/email/preferences";
+import { reporterRefus } from "@/lib/email/refus";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
-  const limit = await rateLimit(req, { windowMs: 60_000, max: 10, namespace: "email-preferences-un-clic" });
+  // Une messagerie regroupe les clics de beaucoup de personnes sur une seule adresse (G35) ; le jeton ne se devine pas.
+  const limit = await rateLimit(req, { windowMs: 60_000, max: 300, namespace: "email-preferences-un-clic" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   const { token } = await params;
   if (!isPreferenceToken(token)) return NextResponse.json({ error: "invalid_token" }, { status: 400 });

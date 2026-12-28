@@ -14,6 +14,7 @@ import { biensPubliesAvecContacts } from "@/lib/crm/croisements";
 import { sql60Present } from "@/lib/crm/liste-enrichie";
 import { lireCadence, lireTextesModifies, listerEnvois, preparerFetes } from "@/lib/email/campagnes";
 import { GROUPES_EMAIL, LANGUES_EMAIL, modele, TEXTES_EMAIL } from "@/lib/email/modeles-clients";
+import { reprendreRefus } from "@/lib/email/refus";
 import { supabaseService } from "@/lib/supabase-service";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { CadenceForm } from "./_components/CadenceForm";
@@ -26,6 +27,8 @@ export default async function EmailsPage() {
   const t = await getTranslations("admin_emails");
   const ts = await getTranslations("admin_signature");
   const sql60 = await sql60Present(svc);
+  // Refus pas encore notes sur les fiches (panne au moment de la desinscription) : refaits ici (F7).
+  if (sql60) await reprendreRefus(svc);
   const [fetes, envois, textes, cadence] = sql60
     ? await Promise.all([preparerFetes(svc), listerEnvois(svc), lireTextesModifies(svc), lireCadence(svc)])
     : [{ brouillons: [] }, { envois: [] }, { textes: new Map() }, 20];

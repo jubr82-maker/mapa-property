@@ -7,7 +7,10 @@
 import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { supabaseServer } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase-service";
 import { estJeton } from "@/lib/email/jetons";
+import { reporterNon } from "@/lib/email/refus";
+import { readJsonBody } from "@/lib/validators/input";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +19,8 @@ const RESULTATS = new Set(["oui", "non", "refus", "expire", "inconnu"]);
 export async function POST(req: Request) {
   const limit = await rateLimit(req, { windowMs: 60_000, max: 10, namespace: "garder-contact" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
-  let body: { jeton?: unknown; choix?: unknown };
-  try {
-    body = (await req.json()) as { jeton?: unknown; choix?: unknown };
-  } catch {
-    return NextResponse.json({ error: "invalid_body" }, { status: 400 });
-  }
+  const body = await readJsonBody<{ jeton?: unknown; choix?: unknown }>(req, 4096);
+  if (!body) return NextResponse.json({ error: "body_too_large" }, { status: 413 });
   if (!estJeton(body.jeton) || (body.choix !== "oui" && body.choix !== "non")) return NextResponse.json({ resultat: "inconnu" }, { status: 400 });
   const { data, error } = await supabaseServer().rpc("email_choix_enregistrer", { p_jeton: body.jeton, p_choix: body.choix });
   if (error) {
@@ -29,5 +28,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "db_error" }, { status: 503 });
   }
   const resultat = typeof data === "string" && RESULTATS.has(data) ? data : "inconnu";
+  // Meme adresse ailleurs : autres fiches et page de preferences (G3).
+  if (resultat === "non") await reporterNon(supabaseService(), body.jeton);
   return NextResponse.json({ resultat }, { status: resultat === "inconnu" ? 404 : 200 });
 }

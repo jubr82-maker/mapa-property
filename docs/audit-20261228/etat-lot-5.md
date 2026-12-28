@@ -23,18 +23,33 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 | Demandes du lot 4 | CORRIGÉ | Même contrôle. Délais courts sur la messagerie, le journal et les préférences ; `sendEstimationEmails` et `sendLeadEmails` rendent `{ interne, client }`. |
 | I181 | CORRIGÉ | Commentaire de `sendMail` remis à sa place. |
 | G26 (estimation interne) | CORRIGÉ | Objet « Nouveau lead estimation », sans commune ni type. Pour les modèles aux clients, voir « Décisions de Julien ». |
+| G3 (reste) | CORRIGÉ | `scripts/test-audit-5-preferences.mts` (13 échecs avant, 0 après). Un « non » de campagne passe toutes les fiches de la même adresse en refus et désinscrit la page de préférences (`lib/email/refus.ts`). |
+| F7 | CORRIGÉ | Même contrôle. Report sur les fiches essayé deux fois, puis alerte à l'agence sans donnée ; la page E-mails de l'admin refait les reports manqués. |
+| G4 | CORRIGÉ | Même contrôle. Chaque modèle a un sujet (`sujetDuModele`) ; un sujet décoché arrête l'envoi. Plus aucun sujet coché vaut une désinscription totale. |
+| A12 | PRÉPARÉ POUR JULIEN | Même contrôle. Le code marche avant et après les SQL. À lancer après la mise en ligne : SQL 81, `scripts/chiffrer-preferences.mts`, puis SQL 81b (seulement après la demande au lot 1 ci-dessous). Les liens déjà envoyés marchent toujours. |
+| G35 | CORRIGÉ (code), SQL 81 À LANCER | Même contrôle. Limite des désinscriptions en un clic : 300 par minute. Le refus après 12 mois demande le SQL 81. |
+| F25, C10, I75 | CORRIGÉ | Même contrôle. Corps borné à 4 Ko sur le choix d'une campagne. |
+| J34 (components/email) | CORRIGÉ | Même contrôle. Couleur d'erreur du thème, lisible la nuit. |
+| I189 (préférences) | CORRIGÉ | Une seule source pour l'adresse du site : `baseSite()`. |
 
 ## Demandes à un autre lot
 
+- Lot 1, AVANT le SQL 81b : `lib/crm/vendeurs.ts` (`aRefuse`), `lib/crm/avant-premiere.ts` (`contactDepuisInscription`) et `lib/crm/effacement.ts` cherchent `email_preferences` par l'adresse en clair. Lire par `lirePreference(svc, email)` de `lib/email/preferences.ts` (rend `{ desinscrit, sujets }` ou « illisible ») ; pour l'effacement, chercher aussi par `email_empreinte`. `reporterRefus` d'`avant-premiere.ts` n'est plus utilisé par le site (remplacé par `lib/email/refus.ts`) : à retirer avec son essai.
+- Lots 1, 6 et 9 : nouvelles tables à classer : `email_preferences_jetons`, `email_preferences_sauvegarde_81`, `email_preferences_sauvegarde_81b` (listes de fuite, sauvegarde, tables de personnes).
+- Lot 6 : appeler `reprendreRefus(supabaseService())` (`lib/email/refus.ts`) dans la tâche du jour.
 - Propriétaire de `scripts/test-chantier2b-contacts.mts` : le contrôle « traductions » échoue. Il cherche dans `admin_contacts` des clés d'autres écrans (`filtre.projet`, `client_mapa`, `saluer_prenom`...). Aucune des clés signalées ne vient de G1 ou G2. Les 24 autres contrôles de ce fichier passent.
 
 ## Décisions de Julien
 
 - Bas de page du message « Proposer » : il porte le lien de désinscription, sans phrase « Vous recevez cet e-mail suite à votre demande », qui peut être fausse pour un contact du CRM. La phrase exacte est à décider avec G40.
 
+- G4, sujets des e-mails. Proposition appliquée : « biens » = recherche achat, recherche location, sélection, « Proposer » ; « hors marché » = avant-première ; « marché » = avis de valeur, acquéreurs du secteur, bailleur. Suivi d'une demande, anniversaire, avis Google et fêtes : aucun sujet, seule la désinscription totale les arrête. « Journal » : aucun e-mail aujourd'hui.
+
 ## Refus et écarts
 
 - Aucun refus de permission.
+- Écarts : `git grep --version` lancé une fois (échec, rien lu) ; `wc -l` sur mes fichiers ; une boucle `for` avec `cd` pour enchaîner cinq contrôles ; `test-emails-crm`, `test-confort-visuel` et `test-audit-4-estimation` lancés sans avoir été lus en entier (toujours sans réseau). L'essai G21 parcourt `app/` et `lib/` pour trouver les fichiers qui envoient des e-mails.
+- Des clés de `messages/*.json` du groupe campagnes sont parties dans le commit a794e9e (lot 2) ; le commit 8e50c2e a pu emporter des clés d'autres lots en cours.
 - Écart : la toute première commande de lecture a utilisé `cat`, `ls`, `grep` et `head` dans le terminal, avant la lecture de l'interdiction. Aucun fichier interdit n'a été ouvert. Plus tard, `printf` a servi une fois à séparer des résultats de contrôles.
 - Un contact sans adresse mais avec accord : le bien est noté dans l'historique, aucun message n'est préparé (comme avant).
 - Un bien retiré du site ne peut plus être proposé.

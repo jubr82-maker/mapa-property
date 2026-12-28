@@ -28,11 +28,11 @@ import { fetesDuJour, jourLux } from "@/lib/email/fetes";
 import { baseSite, liensChoix, localePage, nouveauJeton } from "@/lib/email/jetons";
 import { apercuFictif } from "@/lib/email/apercu-fictif";
 import {
-  CHAMPS_LIBRES, champsDe, estLangueEmail, estModele, estVersionEmail, langueEmailDe, modele as modeleDe, modifieAvantRemplacement, texteValide, versionDuContact,
+  CHAMPS_LIBRES, champsDe, estLangueEmail, estModele, estVersionEmail, langueEmailDe, modele as modeleDe, modifieAvantRemplacement, sujetDuModele, texteValide, versionDuContact,
   type LangueEmail, type TexteModele, type VersionEmail,
 } from "@/lib/email/modeles-clients";
 import { composerEmail, type BienSelection, type EmailCompose, type RaisonEcart } from "@/lib/email/publipostage";
-import { lireDesinscrits } from "@/lib/email/preferences";
+import { lireDesinscrits, sujetRefuse } from "@/lib/email/preferences";
 import { peutRecevoir, type RaisonRegle } from "@/lib/email/regles-envoi";
 import { SMTP_REPLY_TO, sendMail } from "@/lib/email/smtp";
 import { formatPrice } from "@/lib/format/numbers";
@@ -361,11 +361,11 @@ function cacheTextes(svc: SupabaseClient, modeleId: string) {
 const memeAdresse = (e: string | null | undefined) => (e ?? "").trim().toLowerCase();
 
 /**
- * Refus donnes ailleurs que sur la fiche choisie (G3) : page de preferences,
- * ou une autre fiche de la meme adresse. null : lecture impossible.
+ * Refus donnes ailleurs que sur la fiche choisie (G3) : page de preferences
+ * (tout, ou le sujet de ce modele : G4), ou une autre fiche de la meme adresse. null : lecture impossible.
  */
-async function refusAilleurs(svc: SupabaseClient, e: ListeEnrichie): Promise<((l: LigneListe) => boolean) | null> {
-  const desinscrit = await lireDesinscrits(svc);
+async function refusAilleurs(svc: SupabaseClient, e: ListeEnrichie, envoi: Pick<Envoi, "modele" | "origine">): Promise<((l: LigneListe) => boolean) | null> {
+  const desinscrit = await lireDesinscrits(svc, sujetDuModele(envoi.modele, envoi.origine));
   if (!desinscrit) return null;
   const refus = new Set(e.lignes.filter((l) => l.accord === "non" && l.email).map((l) => memeAdresse(l.email)));
   return (l) => !!l.email && (refus.has(memeAdresse(l.email)) || desinscrit(l.email));
@@ -381,7 +381,7 @@ export async function preparerDestinataires(svc: SupabaseClient, qui: string, en
   if (envoi.statut !== "brouillon") return { ok: false, erreur: "statut" };
   // Liste ou faits illisibles : la liste precedente du brouillon reste, rien n'est decide sur des donnees partielles.
   if (e.erreur || e.incomplet) return { ok: false, erreur: "lecture" };
-  const refuse = await refusAilleurs(svc, e);
+  const refuse = await refusAilleurs(svc, e, envoi);
   if (!refuse) return { ok: false, erreur: "refus_illisible" };
   const texte = cacheTextes(svc, envoi.modele);
   const details = envoi.modele === "selection" ? await chargerBiensSelection(svc, envoi.bien_ids.length ? envoi.bien_ids : choisies.flatMap((l) => l.compatibles.slice(0, 3))) : new Map<string, BienDetail>();
@@ -530,7 +530,7 @@ export async function marquerClients(svc: SupabaseClient, qui: string, envoiId: 
   const e = await chargerListeEnrichie(svc, maintenant);
   if (e.erreur || e.incomplet) return { ok: false, erreur: "lecture" };
   if (!e.sql61) return { ok: false, erreur: "sql61" };
-  const refuse = await refusAilleurs(svc, e);
+  const refuse = await refusAilleurs(svc, e, envoi);
   if (!refuse) return { ok: false, erreur: "refus_illisible" };
   const parId = new Map(e.lignes.map((l) => [l.id, l]));
   const lignes = ids.map((id) => parId.get(id));
@@ -692,7 +692,8 @@ export async function envoyerSuivant(svc: SupabaseClient, envoiId: string, maint
   const v = peutRecevoir(envoi.modele, faitsEnvoi(l, secteur ? e.lignes : undefined), maintenant);
   if (!v.ok) return ecarter(v.raison);
   // Refus donne ailleurs : page de preferences, ou autre fiche de la meme adresse (G3).
-  const refus = await aRefuse(svc, l.email!, empreinteEmail);
+  // Puis le sujet de ce modele, s'il l'a decoche (G4).
+  const refus = (await aRefuse(svc, l.email!, empreinteEmail)) || (await sujetRefuse(svc, l.email!, sujetDuModele(envoi.modele, envoi.origine) ?? null));
   if (refus === "illisible") return rendre("refus_illisible");
   if (refus) return ecarter("refus");
   const t = await texteDuModele(svc, envoi.modele, dest.langue, versionDuContact(!!l.connu_perso, dest.version));

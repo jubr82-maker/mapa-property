@@ -27,8 +27,9 @@ import nodemailer, { type Transporter } from "nodemailer";
 import MailComposer from "nodemailer/lib/mail-composer";
 import { emailClient, emailHtml } from "@/lib/email/layout";
 import { copierEnvoye, type OptionsImap } from "@/lib/email/outlook";
-import { ensurePreferenceToken, preferencesUrl, PREFERENCES_FOOTER } from "@/lib/email/preferences";
+import { CONTEXTE_ADRESSE, ensurePreferenceToken, preferencesUrl, PREFERENCES_FOOTER } from "@/lib/email/preferences";
 import { hitLimit } from "@/lib/rate-limit";
+import { decryptField, isEncryptedField } from "@/lib/security/field-crypto";
 
 const FROM_NAME = "MAPA Property";
 const FROM_ADDRESS = "site@mapagroup.org";
@@ -323,9 +324,17 @@ async function attemptSend(
 
 /**
  * Adresse masquee pour le journal des envois : premiere lettre, domaine
- * reduit a sa premiere lettre, extension conservee (j***@g***.com).
+ * reduit a sa premiere lettre, extension conservee (j***@g***.com). Une
+ * adresse chiffree des preferences (SQL 81) est ouverte ici, puis masquee.
  */
 export function maskEmail(email: string): string {
+  if (isEncryptedField(email)) {
+    try {
+      return maskEmail(decryptField(email, { context: CONTEXTE_ADRESSE }));
+    } catch {
+      return "***";
+    }
+  }
   const [local, domain] = String(email).trim().toLowerCase().split("@");
   if (!local || !domain) return "***";
   const dot = domain.lastIndexOf(".");

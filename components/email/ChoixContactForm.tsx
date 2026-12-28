@@ -39,7 +39,7 @@ export function ChoixContactForm({ jeton, choix }: { jeton: string; choix: "oui"
           </button>
         </>
       ) : null}
-      <p role="status" aria-live="polite" className={`break-words text-base font-semibold ${etat === "erreur" || etat === "inconnu" || etat === "expire" ? "text-red-700" : "text-ink"}`}>
+      <p role="status" aria-live="polite" className={`break-words text-base font-semibold ${etat === "erreur" || etat === "inconnu" || etat === "expire" ? "text-erreur" : "text-ink"}`}>
         {etat === "envoi" ? t("envoi") : fini ? t(`resultat_${etat}`) : ""}
       </p>
     </div>

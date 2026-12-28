@@ -252,7 +252,7 @@ const REFUS_VERIFIE: Record<string, string> = {
 };
 const SERVICE_OU_INTERNE = [
   "app/admin/email-actions.ts", "app/admin/estimations/avis-actions.ts", "app/api/estimate/route.ts", "lib/forms/alerte-panne.ts", "lib/forms/estimation-secours.ts", "lib/security/alertes-suivi.ts", "lib/claude/deadlines-store.ts", "lib/claude/overuse-alert.ts", "lib/conformite/mail.ts", "lib/crm/pack.ts",
-  "lib/email/estimation-emails.ts", "lib/email/lead-emails.ts", "app/admin/estimations/visite-actions.ts", "lib/pilotage/alerts.ts",
+  "lib/email/estimation-emails.ts", "lib/email/lead-emails.ts", "lib/email/refus.ts", "app/admin/estimations/visite-actions.ts", "lib/pilotage/alerts.ts",
   "lib/pilotage/controle-run.ts", "lib/pilotage/weekly-summary.ts", "lib/security/rapport-quotidien.ts", "lib/backup/report-step.ts", "lib/vendeur/espace.ts", "lib/vendeur/gestion.ts",
 ];
 await test("G21 : chaque type d'e-mail et chaque fichier qui envoie est range, prospection comprise", () => {

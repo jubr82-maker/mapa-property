@@ -5,12 +5,15 @@
 import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { supabaseServer } from "@/lib/supabase-server";
+import { supabaseService } from "@/lib/supabase-service";
 import { estJeton } from "@/lib/email/jetons";
+import { reporterNon } from "@/lib/email/refus";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request, { params }: { params: Promise<{ jeton: string }> }) {
-  const limit = await rateLimit(req, { windowMs: 60_000, max: 10, namespace: "garder-contact-un-clic" });
+  // Une messagerie regroupe les clics de beaucoup de personnes sur une seule adresse (G35) ; le jeton ne se devine pas.
+  const limit = await rateLimit(req, { windowMs: 60_000, max: 300, namespace: "garder-contact-un-clic" });
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   const { jeton } = await params;
   if (!estJeton(jeton)) return NextResponse.json({ error: "invalid_token" }, { status: 400 });
@@ -19,6 +22,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ jeton: 
     console.error("[api/garder-contact/un-clic] enregistrement", { code: error.code });
     return NextResponse.json({ error: "db_error" }, { status: 503 });
   }
-  if (data === "non" || data === "refus") return NextResponse.json({ ok: true });
+  if (data === "non" || data === "refus") {
+    // Meme adresse ailleurs : autres fiches et page de preferences (G3).
+    await reporterNon(supabaseService(), jeton);
+    return NextResponse.json({ ok: true });
+  }
   return NextResponse.json({ error: data === "expire" ? "expired_token" : "unknown_token" }, { status: 404 });
 }

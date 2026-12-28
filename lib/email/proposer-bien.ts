@@ -13,7 +13,7 @@ import { getLocalizedField } from "@/lib/i18n-field";
 import { localePage } from "@/lib/email/jetons";
 import { emailClient } from "@/lib/email/layout";
 import { langueEmailDe } from "@/lib/email/modeles-clients";
-import { ensurePreferenceToken, preferencesUrl, PREFERENCES_FOOTER } from "@/lib/email/preferences";
+import { ensurePreferenceToken, preferencesUrl, PREFERENCES_FOOTER, sujetRefuse } from "@/lib/email/preferences";
 import { peutRecevoir, type RaisonRegle } from "@/lib/email/regles-envoi";
 
 export type RefusProposition = RaisonRegle | "verification_impossible";
@@ -30,7 +30,7 @@ export async function verifierProposition(svc: SupabaseClient, ref: string, main
     const verdict = peutRecevoir("proposition-bien", { ...faitsEnvoi(l), email: true }, maintenant);
     if (!verdict.ok) return { ok: false, erreur: verdict.raison };
     if (l.email) {
-      const refus = await aRefuse(svc, l.email, empreinteEmail);
+      const refus = (await aRefuse(svc, l.email, empreinteEmail)) || (await sujetRefuse(svc, l.email, "biens"));
       if (refus) return refus === "illisible" ? doute : { ok: false, erreur: "refus" };
     }
     return { ok: true, email: l.email, langue: localePage(langueEmailDe(l.langue)) };
