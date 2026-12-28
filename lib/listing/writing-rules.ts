@@ -8,6 +8,17 @@
 // modifiees ici.
 import type { ListingLang } from "@/lib/listing/listing-data";
 
+// Signes interdits, ecrits comme l'interieur d'une classe de caracteres
+// ([...]). Une seule liste pour le controle et pour la correction (I134).
+/** Tirets long, moyen, figure, barre horizontale et signe moins. */
+export const DASH_CHARS = "\\u2012\\u2013\\u2014\\u2015\\u2212";
+/** Puces et marques de liste decoratives. */
+export const BULLET_CHARS = "\\u2022\\u2023\\u2043\\u2219\\u25AA\\u25AB\\u25CF\\u25CB\\u25E6\\u25A0\\u25A1\\u25C6\\u25C7\\u00B7\\u2027";
+export const ARROW_CHARS = "\\u2190-\\u21FF\\u27A1\\u27F5-\\u27FF\\u2900-\\u297F\\u2B05-\\u2B07\\u25B6\\u25C0\\u25BA\\u25C4";
+/** Etoiles, coches, coeurs et autres symboles decoratifs. */
+export const SYMBOL_CHARS =
+  "\\u2605\\u2606\\u2713\\u2714\\u2716\\u2717\\u2718\\u2726\\u2727\\u2728\\u2756\\u2764\\u2665\\u2666\\u2663\\u2660\\u203B\\u00A7\\u00A4\\u261E\\u261B\\u2600-\\u26FF\\u2700-\\u27BF";
+
 /** Formules interdites ; "*" en fin de mot couvre les terminaisons. */
 export const FORBIDDEN_PHRASES: Record<ListingLang, string[]> = {
   fr: [

@@ -3,23 +3,61 @@
 // recu doit etre une image (en-tete image/* ou signature d'image), sinon il
 // est refuse et rien n'est lu au-dela. Garde-fous :
 //   - https seulement, port standard, pas d'identifiants dans l'adresse ;
-//   - jamais une adresse interne (localhost, reseaux prives, .local) ;
+//   - jamais une adresse interne (localhost, reseaux prives, .local), ni un
+//     nom public qui y mene : l'adresse trouvee est controlee au moment meme
+//     de la connexion (E32) ;
 //   - redirections suivies a la main (3 au plus), chacune recontrolee ;
 //   - 25 Mo au plus (lecture arretee au-dela), 20 secondes au plus ;
 //   - AUCUN en-tete ajoute (ni User-Agent personnalise, ni nom, ni e-mail).
 // Le lien entre l'adresse et le contenu colle est garanti par un jeton signe
 // (lib/import-listing/token.ts) delivre a l'analyse du contenu colle.
+import { lookup, type LookupAddress } from "node:dns";
+import { request } from "node:https";
+import { BlockList, isIP, type LookupFunction } from "node:net";
+import { Readable } from "node:stream";
 
 export const MAX_REMOTE_BYTES = 25 * 1024 * 1024;
 const TIMEOUT_MS = 20000;
 
 export type FetchImageResult = { ok: true; buffer: Buffer } | { ok: false; code: "url" | "http" | "not_image" | "too_large" | "network" };
 
-function privateIpv4(host: string): boolean {
-  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
-  if (!m) return false;
-  const [a, b] = [Number(m[1]), Number(m[2])];
-  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+const INTERNES = new BlockList();
+for (const [reseau, bits] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["224.0.0.0", 3]] as const) INTERNES.addSubnet(reseau, bits, "ipv4");
+// ::/96 (dont ::1), traduction 64:ff9b::/96, adresses locales et multidiffusion.
+for (const [reseau, bits] of [["::", 96], ["64:ff9b::", 96], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8]] as const) INTERNES.addSubnet(reseau, bits, "ipv6");
+
+/** Adresse IP d'une machine interne (ou illisible) : jamais contactee. */
+export function adresseInterne(ip: string): boolean {
+  const v = isIP(ip);
+  return v === 0 || INTERNES.check(ip, v === 4 ? "ipv4" : "ipv6");
+}
+
+/** Recherche du nom faite par la connexion elle-meme : refus si une des adresses est interne. */
+const chercherAdresse: LookupFunction = (hote, options, suite) => {
+  lookup(hote, { ...options, all: true }, (err, trouvees: LookupAddress[]) => {
+    if (err) return suite(err, "", 0);
+    if (!trouvees.length || trouvees.some((a) => adresseInterne(a.address))) return suite(new Error("adresse_interne"), "", 0);
+    if (options.all) return suite(null, trouvees);
+    suite(null, trouvees[0].address, trouvees[0].family);
+  });
+};
+
+/** Telechargement par defaut : comme fetch sans redirection, avec chercherAdresse. */
+export function telechargerSansInterne(url: string, init: RequestInit): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const req = request(url, { lookup: chercherAdresse, signal: init.signal ?? undefined, agent: false }, (res) => {
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) headers.set(k, String(v));
+      try {
+        resolve(new Response(Readable.toWeb(res) as ReadableStream<Uint8Array>, { status: res.statusCode ?? 502, headers }));
+      } catch (e) {
+        res.destroy();
+        reject(e);
+      }
+    });
+    req.on("error", reject);
+    req.end();
+  });
 }
 
 /** Adresse acceptable pour un telechargement d'image. */
@@ -33,7 +71,7 @@ export function safeImageUrl(raw: string): URL | null {
   const host = u.hostname.toLowerCase();
   if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443")) return null;
   if (!host.includes(".") || host === "localhost" || /\.(local|localhost|internal|lan|home|corp)$/.test(host)) return null;
-  if (host.startsWith("[") || host.includes(":") || privateIpv4(host)) return null;
+  if (host.startsWith("[") || host.includes(":") || (isIP(host) && adresseInterne(host))) return null;
   return u;
 }
 
@@ -52,7 +90,7 @@ export function looksLikeImage(bytes: Uint8Array): boolean {
 
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
-export async function fetchPastedImage(raw: string, fetcher: Fetcher = fetch): Promise<FetchImageResult> {
+export async function fetchPastedImage(raw: string, fetcher: Fetcher = telechargerSansInterne): Promise<FetchImageResult> {
   const first = safeImageUrl(raw);
   if (!first) return { ok: false, code: "url" };
   let url: URL = first;

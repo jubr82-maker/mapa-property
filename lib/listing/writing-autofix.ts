@@ -21,7 +21,7 @@
 // proteges : remplaces par des caracteres d'usage prive pendant le travail.
 import type { ListingLang } from "@/lib/listing/listing-data";
 import type { WritingIssueCode } from "@/lib/listing/writing-check";
-import { ALLOWED_CAPS } from "@/lib/listing/writing-rules";
+import { ALLOWED_CAPS, ARROW_CHARS, BULLET_CHARS, DASH_CHARS, SYMBOL_CHARS } from "@/lib/listing/writing-rules";
 
 export type FixChange = { code: WritingIssueCode; before: string; after: string };
 export type FixResult = { text: string; changes: FixChange[] };
@@ -43,11 +43,6 @@ export const isContentCode = (code: WritingIssueCode) => CONTENT_CODES.includes(
 
 const NBSP = "\u00A0";
 const SP = "[ \\t\\u00A0\\u202F]";
-const DASH_CHARS = "\\u2012\\u2013\\u2014\\u2015\\u2212";
-const BULLET_CHARS = "\\u2022\\u2023\\u2043\\u2219\\u25AA\\u25AB\\u25CF\\u25CB\\u25E6\\u25A0\\u25A1\\u25C6\\u25C7\\u00B7\\u2027";
-const ARROW_CHARS = "\\u2190-\\u21FF\\u27A1\\u27F5-\\u27FF\\u2900-\\u297F\\u2B05-\\u2B07\\u25B6\\u25C0\\u25BA\\u25C4";
-const SYMBOL_CHARS =
-  "\\u2605\\u2606\\u2713\\u2714\\u2716\\u2717\\u2718\\u2726\\u2727\\u2728\\u2756\\u2764\\u2665\\u2666\\u2663\\u2660\\u203B\\u00A7\\u00A4\\u261E\\u261B\\u2600-\\u26FF\\u2700-\\u27BF";
 // Reperes internes (balises, adresses protegees) : usage prive.
 const MARK_FIRST = 0xe100;
 const MARK_CLASS = "\\uE100-\\uF8FF";

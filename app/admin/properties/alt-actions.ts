@@ -9,16 +9,7 @@ import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult 
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { isUuid } from "@/lib/validators/input";
 import { readPropertyRevalRow, revalidatePropertyChange } from "@/lib/revalidate-property";
-import { enhancedPathOf, isEnhancedPath, originalPathOf, swapPathInUrl } from "@/lib/images/enhance-paths";
-
-/** Adresse de l'autre version (amelioree ou d'origine) d'une photo du stockage. */
-function companionUrl(url: string): string | null {
-  const m = url.match(/\/property-images\/([^?#]+)/);
-  if (!m) return null;
-  const path = decodeURIComponent(m[1]);
-  const other = isEnhancedPath(path) ? originalPathOf(path) : enhancedPathOf(path);
-  return other === path ? null : swapPathInUrl(url, m[1], other);
-}
+import { companionUrl } from "@/lib/admin/property-photos-save";
 
 export type PhotoAltInput = { url: string; room_id: string | null; alt_fr: string; alt_en: string; alt_de: string };
 
@@ -30,6 +21,7 @@ export async function savePhotoAlts(propertyId: string, photos: PhotoAltInput[])
   return runAction(async () => {
     const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_listing" });
     if (!isUuid(propertyId) || !Array.isArray(photos) || photos.length > 200) throw new ActionFailure(t("alt_err_input"));
+    let absentes = 0;
     for (const p of photos) {
       const url = clean(p?.url, 2000);
       if (!url) continue;
@@ -46,13 +38,15 @@ export async function savePhotoAlts(propertyId: string, photos: PhotoAltInput[])
       // fiche (nov. 2026) : la ligne porte l'adresse de l'autre fichier.
       if (!data?.length) {
         const other = companionUrl(url);
-        if (other) {
-          const r = await admin.supabase.from("property_images").update(values).eq("property_id", propertyId).eq("url", other);
-          if (r.error) throw await dbFailure(r.error, "savePhotoAlts");
-        }
+        const r = other ? await admin.supabase.from("property_images").update(values).eq("property_id", propertyId).eq("url", other).select("url") : null;
+        if (r?.error) throw await dbFailure(r.error, "savePhotoAlts");
+        if (!r?.data?.length) absentes++;
       }
     }
     // Textes alternatifs : la fiche du bien seule (et sa ville, liste, sitemap).
     await revalidatePropertyChange([await readPropertyRevalRow(admin.supabase, propertyId)]);
+    // IA72 (28 dec. 2026) : photo retiree depuis l'ouverture de la fiche, son
+    // texte n'a pas pu etre garde. Les autres le sont ; l'ecran le dit.
+    if (absentes) throw new ActionFailure((await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" }))("photos_absentes", { n: absentes }));
   });
 }

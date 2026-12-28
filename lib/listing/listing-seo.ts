@@ -2,14 +2,15 @@
 // page publique, l'admin (apercu Google en direct) et les tests :
 // - adresse lisible et stable : type, chambres, localite, reference ;
 // - balise title construite par le modele, sans le qualificatif ;
-// - meta description tiree du premier paragraphe du texte de l'annonce ;
+// - meta description construite depuis les chiffres du bien, sauf si Julien
+//   en a saisi une (seoMetaDescription) ;
 // - mentions communes (cloture, signature, service multilingue, copyright)
 //   separees du corps pour l'affichage public ;
 // - textes alternatifs des photos.
 // Les mots viennent des messages (listing_model.seo et listing_model.vocab).
 import { formatArea, formatMoney, parseTypeNoun, plural } from "@/lib/listing/language";
 import type { ListingLang } from "@/lib/listing/listing-data";
-import { htmlToText, renderTemplate } from "@/lib/listing/template-engine";
+import { renderTemplate } from "@/lib/listing/template-engine";
 import { cleanInline } from "@/lib/listing/description-text";
 import { listingValues, type ListingColumns, type ListingVocab } from "@/lib/listing/generate";
 import { CHILD_TO_PARENT } from "@/lib/taxonomy/property-types";

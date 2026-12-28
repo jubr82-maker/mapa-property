@@ -32,6 +32,15 @@ Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
 | F22 (chatbot) | CORRIGÉ | Trop de messages en une minute : texte juste, plus « pour aujourd'hui ». Même contrôle. |
 | J42 | CORRIGÉ | Champ de la question nommé pour les lecteurs d'écran, erreur et confirmation annoncées. Même contrôle. |
 | B22 | CORRIGÉ | La recherche d'appels à une IA hors de la passerelle lit tous les fichiers suivis par git (JSX, Python, shell, SQL, `package.json` compris), les chemins relatifs, les réexports et le code placé après un commentaire. `scripts/test-passerelle-ia.mts` : 23 détours nouveaux, tous trouvés ; aucun dans le vrai code. |
+| IA72 (part serveur, `alt-actions.ts`) | CORRIGÉ | Photo retirée entre-temps : les autres textes sont enregistrés et l'écran dit combien ne l'ont pas été. Copie locale de `companionUrl` retirée. `scripts/test-audit-3-annonces.mts`. |
+| I133 (part `model-server.ts`) | CORRIGÉ | `illisible` est posé sur les modèles quand la lecture échoue. Même contrôle. L'écran est déjà fermé par le lot 8. |
+| I124 (part `lib/listing`) | CORRIGÉ | `&amp;lt;` n'est plus décodé deux fois. Même contrôle. |
+| I130 | CORRIGÉ (commentaire) | L'en-tête de `generate.ts` dit l'exception « disponible immédiatement ». Règle elle-même : voir « Décisions de Julien ». |
+| I131 | CORRIGÉ | « 03 » donne le 3e étage, plus le rez-de-chaussée. Même contrôle. |
+| I132 | CORRIGÉ | `LEVEL_KIND_ORDER` (jamais utilisé), import inutile et en-tête faux de `listing-seo.ts` retirés. |
+| I134 | CORRIGÉ | Une seule liste de signes interdits, dans `writing-rules.ts`. Même contrôle : tout signe refusé est retiré par la correction. |
+| E31 (part `zip.ts`) | CORRIGÉ | Photo coupée un octet après 20 Mo puis refusée par l'écran, total borné, photos en trop non décompressées. Même contrôle. |
+| E32 | CORRIGÉ | L'adresse IP est contrôlée pendant la connexion elle-même, à chaque redirection. Même contrôle : 9 échecs avant, 11 réussis après, pour tout le fichier. |
 | Autres défauts du lot | RESTANT | Vague 3, en cours |
 
 ## Ce qui a changé pour B1

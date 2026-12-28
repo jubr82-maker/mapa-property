@@ -139,11 +139,12 @@ export function htmlToText(html: string): string {
     .replace(/<\/?(p|div|li|ul|ol|h[1-6])[^>]*>/gi, "\n")
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
+    // En dernier (I124) : « &amp;lt; » est le texte « &lt; », pas un signe « < ».
+    .replace(/&amp;/g, "&")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

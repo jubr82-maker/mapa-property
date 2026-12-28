@@ -1,7 +1,8 @@
 // Modeles d'annonces cote serveur (oct. 2026) : modeles par defaut des
 // messages (namespace listing_model, lus en brut) et modifications de
-// Julien (table listing_templates, SQL 17, admin seulement). Table absente
-// ou illisible : modeles par defaut, sans erreur.
+// Julien (table listing_templates, SQL 17, admin seulement). Table absente :
+// modeles par defaut. Table illisible : modeles par defaut aussi, avec
+// `illisible`, pour que l'ecran ne les prenne pas pour ceux de Julien (I133).
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
@@ -9,7 +10,7 @@ import { isTemplatePart, type TemplateBlock, type TemplatePart } from "@/lib/lis
 import { LISTING_LANGS, type ListingLang } from "@/lib/listing/listing-data";
 import type { ListingTemplates, ListingVocab } from "@/lib/listing/generate";
 import type { SearchTemplates, SearchVocab } from "@/lib/searches/search";
-
+import { isMissingRelation } from "@/lib/pilotage/controle-core";
 
 export type ListingSample = { city: string; qualifier: string; ambiance: string; highlights: string; rooms_ground: string; rooms_floor: string; search_communes: string; search_criteria: string };
 
@@ -22,6 +23,8 @@ export type LangModel = {
   search: { templates: SearchTemplates; defaults: SearchTemplates; vocab: SearchVocab };
   /** Pieces modifiees par Julien (ecart au modele par defaut). */
   overridden: TemplatePart[];
+  /** Vrai si les modifications de Julien n'ont pas pu etre lues. */
+  illisible?: boolean;
 };
 
 export type ListingModels = Record<ListingLang, LangModel>;
@@ -47,12 +50,16 @@ async function defaultsFor(lang: ListingLang): Promise<Omit<LangModel, "template
 export async function loadListingModels(): Promise<ListingModels> {
   const base = await Promise.all(LISTING_LANGS.map((l) => defaultsFor(l)));
   let rows: { lang: string; part: string; body: string }[] = [];
+  let illisible = false;
   try {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.from("listing_templates").select("lang, part, body");
-    if (error) console.error("[listing] modeles : lecture impossible, modeles par defaut", { code: error.code ?? null });
-    else rows = (data as typeof rows | null) ?? [];
+    if (error) {
+      illisible = !isMissingRelation(error.code);
+      console.error("[listing] modeles : lecture impossible, modeles par defaut", { code: error.code ?? null });
+    } else rows = (data as typeof rows | null) ?? [];
   } catch (e) {
+    illisible = true;
     console.error("[listing] modeles : lecture impossible", e instanceof Error ? e.message : String(e));
   }
   const out = {} as ListingModels;
@@ -70,7 +77,7 @@ export async function loadListingModels(): Promise<ListingModels> {
       else if (r.part === "search") search.templates.body = r.body;
       else templates.blocks[r.part] = r.body;
     }
-    out[lang] = { ...d, templates, search, overridden };
+    out[lang] = { ...d, templates, search, overridden, ...(illisible ? { illisible } : {}) };
   });
   return out;
 }

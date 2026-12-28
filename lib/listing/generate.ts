@@ -6,8 +6,11 @@
 // modele de la langue (titre, tronc commun, bloc de la famille) et le
 // vocabulaire de la langue. Aucune valeur n'est inventee : un champ vide
 // donne une valeur vide, et le segment [[...]] qui la contient disparait.
+// Une seule exception (etape 0, dec. 2026) : une location sans date de
+// disponibilite est annoncee « disponible immediatement » ; l'aide sous le
+// champ de l'admin le dit.
 import { familyOf, fieldVisible, templateBlockOf, type ListingFamily, type TemplateBlock } from "@/lib/listing/families";
-import type { LevelKind, ListingData, ListingLang, ListingLevel } from "@/lib/listing/listing-data";
+import type { ListingData, ListingLang, ListingLevel } from "@/lib/listing/listing-data";
 import {
   agree,
   deAdjective,
@@ -82,7 +85,7 @@ const pos = (n: number | null | undefined): n is number => typeof n === "number"
 export function parseFloor(floor: string | null | undefined): number | null {
   const s = String(floor ?? "").trim().toLowerCase();
   if (!s) return null;
-  if (/^(0|rdc|rez|rez-de-chauss[ée]e|eg|erdgeschoss|ground)/.test(s)) return 0;
+  if (/^(0+(?!\d)|rdc|rez|rez-de-chauss[ée]e|eg|erdgeschoss|ground)/.test(s)) return 0;
   const m = /^(\d{1,3})/.exec(s);
   return m ? Number(m[1]) : null;
 }
@@ -312,5 +315,3 @@ export function generateEnding(
   const ending = templateEnding(generateListing(cols, data, lang, templates, vocab).text, markers);
   return ending ? textToHtml(ending) : "";
 }
-
-export const LEVEL_KIND_ORDER: LevelKind[] = ["basement", "ground", "garden", "floor", "mezzanine", "attic"];
