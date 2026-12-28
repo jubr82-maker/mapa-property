@@ -99,6 +99,27 @@ await test("I97 : chaque commune officielle a sa carte, jamais tout le pays", as
   assert.equal(resolveGeo("Metz", "FR")?.level, "country");
   assert.equal(resolveGeo("Lieu inconnu", "LU")?.level, "country");
 });
+await test("I188 : espace vendeur, base en panne : la page ne dit jamais « lien invalide »", () => {
+  const s = lire("app/[locale]/espace-vendeur/[jeton]/page.tsx");
+  assert.ok(!/catch\(\(\) => \(\{ etat: "invalide"/.test(s), "erreur prise pour un lien invalide");
+  assert.match(s, /panne: "lecture_indisponible"/);
+  for (const l of ["fr", "en", "de"]) assert.ok(JSON.parse(lire(`messages/${l}.json`)).espace_vendeur.lecture_indisponible, l);
+});
+await test("B14 : un e-mail ou un numero tape dans le champ Ville n'entre jamais dans l'adresse", async () => {
+  const { mettreVille } = await import("../lib/ui/ville-adresse");
+  const adresse = (saisie: string) => {
+    const sp = new URLSearchParams();
+    const garde = mettreVille(sp, saisie);
+    return [sp.toString(), garde];
+  };
+  for (const s of ["client.exemple@domaine-test.lu", "000 000 001", "Client Exemple 00.00.00", "+352 000 000"]) assert.deepEqual(adresse(s), ["q=%3F", undefined], s);
+  for (const s of ["Esch-sur-Alzette", "Belair, Merl", "L-3450 Dudelange", "Paris 16"]) assert.deepEqual(adresse(` ${s} `), [new URLSearchParams({ city: s }).toString(), s]);
+  assert.deepEqual(adresse("  "), ["", undefined]);
+  for (const f of ["components/home/SearchBar.tsx", "components/property/FilterBar.tsx"]) {
+    assert.match(lire(f), /mettreVille\(/, f);
+    assert.ok(!/set\("city"/.test(lire(f)), f);
+  }
+});
 await test("I129 : une traduction vide laisse la place au francais", async () => {
   const { pickLang } = await import("../lib/types");
   const r = { title_fr: "Maison", title_en: "", title_de: "  ", note_fr: null, note_en: null, note_de: null };

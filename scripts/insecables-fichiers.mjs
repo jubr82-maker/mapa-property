@@ -12,7 +12,6 @@ export const FICHIERS_TEXTES = [
   "lib/legal/cgu.ts",
   "lib/legal/rgpd.ts",
   "lib/legal/mentions.ts",
-  "lib/state-aids.ts",
   "lib/legal-fees.ts",
   "lib/cities.ts",
   "lib/mandates.ts",

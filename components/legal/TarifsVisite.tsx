@@ -11,7 +11,7 @@ import { typographie } from "@/lib/format/typographie";
 /** `tarifs` null : illisibles, chaque ligne dit « Tarif communique sur demande ». */
 export function TarifsVisite({ langue, tarifs }: { langue: ReplyLang; tarifs: Tarifs | null }) {
   const m = textesEstimation(langue).tarifs_visite;
-  const surface = (texte: string, m2: number) => texte.replace("{m2} m²", formatWithUnit(m2, "m²", langue));
+  const surface = (texte: string, m2: number) => texte.replace(/\{m2\}\s?m²/, formatWithUnit(m2, "m²", langue));
   const lignes: [string, number | undefined][] = [
     [surface(m.appartement, SEUILS_M2.appartement), tarifs?.appartement],
     [surface(m.maison, SEUILS_M2.maison), tarifs?.maison],

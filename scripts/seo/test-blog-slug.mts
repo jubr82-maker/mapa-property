@@ -73,7 +73,8 @@ test("sitemap : chaque article publie, revalide toutes les heures et a chaque en
   // Sitemaps par type (nov. 2026) : index et fichier "journal".
   assert.ok(read("app/sitemap.xml/route.ts").includes("export const revalidate = 2592000;") && read("app/sitemaps/[file]/route.ts").includes("export const revalidate = 2592000;"));
   assert.ok(read("lib/revalidate-property.ts").includes('revalidateSitemaps(["journal"]);'));
-  assert.ok(read("lib/sitemaps.ts").includes("fetchAllBlogPosts()"));
+  // Lecture sans repli (audit I113) : jamais un plan du site vide pendant une panne.
+  assert.ok(read("lib/sitemaps.ts").includes("fetchAllBlogPostsStrict()") && !read("lib/sitemaps.ts").includes("fetchAllBlogPosts()"));
 });
 
 test("SQL 26 : une seule valeur modifiee, garde-fous, a executer apres la mise en ligne", () => {

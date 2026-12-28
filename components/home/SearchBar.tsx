@@ -5,6 +5,7 @@ import { formatPriceCompact } from "@/lib/format/numbers";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { sortedCountries } from "@/lib/geo/countries";
+import { mettreVille } from "@/lib/ui/ville-adresse";
 import { TypeFilterMultiSelect } from "@/components/property/TypeFilterMultiSelect";
 
 /** Texte libre : meme longueur que /api/search-ia, qui refuse au-dela. */
@@ -50,7 +51,7 @@ export function SearchBar() {
     const params = new URLSearchParams();
     // Sprint UI-MAI : country optionnel (vide -> tous pays).
     if (country) params.set("country", country);
-    if (city.trim()) params.set("city", city.trim());
+    mettreVille(params, city);
     // Sprint C13-ter : multi-select types (comma-separated dans l'URL).
     if (types.length > 0) params.set("types", types.join(","));
     if (budget) params.set("budget_max", budget);

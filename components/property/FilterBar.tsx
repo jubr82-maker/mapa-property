@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { sortedCountries } from "@/lib/geo/countries";
+import { mettreVille } from "@/lib/ui/ville-adresse";
 import { TypeFilterMultiSelect } from "@/components/property/TypeFilterMultiSelect";
 import { track } from "@/lib/tracking/track";
 
@@ -73,7 +74,7 @@ export function FilterBar() {
     }
     // Sprint UI-MAI : country optionnel (vide -> pas de filtre pays).
     if (country) sp.set("country", country);
-    if (city.trim()) sp.set("city", city.trim());
+    const ville = mettreVille(sp, city);
     // Sprint C13-ter : url types= seulement si au moins 1 case cochée.
     if (types.length > 0) sp.set("types", types.join(","));
     if (transaction) sp.set("transaction", transaction);
@@ -84,7 +85,7 @@ export function FilterBar() {
     // déjà géré dans track() lui-même.
     track("search_query", {
       country: country || undefined,
-      city: city.trim() || undefined,
+      city: ville,
       types: types.length > 0 ? types : undefined,
       transaction: transaction || undefined,
       budget_max: budget ? Number(budget) : undefined,
@@ -138,6 +139,7 @@ export function FilterBar() {
         <Field label={tSearch("city")} large>
           <input
             type="text"
+            maxLength={120}
             value={city}
             onChange={(e) => setCity(e.target.value)}
             placeholder={tSearch("city_ph")}

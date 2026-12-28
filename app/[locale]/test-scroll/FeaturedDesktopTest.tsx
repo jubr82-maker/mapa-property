@@ -17,6 +17,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { useLocale } from "next-intl";
 import { Valeur } from "@/components/ui/Valeur";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
@@ -232,6 +233,7 @@ function TestCard({
   coverTitle: string;
   coverSubtitle: string;
 }) {
+  const locale = useLocale();
   const isOffmarket = item.kind === "offmarket";
   const href = isOffmarket
     ? `/off-market/${item.id}`
@@ -266,7 +268,7 @@ function TestCard({
             className="absolute inset-0"
             style={{
               background:
-                "radial-gradient(circle at center, #262A1F 0%, #1F221A 100%)",
+                "radial-gradient(circle at center, color-mix(in srgb, var(--bg-contrast) 97%, white) 0%, var(--bg-contrast) 100%)",
             }}
           />
         )}
@@ -274,9 +276,9 @@ function TestCard({
           <span
             className="absolute right-3 top-3 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.15em] backdrop-blur"
             style={{
-              backgroundColor: "rgba(224, 175, 110, 0.15)",
-              borderColor: "rgba(224, 175, 110, 0.5)",
-              color: "#e0af6e",
+              backgroundColor: "color-mix(in srgb, var(--copper) 15%, transparent)",
+              borderColor: "color-mix(in srgb, var(--copper) 50%, transparent)",
+              color: "var(--copper)",
             }}
           >
             {offmarketEyebrow}
@@ -309,7 +311,7 @@ function TestCard({
         </h3>
         <div className="mt-auto flex items-baseline justify-between gap-3">
           <p className="font-display text-lg font-bold gold-text">
-            {item.price ? formatPrice(item.price, "fr") : priceOnDemandLabel("fr")}
+            {item.price ? formatPrice(item.price, locale) : priceOnDemandLabel(locale)}
           </p>
           {(item.surface || item.bedrooms) && (
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">

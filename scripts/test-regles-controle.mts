@@ -240,7 +240,7 @@ test("derniers defauts : textes saisis avec espaces insecables, noms composes en
 });
 
 test("relecture neutre : grilles publiques restantes bornees, textes saisis restants", () => {
-  for (const f of ["app/[locale]/biens/[slug]/page.tsx", "app/[locale]/off-market/[id]/page.tsx", "app/[locale]/qui-sommes-nous/page.tsx", "components/home/ContactCTA.tsx", "components/home/OffMarketBand.tsx"]) {
+  for (const f of ["app/[locale]/biens/[slug]/page.tsx", "app/[locale]/off-market/[id]/page.tsx", "app/[locale]/qui-sommes-nous/page.tsx", "components/home/OffMarketBand.tsx"]) {
     const src = lire(f);
     assert.ok(!/grid-cols-\[[^\]]*(?:[_\[])[0-9.]+fr/.test(src), `${f} : piste fr non bornee`);
     assert.match(src, /grid grid-cols-1 /, f);

@@ -8,6 +8,7 @@ import { withPageMessages } from "@/components/i18n/withPageMessages";
 import { DemandeAction } from "@/components/vendeur/DemandeAction";
 import { formatDateOnly, formatDateTime } from "@/lib/datetime";
 import { formatNumber } from "@/lib/format/numbers";
+import { safeError } from "@/lib/security/safe-log";
 import { supabaseService } from "@/lib/supabase-service";
 import { ouvrirEspace, type EspaceVendeur, type Locale } from "@/lib/vendeur/espace";
 
@@ -19,18 +20,24 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: `${t("titre")}, MAPA Property`, robots: { index: false, follow: false }, referrer: "no-referrer", openGraph: null, twitter: null };
 }
 
+/** Une panne n'est jamais un « lien invalide » : le vendeur jetterait un lien bon. */
+const REFUS = { limite: "trop_essais", invalide: "lien_invalide", panne: "lecture_indisponible" } as const;
+
 async function EspaceVendeurPage({ params }: { params: Promise<{ locale: string; jeton: string }> }) {
   const { locale, jeton } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "espace_vendeur" });
   const l: Locale = locale === "en" || locale === "de" ? locale : "fr";
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const r = await ouvrirEspace(supabaseService(), jeton, ip, l).catch(() => ({ etat: "invalide" as const }));
+  const r = await ouvrirEspace(supabaseService(), jeton, ip, l).catch((e) => {
+    console.error("[espace-vendeur] page", safeError(e));
+    return { etat: "panne" as const };
+  });
   return (
     <div className="page-marges pt-28 pb-20 lg:pt-36">
       <div className="page-large">
         <h1 className="t-h1 break-words">{t("titre")}</h1>
-        {r.etat === "ok" ? <Contenu e={r.espace} l={l} jeton={jeton} /> : <p className="mt-6 text-lg text-ink break-words" role="alert">{t(r.etat === "limite" ? "trop_essais" : "lien_invalide")}</p>}
+        {r.etat === "ok" ? <Contenu e={r.espace} l={l} jeton={jeton} /> : <p className="mt-6 text-lg text-ink break-words" role="alert">{t(REFUS[r.etat])}</p>}
       </div>
     </div>
   );
