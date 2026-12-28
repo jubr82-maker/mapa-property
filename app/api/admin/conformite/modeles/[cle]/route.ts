@@ -54,7 +54,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ cle: str
   let doc: Document;
   let nom: string;
   if (modele === "nomination" || modele === "politique" || modele === "evaluation") {
-    const { reglages } = await lireReglages(svc);
+    // Reglages ou chiffres illisibles (IA18) : aucun document faux n'est rendu.
+    const { reglages, illisible } = await lireReglages(svc);
+    if (illisible) return NextResponse.json({ ok: false, erreur: "lecture" }, { status: 503, headers: NO_STORE });
     const d: DonneesOrganisation = {
       responsable: reglages?.responsable_nom ?? null,
       suppleant: reglages?.suppleant_nom ?? null,
@@ -66,6 +68,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ cle: str
     if (modele === "evaluation") {
       const annee = Number(jourLux(maintenant).slice(0, 4));
       const c = await lireChiffresAnnee(svc, annee);
+      if (!c) return NextResponse.json({ ok: false, erreur: "lecture" }, { status: 503, headers: NO_STORE });
       const pct = (n: number | null) => (n === null ? NON_CALCULE : formatPercent(n, "fr"));
       d.chiffres = {
         ventes: nombre(c.ventes, "fr"),

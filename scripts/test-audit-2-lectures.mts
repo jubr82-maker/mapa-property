@@ -92,7 +92,7 @@ await test("I165 : alertes illisibles, comptees comme ouvertes pour le responsab
   assert.equal(await Do.alerteOuverteSurAffaire(svc, "autre@domaine-test.lu", AFFAIRE), undefined);
 });
 await test("I164, I155 : doublon trouve au-dela de 1 000 contacts ; doublons illisibles, rien n'est cree", async () => {
-  const tel = "+352 621 000 999";
+  const tel = "+352 621 000 099";
   db.tables.crm_contacts = Array.from({ length: 1005 }, (_, i) => ({ id: `x${i}`, reference: `C-2025-${String(i + 1).padStart(4, "0")}`, nom: null, prenom: null, empreinte_telephone: null, empreinte_email: null }));
   Object.assign(db.tables.crm_contacts[1004], preparerContact({ telephone: tel }));
   const saisie = { type_contact: "personne_physique" as const, nom: "Exemple", telephone: tel };
@@ -111,6 +111,98 @@ await test("I164, I155 : doublon trouve au-dela de 1 000 contacts ; doublons ill
   panne.tables.add("crm_contacts");
   assert.deepEqual(await Do.creerContact(svc, saisie), { ok: false, erreur: "lecture" });
   assert.equal(db.tables.crm_contacts.length, 1005);
+});
+
+// --- IA18 : espace conformite, une panne n'est jamais « pret » ni « 0 » -------
+const Espace = (await import("../app/admin/conformite/page")).default;
+type Props = import("../app/admin/conformite/_components/EspaceView").EspaceProps;
+const jour = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const semerEspace = () => {
+  for (const t of Object.keys(db.tables)) db.tables[t] = [];
+  Object.assign(db.tables, {
+    conformite_reglages: [{ id: 1, responsable_nom: "Gérant Test", suppleant_email: "suppleant@domaine-test.lu", nomination_signee_le: jour(-10), goaml_acces_le: jour(-10), politique_approuvee_le: jour(-10), evaluation_risques_le: jour(-10) }],
+    sanctions_listes: ["ue", "onu"].map((liste) => ({ id: liste, liste, version: "v", telecharge_le: new Date().toISOString(), nb_entrees: 5, active: true })),
+    registre_formations: [{ id: "f", date_formation: jour(-5) }],
+    registre_controles_internes: [{ id: "c", date_controle: jour(-5) }],
+  });
+};
+const props = async (): Promise<Props> => {
+  const e = (await Espace()) as unknown as { props: { children: { props: Props }[] } };
+  return e.props.children[1].props;
+};
+await test("IA18 : tout est lu et a jour, 9 points sur 9", async () => {
+  semerEspace();
+  const p = await props();
+  assert.deepEqual(p.bilan, { prets: 9, total: 9, urgent: null });
+  assert.equal(p.illisibles?.length, 0);
+});
+await test("IA18 : chaque lecture en panne rend ses points « lecture impossible », jamais prets", async () => {
+  const attendus: Record<string, string[]> = {
+    conformite_reglages: ["nomination", "politique", "evaluation", "goaml"],
+    kyc_dossiers: ["dossiers", "filtrage"],
+    kyc_filtrages: ["filtrage"],
+    crm_affaires: ["societes"],
+    crm_parties: ["societes"],
+    kyc_beneficiaires: ["societes"],
+    registre_formations: ["registres"],
+    registre_controles_internes: ["registres"],
+    sanctions_listes: ["listes"],
+  };
+  for (const [table, cles] of Object.entries(attendus)) {
+    semerEspace();
+    panne.tables.clear();
+    panne.tables.add(table);
+    const p = await props();
+    assert.deepEqual(p.points.filter((x) => x.statut === "illisible").map((x) => x.cle), cles, table);
+    assert.ok(p.points.every((x) => x.statut !== "illisible" || x.etat !== "pret"), table);
+    assert.equal(p.bilan.prets, 9 - cles.length, table);
+    assert.ok((p.illisibles?.length ?? 0) > 0, `${table} : aucun bandeau`);
+  }
+});
+await test("IA18 : chiffres, registres, echeances, documents, actes et veille en panne, jamais « 0 » ni « aucun »", async () => {
+  const lire = async (t: string) => {
+    semerEspace();
+    panne.tables.clear();
+    panne.tables.add(t);
+    return props();
+  };
+  for (const t of ["crm_affaires", "crm_parties", "kyc_dossiers", "kyc_alertes"]) assert.equal((await lire(t)).chiffres, null, t);
+  assert.equal((await lire("registre_incidents_donnees")).registres.find((r) => r.cle === "incidents")?.statut, "illisible");
+  assert.equal((await lire("registre_reprise_dossiers")).registres.find((r) => r.cle === "reprise")?.statut, "illisible");
+  const d = await lire("kyc_dossiers");
+  for (const c of ["revues", "pieces", "conservation"]) assert.equal(d.echeances.find((e) => e.cle === c)?.statut, "illisible", c);
+  assert.equal(d.controles, null);
+  assert.equal((await lire("registre_formations")).echeances.find((e) => e.cle === "formation")?.statut, "illisible");
+  assert.ok((await lire("conformite_reglages")).documents.filter((x) => ["d07", "d08", "d02", "d03"].includes(x.cle)).every((x) => x.statut === "illisible"));
+  assert.equal((await lire("crm_affaires")).actes, null);
+  assert.equal((await lire("registre_veille")).veille, null);
+});
+await test("IA18 : plus de 1 000 dossiers, tous comptes (la base rend 1 000 lignes au plus)", async () => {
+  semerEspace();
+  const { PARTIES_DOSSIER } = await import("../lib/conformite/listes");
+  db.tables.kyc_dossiers = Array.from({ length: 1003 }, (_, i) => ({ id: `d${String(i).padStart(5, "0")}`, crm_parties: null, ...Object.fromEntries(PARTIES_DOSSIER.map((x) => [x.colonne, "a_faire"])) }));
+  const suite = globalThis.fetch;
+  globalThis.fetch = ((i: RequestInfo | URL, o?: RequestInit) => {
+    const u = new URL(String(i instanceof Request ? i.url : i));
+    if (!u.searchParams.has("limit") || Number(u.searchParams.get("limit")) > 1000) u.searchParams.set("limit", "1000");
+    return suite(u, o);
+  }) as typeof fetch;
+  try {
+    const p = await props();
+    assert.equal(p.points.find((x) => x.cle === "dossiers")?.n, 1003);
+  } finally {
+    globalThis.fetch = suite;
+  }
+});
+await test("IA18 : modele 08 prerempli refuse si les chiffres ou les reglages sont illisibles", async () => {
+  const { GET } = await import("../app/api/admin/conformite/modeles/[cle]/route");
+  const demander = () => GET(new Request("https://exemple.test/x?format=docx"), { params: Promise.resolve({ cle: "evaluation" }) });
+  for (const t of ["crm_affaires", "conformite_reglages"]) {
+    semerEspace();
+    panne.tables.clear();
+    panne.tables.add(t);
+    assert.equal((await demander()).status, 503, t);
+  }
 });
 
 console.log(`\n${ok} PASS, ${ko} FAIL`);

@@ -37,7 +37,7 @@ export default async function RegistrePage({ params }: { params: Promise<{ regis
   return (
     <>
       <AidePage route="/admin/conformite/registres/[registre]" />
-      <RegistreView slug={registre} lignes={lignes} sqlManquant={!!error && erreurSchema(error.code)} />
+      <RegistreView slug={registre} lignes={lignes} sqlManquant={!!error && erreurSchema(error.code)} illisible={!!error && !erreurSchema(error.code)} />
     </>
   );
 }

@@ -28,7 +28,7 @@ export default async function JournalConformitePage({ searchParams }: { searchPa
   return (
     <>
       <AidePage route="/admin/conformite/journal" />
-      <JournalView lignes={lignes} objet={objet} sqlManquant={!!error && erreurSchema(error.code)} />
+      <JournalView lignes={lignes} objet={objet} sqlManquant={!!error && erreurSchema(error.code)} illisible={!!error && !erreurSchema(error.code)} />
     </>
   );
 }

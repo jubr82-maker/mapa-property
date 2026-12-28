@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { codes, OBJETS_JOURNAL } from "@/lib/conformite/listes";
 import { dateHeureCourte } from "./format";
-import { BandeauSql, LiensEspace } from "./ui";
+import { BandeauIllisible, BandeauSql, LiensEspace } from "./ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { Retour } from "@/app/admin/_k/Retour";
@@ -13,7 +13,7 @@ export type LigneJournalEcran = { id: string; le: string; qui: string; objet: st
 
 const OBJETS = codes(OBJETS_JOURNAL);
 
-export function JournalView({ lignes, objet, sqlManquant }: { lignes: LigneJournalEcran[]; objet: string | null; sqlManquant: boolean }) {
+export function JournalView({ lignes, objet, sqlManquant, illisible = false }: { lignes: LigneJournalEcran[]; objet: string | null; sqlManquant: boolean; illisible?: boolean }) {
   const t = useTranslations("admin_conformite");
   const tl = useTranslations("admin_listes");
   const locale = useLocale();
@@ -30,6 +30,7 @@ export function JournalView({ lignes, objet, sqlManquant }: { lignes: LigneJourn
         <h1 className="k-h1">{t("journal.titre")}</h1>
         <p className="k-sub">{t("journal.sous")}</p>
         {sqlManquant && <BandeauSql />}
+        {illisible && <BandeauIllisible />}
       </header>
       <div className="k-cols">
         <div className="k-main">
@@ -46,8 +47,8 @@ export function JournalView({ lignes, objet, sqlManquant }: { lignes: LigneJourn
             </nav>
           </section>
           <section className="k-section">
-            <h2 className="k-h2">{t("journal.lignes", { n: lignes.length })}</h2>
-            {lignes.length === 0 && <ListeVide cle={objet ? "conformite.journal_filtre" : "conformite.journal"} />}
+            <h2 className="k-h2">{illisible ? t("illisible.etat") : t("journal.lignes", { n: lignes.length })}</h2>
+            {lignes.length === 0 && !illisible && <ListeVide cle={objet ? "conformite.journal_filtre" : "conformite.journal"} />}
             {lignes.map((l) => (
               <div key={l.id} className="k-r">
                 <span className="font-mono text-[13px]">{dateHeureCourte(l.le, locale)}</span>

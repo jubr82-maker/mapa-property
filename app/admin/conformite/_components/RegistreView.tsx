@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { etatVeille, REGISTRES, type EtatPastille, type SlugRegistre } from "@/lib/conformite/ecrans/espace";
 import { dateCourte, nombre } from "./format";
 import { RegistreForm } from "./RegistreForm";
-import { BandeauSql, LiensEspace, Pastille } from "./ui";
+import { BandeauIllisible, BandeauSql, LiensEspace, Pastille } from "./ui";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
@@ -24,7 +24,7 @@ const ETAT_VALEUR: Record<string, EtatPastille> = {
   premier_dossier: "ok", annuelle: "ok", changement_loi: "ok",
 };
 
-export function RegistreView({ slug, lignes, sqlManquant }: { slug: SlugRegistre; lignes: LigneRegistreEcran[]; sqlManquant: boolean }) {
+export function RegistreView({ slug, lignes, sqlManquant, illisible = false }: { slug: SlugRegistre; lignes: LigneRegistreEcran[]; sqlManquant: boolean; illisible?: boolean }) {
   const t = useTranslations("admin_conformite");
   const tl = useTranslations("admin_listes");
   const locale = useLocale();
@@ -57,6 +57,7 @@ export function RegistreView({ slug, lignes, sqlManquant }: { slug: SlugRegistre
         <h1 className="k-h1">{t(`registres.pages.${cle}.titre`)}</h1>
         <p className="k-sub">{t(`registres.pages.${cle}.sous`)}</p>
         {sqlManquant && <BandeauSql />}
+        {illisible && <BandeauIllisible />}
       </header>
       <div className="k-cols">
         <div className="k-main">
@@ -65,8 +66,8 @@ export function RegistreView({ slug, lignes, sqlManquant }: { slug: SlugRegistre
             <RegistreForm slug={slug} />
           </section>
           <section className="k-section">
-            <h2 className="k-h2">{t("registres.lignes", { n: lignes.length })}</h2>
-            {lignes.length === 0 && <ListeVide cle="conformite.registre" />}
+            <h2 className="k-h2">{illisible ? t("illisible.etat") : t("registres.lignes", { n: lignes.length })}</h2>
+            {lignes.length === 0 && !illisible && <ListeVide cle="conformite.registre" />}
             {lignes.map((l) => {
               const titre = valeur(def.affichage.titre, l[def.affichage.titre]) || (typeof l.affaire_reference === "string" ? l.affaire_reference : "") || t("registres.sans_titre");
               const sous = def.affichage.sous ? valeur(def.affichage.sous, l[def.affichage.sous]) : "";

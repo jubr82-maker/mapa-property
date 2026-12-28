@@ -108,7 +108,8 @@ export type ActionLigne =
  * `libelle` : cle de traduction admin_conformite.actions.points.<libelle>.
  */
 export function actionDuPoint(p: PointAED): { acteur: Acteur; libelle: string; action: ActionLigne } | null {
-  if (p.etat === "pret") return null;
+  // Lecture impossible (IA18) : on ne sait pas quoi faire, aucune action proposee.
+  if (p.etat === "pret" || p.statut === "illisible") return null;
   const parPoint: Record<CleAED, () => { acteur: Acteur; libelle: string; action: ActionLigne }> = {
     nomination: () => ({ acteur: "gerant", libelle: "nomination", action: { type: "signer", document: "nomination" } }),
     politique: () => ({ acteur: "gerant", libelle: "politique", action: { type: "signer", document: "politique" } }),

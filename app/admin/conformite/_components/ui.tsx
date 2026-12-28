@@ -22,14 +22,16 @@ export function listesParSource(listes: EtatListe[]): { liste: "ue" | "onu"; lig
   }));
 }
 
-export function EtatListesSanctions({ listes, bouton }: { listes: EtatListe[]; bouton?: ReactNode }) {
+/** listes null : lecture impossible, jamais « jamais telechargee » (IA18). */
+export function EtatListesSanctions({ listes, bouton }: { listes: EtatListe[] | null; bouton?: ReactNode }) {
   const t = useTranslations("admin_conformite");
   const locale = useLocale();
   return (
     <section className="k-section" id="listes-sanctions">
       <h2 className="k-h3">{t("listes.titre")}</h2>
       <p className="k-note">{t("listes.sous")}</p>
-      {listesParSource(listes).map(({ liste, ligne }) => (
+      {!listes && <Pastille etat="warn">{t("illisible.etat")}</Pastille>}
+      {(listes ? listesParSource(listes) : []).map(({ liste, ligne }) => (
         <div key={liste} className="k-r k-r2">
           <span>
             <strong>{t(`listes.${liste}`)}</strong>
@@ -71,6 +73,17 @@ export function LiensEspace({ courant }: { courant?: "reglages" | "journal" | "e
         </Link>
       )}
     </section>
+  );
+}
+
+/** Lecture impossible (IA24) : jamais presentee comme une liste vide. */
+export function BandeauIllisible() {
+  const t = useTranslations("admin_conformite");
+  return (
+    <div className="k-band k-band-noir" role="alert" data-lecture-impossible>
+      <strong>{t("illisible.etat")}</strong>
+      <span><TexteEntier texte={t("illisible.page")} /></span>
+    </div>
   );
 }
 

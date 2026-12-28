@@ -31,8 +31,13 @@ import type { EcheanceActes } from "@/lib/conformite/actes";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 
+/** Groupes de donnees qu'une panne peut rendre illisibles (bandeau IA18). */
+export type LectureEspace = "reglages" | "listes" | "signatures" | "dossiers" | "societes" | "affaires" | "alertes" | "registres";
+
 export type EspaceProps = {
   sqlManquant: boolean;
+  /** Donnees qui n'ont pas pu etre lues : leurs points ne sont jamais « prets ». */
+  illisibles?: LectureEspace[];
   /** Table des documents signes ou colonnes de relecture absentes (SQL 52). */
   sql52?: boolean;
   bilan: { prets: number; total: number; urgent: CleAED | null };
@@ -49,13 +54,14 @@ export type EspaceProps = {
     noticeRelueLe?: string | null;
   };
   documents: DocumentReference[];
-  chiffres: ChiffresAnnee;
+  /** null : lecture impossible. */
+  chiffres: ChiffresAnnee | null;
   registres: CompteRegistre[];
   echeances: Echeance[];
   /** Documents exacts : acte notarie ou entree dans les lieux (alerte 15 jours avant, client non valide). */
-  actes?: EcheanceActes;
-  veille: LigneVeille[];
-  listes: EtatListe[];
+  actes?: EcheanceActes | null;
+  veille: LigneVeille[] | null;
+  listes: EtatListe[] | null;
   /** Listes jamais telechargees et listes de plus de 48 heures. */
   fraicheur?: { jamais: ListeSanctions[]; anciennes: ListeSanctions[] };
   signatures?: Partial<Record<CleDocumentSigne, Signature>>;
@@ -91,6 +97,9 @@ export function EspaceView(p: EspaceProps) {
   const t = useTranslations("admin_conformite");
   const locale = useLocale();
   const pret = p.bilan.prets === p.bilan.total;
+  const illisibles = p.illisibles ?? [];
+  const reglagesKo = illisibles.includes("reglages");
+  const impossible = <Pastille etat="warn">{t("illisible.etat")}</Pastille>;
   const gerant = p.organisation.responsableNom ?? t("org.non_renseigne");
   const signatures = p.signatures ?? {};
   const aujourdhui = p.aujourdhui ?? "";
@@ -103,16 +112,19 @@ export function EspaceView(p: EspaceProps) {
 
   // Chiffres de l'annee : « Non calcule » vient toujours avec sa raison.
   const parClients = (n: number | null) => (n === null ? null : t("kpi.pct", { n }));
-  const kpis: { v: string | null; l: string; raison?: "chiffre" | "aucun_client" }[] = [
-    { v: nombre(p.chiffres.ventes, locale), l: t("kpi.ventes") },
-    { v: nombre(p.chiffres.locations, locale), l: t("kpi.locations", { n: p.chiffres.locations10000 }) },
-    { v: parClients(p.chiffres.pctSocietes), l: t("kpi.societes"), raison: "aucun_client" },
-    { v: parClients(p.chiffres.pctNonResidents), l: t("kpi.non_residents"), raison: "chiffre" },
-    { v: parClients(p.chiffres.pctDistance), l: t("kpi.distance"), raison: "aucun_client" },
-    { v: p.chiffres.pays === null ? null : nombre(p.chiffres.pays, locale), l: t("kpi.pays"), raison: "chiffre" },
-    { v: p.chiffres.prixMax === null ? t("kpi.aucun_prix") : montantCourt(p.chiffres.prixMax, locale), l: t("kpi.prix_max") },
-    { v: nombre(p.chiffres.declarationsCrf, locale), l: t("kpi.crf") },
-  ];
+  const c = p.chiffres;
+  const kpis: { v: string | null; l: string; raison?: "chiffre" | "aucun_client" }[] = !c
+    ? []
+    : [
+        { v: nombre(c.ventes, locale), l: t("kpi.ventes") },
+        { v: nombre(c.locations, locale), l: t("kpi.locations", { n: c.locations10000 }) },
+        { v: parClients(c.pctSocietes), l: t("kpi.societes"), raison: "aucun_client" },
+        { v: parClients(c.pctNonResidents), l: t("kpi.non_residents"), raison: "chiffre" },
+        { v: parClients(c.pctDistance), l: t("kpi.distance"), raison: "aucun_client" },
+        { v: c.pays === null ? null : nombre(c.pays, locale), l: t("kpi.pays"), raison: "chiffre" },
+        { v: c.prixMax === null ? t("kpi.aucun_prix") : montantCourt(c.prixMax, locale), l: t("kpi.prix_max") },
+        { v: nombre(c.declarationsCrf, locale), l: t("kpi.crf") },
+      ];
   const raisons = [...new Set(kpis.filter((k) => k.v === null && k.raison).map((k) => k.raison!))];
 
   /** Etat signe : « Signee le JJ/MM/AAAA par ... » et lien vers le document. */
@@ -124,6 +136,7 @@ export function EspaceView(p: EspaceProps) {
   };
 
   const actionPoint = (x: PointAED): ReactNode => {
+    if (x.statut === "illisible") return null;
     const a = actionDuPoint(x);
     if (!a) {
       if (x.cle === "nomination" || x.cle === "politique" || x.cle === "evaluation") {
@@ -203,6 +216,12 @@ export function EspaceView(p: EspaceProps) {
             <BoutonListes vif />
           </div>
         )}
+        {illisibles.length > 0 && (
+          <div className="k-band k-band-noir" role="alert" data-lecture-impossible>
+            <strong><TexteEntier texte={t("illisible.titre", { quoi: illisibles.map((x) => t(`illisible.groupes.${x}`)).join(", ") })} /></strong>
+            <span><TexteEntier texte={t("illisible.texte")} /></span>
+          </div>
+        )}
         {p.sqlManquant && <BandeauSql />}
         {p.sql52 && (
           <div className="k-band k-band-gris" role="status">
@@ -213,7 +232,7 @@ export function EspaceView(p: EspaceProps) {
       </header>
 
       <VerifierNom
-        listes={p.listes.filter((l) => l.active).map((l) => ({ liste: l.liste, telechargeLe: l.telecharge_le }))}
+        listes={(p.listes ?? []).filter((l) => l.active).map((l) => ({ liste: l.liste, telechargeLe: l.telecharge_le }))}
         jamais={fraicheur.jamais}
         controles={p.controles ?? null}
       />
@@ -230,13 +249,13 @@ export function EspaceView(p: EspaceProps) {
 
           <section className="k-section">
             <h2 className="k-h2">{t("org.titre")}</h2>
-            <Ligne titre={t("org.responsable")} etat={<strong>{p.organisation.responsableNom ?? t("org.non_renseigne")}</strong>} />
-            <Ligne titre={t("org.suppleant")} etat={<strong>{p.organisation.suppleantNom ?? t("org.non_renseigne")}</strong>} />
+            <Ligne titre={t("org.responsable")} etat={reglagesKo ? impossible : <strong>{p.organisation.responsableNom ?? t("org.non_renseigne")}</strong>} />
+            <Ligne titre={t("org.suppleant")} etat={reglagesKo ? impossible : <strong>{p.organisation.suppleantNom ?? t("org.non_renseigne")}</strong>} />
             <Ligne
               titre={t("org.nomination")}
-              etat={nomination.texte ? <Pastille etat="ok">{nomination.texte}</Pastille> : <Pastille etat="todo">{t("org.a_signer")}</Pastille>}
+              etat={nomination.texte ? <Pastille etat="ok">{nomination.texte}</Pastille> : reglagesKo ? impossible : <Pastille etat="todo">{t("org.a_signer")}</Pastille>}
               action={
-                nomination.texte ? (
+                reglagesKo && !nomination.texte ? null : nomination.texte ? (
                   nomination.lien && (
                     <a className="k-a" href={nomination.lien}>
                       {t("actions.voir_signe")}
@@ -252,9 +271,9 @@ export function EspaceView(p: EspaceProps) {
             <Ligne
               id="org-goaml"
               titre={<TexteEntier texte={t("org.goaml")} />}
-              note={!p.organisation.goamlLe ? t("actions.points.goaml") : !p.organisation.suppleantPret ? t("actions.suppleant_sql") : undefined}
-              etat={p.organisation.goamlLe ? <Pastille etat="ok">{dateCourte(p.organisation.goamlLe, locale)}</Pastille> : <Pastille etat="todo">{t("org.a_renseigner")}</Pastille>}
-              action={<DateEnLigne champ="goaml_acces_le" valeur={p.organisation.goamlLe} libelle={t("org.goaml")} />}
+              note={reglagesKo ? undefined : !p.organisation.goamlLe ? t("actions.points.goaml") : !p.organisation.suppleantPret ? t("actions.suppleant_sql") : undefined}
+              etat={reglagesKo ? impossible : p.organisation.goamlLe ? <Pastille etat="ok">{dateCourte(p.organisation.goamlLe, locale)}</Pastille> : <Pastille etat="todo">{t("org.a_renseigner")}</Pastille>}
+              action={reglagesKo ? null : <DateEnLigne champ="goaml_acces_le" valeur={p.organisation.goamlLe} libelle={t("org.goaml")} />}
             />
           </section>
 
@@ -266,7 +285,9 @@ export function EspaceView(p: EspaceProps) {
               const etat = s?.texte && d.etat === "ok" ? <Pastille etat="ok">{s.texte}</Pastille> : <Pastille etat={d.etat}>{t(`docs.statuts.${d.statut}`, { date: dateCourte(d.date ?? null, locale), version: d.version ?? "" })}</Pastille>;
               let note: ReactNode = t(`docs.${d.cle}.note`);
               let action: ReactNode = null;
-              if (doc) {
+              // Lecture impossible : ni date a saisir par-dessus, ni signature a redemander.
+              if (d.statut === "illisible") action = null;
+              else if (doc) {
                 const ok = d.etat === "ok";
                 action = ok ? (
                   s?.lien && (
@@ -329,7 +350,7 @@ export function EspaceView(p: EspaceProps) {
 
           <section className="k-section">
             <h2 className="k-h2">{t("kpi.titre")}</h2>
-            <p className="k-sub">{t("kpi.sous", { annee: p.chiffres.annee })}</p>
+            {c ? <p className="k-sub">{t("kpi.sous", { annee: c.annee })}</p> : impossible}
             <div className="k-kpis">
               {kpis.map((k) => (
                 <div key={k.l} className="k-kpi">
@@ -399,7 +420,8 @@ export function EspaceView(p: EspaceProps) {
             {p.echeances.map((e) => {
               const rien = e.etat === "na";
               let action: ReactNode = null;
-              if (e.cle === "formation" && e.etat !== "ok")
+              if (e.statut === "illisible") action = null;
+              else if (e.cle === "formation" && e.etat !== "ok")
                 action = (
                   <Link className="k-btn k-btn-orange k-btn-sm" href={lienAjouter("formations")}>
                     <span><TexteEntier texte={`${t("actions.echeances.formation")} : ${t("actions.ajouter")}`} /></span>
@@ -434,7 +456,8 @@ export function EspaceView(p: EspaceProps) {
                 />
               );
             })}
-                      {p.actes ? (
+            {p.actes === null && <Ligne titre={t("actes.titre")} etat={impossible} />}
+            {p.actes ? (
               <Ligne
                 titre={t("actes.titre")}
                 etat={
@@ -466,8 +489,9 @@ export function EspaceView(p: EspaceProps) {
                 {t("actions.ajouter")}
               </Link>
             </div>
-            {p.veille.length === 0 && <ListeVide cle="conformite.veille" />}
-            {p.veille.map((v) => {
+            {p.veille === null && impossible}
+            {p.veille?.length === 0 && <ListeVide cle="conformite.veille" />}
+            {(p.veille ?? []).map((v) => {
               const e = etatVeille(v);
               return (
                 <Ligne

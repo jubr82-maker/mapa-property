@@ -12,6 +12,7 @@ import {
   AUTORITES, codes, estDans, ETATS_REPRISE, GRAVITES_INCIDENT, RESULTATS_CONTROLE, TYPES_FORMATION,
   type EtatPartie, type ListeSanctions, type Liste,
 } from "@/lib/conformite/listes";
+import { luxembourgIsoDate } from "@/lib/datetime";
 
 // ---------------------------------------------------------------------------
 // Dates (jour de Luxembourg, format AAAA-MM-JJ)
@@ -21,7 +22,7 @@ const JOUR = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Jour civil a Luxembourg : AAAA-MM-JJ. */
 export function jourLux(d: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  return luxembourgIsoDate(d);
 }
 
 /** Date AAAA-MM-JJ valide (le 31/02 est refuse). */
@@ -105,7 +106,7 @@ export type EtatPoint = "pret" | "a_faire" | "a_verifier";
 /** Code du libelle affiche dans la pastille (traduit : admin_conformite.statuts). */
 export type StatutPoint =
   | "pret" | "a_signer" | "a_approuver" | "a_completer" | "a_revoir" | "incomplets" | "societes_incompletes"
-  | "sans_filtrage" | "manque" | "formations_vides" | "formation_ancienne" | "controles_vides" | "listes_absentes" | "listes_anciennes";
+  | "sans_filtrage" | "manque" | "formations_vides" | "formation_ancienne" | "controles_vides" | "listes_absentes" | "listes_anciennes" | "illisible";
 export type PointAED = { cle: CleAED; etat: EtatPoint; statut: StatutPoint; n?: number };
 
 export type EntreePoints = {
@@ -119,6 +120,8 @@ export type EntreePoints = {
   dernierControle: string | null;
   listes: EtatListe[];
   maintenant: Date;
+  /** Points dont une lecture a echoue (IA18) : « lecture impossible », jamais prets. */
+  illisibles?: ReadonlySet<CleAED>;
 };
 
 export const DELAI_LISTES_HEURES = 48;
@@ -198,12 +201,12 @@ export function calculerPointsAED(e: EntreePoints): PointAED[] {
   else if (actives.some((x) => !x!.telecharge_le || new Date(x!.telecharge_le).getTime() < limite)) points.push({ cle: "listes", etat: "a_faire", statut: "listes_anciennes" });
   else points.push({ cle: "listes", etat: "pret", statut: "pret" });
 
-  return points;
+  return points.map((p) => (e.illisibles?.has(p.cle) ? { cle: p.cle, etat: "a_verifier", statut: "illisible" } : p));
 }
 
-/** Nombre de points prets et premier point manquant (le plus urgent). */
+/** Nombre de points prets et premier point manquant (le plus urgent). Un point illisible n'est ni pret ni une tache. */
 export function bilanAED(points: PointAED[]): { prets: number; total: number; urgent: CleAED | null } {
-  return { prets: points.filter((p) => p.etat === "pret").length, total: points.length, urgent: points.find((p) => p.etat !== "pret")?.cle ?? null };
+  return { prets: points.filter((p) => p.etat === "pret").length, total: points.length, urgent: points.find((p) => p.etat !== "pret" && p.statut !== "illisible")?.cle ?? null };
 }
 
 // ---------------------------------------------------------------------------
@@ -215,8 +218,10 @@ export type CleDocument = (typeof DOCUMENTS_REFERENCE)[number];
 export type EtatPastille = "ok" | "todo" | "warn" | "na";
 export type DocumentReference = { cle: CleDocument; etat: EtatPastille; statut: string; date?: string | null; version?: string | null };
 
-export function documentsReference(r: ReglagesConformite | null, maintenant: Date): DocumentReference[] {
+export function documentsReference(r: ReglagesConformite | null, maintenant: Date, illisible = false): DocumentReference[] {
   const aujourdhui = jourLux(maintenant);
+  // Reglages illisibles (IA18) : l'etat des documents dates est inconnu.
+  if (illisible) return DOCUMENTS_REFERENCE.map((cle) => (["d01", "dliste", "d04"].includes(cle) ? { cle, etat: "ok", statut: "en_service" } : { cle, etat: "warn", statut: "illisible" }));
   const d07: DocumentReference = r?.politique_approuvee_le
     ? { cle: "d07", etat: "ok", statut: r.politique_version ? "approuvee_version" : "approuvee", date: r.politique_approuvee_le, version: r.politique_version }
     : { cle: "d07", etat: "todo", statut: "non_approuvee" };
@@ -315,13 +320,15 @@ export const SLUG_DE_ONGLET: Partial<Record<CleOnglet, SlugRegistre>> = {
   veille: "veille",
 };
 
-export type CompteRegistre = { cle: CleOnglet; slug: SlugRegistre | null; n: number; aRegulariser?: number; etat: EtatPastille; statut: "lignes" | "vide" | "aucune" | "aucun" | "a_regulariser" };
+export type CompteRegistre = { cle: CleOnglet; slug: SlugRegistre | null; n: number; aRegulariser?: number; etat: EtatPastille; statut: "lignes" | "vide" | "aucune" | "aucun" | "a_regulariser" | "illisible" };
 
-export function etatsRegistres(n: Partial<Record<CleOnglet, number>>, aRegulariser = 0): CompteRegistre[] {
+/** Compte null : lecture impossible (IA18), jamais « vide » ni « aucun ». Compte absent : 0. */
+export function etatsRegistres(n: Partial<Record<CleOnglet, number | null>>, aRegulariser: number | null = 0): CompteRegistre[] {
   return ONGLETS_REGISTRES.map((cle) => {
-    const total = n[cle] ?? 0;
     const slug = SLUG_DE_ONGLET[cle] ?? null;
-    if (cle === "reprise" && aRegulariser > 0) return { cle, slug, n: total, aRegulariser, etat: "todo", statut: "a_regulariser" };
+    if (n[cle] === null || (cle === "reprise" && aRegulariser === null)) return { cle, slug, n: 0, etat: "warn", statut: "illisible" };
+    const total = n[cle] ?? 0;
+    if (cle === "reprise" && aRegulariser !== null && aRegulariser > 0) return { cle, slug, n: total, aRegulariser, etat: "todo", statut: "a_regulariser" };
     if (total > 0) return { cle, slug, n: total, etat: "ok", statut: "lignes" };
     if (cle === "formations") return { cle, slug, n: 0, etat: "todo", statut: "vide" };
     if (cle === "controles") return { cle, slug, n: 0, etat: "warn", statut: "vide" };
@@ -340,11 +347,14 @@ export type Echeance = { cle: CleEcheance; etat: EtatPastille; statut: string; n
 
 export const DELAI_PIECES_JOURS = 60;
 
-export function echeances(e: { derniereFormation: string | null; dossiers: DossierResume[]; maintenant: Date; cleAbsente?: boolean }): Echeance[] {
+export function echeances(e: { derniereFormation: string | null; dossiers: DossierResume[]; maintenant: Date; cleAbsente?: boolean; illisibles?: { formation?: boolean; dossiers?: boolean } }): Echeance[] {
   const aujourdhui = jourLux(e.maintenant);
   const out: Echeance[] = [];
-  if (!moinsDUnAn(e.derniereFormation, aujourdhui)) out.push({ cle: "formation", etat: "todo", statut: "a_planifier" });
+  const illisible = (cle: CleEcheance): Echeance => ({ cle, etat: "warn", statut: "illisible" });
+  if (e.illisibles?.formation) out.push(illisible("formation"));
+  else if (!moinsDUnAn(e.derniereFormation, aujourdhui)) out.push({ cle: "formation", etat: "todo", statut: "a_planifier" });
   else out.push({ cle: "formation", etat: "ok", statut: "avant_le", date: ajouterJours(e.derniereFormation!.slice(0, 10), 365) });
+  if (e.illisibles?.dossiers) return [...out, illisible("revues"), illisible("pieces"), illisible("conservation")];
 
   const enCours = e.dossiers.filter((d) => dossierActif(d) && !d.fin_relation);
   const fin = finDuMois(aujourdhui);
@@ -375,7 +385,8 @@ const sansAccent = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g,
 export function etatVeille(l: Pick<LigneVeille, "faite_le" | "action_prevue">): EtatVeille {
   if (l.faite_le) return { etat: "ok", statut: "integrees" };
   const a = sansAccent(l.action_prevue ?? "");
-  if (/^integre/.test(a)) return { etat: "ok", statut: "integrees" };
+  // « Intégrée », « Intégrés »... seul (IA22) : « Intégrer la règle » reste à faire.
+  if (/^integree?s?\.?$/.test(a)) return { etat: "ok", statut: "integrees" };
   if (/relire/.test(a)) return { etat: "warn", statut: "a_relire" };
   return { etat: "warn", statut: "a_integrer" };
 }
