@@ -5,7 +5,8 @@ Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
 | Défaut | État | Preuve |
 |---|---|---|
 | B1 | CORRIGÉ | Commit « Audit B1 : aucun téléphone ne part vers une IA ». Contrôle `scripts/test-audit-3-telephones.mts` : 7 échecs sur 7 avant, 9 réussis sur 9 après. 2092 écritures de numéros fictifs, dans 3 phrases de visiteur et 2 phrases d'annonce, par la vraie passerelle ; aucun corps envoyé ne contient le numéro. |
-| B2 à B14, B19 à B23 (fichiers du lot 3) | RESTANT | Vague 3, lot 3 |
+| B1, suite (assouplissement des prix et des années) | CORRIGÉ | Vague 3. L'assouplissement ouvrait bien des passages : « 26 123 400 € », « 26 12 34 56 € », « 621 123 - 456 m² », « 621123 - 456789 », « tél. 2015-2018 ». Même contrôle : 176 fuites avant, aucune après, les 104 textes permis passent toujours. |
+| Autres défauts du lot | RESTANT | Vague 3, en cours |
 
 ## Ce qui a changé pour B1
 

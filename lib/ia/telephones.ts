@@ -34,7 +34,9 @@ const effacer = (m: string) => "x".repeat(m.length);
 const ANNEE = "(?:1[89]|20)\\d{2}";
 /** Plage ou liste d'annees : « 2015/2018 », « 1980 - 1995 ». */
 export const ANNEES_LIEES = new RegExp(`(?<![\\d+][ ./-]?)${ANNEE}(?:\\s*[/-]\\s*${ANNEE})+(?![ ./-]?\\d)`, "g");
-const PRIX_ROND = "[1-9]\\d{0,2}(?:[ .'’]\\d{3}){1,2}(?<=00)";
+// Huit chiffres : un prix seulement s'il finit par 000 (« 12 500 000 »), sinon
+// un fixe luxembourgeois (« 26 123 400 »). Neuf chiffres : jamais un prix.
+const PRIX_ROND = "(?:[1-9]\\d{0,2}[ .'’]\\d{3}|[1-9][ .'’]\\d{3}[ .'’]\\d{3}|[1-9]\\d[ .'’]\\d{3}[ .'’]000)(?<=00)";
 /** Fourchette de prix ronds : « 450 000 - 500 000 », « 450.000 / 500.000 ». */
 export const PRIX_LIES = new RegExp(`(?<![\\d+][ .,/-]?)${PRIX_ROND}(?:\\s*[/-]\\s*${PRIX_ROND})+(?![ .,/-]?\\d)`, "g");
 const REPERES = /\[\[R\d{1,4}\]\]/g;
@@ -102,6 +104,8 @@ function lireChaines(t: string): Groupe[][] {
 
 /** Nombre ecrit par milliers (« 621 000 ») ou groupe seul : indices et valeur. */
 type Nombre = { a: number; b: number; v: string; rond: boolean };
+/** Huit chiffres : prix si « 12 500 000 », sinon la forme d'un fixe luxembourgeois. */
+const HUIT_ROND = /^[1-9]\d{4}000$/;
 function lireNombres(ch: readonly Groupe[]): Nombre[] {
   const out: Nombre[] = [];
   for (let a = 0; a < ch.length; ) {
@@ -109,7 +113,7 @@ function lireNombres(ch: readonly Groupe[]): Nombre[] {
     if (ch[a].v.length <= 3 && ch[a].v[0] !== "0") while (b + 1 < ch.length && ch[b + 1].v.length === 3 && /^[^\S\n]$|^[.,'’]$/.test(ch[b + 1].sep) && (b === a || ch[b + 1].sep === ch[b].sep)) b++;
     const v = ch.slice(a, b + 1).map((g) => g.v).join("");
     const milliers = b > a && v.length <= 8;
-    out.push({ a, b, v, rond: (milliers && /(?:00|50)$/.test(v)) || (a === b && /^[1-9]\d{2,5}00$/.test(v)) });
+    out.push({ a, b, v, rond: v.length === 8 ? HUIT_ROND.test(v) : (milliers && /(?:00|50)$/.test(v)) || (a === b && /^[1-9]\d{2,4}00$/.test(v)) });
     a = b + 1;
   }
   return out;
@@ -186,6 +190,19 @@ function formeProbable(g: readonly Groupe[], annonce: boolean): boolean {
   return (longueurs === "334" && /^[2-9]/.test(v)) || (/^3\d{9}$/.test(v) && g[0].v.length === 3 && !liste) || (g.every((x) => x.v.length === 1) && !liste && g.length >= 8 && g.length <= 15);
 }
 
+/** Debut du numero entier qui finit la chaine, juste avant une unite ; -1 : un vrai prix ou une vraie surface. */
+function numeroAvantUnite(ch: readonly Groupe[], dernier: Nombre): number {
+  if (dernier.v.length === 8 && !dernier.rond) return dernier.a;
+  for (let i = 0; i < ch.length - 1; i++) {
+    const g = ch.slice(i);
+    if (g.slice(1).some((x) => deListe(x.sep) || x.sep === ",") || datesCourtes(g)) continue;
+    const v = valeur(g);
+    if (/^(?:6[2-9][18]\d{6}|0[1-9]\d{7,9})$/.test(v) && g.every((x) => x.v.length > 1)) return i;
+    if (g.length === 4 && /^[2-9]/.test(v) && g.every((x) => x.v.length === 2 && x.sep === (x === g[0] ? x.sep : g[1].sep))) return i;
+  }
+  return -1;
+}
+
 /** Positions de tous les numeros de telephone du texte, dans l'ordre. */
 export function trouverTelephones(texte: string): Telephone[] {
   if ((texte.match(/\p{Nd}/gu)?.length ?? 0) < 6) return [];
@@ -205,7 +222,11 @@ export function trouverTelephones(texte: string): Telephone[] {
     let fin = ch.length;
     const dernier = nombres[nombres.length - 1];
     const forte = UNITE_FORTE.test(apres);
-    if (dernier.v.length <= 8 && (forte || (dernier.v.length <= 2 && UNITE_FAIBLE.test(apres)))) {
+    // Une unite collee derriere un numero entier n'en fait pas un prix :
+    // « 26 12 34 56 € », « 26 123 456 € », « 621 123 - 456 m2 ».
+    const deguise = forte ? numeroAvantUnite(ch, dernier) : -1;
+    if (deguise >= 0) prendre(deguise, ch.length - 1);
+    else if (dernier.v.length <= 8 && (forte || (dernier.v.length <= 2 && UNITE_FAIBLE.test(apres)))) {
       fin = dernier.a;
       // Decimales : « 12,5 ares ».
       if (fin > 0 && dernier.v.length <= 2 && /^[.,]$/.test(ch[dernier.a].sep)) fin = nombres[nombres.length - 2].a;
@@ -239,6 +260,13 @@ export function trouverTelephones(texte: string): Telephone[] {
         break;
       }
     }
+    // Deux blocs colles qui commencent comme un portable (« 621123 - 456789 ») :
+    // ce ne sont pas deux prix, sauf s'ils sont ronds tous les deux.
+    for (let i = 0; i + 1 < ch.length; i++) {
+      const [a, b] = [ch[i].v, ch[i + 1].v];
+      if (pris[i] || pris[i + 1] || deListe(ch[i + 1].sep) || a.length < 5 || a.length > 8 || b.length < 5 || !/^(?:6[2-9][18]|0[1-9])/.test(a) || (/00$/.test(a) && /00$/.test(b))) continue;
+      prendre(i, i + 1);
+    }
     // 3. Formes probables : jamais dans une liste de prix, de surfaces ou d'annees.
     const suite = SUITE_DE_LISTE.exec(apres);
     const listeAvecUnite = suite && (UNITE_FORTE.test(apres.slice(suite[0].length)) || UNITE_FAIBLE.test(apres.slice(suite[0].length)));
@@ -247,7 +275,8 @@ export function trouverTelephones(texte: string): Telephone[] {
     if (annonce && fin > 0 && !pris.some(Boolean)) {
       const lus = nombres.filter((n) => n.a < fin);
       const total = lus.reduce((s, n) => s + n.v.length, 0);
-      const ordinaires = lus.every((n) => n.rond || new RegExp(`^${ANNEE}$`).test(n.v));
+      // « Tél. 2015-2018 », « tél. 512 300 » : apres le mot telephone, plus rien n'est un prix ni une annee.
+      const ordinaires = !(ANNONCE_TEL.test(avant) && !MOT_PRIX.test(avant)) && lus.every((n) => n.rond || new RegExp(`^${ANNEE}$`).test(n.v));
       if (total >= (ANNONCE_TEL.test(avant) ? 6 : 8) && !(ordinaires && (lus.length > 1 || total < 8))) {
         prendre(0, fin - 1);
         continue;

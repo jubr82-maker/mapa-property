@@ -176,6 +176,30 @@ await test("controle final : un numero ajoute a cote des champs par un futur app
   }
 });
 
+// Vague 3 : les textes permis plus bas (prix, fourchettes, plages d'annees) ne
+// doivent servir de passage a aucun numero, meme avec une unite collee derriere.
+await test("un numero deguise en prix, en surface, en fourchette ou en plage d'annees ne part pas", async () => {
+  const f = ["26", "12", "34", "56"];
+  const rond = ["621", "123", "400"];
+  const faux: [string, string][] = [];
+  for (const u of ["€", " €", " euros", " EUR", " m2", " m²", " %", "k€", " ares"]) {
+    faux.push([m.join(" ") + u, num], [num + u, num], [m.join(".") + u, num], [`${m[0]} ${m[1]} - ${m[2]}${u}`, num], [rond.join(" ") + u, rond.join("")]);
+    faux.push([f.join(" ") + u, f.join("")], [f.join(".") + u, f.join("")], [f.join("") + u, f.join("")], [`26 123 456${u}`, f.join("")], [`26 123 400${u}`, "26123400"], [`06 12 34 56 78${u}`, "0612345678"], [`+352 ${rond.join(" ")}${u}`, rond.join("")]);
+  }
+  faux.push(["621123 - 456789", num], ["621123-456789", num], ["621123 / 456789 €", num], ["621123 456789", num], [`${rond.join(" ")} - 691 123 500`, rond.join("")], [`${rond.join(" ")} / 691 123 500 €`, rond.join("")], [`450 000 - ${rond.join(" ")}`, rond.join("")], ["26 123 400 - 26 123 500", "26123400"], ["26123400", "26123400"], [`2015/2018/${num}`, num], [`1980 - ${m.join(" ")}`, num]);
+  const apresTel: [string, string][] = [["2015-2018", "20152018"], ["2015/2018", "20152018"], ["512 300", "512300"], ["512 300 - 512 400", "512300"], ["512300", "512300"]];
+  const fuites: string[] = [];
+  for (const [t, n] of faux) for (const [qui, envoyer] of [["visiteur", visiteur], ["annonce", annonce]] as const) for (const phrase of [t, `maison avec jardin ${t} merci`]) {
+    const e = await envoyer(phrase);
+    if (e !== null && contient(e, n)) fuites.push(`${qui} « ${phrase} » -> « ${e} »`);
+  }
+  for (const [t, n] of apresTel) for (const [qui, envoyer] of [["visiteur", visiteur], ["annonce", annonce]] as const) {
+    const e = await envoyer(`Belle maison. Tél. ${t}.`);
+    if (e !== null && contient(e, n)) fuites.push(`${qui} « tél. ${t} » -> « ${e} »`);
+  }
+  assert.equal(fuites.length, 0, `${fuites.length} fuites :\n       ${fuites.slice(0, 40).join("\n       ")}`);
+});
+
 // ------------------------------------------------- liste 2 : textes permis
 const PERMIS = [
   // prix
