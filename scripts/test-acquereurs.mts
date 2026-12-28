@@ -26,6 +26,7 @@ const biens = await import("@/app/admin/properties/actions");
 const { adminLuPlaces } = await import("@/lib/admin/property-location");
 const { estCommune } = await import("@/lib/crm/contacts");
 const { supabaseService } = await import("@/lib/supabase-service");
+const { openLead } = await import("@/lib/security/lead-crypto");
 const vider = () => { for (const k of Object.keys(db.tables)) delete db.tables[k]; db.missing.clear(); db.calls.length = 0; };
 const places = adminLuPlaces();
 const lieu = (n: string) => { const p = places.find((x) => x.name === n)!; return { name: p.name, commune: p.commune }; };
@@ -55,13 +56,15 @@ await test("inscription : criteres et accord date enregistres ; sans accord ou c
   assert.equal((db.tables.leads ?? []).length, 0);
   const r = await envoyer({ recherche: BONNE });
   assert.equal(r.status, 200);
-  const l = db.tables.leads[0] as { message: string; rgpd_consent_at?: string };
-  if (!l.message.startsWith("f1:")) {
-    assert.deepEqual(R.criteresDuMessage(l.message, places), BONNE);
-    assert.match(l.message, /^\[AVANT_PREMIERE\] accord donné le 20\d\d-/m);
-    assert.match(l.message, /Kleinbettingen, Mamer/);
-    assert.doesNotMatch(l.message, /BUDGET_VALIDE/);
-  }
+  const range = db.tables.leads[0] as { message: string };
+  // Chiffre dans la base, puis rouvert comme le fait l'admin : les criteres
+  // sont toujours controles, jamais sautes.
+  assert.match(range.message, /^f1:/, "message chiffre dans la base");
+  const l = openLead(range);
+  assert.deepEqual(R.criteresDuMessage(l.message, places), BONNE);
+  assert.match(l.message, /^\[AVANT_PREMIERE\] accord donné le 20\d\d-/m);
+  assert.match(l.message, /Kleinbettingen, Mamer/);
+  assert.doesNotMatch(l.message, /BUDGET_VALIDE/);
 });
 
 const attente = (envoi: Record<string, unknown> | null, plus: Record<string, unknown> = {}) => { vider(); db.tables.bien_avant_premiere = [{ bien_id: BIEN, envoi_id: envoi ? ENVOI : null, statut: "en_attente", publier_apres: "2026-12-25T09:00:00.000Z", ...plus }]; if (envoi) db.tables.email_envois = [{ id: ENVOI, statut: "termine", lance_le: null, ...envoi }]; };
