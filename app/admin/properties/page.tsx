@@ -9,6 +9,8 @@ import { AidePage } from "@/components/admin/aide/AidePage";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { LIGNES_AFFICHEES, ListeCoupee } from "@/components/admin/ListeCoupee";
+import { toutesPages } from "@/lib/crm/pages";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { isPropertyToComplete, propertyGaps } from "@/lib/admin/property-gaps";
 import { isPropertyType, PROPERTY_TYPE_GROUP_KEYS } from "@/lib/taxonomy/property-types";
@@ -49,21 +51,24 @@ export default async function AdminPropertiesPage({
   const tOrdre = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_ordre" });
   const SELECT_BASE =
     "id,slug,transaction,country,city,title_fr,price,surface,bedrooms,energy,is_published,is_featured,featured_order,property_images(url,sort),property_type,price_on_demand";
-  const buildQuery = (withArchive: boolean) => {
+  // Tous les biens sont lus (IA78) : recherche et comptes portent sur la liste
+  // entiere ; l'ecran montre les 500 premiers et dit combien il en manque.
+  const buildQuery = (withArchive: boolean) => toutesPages((de, a) => {
     let q = supabase
       .from("properties")
       .select(withArchive ? `${SELECT_BASE},archived_at` : SELECT_BASE)
       .order(withArchive && archivedTab ? "archived_at" : "created_at", { ascending: false })
-      .limit(sp.todo ? 5000 : 500);
+      .order("id")
+      .range(de, a);
     if (sp.todo) q = q.eq("is_published", true);
     if (withArchive) q = archivedTab ? q.not("archived_at", "is", null) : q.is("archived_at", null);
     if (sp.featured === "1") q = q.eq("is_featured", true);
     if (sp.transaction) q = q.eq("transaction", sp.transaction);
     return q;
-  };
+  });
   let archiveReady = true;
   let { data, error } = await buildQuery(true);
-  if (error && /archived_at/.test(error.message)) {
+  if (error && /archived_at/.test(error.message ?? "")) {
     archiveReady = false;
     ({ data, error } = await buildQuery(false));
     if (archivedTab) data = [];
@@ -91,7 +96,7 @@ export default async function AdminPropertiesPage({
     return hay.includes(needle);
   });
   const filtre = Boolean(sp.q || sp.transaction || sp.type || sp.featured === "1");
-  const rows = filtered.map((p) => {
+  const rows = filtered.slice(0, LIGNES_AFFICHEES).map((p) => {
     type Img = { url: string; sort: number | null };
     // Photo principale : meme regle que le site (lib/property-images.ts).
     const cover = publicCoverUrl((p.property_images as Img[] | null) ?? []);
@@ -135,7 +140,7 @@ export default async function AdminPropertiesPage({
             {tArchive("list_title")}
           </h1>
           <p className="mt-1 text-sm text-[#3D4F63]/70">
-            {tArchive("list_count", { count: rows.length })}
+            {tArchive("list_count", { count: filtered.length })}
             {". "}
             {tArchive("list_hint")}
           </p>
@@ -218,6 +223,7 @@ export default async function AdminPropertiesPage({
           ))}
         </p>
       ) : null}
+      <ListeCoupee total={filtered.length} />
       {archivedTab && rows.length === 0 && !filtre ? (
         <ListeVide cle="biens.archives" />
       ) : (

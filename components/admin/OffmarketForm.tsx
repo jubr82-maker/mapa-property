@@ -117,11 +117,8 @@ export function OffmarketForm({
         // Ne pas masquer les exceptions internes Next (redirect / notFound) :
         // elles doivent remonter pour que Next gère la navigation.
         if (isNextInternalError(e)) throw e;
-        setError(
-          e instanceof Error
-            ? t("form.networkError", { message: e.message })
-            : t("form.networkErrorUnknown"),
-        );
+        // Jamais le message du navigateur, technique et en anglais (D32).
+        setError(t("form.networkErrorUnknown"));
       }
     });
   };

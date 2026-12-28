@@ -18,6 +18,7 @@ import {
 } from "@/app/admin/properties/actions";
 import { formatPrice, formatSurface } from "@/lib/format/numbers";
 import { PROPERTY_TYPE_GROUPS } from "@/lib/taxonomy/property-types";
+import { useRechercheDifferee } from "@/components/admin/useRechercheDifferee";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { NomPropre } from "@/components/ui/NomPropre";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
@@ -100,6 +101,7 @@ export function PropertiesTable({
     else next.delete(key);
     startTransition(() => router.replace(`/admin/properties?${next.toString()}`));
   };
+  const chercher = useRechercheDifferee((v) => setParam("q", v));
 
   return (
     <div className="space-y-4">
@@ -108,11 +110,13 @@ export function PropertiesTable({
         <input
           type="search"
           placeholder={t("search_placeholder")}
+          aria-label={t("search_placeholder")}
           defaultValue={sp.get("q") ?? ""}
-          onChange={(e) => setParam("q", e.target.value)}
+          onChange={(e) => chercher(e.target.value)}
           className="min-w-0 flex-[1_1_16rem] rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
         />
         <select
+          aria-label={t("col_transaction")}
           value={sp.get("transaction") ?? ""}
           onChange={(e) => setParam("transaction", e.target.value)}
           className="rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm"

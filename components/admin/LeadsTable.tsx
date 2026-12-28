@@ -15,6 +15,7 @@ import {
   sourceLabel,
   type WorkflowStatus,
 } from "@/components/admin/WorkflowBadge";
+import { useRechercheDifferee } from "@/components/admin/useRechercheDifferee";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
@@ -102,7 +103,9 @@ export function LeadsTable({
     });
   };
 
-  const activeFilters = (sp.get("q") ? 1 : 0) + (sp.get("type") ? 1 : 0);
+  const chercher = useRechercheDifferee((v) => setParam("q", v));
+
+  const activeFilters =(sp.get("q") ? 1 : 0) + (sp.get("type") ? 1 : 0);
   const filtre = activeFilters > 0 || Boolean(sp.get("status")) || (sp.get("tab") ?? "all") !== "all";
   const vide = illisible ? <ErreurExpliquee cle="commun.lecture" /> : <ListeVide cle={filtre ? "leads.filtre" : "leads.liste"} />;
 
@@ -114,11 +117,13 @@ export function LeadsTable({
         <input
           type="search"
           placeholder={t("search_placeholder")}
+          aria-label={t("search_placeholder")}
           defaultValue={sp.get("q") ?? ""}
-          onChange={(e) => setParam("q", e.target.value)}
+          onChange={(e) => chercher(e.target.value)}
           className="min-w-0 flex-[1_1_16rem] rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm focus:border-[#e0af6e] focus:outline-none"
         />
         <select
+          aria-label={t("col_type")}
           value={sp.get("type") ?? ""}
           onChange={(e) => setParam("type", e.target.value)}
           className="rounded-md border border-[#3D4F63]/20 bg-white px-3 py-2 font-sans text-sm"
@@ -275,7 +280,10 @@ function LeadRow({
           <WorkflowBadge status={status} />
         </td>
         <td className="px-4 py-3 text-right font-mono text-xs text-[#3D4F63]/60">
-          {open ? "▴" : "▾"}
+          {/* Au clavier (IA96) : le clic remonte a la ligne, qui ouvre ou ferme. */}
+          <button type="button" aria-expanded={open} aria-label={`${t("quick_details")} : ${fullName || lead.email}`} onClick={(e) => { e.stopPropagation(); onToggle(); }} className="min-h-11 min-w-11">
+            <span aria-hidden>{open ? "▴" : "▾"}</span>
+          </button>
         </td>
       </tr>
       {open && (

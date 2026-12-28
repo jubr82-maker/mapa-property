@@ -96,10 +96,11 @@ export function WorkflowSelect({
       </div>
       </BoutonFerme>
       <div>
-        <label className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
+        <label htmlFor={`motif-${leadId}`} className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3D4F63]/60">
           {t("reason_label")}
         </label>
         <input
+          id={`motif-${leadId}`}
           type="text"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
@@ -108,7 +109,7 @@ export function WorkflowSelect({
         />
       </div>
       {error && (
-        <div className="rounded-md bg-red-50 px-3 py-2 font-mono text-[11px] text-red-700 ring-1 ring-inset ring-red-200">
+        <div role="alert" className="rounded-md bg-red-50 px-3 py-2 font-mono text-[11px] text-red-700 ring-1 ring-inset ring-red-200">
           {error}
           <ErreurExpliquee cle="commun.enregistrement" suite />
         </div>

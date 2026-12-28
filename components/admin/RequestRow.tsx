@@ -57,15 +57,18 @@ export function RequestRow({ request }: { request: Request }) {
   // Motif reel d'un echec (action { ok, error }), affiche dans la carte.
   const [rowError, setRowError] = useState<string | null>(null);
   const tn = useTranslations("admin_notices");
-  const run = (action: () => Promise<{ ok: boolean; error?: string }>, undo?: () => void) => {
+  const tc = useTranslations("admin_complements");
+  const [noteSaved, setNoteSaved] = useState(false);
+  const run = (action: () => Promise<{ ok: boolean; error?: string }>, undo?: () => void, reussi?: () => void) => {
     setRowError(null);
+    setNoteSaved(false);
     startTransition(async () => {
       try {
         const r = await action();
         if (!r.ok) {
           undo?.();
           setRowError(r.error ?? "");
-        }
+        } else reussi?.();
       } catch {
         undo?.();
         setRowError(tn("err_network"));
@@ -86,7 +89,7 @@ export function RequestRow({ request }: { request: Request }) {
   };
 
   const saveNotes = () => {
-    run(() => updateRequestNotes(request.id, notes));
+    run(() => updateRequestNotes(request.id, notes), undefined, () => setNoteSaved(true));
   };
 
   return (
@@ -100,6 +103,7 @@ export function RequestRow({ request }: { request: Request }) {
       <button
         type="button"
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
         className="flex w-full items-start justify-between gap-3 text-left"
       >
         <div className="min-w-0 flex-1">
@@ -123,7 +127,7 @@ export function RequestRow({ request }: { request: Request }) {
             <Valeur type="dateHeure" valeur={request.created_at} />
           </p>
         </div>
-        <span className="font-mono text-xs text-[#3D4F63]/60">
+        <span aria-hidden className="font-mono text-xs text-[#3D4F63]/60">
           {open ? "▴" : "▾"}
         </span>
       </button>
@@ -245,6 +249,7 @@ export function RequestRow({ request }: { request: Request }) {
                 {busy ? "…" : t("requestRow.saveNotes")}
               </button>
             </BoutonFerme>
+            {noteSaved && <p role="status" className="mt-2 text-sm text-ink">{tc("enregistre")}</p>}
           </div>
         </div>
       )}

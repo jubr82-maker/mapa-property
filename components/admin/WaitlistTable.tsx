@@ -111,6 +111,7 @@ function WaitlistRow({
         <button
           type="button"
           onClick={onToggle}
+          aria-expanded={open}
           className="flex flex-1 items-start gap-3 text-left"
         >
           <WorkflowBadge status={status} />
