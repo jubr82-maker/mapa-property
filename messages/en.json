@@ -305,9 +305,9 @@
   "offmarket_band": {
     "eyebrow": "Off-Market",
     "title": "The properties that aren't seen.",
-    "description": "A significant share of prestige transactions are concluded outside the open market. Under NDA and mandate, MAPA Property gives you access to a confidential selection, never published online.",
+    "description": "A significant share of prestige transactions are concluded outside the open market. Under NDA and mandate, MAPA Property gives you access to a confidential selection that never appears on listing portals.",
     "benefit_1": "Contractual NDA",
-    "benefit_2": "Never published",
+    "benefit_2": "Off the portals",
     "benefit_3": "Verified financial capacity",
     "cta": "Request access"
   },
@@ -472,6 +472,8 @@
     "contact_button": "Contact us",
     "loading": "Loading...",
     "error": "Try again shortly",
+    "error_limit": "Too many attempts: try again in 15 minutes",
+    "error_captcha": "The anti-robot check failed: try again",
     "aria_call_julien": "Call Julien Brebion",
     "aria_email_julien": "Email Julien Brebion",
     "aria_call_secondary": "Call the MAPA Property secondary number",
@@ -605,7 +607,10 @@
     "success_eyebrow": "Request received",
     "success_title": "Thank you, your request has been registered.",
     "success_text": "MAPA Property will contact you personally within 24\u00a0hours (48\u00a0hours at weekends).",
-    "send_another": "Send another request"
+    "send_another": "Send another request",
+    "error_limit": "Too many requests in a short time. Wait one minute, then try again. Your answers stay on screen.",
+    "error_server": "We could not confirm that your request reached us. Your answers stay on screen: please try again in a few moments. If the problem persists, call us or write to us.",
+    "missing_hint": "To send, fill in the fields marked with a star and tick the consent about your data."
   },
   "home_waitlist": {
     "eyebrow": "Early access",
@@ -663,7 +668,7 @@
     "hero_subtitle": "Under mandate. Under NDA. Off the portals.",
     "back": "Back",
     "title": "The properties that aren't seen.",
-    "description": "A significant share of prestige transactions are concluded outside the open market. Under mandate and NDA, MAPA Property gives access to a confidential selection, never published online.",
+    "description": "A significant share of prestige transactions are concluded outside the open market. Under mandate and NDA, MAPA Property gives access to a confidential selection that never appears on listing portals.",
     "access_eyebrow": "Access conditions",
     "access_title": "Three steps to discover our off-market properties",
     "step_1_title": "Qualified request",
@@ -872,6 +877,7 @@
     "step_three_title": "Notarial closing",
     "step_three_text": "Buyer selection, negotiation, compromise, deed. We stay by your side until the end.",
     "choose_mandate": "Choose your mandate",
+    "immeuble_link": "Selling a whole building? See the valuation of an investment building",
     "see_mandate": "See mandate",
     "estimate_eyebrow": "First step",
     "estimate_title": "Start with a valuation",
@@ -900,6 +906,7 @@
     "title": "Our services",
     "intro": "Sell, buy, rent, value or plan ahead: a single point of contact, a proven boutique method, and an off-market network in Luxembourg.",
     "cta_more": "Discover",
+    "immeuble_link": "Do you own a whole building? Have your investment building valued",
     "cards": {
       "sell": {
         "eyebrow": "Sell",
@@ -939,7 +946,7 @@
       "offmarket": {
         "eyebrow": "Off-Market",
         "title": "Off-Market catalogue",
-        "body": "Confidential properties never published online, accessible after signing an NDA and proof of capacity."
+        "body": "Confidential properties that never appear on listing portals, full fileaccessible after signing an NDA and proof of capacity."
       },
       "broker": {
         "eyebrow": "International",
@@ -1391,7 +1398,9 @@
     "title": "Compute the net yield of your investment",
     "intro": "For a precise rental yield calculation on a Luxembourg or international property, contact our Real Estate Director.",
     "coming_label": "Coming soon",
-    "coming_title": "The simulator will include:",
+    "simulator_link": "Work out a gross and net yield with our calculator",
+    "immeuble_link": "Do you own an investment building? Request its valuation",
+    "coming_title": "A more complete version will include:",
     "feature_1": "Gross and net yield (notary, agency, works, property tax)",
     "feature_2": "Monthly cash flow after mortgage instalment",
     "feature_3": "Projected IRR over 10, 15 and 20 years",
@@ -1468,6 +1477,9 @@
     "location_env": "Environment",
     "location_na": "Precise location shared on request.",
     "location_map_more": "See more",
+    "location_map_show": "Show the map",
+    "location_map_notice": "The map is provided by OpenStreetMap. When you show it, your IP address is sent to that service.",
+    "location_map_aria": "Map: {lieu}",
     "conditions_financing": "Financing plan",
     "conditions_fees": "Acquisition costs in Luxembourg",
     "conditions_fees_text": "Registration and transcription duties, notary fees and VAT where applicable. A detailed simulation is provided on request.",
@@ -3022,6 +3034,11 @@
   },
   "admin_complements": {
     "enregistre": "Saved.",
+    "liste_coupee": "Only the {n} most recent rows are read. The totals, the tabs and the search cover only these rows.",
+    "bien_cree": "Property created as a draft. Complete the form, then publish it.",
+    "photos_absentes": "{n, plural, one {One photo is no longer on this property: its text was not saved.} other {# photos are no longer on this property: their texts were not saved.}} The other texts are saved. Reload the page to see the current photos.",
+    "liens_non_coupes": "The mandate is saved, but the seller area links could not be closed. Close them by hand in the seller area of this property.",
+    "pas_en_ligne": "Not online",
     "traduction_intro": "The button fills in the English and German texts from the French, after your approval. Check them, correct them if needed, then save. Highlights are translated by hand.",
     "traduction_apres_creation": "Write the English and German texts here, or create the property first: the translation button then appears on its page.",
     "phrase_en": "Short description in English",
@@ -4397,6 +4414,9 @@
     "email_backup_report": "Backup report",
     "email_controle_report": "Site check report",
     "email_documents_client": "Client compliance documents",
+    "email_reason_preview": "Preview version of the site: no e-mail is sent to a client",
+    "email_reason_recipient_limit": "Too many e-mails to the same address within one hour",
+    "email_reason_no_preferences_link": "The unsubscribe link could not be created",
     "email_reason_smtp_not_configured": "Sending settings missing (normal on your Mac)",
     "email_reason_rate_limit_exceeded": "Too many e-mails in one hour: sending blocked for safety",
     "email_reason_unknown_error": "Unknown error from the mail server",
@@ -4607,6 +4627,8 @@
     "field_liste": "List",
     "field_biens": "Properties",
     "form_espace_vendeur": "Seller space",
+    "email_campagne_client": "Group mailing to clients",
+    "email_daily_report": "Daily report",
     "email_espace_vendeur": "Seller space",
     "event_admin_property_published_forced": "Property published during the preview period (confirmed in writing)",
     "event_admin_vendeur_acces_coupe_mandat": "Seller area links cut by a mandate change (confirmed)",
@@ -7693,6 +7715,7 @@
         "formations_vides": "No training recorded",
         "formation_ancienne": "Training over a year old",
         "controles_vides": "No internal controls recorded",
+        "illisible": "Could not be read",
         "listes_absentes": "List missing",
         "listes_anciennes": "Lists older than 48 h"
       },
@@ -7758,7 +7781,8 @@
         "a_revoir": "To be reviewed",
         "en_service": "In use",
         "a_corriger": "To be corrected",
-        "relu": "Reviewed on {date}"
+        "relu": "Reviewed on {date}",
+        "illisible": "Could not be read"
       }
     },
     "kpi": {
@@ -7797,7 +7821,8 @@
         "vide": "Empty",
         "aucune": "None",
         "aucun": "None",
-        "a_regulariser": "{n} to regularise"
+        "a_regulariser": "{n} to regularise",
+        "illisible": "Could not be read"
       },
       "ajouter": "Add a row",
       "lignes": "{n, plural, =0 {Register rows} one {# row} other {# rows}}",
@@ -7928,7 +7953,8 @@
         "aucun": "None",
         "le": "On {date}",
         "dossiers": "{n, plural, one {# file} other {# files}}",
-        "cle_absente": "Encryption key missing"
+        "cle_absente": "Encryption key missing",
+        "illisible": "Could not be read"
       }
     },
     "veille": {
@@ -7968,6 +7994,22 @@
       "espace": "Compliance area",
       "reglages": "Compliance settings",
       "journal": "Access log"
+    },
+    "illisible": {
+      "etat": "Could not be read",
+      "titre": "Could not be read: {quoi}.",
+      "texte": "The database did not answer. These points do not count as ready and nothing is shown as zero. Reload the page in a moment.",
+      "page": "The database did not answer: these rows may exist. Reload the page in a moment.",
+      "groupes": {
+        "reglages": "organisation settings and dates",
+        "listes": "sanctions lists",
+        "signatures": "signed documents",
+        "dossiers": "compliance files",
+        "societes": "beneficial owners",
+        "affaires": "deals and clients",
+        "alertes": "reports of the year",
+        "registres": "registers"
+      }
     },
     "sql": {
       "titre": "Database incomplete",
@@ -8879,6 +8921,75 @@
     "reference_apimo": "Apimo reference",
     "telephone_a_verifier": "Number to check",
     "corriger_numero": "Correct the number"
+  },
+  "admin_effacement": {
+    "titre": "Erase a person's data",
+    "aide": "Use this when a person asks for their data to be erased. Nothing is erased before you confirm.",
+    "copies": "Deleting this record does not erase the other copies: contact, requests, backups, Apimo and mailbox. To erase a person everywhere, use the tool below.",
+    "champ": "The person's e-mail or phone",
+    "chercher": "See where their data is",
+    "recherche_en_cours": "Searching",
+    "rien": "No data found with this e-mail or phone.",
+    "effacable": "Will be erased",
+    "a_garder": "Will be kept",
+    "a_verifier": "To check yourself: same phone, but a different e-mail",
+    "ligne": "{table}: {n, plural, one {# row} other {# rows}}",
+    "raisons": {
+      "conformite": "deal or KYC file, kept 5 years after the relationship ends",
+      "mandat": "current or concluded mandate",
+      "refus": "e-mail refusal, kept so that this person is never written to again"
+    },
+    "tables": {
+      "crm_contacts": "Contact record",
+      "crm_demandes": "Contact's requests",
+      "crm_historique": "Contact's history",
+      "crm_controles_manuels": "Check notes",
+      "crm_recherche_details": "Search details",
+      "crm_fusions": "Copies kept by a merge",
+      "email_envoi_destinataires": "Links in sent e-mails",
+      "leads": "Website requests",
+      "estimation_requests": "Valuations",
+      "offmarket_requests": "Requests for confidential properties",
+      "nda_requests": "Confidentiality agreements",
+      "arcova_waitlist": "ARCOVA waiting list",
+      "mandats": "Mandates",
+      "property_search_private": "Search mandates",
+      "crm_affaires": "Deals",
+      "crm_validations": "Client approvals",
+      "kyc_dossiers": "KYC files",
+      "kyc_beneficiaires": "Beneficial owners and representatives",
+      "kyc_filtrages": "Sanctions checks",
+      "email_preferences": "E-mail preferences"
+    },
+    "ailleurs_titre": "To do yourself, the website cannot erase it",
+    "ailleurs": {
+      "apimo": "Apimo: erase the person in Apimo too.",
+      "messagerie": "Mailbox: delete the e-mails received and sent.",
+      "sauvegardes": "Backups: copies already made keep the data until they are replaced.",
+      "disque_kyc": "KYC copies disk: check it separately."
+    },
+    "a_la_main": "The website does not search in: conversations with Elena, the e-mail log, value opinions and visits, documents, confidential properties and client reviews.",
+    "effacer": "Erase this data",
+    "confirmer": "Yes, erase permanently",
+    "confirmer_aide": "This cannot be undone.",
+    "annuler": "Cancel",
+    "en_cours": "Erasing",
+    "fait": "Erasure finished: {effacees, plural, one {# record or request erased} other {# records or requests erased}}, {gardees, plural, =0 {no row kept} one {# row kept or to check} other {# rows kept or to check}}.",
+    "import_effaces": "Erased people, skipped",
+    "reprise_effaces": "{n, plural, one {# request from an erased person, skipped} other {# requests from erased people, skipped}}",
+    "sql78b": "Database update needed: run SQL 78b in Supabase. Without it, an erased person could come back.",
+    "erreurs": {
+      "inconnue": "Something went wrong. Nothing is confirmed: search for the person again to see what is left.",
+      "interdit": "Invalid admin session: please log in again.",
+      "saisie": "Enter a full e-mail address or phone number.",
+      "liste_changee": "The list has changed since it was shown: nothing was erased. Look at the new list.",
+      "rien_a_effacer": "There is nothing to erase in this list.",
+      "journal": "The access log is unavailable: nothing was erased.",
+      "lecture_incomplete": "Some of the data could not be read: nothing was erased. Try again in a moment.",
+      "ecriture": "The erasure is not finished: some of the data is still there. Search for the person again, then retry.",
+      "cle": "The encryption key is missing: the erasure is not finished.",
+      "sql78b": "Database update needed: run SQL 78b in Supabase. Nothing was erased."
+    }
   },
   "admin_couleurs": {
     "surtitre": "Account",

@@ -305,9 +305,9 @@
   "offmarket_band": {
     "eyebrow": "Off-Market",
     "title": "Die Objekte, die nicht sichtbar sind.",
-    "description": "Ein erheblicher Teil hochwertiger Transaktionen wird außerhalb des offenen Marktes abgeschlossen. Unter NDA und Mandat gewährt MAPA Property Zugang zu einer vertraulichen Auswahl, niemals online veröffentlicht.",
+    "description": "Ein erheblicher Teil hochwertiger Transaktionen wird außerhalb des offenen Marktes abgeschlossen. Unter NDA und Mandat gewährt MAPA Property Zugang zu einer vertraulichen Auswahl, die nie auf Immobilienportalen erscheint.",
     "benefit_1": "Vertragliche NDA",
-    "benefit_2": "Nie veröffentlicht",
+    "benefit_2": "Abseits der Portale",
     "benefit_3": "Geprüfte Finanzkraft",
     "cta": "Zugang anfragen"
   },
@@ -472,6 +472,8 @@
     "contact_button": "Kontakt",
     "loading": "Lädt...",
     "error": "Erneut versuchen",
+    "error_limit": "Zu viele Versuche: bitte in 15 Minuten erneut versuchen",
+    "error_captcha": "Die Anti-Roboter-Prüfung ist fehlgeschlagen: bitte erneut versuchen",
     "aria_call_julien": "Julien Brebion anrufen",
     "aria_email_julien": "Julien Brebion eine E-Mail schreiben",
     "aria_call_secondary": "Die Zweitnummer von MAPA Property anrufen",
@@ -605,7 +607,10 @@
     "success_eyebrow": "Anfrage empfangen",
     "success_title": "Danke, Ihre Anfrage wurde registriert.",
     "success_text": "MAPA Property meldet sich persönlich innerhalb von 24\u00a0Stunden bei Ihnen (48\u00a0Stunden am Wochenende).",
-    "send_another": "Neue Anfrage senden"
+    "send_another": "Neue Anfrage senden",
+    "error_limit": "Zu viele Anfragen in kurzer Zeit. Warten Sie eine Minute und versuchen Sie es dann erneut. Ihre Angaben bleiben auf dem Bildschirm.",
+    "error_server": "Wir konnten nicht bestätigen, dass Ihre Anfrage angekommen ist. Ihre Angaben bleiben auf dem Bildschirm: Bitte versuchen Sie es in Kürze erneut. Besteht das Problem weiter, rufen Sie uns an oder schreiben Sie uns.",
+    "missing_hint": "Zum Senden füllen Sie die mit einem Stern markierten Felder aus und bestätigen Sie die Einwilligung zu Ihren Daten."
   },
   "home_waitlist": {
     "eyebrow": "Vorpremiere",
@@ -663,7 +668,7 @@
     "hero_subtitle": "Mit Mandat. Unter NDA. Abseits der Portale.",
     "back": "Zurück",
     "title": "Die Objekte, die nicht sichtbar sind.",
-    "description": "Ein erheblicher Teil hochwertiger Transaktionen wird außerhalb des offenen Marktes abgeschlossen. Unter Mandat und NDA gewährt MAPA Property Zugang zu einer vertraulichen Auswahl, niemals online veröffentlicht.",
+    "description": "Ein erheblicher Teil hochwertiger Transaktionen wird außerhalb des offenen Marktes abgeschlossen. Unter Mandat und NDA gewährt MAPA Property Zugang zu einer vertraulichen Auswahl, die nie auf Immobilienportalen erscheint.",
     "access_eyebrow": "Zugangsbedingungen",
     "access_title": "Drei Schritte zu unseren Off-Market-Objekten",
     "step_1_title": "Qualifizierte Anfrage",
@@ -872,6 +877,7 @@
     "step_three_title": "Notarieller Abschluss",
     "step_three_text": "Käuferauswahl, Verhandlung, Vorvertrag, Urkunde. Wir bleiben bis zum Schluss an Ihrer Seite.",
     "choose_mandate": "Wählen Sie Ihr Mandat",
+    "immeuble_link": "Sie verkaufen ein ganzes Haus mit mehreren Wohnungen? Zur Schätzung eines Renditehauses",
     "see_mandate": "Mandat ansehen",
     "estimate_eyebrow": "Erster Schritt",
     "estimate_title": "Beginnen Sie mit einer Bewertung",
@@ -900,6 +906,7 @@
     "title": "Unsere Leistungen",
     "intro": "Verkaufen, kaufen, vermieten, schätzen oder vorausschauen: ein einziger Ansprechpartner, eine bewährte Boutique-Methode und ein Off-Market-Netzwerk in Luxemburg.",
     "cta_more": "Entdecken",
+    "immeuble_link": "Sie besitzen ein ganzes Haus mit mehreren Wohnungen? Lassen Sie Ihr Renditehaus schätzen",
     "cards": {
       "sell": {
         "eyebrow": "Verkaufen",
@@ -939,7 +946,7 @@
       "offmarket": {
         "eyebrow": "Off-Market",
         "title": "Off-Market-Katalog",
-        "body": "Vertrauliche Objekte, die nie online veröffentlicht werden, zugänglich nach Unterzeichnung einer NDA und Kapazitätsnachweis."
+        "body": "Vertrauliche Objekte, die nie auf Immobilienportalen erscheinen, Dossier zugänglich nach Unterzeichnung einer NDA und Kapazitätsnachweis."
       },
       "broker": {
         "eyebrow": "International",
@@ -1391,7 +1398,9 @@
     "title": "Berechnen Sie die Nettorendite Ihrer Investition",
     "intro": "Für eine präzise Mietrenditeberechnung in Luxemburg oder international wenden Sie sich an unseren Real Estate Director.",
     "coming_label": "Bald verfügbar",
-    "coming_title": "Der Simulator wird umfassen:",
+    "simulator_link": "Brutto- und Nettorendite mit unserem Rechner berechnen",
+    "immeuble_link": "Sie besitzen ein Renditehaus? Fordern Sie seine Schätzung an",
+    "coming_title": "Eine umfangreichere Version wird umfassen:",
     "feature_1": "Brutto- und Nettorendite (Notar, Agentur, Arbeiten, Grundsteuer)",
     "feature_2": "Monatlicher Cashflow nach Hypothekenrate",
     "feature_3": "Projizierte IRR über 10, 15 und 20 Jahre",
@@ -1468,6 +1477,9 @@
     "location_env": "Umgebung",
     "location_na": "Genaue Lage auf Anfrage.",
     "location_map_more": "Mehr anzeigen",
+    "location_map_show": "Karte anzeigen",
+    "location_map_notice": "Die Karte wird von OpenStreetMap bereitgestellt. Wenn Sie sie anzeigen, wird Ihre IP-Adresse an diesen Dienst übermittelt.",
+    "location_map_aria": "Karte: {lieu}",
     "conditions_financing": "Finanzierungsplan",
     "conditions_fees": "Erwerbskosten in Luxemburg",
     "conditions_fees_text": "Eintragungs- und Umschreibungsgebühren, Notarkosten und gegebenenfalls MwSt. Eine detaillierte Simulation wird auf Anfrage bereitgestellt.",
@@ -3022,6 +3034,11 @@
   },
   "admin_complements": {
     "enregistre": "Gespeichert.",
+    "liste_coupee": "Nur die {n} neuesten Zeilen werden gelesen. Summen, Reiter und Suche beziehen sich nur auf diese Zeilen.",
+    "bien_cree": "Objekt als Entwurf angelegt. Ergänzen Sie die Angaben und veröffentlichen Sie es dann.",
+    "photos_absentes": "{n, plural, one {Ein Foto gehört nicht mehr zu diesem Objekt: Sein Text wurde nicht gespeichert.} other {# Fotos gehören nicht mehr zu diesem Objekt: Ihre Texte wurden nicht gespeichert.}} Die anderen Texte sind gespeichert. Laden Sie die Seite neu, um die aktuellen Fotos zu sehen.",
+    "liens_non_coupes": "Das Mandat ist gespeichert, aber die Links zum Verkäuferbereich konnten nicht gesperrt werden. Sperren Sie sie von Hand im Verkäuferbereich dieses Objekts.",
+    "pas_en_ligne": "Nicht online",
     "traduction_intro": "Die Schaltfläche füllt die englischen und deutschen Texte aus dem Französischen, nach Ihrer Zustimmung. Lesen Sie sie durch, korrigieren Sie sie bei Bedarf und speichern Sie. Die Vorzüge werden von Hand übersetzt.",
     "traduction_apres_creation": "Schreiben Sie hier die englischen und deutschen Texte oder legen Sie die Immobilie zuerst an: Die Schaltfläche zum Übersetzen erscheint dann auf ihrer Seite.",
     "phrase_en": "Kurzbeschreibung auf Englisch",
@@ -4397,6 +4414,9 @@
     "email_backup_report": "Sicherungsbericht",
     "email_controle_report": "Bericht der Website-Prüfung",
     "email_documents_client": "Compliance-Unterlagen eines Kunden",
+    "email_reason_preview": "Vorschauversion der Website: keine E-Mail geht an einen Kunden",
+    "email_reason_recipient_limit": "Zu viele E-Mails an dieselbe Adresse innerhalb einer Stunde",
+    "email_reason_no_preferences_link": "Der Abmeldelink konnte nicht erstellt werden",
     "email_reason_smtp_not_configured": "Versandeinstellungen fehlen (normal auf deinem Mac)",
     "email_reason_rate_limit_exceeded": "Zu viele E-Mails in einer Stunde: Versand zur Sicherheit gesperrt",
     "email_reason_unknown_error": "Unbekannter Fehler des Mailservers",
@@ -4607,6 +4627,8 @@
     "field_liste": "Liste",
     "field_biens": "Immobilien",
     "form_espace_vendeur": "Verkäuferbereich",
+    "email_campagne_client": "Sammelversand an Kunden",
+    "email_daily_report": "Tagesbericht",
     "email_espace_vendeur": "Verkäuferbereich",
     "event_admin_property_published_forced": "Immobilie während der Vorschau veröffentlicht (schriftlich bestätigt)",
     "event_admin_vendeur_acces_coupe_mandat": "Links zum Verkäuferbereich durch einen Mandatswechsel getrennt (bestätigt)",
@@ -7692,7 +7714,8 @@
         "formation_ancienne": "Schulung älter als ein Jahr",
         "controles_vides": "Keine internen Kontrollen",
         "listes_absentes": "Liste fehlt",
-        "listes_anciennes": "Listen älter als 48 Std."
+        "listes_anciennes": "Listen älter als 48 Std.",
+        "illisible": "Nicht lesbar"
       },
       "urgent": {
         "nomination": "die Ernennung vom Geschäftsführer unterschreiben lassen.",
@@ -7756,7 +7779,8 @@
         "a_revoir": "Zu überprüfen",
         "en_service": "In Betrieb",
         "a_corriger": "Zu korrigieren",
-        "relu": "Geprüft am {date}"
+        "relu": "Geprüft am {date}",
+        "illisible": "Nicht lesbar"
       }
     },
     "kpi": {
@@ -7795,7 +7819,8 @@
         "vide": "Leer",
         "aucune": "Keine",
         "aucun": "Keiner",
-        "a_regulariser": "{n} nachzuarbeiten"
+        "a_regulariser": "{n} nachzuarbeiten",
+        "illisible": "Nicht lesbar"
       },
       "ajouter": "Zeile hinzufügen",
       "lignes": "{n, plural, =0 {Zeilen des Registers} one {# Zeile} other {# Zeilen}}",
@@ -7926,7 +7951,8 @@
         "aucun": "Keine",
         "le": "Am {date}",
         "dossiers": "{n, plural, one {# Akte} other {# Akten}}",
-        "cle_absente": "Verschlüsselungsschlüssel fehlt"
+        "cle_absente": "Verschlüsselungsschlüssel fehlt",
+        "illisible": "Nicht lesbar"
       }
     },
     "veille": {
@@ -7966,6 +7992,22 @@
       "espace": "Compliance-Bereich",
       "reglages": "Compliance-Einstellungen",
       "journal": "Zugriffsprotokoll"
+    },
+    "illisible": {
+      "etat": "Nicht lesbar",
+      "titre": "Nicht lesbar: {quoi}.",
+      "texte": "Die Datenbank hat nicht geantwortet. Diese Punkte zählen nicht als bereit und nichts wird als null angezeigt. Lade die Seite gleich neu.",
+      "page": "Die Datenbank hat nicht geantwortet: diese Zeilen gibt es vielleicht. Lade die Seite gleich neu.",
+      "groupes": {
+        "reglages": "Einstellungen und Daten der Organisation",
+        "listes": "Sanktionslisten",
+        "signatures": "unterschriebene Dokumente",
+        "dossiers": "Compliance-Akten",
+        "societes": "wirtschaftliche Eigentümer",
+        "affaires": "Geschäfte und Kunden",
+        "alertes": "Meldungen des Jahres",
+        "registres": "Register"
+      }
     },
     "sql": {
       "titre": "Datenbank unvollständig",
@@ -8877,6 +8919,75 @@
     "reference_apimo": "Apimo-Referenz",
     "telephone_a_verifier": "Nummer zu prüfen",
     "corriger_numero": "Nummer korrigieren"
+  },
+  "admin_effacement": {
+    "titre": "Daten einer Person löschen",
+    "aide": "Zu verwenden, wenn eine Person die Löschung ihrer Daten verlangt. Vor Ihrer Bestätigung wird nichts gelöscht.",
+    "copies": "Das Löschen dieser Karte löscht die anderen Kopien nicht: Kontakt, Anfragen, Sicherungen, Apimo und E-Mail-Postfach. Um eine Person überall zu löschen, verwenden Sie das Werkzeug unten.",
+    "champ": "E-Mail oder Telefon der Person",
+    "chercher": "Zeigen, wo ihre Daten sind",
+    "recherche_en_cours": "Suche läuft",
+    "rien": "Keine Daten mit dieser E-Mail oder Telefonnummer gefunden.",
+    "effacable": "Wird gelöscht",
+    "a_garder": "Wird behalten",
+    "a_verifier": "Selbst zu prüfen: gleiche Telefonnummer, aber andere E-Mail",
+    "ligne": "{table}: {n, plural, one {# Zeile} other {# Zeilen}}",
+    "raisons": {
+      "conformite": "Geschäft oder KYC-Akte, 5 Jahre nach Ende der Beziehung aufbewahrt",
+      "mandat": "laufendes oder abgeschlossenes Mandat",
+      "refus": "Ablehnung der E-Mails, behalten, damit dieser Person nie mehr geschrieben wird"
+    },
+    "tables": {
+      "crm_contacts": "Kontaktkarte",
+      "crm_demandes": "Anfragen des Kontakts",
+      "crm_historique": "Verlauf des Kontakts",
+      "crm_controles_manuels": "Prüfnotizen",
+      "crm_recherche_details": "Details der Suche",
+      "crm_fusions": "Kopien aus einer Zusammenführung",
+      "email_envoi_destinataires": "Links in gesendeten E-Mails",
+      "leads": "Website-Anfragen",
+      "estimation_requests": "Bewertungen",
+      "offmarket_requests": "Anfragen zu vertraulichen Objekten",
+      "nda_requests": "Vertraulichkeitsvereinbarungen",
+      "arcova_waitlist": "Warteliste ARCOVA",
+      "mandats": "Mandate",
+      "property_search_private": "Suchmandate",
+      "crm_affaires": "Geschäfte",
+      "crm_validations": "Freigaben des Kunden",
+      "kyc_dossiers": "KYC-Akten",
+      "kyc_beneficiaires": "Berechtigte und Vertreter",
+      "kyc_filtrages": "Sanktionsprüfungen",
+      "email_preferences": "E-Mail-Einstellungen"
+    },
+    "ailleurs_titre": "Selbst zu erledigen, die Website kann es nicht löschen",
+    "ailleurs": {
+      "apimo": "Apimo: die Person auch in Apimo löschen.",
+      "messagerie": "Postfach: empfangene und gesendete E-Mails löschen.",
+      "sauvegardes": "Sicherungen: Bereits erstellte Kopien behalten die Daten, bis sie ersetzt werden.",
+      "disque_kyc": "Festplatte mit KYC-Kopien: gesondert zu prüfen."
+    },
+    "a_la_main": "Die Website sucht nicht in: den Gesprächen mit Elena, dem E-Mail-Protokoll, den Wertgutachten und Besichtigungen, den Dokumenten, den vertraulichen Objekten und den Kundenbewertungen.",
+    "effacer": "Diese Daten löschen",
+    "confirmer": "Ja, endgültig löschen",
+    "confirmer_aide": "Diese Löschung kann nicht rückgängig gemacht werden.",
+    "annuler": "Abbrechen",
+    "en_cours": "Löschung läuft",
+    "fait": "Löschung abgeschlossen: {effacees, plural, one {# Karte oder Anfrage gelöscht} other {# Karten oder Anfragen gelöscht}}, {gardees, plural, =0 {keine Zeile behalten} one {# Zeile behalten oder zu prüfen} other {# Zeilen behalten oder zu prüfen}}.",
+    "import_effaces": "Gelöschte Personen, übersprungen",
+    "reprise_effaces": "{n, plural, one {# Anfrage einer gelöschten Person, übersprungen} other {# Anfragen gelöschter Personen, übersprungen}}",
+    "sql78b": "Datenbank-Update nötig: Führen Sie SQL 78b in Supabase aus. Ohne dieses könnte eine gelöschte Person zurückkommen.",
+    "erreurs": {
+      "inconnue": "Ein Fehler ist aufgetreten. Nichts ist bestätigt: Suchen Sie die Person erneut, um zu sehen, was noch da ist.",
+      "interdit": "Ungültige Admin-Sitzung: Bitte erneut anmelden.",
+      "saisie": "Geben Sie eine vollständige E-Mail-Adresse oder Telefonnummer ein.",
+      "liste_changee": "Die Liste hat sich seit der Anzeige geändert: Es wurde nichts gelöscht. Sehen Sie sich die neue Liste an.",
+      "rien_a_effacer": "In dieser Liste gibt es nichts zu löschen.",
+      "journal": "Das Zugriffsprotokoll ist nicht verfügbar: Es wurde nichts gelöscht.",
+      "lecture_incomplete": "Ein Teil der Daten konnte nicht gelesen werden: Es wurde nichts gelöscht. Bitte gleich erneut versuchen.",
+      "ecriture": "Die Löschung ist nicht abgeschlossen: Ein Teil der Daten ist noch da. Suchen Sie die Person erneut und wiederholen Sie den Vorgang.",
+      "cle": "Der Verschlüsselungsschlüssel fehlt: Die Löschung ist nicht abgeschlossen.",
+      "sql78b": "Datenbank-Update nötig: Führen Sie SQL 78b in Supabase aus. Es wurde nichts gelöscht."
+    }
   },
   "admin_couleurs": {
     "surtitre": "Konto",

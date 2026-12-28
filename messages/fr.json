@@ -305,9 +305,9 @@
   "offmarket_band": {
     "eyebrow": "Off-Market",
     "title": "Les biens qui ne se voient pas.",
-    "description": "Une part importante des transactions de prestige se nouent en dehors du marché ouvert. Sous NDA et mandat, MAPA Property vous donne accès à une sélection confidentielle, hors site et hors portails.",
+    "description": "Une part importante des transactions de prestige se nouent en dehors du marché ouvert. Sous NDA et mandat, MAPA Property vous donne accès à une sélection confidentielle, jamais publiée sur les portails.",
     "benefit_1": "NDA contractuel",
-    "benefit_2": "Aucune publication",
+    "benefit_2": "Hors portails",
     "benefit_3": "Capacité financière vérifiée",
     "cta": "Demander un accès"
   },
@@ -472,6 +472,8 @@
     "contact_button": "Nous contacter",
     "loading": "Chargement...",
     "error": "Réessayez dans un instant",
+    "error_limit": "Trop d'essais : réessayez dans 15 minutes",
+    "error_captcha": "La vérification anti-robots a échoué : réessayez",
     "aria_call_julien": "Appeler Julien Brebion",
     "aria_email_julien": "Écrire un e-mail à Julien Brebion",
     "aria_call_secondary": "Appeler le numéro secondaire MAPA Property",
@@ -605,7 +607,10 @@
     "success_eyebrow": "Demande reçue",
     "success_title": "Merci, votre demande a été enregistrée.",
     "success_text": "MAPA Property vous recontacte personnellement sous 24\u00a0h (48 h le week-end).",
-    "send_another": "Envoyer une nouvelle demande"
+    "send_another": "Envoyer une nouvelle demande",
+    "error_limit": "Trop d'envois en peu de temps. Attendez une minute, puis réessayez. Vos réponses restent à l'écran.",
+    "error_server": "Nous n'avons pas pu confirmer que votre demande est arrivée. Vos réponses restent à l'écran : réessayez dans quelques instants. Si le problème persiste, appelez-nous ou écrivez-nous.",
+    "missing_hint": "Pour envoyer, remplissez les champs marqués d'une étoile et cochez l'accord sur vos données."
   },
   "home_waitlist": {
     "eyebrow": "Avant-première",
@@ -663,7 +668,7 @@
     "hero_subtitle": "Sous mandat. Sous NDA. Hors portails.",
     "back": "Retour",
     "title": "Les propriétés qui ne se voient pas.",
-    "description": "Une part importante des transactions de prestige se nouent en dehors du marché ouvert. Sous mandat et NDA, MAPA Property donne accès à une sélection confidentielle, jamais publiée en ligne.",
+    "description": "Une part importante des transactions de prestige se nouent en dehors du marché ouvert. Sous mandat et NDA, MAPA Property donne accès à une sélection confidentielle, jamais publiée sur les portails.",
     "access_eyebrow": "Conditions d'accès",
     "access_title": "Trois étapes pour découvrir nos biens off-market",
     "step_1_title": "Demande motivée",
@@ -872,6 +877,7 @@
     "step_three_title": "Closing notarial",
     "step_three_text": "Sélection des acquéreurs, négociation, compromis, acte authentique. Nous restons à vos côtés jusqu'au bout.",
     "choose_mandate": "Choisir votre mandat",
+    "immeuble_link": "Vous vendez un immeuble entier ? Voir l'estimation d'un immeuble de rapport",
     "see_mandate": "Voir le mandat",
     "estimate_eyebrow": "Première étape",
     "estimate_title": "Commencez par une estimation",
@@ -900,6 +906,7 @@
     "title": "Nos services",
     "intro": "Vendre, acheter, louer, estimer ou anticiper : un seul interlocuteur, une méthode boutique éprouvée et un réseau off-market au Luxembourg.",
     "cta_more": "Découvrir",
+    "immeuble_link": "Vous possédez un immeuble entier ? Faites estimer votre immeuble de rapport",
     "cards": {
       "sell": {
         "eyebrow": "Vendre",
@@ -939,7 +946,7 @@
       "offmarket": {
         "eyebrow": "Off-Market",
         "title": "Catalogue Off-Market",
-        "body": "Biens confidentiels jamais publiés en ligne, accessibles après signature d'un NDA et vérification de capacité."
+        "body": "Biens confidentiels jamais publiés sur les portails, dossieraccessibles après signature d'un NDA et vérification de capacité."
       },
       "broker": {
         "eyebrow": "International",
@@ -1391,7 +1398,9 @@
     "title": "Calculez le rendement net de votre investissement",
     "intro": "Pour un calcul de rendement locatif précis sur un bien Luxembourg ou international, contactez notre Real Estate Director.",
     "coming_label": "Bientôt disponible",
-    "coming_title": "Le simulateur incluera :",
+    "simulator_link": "Calculer un rendement brut et net avec notre simulateur",
+    "immeuble_link": "Vous possédez un immeuble de rapport ? Demandez son estimation",
+    "coming_title": "Une version plus complète incluera :",
     "feature_1": "Rendement brut et net (frais notaire, agence, travaux, taxe foncière)",
     "feature_2": "Cash-flow mensuel après mensualité crédit",
     "feature_3": "TRI projeté sur 10, 15 et 20 ans",
@@ -1468,6 +1477,9 @@
     "location_env": "Environnement",
     "location_na": "Localisation précise communiquée sur demande.",
     "location_map_more": "Voir plus",
+    "location_map_show": "Afficher la carte",
+    "location_map_notice": "La carte est fournie par OpenStreetMap. En l'affichant, votre adresse IP est transmise à ce service.",
+    "location_map_aria": "Carte\u00a0: {lieu}",
     "conditions_financing": "Plan de financement",
     "conditions_fees": "Frais d'acquisition au Luxembourg",
     "conditions_fees_text": "Droits d'enregistrement et de transcription, honoraires de notaire et TVA le cas échéant. Une simulation détaillée est fournie sur demande.",
@@ -3022,6 +3034,11 @@
   },
   "admin_complements": {
     "enregistre": "Enregistré.",
+    "liste_coupee": "Seules les {n} lignes les plus récentes sont lues. Les totaux, les onglets et la recherche ne portent que sur elles.",
+    "bien_cree": "Bien créé, en brouillon. Complétez la fiche, puis publiez-la.",
+    "photos_absentes": "{n, plural, one {Une photo n'est plus sur ce bien : son texte n'a pas été enregistré.} other {# photos ne sont plus sur ce bien : leurs textes n'ont pas été enregistrés.}} Les autres textes sont enregistrés. Rechargez la page pour voir les photos actuelles.",
+    "liens_non_coupes": "Le mandat est enregistré, mais les liens d'espace vendeur n'ont pas pu être coupés. Coupez-les à la main dans l'espace vendeur de ce bien.",
+    "pas_en_ligne": "Pas en ligne",
     "traduction_intro": "Le bouton remplit les textes anglais et allemands à partir du français, après votre accord. Relisez-les, corrigez-les si besoin, puis enregistrez. Les atouts se traduisent à la main.",
     "traduction_apres_creation": "Écrivez ici les textes anglais et allemands, ou créez d'abord le bien : le bouton de traduction apparaît ensuite sur sa fiche.",
     "phrase_en": "Description courte en anglais",
@@ -4397,6 +4414,9 @@
     "email_backup_report": "Rapport de sauvegarde",
     "email_controle_report": "Rapport du contrôle du site",
     "email_documents_client": "Documents de conformité d'un client",
+    "email_reason_preview": "Préversion du site : aucun e-mail n'est envoyé à un client",
+    "email_reason_recipient_limit": "Trop d'e-mails vers la même adresse en une heure",
+    "email_reason_no_preferences_link": "Lien de désinscription impossible à créer",
     "email_reason_smtp_not_configured": "Réglages d'envoi absents (normal sur ton Mac)",
     "email_reason_rate_limit_exceeded": "Trop d'envois en une heure : envoi bloqué par sécurité",
     "email_reason_unknown_error": "Erreur inconnue du serveur d'envoi",
@@ -4607,6 +4627,8 @@
     "field_liste": "Liste",
     "field_biens": "Biens",
     "form_espace_vendeur": "Espace vendeur",
+    "email_campagne_client": "Envoi groupé aux clients",
+    "email_daily_report": "Rapport du jour",
     "email_espace_vendeur": "Espace vendeur",
     "event_admin_property_published_forced": "Bien publié pendant l'avant-première (confirmé par écrit)",
     "event_admin_vendeur_acces_coupe_mandat": "Liens d'espace vendeur coupés par un changement de mandat (confirmé)",
@@ -7686,6 +7708,7 @@
         "formations_vides": "Formations vides",
         "formation_ancienne": "Formation de plus d'un an",
         "controles_vides": "Contrôles internes vides",
+        "illisible": "Lecture impossible",
         "listes_absentes": "Liste absente",
         "listes_anciennes": "Listes de plus de 48 h"
       },
@@ -7751,7 +7774,8 @@
         "a_revoir": "À revoir",
         "en_service": "En service",
         "a_corriger": "À corriger",
-        "relu": "Relu le {date}"
+        "relu": "Relu le {date}",
+        "illisible": "Lecture impossible"
       }
     },
     "kpi": {
@@ -7790,7 +7814,8 @@
         "vide": "Vide",
         "aucune": "Aucune",
         "aucun": "Aucun",
-        "a_regulariser": "{n} à régulariser"
+        "a_regulariser": "{n} à régulariser",
+        "illisible": "Lecture impossible"
       },
       "ajouter": "Ajouter une ligne",
       "lignes": "{n, plural, =0 {Lignes du registre} one {# ligne} other {# lignes}}",
@@ -7921,7 +7946,8 @@
         "aucun": "Aucun",
         "le": "Le {date}",
         "dossiers": "{n, plural, one {# dossier} other {# dossiers}}",
-        "cle_absente": "Clé de chiffrement absente"
+        "cle_absente": "Clé de chiffrement absente",
+        "illisible": "Lecture impossible"
       }
     },
     "veille": {
@@ -7961,6 +7987,22 @@
       "espace": "Espace conformité",
       "reglages": "Réglages de la conformité",
       "journal": "Journal des accès"
+    },
+    "illisible": {
+      "etat": "Lecture impossible",
+      "titre": "Lecture impossible : {quoi}.",
+      "texte": "La base n'a pas répondu. Ces points ne comptent pas comme prêts et rien n'est affiché à zéro. Recharge la page dans un instant.",
+      "page": "La base n'a pas répondu : ces lignes existent peut-être. Recharge la page dans un instant.",
+      "groupes": {
+        "reglages": "réglages et dates de l'organisation",
+        "listes": "listes de sanctions",
+        "signatures": "documents signés",
+        "dossiers": "dossiers de conformité",
+        "societes": "bénéficiaires effectifs",
+        "affaires": "affaires et clients",
+        "alertes": "déclarations de l'année",
+        "registres": "registres"
+      }
     },
     "sql": {
       "titre": "Base à compléter",
@@ -8872,6 +8914,75 @@
     "reference_apimo": "Référence Apimo",
     "telephone_a_verifier": "Numéro à vérifier",
     "corriger_numero": "Corriger le numéro"
+  },
+  "admin_effacement": {
+    "titre": "Effacer les données d'une personne",
+    "aide": "À utiliser quand une personne demande l'effacement de ses données. Rien n'est effacé avant votre confirmation.",
+    "copies": "Supprimer cette fiche n'efface pas les autres copies : contact, demandes, sauvegardes, Apimo et messagerie. Pour effacer une personne partout, utilisez l'outil ci-dessous.",
+    "champ": "E-mail ou téléphone de la personne",
+    "chercher": "Voir où sont ses données",
+    "recherche_en_cours": "Recherche en cours",
+    "rien": "Aucune donnée trouvée avec cet e-mail ou ce téléphone.",
+    "effacable": "Sera effacé",
+    "a_garder": "Sera gardé",
+    "a_verifier": "À vérifier vous-même : le téléphone est le même, mais l'e-mail est différent",
+    "ligne": "{table} : {n, plural, one {# ligne} other {# lignes}}",
+    "raisons": {
+      "conformite": "opération ou dossier KYC, gardé 5 ans après la fin de la relation",
+      "mandat": "mandat en cours ou conclu",
+      "refus": "refus des e-mails, gardé pour ne plus jamais écrire à cette personne"
+    },
+    "tables": {
+      "crm_contacts": "Fiche contact",
+      "crm_demandes": "Demandes du contact",
+      "crm_historique": "Historique du contact",
+      "crm_controles_manuels": "Notes de contrôle",
+      "crm_recherche_details": "Détails de la recherche",
+      "crm_fusions": "Copies gardées par une fusion",
+      "email_envoi_destinataires": "Liens des e-mails envoyés",
+      "leads": "Demandes du site",
+      "estimation_requests": "Estimations",
+      "offmarket_requests": "Demandes de biens confidentiels",
+      "nda_requests": "Accords de confidentialité",
+      "arcova_waitlist": "Liste d'attente ARCOVA",
+      "mandats": "Mandats",
+      "property_search_private": "Mandats de recherche",
+      "crm_affaires": "Affaires",
+      "crm_validations": "Validations du client",
+      "kyc_dossiers": "Dossiers KYC",
+      "kyc_beneficiaires": "Bénéficiaires et représentants",
+      "kyc_filtrages": "Contrôles des sanctions",
+      "email_preferences": "Préférences d'e-mail"
+    },
+    "ailleurs_titre": "À faire vous-même, le site ne peut pas l'effacer",
+    "ailleurs": {
+      "apimo": "Apimo : effacer aussi la personne dans Apimo.",
+      "messagerie": "Messagerie : effacer les e-mails reçus et envoyés.",
+      "sauvegardes": "Sauvegardes : les copies déjà faites gardent les données jusqu'à leur remplacement.",
+      "disque_kyc": "Disque des copies KYC : à regarder à part."
+    },
+    "a_la_main": "Le site ne cherche pas dans : les conversations avec Elena, le journal des e-mails, les avis de valeur et les visites, les documents, les biens confidentiels et les avis des clients.",
+    "effacer": "Effacer ces données",
+    "confirmer": "Oui, effacer définitivement",
+    "confirmer_aide": "Cet effacement ne s'annule pas.",
+    "annuler": "Annuler",
+    "en_cours": "Effacement en cours",
+    "fait": "Effacement terminé : {effacees, plural, one {# fiche ou demande effacée} other {# fiches ou demandes effacées}}, {gardees, plural, =0 {aucune ligne gardée} one {# ligne gardée ou à vérifier} other {# lignes gardées ou à vérifier}}.",
+    "import_effaces": "Personnes effacées, ignorées",
+    "reprise_effaces": "{n, plural, one {# demande d'une personne effacée, ignorée} other {# demandes de personnes effacées, ignorées}}",
+    "sql78b": "Mise à jour de la base à faire : lancez le SQL 78b dans Supabase. Sans lui, une personne effacée pourrait revenir.",
+    "erreurs": {
+      "inconnue": "Une erreur est survenue. Rien n'est confirmé : cherchez de nouveau la personne pour voir ce qui reste.",
+      "interdit": "Session administrateur invalide : reconnectez-vous.",
+      "saisie": "Écrivez une adresse e-mail ou un numéro de téléphone complet.",
+      "liste_changee": "La liste a changé depuis son affichage : rien n'est effacé. Regardez la nouvelle liste.",
+      "rien_a_effacer": "Il n'y a rien à effacer dans cette liste.",
+      "journal": "Le journal des accès est indisponible : rien n'est effacé.",
+      "lecture_incomplete": "Une partie des données n'a pas pu être lue : rien n'est effacé. Réessayez dans un instant.",
+      "ecriture": "L'effacement n'est pas terminé : une partie des données reste. Cherchez de nouveau la personne, puis recommencez.",
+      "cle": "La clé de chiffrement manque : l'effacement n'est pas terminé.",
+      "sql78b": "Mise à jour de la base à faire : lancez le SQL 78b dans Supabase. Rien n'est effacé."
+    }
   },
   "admin_couleurs": {
     "surtitre": "Compte",

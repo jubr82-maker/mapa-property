@@ -9,11 +9,12 @@ import { erreur, lib } from "./format";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
 
-export type ComptesReprise = Record<"leads" | "estimations" | "mandats", { nouveau: number; rattache: number; deja: number }>;
+export type ComptesReprise = Record<"leads" | "estimations" | "mandats", { nouveau: number; rattache: number; deja: number; efface?: number }>;
 
 export function RepriseView({ comptes, erreurCode }: { comptes: ComptesReprise | null; erreurCode: string | null }) {
   const t = useTranslations("admin_contacts");
   const tl = useTranslations("admin_listes");
+  const te = useTranslations("admin_effacement");
   const origines = ["leads", "estimations", "mandats"] as const;
   const total = comptes ? origines.reduce((s, o) => s + comptes[o].nouveau + comptes[o].rattache, 0) : 0;
   return (
@@ -28,7 +29,7 @@ export function RepriseView({ comptes, erreurCode }: { comptes: ComptesReprise |
           <p className="k-sub" style={{ maxWidth: 760 }}><TexteEntier texte={t("reprise_intro")} /></p>
         </div>
       </header>
-      {erreurCode ? <p className={`k-band ${erreurCode === "sql50" ? "k-band-jaune" : "k-band-orange"}`}>{erreur(t, erreurCode)}<ErreurExpliquee cle="commun.lecture" suite /></p> : null}
+      {erreurCode ? <p className={`k-band ${erreurCode === "sql50" ? "k-band-jaune" : "k-band-orange"}`}>{erreurCode === "sql78b" ? te("sql78b") : erreur(t, erreurCode)}<ErreurExpliquee cle="commun.lecture" suite /></p> : null}
       {comptes ? (
         <section className="k-section">
           <h2 className="k-h2" style={{ marginBottom: 12 }}>{t("reprise_apercu")}</h2>
@@ -40,7 +41,7 @@ export function RepriseView({ comptes, erreurCode }: { comptes: ComptesReprise |
           {origines.map((o) => (
             <div key={o} className="k-r">
               <span style={{ fontWeight: 600 }}>{lib(tl, "origines_reprise", o)}</span>
-              <span>{t("reprise_ligne", { nouveau: comptes[o].nouveau, rattache: comptes[o].rattache, deja: comptes[o].deja })}</span>
+              <span>{t("reprise_ligne", { nouveau: comptes[o].nouveau, rattache: comptes[o].rattache, deja: comptes[o].deja })}{comptes[o].efface ? `, ${te("reprise_effaces", { n: comptes[o].efface })}` : null}</span>
               <span className={comptes[o].nouveau + comptes[o].rattache ? "k-todo" : "k-ok"}>
                 {comptes[o].nouveau + comptes[o].rattache ? t("reprise_a_faire", { n: comptes[o].nouveau + comptes[o].rattache }) : t("reprise_rien")}
               </span>

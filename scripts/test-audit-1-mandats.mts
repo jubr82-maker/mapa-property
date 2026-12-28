@@ -276,14 +276,17 @@ await test("recherche creee depuis un mandat : coordonnees recopiees lisibles, j
 await test("reprise CRM : contacts avec le vrai nom ; mandat illisible : aucun nom invente", async () => {
   semerDeux();
   const d = await chargerDemandes(supabaseService());
+  assert.ok(d.ok);
   sansChiffre(JSON.stringify(d), "reprise CRM");
-  assert.deepEqual(d.map((x) => [x.prenom, x.nom, x.email]).sort(), [["Personne", "Inventee", FAUX.email], ["Seconde", "Inventee", "exemple302@domaine-test.lu"]]);
+  assert.deepEqual(d.valeur.map((x) => [x.prenom, x.nom, x.email]).sort(), [["Personne", "Inventee", FAUX.email], ["Seconde", "Inventee", "exemple302@domaine-test.lu"]]);
   process.env.FIELD_ENCRYPTION_KEY = randomBytes(32).toString("base64");
-  assert.equal((await chargerDemandes(supabaseService())).length, 1, "le mandat illisible est laisse de cote");
+  const apres = await chargerDemandes(supabaseService());
+  assert.ok(apres.ok);
+  assert.equal(apres.valeur.length, 1, "le mandat illisible est laisse de cote");
 });
 await test("liste fermee : chaque fichier qui touche les deux tables ouvre et scelle, ou ne lit aucune colonne nominative", () => {
   const parcourir = (d: string): string[] => readdirSync(join(racine, d)).flatMap((e) => (statSync(join(racine, d, e)).isDirectory() ? parcourir(join(d, e)) : /\.tsx?$/.test(e) ? [join(d, e)] : []));
-  const touche = /(?:from\(|const \w+ = |head\()\s*["'`]mandats["'`]|["'`]property_search_private["'`]/;
+  const touche = /(?:from\(|lire\(|const \w+ = |head\()\s*["'`]mandats["'`]|["'`]property_search_private["'`]/;
   const code = ["app", "lib", "components"].flatMap(parcourir).filter((f) => touche.test(lire(f)));
   const ATTENDU: Record<string, RegExp[]> = {
     "app/admin/leads/actions.ts": [/insertScelle\(sb, "mandats"/, /ouvrirFormulaire\("mandats"/],
@@ -300,8 +303,8 @@ await test("liste fermee : chaque fichier qui touche les deux tables ouvre et sc
     "lib/crm/contacts.ts": [/ouvrirFormulaires\("mandats"/],
     // Regle de chiffrement elle-meme.
     "lib/security/formulaires-crypto.ts": [/mandats: \["client_name"/],
-    // Noms des tables que le public ne doit pas lire : aucune ligne attendue.
-    "lib/security/controle-fuite.ts": [/TABLES_SENSIBLES = \[/],
+    // Noms de clients pour la barriere IA : ouverts en memoire, jamais « f1: ».
+    "lib/ia/contacts-base.ts": [/decryptField\(v, \{ key, context: ctx \}\)/, /throw new NomIllisible\(\)/],
   };
   assert.deepEqual(code.sort(), Object.keys(ATTENDU).sort());
   assert.deepEqual(Object.entries(ATTENDU).flatMap(([f, res]) => res.filter((r) => !r.test(lire(f))).map((r) => `${f} : ${r}`)), []);

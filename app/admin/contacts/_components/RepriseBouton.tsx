@@ -12,6 +12,7 @@ import { erreur } from "./format";
 
 export function RepriseBouton({ aFaire, desactive = false }: { aFaire: number; desactive?: boolean }) {
   const t = useTranslations("admin_contacts");
+  const te = useTranslations("admin_effacement");
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
@@ -27,7 +28,7 @@ export function RepriseBouton({ aFaire, desactive = false }: { aFaire: number; d
             setMessage(null);
             const r = await repriseAction().catch(() => ({ ok: false as const, erreur: "inconnue" }));
             if (!r.ok) {
-              setMessage({ ok: false, texte: erreur(t, r.erreur) });
+              setMessage({ ok: false, texte: r.erreur === "sql78b" ? te("sql78b") : erreur(t, r.erreur) });
               return;
             }
             setMessage({ ok: true, texte: t("reprise_faite", { crees: r.crees, rattaches: r.rattaches, deja: r.deja, echecs: r.echecs }) });

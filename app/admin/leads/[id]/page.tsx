@@ -20,6 +20,7 @@ import { ConvertToMandatButton } from "@/components/admin/ConvertToMandatButton"
 import { DeleteLeadButton } from "@/components/admin/DeleteLeadButton";
 import { ExportLeadButton } from "@/components/admin/ExportLeadButton";
 import { PdfExportButton } from "@/components/admin/PdfExportButton";
+import { EffacerPersonne } from "@/app/admin/contacts/_components/EffacerPersonne";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 
@@ -105,6 +106,7 @@ export default async function AdminLeadDetailPage({
 
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_leads" });
   const tw = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_workflow" });
+  const te = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_effacement" });
   const notProvided = tw("not_provided");
   const typeLabel = (v: string | null) =>
     v ? (t.has(`type_${v}`) ? t(`type_${v}`) : v) : null;
@@ -248,6 +250,11 @@ export default async function AdminLeadDetailPage({
             </p>
             <div className="mt-3">
               <DeleteLeadButton id={lead.id} />
+            </div>
+            {/* A10 et A36 : les autres copies restent, l'outil les montre et les efface. */}
+            <div className="mt-4 text-sm text-red-900">
+              <p>{te("copies")}</p>
+              <EffacerPersonne initial={lead.email ?? lead.phone ?? ""} />
             </div>
           </div>
         </div>

@@ -360,13 +360,14 @@ function ApercuContact({ ligne, apercu, erreur, chargement, fermer, dateHeure, p
   const tl = useTranslations("admin_listes");
   const [modele, setModele] = useState("");
   const tp = useTranslations("admin_protection");
+  const te = useTranslations("admin_effacement");
   // Reference affichee quand la confirmation est demandee : c'est elle que le serveur verifie.
   const [confirmer, setConfirmer] = useState<string | null>(null);
   const [enCours, demarrer] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   if (!ligne) return null;
   const refus = (code: string) =>
-    code === "confirmation" ? tp("confirmation_changed") : code === "lecture_incomplete" ? tp("read_incomplete") : t.has(`erreur.${code}`) ? t(`erreur.${code}`) : t("erreur.inconnue");
+    code === "confirmation" ? tp("confirmation_changed") : code === "lecture_incomplete" ? tp("read_incomplete") : ["sql78b", "ecriture", "cle"].includes(code) ? te(`erreurs.${code}`) : t.has(`erreur.${code}`) ? t(`erreur.${code}`) : t("erreur.inconnue");
   const r = rechercheDe(ligne);
   const tel = (apercu?.telephone ?? ligne.telephone ?? "").replace(/[^\d+]/g, "");
   const groupes = [...new Set(modeles.map((m) => m.groupe))];

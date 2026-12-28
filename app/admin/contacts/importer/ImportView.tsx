@@ -42,6 +42,7 @@ const ESTDATE = new Set<string>(CHAMPS_DATE_HEURE);
 
 export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
   const t = useTranslations("admin_import");
+  const te = useTranslations("admin_effacement");
   const router = useRouter();
   const entree = useRef<HTMLInputElement>(null);
   const [etape, setEtape] = useState<Etape>(1);
@@ -61,11 +62,11 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
   const [apercu, setApercu] = useState<(ResultatApercu & { interne: boolean })[] | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [avance, setAvance] = useState<{ fait: number; total: number } | null>(null);
-  const [bilan, setBilan] = useState<{ numero: string; lot: string; crees: number; completes: number; ignores: number; vides: number; demandes: number; demandes_deja: number; telephones: BilanLot["telephones"]; erreurs: Probleme[]; interrompu: boolean } | null>(null);
+  const [bilan, setBilan] = useState<{ numero: string; lot: string; crees: number; completes: number; ignores: number; vides: number; effaces: number; demandes: number; demandes_deja: number; telephones: BilanLot["telephones"]; erreurs: Probleme[]; interrompu: boolean } | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const [annulation, setAnnulation] = useState<string | null>(null);
 
-  const erreurTexte = (code: string) => (t.has(`erreurs.${code}`) ? t(`erreurs.${code}`) : code.startsWith("controle_") ? t("erreurs.controle") : t("erreurs.inconnue"));
+  const erreurTexte = (code: string) => (code === "sql78b" ? te("sql78b") : t.has(`erreurs.${code}`) ? t(`erreurs.${code}`) : code.startsWith("controle_") ? t("erreurs.controle") : t("erreurs.inconnue"));
   const champTexte = (c: string) => (t.has(`champs.${c}`) ? t(`champs.${c}`) : c);
 
   function oublier() {
@@ -194,6 +195,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
       internes: a.filter((r) => r.interne).length,
       deja: a.filter((r) => r.etat === "deja").length,
       vides: a.filter((r) => r.etat === "vide").length,
+      effaces: a.filter((r) => r.etat === "efface").length,
       erreurs: a.filter((r) => r.etat === "erreur"),
       avertissements: a.filter((r) => r.avertissements.length),
       a_qualifier: a.filter((r) => r.a_qualifier && (r.etat === "nouveau" || r.etat === "doublon")).length,
@@ -227,7 +229,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
         setEtape(3);
         return setMessage({ ok: false, texte: erreurTexte(lot.erreur) });
       }
-      const cumul = { crees: 0, completes: 0, ignores: 0, vides: 0, demandes: 0, demandes_deja: 0, telephones: { lus: 0, corriges: 0, a_verifier: 0 }, erreurs: [] as Probleme[], interrompu: false };
+      const cumul = { crees: 0, completes: 0, ignores: 0, vides: 0, effaces: 0, demandes: 0, demandes_deja: 0, telephones: { lus: 0, corriges: 0, a_verifier: 0 }, erreurs: [] as Probleme[], interrompu: false };
       setAvance({ fait: 0, total: brutes.length });
       for (let i = 0; i < brutes.length; i += TAILLE_LOT_IMPORT) {
         const morceau = brutes.slice(i, i + TAILLE_LOT_IMPORT);
@@ -242,6 +244,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
         cumul.completes += b.completes;
         cumul.ignores += b.ignores;
         cumul.vides += b.vides;
+        cumul.effaces += b.effaces;
         cumul.demandes += b.demandes;
         cumul.demandes_deja += b.demandes_deja;
         cumul.telephones.lus += b.telephones.lus;
@@ -577,6 +580,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                 <div><dt>{t("apercu.internes")}</dt><dd>{compte.internes}</dd></div>
                 <div><dt>{t("apercu.deja")}</dt><dd>{compte.deja}</dd></div>
                 <div><dt>{t("apercu.vides")}</dt><dd>{compte.vides}</dd></div>
+                {compte.effaces ? <div><dt>{te("import_effaces")}</dt><dd>{compte.effaces}</dd></div> : null}
                 <div><dt>{t("apercu.erreurs")}</dt><dd>{compte.erreurs.length}</dd></div>
                 {genre === "demandes" ? <div><dt>{t("apercu.demandes")}</dt><dd>{compte.demandes}</dd></div> : null}
                 {genre === "demandes" ? <div><dt>{t("apercu.demandes_deja")}</dt><dd>{compte.demandes_deja}</dd></div> : null}
@@ -666,6 +670,7 @@ export function ImportView({ sql57, sql59, cle, lots, pays, listes }: Props) {
                     <div><dt>{t("bilan.crees")}</dt><dd>{bilan.crees}</dd></div>
                     <div><dt>{t("bilan.completes")}</dt><dd>{bilan.completes}</dd></div>
                     <div><dt>{t("bilan.ignores")}</dt><dd>{bilan.ignores}</dd></div>
+                    {bilan.effaces ? <div><dt>{te("import_effaces")}</dt><dd>{bilan.effaces}</dd></div> : null}
                     <div><dt>{t("bilan.erreurs")}</dt><dd>{bilan.erreurs.length}</dd></div>
                     {genre === "demandes" ? <div><dt>{t("bilan.demandes")}</dt><dd>{bilan.demandes}</dd></div> : null}
                     {genre === "demandes" ? <div><dt>{t("bilan.demandes_deja")}</dt><dd>{bilan.demandes_deja}</dd></div> : null}

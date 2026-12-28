@@ -17,6 +17,7 @@ import { estDans, LANGUES, SOURCES_CONTACT, TYPES_CONTACT } from "@/lib/conformi
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { journaliser } from "@/lib/conformite/journal";
 import { anonymiserContact } from "@/lib/crm/anonymiser";
+import { effacerPersonne, listerPersonne, type ListePersonne } from "@/lib/crm/effacement";
 import { marquerClientMapa, marquerConnu } from "@/lib/email/marquages";
 import { preparerProposition } from "@/lib/email/proposer-bien";
 import { biensCorrespondants, chargerBiens } from "@/lib/crm/contacts";
@@ -275,6 +276,24 @@ export async function anonymiserAction(ref: string, confirmee: string): Promise<
   if (!r.ok) return r;
   revalidatePath("/admin/contacts");
   return { ok: true };
+}
+
+/** Audit A36 : ou sont les donnees d'une personne (lecture seule, sans un nom). */
+export async function listerPersonneAction(saisie: string): Promise<{ ok: true; liste: ListePersonne } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  const r = await listerPersonne(supabaseService(), qui(admin.user.email), saisie);
+  return r.ok ? { ok: true, liste: r.valeur } : r;
+}
+
+/** Audit A36 : efface la liste montree (signature), jamais une autre. */
+export async function effacerPersonneAction(saisie: string, signature: string): Promise<{ ok: true; effacees: number; gardees: number } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  const r = await effacerPersonne(supabaseService(), qui(admin.user.email), saisie, signature);
+  if (!r.ok) return r;
+  revalidatePath("/admin", "layout");
+  return { ok: true, ...r.valeur };
 }
 
 // ---------------------------------------------------------------------------

@@ -13,7 +13,7 @@
 import { estFichePiege, REF_PIEGE } from "@/lib/security/piege";
 import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { cleEmpreinte, empreinteEmail, empreinteTelephone, ouvrir, preparerContact, sceller } from "@/lib/conformite/chiffrement";
+import { cleEmpreinte, empreinteEmail, empreinteTelephone, normaliserTelephone, ouvrir, preparerContact, sceller } from "@/lib/conformite/chiffrement";
 import { creerContact, validerContact, type SaisieContact } from "@/lib/conformite/donnees";
 import { trouverDoublons, type MotifDoublon } from "@/lib/conformite/doublons";
 import { journaliser } from "@/lib/conformite/journal";
@@ -23,10 +23,11 @@ import {
 } from "@/lib/conformite/listes";
 import { LU_COMMUNES } from "@/lib/geo/lu-localities";
 import { LEAD_LOCKED, openLeads } from "@/lib/security/lead-crypto";
-import { normaliserTelephone } from "@/lib/conformite/chiffrement";
 import { adresseEnLigne, cherche, codePostalLu, lireFicheJson, nettoyerFiche, PERSONNES_MAPA, validerFiche, vend, type Adresse, type FicheComplete } from "@/lib/crm/fiche";
 import { validerAdresse } from "@/lib/crm/fiche-adresse";
 import { demandesDuContact, type DemandesFiche } from "@/lib/crm/demandes";
+import { chargerEffaces, NOM_ANONYME } from "@/lib/crm/effacement";
+import { toutesPages } from "@/lib/crm/pages";
 import { lieuCherche, situerBien, verdictLieu } from "@/lib/crm/biens-proximite";
 import { nomPays } from "@/lib/geo/pays";
 import {
@@ -214,7 +215,13 @@ async function lireContacts(
   return { sql50: false, sql53: false, sql54: false, lignes: (base.data as Brut[] | null) ?? [], erreur: null };
 }
 
-const actifs = (q: Requete, sql50: boolean) => (sql50 ? q.is("fusionne_dans", null) : q).order("cree_le", { ascending: false }).limit(20000);
+/** Toutes les fiches non fusionnees, page par page (I155). */
+const actifs = (q: Requete, sql50: boolean): PromiseLike<Reponse> => {
+  const triee = (sql50 ? q.is("fusionne_dans", null) : q).order("cree_le", { ascending: false }).order("id", { ascending: true });
+  return toutesPages((de, a) => triee.range(de, a));
+};
+/** Fiche videe par l'effacement : elle ne ressemble a personne. */
+const videe = (c: ContactLu) => c.nom === NOM_ANONYME && !c.prenom && !c.telephone && !c.email;
 
 async function idDeReference(svc: SupabaseClient, ref: string): Promise<{ id: string; reference: string } | null> {
   if (!estRefContact(ref)) return null;
@@ -240,9 +247,9 @@ export async function lireContactParReference(svc: SupabaseClient, ref: string):
 // ---------------------------------------------------------------------------
 
 async function paresEcartees(svc: SupabaseClient): Promise<Set<string>> {
-  const { data, error } = await svc.from("crm_doublons_ecartes").select("contact_a,contact_b").limit(20000);
-  if (error || !data) return new Set();
-  return new Set((data as Brut[]).map((r) => clePaire(String(r.contact_a), String(r.contact_b))));
+  const { data, error } = await toutesPages((de, a) => svc.from("crm_doublons_ecartes").select("contact_a,contact_b").order("contact_a", { ascending: true }).order("contact_b", { ascending: true }).range(de, a));
+  if (error) return new Set();
+  return new Set(data.map((r) => clePaire(String(r.contact_a), String(r.contact_b))));
 }
 
 /**
@@ -283,7 +290,7 @@ export async function chargerListe(svc: SupabaseClient): Promise<ListeContacts> 
   const cle = cleDisponible();
   const lu = await lireContacts(svc, actifs);
   const contacts = lu.lignes.map(contactLu).filter((c) => !c.fusionne_dans);
-  const paires = cle && lu.sql50 ? calculerPaires(contacts, await paresEcartees(svc)) : [];
+  const paires = cle && lu.sql50 ? calculerPaires(contacts.filter((c) => !videe(c)), await paresEcartees(svc)) : [];
   return { sql50: lu.sql50, sql54: lu.sql54, cle, erreur: lu.erreur, contacts, paires };
 }
 
@@ -426,8 +433,8 @@ export function biensProposes(c: ContactLu, biens: readonly BienCandidat[]): Bie
 
 async function doublonsDe(svc: SupabaseClient, c: ContactLu): Promise<FicheContact["doublons"]> {
   const lu = await lireContacts(svc, actifs);
-  if (!lu.sql50) return [];
-  const autres = lu.lignes.map(contactLu).filter((x) => x.id !== c.id && !x.fusionne_dans);
+  if (!lu.sql50 || videe(c)) return [];
+  const autres = lu.lignes.map(contactLu).filter((x) => x.id !== c.id && !x.fusionne_dans && !videe(x));
   const ecartees = await paresEcartees(svc);
   const liste = autres.filter((x) => !ecartees.has(clePaire(c.id, x.id)));
   return trouverDoublons({ telephone: c.telephone, email: c.email, nom: c.nom, prenom: c.prenom }, liste).map((d) => ({ reference: d.reference, motifs: d.motifs }));
@@ -1076,7 +1083,8 @@ export type Demande = {
   texte: string | null;
 };
 
-export type EtatDemande = "nouveau" | "rattache" | "deja";
+/** efface : demande d'une personne effacee depuis, jamais reprise (A8). */
+export type EtatDemande = "nouveau" | "rattache" | "deja" | "efface";
 export type PlanReprise = { demandes: (Demande & { etat: EtatDemande; contact_id: string | null; cle_nouveau: string | null })[]; comptes: Record<OrigineReprise, Record<EtatDemande, number>>; sql50: boolean };
 
 const ROLES_LEAD: Record<string, RoleContact[]> = {
@@ -1105,12 +1113,13 @@ function couperNom(complet: string | null): { nom: string | null; prenom: string
   return mots.length > 1 ? { prenom: mots.slice(0, -1).join(" "), nom: mots[mots.length - 1] } : { prenom: null, nom: s };
 }
 
-/** Demandes des trois tables, dechiffrees en memoire (leads : openLeads). */
-export async function chargerDemandes(svc: SupabaseClient): Promise<Demande[]> {
+/** Demandes des trois tables, dechiffrees en memoire (leads : openLeads). Une table illisible arrete la reprise (une partie des demandes manquerait sans le dire). */
+export async function chargerDemandes(svc: SupabaseClient): Promise<Resultat<Demande[]>> {
   const out: Demande[] = [];
-  const { data: leads, error: el } = await svc.from("leads").select("id,created_at,first_name,last_name,email,phone,type,message,status").order("created_at", { ascending: true }).limit(5000);
-  if (el) console.error("[crm/reprise] leads illisibles", { code: el.code });
-  for (const l of openLeads(((leads as Brut[] | null) ?? []).filter((r) => !supprime(r)))) {
+  const lire = (table: string, cols: string) => toutesPages((de, a) => svc.from(table).select(cols).order("id", { ascending: true }).range(de, a));
+  const leads = await lire("leads", "id,created_at,first_name,last_name,email,phone,type,message,status");
+  if (leads.error) return illisible("leads", leads.error);
+  for (const l of openLeads(leads.data.filter((r) => !supprime(r)))) {
     out.push({
       origine_table: "leads",
       origine_id: String(l.id),
@@ -1127,19 +1136,32 @@ export async function chargerDemandes(svc: SupabaseClient): Promise<Demande[]> {
       })(),
     });
   }
-  let est: Reponse = await svc.from("estimation_requests").select("id,created_at,contact_email,contact_phone,contact_name,status").order("created_at", { ascending: true }).limit(5000);
-  if (est.error) est = await svc.from("estimation_requests").select("id,created_at,contact_email,contact_phone,status").order("created_at", { ascending: true }).limit(5000);
-  if (est.error) console.error("[crm/reprise] estimations illisibles", { code: est.error.code });
-  for (const e of ouvrirFormulaires("estimation_requests", ((est.data as Brut[] | null) ?? []).filter((r) => !supprime(r)))) {
+  let est = await lire("estimation_requests", "id,created_at,contact_email,contact_phone,contact_name,status");
+  if (est.error && sqlAbsent(est.error)) est = await lire("estimation_requests", "id,created_at,contact_email,contact_phone,status");
+  if (est.error) return illisible("estimations", est.error);
+  for (const e of ouvrirFormulaires("estimation_requests", est.data.filter((r) => !supprime(r)))) {
     out.push({ origine_table: "estimations", origine_id: String(e.id), le: String(e.created_at ?? ""), ...couperNom(txt(e.contact_name)), telephone: telLisible(e.contact_phone), email: vide(txt(e.contact_email)), roles: [], source: "site_internet", texte: null });
   }
-  const { data: mandats, error: em } = await svc.from("mandats").select("id,created_at,client_name,client_email,client_phone,type_transaction,status").order("created_at", { ascending: true }).limit(5000);
-  if (em) console.error("[crm/reprise] mandats illisibles", { code: em.code });
+  const mandats = await lire("mandats", "id,created_at,client_name,client_email,client_phone,type_transaction,status");
+  if (mandats.error) return illisible("mandats", mandats.error);
   // Dechiffres ; une valeur illisible est ignoree (jamais un contact nomme « f1:... »).
-  for (const m of ouvrirFormulaires("mandats", ((mandats as Brut[] | null) ?? []).filter((r) => !supprime(r)))) {
+  for (const m of ouvrirFormulaires("mandats", mandats.data.filter((r) => !supprime(r)))) {
     out.push({ origine_table: "mandats", origine_id: String(m.id), le: String(m.created_at ?? ""), ...couperNom(telLisible(m.client_name)), telephone: telLisible(m.client_phone), email: vide(telLisible(m.client_email)), roles: ROLES_MANDAT[String(m.type_transaction ?? "")] ?? [], source: "reprise_dossier", texte: null });
   }
-  return out.filter((d) => d.origine_id && (d.nom || d.prenom || d.telephone || d.email)).sort((x, y) => x.le.localeCompare(y.le));
+  // « Anonyme » : valeur posee par l'effacement (lib/crm/effacement.ts), ce n'est plus une personne.
+  const reel = (v: string | null) => (v && v !== NOM_ANONYME ? v : null);
+  return {
+    ok: true,
+    valeur: out
+      .map((d) => ({ ...d, nom: reel(d.nom), prenom: reel(d.prenom), telephone: reel(d.telephone), email: reel(d.email) }))
+      .filter((d) => d.origine_id && (d.nom || d.prenom || d.telephone || d.email))
+      .sort((x, y) => x.le.localeCompare(y.le)),
+  };
+}
+
+function illisible(origine: string, error: { code?: string }): { ok: false; erreur: string } {
+  console.error("[crm/reprise] table illisible", { origine, code: error.code });
+  return { ok: false, erreur: "lecture" };
 }
 
 const momentDe = (v: unknown) => {
@@ -1155,12 +1177,18 @@ const momentDe = (v: unknown) => {
  */
 export async function planifierReprise(svc: SupabaseClient, demandes?: Demande[]): Promise<Resultat<PlanReprise>> {
   if (!cleDisponible()) return { ok: false, erreur: "cle_absente" };
-  const { data: cs, error } = await svc.from("crm_contacts").select("id,empreinte_telephone,empreinte_email,origine_table,origine_id,fusionne_dans").limit(20000);
+  const effaces = await chargerEffaces(svc);
+  if (!effaces.ok) return effaces;
+  const { data: contacts, error } = await toutesPages((de, a) => svc.from("crm_contacts").select("id,empreinte_telephone,empreinte_email,origine_table,origine_id,fusionne_dans").order("id", { ascending: true }).range(de, a));
   if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql50" : "lecture" };
-  const { data: hs, error: eh } = await svc.from("crm_historique").select("contact_id,le").eq("type_echange", "reprise").limit(50000);
+  const { data: hs, error: eh } = await toutesPages((de, a) => svc.from("crm_historique").select("contact_id,le").eq("type_echange", "reprise").order("id", { ascending: true }).range(de, a));
   if (eh) return { ok: false, erreur: sqlAbsent(eh) ? "sql50" : "lecture" };
-  const liste = demandes ?? (await chargerDemandes(svc));
-  const contacts = (cs as Brut[] | null) ?? [];
+  let liste = demandes;
+  if (!liste) {
+    const lues = await chargerDemandes(svc);
+    if (!lues.ok) return lues;
+    liste = lues.valeur;
+  }
   const parOrigine = new Map(contacts.filter((c) => c.origine_id).map((c) => [`${c.origine_table}|${c.origine_id}`, c]));
   const cible = (c: Brut) => String(c.fusionne_dans ?? c.id);
   const parEmpreinte = new Map<string, string>();
@@ -1168,8 +1196,9 @@ export async function planifierReprise(svc: SupabaseClient, demandes?: Demande[]
     if (c.empreinte_telephone) parEmpreinte.set(`t:${c.empreinte_telephone}`, cible(c));
     if (c.empreinte_email) parEmpreinte.set(`e:${c.empreinte_email}`, cible(c));
   }
-  const traces = new Set(((hs as Brut[] | null) ?? []).map((h) => `${h.contact_id}|${momentDe(h.le)}`));
-  const comptes = { leads: { nouveau: 0, rattache: 0, deja: 0 }, estimations: { nouveau: 0, rattache: 0, deja: 0 }, mandats: { nouveau: 0, rattache: 0, deja: 0 } };
+  const traces = new Set(hs.map((h) => `${h.contact_id}|${momentDe(h.le)}`));
+  const zero = () => ({ nouveau: 0, rattache: 0, deja: 0, efface: 0 });
+  const comptes = { leads: zero(), estimations: zero(), mandats: zero() };
   const plan: PlanReprise["demandes"] = [];
   for (const d of liste) {
     const origine = parOrigine.get(`${d.origine_table}|${d.origine_id}`);
@@ -1178,7 +1207,13 @@ export async function planifierReprise(svc: SupabaseClient, demandes?: Demande[]
       comptes[d.origine_table].deja++;
       continue;
     }
-    const cles = [empreinteTelephone(d.telephone), empreinteEmail(d.email)].map((x, i) => (x ? `${i ? "e" : "t"}:${x}` : null)).filter((x): x is string => !!x);
+    const empreintes = [empreinteTelephone(d.telephone), empreinteEmail(d.email)];
+    if (effaces.valeur.bloque(empreintes, d.le)) {
+      plan.push({ ...d, etat: "efface", contact_id: null, cle_nouveau: null });
+      comptes[d.origine_table].efface++;
+      continue;
+    }
+    const cles = empreintes.map((x, i) => (x ? `${i ? "e" : "t"}:${x}` : null)).filter((x): x is string => !!x);
     const trouve = cles.map((k) => parEmpreinte.get(k)).find(Boolean) ?? null;
     if (trouve) {
       // Contact existant, ou nouveau contact prevu plus haut dans ce meme plan.
@@ -1216,6 +1251,7 @@ export async function executerReprise(svc: SupabaseClient, qui: string, demandes
   let deja = 0;
   let echecs = 0;
   for (const d of p.valeur.demandes) {
+    if (d.etat === "efface") continue;
     if (d.etat === "deja") {
       deja++;
       continue;
@@ -1268,9 +1304,10 @@ export async function executerReprise(svc: SupabaseClient, qui: string, demandes
 // Export
 // ---------------------------------------------------------------------------
 
-/** Contacts non fusionnes, dechiffres, pour l'export Excel (route protegee). */
-export async function chargerExport(svc: SupabaseClient): Promise<ContactLu[]> {
+/** Contacts non fusionnes, dechiffres, pour l'export Excel (route protegee). null : lecture impossible, jamais un fichier vide presente comme complet (I66). */
+export async function chargerExport(svc: SupabaseClient): Promise<ContactLu[] | null> {
   const lu = await lireContacts(svc, actifs);
+  if (lu.erreur) return null;
   return lu.lignes.map(contactLu).filter((c) => !c.fusionne_dans);
 }
 

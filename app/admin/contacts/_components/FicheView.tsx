@@ -14,6 +14,7 @@ import { erreur, lib, morceauxRecherche, nomAffiche, quand, type Recherche } fro
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import { Retour } from "@/app/admin/_k/Retour";
 import { ChoixPays } from "./ChoixPays";
+import { EffacerPersonne } from "./EffacerPersonne";
 import { SaluerPrenom } from "./SaluerPrenom";
 import { MarquagesEmails } from "./MarquagesEmails";
 import type { BiensProposes,ListeBiensProposes } from "@/lib/crm/contacts";
@@ -362,6 +363,8 @@ export function FicheView({ contact: c, historique, biens, doublons, conformite,
               </div>
             ))}
           </section>
+
+          {cle ? <section className="k-stack"><EffacerPersonne initial={c.email ?? c.telephone ?? ""} /></section> : null}
         </aside>
       </div>
     </div>

@@ -26,6 +26,8 @@ import { ORIGINE_IMPORT } from "@/lib/conformite/listes";
 import { ajouterNoteImport, contactLu, enregistrerContact, validerSaisie, type ContactLu, type SaisieComplete } from "@/lib/crm/contacts";
 import { estUuid, sqlAbsent, typeBienDeSlug } from "@/lib/crm/contacts-outils";
 import { lieuCherche } from "@/lib/crm/biens-proximite";
+import { chargerEffaces, empreinteRefApimo } from "@/lib/crm/effacement";
+import { toutesPages } from "@/lib/crm/pages";
 import { rechercheDeDemande } from "@/lib/crm/liste-filtres";
 import { adresseEnLigne, lireFicheJson, type FicheComplete } from "@/lib/crm/fiche";
 import { nomPays } from "@/lib/geo/pays";
@@ -82,8 +84,8 @@ export async function sql57Present(svc: SupabaseClient): Promise<boolean> {
 type Connu = { id: string; reference: string };
 export type IndexContacts = Map<string, Connu>;
 
-/** Empreinte de la reference Apimo d'un contact (cle « a: » de l'index). */
-export const empreinteRefApimo = (ref: string) => empreinteImport(`ref:${ref.trim().toLowerCase()}`);
+// Empreinte de la reference Apimo d'un contact (cle « a: » de l'index) : la meme que dans la table des effacements.
+export { empreinteRefApimo };
 
 /**
  * Cles d'une ligne preparee, dans l'ordre de recherche des doublons :
@@ -106,6 +108,11 @@ export function clesLigne(p: LignePreparee): string[] {
   return out;
 }
 
+/** Empreintes d'une ligne a comparer aux personnes effacees : reference Apimo, e-mail, telephones. */
+const empreintesLigne = (cles: readonly string[]) => cles.filter((k) => /^[aet]:/.test(k)).map((k) => k.slice(2));
+/** Date de la demande de la ligne ; inconnue : la personne effacee le reste. */
+const dateLigne = (p: LignePreparee) => p.demande?.recue_le ?? p.demande?.creee_le ?? null;
+
 /**
  * Origine d'une ligne (rejouabilite) : identifiant Apimo s'il existe, sinon
  * le contenu qui identifie la personne. Empreinte : ne permet pas de
@@ -117,14 +124,16 @@ export function origineLigne(p: LignePreparee): string {
   return empreinteImport(JSON.stringify([s?.type_contact, s?.nom?.toLowerCase(), s?.prenom?.toLowerCase(), s?.email, s?.telephone, s?.fiche.date_naissance ?? null]));
 }
 
-/** Index des contacts actifs : une cle, un contact (fiche fusionnee : celle qui l'a absorbee). */
+/** Index des contacts actifs : une cle, un contact (fiche fusionnee : celle qui l'a absorbee). Une fiche anonymisee n'est jamais une cible (A8). */
 export async function chargerIndex(svc: SupabaseClient): Promise<Res<IndexContacts>> {
   const cols = "id,reference,nom,prenom,date_naissance,fiche_complete,empreinte_telephone,empreinte_email,origine_table,origine_id,fusionne_dans";
-  let r: { data: unknown; error: { code?: string } | null } = await svc.from("crm_contacts").select(`${cols},reference_apimo`).neq("reference", REF_PIEGE).limit(50000);
-  // SQL 59 absent : sans la reference Apimo (l'ecran est alors bloque, l'apercu reste possible en test).
-  if (r.error && sqlAbsent(r.error)) r = await svc.from("crm_contacts").select(cols).neq("reference", REF_PIEGE).limit(50000);
+  const lire = (c: string) => toutesPages((de, a) => svc.from("crm_contacts").select(c).neq("reference", REF_PIEGE).order("id", { ascending: true }).range(de, a));
+  let r = await lire(`${cols},reference_apimo,anonymise_le`);
+  // SQL 60 puis 59 absents : sans ces colonnes (l'ecran est alors bloque, l'apercu reste possible en test).
+  if (r.error && sqlAbsent(r.error)) r = await lire(`${cols},reference_apimo`);
+  if (r.error && sqlAbsent(r.error)) r = await lire(cols);
   if (r.error) return { ok: false, erreur: sqlAbsent(r.error) ? "sql" : "lecture" };
-  const lignes = (r.data as Brut[] | null) ?? [];
+  const lignes = r.data.filter((l) => !l.anonymise_le);
   const parId = new Map(lignes.map((l) => [String(l.id), { id: String(l.id), reference: String(l.reference) }]));
   const index: IndexContacts = new Map();
   for (const brut of lignes) {
@@ -144,8 +153,9 @@ export async function chargerIndex(svc: SupabaseClient): Promise<Res<IndexContac
     pose(i ? `i:${i}` : null);
   }
   // Lignes deja importees en completant une fiche existante (lots non annules) : reconnues aussi.
-  const lots = await svc.from("crm_imports").select("details,statut").neq("statut", "annule").limit(1000);
-  for (const l of (lots.data as Brut[] | null) ?? []) {
+  const lots = await toutesPages((de, a) => svc.from("crm_imports").select("details,statut").neq("statut", "annule").order("id", { ascending: true }).range(de, a));
+  if (lots.error && !sqlAbsent(lots.error)) return { ok: false, erreur: "lecture" };
+  for (const l of lots.data) {
     for (const c of detailsDe(l.details).completes) {
       const cible = c.o ? parId.get(String(c.id)) : undefined;
       if (cible && !index.has(`o:${c.o}`)) index.set(`o:${c.o}`, cible);
@@ -158,7 +168,8 @@ export async function chargerIndex(svc: SupabaseClient): Promise<Res<IndexContac
 // Apercu (nombres, aucune valeur)
 // ---------------------------------------------------------------------------
 
-export type EtatApercu = "nouveau" | "doublon" | "deja" | "vide" | "erreur";
+/** efface : personne effacee a sa demande ou apres 3 ans, jamais recreee ni completee par un import (A8). */
+export type EtatApercu = "nouveau" | "doublon" | "deja" | "vide" | "erreur" | "efface";
 export type ResultatApercu = {
   n: number;
   etat: EtatApercu;
@@ -195,6 +206,8 @@ async function demandesConnues(svc: SupabaseClient, refs: readonly string[]): Pr
 }
 
 export async function analyserLignes(svc: SupabaseClient, brutes: readonly LigneBrute[], opts: OptionsLigne): Promise<Res<ResultatApercu[]>> {
+  const effaces = await chargerEffaces(svc);
+  if (!effaces.ok) return effaces;
   const idx = await chargerIndex(svc);
   if (!idx.ok) return idx;
   const preparees = brutes.map((b) => preparerLigne(b, opts));
@@ -208,6 +221,7 @@ export async function analyserLignes(svc: SupabaseClient, brutes: readonly Ligne
       const commun = { erreurs: p.erreurs, avertissements: p.avertissements, a_qualifier: p.a_qualifier, telephones: p.telephones, demande } as const;
       if (p.etat !== "ok") return { n: p.n, etat: p.etat, ref: null, cles: [], ...commun, demande: p.etat === "vide" ? null : demande };
       const cles = clesLigne(p);
+      if (effaces.valeur.bloque(empreintesLigne(cles), dateLigne(p))) return { n: p.n, etat: "efface", ref: null, cles: [], ...commun, erreurs: [], demande: null };
       const deja = idx.valeur.get(cles[0]);
       const trouve = deja ?? cles.slice(1).map((k) => idx.valeur.get(k)).find(Boolean) ?? null;
       return { n: p.n, etat: deja ? "deja" : trouve ? "doublon" : "nouveau", ref: trouve?.reference ?? null, cles, ...commun, erreurs: [] };
@@ -528,6 +542,8 @@ export type BilanLot = {
   completes: number;
   ignores: number;
   vides: number;
+  /** Lignes d'une personne effacee : ignorees. */
+  effaces: number;
   erreurs: { n: number; champ: string; code: string }[];
   /** Demandes creees et deja presentes (export des demandes). */
   demandes: number;
@@ -553,10 +569,12 @@ export async function importerLignes(
   const lot = await lireLot(svc, lotId);
   if (!lot) return { ok: false, erreur: "lot" };
   if (lot.statut !== "en_cours") return { ok: false, erreur: "lot_ferme" };
+  const effaces = await chargerEffaces(svc);
+  if (!effaces.ok) return effaces;
   const idx = await chargerIndex(svc);
   if (!idx.ok) return idx;
   const index = idx.valeur;
-  const bilan: BilanLot = { crees: 0, completes: 0, ignores: 0, vides: 0, erreurs: [], demandes: 0, demandes_deja: 0, telephones: { lus: 0, corriges: 0, a_verifier: 0 } };
+  const bilan: BilanLot = { crees: 0, completes: 0, ignores: 0, vides: 0, effaces: 0, erreurs: [], demandes: 0, demandes_deja: 0, telephones: { lus: 0, corriges: 0, a_verifier: 0 } };
   const details = lot.details;
   details.valeurs ??= [];
   const importeLe = (opts.maintenant ?? new Date()).toISOString();
@@ -584,7 +602,8 @@ export async function importerLignes(
     const maj = {
       crees: lot.crees + bilan.crees,
       completes: lot.completes + bilan.completes,
-      ignores: lot.ignores + bilan.ignores,
+      // Personnes effacees : comptees avec les lignes ignorees (aucune colonne a part).
+      ignores: lot.ignores + bilan.ignores + bilan.effaces,
       vides: lot.vides + bilan.vides,
       erreurs: lot.erreurs + bilan.erreurs.length,
       demandes_creees: lot.demandes_creees + bilan.demandes,
@@ -615,6 +634,10 @@ export async function importerLignes(
       continue;
     }
     const cles = clesLigne(p);
+    if (effaces.valeur.bloque(empreintesLigne(cles), dateLigne(p))) {
+      bilan.effaces++;
+      continue;
+    }
     let contact: Connu | null = null;
     const deja = index.get(cles[0]);
     const existant = deja ?? cles.slice(1).map((k) => index.get(k)).find(Boolean) ?? null;

@@ -79,6 +79,7 @@ export async function POST() {
   if (!trace) return NextResponse.json({ ok: false, refus: "journal" }, { status: 503, headers: NO_STORE });
 
   const contacts = await chargerExport(svc);
+  if (!contacts) return NextResponse.json({ ok: false, refus: "lecture" }, { status: 503, headers: NO_STORE });
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_contacts" });
   const tl = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_listes" });
   const fichier = await buildExcelWorkbook({ sheetName: t("titre"), columns: colonnes(t, tl), rows: contacts });

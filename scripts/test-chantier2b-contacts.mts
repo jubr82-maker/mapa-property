@@ -388,7 +388,7 @@ await test("reprise : apercu en comptes, nouveaux contacts chiffres, rattachemen
 
   const plan = await C.planifierReprise(svc);
   assert.ok(plan.ok);
-  assert.deepEqual(plan.ok && plan.valeur.comptes, { leads: { nouveau: 1, rattache: 2, deja: 0 }, estimations: { nouveau: 1, rattache: 0, deja: 0 }, mandats: { nouveau: 1, rattache: 0, deja: 0 } });
+  assert.deepEqual(plan.ok && plan.valeur.comptes, { leads: { nouveau: 1, rattache: 2, deja: 0, efface: 0 }, estimations: { nouveau: 1, rattache: 0, deja: 0, efface: 0 }, mandats: { nouveau: 1, rattache: 0, deja: 0, efface: 0 } });
   assert.equal(contacts().length, nbAvant, "l'apercu n'ecrit rien");
 
   const r1 = await C.executerReprise(svc, QUI);
