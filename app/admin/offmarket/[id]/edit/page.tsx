@@ -7,6 +7,7 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { OFFMARKET_STATUS_TONES } from "@/lib/admin/offmarket";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { OffmarketForm } from "@/components/admin/OffmarketForm";
 import { Retour } from "@/app/admin/_k/Retour";
 import { loadClaudeUsage } from "@/lib/claude/usage";
@@ -29,7 +30,15 @@ export default async function EditOffmarketPage({
   const tIa = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_ia_apercu" });
   const { id } = await params;
   const sp = await searchParams;
-  const row = await fetchOffmarketAdminById(id);
+  const { row, illisible } = await fetchOffmarketAdminById(id);
+  if (illisible) {
+    return (
+      <>
+        <AidePage route="/admin/offmarket/[id]/edit" />
+        <LectureImpossible parent="/admin/offmarket" />
+      </>
+    );
+  }
   if (!row) notFound();
   const claudeUsage = await loadClaudeUsage(supabase, await getUsdPerEur());
 

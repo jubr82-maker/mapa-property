@@ -17,6 +17,7 @@ import { fetchOffmarketAdminList } from "@/lib/admin/offmarket-server";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { formatPrice } from "@/lib/format/numbers";
 import { OffmarketListFilters } from "@/components/admin/OffmarketListFilters";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { NomPropre, TexteEntier } from "@/components/ui/NomPropre";
 
@@ -34,7 +35,15 @@ export default async function AdminOffmarketListPage({
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_offmarket" });
   const tt = await getTranslations({ locale: ADMIN_LOCALE, namespace: "property_types" });
   const sp = await searchParams;
-  const all = await fetchOffmarketAdminList();
+  const { rows: all, illisible } = await fetchOffmarketAdminList();
+  if (illisible) {
+    return (
+      <>
+        <AidePage route="/admin/offmarket" />
+        <LectureImpossible />
+      </>
+    );
+  }
 
   const filtered = all.filter((row) => {
     if (sp.status && row.status !== sp.status) return false;

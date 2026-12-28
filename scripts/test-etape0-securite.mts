@@ -180,8 +180,9 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "app/admin/mandats/page.tsx": [0, 1],
     "app/admin/offmarket/[id]/requests/page.tsx": [0, 1],
     "app/admin/offmarket/actions.ts": [2, 0],
-    "app/admin/offmarket/requests/[id]/page.tsx": [0, 2],
-    "app/admin/offmarket/requests/page.tsx": [0, 2],
+    // IA47, IA48 : une seule lecture, donc un seul endroit ouvre les lignes.
+    "app/admin/offmarket/requests/[id]/page.tsx": [0, 1],
+    "app/admin/offmarket/requests/page.tsx": [0, 1],
     "app/admin/recherches/actions.ts": [1, 0],
     "app/admin/recherches/load.ts": [0, 2],
     "app/admin/recherches/page.tsx": [0, 1],

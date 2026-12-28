@@ -9,6 +9,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-ssr-server";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { ActionFailure, dbFailure, runAction, sessionFailure, type ActionResult as AdminActionResult } from "@/lib/admin/action-result";
+import { effacerPhotosOffmarket } from "@/lib/admin/offmarket-fichiers";
 import {
   generateOffmarketReference,
   isOffmarketType,
@@ -132,8 +133,9 @@ async function updateWithRetry(
 ) {
   const attempt = { ...payload };
   for (let i = 0; i < 10; i++) {
-    const { error } = await supabase.from(table).update(attempt).eq("id", id);
-    if (!error) return { error: null };
+    const { data, error } = await supabase.from(table).update(attempt).eq("id", id).select("id");
+    // Aucune ligne modifiee (C11) : fiche effacee entre-temps, jamais « enregistre ».
+    if (!error) return { error: data?.length ? null : { code: "PGRST116" } };
     const col = extractMissingColumn(error);
     if (col && OPTIONAL_OFFMARKET_COLUMNS.includes(col)) {
       console.warn(`[updateWithRetry] colonne ${col} absente, nouvel essai sans`);
@@ -233,10 +235,7 @@ async function attachI18nTranslations(
     }
     return null;
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    console.warn(
-      `[translate] Claude failed for offmarket: ${msg.slice(0, 60)}; keeping previous EN/DE values in DB.`,
-    );
+    console.warn("[translate] Claude indisponible pour l'off-market, valeurs EN/DE conservees", safeError(e));
     // Pas de modification du payload : les colonnes _en/_de NE sont PAS
     // ajoutees -> updateWithRetry ne les touchera pas, les valeurs DB
     // existantes sont preservees.
@@ -691,7 +690,8 @@ export async function updateOffmarket(id: string, formData: FormData): Promise<A
     .select("*")
     .eq("id", id)
     .maybeSingle();
-  if (fetchErr || !existing) {
+  if (fetchErr) return { ok: false, error: (await dbFailure(fetchErr, "updateOffmarket")).message };
+  if (!existing) {
     return { ok: false, error: (await adminT())("actions.notFound") };
   }
   const avant = existing as Record<string, unknown>;
@@ -767,52 +767,25 @@ async function deleteOffmarketImpl(id: string) {
   // Garde serveur (oct. 2026) : admin de la liste en session aal2.
   await assertAdminAction();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const { data: fiche, error: lectureErr } = await supabase.from("properties_offmarket").select("*").eq("id", id).maybeSingle();
+  if (lectureErr) throw await dbFailure(lectureErr, "deleteOffmarket");
+  if (!fiche) throw new ActionFailure((await adminT())("actions.notFound"));
+  // E36 : les photos d'abord. Restees en ligne, plus rien ne les retrouverait
+  // une fois la fiche effacee.
+  if (!(await effacerPhotosOffmarket(supabaseService(), id, fiche))) {
+    throw new ActionFailure((await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_complements" }))("medias_restent"));
+  }
+  const { data: effacees, error } = await supabase
     .from("properties_offmarket")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
   if (error) throw await dbFailure(error, "deleteOffmarket");
+  if (!effacees?.length) throw new ActionFailure((await adminT())("actions.notFound"));
   await audit(id, "offmarket.delete");
   revalidatePath("/admin/offmarket");
   revalidateOffmarketPublic(id);
   redirect("/admin/offmarket");
-}
-
-async function duplicateOffmarketImpl(id: string) {
-  // Garde serveur (oct. 2026) : admin de la liste en session aal2.
-  await assertAdminAction();
-  const supabase = await createSupabaseServerClient();
-  const { data: source, error: fetchErr } = await supabase
-    .from("properties_offmarket")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-  if (fetchErr) throw await dbFailure(fetchErr, "duplicateOffmarket");
-  if (!source) throw new ActionFailure((await adminT())("actions.notFound"));
-
-  const { id: _omit, created_at: _ca, updated_at: _ua, ...rest } = source as Record<
-    string,
-    unknown
-  >;
-  const reference = generateOffmarketReference();
-  const payload = {
-    ...rest,
-    reference,
-    internal_ref: reference,
-    status: "draft",
-    is_published: false,
-    title: `${(source as { title?: string }).title ?? "Sans titre"} (copie)`,
-  };
-  const { data, error } = await supabase
-    .from("properties_offmarket")
-    .insert(payload)
-    .select("id")
-    .single();
-  if (error) throw await dbFailure(error, "duplicateOffmarket");
-  await audit(data.id, "offmarket.duplicate", { source_id: id });
-  revalidatePath("/admin/offmarket");
-  revalidateOffmarketPublic(data.id);
-  redirect(`/admin/offmarket/${data.id}/edit`);
 }
 
 // uploadOffmarketPhotos / reorderOffmarketPhotos retirees (decision Julien,
@@ -958,15 +931,6 @@ export async function deleteOffmarket(id: string): Promise<AdminActionResult> {
   return runAction(async () => {
     await checkInput({ id });
     await deleteOffmarketImpl(id);
-  });
-}
-
-export async function duplicateOffmarket(id: string): Promise<AdminActionResult> {
-  const admin = await requireAdmin();
-  if (!admin.ok) return sessionFailure();
-  return runAction(async () => {
-    await checkInput({ id });
-    await duplicateOffmarketImpl(id);
   });
 }
 

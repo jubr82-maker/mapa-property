@@ -7,6 +7,9 @@ import { REQUEST_STATUSES } from "@/lib/admin/offmarket";
 import { supabaseService } from "@/lib/supabase-service";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
+import { safeError } from "@/lib/security/safe-log";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { WorkflowSelect } from "@/components/admin/WorkflowSelect";
 import { AdminNotes } from "@/components/admin/AdminNotes";
 import {
@@ -80,7 +83,6 @@ export default async function AdminOffmarketRequestDetailPage({
   const supabase = supabaseService();
 
   let migrationApplied = true;
-  let item: RequestFull | null = null;
 
   const tryFull = await supabase
     .from("offmarket_requests")
@@ -88,19 +90,27 @@ export default async function AdminOffmarketRequestDetailPage({
     .eq("id", id)
     .maybeSingle();
 
-  if (tryFull.error) {
+  let lu: { data: unknown; error: { code?: string } | null } = tryFull;
+  // Lecture reduite seulement si les colonnes de suivi manquent (IA48).
+  if (sqlAbsent(tryFull.error)) {
     migrationApplied = false;
-    const fallback = await supabase
+    lu = await supabase
       .from("offmarket_requests")
       .select(FALLBACK_SELECT)
       .eq("id", id)
       .maybeSingle();
-    if (fallback.error || !fallback.data) notFound();
-    item = ouvrirFormulaire("offmarket_requests", fallback.data as unknown as RequestFull);
-  } else {
-    if (!tryFull.data) notFound();
-    item = ouvrirFormulaire("offmarket_requests", tryFull.data as unknown as RequestFull);
   }
+  if (lu.error && lu.error.code !== "22P02") {
+    console.error("[admin/offmarket] demande illisible", safeError(lu.error));
+    return (
+      <>
+        <AidePage route="/admin/offmarket/requests/[id]" />
+        <LectureImpossible parent="/admin/offmarket/requests" />
+      </>
+    );
+  }
+  if (!lu.data) notFound();
+  const item = ouvrirFormulaire("offmarket_requests", lu.data as RequestFull);
   await logSensitive({ actor: user.email, action: "view", target: "offmarket_requests", id });
 
   const fullName =

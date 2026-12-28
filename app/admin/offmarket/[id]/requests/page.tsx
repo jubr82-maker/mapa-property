@@ -9,6 +9,7 @@ import { fetchOffmarketAdminById } from "@/lib/admin/offmarket-server";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
+import { LectureImpossible } from "@/components/admin/LectureImpossible";
 import { RequestRow } from "@/components/admin/RequestRow";
 import { Retour } from "@/app/admin/_k/Retour";
 
@@ -25,7 +26,7 @@ export default async function OffmarketRequestsPage({
   // offmarket_requests : service_role (cf. app/admin/leads/page.tsx).
   // fetchOffmarketAdminById lit properties_offmarket (table publique en
   // lecture, client session inchangé).
-  const [property, requestsRes] = await Promise.all([
+  const [{ row: property, illisible }, requestsRes] = await Promise.all([
     fetchOffmarketAdminById(id),
     supabaseService()
       .from("offmarket_requests")
@@ -34,6 +35,14 @@ export default async function OffmarketRequestsPage({
       .order("created_at", { ascending: false }),
   ]);
 
+  if (illisible) {
+    return (
+      <>
+        <AidePage route="/admin/offmarket/[id]/requests" />
+        <LectureImpossible parent="/admin/offmarket" />
+      </>
+    );
+  }
   if (!property) notFound();
   const requests = ouvrirFormulaires("offmarket_requests", requestsRes.data ?? []);
   await logSensitive({ actor: user.email, action: "list", target: "offmarket_requests", id, count: requests.length });

@@ -2,7 +2,11 @@ import { ouvrirFormulaires } from "@/lib/security/formulaires-crypto";
 import { idsParEmpreinte } from "@/lib/admin/recherche-empreinte";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ADMIN_LOCALE, formatDateOnly } from "@/lib/datetime";
+import { ADMIN_LOCALE, formatDateOnly, luxembourgIsoDate } from "@/lib/datetime";
+import { toutesPages } from "@/lib/crm/pages";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { safeError } from "@/lib/security/safe-log";
+import { ListeCoupee } from "@/components/admin/ListeCoupee";
 import { REQUEST_STATUSES } from "@/lib/admin/offmarket";
 import { AdminDateCell } from "@/components/admin/AdminDateCell";
 import { supabaseService } from "@/lib/supabase-service";
@@ -65,17 +69,12 @@ const TABS: { key: string }[] = [
   { key: "all" },
 ];
 
+/** Relance (jour AAAA-MM-JJ) passee, au jour de Luxembourg (IA62). */
 function isPast(dateStr: string | null | undefined): boolean {
-  if (!dateStr) return false;
-  try {
-    const d = new Date(dateStr);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return d.getTime() < today.getTime();
-  } catch {
-    return false;
-  }
+  return !!dateStr && dateStr.slice(0, 10) < luxembourgIsoDate();
 }
+
+const AFFICHEES = 100;
 
 export default async function AdminOffmarketRequestsPage({
   searchParams,
@@ -89,32 +88,24 @@ export default async function AdminOffmarketRequestsPage({
   const supabase = supabaseService();
 
   let migrationApplied = true;
-  let lectureImpossible = false;
-  let list: RequestRow[] = [];
 
   const FULL_SELECT =
     "id,created_at,property_id,prenom,nom,email,telephone,pays_recherche,ville_quartier,budget_max_eur,surface_souhaitee_m2,status,notes_admin,workflow_status,next_follow_up,properties_offmarket!inner(id,reference,title,city_label,city_anonymized)";
   const FALLBACK_SELECT =
     "id,created_at,property_id,prenom,nom,email,telephone,pays_recherche,ville_quartier,budget_max_eur,surface_souhaitee_m2,status,notes_admin,properties_offmarket!inner(id,reference,title,city_label,city_anonymized)";
 
-  const tryNew = await supabase
-    .from("offmarket_requests")
-    .select(FULL_SELECT)
-    .order("created_at", { ascending: false })
-    .limit(500);
-
-  if (tryNew.error) {
+  // Toutes les demandes (IA47) : comptes, onglets et recherche portent sur la
+  // liste entiere, la page n'en affiche que les premieres et le dit.
+  const lire = (colonnes: string) =>
+    toutesPages((de, a) => supabase.from("offmarket_requests").select(colonnes).order("created_at", { ascending: false }).order("id").range(de, a));
+  let lu = await lire(FULL_SELECT);
+  if (sqlAbsent(lu.error)) {
     migrationApplied = false;
-    const fallback = await supabase
-      .from("offmarket_requests")
-      .select(FALLBACK_SELECT)
-      .order("created_at", { ascending: false })
-      .limit(500);
-    lectureImpossible = !!fallback.error;
-    list = ouvrirFormulaires("offmarket_requests", (fallback.data ?? []) as unknown as RequestRow[]);
-  } else {
-    list = ouvrirFormulaires("offmarket_requests", (tryNew.data ?? []) as unknown as RequestRow[]);
+    lu = await lire(FALLBACK_SELECT);
   }
+  if (lu.error) console.error("[admin/offmarket] demandes illisibles", safeError(lu.error));
+  const lectureImpossible = !!lu.error;
+  const list = ouvrirFormulaires("offmarket_requests", lu.data as unknown as RequestRow[]);
 
   // Compteurs
   const counts: Record<string, number> = { all: list.length };
@@ -140,7 +131,8 @@ export default async function AdminOffmarketRequestsPage({
       return exacts.has(String(r.id)) || hay.includes(needle);
     });
   }
-  await logSensitive({ actor: user.email, action: "list", target: "offmarket_requests", count: filtered.length });
+  const affichees = filtered.slice(0, AFFICHEES);
+  await logSensitive({ actor: user.email, action: "list", target: "offmarket_requests", count: affichees.length });
 
   const buildTabHref = (key: string) => {
     const params = new URLSearchParams();
@@ -150,7 +142,6 @@ export default async function AdminOffmarketRequestsPage({
     return `/admin/offmarket/requests?${params.toString()}`;
   };
 
-  const affichees = filtered.slice(0, 100);
   return (
     <>
     <AidePage route="/admin/offmarket/requests" />
@@ -210,6 +201,8 @@ export default async function AdminOffmarketRequestsPage({
           );
         })}
       </nav>
+
+      <ListeCoupee total={filtered.length} affichees={AFFICHEES} />
 
       <section className="rounded-2xl border border-[#3D4F63]/15 bg-white">
         <header className="border-b border-[#3D4F63]/10 px-4 py-3">
