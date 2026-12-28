@@ -18,7 +18,10 @@ import { supabaseService } from "@/lib/supabase-service";
 import { derniersControlesFuite, type DernierControle } from "@/lib/security/controle-fuite";
 import { contientPiege } from "@/lib/security/piege";
 import { loadClaudeBudget } from "@/lib/claude/usage";
-import { luxDayKey } from "@/lib/claude/spend";
+import { toutesPages } from "@/lib/crm/pages";
+import { luxembourgIsoDate } from "@/lib/datetime";
+import { baseSite } from "@/lib/email/adresse-site";
+import { escapeHtml } from "@/lib/email/layout";
 import { chargerListeDossiers, rappelsDossiers, aujourdhuiLux, ajouterJours, TOTAL_PARTIES } from "@/lib/conformite/ecrans/dossier";
 import { PARTIES_DOSSIER } from "@/lib/conformite/listes";
 import { loadBackupStatus } from "@/lib/pilotage/site-facts";
@@ -33,6 +36,10 @@ export type Rapport = { jour: string; genere_le: string; etat: Etat; blocs: Bloc
 
 export const JOURS_HISTORIQUE = 30;
 export const JOURS_RAPPEL_COPIE = 31;
+/** Au-dela, un resultat vert ne prouve plus rien : la ligne devient orange (I148). */
+export const HEURES_CONTROLE_FUITE = 36; // controle de chaque jour
+export const JOURS_CONTROLE_SITE = 31; // controle lance a la main
+const tropAncien = (date: string | null | undefined, heures: number, now: Date) => !date || !(now.getTime() - new Date(date).getTime() <= heures * 3_600_000);
 const ORDRE: Etat[] = ["vert", "orange", "rouge"];
 export const pire = (etats: Etat[]): Etat => etats.reduce<Etat>((a, b) => (ORDRE.indexOf(b) > ORDRE.indexOf(a) ? b : a), "vert");
 
@@ -53,7 +60,7 @@ async function compter(q: PromiseLike<{ count: number | null; error: unknown }>)
 const REF = /^(C|B|A|KYC|AL)-\d{4}-\d{3,}$/;
 const refsSures = (xs: unknown[]): string[] => xs.map((x) => String(x ?? "")).filter((x) => REF.test(x));
 
-async function blocSecurite(svc: SupabaseClient, depuis: string, controles: DernierControle[]): Promise<BlocRapport> {
+async function blocSecurite(svc: SupabaseClient, depuis: string, controles: DernierControle[], now: Date): Promise<BlocRapport> {
   const head = { count: "exact" as const, head: true };
   const [rouges, oranges, nouveauxAppareils, echecs, exportsN, inhabituels, piegeEvts] = await Promise.all([
     compter(svc.from("securite_evenements").select("id", head).eq("gravite", "rouge").gte("cree_le", depuis)),
@@ -68,15 +75,17 @@ async function blocSecurite(svc: SupabaseClient, depuis: string, controles: Dern
   const piege = etatDe("fiche_piege");
   const fuite = ["tables_publiques", "espace_conformite", "pages_publiques", "fichiers_sensibles"].map(etatDe);
   const cles = etatDe("cles_publiques");
-  const etatControle = (x: DernierControle | undefined): Etat => (x?.etat ?? "orange");
+  const etatControle = (x: DernierControle | undefined): Etat => pire([x?.etat ?? "orange", tropAncien(x?.fait_le, HEURES_CONTROLE_FUITE, now) ? "orange" : "vert"]);
+  /** Nombre non lu : orange, jamais compte comme zero. */
+  const siNonLu = (...n: Compte[]): Etat => (n.includes(null) ? "orange" : "vert");
   return {
     cle: "securite",
     etat: "vert",
     lignes: [
-      { cle: "alertes", etat: rouges === null ? "orange" : rouges ? "rouge" : oranges ? "orange" : "vert", valeurs: { rouges, oranges }, lien: "/admin/securite#controle-fuite" },
-      { cle: "connexions", etat: nouveauxAppareils === null && echecs === null ? "orange" : (nouveauxAppareils ?? 0) > 0 || (echecs ?? 0) >= 3 ? "orange" : "vert", valeurs: { nouveaux_appareils: nouveauxAppareils, echecs }, lien: "/admin/connexions" },
-      { cle: "exports", etat: exportsN === null ? "orange" : (inhabituels ?? 0) > 0 ? "rouge" : "vert", valeurs: { exports: exportsN, inhabituels }, lien: "/admin/journal" },
-      { cle: "fiche_piege", etat: (piegeEvts ?? 0) > 0 ? "rouge" : etatControle(piege), valeurs: { evenements: piegeEvts, controle: piege?.fait_le?.slice(0, 10) ?? null }, lien: "/admin/securite#controle-fuite" },
+      { cle: "alertes", etat: rouges ? "rouge" : oranges ? "orange" : siNonLu(rouges, oranges), valeurs: { rouges, oranges }, lien: "/admin/securite#controle-fuite" },
+      { cle: "connexions", etat: (nouveauxAppareils ?? 0) > 0 || (echecs ?? 0) >= 3 ? "orange" : siNonLu(nouveauxAppareils, echecs), valeurs: { nouveaux_appareils: nouveauxAppareils, echecs }, lien: "/admin/connexions" },
+      { cle: "exports", etat: (inhabituels ?? 0) > 0 ? "rouge" : siNonLu(exportsN, inhabituels), valeurs: { exports: exportsN, inhabituels }, lien: "/admin/journal" },
+      { cle: "fiche_piege", etat: (piegeEvts ?? 0) > 0 ? "rouge" : pire([etatControle(piege), siNonLu(piegeEvts)]), valeurs: { evenements: piegeEvts, controle: piege?.fait_le?.slice(0, 10) ?? null }, lien: "/admin/securite#controle-fuite" },
       { cle: "controle_fuite", etat: pire(fuite.map(etatControle)), valeurs: { rouges: fuite.filter((f) => f?.etat === "rouge").length, controle: fuite.map((f) => f?.fait_le ?? "").sort()[0]?.slice(0, 10) || null }, lien: "/admin/securite#controle-fuite" },
       { cle: "cles_code", etat: etatControle(cles), valeurs: { controle: cles?.fait_le?.slice(0, 10) ?? null }, lien: "/admin/securite#controle-fuite" },
     ],
@@ -84,20 +93,20 @@ async function blocSecurite(svc: SupabaseClient, depuis: string, controles: Dern
 }
 
 async function blocIA(svc: SupabaseClient, depuis: string, now: Date): Promise<BlocRapport> {
-  const jour = luxDayKey(now);
+  const jour = luxembourgIsoDate(now);
   let appels: Compte = null;
   let jourUsd: number | null = null;
   let moisUsd: number | null = null;
   try {
     const debutMois = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 86_400_000).toISOString();
-    const { data, error } = await svc.from("claude_usage").select("created_at,cost_usd").gte("created_at", debutMois).limit(20000);
+    const { data, error } = await toutesPages((de, a) => svc.from("claude_usage").select("created_at,cost_usd").gte("created_at", debutMois).order("id").range(de, a));
     if (!error) {
-      const lignes = (data ?? []) as { created_at: string; cost_usd: number | string | null }[];
+      const lignes = data as { created_at: string; cost_usd: number | string | null }[];
       const mois = jour.slice(0, 7);
-      const duJour = lignes.filter((l) => luxDayKey(new Date(l.created_at)) === jour);
+      const duJour = lignes.filter((l) => luxembourgIsoDate(l.created_at) === jour);
       appels = duJour.length;
       jourUsd = Math.round(duJour.reduce((s, l) => s + (Number(l.cost_usd) || 0), 0) * 100) / 100;
-      moisUsd = Math.round(lignes.filter((l) => luxDayKey(new Date(l.created_at)).startsWith(mois)).reduce((s, l) => s + (Number(l.cost_usd) || 0), 0) * 100) / 100;
+      moisUsd = Math.round(lignes.filter((l) => luxembourgIsoDate(l.created_at).startsWith(mois)).reduce((s, l) => s + (Number(l.cost_usd) || 0), 0) * 100) / 100;
     }
   } catch {
     appels = null;
@@ -123,9 +132,9 @@ async function blocKyc(svc: SupabaseClient, depuis: string, now: Date): Promise<
   let aFinir: { ref: string; manque: string }[] | null = null;
   try {
     const cols = PARTIES_DOSSIER.map((p) => p.colonne).join(",");
-    const { data, error } = await svc.from("kyc_dossiers").select(`reference,${cols}`).limit(2000);
+    const { data, error } = await toutesPages((de, a) => svc.from("kyc_dossiers").select(`reference,${cols}`).order("reference").range(de, a));
     if (!error) {
-      aFinir = ((data ?? []) as unknown as Record<string, unknown>[])
+      aFinir = data
         .map((d) => ({ ref: String(d.reference ?? ""), manque: PARTIES_DOSSIER.filter((p) => d[p.colonne] !== "fait" && d[p.colonne] !== "sans_objet").map((p) => p.lettre).join(" ") }))
         .filter((d) => REF.test(d.ref) && d.manque && d.manque.split(" ").length <= TOTAL_PARTIES);
     }
@@ -209,14 +218,14 @@ async function blocSauvegardes(svc: SupabaseClient, now: Date): Promise<BlocRapp
   };
 }
 
-async function blocSite(svc: SupabaseClient): Promise<BlocRapport> {
+async function blocSite(svc: SupabaseClient, now: Date): Promise<BlocRapport> {
   const ligne = async (kind: "site" | "google"): Promise<LigneRapport> => {
     try {
       const { data, error } = await svc.from("controle_runs").select("state,finished_at,counters").eq("kind", kind).eq("state", "done").order("started_at", { ascending: false }).limit(1);
       const r = ((data ?? []) as { finished_at: string | null; counters: Record<string, number> | null }[])[0];
       if (error || !r) return { cle: `controle_${kind}`, etat: "orange", valeurs: { date: null, a_corriger: null }, lien: "/admin/controle-google" };
       const aCorriger = Number(r.counters?.aCorriger ?? 0);
-      return { cle: `controle_${kind}`, etat: aCorriger ? "orange" : "vert", valeurs: { date: r.finished_at?.slice(0, 10) ?? null, a_corriger: aCorriger }, lien: "/admin/controle-google" };
+      return { cle: `controle_${kind}`, etat: aCorriger || tropAncien(r.finished_at, JOURS_CONTROLE_SITE * 24, now) ? "orange" : "vert", valeurs: { date: r.finished_at?.slice(0, 10) ?? null, a_corriger: aCorriger }, lien: "/admin/controle-google" };
     } catch {
       return { cle: `controle_${kind}`, etat: "orange", valeurs: { date: null, a_corriger: null }, lien: "/admin/controle-google" };
     }
@@ -228,23 +237,27 @@ async function blocSite(svc: SupabaseClient): Promise<BlocRapport> {
  * E-mails clients (16 dec. 2026) : brouillons des fetes (prepares ici, a
  * leur date ; rien ne part sans le clic de Julien) et biens publies dont
  * des contacts correspondent. Nombres, references de biens et liens
- * seulement. SQL 60 absent : lignes « non disponible ».
+ * seulement. Lecture ratee ou SQL 60 absent : « non disponible », en orange.
  */
 async function blocEmails(svc: SupabaseClient, now: Date): Promise<BlocRapport> {
   const lignes: LigneRapport[] = [];
   try {
     const { preparerFetes } = await import("@/lib/email/campagnes");
     const f = await preparerFetes(svc, now);
-    lignes.push({ cle: "fetes_brouillon", etat: f.brouillons.length ? "orange" : "vert", valeurs: { nombre: f.sql60 ? f.brouillons.length : null }, lien: "/admin/emails" });
+    // La fonction rend une liste vide aussi en cas de panne : le nombre est relu ici.
+    const n = f.sql60 ? await compter(svc.from("email_envois").select("id", { count: "exact", head: true }).eq("origine", "fete").eq("statut", "brouillon")) : null;
+    lignes.push({ cle: "fetes_brouillon", etat: n === 0 ? "vert" : "orange", valeurs: { nombre: n }, lien: "/admin/emails" });
   } catch {
-    lignes.push({ cle: "fetes_brouillon", etat: "vert", valeurs: { nombre: null }, lien: "/admin/emails" });
+    lignes.push({ cle: "fetes_brouillon", etat: "orange", valeurs: { nombre: null }, lien: "/admin/emails" });
   }
   try {
     const { biensPubliesAvecContacts } = await import("@/lib/crm/croisements");
     const b = await biensPubliesAvecContacts(svc, now);
-    lignes.push({ cle: "biens_contacts", etat: b.biens.length ? "orange" : "vert", valeurs: { biens: b.disponible ? b.biens.length : null, contacts: b.disponible ? b.contacts : null }, lien: "/admin/properties", refs: b.biens.slice(0, 20) });
+    // Meme precaution : le journal des publications est relu.
+    const lu = b.disponible && (await compter(svc.from("bo_audit_log").select("id", { count: "exact", head: true }).eq("action", "property_published"))) !== null;
+    lignes.push({ cle: "biens_contacts", etat: b.biens.length || !lu ? "orange" : "vert", valeurs: { biens: lu ? b.biens.length : null, contacts: lu ? b.contacts : null }, lien: "/admin/properties", refs: b.biens.slice(0, 20) });
   } catch {
-    lignes.push({ cle: "biens_contacts", etat: "vert", valeurs: { biens: null, contacts: null }, lien: "/admin/properties" });
+    lignes.push({ cle: "biens_contacts", etat: "orange", valeurs: { biens: null, contacts: null }, lien: "/admin/properties" });
   }
   return { cle: "emails", etat: "vert", lignes };
 }
@@ -254,11 +267,11 @@ export async function construireRapport(svc: SupabaseClient = supabaseService(),
   const depuis = new Date(now.getTime() - 86_400_000).toISOString();
   const { controles } = await derniersControlesFuite(svc);
   const blocs = [
-    await blocSecurite(svc, depuis, controles),
+    await blocSecurite(svc, depuis, controles, now),
     await blocIA(svc, depuis, now),
     await blocKyc(svc, depuis, now),
     await blocSauvegardes(svc, now),
-    await blocSite(svc),
+    await blocSite(svc, now),
     await blocEmails(svc, now),
   ].map((b) => ({ ...b, etat: pire(b.lignes.map((l) => l.etat)) }));
   return { jour: aujourdhuiLux(now), genere_le: now.toISOString(), etat: pire(blocs.map((b) => b.etat)), blocs };
@@ -373,14 +386,10 @@ export function afficherRapport(r: Rapport, t: Traduire): RapportAffiche {
 // Couleurs vives de l'e-mail (pastilles d'etat) : HTML d'e-mail seulement,
 // les messageries ignorent les feuilles de style.
 const COULEUR_EMAIL: Record<Etat, string> = { vert: "#16A34A", orange: "#EA580C", rouge: "#DC2626" };
-const echapper = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "https://mapaproperty.lu").replace(/\/+$/, "");
-}
+const echapper = escapeHtml;
 
 /** Texte et HTML du corps de l'e-mail (sans salutation ni signature : ajoutees par emailClient). */
-export function corpsEmailRapport(a: RapportAffiche, t: Traduire, base = siteUrl()): { texte: string; html: string } {
+export function corpsEmailRapport(a: RapportAffiche, t: Traduire, base = baseSite()): { texte: string; html: string } {
   const etat = (e: Etat) => t(`etat_${e}`);
   const texte: string[] = [t("intro", { date: a.date }), ""];
   if (a.rien) texte.push(a.rien, "");

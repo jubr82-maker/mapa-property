@@ -60,6 +60,12 @@ Vague 1 : E1, E2 et E3, avec E4, E5 et E8 dans le mouvement d'E1, et D36 dans ce
 | E33, I69 | CORRIGÉ pour l'envoi | Limite annoncée 4 Mo, la vraie limite de l'hébergeur, refusée avec un motif ; envoi noté au journal. Même contrôle. L'ancienne vidéo remplacée : lot 8. Envoi direct vers R2 : voir « Décisions » |
 | A31 | CORRIGÉ | `lib/security/journal.ts` : sans le SQL 45, un export est refusé comme pour toute autre panne du journal. `test-etape1-journal`, cas « SQL 45 absent », en échec avec l'ancien code |
 | H36 | CORRIGÉ | Tous les codes du journal de sécurité ont un texte dans les trois langues, et le filtre propose contacts, imports et vidéos. `test-etape1-journal`, « libelles » |
+| I148 | CORRIGÉ | `lib/security/rapport-quotidien.ts` : lecture ratée, nombre absent ou contrôle trop ancien (36 heures pour la fuite, 31 jours pour le site) donnent orange. `scripts/test-audit-6-rapport.mts` : en échec avant, 7 réussis après |
+| I8, F19, D17 | CORRIGÉ | `app/api/health/route.ts` ne parle plus du stockage ; la version n'est donnée qu'à l'admin connecté. Même contrôle, en échec avant |
+| I189, I190, I195, H32, I98 | CORRIGÉ pour le rapport | Une seule adresse du site, une seule protection HTML, un seul calcul du jour, dépense lue par pages. Même contrôle. Autres fichiers : lots 5 et 8 |
+| F36 | PRÉPARÉ POUR JULIEN | SQL `supabase/manual/80d_rapports_de_securite_du_navigateur.sql` : table pleine, la ligne la plus rare est effacée. L'écran montre les plus fréquentes d'abord (fait). `test-audit-6-sql`. Regrouper les sous-domaines n'aiderait pas : un inconnu peut inventer n'importe quel nom |
+| E24, E25 | PRÉPARÉ POUR JULIEN | SQL `supabase/manual/80e_limites_des_espaces_de_fichiers.sql`, à lancer APRÈS la mise en ligne. Même contrôle |
+| E38 | RESTANT, Julien | Effacer à la main, dans Storage, l'espace `property-videos`, après avoir vérifié que chaque vidéo s'ouvre sur le site. Suppression de fichiers : jamais par Claude |
 
 ## Demandes à un autre lot
 
