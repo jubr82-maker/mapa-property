@@ -305,10 +305,14 @@ export function controleAncien(faitLe: string | null, maintenant: Date, jours = 
 export const ADRESSE_SANCTIONS = "sanctions@fi.etat.lu";
 export const LIEN_GOAML = "https://justice.public.lu/fr/organisation-justice/crf/goaml.html";
 
-/** Objet du message : la reference C-... seulement, jamais de nom ni d'autre donnee. */
+/**
+ * Objet du message : neutre, avec la reference C-... seulement (audit G10,
+ * 28 dec. 2026). Un objet n'est pas chiffre et se lit sur un telephone
+ * verrouille : ni nom, ni le mot « sanctions ». Aucune source du projet
+ * n'indique un objet impose par le ministere (question posee a Julien).
+ */
 export function objetMailSanctions(reference: string): string {
-  const ref = /^C-\d{4}-\d{4,}$/.test(reference) ? reference : "";
-  return `Correspondance liste de sanctions ${ref}`.trim();
+  return /^C-\d{4}-\d{4,}$/.test(reference) ? `MAPA Property, dossier ${reference}` : "MAPA Property";
 }
 
 export function mailtoSanctions(reference: string): string {

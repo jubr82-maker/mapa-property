@@ -273,12 +273,14 @@ await test("aucun nom en clair dans les journaux ni dans la base ; champs person
 // 5. « C'est lui » : objet de l'e-mail sans nom
 // ---------------------------------------------------------------------------
 await test("e-mail au ministere : objet avec la reference C- seulement, jamais un nom", () => {
-  assert.equal(R.objetMailSanctions("C-2026-0101"), "Correspondance liste de sanctions C-2026-0101");
-  assert.equal(R.objetMailSanctions(`${PRENOM} ${NOM}`), "Correspondance liste de sanctions");
+  // Audit G10 : objet neutre, lisible sur un telephone verrouille sans rien apprendre.
+  assert.equal(R.objetMailSanctions("C-2026-0101"), "MAPA Property, dossier C-2026-0101");
+  assert.equal(R.objetMailSanctions(`${PRENOM} ${NOM}`), "MAPA Property");
+  assert.ok(!/sanction|correspondance/i.test(R.objetMailSanctions("C-2026-0101")));
   const m = R.mailtoSanctions("C-2026-0101");
   assert.ok(m.startsWith("mailto:sanctions@fi.etat.lu?subject="));
   assert.ok(!/body=|cc=|bcc=/.test(m));
-  assert.equal(decodeURIComponent(m.split("subject=")[1]), "Correspondance liste de sanctions C-2026-0101");
+  assert.equal(decodeURIComponent(m.split("subject=")[1]), "MAPA Property, dossier C-2026-0101");
   const ecran = lire("app/admin/contacts/_components/ControlesPanel.tsx");
   assert.ok(/mailtoSanctions\(p\.reference\)/.test(ecran));
   assert.ok(!/lienPresse/.test(lire("lib/crm/controles.ts")), "la recherche de presse se construit dans le navigateur");
