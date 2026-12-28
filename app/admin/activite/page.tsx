@@ -8,6 +8,7 @@ import { requireAdminPage } from "@/lib/admin/require-admin";
 import { logSensitive } from "@/lib/security/journal";
 import { ADMIN_LOCALE } from "@/lib/datetime";
 import { formatPercent } from "@/lib/format/numbers";
+import { canonicalPropertyType } from "@/lib/taxonomy/property-types";
 import { loadVisitorIntelligence, BUCKETS, type RankedItem, type ViewedConversionItem } from "@/lib/admin/visitor-intelligence";
 import { loadLeadsControl, type FollowUpState } from "@/lib/pilotage/leads-control";
 import { loadActivityCounts } from "@/lib/pilotage/activity";
@@ -46,6 +47,11 @@ export default async function ActivitePage() {
     const count = montrees.filter((r) => r.kind === kind).length;
     if (count) await logSensitive({ actor: user.email, action: "list", target, count });
   }
+  const tt = await getTranslations({ locale: ADMIN_LOCALE, namespace: "property_types" });
+  const typeBien = (v: string | null) => {
+    const slug = canonicalPropertyType(v);
+    return slug ? tt(`type.${slug}`) : (v ?? "");
+  };
   const n = (v: number | null) => (v === null ? t("unavailable_short") : v);
   const hours = (h: number | null) => (h === null ? "" : h < 1 ? t("delay_minutes", { m: Math.round(h * 60) }) : t("delay_hours", { h: Math.round(h * 10) / 10 }));
   const propertyItem = (p: RankedItem | ViewedConversionItem, value: number) => ({
@@ -261,7 +267,7 @@ export default async function ActivitePage() {
                 <Td mono><Valeur type="dateHeureCourte" valeur={r.createdAt} /></Td>
                 <Td>{[r.place, r.country].filter(Boolean).join(", ")}</Td>
                 <Td>{t(`refusal_${r.reason}`)}</Td>
-                <Td>{r.propertyType ?? ""}</Td>
+                <Td>{typeBien(r.propertyType)}</Td>
               </tr>
             ))}
           </Table>

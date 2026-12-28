@@ -56,13 +56,6 @@ export type ImportSummary = {
   words: ImportIssue[];
   issues: ImportIssue[];
   recognized: boolean;
-  /**
-   * Plus jamais remplis (audit IA79) : l'import ne traduit pas et n'enregistre
-   * aucune valeur par defaut. A retirer avec le bandeau qui les lit encore.
-   */
-  translated?: boolean;
-  transactionDefaulted?: boolean;
-  countryDefaulted?: boolean;
   images: { url: string; token: string }[];
   skipped: SkippedImage[];
   /** Aucun secret serveur : les images collees ne peuvent pas etre telechargees. */

@@ -6,9 +6,10 @@ import type { Etat, RapportAffiche } from "@/lib/security/rapport-quotidien";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { lienRappelKyc } from "@/lib/crm/kyc4-listes";
 
-// Couleurs vives par etat (rapport du jour).
-export const CLASSE_ETAT: Record<Etat, string> = { vert: "bg-emerald-600", orange: "bg-orange-500", rouge: "bg-red-600" };
-const BORD_ETAT: Record<Etat, string> = { vert: "border-l-emerald-600", orange: "border-l-orange-500", rouge: "border-l-red-600" };
+// Couleurs par etat (rapport du jour), assez foncees pour le texte blanc :
+// contraste de 4,5 pour 1 au moins (IA97).
+export const CLASSE_ETAT: Record<Etat, string> = { vert: "bg-emerald-700", orange: "bg-orange-700", rouge: "bg-red-600" };
+const BORD_ETAT: Record<Etat, string> = { vert: "border-l-emerald-700", orange: "border-l-orange-700", rouge: "border-l-red-600" };
 
 export function PastilleEtat({ etat, libelle }: { etat: Etat; libelle: string }) {
   return <span className={`inline-block min-w-24 rounded-full px-3 py-1 text-center text-xs font-bold text-white ${CLASSE_ETAT[etat]}`}>{libelle}</span>;
@@ -42,7 +43,7 @@ export function RapportVue({ rapport, libelles }: { rapport: RapportAffiche; lib
                       })}
                     </ul>
                   ) : null}
-                  {l.rappel ? <p className="mt-1 pl-4 font-bold text-orange-600"><TexteEntier texte={l.rappel} /></p> : null}
+                  {l.rappel ? <p className="mt-1 pl-4 font-bold text-orange-700"><TexteEntier texte={l.rappel} /></p> : null}
                 </div>
                 <Link href={l.lien} className="font-mono text-xs uppercase tracking-[0.15em] text-[#3D4F63] underline underline-offset-4 hover:no-underline">
                   {libelles.ouvrir}

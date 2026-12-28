@@ -96,11 +96,12 @@ export type PageFacts = {
 
 const decode = (s: string) =>
   s
-    .replace(/&amp;/g, "&")
     .replace(/&#x27;|&#39;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
+    // En dernier : « &amp;lt; » se lit « &lt; », pas « < » (I124).
+    .replace(/&amp;/g, "&")
     .trim();
 const attr = (tag: string, name: string) => {
   const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i"));

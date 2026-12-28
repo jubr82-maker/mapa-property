@@ -9,6 +9,7 @@ import {
   deleteReview,
 } from "@/app/admin/reviews/actions";
 import { reviewSourceLang, reviewSourceText, type ReviewRow } from "@/lib/reviews";
+import { luxembourgIsoDate } from "@/lib/datetime";
 import { DateField } from "@/components/ui/DateField";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
@@ -96,7 +97,7 @@ export function ReviewForm({
         <Field label={t("field_date")}>
           <DateField
             name="review_date"
-            defaultValue={review?.review_date ?? new Date().toISOString().slice(0, 10)}
+            defaultValue={review?.review_date ?? luxembourgIsoDate()}
             inputClassName={inputCls}
           />
         </Field>
