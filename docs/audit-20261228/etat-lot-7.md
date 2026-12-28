@@ -19,8 +19,17 @@
 | J30 | CORRIGÉ dans la page | seule la durée est mesurée, même contrôle. Refus côté serveur : lot 4. Lignes déjà en base : décision de Julien |
 | J36, I51 (simulateurs) | CORRIGÉ | `components/ui/IconeAlerte.tsx`, même contrôle |
 | J17, J46, J67, J68, I53 | PRÉPARÉ POUR JULIEN | `lib/chiffres-simulateurs.ts` : une seule source, chiffres affichés inchangés, accord avec les textes vérifié |
+| J25 | CORRIGÉ | `lib/ui/opacite-section.ts` : une section qui remplit l'écran vaut 1. `test-audit-7-pages` : 6 échecs avant, réussite après |
+| J28, B18 | CORRIGÉ | carte affichée au clic seulement, mention d'OpenStreetMap et de l'adresse IP en trois langues, même contrôle. Ligne à ajouter à la page RGPD : `textes-a-valider.md` |
+| J34 | CORRIGÉ dans les pages | variable `--erreur` de jour et de nuit, contraste mesuré, même contrôle. Formulaires : lot 5 |
+| J19 | CORRIGÉ | `color-scheme` suit le thème choisi, même contrôle |
+| J51, H37 | CORRIGÉ | trois liens de texte ; `test-etape1b-liens` et `compte-liens-internes` : 3 liens au moins, sans rien changer au contrôle |
+| J45 | CORRIGÉ | lien vers le simulateur existant, « Une version plus complète incluera » |
+| J70 | CORRIGÉ | « jamais publiés sur les portails », trois langues, quatre textes, même contrôle |
 
 ## Demandes à un autre lot
+
+- **Lot 5**, `components/email/EmailPreferencesForm.tsx` lignes 46 et 50, `components/email/ChoixContactForm.tsx` ligne 42 : rouge illisible la nuit. Remplacer `border-red-600` et `text-red-800` par `border-erreur` et `text-erreur` (J34).
 
 - **Lot 4**, `app/api/track` : refuser côté serveur les champs `income_monthly`, `charges_monthly`, `down_payment`, `rate_pct`, `capacity_estimated` et `debt_ratio_pct` de `emprunt_simulate` (J30).
 - **Lot 4**, `lib/tracking/track.ts` ligne 150 : `page` envoie encore l'adresse complète, avec le texte tapé dans la recherche. Remplacer `window.location.search` par `rechercheMesuree(window.location.search)` (`lib/consent/mesure.ts`), et appliquer la même fonction côté serveur dans `app/api/track`.

@@ -84,6 +84,11 @@ export default async function ServicesIndexPage({
             </li>
           ))}
         </ul>
+        <p className="mt-8 text-sm text-ink-mid">
+          <Link href="/services/estimer/immeuble-de-rapport" className="underline underline-offset-4 hover:text-ink">
+            {t("immeuble_link")}
+          </Link>
+        </p>
       </div>
     </div>
     </>

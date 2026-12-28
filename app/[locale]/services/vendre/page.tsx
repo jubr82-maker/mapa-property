@@ -125,6 +125,11 @@ export default async function SellPage({
                 {t("estimate_title")}
               </h2>
               <p className="mt-3 text-base text-ink-mid">{t("estimate_text")}</p>
+              <p className="mt-3 text-sm text-ink-mid">
+                <Link href="/services/estimer/immeuble-de-rapport" className="underline underline-offset-4 hover:text-ink">
+                  {t("immeuble_link")}
+                </Link>
+              </p>
             </div>
             <Link
               href="/services/estimer"

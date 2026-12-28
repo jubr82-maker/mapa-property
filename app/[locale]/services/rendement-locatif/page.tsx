@@ -47,6 +47,18 @@ export default async function RendementLocatifPage({
         <p className="mt-6 text-base leading-relaxed text-ink-mid md:text-lg">
           {t("intro")}
         </p>
+        <ul className="mt-6 space-y-3 text-base text-ink-mid">
+          <li>
+            <Link href="/services/simulateurs" className="underline underline-offset-4 hover:text-ink">
+              {t("simulator_link")}
+            </Link>
+          </li>
+          <li>
+            <Link href="/services/estimer/immeuble-de-rapport" className="underline underline-offset-4 hover:text-ink">
+              {t("immeuble_link")}
+            </Link>
+          </li>
+        </ul>
         </div>
 
         <div className="rounded-2xl bg-bg-soft p-8">
