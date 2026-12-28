@@ -280,6 +280,17 @@ const ramasser = (v: unknown): void => {
 };
 [PAGES_AIDE, STATUTS, FERMES, VIDES, ERREURS, LEXIQUE, AIDE_RUBRIQUES].forEach(ramasser);
 check("textes d'aide : tutoiement (jamais « vous », « votre », « vos »)", phrases.filter((p) => /(^|[\s'’«(])(vous|votre|vos)(?=[\s,.!?;:)»]|$)/i.test(p)));
+// 28 dec. 2026 : un fichier de la page Documents est chiffre, limite a 4 Mo, et
+// s'ouvre seulement dans l'admin (/api/admin/documents/[id], audit E6 et E7).
+const textesDocuments = [
+  ...["fr", "en", "de"].flatMap((l) => Object.entries(JSON.parse(lire(join(RACINE, `messages/${l}.json`))).admin_documents as Record<string, string>).map(([k, v]) => `${l} ${k} : ${v}`)),
+  ...Object.entries(STATUTS).filter(([k]) => k.startsWith("document.")).map(([k, v]) => `statut ${k} : ${JSON.stringify(v)}`),
+  ...Object.entries(ERREURS).filter(([k]) => k.startsWith("documents.")).map(([k, v]) => `erreur ${k} : ${JSON.stringify(v)}`),
+  ...Object.entries(VIDES).filter(([k]) => k.startsWith("documents.")).map(([k, v]) => `vide ${k} : ${JSON.stringify(v)}`),
+  ...PAGES_AIDE.filter((p) => p.route === "/admin/documents").flatMap((p) => [p.but, ...p.etapes, ...p.questions.map((q) => q.reponse)]),
+];
+check("page Documents : textes lus", textesDocuments.length > 40);
+check("page Documents : limite de 4 Mo, aucun lien de 60 minutes, aucune promesse d'ouverture aux visiteurs", textesDocuments.filter((x) => /\b(?!4\D)\d+[\s\u00a0\u202f]?(Mo|MB)\b|60[\s\u00a0\u202f]?min|visiteur|visitor|besucher/i.test(x) && !/aucun visiteur|no visitor|kein besucher/i.test(x)));
 check("textes d'aide : nombre et unite separes par un espace insecable", phrases.filter((p) => /\d (€|%|h\b|m²)/.test(p)));
 
 // ------------------------------------------- textes gardes cote serveur

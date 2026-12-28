@@ -31,7 +31,7 @@ export const STATUTS_BIENS_SITE = {
   "vente_comparable.ignoree": { nom: "Ignorée", veutDire: "La vente ne sert pas de comparaison. Elle reste dans la liste et dans tes chiffres.", change: "Toi, en choisissant « Oui »." },
   "vente_comparable.a_venir": { nom: "À venir", veutDire: "La date de l'acte n'est pas encore passée. La vente ne compte pas dans les totaux réalisés.", change: "Tout seul, une fois la date de l'acte passée." },
 
-  "document.public": { nom: "Public", veutDire: "Les visiteurs du site peuvent l'ouvrir. N'y mets jamais un papier de client.", change: "Toi, dans la colonne « Visibilité » de la liste. Le changement est immédiat." },
+  "document.public": { nom: "Public", veutDire: "C'est un simple repère pour l'équipe : aucun visiteur ne peut ouvrir le fichier. Ne choisis jamais « Public » pour un papier de client.", change: "Toi, dans la colonne « Visibilité » de la liste. Le changement est immédiat." },
   "document.prive": { nom: "Privé", veutDire: "Seule l'équipe peut l'ouvrir, depuis cette page.", change: "Toi, à l'envoi du fichier ou plus tard dans la liste. Le changement est immédiat." },
 
   "article.publie": { nom: "Publié", veutDire: "L'article se lit sur le site.", change: "Toi, dans l'article." },

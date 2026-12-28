@@ -2659,7 +2659,7 @@
     "field_category": "Catégorie",
     "field_file": "Fichier (PDF, image, Word ou Excel, 4 Mo maximum)",
     "field_visibility": "Visibilité publique",
-    "visibility_hint": "Accessible aux visiteurs du site",
+    "visibility_hint": "Marquer « Public » (repère pour l'équipe, aucun visiteur ne peut l'ouvrir)",
     "submit": "Ajouter le document",
     "busy": "Envoi en cours…",
     "cat_mandat": "Mandat",
