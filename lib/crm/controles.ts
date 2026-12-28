@@ -37,8 +37,12 @@ const txt = (v: unknown): string | null => (typeof v === "string" && v !== "" ? 
 type EntreeChargee = Pick<EntreeSanctions, "identifiant_source" | "nom_principal" | "noms_normalises" | "dates_naissance" | "nationalites" | "type_entree">;
 const cache = new Map<ListeSanctions, { id: string; version: string; entrees: EntreeChargee[] }>();
 
+/** Panne de lecture : jamais confondue avec une liste absente ni avec « rien » (audit, 28 dec. 2026). */
+export class ErreurLecture extends Error {}
+
 async function listeActive(svc: SupabaseClient, liste: ListeSanctions) {
-  const { data: l } = await svc.from("sanctions_listes").select("id,version").eq("liste", liste).eq("active", true).maybeSingle();
+  const { data: l, error: eL } = await svc.from("sanctions_listes").select("id,version").eq("liste", liste).eq("active", true).maybeSingle();
+  if (eL && !sqlAbsent(eL)) throw new ErreurLecture("sanctions_listes");
   if (!l) return null;
   const enCache = cache.get(liste);
   if (enCache && enCache.id === (l as Brut).id) return enCache;
@@ -50,7 +54,7 @@ async function listeActive(svc: SupabaseClient, liste: ListeSanctions) {
       .eq("liste_id", (l as Brut).id as string)
       .order("id")
       .range(de, de + 999);
-    if (error) return null;
+    if (error) throw new ErreurLecture("sanctions_entrees");
     entrees.push(...((data ?? []) as EntreeChargee[]));
     if (!data || data.length < 1000) break;
   }
@@ -79,9 +83,10 @@ export async function chargerFichesEntrees(svc: SupabaseClient, demandes: { list
   for (const liste of ["ue", "onu"] as const) {
     const ids = [...new Set(demandes.filter((d) => d.liste === liste).map((d) => d.identifiant))].slice(0, 20);
     if (!ids.length) continue;
-    const l = await listeActive(svc, liste);
+    // Affichage seulement : une panne laisse la fiche sans le detail de l'entree (« entree absente »).
+    const l = await listeActive(svc, liste).catch(() => null);
     if (!l) continue;
-    let r: { data: unknown; error: { code?: string } | null } = await svc.from("sanctions_entrees").select("identifiant_source,nom_principal,noms,dates_naissance,lieux_naissance,nationalites,pieces,programme,motifs").eq("liste_id", l.id).in("identifiant_source", ids);
+    let r:{ data: unknown; error: { code?: string } | null } = await svc.from("sanctions_entrees").select("identifiant_source,nom_principal,noms,dates_naissance,lieux_naissance,nationalites,pieces,programme,motifs").eq("liste_id", l.id).in("identifiant_source", ids);
     if (r.error && sqlAbsent(r.error)) r = await svc.from("sanctions_entrees").select("identifiant_source,nom_principal,dates_naissance,nationalites,programme").eq("liste_id", l.id).in("identifiant_source", ids);
     for (const e of ((r.data as Brut[] | null) ?? [])) {
       const tab = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -120,7 +125,8 @@ export type Manuel = { controle: "presse" | "vigilance_pays" | "vigilance_ppe" |
 
 async function chargerManuels(svc: SupabaseClient, contactId: string, empreinte: string): Promise<Manuel[]> {
   const { data, error } = await svc.from("crm_controles_manuels").select("controle,resultat,note,le,par,empreinte").eq("contact_id", contactId).limit(10);
-  if (error || !data) return [];
+  if (error && !sqlAbsent(error)) throw new ErreurLecture("crm_controles_manuels");
+  if (!data) return [];
   return (data as Brut[]).map((r) => {
     const o = ouvrir("crm_controles_manuels", r) as Brut;
     return { controle: o.controle as Manuel["controle"], resultat: String(o.resultat), note: txt(o.note), le: String(o.le ?? ""), par: String(o.par ?? ""), a_jour: o.empreinte === empreinte };
@@ -130,10 +136,12 @@ async function chargerManuels(svc: SupabaseClient, contactId: string, empreinte:
 /** Reponse PPE : fiche (questionnaire recu), sinon un dossier KYC du contact. */
 async function reponsePpe(svc: SupabaseClient, c: ContactLu): Promise<string | null> {
   if (c.fiche.ppe_reponse && c.fiche.ppe_reponse !== "sans_reponse") return c.fiche.ppe_reponse;
-  const { data: parts } = await svc.from("crm_parties").select("id").eq("contact_id", c.id).limit(200);
+  const { data: parts, error: eP } = await svc.from("crm_parties").select("id").eq("contact_id", c.id).limit(200);
+  if (eP && !sqlAbsent(eP)) throw new ErreurLecture("crm_parties");
   const ids = ((parts as Brut[] | null) ?? []).map((p) => String(p.id));
   if (!ids.length) return c.fiche.ppe_reponse ?? null;
-  const { data } = await svc.from("kyc_dossiers").select("ppe_reponse").in("partie_id", ids);
+  const { data, error } = await svc.from("kyc_dossiers").select("ppe_reponse").in("partie_id", ids);
+  if (error && !sqlAbsent(error)) throw new ErreurLecture("kyc_dossiers");
   const r = ((data as Brut[] | null) ?? []).map((d) => String(d.ppe_reponse ?? "")).find((x) => x && x !== "sans_reponse");
   return r ?? c.fiche.ppe_reponse ?? null;
 }
@@ -165,10 +173,12 @@ export async function sanctionsDe(
   qui: string,
   maintenant: Date,
 ): Promise<{ ue: EtatSanctions; onu: EtatSanctions; versions: Record<string, string>; listes: Partial<Record<ListeSanctions, { id: string; version: string }>> }> {
-  const { data: reglages } = await svc.from("conformite_reglages").select("seuil_ressemblance").eq("id", 1).maybeSingle();
+  const { data: reglages, error: eReg } = await svc.from("conformite_reglages").select("seuil_ressemblance").eq("id", 1).maybeSingle();
+  if (eReg && !sqlAbsent(eReg)) throw new ErreurLecture("conformite_reglages");
   const seuil = (reglages as Brut | null)?.seuil_ressemblance ? Number((reglages as Brut).seuil_ressemblance) : SEUIL_PAR_DEFAUT;
   const noms = nomsAFiltrer({ type_contact: c.type_contact, nom: c.nom, prenom: c.prenom, fiche: c.fiche });
-  const { data: rv } = await svc.from("crm_sanctions_revues").select("liste,identifiant_source,decision,automatique,empreinte_entree").eq("contact_id", c.id).limit(500);
+  const { data: rv, error: eRv } = await svc.from("crm_sanctions_revues").select("liste,identifiant_source,decision,automatique,empreinte_entree").eq("contact_id", c.id).limit(500);
+  if (eRv && !sqlAbsent(eRv)) throw new ErreurLecture("crm_sanctions_revues");
   const revues = ((rv as Brut[] | null) ?? []) as unknown as Revue[];
   const client = { date_naissance: c.fiche.date_naissance ?? null, nationalites: c.fiche.nationalites ?? [] };
   const versions: Record<string, string> = {};
@@ -223,7 +233,14 @@ export async function sanctionsDe(
 
 export type ResultatControles = { controleId: string | null; etat: EtatLigne; lignes: LigneControle[]; fait_le: string; validationRetiree: boolean };
 
-const ANCRE_EXCLUE = new Set(["piece", "origine_fonds", "banque", "nationalites"]);
+/**
+ * Version des regles de filtrage, gardee avec chaque controle : la changer
+ * fait recontroler tous les clients valides la nuit suivante (I197 : noms non
+ * lisibles, qui avaient pu etre valides avant le 28 dec. 2026).
+ */
+export const REGLES_SANCTIONS = "2026-12-28";
+
+const ANCRE_EXCLUE =new Set(["piece", "origine_fonds", "banque", "nationalites"]);
 
 /** Calcule les lignes d'un contact (sans rien enregistrer d'autre que les classements automatiques). */
 async function calculerLignes(svc: SupabaseClient, c: ContactLu, qui: string, declencheur: Declencheur, maintenant: Date, profondeur: number): Promise<{ lignes: LigneControle[]; versions: Record<string, string>; empreinte: string }> {
@@ -253,6 +270,7 @@ async function calculerLignes(svc: SupabaseClient, c: ContactLu, qui: string, de
         continue;
       }
       const r = await lancerControles(svc, qui, ref, declencheur, { maintenant, profondeur: profondeur + 1 });
+      if (!r.ok && r.erreur === "lecture") throw new ErreurLecture("personne liee");
       personnes.push({ reference: ref, vert: r.ok && r.valeur.etat === "ok" });
     }
     lignes.push(lignePersonnesLiees(personnes, !(c.fiche.representants ?? []).length || !(c.fiche.beneficiaires ?? []).length));
@@ -285,12 +303,12 @@ export async function lancerControles(
   let calcul: Awaited<ReturnType<typeof calculerLignes>>;
   try {
     calcul = await calculerLignes(svc, c, qui, declencheur, maintenant, opts.profondeur ?? 0);
-  } catch {
-    return { ok: false, erreur: "cle_absente" };
+  } catch (e) {
+    return { ok: false, erreur: e instanceof ErreurLecture ? "lecture" : "cle_absente" };
   }
   const etat = pireEtat(calcul.lignes);
   const faitLe = maintenant.toISOString();
-  const { data, error } = await svc.from("crm_controles").insert({ contact_id: c.id, fait_le: faitLe, par: qui, declencheur, etat, lignes: calcul.lignes.map(({ date: _date, ...l }) => l), versions: calcul.versions }).select("id").single();
+  const { data, error } = await svc.from("crm_controles").insert({ contact_id: c.id, fait_le: faitLe, par: qui, declencheur, etat, lignes: calcul.lignes.map(({ date: _date, ...l }) => l), versions: { ...calcul.versions, regles: REGLES_SANCTIONS } }).select("id").single();
   if (error) {
     console.error("[crm/controles] resultat non enregistre", { code: error.code });
     return { ok: false, erreur: sqlAbsent(error) ? "sql54" : "ecriture" };
@@ -358,7 +376,12 @@ export async function revoirSanction(
   if (r.decision !== "faux_positif" && r.decision !== "confirme") return { ok: false, erreur: "saisie" };
   const lu = await lireContactParReference(svc, ref);
   if (!lu) return { ok: false, erreur: "introuvable" };
-  const l = await listeActive(svc, r.liste);
+  let l: Awaited<ReturnType<typeof listeActive>>;
+  try {
+    l = await listeActive(svc, r.liste);
+  } catch {
+    return { ok: false, erreur: "lecture" };
+  }
   const entree = l?.entrees.find((e) => e.identifiant_source === r.identifiant);
   if (!l || !entree) return { ok: false, erreur: "entree" };
   const { error } = await svc.from("crm_sanctions_revues").upsert(
@@ -394,8 +417,9 @@ export async function enregistrerManuel(
     let existante: string | null = null;
     try {
       existante = (await chargerManuels(svc, lu.contact.id, empreinteDe(lu.contact))).find((x) => x.controle === "presse")?.note ?? null;
-    } catch {
-      existante = null;
+    } catch (e) {
+      // Ancienne note non lue : rien n'est enregistre par-dessus.
+      return { ok: false, erreur: e instanceof ErreurLecture ? "lecture" : "cle_absente" };
     }
     m = { ...m, note: composerNotePresse(lien, existante) };
   }
@@ -494,26 +518,53 @@ export async function relancerAvantActeSiBesoin(svc: SupabaseClient, qui: string
  * Nouvelle version des listes : les clients valides sont controles a
  * nouveau ; une nouvelle correspondance retire leur validation (alerte sur
  * la fiche et dans la liste). Borne dans le temps (tache du matin).
+ * Audit I198 (28 dec. 2026) : seuls les clients dont le dernier controle n'est
+ * pas deja au vert sur les versions actives sont repris ; ce qui n'a pas ete
+ * fait un jour (temps, panne) est donc repris le lendemain. Les echecs et
+ * les pannes de lecture sont comptes, jamais passes sous silence.
  */
-export async function recontrolerValides(svc: SupabaseClient, opts: { budgetMs?: number; maintenant?: Date } = {}): Promise<{ controles: number; retraits: number; reportes: number }> {
+export type BilanRecontrole = { controles: number; retraits: number; reportes: number; echecs: number; erreur: "lecture" | "listes_absentes" | null };
+
+async function toutLire(page: (de: number, a: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<Brut[] | null> {
+  const out: Brut[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await page(de, de + 999);
+    if (error || !Array.isArray(data)) return null;
+    out.push(...(data as Brut[]));
+    if (data.length < 1000) return out;
+  }
+}
+
+export async function recontrolerValides(svc: SupabaseClient, opts: { budgetMs?: number; maintenant?: Date } = {}): Promise<BilanRecontrole> {
   const debut = Date.now();
-  const { data, error } = await svc.from("crm_contacts").select("reference").not("valide_le", "is", null).is("fusionne_dans", null).limit(500);
-  if (error || !data) return { controles: 0, retraits: 0, reportes: 0 };
-  let controles = 0;
-  let retraits = 0;
-  let reportes = 0;
-  for (const r of data as Brut[]) {
-    if (Date.now() - debut > (opts.budgetMs ?? 60000)) {
-      reportes++;
+  const b: BilanRecontrole = { controles: 0, retraits: 0, reportes: 0, echecs: 0, erreur: null };
+  const { data: listes, error: eL } = await svc.from("sanctions_listes").select("liste,version").eq("active", true).limit(10);
+  if (eL || !listes) return { ...b, erreur: "lecture" };
+  if (!listes.length) return { ...b, erreur: "listes_absentes" };
+  const clients = await toutLire((de, a) => svc.from("crm_contacts").select("id,reference,dernier_controle_etat").not("valide_le", "is", null).is("fusionne_dans", null).order("reference").range(de, a));
+  const faits = await toutLire((de, a) => {
+    let q = svc.from("crm_controles").select("contact_id").eq("etat", "ok").eq("versions->>regles", REGLES_SANCTIONS);
+    for (const l of listes as Brut[]) q = q.eq(`versions->>${l.liste === "onu" ? "onu" : "ue"}`, String(l.version));
+    return q.order("id").range(de, a);
+  });
+  if (!clients || !faits) return { ...b, erreur: "lecture" };
+  const deja = new Set(faits.map((f) => String(f.contact_id)));
+  // Dernier controle pas au vert alors que le client est encore valide (retrait rate) : repris aussi.
+  for (const r of clients.filter((c) => !deja.has(String(c.id)) || (c.dernier_controle_etat && c.dernier_controle_etat !== "ok"))) {
+    if (Date.now() - debut >= (opts.budgetMs ?? 60000)) {
+      b.reportes++;
       continue;
     }
     const x = await lancerControles(svc, "systeme", String(r.reference), "nouvelle_liste", { maintenant: opts.maintenant });
-    if (x.ok) {
-      controles++;
-      if (x.valeur.validationRetiree) retraits++;
+    if (!x.ok) {
+      b.echecs++;
+      continue;
     }
+    b.controles++;
+    if (x.valeur.validationRetiree) b.retraits++;
+    else if (x.valeur.etat !== "ok") b.echecs++;
   }
-  return { controles, retraits, reportes };
+  return b;
 }
 
 // ---------------------------------------------------------------------------

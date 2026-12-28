@@ -1535,6 +1535,9 @@
     "message_non_transmis": "Zum Schutz Ihrer Daten habe ich diese Nachricht nicht verarbeitet: Sie scheint Kontaktdaten zu enthalten. Bitte formulieren Sie Ihre Frage ohne Namen, Nummer oder Adresse, oder schreiben Sie uns über das Kontaktformular."
   },
   "financing_simulator": {
+    "eyebrow": "Finanzierungsrechner",
+    "title": "Ihr Kauf, in Zahlen.",
+    "intro": "Vollständige Simulation: Monatsrate, Erwerbsnebenkosten, Darlehensbetrag und in Luxemburg verfügbare Beihilfen.",
     "rate_basis_fixed_over_10": "Durchschnittszins der Darlehen mit Zinsbindung über 10 Jahre",
     "rate_basis_fixed_5_10": "Durchschnittszins der Darlehen mit Zinsbindung von 5 bis 10 Jahren",
     "source_label": "Marktdaten Luxemburg, {month}. Quelle: EZB-Statistiken",
@@ -1601,6 +1604,39 @@
     "contact": "Kontakt",
     "disclaimer": "Indikative Schätzung auf Basis der Vorschriften 2026.",
     "legal_notice": "Rechtliche Hinweise",
+    "postes": {
+      "tva_neuf": {
+        "label": "MwSt. auf Neubau als Hauptwohnsitz (3\u00a0%, stark ermäßigter Satz)",
+        "note": "Satz von 3\u00a0%, vom Bauträger angewandt. MwSt.-Steuergutschrift auf {plafond} pro Wohnung begrenzt. Mit dem Bauträger und dem Notar zu klären."
+      },
+      "enregistrement": {
+        "label": "Eintragungsgebühren (6\u00a0%)",
+        "note": "Mindestens {minimum}."
+      },
+      "transcription": {
+        "label": "Überschreibungsgebühr (1\u00a0%)"
+      },
+      "bellegen_seul": {
+        "label": "Bëllegen Akt (Steuergutschrift auf die Gebühren, ein Käufer)",
+        "note": "Gutschrift von {credit} pro Käufer, ohne Erstkäufer- oder Altersbedingung. Nur für den Hauptwohnsitz. Die Gutschrift ist auf die geschuldeten Gebühren begrenzt. Vorbehaltlich der Veröffentlichung des Gesetzes."
+      },
+      "bellegen_famille": {
+        "label": "Bëllegen Akt (Steuergutschrift auf die Gebühren, Paar / Familie)",
+        "note": "Gutschrift von {credit} pro Käufer, ohne Erstkäufer- oder Altersbedingung. Nur für den Hauptwohnsitz. Die Gutschrift ist auf die geschuldeten Gebühren begrenzt. Vorbehaltlich der Veröffentlichung des Gesetzes."
+      },
+      "notaire": {
+        "label": "Notarkosten (≈\u00a01\u00a0%)",
+        "note": "Degressiver Tarif von 0,8\u00a0% bis 1,2\u00a0% je nach Betrag (Richtwert im Durchschnitt: 1\u00a0%). Mit dem Notar zu klären."
+      },
+      "note_importante": {
+        "label": "Wichtiger Hinweis",
+        "note": "Diese Schätzung enthält keine Maklerhonorare, Gutachten, Bankgebühren, Versicherungen und jährlichen Gemeindesteuern. Ziehen Sie für dieses Land ({pays}) vor jeder Entscheidung unbedingt einen örtlichen Notar und einen unabhängigen Steuerberater hinzu."
+      }
+    },
+    "alertes": {
+      "apport_faible": "Eigenkapital unter 20\u00a0%: Finanzierung zu strengen Bedingungen je nach Bank (maximaler Beleihungsauslauf, zusätzliche Sicherheiten, hohe Anforderungen an den Kreditnehmer). Kontaktieren Sie uns für eine persönliche Beratung.",
+      "non_resident": "Nicht in Luxemburg ansässig: strengere Finanzierungsbedingungen in Luxemburg (begrenzter Beleihungsauslauf, höherer Zins). Der Bëllegen Akt gilt nur, wenn der Hauptwohnsitz in Luxemburg begründet wird, vorbehaltlich der Veröffentlichung des Gesetzes."
+    },
     "country": {
       "LU": "Luxemburg",
       "FR": "Frankreich",
@@ -2983,6 +3019,16 @@
       "documentTitle": "Off-Market-Anfrageblatt",
       "subtitle": "Immobilie {reference}"
     }
+  },
+  "admin_complements": {
+    "enregistre": "Gespeichert.",
+    "traduction_intro": "Die Schaltfläche füllt die englischen und deutschen Texte aus dem Französischen, nach Ihrer Zustimmung. Lesen Sie sie durch, korrigieren Sie sie bei Bedarf und speichern Sie. Die Vorzüge werden von Hand übersetzt.",
+    "traduction_apres_creation": "Schreiben Sie hier die englischen und deutschen Texte oder legen Sie die Immobilie zuerst an: Die Schaltfläche zum Übersetzen erscheint dann auf ihrer Seite.",
+    "phrase_en": "Kurzbeschreibung auf Englisch",
+    "phrase_de": "Kurzbeschreibung auf Deutsch",
+    "atouts_en": "Vorzüge auf Englisch",
+    "atouts_de": "Vorzüge auf Deutsch",
+    "mandat_signe_adresse": "Der Link zum unterschriebenen Mandat muss eine vollständige Adresse sein, die mit https:// beginnt."
   },
   "admin_estimations": {
     "notProvided": "Nicht angegeben",
@@ -9278,6 +9324,7 @@
       "reference": "Ungültige Kontaktreferenz (C-JJJJ-NNNN).",
       "introuvable": "Kontakt nicht gefunden.",
       "entree": "Eintrag fehlt in der aktiven Liste. Prüfungen erneut starten.",
+      "lecture": "Datenbank nicht lesbar: kein Ergebnis, nichts wurde geändert. Bitte gleich erneut versuchen.",
       "saisie": "Ungültige Eingabe.",
       "interdit": "Zugriff verweigert.",
       "journal": "Protokoll nicht verfügbar: nichts wurde ausgeführt.",
@@ -10089,8 +10136,21 @@
       "sql61": "Datenbank muss aktualisiert werden (SQL 61).",
       "journal_partiel": "Protokoll nicht verfügbar: Markierung unterwegs gestoppt, Seite neu laden.",
       "ecriture_partiel": "Speichern unterwegs unterbrochen: Seite neu laden.",
-      "sql61_partiel": "Datenbank muss aktualisiert werden (SQL 61)."
+      "sql61_partiel": "Datenbank muss aktualisiert werden (SQL 61).",
+      "refus_illisible": "Ablehnungen konnten nicht geprüft werden: nichts wurde gesendet. Bitte später erneut versuchen.",
+      "lecture": "Datenbank nicht lesbar: nichts wurde gesendet. Bitte später erneut versuchen.",
+      "lecture_partiel": "Lesen unterwegs unterbrochen: Seite neu laden.",
+      "cle": "Schlüssel fehlt: Kontakte sind nicht lesbar, nichts wurde gesendet.",
+      "preversion": "Testversion der Website: Es geht keine E-Mail an Kunden."
     },
+    "lecture_impossible": "Datenbank nicht lesbar: Hier fehlen Informationen. Bitte die Seite gleich neu laden.",
+    "envoi_resume_illisible":"erstellt am {date} · Zahlen derzeit nicht lesbar",
+    "trancher_aide": "Diese E-Mail ist vielleicht angekommen. Gesendete Elemente prüfen, dann wählen.",
+    "trancher_parti": "Wurde gesendet",
+    "trancher_renvoyer": "Erneut senden",
+    "annuler_envoi_texte": "Diesen Versand abbrechen? Die übrigen E-Mails werden nicht gesendet, und der Versand kann nicht fortgesetzt werden.",
+    "annuler_envoi_confirmer": "Abbruch bestätigen",
+    "annuler_envoi_garder": "Versand behalten",
     "retour": "Zurück zu den E-Mails",
     "objet": "Betreff",
     "paragraphe": "Absatz {n}",
@@ -10153,7 +10213,8 @@
       "location_non_traduite": "Satz für Vermietung in dieser Sprache noch nicht freigegeben",
       "champ_inconnu": "unbekanntes Feld",
       "biens_manquants": "keine passende Immobilie",
-      "interrompu": "Versand unterbrochen (zu prüfen)"
+      "interrompu": "Versand unterbrochen (zu prüfen)",
+      "non_confirme": "Versand nicht bestätigt (zu prüfen)"
     },
     "apercu_premier": "Erste echte E-Mail",
     "apercu_premier_aide": "Kontakt {reference}, auf {langue}. Links der Vorschau ohne Wirkung.",

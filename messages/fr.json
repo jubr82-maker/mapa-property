@@ -1535,6 +1535,9 @@
     "message_non_transmis": "Pour protéger vos données, je n'ai pas traité ce message : il semble contenir des coordonnées. Reformulez votre question sans nom, numéro ni adresse, ou écrivez-nous par le formulaire de contact."
   },
   "financing_simulator": {
+    "eyebrow": "Simulateur de financement",
+    "title": "Votre acquisition, chiffrée.",
+    "intro": "Simulation complète : mensualité, frais d'acquisition, capital emprunté et aides applicables au Luxembourg.",
     "rate_basis_fixed_over_10": "taux moyen des prêts à taux fixe de plus de 10 ans",
     "rate_basis_fixed_5_10": "taux moyen des prêts à taux fixe de 5 à 10 ans",
     "source_label": "Données marché Luxembourg, {month}. Source : statistiques BCE",
@@ -1601,6 +1604,39 @@
     "contact": "Contact",
     "disclaimer": "Estimation indicative basée sur la réglementation 2026.",
     "legal_notice": "Mentions légales",
+    "postes": {
+      "tva_neuf": {
+        "label": "TVA logement neuf, résidence principale (3\u00a0%, taux super-réduit)",
+        "note": "Taux de 3\u00a0% appliqué par le promoteur. Crédit d'impôt TVA plafonné à {plafond} par logement. À confirmer avec le promoteur et le notaire."
+      },
+      "enregistrement": {
+        "label": "Droits d'enregistrement (6\u00a0%)",
+        "note": "Minimum {minimum}."
+      },
+      "transcription": {
+        "label": "Droit de transcription (1\u00a0%)"
+      },
+      "bellegen_seul": {
+        "label": "Bëllegen Akt (crédit d'impôt sur les droits, acquéreur seul)",
+        "note": "Crédit de {credit} par acquéreur, sans condition de primo-accession ni d'âge. Résidence principale uniquement. Crédit plafonné aux droits dus. Sous réserve de la publication de la loi."
+      },
+      "bellegen_famille": {
+        "label": "Bëllegen Akt (crédit d'impôt sur les droits, couple / famille)",
+        "note": "Crédit de {credit} par acquéreur, sans condition de primo-accession ni d'âge. Résidence principale uniquement. Crédit plafonné aux droits dus. Sous réserve de la publication de la loi."
+      },
+      "notaire": {
+        "label": "Frais de notaire (≈\u00a01\u00a0%)",
+        "note": "Barème dégressif de 0,8\u00a0% à 1,2\u00a0% selon le montant (moyenne indicative\u00a0: 1\u00a0%). À confirmer auprès du notaire."
+      },
+      "note_importante": {
+        "label": "Note importante",
+        "note": "Cette estimation exclut les honoraires d'agence, diagnostics, frais bancaires, assurances et taxes locales annuelles. Pour ce pays ({pays}), consultez impérativement un notaire local et un conseiller fiscal indépendant avant toute décision."
+      }
+    },
+    "alertes": {
+      "apport_faible": "Apport inférieur à 20\u00a0%\u00a0: financement à conditions strictes selon la banque (LTV maximum, garanties supplémentaires, profil emprunteur exigeant). Contactez-nous pour un conseil personnalisé.",
+      "non_resident": "Non-résident\u00a0: conditions de financement plus strictes au Luxembourg (LTV plafonné, taux majoré). Bëllegen Akt accessible uniquement si la résidence principale est établie au Luxembourg, sous réserve de la publication de la loi."
+    },
     "country": {
       "LU": "Luxembourg",
       "FR": "France",
@@ -2983,6 +3019,16 @@
       "documentTitle": "Fiche de demande off-market",
       "subtitle": "Bien {reference}"
     }
+  },
+  "admin_complements": {
+    "enregistre": "Enregistré.",
+    "traduction_intro": "Le bouton remplit les textes anglais et allemands à partir du français, après votre accord. Relisez-les, corrigez-les si besoin, puis enregistrez. Les atouts se traduisent à la main.",
+    "traduction_apres_creation": "Écrivez ici les textes anglais et allemands, ou créez d'abord le bien : le bouton de traduction apparaît ensuite sur sa fiche.",
+    "phrase_en": "Description courte en anglais",
+    "phrase_de": "Description courte en allemand",
+    "atouts_en": "Atouts en anglais",
+    "atouts_de": "Atouts en allemand",
+    "mandat_signe_adresse": "Le lien du mandat signé doit être une adresse complète qui commence par https://."
   },
   "admin_estimations": {
     "notProvided": "Non renseigné",
@@ -9273,6 +9319,7 @@
       "reference": "Référence de contact invalide (C-AAAA-NNNN).",
       "introuvable": "Contact introuvable.",
       "entree": "Entrée absente de la liste active. Relance les contrôles.",
+      "lecture": "Lecture de la base impossible : aucun résultat, rien n'a été changé. Réessaie dans un instant.",
       "saisie": "Saisie invalide.",
       "interdit": "Accès refusé.",
       "journal": "Journal indisponible : rien n'a été fait.",
@@ -10084,8 +10131,21 @@
       "sql61": "Mise à jour de la base à faire (SQL 61).",
       "journal_partiel": "Journal indisponible : marquage arrêté en cours, rechargez la page.",
       "ecriture_partiel": "Enregistrement interrompu en cours : rechargez la page.",
-      "sql61_partiel": "Mise à jour de la base à faire (SQL 61)."
+      "sql61_partiel": "Mise à jour de la base à faire (SQL 61).",
+      "refus_illisible": "Impossible de vérifier les refus d'envoi : rien n'est parti. Réessayez plus tard.",
+      "lecture": "Lecture de la base impossible : rien n'est parti. Réessayez plus tard.",
+      "lecture_partiel": "Lecture interrompue en cours : rechargez la page.",
+      "cle": "Clé de chiffrement absente : les contacts sont illisibles, rien n'est parti.",
+      "preversion": "Version d'essai du site : aucun e-mail ne part vers un client."
     },
+    "lecture_impossible": "Lecture de la base impossible : des informations manquent ici. Rechargez la page dans un instant.",
+    "envoi_resume_illisible": "créé le {date} · nombres illisibles pour l'instant",
+    "trancher_aide": "Cet e-mail est peut-être arrivé. Vérifiez dans les éléments envoyés, puis choisissez.",
+    "trancher_parti": "Bien parti",
+    "trancher_renvoyer": "Renvoyer",
+    "annuler_envoi_texte": "Annuler cet envoi ? Les e-mails qui restent ne partiront pas, et l'envoi ne pourra pas être repris.",
+    "annuler_envoi_confirmer": "Confirmer l'annulation",
+    "annuler_envoi_garder": "Garder l'envoi",
     "retour": "Retour aux e-mails",
     "objet": "Objet",
     "paragraphe": "Paragraphe {n}",
@@ -10148,7 +10208,8 @@
       "location_non_traduite": "phrase de location pas encore validée dans cette langue",
       "champ_inconnu": "passage à remplir inconnu",
       "biens_manquants": "aucun bien compatible à proposer",
-      "interrompu": "envoi interrompu (à vérifier)"
+      "interrompu": "envoi interrompu (à vérifier)",
+      "non_confirme": "envoi non confirmé (à vérifier)"
     },
     "apercu_premier": "Premier e-mail réel",
     "apercu_premier_aide": "Contact {reference}, en {langue}. Liens de l'aperçu sans effet.",

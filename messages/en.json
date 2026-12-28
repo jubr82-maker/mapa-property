@@ -1535,6 +1535,9 @@
     "message_non_transmis": "To protect your data, I did not process this message: it seems to contain contact details. Please rephrase your question without a name, number or address, or write to us using the contact form."
   },
   "financing_simulator": {
+    "eyebrow": "Financing calculator",
+    "title": "Your purchase, in figures.",
+    "intro": "Full simulation: monthly payment, acquisition costs, borrowed capital and support available in Luxembourg.",
     "rate_basis_fixed_over_10": "average rate of loans with a rate fixed for over 10 years",
     "rate_basis_fixed_5_10": "average rate of loans with a rate fixed for 5 to 10 years",
     "source_label": "Luxembourg market data, {month}. Source: ECB statistics",
@@ -1601,6 +1604,39 @@
     "contact": "Contact",
     "disclaimer": "Indicative estimate based on 2026 regulations.",
     "legal_notice": "Legal notice",
+    "postes": {
+      "tva_neuf": {
+        "label": "VAT on a new primary residence (3%, super-reduced rate)",
+        "note": "3% rate applied by the developer. VAT tax credit capped at {plafond} per home. To be confirmed with the developer and the notary."
+      },
+      "enregistrement": {
+        "label": "Registration duties (6%)",
+        "note": "Minimum {minimum}."
+      },
+      "transcription": {
+        "label": "Transcription duty (1%)"
+      },
+      "bellegen_seul": {
+        "label": "Bëllegen Akt (tax credit on duties, single buyer)",
+        "note": "Credit of {credit} per buyer, with no first-time buyer or age condition. Primary residence only. The credit cannot exceed the duties owed. Subject to the law being published."
+      },
+      "bellegen_famille": {
+        "label": "Bëllegen Akt (tax credit on duties, couple / family)",
+        "note": "Credit of {credit} per buyer, with no first-time buyer or age condition. Primary residence only. The credit cannot exceed the duties owed. Subject to the law being published."
+      },
+      "notaire": {
+        "label": "Notary fees (≈\u00a01%)",
+        "note": "Sliding scale from 0.8% to 1.2% depending on the amount (indicative average: 1%). To be confirmed with the notary."
+      },
+      "note_importante": {
+        "label": "Important note",
+        "note": "This estimate excludes agency fees, surveys, bank charges, insurance and annual local taxes. For this country ({pays}), always consult a local notary and an independent tax adviser before making any decision."
+      }
+    },
+    "alertes": {
+      "apport_faible": "Down payment below 20%: financing on strict terms depending on the bank (maximum LTV, additional guarantees, demanding borrower profile). Contact us for personalised advice.",
+      "non_resident": "Non-resident: stricter financing terms in Luxembourg (capped LTV, higher rate). Bëllegen Akt available only if the primary residence is established in Luxembourg, subject to the law being published."
+    },
     "country": {
       "LU": "Luxembourg",
       "FR": "France",
@@ -2983,6 +3019,16 @@
       "documentTitle": "Off-market request sheet",
       "subtitle": "Property {reference}"
     }
+  },
+  "admin_complements": {
+    "enregistre": "Saved.",
+    "traduction_intro": "The button fills in the English and German texts from the French, after your approval. Check them, correct them if needed, then save. Highlights are translated by hand.",
+    "traduction_apres_creation": "Write the English and German texts here, or create the property first: the translation button then appears on its page.",
+    "phrase_en": "Short description in English",
+    "phrase_de": "Short description in German",
+    "atouts_en": "Highlights in English",
+    "atouts_de": "Highlights in German",
+    "mandat_signe_adresse": "The link to the signed mandate must be a full address starting with https://."
   },
   "admin_estimations": {
     "notProvided": "Not provided",
@@ -9280,6 +9326,7 @@
       "reference": "Invalid contact reference (C-YYYY-NNNN).",
       "introuvable": "Contact not found.",
       "entree": "Entry missing from the active list. Run the checks again.",
+      "lecture": "Could not read the database: no result, nothing was changed. Try again in a moment.",
       "saisie": "Invalid input.",
       "interdit": "Access denied.",
       "journal": "Log unavailable: nothing was done.",
@@ -10091,8 +10138,21 @@
       "sql61": "Database update needed (SQL 61).",
       "journal_partiel": "Log unavailable: marking stopped part way, reload the page.",
       "ecriture_partiel": "Saving interrupted part way: reload the page.",
-      "sql61_partiel": "Database update needed (SQL 61)."
+      "sql61_partiel": "Database update needed (SQL 61).",
+      "refus_illisible": "Could not check who declined e-mails: nothing was sent. Try again later.",
+      "lecture": "Could not read the database: nothing was sent. Try again later.",
+      "lecture_partiel": "Reading interrupted part way: reload the page.",
+      "cle": "Encryption key missing: contacts cannot be read, nothing was sent.",
+      "preversion": "Trial version of the site: no e-mail goes to a client."
     },
+    "lecture_impossible": "Could not read the database: some information is missing here. Reload the page in a moment.",
+    "envoi_resume_illisible":"created on {date} · numbers cannot be read for now",
+    "trancher_aide": "This e-mail may have arrived. Check the sent items, then choose.",
+    "trancher_parti": "It was sent",
+    "trancher_renvoyer": "Send again",
+    "annuler_envoi_texte": "Cancel this sending? The remaining e-mails will not go out, and the sending cannot be resumed.",
+    "annuler_envoi_confirmer": "Confirm the cancellation",
+    "annuler_envoi_garder": "Keep the sending",
     "retour": "Back to e-mails",
     "objet": "Subject",
     "paragraphe": "Paragraph {n}",
@@ -10155,7 +10215,8 @@
       "location_non_traduite": "rental sentence not yet approved in this language",
       "champ_inconnu": "unknown field to fill",
       "biens_manquants": "no matching property to offer",
-      "interrompu": "sending interrupted (to check)"
+      "interrompu": "sending interrupted (to check)",
+      "non_confirme": "sending not confirmed (to check)"
     },
     "apercu_premier": "First real e-mail",
     "apercu_premier_aide": "Contact {reference}, in {langue}. Preview links have no effect.",

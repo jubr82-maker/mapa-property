@@ -172,8 +172,26 @@ await test("I198 : lecture en panne : jamais « fait », toujours une ligne en e
     const b = await planifier.recontroleDuMatin(svc, 0, { maintenant: MAINTENANT, horloge: () => 1000 });
     assert.equal(planifier.detailRecontrole(b).ok, false, table);
   }
-  const src = lire("lib/conformite/sanctions/planification.ts");
-  assert.match(src, /cron_runs/);
+});
+await test("I198 : la tache du matin (liste par liste) recontrole apres la derniere liste, avec sa ligne au journal des taches", async () => {
+  semer([valider(1, "Anna")]);
+  const opts = { maintenant: MAINTENANT, horloge: () => 1000, fetcher: async () => new Response("", { status: 503 }) };
+  await P.mettreAJourDansLeBudget(svc, "ue", 0, opts);
+  assert.equal(db.tables.cron_runs.length, 0);
+  await P.mettreAJourDansLeBudget(svc, "onu", 0, opts);
+  assert.deepEqual(db.tables.cron_runs.map((r) => [r.task, r.ok, r.detail]), [["sanctions_recontrole", true, "fait:controles=1,retraits=1,reportes=0,echecs=0"]]);
+  // Plus de temps : ligne en echec, visible dans le rapport du jour (sanctions_%).
+  await P.mettreAJourDansLeBudget(svc, "onu", 0, { ...opts, horloge: () => 269_000 });
+  assert.equal(db.tables.cron_runs[1].ok, false);
+});
+await test("I198 : panne pendant un controle : la validation n'est pas retiree a tort, l'echec est compte et repris", async () => {
+  semer([valider(1, "Anna")]);
+  panne.tables.add("sanctions_entrees");
+  // Autre version que celle deja en memoire.
+  db.tables.sanctions_listes[0].id = "l-ue-2";
+  const r = await K.recontrolerValides(svc, { maintenant: MAINTENANT });
+  assert.deepEqual([r.echecs, r.retraits], [1, 0]);
+  assert.ok(db.tables.crm_contacts[0].valide_le);
 });
 
 console.log(`\n${ok} PASS, ${ko} FAIL`);

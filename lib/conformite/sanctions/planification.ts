@@ -16,7 +16,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ListeSanctions } from "@/lib/conformite/listes";
 import { mettreAJourListe, type BilanMiseAJour, type OptionsMiseAJour } from "@/lib/conformite/sanctions/mise-a-jour";
 import { jourDeVersion } from "@/lib/conformite/ecrans/espace";
-import { recontrolerValides } from "@/lib/crm/controles";
+import { recontrolerValides, type BilanRecontrole } from "@/lib/crm/controles";
+import { recordCronRun } from "@/lib/pilotage/health";
 
 export const LISTES_ORDRE: readonly ListeSanctions[] = ["ue", "onu"];
 /** Duree maximale de la fonction (maxDuration de /api/cron/daily et de l'espace conformite). */
@@ -42,13 +43,47 @@ export function delaiTelechargementMs(restantS: number): number {
 
 export type BilanListe = BilanMiseAJour | { liste: ListeSanctions; etat: "reportee" };
 
-/** Met a jour UNE liste si le budget le permet ; jamais d'exception. */
-export async function mettreAJourDansLeBudget(
-  svc: SupabaseClient,
-  liste: ListeSanctions,
-  debutMs: number,
-  opts: Omit<OptionsMiseAJour, "delaiMs"> & { horloge?: Horloge; budgetS?: number } = {},
-): Promise<BilanListe> {
+type OptionsBudget = Omit<OptionsMiseAJour, "delaiMs"> & { horloge?: Horloge; budgetS?: number; recontroler?: boolean };
+
+/**
+ * Met a jour UNE liste si le budget le permet ; jamais d'exception. Apres la
+ * derniere liste, les clients valides sont recontroles (audit I198 : la tache
+ * du matin appelle cette fonction liste par liste, et ne les recontrolait
+ * jamais). Le resultat a sa propre ligne au journal des taches.
+ */
+export async function mettreAJourDansLeBudget(svc: SupabaseClient, liste: ListeSanctions, debutMs: number, opts: OptionsBudget = {}): Promise<BilanListe> {
+  const b = await mettreAJourUneListe(svc, liste, debutMs, opts);
+  if (liste === LISTES_ORDRE[LISTES_ORDRE.length - 1] && opts.recontroler !== false) {
+    // Plus de temps du tout : rien n'est lu, le lendemain reprend.
+    const r: BilanRecontroleTache = b.etat === "reportee" ? { ...RIEN, etat: "reporte" } : await recontroleDuMatin(svc, debutMs, opts);
+    const d = detailRecontrole(r);
+    await recordCronRun(TACHE_RECONTROLE, d.ok, d.detail);
+  }
+  return b;
+}
+
+/** Ligne au journal des taches (cron_runs), lue aussi par le rapport du jour (« sanctions_% »). */
+export const TACHE_RECONTROLE = "sanctions_recontrole";
+export type BilanRecontroleTache = BilanRecontrole & { etat: "fait" | "reporte" | "erreur" };
+const RIEN: BilanRecontrole = { controles: 0, retraits: 0, reportes: 0, echecs: 0, erreur: null };
+
+/** Clients valides pas encore controles sur les versions actives, dans ce qui reste du budget ; jamais d'exception. */
+export async function recontroleDuMatin(svc: SupabaseClient, debutMs: number, opts: { horloge?: Horloge; budgetS?: number; maintenant?: Date } = {}): Promise<BilanRecontroleTache> {
+  const restantS = tempsRestantS(debutMs, (opts.horloge ?? Date.now)(), opts.budgetS) - 10;
+  try {
+    const r = await recontrolerValides(svc, { budgetMs: Math.max(0, restantS * 1000), maintenant: opts.maintenant });
+    return { ...r, etat: r.erreur || r.echecs ? "erreur" : r.reportes ? "reporte" : "fait" };
+  } catch {
+    return { ...RIEN, erreur: "lecture", etat: "erreur" };
+  }
+}
+
+/** Nombres et codes seulement, jamais un nom ni une reference. */
+export function detailRecontrole(b: BilanRecontroleTache): { ok: boolean; detail: string } {
+  return { ok: b.etat === "fait", detail: `${b.etat}:controles=${b.controles},retraits=${b.retraits},reportes=${b.reportes},echecs=${b.echecs}${b.erreur ? `,${b.erreur}` : ""}` };
+}
+
+async function mettreAJourUneListe(svc: SupabaseClient, liste: ListeSanctions, debutMs: number, opts: OptionsBudget): Promise<BilanListe> {
   const horloge = opts.horloge ?? Date.now;
   const restant = tempsRestantS(debutMs, horloge(), opts.budgetS);
   if (restant < TEMPS_MIN_LISTE_S) return { liste, etat: "reportee" };
@@ -68,21 +103,10 @@ export async function mettreAJourDansLeBudget(
 export async function mettreAJourLesListes(
   svc: SupabaseClient,
   debutMs: number,
-  opts: Omit<OptionsMiseAJour, "delaiMs"> & { horloge?: Horloge; budgetS?: number; recontroler?: boolean } = {},
+  opts: OptionsBudget = {},
 ): Promise<BilanListe[]> {
   const bilans: BilanListe[] = [];
   for (const liste of LISTES_ORDRE) bilans.push(await mettreAJourDansLeBudget(svc, liste, debutMs, opts));
-  if (opts.recontroler !== false && bilans.some((b) => b.etat === "mise_a_jour")) {
-    const restantS = tempsRestantS(debutMs, (opts.horloge ?? Date.now)(), opts.budgetS) - 10;
-    if (restantS > 5) {
-      try {
-        const r = await recontrolerValides(svc, { budgetMs: restantS * 1000, maintenant: opts.maintenant });
-        if (r.reportes) console.error("[sanctions/planification] clients valides non recontroles faute de temps");
-      } catch {
-        console.error("[sanctions/planification] recontrole des clients valides impossible");
-      }
-    }
-  }
   return bilans;
 }
 
