@@ -409,6 +409,8 @@ const ADRESSES_LIBRES: RegExp[] = [
   new RegExp(`(?<!\\p{L})(?:rue|route|avenue|av\\.|boulevard|bd|chemin|all[ée]e|impasse|quai|mont[ée]e|sentier|place|c[ôo]te|grand[- ]rue)\\s+[^.;:|<>\\n\\d]{2,50}?,?\\s*(?:n[°o]\\.?|num[ée]ro|nr\\.?)\\s*\\d{1,4}\\s?[a-z]?(?![\\p{L}\\d])`, "giu"),
   // « Am Bach 12 », « op der Heed 12 », « 12, op der Heed ».
   new RegExp(`(?<!\\p{L})${DEVANT_LIEU}\\s+${PAS_UN_LIEU}\\p{L}[\\p{L}'’-]{2,}\\s+\\d{1,3}\\s?[a-z]?(?![\\p{L}\\d.])${FIN_ADRESSE}`, "giu"),
+  // « passer Am Bach 12 demain » : lieu a majuscule, puis un mot sans majuscule qui n'est pas une unite.
+  new RegExp(`(?<!\\p{L})(?:[Aa]m|[Ii]m|[Uu]m|[Zz]um|[Zz]ur|[Bb]eim|[Aa]n\\s+de[rn]|[Oo]p\\s+de[rnm]|[Uu]nter\\s+de[rnm])\\s+(?=\\p{Lu})(?!(?:Erdgescho|Obergescho|Dachgescho|Untergescho|Gescho|Etage|Stock|Keller|Haus|Garten|Jahr|Monat|Umkreis|Zentrum|Preis|Durchschnitt|N[äa]he|Stadt|Ort|Dorf|Bereich|Januar|Februar|M[äa]rz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Sommer|Winter|Fr[üu]hling|Herbst))[\\p{L}'’-]{3,}\\s+\\d{1,3}[a-z]?${PAS_UN_NUMERO}(?!\\s*(?:qm|uhr|grad|bis|freie|gro(?:ss|ß)e|helle|kleine|neue|weitere|sch[öo]ne)(?!\\p{L}))(?=\\s+\\p{Ll})`, "gu"),
   new RegExp(`(?<![\\p{L}\\d][.,]?)\\d{1,3}[a-z]?\\s*,\\s*${DEVANT_LIEU}\\s+${PAS_UN_LIEU}\\p{L}[\\p{L}'’-]{2,}`, "giu"),
   // « 8 oak street » : un ou deux mots, sans majuscule, qui ne sont pas ceux d'une description.
   /(?<![\p{L}\d.,])\d{1,4}[a-z]?\s+(?!(?:bed|bath|min|quiet|main|room|new|big|large|small|wide|busy|calm|car|park|lane|way|from|to|the|on|off|streets?|roads?)\p{L}*\b)\p{L}{3,}\s+(?:street|road|lane|avenue|drive|close|court)\b/giu,

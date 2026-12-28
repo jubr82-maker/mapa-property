@@ -17,6 +17,9 @@ Vague 1 : B1 seulement. Les autres défauts du lot sont pour la vague 3.
 | B8 | CORRIGÉ | Base des noms non réglée ou injoignable : refus, rien ne part. Même contrôle. Les contrôles qui comptaient sur « sans base, tout part » installent maintenant une base vide. |
 | B9 et I101 | CORRIGÉ | Lecture par pages triée sur l'identifiant : 300 noms perdus avant, 0 après. Même contrôle. |
 | B10 | CORRIGÉ | Adresse de l'agence retirée aussi des tours d'Eléna avant le contrôle ; un tour bloqué est écarté seul. `scripts/test-audit-3-conversation.mts` : la question suivante était refusée après un tour bloqué, elle part maintenant, sans la donnée. |
+| B12 | CORRIGÉ dans le code, SQL PRÉPARÉ POUR JULIEN | `lib/ia/journal-visiteur.ts` : question nettoyée comme avant une IA dans `chatbot_logs` et `elena_unanswered`, réponse masquée aussi ; base des noms illisible, texte non gardé. `scripts/test-audit-3-journal.mts` : 4 fuites avant, 0 après. Anciennes lignes : SQL 83. Durée de `elena_unanswered` : décision de Julien. |
+| B1, copies (`lib/security/mask-pii.ts`, SQL `pii_mask`) | CORRIGÉ, SQL PRÉPARÉ POUR JULIEN | `maskPii` suit la règle de `lib/ia/telephones.ts` : 187 fuites avant, 0 après. Copie SQL dans `supabase/manual/83_masquage_questions_elena.sql`, règles rejouées par le même contrôle. |
+| B4, suite | CORRIGÉ | « Am Bach 12 demain » (lieu suivi d'un mot) passait encore ; bloqué, même contrôle. |
 | Autres défauts du lot | RESTANT | Vague 3, en cours |
 
 ## Ce qui a changé pour B1

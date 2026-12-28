@@ -187,7 +187,7 @@ await test("question inconnue : Claude repond depuis les sources ; sinon entree 
   assert.equal(none.answered, false);
 });
 await test("questions sans bonne reponse : notees masquees, avec date et langue", async () => {
-  const row = unansweredRow("Je m'appelle Jean Fictif, quel est le prix au m2 à Testville ? exemple159@domaine-test.lu", "de");
+  const row = await unansweredRow("Je m'appelle Jean Fictif, quel est le prix au m2 à Testville ? exemple159@domaine-test.lu", "de");
   assert.equal(row.locale, "de");
   assert.ok(!row.question_masked.includes("Jean") && !row.question_masked.includes("@"));
   await recordUnanswered("Question inventée, mon nom est Testeur", "fr");
@@ -196,7 +196,9 @@ await test("questions sans bonne reponse : notees masquees, avec date et langue"
 });
 await test("journal d'Elena : question masquee avant enregistrement", () => {
   const route = read("app/api/chatbot/route.ts");
-  assert.ok(route.includes("question: maskPii(entry.question)"));
+  // Audit B12 : nettoyage de la passerelle (plus fort que maskPii seul) ; la
+  // route est executee dans scripts/test-audit-3-journal.mts.
+  assert.ok(route.includes("await texteSansPersonne(entry.question)") && route.includes("answer: maskPii(entry.answer)"));
   assert.ok(route.includes("recordUnanswered(lastUser, locale)"));
   assert.ok(route.includes('recordClaudeUsage("elena", CLAUDE_FAST_MODEL'));
   assert.ok(route.includes("overDailyBudget(await spentTodayUsd(\"elena\"))"));

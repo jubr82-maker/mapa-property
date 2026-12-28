@@ -7,6 +7,7 @@
 // Les montants (« 750 000 € ») et les surfaces (« 120 m2 ») ne sont pas
 // des numeros de telephone : ils restent lisibles, la recherche en a besoin.
 // Fonction pure, testee dans les 3 langues (scripts/test-etape0-elena.mts).
+import { remplacerSixChiffres, remplacerTelephones } from "@/lib/ia/telephones";
 
 export const MASK = {
   email: "[email]",
@@ -70,6 +71,9 @@ export function maskPii(input: string): string {
   s = s.replace(ADDRESS_EN_RE, MASK.address);
   s = s.replace(POSTCODE_RE, MASK.address);
   s = s.replace(LONG_DIGITS_RE, MASK.iban);
+  // Audit B1 et B12 : meme regle que devant une IA, quels que soient les
+  // separateurs. Les deux regles d'origine restent derriere, en second filet.
+  s =remplacerSixChiffres(remplacerTelephones(s, () => MASK.phone), () => MASK.phone);
   s = s.replace(PHONE_RE, (m) => (m.replace(/\D/g, "").length >= 8 ? MASK.phone : m));
   s = s.replace(SHORT_PHONE_RE, MASK.phone);
   s = s.replace(NAME_RE, (_m, intro: string) => `${intro} ${MASK.name}`);

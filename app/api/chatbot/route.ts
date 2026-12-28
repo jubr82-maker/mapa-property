@@ -18,6 +18,7 @@ import { elenaRespond, type ElenaReply } from "@/lib/elena/respond";
 import { bannerOf } from "@/lib/property-banner";
 import { formatPrice } from "@/lib/format/numbers";
 import { maskPii } from "@/lib/security/mask-pii";
+import { texteSansPersonne } from "@/lib/ia/journal-visiteur";
 import { askClaude, type ElenaContextProperty } from "@/lib/elena/claude-answer";
 import { recordClaudeUsage, spentTodayUsd } from "@/lib/claude/record";
 import { CLAUDE_FAST_MODEL } from "@/lib/claude/pricing";
@@ -101,9 +102,8 @@ async function checkDailyLimit(ip: string, visitorHash: string | null): Promise<
 }
 
 // Journalisation best-effort d'un echange (point 8). Ne bloque jamais la
-// reponse au visiteur. Aucune donnee personnelle non volontairement
-// transmise : question/reponse sont le texte tel que saisi/genere, jamais
-// enrichi (pas d'IP en clair, uniquement son empreinte hachee).
+// reponse au visiteur. Question et reponse sont nettoyees avant
+// l'enregistrement ; pas d'IP en clair, uniquement son empreinte hachee.
 async function logChatbotInteraction(entry: {
   locale: string;
   pageContext: string;
@@ -119,10 +119,9 @@ async function logChatbotInteraction(entry: {
       locale: entry.locale,
       page_context: entry.pageContext || "home",
       engine: entry.engine,
-      // Etape 0 (dec. 2026) : question masquee (e-mail, telephone, adresse,
-      // IBAN, nom donne en se presentant), jamais le texte brut.
-      question: maskPii(entry.question).slice(0, 2000),
-      answer: entry.answer.slice(0, 2000),
+      // Audit B12 : question nettoyee comme avant une IA, jamais le texte brut.
+      question: (entry.engine.startsWith("consent_") ? entry.question : await texteSansPersonne(entry.question)).slice(0, 2000),
+      answer: maskPii(entry.answer).slice(0, 2000),
       lead_created: entry.leadCreated,
       visitor_hash: entry.visitorHash,
     });
