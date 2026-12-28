@@ -20,7 +20,8 @@ import { lignesTarifs } from "../test-helpers/tarifs";
 import { feuilles } from "./feuille";
 
 const RACINE = process.cwd();
-const SORTIE = path.join(RACINE, "docs/nuit-2026-12-28/captures/html");
+/** CAPTURES_DOSSIER : meme reglage que capturer.mjs. */
+const SORTIE = path.join(RACINE, process.env.CAPTURES_DOSSIER ?? "docs/nuit-2026-12-28/captures", "html");
 const ESSAI = process.env.CAPTURES_ESSAI === "oui";
 const dans = (heures: number) => new Date(Date.now() + heures * 3_600_000).toISOString();
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -96,15 +97,19 @@ async function main() {
   const { MENU_RESPONSABLES } = await import("@/components/admin/admin-menu");
   const PUBLICATION = "prix_question-mamer";
 
-  const ECRANS: { nom: string; chemin: string; tiroir?: true; rendu: () => Promise<ReactNode> }[] = [
+  const ECRANS: { nom: string; chemin: string; tiroir?: true; fenetre?: true; rendu: () => Promise<ReactNode> }[] = [
     { nom: "rubrique-estimations", chemin: "/admin/rubrique/estimations-et-mandats", rendu: () => page(import("@/app/admin/rubrique/[nom]/page"), { nom: "estimations-et-mandats" }) },
     { nom: "estimations", chemin: "/admin/estimations", rendu: () => page(import("@/app/admin/estimations/page")) },
     { nom: "premiers-pas", chemin: "/admin/premiers-pas", rendu: () => page(import("@/app/admin/premiers-pas/page")) },
     { nom: "lexique", chemin: "/admin/lexique", rendu: () => page(import("@/app/admin/lexique/page")) },
     { nom: "publication", chemin: `/admin/reseaux/${PUBLICATION}`, rendu: () => page(import("@/app/admin/reseaux/[cle]/page"), { cle: PUBLICATION }) },
     { nom: "menu-telephone", chemin: "/admin/estimations", tiroir: true, rendu: async () => null },
+    // Menu d'ordinateur a la taille exacte de la fenetre (1440 x 900) : la photo ne montre que ce que l'ecran montre.
+    { nom: "menu-ordinateur", chemin: "/admin/estimations", fenetre: true, rendu: () => page(import("@/app/admin/estimations/page")) },
   ];
   const liste = (process.env.CAPTURES_ECRANS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  const inconnus = liste.filter((n) => !ECRANS.some((e) => e.nom === n));
+  if (inconnus.length) throw new Error(`Ecran inconnu : ${inconnus.join(", ")}`);
 
   if (!ESSAI) mkdirSync(SORTIE, { recursive: true });
   const feuille = await feuilles(RACINE);
@@ -118,14 +123,14 @@ async function main() {
         // Le menu du telephone tel que AdminMobileNav l'ouvre, deroule en entier pour la photo.
         <div data-admin-menu className="km-tiroir" style={{ position: "static", height: "auto", maxHeight: "none", width: "100%" }}><AdminMenu /></div>
       ) : (
-        <div data-admin-shell data-fond="gris" className="min-h-dvh bg-bg md:grid md:grid-cols-[260px_1fr]">
+        <div data-admin-shell data-fond="gris" className="min-h-dvh bg-bg md:grid md:grid-cols-[260px_1fr]" style={e.fenetre ? { height: "100dvh", overflow: "hidden" } : undefined}>
           <div className="hidden md:block"><AdminSidebar /></div>
           <div className="flex min-h-dvh min-w-0 flex-col">
             <AdminMobileHeader />
             <header className="hidden items-center justify-between border-b border-gold bg-ink px-8 py-4 text-bg md:flex">
               <span className="font-display text-xl font-bold uppercase tracking-[0.15em]">{(messages.admin_nav as { header_title: string }).header_title}</span>
               <div className="flex items-center gap-4 text-sm">
-                <span className="font-mono text-xs uppercase tracking-[0.2em] text-bg/70">compte@domaine-test.lu</span>
+                <span className="font-mono text-xs uppercase tracking-[0.2em] text-bg/70">exemple1@domaine-test.lu</span>
                 <AdminLogoutButton />
               </div>
             </header>
