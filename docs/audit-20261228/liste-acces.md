@@ -57,11 +57,13 @@ alertes POST l.13 (secret séparé) ; apimo-sync GET l.64 ; backup GET l.17 ; bc
 
 | Route | Garde | Contrôle automatique |
 |---|---|---|
-| admin/presence GET | complète, l.9 | aucun (C3) |
-| admin/reseaux/image/[cle]/[langue]/[format]/[n] GET | complète, l.13 | aucun (C3) |
-| admin/reseaux/quiz/[id]/image/[langue]/[piece] GET | complète, l.13 | aucun (C3) |
-| admin/auth/callback GET | publique par nature (lien signé reçu par e-mail) | aucun (C3) |
-| admin/sw.js, admin/manifest.webmanifest GET | publiques, aucune donnée | aucun (C3) |
+| admin/presence GET | complète, l.9 | test-etape1-connexions l.225, sans second facteur seulement |
+| admin/reseaux/image/[cle]/[langue]/[format]/[n] GET | complète, l.13 | test-reseaux l.87, trois refus |
+| admin/reseaux/quiz/[id]/image/[langue]/[piece] GET | complète, l.13 | test-journee-quiz-liens l.64, trois refus |
+| admin/auth/callback GET | publique par nature (lien signé reçu par e-mail) | aucun vu (C3) |
+| admin/sw.js, admin/manifest.webmanifest GET | publiques, aucune donnée | aucun vu (C3) |
+
+Aucun contrôle ne découvre ces routes tout seul (C3).
 
 ## 4. Routes publiques
 
@@ -146,3 +148,52 @@ Toutes les actions ci-dessous, sauf la connexion : garde complète en première 
 
 - `auth-actions.ts` : loginAction, logoutAction, forgotPasswordAction, resetPasswordAction, enrollStartAction, enrollConfirmAction, mfaVerifyAction, mfaStatusAction. Gardes propres (Turnstile, débit limité, second facteur pour changer le mot de passe quand un facteur existe). changePasswordAction, signOutEverywhereAction et unenrollAction : garde complète.
 - `passkey-actions.ts` : passkeyLoginStartAction, passkeyLoginCompleteAction, passkeyLoginReportAction (voir C2). Les quatre actions de gestion des Passkeys : garde complète.
+
+## 6. Pages de l'admin (114)
+
+Le nombre est la ligne de la garde. Sauf mention, c'est `requireAdminPage` : garde complète, second facteur exigé, avant toute lecture de la base. Les `generateMetadata` ne lisent que des traductions. Contrôle : **portes** découvre les 114 pages, mais n'en exécute que 15 et lit le texte des autres (C5).
+
+### Sans la garde complète
+
+| Page | Garde | Raison |
+|---|---|---|
+| login, forgot-password | aucune | publiques ; aucune donnée client (aide interne visible sur la seconde, C23) |
+| reset-password | utilisateur et adresse admin, l.26-29 | lien reçu par e-mail ; aucune donnée client (C23) |
+| mfa | `requireAdminPendingMfa`, l.19 | mot de passe validé, second facteur attendu |
+
+### Garde complète
+
+- Accueil et suivi : accueil 41 ; activite 32 ; analytics 9, performance 9, visiteurs 9 (renvois) ; controle-google 71 ; journal 42 ; journal-securite 23 ; rapport-du-jour 20 ; sante 52 ; trafic 21 ; premiers-pas 17 ; lexique 15 ; rubrique/[nom] 18.
+- Sécurité : alertes-securite 19 ; alertes-securite/[id] 30 ; alertes-securite/fuite 15 ; connexions 22 ; securite 22 ; protection des noms (conformite/protection-des-noms) 15.
+- Affaires : affaires 22 ; nouvelle 25 ; [ref] 26 ; [ref]/envoi 27 (C21) ; [ref]/partie 24 (C21).
+- Conformité : conformite 27 ; alertes 17, puis responsable 20 ; alertes/[ref] 18, puis responsable ; alertes/nouvelle 21 ; dossiers 21 ; dossiers/[ref] 23 ; [ref]/kyc 14 ; [ref]/parcours 16 ; parcours/[question] 28 ; parcours/recap 25 ; journal 13 ; registres/[registre] 16 ; reglages 13.
+- Contacts : contacts 46 ; [ref] 33 ; [ref]/modifier 16 ; [ref]/kyc 16 ; [ref]/kyc/[etape] 17 ; doublons 38 ; importer 19 ; nouveau 13 ; reprise 13.
+- Demandes : leads 98 ; leads/[id] 76 ; liste-attente 62 ; liste-attente/[id] 83 ; arcova 77 ; arcova/[id] 66 ; mandats 64 ; mandats/[id] 113 ; elena-questions 22 ; reseaux-leads 20 ; vendeurs 24 ; rendez-vous-vendeur 36.
+- E-mails : emails 24 ; envoi/[id] 30 (C21) ; envoi/nouveau 19 ; modeles/[id]/[langue] 29 ; signature 17.
+- Estimations : estimations 23 ; [id] 103 ; new 13 ; parcours 17 ; prix-annonces 17 ; reglages-prix 26.
+- Biens : properties 26 ; [id] 43 ; [id]/espace-vendeur 21 ; new 18 ; ordre 23 ; offmarket 33 ; offmarket/new 13 ; offmarket/[id]/edit 25 ; offmarket/[id]/requests 23 ; offmarket/requests 87 ; offmarket/requests/[id] 78 ; recherches 23 (C22) ; recherches/[id] 14 ; recherches/new 13.
+- Ventes et rémunération : ventes-realisees 103 ; ventes-realisees/[id]/edit 25 ; remuneration 39 et remuneration/reglages 19 (`requireSalesAdminPage`, même décision).
+- Contenu et réglages : blog 16 ; blog/new 14 ; blog/[id]/edit 21 ; blog/fin-standard 17 ; contenu 63 ; couleurs 20 ; documents 13 ; faq 30 ; faq/new 14 ; faq/[id] 15 ; pages-villes 22 ; pages-villes/[slug] 20 ; reviews 19 ; reviews/new 12 ; reviews/[id]/edit 17 ; settings 24 ; settings/modeles 14.
+- Réseaux : reseaux 18 ; [cle] 18 ; quiz 18 ; quiz/[id] 18 ; semaine 25.
+
+Layouts de l'admin : aucune lecture de donnée. La garde est dans chaque page, pas dans le layout.
+
+## 7. Pages du site
+
+Publiques par nature. Aucun contrôle d'accès ne les découvre, sauf mention.
+
+| Page | Accès et données |
+|---|---|
+| espace-vendeur/[jeton] | jeton (empreinte), limite de débit avant lecture, bien tiré du jeton. Contrôle : test-espace-vendeur |
+| espace-vendeur/confirmer/[jeton] | l'ouverture ne confirme rien, un bouton le fait |
+| garder-contact/[jeton] | l'ouverture n'enregistre rien |
+| preferences-email/[token] | lecture seule, e-mail masqué |
+| quiz/[code] | quiz validés seulement. Contrôle : test-journee-quiz-liens |
+| recherches, recherches/[reference] | colonnes publiques des recherches publiées ou trouvées |
+| off-market, off-market/[id], off-market/arcova | vue publique seulement (C24) |
+| biens, biens/[slug], villes/[ville], services/marches-actifs | biens publiés seulement |
+| blog, blog/[slug], accueil | articles, avis et biens publiés seulement |
+| test-bandeaux, test-scroll | fermées en production par la page et par proxy.ts |
+| journal, services/mandat-exclusif, services/mandat-recherche | renvois |
+| [...rest], page-introuvable | 404 |
+| agence-immobiliere-luxembourg, auteur/julien-brebion, contact, faq, legal (cgu, cgv, honoraires, intelligence-artificielle, mentions-legales, rgpd), liste-attente, mandats/[type], mentions-acquisition, qui-sommes-nous, services (index, acheter, broker-international, capacite-emprunt, estimer, estimer/immeuble-de-rapport, louer, rendement-locatif, simulateurs, simulateurs/financement, vendre) | textes, formulaires, taux et tarifs publics |
