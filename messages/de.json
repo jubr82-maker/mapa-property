@@ -5560,6 +5560,7 @@
     "alt_err_input": "Ungültige Fotoliste.",
     "seo_meta_field": "Google-Beschreibung ({lang}), optional",
     "seo_meta_placeholder": "Leer: aus den Objektdaten erstellte Beschreibung.",
+    "seo_meta_long": "Beschreibung zu lang: {count} Zeichen, höchstens {max}. Google kürzt sie möglicherweise.",
     "seo_meta_manual": "Eingegebene Beschreibung: Sie ersetzt die erstellte Fassung.",
     "seo_meta_built": "Aus den Objektdaten erstellte Beschreibung.",
     "seo_meta_label_fr": "Google-Beschreibung (FR)",
@@ -9138,6 +9139,7 @@
       "crm_controles_manuels": "Prüfnotizen",
       "crm_recherche_details": "Details der Suche",
       "crm_fusions": "Kopien aus einer Zusammenführung",
+      "extrait_rbe": "Auszug aus dem Register der wirtschaftlichen Eigentümer (RBE), Dateien",
       "email_envoi_destinataires": "Links in gesendeten E-Mails",
       "leads": "Website-Anfragen",
       "estimation_requests": "Bewertungen",
@@ -9185,6 +9187,8 @@
       "lecture_incomplete": "Ein Teil der Daten konnte nicht gelesen werden: Es wurde nichts gelöscht. Bitte gleich erneut versuchen.",
       "ecriture": "Die Löschung ist nicht abgeschlossen: Ein Teil der Daten ist noch da. Suchen Sie die Person erneut und wiederholen Sie den Vorgang.",
       "demande_recente": "Diese Person hat vor weniger als drei Jahren eine Anfrage gestellt: Es wurde nichts gelöscht. Alte Karte: Starten Sie die Übernahme der Anfragen, um die Anfrage mit dem Kontakt zu verbinden. Wenn die Person die Löschung selbst verlangt: « Daten einer Person löschen » auf ihrer Karte.",
+      "stockage": "Der Dateispeicher antwortet nicht wie erwartet: Der RBE-Auszug ist nicht gelöscht und die Löschung ist nicht abgeschlossen. Bitte gleich erneut versuchen.",
+      "conformite": "Diese Firma ist mit einem Geschäft, einer Prüfung oder einer Kundenfreigabe verbunden: Ihre Karte und ihr RBE-Auszug werden behalten, es wurde nichts gelöscht.",
       "cle": "Der Verschlüsselungsschlüssel fehlt: Die Löschung ist nicht abgeschlossen.",
       "sql78b": "Datenbank-Update nötig: Führen Sie SQL 78b in Supabase aus. Es wurde nichts gelöscht."
     }

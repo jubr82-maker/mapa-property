@@ -43,7 +43,7 @@ import { ClaudeTranslateButton } from "@/components/admin/ClaudeTranslateButton"
 import type { ClaudeUsageSummary } from "@/lib/claude/usage";
 import type { ListingTranslation } from "@/lib/claude/translate-listing";
 import { htmlToText } from "@/lib/listing/template-engine";
-import { ownTextWords, propertyPath, seoMetaDescription, seoTitle, type ListingSeoVocab } from "@/lib/listing/listing-seo";
+import { META_MAX, ownTextWords, propertyPath, seoMetaDescription, seoTitle, type ListingSeoVocab } from "@/lib/listing/listing-seo";
 import { CityPageSelect, type CityPageOption } from "@/components/admin/CityPageSelect";
 import { CitySuggestInput } from "@/components/admin/CitySuggestInput";
 import { LuLocalityCombobox } from "@/components/admin/LuLocalityCombobox";
@@ -1252,6 +1252,9 @@ export function PropertyEditForm({ propertyId, initial, mandateAvailable, banner
                       />
                       <span className="mt-1 block text-[11px] text-[#3D4F63]/60">{p.manual ? tl("seo_meta_manual") : tl("seo_meta_built")}</span>
                     </label>
+                  )}
+                  {listing.available && p.description.length > META_MAX && (
+                    <p className="text-xs text-amber-800" role="status" data-seo-meta-long>{tl("seo_meta_long", { count: p.description.length, max: META_MAX })}</p>
                   )}
                   {listing.available && p.words < 150 && <p className="text-xs text-amber-800">{tl("seo_words_low", { count: p.words })}</p>}
                 </li>

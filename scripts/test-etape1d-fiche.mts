@@ -87,7 +87,12 @@ test("enregistrement : tout le code avant le rendu identique (etat, calculs, env
     src
       .replace(TYPE, (_, l: string) => `const NUMERIC_KEYS = [\n${l.replace(/ {2}\| ("[a-z_]+")\n/g, "  $1,\n")}] as const satisfies readonly (keyof FormState)[];\n`)
       .replace("key: NumericKey)", LISTE);
-  assert.equal(sansI17(saveSansSerie4(logicOf(formulaireSansIA67(form)))).replace(TYPE_IMPORTS, ""), logicOf(formBefore).replace(TYPE_IMPORTS, ""));
+  // Audit I2 N2 (28 dec. 2026) : la limite META_MAX ajoutee a un import, pour
+  // l'alerte affichee dans le rendu. Meme methode : texte exact, une seule fois.
+  const IMPORT_SEO = "import { META_MAX, ownTextWords, propertyPath, seoMetaDescription, seoTitle, type ListingSeoVocab } from ";
+  assert.equal(form.split(IMPORT_SEO).length, 2, "I2 N2 : import de META_MAX");
+  const sansN2 = (src: string) => src.replace(IMPORT_SEO, IMPORT_SEO.replace("META_MAX, ", ""));
+  assert.equal(sansN2(sansI17(saveSansSerie4(logicOf(formulaireSansIA67(form))))).replace(TYPE_IMPORTS, ""), logicOf(formBefore).replace(TYPE_IMPORTS, ""));
 });
 test("modele d'annonce et choix de la page de ville inchanges", () => {
   for (const p of ["lib/listing/listing-data.ts", "components/admin/CityPageSelect.tsx"]) assert.equal(read(p), before(p), p);

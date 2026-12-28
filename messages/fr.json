@@ -5555,6 +5555,7 @@
     "alt_err_input": "Liste de photos invalide.",
     "seo_meta_field": "Description Google ({lang}), facultative",
     "seo_meta_placeholder": "Vide : description construite depuis les faits du bien.",
+    "seo_meta_long": "Description trop longue : {count} caractères, {max} au plus. Google risque de la couper.",
     "seo_meta_manual": "Description saisie : elle remplace la version construite.",
     "seo_meta_built": "Description construite depuis les faits du bien (type, surface, chambres, localité, années, premier atout, exclusivité, prix).",
     "seo_meta_label_fr": "Description Google (FR)",
@@ -9133,6 +9134,7 @@
       "crm_controles_manuels": "Notes de contrôle",
       "crm_recherche_details": "Détails de la recherche",
       "crm_fusions": "Copies gardées par une fusion",
+      "extrait_rbe": "Extrait du registre des bénéficiaires (RBE), fichiers",
       "email_envoi_destinataires": "Liens des e-mails envoyés",
       "leads": "Demandes du site",
       "estimation_requests": "Estimations",
@@ -9180,6 +9182,8 @@
       "lecture_incomplete": "Une partie des données n'a pas pu être lue : rien n'est effacé. Réessayez dans un instant.",
       "ecriture": "L'effacement n'est pas terminé : une partie des données reste. Cherchez de nouveau la personne, puis recommencez.",
       "demande_recente": "Cette personne a fait une demande il y a moins de trois ans : rien n'est effacé. Vieille fiche : lancez la reprise des demandes pour rattacher la demande au contact. Si la personne demande elle-même l'effacement : « Effacer les données d'une personne », sur sa fiche.",
+      "stockage": "L'espace des fichiers ne répond pas comme prévu : l'extrait RBE n'est pas effacé et l'effacement n'est pas terminé. Réessayez dans un instant.",
+      "conformite": "Cette société est liée à une affaire, à un contrôle ou à une validation de client : sa fiche et son extrait RBE sont gardés, rien n'est effacé.",
       "cle": "La clé de chiffrement manque : l'effacement n'est pas terminé.",
       "sql78b": "Mise à jour de la base à faire : lancez le SQL 78b dans Supabase. Rien n'est effacé."
     }

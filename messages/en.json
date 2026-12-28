@@ -5562,6 +5562,7 @@
     "alt_err_input": "Invalid photo list.",
     "seo_meta_field": "Google description ({lang}), optional",
     "seo_meta_placeholder": "Empty: description built from the property facts.",
+    "seo_meta_long": "Description too long: {count} characters, {max} at most. Google may cut it off.",
     "seo_meta_manual": "Entered description: it replaces the built version.",
     "seo_meta_built": "Description built from the property facts.",
     "seo_meta_label_fr": "Google description (FR)",
@@ -9140,6 +9141,7 @@
       "crm_controles_manuels": "Check notes",
       "crm_recherche_details": "Search details",
       "crm_fusions": "Copies kept by a merge",
+      "extrait_rbe": "Extract from the register of beneficial owners (RBE), files",
       "email_envoi_destinataires": "Links in sent e-mails",
       "leads": "Website requests",
       "estimation_requests": "Valuations",
@@ -9187,6 +9189,8 @@
       "lecture_incomplete": "Some of the data could not be read: nothing was erased. Try again in a moment.",
       "ecriture": "The erasure is not finished: some of the data is still there. Search for the person again, then retry.",
       "demande_recente": "This person sent a request less than three years ago: nothing was erased. Old record: run the import of website requests to link the request to the contact. If the person asks for the erasure themselves: « Erase a person's data », on their record.",
+      "stockage": "The file storage did not respond as expected: the RBE extract is not erased and the erasure is not finished. Try again in a moment.",
+      "conformite": "This company is linked to a deal, a check or a client approval: its record and its RBE extract are kept, nothing was erased.",
       "cle": "The encryption key is missing: the erasure is not finished.",
       "sql78b": "Database update needed: run SQL 78b in Supabase. Nothing was erased."
     }

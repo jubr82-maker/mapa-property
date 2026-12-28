@@ -138,5 +138,32 @@ await test("documents : envoi reussi : formulaire vide, pas de second envoi du m
   assert.deepEqual([e.lire("title"), e.lire("category"), e.lire("is_public"), e.lire("file")], ["", "autre", false, ""]);
 });
 
+// ---------------------------------------------------------------------------
+// I2 N2 : une description Google ecrite a la main au-dela de la limite est
+// signalee a l'ecran, sans jamais bloquer l'enregistrement.
+await test("fiche : description Google trop longue : alerte des 156 caracteres, disparait a 155, n'empeche pas d'enregistrer", async () => {
+  as("admin");
+  const { ouvrirFiche } = await import("./test-helpers/fiche-bien");
+  const { META_MAX } = await import("../lib/listing/listing-seo");
+  const fiche = await ouvrirFiche();
+  const alertes = () => fiche.ecran.tous((n) => "data-seo-meta-long" in n.props).map(texteDe);
+  const champ = () => fiche.ecran.tous((n) => "data-seo-meta-field" in n.props)[0];
+  assert.deepEqual(alertes(), [], "rien d'ecrit a la main : pas d'alerte");
+  fiche.ecran.taper(champ(), "a".repeat(META_MAX));
+  assert.deepEqual(alertes(), [], "a la limite : pas d'alerte");
+  fiche.ecran.taper(champ(), "a".repeat(META_MAX + 1));
+  assert.equal(alertes().length, 1, "une seule langue concernee");
+  assert.ok(alertes()[0].includes(String(META_MAX + 1)) && alertes()[0].includes(String(META_MAX)), alertes()[0]);
+  const ecrit = await fiche.enregistrer();
+  assert.equal((ecrit.listing_data as { written: { fr: { seo_description: string } } }).written.fr.seo_description.length, META_MAX + 1);
+});
+await test("fiche : l'alerte existe dans les trois langues, sans tiret long", async () => {
+  for (const l of ["fr", "en", "de"]) {
+    const m = (await import(`../messages/${l}.json`, { with: { type: "json" } })).default as { admin_listing: Record<string, string> };
+    const texte = m.admin_listing.seo_meta_long ?? "";
+    assert.ok(texte.includes("{count}") && texte.includes("{max}") && !/[–—]/.test(texte), l);
+  }
+});
+
 console.log(`\n${ok} PASS, ${ko} FAIL`);
 process.exit(ko ? 1 : 0);
