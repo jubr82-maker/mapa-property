@@ -1,7 +1,9 @@
 "use server";
 
 // Espace vendeur, gestion par bien (25 dec. 2026). Chaque action verifie
-// l'admin EN PREMIER, puis n'ecrit que sur le bien ouvert.
+// l'admin EN PREMIER, puis n'ecrit que sur le bien ouvert. Une action reussie
+// laisse une ligne au journal de securite (28 dec. 2026) : un code et le bien,
+// jamais le texte saisi.
 import { revalidatePath } from "next/cache";
 import { requireAdmin, type RequireAdminResult } from "@/lib/admin/require-admin";
 import { depuisSaisieLocale, estUuid } from "@/lib/crm/contacts-outils";
@@ -21,14 +23,22 @@ function autorise(admin: RequireAdminResult, ...ids: unknown[]): string | null {
   if (!admin.ok || !ids.every((i) => typeof i === "string" && estUuid(i))) return null;
   return admin.user.email ?? "inconnu";
 }
-const rendre = <T extends { ok: boolean }>(bien: string, r: T): T => { revalidatePath(chemin(bien)); return r; };
+/** Page relue, et trace d'une action reussie. */
+async function rendre<T extends { ok: boolean }>(qui: string, bien: string, detail: string, r: T): Promise<T> {
+  if (r.ok) await logSensitive({ actor: qui, action: "settings", detail: `espace_vendeur_${detail}`, target: "properties", id: bien });
+  revalidatePath(chemin(bien));
+  return r;
+}
 
 /** Etape 1 : vendeurs parties d'une affaire en cours de ce bien ; rien n'est cree. */
 export async function choixAction(bien: string): Promise<Choix> {
   const admin = await requireAdmin();
   const qui = autorise(admin, bien);
   if (!qui) return { ok: false, erreur: "doute" };
-  return choixDestinataires(supabaseService(), bien);
+  const r = await choixDestinataires(supabaseService(), bien);
+  // Noms et adresses montres : une ligne, avec leur nombre.
+  if (r.ok) await logSensitive({ actor: qui, action: "list", detail: "espace_vendeur_choix", target: "crm_contacts", id: bien, count: r.affaires.reduce((n, a) => n + a.vendeurs.length, 0) });
+  return r;
 }
 
 /** Etape 2 : lien cree pour la personne choisie (affaire et contact), tout reverifie. */
@@ -36,9 +46,7 @@ export async function creerAccesAction(bien: string, affaireId: string, contactI
   const admin = await requireAdmin();
   const qui = autorise(admin, bien, affaireId, contactId);
   if (!qui) return NON;
-  const r = await creerAcces(supabaseService(), { bienId: bien, affaireId, contactId, qui });
-  if (r.ok) await logSensitive({ actor: qui, action: "settings", detail: "espace_vendeur_cree", target: "properties", id: bien });
-  return rendre(bien, r);
+  return rendre(qui, bien, "cree", await creerAcces(supabaseService(), { bienId: bien, affaireId, contactId, qui }));
 }
 
 /** Envoi : le destinataire vu par Julien (affaire et contact) est reverifie cote serveur. */
@@ -56,16 +64,14 @@ export async function alerteVueAction(bien: string, id: string): Promise<Resulta
   const admin = await requireAdmin();
   const qui = autorise(admin, bien, id);
   if (!qui) return NON;
-  return rendre(bien, await alerteVue(supabaseService(), id, qui));
+  return rendre(qui, bien, "alerte_vue", await alerteVue(supabaseService(), bien, id, qui));
 }
 
 export async function revoquerAction(bien: string, id: string): Promise<Resultat> {
   const admin = await requireAdmin();
   const qui = autorise(admin, bien, id);
   if (!qui) return NON;
-  const r = await revoquerAcces(supabaseService(), bien, id, qui);
-  if (r.ok) await logSensitive({ actor: qui, action: "settings", detail: "espace_vendeur_coupe", target: "properties", id: bien });
-  return rendre(bien, r);
+  return rendre(qui, bien, "coupe", await revoquerAcces(supabaseService(), bien, id, qui));
 }
 
 export async function visiteAction(bien: string, le: string): Promise<Resultat> {
@@ -73,40 +79,40 @@ export async function visiteAction(bien: string, le: string): Promise<Resultat> 
   const qui = autorise(admin, bien);
   if (!qui) return NON;
   const iso = depuisSaisieLocale(le);
-  return iso ? rendre(bien, await ajouterVisite(supabaseService(), bien, iso, qui)) : { ok: false, erreur: "date" };
+  return iso ? rendre(qui, bien, "visite", await ajouterVisite(supabaseService(), bien, iso, qui)) : { ok: false, erreur: "date" };
 }
 
 export async function statutVisiteAction(bien: string, id: string, statut: string): Promise<Resultat> {
   const admin = await requireAdmin();
   const qui = autorise(admin, bien, id);
   if (!qui || (statut !== "prevue" && statut !== "faite" && statut !== "annulee")) return NON;
-  return rendre(bien, await statutVisite(supabaseService(), bien, id, statut));
+  return rendre(qui, bien, `visite_${statut}`, await statutVisite(supabaseService(), bien, id, statut));
 }
 
 export async function avisAction(bien: string, id: string, texte: string, montrer: boolean): Promise<Resultat> {
   const admin = await requireAdmin();
   const qui = autorise(admin, bien, id);
   if (!qui || typeof texte !== "string") return NON;
-  return rendre(bien, await enregistrerAvis(supabaseService(), bien, id, texte, montrer === true, qui));
+  return rendre(qui, bien, montrer === true ? "avis_montre" : "avis_garde", await enregistrerAvis(supabaseService(), bien, id, texte, montrer === true, qui));
 }
 
 export async function immotopAction(bien: string, le: string, vues: number): Promise<Resultat> {
   const admin = await requireAdmin();
   const qui = autorise(admin, bien);
   if (!qui) return NON;
-  return rendre(bien, await releverImmotop(supabaseService(), bien, String(le), vues, qui));
+  return rendre(qui, bien, "immotop", await releverImmotop(supabaseService(), bien, String(le), vues, qui));
 }
 
 export async function etapeAction(bien: string, texte: string, le: string): Promise<Resultat> {
   const admin = await requireAdmin();
   const qui = autorise(admin, bien);
   if (!qui || typeof texte !== "string") return NON;
-  return rendre(bien, await definirEtape(supabaseService(), bien, texte, le || null, qui));
+  return rendre(qui, bien, "etape", await definirEtape(supabaseService(), bien, texte, le || null, qui));
 }
 
 export async function traiterAction(bien: string, id: string): Promise<Resultat> {
   const admin = await requireAdmin();
   const qui = autorise(admin, bien, id);
   if (!qui) return NON;
-  return rendre(bien, await traiterDemande(supabaseService(), bien, id, qui));
+  return rendre(qui, bien, "demande_traitee", await traiterDemande(supabaseService(), bien, id, qui));
 }

@@ -10,6 +10,7 @@ import { getTranslations } from "next-intl/server";
 import { baseSite, empreinteJeton, estJeton, nouveauJeton } from "@/lib/email/jetons";
 import { sendMail } from "@/lib/email/smtp";
 import { lireContactParReference } from "@/lib/crm/contacts";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { notifier } from "@/lib/push/envoi";
 import { hitLimit } from "@/lib/rate-limit";
 import { estActionVendeur, type ActionVendeur } from "@/lib/vendeur/actions-possibles";
@@ -48,16 +49,29 @@ export type EspaceVendeur = {
  * sans couper (jamais d'acces dans le doute).
  */
 export async function accesDuJeton(svc: SupabaseClient, jeton: unknown, now = new Date()): Promise<Acces | null> {
+  return (await chercherAcces(svc, jeton, now)) ?? null;
+}
+
+/** Comme accesDuJeton, mais dit si la base n'a pas pu etre lue (undefined) : ce n'est pas un lien refuse. */
+export async function chercherAcces(svc: SupabaseClient, jeton: unknown, now = new Date()): Promise<Acces | null | undefined> {
   if (!estJeton(jeton)) return null;
   const { data, error } = await svc.from("vendeur_acces").select("id,property_id,contact_id,mandat,affaire_id,expire_le,revoque_le").eq("empreinte", empreinteJeton(jeton)).limit(1);
+  // SQL 67 absent : aucun lien n'existe encore.
+  if (error) return sqlAbsent(error) ? null : panne("acces", error);
   const a = ((data ?? []) as (Acces & { expire_le: string; revoque_le: string | null })[])[0];
-  if (error || !a || a.revoque_le || !(Date.parse(a.expire_le) > now.getTime()) || !a.mandat || !a.affaire_id) return null;
+  if (!a || a.revoque_le || !(Date.parse(a.expire_le) > now.getTime()) || !a.mandat || !a.affaire_id) return null;
   const e = etatLien(await mandatsDuBien(svc, a.property_id), { affaireId: a.affaire_id, contactId: a.contact_id, mandat: a.mandat });
   if (!e.ok) {
-    if (e.erreur !== "doute") await couperPourMandat(svc, [a.id], now);
+    if (e.erreur === "doute") return undefined;
+    await couperPourMandat(svc, [a.id], now);
     return null;
   }
   return { id: a.id, property_id: a.property_id, contact_id: a.contact_id, mandat: a.mandat, affaire_id: a.affaire_id };
+}
+/** Trace technique d'une lecture ratee : le code seulement. */
+function panne(quoi: string, e: { code?: string } | null): undefined {
+  console.warn("[espace-vendeur] lecture impossible", { quoi, code: e?.code });
+  return undefined;
 }
 
 /** Coupe des liens dont le mandat a change ou s'est termine ; l'admin en est averti (alerte). */
@@ -77,7 +91,7 @@ export type ContactVendeur = { id: string; reference: string; prenom: string | n
 export async function contactParId(svc: SupabaseClient, contactId: string): Promise<ContactVendeur | null | undefined> {
   try {
     const { data, error } = await svc.from("crm_contacts").select("reference").eq("id", contactId).limit(1);
-    if (error) return undefined;
+    if (error) return panne("contact", error);
     const ref = ((data ?? []) as { reference: string }[])[0]?.reference;
     if (!ref) return null;
     const c = (await lireContactParReference(svc, ref))?.contact;
@@ -93,6 +107,7 @@ type Bien = { slug: string | null; city: string | null; is_published: boolean | 
 export async function contenuEspace(svc: SupabaseClient, bienId: string, locale: Locale, now = new Date()): Promise<EspaceVendeur | null> {
   const b = await svc.from("properties").select("slug,city,is_published,title_fr,title_en,title_de").eq("id", bienId).limit(1);
   const bien = ((b.data ?? []) as Bien[])[0];
+  if (b.error) panne("bien", b.error);
   if (b.error || !bien) return null;
   const compte = () => svc.from("property_views").select("property_id", { count: "exact", head: true }).eq("property_id", bienId);
   const [mois, total, demandes, visites, immotop, etape] = await Promise.all([
@@ -103,6 +118,7 @@ export async function contenuEspace(svc: SupabaseClient, bienId: string, locale:
     svc.from("vendeur_vues_immotop").select("vues,releve_le").eq("property_id", bienId).order("releve_le", { ascending: false }).limit(1),
     svc.from("vendeur_etapes").select("texte,prevue_le").eq("property_id", bienId).limit(1),
   ]);
+  for (const [quoi, r] of Object.entries({ vues: mois.error ? mois : total, demandes, visites, immotop, etape })) if (r.error) panne(quoi, r.error);
   const v = (visites.data ?? []) as { visite_le: string; statut: string; avis: string | null; avis_montre_le: string | null }[];
   return {
     titre: bien[`title_${locale}`] ?? bien.title_fr,
@@ -123,21 +139,22 @@ export async function contenuEspace(svc: SupabaseClient, bienId: string, locale:
 /** Limite de tentatives par visiteur, AVANT toute lecture de la base. */
 export const limiteEspace = (ip: string) => hitLimit(ip, { windowMs: 15 * 60_000, max: 30, namespace: "espace-vendeur" });
 
-export async function ouvrirEspace(svc: SupabaseClient, jeton: unknown, ip: string, locale: Locale, now = new Date()): Promise<{ etat: "ok"; espace: EspaceVendeur } | { etat: "invalide" | "limite" }> {
+export async function ouvrirEspace(svc: SupabaseClient, jeton: unknown, ip: string, locale: Locale, now = new Date()): Promise<{ etat: "ok"; espace: EspaceVendeur } | { etat: "invalide" | "limite" | "panne" }> {
   if (!(await limiteEspace(ip)).ok) return { etat: "limite" };
-  const acces = await accesDuJeton(svc, jeton, now);
-  const espace = acces ? await contenuEspace(svc, acces.property_id, locale, now) : null;
-  if (!acces || !espace) return { etat: "invalide" };
-  await svc.from("vendeur_acces").update({ dernier_acces_le: now.toISOString() }).eq("id", acces.id);
+  const acces = await chercherAcces(svc, jeton, now);
+  if (!acces) return { etat: acces === undefined ? "panne" : "invalide" };
+  // Le bien existe (son mandat vient d'etre lu) : sans contenu, c'est une panne.
+  const espace = await contenuEspace(svc, acces.property_id, locale, now);
+  if (!espace) return { etat: "panne" };
+  const { error } = await svc.from("vendeur_acces").update({ dernier_acces_le: now.toISOString() }).eq("id", acces.id);
+  if (error) console.warn("[espace-vendeur] derniere ouverture non notee", { code: error.code });
   return { etat: "ok", espace };
 }
 
 export type Destinataire = { email: string; langue: Locale };
 /** Adresse du vendeur, toujours relue dans sa fiche contact (jamais fournie par la page). */
 export async function destinataireDe(svc: SupabaseClient, contactId: string): Promise<Destinataire | null> {
-  const { data } = await svc.from("crm_contacts").select("reference").eq("id", contactId).limit(1);
-  const ref = ((data ?? []) as { reference: string }[])[0]?.reference;
-  const c = ref ? (await lireContactParReference(svc, ref))?.contact : null;
+  const c = await contactParId(svc, contactId);
   // Fiche fusionnee ou sans adresse : rien ne part. Le droit vient de la
   // partie vendeur de l'affaire (accesDuJeton), pas du role de la fiche.
   if (!c?.email || c.fusionne_dans) return null;
@@ -149,8 +166,8 @@ export type Outils = { envoyer?: typeof sendMail; destinataire?: typeof destinat
 /** Demande d'action : rien n'est transmis avant la confirmation par l'e-mail du vendeur. */
 export async function demanderAction(svc: SupabaseClient, jeton: unknown, action: unknown, now = new Date(), o: Outils = {}): Promise<"ok" | "invalide" | "limite" | "echec"> {
   if (!estActionVendeur(action)) return "invalide";
-  const acces = await accesDuJeton(svc, jeton, now);
-  if (!acces) return "invalide";
+  const acces = await chercherAcces(svc, jeton, now);
+  if (!acces) return acces === undefined ? "echec" : "invalide";
   if (!(await hitLimit(acces.id, { windowMs: JOUR_MS, max: 5, namespace: "espace-vendeur-demande" })).ok) return "limite";
   const d = await (o.destinataire ?? destinataireDe)(svc, acces.contact_id);
   if (!d) return "echec";
@@ -165,24 +182,30 @@ export async function demanderAction(svc: SupabaseClient, jeton: unknown, action
   return "echec";
 }
 
-/** Confirmation : une seule fois, dans les 24 h, et seulement si l'acces du vendeur est toujours ouvert. */
-export async function confirmerDemande(svc: SupabaseClient, jeton: unknown, now = new Date(), o: Outils = {}): Promise<ActionVendeur | null> {
+/** Confirmation : une seule fois, dans les 24 h, et seulement si l'acces du vendeur est toujours ouvert. « panne » : base illisible, le lien reste bon. */
+export async function confirmerDemande(svc: SupabaseClient, jeton: unknown, now = new Date(), o: Outils = {}): Promise<ActionVendeur | "panne" | null> {
   if (!estJeton(jeton)) return null;
   const lu = await svc.from("vendeur_demandes").select("id,acces_id,action,expire_le,confirmee_le").eq("empreinte", empreinteJeton(jeton)).limit(1);
   const d = ((lu.data ?? []) as { id: string; acces_id: string; action: ActionVendeur; expire_le: string; confirmee_le: string | null }[])[0];
-  if (lu.error || !d || !(Date.parse(d.expire_le) > now.getTime())) return null;
+  const arret = (quoi: string, e: { code?: string }) => { panne(quoi, e); return "panne" as const; };
+  if (lu.error && !sqlAbsent(lu.error)) return arret("demande", lu.error);
+  if (!d || !(Date.parse(d.expire_le) > now.getTime())) return null;
   const a = await svc.from("vendeur_acces").select("id,property_id,contact_id,affaire_id,mandat,expire_le,revoque_le").eq("id", d.acces_id).limit(1);
+  if (a.error) return arret("acces", a.error);
   const acces = ((a.data ?? []) as { id: string; property_id: string; contact_id: string; affaire_id: string | null; mandat: string | null; expire_le: string; revoque_le: string | null }[])[0];
   if (!acces || acces.revoque_le || !(Date.parse(acces.expire_le) > now.getTime()) || !acces.mandat || !acces.affaire_id) return null;
   // Mandat toujours en cours au moment de la confirmation (B-2 du controle).
   const e = etatLien(await mandatsDuBien(svc, acces.property_id), { affaireId: acces.affaire_id, contactId: acces.contact_id, mandat: acces.mandat });
   if (!e.ok) {
-    if (e.erreur !== "doute") await couperPourMandat(svc, [acces.id], now);
+    if (e.erreur === "doute") return "panne";
+    await couperPourMandat(svc, [acces.id], now);
     return null;
   }
   if (d.confirmee_le) return d.action;
-  const { error } = await svc.from("vendeur_demandes").update({ confirmee_le: now.toISOString() }).eq("id", d.id).is("confirmee_le", null);
-  if (error) return null;
+  const { data: change, error } = await svc.from("vendeur_demandes").update({ confirmee_le: now.toISOString() }).eq("id", d.id).is("confirmee_le", null).select("id");
+  if (error) return arret("confirmation", error);
+  // Deux clics en meme temps : l'autre a deja confirme et prevenu l'agence.
+  if (!change?.length) return d.action;
   await (o.prevenir ?? notifier)("demande", `/admin/properties/${acces.property_id}/espace-vendeur`);
   return d.action;
 }

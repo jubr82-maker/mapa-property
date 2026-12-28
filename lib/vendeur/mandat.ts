@@ -21,25 +21,32 @@ export const roleVendeurDe = (typeAffaire: string): "vendeur" | "bailleur" | nul
 export type AffaireDuBien = { id: string; reference: string; type_affaire: string; statut: string; vendeurs: string[] };
 export type MandatsDuBien = { ok: true; mandat: string | null; affaires: AffaireDuBien[] } | { ok: false };
 
+/** Panne de lecture : trace technique (code seulement), puis le doute. */
+const illisible = (quoi: string, e: { code?: string }): { ok: false } => {
+  console.warn("[espace-vendeur] lecture impossible", { quoi, code: e.code });
+  return { ok: false };
+};
+
 /** Mandat et affaires en cours d'un bien. Lecture impossible : { ok: false } (doute). */
 export async function mandatsDuBien(svc: SupabaseClient, bienId: string): Promise<MandatsDuBien> {
   try {
     const b = await svc.from("properties").select("mandate_type").eq("id", bienId).limit(1);
     const bien = ((b.data ?? []) as { mandate_type: string | null }[])[0];
-    if (b.error || !bien) return { ok: false };
+    if (b.error) return illisible("bien", b.error);
+    if (!bien) return { ok: false };
     const a = await svc.from("crm_affaires").select("id,reference,type_affaire,statut,property_id").eq("property_id", bienId).limit(50);
-    if (a.error) return { ok: false };
+    if (a.error) return illisible("affaires", a.error);
     const actives = ((a.data ?? []) as (Omit<AffaireDuBien, "vendeurs"> & { property_id: string })[]).filter((x) => x.property_id === bienId && (STATUTS_AFFAIRE_ACTIFS as readonly string[]).includes(x.statut));
     let parties: { affaire_id: string; contact_id: string; role: string }[] = [];
     if (actives.length) {
       const p = await svc.from("crm_parties").select("affaire_id,contact_id,role").in("affaire_id", actives.map((x) => x.id)).limit(500);
-      if (p.error) return { ok: false };
+      if (p.error) return illisible("parties", p.error);
       parties = (p.data ?? []) as typeof parties;
     }
     return {
       ok: true,
       mandat: bien.mandate_type || null,
-      affaires: actives.map(({ property_id: _p, ...x }) => ({ ...x, vendeurs: [...new Set(parties.filter((y) => y.affaire_id === x.id && y.role === roleVendeurDe(x.type_affaire)).map((y) => y.contact_id))] })),
+      affaires: actives.map((x) => ({ id: x.id, reference: x.reference, type_affaire: x.type_affaire, statut: x.statut, vendeurs: [...new Set(parties.filter((y) => y.affaire_id === x.id && y.role === roleVendeurDe(x.type_affaire)).map((y) => y.contact_id))] })),
     };
   } catch {
     return { ok: false };

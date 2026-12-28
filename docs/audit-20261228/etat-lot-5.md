@@ -33,9 +33,17 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 | I189 (préférences) | CORRIGÉ | Une seule source pour l'adresse du site : `baseSite()`. |
 | G15 | CORRIGÉ | `scripts/test-audit-5-outlook.mts` : 5 échecs avant, 0 après. Le refus et le sujet sont relus avant de préparer ; l'adresse est obligatoire ; l'e-mail préparé est noté sur la fiche. |
 | G22 | CORRIGÉ | `supabase/manual/61a_kyc_parcours.sql` et `61b_emails_clients.sql` : comparés aux originaux, une seule ligne de plus (« noté comme déjà exécuté »). Rien à lancer. |
+| A30 | CORRIGÉ | `scripts/test-audit-5-vendeur.mts` : 8 échecs avant, 0 après. Un e-mail, un lien ou un numéro dans un avis est refusé, même si l'avis reste caché. |
+| F35 | CORRIGÉ | Même contrôle. Plusieurs confirmations en même temps : une seule alerte, la même réponse. |
+| C15 (espace vendeur), C11 (espace vendeur) | CORRIGÉ | Même contrôle. Une alerte ne se ferme que depuis son bien ; une action qui ne change rien le dit. |
+| C13 (espace vendeur), IA103 | CORRIGÉ | Même contrôle. Chaque action laisse une ligne au journal, sans le texte saisi. |
+| I188 (lib/vendeur) | CORRIGÉ | Même contrôle. Une panne n'est plus un « lien invalide » ni une liste vide ; la confirmation répond 503 et le lien reste bon. |
+| IA76, I195 (espace vendeur), I17 | CORRIGÉ | Couper un lien demande une confirmation, la copie dit si elle a marché, les dates utilisent `DateField`, variable inutile retirée. |
 
 ## Demandes à un autre lot
 
+- Lot 7 : `app/[locale]/espace-vendeur/[jeton]/page.tsx`, montrer `lecture_indisponible` quand `ouvrirEspace` rend `etat: "panne"` (et quand la lecture lève une erreur), au lieu de « lien invalide ».
+- Lots 1 et 8 : les bandeaux qui utilisent `liensCoupes` et `demandesOuvertes` reçoivent une liste vide pendant une panne. La trace est au journal technique ; un bandeau « lecture impossible » serait plus clair.
 - Lot 1, AVANT le SQL 81b : `lib/crm/vendeurs.ts` (`aRefuse`), `lib/crm/avant-premiere.ts` (`contactDepuisInscription`) et `lib/crm/effacement.ts` cherchent `email_preferences` par l'adresse en clair. Lire par `lirePreference(svc, email)` de `lib/email/preferences.ts` (rend `{ desinscrit, sujets }` ou « illisible ») ; pour l'effacement, chercher aussi par `email_empreinte`. `reporterRefus` d'`avant-premiere.ts` n'est plus utilisé par le site (remplacé par `lib/email/refus.ts`) : à retirer avec son essai.
 - Lots 1, 6 et 9 : nouvelles tables à classer : `email_preferences_jetons`, `email_preferences_sauvegarde_81`, `email_preferences_sauvegarde_81b` (listes de fuite, sauvegarde, tables de personnes).
 - Lot 6 : appeler `reprendreRefus(supabaseService())` (`lib/email/refus.ts`) dans la tâche du jour.
@@ -52,6 +60,7 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 - Aucun refus de permission.
 - Écarts : `git grep --version` lancé une fois (échec, rien lu) ; `wc -l` sur mes fichiers ; une boucle `for` avec `cd` pour enchaîner cinq contrôles ; `test-emails-crm`, `test-confort-visuel` et `test-audit-4-estimation` lancés sans avoir été lus en entier (toujours sans réseau). L'essai G21 parcourt `app/` et `lib/` pour trouver les fichiers qui envoient des e-mails.
 - Des clés de `messages/*.json` du groupe campagnes sont parties dans le commit a794e9e (lot 2) ; le commit 8e50c2e a pu emporter des clés d'autres lots en cours.
+- `messages/*.json` est partagé : le commit 99c8bb4 et les suivants de la vague 3 ont emporté des textes en cours d'autres lots (surtout le lot 7).
 - Écart : la toute première commande de lecture a utilisé `cat`, `ls`, `grep` et `head` dans le terminal, avant la lecture de l'interdiction. Aucun fichier interdit n'a été ouvert. Plus tard, `printf` a servi une fois à séparer des résultats de contrôles.
 - Un contact sans adresse mais avec accord : le bien est noté dans l'historique, aucun message n'est préparé (comme avant).
 - Un bien retiré du site ne peut plus être proposé.

@@ -45,6 +45,7 @@ export default async function EspaceVendeurAdminPage({ params }: { params: Promi
         </div>
       </header>
       {!g.sql67 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("sql67")} /></p> : null}
+      {g.illisible ? <p className="k-band k-band-orange" role="alert" data-illisible>{t("illisible")}</p> : null}
       {coupes.map((c) => (
         <section key={c.id} className="k-band k-band-orange" role="alert" data-lien-coupe>
           <p style={{ margin: 0 }}><TexteEntier texte={t("alerte_coupe", { date: formatDateTime(c.coupe_le) })} /></p>
@@ -73,16 +74,17 @@ export default async function EspaceVendeurAdminPage({ params }: { params: Promi
               </li>
             ))}
           </ul>
-        ) : <ListeVide cle="vendeur.liens" />}
+        ) : g.illisible ? null : <ListeVide cle="vendeur.liens" />}
         <CreerLien bien={bien.id} bienNom={[bien.reference, bien.titre, bien.ville].filter(Boolean).join(", ")} />
       </section>
       <section className="k-section">
         <h2 className="k-h2">{t("etape")}</h2>
-        <Etape bien={bien.id} texte={g.etape?.texte ?? ""} le={g.etape?.prevue_le ?? ""} />
+        {/* Lecture ratee : pas de champ vide qui effacerait l'etape a l'enregistrement. */}
+        {g.illisible ? null : <Etape bien={bien.id} texte={g.etape?.texte ?? ""} le={g.etape?.prevue_le ?? ""} />}
       </section>
       <section className="k-section">
         <h2 className="k-h2"><TexteEntier texte={t("immotop")} /></h2>
-        <p className="k-sub">{dernier ? t("immotop_dernier", { vues: dernier.vues, date: dateCourte(dernier.releve_le) }) : t("immotop_aucun")}</p>
+        <p className="k-sub">{dernier ? t("immotop_dernier", { vues: dernier.vues, date: dateCourte(dernier.releve_le) }) : g.illisible ? null : t("immotop_aucun")}</p>
         {age !== null && age >= 7 ? <p className="k-band k-band-jaune">{t("immotop_retard", { jours: age })}</p> : null}
         <Immotop bien={bien.id} aujourdhui={luxembourgIsoDate()} />
       </section>
@@ -90,7 +92,7 @@ export default async function EspaceVendeurAdminPage({ params }: { params: Promi
         <h2 className="k-h2">{t("visites")}</h2>
         <p className="k-sub">{t("visites_aide")}</p>
         <AjoutVisite bien={bien.id} />
-        {g.visites.length ? <ul className="ks-liste">{g.visites.map((v) => <li key={v.id}><strong>{formatDateTime(v.visite_le)}</strong><Visite key={`${v.statut}${v.avis_montre_le ?? ""}`} bien={bien.id} v={v} /></li>)}</ul> : <ListeVide cle="vendeur.visites" />}
+        {g.visites.length ? <ul className="ks-liste">{g.visites.map((v) => <li key={v.id}><strong>{formatDateTime(v.visite_le)}</strong><Visite key={`${v.statut}${v.avis_montre_le ?? ""}`} bien={bien.id} v={v} /></li>)}</ul> : g.illisible ? null : <ListeVide cle="vendeur.visites" />}
       </section>
     </div>
     </>

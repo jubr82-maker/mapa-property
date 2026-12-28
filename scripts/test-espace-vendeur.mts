@@ -119,7 +119,7 @@ await test("adresse modifiee : aucun autre bien ne s'ouvre", async () => {
 await test("lien coupe, expire ou remplace : ferme tout de suite, meme reponse", async () => {
   await poser();
   assert.equal((await ouvrir(j1, "203.0.113.2", new Date("2027-06-25T10:00:00.000Z"))).etat, "invalide");
-  assert.deepEqual(await G.revoquerAcces(supabaseService(), B2, String(db.tables.vendeur_acces[0].id), "admin", NOW), { ok: true });
+  assert.deepEqual(await G.revoquerAcces(supabaseService(), B2, String(db.tables.vendeur_acces[0].id), "admin", NOW), { ok: false, erreur: "absent" }, "rien de coupe : dit clairement");
   assert.equal((await ouvrir(j1)).etat, "ok", "couper depuis un autre bien ne touche pas ce lien");
   const n = await G.creerAcces(supabaseService(), { bienId: B1, affaireId: AF1, contactId: C1, qui: "admin" }, NOW, { contact: parId });
   assert.ok(n.ok);

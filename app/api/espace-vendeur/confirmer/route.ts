@@ -14,5 +14,7 @@ export async function POST(req: Request) {
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   const body = await readJsonBody<{ jeton?: unknown }>(req, 1024);
   const action = body ? await confirmerDemande(supabaseService(), body.jeton) : null;
+  // Base illisible : le lien n'est pas refuse, la page propose de reessayer.
+  if (action === "panne") return NextResponse.json({ error: "unavailable" }, { status: 503 });
   return action ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "not_found" }, { status: 404 });
 }

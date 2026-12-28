@@ -7,7 +7,7 @@ import { estUuid, sqlAbsent } from "@/lib/crm/contacts-outils";
 import { baseSite, nouveauJeton } from "@/lib/email/jetons";
 import { sendMail } from "@/lib/email/smtp";
 import { plusMois } from "@/lib/crm/vendeurs";
-import { accesDuJeton, contactParId, couperPourMandat, type ContactVendeur, type Outils } from "@/lib/vendeur/espace";
+import { chercherAcces, contactParId, couperPourMandat, type ContactVendeur, type Outils } from "@/lib/vendeur/espace";
 import { etatLien, mandatsDuBien } from "@/lib/vendeur/mandat";
 import type { ActionVendeur } from "@/lib/vendeur/actions-possibles";
 
@@ -19,11 +19,16 @@ export const ETAPE_MAX = 300;
 export type Resultat = { ok: true } | { ok: false; erreur: string };
 const echec = (e: { code?: string } | null): Resultat => ({ ok: false, erreur: sqlAbsent(e) ? "sql67" : "echec" });
 const fini = (e: { code?: string } | null): Resultat => (e ? echec(e) : { ok: true });
+/** Modification d'une ligne precise (avec .select("id")) : aucune ligne touchee n'est pas « enregistre ». */
+const change = (r: { data: unknown[] | null; error: { code?: string } | null }): Resultat => (r.error ? echec(r.error) : r.data?.length ? { ok: true } : { ok: false, erreur: "absent" });
+/** Trace technique d'une lecture ratee : le code seulement. */
+const lectureRatee = (quoi: string, e: { code?: string } | null) => { if (e) console.warn("[espace-vendeur] lecture impossible", { quoi, code: e.code }); };
 
 export type LigneAcces = { id: string; contact: string | null; affaire_id?: string | null; cree_le: string; expire_le: string; revoque_le: string | null; dernier_acces_le: string | null };
 export type LigneVisite = { id: string; visite_le: string; statut: "prevue" | "faite" | "annulee"; avis: string | null; avis_montre_le: string | null };
 export type LigneDemande = { id: string; action: ActionVendeur; confirmee_le: string };
-export type Gestion = { sql67: boolean; acces: LigneAcces[]; visites: LigneVisite[]; immotop: { vues: number; releve_le: string }[]; etape: { texte: string; prevue_le: string | null } | null; demandes: LigneDemande[] };
+/** illisible : une lecture au moins a echoue ; une liste vide ne veut alors rien dire. */
+export type Gestion = { sql67: boolean; illisible: boolean; acces: LigneAcces[]; visites: LigneVisite[]; immotop: { vues: number; releve_le: string }[]; etape: { texte: string; prevue_le: string | null } | null; demandes: LigneDemande[] };
 
 export async function chargerGestion(svc: SupabaseClient, bienId: string): Promise<Gestion> {
   const [a, v, i, e] = await Promise.all([
@@ -34,13 +39,19 @@ export async function chargerGestion(svc: SupabaseClient, bienId: string): Promi
   ]);
   const acces = (a.data ?? []) as (LigneAcces & { contact_id: string })[];
   const refs = new Map<string, string>();
+  let erreurContacts: { code?: string } | null = null;
   if (acces.length) {
     const c = await svc.from("crm_contacts").select("id,reference").in("id", [...new Set(acces.map((x) => x.contact_id))]);
+    erreurContacts = c.error;
     for (const x of (c.data ?? []) as { id: string; reference: string }[]) refs.set(x.id, x.reference);
   }
   const d = acces.length ? await svc.from("vendeur_demandes").select("id,action,confirmee_le,traitee_le").in("acces_id", acces.map((x) => x.id)).not("confirmee_le", "is", null).is("traitee_le", null).order("confirmee_le", { ascending: false }).limit(50) : null;
+  const erreurs = { acces: a.error, visites: v.error, immotop: i.error, etape: e.error, contacts: erreurContacts, demandes: d?.error ?? null };
+  const ratees = Object.entries(erreurs).filter(([, x]) => x && !sqlAbsent(x));
+  for (const [quoi, x] of ratees) lectureRatee(quoi, x);
   return {
     sql67: ![a, v, i, e].some((x) => sqlAbsent(x.error)),
+    illisible: ratees.length > 0,
     acces: acces.map(({ contact_id, ...x }) => ({ ...x, contact: refs.get(contact_id) ?? null })),
     visites: (v.data ?? []) as LigneVisite[],
     immotop: (i.data ?? []) as { vues: number; releve_le: string }[],
@@ -123,7 +134,8 @@ export async function creerAcces(svc: SupabaseClient, a: { bienId: string; affai
  */
 export async function envoyerLien(svc: SupabaseClient, a: { bienId: string; jeton: string; affaireId: string; contactId: string; emailVu: string }, now = new Date(), o: Outils = {}): Promise<Resultat> {
   if (!a || typeof a.bienId !== "string" || typeof a.jeton !== "string" || typeof a.emailVu !== "string" || !estUuid(a.affaireId) || !estUuid(a.contactId)) return { ok: false, erreur: "destinataire" };
-  const acces = await accesDuJeton(svc, a.jeton, now);
+  const acces = await chercherAcces(svc, a.jeton, now);
+  if (acces === undefined) return { ok: false, erreur: "doute" };
   if (!acces || acces.property_id !== a.bienId) return { ok: false, erreur: "lien" };
   if (acces.contact_id !== a.contactId || acces.affaire_id !== a.affaireId) return { ok: false, erreur: "destinataire" };
   const c = await (o.contact ?? contactParId)(svc, acces.contact_id);
@@ -146,6 +158,7 @@ export async function envoyerLien(svc: SupabaseClient, a: { bienId: string; jeto
  */
 export async function controlerLiens(svc: SupabaseClient, now = new Date()): Promise<number> {
   const { data, error } = await svc.from("vendeur_acces").select("id,property_id,contact_id,affaire_id,mandat,expire_le").is("revoque_le", null).gt("expire_le", now.toISOString()).limit(500);
+  lectureRatee("controle des liens", error);
   if (error) return 0;
   const l = (data ?? []) as { id: string; property_id: string; contact_id: string; affaire_id: string | null; mandat: string }[];
   const parBien = new Map<string, Awaited<ReturnType<typeof mandatsDuBien>>>();
@@ -163,16 +176,17 @@ export type LienCoupe = { id: string; bienId: string; coupe_le: string };
 /** Alertes de l'admin : liens coupes parce que le mandat a change ou s'est termine, pas encore vus. */
 export async function liensCoupes(svc: SupabaseClient): Promise<LienCoupe[]> {
   const { data, error } = await svc.from("vendeur_acces").select("id,property_id,revoque_le").eq("revoque_raison", "mandat").is("alerte_vue_le", null).order("revoque_le", { ascending: false }).limit(50);
+  lectureRatee("liens coupes", error);
   if (error) return [];
   return ((data ?? []) as { id: string; property_id: string; revoque_le: string }[]).map((x) => ({ id: x.id, bienId: x.property_id, coupe_le: x.revoque_le }));
 }
 
-export async function alerteVue(svc: SupabaseClient, id: string, qui: string, now = new Date()): Promise<Resultat> {
-  return fini((await svc.from("vendeur_acces").update({ alerte_vue_le: now.toISOString(), alerte_vue_par: qui }).eq("id", id).eq("revoque_raison", "mandat")).error);
+export async function alerteVue(svc: SupabaseClient, bienId: string, id: string, qui: string, now = new Date()): Promise<Resultat> {
+  return change(await svc.from("vendeur_acces").update({ alerte_vue_le: now.toISOString(), alerte_vue_par: qui }).eq("id", id).eq("property_id", bienId).eq("revoque_raison", "mandat").select("id"));
 }
 
 export async function revoquerAcces(svc: SupabaseClient, bienId: string, id: string, qui: string, now = new Date()): Promise<Resultat> {
-  return fini((await svc.from("vendeur_acces").update({ revoque_le: now.toISOString(), revoque_par: qui, revoque_raison: "manuel" }).eq("id", id).eq("property_id", bienId).is("revoque_le", null)).error);
+  return change(await svc.from("vendeur_acces").update({ revoque_le: now.toISOString(), revoque_par: qui, revoque_raison: "manuel" }).eq("id", id).eq("property_id", bienId).is("revoque_le", null).select("id"));
 }
 
 export async function ajouterVisite(svc: SupabaseClient, bienId: string, le: string, qui: string): Promise<Resultat> {
@@ -181,7 +195,7 @@ export async function ajouterVisite(svc: SupabaseClient, bienId: string, le: str
 }
 
 export async function statutVisite(svc: SupabaseClient, bienId: string, id: string, statut: LigneVisite["statut"]): Promise<Resultat> {
-  return fini((await svc.from("vendeur_visites").update({ statut }).eq("id", id).eq("property_id", bienId)).error);
+  return change(await svc.from("vendeur_visites").update({ statut }).eq("id", id).eq("property_id", bienId).select("id"));
 }
 
 /** Un e-mail, un lien ou un numero dans un avis ferait reconnaitre le visiteur. */
@@ -191,8 +205,9 @@ export const contientCoordonnees = (s: string): boolean => /\S@\S|https?:|www\.|
 export async function enregistrerAvis(svc: SupabaseClient, bienId: string, id: string, texte: string, montrer: boolean, qui: string, now = new Date()): Promise<Resultat> {
   const avis = texte.replace(/\r\n/g, "\n").trim();
   if (avis.length > AVIS_MAX || (montrer && avis.length < 3)) return { ok: false, erreur: "avis" };
-  if (montrer && contientCoordonnees(avis)) return { ok: false, erreur: "coordonnees" };
-  return fini((await svc.from("vendeur_visites").update({ avis: avis || null, avis_montre_le: montrer ? now.toISOString() : null, avis_montre_par: montrer ? qui : null }).eq("id", id).eq("property_id", bienId)).error);
+  // Montre ou garde (A30) : cette table n'est pas chiffree, aucune coordonnee n'y entre.
+  if (contientCoordonnees(avis)) return { ok: false, erreur: "coordonnees" };
+  return change(await svc.from("vendeur_visites").update({ avis: avis || null, avis_montre_le: montrer ? now.toISOString() : null, avis_montre_par: montrer ? qui : null }).eq("id", id).eq("property_id", bienId).select("id"));
 }
 
 export async function releverImmotop(svc: SupabaseClient, bienId: string, le: string, vues: number, qui: string, now = new Date()): Promise<Resultat> {
@@ -212,15 +227,17 @@ export async function definirEtape(svc: SupabaseClient, bienId: string, texte: s
 export async function traiterDemande(svc: SupabaseClient, bienId: string, id: string, qui: string, now = new Date()): Promise<Resultat> {
   const a = await svc.from("vendeur_acces").select("id").eq("property_id", bienId).limit(200);
   if (a.error) return echec(a.error);
-  return fini((await svc.from("vendeur_demandes").update({ traitee_le: now.toISOString(), traitee_par: qui }).eq("id", id).in("acces_id", ((a.data ?? []) as { id: string }[]).map((x) => x.id))).error);
+  return change(await svc.from("vendeur_demandes").update({ traitee_le: now.toISOString(), traitee_par: qui }).eq("id", id).in("acces_id", ((a.data ?? []) as { id: string }[]).map((x) => x.id)).select("id"));
 }
 
 /** Demandes confirmees et non traitees, tous biens (bandeau de l'admin). */
 export async function demandesOuvertes(svc: SupabaseClient): Promise<{ id: string; action: ActionVendeur; bienId: string }[]> {
   const d = await svc.from("vendeur_demandes").select("id,action,acces_id").not("confirmee_le", "is", null).is("traitee_le", null).limit(50);
   const l = (d.data ?? []) as { id: string; action: ActionVendeur; acces_id: string }[];
+  lectureRatee("demandes ouvertes", d.error);
   if (d.error || !l.length) return [];
   const a = await svc.from("vendeur_acces").select("id,property_id").in("id", [...new Set(l.map((x) => x.acces_id))]);
+  lectureRatee("biens des demandes", a.error);
   const biens = new Map(((a.data ?? []) as { id: string; property_id: string }[]).map((x) => [x.id, x.property_id]));
   return l.flatMap((x) => { const b = biens.get(x.acces_id); return b ? [{ id: x.id, action: x.action, bienId: b }] : []; });
 }

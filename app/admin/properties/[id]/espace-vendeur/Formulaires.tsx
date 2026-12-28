@@ -40,7 +40,9 @@ export function CreerLien({ bien, bienNom }: { bien: string; bienNom: string }) 
   const [vu, setVu] = useState<{ affaire: ChoixAffaire; personne: Destinataire } | null>(null);
   const [cree, setCree] = useState<{ lien: string; jeton: string; nom: string; email: string; affaire: string; mandat: string; affaireId: string; contactId: string } | null>(null);
   const [envoye, setEnvoye] = useState(false);
-  const recommencer = () => { setChoix(null); setVu(null); setCree(null); setEnvoye(false); };
+  const [copie, setCopie] = useState<"faite" | "echec" | null>(null);
+  const copierLien = (lien: string) => Promise.resolve().then(() => navigator.clipboard.writeText(lien)).then(() => setCopie("faite"), () => setCopie("echec"));
+  const recommencer = () => { setChoix(null); setVu(null); setCree(null); setEnvoye(false); setCopie(null); };
   const libMandat = (m: string) => (t.has(`mandat_${m}` as never) ? t(`mandat_${m}` as never) : m);
   return (
     <div className="ks-form">
@@ -82,7 +84,7 @@ export function CreerLien({ bien, bienNom }: { bien: string; bienNom: string }) 
           </dl>
           <BoutonFerme enCours={enCours}>
           <span className="ks-actions">
-            <button type="button" className="k-btn" disabled={enCours} onClick={() => faire(async () => { const r = await creerAccesAction(bien, vu.affaire.id, vu.personne.contactId); setEnvoye(false); setCree(r.ok ? { ...r, affaireId: vu.affaire.id, contactId: vu.personne.contactId } : null); return r; })}>{t("confirmer_creer")}</button>
+            <button type="button" className="k-btn" disabled={enCours} onClick={() => faire(async () => { const r = await creerAccesAction(bien, vu.affaire.id, vu.personne.contactId); setEnvoye(false); setCopie(null); setCree(r.ok ? { ...r, affaireId: vu.affaire.id, contactId: vu.personne.contactId } : null); return r; })}>{t("confirmer_creer")}</button>
             <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setVu(null)}>{t("pas_lui")}</button>
           </span>
           </BoutonFerme>
@@ -97,9 +99,10 @@ export function CreerLien({ bien, bienNom }: { bien: string; bienNom: string }) 
             <BoutonFerme enCours={enCours} ferme={envoye} cle="vendeur.lien_envoye">
               <button type="button" className="k-btn" disabled={enCours || envoye} onClick={() => faire(() => envoyerLienAction(bien, cree.jeton, cree.affaireId, cree.contactId, cree.email), () => setEnvoye(true))}>{envoye ? t("envoye") : t("envoyer_a", { nom: cree.nom, email: cree.email })}</button>
             </BoutonFerme>
-            <button type="button" className="k-btn k-btn-ghost" onClick={() => void navigator.clipboard?.writeText(cree.lien)}>{t("copier")}</button>
+            <button type="button" className="k-btn k-btn-ghost" onClick={() => void copierLien(cree.lien)}>{t("copier")}</button>
             <button type="button" className="k-btn k-btn-ghost" onClick={recommencer}>{t("termine")}</button>
           </div>
+          {copie ? <p className={copie === "faite" ? "k-success" : "k-error"} role="status">{t(`copie_${copie}`)}</p> : null}
         </div>
       ) : null}
       {message}
@@ -115,7 +118,21 @@ export function AlerteVue({ bien, id }: { bien: string; id: string }) {
 
 export function Revoquer({ bien, id }: { bien: string; id: string }) {
   const { t, enCours, faire, message } = useEnvoi();
-  return <span><BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => faire(() => revoquerAction(bien, id))}>{t("couper")}</button></BoutonFerme>{message}</span>;
+  // Un lien coupe ne se rouvre pas : une question avant.
+  const [question, setQuestion] = useState(false);
+  if (!question) return <span><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setQuestion(true)}>{t("couper")}</button>{message}</span>;
+  return (
+    <span role="group" aria-label={t("couper")} data-confirmer-coupure>
+      <span className="k-note">{t("couper_question")}</span>
+      <BoutonFerme enCours={enCours}>
+        <span className="ks-actions">
+          <button type="button" className="k-btn" disabled={enCours} onClick={() => faire(() => revoquerAction(bien, id), () => setQuestion(false))}>{t("couper_oui")}</button>
+          <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setQuestion(false)}>{t("annuler")}</button>
+        </span>
+      </BoutonFerme>
+      {message}
+    </span>
+  );
 }
 
 export function Traiter({ bien, id }: { bien: string; id: string }) {
@@ -154,10 +171,13 @@ export function Immotop({ bien, aujourdhui }: { bien: string; aujourdhui: string
 export function AjoutVisite({ bien }: { bien: string }) {
   const { t, enCours, faire, message } = useEnvoi();
   const [d, setD] = useState("");
+  const [h, setH] = useState("");
+  const pret = !!d && !!h;
   return (
     <div className="ks-form">
-      <label className="k-field"><span className="k-lbl">{t("visite_date")}</span><input type="datetime-local" className="k-input" value={d} onChange={(e) => setD(e.target.value)} /></label>
-      <BoutonFerme enCours={enCours} ferme={!d} cle="vendeur.date_visite"><button type="button" className="k-btn" disabled={enCours || !d} onClick={() => faire(() => visiteAction(bien, d), () => setD(""))}>{t("visite_ajouter")}</button></BoutonFerme>
+      <div className="k-field"><span className="k-lbl">{t("visite_jour")}</span><DateField value={d} onChange={setD} ariaLabel={t("visite_jour")} /></div>
+      <label className="k-field"><span className="k-lbl">{t("visite_heure")}</span><input type="time" className="k-input" value={h} onChange={(e) => setH(e.target.value)} /></label>
+      <BoutonFerme enCours={enCours} ferme={!pret} cle="vendeur.date_visite"><button type="button" className="k-btn" disabled={enCours || !pret} onClick={() => faire(() => visiteAction(bien, `${d}T${h}`), () => { setD(""); setH(""); })}>{t("visite_ajouter")}</button></BoutonFerme>
       {message}
     </div>
   );
