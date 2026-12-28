@@ -42,4 +42,8 @@ Un seul état par défaut : CORRIGÉ, PRÉPARÉ POUR JULIEN, RESTANT, FAUX DÉFA
 | I191, I207 (part des documents) | CORRIGÉ | Nom de l'export AED, espace conformité et date de remise des documents : jour de Luxembourg. Même contrôle que I166. |
 | I202, I17 (part des listes) | CORRIGÉ | Listes de sanctions : des détails complétés à moitié sont finis au passage suivant ; une panne se lit « lecture impossible », jamais « liste absente », et aucun nom n'est comparé avec un seuil supposé. `scripts/test-audit-2-listes.mts` : 7 échecs avant pour ce groupe, 7 réussites après. |
 | I171 | CORRIGÉ | Listes de pays à risque : ligne « À relire » dans les échéances à partir du 31/01/2027 (Union européenne) et du 01/03/2027 (GAFI), dates dans `lib/conformite/pays-risque.ts`. Même contrôle. |
+| IA23 | CORRIGÉ | Registres : un bouton « Marquer comme fait » avec sa date (contrôle interne, demande d'une autorité, veille, reprise d'un dossier) ; journal avant l'écriture, une date déjà mise n'est jamais remplacée. `scripts/test-audit-2-registres.mts` : 7 échecs avant pour ce groupe, 7 réussites après. |
+| IA26, H34 | CORRIGÉ | Date d'expiration de la pièce : même champ de date que le reste du site. Même contrôle. |
+| I31 (part conformité) | CORRIGÉ | Plus aucune dérogation à la règle des hooks dans la conformité ; `scripts/test-chantier2b-dossier.mts` fournit maintenant un routeur. Même contrôle. |
+| IA104 (part conformité) | CORRIGÉ | Formulaire d'organisation jamais utilisé retiré, `cleRegistre` écrite une seule fois. Même contrôle. |
 | IA24 | CORRIGÉ | Registres, réglages et journal : panne affichée « Lecture impossible », jamais une liste vide. La liste des dossiers et le registre des alertes sont suivis avec I168 et IA20. |

@@ -7,13 +7,11 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { codes } from "@/lib/conformite/listes";
-import { REGISTRES, type ChampRegistre, type SlugRegistre } from "@/lib/conformite/ecrans/espace";
+import { cleRegistre, REGISTRES, type ChampRegistre, type SlugRegistre } from "@/lib/conformite/ecrans/espace";
 import { ajouterLigneRegistreAction } from "../espace-actions";
 import { DateField } from "@/components/ui/DateField";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
-
-const cleRegistre = (slug: SlugRegistre) => slug.replace(/-/g, "_");
 
 export function RegistreForm({ slug }: { slug: SlugRegistre }) {
   const t = useTranslations("admin_conformite");

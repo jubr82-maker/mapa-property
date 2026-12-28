@@ -2,9 +2,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { etatVeille, REGISTRES, type EtatPastille, type SlugRegistre } from "@/lib/conformite/ecrans/espace";
+import { aTerminer, cleRegistre, COLONNE_FIN, etatVeille, REGISTRES, type EtatPastille, type SlugRegistre } from "@/lib/conformite/ecrans/espace";
 import { dateCourte, nombre } from "./format";
 import { RegistreForm } from "./RegistreForm";
+import { TerminerLigne } from "./TerminerLigne";
 import { BandeauIllisible, BandeauSql, LiensEspace, Pastille } from "./ui";
 import { TexteEntier, TexteSaisi } from "@/components/ui/NomPropre";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
@@ -12,9 +13,6 @@ import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { Retour } from "@/app/admin/_k/Retour";
 
 export type LigneRegistreEcran = { id: string } & Record<string, string | number | boolean | string[] | null>;
-
-/** Cle de traduction d'un registre (sans trait d'union). */
-export const cleRegistre = (slug: SlugRegistre) => slug.replace(/-/g, "_");
 
 /** Couleur de la pastille selon la valeur de la liste fermee. */
 const ETAT_VALEUR: Record<string, EtatPastille> = {
@@ -106,6 +104,7 @@ export function RegistreView({ slug, lignes, sqlManquant, illisible = false }: {
                         <span className="k-note"><TexteSaisi texte={details.map((d) => `${t(`registres.champs.${d.nom}`)} : ${d.v}`).join(" · ")} /></span>
                       </>
                     )}
+                    {aTerminer(slug, l) && <TerminerLigne slug={slug} id={l.id} champ={COLONNE_FIN[slug]!} />}
                   </span>
                   {pastille ?? <span />}
                 </div>

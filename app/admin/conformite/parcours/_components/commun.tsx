@@ -25,21 +25,6 @@ export const ERREURS_PARCOURS = new Set([
 
 export const base = (ref: string) => `/admin/conformite/dossiers/${ref}/parcours`;
 
-/** Routeur, ou rechargement de la page (rendu statique des captures : routeur sans effet). */
-function useAller(): { aller: (href: string) => void; rafraichir: () => void } {
-  let routeur: { push: (h: string) => void; refresh: () => void } | null = null;
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    routeur = useRouter();
-  } catch {
-    routeur = null;
-  }
-  return {
-    aller: (href) => (routeur ? routeur.push(href) : window.location.assign(href)),
-    rafraichir: () => (routeur ? routeur.refresh() : window.location.reload()),
-  };
-}
-
 /**
  * Envoi d'une action. Apres un succes : « suivante » passe tout seul a la
  * question suivante (calculee par la page apres l'ecriture), « rester »
@@ -47,7 +32,8 @@ function useAller(): { aller: (href: string) => void; rafraichir: () => void } {
  */
 export function useEnvoi(ref: string, code: CodeQuestion | null) {
   const t = useTranslations("admin_parcours");
-  const { aller, rafraichir } = useAller();
+  const routeur = useRouter();
+  const aller = (href: string) => routeur.push(href);
   const [enCours, demarrer] = useTransition();
   const [message, setMessage] = useState<Message>(null);
   const envoyer = (fn: () => Promise<Retour>, apres: "suivante" | "rester" | { href: string } = "suivante") =>
@@ -60,7 +46,7 @@ export function useEnvoi(ref: string, code: CodeQuestion | null) {
           return;
         }
         setMessage({ ok: true, texte: t("enregistre") });
-        if (apres === "rester") rafraichir();
+        if (apres === "rester") routeur.refresh();
         else if (apres === "suivante") aller(code ? `${base(ref)}/${code}?apres=1` : `${base(ref)}/recap`);
         else aller(apres.href);
       } catch {

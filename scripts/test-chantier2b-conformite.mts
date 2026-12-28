@@ -66,7 +66,7 @@ await test("actions : fichier « use server », garde requireAdmin() en tete de 
   const src = lire(ACTIONS);
   assert.match(src.split("\n")[0], /^"use server";$/);
   const fs = fonctionsExportees(src);
-  assert.deepEqual(fs.map((f) => f.nom).sort(), ["ajouterLigneRegistreAction", "enregistrerReglagesAction", "verifierNomAction"]);
+  assert.deepEqual(fs.map((f) => f.nom).sort(), ["ajouterLigneRegistreAction", "enregistrerReglagesAction", "terminerLigneRegistreAction", "verifierNomAction"]);
   for (const f of fs) {
     assert.match(f.corps, /^export async function \w+\([^)]*\)[^{]*\{\s*const admin = await requireAdmin\(\);\s*if \(!admin\.ok\) return \{ ok: false, raison: "interdit" \};/, f.nom);
     const garde = f.corps.indexOf("requireAdmin()");
@@ -278,8 +278,9 @@ await test("e-mails du responsable et du suppleant : jamais modifies par le site
   // L'action n'ecrit que le resultat valide ; le formulaire n'envoie aucune adresse.
   const src = lire(ACTIONS);
   assert.match(src, /\.from\("conformite_reglages"\)\.update\(v\.maj\)/);
-  assert.ok(!/email/i.test(lire("app/admin/conformite/_components/ReglagesForm.tsx")));
-  assert.ok(!/email/i.test(lire("app/admin/conformite/_components/OrganisationForm.tsx")));
+  const formulaires = walk("app/admin/conformite/_components", /\.tsx$/).filter((f) => lire(f).includes("enregistrerReglagesAction("));
+  assert.ok(formulaires.length >= 2 && formulaires.some((f) => f.endsWith("ReglagesForm.tsx")), formulaires.join());
+  for (const f of formulaires) assert.ok(!/email/i.test(lire(f)), f);
 });
 
 await test("reglages : dates invalides ou futures refusees, version bornee", () => {

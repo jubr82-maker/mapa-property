@@ -369,10 +369,15 @@ await test("alerte interne : absente des donnees de l'ecran pour un non-responsa
 
 // Meme copie de next-intl que les ecrans (CommonJS, comme le programme des captures).
 const { NextIntlClientProvider } = createRequire(import.meta.url)("next-intl") as typeof import("next-intl");
+// Routeur inerte : les composants appellent useRouter() sans condition (IA104).
+const { AppRouterContext } = createRequire(import.meta.url)("next/dist/shared/lib/app-router-context.shared-runtime") as typeof import("next/dist/shared/lib/app-router-context.shared-runtime");
+const rien = () => {};
+const routeur = { back: rien, forward: rien, refresh: rien, push: rien, replace: rien, prefetch: rien };
 const messages = (loc: string) => JSON.parse(lire(`messages/${loc}.json`)) as Record<string, Record<string, unknown>>;
 const rendre = (v: DossierVue) =>
   renderToStaticMarkup(
-    createElement(NextIntlClientProvider as unknown as (p: Record<string, unknown>) => null, { locale: "fr", messages: messages("fr"), timeZone: "Europe/Luxembourg", onError: () => {} }, createElement(DossierView, v)),
+    createElement(NextIntlClientProvider as unknown as (p: Record<string, unknown>) => null, { locale: "fr", messages: messages("fr"), timeZone: "Europe/Luxembourg", onError: () => {} },
+      createElement(AppRouterContext.Provider as unknown as (p: Record<string, unknown>) => null, { value: routeur }, createElement(DossierView, v))),
   );
 
 await test("alerte interne : la ligne n'est rendue que pour le responsable ou le suppleant", async () => {

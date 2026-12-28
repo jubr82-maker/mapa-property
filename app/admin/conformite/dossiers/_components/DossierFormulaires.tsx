@@ -33,21 +33,9 @@ const ERREURS_CONNUES = new Set([
   "lecture", "contact", "confirmation", "pas_echu", "effacement_reserve", "effacement",
 ]);
 
-/** Rechargement de l'ecran apres un enregistrement (rendu statique des captures : sans routeur). */
-function useRafraichir(): () => void {
-  let routeur: { refresh: () => void } | null = null;
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    routeur = useRouter();
-  } catch {
-    routeur = null;
-  }
-  return () => (routeur ? routeur.refresh() : window.location.reload());
-}
-
 function useEnvoi() {
   const t = useTranslations("admin_dossier");
-  const rafraichir = useRafraichir();
+  const routeur = useRouter();
   const [enCours, demarrer] = useTransition();
   const [message, setMessage] = useState<Message>(null);
   const traduire = (code: string) => {
@@ -60,7 +48,7 @@ function useEnvoi() {
         const r = await fn();
         if (r.ok) {
           setMessage({ ok: true, texte: succes ? succes(r) : t("enregistre") });
-          rafraichir();
+          routeur.refresh();
         } else setMessage({ ok: false, texte: traduire(r.erreur) });
       } catch {
         setMessage({ ok: false, texte: t("erreurs.inconnu") });

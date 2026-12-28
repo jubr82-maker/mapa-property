@@ -11,7 +11,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { estTableChiffree, sceller } from "@/lib/conformite/chiffrement";
-import { erreurSchema, nomAVerifier, REGISTRES, validerLigneRegistre, validerReglages, type ErreurRegistre, type ErreurReglages } from "@/lib/conformite/ecrans/espace";
+import { aTerminer, COLONNE_FIN, dateValide, erreurSchema, estSlugRegistre, jourLux, nomAVerifier, REGISTRES, validerLigneRegistre, validerReglages, type ErreurRegistre, type ErreurReglages } from "@/lib/conformite/ecrans/espace";
 import { journaliser } from "@/lib/conformite/journal";
 import type { ListeSanctions } from "@/lib/conformite/listes";
 import { rechercherNom, SEUIL_PAR_DEFAUT } from "@/lib/conformite/sanctions/recherche";
@@ -118,7 +118,7 @@ export async function enregistrerReglagesAction(input: Record<string, unknown>):
 // Registres manuels
 // ---------------------------------------------------------------------------
 
-export type ResultatRegistre = { ok: true } | { ok: false; raison: "interdit" | ErreurRegistre | "affaire_introuvable" | "cle_absente" | "lecture" | "journal" | "sql" | "echec"; champ?: string };
+export type ResultatRegistre = { ok: true } | { ok: false; raison: "interdit" | ErreurRegistre | "affaire_introuvable" | "introuvable" | "date_future" | "cle_absente" | "lecture" | "journal" | "sql" | "echec"; champ?: string };
 
 /** Ajoute une ligne a un registre manuel (formations, controles, demandes, incidents, veille, reprise). */
 export async function ajouterLigneRegistreAction(registre: string, valeurs: Record<string, unknown>): Promise<ResultatRegistre> {
@@ -160,4 +160,41 @@ export async function ajouterLigneRegistreAction(registre: string, valeurs: Reco
     return { ok: false, raison: erreurSchema(error.code) ? "sql" : "echec" };
   }
   return { ok: true };
+}
+
+/**
+ * Termine une ligne : met sa date de fin (faite, corrigee, repondue, reprise
+ * le) quand elle est vide, jamais autre chose (audit IA23). Une date deja mise
+ * ne se remplace pas ; l'ancien etat d'une reprise reste au journal.
+ */
+export async function terminerLigneRegistreAction(registre: string, id: string, date: string): Promise<ResultatRegistre> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, raison: "interdit" };
+  const fin = estSlugRegistre(registre) ? COLONNE_FIN[registre] : undefined;
+  if (!estSlugRegistre(registre) || !fin) return { ok: false, raison: "registre" };
+  if (typeof id !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return { ok: false, raison: "introuvable" };
+  if (!dateValide(date)) return { ok: false, raison: "date", champ: fin };
+  if (date > jourLux(new Date())) return { ok: false, raison: "date_future", champ: fin };
+  const { table } = REGISTRES[registre];
+  const svc = supabaseService();
+  const { data, error: eL } = await svc.from(table).select("*").eq("id", id).maybeSingle();
+  if (eL) return { ok: false, raison: erreurSchema(eL.code) ? "sql" : "lecture" };
+  const ligne = data as Record<string, unknown> | null;
+  if (!ligne || !aTerminer(registre, ligne)) return { ok: false, raison: "introuvable" };
+  const reprise = registre === "reprise-dossiers";
+  const trace = await journaliser(svc, {
+    qui: admin.user.email ?? "inconnu",
+    objet: "registre",
+    action: "modification",
+    cible_id: id,
+    detail: `${table}:${fin}=${date}${reprise ? `;etat:${String(ligne.etat)}>complet` : ""}`,
+  });
+  if (!trace) return { ok: false, raison: "journal" };
+  // Terminee entre-temps ailleurs : aucune ligne changee, et l'ecran le dit.
+  const { data: faites, error } = await svc.from(table).update({ [fin]: date, ...(reprise ? { etat: "complet" } : {}) }).eq("id", id).is(fin, null).select("id");
+  if (error) {
+    console.error("[conformite/registre] fin de ligne impossible", { table, code: error.code });
+    return { ok: false, raison: erreurSchema(error.code) ? "sql" : "echec" };
+  }
+  return faites?.length ? { ok: true } : { ok: false, raison: "introuvable" };
 }

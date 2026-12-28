@@ -12,6 +12,7 @@ import { formatPrice } from "@/lib/format/numbers";
 import { REPONSES_PPE, RESULTATS_FILTRAGE, SIGNAUX, type ColonneSignal } from "@/lib/conformite/listes";
 import { ANCRE_CHAMP, PERSONNES_MAPA, type ChampManquant } from "@/lib/crm/fiche";
 import { MOTIFS_REFUS } from "@/lib/crm/kyc4-listes";
+import { DateField } from "@/components/ui/DateField";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { paysTries } from "@/lib/geo/pays";
 import {
@@ -242,7 +243,7 @@ function Expiration({ vue }: { vue: VueParcours }) {
       {etat ? <p className={etat === "valide" ? "pq-ok" : etat === "expiree" ? "pq-alerte" : "pq-attention"}>{t(`q.expiration.etats.${etat}`, { date: vue.details.piece.expiration_courte })}</p> : null}
       <label className="pq-champ">
         <span>{t("q.expiration.label")}</span>
-        <input className="pq-input" type="date" required value={v} onChange={(e) => setV(e.target.value)} />
+        <DateField inputClassName="pq-input" required ariaLabel={t("q.expiration.label")} value={v} onChange={setV} />
       </label>
       <div className="pq-rangee">
         <BoutonFerme enCours={enCours}>

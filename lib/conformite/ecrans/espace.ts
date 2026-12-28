@@ -597,6 +597,23 @@ export function estSlugRegistre(s: unknown): s is SlugRegistre {
   return typeof s === "string" && (SLUGS_REGISTRES as readonly string[]).includes(s);
 }
 
+/** Cle de traduction d'un registre (sans trait d'union). */
+export const cleRegistre = (slug: SlugRegistre): string => slug.replace(/-/g, "_");
+
+/** Date qui termine une ligne (audit IA23). Formations et incidents : rien a terminer. */
+export const COLONNE_FIN: Partial<Record<SlugRegistre, string>> = {
+  "controles-internes": "corrige_le",
+  "demandes-autorites": "repondue_le",
+  veille: "faite_le",
+  "reprise-dossiers": "repris_le",
+};
+
+/** La ligne attend-elle encore sa date de fin ? Controle conforme ou reprise impossible : non. */
+export function aTerminer(slug: SlugRegistre, ligne: Record<string, unknown>): boolean {
+  const fin = COLONNE_FIN[slug];
+  return !!fin && !ligne[fin] && ligne.resultat !== "conforme" && ligne.etat !== "impossible";
+}
+
 export const REF_DOSSIER = /^(A|KYC)-\d{4}-\d{4,}$/;
 export const REF_AFFAIRE = /^A-\d{4}-\d{4,}$/;
 
