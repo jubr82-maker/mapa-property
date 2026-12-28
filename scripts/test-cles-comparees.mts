@@ -9,7 +9,7 @@ import { randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AUCUNE_VALEUR, chargerCles, cheminDesCles, nomsTrouves } from "./security/cles-comparees";
+import { AUCUNE_VALEUR, chargerCles, cheminDesCles, fichierAffichable, nomsTrouves } from "./security/cles-comparees";
 
 let ok = 0;
 let ko = 0;
@@ -50,6 +50,34 @@ try {
     }
     assert.deepEqual(nomsTrouves(r.secrets, `rien ici, sauf la cle publique ${e}`), []);
   });
+  test("valeur longue (JSON, cle privee, plusieurs lignes) : trouvee sous toutes ses formes, la variable suivante aussi", () => {
+    const corps = Array.from({ length: 4 }, () => randomBytes(48).toString("base64"));
+    const titre = (m: string) => `-----${m} PRIVATE ${"KEY"}-----`;
+    const pem = [titre("BEGIN"), ...corps, titre("END"), ""].join("\n");
+    const json = JSON.stringify({ type: "service_account", private_key: pem });
+    const joli = JSON.stringify({ type: "service_account", private_key: pem }, null, 2);
+    const ecritures = [`'${json}'`, json, `"${json.replace(/[\\"]/g, "\\$&")}"`, `'${joli}'`, `"${joli}"`, `"${pem}"`, `"${pem.replace(/\n/g, "\\n")}"`];
+    for (const [i, ecrit] of ecritures.entries()) {
+      const apres = hasard();
+      writeFileSync(faux, `GA4_SERVICE_ACCOUNT_KEY=${ecrit}\nCRON_SECRET=${apres}\n`);
+      const r = chargerCles(env);
+      assert.deepEqual([[...r.secrets.keys()], r.nonComparees], [["GA4_SERVICE_ACCOUNT_KEY", "CRON_SECRET"], []], `ecriture ${i}`);
+      for (const copie of [json, joli, pem, corps[2]]) assert.deepEqual(nomsTrouves(r.secrets, `x ${copie} y`), ["GA4_SERVICE_ACCOUNT_KEY"], `ecriture ${i}`);
+      assert.deepEqual(nomsTrouves(r.secrets, `${titre("BEGIN")} service_account private_key`), [], `ecriture ${i}`);
+      assert.deepEqual(nomsTrouves(r.secrets, apres), ["CRON_SECRET"]);
+    }
+  });
+  test("valeur trop courte ou incomplete : son nom est dit, jamais passee sous silence", () => {
+    const [a, b, c, d] = [hasard(), hasard(), hasard(), hasard()];
+    writeFileSync(faux, [`SMTP_PASS=court`, `CRON_SECRET="${a}`, `PGPASSWORD=${b}"`, `OPENAI_APIKEY="${c}" # note`, "VIDE_KEY=", "GA4_SERVICE_ACCOUNT_KEY={", `  "private_key": "${d}"`, "}"].join("\n"));
+    const r = chargerCles(env);
+    assert.deepEqual(r.nonComparees, ["SMTP_PASS", "CRON_SECRET", "GA4_SERVICE_ACCOUNT_KEY"]);
+    for (const [v, nom] of [[a, "CRON_SECRET"], [b, "PGPASSWORD"], [c, "OPENAI_APIKEY"]]) assert.deepEqual(nomsTrouves(r.secrets, `x${v}x`), [nom]);
+    sansValeur(JSON.stringify(r.nonComparees), [a, b, c, d]);
+    // Une valeur dans le nom d'un fichier : le nom est cache.
+    sansValeur(fichierAffichable(r.secrets, `public/${b}.txt`), [b]);
+    assert.equal(fichierAffichable(r.secrets, "public/logo.svg"), "public/logo.svg");
+  });
   test("fichier absent, illisible ou sans cle : echec clair, sans chemin donne ni contenu", () => {
     const colle = hasard();
     const absent = chargerCles({ MAPA_FICHIER_CLES: join(dossier, colle), HOME: dossier });
@@ -67,13 +95,14 @@ try {
     // Les valeurs ne servent qu'a nomsTrouves : aucune autre lecture possible.
     const usages = suite.split("\n").filter((l) => l.includes("envSecrets")).map((l) => l.trim());
     assert.deepEqual(usages, [
-      "const { secrets: envSecrets, probleme } = chargerCles();",
-      "for (const nom of nomsTrouves(envSecrets, text)) hits.push(`${f} : valeur de ${nom}`);",
-      "for (const nom of nomsTrouves(envSecrets, text)) {",
+      "const { secrets: envSecrets, nonComparees, probleme } = chargerCles();",
+      "for (const nom of nomsTrouves(envSecrets, `${f}\\n${text}`)) hits.push(`${fichierAffichable(envSecrets, f)} : valeur de ${nom}`);",
+      "const f = fichierAffichable(envSecrets, chemin);",
+      "for (const nom of nomsTrouves(envSecrets, `${chemin}\\n${text}`)) hits.push(`${f} : valeur de ${nom}`);",
     ]);
     assert.ok(!/\.env\.local|dotenv|loadEnv/.test(suite));
     assert.equal(AUCUNE_VALEUR, "aucune valeur trouvée dans le dépôt ni le build");
-    assert.match(suite, /if \(probleme === null && depotLu && clientFiles\.length > 0 && valeursTrouvees === 0\) console\.log\(`Cles : \$\{AUCUNE_VALEUR\}`\);/);
+    assert.match(suite, /if \(probleme === null && nonComparees\.length === 0 && depotLu && clientFiles\.length > 0 && valeursTrouvees === 0\) console\.log\(`Cles : \$\{AUCUNE_VALEUR\}`\);/);
     const code = readFileSync(join(import.meta.dirname, "security/cles-comparees.ts"), "utf8");
     assert.ok(!/console\.|process\.std|\.message|writeFile/.test(code),"le module n'ecrit rien lui-meme");
   });

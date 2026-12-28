@@ -18,24 +18,58 @@ export function cheminDesCles(env: Env = process.env): string {
   return env.MAPA_FICHIER_CLES?.trim() || path.join(env.HOME ?? "", "Coffre-MAPA", "mapa.env");
 }
 
-/** Noms et valeurs secretes. Le resultat reste en memoire : ne jamais l'afficher. */
-function secretsDuTexte(texte: string): Map<string, string> {
-  const secrets = new Map<string, string>();
-  for (const ligne of texte.split(/\r?\n/)) {
-    const m = ligne.match(/^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*(.*)$/);
-    if (!m || m[1].startsWith("NEXT_PUBLIC_")) continue;
-    // Liste commune (lib/security/motifs-cles.mjs), plus toute terminaison de
-    // cle : SALT et les identifiants R2 etaient oublies (H13).
-    if (!NOMS_CLES_SECRETES.includes(m[1]) && !/(?:^|_)(SECRET|KEY|KEY_ID|TOKEN|PASSWORD|PASS|SALT|DB_URL|DATABASE_URL)$/.test(m[1])) continue;
-    const brut = m[2].trim();
-    const entreGuillemets = brut.match(/^(["'])(.*?)\1/);
-    const valeur = entreGuillemets ? entreGuillemets[2] : brut.replace(/\s+#.*$/, "");
-    if (valeur.length >= 12) secrets.set(m[1], valeur);
-  }
-  return secrets;
+/** Textes a chercher pour chaque nom. Reste en memoire : ne jamais l'afficher. */
+type Secrets = Map<string, string[]>;
+
+/** Valeur entre guillemets, sur une ou plusieurs lignes ; null si elle n'est pas fermee. */
+function entreGuillemets(brut: string, suivantes: string[]): string | null {
+  const fin = brut[0] === '"' ? /^((?:\\[\s\S]|[^\\])*?)"[ \t]*(?:#.*)?(?:\n|$)/ : /^([\s\S]*?)'[ \t]*(?:#.*)?(?:\n|$)/;
+  const valeur = [brut.slice(1), ...suivantes].join("\n").match(fin)?.[1];
+  // Une autre variable au milieu : le guillemet fermant est le sien.
+  const autre = valeur?.split("\n").slice(1).some((l) => /^\s*(?:export\s+)?[A-Z0-9_]+\s*=(?!=|\s*$)/.test(l));
+  return valeur === undefined || autre ? null : valeur;
 }
 
-export type ClesChargees = { secrets: Map<string, string>; probleme: string | null };
+/** Formes sous lesquelles une valeur peut etre recopiee ; vide si rien n'est assez long. */
+function formes(valeurs: string[]): string[] {
+  const toutes = valeurs.flatMap((v) => {
+    // Cle privee (seule ou dans un JSON) : chaque ligne de son contenu, sauf la
+    // premiere, dont le debut est commun a toutes les cles.
+    const cle = v.replace(/(?:\\+r)?\\+n/g, "\n").match(/-----BEGIN [A-Z ]*PRIVATE KEY-----([\s\S]*?)-----END/)?.[1];
+    return [v, v.replace(/\\(["'\\$])/g, "$1"), ...(cle?.split(/\s+/).filter((l) => l.length >= 40).slice(1) ?? [])];
+  });
+  return [...new Set(toutes)].filter((v) => v.length >= 12 && !/^-----BEGIN [A-Z ]+-----$/.test(v));
+}
+
+function lireTexte(texte: string): { secrets: Secrets; nonComparees: string[] } {
+  const secrets: Secrets = new Map();
+  const nonComparees = new Set<string>();
+  const lignes = texte.replace(/^\uFEFF/, "").split(/\r?\n/);
+  for (let i = 0; i < lignes.length; i++) {
+    const m = lignes[i].match(/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*)$/);
+    if (!m) continue;
+    const [nom, brut] = [m[1], m[2].trim()];
+    const guillemet = /^["']/.test(brut);
+    const complete = guillemet ? entreGuillemets(brut, lignes.slice(i + 1)) : null;
+    // Les lignes d'une longue valeur ne sont pas des variables.
+    if (complete) i += complete.split("\n").length - 1;
+    // Liste commune (lib/security/motifs-cles.mjs), plus toute terminaison de
+    // cle : SALT et les identifiants R2 etaient oublies (H13).
+    const secrete = NOMS_CLES_SECRETES.includes(nom) || /(SECRET|KEY|KEY_ID|TOKEN|PASSWORD|PASS|SALT|DB_URL|DATABASE_URL)$/.test(nom);
+    if (nom.startsWith("NEXT_PUBLIC_") || !secrete || !brut || /^(""|''|#.*)$/.test(brut)) continue;
+    // Toutes les lectures possibles de la ligne : dans le doute, tout est cherche.
+    const lues = [brut.replace(/^["']|["']$/g, ""), brut.replace(/\s+#.*$/, "").replace(/^["']|["']$/g, ""), brut.match(/^(["'])(.*?)\1/)?.[2] ?? ""];
+    const textes = formes(complete === null ? lues : [complete, ...lues]);
+    // Valeur etalee sur plusieurs lignes sans guillemets, ou jamais fermee.
+    const incomplete = guillemet ? complete === null : (/^[{[]/.test(brut) && !/[}\]]\s*(?:#.*)?$/.test(brut)) || (brut.includes("-----BEGIN") && !brut.includes("-----END"));
+    if (textes.length) secrets.set(nom, [...(secrets.get(nom) ?? []), ...textes]);
+    if (!textes.length || incomplete) nonComparees.add(nom);
+  }
+  return { secrets, nonComparees: [...nonComparees] };
+}
+
+/** `nonComparees` : noms dont la valeur est trop courte (moins de 12 caracteres) ou incomplete. */
+export type ClesChargees = { secrets: Secrets; nonComparees: string[]; probleme: string | null };
 
 /** Lit le fichier de cles. `probleme` : phrase fixe, sans chemin ni contenu. */
 export function chargerCles(env: Env = process.env): ClesChargees {
@@ -47,13 +81,18 @@ export function chargerCles(env: Env = process.env): ClesChargees {
     texte = fs.readFileSync(cheminDesCles(env), "utf8");
   } catch (e) {
     const absent = (e as { code?: string } | null)?.code === "ENOENT";
-    return { secrets: new Map(), probleme: `fichier de cles ${absent ? "absent" : "illisible"} (${ou}) : ${suite}. Donner le bon chemin dans MAPA_FICHIER_CLES` };
+    return { secrets: new Map(), nonComparees: [], probleme: `fichier de cles ${absent ? "absent" : "illisible"} (${ou}) : ${suite}. Donner le bon chemin dans MAPA_FICHIER_CLES` };
   }
-  const secrets = secretsDuTexte(texte);
-  return { secrets, probleme: secrets.size ? null : `aucune cle reconnue dans le fichier (${ou}) : ${suite}. Une ligne par cle attendue : NOM=valeur` };
+  const { secrets, nonComparees } = lireTexte(texte);
+  return { secrets, nonComparees, probleme: secrets.size ? null : `aucune cle reconnue dans le fichier (${ou}) : ${suite}. Une ligne par cle attendue : NOM=valeur` };
 }
 
 /** NOMS des variables dont la valeur est dans ce texte, jamais la valeur. */
-export function nomsTrouves(secrets: Map<string, string>, texte: string): string[] {
-  return [...secrets].filter(([, valeur]) => texte.includes(valeur)).map(([nom]) => nom);
+export function nomsTrouves(secrets: Secrets, texte: string): string[] {
+  return [...secrets].filter(([, textes]) => textes.some((t) => texte.includes(t))).map(([nom]) => nom);
+}
+
+/** Nom de fichier a afficher : cache si une valeur en fait partie. */
+export function fichierAffichable(secrets: Secrets, fichier: string): string {
+  return nomsTrouves(secrets, fichier).length ? "un fichier dont le nom contient une valeur (nom cache)" : fichier;
 }

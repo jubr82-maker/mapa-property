@@ -23,7 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { creerMoteur } from "./moteur";
-import { AUCUNE_VALEUR, chargerCles, nomsTrouves } from "./cles-comparees";
+import { AUCUNE_VALEUR, chargerCles, fichierAffichable, nomsTrouves } from "./cles-comparees";
 import { methodesExportees, PAGES_CONNEXION } from "./gardes.mjs";
 
 const ROOT = path.resolve(__dirname, "../..");
@@ -38,14 +38,15 @@ const hasBuild = fs.existsSync(path.join(ROOT, ".next/BUILD_ID"));
 async function partiesDuBuild(s: Statique) {
   // Fichier de Julien : MAPA_FICHIER_CLES, sinon le coffre (cles-comparees.ts).
   // Seuls des noms de variables et de fichiers sortent, jamais une valeur.
-  const { secrets: envSecrets, probleme } = chargerCles();
+  const { secrets: envSecrets, nonComparees, probleme } = chargerCles();
+  if (nonComparees.length) console.log(`Cles NON comparees en entier (valeur de moins de 12 caracteres, ou sur plusieurs lignes sans guillemets) : ${nonComparees.join(", ")}`);
   let depotLu = false;
   let valeursTrouvees = 0;
   await partie("G. Secrets dans le depot (fichier de cles)", () => {
     check("valeurs du fichier de cles comparees au depot et au build", probleme === null, probleme ?? undefined);
     const hits: string[] = [];
     const lus = s.textesSuivis(execFileSync("git", ["ls-files", "-z"], { cwd: ROOT }).toString().split("\0").filter(Boolean), (f, text) => {
-      for (const nom of nomsTrouves(envSecrets, text)) hits.push(`${f} : valeur de ${nom}`);
+      for (const nom of nomsTrouves(envSecrets, `${f}\n${text}`)) hits.push(`${fichierAffichable(envSecrets, f)} : valeur de ${nom}`);
     });
     depotLu = lus > 1000;
     valeursTrouvees += hits.length;
@@ -61,18 +62,17 @@ async function partiesDuBuild(s: Statique) {
     ];
     check("fichiers servis au navigateur trouves", clientFiles.length > 0);
     const hits: string[] = [];
-    for (const f of clientFiles) {
-      const text = read(f);
-      for (const nom of nomsTrouves(envSecrets, text)) {
-        valeursTrouvees++;
-        hits.push(`${f} : valeur de ${nom}`);
-      }
+    for (const chemin of clientFiles) {
+      const text = read(chemin);
+      const f = fichierAffichable(envSecrets, chemin);
+      for (const nom of nomsTrouves(envSecrets, `${chemin}\n${text}`)) hits.push(`${f} : valeur de ${nom}`);
       for (const role of s.jwtRoles(text)) if (role !== "anon") hits.push(`${f} : JWT role=${role}`);
       for (const [label, re] of s.SECRET_PATTERNS) if (re.test(text)) hits.push(`${f} : ${label}`);
     }
     check(`aucune cle serveur dans ${clientFiles.length} fichiers servis au navigateur`, hits.length === 0, hits.slice(0, 10).join(" ; "));
     // Dit seulement quand tout a vraiment ete compare.
-    if (probleme === null && depotLu && clientFiles.length > 0 && valeursTrouvees === 0) console.log(`Cles : ${AUCUNE_VALEUR}`);
+    valeursTrouvees += hits.length;
+    if (probleme === null && nonComparees.length === 0 && depotLu && clientFiles.length > 0 && valeursTrouvees === 0) console.log(`Cles : ${AUCUNE_VALEUR}`);
   });
 
   if (!hasBuild) return;
