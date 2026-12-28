@@ -36,7 +36,8 @@ export const PAGES_CONFORMITE: readonly AideDePage[] = [
     questions: [
       { question: "Que veut dire KYC ?", reponse: "C'est la vérification du client : qui il est, d'où vient l'argent, et si l'agence peut travailler avec lui.", lexique: "kyc" },
       { question: "Que veut dire « 5 sur 8 » ?", reponse: "Un dossier a 8 parties, de A à H. Ici, 5 sont « Fait » ou « Sans objet ». Il en reste 3." },
-      { question: "D'où viennent les rappels ?", reponse: "Ils arrivent seuls : une recherche de plus de 30 jours à la date de l'acte, une revue dans les 30 jours, ou une pièce d'identité qui expire dans les 60 jours." },
+      { question: "D'où viennent les rappels ?", reponse: "Ils arrivent seuls : une recherche de plus de 30 jours à la date de l'acte, une revue dans les 30 jours, une pièce d'identité qui expire dans les 60 jours, ou la fin de la durée de conservation." },
+      { question: "Que fait le filtre « À effacer » ?", reponse: "Il montre les dossiers dont la durée de conservation est finie. Rien ne s'efface tout seul : tu tapes la référence pour confirmer, un dossier à la fois. Vois d'abord avec le responsable du contrôle." },
       { question: "Quelqu'un voit-il que j'ouvre un dossier ?", reponse: "Oui. Chaque ouverture écrit une ligne dans le journal des accès. N'ouvre que les dossiers dont tu as besoin.", lien: { href: "/admin/conformite/journal", texte: "Voir le journal des accès" } },
     ],
   },
@@ -52,7 +53,7 @@ export const PAGES_CONFORMITE: readonly AideDePage[] = [
     ],
     questions: [
       { question: "Dois-je utiliser cet écran ou « Parcours en questions » ?", reponse: "Les deux remplissent le même dossier. Le parcours pose une question à la fois : commence par lui si tu débutes. Cet écran montre tout d'un coup." },
-      { question: "Quel fichier puis-je déposer ?", reponse: "Un PDF, une photo JPEG ou PNG, de 10\u00a0Mo au plus. Le fichier est protégé avant d'être rangé." },
+      { question: "Quel fichier puis-je déposer ?", reponse: "Un PDF, une photo JPEG ou PNG, de 4\u00a0Mo au plus. Le fichier est protégé avant d'être rangé." },
       { question: "Un nom ressemble à celui de mon client, que faire ?", reponse: "Ouvre « Voir la correspondance » et compare les deux fiches. Une ressemblance n'est pas une preuve. En cas de doute, demande au responsable du contrôle." },
       { question: "Quel niveau de risque choisir ?", reponse: "L'aide ne choisit pas pour toi. Réponds aux 8 signaux : l'écran propose un niveau et ferme ceux qui ne sont pas possibles. Écris ensuite ta justification." },
       { question: "Pourquoi l'origine des fonds est-elle « Sans objet » ?", reponse: "La question vise la personne qui paie. Elle est donc classée toute seule pour un vendeur, un bailleur, un mandataire ou un loyer de moins de 10\u00a0000\u00a0€ par mois." },
@@ -130,7 +131,7 @@ export const PAGES_CONFORMITE: readonly AideDePage[] = [
     but: "Noter à la main les formations, contrôles, demandes, incidents ou textes que l'agence doit pouvoir montrer.",
     etapes: ["Lis la consigne au-dessus du formulaire.", "Remplis les champs marqués d'une étoile.", "Enregistre : la ligne s'ajoute à la liste en dessous."],
     questions: [
-      { question: "Puis-je corriger une ligne ?", reponse: "Non, pas depuis cet écran. Relis bien avant d'enregistrer. En cas d'erreur, ajoute une nouvelle ligne qui corrige la première." },
+      { question: "Puis-je corriger une ligne ?", reponse: "Non. En cas d'erreur, ajoute une nouvelle ligne qui corrige la première. Tu peux seulement noter la date de fin d'une ligne, avec « Marquer comme fait »." },
       { question: "Puis-je écrire le nom d'un client ?", reponse: "Non. Écris seulement sa référence, par exemple KYC-2026-0001 pour un dossier ou A-2026-0001 pour une affaire." },
       { question: "Pourquoi ma ligne est-elle refusée ?", reponse: "Un champ manque ou n'est pas valable, et son nom est entre parenthèses. Une notification à la CNPD demande sa date. Une reprise « Impossible » demande un motif." },
       { question: "Où vont ces lignes ?", reponse: "Dans l'export des registres, que l'espace conformité prépare en Excel.", lien: { href: "/admin/conformite", texte: "Ouvrir l'espace conformité" } },
