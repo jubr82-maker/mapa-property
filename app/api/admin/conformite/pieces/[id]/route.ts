@@ -25,7 +25,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const piece = await ouvrirPiece(svc, admin.user.email ?? "inconnu", id);
   if (!piece.ok) {
-    const status = piece.erreur === "journal" ? 503 : 404;
+    const status = piece.erreur === "journal" ? 503 : piece.erreur === "lecture" ? 503 : 404;
     return NextResponse.json({ ok: false, erreur: piece.erreur }, { status, headers: NO_STORE });
   }
   const chemin = typeof piece.valeur.fichier_chemin === "string" ? piece.valeur.fichier_chemin : "";

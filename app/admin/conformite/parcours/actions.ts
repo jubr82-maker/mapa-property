@@ -73,7 +73,8 @@ export async function deposerDocumentAction(form: FormData): Promise<RetourParco
   if (question === "rbe") {
     let ref: string | null = d.societeId === d.contactId ? d.contactRef : null;
     if (!ref && d.societeId) {
-      const { data: s } = await svc.from("crm_contacts").select("reference").eq("id", d.societeId).maybeSingle();
+      const { data: s, error: eS } = await svc.from("crm_contacts").select("reference").eq("id", d.societeId).maybeSingle();
+      if (eS) return { ok: false, erreur: "lecture" };
       ref = s ? String((s as { reference: string }).reference) : null;
     }
     if (!ref) return { ok: false, erreur: "introuvable" };

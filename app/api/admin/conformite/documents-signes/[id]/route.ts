@@ -22,7 +22,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!UUID.test(id)) return NextResponse.json({ ok: false, erreur: "saisie" }, { status: 400, headers: NO_STORE });
   const svc = supabaseService();
 
-  const { data: ligne } = await svc.from("conformite_documents_signes").select("id,document,signe_le,fichier_chemin").eq("id", id).maybeSingle();
+  const { data: ligne, error: eLigne } = await svc.from("conformite_documents_signes").select("id,document,signe_le,fichier_chemin").eq("id", id).maybeSingle();
+  if (eLigne) return NextResponse.json({ ok: false, erreur: "lecture" }, { status: 503, headers: NO_STORE });
   if (!ligne || typeof ligne.fichier_chemin !== "string") return NextResponse.json({ ok: false, erreur: "introuvable" }, { status: 404, headers: NO_STORE });
   const trace = await journaliser(svc, { qui: admin.user.email ?? "inconnu", objet: "registre", action: "ouverture", cible_id: id, detail: `document_signe:${String(ligne.document)}` });
   if (!trace) return NextResponse.json({ ok: false, erreur: "journal" }, { status: 503, headers: NO_STORE });

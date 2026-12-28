@@ -99,9 +99,14 @@ const XML_UE = lire("scripts/exemples/exemple-liste-ue.xml");
 const XML_ONU = lire("scripts/exemples/exemple-liste-onu.xml");
 const messages = (l: string) => JSON.parse(lire(`messages/${l}.json`)) as Record<string, Record<string, unknown>>;
 const { NextIntlClientProvider } = createRequire(import.meta.url)("next-intl") as typeof import("next-intl");
+// Routeur inerte : les composants appellent useRouter() sans condition (IA104).
+const { AppRouterContext } = createRequire(import.meta.url)("next/dist/shared/lib/app-router-context.shared-runtime") as typeof import("next/dist/shared/lib/app-router-context.shared-runtime");
+const vide = () => {};
+const routeur = { back: vide, forward: vide, refresh: vide, push: vide, replace: vide, prefetch: vide };
 const rendre = (v: import("../lib/conformite/ecrans/dossier").DossierVue) =>
   renderToStaticMarkup(
-    createElement(NextIntlClientProvider as unknown as (p: Record<string, unknown>) => null, { locale: "fr", messages: messages("fr"), timeZone: "Europe/Luxembourg", onError: () => {} }, createElement(DossierView, v)),
+    createElement(NextIntlClientProvider as unknown as (p: Record<string, unknown>) => null, { locale: "fr", messages: messages("fr"), timeZone: "Europe/Luxembourg", onError: () => {} },
+      createElement(AppRouterContext.Provider as unknown as (p: Record<string, unknown>) => null, { value: routeur }, createElement(DossierView, v))),
   ).replace(/<span class="mot-entier-souple">([^<]*)<\/span>/g, "$1");
 
 // ---------------------------------------------------------------------------

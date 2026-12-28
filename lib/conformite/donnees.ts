@@ -17,6 +17,7 @@ import {
   estDans, LANGUES, ROLES, SOURCES_CONTACT, TYPES_AFFAIRE, TYPES_CONTACT,
   type Langue, type Role, type SourceContact, type TypeAffaire, type TypeContact,
 } from "@/lib/conformite/listes";
+import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { DETAILS_VIDES, detailsDepuisLigne, type DetailsAffaire } from "@/lib/crm/affaire-details";
 import { raisonsBlocageDetail, texteRaison, type PartieEtat, type RaisonBlocage, type Signature } from "@/lib/conformite/regles";
 
@@ -161,7 +162,8 @@ export async function ouvrirDossier(svc: SupabaseClient, qui: string, dossierId:
 
 export async function ouvrirPiece(svc: SupabaseClient, qui: string, pieceId: string): Promise<Resultat<Record<string, unknown>>> {
   const { data, error } = await svc.from("kyc_pieces").select("*, kyc_dossiers(reference)").eq("id", pieceId).maybeSingle();
-  if (error || !data) return { ok: false, erreur: "introuvable" };
+  if (error) return { ok: false, erreur: "lecture" };
+  if (!data) return { ok: false, erreur: "introuvable" };
   const dossierRef = (data as { kyc_dossiers?: { reference?: string } | null }).kyc_dossiers?.reference ?? null;
   if (!(await journaliser(svc, { qui, objet: "piece", action: "ouverture", cible_id: pieceId, cible_reference: dossierRef, detail: String((data as { type_piece?: string }).type_piece ?? "") }))) return { ok: false, erreur: "journal" };
   return { ok: true, valeur: data as Record<string, unknown> };
@@ -273,7 +275,9 @@ export async function chargerAffaire(svc: SupabaseClient, affaireId: string): Pr
       filtrages: ((dossier?.kyc_filtrages as { source: string; fait_le: string; resultat: string }[]) ?? []),
     };
   });
-  const details = await chargerDetailsAffaire(svc, affaireId);
+  const details = await lireDetails(svc, affaireId);
+  // Panne : les documents ne partent pas avec une adresse ou une date qui manque.
+  if (!details) return { ok: false, erreur: "lecture" };
   return {
     ok: true,
     valeur: {
@@ -296,9 +300,18 @@ export async function chargerAffaire(svc: SupabaseClient, affaireId: string): Pr
 /** Colonnes de crm_affaires lues pour les documents exacts (SQL 55). */
 export const COLONNES_DETAILS = "bien_rue,bien_code_postal,bien_localite,bien_pays,compromis_etat,date_acte_prevue,acte_precision,champs_inconnus";
 
-/** Details d'une affaire (SQL 55) ; SQL absent : details vides, jamais d'erreur. */
+/** Details d'une affaire (SQL 55) ; SQL absent ou panne : details vides, jamais d'erreur. */
 export async function chargerDetailsAffaire(svc: SupabaseClient, affaireId: string): Promise<DetailsAffaire> {
+  return (await lireDetails(svc, affaireId)) ?? { ...DETAILS_VIDES, sql55: false };
+}
+
+/** null : lecture en panne (SQL 55 absent : details vides). */
+async function lireDetails(svc: SupabaseClient, affaireId: string): Promise<DetailsAffaire | null> {
   const { data, error } = await svc.from("crm_affaires").select(COLONNES_DETAILS).eq("id", affaireId).maybeSingle();
+  if (error && !sqlAbsent(error)) {
+    console.error("[conformite/donnees] details de l'affaire illisibles", { code: error.code });
+    return null;
+  }
   if (error || !data) return { ...DETAILS_VIDES, sql55: !error };
   try {
     return detailsDepuisLigne(ouvrir("crm_affaires", data as unknown as Record<string, unknown>) as Record<string, unknown>);

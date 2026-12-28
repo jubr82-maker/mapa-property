@@ -16,7 +16,7 @@ import type { ListeSanctions } from "@/lib/conformite/listes";
 import { rechercherNom, SEUIL_PAR_DEFAUT } from "@/lib/conformite/sanctions/recherche";
 import type { EntreeSanctions } from "@/lib/conformite/sanctions/types";
 import { estRefContact, sqlAbsent } from "@/lib/crm/contacts-outils";
-import { lireContactParReference, type ContactLu } from "@/lib/crm/contacts";
+import { lireContactOuPanne, lireContactParReference, type ContactLu } from "@/lib/crm/contacts";
 import {
   classerCorrespondance, controleAncien, lignePaysRisque, lignePersonnesLiees, lignePiece, lignePpe, lignePresse, ligneFiche, ligneFonds, lienArticleValide, composerNotePresse,
   ligneRbe, ligneSanctions, ligneSanctionsLu, MOTIFS_PAS_LUI, pireEtat, trierLignes, validationPossible,
@@ -292,8 +292,9 @@ export async function lancerControles(
   opts: { maintenant?: Date; profondeur?: number } = {},
 ): Promise<Resultat<ResultatControles>> {
   if (!estRefContact(ref)) return { ok: false, erreur: "reference" };
-  const lu = await lireContactParReference(svc, ref);
-  if (!lu) return { ok: false, erreur: "introuvable" };
+  const lecture = await lireContactOuPanne(svc, ref);
+  if (!lecture.ok) return lecture;
+  const lu = lecture.valeur;
   if (!lu.sql54) return { ok: false, erreur: "sql54" };
   const c = lu.contact;
   if (c.fusionne_dans) return { ok: false, erreur: "fusionne" };
@@ -313,11 +314,15 @@ export async function lancerControles(
     console.error("[crm/controles] resultat non enregistre", { code: error.code });
     return { ok: false, erreur: sqlAbsent(error) ? "sql54" : "ecriture" };
   }
-  await svc.from("crm_contacts").update({ dernier_controle_le: faitLe, dernier_controle_etat: etat, empreinte_controle: calcul.empreinte }).eq("id", c.id);
+  const { error: eMaj } = await svc.from("crm_contacts").update({ dernier_controle_le: faitLe, dernier_controle_etat: etat, empreinte_controle: calcul.empreinte }).eq("id", c.id);
+  if (eMaj) console.error("[crm/controles] dernier etat non reporte sur la fiche", { code: eMaj.code });
   let validationRetiree = false;
-  if (c.valide_le && etat !== "ok") {
+  const aRetirer = !!c.valide_le && etat !== "ok";
+  if (aRetirer) {
     validationRetiree = await retirerValidation(svc, qui, c, declencheur === "nouvelle_liste" ? "nouvelle_liste" : declencheur === "modification" ? "modification" : "controle", maintenant);
   }
+  // Fiche encore a l'ancien etat, ou client encore « valide » a tort : jamais annonce comme fait (I178).
+  if (eMaj || (aRetirer && !validationRetiree)) return { ok: false, erreur: "ecriture" };
   return { ok: true, valeur: { controleId: String((data as Brut).id), etat, lignes: calcul.lignes, fait_le: faitLe, validationRetiree } };
 }
 
@@ -334,7 +339,8 @@ async function retirerValidation(svc: SupabaseClient, qui: string, c: ContactLu,
     console.error("[crm/controles] validation non retiree", { code: error.code });
     return false;
   }
-  await svc.from("crm_validations").update({ retire_le: le, retire_motif: motif }).eq("contact_id", c.id).is("retire_le", null);
+  const { error: eReg } = await svc.from("crm_validations").update({ retire_le: le, retire_motif: motif }).eq("contact_id", c.id).is("retire_le", null);
+  if (eReg) console.error("[crm/controles] retrait non note au registre", { code: eReg.code });
   await journaliser(svc, { qui, objet: "contact", action: "modification", cible_id: c.id, cible_reference: c.reference, detail: `validation_retiree:${motif}` });
   return true;
 }
@@ -348,9 +354,10 @@ export async function validerClient(svc: SupabaseClient, qui: string, ref: strin
   const r = await lancerControles(svc, qui, ref, "bouton", opts);
   if (!r.ok) return r;
   if (!validationPossible(r.valeur.lignes)) return { ok: false, erreur: "controles_pas_verts" };
-  const lu = await lireContactParReference(svc, ref);
-  if (!lu) return { ok: false, erreur: "introuvable" };
-  const le = (opts.maintenant ?? new Date()).toISOString();
+  const lecture = await lireContactOuPanne(svc, ref);
+  if (!lecture.ok) return lecture;
+  const lu = lecture.valeur;
+  const le =(opts.maintenant ?? new Date()).toISOString();
   // Registre d'abord : pas de « Client valide » sans ligne au registre.
   const { error: e2 } = await svc.from("crm_validations").insert({ contact_id: lu.contact.id, valide_le: le, valide_par: par, saisi_par: qui, controle_id: r.valeur.controleId });
   if (e2) return { ok: false, erreur: sqlAbsent(e2) ? "sql54" : "ecriture" };
@@ -374,8 +381,9 @@ export async function revoirSanction(
   if (typeof r.identifiant !== "string" || !r.identifiant || r.identifiant.length > 200) return { ok: false, erreur: "saisie" };
   if (r.decision === "faux_positif" && !(MOTIFS_PAS_LUI as readonly string[]).includes(String(r.motif))) return { ok: false, erreur: "motif" };
   if (r.decision !== "faux_positif" && r.decision !== "confirme") return { ok: false, erreur: "saisie" };
-  const lu = await lireContactParReference(svc, ref);
-  if (!lu) return { ok: false, erreur: "introuvable" };
+  const lecture = await lireContactOuPanne(svc, ref);
+  if (!lecture.ok) return lecture;
+  const lu = lecture.valeur;
   let l: Awaited<ReturnType<typeof listeActive>>;
   try {
     l = await listeActive(svc, r.liste);
@@ -410,8 +418,9 @@ export async function enregistrerManuel(
   // Article negatif trouve : la note est le lien de l'article, verifie comme une adresse web.
   const lien = m.controle === "presse" && m.resultat === "a_signaler" ? lienArticleValide(m.note) : null;
   if (m.controle === "presse" && m.resultat === "a_signaler" && !lien) return { ok: false, erreur: "lien" };
-  const lu = await lireContactParReference(svc, ref);
-  if (!lu) return { ok: false, erreur: "introuvable" };
+  const lecture = await lireContactOuPanne(svc, ref);
+  if (!lecture.ok) return lecture;
+  const lu = lecture.valeur;
   if (m.controle === "presse") {
     // Ancienne note libre deja enregistree : gardee a la suite (rien n'est perdu).
     let existante: string | null = null;
@@ -473,6 +482,7 @@ export async function apresModification(svc: SupabaseClient, qui: string, ref: s
 /** Societes validees dont la fiche (chiffree) cite ce contact comme representant ou beneficiaire. */
 async function societesValideesLiees(svc: SupabaseClient, ref: string): Promise<ContactLu[]> {
   const { data, error } = await svc.from("crm_contacts").select("reference").eq("type_contact", "societe").not("valide_le", "is", null).is("fusionne_dans", null).limit(500);
+  if (error) console.error("[crm/controles] societes liees illisibles, leur validation n'est pas revue", { code: error.code });
   if (error || !data) return [];
   const out: ContactLu[] = [];
   for (const r of data as Brut[]) {
@@ -486,7 +496,8 @@ async function societesValideesLiees(svc: SupabaseClient, ref: string): Promise<
 /** Ouverture d'une affaire : chaque partie est recontrolee si besoin (avant l'acte). */
 export async function relancerPartiesAvantActe(svc: SupabaseClient, qui: string, affaireId: string): Promise<void> {
   try {
-    const { data } = await svc.from("crm_parties").select("contact_id").eq("affaire_id", affaireId).limit(20);
+    const { data, error } = await svc.from("crm_parties").select("contact_id").eq("affaire_id", affaireId).limit(20);
+    if (error) console.error("[crm/controles] parties illisibles avant l'acte", { code: error.code });
     const ids = [...new Set(((data as Brut[] | null) ?? []).map((p) => String(p.contact_id)))];
     if (!ids.length) return;
     const { data: cs } = await svc.from("crm_contacts").select("reference").in("id", ids);

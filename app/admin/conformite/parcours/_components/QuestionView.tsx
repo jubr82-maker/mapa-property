@@ -9,7 +9,8 @@ import { useTranslations } from "next-intl";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { formatPrice } from "@/lib/format/numbers";
-import { REPONSES_PPE, RESULTATS_FILTRAGE, SIGNAUX, type ColonneSignal } from "@/lib/conformite/listes";
+import { fichierTropGros } from "@/lib/conformite/ecrans/signatures";
+import { REPONSES_PPE,RESULTATS_FILTRAGE, SIGNAUX, type ColonneSignal } from "@/lib/conformite/listes";
 import { ANCRE_CHAMP, PERSONNES_MAPA, type ChampManquant } from "@/lib/crm/fiche";
 import { MOTIFS_REFUS } from "@/lib/crm/kyc4-listes";
 import { DateField } from "@/components/ui/DateField";
@@ -399,7 +400,8 @@ function Depot({ vue, code, type, apres }: { vue: VueParcours; code: CodeQuestio
         form.set("dossierId", vue.dossierId);
         form.set("question", code);
         form.set("typePiece", type);
-        envoyer(() => deposerDocumentAction(form), apres);
+        // Trop gros : dit avant l'envoi, l'hebergeur coupe la requete sans message clair (IA21).
+        envoyer(async () => (fichierTropGros(form.get("fichier")) ? { ok: false, erreur: "fichier_trop_gros" } : deposerDocumentAction(form)), apres);
       }}
     >
       <label className="pq-champ">
@@ -573,7 +575,7 @@ function Filtrage({ vue }: { vue: VueParcours }) {
             const form = new FormData(e.currentTarget);
             form.set("dossierId", vue.dossierId);
             form.set("contactId", vue.contact.id);
-            ppe.envoyer(() => enregistrerPpeAction(form), "rester");
+            ppe.envoyer(async () => (fichierTropGros(form.get("preuve")) ? { ok: false, erreur: "preuve_trop_grosse" } : enregistrerPpeAction(form)), "rester");
           }}
         >
           <p className="pq-note">{t("q.filtrage.ppe_aide")}</p>

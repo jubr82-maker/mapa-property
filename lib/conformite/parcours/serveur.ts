@@ -24,7 +24,7 @@ import {
   type TypeAffaire, type TypePiece,
 } from "@/lib/conformite/listes";
 import { prochaineRevue } from "@/lib/conformite/regles";
-import { lireContactParReference } from "@/lib/crm/contacts";
+import { lireContactOuPanne, lireContactParReference } from "@/lib/crm/contacts";
 import { etatFiche, validerClient } from "@/lib/crm/controles";
 import { champsManquants, dans, dateExiste, PERSONNES_MAPA, TYPES_PIECE_ID, validerFiche, type FicheComplete } from "@/lib/crm/fiche";
 import { lignesBloquantes } from "@/lib/crm/kyc4";
@@ -156,12 +156,15 @@ export async function chargerParcours(svc: SupabaseClient, qui: string, referenc
   const manquants = champsManquants(etatFiche(c)).filter((m) => IDENTITE.includes(m));
 
   // Societe : celle du client ou celle qu'il represente (extrait RBE sur sa fiche).
-  const { data: partie } = await svc.from("crm_parties").select("affaire_id,societe_representee_id").eq("id", x.partie_id as string).maybeSingle();
+  // Non lue : la societe manquerait aux personnes a filtrer sans que rien ne le dise (I172).
+  const { data: partie, error: ePartie } = await svc.from("crm_parties").select("affaire_id,societe_representee_id").eq("id", x.partie_id as string).maybeSingle();
+  if (ePartie) return { ok: false, erreur: "lecture" };
   const societeId = c.type_contact === "societe" ? c.id : txt((partie as Brut | null)?.societe_representee_id);
   let societe: VueParcours["societe"] = null;
   let rbeLe: string | null = null;
   if (societeId) {
-    const { data: s } = await svc.from("crm_contacts").select("reference,rbe_depose_le").eq("id", societeId).maybeSingle();
+    const { data: s, error: eS } = await svc.from("crm_contacts").select("reference,rbe_depose_le").eq("id", societeId).maybeSingle();
+    if (eS) return { ok: false, erreur: "lecture" };
     if (s) {
       societe = { reference: String((s as Brut).reference) };
       rbeLe = txt((s as Brut).rbe_depose_le);
@@ -344,19 +347,23 @@ const COLONNES_ECRITURE = `id,reference,partie_id,mode_rencontre,pour_autrui,niv
 /**
  * Dossier vise par une ecriture et branchements utiles (role, forme, affaire,
  * niveau) : assez pour refuser une question qui ne s'applique pas. Aucune
- * lecture dechiffree ici.
+ * lecture dechiffree ici. Panne : « lecture », jamais « introuvable » (I172).
  */
-async function chargerCible(svc: SupabaseClient, dossierId: unknown): Promise<Cible | null> {
-  if (typeof dossierId !== "string" || !UUID.test(dossierId)) return null;
-  const { data: d } = await svc.from("kyc_dossiers").select(COLONNES_ECRITURE).eq("id", dossierId).maybeSingle();
-  if (!d) return null;
+async function chargerCible(svc: SupabaseClient, dossierId: unknown): Promise<Cible | "introuvable" | "lecture"> {
+  if (typeof dossierId !== "string" || !UUID.test(dossierId)) return "introuvable";
+  const { data: d, error: eD } = await svc.from("kyc_dossiers").select(COLONNES_ECRITURE).eq("id", dossierId).maybeSingle();
+  if (eD) return "lecture";
+  if (!d) return "introuvable";
   const x = d as unknown as Brut;
-  const { data: p } = await svc.from("crm_parties").select("role,affaire_id,contact_id,societe_representee_id").eq("id", x.partie_id as string).maybeSingle();
-  if (!p) return null;
+  const { data: p, error: eP } = await svc.from("crm_parties").select("role,affaire_id,contact_id,societe_representee_id").eq("id", x.partie_id as string).maybeSingle();
+  if (eP) return "lecture";
+  if (!p) return "introuvable";
   const pa = p as Brut;
-  const { data: c } = await svc.from("crm_contacts").select("id,reference,type_contact").eq("id", pa.contact_id as string).maybeSingle();
-  if (!c) return null;
-  const { data: a } = await svc.from("crm_affaires").select("type_affaire,prix").eq("id", pa.affaire_id as string).maybeSingle();
+  const { data: c, error: eC } = await svc.from("crm_contacts").select("id,reference,type_contact").eq("id", pa.contact_id as string).maybeSingle();
+  if (eC) return "lecture";
+  if (!c) return "introuvable";
+  const { data: a, error: eA } = await svc.from("crm_affaires").select("type_affaire,prix").eq("id", pa.affaire_id as string).maybeSingle();
+  if (eA) return "lecture";
   const societe = (c as Brut).type_contact === "societe";
   const prix = (a as Brut | null)?.prix;
   const signaux = Object.fromEntries(SIGNAUX.map((s) => [s.colonne, typeof x[s.colonne] === "boolean" ? x[s.colonne] : null])) as Record<ColonneSignal, boolean | null>;
@@ -426,7 +433,7 @@ async function leverAttentes(svc: SupabaseClient, dossierId: string, codes: Code
 export async function tracerReponse(svc: SupabaseClient, qui: string, input: { dossierId?: unknown; question?: unknown; code?: unknown; typePiece?: unknown }): Promise<RetourParcours & { cible?: Cible }> {
   if (!estQuestion(input?.question)) return { ok: false, erreur: "saisie" };
   const d = await chargerCible(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   if (!applicable(input.question, d.instant)) return { ok: false, erreur: "branchement" };
   // Depot : seulement la piece (ou les pieces du financement) que porte la question.
   if (input.typePiece !== undefined) {
@@ -452,7 +459,7 @@ export async function mettreEnAttente(svc: SupabaseClient, qui: string, input: {
   // Question dont le code n'est pas dans la contrainte de la base : pas de mise en attente.
   if (!attentePossible(input.question)) return { ok: false, erreur: "attente_impossible" };
   const d = await chargerCible(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   if (!applicable(input.question, d.instant)) return { ok: false, erreur: "branchement" };
   // Signaux : seulement ceux qui n'ont pas encore de reponse.
   const codes = input.question === "signaux" ? SIGNAUX.map((s) => s.colonne).filter((c) => typeof d.instant.dossier.signaux[c] !== "boolean") : codesAttenteDe(input.question);
@@ -486,8 +493,9 @@ export async function mettreEnAttente(svc: SupabaseClient, qui: string, input: {
  * les deux ecritures ; journal indisponible : rien n'est ecrit.
  */
 async function modifierFiche(svc: SupabaseClient, qui: string, d: Cible, question: CodeQuestion, code: string, patch: Partial<FicheComplete>, copieDossier = false): Promise<RetourParcours> {
-  const lu = await lireContactParReference(svc, d.contactRef);
-  if (!lu) return { ok: false, erreur: "introuvable" };
+  const lecture = await lireContactOuPanne(svc, d.contactRef);
+  if (!lecture.ok) return lecture;
+  const lu = lecture.valeur;
   if (!lu.sql54) return { ok: false, erreur: "sql54" };
   if (lu.contact.illisibles.length) return { ok: false, erreur: "cle_absente" };
   const fiche: FicheComplete = { ...lu.contact.fiche, ...patch };
@@ -529,7 +537,7 @@ export async function repondre(
   if (!estQuestion(q)) return { ok: false, erreur: "saisie" };
   const val = input.valeur;
   const d = await chargerCible(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   if (!applicable(q, d.instant)) return { ok: false, erreur: "branchement" };
   const dansChoix = (v: unknown): v is string => typeof v === "string" && choixDe(q).includes(v);
   const journalPuis = async (code: string, ligne: Brut): Promise<RetourParcours> => {
@@ -573,8 +581,9 @@ export async function repondre(
       break;
     case "profession": {
       if (!dansChoix(val)) return { ok: false, erreur: "saisie" };
-      const lu = await lireContactParReference(svc, d.contactRef);
-      const secteur = secteurPourChoix(val, lu?.contact.fiche.secteur ?? null);
+      const lu = await lireContactOuPanne(svc, d.contactRef);
+      if (!lu.ok) return lu;
+      const secteur = secteurPourChoix(val, lu.valeur.contact.fiche.secteur ?? null);
       if (!secteur) return { ok: false, erreur: "saisie" };
       r = await modifierFiche(svc, qui, d, q, val, { secteur });
       break;
@@ -582,7 +591,8 @@ export async function repondre(
     case "ube": {
       // « Pas encore » : mise en attente.
       if (val !== "oui_toutes" || !d.societeId) return { ok: false, erreur: "saisie" };
-      const { data: bs } = await svc.from("kyc_beneficiaires").select("id").eq("societe_id", d.societeId);
+      const { data: bs, error: eB } = await svc.from("kyc_beneficiaires").select("id").eq("societe_id", d.societeId);
+      if (eB) return { ok: false, erreur: "lecture" };
       if (!(bs ?? []).length) return { ok: false, erreur: "aucun_beneficiaire" };
       if (!(await tracer(svc, qui, d, `parcours:ube=oui_toutes ${(bs ?? []).length}`))) return { ok: false, erreur: "journal" };
       const { error } = await svc.from("kyc_beneficiaires").update({ identite_verifiee: true }).eq("societe_id", d.societeId);
@@ -618,8 +628,10 @@ export async function repondre(
       if (val !== "non") return { ok: false, erreur: "saisie" };
       const types = q === "justif" ? piecesJustif(d.instant.dossier.financement) : [pieceDe(q, d.instant)!];
       if (!types.length) return { ok: false, erreur: "financement_absent" };
+      // Pieces non lues : une piece deja recue ne doit jamais repasser a « manque » (I172).
+      const { data: pc, error: ePc } = await svc.from("kyc_pieces").select("type_piece,statut").eq("dossier_id", d.id).in("type_piece", [...types]);
+      if (ePc) return { ok: false, erreur: "lecture" };
       if (!(await tracer(svc, qui, d, `parcours:${q}=non`))) return { ok: false, erreur: "journal" };
-      const { data: pc } = await svc.from("kyc_pieces").select("type_piece,statut").eq("dossier_id", d.id).in("type_piece", [...types]);
       const recues = new Set(((pc ?? []) as Brut[]).filter((p) => p.statut === "recue").map((p) => String(p.type_piece)));
       r = { ok: true };
       for (const t of types) {
@@ -653,7 +665,7 @@ export async function enregistrerSignaux(svc: SupabaseClient, qui: string, input
   const entrees = Object.entries(s as Brut);
   if (!entrees.length || entrees.some(([k, v]) => !SIGNAUX.some((x) => x.colonne === k) || typeof v !== "boolean")) return { ok: false, erreur: "saisie" };
   const d = await chargerCible(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   const nouveaux = { ...d.instant.dossier.signaux, ...(s as Record<ColonneSignal, boolean>) };
   // La justification porte le niveau choisi a la main : illisible, on ne la remplace pas.
   const actuelle = ouvrir("kyc_dossiers", { justification_risque: d.ligne.justification_risque });
@@ -682,7 +694,7 @@ export async function enregistrerSignaux(svc: SupabaseClient, qui: string, input
 export async function enregistrerRisqueManuel(svc: SupabaseClient, qui: string, input: { dossierId?: unknown; niveau?: unknown; justification?: unknown }, maintenant: Date = new Date()): Promise<RetourParcours> {
   if (!estDans(NIVEAUX_RISQUE, input?.niveau)) return { ok: false, erreur: "saisie" };
   const d = await chargerCible(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   const v = validerRisque({ niveau: input.niveau, justification: input.justification }, d.instant.dossier.signaux);
   if (!v.ok) return v;
   const depuis = typeof d.ligne.valide_le === "string" ? d.ligne.valide_le : maintenant;
@@ -705,7 +717,7 @@ export async function enregistrerVigilanceParcours(svc: SupabaseClient, qui: str
   const choix = input?.choix;
   if (!Array.isArray(choix) || choix.some((c) => typeof c !== "string" || !(c in CHOIX_VR))) return { ok: false, erreur: "saisie" };
   const d = await chargerCible(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   if (!applicable("vr", d.instant)) return { ok: false, erreur: "branchement" };
   const a = new Set(choix as ChoixVr[]);
   const ligne: Brut = Object.fromEntries((Object.keys(CHOIX_VR) as ChoixVr[]).map((c) => [CHOIX_VR[c], a.has(c)]));
@@ -721,7 +733,7 @@ export async function enregistrerVigilanceAutres(svc: SupabaseClient, qui: strin
   const champs = ["vr_justificatifs_supplementaires", "vr_raison_economique", "vr_suivi_renforce"];
   if (typeof input?.champ !== "string" || !champs.includes(input.champ) || typeof input.valeur !== "boolean") return { ok: false, erreur: "saisie" };
   const d = await chargerCible(svc, input.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   if (!(await tracer(svc, qui, d, `parcours:autres:${input.champ}=${input.valeur ? "oui" : "non"}`))) return { ok: false, erreur: "journal" };
   return majDossier(svc, d, { [input.champ]: input.valeur });
 }
@@ -733,7 +745,7 @@ export async function enregistrerVigilanceAutres(svc: SupabaseClient, qui: strin
 /** Le bouton lance seulement le filtrage sanctions existant (listes UE et ONU), meme moteur que l'ecran du dossier. */
 export async function lancerFiltrageParcours(svc: SupabaseClient, qui: string, input: { dossierId?: unknown }, maintenant: Date = new Date()): Promise<RetourParcours> {
   const d = await chargerCible(svc, input?.dossierId);
-  if (!d) return { ok: false, erreur: "introuvable" };
+  if (typeof d === "string") return { ok: false, erreur: d };
   if (!(await tracer(svc, qui, d, "parcours:filtrage=lance"))) return { ok: false, erreur: "journal" };
   const r = await lancerFiltrage(svc, qui, { dossierId: d.id }, maintenant);
   if (r.ok) await leverAttentes(svc, d.id, ["filtrage"], maintenant);
@@ -799,8 +811,9 @@ export async function enregistrerDecisionParcours(
     const verif = await verifierAvantAcceptation(svc, qui, contactRef, maintenant);
     if (!verif.ok) return { ok: false, erreur: verif.erreur };
   }
-  const lu = motif ? await lireContactParReference(svc, contactRef) : null;
-  if (motif && !lu) return { ok: false, erreur: "introuvable" };
+  const lecture = motif ? await lireContactOuPanne(svc, contactRef) : null;
+  if (lecture && !lecture.ok) return lecture;
+  const lu = lecture?.ok ? lecture.valeur : null;
   if (lu && !(await journaliser(svc, { qui, objet: "contact", action: "modification", cible_id: lu.contact.id, cible_reference: contactRef, detail: `kyc_refus:${motif}` }))) {
     return { ok: false, erreur: "journal" };
   }
