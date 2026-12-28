@@ -29,6 +29,8 @@ export function AdminLoginForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
+  // F37 : simple message. Sans jeton, le serveur refuse toujours la connexion.
+  const [captchaBloque, setCaptchaBloque] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const turnstileRef = useRef<TurnstileHandle>(null);
@@ -65,7 +67,15 @@ export function AdminLoginForm({
         <input id="password" type="password" required autoComplete="current-password" value={password}
           onChange={(e) => setPassword(e.target.value)} className={authInputCls} />
       </div>
-      <Turnstile ref={turnstileRef} onToken={setCaptchaToken} />
+      <Turnstile
+        ref={turnstileRef}
+        onToken={(token) => {
+          setCaptchaToken(token);
+          setCaptchaBloque(false);
+        }}
+        onUnavailable={() => setCaptchaBloque(true)}
+      />
+      {captchaBloque && <p role="alert" className={authErrorCls}>{t("antirobots_bloque")}</p>}
       {error && <p role="alert" className={authErrorCls}>{error}</p>}
       <BoutonFerme enCours={busy} className="ka-ferme-large">
         <button type="submit" disabled={busy} className={authButtonCls}>

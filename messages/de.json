@@ -2410,6 +2410,7 @@
     "signout_all_button": "Alle Geräte abmelden",
     "signout_all_confirm": "Alle Geräte werden abgemeldet, auch dieses. Fortfahren?",
     "reseau_coupe": "Keine Antwort vom Server: Das Netz ist vielleicht unterbrochen. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+    "antirobots_bloque": "Die Anti-Roboter-Prüfung wurde nicht geladen: Ihre Anfrage wird abgelehnt. Schalten Sie den Werbeblocker für diese Website aus oder versuchen Sie ein anderes Netz und laden Sie die Seite dann neu.",
     "compte_refus": "Die Änderung wurde nicht gespeichert. Versuchen Sie es erneut; falls es weiter scheitert, melden Sie sich neu an.",
     "compte_identique": "Das neue Passwort muss sich vom alten unterscheiden.",
     "compte_faible": "Dieses Passwort ist zu leicht zu erraten. Wählen Sie ein anderes.",

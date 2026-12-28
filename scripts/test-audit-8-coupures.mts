@@ -105,6 +105,33 @@ await test("IA87 : mot de passe oublie", async () => {
   await coupe(r, formulaire(r), "onSubmit");
   assert.ok(!r.un((n) => n.props.type === "submit").props.disabled);
 });
+await test("F37 : anti-robots bloque : la page le dit avant l'envoi, le message part si la verification arrive, l'envoi reste controle par le serveur", async () => {
+  const params = Object.assign(Promise.resolve({}), { status: "fulfilled", value: {} });
+  for (const [c, props, action] of [[AdminLoginForm, { searchParamsPromise: params }, "loginAction"], [ForgotPasswordForm, {}, "forgotPasswordAction"]] as const) {
+    const r = rendre(c, props);
+    const turnstile = () => r.proprietes("Turnstile") as { onToken: (t: string) => void; onUnavailable?: () => void };
+    assert.equal(alertes(r).length, 0);
+    assert.equal(typeof turnstile().onUnavailable, "function", `${action} : la page ne sait pas que l'anti-robots est bloque`);
+    turnstile().onUnavailable!();
+    r.stabiliser();
+    assert.match(alertes(r).join(" "), /anti-robots ne s'est pas chargée.*rechargez la page/i, action);
+    assert.ok(!r.un((n) => n.props.type === "submit").props.disabled);
+    // Sans jeton, le serveur recoit un jeton vide et refuse : rien n'est contourne.
+    let recu: unknown;
+    reponses[action] = (x: unknown) => ((recu = (x as { captchaToken: string }).captchaToken), { ok: false, error: "captcha" });
+    r.agir(formulaire(r)(), "onSubmit");
+    await r.attendre();
+    assert.equal(recu, "", action);
+    turnstile().onToken("jeton-fictif");
+    r.stabiliser();
+    // Le refus du serveur reste affiche ; seul le message « pas chargee » doit partir.
+    assert.doesNotMatch(alertes(r).join(" "), /ne s'est pas chargée/, `${action} : message reste apres la verification`);
+  }
+  for (const l of ["fr", "en", "de"]) {
+    const m = JSON.parse(readFileSync(join(import.meta.dirname, `../messages/${l}.json`), "utf8"));
+    assert.ok(m.admin_security.antirobots_bloque?.length > 40, l);
+  }
+});
 const nouveau = (r: MiniRendu, ids: string[]) => ids.forEach((id) => r.taper(r.un((n) => n.type === "input" && n.props.id === id), "Exemple-de-phrase-14"));
 await test("IA87 : nouveau mot de passe, et motif en francais (IA99, F37)", async () => {
   const r = rendre(ResetPasswordForm, { needsMfa: false, factors: [] });

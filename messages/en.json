@@ -2410,6 +2410,7 @@
     "signout_all_button": "Sign out of all devices",
     "signout_all_confirm": "All devices will be signed out, including this one. Continue?",
     "reseau_coupe": "No answer from the server: the network may be down. Check your connection, then try again.",
+    "antirobots_bloque": "The anti-robot check did not load: your request will be refused. Turn off the ad blocker for this site, or try another network, then reload the page.",
     "compte_refus": "The change was not saved. Try again; if it keeps failing, sign in again.",
     "compte_identique": "The new password must be different from the old one.",
     "compte_faible": "This password is too easy to guess. Choose another one.",
