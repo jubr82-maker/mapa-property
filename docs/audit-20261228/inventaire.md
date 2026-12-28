@@ -5,7 +5,17 @@ Gravité : BLOQUANT, IMPORTANT, MINEUR. L'état de chaque défaut (corrigé, pr�
 
 ## A. Données clients
 
-_Partie en cours : premier lot. La suite est ajoutée par lots._
+42 défauts : 2 bloquants, 19 importants, 21 mineurs.
+
+### Ce qui a été lu
+
+- Écriture et lecture des données : `lib/crm` (contacts, affaires, anonymiser, import Apimo, vues, doublons, liste, pack), `lib/conformite` (données, chiffrement, journal, fichiers, copie hors ligne, export AED, sanctions, parcours, e-mail), `lib/vendeur`, `lib/email`, `lib/pilotage`, `lib/security`, `lib/lead-insert.ts`, `lib/estimation`, les actions et les exports de l'admin, les formulaires publics.
+- SQL : la plupart des fichiers de `supabase/migrations`, `supabase/sql` et `supabase/manual`.
+- Contrôles : `scripts/test-fuites.mjs`, `scripts/chiffrer-existant.mts`, `docs/audit-20261228/lecture-structure.sql`.
+- NON lu, SQL : 23 à 36, 39 à 43, 51, 72, 74a, 77, `20261005_archivage` et `20261005_audit` ; `execution/` 01, 08, 10 à 17, 19 à 21 ; migrations 20260511 (offmarket, règles des biens), 20260512 (suivi arcova et offmarket), 20260518, 20260523, 20260525, 20260528, 20260603, 20260701, 20260908. Le SQL 37 est lu jusqu'à la ligne 160.
+- NON lu, code : les actions de `connexions`, `documents`, `estimations` (hors route), `contacts/[ref]/kyc`, `conformite/parcours` ; `lib/conformite` (ppe, ecrans, documents), `lib/email/outlook.ts` et `destinataires-vue.ts`, `lib/security/alertes-suivi.ts`, `lib/pilotage/journal.ts`, `lib/estimation` (avis-import, facturation), `lib/crm` (pack-choix, pack-bien) ; les exports `journal-securite` et `leads/[id]` ; `app/api/admin/conformite` ; les routes de confirmation en un clic.
+
+La liste des tables et colonnes vient des fichiers lus. Une colonne créée seulement dans un fichier non lu peut manquer : la requête de lecture donnera la liste réelle.
 
 ### Tableau des défauts
 
@@ -33,8 +43,7 @@ _Partie en cours : premier lot. La suite est ajoutée par lots._
 | A20 | MINEUR | lib/pilotage/audit.ts:121 ; lib/admin/auth-log.ts:55 | Le navigateur des administrateurs est gardé en clair, et `bo_audit_log` n'a pas de durée de conservation. | Colonne `user_agent`. L'adresse IP, elle, est bien remplacée par une empreinte (`securityKey`) : la première version de cette ligne disait le contraire, c'était une erreur. Seules d'anciennes lignes peuvent contenir une adresse en clair. | Durée pour `bo_audit_log` ; compter les anciennes lignes. |
 | A21 | MINEUR | app/admin/leads/actions.ts (conversion) | La conversion d'un lead en mandat, qui recopie une identité, n'est pas notée au journal de sécurité. | Aucun `logSensitive` dans `convertLeadToMandat`. | Ajouter la ligne, sans donnée. |
 | A22 | MINEUR | lib/crm/vues-contacts.ts:37 | Le nom d'une vue enregistrée reste en clair ; il peut contenir le nom d'un client. Les filtres, eux, sont chiffrés. | `sceller` ne chiffre que `filtres`. | Chiffrer aussi `nom`. |
-
-| A23 | IMPORTANT | app/api/estimate/route.ts (`persistEstimationRequest`) | Une demande d'estimation peut être perdue sans que personne le sache : le visiteur lit que tout va bien. | Si la base ou la clé serveur manque, ou si l'écriture échoue, la fonction rend `null` et la réponse reste positive. | Réponse d'erreur au visiteur si ni la base ni l'e-mail interne n'ont reçu la demande, et alerte. |
+| A23 | IMPORTANT | app/api/estimate/route.ts:319-348, 783, 802 | Une demande d'estimation peut ne pas être enregistrée alors que le visiteur lit que tout va bien. Elle est perdue si l'e-mail interne échoue aussi. | La fonction rend `null` et la réponse reste `ok: true`. Quand l'écriture échoue, l'erreur est comptée (`recordFormEvent`, l.341-343). Quand la clé serveur manque (l.320-321) ou en cas d'exception, rien n'est compté. | Réponse d'erreur au visiteur si ni la base ni l'e-mail interne n'ont reçu la demande, et alerte dans tous les cas. |
 | A24 | IMPORTANT | lib/security/controle-fuite.ts:39-47, 80 | Le deuxième contrôle de fuite (tâche du matin et bouton de l'admin) a lui aussi une liste incomplète, et une table ouverte mais vide compte comme bonne. | Rouge seulement si une ligne est lue. L'ajout par un visiteur (A5) n'est jamais essayé. | Une seule liste partagée avec test-fuites ; vérifier aussi les droits, pas seulement les lignes reçues. |
 | A25 | IMPORTANT | lib/ia/contacts-base.ts | La barrière qui empêche un nom de client de partir vers une IA ne connaît pas tous les clients. | Elle ne lit pas `mandats`, `property_search_private`, `estimation_requests`, `offmarket_requests`, `nda_requests`, `arcova_waitlist`. | Ajouter ces tables, noms déchiffrés en mémoire seulement. Voir le domaine B. |
 | A26 | MINEUR | lib/crm/contacts.ts (fusion) | La copie complète des deux fiches fusionnées est gardée pour toujours, alors que l'annulation n'est possible que 30 jours. | `crm_fusions.avant_garde` et `avant_absorbe` (chiffrés) ; aucune purge. | Vider ces deux colonnes après 30 jours. |
@@ -450,7 +459,75 @@ Aucune variable NEXT_PUBLIC_ n'est un secret. « Ex. » : dans .env.example. « 
 | E35 | MINEUR | app/api/admin/exports/estimations/route.ts:65-70, leads/route.ts:96, mandats/route.ts:111, offmarket-requests/route.ts:91 | Si la lecture échoue, l'export donne un fichier vide au lieu d'une erreur. Il est aussi coupé à 100 ou 500 lignes sans le dire. | Erreur jamais lue, `?? []`, `limit(100)` ou `limit(500)`. | Rendre une erreur et indiquer la coupure. |
 | E36 | MINEUR | app/admin/offmarket/actions.ts | Supprimer un bien off-market n'efface pas les fichiers cités ; le dupliquer copie le lien du mandat signé vers le nouveau bien. | `deleteOffmarket` efface la ligne seulement ; `duplicateOffmarket` copie `signed_mandate_url`. | Ne pas copier ce champ ; effacer les fichiers. |
 | E37 | MINEUR | lib/conformite/ecrans/dossier.ts:956-957 | Une erreur de lecture passe pour « pas de pièce » et peut créer un doublon. Une pièce peut aussi être notée « reçue » sans fichier. | `pieceExistante` ignore l'erreur ; `modifierStatutPiece` ne vérifie pas le fichier. | Arrêter sur erreur ; prévenir quand aucun fichier n'est joint. |
-| E38 | MINEUR | scripts/migrate-videos-supabase-to-r2.mjs | Les vidéos copiées vers R2 restent aussi dans les anciens buckets publics. | Aucun effacement après la copie. | Effacement par Julien après vérification. |
+| E38 | MINEUR | scripts/migrate-videos-supabase-to-r2.mjs ; supabase/migrations/20260526_properties_video_url_supabase_to_r2.sql:21-37 | Les vidéos copiées vers R2 restent aussi dans les anciens buckets publics, dont `property-videos`. | Aucun effacement après la copie ; la migration ne change que les adresses en base. | Effacement par Julien après vérification. |
+| E39 | IMPORTANT | supabase/migrations/20260512_property_views.sql:24-25 ; 20260516_fix_bg_token_to_white.sql:7-15 ; 20260526_seed_lu_market_prices_100_communes.sql:127-129 ; 20260603_lu_market_prices_public_read.sql:13 | On ne peut pas reconstruire la base en rejouant les SQL du dépôt : plusieurs fichiers s'arrêtent en erreur. Le plan de reprise compte pourtant sur cette méthode. | Lu, non exécuté. Index sur `viewed_at::date`, refusé par Postgres pour une date avec fuseau ; mise à jour d'une table `design_tokens` que rien ne crée (la vraie est `site_design_tokens`) ; point-virgule avant `ON CONFLICT` ; règle créée deux fois sans `DROP` (déjà dans 20260524:72). Les tables de départ (`properties`, `leads`, `blog_posts`...) n'ont pas non plus de fichier de création identifié. | Un seul fichier de structure complet (sans aucune ligne de données), exporté par Julien depuis la vraie base, utilisé par la restauration et rejoué sur une base locale. Ne pas réécrire l'histoire des migrations. |
+
+### E1 : ordre des fichiers
+
+| Ordre | Fichier | Effet sur la lecture de `documents` |
+|---|---|---|
+| 1 | migrations/20260511_documents.sql:41-48 | Crée le bucket avec `public = FALSE`, sans rien changer s'il existe déjà, puis la règle `documents_storage_public_read` pour tous les rôles, visiteur anonyme compris |
+| 2 | migrations du 18 mai au 8 septembre | Aucune règle de stockage |
+| 3 | migrations/20260918_rls_admin_allowlist.sql | Tables seulement |
+| 4 | manual/20261005_audit_securite_corrections.sql:61-76 | En commentaire, et ne parle que de `public = false` |
+| 5 | manual/20261005_correction_regles_acces.sql:69-71 | Écriture seulement |
+| 6 | manual/execution/02_bloc_A.sql:299-325 | Retire toutes les règles de `offmarket-photos`, mais saute la lecture publique de `documents` |
+| 7 | sql/49_crm_conformite.sql:866 | Constate que la règle est encore publique |
+| 8 | sql/50 à 60, manual/62 à 77, migration du 21 décembre | Aucune règle sur `documents` |
+
+Conclusion : aucun fichier postérieur ne retire, ne remplace ni ne neutralise la règle. Le bucket est privé dans le code, mais cela ne protège pas : « privé » ferme seulement l'adresse publique directe. La règle, elle, laisse la clé publique du site lister, télécharger et signer les fichiers. L'en-tête de lib/storage-signed-url.ts:1-8 le dit et annonce un SQL de fermeture « après le déploiement » : ce SQL n'a jamais été écrit.
+
+### Corrections précises de E1, E2 et E3
+
+**E1. Qui utilise le bucket `documents` aujourd'hui**
+
+| Usage | Fichier | Clé | Effet de la correction |
+|---|---|---|---|
+| Lecture | app/admin/documents/page.tsx:24-29, par `toSignedUrl` | clé serveur | aucun : cette clé passe au-dessus des règles |
+| Effacement | lib/documents/remove-document-file.ts | clé serveur | aucun |
+| Envoi | app/admin/documents/actions.ts:43-46 | session de l'admin connecté | dépend de `documents_storage_admin_write`, à garder. Exige la double authentification si 05_bloc_B a été lancé, comme l'admin lui-même |
+| `getPublicUrl` | app/admin/documents/actions.ts:49 | aucune | calcule seulement un texte, gardé pour retrouver le chemin |
+| PDF légaux du site | components/legal/LegalLayout.tsx:74 | public | autre bucket, `Documents` avec majuscule : ne pas y toucher |
+
+SQL à préparer dans `supabase/manual/78_fermer_lecture_documents.sql` (numéro à confirmer), relançable sans risque :
+
+```sql
+BEGIN;
+DROP POLICY IF EXISTS "documents_storage_public_read" ON storage.objects;
+DROP POLICY IF EXISTS "documents_storage_admin_write" ON storage.objects;
+CREATE POLICY "documents_storage_admin_write" ON storage.objects
+  FOR ALL TO authenticated
+  USING (bucket_id = 'documents' AND public.is_mapa_admin())
+  WITH CHECK (bucket_id = 'documents' AND public.is_mapa_admin());
+UPDATE storage.buckets SET public = false WHERE id = 'documents' AND public;
+COMMIT;
+```
+
+- `FOR ALL` couvre la lecture par l'admin : aucune autre règle de lecture n'est nécessaire.
+- Tableau de contrôle à la fin : erreur si une règle ouverte à `public` ou `anon` couvre `documents`, `conformite` ou `offmarket-photos`, ou si une règle de lecture n'a aucune condition de bucket.
+- Si Supabase répond « must be owner of table objects » : rien n'est changé, faire la même chose dans Storage, Policies.
+- Ne pas écrire de retour arrière qui rouvre la lecture. En cas de panne de l'envoi, corriger la règle d'écriture.
+- Code, dans le même lot : lib/storage-signed-url.ts rend `null` au lieu de l'adresse permanente (E8) et son en-tête est corrigé ; E4 et E5 pour que la fuite soit vue si elle revient.
+- Après : Julien ouvre un document dans l'admin, en ajoute un et le supprime. Les liens déjà signés s'éteignent en 60 minutes.
+
+**E2. Copie des fichiers**
+
+- Nouveau module `lib/backup/fichiers.ts`, appelé après la sauvegarde des tables (app/api/cron/backup). Il liste les buckets avec la clé serveur (E1 ne le gêne donc pas) : `documents`, `conformite`, `property-images`, `blog-covers`, `Documents`, `Logo`, `photos`. Les vidéos sont déjà sur R2 et demandent une copie à part.
+- Copie des seuls fichiers nouveaux ou changés, par lots, avec reprise la nuit suivante : une tâche Vercel a une durée limitée.
+- Destination : bucket privé des sauvegardes, préfixe `fichiers/`, jamais sous `backups/`, que la rotation de scripts/backup-supabase-to-r2.mjs efface (E22).
+- Chiffrement avec BACKUP_ENCRYPTION_KEY pour tout ce qui n'est pas public. Les fichiers de `conformite` sont déjà chiffrés : la copie ne se relit qu'avec leur clé et leur chemin d'origine.
+- Inventaire chiffré (chemin, taille, empreinte), nombre de fichiers dans le rapport, alerte si la dernière copie complète a plus de 7 jours.
+- Un fichier effacé dans l'admin quitte la copie après 30 jours, sinon l'effacement d'un client ne serait pas réel (voir A32).
+- Script de remise en place vers un projet vide, essayé avec un faux stockage.
+
+**E3. Restauration**
+
+1. supabase/manual/execution/22_sauvegarde_catalogue.sql : ajouter types, domaines, fonctions, déclencheurs, vues et droits au catalogue. Nouveau fichier SQL pour Julien, l'ancien format restant lisible.
+2. scripts/restore-backup.mjs, `restoreSql` : créer types et fonctions avant les tables ; vues, droits, règles et déclencheurs à la fin. Les déclencheurs de `security_journal` (45_securite.sql) interdisent de modifier ou vider la table, même dans l'éditeur SQL : on ne fait qu'y ajouter les lignes.
+3. Clés vers `auth.users` : 20260511_admin_offmarket.sql:34 et 289-295, 20260513_cms_design_tokens.sql:27, 20260513_cms_site_content.sql:35, 20260514120000_tracking_events.sql:11, 69_menu_admin.sql:26. Recréer d'abord les deux comptes admin, puis relier ou vider ces colonnes selon une liste affichée ; ne jamais ignorer l'erreur en silence.
+4. Droits : une table neuve reçoit les droits par défaut de Supabase. Retirer `anon` et `authenticated` de chaque table avant d'y mettre les lignes, puis remettre les droits du catalogue. Une règle non recréée doit arrêter la restauration, pas donner un simple avertissement (lignes 118-126).
+5. Mode `--donnees-seulement` vers une base déjà préparée avec le fichier de structure de E39 : pas de `CREATE TABLE`, refus si une table contient déjà une ligne.
+6. Contrôle : fausse base locale avec un domaine, une fonction dans une contrainte, une clé vers `auth.users`, une vue et un déclencheur. Il doit échouer avec le code actuel.
 
 ### Buckets et espaces
 
@@ -505,9 +582,15 @@ Aucun écrasement (`upsert: false`), sauf la photo améliorée, qui remplace vol
 - Clé des sauvegardes et clé KYC distinctes, contrôlées sans jamais être affichées. Fiche piège exclue de la copie KYC.
 - Restauration en production : phrase à taper.
 - `.vercelignore` exclut docs, scripts, SQL, sauvegardes et `.env`.
+- Espace vendeur : aucun accès à un fichier ; le bien vient seulement de l'empreinte du jeton.
+- Import d'annonce : jeton d'image signé, 6 heures, https seulement.
+- Pack d'un contact : créé en mémoire, envoyé à Julien seulement, jamais déposé dans un bucket ; le nom du fichier porte la référence, pas le nom du client.
+- Images des réseaux et du quiz : `private, no-store` et `noindex`, sans donnée de client.
+- Bien archivé (20261005_archivage_biens.sql) : la page répond 410, mais ses photos restent publiques, comme en E12.
 
 ### À vérifier sur la vraie base ou par Julien
 
+- Les anciens buckets `property-videos` et `Videos` existent-ils encore et sont-ils publics (E38) ?
 - La règle `documents_storage_public_read` existe-t-elle encore (E1), et `documents` est-il en `public = false` ? Lignes 5, 6 et 7 du résultat de `lecture-structure.sql`. À faire en premier.
 - 02_bloc_A et 09_nettoyage ont-ils été lancés ? `offmarket-photos` est-il vide ?
 - Le bucket R2 des sauvegardes est-il fermé au public et en Europe ? Les anciens fichiers `.sql.gz` en clair sont-ils effacés (docs/sauvegarde.md:138-140 et 155-176) ?
@@ -649,7 +732,142 @@ JSON invalide : traité comme vide, donc refusé en 400 pour champs manquants. C
 
 ## G. E-mails
 
-<!-- PARTIE G -->
+### Ce qui a été lu
+
+- En entier : `lib/email/**`, `lib/conformite/mail.ts`, `lib/vendeur/**`, `lib/security` (alertes-securite, alertes-suivi, rapport-quotidien), `lib/pilotage` (alerts, weekly-summary, leads-control, parcours-estimation, activity, daily-task, controle-run), `lib/claude` (overuse-alert, deadlines, deadlines-store), `lib/backup` (report, report-step), `lib/crm` (liste-enrichie, avant-premiere, les trois pack, vendeurs, vendeurs-crm, vendeurs-projet, contacts, croisements, demandes, anonymiser, rendez-vous-vendeur, controles-regles), `lib/estimation` (envoi-unique, visite-suivi, avis-serveur), `app/admin/emails/**`, les actions admin qui touchent aux e-mails, les routes publiques qui en envoient, `email-preferences`, `garder-contact`, les pages liées, SQL 44, 45, 60 et 67.
+- Contrôles lus puis lancés sans réseau : test-emails-clients 15 réussis, test-emails-crm 7, test-emails-crm-envois 27, test-emails-envois-clients 28, test-etape0-emails 13, test-etape0-preferences 6 ; 0 échec. Ce résultat ne prouve pas que tout va bien : voir G21.
+- NON lu : la page d'envoi d'une affaire et la page admin de l'espace vendeur (leurs actions sont lues), les routes cron du contrôle du site, `lib/lead-insert.ts`, SQL 46, 49 à 51 et 68, la fin du SQL 74, la plus grande partie des fichiers `messages` en et de. Aucun e-mail réel n'a été envoyé ni ouvert dans une messagerie.
+
+### Tableau des défauts
+
+| N° | Gravité | Fichier:ligne | Défaut | Preuve | Correction proposée |
+|---|---|---|---|---|---|
+| G1 | BLOQUANT | app/admin/estimations/actions.ts:74-93 | L'e-mail « allons plus loin ensemble » (affinage) part même à une personne qui s'est désinscrite de tout ou qui a refusé dans le CRM. | Seul `consent` de la demande est contrôlé. `aRefuse` (lib/crm/vendeurs.ts:156-167) existe mais n'est appelé que par les relances ; `sendMail` ne lit jamais les refus. | Appeler `aRefuse` juste avant l'envoi, refuser en cas de doute. Mieux : une seule barrière dans `sendMail` pour tout e-mail de prospection. |
+| G2 | BLOQUANT | app/admin/contacts/_components/FicheView.tsx:93-96 et 118 ; lib/crm/contacts.ts:818-831 | « Proposer » un bien prépare un e-mail de prospection sans lien de désinscription, même vers un contact qui a refusé les envois. | Le bouton ne regarde ni `consentement_offres` ni les préférences, et `proposerBien` non plus. Texte construit sans lien. L'e-mail part dans la langue de l'écran admin, pas dans celle du contact. | Bouton fermé si refus ou désinscription ; lien de préférences dans le texte ; langue du contact. |
+| G3 | IMPORTANT | lib/crm/avant-premiere.ts:98-112 ; supabase/sql/60_emails_crm.sql:195-204 | Un refus peut ne pas arriver jusqu'aux campagnes, qui ne lisent que la fiche contact. | Si la mise à jour de la fiche échoue, simple message en console ; aucune fiche trouvée n'est pas signalé. Une fiche créée, importée ou reprise après la désinscription n'hérite pas du refus (`enregistrerContact` et la reprise ne lisent pas `email_preferences`). Le « non » d'une campagne ne change que ce contact, pas un doublon avec la même adresse ni `email_preferences`. | Avant chaque envoi, contrôler `email_preferences` et toutes les fiches de même empreinte ; reporter le « non » dans les deux sens. |
+| G4 | IMPORTANT | lib/email/preferences.ts ; components/email/EmailPreferencesForm.tsx:32-45 | Les choix par sujet (biens, off-market, Journal, marché) sont proposés au client mais aucun envoi lu ne les respecte. | Les envois ne regardent que `unsubscribed_all` ou l'accord de la fiche. | Relier chaque modèle à un sujet, ou retirer ces cases. |
+| G5 | IMPORTANT | lib/crm/contacts.ts:600-603 ; app/admin/contacts/actions.ts:67 | Un refus donné par le client peut être changé en accord, ou effacé, depuis l'admin, sans avertissement ni trace propre. | `consentement_offres` repris de la saisie. La date du refus est remise à vide. Une fusion peut garder l'accord d'une fiche contre le refus de l'autre. Le SQL 60 dit pourtant « refus définitif ». | Demander une confirmation avec la preuve du nouvel accord, l'écrire au journal, garder la date du refus ; en fusion, le refus l'emporte. |
+| G6 | IMPORTANT | lib/email/smtp.ts:186-195 | Si le lien de préférences ne peut pas être créé, l'e-mail client part quand même, sans lien ni en-têtes de désinscription. | Seulement un `console.warn`. | Bloquer pour la prospection. Pour un e-mail de service, envoyer mais noter l'absence au journal et alerter. |
+| G7 | IMPORTANT | lib/email/smtp.ts:176 | L'e-mail de l'espace vendeur (lien d'accès et confirmation) n'a pas de lien de désinscription. | `espace_vendeur` n'est pas dans `EXTERNAL_EMAIL_KINDS`. Autres messages sans lien : voir « E-mails de service ». | Ajouter le lien de préférences, sauf décision contraire de Julien. |
+| G8 | IMPORTANT | lib/email/lead-emails.ts:144-146 et 210 | Le nom du client est dans l'objet de l'e-mail interne, visible sur un écran verrouillé et dans les journaux de messagerie. | « Nouveau lead, {sujet}, {nom} ». Le sujet peut aussi être un texte libre du visiteur (G9) ou un titre de bien envoyé par le navigateur (app/api/nda-request/route.ts:132). | « Nouveau lead, {type de demande} », sans nom ni texte libre. |
+| G9 | IMPORTANT | lib/email/lead-emails.ts:74-77 et 93-126 ; lib/validators/input.ts:15 | N'importe qui peut faire envoyer par MAPA, à l'adresse de son choix, un message contenant son propre texte et une adresse web. | Un sujet inconnu est recopié tel quel dans l'accusé. Le filtre n'interdit que les chevrons et les caractères de contrôle. Seules barrières : l'anti-robot et 5 essais par minute. | Liste fermée de sujets côté serveur ; sinon « votre demande ». Règle aussi A18. |
+| G10 | IMPORTANT | lib/crm/controles-regles.ts:305-312 ; ControlesPanel.tsx:257 ; KycView.tsx:175 | L'objet de l'e-mail préparé pour le ministère des Finances révèle qu'un contact correspond à une liste de sanctions. | « Correspondance liste de sanctions C-AAAA-NNNN ». La référence n'est pas un nom, mais elle mène à la fiche. C'est voulu par le code. | Objet neutre (« MAPA Property, transmission ») et référence dans le corps. À valider par Julien selon ce que demande le ministère. |
+| G11 | IMPORTANT | lib/email/campagnes.ts:592-594 et 616-648 | Une campagne peut écrire deux fois au même client. | L'envoi n'a pas `unique: true` : après une coupure, `sendMail` réessaie alors que le premier a peut-être abouti. L'échec incertain est noté « échec », puis « Renvoyer les échecs » le renvoie. `finir` ignore l'erreur d'écriture : un e-mail parti peut finir « interrompu » et être renvoyé. | `unique: true`, état « non confirmé » tranché par Julien, contrôle de l'écriture. |
+| G12 | IMPORTANT | lib/email/campagnes.ts:635 | Après un échec incertain, le lien de désinscription d'un e-mail peut-être reçu ne marche plus. | `jeton_empreinte: null`. | Garder l'empreinte tant que l'envoi n'est pas certainement raté. |
+| G13 | IMPORTANT | lib/email/smtp.ts:106-120 et 369-374 | Une campagne peut bloquer les accusés, les demandes internes et les alertes de sécurité. | Un seul compteur par heure pour tous les types. Un e-mail refusé pour cette raison n'est jamais renvoyé (sauf campagnes). Le compteur est en mémoire, donc propre à chaque serveur : la limite n'est pas fiable non plus. | Compteur en base, part réservée aux alertes et aux demandes. |
+| G14 | IMPORTANT | lib/email/smtp.ts:340-349 | Sur une préversion, un e-mail client non envoyé est annoncé comme réussi : une campagne serait notée « envoyée » sans l'être. | `{ ok: true }` et aucune ligne au journal, sauf pour les envois uniques. | Rendre `preview` comme échec clair pour tous, et l'écrire au journal. |
+| G15 | IMPORTANT | app/admin/emails/outlook-actions.ts ; lib/email/modele-outlook.ts | Un modèle de campagne peut être préparé dans Outlook pour quelqu'un qui a refusé. | L'adresse est saisie à la main, sans contrôle du CRM ni des préférences. L'envoi n'apparaît pas sur la fiche. | Contrôler `aRefuse` avant de créer le brouillon et noter le brouillon sur la fiche. |
+| G16 | IMPORTANT | lib/crm/liste-enrichie.ts | Une erreur de lecture passe pour « rien à signaler » : contact non anonymisé, suivi jamais envoyé. | Erreurs ignorées sur les lectures annexes, valeurs à `false`. Un second « suivi de demande » peut partir. | En cas d'erreur, écarter le contact de l'envoi. |
+| G17 | IMPORTANT | lib/crm/pack.ts:44-88 et 201-208 ; lib/conformite/mail.ts:135-162 | Les questionnaires préremplis (identité, naissance, nationalité, adresse) partent en pièce jointe non chiffrée vers la boîte de Julien, puis sont transférés au client. | PDF et Word joints en clair, gardés dans deux boîtes ou plus. Échec de l'historique avalé ; le pack n'est pas inscrit dans `envois_documents_client`. | Lien d'accès protégé et court, ou PDF avec mot de passe transmis à part. Inscrire chaque pack au registre. |
+| G18 | IMPORTANT | lib/estimation/avis-serveur.ts:122-135 | L'avis de valeur, avec la valeur du bien, part au client en PDF non protégé. | Pièce jointe en clair. C'est ce que le client a demandé. | Choix de Julien : garder, ou remplacer par un lien protégé. |
+| G19 | IMPORTANT | lib/pilotage/alerts.ts:54-60 ; lib/claude/overuse-alert.ts:44-48 ; lib/pilotage/controle-run.ts:117 et 165 | Une alerte interne qui ne part pas est perdue sans que personne le voie tout de suite. | Résultat ignoré dans alerts. Verrou posé avant l'envoi dans overuse : pas de second essai ce jour-là. Nouveautés du contrôle du site jamais renvoyées. Seules les alertes du suivi ont un relais. | Marquer après l'envoi réussi, réessayer au passage suivant, afficher l'échec dans l'admin. |
+| G20 | IMPORTANT | lib/email/journal.ts:24-40 | Au journal des envois, les campagnes et le rapport du jour s'affichent « Autre ». | `campagne_client` et `daily_report` manquent dans `TYPES_EMAIL`. Le contrôle scripts/test-confort-visuel.mts:401-411 part de cette même liste, donc ne voit pas l'oubli. | Déduire la liste du type `EmailKind` et corriger le contrôle. |
+| G21 | IMPORTANT | scripts/test-emails-clients.mts:182-184 et les cinq autres contrôles d'e-mails | Les contrôles sont verts alors que G1 à G9 existent, et l'un d'eux impose l'absence de lien. | test-emails-clients exige qu'il n'y ait PAS de lien pour le pack, les documents, la relance de pièce et la proposition d'un bien. test-etape0-preferences ne vérifie pas qu'un désinscrit ne reçoit plus rien. Rien sur l'espace vendeur. Beaucoup de vérifications cherchent un texte dans le code au lieu d'exécuter l'envoi. | Une liste unique des e-mails, avec pour chacun un essai par faux serveur : lien, objet, refus, langue, texte. |
+| G22 | IMPORTANT | supabase/sql et supabase/manual | Le SQL 61 est absent du dépôt alors que l'écran des modèles et le marquage des clients en dépendent. | La liste s'arrête à 60, puis reprend à 62. app/admin/emails/modeles/[id]/[langue]/page.tsx:39 lit `email_modeles_textes_personnel`. Les numéros 75 et 76 manquent aussi (rien ne prouve qu'ils aient existé). | Retrouver ou réécrire le SQL 61 et le ranger. |
+| G23 | MINEUR | app/admin/contacts/_components/FicheActions.tsx:116-141 ; app/admin/affaires/actions.ts:177-219 | « Bien proposé » et « Pièce relancée » sont notés avant que l'e-mail ne parte. S'il n'est jamais envoyé, l'historique est faux. | L'écriture précède l'ouverture de la messagerie. | Écrire « e-mail préparé », puis un bouton « Envoyé ». |
+| G24 | MINEUR | lib/email/campagnes.ts:603 | La règle « assez d'acquéreurs dans le secteur » n'est pas revue au moment de l'envoi. | `acquereursSecteur: 1` écrit en dur ; test-emails-envois-clients.mts:204 fige cette ligne. | Recalculer le nombre. |
+| G25 | MINEUR | lib/email/campagnes.ts:585-589 | Deux onglets ouverts sur la même campagne : l'un peut marquer « interrompu » l'e-mail que l'autre envoie. | Tout ce qui est « en cours » est basculé, sans délai. | N'agir qu'après quelques minutes. |
+| G26 | MINEUR | lib/email/modeles-emails.json ; lib/conformite/mail.ts:32-37 ; lib/email/estimation-emails.ts:108-112 | Certains objets portent un prénom, une commune ou un type de bien. | Joyeux Noël personnel (prénom), recherches et secteur (type, commune), « Votre achat à {commune} », lead d'estimation interne (commune, type). | Objets neutres. À trancher par Julien pour le prénom. |
+| G27 | MINEUR | lib/email/modeles-emails.json:424-433 | L'année 2027 est écrite en dur dans les vœux. | Texte du modèle et bandeau. | Calculer l'année. |
+| G28 | MINEUR | lib/pilotage/weekly-summary.ts:32-37 ; lib/pilotage/leads-control.ts:112 et 131 ; lead-emails.ts:148-175 ; estimation-emails.ts | Les e-mails internes contiennent dans le texte des noms, coordonnées, messages et valeurs en clair, alors que la base les chiffre. | Lecture du code. La boîte garde donc une copie non chiffrée, sans durée. | Mettre seulement le type et un lien vers l'admin. |
+| G29 | MINEUR | lib/email/smtp.ts:379-386 | Après un refus définitif du serveur, un second essai est fait pour rien. Pour les accusés et le lien vendeur, une coupure peut donner un double. | La condition ne distingue que les envois uniques. | Second essai seulement si rien n'est parti et que l'erreur est passagère. |
+| G30 | MINEUR | lib/email/lead-emails.ts:93-126 | Accusé : lignes coupées au milieu des phrases, guillemet allemand fermant faux, lien contact sans langue. Pas de version luxembourgeoise. | `„${subjectStr}"` et `https://mapaproperty.lu/contact`. L'affinage part aussi en français pour une demande faite en luxembourgeois (estimation-emails.ts:69-72). | Corriger le texte et les liens. |
+| G31 | MINEUR | app/admin/email-actions.ts:28 | Le texte de l'e-mail de test est écrit sans accents. | Texte en dur. | Corriger. |
+| G32 | MINEUR | app/api/arcova-waitlist/route.ts:63-66 ; nda-offmarket/route.ts:69-72 ; offmarket-request/route.ts:87-91 | Tirets longs dans les e-mails internes, contre la règle du projet. | Lecture. | Remplacer. |
+| G33 | MINEUR | app/api/estimate/route.ts:324-329 ; arcova-waitlist, nda-offmarket, offmarket-request | L'e-mail d'estimation part même si la demande n'est pas enregistrée (voir A23). Aucun filtre des adresses de test sur l'estimation ni sur ces trois routes. | `shouldDropTestLead` n'y est pas appelé. | Même filtre partout. |
+| G34 | MINEUR | lib/email/outlook.ts:177-184 | La copie dans « Éléments envoyés » garde aussi les liens d'accès à l'espace vendeur, valables 6 mois. | Tout e-mail réussi est copié si l'interrupteur est allumé. | Ne pas copier `espace_vendeur`. |
+| G35 | MINEUR | supabase/sql/60_emails_crm.sql:192-194 ; app/api/garder-contact/un-clic | Un lien de désinscription de campagne cesse de marcher après 12 mois. Le service des messageries est limité à 10 appels par minute et par adresse : des désinscriptions groupées pourraient être refusées. | `RETURN 'expire'`. | Un refus doit rester possible sans limite de temps ; limite plus large. |
+| G36 | MINEUR | lib/crm/vendeurs.ts:86 | Si la lecture des relances échoue, l'écran affiche une liste vide au lieu d'une erreur. | Erreur ignorée. | Afficher « lecture impossible ». |
+| G37 | MINEUR | lib/crm/vendeurs-projet.ts:73 | Le site recueille deux accords (« nouvelle estimation tous les 6 mois », « baromètre ») sans qu'un e-mail correspondant ait été trouvé. | Aucun envoi lu ne les utilise. | Créer ces envois ou retirer les cases. |
+
+Déjà notés ailleurs, non recomptés : jeton de préférences en clair (A12), accord RGPD non vérifié sur quatre routes (A14), page de désinscription qui dit « lien invalide » en cas de panne (J47).
+
+### Tous les e-mails, envoyés à un client
+
+Lien = lien de préférences ou de refus. En-têtes = List-Unsubscribe et One-Click. Tous ont une version texte. Journal = `email_log`, sans objet ni contenu, destinataire masqué. Échec = visible au journal et dans le bandeau de panne, sauf indication.
+
+| E-mail | Code | Objet exact (fr) | Lien et en-têtes | Langues | Opposition revue à l'envoi | Double empêché |
+|---|---|---|---|---|---|---|
+| Accusé de réception : lead, contact, liste d'attente, ARCOVA, NDA (deux routes), off-market, Eléna | lead-emails.ts:130-142 | Demande reçue, MAPA Property | oui (G6) | fr, en, de | non, service | non |
+| Estimation reçue | estimation-emails.ts:75-87 | Votre demande d'estimation : les prix de votre commune | oui | fr, en, de, lb | non, service | non |
+| Immeuble de rapport | estimation-emails.ts:94-106 | Votre demande d'estimation pour un immeuble de rapport | oui | fr, en, de, lb | non, service | non |
+| Affinage | estimation-emails.ts:184-235 | Votre estimation MAPA Property, allons plus loin ensemble | oui | fr, en, de | NON (G1) | oui |
+| Avis de valeur, PDF joint | avis-serveur.ts:122-135 | Votre avis de valeur indicatif MAPA Property | oui | fr, en, de, lb | refus de la demande seulement | oui |
+| Rapport de visite | visite-actions.ts:105-147 | Votre rapport écrit MAPA Property | oui | fr, en, de, lb | refus de la demande seulement | oui |
+| Relances vendeurs, 5 paliers | vendeurs.ts:181-198 | Votre projet immobilier : où en êtes-vous ? / Des nouvelles de votre projet de vente (modifiable) | oui | fr, en, de | oui | oui |
+| Relances « parti ailleurs » du CRM, 2 paliers | vendeurs-crm.ts:79-96 | Des nouvelles de votre projet de vente | oui | fr, en, de | oui | oui |
+| Campagnes : 17 modèles, fêtes et avant-première comprises | campagnes.ts:616-625 | Objet du modèle, modifiable dans l'admin | oui, deux choix | fr, en, de, lb | fiche contact seulement (G3) | en partie (G11) |
+| Espace vendeur, lien d'accès | vendeur/gestion.ts:138 | Votre espace vendeur MAPA Property | NON | langue du contact | non, service | non |
+| Espace vendeur, confirmation | vendeur/espace.ts:162 | Confirmez votre demande | NON | langue du contact | non, service | 5 par jour |
+
+### E-mails préparés, envoyés à la main
+
+Aucun n'est inscrit à `email_log` : le site ne sait pas s'ils sont partis.
+
+| Message | Code | Objet | Lien | Trace |
+|---|---|---|---|---|
+| Proposer un bien | FicheView.tsx:93-96 | MAPA Property : un bien pour vous ({référence}) | NON (G2) | historique du contact, avant l'envoi |
+| Relance de pièce manquante | affaires/actions.ts:177-219 | clé `relance_mail.sujet`, avec la référence de l'affaire | NON | journal de conformité, avant l'envoi |
+| Avis de valeur dans Outlook | avis-actions.ts:98-153 | même objet que l'envoi direct | NON | envoi réservé en base, journal de sécurité |
+| Modèle de campagne dans Outlook | outlook-actions.ts:41 | objet du modèle | oui, par mailto ; pas d'en-têtes | journal de sécurité (G15) |
+| « Écrire » sur une fiche | FicheView.tsx:154 | vide | NON | aucune |
+| Ministère des Finances (sanctions) | controles-regles.ts:305-312 | Correspondance liste de sanctions {référence} (G10) | sans objet | aucune |
+
+### E-mails internes
+
+Tous en français, avec version texte, sans lien (normal). Destinataires : boîtes de MAPA seulement.
+
+| E-mail | Code | Objet | Donnée de client |
+|---|---|---|---|
+| Nouveau lead | lead-emails.ts:144-146 | Nouveau lead, {sujet}, {nom} | objet et corps (G8, G28) |
+| Nouvelle estimation | estimation-emails.ts:108-112 | Nouveau lead estimation, {commune}, {type} | corps (G28) |
+| Documents d'une affaire, à transférer | conformite/mail.ts:135-162 | Votre achat à {commune} : les documents à compléter (et variantes) | pièces jointes (G17) |
+| Pack d'un contact, à transférer | crm/pack.ts:178-223 | Vos documents à compléter ({référence}) | pièces jointes (G17) |
+| Test d'une campagne | campagnes.ts:441-454 | objet réel du premier destinataire | nom d'un vrai client dans le corps |
+| Alertes de sécurité et relais après une heure | alerts.ts:54-60 ; alertes-suivi.ts:120-137 | « Alerte : ... », « Alerte rouge : ... », « Admin : ... » | aucune |
+| Résumé hebdomadaire | weekly-summary.ts:77-81 | Résumé hebdomadaire de l'administration | noms dans le corps |
+| Rapport du jour | rapport-quotidien.ts:455 | Rapport du jour, MAPA Property, {date} | aucune |
+| Contrôle du site et de Google | controle-run.ts:146-167 | Contrôle du site : {n} nouveaux points à corriger ; Contrôle Google : {n} nouveaux points à surveiller | aucune |
+| Échéances Claude | deadlines-store.ts:72-133 | Rappel, Urgent ou expiré : clé API ou crédits Claude, avec la date | aucune |
+| Dépense Claude | overuse-alert.ts:29-47 | Alerte : dépense Claude inhabituelle ({montant} aujourd'hui) | aucune |
+| Sauvegarde | backup/report-step.ts:42 | clés `subject_success` et `subject_failure`, avec la date | aucune |
+| Test d'envoi | app/admin/email-actions.ts:25-30 | Test d'envoi du site | aucune |
+| Mot de passe oublié (administrateur) | app/admin/auth-actions.ts:310-332 | réglé dans Supabase, absent du dépôt | envoyé par Supabase, pas par IONOS |
+
+Aucun envoi depuis les écrans mandats, off-market, liste d'attente ni ARCOVA. L'alerte interne de soupçon et le texte goAML ne partent jamais par e-mail.
+
+### E-mails de service : choix à faire par Julien
+
+La règle demande un lien dans CHAQUE e-mail client. Ces messages répondent à une demande ou à une obligation ; la loi n'exige en général pas de lien, mais ils ne sont pas comptés comme bons :
+
+1. Sans lien aujourd'hui : les deux e-mails de l'espace vendeur, la relance de pièce, le pack et les documents d'une affaire, l'avis de valeur préparé dans Outlook.
+2. Avec lien, mais envoyés aussi à une personne désinscrite : accusés, estimation reçue, avis de valeur, rapport de visite. Proposition : les garder, et l'écrire sur la page de préférences, qui dit aujourd'hui « désinscrit de tous les e-mails ».
+
+### Vérifié et bon
+
+- Un e-mail par client : aucun client ne voit l'adresse d'un autre. Pas de copie cachée oubliée.
+- Retours à la ligne retirés de l'objet et des en-têtes ; caractères de contrôle refusés à la saisie. HTML échappé dans tous les gabarits lus.
+- Campagnes : test obligatoire, règles revues avant chaque e-mail, empreinte du jeton seulement ; un refus ne peut pas être marqué « client ».
+- Avis, rapport, affinage et relances : envoi réservé en base avant l'e-mail (SQL 74), un envoi non confirmé est tranché par Julien.
+- Relances vendeurs : en cas de doute sur un refus, rien ne part.
+- Désinscription par bouton ou One-Click (POST) seulement : un antivirus qui ouvre le lien ne change rien. Pages non indexées, adresse masquée.
+- Documents de conformité : destinataire fixé à Julien, jamais le client.
+- Mot de passe oublié : même réponse que l'adresse existe ou non.
+
+### À vérifier sur la vraie base ou par Julien
+
+- Des personnes désinscrites dans `email_preferences` ont-elles une fiche contact sans refus ? À compter en nombre seulement, avant toute campagne (G3).
+- Des e-mails d'affinage sont-ils déjà partis à des désinscrits (G1) ?
+- Les SQL 44, 60, 61, 67 et 74 ont-ils été lancés ? Où est le fichier SQL 61 ?
+- Valeurs en ligne de EMAIL_RATE_LIMIT_PER_HOUR, MAPA_NOTIFICATION_EMAILS et MAPA_ALERTE_RELAIS_EMAIL.
+- Texte, langue et expéditeur de l'e-mail Supabase « mot de passe oublié ».
+- Quel objet le ministère des Finances demande-t-il (G10) ?
+
+### Refus et commandes hors règle
+
+- Aucun refus.
+- Une commande hors règle, par erreur : `git ls-files ... | cat`, une seule fois, avec un `cd`. Elle n'a affiché que des noms de fichiers. Non répétée.
+- Le reste du terminal : `git ls-files`, `git commit` et les six contrôles cités.
 
 ## H. Contrôles eux-mêmes
 
