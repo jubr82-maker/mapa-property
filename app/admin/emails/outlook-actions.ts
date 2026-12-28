@@ -25,8 +25,9 @@ async function preparer(admin: Admin, id: string, langue: string, version: strin
   // Sans le SQL 60 : les textes valides du projet.
   const texte = (await sql60Present(sb)) ? (await texteDuModele(sb, id, langue, version))?.texte : (texteValide(id, langue, version) ?? texteValide(id, langue));
   if (!texte) return { ok: false, erreur: "introuvable" };
-  const details = id === "selection" ? [...(await chargerBiensSelection(sb, s.biens)).values()] : [];
-  const biens = details.map((b) => bienSelection(b, langue)).filter((b) => b !== null);
+  const details = id === "selection" ? await chargerBiensSelection(sb, s.biens) : new Map();
+  if (!details) return { ok: false, erreur: "lecture" };
+  const biens = [...details.values()].map((b) => bienSelection(b, langue)).filter((b) => b !== null);
   const r = modelePourOutlook(id, langue, texte, s, biens);
   return r.ok ? { ok: true, email: r.email, qui: admin.user.email } : { ok: false, erreur: r.raison };
 }

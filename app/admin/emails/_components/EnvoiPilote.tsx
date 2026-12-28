@@ -29,8 +29,17 @@ export function EnvoiPilote({ id, statut, aEnvoyer, envoyes, echecs, testFait, c
   const [test, setTest] = useState(testFait);
   const stop = useRef(false);
   const erreur = (c: string) => (c === "nombre_change" ? tp("count_changed") : t.has(`erreur.${c}`) ? t(`erreur.${c}`) : t("erreur.inconnue"));
+  const [annuler, setAnnuler] = useState(false);
+  // Nombres relus apres une action (echecs remis, e-mail tranche) : ceux du serveur remplacent les anciens.
+  const lus = `${envoyes}/${aEnvoyer}`;
+  const [vus, setVus] = useState(lus);
+  if (!boucle && vus !== lus) {
+    setVus(lus);
+    setFait({ envoyes, restants: aEnvoyer });
+  }
   const total = fait.envoyes + fait.restants;
 
+  // Jamais dans une transition : le bouton « Pause » doit s'afficher tout de suite (IA49).
   const lancerBoucle = async () => {
     stop.current = false;
     setBoucle(true);
@@ -42,7 +51,7 @@ export function EnvoiPilote({ id, statut, aEnvoyer, envoyes, echecs, testFait, c
         break;
       }
       if (r.etat === "attente") {
-        setFait((x) => ({ ...x, restants: r.restants }));
+        setFait((x) => ({ ...x, restants: r.restants ?? x.restants }));
         await attendre(r.attente_ms);
         continue;
       }
@@ -55,7 +64,7 @@ export function EnvoiPilote({ id, statut, aEnvoyer, envoyes, echecs, testFait, c
         setMessage({ ok: false, texte: erreur(r.code) });
         break;
       }
-      setFait((x) => ({ envoyes: x.envoyes + (r.etat === "envoye" ? 1 : 0), restants: r.restants }));
+      setFait((x) => ({ envoyes: x.envoyes + (r.etat === "envoye" ? 1 : 0), restants: r.restants ?? x.restants }));
     }
     setBoucle(false);
     router.refresh();
@@ -97,13 +106,13 @@ export function EnvoiPilote({ id, statut, aEnvoyer, envoyes, echecs, testFait, c
                 if (r.erreur === "nombre_change") router.refresh();
                 return;
               }
-              await lancerBoucle();
+              void lancerBoucle();
             })}>{t("confirmer_envoi", { n: aEnvoyer })}</button></BoutonFerme>
             <button type="button" className="k-btn k-btn-ghost" onClick={() => setConfirmer(null)}>{t("annuler")}</button>
           </>
         ) : null}
         {statut === "en_cours" && !boucle ? (
-          <BoutonFerme enCours={enCours}><button type="button" className="k-btn" disabled={enCours} onClick={() => demarrer(lancerBoucle)}>{t("reprendre")}</button></BoutonFerme>
+          <BoutonFerme enCours={enCours}><button type="button" className="k-btn" disabled={enCours} onClick={() => void lancerBoucle()}>{t("reprendre")}</button></BoutonFerme>
         ) : null}
         {boucle ? (
           <button type="button" className="k-btn k-btn-ghost" onClick={() => { stop.current = true; }}>{t("pause")}</button>
@@ -115,14 +124,26 @@ export function EnvoiPilote({ id, statut, aEnvoyer, envoyes, echecs, testFait, c
             router.refresh();
           })}>{t("renvoyer_echecs")}</button></BoutonFerme>
         ) : null}
-        {(statut === "brouillon" || statut === "en_cours") && !boucle ? (
-          <BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => demarrer(async () => {
-            const r = await annulerAction(id).catch(() => ({ ok: false as const, erreur: "inconnue" }));
-            if (!r.ok) return setMessage({ ok: false, texte: erreur(r.erreur) });
-            router.refresh();
-          })}>{t("annuler_envoi")}</button></BoutonFerme>
+        {(statut === "brouillon" || statut === "en_cours") && !boucle && !annuler ? (
+          <BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setAnnuler(true)}>{t("annuler_envoi")}</button></BoutonFerme>
         ) : null}
       </div>
+      {annuler && !boucle && (statut === "brouillon" || statut === "en_cours") ? (
+        <div className="ke-confirmer" role="alertdialog" aria-labelledby="envoi-annuler-texte">
+          <p id="envoi-annuler-texte" className="ke-confirmer-texte">{t("annuler_envoi_texte")}</p>
+          <BoutonFerme enCours={enCours}>
+            <div className="ke-actions">
+              <button type="button" className="k-btn k-btn-alerte" disabled={enCours} onClick={() => demarrer(async () => {
+                const r = await annulerAction(id).catch(() => ({ ok: false as const, erreur: "inconnue" }));
+                setAnnuler(false);
+                if (!r.ok) return setMessage({ ok: false, texte: erreur(r.erreur) });
+                router.refresh();
+              })}>{t("annuler_envoi_confirmer")}</button>
+              <button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setAnnuler(false)}>{t("annuler_envoi_garder")}</button>
+            </div>
+          </BoutonFerme>
+        </div>
+      ) : null}
       {statut === "brouillon" && !test ? <p id="envoi-test-requis" className="k-note">{t("test_requis_aide")}</p> : null}
       {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.ok ? null : <ErreurExpliquee cle="emails.envoi" suite />}</p> : null}
     </section>

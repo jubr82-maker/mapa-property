@@ -19,7 +19,7 @@ import { StatutExplique } from "@/components/admin/aide/StatutExplique";
 import { TexteEntier } from "@/components/ui/NomPropre";
 import { FERMES } from "@/lib/admin/aide/fermes";
 import { AIDE } from "@/lib/admin/aide/libelles";
-import { choisirVersionAction, marquerClientsAction } from "../actions";
+import { choisirVersionAction, marquerClientsAction, trancherAction } from "../actions";
 
 type Props = {
   envoiId: string;
@@ -79,6 +79,13 @@ export function ListeDestinataires({ envoiId, lignes, modifiable, sql61, dates }
     // Bascule la version demandee (un « Personnel » pas encore ecrit part en « General »).
     const demandee = l.version_choisie ?? (l.connu ? "personnel" : "general");
     const r = await choisirVersionAction(envoiId, l.id, demandee === "personnel" ? "general" : "personnel").catch(() => ({ ok: false as const, erreur: "inconnue" }));
+    if (!r.ok) return setMessage({ ok: false, texte: erreur(r.erreur) });
+    router.refresh();
+  });
+
+  const trancher = (l: LigneDestinataire, choix: "parti" | "renvoyer") => demarrer(async () => {
+    setMessage(null);
+    const r = await trancherAction(envoiId, l.id, choix).catch(() => ({ ok: false as const, erreur: "inconnue" }));
     if (!r.ok) return setMessage({ ok: false, texte: erreur(r.erreur) });
     router.refresh();
   });
@@ -160,6 +167,17 @@ export function ListeDestinataires({ envoiId, lignes, modifiable, sql61, dates }
               <div className="ke-dest-etat">
                 <span className={`ke-pastille ${l.etat === "envoye" || l.etat === "a_envoyer" ? "ke-oui" : l.etat === "ecarte" ? "ke-orange" : l.etat === "echec" ? "ke-non" : ""}`}>{t(`etat.${l.etat}`)}</span>
                 {l.raison ? <span className="ke-dest-raison">{t.has(`raison.${l.raison}`) ? t(`raison.${l.raison}`) : l.raison}</span> : null}
+                {l.a_trancher ? (
+                  <>
+                    <span className="ke-dest-detail">{t("trancher_aide")}</span>
+                    <BoutonFerme enCours={enCours}>
+                      <div className="ke-actions">
+                        <button type="button" className="k-btn k-btn-ghost k-btn-sm" disabled={enCours} aria-label={`${t("trancher_parti")}, ${l.nom}`} onClick={() => trancher(l, "parti")}>{t("trancher_parti")}</button>
+                        <button type="button" className="k-btn k-btn-ghost k-btn-sm" disabled={enCours} aria-label={`${t("trancher_renvoyer")}, ${l.nom}`} onClick={() => trancher(l, "renvoyer")}>{t("trancher_renvoyer")}</button>
+                      </div>
+                    </BoutonFerme>
+                  </>
+                ) : null}
                 {l.envoye_le && dates[l.envoye_le] ? <span className="ke-dest-detail">{t("envoye_le", { date: dates[l.envoye_le] })}</span> : null}
                 {l.client ? <span className="ke-dest-detail">{t("est_client")}</span> : null}
               </div>

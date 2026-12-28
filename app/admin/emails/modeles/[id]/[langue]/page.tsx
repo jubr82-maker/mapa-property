@@ -20,8 +20,9 @@ import { ModeleOutlook } from "../../../_components/ModeleOutlook";
 export const dynamic = "force-dynamic";
 
 /** Biens publies, pour choisir ceux du modele « selection ». */
-async function biensPublies(svc: ReturnType<typeof supabaseService>): Promise<{ id: string; titre: string }[]> {
-  const { data } = await svc.from("properties").select("id,reference,title_fr").eq("is_published", true).order("created_at", { ascending: false }).limit(60);
+async function biensPublies(svc: ReturnType<typeof supabaseService>): Promise<{ id: string; titre: string }[] | null> {
+  const { data, error } = await svc.from("properties").select("id,reference,title_fr").eq("is_published", true).order("created_at", { ascending: false }).limit(60);
+  if (error) return null;
   return ((data as { id: string; reference: string | null; title_fr: string | null }[] | null) ?? []).map((b) => ({ id: String(b.id), titre: [b.title_fr, b.reference].filter(Boolean).join(", ") }));
 }
 
@@ -44,6 +45,9 @@ export default async function ModelePage({ params }: { params: Promise<{ id: str
   // « Preparer dans Outlook » (27 dec. 2026).
   const communes = [...new Set(getLuxembourgPlaces().map((p) => p.commune))].sort((a, b) => a.localeCompare(b, "fr"));
   const biens = id === "selection" ? await biensPublies(svc) : null;
+  // Panne de lecture : jamais l'editeur avec un autre texte que celui de Julien.
+  const illisible = "illisible" in general || "illisible" in personnel;
+  const biensIllisibles = id === "selection" && !biens;
 
   return (
     <>
@@ -67,7 +71,8 @@ export default async function ModelePage({ params }: { params: Promise<{ id: str
         ))}
       </nav>
       {sql60 && !sql61 ? <p className="k-band k-band-jaune">{t("etat_sql61")}</p> : null}
-      <div className="ke-versions">
+      {illisible || biensIllisibles ? <p className="k-error" role="alert">{t("lecture_impossible")}</p> : null}
+      {illisible ? null : <div className="ke-versions">
         <EditeurModele
           key={`personnel-${langue}`}
           id={id}
@@ -92,8 +97,8 @@ export default async function ModelePage({ params }: { params: Promise<{ id: str
           desactive={!sql60}
           apercu={apercuDe(general.texte)}
         />
-      </div>
-      <div className="kn-page">
+      </div>}
+      {illisible || biensIllisibles ? null : <div className="kn-page">
         <ModeleOutlook
           key={`${id}-${langue}`}
           id={id}
@@ -103,7 +108,7 @@ export default async function ModelePage({ params }: { params: Promise<{ id: str
           avecRole={(GENRES_PAR_MODELE[id] ?? []).includes("affaire_action")}
           biens={biens}
         />
-      </div>
+      </div>}
     </div>
     </>
   );

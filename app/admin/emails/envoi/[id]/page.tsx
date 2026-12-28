@@ -17,8 +17,9 @@ import { dateCourte } from "@/lib/crm/contacts-outils";
 import { chargerListeEnrichie, sql60Present } from "@/lib/crm/liste-enrichie";
 import { VUES_LISTE } from "@/lib/crm/liste-filtres";
 import { apercuPremier, lireCadence, lireDestinataires, lireEnvoi, texteDeVersion } from "@/lib/email/campagnes";
-import { lignesDestinataires } from "@/lib/email/destinataires-vue";
+import { aTrancher, lignesDestinataires } from "@/lib/email/destinataires-vue";
 import { LANGUES_EMAIL, modele, TEXTES_EMAIL, type LangueEmail } from "@/lib/email/modeles-clients";
+import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 import { EnvoiPilote } from "../../_components/EnvoiPilote";
 import { ListeDestinataires } from "../../_components/ListeDestinataires";
@@ -27,7 +28,7 @@ import { PreparerForm } from "../../_components/PreparerForm";
 export const dynamic = "force-dynamic";
 
 export default async function EnvoiPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdminPage();
+  const { user } = await requireAdminPage();
   const { id } = await params;
   const sp = await searchParams;
   const t = await getTranslations("admin_emails");
@@ -46,7 +47,11 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
   const envoi = await lireEnvoi(svc, id);
   if (!envoi) notFound();
   const m = modele(envoi.modele);
-  const [dest, cadence, premier] = await Promise.all([lireDestinataires(svc, id), lireCadence(svc), envoi.statut === "brouillon" || envoi.statut === "en_cours" ? apercuPremier(svc, envoi) : Promise.resolve(null)]);
+  const lus = await lireDestinataires(svc, id);
+  const dest = lus ?? [];
+  // Noms et adresses ouverts plus bas (liste, premier e-mail) : une ligne au journal d'abord, avec leur nombre (C21).
+  if (dest.length) await logSensitive({ actor: user.email, action: "list", detail: "email_envoi", target: "crm_contacts", id, count: dest.length });
+  const [cadence, premier] = await Promise.all([lireCadence(svc), dest.length && (envoi.statut === "brouillon" || envoi.statut === "en_cours") ? apercuPremier(svc, envoi) : Promise.resolve(null)]);
   const compte = (etat: string) => dest.filter((d) => d.etat === etat).length;
   const raisons = new Map<string, number>();
   for (const d of dest) if (d.etat === "ecarte" && d.raison) raisons.set(d.raison, (raisons.get(d.raison) ?? 0) + 1);
@@ -72,7 +77,7 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
         </div>
       </header>
 
-      {envoi.statut === "brouillon" && dest.length === 0 ? (
+      {!lus ? <p className="k-error" role="alert">{t("lecture_impossible")}</p> : envoi.statut === "brouillon" && dest.length === 0 ? (
         <section className="k-section">
           <h2 className="k-h2">{t("choisir_contacts")}</h2>
           <nav className="k-wrap" aria-label={t("liste_titre")}>
@@ -104,7 +109,7 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
             statut={envoi.statut}
             aEnvoyer={compte("a_envoyer")}
             envoyes={compte("envoye")}
-            echecs={compte("echec")}
+            echecs={dest.filter((d) => d.etat === "echec" && !aTrancher(d)).length}
             testFait={!!envoi.test_le}
             cadence={cadence}
           />

@@ -1,9 +1,13 @@
 # Audit du 28 décembre 2026, lot 5 : état des corrections
 
-Vague 1 : G1 et G2 seulement.
+Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 
 | Défaut | État | Preuve |
 |---|---|---|
+| G3 (campagnes) | CORRIGÉ | `scripts/test-audit-5-campagnes.mts` : 12 échecs avant, 0 après. Le refus est relu à la préparation et juste avant chaque envoi ; une lecture impossible arrête tout. |
+| G11, G12, G24, G25, I149, I150, I185 | CORRIGÉ | Même contrôle. Un e-mail dont la réponse s'est perdue est « non confirmé » : il ne repart jamais seul, Julien tranche. |
+| IA49, IA50, IA51, IA52 | CORRIGÉ | `app/admin/emails` : l'envoi ne bloque plus l'écran, annuler se confirme, une préparation ratée ne laisse pas d'envoi vide, une lecture en panne ferme l'éditeur au lieu de l'ouvrir vide. |
+| C21, C13 (campagnes) | CORRIGÉ | La liste des noms, le choix d'une version et l'annulation d'une avant-première sont notés au journal de sécurité. |
 | G1 | CORRIGÉ | `scripts/test-audit-5-refus.mts`, tests « G1 » : 5 échecs avant la correction, 0 après. Le serveur relit le refus juste avant l'envoi (`app/admin/estimations/actions.ts`). |
 | G2 | CORRIGÉ | `scripts/test-audit-5-refus.mts`, tests « G2 » : 6 échecs avant la correction, 0 après. Le serveur décide et prépare le message (`lib/email/proposer-bien.ts`, `proposerBienAction`). `scripts/test-emails-clients.mts` exige maintenant le lien personnel dans cet e-mail et refuse tout nouvel e-mail sans lien non prévu. |
 

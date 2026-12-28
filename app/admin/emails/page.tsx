@@ -32,7 +32,7 @@ export default async function EmailsPage() {
   // Statuts presents dans la liste des envois : chacun est explique une fois.
   const statutsEnvoi = [...new Set(envois.envois.map((e) => e.statut))];
   // Biens publies depuis 24 h dont des contacts correspondent (references et nombres).
-  const publies = await biensPubliesAvecContacts(svc).catch(() => ({ detail: [] as { id: string; reference: string | null; n: number }[] }));
+  const publies = await biensPubliesAvecContacts(svc).catch(() => ({ detail: null }));
 
   return (
     <>
@@ -49,7 +49,8 @@ export default async function EmailsPage() {
       </header>
       {!sql60 ? <p className="k-band k-band-jaune">{t("etat_sql60")}</p> : null}
 
-      {publies.detail.length ? (
+      {!publies.detail || ("illisible" in envois && envois.illisible) ? <p className="k-error" role="alert">{t("lecture_impossible")}</p> : null}
+      {publies.detail?.length ? (
         <section className="k-section">
           <h2 className="k-h2">{t("biens_publies_titre")}</h2>
           <ul className="ke-liste">
@@ -118,7 +119,7 @@ export default async function EmailsPage() {
                 <span>
                   <strong>{modele(e.modele)?.nom ?? e.modele}</strong>{" "}
                   <span className={`ke-pastille ${e.statut === "termine" ? "ke-oui" : e.statut === "annule" ? "ke-non" : e.statut === "en_cours" ? "ke-orange" : ""}`}>{t(`statut.${e.statut}`)}</span>{" "}
-                  <span className="k-note">{t("envoi_resume", { date: dateCourte(e.cree_le), envoyes: e.comptes.envoye, restants: e.comptes.a_envoyer, ecartes: e.comptes.ecarte })}</span>
+                  <span className="k-note">{e.comptes ? t("envoi_resume", { date: dateCourte(e.cree_le), envoyes: e.comptes.envoye, restants: e.comptes.a_envoyer, ecartes: e.comptes.ecarte }) : t("envoi_resume_illisible", { date: dateCourte(e.cree_le) })}</span>
                 </span>
                 <Link href={`/admin/emails/envoi/${e.id}`} className="k-btn k-btn-sm">{t("ouvrir_envoi")}</Link>
               </li>

@@ -201,7 +201,12 @@ await test("marquer comme clients : refus et anonymise reverifies sur la fiche A
 
 await test("envoi un par un : les regles sont revues au moment d'envoyer (un refus arrive entre-temps l'emporte)", () => {
   const src = lire("lib/email/campagnes.ts");
-  assert.ok(src.includes("const v = peutRecevoir(envoi.modele, { ...faitsEnvoi(l), acquereursSecteur: 1 }, maintenant);"));
+  // G24 : l'essai qui envoie vraiment (plus d'acquereur : ecarte) est dans test-audit-5-campagnes.mts.
+  const envoi = src.slice(src.indexOf("export async function envoyerSuivant"), src.indexOf("export async function trancher"));
+  const regles = envoi.indexOf("const v = peutRecevoir(envoi.modele, faitsEnvoi(l, secteur ? e.lignes : undefined), maintenant);");
+  const refus = envoi.indexOf("await aRefuse(svc, l.email!, empreinteEmail)");
+  assert.ok(regles > 0 && refus > regles && envoi.indexOf("await sendMail(") > refus, "regles, puis refus, puis envoi");
+  assert.ok(!/acquereursSecteur: \d/.test(src), "nombre d'acquereurs jamais ecrit en dur");
   assert.ok(src.includes("listUnsubscribe: liens.non"), "lien de refus dans chaque e-mail");
 });
 

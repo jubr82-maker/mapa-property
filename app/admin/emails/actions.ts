@@ -15,9 +15,10 @@ import { empreinteTelephone, normaliserTelephone } from "@/lib/conformite/chiffr
 import { apercuFictif } from "@/lib/email/apercu-fictif";
 import {
   annulerEnvoi, choisirVersion, creerEnvoi, enregistrerCadence, marquerClients, enregistrerTexte, envoyerSuivant, envoyerTest, lancerEnvoi, lireEnvoi, preparerDestinataires,
-  renvoyerEchecs, revenirAuValide, validerTexte, type OrigineEnvoi, type Pas, type Preparation,
+  renvoyerEchecs, revenirAuValide, trancher, validerTexte, type OrigineEnvoi, type Pas, type Preparation,
 } from "@/lib/email/campagnes";
 import { estLangueEmail, estModele, estVersionEmail } from "@/lib/email/modeles-clients";
+import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 
 export type Echec = { ok: false; erreur: string };
@@ -92,7 +93,11 @@ export async function preparerEnvoiAction(input: { modele: string; query: string
   const tel = filtres.q && /\d{4}/.test(filtres.q) && e.cle ? { telNormalise: normaliserTelephone(filtres.q), empreinteTel: empreinteTelephone(filtres.q), normaliser: (v: string | null) => normaliserTelephone(v) } : {};
   const choisies = appliquer(e.lignes, filtres, tel);
   const p = await preparerDestinataires(svc, quiEst, envoi, e, choisies);
-  if (!p.ok) return p;
+  if (!p.ok) {
+    // Envoi cree ici et reste vide : annule, un second essai n'en laisse pas deux (IA51).
+    if (!input.envoiId) await annulerEnvoi(svc, quiEst, id);
+    return p;
+  }
   revalidatePath("/admin/emails");
   return { ok: true, id, preparation: p.valeur };
 }
@@ -129,6 +134,7 @@ export async function choisirVersionAction(envoiId: string, destId: string, vers
   if (!estUuid(envoiId)) return { ok: false, erreur: "saisie" };
   const r = await choisirVersion(supabaseService(), envoiId, destId, version);
   if (!r.ok) return r;
+  await logSensitive({ actor: admin.user.email, action: "email", detail: `version_${version}`, target: "email_envoi_destinataires", id: destId });
   revalidatePath(`/admin/emails/envoi/${envoiId}`);
   return { ok: true };
 }
@@ -159,6 +165,16 @@ export async function renvoyerEchecsAction(envoiId: string): Promise<{ ok: true;
   if (!r.ok) return r;
   revalidatePath(`/admin/emails/envoi/${envoiId}`);
   return { ok: true, n: r.valeur };
+}
+
+/** E-mail non confirme ou interrompu : « parti » ou « renvoyer », decide par Julien, une ligne au journal. */
+export async function trancherAction(envoiId: string, destId: string, choix: "parti" | "renvoyer"): Promise<{ ok: true } | Echec> {
+  const admin = await requireAdmin();
+  if (!admin.ok) return { ok: false, erreur: "interdit" };
+  if (!estUuid(envoiId) || !estUuid(destId)) return { ok: false, erreur: "saisie" };
+  const r = await trancher(supabaseService(), qui(admin.user.email), envoiId, destId, choix);
+  revalidatePath(`/admin/emails/envoi/${envoiId}`);
+  return r.ok ? { ok: true } : r;
 }
 
 export async function annulerAction(envoiId: string): Promise<{ ok: true } | Echec> {
@@ -194,9 +210,16 @@ export async function avantPremiereAction(bienId: string): Promise<{ ok: true; i
   const envoi = await lireEnvoi(svc, c.valeur);
   if (!envoi) return { ok: false, erreur: "introuvable" };
   const p = await preparerDestinataires(svc, quiEst, envoi, e, lignes);
-  if (!p.ok) return p;
+  if (!p.ok) {
+    await annulerEnvoi(svc, quiEst, c.valeur);
+    return p;
+  }
   const { error } = await svc.from("bien_avant_premiere").insert({ bien_id: bienId, envoi_id: c.valeur, cree_par: quiEst.slice(0, 200), publier_apres: new Date(Date.now() + 86_400_000).toISOString() });
-  if (error && error.code !== "23505") return { ok: false, erreur: "ecriture" };
+  if (error && error.code !== "23505") {
+    // L'ecran dit « echec » : aucun brouillon ne doit rester (IA51).
+    await annulerEnvoi(svc, quiEst, c.valeur);
+    return { ok: false, erreur: "ecriture" };
+  }
   revalidatePath(`/admin/properties/${bienId}`);
   return { ok: true, id: c.valeur };
 }
@@ -207,6 +230,7 @@ export async function annulerAvantPremiereAction(bienId: string): Promise<{ ok: 
   if (!admin.ok) return { ok: false, erreur: "interdit" };
   if (!estUuid(bienId)) return { ok: false, erreur: "saisie" };
   if (!(await annulerAvantPremiere(supabaseService(), bienId))) return { ok: false, erreur: "ecriture" };
+  await logSensitive({ actor: admin.user.email, action: "property", detail: "avant_premiere_annulee", target: "properties", id: bienId });
   revalidatePath(`/admin/properties/${bienId}`);
   return { ok: true };
 }

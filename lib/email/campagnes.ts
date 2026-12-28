@@ -16,9 +16,12 @@
 // lib/claude/client.ts ni lib/conformite/versia.ts. Les noms sont inseres
 // par le code (lib/email/publipostage.ts).
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { empreinteEmail } from "@/lib/conformite/chiffrement";
 import { journaliser } from "@/lib/conformite/journal";
 import { sqlAbsent, estUuid } from "@/lib/crm/contacts-outils";
+import { aRefuse } from "@/lib/crm/vendeurs";
 import { chargerContactsEnrichis, chargerListeEnrichie, donneesContact, faitsEnvoi, type ListeEnrichie } from "@/lib/crm/liste-enrichie";
+import { aTrancher, ECHECS_A_TRANCHER } from "@/lib/email/destinataires-vue";
 import { marquerClientMapa } from "@/lib/email/marquages";
 import type { LigneListe } from "@/lib/crm/liste-filtres";
 import { fetesDuJour, jourLux } from "@/lib/email/fetes";
@@ -29,6 +32,7 @@ import {
   type LangueEmail, type TexteModele, type VersionEmail,
 } from "@/lib/email/modeles-clients";
 import { composerEmail, type BienSelection, type EmailCompose, type RaisonEcart } from "@/lib/email/publipostage";
+import { lireDesinscrits } from "@/lib/email/preferences";
 import { peutRecevoir, type RaisonRegle } from "@/lib/email/regles-envoi";
 import { SMTP_REPLY_TO, sendMail } from "@/lib/email/smtp";
 import { formatPrice } from "@/lib/format/numbers";
@@ -85,34 +89,43 @@ export async function lireTextesModifies(svc: SupabaseClient): Promise<{ sql60: 
   return { sql60: true, sql61: !perso.error, textes };
 }
 
-/** Texte modifie en base d'une version (null : aucun, ou plus valable). */
-async function texteEnBase(svc: SupabaseClient, id: string, l: LangueEmail, v: VersionEmail): Promise<TexteEnBase | null> {
+/** Texte modifie en base d'une version (null : aucun, ou plus valable ; « illisible » : lecture en panne). */
+async function texteEnBase(svc: SupabaseClient, id: string, l: LangueEmail, v: VersionEmail): Promise<TexteEnBase | null | "illisible"> {
   const { data, error } = await svc.from(TABLE_TEXTES[v]).select("objet,paragraphes,modifie_le").eq("modele", id).eq("langue", l).maybeSingle();
+  if (error && !sqlAbsent(error)) return "illisible";
   if (error || !data) return null;
   const t = texteDeLigne(data as Brut);
   if (!t || (v === "general" && modifieAvantRemplacement(id, l, t.modifie_le))) return null;
   return t;
 }
 
-/** Texte propre d'une version, sans repli (editeur) : modifie en base, sinon valide, sinon rien (« personnel » vide). */
-export async function texteDeVersion(svc: SupabaseClient, id: string, l: LangueEmail, v: VersionEmail): Promise<{ texte: TexteModele | null; modifie: boolean }> {
+/**
+ * Texte propre d'une version, sans repli (editeur) : modifie en base, sinon
+ * valide, sinon rien (« personnel » vide). illisible : lecture en panne, le
+ * texte de Julien existe peut-etre et ne doit pas etre remplace par un autre.
+ */
+export async function texteDeVersion(svc: SupabaseClient, id: string, l: LangueEmail, v: VersionEmail): Promise<{ texte: TexteModele | null; modifie: boolean; illisible?: true }> {
   const base = await texteEnBase(svc, id, l, v);
+  if (base === "illisible") return { texte: null, modifie: false, illisible: true };
   if (base) return { texte: { objet: base.objet, paragraphes: base.paragraphes }, modifie: true };
   return { texte: texteValide(id, l, v), modifie: false };
 }
 
 /**
  * Texte utilise pour un envoi : la version demandee (modifiee, sinon
- * validee) ; « personnel » pas rempli : le texte « general » (repli).
+ * validee) ; « personnel » pas rempli : le texte « general » (repli). null :
+ * modele inconnu ou lecture en panne (jamais un autre texte a la place).
  */
 export async function texteDuModele(svc: SupabaseClient, id: string, l: LangueEmail, v: VersionEmail = "general"): Promise<{ texte: TexteModele; modifie: boolean; version: VersionEmail; repli: boolean } | null> {
   if (!texteValide(id, l)) return null;
   if (v === "personnel") {
     const p = await texteDeVersion(svc, id, l, "personnel");
+    if (p.illisible) return null;
     if (p.texte) return { texte: p.texte, modifie: p.modifie, version: "personnel", repli: false };
   }
   const g = await texteDeVersion(svc, id, l, "general");
-  return { texte: g.texte!, modifie: g.modifie, version: "general", repli: v === "personnel" };
+  if (!g.texte) return null;
+  return { texte: g.texte, modifie: g.modifie, version: "general", repli: v === "personnel" };
 }
 
 /**
@@ -216,20 +229,27 @@ const envoiDe = (r: Brut): Envoi => ({
   dernier_envoi_le: txt(r.dernier_envoi_le),
 });
 
-export async function listerEnvois(svc: SupabaseClient): Promise<{ sql60: boolean; envois: (Envoi & { comptes: Record<EtatDestinataire, number> })[] }> {
+/** comptes null : lecture en panne (jamais montres comme zero). */
+export async function listerEnvois(svc: SupabaseClient): Promise<{ sql60: boolean; illisible?: true; envois: (Envoi & { comptes: Record<EtatDestinataire, number> | null })[] }> {
   const { data, error } = await svc.from("email_envois").select(COLS_ENVOI).order("cree_le", { ascending: false }).limit(60);
-  if (error) return { sql60: !sqlAbsent(error), envois: [] };
+  if (error) return sqlAbsent(error) ? { sql60: false, envois: [] } : { sql60: true, illisible: true, envois: [] };
   const envois = ((data as Brut[] | null) ?? []).map(envoiDe);
   const out = [];
   for (const e of envois) out.push({ ...e, comptes: await comptes(svc, e.id) });
   return { sql60: true, envois: out };
 }
 
-async function comptes(svc: SupabaseClient, envoiId: string): Promise<Record<EtatDestinataire, number>> {
+async function compter(svc: SupabaseClient, envoiId: string, etat: EtatDestinataire): Promise<number | null> {
+  const { count, error } = await svc.from("email_envoi_destinataires").select("id", { count: "exact", head: true }).eq("envoi_id", envoiId).eq("etat", etat);
+  return error ? null : (count ?? 0);
+}
+
+async function comptes(svc: SupabaseClient, envoiId: string): Promise<Record<EtatDestinataire, number> | null> {
   const c: Record<EtatDestinataire, number> = { a_envoyer: 0, en_cours: 0, envoye: 0, echec: 0, ecarte: 0 };
   for (const etat of Object.keys(c) as EtatDestinataire[]) {
-    const { count } = await svc.from("email_envoi_destinataires").select("id", { count: "exact", head: true }).eq("envoi_id", envoiId).eq("etat", etat);
-    c[etat] = count ?? 0;
+    const n = await compter(svc, envoiId, etat);
+    if (n === null) return null;
+    c[etat] = n;
   }
   return c;
 }
@@ -264,14 +284,15 @@ export async function annulerEnvoi(svc: SupabaseClient, qui: string, id: string)
 type BienDetail = Brut & { id: string };
 const COLS_BIEN_SELECTION = "id,slug,reference,title_fr,title_en,title_de,property_type,transaction,bedrooms,surface,living_surface,city,price,price_on_demand,property_images(url,sort)";
 
-export async function chargerBiensSelection(svc: SupabaseClient, ids: readonly string[]): Promise<Map<string, BienDetail>> {
+/** null : lecture en panne (un bien publie ne doit pas passer pour retire). */
+export async function chargerBiensSelection(svc: SupabaseClient, ids: readonly string[]): Promise<Map<string, BienDetail> | null> {
   const ok = [...new Set(ids.filter(estUuid))];
   const out = new Map<string, BienDetail>();
   for (let i = 0; i < ok.length; i += 100) {
     const { data, error } = await svc.from("properties").select(COLS_BIEN_SELECTION).in("id", ok.slice(i, i + 100)).eq("is_published", true);
     if (error) {
       console.error("[email/campagnes] biens illisibles", { code: error.code });
-      continue;
+      return null;
     }
     for (const r of (data as Brut[] | null) ?? []) out.set(String(r.id), { ...r, id: String(r.id) });
   }
@@ -327,14 +348,27 @@ const LIENS_APERCU = { oui: "https://mapaproperty.lu/fr/garder-contact/apercu?ch
 
 export type Preparation = { a_envoyer: number; ecartes: Partial<Record<Raison, number>>; premier: { reference: string; langue: LangueEmail; version: VersionEmail; email: EmailCompose } | null };
 
-/** Cache des textes d'un envoi, par langue et version demandee. */
+/** Cache des textes d'un envoi, par langue et version demandee (null : lecture en panne). */
 function cacheTextes(svc: SupabaseClient, modeleId: string) {
-  const cache = new Map<string, Promise<TexteModele>>();
-  return (l: LangueEmail, v: VersionEmail): Promise<TexteModele> => {
+  const cache = new Map<string, Promise<TexteModele | null>>();
+  return (l: LangueEmail, v: VersionEmail): Promise<TexteModele | null> => {
     const k = `${l}:${v}`;
-    if (!cache.has(k)) cache.set(k, texteDuModele(svc, modeleId, l, v).then((x) => x?.texte ?? { objet: "", paragraphes: [] }));
+    if (!cache.has(k)) cache.set(k, texteDuModele(svc, modeleId, l, v).then((x) => x?.texte ?? null));
     return cache.get(k)!;
   };
+}
+
+const memeAdresse = (e: string | null | undefined) => (e ?? "").trim().toLowerCase();
+
+/**
+ * Refus donnes ailleurs que sur la fiche choisie (G3) : page de preferences,
+ * ou une autre fiche de la meme adresse. null : lecture impossible.
+ */
+async function refusAilleurs(svc: SupabaseClient, e: ListeEnrichie): Promise<((l: LigneListe) => boolean) | null> {
+  const desinscrit = await lireDesinscrits(svc);
+  if (!desinscrit) return null;
+  const refus = new Set(e.lignes.filter((l) => l.accord === "non" && l.email).map((l) => memeAdresse(l.email)));
+  return (l) => !!l.email && (refus.has(memeAdresse(l.email)) || desinscrit(l.email));
 }
 
 /**
@@ -345,19 +379,26 @@ function cacheTextes(svc: SupabaseClient, modeleId: string) {
  */
 export async function preparerDestinataires(svc: SupabaseClient, qui: string, envoi: Envoi, e: ListeEnrichie, choisies: readonly LigneListe[], maintenant = new Date()): Promise<Resultat<Preparation>> {
   if (envoi.statut !== "brouillon") return { ok: false, erreur: "statut" };
+  // Liste ou faits illisibles : la liste precedente du brouillon reste, rien n'est decide sur des donnees partielles.
+  if (e.erreur || e.incomplet) return { ok: false, erreur: "lecture" };
+  const refuse = await refusAilleurs(svc, e);
+  if (!refuse) return { ok: false, erreur: "refus_illisible" };
   const texte = cacheTextes(svc, envoi.modele);
   const details = envoi.modele === "selection" ? await chargerBiensSelection(svc, envoi.bien_ids.length ? envoi.bien_ids : choisies.flatMap((l) => l.compatibles.slice(0, 3))) : new Map<string, BienDetail>();
+  if (!details) return { ok: false, erreur: "lecture" };
   const lignes: Brut[] = [];
   const ecartes: Partial<Record<Raison, number>> = {};
   let premier: Preparation["premier"] = null;
   for (const l of choisies.slice(0, 5000)) {
     const langue = langueEmailDe(l.langue);
     const v = peutRecevoir(envoi.modele, faitsEnvoi(l, envoi.modele === "acquereurs-secteur" ? e.lignes : undefined), maintenant);
-    let raison: Raison | null = v.ok ? null : v.raison;
+    let raison: Raison | null = refuse(l) ? "refus" : v.ok ? null : v.raison;
     // Version : « personnel » si « Je le connais personnellement » (choix a la main possible ensuite, contact par contact).
     const version = versionDuContact(!!l.connu_perso, null);
     if (!raison) {
-      const c = composerPour(e, l, envoi, await texte(langue, version), LIENS_APERCU, details);
+      const tx = await texte(langue, version);
+      if (!tx) return { ok: false, erreur: "lecture" };
+      const c = composerPour(e, l, envoi, tx, LIENS_APERCU, details);
       if (!c.ok) raison = c.raison;
       else if (!premier) premier = { reference: l.reference, langue, version, email: c.email };
     }
@@ -390,11 +431,12 @@ async function avecVersion(lire: (cols: string) => PromiseLike<{ data: unknown; 
   return { data: (b.data as Brut[] | null) ?? [], error: b.error, sql61: false };
 }
 
-export async function lireDestinataires(svc: SupabaseClient, envoiId: string): Promise<Destinataire[]> {
+/** null : lecture en panne (une liste partielle ne doit pas passer pour la liste entiere). */
+export async function lireDestinataires(svc: SupabaseClient, envoiId: string): Promise<Destinataire[] | null> {
   const out: Destinataire[] = [];
   for (let de = 0; de < 10000; de += 1000) {
     const { data, error } = await avecVersion((cols) => svc.from("email_envoi_destinataires").select(cols).eq("envoi_id", envoiId).order("id").range(de, de + 999), COLS_DEST);
-    if (error) break;
+    if (error) return null;
     for (const r of data) {
       out.push({
         id: String(r.id), contact_id: String(r.contact_id), langue: langueEmailDe(r.langue), etat: String(r.etat) as EtatDestinataire, raison: txt(r.raison), envoye_le: txt(r.envoye_le),
@@ -406,9 +448,12 @@ export async function lireDestinataires(svc: SupabaseClient, envoiId: string): P
   return out;
 }
 
-async function referenceDe(svc: SupabaseClient, contactId: string): Promise<string | null> {
-  const { data } = await svc.from("crm_contacts").select("reference").eq("id", contactId).maybeSingle();
-  return txt((data as Brut | null)?.reference);
+/** null : fiche effacee ou fusionnee. « illisible » : lecture en panne. */
+async function referenceDe(svc: SupabaseClient, contactId: string): Promise<string | null | "illisible"> {
+  const { data, error } = await svc.from("crm_contacts").select("reference,fusionne_dans").eq("id", contactId).maybeSingle();
+  if (error) return "illisible";
+  const r = data as Brut | null;
+  return r && !r.fusionne_dans ? txt(r.reference) : null;
 }
 
 /** E-mail reel du premier destinataire a envoyer (apercu ou essai), liens donnes. */
@@ -417,7 +462,7 @@ async function premierEmail(svc: SupabaseClient, envoi: Envoi, liens: (l: Langue
   const choisie = estVersionEmail(data[0]?.version) ? (data[0].version as VersionEmail) : null;
   const cid = txt(data[0]?.contact_id);
   const ref = cid ? await referenceDe(svc, cid) : null;
-  if (!ref) return null;
+  if (!ref || ref === "illisible") return null;
   const e = await chargerContactsEnrichis(svc, [ref], maintenant);
   const l = e.lignes[0];
   if (!l) return null;
@@ -425,6 +470,7 @@ async function premierEmail(svc: SupabaseClient, envoi: Envoi, liens: (l: Langue
   const t = await texteDuModele(svc, envoi.modele, langue, versionDuContact(!!l.connu_perso, choisie));
   if (!t) return null;
   const details = envoi.modele === "selection" ? await chargerBiensSelection(svc, envoi.bien_ids.length ? envoi.bien_ids : l.compatibles.slice(0, 3)) : new Map<string, BienDetail>();
+  if (!details) return null;
   const c = composerPour(e, l, envoi, t.texte, liens(langue), details);
   return c.ok ? { email: c.email, langue, reference: l.reference, version: t.version } : null;
 }
@@ -477,15 +523,20 @@ export async function marquerClients(svc: SupabaseClient, qui: string, envoiId: 
   if (!envoi) return { ok: false, erreur: "introuvable" };
   if (envoi.statut !== "brouillon" && envoi.statut !== "en_cours") return { ok: false, erreur: "statut" };
   const dest = new Map<string, Destinataire>();
-  for (const d of await lireDestinataires(svc, envoiId)) dest.set(d.contact_id, d);
+  const liste = await lireDestinataires(svc, envoiId);
+  if (!liste) return { ok: false, erreur: "lecture" };
+  for (const d of liste) dest.set(d.contact_id, d);
   if (ids.some((id) => !dest.has(id) || !marquable(dest.get(id)!))) return { ok: false, erreur: "pas_selectionnable" };
   const e = await chargerListeEnrichie(svc, maintenant);
+  if (e.erreur || e.incomplet) return { ok: false, erreur: "lecture" };
   if (!e.sql61) return { ok: false, erreur: "sql61" };
+  const refuse = await refusAilleurs(svc, e);
+  if (!refuse) return { ok: false, erreur: "refus_illisible" };
   const parId = new Map(e.lignes.map((l) => [l.id, l]));
   const lignes = ids.map((id) => parId.get(id));
   if (lignes.some((l) => !l)) return { ok: false, erreur: "introuvable" };
   // Un refus des envois reste toujours bloquant, meme pour un client.
-  if (lignes.some((l) => l!.accord === "non" || l!.anonymise)) return { ok: false, erreur: "pas_selectionnable" };
+  if (lignes.some((l) => l!.accord === "non" || l!.anonymise || refuse(l!))) return { ok: false, erreur: "pas_selectionnable" };
   const texte = cacheTextes(svc, envoi.modele);
   let marques = 0;
   let aEnvoyer = 0;
@@ -499,10 +550,13 @@ export async function marquerClients(svc: SupabaseClient, qui: string, envoiId: 
     let raison: Raison | null = v.ok ? null : v.raison;
     if (!raison) {
       const details = envoi.modele === "selection" ? await chargerBiensSelection(svc, envoi.bien_ids.length ? envoi.bien_ids : l.compatibles.slice(0, 3)) : new Map<string, BienDetail>();
-      const c = composerPour(e, l, envoi, await texte(langueEmailDe(l.langue), versionDuContact(!!l.connu_perso, d.version)), LIENS_APERCU, details);
+      const tx = await texte(langueEmailDe(l.langue), versionDuContact(!!l.connu_perso, d.version));
+      if (!tx || !details) return { ok: false, erreur: "lecture_partiel" };
+      const c = composerPour(e, l, envoi, tx, LIENS_APERCU, details);
       if (!c.ok) raison = c.raison;
     }
-    await svc.from("email_envoi_destinataires").update({ etat: raison ? "ecarte" : "a_envoyer", raison }).eq("id", d.id).eq("etat", "ecarte");
+    const maj = await svc.from("email_envoi_destinataires").update({ etat: raison ? "ecarte" : "a_envoyer", raison }).eq("id", d.id).eq("etat", "ecarte");
+    if (maj.error) return { ok: false, erreur: "ecriture_partiel" };
     if (!raison) aEnvoyer++;
   }
   return { ok: true, valeur: { marques, a_envoyer: aEnvoyer } };
@@ -536,10 +590,11 @@ export async function testFictif(svc: SupabaseClient, modeleId: string, liens: {
 export async function lancerEnvoi(svc: SupabaseClient, qui: string, envoiId: string, confirmes: unknown, maintenant = new Date()): Promise<Resultat<number>> {
   const envoi = await lireEnvoi(svc, envoiId);
   if (!envoi) return { ok: false, erreur: "introuvable" };
-  if (envoi.statut === "en_cours") return { ok: true, valeur: (await comptes(svc, envoiId)).a_envoyer };
-  if (envoi.statut !== "brouillon") return { ok: false, erreur: "statut" };
-  if (!envoi.test_le) return { ok: false, erreur: "test_requis" };
-  const n = (await comptes(svc, envoiId)).a_envoyer;
+  if (envoi.statut !== "en_cours" && envoi.statut !== "brouillon") return { ok: false, erreur: "statut" };
+  if (envoi.statut === "brouillon" && !envoi.test_le) return { ok: false, erreur: "test_requis" };
+  const n = await compter(svc, envoiId, "a_envoyer");
+  if (n === null) return { ok: false, erreur: "lecture" };
+  if (envoi.statut === "en_cours") return { ok: true, valeur: n };
   if (!n) return { ok: false, erreur: "aucun_destinataire" };
   if (confirmes !== n) return { ok: false, erreur: "nombre_change" };
   if (!(await journaliser(svc, { qui, objet: "email_modele", action: "envoi", detail: `envoi:${envoiId}:lance:${n}` }))) return { ok: false, erreur: "journal" };
@@ -547,11 +602,18 @@ export async function lancerEnvoi(svc: SupabaseClient, qui: string, envoiId: str
   return error ? { ok: false, erreur: "ecriture" } : { ok: true, valeur: n };
 }
 
+/** restants null : nombre illisible, l'ecran garde le precedent. */
 export type Pas =
-  | { etat: "envoye" | "ecarte" | "echec"; restants: number }
-  | { etat: "attente"; attente_ms: number; restants: number }
+  | { etat: "envoye" | "ecarte" | "echec"; restants: number | null }
+  | { etat: "attente"; attente_ms: number; restants: number | null }
   | { etat: "termine"; restants: 0 }
-  | { etat: "arrete"; code: string; restants: number };
+  | { etat: "arrete"; code: string; restants: number | null };
+
+/** Au-dela, un e-mail reserve et jamais note est celui d'une page fermee ou d'un serveur coupe (G25). */
+export const DELAI_INTERROMPU_MS = 5 * 60_000;
+/** Rien n'est parti et le prochain e-mail aurait la meme panne : l'envoi s'arrete avec ce code. */
+const ARRETS_SERVEUR: Readonly<Record<string, string>> = { rate_limit_exceeded: "limite_horaire", smtp_not_configured: "smtp_absent", preview: "preversion", EAUTH: "envoi", ENOAUTH: "envoi", EDNS: "envoi" };
+const SANS_JETON = { jeton_empreinte: null, jeton_expire_le: null };
 
 /**
  * Un pas de l'envoi : au plus un e-mail, a la cadence reglee. Appele en
@@ -562,7 +624,8 @@ export type Pas =
 export async function envoyerSuivant(svc: SupabaseClient, envoiId: string, maintenant = new Date()): Promise<Pas> {
   const envoi = await lireEnvoi(svc, envoiId);
   if (!envoi) return { etat: "arrete", code: "introuvable", restants: 0 };
-  const restants = async () => (await comptes(svc, envoiId)).a_envoyer;
+  const restants = () => compter(svc, envoiId, "a_envoyer");
+  const arret = async (code: string): Promise<Pas> => ({ etat: "arrete", code, restants: await restants() });
   if (envoi.statut !== "en_cours") return { etat: "arrete", code: envoi.statut, restants: await restants() };
   const pas = intervalleMs(await lireCadence(svc));
   const seuil = new Date(maintenant.getTime() - pas).toISOString();
@@ -576,48 +639,68 @@ export async function envoyerSuivant(svc: SupabaseClient, envoiId: string, maint
   // Un destinataire « a envoyer », reserve avec son jeton (empreinte seulement).
   let dest: { id: string; contact_id: string; langue: LangueEmail; version: VersionEmail | null } | null = null;
   let jeton = "";
+  let plusRien = false;
   for (let essai = 0; essai < 5 && !dest; essai++) {
-    const { data } = await avecVersion((cols) => svc.from("email_envoi_destinataires").select(cols).eq("envoi_id", envoiId).eq("etat", "a_envoyer").order("id").limit(1), "id,contact_id,langue");
+    const { data, error } = await avecVersion((cols) => svc.from("email_envoi_destinataires").select(cols).eq("envoi_id", envoiId).eq("etat", "a_envoyer").order("id").limit(1), "id,contact_id,langue");
+    if (error) return arret("lecture");
     const r = data[0];
-    if (!r) break;
+    if (!r) {
+      plusRien = true;
+      break;
+    }
     const j = nouveauJeton(maintenant);
     const res = await svc.from("email_envoi_destinataires").update({ etat: "en_cours", jeton_empreinte: j.empreinte, jeton_expire_le: j.expire_le }).eq("id", String(r.id)).eq("etat", "a_envoyer").select("id");
+    if (res.error) return arret("ecriture");
     if (((res.data as Brut[] | null) ?? []).length) {
       dest = { id: String(r.id), contact_id: String(r.contact_id), langue: langueEmailDe(r.langue), version: estVersionEmail(r.version) ? r.version : null };
       jeton = j.jeton;
     }
   }
+  // D'autres onglets ont pris les memes lignes : ce n'est pas la fin de l'envoi.
+  if (!dest && !plusRien) return { etat: "attente", attente_ms: 1000, restants: await restants() };
   if (!dest) {
-    // Plus rien a envoyer : un e-mail reste « en cours » seulement si un pas a ete interrompu.
-    await svc.from("email_envoi_destinataires").update({ etat: "echec", echec_code: "interrompu" }).eq("envoi_id", envoiId).eq("etat", "en_cours");
-    await svc.from("email_envois").update({ statut: "termine", termine_le: maintenant.toISOString() }).eq("id", envoiId).eq("statut", "en_cours");
+    // Plus rien a envoyer. Un e-mail « en cours » depuis plus de 5 minutes est
+    // celui d'un pas coupe : il est peut-etre parti, son lien garde sa valeur
+    // et Julien tranche. Plus recent : un autre onglet l'envoie, on attend.
+    const vieux = nouveauJeton(new Date(maintenant.getTime() - DELAI_INTERROMPU_MS)).expire_le;
+    const coupes = await svc.from("email_envoi_destinataires").update({ etat: "echec", echec_code: "interrompu" }).eq("envoi_id", envoiId).eq("etat", "en_cours").or(`jeton_expire_le.is.null,jeton_expire_le.lte.${vieux}`);
+    if (coupes.error) return arret("ecriture");
+    const enCours = await compter(svc, envoiId, "en_cours");
+    if (enCours === null) return arret("lecture");
+    if (enCours) return { etat: "attente", attente_ms: 15_000, restants: await restants() };
+    const fin = await svc.from("email_envois").update({ statut: "termine", termine_le: maintenant.toISOString() }).eq("id", envoiId).eq("statut", "en_cours");
+    if (fin.error) return arret("ecriture");
     return { etat: "termine", restants: 0 };
   }
 
-  const finir = async (maj: Brut) => {
-    await svc.from("email_envoi_destinataires").update(maj).eq("id", dest!.id);
-  };
+  const destId = dest.id;
+  const finir = async (maj: Brut): Promise<boolean> => !(await svc.from("email_envoi_destinataires").update(maj).eq("id", destId)).error;
+  /** Rien n'est parti : le contact reste « a envoyer » et l'envoi s'arrete (reprise plus tard). */
+  const rendre = async (code: string) => arret((await finir({ etat: "a_envoyer", ...SANS_JETON })) ? code : "ecriture");
+  const ecarter = async (raison: Raison): Promise<Pas> => ((await finir({ etat: "ecarte", raison, ...SANS_JETON })) ? { etat: "ecarte", restants: await restants() } : arret("ecriture"));
+
   const ref = await referenceDe(svc, dest.contact_id);
-  const e = ref ? await chargerContactsEnrichis(svc, [ref], maintenant) : null;
-  const l = e?.lignes[0];
-  if (!e || !l) {
-    await finir({ etat: "ecarte", raison: "sans_email", jeton_empreinte: null, jeton_expire_le: null });
-    return { etat: "ecarte", restants: await restants() };
-  }
+  if (ref === "illisible") return rendre("lecture");
+  if (!ref) return ecarter("sans_email");
+  // Acquereurs du secteur : recomptes maintenant, sur toute la liste (G24).
+  const secteur = envoi.modele === "acquereurs-secteur";
+  const e = secteur ? await chargerListeEnrichie(svc, maintenant) : await chargerContactsEnrichis(svc, [ref], maintenant);
+  if (!e.cle) return rendre("cle");
+  const l = e.lignes.find((x) => x.reference === ref);
+  if (!l || e.erreur || e.incomplet || !e.sql60) return rendre("lecture");
   // Les regles sont revues au moment d'envoyer (un refus arrive entre-temps l'emporte).
-  const v = peutRecevoir(envoi.modele, { ...faitsEnvoi(l), acquereursSecteur: 1 }, maintenant);
-  if (!v.ok) {
-    await finir({ etat: "ecarte", raison: v.raison, jeton_empreinte: null, jeton_expire_le: null });
-    return { etat: "ecarte", restants: await restants() };
-  }
+  const v = peutRecevoir(envoi.modele, faitsEnvoi(l, secteur ? e.lignes : undefined), maintenant);
+  if (!v.ok) return ecarter(v.raison);
+  // Refus donne ailleurs : page de preferences, ou autre fiche de la meme adresse (G3).
+  const refus = await aRefuse(svc, l.email!, empreinteEmail);
+  if (refus === "illisible") return rendre("refus_illisible");
+  if (refus) return ecarter("refus");
   const t = await texteDuModele(svc, envoi.modele, dest.langue, versionDuContact(!!l.connu_perso, dest.version));
   const details = envoi.modele === "selection" ? await chargerBiensSelection(svc, envoi.bien_ids.length ? envoi.bien_ids : l.compatibles.slice(0, 3)) : new Map<string, BienDetail>();
+  if (!t || !details) return rendre("lecture");
   const liens = liensChoix(baseSite(), dest.langue, jeton);
-  const c = t ? composerPour(e, { ...l, langue: dest.langue }, envoi, t.texte, liens, details) : ({ ok: false, raison: "champ_inconnu" } as const);
-  if (!c.ok) {
-    await finir({ etat: "ecarte", raison: c.raison, jeton_empreinte: null, jeton_expire_le: null });
-    return { etat: "ecarte", restants: await restants() };
-  }
+  const c = composerPour(e, { ...l, langue: dest.langue }, envoi, t.texte, liens, details);
+  if (!c.ok) return ecarter(c.raison);
   const res = await sendMail({
     to: l.email!,
     subject: c.email.objet,
@@ -627,29 +710,59 @@ export async function envoyerSuivant(svc: SupabaseClient, envoiId: string, maint
     locale: localePage(dest.langue),
     listUnsubscribe: liens.non,
     listUnsubscribeUnClic: liens.unClic,
+    unique: true,
   });
   if (res.ok) {
-    await finir({ etat: "envoye", envoye_le: new Date().toISOString() });
-    return { etat: "envoye", restants: await restants() };
+    // Parti mais pas note : la ligne reste « en cours » (jamais renvoyee toute seule) et l'envoi s'arrete.
+    return (await finir({ etat: "envoye", envoye_le: new Date().toISOString() })) ? { etat: "envoye", restants: await restants() } : arret("ecriture");
   }
-  // Limite horaire ou SMTP absent : le contact repasse « a envoyer », l'envoi s'arrete (reprise plus tard).
-  if (res.error === "rate_limit_exceeded" || res.error === "smtp_not_configured") {
-    await finir({ etat: "a_envoyer", jeton_empreinte: null, jeton_expire_le: null });
-    return { etat: "arrete", code: res.error === "smtp_not_configured" ? "smtp_absent" : "limite_horaire", restants: await restants() };
-  }
-  await finir({ etat: "echec", echec_code: String(res.error ?? "echec").slice(0, 100), jeton_empreinte: null, jeton_expire_le: null });
-  return { etat: "echec", restants: await restants() };
+  // Reponse du serveur perdue : l'e-mail est peut-etre arrive, son lien garde sa valeur.
+  if (res.incertain) return (await finir({ etat: "echec", echec_code: "non_confirme" })) ? { etat: "echec", restants: await restants() } : arret("ecriture");
+  // Limite horaire, serveur absent ou qui refuse le compte, preversion.
+  const code = ARRETS_SERVEUR[res.error ?? ""];
+  if (code) return rendre(code);
+  return (await finir({ etat: "echec", echec_code: String(res.error ?? "echec").slice(0, 100), ...SANS_JETON })) ? { etat: "echec", restants: await restants() } : arret("ecriture");
 }
 
-/** Les e-mails en echec repassent « a envoyer » (bouton « Renvoyer les echecs »). */
+/**
+ * E-mail non confirme ou interrompu : il est peut-etre arrive. Julien verifie
+ * et tranche : « bien parti » (note envoye) ou « renvoyer » (a envoyer).
+ */
+export async function trancher(svc: SupabaseClient, qui: string, envoiId: string, destId: string, choix: unknown, maintenant = new Date()): Promise<Resultat> {
+  if (typeof destId !== "string" || !destId || (choix !== "parti" && choix !== "renvoyer")) return { ok: false, erreur: "saisie" };
+  const envoi = await lireEnvoi(svc, envoiId);
+  if (!envoi || envoi.statut === "annule" || envoi.statut === "brouillon") return { ok: false, erreur: "statut" };
+  const { data, error } = await svc.from("email_envoi_destinataires").select("etat,echec_code").eq("id", destId).eq("envoi_id", envoiId).maybeSingle();
+  if (error) return { ok: false, erreur: "lecture" };
+  if (!data || !aTrancher(data as Pick<Destinataire, "etat" | "echec_code">)) return { ok: false, erreur: "statut" };
+  if (!(await journaliser(svc, { qui, objet: "email_modele", action: "modification", detail: `envoi:${envoiId}:tranche_${choix}` }))) return { ok: false, erreur: "journal" };
+  const maj = choix === "parti" ? { etat: "envoye", envoye_le: maintenant.toISOString(), echec_code: null } : { etat: "a_envoyer", echec_code: null, ...SANS_JETON };
+  const r = await svc.from("email_envoi_destinataires").update(maj).eq("id", destId).eq("etat", "echec").in("echec_code", [...ECHECS_A_TRANCHER]).select("id");
+  if (r.error) return { ok: false, erreur: "ecriture" };
+  if (!((r.data as Brut[] | null) ?? []).length) return { ok: false, erreur: "statut" };
+  return choix === "renvoyer" ? rouvrir(svc, envoi) : { ok: true, valeur: true };
+}
+
+/** Un envoi termine qui a de nouveau des e-mails a envoyer reprend. */
+async function rouvrir(svc: SupabaseClient, envoi: Envoi): Promise<Resultat> {
+  if (envoi.statut !== "termine") return { ok: true, valeur: true };
+  const { error } = await svc.from("email_envois").update({ statut: "en_cours", termine_le: null }).eq("id", envoi.id).eq("statut", "termine");
+  return error ? { ok: false, erreur: "ecriture" } : { ok: true, valeur: true };
+}
+
+/** Les refus du serveur repassent « a envoyer » (bouton « Renvoyer les echecs »), jamais un e-mail peut-etre arrive. */
 export async function renvoyerEchecs(svc: SupabaseClient, qui: string, envoiId: string): Promise<Resultat<number>> {
   const envoi = await lireEnvoi(svc, envoiId);
   if (!envoi || envoi.statut === "annule") return { ok: false, erreur: "statut" };
   if (!(await journaliser(svc, { qui, objet: "email_modele", action: "modification", detail: `envoi:${envoiId}:renvoi_echecs` }))) return { ok: false, erreur: "journal" };
-  const { data, error } = await svc.from("email_envoi_destinataires").update({ etat: "a_envoyer", echec_code: null }).eq("envoi_id", envoiId).eq("etat", "echec").select("id");
+  const { data, error } = await svc.from("email_envoi_destinataires").update({ etat: "a_envoyer", echec_code: null }).eq("envoi_id", envoiId).eq("etat", "echec").or(`echec_code.is.null,echec_code.not.in.(${ECHECS_A_TRANCHER.join(",")})`).select("id");
   if (error) return { ok: false, erreur: "ecriture" };
-  if (envoi.statut === "termine") await svc.from("email_envois").update({ statut: "en_cours", termine_le: null }).eq("id", envoiId);
-  return { ok: true, valeur: ((data as Brut[] | null) ?? []).length };
+  const n = ((data as Brut[] | null) ?? []).length;
+  if (n) {
+    const r = await rouvrir(svc, envoi);
+    if (!r.ok) return r;
+  }
+  return { ok: true, valeur: n };
 }
 
 // ---------------------------------------------------------------------------

@@ -246,7 +246,10 @@ await test("Lancement : test obligatoire avant d'envoyer a N contacts", async ()
 
 await test("Envoi : limite horaire ou SMTP absent remettent le contact a envoyer, jamais en copie visible", () => {
   const s = lire("lib/email/campagnes.ts");
-  assert.match(s, /res\.error === "rate_limit_exceeded" \|\| res\.error === "smtp_not_configured"[\s\S]{0,200}etat: "a_envoyer"/);
+  // L'essai qui envoie vraiment (compte refuse, serveur absent, limite) est dans test-audit-5-campagnes.mts.
+  assert.match(s, /const ARRETS_SERVEUR[^\n]*rate_limit_exceeded: "limite_horaire", smtp_not_configured: "smtp_absent"/);
+  assert.match(s, /const rendre = [^\n]*etat: "a_envoyer", \.\.\.SANS_JETON/);
+  assert.match(s, /const code = ARRETS_SERVEUR\[res\.error \?\? ""\];\n\s*if \(code\) return rendre\(code\);/);
   assert.ok(!/\b(cc|bcc):/.test(s), "aucune copie");
   assert.match(s, /to: l\.email!/);
   assert.match(s, /listUnsubscribeUnClic: liens\.unClic/);

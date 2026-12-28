@@ -8,6 +8,10 @@ import type { ListeEnrichie } from "@/lib/crm/liste-enrichie";
 import type { Destinataire, EtatDestinataire } from "@/lib/email/campagnes";
 import { versionDuContact, type LangueEmail, type VersionEmail } from "@/lib/email/modeles-clients";
 
+/** Echecs ou l'e-mail est peut-etre arrive : jamais renvoyes tout seuls, Julien tranche (G11). */
+export const ECHECS_A_TRANCHER = ["non_confirme", "interrompu"] as const;
+export const aTrancher = (d: Pick<Destinataire, "etat" | "echec_code">) => d.etat === "echec" && (ECHECS_A_TRANCHER as readonly (string | null)[]).includes(d.echec_code);
+
 export type LigneDestinataire = {
   /** Ligne de l'envoi. */
   id: string;
@@ -22,6 +26,8 @@ export type LigneDestinataire = {
   choix: "oui" | "non" | null;
   /** Ecarte « pas d'accord et pas client » : seul cas qu'on peut marquer client. */
   marquable: boolean;
+  /** E-mail peut-etre arrive : deux boutons, « bien parti » ou « renvoyer ». */
+  a_trancher?: boolean;
   /** Refus des envois : jamais selectionnable. */
   refus: boolean;
   client: boolean;
@@ -62,7 +68,8 @@ export function lignesDestinataires(e: Pick<ListeEnrichie, "lignes" | "contacts"
       email: l?.email ?? null,
       langue: d.langue,
       etat: d.etat,
-      raison: d.raison,
+      raison: aTrancher(d) ? d.echec_code : d.raison,
+      a_trancher: aTrancher(d),
       envoye_le: d.envoye_le,
       choix: d.choix,
       marquable: !!l && d.etat === "ecarte" && d.raison === "sans_accord" && l.accord !== "non" && !l.anonymise,

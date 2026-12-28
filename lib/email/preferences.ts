@@ -54,6 +54,23 @@ export async function ensurePreferenceToken(email: string, db: SupabaseClient = 
   }
 }
 
+/**
+ * Toutes les adresses desinscrites (preparation d'un envoi groupe). null :
+ * lecture impossible, rien ne doit etre prepare. Avant chaque e-mail, le refus
+ * est relu un par un (aRefuse, lib/crm/vendeurs.ts).
+ */
+export async function lireDesinscrits(svc: SupabaseClient): Promise<((email: string) => boolean) | null> {
+  const adresses = new Set<string>();
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await svc.from("email_preferences").select("email").eq("unsubscribed_all", true).order("email").range(de, de + 999);
+    if (error) return null;
+    const lignes = (data ?? []) as { email: string }[];
+    for (const l of lignes) adresses.add(l.email);
+    if (lignes.length < 1000) break;
+  }
+  return (email) => adresses.has(email.trim().toLowerCase());
+}
+
 /** Phrase et lien ajoutes en bas des e-mails externes (texte et HTML). */
 export const PREFERENCES_FOOTER: Record<"fr" | "en" | "de", { note: string; label: string }> = {
   fr: { note: "Vous recevez cet e-mail suite à votre demande sur mapaproperty.lu.", label: "Gérer mes préférences ou me désinscrire" },
