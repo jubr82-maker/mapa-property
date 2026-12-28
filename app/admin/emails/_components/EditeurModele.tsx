@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { apercuAction, enregistrerTexteAction, revenirAuValideAction } from "../actions";
 
 type Texte = { objet: string; paragraphes: string[] };
@@ -71,7 +72,7 @@ export function EditeurModele({ id, langue, version, initial, general, modifie, 
         {texte.paragraphes.length < 12 ? (
           <button type="button" className="k-btn k-btn-ghost" onClick={() => setTexte((x) => ({ ...x, paragraphes: [...x.paragraphes, ""] }))}>{t("ajouter_paragraphe")}</button>
         ) : null}
-        <p className="k-note">{t("crochets_aide")}</p>
+        <p className="k-note"><TexteEntier texte={t("crochets_aide")} /></p>
         <div className="ke-actions">
           <BoutonFerme ferme={vide} cle="emails.texte_vide" enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours || vide} onClick={() => action(async () => {
             const r = await apercuAction({ id, langue, version, ...texte }).catch(() => ({ ok: false as const, erreur: "inconnue" }));

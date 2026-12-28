@@ -3060,6 +3060,8 @@
     "effacer_echec": "L'effacement n'est pas confirmé. Rechargez la page pour voir ce qui reste, puis réessayez.",
     "annuler": "Annuler",
     "fourchette_inversee": "Le prix bas ne peut pas dépasser le prix médian, ni le prix médian dépasser le prix haut.",
+    "article_sans_adresse": "Donnez un titre en français ou une adresse de page : sans eux, l'article serait introuvable sur le site.",
+    "questions_non_deplacees": "Mais les questions de l'article sont restées à l'ancienne adresse ({ancienne}). Remettez cette adresse, enregistrez, puis recommencez le changement.",
     "recherche_a_enregistrer": "Votre saisie n'est pas encore enregistrée. Enregistrez-la d'abord, puis publiez : seule la version enregistrée va en ligne.",
     "image_description": "Description de l'image, pour les lecteurs d'écran et Google (une courte phrase). Vide : le titre de l'article servira.",
     "envoi_incertain": "La réponse s'est perdue : l'e-mail est peut-être parti. Rechargez la page et regardez l'état de l'envoi avant de recommencer.",
@@ -8032,7 +8034,9 @@
       "revues": "{n, plural, =0 {Revues de risque du mois} one {Revue de risque : # client à revoir ce mois} other {Revue de risque : # clients à revoir ce mois}}",
       "pieces": "{n, plural, =0 {Pièces d'identité qui expirent dans les 60 jours} one {Pièce d'identité qui expire bientôt : # client} other {Pièces d'identité qui expirent bientôt : # clients}}",
       "conservation": "Dossiers arrivés au terme des 5 ans",
+      "pays": "Listes des pays à risque (GAFI, Union européenne)",
       "statuts": {
+        "a_relire": "À relire",
         "a_planifier": "À planifier",
         "avant_le": "Avant le {date}",
         "aucune": "Aucune",
@@ -8128,6 +8132,7 @@
       "erreurs": {
         "interdit": "Session expirée : reconnecte-toi.",
         "saisie": "Tape un nom d'au moins deux lettres.",
+        "lecture": "La base n'a pas répondu : ce nom n'a pas été vérifié. Réessaie dans un instant.",
         "indisponible": "Listes de sanctions indisponibles : aucune liste téléchargée pour l'instant."
       }
     },
@@ -8308,7 +8313,8 @@
         "manuel": "À tenir par toi"
       },
       "echeances": {
-        "formation": "À planifier par toi"
+        "formation": "À planifier par toi",
+        "pays": "Ouvrir les listes officielles"
       },
       "veille": {
         "ouvrir": "À traiter par toi dans le registre"

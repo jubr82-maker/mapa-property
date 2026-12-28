@@ -5,6 +5,7 @@
 // cle de service, apres requireAdminPage(). Ne throw jamais : une table
 // absente donne simplement une liste vide.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { toutesPages } from "@/lib/crm/pages";
 import { supabaseService } from "@/lib/supabase-service";
 import {
   detectEmailOutage,
@@ -45,9 +46,13 @@ type Row = { id: string | number; created_at: string; type?: string | null };
 async function rowsSince(db: SupabaseClient, table: string, since: string, columns = "id,created_at"): Promise<Row[]> {
   try {
     const { data, error } = await db.from(table).select(columns).gte("created_at", since).order("created_at", { ascending: false }).limit(500);
-    if (error) return [];
+    if (error) {
+      console.warn("[panne e-mails] demandes illisibles", { table, code: error.code });
+      return [];
+    }
     return (data ?? []) as unknown as Row[];
   } catch {
+    console.warn("[panne e-mails] demandes illisibles", { table });
     return [];
   }
 }
@@ -72,7 +77,8 @@ export async function loadEmailOutage(now: Date = new Date(), db: SupabaseClient
   const since = new Date(now.getTime() - OUTAGE_LOOKBACK_DAYS * 86_400_000).toISOString();
   let log: EmailLogEntry[] = [];
   try {
-    const read = (columns: string) => db.from("email_log").select(columns).gte("created_at", since).order("created_at", { ascending: false }).limit(2000);
+    // Page par page (I190) : la base rend 1 000 lignes au plus par lecture.
+    const read = (columns: string) => toutesPages((de, a) => db.from("email_log").select(columns).gte("created_at", since).order("created_at", { ascending: false }).order("id", { ascending: false }).range(de, a));
     // Colonne "source" ajoutee par le SQL 46 : lecture sans elle si elle manque.
     let { data, error } = await read("created_at,success,failure_reason,kind,source");
     if (error) ({ data, error } = await read("created_at,success,failure_reason,kind"));

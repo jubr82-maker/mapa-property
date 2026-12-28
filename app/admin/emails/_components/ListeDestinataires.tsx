@@ -109,7 +109,7 @@ export function ListeDestinataires({ envoiId, lignes, modifiable, sql61, dates }
 
       {peutMarquer && comptes.pas_client > 0 ? (
         <div className="ke-encart ke-marquer">
-          <p className="k-note" style={{ margin: 0 }}>{t("marquer_aide")}</p>
+          <p className="k-note" style={{ margin: 0 }}><TexteEntier texte={t("marquer_aide")} /></p>
           <div className="ke-actions">
             <BoutonFerme ferme={!marquablesVisibles.length} cle="emails.rien_a_cocher" enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours || !marquablesVisibles.length} onClick={toutChoisir}>{t("tout_choisir", { n: marquablesVisibles.length })}</button></BoutonFerme>
             {choisis.size ? <BoutonFerme enCours={enCours}><button type="button" className="k-btn k-btn-ghost" disabled={enCours} onClick={() => setChoisis(new Set())}>{t("rien_choisir")}</button></BoutonFerme> : null}
@@ -169,7 +169,7 @@ export function ListeDestinataires({ envoiId, lignes, modifiable, sql61, dates }
                 {l.raison ? <span className="ke-dest-raison">{t.has(`raison.${l.raison}`) ? t(`raison.${l.raison}`) : l.raison}</span> : null}
                 {l.a_trancher ? (
                   <>
-                    <span className="ke-dest-detail">{t("trancher_aide")}</span>
+                    <span className="ke-dest-detail"><TexteEntier texte={t("trancher_aide")} /></span>
                     <BoutonFerme enCours={enCours}>
                       <div className="ke-actions">
                         <button type="button" className="k-btn k-btn-ghost k-btn-sm" disabled={enCours} aria-label={`${t("trancher_parti")}, ${l.nom}`} onClick={() => trancher(l, "parti")}>{t("trancher_parti")}</button>
@@ -191,7 +191,7 @@ export function ListeDestinataires({ envoiId, lignes, modifiable, sql61, dates }
                 {l.premier_contact_le && dates[l.premier_contact_le] ? <span>{t("connu_le", { date: dates[l.premier_contact_le] })}</span> : null}
               </div>
               <div className="ke-dest-version">
-                <span className="k-lbl">{t("version_colonne")}</span>
+                <span className="k-lbl"><TexteEntier texte={t("version_colonne")} /></span>
                 <button
                   type="button"
                   className="k-chip ke-version"

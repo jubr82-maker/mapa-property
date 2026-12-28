@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { AidePage } from "@/components/admin/aide/AidePage";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { chargerListeEnrichie, sql60Present } from "@/lib/crm/liste-enrichie";
 import { appliquer, lireFiltres, versQuery, VUES_LISTE } from "@/lib/crm/liste-filtres";
@@ -33,9 +34,9 @@ export default async function NouvelEnvoiPage({ searchParams }: { searchParams: 
     <>
     <AidePage route="/admin/emails/envoi/nouveau" />
     <div className="k-page">
-      <Link href="/admin/emails" className="k-retour"><span className="k-retour-fleche" aria-hidden="true">←</span>{t("retour")}</Link>
+      <Link href="/admin/emails" className="k-retour"><span className="k-retour-fleche" aria-hidden="true">←</span><span><TexteEntier texte={t("retour")} /></span></Link>
       <header className="k-head"><h1 className="k-h1">{t("nouvel_envoi")}</h1></header>
-      {!sql60 ? <p className="k-band k-band-jaune">{t("etat_sql60")}</p> : null}
+      {!sql60 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("etat_sql60")} /></p> : null}
       <section className="k-section">
         <h2 className="k-h2">{t("liste_titre")}</h2>
         <nav className="k-wrap" aria-label={t("liste_titre")}>

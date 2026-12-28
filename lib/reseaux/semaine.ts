@@ -57,18 +57,20 @@ export async function chargerSemaine(sb: SupabaseClient, du: string, au: string)
   const p = ((data ?? []) as PublicationSemaine[]).sort((a, b) => (a.jour + a.heure).localeCompare(b.jour + b.heure));
   return { publications: p, disponible: !error };
 }
-export async function lirePublication(sb: SupabaseClient, id: string): Promise<PublicationSemaine | null> {
-  if (!isRowId(id)) return null;
-  const { data } = await sb.from("publications_semaine").select(COLONNES).eq("id", id).maybeSingle();
-  return (data as PublicationSemaine | null) ?? null;
+/** null : n'existe pas. undefined : lecture impossible, trace avec son code (I139). */
+async function lireUne(sb: SupabaseClient, colonne: "id" | "code", v: string): Promise<PublicationSemaine | null | undefined> {
+  const { data, error } = await sb.from("publications_semaine").select(COLONNES).eq(colonne, v).maybeSingle();
+  if (!error) return (data as PublicationSemaine | null) ?? null;
+  console.error("[semaine] publication illisible", { code: error.code });
+  return undefined;
 }
-export async function publicationParCode(sb: SupabaseClient, code: string): Promise<PublicationSemaine | null> {
-  const { data } = await sb.from("publications_semaine").select(COLONNES).eq("code", code).maybeSingle();
-  return (data as PublicationSemaine | null) ?? null;
-}
+export const lirePublication = async (sb: SupabaseClient, id: string) => (isRowId(id) ? lireUne(sb, "id", id) : null);
+export const publicationParCode = (sb: SupabaseClient, code: string) => lireUne(sb, "code", code);
 
 export type ErreurSemaine = "valeurs" | "sql72" | "enregistrement" | "introuvable" | "pourcentages" | "pas_publiee";
 export type ResultatSemaine = { ok: true } | { ok: false; erreur: ErreurSemaine };
+/** Aucune ligne changee : la publication n'existe plus (C11). */
+const ecrit = (r: { data: unknown[] | null; error: unknown }): ResultatSemaine => (r.error ? { ok: false, erreur: "enregistrement" } : r.data?.length ? { ok: true } : { ok: false, erreur: "introuvable" });
 
 export async function ajouterPublication(sb: SupabaseClient, brut: unknown): Promise<ResultatSemaine> {
   const x = (brut && typeof brut === "object" ? brut : {}) as Record<string, unknown>;
@@ -83,30 +85,30 @@ export async function ajouterPublication(sb: SupabaseClient, brut: unknown): Pro
 /** Coche ou decoche une etape. « Publier » cochee : la publication est faite, l'heure est gardee. */
 export async function cocherEtape(sb: SupabaseClient, id: string, etape: Etape, faite: boolean, maintenant = new Date()): Promise<ResultatSemaine> {
   const p = await lirePublication(sb, id);
+  if (p === undefined) return { ok: false, erreur: "enregistrement" };
   if (!p || !ETAPES.includes(etape)) return { ok: false, erreur: "introuvable" };
   const etapes = ETAPES.filter((e) => (e === etape ? faite : (p.etapes ?? []).includes(e)));
   const publiee_le = etapes.includes("publier") ? (p.publiee_le ?? maintenant.toISOString()) : null;
-  const { error } = await sb.from("publications_semaine").update({ etapes, publiee_le }).eq("id", id);
-  return error ? { ok: false, erreur: "enregistrement" } : { ok: true };
+  return ecrit(await sb.from("publications_semaine").update({ etapes, publiee_le }).eq("id", id).select("id"));
 }
 
 export async function noterResultat(sb: SupabaseClient, id: string, pcts: unknown, maintenant = new Date()): Promise<ResultatSemaine> {
   const p = await lirePublication(sb, id);
+  if (p === undefined) return { ok: false, erreur: "enregistrement" };
   if (!p || p.format !== "story_quiz") return { ok: false, erreur: "introuvable" };
   if (!p.publiee_le) return { ok: false, erreur: "pas_publiee" };
   const n = lirePourcentages(pcts);
   if (!n) return { ok: false, erreur: "pourcentages" };
-  const { error } = await sb.from("publications_semaine").update({ resultats: { pcts: n }, resultats_le: maintenant.toISOString() }).eq("id", id);
-  return error ? { ok: false, erreur: "enregistrement" } : { ok: true };
+  return ecrit(await sb.from("publications_semaine").update({ resultats: { pcts: n }, resultats_le: maintenant.toISOString() }).eq("id", id).select("id"));
 }
 
 export async function retirerPublication(sb: SupabaseClient, id: string): Promise<ResultatSemaine> {
   const p = await lirePublication(sb, id);
+  if (p === undefined) return { ok: false, erreur: "enregistrement" };
   if (!p) return { ok: false, erreur: "introuvable" };
   // Deja publiee : elle reste, ses clics et ses resultats en dependent.
   if (p.publiee_le) return { ok: false, erreur: "valeurs" };
-  const { error } = await sb.from("publications_semaine").delete().eq("id", id);
-  return error ? { ok: false, erreur: "enregistrement" } : { ok: true };
+  return ecrit(await sb.from("publications_semaine").delete().eq("id", id).select("id"));
 }
 
 export const aujourdhuiLuxembourg = (maintenant = new Date()): string => luxembourgIsoDate(maintenant);

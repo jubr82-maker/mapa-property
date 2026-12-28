@@ -18,8 +18,21 @@ export default async function UnQuizPage({ params }: { params: Promise<{ id: str
   await requireAdminPage();
   const { id } = await params;
   const q = id === "nouveau" ? null : await lireQuiz(supabaseService(), id);
-  if (!q && id !== "nouveau") notFound();
+  if (q === null && id !== "nouveau") notFound();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_quiz" });
+  // Base en panne : jamais « page introuvable », ni un formulaire vide qui creerait un double.
+  if (q === undefined) {
+    const tr = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_reseaux" });
+    return (
+      <div className="kn-page">
+        <header className="kn-pile">
+          <Retour parent="/admin/reseaux/quiz" />
+          <h1 className="kn-h1">{t("titre_un")}</h1>
+          <p className="kn-bandeau kn-bandeau-alerte" role="alert">{tr("erreur_lecture")}</p>
+        </header>
+      </div>
+    );
+  }
   const pretes = q ? LANGUES_QUIZ.filter((l) => q.contenu[l]?.question && q.contenu[l].reponses[q.bonne]) : [];
   const textes = Object.fromEntries(pretes.map((l) => [l, textesACopier(q!, l)])) as Partial<Record<LangueQuiz, ReturnType<typeof textesACopier>>>;
   const version = q ? JSON.stringify([q.contenu, q.bonne, q.source, q.statut]) : "";

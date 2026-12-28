@@ -19,10 +19,6 @@ body[data-admin] .ke-orange { background: var(--kl-vente-fond); color: var(--kl-
 body[data-admin] .ke-liste { list-style: none; margin: 0; padding: 0; }
 body[data-admin] .ke-liste > li { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--k-filet); }
 body[data-admin] .ke-liste > li > * { min-width: 0; overflow-wrap: anywhere; }
-body[data-admin] .ke-editeur { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 1100px) { body[data-admin] .ke-editeur { grid-template-columns: minmax(0, 1fr); } }
-body[data-admin] .ke-editeur textarea { width: 100%; min-height: 110px; font: inherit; font-size: 15px; line-height: 1.5; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--k-filet-fort); background: var(--k-blanc); color: var(--k-encre); resize: vertical; }
-body[data-admin] .ke-editeur input[type="text"] { width: 100%; }
 body[data-admin] .ke-apercu { width: 100%; min-height: 720px; border: 1px solid var(--k-filet); border-radius: 14px; background: var(--k-blanc); }
 body[data-admin] .ke-objet { font-weight: 700; overflow-wrap: anywhere; margin: 0 0 8px; }
 body[data-admin] .ke-chiffres { display: flex; flex-wrap: wrap; gap: 10px; }

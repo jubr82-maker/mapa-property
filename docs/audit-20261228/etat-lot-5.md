@@ -44,8 +44,18 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 | G40 | CORRIGÉ en partie | Même contrôle. Une relance ne dit plus « suite à votre demande », le lien reste. La phrase exacte est à décider par Julien. |
 | I186 | CORRIGÉ | Même contrôle. Le public d'un modèle est écrit dans le code, jamais déduit de la phrase affichée. La règle elle-même n'a pas changé (voir « Décisions de Julien »). |
 | I189 (reste), I191 (fêtes), I195 (publipostage) | CORRIGÉ | Une seule adresse du site (`lib/email/adresse-site.ts`), un seul jour de Luxembourg, une seule fonction de protection du HTML. |
+| I137, I138 | CORRIGÉ | `scripts/test-audit-5-reseaux.mts` : 10 échecs avant, 0 après. Résultats illisibles : l'écran le dit au lieu d'afficher zéro. Une annonce partie mais non notée est signalée. |
+| I139, IA89 | CORRIGÉ | Même contrôle. Une panne de lecture n'est plus un quiz « introuvable » ou un texte vide. |
+| C11, C13 (réseaux, quiz, prix annoncés) | CORRIGÉ | Même contrôle. Une action qui ne change rien le dit ; chaque réussite laisse une ligne au journal. |
+| H32, I191 (réseaux, aperçu des e-mails) | CORRIGÉ | Même contrôle. Prix et jour de Luxembourg par les fonctions communes. |
+| I188 (reste), I190 | CORRIGÉ | Même contrôle. Toutes les lignes sont lues, page par page ; chaque panne laisse un code au journal technique. |
+| IA94, IA104 | CORRIGÉ | L'atelier ne garde plus le message ni le film d'une autre langue ; style inutilisé retiré. |
+| Images sans `next/image` (réseaux, quiz) | FAUX DÉFAUT | Images fabriquées à la demande par nos routes privées ou rendues dans un fichier image : `next/image` ne peut pas les optimiser. |
 
 ## Demandes à un autre lot
+
+- Lot 2 : `scripts/test-etape1-journal.mts` échoue (17 OK, 1 échec) : `app/admin/conformite/documents-actions.ts` et `app/admin/conformite/dossiers/actions.ts` suppriment sans trace au journal.
+- Lots 1, 2 et 9 : `scripts/test-etape0-securite.mts` garde 3 échecs, aucun du lot 5 : comptes à revoir pour des fichiers de `lib/conformite`, `app/admin/conformite`, `lib/crm/affaires.ts`, `lib/crm/contacts.ts` ; tables `registre_demandes_autorites` et `registre_incidents_donnees` à classer ; `lib/acquisition/__tests__/country-rules.test.ts` lignes 29 et 32.
 
 - Lot 7 : `app/[locale]/espace-vendeur/[jeton]/page.tsx`, montrer `lecture_indisponible` quand `ouvrirEspace` rend `etat: "panne"` (et quand la lecture lève une erreur), au lieu de « lien invalide ».
 - Lots 1 et 8 : les bandeaux qui utilisent `liensCoupes` et `demandesOuvertes` reçoivent une liste vide pendant une panne. La trace est au journal technique ; un bandeau « lecture impossible » serait plus clair.
@@ -68,5 +78,7 @@ Vague 1 : G1 et G2. Vague 3 : tous les autres défauts des fichiers du lot 5.
 - Des clés de `messages/*.json` du groupe campagnes sont parties dans le commit a794e9e (lot 2) ; le commit 8e50c2e a pu emporter des clés d'autres lots en cours.
 - `messages/*.json` est partagé : le commit 99c8bb4 et les suivants de la vague 3 ont emporté des textes en cours d'autres lots (surtout le lot 7).
 - Écart : la toute première commande de lecture a utilisé `cat`, `ls`, `grep` et `head` dans le terminal, avant la lecture de l'interdiction. Aucun fichier interdit n'a été ouvert. Plus tard, `printf` a servi une fois à séparer des résultats de contrôles.
+- Écarts de la fin de la vague 3 : un `git blame -L` avec un motif sur `messages/fr.json`, proche d'une recherche interdite, non refait ; un tube `git ls-files` vers `git check-ignore`, sans rien lire ; plusieurs contrôles enchaînés dans une même commande.
+- `scripts/test-etape0-securite.mts` (lot 9) : la liste fermée a été complétée pour quatre fichiers du lot 5, avec les lignes exigées, donc aussi stricte.
 - Un contact sans adresse mais avec accord : le bien est noté dans l'historique, aucun message n'est préparé (comme avant).
 - Un bien retiré du site ne peut plus être proposé.

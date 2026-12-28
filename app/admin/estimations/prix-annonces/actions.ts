@@ -8,6 +8,7 @@ import { requireAdmin } from "@/lib/admin/require-admin";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
 import { lireClasseur, lireCsv, type ModuleExcel } from "@/lib/crm/import-apimo";
 import { estTypeAnnonce, lirePrixAnnonces, type LignePrix } from "@/lib/pilotage/prix-annonces";
+import { logSensitive } from "@/lib/security/journal";
 import { supabaseService } from "@/lib/supabase-service";
 
 export type Retour = { ok: true; lignes: LignePrix[]; inconnues: string[]; enregistre: boolean } | { ok: false; erreur: string };
@@ -37,6 +38,7 @@ export async function importerPrixAction(f: FormData): Promise<Retour> {
       { onConflict: "type,periode,commune" },
     );
     if (error) return { ok: false, erreur: sqlAbsent(error) ? "sql65" : "echec" };
+    await logSensitive({ actor: admin.user.email, action: "settings", detail: "prix_annonces", target: "settings", count: r.lignes.length });
     revalidatePath("/admin/estimations/prix-annonces");
     return { ...r, enregistre: true };
   }

@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { annulerAction, lancerAction, pasAction, renvoyerEchecsAction, testAction } from "../actions";
 
 type Props = { id: string; statut: string; aEnvoyer: number; envoyes: number; echecs: number; testFait: boolean; cadence: number };
@@ -130,7 +131,7 @@ export function EnvoiPilote({ id, statut, aEnvoyer, envoyes, echecs, testFait, c
       </div>
       {annuler && !boucle && (statut === "brouillon" || statut === "en_cours") ? (
         <div className="ke-confirmer" role="alertdialog" aria-labelledby="envoi-annuler-texte">
-          <p id="envoi-annuler-texte" className="ke-confirmer-texte">{t("annuler_envoi_texte")}</p>
+          <p id="envoi-annuler-texte" className="ke-confirmer-texte"><TexteEntier texte={t("annuler_envoi_texte")} /></p>
           <BoutonFerme enCours={enCours}>
             <div className="ke-actions">
               <button type="button" className="k-btn k-btn-alerte" disabled={enCours} onClick={() => demarrer(async () => {
@@ -144,7 +145,7 @@ export function EnvoiPilote({ id, statut, aEnvoyer, envoyes, echecs, testFait, c
           </BoutonFerme>
         </div>
       ) : null}
-      {statut === "brouillon" && !test ? <p id="envoi-test-requis" className="k-note">{t("test_requis_aide")}</p> : null}
+      {statut === "brouillon" && !test ? <p id="envoi-test-requis" className="k-note"><TexteEntier texte={t("test_requis_aide")} /></p> : null}
       {message ? <p className={message.ok ? "k-success" : "k-error"} role="status">{message.texte}{message.ok ? null : <ErreurExpliquee cle="emails.envoi" suite />}</p> : null}
     </section>
   );

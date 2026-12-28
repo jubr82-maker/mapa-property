@@ -12,6 +12,7 @@ import { getTranslations } from "next-intl/server";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { StatutExplique } from "@/components/admin/aide/StatutExplique";
+import { TexteEntier } from "@/components/ui/NomPropre";
 import { requireAdminPage } from "@/lib/admin/require-admin";
 import { dateCourte } from "@/lib/crm/contacts-outils";
 import { chargerListeEnrichie, sql60Present } from "@/lib/crm/liste-enrichie";
@@ -38,8 +39,8 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
       <>
       <AidePage route="/admin/emails/envoi/[id]" />
       <div className="k-page">
-        <Link href="/admin/emails" className="k-retour"><span className="k-retour-fleche" aria-hidden="true">←</span>{t("retour")}</Link>
-        <p className="k-band k-band-jaune">{t("etat_sql60")}</p>
+        <Link href="/admin/emails" className="k-retour"><span className="k-retour-fleche" aria-hidden="true">←</span><span><TexteEntier texte={t("retour")} /></span></Link>
+        <p className="k-band k-band-jaune"><TexteEntier texte={t("etat_sql60")} /></p>
       </div>
       </>
     );
@@ -68,7 +69,7 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
     <>
     <AidePage route="/admin/emails/envoi/[id]" />
     <div className="k-page">
-      <Link href="/admin/emails" className="k-retour"><span className="k-retour-fleche" aria-hidden="true">←</span>{t("retour")}</Link>
+      <Link href="/admin/emails" className="k-retour"><span className="k-retour-fleche" aria-hidden="true">←</span><span><TexteEntier texte={t("retour")} /></span></Link>
       <header className="k-head">
         <div>
           <p className="k-lbl" style={{ marginBottom: 10 }}>{t(`origine.${envoi.origine}`)}</p>
@@ -114,7 +115,7 @@ export default async function EnvoiPage({ params, searchParams }: { params: Prom
             cadence={cadence}
           />
           <section className="k-section">
-            <h2 className="k-h2">{t("apercu_premier")}</h2>
+            <h2 className="k-h2"><TexteEntier texte={t("apercu_premier")} /></h2>
             {premier ? (
               <>
                 <p className="k-note">{t("apercu_premier_aide", { reference: premier.reference, langue: t(`langue.${premier.langue}`) })} {t("apercu_version", { version: t(`version.${premier.version}`) })}</p>

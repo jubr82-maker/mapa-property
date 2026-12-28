@@ -3,6 +3,7 @@
 // statut « A valider ». Rien n'est envoye a un reseau social. Serveur seulement.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sqlAbsent } from "@/lib/crm/contacts-outils";
+import { luxembourgIsoDate } from "@/lib/datetime";
 import { notifier } from "@/lib/push/envoi";
 import { ajouterJours, CALENDRIER_PROPOSE, cleDeCampagne, contenuDe, paireDe, PUBLICATIONS, publicationDe, type Contenu, type Langue, type Publication } from "@/lib/reseaux/catalogue";
 
@@ -77,15 +78,21 @@ export async function appliquer(svc: SupabaseClient, cle: string, g: Geste, qui:
 /**
  * Estimations et inscriptions amenees par publication. Une estimation compte
  * une seule fois : campagne de l'adresse de la page (27 dec. 2026), sinon
- * celle des visiteurs ayant accepte les statistiques.
+ * celle des visiteurs ayant accepte les statistiques. null : une lecture a
+ * echoue, aucun total n'est montre (I137).
  */
-export async function resultatsParPublication(svc: SupabaseClient): Promise<Map<string, { estimations: number; inscriptions: number }>> {
+export async function resultatsParPublication(svc: SupabaseClient): Promise<Map<string, { estimations: number; inscriptions: number }> | null> {
   const out = new Map<string, { estimations: number; inscriptions: number }>();
   const [a, b, l] = await Promise.all([
     svc.from("estimation_requests").select("id,campagne:inputs->origine->>campagne").like("inputs->origine->>campagne", "pub-%").neq("status", "deleted").limit(1000),
     svc.from("estimation_requests").select("id,campagne:inputs->attribution->>utmCampaign").like("inputs->attribution->>utmCampaign", "pub-%").neq("status", "deleted").limit(1000),
     svc.from("leads").select("campagne:utm_campaign").like("utm_campaign", "pub-%").limit(1000),
   ]);
+  const erreur = a.error ?? b.error ?? l.error;
+  if (erreur) {
+    console.warn("[reseaux] resultats illisibles", { code: erreur.code });
+    return null;
+  }
   const demandes = new Map<string, { campagne: string | null }>();
   for (const x of [...(b.data ?? []), ...(a.data ?? [])] as { id: string; campagne: string | null }[]) demandes.set(x.id, x);
   const ajouter = (lignes: unknown, champ: "estimations" | "inscriptions") => {
@@ -102,7 +109,7 @@ export async function resultatsParPublication(svc: SupabaseClient): Promise<Map<
   return out;
 }
 
-export const jourLuxembourg = (now: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Luxembourg", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+export const jourLuxembourg = (now: Date) => luxembourgIsoDate(now);
 
 /**
  * « Publication prete » pour ce qui est prevu aujourd'hui ET valide, une seule
@@ -118,6 +125,11 @@ export async function annoncerPublicationsDuJour(svc: SupabaseClient, now = new 
   if (!cles.length) return { ok: true, detail: "aucune" };
   const n = await prevenir("publication", cles.length === 1 ? `/admin/reseaux/${cles[0]}` : "/admin/reseaux");
   if (!n) return { ok: true, detail: "aucun_appareil" };
-  await svc.from("reseaux_publications").update({ notifiee_le: now.toISOString() }).in("cle", cles);
+  const note = await svc.from("reseaux_publications").update({ notifiee_le: now.toISOString() }).in("cle", cles);
+  // Annonce partie mais pas notee : elle repartira demain matin ou a la prochaine validation, la tache le dit (I138).
+  if (note.error) {
+    console.warn("[reseaux] annonce non notee", { code: note.error.code });
+    return { ok: false, detail: "note_impossible" };
+  }
   return { ok: true, detail: `${cles.length} publication(s), ${n} appareil(s)` };
 }

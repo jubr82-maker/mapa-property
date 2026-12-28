@@ -51,8 +51,9 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
   }, [valide, cle, langue, format, nb, t]);
   useEffect(() => () => { if (filmPret) URL.revokeObjectURL(filmPret.url); }, [filmPret]);
 
-  const prets = fichiers?.de === choix ? fichiers.f : null;
-  const filmActuel = filmPret?.de === choix ? filmPret : null;
+  // L'ecran reste en place apres un enregistrement (IA94) : une validation retiree referme tout.
+  const prets = valide && fichiers?.de === choix ? fichiers.f : null;
+  const filmActuel = valide && filmPret?.de === choix ? filmPret : null;
   const agir = (g: Geste, bon: string) => demarrer(async () => {
     const r = await publicationAction(cle, g).catch(() => ({ ok: false as const, erreur: "echec" }));
     setMessage(r.ok ? { ok: true, texte: bon } : { ok: false, texte: t(`erreur_${r.erreur}`), refus: r.erreur === "invalide" });
@@ -95,11 +96,11 @@ export function Atelier({ cle, statut, prevue, formats, film, langues }: Props) 
       </section>
       <section className="k-section">
         <div className="kp-onglets" role="group" aria-label={t("langue")}>
-          {(Object.keys(langues) as Langue[]).map((l) => <button key={l} type="button" aria-pressed={l === langue} className={`k-btn k-btn-sm ${l === langue ? "" : "k-btn-ghost"}`} onClick={() => setLangue(l)}>{t(`langue_${l}`)}</button>)}
+          {(Object.keys(langues) as Langue[]).map((l) => <button key={l} type="button" aria-pressed={l === langue} className={`k-btn k-btn-sm ${l === langue ? "" : "k-btn-ghost"}`} onClick={() => { setLangue(l); setMessage(null); }}>{t(`langue_${l}`)}</button>)}
         </div>
         {formats.length > 1 ? (
           <div className="kp-onglets" role="group" aria-label={t("format")}>
-            {formats.map((f) => <button key={f} type="button" aria-pressed={f === format} className={`k-btn k-btn-sm ${f === format ? "" : "k-btn-ghost"}`} onClick={() => setFormat(f)}>{t(`format_${f}`)}</button>)}
+            {formats.map((f) => <button key={f} type="button" aria-pressed={f === format} className={`k-btn k-btn-sm ${f === format ? "" : "k-btn-ghost"}`} onClick={() => { setFormat(f); setMessage(null); }}>{t(`format_${f}`)}</button>)}
           </div>
         ) : null}
         {langue === "lb" ? <p className="k-band k-band-orange">{t("a_relire")}</p> : null}

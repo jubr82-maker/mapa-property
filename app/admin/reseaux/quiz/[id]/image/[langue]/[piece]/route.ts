@@ -15,6 +15,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string; la
   const { id, langue, piece } = await ctx.params;
   if (!estLangueQuiz(langue) || !estPiece(piece)) return refus(404);
   const q = await lireQuiz(supabaseService(), id);
+  if (q === undefined) return refus(503);
   if (!q || !q.contenu[langue]?.question || !q.contenu[langue].reponses[q.bonne]) return refus(404);
   return imageQuiz(q, langue, piece);
 }

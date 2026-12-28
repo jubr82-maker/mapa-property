@@ -19,10 +19,15 @@ export async function listerQuiz(sb: SupabaseClient): Promise<{ quiz: Quiz[]; di
   const { data, error } = await sb.from("quiz").select(COLONNES).order("cree_le", { ascending: false }).limit(200);
   return { quiz: (data ?? []).map(ouvrir), disponible: !error };
 }
-export async function lireQuiz(sb: SupabaseClient, id: string): Promise<Quiz | null> {
+/** null : n'existe pas. undefined : lecture impossible, trace avec son code (I139). */
+export async function lireQuiz(sb: SupabaseClient, id: string): Promise<Quiz | null | undefined> {
   if (id === QUIZ_EXEMPLE.id) return QUIZ_EXEMPLE;
   if (!isRowId(id)) return null;
-  const { data } = await sb.from("quiz").select(COLONNES).eq("id", id).maybeSingle();
+  const { data, error } = await sb.from("quiz").select(COLONNES).eq("id", id).maybeSingle();
+  if (error) {
+    console.error("[quiz] quiz illisible", { code: error.code });
+    return undefined;
+  }
   return data ? ouvrir(data) : null;
 }
 
@@ -43,22 +48,26 @@ export async function rangerQuiz(sb: SupabaseClient, id: string | null, saisie: 
 /** Validation par Julien : les trois langues completes, relues en base. */
 export async function changerStatutQuiz(sb: SupabaseClient, id: string, valide: boolean): Promise<ResultatQuiz> {
   const q = await lireQuiz(sb, id);
+  if (q === undefined) return { ok: false, erreur: "enregistrement" };
   if (!q || q.exemple) return { ok: false, erreur: "introuvable" };
   if (valide) {
     const v = verifierQuiz(q, true);
     if (!v.ok) return v;
   }
-  const { error } = await sb.from("quiz").update({ statut: valide ? "valide" : "brouillon", valide_le: valide ? new Date().toISOString() : null }).eq("id", id);
-  return error ? { ok: false, erreur: "enregistrement" } : { ok: true, id };
+  const { data, error } = await sb.from("quiz").update({ statut: valide ? "valide" : "brouillon", valide_le: valide ? new Date().toISOString() : null }).eq("id", id).select("id");
+  if (error) return { ok: false, erreur: "enregistrement" };
+  return data.length ? { ok: true, id } : { ok: false, erreur: "introuvable" };
 }
 
 /** Quiz valide d'apres son adresse ; une seule lecture par visite (page et balises). */
 export const quizPublic = cache(async (code: string): Promise<Quiz | null> => {
   if (!/^[a-z0-9][a-z0-9-]{2,58}[a-z0-9]$/.test(code)) return null;
   try {
-    const { data } = await supabaseService().from("quiz").select(COLONNES).eq("code", code).eq("statut", "valide").maybeSingle();
+    const { data, error } = await supabaseService().from("quiz").select(COLONNES).eq("code", code).eq("statut", "valide").maybeSingle();
+    if (error) console.error("[quiz] page publique illisible", { code: error.code });
     return data ? ouvrir(data) : null;
   } catch {
+    console.error("[quiz] page publique illisible");
     return null;
   }
 });

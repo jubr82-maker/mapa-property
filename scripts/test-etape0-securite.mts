@@ -99,6 +99,10 @@ await test("chiffrement : utilise par les formulaires, la conformite, la barrier
   const attendus: Record<string, RegExp[]> = {
     "lib/conformite/chiffrement.ts": [/out\[champ\] = encryptField\(String\(v\)\.trim\(\), \{ key, context: contexte\(table, champ\) \}\)/, /out\[champ\] = decryptField\(v, \{ key, context: contexte\(table, champ\) \}\)/],
     "lib/conformite/fichiers.ts": [/createCipheriv\("aes-256-gcm", key, iv\)/, /createDecipheriv\("aes-256-gcm", key, iv\)/],
+    // Audit du 28 dec. 2026 (A12) : adresse des preferences d'e-mail, ecrite chiffree, ouverte pour le report d'un refus et masquee au journal.
+    "lib/email/preferences.ts": [/email_chiffre: encryptField\(a, \{ context: CONTEXTE_ADRESSE \}\)/],
+    "lib/email/refus.ts": [/isEncryptedField\(l\.email\) \? decryptField\(l\.email, \{ context: CONTEXTE_ADRESSE \}\)/],
+    "lib/email/smtp.ts": [/return maskEmail\(decryptField\(email, \{ context: CONTEXTE_ADRESSE \}\)\)/],
     "lib/ia/contacts-base.ts": [/return decryptField\(v, \{ key, context: /],
     // Audit du 28 dec. 2026 (A3) : demande seulement si la cle existe, pour alerter.
     "lib/lead-insert.ts": [/if \(!isFieldCryptoConfigured\(\) && process\.env\.VERCEL_ENV === "production"\) await/],
@@ -152,6 +156,8 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "app/admin/conformite/documents-actions.ts": [1, 0],
     "app/admin/conformite/page.tsx": [0, 1],
     "app/admin/contacts/controles-actions.ts": [1, 0],
+    // Audit du 28 dec. 2026 (G15) : note « e-mail prepare », une seule fois par fiche.
+    "app/admin/emails/outlook-actions.ts": [0, 1],
     "app/admin/estimations/[id]/page.tsx": [0, 1],
     "app/admin/estimations/actions.ts": [0, 1],
     "app/admin/estimations/page.tsx": [0, 1],
@@ -218,6 +224,10 @@ await test("chiffrement : liste fermee de chaque fichier qui chiffre ou dechiffr
     "lib/crm/vues-contacts.ts": [1, 1],
     // Audit du 28 dec. 2026 (E6) : documents deposes dans l'admin, chiffres comme les pieces KYC.
     "lib/documents/fichier-document.ts": [1, 1],
+    // Audit du 28 dec. 2026 (A12, G3) : preferences d'e-mail et report d'un refus.
+    "lib/email/preferences.ts": [1, 0],
+    "lib/email/refus.ts": [0, 2],
+    "lib/email/smtp.ts": [0, 1],
     "lib/estimation/avis-serveur.ts": [0, 1],
     "lib/ia/contacts-base.ts": [0, 1],
     "lib/lead-insert.ts": [2, 0],

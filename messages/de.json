@@ -3060,6 +3060,8 @@
     "effacer_echec": "Die Löschung ist nicht bestätigt. Laden Sie die Seite neu, um zu sehen, was noch vorhanden ist, und versuchen Sie es dann erneut.",
     "annuler": "Abbrechen",
     "fourchette_inversee": "Der niedrige Preis darf den mittleren Preis nicht übersteigen, und der mittlere Preis nicht den hohen Preis.",
+    "article_sans_adresse": "Geben Sie einen französischen Titel oder eine Seitenadresse an: Sonst wäre der Artikel auf der Website nicht auffindbar.",
+    "questions_non_deplacees": "Die Fragen des Artikels sind aber unter der alten Adresse geblieben ({ancienne}). Setzen Sie diese Adresse wieder ein, speichern Sie und versuchen Sie die Änderung erneut.",
     "recherche_a_enregistrer": "Ihre Eingaben sind noch nicht gespeichert. Speichern Sie sie zuerst und veröffentlichen Sie dann: Nur die gespeicherte Fassung geht online.",
     "image_description": "Beschreibung des Bildes, für Screenreader und Google (ein kurzer Satz). Leer: Der Titel des Artikels wird verwendet.",
     "envoi_incertain": "Die Antwort ging verloren: Die E-Mail wurde möglicherweise versendet. Laden Sie die Seite neu und prüfen Sie den Versandstatus, bevor Sie es erneut versuchen.",
@@ -8037,7 +8039,9 @@
       "revues": "{n, plural, =0 {Risikoüberprüfungen des Monats} one {Risikoüberprüfung: # Kunde diesen Monat zu prüfen} other {Risikoüberprüfung: # Kunden diesen Monat zu prüfen}}",
       "pieces": "{n, plural, =0 {Ausweise, die in 60 Tagen ablaufen} one {Ausweis läuft bald ab: # Kunde} other {Ausweise laufen bald ab: # Kunden}}",
       "conservation": "Akten am Ende der 5-jährigen Aufbewahrung",
+      "pays": "Listen der Risikoländer (FATF, Europäische Union)",
       "statuts": {
+        "a_relire": "Nachzulesen",
         "a_planifier": "Zu planen",
         "avant_le": "Vor dem {date}",
         "aucune": "Keine",
@@ -8133,6 +8137,7 @@
       "erreurs": {
         "interdit": "Sitzung abgelaufen: bitte erneut anmelden.",
         "saisie": "Gib einen Namen mit mindestens zwei Buchstaben ein.",
+        "lecture": "Die Datenbank hat nicht geantwortet: dieser Name wurde nicht geprüft. Versuche es gleich noch einmal.",
         "indisponible": "Sanktionslisten nicht verfügbar: noch keine Liste heruntergeladen."
       }
     },
@@ -8313,7 +8318,8 @@
         "manuel": "Von dir zu führen"
       },
       "echeances": {
-        "formation": "Von dir zu planen"
+        "formation": "Von dir zu planen",
+        "pays": "Offizielle Listen öffnen"
       },
       "veille": {
         "ouvrir": "Von dir im Register zu bearbeiten"

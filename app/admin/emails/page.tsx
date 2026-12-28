@@ -44,13 +44,13 @@ export default async function EmailsPage() {
       <header className="k-head">
         <div>
           <p className="k-lbl" style={{ marginBottom: 10 }}>{t("fil")}</p>
-          <h1 className="k-h1 k-h1-xl">{t("titre")}</h1>
+          <h1 className="k-h1 k-h1-xl"><TexteEntier texte={t("titre")} /></h1>
         </div>
         <div className="k-wrap-lg">
           <Link href="/admin/emails/envoi/nouveau" className="k-btn" style={{ fontWeight: 500 }}>{t("nouvel_envoi")}</Link>
         </div>
       </header>
-      {!sql60 ? <p className="k-band k-band-jaune">{t("etat_sql60")}</p> : null}
+      {!sql60 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("etat_sql60")} /></p> : null}
 
       {!publies.detail || ("illisible" in envois && envois.illisible) ? <p className="k-error" role="alert">{t("lecture_impossible")}</p> : null}
       {publies.detail?.length ? (
@@ -136,7 +136,7 @@ export default async function EmailsPage() {
       <section className="k-section">
         <h2 className="k-h2">{t("reglages_titre")}</h2>
         <CadenceForm initiale={cadence} desactive={!sql60} />
-        <p className="k-note">{t("cadence_note")}</p>
+        <p className="k-note"><TexteEntier texte={t("cadence_note")} /></p>
         <p style={{ marginTop: 16 }}><Link href="/admin/emails/signature" className="k-btn k-btn-ghost"><span><TexteEntier texte={ts("voir")} /></span></Link></p>
       </section>
     </div>

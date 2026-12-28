@@ -3,6 +3,7 @@
 // de client). Fonction pure.
 import { composerEmail, type BienSelection, type DonneesContact, type EmailCompose } from "@/lib/email/publipostage";
 import type { LangueEmail, TexteModele } from "@/lib/email/modeles-clients";
+import { formatPrice } from "@/lib/format/numbers";
 
 export function donneesFictives(l: LangueEmail): DonneesContact {
   return {
@@ -20,8 +21,8 @@ export function donneesFictives(l: LangueEmail): DonneesContact {
 }
 
 export const BIENS_FICTIFS: readonly BienSelection[] = [
-  { titre: "Maison exemple 1", prix: "900 000 €", lien: "https://mapaproperty.lu/fr/biens", photo: null },
-  { titre: "Appartement exemple 2", prix: "650 000 €", lien: "https://mapaproperty.lu/fr/biens", photo: null },
+  { titre: "Maison exemple 1", prix: formatPrice(900_000, "fr"), lien: "https://mapaproperty.lu/fr/biens", photo: null },
+  { titre: "Appartement exemple 2", prix: formatPrice(650_000, "fr"), lien: "https://mapaproperty.lu/fr/biens", photo: null },
 ];
 
 export const LIENS_FICTIFS = { oui: "https://mapaproperty.lu/fr/garder-contact/apercu?choix=oui", non: "https://mapaproperty.lu/fr/garder-contact/apercu?choix=non" };

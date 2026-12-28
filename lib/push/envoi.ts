@@ -37,6 +37,7 @@ type Abonnement = Appareil & { endpoint: string; p256dh: string; auth: string };
 
 export async function listerAppareils(): Promise<{ disponible: boolean; appareils: Appareil[] }> {
   const { data, error } = await supabaseService().from("push_abonnements").select("id,compte,nom,cree_le,dernier_envoi_le").is("retire_le", null).order("cree_le", { ascending: false }).limit(50);
+  if (error) console.warn("[push] appareils illisibles", { code: error.code });
   return { disponible: !error, appareils: (data ?? []) as Appareil[] };
 }
 
@@ -86,7 +87,10 @@ export async function notifier(type: TypeNotification, lien: string, cible: { se
     const cles = clesVapid();
     if (!cles || !lienAdminValide(lien)) return 0;
     const { data, error } = await supabaseService().from("push_abonnements").select("id,compte,nom,cree_le,dernier_envoi_le,endpoint,p256dh,auth").is("retire_le", null).limit(50);
-    if (error) return 0;
+    if (error) {
+      console.warn("[push] appareils illisibles, aucune notification", { type, code: error.code });
+      return 0;
+    }
     const memes = (a: string, b: string) => normalizeEmail(a) === normalizeEmail(b);
     const vises = ((data ?? []) as Abonnement[]).filter((a) => isAdminEmail(a.compte) && (!cible.seulement || memes(a.compte, cible.seulement)) && (!cible.sauf || !memes(a.compte, cible.sauf)));
     if (!vises.length) return 0;

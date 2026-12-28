@@ -3060,6 +3060,8 @@
     "effacer_echec": "The erasure is not confirmed. Reload the page to see what remains, then try again.",
     "annuler": "Cancel",
     "fourchette_inversee": "The low price cannot exceed the median price, and the median price cannot exceed the high price.",
+    "article_sans_adresse": "Give a French title or a page address: without them, the article could not be found on the site.",
+    "questions_non_deplacees": "But the article's questions stayed at the old address ({ancienne}). Put that address back, save, then try the change again.",
     "recherche_a_enregistrer": "Your changes are not saved yet. Save them first, then publish: only the saved version goes online.",
     "image_description": "Description of the image, for screen readers and Google (one short sentence). If empty, the article title is used.",
     "envoi_incertain": "The reply was lost: the email may have been sent. Reload the page and check the sending status before trying again.",
@@ -8039,7 +8041,9 @@
       "revues": "{n, plural, =0 {Risk reviews this month} one {Risk review: # client to review this month} other {Risk review: # clients to review this month}}",
       "pieces": "{n, plural, =0 {ID documents expiring within 60 days} one {ID document expiring soon: # client} other {ID documents expiring soon: # clients}}",
       "conservation": "Files at the end of the 5-year retention period",
+      "pays": "High-risk country lists (FATF, European Union)",
       "statuts": {
+        "a_relire": "To reread",
         "a_planifier": "To be scheduled",
         "avant_le": "Before {date}",
         "aucune": "None",
@@ -8135,6 +8139,7 @@
       "erreurs": {
         "interdit": "Session expired: please sign in again.",
         "saisie": "Type a name of at least two letters.",
+        "lecture": "The database did not answer: this name was not checked. Try again in a moment.",
         "indisponible": "Sanctions lists unavailable: no list downloaded yet."
       }
     },
@@ -8315,7 +8320,8 @@
         "manuel": "To keep by you"
       },
       "echeances": {
-        "formation": "To schedule by you"
+        "formation": "To schedule by you",
+        "pays": "Open the official lists"
       },
       "veille": {
         "ouvrir": "To handle by you in the register"

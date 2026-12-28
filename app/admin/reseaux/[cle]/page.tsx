@@ -37,7 +37,7 @@ export default async function PublicationPage({ params }: { params: Promise<{ cl
       </header>
       {!sql66 ? <p className="k-band k-band-jaune"><TexteEntier texte={t("sql66")} /></p> : null}
       {erreur ? <p className="k-band k-band-jaune">{t("erreur_lecture")}</p> : null}
-      <Atelier key={`${p.statut}|${JSON.stringify(p.textes)}`} cle={p.cle} statut={erreur ? "a_valider" : p.statut} prevue={p.prevue_le} formats={formatsDe(p.modele)} film={p.modele.startsWith("prix")} langues={langues} />
+      <Atelier key={p.cle} cle={p.cle} statut={erreur ? "a_valider" : p.statut} prevue={p.prevue_le} formats={formatsDe(p.modele)} film={p.modele.startsWith("prix")} langues={langues} />
     </div>
     </>
   );
