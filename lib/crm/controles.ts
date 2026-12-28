@@ -312,7 +312,7 @@ export async function lancerControles(
   }
   const etat = pireEtat(calcul.lignes);
   const faitLe = maintenant.toISOString();
-  const { data, error } = await svc.from("crm_controles").insert({ contact_id: c.id, fait_le: faitLe, par: qui, declencheur, etat, lignes: calcul.lignes.map(({ date: _date, ...l }) => l), versions: { ...calcul.versions, regles: REGLES_SANCTIONS } }).select("id").single();
+  const { data, error } = await svc.from("crm_controles").insert({ contact_id: c.id, fait_le: faitLe, par: qui, declencheur, etat, lignes: calcul.lignes.map((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== "date"))), versions: { ...calcul.versions, regles: REGLES_SANCTIONS } }).select("id").single();
   if (error) {
     console.error("[crm/controles] resultat non enregistre", { code: error.code });
     return { ok: false, erreur: sqlAbsent(error) ? "sql54" : "ecriture" };

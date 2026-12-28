@@ -25,9 +25,7 @@ const gardesManquantes = [];
 const manque = (quoi, raison) => gardesManquantes.push(`${quoi} : ${raison}`);
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
-const rel = (p) => path.relative(ROOT, p);
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
-const exists = (p) => fs.existsSync(path.join(ROOT, p));
 
 function walk(dir, filter, out = []) {
   const abs = path.join(ROOT, dir);

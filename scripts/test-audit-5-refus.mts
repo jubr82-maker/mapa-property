@@ -247,7 +247,8 @@ await test("G2 : ecran : raison ecrite et aucun bouton en cas de refus ; le mess
       const phrase = t.erreurs[code];
       assert.ok(typeof phrase === "string" && phrase.length > 30 && !TIRETS.test(phrase), `${l} ${code}`);
       const h = fiche(l, true, code);
-      assert.ok(!h.includes(bouton) && h.replace(/<[^>]+>/g, "").replace(/[\u00a0\u202f]/g, " ").includes(phrase), `${l} ${code} : raison ecrite, pas de bouton`);
+      const espaces = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
+      assert.ok(!h.includes(bouton) && espaces(h.replace(/<[^>]+>/g, "")).includes(espaces(phrase)), `${l} ${code} : raison ecrite, pas de bouton`);
     }
     // Verdict du serveur absent : ferme sans accord.
     for (const accord of [false, null]) assert.ok(!fiche(l, accord).includes(bouton), `${l} accord ${accord}`);

@@ -30,10 +30,15 @@ const test = (nom: string, fn: () => void) => {
 };
 const tests: string[] = t.trouverTests();
 
-test("D6 : les sept scripts reserves a Julien ne sont jamais choisis, chacun avec sa raison affichee", () => {
-  const attendus = ["scripts/security/test-security.ts", "scripts/test-fuites.mjs", "scripts/test-etape1-documents.mts", "scripts/securite/test-attaque-exterieure.mjs", "scripts/seo/test-rendu-build.mjs", "scripts/seo/test-host-redirect.mts", "scripts/seo/test-legacy.mts"];
+test("D6 : les cinq scripts reserves a Julien ne sont jamais choisis, chacun avec sa raison affichee", () => {
+  const attendus = ["scripts/security/test-security.ts", "scripts/test-fuites.mjs", "scripts/test-etape1-documents.mts", "scripts/securite/test-attaque-exterieure.mjs", "scripts/seo/test-rendu-build.mjs"];
   assert.deepEqual(Object.keys(t.RESERVES).sort(), attendus.sort());
   const { lances, sautes } = t.choisir(tests);
+  // Ces deux-la n'ouvrent plus aucun fichier de cles (audit, lot 9) : ils sont lances.
+  for (const f of ["scripts/seo/test-host-redirect.mts", "scripts/seo/test-legacy.mts"]) {
+    assert.ok(lances.includes(f), f);
+    assert.equal(t.ouvreLesCles(f), null, f);
+  }
   assert.deepEqual(lances.filter((f: string) => attendus.includes(f)), []);
   assert.deepEqual(sautes.map((s: { fichier: string }) => s.fichier).sort(), attendus);
   assert.ok(sautes.every((s: { raison: string }) => s.raison.length > 10));

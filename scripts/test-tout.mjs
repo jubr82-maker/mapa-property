@@ -20,8 +20,6 @@ export const RESERVES = {
   "scripts/test-etape1-documents.mts": "lance par Julien, sur sa consigne",
   "scripts/securite/test-attaque-exterieure.mjs": "vise la vraie base",
   "scripts/seo/test-rendu-build.mjs": "demande une compilation et un serveur",
-  "scripts/seo/test-host-redirect.mts": "lit le fichier de cles",
-  "scripts/seo/test-legacy.mts": "lit le fichier de cles",
 };
 /** Modules qui ne lisent les cles que lances a la main (dans main), jamais a l'import. */
 export const CLES_DANS_MAIN = ["scripts/restore-backup.mjs", "scripts/restauration/verifier-sauvegarde.mjs", "scripts/restauration/rejouer-effacements.mts"];

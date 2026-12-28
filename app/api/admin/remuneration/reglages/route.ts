@@ -41,7 +41,7 @@ export async function PUT(req: Request) {
   // solde, enregistrement comme avant ; avec un solde, refus clair.
   if (isStartBalanceColumnMissing(a.error)) {
     if (agentRows.some((r) => r.solde_depart_reserve !== 0)) return NextResponse.json({ error: "start_balance_unavailable" }, { status: 409 });
-    a = await saveAgents(agentRows.map(({ solde_depart_reserve: _omit, ...r }) => r));
+    a = await saveAgents(agentRows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "solde_depart_reserve"))));
   }
   const e = a.error ? null : await auth.supabase.from("mapa_employer_settings").upsert({ ...employerRow, updated_at: now }, { onConflict: "id" });
   const error = a.error ?? e?.error ?? null;

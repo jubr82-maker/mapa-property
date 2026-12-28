@@ -53,7 +53,7 @@ export function GardeDocument({ affaireId, bien, href, nouvelOnglet = false, cla
       onglet.opener = null;
       return;
     }
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- telechargement ou page d'envoi
+    // Telechargement ou page d'envoi.
     window.location.assign(href);
   };
   const manque = bien.sql55 && bien.manquants.length > 0 && !regle;

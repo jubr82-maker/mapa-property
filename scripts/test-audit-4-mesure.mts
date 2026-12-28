@@ -68,7 +68,9 @@ await test("F16, B14 : le texte tape dans la recherche n'est jamais enregistre, 
   assert.deepEqual(l?.event_data, { pathname: "/fr/biens", search: "?near=1" });
   await voir(BIEN, { referer: "https://mapaproperty.lu/fr/biens?q=Client+Exemple" });
   assert.equal(db.tables.property_views[0]?.referer, "https://mapaproperty.lu/fr/biens");
-  assert.doesNotMatch(JSON.stringify(db.tables), /Client|621/);
+  // Le numero entier, sous toutes ses ecritures : « 621 » seul peut sortir par
+  // hasard dans une empreinte tiree au sort.
+  assert.doesNotMatch(JSON.stringify(db.tables), /Client|Exemple|Fictive|621.{0,3}000/);
 });
 
 await test("A17 : dans une recherche, seuls les lieux connus sont gardes ; tout autre texte est masque", async () => {
