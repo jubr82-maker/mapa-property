@@ -109,6 +109,22 @@ await test("Le depot normal marche toujours : un seul fichier, son chemin sur la
   assert.equal(reste.length, 0);
   assert.ok(fichier.endsWith(String(db.tables.crm_contacts[0].rbe_fichier_chemin)));
 });
+await test("E10 : extrait remplace, l'ancien fichier reste et son chemin est au journal ; ancien chemin illisible, rien n'est depose", async () => {
+  semer();
+  await A.deposerRbeAction(formulaire());
+  const ancien = String(db.tables.crm_contacts[0].rbe_fichier_chemin);
+  await A.deposerRbeAction(formulaire());
+  assert.notEqual(db.tables.crm_contacts[0].rbe_fichier_chemin, ancien);
+  assert.equal(Object.keys(db.storage).length, 2);
+  const depots = journal().filter((d) => d.startsWith("extrait_rbe"));
+  assert.deepEqual(depots, ["extrait_rbe", `extrait_rbe, remplace ${ancien}`]);
+  // La fiche se lit, puis la base tombe : sans l'ancien chemin, pas de remplacement.
+  semer();
+  let lectures = 0;
+  refuser = (t, m) => t === "crm_contacts" && m === "GET" && ++lectures > 1;
+  assert.deepEqual(await A.deposerRbeAction(formulaire()), { ok: false, erreur: "lecture" });
+  assert.deepEqual([Object.keys(db.storage).length, journal().length], [0, 0]);
+});
 
 assert.deepEqual(db.blocked, [], "aucun appel reseau");
 console.log(`\n${ok} PASS, ${ko} FAIL`);

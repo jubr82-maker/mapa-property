@@ -105,7 +105,11 @@ export async function deposerRbeAction(form: FormData) {
   if (!lecture.ok) return { ok: false as const, erreur: lecture.erreur };
   const lu = lecture.valeur;
   if (lu.contact.type_contact !== "societe") return { ok: false as const, erreur: "saisie" };
-  if (!(await journaliser(svc, { qui: qui(admin.user.email), objet: "piece", action: "creation", cible_id: lu.contact.id, cible_reference: ref, detail: "extrait_rbe" }))) return { ok: false as const, erreur: "journal" };
+  // Extrait remplace : l'ancien fichier est garde, son chemin (aucun nom) est note au journal, comme pour une piece KYC (E10).
+  const { data: avant, error: eAvant } = await svc.from("crm_contacts").select("rbe_fichier_chemin").eq("id", lu.contact.id).maybeSingle();
+  if (eAvant || !avant) return { ok: false as const, erreur: sqlAbsent(eAvant) ? "sql54" : "lecture" };
+  const detail = avant.rbe_fichier_chemin ? `extrait_rbe, remplace ${avant.rbe_fichier_chemin}` : "extrait_rbe";
+  if (!(await journaliser(svc, { qui: qui(admin.user.email), objet: "piece", action: "creation", cible_id: lu.contact.id, cible_reference: ref, detail }))) return { ok: false as const, erreur: "journal" };
   const ch = `contacts/${ref}/rbe/${randomUUID()}.enc`;
   let chiffre: Buffer;
   try {
