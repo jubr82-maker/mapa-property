@@ -9715,6 +9715,7 @@
     "l_expirations": "Pièces d'identité qui expirent dans les 60 jours : {nombre}",
     "l_revues": "Revues à faire : {nombre}",
     "l_avant_acte": "Contrôles à refaire avant un acte (30 jours) : {nombre}",
+    "l_a_effacer": "Dossiers à effacer (conservation terminée) : {nombre}",
     "l_sanctions": "Listes de sanctions : nouvelles versions {nouvelles}, Union européenne du {ue}, Nations unies du {onu}, nouveau filtrage {filtrage}",
     "l_alertes_internes": "Alertes internes ouvertes : {nombre}",
     "l_sauvegarde": "Dernière sauvegarde chiffrée : {date}, {taille_mo} Mo, état {etat}",

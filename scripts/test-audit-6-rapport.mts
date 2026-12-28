@@ -107,6 +107,55 @@ await test("I190 : la depense de l'IA est comptee au-dela de 1 000 lignes", asyn
   db.tables.claude_usage = [];
 });
 
+// Demande du lot 2 : dossiers KYC dont les 5 ans de conservation sont finis.
+const { sceller } = await import("../lib/conformite/chiffrement");
+const CLIENT = { nom: "Exemplaire", prenom: "Clientine", email: "clientine.exemplaire@domaine-test.lu", telephone: "+352 621 000 111" };
+const dossier = (n: number, fin: string | null) => ({
+  id: `00000000-0000-4000-8000-00000000000${n}`, reference: `KYC-2020-000${n}`, partie_id: `00000000-0000-4000-8000-00000000010${n}`, kyc_filtrages: [], prochaine_revue: null, piece_expiration: null, fin_conservation: fin,
+  crm_parties: { role: "vendeur", contact: { reference: `C-2020-000${n}`, ...sceller("crm_contacts", CLIENT) }, crm_affaires: { reference: "A-2020-0001", type_affaire: "vente", prix: 1, date_acte: null, fin_relation: null } },
+});
+await test("Lot 2 : le rapport compte les dossiers a effacer, sans aucune donnee de client, dans les trois langues", async () => {
+  db.tables.kyc_dossiers = [dossier(1, "2026-12-14"), dossier(2, "2026-12-16"), dossier(3, null)];
+  const demandes: string[] = [];
+  const avant = globalThis.fetch;
+  globalThis.fetch = ((i: RequestInfo | URL, o?: RequestInit) => (demandes.push(decodeURIComponent(String(i instanceof Request ? i.url : i))), avant(i, o))) as typeof fetch;
+  let r: Awaited<ReturnType<typeof rq.construireRapport>>;
+  try {
+    r = await rq.construireRapport(supabaseService(), MAINTENANT);
+  } finally {
+    globalThis.fetch = avant;
+  }
+  const l = r.blocs.find((b) => b.cle === "kyc")!.lignes.find((x) => x.cle === "a_effacer");
+  assert.ok(l, "aucune ligne « a effacer »");
+  assert.deepEqual([l.etat, l.valeurs, l.refs], ["orange", { nombre: 1 }, ["KYC-2020-0001 : 2026-12-14"]]);
+  assert.equal(l.lien, "/admin/conformite/dossiers?filtre=a_effacer");
+  assert.ok(rq.rapportSansDonnee(r));
+  // Le nom n'est meme pas demande a la base.
+  const lectures = demandes.filter((x) => x.includes("/kyc_dossiers"));
+  assert.ok(lectures.length > 0);
+  assert.ok(!lectures.some((x) => /\bnom\b|prenom|email|telephone|\*/.test(x)), "donnee du client demandee a la base");
+  const { createTranslator } = await import("next-intl");
+  for (const langue of ["fr", "en", "de"]) {
+    const messages = (await import(`../messages/${langue}.json`)).default;
+    assert.ok(messages.admin_rapport.l_a_effacer, `${langue} : texte absent`);
+    const traduit = createTranslator({ locale: langue, messages, namespace: "admin_rapport" }) as unknown as (c: string, v?: Record<string, string>) => string;
+    const corps = rq.corpsEmailRapport(rq.afficherRapport(r, traduit), traduit);
+    assert.match(corps.texte, /KYC-2020-0001 : 14\/12\/2026/);
+    for (const [quoi, sortie] of [["contenu", JSON.stringify(r)], ["texte", corps.texte], ["html", corps.html]]) {
+      for (const [champ, secret] of Object.entries(CLIENT)) assert.ok(!sortie.toLowerCase().includes(secret.toLowerCase()), `${langue}, ${quoi} : ${champ} du client`);
+      // Reference du contact (C-...), a ne pas confondre avec celle du dossier (KYC-...).
+      assert.doesNotMatch(sortie, /(^|[^Y])C-2020-/, `${langue}, ${quoi} : reference du contact`);
+    }
+  }
+});
+await test("Lot 2 : aucun dossier a effacer = vert ; lecture en panne = orange et non disponible, jamais zero", async () => {
+  db.tables.kyc_dossiers = [dossier(2, "2026-12-16")];
+  assert.deepEqual([(await etat("a_effacer"))?.etat, (await etat("a_effacer"))?.valeurs.nombre], ["vert", 0]);
+  panne.tables.add("kyc_dossiers");
+  assert.deepEqual([(await etat("a_effacer"))?.etat, (await etat("a_effacer"))?.valeurs.nombre], ["orange", null]);
+  db.tables.kyc_dossiers = [];
+});
+
 const sante = async () => {
   const { GET } = await import("../app/api/health/route");
   const r = await GET();

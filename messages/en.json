@@ -9722,6 +9722,7 @@
     "l_expirations": "ID documents expiring within 60 days: {nombre}",
     "l_revues": "Reviews due: {nombre}",
     "l_avant_acte": "Checks to redo before a deed (30 days): {nombre}",
+    "l_a_effacer": "Files to erase (retention period over): {nombre}",
     "l_sanctions": "Sanctions lists: new versions {nouvelles}, European Union of {ue}, United Nations of {onu}, new screening {filtrage}",
     "l_alertes_internes": "Open internal alerts: {nombre}",
     "l_sauvegarde": "Last encrypted backup: {date}, {taille_mo} MB, state {etat}",

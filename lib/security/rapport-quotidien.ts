@@ -152,6 +152,7 @@ async function blocKyc(svc: SupabaseClient, depuis: string, now: Date): Promise<
   const expirations = rappels?.filter((r) => r.type === "expiration") ?? [];
   const revues = rappels?.filter((r) => r.type === "revue") ?? [];
   const filtrages = rappels?.filter((r) => r.type === "filtrage") ?? [];
+  const aEffacer = rappels?.filter((r) => r.type === "conservation") ?? [];
   // Listes de sanctions : derniere version telechargee et resultat de la tache du jour.
   let listes: { liste: string; telecharge_le: string; nb_entrees: number }[] | null = null;
   try {
@@ -186,6 +187,7 @@ async function blocKyc(svc: SupabaseClient, depuis: string, now: Date): Promise<
       { cle: "expirations", etat: rappels === null ? "orange" : expirations.some((r) => r.date <= aujourdhui) ? "rouge" : expirations.length ? "orange" : "vert", valeurs: { nombre: rappels === null ? null : expirations.length }, lien, refs: expirations.slice(0, 20).map((r) => `${r.dossier} : ${r.date}`) },
       { cle: "revues", etat: rappels === null ? "orange" : revues.some((r) => r.date <= aujourdhui) ? "rouge" : revues.length ? "orange" : "vert", valeurs: { nombre: rappels === null ? null : revues.length }, lien: `${lien}?filtre=revue`, refs: revues.slice(0, 20).map((r) => `${r.dossier} : ${r.date}`) },
       { cle: "avant_acte", etat: rappels === null ? "orange" : filtrages.length ? "orange" : "vert", valeurs: { nombre: rappels === null ? null : filtrages.length }, lien: `${lien}?filtre=sans_filtrage`, refs: filtrages.slice(0, 20).map((r) => `${r.dossier} : ${r.source}`) },
+      { cle: "a_effacer", etat: rappels === null || aEffacer.length ? "orange" : "vert", valeurs: { nombre: rappels === null ? null : aEffacer.length }, lien: `${lien}?filtre=a_effacer`, refs: aEffacer.slice(0, 20).map((r) => `${r.dossier} : ${r.date}`) },
       { cle: "sanctions", etat: listes === null || sanctionsOk === null ? "orange" : sanctionsOk ? "vert" : "rouge", valeurs: { nouvelles, ue: ue?.telecharge_le?.slice(0, 10) ?? null, onu: onu?.telecharge_le?.slice(0, 10) ?? null, filtrage: sanctionsOk === null ? null : sanctionsOk ? "ok" : "echec" }, lien: "/admin/conformite" },
       { cle: "alertes_internes", etat: alertesOuvertes === null ? "orange" : alertesOuvertes.length ? "orange" : "vert", valeurs: { nombre: alertesOuvertes?.length ?? null }, lien: "/admin/conformite/alertes", refs: (alertesOuvertes ?? []).slice(0, 20) },
     ],

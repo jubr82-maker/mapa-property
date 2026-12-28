@@ -9720,6 +9720,7 @@
     "l_expirations": "Ausweise, die innerhalb von 60 Tagen ablaufen: {nombre}",
     "l_revues": "Fällige Überprüfungen: {nombre}",
     "l_avant_acte": "Vor einer Beurkundung zu wiederholende Prüfungen (30 Tage): {nombre}",
+    "l_a_effacer": "Zu löschende Akten (Aufbewahrung beendet): {nombre}",
     "l_sanctions": "Sanktionslisten: neue Fassungen {nouvelles}, Europäische Union vom {ue}, Vereinte Nationen vom {onu}, neuer Abgleich {filtrage}",
     "l_alertes_internes": "Offene interne Meldungen: {nombre}",
     "l_sauvegarde": "Letzte verschlüsselte Sicherung: {date}, {taille_mo} MB, Zustand {etat}",
