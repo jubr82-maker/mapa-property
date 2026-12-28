@@ -75,7 +75,7 @@ export function AdminLoginForm({
         }}
         onUnavailable={() => setCaptchaBloque(true)}
       />
-      {captchaBloque && <p role="alert" className={authErrorCls}>{t("antirobots_bloque")}</p>}
+      {captchaBloque && <p role="alert" className={authErrorCls}><TexteEntier texte={t("antirobots_bloque")} /></p>}
       {error && <p role="alert" className={authErrorCls}>{error}</p>}
       <BoutonFerme enCours={busy} className="ka-ferme-large">
         <button type="submit" disabled={busy} className={authButtonCls}>
