@@ -10,25 +10,33 @@ import { supabaseService } from "@/lib/supabase-service";
 import { Empty, GoLink, PageHeader, Pill, Section } from "@/components/admin/pilotage/ui";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { ErreurExpliquee } from "@/components/admin/aide/ErreurExpliquee";
+import { ListeCoupee } from "@/components/admin/ListeCoupee";
 import { ListeVide } from "@/components/admin/aide/ListeVide";
 import { MarkHandledButton } from "@/components/admin/elena/MarkHandledButton";
 
 import { Valeur } from "@/components/ui/Valeur";
 export const dynamic = "force-dynamic";
 
-type Row = { id: number | string; created_at: string; locale: string; question_masked: string; handled_at: string | null };
+/** Questions a traiter affichees au plus. */
+const MAX_A_TRAITER = 300;
+
+type Row ={ id: number | string; created_at: string; locale: string; question_masked: string; handled_at: string | null };
 
 export default async function ElenaQuestionsPage() {
   await requireAdminPage();
   const t = await getTranslations({ locale: ADMIN_LOCALE, namespace: "admin_elena_questions" });
-  const { data, error } = await supabaseService()
-    .from("elena_unanswered")
-    .select("id,created_at,locale,question_masked,handled_at")
-    .order("created_at", { ascending: false })
-    .limit(300);
-  const rows = (data ?? []) as Row[];
-  const open = rows.filter((r) => !r.handled_at);
-  const done = rows.filter((r) => r.handled_at).slice(0, 50);
+  // Deux lectures (audit IA41) : les questions traitees ne prennent pas la
+  // place des questions a traiter, et le vrai nombre est affiche.
+  const colonnes = "id,created_at,locale,question_masked,handled_at";
+  const svc = supabaseService();
+  const [aTraiter, traitees] = await Promise.all([
+    svc.from("elena_unanswered").select(colonnes, { count: "exact" }).is("handled_at", null).order("created_at", { ascending: false }).limit(MAX_A_TRAITER),
+    svc.from("elena_unanswered").select(colonnes).not("handled_at", "is", null).order("created_at", { ascending: false }).limit(50),
+  ]);
+  const error = aTraiter.error ?? traitees.error;
+  const open = (aTraiter.data ?? []) as Row[];
+  const total = aTraiter.count ?? open.length;
+  const done = (traitees.data ?? []) as Row[];
   const draftHref = (r: Row) => `/admin/faq/new?page=elena&lang=${encodeURIComponent(r.locale)}&question=${encodeURIComponent(r.question_masked)}`;
 
   return (
@@ -43,7 +51,8 @@ export default async function ElenaQuestionsPage() {
         </div>
       ) : (
         <>
-          <Section title={t("open_title", { count: open.length })}>
+          <Section title={t("open_title", { count: total })}>
+            <ListeCoupee total={total} affichees={MAX_A_TRAITER} />
             {open.length === 0 ? (
               <ListeVide cle="elena.a_traiter" />
             ) : (

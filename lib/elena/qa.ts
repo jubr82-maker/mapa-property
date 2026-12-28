@@ -119,8 +119,10 @@ export async function loadElenaEntries(): Promise<{ entries: ElenaEntry[]; from:
   try {
     const rows = await readTable();
     if (rows.length) [entries, from] = [rows, "table"];
-  } catch {
-    // SQL 37 pas encore execute : repli silencieux.
+  } catch (e) {
+    // Table illisible (panne, SQL 37 non execute) : reponses du fichier, et une
+    // ligne au journal technique, car elles peuvent etre plus anciennes.
+    console.error("[elena] reponses illisibles, celles du fichier servent", { code: e instanceof Error ? e.message.slice(0, 80) : "inconnu" });
   }
   return { entries: avecTarifs(entries, await tarifsPublics()), from };
 }
