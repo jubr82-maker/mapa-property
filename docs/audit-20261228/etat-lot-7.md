@@ -45,7 +45,7 @@
 | I18 | RESTANT en partie | 4bff8ea : composants retirés ; le bloc `mandates_premium` reste, voir J85 |
 | I13, I23, I57 | CORRIGÉ | 4bff8ea : fichiers jamais affichés retirés, `tsc` à 0 erreur |
 | I19, I61, I100, I122 | CORRIGÉ | 4bff8ea et 5e90366 : fichiers sans appelant retirés, `tsc` à 0 erreur |
-| J18, J20, J35, J48, J49, I56, J53, J61, J63, J64, J82, J83 | CORRIGÉ | 0376f1c, `test-audit-7-acces`. Contrôle écrit après |
+| J18, J20, J35, J48, J49, I56, J53, J61, J63, J64, J82, J83 | CORRIGÉ | 0376f1c, `test-audit-7-acces`. Contrôle écrit après. J18 et J64 n'étaient corrigés qu'en partie : finis dans `etat-reprise-6.md` |
 | J37, J54, J56 (défilement), J57 (compteur), I26, I29 | CORRIGÉ | 9268d9f, `test-audit-7-carrousels`. Contrôle écrit après. Hauteurs et valeur « 100s » : décisions de Julien |
 | J58, I16, I17, I20, I25, I30, I55, I60, I62, I63, I64 | CORRIGÉ dans mes fichiers | 8b0da26, `test-audit-7-lisibilite`. Contrôle écrit après |
 | I12 | CORRIGÉ dans mes fichiers | états sans rendu en trop. Reste `app/admin/_k/Retour.tsx`, demande au lot 8 |
@@ -117,7 +117,7 @@ Deux choix :
 
 - **J17, J67, frais d'acquisition** : environ 7 % (droits seuls) dans les textes et « Capacité d'emprunt », 8 % (droits et notaire) dans le plan de financement et la page Honoraires (`lib/legal/honoraires.ts` ligne 92, `public/llms.txt` ligne 91). Quel chiffre partout ? À changer dans `lib/chiffres-simulateurs.ts`, puis dans les textes.
 - **J46, J68, endettement** : 35 % dans trois simulateurs, 40 % dans « Capacité d'emprunt ». Quel seuil ? Même fichier.
-- **I52, I82, I83, I88, biens à l'étranger** : garder le calcul des frais (avec une source pour chaque taux) ou ne calculer que le Luxembourg ? En attendant, trois erreurs possibles restent en ligne : départements 36 et 56 calculés à 5,81 % alors que la note dit 5,09 % ; acheteur non résident à Monaco compté comme une société, 10 % au lieu de 4,75 % ; frais fixes italiens contraires (200 et 50 euros).
+- **I52, I82, I83, I88, biens à l'étranger** : garder le calcul des frais (avec une source pour chaque taux) ou le supprimer ? Rien ne presse : ces calculs ne sont pas affichés. Le simulateur ne couvre que le Luxembourg (`AcquisitionSimulator.tsx` ligne 79) ; un bien à l'étranger affiche « Pays non couvert ». Proposition : supprimer ce code, ou trouver une source pour chaque taux avant de l'utiliser. Trois erreurs possibles y dorment : départements 36 et 56 calculés à 5,81 % alors que la note dit 5,09 % ; acheteur non résident à Monaco compté comme une société, 10 % au lieu de 4,75 % ; frais fixes italiens contraires (200 et 50 euros). (Phrase corrigée, reprise 6.)
 - **I87** : prix au m2 écrits à la main dans les pages de villes, sans source ni date. Les retirer ou les garder ?
 - **I104** : ancienne table de prix sans usage dans `lib/data/luxembourg-prices.ts`. La supprimer ?
 - **J57** : valeur « 100s » de l'accueil, peu claire. Quel chiffre écrire ?
