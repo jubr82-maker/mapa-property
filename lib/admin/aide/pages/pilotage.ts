@@ -67,7 +67,7 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
       { question: "Que fait « Demander à Google » exactement ?", reponse: "Le bouton copie l'adresse, ouvre Search Console et note la demande ici. La demande elle-même se termine dans Search Console." },
       { question: "Pourquoi 10 demandes seulement ?", reponse: "L'outil s'arrête à 10 demandes sur 24 heures. L'heure de la prochaine demande possible s'affiche en haut de la liste." },
       { question: "Google affiche « Quota dépassé », que faire ?", reponse: "Clique sur « Google a refusé ». La page n'est plus comptée comme demandée, et les demandes se mettent en pause pendant 24 heures." },
-      { question: "Dois-je lancer le contrôle moi-même ?", reponse: "Non, il tourne tout seul la nuit. Lance-le à la main après un changement important du site." },
+      { question: "Dois-je lancer le contrôle moi-même ?", reponse: "Non, il tourne tout seul la nuit. Les pages du site, elles, sont relues une fois par semaine. Lance-le à la main après un changement important du site." },
       { question: "Une page est « En attente de Google », ai-je fait une erreur ?", reponse: "Non. La page est correcte. Google ne l'a simplement pas encore traitée." },
     ],
   },
@@ -115,7 +115,7 @@ export const PAGES_PILOTAGE: readonly AideDePage[] = [
     titre: "Connexions",
     rubrique: "rub.reglages",
     but: "Voir qui s'est connecté au back-office, depuis quel appareil, et quand.",
-    etapes: ["Regarde les chiffres des 7 derniers jours.", "Cherche une ligne que tu ne reconnais pas.", "Si tu as un doute, ouvre la page Sécurité et déconnecte tous les appareils."],
+    etapes: ["Regarde les chiffres des 7 derniers jours.", "Cherche une ligne que tu ne reconnais pas.", "Si tu as un doute, ouvre « Mot de passe et appareils » et déconnecte tous les appareils."],
     questions: [
       { question: "Un appareil est marqué « Nouveau », est-ce grave ?", reponse: "Non si c'est toi, par exemple avec un nouveau téléphone. Sinon, déconnecte tous les appareils et change ton mot de passe.", lien: { href: "/admin/securite", texte: "Ouvrir Mot de passe et appareils" } },
       { question: "Le pays affiché est faux, pourquoi ?", reponse: "Il est approximatif. Un réseau d'entreprise ou un téléphone à l'étranger peut le changer." },

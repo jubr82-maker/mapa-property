@@ -252,5 +252,24 @@ check("textes d'aide : nombre et unite separes par un espace insecable", phrases
 // ------------------------------------------- textes gardes cote serveur
 check("textes des pages et du lexique : jamais importes par un composant du navigateur", tousTsx.filter((f) => /^\s*["']use client["']/m.test(lire(f)) && /from "@\/lib\/admin\/aide\/(pages|lexique|rubriques|recherche)/.test(lire(f))).map(court));
 
+// ------------------------- pages ouvertes sans compte : aucun texte interne
+const chargesPar = (depart: string): Set<string> => {
+  const vus = new Set<string>();
+  const suivre = (f: string) => {
+    if (vus.has(f)) return;
+    vus.add(f);
+    for (const [, cible] of lire(f).matchAll(/^import (?!type )[^;]*?from "(@\/[^"]+|\.\.?\/[^"]+)"/gm)) {
+      const base = cible.startsWith("@/") ? join(RACINE, cible.slice(2)) : join(f, "..", cible);
+      const trouve = [`${base}.ts`, `${base}.tsx`, join(base, "index.ts")].find(existsSync);
+      if (trouve && !/^\s*["']use server["']/m.test(lire(trouve))) suivre(trouve);
+    }
+  };
+  suivre(join(RACINE, depart));
+  return vus;
+};
+const formulaires = ["AdminLoginForm", "ForgotPasswordForm", "ResetPasswordForm", "MfaGate"].map((n) => `components/admin/${n}.tsx`);
+const temoin = [...chargesPar("components/admin/ReviewForm.tsx")].map(court).includes("lib/admin/aide/fermes/index.ts");
+check("connexion : les formulaires ouverts sans compte ne chargent aucun texte interne", !temoin ? ["temoin perdu : la lecture des imports ne trouve plus fermes/index.ts"] : formulaires.flatMap((f) => [...chargesPar(f)].map(court).filter((c) => /^lib\/admin\/aide\//.test(c) && !/\/(types|libelles|fermes\/compte)\.ts$/.test(c)).map((c) => `${f} charge ${c}`)));
+
 console.log(`\n${ok} controles reussis, ${echecs.length} echec(s).`);
 if (echecs.length) process.exitCode = 1;

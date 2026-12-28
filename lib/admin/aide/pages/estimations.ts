@@ -32,7 +32,7 @@ export const PAGES_ESTIMATIONS: readonly AideDePage[] = [
       { question: "Combien coûte la visite en convenance ?", reponse: "350\u00a0€ HT pour un appartement jusqu'à 150\u00a0m², 500\u00a0€ HT pour une maison jusqu'à 350\u00a0m², 650\u00a0€ HT au-delà. Immeuble, terrain, commerce et bureau sont sur devis. Toujours + TVA 17\u00a0%.", lexique: "ht" },
       { question: "Qui fait la facture ?", reponse: "C'est Fred. Donne-lui les données de facturation de cette page. Quand il t'a donné le numéro, note-le avec « Marquer facturée ». Marque « Payée » quand l'argent est arrivé." },
       { question: "Que voit le client, et quand ?", reponse: "Il voit tout de suite les prix officiels de sa commune. Il reçoit l'avis de valeur sous 24\u00a0h (48\u00a0h le week-end), avec un PDF. En convenance, le rapport écrit part seulement quand la demande est Payée. Il ne voit jamais tes notes internes." },
-      { question: "Le client ne répond plus, que faire ?", reponse: "Choisis « Proposer un affinage par e-mail ». Cet e-mail part une seule fois et demande l'accord du client. Écris une note avec la date. Si rien ne vient, passe le statut à « Clos »." },
+      { question: "Le client ne répond plus, que faire ?", reponse: "Choisis « Proposer un affinage par e-mail ». Cet e-mail part une seule fois, et seulement si le client a donné son accord. Écris une note avec la date. Si rien ne vient, passe le statut à « Clos »." },
     ],
   },
   {

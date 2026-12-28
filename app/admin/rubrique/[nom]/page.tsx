@@ -2,7 +2,7 @@
 // puis ses pages, chacune avec une phrase. Aucune donnee de client.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MENU_PAGES } from "@/components/admin/admin-menu";
+import { MENU_TOUTES } from "@/components/admin/admin-menu";
 import { RUBRIQUES } from "@/components/admin/admin-rubriques";
 import { AidePage } from "@/components/admin/aide/AidePage";
 import { TexteEntier } from "@/components/ui/NomPropre";
@@ -24,7 +24,7 @@ export default async function RubriquePage({ params }: { params: Promise<{ nom: 
   // Pages du menu d'abord, dans l'ordre du menu, puis leurs sous-pages.
   const ordre = [...rubrique.pages, ...(rubrique.fixes ?? [])];
   const rang = (route: string) => {
-    const i = ordre.findIndex((id) => MENU_PAGES.find((p) => p.id === id)?.href === route);
+    const i = ordre.findIndex((id) => MENU_TOUTES.find((p) => p.id === id)?.href === route);
     return i < 0 ? ordre.length : i;
   };
   const pages = pagesOuvrables(responsable)

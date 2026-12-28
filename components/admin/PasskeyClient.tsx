@@ -29,7 +29,7 @@ import {
 import { formatDateTimeShort } from "@/lib/datetime";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFermeCompte";
 
 export type PasskeySummary = { id: string; name: string | null; createdAt: string; lastUsedAt: string | null };
 

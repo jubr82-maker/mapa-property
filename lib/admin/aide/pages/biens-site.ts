@@ -242,7 +242,7 @@ export const PAGES_BIENS_SITE: readonly AideDePage[] = [
       { question: "Que veut dire « Public » ?", reponse: "Les visiteurs du site peuvent ouvrir le document. Garde ce choix pour une plaquette ou des conditions générales, jamais pour un papier de client." },
       { question: "Le lien ne s'ouvre plus, pourquoi ?", reponse: "Les liens marchent pendant 60\u00a0minutes. Recharge la page pour en avoir de nouveaux." },
       { question: "Mon fichier est refusé, que faire ?", reponse: "Vérifie que c'est un PDF ou une image, et qu'il ne dépasse pas 20\u00a0Mo." },
-      { question: "Puis-je récupérer un document supprimé ?", reponse: "Non, la suppression est définitive. Garde une copie si tu hésites." },
+      { question: "Puis-je récupérer un document supprimé ?", reponse: "Non, il quitte la liste pour de bon. Garde une copie si tu hésites. Le fichier lui-même reste dans le stockage : pour l'effacer aussi, demande à Julien." },
     ],
   },
 

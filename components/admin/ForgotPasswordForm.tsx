@@ -10,7 +10,7 @@ import { Turnstile, type TurnstileHandle } from "@/components/ui/Turnstile";
 import { forgotPasswordAction } from "@/app/admin/auth-actions";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authLinkCls, authOkCls } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFermeCompte";
 
 export function ForgotPasswordForm() {
   const t = useTranslations("admin_security");

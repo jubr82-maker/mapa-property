@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { resetPasswordAction, type FactorSummary } from "@/app/admin/auth-actions";
 import { MfaVerify } from "@/components/admin/MfaPanel";
-import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFermeCompte";
 import { ADMIN_PASSWORD_MIN_LENGTH } from "@/lib/admin/security-config";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authLinkCls, authOkCls } from "@/components/admin/auth-ui";
 

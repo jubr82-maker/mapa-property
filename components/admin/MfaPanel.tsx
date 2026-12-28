@@ -14,7 +14,7 @@ import {
 } from "@/app/admin/auth-actions";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authOkCls } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFermeCompte";
 
 function CodeInput({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
   return (

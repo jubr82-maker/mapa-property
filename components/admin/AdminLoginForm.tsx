@@ -15,7 +15,7 @@ import { ADMIN_IDLE_TIMEOUT_MINUTES, ADMIN_MFA_PATH, safeAdminRedirect } from "@
 import { PasskeyLoginButton } from "@/components/admin/PasskeyClient";
 import { authButtonCls, authErrorCls, authInputCls, authLabelCls, authLinkCls, authOkCls } from "@/components/admin/auth-ui";
 import { TexteEntier } from "@/components/ui/NomPropre";
-import { BoutonFerme } from "@/components/admin/aide/BoutonFerme";
+import { BoutonFerme } from "@/components/admin/aide/BoutonFermeCompte";
 
 export function AdminLoginForm({
   searchParamsPromise,

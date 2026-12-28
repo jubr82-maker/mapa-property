@@ -1,6 +1,5 @@
 // Boutons fermes des rubriques « Aujourd'hui » et « Statistiques et reglages ».
-// Ces textes partent dans le navigateur, pages de connexion comprises :
-// aucun detail interne.
+// Les pages de connexion ne chargent pas ces textes : voir compte.ts.
 import type { FermeAide } from "../types";
 
 export const FERMES_PILOTAGE = {
@@ -16,7 +15,6 @@ export const FERMES_PILOTAGE = {
   "prix.a_verifier": { raison: "le fichier n'a pas encore été vérifié, ou il n'est pas lisible.", ouvrir: "Choisis le fichier, puis clique sur « Vérifier le fichier »." },
   "prix.deja_enregistre": { raison: "ces prix sont déjà enregistrés.", ouvrir: "Vérifie un autre fichier pour en enregistrer de nouveaux." },
   "suivi.note_vide": { raison: "la note est vide.", ouvrir: "Écris ta note dans le champ au-dessus." },
-  "compte.appareil_absent": { raison: "aucun appareil ne peut donner le code.", ouvrir: "Demande à la personne qui t'a donné l'accès." },
   "compte.dernier_appareil": { raison: "c'est ton dernier appareil.", ouvrir: "Ajoute d'abord un autre appareil avec le bouton plus bas." },
   "ia.apercu_absent": { raison: "aucun texte n'est prêt à partir.", ouvrir: "Lis le message au-dessus et corrige le texte." },
   "ia.mot_garde": { raison: "ce mot a une forme que l'outil garde masquée par prudence.", ouvrir: "Corrige-le dans le texte de l'annonce si besoin." },
