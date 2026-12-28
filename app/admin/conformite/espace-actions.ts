@@ -25,22 +25,25 @@ import { supabaseService } from "@/lib/supabase-service";
 export type ResultatListe = {
   liste: ListeSanctions;
   disponible: boolean;
+  /** La base n'a pas repondu : la liste existe peut-etre (audit I202). */
+  illisible?: true;
   telechargeLe: string | null;
   resultat: "aucune_correspondance" | "a_examiner" | null;
   /** Nom impossible a comparer (lettres non latines). */
   raison?: "nom_non_lisible";
   correspondances: { nom: string; score: number }[];
 };
-export type ResultatVerification = { ok: true; listes: ResultatListe[] } | { ok: false; raison: "interdit" | "saisie" | "indisponible" };
+export type ResultatVerification = { ok: true; listes: ResultatListe[] } | { ok: false; raison: "interdit" | "saisie" | "lecture" | "indisponible" };
 
 type EntreeChargee = Pick<EntreeSanctions, "identifiant_source" | "nom_principal" | "noms_normalises" | "dates_naissance" | "nationalites" | "type_entree">;
 
 // Copie en memoire de la version active (une par liste), rechargee si la version change.
 const cacheListes = new Map<ListeSanctions, { id: string; entrees: EntreeChargee[] }>();
 
-async function entreesActives(svc: SupabaseClient, liste: ListeSanctions): Promise<{ telechargeLe: string | null; entrees: EntreeChargee[] } | null> {
+async function entreesActives(svc: SupabaseClient, liste: ListeSanctions): Promise<{ telechargeLe: string | null; entrees: EntreeChargee[] } | "lecture" | null> {
   const { data: l, error } = await svc.from("sanctions_listes").select("id,telecharge_le").eq("liste", liste).eq("active", true).maybeSingle();
-  if (error || !l) return null;
+  if (error) return erreurSchema(error.code) ? null : "lecture";
+  if (!l) return null;
   const enCache = cacheListes.get(liste);
   if (enCache && enCache.id === l.id) return { telechargeLe: (l.telecharge_le as string) ?? null, entrees: enCache.entrees };
   const entrees: EntreeChargee[] = [];
@@ -51,7 +54,7 @@ async function entreesActives(svc: SupabaseClient, liste: ListeSanctions): Promi
       .eq("liste_id", l.id)
       .order("id")
       .range(de, de + 999);
-    if (e) return null;
+    if (e) return "lecture";
     entrees.push(...((data ?? []) as EntreeChargee[]));
     if (!data || data.length < 1000) break;
   }
@@ -66,19 +69,21 @@ export async function verifierNomAction(nom: string): Promise<ResultatVerificati
   const propre = nomAVerifier(nom);
   if (!propre) return { ok: false, raison: "saisie" };
   const svc = supabaseService();
-  const { data: reglages } = await svc.from("conformite_reglages").select("seuil_ressemblance").eq("id", 1).maybeSingle();
+  const { data: reglages, error: eR } = await svc.from("conformite_reglages").select("seuil_ressemblance").eq("id", 1).maybeSingle();
+  // Seuil illisible : jamais compare avec un seuil suppose (il a pu etre abaisse).
+  if (eR && !erreurSchema(eR.code)) return { ok: false, raison: "lecture" };
   const seuil = reglages?.seuil_ressemblance ? Number(reglages.seuil_ressemblance) : SEUIL_PAR_DEFAUT;
   const listes: ResultatListe[] = [];
   for (const liste of ["ue", "onu"] as const) {
     const l = await entreesActives(svc, liste);
-    if (!l) {
-      listes.push({ liste, disponible: false, telechargeLe: null, resultat: null, correspondances: [] });
+    if (!l || l === "lecture") {
+      listes.push({ liste, disponible: false, ...(l ? { illisible: true as const } : {}), telechargeLe: null, resultat: null, correspondances: [] });
       continue;
     }
     const r = rechercherNom(propre, l.entrees, { seuil });
     listes.push({ liste, disponible: true, telechargeLe: l.telechargeLe, resultat: r.resultat, ...(r.raison ? { raison: r.raison } : {}), correspondances: r.correspondances.map((c) => ({ nom: c.nom_principal, score: c.score })) });
   }
-  if (listes.every((l) => !l.disponible)) return { ok: false, raison: "indisponible" };
+  if (listes.every((l) => !l.disponible)) return { ok: false, raison: listes.some((l) => l.illisible) ? "lecture" : "indisponible" };
   return { ok: true, listes };
 }
 
@@ -113,7 +118,7 @@ export async function enregistrerReglagesAction(input: Record<string, unknown>):
 // Registres manuels
 // ---------------------------------------------------------------------------
 
-export type ResultatRegistre = { ok: true } | { ok: false; raison: "interdit" | ErreurRegistre | "affaire_introuvable" | "cle_absente" | "journal" | "sql" | "echec"; champ?: string };
+export type ResultatRegistre = { ok: true } | { ok: false; raison: "interdit" | ErreurRegistre | "affaire_introuvable" | "cle_absente" | "lecture" | "journal" | "sql" | "echec"; champ?: string };
 
 /** Ajoute une ligne a un registre manuel (formations, controles, demandes, incidents, veille, reprise). */
 export async function ajouterLigneRegistreAction(registre: string, valeurs: Record<string, unknown>): Promise<ResultatRegistre> {
@@ -127,7 +132,7 @@ export async function ajouterLigneRegistreAction(registre: string, valeurs: Reco
   let affaireId: string | null = null;
   if (v.valeur.affaireReference) {
     const { data, error } = await svc.from("crm_affaires").select("id").eq("reference", v.valeur.affaireReference).maybeSingle();
-    if (error && erreurSchema(error.code)) return { ok: false, raison: "sql" };
+    if (error) return { ok: false, raison: erreurSchema(error.code) ? "sql" : "lecture" };
     if (!data) return { ok: false, raison: "affaire_introuvable", champ: "affaire_reference" };
     affaireId = data.id as string;
     ligne.affaire_id = affaireId;

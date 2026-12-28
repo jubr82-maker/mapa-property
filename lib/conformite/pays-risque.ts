@@ -16,6 +16,20 @@ export const PAYS_RISQUE_REFERENCE = "2026-10-30";
 /** Version consolidee du reglement delegue (UE) 2016/1675 en vigueur. */
 export const UE_PAYS_TIERS_REFERENCE = "2026-01-29";
 
+/**
+ * Date a partir de laquelle chaque liste est a relire (audit I171), affichee
+ * dans les echeances de l'espace conformite. A avancer en meme temps que la
+ * liste : GAFI, apres la publication suivante (fevrier, juin, octobre) ;
+ * Union europeenne, quand la modification du 7 decembre 2026 peut etre entree
+ * en vigueur, puis au moins deux fois par an.
+ */
+export const A_RELIRE_LE = { gafi: "2027-03-01", ue: "2027-01-31" } as const;
+
+/** Listes a relire au jour donne (AAAA-MM-JJ). */
+export function listesPaysARelire(jour: string): (keyof typeof A_RELIRE_LE)[] {
+  return (["gafi", "ue"] as const).filter((l) => jour >= A_RELIRE_LE[l]);
+}
+
 // GAFI, appel a l'action (liste noire), 30 octobre 2026.
 // Source : https://www.fatf-gafi.org/en/countries/black-and-grey-lists.html
 // Coree du Nord, Iran, Myanmar.

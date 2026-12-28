@@ -34,15 +34,15 @@ export function lireListe(liste: ListeSanctions, xml: string): ListeLue {
 }
 
 /**
- * Details publics de la version active encore vides ? (premiere entree sans
- * aucun nom ecrit : la version a ete enregistree avant le SQL 54). Colonnes
- * absentes (SQL 54 pas lance) ou liste vide : non, rien a completer.
+ * Details publics de la version active encore vides ? Une entree quelconque
+ * sans aucun nom ecrit : version enregistree avant le SQL 54, ou details
+ * completes a moitie (audit I202). Colonnes absentes (SQL 54 pas lance) ou
+ * liste vide : non, rien a completer.
  */
 export async function detailsVides(svc: SupabaseClient, listeId: string): Promise<boolean> {
-  const { data, error } = await svc.from("sanctions_entrees").select("id,noms").eq("liste_id", listeId).order("id").range(0, 0);
-  if (error || !data?.length) return false;
-  const noms = (data[0] as { noms?: unknown }).noms;
-  return !Array.isArray(noms) || noms.length === 0;
+  const { data, error } = await svc.from("sanctions_entrees").select("id").eq("liste_id", listeId).or("noms.is.null,noms.cd.{}").limit(1);
+  if (error && !sqlAbsent(error)) console.error("[sanctions] details non verifies", { code: error.code });
+  return !error && !!data?.length;
 }
 
 /**
@@ -110,7 +110,9 @@ export async function mettreAJourListe(svc: SupabaseClient, liste: ListeSanction
   const t = await telechargerListe(liste, { fetcher: opts.fetcher, delaiMs: opts.delaiMs });
   if (!t.ok) return { liste, etat: "erreur", erreur: t.erreur };
 
-  const { data: active } = await svc.from("sanctions_listes").select("id,empreinte_sha256,version,nb_entrees").eq("liste", liste).eq("active", true).maybeSingle();
+  const { data: active, error: eA } = await svc.from("sanctions_listes").select("id,empreinte_sha256,version,nb_entrees").eq("liste", liste).eq("active", true).maybeSingle();
+  // Version active illisible : rien n'est enregistre par-dessus (audit I202).
+  if (eA) return { liste, etat: "erreur", erreur: `lecture:${eA.code ?? "?"}` };
   if (active?.empreinte_sha256 === t.empreinte) {
     const { error } = await svc.from("sanctions_listes").update({ telecharge_le: (opts.maintenant ?? new Date()).toISOString() }).eq("id", active.id);
     if (error) return { liste, etat: "erreur", erreur: `date:${error.code ?? "?"}` };
@@ -146,23 +148,24 @@ export async function mettreAJourListe(svc: SupabaseClient, liste: ListeSanction
   // naissance, pieces, motifs) ; sans le SQL 54, entrees ajoutees sans eux.
   let details = true;
   for (let i = 0; i < lue.entrees.length; i += PAQUET) {
-    const lignes = lue.entrees.slice(i, i + PAQUET).map((e) => ({
-      liste_id: nouvelle.id,
-      identifiant_source: e.identifiant_source.slice(0, 200),
-      type_entree: e.type_entree,
-      nom_principal: e.nom_principal.slice(0, 500),
-      noms_normalises: e.noms_normalises,
-      dates_naissance: e.dates_naissance,
-      nationalites: e.nationalites,
-      programme: e.programme,
-      ...(details
-        ? { noms: e.noms.slice(0, 50).map((n) => n.slice(0, 300)), lieux_naissance: e.lieux_naissance ?? [], pieces: e.pieces ?? [], motifs: e.motifs ?? null }
-        : {}),
-    }));
-    let { error } = await svc.from("sanctions_entrees").insert(lignes);
+    const lignes = () =>
+      lue.entrees.slice(i, i + PAQUET).map((e) => ({
+        liste_id: nouvelle.id,
+        identifiant_source: e.identifiant_source.slice(0, 200),
+        type_entree: e.type_entree,
+        nom_principal: e.nom_principal.slice(0, 500),
+        noms_normalises: e.noms_normalises,
+        dates_naissance: e.dates_naissance,
+        nationalites: e.nationalites,
+        programme: e.programme,
+        ...(details
+          ? { noms: e.noms.slice(0, 50).map((n) => n.slice(0, 300)), lieux_naissance: e.lieux_naissance ?? [], pieces: e.pieces ?? [], motifs: e.motifs ?? null }
+          : {}),
+      }));
+    let { error } = await svc.from("sanctions_entrees").insert(lignes());
     if (error && details && sqlAbsent(error)) {
       details = false;
-      ({ error } = await svc.from("sanctions_entrees").insert(lignes.map(({ noms: _n, lieux_naissance: _l, pieces: _p, motifs: _m, ...reste }) => reste)));
+      ({ error } = await svc.from("sanctions_entrees").insert(lignes()));
     }
     if (error) {
       await svc.from("sanctions_listes").delete().eq("id", nouvelle.id);
@@ -171,14 +174,20 @@ export async function mettreAJourListe(svc: SupabaseClient, liste: ListeSanction
   }
 
   // Bascule : l'ancienne d'abord (une seule version active par liste).
-  if (active) await svc.from("sanctions_listes").update({ active: false }).eq("id", active.id);
+  if (active) {
+    const { error: e1b } = await svc.from("sanctions_listes").update({ active: false }).eq("id", active.id);
+    if (e1b) return { liste, etat: "erreur", erreur: `bascule:${e1b.code ?? "?"}` };
+  }
   const { error: e2 } = await svc.from("sanctions_listes").update({ active: true }).eq("id", nouvelle.id);
   if (e2) {
     if (active) await svc.from("sanctions_listes").update({ active: true }).eq("id", active.id);
     return { liste, etat: "erreur", erreur: `bascule:${e2.code ?? "?"}` };
   }
-  const { data: anciennes } = await svc.from("sanctions_listes").select("id").eq("liste", liste).eq("active", false);
+  // Menage : un echec ne retire rien a la nouvelle liste, il est note et repris a la prochaine version.
+  const { data: anciennes, error: e3 } = await svc.from("sanctions_listes").select("id").eq("liste", liste).eq("active", false);
   const ids = (anciennes ?? []).map((r) => r.id as string);
-  if (ids.length) await svc.from("sanctions_entrees").delete().in("liste_id", ids);
+  const { error: e4 } = ids.length ? await svc.from("sanctions_entrees").delete().in("liste_id", ids) : { error: null };
+  const eMenage = e3 ?? e4;
+  if (eMenage) console.error("[sanctions] anciennes entrees non retirees", { code: eMenage.code });
   return { liste, etat: "mise_a_jour", version, entrees: lue.entrees.length };
 }

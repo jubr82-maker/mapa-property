@@ -12,6 +12,7 @@ import {
   AUTORITES, codes, estDans, ETATS_REPRISE, GRAVITES_INCIDENT, RESULTATS_CONTROLE, TYPES_FORMATION,
   type EtatPartie, type ListeSanctions, type Liste,
 } from "@/lib/conformite/listes";
+import { listesPaysARelire } from "@/lib/conformite/pays-risque";
 import { luxembourgIsoDate } from "@/lib/datetime";
 
 // ---------------------------------------------------------------------------
@@ -342,7 +343,7 @@ export function etatsRegistres(n: Partial<Record<CleOnglet, number | null>>, aRe
 // Echeances
 // ---------------------------------------------------------------------------
 
-export type CleEcheance = "formation" | "revues" | "pieces" | "conservation";
+export type CleEcheance = "formation" | "revues" | "pieces" | "conservation" | "pays";
 export type Echeance = { cle: CleEcheance; etat: EtatPastille; statut: string; n?: number; date?: string | null };
 
 export const DELAI_PIECES_JOURS = 60;
@@ -354,7 +355,9 @@ export function echeances(e: { derniereFormation: string | null; dossiers: Dossi
   if (e.illisibles?.formation) out.push(illisible("formation"));
   else if (!moinsDUnAn(e.derniereFormation, aujourdhui)) out.push({ cle: "formation", etat: "todo", statut: "a_planifier" });
   else out.push({ cle: "formation", etat: "ok", statut: "avant_le", date: ajouterJours(e.derniereFormation!.slice(0, 10), 365) });
-  if (e.illisibles?.dossiers) return [...out, illisible("revues"), illisible("pieces"), illisible("conservation")];
+  // Listes de pays a risque tenues a la main : rappel quand elles vieillissent (audit I171).
+  const pays: Echeance = listesPaysARelire(aujourdhui).length ? { cle: "pays", etat: "todo", statut: "a_relire" } : { cle: "pays", etat: "na", statut: "aucune" };
+  if (e.illisibles?.dossiers) return [...out, illisible("revues"), illisible("pieces"), illisible("conservation"), pays];
 
   const enCours = e.dossiers.filter((d) => dossierActif(d) && !d.fin_relation);
   const fin = finDuMois(aujourdhui);
@@ -370,6 +373,7 @@ export function echeances(e: { derniereFormation: string | null; dossiers: Dossi
 
   const termes = e.dossiers.filter((d) => d.fin_conservation && d.fin_conservation.slice(0, 10) < aujourdhui).length;
   out.push(termes ? { cle: "conservation", etat: "todo", statut: "dossiers", n: termes } : { cle: "conservation", etat: "na", statut: "aucun", n: 0 });
+  out.push(pays);
   return out;
 }
 

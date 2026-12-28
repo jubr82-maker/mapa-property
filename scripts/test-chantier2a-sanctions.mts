@@ -143,11 +143,15 @@ function fausseBase(donnees: Record<string, Record<string, unknown>[]>) {
   const from = (table: string) => {
     const o: Op = { table, op: "select", filtres: [] };
     let plage: [number, number] | null = null;
-    const lignes = () => (donnees[table] ?? []).filter((r) => o.filtres.every(([k, v]) => (Array.isArray(v) ? v.includes(r[k]) : r[k] === v)));
+    let sansNoms = false;
+    const lignes = () => (donnees[table] ?? []).filter((r) => (!sansNoms || !(r.noms as unknown[] | null | undefined)?.length) &&o.filtres.every(([k, v]) => (Array.isArray(v) ? v.includes(r[k]) : r[k] === v)));
     const q = {
       select: () => q,
       eq: (k: string, v: unknown) => (o.filtres.push([k, v]), q),
       in: (k: string, v: unknown[]) => (o.filtres.push([k, v]), q),
+      // Seul filtre « or » employe : une entree sans aucun nom (audit I202).
+      or: (f: string) => (assert.equal(f, "noms.is.null,noms.cd.{}"), (sansNoms = true), q),
+      limit: (n: number) => ((plage = [0, n - 1]), q),
       order: () => q,
       range: (a: number, b: number) => ((plage = [a, b]), q),
       insert: (v: unknown) => {

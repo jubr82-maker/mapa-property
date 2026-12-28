@@ -427,6 +427,12 @@ export function EspaceView(p: EspaceProps) {
                     <span><TexteEntier texte={`${t("actions.echeances.formation")} : ${t("actions.ajouter")}`} /></span>
                   </Link>
                 );
+              else if (e.cle === "pays" && !rien)
+                action = (
+                  <a className="k-btn k-btn-orange k-btn-sm" href="#liens-officiels">
+                    {t("actions.echeances.pays")}
+                  </a>
+                );
               else if (e.cle === "revues" && !rien)
                 action = (
                   <Link className="k-btn k-btn-orange k-btn-sm" href="/admin/conformite/dossiers?filtre=revue">
@@ -513,7 +519,7 @@ export function EspaceView(p: EspaceProps) {
         </div>
 
         <aside className="k-side">
-          <section className="k-section">
+          <section className="k-section" id="liens-officiels">
             <h2 className="k-h3">{t("liens.titre")}</h2>
             {LIENS_OFFICIELS.map((l) => (
               <a key={l.cle} className="k-lk" href={l.url} target="_blank" rel="noopener noreferrer">

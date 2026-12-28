@@ -15,8 +15,10 @@ type EntreeChargee = Pick<EntreeSanctions, "identifiant_source" | "nom_principal
 // version change.
 const cache = new Map<ListeSanctions, { id: string; version: string; entrees: EntreeChargee[] }>();
 
+/** null : aucune version active ; « lecture » : la base n'a pas repondu (audit I202). */
 async function listeActive(svc: SupabaseClient, liste: ListeSanctions) {
-  const { data: l } = await svc.from("sanctions_listes").select("id,version").eq("liste", liste).eq("active", true).maybeSingle();
+  const { data: l, error: eL } = await svc.from("sanctions_listes").select("id,version").eq("liste", liste).eq("active", true).maybeSingle();
+  if (eL) return "lecture" as const;
   if (!l) return null;
   const enCache = cache.get(liste);
   if (enCache && enCache.id === l.id) return enCache;
@@ -28,7 +30,7 @@ async function listeActive(svc: SupabaseClient, liste: ListeSanctions) {
       .eq("liste_id", l.id)
       .order("id")
       .range(de, de + 999);
-    if (error) return null;
+    if (error) return "lecture" as const;
     entrees.push(...((data ?? []) as EntreeChargee[]));
     if (!data || data.length < 1000) break;
   }
@@ -41,20 +43,21 @@ export type FiltrageFait = { source: "sanctions_ue" | "sanctions_onu"; version: 
 
 /**
  * Filtre un nom (deja dechiffre) sur les deux listes et enregistre un
- * filtrage par liste. Liste absente : aucun enregistrement, erreur rendue.
+ * filtrage par liste. Liste absente, liste ou seuil illisible : aucun
+ * enregistrement, erreur rendue.
  */
 export async function filtrerPersonne(
   svc: SupabaseClient,
   input: { dossierId: string; contactId: string; nom: string; type?: "personne" | "entite"; seuil?: number; maintenant?: Date },
 ): Promise<FiltrageFait[]> {
-  const { data: reglages } = await svc.from("conformite_reglages").select("seuil_ressemblance").eq("id", 1).maybeSingle();
+  const { data: reglages, error: eR } = await svc.from("conformite_reglages").select("seuil_ressemblance").eq("id", 1).maybeSingle();
   const seuil = input.seuil ?? (reglages?.seuil_ressemblance ? Number(reglages.seuil_ressemblance) : SEUIL_PAR_DEFAUT);
   const out: FiltrageFait[] = [];
   for (const liste of ["ue", "onu"] as const) {
     const source = liste === "ue" ? "sanctions_ue" : "sanctions_onu";
-    const l = await listeActive(svc, liste);
-    if (!l) {
-      out.push({ source, version: null, recherche: null, erreur: "liste_absente" });
+    const l = eR && input.seuil === undefined ? "lecture" : await listeActive(svc, liste);
+    if (!l || l === "lecture") {
+      out.push({ source, version: null, recherche: null, erreur: l ?? "liste_absente" });
       continue;
     }
     const r = rechercherNom(input.nom, l.entrees, { seuil, type: input.type });

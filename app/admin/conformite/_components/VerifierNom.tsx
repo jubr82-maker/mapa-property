@@ -44,7 +44,10 @@ export function VerifierNom({ listes, jamais = [], controles = null }: { listes:
     const note = date ? t("verifier.auto_le", { date: dateHeure(date, locale) }) : t("verifier.auto_absente");
     let pastille = <Pastille etat="na">{t("verifier.pas_encore")}</Pastille>;
     let etat = "pas_encore";
-    if (jamais.includes(liste) || (r && !r.disponible)) {
+    if (r?.illisible) {
+      pastille = <Pastille etat="warn">{t("illisible.etat")}</Pastille>;
+      etat = "illisible";
+    } else if (jamais.includes(liste) || (r && !r.disponible)) {
       pastille = <Pastille etat="todo">{t("verifier.liste_absente")}</Pastille>;
       etat = "liste_absente";
     } else if (r?.resultat === "aucune_correspondance") {
