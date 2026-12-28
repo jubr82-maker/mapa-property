@@ -28,6 +28,7 @@ import { withSocial } from "@/lib/seo-page-meta";
 import { cityForPlace } from "@/lib/internal-links";
 import { cityHasOwnContent, isCityIndexable } from "@/lib/city-indexing";
 import { TexteEntier } from "@/components/ui/NomPropre";
+import { nomPays } from "@/lib/geo/pays";
 
 type Locale = "fr" | "en" | "de";
 
@@ -199,7 +200,7 @@ export default async function VillePage({
     <>
       <JsonLd data={buildJsonLd(city, loc, fr(cityDescription(tc, city, inSentence), inSentence))} />
       <PageBreadcrumb locale={locale} path={`/villes/${city.slug}`} current={city.name[loc]} />
-      <main className="page-cadre pt-32 pb-20 lg:pt-40">
+      <div className="page-cadre pt-32 pb-20 lg:pt-40">
         <Link
           href="/services/marches-actifs"
           className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft transition-colors hover:text-gold"
@@ -209,8 +210,8 @@ export default async function VillePage({
 
         <header className="mt-6">
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink-soft">
-            {city.country === "LU" ? "Luxembourg" : city.country}
-            {city.region ? <TexteEntier texte={` · ${city.region}`} /> : null}
+            {nomPays(city.country, loc)}
+            {city.regionByLang ? <TexteEntier texte={` · ${city.regionByLang[loc]}`} /> : null}
           </p>
           {/* Oct. 2026 : le H1 lu par Google est "Agence immobilière à
               Dudelange" ; la petite ligne reprend exactement le style de
@@ -237,11 +238,11 @@ export default async function VillePage({
 
         <CityExperienceSection locale={loc} city={inSentence} experience={experience} />
 
-        {city.schools && city.schools.length > 0 ? (
+        {city.schoolsByLang && city.schoolsByLang[loc].length > 0 ? (
           <section className="mt-12">
             <h2 className="t-h2">{t.schools}</h2>
             <ul className="mt-4 grid gap-x-10 gap-y-2 md:grid-cols-2">
-              {city.schools.map((s) => (
+              {city.schoolsByLang[loc].map((s) => (
                 <li key={s} className="text-base leading-relaxed text-ink-mid">
                   · <TexteEntier texte={s} />
                 </li>
@@ -253,7 +254,7 @@ export default async function VillePage({
         <section className="mt-12">
           <h2 className="t-h2">{t.highlights}</h2>
           <ul className="mt-4 grid gap-x-10 gap-y-2 md:grid-cols-2">
-            {(city.highlightsByLang?.[loc] ?? city.highlights).map((h) => (
+            {city.highlightsByLang[loc].map((h) => (
               <li key={h} className="text-base leading-relaxed text-ink-mid">
                 · <TexteEntier texte={h} />
               </li>
@@ -377,7 +378,7 @@ export default async function VillePage({
                     className="block rounded-md border border-line bg-bg p-4 transition-colors hover:border-gold hover:text-gold-text"
                   >
                     <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">
-                      {n.country === "LU" ? "Luxembourg" : n.country}
+                      {nomPays(n.country, loc)}
                     </span>
                     <p className="mt-1 font-display text-lg font-bold text-ink">
                       <TexteEntier texte={n.name[loc]} />
@@ -401,7 +402,7 @@ export default async function VillePage({
                     href={`/villes/${q.slug}`}
                     className="block rounded-md border border-line bg-bg p-4 transition-colors hover:border-gold hover:text-gold-text"
                   >
-                    <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">Luxembourg</span>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-soft">{nomPays("LU", loc)}</span>
                     <p className="mt-1 font-display text-lg font-bold text-ink"><TexteEntier texte={q.name[loc]} /></p>
                   </Link>
                 </li>
@@ -440,7 +441,7 @@ export default async function VillePage({
         ) : null}
 
         <FaqSection pageKey={cityFaqKey(city.slug)} locale={locale} />
-      </main>
+      </div>
     </>
   );
 }

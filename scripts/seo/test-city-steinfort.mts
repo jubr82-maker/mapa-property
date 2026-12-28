@@ -40,7 +40,9 @@ test("biens et recherches des quatre localites rattaches a la page", () => {
 test("autres villes inchangees : voisines, points cles, aucune localite", () => {
   for (const c of cities.filter((c) => c.slug !== "steinfort")) {
     assert.ok(!(c.aliases ?? []).some((a) => ["Hagen", "Kleinbettingen", "Grass"].includes(a)), c.slug);
-    if (c.country === "LU") assert.equal(c.highlightsByLang, undefined, c.slug);
+    // Dec. 2026 (audit I86) : points cles traduits pour TOUTES les villes.
+    for (const l of ["fr", "en", "de"] as const) assert.equal(c.highlightsByLang[l].length, c.highlights.length, `${c.slug} ${l}`);
+    assert.deepEqual(c.highlightsByLang.fr, c.highlights, c.slug);
     assert.ok(!getNearbyCities(c.slug, 4).some((n) => n.slug === "steinfort") || c.country !== "LU" || luxembourgCities.indexOf(c) >= 4, c.slug);
   }
   assert.equal(luxembourgCities[luxembourgCities.length - 1].slug, "steinfort");
@@ -49,7 +51,7 @@ test("autres villes inchangees : voisines, points cles, aucune localite", () => 
 test("page : titre, description et grand titre des modeles, points cles traduits", () => {
   const page = read("app/[locale]/villes/[ville]/page.tsx");
   assert.ok(page.includes('tc(isAgencyCity(city) ? "city.title" : "city.title_intl"') && page.includes('"city.h1_prefix"'));
-  assert.ok(page.includes("(city.highlightsByLang?.[loc] ?? city.highlights)"));
+  assert.ok(page.includes("city.highlightsByLang[loc].map("));
   const fr = JSON.parse(read("messages/fr.json")).seo_pages.city;
   assert.equal(fr.h1_prefix, "Agence immobilière à");
 });

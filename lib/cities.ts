@@ -1,4 +1,6 @@
 import { getLocalityCoords, haversineKm } from "@/lib/geo/luxembourg-communes";
+import { ECOLES, POINTS_CLES, REGIONS } from "@/lib/cities-traductions";
+
 export type CountryCode =
   | "LU" | "FR" | "CH" | "BE" | "NL" | "GB" | "ES" | "PT" | "IT" | "AT" | "DE" | "AE" | "US" | "MU" | "MC";
 
@@ -20,8 +22,11 @@ export type City = {
   nameInSentence?: Partial<CityName>;
   /** Preposition francaise si ce n'est pas "a" ("en Algarve"). */
   prepositionFr?: string;
-  /** Points cles traduits (sinon `highlights`, en francais, dans les trois langues). */
-  highlightsByLang?: { fr: string[]; en: string[]; de: string[] };
+  /** Points cles dans les trois langues, toujours presents (audit I86). */
+  highlightsByLang: ParLangue;
+  /** Ecoles et region dans les trois langues (absentes si la ville n'en a pas). */
+  schoolsByLang?: ParLangue;
+  regionByLang?: CityName;
   /**
    * Alias (oct. 2026) : variantes d'ecriture, quartiers et localites
    * rattaches a la page (biens, recherches, liens des fiches). Comparaison
@@ -31,13 +36,30 @@ export type City = {
   aliases?: string[];
 };
 
+type ParLangue = { fr: string[]; en: string[]; de: string[] };
+/** Ville telle qu'ecrite plus bas : les traductions sont ajoutees par `avecLangues`. */
+type CitySource = Omit<City, "highlightsByLang" | "schoolsByLang" | "regionByLang"> & { highlightsByLang?: ParLangue };
+
+/** Ajoute les textes anglais et allemands (lib/cities-traductions.ts). */
+function avecLangues(c: CitySource): City {
+  const points = c.highlightsByLang ?? (POINTS_CLES[c.slug] ? { fr: c.highlights, ...POINTS_CLES[c.slug] } : { fr: c.highlights, en: [], de: [] });
+  const ecoles = ECOLES[c.slug];
+  const region = c.region ? REGIONS[c.region] : undefined;
+  return {
+    ...c,
+    highlightsByLang: points,
+    ...(c.schools && ecoles ? { schoolsByLang: { fr: c.schools, ...ecoles } } : {}),
+    ...(c.region && region ? { regionByLang: { fr: c.region, ...region } } : {}),
+  };
+}
+
 const M = "MAPA Property";
 
 // ============================================================================
 // 24 COMMUNES / QUARTIERS LUXEMBOURG
 // ============================================================================
 
-const luxembourgVille: City = {
+const luxembourgVille: CitySource = {
   slug: "luxembourg-ville",
   name: { fr: "Luxembourg-Ville", en: "Luxembourg City", de: "Luxemburg-Stadt" },
   country: "LU",
@@ -54,7 +76,7 @@ const luxembourgVille: City = {
   intro: {
     fr: "Luxembourg-Ville concentre l'essentiel de la valeur immobilière du Grand-Duché. Capitale politique, financière et européenne, elle abrite les sièges de la Cour de Justice, de la Banque Européenne d'Investissement et d'une centaine de fonds d'investissement parmi les plus actifs d'Europe. Son tissu urbain marie une vieille ville classée UNESCO, des quartiers résidentiels arborés (Belair, Limpertsberg, Merl) et un quartier d'affaires moderne (Kirchberg) qui n'a cessé de s'étendre depuis les années 1990. Pour l'acquéreur, la ville offre quatre logiques distinctes : le centre historique pour le prestige patrimonial, les quartiers Belair-Limpertsberg pour la résidence principale familiale, Kirchberg pour le neuf et le rendement, et les quartiers gare et Bonnevoie pour l'investissement locatif sur cycles courts. Les prix médians s'étalent de 7 500 à 18 000 €/m² selon le micro-marché, l'état et le DPE. Sur ce périmètre, MAPA Property opère sous mandat exclusif ou de recherche, en mobilisant son réseau off-market et les sources notariales partenaires. Le marché locatif est encadré par le plafond luxembourgeois de 5 % du capital investi par an, une donnée structurante pour l'investisseur.",
     en: "Luxembourg City concentrates most of the Grand Duchy's real estate value. Political, financial and European capital, it hosts the Court of Justice, the European Investment Bank and around a hundred of Europe's most active investment funds. The urban fabric blends a UNESCO-listed old town, leafy residential districts (Belair, Limpertsberg, Merl) and a modern business district (Kirchberg) that has expanded continuously since the 1990s. For the buyer, the city offers four distinct logics: the historic centre for heritage prestige, Belair-Limpertsberg for family primary residence, Kirchberg for new-build and yield, and the station and Bonnevoie areas for short-cycle rental investment. Median prices range from €7,500 to €18,000 per sqm depending on micro-market, condition and energy rating. Across this perimeter, MAPA Property acts under exclusive or search mandate, mobilising its off-market network and notarial partners. The rental market is capped by the Luxembourg 5% rule on invested capital per year, a structural variable for investors.",
-    de: "Luxemburg-Stadt vereint den größten Teil des Immobilienwerts des Großherzogtums. Als politische, finanzielle und europäische Hauptstadt beherbergt sie den Gerichtshof, die Europäische Investitionsbank und rund hundert der aktivsten Investmentfonds Europas. Das Stadtgefüge verbindet eine UNESCO-geschützte Altstadt, baumbestandene Wohnviertel (Belair, Limpertsberg, Merl) und ein modernes Geschäftsviertel (Kirchberg), das seit den 1990er Jahren stetig wächst. Für Käufer ergeben sich vier Logiken: historisches Zentrum für Prestige, Belair-Limpertsberg für die Familienhauptwohnsitz, Kirchberg für Neubau und Rendite, Bahnhof und Bonnevoie für Kurzzyklus-Mietinvestitionen. Mediane Preise zwischen 7.500 € und 18.000 €/m² je nach Lage, Zustand und Energieausweis. MAPA Property arbeitet hier mit Exklusiv- oder Suchmandaten, mit Off-Market-Netzwerk und notariellen Partnern. Der Mietmarkt ist auf die Luxemburger Obergrenze von 5 % des eingesetzten Kapitals pro Jahr gedeckelt, eine strukturelle Größe für Investoren.",
+    de: "Luxemburg-Stadt vereint den größten Teil des Immobilienwerts des Großherzogtums. Als politische, finanzielle und europäische Hauptstadt beherbergt sie den Gerichtshof, die Europäische Investitionsbank und rund hundert der aktivsten Investmentfonds Europas. Das Stadtgefüge verbindet eine UNESCO-geschützte Altstadt, baumbestandene Wohnviertel (Belair, Limpertsberg, Merl) und ein modernes Geschäftsviertel (Kirchberg), das seit den 1990er Jahren stetig wächst. Für Käufer ergeben sich vier Logiken: historisches Zentrum für Prestige, Belair-Limpertsberg für den Familienhauptwohnsitz, Kirchberg für Neubau und Rendite, Bahnhof und Bonnevoie für Kurzzyklus-Mietinvestitionen. Mediane Preise zwischen 7.500 € und 18.000 €/m² je nach Lage, Zustand und Energieausweis. MAPA Property arbeitet hier mit Exklusiv- oder Suchmandaten, mit Off-Market-Netzwerk und notariellen Partnern. Der Mietmarkt ist auf die Luxemburger Obergrenze von 5 % des eingesetzten Kapitals pro Jahr gedeckelt, eine strukturelle Größe für Investoren.",
   },
   metaDescription: {
     fr: "Immobilier prestige Luxembourg-Ville : 24 quartiers, 7500 à 18000 €/m². Mandats vente, recherche, off-market par MAPA Property.",
@@ -63,7 +85,7 @@ const luxembourgVille: City = {
   },
 };
 
-const belair: City = {
+const belair: CitySource = {
   slug: "belair",
   name: { fr: "Belair", en: "Belair", de: "Belair" },
   country: "LU",
@@ -85,11 +107,11 @@ const belair: City = {
   metaDescription: {
     fr: "Belair, quartier le plus recherché de Luxembourg-Ville. Maisons de maître, programmes neufs A++. 8500 à 16000 €/m². Mandat MAPA Property.",
     en: "Belair, most sought-after district of Luxembourg City. Manor houses, new-build A++. €8500 to €16000/sqm. MAPA Property mandate.",
-    de: "Belair, gefragtestes Viertel Luxemburg-Stadt. Herrenhäuser, Neubau A++. 8500 bis 16000 €/m². MAPA Property-Property-Mandat.",
+    de: "Belair, gefragtestes Viertel Luxemburg-Stadt. Herrenhäuser, Neubau A++. 8500 bis 16000 €/m². MAPA Property-Mandat.",
   },
 };
 
-const limpertsberg: City = {
+const limpertsberg: CitySource = {
   slug: "limpertsberg",
   name: { fr: "Limpertsberg", en: "Limpertsberg", de: "Limpertsberg" },
   country: "LU",
@@ -109,7 +131,7 @@ const limpertsberg: City = {
   },
 };
 
-const kirchberg: City = {
+const kirchberg: CitySource = {
   slug: "kirchberg",
   name: { fr: "Kirchberg", en: "Kirchberg", de: "Kirchberg" },
   country: "LU",
@@ -125,7 +147,7 @@ const kirchberg: City = {
   metaDescription: {
     fr: "Kirchberg : quartier d'affaires européen, neuf A++, tram T1. 8500 à 14000 €/m². Mandats MAPA Property.",
     en: "Kirchberg: European business district, new A++, T1 tram. €8500 to €14000/sqm. MAPA Property mandates.",
-    de: "Kirchberg: europäisches Geschäftsviertel, Neubau A++, T1-Straßenbahn. 8500 bis 14000 €/m². MAPA Property-Property-Mandate.",
+    de: "Kirchberg: europäisches Geschäftsviertel, Neubau A++, T1-Straßenbahn. 8500 bis 14000 €/m². MAPA Property-Mandate.",
   },
 };
 
@@ -142,7 +164,7 @@ function buildLuxQuartier(args: {
   priceRange: { floor: number; ceiling: number };
   highlights: string[];
   schools?: string[];
-}): City {
+}): CitySource {
   const en = args.nameEn ?? args.nameFr;
   const de = args.nameDe ?? args.nameFr;
   return {
@@ -322,7 +344,7 @@ const weimerskirch = buildLuxQuartier({
 });
 
 // Communes Sud + Nord
-const eschSurAlzette: City = {
+const eschSurAlzette: CitySource = {
   slug: "esch-sur-alzette",
   name: { fr: "Esch-sur-Alzette", en: "Esch-sur-Alzette", de: "Esch an der Alzette" },
   country: "LU",
@@ -337,11 +359,11 @@ const eschSurAlzette: City = {
   metaDescription: {
     fr: "Esch-sur-Alzette : 2ᵉ ville du Luxembourg, Belval, capitale culturelle 2022. 5500 à 9500 €/m². Mandats MAPA Property.",
     en: "Esch-sur-Alzette: Luxembourg's 2nd city, Belval, 2022 cultural capital. €5500 to €9500/sqm. MAPA Property mandates.",
-    de: "Esch an der Alzette: zweitgrößte Stadt Luxemburgs, Belval, Kulturhauptstadt 2022. 5500 bis 9500 €/m². MAPA Property-Property-Mandate.",
+    de: "Esch an der Alzette: zweitgrößte Stadt Luxemburgs, Belval, Kulturhauptstadt 2022. 5500 bis 9500 €/m². MAPA Property-Mandate.",
   },
 };
 
-const differdange: City = {
+const differdange: CitySource = {
   slug: "differdange",
   name: { fr: "Differdange", en: "Differdange", de: "Differdingen" },
   country: "LU",
@@ -357,11 +379,11 @@ const differdange: City = {
   metaDescription: {
     fr: "Differdange : 3ᵉ ville du Luxembourg, frontalière, 5000 à 8500 €/m². Mandats MAPA Property.",
     en: "Differdange: Luxembourg's 3rd city, border location, €5000 to €8500/sqm. MAPA Property mandates.",
-    de: "Differdingen: drittgrößte Stadt Luxemburgs, grenznah, 5000 bis 8500 €/m². MAPA Property-Property-Mandate.",
+    de: "Differdingen: drittgrößte Stadt Luxemburgs, grenznah, 5000 bis 8500 €/m². MAPA Property-Mandate.",
   },
 };
 
-const dudelange: City = {
+const dudelange: CitySource = {
   slug: "dudelange",
   name: { fr: "Dudelange", en: "Dudelange", de: "Düdelingen" },
   country: "LU",
@@ -376,11 +398,11 @@ const dudelange: City = {
   metaDescription: {
     fr: "Dudelange : 4ᵉ ville, frontière FR, CNA, 5500 à 9000 €/m². Mandats MAPA Property.",
     en: "Dudelange: 4th city, French border, CNA, €5500 to €9000/sqm. MAPA Property mandates.",
-    de: "Düdelingen: viertgrößte Stadt, Grenze FR, CNA, 5500 bis 9000 €/m². MAPA Property-Property-Mandate.",
+    de: "Düdelingen: viertgrößte Stadt, Grenze FR, CNA, 5500 bis 9000 €/m². MAPA Property-Mandate.",
   },
 };
 
-const mamer: City = {
+const mamer: CitySource = {
   slug: "mamer",
   name: { fr: "Mamer", en: "Mamer", de: "Mamer" },
   country: "LU",
@@ -396,11 +418,11 @@ const mamer: City = {
   metaDescription: {
     fr: "Mamer : couronne ouest, École Européenne II, 7000 à 12000 €/m². Mandats MAPA Property.",
     en: "Mamer: western ring, European School II, €7000 to €12000/sqm. MAPA Property mandates.",
-    de: "Mamer: westlicher Ring, Europaschule II, 7000 bis 12000 €/m². MAPA Property-Property-Mandate.",
+    de: "Mamer: westlicher Ring, Europaschule II, 7000 bis 12000 €/m². MAPA Property-Mandate.",
   },
 };
 
-const strassen: City = {
+const strassen: CitySource = {
   slug: "strassen",
   name: { fr: "Strassen", en: "Strassen", de: "Strassen" },
   country: "LU",
@@ -415,11 +437,11 @@ const strassen: City = {
   metaDescription: {
     fr: "Strassen : couronne ouest premium, familles internationales. 7500 à 13000 €/m². Mandats MAPA Property.",
     en: "Strassen: premium western ring, international families. €7500 to €13000/sqm. MAPA Property mandates.",
-    de: "Strassen: Premium-Westring, internationale Familien. 7500 bis 13000 €/m². MAPA Property-Property-Mandate.",
+    de: "Strassen: Premium-Westring, internationale Familien. 7500 bis 13000 €/m². MAPA Property-Mandate.",
   },
 };
 
-const bertrange: City = {
+const bertrange: CitySource = {
   slug: "bertrange",
   name: { fr: "Bertrange", en: "Bertrange", de: "Bartringen" },
   country: "LU",
@@ -438,7 +460,7 @@ const bertrange: City = {
   },
 };
 
-const walferdange: City = {
+const walferdange: CitySource = {
   slug: "walferdange",
   name: { fr: "Walferdange", en: "Walferdange", de: "Walferdingen" },
   country: "LU",
@@ -458,7 +480,7 @@ const walferdange: City = {
 };
 
 // Commune Ouest (oct. 2026) : quatre localites, une seule page.
-const steinfort: City = {
+const steinfort: CitySource = {
   slug: "steinfort",
   name: { fr: "Steinfort", en: "Steinfort", de: "Steinfort" },
   country: "LU",
@@ -500,7 +522,7 @@ function buildIntlCity(args: {
   nameInSentence?: Partial<CityName>;
   prepositionFr?: string;
   description: { fr: string; en: string; de: string };
-}): City {
+}): CitySource {
   return {
     slug: args.slug,
     name: args.name,
@@ -754,7 +776,7 @@ const florence = buildIntlCity({
   description: {
     fr: "Florence concentre l'un des patrimoines artistiques les plus denses du monde (Renaissance, UNESCO). La Toscane résidentielle (villas, fattorie, propriétés viticoles dans le Chianti) constitue un segment international à part. MAPA Property opère en broker international.",
     en: "Florence concentrates one of the world's densest artistic heritages (Renaissance, UNESCO). Residential Tuscany (villas, fattorie, wine properties in Chianti) constitutes an international segment of its own. MAPA Property acts as international broker.",
-    de: "Florenz vereint eines der dichtesten Kulturerben der Welt (Renaissance, UNESCO). Das residenzielle Toskana (Villen, fattorie, Weingüter im Chianti) bildet ein eigenes internationales Segment. MAPA Property agiert als internationaler Broker.",
+    de: "Florenz vereint eines der dichtesten Kulturerben der Welt (Renaissance, UNESCO). Die Toskana als Wohnlage (Villen, fattorie, Weingüter im Chianti) bildet ein eigenes internationales Segment. MAPA Property agiert als internationaler Broker.",
   },
 });
 
@@ -932,7 +954,7 @@ const algarve = buildIntlCity({
 // EXPORT
 // ============================================================================
 
-export const cities: City[] = [
+const sources: CitySource[] = [
   // 25 Luxembourg
   luxembourgVille, belair, limpertsberg, bonnevoie, cents, cessange, clausen, eich,
   gasperich, grund, hamm, hollerich, kirchberg, merl, neudorf, pfaffenthal,
@@ -945,6 +967,8 @@ export const cities: City[] = [
   dubai, newYork, miami, saintBarthelemy,
   ileMaurice, metz, algarve,
 ];
+
+export const cities: City[] = sources.map(avecLangues);
 
 export const luxembourgCities = cities.filter((c) => c.country === "LU");
 export const internationalCities = cities.filter((c) => c.country !== "LU");
