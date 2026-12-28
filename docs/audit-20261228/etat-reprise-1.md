@@ -17,6 +17,7 @@ Tous les contrôles se lancent avec `node --import ./scripts/test-helpers/no-net
 
 ## Demandes à un autre lot
 
+- FAIT le 28 décembre pour les deux premiers points (affaires et `parti_corps`) : `test-audit-p5-textes-provisoires`, essai « journal », vu en échec avant ; `test-chantier2b-affaires` ; `test-vendeurs`, essai « une espace après chaque point ». L'anglais et l'allemand étaient corrects.
 - `app/admin/affaires/actions.ts`, `envoyerDocumentsChoisisAction`, lignes 435 à 439 : même défaut que I2 N3. C'est l'écran d'envoi d'une affaire. Déplacer le journal après `genererDocumentsClient`, juste avant `envoyerDocumentsAJulien`, puis ajouter ce chemin à l'essai « journal » de `test-audit-p5-textes-provisoires`.
 - `messages/fr.json`, `vendeur_relances.parti_corps` : il manque une espace avant « Nous espérons » (e-mail à un client). À vérifier aussi en anglais et en allemand.
 - Au correcteur de `scripts/test-helpers/fake-supabase.ts` et `colonnes-sql.ts` (travail pas encore enregistré le 28 décembre) : la vérification des colonnes fait échouer cinq contrôles du CRM. `test-audit-1-effacement`, `test-audit-1-attente-arcova` et `test-audit-1-mandats` : `arcova_waitlist.first_name`, `last_name`, `phone`, `company`, `message`, et `estimation_requests.admin_notes`. `test-chantier2b-contacts` : `crm_contacts.created_at`, que la fausse base ajoute elle-même à chaque ligne. `test-fiche-kyc4` : `crm_controles.le`, ajouté par l'essai. À régler avant d'enregistrer ce travail.

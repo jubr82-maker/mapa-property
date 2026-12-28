@@ -218,7 +218,7 @@ await test("pack d'un contact : refuse, rien ne part, rien dans l'historique ; a
 });
 await test("journal : aucun envoi note quand le document est refuse ; un envoi note, avant de partir ; journal en panne, rien ne part", async () => {
   const notes = () => db.tables.journal_acces_conformite.filter((l) => l.action === "envoi").length;
-  for (const [nom, f, cle] of [["affaire", () => envoiTout({ affaireId: AFF, partieId: PARTIE, langue: "fr" }), "raison"], ["pack", () => creerPackAction({ reference: REF }), "erreur"]] as const) {
+  for (const [nom, f, cle] of [["affaire", () => envoiTout({ affaireId: AFF, partieId: PARTIE, langue: "fr" }), "raison"], ["documents choisis", () => envoiChoix({ affaireId: AFF, partieId: PARTIE, langue: "fr", documents: ["pieces", "notice"] }), "raison"], ["pack",() => creerPackAction({ reference: REF }), "erreur"]] as const) {
     semer();
     provisoire(await f(), "fr", cle);
     assert.deepEqual([notes(), mails.length], [0, 0], `${nom} : envoi note au journal`);

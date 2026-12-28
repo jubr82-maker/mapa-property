@@ -432,13 +432,14 @@ export async function envoyerDocumentsChoisisAction(input: { affaireId: string; 
   const choisis = prevus.filter((d) => docs.includes(d.code));
   if (!choisis.length) return { ok: false, raison: "saisie" };
   const noms = new Set(choisis.flatMap((d) => d.fichiers.map((f) => f.nom)));
-  const tracee = await journaliser(svc, { qui, objet: "envoi_documents", action: "envoi", cible_reference: a.valeur.affaire.reference, cible_id: input.partieId, detail: `documents : ${choisis.map((d) => d.code as CodeDoc).join(", ")}` });
-  if (!tracee) return { ok: false, raison: "journal" };
-
-  const g = await genererDocumentsClient(a.valeur, input.partieId, { langue, reglages: await chargerReglagesTraduction(svc), seulement: [...noms] });
+  const g= await genererDocumentsClient(a.valeur, input.partieId, { langue, reglages: await chargerReglagesTraduction(svc), seulement: [...noms] });
   if (!g.ok) return g.erreur === "texte_provisoire" ? { ok: false, raison: g.erreur, texte: g.texte } : { ok: false, raison: g.erreur };
   const fichiers = g.fichiers.filter((f) => noms.has(f.nom));
   if (!fichiers.length) return { ok: false, raison: "saisie" };
+
+  // Journal juste avant l'envoi : un document refuse plus haut n'est jamais note comme envoye. Sans journal, rien ne part.
+  const tracee = await journaliser(svc, { qui, objet: "envoi_documents", action: "envoi", cible_reference: a.valeur.affaire.reference, cible_id: input.partieId, detail: `documents : ${choisis.map((d) => d.code as CodeDoc).join(", ")}` });
+  if (!tracee) return { ok: false, raison: "journal" };
 
   const r = await envoyerDocumentsAJulien(svc, { affaire: a.valeur, partieId: input.partieId, langue: g.langue, fichiers, envoyePar: qui });
   if (!r.ok) {

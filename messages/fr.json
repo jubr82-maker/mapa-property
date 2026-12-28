@@ -11726,7 +11726,7 @@
     "projet_objet": "Votre projet immobilier : où en êtes-vous ?",
     "projet_corps": "Il y a quelque temps, vous avez demandé une estimation pour votre bien{commune, select, aucune {} other { à {commune}}} sur le site de MAPA Property.\n\nSi vous souhaitez maintenant vendre, la visite d'estimation est gratuite et sans engagement. Il suffit de répondre à cet e-mail avec le jour qui vous convient.\n\nSi ce n'est pas le bon moment, aucune réponse n'est nécessaire.",
     "parti_objet": "Des nouvelles de votre projet de vente",
-    "parti_corps": "Vous nous aviez parlé de la vente de votre bien{commune, select, aucune {} other { à {commune}}}.Nous espérons que votre projet avance bien.\n\nSi votre situation a changé, ou si un deuxième avis vous est utile une fois votre mandat actuel terminé, nous restons à votre disposition. Il suffit de répondre à cet e-mail."
+    "parti_corps": "Vous nous aviez parlé de la vente de votre bien{commune, select, aucune {} other { à {commune}}}. Nous espérons que votre projet avance bien.\n\nSi votre situation a changé, ou si un deuxième avis vous est utile une fois votre mandat actuel terminé, nous restons à votre disposition. Il suffit de répondre à cet e-mail."
   },
   "admin_vendeurs": {
     "titre": "Vendeurs",

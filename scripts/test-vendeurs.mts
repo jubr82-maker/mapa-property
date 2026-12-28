@@ -224,5 +224,13 @@ await test("textes : jamais de promesse de plus-value ni de critique d'une autre
   }
 });
 
+await test("e-mails de relance : une espace apres chaque point, trois langues", () => {
+  for (const l of ["fr", "en", "de"]) {
+    const m = JSON.parse(lire(`messages/${l}.json`)).vendeur_relances as Record<string, string>;
+    assert.ok(m.projet_corps && m.parti_corps, l);
+    for (const [cle, texte] of Object.entries(m)) assert.doesNotMatch(texte, /[.!?]\p{Lu}/u, `${l} ${cle}`);
+  }
+});
+
 console.log(`\n${ok} OK, ${ko} ECHEC`);
 if (ko) process.exit(1);

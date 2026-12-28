@@ -170,13 +170,16 @@ await test("fiche : ouverture inscrite au journal AVANT la lecture, refus sans j
   assert.ok(/if \(!trace\) return <FicheMessage/.test(src));
 });
 
-await test("envoi partiel : garde, journal AVANT, generation, puis envoi a Julien (meme chemin que l'action 2A)", () => {
+// 28 dec. 2026 : journal apres la creation (un document refuse n'est plus note
+// comme envoye), toujours avant l'envoi. Resultat execute dans test-audit-p5-textes-provisoires.
+await test("envoi partiel : garde, generation, journal AVANT l'envoi, puis envoi a Julien (meme chemin que l'action 2A)", () => {
   const src = lire(ACTIONS);
   const corps = src.slice(src.indexOf("export async function envoyerDocumentsChoisisAction"));
   const i = (x: string) => corps.indexOf(x);
   assert.ok(i("requireAdmin()") < i("supabaseService()"));
-  assert.ok(i("journaliser(") > 0 && i("journaliser(") < i("genererDocumentsClient(") && i("genererDocumentsClient(") < i("envoyerDocumentsAJulien("));
-  assert.ok(/if \(!tracee\) return \{ ok: false, raison: "journal" \}/.test(corps));
+  assert.ok(i("genererDocumentsClient(") > 0 && i("genererDocumentsClient(") < i("journaliser(") && i("journaliser(") < i("envoyerDocumentsAJulien("));
+  assert.equal(corps.split("envoyerDocumentsAJulien(").length, 2, "un seul envoi");
+  assert.ok(/if \(!tracee\) return \{ ok: false, raison: "journal" \};\s*const r = await envoyerDocumentsAJulien\(/.test(corps), "refus sans journal, juste avant l'envoi");
   // Jamais de destinataire passe a l'envoi : celui de lib/conformite/mail.ts s'applique.
   assert.ok(/envoyerDocumentsAJulien\(svc, \{[^)]*\}\);/.test(corps));
   // L'action 2A n'est pas modifiee et reste appelee quand tout est coche.
